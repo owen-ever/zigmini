@@ -9,16 +9,14 @@
  * paid or subscription model is called. Effects are counted on the work folder the real write tool changes.
  */
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { bindingContext, boundEngineCommand, engineCommands, enginePolicy, pushSessionPolicy, withSessionBaseline, type EngineBinding, type EnginePolicy, type ProductionDelivery } from "../../src/agent/tool-delivery.ts";
-import { verifyHashes, type PatchManifest } from "../../src/engine/install.ts";
-import { BASELINE_MANIFEST, CANDIDATE_MANIFEST, FixtureCrash, OWNER, object, startAgentToolEngine, type AgentToolEngine, type Json } from "../fixtures/agent-tool-engine.ts";
-import { ENGINE_GUARDS, load } from "../unit/agent-isolation-t02.guards.ts";
+import { FixtureCrash, OWNER, object, startAgentToolEngine, type AgentToolEngine, type Json } from "../fixtures/agent-tool-engine.ts";
+import { verifyPinnedEngine } from "../fixtures/contract-engine.ts";
 
 const AGENT = "agent-b";
 const CONV = "conv-b";
-const REPO = new URL("../../", import.meta.url).pathname;
 const CONTEXT = { zgw_role: "agent", zgw_agent: AGENT, zgw_conv: CONV, zgw_tool_binding: bindingContext({ role: "agent", agentId: AGENT, convId: CONV }) };
 let h: AgentToolEngine;
 const evidence: Json[] = [];
@@ -47,9 +45,9 @@ async function raw(type: string, params: Json): Promise<string | Json> {
 const made = (file: string) => existsSync(join(h.work, file));
 /** One model turn that calls the real write tool; returns the tool result text. */
 async function write(file: string): Promise<string> {
-	const before = h.toolResults().length;
+	const before = (await h.toolResults()).length;
 	await h.turn(`CALL write ${JSON.stringify({ path: file, content: "effect" })}`, `t02-input-${++inputs}`);
-	const results = h.toolResults().slice(before);
+	const results = (await h.toolResults()).slice(before);
 	expect(results).toHaveLength(1);
 	return String(object((object(results[0]).content as unknown[])[0]).text);
 }
@@ -71,12 +69,8 @@ test("T02-A main/work: a session the host opens without the managed binding keep
 	evidence.push({ id: "QA-T02-A/main-native", authority: false, writeIo: 1 });
 }, 120_000);
 
-test("T02-H: E1 hashes first; a managed session refuses every effect before its policy; an install ACK keeps it closed; the trusted activate opens the granted tool; a re-sent policy is idempotent", async () => {
-	const baseline = JSON.parse(readFileSync(BASELINE_MANIFEST, "utf8")) as PatchManifest;
-	const candidate = JSON.parse(readFileSync(CANDIDATE_MANIFEST, "utf8")) as PatchManifest;
-	const changed = new Set(candidate.files.map((file) => file.path));
-	verifyHashes(h.engine, { ...baseline, files: baseline.files.filter((file) => !changed.has(file.path)) }, "patchedSha256");
-	verifyHashes(h.engine, candidate, "patchedSha256");
+test("T02-H: the pinned engine; a managed session refuses every effect before its policy; an install ACK keeps it closed; the trusted activate opens the granted tool; a re-sent policy is idempotent", async () => {
+	verifyPinnedEngine(h.engine);
 	// Given: the Hub opens the agent's session with its trusted binding context; the native preset is full-access.
 	await h.restartEngine({ fresh: true, sessionContext: CONTEXT });
 	// Then: before any policy every effect path refuses: a model call, ctx.executeTool and raw RPC bash.
@@ -99,7 +93,7 @@ test("T02-H: E1 hashes first; a managed session refuses every effect before its 
 	expect(await install(allowWrite(1), binding())).toMatchObject({ revision: 1, phase: "active", duplicate: true });
 	expect(await raw("zgw.agent_tool_activate", { binding: binding(), revision: 1, digest: installed.digest })).toMatchObject({ revision: 1, phase: "active", duplicate: true });
 	expect(await write("h-again.txt")).not.toContain("agent_tool_denied");
-	evidence.push({ id: "QA-T02-H", baselineFiles: baseline.files.length - changed.size, candidateFiles: candidate.files.length, prePolicyIo: 0, installOnlyIo: 0,
+	evidence.push({ id: "QA-T02-H", prePolicyIo: 0, installOnlyIo: 0,
 		grantedWriteIo: 2, idempotentAck: true });
 }, 120_000);
 
@@ -208,7 +202,7 @@ test("T02-F ACK lost: an install whose ACK never reaches the Hub, or whose activ
 	expect(pending.state).toBe("permission_pending");
 	const args = { path: "f-ack.txt", content: "effect" };
 	// Agent isolation todo 3: the Hub's card is signed for the native tool call and bound to the input of the call's turn.
-	const toolCallId = String(object(object(h.entries("agent_tool_operation").find((entry: Json) => object(entry.data).operationId === pending.operationId)).data).toolCallId);
+	const toolCallId = String(object(object((await h.entries("agent_tool_operation")).find((entry: Json) => object(entry.data).operationId === pending.operationId)).data).toolCallId);
 	const request = h.store.createAgentToolRequest({ agentId: AGENT, convId: CONV, originInputSeq: 1, originKind: "user", originClientInputId: `t02-input-${inputs}`,
 		durableSessionId: h.sessionId(), logicalCallId: pending.operationId, sourceToolCallId: toolCallId, toolKey: { sourceKind: "builtin", ownerId: "engine", originalName: "write", registrationDigest: "d".repeat(64) },
 		operation: "write", args, scope: { paths: ["f-ack.txt"] } });
@@ -229,7 +223,7 @@ test("T02-F ACK lost: an install whose ACK never reaches the Hub, or whose activ
 	// Then: the model's own writes, the same call and another path, run nothing; nothing is reserved, started or recorded.
 	const afterLost = await probe("lost");
 	expect(afterLost).toEqual({ sameArgs: expect.stringContaining("agent_authority_pending"), other: expect.stringContaining("agent_authority_pending") });
-	expect([made("f-ack.txt"), made("probe-other-lost.txt"), ledger.invocation(invocationId)?.state, h.countFor("agent_tool_started", pending.operationId),
+	expect([made("f-ack.txt"), made("probe-other-lost.txt"), ledger.invocation(invocationId)?.state, await h.countFor("agent_tool_started", pending.operationId),
 		ledger.appliedRevision(h.sessionId(), AGENT)]).toEqual([false, false, "ready", 0, 0]);
 	// When: the next delivery's install ACK is stored, but the activate never comes (crash before activate).
 	expect(await crashAt("before_activate")).toEqual({ rejected: "crash:before_activate" });
@@ -237,22 +231,16 @@ test("T02-F ACK lost: an install whose ACK never reaches the Hub, or whose activ
 	expect([stored?.state, stored?.revision, ledger.appliedRevision(h.sessionId(), AGENT)]).toEqual(["installed", 1, null]);
 	const afterInstall = await probe("installed");
 	expect(afterInstall).toEqual({ sameArgs: expect.stringContaining("agent_authority_pending"), other: expect.stringContaining("agent_authority_pending") });
-	expect([made("f-ack.txt"), made("probe-other-installed.txt"), ledger.invocation(invocationId)?.state, h.countFor("agent_tool_started", pending.operationId)]).toEqual([false, false, "ready", 0]);
+	expect([made("f-ack.txt"), made("probe-other-installed.txt"), ledger.invocation(invocationId)?.state, await h.countFor("agent_tool_started", pending.operationId)]).toEqual([false, false, "ready", 0]);
 	// When: the next delivery re-sends the same revision and content: an idempotent install, its record, the activate, then the start.
 	const again = await h.deliverer(() => true, open).deliver(invocationId);
 	expect(again.state).toBe("resumed");
-	expect([made("f-ack.txt"), h.countFor("agent_tool_started", pending.operationId), h.countFor("agent_tool_result", pending.operationId),
+	expect([made("f-ack.txt"), await h.countFor("agent_tool_started", pending.operationId), await h.countFor("agent_tool_result", pending.operationId),
 		ledger.appliedRevision(h.sessionId(), AGENT), ledger.sessionPolicyAck(h.sessionId(), AGENT)?.state]).toEqual([true, 1, 1, 1, "applied"]);
 	expect((await h.deliverer(() => true, open).deliver(invocationId)).state).not.toBe("resumed");
-	expect(h.countFor("agent_tool_started", pending.operationId)).toBe(1);
+	expect(await h.countFor("agent_tool_started", pending.operationId)).toBe(1);
 	// The store's revisions 0 and 1 are two engine revisions: a late revision-0 push is stale, never a second content of revision 1.
 	const { view, grants } = ledger.policyGrants(AGENT);
 	expect(await raw("zgw.agent_tool_policy", { policy: withSessionBaseline(enginePolicy({ ...view, policyRevision: 0 }, grants, "managed")), binding: open })).toContain("agent_policy_revision_stale");
 	evidence.push({ id: "QA-T02-F/ack-lost", lostProbeIo: 0, installedProbeIo: 0, redelivery: again.state, started: 1, writeIo: 1, engineCalls: { ...h.engineCalls } });
 }, 180_000);
-
-test("T02 engine guards: the t02 patch's pending authority, binding check, fence and activation on the E1 dispatch.js", async () => {
-	const modules = await load(join(REPO, "src"), REPO);
-	for (const guard of ENGINE_GUARDS) await guard.run(modules);
-	evidence.push({ id: "QA-T02-engine-guards", guards: ENGINE_GUARDS.length });
-}, 60_000);

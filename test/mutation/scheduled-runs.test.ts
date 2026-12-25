@@ -47,8 +47,6 @@ const EQUIVALENT: Record<string, string> = {
 		"openStartedOccurrences returns only started rows joined to their work, and the one UPDATE that writes state 'started' sets work_id and started_at together, so both are never null and the condition is false either way",
 	"src/schedule/api.ts#logical-flip#2#if (bad !== null || (contentKind !== \"text\" && contentKind !== \"script\") || typeof content !== \"string\") return { ok: false, code: bad ?? \"invalid_content_kind\" };":
 		"contentError returns null only when contentKind is text or script and content is a string, so when bad is null both later operands are false and joining them with && or || gives false; when bad is not null the first operand decides",
-	"src/schedule/api.ts#boolean-flip#0#private refused(check: Extract<ScheduleCheck, { ok: false }>): Response {":
-		"a type annotation: Bun strips it, so the emitted code is the same",
 	"src/schedule/proposals.ts#statement-deletion#0#if (!shown) throw new ScheduleProposalError(\"not_found\", 404);":
 		"parse already threw not_found for a missing schedule and returns fields for create and update; propose reads the same schedule again synchronously, so shown is never null here",
 };

@@ -1,0 +1,174 @@
+{
+  "target": "bug 769 web/accounts.js: the texts of the page on the nodes that live across redraws, and the result lines, after a language change",
+  "seed": 669951525,
+  "candidates": 30,
+  "ms": 1481,
+  "results": [
+    {
+      "id": "web/accounts.js#language-0-1#0#applyI18n(deps.body);",
+      "file": "web/accounts.js",
+      "line": 787,
+      "operator": "language-0-1",
+      "before": "\t\tapplyI18n(deps.body);",
+      "after": "\t\tapplyI18n(login.box);",
+      "killedBy": "panel-a-language-change-writes-every-text-of-the-page-in-an-open-question-again: d-paste",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/accounts.js#language-1-1#0#node.setAttribute(\"data-i18n\", key);",
+      "file": "web/accounts.js",
+      "line": 235,
+      "operator": "language-1-1",
+      "before": "\t\tnode.setAttribute(\"data-i18n\", key);",
+      "after": "\t\tnode.setAttribute(\"data-i18n\", \"\");",
+      "killedBy": "panel-a-language-change-writes-every-text-of-the-page-in-an-open-question-again: d-paste",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "web/accounts.js#language-2-0#0#node.setAttribute(\"data-i18n-tip\", key);",
+      "file": "web/accounts.js",
+      "line": 256,
+      "operator": "language-2-0",
+      "before": "\t\tnode.setAttribute(\"data-i18n-tip\", key);",
+      "after": "\t\tnode.setAttribute(\"data-i18n-tip\", \"\");",
+      "killedBy": "panel-a-language-change-writes-the-info-icon-of-a-terminal-only-method-again-and-keeps-the-engines-labels-and-the-open-help: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "web/accounts.js#language-3-0#0#node.setAttribute(\"data-i18n-attr\", \"aria-label:accounts.details\");",
+      "file": "web/accounts.js",
+      "line": 258,
+      "operator": "language-3-0",
+      "before": "\t\tnode.setAttribute(\"data-i18n-attr\", \"aria-label:accounts.details\");",
+      "after": "\t\tnode.setAttribute(\"data-i18n-attr\", \"\");",
+      "killedBy": "panel-a-language-change-writes-the-info-icon-of-a-terminal-only-method-again-and-keeps-the-engines-labels-and-the-open-help: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "web/accounts.js#language-4-1#0#keyForm.input.setAttribute(\"aria-label\", t(\"accounts.key.label\", { name: row.name }));",
+      "file": "web/accounts.js",
+      "line": 713,
+      "operator": "language-4-1",
+      "before": "\t\t\tkeyForm.input.setAttribute(\"aria-label\", t(\"accounts.key.label\", { name: row.name }));",
+      "after": "\t\t\tif (!keyForm.input.getAttribute(\"aria-label\")) keyForm.input.setAttribute(\"aria-label\", t(\"accounts.key.label\", { name: row.name }));",
+      "killedBy": "panel-a-language-change-writes-the-texts-of-an-open-key-form-again-and-keeps-the-field-with-the-typed-key: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "web/accounts.js#language-5-1#0#s.failure = reply;",
+      "file": "web/accounts.js",
+      "line": 399,
+      "operator": "language-5-1",
+      "before": "\t\ts.failure = reply;",
+      "after": "\t\ts.failure = { status: reply.status, body: null };",
+      "killedBy": "panel-a-language-change-reaches-what-was-off-the-page-once-it-is-back: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "web/accounts.js#language-6-0#0#note(view.provider, () => loginPanel(view).line, view.phase !== \"done\");",
+      "file": "web/accounts.js",
+      "line": 337,
+      "operator": "language-6-0",
+      "before": "\t\tnote(view.provider, () => loginPanel(view).line, view.phase !== \"done\");",
+      "after": "\t\tnote(view.provider, ((made) => () => made)(loginPanel(view).line), view.phase !== \"done\");",
+      "killedBy": "panel-a-language-change-makes-every-result-line-again-and-keeps-a-sentence-the-gateway-wrote: The sign-in was cancelled.",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "web/accounts.js#language-7-1#0#if (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);",
+      "file": "web/accounts.js",
+      "line": 352,
+      "operator": "language-7-1",
+      "before": "\t\tif (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);",
+      "after": "\t\tif (reply.status !== 200) return note(provider, failureLine(reply.status, reply.body), true);",
+      "killedBy": "panel-a-language-change-makes-every-result-line-again-and-keeps-a-sentence-the-gateway-wrote: noted.text is not a function. (In 'noted.text()', 'noted.text' is \"Another screen is signing in right now. Finish or cancel that sign-in first.\")",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "web/accounts.js#language-8-0#0#if (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);",
+      "file": "web/accounts.js",
+      "line": 358,
+      "operator": "language-8-0",
+      "before": "\t\tif (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);",
+      "after": "\t\tif (reply.status !== 200) return note(provider, ((made) => () => made)(failureLine(reply.status, reply.body)), true);",
+      "killedBy": "panel-a-language-change-makes-every-result-line-again-and-keeps-a-sentence-the-gateway-wrote: The engine reported an error: account_pin: busy",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "web/accounts.js#language-9-1#0#if (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);",
+      "file": "web/accounts.js",
+      "line": 370,
+      "operator": "language-9-1",
+      "before": "\t\tif (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);",
+      "after": "\t\tif (reply.status !== 200) return note(provider, failureLine(reply.status, reply.body), true);",
+      "killedBy": "panel-a-language-change-makes-every-result-line-again-and-keeps-a-sentence-the-gateway-wrote: noted.text is not a function. (In 'noted.text()', 'noted.text' is \"The provider rejected this key. Check it and enter it again.\")",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "web/accounts.js#language-10-0#0#note(provider, () => t(\"accounts.key.saved\", { hint: reply.body.keyHint }), false);",
+      "file": "web/accounts.js",
+      "line": 372,
+      "operator": "language-10-0",
+      "before": "\t\tnote(provider, () => t(\"accounts.key.saved\", { hint: reply.body.keyHint }), false);",
+      "after": "\t\tnote(provider, ((made) => () => made)(t(\"accounts.key.saved\", { hint: reply.body.keyHint })), false);",
+      "killedBy": "panel-a-language-change-makes-every-result-line-again-and-keeps-a-sentence-the-gateway-wrote: Saved. The key ends in 3a91.",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "web/accounts.js#language-11-0#0#if (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);",
+      "file": "web/accounts.js",
+      "line": 380,
+      "operator": "language-11-0",
+      "before": "\t\tif (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);",
+      "after": "\t\tif (reply.status !== 200) return note(provider, ((made) => () => made)(failureLine(reply.status, reply.body)), true);",
+      "killedBy": "panel-a-language-change-makes-every-result-line-again-and-keeps-a-sentence-the-gateway-wrote: Accounts cannot be read or changed while the gateway updates or is under maintenance. Try again in a moment.",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "web/accounts.js#language-12-1#0#note(provider, () => name === null ? t(\"accounts.key.removed\") : t(\"accounts.removed\", { name }), false);",
+      "file": "web/accounts.js",
+      "line": 381,
+      "operator": "language-12-1",
+      "before": "\t\tnote(provider, () => name === null ? t(\"accounts.key.removed\") : t(\"accounts.removed\", { name }), false);",
+      "after": "\t\tnote(provider, name === null ? t(\"accounts.key.removed\") : t(\"accounts.removed\", { name }), false);",
+      "killedBy": "panel-a-language-change-makes-every-result-line-again-and-keeps-a-sentence-the-gateway-wrote: noted.text is not a function. (In 'noted.text()', 'noted.text' is \"work was removed.\")",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "web/accounts.js#language-13-1#0#if (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);",
+      "file": "web/accounts.js",
+      "line": 387,
+      "operator": "language-13-1",
+      "before": "\t\tif (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);",
+      "after": "\t\tif (reply.status !== 200) return note(provider, failureLine(reply.status, reply.body), true);",
+      "killedBy": "panel-a-language-change-makes-every-result-line-again-and-keeps-a-sentence-the-gateway-wrote: noted.text is not a function. (In 'noted.text()', 'noted.text' is \"Only Claude accounts can be tested.\")",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "web/accounts.js#language-14-0#0#note(provider, () => t(\"accounts.test.result\", { name, outcome: [check.outcome, check.reason].filter(Boolean).join(\" \\u00b7 \") }), false);",
+      "file": "web/accounts.js",
+      "line": 389,
+      "operator": "language-14-0",
+      "before": "\t\tnote(provider, () => t(\"accounts.test.result\", { name, outcome: [check.outcome, check.reason].filter(Boolean).join(\" \\u00b7 \") }), false);",
+      "after": "\t\tnote(provider, ((made) => () => made)(t(\"accounts.test.result\", { name, outcome: [check.outcome, check.reason].filter(Boolean).join(\" \\u00b7 \") })), false);",
+      "killedBy": "panel-a-language-change-makes-every-result-line-again-and-keeps-a-sentence-the-gateway-wrote: Test of default: failed · auth_error",
+      "verdict": "killed",
+      "ms": 97
+    }
+  ],
+  "survivors": []
+}

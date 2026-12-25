@@ -25,7 +25,7 @@ export { omoCandidates } from "./housekeeping/collectors/omo-version.ts";
 export { updateCandidates } from "./housekeeping/collectors/update-file.ts";
 export { tempCandidates } from "./housekeeping/collectors/temp-dir.ts";
 export { agentTrashCandidates, REASON_AGENT_TRASH } from "./housekeeping/collectors/agent-trash.ts";
-export { daemonCandidates, parseRpcUnits } from "./housekeeping/collectors/rpc-daemon.ts";
+export { daemonCandidates, parseRpcUnits, SilentDaemons } from "./housekeeping/collectors/rpc-daemon.ts";
 
 export const GC_PATH = "/api/gc";
 export const GC_CLEAN_PATH = "/api/gc/clean";
@@ -102,6 +102,7 @@ async function output(command: string[], env?: Record<string, string>): Promise<
 export function systemGcDeps(packageRoot: string, rpcEnv: Record<string, string | undefined>, trash: Trash = moveToTrash): GcDeps {
 	return {
 		now: Date.now,
+		pinnedOmo: (JSON.parse(readFileSync(join(packageRoot, "src/engine/compat.json"), "utf8")) as { omo: string }).omo,
 		list: (dir) => {
 			try {
 				return readdirSync(dir).map((name) => entryType(join(dir, name))).filter((entry) => entry !== null);

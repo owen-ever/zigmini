@@ -1,0 +1,893 @@
+diff --git a/packages/omo-codex/plugin/components/ulw-execute-continuation/src/cli.ts b/packages/omo-codex/plugin/components/ulw-execute-continuation/src/cli.ts
+index f51f1d44..60524a0d 100644
+--- a/packages/omo-codex/plugin/components/ulw-execute-continuation/src/cli.ts
++++ b/packages/omo-codex/plugin/components/ulw-execute-continuation/src/cli.ts
+@@ -34,7 +34,7 @@ async function runHookCli(): Promise<void> {
+ }
+ 
+ async function runSessionStartCli(): Promise<void> {
+-	runEvidenceRetentionHook(parseHookInput(await readStdin()), {
++	await runEvidenceRetentionHook(parseHookInput(await readStdin()), {
+ 		loadRetentionDays: (cwd) => codexEvidenceRetentionDays(cwd),
+ 		now: Date.now,
+ 		log: (line) => process.stderr.write(`${line}\n`),
+diff --git a/packages/omo-codex/plugin/components/ulw-execute-continuation/src/evidence-retention-hook.ts b/packages/omo-codex/plugin/components/ulw-execute-continuation/src/evidence-retention-hook.ts
+index 1eb24c55..d2683846 100644
+--- a/packages/omo-codex/plugin/components/ulw-execute-continuation/src/evidence-retention-hook.ts
++++ b/packages/omo-codex/plugin/components/ulw-execute-continuation/src/evidence-retention-hook.ts
+@@ -6,7 +6,10 @@ export interface EvidenceRetentionHookDeps {
+ 	readonly log: (line: string) => void;
+ }
+ 
+-export function runEvidenceRetentionHook(input: unknown, deps: EvidenceRetentionHookDeps): void {
++// Codex waits for this hook and ends it after 10 s (hooks.json), so the sweep gets half of that; the next start goes on.
++const SWEEP_LIMIT_MS = 5_000;
++
++export async function runEvidenceRetentionHook(input: unknown, deps: EvidenceRetentionHookDeps): Promise<void> {
+ 	const cwd = sessionCwd(input);
+ 	if (cwd === undefined) return;
+ 	let retentionDays: number;
+@@ -16,7 +19,11 @@ export function runEvidenceRetentionHook(input: unknown, deps: EvidenceRetention
+ 		deps.log(`[omo] evidence retention skipped: configuration unreadable (${errorMessage(error)})`);
+ 		return;
+ 	}
+-	const { removed, failed } = sweepExpiredEvidence(cwd, { retentionDays, now: deps.now() });
++	const { removed, failed } = await sweepExpiredEvidence(cwd, {
++		retentionDays,
++		now: deps.now(),
++		limitMs: SWEEP_LIMIT_MS,
++	});
+ 	for (const path of removed) deps.log(`[omo] evidence retention removed ${path} (older than ${retentionDays} days)`);
+ 	for (const failure of failed)
+ 		deps.log(`[omo] evidence retention could not remove ${failure.path}: ${failure.message}`);
+diff --git a/packages/omo-codex/plugin/components/ulw-loop/src/evidence-retention.ts b/packages/omo-codex/plugin/components/ulw-loop/src/evidence-retention.ts
+index f97ef4a8..71cde072 100644
+--- a/packages/omo-codex/plugin/components/ulw-loop/src/evidence-retention.ts
++++ b/packages/omo-codex/plugin/components/ulw-loop/src/evidence-retention.ts
+@@ -1,54 +1,128 @@
+-import { type Dirent, lstatSync, readdirSync, realpathSync, rmSync } from "node:fs";
+-import { homedir } from "node:os";
+-import { isAbsolute, join, relative, resolve, sep } from "node:path";
++import { spawn } from "node:child_process";
++import { createHash } from "node:crypto";
++import { once } from "node:events";
++import { lstatSync, realpathSync } from "node:fs";
++import { lstat, open, readdir, realpath, rmdir, unlink, type FileHandle } from "node:fs/promises";
++import { homedir, tmpdir } from "node:os";
++import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
++import { pipeline, Readable, type Transform } from "node:stream";
++import * as zlib from "node:zlib";
+ import { hasCode } from "./plan-log.js";
++import { isStateLockTimeout, withStateLock } from "./state-lock.js";
+ 
+ const DAY_MS = 86_400_000;
+ const EVIDENCE_PATH = [".omo", "evidence"] as const;
+ // ulw-loop writes every session under one shared folder, so each session folder ages on its own.
+ const SESSION_GROUPS: ReadonlySet<string> = new Set(["ulw"]);
++const DEFAULT_LIMIT_MS = 30_000;
+ 
+ export interface EvidenceRetentionOptions {
+ 	readonly retentionDays: number;
+ 	readonly now: number;
+ 	/** The user's home directories; defaults to `HOME`, `USERPROFILE` and the OS home. */
+ 	readonly homeDirs?: readonly string[];
++	/** Time for the whole sweep (default 30 s). When it is up nothing more is deleted; a later session start goes on. */
++	readonly limitMs?: number;
++	/** Ends the sweep early, like the time limit. */
++	readonly signal?: AbortSignal;
+ }
+ 
++/**
++ * Why an expired folder stays: it holds a git-tracked file, or a conversation or token-usage record; it could not be
++ * checked; it changed during the check; or the time was up.
++ */
++export type EvidenceKeptReason = "tracked" | "record" | "unknown" | "changed" | "time-limit";
++
+ export interface EvidenceRetentionResult {
+ 	readonly removed: string[];
++	readonly kept: { readonly path: string; readonly reason: EvidenceKeptReason }[];
+ 	readonly failed: { readonly path: string; readonly message: string }[];
+ }
+ 
+ // Symlinks are never followed: a linked `.omo` or `.omo/evidence` stops the sweep, and a link inside the tree counts
+ // only by its own timestamp and is removed as a link, never through it. The home directory, and any directory that
+ // contains it, is never a project: there `.omo` is the OmO home (or no project's), so nothing is swept.
+-export function sweepExpiredEvidence(repoRoot: string, options: EvidenceRetentionOptions): EvidenceRetentionResult {
+-	const result: EvidenceRetentionResult = { removed: [], failed: [] };
++//
++// A deletion cannot be undone, so an expired folder goes only after git and the content of every file in it have shown
++// that it holds nothing to keep. Whatever cannot be checked stays.
++export async function sweepExpiredEvidence(
++	repoRoot: string,
++	options: EvidenceRetentionOptions,
++): Promise<EvidenceRetentionResult> {
++	const result: EvidenceRetentionResult = { removed: [], kept: [], failed: [] };
+ 	if (options.retentionDays <= 0) return result;
+ 	if (containsHomeDir(repoRoot, options.homeDirs ?? defaultHomeDirs())) return result;
+ 	const root = join(repoRoot, ...EVIDENCE_PATH);
+ 	if (!isRealDirectory(join(repoRoot, EVIDENCE_PATH[0])) || !isRealDirectory(root)) return result;
+-	const cutoff = options.now - options.retentionDays * DAY_MS;
+-	let folders: string[][];
+ 	try {
+-		folders = retentionUnits(root);
++		// One sweep per project at a time, over all processes of this user. A second one has nothing to add, so it does not wait.
++		await withStateLock(await sweepLockPath(root), () => sweepFolders(root, options, result), { timeoutMs: 0 });
+ 	} catch (error) {
+-		result.failed.push({ path: EVIDENCE_PATH.join("/"), message: errorMessage(error) });
+-		return result;
++		if (!isStateLockTimeout(error))
++			result.failed.push({ path: EVIDENCE_PATH.join("/"), message: errorMessage(error) });
+ 	}
+-	for (const folder of folders) {
++	return result;
++}
++
++async function sweepLockPath(root: string): Promise<string> {
++	const project = createHash("sha256")
++		.update(await realpath(root))
++		.digest("hex");
++	return join(tmpdir(), `omo-evidence-sweep-${project.slice(0, 32)}.lock`);
++}
++
++async function sweepFolders(
++	root: string,
++	options: EvidenceRetentionOptions,
++	result: EvidenceRetentionResult,
++): Promise<void> {
++	const cutoff = options.now - options.retentionDays * DAY_MS;
++	const limitMs = options.limitMs ?? DEFAULT_LIMIT_MS;
++	const limit = new SweepLimit(limitMs, options.signal);
++	const folders = await retentionUnits(root);
++	// Another first folder each day: kept folders that use up the time limit cannot hide the ones after them for good.
++	const first = folders.length === 0 ? 0 : Math.floor(options.now / DAY_MS) % folders.length;
++	let tracked: Promise<ReadonlySet<string> | undefined> | undefined;
++	for (const folder of [...folders.slice(first), ...folders.slice(0, first)]) {
+ 		const display = [...EVIDENCE_PATH, ...folder].join("/");
+ 		const path = join(root, ...folder);
+ 		try {
+-			if (newestTimestamp(path) >= cutoff) continue;
+-			rmSync(path, { recursive: true, force: true });
++			const entries = await expiredEntries(path, cutoff, limit);
++			if (entries === undefined) continue;
++			tracked ??= trackedFolders(root, { timeout: limitMs, signal: options.signal });
++			const reason =
++				keptByGit(await tracked, folder, entries) ??
++				(await keptByContent(entries, limit)) ??
++				(isUnchanged(entries, await expiredEntries(path, cutoff, limit)) ? undefined : "changed");
++			if (reason !== undefined) {
++				result.kept.push({ path: display, reason });
++				continue;
++			}
++			await removeEntries(entries);
+ 			result.removed.push(display);
+ 		} catch (error) {
++			if (error instanceof SweepLimitError) {
++				result.kept.push({ path: display, reason: "time-limit" });
++				return;
++			}
+ 			result.failed.push({ path: display, message: errorMessage(error) });
+ 		}
+ 	}
+-	return result;
++}
++
++class SweepLimitError extends Error {}
++
++class SweepLimit {
++	private readonly end: number;
++	private readonly signal: AbortSignal | undefined;
++	constructor(limitMs: number, signal: AbortSignal | undefined) {
++		this.end = performance.now() + limitMs;
++		this.signal = signal;
++	}
++	check(): void {
++		if (this.signal?.aborted === true || performance.now() >= this.end)
++			throw new SweepLimitError("evidence sweep time limit");
++	}
+ }
+ 
+ function defaultHomeDirs(): string[] {
+@@ -80,33 +154,399 @@ function isSameOrAncestor(ancestor: string, path: string): boolean {
+ 	return rest === "" || (rest !== ".." && !rest.startsWith(`..${sep}`) && !isAbsolute(rest));
+ }
+ 
+-function retentionUnits(root: string): string[][] {
++async function retentionUnits(root: string): Promise<string[][]> {
+ 	const units: string[][] = [];
+-	for (const entry of directoryEntries(root)) {
++	for (const entry of await readdir(root, { withFileTypes: true })) {
+ 		if (!entry.isDirectory()) continue;
+ 		if (!SESSION_GROUPS.has(entry.name)) {
+ 			units.push([entry.name]);
+ 			continue;
+ 		}
+-		for (const session of directoryEntries(join(root, entry.name))) {
++		for (const session of await readdir(join(root, entry.name), { withFileTypes: true })) {
+ 			if (session.isDirectory()) units.push([entry.name, session.name]);
+ 		}
+ 	}
+ 	return units;
+ }
+ 
+-function newestTimestamp(path: string): number {
+-	let newest = lstatSync(path).mtimeMs;
+-	for (const entry of directoryEntries(path)) {
+-		const child = join(path, entry.name);
+-		const stamp = entry.isDirectory() ? newestTimestamp(child) : lstatSync(child).mtimeMs;
+-		if (stamp > newest) newest = stamp;
++interface FolderEntry {
++	readonly path: string;
++	readonly name: string;
++	readonly kind: "directory" | "file" | "other";
++	readonly size: number;
++	/** Identity and change times; ctime also shows a change that put the old mtime back. */
++	readonly stamp: string;
++}
++
++/** The folder and everything in it, a directory always before its content; undefined when anything in it is recent. */
++async function expiredEntries(path: string, cutoff: number, limit: SweepLimit): Promise<FolderEntry[] | undefined> {
++	const entries: FolderEntry[] = [];
++	const visit = async (current: string, name: string): Promise<boolean> => {
++		limit.check();
++		const stat = await lstat(current);
++		if (stat.mtimeMs >= cutoff) return false;
++		const kind = stat.isDirectory() ? "directory" : stat.isFile() ? "file" : "other";
++		const stamp = [stat.dev, stat.ino, stat.mode, stat.size, stat.mtimeMs, stat.ctimeMs].join(":");
++		entries.push({ path: current, name, kind, size: stat.size, stamp });
++		if (kind !== "directory") return true;
++		for (const child of (await readdir(current)).sort()) {
++			if (!(await visit(join(current, child), child))) return false;
++		}
++		return true;
++	};
++	return (await visit(path, "")) ? entries : undefined;
++}
++
++function isUnchanged(before: readonly FolderEntry[], after: readonly FolderEntry[] | undefined): boolean {
++	return (
++		after !== undefined &&
++		after.length === before.length &&
++		before.every((entry, index) => entry.path === after[index]?.path && entry.stamp === after[index]?.stamp)
++	);
++}
++
++// Removes exactly what was checked: a file that appears meanwhile makes its directory's rmdir fail and stays.
++async function removeEntries(entries: readonly FolderEntry[]): Promise<void> {
++	for (const entry of [...entries].reverse()) {
++		try {
++			await (entry.kind === "directory" ? rmdir(entry.path) : unlink(entry.path));
++		} catch (error) {
++			if (!hasCode(error, "ENOENT")) throw error;
++		}
++	}
++}
++
++// A repository inside the folder keeps it too: the project's index says nothing about the files tracked there.
++function keptByGit(
++	tracked: ReadonlySet<string> | undefined,
++	folder: readonly string[],
++	entries: readonly FolderEntry[],
++): EvidenceKeptReason | undefined {
++	if (tracked === undefined) return "unknown";
++	const holdsTracked = tracked.has(folderKey(folder)) || entries.some((entry) => entry.name === ".git");
++	return holdsTracked ? "tracked" : undefined;
++}
++
++// The index and the disk can spell one name differently (case, Unicode form).
++function folderKey(segments: readonly string[]): string {
++	return segments.join("/").normalize("NFC").toLowerCase();
++}
++
++interface GitLimits {
++	readonly timeout: number;
++	readonly signal: AbortSignal | undefined;
++}
++
++/**
++ * The folders under the evidence root with a path in the git index, so a staged file counts. Empty without a repository
++ * above; undefined when git cannot tell.
++ */
++async function trackedFolders(root: string, limits: GitLimits): Promise<ReadonlySet<string> | undefined> {
++	try {
++		return (await isInsideRepository(root)) ? await indexedFolders(root, limits) : new Set();
++	} catch {
++		return undefined;
++	}
++}
++
++// Looked up here, not read from a git failure: "not a git repository" and a broken repository share one exit code.
++async function isInsideRepository(root: string): Promise<boolean> {
++	for (let dir = await realpath(root); ; dir = dirname(dir)) {
++		try {
++			await lstat(join(dir, ".git"));
++			return true;
++		} catch (error) {
++			if (!hasCode(error, "ENOENT")) throw error;
++		}
++		if (dirname(dir) === dir) return false;
++	}
++}
++
++async function indexedFolders(root: string, limits: GitLimits): Promise<ReadonlySet<string>> {
++	// A session started from a git hook inherits the hook's repository.
++	const { GIT_DIR: _dir, GIT_WORK_TREE: _tree, GIT_INDEX_FILE: _index, GIT_COMMON_DIR: _common, ...env } = process.env;
++	const git = spawn("git", ["-c", "core.fsmonitor=false", "ls-files", "-z", "--cached"], {
++		cwd: root,
++		env,
++		stdio: ["ignore", "pipe", "ignore"],
++		...limits,
++		killSignal: "SIGKILL",
++		windowsHide: true,
++	});
++	const folders = new Set<string>();
++	let rest = "";
++	git.stdout.setEncoding("utf8").on("data", (text: string) => {
++		const paths = (rest + text).split("\0");
++		rest = paths.pop() ?? "";
++		for (const path of paths) {
++			const [top = "", below] = path.split("/", 2);
++			folders.add(folderKey(below !== undefined && SESSION_GROUPS.has(top) ? [top, below] : [top]));
++		}
++	});
++	const [code] = await once(git, "close");
++	if (code !== 0) throw new Error("git ls-files failed");
++	return folders;
++}
++
++async function keptByContent(
++	entries: readonly FolderEntry[],
++	limit: SweepLimit,
++): Promise<EvidenceKeptReason | undefined> {
++	for (const entry of entries) {
++		if (entry.kind !== "file" || entry.size === 0) continue;
++		try {
++			if (await fileHoldsRecord(entry, limit)) return "record";
++		} catch (error) {
++			if (error instanceof SweepLimitError) throw error;
++			return "unknown";
++		}
++	}
++	return undefined;
++}
++
++const READ_BYTES = 65_536;
++
++async function fileHoldsRecord(entry: FolderEntry, limit: SweepLimit): Promise<boolean> {
++	const file = await open(entry.path, "r");
++	try {
++		return await holdsRecord(
++			new ByteSource(fileChunks(file, Math.min(READ_BYTES, entry.size + 1))),
++			entry.name,
++			0,
++			limit,
++		);
++	} finally {
++		await file.close();
++	}
++}
++
++async function* fileChunks(file: FileHandle, size: number): AsyncGenerator<Buffer, void> {
++	for (;;) {
++		const { buffer, bytesRead } = await file.read(Buffer.allocUnsafe(size), 0, size, null);
++		if (bytesRead === 0) return;
++		yield buffer.subarray(0, bytesRead);
++	}
++}
++
++class ByteSource {
++	private pending: Buffer = Buffer.alloc(0);
++	private readonly chunks: AsyncIterator<Buffer, unknown>;
++	constructor(chunks: AsyncIterator<Buffer, unknown>) {
++		this.chunks = chunks;
++	}
++	/** The next bytes, fewer than `size` only at the end. They stay in the source. */
++	async peek(size: number): Promise<Buffer> {
++		while (this.pending.length < size) {
++			const next = await this.chunks.next();
++			if (next.done === true) break;
++			this.pending = this.pending.length === 0 ? next.value : Buffer.concat([this.pending, next.value]);
++		}
++		return this.pending.subarray(0, size);
++	}
++	/** Takes the next `size` bytes, by default all that are left. */
++	async *take(size = Number.POSITIVE_INFINITY): AsyncGenerator<Buffer, void> {
++		for (let left = size; left > 0;) {
++			if ((await this.peek(1)).length === 0) {
++				if (size === Number.POSITIVE_INFINITY) return;
++				throw new Error("content ends too early");
++			}
++			const chunk = this.pending.subarray(0, left);
++			this.pending = this.pending.subarray(chunk.length);
++			left -= chunk.length;
++			yield chunk;
++		}
++	}
++}
++
++const MAX_NESTING = 4;
++const HEAD_BYTES = 512;
++const GZIP = "\x1f\x8b";
++const ZSTD = "\x28\xb5\x2f\xfd";
++const SQLITE = "SQLite format 3\0";
++// Binary files that are never a record, by their first bytes: images, video, sound, fonts, PDF, programs, Finder data.
++// Without this list a folder of old screenshots would stay forever, as content nobody can look into.
++const NO_RECORD_FORMATS: readonly (readonly [offset: number, bytes: string])[] = [
++	[0, "\x89PNG\r\n\x1a\n"],
++	[0, "\xff\xd8\xff"],
++	[0, "GIF87a"],
++	[0, "GIF89a"],
++	[0, "II*\0"],
++	[0, "MM\0*"],
++	[0, "\0\0\x01\0"],
++	[8, "WEBP"],
++	[8, "WAVE"],
++	[8, "AVI "],
++	[4, "ftyp"],
++	[0, "\x1a\x45\xdf\xa3"],
++	[0, "OggS\0"],
++	[0, "ID3"],
++	[0, "%PDF-"],
++	[0, "wOFF"],
++	[0, "wOF2"],
++	[0, "\x7fELF"],
++	[0, "\xcf\xfa\xed\xfe"],
++	[0, "\0asm"],
++	[0, "\0\0\0\x01Bud1"],
++	[0, "\0\x05\x16\x07"],
++];
++
++/**
++ * Whether the content holds a conversation or token-usage record. Decided by the bytes; only a brotli stream, which has
++ * no signature, is known by its name. Throws when the content cannot be looked into: an unknown binary or archive, text
++ * that is not UTF-8, damaged or encrypted data.
++ */
++async function holdsRecord(source: ByteSource, name: string, nesting: number, limit: SweepLimit): Promise<boolean> {
++	if (nesting > MAX_NESTING) throw new Error("content nested too deeply");
++	const head = (await source.peek(HEAD_BYTES)).toString("latin1");
++	const inside = (transform: Transform & zlib.Zlib) =>
++		compressedHoldsRecord(source.take(), transform, name, nesting, limit);
++	if (name.toLowerCase().endsWith(".br")) return inside(zlib.createBrotliDecompress());
++	if (head.startsWith(GZIP)) return inside(zlib.createGunzip());
++	if (head.startsWith(ZSTD)) {
++		if (!("createZstdDecompress" in zlib)) throw new Error("this runtime cannot read zstd");
++		return compressedHoldsRecord(singleZstdFrame(source), zlib.createZstdDecompress(), name, nesting, limit);
++	}
++	if (head.startsWith(SQLITE)) return true;
++	if (head.startsWith("ustar", 257)) return tarHoldsRecord(source, nesting, limit);
++	if (NO_RECORD_FORMATS.some(([offset, bytes]) => head.startsWith(bytes, offset))) return false;
++	return textHoldsRecord(source, limit);
++}
++
++async function compressedHoldsRecord(
++	compressed: AsyncIterable<Buffer>,
++	transform: Transform & zlib.Zlib,
++	name: string,
++	nesting: number,
++	limit: SweepLimit,
++): Promise<boolean> {
++	let given = 0;
++	const counted = async function* () {
++		for await (const chunk of compressed) {
++			given += chunk.length;
++			yield chunk;
++		}
++	};
++	const input = Readable.from(counted());
++	// The error also reaches the reader of `transform`.
++	pipeline(input, transform, () => {});
++	try {
++		const content = new ByteSource(transform[Symbol.asyncIterator]());
++		if (await holdsRecord(content, name.replace(/\.br$/i, ""), nesting + 1, limit)) return true;
++		await skip(content.take(), limit);
++		// A decompressor can stop at the end of its first stream and ignore the rest without an error.
++		if (transform.bytesWritten !== given) throw new Error("data after the end of the compressed stream");
++		return false;
++	} finally {
++		input.destroy();
++		transform.destroy();
++	}
++}
++
++// Node and older Bun report a cut zstd stream as an empty one, and Node ignores every frame after the first. So the frame
++// is followed here (RFC 8878), and anything but one whole frame is an error.
++async function* singleZstdFrame(source: ByteSource): AsyncGenerator<Buffer, void> {
++	const descriptor = (await source.peek(5))[4] ?? 0;
++	const singleSegment = (descriptor & 0x20) !== 0;
++	const contentSizeBytes = descriptor >> 6 === 0 ? Number(singleSegment) : 1 << (descriptor >> 6);
++	const dictionaryBytes = [0, 1, 2, 4][descriptor & 3] ?? 0;
++	yield* source.take(5 + Number(!singleSegment) + dictionaryBytes + contentSizeBytes);
++	for (let last = false; !last;) {
++		const block = Buffer.concat([await source.peek(3)], 3).readUIntLE(0, 3);
++		last = (block & 1) === 1;
++		const isRunLength = ((block >> 1) & 3) === 1;
++		yield* source.take(3 + (isRunLength ? 1 : block >> 3));
+ 	}
+-	return newest;
++	if ((descriptor & 4) !== 0) yield* source.take(4);
++	if ((await source.peek(1)).length > 0) throw new Error("data after the zstd frame");
+ }
+ 
+-function directoryEntries(path: string): Dirent[] {
+-	return readdirSync(path, { withFileTypes: true });
++async function tarHoldsRecord(source: ByteSource, nesting: number, limit: SweepLimit): Promise<boolean> {
++	for (;;) {
++		const header = Buffer.from(await source.peek(HEAD_BYTES));
++		await skip(source.take(header.length), limit);
++		if (header.every((byte) => byte === 0)) break;
++		const size = /^([0-7]+)[ \0]*$/.exec(header.toString("latin1", 124, 136))?.[1];
++		const type = header.toString("latin1", 156, 157);
++		if (header.toString("latin1", 257, 262) !== "ustar" || size === undefined || !/[\0-7xgLK]/.test(type))
++			throw new Error("unreadable tar entry");
++		const bytes = Number.parseInt(size, 8);
++		const content = source.take(bytes);
++		if (bytes > 0 && /[\x000-7]/.test(type)) {
++			const name = header.toString("latin1", 0, 100).replace(/\0.*$/s, "");
++			if (await holdsRecord(new ByteSource(content), name, nesting + 1, limit)) return true;
++		}
++		await skip(content, limit);
++		await skip(source.take(-bytes & (HEAD_BYTES - 1)), limit);
++	}
++	for await (const chunk of source.take()) {
++		limit.check();
++		if (chunk.some((byte) => byte !== 0)) throw new Error("content after the end of the tar archive");
++	}
++	return false;
++}
++
++async function skip(content: AsyncIterable<Buffer>, limit: SweepLimit): Promise<void> {
++	for await (const _chunk of content) limit.check();
++}
++
++// Longer than any one match below, so a match cut by a chunk border is seen with the next chunk.
++const OVERLAP = 512;
++
++async function textHoldsRecord(source: ByteSource, limit: SweepLimit): Promise<boolean> {
++	const decoder = new TextDecoder("utf-8", { fatal: true });
++	let tail = "\n";
++	for await (const chunk of source.take()) {
++		limit.check();
++		if (chunk.includes(0)) throw new Error("binary content");
++		const text = tail + decoder.decode(chunk, { stream: true });
++		if (ENCRYPTED.test(text)) throw new Error("encrypted content");
++		if (CONVERSATION.test(text) || holdsTokenCount(text)) return true;
++		tail = text.slice(-OVERLAP);
++	}
++	decoder.decode();
++	return false;
++}
++
++const ENCRYPTED = /-----BEGIN (?:PGP MESSAGE|AGE ENCRYPTED FILE)-----/;
++
++// JSON quotes also match escaped, for a record that is a string inside other JSON (an RPC frame, a HAR file).
++const Q = String.raw`\\{0,8}["']`;
++const COLON = `${Q}\\s{0,16}:\\s{0,16}`;
++// - a chat message: "role" with the name of a speaker (senpi, Claude Code, Codex, provider requests and responses);
++// - an entry of a session file or of a provider or agent event stream, by its "type" or "object";
++// - keys only session, prompt history and usage records have;
++// - a senpi session exported as HTML; a plain transcript with a line that starts "Assistant:".
++const CONVERSATION = new RegExp(
++	[
++		`["']role${COLON}${Q}(?:user|assistant|model|system|developer|tool|tool_?result|human|ai)${Q}`,
++		`["']type${COLON}${Q}(?:session(?:_meta|_info)?|response_item|event_msg|turn_context|compaction|custom_message|model_change|thinking_level_change|agent_message|thread\\.started|message_start|message_delta|content_block_(?:start|delta)|response\\.[a-z_.]{1,60})${Q}`,
++		`["']object${COLON}${Q}(?:chat\\.completion(?:\\.chunk)?|response)${Q}`,
++		`["'](?:parentUuid|leafUuid|pastedContents|prompt_eval_count)${COLON}`,
++		`["']session_id${COLON}${Q}[\\w-]{1,80}${Q}\\s{0,16},\\s{0,16}${Q}ts${COLON}\\d`,
++		`["'](?:usage|tokens)${COLON}\\{\\s{0,64}${Q}(?:input|output|total|prompt|reasoning)${COLON}\\d`,
++		`id=${Q}session-data${Q}`,
++		`\\n[ \\t>#*\\[]{0,8}[Aa](?:ssistant|SSISTANT)[ \\t\\]*]{0,4}(?::|\\r?\\n)`,
++	].join("|"),
++);
++
++// "input_tokens": 12, inputTokens=12, promptTokenCount: 12, | total tokens | 1,234 |, <total_tokens>12<, a CSV header with
++// two token columns, "tokens used 1,234", "12.3k output tokens". A configured maximum or budget is not a count.
++const GAP = "[\\s\"'`*\\\\]{0,16}";
++const TOKEN_COUNT = new RegExp(
++	[
++		`token(?:s|s?[_ -]?(?:counts?|used|usage))(?=${GAP}[:=|,;>]${GAP}(?:\\d|[a-z_ -]{0,40}token))`,
++		`tokens?[_ -]?used(?=${GAP}\\d)`,
++		"\\d[km]?\\s{1,4}(?:(?:input|output|prompt|completion|total|cached?|read|write|reasoning|thinking)\\s){0,3}tokens\\b",
++	].join("|"),
++	"gi",
++);
++const TOKEN_LIMIT = /(?:max|min|limit|budget)[a-z_ -]{0,20}$/i;
++
++function holdsTokenCount(text: string): boolean {
++	for (const { index } of text.matchAll(TOKEN_COUNT)) {
++		if (!TOKEN_LIMIT.test(text.slice(Math.max(0, index - 24), index))) return true;
++	}
++	return false;
+ }
+ 
+ function isRealDirectory(path: string): boolean {
+diff --git a/packages/omo-codex/plugin/components/ulw-loop/test/evidence-retention.test.ts b/packages/omo-codex/plugin/components/ulw-loop/test/evidence-retention.test.ts
+index aff8f7b0..97848926 100644
+--- a/packages/omo-codex/plugin/components/ulw-loop/test/evidence-retention.test.ts
++++ b/packages/omo-codex/plugin/components/ulw-loop/test/evidence-retention.test.ts
+@@ -49,12 +49,12 @@ afterEach(() => {
+ });
+ 
+ describe("sweepExpiredEvidence", () => {
+-	it("removes a folder whose newest file is older than the retention period and reports it", () => {
++	it("removes a folder whose newest file is older than the retention period and reports it", async () => {
+ 		// given
+ 		const old = evidenceFolder("20261001-old-change", 40);
+ 
+ 		// when
+-		const result = sweepExpiredEvidence(repoRoot, { retentionDays: 30, now: NOW });
++		const result = await sweepExpiredEvidence(repoRoot, { retentionDays: 30, now: NOW });
+ 
+ 		// then
+ 		expect(existsSync(old)).toBe(false);
+@@ -63,13 +63,13 @@ describe("sweepExpiredEvidence", () => {
+ 		expect(existsSync(join(evidenceRoot, ".gitignore"))).toBe(true);
+ 	});
+ 
+-	it("keeps a recent folder, and an old folder that still holds one recent file", () => {
++	it("keeps a recent folder, and an old folder that still holds one recent file", async () => {
+ 		// given
+ 		const recent = evidenceFolder("20261125-recent", 5);
+ 		const mixed = evidenceFolder("20261001-mixed", 40, { "old.txt": 40, "nested-new.txt": 2 });
+ 
+ 		// when
+-		const result = sweepExpiredEvidence(repoRoot, { retentionDays: 30, now: NOW });
++		const result = await sweepExpiredEvidence(repoRoot, { retentionDays: 30, now: NOW });
+ 
+ 		// then
+ 		expect(existsSync(recent)).toBe(true);
+@@ -77,7 +77,7 @@ describe("sweepExpiredEvidence", () => {
+ 		expect(result.removed).toEqual([]);
+ 	});
+ 
+-	it("ages each ulw-loop session folder on its own", () => {
++	it("ages each ulw-loop session folder on its own", async () => {
+ 		// given
+ 		const stale = evidenceFolder("ulw/stale-session/G001/a1", 45);
+ 		age(join(evidenceRoot, "ulw", "stale-session", "G001"), 45);
+@@ -85,7 +85,7 @@ describe("sweepExpiredEvidence", () => {
+ 		const live = evidenceFolder("ulw/live-session/G001/a1", 1);
+ 
+ 		// when
+-		const result = sweepExpiredEvidence(repoRoot, { retentionDays: 30, now: NOW });
++		const result = await sweepExpiredEvidence(repoRoot, { retentionDays: 30, now: NOW });
+ 
+ 		// then
+ 		expect(existsSync(join(evidenceRoot, "ulw", "stale-session"))).toBe(false);
+@@ -94,7 +94,7 @@ describe("sweepExpiredEvidence", () => {
+ 		expect(result.removed).toEqual([".omo/evidence/ulw/stale-session"]);
+ 	});
+ 
+-	it("never follows or deletes through a symlink that points outside the evidence root", () => {
++	it("never follows or deletes through a symlink that points outside the evidence root", async () => {
+ 		// given
+ 		const outside = join(sandbox, "outside");
+ 		mkdirSync(outside);
+@@ -111,7 +111,7 @@ describe("sweepExpiredEvidence", () => {
+ 		age(holder, 90);
+ 
+ 		// when
+-		const result = sweepExpiredEvidence(repoRoot, { retentionDays: 30, now: NOW });
++		const result = await sweepExpiredEvidence(repoRoot, { retentionDays: 30, now: NOW });
+ 
+ 		// then
+ 		expect(existsSync(join(outside, "precious.txt"))).toBe(true);
+@@ -120,7 +120,7 @@ describe("sweepExpiredEvidence", () => {
+ 		expect(result.removed).toEqual([".omo/evidence/20260901-holder"]);
+ 	});
+ 
+-	it("leaves everything alone when .omo/evidence itself is a symlink", () => {
++	it("leaves everything alone when .omo/evidence itself is a symlink", async () => {
+ 		// given
+ 		const outside = join(sandbox, "elsewhere");
+ 		mkdirSync(join(outside, "20260101-foreign"), { recursive: true });
+@@ -131,59 +131,59 @@ describe("sweepExpiredEvidence", () => {
+ 		symlinkSync(outside, evidenceRoot, "dir");
+ 
+ 		// when
+-		const result = sweepExpiredEvidence(repoRoot, { retentionDays: 30, now: NOW });
++		const result = await sweepExpiredEvidence(repoRoot, { retentionDays: 30, now: NOW });
+ 
+ 		// then
+ 		expect(existsSync(join(outside, "20260101-foreign", "data.txt"))).toBe(true);
+-		expect(result).toEqual({ removed: [], failed: [] });
++		expect(result).toEqual({ removed: [], kept: [], failed: [] });
+ 	});
+ 
+-	it("keeps everything when retention is 0", () => {
++	it("keeps everything when retention is 0", async () => {
+ 		// given
+ 		const ancient = evidenceFolder("20200101-ancient", 2000);
+ 
+ 		// when
+-		const result = sweepExpiredEvidence(repoRoot, { retentionDays: 0, now: NOW });
++		const result = await sweepExpiredEvidence(repoRoot, { retentionDays: 0, now: NOW });
+ 
+ 		// then
+ 		expect(existsSync(ancient)).toBe(true);
+-		expect(result).toEqual({ removed: [], failed: [] });
++		expect(result).toEqual({ removed: [], kept: [], failed: [] });
+ 	});
+ 
+-	it("never sweeps the home directory, whose .omo is the OmO home rather than a project's", () => {
++	it("never sweeps the home directory, whose .omo is the OmO home rather than a project's", async () => {
+ 		// given
+ 		const ancient = evidenceFolder("20200101-ancient", 2000);
+ 
+ 		// when
+-		const result = sweepExpiredEvidence(repoRoot, { retentionDays: 30, now: NOW, homeDirs: [repoRoot] });
++		const result = await sweepExpiredEvidence(repoRoot, { retentionDays: 30, now: NOW, homeDirs: [repoRoot] });
+ 
+ 		// then
+ 		expect(existsSync(ancient)).toBe(true);
+-		expect(result).toEqual({ removed: [], failed: [] });
++		expect(result).toEqual({ removed: [], kept: [], failed: [] });
+ 	});
+ 
+-	it("recognizes the home directory through a symlinked path form", () => {
++	it("recognizes the home directory through a symlinked path form", async () => {
+ 		// given
+ 		const ancient = evidenceFolder("20200101-ancient", 2000);
+ 		const linkedHome = join(sandbox, "linked-home");
+ 		symlinkSync(repoRoot, linkedHome, "dir");
+ 
+ 		// when
+-		const viaLink = sweepExpiredEvidence(linkedHome, { retentionDays: 30, now: NOW, homeDirs: [repoRoot] });
+-		const toLink = sweepExpiredEvidence(repoRoot, { retentionDays: 30, now: NOW, homeDirs: [linkedHome] });
++		const viaLink = await sweepExpiredEvidence(linkedHome, { retentionDays: 30, now: NOW, homeDirs: [repoRoot] });
++		const toLink = await sweepExpiredEvidence(repoRoot, { retentionDays: 30, now: NOW, homeDirs: [linkedHome] });
+ 
+ 		// then
+ 		expect(existsSync(ancient)).toBe(true);
+-		expect(viaLink).toEqual({ removed: [], failed: [] });
+-		expect(toLink).toEqual({ removed: [], failed: [] });
++		expect(viaLink).toEqual({ removed: [], kept: [], failed: [] });
++		expect(toLink).toEqual({ removed: [], kept: [], failed: [] });
+ 	});
+ 
+-	it("never sweeps a directory that contains the home directory, such as the filesystem root", () => {
++	it("never sweeps a directory that contains the home directory, such as the filesystem root", async () => {
+ 		// given
+ 		const ancient = evidenceFolder("20200101-ancient", 2000);
+ 
+ 		// when
+-		const result = sweepExpiredEvidence(repoRoot, {
++		const result = await sweepExpiredEvidence(repoRoot, {
+ 			retentionDays: 30,
+ 			now: NOW,
+ 			homeDirs: [join(repoRoot, "users", "me")],
+@@ -191,26 +191,30 @@ describe("sweepExpiredEvidence", () => {
+ 
+ 		// then
+ 		expect(existsSync(ancient)).toBe(true);
+-		expect(result).toEqual({ removed: [], failed: [] });
++		expect(result).toEqual({ removed: [], kept: [], failed: [] });
+ 	});
+ 
+-	it("still sweeps a project that lives under the home directory", () => {
++	it("still sweeps a project that lives under the home directory", async () => {
+ 		// given
+ 		const old = evidenceFolder("20261001-old-change", 40);
+ 
+ 		// when
+-		const result = sweepExpiredEvidence(repoRoot, { retentionDays: 30, now: NOW, homeDirs: [sandbox] });
++		const result = await sweepExpiredEvidence(repoRoot, { retentionDays: 30, now: NOW, homeDirs: [sandbox] });
+ 
+ 		// then
+ 		expect(existsSync(old)).toBe(false);
+ 		expect(result.removed).toEqual([".omo/evidence/20261001-old-change"]);
+ 	});
+ 
+-	it("does nothing in a project without .omo/evidence", () => {
++	it("does nothing in a project without .omo/evidence", async () => {
+ 		// given
+ 		rmSync(join(repoRoot, ".omo"), { recursive: true });
+ 
+ 		// when / then
+-		expect(sweepExpiredEvidence(repoRoot, { retentionDays: 30, now: NOW })).toEqual({ removed: [], failed: [] });
++		expect(await sweepExpiredEvidence(repoRoot, { retentionDays: 30, now: NOW })).toEqual({
++			removed: [],
++			kept: [],
++			failed: [],
++		});
+ 	});
+ });
+diff --git a/packages/omo-senpi/src/components/evidence-retention/index.test.ts b/packages/omo-senpi/src/components/evidence-retention/index.test.ts
+index 374a2d9c..bbf2290f 100644
+--- a/packages/omo-senpi/src/components/evidence-retention/index.test.ts
++++ b/packages/omo-senpi/src/components/evidence-retention/index.test.ts
+@@ -15,12 +15,17 @@ let repoRoot: string
+ let homeDir: string
+ let savedHome: string | undefined
+ let logged: { message: string; details: unknown }[]
++let deferred: (void | Promise<void>)[]
+ 
+ function context(): ComponentContext {
+   const record = (message: string, details?: unknown): void => {
+     logged.push({ message, details })
+   }
+-  return { logger: { info: record, warn: record, error: record }, config: { getFlag: () => undefined } }
++  return {
++    logger: { info: record, warn: record, error: record },
++    config: { getFlag: () => undefined },
++    deferStartupWork: (_label, work) => deferred.push(work()),
++  }
+ }
+ 
+ function evidenceFolder(name: string, days: number): string {
+@@ -38,6 +43,7 @@ async function startSession(retentionDays?: number, cwd: string = repoRoot): Pro
+   const loadRetentionDays = retentionDays === undefined ? {} : { loadRetentionDays: () => retentionDays }
+   await createEvidenceRetentionComponent({ ...loadRetentionDays, now: () => NOW }).register(pi, context())
+   await pi.dispatch("session_start", { type: "session_start" }, { cwd })
++  await Promise.all(deferred)
+ }
+ 
+ beforeEach(() => {
+@@ -46,6 +52,7 @@ beforeEach(() => {
+   savedHome = process.env["HOME"]
+   process.env["HOME"] = homeDir
+   logged = []
++  deferred = []
+ })
+ 
+ afterEach(() => {
+@@ -72,6 +79,24 @@ describe("evidence retention component", () => {
+     ])
+   })
+ 
++  it("#given a sweep at work #when the session shuts down #then it deletes nothing more", async () => {
++    const old = evidenceFolder("20261001-old", 45)
++    const pi = new FakeExtensionAPI()
++    await createEvidenceRetentionComponent({ loadRetentionDays: () => 30, now: () => NOW }).register(pi, context())
++
++    await pi.dispatch("session_start", { type: "session_start" }, { cwd: repoRoot })
++    await pi.dispatch("session_shutdown", { type: "session_shutdown" })
++    await Promise.all(deferred)
++
++    expect(existsSync(old)).toBe(true)
++    expect(logged).toEqual([
++      {
++        message: "omo-senpi evidence retention kept expired folders",
++        details: { retentionDays: 30, kept: [{ path: ".omo/evidence/20261001-old", reason: "time-limit" }] },
++      },
++    ])
++  })
++
+   it("#given retention 0 #when a session starts #then nothing is removed or logged", async () => {
+     const old = evidenceFolder("20200101-ancient", 2000)
+ 
+diff --git a/packages/omo-senpi/src/components/evidence-retention/index.ts b/packages/omo-senpi/src/components/evidence-retention/index.ts
+index bcb125b7..7efc184f 100644
+--- a/packages/omo-senpi/src/components/evidence-retention/index.ts
++++ b/packages/omo-senpi/src/components/evidence-retention/index.ts
+@@ -21,14 +21,17 @@ export function createEvidenceRetentionComponent(options: EvidenceRetentionCompo
+   return {
+     name: "evidence-retention",
+     register(pi: SenpiExtensionAPI, ctx: ComponentContext): void {
++      // A one-shot run exits when the event loop is empty; a sweep still at work must not hold it.
++      const shutdown = new AbortController()
++      pi.on("session_shutdown", (): void => shutdown.abort())
+       pi.on("session_start", (_payload: unknown, eventCtx: unknown): void => {
+         const cwd = cwdFromContext(eventCtx)
+-        deferUntilAfterFirstPaint(ctx, "evidence retention", () => sweep(cwd, ctx))
++        deferUntilAfterFirstPaint(ctx, "evidence retention", () => sweep(cwd, ctx, shutdown.signal))
+       })
+     },
+   }
+ 
+-  function sweep(cwd: string, ctx: ComponentContext): void {
++  async function sweep(cwd: string, ctx: ComponentContext, signal: AbortSignal): Promise<void> {
+     let retentionDays: number
+     try {
+       retentionDays = loadRetentionDays(cwd)
+@@ -39,10 +42,11 @@ export function createEvidenceRetentionComponent(options: EvidenceRetentionCompo
+       })
+       return
+     }
+-    const { removed, failed } = sweepExpiredEvidence(cwd, { retentionDays, now: now() })
++    const { removed, kept, failed } = await sweepExpiredEvidence(cwd, { retentionDays, now: now(), signal })
+     if (removed.length > 0) {
+       ctx.logger.info("omo-senpi evidence retention removed expired folders", { retentionDays, removed })
+     }
++    if (kept.length > 0) ctx.logger.info("omo-senpi evidence retention kept expired folders", { retentionDays, kept })
+     if (failed.length > 0) ctx.logger.warn("omo-senpi evidence retention could not remove folders", { failed })
+   }
+ }

@@ -56,6 +56,14 @@ export interface MergeNotice {
 	readonly key: string;
 }
 
+/** Bug 765: what a work that finished its part waits for: its merge turn, or the work whose branch took its commits in. */
+export interface MergeWait {
+	readonly kind: "turn" | "bundle";
+	/** The title of the work that goes first. */
+	readonly title: string;
+	readonly target: string;
+}
+
 export interface QueueDeps {
 	load(): string | null;
 	save(value: string): void;
@@ -64,6 +72,8 @@ export interface QueueDeps {
 	repoOf(path: string): Promise<string>;
 	/** The branch's changed files since its merge base with the target, and the ones that are code (classifyChanges). */
 	branchChanges(repo: string, target: string, branch: string): Promise<{ files: string[]; code: string[] }>;
+	/** Whether `branch` brings the last commit of `part`, made after `since`, into `target` (src/merge/classify.ts carries). */
+	carries(repo: string, target: string, branch: string, part: string, since: string): Promise<boolean>;
 	/** False once the work completed, failed or was cancelled (or no longer exists). */
 	active(workId: string): boolean;
 	title(workId: string): string;
@@ -305,6 +315,27 @@ export class MergeQueue {
 			this.save(entries);
 			return { removed: Boolean(old), notices };
 		});
+	}
+
+	/**
+	 * Bug 765: the proof that a stopped work finished its part and waits, or null. Its phase alone proves nothing: works that hand their
+	 * branch to a bundle never leave `preparing`. The proof is a refused claim, whose turn_free notice is still to come, or its last commit
+	 * inside the branch of another work that has not merged yet. Both must be newer than `since`, the last instruction the work answers:
+	 * an older one belongs to work it had finished before.
+	 */
+	async waitOf(workId: string, since: string): Promise<MergeWait | null> {
+		const entries = this.entries().filter((entry) => this.deps.active(entry.workId));
+		for (const mine of entries.filter((entry) => entry.workId === workId)) {
+			if (mine.waiting && Date.parse(mine.phaseAt) > Date.parse(since)) {
+				const { holder, ahead } = claimDecision(entries, mine);
+				const first = holder ?? ahead[0];
+				if (first) return { kind: "turn", title: first.title, target: mine.target };
+			}
+			for (const other of mergeOrder(this.others(entries, mine))) {
+				if (await this.deps.carries(mine.repo, mine.target, other.branch, mine.branch, since)) return { kind: "bundle", title: other.title, target: mine.target };
+			}
+		}
+		return null;
 	}
 
 	workEnded(): Promise<MergeNotice[]> {

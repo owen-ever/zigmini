@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AgentApi } from "../../src/agent/api.ts";
 import type { OmoEvent } from "../../src/omo/client.ts";
-import { buildEngineClone, engineDescription, SHIPPED_MANIFEST } from "../fixtures/agent-tool-engine.ts";
+import { buildEngineClone, engineDescription } from "../fixtures/agent-tool-engine.ts";
 import { gapsRig } from "../fixtures/agent-collaboration-gaps-rig.ts";
 import { contractEngineRoot } from "../fixtures/contract-engine.ts";
 import { world as attachmentWorld, load as loadAttachments } from "../fixtures/attachments/api/world.ts";
@@ -13,8 +13,8 @@ import { removeOwnedTemp, testTrashEnv } from "../fixtures/owned-temp.ts";
 import { FAKE_MODEL, FAKE_PROVIDER } from "./harness.ts";
 
 // Plan agent-isolation-review-20261114 todo 30, QA-T30-H: ONE chained scenario on the real registration path. Two agents are created
-// through the gateway's own POST /api/agents handler (src/agent/api.ts, as src/main.ts routes it) over the real engine built from the
-// shipped deploy manifest (no candidate patches), the real bridge, Hub, DecisionService and collaboration ingress (gaps rig), and the
+// through the gateway's own POST /api/agents handler (src/agent/api.ts, as src/main.ts routes it) over the real pinned
+// engine, the real bridge, Hub, DecisionService and collaboration ingress (gaps rig), and the
 // 293 attachment service. In order, on agent A: a granted skill runs its package script in the skill workspace and a QuickJS cell
 // imports the DAG SDK, whose node runs -> a native child writes A's output -> an owner attachment is staged to B with the owner's
 // transfer allow, then A's peer request to B completes with a result output -> the owner stops a running turn, the session is closed
@@ -93,10 +93,8 @@ beforeAll(async () => {
 	temp = mkdtempSync(join(tmpdir(), "t30h-engine-"));
 	mkdirSync(join(temp, "tmp"));
 	const modules = await loadAttachments(join(import.meta.dir, "../../src"));
-	// The deploy engine: the engine under test that check-omo built from the shipped manifest (revision 23), checked against that
-	// manifest and cloned as it is; no test candidate patches.
 	const deploy = contractEngineRoot();
-	const engine = buildEngineClone(temp, deploy, undefined, null, SHIPPED_MANIFEST);
+	const engine = buildEngineClone(temp, deploy);
 	rig = await gapsRig("t30h", undefined, {
 		env: { TMPDIR: join(temp, "tmp"), ...testTrashEnv(join(temp, "trash")), SENPI_CODEMODE_FOREGROUND_SECONDS: "150" },
 		omoBin: join(engine, "node_modules/.bin/omo"), agentTools: true,
@@ -108,7 +106,7 @@ beforeAll(async () => {
 			return att.service;
 		},
 	});
-	console.log(`T30H_ENGINE ${engineDescription(deploy, SHIPPED_MANIFEST)} manifest=shipped`);
+	console.log(`T30H_ENGINE ${engineDescription(deploy)}`);
 }, 900_000);
 
 afterAll(async () => {
@@ -130,7 +128,7 @@ test("QA-T30-H: registered agent runs skill script + SDK -> native child -> atta
 		return { status: response.status, grantsAtStart: rig.store.toolPermissions["grants"](id).length };
 	};
 	const b = await register("B", [], []);
-	const a = await register("A", [SKILL, "ulw-research", "dag-library"], [agents.B!.id]);
+	const a = await register("A", [SKILL, "ulw-research", "mass-ulw"], [agents.B!.id]);
 	record("1 register", { a, b });
 	expect(a.grantsAtStart).toBe(0);
 	expect(b.grantsAtStart).toBe(0);
@@ -265,7 +263,7 @@ test("QA-T30-H: registered agent runs skill script + SDK -> native child -> atta
 	const grantsBefore = rig.store.toolPermissions["grants"](agents.A!.id).length;
 	const before = await get("/runtime");
 	const saved = await api.handle(new Request(`http://127.0.0.1/api/agents/${agents.A!.id}`, { method: "PUT",
-		body: JSON.stringify({ source: source("A", [SKILL, "ulw-research", "dag-library"], [agents.B!.id]).replace("ACTOR_MARK=A", "ACTOR_MARK=A\nT30H revision 2") }) }), true);
+		body: JSON.stringify({ source: source("A", [SKILL, "ulw-research", "mass-ulw"], [agents.B!.id]).replace("ACTOR_MARK=A", "ACTOR_MARK=A\nT30H revision 2") }) }), true);
 	const open = await get("/runtime"), openDetail = await get("");
 	const grantsAfterSave = rig.store.toolPermissions["grants"](agents.A!.id).length;
 	await rig.native("close_session", { sessionId: await rig.sessionId(agents.A!.conv) });

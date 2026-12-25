@@ -60,7 +60,7 @@ zigmini: a personal AI agent gateway that runs on your own Mac. It connects an A
 
 - The **gateway** serves the web screen at http://127.0.0.1:8700 on the Mac and an app port (default 8701) for the phone.
 - The **bridge** starts the engine and connects it to the gateway. The main conversation with Zig and each work run as separate engine sessions.
-- The **engine** is omo-ai (oh-my-openagent). `zigmini setup` downloads it, checks it, patches it and installs it on the Mac.
+- The **engine** is omo-ai (oh-my-openagent) with a few changes in its source. `zigmini setup` downloads the finished build, checks it and installs it on the Mac.
 - launchd starts the gateway and the bridge when you log in to macOS.
 
 ## Requirements
@@ -123,6 +123,6 @@ Report a security problem as a [GitHub issue](https://github.com/owen-ever/zigmi
 
 This software is distributed under the [Apache License 2.0](LICENSE). You can use, change and share it, also for commercial purposes, under the terms of that license.
 
-The agent engine omo-ai (oh-my-openagent) has its own license, the Sustainable Use License 1.0. The engine is not part of this package: `zigmini setup` downloads it, patches it and asks you to accept the engine license. The engine patches in this repository (`host/omo-check/patches/`) and the engine source snapshots that the tests use stay under the engine license. [NOTICE](NOTICE) lists every such part.
+The agent engine omo-ai (oh-my-openagent) has its own license, the Sustainable Use License 1.0. It allows passing the engine on only free of charge and for non-commercial use. The engine is not part of this package: `zigmini setup` downloads it and asks you to accept the engine license. The engine changes in this repository (`host/omo-check/source/` and `host/omo-check/patches/`) and the engine source snapshots that the tests use stay under the engine license. [NOTICE](NOTICE) lists every such part.
 
-The licenses of the engine and of the bundled libraries are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The patched engine copy is a modified version of omo-ai.
+The licenses of the engine and of the bundled libraries are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The installed engine is a modified version of omo-ai.

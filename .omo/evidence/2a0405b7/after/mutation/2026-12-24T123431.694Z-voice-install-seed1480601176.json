@@ -1,0 +1,190 @@
+{
+  "target": "Todo 26 voice on demand (src/voice/install.ts, src/voice/agents.ts, voice parts of launchd, voice-setting, voice-api, doctor)",
+  "seed": 1480601176,
+  "count": 16,
+  "candidates": 148,
+  "excluded": {
+    "src/voice/install.ts#boolean-flip#1#rmSync(layout.download, { recursive: true, force: true });#copy2": "the last rmSync of installUv (install.ts:180) runs only after existsSync(unpacked) passed (install.ts:176), and unpacked is a path under layout.download; renameSync then moves only that descendant out, so layout.download always exists here and force (which only matters for a missing path) changes nothing",
+    "src/voice/install.ts#statement-deletion#0#return null;": "the catch of readInstalledMarker: without the statement `parsed` stays undefined, `(parsed ?? {})` gives no uv, and the shape check below returns the same null"
+  },
+  "ms": 4885,
+  "results": [
+    {
+      "id": "src/voice/install.ts#statement-deletion#0#return stepFiles(layout, step).every((file) => existsSync(file));",
+      "file": "src/voice/install.ts",
+      "line": 199,
+      "operator": "statement-deletion",
+      "before": "\treturn stepFiles(layout, step).every((file) => existsSync(file));",
+      "after": "",
+      "killedBy": "a-failed-step-restarts-at-that-step-and-keeps-the-finished-ones: uv is not downloaded again",
+      "verdict": "killed",
+      "ms": 190
+    },
+    {
+      "id": "src/voice/install.ts#equality-flip#0#if (step === \"servers\") return [layout.sttServer, layout.ttsServer, layout.fetchModels];",
+      "file": "src/voice/install.ts",
+      "line": 193,
+      "operator": "equality-flip",
+      "before": "\tif (step === \"servers\") return [layout.sttServer, layout.ttsServer, layout.fetchModels];",
+      "after": "\tif (step !== \"servers\") return [layout.sttServer, layout.ttsServer, layout.fetchModels];",
+      "killedBy": "voice-counts-as-installed-only-with-the-installer-marker-and-every-step-file: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 328
+    },
+    {
+      "id": "src/voice/install.ts#number-shift#0#deps.progress({ state: \"running\", step, index: i + 1, total, message: say(STEP_MESSAGES[step]) });",
+      "file": "src/voice/install.ts",
+      "line": 288,
+      "operator": "number-shift",
+      "before": "\t\tdeps.progress({ state: \"running\", step, index: i + 1, total, message: say(STEP_MESSAGES[step]) });",
+      "after": "\t\tdeps.progress({ state: \"running\", step, index: i + 2, total, message: say(STEP_MESSAGES[step]) });",
+      "killedBy": "a-full-install-runs-every-step-in-order-and-writes-installed-json-last: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 150
+    },
+    {
+      "id": "src/voice-api.ts#equality-flip#0#if (req.method === \"GET\") return Response.json(installer === null ? { installable: false } : installer.status());",
+      "file": "src/voice-api.ts",
+      "line": 61,
+      "operator": "equality-flip",
+      "before": "\tif (req.method === \"GET\") return Response.json(installer === null ? { installable: false } : installer.status());",
+      "after": "\tif (req.method !== \"GET\") return Response.json(installer === null ? { installable: false } : installer.status());",
+      "killedBy": "a-home-with-only-the-old-migrate-plan-can-install-voice-and-keeps-the-plan: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 300
+    },
+    {
+      "id": "src/voice/agents.ts#logical-flip#0#if (state.loaded && !changed) continue;",
+      "file": "src/voice/agents.ts",
+      "line": 54,
+      "operator": "logical-flip",
+      "before": "\t\tif (state.loaded && !changed) continue;",
+      "after": "\t\tif (state.loaded || !changed) continue;",
+      "killedBy": "voice-on-registers-both-agents-and-voice-off-boots-them-out-and-removes-the-plists: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 241
+    },
+    {
+      "id": "src/voice/install.ts#equality-flip#0#if (step === \"uv\") await installUv(ctx, deps);",
+      "file": "src/voice/install.ts",
+      "line": 289,
+      "operator": "equality-flip",
+      "before": "\t\tif (step === \"uv\") await installUv(ctx, deps);",
+      "after": "\t\tif (step !== \"uv\") await installUv(ctx, deps);",
+      "killedBy": "a-full-install-runs-every-step-in-order-and-writes-installed-json-last: ENOENT: no such file or directory, open '/tmp/zgw-mutant-run-lKWybn/zgw-voice-install-HBn0VY/home/voice/install-state.json'",
+      "verdict": "killed",
+      "ms": 145
+    },
+    {
+      "id": "src/voice/install.ts#statement-deletion#0#return readInstalledMarker(layout.installed) !== null && INSTALL_STEPS.every((step) => stepPresent(layout, step));",
+      "file": "src/voice/install.ts",
+      "line": 208,
+      "operator": "statement-deletion",
+      "before": "\treturn readInstalledMarker(layout.installed) !== null && INSTALL_STEPS.every((step) => stepPresent(layout, step));",
+      "after": "",
+      "killedBy": "the-installer-runs-one-install-at-a-time-and-keeps-the-last-progress: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 232
+    },
+    {
+      "id": "src/voice-setting.ts#equality-flip#0#return this.isInstalled === null || this.isInstalled();",
+      "file": "src/voice-setting.ts",
+      "line": 48,
+      "operator": "equality-flip",
+      "before": "\t\treturn this.isInstalled === null || this.isInstalled();",
+      "after": "\t\treturn this.isInstalled !== null || this.isInstalled();",
+      "killedBy": "an-npm-install-counts-voice-on-only-while-the-install-check-passes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 292
+    },
+    {
+      "id": "src/voice-api.ts#boolean-flip#0#if (req.method === \"GET\") return Response.json(installer === null ? { installable: false } : installer.status());",
+      "file": "src/voice-api.ts",
+      "line": 61,
+      "operator": "boolean-flip",
+      "before": "\tif (req.method === \"GET\") return Response.json(installer === null ? { installable: false } : installer.status());",
+      "after": "\tif (req.method === \"GET\") return Response.json(installer === null ? { installable: true } : installer.status());",
+      "killedBy": "the-install-endpoint-starts-only-from-the-web-port-and-only-once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 279
+    },
+    {
+      "id": "src/voice/install.ts#equality-flip#0#if (this.running !== null) return null;",
+      "file": "src/voice/install.ts",
+      "line": 374,
+      "operator": "equality-flip",
+      "before": "\t\tif (this.running !== null) return null;",
+      "after": "\t\tif (this.running === null) return null;",
+      "killedBy": "the-installer-runs-one-install-at-a-time-and-keeps-the-last-progress: false == true",
+      "verdict": "killed",
+      "ms": 240
+    },
+    {
+      "id": "src/voice/install.ts#number-shift#0#if (!/^[0-9a-f]{64}$/.test(sha256) || url !== `${UV_URL_PREFIX}${version}/${asset}`) {",
+      "file": "src/voice/install.ts",
+      "line": 124,
+      "operator": "number-shift",
+      "before": "\tif (!/^[0-9a-f]{64}$/.test(sha256) || url !== `${UV_URL_PREFIX}${version}/${asset}`) {",
+      "after": "\tif (!/^[1-9a-f]{64}$/.test(sha256) || url !== `${UV_URL_PREFIX}${version}/${asset}`) {",
+      "killedBy": "the-uv-lock-must-be-a-pinned-github-uv-release: host/voice/uv.lock.json has an invalid format",
+      "verdict": "killed",
+      "ms": 199
+    },
+    {
+      "id": "src/voice/install.ts#relational-flip#0#for (let i = 0; i < total; i++) {",
+      "file": "src/voice/install.ts",
+      "line": 285,
+      "operator": "relational-flip",
+      "before": "\tfor (let i = 0; i < total; i++) {",
+      "after": "\tfor (let i = 0; i <= total; i++) {",
+      "killedBy": "a-full-install-runs-every-step-in-order-and-writes-installed-json-last: undefined is not an object (evaluating 'text[lang]')",
+      "verdict": "killed",
+      "ms": 161
+    },
+    {
+      "id": "src/voice/install.ts#statement-deletion#0#if (code !== 0) throw new VoiceInstallError(\"models_failed\", say(MODELS_FAILED, { code }));",
+      "file": "src/voice/install.ts",
+      "line": 268,
+      "operator": "statement-deletion",
+      "before": "\tif (code !== 0) throw new VoiceInstallError(\"models_failed\", say(MODELS_FAILED, { code }));",
+      "after": "",
+      "killedBy": "model-and-launchd-failures-stop-before-installed-json: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 192
+    },
+    {
+      "id": "src/voice/install.ts#statement-deletion#0#return [];",
+      "file": "src/voice/install.ts",
+      "line": 195,
+      "operator": "statement-deletion",
+      "before": "\treturn [];",
+      "after": "",
+      "killedBy": "a-failed-step-restarts-at-that-step-and-keeps-the-finished-ones: undefined is not an object (evaluating 'stepFiles(layout, step).every')",
+      "verdict": "killed",
+      "ms": 229
+    },
+    {
+      "id": "src/voice-setting.ts#statement-deletion#0#return this.isInstalled === null || this.isInstalled();",
+      "file": "src/voice-setting.ts",
+      "line": 48,
+      "operator": "statement-deletion",
+      "before": "\t\treturn this.isInstalled === null || this.isInstalled();",
+      "after": "",
+      "killedBy": "an-npm-install-counts-voice-on-only-while-the-install-check-passes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 221
+    },
+    {
+      "id": "src/voice/install.ts#number-shift#0#if (code !== 0) throw new VoiceInstallError(\"deps_failed\", say(DEPS_FAILED, { name, code }));",
+      "file": "src/voice/install.ts",
+      "line": 242,
+      "operator": "number-shift",
+      "before": "\t\tif (code !== 0) throw new VoiceInstallError(\"deps_failed\", say(DEPS_FAILED, { name, code }));",
+      "after": "\t\tif (code !== 1) throw new VoiceInstallError(\"deps_failed\", say(DEPS_FAILED, { name, code }));",
+      "killedBy": "a-full-install-runs-every-step-in-order-and-writes-installed-json-last: Installing the Python dependencies of the STT server failed (exit code 0)",
+      "verdict": "killed",
+      "ms": 142
+    }
+  ],
+  "survivors": []
+}

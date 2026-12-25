@@ -1,0 +1,166 @@
+{
+  "target": "bug 768 work ended hold",
+  "seed": 886267982,
+  "candidates": 97,
+  "excluded": {},
+  "ms": 28240,
+  "results": [
+    {
+      "id": "src/work.ts#logical-flip#0#if (lift === null || holdRefused || (unread !== undefined && this.store.getWorkCommand(unread)?.delivery === \"accepted\")) return;",
+      "file": "src/work.ts",
+      "line": 1206,
+      "operator": "logical-flip",
+      "before": "\t\tif (lift === null || holdRefused || (unread !== undefined && this.store.getWorkCommand(unread)?.delivery === \"accepted\")) return;",
+      "after": "\t\tif (lift === null && holdRefused || (unread !== undefined && this.store.getWorkCommand(unread)?.delivery === \"accepted\")) return;",
+      "killedBy": "holds the work session after a cancelled report and the end of its turn: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 203
+    },
+    {
+      "id": "src/work.ts#boolean-flip#0#const open = await answered(this.omo.command(\"list_sessions\", { include_workers: true }), \"list_sessions\", READ_TIMEOUT_MS)",
+      "file": "src/work.ts",
+      "line": 1218,
+      "operator": "boolean-flip",
+      "before": "\t\tconst open = await answered(this.omo.command(\"list_sessions\", { include_workers: true }), \"list_sessions\", READ_TIMEOUT_MS)",
+      "after": "\t\tconst open = await answered(this.omo.command(\"list_sessions\", { include_workers: false }), \"list_sessions\", READ_TIMEOUT_MS)",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 816
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#if (!binding || this.unheldEnd(this.work(workId)) !== lift) return false;",
+      "file": "src/work.ts",
+      "line": 1228,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!binding || this.unheldEnd(this.work(workId)) !== lift) return false;",
+      "after": "",
+      "killedBy": "holds the work session after a cancelled report and the end of its turn: report_conflict",
+      "verdict": "killed",
+      "ms": 209
+    },
+    {
+      "id": "src/work.ts#boolean-flip#0#if (!binding || this.unheldEnd(this.work(workId)) !== lift) return false;",
+      "file": "src/work.ts",
+      "line": 1228,
+      "operator": "boolean-flip",
+      "before": "\t\tif (!binding || this.unheldEnd(this.work(workId)) !== lift) return false;",
+      "after": "\t\tif (!binding || this.unheldEnd(this.work(workId)) !== lift) return true;",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10052
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#return open !== null && !open.has(this.work(workId).sessionPath);",
+      "file": "src/work.ts",
+      "line": 1220,
+      "operator": "equality-flip",
+      "before": "\t\treturn open !== null && !open.has(this.work(workId).sessionPath);",
+      "after": "\t\treturn open === null && !open.has(this.work(workId).sessionPath);",
+      "killedBy": "a hold refused because the session closed on its way is no error and not noted as held; every other refusal is reported: session_not_attached, open false, list null",
+      "verdict": "killed",
+      "ms": 927
+    },
+    {
+      "id": "src/engine/owned-execution.ts#statement-deletion#0#return true;",
+      "file": "src/engine/owned-execution.ts",
+      "line": 36,
+      "operator": "statement-deletion",
+      "before": "\t\treturn true;",
+      "after": "",
+      "killedBy": "an instruction the work took is followed by another without a second release, and a new end report holds again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 445
+    },
+    {
+      "id": "src/engine/owned-execution.ts#negation-removal#0#if (!modeRefused(error)) throw error;",
+      "file": "src/engine/owned-execution.ts",
+      "line": 38,
+      "operator": "negation-removal",
+      "before": "\t\tif (!modeRefused(error)) throw error;",
+      "after": "\t\tif (modeRefused(error)) throw error;",
+      "killedBy": "an engine without the hold is asked once per connection, one line says so, and it never gets a Stop instead: interrupt: background must be \"stop\" or \"session\".",
+      "verdict": "killed",
+      "ms": 942
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#if (!binding || this.unheldEnd(this.work(workId)) !== lift) return false;",
+      "file": "src/work.ts",
+      "line": 1228,
+      "operator": "negation-removal",
+      "before": "\t\tif (!binding || this.unheldEnd(this.work(workId)) !== lift) return false;",
+      "after": "\t\tif (binding || this.unheldEnd(this.work(workId)) !== lift) return false;",
+      "killedBy": "holds the work session after a cancelled report and the end of its turn: the cancelled report and the end of its turn left the work session un-held",
+      "verdict": "killed",
+      "ms": 210
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#if (!TERMINAL_WORK.has(work.status)) return null;",
+      "file": "src/work.ts",
+      "line": 1194,
+      "operator": "negation-removal",
+      "before": "\t\tif (!TERMINAL_WORK.has(work.status)) return null;",
+      "after": "\t\tif (TERMINAL_WORK.has(work.status)) return null;",
+      "killedBy": "holds the work session after a cancelled report and the end of its turn: the cancelled report and the end of its turn left the work session un-held",
+      "verdict": "killed",
+      "ms": 205
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#return open !== null && !open.has(this.work(workId).sessionPath);",
+      "file": "src/work.ts",
+      "line": 1220,
+      "operator": "logical-flip",
+      "before": "\t\treturn open !== null && !open.has(this.work(workId).sessionPath);",
+      "after": "\t\treturn open !== null || !open.has(this.work(workId).sessionPath);",
+      "killedBy": "a hold refused because the session closed on its way is no error and not noted as held; every other refusal is reported: session_not_attached, open true, list null",
+      "verdict": "killed",
+      "ms": 753
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.endTurnOver(work.id);",
+      "file": "src/work.ts",
+      "line": 855,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.endTurnOver(work.id);",
+      "after": "",
+      "killedBy": "a work that main closes without an end report is held at once, and main's next instruction releases it: nobody holds the closed work, so its goal can start it again",
+      "verdict": "killed",
+      "ms": 378
+    },
+    {
+      "id": "src/work.ts#open-session-closed#0#return open !== null && !open.has(this.work(workId).sessionPath);",
+      "file": "src/work.ts",
+      "line": 1220,
+      "operator": "open-session-closed",
+      "before": "\t\treturn open !== null && !open.has(this.work(workId).sessionPath);",
+      "after": "\t\treturn open !== null;",
+      "killedBy": "a hold refused because the session closed on its way is no error and not noted as held; every other refusal is reported: session_not_attached, open true, list null",
+      "verdict": "killed",
+      "ms": 721
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#return this.store.workUpdateBySource(work.id, `${ENDED_HOLD_KEY}${lift}`) ? null : lift;",
+      "file": "src/work.ts",
+      "line": 1196,
+      "operator": "statement-deletion",
+      "before": "\t\treturn this.store.workUpdateBySource(work.id, `${ENDED_HOLD_KEY}${lift}`) ? null : lift;",
+      "after": "",
+      "killedBy": "releases the hold right before the next instruction of a failed work: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 303
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.holdsDue.delete(workId);",
+      "file": "src/work.ts",
+      "line": 1226,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.holdsDue.delete(workId);",
+      "after": "",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10042
+    }
+  ],
+  "survivors": [
+    "src/work.ts#boolean-flip#0#const open = await answered(this.omo.command(\"list_sessions\", { include_workers: true }), \"list_sessions\", READ_TIMEOUT_MS)"
+  ]
+}

@@ -1,5 +1,6 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
@@ -13,11 +14,12 @@ export const ROOT = join(import.meta.dir, "..", "..");
 export const SCRIPT_FILE = "host/omo-bridge/rpc-host-gc.ts";
 export interface Modules { readonly gc: typeof import("../../host/omo-bridge/rpc-host-gc.ts"); readonly script: string }
 
-export const MUTATION_REGIONS: readonly MutationRegion[] = [
+export const MUTATION_REGIONS: readonly MutationRegion[] = [...[
 	"export function parsePs", "export function daemonOf", "export function groupUnits", "export function parseLsofUnix",
 	"export function liveClients", "export function decide", "export function currentVersion", "export function sameDaemon",
-	"export async function stopUnits",
-].map((anchor) => ({ file: SCRIPT_FILE, anchor }));
+	"export async function stopUnits", "export async function hostActivity", "export async function spareWorking",
+	"export function cpuTimeMs", "function engineCpuMs",
+].map((anchor) => ({ file: SCRIPT_FILE, anchor })), { file: SCRIPT_FILE, anchor: "const HOST_SCRIPTS = new Set(", lines: 4 }];
 
 const OMO = "/Users/x/.zigmini-gateway/omo";
 const BUN = "/opt/homebrew/bin/bun";
@@ -55,6 +57,49 @@ export const PURE: readonly Guard<Modules>[] = [
 			hostCmd("5.1.10", "/Users/x/.omo/agent/bin"),
 		];
 		for (const command of ignored) strictEqual(gc.daemonOf(proc(13, 1, command), OMO), null, command);
+	} },
+	{ name: "engine-5188-bundled-hosts-and-children-are-daemons-and-the-bundle-modules-are-not", run: ({ gc }) => {
+		// Command lines derived from the 5.1.188 source (host-launch.ts defaultHostLaunch, host-lifecycle-launch.ts resolveHostChildLaunch).
+		const bundled = (version: string, script: string, args: string) => `${BUN} ${OMO}/${version}/node_modules/@code-yeongyu/senpi/dist/${script} ${args}`;
+		const supervisor = bundled("5.1.188-zgw", "bundle/host-supervisor.js", "--internal-rpc-host-supervisor --socket /tmp/p-1.sock");
+		const child = bundled("5.1.188-zgw", "bundle/cli.js", "--mode rpc --multi-session --listen unix:///tmp/i.sock");
+		const procs = [proc(700, 1, supervisor), proc(701, 700, child), proc(800, 1, hostCmd("5.1.79-zgw")), proc(801, 800, childCmd("5.1.79-zgw"))];
+		deepStrictEqual(procs.map((p) => [gc.daemonOf(p, OMO)?.role, gc.daemonOf(p, OMO)?.version]),
+			[["host", "5.1.188-zgw"], ["child", "5.1.188-zgw"], ["host", "5.1.79-zgw"], ["child", "5.1.79-zgw"]]);
+		deepStrictEqual(units(gc, procs).map((u) => [u.version, u.members.map((m) => m.pid)]), [["5.1.188-zgw", [700, 701]], ["5.1.79-zgw", [800, 801]]]);
+		const ignored = [
+			bundled("5.1.188-zgw", "bundle/cli.js", "--mode rpc --listen unix:///tmp/i.sock"),
+			bundled("5.1.188-zgw", "bundle/cli.js", "--internal-rpc-host-supervisor --socket /tmp/p.sock --mode rpc --multi-session"),
+			bundled("5.1.188-zgw", "bundle/chunks/cli-main-7UKKTK4Q.js", "--mode rpc --multi-session"),
+			bundled("5.1.188-zgw", "bundle/chunks/host-lifecycle-2RPYAFAM.js", "--socket /tmp/p.sock"),
+			bundled("5.1.188-zgw", "bundle/rpc-entry.js", "--mode rpc --multi-session"),
+		];
+		for (const command of ignored) strictEqual(gc.daemonOf(proc(702, 1, command), OMO), null, command);
+		const host = gc.daemonOf(procs[0]!, OMO)!;
+		strictEqual(gc.sameDaemon(host, procs[0], OMO), true);
+		strictEqual(gc.sameDaemon(host, procs[1], OMO), false);
+	} },
+	{ name: "engine-5188-daemons-that-run-from-the-private-copy-count-for-the-engine-folder-it-was-made-from", run: ({ gc }) => {
+		// Seen on 2026-12-24: <agent>/runtime/<build>-<install>/dist/bundle/host-supervisor.js, whose folder has the marker of senpi runtime-snapshot/marker.ts.
+		const agent = mkdtempSync(join(tmpdir(), "zgw rpc gc copy-"));
+		try {
+			const copy = (name: string, marker: unknown) => {
+				const folder = join(agent, "runtime", name);
+				mkdirSync(folder, { recursive: true });
+				if (marker !== undefined) writeFileSync(join(folder, "runtime-snapshot.json"), JSON.stringify(marker));
+				return (script: string, args: string) => `${BUN} ${folder}/dist/bundle/${script} ${args}`;
+			};
+			const own = copy("aaaa-1111", { buildId: "aaaa", installPackageDir: `${OMO}/5.1.188-zgw/node_modules/@code-yeongyu/senpi` });
+			const procs = [proc(700, 1, own("host-supervisor.js", "--internal-rpc-host-supervisor --socket /tmp/p-1.sock")), proc(701, 700, own("cli.js", "--mode rpc --multi-session --listen unix:///tmp/i.sock"))];
+			deepStrictEqual(units(gc, procs).map((u) => [u.version, u.members.map((m) => [m.pid, m.role])]), [["5.1.188-zgw", [[700, "host"], [701, "child"]]]]);
+			strictEqual(gc.daemonOf(proc(702, 1, own("cli.js", "--mode rpc --listen unix:///tmp/i.sock")), OMO), null);
+			const flags = "--internal-rpc-host-supervisor --socket /tmp/p-1.sock";
+			for (const other of [copy("bbbb-2222", { buildId: "bbbb", installPackageDir: "/Users/x/.bun/install/global/node_modules/@code-yeongyu/senpi" }), copy("cccc-3333", undefined), copy("dddd-4444", { buildId: "dddd" })]) {
+				strictEqual(gc.daemonOf(proc(703, 1, other("host-supervisor.js", flags)), OMO), null);
+			}
+		} finally {
+			rmSync(agent, { recursive: true, force: true });
+		}
 	} },
 	{ name: "groups-hosts-with-children-and-lone-children", run: ({ gc }) => {
 		const procs = gc.parsePs([
@@ -137,6 +182,18 @@ export const PURE: readonly Guard<Modules>[] = [
 			rmSync(dir, { recursive: true, force: true });
 		}
 	} },
+	{ name: "bug704-the-list-tells-the-cpu-time-of-the-engine-of-a-silent-host", run: ({ gc }) => {
+		deepStrictEqual(["  0:00.05\n", "  1:02.03\n120:00.00\n", "1:00:01,10\n", "", "0:00\n", "0:00.05\nx\n"].map((text) => gc.cpuTimeMs(text)), [50, 7_262_030, 3_601_100, null, null, null]);
+		const nobody = 9_999_999;
+		const told = (verdict: "work-unknown" | "stop", ...pids: number[]) => {
+			const members = pids.map((pid, i) => ({ ...proc(pid, 1, "x"), version: "old", role: i === 0 ? "host" as const : "child" as const }));
+			return (JSON.parse(gc.decisionsJson([{ unit: { version: "old", lead: members[0]!, members }, verdict, clients: [] }])) as { engineCpuMs?: number | null }[])[0]!.engineCpuMs;
+		};
+		ok(told("work-unknown", nobody, process.pid)! > 0, "the engine, not its host");
+		strictEqual(told("work-unknown", process.pid, nobody), null);
+		ok(told("work-unknown", process.pid)! > 0, "a host without an engine of its own");
+		strictEqual(told("stop", process.pid), undefined);
+	} },
 	{ name: "re-checks-the-process-before-a-signal", run: ({ gc }) => {
 		const host = gc.daemonOf(proc(100, 1, hostCmd("5.1.10-zgw")), OMO)!;
 		strictEqual(gc.sameDaemon(host, proc(100, 1, hostCmd("5.1.10-zgw")), OMO), true);
@@ -171,6 +228,62 @@ const PROCESS: readonly Guard<Modules>[] = [
 			ok(!run.out.includes("아직 실행 중"), run.out);
 		} finally {
 			rig.cleanup();
+		}
+	} },
+	{ name: "bug704-a-host-that-works-is-not-stopped-when-no-client-is-connected", run: async ({ script }) => {
+		// An update runs the cleanup right after the old engine ended. A child task then works on while its parent opens on the new engine.
+		const rig = new FakeRig(CURRENT);
+		try {
+			const [idle, turn, compaction] = await Promise.all((["idle", "turn", "compaction"] as const).map((work) => rig.startPair(rig.omoRoot, "5.1.10-zgw", false, work)));
+			const run = await rig.runGc(script, "stop");
+			strictEqual(run.exitCode, 0, run.out);
+			deepStrictEqual([idle, turn, compaction].map((pair) => [alive(pair!.host), alive(pair!.child)]), [[false, false], [true, true], [true, true]], run.out);
+			for (const [pair, why] of [[turn, "일하는 중"], [compaction, "일하는 중"]] as const) {
+				ok(run.out.split("\n").some((line) => line.includes(`pid ${pair!.host}(host)`) && line.includes(why)), run.out);
+			}
+			const listed = JSON.parse((await rig.runGc(script, "list", "--json")).out) as { pids: number[]; verdict: string }[];
+			deepStrictEqual([turn, compaction].map((pair) => listed.find((unit) => unit.pids.includes(pair!.host))?.verdict), ["working", "working"]);
+		} finally {
+			rig.cleanup();
+		}
+	} },
+	{ name: "bug704-a-host-that-gives-no-answer-in-time-is-not-stopped", run: async ({ gc }) => {
+		const dir = mkdtempSync(join(tmpdir(), "zgwgc-silent-"));
+		const binary = join(dir, "node_modules/.bin/omo"), socketPath = join(dir, "s.sock");
+		mkdirSync(join(dir, "node_modules/.bin"), { recursive: true });
+		writeFileSync(binary, "");
+		const server = createServer(() => {});
+		try {
+			await new Promise<void>((resolve) => server.listen(socketPath, resolve));
+			strictEqual(await gc.hostActivity({ socketPath, binary, agentDir: dir }, 50), "unknown");
+			const [unit] = units(gc, [proc(100, 1, hostCmd("5.1.10-zgw")), proc(101, 100, childCmd("5.1.10-zgw"))]);
+			const spared = await gc.spareWorking([{ unit: unit!, verdict: "stop", clients: [] }], OMO, async () => "unknown");
+			deepStrictEqual(spared.map((one) => one.verdict), ["work-unknown"]);
+		} finally {
+			server.close();
+			rmSync(dir, { recursive: true, force: true });
+		}
+	} },
+	{ name: "bug704-asks-only-a-host-that-would-be-stopped", run: async ({ gc }) => {
+		const [host] = units(gc, [proc(100, 1, hostCmd("5.1.10-zgw")), proc(101, 100, childCmd("5.1.10-zgw"))]), [orphan] = units(gc, [proc(102, 1, childCmd("5.1.10-zgw"))]);
+		const asked: unknown[] = [];
+		// A child without its host has no socket anybody could reach.
+		const kept = await gc.spareWorking([{ unit: host!, verdict: "live-client", clients: [7] }, { unit: orphan!, verdict: "stop", clients: [] }], OMO, async (one) => { asked.push(one); return "working"; });
+		deepStrictEqual([asked, kept.map(({ verdict }) => verdict)], [[], ["live-client", "stop"]]);
+	} },
+	{ name: "bug704-asks-a-host-with-the-agent-folder-of-the-bridge-wherever-its-socket-is", run: async ({ gc }) => {
+		// The engine puts the socket into a temp folder when the agent folder's path is too long; the key of the connection stays in the agent folder.
+		const socketPath = "/tmp/omo-rpc-ab12/p-1.sock";
+		const [unit] = units(gc, [proc(100, 1, hostCmd("5.1.10-zgw").replace(/--socket .*/, `--socket ${socketPath}`)), proc(101, 100, childCmd("5.1.10-zgw"))]);
+		const before = process.env.ZGW_OMO_AGENT_DIR;
+		process.env.ZGW_OMO_AGENT_DIR = "/agents/own";
+		try {
+			const asked: unknown[] = [];
+			const spared = await gc.spareWorking([{ unit: unit!, verdict: "stop", clients: [] }], OMO, async (host) => { asked.push(host); return "working"; });
+			deepStrictEqual([asked, spared.map((one) => one.verdict)], [[{ socketPath, binary: `${OMO}/5.1.10-zgw/node_modules/.bin/omo`, agentDir: "/agents/own" }], ["working"]]);
+		} finally {
+			if (before === undefined) delete process.env.ZGW_OMO_AGENT_DIR;
+			else process.env.ZGW_OMO_AGENT_DIR = before;
 		}
 	} },
 	{ name: "never-signals-a-pid-that-is-no-longer-the-daemon", run: async ({ gc }) => {

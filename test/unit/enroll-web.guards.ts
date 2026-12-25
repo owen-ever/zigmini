@@ -1,12 +1,14 @@
 import { deepStrictEqual, ok, rejects, strictEqual } from "node:assert/strict";
 import type * as EnrollModule from "../../web/enroll.js";
+import { qrSvg } from "../../web/qr-slot.js";
 import qrcode from "../../web/vendor/qrcode.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { join } from "node:path";
 
 // Mutation guard tests for plan Todo 15 (web/enroll.js, the 기기 등록 area of the web 설정 panel). They take the module as a
 // parameter so the mutation run can execute them against a mutated copy. node:assert keeps a killed mutant from failing
-// the test. Times are literals on purpose: a mutated constant must not move the expectation with it.
+// the test. Times are literals on purpose: a mutated constant must not move the expectation with it. When a token is made and
+// how long its QR code shows are the slot's rules (qr-slot.guards.ts).
 
 export type Modules = typeof EnrollModule;
 type Device = EnrollModule.PublicDeviceLike;
@@ -27,7 +29,7 @@ const DEVICES: Device[] = [
 ];
 
 type Response = { ok: boolean; status: number; json(): Promise<unknown> };
-type Call = { path: string; init: EnrollModule.RequestSpec["init"] };
+type Call = { path: string; init: ReturnType<Modules["tokenRequest"]>["init"] };
 
 /** A fake page: a clock, a recorded fetch, recorded timers and recorded renders. */
 export class Harness {
@@ -36,6 +38,8 @@ export class Harness {
 	renders: { view: View; svg: string | null; rows: Row[]; armedId: string | null }[] = [];
 	intervals: { fn: () => void; ms: number }[] = [];
 	clears: unknown[] = [];
+	copied: string[] = [];
+	copyResult: () => Promise<boolean> = async () => true;
 	tokenResponse: () => Response | Promise<Response> = () => this.minted();
 	deviceResponse: () => Response = () => json(200, DEVICES);
 	revokeResponse: () => Response = () => json(200, { ok: true });
@@ -55,6 +59,10 @@ export class Harness {
 				if (path === "/api/devices") return this.deviceResponse();
 				if (path.startsWith("/api/devices/")) return this.revokeResponse();
 				throw new Error(`unexpected fetch ${path}`);
+			},
+			copy: (text) => {
+				this.copied.push(text);
+				return this.copyResult();
 			},
 			now: () => this.now,
 			qrcode: this.qrcode,
@@ -82,50 +90,39 @@ function json(status: number, body: unknown): Response {
 	return { ok: status >= 200 && status < 300, status, json: async () => body };
 }
 
-const LOADING_VIEW: View = { qr: false, countdown: null, renew: false, expired: false, error: false, message: "QR을 만드는 중…" };
-const HINT = "폰의 지그미니 앱에서 이 QR을 찍으세요. QR 하나는 10분 동안 한 번만 쓸 수 있습니다.";
-const EXPIRED_VIEW: View = { qr: false, countdown: null, renew: true, expired: true, error: false, message: "QR이 만료되었습니다. 새로 만들어 다시 찍으세요." };
-const ready = (countdown: string): View => ({ qr: true, countdown, renew: false, expired: false, error: false, message: HINT });
+const HINT = "폰의 지그미니 앱에서 이 QR을 찍으세요. 찍을 수 없으면 등록 글을 복사해 앱에 붙여 넣으세요. 10분 동안 한 번만 쓸 수 있습니다.";
+const COPIED = "복사했습니다. 글을 폰으로 보내 지그미니 앱의 등록 글 붙여 넣기 칸에 넣으세요. 이 글로 폰을 등록할 수 있으니 다른 사람에게 보이지 마세요.";
+const COPY_FAILED = "등록 글을 복사하지 못했습니다. 버튼을 다시 누르세요.";
+const without = (message: string, renew = true, error = false): View => ({ qr: false, countdown: null, renew, error, message });
+const IDLE_VIEW = without("생성을 누르면 QR이 나옵니다. QR은 10분 동안 보이고, 한 번만 쓸 수 있습니다.");
+const UNSET_VIEW = without("폰이 접속할 방법을 먼저 고르세요. 외부 접속에서 고르면 여기에 생성 버튼이 나옵니다.", false);
+const LOADING_VIEW = without("QR을 만드는 중…", false);
+const EXPIRED_VIEW = without("10분이 지나 QR을 지웠습니다. 새 QR이 필요하면 생성을 누르세요.");
+const USED_VIEW = without("기기를 등록했습니다. 다른 기기도 등록하려면 생성을 누르세요.");
+const ready = (countdown: string, message = HINT, error = false): View => ({ qr: true, countdown, renew: false, error, message });
+const tokens = (h: Harness) => h.calls.filter((c) => c.path === "/api/enroll/tokens").length;
 
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "a token response is accepted only as { payload: zigmini://enroll?…, expiresAt: <ISO time> }", run: (m) => {
-		deepStrictEqual(m.parseEnrollment({ token: TOKEN, payload: PAYLOAD, expiresAt: "2026-10-15T12:10:00.000Z" }), { payload: PAYLOAD, expiresAt: T0 + 600_000 });
+		deepStrictEqual(m.parseEnrollment({ token: TOKEN, payload: PAYLOAD, expiresAt: "2026-10-15T12:10:00.000Z" }), { text: PAYLOAD, expiresAt: T0 + 600_000 });
 		for (const bad of [null, undefined, "x", 7, [], {}, { payload: PAYLOAD }, { payload: PAYLOAD, expiresAt: 5 }, { payload: PAYLOAD, expiresAt: "soon" },
 			{ payload: 7, expiresAt: "2026-10-15T12:10:00.000Z" }, { payload: `https://x/?t=${TOKEN}`, expiresAt: "2026-10-15T12:10:00.000Z" }]) {
 			strictEqual(m.parseEnrollment(bad), null, JSON.stringify(bad));
 		}
 	} },
-	{ name: "the countdown counts whole seconds up, never below zero, and formats as m:ss", run: (m) => {
-		deepStrictEqual([T0 + 1500, T0 + 1001, T0 + 1000, T0 + 999, T0, T0 - 5000].map((at) => m.secondsLeft(at, T0)), [2, 2, 1, 1, 0, 0]);
-		deepStrictEqual([598, 600, 5, 0, 61, 3599].map(m.formatLeft), ["9:58", "10:00", "0:05", "0:00", "1:01", "59:59"]);
-	} },
-	{ name: "the view shows the QR with the remaining time, and an expired or failed token leaves only 새로 만들기", run: (m) => {
-		const enrollment = { payload: PAYLOAD, expiresAt: T0 + 600_000 };
-		deepStrictEqual(m.enrollView({ status: "loading", error: "", enrollment: null }, T0), LOADING_VIEW);
-		deepStrictEqual(m.enrollView({ status: "loading", error: "", enrollment }, T0), LOADING_VIEW);
-		deepStrictEqual(m.enrollView({ status: "idle", error: "", enrollment: null }, T0), { qr: false, countdown: null, renew: true, expired: false, error: false, message: HINT });
-		deepStrictEqual(m.enrollView({ status: "ready", error: "", enrollment }, T0), ready("남은 시간 10:00"));
-		deepStrictEqual(m.enrollView({ status: "ready", error: "", enrollment }, T0 + 599_000), ready("남은 시간 0:01"));
-		deepStrictEqual(m.enrollView({ status: "ready", error: "", enrollment }, T0 + 599_001), ready("남은 시간 0:01"));
-		deepStrictEqual(m.enrollView({ status: "ready", error: "", enrollment }, T0 + 600_000), EXPIRED_VIEW);
-		deepStrictEqual(m.enrollView({ status: "ready", error: "", enrollment }, T0 + 700_000), EXPIRED_VIEW);
-		deepStrictEqual(m.enrollView({ status: "error", error: "access_url_unknown", enrollment }, T0),
-			{ qr: false, countdown: null, renew: true, expired: false, error: true, message: "접속 주소를 알 수 없습니다. 맥이 Wi-Fi에 연결되어 있는지 확인한 뒤 새로 만드세요." });
-		strictEqual(m.enrollView({ status: "error", error: "http_500", enrollment: null }, T0).message, "QR을 만들지 못했습니다 (http_500). 새로 만들기를 누르세요.");
-		strictEqual(m.errorLine("network"), "게이트웨이에 연결하지 못했습니다. 잠시 후 새로 만드세요.");
+	{ name: "the view shows the QR with the remaining time and no 생성 button; without a QR the button is there unless one is on its way or the phone cannot connect yet", run: (m) => {
+		const state = (status: "unset" | "idle" | "loading" | "expired" | "used" | "error", error = "") => ({ status, error, made: null, svg: null, left: 0 });
+		deepStrictEqual(m.enrollView(state("unset"), null), UNSET_VIEW);
+		deepStrictEqual(m.enrollView(state("idle"), null), IDLE_VIEW);
+		deepStrictEqual(m.enrollView(state("loading"), null), LOADING_VIEW);
+		deepStrictEqual(m.enrollView(state("expired"), null), EXPIRED_VIEW);
+		deepStrictEqual(m.enrollView(state("used"), null), USED_VIEW);
+		const shown = { status: "ready", error: "", made: { text: PAYLOAD, expiresAt: T0 + 600_000 }, svg: "<svg/>", left: 599 } as const;
+		deepStrictEqual([null, true, false].map((copied) => m.enrollView(shown, copied)), [ready("남은 시간 9:59"), ready("남은 시간 9:59", COPIED), ready("남은 시간 9:59", COPY_FAILED, true)]);
+		deepStrictEqual(m.enrollView(state("error", "access_url_unknown"), null), without("접속 주소를 알 수 없습니다. 맥이 Wi-Fi에 연결되어 있는지 확인한 뒤 생성을 다시 누르세요.", true, true));
+		deepStrictEqual(m.enrollView(state("error", "http_500"), null), without("QR을 만들지 못했습니다 (http_500). 생성을 다시 누르세요.", true, true));
+		strictEqual(m.errorLine("network"), "게이트웨이에 연결하지 못했습니다. 잠시 뒤 생성을 다시 누르세요.");
 		strictEqual(m.errorLine("qr_unavailable"), "QR 라이브러리를 불러오지 못했습니다. 페이지를 새로 고치세요.");
-	} },
-	{ name: "the QR is the vendored library's scalable SVG with a 4-module quiet zone and carries no token text", run: (m) => {
-		const svg = m.enrollQrSvg(qrcode, PAYLOAD);
-		const qr = qrcode(0, "M");
-		qr.addData(PAYLOAD);
-		qr.make();
-		strictEqual(svg, qr.createSvgTag({ cellSize: 1, margin: 4, scalable: true }));
-		ok(svg.startsWith("<svg "));
-		ok(svg.includes(`viewBox="0 0 ${qr.getModuleCount() + 8} ${qr.getModuleCount() + 8}"`));
-		ok(svg.includes("<path "));
-		ok(!svg.includes(TOKEN) && !svg.includes("zigmini://"));
-		strictEqual(m.QR_MARGIN, 4);
 	} },
 	{ name: "the requests are POST /api/enroll/tokens as the web and DELETE /api/devices/<id>", run: (m) => {
 		deepStrictEqual(m.tokenRequest(), { path: "/api/enroll/tokens", init: { method: "POST", headers: { "content-type": "application/json" }, body: '{"createdBy":"web"}' } });
@@ -150,91 +147,108 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.deviceRows([{ ...DEVICES[2]!, status: "odd" }], T0)[0]?.status, "odd");
 		deepStrictEqual(m.deviceRows([], T0), []);
 	} },
-	{ name: "opening the panel mints one QR, lists the devices and ticks every second; reopening repaints without a new token", run: async (m) => {
+	{ name: "opening the panel lists the devices and shows the 생성 button without asking for a token, however long it stays open", run: async (m) => {
 		const h = new Harness(m);
 		const panel = m.createEnrollment(h.deps());
 		await panel.start();
-		deepStrictEqual(h.calls.map((c) => `${c.init.method ?? "GET"} ${c.path}`), ["GET /api/devices", "POST /api/enroll/tokens"]);
-		deepStrictEqual(h.calls[1]!.init, { method: "POST", headers: { "content-type": "application/json" }, body: '{"createdBy":"web"}' });
-		strictEqual(h.renders[0]!.view.message, "QR을 만드는 중…");
-		deepStrictEqual(h.last.view, ready("남은 시간 10:00"));
-		ok(h.last.svg!.startsWith("<svg "));
-		strictEqual(h.last.rows.length, 4);
-		deepStrictEqual(h.intervals.map((i) => i.ms), [1000]);
-		deepStrictEqual(h.clears, []);
+		deepStrictEqual(h.calls.map((c) => `${c.init.method ?? "GET"} ${c.path}`), ["GET /api/devices"]);
+		deepStrictEqual([h.renders[0]!.view, h.last.view, h.last.svg, h.last.rows.length, h.intervals.map((i) => i.ms)], [IDLE_VIEW, IDLE_VIEW, null, 4, [1000]]);
+		h.now += 3_600_000;
+		h.tick();
+		deepStrictEqual([h.last.view, tokens(h)], [IDLE_VIEW, 0]);
+	} },
+	{ name: "a press on 생성 shows the QR of one token for ten minutes, also after the panel was closed and opened; then the button is back", run: async (m) => {
+		const h = new Harness(m);
+		const panel = m.createEnrollment(h.deps());
+		await panel.start();
+		const pressed = panel.renew();
+		deepStrictEqual(h.last, { ...h.last, view: LOADING_VIEW, svg: null });
+		await pressed;
+		deepStrictEqual(h.calls.at(-1), { path: "/api/enroll/tokens", init: { method: "POST", headers: { "content-type": "application/json" }, body: '{"createdBy":"web"}' } });
+		deepStrictEqual([h.last.view, h.last.svg], [ready("남은 시간 10:00"), qrSvg(qrcode, PAYLOAD)]);
 		h.now += 61_000;
 		h.tick();
 		deepStrictEqual(h.last.view, ready("남은 시간 8:59"));
 		panel.stop();
 		deepStrictEqual(h.clears, [1]);
-		panel.stop();
-		deepStrictEqual(h.clears, [1]);
 		await panel.start();
-		strictEqual(h.calls.filter((c) => c.path === "/api/enroll/tokens").length, 1);
-		deepStrictEqual(h.intervals.map((i) => i.ms), [1000, 1000]);
-		deepStrictEqual(h.clears, [1]);
-		deepStrictEqual(h.last.view, ready("남은 시간 8:59"));
-		deepStrictEqual(panel.view(), ready("남은 시간 8:59"));
-	} },
-	{ name: "when the token expires the QR disappears and only 새로 만들기 stays; pressing it mints a fresh token", run: async (m) => {
-		const h = new Harness(m);
-		const panel = m.createEnrollment(h.deps());
-		await panel.start();
-		h.now += 599_999;
+		deepStrictEqual([h.last.view, panel.view(), tokens(h)], [ready("남은 시간 8:59"), ready("남은 시간 8:59"), 1]);
+		h.now += 539_000;
 		h.tick();
-		deepStrictEqual(h.last.view, ready("남은 시간 0:01"));
-		ok(h.last.svg !== null);
-		h.now += 1;
-		h.tick();
-		const expired = h.last;
-		deepStrictEqual(expired.view, EXPIRED_VIEW);
-		strictEqual(expired.svg, null);
-		deepStrictEqual(panel.view(), EXPIRED_VIEW);
+		deepStrictEqual([h.last.view, h.last.svg, tokens(h)], [EXPIRED_VIEW, null, 1]);
 		await panel.renew();
-		strictEqual(h.calls.filter((c) => c.path === "/api/enroll/tokens").length, 2);
-		const renewed = h.last;
-		deepStrictEqual(renewed.view, ready("남은 시간 10:00"));
-		ok(renewed.svg !== null && renewed.svg.startsWith("<svg "));
+		deepStrictEqual([h.last.view, tokens(h)], [ready("남은 시간 10:00"), 2]);
+		panel.setAddress("https://other.example.com");
+		deepStrictEqual([h.last.view, h.last.svg, tokens(h)], [IDLE_VIEW, null, 2]);
 	} },
-	{ name: "a second renew while one is in flight is ignored", run: async (m) => {
+	{ name: "bug 760: 등록 글 복사 puts the text of the shown QR on the clipboard, says how that ended until the QR goes, and does nothing without a QR", run: async (m) => {
 		const h = new Harness(m);
-		let release!: (r: Response) => void;
-		h.tokenResponse = () => new Promise<Response>((resolve) => { release = resolve; });
 		const panel = m.createEnrollment(h.deps());
-		const first = panel.renew();
-		const second = panel.renew();
-		deepStrictEqual(panel.view(), LOADING_VIEW);
-		release(h.minted());
-		await Promise.all([first, second]);
-		strictEqual(h.calls.filter((c) => c.path === "/api/enroll/tokens").length, 1);
+		await panel.copy();
+		deepStrictEqual([h.copied, h.renders.length], [[], 0]);
+		await panel.renew();
+		await panel.copy();
+		// The same text the phone would scan: no second token, and no part of it in what the page draws.
+		deepStrictEqual([h.copied, tokens(h), h.last.view, panel.view()], [[PAYLOAD], 1, ready("남은 시간 10:00", COPIED), ready("남은 시간 10:00", COPIED)]);
+		ok(!JSON.stringify(h.renders).includes(TOKEN));
+		h.copyResult = async () => false;
+		await panel.copy();
+		deepStrictEqual(h.last.view, ready("남은 시간 10:00", COPY_FAILED, true));
+		h.now += 600_000;
+		await panel.copy();
+		deepStrictEqual([h.copied.length, panel.view()], [2, EXPIRED_VIEW]);
+		// The next QR starts with its own line, also when the last copy ends only after the QR it was taken from is gone.
+		await panel.renew();
+		deepStrictEqual(h.last.view, ready("남은 시간 10:00"));
+		const slow = Promise.withResolvers<boolean>();
+		h.copyResult = () => slow.promise;
+		const late = panel.copy();
+		h.now += 600_000;
+		panel.paint();
+		await panel.renew();
+		slow.resolve(true);
+		await late;
 		deepStrictEqual(h.last.view, ready("남은 시간 10:00"));
 	} },
-	{ name: "a failed mint shows the reason and 새로 만들기 but no QR: network error, 503 without an address, other statuses, a bad body, no library", run: async (m) => {
-		const errorView = (message: string): View => ({ qr: false, countdown: null, renew: true, expired: false, error: true, message });
-		const cases: [() => Response | Promise<Response>, string][] = [
-			[() => { throw new Error("offline"); }, "게이트웨이에 연결하지 못했습니다. 잠시 후 새로 만드세요."],
-			[() => json(503, { error: "access_url_unknown" }), "접속 주소를 알 수 없습니다. 맥이 Wi-Fi에 연결되어 있는지 확인한 뒤 새로 만드세요."],
-			[() => json(503, { error: "access_url_unknown", windows: true }), "접속 주소를 알 수 없습니다. PC가 Wi-Fi나 공유기에 연결되어 있는지 확인한 뒤 새로 만드세요."],
-			[() => json(503, "not json"), "QR을 만들지 못했습니다 (http_503). 새로 만들기를 누르세요."],
-			[() => json(500, { error: 7 }), "QR을 만들지 못했습니다 (http_500). 새로 만들기를 누르세요."],
-			[() => json(200, { payload: PAYLOAD }), "QR을 만들지 못했습니다 (http_200). 새로 만들기를 누르세요."],
-			[() => json(200, { error: "access_url_unknown" }), "접속 주소를 알 수 없습니다. 맥이 Wi-Fi에 연결되어 있는지 확인한 뒤 새로 만드세요."],
-		];
-		for (const [response, message] of cases) {
+	{ name: "bug 761: until somebody chose how the phone connects the area says that alone, and a press asks for nothing", run: async (m) => {
+		const h = new Harness(m);
+		const panel = m.createEnrollment(h.deps());
+		await panel.start();
+		panel.setAddress(null);
+		await panel.renew();
+		deepStrictEqual([h.last.view, tokens(h)], [UNSET_VIEW, 0]);
+		panel.setAddress("https://phone.example.com");
+		deepStrictEqual([h.last.view, tokens(h)], [IDLE_VIEW, 0]);
+	} },
+	{ name: "a refused token shows its reason, the 생성 button and no QR", run: async (m) => {
+		for (const [response, error] of [[() => json(503, { error: "access_url_unknown" }), "access_url_unknown"], [() => json(503, { error: "access_url_unknown", windows: true }), "access_url_unknown_windows"], [() => json(200, { payload: PAYLOAD }), "http_200"]] as const) {
 			const h = new Harness(m);
 			h.tokenResponse = response;
 			const panel = m.createEnrollment(h.deps());
-			await panel.start();
-			deepStrictEqual(h.last.view, errorView(message), message);
-			strictEqual(h.last.svg, null);
-			deepStrictEqual(panel.view(), errorView(message));
+			await panel.renew();
+			deepStrictEqual([h.last.view, h.last.svg, panel.view()], [without(m.errorLine(error), true, true), null, without(m.errorLine(error), true, true)]);
 		}
+	} },
+	{ name: "the QR goes when a phone has enrolled with it, and stays through every other change of the device list", run: async (m) => {
+		const phone = (id: string, status = "approved"): Device => ({ id: id.repeat(16), name: "New phone", status, createdAt: "2026-10-15T12:01:00.000Z", lastSeen: null, model: "P" });
 		const h = new Harness(m);
-		h.qrcode = undefined;
 		const panel = m.createEnrollment(h.deps());
-		await panel.start();
-		deepStrictEqual(h.last.view, errorView("QR 라이브러리를 불러오지 못했습니다. 페이지를 새로 고치세요."));
-		strictEqual(h.last.svg, null);
+		await panel.renew();
+		// The first list names the devices that were there before the QR, whenever it arrives.
+		panel.setDevices(DEVICES);
+		strictEqual(h.last.view.qr, true);
+		for (const list of [DEVICES, DEVICES.slice(1), [...DEVICES.slice(1), phone("f", "pending")], { not: "a list" }, DEVICES.slice(1)]) {
+			panel.setDevices(list);
+			strictEqual(h.last.view.qr, true, JSON.stringify(list));
+		}
+		panel.setDevices([...DEVICES.slice(1), phone("f")]);
+		deepStrictEqual([h.last.view, h.last.svg, h.last.rows.some((row) => row.id === "f".repeat(16)), tokens(h)], [USED_VIEW, null, true, 1]);
+		// Without a QR a new device changes the list alone.
+		const quiet = new Harness(m);
+		const closed = m.createEnrollment(quiet.deps());
+		await closed.start();
+		closed.setDevices([...DEVICES, phone("f")]);
+		deepStrictEqual(quiet.last.view, IDLE_VIEW);
 	} },
 	{ name: "the device list follows device.list pushes, refuses non-arrays and survives a failed read", run: async (m) => {
 		const h = new Harness(m);
@@ -293,13 +307,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: "web/enroll.js", anchor: "export const QR_MARGIN", lines: 2 },
+	{ file: "web/enroll.js", anchor: "export const REVOKE_ARM_MS", lines: 1 },
 	{ file: "web/enroll.js", anchor: "export function parseEnrollment(" },
-	{ file: "web/enroll.js", anchor: "export function secondsLeft(" },
-	{ file: "web/enroll.js", anchor: "export function formatLeft(" },
 	{ file: "web/enroll.js", anchor: "export function errorLine(" },
 	{ file: "web/enroll.js", anchor: "export function enrollView(" },
-	{ file: "web/enroll.js", anchor: "export function enrollQrSvg(" },
 	{ file: "web/enroll.js", anchor: "export function tokenRequest(" },
 	{ file: "web/enroll.js", anchor: "export function revokeRequest(" },
 	{ file: "web/enroll.js", anchor: "export function lastSeenLabel(" },
@@ -309,9 +320,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/enroll.js", anchor: "export function createEnrollment(" },
 ];
 
-/** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
+/** Imports what the guards test from a mutant tree the suite prepared (runMutant runs it in the child process). */
 export const load = async (_src: string, root: string): Promise<Modules> => {
-	const i18n = await import(join(root, "i18n.js"));
+	const i18n = await import(join(root, "web/i18n.js"));
 	i18n.setLanguage("ko");
-	return await import(join(root, "enroll.js")) as Modules;
+	return await import(join(root, "web/enroll.js")) as Modules;
 };

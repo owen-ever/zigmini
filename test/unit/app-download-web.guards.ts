@@ -1,11 +1,13 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import type * as WebModule from "../../web/app-download.js";
 import qrcode from "../../web/vendor/qrcode.js";
+import { qrSvg } from "../../web/qr-slot.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { join } from "node:path";
 
 // Mutation guard tests for plan Todo 20 (web/app-download.js, the 앱 내려받기 area of 설정). They take the module as a
-// parameter so the mutation run can execute them against a mutated copy. Times are literals on purpose.
+// parameter so the mutation run can execute them against a mutated copy. Times are literals on purpose. When a token is made and
+// how long its QR code shows are the slot's rules (qr-slot.guards.ts).
 
 export type Modules = typeof WebModule;
 
@@ -13,7 +15,14 @@ const T0 = Date.parse("2026-10-15T12:00:00.000Z");
 const TOKEN = "Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig";
 export const LINK = `http://192.0.2.10:18401/app/zigmini.apk?t=${TOKEN}`;
 const GOOD = { url: LINK, path: `/app/zigmini.apk?t=${TOKEN}`, expiresAt: "2026-10-15T12:10:00.000Z", versionCode: 7, versionName: "0.7.0-beta.15" };
-const NONE = { qr: false, version: null, countdown: null, renew: false, expired: false, error: false };
+const NONE = { qr: false, version: null, countdown: null, renew: false, error: false };
+const IDLE = { ...NONE, renew: true, message: "생성을 누르면 내려받기 QR 코드가 나옵니다. QR 코드는 10분 동안 보입니다." };
+/** Bug 761: the same words as in the device enrollment (enroll-web.guards.ts). */
+const UNSET = { ...NONE, message: "폰이 접속할 방법을 먼저 고르세요. 외부 접속에서 고르면 여기에 생성 버튼이 나옵니다." };
+const LOADING = { ...NONE, message: "내려받기 QR 코드를 만드는 중…" };
+const EXPIRED = { ...NONE, renew: true, message: "10분이 지나 내려받기 QR 코드를 지웠습니다. 새 QR 코드가 필요하면 생성을 누르세요." };
+const live = (left: string) => ({ ...NONE, qr: true, version: "지그미니 0.7.0-beta.15", countdown: `남은 시간: ${left}`,
+	message: "출처를 알 수 없는 앱 설치를 허용해야 합니다. 휴대전화 카메라로 QR 코드를 찍어 APK를 내려받은 뒤 설치하세요." });
 
 type Res = { status: number; json(): Promise<unknown> };
 const json = (status: number, body: unknown): Res => ({ status, json: async () => body });
@@ -51,8 +60,8 @@ class Harness {
 
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "a link is read only from an http(s) APK link with a token, a version name and a parseable expiry", run: (m) => {
-		deepStrictEqual(m.parseDownloadLink(GOOD), { url: LINK, expiresAt: T0 + 600_000, versionName: "0.7.0-beta.15" });
-		deepStrictEqual(m.parseDownloadLink({ ...GOOD, url: `https://home.example/app/zigmini.apk?t=a-_9` })?.url, "https://home.example/app/zigmini.apk?t=a-_9");
+		deepStrictEqual(m.parseDownloadLink(GOOD), { text: LINK, expiresAt: T0 + 600_000, versionName: "0.7.0-beta.15" });
+		deepStrictEqual(m.parseDownloadLink({ ...GOOD, url: `https://home.example/app/zigmini.apk?t=a-_9` })?.text, "https://home.example/app/zigmini.apk?t=a-_9");
 		const bad: unknown[] = [null, "x", 1, { ...GOOD, url: 1 }, { ...GOOD, url: `${LINK}/` }, { ...GOOD, url: LINK.replace("t=", "x=") },
 			{ ...GOOD, url: LINK.replace("http", "ftp") }, { ...GOOD, url: `${LINK}%` }, { ...GOOD, url: "http://a/app/zigmini.apk?t=" },
 			{ ...GOOD, versionName: "" }, { ...GOOD, versionName: 7 }, { ...GOOD, expiresAt: "later" }, { ...GOOD, expiresAt: T0 }];
@@ -60,69 +69,62 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.DOWNLOAD_LINK_PATH, "/api/app/download-link");
 		deepStrictEqual(m.linkRequest(), { path: "/api/app/download-link", init: { method: "POST" } });
 	} },
-	{ name: "the countdown rounds seconds up, never goes below zero and shows minutes:seconds", run: (m) => {
-		deepStrictEqual([600_000, 1001, 1000, 1, 0, -5000].map((ms) => m.secondsLeft(T0 + ms, T0)), [600, 2, 1, 1, 0, 0]);
-		deepStrictEqual([600, 61, 60, 59, 9, 0].map((s) => m.formatLeft(s)), ["10:00", "1:01", "1:00", "0:59", "0:09", "0:00"]);
+	{ name: "each state has its view: the Create button with its hint, loading, failures (no button when no APK), a live QR, an expired QR", run: (m) => {
+		const state = (status: "unset" | "idle" | "loading" | "expired" | "error", error = "") => ({ status, error, made: null, svg: null, left: 0 });
+		deepStrictEqual(m.downloadView(state("unset")), UNSET);
+		deepStrictEqual(m.downloadView(state("idle")), IDLE);
+		deepStrictEqual(m.downloadView(state("loading")), LOADING);
+		deepStrictEqual(m.downloadView(state("expired")), EXPIRED);
+		deepStrictEqual(m.downloadView(state("error", "apk_unavailable")), { ...NONE, error: true, message: "이 설치에서는 내려받을 앱(APK)이 없습니다." });
+		deepStrictEqual(m.downloadView(state("error", "network")), { ...NONE, renew: true, error: true, message: "게이트웨이에 연결하지 못했습니다. 잠시 뒤 생성을 다시 누르세요." });
+		deepStrictEqual(m.downloadView(state("error", "http_500")), { ...NONE, renew: true, error: true, message: "내려받기 QR 코드를 만들지 못했습니다 (http_500). 생성을 다시 누르세요." });
+		strictEqual(m.errorLine("access_url_unknown"), "접속 주소를 알 수 없습니다. 맥을 Wi-Fi에 연결한 뒤 생성을 다시 누르세요.");
+		strictEqual(m.errorLine("qr_unavailable"), "QR 라이브러리를 불러오지 못했습니다. 페이지를 새로 고치세요.");
+		const made = { text: LINK, expiresAt: T0 + 600_000, versionName: "0.7.0-beta.15" };
+		deepStrictEqual(m.downloadView({ status: "ready", error: "", made, svg: "<svg/>", left: 599 }), live("9:59"));
 	} },
-	{ name: "each state has its view: loading, failures (no button when no APK), the hint before a link, a live QR, an expired QR", run: (m) => {
-		deepStrictEqual(m.downloadView({ status: "loading", error: "", link: null }, T0), { ...NONE, message: m.LOADING_LINE });
-		deepStrictEqual(m.downloadView({ status: "error", error: "apk_unavailable", link: null }, T0), { ...NONE, error: true, message: m.ERROR_LINES.apk_unavailable });
-		deepStrictEqual(m.downloadView({ status: "error", error: "network", link: null }, T0), { ...NONE, renew: true, error: true, message: m.ERROR_LINES.network });
-		deepStrictEqual(m.downloadView({ status: "error", error: "http_500", link: null }, T0), { ...NONE, renew: true, error: true, message: m.errorLine("http_500") });
-		deepStrictEqual(m.downloadView({ status: "idle", error: "", link: null }, T0), { ...NONE, renew: true, message: m.INSTALL_HINT });
-		const link = { url: LINK, expiresAt: T0 + 600_000, versionName: "0.7.0-beta.15" };
-		deepStrictEqual(m.downloadView({ status: "ready", error: "", link }, T0 + 1), {
-			...NONE, qr: true, version: "지그미니 0.7.0-beta.15", countdown: "남은 시간: 10:00", message: m.INSTALL_HINT,
-		});
-		deepStrictEqual(m.downloadView({ status: "ready", error: "", link }, T0 + 599_001).countdown, "남은 시간: 0:01");
-		deepStrictEqual(m.downloadView({ status: "ready", error: "", link }, T0 + 600_000), { ...NONE, renew: true, expired: true, message: m.EXPIRED_LINE });
-		ok(m.INSTALL_HINT.startsWith("출처를 알 수 없는 앱 설치를 허용해야 합니다"));
-	} },
-	{ name: "the QR is the library's scalable SVG of the link with a 4-module margin", run: (m) => {
-		const qr = qrcode(0, "M");
-		qr.addData(LINK);
-		qr.make();
-		strictEqual(m.downloadQrSvg(qrcode, LINK), qr.createSvgTag({ cellSize: 1, margin: 4, scalable: true }));
-		strictEqual(m.QR_MARGIN, 4);
-	} },
-	{ name: "opening mints once and starts a 1-second repaint; reopening repaints without a new link; stopping clears the timer", run: async (m) => {
+	{ name: "opening shows the Create button and asks for nothing; a press shows the QR of one link for ten minutes, and reopening asks for no other", run: async (m) => {
 		const h = new Harness();
 		const c = h.controller(m);
-		await c.start();
+		c.start();
+		deepStrictEqual([h.calls, h.intervals, h.last], [[], [1000], { view: IDLE, svg: null }]);
+		await c.renew();
 		deepStrictEqual(h.calls, [{ path: "/api/app/download-link", init: { method: "POST" } }]);
-		deepStrictEqual(h.intervals, [1000]);
-		deepStrictEqual(h.painted.map((p) => p.view.message), [m.LOADING_LINE, m.INSTALL_HINT]);
-		strictEqual(h.last.svg, m.downloadQrSvg(qrcode, LINK));
-		strictEqual(h.last.view.qr, true);
+		deepStrictEqual(h.painted.slice(1), [{ view: LOADING, svg: null }, { view: live("10:00"), svg: qrSvg(qrcode, LINK) }]);
 		ok(!JSON.stringify(h.painted.map((p) => p.view)).includes(TOKEN));
+		c.stop();
+		deepStrictEqual(h.cleared, [1]);
+		h.at = T0 + 540_000;
+		c.start();
+		deepStrictEqual([h.last.view, h.calls.length], [live("1:00"), 1]);
 		h.at = T0 + 600_000;
-		h.timers[0]!();
-		deepStrictEqual([h.last.view.expired, h.last.svg], [true, null]);
-		c.stop();
-		deepStrictEqual(h.cleared, [1]);
-		c.stop();
-		deepStrictEqual(h.cleared, [1]);
-		await c.start();
-		strictEqual(h.calls.length, 1);
-		deepStrictEqual(h.cleared, [1]);
-		strictEqual(h.timers.length, 2);
-		await c.start();
-		deepStrictEqual(h.cleared, [1, 2]);
+		h.timers[1]!();
+		deepStrictEqual([h.last, c.view(), h.calls.length], [{ view: EXPIRED, svg: null }, EXPIRED, 1]);
 		h.at = T0;
 		await c.renew();
-		strictEqual(h.calls.length, 2);
-		strictEqual(h.last.view.qr, true);
+		deepStrictEqual([h.calls.length, h.last.view], [2, live("10:00")]);
+		c.setAddress("https://other.example.com");
+		deepStrictEqual([h.last, h.calls.length], [{ view: IDLE, svg: null }, 2]);
+		c.paint();
+		deepStrictEqual(h.last, { view: IDLE, svg: null });
 	} },
-	{ name: "a failed link shows the reason and no QR: network, no APK, no address, other statuses, bad bodies, no library; a second renew in flight is ignored", run: async (m) => {
+	{ name: "bug 761: a new installation says to choose the connection first, not to check the Wi-Fi, and the choice brings the Create button", run: async (m) => {
+		const h = new Harness();
+		const c = h.controller(m);
+		c.start();
+		c.setAddress(null);
+		await c.renew();
+		deepStrictEqual([h.last, h.calls], [{ view: UNSET, svg: null }, []]);
+		c.setAddress("https://phone.example.com");
+		deepStrictEqual([h.last, h.calls], [{ view: IDLE, svg: null }, []]);
+	} },
+	{ name: "a failed link shows its reason and no QR, with a button to press again unless there is no APK", run: async (m) => {
 		const reasons: [() => Res | Promise<Res>, string, boolean][] = [
-			[() => { throw new Error("down"); }, m.ERROR_LINES.network!, true],
-			[() => json(404, { error: "apk_unavailable" }), m.ERROR_LINES.apk_unavailable!, false],
-			[() => json(503, { error: "access_url_unknown" }), m.ERROR_LINES.access_url_unknown!, true],
+			[() => { throw new Error("down"); }, m.errorLine("network"), true],
+			[() => json(404, { error: "apk_unavailable" }), m.errorLine("apk_unavailable"), false],
+			[() => json(503, { error: "access_url_unknown" }), m.errorLine("access_url_unknown"), true],
 			[() => json(503, { error: "access_url_unknown", windows: true }), m.errorLine("access_url_unknown_windows"), true],
-			[() => json(500, null), m.errorLine("http_500"), true],
-			[() => json(201, GOOD), m.errorLine("http_201"), true],
-			[() => json(200, { error: "x" }), m.errorLine("x"), true],
-			[() => ({ status: 200, json: async () => { throw new Error("bad"); } }), m.errorLine("http_200"), true],
+			[() => json(200, { ...GOOD, url: "https://x.example.com/other" }), m.errorLine("http_200"), true],
 		];
 		for (const [answer, message, renew] of reasons) {
 			const h = new Harness();
@@ -132,42 +134,21 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}
 		const h = new Harness();
 		await h.controller(m, false).renew();
-		strictEqual(h.last.view.message, m.ERROR_LINES.qr_unavailable);
-		const slow = new Harness();
-		const gate = Promise.withResolvers<Res>();
-		slow.answer = () => gate.promise;
-		const c = slow.controller(m);
-		const first = c.renew();
-		await c.renew();
-		strictEqual(slow.calls.length, 1);
-		gate.resolve(json(200, GOOD));
-		await first;
-		strictEqual(c.view().qr, true);
-		const recover = new Harness();
-		recover.answer = () => json(500, null);
-		const r = recover.controller(m);
-		await r.renew();
-		recover.answer = () => json(200, GOOD);
-		await r.renew();
-		deepStrictEqual([r.view().qr, r.view().error], [true, false]);
+		strictEqual(h.last.view.message, m.errorLine("qr_unavailable"));
 	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: "web/app-download.js", anchor: "export const QR_MARGIN", lines: 1 },
 	{ file: "web/app-download.js", anchor: "export function parseDownloadLink(" },
-	{ file: "web/app-download.js", anchor: "export function secondsLeft(" },
-	{ file: "web/app-download.js", anchor: "export function formatLeft(" },
 	{ file: "web/app-download.js", anchor: "export function errorLine(" },
 	{ file: "web/app-download.js", anchor: "export function downloadView(" },
-	{ file: "web/app-download.js", anchor: "export function downloadQrSvg(" },
 	{ file: "web/app-download.js", anchor: "export function linkRequest(" },
 	{ file: "web/app-download.js", anchor: "export function createAppDownload(" },
 ];
 
-/** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
+/** Imports what the guards test from a mutant tree the suite prepared (runMutant runs it in the child process). */
 export const load = async (_src: string, root: string): Promise<Modules> => {
-	const i18n = await import(join(root, "i18n.js"));
+	const i18n = await import(join(root, "web/i18n.js"));
 	i18n.setLanguage("ko");
-	return await import(join(root, "app-download.js")) as Modules;
+	return await import(join(root, "web/app-download.js")) as Modules;
 };

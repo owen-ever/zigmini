@@ -4,7 +4,8 @@
 // Bun install and PATH, `bun add -g`, consent decline and accept, setup, health, doctor, QR enrollment, APK download,
 // `/usage`, an update N -> N+1, a failing update that rolls back, the GC report, and `zigmini stop --uninstall`.
 // Isolation: temp HOME, ZIGMINI_HOME, BUN_INSTALL and TMPDIR under ~/.zigmini/qa/zigmini-qa-32-<id> (QA_ROOT; never /tmp, the
-// OS temp folder or the production files of ~/.zigmini; cleanup moves the run folder to the Trash), ports 18640-18645, launchd labels
+// OS temp folder or the production files of ~/.zigmini; cleanup deletes the run folder and keeps its
+// conversations and token usage in ~/.zigmini/qa/records), ports 18640-18645, launchd labels
 // com.zigmini.qa-32.<id>.*, a fake model and a fake agent folder. It never touches the user's home, Bun or launchd jobs.
 // Bug 396: the setup guide steps install Bun in the temp home only to check those steps. Every zigmini command after them
 // runs with the service Bun: the Bun that the production updater's launchd plist runs (chooseServiceBun), so the launchd
@@ -23,7 +24,7 @@
 // and accounts.ready true. The stdin path (scenario "fresh") is unchanged.
 // Exit codes: 0 every step passed (and the cleanup is clean), 1 a step failed, 2 usage error.
 import { createHash } from "node:crypto";
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { parseApkManifest, type ApkManifest } from "../src/app-download.ts";
@@ -562,14 +563,47 @@ function cleanupState(l: Layout, skip: readonly number[]): CleanupState {
 	};
 }
 
+/** Session logs and databases: the conversations of a run and the tokens they used. */
+const RECORD = /\.(?:jsonl|sqlite|db)(?:-(?:wal|shm))?$/;
+
+/** The record files below `dir` as relative paths. Links are not followed, and installed packages hold no records of the run. */
+export function recordFiles(dir: string, at = ""): string[] {
+	return readdirSync(join(dir, at), { withFileTypes: true }).flatMap((entry) => {
+		const path = join(at, entry.name);
+		if (entry.isDirectory()) return entry.name === "node_modules" || entry.name === ".bun" ? [] : recordFiles(dir, path);
+		return entry.isFile() && RECORD.test(entry.name) ? [path] : [];
+	});
+}
+
+/**
+ * Bug 776: deletes the run folder. Every check before a publish used to leave it, a whole install, in the operator's Trash. Its
+ * records are copied to `records` beside it first; ~/.zigmini is no folder that macOS asks permission for. The folder stays, and
+ * the returned problem says why, when it is a link to another place or a copy is not the same as its original.
+ */
+export function removeRun(l: Layout, note: (line: string) => void, copy: (from: string, to: string) => void = copyFileSync): string[] {
+	const qa = dirname(l.root);
+	if (realpathSync(l.root) !== join(realpathSync(qa), `${DIR_PREFIX}${l.id}`)) return [`run_folder_not_own: ${l.root}`];
+	const files = recordFiles(l.root);
+	const records = join(qa, "records", `${basename(l.root)}-${Date.now()}`);
+	for (const file of files) {
+		const from = join(l.root, file), to = join(records, file);
+		mkdirSync(dirname(to), { recursive: true });
+		copy(from, to);
+		if (!readFileSync(from).equals(readFileSync(to))) return [`record_not_kept: ${from}`];
+	}
+	if (files.length > 0) note(`records ${files.length} -> ${records}`);
+	rmSync(l.root, { recursive: true });
+	note(`delete ${l.root}`);
+	return [];
+}
+
 /**
  * Removes everything a run with this id may have left: launchd jobs first (so KeepAlive cannot restart what is killed),
  * then the run's processes (runProcessIds: working in the run folder, or their children), then the run folders. Ports
  * are only reported: a listener that is not this run's process is not touched. `--cleanup <id>` has no pid record of the
  * killed run, so it finds the processes the same way; a process outside the run folder gets no signal.
- * `trash` is the folder the run folder moves to (tests give their own folder, never the operator's Trash).
  */
-export async function cleanupRun(l: Layout, log: (line: string) => void, trash: string = join(homedir(), ".Trash")): Promise<{ readonly ok: boolean; readonly actions: string[]; readonly problems: string[] }> {
+export async function cleanupRun(l: Layout, log: (line: string) => void): Promise<{ readonly ok: boolean; readonly actions: string[]; readonly problems: string[] }> {
 	const actions: string[] = [];
 	const note = (line: string) => {
 		actions.push(line);
@@ -593,15 +627,18 @@ export async function cleanupRun(l: Layout, log: (line: string) => void, trash: 
 		const deadline = Date.now() + 10_000;
 		while (Date.now() < deadline && processesOf(l, [process.pid]).length > 0) await Bun.sleep(250);
 	}
-	// Checked before the move: a process left in the run folder works in the Trash copy afterwards.
+	// A process still working in the run folder keeps it: its files are not deleted under it.
 	const left = processesOf(l, [process.pid]);
-	// The plists and the Bun folder are inside the run folder, so moving that one folder to the Trash removes all of them.
-	if (existsSync(l.root)) {
-		const trashed = join(trash, `${basename(l.root)}-${Date.now()}`);
-		renameSync(l.root, trashed);
-		note(`trash ${l.root} -> ${trashed}`);
+	const kept: string[] = [];
+	// The plists and the Bun folder are inside the run folder, so deleting that one folder removes all of them.
+	if (left.length === 0 && existsSync(l.root)) {
+		try {
+			kept.push(...removeRun(l, note));
+		} catch (error) {
+			kept.push(`run_folder_kept: ${error instanceof Error ? error.message : String(error)}`);
+		}
 	}
-	const problems = cleanupProblems({ ...cleanupState(l, [process.pid]), processes: left });
+	const problems = [...cleanupProblems({ ...cleanupState(l, [process.pid]), processes: left }), ...kept];
 	return { ok: problems.length === 0, actions, problems };
 }
 
@@ -874,25 +911,49 @@ async function fakeModelStep(state: RunState): Promise<string> {
 	return `가짜 모델 127.0.0.1:${l.ports.model} (pid ${state.fakeModel?.pid}), 에이전트 폴더 ${l.agentDir}`;
 }
 
-/** The fake model of the run, from a copy inside the run folder, so `--cleanup <id>` finds it by its command line. */
-async function startFakeModel(state: RunState): Promise<void> {
-	const { l } = state;
-	const script = join(l.work, "fake-model.ts");
-	copyFileSync(join(REPO, "test/fixtures/fake-model.ts"), script);
-	state.fakeModel = Bun.spawn([process.execPath, script], {
-		cwd: l.work, env: { PATH: SYSTEM_PATH, HOME: l.home, FAKE_MODEL_PORT: String(l.ports.model), FAKE_MODEL_LOG: join(l.work, "fake-model.jsonl") },
-		stdin: "ignore", stdout: "ignore", stderr: "ignore",
-	});
-	await waitListening(l.ports.model, "가짜 모델");
+/** A program of test/fixtures that the run starts for itself, and the file its error output goes to. */
+export interface RunProgram { readonly child: ReturnType<typeof Bun.spawn>; readonly errors: string }
+
+const START_LIMIT_MS = 15_000;
+const START_POLL_MS = 250;
+
+/**
+ * Bug 789: `file` as one file in `dir`, together with every file it imports. The run used to copy the file alone, so the fake model died at
+ * its first line once it imported a file beside it, and no release could be published. The name stays, although the text is JavaScript now.
+ */
+export async function bundleProgram(file: string, dir: string): Promise<string> {
+	const { outputs } = await Bun.build({ entrypoints: [file], target: "bun" });
+	const script = join(dir, basename(file));
+	writeFileSync(script, await outputs[0]!.text());
+	return script;
 }
 
-async function waitListening(port: number, what: string): Promise<void> {
-	const deadline = Date.now() + 15_000;
-	while (Date.now() < deadline) {
+/** Works in the run folder, which is how `--cleanup <id>` finds it (runProcessIds). */
+export function startProgram(l: Layout, script: string, env: Readonly<Record<string, string>>): RunProgram {
+	const errors = `${script}.err`;
+	const child = Bun.spawn([process.execPath, script], {
+		cwd: l.work, env: { PATH: SYSTEM_PATH, HOME: l.home, ...env }, stdin: "ignore", stdout: "ignore", stderr: Bun.file(errors),
+	});
+	return { child, errors };
+}
+
+/** Looks until the program listens. One that ends before that fails the step at once, with its exit code and its own words (bug 789). */
+export async function waitListening({ child, errors }: RunProgram, port: number, what: string, limitMs = START_LIMIT_MS): Promise<void> {
+	for (let waited = 0; ; waited += START_POLL_MS) {
+		const ended = child.exitCode ?? child.signalCode;
+		if (ended !== null) fail(`${what}이 포트를 열기 전에 끝났습니다(종료 ${ended}): ${outputTail(readFileSync(errors, "utf8"), 12).replaceAll("\n", " / ")}`);
 		if (busyPorts([port]).length === 1) return;
-		await Bun.sleep(250);
+		if (waited >= limitMs) fail(`${what}이 ${port} 포트에서 응답하지 않습니다`);
+		await Promise.race([child.exited, Bun.sleep(START_POLL_MS)]);
 	}
-	fail(`${what}이 ${port} 포트에서 응답하지 않습니다`);
+}
+
+async function startFakeModel(state: RunState): Promise<void> {
+	const { l } = state;
+	const program = startProgram(l, await bundleProgram(join(REPO, "test/fixtures/fake-model.ts"), l.work),
+		{ FAKE_MODEL_PORT: String(l.ports.model), FAKE_MODEL_LOG: join(l.work, "fake-model.jsonl") });
+	state.fakeModel = program.child;
+	await waitListening(program, l.ports.model, "가짜 모델");
 }
 
 async function bunInstallStep(state: RunState): Promise<string> {
@@ -1163,7 +1224,7 @@ type FakeAuth = typeof import("../test/fixtures/fake-oauth-provider.ts");
 const fakeAuth = async (): Promise<FakeAuth> => await import(join(REPO, SIGN_IN_FIXTURE)) as FakeAuth;
 
 /**
- * Todo 11, page path: the agent folder without a key that loads the fake sign-in providers (a copy in the run folder, as the
+ * Todo 11, page path: the agent folder without a key that loads the fake sign-in providers (one file in the run folder, as the
  * engine extension and as the auth gate script), the fake model and the gate in front of it. No install home yet.
  */
 async function pageFakeAuthStep(state: RunState): Promise<string> {
@@ -1171,16 +1232,14 @@ async function pageFakeAuthStep(state: RunState): Promise<string> {
 	for (const dir of [l.home, l.agentDir, l.work]) mkdirSync(dir, { recursive: true });
 	chmodSync(l.agentDir, 0o700);
 	const fixture = await fakeAuth();
-	const extension = join(l.work, basename(SIGN_IN_FIXTURE));
-	copyFileSync(join(REPO, SIGN_IN_FIXTURE), extension);
+	const extension = await bundleProgram(join(REPO, SIGN_IN_FIXTURE), l.work);
 	for (const [name, text] of Object.entries(pageAgentFiles(extension, fixture.FAKE_KEY_PROVIDER, fixture.FAKE_AUTH_MODEL))) writeFileSync(join(l.agentDir, name), text, { mode: 0o600 });
 	await startFakeModel(state);
 	const gate = authGatePort(l);
-	state.authGate = Bun.spawn([process.execPath, extension], {
-		cwd: l.work, env: { PATH: SYSTEM_PATH, HOME: l.home, FAKE_AUTH_PORT: String(gate), FAKE_AUTH_UPSTREAM: `http://127.0.0.1:${l.ports.model}`, FAKE_AUTH_LOG: join(l.work, "fake-auth.jsonl") },
-		stdin: "ignore", stdout: "ignore", stderr: "ignore",
-	});
-	await waitListening(gate, "가짜 로그인 관문");
+	const program = startProgram(l, extension,
+		{ FAKE_AUTH_PORT: String(gate), FAKE_AUTH_UPSTREAM: `http://127.0.0.1:${l.ports.model}`, FAKE_AUTH_LOG: join(l.work, "fake-auth.jsonl") });
+	state.authGate = program.child;
+	await waitListening(program, gate, "가짜 로그인 관문");
 	if (existsSync(l.zigminiHome)) fail("페이지 경로 준비 뒤에 설치 홈이 있습니다");
 	return `키 없는 에이전트 폴더(확장 ${fixture.FAKE_OAUTH_PROVIDER}, ${fixture.FAKE_KEY_PROVIDER}), 가짜 모델 ${l.ports.model}, 관문 ${gate}`;
 }

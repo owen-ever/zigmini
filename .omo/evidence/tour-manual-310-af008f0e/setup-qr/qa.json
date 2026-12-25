@@ -1,0 +1,992 @@
+{
+  "engine": "Aside CLI repl (browser order 1)",
+  "pass": true,
+  "restarts": 1,
+  "steps": [
+    {
+      "name": "setup-ko-desktop",
+      "ok": true,
+      "checks": [
+        {
+          "name": "the page has the width of the step",
+          "pass": true,
+          "detail": [
+            1440,
+            900
+          ]
+        },
+        {
+          "name": "opening the setup page asks for no token",
+          "pass": true,
+          "detail": []
+        },
+        {
+          "name": "bug 758: a terminal-only provider shows the full command of the installed engine and a copy button",
+          "pass": true,
+          "detail": [
+            {
+              "id": "github-copilot",
+              "tip": "이 로그인은 기기 코드를 보여 주는데, 게이트웨이는 아직 그 코드를 보여 주지 못합니다. 버튼을 누르면 터미널로 로그인하는 방법이 나옵니다.",
+              "command": "env OMO_CODING_AGENT_DIR=/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-inbox-server-2sZJAE/.omo/agent SENPI_CODING_AGENT_DIR=/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-inbox-server-2sZJAE/.omo/agent /opt/homebrew/Cellar/bun/1.4.2/bin/bun /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-EE8bEU/gateway/omo/current/node_modules/.bin/omo",
+              "key": null,
+              "copy": true,
+              "takesKey": false
+            },
+            {
+              "id": "kimi-coding",
+              "tip": "이 로그인은 기기 코드를 보여 주는데, 게이트웨이는 아직 그 코드를 보여 주지 못합니다. 버튼을 누르면 터미널로 로그인하는 방법이 나옵니다.",
+              "command": "env OMO_CODING_AGENT_DIR=/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-inbox-server-2sZJAE/.omo/agent SENPI_CODING_AGENT_DIR=/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-inbox-server-2sZJAE/.omo/agent /opt/homebrew/Cellar/bun/1.4.2/bin/bun /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-EE8bEU/gateway/omo/current/node_modules/.bin/omo",
+              "key": "터미널 없이 API 키로도 쓸 수 있습니다. API 키 입력을 누르세요. API 키 요금은 구독과 따로 나올 수 있습니다.",
+              "copy": true,
+              "takesKey": true
+            },
+            {
+              "id": "meta",
+              "tip": "이 로그인은 기기 코드를 보여 주는데, 게이트웨이는 아직 그 코드를 보여 주지 못합니다. 버튼을 누르면 터미널로 로그인하는 방법이 나옵니다.",
+              "command": "env OMO_CODING_AGENT_DIR=/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-inbox-server-2sZJAE/.omo/agent SENPI_CODING_AGENT_DIR=/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-inbox-server-2sZJAE/.omo/agent /opt/homebrew/Cellar/bun/1.4.2/bin/bun /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-EE8bEU/gateway/omo/current/node_modules/.bin/omo",
+              "key": null,
+              "copy": true,
+              "takesKey": false
+            },
+            {
+              "id": "xai",
+              "tip": "이 로그인은 기기 코드를 보여 주는데, 게이트웨이는 아직 그 코드를 보여 주지 못합니다. 버튼을 누르면 터미널로 로그인하는 방법이 나옵니다.",
+              "command": "env OMO_CODING_AGENT_DIR=/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-inbox-server-2sZJAE/.omo/agent SENPI_CODING_AGENT_DIR=/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-inbox-server-2sZJAE/.omo/agent /opt/homebrew/Cellar/bun/1.4.2/bin/bun /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-EE8bEU/gateway/omo/current/node_modules/.bin/omo",
+              "key": "터미널 없이 API 키로도 쓸 수 있습니다. API 키 입력을 누르세요. API 키 요금은 구독과 따로 나올 수 있습니다.",
+              "copy": true,
+              "takesKey": true
+            }
+          ]
+        },
+        {
+          "name": "bug 758: a provider that takes an API key says so, and only such a provider",
+          "pass": true
+        },
+        {
+          "name": "the copy button copies that command",
+          "pass": true
+        },
+        {
+          "name": "bug 759: the phone step reads external access, app download, device enrollment from top to bottom",
+          "pass": true,
+          "detail": [
+            283,
+            404,
+            510
+          ]
+        },
+        {
+          "name": "bug 761: before a choice both areas say the same, that the connection comes first, with no error, no Wi-Fi and no button",
+          "pass": true,
+          "detail": {
+            "enroll": {
+              "qr": false,
+              "button": null,
+              "copy": null,
+              "left": "",
+              "message": "폰이 접속할 방법을 먼저 고르세요. 외부 접속에서 고르면 여기에 생성 버튼이 나옵니다.",
+              "error": false
+            },
+            "apk": {
+              "qr": false,
+              "button": null,
+              "copy": null,
+              "left": "",
+              "message": "폰이 접속할 방법을 먼저 고르세요. 외부 접속에서 고르면 여기에 생성 버튼이 나옵니다.",
+              "error": false
+            }
+          }
+        },
+        {
+          "name": "bug 761: after the choice neither area keeps an error and both offer their QR code",
+          "pass": true,
+          "detail": {
+            "enroll": {
+              "qr": false,
+              "button": "생성",
+              "copy": null,
+              "left": "",
+              "message": "생성을 누르면 QR이 나옵니다. QR은 10분 동안 보이고, 한 번만 쓸 수 있습니다.",
+              "error": false
+            },
+            "apk": {
+              "qr": false,
+              "button": "생성",
+              "copy": null,
+              "left": "",
+              "message": "생성을 누르면 내려받기 QR 코드가 나옵니다. QR 코드는 10분 동안 보입니다.",
+              "error": false
+            },
+            "posts": []
+          }
+        },
+        {
+          "name": "the choice alone asks for no token",
+          "pass": true,
+          "detail": []
+        },
+        {
+          "name": "both QR codes carry the chosen address",
+          "pass": true,
+          "detail": {
+            "enroll": {
+              "qr": true,
+              "button": null,
+              "copy": "등록 글 복사",
+              "left": "남은 시간 10:00",
+              "message": "폰의 지그미니 앱에서 이 QR을 찍으세요. 찍을 수 없으면 등록 글을 복사해 앱에 붙여 넣으세요. 10분 동안 한 번만 쓸 수 있습니다.",
+              "error": false
+            },
+            "apk": {
+              "qr": true,
+              "button": null,
+              "copy": null,
+              "left": "남은 시간: 10:00",
+              "message": "출처를 알 수 없는 앱 설치를 허용해야 합니다. 휴대전화 카메라로 QR 코드를 찍어 APK를 내려받은 뒤 설치하세요.",
+              "error": false
+            },
+            "addresses": [
+              "https://phone-a.example.com",
+              "https://phone-a.example.com"
+            ]
+          }
+        },
+        {
+          "name": "bug 760: beside the enrollment QR code there is a button that copies the enrollment text",
+          "pass": true,
+          "detail": {
+            "qr": true,
+            "button": null,
+            "copy": "등록 글 복사",
+            "left": "남은 시간 10:00",
+            "message": "폰의 지그미니 앱에서 이 QR을 찍으세요. 찍을 수 없으면 등록 글을 복사해 앱에 붙여 넣으세요. 10분 동안 한 번만 쓸 수 있습니다.",
+            "error": false
+          }
+        },
+        {
+          "name": "bug 761: after another choice no shown QR code carries the old address",
+          "pass": true,
+          "detail": {
+            "enroll": {
+              "qr": false,
+              "button": "생성",
+              "copy": null,
+              "left": "",
+              "message": "생성을 누르면 QR이 나옵니다. QR은 10분 동안 보이고, 한 번만 쓸 수 있습니다.",
+              "error": false
+            },
+            "apk": {
+              "qr": false,
+              "button": "생성",
+              "copy": null,
+              "left": "",
+              "message": "생성을 누르면 내려받기 QR 코드가 나옵니다. QR 코드는 10분 동안 보입니다.",
+              "error": false
+            },
+            "addresses": {
+              "enroll": "https://phone-a.example.com",
+              "apk": "https://phone-a.example.com"
+            }
+          }
+        }
+      ],
+      "shots": [
+        "setup-ko-desktop-1-terminal-help.png",
+        "setup-ko-desktop-2-before-choice.png",
+        "setup-ko-desktop-3-after-choice.png",
+        "setup-ko-desktop-4-qr-shown.png"
+      ],
+      "error": null,
+      "ms": 11573
+    },
+    {
+      "name": "settings-ko-desktop",
+      "ok": true,
+      "checks": [
+        {
+          "name": "the page has the width of the step",
+          "pass": true,
+          "detail": [
+            1440,
+            900
+          ]
+        },
+        {
+          "name": "opening the settings asks for no token and shows only the two Create buttons",
+          "pass": true,
+          "detail": {
+            "enroll": {
+              "qr": false,
+              "button": "생성",
+              "copy": null,
+              "left": "",
+              "message": "생성을 누르면 QR이 나옵니다. QR은 10분 동안 보이고, 한 번만 쓸 수 있습니다.",
+              "error": false
+            },
+            "apk": {
+              "qr": false,
+              "button": "생성",
+              "copy": null,
+              "left": "",
+              "message": "생성을 누르면 내려받기 QR 코드가 나옵니다. QR 코드는 10분 동안 보입니다.",
+              "error": false
+            },
+            "posts": []
+          }
+        },
+        {
+          "name": "each press makes one token that the gateway takes for 600 seconds, and the area shows the QR code with the time left and no Create button",
+          "pass": true,
+          "detail": {
+            "enroll": {
+              "qr": true,
+              "button": null,
+              "copy": "등록 글 복사",
+              "left": "남은 시간 10:00",
+              "message": "폰의 지그미니 앱에서 이 QR을 찍으세요. 찍을 수 없으면 등록 글을 복사해 앱에 붙여 넣으세요. 10분 동안 한 번만 쓸 수 있습니다.",
+              "error": false
+            },
+            "apk": {
+              "qr": true,
+              "button": null,
+              "copy": null,
+              "left": "남은 시간: 10:00",
+              "message": "출처를 알 수 없는 앱 설치를 허용해야 합니다. 휴대전화 카메라로 QR 코드를 찍어 APK를 내려받은 뒤 설치하세요.",
+              "error": false
+            },
+            "posts": [
+              {
+                "area": "enroll",
+                "status": 200,
+                "error": null,
+                "address": "lan",
+                "seconds": 600
+              },
+              {
+                "area": "apk",
+                "status": 200,
+                "error": null,
+                "address": "lan",
+                "seconds": 600
+              }
+            ]
+          }
+        },
+        {
+          "name": "the copy button copies the text of the shown QR code, and the page shows no part of it",
+          "pass": true,
+          "detail": {
+            "qr": true,
+            "button": null,
+            "copy": "등록 글 복사",
+            "left": "남은 시간 9:59",
+            "message": "복사했습니다. 글을 폰으로 보내 지그미니 앱의 등록 글 붙여 넣기 칸에 넣으세요. 이 글로 폰을 등록할 수 있으니 다른 사람에게 보이지 마세요.",
+            "error": false
+          }
+        },
+        {
+          "name": "closing and opening the settings keeps the same QR codes and their time, with no new token",
+          "pass": true,
+          "detail": {
+            "enroll": {
+              "qr": true,
+              "button": null,
+              "copy": "등록 글 복사",
+              "left": "남은 시간 9:58",
+              "message": "복사했습니다. 글을 폰으로 보내 지그미니 앱의 등록 글 붙여 넣기 칸에 넣으세요. 이 글로 폰을 등록할 수 있으니 다른 사람에게 보이지 마세요.",
+              "error": false
+            },
+            "apk": {
+              "qr": true,
+              "button": null,
+              "copy": null,
+              "left": "남은 시간: 9:59",
+              "message": "출처를 알 수 없는 앱 설치를 허용해야 합니다. 휴대전화 카메라로 QR 코드를 찍어 APK를 내려받은 뒤 설치하세요.",
+              "error": false
+            },
+            "posts": 2
+          }
+        },
+        {
+          "name": "just before the ten minutes end both QR codes are still there",
+          "pass": true,
+          "detail": {
+            "enroll": {
+              "qr": true,
+              "button": null,
+              "copy": "등록 글 복사",
+              "left": "남은 시간 0:07",
+              "message": "복사했습니다. 글을 폰으로 보내 지그미니 앱의 등록 글 붙여 넣기 칸에 넣으세요. 이 글로 폰을 등록할 수 있으니 다른 사람에게 보이지 마세요.",
+              "error": false
+            },
+            "apk": {
+              "qr": true,
+              "button": null,
+              "copy": null,
+              "left": "남은 시간: 0:08",
+              "message": "출처를 알 수 없는 앱 설치를 허용해야 합니다. 휴대전화 카메라로 QR 코드를 찍어 APK를 내려받은 뒤 설치하세요.",
+              "error": false
+            }
+          }
+        },
+        {
+          "name": "after ten minutes both QR codes and the copy button are gone and the Create buttons are back, with no new token",
+          "pass": true,
+          "detail": {
+            "enroll": {
+              "qr": false,
+              "button": "생성",
+              "copy": null,
+              "left": "",
+              "message": "10분이 지나 QR을 지웠습니다. 새 QR이 필요하면 생성을 누르세요.",
+              "error": false
+            },
+            "apk": {
+              "qr": false,
+              "button": "생성",
+              "copy": null,
+              "left": "",
+              "message": "10분이 지나 내려받기 QR 코드를 지웠습니다. 새 QR 코드가 필요하면 생성을 누르세요.",
+              "error": false
+            },
+            "posts": 2,
+            "drawings": 0
+          }
+        },
+        {
+          "name": "nothing in the settings is wider than the page",
+          "pass": true
+        },
+        {
+          "name": "when a phone has enrolled, its QR code goes, the device is listed, and the download QR code stays",
+          "pass": true,
+          "detail": {
+            "enrolled": "ok",
+            "enroll": {
+              "qr": false,
+              "button": "생성",
+              "copy": null,
+              "left": "",
+              "message": "기기를 등록했습니다. 다른 기기도 등록하려면 생성을 누르세요.",
+              "error": false
+            },
+            "apk": {
+              "qr": true,
+              "button": null,
+              "copy": null,
+              "left": "남은 시간: 10:00",
+              "message": "출처를 알 수 없는 앱 설치를 허용해야 합니다. 휴대전화 카메라로 QR 코드를 찍어 APK를 내려받은 뒤 설치하세요.",
+              "error": false
+            },
+            "devices": 1
+          }
+        },
+        {
+          "name": "a reloaded page starts with the Create buttons and asks for no token",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "settings-ko-desktop-1-create-buttons.png",
+        "settings-ko-desktop-2-qr-shown.png",
+        "settings-ko-desktop-3-copied.png",
+        "settings-ko-desktop-4-expired.png",
+        "settings-ko-desktop-5-enrolled.png"
+      ],
+      "error": null,
+      "ms": 8910
+    },
+    {
+      "name": "settings-en-desktop",
+      "ok": true,
+      "checks": [
+        {
+          "name": "the page has the width of the step",
+          "pass": true,
+          "detail": [
+            1440,
+            900
+          ]
+        },
+        {
+          "name": "opening the settings asks for no token and shows only the two Create buttons",
+          "pass": true,
+          "detail": {
+            "enroll": {
+              "qr": false,
+              "button": "Create",
+              "copy": null,
+              "left": "",
+              "message": "Press Create to show the QR code. It stays here for 10 minutes and works once.",
+              "error": false
+            },
+            "apk": {
+              "qr": false,
+              "button": "Create",
+              "copy": null,
+              "left": "",
+              "message": "Press Create to show the download QR code. It stays here for 10 minutes.",
+              "error": false
+            },
+            "posts": []
+          }
+        },
+        {
+          "name": "each press makes one token that the gateway takes for 600 seconds, and the area shows the QR code with the time left and no Create button",
+          "pass": true,
+          "detail": {
+            "enroll": {
+              "qr": true,
+              "button": null,
+              "copy": "Copy the enrollment text",
+              "left": "10:00 remaining",
+              "message": "Scan this QR code with the Zigmini app on your phone. If you can't scan it, copy the enrollment text and paste it into the app. It works once within 10 minutes.",
+              "error": false
+            },
+            "apk": {
+              "qr": true,
+              "button": null,
+              "copy": null,
+              "left": "Time remaining: 10:00",
+              "message": "Allow installation from unknown sources. Scan the QR code with your phone camera, download the APK, then install it.",
+              "error": false
+            },
+            "posts": [
+              {
+                "area": "enroll",
+                "status": 200,
+                "error": null,
+                "address": "lan",
+                "seconds": 600
+              },
+              {
+                "area": "apk",
+                "status": 200,
+                "error": null,
+                "address": "lan",
+                "seconds": 600
+              }
+            ]
+          }
+        },
+        {
+          "name": "the copy button copies the text of the shown QR code, and the page shows no part of it",
+          "pass": true,
+          "detail": {
+            "qr": true,
+            "button": null,
+            "copy": "Copy the enrollment text",
+            "left": "9:59 remaining",
+            "message": "Copied. Send the text to your phone and paste it into the Zigmini app under Paste the enrollment text. Don't show it to anyone else: it can enroll a phone.",
+            "error": false
+          }
+        },
+        {
+          "name": "closing and opening the settings keeps the same QR codes and their time, with no new token",
+          "pass": true,
+          "detail": {
+            "enroll": {
+              "qr": true,
+              "button": null,
+              "copy": "Copy the enrollment text",
+              "left": "9:58 remaining",
+              "message": "Copied. Send the text to your phone and paste it into the Zigmini app under Paste the enrollment text. Don't show it to anyone else: it can enroll a phone.",
+              "error": false
+            },
+            "apk": {
+              "qr": true,
+              "button": null,
+              "copy": null,
+              "left": "Time remaining: 9:59",
+              "message": "Allow installation from unknown sources. Scan the QR code with your phone camera, download the APK, then install it.",
+              "error": false
+            },
+            "posts": 2
+          }
+        },
+        {
+          "name": "just before the ten minutes end both QR codes are still there",
+          "pass": true,
+          "detail": {
+            "enroll": {
+              "qr": true,
+              "button": null,
+              "copy": "Copy the enrollment text",
+              "left": "0:07 remaining",
+              "message": "Copied. Send the text to your phone and paste it into the Zigmini app under Paste the enrollment text. Don't show it to anyone else: it can enroll a phone.",
+              "error": false
+            },
+            "apk": {
+              "qr": true,
+              "button": null,
+              "copy": null,
+              "left": "Time remaining: 0:08",
+              "message": "Allow installation from unknown sources. Scan the QR code with your phone camera, download the APK, then install it.",
+              "error": false
+            }
+          }
+        },
+        {
+          "name": "after ten minutes both QR codes and the copy button are gone and the Create buttons are back, with no new token",
+          "pass": true,
+          "detail": {
+            "enroll": {
+              "qr": false,
+              "button": "Create",
+              "copy": null,
+              "left": "",
+              "message": "The 10 minutes are over, so the QR code is gone. Press Create for a new one.",
+              "error": false
+            },
+            "apk": {
+              "qr": false,
+              "button": "Create",
+              "copy": null,
+              "left": "",
+              "message": "The 10 minutes are over, so the download QR code is gone. Press Create for a new one.",
+              "error": false
+            },
+            "posts": 2,
+            "drawings": 0
+          }
+        },
+        {
+          "name": "nothing in the settings is wider than the page",
+          "pass": true
+        },
+        {
+          "name": "when a phone has enrolled, its QR code goes, the device is listed, and the download QR code stays",
+          "pass": true,
+          "detail": {
+            "enrolled": "ok",
+            "enroll": {
+              "qr": false,
+              "button": "Create",
+              "copy": null,
+              "left": "",
+              "message": "The phone is enrolled. To add another phone, press Create.",
+              "error": false
+            },
+            "apk": {
+              "qr": true,
+              "button": null,
+              "copy": null,
+              "left": "Time remaining: 10:00",
+              "message": "Allow installation from unknown sources. Scan the QR code with your phone camera, download the APK, then install it.",
+              "error": false
+            },
+            "devices": 2
+          }
+        },
+        {
+          "name": "a reloaded page starts with the Create buttons and asks for no token",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "settings-en-desktop-1-create-buttons.png",
+        "settings-en-desktop-2-qr-shown.png",
+        "settings-en-desktop-3-copied.png",
+        "settings-en-desktop-4-expired.png",
+        "settings-en-desktop-5-enrolled.png"
+      ],
+      "error": null,
+      "ms": 8774
+    },
+    {
+      "name": "settings-ko-phone",
+      "ok": true,
+      "checks": [
+        {
+          "name": "the page has the width of the step",
+          "pass": true,
+          "detail": [
+            390,
+            844
+          ]
+        },
+        {
+          "name": "opening the settings asks for no token and shows only the two Create buttons",
+          "pass": true,
+          "detail": {
+            "enroll": {
+              "qr": false,
+              "button": "생성",
+              "copy": null,
+              "left": "",
+              "message": "생성을 누르면 QR이 나옵니다. QR은 10분 동안 보이고, 한 번만 쓸 수 있습니다.",
+              "error": false
+            },
+            "apk": {
+              "qr": false,
+              "button": "생성",
+              "copy": null,
+              "left": "",
+              "message": "생성을 누르면 내려받기 QR 코드가 나옵니다. QR 코드는 10분 동안 보입니다.",
+              "error": false
+            },
+            "posts": []
+          }
+        },
+        {
+          "name": "each press makes one token that the gateway takes for 600 seconds, and the area shows the QR code with the time left and no Create button",
+          "pass": true,
+          "detail": {
+            "enroll": {
+              "qr": true,
+              "button": null,
+              "copy": "등록 글 복사",
+              "left": "남은 시간 10:00",
+              "message": "폰의 지그미니 앱에서 이 QR을 찍으세요. 찍을 수 없으면 등록 글을 복사해 앱에 붙여 넣으세요. 10분 동안 한 번만 쓸 수 있습니다.",
+              "error": false
+            },
+            "apk": {
+              "qr": true,
+              "button": null,
+              "copy": null,
+              "left": "남은 시간: 10:00",
+              "message": "출처를 알 수 없는 앱 설치를 허용해야 합니다. 휴대전화 카메라로 QR 코드를 찍어 APK를 내려받은 뒤 설치하세요.",
+              "error": false
+            },
+            "posts": [
+              {
+                "area": "enroll",
+                "status": 200,
+                "error": null,
+                "address": "lan",
+                "seconds": 600
+              },
+              {
+                "area": "apk",
+                "status": 200,
+                "error": null,
+                "address": "lan",
+                "seconds": 600
+              }
+            ]
+          }
+        },
+        {
+          "name": "the copy button copies the text of the shown QR code, and the page shows no part of it",
+          "pass": true,
+          "detail": {
+            "qr": true,
+            "button": null,
+            "copy": "등록 글 복사",
+            "left": "남은 시간 9:59",
+            "message": "복사했습니다. 글을 폰으로 보내 지그미니 앱의 등록 글 붙여 넣기 칸에 넣으세요. 이 글로 폰을 등록할 수 있으니 다른 사람에게 보이지 마세요.",
+            "error": false
+          }
+        },
+        {
+          "name": "closing and opening the settings keeps the same QR codes and their time, with no new token",
+          "pass": true,
+          "detail": {
+            "enroll": {
+              "qr": true,
+              "button": null,
+              "copy": "등록 글 복사",
+              "left": "남은 시간 9:58",
+              "message": "복사했습니다. 글을 폰으로 보내 지그미니 앱의 등록 글 붙여 넣기 칸에 넣으세요. 이 글로 폰을 등록할 수 있으니 다른 사람에게 보이지 마세요.",
+              "error": false
+            },
+            "apk": {
+              "qr": true,
+              "button": null,
+              "copy": null,
+              "left": "남은 시간: 9:59",
+              "message": "출처를 알 수 없는 앱 설치를 허용해야 합니다. 휴대전화 카메라로 QR 코드를 찍어 APK를 내려받은 뒤 설치하세요.",
+              "error": false
+            },
+            "posts": 2
+          }
+        },
+        {
+          "name": "just before the ten minutes end both QR codes are still there",
+          "pass": true,
+          "detail": {
+            "enroll": {
+              "qr": true,
+              "button": null,
+              "copy": "등록 글 복사",
+              "left": "남은 시간 0:07",
+              "message": "복사했습니다. 글을 폰으로 보내 지그미니 앱의 등록 글 붙여 넣기 칸에 넣으세요. 이 글로 폰을 등록할 수 있으니 다른 사람에게 보이지 마세요.",
+              "error": false
+            },
+            "apk": {
+              "qr": true,
+              "button": null,
+              "copy": null,
+              "left": "남은 시간: 0:08",
+              "message": "출처를 알 수 없는 앱 설치를 허용해야 합니다. 휴대전화 카메라로 QR 코드를 찍어 APK를 내려받은 뒤 설치하세요.",
+              "error": false
+            }
+          }
+        },
+        {
+          "name": "after ten minutes both QR codes and the copy button are gone and the Create buttons are back, with no new token",
+          "pass": true,
+          "detail": {
+            "enroll": {
+              "qr": false,
+              "button": "생성",
+              "copy": null,
+              "left": "",
+              "message": "10분이 지나 QR을 지웠습니다. 새 QR이 필요하면 생성을 누르세요.",
+              "error": false
+            },
+            "apk": {
+              "qr": false,
+              "button": "생성",
+              "copy": null,
+              "left": "",
+              "message": "10분이 지나 내려받기 QR 코드를 지웠습니다. 새 QR 코드가 필요하면 생성을 누르세요.",
+              "error": false
+            },
+            "posts": 2,
+            "drawings": 0
+          }
+        },
+        {
+          "name": "nothing in the settings is wider than the page",
+          "pass": true
+        },
+        {
+          "name": "when a phone has enrolled, its QR code goes, the device is listed, and the download QR code stays",
+          "pass": true,
+          "detail": {
+            "enrolled": "ok",
+            "enroll": {
+              "qr": false,
+              "button": "생성",
+              "copy": null,
+              "left": "",
+              "message": "기기를 등록했습니다. 다른 기기도 등록하려면 생성을 누르세요.",
+              "error": false
+            },
+            "apk": {
+              "qr": true,
+              "button": null,
+              "copy": null,
+              "left": "남은 시간: 10:00",
+              "message": "출처를 알 수 없는 앱 설치를 허용해야 합니다. 휴대전화 카메라로 QR 코드를 찍어 APK를 내려받은 뒤 설치하세요.",
+              "error": false
+            },
+            "devices": 3
+          }
+        },
+        {
+          "name": "a reloaded page starts with the Create buttons and asks for no token",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "settings-ko-phone-1-create-buttons.png",
+        "settings-ko-phone-2-qr-shown.png",
+        "settings-ko-phone-3-copied.png",
+        "settings-ko-phone-4-expired.png",
+        "settings-ko-phone-5-enrolled.png"
+      ],
+      "error": null,
+      "ms": 8662
+    },
+    {
+      "name": "settings-en-phone",
+      "ok": true,
+      "checks": [
+        {
+          "name": "the page has the width of the step",
+          "pass": true,
+          "detail": [
+            390,
+            844
+          ]
+        },
+        {
+          "name": "opening the settings asks for no token and shows only the two Create buttons",
+          "pass": true,
+          "detail": {
+            "enroll": {
+              "qr": false,
+              "button": "Create",
+              "copy": null,
+              "left": "",
+              "message": "Press Create to show the QR code. It stays here for 10 minutes and works once.",
+              "error": false
+            },
+            "apk": {
+              "qr": false,
+              "button": "Create",
+              "copy": null,
+              "left": "",
+              "message": "Press Create to show the download QR code. It stays here for 10 minutes.",
+              "error": false
+            },
+            "posts": []
+          }
+        },
+        {
+          "name": "each press makes one token that the gateway takes for 600 seconds, and the area shows the QR code with the time left and no Create button",
+          "pass": true,
+          "detail": {
+            "enroll": {
+              "qr": true,
+              "button": null,
+              "copy": "Copy the enrollment text",
+              "left": "10:00 remaining",
+              "message": "Scan this QR code with the Zigmini app on your phone. If you can't scan it, copy the enrollment text and paste it into the app. It works once within 10 minutes.",
+              "error": false
+            },
+            "apk": {
+              "qr": true,
+              "button": null,
+              "copy": null,
+              "left": "Time remaining: 10:00",
+              "message": "Allow installation from unknown sources. Scan the QR code with your phone camera, download the APK, then install it.",
+              "error": false
+            },
+            "posts": [
+              {
+                "area": "enroll",
+                "status": 200,
+                "error": null,
+                "address": "lan",
+                "seconds": 600
+              },
+              {
+                "area": "apk",
+                "status": 200,
+                "error": null,
+                "address": "lan",
+                "seconds": 600
+              }
+            ]
+          }
+        },
+        {
+          "name": "the copy button copies the text of the shown QR code, and the page shows no part of it",
+          "pass": true,
+          "detail": {
+            "qr": true,
+            "button": null,
+            "copy": "Copy the enrollment text",
+            "left": "9:59 remaining",
+            "message": "Copied. Send the text to your phone and paste it into the Zigmini app under Paste the enrollment text. Don't show it to anyone else: it can enroll a phone.",
+            "error": false
+          }
+        },
+        {
+          "name": "closing and opening the settings keeps the same QR codes and their time, with no new token",
+          "pass": true,
+          "detail": {
+            "enroll": {
+              "qr": true,
+              "button": null,
+              "copy": "Copy the enrollment text",
+              "left": "9:58 remaining",
+              "message": "Copied. Send the text to your phone and paste it into the Zigmini app under Paste the enrollment text. Don't show it to anyone else: it can enroll a phone.",
+              "error": false
+            },
+            "apk": {
+              "qr": true,
+              "button": null,
+              "copy": null,
+              "left": "Time remaining: 9:59",
+              "message": "Allow installation from unknown sources. Scan the QR code with your phone camera, download the APK, then install it.",
+              "error": false
+            },
+            "posts": 2
+          }
+        },
+        {
+          "name": "just before the ten minutes end both QR codes are still there",
+          "pass": true,
+          "detail": {
+            "enroll": {
+              "qr": true,
+              "button": null,
+              "copy": "Copy the enrollment text",
+              "left": "0:07 remaining",
+              "message": "Copied. Send the text to your phone and paste it into the Zigmini app under Paste the enrollment text. Don't show it to anyone else: it can enroll a phone.",
+              "error": false
+            },
+            "apk": {
+              "qr": true,
+              "button": null,
+              "copy": null,
+              "left": "Time remaining: 0:08",
+              "message": "Allow installation from unknown sources. Scan the QR code with your phone camera, download the APK, then install it.",
+              "error": false
+            }
+          }
+        },
+        {
+          "name": "after ten minutes both QR codes and the copy button are gone and the Create buttons are back, with no new token",
+          "pass": true,
+          "detail": {
+            "enroll": {
+              "qr": false,
+              "button": "Create",
+              "copy": null,
+              "left": "",
+              "message": "The 10 minutes are over, so the QR code is gone. Press Create for a new one.",
+              "error": false
+            },
+            "apk": {
+              "qr": false,
+              "button": "Create",
+              "copy": null,
+              "left": "",
+              "message": "The 10 minutes are over, so the download QR code is gone. Press Create for a new one.",
+              "error": false
+            },
+            "posts": 2,
+            "drawings": 0
+          }
+        },
+        {
+          "name": "nothing in the settings is wider than the page",
+          "pass": true
+        },
+        {
+          "name": "when a phone has enrolled, its QR code goes, the device is listed, and the download QR code stays",
+          "pass": true,
+          "detail": {
+            "enrolled": "ok",
+            "enroll": {
+              "qr": false,
+              "button": "Create",
+              "copy": null,
+              "left": "",
+              "message": "The phone is enrolled. To add another phone, press Create.",
+              "error": false
+            },
+            "apk": {
+              "qr": true,
+              "button": null,
+              "copy": null,
+              "left": "Time remaining: 10:00",
+              "message": "Allow installation from unknown sources. Scan the QR code with your phone camera, download the APK, then install it.",
+              "error": false
+            },
+            "devices": 4
+          }
+        },
+        {
+          "name": "a reloaded page starts with the Create buttons and asks for no token",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "settings-en-phone-1-create-buttons.png",
+        "settings-en-phone-2-qr-shown.png",
+        "settings-en-phone-3-copied.png",
+        "settings-en-phone-4-expired.png",
+        "settings-en-phone-5-enrolled.png"
+      ],
+      "error": null,
+      "ms": 8689
+    }
+  ],
+  "at": "2026-12-24T04:05:21.710Z"
+}

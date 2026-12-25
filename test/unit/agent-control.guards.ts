@@ -35,7 +35,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "host/omo-bridge/agent-control.ts", anchor: 'pi.on("tool_result"' },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: "return blocked(WRITE_DOTDOT_REASON)", lines: 1 },
 	// agent-ux todo 9: the agent's nickname line is the agent variant (its role instructions may set another form of address).
-	{ file: "host/omo-bridge/agent-control.ts", anchor: "return { systemPrompt: [base, prompt, TOOL_REQUEST_RULES, selected, files, agentNamePrompt(agentName), agentNicknamePrompt(", lines: 1 },
+	{ file: "host/omo-bridge/agent-control.ts", anchor: "const added = [prompt, TOOL_REQUEST_RULES, selected, files, agentNamePrompt(agentName), agentNicknamePrompt(", lines: 1 },
 	{ file: "src/profile-prompt.ts", anchor: "export function agentNicknamePrompt" },
 	// 294 C6 / 293 J01: a managed (full-access) session asks the owner external_directory before refusing outside knowledge.
 	{ file: "host/omo-bridge/agent-control.ts", anchor: "const reason = pathDenial(lexical, write, false) ?? pathDenial(path, write);", lines: 2 },

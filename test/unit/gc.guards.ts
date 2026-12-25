@@ -22,6 +22,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	...["export function inside", "function guarded", "export function linkTarget"].map((anchor) => ({ file: `${COLLECTORS}/shared.ts`, anchor })),
 	{ file: `${COLLECTORS}/db-backup.ts`, anchor: "export function backupCandidates" },
 	{ file: `${COLLECTORS}/omo-version.ts`, anchor: "export async function omoCandidates" },
+	{ file: FILE, anchor: "pinnedOmo:", lines: 1 },
 	{ file: `${COLLECTORS}/update-file.ts`, anchor: "export function updateCandidates" },
 	{ file: `${COLLECTORS}/update-file.ts`, anchor: "function runningPackages" },
 	{ file: "src/update/state.ts", anchor: "export function updateRunning" },
@@ -29,7 +30,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: `${COLLECTORS}/temp-dir.ts`, anchor: "export async function tempCandidates" },
 	{ file: `${COLLECTORS}/rpc-daemon.ts`, anchor: "export async function daemonCandidates" },
 	...["export async function findCandidates", "export async function report", "export function parseSelection", "export async function clean"].map((anchor) => ({ file: FILE, anchor })),
-	{ file: `${COLLECTORS}/rpc-daemon.ts`, anchor: "export function parseRpcUnits" },
+	...["export function parseRpcUnits", "export class SilentDaemons {"].map((anchor) => ({ file: `${COLLECTORS}/rpc-daemon.ts`, anchor })),
 ];
 
 const DAY = 86_400_000;
@@ -41,7 +42,7 @@ export interface Fake extends GcDeps { readonly removed: string[]; readonly term
 
 export function fakeDeps(world: {
 	dirs?: Record<string, GcEntry[]>; links?: Record<string, string>; texts?: Record<string, string>; commands?: readonly string[] | null;
-	open?: Record<string, boolean | null>; units?: readonly RpcUnit[] | null; failRemove?: string;
+	open?: Record<string, boolean | null>; units?: readonly RpcUnit[] | null; failRemove?: string; pinned?: string;
 }): Fake {
 	const removed: string[] = [];
 	const terminated: number[] = [];
@@ -50,6 +51,7 @@ export function fakeDeps(world: {
 	return {
 		removed, terminated, sized, calls,
 		now: () => NOW,
+		pinnedOmo: world.pinned ?? "9.9.9",
 		list: (dir) => world.dirs?.[dir] ?? null,
 		size: (path) => { sized.push(path); return 4096; },
 		readlink: (path) => world.links?.[path] ?? null,
@@ -169,6 +171,27 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual((await omoWorld(m, { links: {} })).found, []);
 		deepStrictEqual((await omoWorld(m, { dirs: {} })).found, [], "a readable current link is not enough if the engine directory cannot be listed");
 	} },
+	{ name: "omo-never-lists-the-pinned-stock-folder", run: async (m) => {
+		// Bug 722: the next engine build starts from the stock folder of the pinned version.
+		const { found } = await omoWorld(m, { pinned: "5.1.10", texts: { [`${ROOTS.update}/prev-engine`]: "5.1.19-zgw\n" } });
+		deepStrictEqual(targets(found), [`${ROOTS.omo}/5.0.1`, `${ROOTS.omo}/5.1.10-zgw`]);
+	} },
+	{ name: "omo-pinned-stock-folder-does-not-stand-in-for-the-previous-engine", run: async (m) => {
+		// Bug 722: without a record, the newest other folder is the previous engine, even when the stock folder is newer.
+		const { found } = await omoWorld(m, { pinned: "5.1.30",
+			dirs: { [ROOTS.omo]: [dir("5.1.30-zgw", 1 * DAY), dir("5.1.30", DAY / 2), dir("5.1.19-zgw", 3 * DAY), dir("5.0.1", 30 * DAY)] } });
+		deepStrictEqual(targets(found), [`${ROOTS.omo}/5.0.1`]);
+	} },
+	{ name: "omo-pin-comes-from-the-package-compat-file", run: (m) => {
+		const root = mkdtempSync(join(tmpdir(), "zgw-gc-pin-"));
+		try {
+			mkdirSync(join(root, "src/engine"), { recursive: true });
+			writeFileSync(join(root, "src/engine/compat.json"), JSON.stringify({ omo: "9.8.7" }));
+			strictEqual(m.systemGcDeps(root, {}, fakeTrash(join(root, "Trash"))).pinnedOmo, "9.8.7");
+		} finally {
+			rmSync(root, { recursive: true, force: true });
+		}
+	} },
 	{ name: "current-link-must-name-a-direct-child", run: (m) => {
 		const link = `${ROOTS.omo}/current`;
 		const read = (target: string) => m.linkTarget(ROOTS.omo, link, { readlink: () => target });
@@ -251,13 +274,48 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			{ version: "5.1.19-zgw", verdict: "live-client", pids: [800], ageMs: DAY, rssKb: 10 },
 			{ version: "5.1.30-zgw", verdict: "current-version", pids: [900], ageMs: DAY, rssKb: 10 },
 			{ version: "5.0.1", verdict: "stop", pids: [], ageMs: DAY, rssKb: 10 },
+			{ version: "5.1.48-zgw", verdict: "stuck", pids: [950], ageMs: DAY, rssKb: 10 },
+			{ version: "5.1.51-zgw", verdict: "work-unknown", pids: [960], ageMs: DAY, rssKb: 10 },
 		] });
 		const found = await m.daemonCandidates(deps);
-		strictEqual(found.length, 1);
+		deepStrictEqual(found.map(({ id }) => id), ["rpc-daemon:5.1.10-zgw:700", "rpc-daemon:5.1.48-zgw:950"]);
 		const { reason, ...rest } = found[0]!;
+		deepStrictEqual([reason, found[1]!.reason].map((text) => /hangs|멈춘/.test(text)), [false, true], "the operator learns which daemon hung");
 		ok(reason.length > 0);
 		deepStrictEqual(rest, { id: "rpc-daemon:5.1.10-zgw:700", kind: "rpc-daemon", target: "5.1.10-zgw pid 700,701", ageMs: 6 * DAY, bytes: 3000 * 1024, pids: [700, 701] });
 		deepStrictEqual(await m.daemonCandidates(fakeDeps({ units: null })), []);
+	} },
+	{ name: "bugs62-704-a-silent-daemon-is-stuck-only-when-its-engine-hung-at-every-look", run: (m) => {
+		const MINUTE = 60_000;
+		const unit = (over: Partial<RpcUnit>): RpcUnit => ({ version: "old", verdict: "work-unknown", pids: [700, 701], ageMs: 0, rssKb: 1, ...over });
+		/** A look every five minutes: the CPU time of the silent engine, or what the list says instead. */
+		const verdicts = (...looks: readonly (number | Partial<RpcUnit> | null)[]) => {
+			let now = 5;
+			const daemons = new m.SilentDaemons(() => now, 15 * MINUTE);
+			return looks.map((seen, i) => {
+				now = 5 + i * 5 * MINUTE;
+				const units = daemons.look(seen === null ? null : [unit({ ageMs: i * 5 * MINUTE, ...(typeof seen === "number" ? { engineCpuMs: seen } : seen) })]);
+				return units === null ? "unread" : units[0]!.verdict === "work-unknown" ? "kept" : units[0]!.verdict;
+			}).join(" ");
+		};
+		strictEqual(verdicts(900, 900, 900, 950, 950), "kept kept kept stuck stuck", "frozen");
+		strictEqual(verdicts(900, 900, 900, 951, 951, 951, 951), "kept kept kept kept kept kept stuck", "it worked first, and froze later");
+		strictEqual(verdicts(0, 5 * MINUTE, 10 * MINUTE, 13.5 * MINUTE), "kept kept kept stuck", "an endless loop");
+		strictEqual(verdicts(0, 5 * MINUTE, 10 * MINUTE, 13.5 * MINUTE - 1), "kept kept kept kept", "it may work");
+		strictEqual(verdicts(900, { verdict: "working" }, 900, 900, 900, 900), "kept working kept kept kept stuck", "it answered once");
+		strictEqual(verdicts(900, 900, { engineCpuMs: 900, ageMs: 3 }, 900, 900, 900), "kept kept kept kept kept stuck", "another process with the same number");
+		strictEqual(verdicts(900, 800, 800, 800, 800), "kept kept kept kept stuck", "another one again: a CPU time never falls");
+		strictEqual(verdicts(900, null, null, 900), "kept unread unread stuck", "a list that cannot be read says nothing");
+		strictEqual(verdicts({}, {}, {}, {}, {}), "kept kept kept kept kept", "nothing is known about its engine");
+		strictEqual(verdicts(...Array.from({ length: 5 }, () => ({ engineCpuMs: 900, pids: [] }))), "kept kept kept kept kept");
+		let now = 0;
+		const daemons = new m.SilentDaemons(() => now, 10);
+		const two = [unit({ engineCpuMs: 900, ageMs: 8 }), unit({ pids: [800], engineCpuMs: 0, ageMs: 8 })];
+		deepStrictEqual(daemons.look(two), two);
+		now = 100;
+		const later = [two[0]!, unit({ pids: [800], engineCpuMs: 60, ageMs: 8 })];
+		// The housekeeping engine reads the list twice in one scan, before it stops a daemon.
+		for (let i = 0; i < 2; i++) deepStrictEqual(daemons.look(later), [{ ...two[0]!, verdict: "stuck" }, later[1]]);
 	} },
 	{ name: "checkout-lists-backups-only-and-report-adds-up", run: async (m) => {
 		const world = { dirs: { [ROOTS.backups]: backups(12, () => 40 * DAY), [ROOTS.tmp]: [dir("zgw-a", 9 * DAY)], [ROOTS.update]: [file("a.log", 9 * DAY)] },
@@ -326,6 +384,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const unit = { version: "5.1.10-zgw", verdict: "stop", pids: [2, 701], ageMs: 5, rssKb: 7, clients: [] };
 		deepStrictEqual(m.parseRpcUnits(JSON.stringify([unit])), [{ version: "5.1.10-zgw", verdict: "stop", pids: [2, 701], ageMs: 5, rssKb: 7 }]);
 		deepStrictEqual(m.parseRpcUnits("[]"), []);
+		deepStrictEqual([5, null].map((engineCpuMs) => m.parseRpcUnits(JSON.stringify([{ ...unit, engineCpuMs }]))![0]!.engineCpuMs), [5, undefined]);
 		for (const text of ["not json", "{}", "[null]", JSON.stringify([{ ...unit, pids: [1] }]), JSON.stringify([{ ...unit, pids: [1.5] }]),
 			JSON.stringify([{ ...unit, pids: "700" }]), JSON.stringify([{ ...unit, version: 5 }]), JSON.stringify([{ ...unit, verdict: null }]),
 			JSON.stringify([{ ...unit, ageMs: "5" }]), JSON.stringify([{ ...unit, rssKb: null }]), JSON.stringify([unit, { ...unit, pids: [0] }])]) {

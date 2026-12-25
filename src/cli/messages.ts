@@ -53,7 +53,7 @@ const BASE_MESSAGES = {
 	startFailed: { en: "Service start failed. Check `zigmini status` and logs in {path}.\n", ko: "서비스 시작에 실패했습니다. `zigmini status`와 로그 폴더 {path}를 확인하세요.\n" },
 	setupDone: { en: "Setup complete.\n  Web: http://127.0.0.1:{port}\n  Status: zigmini status\n  Stop: zigmini stop\n", ko: "설치를 마쳤습니다.\n  웹: http://127.0.0.1:{port}\n  상태 확인: zigmini status\n  멈추기: zigmini stop\n" },
 	setupAccessGuidance: { en: "To use the phone app, first configure external access: `zigmini setup --access <tailscale|lan|domain>`.", ko: "폰 앱을 쓰려면 먼저 외부 접속을 고르세요: `zigmini setup --access <tailscale|lan|domain>`." },
-	webQrGuide: { en: "Open http://127.0.0.1:{port} and choose '설정' (Settings). Scan the app download QR under '앱 내려받기' and the device enrollment QR under '기기 등록'.\n", ko: "http://127.0.0.1:{port} 웹 화면에서 '설정'을 여세요. '앱 내려받기'의 앱 내려받기 QR과 '기기 등록'의 폰 등록 QR을 스캔하세요.\n" },
+	webQrGuide: { en: "Open http://127.0.0.1:{port} and choose '설정' (Settings). Press '생성' (Create) under '앱 내려받기' (Download the app) and scan the QR to get the app. Then press '생성' (Create) under '기기 등록' (Device enrollment) and scan that QR in the app.\n", ko: "http://127.0.0.1:{port} 웹 화면에서 '설정'을 여세요. '앱 내려받기'에서 '생성'을 누르고 QR을 스캔해 앱을 받으세요. 그다음 '기기 등록'에서 '생성'을 누르고 앱에서 그 QR을 스캔하세요.\n" },
 	accessGuidance: { en: "To use the phone app, first run `zigmini setup --access <tailscale|lan|domain>`, then `zigmini pair --apk` and `zigmini pair`.", ko: "폰 앱을 쓰려면 먼저 `zigmini setup --access <tailscale|lan|domain>`, 그 뒤 `zigmini pair --apk`, `zigmini pair`를 실행하세요." },
 	setupLogin: { en: "Sign in to a model account in the gateway web page: {url}", ko: "모델 계정은 게이트웨이 웹 화면에서 로그인하세요: {url}" },
 	pageOpen: { en: "Finish setup in the browser page: {url}\nThis terminal waits for the page. Press Ctrl+C to stop setup.\n", ko: "브라우저 설치 화면에서 설치를 마치세요: {url}\n이 터미널은 화면을 기다립니다. 설치를 멈추려면 Ctrl+C를 누르세요.\n" },
@@ -176,8 +176,8 @@ const BASE_MESSAGES = {
 } as const satisfies Record<string, Readonly<Record<Language, string>>>;
 
 const HELP_TEXT = {
-	en: BASE_MESSAGES.help.en.replace("Commands:\n", "Commands:\n  scan [<repo>]               Scan a repository for security findings\n  merge-check --tested <sha>  Check whether the target moved only by documentation or version values since the tested commit\n  heavy <kind> [--clean-env] [--limit <minutes>] -- <command...>  Run a heavy command (test, build, mutation, android, omo-check) in a heavy slot; heavy cancel [<pid>] stops one\n"),
-	ko: BASE_MESSAGES.help.ko.replace("명령:\n", "명령:\n  scan [<repo>]               저장소의 보안 발견 항목을 검사합니다\n  merge-check --tested <sha>  시험한 커밋 뒤 대상 브랜치가 문서나 버전 값만 바뀌었는지 판정합니다\n  heavy <종류> [--clean-env] [--limit <분>] -- <명령...>  무거운 명령(test, build, mutation, android, omo-check)을 헤비슬롯에서 실행합니다. heavy cancel [<pid>]는 하나를 멈춥니다\n"),
+	en: BASE_MESSAGES.help.en.replace("Commands:\n", "Commands:\n  scan [<repo>]               Scan a repository for security findings\n  merge-check --tested <sha>  Check what to test again after the target moved (exit 0 nothing, 1 the full test, 3 conflict: resolve it, then as 1, 4 or 5 only the printed commands)\n  heavy <kind> [--clean-env] [--limit <minutes>] -- <command...>  Run a heavy command (test, build, mutation, android, omo-check) in a heavy slot; heavy cancel [<pid>] stops one\n"),
+	ko: BASE_MESSAGES.help.ko.replace("명령:\n", "명령:\n  scan [<repo>]               저장소의 보안 발견 항목을 검사합니다\n  merge-check --tested <sha>  대상 브랜치가 바뀐 뒤 다시 돌릴 시험을 판정합니다(종료 코드 0 없음, 1 전수 테스트, 3 충돌을 푼 뒤 1과 같이, 4나 5 출력된 명령만)\n  heavy <종류> [--clean-env] [--limit <분>] -- <명령...>  무거운 명령(test, build, mutation, android, omo-check)을 헤비슬롯에서 실행합니다. heavy cancel [<pid>]는 하나를 멈춥니다\n"),
 } as const;
 
 /** The lines of the help that name a Mac part, as they are on Windows; a command that does not run there loses its lines. */

@@ -1,8 +1,10 @@
-import { blockingCompaction, COMPACTION_FAILURE_KINDS, type CompactionFailureKind, compactionOutcome, type OmoEvent } from "./omo/client.ts";
+import { blockingCompaction, COMPACTION_FAILURE_KINDS, COMPACTION_RUNNING_REFUSAL, type CompactionFailureKind, compactionOutcome, type OmoEvent } from "./omo/client.ts";
 import { say, type Text } from "./server-text.ts";
-import type { Decision, Store, WorkCommand, WorkItem, WorkUpdate } from "./store.ts";
+import { type Decision, instructionDone, type Store, type WorkCommand, type WorkItem, type WorkUpdate } from "./store.ts";
 import { asksNoReport } from "./merge/notice.ts";
+import type { MergeWait } from "./merge/queue.ts";
 import { brokenCardPayload, brokenCardRef, unansweredCard, WORK_BROKEN_RECOVERED, WORK_BROKEN_REPLACED } from "./work-broken-card.ts";
+import { SUMMARY_DAMAGED } from "./engine/original-input.ts";
 import type { ProviderRetryDisplay } from "./engine/provider-retry.ts";
 import type { WorkRouterOptions } from "./work.ts";
 import { SessionActivityReader } from "./engine/session-activity.ts";
@@ -75,7 +77,10 @@ export type WatchState = "running" | "waiting" | "waiting_input" | "unresponsive
 
 export interface Verdict {
 	readonly state: WatchState;
-	readonly waitingFor?: "children";
+	/** With state waiting: its sub-tasks, or (bug 767) the next instruction after a report that finished the last one. */
+	readonly waitingFor?: "children" | "instruction";
+	/** Bug 765: with state unresponsive, nothing of the work runs: it stopped before it finished. */
+	readonly stopped?: true;
 	/** Machine-readable basis, e.g. no_activity, status_request_unanswered, model_error. */
 	readonly reason: string;
 	/** One short line for the card's name view, in the language it was judged in. */
@@ -87,6 +92,8 @@ export interface Verdict {
 	readonly action?: "request_status" | "wake_main";
 	/** Work 567c0b80: with action wake_main, the alert main gets (the basis: last record, heavy slot state, engine lifecycle). */
 	readonly alert?: string;
+	/** Bug 765: the watcher asks the merge queue this now and judges again with the answer. */
+	readonly mergeRead?: MergeQuestion;
 	readonly evidence?: Readonly<Record<string, unknown>>;
 	/**
 	 * Bug 383: failed blocking compactions since the last applied one, below the broken limit or answered by a later report.
@@ -244,7 +251,13 @@ export interface StallFacts {
 	readonly mine: { readonly holding: readonly HeavyHolder[]; readonly waiting: readonly HeavyWait[]; readonly ended: readonly HeavyEnd[] };
 	/** Every holder now: a wait for a slot is judged by the runs that hold the slots. */
 	readonly holders: readonly HeavyHolder[];
+	/** Bug 765: the merge queue's last answer for the work; null before the first one, absent without a merge queue. */
+	readonly merge?: MergeAnswer | null;
 }
+
+/** Bug 765: `record` is the last record that began the quiet period, `since` the instruction the work answers (src/merge/queue.ts waitOf). */
+export interface MergeQuestion { readonly record: number; readonly since: string }
+export interface MergeAnswer { readonly record: number; readonly at: number; readonly wait: MergeWait | null }
 
 const TERMINAL = new Set(["completed", "failed", "cancelled"]);
 const UNSETTLED = new Set(["pending", "sending", "unknown"]);
@@ -254,6 +267,11 @@ const ERROR_LABELS = {
 	retry_exhausted: { en: "Retry failed", ko: "재시도 실패" },
 } as const satisfies Record<string, Text>;
 const MODEL_RESPONSE_ERROR: Text = { en: "Model response error", ko: "모델 응답 오류" };
+/** The engine never sends a request with a damaged summary (HUB_TEXT.summaryDamaged is the same for a chat), so the work can't go on. */
+const SUMMARY_DAMAGED_WORK: Text = { en: "The saved summary is damaged, so this work can't go on. Start a new work.", ko: "저장된 요약이 손상되어 이 작업을 이어 갈 수 없습니다. 새 작업을 시작해 주세요." };
+function modelError(message: string): string {
+	return message.includes(SUMMARY_DAMAGED) ? say(SUMMARY_DAMAGED_WORK) : message;
+}
 /**
  * Bug 383: failed blocking compactions in a row that make a stopped work broken. One failure is not: the engine keeps the
  * previous context, and its next required compaction applies a fallback checkpoint after the same failure. The limit is
@@ -269,11 +287,21 @@ const NOTE_COMPACTION_NOT_RUN: Text = { en: "the command did not start", ko: "�
 const NOTE_CHILDREN: Text = { en: "Running child tasks: {count}", ko: "하위 작업 {count}개 실행 중" };
 const NOTE_QUIET: Text = { en: "No activity for over {duration}", ko: "{duration} 넘게 활동이 없습니다" };
 const NOTE_QUIET_IN_TOOL: Text = { en: "No activity for over {duration} while a tool ({tool}) was running", ko: "도구 실행({tool}) 중 {duration} 넘게 활동이 없습니다" };
+const NOTE_SILENT: Text = { en: "Running, but no record for {duration}", ko: "실행 중인데 {duration}째 기록이 없습니다" };
+const NOTE_SILENT_IN_TOOL: Text = { en: "Using a tool ({tool}), but no record for {duration}", ko: "도구({tool})를 쓰는 중인데 {duration}째 기록이 없습니다" };
+const NOTE_MERGE_WAIT: Readonly<Record<MergeWait["kind"], Text>> = {
+	bundle: { en: "Finished its part. Waiting for the work it is bundled with to go into {target}: {title}", ko: "맡은 일을 마치고, 함께 묶인 작업이 {target}에 들어가기를 기다립니다: {title}" },
+	turn: { en: "Finished its part. Waiting for its turn to go into {target}, after: {title}", ko: "맡은 일을 마치고, {target}에 들어갈 차례를 기다립니다. 앞 작업: {title}" },
+};
 const NOTE_CANCEL_STOPPED: Text = { en: "The run stopped after the cancel command", ko: "취소 명령 뒤 실행이 멈췄습니다" };
 const NOTE_CANCEL_STOP_FAILED: Text = { en: "The cancel could not stop {count} execution(s) of the work", ko: "취소가 작업의 실행 {count}개를 멈추지 못했습니다" };
 const NOTE_UNDELIVERED: Text = { en: "The command was not confirmed as received", ko: "명령 수신을 확인하지 못했습니다" };
 const NOTE_DELIVERY_CHECKING: Text = { en: "Confirming that the command was received", ko: "명령 수신을 확인하는 중입니다" };
 const NOTE_ADMISSION_FAILED: Text = { en: "The command could not be delivered to the work session", ko: "명령을 작업 세션에 전달하지 못했습니다" };
+const NOTE_AFTER_COMPACTION: Text = {
+	en: "The conversation is being summarized. The instruction goes to the work when the summary is done",
+	ko: "대화를 요약하는 중입니다. 요약이 끝나면 지시를 보냅니다",
+};
 /** Closures by housekeeping reconcile (bug 282): the stored reason says why, the note says it on the card. */
 const RECONCILE_NOTES: Readonly<Record<string, Text>> = {
 	reconcile_session_closed: { en: "Closed because the work session ended without a report", ko: "작업 세션이 보고 없이 닫혀 실패로 정리했습니다" },
@@ -303,6 +331,14 @@ export const RECONCILE_CONFIRM_SUMMARIES: Readonly<Record<string, Text>> = {
 		ko: `작업이 24시간 멈췄지만, 세션 기록만으로는 정리해도 되는지 분명하지 않습니다. ${CONFIRM_TAIL.ko}`,
 	},
 };
+/**
+ * Bug 720: the alert for one command the engine refused for good. Main can send it again itself, so it asks the operator nothing. Some
+ * refusals (session_closing) do not prove that nothing ran, so main looks first.
+ */
+export const COMMAND_REFUSED: Text = {
+	en: "The work session refused command {seq} ({error}), and the gateway won't send it again by itself. Check what the work has done, and if the command is still needed, send it to the work again.",
+	ko: "작업 세션이 명령 {seq}을(를) 거절했고({error}), 게이트웨이는 이 명령을 다시 보내지 않습니다. 작업이 어디까지 했는지 확인하고, 아직 필요한 명령이면 작업에 다시 보내 주세요.",
+};
 const NOTE_REPORT: Text = { en: "Report: {summary}", ko: "보고: {summary}" };
 const NOTE_REQUEST_UNANSWERED: Text = { en: "The status report request got no response", ko: "상태 보고 요청에 응답이 없습니다" };
 const NOTE_REQUESTED: Text = { en: "Stopped without a report, so a status report was requested", ko: "보고 없이 멈춰 상태 보고를 요청했습니다" };
@@ -322,14 +358,18 @@ const STALL_NOTES: Readonly<Record<StallReason, Text>> = {
 	stall_slot_overdue: { en: "The heavy command ran past its time limit ({duration} without a record)", ko: "무거운 명령이 시간 상한을 넘겼습니다({duration} 동안 기록 없음)" },
 	stall_slot_blocked: { en: "The heavy slot it waits for is held past its time limit ({duration} without a record)", ko: "기다리는 헤비슬롯이 시간 상한을 넘겨 잡혀 있습니다({duration} 동안 기록 없음)" },
 	stall_unconfirmed: { en: "Stopped without a report, and an unconfirmed command holds back the status request ({duration} without a record)", ko: "보고 없이 멈췄는데, 수신을 확인하지 못한 명령이 있어 상태를 물을 수 없습니다({duration} 동안 기록 없음)" },
-	stall_outside_slot: { en: "No session record for {duration} outside a heavy command", ko: "무거운 명령 없이 {duration} 동안 세션 기록이 없습니다" },
-	stall_stopped: { en: "Stopped after a progress report; no session record for {duration}", ko: "진행 보고 뒤 멈췄고 {duration} 동안 세션 기록이 없습니다" },
+	stall_compaction: NOTE_AFTER_COMPACTION,
+	stall_outside_slot: NOTE_SILENT,
+	stall_stopped: { en: "Stopped {duration} ago. Last report: {report}", ko: "{duration} 전에 멈췄습니다. 마지막 보고: {report}" },
 };
+/** Bug 765: the stalls in which nothing of the work runs. In the others a command or the engine still holds it. */
+const STOPPED: ReadonlySet<StallReason> = new Set(["stall_slot_ended", "stall_unconfirmed", "stall_stopped"]);
 const STALL_WHY: Readonly<Record<StallReason, Text>> = {
 	stall_slot_ended: { en: "The heavy command ({kind}) ended at {ended} (exit {exit}), but the work did not continue.", ko: "무거운 명령({kind})이 {ended}에 끝났는데(종료 {exit}) 작업이 이어지지 않았습니다." },
 	stall_slot_overdue: { en: "The heavy command ({kind}) still runs past its time limit ({deadline}).", ko: "무거운 명령({kind})이 시간 상한({deadline})을 넘겨 아직 실행 중입니다." },
 	stall_slot_blocked: { en: "The work waits for a heavy slot that another command ({kind}) holds past its time limit ({deadline}).", ko: "작업이 기다리는 헤비슬롯을 다른 명령({kind})이 시간 상한({deadline})을 넘겨 잡고 있습니다." },
 	stall_unconfirmed: { en: "The work stopped without a report. It cannot be asked for its state: command {command} was not confirmed as received ({error}).", ko: "작업이 보고 없이 멈췄습니다. 명령 {command}의 수신을 확인하지 못해({error}) 작업에 상태를 물을 수 없습니다." },
+	stall_compaction: { en: "The engine is still summarizing the work's conversation, and command {command} waits for the end of the summary.", ko: "엔진이 아직 작업의 대화를 요약하고 있고, 명령 {command}은(는) 요약이 끝나기를 기다립니다." },
 	stall_outside_slot: { en: "The engine says the work goes on, but no heavy command explains the quiet for {limit}.", ko: "엔진은 작업이 계속된다고 하지만, {limit} 동안 무거운 명령 없이 기록이 없습니다." },
 	stall_stopped: { en: "The work reported progress, then the engine stopped (nothing runs), and no heavy command runs.", ko: "작업이 진행 중이라고 보고한 뒤 엔진이 멈췄고(실행 중인 것 없음) 무거운 명령도 없습니다." },
 };
@@ -416,8 +456,16 @@ function iso(ms: number): string {
 	return new Date(ms).toISOString();
 }
 
-function storeState(work: WorkItem): WatchState {
-	return work.status === "submitted" ? "running" : work.status;
+/** The stored record as the verdict, while nothing confirms or changes it. A late report on an older command does not end a stored wait. */
+function stored({ work, updates }: JudgeInput, reason: string): Verdict {
+	const report = workReports(updates).reverse().find((update) => update.kind === "waiting");
+	return { state: work.status === "submitted" ? "running" : work.status, ...(work.status === "waiting" && report ? instructionWait(report) : {}),
+		reason, since: Date.parse(work.updatedAt), next: Infinity };
+}
+
+/** Bug 767: what a work waits for whose standing report finished its instruction. */
+function instructionWait(report: WorkUpdate): Pick<Verdict, "waitingFor"> {
+	return instructionDone(report) ? { waitingFor: "instruction" } : {};
 }
 
 /**
@@ -494,7 +542,7 @@ function slotFact(stall: StallFacts | undefined, record: number, now: number, gr
 	return end && Date.parse(end.endedAt) > record ? { state: "ended", kind: end.kind, command: end.command, end } : null;
 }
 
-type StallReason = "stall_slot_ended" | "stall_slot_overdue" | "stall_slot_blocked" | "stall_outside_slot" | "stall_stopped" | "stall_unconfirmed";
+type StallReason = "stall_slot_ended" | "stall_slot_overdue" | "stall_slot_blocked" | "stall_outside_slot" | "stall_stopped" | "stall_unconfirmed" | "stall_compaction";
 
 /**
  * Work 567c0b80, operator decision 2026-12-19: the stall rules for a stopped work, which replace the stall watch main used to set
@@ -558,13 +606,51 @@ function stallVerdict(input: JudgeInput, config: WatchConfig, reason: StallReaso
 	const children = live.children?.active ?? 0;
 	const lifecycle = `${live.lifecycle?.state ?? say(LIFECYCLE_UNKNOWN)}${children > 0 ? `, ${say(NOTE_CHILDREN, { count: children })}` : ""}`;
 	return {
-		state: "unresponsive", reason, note: say(blocked ? NOTE_BLOCKED : STALL_NOTES[reason], { duration: quiet }), since: record, next: now + STALL_RECHECK_MS, action: "wake_main",
+		state: "unresponsive", ...(STOPPED.has(reason) ? { stopped: true } : {}), reason,
+		note: say(blocked ? NOTE_BLOCKED : STALL_NOTES[reason], { duration: quiet, report: shorten(workReports(input.updates).at(-1)?.summary ?? "-", 80) }),
+		since: record, next: now + STALL_RECHECK_MS, action: "wake_main",
 		alert: say(STALL_ALERT, { last: iso(record), quiet, why, slot: slot ? slotNote(slot) : say(SLOT_NONE), lifecycle }),
 		evidence: { signal: "stall", last_record_at: iso(record), record: input.stall?.recordAt != null ? "session_file" : "events", quiet_ms: now - record,
 			lifecycle: live.lifecycle?.state ?? null, children: live.children?.active ?? null, slot: slot ? slotEvidence(slot) : null,
 			...(unconfirmed ? { unconfirmed: { command_seq: unconfirmed.seq, delivery: unconfirmed.delivery, error: unconfirmed.error } } : {}),
 			...(blocked ? { blocked: { command_seq: blocked.seq, delivery: blocked.delivery } } : {}) },
 	};
+}
+
+/** The card of a stopped work whose report still stands. */
+function reportVerdict(report: WorkUpdate, next: number): Verdict {
+	return { state: "waiting", ...instructionWait(report), reason: `reported_${report.kind}`, note: say(NOTE_REPORT, { summary: shorten(report.summary, 80) }), since: Date.parse(report.receivedAt), next };
+}
+
+/**
+ * Bug 765: a work that waits keeps its waiting card however long that takes. Main still gets the stall's one alert, because the gateway
+ * can't see whether what the work waits for will come.
+ */
+function longWait(waiting: Verdict, stall: Verdict): Verdict {
+	const { next, action, alert, evidence } = stall;
+	return { ...waiting, next, action: action!, alert: `${waiting.note} · ${alert}`, evidence: evidence! };
+}
+
+/**
+ * Bug 765: a work that reported progress and stopped either finished its part and waits for its merge, or stopped midway. The report says
+ * neither, so the merge queue decides, and no proof is a stop. It is asked when the work first looks stopped, and again every stallMs: a
+ * bundle can take the work in later, or end without it. Until the first answer the report stands and main is not woken.
+ */
+function mergeJudge(input: JudgeInput, config: WatchConfig, stopped: Verdict, report: WorkUpdate): Verdict {
+	const { stall, now } = input;
+	if (stall?.merge === undefined) return stopped;
+	const answer = stall.merge?.record === stopped.since ? stall.merge : null;
+	// Every work has its start command (Store.createWork), so an instruction always exists.
+	const instruction = judgedCommand(input.commands.filter((command) => !isStatusRequest(command)))!;
+	const stale = answer === null || now >= answer.at + config.stallMs;
+	const ask = stale ? { mergeRead: { record: stopped.since, since: instruction.createdAt } } : {};
+	if (answer === null) return { ...reportVerdict(report, Infinity), ...ask };
+	if (answer.wait === null) return { ...stopped, ...ask };
+	const { kind, title, target } = answer.wait;
+	const tellAt = stopped.since + config.outsideSlotMs;
+	const waiting: Verdict = { state: "waiting", reason: "merge_wait", note: say(NOTE_MERGE_WAIT[kind], { title: shorten(title, 60), target }), since: stopped.since,
+		next: Math.min(stale ? Infinity : answer.at + config.stallMs, tellAt), ...ask };
+	return now < tellAt ? waiting : longWait(waiting, stopped);
 }
 
 export function judge(input: JudgeInput, config: WatchConfig = DEFAULT_WATCH): Verdict {
@@ -585,7 +671,7 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 		return { state: work.status as WatchState, reason: "reported", ...(reconciled ? { note: say(reconciled) } : {}), since: base, next: Infinity };
 	}
 	// While OMO is away nothing new can be observed: show the record, judge nothing.
-	if (!input.ready) return { state: storeState(work), reason: "omo_not_ready", since: base, next: Infinity };
+	if (!input.ready) return stored(input, "omo_not_ready");
 	if (input.openDecisions > 0 || work.status === "waiting_input") {
 		return { state: "waiting_input", reason: "decision_pending", since: base, next: Infinity };
 	}
@@ -596,7 +682,7 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 			evidence: { signal: "human_request_without_card", request_ids: [...uncarded.ids], since: iso(uncarded.since) } };
 	}
 	const command = judgedCommand(commands);
-	if (!command) return { state: storeState(work), reason: "no_command", since: base, next: Infinity };
+	if (!command) return stored(input, "no_command");
 	const commandAt = Date.parse(command.createdAt);
 	const reports = workReports(updates);
 	// Only a report on the latest command answers it; a late report on an older command does not.
@@ -609,13 +695,24 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 		state: "waiting", waitingFor: "children", reason: "children_running",
 		note: say(NOTE_CHILDREN, { count: children }), since: waitSince, next,
 	});
+	// Bug 765: the engine's quiet wait is no stall of a work that reported that it waits.
+	const stalled = (stall: Verdict, waiting: Verdict): Verdict =>
+		stall.reason === "stall_outside_slot" && latestReport?.kind === "waiting" ? longWait(waiting, stall) : stall;
+	// Bug 720: refused while the engine summarizes the conversation, a command waits for the end of the summary and then goes by itself, and
+	// the later ones wait behind it. Main is told once when that takes longer than a command has to be confirmed (as in bug 676).
+	const refused = command.delivery === "pending" ? commands.find((one) => one.delivery === "pending" && one.error === COMPACTION_RUNNING_REFUSAL) : undefined;
+	if (refused) {
+		const wakeAt = confirmFrom(refused, live) + config.reportResponseMs;
+		const waiting: Verdict = { state: "waiting", reason: "compaction_running", note: say(NOTE_AFTER_COMPACTION), since: base, next: wakeAt };
+		return now >= wakeAt ? longWait(waiting, stallVerdict(input, config, "stall_compaction", lastRecord(live, input.stall?.recordAt), null, refused)) : waiting;
+	}
 	// Bug 282: an admission failure leaves the command pending with its error and nothing retries it, so it is not
 	// being sent; this holds with or without runtime evidence (right after a restart there is none).
 	if (command.delivery === "pending" && command.error !== null) {
 		return { state: "unknown", reason: "command_admission_failed", note: say(NOTE_ADMISSION_FAILED), since: base, next: Infinity };
 	}
 	// Without confirmed runtime evidence (no event, no reconciliation yet) the watcher shows the record and never acts.
-	if (live.streaming === null) return { state: storeState(work), reason: "runtime_unknown", since: base, next: Infinity };
+	if (live.streaming === null) return stored(input, "runtime_unknown");
 
 	if (live.streaming) {
 		const runStart = live.runStartedAt;
@@ -637,12 +734,13 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 		const unresponsiveAt = Math.max(quietFrom + allowed, slot !== null && slot.state !== "ended" ? slot.until : -Infinity);
 		const brokenAt = unresponsiveAt + config.brokenAfterMs;
 		const evidence = { signal: "no_activity", last_activity_at: iso(quietFrom), open_tools: tools.map((tool) => tool.name), observed_since: iso(live.observedSince) };
-		const quiet = (ms: number): string => tools.length > 0 ? say(NOTE_QUIET_IN_TOOL, { duration: duration(ms), tool: shorten(tools[0]?.name ?? "", 24) }) : say(NOTE_QUIET, { duration: duration(ms) });
+		const quiet = (alone: Text, withTool: Text, ms: number): string => say(tools.length > 0 ? withTool : alone, { duration: duration(ms), tool: shorten(tools[0]?.name ?? "", 24) });
 		if (now >= brokenAt) {
-			return { state: "broken", reason: "no_activity", note: quiet(allowed + config.brokenAfterMs), since: quietFrom, next: Infinity, evidence };
+			return { state: "broken", reason: "no_activity", note: quiet(NOTE_QUIET, NOTE_QUIET_IN_TOOL, allowed + config.brokenAfterMs), since: quietFrom, next: Infinity, evidence };
 		}
 		if (now >= unresponsiveAt) {
-			return { state: "unresponsive", reason: "no_activity", note: quiet(allowed), since: quietFrom, next: brokenAt, evidence };
+			// Bug 765: the card says how long it has been quiet, so it is judged again every minute.
+			return { state: "unresponsive", reason: "no_activity", note: quiet(NOTE_SILENT, NOTE_SILENT_IN_TOOL, now - quietFrom), since: quietFrom, next: Math.min(brokenAt, now + STALL_RECHECK_MS), evidence };
 		}
 		return { state: "running", reason: "active", since: base, next: unresponsiveAt };
 	}
@@ -652,7 +750,7 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 	if (children > 0) {
 		// Work 567c0b80: a child task wait is the engine's run going on; only the stall rules wake main from it.
 		const stall = stallJudge(input, config, "lifecycle");
-		return "verdict" in stall ? stall.verdict : childWait(stall.next);
+		return "verdict" in stall ? stalled(stall.verdict, childWait(Infinity)) : childWait(stall.next);
 	}
 	if (command.kind === "cancel" && command.delivery === "accepted") {
 		const at = Math.max(stoppedAt, Date.parse(command.acceptedAt ?? command.createdAt));
@@ -726,10 +824,12 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 	const standing = latestReport?.kind === "question" ? undefined : latestReport;
 	const active = engineActive(live);
 	const stall = stallJudge(input, config, active === true ? "lifecycle" : active === false && standing?.kind === "progress" ? "progress" : "none");
-	if ("verdict" in stall) return stall.verdict;
-	if (standing) {
-		return { state: "waiting", reason: `reported_${standing.kind}`, note: say(NOTE_REPORT, { summary: shorten(standing.summary, 80) }), since: Date.parse(standing.receivedAt), next: stall.next };
+	if ("verdict" in stall) {
+		const { verdict } = stall;
+		if (!standing) return verdict;
+		return verdict.reason === "stall_stopped" ? mergeJudge(input, config, verdict, standing) : stalled(verdict, reportVerdict(standing, Infinity));
 	}
+	if (standing) return reportVerdict(standing, stall.next);
 	if (stall.held !== null) return { state: "waiting", reason: `heavy_${stall.held.state}`, note: slotNote(stall.held), since: stoppedAt, next: stall.next };
 	if (active === true) return { state: "waiting", reason: "session_active", note: say(NOTE_SESSION_ACTIVE), since: stoppedAt, next: stall.next };
 	if (isStatusRequest(command)) {
@@ -766,7 +866,8 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 
 export const STATUS_REQUEST_INSTRUCTIONS =
 	"Gateway work watcher: this work stopped without a zgw_work_report since the previous instruction. Do not redo finished work. " +
-	"Report the current state of this work now with zgw_work_report, using this command's command_seq: completed (with the verified outcome), " +
+	"Report the current state of this work now with zgw_work_report, using this command's command_seq: completed with scope \"work\" (the goal of the whole work is met, with the verified outcome), " +
+	"completed with scope \"instruction\" (the last instruction is done and the work stays open for the next one), " +
 	"failed (with the cause), progress or waiting (what is still running or awaited, e.g. sub-tasks or terminal monitors), or question if you are blocked on the user. " +
 	"(게이트웨이 작업 감시자: 지난 지시 뒤 보고 없이 멈췄습니다. 현재 상태(완료·실패·진행 중·차단)를 zgw_work_report로 보고하세요.)";
 
@@ -785,6 +886,8 @@ export interface WorkWatcherHooks {
 	describeCompactionFailure?(kind: string, failure: unknown): Record<string, unknown>;
 	/** Work 567c0b80: the heavy slot snapshot (src/heavy-slots.ts HeavySlotWatch); absent, the stall rules see no slot run. */
 	heavySlots?(): HeavySnapshot;
+	/** Bug 765: what a stopped work waits for in the merge queue (src/merge/queue.ts waitOf); absent, the stall rules see no merge. */
+	mergeWait?(workId: string, since: string): Promise<MergeWait | null>;
 	/** Bug 645: the last activity in a work session file (ms), null when unknown; default: read from the file. */
 	sessionActivityAt?(path: string): number | null;
 }
@@ -804,6 +907,9 @@ export class WorkWatcher {
 	private readonly lastKeys = new Map<string, string>();
 	private readonly activity = new SessionActivityReader();
 	private readonly replies = SessionActivityReader.modelReplies();
+	/** Bug 765: the merge queue's last answer per work, and the works whose question is on its way. */
+	private readonly mergeAnswers = new Map<string, MergeAnswer>();
+	private readonly mergeAsked = new Set<string>();
 
 	constructor(
 		private readonly store: Store,
@@ -982,7 +1088,7 @@ export class WorkWatcher {
 				// even with errorMessage set; a work that really stops afterwards is judged by the status request (bug 23).
 				if (message.stopReason === "aborted") return false;
 				if (failedReply(message)) {
-					live.lastError = { kind: "model_error", message: typeof message.errorMessage === "string" ? message.errorMessage : say(MODEL_RESPONSE_ERROR), at: now };
+					live.lastError = { kind: "model_error", message: typeof message.errorMessage === "string" ? modelError(message.errorMessage) : say(MODEL_RESPONSE_ERROR), at: now };
 				} else {
 					live.lastError = null;
 				}
@@ -1167,6 +1273,7 @@ export class WorkWatcher {
 			recordAt: this.recordAt(work),
 			mine: heavyOwned(snapshot, work.sessionPath, (path) => readSessionHeader(path).id),
 			holders: snapshot.holders,
+			...(this.hooks.mergeWait ? { merge: this.mergeAnswers.get(work.id) ?? null } : {}),
 		};
 	}
 
@@ -1215,6 +1322,7 @@ export class WorkWatcher {
 					verdict = this.verdict(this.store.getWork(work.id) ?? work, now);
 				}
 				if (verdict.action === "wake_main") this.wakeMain(work, verdict);
+				if (verdict.mergeRead) this.askMerge(work.id, verdict.mergeRead);
 				if (verdict.state === "broken") {
 					if (this.brokenCard(work, verdict)) cards = true;
 					this.alert(work, verdict);
@@ -1230,6 +1338,7 @@ export class WorkWatcher {
 				}
 			}
 		}
+		for (const id of this.mergeAnswers.keys()) if (!seen.has(id)) this.mergeAnswers.delete(id);
 		for (const id of new Set([...this.lastKeys.keys(), ...this.lives.keys()])) {
 			if (seen.has(id)) continue;
 			const work = this.store.getWork(id);
@@ -1254,12 +1363,27 @@ export class WorkWatcher {
 		const command = this.store.latestWorkCommand(work.id);
 		if (!command) return;
 		const recorded = this.store.recordWatchAlert(work.id, {
-			sourceKey: `watch:stall:${work.id}:${iso(verdict.since)}`,
+			// Bug 765: a long wait has its own key, so a stop later in the same quiet period still wakes main.
+			sourceKey: `watch:${verdict.state === "waiting" ? "wait" : "stall"}:${work.id}:${verdict.evidence?.last_record_at}`,
 			commandSeq: command.seq,
 			summary: verdict.alert ?? verdict.reason,
 			details: { source: "watcher", verdict: "stalled", reason: verdict.reason, judged_at: iso(this.clock()), evidence: verdict.evidence ?? null },
 		});
 		if (recorded) this.hooks.alerted(work);
+	}
+
+	/** Bug 765: one question at a time per work. A question that fails is no proof of a wait, so the work counts as stopped and main is woken. */
+	private askMerge(workId: string, { record, since }: MergeQuestion): void {
+		if (!this.hooks.mergeWait || this.mergeAsked.has(workId)) return;
+		this.mergeAsked.add(workId);
+		void this.hooks.mergeWait(workId, since).catch((error: unknown) => {
+			console.error("work watcher merge wait:", error);
+			return null;
+		}).then((wait) => {
+			this.mergeAsked.delete(workId);
+			this.mergeAnswers.set(workId, { record, at: this.clock(), wait });
+			this.schedule();
+		});
 	}
 
 	private requestStatus(work: WorkItem): void {

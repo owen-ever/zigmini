@@ -176,6 +176,12 @@ const STRINGS = [
 	["chat.nav.next.label", "To my next message, double-click for the bottom", "다음 내 메시지로, 더블클릭하면 맨 아래로"],
 	["chat.nav.unread", "New messages · double-click for the bottom", "새 메시지 있음 · 더블클릭하면 맨 아래로"],
 	["chat.read", "Read", "읽음"],
+	// A sent text the gateway has not confirmed yet (web/outbox.js)
+	["outbox.sending", "Sending", "보내는 중"],
+	["outbox.failed", "Not delivered", "전해지지 않음"],
+	["outbox.unknown", "Delivery unknown", "전해졌는지 모름"],
+	["outbox.retry", "Send again", "다시 보내기"],
+	["outbox.remove", "Remove", "지우기"],
 	["chat.thinking", "thinking", "생각"],
 	["chat.tag.voice", "Voice", "음성"],
 	["chat.tag.notice", "Notice", "안내"],
@@ -429,7 +435,8 @@ const STRINGS = [
 	["settings.update.force", "Update anyway", "그래도 업데이트"],
 	["settings.enroll.title", "Device enrollment", "기기 등록"],
 	["settings.enroll.qrLabel", "Phone enrollment QR", "폰 등록 QR"],
-	["settings.enroll.renew", "Make a new one", "새로 만들기"],
+	["settings.enroll.renew", "Create", "생성"],
+	["settings.enroll.copy", "Copy the enrollment text", "등록 글 복사"],
 	["settings.devices.title", "Registered devices", "등록된 기기"],
 	["settings.devices.revokeFailed", "Could not revoke the device: {error}", "기기 등록 취소 실패: {error}"],
 	["settings.access.title", "External access", "외부 접속"],
@@ -448,7 +455,7 @@ const STRINGS = [
 	["settings.access.checking", "Checking…", "확인하는 중…"],
 	["settings.access.failedHttp", "Failed (HTTP {status})", "실패 (HTTP {status})"],
 	["settings.access.failed", "Failed: {error}", "실패: {error}"],
-	["settings.access.changed", "Changed. The enrollment QR is remade for the new address.", "바꿨습니다. 새 주소로 등록 QR을 다시 만듭니다."],
+	["settings.access.changed", "Changed. For a QR code with the new address, press Create.", "바꿨습니다. 새 주소의 QR이 필요하면 생성을 누르세요."],
 	["settings.access.restarting", "Restarting the gateway to turn on the app port…", "앱 포트를 켜려고 게이트웨이를 다시 시작하는 중…"],
 	["settings.access.restartSlow", "The app port did not open within {seconds} seconds. Reload this page in a moment and check again.", "{seconds}초 안에 앱 포트가 열리지 않았습니다. 잠시 뒤 이 페이지를 다시 열어 확인하세요."],
 	["settings.apk.title", "Download the app", "앱 내려받기"],
@@ -544,7 +551,7 @@ const STRINGS = [
 
 	// Settings: the guided tour section (the tour's own texts are in web/i18n/tour.js)
 	["settings.tour.title", "Guided tour", "안내 투어"],
-	["settings.tour.note", "Walks through the main parts of the app again in ten steps.", "앱의 주요 기능을 10단계로 다시 안내합니다."],
+	["settings.tour.note", "Walks through the main parts of the app again, one after the other.", "앱의 주요 기능을 차례로 다시 안내합니다."],
 	["settings.tour.replay", "Show the tour again", "안내 투어 다시 보기"],
 
 	// Manual dialog (the texts of web/manual.js are in web/i18n/manual.js)

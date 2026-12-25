@@ -1,0 +1,68 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun test test/unit/private-strings.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/private-strings.test.ts:
+(pass) f2-fix2 actual repository gate rejects colliding archive duplicate [312.41ms]
+(pass) f2-fix2 actual repository gate rejects colliding archive nested-delimiter [237.94ms]
+(pass) f2 actual repository gate agrees with CLI on a repo-allowed Git finding [280.44ms]
+(pass) private-strings guard: normalize-term-composes-unicode-and-lowercases-without-trimming [0.07ms]
+(pass) private-strings guard: hash-normalization-matches-uppercase-and-decomposed-registrations [0.58ms]
+(pass) private-strings guard: machine-terms-add-only-lowercase-account-names-of-at-least-three-characters [0.03ms]
+(pass) private-strings guard: hash-is-salted-sha256-of-the-normalized-lower-case-term [0.06ms]
+(pass) private-strings guard: candidates-cover-words-parts-dotted-suffixes-and-short-hangul-runs [0.09ms]
+(pass) private-strings guard: find-private-reports-hashed-listed-and-pattern-hits [0.33ms]
+(pass) private-strings guard: find-private-passes-the-public-github-account-and-still-reports-private-values [0.10ms]
+(pass) private-strings guard: shared-exposure-checks-cover-files-binaries-and-archive-entries [0.66ms]
+(pass) private-strings guard: binary-strings-read-utf8-and-utf16-runs-of-four-or-more [0.08ms]
+(pass) private-strings guard: zip-entries-read-stored-and-deflated-entries [0.67ms]
+(pass) private-strings guard: scan-bytes-reads-text-lines-binaries-and-zip-entries [0.89ms]
+(pass) private-strings guard: dex-strings-skip-the-text-only-patterns-like-other-binaries [0.44ms]
+(pass) private-strings guard: dex-source-metadata-keeps-private-registrations-and-ordinary-hosts [0.71ms]
+(pass) private-strings guard: list-and-hash-files-are-parsed-and-validated [1.53ms]
+(pass) private-strings guard: hash-only-keeps-hashes-generic-rules-and-the-executing-account [0.30ms]
+(pass) private-strings guard: home-paths-skip-non-personal-names-and-home-folders-inside-a-path [0.05ms]
+(pass) private-strings guard: tilde-home-writes-the-home-folder-as-tilde [0.02ms]
+(pass) private-strings guard: baseline-loading-adds-the-mac-user-name-once [0.42ms]
+(pass) private-strings guard: scan-tracked-and-git-objects-read-files-commits-and-tags [134.55ms]
+(pass) private-strings guard: a-line-that-stays-in-a-file-is-checked-once-over-all-its-versions [83.65ms]
+437 | 		const line = `at ${["10", "0", "0", "1"].join(".")}\n`;
+438 | 		const names = [".omo/evidence/a.txt", "src/a.txt", "test/a.txt"];
+439 | 		const at = (more: string) => Object.fromEntries(names.map((name) => [name, `${line}${more}`]));
+440 | 		const gitDir = seedHistory(dir, [{ "log.md": `ok\nby ${TERM}\n`, ...at("") }, { "log.md": `ok\nnew\nby ${TERM}\n`, ...at("more\n") }]);
+441 | 		const hits = ps.scanGitObjects(gitDir, { hashes: new Set([ps.hashTerm(TERM)]), terms: [] });
+442 | 		deepStrictEqual(hits.map((hit) => `${hit.rule} ${hit.file.split(" ")[1]}:${hit.line}`).sort(),
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+-   'ipv4 src/a.txt:1',
+-   'ipv4 src/a.txt:1',
+    'private-term log.md:2',
+    'private-term log.md:3'
+  ]
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/test/unit/private-strings.guards.ts:442:3)
+      at withDir (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/test/unit/private-strings.guards.ts:158:10)
+(fail) private-strings guard: every-version-keeps-its-findings-and-a-line-clean-under-one-name-is-checked-under-another [89.10ms]
+SECURITY_BASELINE_SOURCE baseline
+(pass) every file git tracks has no private string, home folder path or user name of this Mac [33234.94ms]
+SECURITY_BASELINE_SOURCE baseline
+(pass) every commit, tag and file reachable from the refs has no private string, home folder path or user name [8398.57ms]
+(pass) the committed hash file holds only salted hashes, never a plain value [0.17ms]
+SECURITY_BASELINE_SOURCE baseline
+(pass) the files npm would pack and the APK sources have no private string [2714.95ms]
+(pass) secret-scan --pack fails on a private string and prints only the redacted value [1.94ms]
+(pass) the package shape refuses operator notes, the installed rules file and the patch notes [0.12ms]
+
+1 tests failed:
+(fail) private-strings guard: every-version-keeps-its-findings-and-a-line-clean-under-one-name-is-checked-under-another [89.10ms]
+
+ 29 pass
+ 1 fail
+ 53 expect() calls
+Ran 30 tests across 1 file. [45.55s]
+error: script "heavy" exited with code 1
+EXIT 1

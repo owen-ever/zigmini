@@ -1,0 +1,57 @@
+# Bug 771 reproduction: before the fix
+command: cd ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-771 && perl -e 'alarm shift; exec @ARGV' 7200 bun run heavy test --clean-env -- bun <temp>/before.ts <worktree>
+  (before.ts runs CHANGE_GUARDS of test/engine-source/monitor-session-env.guards.ts on patchedSource(..., "senpi", "monitor-wake-pause"),
+   i.e. senpi 2026.12.23-4 / OMO 5.1.188 with every senpi patch of series.json applied, without monitor-session-env)
+commit: c129defc5 (guards file uncommitted, engine source not changed by it)
+engine: senpi v2026.12.23-4 (7f6a3391282907042e93871933e1cac2989526e4), OMO 5.1.188
+time: 2026-12-24 20:57:54 KST
+$ bun host/heavy-slot.ts run test --clean-env -- bun "/tmp/zgw-771-engine-VwkfAj/before.ts" "~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-771"
+FAIL a command watch gets every session value bash gives, from the same source, and none of the host's old session
+    what bash gives and the watch lacks
+    + actual - expected
+    
+    + {
+    +   GIT_PAGER: 'cat',
+    +   OMOCAT_LANE: 'lane-1',
+    +   OMO_BROWSER_ENGINE: 'aside',
+    +   PAGER: 'cat',
+    +   PI_GOAL_STORE_FILE: '/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-monitor-env-BEaFtc/goals.json',
+    +   PI_MODEL: 'm',
+    +   PI_PROVIDER: 'p',
+    +   PI_REASONING_LEVEL: 'medium',
+    +   PI_SESSION_CWD: '/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-monitor-env-BEaFtc',
+    +   PI_SESSION_FILE: '/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-monitor-env-BEaFtc/sess-a.jsonl',
+    +   PI_SESSION_ID: 'sess-a'
+    + }
+    - {}
+    
+FAIL a watch that comes back in the next engine gets the values of the session it belongs to now, not those of the one before
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        '1',
+    +   'old-model',
+    +   '/stale/old-session.jsonl'
+    -   'm-now',
+    -   '/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-monitor-env-zRFtAu/sess-a.jsonl'
+      ]
+    
+FAIL a heavy command started by monitor belongs to its session as one started by bash: its session and its root may cancel it, another session gets 4
+    monitor
+    + actual - expected
+    
+      {
+    +   'a by a': 4,
+    -   'a by a': 1,
+        'a by b': 4,
+        'a by c': 4,
+    +   'c by a': 4,
+    -   'c by a': 1,
+        'c by b': 4,
+    +   'c by c': 4
+    -   'c by c': 1
+      }
+    
+CHANGE_GUARDS on the engine with every patch up to monitor-wake-pause (no monitor-session-env): failed 3/3
+EXIT 0 (the runner prints failures and exits 0)

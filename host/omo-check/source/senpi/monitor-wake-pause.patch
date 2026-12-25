@@ -1,0 +1,290 @@
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/extension.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/extension.ts
+index a3aae4fb..ccec04f6 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/extension.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/extension.ts
+@@ -120,6 +120,7 @@ function bindNotifiers(pi: ExtensionAPI, state: TerminalExtensionState): void {
+ 		getMode: () => state.settings.notify,
+ 		loopRemote,
+ 		getSettings: () => state.settings.monitor,
++		pauseMonitors: (ids) => state.bundle?.monitors.pause(ids) ?? [],
+ 		wakesPerHour: (id) => {
+ 			const pacing = state.bundle?.monitors.wakePacing(id);
+ 			return pacing === undefined ? undefined : (pacing.wakesPerHour ?? state.settings.monitor.wakesPerHour);
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-notify-format.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-notify-format.ts
+index 7cbda19c..3b5e5313 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-notify-format.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-notify-format.ts
+@@ -7,13 +7,9 @@ import { sanitizeTerminalOutput } from "./output-format.ts";
+ 
+ export const SYSTEM_REMINDER_OPEN = "<system-reminder>";
+ export const SYSTEM_REMINDER_CLOSE = "</system-reminder>";
+-/** The longest gap a paced wake can name: the slowest persistent-watch pace, one wake an hour. */
+-export const PACED_WAKE_MAX_GAP_MS = 3_600_000;
+-
+-/** What a paced wake tells the model it will hear next. */
+-export function pacedWakeNotice(nextGapMs: number): string {
+-	return `Monitor updates are paced while you only watch: the next one comes no sooner than ${Math.ceil(nextGapMs / 1000)}s from now and carries every line matched meanwhile (lines over the batch cap go to the overflow file or stay in bash_output). An exit summary still arrives at once, your next tool call or message restores the normal pace, and kill_bash stops a watch you no longer need.`;
+-}
++/** zigmini monitor-wake-pause: what the wake that uses up the budget tells the model. */
++export const WAKE_BUDGET_PAUSE_NOTICE =
++	"Monitor paused after repeated updates. Completion still wakes this session; peek bash_output or re-arm only for intermediate events.";
+ 
+ export function eventBody(event: MonitorEvent): string {
+ 	const value = event.type === "line" ? event.line : event.summary;
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-notify.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-notify.ts
+index 63ab153c..2e3a0292 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-notify.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-notify.ts
+@@ -1,7 +1,7 @@
+ import { MONITOR_NOTIFICATION_CUSTOM_TYPE } from "../monitor-state-event.ts";
+ import { withTerminalContext } from "./context-lifetime.ts";
+ import { monitorDetails } from "./monitor-notify-details.ts";
+-import { buildWakeMessage, eventBody, pacedWakeNotice, renderedLength } from "./monitor-notify-format.ts";
++import { buildWakeMessage, eventBody, renderedLength, WAKE_BUDGET_PAUSE_NOTICE } from "./monitor-notify-format.ts";
+ import { type MonitorSpill, OverflowBook } from "./monitor-overflow.ts";
+ import type { MonitorEvent } from "./monitor-registry.ts";
+ import { fitWake } from "./monitor-wake-fit.ts";
+@@ -29,6 +29,8 @@ const systemScheduler: MonitorNotificationScheduler = {
+ 
+ export interface MonitorNotifierDeps extends TerminalNotifierDeps {
+ 	readonly getSettings: () => MonitorDeliverySettings;
++	/** zigmini monitor-wake-pause: pause the monitors whose wake used up the shared budget. */
++	readonly pauseMonitors: (ids: readonly string[]) => readonly string[];
+ 	/** Wake rate (and burst) of a paced monitor; undefined leaves the monitor unpaced. */
+ 	readonly wakesPerHour?: (id: string) => number | undefined;
+ 	/** Append overflow lines to the monitor's overflow file; undefined when it has none. */
+@@ -100,23 +102,18 @@ export class MonitorNotifier {
+ 		} else {
+ 			this.#events.push(event);
+ 		}
+-		// A paced monitor out of tokens, or a line during a paced streak, is not flushed before it
+-		// may go: no wasted wake-ups.
++		// A paced monitor out of tokens is not flushed before its next token: no wasted wake-ups.
+ 		const now = this.#scheduler.now();
+-		const lineWakeAt = this.#streak.nextLineWakeAt(now, settings) ?? now;
+ 		const delay =
+ 			event.type === "summary"
+ 				? settings.coalesceWindowMs
+-				: Math.max(settings.coalesceWindowMs, this.#pacer.readyAt(event.id, now) - now, lineWakeAt - now);
++				: Math.max(settings.coalesceWindowMs, this.#pacer.readyAt(event.id, now) - now);
+ 		this.#schedule(delay);
+ 	}
+ 
+-	/** Any explicit user or tool activity ends a paced streak; held lines go at the base pace. */
++	/** Any explicit user or tool activity breaks a run of monitor-only wakes. */
+ 	noteActivity(): void {
+ 		this.#streak.reset();
+-		const pendingIds = this.#pendingIds();
+-		if (pendingIds.size === 0) return;
+-		this.#scheduleNext(pendingIds, this.#scheduler.now(), resolveSettings(this.#deps.getSettings()));
+ 	}
+ 
+ 	/** Clear delivery bookkeeping for monitors explicitly resumed by the registry. */
+@@ -175,10 +172,8 @@ export class MonitorNotifier {
+ 		const pendingIds = this.#pendingIds();
+ 		if (pendingIds.size === 0) return;
+ 		const summaryIds = new Set(this.#events.filter((event) => event.type === "summary").map((event) => event.id));
+-		const lineWakeAt = this.#streak.nextLineWakeAt(now, settings);
+ 		const ready = [...pendingIds].filter((id) => {
+ 			if (summaryIds.has(id)) return true;
+-			if (lineWakeAt !== undefined && now < lineWakeAt) return false;
+ 			const last = this.#lastInjectionAt.get(id);
+ 			if (last !== undefined && now - last < settings.rateLimitMs) return false;
+ 			return this.#pacer.readyAt(id, now) <= now;
+@@ -210,23 +205,23 @@ export class MonitorNotifier {
+ 		const selected = [...wake.values()].flatMap((share) => share.events);
+ 		const delivered = new Set(selected);
+ 		const deliversCompletion = selected.some(
+-			// A runaway-guard pause summary is a pause, not a completion: it does not end the streak.
++			// A runaway-guard pause summary is a pause, not a completion: it does not end the run.
+ 			(event) => event.type === "summary" && !event.summary.startsWith(RUNAWAY_PAUSE_SUMMARY_PREFIX),
+ 		);
+-		const pacedGap = deliversCompletion ? undefined : this.#streak.pacedGapAfterNextWake(settings);
++		const reachesBudget = this.#streak.reachesBudget(now, settings) && !deliversCompletion;
+ 		const notices = [...wake].map(([id, share]) => (share.whole ? this.#overflow.notice(id) : ""));
+ 		const { content, fullWakeText } = buildWakeMessage(
+ 			selected,
+ 			notices,
+-			pacedGap === undefined ? "" : pacedWakeNotice(pacedGap),
++			reachesBudget ? WAKE_BUDGET_PAUSE_NOTICE : "",
+ 			settings.maxCharsPerInjection,
+ 		);
+ 		const details = {
+ 			monitors: monitorDetails(selected, injectedIds, this.#overflow),
+ 			...(fullWakeText === undefined ? {} : { fullWakeText }),
+ 		};
+-		delivery.send(content, { details });
+-		this.#streak.record(now, deliversCompletion);
++		delivery.send(content, reachesBudget ? { forceWake: true, details } : { details });
++		this.#streak.record(now, deliversCompletion || reachesBudget);
+ 		for (const [id, share] of wake) {
+ 			if (share.events.some((event) => event.type === "summary")) this.#pacer.forget(id);
+ 			else this.#pacer.spend(id, now);
+@@ -238,19 +233,16 @@ export class MonitorNotifier {
+ 			else this.#lastInjectedBatch.set(id, fingerprint);
+ 		}
+ 		this.#events = this.#events.filter((event) => !delivered.has(event));
++		// Only the monitors in this wake are paused; every other monitor keeps its held lines.
++		if (reachesBudget) this.#deps.pauseMonitors([...injectedIds]);
+ 		const remainingIds = this.#pendingIds();
+ 		if (remainingIds.size > 0) this.#scheduleNext(remainingIds, now, settings);
+ 	}
+ 
+ 	#scheduleNext(ids: ReadonlySet<string>, now: number, settings: MonitorDeliverySettings): void {
+-		const lineWakeAt = this.#streak.nextLineWakeAt(now, settings) ?? now;
+ 		const nextAt = Math.min(
+ 			...[...ids].map((id) =>
+-				Math.max(
+-					(this.#lastInjectionAt.get(id) ?? now) + settings.rateLimitMs,
+-					this.#pacer.readyAt(id, now),
+-					lineWakeAt,
+-				),
++				Math.max((this.#lastInjectionAt.get(id) ?? now) + settings.rateLimitMs, this.#pacer.readyAt(id, now)),
+ 			),
+ 		);
+ 		this.#schedule(Math.max(1, nextAt - now));
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-wake-fit.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-wake-fit.ts
+index 8220db89..8ba6dd22 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-wake-fit.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-wake-fit.ts
+@@ -1,16 +1,15 @@
+ /**
+  * Filling one monitor wake within `maxChars`, measured from the real wrapper (reminder tags, the
+- * pacing notice, each monitor's actual overflow notice), never an assumed reserve. Monitors with a
++ * pause notice, each monitor's actual overflow notice), never an assumed reserve. Monitors with a
+  * summary go first, then queue order; a monitor that does not fit whole waits for the next wake.
+  * Only when the first monitor alone is too big does it send a prefix of its lines; the rest stay
+  * queued. The line cap already holds per monitor at enqueue, so a wake is never clipped.
+  */
+ import {
+ 	monitorShareChars,
+-	PACED_WAKE_MAX_GAP_MS,
+-	pacedWakeNotice,
+ 	SYSTEM_REMINDER_CLOSE,
+ 	SYSTEM_REMINDER_OPEN,
++	WAKE_BUDGET_PAUSE_NOTICE,
+ } from "./monitor-notify-format.ts";
+ import type { OverflowBook } from "./monitor-overflow.ts";
+ import type { MonitorEvent } from "./monitor-registry.ts";
+@@ -36,7 +35,7 @@ export function fitWake(
+ 		maxChars -
+ 		SYSTEM_REMINDER_OPEN.length -
+ 		SYSTEM_REMINDER_CLOSE.length -
+-		pacedWakeNotice(PACED_WAKE_MAX_GAP_MS).length -
++		WAKE_BUDGET_PAUSE_NOTICE.length -
+ 		1;
+ 	const wake = new Map<string, WakeShare>();
+ 	let chars = 0;
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-wake-streak.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-wake-streak.ts
+index 2cc36125..ea5f0da5 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-wake-streak.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-wake-streak.ts
+@@ -1,49 +1,33 @@
+ /**
+- * Session-wide pace of line-only monitor wakes. The first `wakeBudget` wakes since the last tool
+- * call or user input go at the base rate; each later one waits twice the previous gap, up to the
+- * pace of a persistent watch (one wake per `HOUR / wakesPerHour`). A busy watch is paced, never
+- * muted: a text-only reply to a wake is how a model waits, so the streak slows wakes down and
+- * never stops them. A quiet spell longer than twice the current gap ends the streak.
++ * The run of line-only monitor wakes the session answered without a tool call or user input.
++ * zigmini monitor-wake-pause: as in senpi 2026.11.18-3, the wake that uses up `wakeBudget` pauses the monitors in it.
++ * senpi#7685 made each later wake wait longer instead and never paused one. A quiet spell longer than twice the base
++ * gap ends the run.
+  */
+ import type { MonitorDeliverySettings } from "./settings.ts";
+ 
+-const HOUR_MS = 3_600_000;
+-const MAX_DOUBLINGS = 32;
++const QUIET_GAP_MULTIPLIER = 2;
+ 
+-type StreakSettings = Pick<MonitorDeliverySettings, "rateLimitMs" | "wakeBudget" | "wakesPerHour">;
++type StreakSettings = Pick<MonitorDeliverySettings, "rateLimitMs" | "wakeBudget">;
+ 
+ export class WakeStreak {
+ 	#count = 0;
+ 	#lastWakeAt: number | undefined;
+ 
+-	/** Earliest time the next line-only wake may go; undefined while the streak is under budget. */
+-	nextLineWakeAt(now: number, settings: StreakSettings): number | undefined {
+-		if (this.#lastWakeAt === undefined) return undefined;
+-		if (now - this.#lastWakeAt > 2 * this.#gapAfter(this.#count, settings)) this.#count = 0;
+-		if (this.#count < settings.wakeBudget) return undefined;
+-		return this.#lastWakeAt + this.#gapAfter(this.#count, settings);
++	/** Whether a line-only wake sent now is the one that uses up the budget. */
++	reachesBudget(now: number, settings: StreakSettings): boolean {
++		if (this.#lastWakeAt !== undefined && now - this.#lastWakeAt > settings.rateLimitMs * QUIET_GAP_MULTIPLIER)
++			this.#count = 0;
++		return this.#count + 1 >= settings.wakeBudget;
+ 	}
+ 
+-	/** The paced gap that follows a line-only wake sent now; undefined while it is the base rate. */
+-	pacedGapAfterNextWake(settings: StreakSettings): number | undefined {
+-		const count = this.#count + 1;
+-		return count < settings.wakeBudget ? undefined : this.#gapAfter(count, settings);
+-	}
+-
+-	/** A completion ends the streak; any other wake extends it. */
+-	record(now: number, completion: boolean): void {
++	/** A completion, or the pause the budget brings, ends the run; any other wake extends it. */
++	record(now: number, ended: boolean): void {
+ 		this.#lastWakeAt = now;
+-		this.#count = completion ? 0 : this.#count + 1;
++		this.#count = ended ? 0 : this.#count + 1;
+ 	}
+ 
+ 	reset(): void {
+ 		this.#count = 0;
+ 	}
+-
+-	#gapAfter(count: number, settings: StreakSettings): number {
+-		if (count < settings.wakeBudget) return settings.rateLimitMs;
+-		const ceiling = Math.max(settings.rateLimitMs, Math.ceil(HOUR_MS / settings.wakesPerHour));
+-		const doublings = Math.min(count - settings.wakeBudget + 1, MAX_DOUBLINGS);
+-		return Math.min(ceiling, settings.rateLimitMs * 2 ** doublings);
+-	}
+ }
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/notify.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/notify.ts
+index 8ee431ce..3507ebbc 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/notify.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/notify.ts
+@@ -27,7 +27,10 @@ export interface TerminalNotifierDeps {
+ export const NOTICE_TAIL_MAX_CHARS = 2000;
+ 
+ export interface TerminalNotificationDelivery {
+-	readonly send: (content: string, options?: { readonly nextTurn?: boolean; readonly details?: unknown }) => void;
++	readonly send: (
++		content: string,
++		options?: { readonly forceWake?: boolean; readonly nextTurn?: boolean; readonly details?: unknown },
++	) => void;
+ }
+ 
+ /** Shared terminal-notification guard and notify-mode mapping. */
+@@ -52,7 +55,10 @@ export function getTerminalNotificationDelivery(
+ 				},
+ 				options?.nextTurn === true
+ 					? { triggerTurn: false, deliverAs: "nextTurn" }
+-					: { triggerTurn: true, deliverAs: mode === "wake" ? "steer" : "followUp" },
++					: {
++							triggerTurn: true,
++							deliverAs: mode === "wake" || options?.forceWake === true ? "steer" : "followUp",
++						},
+ 			),
+ 	};
+ }
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/prompt.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/prompt.ts
+index 460add91..14e8b48d 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/prompt.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/prompt.ts
+@@ -122,10 +122,8 @@ ${bashGuidance}- \`bash_output({ bash_id, filter, view })\` peeks at a session w
+   (the file is rescanned and any change missed while detached reported), expires 7 days after
+   creation, has no per-session cap unless the \`terminal.maxDurableMonitors\` setting sets one,
+   and is accounted for in one restart-report line on session start.
+-  Identical updates are deduped. A busy watch is paced, never muted: after a few wakes you answer
+-  without a tool call, each next wake waits longer (up to the persistent pace) and carries every
+-  line matched meanwhile; a completion still wakes at once and your next tool call or message
+-  restores the normal pace. Only the runaway guard pauses a monitor, with a wake that says so;
++  Identical updates are deduped; repeated monitor-only wakes pause the noisy monitor(s) that
++  caused them, not all monitors. Completion still wakes the session, and
+   \`${monitor}({ action: "rearm", bash_id })\` resumes one while \`${monitor}({ action: "rearm" })\`
+   resumes all paused monitors; real user input also resumes paused monitors.
+ - \`bash_input({ bash_id, input, keys, submit })\` sends stdin or named keys (e.g.

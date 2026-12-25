@@ -88,7 +88,7 @@ beforeAll(async () => {
 	});
 	agentHome = join(dirname(rig.h.home), "home");
 	console.log(`T19_CONTRACT_ENGINE ${engineDescription()}`);
-	for (const [actor, list] of [["B", ["ulw-plan", "ulw-research", "dag-library", SKILL]], ["C", []], ["D", ["ulw-plan"]], ["E", [SKILL]]] as const) {
+	for (const [actor, list] of [["B", ["ulw-plan", "ulw-research", "mass-ulw", SKILL]], ["C", []], ["D", ["ulw-plan"]], ["E", [SKILL]]] as const) {
 		const id = rig.files.create(definition(actor, list));
 		rig.store.toolPermissions.startManaged(id);
 		agents[actor] = { id, conv: rig.hub().createConversation(`T19 ${actor}`, id).id };
@@ -193,7 +193,7 @@ test("T19-H ulw-research (F4-B3): it needs the agent-toolkit SDK agents never ge
 	const state = (await skills("B")).skills as { name: string; state: string }[] | undefined;
 	evidence.push({ case: "H research", result: results(research)[1]?.slice(0, 1200), files: files(dir), states: state?.map((entry) => [entry.name, entry.state]) });
 	expect(state?.find((entry) => entry.name === "ulw-research")?.state).toBe("missing_sdk");
-	expect(state?.find((entry) => entry.name === "dag-library")?.state).toBe("ready");
+	expect(state?.find((entry) => entry.name === "mass-ulw")?.state).toBe("ready");
 	expect(results(research)[1]).toContain("T19_RESEARCH T19_FACT_ALPHA");
 	expect(results(research)[1]).toContain("T19_RESEARCH_NO_PACKAGE");
 	expect(results(research)[1]).not.toContain("T19_RESEARCH_PACKAGE\\n");

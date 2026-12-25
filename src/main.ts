@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
 import { AGENTS_LOCKED, agentFeatureLocked, agentRouteLocked, agentsLockedResponse } from "./agent/lock.ts";
 import { forbiddenHost, GatewayHostGuard } from "./gateway-hosts.ts";
+import { httpAnswers } from "./http-answers.ts";
 import { ACCESS_PATH, handleAccessApi, pingAccess, readAccess, systemTailscale, systemTailscaleAsync } from "./cli/access.ts";
 import { AttachmentApi, snapshotCapabilities } from "./attachments/api.ts";
 import type { NativeDocumentBuild } from "./attachments/document-reader.ts";
@@ -62,6 +63,7 @@ import { parseSummaryModels, SpeechSummarizer } from "./speech-summary.ts";
 import { MEDIA_MAX_BYTES, saveUpload, serveMedia } from "./media.ts";
 import { COMPACTION_FAILURE_KINDS, OmoClient } from "./omo/client.ts";
 import { bridgeLiveness, GenerationRouter, startupGenerations } from "./omo/generations.ts";
+import { type MainState, MainMover } from "./omo/main-move.ts";
 import { activeRecord, readRegistry, slotUrl } from "./runtime/slots.ts";
 import { NATIVE_LIFECYCLE_PREFIX } from "./omo/lifecycle.ts";
 import { RECOVERY_RECEIPT_PREFIX } from "./omo/recovery-receipt.ts";
@@ -70,7 +72,7 @@ import { SCHEDULED_RUNS_PATH, ScheduledRunsApi } from "./schedule/api.ts";
 import { ScheduleProposals } from "./schedule/proposals.ts";
 import { ScheduledRunLoop, type ScheduledRunEvent } from "./schedule/runs.ts";
 import { runScheduleContent, stopAllScheduleScripts } from "./schedule/script-runner.ts";
-import { type ClientMessage, type Envelope, FORCE_AGENT_REFUSED, FORCE_AGENT_UNSUPPORTED, PROTOCOL_VERSION, type Source } from "./protocol.ts";
+import { type ClientMessage, type Envelope, FORCE_AGENT_REFUSED, FORCE_AGENT_UNSUPPORTED, PROTOCOL_VERSION, type Source, type TextReceipt } from "./protocol.ts";
 import { QuestionNotifications } from "./question-notifications.ts";
 import { NotificationSettingsApi, ReplyNotifications } from "./reply-notifications.ts";
 import { DecisionStoreError, Store } from "./store.ts";
@@ -105,7 +107,7 @@ import { phaseLabel, readState, UPDATE_CONSENT_PATH, UPDATE_RESULT, UPDATE_PATH,
 import { resolveTarget, tarEntry } from "./update/target.ts";
 import { registryUrl, UPDATE_CHECK_PATH, UPDATE_STATUS_PATH, UpdateChecker, versionAvailableEnvelope } from "./update/check.ts";
 import { MANUAL_PATH, serveManual } from "./manual.ts";
-import { type GcRoots, systemGcDeps } from "./gc.ts";
+import { type GcRoots, SilentDaemons, systemGcDeps } from "./gc.ts";
 import { auditPath, createAudit } from "./housekeeping/audit.ts";
 import { createHousekeeping } from "./housekeeping/engine.ts";
 import { handleHousekeeping, serialize } from "./housekeeping/api.ts";
@@ -134,7 +136,9 @@ const schemaRun = runtimePaths().run;
 const gcHome = runtimePaths();
 const gcRoots: GcRoots = { kind: installKind(), home: gcHome.home, backups: join(config.dataDir, "backups"), omo: gcHome.omo,
 	update: join(gcHome.home, "update"), tmp: process.env.TMPDIR || tmpdir(), agents: gcHome.agents };
-const gcDeps = systemGcDeps(join(import.meta.dir, ".."), { ...process.env, ZIGMINI_HOME: gcHome.home });
+const systemGc = systemGcDeps(join(import.meta.dir, ".."), { ...process.env, ZIGMINI_HOME: gcHome.home });
+const silentDaemons = new SilentDaemons(() => performance.now(), 3 * config.daemonLookMs);
+const gcDeps = { ...systemGc, rpcUnits: async () => silentDaemons.look(await systemGc.rpcUnits()) };
 const store = new Store(config.dataDir);
 // Housekeeping (improvement 66, bug 282): one engine for every trigger, run one scan or clean at a time. Work cwds and
 // reconcile items are read in this process (never the database from another process).
@@ -161,7 +165,7 @@ const housekeepingCollectors = housekeepingRegistry({
 });
 const housekeeping = serialize(createHousekeeping({ collectors: housekeepingCollectors, audit: housekeepingAudit, now: Date.now }));
 const housekeepingApi = { housekeeping, kind: gcRoots.kind, audit: housekeepingAudit, collectors: housekeepingCollectors.map((c) => c.name) };
-function housekeepingScan(trigger: "start" | "update_end" | "work_event"): void {
+function housekeepingScan(trigger: "start" | "update_end" | "work_event" | "daemon_look"): void {
 	void housekeeping.scan(trigger).catch((error) => console.error(`housekeeping ${trigger}:`, error));
 }
 // Improvement 683: the scheduled clean of Cleanup's leftover update files (off unless the operator turns it on in Cleanup).
@@ -350,6 +354,7 @@ const watcher = new WorkWatcher(store, {
 	},
 	// Work 567c0b80: the stall rules judge a quiet work from its heavy slot runs.
 	heavySlots: () => heavySlots.snapshot(),
+	mergeWait: (workId, since) => work.mergeWait(workId, since),
 }, watchConfigFromEnv());
 const heavySlots = new HeavySlotWatch(heavySlotsDir(process.env), () => {
 	workStatus.schedule();
@@ -419,7 +424,7 @@ const omo = new GenerationRouter(startup.endpoints, startup.active, {
 		if (accounts.onEvent(e)) return;
 		if (work.onEvent(e)) return;
 		summarizer.onEvent(e, hub.ownsSession(e.sessionId));
-		void Promise.resolve(hub.onEvent(e)).catch((error) => console.error("native event:", error));
+		void Promise.resolve(hub.onEvent(e)).catch((error) => console.error("native event:", error)).then(() => mainMover.event(e));
 	},
 	onStatus: (s, d) => {
 		accounts.onStatus(s);
@@ -482,9 +487,20 @@ const accountsApi = new AccountsApi({
 	busy: accountsBusy,
 	ready: () => omo.currentStatus === "ready",
 	log: (line) => console.log(line),
+	// Loaded on use: only the terminal help of a sign-in needs the setup code.
+	loginCommand: async () => (await import("./cli/setup.ts")).loginCommand(agentDir(), runtimeHome(), process.execPath, process.env),
 });
-// Sessions released by the draining generation reopen on the active one: main through recover(), and a work only when
-// a decision still waits on it (its parked question is asked again there). Releases during one recovery run coalesce.
+const mainMover = new MainMover({
+	onActive: (sessionId) => omo.ownerOf(sessionId) === omo.activeSlot,
+	supported: () => omo.stepHandoff,
+	handOff: (sessionId) => omo.handOff(sessionId),
+	open: () => hub.openMain(),
+	state: (sessionId) => omo.command<MainState>("get_state", { sessionId }),
+	worksBack: () => work.attached,
+});
+// Sessions released by the draining generation reopen on the active one: main through recover(), and a work when a decision
+// still waits on it (its parked question is asked again there) or when it was going on (bug 704: its watches start again and
+// its kept notices arrive). Releases during one recovery run coalesce.
 let releaseRunning: Promise<void> | null = null;
 let releaseAgain = false;
 function releaseRecovery(): void {
@@ -497,12 +513,14 @@ function releaseRecovery(): void {
 			releaseAgain = false;
 			await hub.recover().catch((error) => console.error("runtime release recovery:", error));
 			const waiting = new Set(store.openDecisions().filter((decision) => decision.workId !== null).map((decision) => decision.workId!));
-			for (const workId of waiting) await work.reconcile(workId).catch((error) => console.error(`runtime release work ${workId}:`, error));
+			await work.reopenReleased(waiting);
 		} while (releaseAgain);
 	})().finally(() => { releaseRunning = null; });
 }
+const watcherHooks = watcher.routerHooks();
 const work = new WorkRouter(store, omo, {
 	replies: replyNotifications,
+	moving: (sessionId) => ![undefined, omo.activeSlot].includes(omo.ownerOf(sessionId)),
 	// Improvement 477 todo 8: main's schedule tools read the settings API's own list and only propose changes.
 	schedules: new ScheduleProposals({
 		store, timeZone: config.timeZone, defaultCwd: config.omoCwd, clock: Date.now,
@@ -541,7 +559,14 @@ const work = new WorkRouter(store, omo, {
 		decisions.settled(owner.scope);
 	},
 	// Bug 636: every watcher hook comes from the watcher itself, so the state read after a Stop receipt (onLifecycle) reaches it.
-	...watcher.routerHooks(),
+	...watcherHooks,
+	// Work 0d5f1d7d: a work whose tools the engine refuses for a broken settings file is told in its owner's chat.
+	onWorkEvent(workId, event) {
+		watcherHooks.onWorkEvent(workId, event);
+		if (event.type !== "tool_execution_end") return;
+		const item = store.getWork(workId);
+		if (item) hub.workToolResult(item, event);
+	},
 	audit: housekeepingAudit,
 	onReconciled: () => housekeepingScan("work_event"),
 	onWorkEnded: () => housekeepingScan("work_event"),
@@ -554,8 +579,8 @@ const work = new WorkRouter(store, omo, {
 		watcher.humanRequests(owner.scope.slice("work:".length), hub.uncardedRequests(owner, [...(pendingQuestions ?? []), ...(pendingDialogs ?? [])]));
 	},
 	onInterrupted: (owner) => hub.cancelScopedDialogs(owner),
-	onUnbound(owner) {
-		hub.releaseScopedUiOwner(owner);
+	onUnbound(owner, reason) {
+		hub.releaseScopedUiOwner(owner, reason === "parked");
 	},
 	onInstructionQueued: (owner) => hub.releaseScopedQuestions(owner),
 	onDialogAnswers: (owner, receipts) => decisions.dialogAnswersReceived(owner, receipts),
@@ -728,7 +753,8 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 		hub.maintenanceOwner() &&
 		["input.text", "input.action", "input.interrupt", "conversation.rotate", "conversation.create"].includes(msg.type)
 	) {
-		ws.send(envelope("error", { message: "maintenance_held" }, "conv" in msg ? msg.conv : "*"));
+		ws.send(envelope("error", { message: "maintenance_held", ...(msg.type === "input.text" && msg.data?.submissionId ? { submissionId: msg.data.submissionId } : {}) },
+			"conv" in msg ? msg.conv : "*"));
 		return;
 	}
 	switch (msg.type) {
@@ -797,7 +823,12 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 		case "conversation.create":
 			hub.createConversation(msg.data.title);
 			return;
-		case "input.text":
+		case "input.text": {
+			let received = false;
+			const onReceipt = msg.data?.submissionId === undefined ? undefined : (receipt: TextReceipt) => {
+				received = true;
+				ws.send(envelope("input.receipt", { submissionId: msg.data.submissionId, ...receipt }, msg.conv));
+			};
 			try {
 				const text = typeof msg.data.text === "string" ? msg.data.text : "";
 				const images = Array.isArray(msg.data.images) ? msg.data.images.filter((n): n is string => typeof n === "string") : [];
@@ -805,17 +836,23 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 				await hub.admitNative(() => documents.length
 					? hub.sendDocuments({ convId: msg.conv, text, src: WEB_SOURCE, trust: "owner", images, referenceIds: msg.data.references,
 						attachments: documents, submissionId: msg.data.submissionId, principal: ws.data.attachmentPrincipal, reply: frame => ws.send(JSON.stringify(frame)), mode: msg.data.mode })
-					: hub.sendText(msg.conv, text, WEB_SOURCE, "owner", images, msg.data.references, false, msg.data.submissionId, ws.data.attachmentPrincipal, msg.data.mode));
+					: hub.sendText(msg.conv, text, WEB_SOURCE, "owner", images, msg.data.references, false, msg.data.submissionId, ws.data.attachmentPrincipal, msg.data.mode, onReceipt));
 			} catch (error) {
 				// Work 013ff0d3: a refused send mode is never sent as a plain message; the code tells the client why.
 				if (error instanceof SendModeError) {
 					ws.send(envelope("error", { message: error.code, code: error.code, submissionId: msg.data.submissionId }, msg.conv));
 					return;
 				}
-				if (!(error instanceof AttachmentStoreError)) throw error;
-				ws.send(envelope("error", { message: error.code, submissionId: msg.data.submissionId }, msg.conv));
+				if (error instanceof AttachmentStoreError) {
+					ws.send(envelope("error", { message: error.code, submissionId: msg.data.submissionId }, msg.conv));
+					return;
+				}
+				// Bug 717: a numbered text that was not stored is refused under its number, so its client stops waiting for the receipt.
+				if (onReceipt === undefined || received) throw error;
+				ws.send(envelope("error", { message: error instanceof Error ? error.message : String(error), submissionId: msg.data.submissionId }, msg.conv));
 			}
 			return;
+		}
 		case "input.action":
 			try {
 				if (!hub.answerAction(msg.data, msg.conv)) {
@@ -1208,7 +1245,8 @@ async function runtimeApi(req: Request, trusted: boolean): Promise<Response> {
 		for (const view of omo.slots()) if (!registry.slots.some((record) => record.slot === view.slot)) omo.removeSlot(view.slot);
 		// Todo 15: a promote to an already ready generation reports no new engine ready; resume() waits while the old one still drains.
 		accounts.resume();
-	} else if (body?.action === "notice") {
+	} else if (body?.action === "move-main") return Response.json({ main: mainMover.poll(), ...runtimeView() });
+	else if (body?.action === "notice") {
 		const message = (body as { message?: unknown }).message;
 		if (typeof message !== "string" || message.trim() === "") return Response.json({ error: "message_required" }, { status: 400 });
 		hub.runtimeNotice(message.trim());
@@ -1414,10 +1452,10 @@ const hostGuard = new GatewayHostGuard({ listenerHosts: [config.host, config.lan
 await hostGuard.refreshTailscale(systemTailscaleAsync);
 setInterval(() => void hostGuard.refreshTailscale(systemTailscaleAsync), 60_000).unref();
 const trustedServer = Bun.serve<Conn>({ port: config.port, hostname: config.host,
-	fetch: (req, srv) => hostGuard.allows(req.headers.get("host")) ? handle(req, srv, true) : forbiddenHost(), websocket });
+	...httpAnswers<Conn>((req, srv) => hostGuard.allows(req.headers.get("host")) ? handle(req, srv, true) : forbiddenHost()), websocket });
 const lanServer = config.lanPort
 	? Bun.serve<Conn>({ port: config.lanPort, hostname: config.lanHost,
-		fetch: (req, srv) => hostGuard.allows(req.headers.get("host")) ? handle(req, srv, false) : forbiddenHost(), websocket })
+		...httpAnswers<Conn>((req, srv) => hostGuard.allows(req.headers.get("host")) ? handle(req, srv, false) : forbiddenHost()), websocket })
 	: null;
 
 publish = (e) => {
@@ -1454,6 +1492,7 @@ const updateWatcher = new UpdateWatcher({ read: () => readState(runtime.home), p
 }, now: Date.now, startedAt: Date.now() });
 const updateTick = setInterval(() => updateWatcher.tick(), 1000);
 const sessionSweep = setInterval(() => void hub.sweepSessions(), config.sessionSweepMs);
+const daemonLook = setInterval(() => housekeepingScan("daemon_look"), config.daemonLookMs);
 heavySlots.start();
 capacityPublisher.start();
 // Bug 73: one web/app notice per bridge refusal the schema guard recorded.
@@ -1493,6 +1532,7 @@ function shutdown(code: number): void {
 	if (shuttingDown) return;
 	shuttingDown = true;
 	clearInterval(sessionSweep);
+	clearInterval(daemonLook);
 	clearInterval(minuteTick);
 	// Improvement 477: scheduled script groups end and their temp folders go before the exit (bounded, never rejects).
 	void stopAllScheduleScripts().finally(() => finishShutdown(code));

@@ -1,0 +1,236 @@
+/**
+ * Installs the engine zigmini builds itself (artifact.ts) as omo/<engineBuildId>: get the file, check it, let bun take the
+ * outside dependencies from npm, check the result, then one rename. install.ts chooses this way by the kind of the manifest
+ * and does everything after it (license, schema, smoke, the current link) as for a patched engine.
+ */
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { checkArtifact, type EngineInfo, installedProblems, readPack, sha256, unpackArtifact } from "./artifact.ts";
+import { engineBuildId } from "./build-id.ts";
+
+/** A file path or a URL that is tried before the addresses of the manifest. Size and sha256 of the manifest hold for it too. */
+export const ARTIFACT_VARIABLE = "ZIGMINI_ENGINE_ARTIFACT";
+/** In the installed folder: which artifact it came from. */
+export const ARTIFACT_RECEIPT = "zigmini-artifact.json";
+/** A download has no total limit, a slow line may take its time; it fails when nothing arrives for this long. */
+export const STALL_MS = 30_000;
+/** Where an address like npm:zigmini-engine@5.1.188-zgw.1 is read from, unless the request names a registry. */
+export const NPM_REGISTRY = "https://registry.npmjs.org";
+/** What the npm package may hold beside the engine file: its package.json, a readme and the license texts. */
+export const NPM_EXTRA_BYTES = 2 * 1024 * 1024;
+const NPM_ADDRESS = /^npm:((?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*)@(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/;
+
+/** One file, and the addresses it is tried from, in order: npm:<package>@<version> (a package that holds the file) or an http(s) URL of the file. */
+export interface ArtifactSource { readonly sha256: string; readonly size: number; readonly urls: readonly string[] }
+
+export interface ArtifactRequest {
+	/** The upstream omo-ai version, as in the name of the manifest. */
+	readonly version: string;
+	readonly revision?: number;
+	readonly source: ArtifactSource;
+	readonly omoDir: string;
+	readonly registry?: string;
+	readonly signal?: AbortSignal;
+	/** Default: the environment variable ARTIFACT_VARIABLE. "" is no address. */
+	readonly override?: string;
+}
+
+/** What install.ts lends, and tests replace. */
+export interface ArtifactTools {
+	readonly run: (args: string[], cwd: string, signal?: AbortSignal) => Promise<string>;
+	readonly relocate: (candidate: string, stock: string) => void;
+	readonly executable: (candidate: string) => string;
+	/** Calls `expired` after `ms` unless the returned function is called before. */
+	readonly watch?: (expired: () => void, ms: number) => () => void;
+}
+
+/** The `artifact` field of an engine manifest. */
+export function artifactSource(value: unknown): ArtifactSource {
+	const { sha256: hash, size, urls } = (value ?? {}) as Record<string, unknown>;
+	if (typeof hash !== "string" || !/^[a-f0-9]{64}$/.test(hash)) throw new Error("engine_manifest_invalid:artifact.sha256");
+	if (typeof size !== "number" || !Number.isSafeInteger(size) || size < 1) throw new Error("engine_manifest_invalid:artifact.size");
+	if (!Array.isArray(urls) || !urls.every((url) => typeof url === "string" && (NPM_ADDRESS.test(url) || (/^https?:\/\//.test(url) && URL.canParse(url))))) throw new Error("engine_manifest_invalid:artifact.urls");
+	return { sha256: hash, size, urls };
+}
+
+/** Why one address failed, in words that hold no address, credential or path. */
+class SourceError extends Error {}
+
+function causeOf(error: unknown): string {
+	if (error instanceof SourceError) return error.message;
+	const { code, name } = error as { readonly code?: unknown; readonly name?: unknown };
+	return String(code ?? name);
+}
+
+function timer(expired: () => void, ms: number): () => void {
+	const id = setTimeout(expired, ms);
+	return () => clearTimeout(id);
+}
+
+/** The address of an npm package's file in a registry, or null when the address is no npm address. */
+function packageUrl(address: string, registry: string = NPM_REGISTRY): URL | null {
+	const [, name, version] = NPM_ADDRESS.exec(address) ?? [];
+	return name === undefined ? null : new URL(`${registry.replace(/\/+$/, "")}/${name}/-/${name.slice(name.lastIndexOf("/") + 1)}-${version}.tgz`);
+}
+
+/** Downloads at most `limit` bytes to `file`. */
+async function fetchTo(url: URL, file: string, limit: number, watch: NonNullable<ArtifactTools["watch"]>, abort?: AbortSignal): Promise<void> {
+	const stall = new AbortController();
+	const signal = abort === undefined ? stall.signal : AbortSignal.any([abort, stall.signal]);
+	const stopped = Promise.withResolvers<never>();
+	stopped.promise.catch(() => {});
+	signal.addEventListener("abort", () => stopped.reject(signal.reason));
+	const expired = () => stall.abort(new SourceError(`stalled: nothing arrived for ${STALL_MS / 1000} s`));
+	let cancel = watch(expired, STALL_MS);
+	try {
+		// identity: a server that marks the file as gzip-encoded would have it unpacked on the way, and the hash would differ.
+		const response = await Promise.race([fetch(url, { signal, headers: { "accept-encoding": "identity" } }), stopped.promise]);
+		if (!response.ok) throw new SourceError(`http_${response.status}`);
+		const body: ReadableStream<Uint8Array> = response.body ?? new Blob([]).stream();
+		const reader = body.getReader();
+		let received = 0;
+		writeFileSync(file, "");
+		for (;;) {
+			const chunk = await Promise.race([reader.read(), stopped.promise]);
+			if (chunk.done) break;
+			cancel();
+			cancel = watch(expired, STALL_MS);
+			received += chunk.value.length;
+			if (received > limit) throw new SourceError(`too_many_bytes: more than ${limit}`);
+			appendFileSync(file, chunk.value);
+		}
+	} catch (error) {
+		// fetch may report the abort in its own words.
+		throw stall.signal.aborted ? stall.signal.reason : error;
+	} finally {
+		cancel();
+		// Ends the connection of a download that was given up.
+		stall.abort();
+	}
+}
+
+/** The size first: a wrong file is not read whole. */
+function check(path: string, source: ArtifactSource): void {
+	const { size } = statSync(path);
+	if (size !== source.size) throw new SourceError(`wrong_size: ${size} of ${source.size} bytes`);
+	if (sha256(readFileSync(path)) !== source.sha256) throw new SourceError("wrong_sha256");
+}
+
+/** Takes the engine file out of a downloaded npm package. The package's own bytes are not pinned: only the file in it counts. */
+async function takeOut(pack: string, file: string, source: ArtifactSource): Promise<void> {
+	const files = await readPack(readFileSync(pack)).catch(() => { throw new SourceError("package_unreadable"); });
+	const found = [...files.values()].find((content) => content.length === source.size && sha256(content) === source.sha256);
+	if (found === undefined) throw new SourceError("package_without_engine_file");
+	writeFileSync(file, found);
+}
+
+/** Writes the artifact to `file` from the first address that gives exactly the bytes of the manifest. */
+export async function download(file: string, { source, registry, signal, override = process.env[ARTIFACT_VARIABLE] }: Pick<ArtifactRequest, "source" | "registry" | "signal" | "override">, watch = timer): Promise<void> {
+	const addresses = [...(override ? [override] : []), ...source.urls];
+	if (addresses.length === 0) throw new Error(`engine_artifact_no_address: the engine manifest names no address and ${ARTIFACT_VARIABLE} is not set`);
+	const failures: string[] = [];
+	for (const address of addresses) {
+		const pack = packageUrl(address, registry);
+		const url = pack ?? (URL.canParse(address) ? new URL(address) : null);
+		const remote = url !== null && /^https?:$/.test(url.protocol);
+		try {
+			if (pack !== null) {
+				await fetchTo(pack, `${file}.tgz`, source.size + NPM_EXTRA_BYTES, watch, signal);
+				await takeOut(`${file}.tgz`, file, source);
+			} else if (remote) {
+				await fetchTo(url, file, source.size, watch, signal);
+				check(file, source);
+			} else {
+				const path = url?.protocol === "file:" ? fileURLToPath(url) : address;
+				check(path, source);
+				copyFileSync(path, file);
+			}
+			return;
+		} catch (error) {
+			signal?.throwIfAborted();
+			failures.push(`${remote ? url.host : ARTIFACT_VARIABLE}: ${causeOf(error)}`);
+		} finally {
+			rmSync(`${file}.tgz`, { force: true });
+		}
+	}
+	throw new Error(`engine_download_failed: ${failures.join("; ")}`);
+}
+
+const mismatch = (path: string) => new Error(`engine_hash_mismatch:${path}`);
+const bytesOf = (path: string) => existsSync(path) ? readFileSync(path) : null;
+
+/** One copy of every engine package, with the content of its pack. A stale copy in bun's cache would show here too. */
+export async function assertInstalled(folder: string, info: EngineInfo, signal?: AbortSignal): Promise<void> {
+	const problems = installedProblems(folder, info.packages);
+	if (problems.length > 0) throw new Error(`engine_packages_invalid: ${problems.join("; ")}`);
+	for (const pack of info.packs) {
+		signal?.throwIfAborted();
+		const bytes = bytesOf(join(folder, pack.file));
+		if (bytes === null || sha256(bytes) !== pack.sha256) throw mismatch(pack.file);
+		for (const [path, content] of await readPack(bytes)) {
+			const installed = `node_modules/${pack.name}/${path}`;
+			if (!bytesOf(join(folder, installed))?.equals(content)) throw mismatch(installed);
+		}
+	}
+}
+
+/** The hash of engine.json binds the pack hashes in it, so a reused folder is checked against what was installed. */
+function receiptText(source: ArtifactSource, engineJson: Uint8Array): string {
+	return `${JSON.stringify({ artifact: source.sha256, engineJson: sha256(engineJson) }, null, 2)}\n`;
+}
+
+/** A folder that is there already is used only when it is exactly this artifact. It is never repaired: an engine may be running from it. */
+async function reuse(folder: string, { source, signal }: ArtifactRequest, tools: ArtifactTools): Promise<EngineInfo> {
+	const engineJson = bytesOf(join(folder, "engine.json"));
+	if (engineJson === null) throw mismatch("engine.json");
+	if (bytesOf(join(folder, ARTIFACT_RECEIPT))?.toString() !== receiptText(source, engineJson)) throw mismatch(ARTIFACT_RECEIPT);
+	const info = JSON.parse(engineJson.toString()) as EngineInfo;
+	await assertInstalled(folder, info, signal);
+	tools.executable(folder);
+	return info;
+}
+
+async function installNew(target: string, id: string, request: ArtifactRequest, tools: ArtifactTools): Promise<EngineInfo> {
+	const { source, omoDir, registry, signal } = request;
+	mkdirSync(omoDir, { recursive: true });
+	// `-install-`: a setup that was killed leaves this folder, and the next one removes it by that name (src/cli/onboarding-server.ts).
+	const partial = mkdtempSync(join(omoDir, `.${id}-install-`));
+	try {
+		const file = join(partial, "artifact.tar.gz");
+		const folder = join(partial, "engine");
+		await download(file, request, tools.watch);
+		await unpackArtifact(file, source.sha256, folder);
+		const info = await checkArtifact(folder);
+		if (info.id !== id) throw new Error(`engine_artifact_wrong_engine: ${info.id} instead of ${id}`);
+		signal?.throwIfAborted();
+		// hoisted: a user's bunfig.toml may ask for the isolated layout, which has no node_modules/<package> to start from.
+		await tools.run([process.execPath, "install", "--cwd", folder, "--frozen-lockfile", "--ignore-scripts", "--linker", "hoisted",
+			...(registry === undefined ? [] : ["--registry", registry])], folder, signal);
+		signal?.throwIfAborted();
+		await assertInstalled(folder, info, signal);
+		const version = await tools.run([process.execPath, join(folder, "node_modules/omo-ai/bin/omo.js"), "--version"], folder, signal);
+		signal?.throwIfAborted();
+		if (version.trim() !== `omo ${info.packages.omo} (engine: senpi ${info.packages.senpi})`) throw new Error("engine_version_mismatch");
+		tools.relocate(folder, folder);
+		tools.executable(folder);
+		writeFileSync(join(folder, ARTIFACT_RECEIPT), receiptText(source, readFileSync(join(folder, "engine.json"))));
+		renameSync(folder, target);
+		return info;
+	} finally {
+		rmSync(partial, { recursive: true });
+	}
+}
+
+/** The engine of the artifact in <omoDir>/<engineBuildId>, installed now or before. Returns its engine.json; `id` is the folder name. */
+export async function installArtifact(request: ArtifactRequest, tools: ArtifactTools): Promise<EngineInfo> {
+	const id = engineBuildId(request.version, request.revision);
+	const target = join(request.omoDir, id);
+	if (existsSync(target)) return await reuse(target, request, tools);
+	try {
+		return await installNew(target, id, request, tools);
+	} catch (error) {
+		if (!/ENOSPC|EDQUOT|NoSpaceLeft|no space left/i.test(String(error))) throw error;
+		throw new Error("engine_disk_full: the disk has no room for the engine", { cause: error });
+	}
+}

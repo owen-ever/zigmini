@@ -1,0 +1,36 @@
+1798069301905 pid54045 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069304463 pid54045 run_inactive {"handoffEnded":true}
+1798069304480 pid54045 agent_settled_sent
+1798069304481 pid54045 agent_idle_sent
+1798069304481 pid54045 begin_close_first
+1798069304482 pid54045 park_claimed
+1798069306374 pid54454 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069308329 pid54454 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069310786 pid54454 run_inactive {"handoffEnded":true}
+1798069310814 pid54454 agent_settled_sent
+1798069310815 pid54454 agent_idle_sent
+1798069310815 pid54454 begin_close_first
+1798069310816 pid54454 park_claimed
+1798069312540 pid54708 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069314458 pid54708 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069317006 pid54708 run_inactive {"handoffEnded":true}
+1798069317034 pid54708 agent_settled_sent
+1798069317035 pid54708 agent_idle_sent
+1798069317035 pid54708 begin_close_first
+1798069317036 pid54708 park_claimed
+1798069317422 pid55080 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069319355 pid55080 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069321918 pid55080 run_inactive {"handoffEnded":true}
+1798069321946 pid55080 agent_settled_sent
+1798069321947 pid55080 agent_idle_sent
+1798069321947 pid55080 begin_close_first
+1798069321948 pid55080 park_claimed
+1798069322341 pid55288 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069324259 pid55288 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069326653 pid55288 run_inactive {"handoffEnded":true}
+1798069326681 pid55288 agent_settled_sent
+1798069326682 pid55288 agent_idle_sent
+1798069326682 pid55288 begin_close_first
+1798069326683 pid55288 park_claimed
+1798069327153 pid55675 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069329124 pid55675 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}

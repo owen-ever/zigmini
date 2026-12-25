@@ -22,14 +22,8 @@ type NativeApi = {
 
 /** Only the provider is scripted. Session, runner, input event and execute context are installed native code. */
 export async function nativeManagedCall(dist: string, root: string) {
-	const core = join(dist, "core");
-	const { createAgentSession } = await import(join(core, "sdk.js"));
-	const { DefaultResourceLoader } = await import(join(core, "resource-loader.js"));
-	const { SessionManager } = await import(join(core, "session-manager.js"));
-	const { SettingsManager } = await import(join(core, "settings-manager.js"));
-	const { ModelRuntime } = await import(join(core, "model-runtime.js"));
-	const { AuthStorage } = await import(join(core, "auth-storage.js"));
-	const { createAssistantMessageEventStream } = await import(Bun.resolveSync("@earendil-works/pi-ai", core));
+	const { createAgentSession, DefaultResourceLoader, SessionManager, SettingsManager, ModelRuntime, AuthStorage } = await import(join(dist, "index.js"));
+	const { createAssistantMessageEventStream } = await import(Bun.resolveSync("@earendil-works/pi-ai", dist));
 	const agentDir = join(root, "agent");
 	mkdirSync(agentDir, { recursive: true });
 	const secret = createSecretKey(randomBytes(32));
@@ -162,8 +156,7 @@ export async function nativeManagedCall(dist: string, root: string) {
 		}
 		expect(retiredErrorName).toBe("StaleExtensionContextError");
 		expect(networkAttempts).toBe(0);
-		return { sdk: "5.1.51-zgw.4", sdkSha256: createHash("sha256").update(readFileSync(join(core, "sdk.js"))).digest("hex"),
-			runnerSha256: createHash("sha256").update(readFileSync(join(core, "extensions/runner.js"))).digest("hex"),
+		return { sdkSha256: createHash("sha256").update(readFileSync(join(dist, "index.js"))).digest("hex"),
 			durableSessionId: binding.identity.durableSessionId, inputId: observations.inputId, toolCallId: observations.executeId,
 			sessionIncarnation: binding.identity.sessionIncarnation, logicalCallId: binding.identity.logicalCallId,
 			identitySources: { session: "native sessionManager", input: "native input event",

@@ -10,7 +10,7 @@ import type { CollaborationTool } from "./agent-collaboration.ts";
 import { AgentContentError, AgentContentFiles, lockFile, type ContentEntry, type ContentVersion } from "../../src/agent/file-core.ts";
 import { MEDIA_MAX_BYTES, sniffImage } from "../../src/media.ts";
 import { INSTALL_RULES_FILE, INSTALL_RULES_HEADING, packageRulesDrop, PACKAGE_RULES_FILE, PACKAGE_RULES_HEADING, readRulesFile } from "../../src/agent-rules.ts";
-import { applyRequestRules, loadRequestRules, type ProviderRequestEvent } from "../../src/agent-request-rules.ts";
+import { applyRequestRules, loadRequestRules, type ProviderRequestEvent, TurnInstructions } from "../../src/agent-request-rules.ts";
 import { loadEngineSdk } from "../../src/engine/index.ts";
 import { validateAgentFields } from "../../src/agent/definition.ts";
 import { runtimeHome, runtimePaths } from "../../src/runtime/paths.ts";
@@ -27,12 +27,14 @@ import type { ToolDescriptor } from "../../src/agent/tool-permission-types.ts";
 import { ASIDE_DESCRIPTION, ASIDE_PARAMETERS, ASIDE_TOOL, asideAccount, asideExecutor, asidePermits, heldOperation } from "./agent-aside-tool.ts";
 import { registerToolRequest, signedToolContext, TOOL_REQUEST_RULES, TOOL_REQUEST_TOOLS } from "./agent-tool-request.ts";
 import { agentNamePrompt, agentNicknamePrompt, readAgentPromptName, readPromptProfile, type PromptProfile } from "../../src/profile-prompt.ts";
+import { gatewayUrl } from "../../src/runtime/gateway-url.ts";
 import { registerOwnedExecution } from "../../src/engine/owned-execution.ts";
 import { makeWorkspace, resolveWorkspace, UNBOUND, WORKSPACE_ENTRY, workspaceParts, workspacePath, workspaceWriteDenial, type WorkspaceBinding } from "./agent-skill-workspace.ts";
 import { skillRequirement, type SkillRequirement, unapprovedSdkRoots } from "../../src/agent/skill-requirements.ts";
 
 type Entry = { readonly type: string; readonly customType?: string; readonly data?: Record<string, unknown> };
-type Context = { readonly cwd: string; readonly sessionManager: { getSessionId(): string; getEntries?(): readonly Entry[] }; readonly model?: unknown; readonly thinkingLevel?: string; readonly ui: {
+// Engine 5.1.188 reads entries asynchronously, 5.1.79 synchronously (work 0d5f1d7d): every read is awaited.
+type Context = { readonly cwd: string; getSystemPrompt(): string; readonly sessionManager: { getSessionId(): string; getEntries?(): readonly Entry[] | Promise<readonly Entry[]> }; readonly model?: unknown; readonly thinkingLevel?: string; readonly ui: {
 	notify(message: string, level: "warning"): void;
 	select(title: string, options: string[], opts?: { toolCallId?: string }): Promise<string | undefined>;
 } };
@@ -653,11 +655,11 @@ export class KnowledgeLock {
  * card. The reply run of a request the owner started (an activation with no request to execute, as the request tool's
  * `request_forbidden` check reads it) continues the owner's own work, so its card is the owner card.
  */
-export function collaborationToolCard(control: { isPeer(): boolean; observeClientInput(): void;
-	capture(): { readonly identity: { readonly activationId: string | null }; readonly requestId: string | null } } | undefined): { activationId: string; requestId: string } | null {
+export async function collaborationToolCard(control: { isPeer(): boolean; observeClientInput(): Promise<void>;
+	capture(): { readonly identity: { readonly activationId: string | null }; readonly requestId: string | null } } | undefined): Promise<{ activationId: string; requestId: string } | null> {
 	if (!control?.isPeer()) return null;
 	// An engine-held call never reached the tool_call hook, so its consumed input is proven here.
-	control.observeClientInput();
+	await control.observeClientInput();
 	const { identity, requestId } = control.capture();
 	if (identity.activationId !== null && requestId === null) return null;
 	if (identity.activationId === null || requestId === null) throw new CollaborationExtensionError("binding_missing");
@@ -681,7 +683,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 			if (typeof params.query !== "string" || params.query === "") throw new Error("agent_history_query_required");
 			const limit = typeof params.limit === "number" && Number.isInteger(params.limit) ? Math.min(Math.max(params.limit, 1), HISTORY_LIMIT) : 20;
 			const token = readFileSync(runtimePaths().omoTokenFile, "utf8").trim();
-			const base = process.env.ZGW_WORK_URL ?? `http://127.0.0.1:${process.env.ZGW_PORT ?? "8700"}`;
+			const base = gatewayUrl();
 			const url = new URL("/internal/agent-history", base);
 			// The agent id comes from the session context, never from the model's arguments.
 			url.search = new URLSearchParams({ agent: id, query: params.query, limit: String(limit) }).toString();
@@ -711,11 +713,11 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	let grantedTools: { open: string; revision: number; pushed: readonly string[] } = { open: "", revision: -1, pushed: [] };
 	// The Hub rotates this session's /internal/agent-tools secret on every open (zgw.agent_tool_bind).
 	const toolBinding = installAgentToolBinding(pi as unknown as AgentToolBindExtension);
-	const gatewayBase = () => process.env.ZGW_WORK_URL ?? `http://127.0.0.1:${process.env.ZGW_PORT ?? "8700"}`;
+	const gatewayBase = () => gatewayUrl();
 	// Signed /internal/agent-tools call for one tool call; the identity comes from the Hub bind, never from the model.
-	const gateway = (route: AgentToolRoute, toolCallId: string, body: unknown): Promise<unknown> => {
-		const peer = route === "request" ? collaborationToolCard(collaboration) : null;
-		const context = signedToolContext(toolBinding, toolCallId, peer?.activationId ?? null);
+	const gateway = async (route: AgentToolRoute, toolCallId: string, body: unknown): Promise<unknown> => {
+		const peer = route === "request" ? await collaborationToolCard(collaboration) : null;
+		const context = await signedToolContext(toolBinding, toolCallId, peer?.activationId ?? null);
 		if (!context) throw new Error("agent_tool_unbound");
 		return agentToolGatewayClient({ context: () => context, base: gatewayBase(),
 			token: () => readFileSync(runtimePaths().omoTokenFile, "utf8").trim() })
@@ -869,8 +871,9 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	pi.on("tool_execution_end", async (event, ctx) => {
 		const held = heldOperation(event);
 		if (!held || requested.has(held.operationId)) return;
-		const entry = ctx.sessionManager.getEntries?.().find((e) => e.type === "custom" && e.customType === "agent_tool_operation" && e.data?.operationId === held.operationId);
-		if (!entry?.data || typeof entry.data.toolName !== "string") return;
+		const entry = (await ctx.sessionManager.getEntries?.())?.find((e) => e.type === "custom" && e.customType === "agent_tool_operation" && e.data?.operationId === held.operationId);
+		// The read awaits: a second end of the same operation may have asked meanwhile.
+		if (!entry?.data || typeof entry.data.toolName !== "string" || requested.has(held.operationId)) return;
 		requested.add(held.operationId);
 		const card = cardRequest(entry.data.toolName, entry.data.input, entry.data.identity);
 		if ("refused" in card) {
@@ -889,7 +892,8 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	let skillManifest: SkillManifest | null = null;
 	// Todo 19: this application's skill workspace and the session entries its binding is restored from.
 	let workspace: WorkspaceBinding = UNBOUND, workspaceIssued = false;
-	let sessionEntries: () => readonly Entry[] = () => [];
+	// Work 0d5f1d7d: the recorded workspace bindings, read once in session_start (the engine reads entries asynchronously).
+	let workspaceEntries: Entry[] = [];
 	let fingerprint: string | null = null, lastPrompt: string | null = null;
 	// PV-12: the model and thinking level the application started with; the fingerprint also covers the prompt and the bound manifest.
 	let fingerprintBase: { readonly model: unknown; readonly thinking: unknown } = { model: undefined, thinking: undefined };
@@ -1006,7 +1010,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		workspaceIssued = true;
 		workspace = UNBOUND;
 		if (skillManifest === null || skillManifest.bindings.size === 0) return;
-		const { binding, fresh } = resolveWorkspace(sessionEntries(), skillManifest.digest);
+		const { binding, fresh } = resolveWorkspace(workspaceEntries, skillManifest.digest);
 		if (binding.state === "changed") {
 			workspace = binding;
 			warn("skill_workspace_changed");
@@ -1017,7 +1021,11 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 			return;
 		}
 		workspace = binding;
-		if (fresh) pi.appendEntry(WORKSPACE_ENTRY, { runId: binding.runId, manifest: binding.manifest });
+		if (fresh) {
+			const data = { runId: binding.runId, manifest: binding.manifest };
+			pi.appendEntry(WORKSPACE_ENTRY, data);
+			workspaceEntries.push({ type: "custom", customType: WORKSPACE_ENTRY, data });
+		}
 	};
 	const skillStatus = (name: string): SkillState => {
 		const registrations = commandSkills();
@@ -1208,13 +1216,14 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		dropSkills();
 		workspace = UNBOUND;
 		workspaceIssued = false;
-		sessionEntries = () => ctx.sessionManager.getEntries?.() ?? [];
+		workspaceEntries = [];
 		fingerprint = null;
 		lastPrompt = null;
 		// Until this application binds its manifest the engine holds an empty one: no skill expands and no skill MCP server registers.
 		pi.events.emit(SKILL_BINDING_EVENT, skillBinding(null, ctx.sessionManager.getSessionId()));
+		workspaceEntries = (await ctx.sessionManager.getEntries?.() ?? []).filter((entry) => entry.type === "custom" && entry.customType === WORKSPACE_ENTRY);
 		const token = readFileSync(runtimePaths().omoTokenFile, "utf8").trim();
-		const base = process.env.ZGW_WORK_URL ?? `http://127.0.0.1:${process.env.ZGW_PORT ?? "8700"}`;
+		const base = gatewayUrl();
 		const response = await fetch(new URL(`/internal/agent/${encodeURIComponent(id)}`, base), {
 			headers: { authorization: `Bearer ${token}` }, redirect: "error", signal: AbortSignal.timeout(5_000),
 		});
@@ -1325,11 +1334,13 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		asideRegistry = new AsideTargetRegistry();
 		await ending?.shutdown("session_shutdown");
 	});
-	pi.on("agent_settled", () => { collaboration?.settle(); });
+	pi.on("agent_settled", () => collaboration?.settle());
 	const requestRules = loadRequestRules();
-	pi.on("before_provider_request", (event) => applyRequestRules(event, requestRules));
+	const instructions = new TurnInstructions();
+	pi.on("before_provider_request", (event, ctx) => applyRequestRules({ ...event, payload: instructions.apply(event, () => ctx.getSystemPrompt()) }, requestRules));
 	let profile: PromptProfile = { nickname: undefined, agentName: "" };
 	pi.on("before_agent_start", async (event) => {
+		const made = instructions.begin();
 		if (!ready) throw new Error("agent_not_ready");
 		if (collaboration?.isPeer()) userInput = false;
 		[profile, agentName] = await Promise.all([readPromptProfile(profile), readAgentPromptName(id, agentName)]);
@@ -1358,7 +1369,9 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		const reminder = writes && remind === kstDate(now()) ? dailyReminder(remind) : "";
 		remind = undefined;
 		// The nickname line is the agent variant: the role instructions in `prompt` may set another form of address (todo 9).
-		return { systemPrompt: [base, prompt, TOOL_REQUEST_RULES, selected, files, agentNamePrompt(agentName), agentNicknamePrompt(profile.nickname), reminder].filter(Boolean).join("\n\n") };
+		const added = [prompt, TOOL_REQUEST_RULES, selected, files, agentNamePrompt(agentName), agentNicknamePrompt(profile.nickname), reminder].filter(Boolean).join("\n\n");
+		made(added);
+		return { systemPrompt: [base, added].filter(Boolean).join("\n\n") };
 	});
 	pi.on("input", (event) => {
 		if (!ready) { warn("agent_not_ready"); return { action: "handled" }; }
@@ -1379,7 +1392,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	pi.on("tool_call", async (event, ctx) => {
 		if (!ready || !activeTools().includes(event.toolName)) return blocked(suspended.has(event.toolName) ? "tool_changed" : "agent_tool_not_allowed");
 		try {
-			if (collaboration?.isPeer()) collaboration.observeClientInput();
+			if (collaboration?.isPeer()) await collaboration.observeClientInput();
 			if (!COLLABORATION_TOOLS.includes(event.toolName)) collaboration?.assertGeneralTool();
 		}
 		catch (error) { if (error instanceof CollaborationExtensionError) return blocked(error.code); throw error; }

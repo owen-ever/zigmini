@@ -1,5 +1,5 @@
 export type Role = "reconcile" | "gc";
-export type Trigger = "start" | "update_end" | "web_open" | "doctor" | "work_event";
+export type Trigger = "start" | "update_end" | "web_open" | "doctor" | "work_event" | "daemon_look";
 export type Confirmation = "auto" | "operator" | "operator_via_main";
 export type Reversibility = "trash" | "state_reopen" | "process_none" | "irreversible";
 export interface Candidate { id: string; collector: string; target: string; reason: string; ageMs: number | null; bytes: number | null; details?: Record<string, unknown> }

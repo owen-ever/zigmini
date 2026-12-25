@@ -4,6 +4,10 @@ import { existsSync, lstatSync, mkdtempSync, readFileSync, rmSync, statSync } fr
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SUPPORTED_PLATFORMS } from "../src/runtime/platform.ts";
+import { ENGINE_NAME, engineVersions } from "../src/engine/artifact.ts";
+import { type ArtifactSource, artifactSource } from "../src/engine/artifact-install.ts";
+import { engineBuildId } from "../src/engine/build-id.ts";
+import { manifestOf } from "../src/engine/install.ts";
 
 /** Package shape rules for the public `zigmini` npm package (plan npm-distribution, Todo 4). Nothing here publishes. */
 
@@ -84,6 +88,23 @@ export const AGENT_TOOL_RUNTIME_FILES: readonly string[] = [
 ];
 export const ENGINE_PATCH_DIR = "host/omo-check/patches";
 
+export interface EnginePin {
+	/** The version of the npm package. */
+	readonly version: string;
+	/** The name of the engine file. */
+	readonly file: string;
+	readonly source: ArtifactSource;
+}
+
+/** The engine the gateway pins, or null when the pin is an engine that is patched after its download (no file of our own). */
+export function enginePin(root: string): EnginePin | null {
+	const { omo } = JSON.parse(readFileSync(join(root, "src/engine/compat.json"), "utf8")) as { omo: string };
+	const manifest = JSON.parse(readFileSync(join(root, ENGINE_PATCH_DIR, `omo-${omo}-gateway-port.manifest.json`), "utf8")) as
+		{ readonly revision: number; readonly upstream: { readonly omo: string; readonly senpi: string }; readonly artifact?: unknown };
+	if (manifest.artifact === undefined) return null;
+	return { version: engineVersions(manifest.upstream, manifest.revision).omo, file: `${ENGINE_NAME}-${engineBuildId(omo, manifest.revision)}.tar.gz`, source: artifactSource(manifest.artifact) };
+}
+
 /** Package paths the installer needs to build the pinned engine: its manifest and every patch the manifest lists. */
 export function enginePatchFiles(version: string, patches: readonly string[]): string[] {
 	if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error("engine_pin_invalid");
@@ -91,11 +112,17 @@ export function enginePatchFiles(version: string, patches: readonly string[]): s
 	return [`omo-${version}-gateway-port.manifest.json`, ...patches].map((name) => `${ENGINE_PATCH_DIR}/${name}`);
 }
 
-/** Runtime files plus the pinned engine's patch set, read from a source tree (the repository or a staged copy). */
+/** Runtime files plus what the installer needs for the pinned engine, read from a source tree (the repository or a staged copy). */
 export function readEnginePackageFiles(root: string): string[] {
 	const pin = JSON.parse(readFileSync(join(root, "src/engine/compat.json"), "utf8")) as { omo?: unknown };
 	if (typeof pin.omo !== "string") throw new Error("engine_pin_invalid");
-	const manifest = JSON.parse(readFileSync(join(root, ENGINE_PATCH_DIR, `omo-${pin.omo}-gateway-port.manifest.json`), "utf8")) as { patches?: unknown };
+	const name = `omo-${pin.omo}-gateway-port.manifest.json`;
+	const manifest = JSON.parse(readFileSync(join(root, ENGINE_PATCH_DIR, name), "utf8")) as { patches?: unknown; artifact?: unknown };
+	if (manifest.artifact !== undefined) {
+		// An engine zigmini builds has no patch files to ship. The installer's own reader refuses a broken manifest.
+		manifestOf(pin.omo, join(root, ENGINE_PATCH_DIR));
+		return [...AGENT_TOOL_RUNTIME_FILES, `${ENGINE_PATCH_DIR}/${name}`];
+	}
 	if (!Array.isArray(manifest.patches)) throw new Error("engine_manifest_invalid");
 	return [...AGENT_TOOL_RUNTIME_FILES, ...enginePatchFiles(pin.omo, manifest.patches)];
 }

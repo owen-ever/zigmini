@@ -1,0 +1,85 @@
+LAB_BEFORE 00:28:18 disk_free_gib=58 fseventsd_mb=10
+LAB_PROD_BEFORE 39366 Wed Dec 23 21:58:55 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.zigmini/generations/3.0.2-beta-82cde4045f7f/host/omo-bridge/bridge.ts
+LAB_PROD_BEFORE 39507 Wed Dec 23 21:59:01 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.bun/install/global/node_modules/zigmini/src/main.ts
+LAB_ENV launchctl=/private/tmp/z704/bin/launchctl zigmini=/private/tmp/z704/bin/zigmini bun=/opt/homebrew/bin/bun tmp=/private/tmp/z704/tmp prefix=unset zhome=unset port=unset
+CONTRACT_ENGINE $DARWIN_DIR/C/zgw-contract-engine/5.1.79-14e1044fef147f11/omo/5.1.79-zgw.24/node_modules/.bin/omo
+BG704_ENV {"HOME":"/private/tmp/z704/tmp/zgw-contract-npAajl/home","ZIGMINI_HOME":"/private/tmp/z704/tmp/zgw-contract-npAajl/gateway-home","prefix":"zgw-test-704","ports":[57566,57567,57569],"launchctl":"/private/tmp/z704/bin/launchctl","zigmini":"/private/tmp/z704/bin/zigmini"}
+(pass) a command goes on through two updates in a row, and the work's kill_bash ends it on the third engine [28322.48ms]
+BG704_ENV {"HOME":"/private/tmp/z704/tmp/zgw-contract-qHn9qm/home","ZIGMINI_HOME":"/private/tmp/z704/tmp/zgw-contract-qHn9qm/gateway-home","prefix":"zgw-test-704","ports":[57646,57647,57649],"launchctl":"/private/tmp/z704/bin/launchctl","zigmini":"/private/tmp/z704/bin/zigmini"}
+(pass) the operator's Stop on the new engine ends a command that the old engine started [24888.19ms]
+BG704_ENV {"HOME":"/private/tmp/z704/tmp/zgw-contract-5tA0T6/home","ZIGMINI_HOME":"/private/tmp/z704/tmp/zgw-contract-5tA0T6/gateway-home","prefix":"zgw-test-704","ports":[57704,57705,57707],"launchctl":"/private/tmp/z704/bin/launchctl","zigmini":"/private/tmp/z704/bin/zigmini"}
+(pass) the end of the bridge ends the command and its keeper [22596.52ms]
+BG704_ENV {"HOME":"/private/tmp/z704/tmp/zgw-contract-qB6QGH/home","ZIGMINI_HOME":"/private/tmp/z704/tmp/zgw-contract-qB6QGH/gateway-home","prefix":"zgw-test-704","ports":[57784,57785,57787],"launchctl":"/private/tmp/z704/bin/launchctl","zigmini":"/private/tmp/z704/bin/zigmini"}
+BG704_STEPS {"rounds":[{"moment":"while the answer is written","step":6,"at":5,"moved":"yes","movedMs":925,"went":"yes","wentMs":2875,"result":"promoted"},{"moment":"while a cell runs","step":15,"at":15,"moved":"yes","movedMs":1059,"went":"yes","wentMs":4600,"result":"promoted"},{"moment":"between two steps","step":29,"at":25,"moved":"yes","movedMs":562,"went":"yes","wentMs":1107,"result":"promoted"},{"moment":"while the answer is written","step":31,"at":30,"moved":"yes","movedMs":817,"went":"yes","wentMs":1323,"result":"promoted"},{"moment":"while a cell runs","step":36,"at":36,"moved":"yes",
+(pass) a running turn moves at its next step on every one of six updates in a row, and every step runs exactly once [77225.44ms]
+BG704_ENV {"HOME":"/private/tmp/z704/tmp/zgw-contract-5b8fn7/home","ZIGMINI_HOME":"/private/tmp/z704/tmp/zgw-contract-5b8fn7/gateway-home","prefix":"zgw-test-704","ports":[58038,58039,58041],"launchctl":"/private/tmp/z704/bin/launchctl","zigmini":"/private/tmp/z704/bin/zigmini"}
+(pass) main moves first in the middle of its own turn and goes on by itself; the work follows only after main answered [46416.39ms]
+BG704_ENV {"HOME":"/private/tmp/z704/tmp/zgw-contract-DGY5XU/home","ZIGMINI_HOME":"/private/tmp/z704/tmp/zgw-contract-DGY5XU/gateway-home","prefix":"zgw-test-704","ports":[58606,58607,58609],"launchctl":"/private/tmp/z704/bin/launchctl","zigmini":"/private/tmp/z704/bin/zigmini"}
+(pass) when main does not work on the new engine, the running work stays on the old one and main comes back [47111.90ms]
+BG704_ENV {"HOME":"/private/tmp/z704/tmp/zgw-contract-BHt3Bt/home","ZIGMINI_HOME":"/private/tmp/z704/tmp/zgw-contract-BHt3Bt/gateway-home","prefix":"zgw-test-704","ports":[59141,59142,59144],"launchctl":"/private/tmp/z704/bin/launchctl","zigmini":"/private/tmp/z704/bin/zigmini"}
+(pass) a step longer than the limit is cut, and the work is told what was cut and goes on without repeating a step [33424.90ms]
+BG704_ENV {"HOME":"/private/tmp/z704/tmp/zgw-contract-lKlEkf/home","ZIGMINI_HOME":"/private/tmp/z704/tmp/zgw-contract-lKlEkf/gateway-home","prefix":"zgw-test-704","ports":[59296,59297,59299],"launchctl":"/private/tmp/z704/bin/launchctl","zigmini":"/private/tmp/z704/bin/zigmini"}
+(pass) a work that waits for a tool permission moves only after the answer, and the tool runs once [18700.34ms]
+BG704_ENV {"HOME":"/private/tmp/z704/tmp/zgw-contract-nr7D0k/home","ZIGMINI_HOME":"/private/tmp/z704/tmp/zgw-contract-nr7D0k/gateway-home","prefix":"zgw-test-704","ports":[59338,59339,59341],"launchctl":"/private/tmp/z704/bin/launchctl","zigmini":"/private/tmp/z704/bin/zigmini"}
+(pass) a permission card still open at the limit is replaced by one answerable card, and the tool runs once after the answer [25415.26ms]
+BG704_ENV {"HOME":"/private/tmp/z704/tmp/zgw-contract-SPbz3j/home","ZIGMINI_HOME":"/private/tmp/z704/tmp/zgw-contract-SPbz3j/gateway-home","prefix":"zgw-test-704","ports":[59384,59385,59387],"launchctl":"/private/tmp/z704/bin/launchctl","zigmini":"/private/tmp/z704/bin/zigmini"}
+(pass) a message to main during its move is answered exactly once, and a stopped work stays stopped [29734.43ms]
+BG704_ENV {"HOME":"/private/tmp/z704/tmp/zgw-contract-H2TNsT/home","ZIGMINI_HOME":"/private/tmp/z704/tmp/zgw-contract-H2TNsT/gateway-home","prefix":"zgw-test-704","ports":[59424,59425,59427],"launchctl":"/private/tmp/z704/bin/launchctl","zigmini":"/private/tmp/z704/bin/zigmini"}
+(pass) a main that is compacting before the update finishes the compaction, moves and answers [23427.82ms]
+BG704_ENV {"HOME":"/private/tmp/z704/tmp/zgw-contract-xvlRqx/home","ZIGMINI_HOME":"/private/tmp/z704/tmp/zgw-contract-xvlRqx/gateway-home","prefix":"zgw-test-704","ports":[59478,59479,59481],"launchctl":"/private/tmp/z704/bin/launchctl","zigmini":"/private/tmp/z704/bin/zigmini"}
+(pass) a work whose turn is compacting when the update asks finishes the compaction and goes on without repeating a step [30148.65ms]
+BG704_ENV {"HOME":"/private/tmp/z704/tmp/zgw-contract-Oz6BkO/home","ZIGMINI_HOME":"/private/tmp/z704/tmp/zgw-contract-Oz6BkO/gateway-home","prefix":"zgw-test-704","ports":[59819,59820,59822],"launchctl":"/private/tmp/z704/bin/launchctl","zigmini":"/private/tmp/z704/bin/zigmini"}
+(pass) every work that still answers on the old engine can report there while it drains [34980.07ms]
+BG704_ENV {"HOME":"/private/tmp/z704/tmp/zgw-contract-UphlA4/home","ZIGMINI_HOME":"/private/tmp/z704/tmp/zgw-contract-UphlA4/gateway-home","prefix":"zgw-test-704","ports":[59898,59899,59901],"launchctl":"/private/tmp/z704/bin/launchctl","zigmini":"/private/tmp/z704/bin/zigmini"}
+(pass) background work of an ended turn survives an update, and the work goes on by itself [25240.13ms]
+BG704_ENV {"HOME":"/private/tmp/z704/tmp/zgw-contract-qpXMBu/home","ZIGMINI_HOME":"/private/tmp/z704/tmp/zgw-contract-qpXMBu/gateway-home","prefix":"zgw-test-704","ports":[59953,59954,59956],"launchctl":"/private/tmp/z704/bin/launchctl","zigmini":"/private/tmp/z704/bin/zigmini"}
+(pass) a turn that the overlap deadline ends goes on on the new engine, told what was cut [26369.82ms]
+BG704_ENV {"HOME":"/private/tmp/z704/tmp/zgw-contract-bJxZn8/home","ZIGMINI_HOME":"/private/tmp/z704/tmp/zgw-contract-bJxZn8/gateway-home","prefix":"zgw-test-704","ports":[60019,60020,60022],"launchctl":"/private/tmp/z704/bin/launchctl","zigmini":"/private/tmp/z704/bin/zigmini"}
+(pass) a work that only watches opens on the new engine at once, and its watch starts again and wakes it [27905.79ms]
+HANDOFF448 {"mode":{"neverStopped":true},"rows":[{"status":"completed","paused":false,"delivered":true,"send":"Revived"}]}
+(pass) seq1 a child of a parent that was never stopped runs on through the handoff [29977.00ms]
+HANDOFF448 {"mode":{},"rows":[{"status":"completed","paused":false,"delivered":true,"send":"Revived"}]}
+(pass) seq1p a resumed child that compacts first is not left paused [39277.47ms]
+HANDOFF448 {"mode":{"secondOpen":true},"rows":[{"status":"completed","paused":false,"delivered":true,"send":"Revived"}]}
+(pass) seq2 nor when the parent is opened again while the child compacts [43827.80ms]
+HANDOFF448 {"mode":{"compactFirst":true},"rows":[{"status":"completed","paused":false,"delivered":true,"send":"Revived"}]}
+(pass) seq3 nor when the child already compacted before the handoff [40868.35ms]
+HANDOFF448 {"mode":{"children":["low","high"]},"rows":[{"status":"completed","paused":false,"delivered":true,"send":"Revived"},{"status":"completed","paused":false,"delivered":true,"send":"Revived"}]}
+(pass) seq4 nor next to a child below the threshold [34034.52ms]
+HANDOFF448 the host lived 4158 ms after the child's last answer
+(pass) the cleanup after an update spares a task host whose child works [50449.84ms]
+(pass) a session the new engine host reopened without a connection asks one structured question, like a fresh session [18326.24ms]
+(pass) main rotates after a stale parked record let the next slot a host reopen it once slot b released it [30516.65ms]
+(pass) a session the successor reopened with no connection is gone after its owner's one close_session [14603.18ms]
+(pass) a session parks on the draining generation and reopens on the promoted one with the same file; a running turn is not cut [17522.77ms]
+(pass) native handoff parks a required wait and restores that call exactly once [17170.18ms]
+(pass) schema update environment excludes inherited production and native ownership controls [0.08ms]
+(pass) schema update proof rejects ready-only and each missing behavioral assertion [0.06ms]
+(pass) durable registration proof reads the owned WAL copy and preserves its source bytes [43.37ms]
+(pass) durable registration proof refuses absent incarnation, stale host, wrong kind and non-owned agent [7.93ms]
+(pass) owned service manager refuses production labels and paths without launching them [1.54ms]
+(pass) PATH service command runs a fake HTTP provider and drains its real child without launchd [149.66ms]
+(pass) failed explicit package input writes a failure and removes its owned synthetic root [289.52ms]
+(skip) packaged beta7 live-old/schema10 update preserves real registered state and completes
+(pass) bug 118: a restarted gateway waits out the previous OMO host's session claim instead of failing the turn [15382.88ms]
+(pass) an update's bridge and gateway restart keeps the conversation and finishes the interrupted work [17910.34ms]
+(pass) optional work questions closed by an update handoff stay answerable; a JSON-string recheck report replaces its question [24512.74ms]
+RESUME459_EVIDENCE {"mode":"repause","executionMode":"process","steps":["run Resume","child summary request held","second Stop","held summary request aborted by the second Stop","second run Resume"],"firstResume":{"resumed":true,"pauseSeq":2,"turnStarted":true,"deliveredNotices":0,"deliveredHeldInputs":0},"secondStopHolds":["session_hold:3","run_fence:task:st_01a2a392"],"secondResume":{"resumed":true,"pauseSeq":4,"turnStarted":true,"deliveredNotices":0,"deliveredHeldInputs":0},"releasedBySecondResume":[["session_hold:1","run_fence:task:st_01a2a392"],["session_hold:3","run_fence:task:st_01a2a39
+(pass) 459 a second Resume right after a second Stop releases the new holds and the child returns its result [20786.51ms]
+RESUME459_EVIDENCE {"mode":"repause-late","executionMode":"process","steps":["run Resume","child summary request held","second Stop","held summary request aborted by the second Stop","parent's first resume turn settled","second run Resume"],"firstResume":{"resumed":true,"pauseSeq":2,"turnStarted":true,"deliveredNotices":0,"deliveredHeldInputs":0},"secondStopHolds":["session_hold:3","run_fence:task:st_01a2a392"],"secondResume":{"resumed":true,"pauseSeq":4,"turnStarted":true,"deliveredNotices":0,"deliveredHeldInputs":0},"releasedBySecondResume":[["session_hold:1","run_fence:task:st_01a2a392"],["
+(pass) 459 a second Resume after the parent's first resume turn settled still returns the child's result [22940.89ms]
+RESUME459_EVIDENCE {"mode":"compaction","executionMode":"process","steps":["run Resume","child summary request held"],"firstResume":{"resumed":true,"pauseSeq":2,"turnStarted":true,"deliveredNotices":0,"deliveredHeldInputs":0},"statuses":["pending","running","running","running","paused","running","running","completed"],"send":{"kind":"revived","task_id":"st_01a2a393","run_epoch":1}}
+(pass) 459 a run Resume whose child turn waits behind a compaction still returns the child's result [28688.43ms]
+RESUME459_EVIDENCE {"mode":"plain","executionMode":"process","steps":["run Resume"],"firstResume":{"resumed":true,"pauseSeq":2,"turnStarted":true,"deliveredNotices":0,"deliveredHeldInputs":0},"statuses":["pending","running","running","running","paused","running","running","completed"],"send":{"kind":"revived","task_id":"st_01a2a393","run_epoch":1}}
+(pass) 459 a plain run Resume still unpauses the child and returns its result [19137.94ms]
+RESUME459_EVIDENCE {"mode":"child-stop","participant":"held_by_user","stopped":"session_hold:2","released":["inherited_hold"]}
+(pass) 448 a person's Stop on the paused child outlives the parent's Resume [25701.36ms]
+(skip) packaged beta7 live-old/schema10 update preserves real registered state and completes
+ 42 pass
+ 1 skip
+ 0 fail
+Ran 43 tests across 12 files. [1034.16s]
+LAB_PROD_AFTER 39366 Wed Dec 23 21:58:55 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.zigmini/generations/3.0.2-beta-82cde4045f7f/host/omo-bridge/bridge.ts
+LAB_PROD_AFTER 39507 Wed Dec 23 21:59:01 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.bun/install/global/node_modules/zigmini/src/main.ts
+LAB_AFTER 00:45:37 disk_free_gib=58 fseventsd_mb=11 stub_calls=25
+LAB_END exit=0

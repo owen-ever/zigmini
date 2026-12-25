@@ -9,6 +9,8 @@
 // publish it checks the registry's own metadata the same way. npm accepting the publish and the registry showing the
 // version are two steps (bug 444): when the registry does not show the version within the wait, the run ends with exit
 // code 3, and --verify-published repeats only this after-publish check later, without publishing again.
+// With --engine it publishes the engine package that scripts/engine-pack.ts wrote, with the same metadata checks. That package has no
+// install and update check of its own: the check of the gateway installs the engine from its addresses, so the engine goes first.
 // Exit codes: 0 checks passed (and published with --publish), 1 a check failed or npm refused the publish, 2 usage error,
 // 3 published (or, with --verify-published, checked) but the registry did not show the version within the wait.
 import { createHash } from "node:crypto";
@@ -19,6 +21,8 @@ import { loadPrivateSet } from "../src/security/repo-scan.ts";
 import { findPrivate, tildeHome, type PrivateSet } from "../src/security/terms.ts";
 import { resolveBaselineSource } from "../src/security/baseline.ts";
 import type { Env } from "../src/runtime/paths.ts";
+import { ENGINE_NAME } from "../src/engine/artifact.ts";
+import { enginePin } from "./package-shape.ts";
 
 export const PACKAGE_NAME = "zigmini";
 export const PACK_DIR = "dist/release";
@@ -41,7 +45,17 @@ export type Exec = (cmd: readonly string[], cwd: string, env?: Readonly<Record<s
 /** Kill limit of one command (tar or npm publish). */
 export const COMMAND_LIMIT_MS = 10 * 60_000;
 export interface Capture { readonly registry: string; readonly documents: readonly Record<string, unknown>[]; stop(): void }
-export interface Options { readonly publish: boolean; readonly otp: string | null; readonly verifyPublished: boolean }
+export interface Options { readonly publish: boolean; readonly otp: string | null; readonly verifyPublished: boolean; readonly engine?: boolean }
+/** What a run publishes: the gateway, or the engine package it installs. */
+interface Subject {
+	readonly name: string;
+	readonly version: string;
+	/** Its folder below EVIDENCE_DIR. */
+	readonly evidence: string;
+	readonly packCommand: string;
+	readonly flag: string;
+	readonly installGate: boolean;
+}
 export interface Problem { readonly rule: string; readonly where: string }
 /** Improvement 393: the result of the pre-publish install and update check of one tarball. */
 export interface GateResult { readonly ok: boolean; readonly evidence: string; readonly problems: readonly string[] }
@@ -71,10 +85,12 @@ export function parseArgs(argv: readonly string[]): Options | string {
 	let publish = false;
 	let otp: string | null = null;
 	let verifyPublished = false;
+	let engine = false;
 	for (let i = 0; i < argv.length; i++) {
 		const arg = argv[i];
 		if (arg === "--publish") publish = true;
 		else if (arg === "--verify-published") verifyPublished = true;
+		else if (arg === "--engine") engine = true;
 		else if (arg === "--otp") {
 			const value = argv[++i];
 			if (value === undefined || !/^\d{6,8}$/.test(value)) return "--otp 에는 6~8자리 숫자 코드가 필요합니다";
@@ -83,7 +99,7 @@ export function parseArgs(argv: readonly string[]): Options | string {
 	}
 	if (otp !== null && !publish) return "--otp 는 --publish 와 함께만 씁니다";
 	if (verifyPublished && publish) return "--verify-published 는 발행 뒤 검사만 합니다. --publish 와 함께 쓰지 않습니다";
-	return { publish, otp, verifyPublished };
+	return { publish, otp, verifyPublished, ...(engine ? { engine } : {}) };
 }
 
 export function sha256(bytes: Uint8Array): string {
@@ -172,11 +188,11 @@ function lines(problems: readonly Problem[]): string[] {
  * Reads the published version until the registry shows it, then checks its metadata and `dist.shasum` (bug 444: a 404 or
  * a failed read only means "not shown yet"; the result says which one came last and how long it waited by the clock).
  */
-export async function checkRegistry(deps: Deps, version: string, bytes: Uint8Array, set: PrivateSet): Promise<RegistryCheck> {
+export async function checkRegistry(deps: Deps, version: string, bytes: Uint8Array, set: PrivateSet, name: string = PACKAGE_NAME): Promise<RegistryCheck> {
 	const started = deps.now().getTime();
 	let lastStatus: number | "fetch_error" = "fetch_error";
 	for (let tries = 1; tries <= REGISTRY_TRIES; tries++) {
-		const response = await deps.fetchVersion(PACKAGE_NAME, version).catch(() => null);
+		const response = await deps.fetchVersion(name, version).catch(() => null);
 		if (response?.status === 200) {
 			const problems = manifestProblems(response.body, version, set);
 			const dist = record(response.body) && record(response.body.dist) ? response.body.dist : {};
@@ -189,6 +205,15 @@ export async function checkRegistry(deps: Deps, version: string, bytes: Uint8Arr
 	return { state: "pending", tries: REGISTRY_TRIES, waitedMs: deps.now().getTime() - started, lastStatus, problems: [] };
 }
 
+function subjectOf(root: string, engine: boolean): Subject | null {
+	if (!engine) {
+		const version = String((JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { version?: unknown }).version);
+		return { name: PACKAGE_NAME, version, evidence: version, packCommand: "bun scripts/release-pack.ts", flag: "", installGate: true };
+	}
+	const pin = enginePin(root);
+	return pin && { name: ENGINE_NAME, version: pin.version, evidence: `${ENGINE_NAME}-${pin.version}`, packCommand: "bun scripts/engine-pack.ts <engine file>", flag: "--engine ", installGate: false };
+}
+
 export async function releasePublish(deps: Deps, options: Options): Promise<number> {
 	const { root, exec, out, err } = deps;
 	const fail = (items: readonly string[]): number => {
@@ -198,12 +223,14 @@ export async function releasePublish(deps: Deps, options: Options): Promise<numb
 	const set = deps.privateSet;
 	if (set === null) return fail(["private_list_missing: 게이트웨이 기준(~/.zigmini/secrets/security-baseline.json 또는 ZGW_SECURITY_BASELINE_FILE)과 옛 목록(~/.zigmini-release/private-strings 또는 ZIGMINI_PRIVATE_STRINGS)이 없습니다"]);
 	if (deps.legacyList) err("release-publish: legacy_private_list: using the legacy private list; import it into the gateway baseline");
-	const version = String((JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { version?: unknown }).version);
-	const evidenceDir = join(root, EVIDENCE_DIR, version);
+	const subject = subjectOf(root, options.engine === true);
+	if (subject === null) return fail(["engine_not_built_by_zigmini: 고정한 엔진은 직접 묶은 파일이 아닙니다"]);
+	const { name, version } = subject;
+	const evidenceDir = join(root, EVIDENCE_DIR, subject.evidence);
 	const packFile = join(evidenceDir, "pack.json");
-	if (!existsSync(packFile)) return fail([`pack_missing: ${relative(root, packFile)} (bun scripts/release-pack.ts 먼저)`]);
+	if (!existsSync(packFile)) return fail([`pack_missing: ${relative(root, packFile)} (${subject.packCommand} 먼저)`]);
 	const pack = JSON.parse(readFileSync(packFile, "utf8")) as { ok?: unknown; version?: unknown; tarball?: { file?: unknown; sha256?: unknown } };
-	const tarball = join(root, String(pack.tarball?.file ?? `${PACK_DIR}/${PACKAGE_NAME}-${version}.tgz`));
+	const tarball = join(root, String(pack.tarball?.file ?? `${PACK_DIR}/${name}-${version}.tgz`));
 	if (pack.ok !== true || pack.version !== version) return fail(["pack_not_ok: pack.json이 이 버전의 통과 기록이 아닙니다"]);
 	if (!existsSync(tarball)) return fail([`tarball_missing: ${relative(root, tarball)}`]);
 	const bytes = readFileSync(tarball);
@@ -212,26 +239,26 @@ export async function releasePublish(deps: Deps, options: Options): Promise<numb
 	/** Bug 444: the after-publish result. Exit 3 keeps "published, not shown yet" apart from a failed publish or check. */
 	const registryOutcome = (check: RegistryCheck, afterPublish: boolean): number => {
 		if (check.state === "pending") {
-			err(`release-publish: ${afterPublish ? "발행은 끝났습니다(npm이 발행을 받아들였습니다). " : ""}레지스트리가 약 ${Math.round(check.waitedMs / 60_000)}분 동안 ${PACKAGE_NAME}@${version}을 보여 주지 않아 발행 뒤 검사를 끝내지 못했습니다(마지막 응답 ${check.lastStatus})`);
+			err(`release-publish: ${afterPublish ? "발행은 끝났습니다(npm이 발행을 받아들였습니다). " : ""}레지스트리가 약 ${Math.round(check.waitedMs / 60_000)}분 동안 ${name}@${version}을 보여 주지 않아 발행 뒤 검사를 끝내지 못했습니다(마지막 응답 ${check.lastStatus})`);
 			err("release-publish: registry_pending $");
-			err("release-publish: 다시 발행하지 마세요. 몇 분 뒤 bun scripts/release-publish.ts --verify-published 로 발행 뒤 검사만 다시 하세요");
+			err(`release-publish: 다시 발행하지 마세요. 몇 분 뒤 bun scripts/release-publish.ts ${subject.flag}--verify-published 로 발행 뒤 검사만 다시 하세요`);
 			return EXIT_REGISTRY_PENDING;
 		}
 		if (check.problems.length > 0) return fail([afterPublish ? "발행은 끝났습니다. 레지스트리 메타데이터 검사가 실패했습니다" : "레지스트리 메타데이터 검사가 실패했습니다", ...check.problems]);
-		out(`release-publish: ${PACKAGE_NAME}@${version} ${afterPublish ? "발행, " : ""}레지스트리 메타데이터 검사 통과`);
+		out(`release-publish: ${name}@${version} ${afterPublish ? "발행, " : ""}레지스트리 메타데이터 검사 통과`);
 		return 0;
 	};
 	if (options.verifyPublished) {
 		// Bug 444: only the after-publish check; publish.json of the publish run stays as it is.
-		const check = await checkRegistry(deps, version, bytes, set);
+		const check = await checkRegistry(deps, version, bytes, set, name);
 		mkdirSync(evidenceDir, { recursive: true });
-		writeFileSync(join(evidenceDir, "verify.json"), tildeHome(`${JSON.stringify({ package: PACKAGE_NAME, version, createdAt: deps.now().toISOString(), tarballSha256, registry: check }, null, 2)}\n`));
+		writeFileSync(join(evidenceDir, "verify.json"), tildeHome(`${JSON.stringify({ package: name, version, createdAt: deps.now().toISOString(), tarballSha256, registry: check }, null, 2)}\n`));
 		return registryOutcome(check, false);
 	}
 
 	const scratch = mkdtempSync(join(tmpdir(), "zgw-release-publish-"));
 	const capture = deps.capture();
-	const report: Record<string, unknown> = { package: PACKAGE_NAME, version, createdAt: deps.now().toISOString(), tarballSha256 };
+	const report: Record<string, unknown> = { package: name, version, createdAt: deps.now().toISOString(), tarballSha256 };
 	try {
 		const untar = await exec(["tar", "-xzf", tarball, "-C", scratch], root);
 		if (untar.code !== 0) return fail([`untar_failed: ${untar.stderr.trim().split("\n")[0] ?? ""}`]);
@@ -245,18 +272,20 @@ export async function releasePublish(deps: Deps, options: Options): Promise<numb
 		if (before.length > 0) return fail(lines(before));
 		out(`release-publish: 발행 메타데이터 검사 통과(로컬 캡처, 위치 필드·개인 문자열 0건, 업로드 바이트 = 검사한 tarball)`);
 		if (!options.publish) {
-			out(`발행: bun scripts/release-publish.ts --publish --otp <코드>`);
+			out(`발행: bun scripts/release-publish.ts ${subject.flag}--publish --otp <코드>`);
 			return 0;
 		}
-		out("release-publish: 발행 전 설치·업데이트 검사를 시작합니다(새 설치, 직전 정상 버전에서 업데이트)");
-		const gate = await deps.installGate(tarball);
-		report.installGate = { ok: gate.ok, evidence: relative(root, gate.evidence), problems: gate.problems };
-		if (!gate.ok) return fail([`install_gate_failed: 발행하지 않았습니다. 기록 ${relative(root, gate.evidence)}`, ...gate.problems]);
-		out(`release-publish: 발행 전 설치·업데이트 검사 통과(기록 ${relative(root, gate.evidence)})`);
+		if (subject.installGate) {
+			out("release-publish: 발행 전 설치·업데이트 검사를 시작합니다(새 설치, 직전 정상 버전에서 업데이트)");
+			const gate = await deps.installGate(tarball);
+			report.installGate = { ok: gate.ok, evidence: relative(root, gate.evidence), problems: gate.problems };
+			if (!gate.ok) return fail([`install_gate_failed: 발행하지 않았습니다. 기록 ${relative(root, gate.evidence)}`, ...gate.problems]);
+			out(`release-publish: 발행 전 설치·업데이트 검사 통과(기록 ${relative(root, gate.evidence)})`);
+		}
 		const real = await exec([...npmArgs(deps.registry), ...(options.otp === null ? [] : ["--otp", options.otp])], packageDir);
 		report.published = real.code === 0;
 		if (real.code !== 0) return fail([`npm_publish_failed: ${real.stderr.trim().split("\n").at(-1) ?? ""}`]);
-		const check = await checkRegistry(deps, version, bytes, set);
+		const check = await checkRegistry(deps, version, bytes, set, name);
 		report.registry = check;
 		return registryOutcome(check, true);
 	} finally {
@@ -302,7 +331,7 @@ export function defaultDeps(root: string, env: Env = process.env): Deps {
 if (import.meta.main) {
 	const options = parseArgs(process.argv.slice(2));
 	if (typeof options === "string") {
-		console.error(`release-publish: ${options}\n사용법: bun scripts/release-publish.ts [--publish [--otp <코드>] | --verify-published]`);
+		console.error(`release-publish: ${options}\n사용법: bun scripts/release-publish.ts [--engine] [--publish [--otp <코드>] | --verify-published]`);
 		process.exit(2);
 	}
 	process.exit(await releasePublish(defaultDeps(join(import.meta.dir, "..")), options));

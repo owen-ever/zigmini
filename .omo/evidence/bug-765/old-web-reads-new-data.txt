@@ -1,0 +1,2 @@
+web/workstatus.js of origin/dev 22e6999f7, fed with the new data. The first item is a control: a new state value instead of the extra field.
+{"applied":true,"generation":1,"mode":"list","cards":[null,["waits","waiting","Waiting","waits for the bundle"],["stopped","unresponsive","Unresponsive","Stopped 12 min ago."],["silent","unresponsive","Unresponsive","no record for 14 min"],null,null]}

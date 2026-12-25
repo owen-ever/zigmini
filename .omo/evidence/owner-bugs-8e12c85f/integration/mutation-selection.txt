@@ -1,0 +1,152 @@
+Work 8e12c85f, the mutation tests of the merged bundle: which run, which are left out and why.
+
+Tree: the integration branch at b6b83c0f5 plus the changes of 7a5c98a4 (tree 1d4632e1f2d0), 763, 767 and 736, compared with dev a12e735cc.
+Selection: bun run test:mutation --list, 136 selected of the repository's files; anchors checked 3730, missing 0.
+Run: 79. That is every test selected for a changed line, a watched file or changed test code (71), and 8 of the tests whose targets
+the tool cannot read, because the test module they use changed (test/fixtures/engine-source-connection.ts, bug 768).
+Left out: 57. The tool selects them only because it cannot read their targets (note 778). For each one these facts were checked in the code:
+- its own patch file is as in dev;
+- it applies the series up to its own patch only (patchedSource, for eight of them through test/fixtures/engine-source-mirror.ts);
+- no new patch that stands before it in series.json changes a source file its patch changes. New patches, by place: 46 senpi/person-stop-kept, 70 omo/workflow-takeover, 74 senpi/owner-message-first, 75 senpi/resume-while-starting, 76 senpi/chatgpt-usage-method, 77 senpi/monitor-session-env, 78 senpi/ended-work-hold;
+- the test itself and every test module it imports are as in dev.
+accounts-api watches src/accounts/api.ts, which did not change.
+
+===== Left out =====
+accounts-api.test.ts: patches src/accounts/api.ts
+engine-source-account-hold-recheck.test.ts: patches ['account-hold-recheck']
+engine-source-agent-isolation-t07.test.ts: patches ['agent-isolation-t07']
+engine-source-agent-isolation-t10.test.ts: patches ['agent-isolation-t10', 'agent-isolation-t10']
+engine-source-agent-isolation-t11.test.ts: patches ['agent-isolation-t11']
+engine-source-agent-isolation-t13.test.ts: patches ['agent-isolation-t13']
+engine-source-agent-isolation-t14.test.ts: patches ['agent-isolation-t14', 'agent-isolation-t14']
+engine-source-agent-isolation-t16.test.ts: patches ['agent-isolation-t08', 'agent-isolation-t16', 'agent-isolation-t16']
+engine-source-agent-isolation-t18.test.ts: patches ['agent-isolation-t18', 'agent-isolation-t18']
+engine-source-bridge-drain.test.ts: patches ['bridge-drain']
+engine-source-child-cut-twice.test.ts: patches ['child-cut-twice']
+engine-source-command-keeper.test.ts: patches ['restart-contract', 'command-keeper']
+engine-source-compaction-long-context.test.ts: patches ['compaction-long-context']
+engine-source-compaction-original-payload.test.ts: patches ['compaction-original-payload']
+engine-source-compaction-original-reopen.test.ts: patches ['compaction-original-reopen']
+engine-source-compaction-original.test.ts: patches ['compaction-recovery', 'compaction-original']
+engine-source-compaction-port.test.ts: patches ['compaction-port', 'compaction-recovery']
+engine-source-compaction-recovery.test.ts: patches ['compaction-recovery']
+engine-source-compile-cache-env.test.ts: patches ['compile-cache-env']
+engine-source-evidence-keep-records.test.ts: patches ['evidence-keep-records']
+engine-source-extra-usage-release.test.ts: patches ['extra-usage-release']
+engine-source-fallback-restore.test.ts: patches ['fallback-restore']
+engine-source-fallback-revert-policy.test.ts: patches ['fallback-revert-policy']
+engine-source-find-unsearched.test.ts: patches ['find-unsearched']
+engine-source-first-turn-plan.test.ts: patches ['first-turn-plan']
+engine-source-git-guard-env.test.ts: patches ['git-guard-env']
+engine-source-git-master-original.test.ts: patches ['git-master-original']
+engine-source-held-queued-input.test.ts: patches ['held-queued-input']
+engine-source-init-deep-advisor.test.ts: patches ['init-deep-advisor']
+engine-source-listen-startup-notice.test.ts: patches ['listen-startup-notice']
+engine-source-memory-receipts.test.ts: patches ['memory-receipts']
+engine-source-monitor-wake-pause.test.ts: patches ['monitor-wake-pause']
+engine-source-omo-agent-isolation-t10.test.ts: patches ['agent-isolation-t10', 'agent-isolation-t10']
+engine-source-omo-agent-isolation-t14.test.ts: patches ['agent-isolation-t14', 'agent-isolation-t14']
+engine-source-omo-agent-isolation-t15.test.ts: patches ['agent-isolation-t15']
+engine-source-omo-agent-isolation-t16.test.ts: patches ['agent-isolation-t16', 'agent-isolation-t16']
+engine-source-omo-agent-isolation-t18.test.ts: patches ['agent-isolation-t18', 'agent-isolation-t18']
+engine-source-omo-review-policy.test.ts: patches ['review-policy', 'review-policy']
+engine-source-omo-run-resume-repeat.test.ts: patches ['run-resume-repeat', 'run-resume-repeat']
+engine-source-omo-stop-session-work.test.ts: patches ['stop-session-work']
+engine-source-omo-task-send-lane.test.ts: patches ['task-send-lane', 'task-send-lane']
+engine-source-one-binding.test.ts: patches ['restart-contract', 'one-binding']
+engine-source-original-input.test.ts: patches ['original-input']
+engine-source-provider-failover.test.ts: patches ['provider-failover']
+engine-source-provider-port.test.ts: patches ['provider-port']
+engine-source-refusal-narrow.test.ts: patches ['refusal-narrow']
+engine-source-resume-release-barrier.test.ts: patches ['resume-release-barrier']
+engine-source-review-policy.test.ts: patches ['review-policy', 'review-policy']
+engine-source-rpc-port.test.ts: patches ['rpc-port']
+engine-source-run-resume-repeat.test.ts: patches ['run-resume-repeat', 'run-resume-repeat']
+engine-source-settle-order.test.ts: patches ['settle-order']
+engine-source-slow-command-reminder.test.ts: patches ['slow-command-reminder']
+engine-source-state-dir-removal.test.ts: patches ['state-dir-removal']
+engine-source-task-send-lane.test.ts: patches ['task-send-lane', 'task-send-lane']
+engine-source-thinking-scope.test.ts: patches ['thinking-scope']
+engine-source-trim-copies-entries.test.ts: patches ['trim-copies-entries']
+engine-source-update-background.test.ts: patches ['restart-contract', 'update-background']
+
+===== Run =====
+access-restart.test.ts <- lines src/cli/doctor.ts:157-236
+accounts-sign-in-language.test.ts <- target web/accounts.js; test code test/mutation/accounts-sign-in-language.test.ts
+accounts-web.test.ts <- lines web/accounts.js:210-793; test code test/unit/accounts-web.guards.ts
+agent-collaboration-admission.test.ts <- target src/store.ts
+agent-collaboration-cancel.test.ts <- target src/store.ts
+agent-collaboration-f3.test.ts <- target src/hub.ts; target src/store.ts
+agent-collaboration-f4.test.ts <- target src/hub.ts; target src/store.ts
+agent-collaboration-final-reply.test.ts <- target src/store.ts
+agent-collaboration-gaps-counterexample.test.ts <- target src/hub.ts; target src/store.ts
+agent-collaboration-gaps-engine.test.ts <- target src/decisions.ts; target src/store.ts
+agent-collaboration-gaps-http.test.ts <- target src/hub.ts; target src/store.ts
+agent-collaboration-gaps-race.test.ts <- target src/store.ts
+agent-collaboration-gaps-restart.test.ts <- target src/hub.ts; target src/store.ts
+agent-collaboration-lineage.test.ts <- target src/store.ts
+agent-collaboration-notice.test.ts <- target src/hub.ts
+agent-collaboration-questions.test.ts <- target src/decisions.ts; target src/store.ts
+agent-collaboration-read.test.ts <- target src/decisions.ts; target src/hub.ts; target src/store.ts
+agent-collaboration-recovery.test.ts <- target src/store.ts
+agent-collaboration-results.test.ts <- target src/store.ts
+agent-collaboration-stop.test.ts <- target src/hub.ts; target src/store.ts
+agent-collaboration-store.test.ts <- target src/store.ts
+agent-collaboration-terminal.test.ts <- target src/store.ts
+agent-collaboration-tool-permission.test.ts <- target src/decisions.ts; target src/hub.ts; target src/store.ts
+agent-isolation-t18.test.ts <- lines src/engine/owned-execution.ts:48-56; lines src/work.ts:80-83,1114; test code test/mutation/agent-isolation-t18.test.ts; test code test/unit/agent-isolation-t18.guards.ts
+agent-isolation-t23.test.ts <- target src/decisions.ts; target src/hub.ts; target src/store.ts
+attachment-api-b.test.ts <- target src/hub.ts
+attachment-api.test.ts <- target src/hub.ts
+attachment-lifecycle.test.ts <- target src/hub.ts
+attachment-read-ocr.test.ts <- target src/hub.ts
+bridge-async-session-reads.test.ts <- lines host/omo-bridge/task-control.ts:402-431
+bridge-plist-sync.test.ts <- lines src/cli/doctor.ts:157-236
+cli-access.test.ts <- lines src/cli/doctor.ts:157-236
+cli-doctor.test.ts <- lines src/cli/doctor.ts:157-236; test code test/mutation/cli-doctor.test.ts
+decision-reconcile.test.ts <- lines src/work.ts:1857-1875
+decision-rotation.test.ts <- lines src/decisions.ts:766-768; lines src/store.ts:485-488,5071; test code test/mutation/decision-rotation.test.ts; test code test/unit/decision-rotation.guards.ts
+doctor-active-slot.test.ts <- lines src/cli/doctor.ts:161,157-236; test code test/mutation/doctor-active-slot.test.ts; test code test/unit/doctor-active-slot.guards.ts
+engine-source-agent-isolation-t02.test.ts <- module test/fixtures/engine-source-connection.ts
+engine-source-agent-isolation-t03.test.ts <- module test/fixtures/engine-source-connection.ts
+engine-source-agent-isolation-t05.test.ts <- module test/fixtures/engine-source-connection.ts
+engine-source-agent-isolation-t08.test.ts <- module test/fixtures/engine-source-connection.ts
+engine-source-agent-isolation-t09.test.ts <- module test/fixtures/engine-source-connection.ts
+engine-source-agent-isolation-t12.test.ts <- module test/fixtures/engine-source-connection.ts
+engine-source-agent-isolation-t17.test.ts <- target host/omo-check/source/series.json
+engine-source-agent-isolation-t19.test.ts <- target host/omo-check/source/series.json
+engine-source-agent-tool-authority.test.ts <- module test/fixtures/engine-source-connection.ts
+engine-source-chatgpt-usage-method.test.ts <- test code test/mutation/engine-source-chatgpt-usage-method.test.ts; test code test/engine-source/chatgpt-usage-method.guards.ts; targets unknown (test/engine-source/chatgpt-usage-method.guards.ts:419 file, test/engine-source/chatgpt-usage-method.guards.ts:419 
+engine-source-ended-work-hold.test.ts <- test code test/mutation/engine-source-ended-work-hold.test.ts; test code test/engine-source/ended-work-hold.guards.ts; targets unknown (test/engine-source/ended-work-hold.guards.ts:190 file, test/engine-source/ended-work-hold.guards.ts:191 file, test/engine-so
+engine-source-monitor-session-env.test.ts <- test code test/mutation/engine-source-monitor-session-env.test.ts; test code test/engine-source/monitor-session-env.guards.ts; targets unknown (test/engine-source/monitor-session-env.guards.ts:261 file, test/engine-source/monitor-session-env.guards.ts:262 file
+engine-source-omo-agent-isolation-t19.test.ts <- target host/omo-check/source/series.json
+engine-source-owner-message-first.test.ts <- test code test/mutation/engine-source-owner-message-first.test.ts; test code test/engine-source/owner-message-first.guards.ts; targets unknown (test/engine-source/owner-message-first.guards.ts:367 file, test/engine-source/owner-message-first.guards.ts:368 file
+engine-source-person-stop-kept.test.ts <- test code test/mutation/engine-source-person-stop-kept.test.ts; test code test/engine-source/person-stop-kept.guards.ts; targets unknown (test/engine-source/person-stop-kept.guards.ts:174 file, test/engine-source/person-stop-kept.guards.ts:175 file)
+engine-source-required-question-safe-point.test.ts <- target host/omo-check/source/series.json
+engine-source-restart-contract.test.ts <- target host/omo-check/source/series.json
+engine-source-resume-while-starting.test.ts <- test code test/mutation/engine-source-resume-while-starting.test.ts; test code test/engine-source/resume-while-starting.guards.ts; targets unknown (test/engine-source/resume-while-starting.guards.ts:113 file, test/engine-source/resume-while-starting.guards.ts:
+engine-source-rpc-login.test.ts <- target host/omo-check/source/series.json
+engine-source-session-held-reopen.test.ts <- target host/omo-check/source/series.json
+engine-source-slow-command-delivery.test.ts <- module test/fixtures/engine-source-connection.ts
+engine-source-workflow-takeover.test.ts <- test code test/mutation/engine-source-workflow-takeover.test.ts; test code test/engine-source/workflow-takeover.guards.ts; targets unknown (test/engine-source/workflow-takeover.guards.ts:649 file, test/engine-source/workflow-takeover.guards.ts:649 file, test/e
+event-type-index.test.ts <- lines src/work.ts:1857-1875
+hub-collaboration-closed.test.ts <- target src/hub.ts
+message-line.test.ts <- lines src/hub.ts:3831,5506; lines src/omo/client.ts:98-101; test code test/unit/message-line.guards.ts
+onboarding-server.test.ts <- lines src/cli/doctor.ts:157-236
+reconcile-work.test.ts <- lines src/work.ts:2101; test code test/unit/reconcile-work.guards.ts
+report-refused-once.test.ts <- lines src/hub.ts:1455-1463; lines src/store.ts:5481,5497-5506,5512-5528; lines src/work.ts:236-239,240-243,698-699,1651-1653; test code test/mutation/report-refused-once.test.ts; test code test/unit/report-refused-once.guards.ts
+settings-text.test.ts <- lines src/cli/doctor.ts:157-236
+setup-wizard.test.ts <- lines src/cli/doctor.ts:157-236
+stale-report.test.ts <- lines src/work.ts:248-258
+usage-chatgpt-sign-in.test.ts <- target src/usage.ts; test code test/mutation/usage-chatgpt-sign-in.test.ts; test code test/unit/usage-chatgpt-sign-in.guards.ts
+usage-command.test.ts <- lines src/usage.ts:142-145,164-190,376-397,400-414; test code test/unit/usage-command.guards.ts
+voice-install.test.ts <- lines src/cli/doctor.ts:157-236
+web-card-lines.test.ts <- lines web/workstatus.js:50,182,312-315,344; test code test/unit/work-state-line-web.guards.ts
+work-ended-hold.test.ts <- lines src/engine/owned-execution.ts:25-27,33-41; lines src/work.ts:88-91,837,1079,1113-1114,1168-1172,1178-1183,1186-1204,1677,1807,1900-1905; test code test/mutation/work-ended-hold.test.ts; test code test/unit/work-ended-hold.guards.ts
+work-failed-card.test.ts <- lines src/store.ts:4463; test code test/unit/work-failed-card.guards.ts
+work-instruction-done.test.ts <- lines host/omo-bridge/task-control.ts:98-105,386,418; lines src/hub.ts:2394,2397; lines src/omo-check-policy.ts:16; lines src/store.ts:515-517,4028-4043,4188-4190,4461-4463,4524-4527,4519-4521,4613,4641,4656-4660; lines src/work-watch.ts:460-464,467-469,622,67
+work-reconnect.test.ts <- lines src/work.ts:237,1649-1654; test code test/unit/work-reconnect.guards.ts
+work-recovery.test.ts <- lines src/work.ts:1882-1897
+work-refused-resend.test.ts <- lines src/store.ts:4477; lines src/work-watch.ts:703-708; lines src/work.ts:69-71,76-78,1074-1076,1145-1148,1210-1214,1220-1233,1235-1239,1242-1246,1779,2103,2108-2112; test code test/mutation/work-refused-resend.test.ts; test code test/unit/work-refused-resen
+work-retitle.test.ts <- lines host/omo-bridge/task-control.ts:386; lines src/work.ts:534; test code test/unit/work-retitle.guards.ts
+work-watch-retest.test.ts <- lines src/work.ts:1870

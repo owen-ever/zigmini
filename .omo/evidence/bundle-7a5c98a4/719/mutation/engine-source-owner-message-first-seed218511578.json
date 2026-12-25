@@ -1,0 +1,501 @@
+{
+  "seed": 218511578,
+  "candidates": [
+    "host/omo-check/source/senpi/owner-message-first.patch#waiting-message-ignored#0#+\t\t\tif (config.interruptingMessageWaits?.()) {",
+    "host/omo-check/source/senpi/owner-message-first.patch#queue-not-read#0#+\t\t\t\tpendingMessages = await drainSteering();",
+    "host/omo-check/source/senpi/owner-message-first.patch#boolean-flip#0#+\t\t\t\tturnStartAlreadyEmitted = true;",
+    "host/omo-check/source/senpi/owner-message-first.patch#boolean-flip#0#+\t\t\t\thasMoreToolCalls = true;",
+    "host/omo-check/source/senpi/owner-message-first.patch#equality-flip#0#+\t\t\tif (requestAbortController.signal.aborted || partialMessage?.content.some((block) => block.type === \"toolCall\"))",
+    "host/omo-check/source/senpi/owner-message-first.patch#logical-flip#0#+\t\t\tif (requestAbortController.signal.aborted || partialMessage?.content.some((block) => block.type === \"toolCall\"))",
+    "host/omo-check/source/senpi/owner-message-first.patch#tool-call-ignored#0#+\t\t\tif (requestAbortController.signal.aborted || partialMessage?.content.some((block) => block.type === \"toolCall\"))",
+    "host/omo-check/source/senpi/owner-message-first.patch#boolean-flip#0#+\t\t\t\treturn false;",
+    "host/omo-check/source/senpi/owner-message-first.patch#request-not-ended#0#+\t\t\trequestAbortController.abort(new ResponseInterruptedError());",
+    "host/omo-check/source/senpi/owner-message-first.patch#another-reason#0#+\t\t\trequestAbortController.abort(new ResponseInterruptedError());",
+    "host/omo-check/source/senpi/owner-message-first.patch#boolean-flip#0#+\t\t\treturn true;",
+    "host/omo-check/source/senpi/owner-message-first.patch#equality-flip#0#+\t\tconst cut = requestAbortController.signal.reason instanceof ResponseInterruptedError && signal?.aborted !== true;",
+    "host/omo-check/source/senpi/owner-message-first.patch#logical-flip#0#+\t\tconst cut = requestAbortController.signal.reason instanceof ResponseInterruptedError && signal?.aborted !== true;",
+    "host/omo-check/source/senpi/owner-message-first.patch#boolean-flip#0#+\t\tconst cut = requestAbortController.signal.reason instanceof ResponseInterruptedError && signal?.aborted !== true;",
+    "host/omo-check/source/senpi/owner-message-first.patch#logical-flip#0#+\t\tif (cut || (isStreamIdleTimeoutError(error) && shouldFinalizeIdleAsStop(partialMessage, providerToolResults))) {",
+    "host/omo-check/source/senpi/owner-message-first.patch#logical-flip#1#+\t\tif (cut || (isStreamIdleTimeoutError(error) && shouldFinalizeIdleAsStop(partialMessage, providerToolResults))) {",
+    "host/omo-check/source/senpi/owner-message-first.patch#thinking-kept#0#+\t\t\t\tcontent: cut ? writtenContent(partialMessage) : (partialMessage?.content ?? [{ type: \"text\", text: \"\" }]),",
+    "host/omo-check/source/senpi/owner-message-first.patch#message-not-marked#0#+\t\t\tthis.interruptingMessages.add(message);",
+    "host/omo-check/source/senpi/owner-message-first.patch#logical-flip#0#+\t\tif (!this.answerOwed && this.endResponse?.()) this.answerOwed = true;",
+    "host/omo-check/source/senpi/owner-message-first.patch#negation-removal#0#+\t\tif (!this.answerOwed && this.endResponse?.()) this.answerOwed = true;",
+    "host/omo-check/source/senpi/owner-message-first.patch#boolean-flip#0#+\t\tif (!this.answerOwed && this.endResponse?.()) this.answerOwed = true;",
+    "host/omo-check/source/senpi/owner-message-first.patch#equality-flip#0#+\t\tif (interrupt !== undefined) this.writesOwedAnswer = this.answerOwed;",
+    "host/omo-check/source/senpi/owner-message-first.patch#owed-answer-forgotten#0#+\t\tif (interrupt !== undefined) this.writesOwedAnswer = this.answerOwed;",
+    "host/omo-check/source/senpi/owner-message-first.patch#boolean-flip#0#+\t\telse if (this.writesOwedAnswer) this.answerOwed = false;",
+    "host/omo-check/source/senpi/owner-message-first.patch#end-not-kept#0#+\t\tthis.endResponse = interrupt;",
+    "host/omo-check/source/senpi/owner-message-first.patch#boolean-flip#0#+\t\tthis.answerOwed = false;",
+    "host/omo-check/source/senpi/owner-message-first.patch#equality-flip#0#+\tconst content = (partial?.content ?? []).filter((block) => block.type !== \"thinking\" || Boolean(block.thinkingSignature));",
+    "host/omo-check/source/senpi/owner-message-first.patch#logical-flip#0#+\tconst content = (partial?.content ?? []).filter((block) => block.type !== \"thinking\" || Boolean(block.thinkingSignature));",
+    "host/omo-check/source/senpi/owner-message-first.patch#signature-ignored#0#+\tconst content = (partial?.content ?? []).filter((block) => block.type !== \"thinking\" || Boolean(block.thinkingSignature));",
+    "host/omo-check/source/senpi/owner-message-first.patch#equality-flip#0#+\twhile (content.at(-1)?.type === \"thinking\") content.pop();",
+    "host/omo-check/source/senpi/owner-message-first.patch#last-thinking-kept#0#+\twhile (content.at(-1)?.type === \"thinking\") content.pop();",
+    "host/omo-check/source/senpi/owner-message-first.patch#one-thinking-dropped#0#+\twhile (content.at(-1)?.type === \"thinking\") content.pop();",
+    "host/omo-check/source/senpi/owner-message-first.patch#equality-flip#0#+\t\t\tthis.agent.steer(message, { ahead, interruptResponse: input.interruptResponse === true });",
+    "host/omo-check/source/senpi/owner-message-first.patch#boolean-flip#0#+\t\t\tthis.agent.steer(message, { ahead, interruptResponse: input.interruptResponse === true });",
+    "host/omo-check/source/senpi/owner-message-first.patch#option-dropped#0#+\t\t\tthis.agent.steer(message, { ahead, interruptResponse: input.interruptResponse === true });",
+    "host/omo-check/source/senpi/owner-message-first.patch#logical-flip#0#+\t\t\t\tconst cut = turn.aborted && turn.claimed && signal?.reason instanceof ResponseInterruptedError;",
+    "host/omo-check/source/senpi/owner-message-first.patch#logical-flip#1#+\t\t\t\tconst cut = turn.aborted && turn.claimed && signal?.reason instanceof ResponseInterruptedError;",
+    "host/omo-check/source/senpi/owner-message-first.patch#taking-ignored#0#+\t\t\t\tconst cut = turn.aborted && turn.claimed && signal?.reason instanceof ResponseInterruptedError;",
+    "host/omo-check/source/senpi/owner-message-first.patch#reason-ignored#0#+\t\t\t\tconst cut = turn.aborted && turn.claimed && signal?.reason instanceof ResponseInterruptedError;",
+    "host/omo-check/source/senpi/owner-message-first.patch#logical-flip#0#+\t\t\t\tif (cut || (!turn.aborted && successfulTurn(turn.messages))) {",
+    "host/omo-check/source/senpi/owner-message-first.patch#negation-removal#0#+\t\t\t\tif (cut || (!turn.aborted && successfulTurn(turn.messages))) {",
+    "host/omo-check/source/senpi/owner-message-first.patch#count-of-a-closed-entry#0#+\t\t\t\t\tpublishBinding(entry, bindingFromEntry({ ...entry, sentCount: hashes.length }, hashes));",
+    "host/omo-check/source/senpi/owner-message-first.patch#logical-flip#0#+\t\tconst interrupted = turn.aborted && turn.signal?.reason instanceof ResponseInterruptedError;",
+    "host/omo-check/source/senpi/owner-message-first.patch#reason-ignored#0#+\t\tconst interrupted = turn.aborted && turn.signal?.reason instanceof ResponseInterruptedError;",
+    "host/omo-check/source/senpi/owner-message-first.patch#failure-kept#0#+\t\tconst failure = interrupted ? undefined : sdkResultFailure(message);",
+    "host/omo-check/source/senpi/owner-message-first.patch#equality-flip#0#+\t\tif (event.message.diagnostics?.some((diagnostic) => diagnostic.type === RESPONSE_INTERRUPTED_DIAGNOSTIC))",
+    "host/omo-check/source/senpi/owner-message-first.patch#interruption-not-seen#0#+\t\t\tcommitBoundary.forget(sessionId);",
+    "host/omo-check/source/senpi/owner-message-first.patch#command-field-dropped#0#+\t\t\t\t\t\t\tinterruptResponse: command.interruptResponse,",
+    "host/omo-check/source/senpi/owner-message-first.patch#boolean-flip#0#+\t\tresponseInterrupt: true,"
+  ],
+  "excluded": {
+    "host/omo-check/source/senpi/owner-message-first.patch#logical-flip#1#+\t\t\t\tif (cut || (!turn.aborted && successfulTurn(turn.messages))) {": "upstream's own condition, on a line this patch had to touch: a turn that is not aborted resolves only with a delivered successful result (a failed one rejects), and an aborted turn never holds its result, so no turn has one without the other"
+  },
+  "results": [
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#boolean-flip#0#+\t\tthis.answerOwed = false;",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 143,
+      "operator": "boolean-flip",
+      "killedBy": "the owner's message ends the answer being written, is read at once, and what was written stays as a normal answer: the request of the answer goes on",
+      "verdict": "killed",
+      "ms": 3595
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#last-thinking-kept#0#+\twhile (content.at(-1)?.type === \"thinking\") content.pop();",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 172,
+      "operator": "last-thinking-kept",
+      "killedBy": "unfinished thinking, and thinking at the end of an interrupted answer, stay out of the conversation; thinking with its signature before a text stays: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3621
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#boolean-flip#0#+\t\telse if (this.writesOwedAnswer) this.answerOwed = false;",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 125,
+      "operator": "boolean-flip",
+      "killedBy": "messages in a row interrupt one answer: the next one is written to its end, and the one after that may be interrupted again: a finished answer came between",
+      "verdict": "killed",
+      "ms": 3497
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#logical-flip#0#+\tconst content = (partial?.content ?? []).filter((block) => block.type !== \"thinking\" || Boolean(block.thinkingSignature));",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 171,
+      "operator": "logical-flip",
+      "killedBy": "the owner's message ends the answer being written, is read at once, and what was written stays as a normal answer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3319
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#logical-flip#0#+\t\t\t\tconst cut = turn.aborted && turn.claimed && signal?.reason instanceof ResponseInterruptedError;",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 328,
+      "operator": "logical-flip",
+      "killedBy": "on the Claude subscription a turn that the owner's message ended counts as sent once Claude Code took it, and its process goes on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3351
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#count-of-a-closed-entry#0#+\t\t\t\t\tpublishBinding(entry, bindingFromEntry({ ...entry, sentCount: hashes.length }, hashes));",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 333,
+      "operator": "count-of-a-closed-entry",
+      "killedBy": "on the Claude subscription a turn that the owner's message ended counts as sent once Claude Code took it, and its process goes on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3691
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#message-not-marked#0#+\t\t\tthis.interruptingMessages.add(message);",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 110,
+      "operator": "message-not-marked",
+      "killedBy": "a message that comes while a request is prepared goes along with that request; no answer is interrupted for it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3318
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#queue-not-read#0#+\t\t\t\tpendingMessages = await drainSteering();",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 23,
+      "operator": "queue-not-read",
+      "killedBy": "timeout: no verdict in 60000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 60042
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#thinking-kept#0#+\t\t\t\tcontent: cut ? writtenContent(partialMessage) : (partialMessage?.content ?? [{ type: \"text\", text: \"\" }]),",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 64,
+      "operator": "thinking-kept",
+      "killedBy": "unfinished thinking, and thinking at the end of an interrupted answer, stay out of the conversation; thinking with its signature before a text stays: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3153
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#logical-flip#0#+\t\tconst interrupted = turn.aborted && turn.signal?.reason instanceof ResponseInterruptedError;",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 278,
+      "operator": "logical-flip",
+      "killedBy": "on the Claude subscription a turn that the owner's message ended counts as sent once Claude Code took it, and its process goes on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3154
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#option-dropped#0#+\t\t\tthis.agent.steer(message, { ahead, interruptResponse: input.interruptResponse === true });",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 240,
+      "operator": "option-dropped",
+      "killedBy": "a prompt with interruptResponse reaches a running answer over RPC, and the state says that the engine takes it: the end of the turn did not happen",
+      "verdict": "killed",
+      "ms": 23265
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#request-not-ended#0#+\t\t\trequestAbortController.abort(new ResponseInterruptedError());",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 39,
+      "operator": "request-not-ended",
+      "killedBy": "the owner's message ends the answer being written, is read at once, and what was written stays as a normal answer: the request of the answer goes on",
+      "verdict": "killed",
+      "ms": 3268
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#another-reason#0#+\t\t\trequestAbortController.abort(new ResponseInterruptedError());",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 39,
+      "operator": "another-reason",
+      "killedBy": "the owner's message ends the answer being written, is read at once, and what was written stays as a normal answer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 3146
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#boolean-flip#0#+\t\t\t\thasMoreToolCalls = true;",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 25,
+      "operator": "boolean-flip",
+      "killedBy": "a message that is taken back before the request it would join leaves that request as it was: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3196
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#failure-kept#0#+\t\tconst failure = interrupted ? undefined : sdkResultFailure(message);",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 279,
+      "operator": "failure-kept",
+      "killedBy": "on the Claude subscription a turn that the owner's message ended counts as sent once Claude Code took it, and its process goes on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3286
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#logical-flip#0#+\t\t\tif (requestAbortController.signal.aborted || partialMessage?.content.some((block) => block.type === \"toolCall\"))",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 37,
+      "operator": "logical-flip",
+      "killedBy": "a message that interrupted nothing, because a tool call was being written, leaves the next answer open to an interruption: false == true",
+      "verdict": "killed",
+      "ms": 3412
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#logical-flip#0#+\t\t\t\tif (cut || (!turn.aborted && successfulTurn(turn.messages))) {",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 329,
+      "operator": "logical-flip",
+      "killedBy": "on the Claude subscription a turn that the owner's message ended counts as sent once Claude Code took it, and its process goes on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3499
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#equality-flip#0#+\t\t\tif (requestAbortController.signal.aborted || partialMessage?.content.some((block) => block.type === \"toolCall\"))",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 37,
+      "operator": "equality-flip",
+      "killedBy": "the owner's message ends the answer being written, is read at once, and what was written stays as a normal answer: the request of the answer goes on",
+      "verdict": "killed",
+      "ms": 3415
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#boolean-flip#0#+\t\tresponseInterrupt: true,",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 416,
+      "operator": "boolean-flip",
+      "killedBy": "a prompt with interruptResponse reaches a running answer over RPC, and the state says that the engine takes it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 3204
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#logical-flip#1#+\t\t\t\tconst cut = turn.aborted && turn.claimed && signal?.reason instanceof ResponseInterruptedError;",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 328,
+      "operator": "logical-flip",
+      "killedBy": "on the Claude subscription a turn that the owner's message ended counts as sent once Claude Code took it, and its process goes on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3182
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#boolean-flip#0#+\t\t\t\treturn false;",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 38,
+      "operator": "boolean-flip",
+      "killedBy": "a message that interrupted nothing, because a tool call was being written, leaves the next answer open to an interruption: no answer was interrupted before this one",
+      "verdict": "killed",
+      "ms": 3205
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#negation-removal#0#+\t\t\t\tif (cut || (!turn.aborted && successfulTurn(turn.messages))) {",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 329,
+      "operator": "negation-removal",
+      "killedBy": "on the Claude subscription a turn that the owner's message ended counts as sent once Claude Code took it, and its process goes on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3156
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#signature-ignored#0#+\tconst content = (partial?.content ?? []).filter((block) => block.type !== \"thinking\" || Boolean(block.thinkingSignature));",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 171,
+      "operator": "signature-ignored",
+      "killedBy": "unfinished thinking, and thinking at the end of an interrupted answer, stay out of the conversation; thinking with its signature before a text stays: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3170
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#equality-flip#0#+\t\tif (interrupt !== undefined) this.writesOwedAnswer = this.answerOwed;",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 124,
+      "operator": "equality-flip",
+      "killedBy": "messages in a row interrupt one answer: the next one is written to its end, and the one after that may be interrupted again: messages that keep coming never leave the owner without a finished answer",
+      "verdict": "killed",
+      "ms": 3131
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#reason-ignored#0#+\t\t\t\tconst cut = turn.aborted && turn.claimed && signal?.reason instanceof ResponseInterruptedError;",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 328,
+      "operator": "reason-ignored",
+      "killedBy": "on the Claude subscription a turn that the owner's message ended counts as sent once Claude Code took it, and its process goes on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3191
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#negation-removal#0#+\t\tif (!this.answerOwed && this.endResponse?.()) this.answerOwed = true;",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 120,
+      "operator": "negation-removal",
+      "killedBy": "the owner's message ends the answer being written, is read at once, and what was written stays as a normal answer: the request of the answer goes on",
+      "verdict": "killed",
+      "ms": 3180
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#equality-flip#0#+\tconst content = (partial?.content ?? []).filter((block) => block.type !== \"thinking\" || Boolean(block.thinkingSignature));",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 171,
+      "operator": "equality-flip",
+      "killedBy": "the owner's message ends the answer being written, is read at once, and what was written stays as a normal answer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3165
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#boolean-flip#0#+\t\t\tthis.agent.steer(message, { ahead, interruptResponse: input.interruptResponse === true });",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 240,
+      "operator": "boolean-flip",
+      "killedBy": "a prompt with interruptResponse reaches a running answer over RPC, and the state says that the engine takes it: the end of the turn did not happen",
+      "verdict": "killed",
+      "ms": 23295
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#boolean-flip#0#+\t\t\t\tturnStartAlreadyEmitted = true;",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 24,
+      "operator": "boolean-flip",
+      "killedBy": "a message that comes while a request is prepared goes along with that request; no answer is interrupted for it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3151
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#equality-flip#0#+\t\tconst cut = requestAbortController.signal.reason instanceof ResponseInterruptedError && signal?.aborted !== true;",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 59,
+      "operator": "equality-flip",
+      "killedBy": "the owner's message ends the answer being written, is read at once, and what was written stays as a normal answer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 3162
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#boolean-flip#0#+\t\tif (!this.answerOwed && this.endResponse?.()) this.answerOwed = true;",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 120,
+      "operator": "boolean-flip",
+      "killedBy": "messages in a row interrupt one answer: the next one is written to its end, and the one after that may be interrupted again: messages that keep coming never leave the owner without a finished answer",
+      "verdict": "killed",
+      "ms": 3233
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#one-thinking-dropped#0#+\twhile (content.at(-1)?.type === \"thinking\") content.pop();",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 172,
+      "operator": "one-thinking-dropped",
+      "killedBy": "unfinished thinking, and thinking at the end of an interrupted answer, stay out of the conversation; thinking with its signature before a text stays: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3284
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#waiting-message-ignored#0#+\t\t\tif (config.interruptingMessageWaits?.()) {",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 22,
+      "operator": "waiting-message-ignored",
+      "killedBy": "a message that comes while a request is prepared goes along with that request; no answer is interrupted for it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3323
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#boolean-flip#0#+\t\t\treturn true;",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 40,
+      "operator": "boolean-flip",
+      "killedBy": "messages in a row interrupt one answer: the next one is written to its end, and the one after that may be interrupted again: messages that keep coming never leave the owner without a finished answer",
+      "verdict": "killed",
+      "ms": 3682
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#owed-answer-forgotten#0#+\t\tif (interrupt !== undefined) this.writesOwedAnswer = this.answerOwed;",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 124,
+      "operator": "owed-answer-forgotten",
+      "killedBy": "messages in a row interrupt one answer: the next one is written to its end, and the one after that may be interrupted again: a finished answer came between",
+      "verdict": "killed",
+      "ms": 3719
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#equality-flip#0#+\t\t\tthis.agent.steer(message, { ahead, interruptResponse: input.interruptResponse === true });",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 240,
+      "operator": "equality-flip",
+      "killedBy": "a prompt with interruptResponse reaches a running answer over RPC, and the state says that the engine takes it: the end of the turn did not happen",
+      "verdict": "killed",
+      "ms": 24107
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#equality-flip#0#+\t\tif (event.message.diagnostics?.some((diagnostic) => diagnostic.type === RESPONSE_INTERRUPTED_DIAGNOSTIC))",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 307,
+      "operator": "equality-flip",
+      "killedBy": "an interrupted answer that lost its unfinished thinking is no rewritten one: its Claude Code conversation is not forked: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 4714
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#interruption-not-seen#0#+\t\t\tcommitBoundary.forget(sessionId);",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 308,
+      "operator": "interruption-not-seen",
+      "killedBy": "an interrupted answer that lost its unfinished thinking is no rewritten one: its Claude Code conversation is not forked: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 3761
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#logical-flip#0#+\t\tif (!this.answerOwed && this.endResponse?.()) this.answerOwed = true;",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 120,
+      "operator": "logical-flip",
+      "killedBy": "the owner's message ends the answer being written, is read at once, and what was written stays as a normal answer: the request of the answer goes on",
+      "verdict": "killed",
+      "ms": 3660
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#boolean-flip#0#+\t\tconst cut = requestAbortController.signal.reason instanceof ResponseInterruptedError && signal?.aborted !== true;",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 59,
+      "operator": "boolean-flip",
+      "killedBy": "the owner's message ends the answer being written, is read at once, and what was written stays as a normal answer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 3825
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#command-field-dropped#0#+\t\t\t\t\t\t\tinterruptResponse: command.interruptResponse,",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 366,
+      "operator": "command-field-dropped",
+      "killedBy": "a prompt with interruptResponse reaches a running answer over RPC, and the state says that the engine takes it: the end of the turn did not happen",
+      "verdict": "killed",
+      "ms": 24065
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#equality-flip#0#+\twhile (content.at(-1)?.type === \"thinking\") content.pop();",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 172,
+      "operator": "equality-flip",
+      "killedBy": "timeout: no verdict in 60000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 60043
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#reason-ignored#0#+\t\tconst interrupted = turn.aborted && turn.signal?.reason instanceof ResponseInterruptedError;",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 278,
+      "operator": "reason-ignored",
+      "killedBy": "on the Claude subscription a turn that the owner's message ended counts as sent once Claude Code took it, and its process goes on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3473
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#logical-flip#0#+\t\tconst cut = requestAbortController.signal.reason instanceof ResponseInterruptedError && signal?.aborted !== true;",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 59,
+      "operator": "logical-flip",
+      "killedBy": "a Stop right after the message ends the run, and the next run's first answer may be interrupted: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 4628
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#logical-flip#0#+\t\tif (cut || (isStreamIdleTimeoutError(error) && shouldFinalizeIdleAsStop(partialMessage, providerToolResults))) {",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 60,
+      "operator": "logical-flip",
+      "killedBy": "the owner's message ends the answer being written, is read at once, and what was written stays as a normal answer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 3798
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#taking-ignored#0#+\t\t\t\tconst cut = turn.aborted && turn.claimed && signal?.reason instanceof ResponseInterruptedError;",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 328,
+      "operator": "taking-ignored",
+      "killedBy": "on the Claude subscription a turn that the owner's message ended counts as sent once Claude Code took it, and its process goes on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 5513
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#end-not-kept#0#+\t\tthis.endResponse = interrupt;",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 126,
+      "operator": "end-not-kept",
+      "killedBy": "the owner's message ends the answer being written, is read at once, and what was written stays as a normal answer: the request of the answer goes on",
+      "verdict": "killed",
+      "ms": 4968
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#tool-call-ignored#0#+\t\t\tif (requestAbortController.signal.aborted || partialMessage?.content.some((block) => block.type === \"toolCall\"))",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 37,
+      "operator": "tool-call-ignored",
+      "killedBy": "a message that interrupted nothing, because a tool call was being written, leaves the next answer open to an interruption: false == true",
+      "verdict": "killed",
+      "ms": 4401
+    },
+    {
+      "id": "host/omo-check/source/senpi/owner-message-first.patch#logical-flip#1#+\t\tif (cut || (isStreamIdleTimeoutError(error) && shouldFinalizeIdleAsStop(partialMessage, providerToolResults))) {",
+      "file": "host/omo-check/source/senpi/owner-message-first.patch",
+      "line": 60,
+      "operator": "logical-flip",
+      "killedBy": "an answer that falls silent still ends as an error, with what it wrote: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 4406
+    }
+  ],
+  "survivors": []
+}

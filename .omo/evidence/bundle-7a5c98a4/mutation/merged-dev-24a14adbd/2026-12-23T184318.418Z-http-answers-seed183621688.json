@@ -1,0 +1,121 @@
+{
+  "target": "bug 456 the idle limit of a listener (src/http-answers.ts)",
+  "seed": 183621688,
+  "count": 10,
+  "candidates": 11,
+  "excluded": {},
+  "ms": 117830,
+  "results": [
+    {
+      "id": "src/http-answers.ts#statement-deletion#0#if (hasBody(req)) return handler(req, srv);",
+      "file": "src/http-answers.ts",
+      "line": 26,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (hasBody(req)) return handler(req, srv);",
+      "after": "",
+      "killedBy": "a-body-that-stops-arriving-is-still-cut: chunked",
+      "verdict": "killed",
+      "ms": 12161
+    },
+    {
+      "id": "src/http-answers.ts#statement-deletion#0#return req.headers.has(\"transfer-encoding\") || Number(req.headers.get(\"content-length\") ?? 0) > 0;",
+      "file": "src/http-answers.ts",
+      "line": 13,
+      "operator": "statement-deletion",
+      "before": "\treturn req.headers.has(\"transfer-encoding\") || Number(req.headers.get(\"content-length\") ?? 0) > 0;",
+      "after": "",
+      "killedBy": "a-body-that-stops-arriving-is-still-cut: chunked",
+      "verdict": "killed",
+      "ms": 12081
+    },
+    {
+      "id": "src/http-answers.ts#equality-flip#0#upgraded = answer === undefined;",
+      "file": "src/http-answers.ts",
+      "line": 31,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tupgraded = answer === undefined;",
+      "after": "\t\t\t\tupgraded = answer !== undefined;",
+      "killedBy": "an-idle-connection-is-closed-after-its-answer: after a quick answer",
+      "verdict": "killed",
+      "ms": 20083
+    },
+    {
+      "id": "src/http-answers.ts#number-shift#1#return req.headers.has(\"transfer-encoding\") || Number(req.headers.get(\"content-length\") ?? 0) > 0;",
+      "file": "src/http-answers.ts",
+      "line": 13,
+      "operator": "number-shift",
+      "before": "\treturn req.headers.has(\"transfer-encoding\") || Number(req.headers.get(\"content-length\") ?? 0) > 0;",
+      "after": "\treturn req.headers.has(\"transfer-encoding\") || Number(req.headers.get(\"content-length\") ?? 0) > 1;",
+      "killedBy": "a-body-that-stops-arriving-is-still-cut: with a length",
+      "verdict": "killed",
+      "ms": 12095
+    },
+    {
+      "id": "src/http-answers.ts#negation-removal#0#if (!upgraded) srv.timeout(req, idleSeconds);",
+      "file": "src/http-answers.ts",
+      "line": 34,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (!upgraded) srv.timeout(req, idleSeconds);",
+      "after": "\t\t\t\tif (upgraded) srv.timeout(req, idleSeconds);",
+      "killedBy": "an-idle-connection-is-closed-after-its-answer: after a quick answer",
+      "verdict": "killed",
+      "ms": 20083
+    },
+    {
+      "id": "src/http-answers.ts#boolean-flip#0#let upgraded = false;",
+      "file": "src/http-answers.ts",
+      "line": 28,
+      "operator": "boolean-flip",
+      "before": "\t\t\tlet upgraded = false;",
+      "after": "\t\t\tlet upgraded = true;",
+      "killedBy": "a-handler-that-throws-restores-the-idle-limit: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 12134
+    },
+    {
+      "id": "src/http-answers.ts#relational-flip#0#return req.headers.has(\"transfer-encoding\") || Number(req.headers.get(\"content-length\") ?? 0) > 0;",
+      "file": "src/http-answers.ts",
+      "line": 13,
+      "operator": "relational-flip",
+      "before": "\treturn req.headers.has(\"transfer-encoding\") || Number(req.headers.get(\"content-length\") ?? 0) > 0;",
+      "after": "\treturn req.headers.has(\"transfer-encoding\") || Number(req.headers.get(\"content-length\") ?? 0) >= 0;",
+      "killedBy": "a-get-answered-after-the-idle-limit-gets-its-answer: the slow request got: \"\"",
+      "verdict": "killed",
+      "ms": 4072
+    },
+    {
+      "id": "src/http-answers.ts#number-shift#0#return req.headers.has(\"transfer-encoding\") || Number(req.headers.get(\"content-length\") ?? 0) > 0;",
+      "file": "src/http-answers.ts",
+      "line": 13,
+      "operator": "number-shift",
+      "before": "\treturn req.headers.has(\"transfer-encoding\") || Number(req.headers.get(\"content-length\") ?? 0) > 0;",
+      "after": "\treturn req.headers.has(\"transfer-encoding\") || Number(req.headers.get(\"content-length\") ?? 1) > 0;",
+      "killedBy": "a-get-answered-after-the-idle-limit-gets-its-answer: the slow request got: \"\"",
+      "verdict": "killed",
+      "ms": 4148
+    },
+    {
+      "id": "src/http-answers.ts#statement-deletion#0#return answer;",
+      "file": "src/http-answers.ts",
+      "line": 32,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\treturn answer;",
+      "after": "",
+      "killedBy": "a-get-answered-after-the-idle-limit-gets-its-answer: the slow request got: \"HTTP/1.1 200 OK\\r\\ncontent-type: text/plain;charset=utf-8\\r\\ncontent-length: 57\\r\\nDate: Wed, 23 Dec 2026 18:43:09 GMT\\r\\nContent-Length: 57\\r\\n\\r\\nWelcome to Bun! To get started, return a Response object.\"",
+      "verdict": "killed",
+      "ms": 8082
+    },
+    {
+      "id": "src/http-answers.ts#number-shift#0#srv.timeout(req, 0);",
+      "file": "src/http-answers.ts",
+      "line": 27,
+      "operator": "number-shift",
+      "before": "\t\t\tsrv.timeout(req, 0);",
+      "after": "\t\t\tsrv.timeout(req, 1);",
+      "killedBy": "a-get-answered-after-the-idle-limit-gets-its-answer: the slow request got: \"\"",
+      "verdict": "killed",
+      "ms": 4080
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,24 @@
+{
+ "tree": "this tree",
+ "connectionLifeMs": 12005,
+ "closedMsAfterAim": [
+  6.5,
+  6.7,
+  6.5,
+  6.5,
+  6.5,
+  6.5,
+  6.5,
+  6.5,
+  6.5,
+  6.5,
+  6.5,
+  6.6
+ ],
+ "sent": 600,
+ "results": {
+  "recorded true": 600
+ },
+ "shownToTheOwner": 600,
+ "neverShown": 0
+}

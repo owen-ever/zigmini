@@ -1,0 +1,27 @@
+Work 2ce64910, bug 789, 2026-12-25 08:46 KST. The lines that decide, from one run in a heavy slot.
+
+### before: the file alone is copied
+error: fake-model.ts이 포트를 열기 전에 끝났습니다(종료 1): error: Cannot find module './summary-request.ts' from '<tmp>/zgw-789-XjFx3N/zigmini-qa-32-20261015141607/work/fake-model.ts' / Bun v1.4.2 (macOS arm64)
+(fail) todo 32 guard: bug-789-the-fake-model-and-the-sign-in-gate-listen-from-their-one-file-in-the-run-folder [26.41ms]
+error: program이 포트를 열기 전에 끝났습니다(종료 1): error: Cannot find module './deep/port.ts' from '<tmp>/zgw-789-t00raY/zigmini-qa-32-20261015141607/work/program.ts' / Bun v1.4.2 (macOS arm64)
+(fail) todo 32 guard: bug-789-a-program-takes-the-files-it-imports-along-and-works-in-the-run-folder [24.61ms]
+(pass) todo 32 guard: bug-789-a-program-that-ends-before-it-listens-fails-at-once-with-its-exit-and-its-words [50.59ms]
+(pass) todo 32 guard: bug-789-a-program-that-lives-but-never-listens-fails-at-the-limit [50.52ms]
+error: fake model이 포트를 열기 전에 끝났습니다(종료 1): error: Cannot find module './summary-request.ts' from '<tmp>/zgw-fresh-install-644-Qda5Pg/run-hvnwi9/qa/zigmini-qa-32-90440437834913/work/fake-model.ts' / Bun v1.4.2 (macOS arm64)
+(fail) bug 789: cleanup finds a program of the run that was made of several files [23.98ms]
+ 2 pass
+ 3 fail
+Ran 5 tests across 1 file. [196.00ms]
+BEFORE exit=1
+### after: the fix
+(pass) todo 32 guard: bug-789-the-fake-model-and-the-sign-in-gate-listen-from-their-one-file-in-the-run-folder [52.77ms]
+(pass) todo 32 guard: bug-789-a-program-takes-the-files-it-imports-along-and-works-in-the-run-folder [28.03ms]
+(pass) todo 32 guard: bug-789-a-program-that-ends-before-it-listens-fails-at-once-with-its-exit-and-its-words [50.04ms]
+(pass) todo 32 guard: bug-789-a-program-that-lives-but-never-listens-fails-at-the-limit [47.14ms]
+(pass) bug 789: cleanup finds a program of the run that was made of several files [453.49ms]
+ 55 pass
+ 0 fail
+Ran 55 tests across 2 files. [2.09s]
+AFTER exit=0
+### types
+TYPES exit=0

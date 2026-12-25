@@ -17,7 +17,7 @@ import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { basename, join } from "node:path";
 import { runtimePaths } from "../../src/runtime/paths.ts";
 import { supportedSchema } from "../../src/engine/thread-schema.ts";
-import { bunInstallDir, globalEngineVersion, globalEngineWarning, readStoreSchema, STORE, type StoreReading } from "../../src/engine/schema-guard.ts";
+import { bunInstallDir, globalEngineVersion, globalEngineWarning, opensStore, readStoreSchema, STORE, type StoreReading } from "../../src/engine/schema-guard.ts";
 import { engine } from "../../src/engine/index.ts";
 export { WORKER, countElements, supportedSchema } from "../../src/engine/thread-schema.ts";
 export { readStoreSchema, STORE, type StoreReading } from "../../src/engine/schema-guard.ts";
@@ -42,7 +42,7 @@ export function defaultAgentDir(): string {
 export function verdict(store: StoreReading, supported: number | null): Verdict {
 	if (store.state === "missing") return "missing";
 	if (store.state !== "ok" || supported === null) return "unknown";
-	return store.version > supported ? "newer" : "ok";
+	return opensStore(store, supported) ? "ok" : "newer";
 }
 
 export function warningsSinceStart(text: string): { readonly count: number; readonly last: string | null } {

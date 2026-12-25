@@ -4,6 +4,7 @@ import { randomInt } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { cleanup, root, safe, temporary } from "../fixtures/attachments/host-selector/harness.ts";
+import { requireTargets } from "../fixtures/mutation.ts";
 
 const rules = [
 	{ language: "ts", before: "p.scopeKey !== scopeKey(s)", changes: ["false", "p.scopeKey.length === 0"],
@@ -35,6 +36,9 @@ const rules = [
 		changes: ["if (published && !published) discard(directory);", "if (published) discard(directory);"],
 		guard: "surveillance source modified during copy fails and leaves no partial bytes" },
 ] as const;
+const FILES = { ts: "src/attachments/host-selector.ts", swift: "host/document-reader/HostSelector.swift" } as const;
+// Bug 752: the anchor check of scripts/mutation-select.ts stops here, before a build or a control.
+requireTargets(rules.map(({ language, before }) => ({ file: FILES[language], before, repeats: true })));
 
 test("fresh bounded actual selector code mutations are killed by real native surfaces", async () => {
 	// Given: a new seed on every invocation, or the printed seed for exact replay.
@@ -49,11 +53,10 @@ test("fresh bounded actual selector code mutations are killed by real native sur
 		for (const [index, rule] of rules.entries()) {
 			state ^= state << 13; state ^= state >>> 17; state ^= state << 5; state >>>= 0;
 			const after = rule.changes[state % rule.changes.length]; assert(after !== undefined);
-			const sourceFile = rule.language === "ts" ? "src/attachments/host-selector.ts" : "host/document-reader/HostSelector.swift";
+			const sourceFile = FILES[rule.language];
 			const original = readFileSync(join(root, sourceFile), "utf8");
 			// The directory flags also occur at the static slash root. Mutate the first
 			// openat occurrence only; preserve all frozen Protocol.swift source bytes.
-			assert(original.includes(rule.before));
 			const changed = original.replace(rule.before, after);
 			assert.notEqual(original, changed);
 			const candidate = join(temp, `candidate-${index}.${rule.language}`);

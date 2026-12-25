@@ -1,0 +1,138 @@
+{
+  "seed": 1217482761,
+  "candidates": [
+    "host/omo-check/source/senpi/monitor-wake-pause.patch#equality-flip#0#+\t\tif (this.#lastWakeAt !== undefined && now - this.#lastWakeAt > settings.rateLimitMs * QUIET_GAP_MULTIPLIER)",
+    "host/omo-check/source/senpi/monitor-wake-pause.patch#logical-flip#0#+\t\tif (this.#lastWakeAt !== undefined && now - this.#lastWakeAt > settings.rateLimitMs * QUIET_GAP_MULTIPLIER)",
+    "host/omo-check/source/senpi/monitor-wake-pause.patch#quiet-gap-halved#0#+\t\tif (this.#lastWakeAt !== undefined && now - this.#lastWakeAt > settings.rateLimitMs * QUIET_GAP_MULTIPLIER)",
+    "host/omo-check/source/senpi/monitor-wake-pause.patch#count-kept-after-quiet#0#+\t\t\tthis.#count = 0;",
+    "host/omo-check/source/senpi/monitor-wake-pause.patch#budget-one-later#0#+\t\treturn this.#count + 1 >= settings.wakeBudget;",
+    "host/omo-check/source/senpi/monitor-wake-pause.patch#logical-flip#0#+\t\tconst reachesBudget = this.#streak.reachesBudget(now, settings) && !deliversCompletion;",
+    "host/omo-check/source/senpi/monitor-wake-pause.patch#negation-removal#0#+\t\tconst reachesBudget = this.#streak.reachesBudget(now, settings) && !deliversCompletion;",
+    "host/omo-check/source/senpi/monitor-wake-pause.patch#boolean-flip#0#+\t\tdelivery.send(content, reachesBudget ? { forceWake: true, details } : { details });",
+    "host/omo-check/source/senpi/monitor-wake-pause.patch#force-dropped#0#+\t\tdelivery.send(content, reachesBudget ? { forceWake: true, details } : { details });",
+    "host/omo-check/source/senpi/monitor-wake-pause.patch#logical-flip#0#+\t\tthis.#streak.record(now, deliversCompletion || reachesBudget);",
+    "host/omo-check/source/senpi/monitor-wake-pause.patch#pause-not-ending#0#+\t\tthis.#streak.record(now, deliversCompletion || reachesBudget);",
+    "host/omo-check/source/senpi/monitor-wake-pause.patch#pause-dropped#0#+\t\tif (reachesBudget) this.#deps.pauseMonitors([...injectedIds]);",
+    "host/omo-check/source/senpi/monitor-wake-pause.patch#registry-not-paused#0#+\t\tpauseMonitors: (ids) => state.bundle?.monitors.pause(ids) ?? [],"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/source/senpi/monitor-wake-pause.patch#registry-not-paused#0#+\t\tpauseMonitors: (ids) => state.bundle?.monitors.pause(ids) ?? [],",
+      "file": "host/omo-check/source/senpi/monitor-wake-pause.patch",
+      "line": 9,
+      "operator": "registry-not-paused",
+      "killedBy": "in a session the monitor is muted after the wake, and the operator's next message resumes it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1639
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-wake-pause.patch#count-kept-after-quiet#0#+\t\t\tthis.#count = 0;",
+      "file": "host/omo-check/source/senpi/monitor-wake-pause.patch",
+      "line": 216,
+      "operator": "count-kept-after-quiet",
+      "killedBy": "a tool call or a message starts the count again, and so does a quiet spell: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1338
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-wake-pause.patch#pause-not-ending#0#+\t\tthis.#streak.record(now, deliversCompletion || reachesBudget);",
+      "file": "host/omo-check/source/senpi/monitor-wake-pause.patch",
+      "line": 119,
+      "operator": "pause-not-ending",
+      "killedBy": "the fifth wake in a row pauses the monitor in it, says so, and leaves another monitor alone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1346
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-wake-pause.patch#force-dropped#0#+\t\tdelivery.send(content, reachesBudget ? { forceWake: true, details } : { details });",
+      "file": "host/omo-check/source/senpi/monitor-wake-pause.patch",
+      "line": 118,
+      "operator": "force-dropped",
+      "killedBy": "the wake that pauses reaches a running turn even where wakes wait for the next one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1470
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-wake-pause.patch#logical-flip#0#+\t\tconst reachesBudget = this.#streak.reachesBudget(now, settings) && !deliversCompletion;",
+      "file": "host/omo-check/source/senpi/monitor-wake-pause.patch",
+      "line": 103,
+      "operator": "logical-flip",
+      "killedBy": "the fifth wake in a row pauses the monitor in it, says so, and leaves another monitor alone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1525
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-wake-pause.patch#budget-one-later#0#+\t\treturn this.#count + 1 >= settings.wakeBudget;",
+      "file": "host/omo-check/source/senpi/monitor-wake-pause.patch",
+      "line": 217,
+      "operator": "budget-one-later",
+      "killedBy": "the fifth wake in a row pauses the monitor in it, says so, and leaves another monitor alone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1409
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-wake-pause.patch#negation-removal#0#+\t\tconst reachesBudget = this.#streak.reachesBudget(now, settings) && !deliversCompletion;",
+      "file": "host/omo-check/source/senpi/monitor-wake-pause.patch",
+      "line": 103,
+      "operator": "negation-removal",
+      "killedBy": "the fifth wake in a row pauses the monitor in it, says so, and leaves another monitor alone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1392
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-wake-pause.patch#logical-flip#0#+\t\tif (this.#lastWakeAt !== undefined && now - this.#lastWakeAt > settings.rateLimitMs * QUIET_GAP_MULTIPLIER)",
+      "file": "host/omo-check/source/senpi/monitor-wake-pause.patch",
+      "line": 215,
+      "operator": "logical-flip",
+      "killedBy": "the fifth wake in a row pauses the monitor in it, says so, and leaves another monitor alone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1458
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-wake-pause.patch#logical-flip#0#+\t\tthis.#streak.record(now, deliversCompletion || reachesBudget);",
+      "file": "host/omo-check/source/senpi/monitor-wake-pause.patch",
+      "line": 119,
+      "operator": "logical-flip",
+      "killedBy": "the fifth wake in a row pauses the monitor in it, says so, and leaves another monitor alone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1449
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-wake-pause.patch#boolean-flip#0#+\t\tdelivery.send(content, reachesBudget ? { forceWake: true, details } : { details });",
+      "file": "host/omo-check/source/senpi/monitor-wake-pause.patch",
+      "line": 118,
+      "operator": "boolean-flip",
+      "killedBy": "the wake that pauses reaches a running turn even where wakes wait for the next one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1431
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-wake-pause.patch#equality-flip#0#+\t\tif (this.#lastWakeAt !== undefined && now - this.#lastWakeAt > settings.rateLimitMs * QUIET_GAP_MULTIPLIER)",
+      "file": "host/omo-check/source/senpi/monitor-wake-pause.patch",
+      "line": 215,
+      "operator": "equality-flip",
+      "killedBy": "a tool call or a message starts the count again, and so does a quiet spell: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1524
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-wake-pause.patch#pause-dropped#0#+\t\tif (reachesBudget) this.#deps.pauseMonitors([...injectedIds]);",
+      "file": "host/omo-check/source/senpi/monitor-wake-pause.patch",
+      "line": 128,
+      "operator": "pause-dropped",
+      "killedBy": "the fifth wake in a row pauses the monitor in it, says so, and leaves another monitor alone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1448
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-wake-pause.patch#quiet-gap-halved#0#+\t\tif (this.#lastWakeAt !== undefined && now - this.#lastWakeAt > settings.rateLimitMs * QUIET_GAP_MULTIPLIER)",
+      "file": "host/omo-check/source/senpi/monitor-wake-pause.patch",
+      "line": 215,
+      "operator": "quiet-gap-halved",
+      "killedBy": "a tool call or a message starts the count again, and so does a quiet spell: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1382
+    }
+  ],
+  "survivors": []
+}

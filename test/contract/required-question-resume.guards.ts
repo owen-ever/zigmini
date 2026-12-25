@@ -1,9 +1,7 @@
-import { realpathSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { omoUnderTest } from "./harness.ts";
+import { engineExports } from "../fixtures/engine-exports.ts";
 
-// Bug 32 and 69 guard tests. They drive OMO's own ask-user resume code (resume.js and tool.js of an OMO install) with a fake
-// session branch, so a mutant of those files can be checked in milliseconds. A "restart" is a fresh session id with
+// Bug 32 and 69 guard tests. They drive the engine's own ask-user resume code (senpi extensions/builtin/ask-user) with a fake
+// session branch. A "restart" is a fresh session id with
 // the same branch: the in-process question registry is empty again, as it is in a new OMO process.
 
 type Entry = { type: string; customType?: string; data?: Record<string, unknown>; message?: Record<string, unknown> };
@@ -12,7 +10,9 @@ type Pending = { request: { requestId: string }; completion: Promise<{ status: s
 type SessionManager = { getSessionId: () => string; getBranch: () => Entry[]; appendCustomEntry: (customType: string, data: Record<string, unknown>) => void };
 
 export interface Modules {
-	readonly resumeDanglingQuestion: (pi: unknown, event: { reason: string }, ctx: unknown) => Promise<void>;
+	/** The two steps of the engine's session_start handler (ask-user/extension.ts): whether this start asks again, and the asking. */
+	readonly resumesDanglingQuestions: (event: { reason: string }, ctx: unknown) => boolean;
+	readonly resumeDanglingQuestion: (pi: unknown, ctx: unknown, branch: readonly Entry[]) => void;
 	readonly getPendingQuestions: (sessionId: string) => Pending[];
 	readonly interruptRequiredQuestionsForHostShutdown: (sessionManager: SessionManager) => void;
 	readonly startQuestion: (pi: unknown, ctx: unknown, request: unknown, signal: undefined, state: Record<string, boolean>, variant: string) => Promise<{ status: string }>;
@@ -28,24 +28,9 @@ export const RESUMED = "ask-user:resumed";
 export const SETTLEMENT = "ask-user:settlement";
 export const INTERRUPTED = "ask-user:interrupted";
 
-export function askUserDir(omoBin: string): string {
-	const real = realpathSync(omoBin);
-	const root = real.slice(0, real.indexOf("/node_modules/") + "/node_modules".length);
-	return join(root, "@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user");
-}
-
-export async function loadModules(dir: string, resumeFile = join(dir, "resume.js")): Promise<Modules> {
-	const resume = await import(resumeFile) as Pick<Modules, "resumeDanglingQuestion" | "interruptRequiredQuestionsForHostShutdown">;
-	const tool = await import(join(dirname(resumeFile), "tool.js")) as Pick<Modules, "startQuestion">;
-	const registry = await import(join(dir, "registry.js")) as Pick<Modules, "getPendingQuestions">;
-	const schema = await import(join(dir, "schema.js")) as Pick<Modules, "toCanonical">;
-	return {
-		resumeDanglingQuestion: resume.resumeDanglingQuestion,
-		interruptRequiredQuestionsForHostShutdown: resume.interruptRequiredQuestionsForHostShutdown,
-		startQuestion: tool.startQuestion,
-		getPendingQuestions: registry.getPendingQuestions,
-		toCanonical: schema.toCanonical,
-	};
+/** `dist` belongs to a copy of the engine that exports these names (buildEngineClone). */
+export async function loadModules(dist: string): Promise<Modules> {
+	return await engineExports(dist, "resumesDanglingQuestions", "resumeDanglingQuestion", "interruptRequiredQuestionsForHostShutdown", "startQuestion", "getPendingQuestions", "toCanonical") as unknown as Modules;
 }
 
 function call(id: string, waitForAnswer: boolean): Entry {
@@ -64,7 +49,7 @@ class Branch {
 
 	async restart(modules: Modules, sessionId = `bug32-guard-${crypto.randomUUID()}`, reason = "resume"): Promise<{ sessionId: string; asked: Question[]; sessionManager: SessionManager }> {
 		const { pi, ctx, asked, sessionManager } = this.open(sessionId);
-		await modules.resumeDanglingQuestion(pi, { reason }, ctx);
+		if (modules.resumesDanglingQuestions({ reason }, ctx)) modules.resumeDanglingQuestion(pi, ctx, [...this.entries]);
 		return { sessionId, asked, sessionManager };
 	}
 
@@ -296,6 +281,3 @@ export const GUARDS: readonly Guard[] = [
 		},
 	},
 ];
-
-/** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
-export const load = async (_src: string, root: string): Promise<Modules> => await loadModules(askUserDir(omoUnderTest()), join(root, "resume.js"));

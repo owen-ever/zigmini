@@ -1,0 +1,145 @@
+{
+  "target": "work 0d5f1d7d bridge session reads awaited for engine 5.1.188 (host/omo-bridge)",
+  "seed": 1530024751,
+  "count": 12,
+  "candidates": 264,
+  "excluded": {
+    "host/omo-bridge/agent-collaboration.ts#logical-flip#1#if (saved.state !== \"reserved\" || this.bound !== saved.bound || this.retiredClientInputs.has(identity.inputId)) return fail(\"reservation_conflict\");": "Arm: while a reservation is reserved, its binding is replaced only through revoke(), which retires its client input in the same step. Only the release of that same reservation takes the input back, and it leaves the reserved state; no second reservation can take the input before. So `another binding` and `retired input` are true together, and || and && of the two give the same answer."
+  },
+  "ms": 9728,
+  "results": [
+    {
+      "id": "host/omo-bridge/agent-collaboration.ts#logical-flip#0#if (ordinal >= 0 && logical === undefined) logical = JSON.stringify([bound.identity.durableSessionId, entry.id, ordinal]);",
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 347,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tif (ordinal >= 0 && logical === undefined) logical = JSON.stringify([bound.identity.durableSessionId, entry.id, ordinal]);",
+      "after": "\t\t\t\t\tif (ordinal >= 0 || logical === undefined) logical = JSON.stringify([bound.identity.durableSessionId, entry.id, ordinal]);",
+      "killedBy": "a tool call with client evidence is refused without its invocation, its input or its own session (sync reads): Missing expected rejection: u1,a1",
+      "verdict": "killed",
+      "ms": 188
+    },
+    {
+      "id": "host/omo-bridge/task-control.ts#drop-await#0#let entry = (await ctx.sessionManager.getEntries()).find((e) => e.type === \"custom\" && e.customType === \"zgw.work_report\" && record(e.data) && e.data.report_id === requestKey);",
+      "file": "host/omo-bridge/task-control.ts",
+      "line": 404,
+      "operator": "drop-await",
+      "before": "\t\t\t\t\tlet entry = (await ctx.sessionManager.getEntries()).find((e) => e.type === \"custom\" && e.customType === \"zgw.work_report\" && record(e.data) && e.data.report_id === requestKey);",
+      "after": "\t\t\t\t\tlet entry = (ctx.sessionManager.getEntries()).find((e) => e.type === \"custom\" && e.customType === \"zgw.work_report\" && record(e.data) && e.data.report_id === requestKey);",
+      "killedBy": "a work report names its command and posts the entry it appended; the same call reuses that entry (async reads): ctx.sessionManager.getEntries().find is not a function. (In 'ctx.sessionManager.getEntries().find((e) => e.type === \"custom\" && e.customType === \"zgw.work_report\" && record(e.data) && e.data.report_id === requestKey)', 'ctx.sessionManager.getEntries().find' is undefined)",
+      "verdict": "killed",
+      "ms": 213
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#equality-flip#0#if (entry.type === \"custom\" && entry.customType === \"senpi.todo-state\") {",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 130,
+      "operator": "equality-flip",
+      "before": "\t\tif (entry.type === \"custom\" && entry.customType === \"senpi.todo-state\") {",
+      "after": "\t\tif (entry.type !== \"custom\" && entry.customType === \"senpi.todo-state\") {",
+      "killedBy": "main readiness refuses a todo state it cannot read, and names a missing status unknown (sync reads): null",
+      "verdict": "killed",
+      "ms": 187
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#literal-swap#0#if (\"unknown\" in todos) return todos.unknown;",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 180,
+      "operator": "literal-swap",
+      "before": "\tif (\"unknown\" in todos) return todos.unknown;",
+      "after": "\tif (\"live\" in todos) return todos.unknown;",
+      "killedBy": "main readiness refuses a todo state it cannot read, and names a missing status unknown (sync reads): undefined is not an object (evaluating 'todos.todos.length')",
+      "verdict": "killed",
+      "ms": 181
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#relational-flip#0#return unresolvedToolCalls(await ctx.sessionManager.getEntries()).length > 0 ? \"tool_result_unresolved\" : null;",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 182,
+      "operator": "relational-flip",
+      "before": "\treturn unresolvedToolCalls(await ctx.sessionManager.getEntries()).length > 0 ? \"tool_result_unresolved\" : null;",
+      "after": "\treturn unresolvedToolCalls(await ctx.sessionManager.getEntries()).length >= 0 ? \"tool_result_unresolved\" : null;",
+      "killedBy": "main readiness reads the last todo state from the todo tools too, and from no other entry (sync reads): todo abandoned",
+      "verdict": "killed",
+      "ms": 281
+    },
+    {
+      "id": "host/omo-bridge/agent-collaboration.ts#statement-deletion#0#return { inputId: identity.inputId, state: saved.state };#copy2",
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 237,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\treturn { inputId: identity.inputId, state: saved.state };",
+      "after": "",
+      "killedBy": "a reservation is released only while its input is unsent and still reserved after the read (sync reads): reservation_conflict",
+      "verdict": "killed",
+      "ms": 200
+    },
+    {
+      "id": "host/omo-bridge/task-control.ts#equality-flip#2#entry = (await ctx.sessionManager.getEntries()).find((e) => e.type === \"custom\" && e.customType === \"zgw.work_report\" && record(e.data) && e.data.report_id === requestKey);",
+      "file": "host/omo-bridge/task-control.ts",
+      "line": 408,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\t\tentry = (await ctx.sessionManager.getEntries()).find((e) => e.type === \"custom\" && e.customType === \"zgw.work_report\" && record(e.data) && e.data.report_id === requestKey);",
+      "after": "\t\t\t\t\t\tentry = (await ctx.sessionManager.getEntries()).find((e) => e.type === \"custom\" && e.customType === \"zgw.work_report\" && record(e.data) && e.data.report_id !== requestKey);",
+      "killedBy": "a work report names its command and posts the entry it appended; the same call reuses that entry (sync reads): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 206
+    },
+    {
+      "id": "host/omo-bridge/task-control.ts#logical-flip#2#let entry = (await ctx.sessionManager.getEntries()).find((e) => e.type === \"custom\" && e.customType === \"zgw.work_report\" && record(e.data) && e.data.report_id === requestKey);",
+      "file": "host/omo-bridge/task-control.ts",
+      "line": 404,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tlet entry = (await ctx.sessionManager.getEntries()).find((e) => e.type === \"custom\" && e.customType === \"zgw.work_report\" && record(e.data) && e.data.report_id === requestKey);",
+      "after": "\t\t\t\t\tlet entry = (await ctx.sessionManager.getEntries()).find((e) => e.type === \"custom\" && e.customType === \"zgw.work_report\" && record(e.data) || e.data.report_id === requestKey);",
+      "killedBy": "a work report names its command and posts the entry it appended; the same call reuses that entry (sync reads): undefined is not an object (evaluating 'e.data.report_id')",
+      "verdict": "killed",
+      "ms": 215
+    },
+    {
+      "id": "host/omo-bridge/git-guard.ts#negation-removal#0#if (!entry) return;",
+      "file": "host/omo-bridge/git-guard.ts",
+      "line": 82,
+      "operator": "negation-removal",
+      "before": "\t\tif (!entry) return;",
+      "after": "\t\tif (entry) return;",
+      "killedBy": "a work's failed git check reports to main with the latest command and the report entry it read back (sync reads): no_work_post",
+      "verdict": "killed",
+      "ms": 5202
+    },
+    {
+      "id": "host/omo-bridge/agent-collaboration.ts#statement-deletion#0#this.releasedInputs.set(identity.inputId, identity);",
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 235,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tthis.releasedInputs.set(identity.inputId, identity);",
+      "after": "",
+      "killedBy": "R1 released peer identity cannot be repurposed as owner: expect(received).toThrow(expected)",
+      "verdict": "killed",
+      "ms": 236
+    },
+    {
+      "id": "host/omo-bridge/task-control.ts#logical-flip#0#let entry = (await ctx.sessionManager.getEntries()).find((e) => e.type === \"custom\" && e.customType === \"zgw.work_report\" && record(e.data) && e.data.report_id === requestKey);",
+      "file": "host/omo-bridge/task-control.ts",
+      "line": 404,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tlet entry = (await ctx.sessionManager.getEntries()).find((e) => e.type === \"custom\" && e.customType === \"zgw.work_report\" && record(e.data) && e.data.report_id === requestKey);",
+      "after": "\t\t\t\t\tlet entry = (await ctx.sessionManager.getEntries()).find((e) => e.type === \"custom\" || e.customType === \"zgw.work_report\" && record(e.data) && e.data.report_id === requestKey);",
+      "killedBy": "a work report names its command and posts the entry it appended; the same call reuses that entry (sync reads): report_key_conflict",
+      "verdict": "killed",
+      "ms": 185
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#logical-flip#0#if (!record(task) || typeof task.content !== \"string\") return { unknown: \"unfinished_todo\" };",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 145,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!record(task) || typeof task.content !== \"string\") return { unknown: \"unfinished_todo\" };",
+      "after": "\t\t\tif (!record(task) && typeof task.content !== \"string\") return { unknown: \"unfinished_todo\" };",
+      "killedBy": "main readiness refuses a todo state it cannot read, and names a missing status unknown (sync reads): null is not an object (evaluating 'task.content')",
+      "verdict": "killed",
+      "ms": 194
+    }
+  ],
+  "survivors": []
+}

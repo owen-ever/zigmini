@@ -365,11 +365,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual([engine.seconds("get_state", 2), engine.seconds("get_state", 1)], [[60, 120, 210, 220], [90, 150, 220]]);
 		}) },
 
-	{ name: "recovery ends after every work was read or missed its bound", run: (m) => reconnected(m, { command: "get_state", how: "silent" }, 2, async ({ engine, finished, until }) => {
+	{ name: "recovery ends after every work was read or missed its bound", run: (m) => reconnected(m, { command: "get_state", how: "silent" }, 2, async ({ engine, router, finished, until }) => {
 		await until(89);
 		deepStrictEqual(finished, []);
+		// Bug 704: an update lets the old engine drain only when this is true, so a work without an answer must not keep it false.
+		deepStrictEqual(router.attached, false);
 		await until(100);
 		deepStrictEqual({ finished, read: engine.seconds("get_state", 1) }, { finished: [90], read: [90] });
+		deepStrictEqual(router.attached, true);
 		deepStrictEqual(engine.sent.find((one) => one.command === "list_sessions")?.params, { include_workers: true });
 	}) },
 	{ name: "two reads of a work at the same time are one", run: (m) => reconnected(m, null, 2, async ({ engine, router, ids, until }) => {

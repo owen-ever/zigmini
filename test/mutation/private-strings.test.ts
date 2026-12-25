@@ -12,7 +12,7 @@ import { MUTATION_REGIONS, ROOT } from "../unit/private-strings.guards.ts";
 // it is 80 git process starts of about 12 ms each, 66 from the scan code under test and 14 from the guards' git fixtures.
 // The default 10 s mutant limit left that run at the edge of the one-tenth control rule, so it failed by machine state.
 // A 20 s limit keeps the rule (the control must stay under 2 s) with the measured cost about 18 times inside the limit.
-const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/private-strings.guards.ts"), guards: ["GUARDS", "REPO_GUARDS", "ENGINE_GUARDS", "MEMORY_GUARDS", "REPO_ALLOW_GUARDS"],
+const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/private-strings.guards.ts"), guards: ["GUARDS", "REPO_GUARDS", "VERSION_GUARDS", "ENGINE_GUARDS", "MEMORY_GUARDS", "REPO_ALLOW_GUARDS"],
 	timeoutMs: 20_000 };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */

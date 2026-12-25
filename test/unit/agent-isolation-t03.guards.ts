@@ -46,8 +46,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: PERMISSIONS, anchor: "\tbindOrigin(invocationId: string, clientInputId: string): boolean {" },
 	{ file: PERMISSIONS, anchor: "\tcontinued(continuationId: string): boolean {" },
 	{ file: HUB, anchor: "\t\t\t\t\t// C3/BC10: an owner card's original input is the signed native input of the call's turn", lines: 7 },
-	{ file: BRIDGE, anchor: "export function callInputId(" },
-	{ file: BRIDGE, anchor: "export function signedToolContext(" },
+	{ file: BRIDGE, anchor: "export async function callInputId(" },
+	{ file: BRIDGE, anchor: "export async function signedToolContext(" },
 ];
 
 export async function load(_src: string, root: string): Promise<Modules> {
@@ -432,32 +432,32 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(sent, [{ type: "zgw.agent_tool_resume", operationId: "op", continuationId: "c-1", expect: { sessionId: "durable-1" } },
 			{ type: "zgw.agent_tool_execute", operationId: "op", expect: EXPECT_U1 }, { type: "zgw.agent_tool_inspect", operationId: "op" }]);
 	} },
-	{ name: "T03 bridge: the signed input is the native input id of the turn that made the call; an unnamed, ambiguous or missing call signs no input", run: (m) => {
+	{ name: "T03 bridge: the signed input is the native input id of the turn that made the call; an unnamed, ambiguous or missing call signs no input", run: async (m) => {
 		const session = tree([["u1", null, user("input-u1")], ["a1", "u1", assistant("call_1", "call_9")], ["op1", "a1", null], ["r1", "op1", { role: "toolResult", toolCallId: "call_1" }],
 			["u2", "r1", user("input-u2")], ["a2", "u2", assistant("call_2")], ["u3", "a2", user()], ["a3", "u3", assistant("call_3")],
 			["a4", "a2", assistant("call_4")], ["a5", "a2", assistant("call_4")], ["a6", "missing-parent", assistant("call_6")],
 			["a7", null, assistant("call_7")], ["a8", "r1", assistant("call_8")], ["c1", "c2", assistant("call_c")], ["c2", "c1", { role: "toolResult", toolCallId: "call_c" }]]);
-		strictEqual(m.bridge.callInputId(session, "call_1"), "input-u1");
-		strictEqual(m.bridge.callInputId(session, "call_9"), "input-u1");
-		strictEqual(m.bridge.callInputId(session, "call_2"), "input-u2");
-		strictEqual(m.bridge.callInputId(session, "call_3"), null);
-		strictEqual(m.bridge.callInputId(session, "call_4"), null);
-		strictEqual(m.bridge.callInputId(session, "call_6"), null);
+		strictEqual(await m.bridge.callInputId(session, "call_1"), "input-u1");
+		strictEqual(await m.bridge.callInputId(session, "call_9"), "input-u1");
+		strictEqual(await m.bridge.callInputId(session, "call_2"), "input-u2");
+		strictEqual(await m.bridge.callInputId(session, "call_3"), null);
+		strictEqual(await m.bridge.callInputId(session, "call_4"), null);
+		strictEqual(await m.bridge.callInputId(session, "call_6"), null);
 		// A call with no user message above it, a call after a tool result and a custom entry (the walk passes both), and a looping chain.
-		strictEqual(m.bridge.callInputId(session, "call_7"), null);
-		strictEqual(m.bridge.callInputId(session, "call_8"), "input-u1");
-		strictEqual(m.bridge.callInputId(session, "call_c"), null);
-		strictEqual(m.bridge.callInputId(session, "call_missing"), null);
-		strictEqual(m.bridge.callInputId({}, "call_1"), null);
+		strictEqual(await m.bridge.callInputId(session, "call_7"), null);
+		strictEqual(await m.bridge.callInputId(session, "call_8"), "input-u1");
+		strictEqual(await m.bridge.callInputId(session, "call_c"), null);
+		strictEqual(await m.bridge.callInputId(session, "call_missing"), null);
+		strictEqual(await m.bridge.callInputId({}, "call_1"), null);
 		const asked: string[] = [];
 		const binding = { context: (toolCallId: string, inputId: string, activationId?: string | null) => {
 			asked.push(inputId);
 			return { nativeInstance: session, identity: { toolCallId, inputId, activationId: activationId ?? null } } as never;
 		} };
-		strictEqual((m.bridge.signedToolContext(binding, "call_2", null) as unknown as { identity: { inputId: string } }).identity.inputId, "input-u2");
-		deepStrictEqual((m.bridge.signedToolContext(binding, "call_3", "act-1") as unknown as { identity: unknown }).identity,
+		strictEqual((await m.bridge.signedToolContext(binding, "call_2", null) as unknown as { identity: { inputId: string } }).identity.inputId, "input-u2");
+		deepStrictEqual((await m.bridge.signedToolContext(binding, "call_3", "act-1") as unknown as { identity: unknown }).identity,
 			{ toolCallId: "call_3", inputId: "agent-tool-input:call_3", activationId: "act-1" });
-		strictEqual(m.bridge.signedToolContext({ context: () => null }, "call_2", null), null);
+		strictEqual(await m.bridge.signedToolContext({ context: () => null }, "call_2", null), null);
 		ok(asked.includes("input-u2"));
 	} },
 ];

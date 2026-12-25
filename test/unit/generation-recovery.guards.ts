@@ -268,7 +268,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await rejects(h.r.command("get_state", { sessionId: "a1" }), unavailable(router, "a"));
 		h.liveness[0]!.answer("exited");
 		await flush();
-		deepStrictEqual(h.events, [{ type: "session_closed", sessionId: "a1", reason: "generation_ended", synthetic: true }]);
+		deepStrictEqual(h.events, [{ type: "session_closed", sessionId: "a1", reason: "generation_ended", synthetic: true, cutByUpdate: true }]);
 		deepStrictEqual(h.released, ["a"]);
 		strictEqual(h.logs.filter((line) => line.includes("slot a OMO has exited")).length, 1);
 		// The drained generation's client keeps trying to reconnect; each try ends disconnected and asks liveness again.
@@ -308,7 +308,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		owning.a().status("disconnected");
 		owning.liveness[0]!.answer("exited");
 		await flush();
-		deepStrictEqual(owning.events, [{ type: "session_closed", sessionId: "a1", reason: "generation_ended", synthetic: true }],
+		deepStrictEqual(owning.events, [{ type: "session_closed", sessionId: "a1", reason: "generation_ended", synthetic: true, cutByUpdate: true }],
 			"an exited generation that still owns a session releases it without any refusal");
 		deepStrictEqual(owning.released, ["a"]);
 	} },

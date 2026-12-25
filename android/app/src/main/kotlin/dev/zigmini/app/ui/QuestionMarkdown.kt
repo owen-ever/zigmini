@@ -11,8 +11,8 @@ internal fun QuestionMarkdown(text: String, maxLines: Int = Int.MAX_VALUE, onTex
     AnswerMarkdown(text, maxLines = maxLines, onTextLayout = onTextLayout)
 }
 
-/** An option description: the same Markdown, kept smaller than the option name as before. */
+/** An option description: the same Markdown, kept smaller than the option name as before. [link] as in [markdownLite]. */
 @Composable
-internal fun OptionMarkdown(text: String, color: Color) {
-    AnswerMarkdown(text, style = AnswerTextStyle(12.sp, 17.sp, color))
+internal fun OptionMarkdown(text: String, color: Color, link: Color = Zig.botName) {
+    AnswerMarkdown(text, style = AnswerTextStyle(12.sp, 17.sp, color, link))
 }

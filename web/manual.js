@@ -27,6 +27,11 @@ export function manualLinkLang(href) {
 	return null;
 }
 
+/** The section a link inside the manual names (`#heavy-slots`), as app.js manualSection looks it up; null for every other link. */
+export function manualLinkAnchor(href) {
+	return href?.startsWith("#") ? decodeURIComponent(href.slice(1)) : null;
+}
+
 /** The line for a failed load: [status] is the HTTP status, or 0 when the request itself failed. */
 export function manualFailureText(status) {
 	if (status === 404) return t(MANUAL_MISSING_KEY);

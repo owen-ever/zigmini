@@ -1,0 +1,141 @@
+$ bun host/heavy-slot.ts run test --clean-env -- sh -c "echo \"== tsc\"; bunx --no-install tsc --noEmit -p tsconfig.json > /tmp/zgw-772-bk-DDz2a9.tsc 2>&1; echo \"tsc exit \$?\"; echo \"tsc errors in test/e2e/web-onboarding.ts: \$(grep -c \"test/e2e/web-onboarding.ts\" /tmp/zgw-772-bk-DDz2a9.tsc)\"; grep \"error TS\" /tmp/zgw-772-bk-DDz2a9.tsc | cut -d\"(\" -f1 | sort | uniq -c; echo \"== e2e\"; bun test/e2e/web-onboarding.ts; echo \"e2e exit \$?\""
+헤비슬롯 대기: test 21번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 20번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 20번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 20번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 20번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 20번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 20번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 20번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 20번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 20번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 20번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 20번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 20번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 20번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 20번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 20번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 20번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 20번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 20번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 19번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 19번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 19번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 19번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 19번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 19번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 19번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 19번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 19번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 19번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 19번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 19번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 19번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 19번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 19번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 19번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 19번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 18번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 18번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 18번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 18번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 18번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 18번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 18번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 18번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 18번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 18번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 18번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 18번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 18번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 18번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 18번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 18번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 18번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 18번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 18번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 17번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 17번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 16번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 16번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 16번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 16번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 16번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 16번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 15번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 15번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 15번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 15번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 15번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 15번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 15번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 15번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 15번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 15번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 15번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 15번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 15번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 15번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 15번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 15번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 15번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 15번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 15번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 14번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 14번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 14번째 (사용 중 2/4, 정상, 예상 없음)
+== tsc
+tsc exit 1
+tsc errors in test/e2e/web-onboarding.ts: 0
+   1 test/fixtures/mutation.ts
+== e2e
+E2E_CHECK {"name":"zigmini setup --no-open prints the one-time setup page URL","pass":true}
+E2E_STEP bootstrap-consent ok=true shots=3 checks=4
+E2E_STEP_CHECK bootstrap-consent {"name":"the printed URL opens the setup page at the language step; the token is gone from the address","pass":true,"detail":{"path":"/","steps":["Language","Permission","License","Engine","Start"]}}
+E2E_STEP_CHECK bootstrap-consent {"name":"an npm install shows the steps Language, Permission, License, Engine, Start and the permission notice; Agree is off until the word is typed","pass":true,"detail":{"steps":["Language","Permission","License","Engine","Start"],"notice":1089,"agreeOff":true}}
+E2E_STEP_CHECK bootstrap-consent {"name":"after the consent the page asks for the engine license","pass":true}
+E2E_STEP_CHECK bootstrap-consent {"name":"every tab this step opened is closed (by its recorded id)","pass":true,"detail":{"opened":1,"left":0}}
+E2E_CHECK {"name":"Agree on the page writes the consent record","pass":true}
+E2E_STEP bootstrap-install ok=true shots=1 checks=2
+E2E_STEP_CHECK bootstrap-install {"name":"Install starts the engine install (the button is off while it runs)","pass":true}
+E2E_STEP_CHECK bootstrap-install {"name":"every tab this step opened is closed (by its recorded id)","pass":true,"detail":{"opened":1,"left":0}}
+E2E_STEP bootstrap-install-wait ok=true shots=0 checks=2
+E2E_STEP_CHECK bootstrap-install-wait {"name":"the setup page answers while the engine installs","pass":true}
+E2E_STEP_CHECK bootstrap-install-wait {"name":"every tab this step opened is closed (by its recorded id)","pass":true,"detail":{"opened":1,"left":0}}
+E2E_STEP bootstrap-start ok=true shots=2 checks=3
+E2E_STEP_CHECK bootstrap-start {"name":"the engine install ends at Start with every phase done or current","pass":true,"detail":["done","done","done","current"]}
+E2E_STEP_CHECK bootstrap-start {"name":"Start moves the page on to the gateway /setup at step 1 of 3 with Next off until an account is ready","pass":true,"detail":{"count":"Step 1 of 3","next":true}}
+E2E_STEP_CHECK bootstrap-start {"name":"every tab this step opened is closed (by its recorded id)","pass":true,"detail":{"opened":1,"left":0}}
+E2E_CHECK {"name":"zigmini setup exits 0 after Start","pass":true,"detail":{"code":0}}
+E2E_CHECK {"name":"setup registered the isolated gateway and bridge with launchd","pass":true,"detail":["com.zigmini.qa-wol11-10185.bridge","com.zigmini.qa-wol11-10185.gateway","com.zigmini.qa-wol11-10185.watch"]}
+E2E_CHECK {"name":"before the sign-in the gateway reports omo ready and accounts.ready false","pass":true,"detail":{"ok":true,"omo":"ready","security":{"baselineRevision":0,"baselineId":"79a34f0f-52b6-4793-975f-bb1e08cbb0b6","exportError":null},"stt":"openai-compatible","tts":"openai-compatible","busy":true,"maintenanceHeld":false,"rotation":{},"runtime":{"active":"a","slots":[{"slot":"a","active":true,"status":"ready","seeded":false,"sessions":0}]},"voice":"off","providers":0,"accounts":{"ready":false,"needsAttention":false}}}
+E2E_STEP setup-oauth-sign-in ok=true shots=2 checks=5
+E2E_STEP_CHECK setup-oauth-sign-in {"name":"the fake OAuth sign-in shows its https address and the engine's method question","pass":true,"detail":{"href":"https://example.com/fake-login?state=1","title":"Select ZGW fake login method:"}}
+E2E_STEP_CHECK setup-oauth-sign-in {"name":"the pasted code goes into a password field","pass":true}
+E2E_STEP_CHECK setup-oauth-sign-in {"name":"after the pasted code the account is listed and the setup may go on","pass":true,"detail":{"note":"Signed in.","next":false,"summary":"A model account is ready."}}
+E2E_STEP_CHECK setup-oauth-sign-in {"name":"the pasted code is nowhere in the page, a field or browser storage","pass":true}
+E2E_STEP_CHECK setup-oauth-sign-in {"name":"every tab this step opened is closed (by its recorded id)","pass":true,"detail":{"opened":1,"left":0}}
+E2E_CHECK {"name":"after the fake OAuth sign-in /api/health accounts.ready is true","pass":true,"detail":{"ready":true,"needsAttention":false}}
+E2E_STEP chat ok=true shots=1 checks=2
+E2E_STEP_CHECK chat {"name":"a chat turn is answered by the fake model","pass":true}
+E2E_STEP_CHECK chat {"name":"every tab this step opened is closed (by its recorded id)","pass":true,"detail":{"opened":1,"left":0}}
+E2E_CHECK {"name":"the chat turn reached the fake model with the token the pasted-code login issued","pass":true,"detail":["access-1"]}
+E2E_CHECK {"name":"the pasted code, the fake key and issued tokens are in no log, event, data file, API answer or setup output","pass":true,"detail":{"sinks":16,"found":[]}}
+E2E_CLEANUP {"labels":[],"ports":[],"processes":[],"tabsLeft":"0","rootRemoved":true}
+E2E_RESULT pass=true steps=bootstrap-consent:true,bootstrap-install:true,bootstrap-start:true,setup-oauth-sign-in:true,chat:true
+e2e exit 0
+heavy exit 0

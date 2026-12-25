@@ -1,0 +1,19 @@
+== 448-r7-child-stop-diag
+LAB_BEFORE 22:57:52 disk_free_gib=75 fseventsd_mb=9
+LAB_PROD_BEFORE 39366 Wed Dec 23 21:58:55 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.zigmini/generations/3.0.2-beta-82cde4045f7f/host/omo-bridge/bridge.ts
+LAB_PROD_BEFORE 39507 Wed Dec 23 21:59:01 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.bun/install/global/node_modules/zigmini/src/main.ts
+LAB_ENV launchctl=/private/tmp/z704/bin/launchctl zigmini=/private/tmp/z704/bin/zigmini bun=/opt/homebrew/bin/bun tmp=/private/tmp/z704/tmp prefix=unset zhome=unset port=unset
+bun test v1.4.2 (744846f84)
+test/contract/resume-release-barrier.contract.test.ts:
+DIAG448 [{"of":"other","phase":"applied","states":[]},{"of":"parent","phase":"resumed","states":["held_by_user"]}]
+RESUME459_EVIDENCE {"mode":"child-stop","participant":"held_by_user","stopped":"session_hold:2","released":["inherited_hold"]}
+(pass) 448 a person's Stop on the paused child outlives the parent's Resume [17893.16ms]
+ 1 pass
+ 4 filtered out
+ 0 fail
+ 6 expect() calls
+Ran 1 test across 1 file. [17.91s]
+LAB_PROD_AFTER 39366 Wed Dec 23 21:58:55 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.zigmini/generations/3.0.2-beta-82cde4045f7f/host/omo-bridge/bridge.ts
+LAB_PROD_AFTER 39507 Wed Dec 23 21:59:01 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.bun/install/global/node_modules/zigmini/src/main.ts
+LAB_AFTER 23:18:19 disk_free_gib=69 fseventsd_mb=13 stub_calls=25
+LAB_END exit=0

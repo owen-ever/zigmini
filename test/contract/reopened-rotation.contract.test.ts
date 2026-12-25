@@ -7,6 +7,7 @@ import { Hub } from "../../src/hub.ts";
 import { OmoClient, type OmoEvent, type OmoStatus } from "../../src/omo/client.ts";
 import { writeRegistry, type SlotRecord } from "../../src/runtime/slots.ts";
 import { Store } from "../../src/store.ts";
+import { leaveUnclassified } from "../fixtures/parked-session.ts";
 import { freePort, type Harness, startHarness, within } from "./harness.ts";
 
 // Production 2026-10-20 13:00:38-13:02:11Z. Slot b held main. A new slot a engine host found a stale handoff-parked
@@ -99,6 +100,7 @@ test("main rotates after a stale parked record let the next slot a host reopen i
 		await drain(active.url, active.token);
 		await parkedOnA;
 		await exitedA;
+		leaveUnclassified(oldPath!);
 		const dirs = parkedDirs(dirname(active.home));
 		expect(dirs.length).toBe(1);
 		const slotADir = dirs[0]!;
@@ -113,9 +115,10 @@ test("main rotates after a stale parked record let the next slot a host reopen i
 		await send("hello on slot b");
 		expect(db.getConversation("main")?.threadId).toBe(oldPath);
 
-		// A new slot a host reads the stale record and is refused while slot b holds main; slot b then drains.
+		// A new slot a host reads the stale record and is refused while slot b holds main; slot b then drains. Slot a is active here: a
+		// generation that an update starts drops such a record first (bug 704, src/engine/left-parks.ts), a restarted active one reads it.
 		const nextAPort = freePort();
-		writeRegistry(slotsFile, { schema: 1, slots: [slot("a", "starting", nextAPort), slot("b", "active", bPort)] });
+		writeRegistry(slotsFile, { schema: 1, slots: [slot("a", "active", nextAPort), slot("b", "draining", bPort)] });
 		const held = active.waitForOutput(/successor reopen parked session [^\n]*(?:failed|waiting on the holder):[^\n]*session_held/,
 			"slot a reopen refused while slot b holds main", 60_000);
 		const pastCap = active.waitForOutput(/waiting on the holder:[^\n]*session_held[\s\S]*waiting on the holder:[^\n]*session_held|gave up reopening parked session/,
@@ -184,6 +187,7 @@ test("a session the successor reopened with no connection is gone after its owne
 		await drain(h.url, h.token);
 		await mainParked;
 		await exited;
+		leaveUnclassified(sessionPath);
 		const dirs = parkedDirs(dirname(h.home));
 		expect(dirs.length).toBe(1);
 

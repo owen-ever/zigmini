@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { OmoEvent } from "../../src/omo/client.ts";
 import type { OmoRpc } from "../../src/omo/generations.ts";
 import { bounded, object, type Json } from "./agent-tool-engine.ts";
+import { engineExports } from "./engine-exports.ts";
 
 export const A = "fixture-412-a";
 export const B = "fixture-412-b";
@@ -48,12 +49,8 @@ export async function nativeRpc(paths: { readonly temp: string; readonly engine:
 	const cwd = join(temp, "work");
 	for (const dir of [agentDir, cwd, join(temp, "sessions")]) mkdirSync(dir);
 	const native = join(engine, "node_modules/@code-yeongyu/senpi/dist");
-	const { ModelRuntime } = await import(`${native}/core/model-runtime.js`);
-	const { AuthStorage } = await import(`${native}/core/auth-storage.js`);
-	const { createCliRuntimeFactory } = await import(`${native}/main.js`);
-	const { parseArgs } = await import(`${native}/cli/args.js`);
-	const { RpcSessionRegistry } = await import(`${native}/modes/rpc/session-registry.js`);
-	const { createRpcConnectionHandler } = await import(`${native}/modes/rpc/connection-handler.js`);
+	const { ModelRuntime, AuthStorage, createCliRuntimeFactory, parseArgs, RpcSessionRegistry, createRpcConnectionHandler } =
+		await engineExports(native, "ModelRuntime", "AuthStorage", "createCliRuntimeFactory", "parseArgs", "RpcSessionRegistry", "createRpcConnectionHandler");
 	const ai = join(engine, "node_modules/@earendil-works/pi-ai/dist");
 	const catalog = await import(`${ai}/providers/all.js`);
 	const adapter = await import(`${ai}/api/openai-completions.js`);

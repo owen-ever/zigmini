@@ -1,0 +1,180 @@
+command: cd "$WT" && perl -e 'alarm shift; exec @ARGV' 5400 bun run heavy test --clean-env -- bun test ./test/unit/doctor-active-slot.test.ts
+commit: a12e735cc (branch fix/owner-bugs-8e12c85f)
+engine: OMO 5.1.188 / senpi 2026.12.23-4 (the doctor does not load the engine in these tests)
+started: 2026-12-24 19:11:00 KST
+note: output is unedited except that the home folder is written as ~. EXIT is the exit code of the command.
+---
+$ bun host/heavy-slot.ts run test --clean-env -- bun test ./test/unit/doctor-active-slot.test.ts
+헤비슬롯 대기: test 3번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 0/3, 정상, 예상 시작 19:13)
+bun test v1.4.2 (744846f84)
+
+test/unit/doctor-active-slot.test.ts:
+108 | const SLOT_B: Install = { slots: { b: "active" }, loaded: { [BRIDGE_B]: 2 } };
+109 | 
+110 | export const GUARDS: readonly Guard<Modules>[] = [
+111 | 	{ name: "bug-735-a-healthy-bridge-in-slot-b-is-reported-healthy-on-the-slot-b-port", run: (modules) => withInstall(modules, SLOT_B, async (system, probed, ctx) => {
+112 | 		const report = await modules.doctor.collect(system.deps, ctx);
+113 | 		deepStrictEqual(probed, [PORT_B]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   18190
+-   18191
+  ]
+
+ generatedMessage: true,
+     actual: [ 18190 ],
+   expected: [ 18191 ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/doctor-active-slot.guards.ts:113:3
+      at withInstall (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/doctor-active-slot.guards.ts:65:9)
+(fail) guard (unmutated): bug-735-a-healthy-bridge-in-slot-b-is-reported-healthy-on-the-slot-b-port [4.39ms]
+84 | async function fixLeavesTheBridge(modules: Modules, install: Install, label: string, port: number): Promise<void> {
+85 | 	await withInstall(modules, install, async (system, probed, ctx) => {
+86 | 		const pid = system.fake.loaded.get(label);
+87 | 		const code = await modules.doctor.doctorCommand(["--fix", "--json"], system.deps, ctx);
+88 | 		const report = JSON.parse(system.fake.stdout) as DoctorModule.DoctorReport;
+89 | 		deepStrictEqual(
+       ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   code: 1,
++   launchctl: [
++     'kickstart -k gui/501/com.zigmini.qa-9.bridge-b'
++   ],
++   pid: 1000,
+-   code: 0,
+-   launchctl: [],
+-   pid: 2,
+    probed: [
++     18190
+-     18191
+    ],
++   targets: [
++     'bridge'
++   ]
+-   targets: []
+  }
+
+ generatedMessage: true,
+     actual: {
+  probed: [ 18190 ],
+  launchctl: [ "kickstart -k gui/501/com.zigmini.qa-9.bridge-b" ],
+  pid: 1000,
+  targets: [ "bridge" ],
+  code: 1,
+},
+   expected: {
+  probed: [ 18191 ],
+  launchctl: [],
+  pid: 2,
+  targets: [],
+  code: 0,
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/doctor-active-slot.guards.ts:89:3
+      at withInstall (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/doctor-active-slot.guards.ts:65:9)
+      at fixLeavesTheBridge (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/doctor-active-slot.guards.ts:85:8)
+(fail) guard (unmutated): bug-735-fix-does-not-restart-the-healthy-bridge-of-slot-b [1.52ms]
+(pass) guard (unmutated): bug-735-a-healthy-bridge-in-slot-a-is-still-checked-on-the-slot-a-port [0.71ms]
+(pass) guard (unmutated): bug-735-without-a-slot-record-the-configured-bridge-port-is-checked [0.36ms]
+(pass) guard (unmutated): bug-735-a-stopped-bridge-in-slot-b-is-found-and-slot-b-is-started [0.89ms]
+(pass) guard (unmutated): bug-735-a-slot-b-bridge-that-runs-but-does-not-listen-is-found-and-slot-b-is-started [0.64ms]
+127 | 		fixStartsSlotB(modules, { slots: { b: "active" }, loaded: { [BRIDGE_B]: 2 }, deaf: { [BRIDGE_B]: 2 } }) },
+128 | 	{ name: "bug-735-after-fix-restarted-slot-b-the-report-is-healthy", run: (modules) =>
+129 | 		withInstall(modules, { slots: { b: "active" }, loaded: { [BRIDGE_B]: null } }, async (system, _probed, ctx) => {
+130 | 			const code = await modules.doctor.doctorCommand(["--fix", "--json"], system.deps, ctx);
+131 | 			const report = JSON.parse(system.fake.stdout) as DoctorModule.DoctorReport;
+132 | 			deepStrictEqual(item(report, "bridge.port"), open(PORT_B));
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   detail: '127.0.0.1:18190 닫힘',
++   status: 'bad'
+-   detail: '127.0.0.1:18191',
+-   status: 'ok'
+  }
+
+ generatedMessage: true,
+     actual: {
+  status: "bad",
+  detail: "127.0.0.1:18190 닫힘",
+},
+   expected: {
+  status: "ok",
+  detail: "127.0.0.1:18191",
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/doctor-active-slot.guards.ts:132:4
+      at withInstall (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/doctor-active-slot.guards.ts:65:9)
+(fail) guard (unmutated): bug-735-after-fix-restarted-slot-b-the-report-is-healthy [0.72ms]
+132 | 			deepStrictEqual(item(report, "bridge.port"), open(PORT_B));
+133 | 			strictEqual(code, 0);
+134 | 		}) },
+135 | 	{ name: "bug-735-a-draining-slot-a-that-still-listens-does-not-hide-a-dead-active-slot-b", run: (modules) =>
+136 | 		withInstall(modules, { slots: { a: "draining", b: "active" }, loaded: { [BRIDGE_A]: 2, [BRIDGE_B]: null } }, async (system, _probed, ctx) => {
+137 | 			deepStrictEqual(item(await modules.doctor.collect(system.deps, ctx), "bridge.port"), closed(PORT_B));
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   detail: '127.0.0.1:18190',
++   status: 'ok'
+-   detail: '127.0.0.1:18191 닫힘',
+-   status: 'bad'
+  }
+
+ generatedMessage: true,
+     actual: {
+  status: "ok",
+  detail: "127.0.0.1:18190",
+},
+   expected: {
+  status: "bad",
+  detail: "127.0.0.1:18191 닫힘",
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/doctor-active-slot.guards.ts:137:4
+      at withInstall (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/doctor-active-slot.guards.ts:65:9)
+(fail) guard (unmutated): bug-735-a-draining-slot-a-that-still-listens-does-not-hide-a-dead-active-slot-b [0.93ms]
+
+ 4 pass
+ 4 fail
+Ran 8 tests across 1 file. [36.00ms]
+error: script "heavy" exited with code 1
+EXIT 1
+

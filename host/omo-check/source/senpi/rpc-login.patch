@@ -1,0 +1,99 @@
+diff --git a/packages/coding-agent/src/core/credential-accounts.ts b/packages/coding-agent/src/core/credential-accounts.ts
+index 6eae6462..bc63ad56 100644
+--- a/packages/coding-agent/src/core/credential-accounts.ts
++++ b/packages/coding-agent/src/core/credential-accounts.ts
+@@ -193,6 +193,17 @@ export function selectedOAuthAccount(storage: AuthStorage, provider: string, nam
+ 	return credential;
+ }
+ 
++/**
++ * zigmini bug 617: a Claude CLI account keeps its sign-in in its own Claude Code dir, not in its slot, so it projects to
++ * no OAuth credential and `selectedOAuthAccount` cannot name it. Its re-login is the provider's own login for that name.
++ */
++export function isClaudeCliAccount(storage: Pick<AuthStorage, "get">, provider: string, name: string): boolean {
++	assertValidAccountName(name);
++	const stored = storage.get(provider);
++	if (stored?.type !== "oauth") return false;
++	return listSlots(stored).some((slot) => slot.name === name && stringField(slot, "store") === "claude-cli");
++}
++
+ function pooledFrom(credential: Credential | undefined): PooledCredential | undefined {
+ 	return credential === undefined ? undefined : credential;
+ }
+diff --git a/packages/coding-agent/src/modes/rpc/connection-handler.ts b/packages/coding-agent/src/modes/rpc/connection-handler.ts
+index 3e3123da..46b0feaa 100644
+--- a/packages/coding-agent/src/modes/rpc/connection-handler.ts
++++ b/packages/coding-agent/src/modes/rpc/connection-handler.ts
+@@ -49,7 +49,12 @@ import { authMethodStatus, buildLoginProviderInfos } from "../../core/auth-provi
+ import { ContinueFromLeafError } from "../../core/continue-from-leaf.ts";
+ import { listCredentialAccounts, orderCredentialAccounts } from "../../core/credential-account-order.ts";
+ import { CredentialAccountNotFoundError, resetCredentialAccount } from "../../core/credential-account-reset.ts";
+-import { pinCredentialAccount, removeCredentialAccount, selectedOAuthAccount } from "../../core/credential-accounts.ts";
++import {
++	isClaudeCliAccount,
++	pinCredentialAccount,
++	removeCredentialAccount,
++	selectedOAuthAccount,
++} from "../../core/credential-accounts.ts";
+ import { CredentialAccountRemoveError } from "../../core/credential-account-remove-error.ts";
+ import { LinkedSignInError } from "../../core/linked-sign-in.ts";
+ import { nextAccountAfterRemoval } from "./account-remove-next.ts";
+@@ -158,7 +163,7 @@ import { answerGetEntries } from "./get-entries-command.ts";
+ import { COMPACT_TRANSPORT_METHODS, compactTransportDisabled } from "./compact-transport-refusal.ts";
+ import { runHoldInput } from "./held-input-commands.ts";
+ import { HostSessionControl } from "./host-session-control.ts";
+-import { createRpcLoginPromptCallbacks, type RpcUIContext } from "./login-prompts.ts";
++import { createRpcLoginPromptCallbacks, loginEndError, type RpcUIContext } from "./login-prompts.ts";
+ import { answerMemoryReport } from "./memory-report-command.ts";
+ import {
+ 	readProjectSettings,
+@@ -1391,7 +1396,10 @@ export function createRpcConnectionHandler(
+ 			// as the TUI's does (senpi#7127).
+ 			const getDeviceId = () => session.settingsManager.getOrCreateDeviceId();
+ 			if (slotId !== undefined) {
+-				const reauthorize = selectedOAuthAccount(authStorage, provider, slotId);
++				// zigmini bug 617: a Claude CLI account has no token to re-authorize; its provider's login signs it in again.
++				const reauthorize = isClaudeCliAccount(authStorage, provider, slotId)
++					? undefined
++					: selectedOAuthAccount(authStorage, provider, slotId);
+ 				await session.modelRuntime.login(
+ 					provider,
+ 					"oauth",
+@@ -1424,7 +1432,7 @@ export function createRpcConnectionHandler(
+ 							}
+ 						},
+ 					},
+-					{ reauthorize, reauthorizeSlot: slotId, getDeviceId },
++					{ ...(reauthorize === undefined ? {} : { reauthorize }), reauthorizeSlot: slotId, getDeviceId },
+ 				);
+ 				emitProviderAccountsChanged(provider);
+ 			} else {
+@@ -1438,8 +1446,8 @@ export function createRpcConnectionHandler(
+ 			const signedIn = takeClaudeCliLoginOutcome(controller.signal);
+ 			outputEvent({ type: "auth_login_end", provider, success: true, ...replacement, ...signedIn });
+ 		} catch (loginError: unknown) {
+-			const message = loginError instanceof Error ? loginError.message : String(loginError);
+-			outputEvent({ type: "auth_login_end", provider, success: false, error: message });
++			const error = loginEndError(loginError, controller.signal);
++			outputEvent({ type: "auth_login_end", provider, success: false, error });
+ 		} finally {
+ 			// Release any dialog still pending so it can never outlive the login.
+ 			settled.abort();
+diff --git a/packages/coding-agent/src/modes/rpc/login-prompts.ts b/packages/coding-agent/src/modes/rpc/login-prompts.ts
+index 0200c04a..f9be51e5 100644
+--- a/packages/coding-agent/src/modes/rpc/login-prompts.ts
++++ b/packages/coding-agent/src/modes/rpc/login-prompts.ts
+@@ -66,3 +66,13 @@ export function createRpcLoginPromptCallbacks(
+ 		},
+ 	};
+ }
++
++/**
++ * zigmini bug 618: the error of a login's `auth_login_end`. A login its client cancelled (`login_cancel`, or a newer
++ * `login_start` of the same provider) ends "Login cancelled" like a released dialog, whatever the abort raised: a
++ * re-login through `ModelRuntime.login` rejects with the signal's own AbortError ("The operation was aborted.").
++ */
++export function loginEndError(error: unknown, cancelSignal: AbortSignal): string {
++	if (cancelSignal.aborted) return "Login cancelled";
++	return error instanceof Error ? error.message : String(error);
++}

@@ -149,9 +149,22 @@ private fun clearable(state: WorkItemState) = state == WorkItemState.Completed |
 
 private fun stateLabel(item: WorkStatusItem, lang: UiLanguage) = I18n.t(
     WorkStatusUiStrings,
-    if (item.state == WorkItemState.Waiting && item.waitingFor == "children") "workstate.children" else "workstate.${item.state.name}",
+    when {
+        item.state == WorkItemState.Waiting && item.waitingFor == "children" -> "workstate.children"
+        item.state == WorkItemState.Unresponsive && item.stopped -> "workstate.stopped"
+        else -> "workstate.${item.state.name}"
+    },
     lang,
 )
+
+/**
+ * Bug 767: a card's reason line, or null. A work that finished its last instruction and is still open (gateway `waitingFor:
+ * "instruction"`) keeps the plain waiting word and says here, in the app's language, that it waits for the next one; the
+ * watcher's reason line follows.
+ */
+private fun reasonLine(item: WorkStatusItem, lang: UiLanguage): String? =
+    if (item.waitingFor != "instruction") item.note
+    else listOfNotNull(I18n.t(WorkStatusUiStrings, "ws.waitingForInstruction", lang), item.note).joinToString(" · ")
 
 /** The toast text after a work id was copied. */
 fun workIdCopied(lang: UiLanguage = UiLanguage.EN): String = I18n.t(WorkStatusUiStrings, "ws.idCopied", lang)
@@ -608,10 +621,11 @@ private fun Chip(node: NodeGeo, chipW: Float, packet: Float?, now: Long, onClick
     val state = node.item.state
     val pulse = packet?.let { 1f - it } ?: 0f
     val frame = node.hue.copy(alpha = if (clearable(state)) 0.45f else 1f)
+    val reason = reasonLine(node.item, LocalUiLanguage.current)
     Box(
         Modifier.offset(node.x.dp, node.y.dp).size(chipW.dp, CHIP_H.dp).clip(RoundedCornerShape(4.dp)).background(Zig.card)
             .combinedClickable(onClickLabel = if (clearable(state)) tr(WorkStatusUiStrings, "ws.clearSlot") else null, onLongClickLabel = tr(WorkStatusUiStrings, "ws.showName"), onClick = onClick, onLongClick = onLongClick)
-            .semantics { node.item.note?.let { contentDescription = it } }
+            .semantics { reason?.let { contentDescription = it } }
             .drawBehind { brackets(frame, strokeDp = 1.2f + 1.5f * pulse) }.padding(horizontal = 8.dp, vertical = 4.dp).testTag("work-status-item"),
     ) {
         Column {
@@ -729,8 +743,8 @@ private fun NameBubble(item: WorkStatusItem, width: Float, chipW: Float, now: Lo
             Text(item.title, color = Zig.text, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.weight(1f))
             if (node != null) CopyIdButton(item.id)
         }
-        item.note?.let { note ->
-            Text(note, color = Zig.muted, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.testTag("work-status-note"))
+        reasonLine(item, LocalUiLanguage.current)?.let { reason ->
+            Text(reason, color = Zig.muted, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.testTag("work-status-note"))
         }
         if (node != null) Column(Modifier.semantics(mergeDescendants = true) {}.testTag("work-status-model-detail")) {
             WorkModelDetail(item)

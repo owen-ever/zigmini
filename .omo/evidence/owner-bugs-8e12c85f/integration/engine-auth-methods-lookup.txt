@@ -1,0 +1,64 @@
+Work 8e12c85f, 2026-12-25 KST, bug 788: the test of the Claude sign-in methods looked at the wrong engine file.
+
+test:all on 88a5ec509 failed in 2 of the unit tests; the contract tests didn't start. The test took the first file of the engine that holds
+"Name for this account (existing: " and looked for the sign-in methods there. Three files hold that text and one of them has no methods.
+
+Engine (name in the cache)              the files with the text, in the order the folder gives them (* = has the sign-in methods)
+5.1.188-c6801d895655661f (earlier)      chunk-EH2KLNXT* session-worker* chunk-I4BXROVH
+5.1.188-08b0034d1e290c7a (earlier)      session-worker* chunk-2RCPD6IV chunk-QHH43UZO*
+5.1.188-716bc10b85929ea8 (this bundle)  chunk-DHANZKVP session-worker* chunk-BRHBNJA6*
+
+The definition is the same in all three: browser "Browser login (default)", copy_code "Copy code login (headless)".
+The test now takes the file that has both. The expected values are unchanged.
+
+===== The failure in test:all =====
+test/unit/engine-auth-methods.test.ts:
+38 | const OPTION = /\{\s*id:\s*"([^"]+)",\s*label:\s*"([^"]+)"\s*\}/g;
+39 | 
+40 | function between(text: string, start: string, end: string, label: string): string {
+41 | 	const from = text.indexOf(start);
+42 | 	const to = from < 0 ? -1 : text.indexOf(end, from + start.length);
+43 | 	if (to < 0) throw new Error(`engine_fact_missing:${label}`);
+                            ^
+error: engine_fact_missing:claude_methods
+      at between (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-int/test/unit/engine-auth-methods.guards.ts:43:24)
+      at deriveClaude (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-int/test/unit/engine-auth-methods.guards.ts:60:55)
+      at run (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-int/test/unit/engine-auth-methods.guards.ts:112:19)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-int/test/unit/engine-auth-methods.test.ts:6:14)
+(fail) engine auth methods guard: methods: Claude login methods and account name prompt equal the engine's [7.31ms]
+TEST_SPLIT result shared=0 alone=96 failed=none
+TEST_SPLIT result shared=473 alone=5 failed=shared
+
+===== After: the type check and the test =====
+commit: 88a5ec509
+start: 2026-12-25 02:08:06 KST
+### bun run typecheck
+EXIT 0
+### bun test ./test/unit/engine-auth-methods.test.ts
+(pass) engine auth methods guard: methods: Claude login methods and account name prompt equal the engine's [20.14ms]
+(pass) engine auth methods guard: methods: ChatGPT routes and legacy login methods equal the engine's [0.25ms]
+(pass) engine auth methods guard: methods: device-code-only providers equal the engine's flows [2.27ms]
+(pass) engine auth methods guard: methods: terminalOnly marks device-code logins and nothing else [0.04ms]
+(pass) engine auth methods guard: gate: the fake model gate accepts only the fake key and issued tokens [0.05ms]
+(pass) engine auth methods guard: paste: a pasted code or redirect URL yields the code only for the login's state [0.07ms]
+(pass) engine auth methods guard: login: the fake login asks url, progress, method and code, stores only the accepted code, then asks the Claude-shaped name [16.49ms]
+(pass) engine auth methods guard: env: fakeAuth drops every engine credential variable and its numbered slots, nothing else [4.99ms]
+ 8 pass
+ 0 fail
+EXIT 0
+ALL 0
+end: 2026-12-25 02:09:01 KST
+
+===== The mutation test that uses the same checks (accounts-rpc) =====
+commit: 88a5ec509
+start: 2026-12-25 02:08:06 KST
+### bun run test:mutation accounts-rpc.test.ts
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-716bc10b85929ea8/omo/5.1.188-zgw/node_modules/.bin/omo
+MUTATION_SEED seed=528161078
+MUTATION_RESULT seed=528161078 mutants=26 survived=0
+ 5 pass
+ 0 fail
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=4
+EXIT 0
+ALL 0
+end: 2026-12-25 02:09:00 KST

@@ -1,0 +1,27 @@
+diff --git a/packages/coding-agent/src/core/agent-session.ts b/packages/coding-agent/src/core/agent-session.ts
+index 34e976d1..2fd5f3c2 100644
+--- a/packages/coding-agent/src/core/agent-session.ts
++++ b/packages/coding-agent/src/core/agent-session.ts
+@@ -11777,10 +11777,21 @@ export class AgentSession {
+ 	 * hold error instead of staying parked on an idle session. A person's TUI input stays queued and visible: they see
+ 	 * the error and decide. It has a client id too (senpi#3549), so its id namespace tells it apart. Inputs snapshotted
+ 	 * once, so input arriving during the refusal is not refused with them.
++	 * zigmini held-queued-input: an input sent with originalInput stays queued as well. The gateway shows it as waiting and
++	 * resumes it (`resumeQueuedInput`); refused here it would never reach the conversation, and the model would not know of it.
+ 	 */
+ 	private async _rejectQueuedInputsForUsageHold(error: AccountUsageLimitError): Promise<void> {
++		const kept = new Set(
++			this.agent
++				.peekQueuedMessages({ all: true })
++				.filter((queued) => this._originalInputs.has(queued))
++				.map((queued) => readClientMessageIdentity(queued).clientMessageId),
++		);
+ 		const waited = this.getQueuedInputs().filter(
+-			(input) => input.clientMessageId !== undefined && !input.clientMessageId.startsWith(TUI_INPUT_ID_PREFIX),
++			(input) =>
++				input.clientMessageId !== undefined &&
++				!input.clientMessageId.startsWith(TUI_INPUT_ID_PREFIX) &&
++				!kept.has(input.clientMessageId),
+ 		);
+ 		try {
+ 			await this._pendingInputs.rejectBeforeDispatch(

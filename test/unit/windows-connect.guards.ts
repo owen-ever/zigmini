@@ -1,10 +1,7 @@
 import { deepStrictEqual, rejects, strictEqual } from "node:assert/strict";
-import { once } from "node:events";
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { createServer, type Socket } from "node:net";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join, win32 } from "node:path";
-import type * as Rpc from "../../src/engine/rpc-socket.ts";
 import type * as OmoAi from "../../src/engine/omo-ai.ts";
 import type * as Ready from "../../src/engine/ready.ts";
 import type * as GitBash from "../../src/engine/git-bash.ts";
@@ -16,7 +13,6 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 /** Improvement 700: the bridge's Windows start and connect branches, driven on a Mac by passing "win32" in. */
 interface Modules {
-	readonly rpc: typeof Rpc;
 	readonly omo: typeof OmoAi;
 	readonly ready: typeof Ready;
 	readonly gitBash: typeof GitBash;
@@ -30,62 +26,6 @@ interface Modules {
 function signalLog(): { calls: unknown[][]; signals: Ready.EngineSignals } {
 	const calls: unknown[][] = [];
 	return { calls, signals: { kill: (pid, signal) => { calls.push(["kill", pid, signal]); } } };
-}
-
-const WIN_CLIENT = `
-import { createConnection } from "node:net";
-import { once } from "node:events";
-export async function connectRpcClientSocket(path, options) {
-	if (options.keyRoot !== EXPECTED_AGENT) throw new Error("wrong_key_root");
-	const socket = createConnection(path);
-	await once(socket, "connect");
-	socket.write("pipe:");
-	return socket;
-}`;
-const AUTH_REFUSES = "export async function connectAuthenticatedRpcSocket() { throw new Error(\"auth_module_used\"); }";
-
-/** An engine folder like the installed one (.bin/omo links to omo-ai/bin/omo.js) and an echoing server at its socket path. */
-async function engineFixture(client: string | null, auth: string | null,
-	run: (options: Rpc.EngineSocketOptions, accepted: () => number) => Promise<void>): Promise<void> {
-	const root = mkdtempSync(join(tmpdir(), "zgw-winconn-"));
-	const modules = join(root, "node_modules");
-	const entry = join(modules, "omo-ai/bin/omo.js");
-	mkdirSync(dirname(entry), { recursive: true });
-	mkdirSync(join(modules, ".bin"), { recursive: true });
-	writeFileSync(entry, "");
-	symlinkSync("../omo-ai/bin/omo.js", join(modules, ".bin/omo"));
-	const agentDir = join(root, "agent");
-	const rpcDir = join(modules, "@code-yeongyu/senpi/dist/modes/rpc");
-	mkdirSync(rpcDir, { recursive: true });
-	if (client !== null) writeFileSync(join(rpcDir, "rpc-client-socket.js"), client.replaceAll("EXPECTED_AGENT", JSON.stringify(agentDir)));
-	if (auth !== null) writeFileSync(join(rpcDir, "rpc-auth-client.js"), auth);
-	const socketPath = join(root, "rpc.sock");
-	const peers = new Set<Socket>();
-	let connections = 0;
-	const server = createServer((peer) => {
-		connections++;
-		peers.add(peer);
-		peer.on("data", (data) => peer.write(data));
-		peer.on("close", () => peers.delete(peer));
-	});
-	const listening = once(server, "listening");
-	server.listen(socketPath);
-	await listening;
-	try {
-		// Windows starts the script itself (engineExecutable); its real path reaches the same node_modules folder.
-		await run({ socketPath, binary: entry, agentDir }, () => connections);
-	} finally {
-		for (const peer of peers) peer.destroy();
-		await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
-		rmSync(root, { recursive: true, force: true });
-	}
-}
-
-async function firstData(socket: Socket): Promise<string> {
-	try {
-		const [data] = await once(socket, "data", { signal: AbortSignal.timeout(2000) });
-		return String(data);
-	} finally { socket.destroy(); }
 }
 
 /** A host whose exit code turns non-null after `exitAfter` sleeps, and a sleep that only counts. */
@@ -108,37 +48,6 @@ const ARGS = { socket: "C:\\z\\run\\omo-rpc.sock", sessionDir: "C:\\z\\sessions"
 const LAUNCH_ARGS = ["--mode", "rpc", "--listen", "unix://C:\\z\\run\\omo-rpc.sock", "--session-dir", "C:\\z\\sessions", "-e", "C:\\pkg\\model-control.ts"];
 
 export const GUARDS: readonly Guard<Modules>[] = [
-	{
-		name: "windows-connects-through-the-engine-client-with-the-agent-key-root",
-		run: (m) => engineFixture(WIN_CLIENT, AUTH_REFUSES, async (options) => {
-			strictEqual(await firstData(await m.rpc.connectEngineSocket(options, "win32")), "pipe:");
-		}),
-	},
-	{
-		name: "mac-keeps-the-authenticated-connection-when-both-modules-exist",
-		run: (m) => engineFixture(WIN_CLIENT, AUTH_REFUSES, async (options, accepted) => {
-			await rejects(m.rpc.connectEngineSocket(options, "darwin"), { message: "auth_module_used" });
-			strictEqual(accepted(), 0);
-		}),
-	},
-	{
-		name: "windows-refuses-a-missing-or-invalid-engine-client-without-a-raw-connection",
-		run: async (m) => {
-			await engineFixture(null, null, async (options, accepted) => {
-				await rejects(m.rpc.connectEngineSocket(options, "win32"), { message: "engine_rpc_client_module_missing" });
-				strictEqual(accepted(), 0);
-			});
-			await engineFixture("export const connectRpcClientSocket = 7;", null, async (options, accepted) => {
-				await rejects(m.rpc.connectEngineSocket(options, "win32"), { message: "engine_rpc_client_module_invalid" });
-				strictEqual(accepted(), 0);
-			});
-			for (const result of ["null", "{}", "{ socket: {} }"]) {
-				await engineFixture(`export async function connectRpcClientSocket() { return ${result}; }`, null, async (options) => {
-					await rejects(m.rpc.connectEngineSocket(options, "win32"), { message: "engine_rpc_client_socket_invalid" });
-				});
-			}
-		},
-	},
 	{
 		name: "windows-waits-for-a-connection-and-closes-it-while-a-mac-waits-for-the-file",
 		run: async (m) => {
@@ -330,7 +239,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	// The Windows lines only: engine-rpc-socket.guards.ts (connectEngineSocket) and engine-adapter.guards.ts (engineSearchPath, binPath) watch the whole functions.
-	{ file: "src/engine/rpc-socket.ts", anchor: "if (isWindows(platform)) {", lines: 9 },
 	{ file: "src/engine/omo-ai.ts", anchor: "const rules = platformPath(platform);", lines: 6 },
 	{ file: "src/engine/omo-ai.ts", anchor: "export function engineExecutable(" },
 	{ file: "src/engine/ready.ts", anchor: "export function bridgeAgentDir(" },
@@ -339,7 +247,6 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 ];
 
 export const load = async (src: string): Promise<Modules> => ({
-	rpc: await import(join(src, "engine/rpc-socket.ts")),
 	omo: await import(join(src, "engine/omo-ai.ts")),
 	ready: await import(join(src, "engine/ready.ts")),
 	gitBash: await import(join(src, "engine/git-bash.ts")),

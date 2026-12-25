@@ -1,7 +1,8 @@
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync, writeSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, normalize } from "node:path";
+import { dirname, join, normalize, resolve } from "node:path";
 import { tildeHome } from "../../src/security/terms.ts";
+import { emittedCode } from "./mutation-emitted.ts";
 import { bunPath, ERROR_PREFIX, killGroup, killTree, reapTree, removeTemp, runLeafChild, VERDICT_PREFIX } from "./mutation-safe.ts";
 
 /**
@@ -126,6 +127,7 @@ export const NUMBER_SHIFT: MutationOperator = {
  * same content are told apart by their copy number in enumeration order: the first keeps the plain id (existing
  * EQUIVALENT ids stay valid), the next ones end in "#copy<n>". The same line reached again through an overlapping region
  * keeps its copy number, so it is listed once.
+ * Bug 773: a mutant whose file runs as the same JavaScript (a changed type or comment) is left out. The ids of the others stay as they were.
  */
 export function enumerateMutants(regions: readonly MutationRegion[], extra: readonly MutationOperator[] = []): Mutant[] {
 	const mutants: Mutant[] = [];
@@ -159,7 +161,58 @@ export function enumerateMutants(regions: readonly MutationRegion[], extra: read
 			if (DELETABLE.test(code) && balanced(code)) add("statement-deletion", 0, "");
 		}
 	}
-	return mutants;
+	const same = new Map<string, (line: number, after: string) => boolean>();
+	for (const file of new Set(mutants.map((mutant) => mutant.file))) {
+		const lines = readFileSync(join(ROOT, file), "utf8").split("\n");
+		const unchanged = emittedCode(ROOT, file, lines.join("\n"));
+		same.set(file, (line, after) => unchanged([...lines.slice(0, line - 1), after, ...lines.slice(line)].join("\n")));
+	}
+	const running = mutants.filter(({ file, line, after }) => !same.get(file)!(line, after));
+	if (process.env[ANCHORS_ONLY] !== undefined) requireOperators(extra.filter((operator) => operator !== RELATIONAL_FLIP && operator !== NUMBER_SHIFT), running);
+	return running;
+}
+
+/**
+ * Bug 752: scripts/mutation-select.ts sets this for a mutation file whose anchors it cannot read. The file then finds its targets
+ * with its own code and stops in answerAnchors, before a mutant or a control runs.
+ */
+export const ANCHORS_ONLY = "ZGW_MUTATION_ANCHORS_ONLY";
+export const ANCHORS_FOUND = "MUTATION_ANCHORS_FOUND candidates=";
+
+/** Bug 752: in the anchors-only mode, names the number of candidates a file found and ends the process. Else it does nothing. */
+export function answerAnchors(candidates: number): void {
+	if (process.env[ANCHORS_ONLY] === undefined) return;
+	writeSync(1, `\n${ANCHORS_FOUND}${candidates}\n`);
+	process.exit(0);
+}
+
+export interface ReplacedText {
+	readonly file: string;
+	readonly before: string;
+	/** The text may be in the file more than once. */
+	readonly repeats?: boolean;
+}
+
+/**
+ * Bug 752: the search of a suite that replaces texts itself and takes no sample: every text must be in its file, and there only
+ * once unless it `repeats`. Call it before the first build or control, because the anchors-only mode stops here.
+ */
+export function requireTargets(targets: readonly ReplacedText[]): void {
+	for (const { file, before, repeats } of targets) {
+		const found = readFileSync(resolve(ROOT, file), "utf8").split(before).length - 1;
+		if (found === 0) throw new Error(`mutation_anchor_missing:${file}:${JSON.stringify(before)}`);
+		if (found > 1 && !repeats) throw new Error(`mutation_anchor_not_unique:${file}:${JSON.stringify(before)}`);
+	}
+	answerAnchors(targets.length);
+}
+
+/**
+ * Bug 752: an operator written for one suite names the code it changes. When it changes nothing, that code is gone and the suite
+ * would go on without the mutant.
+ */
+export function requireOperators(operators: readonly { readonly name: string }[], mutants: readonly { readonly operator: string }[]): void {
+	const idle = operators.filter(({ name }) => !mutants.some(({ operator }) => operator === name)).map(({ name }) => name);
+	if (idle.length > 0) throw new Error(`mutation_operator_without_target:${idle.join(",")}`);
 }
 
 function mulberry32(seed: number): () => number {
@@ -195,9 +248,10 @@ function matchingId<T>(candidates: readonly T[]): T[] | null {
  * A seeded, bounded sample; the order of `candidates` and the seed fully determine it. ZGW_MUTATION_SLICE=k/n instead
  * returns the k-th of n slices of the whole seeded shuffle and ignores `count`: with one seed, slices 1..n of a suite
  * cover every candidate exactly once, each in its own process (each mutant's module copy stays in memory).
- * ZGW_MUTATION_ID (matchingId) first narrows the candidates and lifts `count`.
+ * ZGW_MUTATION_ID (matchingId) first narrows the candidates and lifts `count`. In the anchors-only mode the file ends here.
  */
 export function sampleMutants<T = Mutant>(candidates: readonly T[], seed: number, count: number): T[] {
+	answerAnchors(candidates.length);
 	const random = mulberry32(seed);
 	const matched = matchingId(candidates);
 	const pool = [...(matched ?? candidates)];

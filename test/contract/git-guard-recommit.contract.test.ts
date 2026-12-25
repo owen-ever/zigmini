@@ -47,7 +47,8 @@ test("real gateway: a work's expired guard card closes when the work fixes the f
 	const server = await startInboxServer({
 		modelFixture: join(ROOT, "test/fixtures/git-guard-model.ts"),
 		approvalTimeoutMs: DEADLINE_MS,
-		inheritedEnv: { ...process.env, ...gitEnv, ZGW_SECURITY_BASELINE_FILE: baseline, ZGW_PORT: String(freePort()) },
+		inheritedEnv: { ...process.env, ...gitEnv, ZGW_SECURITY_BASELINE_FILE: baseline },
+		gatewayPort: freePort(),
 	});
 	const sockets: InboxSocket[] = [];
 	const evidence: Record<string, unknown> = {};

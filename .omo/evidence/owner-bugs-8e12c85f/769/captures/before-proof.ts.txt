@@ -1,0 +1,59 @@
+// Bug 769, scratch check (not part of the repository): runs the guard lists of the two test files against web/accounts.js as
+// it is at HEAD, before the fix. Usage, inside a heavy test slot: bun before-proof.ts <worktree>
+// Expected: every case that is new or was part of the reproduction fails, and every older case still passes.
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+
+const ROOT = resolve(process.argv[2]!);
+const tree = mkdtempSync(join(tmpdir(), "zgw-769-before-"));
+let code = 1;
+try {
+	mkdirSync(join(tree, "i18n"));
+	const head = Bun.spawnSync(["git", "-C", ROOT, "show", "HEAD:web/accounts.js"], { stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+	if (head.exitCode !== 0) throw new Error(`git show failed: ${head.stderr.toString().trim()}`);
+	writeFileSync(join(tree, "accounts.js"), head.stdout);
+	cpSync(join(ROOT, "web/i18n.js"), join(tree, "i18n.js"));
+	for (const name of ["accounts.js", "main.js"]) cpSync(join(ROOT, "web/i18n", name), join(tree, "i18n", name));
+	const web = await import(join(ROOT, "test/unit/accounts-web.guards.ts"));
+	const language = await import(join(ROOT, "test/unit/accounts-sign-in-language.guards.ts"));
+	const modules = await web.load("", tree);
+	modules.i18n.registerStrings((await import(join(tree, "i18n/main.js"))).default);
+	const suites = [
+		["accounts-web", web.GUARDS, modules],
+		["accounts-sign-in-language", language.GUARDS, { accounts: modules.accounts, i18n: modules.i18n, app: readFileSync(join(ROOT, "web/app.js"), "utf8") }],
+	] as const;
+	const log = console.log;
+	const failed: string[] = [];
+	const passed: string[] = [];
+	for (const [suite, guards, mods] of suites) {
+		for (const guard of guards as { name: string; run(m: unknown): unknown }[]) {
+			let reason: string | null = null;
+			console.log = () => {};
+			try {
+				await guard.run(mods);
+			} catch (error) {
+				reason = (error instanceof Error ? error.message : String(error)).split("\n")[0]!.slice(0, 160);
+			} finally {
+				console.log = log;
+				modules.i18n.setLanguage("en", null);
+			}
+			(reason === null ? passed : failed).push(`${suite}: ${guard.name}`);
+			console.log(`BEFORE_FIX ${reason === null ? "pass" : "FAIL"} ${suite}: ${guard.name}${reason === null ? "" : `\n           ${reason}`}`);
+		}
+	}
+	// The cases that watch bug 769: the language guards of accounts-web (their names start alike, without the one that was there
+	// before) and every case of the reproduction file except the three that passed before the fix too.
+	const old = "accounts-web: panel-a-language-change-redraws-the-open-terminal-help-blocks";
+	const passedBefore = ["around-the-panel-while-a-question-is-open", "an-unsent-typed-code-survives-the-change", "an-unsent-typed-account-name-survives-the-change"]
+		.map((name) => `accounts-sign-in-language: ${name}`);
+	const watching = (name: string) => name !== old && !passedBefore.includes(name)
+		&& (name.startsWith("accounts-web: panel-a-language-change-") || name.startsWith("accounts-sign-in-language: "));
+	const wrongPass = passed.filter(watching);
+	const wrongFail = failed.filter((name) => !watching(name));
+	console.log(`BEFORE_FIX_RESULT failed=${failed.length} passed=${passed.length} watching-cases-that-passed=${JSON.stringify(wrongPass)} other-cases-that-failed=${JSON.stringify(wrongFail)}`);
+	code = wrongPass.length === 0 && wrongFail.length === 0 && failed.length > 0 ? 0 : 1;
+} finally {
+	rmSync(tree, { recursive: true, force: true });
+}
+process.exit(code);

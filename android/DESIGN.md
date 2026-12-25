@@ -140,6 +140,10 @@ icon button 34dp, memo text field filling the chat area, chat image max width 28
 - **BouncingAvatar**: the mascot in its 36dp column, see Motion.
 - **Text field**: `OutlinedTextField` with `fieldColors()` (input background, accent focus border, neutral border).
 - **MessageRow**: avatar + name/time/tag line + body; 12x6dp padding.
+- **Unconfirmed text** (`ui/OutboxRows.kt`, bug 717): a sent text the gateway has not confirmed is a user MessageRow after
+  the stored messages, with its state as the OutlineTag: Sending, Not delivered or Delivery unknown. The last two add
+  "Send again" (accent) and "Remove" (neutral) pills 4dp under the text. The row leaves when the stored message or the
+  receipt arrives; until then the phone keeps it, and it is back in the same state after the app was closed. Tags: `outbox-<id>`, `outbox-resend-<id>`, `outbox-discard-<id>`.
 - **ActionCard**: card with a 4dp stripe (`warn` open, `neutral` resolved), title, monospace detail block on `deep`,
   deadline line, answer controls, `CardGateNote`.
 - **Composer**: `input` surface, 8dp radius; optional attachment strip of 64dp thumbnails, input row (쪽지 pill, field,
@@ -221,6 +225,14 @@ icon button 34dp, memo text field filling the chat area, chat image max width 28
   item, and for a question that still waits a danger-outlined box saying the asker is told it was cancelled and may go
   on without an answer or stop, with 질문 취소하고 삭제. 그대로 두기 closes it. No swipe gesture.
 - **Notice line**: 13sp `errorText` text across the width, tap to dismiss.
+- **Links in texts** (`ui/LinkedText.kt`, found by `inline` in `ui/Theme.kt`, the address rules in core `Links.kt`): web
+  addresses in the user's messages, in answers and their tables, in short notices, in question cards and in the manual are
+  `botName` and underlined. On a filled option pill a link keeps the pill's white, because `botName` is not readable there. A
+  tap on the letters opens the address in the phone's browser through Compose's `UriHandler`, like a tapped chat image. Only
+  `http`, `https` and `www.` addresses become links; code, file paths, a permission card's command and other schemes stay text.
+  A link to a section of the same text (`[text](#section)`) shows only its words, because the app has no jump to a section.
+  The tap is only watched, as in a diagram, so a long press, a drag, the left swipe and a tap that stops a moving list work on
+  a link as on any other text. TalkBack finds the link inside its message.
 - **MarkdownTable** (`ui/Tables.kt`, recognised by `ui/Markdown.kt`): a Markdown table inside a zigmini answer. A table is a
   header row with at least one `|`, a delimiter row with the same number of cells (`---`, `:--`, `:-:` or `--:` per column,
   outer pipes optional) and the pipe rows after it until a blank line, a line without a pipe or a code fence; `\|` is a
@@ -243,7 +255,9 @@ icon button 34dp, memo text field filling the chat area, chat image max width 28
   The hub has a dashed ring, and 6 fixed work slots in 3 left/right rows (`card`, 4dp, corner brackets in a per-work hue from
   botName / warn / ok / accent / text) on curved links with hue ports on the hub. Cards are 96dp high with 116dp row spacing.
   A card shows a 14sp title (up to 2 lines), an 11sp state word and relative time. A waiting work with `waitingFor: "children"`
-  says "하위 작업 대기" on its card and in the caption; other waiting works say "대기 중". Completed and cancelled cards
+  says "하위 작업 대기" on its card and in the caption; other waiting works say "대기 중". An unresponsive work with
+  `stopped: true` (bug 765: nothing of it runs any more) says "멈춤" there and keeps the unresponsive `warn` color; other
+  unresponsive works say "응답 없음". Completed and cancelled cards
   show "눌러 비우기"; tapping them clears their slot through the gateway. Other cards cannot be cleared: a broken card
   (bug 597) and a failed card (bug 624) stay until the work moves on.
   Empty slots have a dashed neutral outline and "빈 칸". Long-press any filled card to show its full title in an in-tree

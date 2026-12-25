@@ -1,0 +1,295 @@
+diff --git a/packages/coding-agent/src/core/agent-session.ts b/packages/coding-agent/src/core/agent-session.ts
+index 0851b445..b09652c0 100644
+--- a/packages/coding-agent/src/core/agent-session.ts
++++ b/packages/coding-agent/src/core/agent-session.ts
+@@ -4530,6 +4530,7 @@ export class AgentSession {
+ 				const queuedMessages = Array.isArray(messages) ? messages : [messages];
+ 				const userMessage = queuedMessages.find((message) => message.role === "user");
+ 				const source = userMessage === undefined ? undefined : this._userInputSources.get(userMessage);
++				const receipt = userMessage === undefined ? undefined : this._originalInputs.get(userMessage);
+ 				// The caller was already told this input started; it now waits in the queue, so persist
+ 				// it as queued input before it is enqueued, exactly like the regular queue path (source included).
+ 				const prepared =
+@@ -4545,6 +4546,7 @@ export class AgentSession {
+ 								mode: "steer" as const,
+ 								enqueueOrder: this.reserveQueuedInputOrder(),
+ 								...(source === undefined ? {} : { source }),
++								...(receipt === undefined ? {} : { originalInput: receipt }),
+ 							}
+ 						: undefined;
+ 				if (prepared) onQueuedInput?.(prepared);
+@@ -8667,6 +8669,8 @@ export class AgentSession {
+ 			mode: input.mode,
+ 			enqueueOrder,
+ 			...(input.source === undefined ? {} : { source: input.source }),
++			// zigmini: the admission record keeps the receipt, so an input restored after a restart commits it too.
++			...(input.originalInput === undefined ? {} : { originalInput: input.originalInput }),
+ 		};
+ 		input.onQueuedInput?.(prepared);
+ 		const queue = input.mode === "steer" ? this._steeringMessages : this._followUpMessages;
+diff --git a/packages/coding-agent/src/core/client-message-identity.ts b/packages/coding-agent/src/core/client-message-identity.ts
+index 6c22a681..ad71bc30 100644
+--- a/packages/coding-agent/src/core/client-message-identity.ts
++++ b/packages/coding-agent/src/core/client-message-identity.ts
+@@ -1,5 +1,6 @@
+ import type { ImageContent } from "@earendil-works/pi-ai";
+ import { z } from "zod";
++import type { OriginalInputV1 } from "./extensions/builtin/compaction/task-intent.ts";
+ import type { InputSource } from "./extensions/types.ts";
+ import type { PromptMedia } from "./tools/media-file.ts";
+ 
+@@ -20,6 +21,8 @@ export type PreparedClientInput = ClientMessageIdentity & {
+ 	readonly enqueueOrder: number;
+ 	/** The input's `input` event source, kept so restored input is re-stamped with it. Absent: unknown origin. */
+ 	readonly source?: InputSource;
++	/** zigmini: the input's verified original-input receipt, restored with it so its transcript entry keeps it. */
++	readonly originalInput?: OriginalInputV1;
+ };
+ 
+ /** Copy only correlation metadata, never the rest of a prompt's options. */
+diff --git a/packages/coding-agent/src/core/extensions/builtin/compaction/task-intent.ts b/packages/coding-agent/src/core/extensions/builtin/compaction/task-intent.ts
+index ab761976..76fad9c5 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/compaction/task-intent.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/compaction/task-intent.ts
+@@ -608,6 +608,67 @@ export function protectCompaction<T extends { readonly summary: string; readonly
+ 	return { ...compaction, summary, details: { ...detailFields, protectedOriginal: protection.snapshot } };
+ }
+ 
++/**
++ * zigmini: after a reopen, why the protected checkpoint `compaction` is not what was stored, judged only by the entries the
++ * session holds before it on its path (`before`, oldest first), so the check reads nothing a reopen does not. The record
++ * must be self-consistent and render the summary's region, start with the newest valid earlier record of the path, and
++ * list every receipt the path holds after that record at its entry and in path order. A receipt it lacks is accepted only
++ * where the checkpoint kept its entry, as when it was stored. Records of entries no longer held are taken on the digest.
++ */
++export function reopenedProtectionError(compaction: unknown, before: ReadonlyArray<unknown>): string | undefined {
++	const entry = recordOf(compaction);
++	const stored = recordOf(entry?.details)?.protectedOriginal;
++	if (entry === undefined || stored === undefined) return undefined;
++	const storedError = protectedOriginalError(stored);
++	if (storedError !== undefined) return `protected_original_mismatch: ${storedError}`;
++	const record = stored as ProtectedOriginalV1;
++	try {
++		assertProtectedOriginal(record, record, typeof entry.summary === "string" ? entry.summary : "");
++	} catch (error) {
++		return error instanceof Error ? error.message : "protected_original_mismatch: region";
++	}
++	const same = (left: OriginalRecordV1, right: OriginalRecordV1 | undefined): boolean =>
++		right !== undefined && JSON.stringify(copyRecord(left)) === JSON.stringify(copyRecord(right));
++	let from = 0;
++	const seen = new Set<string>();
++	for (let index = before.length - 1; index >= 0; index -= 1) {
++		const earlier = recordOf(before[index]);
++		const base = recordOf(earlier?.details)?.protectedOriginal;
++		if (earlier?.type !== "compaction" || base === undefined || protectedOriginalError(base) !== undefined) continue;
++		const records = (base as ProtectedOriginalV1).records;
++		if (records.some((baseRecord, order) => !same(baseRecord, record.records[order])))
++			return "protected_original_mismatch: base";
++		for (const baseRecord of records) seen.add(baseRecord.inputId);
++		from = index + 1;
++		break;
++	}
++	const byInputId = new Map(record.records.map((known) => [known.inputId, known]));
++	const keptFrom = before.findIndex((held) => recordOf(held)?.id === entry.firstKeptEntryId);
++	let lastOrder = seen.size;
++	for (let index = from; index < before.length; index += 1) {
++		const held = recordOf(before[index]);
++		if (held === undefined) continue;
++		const receipts = entryReceipts(held);
++		if (receipts === undefined) return "original_input_invalid";
++		for (const input of receipts) {
++			const inputId = recordOf(input)?.inputId;
++			if (originalInputError(input, inputId) !== undefined || typeof inputId !== "string") return "original_input_invalid";
++			const known = byInputId.get(inputId);
++			if (known === undefined) {
++				if (keptFrom < 0 || index < keptFrom) return "protected_original_mismatch: missing record";
++				continue;
++			}
++			if (!sameInput(known, input as OriginalInputV1)) return "protected_original_mismatch: records";
++			// A replayed receipt repeats its first entry's record; only a first sighting fixes the order.
++			if (seen.has(inputId)) continue;
++			seen.add(inputId);
++			if (known.entryId !== held.id || known.order <= lastOrder) return "protected_original_mismatch: order";
++			lastOrder = known.order;
++		}
++	}
++	return undefined;
++}
++
+ /** After storage: the stored entry and its re-read session-file line (null when not on disk) keep the region and record. */
+ export function storedProtectedOriginalError(memory: unknown, persisted: unknown): string | undefined {
+ 	const stored = recordOf(memory);
+diff --git a/packages/coding-agent/src/core/sdk.ts b/packages/coding-agent/src/core/sdk.ts
+index cad5aba9..e275420d 100644
+--- a/packages/coding-agent/src/core/sdk.ts
++++ b/packages/coding-agent/src/core/sdk.ts
+@@ -45,7 +45,13 @@ import { mergeProviderAttributionHeaders } from "./provider-attribution.ts";
+ import { sessionAffinityStreamOptions } from "./session-affinity-key.ts";
+ import type { ResourceLoader } from "./resource-loader.ts";
+ import { DefaultResourceLoader } from "./resource-loader.ts";
+-import { getDefaultSessionDir, SessionManager } from "./session-manager.ts";
++import {
++	checkpointProtectionError,
++	getDefaultSessionDir,
++	rejectedCompactionIds,
++	type SessionEntry,
++	SessionManager,
++} from "./session-manager.ts";
+ import {
+ 	deriveSessionModelThinkingLevels,
+ 	modelThinkingKey,
+@@ -305,9 +311,32 @@ function getDefaultAgentDir(): string {
+ async function latestProtectedOriginal(sessionManager: SessionManager): Promise<ProtectedOriginalExpectation> {
+ 	const latest = sessionManager.getBranchStructure().findLast((entry) => entry.type === "compaction");
+ 	const entry = latest === undefined ? undefined : await sessionManager.getEntry(latest.id);
++	if (entry?.type === "compaction" && checkedCheckpoints.get(sessionManager) !== entry.id) {
++		await checkReopenedCheckpoint(sessionManager, entry);
++		checkedCheckpoints.set(sessionManager, entry.id);
++	}
+ 	return protectedOriginalExpectation(entry === undefined ? [] : [entry]);
+ }
+ 
++/** zigmini: the checkpoint each session last proved, so the check runs once per open and checkpoint. */
++const checkedCheckpoints = new WeakMap<SessionManager, string>();
++
++/**
++ * zigmini: before a checkpoint's text first reaches a model after an open, it must be one the session stored: not named by
++ * a storage-rejected marker, and with the protected record its path's receipts give. The path is the one the session
++ * already holds; nothing more of the file is read. A failure refuses every request with the checkpoint's id: the
++ * earlier checkpoint is not rebuilt, because a reopened session holds only the newest checkpoint's window.
++ */
++async function checkReopenedCheckpoint(sessionManager: SessionManager, checkpoint: SessionEntry): Promise<void> {
++	const rejected =
++		sessionManager.peekHistory(rejectedCompactionIds) ?? (await sessionManager.reduceHistory(rejectedCompactionIds));
++	const details = (checkpoint as { readonly details?: { readonly protectedOriginal?: unknown } }).details;
++	if (!rejected.has(checkpoint.id) && details?.protectedOriginal === undefined) return;
++	const path = await sessionManager.getBranch();
++	const damaged = checkpointProtectionError(path.slice(0, path.findIndex((entry) => entry.id === checkpoint.id) + 1), rejected);
++	if (damaged) throw damaged;
++}
++
+ /** zigmini: the session's payload hook, then the protected-region check of the payload it produced. */
+ function checkedPayload(
+ 	onPayload: SimpleStreamOptions["onPayload"],
+diff --git a/packages/coding-agent/src/core/session-manager.ts b/packages/coding-agent/src/core/session-manager.ts
+index bf0dfdaf..d0e26f6a 100644
+--- a/packages/coding-agent/src/core/session-manager.ts
++++ b/packages/coding-agent/src/core/session-manager.ts
+@@ -38,12 +38,45 @@ import { refusedTurnIndexes } from "./policy-refusal-exchange.ts";
+ import { projectRetainedMessages } from "./extensions/builtin/compaction/retained-message-projection.ts";
+ import {
+ 	type OriginalInputV1,
++	ProtectedOriginalError,
+ 	protectCompaction,
++	reopenedProtectionError,
+ 	storedProtectedOriginalError,
+ } from "./extensions/builtin/compaction/task-intent.ts";
+ 
+ /** zigmini: names a compaction whose protected record did not survive storage; that compaction is never resumed from. */
+ export const COMPACTION_STORAGE_REJECTED_ENTRY = "senpi_compaction_storage_rejected";
++
++/** zigmini: the ids the storage-rejected markers of the whole history name, folded while the file loads. */
++export const rejectedCompactionIds: LoadReducer<ReadonlySet<string>> = {
++	initial: () => new Set<string>(),
++	add: (ids, entry) => {
++		if (entry.type !== "custom" || entry.customType !== COMPACTION_STORAGE_REJECTED_ENTRY) return ids;
++		const entryId = (entry.data as { readonly entryId?: unknown } | undefined)?.entryId;
++		return typeof entryId === "string" ? new Set([...ids, entryId]) : ids;
++	},
++	mayMatchLine: (line) => line.includes(COMPACTION_STORAGE_REJECTED_ENTRY),
++};
++foldAtLoad(rejectedCompactionIds);
++
++/**
++ * zigmini: why the newest checkpoint on `path` (oldest first) may not be used: a storage-rejected marker names it, or its
++ * protected record is not what the entries before it give (reopenedProtectionError). Undefined when it may be used.
++ */
++export function checkpointProtectionError(
++	path: readonly SessionEntry[],
++	rejected: ReadonlySet<string>,
++): ProtectedOriginalError | undefined {
++	const index = path.findLastIndex((entry) => entry.type === "compaction");
++	const checkpoint = path[index];
++	if (checkpoint === undefined) return undefined;
++	const problem = rejected.has(checkpoint.id)
++		? "storage rejected"
++		: reopenedProtectionError(checkpoint, path.slice(0, index));
++	return problem === undefined
++		? undefined
++		: new ProtectedOriginalError("protected_original_mismatch", `checkpoint ${checkpoint.id}: ${problem}`);
++}
+ import { resolveMovedPath } from "./extensions/builtin/moved-path-guard/resolve.ts";
+ import type { InputSource } from "./extensions/types.ts";
+ import { LIFECYCLE_ENTRY_TYPES } from "./lifecycle-bookkeeping.ts";
+@@ -93,7 +126,13 @@ import { NOT_SETTLED, type SessionSettled, settledStateOf } from "./session-sett
+ import { replaceFileAtomically, SessionStagingError } from "./session-file-replace.ts";
+ import { lockTranscript, TranscriptHeldInProcess, unavailable, withTranscriptLock } from "./session-file-lock.ts";
+ import { DeferredAppends } from "./session-deferred-append.ts";
+-import { type HistoryReducer, HistoryReductions, LoadFolds } from "./session-history-reduce.ts";
++import {
++	foldAtLoad,
++	type HistoryReducer,
++	HistoryReductions,
++	LoadFolds,
++	type LoadReducer,
++} from "./session-history-reduce.ts";
+ import type { SpawnedBy } from "./session-lifecycle-types.ts";
+ import { engineBuildIdentity } from "./engine-build-identity.ts";
+ import { compactUpdatesEnabled } from "./engine-socket-flag.ts";
+@@ -3017,9 +3056,13 @@ export class SessionManager {
+ 		const timestamp = new Date().toISOString();
+ 		const current = source && this.compactionRevisions.get(source) === this.mutationCount ? source : undefined;
+ 		// zigmini: every compaction is stored with its branch's protected record; nothing is appended when it cannot be.
++		const branchEntries = current ?? this._hydrate(this._structuralBranch());
++		// A damaged checkpoint the branch builds on would hand its altered record to the new one.
++		const damaged = checkpointProtectionError(branchEntries, this.peekHistory(rejectedCompactionIds) ?? new Set());
++		if (damaged) throw damaged;
+ 		const stored = protectCompaction(
+ 			{ summary, details, ...(firstKeptEntryId === null ? {} : { firstKeptEntryId }) },
+-			current ?? this._hydrate(this._structuralBranch()),
++			branchEntries,
+ 		);
+ 		const from = current
+ 			? projectSession(current, this.leafId, undefined, current).projection
+diff --git a/packages/coding-agent/src/modes/rpc/client-admission-record.ts b/packages/coding-agent/src/modes/rpc/client-admission-record.ts
+index b3c6d57c..1334c407 100644
+--- a/packages/coding-agent/src/modes/rpc/client-admission-record.ts
++++ b/packages/coding-agent/src/modes/rpc/client-admission-record.ts
+@@ -1,6 +1,7 @@
+ import { createHash } from "node:crypto";
+ import { z } from "zod";
+ import { clientMessageIdentitySchema } from "../../core/client-message-identity.ts";
++import { type OriginalInputV1, originalInputError } from "../../core/extensions/builtin/compaction/task-intent.ts";
+ import { effectOutcomeSchema } from "./effect-record.ts";
+ import type { RpcCommand } from "./rpc-types.ts";
+ 
+@@ -49,7 +50,13 @@ const preparedInputSchema = clientMessageIdentitySchema.extend({
+ 	enqueueOrder: z.number(),
+ 	// Additive: a record written before this field restores with no source (unknown origin).
+ 	source: z.enum(["interactive", "rpc", "extension", "session_control"]).optional(),
+-});
++	// zigmini, additive: the queued input's verified receipt; a record written before it restores without one.
++	originalInput: z
++		.custom<OriginalInputV1>(
++			(value) => originalInputError(value, (value as { readonly inputId?: unknown } | null)?.inputId) === undefined,
++		)
++		.optional(),
++}).refine((prepared) => prepared.originalInput === undefined || prepared.originalInput.inputId === prepared.clientInputId);
+ 
+ export const clientAdmissionRecordSchema = z.discriminatedUnion("state", [
+ 	admissionIdentitySchema.extend({ state: z.literal("queued"), prepared: preparedInputSchema }),
+diff --git a/packages/coding-agent/src/modes/rpc/client-admissions.ts b/packages/coding-agent/src/modes/rpc/client-admissions.ts
+index f11b9d6c..1544da9a 100644
+--- a/packages/coding-agent/src/modes/rpc/client-admissions.ts
++++ b/packages/coding-agent/src/modes/rpc/client-admissions.ts
+@@ -190,7 +190,9 @@ export class ClientAdmissions {
+ 	editQueuedText(clientMessageId: string, text: string): void {
+ 		const record = this.records.get(clientMessageId);
+ 		if (record?.state !== "queued") return;
+-		this.save({ ...record, prepared: { ...record.prepared, text } });
++		// zigmini: edited text is no longer the receipted original, so the restored input carries no receipt.
++		const { originalInput: _receipt, ...prepared } = record.prepared;
++		this.save({ ...record, prepared: { ...prepared, text } });
+ 	}
+ 
+ 	/** Remember who aborted the running turn; the turn's receipts name them once it ends. */

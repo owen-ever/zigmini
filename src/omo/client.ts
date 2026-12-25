@@ -60,6 +60,8 @@ export interface OmoResponse {
 	error?: string;
 	/** Structured detail of a refusal, e.g. `retry_after_ms` on `session_path_in_use`. */
 	errorData?: unknown;
+	/** The refusal's fixed name, where `error` is a sentence. */
+	errorCode?: string;
 }
 
 export interface OmoClientHandlers {
@@ -76,9 +78,26 @@ export class OmoCommandError extends Error {
 		readonly command: string,
 		readonly code: string,
 		readonly errorData?: unknown,
+		readonly errorCode?: string,
 	) {
 		super(`${command}: ${code}`);
 	}
+}
+
+/**
+ * Bug 720: the engine's exact refusal of a prompt that arrives while it summarizes the conversation. It refuses before it queues the
+ * prompt or starts a turn, also after it already said it took the command in, so nothing of the message ran.
+ */
+export const COMPACTION_RUNNING_REFUSAL = "Cannot submit a prompt while compaction is in progress. Wait for compaction to finish and retry.";
+/**
+ * The errorCode of an engine that an update is ending (since OMO 5.1.188, senpi#8514): it starts no turn any more on a session it still
+ * holds, records nothing of the message and lets the session go to the next engine at once.
+ */
+const HANDOFF_REFUSAL = "handoff_preflight_expired";
+/** Why a prompt was refused of which nothing ran, so that it goes again by itself; null for every other error. */
+export function goesAgain(error: unknown): "compaction_in_progress" | "session_handed_over" | null {
+	if (!(error instanceof OmoCommandError) || error.command !== "prompt") return null;
+	return error.code === COMPACTION_RUNNING_REFUSAL ? "compaction_in_progress" : error.errorCode === HANDOFF_REFUSAL ? "session_handed_over" : null;
 }
 
 type Pending = {
@@ -251,7 +270,7 @@ export class OmoClient {
 			this.recovery?.handshakeResponse(p.command, response);
 			if (p.recoveryOpen) this.recovery?.openResponse(p.recoveryOpen, response);
 			if (response.success) p.resolve(response.data);
-			else p.reject(new OmoCommandError(p.command, response.error ?? "unknown_error", response.errorData));
+			else p.reject(new OmoCommandError(p.command, response.error ?? "unknown_error", response.errorData, response.errorCode));
 			return;
 		}
 		if (stale) return;

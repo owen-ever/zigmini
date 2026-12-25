@@ -29,6 +29,8 @@ const READ_VIA: Readonly<Record<string, string>> = {
 const TEMP_REPO = "writes or checks a file of that name in its own temporary repository or home, not the repository's file";
 /** Code that names documentation but needs no documentation test. `names` are the exact references the scan finds. */
 const NOT_READ: Readonly<Record<string, { readonly names: readonly string[]; readonly reason: string }>> = {
+	"host/omo-check/source/export.ts": { names: ["ls-files"], reason: "looks for new files in an engine checkout, which a source patch cannot add; reads no documentation text" },
+	"scripts/engine-pack.ts": { names: ["README.md"], reason: "writes the README.md of the npm package it makes in a temporary folder; reads no file of the repository's documentation" },
 	"scripts/mutation-select.ts": { names: ["ls-files"], reason: "lists untracked files to pick mutation targets; reads no documentation text" },
 	"src/omo-check-instructions.ts": { names: ["README.md", "host/omo-check/patches/README.md"], reason: "instruction text that tells an agent which file to read; the code reads nothing" },
 	"src/heavy-turn.ts": { names: ["ls-files"], reason: "counts the changed files of the caller's repository at run time; reads no documentation text" },
@@ -40,21 +42,24 @@ const NOT_READ: Readonly<Record<string, { readonly names: readonly string[]; rea
 	"test/contract/git-guard.contract.test.ts": { names: ["README.md"], reason: TEMP_REPO },
 	"test/contract/guard-dialog-reopen.contract.test.ts": { names: ["README.md"], reason: TEMP_REPO },
 	"test/contract/manual.contract.test.ts": { names: ["docs-dir"], reason: "starts a gateway and compares /api/manual with the files, so any manual text passes; test/unit/manual.test.ts (listed) checks that both files exist" },
+	"test/engine-source/evidence-keep-records.guards.ts": { names: ["ls-files"], reason: "text of the engine line a mutation changes; the guard's repositories are temporary" },
+	"test/engine-source/init-deep-advisor.guards.ts": { names: ["AGENTS.md", "README.md"], reason: TEMP_REPO },
 	"test/fixtures/init-deep-model.ts": { names: ["AGENTS.md"], reason: TEMP_REPO },
 	"test/fixtures/question-card-markdown-web-qa.ts": { names: ["docs/manual.md"], reason: "manual browser QA script, not part of test:all; the name is question text" },
 	"test/mutation/private-strings.test.ts": { names: ["ls-files"], reason: "names a source line of repo-scan.ts whose mutant changes nothing; reads no documentation text" },
-	"test/unit/engine-5179-category-models.guards.ts": { names: ["README.md", "host/omo-check/patches/README.md"], reason: "failure text that tells the reader where the steps for a new model are; the guard reads nothing from it" },
-	"test/unit/engine-5179-init-deep-advisor.guards.ts": { names: ["AGENTS.md", "README.md"], reason: TEMP_REPO },
+	"test/unit/engine-store.guards.ts": { names: ["README.md"], reason: "an argument in a made-up list of processes; no file is read" },
 	"test/unit/git-guard-memory.test.ts": { names: ["README.md"], reason: TEMP_REPO },
 	"test/unit/git-guard.test.ts": { names: ["README.md"], reason: TEMP_REPO },
 	"test/unit/heavy-slot.guards.ts": { names: ["README.md"], reason: TEMP_REPO },
 	"test/unit/heavy-turn.guards.ts": { names: ["ls-files"], reason: "scripted git answers of changedFiles(); no repository is read" },
+	"test/unit/http-answers-gateway.ts": { names: ["docs/manual.md"], reason: "makes the gateway it starts slow to find the file; any manual text passes" },
 	"test/unit/merge-check.guards.ts": { names: ["README.md", "README.ko.md", "android/README.ko.md", "docs/operator.ko.md", "docs/patch-notes-next.md",
 		"host/omo-check/patches/README.md"], reason: "names in temporary repositories and in path tables for the classifier" },
 	"test/unit/merge-turn.guards.ts": { names: ["docs/operator.md"], reason: TEMP_REPO },
 	"test/unit/no-real-trash.test.ts": { names: ["ls-files"], reason: "reads only tracked code files (its CODE pattern), never documentation" },
 	"test/unit/private-strings.test.ts": { names: ["AGENTS.md", "README.md", "docs/security-check.md", "host/omo-check/patches/README.md"], reason: "the same private data check as zigmini scan, which runs before every dev merge, documentation-only ones too" },
 	"test/unit/profile-prompt.test.ts": { names: ["AGENTS.md"], reason: TEMP_REPO },
+	"test/unit/engine-pack.guards.ts": { names: ["README.md"], reason: "a file name in the npm package it makes in a temporary folder" },
 	"test/unit/release-pack.guards.ts": { names: ["THIRD_PARTY_NOTICES.md", "docs/manual.ko.md", "docs/manual.md", "host/omo-check/patches/LICENSE.md"], reason: "file names of a fake package it builds in a temporary folder" },
 };
 
@@ -108,6 +113,40 @@ test("the documentation test list names existing tests, and each untested entry 
 	expect(list.tests.filter((file) => !existsSync(join(ROOT, file)))).toEqual([]);
 	expect(list.untested.filter((entry) => !files.some((path) => untestedDoc({ tests: [], untested: [entry] }, path)))).toEqual([]);
 	expect(list.untested.filter((entry) => !files.some((path) => isDocPath(path) && untestedDoc({ tests: [], untested: [entry] }, path)))).toEqual([]);
+});
+
+/** Full-test files that list files of a repository or name a folder outside the full test, but read no file of ours there. */
+const NOT_A_READER: Readonly<Record<string, string>> = {
+	"test/unit/ci-workflow.test.ts": "checks that the command of test:all does not name the folder",
+	"test/unit/doc-links.test.ts": "lists Markdown files only",
+	"test/unit/heavy-slot.guards.ts": "makes a folder of that name in its own temporary project",
+	"test/unit/heavy-turn.guards.ts": "scripted git answers; no repository is read",
+	"test/unit/mutation-select.guards.ts": "makes a folder of that name in its own temporary repository",
+};
+
+// Bug 774: these keep outsideFullTest of the list true. The private data check (test/unit/private-strings.test.ts) reads every file as
+// well, but it is no reader there: zigmini scan does the same check before every dev merge.
+test("the folders outside the full test are really outside it, and their commands use scripts that exist", () => {
+	const { typecheck, folders, unitFolder, unitCommand, readers } = list.outsideFullTest!;
+	const { scripts } = JSON.parse(read("package.json")) as { scripts: Record<string, string> };
+	const files = tracked();
+	expect(scripts["test:all"]).toEndWith("'tsc --noEmit && bun scripts/test-split.ts unit && bun scripts/test-split.ts contract'");
+	expect(Object.keys(folders).filter((folder) => /^test\/(?:unit|contract)\//.test(folder) || !files.some((path) => path.startsWith(folder)))).toEqual([]);
+	expect(files.some((path) => path.startsWith(unitFolder))).toBe(true);
+	expect(readers.filter((file) => !files.includes(file))).toEqual([]);
+	const used = [typecheck, unitCommand, ...Object.values(folders)].flatMap((command) => [...command.matchAll(/bun run ([\w:-]+)/g)].map((match) => match[1]!));
+	expect(used).toContain("typecheck");
+	expect(used.filter((name) => !(name in scripts))).toEqual([]);
+	expect([...folders["test/engine-source/"]!.matchAll(/bun (test\/\S+\.ts)/g)].map((match) => existsSync(join(ROOT, match[1]!)))).toEqual([true]);
+});
+
+test("every full-test file that reads the whole tree or a folder outside the full test is a listed reader or an exception", () => {
+	const { folders, readers } = list.outsideFullTest!;
+	const names = Object.keys(folders).map((folder) => folder.slice("test/".length, -1)).join("|");
+	const wholeFolder = new RegExp(`\\bls-files\\b|(?:test|\\.\\.)/(?:${names})/?(?:["'\`]|\\$\\{)`);
+	const found = tracked().filter((path) => /^test\/(?:unit|contract)\/.*\.ts$/.test(path) && existsSync(join(ROOT, path)) && wholeFolder.test(withoutComments(read(path))));
+	expect(found.filter((path) => !(path in NOT_A_READER))).toEqual([...readers].sort());
+	expect(Object.keys(NOT_A_READER).filter((path) => !found.includes(path))).toEqual([]);
 });
 
 test("every code file that names repository documentation is a listed test, read through one, or a listed exception", () => {

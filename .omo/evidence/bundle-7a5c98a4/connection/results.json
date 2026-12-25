@@ -1,0 +1,199 @@
+{
+  "base": "4b36e55ee",
+  "runtime": "bun 1.4.2, macOS arm64, 127.0.0.1, free ports",
+  "bug716": {
+    "command": "bun repro/race.ts <tree>",
+    "idleTimeoutSeconds": 1,
+    "before": {
+      "sent": 250,
+      "results": {
+        "ok": 239,
+        "ECONNRESET": 11
+      },
+      "neverArrived": 11,
+      "arrivedTwice": 0
+    },
+    "after": {
+      "sent": 250,
+      "results": {
+        "ok": 250
+      },
+      "neverArrived": 0,
+      "arrivedTwice": 0
+    }
+  },
+  "bug456": {
+    "command": "bun repro/answers.ts",
+    "idleTimeoutSeconds": 2,
+    "rows": [
+      {
+        "variant": "httpAnswers",
+        "request": "stalled body",
+        "answer": "none",
+        "bytes": 0,
+        "closedMs": 4002
+      },
+      {
+        "variant": "httpAnswers",
+        "request": "stream that writes for 9 s",
+        "answer": "HTTP/1.1 200 OK",
+        "bytes": 324,
+        "closedMs": 4002
+      },
+      {
+        "variant": "httpAnswers",
+        "request": "stream that stops",
+        "answer": "HTTP/1.1 200 OK",
+        "bytes": 90,
+        "closedMs": 4002
+      },
+      {
+        "variant": "httpAnswers",
+        "request": "64 MiB file, reader pauses 3 s",
+        "answer": "HTTP/1.1 200 OK",
+        "bytes": 67109037,
+        "closedMs": 4002
+      },
+      {
+        "variant": "httpAnswers",
+        "request": "handler throws, then idle",
+        "answer": "HTTP/1.1 500 Internal Server Error",
+        "bytes": 139,
+        "closedMs": 4002
+      },
+      {
+        "variant": "httpAnswers",
+        "request": "quick GET, then idle",
+        "answer": "HTTP/1.1 200 OK",
+        "bytes": 117,
+        "closedMs": 4002
+      },
+      {
+        "variant": "always",
+        "request": "stream that writes for 9 s",
+        "answer": "HTTP/1.1 200 OK",
+        "bytes": 324,
+        "closedMs": 4002
+      },
+      {
+        "variant": "always",
+        "request": "stream that stops",
+        "answer": "HTTP/1.1 200 OK",
+        "bytes": 90,
+        "closedMs": 4002
+      },
+      {
+        "variant": "always",
+        "request": "64 MiB file, reader pauses 3 s",
+        "answer": "HTTP/1.1 200 OK",
+        "bytes": 67109037,
+        "closedMs": 4002
+      },
+      {
+        "variant": "always",
+        "request": "handler throws, then idle",
+        "answer": "HTTP/1.1 500 Internal Server Error",
+        "bytes": 139,
+        "closedMs": 4002
+      },
+      {
+        "variant": "always",
+        "request": "quick GET, then idle",
+        "answer": "HTTP/1.1 200 OK",
+        "bytes": 117,
+        "closedMs": 4002
+      },
+      {
+        "variant": "before",
+        "request": "stalled body",
+        "answer": "none",
+        "bytes": 0,
+        "closedMs": 4003
+      },
+      {
+        "variant": "before",
+        "request": "stream that writes for 9 s",
+        "answer": "HTTP/1.1 200 OK",
+        "bytes": 324,
+        "closedMs": 4003
+      },
+      {
+        "variant": "before",
+        "request": "stream that stops",
+        "answer": "HTTP/1.1 200 OK",
+        "bytes": 90,
+        "closedMs": 4003
+      },
+      {
+        "variant": "before",
+        "request": "64 MiB file, reader pauses 3 s",
+        "answer": "HTTP/1.1 200 OK",
+        "bytes": 67109037,
+        "closedMs": 4003
+      },
+      {
+        "variant": "before",
+        "request": "handler throws, then idle",
+        "answer": "HTTP/1.1 500 Internal Server Error",
+        "bytes": 139,
+        "closedMs": 4003
+      },
+      {
+        "variant": "before",
+        "request": "quick GET, then idle",
+        "answer": "HTTP/1.1 200 OK",
+        "bytes": 117,
+        "closedMs": 4003
+      },
+      {
+        "variant": "before",
+        "request": "slow GET (9 s)",
+        "answer": "none",
+        "bytes": 0,
+        "closedMs": 4003
+      },
+      {
+        "variant": "always",
+        "request": "64 MiB file, reader pauses 9 s",
+        "answer": "HTTP/1.1 200 OK",
+        "bytes": 5224121,
+        "closedMs": 9005
+      },
+      {
+        "variant": "before",
+        "request": "64 MiB file, reader pauses 9 s",
+        "answer": "HTTP/1.1 200 OK",
+        "bytes": 2309329,
+        "closedMs": 9005
+      },
+      {
+        "variant": "httpAnswers",
+        "request": "64 MiB file, reader pauses 9 s",
+        "answer": "HTTP/1.1 200 OK",
+        "bytes": 3430853,
+        "closedMs": 9005
+      },
+      {
+        "variant": "httpAnswers",
+        "request": "slow GET (9 s)",
+        "answer": "HTTP/1.1 200 OK",
+        "bytes": 127,
+        "closedMs": 12006
+      },
+      {
+        "variant": "always",
+        "request": "slow GET (9 s)",
+        "answer": "HTTP/1.1 200 OK",
+        "bytes": 127,
+        "closedMs": 12006
+      },
+      {
+        "variant": "always",
+        "request": "stalled body",
+        "answer": "none",
+        "bytes": 0,
+        "closedMs": "open after 20000"
+      }
+    ]
+  }
+}

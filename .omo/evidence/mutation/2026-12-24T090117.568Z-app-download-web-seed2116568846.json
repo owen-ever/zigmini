@@ -1,0 +1,187 @@
+{
+  "target": "plan Todo 20 web/app-download.js",
+  "seed": 2116568846,
+  "count": 16,
+  "candidates": 37,
+  "excluded": {},
+  "ms": 1339,
+  "results": [
+    {
+      "id": "web/app-download.js#boolean-flip#0#const none = { qr: false, version: null, countdown: null, renew: false, error: false };",
+      "file": "web/app-download.js",
+      "line": 29,
+      "operator": "boolean-flip",
+      "before": "\tconst none = { qr: false, version: null, countdown: null, renew: false, error: false };",
+      "after": "\tconst none = { qr: true, version: null, countdown: null, renew: false, error: false };",
+      "killedBy": "each state has its view: the Create button with its hint, loading, failures (no button when no APK), a live QR, an expired QR: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/app-download.js#boolean-flip#0#return { ...none, qr: true, version: t(\"appDownload.version\", { version: state.made.versionName }), countdown: t(\"appDownload.countdown\", { time: formatLeft(state.left) }), message: t(\"appDownload.installHint\") };",
+      "file": "web/app-download.js",
+      "line": 33,
+      "operator": "boolean-flip",
+      "before": "\treturn { ...none, qr: true, version: t(\"appDownload.version\", { version: state.made.versionName }), countdown: t(\"appDownload.countdown\", { time: formatLeft(state.left) }), message: t(\"appDownload.installHint\") };",
+      "after": "\treturn { ...none, qr: false, version: t(\"appDownload.version\", { version: state.made.versionName }), countdown: t(\"appDownload.countdown\", { time: formatLeft(state.left) }), message: t(\"appDownload.installHint\") };",
+      "killedBy": "each state has its view: the Create button with its hint, loading, failures (no button when no APK), a live QR, an expired QR: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/app-download.js#return-change#0#if (typeof url !== \"string\" || !APK_LINK.test(url)) return null;",
+      "file": "web/app-download.js",
+      "line": 13,
+      "operator": "return-change",
+      "before": "\tif (typeof url !== \"string\" || !APK_LINK.test(url)) return null;",
+      "after": "\tif (typeof url !== \"string\" || !APK_LINK.test(url)) return \"context_changed\";",
+      "killedBy": "a link is read only from an http(s) APK link with a token, a version name and a parseable expiry: {\"url\":1,\"path\":\"/app/zigmini.apk?t=Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig\",\"expiresAt\":\"2026-10-15T12:10:00.000Z\",\"versionCode\":7,\"versionName\":\"0.7.0-beta.15\"}",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/app-download.js#equality-flip#0#if (state.status === \"unset\") return { ...none, message: t(\"qrSlot.unset\") };",
+      "file": "web/app-download.js",
+      "line": 30,
+      "operator": "equality-flip",
+      "before": "\tif (state.status === \"unset\") return { ...none, message: t(\"qrSlot.unset\") };",
+      "after": "\tif (state.status !== \"unset\") return { ...none, message: t(\"qrSlot.unset\") };",
+      "killedBy": "each state has its view: the Create button with its hint, loading, failures (no button when no APK), a live QR, an expired QR: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/app-download.js#equality-flip#0#if (body === null || typeof body !== \"object\") return null;",
+      "file": "web/app-download.js",
+      "line": 11,
+      "operator": "equality-flip",
+      "before": "\tif (body === null || typeof body !== \"object\") return null;",
+      "after": "\tif (body !== null || typeof body !== \"object\") return null;",
+      "killedBy": "a link is read only from an http(s) APK link with a token, a version name and a parseable expiry: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/app-download.js#equality-flip#0#if (state.status === \"error\") return { ...none, renew: state.error !== \"apk_unavailable\", error: true, message: errorLine(state.error) };",
+      "file": "web/app-download.js",
+      "line": 31,
+      "operator": "equality-flip",
+      "before": "\tif (state.status === \"error\") return { ...none, renew: state.error !== \"apk_unavailable\", error: true, message: errorLine(state.error) };",
+      "after": "\tif (state.status !== \"error\") return { ...none, renew: state.error !== \"apk_unavailable\", error: true, message: errorLine(state.error) };",
+      "killedBy": "each state has its view: the Create button with its hint, loading, failures (no button when no APK), a live QR, an expired QR: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/app-download.js#equality-flip#1#if (state.status !== \"ready\") return { ...none, renew: state.status !== \"loading\", message: t(`appDownload.${state.status}`) };",
+      "file": "web/app-download.js",
+      "line": 32,
+      "operator": "equality-flip",
+      "before": "\tif (state.status !== \"ready\") return { ...none, renew: state.status !== \"loading\", message: t(`appDownload.${state.status}`) };",
+      "after": "\tif (state.status !== \"ready\") return { ...none, renew: state.status === \"loading\", message: t(`appDownload.${state.status}`) };",
+      "killedBy": "each state has its view: the Create button with its hint, loading, failures (no button when no APK), a live QR, an expired QR: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/app-download.js#equality-flip#0#if (state.status !== \"ready\") return { ...none, renew: state.status !== \"loading\", message: t(`appDownload.${state.status}`) };",
+      "file": "web/app-download.js",
+      "line": 32,
+      "operator": "equality-flip",
+      "before": "\tif (state.status !== \"ready\") return { ...none, renew: state.status !== \"loading\", message: t(`appDownload.${state.status}`) };",
+      "after": "\tif (state.status === \"ready\") return { ...none, renew: state.status !== \"loading\", message: t(`appDownload.${state.status}`) };",
+      "killedBy": "each state has its view: the Create button with its hint, loading, failures (no button when no APK), a live QR, an expired QR: null is not an object (evaluating 'state.made.versionName')",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/app-download.js#statement-deletion#0#if (state.status === \"unset\") return { ...none, message: t(\"qrSlot.unset\") };",
+      "file": "web/app-download.js",
+      "line": 30,
+      "operator": "statement-deletion",
+      "before": "\tif (state.status === \"unset\") return { ...none, message: t(\"qrSlot.unset\") };",
+      "after": "",
+      "killedBy": "each state has its view: the Create button with its hint, loading, failures (no button when no APK), a live QR, an expired QR: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/app-download.js#statement-deletion#0#if (state.status === \"error\") return { ...none, renew: state.error !== \"apk_unavailable\", error: true, message: errorLine(state.error) };",
+      "file": "web/app-download.js",
+      "line": 31,
+      "operator": "statement-deletion",
+      "before": "\tif (state.status === \"error\") return { ...none, renew: state.error !== \"apk_unavailable\", error: true, message: errorLine(state.error) };",
+      "after": "",
+      "killedBy": "each state has its view: the Create button with its hint, loading, failures (no button when no APK), a live QR, an expired QR: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/app-download.js#equality-flip#0#const at = typeof expiresAt === \"string\" ? Date.parse(expiresAt) : NaN;",
+      "file": "web/app-download.js",
+      "line": 15,
+      "operator": "equality-flip",
+      "before": "\tconst at = typeof expiresAt === \"string\" ? Date.parse(expiresAt) : NaN;",
+      "after": "\tconst at = typeof expiresAt !== \"string\" ? Date.parse(expiresAt) : NaN;",
+      "killedBy": "a link is read only from an http(s) APK link with a token, a version name and a parseable expiry: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/app-download.js#statement-deletion#0#return { text: url, expiresAt: at, versionName };",
+      "file": "web/app-download.js",
+      "line": 17,
+      "operator": "statement-deletion",
+      "before": "\treturn { text: url, expiresAt: at, versionName };",
+      "after": "",
+      "killedBy": "a link is read only from an http(s) APK link with a token, a version name and a parseable expiry: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/app-download.js#equality-flip#0#if (typeof versionName !== \"string\" || versionName === \"\") return null;",
+      "file": "web/app-download.js",
+      "line": 14,
+      "operator": "equality-flip",
+      "before": "\tif (typeof versionName !== \"string\" || versionName === \"\") return null;",
+      "after": "\tif (typeof versionName === \"string\" || versionName === \"\") return null;",
+      "killedBy": "a link is read only from an http(s) APK link with a token, a version name and a parseable expiry: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/app-download.js#boolean-flip#2#const none = { qr: false, version: null, countdown: null, renew: false, error: false };",
+      "file": "web/app-download.js",
+      "line": 29,
+      "operator": "boolean-flip",
+      "before": "\tconst none = { qr: false, version: null, countdown: null, renew: false, error: false };",
+      "after": "\tconst none = { qr: false, version: null, countdown: null, renew: false, error: true };",
+      "killedBy": "each state has its view: the Create button with its hint, loading, failures (no button when no APK), a live QR, an expired QR: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/app-download.js#statement-deletion#0#return { path: DOWNLOAD_LINK_PATH, init: { method: \"POST\" } };",
+      "file": "web/app-download.js",
+      "line": 37,
+      "operator": "statement-deletion",
+      "before": "\treturn { path: DOWNLOAD_LINK_PATH, init: { method: \"POST\" } };",
+      "after": "",
+      "killedBy": "a link is read only from an http(s) APK link with a token, a version name and a parseable expiry: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/app-download.js#negation-removal#0#if (!Number.isFinite(at)) return null;",
+      "file": "web/app-download.js",
+      "line": 16,
+      "operator": "negation-removal",
+      "before": "\tif (!Number.isFinite(at)) return null;",
+      "after": "\tif (Number.isFinite(at)) return null;",
+      "killedBy": "a link is read only from an http(s) APK link with a token, a version name and a parseable expiry: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    }
+  ],
+  "survivors": []
+}

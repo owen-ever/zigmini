@@ -112,18 +112,18 @@ test("only interactive gateway main or legacy absent role registers continuity",
 	expect(registersReadiness("worker", { zgw_conv: "main", zgw_role: "main" })).toBe(false);
 });
 
-test("readiness requires initialized task evidence but permits terminal monitors", () => {
+test("readiness requires initialized task evidence but permits terminal monitors", async () => {
 	const f = fixture();
-	expect(f.ready()).toMatchObject({ status: "unknown", reason: "task_registry_uninitialized" });
+	expect(await f.ready()).toMatchObject({ status: "unknown", reason: "task_registry_uninitialized" });
 	f.wake("senpi-task", 0);
-	expect(f.ready()).toMatchObject({ status: "ready" });
+	expect(await f.ready()).toMatchObject({ status: "ready" });
 	f.wake("terminal-monitors", 1);
-	expect(f.ready()).toMatchObject({ status: "ready" });
+	expect(await f.ready()).toMatchObject({ status: "ready" });
 	f.wake("terminal-background-sessions", 1);
-	expect(f.ready()).toMatchObject({ status: "unknown", reason: "native_wake_ownership" });
+	expect(await f.ready()).toMatchObject({ status: "unknown", reason: "native_wake_ownership" });
 });
 
-test.each(["active", "paused", "blocked"])("native goal %s remains unfinished while the parent is idle", (status) => {
+test.each(["active", "paused", "blocked"])("native goal %s remains unfinished while the parent is idle", async (status) => {
 	const f = fixture();
 	f.wake("senpi-task", 0);
 	writeFileSync(
@@ -142,10 +142,10 @@ test.each(["active", "paused", "blocked"])("native goal %s remains unfinished wh
 			},
 		}),
 	);
-	expect(f.ready()).toMatchObject({ status: "unknown", reason: "unfinished_goal" });
+	expect(await f.ready()).toMatchObject({ status: "unknown", reason: "unfinished_goal" });
 });
 
-test("completed and explicitly cleared todo states permit idle while malformed state fails closed", () => {
+test("completed and explicitly cleared todo states permit idle while malformed state fails closed", async () => {
 	const f = fixture();
 	f.wake("senpi-task", 0);
 	const todo = (status: string): Entry => ({
@@ -158,16 +158,16 @@ test("completed and explicitly cleared todo states permit idle while malformed s
 		},
 	});
 	f.branch.push(todo("in_progress"));
-	expect(f.ready()).toMatchObject({ reason: "unfinished_todo" });
+	expect(await f.ready()).toMatchObject({ reason: "unfinished_todo" });
 	f.branch.push(todo("completed"));
-	expect(f.ready()).toMatchObject({ status: "ready" });
+	expect(await f.ready()).toMatchObject({ status: "ready" });
 	f.branch.push({ id: "cleared", type: "custom", customType: "senpi.todo-state", data: { schema: "v2", phases: [] } });
-	expect(f.ready()).toMatchObject({ status: "ready" });
+	expect(await f.ready()).toMatchObject({ status: "ready" });
 	f.branch.push({ id: "malformed", type: "custom", customType: "senpi.todo-state", data: {} });
-	expect(f.ready()).toMatchObject({ reason: "todo_state_unknown" });
+	expect(await f.ready()).toMatchObject({ reason: "todo_state_unknown" });
 });
 
-test.each(["custom", "todo", "todowrite"])("missing %s todo payload never erases unfinished work", (kind) => {
+test.each(["custom", "todo", "todowrite"])("missing %s todo payload never erases unfinished work", async (kind) => {
 	const f = fixture();
 	f.wake("senpi-task", 0);
 	f.branch.push({
@@ -179,46 +179,46 @@ test.each(["custom", "todo", "todowrite"])("missing %s todo payload never erases
 			phases: [{ name: "Fixture", tasks: [{ content: "Native work", status: "in_progress" }] }],
 		},
 	});
-	expect(f.ready()).toMatchObject({ reason: "unfinished_todo" });
+	expect(await f.ready()).toMatchObject({ reason: "unfinished_todo" });
 	f.branch.push(
 		kind === "custom"
 			? { id: "missing", type: "custom", customType: "senpi.todo-state" }
 			: { id: "missing", type: "message", message: { role: "toolResult", toolName: kind, content: [] } },
 	);
-	expect(f.ready()).toMatchObject({ reason: "todo_state_unknown" });
+	expect(await f.ready()).toMatchObject({ reason: "todo_state_unknown" });
 	f.branch.push({
 		id: "explicit-clear",
 		type: "custom",
 		customType: "senpi.todo-state",
 		data: { schema: "v2", phases: [] },
 	});
-	expect(f.ready()).toMatchObject({ status: "ready" });
+	expect(await f.ready()).toMatchObject({ status: "ready" });
 });
 
-test.each([{ status: ["completed"] }, { status: ["abandoned"] }])("noncanonical todo status %j never permits retirement", ({ status }) => {
+test.each([{ status: ["completed"] }, { status: ["abandoned"] }])("noncanonical todo status %j never permits retirement", async ({ status }) => {
 	const f = fixture();
 	f.wake("senpi-task", 0);
 	f.branch.push({ id: "pending", type: "custom", customType: "senpi.todo-state",
 		data: { schema: "v2", phases: [{ name: "Fixture", tasks: [{ content: "Native work", status: "in_progress" }] }] } });
 	f.branch.push({ id: "malformed", type: "custom", customType: "senpi.todo-state",
 		data: { schema: "v2", phases: [{ name: "Fixture", tasks: [{ content: "Native work", status }] }] } });
-	expect(f.ready()).toMatchObject({ reason: "unfinished_todo" });
+	expect(await f.ready()).toMatchObject({ reason: "unfinished_todo" });
 });
 
-test("forced readiness skips the durable goal, todo and tool-history proofs but still holds native wake owners", () => {
+test("forced readiness skips the durable goal, todo and tool-history proofs but still holds native wake owners", async () => {
 	const f = fixture();
 	expect(f.forced()).toMatchObject({ status: "unknown", reason: "task_registry_uninitialized" });
 	f.wake("senpi-task", 0);
 	f.branch.push({ id: "pending", type: "custom", customType: "senpi.todo-state",
 		data: { schema: "v2", phases: [{ name: "Fixture", tasks: [{ content: "Native work", status: "in_progress" }] }] } });
 	f.entries.push({ id: "eval-call", type: "message", message: { role: "assistant", content: [{ type: "toolCall", id: "eval-1", name: "eval" }] } });
-	expect(f.ready()).toMatchObject({ status: "unknown", reason: "unfinished_todo" });
+	expect(await f.ready()).toMatchObject({ status: "unknown", reason: "unfinished_todo" });
 	expect(f.forced()).toMatchObject({ status: "ready", reason: null, sessionId: "native-id", sessionPath: "/sessions/main.jsonl" });
 	f.wake("senpi-task", 1);
 	expect(f.forced()).toMatchObject({ status: "unknown", reason: "native_wake_ownership" });
 });
 
-test("a resolved tool call of any name permits idle while an unresolved one defers (bug 86)", () => {
+test("a resolved tool call of any name permits idle while an unresolved one defers (bug 86)", async () => {
 	const f = fixture();
 	f.wake("senpi-task", 0);
 	f.entries.push({
@@ -226,33 +226,33 @@ test("a resolved tool call of any name permits idle while an unresolved one defe
 		type: "message",
 		message: { role: "assistant", content: [{ type: "toolCall", id: "read-1", name: "read" }] },
 	});
-	expect(f.ready()).toMatchObject({ reason: "tool_result_unresolved" });
+	expect(await f.ready()).toMatchObject({ reason: "tool_result_unresolved" });
 	f.entries.push({
 		id: "read-result",
 		type: "message",
 		message: { role: "toolResult", toolCallId: "read-1", content: [] },
 	});
-	expect(f.ready()).toMatchObject({ status: "ready" });
+	expect(await f.ready()).toMatchObject({ status: "ready" });
 	f.entries.push({
 		id: "child-call",
 		type: "message",
 		message: { role: "assistant", content: [{ type: "toolCall", id: "child-1", name: "task" }] },
 	});
-	expect(f.ready()).toMatchObject({ reason: "tool_result_unresolved" });
+	expect(await f.ready()).toMatchObject({ reason: "tool_result_unresolved" });
 	f.entries.push({ id: "child-result", type: "message", message: { role: "toolResult", toolCallId: "child-1", content: [] } });
-	expect(f.ready()).toMatchObject({ status: "ready" });
+	expect(await f.ready()).toMatchObject({ status: "ready" });
 	f.wake("senpi-task", 1);
-	expect(f.ready()).toMatchObject({ reason: "native_wake_ownership" });
+	expect(await f.ready()).toMatchObject({ reason: "native_wake_ownership" });
 });
 
-test("a settled ask_user_question does not hold main session retirement; an unanswered call still does", () => {
+test("a settled ask_user_question does not hold main session retirement; an unanswered call still does", async () => {
 	const f = fixture();
 	f.wake("senpi-task", 0);
 	for (const name of ["ask_user_question", "request_user_input"]) {
 		f.entries.push({ id: `${name}-call`, type: "message",
 			message: { role: "assistant", content: [{ type: "toolCall", id: `${name}-1`, name }] } });
-		expect(f.ready()).toMatchObject({ reason: "tool_result_unresolved" });
+		expect(await f.ready()).toMatchObject({ reason: "tool_result_unresolved" });
 		f.entries.push({ id: `${name}-result`, type: "message", message: { role: "toolResult", toolCallId: `${name}-1`, content: [] } });
-		expect(f.ready()).toMatchObject({ status: "ready" });
+		expect(await f.ready()).toMatchObject({ status: "ready" });
 	}
 });

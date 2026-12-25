@@ -1,0 +1,148 @@
+{
+  "target": "bugs 718 and 720: the owner's message line",
+  "seed": 20261224,
+  "count": 16,
+  "candidates": 133,
+  "excluded": {
+    "src/hub.ts#number-shift#0#timer = setTimeout(() => reject(new EngineAnswerTimeout()), Math.max(0, deadline - performance.now()));": "a timer of 0 ms and one of 1 ms fire alike: setTimeout raises 0 to 1",
+    "src/store.ts#number-shift#0#const open = this.db.query(\"SELECT 1 FROM main_user_open WHERE conv = ? AND message_seq = ?\").get(conv, messageSeq);": "only whether there is a row is read, not what the row holds",
+    "src/hub.ts#logical-flip#0#if (input && sessionId !== null) line?.written({ input, sessionId, command });": "with a line both sides hold: the input was recorded and the session opened just above; without a line nothing is called",
+    "src/hub.ts#relational-flip#0#if (checked - from >= missing) return;": "differs only when two readings of a clock with fractions of a millisecond are exactly the limit apart; then the next check, one answer limit later, ends it"
+  },
+  "ms": 22871,
+  "results": [
+    {
+      "id": "src/hub.ts#logical-flip#1#if (resumable && [...rt.unanswered].some((older) => older.seq < input.seq && !this.store.mainInputConsumed(older))) {",
+      "file": "src/hub.ts",
+      "line": 2578,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tif (resumable && [...rt.unanswered].some((older) => older.seq < input.seq && !this.store.mainInputConsumed(older))) {",
+      "after": "\t\t\t\t\tif (resumable && [...rt.unanswered].some((older) => older.seq < input.seq || !this.store.mainInputConsumed(older))) {",
+      "killedBy": "an-older-message-the-engine-already-read-holds-no-queued-message: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 2090
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (input && !command) rt.unanswered.add(input);",
+      "file": "src/hub.ts",
+      "line": 3872,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (input && !command) rt.unanswered.add(input);",
+      "after": "\t\t\tif (input || !command) rt.unanswered.add(input);",
+      "killedBy": "a-command-that-waits-for-its-answer-holds-no-queued-message: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 2086
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.store.reopenMainUser(convId, messageSeq);",
+      "file": "src/hub.ts",
+      "line": 3898,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tthis.store.reopenMainUser(convId, messageSeq);",
+      "after": "",
+      "killedBy": "a-message-refused-during-a-summary-goes-again-in-its-place-when-the-summary-ends: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1090
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#return open === null && this.eventsFor(conv, \"main.user.dispatched\", messageSeq).length > 0;",
+      "file": "src/store.ts",
+      "line": 3602,
+      "operator": "statement-deletion",
+      "before": "\t\treturn open === null && this.eventsFor(conv, \"main.user.dispatched\", messageSeq).length > 0;",
+      "after": "",
+      "killedBy": "the-newer-record-says-whether-a-message-is-sent: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 2171
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.lineMessages.delete(next.seq);",
+      "file": "src/hub.ts",
+      "line": 3615,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\t\tthis.lineMessages.delete(next.seq);",
+      "after": "",
+      "killedBy": "a-stop-pressed-while-a-message-was-refused-for-a-summary-is-for-its-turn: nothing of a message stays in memory after its send",
+      "verdict": "killed",
+      "ms": 2051
+    },
+    {
+      "id": "src/hub.ts#logical-flip#1#if (rt.wakeStarting !== null || (rt.summary !== null && rt.summary.sessionId === rt.sessionId)) return;",
+      "file": "src/hub.ts",
+      "line": 3600,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (rt.wakeStarting !== null || (rt.summary !== null && rt.summary.sessionId === rt.sessionId)) return;",
+      "after": "\t\t\t\tif (rt.wakeStarting !== null || (rt.summary !== null || rt.summary.sessionId === rt.sessionId)) return;",
+      "killedBy": "messages-written-together-reach-the-engine-in-the-order-they-were-stored: null is not an object (evaluating 'rt.summary.sessionId')",
+      "verdict": "killed",
+      "ms": 381
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#return state?.isCompacting === true ? \"summary\" : \"missing\";",
+      "file": "src/hub.ts",
+      "line": 3684,
+      "operator": "equality-flip",
+      "before": "\t\treturn state?.isCompacting === true ? \"summary\" : \"missing\";",
+      "after": "\t\treturn state?.isCompacting !== true ? \"summary\" : \"missing\";",
+      "killedBy": "an-unanswered-message-the-engine-shows-queued-lets-the-next-one-go: and the owner is told, once",
+      "verdict": "killed",
+      "ms": 592
+    },
+    {
+      "id": "src/hub.ts#equality-flip#1#if (rt.wakeStarting !== null || (rt.summary !== null && rt.summary.sessionId === rt.sessionId)) return;",
+      "file": "src/hub.ts",
+      "line": 3600,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (rt.wakeStarting !== null || (rt.summary !== null && rt.summary.sessionId === rt.sessionId)) return;",
+      "after": "\t\t\t\tif (rt.wakeStarting !== null || (rt.summary === null && rt.summary.sessionId === rt.sessionId)) return;",
+      "killedBy": "messages-written-together-reach-the-engine-in-the-order-they-were-stored: null is not an object (evaluating 'rt.summary.sessionId')",
+      "verdict": "killed",
+      "ms": 241
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#if (resumable && [...rt.unanswered].some((older) => older.seq < input.seq && !this.store.mainInputConsumed(older))) {",
+      "file": "src/hub.ts",
+      "line": 2578,
+      "operator": "negation-removal",
+      "before": "\t\t\t\t\tif (resumable && [...rt.unanswered].some((older) => older.seq < input.seq && !this.store.mainInputConsumed(older))) {",
+      "after": "\t\t\t\t\tif (resumable && [...rt.unanswered].some((older) => older.seq < input.seq && this.store.mainInputConsumed(older))) {",
+      "killedBy": "a-message-held-behind-one-the-engine-then-refuses-is-resumed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1688
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#error.command === \"prompt\" && error.code === COMPACTION_RUNNING_REFUSAL) {",
+      "file": "src/hub.ts",
+      "line": 3896,
+      "operator": "equality-flip",
+      "before": "\t\t\t\terror.command === \"prompt\" && error.code === COMPACTION_RUNNING_REFUSAL) {",
+      "after": "\t\t\t\terror.command !== \"prompt\" && error.code === COMPACTION_RUNNING_REFUSAL) {",
+      "killedBy": "a-message-refused-during-a-summary-goes-again-in-its-place-when-the-summary-ends: nothing goes while the summary runs",
+      "verdict": "killed",
+      "ms": 997
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.watchSummary(convId, rt.summary);",
+      "file": "src/hub.ts",
+      "line": 3706,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.watchSummary(convId, rt.summary);",
+      "after": "",
+      "killedBy": "a-missed-end-event-is-made-up-for-by-the-engines-own-state: the engine is asked again and again",
+      "verdict": "killed",
+      "ms": 2576
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (notice === null || rt.wakeStarting !== notice) return; // A notice is released before its session is replaced, and ends here too.",
+      "file": "src/hub.ts",
+      "line": 2638,
+      "operator": "equality-flip",
+      "before": "\t\tif (notice === null || rt.wakeStarting !== notice) return; // A notice is released before its session is replaced, and ends here too.",
+      "after": "\t\tif (notice !== null || rt.wakeStarting !== notice) return; // A notice is released before its session is replaced, and ends here too.",
+      "killedBy": "messages-written-while-the-engine-starts-the-turn-of-a-work-notice-are-read-in-that-turn-and-in-order: only 1 of 3 prompts were written: warm",
+      "verdict": "killed",
+      "ms": 2806
+    }
+  ],
+  "survivors": []
+}

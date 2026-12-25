@@ -1,0 +1,117 @@
+diff --git a/packages/omo-senpi/src/components/task/event-bridge.ts b/packages/omo-senpi/src/components/task/event-bridge.ts
+index b97e4f9f..3ae27c8a 100644
+--- a/packages/omo-senpi/src/components/task/event-bridge.ts
++++ b/packages/omo-senpi/src/components/task/event-bridge.ts
+@@ -1,6 +1,8 @@
+ import type { SessionShutdownEvent } from "@code-yeongyu/senpi"
+ import { readSessionRole } from "@oh-my-opencode/senpi-task"
++import { isTerminalDagRunStatus } from "../../../../senpi-task/src/dag/types"
+ import type { ComponentContext, SenpiExtensionAPI } from "../../extension/types"
++import type { DagRuntime } from "./dag-runtime"
+ import type { TaskEngine } from "./engine"
+ import { ownHostedTaskId } from "./own-task-identity"
+ import type { LeadPollerLifecycle } from "./lead-poller-lifecycle"
+@@ -88,6 +90,38 @@ export async function stopOwnedTasks(
+   }
+   return receipt
+ }
++type SessionStopReport = {
++  stopped: { kind: string; id: string }[]
++  failed: { kind: string; id: string; reason: string }[]
++}
++/**
++ * zigmini: what a full stop of the session (`stop_session`, `/stop all`) ends here, for good: a cancelled run, pool or task is not taken up again
++ * when the session opens next. Workflow runs and workpools go first, because each starts its next child when a running one ends. Then every
++ * child task that is left goes. One that cannot be ended is reported, and the stop goes on.
++ */
++export async function stopSessionWork(
++  manager: Pick<TaskEngine["manager"], "list" | "cancelTask" | "workpools">,
++  dag: Pick<DagRuntime, "cancel"> & { readonly manager: Pick<DagRuntime["manager"], "list"> },
++  sessionId: string,
++): Promise<SessionStopReport> {
++  const report: SessionStopReport = { stopped: [], failed: [] }
++  const end = async (kind: string, id: string, stop: () => unknown): Promise<void> => {
++    try {
++      await stop()
++      report.stopped.push({ kind, id })
++    } catch (error) {
++      report.failed.push({ kind, id, reason: error instanceof Error ? error.message : String(error) })
++    }
++  }
++  for (const run of dag.manager.list(sessionId))
++    if (!isTerminalDagRunStatus(run.status)) await end("workflow", run.runId, () => dag.cancel(run.runId, "session_stopped"))
++  for (const id of manager.workpools.openPools(sessionId))
++    await end("workpool", id, () => manager.workpools.cancel({ sessionId }, id))
++  const tasks = await stopOwnedTasks(manager, sessionId)
++  report.stopped.push(...tasks.stopped.map(({ id }) => ({ kind: "task", id })))
++  report.failed.push(...tasks.failed.map(({ id, reason }) => ({ kind: "task", id, reason })))
++  return report
++}
+ /** What the task event bridge hands to the components that must run after its reconcile. */
+ export interface EventBridge {
+   /** Settles when the latest session start's task reconcile finished; false when a newer start superseded it. */
+diff --git a/packages/omo-senpi/src/components/task/index.ts b/packages/omo-senpi/src/components/task/index.ts
+index 6457ff0e..8aaea308 100644
+--- a/packages/omo-senpi/src/components/task/index.ts
++++ b/packages/omo-senpi/src/components/task/index.ts
+@@ -35,7 +35,7 @@ import { createDagRuntime, type DagRuntime } from "./dag-runtime"
+ import { registerDagTool } from "./register-workflow-tool"
+ import { composeTaskEngine, type TaskEngine, type TaskRunnerFactories } from "./engine"
+ import { registerEvalHandleHost } from "./eval-handle-host"
+-import { TASK_USAGE_HINT_FLAG, wireEventBridge, type EventBridge } from "./event-bridge"
++import { stopSessionWork, TASK_USAGE_HINT_FLAG, wireEventBridge, type EventBridge } from "./event-bridge"
+ import { wireHostPrewarm } from "./host-prewarm"
+ import { installJobWidgetAuthor } from "./job-widget-author"
+ import { loadJobWidgetHost, type JobWidgetHostApi } from "./job-widget-host"
+@@ -262,6 +262,11 @@ export function createTaskComponent(options: TaskComponentOptions = {}): OmoSenp
+           }),
+         (error) => ctx.logger.warn("omo-senpi DAG attach after reconcile failed", { error: String(error) }),
+       )
++      // zigmini: upstream's tasks do not answer a full stop, although `stop_session` tells the model that they end.
++      pi.on("session_stop", async () => {
++        const sessionId = engine.runtime.sessionId()
++        return sessionId === undefined ? undefined : await stopSessionWork(engine.manager, dagRuntime, sessionId)
++      })
+ 
+       wireJobWidgets(pi, engine, cwd, await readJobWidgetHost(options.loadJobWidgetHost ?? loadJobWidgetHost, ctx))
+     },
+diff --git a/packages/senpi-task/src/steering/controls.ts b/packages/senpi-task/src/steering/controls.ts
+index 760986a7..fa61f6a0 100644
+--- a/packages/senpi-task/src/steering/controls.ts
++++ b/packages/senpi-task/src/steering/controls.ts
+@@ -16,7 +16,17 @@ export function createSteeringControls(
+   clearPersistedQueue: (taskId: string) => void,
+ ) {
+   const nowIso = (): string => new Date(port.now()).toISOString()
+-  const cancelHostSession = createHostSessionCancel({ port, clearPersistedQueue, cancelPending })
++  const stopHostSession = createHostSessionCancel({ port, clearPersistedQueue, cancelPending })
++  // zigmini: a cancel that comes while another one stops the same child takes that one's outcome. By itself it found no child it could
++  // reach any more, so a full stop of the session reported a workpool's worker as not stopped while the pool was stopping it.
++  const stopping = new Map<string, Promise<CancelOutcome>>()
++  const cancelHostSession = (...[record, ...rest]: Parameters<typeof stopHostSession>): Promise<CancelOutcome> => {
++    const joined = stopping.get(record.task_id)
++    if (joined !== undefined) return joined
++    const outcome = stopHostSession(record, ...rest).finally(() => stopping.delete(record.task_id))
++    stopping.set(record.task_id, outcome)
++    return outcome
++  }
+ 
+   // A child that never answers its abort must not hold the cancel or interrupt forever (omo#9791): past the
+   // budget the caller moves on, and for a cancel the destruction that follows terminates the child (SIGKILL
+diff --git a/packages/senpi-task/src/workpool/engine.ts b/packages/senpi-task/src/workpool/engine.ts
+index 7cb96830..8f3600ed 100644
+--- a/packages/senpi-task/src/workpool/engine.ts
++++ b/packages/senpi-task/src/workpool/engine.ts
+@@ -299,6 +299,12 @@ export function createWorkpoolEngine(
+             ...pool.items.flatMap((item) => (item.binding?.task_id === undefined ? [] : [item.binding.task_id])),
+           ]),
+       ),
++    /** zigmini: the pools of one session that can still start a worker, for a full stop of the session. */
++    openPools: (sessionId: string): readonly PoolId[] =>
++      store
++        .list()
++        .filter((pool) => pool.parent_session_id === sessionId && pool.status !== "cancelled")
++        .map((pool) => pool.pool_id),
+     subscribe: (listener: (event: WorkpoolEvent) => void) => {
+       listeners.add(listener)
+       return () => {

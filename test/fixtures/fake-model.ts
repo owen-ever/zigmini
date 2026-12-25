@@ -1,4 +1,5 @@
-import { appendFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, rmSync } from "node:fs";
+import { isSummaryRequest } from "./summary-request.ts";
 
 const port = Number(process.env.FAKE_MODEL_PORT ?? 18994);
 const logPath = process.env.FAKE_MODEL_LOG;
@@ -56,6 +57,45 @@ function record(value: unknown): value is Record<string, unknown> {
 }
 
 /** The fake model learns durable IDs through the real scoped tool result. */
+/**
+ * Bug 704: a work that starts a background command and a cell that outlives its foreground window (or, for `watch`, only a persistent
+ * watch), ends its turn and goes on when their notices come. Each notice gets one file write (did the turn run a tool?) and one progress report.
+ */
+function backgroundWork(after: readonly ChatMessage[], kind: string, dir: string, seq: number, compacted = false): string {
+	const done = (id: string) => after.some((message) => message.role === "tool" && message.tool_call_id === id);
+	const cell = (id: string, summary: string, code: string) => toolStream([{ id, name: "eval", args: { language: "js", summary, code,
+		...(existsSync(`${dir}/no-detach`) ? { on_timeout: "error", timeout: 280 } : {}) } }]);
+	const wait = `${kind === "command" || kind === "paired" ? `echo $$ > ${dir}/command.pid; trap 'echo TERM > ${dir}/command.term; exit 0' TERM; ` : ""}i=0; while [ ! -e ${dir}/release-command ] && [ $i -lt 1200 ]; do i=$((i+1)); echo $i >> ${dir}/command.ticks; sleep 0.1; done; echo ended > ${dir}/command.done`;
+	if (kind === "steps") {
+		const id = (index: number) => `${dir.endsWith("/main") ? "main" : "bg"}_step_${index}`;
+		const stepCode = (step: number) => `const fs = await import("node:fs"); fs.appendFileSync(${JSON.stringify(`${dir}/steps`)}, "${step} " + Date.now() + "\\n");
+await Bun.sleep(300); while (fs.existsSync(${JSON.stringify(`${dir}/hold-tool-${step}`)})) await Bun.sleep(20); print("STEP ${step}")`;
+		// After a compaction the older results are gone from the messages; the steps file says which steps ran.
+		const ran = compacted && existsSync(`${dir}/steps`) ? readFileSync(`${dir}/steps`, "utf8").trim().split("\n").length : 0;
+		const next = Array.from({ length: 100 }, (_, index) => index + 1).find((index) => index > ran && !done(id(index)));
+		// The newest result belongs to a call that never ran: a move to another engine withdrew its permission request. Call it again.
+		const last = after.reduce((found, message, index) => message.role === "tool" ? index : found, -1);
+		const withdrawn = after.slice(last + 1).some((message) => message.role === "user" && messageText(message).includes("had not started and did nothing"));
+		if (withdrawn && next !== undefined && next > 1) return cell(`${id(next - 1)}_again`, `step ${next - 1} again`, stepCode(next - 1));
+		return next === undefined ? chunk({ role: "assistant", content: "ZGW_BG_STEPS_DONE" }, null) + chunk({}, "stop")
+			: cell(id(next), `step ${next}`, stepCode(next));
+	}
+	if (kind === "kill" || kind === "kill-watch") return done("bg_kill") ? chunk({ role: "assistant", content: "ZGW_BG_KILLED" }, null) + chunk({}, "stop")
+		: cell("bg_kill", "stop the command", `print(JSON.stringify(await tool.kill_bash({ bash_id: ${JSON.stringify(kind === "kill" ? "bash_1" : readFileSync(`${dir}/watch.id`, "utf8"))} })))`);
+	if ((kind === "watch" || (kind === "paired" && done("bg_command"))) && !done("bg_watch")) return cell("bg_watch", "start the watch", `const watch = await tool.monitor({ description: "bug 704 watch", persistent: true,
+		filter: "WATCH_FIRED", command: ${JSON.stringify(`echo $$ > ${dir}/watch.pid; echo started >> ${dir}/watch.starts; until [ -e ${dir}/release-watch ]; do sleep 0.1; done; echo WATCH_FIRED; sleep 60`)} });
+await Bun.write(${JSON.stringify(`${dir}/watch.id`)}, watch.details.monitor_id); print(JSON.stringify(watch))`);
+	if ((kind === "background" || kind === "command" || kind === "paired") && !done("bg_command")) return cell("bg_command", "start the background command", `print(JSON.stringify(await tool.bash({ command: ${JSON.stringify(wait)}, run_in_background: true })))`);
+	if (kind === "background" && !done("bg_cell")) return cell("bg_cell", "run the long cell", `const fs = await import("node:fs");
+for (let i = 0; i < 1200 && !fs.existsSync(${JSON.stringify(`${dir}/release-cell`)}); i++) { fs.appendFileSync(${JSON.stringify(`${dir}/cell.ticks`)}, i + "\\n"); await Bun.sleep(100); }
+fs.writeFileSync(${JSON.stringify(`${dir}/cell.done`)}, "ended"); print("BG_CELL_ENDED")`);
+	const notices = after.filter((message) => message.role === "user" && /Detached eval cell|bash_\d+|WATCH_FIRED/.test(messageText(message))).length;
+	if (notices === 0) return chunk({ role: "assistant", content: "ZGW_BG_WAITING" }, null) + chunk({}, "stop");
+	if (!done(`bg_after_${notices}`)) return toolStream([{ id: `bg_after_${notices}`, name: "write", args: { path: `${dir}/after-${notices}.txt`, content: "went on\n" } }]);
+	if (!done(`bg_report_${notices}`)) return toolStream([{ id: `bg_report_${notices}`, name: "zgw_work_report", args: { kind: "progress", command_seq: seq, summary: `Went on after notice ${notices}`, details: {} } }]);
+	return chunk({ role: "assistant", content: `ZGW_BG_WENT_ON_${notices}` }, null) + chunk({}, "stop");
+}
+
 async function permissionReplacement(messages: ChatMessage[], start: number, command: {
 	id: string; decisionId: string; submissionId: string; seq?: number;
 }): Promise<string> {
@@ -87,7 +127,7 @@ async function permissionReplacement(messages: ChatMessage[], start: number, com
 		} }]);
 	}
 	if (command.seq !== undefined && !result(completeId)) return toolStream([{ id: completeId, name: "zgw_work_report", args: {
-		...common, kind: "completed", summary: "Verified permission replacement", details: { verified: true, remaining: [] },
+		...common, kind: "completed", scope: "work", summary: "Verified permission replacement", details: { verified: true, remaining: [] },
 	} }]);
 	const final: unknown = JSON.parse(messageText(result(command.seq === undefined ? linkId : completeId)));
 	const succeeded = record(final) && (command.seq === undefined ? record(final.decision) : record(final.update) && final.update.kind === "completed");
@@ -156,8 +196,14 @@ Bun.serve({
 				tools,
 			})}\n`);
 		}
-		if (body.tool_choice === "none") {
-			return new Response(`${chunk({ role: "assistant", content: "<summary>Continue the public contract fixture without repeating accepted input or tools.</summary>" }, null)}${chunk({}, "stop")}${usage}data: [DONE]\n\n`, {
+		if (isSummaryRequest(body.tool_choice, messages)) {
+			// Bug 704: the gate `compaction` holds a compaction's summary request.
+			const held = gates.get("compaction");
+			held?.entered.resolve();
+			await held?.released.promise;
+			// Bug 704: a work's command stays in the summary, so its steps go on after a compaction.
+			const command = /ZGW_WORK_COMMAND \{[^\n]*fixture:steps:[^\n]*\}/.exec(messages.map(messageText).join("\n"))?.[0];
+			return new Response(`${chunk({ role: "assistant", content: `<summary>Continue the public contract fixture without repeating accepted input or tools.${command === undefined ? "" : `\n${command}\n`}</summary>` }, null)}${chunk({}, "stop")}${usage}data: [DONE]\n\n`, {
 				headers: { "content-type": "text/event-stream" },
 			});
 		}
@@ -179,7 +225,7 @@ Bun.serve({
 		}
 		const prefixes = [
 			"ZGW_TEST_WORK_START ", "ZGW_WORK_COMMAND ", "ZGW_TEST_MAIN_PING ",
-			"ZGW_DECISION_COMMAND ", "ZGW_TEST_INBOX_QUESTION ", "ZGW_TEST_INBOX_WRITE_HOLD ", "ZGW_TEST_PRECOMMENT ", "ZGW_TEST_TOOL ",
+			"ZGW_DECISION_COMMAND ", "ZGW_TEST_INBOX_QUESTION ", "ZGW_TEST_INBOX_WRITE_HOLD ", "ZGW_TEST_PRECOMMENT ", "ZGW_TEST_TOOL ", "ZGW_TEST_STEPS ",
 		];
 		let markerIndex = -1;
 		let newestText = "";
@@ -288,6 +334,8 @@ Bun.serve({
 			routedStream = result
 				? chunk({ role: "assistant", content: `ZGW_TOOL_RESULT ${messageText(result)}` }, null) + chunk({}, "stop")
 				: toolStream([{ id: spec.id ?? "call_test_tool", name: spec.name, args: spec.args }]);
+		} else if (newestText.startsWith("ZGW_TEST_STEPS ")) {
+			routedStream = backgroundWork(messages.slice(markerIndex + 1), "steps", newestText.slice("ZGW_TEST_STEPS ".length), 0);
 		} else if (newestText.startsWith("ZGW_TEST_MAIN_PING ")) {
 			routedStream = chunk({ role: "assistant", content: newestText.slice("ZGW_TEST_MAIN_PING ".length) }, null) + chunk({}, "stop");
 		} else if (newestText.startsWith("ZGW_TEST_WORK_START ") && !hasCurrentToolResult) {
@@ -309,8 +357,13 @@ Bun.serve({
 			const originalSeq = earlier.find((e) => e.payload.instructions === "fixture:silent-original")?.command_seq;
 			// fixture:mute: the work ends this turn and every later status request of the watcher without a report.
 			const muted = command.payload.instructions === "fixture:mute" || earlier.some((e) => e.payload.instructions === "fixture:mute");
+			// fixture:refuse: the provider refuses the request for its content, in the words of a usage policy block.
+			if (command.payload.instructions?.startsWith("fixture:refuse")) {
+				return Response.json({ error: { message: "fake-1's safeguards flagged this message", type: "invalid_request_error" } }, { status: 400 });
+			}
 			const expiry = /^fixture:permission-expire:([A-Za-z0-9_-]+)$/.exec(command.payload.instructions ?? "")?.[1];
 			const askLater = /^fixture:ask-later:([A-Za-z0-9_-]+)$/.exec(command.payload.instructions ?? "")?.[1];
+			const background = /^fixture:(background|watch|steps|command|paired|kill|kill-watch):(.+)$/.exec(command.payload.instructions ?? "");
 			const results = messages.slice(markerIndex + 1).filter((message) => message.role === "tool");
 			const done = (id: string) => results.some((message) => message.tool_call_id === id);
 			const callId = (prefix: string) => `${prefix}_${command.command_id.replaceAll("-", "")}`;
@@ -328,6 +381,9 @@ Bun.serve({
 						details: JSON.stringify({ replaces_decision_id: command.payload.decision_id, submission_id: command.payload.submission_id,
 							replacement: { method: "select", required: true, payload: { title: "Work string choice", options: ["Continue", "Change"] } } }),
 					} }]);
+			} else if (background) {
+				routedStream = backgroundWork(messages.slice(markerIndex + 1), background[1]!, background[2]!, command.command_seq,
+					messageText(messages[markerIndex]).includes("Continue the public contract fixture"));
 			} else if (askLater) {
 				// An optional work question (waitForAnswer false), then the kind=question report the report rule asks for.
 				if (!done(callId("aq"))) {
@@ -349,7 +405,7 @@ Bun.serve({
 					routedStream = toolStream([{ id: writeId, name: "write", args: { path: `expired-${expiry}.txt`, content: "must not write without approval\n" } }]);
 				} else if (!results.some((message) => message.tool_call_id === reportId)) {
 					routedStream = toolStream([{ id: reportId, name: "zgw_work_report", args: {
-						kind: "completed", command_seq: command.command_seq, summary: "Completion guard probe", details: {},
+						kind: "completed", scope: "work", command_seq: command.command_seq, summary: "Completion guard probe", details: {},
 					} }]);
 				} else {
 					const blocked = messageText(results.find((message) => message.tool_call_id === reportId)).includes("required_decisions_pending");
@@ -366,7 +422,7 @@ Bun.serve({
 					} }]);
 				} else if (!results.some((message) => message.tool_call_id === completedId)) {
 					routedStream = toolStream([{ id: completedId, name: "zgw_work_report", args: {
-						kind: "completed", command_seq: originalSeq, summary: "Original command finished", details: { remaining: [] },
+						kind: "completed", scope: "work", command_seq: originalSeq, summary: "Original command finished", details: { remaining: [] },
 					} }]);
 				} else {
 					routedStream = chunk({ role: "assistant", content: `ZGW_WORK_ORIGINAL_REPORTED ${command.command_id}` }, null) + chunk({}, "stop");
@@ -389,14 +445,35 @@ Bun.serve({
 			routedStream = toolStream([{
 				id: `call_work_report_${command.command_id}`, name: "zgw_work_report",
 				args: {
-					kind: command.kind === "cancel" ? "cancelled" : "completed",
+					kind: command.kind === "cancel" ? "cancelled" : "completed", scope: "work",
 					command_seq: command.command_seq, summary: reportMarker ? `ZGW_TEST_REPORT ${reportMarker}` : "Fixture result",
 					details: { fake_model: true, remaining: [] },
 				},
 			}]);
 			}
 		}
-		if (routedStream !== undefined) return new Response(`${routedStream}${usage}data: [DONE]\n\n`, { headers: { "content-type": "text/event-stream" } });
+		if (routedStream !== undefined) {
+			// Bug 704: the gate `answer-<call id>` keeps the answer that asks for this step half written until it is released. The gate
+			// `call-<call id>` does so when the call itself is written and only its end is missing: an owner's message ends the first, not the second (bug 719).
+			const callId = /"id":"(\w+_step_\d+)"/.exec(routedStream)?.[1] ?? "", inCall = gates.get(`call-${callId}`);
+			const held = inCall ?? gates.get(`answer-${callId}`), written = inCall ? routedStream.lastIndexOf("data: ") : 0;
+			// The file `<dir>/fill` makes this answer report a full context, so the engine compacts before the next request.
+			const fill = /"(\/[^"\\]+)\/steps\\+"/.exec(routedStream)?.[1] ?? "";
+			const full = fill !== "" && existsSync(`${fill}/fill`);
+			if (full) rmSync(`${fill}/fill`);
+			const rest = `${routedStream}${full ? usage.replace('"prompt_tokens":10', '"prompt_tokens":62000').replace('"total_tokens":15', '"total_tokens":62005') : usage}data: [DONE]\n\n`;
+			if (held === undefined) return new Response(rest, { headers: { "content-type": "text/event-stream" } });
+			held.count++;
+			return new Response(new ReadableStream({
+				async start(controller) {
+					controller.enqueue(new TextEncoder().encode(inCall ? rest.slice(0, written) : chunk({ role: "assistant", content: "half written " }, null)));
+					held.entered.resolve();
+					await held.released.promise;
+					controller.enqueue(new TextEncoder().encode(rest.slice(written)));
+					controller.close();
+				},
+			}), { headers: { "content-type": "text/event-stream" } });
+		}
 		const userText = JSON.stringify(messages.filter((m) => m.role === "user").map((m) => m.content));
 		const wantsTool = userText.includes("write a note");
 		const wantsQuestion = userText.includes("ask me");

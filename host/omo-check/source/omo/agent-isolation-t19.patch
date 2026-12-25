@@ -1,0 +1,111 @@
+diff --git a/packages/senpi-task/src/runners/in-process/curated-readonly-bash.ts b/packages/senpi-task/src/runners/in-process/curated-readonly-bash.ts
+index dc3dcd33..9afd2908 100644
+--- a/packages/senpi-task/src/runners/in-process/curated-readonly-bash.ts
++++ b/packages/senpi-task/src/runners/in-process/curated-readonly-bash.ts
+@@ -115,15 +115,23 @@ export function createCuratedReadonlyBashTool(
+     description: "Run a structured read-only gh or curl request directly, without a shell or filesystem-writing flags.",
+     promptSnippet: "Structured read-only remote research through gh or curl; arbitrary shell commands are unavailable.",
+     parameters: CuratedReadonlyBashParams,
+-    execute: async (_toolCallId, input: CuratedReadonlyBashInput, signal) => {
++    execute: async (_toolCallId, input: CuratedReadonlyBashInput, signal, _onUpdate, ctx) => {
+       await loadSenpiBarrel()
+       const command = planCuratedReadonlyCommand(input)
++      const timeoutSeconds = input.timeout_seconds ?? 30
++      const launch = await restrictedLaunch(ctx.sessionManager, signal)
++      let exitCode: number | null = null
+       try {
+-        const text = await executor(command, cwd, input.timeout_seconds ?? 30, signal)
++        const text = await (launch === undefined
++          ? executor(command, cwd, timeoutSeconds, signal)
++          : executeInLaunch(command, launch, timeoutSeconds, signal))
++        exitCode = 0
+         return { content: [{ type: "text", text: capResultText(text) }], details: undefined }
+       } catch (error) {
+         if (!(error instanceof CuratedReadonlyCommandError)) throw error
+         throw new CuratedReadonlyCommandError(capResultText(error.message), { cause: error })
++      } finally {
++        await launch?.release({ exitCode })
+       }
+     },
+   }
+@@ -234,16 +242,69 @@ function flagsAndPositionalsAreSafe(
+   return true
+ }
+ 
++/** zigmini agent isolation todo 19: one launch of a registered agent's restricted executor, as the engine checked it. */
++type RestrictedLaunch = {
++  readonly shell: string
++  readonly args: readonly string[]
++  readonly cwd: string
++  readonly env: Readonly<Record<string, string>>
++  release(outcome: { readonly exitCode: number | null }): Promise<unknown>
++}
++type AgentLineage = {
++  restrictedLaunch(
++    session: unknown,
++    request: { readonly kind: "bash"; readonly signal?: AbortSignal },
++  ): Promise<RestrictedLaunch | undefined>
++}
++
++const AGENT_LINEAGE = Symbol.for("senpi.agentLineage")
++
++/**
++ * The launch this child's programs must run in: a child of a registered agent has its parent's restricted executor, and gh or curl never
++ * gets more than the agent's own shell. Undefined for any other session. The engine's process-wide registry decides.
++ */
++async function restrictedLaunch(
++  session: unknown,
++  signal: AbortSignal | undefined,
++): Promise<RestrictedLaunch | undefined> {
++  const lineage = (globalThis as { [AGENT_LINEAGE]?: AgentLineage })[AGENT_LINEAGE]
++  return await lineage?.restrictedLaunch(session, { kind: "bash", ...(signal === undefined ? {} : { signal }) })
++}
++
++const shellQuoted = (value: string): string => `'${value.replace(/'/g, "'\\''")}'`
++
++function executeInLaunch(
++  command: CuratedReadonlyCommand,
++  launch: RestrictedLaunch,
++  timeoutSeconds: number,
++  signal: AbortSignal | undefined,
++): Promise<string> {
++  const line = [command.program, ...command.args].map(shellQuoted).join(" ")
++  return runProgram(command, launch.shell, [...launch.args, line], launch.cwd, launch.env, timeoutSeconds, signal)
++}
++
+ function executeCommand(
+   command: CuratedReadonlyCommand,
+   cwd: string,
+   timeoutSeconds: number,
+   signal: AbortSignal | undefined,
++): Promise<string> {
++  return runProgram(command, command.program, command.args, cwd, process.env, timeoutSeconds, signal)
++}
++
++function runProgram(
++  command: CuratedReadonlyCommand,
++  file: string,
++  args: readonly string[],
++  cwd: string,
++  env: NodeJS.ProcessEnv,
++  timeoutSeconds: number,
++  signal: AbortSignal | undefined,
+ ): Promise<string> {
+   return new Promise((resolve, reject) => {
+     execFile(
+-      command.program,
+-      command.args,
++      file,
++      args,
+       {
+         cwd,
+         encoding: "utf8",
+@@ -251,7 +312,7 @@ function executeCommand(
+         timeout: timeoutSeconds * 1_000,
+         signal,
+         windowsHide: true,
+-        env: { ...process.env, GH_PAGER: "cat", GH_PROMPT_DISABLED: "1", GIT_PAGER: "cat", PAGER: "cat" },
++        env: { ...env, GH_PAGER: "cat", GH_PROMPT_DISABLED: "1", GIT_PAGER: "cat", PAGER: "cat" },
+       },
+       (error, stdout, stderr) => {
+         if (error !== null) {

@@ -1,6 +1,6 @@
 {
   "name": "zigmini",
-  "version": "3.0.2-beta",
+  "version": "3.2.0-beta",
   "type": "module",
   "bin": {
     "zigmini": "bin/zigmini"
@@ -19,6 +19,7 @@
     "!host/voice/lib.sh",
     "!host/voice/watch.sh",
     "!host/omo-check/*.ts",
+    "!host/omo-check/source/",
     "!host/omo-check/patches/README.md",
     "assets/",
     "docs/manual.md",
@@ -63,6 +64,7 @@
     "test:e2e": "bun test test/e2e",
     "test:contract": "bun scripts/test-split.ts contract",
     "test:parked": "bun scripts/test-split.ts parked",
+    "test:engine-source": "bun scripts/test-split.ts engine-source",
     "test:all": "bun scripts/tree-check.ts sh -c 'tsc --noEmit && bun scripts/test-split.ts unit && bun scripts/test-split.ts contract'",
     "test:mutation": "bun scripts/mutation-run.ts",
     "test:documents:native": "bun scripts/build-document-reader.ts --native-test",

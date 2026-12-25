@@ -4,9 +4,13 @@ import { randomInt } from "node:crypto";
 import { cpSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import { enumerateMutants, sampleMutants } from "../fixtures/mutation.ts";
+import { enumerateMutants, requireTargets, sampleMutants } from "../fixtures/mutation.ts";
 import { AUTHORITY_GUARDS as GUARDS, REPAIR_GUARDS, load, MUTATION_REGIONS } from "../unit/attachment-contract.guards.ts";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
+
+const NULL_CASE = 'case "null": return value === null;', READY_REVISION = "minimum: 1, maximum: Number.MAX_SAFE_INTEGER";
+// Bug 752: the anchor check of scripts/mutation-select.ts reads the regions of the first test and learns these texts here.
+requireTargets([NULL_CASE, READY_REVISION].map((before) => ({ file: "test/fixtures/attachments/contracts/schema.ts", before })));
 
 test("attachment schema watchers kill actual extra-field acceptance code mutation", async () => {
 	// Given: the existing local enumerator and a fresh, replayable seed choose one bounded actual-code mutant.
@@ -58,9 +62,9 @@ test("status lifecycle watchers kill null and ready revision source mutations", 
 	const control = await load("", root);
 	for (const guard of REPAIR_GUARDS) await guard.run(control);
 	const candidates = [
-		{ name: "reject-truthful-null", before: 'case "null": return value === null;',
+		{ name: "reject-truthful-null", before: NULL_CASE,
 			after: seed % 2 ? 'case "null": return false;' : 'case "null": return value !== null;' },
-		{ name: "allow-zero-ready-revision", before: 'minimum: 1, maximum: Number.MAX_SAFE_INTEGER',
+		{ name: "allow-zero-ready-revision", before: READY_REVISION,
 			after: `minimum: ${-(seed % 3)}, maximum: Number.MAX_SAFE_INTEGER` },
 	];
 	if (seed % 2) candidates.reverse();

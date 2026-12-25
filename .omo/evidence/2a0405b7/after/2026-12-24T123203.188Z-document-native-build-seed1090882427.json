@@ -1,0 +1,110 @@
+{
+  "target": "bug 729 test/fixtures/attachments/documents/native-build.ts, native-harness.ts",
+  "seed": 1090882427,
+  "count": 60,
+  "candidates": 9,
+  "excluded": {},
+  "ms": 118393,
+  "results": [
+    {
+      "id": "test/fixtures/attachments/documents/native-build.ts#logical-flip#0#const root = process.env.ZGW_DOCUMENT_NATIVE_CACHE || join(defaultCacheRoot(), \"zgw-document-native\");",
+      "file": "test/fixtures/attachments/documents/native-build.ts",
+      "line": 51,
+      "operator": "logical-flip",
+      "before": "\tconst root = process.env.ZGW_DOCUMENT_NATIVE_CACHE || join(defaultCacheRoot(), \"zgw-document-native\");",
+      "after": "\tconst root = process.env.ZGW_DOCUMENT_NATIVE_CACHE && join(defaultCacheRoot(), \"zgw-document-native\");",
+      "killedBy": "bug 729: a second test process compiles nothing and gets the same reader and fixtures: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 641
+    },
+    {
+      "id": "test/fixtures/attachments/documents/native-build.ts#statement-deletion#0#if (!said.endsWith(\"held\\n\")) throw new Error(`document_native_lock_failed: exit ${await holder.exited}`);",
+      "file": "test/fixtures/attachments/documents/native-build.ts",
+      "line": 27,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!said.endsWith(\"held\\n\")) throw new Error(`document_native_lock_failed: exit ${await holder.exited}`);",
+      "after": "",
+      "killedBy": "bug 729: a process that cannot take the lock compiles nothing and says so: DOCUMENT_NATIVE_RESOURCE /private~/document-reader-t4-HzjZFh",
+      "verdict": "killed",
+      "ms": 8048
+    },
+    {
+      "id": "test/fixtures/attachments/documents/native-build.ts#boolean-flip#0#return true;",
+      "file": "test/fixtures/attachments/documents/native-build.ts",
+      "line": 42,
+      "operator": "boolean-flip",
+      "before": "\t\treturn true;",
+      "after": "\t\treturn false;",
+      "killedBy": "bug 729: a changed or missing file of the shared build is never used: digests.json",
+      "verdict": "killed",
+      "ms": 4560
+    },
+    {
+      "id": "test/fixtures/attachments/documents/native-build.ts#boolean-flip#0#mkdirSync(root, { recursive: true });",
+      "file": "test/fixtures/attachments/documents/native-build.ts",
+      "line": 53,
+      "operator": "boolean-flip",
+      "before": "\tmkdirSync(root, { recursive: true });",
+      "after": "\tmkdirSync(root, { recursive: false });",
+      "killedBy": "bug 729: a second test process compiles nothing and gets the same reader and fixtures: DOCUMENT_NATIVE_RESOURCE /private~/document-reader-t4-YjWblh",
+      "verdict": "killed",
+      "ms": 539
+    },
+    {
+      "id": "test/fixtures/attachments/documents/native-build.ts#statement-deletion#0#return PROGRAMS.some((name) => recorded[name] !== sha256(readFileSync(join(dir, \"omo\", name))));",
+      "file": "test/fixtures/attachments/documents/native-build.ts",
+      "line": 39,
+      "operator": "statement-deletion",
+      "before": "\t\treturn PROGRAMS.some((name) => recorded[name] !== sha256(readFileSync(join(dir, \"omo\", name))));",
+      "after": "",
+      "killedBy": "bug 729: a changed or missing file of the shared build is never used: document-reader",
+      "verdict": "killed",
+      "ms": 3803
+    },
+    {
+      "id": "test/fixtures/attachments/documents/native-build.ts#statement-deletion#0#return true;",
+      "file": "test/fixtures/attachments/documents/native-build.ts",
+      "line": 42,
+      "operator": "statement-deletion",
+      "before": "\t\treturn true;",
+      "after": "",
+      "killedBy": "bug 729: a changed or missing file of the shared build is never used: digests.json",
+      "verdict": "killed",
+      "ms": 4606
+    },
+    {
+      "id": "test/fixtures/attachments/documents/native-build.ts#negation-removal#0#if (!said.endsWith(\"held\\n\")) throw new Error(`document_native_lock_failed: exit ${await holder.exited}`);",
+      "file": "test/fixtures/attachments/documents/native-build.ts",
+      "line": 27,
+      "operator": "negation-removal",
+      "before": "\t\tif (!said.endsWith(\"held\\n\")) throw new Error(`document_native_lock_failed: exit ${await holder.exited}`);",
+      "after": "\t\tif (said.endsWith(\"held\\n\")) throw new Error(`document_native_lock_failed: exit ${await holder.exited}`);",
+      "killedBy": "timeout: no verdict in 85830 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 85880
+    },
+    {
+      "id": "test/fixtures/attachments/documents/native-build.ts#boolean-flip#0#if (damaged(dir)) rmSync(dir, { force: true });",
+      "file": "test/fixtures/attachments/documents/native-build.ts",
+      "line": 56,
+      "operator": "boolean-flip",
+      "before": "\t\tif (damaged(dir)) rmSync(dir, { force: true });",
+      "after": "\t\tif (damaged(dir)) rmSync(dir, { force: false });",
+      "killedBy": "bug 729: a second test process compiles nothing and gets the same reader and fixtures: DOCUMENT_NATIVE_RESOURCE /private~/document-reader-t4-0LnpwT",
+      "verdict": "killed",
+      "ms": 408
+    },
+    {
+      "id": "test/fixtures/attachments/documents/native-build.ts#equality-flip#0#return PROGRAMS.some((name) => recorded[name] !== sha256(readFileSync(join(dir, \"omo\", name))));",
+      "file": "test/fixtures/attachments/documents/native-build.ts",
+      "line": 39,
+      "operator": "equality-flip",
+      "before": "\t\treturn PROGRAMS.some((name) => recorded[name] !== sha256(readFileSync(join(dir, \"omo\", name))));",
+      "after": "\t\treturn PROGRAMS.some((name) => recorded[name] === sha256(readFileSync(join(dir, \"omo\", name))));",
+      "killedBy": "bug 729: a second test process compiles nothing and gets the same reader and fixtures: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 529
+    }
+  ],
+  "survivors": []
+}

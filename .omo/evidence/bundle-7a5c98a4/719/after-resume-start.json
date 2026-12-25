@@ -1,0 +1,270 @@
+{
+ "a message starts the turn": [
+  {
+   "answers": "started,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  },
+  {
+   "answers": "started,started",
+   "resume": "not asked",
+   "order": "first,second",
+   "outcome": "-"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  }
+ ],
+ "a message starts the turn, start held 400 ms": [
+  {
+   "answers": "started,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  }
+ ],
+ "a work notice starts the turn": [
+  {
+   "answers": "-,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  },
+  {
+   "answers": "-,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  },
+  {
+   "answers": "-,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  },
+  {
+   "answers": "-,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  },
+  {
+   "answers": "-,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  },
+  {
+   "answers": "-,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  },
+  {
+   "answers": "-,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  },
+  {
+   "answers": "-,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  },
+  {
+   "answers": "-,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  },
+  {
+   "answers": "-,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  }
+ ],
+ "a work notice starts the turn, start held 400 ms": [
+  {
+   "answers": "-,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  },
+  {
+   "answers": "-,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  },
+  {
+   "answers": "-,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  },
+  {
+   "answers": "-,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  },
+  {
+   "answers": "-,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  },
+  {
+   "answers": "-,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  },
+  {
+   "answers": "-,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  },
+  {
+   "answers": "-,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  },
+  {
+   "answers": "-,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  },
+  {
+   "answers": "-,queued",
+   "resume": "busy",
+   "order": "first,second",
+   "outcome": "-"
+  }
+ ],
+ "after a stop": [
+  {
+   "answers": "started,queued",
+   "resume": "scheduled",
+   "order": "first,second",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "scheduled",
+   "order": "first,second",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "scheduled",
+   "order": "first,second",
+   "outcome": "resumed"
+  }
+ ]
+}

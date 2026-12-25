@@ -8,7 +8,7 @@ import type { OmoEvent } from "./omo/client.ts";
 import { say, type Text } from "./server-text.ts";
 import { brokenCardRef, WORK_BROKEN_CLOSED } from "./work-broken-card.ts";
 import type { ActionAnswerData, ArtifactReviewInfo, DecisionAnswerRequest, DecisionInfo, DecisionsPageData, DecisionUpdatedData } from "./protocol.ts";
-import { blockedMainQuestion, blockedQuestion, DecisionStoreError, gitGuardCard, INSTRUCTION_RELEASED, releasedWorkQuestion, REPLACEMENT_REJECTED, RESUMABLE_CLOSED, Store, type Decision, type DecisionMethod, type DecisionSubmission, type StoredEvent } from "./store.ts";
+import { blockedMainQuestion, blockedQuestion, DecisionStoreError, gitGuardCard, INSTRUCTION_RELEASED, releasedMainCard, releasedWorkQuestion, REPLACEMENT_REJECTED, RESUMABLE_CLOSED, Store, type Decision, type DecisionMethod, type DecisionSubmission, type StoredEvent } from "./store.ts";
 
 export interface DecisionOwner {
 	readonly conv: string;
@@ -84,6 +84,12 @@ export const GIT_GUARD_CLEARED: Text = { en: "Closed: the work ran git again and
 export const GIT_GUARD_EXPIRED: Text = {
 	en: "Closed: no answer came in time, so the git command stayed blocked. Run it again to get a new card",
 	ko: "제한 시간 안에 답이 없어 git 명령은 막힌 채 끝났습니다. 다시 실행하면 새 카드가 뜹니다",
+};
+
+/** Bug 704: chat card footer of a permission card whose session moved to another engine; the tool call it asked for never ran. */
+export const PERMISSION_WITHDRAWN: Text = {
+	en: "Closed: the gateway was updated before an answer came, and the tool did not run. If the work still needs it, it asks again in a new card",
+	ko: "답이 오기 전에 게이트웨이가 업데이트되어 닫았습니다. 도구는 실행되지 않았습니다. 작업에 아직 필요하면 새 카드로 다시 묻습니다",
 };
 
 /** Bug 419: the cards a `zgw.git_guard_cleared` record names (tool call and card title); anything else names none. */
@@ -705,14 +711,25 @@ export class DecisionService {
 		}
 	}
 
-	release(owner: DecisionOwner): void {
-		if (this.stopped) return;
+	/**
+	 * Bug 704: a session that `moved` to another engine makes a tool call again that still waited for its permission, with a new
+	 * card. The old card closes, so the call cannot be allowed twice. Returns the cards it closed.
+	 */
+	release(owner: DecisionOwner, moved = false): Decision[] {
+		if (this.stopped) return [];
+		const withdrawn: Decision[] = [];
 		for (const decision of this.store.openDecisions(owner.scope)) {
 			if (decision.sourceSessionPath !== owner.sessionPath || decision.bindingState !== "live" || !unresolved(decision)) continue;
+			if (moved && (decision.permission || gitGuardCard(decision)) && decision.submissionId === null) {
+				const ended = this.store.setDecisionBinding(decision.id, decision.revision, { state: "closed", reason: "engine_wait_closed" });
+				withdrawn.push(this.store.transitionDecision(ended.id, ended.revision, { status: "closed", reason: "engine_wait_closed" }));
+				continue;
+			}
 			this.store.setDecisionBinding(decision.id, decision.revision, detachedQuestion(decision)
 				? { state: "closed", reason: "async_wait_closed" } : { state: "unknown", reason: "owner_disconnected" });
 		}
 		this.refresh();
+		return withdrawn;
 	}
 
 	private review(id: string, reason: string): void {
@@ -744,6 +761,11 @@ export class DecisionService {
 					!(decision.status === "needs_review" && decision.reason === context)) {
 					this.review(decision.id, context);
 					decision = this.required(decision.id);
+				}
+				// Bug 739: an earlier version held this card for main's replaced session and wrote over the reason that lets it take its answer.
+				if (context === null && decision.status === "needs_review" && decision.reason === "owner_unknown" &&
+					decision.submissionId === null && decision.bindingState === "closed" && releasedMainCard(decision)) {
+					decision = this.store.setDecisionBinding(decision.id, decision.revision, { state: "closed", reason: "main_released" });
 				}
 				if (decision.bindingState === "live" && decision.deadlineAt !== null && decision.deadlineAt <= now) {
 					decision = this.store.setDecisionBinding(decision.id, decision.revision, { state: "expired", reason: "timeout" });
@@ -802,6 +824,7 @@ export class DecisionService {
 								? decision.submissionId !== null && answer.cancelled !== true ? { ...answer, kind, reason: dismissed } : { kind: "cancel", reason: dismissed }
 								: decision.status === "closed"
 									? { kind: "cancel", reason: decision.reason === "git_guard_cleared" ? say(GIT_GUARD_CLEARED) : decision.reason === "git_guard_expired" ? say(GIT_GUARD_EXPIRED)
+										: decision.reason === "engine_wait_closed" ? say(PERMISSION_WITHDRAWN)
 										: Object.hasOwn(WORK_BROKEN_CLOSED, decision.reason ?? "") ? say(WORK_BROKEN_CLOSED[decision.reason ?? ""]!) : decision.reason, supersededBy: decision.supersededBy }
 									: { ...answer, kind },
 						});

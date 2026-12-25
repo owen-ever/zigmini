@@ -15,6 +15,7 @@ test("engine installer guards kill a fresh seeded sample of code mutants", async
 	const candidates = enumerateMutants(MUTATION_REGIONS, [
 		RELATIONAL_FLIP,
 		{ name: "final-executable-check-deletion", pattern: /candidateExecutable\(candidate\);/g, replace: () => "void 0;" },
+		{ name: "schema-support-check-deletion", pattern: /assertStoreCompatible\(options\.agentDir, candidate\);/g, replace: () => "void 0;" },
 	]).filter((mutant) => !(mutant.id in EQUIVALENT));
 	const sample = sampleMutants(candidates, seed, count);
 	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length}`);

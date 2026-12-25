@@ -1,0 +1,55 @@
+diff --git a/packages/coding-agent/src/core/agent-session.ts b/packages/coding-agent/src/core/agent-session.ts
+index 4c4a726a..1ff657bb 100644
+--- a/packages/coding-agent/src/core/agent-session.ts
++++ b/packages/coding-agent/src/core/agent-session.ts
+@@ -12560,7 +12560,11 @@ export class AgentSession {
+ 	): { level: ThinkingLevel; selection?: ThinkingSelection; source: ThinkingLevelSource } {
+ 		const candidates: ReadonlyArray<readonly [ThinkingLevel | undefined, ThinkingLevelSource]> =
+ 			priority && explicitLevel !== undefined
+-				? [[explicitLevel, priority]]
++				? // zigmini bug 641: in a session-scoped engine a fallback switch and its revert keep this session's own level too,
++					// clamped to what the model supports, not the level of the chain entry (Claude Fable 5.2 at medium).
++					priority === "fallback" && this.settingsManager.isThinkingSessionScoped()
++					? [[this._scopedThinkingLevel, "session"]]
++					: [[explicitLevel, priority]]
+ 				: // zigmini bug 369: in a session-scoped engine a switch keeps this session's own level (set from the first level
+ 					// in the constructor); no other model's or session's level and no shared memory takes part.
+ 					this.settingsManager.isThinkingSessionScoped()
+diff --git a/packages/coding-agent/src/core/retry-fallback/credential-recovery.ts b/packages/coding-agent/src/core/retry-fallback/credential-recovery.ts
+index ed5368ce..03c4e377 100644
+--- a/packages/coding-agent/src/core/retry-fallback/credential-recovery.ts
++++ b/packages/coding-agent/src/core/retry-fallback/credential-recovery.ts
+@@ -3,14 +3,18 @@ import { formatSelector } from "./chains.ts";
+ import type { ActiveFallbackState, RetryFallbackControllerDeps } from "./controller-types.ts";
+ import type { UnusableEntries } from "./unusable.ts";
+ 
+-type RecoveryDeps = Pick<RetryFallbackControllerDeps, "recoveryRevision" | "cooldowns" | "circuits" | "logger">;
++type RecoveryDeps = Pick<
++	RetryFallbackControllerDeps,
++	"getSettings" | "recoveryRevision" | "cooldowns" | "circuits" | "logger"
++>;
+ 
+ /**
+  * A billing pin assumes the original's account cannot recover by retrying it. A sign-in changes
+  * that account, so when the original provider's login id moved since the episode began, the
+  * billing pin and the original's cooldown, unusable mark and circuit are released and the
+  * existing revert path tries it once. A still-dead original falls back again and pins with the
+- * fresh id. This step reads the store at a turn boundary only while a billing pin holds; the
++ * fresh id. This step reads the store at a turn boundary only while a billing pin holds or, under
++ * `cooldown-expiry`, while any fallback lasts; the
+  * other read is `applyCandidate` (controller.ts), once when an episode begins at its first
+  * fallback switch, to record the starting id. A token refresh keeps the id or drops it to "", and
+  * an id that is gone ("") is no sign-in, so neither releases (senpi#4099).
+@@ -21,7 +25,11 @@ export async function releaseOnCredentialChange(
+ 	deps: RecoveryDeps,
+ 	unusable: UnusableEntries,
+ ): Promise<void> {
+-	if (!state.pinnedByBilling || state.recoveryRevision === undefined || !deps.recoveryRevision) return;
++	// zigmini bug 641: under `cooldown-expiry` a sign-in also ends an unpinned episode. A transient fallback (every account of
++	// the provider blocked) never pins, so this step skipped it, and the original's open circuit (up to 30 minutes) and cooldown
++	// kept the session on the fallback model after the user signed in again. `turn` reverts at every turn without this step.
++	const endsUnpinned = deps.getSettings().revertPolicy === "cooldown-expiry";
++	if ((!state.pinnedByBilling && !endsUnpinned) || state.recoveryRevision === undefined || !deps.recoveryRevision) return;
+ 	const revision = await deps.recoveryRevision(original.provider);
+ 	if (!revision || revision === state.recoveryRevision) return;
+ 	state.recoveryRevision = revision;

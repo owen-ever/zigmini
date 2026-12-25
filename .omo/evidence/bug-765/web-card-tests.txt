@@ -1,0 +1,120 @@
+HEAD 22e6999f7
+ M CHANGELOG.md
+ M android/DESIGN.md
+ M android/app/src/main/kotlin/dev/zigmini/app/ui/WorkStatus.kt
+ M android/app/src/test/kotlin/dev/zigmini/app/WorkStatusScreenTest.kt
+ M android/core/src/main/kotlin/dev/zigmini/core/WorkStatus.kt
+ M android/core/src/main/kotlin/dev/zigmini/core/strings/WorkStatusUiStrings.kt
+ M android/core/src/test/kotlin/dev/zigmini/core/WorkStatusTest.kt
+ M docs/manual.ko.md
+ M docs/manual.md
+ M docs/patch-notes-next.md
+ M docs/work-watcher-design.md
+ M src/main.ts
+ M src/merge/classify.ts
+ M src/merge/queue.ts
+ M src/work-status.ts
+ M src/work-watch.ts
+ M src/work.ts
+ M test/mutation/merge-check.test.ts
+ M test/preview/work-status-demo.js
+ M test/unit/merge-check.guards.ts
+ M test/unit/merge-turn.guards.ts
+ M test/unit/merge-turn.test.ts
+ M test/unit/settings-text.guards.ts
+ M test/unit/work-state-line-web.guards.ts
+ M test/unit/work-status-web.test.ts
+ M test/unit/work-status.test.ts
+ M test/unit/work-watch-stall.guards.ts
+ M test/unit/work-watch.test.ts
+ M web/i18n/workstatus.js
+ M web/workstatus.js
+?? test/mutation/work-watch-merge-wait.test.ts
+?? test/unit/work-watch-merge-wait.guards.ts
+?? test/unit/work-watch-merge-wait.test.ts
+/dev/disk3s5   482797652 418009328  34350356    93% 19120242 343503560    5%   /System/Volumes/Data
+$ bun host/heavy-slot.ts run test --clean-env -- bun test ./test/unit/work-status-web.test.ts ./test/unit/work-state-line-web.test.ts ./test/unit/work-status.test.ts ./test/unit/doc-tests.test.ts ./test/unit/manual.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/work-status-web.test.ts:
+(pass) the region's hide/show choice survives a reload in the browser's storage and shows by default [0.05ms]
+(pass) the snapshot is the baseline and only a strictly newer frame of the same connection replaces it [0.72ms]
+(pass) an older gateway without workStatus stays unavailable and malformed entries are dropped at the boundary [0.12ms]
+(pass) main stays the publisher, the six slots keep their gateway positions, and waiting works show as a count [0.17ms]
+(pass) every slot has a fixed place inside the drawing, larger than before, and no two cards overlap [0.64ms]
+(pass) the hub shoots only at running cards, each shot ends on its card's edge, and several cards take turns [0.15ms]
+(pass) a report Zig passes on comes from its work's card, or from below for a waiting work, and never on a first render [0.19ms]
+(pass) a work waiting on its sub-tasks reads as one 하위 작업 대기 card, and the hint is kept only on a waiting work [0.05ms]
+(pass) the stopped hint is kept only on an unresponsive work and only as true: any other state, a session and any other value lose it [0.13ms]
+(pass) card titles wrap to two lines and shorten only beyond that [0.04ms]
+(pass) labels cover every state and times read as relative Korean text [0.06ms]
+(pass) the watcher's unresponsive and broken states parse with their reason line; neither card can be cleared [0.11ms]
+(pass) a merge wait, a stopped work and a work that runs without a record read apart in both languages: only the stopped one reads 멈춤 (Stopped), on an unresponsive card [0.23ms]
+(pass) a heavy slot mark comes and goes with the gateway's frames and moves nothing on its card [0.29ms]
+(pass) each language words a held slot and a wait apart and keeps the detail of the use [0.09ms]
+(pass) guard (unmutated) heavy slot mark: valid-heavy-uses-parse-and-malformed-ones-drop [0.28ms]
+(pass) guard (unmutated) heavy slot mark: a-row-carries-its-uses-and-one-detail-line-for-each [0.12ms]
+(pass) guard (unmutated) heavy slot mark: the-mark-names-the-first-held-kind-and-counts-the-other-uses [0.05ms]
+(pass) guard (unmutated) heavy slot mark: the-mark-is-as-wide-as-its-label-and-a-long-kind-is-cut-to-the-room [0.11ms]
+(pass) guard (unmutated) heavy slot mark: a-held-slot-is-a-filled-tag-a-wait-a-dashed-one-and-no-use-draws-nothing-new [2.04ms]
+(pass) guard (unmutated) heavy slot mark: the-mark-stays-inside-its-card-clear-of-the-title-and-the-state-line [1.14ms]
+(pass) guard (unmutated) heavy slot mark: the-card-detail-lists-each-use-and-the-spoken-label-ends-with-them [0.32ms]
+(pass) guard (unmutated) heavy slot mark: the-main-session-mark-hangs-under-the-hub-with-its-detail [0.50ms]
+(pass) guard (unmutated) heavy slot mark: the-feed-contract-fields-parse-on-their-own-list-and-a-wrong-type-is-absent [0.37ms]
+(pass) guard (unmutated) heavy slot mark: every-row-of-the-contract-text-table-reads-as-written-in-korean-and-english [0.67ms]
+(pass) guard (unmutated) heavy slot mark: a-feed-time-reads-as-the-local-clock-time-with-two-digits-and-no-date [0.15ms]
+(pass) guard (unmutated) heavy slot mark: the-capacity-line-ends-the-detail-of-a-card-that-holds-or-waits-and-of-the-main-session [1.05ms]
+(pass) guard (unmutated) heavy slot mark: the-detail-the-spoken-label-and-the-list-carry-the-same-lines-and-end-with-the-capacity [2.23ms]
+(pass) a feed time reads as the clock time of the viewer's zone, not as UTC (fixed zone Asia/Kolkata) [14.98ms]
+
+test/unit/work-state-line-web.test.ts:
+(pass) guard (unmutated) work card state line: every-state-line-stays-inside-its-card-with-its-whole-wording-in-both-languages [0.44ms]
+(pass) guard (unmutated) work card state line: the-english-sub-task-wait-is-drawn-smaller-and-the-short-states-keep-the-full-size [0.09ms]
+(pass) guard (unmutated) work card state line: a-state-too-long-even-at-8px-is-shortened-and-flagged-for-the-card-detail [0.04ms]
+
+test/unit/work-status.test.ts:
+(pass) sessions and works map to display states, running first and finished last, with no private fields [54.94ms]
+(pass) finished works keep only the most recent ones while unfinished works are never dropped [22.51ms]
+(pass) the feed publishes one frame per actual change with an increasing revision and coalesces triggers [19.96ms]
+(pass) empty heavy source does not change the serialized board [16.30ms]
+(pass) heavy use reaches both work projections and the main card but not unowned commands [17.38ms]
+(pass) bug 558: a sub-task's heavy use shows on the card of the work or main session at the root of its session [17.14ms]
+(pass) started works fill six slots in start order, the rest wait as a count, and finished works keep their slots [18.70ms]
+(pass) clearing a finished work empties its slot for the next started work; unfinished works cannot be cleared [19.05ms]
+(pass) a full board places queued works in start order as slots are cleared, and the slots survive a gateway restart [23.33ms]
+(pass) a work's reported rises when main publishes its report to the user, never for received or observation updates [18.49ms]
+(pass) bug 765: a work that stopped before it finished is unresponsive with stopped, so an older app still shows its card [21.23ms]
+(pass) the board shows the watcher's verdicts: unresponsive and broken carry their reason, neither can be cleared, and a run brings it back [20.90ms]
+(pass) a work waiting on running sub-tasks is one quiet 하위 작업 대기 on the board, short wakes included [19.37ms]
+(pass) a real Hub reports its main session as unknown until activity recovery completes, then idle [16.10ms]
+(pass) improvement 514: the feed carries the heavy-slot total, queue positions, expected times and their basis [16.95ms]
+(pass) improvement 514: a card says since when the input of its running command changed, also with the switch off [16.40ms]
+(pass) improvement 514: an unknown time is an explicit null and a slot of an older copy carries none of the new fields [14.86ms]
+(pass) improvement 514: heavyCapacity is absent with the switch off and says default without a fresh capacity file [14.86ms]
+(pass) improvement 514: rev stays while the clock moves with no slot change, also on a refresh for another reason; a passed end changes it once [15.96ms]
+(pass) improvement 514: one refresh reads the history file once, however many cards show heavy use [16.21ms]
+
+test/unit/doc-tests.test.ts:
+(pass) the scan finds names, the docs folder and file lists, and skips comments [0.10ms]
+(pass) the documentation test list names existing tests, and each untested entry matches a tracked file [19.37ms]
+(pass) every code file that names repository documentation is a listed test, read through one, or a listed exception [479.59ms]
+(pass) every exception still holds: readers are imported by a listed test, and each listed name is still there [316.23ms]
+
+test/unit/manual.test.ts:
+(pass) manual guard: lang-query-picks-korean-by-default [0.05ms]
+(pass) manual guard: route-serves-the-chosen-file [1.27ms]
+(pass) manual guard: route-refuses-other-methods-and-languages [0.53ms]
+(pass) manual guard: route-missing-file-is-404-with-a-hint [0.32ms]
+(pass) manual guard: web-url-and-language-switch [0.03ms]
+(pass) manual guard: web-language-links-are-recognized [0.06ms]
+(pass) manual guard: web-failure-lines-in-both-languages [0.11ms]
+(pass) both manuals exist where the route reads them and link each other on the first line [0.29ms]
+(pass) the npm package ships both manuals [0.07ms]
+(pass) the gateway routes /api/manual before the app-port-only and native paths, for both ports [0.07ms]
+(pass) 설정 has the 매뉴얼 button and app.js renders the fetched Markdown with the chat renderer [0.73ms]
+(pass) the manual opens in the UI language, its texts come from web/i18n/manual.js, and a language change reloads an open manual [0.40ms]
+
+ 68 pass
+ 0 fail
+ 618 expect() calls
+Ran 68 tests across 5 files. [1290.00ms]

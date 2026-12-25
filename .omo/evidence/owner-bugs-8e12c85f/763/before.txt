@@ -1,0 +1,370 @@
+note: the made-up token of the test in line 41 (it was line 40 before this note) is replaced with <지어낸 토큰>, because the security scan takes it for a real one. Nothing else was changed.
+##### gateway
+command: cd "$WT" && perl -e 'alarm shift; exec @ARGV' 7200 bun run heavy test --clean-env -- env TMPDIR=<own temp folder> bun test ./test/unit/usage-chatgpt-sign-in.test.ts
+commit: a12e735cc (docs-only commit c129defc5 came onto the branch at 19:13:33; src/ and host/ are the same)
+engine: OMO 5.1.188 / senpi 2026.12.23-4, source v2026.12.23-4 with every senpi patch of host/omo-check/source/series.json (not used by this file)
+queued at: 2026-12-24 19:13:09 KST
+resources before: 151885372 KiB free; fseventsd RSS 13776 KiB
+resources after: 152669788 KiB free; fseventsd RSS 16496 KiB
+exit code: 1
+output (home folder written as ~):
+
+$ bun host/heavy-slot.ts run test --clean-env -- env "TMPDIR=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-763-run-GAZOTV/tmp" bun test ./test/unit/usage-chatgpt-sign-in.test.ts
+헤비슬롯 대기: test 8번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+bun test v1.4.2 (744846f84)
+
+test/unit/usage-chatgpt-sign-in.test.ts:
+58 | /** What fails on the code with bug 763. */
+59 | export const BUG_GUARDS: readonly Guard<Modules>[] = [
+60 | 	{ name: "an account signed in with Continue with ChatGPT is not asked at chatgpt.com, alone or beside a legacy account", run: async ({ usage }) => {
+61 | 		const single = server();
+62 | 		await usage.collectUsage({ [PROVIDER]: siwc() }, null, NOW, { fetch: single.fetch, endpoints: ENDPOINTS });
+63 | 		deepStrictEqual(single.requests, [], "requests for one siwc account");
+       ^
+AssertionError: requests for one siwc account
++ actual - expected
+
++ [
++   {
++     account: undefined,
++     token: '<지어낸 토큰>',
++     url: 'fake://codex'
++   }
++ ]
+- []
+
+ generatedMessage: false,
+     actual: [
+  [Object ...]
+],
+   expected: [],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/usage-chatgpt-sign-in.guards.ts:63:3
+(fail) usage of a ChatGPT sign-in (bug 763): an account signed in with Continue with ChatGPT is not asked at chatgpt.com, alone or beside a legacy account [3.74ms]
+70 | 		try {
+71 | 			for (const language of ["en", "ko"] as const) {
+72 | 				m.setServerLanguage(() => language);
+73 | 				const { fetch } = server();
+74 | 				const [line = ""] = await answer(m, { [PROVIDER]: siwc() }, fetch);
+75 | 				ok(line.includes(USAGE_PAGE), `${language}: the row names the usage page, got: ${line}`);
+         ^
+AssertionError: en: the row names the usage page, got: · default (chatgpt-subscription): Lookup failed (HTTP 401)
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/usage-chatgpt-sign-in.guards.ts:75:5
+(fail) usage of a ChatGPT sign-in (bug 763): its row is no failed lookup and points to the usage page of the ChatGPT settings, in English and Korean [0.72ms]
+82 | 	} },
+83 | 	{ name: "an expired token changes nothing for it: waiting for a renewal would not bring the limit", run: async (m) => {
+84 | 		const { fetch, requests } = server();
+85 | 		const live = await answer(m, { [PROVIDER]: siwc() }, fetch);
+86 | 		const expired = await answer(m, { [PROVIDER]: siwc(NOW - 1) }, fetch);
+87 | 		deepStrictEqual(expired, live);
+       ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   '· default (chatgpt-subscription): Token expired (the engine will refresh it on next use)'
+-   '· default (chatgpt-subscription): Lookup failed (HTTP 401)'
+  ]
+
+ generatedMessage: true,
+     actual: [ "· default (chatgpt-subscription): Token expired (the engine will refresh it on next use)" ],
+   expected: [ "· default (chatgpt-subscription): Lookup failed (HTTP 401)" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/usage-chatgpt-sign-in.guards.ts:87:3
+(fail) usage of a ChatGPT sign-in (bug 763): an expired token changes nothing for it: waiting for a renewal would not bring the limit [0.63ms]
+90 | 	{ name: "a rate-limited lookup after another account signed in to the slot does not show the account before it", run: async ({ usage }) => {
+91 | 		const { fetch } = server([OTHER_LEGACY]);
+92 | 		const last = new Map<string, readonly UsageModule.UsageWindow[]>();
+93 | 		const collect = (token: string) => usage.collectUsage({ [PROVIDER]: legacy(token) }, null, NOW, { fetch, endpoints: ENDPOINTS }, last);
+94 | 		deepStrictEqual((await collect(LEGACY))[0]?.windows, [WINDOW]);
+95 | 		deepStrictEqual((await collect(OTHER_LEGACY))[0]?.windows, [], "windows of the account before");
+       ^
+AssertionError: windows of the account before
++ actual - expected
+
++ [
++   {
++     label: '30d',
++     remaining: 71,
++     resetsAt: 1799020800000
++   }
++ ]
+- []
+
+ generatedMessage: false,
+     actual: [
+  [Object ...]
+],
+   expected: [],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/usage-chatgpt-sign-in.guards.ts:95:3
+(fail) usage of a ChatGPT sign-in (bug 763): a rate-limited lookup after another account signed in to the slot does not show the account before it [0.21ms]
+(pass) usage of a ChatGPT sign-in, kept: a legacy account is still asked with its account id and shows its limit [0.10ms]
+(pass) usage of a ChatGPT sign-in, kept: a rate-limited lookup of the same account still shows its last limit [0.06ms]
+
+ 2 pass
+ 4 fail
+Ran 6 tests across 1 file. [20.00ms]
+error: script "heavy" exited with code 1
+
+##### engine
+command: cd "$WT" && perl -e 'alarm shift; exec @ARGV' 7200 bun run heavy test --clean-env -- env TMPDIR=<own temp folder> bun test ./test/engine-source/chatgpt-usage-method.test.ts
+commit: a12e735cc (docs-only commit c129defc5 came onto the branch at 19:13:33; src/ and host/ are the same)
+engine: OMO 5.1.188 / senpi 2026.12.23-4, source v2026.12.23-4 with every senpi patch of host/omo-check/source/series.json
+queued at: 2026-12-24 19:15:09 KST
+resources before: 152669784 KiB free; fseventsd RSS 16496 KiB
+resources after: 148347876 KiB free; fseventsd RSS 14384 KiB
+exit code: 1
+output (home folder written as ~):
+
+$ bun host/heavy-slot.ts run test --clean-env -- env "TMPDIR=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-763-run-GAZOTV/tmp" bun test ./test/engine-source/chatgpt-usage-method.test.ts
+헤비슬롯 대기: test 9번째 (사용 중 0/3, 정상, 예상 없음)
+헤비슬롯 대기: test 4번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 4번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 4번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 4번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 4번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 4번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 4번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 4번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 4번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 4번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 4번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 4번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 4번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 4번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 4번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 4번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 4번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 4번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 예상 시작 19:21)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 예상 시작 19:21)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+bun test v1.4.2 (744846f84)
+
+test/engine-source/chatgpt-usage-method.test.ts:
+164 | 			r.answers.set(OLD, { used: 29 });
+165 | 			r.auth.set(CHATGPT, r.legacy(OLD));
+166 | 			r.auth.set(CHATGPT, r.siwc());
+167 | 			const engine = r.engine();
+168 | 			await engine.poll();
+169 | 			deepStrictEqual(r.requests.map(({ token }) => token === SIWC ? "siwc" : "legacy").sort(), ["legacy"]);
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    'legacy',
++   'siwc'
+  ]
+
+ generatedMessage: true,
+     actual: [ "legacy", "siwc" ],
+   expected: [ "legacy" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/engine-source/chatgpt-usage-method.guards.ts:169:4
+      at rig (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/engine-source/chatgpt-usage-method.guards.ts:115:14)
+(fail) engine source chatgpt-usage-method (bug 763): the poll does not send the token of a Continue with ChatGPT account to chatgpt.com, and still asks for the legacy account beside it [193.32ms]
+175 | 		run: (m) => rig(m, async (r) => {
+176 | 			const login = r.siwc();
+177 | 			r.auth.set(CHATGPT, { ...login, accounts: [{ name: "own-state", source: "login", ...login }] });
+178 | 			await r.engine(m.processStore).poll();
+179 | 			const line = limitLine(await m.gptAccount(r.auth), "own-state");
+180 | 			ok(!line.includes(m.signInAgain) && !line.includes("/login"), `the person is not told to sign in again, got: ${line}`);
+         ^
+AssertionError: the person is not told to sign in again, got: limits: last check failed: auth stale - run /login
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/engine-source/chatgpt-usage-method.guards.ts:180:4
+      at rig (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/engine-source/chatgpt-usage-method.guards.ts:115:14)
+(fail) engine source chatgpt-usage-method (bug 763): /gpt-account gives such an account a state of its own: not a sign-in that went stale, and not a limit that is still to come [9.32ms]
+195 | 			r.clock.now += NEXT_LOOK;
+196 | 			await running.poll();
+197 | 			await sibling.poll();
+198 | 			const restarted = r.engine();
+199 | 			await restarted.poll();
+200 | 			deepStrictEqual(
+         ^
+AssertionError: the old sign-in's number after the new sign-in
++ actual - expected
+
+  {
++   file: [
++     29
++   ],
++   mirror: [
++     29
++   ],
+-   file: [],
+-   mirror: [],
+    restarted: [],
++   running: [
++     29
++   ],
++   sibling: [
++     29
++   ]
+-   running: [],
+-   sibling: []
+  }
+
+ generatedMessage: false,
+     actual: {
+  running: [ 29 ],
+  sibling: [ 29 ],
+  mirror: [ 29 ],
+  restarted: [],
+  file: [ 29 ],
+},
+   expected: {
+  running: [],
+  sibling: [],
+  mirror: [],
+  restarted: [],
+  file: [],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/engine-source/chatgpt-usage-method.guards.ts:200:4
+      at rig (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/engine-source/chatgpt-usage-method.guards.ts:115:14)
+(fail) engine source chatgpt-usage-method (bug 763): a Continue with ChatGPT sign-in in a slot removes the old number, in running engines, a session's mirror, a restarted engine and the shared file [7.03ms]
+214 | 			r.clock.now += 1_000;
+215 | 			await running.poll();
+216 | 			const first = used(shown(running.store));
+217 | 			r.clock.now += NEXT_LOOK;
+218 | 			await running.poll();
+219 | 			deepStrictEqual({ first, afterFailedLook: used(shown(running.store)), file: r.cached() }, { first: [], afterFailedLook: [], file: [] });
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   afterFailedLook: [
++     29
++   ],
++   file: [
++     29
++   ],
++   first: [
++     29
++   ]
+-   afterFailedLook: [],
+-   file: [],
+-   first: []
+  }
+
+ generatedMessage: true,
+     actual: {
+  first: [ 29 ],
+  afterFailedLook: [ 29 ],
+  file: [ 29 ],
+},
+   expected: {
+  first: [],
+  afterFailedLook: [],
+  file: [],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/engine-source/chatgpt-usage-method.guards.ts:219:4
+      at rig (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/engine-source/chatgpt-usage-method.guards.ts:115:14)
+(fail) engine source chatgpt-usage-method (bug 763): another legacy account in a slot does not show the number of the account before it, at the first pass and after a failed look [5.39ms]
+(pass) engine source chatgpt-usage-method, kept: a legacy account that gets a 401 still says that its sign-in is stale [4.35ms]
+(pass) engine source chatgpt-usage-method, kept: a renewed token of the same legacy account keeps its number beside a failed look [5.07ms]
+
+ 2 pass
+ 4 fail
+Ran 6 tests across 1 file. [484.00ms]
+error: script "heavy" exited with code 1
+

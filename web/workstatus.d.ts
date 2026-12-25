@@ -34,7 +34,10 @@ export interface WorkStatusRow {
 	/** The card can be cleared: completed or cancelled (not broken, bug 597, nor failed, bug 624). */
 	readonly clearable: boolean;
 	readonly reported: number;
-	/** The gateway watcher's reason line, or null. */
+	/**
+	 * The card's reason line, or null: the gateway watcher's line. Bug 767: for a work that waits for its next instruction the
+	 * page's own line comes first.
+	 */
 	readonly note: string | null;
 	/** Improvement 349: the model a work was assigned with, or null without a record (always null for a session). */
 	readonly model: WorkModelView | null;

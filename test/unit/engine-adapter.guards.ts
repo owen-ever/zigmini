@@ -1,5 +1,5 @@
 import { deepStrictEqual, strictEqual, throws } from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -86,6 +86,22 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.daemonPattern("/tmp/a.b").test("bun /tmp/axb/old/node_modules/@code-yeongyu/senpi/dist/cli-main.js"), false);
 		strictEqual(m.daemonPattern("/tmp/a.b").test("bun /other/old/node_modules/@code-yeongyu/senpi/dist/cli-main.js"), false);
 	} },
+	{ name: "a-daemon-in-the-private-copy-of-a-bundled-engine-belongs-to-the-install-the-copy-names", run: (m) => withHome((home) => {
+		const copy = (name: string, marker: string) => {
+			const folder = join(home, "agent folder", name);
+			mkdirSync(folder, { recursive: true });
+			writeFileSync(join(folder, "runtime-snapshot.json"), marker);
+			return `/opt/bin/bun ${folder}/dist/bundle/cli.js --mode rpc --socket /tmp/dist/bundle/other.sock`;
+		};
+		const of = (path: string) => JSON.stringify({ buildId: "b", installPackageDir: path });
+		deepStrictEqual(m.daemonScript(copy("ours", of("/tmp/a.b/5.1.188-zgw/node_modules/@code-yeongyu/senpi")), "/tmp/a.b"), { version: "5.1.188-zgw", script: "bundle/cli.js" });
+		// A folder whose name ends with a space: the nearest path start names no copy, the next one does.
+		deepStrictEqual(m.daemonScript(copy("spaced /inner", of("/tmp/a.b/5.1.188-zgw/node_modules/@code-yeongyu/senpi")), "/tmp/a.b"), { version: "5.1.188-zgw", script: "bundle/cli.js" });
+		for (const marker of [of("/other/5.1.188/node_modules/@code-yeongyu/senpi"), "{}", "{"]) strictEqual(m.daemonScript(copy("others", marker), "/tmp/a.b"), null);
+		strictEqual(m.daemonScript("/opt/bin/bun /tmp/none/dist/bundle/cli.js", "/tmp/a.b"), null);
+		strictEqual(m.daemonScript("/opt/bin/bun host/omo-bridge/bridge.ts", "/tmp/a.b"), null);
+		deepStrictEqual(m.daemonScript("bun /tmp/a.b/old/node_modules/@code-yeongyu/senpi/dist/cli-main.js", "/tmp/a.b"), { version: "old", script: "cli-main.js" });
+	}) },
 	{ name: "version-metadata-keeps-wire-fields-and-plugin-location", run: (m) => {
 		deepStrictEqual(m.readEnginePin({ omo: "5.1.30", senpi: "core", other: "ignored" }), { omo: "5.1.30", senpi: "core" });
 		deepStrictEqual(m.readEnginePin({ omo: 3, senpi: null }), { omo: undefined, senpi: undefined });
@@ -97,7 +113,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.ENGINE_PACKAGE, "omo-ai");
 		strictEqual(m.CORE_NAME, "senpi");
 		strictEqual(m.engine.id, "omo-ai");
-		strictEqual(m.engine.pinnedVersion(), "5.1.79");
+		strictEqual(m.engine.pinnedVersion(), (JSON.parse(readFileSync(join(import.meta.dir, "../../src/engine/compat.json"), "utf8")) as { omo: string }).omo);
 	} },
 	{ name: "malformed-pin-fails-instead-of-reporting-success", run: (m) => withHome((home) => {
 		const file = join(home, "compat.json");
@@ -110,7 +126,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		writeFileSync(file, '{"omo":"different-pin"}');
 		strictEqual(m.engine.pinnedVersion(pathToFileURL(file)), "different-pin");
 	}) },
-	...SCHEMA_GUARDS.slice(0, 2).map((guard): Guard<Modules> => ({
+	...SCHEMA_GUARDS.slice(0, 3).map((guard): Guard<Modules> => ({
 		name: `adapter-${guard.name}`,
 		run: (m) => guard.run({ ...schema, supportedSchema: m.supportedSchema, countElements: m.countElements }),
 	})),
@@ -130,6 +146,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/engine/omo-ai.ts", anchor: "export function formatEnginePin(" },
 	{ file: "src/engine/omo-ai.ts", anchor: "export function engineSearchPath(" },
 	{ file: "src/engine/omo-ai.ts", anchor: "export function daemonPattern(" },
+	{ file: "src/engine/omo-ai.ts", anchor: "function copiedFrom(" },
+	{ file: "src/engine/omo-ai.ts", anchor: "export function daemonScript(" },
 	{ file: "src/engine/omo-ai.ts", anchor: "function launchArgs(" },
 	{ file: "src/engine/omo-ai.ts", anchor: "function binPath(" },
 	{ file: "src/engine/omo-ai.ts", anchor: "function launchCommand(" },

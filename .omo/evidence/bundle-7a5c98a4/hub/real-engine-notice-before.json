@@ -1,0 +1,95 @@
+[
+ {
+  "round": 0,
+  "turnStartedAfterMs": 198,
+  "whileTheNoticeRuns": [
+   {
+    "message": "MSG_1",
+    "answer": "no answer yet"
+   },
+   {
+    "message": "MSG_2",
+    "answer": "queued"
+   }
+  ],
+  "after": [
+   {
+    "message": "MSG_1",
+    "answer": "started"
+   },
+   {
+    "message": "MSG_2",
+    "answer": "queued"
+   }
+  ],
+  "file": [
+   "MSG_2",
+   "MSG_1"
+  ],
+  "shown": [
+   "notice: user-input-receipt-unknown"
+  ]
+ },
+ {
+  "round": 1,
+  "turnStartedAfterMs": 234,
+  "whileTheNoticeRuns": [
+   {
+    "message": "MSG_1",
+    "answer": "no answer yet"
+   },
+   {
+    "message": "MSG_2",
+    "answer": "queued"
+   }
+  ],
+  "after": [
+   {
+    "message": "MSG_1",
+    "answer": "started"
+   },
+   {
+    "message": "MSG_2",
+    "answer": "queued"
+   }
+  ],
+  "file": [
+   "MSG_2",
+   "MSG_1"
+  ],
+  "shown": [
+   "notice: user-input-receipt-unknown"
+  ]
+ },
+ {
+  "round": 2,
+  "turnStartedAfterMs": 125,
+  "whileTheNoticeRuns": [
+   {
+    "message": "MSG_1",
+    "answer": "no answer yet"
+   },
+   {
+    "message": "MSG_2",
+    "answer": "queued"
+   }
+  ],
+  "after": [
+   {
+    "message": "MSG_1",
+    "answer": "started"
+   },
+   {
+    "message": "MSG_2",
+    "answer": "queued"
+   }
+  ],
+  "file": [
+   "MSG_2",
+   "MSG_1"
+  ],
+  "shown": [
+   "notice: user-input-receipt-unknown"
+  ]
+ }
+]

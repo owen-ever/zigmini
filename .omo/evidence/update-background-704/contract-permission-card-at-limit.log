@@ -1,0 +1,171 @@
+LAB_BEFORE 16:42:56 disk_free_gib=122 fseventsd_mb=9
+LAB_PROD_BEFORE 49006 Wed Dec 23 14:52:15 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.zigmini/generations/3.0.0-beta-b422edd63f00/host/omo-bridge/bridge.ts
+LAB_PROD_BEFORE 49153 Wed Dec 23 14:52:19 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.bun/install/global/node_modules/zigmini/src/main.ts
+LAB_ENV launchctl=/private/tmp/z704/bin/launchctl zigmini=/private/tmp/z704/bin/zigmini bun=/opt/homebrew/bin/bun tmp=/private/tmp/z704/tmp prefix=unset zhome=unset port=unset
+bun test v1.4.2 (744846f84)
+
+test/contract/update-step-handoff.contract.test.ts:
+BG704_ENV {"HOME":"/private/tmp/z704/tmp/zgw-contract-kwb8bg/home","ZIGMINI_HOME":"/private/tmp/z704/tmp/zgw-contract-kwb8bg/gateway-home","prefix":"zgw-test-704","ports":[62453,62454,62456],"launchctl":"/private/tmp/z704/bin/launchctl","zigmini":"/private/tmp/z704/bin/zigmini"}
+BG704 T+6252ms main: {"state":"moved"}
+BG704 T+6252ms slot a drains
+BG704 T+10790ms update promoted
+BG704_PERM_CUT {"result":"promoted","seen":{"old":[],"open":["2ef8e996-8f2e-4b28-991b-332cf1b7b445"],"steps":0},"late":409,"answered":200,"steps":1}
+BG704_WORK
+07:43:07.294 session-lifecycle   {"state":"running","seq":6,"epoch":1,"epochOrigin":"human","humanInputRevision":1,"selfSettleEligible":true,"restoring":false,"persisted":true,"runPaused":false
+07:43:07.299 rpc_client_message_admission   {"clientInputId":"f4d0fd5e-cb6b-438d-83e9-e4e159a08ae5","clientMessageId":"f4d0fd5e-cb6b-438d-83e9-e4e159a08ae5","durableSessionId":"01a2a1da-7f04-702f-be2c-7d9
+07:43:07.299 session-lifecycle   {"state":"waiting_background","seq":7,"epoch":1,"epochOrigin":"human","humanInputRevision":1,"selfSettleEligible":true,"restoring":false,"persisted":true,"runPa
+07:43:07.301 session-lifecycle   {"state":"waiting_background","seq":8,"epoch":1,"epochOrigin":"human","humanInputRevision":1,"selfSettleEligible":true,"restoring":false,"persisted":true,"runPa
+07:43:07.745 pi-rules.scan   {"cwd":"/private/tmp/z704/tmp/zgw-contract-kwb8bg/work","reason":"resume"}
+07:43:07.765 senpi-memory.session-binding   {"identity":"work-fc8e67aa","repoPathHash":"01765a7abfa935fbd114d919e6e4a5acb49496fecd2977fe194924cbaa511a14","boundAt":1798011787764}
+07:43:07.773 session-lifecycle   {"state":"waiting_background","seq":9,"epoch":1,"epochOrigin":"human","humanInputRevision":1,"selfSettleEligible":true,"runPaused":false,"since":"2026-12-23T07:
+07:43:07.774 work-custody   {"id":"d0ccb49c-d4de-42a5-89d0-9ee0c2f87d8c","key":"delivery:zgw:engine-handoff:d961a39d-a2fb-4913-a956-ece4a576a5f0","kind":"background","state":"queued","tick
+07:43:07.774 session-lifecycle   {"state":"running","seq":10,"epoch":1,"epochOrigin":"human","humanInputRevision":1,"selfSettleEligible":true,"runPaused":false,"since":"2026-12-23T07:43:07.774Z
+07:43:07.780 senpi-task.usage   ""
+07:43:07.868 omo-memory:projection-pin   {"version":1,"sessionId":"01a2a1da-7f04-702f-be2c-7d92b922094a","revision":null,"noticedThrough":"f0e876b9304386deacdb578c150f7dc5b751032d","compactionId":null,
+07:43:07.873 engine-turn-start   {"customType":"zgw:engine-handoff"}
+07:43:07.881 session-lifecycle   {"state":"running","seq":11,"epoch":1,"epochOrigin":"human","humanInputRevision":1,"selfSettleEligible":true,"runPaused":false,"since":"2026-12-23T07:43:07.774Z
+07:43:07.883 zgw:engine-handoff   ""
+07:43:07.883 work-custody   {"id":"d0ccb49c-d4de-42a5-89d0-9ee0c2f87d8c","key":"delivery:zgw:engine-handoff:d961a39d-a2fb-4913-a956-ece4a576a5f0","kind":"background","state":"consumed","ti
+07:43:07.917 assistant  toolUse [{"type":"toolCall","id":"bg_step_1_again","name":"eval","arguments":{"language":"js","summary":"step 1 again","code":"const fs = await import(\"node:fs\"); fs.
+07:43:07.931 zgw.native_permission_asked   {"id":"permission-1","sessionID":"01a2a1da-7f04-702f-be2c-7d92b922094a","correlationId":"8c5f7107-2ca9-46de-b543-e97e6ff9d856","permission":"eval","patterns":["
+07:43:07.931 session-lifecycle   {"state":"waiting_human","seq":12,"epoch":1,"epochOrigin":"human","humanInputRevision":1,"selfSettleEligible":true,"runPaused":false,"since":"2026-12-23T07:43:0
+07:43:08.763 session-lifecycle   {"state":"waiting_human","seq":13,"epoch":1,"epochOrigin":"human","humanInputRevision":2,"selfSettleEligible":true,"runPaused":false,"since":"2026-12-23T07:43:0
+07:43:08.764 session-lifecycle   {"state":"running","seq":14,"epoch":1,"epochOrigin":"human","humanInputRevision":2,"selfSettleEligible":true,"runPaused":false,"since":"2026-12-23T07:43:08.764Z
+07:43:08.764 zgw.native_permission_replied   {"requestID":"permission-1","sessionID":"01a2a1da-7f04-702f-be2c-7d92b922094a","reply":"once","correlationId":"8c5f7107-2ca9-46de-b543-e97e6ff9d856","source":"u
+07:43:09.159 toolResult bg_step_1_again  [{"type":"text","text":"STEP 1"}]
+07:43:09.175 assistant  toolUse [{"type":"toolCall","id":"bg_step_2","name":"eval","arguments":{"language":"js","summary":"step 2","code":"const fs = await import(\"node:fs\"); fs.appendFileSy
+07:43:09.178 zgw.native_permission_asked   {"id":"permission-2","sessionID":"01a2a1da-7f04-702f-be2c-7d92b922094a","correlationId":"6b09b6c1-bbcb-4c93-9c35-486a1834340f","permission":"eval","patterns":["
+07:43:09.179 session-lifecycle   {"state":"waiting_human","seq":15,"epoch":1,"epochOrigin":"human","humanInputRevision":2,"selfSettleEligible":true,"runPaused":false,"since":"2026-12-23T07:43:0
+BG704_MAIN
+07:42:58.764 omo-model-profile:unavailable   {"content":"OmO Native: model profile \"daily-normal\" (Daily · Normal) has no available model; none of the chain is in this session's model registry (anthropic
+07:42:58.771 senpi-memory.session-binding   {"identity":"work-fc8e67aa","repoPathHash":"01765a7abfa935fbd114d919e6e4a5acb49496fecd2977fe194924cbaa511a14","boundAt":1798011778770}
+07:43:00.721 senpi-task.usage   ""
+07:43:00.733 omo-memory:projection-pin   {"version":1,"sessionId":"01a2a1da-743e-77dd-aba0-f4a272d49513","revision":null,"noticedThrough":null,"compactionId":null,"pinnedAtMs":1798011780733}
+07:43:00.741 omo-memory:accepted-turns   {"version":1,"sessionId":"01a2a1da-743e-77dd-aba0-f4a272d49513","priorUserTurns":1,"sessionBaselineTurns":0}
+07:43:00.741 rpc_client_message_admission   {"clientInputId":"3c569018-1dd3-41c5-8834-ef4c1f17d86d","clientMessageId":"3c569018-1dd3-41c5-8834-ef4c1f17d86d","durableSessionId":"01a2a1da-743e-77dd-aba0-f4a
+07:43:00.748 session-lifecycle   {"state":"running","seq":1,"epoch":1,"epochOrigin":"human","humanInputRevision":1,"selfSettleEligible":true,"restoring":false,"persisted":true,"runPaused":false
+07:43:00.796 environment-context   ""
+07:43:00.797 user   [{"type":"text","text":"ZGW_TEST_TOOL {\"name\":\"zgw_work_start\",\"id\":\"call_bg_start\",\"args\":{\"title\":\"background\",\"goal\":\"bug 704\",\"cwd\":\"/p
+07:43:00.797 senpi.todo-first-turn   ""
+07:43:00.797 omo-onboarding:context   ""
+07:43:00.811 assistant  toolUse [{"type":"toolCall","id":"call_bg_start","name":"zgw_work_start","arguments":{"title":"background","goal":"bug 704","cwd":"/private/tmp/z704/tmp/zgw-contract-kw
+07:43:00.831 zgw.native_permission_asked   {"id":"permission-1","sessionID":"01a2a1da-743e-77dd-aba0-f4a272d49513","correlationId":"4ffed441-f8c7-446a-a1a8-2a11f4249f1c","permission":"zgw_work_start","pa
+07:43:00.831 session-lifecycle   {"state":"waiting_human","seq":2,"epoch":1,"epochOrigin":"human","humanInputRevision":1,"selfSettleEligible":true,"restoring":false,"persisted":true,"runPaused"
+07:43:00.837 session-lifecycle   {"state":"waiting_human","seq":3,"epoch":1,"epochOrigin":"human","humanInputRevision":2,"selfSettleEligible":true,"restoring":false,"persisted":true,"runPaused"
+07:43:00.837 session-lifecycle   {"state":"running","seq":4,"epoch":1,"epochOrigin":"human","humanInputRevision":2,"selfSettleEligible":true,"restoring":false,"persisted":true,"runPaused":false
+07:43:00.837 zgw.native_permission_replied   {"requestID":"permission-1","sessionID":"01a2a1da-743e-77dd-aba0-f4a272d49513","reply":"once","correlationId":"4ffed441-f8c7-446a-a1a8-2a11f4249f1c","source":"u
+07:43:00.852 toolResult call_bg_start  [{"type":"text","text":"{\"work\":{\"id\":\"a6a71545-1c56-474c-8546-188bacbfa18b\",\"ownerConv\":\"main\",\"title\":\"background\",\"goal\":\"bug 704\",\"cwd\":
+07:43:00.863 assistant  stop [{"type":"text","text":"ZGW_TOOL_RESULT {\"work\":{\"id\":\"a6a71545-1c56-474c-8546-188bacbfa18b\",\"ownerConv\":\"main\",\"title\":\"background\",\"goal\":\"bu
+07:43:00.865 senpi.hooks.stop-state   {"count":0,"sessionId":"01a2a1da-743e-77dd-aba0-f4a272d49513","turnKey":"1:f0dc95ee"}
+07:43:01.166 rpc_client_message_admission   {"clientInputId":"3c569018-1dd3-41c5-8834-ef4c1f17d86d","clientMessageId":"3c569018-1dd3-41c5-8834-ef4c1f17d86d","durableSessionId":"01a2a1da-743e-77dd-aba0-f4a
+07:43:01.166 session-lifecycle   {"state":"done","seq":5,"epoch":1,"epochOrigin":"human","humanInputRevision":2,"selfSettleEligible":true,"restoring":false,"persisted":true,"runPaused":false,"s
+07:43:03.333 pi-rules.scan   {"cwd":"/private/tmp/z704/tmp/zgw-contract-kwb8bg/work","reason":"resume"}
+07:43:03.356 senpi-memory.session-binding   {"identity":"work-fc8e67aa","repoPathHash":"01765a7abfa935fbd114d919e6e4a5acb49496fecd2977fe194924cbaa511a14","boundAt":1798011783356}
+07:43:04.188 session-lifecycle   {"state":"done","seq":6,"epoch":1,"epochOrigin":"human","humanInputRevision":2,"selfSettleEligible":true,"runPaused":false,"since":"2026-12-23T07:43:01.166Z","r
+BG704_LOGS
+913-b90b-d2fb7f7da8f1:10","requester":{"state":"identified","uuidSha256":"5153e4bcf8135fd2fe1de65caa94f53cd3b8cbdff9b2d94a52c06f75f8ebc3cd"},"bridgeEpoch":"cd6e50c9-42e4-4e5f-b5da-001b52bda494","nativeInstanceId":"9170424a-a7fc-4401-b4fb-8021b88c639f","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":{"requestedPathSha256":"0964ff83f25cd3eaaf7e2da54615d56b15ab8d1dc723de2c77a379029579bcaf","requestedDurableId":null,"attached":null,"returnedPathSha256":null,"returnedRoutingId":null,"returnedDurableId":null},"failureSha256":null}
+zgw.recovery_receipt {"v":1,"gatewayId":"6ff48e9a-531a-4138-a405-7ba2f2d57a88","pid":77724,"connectionGeneration":1,"seq":5,"at":1798011783206,"event":"open_session","outcome":"acknowledged","reason":null,"requestId":"g4b518886-a641-4913-b90b-d2fb7f7da8f1:10","requester":{"state":"identified","uuidSha256":"5153e4bcf8135fd2fe1de65caa94f53cd3b8cbdff9b2d94a52c06f75f8ebc3cd"},"bridgeEpoch":"cd6e50c9-42e4-4e5f-b5da-001b52bda494","nativeInstanceId":"9170424a-a7fc-4401-b4fb-8021b88c639f","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":{"requestedPathSha256":"0964ff83f25cd3eaaf7e2da54615d56b15ab8d1dc723de2c77a379029579bcaf","requestedDurableId":null,"attached":true,"returnedPathSha256":"0964ff83f25cd3eaaf7e2da54615d56b15ab8d1dc723de2c77a379029579bcaf","returnedRoutingId":"rpc-9170424a-a7fc-2","returnedDurableId":"01a2a1da-7f04-702f-be2c-7d92b922094a"},"failureSha256":null}
+zgw.recovery_receipt {"v":1,"gatewayId":"4b1e6b23-18b2-41de-b8e3-9a51c7038ff1","pid":77724,"connectionGeneration":1,"seq":2,"at":1798011783277,"event":"open_session","outcome":"requested","reason":null,"requestId":"gb56d796e-f7c0-468d-8805-0242fdeefd37:8","requester":{"state":"identified","uuidSha256":"89d78fc5014e25d7c9590e97d3f3ebbc18dc767d90a557b815bcde0d7fd939b8"},"bridgeEpoch":"794c15a4-6e92-4cfc-937d-ae77e2331d25","nativeInstanceId":"f8a315ab-a426-4f9e-b8ba-bb111cb24952","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":{"requestedPathSha256":"78301b919c1d8a2729e2ed07485acf2ad80c82809fa1f0bd8596f2aa1d0fb774","requestedDurableId":null,"attached":null,"returnedPathSha256":null,"returnedRoutingId":null,"returnedDurableId":null},"failureSha256":null}
+zgw.recovery_receipt {"v":1,"gatewayId":"4b1e6b23-18b2-41de-b8e3-9a51c7038ff1","pid":77724,"connectionGeneration":1,"seq":3,"at":1798011784190,"event":"open_session","outcome":"acknowledged","reason":null,"requestId":"gb56d796e-f7c0-468d-8805-0242fdeefd37:8","requester":{"state":"identified","uuidSha256":"89d78fc5014e25d7c9590e97d3f3ebbc18dc767d90a557b815bcde0d7fd939b8"},"bridgeEpoch":"794c15a4-6e92-4cfc-937d-ae77e2331d25","nativeInstanceId":"f8a315ab-a426-4f9e-b8ba-bb111cb24952","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":{"requestedPathSha256":"78301b919c1d8a2729e2ed07485acf2ad80c82809fa1f0bd8596f2aa1d0fb774","requestedDurableId":null,"attached":null,"returnedPathSha256":"78301b919c1d8a2729e2ed07485acf2ad80c82809fa1f0bd8596f2aa1d0fb774","returnedRoutingId":"rpc-f8a315ab-a426-2","returnedDurableId":"01a2a1da-743e-77dd-aba0-f4a272d49513"},"failureSha256":null}
+handoff: 승격: 슬롯 b이 활성, 슬롯 a은 배수 (main moved)
+zgw.recovery_receipt {"v":1,"gatewayId":"4b1e6b23-18b2-41de-b8e3-9a51c7038ff1","pid":77724,"connectionGeneration":1,"seq":4,"at":1798011787567,"event":"open_session","outcome":"requested","reason":null,"requestId":"gb56d796e-f7c0-468d-8805-0242fdeefd37:11","requester":{"state":"identified","uuidSha256":"89d78fc5014e25d7c9590e97d3f3ebbc18dc767d90a557b815bcde0d7fd939b8"},"bridgeEpoch":"794c15a4-6e92-4cfc-937d-ae77e2331d25","nativeInstanceId":"f8a315ab-a426-4f9e-b8ba-bb111cb24952","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":{"requestedPathSha256":"0964ff83f25cd3eaaf7e2da54615d56b15ab8d1dc723de2c77a379029579bcaf","requestedDurableId":null,"attached":null,"returnedPathSha256":null,"returnedRoutingId":null,"returnedDurableId":null},"failureSha256":null}
+zgw.native_lifecycle {"v":1,"gatewayId":"367fb235-e95c-4af2-b242-b9c56ffb16c3","pid":77724,"connectionGeneration":1,"seq":3,"at":1798011787567,"event":"disconnected","bridgeEpoch":"cd6e50c9-42e4-4e5f-b5da-001b52bda494","nativeInstanceId":"9170424a-a7fc-4401-b4fb-8021b88c639f","nativeGeneration":0}
+zgw.recovery_receipt {"v":1,"gatewayId":"4b1e6b23-18b2-41de-b8e3-9a51c7038ff1","pid":77724,"connectionGeneration":1,"seq":5,"at":1798011787880,"event":"open_session","outcome":"acknowledged","reason":null,"requestId":"gb56d796e-f7c0-468d-8805-0242fdeefd37:11","requester":{"state":"identified","uuidSha256":"89d78fc5014e25d7c9590e97d3f3ebbc18dc767d90a557b815bcde0d7fd939b8"},"bridgeEpoch":"794c15a4-6e92-4cfc-937d-ae77e2331d25","nativeInstanceId":"f8a315ab-a426-4f9e-b8ba-bb111cb24952","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":{"requestedPathSha256":"0964ff83f25cd3eaaf7e2da54615d56b15ab8d1dc723de2c77a379029579bcaf","requestedDurableId":null,"attached":null,"returnedPathSha256":"0964ff83f25cd3eaaf7e2da54615d56b15ab8d1dc723de2c77a379029579bcaf","returnedRoutingId":"rpc-f8a315ab-a426-3","returnedDurableId":"01a2a1da-7f04-702f-be2c-7d92b922094a"},"failureSha256":null}
+zgw.native_lifecycle {"v":1,"gatewayId":"367fb235-e95c-4af2-b242-b9c56ffb16c3","pid":77724,"connectionGeneration":2,"seq":4,"at":1798011788569,"event":"connecting","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+zgw.native_lifecycle {"v":1,"gatewayId":"367fb235-e95c-4af2-b242-b9c56ffb16c3","pid":77724,"connectionGeneration":2,"seq":5,"at":1798011788570,"event":"disconnected","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+zgw.native_lifecycle {"v":1,"gatewayId":"367fb235-e95c-4af2-b242-b9c56ffb16c3","pid":77724,"connectionGeneration":2,"seq":6,"at":1798011788570,"event":"disconnected","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+handoff: 끝
+
+--- processes ---
+efore_agent_start registration. A before_agent_start handler without previewSafe blocks the prompt-cache prewarm. {
+  component: "init-deep-advisor",
+  source: "at zgwInitDeepRunClaim (senpi-extension:0/%2Fprivate%2Fvar%2Ffolders%2Fh5%2Fr1rlnqt13ylcw_zlpvgnbclc0000gn%2FC%2Fzgw-contract-engine%2F5.1.79-d0bc3c39c04de418.gen-yA4xl0%2Fomo%2F5.1.79-zgw.24%2Fnode_modules%2Fomo-ai%2Fplugin%2Fextensions%2Fomo.js:22260:5)",
+  previewSafe: false,
+}
+[bridge] agent rules: package=used(~/Developer/zigmini-gateway-wt/update-background-704112bc/assets/agent/gateway-rules.md) install=missing
+[bridge] OmO Native: model profile "daily-normal" (Daily · Normal) has no available model; none of the chain is in this session's model registry (anthropic-subscription/claude-opus-5-5, anthropic-subscription/claude-fable-5-2, kimi-coding/kimi-k3.1-pro); keeping senpi's default model; to use it, sign in to one of these providers in Provider authentication settings or choose a model in the composer
+[bridge] thread wake: the device service answered no delivery connection: insecure_state_dir: the dir is missing
+[bridge] omo-senpi unsafe before_agent_start registration. A before_agent_start handler without previewSafe blocks the prompt-cache prewarm. {
+  component: "init-deep-advisor",
+  source: "at zgwInitDeepRunClaim (senpi-extension:0/%2Fprivate%2Fvar%2Ffolders%2Fh5%2Fr1rlnqt13ylcw_zlpvgnbclc0000gn%2FC%2Fzgw-contract-engine%2F5.1.79-d0bc3c39c04de418.gen-yA4xl0%2Fomo%2F5.1.79-zgw.24%2Fnode_modules%2Fomo-ai%2Fplugin%2Fextensions%2Fomo.js:22260:5)",
+  previewSafe: false,
+}
+[bridge] agent rules: package=used(~/Developer/zigmini-gateway-wt/update-background-704112bc/assets/agent/gateway-rules.md) install=missing
+[bridge] OmO Native: model profile "daily-normal" (Daily · Normal) has no available model; none of the chain is in this session's model registry (anthropic-subscription/claude-opus-5-5, anthropic-subscription/claude-fable-5-2, kimi-coding/kimi-k3.1-pro); keeping senpi's default model; to use it, sign in to one of these providers in Provider authentication settings or choose a model in the composer
+[bridge-b-1] 2026-12-23T07:43:01.282Z schema guard: 스키마를 확인하지 못해 검사 없이 시작합니다(ENOENT: no such file or directory, open '/private/tmp/z704/tmp/zgw-contract-kwb8bg/gateway/omo/current/node_modules/omo-ai/plugin/extensions/gateway-store-worker.mjs')
+[bridge-b-1] omo bridge: using $DARWIN_DIR/C/zgw-contract-engine/5.1.79-d0bc3c39c04de418/omo/5.1.79-zgw.24/node_modules/.bin/omo
+[bridge-b-1] senpi rpc listening on unix:///private/tmp/z704/tmp/zgw-contract-kwb8bg/gateway/run/omo-rpc-b.sock
+[bridge-b-1] omo bridge: ws://127.0.0.1:62473 -> /private/tmp/z704/tmp/zgw-contract-kwb8bg/gateway/run/omo-rpc-b.sock (slot b, agent dir /private/tmp/z704/tmp/zgw-contract-kwb8bg/explicit-agent)
+[bridge] senpi rpc host stall: event loop blocked 626ms (sessionId=rpc-9170424a-a7fc-2 tool=eval; cpu=27ms heap=+0MB)
+[bridge-b-1] omo-senpi unsafe before_agent_start registration. A before_agent_start handler without previewSafe blocks the prompt-cache prewarm. {
+  component: "init-deep-advisor",
+  source: "at zgwInitDeepRunClaim (senpi-extension:0/%2Fprivate%2Fvar%2Ffolders%2Fh5%2Fr1rlnqt13ylcw_zlpvgnbclc0000gn%2FC%2Fzgw-contract-engine%2F5.1.79-d0bc3c39c04de418.gen-yA4xl0%2Fomo%2F5.1.79-zgw.24%2Fnode_modules%2Fomo-ai%2Fplugin%2Fextensions%2Fomo.js:22260:5)",
+  previewSafe: false,
+}
+[bridge-b-1] OmO Native: model profile "daily-normal" (Daily · Normal) has no available model; none of the chain is in this session's model registry (anthropic-subscription/claude-opus-5-5, anthropic-subscription/claude-fable-5-2, kimi-coding/kimi-k3.1-pro); keeping senpi's default model; to use it, sign in to one of these providers in Provider authentication settings or choose a model in the composer
+[bridge-b-1] thread wake: the device service answered no delivery connection: insecure_state_dir: the dir is missing
+[bridge-b-1] 2026-12-23T07:43:02.985Z omo bridge: requester 9d3b3449-0ae3-44b8-b5fa-7723dbc28239 lost: frontend_closed
+[bridge-b-1] omo-senpi unsafe before_agent_start registration. A before_agent_start handler without previewSafe blocks the prompt-cache prewarm. {
+  component: "init-deep-advisor",
+  source: "at zgwInitDeepRunClaim (senpi-extension:0/%2Fprivate%2Fvar%2Ffolders%2Fh5%2Fr1rlnqt13ylcw_zlpvgnbclc0000gn%2FC%2Fzgw-contract-engine%2F5.1.79-d0bc3c39c04de418.gen-yA4xl0%2Fomo%2F5.1.79-zgw.24%2Fnode_modules%2Fomo-ai%2Fplugin%2Fextensions%2Fomo.js:22260:5)",
+  previewSafe: false,
+}
+[bridge-b-1] agent rules: package=used(~/Developer/zigmini-gateway-wt/update-background-704112bc/assets/agent/gateway-rules.md) install=missing
+[bridge] senpi rpc host: draining for a generation handoff
+[bridge] 2026-12-23T07:43:07.565Z omo bridge: requester cd6e50c9-42e4-4e5f-b5da-001b52bda494 lost: omo_requester_disconnected
+[bridge] 2026-12-23T07:43:07.565Z omo bridge: requester 3acfc3a9-0c96-411e-a367-c9866d102300 lost: omo_requester_disconnected
+[bridge-b-1] omo-senpi unsafe before_agent_start registration. A before_agent_start handler without previewSafe blocks the prompt-cache prewarm. {
+  component: "init-deep-advisor",
+  source: "at zgwInitDeepRunClaim (senpi-extension:0/%2Fprivate%2Fvar%2Ffolders%2Fh5%2Fr1rlnqt13ylcw_zlpvgnbclc0000gn%2FC%2Fzgw-contract-engine%2F5.1.79-d0bc3c39c04de418.gen-yA4xl0%2Fomo%2F5.1.79-zgw.24%2Fnode_modules%2Fomo-ai%2Fplugin%2Fextensions%2Fomo.js:22260:5)",
+  previewSafe: false,
+}
+[bridge-b-1] agent rules: package=used(~/Developer/zigmini-gateway-wt/update-background-704112bc/assets/agent/gateway-rules.md) install=missing
+[bridge] 2026-12-23T07:43:08.567Z omo bridge: requester fb56e3cf-f639-48ad-b8cb-5c3523e68cf0 lost: omo_requester_unavailable
+[bridge] 2026-12-23T07:43:08.570Z omo bridge: requester 888a670e-ad68-4b4e-b83c-bfec6244a41b lost: omo_requester_unavailable
+[bridge] 2026-12-23T07:43:08.712Z omo rpc host exited with 0 after a generation drain; not restarting
+
+159 | 	const late = await s.allow({ ...second, id: first });
+160 | 	const answered = await s.allow(second);
+161 | 	// The next step asks for its own card only after this one ended.
+162 | 	await s.nextCard([first, second.id]);
+163 | 	console.log(`BG704_PERM_CUT ${JSON.stringify({ result, seen, late, answered, steps: s.ticks("steps") })}`);
+164 | 	expect({ result, seen, answered, steps: s.ticks("steps") }).toEqual({
+                                                                   ^
+error: expect(received).toEqual(expected)
+
+  {
+    "answered": 200,
+    "result": "promoted",
+    "seen": {
+-     "old": [
+-       [
+-         "closed",
+-         "engine_wait_closed",
+-         [],
+-       ],
+-     ],
++     "old": [],
+      "open": [
+        "2ef8e996-8f2e-4b28-991b-332cf1b7b445",
+      ],
+      "steps": 0,
+    },
+    "steps": 1,
+  }
+
+- Expected  - 7
++ Received  + 1
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/update-background-704112bc/test/contract/update-step-handoff.contract.test.ts:164:62)
+      at async scenario (~/Developer/zigmini-gateway-wt/update-background-704112bc/test/contract/update-background.harness.ts:271:9)
+(fail) a permission card still open at the limit is replaced by one answerable card, and the tool runs once after the answer [16231.12ms]
+
+ 0 pass
+ 8 filtered out
+ 1 fail
+ 7 expect() calls
+Ran 1 test across 1 file. [16.26s]
+LAB_PROD_AFTER 49006 Wed Dec 23 14:52:15 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.zigmini/generations/3.0.0-beta-b422edd63f00/host/omo-bridge/bridge.ts
+LAB_PROD_AFTER 49153 Wed Dec 23 14:52:19 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.bun/install/global/node_modules/zigmini/src/main.ts
+LAB_AFTER 16:43:12 disk_free_gib=123 fseventsd_mb=7 stub_calls=1
+LAB_END exit=1

@@ -1,0 +1,83 @@
+HEAD 22e6999f7
+ M test/unit/work-watch-stall.guards.ts
+?? test/unit/work-watch-merge-wait.guards.ts
+?? test/unit/work-watch-merge-wait.test.ts
+/dev/disk3s5   482797652 418649712  33709972    93% 19166106 337099720    5%   /System/Volumes/Data
+$ bun host/heavy-slot.ts run test --clean-env -- bun test ./test/unit/work-watch-merge-wait.test.ts ./test/unit/work-watch-stall.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/work-watch-merge-wait.test.ts:
+132 | }
+133 | 
+134 | export const GUARDS: readonly Guard<Modules>[] = [
+135 | 	{ name: "bdff6bd7: a finished work whose commit is in a bundle that has not merged yet waits, and main is not woken", run: (m) => bdff6bd7(m, async (h) => {
+136 | 		const v = await h.at(JUDGED);
+137 | 		deepStrictEqual([v.state, v.reason, v.action ?? null], ["waiting", "merge_wait", null]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'unresponsive',
++   'stall_stopped',
++   'wake_main'
+-   'waiting',
+-   'merge_wait',
+-   null
+  ]
+
+ generatedMessage: true,
+     actual: [ "unresponsive", "stall_stopped", "wake_main" ],
+   expected: [ "waiting", "merge_wait", null ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/work-status-f4553ba6/test/unit/work-watch-merge-wait.guards.ts:137:3
+      at bdff6bd7 (~/Developer/zigmini-gateway-wt/work-status-f4553ba6/test/unit/work-watch-merge-wait.guards.ts:113:9)
+(fail) work watcher merge wait: bdff6bd7: a finished work whose commit is in a bundle that has not merged yet waits, and main is not woken [338.94ms]
+
+test/unit/work-watch-stall.test.ts:
+(pass) work watcher stall rules: a heavy slot run of the work before its deadline holds the work: no status request, no wake, judged again at the deadline [0.25ms]
+(pass) work watcher stall rules: a run past its deadline wakes main once the session is quiet for the stall time [0.14ms]
+(pass) work watcher stall rules: a wait for a slot is judged by the holders: waiting while they are before their deadlines, a wake once one is past [0.06ms]
+(pass) work watcher stall rules: a run that ended with no session record after it wakes main ten minutes after its end; one before the last record does not count [0.17ms]
+(pass) work watcher stall rules: the engine running the work outside any slot holds it without a status request until the outside-slot limit, then wakes main [0.05ms]
+(pass) work watcher stall rules: a child task wait keeps its card and wakes main only past the outside-slot limit [0.03ms]
+(pass) work watcher stall rules: a progress report followed by an engine stop wakes main after the stall time; a waiting report never does [0.06ms]
+285 | 	} },
+286 | 	{ name: "bug 765: a work that reported waiting keeps its waiting card past the outside-slot limit, and main is still told", run: (m) => {
+287 | 		const limit = m.watch.DEFAULT_WATCH.outsideSlotMs;
+288 | 		const background = { lifecycle: "waiting_background", report: "waiting" } as const;
+289 | 		deepStrictEqual(short(judge(m, { now: RECORD + limit - 1, ...background })), ["waiting", "reported_waiting", null, RECORD + limit]);
+290 | 		deepStrictEqual(short(judge(m, { now: RECORD + limit, ...background })).slice(0, 3), ["waiting", "reported_waiting", "wake_main"]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'unresponsive',
++   'stall_outside_slot',
+-   'waiting',
+-   'reported_waiting',
+    'wake_main'
+  ]
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (~/Developer/zigmini-gateway-wt/work-status-f4553ba6/test/unit/work-watch-stall.guards.ts:290:3)
+(fail) work watcher stall rules: bug 765: a work that reported waiting keeps its waiting card past the outside-slot limit, and main is still told [0.23ms]
+(pass) work watcher stall rules: a stopped work with no report and no slot run still gets the status request after the report window [0.08ms]
+(pass) work watcher stall rules: the last record is the last activity in the session file; without it, the latest engine event or the connection start [0.10ms]
+(pass) work watcher stall rules: a heavy slot run explains a quiet tool call in a running turn until its deadline [0.08ms]
+(pass) work watcher stall rules: a no-report instruct from main leaves the earlier command judged; a report on its seq answers that command [0.05ms]
+(pass) work watcher stall rules: the watcher wakes main once per quiet period, keyed by the last record, with the basis in the alert [20.98ms]
+(pass) work watcher stall rules: bug 645: lines the engine writes by itself into a stopped work's session raise no second alert for the same stall [18.35ms]
+(pass) work watcher stall rules: bug 645: real activity after a stall starts a new quiet period that wakes main once more, whatever the engine writes after it [18.80ms]
+(pass) work watcher stall rules: bugs 646 and 651: a wait of the engine that ends gives the work the stall time from its end, whichever count showed it [33.39ms]
+(pass) work watcher stall rules: a lifecycle read that changes the state alone schedules a new judgement; an unreadable one changes nothing [16.73ms]
+
+ 16 pass
+ 2 fail
+Ran 18 tests across 2 files. [480.00ms]
+error: script "heavy" exited with code 1

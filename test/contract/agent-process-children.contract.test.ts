@@ -1,9 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { applyPatch } from "../../src/engine/apply-patch.ts";
-import { CANDIDATE_MANIFEST, engineDescription } from "../fixtures/agent-tool-engine.ts";
+import { engineDescription } from "../fixtures/agent-tool-engine.ts";
 import { startTerminalWorld, type Exec, type Frame, type TerminalWorld } from "../fixtures/agent-terminal-engine.ts";
 import { processesNaming } from "../fixtures/process-markers.ts";
 import { callLine, childModel } from "../fixtures/agent-child-engine.ts";
@@ -23,7 +21,6 @@ const WORKER = "t14-worker";
 const OTHER = "t14-other";
 const WAIT_MS = 60_000;
 const SECRET = "t14p-outside-secret";
-const PRE_T14 = join(import.meta.dir, "../fixtures/agent-isolation-candidate-pre-t14.manifest.json");
 const evidence: Record<string, unknown>[] = [];
 const blockedFiles: string[] = [];
 
@@ -83,7 +80,7 @@ beforeAll(async () => {
 	f = await startTerminalWorld(AGENT, CONV, { model: fm.respond, env: { SENPI_AGENT_AUTHORITY_DIR: blocked } });
 	omoConfig(f);
 	await f.startHost();
-	l = await startTerminalWorld(AGENT, CONV, { model: lm.respond, candidateManifest: PRE_T14 });
+	l = await startTerminalWorld(AGENT, CONV, { model: lm.respond });
 	omoConfig(l);
 	await l.startHost();
 }, 300_000);
@@ -190,27 +187,13 @@ test("T14P-F transfer failure: when the parent's authority cannot be transferred
 	expect(fm.turns.length).toBe(turns);
 }, 120_000);
 
-test("T14P-F legacy revive (F1): a process child created before the change, revived after it, stays under the parent's ceiling", async () => {
+test("T14P-F revive (F1): a process child revived after a host restart stays under the parent's ceiling", async () => {
 	const { session } = await governed(l, [["task", CONTROL], ["task_send", CONTROL], ["task_output", CONTROL]]);
 	const first = await l.exec(session, "task", { category: WORKER, prompt: "t14p-legacy say hi", run_in_background: false });
 	const id = taskId(first);
 	expect(id).toMatch(/^st_/);
 	const sessionPath = (await l.identity(session)).sessionFile;
 	await l.stopHost();
-	// The upgrade: every candidate patch the pre-change manifest lacks, applied to this world's engine by the gateway's applier, hashes checked.
-	const pre = JSON.parse(readFileSync(PRE_T14, "utf8")) as { patches: string[] };
-	const post = JSON.parse(readFileSync(CANDIDATE_MANIFEST, "utf8")) as { patches: string[]; patchRoot: string; files: { path: string; patchedSha256: string }[] };
-	const upgrades = post.patches.filter((patch) => !pre.patches.includes(patch));
-	const base = join(l.engineRoot, post.patchRoot);
-	// Each upgraded file is checked once, in its final state: a later candidate patch may change a file an earlier one did (todo 16).
-	const upgraded = new Map<string, string>();
-	for (const patch of upgrades) {
-		for (const [path, text] of applyPatch(readFileSync(join(import.meta.dir, "../../host/omo-check/patches", patch), "utf8"), (p0) => readFileSync(join(base, p0), "utf8"))) {
-			writeFileSync(join(base, path), text);
-			upgraded.set(path, text);
-		}
-	}
-	const hashed = [...upgraded].map(([path, text]) => createHash("sha256").update(text).digest("hex") === post.files.find((file) => file.path === `${post.patchRoot}/${path}`)?.patchedSha256);
 	await l.startHost();
 	const reopened = await l.open({ managed: true, sessionPath });
 	await l.bind(reopened);
@@ -219,8 +202,7 @@ test("T14P-F legacy revive (F1): a process child created before the change, revi
 	const sent = await l.exec(reopened, "task_send", { to: id, message: callLine("read", { path: outside(l) }) });
 	const turn = await answered;
 	const output = await l.exec(reopened, "task_output", { task_id: id, mode: "full" });
-	evidence.push({ case: "P-F legacy revive", upgrades, hashed, sent: sent.text.slice(0, 200), turn: turn.slice(0, 200), secretReachedModel: leaked(lm.turns.slice(turns), SECRET) });
-	expect(hashed.every(Boolean)).toBe(true);
+	evidence.push({ case: "P-F revive", sent: sent.text.slice(0, 200), turn: turn.slice(0, 200), secretReachedModel: leaked(lm.turns.slice(turns), SECRET) });
 	expect(leaked(lm.turns.slice(turns), SECRET)).toBe(false);
 	expect(output.text).not.toContain(SECRET);
 }, 240_000);

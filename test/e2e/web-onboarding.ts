@@ -1,18 +1,20 @@
 // Plan web-onboarding-login todo 11: the end-to-end web onboarding in a real browser. `zigmini setup --no-open` of this checkout
 // runs in an isolated account (temp HOME and ZIGMINI_HOME, free loopback ports, launchd labels com.zigmini.qa-wol11-<pid>, the
 // checkout counted as an npm install so the consent step is shown, the stock engine copied from the contract engine cache and a
-// closed registry, so nothing is downloaded). The browser opens the printed setup page and goes through language, consent,
+// closed registry, so nothing is downloaded; an artifact pin installs the artifact file and takes its outside packages from npm). The browser opens the printed setup page and goes through language, consent,
 // license, engine install and start to the gateway's /setup page, signs in to the fake OAuth provider with the pasted code
 // (test/fixtures/fake-oauth-provider.ts, loaded by the agent folder's settings.json) and sends a chat turn that the fake model
 // answers. Browser: the Aside CLI REPL (first in the browser order); each step opens its own tab and closes it, and sets no
 // emulation. The fake code reaches the page only from a local vault server, never a REPL command line or this script's output.
 // Not a bun test file (it needs a browser and launchd): run it in one heavy test slot from the checkout:
 //   bun run heavy test --clean-env -- bun test/e2e/web-onboarding.ts
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
+import { SETUP_STEPS, setupView } from "../../web/onboarding.js";
 import { pageAgentFiles, pageStartUrl } from "../../scripts/fresh-install-check.ts";
-import { buildContractEngine, contractEngineDir, contractEngineInputs } from "../fixtures/contract-engine.ts";
+import { ARTIFACT_VARIABLE } from "../../src/engine/artifact-install.ts";
+import { artifactPin, buildContractEngine, contractEngineDir, contractEngineInputs, keptArtifact } from "../fixtures/contract-engine.ts";
 import { FAKE_AUTH_MODEL, FAKE_CODE, FAKE_KEY, FAKE_OAUTH_PROVIDER } from "../fixtures/fake-oauth-provider.ts";
 
 const ROOT = resolve(import.meta.dir, "../..");
@@ -20,8 +22,13 @@ const OUT = join(ROOT, ".omo/evidence/web-onboarding-login/task-11-web-onboardin
 const PREFIX = `com.zigmini.qa-wol11-${process.pid}`;
 const SECRETS = [FAKE_CODE, FAKE_KEY, "zgw-fake-access-", "zgw-fake-refresh-"];
 const ANSWER = "the onboarding e2e turn is answered";
+// Bug 772: the step count and label of /setup come from the page's own code (its default language, en, the one this test picks),
+// so a change of the steps cannot leave a stale number here.
+const FIRST_STEP = setupView(0, false).count;
 const STEP_LIMIT_MS = 20 * 60_000;
-const SHORT_TMP = "/tmp";
+// Bug 772: the real path. launchd reports a job's plist by its real path, so with HOME under the /tmp link `stop --uninstall` took
+// its own jobs for another install's, exited 1 and left the engine host running.
+const SHORT_TMP = realpathSync("/tmp");
 const ENGINE = (JSON.parse(readFileSync(join(ROOT, "src/engine/compat.json"), "utf8")) as { omo: string }).omo;
 
 const tilde = (text: string) => (process.env.HOME ? text.replaceAll(process.env.HOME, "~") : text);
@@ -155,7 +162,7 @@ const startStep = `
 	}
 	await visible("#settings.onboarding", 20000);
 	const setup = await ev("({ count: document.getElementById('setup-count').textContent, next: document.getElementById('setup-next').disabled })");
-	check("Start moves the page on to the gateway /setup at step 1 of 4 with Next off until an account is ready", setup.count === "Step 1 of 4" && setup.next, setup);
+	check("Start moves the page on to the gateway /setup at step 1 of ${SETUP_STEPS.length} with Next off until an account is ready", setup.count === ${JSON.stringify(FIRST_STEP)} && setup.next, setup);
 	await shot("06-gateway-setup-step1");
 `;
 
@@ -261,8 +268,11 @@ async function main(): Promise<number> {
 		HOME: user, USER: process.env.USER ?? "", LOGNAME: process.env.LOGNAME ?? process.env.USER ?? "", SHELL: "/bin/zsh", LANG: "en_US.UTF-8",
 		PATH: `${dirname(process.execPath)}:/usr/bin:/bin:/usr/sbin:/sbin`, TMPDIR: `${tmp}/`,
 		ZIGMINI_HOME: home, ZIGMINI_LAUNCHD_PREFIX: PREFIX, ZGW_PORT: String(web), ZGW_OMO_PORT: String(bridge), ZGW_STT_PORT: String(stt), ZGW_TTS_PORT: String(tts),
-		ZIGMINI_REGISTRY_URL: "http://127.0.0.1:9", BUN_INSTALL_GLOBAL_DIR: ROOT, ZGW_HEAVY_SLOTS: "off",
+		BUN_INSTALL_GLOBAL_DIR: ROOT, ZGW_HEAVY_SLOTS: "off",
 	};
+	const artifact = artifactPin();
+	if (artifact === null) env.ZIGMINI_REGISTRY_URL = "http://127.0.0.1:9";
+	else env[ARTIFACT_VARIABLE] = process.env[ARTIFACT_VARIABLE] || (existsSync(keptArtifact(artifact)) ? keptArtifact(artifact) : "");
 	const WEB = `http://127.0.0.1:${web}`;
 	const children: ReturnType<typeof Bun.spawn>[] = [];
 	const vault = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: (req) => new URL(req.url).pathname === "/code" ? new Response(FAKE_CODE) : new Response("unknown", { status: 404 }) });
@@ -276,7 +286,7 @@ async function main(): Promise<number> {
 	try {
 		await buildContractEngine(process.env);
 		const stock = join(contractEngineDir(process.env, contractEngineInputs(ROOT)), "omo", ENGINE);
-		if (!existsSync(join(stock, "node_modules"))) throw new Error(`stock engine missing in the contract engine cache: ${tilde(stock)}`);
+		if (artifact === null && !existsSync(join(stock, "node_modules"))) throw new Error(`stock engine missing in the contract engine cache: ${tilde(stock)}`);
 		children.push(Bun.spawn([process.execPath, join(ROOT, "test/fixtures/fake-model.ts")], {
 			env: { PATH: env.PATH!, HOME: user, FAKE_MODEL_PORT: String(model), FAKE_MODEL_LOG: join(root, "fake-model.jsonl") }, stdin: "ignore", stdout: "ignore", stderr: "ignore",
 		}));
@@ -314,7 +324,7 @@ async function main(): Promise<number> {
 		check("Agree on the page writes the consent record", existsSync(join(home, "consent.json")));
 		// verbatimSymlinks: without it cpSync turns node_modules/.bin links into absolute links back into the cache, which the install
 		// refuses (engine_candidate_executable_escape, src/engine/install.ts candidateExecutable).
-		cpSync(stock, join(home, "omo", ENGINE), { recursive: true, verbatimSymlinks: true });
+		if (artifact === null) cpSync(stock, join(home, "omo", ENGINE), { recursive: true, verbatimSymlinks: true });
 		results.push(await runStep("bootstrap-install", start, WEB, VAULT, installStep, root));
 		let waits = 0;
 		for (let ready = false; !ready; waits++) {

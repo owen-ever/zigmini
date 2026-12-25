@@ -174,7 +174,8 @@ DB는 기존 게이트웨이 컨테이너 안에서만 연다. 호스트 확장�
 | `zgw_work_send(work_id, instructions, supersedes_command_id?)` | 메인. 같은 작업에 추가 지시. 선택 필드는 불확실 명령을 명시적으로 대체할 때만 사용 |
 | `zgw_work_list(filter)` / `zgw_work_get(work_id)` | 메인. 기록 조회, 필요 시 OMO 상태 대조 |
 | `zgw_work_cancel(work_id, reason, mode)` | 메인. `cooperative`는 정리 요청, `interrupt`는 즉시 턴 중단. 기본 cooperative |
-| `zgw_work_report(kind, command_seq, summary, details)` | 작업 세션. 자기 작업의 진행·질문·결과 보고 |
+| `zgw_work_close(work_id, summary)` | 메인. 목표를 이룬 작업을 완료로 닫음. 작업을 깨우지 않으며, 답이 필요한 질문이나 수신이 확인되지 않은 명령이 있거나, 턴이 돌거나, 마지막 지시에 보고가 없으면 거절(버그 767) |
+| `zgw_work_report(kind, scope, command_seq, summary, details)` | 작업 세션. 자기 작업의 진행·질문·결과 보고. `completed`에는 `scope`가 필요: `instruction`은 지시만 끝남(작업은 열려 있음), `work`는 작업 전체가 끝남(버그 767) |
 | `zgw_work_publish(update_ids, text)` | 메인. 결과 설명을 메인 대화에 저장하고 해당 응답들을 보고 완료로 표시 |
 | `zgw_work_retitle(work_id, title)` | 메인. 같은 대화가 만든 작업의 표시 제목만 바꿈(한 줄, 200자 이하). 명령·상태·세션은 그대로 두고 작업을 깨우지 않음(개선 504) |
 

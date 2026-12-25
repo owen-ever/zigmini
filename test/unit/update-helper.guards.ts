@@ -1,3 +1,4 @@
+import { Database } from "bun:sqlite";
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
@@ -677,6 +678,18 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 			rmSync(dir, { recursive: true, force: true });
 		}
 	} },
+	{ name: "a-handoff-that-stopped-the-bridge-to-put-the-engine-store-back-says-so-and-one-that-did-not-says-nothing-was-restarted", run: async (m) => {
+		const told = async (over: { readonly bridgeStopped?: true }) => {
+			let message = "";
+			await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" } }, async (b) => {
+				const deps = { ...b.deps, strategy: { name: "handoff", run: async () => ({ untouched: true as const, message: "unhealthy", ...over }) } };
+				message = (await m.helper.runHelper(request({}, b.home), deps)).message;
+			});
+			ok(message.includes("1.0.0"), message);
+			return [/bridge was stopped|브리지를 멈췄고/.test(message), /bridge were not restarted|브리지는 다시 시작하지 않았고/.test(message)];
+		};
+		deepStrictEqual([await told({ bridgeStopped: true }), await told({})], [[true, false], [false, true]]);
+	} },
 	{ name: "improvement-77-a-handoff-that-failed-before-any-restart-only-reinstalls-the-old-package", run: async (m) => {
 		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" } }, async (b) => {
 			const deps = { ...b.deps, strategy: { name: "handoff", run: async () => ({ untouched: true as const, message: "new generation unhealthy" }) } };
@@ -691,6 +704,88 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(existsSync(join(b.home, "data", "gateway.sqlite-wal")), true);
 			strictEqual(m.helper.engineLink(join(b.home, "omo", "current")), "5.1.19-zgw");
 			strictEqual(m.state.readState(b.home)?.result?.ok, false);
+		});
+	} },
+	{ name: "bug-704-when-main-failed-on-the-new-engine-only-the-gateway-goes-back-and-its-records-stay", run: async (m) => {
+		const write = (path: string, sql: string) => {
+			rmSync(path, { force: true });
+			const db = new Database(path);
+			db.exec(sql);
+			db.close();
+		};
+		const names = (path: string) => {
+			const db = new Database(path, { readonly: true });
+			try {
+				return db.query<{ name: string }, []>("SELECT name FROM t ORDER BY name").all().map((row) => row.name);
+			} finally {
+				db.close();
+			}
+		};
+		const table = "CREATE TABLE t (name TEXT);";
+		for (const [changed, engineKept] of [[false, true], [true, true], [true, false]] as const) {
+			await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" } }, async (b) => {
+				const live = join(b.home, "data", "gateway.sqlite");
+				rmSync(`${live}-wal`);
+				write(join(b.home, "backup.sqlite"), `${table} INSERT INTO t VALUES ('before')`);
+				write(live, `${table} INSERT INTO t VALUES ('before'), ('since');${changed ? " CREATE UNIQUE INDEX one ON t (name);" : ""}`);
+				const deps = { ...b.deps, strategy: { name: "handoff", run: async () => ({ served: true as const, engineKept, message: "main_model_changed" }) } };
+				const result = await m.helper.runHelper(request({}, b.home), deps);
+				deepStrictEqual([result.ok, result.rolledBack, b.installed], [false, true, "1.0.0"], result.message);
+				deepStrictEqual(b.calls.filter((call) => /^(stop|start|restart) /.test(call)), engineKept ? ["stop gateway", "start gateway"] : ["stop gateway", "stop bridge", "start bridge", "start gateway"]);
+				deepStrictEqual(names(live), ["before", "since"]);
+				for (const text of ["main_model_changed", m.helper.RECORDS_STAY.ko]) ok(result.message.includes(text), result.message);
+				strictEqual(result.message.includes(m.helper.ENGINE_KEPT.ko), engineKept);
+				strictEqual(result.message.includes(m.helper.LOST_RECORDS.ko), false);
+			});
+		}
+		// An old request (bug 706) keeps the DB, but the old version must still find the tables it knows.
+		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" } }, async (b) => {
+			const live = join(b.home, "data", "gateway.sqlite");
+			rmSync(`${live}-wal`);
+			write(join(b.home, "backup.sqlite"), `${table} INSERT INTO t VALUES ('before')`);
+			write(live, `${table} INSERT INTO t VALUES ('before'), ('since'); CREATE UNIQUE INDEX one ON t (name);`);
+			const deps = { ...b.deps, strategy: { name: "handoff", run: async () => ({ served: true as const, engineKept: true, message: "x" }) } };
+			const result = await m.helper.runHelper(request({ requestedAt: new Date(b.now - 86_400_000).toISOString() }, b.home), deps);
+			deepStrictEqual([result.rolledBack, names(live), result.message.includes(m.helper.RECORDS_STAY.ko)], [true, ["before", "since"], true], result.message);
+			const db = new Database(live, { readonly: true });
+			deepStrictEqual(db.query("SELECT name FROM sqlite_master WHERE type = 'index'").all(), []);
+			db.close();
+		});
+		// The same when the handoff succeeded and the new version stopped working after it; a plain restart served nobody before that.
+		for (const [name, stays] of [["generationHandoff", true], ["restart-all", false]] as const) {
+			await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" } }, async (b) => {
+				const live = join(b.home, "data", "gateway.sqlite");
+				rmSync(`${live}-wal`);
+				write(join(b.home, "backup.sqlite"), `${table} INSERT INTO t VALUES ('before')`);
+				write(live, `${table} INSERT INTO t VALUES ('before'), ('since');`);
+				const probe = async () => b.installed === "1.0.1" ? { status: 200, omo: "starting", version: "1.0.1" } : b.deps.probe();
+				const result = await m.helper.runHelper(request({}, b.home), { ...b.deps, probe, strategy: { name, run: async () => null } });
+				deepStrictEqual([result.ok, result.rolledBack, names(live)], [false, true, stays ? ["before", "since"] : ["before"]], result.message);
+				strictEqual(result.message.includes(m.helper.LOST_RECORDS.ko), !stays);
+			});
+		}
+		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" } }, async (b) => {
+			const deps = { ...b.deps, strategy: { name: "handoff", run: async () => ({ served: true as const, engineKept: true, message: "x" }) } };
+			const result = await m.helper.runHelper(request({}, b.home), deps);
+			deepStrictEqual([result.rolledBack, b.calls.at(-1)], [false, "start gateway"], result.message);
+			strictEqual(readFileSync(join(b.home, "data", "gateway.sqlite"), "utf8"), "after-update", "records that cannot be moved stay where they are");
+		});
+	} },
+	{ name: "bug-704-an-update-that-waits-for-main-still-counts-as-running-after-twenty-minutes", run: async (m) => {
+		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" } }, async (b) => {
+			const seen: unknown[] = [];
+			const running = () => m.state.updateRunning(m.state.readState(b.home), b.now);
+			const deps = { ...b.deps, strategy: { name: "handoff", run: async (ctx: StrategyModule.StrategyContext) => {
+				b.now += m.state.STALE_MS - 1;
+				ctx.alive();
+				b.now += m.state.STALE_MS - 1;
+				seen.push(running(), m.state.readState(b.home)?.phase);
+				b.now += 1;
+				seen.push(running());
+				return null;
+			} } };
+			strictEqual((await m.helper.runHelper(request({}, b.home), deps)).ok, true);
+			deepStrictEqual(seen, [true, "restart", false]);
 		});
 	} },
 	{ name: "improvement-77-an-untouched-failure-whose-reinstall-fails-is-not-a-rollback", run: async (m) => {

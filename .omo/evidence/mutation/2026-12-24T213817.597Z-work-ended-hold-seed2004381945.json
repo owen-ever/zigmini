@@ -1,0 +1,164 @@
+{
+  "target": "bug 768 work ended hold",
+  "seed": 2004381945,
+  "candidates": 97,
+  "excluded": {},
+  "ms": 17492,
+  "results": [
+    {
+      "id": "src/work.ts#call-dropped#0#this.endTurnOver(work.id);",
+      "file": "src/work.ts",
+      "line": 855,
+      "operator": "call-dropped",
+      "before": "\t\t\tthis.endTurnOver(work.id);",
+      "after": "\t\t\t;",
+      "killedBy": "a work that main closes without an end report is held at once, and main's next instruction releases it: nobody holds the closed work, so its goal can start it again",
+      "verdict": "killed",
+      "ms": 364
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#const cleanUp = command.kind === \"cancel\" && !interrupt && !stopped;",
+      "file": "src/work.ts",
+      "line": 1132,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst cleanUp = command.kind === \"cancel\" && !interrupt && !stopped;",
+      "after": "\t\t\tconst cleanUp = command.kind !== \"cancel\" && !interrupt && !stopped;",
+      "killedBy": "a status request does not release the hold; main's next instruction after it does: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 396
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#if (!TERMINAL_WORK.has(work.status)) return null;",
+      "file": "src/work.ts",
+      "line": 1194,
+      "operator": "negation-removal",
+      "before": "\t\tif (!TERMINAL_WORK.has(work.status)) return null;",
+      "after": "\t\tif (TERMINAL_WORK.has(work.status)) return null;",
+      "killedBy": "holds the work session after a cancelled report and the end of its turn: the cancelled report and the end of its turn left the work session un-held",
+      "verdict": "killed",
+      "ms": 192
+    },
+    {
+      "id": "src/engine/owned-execution.ts#statement-deletion#0#return error instanceof OmoCommandError && error.code.startsWith(\"background must be \");",
+      "file": "src/engine/owned-execution.ts",
+      "line": 26,
+      "operator": "statement-deletion",
+      "before": "\treturn error instanceof OmoCommandError && error.code.startsWith(\"background must be \");",
+      "after": "",
+      "killedBy": "an engine without the hold is asked once per connection, one line says so, and it never gets a Stop instead: interrupt: background must be \"stop\" or \"session\".",
+      "verdict": "killed",
+      "ms": 564
+    },
+    {
+      "id": "src/engine/owned-execution.ts#negation-removal#0#if (!modeRefused(error)) throw error;",
+      "file": "src/engine/owned-execution.ts",
+      "line": 38,
+      "operator": "negation-removal",
+      "before": "\t\tif (!modeRefused(error)) throw error;",
+      "after": "\t\tif (modeRefused(error)) throw error;",
+      "killedBy": "an engine without the hold is asked once per connection, one line says so, and it never gets a Stop instead: interrupt: background must be \"stop\" or \"session\".",
+      "verdict": "killed",
+      "ms": 648
+    },
+    {
+      "id": "src/engine/owned-execution.ts#logical-flip#0#return error instanceof OmoCommandError && error.code.startsWith(\"background must be \");",
+      "file": "src/engine/owned-execution.ts",
+      "line": 26,
+      "operator": "logical-flip",
+      "before": "\treturn error instanceof OmoCommandError && error.code.startsWith(\"background must be \");",
+      "after": "\treturn error instanceof OmoCommandError || error.code.startsWith(\"background must be \");",
+      "killedBy": "a hold that failed is reported and sent again at the next end of a turn: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 591
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#if (state.isStreaming === false) this.endTurnOver(workId);",
+      "file": "src/work.ts",
+      "line": 1718,
+      "operator": "equality-flip",
+      "before": "\t\tif (state.isStreaming === false) this.endTurnOver(workId);",
+      "after": "\t\tif (state.isStreaming !== false) this.endTurnOver(workId);",
+      "killedBy": "holds the work session when the report is first read after its turn ended: the cancelled report and the end of its turn left the work session un-held",
+      "verdict": "killed",
+      "ms": 252
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#return open !== null && !open.has(this.work(workId).sessionPath);",
+      "file": "src/work.ts",
+      "line": 1220,
+      "operator": "equality-flip",
+      "before": "\t\treturn open !== null && !open.has(this.work(workId).sessionPath);",
+      "after": "\t\treturn open === null && !open.has(this.work(workId).sessionPath);",
+      "killedBy": "a hold refused because the session closed on its way is no error and not noted as held; every other refusal is reported: session_not_attached, open false, list null",
+      "verdict": "killed",
+      "ms": 591
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if (!record(listed) || !Array.isArray(listed.sessions)) return null;",
+      "file": "src/work.ts",
+      "line": 94,
+      "operator": "logical-flip",
+      "before": "\tif (!record(listed) || !Array.isArray(listed.sessions)) return null;",
+      "after": "\tif (!record(listed) && !Array.isArray(listed.sessions)) return null;",
+      "killedBy": "a reconnect waits for the end of a turn that still runs, and opens no ended work that is held or whose session is closed: undefined is not an object (evaluating 'listed.sessions')",
+      "verdict": "killed",
+      "ms": 678
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#return open !== null && !open.has(this.work(workId).sessionPath);",
+      "file": "src/work.ts",
+      "line": 1220,
+      "operator": "negation-removal",
+      "before": "\t\treturn open !== null && !open.has(this.work(workId).sessionPath);",
+      "after": "\t\treturn open !== null && open.has(this.work(workId).sessionPath);",
+      "killedBy": "a hold refused because the session closed on its way is no error and not noted as held; every other refusal is reported: session_not_attached, open false, list null",
+      "verdict": "killed",
+      "ms": 678
+    },
+    {
+      "id": "src/work.ts#logical-flip#1#if (lift === null || holdRefused || (unread !== undefined && this.store.getWorkCommand(unread)?.delivery === \"accepted\")) return;",
+      "file": "src/work.ts",
+      "line": 1206,
+      "operator": "logical-flip",
+      "before": "\t\tif (lift === null || holdRefused || (unread !== undefined && this.store.getWorkCommand(unread)?.delivery === \"accepted\")) return;",
+      "after": "\t\tif (lift === null || holdRefused && (unread !== undefined && this.store.getWorkCommand(unread)?.delivery === \"accepted\")) return;",
+      "killedBy": "the end of an earlier turn, or an idle state, does not hold the session before it read the cancel: the hold cut off the turn of the cancel",
+      "verdict": "killed",
+      "ms": 410
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#return this.store.workUpdateBySource(work.id, `${ENDED_HOLD_KEY}${lift}`) ? null : lift;",
+      "file": "src/work.ts",
+      "line": 1196,
+      "operator": "statement-deletion",
+      "before": "\t\treturn this.store.workUpdateBySource(work.id, `${ENDED_HOLD_KEY}${lift}`) ? null : lift;",
+      "after": "",
+      "killedBy": "releases the hold right before the next instruction of a failed work: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 284
+    },
+    {
+      "id": "src/work.ts#due-dropped#0#this.holdsDue.set(workId, lift);",
+      "file": "src/work.ts",
+      "line": 1207,
+      "operator": "due-dropped",
+      "before": "\t\tthis.holdsDue.set(workId, lift);",
+      "after": "\t\t",
+      "killedBy": "holds the work session after a cancelled report and the end of its turn: the cancelled report and the end of its turn left the work session un-held",
+      "verdict": "killed",
+      "ms": 175
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.holdsDue.delete(workId);",
+      "file": "src/work.ts",
+      "line": 1226,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.holdsDue.delete(workId);",
+      "after": "",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10038
+    }
+  ],
+  "survivors": []
+}

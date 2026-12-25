@@ -8,6 +8,8 @@ import { runtimePaths } from "../../src/runtime/paths.ts";
 import { installKind } from "../../src/runtime/install-kind.ts";
 import { loadNotice, startRefusal } from "../../src/consent/consent.ts";
 import { engine, engineExecutable, engineSearchPath } from "../../src/engine/index.ts";
+import { DRAIN_REQUEST_VARIABLE, drainRequestFile, requestDrain } from "../../src/engine/drain-request.ts";
+import { dropLeftParks } from "../../src/engine/left-parks.ts";
 import { connectEngineSocket } from "../../src/engine/rpc-socket.ts";
 import { askEngine, bridgeAgentDir, engineCwd, engineProbe, waitForEngine } from "../../src/engine/ready.ts";
 import { gitBashEnv } from "../../src/engine/git-bash.ts";
@@ -22,6 +24,8 @@ import { asciiJson } from "./ascii-json.ts";
 import { THINKING_SCOPE_ENV } from "../../src/thinking-scope.ts";
 import { COMPILE_CACHE_PRUNE_EVERY_MS, compileCacheDir, pruneCompileCache } from "../../src/runtime/compile-cache.ts";
 import { engineMemoryRoot, guardDirs, guardEnv, writeGuardHooks } from "../../src/security/git-guard.ts";
+import { keeperDir } from "../../src/keeper/protocol.ts";
+import { heavySlotsDir } from "../../src/heavy-slots.ts";
 
 const paths = runtimePaths();
 const home = paths.home;
@@ -35,10 +39,14 @@ if (consentRefusal !== null) {
 // its slot as starting or active, and pins its engine folder at start so an omo/current switch never reaches it.
 const slotMode = (process.env.ZGW_RUNTIME_SLOT ?? "") !== "";
 let engineRoot: string | undefined;
+/** An update is starting this slot's generation: no session is on it yet. */
+let starting = false;
 if (slotMode) {
 	let allowed = false;
 	try {
-		allowed = bridgeMayRun(readRegistry(paths.slotsFile), paths.slot);
+		const registry = readRegistry(paths.slotsFile);
+		allowed = bridgeMayRun(registry, paths.slot);
+		starting = registry?.slots.some((record) => record.slot === paths.slot && record.state === "starting") === true;
 	} catch (error) {
 		console.error(`${new Date().toISOString()} omo bridge slot ${paths.slot}: ${String(error)}`);
 	}
@@ -49,14 +57,16 @@ if (slotMode) {
 	if (!process.env.ZGW_OMO_BIN) engineRoot = join(paths.omo, process.env.ZGW_RUNTIME_ENGINE || basename(realpathSync(paths.omoCurrent)));
 }
 const agentDir = bridgeAgentDir(process.env);
-// Bug 73: a shared store newer than the pinned engine keeps the bridge down (exit 0: launchd does not restart it).
+// Bug 73: a shared store newer than the pinned engine keeps the bridge down (exit 0: launchd does not restart it). Bug 724: so
+// does a pinned engine whose support cannot be read; with ZGW_OMO_BIN the pin is not the engine that runs, so that is only logged.
 const schemaGuard = guardStart({ agentDir, run: paths.run, mode: guardMode(process.env),
 	origin: { slot: slotMode ? paths.slot : null, engine: engineRoot ? basename(engineRoot) : null },
-	supported: () => engine.supportedThreadSchema(home, engineRoot), bunInstall: bunInstallDir(process.env), now: () => new Date() });
+	supported: () => engine.supportedThreadSchema(home, engineRoot), override: Boolean(process.env.ZGW_OMO_BIN), bunInstall: bunInstallDir(process.env), now: () => new Date() });
 if (schemaGuard.log !== null) console.error(`${new Date().toISOString()} ${schemaGuard.log}`);
 if (schemaGuard.refuse) process.exit(0);
 const sessionDir = paths.sessions;
 const socketPath = paths.bridgeSocket;
+const drainRequest = drainRequestFile(socketPath);
 const tokenFile = paths.omoTokenFile;
 const port = paths.ports.bridge;
 // stop.sh / doctor.sh 가 이 파일의 PID만 골라 끕니다 (이름 매칭 pkill 은 bridge.ts 를 연 편집기까지 죽임).
@@ -66,6 +76,10 @@ for (const dir of [sessionDir, dirname(socketPath), dirname(tokenFile), dirname(
 	mkdirSync(dir, { recursive: true, mode: 0o700 });
 }
 writeFileSync(pidFile, `${process.pid}\n`);
+if (starting) {
+	const dropped = dropLeftParks(agentDir, socketPath);
+	if (dropped > 0) console.log(`omo bridge: dropped ${dropped} parks an earlier generation of slot ${paths.slot} left`);
+}
 // Work 4e1eada5: every git the engine runs goes through the git security guard hooks (src/security/git-guard.ts).
 const gitGuard = guardDirs(home);
 writeGuardHooks(gitGuard.hooks, process.execPath, join(import.meta.dir, "..", "git-guard", "hook.ts"));
@@ -100,11 +114,15 @@ function logBridgeError(message: string): void {
  * (improvement 398: the engine's memory store is not checked) and this gateway's web port (bug 499: a scan from a task
  * host, which gets the guard entries but not ZGW_PORT, asks this gateway for the baseline revision).
  */
-function engineEnv(omoPath: string | undefined, drainEnv: DrainFolder["env"] | undefined): Record<string, string | undefined> {
-	// childEnv: on Windows the inherited Path must not reach the engine beside this PATH. The one place for Windows-only engine
-	// variables is `windows` (empty on a Mac): Git Bash, and where this one engine finds its drain request.
-	const windows = { ...gitBash, ...drainEnv };
-	const env = childEnv(process.env, { PATH: omoPath, NODE_COMPILE_CACHE: compileCache, ...windows, ...engine.env(agentDir), ...THINKING_SCOPE_ENV });
+function engineEnv(omoPath: string | undefined, drainEnv: Readonly<Record<string, string>>): Record<string, string | undefined> {
+	// childEnv: on Windows the inherited Path must not reach the engine beside this PATH. `gitBash` is empty on a Mac; `drainEnv` tells
+	// this one engine where its drain request will be.
+	const env = childEnv(process.env, { PATH: omoPath, NODE_COMPILE_CACHE: compileCache, ZGW_KEEPER_DIR: keeperDir(paths.run),
+		// The engine's reminder about slow commands names `zigmini heavy` while the slots are on; Windows has no slots.
+		ZGW_HEAVY_SLOTS_DIR: isWindows() ? undefined : heavySlotsDir(process.env), ...gitBash, ...drainEnv, ...engine.env(agentDir), ...THINKING_SCOPE_ENV,
+		// The engine gives up an extension's tool_result handler after two minutes (omo#14354), also one that waits for a person: the
+		// answer to the card of a refused commit (git-guard.ts) came to nothing after that. 0 waits as before; a Stop ends the wait.
+		SENPI_TOOL_RESULT_HANDLER_TIMEOUT_MS: "0" });
 	return childEnv(env, guardEnv(env, gitGuard.hooks, gitGuard.state, join(import.meta.dir, "..", ".."), engineMemoryRoot(env), paths.ports.web));
 }
 
@@ -115,17 +133,18 @@ function spawnOmo(): Subprocess {
 	nativeBinary = omoBin === "omo" ? omoBin : realpathSync(omoBin);
 	console.log(`omo bridge: using ${omoBin}`);
 	if (existsSync(socketPath)) rmSync(socketPath);
+	rmSync(drainRequest, { force: true });
 	const drainFolder = isWindows() ? createDrainFolder(paths.run, paths.slot, nativeGeneration) : null;
 	const child = Bun.spawn(engine.launchCommand({
 		home, socket: socketPath, sessionDir,
 		// Improvement 474: the agent authority guard comes first, so a call it refuses reaches no other extension's tool_call hook.
 		extensions: [join(import.meta.dir, "agent-authority-guard.ts"), join(import.meta.dir, "model-control.ts"), join(import.meta.dir, "task-control.ts"),
 			join(import.meta.dir, "agent-control.ts"), join(import.meta.dir, "git-guard.ts"), join(import.meta.dir, "turn-stats.ts"),
-			join(import.meta.dir, "provider-retry.ts")],
+			join(import.meta.dir, "provider-retry.ts"), join(import.meta.dir, "command-keeper-client.ts")],
 		...(engineRoot ? { engineRoot } : {}),
 	}), {
 		cwd: engineCwd(process.env, home),
-		env: engineEnv(omoPath, drainFolder?.env),
+		env: engineEnv(omoPath, drainFolder?.env ?? { [DRAIN_REQUEST_VARIABLE]: drainRequest }),
 		stdout: "inherit",
 		stderr: "inherit",
 		windowsHide: true,
@@ -503,6 +522,8 @@ const server = Bun.serve<Link>({
 			if (ending !== null) return ending;
 			const action = record(body) ? body.action : undefined;
 			if (action === "drain" || action === "terminate") {
+				// A Mac engine drains on the signal only when this request backs it.
+				if (action === "drain" && !isWindows()) requestDrain(drainRequest);
 				// src/engine/ready.ts askEngine: the signal (Mac) or the engine's drain request (Windows); a failed Windows drain leaves the bridge as it was.
 				// Marked before the engine is asked, so its exit never looks like a crash, not even when the signal finds it gone.
 				const marked = draining;

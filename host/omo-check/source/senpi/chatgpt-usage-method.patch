@@ -1,0 +1,250 @@
+diff --git a/packages/coding-agent/src/core/subscription-limits/limit-store.ts b/packages/coding-agent/src/core/subscription-limits/limit-store.ts
+index e1580c6..99cb619 100644
+--- a/packages/coding-agent/src/core/subscription-limits/limit-store.ts
++++ b/packages/coding-agent/src/core/subscription-limits/limit-store.ts
+@@ -12,6 +12,13 @@ import { claudeWindowsFromHeaders, codexWindowsFromHeaders, isAccountWindow } fr
+ /** The `error` of an account whose claude CLI access token is past its expiry: no newer reading, not a wrong one. */
+ export const TOKEN_EXPIRED = "access token expired; renews on this account's next turn";
+ 
++/**
++ * zigmini bug 763: the `error` of an account signed in with "Continue with ChatGPT". ChatGPT gives that sign-in no usage, so it
++ * is never asked: no failed look, and nothing a new sign-in would mend.
++ */
++export const LIMITS_NOT_SHARED =
++	"this sign-in does not report the remaining limit; see ChatGPT Settings > Usage: https://chatgpt.com/settings/usage";
++
+ export interface AccountLimits {
+ 	readonly provider: string;
+ 	readonly account: string;
+@@ -133,6 +140,17 @@ export class SubscriptionLimitStore {
+ 		});
+ 	}
+ 
++	/**
++	 * zigmini bug 763: another account took the slot, so nothing the last one reported stays. The record is emptied, not removed,
++	 * and keeps its time: the mirror takes it as the next revision, and any reading of the new account is newer.
++	 */
++	clear(provider: string, account: string): void {
++		const key = `${provider}\u0000${account}`;
++		const previous = this.#accounts.get(key);
++		if (previous === undefined) return;
++		this.#write(key, previous, { provider, account, windows: [], reportedAt: previous.reportedAt });
++	}
++
+ 	#noteTimes(key: string, windows: readonly LimitWindow[], at: string): void {
+ 		const times = this.#windowTimes.get(key) ?? new Map<string, string>();
+ 		for (const window of windows) times.set(window.id, at);
+diff --git a/packages/coding-agent/src/core/subscription-limits/limit-summary.ts b/packages/coding-agent/src/core/subscription-limits/limit-summary.ts
+index 7c10a44..fd99902 100644
+--- a/packages/coding-agent/src/core/subscription-limits/limit-summary.ts
++++ b/packages/coding-agent/src/core/subscription-limits/limit-summary.ts
+@@ -1,5 +1,10 @@
+ import { formatAccountRetryTime } from "../credential-account-status.ts";
+-import { type AccountLimits, type SubscriptionLimitStore, subscriptionLimits } from "./limit-store.ts";
++import {
++	type AccountLimits,
++	LIMITS_NOT_SHARED,
++	type SubscriptionLimitStore,
++	subscriptionLimits,
++} from "./limit-store.ts";
+ 
+ /** How old a limit reading is, for account lists. */
+ export function readingAge(ms: number): string {
+@@ -23,7 +28,10 @@ function readingUpdated(reportedAt: string, now: number): string {
+  */
+ export function describeAccountLimits(limits: AccountLimits | undefined, now: number): string {
+ 	if (limits === undefined) return "limits: not reported yet";
++	const notShared = limits.error === LIMITS_NOT_SHARED;
+ 	if (limits.windows.length === 0) {
++		// zigmini bug 763: nothing was checked, so nothing failed.
++		if (notShared) return `limits: ${LIMITS_NOT_SHARED}`;
+ 		return limits.error === undefined ? "limits: not reported yet" : `limits: last check failed: ${limits.error}`;
+ 	}
+ 	const windows = limits.windows.map((window) => {
+@@ -34,7 +42,7 @@ export function describeAccountLimits(limits: AccountLimits | undefined, now: nu
+ 		return resetsAt === undefined ? used : `${used}, resets ${formatAccountRetryTime(resetsAt)}`;
+ 	});
+ 	const reading = readingUpdated(limits.reportedAt, now);
+-	const failed = limits.error === undefined ? "" : `; last check failed: ${limits.error}`;
++	const failed = limits.error === undefined || notShared ? "" : `; last check failed: ${limits.error}`;
+ 	return `limits: ${windows.join("; ")} (${reading}${failed})`;
+ }
+ 
+diff --git a/packages/coding-agent/src/core/subscription-limits/usage-accounts.ts b/packages/coding-agent/src/core/subscription-limits/usage-accounts.ts
+index 27a4aa9..8a57189 100644
+--- a/packages/coding-agent/src/core/subscription-limits/usage-accounts.ts
++++ b/packages/coding-agent/src/core/subscription-limits/usage-accounts.ts
+@@ -7,8 +7,13 @@
+  * a Claude token (senpi#4436), so an expired one waits for the CLI's next turn. Tokens never leave this module's
+  * callers: they go into one request header and nowhere else.
+  */
++import { createHash } from "node:crypto";
+ import type { Credential, CredentialStore } from "@earendil-works/pi-ai";
+-import { listSlots, type PooledCredential } from "@earendil-works/pi-ai/auth/pool/slots";
++import { type CredentialSlot, listSlots, type PooledCredential } from "@earendil-works/pi-ai/auth/pool/slots";
++import {
++	extractChatGptSubscriptionAccountId,
++	extractChatGptSubscriptionIdentity,
++} from "@earendil-works/pi-ai/utils/chatgpt-subscription-auth";
+ import {
+ 	type AnthropicSubscriptionCredential,
+ 	emptyCredential,
+@@ -23,6 +28,7 @@ import {
+ 	readClaudeCliLogin,
+ } from "../extensions/builtin/anthropic-subscription/claude-cli-account-dir.ts";
+ import type { ClaudeCliKeychainRead } from "../extensions/builtin/anthropic-subscription/claude-cli-keychain.ts";
++import { LIMITS_NOT_SHARED } from "./limit-store.ts";
+ import type { UsageProvider } from "./usage-endpoints.ts";
+ 
+ /**
+@@ -42,6 +48,13 @@ export interface PollAccount {
+ 	readonly account: string;
+ 	/** Named by an auth.json read without its lock: shown with readings already in the cache, never asked about. */
+ 	readonly displayOnly?: true;
++	/**
++	 * zigmini bug 763: a hash that tells the ChatGPT accounts a slot held one after the other apart, since a slot name outlives its
++	 * account. Absent when the token names no account, and for Claude.
++	 */
++	readonly mark?: string;
++	/** zigmini bug 763: signed in with "Continue with ChatGPT", which gets no usage: `access` answers LIMITS_NOT_SHARED. */
++	readonly limitsNotShared?: true;
+ 	access(signal: AbortSignal): Promise<AccessResult>;
+ }
+ 
+@@ -112,7 +125,10 @@ function chatgptAccounts(stored: Credential | undefined, now: () => number): Pol
+ 					{
+ 						provider: "chatgpt-subscription" as const,
+ 						account: slot.name,
++						mark: accountMark(slot, slot.access),
++						...(slot.route === "siwc" ? { limitsNotShared: true as const } : {}),
+ 						async access() {
++							if (slot.route === "siwc") return { error: LIMITS_NOT_SHARED };
+ 							return slot.expires !== undefined && now() >= slot.expires
+ 								? undefined
+ 								: { access: slot.access ?? "" };
+@@ -121,3 +137,12 @@ function chatgptAccounts(stored: Credential | undefined, now: () => number): Pol
+ 				],
+ 	);
+ }
++
++/** Names an account as the credential pool does: a SIWC one by its registration, a legacy one by the member its token names. */
++function accountMark(slot: CredentialSlot, access: string): string | undefined {
++	const identity =
++		slot.route === "siwc"
++			? JSON.stringify([slot.issuer, slot.subject, slot.clientId])
++			: (extractChatGptSubscriptionIdentity(access) ?? extractChatGptSubscriptionAccountId(access));
++	return identity === undefined ? undefined : createHash("sha256").update(identity).digest("hex");
++}
+diff --git a/packages/coding-agent/src/core/subscription-limits/usage-cache.ts b/packages/coding-agent/src/core/subscription-limits/usage-cache.ts
+index a6d80e8..0b8e9e4 100644
+--- a/packages/coding-agent/src/core/subscription-limits/usage-cache.ts
++++ b/packages/coding-agent/src/core/subscription-limits/usage-cache.ts
+@@ -34,6 +34,8 @@ export interface CachedReading extends UsageReading {
+ 	 */
+ 	readonly tokenExpiredAt?: number;
+ 	readonly extraUsage?: ExtraUsageState;
++	/** zigmini bug 763: `PollAccount.mark` of the account this reading is about; an engine from before this field leaves it out. */
++	readonly mark?: string;
+ }
+ 
+ interface FetchClaim {
+@@ -85,6 +87,22 @@ export function claimedBy(cache: UsageCacheFile, keys: readonly string[], token:
+ 	return keys.filter((key) => cache.fetching[key]?.token === token);
+ }
+ 
++/**
++ * zigmini bug 763: the cache without the readings of accounts that are no longer in their slot. A reading without a mark comes from
++ * an older engine: right for a legacy account, but for a "Continue with ChatGPT" one it is an old number or a refusal.
++ */
++export function withoutReplaced(
++	cache: UsageCacheFile,
++	accounts: ReadonlyMap<string, { readonly mark?: string; readonly limitsNotShared?: true }>,
++): UsageCacheFile {
++	const kept = Object.entries(cache.accounts).filter(([key, reading]) => {
++		const account = accounts.get(key);
++		if (account === undefined) return true;
++		return reading.mark === undefined ? account.limitsNotShared !== true : reading.mark === account.mark;
++	});
++	return { accounts: Object.fromEntries(kept), fetching: cache.fetching };
++}
++
+ /** Folds this process's results in and releases its claims; a failure keeps the last windows beside it. */
+ export function withResults(
+ 	cache: UsageCacheFile,
+@@ -186,6 +204,7 @@ function sanitize(value: unknown): UsageCacheFile {
+ 		const error = text(reading?.error);
+ 		const tokenExpiredAt = finite(reading?.tokenExpiredAt);
+ 		const extraUsage = sanitizeExtraUsage(reading?.extraUsage);
++		const mark = text(reading?.mark);
+ 		accounts[key] = {
+ 			windows: (Array.isArray(reading?.windows) ? reading.windows : []).flatMap(sanitizeWindow),
+ 			updatedAt,
+@@ -197,6 +216,7 @@ function sanitize(value: unknown): UsageCacheFile {
+ 			...(reading?.keychainUnreadable === true ? { keychainUnreadable: true as const } : {}),
+ 			...(tokenExpiredAt === undefined ? {} : { tokenExpiredAt }),
+ 			...(extraUsage === undefined ? {} : { extraUsage }),
++			...(mark === undefined ? {} : { mark }),
+ 		};
+ 	}
+ 	const fetching: Record<string, FetchClaim> = {};
+diff --git a/packages/coding-agent/src/core/subscription-limits/usage-poller.ts b/packages/coding-agent/src/core/subscription-limits/usage-poller.ts
+index 4cded4c..2d52831 100644
+--- a/packages/coding-agent/src/core/subscription-limits/usage-poller.ts
++++ b/packages/coding-agent/src/core/subscription-limits/usage-poller.ts
+@@ -21,6 +21,7 @@ import {
+ 	type UsageCacheFile,
+ 	usageKey,
+ 	withClaims,
++	withoutReplaced,
+ 	withResults,
+ 	writeUsageCache,
+ } from "./usage-cache.ts";
+@@ -61,6 +62,8 @@ export class UsagePoller {
+ 	readonly #deps: UsagePollerDeps;
+ 	/** The cached reading each account last handed the store, so an unchanged reading is not re-announced. */
+ 	readonly #adopted = new Map<string, number>();
++	/** zigmini bug 763: the mark of the account each slot held at the last pass. */
++	readonly #marks = new Map<string, string | undefined>();
+ 	#pass: Promise<void> | undefined;
+ 
+ 	constructor(deps: UsagePollerDeps) {
+@@ -105,7 +108,8 @@ export class UsagePoller {
+ 	): Promise<void> {
+ 		const accounts = new Map((await this.#deps.listAccounts()).map((account) => [keyOf(account), account]));
+ 		const path = this.#deps.cachePath;
+-		const before = readUsageCache(path);
++		const before = withoutReplaced(readUsageCache(path), accounts);
++		this.#clearReplaced(accounts);
+ 		this.#adopt(before, accounts);
+ 		const now = this.#deps.now();
+ 		const due = [...accounts].flatMap(([key, account]) =>
+@@ -127,14 +131,27 @@ export class UsagePoller {
+ 			owned.flatMap((key) => {
+ 				const account = accounts.get(key);
+ 				if (account === undefined) return [];
+-				return [this.#read(account, before.accounts[key], signal).then((reading) => results.set(key, reading))];
++				return [
++					this.#read(account, before.accounts[key], signal).then((reading) =>
++						results.set(key, { ...reading, mark: account.mark }),
++					),
++				];
+ 			}),
+ 		);
+-		const after = withResults(readUsageCache(path), results, token);
++		const after = withResults(withoutReplaced(readUsageCache(path), accounts), results, token);
+ 		writeUsageCache(path, after);
+ 		this.#adopt(after, accounts);
+ 	}
+ 
++	/** zigmini bug 763: what this process still holds of an account goes when another one is in its slot. */
++	#clearReplaced(accounts: ReadonlyMap<string, PollAccount>): void {
++		for (const [key, account] of accounts) {
++			if (this.#marks.has(key) && this.#marks.get(key) !== account.mark)
++				this.#deps.store.clear(account.provider, account.account);
++			this.#marks.set(key, account.mark);
++		}
++	}
++
+ 	#adopt(cache: UsageCacheFile, accounts: ReadonlyMap<string, PollAccount>): void {
+ 		for (const [key, account] of accounts) {
+ 			const reading = cache.accounts[key];

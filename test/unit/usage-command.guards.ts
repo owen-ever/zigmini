@@ -212,6 +212,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const [again] = await usage.collectUsage(auth, null, NOW, { fetch, endpoints: ENDPOINTS }, last);
 		deepStrictEqual(again?.windows, [XAI_WINDOW]);
 	} },
+	{ name: "continue-with-chatgpt-account-is-asked-nothing", run: async ({ usage }) => {
+		const { fetch, calls } = fake();
+		const rows = await usage.collectUsage({ "chatgpt-subscription": { accounts: [{ name: "a", route: "siwc", access: "t" }, { name: "b", route: "siwc" }] } }, null, NOW, { fetch, endpoints: ENDPOINTS });
+		deepStrictEqual([rows.map((row) => row.status), calls], [["notShared", "failed"], []]);
+	} },
 	{ name: "timeout-abort-and-connection-errors", run: async ({ usage }) => {
 		const details: (string | undefined)[] = [];
 		for (const error of [new DOMException("t", "TimeoutError"), new DOMException("a", "AbortError"), new TypeError("refused"), "plain string"]) {

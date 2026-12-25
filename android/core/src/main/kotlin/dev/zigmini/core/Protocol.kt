@@ -430,13 +430,14 @@ object ClientMessages {
     const val CLIENT = "android"
 
     /**
-     * A chat socket declares what it understands: host documents, and `sendModes` (improvement 696) because it sends
-     * `input.text` with a `mode` ([sendModesSupported]). A notify-only socket declares nothing.
+     * A chat socket declares what it understands: host documents, `sendModes` (improvement 696) because it sends
+     * `input.text` with a `mode` ([sendModesSupported]), and `textReceipts` (bug 717) because it waits for the receipt of a
+     * text ([textReceiptsSupported]). A notify-only socket declares nothing.
      */
     fun hello(version: String, notifyOnly: Boolean = false): String = frame("hello") {
         put("data", buildJsonObject {
             put("client", CLIENT); put("version", version)
-            if (!notifyOnly) put("capabilities", buildJsonObject { put("hostFileAttachments", 1); put("sendModes", 1) })
+            if (!notifyOnly) put("capabilities", buildJsonObject { put("hostFileAttachments", 1); put("sendModes", 1); put("textReceipts", 1) })
         })
     }
 
@@ -449,7 +450,8 @@ object ClientMessages {
 
     /**
      * [images] are names returned by `POST /api/upload`; the key is left out when there are none. [mode] (improvement 696)
-     * goes beside the unchanged [text]; a plain send has no such key.
+     * goes beside the unchanged [text]; a plain send has no such key. [submissionId] is required with [attachments]; a text
+     * carries it only for a gateway that answers with a receipt ([Outbox.frameOf]).
      */
     fun text(conv: String, text: String, images: List<String> = emptyList(), references: List<Long> = emptyList(),
              attachments: List<String> = emptyList(), submissionId: String? = null, mode: SendMode? = null): String = frame("input.text") {
@@ -459,10 +461,8 @@ object ClientMessages {
             put("text", text)
             if (images.isNotEmpty()) put("images", buildJsonArray { images.forEach { add(JsonPrimitive(it)) } })
             if (references.isNotEmpty()) put("references", buildJsonArray { references.forEach { add(JsonPrimitive(it)) } })
-            if (attachments.isNotEmpty()) {
-                put("attachments", buildJsonArray { attachments.forEach { add(JsonPrimitive(it)) } })
-                put("submissionId", submissionId)
-            }
+            if (attachments.isNotEmpty()) put("attachments", buildJsonArray { attachments.forEach { add(JsonPrimitive(it)) } })
+            submissionId?.let { put("submissionId", it) }
             mode?.let { put("mode", it.code) }
         })
     }

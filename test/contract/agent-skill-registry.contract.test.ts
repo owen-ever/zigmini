@@ -12,7 +12,7 @@ import { SKILL_ENTRIES, type SkillRequirement } from "../../src/agent/skill-requ
 import { agentToolKey, CATALOG } from "../../src/agent/tool-catalog.ts";
 import { FAKE_MODEL, FAKE_PROVIDER } from "./harness.ts";
 
-// Plan agent-isolation-review-20261114 todo 19 (crosswalk S01-S31): the skill requirement map is checked against the real 5.1.79 engine
+// Plan agent-isolation-review-20261114 todo 19 (crosswalk S01-S31): the skill requirement map is checked against the real engine
 // registry, and every skill gets its QA-S-<skill>-H/F/A case through the real bridge, Hub and candidate engine. A registered agent that
 // allows exactly one skill shows its bound body digest, read-only package copies equal to the registry's bytes and a workspace artifact (H);
 // a changed body leaves the package out and a restore brings it back (F); another skill's package, another run, the engine's own files and
@@ -122,7 +122,7 @@ afterAll(async () => {
 	try { await rig?.stop(); await aside?.stop(); } finally { if (temp) removeOwnedTemp(temp); }
 }, 300_000);
 
-test("T19 registry: the requirement map names exactly the skills the real 5.1.79 session registers, and each requirement holds against its package", async () => {
+test("T19 registry: the requirement map names exactly the skills the real engine session registers, and each requirement holds against its package", async () => {
 	await rig.script({ "Z:Q0SREGISTRY": [{ text: "Z READY" }] });
 	await turn("Z", "Q0SREGISTRY", 1);
 	const listed = await rig.native<{ commands: { name: string; sourceInfo?: { path?: string } }[] }>("get_commands", { sessionId: await rig.sessionId(agents.Z!.conv) });
@@ -152,13 +152,12 @@ test("T19 registry: the requirement map names exactly the skills the real 5.1.79
 	expect(of("refactor").tools).toContain("task");
 	expect(of("visual-qa").children).toContain("category");
 	expect(of("visual-qa").tools).toContain("task");
-	expect(of("visual-qa").children).toContain("librarian");
+	expect(of("visual-qa").children).toContain("omo-native-gate-reviewer");
 	expect(of("visualize").tools).toContain("show_html_page");
 	expect(of("ulw-loop").tools).toEqual(expect.arrayContaining(["task", "team_create"]));
 	expect(of("ulw-loop").sdk).toEqual([{ root: "OMO_AGENT_TOOLKIT_SDK_ROOT", approved: false }]);
 	expect(of("ulw-loop").runtime).not.toBe("sdk");
 	expect(of("ulw-plan").children).toEqual(expect.arrayContaining(["plan-consultant", "plan-reviewer"]));
-	expect(of("dag-library").sdk).toEqual([{ root: "OMO_DAG_SDK_ROOT", approved: true }]);
 	expect(of("mass-ulw").sdk).toEqual([{ root: "OMO_DAG_SDK_ROOT", approved: true }]);
 	// F4-B3: init-deep names the DAG SDK only as a code span; its session gets that root. Only ulw-loop and ulw-research need a root agents never get.
 	expect(of("init-deep").sdk).toEqual([{ root: "OMO_DAG_SDK_ROOT", approved: true }]);
@@ -410,7 +409,7 @@ function flowPlan(name: string, id: string, requirement: SkillRequirement) {
 		add("update_goal", { name: "update_goal", arguments: { status: "complete" } }, ok("\"status\": \"complete\""));
 	}
 	if (callable("tool_search")) add("tool_search", { name: "tool_search", arguments: { query: "bash" } }, ok("bash"));
-	if (callable("show_html_page")) add("show_html_page", { name: "show_html_page", arguments: { html: `<p>${mark}</p>`, title: `qa-s-flow-${name}` } }, ok("The page was shown"));
+	if (callable("show_html_page")) add("show_html_page", { name: "show_html_page", arguments: { html: `<p>${mark}</p>`, title: `qa-s-flow-${name}` } }, ok("Wrote the page to outputs/html-pages/"));
 	if (callable("look_at")) add("look_at", { name: "look_at", arguments: { goal: `QAS_LOOK_${id} describe`, file_path: `$workspace/.omo/evidence/qa-s-flow-${name}.png` } },
 		ok(`QAS_LOOK_OK_${id}`));
 	const code = ["lsp_diagnostics", "lsp_symbols", "lsp_find_references", "mcp__ast_grep_search", "mcp__ast_grep_scan", "mcp__ast_grep_rewrite"].filter(callable);

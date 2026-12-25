@@ -260,7 +260,7 @@ test("T18-F a stop that cannot end an execution: the work is reported broken and
 	await cancel(work, "t18-block-cancel");
 	await signal("block receipt", () => receiptOf(work).length === 1);
 	const [receipt] = receiptOf(work);
-	expect(receipt?.stopped.some((item) => item.kind === "eval")).toBe(true);
+	expect(receipt?.stopped.map((item) => item.kind)).toContain("eval_cell");
 	expect(alive(join(dirs.get(work.id) ?? "", "block.pid"))).toBe(false);
 	expect(receipt?.failed).toEqual([{ kind: "fixture", id: "fixture-holdout", reason: "fixture: this execution survived the stop" }]);
 	await signal("block alert", () => alerts.includes(work.id));

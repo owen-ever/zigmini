@@ -1,17 +1,17 @@
 import { scopedActionId, type DialogAnswer, type DialogGate, type DialogMethod, type DialogRequest, type DialogResolution } from "./approvals.ts";
-import { GIT_GUARD_CLEARED, type DecisionOwner, type DecisionService } from "./decisions.ts";
+import { GIT_GUARD_CLEARED, PERMISSION_WITHDRAWN, type DecisionOwner, type DecisionService } from "./decisions.ts";
 import { judgeMainQuestion, openWorkQuestions } from "./main-question-guard.ts";
 import type { SttProvider } from "./adapters/voice/stt.ts";
-import { blockingCompaction, COMPACTION_FAILURE_KINDS, compactionOutcome, OmoCommandError, type CompactionFailureKind, type OmoEvent, type OmoStatus } from "./omo/client.ts";
-import { GenerationUnavailableError, type OmoRpc } from "./omo/generations.ts";
+import { blockingCompaction, COMPACTION_FAILURE_KINDS, compactionOutcome, goesAgain, OmoCommandError, type CompactionFailureKind, type OmoEvent, type OmoStatus } from "./omo/client.ts";
+import { GenerationUnavailableError, type OmoRpc, sessionPathRetryMs } from "./omo/generations.ts";
 import { entryNotFound, readHistory } from "./omo/session-entries.ts";
-import { ACCOUNTS_ATTENTION, type AccountsAttentionData, type ActionAnswerData, type ConversationActivity, type ConversationInfo, type Envelope, FORCE_AGENT_UNSUPPORTED, FORCE_BLOCKER_KINDS, ROTATION_HELD_MESSAGE, ROTATION_HELD_CODE, type ForceBlockerKind, type ForcePreview, type ForcePreviewItem, type MessageReference, PROTOCOL_VERSION, type SessionForceData, type Source, type Trust } from "./protocol.ts";
+import { ACCOUNTS_ATTENTION, type AccountsAttentionData, type ActionAnswerData, type ConversationActivity, type ConversationInfo, type Envelope, FORCE_AGENT_UNSUPPORTED, FORCE_BLOCKER_KINDS, ROTATION_HELD_MESSAGE, ROTATION_HELD_CODE, type ForceBlockerKind, type ForcePreview, type ForcePreviewItem, type MessageReference, PROTOCOL_VERSION, type SessionForceData, type Source, type TextReceipt, type Trust } from "./protocol.ts";
 import type { AccountsStatus } from "./accounts/types.ts";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { mediaFile } from "./media.ts";
 import { defaultSessionFile, sessionFileIn, storedSessionFile } from "./session-path.ts";
-import { releasedWorkQuestion, type Decision, type DecisionSubmission, type LedgerEntry, type LedgerEntryInput, type LedgerState, type MainInput, type MainInputSource, type Store, type StoredEvent } from "./store.ts";
+import { DecisionStoreError, releasedWorkQuestion, instructionDone, type Decision, type DecisionSubmission, type LedgerEntry, type LedgerEntryInput, type LedgerState, type MainInput, type MainInputSource, type Store, type StoredEvent } from "./store.ts";
 import { type TranscriptLog, toRecord } from "./transcript.ts";
 import { MaintenanceError, nativeMaintenanceBlocker } from "./maintenance.ts";
 import { isVersionCommand, VERSION_COMMAND } from "./version.ts";
@@ -34,6 +34,8 @@ import { legacyToolScopes } from "./agent/definition.ts";
 import type { AgentToolMigrationCard } from "./agent/tool-permissions.ts";
 import { AgentFileStore } from "./agent/files.ts";
 import { AGENTS_LOCKED } from "./agent/lock.ts";
+import { INSTRUCTIONS_MISSING } from "./agent-request-rules.ts";
+import { settingsRefusalFiles } from "./settings-refusal.ts";
 import { AGENT_MODEL_LANE_UNSUPPORTED, AgentModelLaneError, agentModelLaneIn, agentModelLaneMessage, type RegisteredModel } from "./agent/model-lanes.ts";
 import type { CollaborationLifecycle } from "./agent/collaboration-session.ts";
 import { COLLABORATION_DEFINITE_REFUSALS, CollaborationStoreError, collaborationNever } from "./agent/collaboration-types.ts";
@@ -47,12 +49,15 @@ import { agentToolOperationId, bindingContext, boundEngineCommand, engineBinding
 import type { PolicyApplication } from "./agent/tool-permission-types.ts";
 import { policyExclusion } from "./agent/tool-catalog.ts";
 import { maintenanceAuth } from "./maintenance.ts";
-import { messageReceiptId, originalInput, originalInputProtected } from "./engine/original-input.ts";
+import { messageReceiptId, originalInput, originalInputProtected, SUMMARY_DAMAGED } from "./engine/original-input.ts";
 import { idleProviderRetry, PROVIDER_RETRY_RPC, ProviderRetryQueue, providerRetry, sameProviderRetry, type ProviderRetry } from "./engine/provider-retry.ts";
 import { testCrashPoint } from "./test-crash.ts";
 import { ownedStopReceipt } from "./work-watch.ts";
 import { stopSession as stopEngineSession } from "./engine/owned-execution.ts";
 import { takeGuardAllow, type GuardAllow } from "./security/git-guard.ts";
+
+/** Bug 718: the engine did not answer in time what the message line asked it. */
+class EngineAnswerTimeout extends Error {}
 
 class AgentSessionError extends Error {
 	constructor() {
@@ -90,6 +95,8 @@ export interface HubOptions {
 	questionGraceMs?: number;
 	/** Bound for each receipt/history phase; the complete decision is at most twice this bound. */
 	workNotificationAckMs?: number;
+	/** Bugs 718 and 720: the limits of the owner's message line (MESSAGE_ANSWER_LIMIT_MS and the constants after it). */
+	messageLine?: { readonly answerMs?: number; readonly missingMs?: number; readonly prepareMs?: number; readonly summaryCheckMs?: number };
 	transcript?: TranscriptLog;
 	/** Where attached images live (`dir`, as this process sees it) and the same folder's path on the Mac, for the agent. */
 	media?: { dir: string; hostDir?: string };
@@ -267,6 +274,20 @@ export const REQUIRED_COMPACTION_REFUSALS: ReadonlySet<string> = new Set([
 	"Context remains above the compaction threshold because compaction did not complete. Retry the prompt to run compaction again, or start a new session.",
 	"Context remains above the compaction threshold because compaction did not complete",
 ]);
+/**
+ * Bug 718: how long the line waits for the engine's answer to a written message before it asks what became of the message. Of 959
+ * measured answers the slowest took 522 ms; an account at its limit first asks for its usage over the network, so there is room.
+ */
+export const MESSAGE_ANSWER_LIMIT_MS = 10_000;
+/** Bug 718: how long a message that the engine did not answer and does not show anywhere holds the messages behind it. */
+export const MESSAGE_MISSING_LIMIT_MS = 30_000;
+/**
+ * Bug 718: how long the engine may take over everything asked before a message is written. Longer than the answer limit, because past it
+ * the message is given up and the owner has to send it again.
+ */
+export const MESSAGE_PREPARE_LIMIT_MS = 30_000;
+/** Bug 720: how often the engine is asked whether its summary still runs, for an end event that never came. */
+export const SUMMARY_CHECK_MS = 1_000;
 /** Bug 224 (user decision 2026-10-29): failed compactions in a row of one session that open a fresh session. */
 export const FRESH_SESSION_COMPACTION_FAILURES = 2;
 /** Usage leak 6: the most unreported updates one work notification carries; matches zgw_work_list's page. */
@@ -406,8 +427,20 @@ const COMPACTION_REQUIRED_MESSAGE: Text = {
 /** Improvement 253: fixed hub text people read in the chat (notices, errors, cancel reasons, labels), chosen by say() when made. */
 export const HUB_TEXT = {
 	newConversation: { en: "New conversation", ko: "새 대화" },
+	instructionsMissing: { en: "This answer was stopped because your assistant's role, rules and memory could not be loaded. Send your message again.", ko: "역할, 규칙, 기억을 넣지 못해 이번 답을 멈췄습니다. 글을 다시 보내 주세요." },
+	/** Work 0d5f1d7d: the engine sends no request with a stored summary whose copy of the user's words does not check out. */
+	summaryDamaged: { en: "This conversation cannot go on because its saved summary is damaged. Your messages stay in the history. Press 'New session' to continue.",
+		ko: "이 대화에 저장된 요약이 손상되어 이어 갈 수 없습니다. 지금까지의 글은 기록에 그대로 있습니다. '새 세션'을 눌러 이어서 이야기해 주세요." },
+	/** Bug 749: the engine refused the open until the gateway stopped waiting for it (src/omo/generations.ts). `recover` sends the kept message. */
+	notOpened: { en: "This conversation did not open in time, so your message has not been delivered. It stays here and is sent when the gateway connects to the engine again.",
+		ko: "대화가 제때 열리지 않아 글을 전하지 못했습니다. 글은 여기에 남아 있고, 게이트웨이가 엔진에 다시 연결되면 보냅니다." },
 	/** Web onboarding todo 8: replaces the engine's terminal command ("Run /login ...") in a sign-in turn error. */
 	signInAgain: { en: "A model account needs a new sign-in. Sign in again in Settings > Model accounts.", ko: "모델 계정에 다시 로그인해야 합니다. 설정 > 모델 계정에서 다시 로그인해 주세요." },
+	/** Work 0d5f1d7d: the engine refuses every tool call while a settings file does not load (src/settings-refusal.ts). */
+	settingsRefused: { en: "Tools are blocked in this conversation: the settings file {file} could not be read. Until it is fixed, the assistant cannot read or change files or run commands. Correct the file or move it out of its folder. The conversation then usually picks up the change by itself; if tools are still blocked, press 'New session'.",
+		ko: "설정 파일 {file}을 읽지 못해 이 대화의 도구가 모두 막혔습니다. 고칠 때까지 파일을 읽거나 바꾸거나 명령을 실행할 수 없습니다. 파일을 바로잡거나 다른 폴더로 옮겨 주세요. 그러면 대화가 보통 스스로 바뀐 파일을 다시 읽습니다. 그래도 도구가 막혀 있으면 '새 세션'을 눌러 주세요." },
+	workSettingsRefused: { en: "The work \"{work}\" cannot use any tool, so it cannot report either: the settings file {file} could not be read. Correct the file or move it out of its folder. The work's session then usually picks up the change by itself and goes on at its next instruction.",
+		ko: "설정 파일 {file}을 읽지 못해 '{work}' 작업이 도구를 하나도 쓸 수 없고, 보고도 할 수 없습니다. 파일을 바로잡거나 다른 폴더로 옮겨 주세요. 그러면 작업 세션이 보통 스스로 바뀐 파일을 다시 읽고 다음 지시부터 이어서 합니다." },
 	engineDisconnected: { en: "The engine connection was lost.", ko: "엔진 연결이 끊겼습니다." },
 	recoveryFailed: { en: "Could not recover the previous work: {error}", ko: "이전 작업 복구 실패: {error}" },
 	closeChecking: { en: "Checking whether the session closed. The message will be delivered after the check.", ko: "세션 닫기 상태를 확인하고 있습니다. 메시지는 확인 후 전달합니다." },
@@ -445,6 +478,8 @@ export const HUB_TEXT = {
 	reattached: { en: "The gateway reconnected and continues to receive the work in progress.{recovered}", ko: "게이트웨이가 다시 연결돼 진행 중인 작업을 이어서 받습니다.{recovered}" },
 	sendReceiptUnknown: { en: "Could not confirm that the message was received after it was sent. To avoid running it twice, it will not be sent again automatically.",
 		ko: "메시지 전송 이후 수신을 확인하지 못했습니다. 중복 실행을 피하기 위해 자동 재전송하지 않습니다." },
+	messageUndelivered: { en: "The engine did not respond, so this message was not delivered and will not run. Send it again: \"{text}\"",
+		ko: "엔진이 응답하지 않아 이 메시지를 전하지 못했습니다. 이 메시지는 실행되지 않으니 다시 보내 주세요: \"{text}\"" },
 	recovered: { en: "Fetched the work results that finished while the gateway was off.{recovered}", ko: "게이트웨이가 꺼져 있던 동안 끝난 작업 결과를 가져왔습니다.{recovered}" },
 	interrupted: { en: "The work was interrupted. It was continued automatically {tries} times but did not finish. Check it, then give the instruction again.",
 		ko: "작업이 끊겨 자동으로 {tries}번 이어 보냈지만 끝나지 않았습니다. 확인 후 다시 지시해 주세요." },
@@ -598,8 +633,60 @@ interface WorkWake {
 	release?: () => void;
 }
 
+/** Bug 718: an accepted owner message in its conversation's line, with what its send needs (the checked image bytes included). */
+interface LineMessage {
+	readonly text: string;
+	readonly options: {
+		readonly images?: string[];
+		readonly attachmentSnapshot?: { images: { type: "image"; data: string; mimeType: string }[]; note: string };
+		readonly protectedPayload?: boolean;
+		readonly documents?: readonly AttachmentMetadata[] | undefined;
+		readonly originalText: string;
+	};
+	/** The latest send of this message, once the line reached it. */
+	sending?: Promise<void>;
+}
+
+/** Bug 718: a message the engine has not answered yet. `command`: it runs an engine command instead of reaching the model. */
+interface WrittenMessage {
+	readonly input: StoredEvent;
+	readonly sessionId: string;
+	readonly command: boolean;
+}
+
+/** What a send tells the line it stands in. */
+interface LineSignals {
+	written(message: WrittenMessage): void;
+	/** The engine refused it unrun; it is unsent again (bug 720). */
+	returned(): void;
+	/** It was given up before it was written. */
+	undelivered(): void;
+}
+
+/** Bug 720: a summary of this session during which the engine refuses messages. */
+interface SessionSummary {
+	readonly sessionId: string;
+	timer: ReturnType<typeof setTimeout> | undefined;
+}
+
 interface ConvRuntime {
 	sessionId: string | null;
+	summary: SessionSummary | null;
+	/** Bug 718: `performance.now()` when the last summary ended; the wait for an engine answer counts from there. */
+	summaryEndedAt: number;
+	/**
+	 * Bug 718: the work notice whose turn the engine is starting. A message that reaches engine 5.1.79 in that moment is not queued: it waits
+	 * until the whole turn ended, and a later message, queued into the running turn, is read before it.
+	 */
+	wakeStarting: StoredEvent | null;
+	/** Bug 718: the prompts written to this session that the engine has not answered. */
+	unanswered: Set<StoredEvent>;
+	/** Bug 718: a queued input was not resumed because an older one is unanswered. */
+	resumeHeld: boolean;
+	/** Bug 718: ends the line's wait on a session that is gone; null while the line waits for nothing. */
+	lineWait: (() => void) | null;
+	/** Bug 718: messages that waited in the line when the owner pressed Stop; like one being prepared, each is sent and its turn stopped. */
+	stopMessages: Set<number>;
 	/** Todo 16 (F15): the file whose open this gateway refused for its identity; a rotation retires it without opening it again. */
 	identityRefused?: string;
 	/** Creation controls for this native session, never inferred from a later definition or model equality. */
@@ -616,6 +703,8 @@ interface ConvRuntime {
 	/** Bug 357: the session's state reported originalInputProtectionVersion 1, so prompts may carry `originalInput`. */
 	originalInputProtection: boolean;
 	atomicQueuedResume: boolean;
+	/** Bug 719: the engine takes `interruptResponse`: the owner's message ends the answer being written and is read at once. */
+	responseInterrupt: boolean;
 	/** `open_session` state.sessionId: the session file's own identity, which survives reconnects. */
 	durableId: string | null;
 	/** BC1/BC2: the Hub's binding of this agent session's current open; its engine policy commands carry it (null until bound). */
@@ -849,6 +938,8 @@ export class Hub {
 	private readonly uiSessionScopes = new Map<string, string>();
 	/** ask_user_question calls whose card has not reached this connection yet, by tool call id. */
 	private readonly askWatches = new Map<string, { conv: string; timer: ReturnType<typeof setTimeout> }>();
+	/** Work 0d5f1d7d: per chat (a conversation, or `work:<id>`), the broken settings files it was told about. */
+	private readonly settingsRefused = new Map<string, Set<string>>();
 	/** Main questions whose native wait the gateway ended; their resolution event is not a user answer. */
 	private readonly releasedQuestions = new Set<string>();
 	/** Bug 368: main questions already returned once with the list of open work questions (conv + question text). */
@@ -861,6 +952,9 @@ export class Hub {
 	private attentionReads: Promise<void> = Promise.resolve();
 	private counter = 0;
 	private generation = 0;
+	/** Bug 718: each conversation's line while it runs, and the messages in it by seq. */
+	private readonly lines = new Map<string, Promise<void>>();
+	private readonly lineMessages = new Map<number, LineMessage>();
 	/** Counts native events received; a ledger read started at or after a caller's count saw what that caller saw. */
 	private eventCount = 0;
 	private readonly ledgerReads = new Map<string, { promise: Promise<void>; startedAt: number }>();
@@ -1333,7 +1427,7 @@ export class Hub {
 	async dispatchDecisionMain(input: StoredEvent): Promise<void> {
 		const data = input.data as { text: string };
 		this.publishStored(input);
-		await this.prompt(input.conv, data.text, { messageSeq: input.seq, admitted: true, originalText: data.text });
+		await this.passLine(input.conv, this.enterLine(input.seq, { text: data.text, options: { originalText: data.text } }));
 	}
 
 	/**
@@ -1361,7 +1455,15 @@ export class Hub {
 					this.store.applyLedgerEntry(path, entry.entryId, () => this.store.recordMainDecisionReport(convId, path, entry.data, userMessages));
 					for (const event of this.store.eventsOf(convId, ["action.request", "action.resolved"], before)) this.publishStored(event);
 				} catch (error) {
-					console.error("main question report reconciliation:", error);
+					if (!(error instanceof DecisionStoreError) || error.awaitsHistory) {
+						console.error("main question report reconciliation:", error);
+						continue;
+					}
+					// Bug 743: a refusal by rule never changes, so the report is finished. The note is a message.user, which would lift an
+					// agent's Stop, so a stopped agent is not told; its card stays open for the owner.
+					const notice = this.store.refuseMainDecisionReport(convId, entry, error, !this.ownerStopStands(convId));
+					console.error(`main question report refused: ${error.code} ${String((entry.data as { report_id?: unknown } | null)?.report_id)}`);
+					if (notice) void this.dispatchDecisionMain(notice).catch((failure) => console.error("main question report notice:", failure));
 				}
 				continue;
 			}
@@ -1920,6 +2022,7 @@ export class Hub {
 			this.uiSessionScopes.clear();
 			for (const [conv, rt] of this.runtime) {
 				rt.sessionId = null;
+				this.endAnswerWaits(conv);
 				rt.modelOrigin = { source: "unknown", dedicated: null };
 				rt.statsTurnId = null;
 				rt.statsMessageIndex = 0;
@@ -1966,15 +2069,9 @@ export class Hub {
 					if (this.closeUncertain(conv.id) || generation !== this.generation) continue;
 				}
 				const current = this.store.getConversation(conv.id) ?? conv;
-				const pendingUsers = this.store.pendingMainUsers(conv.id);
-				if (pendingUsers.length > 0) {
+				if (this.store.pendingMainUsers(conv.id).length > 0) {
 					await this.ensureSession(current);
-					for (const user of pendingUsers) {
-						const data = user.data as { text: string; images?: string[]; references?: MessageReference[]; attachments?: AttachmentMetadata[]; documentFallback?: boolean; mode?: SendMode };
-						const input = referencedInput(data.documentFallback ? "" : data.text, data.images ?? [], data.references, data.attachments, data.mode);
-						await this.prompt(conv.id, input.text, { images: input.images, messageSeq: user.seq, admitted: true, documents: data.attachments,
-							originalText: data.documentFallback ? "" : data.text });
-					}
+					await this.drainLine(conv.id);
 				} else if (this.hasUnfinishedTurn(conv.id)) await this.recoverConversation(current);
 				else if (this.openQuestionCards(conv.id, this.conversationScope(conv.id)).size > 0) await this.ensureSession(current);
 				else if (this.store.unreportedWorkUpdates(conv.id).length > 0 || this.workSummary(conv.id).length > 0) await this.ensureSession(current);
@@ -2016,29 +2113,38 @@ export class Hub {
 		}
 	}
 
-	/** `images` are names of files already uploaded to the media folder; unknown names are dropped. `rawMode` is `input.text` `mode`. */
-	async sendText(convId: string, text: string, src: Source, trust: Trust, images: string[] = [], referenceIds?: unknown, checked = false, submissionId?: string, principal: string | null = null, rawMode?: unknown): Promise<void> {
+	/**
+	 * `images` are names of files already uploaded to the media folder; unknown names are dropped. `rawMode` is `input.text` `mode`.
+	 * `onReceipt` (bug 717) runs once it is settled what became of the text, before the engine is asked for anything; a text that is
+	 * neither stored nor taken throws instead. The same `submissionId` again answers with the message stored the first time.
+	 */
+	async sendText(convId: string, text: string, src: Source, trust: Trust, images: string[] = [], referenceIds?: unknown, checked = false, submissionId?: string, principal: string | null = null, rawMode?: unknown,
+		onReceipt?: (receipt: TextReceipt) => void): Promise<void> {
 		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
 		const mode = this.sendModeOf(convId, text, rawMode);
 		this.refuseLockedAgent(convId);
 		this.requireVisibleAgent(convId);
 		if (submissionId !== undefined && !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(submissionId)) throw new SecurityRuntimeError("held_conflict");
+		const known = submissionId === undefined ? null : this.store.submittedMessage(convId, submissionId);
+		if (known !== null) return onReceipt?.({ state: "stored", messageSeq: known });
 		const context = { ...(submissionId ? { key: JSON.stringify(["message", convId, submissionId]), submissionId } : {}),
 			snapshot: structuredClone({ text, src, trust, images, referenceIds, ...(mode ? { mode } : {}) }) };
-		if (this.options.guard?.existing(context)) return;
+		if (this.options.guard?.existing(context)) return onReceipt?.({ state: "held" });
 		const conv = this.store.getConversation(convId);
 		if (!conv) throw new Error(`unknown_conversation:${convId}`);
 		const body = text.trim();
 		const source = structuredClone(src);
 		const references = structuredClone(resolveMessageReferences(this.store, convId, referenceIds));
 		if (references.some((reference) => reference.attachments?.length)) {
-			return this.sendDocuments({ convId, text, src: source, trust, images, referenceIds, attachments: [], submissionId, principal, mode });
+			return this.sendDocuments({ convId, text, src: source, trust, images, referenceIds, attachments: [], submissionId, principal, mode, ...(onReceipt ? { onReceipt } : {}) });
 		}
 		if (this.options.versionReport && images.length === 0 && references.length === 0 && isVersionCommand(body)) {
+			onReceipt?.({ state: "done" });
 			this.emit(convId, "notice", { kind: "version", level: "info", message: await this.options.versionReport() });
 			return;
 		}
 		if (this.options.usageReport && images.length === 0 && references.length === 0 && isUsageCommand(body)) {
+			onReceipt?.({ state: "done" });
 			this.emit(convId, "notice", { kind: "usage", level: "info", message: await this.options.usageReport() });
 			return;
 		}
@@ -2050,7 +2156,7 @@ export class Hub {
 		if (references.some((reference) => reference.images?.some((name) => !dir || !mediaFile(dir, name)))) {
 			throw new MessageReferenceError("message_reference_images_unavailable");
 		}
-		if (!body && attached.length === 0 && references.length === 0) return;
+		if (!body && attached.length === 0 && references.length === 0) return onReceipt?.({ state: "done" });
 		const attachmentSnapshot = this.attachments(prompt.images);
 		const send = async (receipt?: (ref: SecurityReceipt) => void) => {
 			this.requireVisibleAgent(convId);
@@ -2060,10 +2166,14 @@ export class Hub {
 			const input = this.store.acceptMainUser(convId, {
 				text: body, src: source, trust, ...(attached.length ? { images: attached } : {}),
 				...(references.length ? { references } : {}), ...(mode ? { mode } : {}),
-			}, receipt, compact !== null);
-			this.publishStored(input);
+			}, receipt, compact !== null, submissionId);
+			// Only the live frame names the submission, as for documents: the stored message keeps its shape.
+			this.publishStored(submissionId === undefined ? input : { ...input, data: { ...(input.data as Record<string, unknown>), submissionId } });
+			onReceipt?.({ state: "stored", messageSeq: input.seq });
 			this.decisions?.refresh();
 			if (compact !== null) return this.manualCompact(convId, input.seq, compact, receipt !== undefined);
+			const message = this.enterLine(input.seq, { text: prompt.text,
+				options: { images: prompt.images, attachmentSnapshot, protectedPayload: receipt !== undefined, originalText: body } });
 			const rotationDone = this.rt(convId).rotationDone;
 			if (rotationDone) await rotationDone;
 			if (this.closeUncertain(convId)) {
@@ -2076,13 +2186,13 @@ export class Hub {
 					message: say(HUB_TEXT.closeChecking) });
 				return;
 			}
-			await this.prompt(convId, prompt.text, { images: prompt.images, messageSeq: input.seq, admitted: true,
-				attachmentSnapshot, protectedPayload: receipt !== undefined, originalText: body });
+			await this.passLine(convId, message);
 		};
 		// The approved closure owns the inspected references, body and image bytes. Never re-resolve reference ids.
 		const found = checked ? null : this.options.guard?.check([prompt.text]);
 		if (found) {
 			this.options.guard!.hold(convId, "message", found, send, body, context);
+			onReceipt?.({ state: "held" });
 			return;
 		}
 		await send();
@@ -2092,7 +2202,7 @@ export class Hub {
 	 * Documents enter through one Store transaction after the exact manifest is inspected. This path has no command
 	 * shortcuts, and a held send keeps its fixed plan: release fails if the prepared content changed meanwhile.
 	 */
-	async sendDocuments(input: { convId: string; text: string; src: Source; trust: Trust; images: string[]; referenceIds: unknown; attachments: string[]; submissionId: string | undefined; principal: string | null; reply?: (frame: unknown) => void; mode?: unknown }): Promise<void> {
+	async sendDocuments(input: { convId: string; text: string; src: Source; trust: Trust; images: string[]; referenceIds: unknown; attachments: string[]; submissionId: string | undefined; principal: string | null; reply?: (frame: unknown) => void; mode?: unknown; onReceipt?: (receipt: TextReceipt) => void }): Promise<void> {
 		const { convId, text, src, trust, images, referenceIds, attachments, submissionId, principal } = input;
 		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
 		const mode = this.sendModeOf(convId, text, input.mode);
@@ -2106,7 +2216,7 @@ export class Hub {
 			snapshot: structuredClone({ text, src, trust, images, referenceIds, attachments, ...(mode ? { mode } : {}) }) };
 		// An approved hold is already an accepted submission: the plan below returns its receipt or refuses a changed payload.
 		const held = this.options.guard?.existing(context);
-		if (held && held.status !== "sent") return;
+		if (held && held.status !== "sent") return input.onReceipt?.({ state: "held" });
 		const references = structuredClone(resolveMessageReferences(this.store, convId, referenceIds));
 		const dir = this.options.media?.dir;
 		const attached = dir ? [...new Set(images)].filter((n) => mediaFile(dir, n)) : [];
@@ -2118,24 +2228,27 @@ export class Hub {
 			const stored = this.store.getEvent(accepted.messageSeq);
 			// Only the live frame names the submission: the stored message and its request digest keep their shape.
 			const echoed = stored && { ...stored, data: { ...(this.withAttachmentState(stored).data as Record<string, unknown>), submissionId } };
+			input.onReceipt?.({ state: "stored", messageSeq: accepted.messageSeq });
 			if (!accepted.fresh) {
 				if (echoed) input.reply?.({ v: PROTOCOL_VERSION, id: this.nextId("e"), ts: echoed.ts, conv: echoed.conv, type: echoed.type, data: echoed.data, seq: echoed.seq });
 				return;
 			}
 			if (echoed) this.publishStored(echoed);
 			this.decisions?.refresh();
+			const prompt = referencedInput(plan.body, attached, references, accepted.attachments, mode);
+			const message = this.enterLine(accepted.messageSeq, { text: prompt.text, options: { images: prompt.images,
+				attachmentSnapshot: imageSnapshot, protectedPayload: receipt !== undefined, documents: accepted.attachments, originalText: plan.body } });
 			const rotationDone = this.rt(convId).rotationDone;
 			if (rotationDone) await rotationDone;
 			if (this.closeUncertain(convId)) {
 				this.scheduleCloseRecovery(convId);
 				return;
 			}
-			const prompt = referencedInput(plan.body, attached, references, accepted.attachments, mode);
-			await this.prompt(convId, prompt.text, { images: prompt.images, messageSeq: accepted.messageSeq, admitted: true,
-				attachmentSnapshot: imageSnapshot, protectedPayload: receipt !== undefined, documents: accepted.attachments, originalText: plan.body });
+			await this.passLine(convId, message);
 		};
 		if (plan.findings) {
 			this.options.guard?.hold(convId, "message", [...plan.findings], send, plan.body, context);
+			input.onReceipt?.({ state: "held" });
 			return;
 		}
 		await send();
@@ -2232,6 +2345,8 @@ export class Hub {
 		if (rt.rotating || this.closeUncertain(convId)) return Promise.resolve();
 		// Work 6f7ef2d9: a wake now would start another main turn and hold the scheduled forced new session; the new session gets it.
 		if (this.takeovers.has(convId)) return Promise.resolve();
+		// Bug 718: an owner message is being sent. The engine must not start the turns of both at once (`wakeStarting`); the line asks again.
+		if (this.lines.has(convId)) return Promise.resolve();
 		if (rt.waking) return rt.waking;
 		if (rt.wake) return Promise.resolve();
 		if (!this.store.unreportedWorkUpdates(convId).some((update) => !rt.notified.has(update.id))) return Promise.resolve();
@@ -2258,7 +2373,7 @@ export class Hub {
 		const conv = this.store.getConversation(convId);
 		if (!conv) return;
 		const { sessionId } = await this.ensureSession(conv);
-		if (this.omoStatus !== "ready" || generation !== this.generation) return;
+		if (this.omoStatus !== "ready" || generation !== this.generation || this.lines.has(convId)) return;
 		const rt = this.rt(convId);
 		// Usage leak 6: one wake carries the oldest WORK_WAKE_UPDATES, the page zgw_work_list filter unreported returns.
 		// The rest stay out of rt.notified, so notifyWorkUpdates wakes main again after this turn.
@@ -2282,13 +2397,18 @@ export class Hub {
 			details: source.input_ref,
 			content: JSON.stringify({
 				...source.input_ref, handoff, works: this.workSummary(convId),
-				updates: updates.map((update) => ({ id: update.id, work_id: update.workId, kind: update.kind, summary: update.summary })),
-				instruction: "Read the latest unreported updates with zgw_work_list filter unreported, then publish the result with zgw_work_publish. Do not repeat the published text.",
+				updates: updates.map((update) => ({ id: update.id, work_id: update.workId, kind: update.kind, summary: update.summary,
+					...(instructionDone(update) ? { instruction_done: true } : {}) })),
+				instruction: "Read the latest unreported updates with zgw_work_list filter unreported, then publish the result with zgw_work_publish. Do not repeat the published text." +
+					// Bug 767: such a work stays open until main goes on with it or closes it.
+					(updates.some(instructionDone) ? " An update with instruction_done finished its instruction only: that work is still open and waits. " +
+						"Send its next instruction with zgw_work_send, or close it with zgw_work_close when its goal is met." : ""),
 			}),
 		}).then(() => {
 			if (generation === this.generation && this.omoStatus === "ready") this.store.ackMainInput(input);
 			return "ack" as const;
 		});
+		if (!rt.running) rt.wakeStarting = input;
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		try {
 			const outcome = await Promise.race([
@@ -2309,6 +2429,7 @@ export class Hub {
 			}
 		} finally {
 			clearTimeout(timer);
+			this.endWakeStart(convId, input);
 		}
 	}
 
@@ -2446,6 +2567,7 @@ export class Hub {
 		const inputs = turn?.inputs.filter((input) => (input.data as MainInput).origin === "user"
 			&& !this.store.mainInputConsumed(input)) ?? [];
 		if (inputs.length === 0) return;
+		const sending = new Set([...rt.unanswered].map((input) => input.seq));
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		try {
 			const result = await Promise.race([
@@ -2476,12 +2598,18 @@ export class Hub {
 					const kind = queued ? "user-input-queued" : this.workInputAcknowledged(input)
 						? "user-input-consumption-unknown" : "user-input-receipt-unknown";
 					const previous = this.store.eventsFor(conv, "notice", input.seq).at(-1);
-					if ((previous?.data as { kind?: string } | undefined)?.kind !== kind) this.emit(conv, "notice", {
+					// Bug 718: what was still on its way when the turn before it ended is absent for that reason. The line tells when its answer is late.
+					const onItsWay = !queued && sending.has(input.seq);
+					if (!onItsWay && (previous?.data as { kind?: string } | undefined)?.kind !== kind) this.emit(conv, "notice", {
 						kind, input_seq: input.seq, level: "warning",
 						message: say(queued ? HUB_TEXT.inputQueued : HUB_TEXT.inputConsumptionUnknown),
 					});
-					if (queued && data.native_identity && rt.atomicQueuedResume && state &&
-						state.isStreaming === false && typeof state.queueEpoch === "string") {
+					const resumable = queued && data.native_identity && rt.atomicQueuedResume && state?.isStreaming === false;
+					// Bug 718: an engine that is starting a turn also says it does not run. While it has not answered an older input, that is the
+					// turn it starts, and this input, resumed now, would run before it. That turn takes the queue along.
+					if (resumable && [...rt.unanswered].some((older) => older.seq < input.seq && !this.store.mainInputConsumed(older))) {
+						rt.resumeHeld = true;
+					} else if (resumable && typeof state.queueEpoch === "string") {
 						// Atomic native compare-and-resume, not another prompt and not
 						// a claim of consumption. Duplicate calls are native no-ops.
 						this.emit(conv, "main.input.resume", { input_seq: input.seq });
@@ -2493,10 +2621,12 @@ export class Hub {
 							}
 						});
 					}
+					// Bug 750: nothing is released while the engine owes its answer. It can hold a message in front of its queue for several turns,
+					// and one released before it is queued is never resumed. The wait ends with the answer, the session or the connection.
 					// Bug 72: native settled at least two turns past this input without it and is idle with an empty queue, so it
 					// never runs. Release it from the turn (the input and its notice stay) instead of carrying it into every
 					// later turn, where it kept the conversation's turn unfinished and held session rotation for good.
-					if (!queued && state?.isStreaming === false && state.pendingMessageCount === 0 && !rt.running &&
+					if (!queued && !onItsWay && state?.isStreaming === false && state.pendingMessageCount === 0 && !rt.running &&
 						this.store.carriedTurns(conv, input.seq, UNCONSUMED_INPUT_RELEASE_TURNS) >= UNCONSUMED_INPUT_RELEASE_TURNS) {
 						this.emit(conv, "main.input.handled", { input_seq: input.seq, reason: "unconsumed_released" });
 					}
@@ -2518,6 +2648,30 @@ export class Hub {
 		} finally {
 			clearTimeout(timer);
 		}
+	}
+
+	/** Bug 718: with this answer the engine gave the input its place, so a resume held for it is decided again. A running turn's end does it too. */
+	private inputAnswered(convId: string, input: StoredEvent): void {
+		const rt = this.rt(convId);
+		if (!rt.unanswered.delete(input) || !rt.resumeHeld) return;
+		rt.resumeHeld = false;
+		if (rt.sessionId !== null && !rt.running) void this.reconcileMainUsers(convId, rt.sessionId, this.generation);
+	}
+
+	/** Bug 718: nothing written to a session that is gone is answered any more. */
+	private endAnswerWaits(convId: string): void {
+		const rt = this.rt(convId);
+		rt.lineWait?.();
+		rt.unanswered.clear();
+		rt.resumeHeld = false;
+	}
+
+	/** Bug 718: the turn of this notice runs or will not start, so the engine queues or starts a message at once again. */
+	private endWakeStart(convId: string, notice: StoredEvent | null): void {
+		const rt = this.rt(convId);
+		if (notice === null || rt.wakeStarting !== notice) return; // A notice is released before its session is replaced, and ends here too.
+		rt.wakeStarting = null;
+		this.restartLine(convId);
 	}
 
 	/** The attached files as model image blocks, plus a line naming where they are on the Mac. */
@@ -2843,6 +2997,7 @@ export class Hub {
 	private finishRetirement(convId: string, retirement: SessionRetirement): void {
 		const rt = this.rt(convId);
 		for (const release of rt.promptAdmissions) release();
+		this.endAnswerWaits(convId);
 		// Another rotation already gave the conversation a new session: a forced one scheduled before it has nothing left to do.
 		const scheduled = this.takeovers.get(convId);
 		if (scheduled && retirement.reason !== "manual_force") this.endTakeover(convId, scheduled, "done");
@@ -3443,16 +3598,189 @@ export class Hub {
 			.join("\n");
 	}
 
+	/**
+	 * Bug 718: every accepted owner message reaches the engine through its conversation's line, oldest first and one at a time. Sent side
+	 * by side, the message whose answers came first went first, and the engine does not keep the order of one session's commands either.
+	 * The order is the stored seq, so a message left from before a reconnect goes ahead of a newer one.
+	 */
+	private enterLine(messageSeq: number, message: LineMessage): LineMessage {
+		this.lineMessages.set(messageSeq, message);
+		return message;
+	}
+
+	/** Returns when this message's own send ended, or when the line stopped before it (it stays stored as unsent). */
+	private async passLine(convId: string, message: LineMessage): Promise<void> {
+		await this.drainLine(convId);
+		await message.sending;
+	}
+
+	private drainLine(convId: string): Promise<void> {
+		const running = this.lines.get(convId);
+		if (running) return running; // It reads the Store again before it ends, so it takes the newer messages along.
+		const line = Promise.resolve().then(() => this.walkLine(convId));
+		this.lines.set(convId, line);
+		return line;
+	}
+
+	/**
+	 * Sends the unsent messages until none is left or one cannot go now (no engine, another session, a summary, a work notice that starts
+	 * its turn); what ends that state starts the line again. The next message goes once the engine answered this one, that is, started its turn or queued it. The engine's
+	 * earlier `queued` frame says only that it read the command: messages sent on that frame still changed places.
+	 */
+	private async walkLine(convId: string): Promise<void> {
+		try {
+			for (;;) {
+				const rt = this.rt(convId);
+				if (this.omoStatus !== "ready" || this.maintenanceId || rt.rotating) return;
+				if (rt.wakeStarting !== null || (rt.summary !== null && rt.summary.sessionId === rt.sessionId)) return;
+				const next = this.store.pendingMainUsers(convId)[0];
+				if (!next) return;
+				const message = this.lineMessages.get(next.seq) ?? this.storedLineMessage(next);
+				const written = Promise.withResolvers<WrittenMessage>(), gone = Promise.withResolvers<null>();
+				let left = false, again = false;
+				rt.lineWait = () => { again = true; gone.resolve(null); };
+				message.sending = this.prompt(convId, message.text, { ...message.options, messageSeq: next.seq, admitted: true, line: {
+					written: (sent) => { left = true; written.resolve(sent); },
+					returned: () => { left = false; again = true; },
+					undelivered: () => { left = true; },
+				} });
+				const ended = message.sending.then(() => null, () => null);
+				void ended.then(() => {
+					if (!left) return;
+					this.lineMessages.delete(next.seq);
+					rt.stopMessages.delete(next.seq);
+				});
+				const sent = await Promise.race([written.promise, ended, gone.promise]);
+				if (sent !== null) await this.awaitAnswer(convId, next.seq, sent, Promise.race([ended, gone.promise]));
+				if (!left && !again) return;
+			}
+		} finally {
+			this.rt(convId).lineWait = null;
+			this.lines.delete(convId);
+			if (this.omoStatus === "ready") void this.notifyWorkUpdates(convId); // A notice waits while the line runs.
+		}
+	}
+
+	private restartLine(convId: string): void {
+		if (this.omoStatus === "ready") void this.drainLine(convId).catch((error) => console.error(`message line (${convId}): ${errorMessage(error)}`));
+	}
+
+	/** A message whose send this gateway run does not know: what it needs is read back from the Store. */
+	private storedLineMessage(user: StoredEvent): LineMessage {
+		const data = user.data as { text: string; images?: string[]; references?: MessageReference[]; attachments?: AttachmentMetadata[]; documentFallback?: boolean; mode?: SendMode };
+		const input = referencedInput(data.documentFallback ? "" : data.text, data.images ?? [], data.references, data.attachments, data.mode);
+		return this.enterLine(user.seq, { text: input.text, options: { images: input.images, documents: data.attachments,
+			originalText: data.documentFallback ? "" : data.text } });
+	}
+
+	/**
+	 * An answer can be lost, and it must not hold the messages behind it for good; but a message sent past an unanswered one can overtake
+	 * it. So after the limit the engine is asked: once it shows the message queued or in the transcript, its place is set and the next one
+	 * goes. A message shown nowhere is reported to the owner and holds the next one until the missing limit; it is not sent again, because
+	 * it may still arrive. The time a summary takes does not count: the message that started it is answered after it.
+	 */
+	private async awaitAnswer(convId: string, messageSeq: number, sent: WrittenMessage, answer: Promise<null>): Promise<void> {
+		const limits = this.options.messageLine, limit = limits?.answerMs ?? MESSAGE_ANSWER_LIMIT_MS, missing = limits?.missingMs ?? MESSAGE_MISSING_LIMIT_MS;
+		const rt = this.rt(convId);
+		let from = performance.now(), checked = from, told = false;
+		for (;;) {
+			if (await this.within(answer.then(() => true), checked + limit).catch(() => false)) return;
+			// An engine command can wait for the owner's own answer; nothing shows it, and it holds nobody.
+			if (sent.command || this.omoStatus !== "ready") return;
+			const counted = rt.summary !== null ? performance.now() : rt.summaryEndedAt;
+			if (counted > from) {
+				from = checked = counted;
+				continue;
+			}
+			const place = await this.writtenPlace(convId, sent, limit);
+			if (place === "placed" || this.omoStatus !== "ready") return;
+			checked = performance.now();
+			if (place === "summary") {
+				from = checked;
+				continue;
+			}
+			if (!told) this.emit(convId, "notice", { kind: "user-input-receipt-unknown", input_seq: sent.input.seq, message_seq: messageSeq,
+				level: "warning", message: say(HUB_TEXT.sendReceiptUnknown) });
+			told = true;
+			if (checked - from >= missing) return;
+		}
+	}
+
+	/** Where the engine shows a message it has not answered. */
+	private async writtenPlace(convId: string, { input, sessionId }: WrittenMessage, limit: number): Promise<"placed" | "summary" | "missing"> {
+		if (this.store.mainInputConsumed(input)) return "placed";
+		const data = input.data as MainInput, deadline = performance.now() + limit;
+		const [state, ledger] = await Promise.all([
+			this.within(this.requireOmo().command<{ isCompacting?: boolean; ordered?: { text: string; clientInputId?: string }[] }>("get_state", { sessionId }), deadline).catch(() => null),
+			this.within(this.currentLedger(convId, sessionId, this.generation), deadline).catch(() => null),
+		]);
+		const queued = state?.ordered?.some((item) => data.native_identity ? item.clientInputId === data.input_id : item.text === data.wire_message);
+		if (queued || (ledger && this.ledgerInputEntry(ledger, data))) return "placed";
+		return state?.isCompacting === true ? "summary" : "missing";
+	}
+
+	/** Bug 718: without a limit, one answer the engine never gives would hold every later message of the conversation. */
+	private async within<T>(step: Promise<T>, deadline: number | null): Promise<T> {
+		if (deadline === null) return step;
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		try {
+			return await Promise.race([step, new Promise<never>((_, reject) => {
+				timer = setTimeout(() => reject(new EngineAnswerTimeout()), Math.max(0, deadline - performance.now()));
+			})]);
+		} finally {
+			clearTimeout(timer);
+		}
+	}
+
+	/**
+	 * Bug 720: the engine refuses messages of this session until its summary ends, so the line stops until then. An engine that hands the
+	 * session over refuses them too: the close of the session ends the wait, or a look at its state a second later asks again.
+	 */
+	private noteSummary(convId: string, sessionId: string): void {
+		const rt = this.rt(convId);
+		if (rt.summary?.sessionId === sessionId) return;
+		clearTimeout(rt.summary?.timer);
+		rt.summary = { sessionId, timer: undefined };
+		this.watchSummary(convId, rt.summary);
+	}
+
+	/** The end event can be missed (a dropped link), so the engine's own state ends the wait too. */
+	private watchSummary(convId: string, summary: SessionSummary): void {
+		const every = this.options.messageLine?.summaryCheckMs ?? SUMMARY_CHECK_MS;
+		summary.timer = setTimeout(async () => {
+			const rt = this.rt(convId);
+			if (this.omoStatus === "ready" && rt.sessionId === summary.sessionId) {
+				const state = await this.within(this.requireOmo().command<{ isCompacting?: boolean }>("get_state", { sessionId: summary.sessionId }),
+					performance.now() + every).catch(() => null);
+				if (rt.summary !== summary) return;
+				if (state === null || state.isCompacting === true) return this.watchSummary(convId, summary);
+			}
+			if (rt.summary === summary) this.endSummary(convId);
+		}, every);
+		summary.timer.unref?.();
+	}
+
+	private endSummary(convId: string): void {
+		const rt = this.rt(convId);
+		if (rt.summary === null) return;
+		clearTimeout(rt.summary.timer);
+		rt.summary = null;
+		rt.summaryEndedAt = performance.now();
+		this.restartLine(convId);
+	}
+
 	/** Sends input once. Native same-session compaction owns overflow recovery, never gateway replay. */
 	private async prompt(convId: string, body: string, options: { readonly images?: string[]; readonly messageSeq?: number;
 		readonly admitted?: boolean; readonly attachmentSnapshot?: ReturnType<Hub["attachments"]>; readonly protectedPayload?: boolean;
 		readonly documents?: readonly AttachmentMetadata[];
 		/** Bug 357: the accepted body of the stored user message `messageSeq`, before references, documents or handoff. */
 		readonly originalText?: string;
+		/** Bug 718: set for a message sent by its line; what is asked of the engine before the write is then limited. */
+		readonly line?: LineSignals;
 	} & ({ readonly collaboration?: NonNullable<ReturnType<Store["nextAgentInput"]>>; readonly stageContinuationId?: string; readonly artifactRead?: never; readonly stage?: never } |
 		{ readonly artifactRead: import("./security-allow.ts").ArtifactSecurityHold; readonly collaboration?: never; readonly stage?: never } |
 		{ readonly stage: import("./agent/collaboration-types.ts").AgentArtifactStage; readonly collaboration?: never; readonly artifactRead?: never }) = {}): Promise<void> {
-		const { images = [], messageSeq, admitted = false, attachmentSnapshot, protectedPayload = false, documents = [], collaboration, artifactRead, stage, originalText } = options;
+		const { images = [], messageSeq, admitted = false, attachmentSnapshot, protectedPayload = false, documents = [], collaboration, artifactRead, stage, originalText, line } = options;
 		const stageContinuationId = stage?.continuationId ?? ("stageContinuationId" in options ? options.stageContinuationId : undefined);
 		const authored = collaboration !== undefined || artifactRead !== undefined || stage !== undefined;
 		this.requireVisibleAgent(convId);
@@ -3473,18 +3801,20 @@ export class Hub {
 			if (rt.promptAdmissions.delete(releaseAdmission)) rt.admitting -= 1;
 		};
 		rt.promptAdmissions.add(releaseAdmission);
+		if (messageSeq !== undefined && rt.stopMessages.delete(messageSeq)) rt.stopAdmissions.add(releaseAdmission);
 		// Hold user admission through RPC settlement, including the idle-before-agent_start interval.
 		rt.admitting += 1;
 		try {
 			({ sessionId } = await this.ensureSession(conv));
 			if (generation !== this.generation || this.omoStatus !== "ready") return;
+			const deadline = line ? performance.now() + (this.options.messageLine?.prepareMs ?? MESSAGE_PREPARE_LIMIT_MS) : null;
 			this.toolMigrationBeforeTurn(convId);
 			const reference = messageSeq ?? this.store.lastSeq(convId, "message.user");
 			// sendText and reconnect recovery can share admission; only one may cross the write boundary.
 			if (admitted && this.store.mainUserDispatched(convId, reference)) return;
 			const commandName = body.slice(1).split(" ", 1)[0];
 			nativeCommand = !authored && ((body === "." && images.length === 0) ||
-				(body.startsWith("/") && (await this.commands(convId)).some((command) => command.name === commandName)));
+				(body.startsWith("/") && (await this.within(this.commands(convId), deadline)).some((command) => command.name === commandName)));
 			skillCommand = nativeCommand && rt.clientInputIdentity && startsWithSkillCommand(body);
 			if (generation !== this.generation || this.omoStatus !== "ready" || rt.sessionId !== sessionId) return;
 			if (admitted && this.store.mainUserDispatched(convId, reference)) return;
@@ -3505,6 +3835,8 @@ export class Hub {
 				...(!authored ? { sessionTitlePrompt: body } : {}),
 				...(rt.clientInputIdentity ? { clientInputId: inputId } : {}),
 				...(originalReceipt ? { originalInput: originalReceipt } : {}),
+				// Only the owner's messages have a line; a notice, a registered agent's request or a recovery interrupts nothing.
+				...(line && rt.responseInterrupt ? { interruptResponse: true } : {}),
 			};
 			if (attached.images.length) params.images = attached.images;
 			// Mac documents and their read binding belong to the owner's own input only; authored peer inputs never carry them.
@@ -3515,7 +3847,7 @@ export class Hub {
 					try { Object.assign(params, this.options.documents.dispatchDocuments(convId, native)); }
 					catch (error) { if (!(error instanceof AttachmentStoreError)) throw error; }
 				}
-				if (incarnation && sessionId) await this.announceDocumentInput(sessionId, incarnation, inputId);
+				if (incarnation && sessionId) await this.within(this.announceDocumentInput(sessionId, incarnation, inputId), deadline);
 			}
 			if (authored) {
 				const lifecycle = this.collaboration;
@@ -3550,7 +3882,7 @@ export class Hub {
 			} else {
 				if ((!nativeCommand || skillCommand) && rt.clientInputIdentity) {
 					// The owner's own message never depends on collaboration capability: a refused bind only leaves the tools unbound.
-					try { await this.collaboration?.bind(convId, inputId); }
+					try { if (this.collaboration) await this.within(this.collaboration.bind(convId, inputId), deadline); }
 					catch (error) {
 						if (!(error instanceof CollaborationStoreError) && !(error instanceof OmoCommandError)) throw error;
 						this.collaboration?.retire(convId);
@@ -3559,7 +3891,7 @@ export class Hub {
 				} else this.collaboration?.retire(convId);
 				// The owner's own input lifts the Stop, a native command included (todo 17 F6/F7: the owner's command releases it the same way); its
 				// human original-input receipt is what makes it the owner's. Peer, artifact-read and recovery prompts carry none.
-				if (originalReceipt !== null && conv.agentId) await this.liftOwnerStop(convId, sessionId, reference);
+				if (originalReceipt !== null && conv.agentId) await this.within(this.liftOwnerStop(convId, sessionId, reference), deadline);
 				// Bug 714: the waits above can outlast the session (an update closes the old engine's main and the number changes).
 				// Nothing is recorded or sent for a session that is no longer this conversation's: the message stays undispatched,
 				// and recovery sends it once to the session that takes over.
@@ -3576,12 +3908,16 @@ export class Hub {
 			if (incarnation && input) this.options.documents?.bindings.setInput(convId, incarnation, inputId, input.seq);
 			if (admitted) this.store.appendEvent(convId, "main.user.dispatched", { message_seq: reference, input_seq: input?.seq });
 			const sent = this.requireOmo().command<{ disposition?: string }>("prompt", params);
+			const command = nativeCommand && !skillCommand;
+			if (input && !command) rt.unanswered.add(input);
+			if (input && sessionId !== null) line?.written({ input, sessionId, command });
 			if (collaboration) testCrashPoint("collaboration.input.rpc-written");
 			const receipt = await sent;
 			// Verifier F2: the owner pressed Stop while this prompt was on its way; the turn it started is stopped now that it exists.
 			if (rt.stopAdmissions.delete(releaseAdmission) && sessionId !== null && rt.sessionId === sessionId && receipt?.disposition !== "handled") {
 				await this.stopSession(convId, sessionId, "owner");
 			}
+			if (input) this.inputAnswered(convId, input); // Before the check of a queued one below, which leaves out what has no answer yet.
 			if (input && generation === this.generation && this.omoStatus === "ready" && rt.sessionId === sessionId) {
 				this.store.ackMainInput(input);
 				if (collaboration) {
@@ -3594,9 +3930,29 @@ export class Hub {
 			}
 			this.decisions?.refresh();
 		} catch (error) {
+			// Bug 720: nothing of this message ran, whatever became of the session meanwhile. It takes its place in the line again, under the
+			// same message and input id, and goes once the summary ended, or once the next engine has the session.
+			const again = goesAgain(error);
+			if (line && input && messageSeq !== undefined && this.omoStatus === "ready" && again !== null) {
+				this.emit(convId, "main.input.handled", { input_seq: input.seq, reason: again });
+				this.store.reopenMainUser(convId, messageSeq, again);
+				line.returned();
+				if (rt.stopAdmissions.delete(releaseAdmission)) rt.stopMessages.add(messageSeq); // A Stop pressed meanwhile is for its turn.
+				if (sessionId !== null) this.noteSummary(convId, sessionId);
+				return;
+			}
 			if (generation !== this.generation || this.omoStatus !== "ready") return;
 			// A retired session's late answer: retirement already closed its input, so it must not close or report it again.
 			const retired = sessionId !== null && rt.sessionId !== sessionId;
+			if (line && messageSeq !== undefined && !retired && error instanceof EngineAnswerTimeout) {
+				// Recorded as closed: recovery must not send it later, next to the copy the owner sends again.
+				this.store.appendEvent(convId, "main.user.dispatched", { message_seq: messageSeq, reason: "undelivered" });
+				line.undelivered();
+				this.emit(convId, "notice", { kind: "user-message-undelivered", message_seq: messageSeq, level: "warning",
+					message: say(HUB_TEXT.messageUndelivered, { text: (originalText || body).slice(0, 80) }) });
+				if (protectedPayload) throw new SecurityRuntimeError("dispatch_failed");
+				return;
+			}
 			// Bug 224: the engine refused this prompt before accepting it, so it never runs and must not hold the turn.
 			// Native commands ("." continues through a queued custom message) and unknown delivery stay open.
 			const refused = !retired && input !== null && (!nativeCommand || skillCommand) && error instanceof OmoCommandError &&
@@ -3634,9 +3990,12 @@ export class Hub {
 			}
 			if (error instanceof AgentSessionError) return; // The definition failure was already persisted and broadcast.
 			const message = errorMessage(error);
-			this.emit(convId, "error", refused ? { kind: "compaction-required", message: say(COMPACTION_REQUIRED_MESSAGE) } : this.turnError(message));
+			const notOpened = error instanceof OmoCommandError && error.command === "open_session" && sessionPathRetryMs(error) !== null;
+			this.emit(convId, "error", refused ? { kind: "compaction-required", message: say(COMPACTION_REQUIRED_MESSAGE) }
+				: notOpened ? { message: say(HUB_TEXT.notOpened) } : this.turnError(message));
 		} finally {
 			releaseAdmission();
+			if (input) this.inputAnswered(convId, input);
 			// An owner input that superseded a peer execution ended that request and queued its requester's reply.
 			if (!authored) { void this.dispatchCollaboration(convId); this.wakeCollaborationReplies(); }
 		}
@@ -3647,9 +4006,35 @@ export class Hub {
 	 * sign-in-again.js) ends with a terminal command; the chat shows where to sign in instead, with the re-login action.
 	 */
 	private turnError(message: string): { message: string; kind?: "continuity-protected" | "sign-in-required"; action?: "login" } {
+		if (message.includes(INSTRUCTIONS_MISSING)) return { message: say(HUB_TEXT.instructionsMissing) };
+		if (message.includes(SUMMARY_DAMAGED)) return { message: say(HUB_TEXT.summaryDamaged) };
 		if (!message.includes(ENGINE_SIGN_IN_ERROR)) return this.continuityError(message);
 		this.refreshAttention();
 		return { kind: "sign-in-required", action: "login", message: say(HUB_TEXT.signInAgain) };
+	}
+
+	/**
+	 * Work 0d5f1d7d: one error notice in `conv` per broken settings file and chat (`key`). A tool call that ran proves the
+	 * engine loaded its settings again, so a later break of the same file is told again. Other refusals tell nothing.
+	 */
+	private settingsRefusal(key: string, conv: string, event: OmoEvent, work?: string): void {
+		if (!event.isError) {
+			this.settingsRefused.delete(key);
+			return;
+		}
+		const told = this.settingsRefused.get(key) ?? new Set<string>();
+		for (const file of settingsRefusalFiles(event.result)) {
+			if (told.has(file)) continue;
+			told.add(file);
+			const message = work === undefined ? say(HUB_TEXT.settingsRefused, { file }) : say(HUB_TEXT.workSettingsRefused, { file, work });
+			this.emit(conv, "notice", { kind: "settings-refused", level: "error", message });
+		}
+		if (told.size > 0) this.settingsRefused.set(key, told);
+	}
+
+	/** Work 0d5f1d7d: a work session's event (main.ts onWorkEvent); its settings refusal is told in the owner's chat. */
+	workToolResult(work: { readonly id: string; readonly ownerConv: string; readonly title: string }, event: OmoEvent): void {
+		if (event.type === "tool_execution_end") this.settingsRefusal(`work:${work.id}`, work.ownerConv, event, work.title);
 	}
 
 	private continuityError(message: string): { message: string; kind?: "continuity-protected" } {
@@ -3684,6 +4069,7 @@ export class Hub {
 		// Verifier F2: a turn whose input is durable but whose agent_start the Hub has not handled yet is running in the engine, and a
 		// prompt still on its way starts one; both are stopped, never skipped as idle.
 		const inFlight = [...rt.promptAdmissions];
+		if (this.lines.has(convId) || rt.wakeStarting !== null) for (const waiting of this.store.pendingMainUsers(convId)) rt.stopMessages.add(waiting.seq);
 		// Operator decision q1 (one Stop state): an agent's Stop stands until the owner's next message. The durable marker names the
 		// owner's last message, so the next one lifts it; peer and artifact-read inputs for the agent wait (queued) while it stands.
 		const agent = Boolean(this.store.getConversation(convId)?.agentId);
@@ -3990,6 +4376,7 @@ export class Hub {
 				}
 				rt.run++;
 				rt.running = true;
+				this.endWakeStart(conv, rt.wakeStarting);
 				this.publishActivity(conv);
 				this.startMainTurn(conv);
 				if (this.engineStartedLockedAgentTurn(conv)) void this.stopLockedAgentTurn(conv, sessionId);
@@ -4091,9 +4478,12 @@ export class Hub {
 					status: event.isError ? "failed" : "completed",
 					output: output.slice(0, 2000),
 				});
+				this.settingsRefusal(conv, conv, event);
 				return;
 			}
 			case "compaction_start": {
+				// During a run the engine queues messages behind its summary; otherwise it refuses them (bug 720).
+				if (blockingCompaction(event) && !rt.running) this.noteSummary(conv, sessionId);
 				if (!blockingCompaction(event) || this.compactionSeen(conv, event, false)) return;
 				const requestId = typeof event.requestId === "string" ? event.requestId : undefined;
 				this.emit(conv, "session.compaction", { status: "running", requestId, ...(event.reason === "manual" ? { reason: "manual" } : {}) });
@@ -4102,6 +4492,7 @@ export class Hub {
 				return;
 			}
 			case "compaction_end": {
+				if (blockingCompaction(event)) this.endSummary(conv);
 				if (!blockingCompaction(event) || this.compactionSeen(conv, event, true)) return;
 				const requestId = typeof event.requestId === "string" ? event.requestId : undefined;
 				const outcome = compactionOutcome(event);
@@ -4182,8 +4573,9 @@ export class Hub {
 				this.collaboration?.retire(conv);
 				this.collaborationIncarnations.delete(conv);
 				this.sessionToConv.delete(sessionId);
-				this.releaseScopedUiOwner(owner);
+				this.releaseScopedUiOwner(owner, event.type === "session_parked" || event.reason === "handoff_parked");
 				rt.sessionId = null;
+				this.endAnswerWaits(conv);
 				rt.modelOrigin = { source: "unknown", dedicated: null };
 				rt.durableId = null;
 				rt.statsTurnId = null;
@@ -4194,6 +4586,7 @@ export class Hub {
 				rt.wake?.release?.();
 				rt.wake = null;
 				rt.notified.clear();
+				this.endSummary(conv); // Nobody summarizes a session that is gone, so a refused message goes to the next one now.
 				return;
 			default:
 				return;
@@ -4540,10 +4933,13 @@ export class Hub {
 		return this.omoStatus === "ready" && current?.sessionId === owner.sessionId && current.sessionPath === owner.sessionPath && current.conv === owner.conv;
 	}
 
-	releaseScopedUiOwner(owner: ScopedUiOwner): void {
+	/** `moved`: the session goes on in another engine (bug 704). */
+	releaseScopedUiOwner(owner: ScopedUiOwner, moved = false): void {
 		const current = this.uiOwners.get(owner.scope);
 		if (!current || current.sessionId !== owner.sessionId || current.sessionPath !== owner.sessionPath) return;
-		this.decisions?.release(owner);
+		for (const decision of this.decisions?.release(owner, moved) ?? []) {
+			this.dialogs.cancel(scopedActionId(decision.scope, decision.sourceRequestId), say(PERMISSION_WITHDRAWN));
+		}
 		this.uiOwners.delete(owner.scope);
 		if (this.uiSessionScopes.get(owner.sessionId) === owner.scope) this.uiSessionScopes.delete(owner.sessionId);
 	}
@@ -4980,7 +5376,7 @@ export class Hub {
 		const fileLevel = conv.id === "main" ? sessionFileThinkingLevel(sessionPath) : null;
 		const opened = this.requireOmo().command<{ sessionId: string; attached?: boolean; state?: {
 			isStreaming?: boolean; pendingQuestions?: ScopedQuestionFrame[];
-			clientInputIdentity?: boolean; atomicQueuedResume?: boolean;
+			clientInputIdentity?: boolean; atomicQueuedResume?: boolean; responseInterrupt?: boolean;
 			autoCompactionEnabled?: boolean; sessionId?: string;
 			messageCount?: number; model?: OmoModel | null; pendingModelSwitch?: { provider: string; id: string } | null;
 		} }>("open_session", {
@@ -5116,6 +5512,7 @@ export class Hub {
 				rt.clientInputIdentity = data.state?.clientInputIdentity === true;
 				rt.originalInputProtection = originalInputProtected(data.state);
 				rt.atomicQueuedResume = data.state?.atomicQueuedResume === true;
+				rt.responseInterrupt = data.state?.responseInterrupt === true;
 				this.sessionToConv.set(data.sessionId, conv.id);
 				if (conv.threadId !== sessionPath) {
 					this.store.setThread(conv.id, sessionPath);
@@ -5231,7 +5628,7 @@ export class Hub {
 		let rt = this.runtime.get(conv);
 		if (!rt) {
 			rt = {
-				sessionId: null, opening: null, running: false, run: 0, rotating: false, admitting: 0, clientInputIdentity: false, originalInputProtection: false, atomicQueuedResume: false, durableId: null,
+				sessionId: null, summary: null, summaryEndedAt: 0, wakeStarting: null, unanswered: new Set(), resumeHeld: false, lineWait: null, stopMessages: new Set(), opening: null, running: false, run: 0, rotating: false, admitting: 0, clientInputIdentity: false, originalInputProtection: false, atomicQueuedResume: false, responseInterrupt: false, durableId: null,
 				modelOrigin: { source: "unknown", dedicated: null },
 				waking: null, wake: null, notified: new Set(), promptAdmissions: new Set(), stopAdmissions: new Set(),
 				itemId: null, itemText: "", statsTurnId: null, statsMessageIndex: 0,
@@ -5374,6 +5771,13 @@ export class Hub {
 
 	private nextId(prefix: string): string {
 		return `${prefix}${Date.now().toString(36)}${(this.counter++).toString(36)}`;
+	}
+
+	/** Bug 704: opens (or attaches to) main without a message, for the update's move and check; null before its first conversation file. */
+	async openMain(): Promise<string | null> {
+		await this.rt("main").rotationDone;
+		const main = this.store.getConversation("main");
+		return main?.threadId ? (await this.ensureSession(main)).sessionId : null;
 	}
 
 	/** Improvement 77: one line in main about the update handoff (deadline moved, old generation ended). */

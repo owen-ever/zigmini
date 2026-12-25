@@ -1,0 +1,243 @@
+$ bun host/heavy-slot.ts run mutation --clean-env -- env "ZGW_MUTATION_COUNT=64" "ZGW_MUTATION_EVIDENCE_DIR=/tmp/zgw-752-tools/mutation-evidence" bun test test/unit/mutation-emitted.test.ts test/unit/mutation-enumerate.test.ts test/mutation/mutation-emitted.test.ts test/mutation/mutation-enumerate.test.ts
+헤비슬롯 대기: mutation 17번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 16번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 16번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 16번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 16번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 16번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 16번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 16번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 16번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 16번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 16번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 16번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 16번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 16번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 16번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 16번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 16번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 16번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 16번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 15번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 13번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 13번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 13번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 13번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 13번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 13번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 10번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 10번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 10번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 10번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 10번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 5번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 5번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+bun test v1.4.2 (744846f84)
+
+test/unit/mutation-enumerate.test.ts:
+(pass) bug 607 mutant candidate guard: a repeated line gets its own mutants; the first keeps the old id, comments and unbalanced lines give none [0.80ms]
+(pass) bug 607 mutant candidate guard: a line seen again through an overlapping region counts once [0.20ms]
+(pass) bug 607 mutant candidate guard: copies are numbered per file across regions in enumeration order [0.36ms]
+MUTATION_ID_FILTER pattern=#copy\d+$ kept=2 of=5
+MUTATION_ID_FILTER pattern=#copy\d+$ kept=2 of=5
+MUTATION_ID_FILTER pattern=^a#x$ kept=1 of=5
+(pass) bug 607 mutant candidate guard: ZGW_MUTATION_ID returns every candidate with a matching string id, whatever the count [0.20ms]
+(pass) bug 607 mutant candidate guard: without ZGW_MUTATION_ID the sample keeps count candidates and slices cover all once [0.08ms]
+(pass) bug 607 mutant candidate guard: in the anchors-only mode an own operator without a match is an error, a shared one is not [0.48ms]
+(pass) bug 607 mutant candidate guard: a mutant that changes only a type or a comment is no candidate, one beside it on the same line is [0.75ms]
+(pass) bug 607 mutant candidate guard: a repeated line's mutant changes that line only [0.10ms]
+
+test/unit/mutation-emitted.test.ts:
+(pass) bug 773 emitted code guard: a script is unchanged only when its JavaScript is [0.37ms]
+(pass) bug 773 emitted code guard: code that cannot be read as a script and any other file are never called unchanged [0.12ms]
+(pass) bug 773 emitted code guard: an engine patch is compared by the file it makes on top of the patches before it [2.83ms]
+(pass) bug 773 emitted code guard: without the engine source, and for a patch of another place, every mutant stays [2.63ms]
+
+test/mutation/mutation-enumerate.test.ts:
+MUTATION_SEED seed=2005867222 sample=29 candidates=29 excluded=0
+MUTATION_CONTROL ms=68 limit=10000 base=10000
+MUTANT {"id":"test/fixtures/mutation.ts#statement-deletion#0#return matched === null ? pool.slice(0, count) : pool;","file":"test/fixtures/mutation.ts","line":264,"operator":"statement-deletion","before":"\treturn matched === null ? pool.slice(0, count) : pool;","after":"","killedBy":"ZGW_MUTATION_ID returns every candidate with a matching string id, whatever the count: undefined is not an object (evaluating 'm.sampleMutants(SAMPLING_CANDIDATES, 11, count).map')","verdict":"killed","ms":64}
+MUTANT {"id":"test/fixtures/mutation.ts#logical-flip#0#if (!code || code.startsWith(\"//\") || code.startsWith(\"*\") || code.startsWith(\"/*\")) continue;","file":"test/fixtures/mutation.ts","line":142,"operator":"logical-flip","before":"\t\t\tif (!code || code.startsWith(\"//\") || code.startsWith(\"*\") || code.startsWith(\"/*\")) continue;","after":"\t\t\tif (!code && code.startsWith(\"//\") || code.startsWith(\"*\") || code.startsWith(\"/*\")) continue;","killedBy":"a repeated line gets its own mutants; the first keeps the old id, comments and unbalanced lines give none: Expected values to be strictly deep-equal:","verdict":"killed","ms":90}
+MUTANT {"id":"test/fixtures/mutation.ts#equality-flip#0#return typeof id === \"string\" && matcher.test(id);","file":"test/fixtures/mutation.ts","line":241,"operator":"equality-flip","before":"\t\treturn typeof id === \"string\" && matcher.test(id);","after":"\t\treturn typeof id !== \"string\" && matcher.test(id);","killedBy":"ZGW_MUTATION_ID returns every candidate with a matching string id, whatever the count: Expected values to be strictly deep-equal:","verdict":"killed","ms":65}
+MUTANT {"id":"test/fixtures/mutation.ts#negation-removal#0#if (!code || code.startsWith(\"//\") || code.startsWith(\"*\") || code.startsWith(\"/*\")) continue;","file":"test/fixtures/mutation.ts","line":142,"operator":"negation-removal","before":"\t\t\tif (!code || code.startsWith(\"//\") || code.startsWith(\"*\") || code.startsWith(\"/*\")) continue;","after":"\t\t\tif (code || code.startsWith(\"//\") || code.startsWith(\"*\") || code.startsWith(\"/*\")) continue;","killedBy":"a repeated line gets its own mutants; the first keeps the old id, comments and unbalanced lines give none: Expected values to be strictly deep-equal:","verdict":"killed","ms":61}
+MUTANT {"id":"test/fixtures/mutation.ts#equality-flip#0#if (after === before || seen.has(id)) return;","file":"test/fixtures/mutation.ts","line":150,"operator":"equality-flip","before":"\t\t\t\tif (after === before || seen.has(id)) return;","after":"\t\t\t\tif (after !== before || seen.has(id)) return;","killedBy":"a repeated line gets its own mutants; the first keeps the old id, comments and unbalanced lines give none: Expected values to be strictly deep-equal:","verdict":"killed","ms":68}
+MUTANT {"id":"test/fixtures/mutation.ts#logical-flip#0#if (DELETABLE.test(code) && balanced(code)) add(\"statement-deletion\", 0, \"\");","file":"test/fixtures/mutation.ts","line":161,"operator":"logical-flip","before":"\t\t\tif (DELETABLE.test(code) && balanced(code)) add(\"statement-deletion\", 0, \"\");","after":"\t\t\tif (DELETABLE.test(code) || balanced(code)) add(\"statement-deletion\", 0, \"\");","killedBy":"a repeated line gets its own mutants; the first keeps the old id, comments and unbalanced lines give none: Expected values to be strictly deep-equal:","verdict":"killed","ms":65}
+MUTANT {"id":"test/fixtures/mutation.ts#equality-flip#0#return matched === null ? pool.slice(0, count) : pool;","file":"test/fixtures/mutation.ts","line":264,"operator":"equality-flip","before":"\treturn matched === null ? pool.slice(0, count) : pool;","after":"\treturn matched !== null ? pool.slice(0, count) : pool;","killedBy":"ZGW_MUTATION_ID returns every candidate with a matching string id, whatever the count: Expected values to be strictly deep-equal:","verdict":"killed","ms":66}
+MUTANT {"id":"test/fixtures/mutation.ts#statement-deletion#0#return kept;","file":"test/fixtures/mutation.ts","line":244,"operator":"statement-deletion","before":"\treturn kept;","after":"","killedBy":"ZGW_MUTATION_ID returns every candidate with a matching string id, whatever the count: Expected values to be strictly deep-equal:","verdict":"killed","ms":66}
+MUTANT {"id":"test/fixtures/mutation.ts#equality-flip#0#if (slice) return pool.filter((_, index) => index % Number(slice[2]) === Number(slice[1]) - 1);","file":"test/fixtures/mutation.ts","line":263,"operator":"equality-flip","before":"\tif (slice) return pool.filter((_, index) => index % Number(slice[2]) === Number(slice[1]) - 1);","after":"\tif (slice) return pool.filter((_, index) => index % Number(slice[2]) !== Number(slice[1]) - 1);","killedBy":"without ZGW_MUTATION_ID the sample keeps count candidates and slices cover all once: Expected values to be strictly deep-equal:","verdict":"killed","ms":65}
+MUTANT {"id":"test/fixtures/mutation.ts#equality-flip#2#if (process.env[ANCHORS_ONLY] !== undefined) requireOperators(extra.filter((operator) => operator !== RELATIONAL_FLIP && operator !== NUMBER_SHIFT), running);","file":"test/fixtures/mutation.ts","line":171,"operator":"equality-flip","before":"\tif (process.env[ANCHORS_ONLY] !== undefined) requireOperators(extra.filter((operator) => operator !== RELATIONAL_FLIP && operator !== NUMBER_SHIFT), running);","after":"\tif (process.env[ANCHORS_ONLY] !== undefined) requireOperators(extra.filter((operator) => operator !== RELATIONAL_FLIP && operator === NUMBER_SHIFT), running);","killedBy":"in the anchors-only mode an own operator without a match is an error, a shared one is not: Expected values to be strictly deep-equal:","verdict":"killed","ms":67}
+MUTANT {"id":"test/fixtures/mutation.ts#negation-removal#0#if (!pattern) return null;","file":"test/fixtures/mutation.ts","line":237,"operator":"negation-removal","before":"\tif (!pattern) return null;","after":"\tif (pattern) return null;","killedBy":"ZGW_MUTATION_ID returns every candidate with a matching string id, whatever the count: Expected values to be strictly deep-equal:","verdict":"killed","ms":68}
+MUTANT {"id":"test/fixtures/mutation.ts#equality-flip#0#if (process.env[ANCHORS_ONLY] !== undefined) requireOperators(extra.filter((operator) => operator !== RELATIONAL_FLIP && operator !== NUMBER_SHIFT), running);","file":"test/fixtures/mutation.ts","line":171,"operator":"equality-flip","before":"\tif (process.env[ANCHORS_ONLY] !== undefined) requireOperators(extra.filter((operator) => operator !== RELATIONAL_FLIP && operator !== NUMBER_SHIFT), running);","after":"\tif (process.env[ANCHORS_ONLY] === undefined) requireOperators(extra.filter((operator) => operator !== RELATIONAL_FLIP && operator !== NUMBER_SHIFT), running);","killedBy":"in the anchors-only mode an own operator without a match is an error, a shared one is not: mutation_operator_without_target:gone,other","verdict":"killed","ms":65}
+MUTANT {"id":"test/fixtures/mutation.ts#negation-removal#0#const idle = operators.filter(({ name }) => !mutants.some(({ operator }) => operator === name)).map(({ name }) => name);","file":"test/fixtures/mutation.ts","line":214,"operator":"negation-removal","before":"\tconst idle = operators.filter(({ name }) => !mutants.some(({ operator }) => operator === name)).map(({ name }) => name);","after":"\tconst idle = operators.filter(({ name }) => mutants.some(({ operator }) => operator === name)).map(({ name }) => name);","killedBy":"in the anchors-only mode an own operator without a match is an error, a shared one is not: Expected values to be strictly deep-equal:","verdict":"killed","ms":67}
+MUTANT {"id":"test/fixtures/mutation.ts#equality-flip#0#const idle = operators.filter(({ name }) => !mutants.some(({ operator }) => operator === name)).map(({ name }) => name);","file":"test/fixtures/mutation.ts","line":214,"operator":"equality-flip","before":"\tconst idle = operators.filter(({ name }) => !mutants.some(({ operator }) => operator === name)).map(({ name }) => name);","after":"\tconst idle = operators.filter(({ name }) => !mutants.some(({ operator }) => operator !== name)).map(({ name }) => name);","killedBy":"in the anchors-only mode an own operator without a match is an error, a shared one is not: Missing expected exception.","verdict":"killed","ms":67}
+MUTANT {"id":"test/fixtures/mutation.ts#statement-deletion#0#if (slice) return pool.filter((_, index) => index % Number(slice[2]) === Number(slice[1]) - 1);","file":"test/fixtures/mutation.ts","line":263,"operator":"statement-deletion","before":"\tif (slice) return pool.filter((_, index) => index % Number(slice[2]) === Number(slice[1]) - 1);","after":"","killedBy":"without ZGW_MUTATION_ID the sample keeps count candidates and slices cover all once: Expected values to be strictly deep-equal:","verdict":"killed","ms":67}
+MUTANT {"id":"test/fixtures/mutation.ts#negation-removal#0#const running = mutants.filter(({ file, line, after }) => !same.get(file)!(line, after));","file":"test/fixtures/mutation.ts","line":170,"operator":"negation-removal","before":"\tconst running = mutants.filter(({ file, line, after }) => !same.get(file)!(line, after));","after":"\tconst running = mutants.filter(({ file, line, after }) => same.get(file)!(line, after));","killedBy":"a repeated line gets its own mutants; the first keeps the old id, comments and unbalanced lines give none: Expected values to be strictly deep-equal:","verdict":"killed","ms":66}
+MUTANT {"id":"test/fixtures/mutation.ts#return-change#0#if (!pattern) return null;","file":"test/fixtures/mutation.ts","line":237,"operator":"return-change","before":"\tif (!pattern) return null;","after":"\tif (!pattern) return \"context_changed\";","killedBy":"without ZGW_MUTATION_ID the sample keeps count candidates and slices cover all once: Expected values to be strictly deep-equal:","verdict":"killed","ms":66}
+MUTANT {"id":"test/fixtures/mutation.ts#logical-flip#1#if (!code || code.startsWith(\"//\") || code.startsWith(\"*\") || code.startsWith(\"/*\")) continue;","file":"test/fixtures/mutation.ts","line":142,"operator":"logical-flip","before":"\t\t\tif (!code || code.startsWith(\"//\") || code.startsWith(\"*\") || code.startsWith(\"/*\")) continue;","after":"\t\t\tif (!code || code.startsWith(\"//\") && code.startsWith(\"*\") || code.startsWith(\"/*\")) continue;","killedBy":"a repeated line gets its own mutants; the first keeps the old id, comments and unbalanced lines give none: Expected values to be strictly deep-equal:","verdict":"killed","ms":62}
+MUTANT {"id":"test/fixtures/mutation.ts#logical-flip#0#if (after === before || seen.has(id)) return;","file":"test/fixtures/mutation.ts","line":150,"operator":"logical-flip","before":"\t\t\t\tif (after === before || seen.has(id)) return;","after":"\t\t\t\tif (after === before && seen.has(id)) return;","killedBy":"a line seen again through an overlapping region counts once: Expected values to be strictly deep-equal:","verdict":"killed","ms":62}
+MUTANT {"id":"test/fixtures/mutation.ts#negation-removal#0#if (!sameContent.includes(line)) sameContent.push(line);","file":"test/fixtures/mutation.ts","line":144,"operator":"negation-removal","before":"\t\t\tif (!sameContent.includes(line)) sameContent.push(line);","after":"\t\t\tif (sameContent.includes(line)) sameContent.push(line);","killedBy":"a repeated line gets its own mutants; the first keeps the old id, comments and unbalanced lines give none: Expected values to be strictly deep-equal:","verdict":"killed","ms":62}
+MUTANT {"id":"test/fixtures/mutation.ts#logical-flip#0#return typeof id === \"string\" && matcher.test(id);","file":"test/fixtures/mutation.ts","line":241,"operator":"logical-flip","before":"\t\treturn typeof id === \"string\" && matcher.test(id);","after":"\t\treturn typeof id === \"string\" || matcher.test(id);","killedBy":"ZGW_MUTATION_ID returns every candidate with a matching string id, whatever the count: Expected values to be strictly deep-equal:","verdict":"killed","ms":64}
+MUTANT {"id":"test/fixtures/mutation.ts#logical-flip#0#if (process.env[ANCHORS_ONLY] !== undefined) requireOperators(extra.filter((operator) => operator !== RELATIONAL_FLIP && operator !== NUMBER_SHIFT), running);","file":"test/fixtures/mutation.ts","line":171,"operator":"logical-flip","before":"\tif (process.env[ANCHORS_ONLY] !== undefined) requireOperators(extra.filter((operator) => operator !== RELATIONAL_FLIP && operator !== NUMBER_SHIFT), running);","after":"\tif (process.env[ANCHORS_ONLY] !== undefined) requireOperators(extra.filter((operator) => operator !== RELATIONAL_FLIP || operator !== NUMBER_SHIFT), running);","killedBy":"in the anchors-only mode an own operator without a match is an error, a shared one is not: Expected values to be strictly deep-equal:","verdict":"killed","ms":72}
+MUTANT {"id":"test/fixtures/mutation.ts#equality-flip#1#if (process.env[ANCHORS_ONLY] !== undefined) requireOperators(extra.filter((operator) => operator !== RELATIONAL_FLIP && operator !== NUMBER_SHIFT), running);","file":"test/fixtures/mutation.ts","line":171,"operator":"equality-flip","before":"\tif (process.env[ANCHORS_ONLY] !== undefined) requireOperators(extra.filter((operator) => operator !== RELATIONAL_FLIP && operator !== NUMBER_SHIFT), running);","after":"\tif (process.env[ANCHORS_ONLY] !== undefined) requireOperators(extra.filter((operator) => operator === RELATIONAL_FLIP && operator !== NUMBER_SHIFT), running);","killedBy":"in the anchors-only mode an own operator without a match is an error, a shared one is not: Expected values to be strictly deep-equal:","verdict":"killed","ms":65}
+MUTANT {"id":"test/fixtures/mutation.ts#statement-deletion#0#if (!pattern) return null;","file":"test/fixtures/mutation.ts","line":237,"operator":"statement-deletion","before":"\tif (!pattern) return null;","after":"","killedBy":"without ZGW_MUTATION_ID the sample keeps count candidates and slices cover all once: Expected values to be strictly deep-equal:","verdict":"killed","ms":65}
+MUTANT {"id":"test/fixtures/mutation.ts#statement-deletion#0#if (idle.length > 0) throw new Error(`mutation_operator_without_target:${idle.join(\",\")}`);","file":"test/fixtures/mutation.ts","line":215,"operator":"statement-deletion","before":"\tif (idle.length > 0) throw new Error(`mutation_operator_without_target:${idle.join(\",\")}`);","after":"","killedBy":"in the anchors-only mode an own operator without a match is an error, a shared one is not: Missing expected exception.","verdict":"killed","ms":62}
+MUTANT {"id":"test/fixtures/mutation.ts#equality-flip#0#const suffix = copy === 0 ? \"\" : `#copy${copy + 1}`;","file":"test/fixtures/mutation.ts","line":147,"operator":"equality-flip","before":"\t\t\tconst suffix = copy === 0 ? \"\" : `#copy${copy + 1}`;","after":"\t\t\tconst suffix = copy !== 0 ? \"\" : `#copy${copy + 1}`;","killedBy":"a repeated line gets its own mutants; the first keeps the old id, comments and unbalanced lines give none: Expected values to be strictly deep-equal:","verdict":"killed","ms":62}
+MUTANT {"id":"test/fixtures/mutation.ts#statement-deletion#0#return typeof id === \"string\" && matcher.test(id);","file":"test/fixtures/mutation.ts","line":241,"operator":"statement-deletion","before":"\t\treturn typeof id === \"string\" && matcher.test(id);","after":"","killedBy":"ZGW_MUTATION_ID returns every candidate with a matching string id, whatever the count: Expected values to be strictly deep-equal:","verdict":"killed","ms":62}
+MUTANT {"id":"test/fixtures/mutation.ts#statement-deletion#0#return running;","file":"test/fixtures/mutation.ts","line":172,"operator":"statement-deletion","before":"\treturn running;","after":"","killedBy":"a repeated line gets its own mutants; the first keeps the old id, comments and unbalanced lines give none: undefined is not an object (evaluating 'm.enumerateMutants(regions).map')","verdict":"killed","ms":61}
+MUTANT {"id":"test/fixtures/mutation.ts#logical-flip#2#if (!code || code.startsWith(\"//\") || code.startsWith(\"*\") || code.startsWith(\"/*\")) continue;","file":"test/fixtures/mutation.ts","line":142,"operator":"logical-flip","before":"\t\t\tif (!code || code.startsWith(\"//\") || code.startsWith(\"*\") || code.startsWith(\"/*\")) continue;","after":"\t\t\tif (!code || code.startsWith(\"//\") || code.startsWith(\"*\") && code.startsWith(\"/*\")) continue;","killedBy":"a repeated line gets its own mutants; the first keeps the old id, comments and unbalanced lines give none: Expected values to be strictly deep-equal:","verdict":"killed","ms":61}
+MUTATION_RESULT seed=2005867222 killed=29/29 ms=3579
+(pass) bug 607 mutant candidate guards kill bounded seeded code mutants [3586.76ms]
+
+test/mutation/mutation-emitted.test.ts:
+MUTATION_SEED seed=2006051539 sample=27 candidates=27 excluded=0
+MUTATION_CONTROL ms=59 limit=10000 base=10000
+MUTANT {"id":"test/fixtures/mutation-emitted.ts#logical-flip#1#return after === body || (after !== undefined && emitted.get(path) !== null && javascript(path, after) === emitted.get(path));","file":"test/fixtures/mutation-emitted.ts","line":58,"operator":"logical-flip","before":"\t\t\treturn after === body || (after !== undefined && emitted.get(path) !== null && javascript(path, after) === emitted.get(path));","after":"\t\t\treturn after === body || (after !== undefined || emitted.get(path) !== null && javascript(path, after) === emitted.get(path));","killedBy":"a script is unchanged only when its JavaScript is: Expected values to be strictly deep-equal:","verdict":"killed","ms":54}
+MUTANT {"id":"test/fixtures/mutation-emitted.ts#return-change#0#if (!existsSync(upstream)) return null;","file":"test/fixtures/mutation-emitted.ts","line":29,"operator":"return-change","before":"\tif (!existsSync(upstream)) return null;","after":"\tif (!existsSync(upstream)) return \"context_changed\";","killedBy":"without the engine source, and for a patch of another place, every mutant stays: make is not a function. (In 'make(text)', 'make' is \"context_changed\")","verdict":"killed","ms":58}
+MUTANT {"id":"test/fixtures/mutation-emitted.ts#statement-deletion#0#if (repo === undefined) return null;","file":"test/fixtures/mutation-emitted.ts","line":27,"operator":"statement-deletion","before":"\tif (repo === undefined) return null;","after":"","killedBy":"without the engine source, and for a patch of another place, every mutant stays: The \"paths[1]\" property must be of type string, got undefined","verdict":"killed","ms":57}
+MUTANT {"id":"test/fixtures/mutation-emitted.ts#statement-deletion#0#return false;","file":"test/fixtures/mutation-emitted.ts","line":54,"operator":"statement-deletion","before":"\t\t\treturn false;","after":"","killedBy":"an engine patch is compared by the file it makes on top of the patches before it: undefined is not an object (evaluating 'texts.get')","verdict":"killed","ms":56}
+MUTANT {"id":"test/fixtures/mutation-emitted.ts#statement-deletion#0#return after === body || (after !== undefined && emitted.get(path) !== null && javascript(path, after) === emitted.get(path));","file":"test/fixtures/mutation-emitted.ts","line":58,"operator":"statement-deletion","before":"\t\t\treturn after === body || (after !== undefined && emitted.get(path) !== null && javascript(path, after) === emitted.get(path));","after":"","killedBy":"a script is unchanged only when its JavaScript is: Expected values to be strictly deep-equal:","verdict":"killed","ms":55}
+MUTANT {"id":"test/fixtures/mutation-emitted.ts#equality-flip#0#if (repo === undefined) return null;","file":"test/fixtures/mutation-emitted.ts","line":27,"operator":"equality-flip","before":"\tif (repo === undefined) return null;","after":"\tif (repo !== undefined) return null;","killedBy":"an engine patch is compared by the file it makes on top of the patches before it: Expected values to be strictly deep-equal:","verdict":"killed","ms":56}
+MUTANT {"id":"test/fixtures/mutation-emitted.ts#statement-deletion#0#return null;","file":"test/fixtures/mutation-emitted.ts","line":18,"operator":"statement-deletion","before":"\t\treturn null;","after":"","killedBy":"code that cannot be read as a script and any other file are never called unchanged: Expected values to be strictly deep-equal:","verdict":"killed","ms":55}
+MUTANT {"id":"test/fixtures/mutation-emitted.ts#return-change#0#if (repo === undefined) return null;","file":"test/fixtures/mutation-emitted.ts","line":27,"operator":"return-change","before":"\tif (repo === undefined) return null;","after":"\tif (repo === undefined) return \"context_changed\";","killedBy":"without the engine source, and for a patch of another place, every mutant stays: make is not a function. (In 'make(text)', 'make' is \"context_changed\")","verdict":"killed","ms":62}
+MUTANT {"id":"test/fixtures/mutation-emitted.ts#equality-flip#0#if (loader === undefined) return null;","file":"test/fixtures/mutation-emitted.ts","line":14,"operator":"equality-flip","before":"\tif (loader === undefined) return null;","after":"\tif (loader !== undefined) return null;","killedBy":"a script is unchanged only when its JavaScript is: Expected values to be strictly deep-equal:","verdict":"killed","ms":58}
+MUTANT {"id":"test/fixtures/mutation-emitted.ts#return-change#0#return null;","file":"test/fixtures/mutation-emitted.ts","line":18,"operator":"return-change","before":"\t\treturn null;","after":"\t\treturn \"context_changed\";","killedBy":"code that cannot be read as a script and any other file are never called unchanged: Expected values to be strictly deep-equal:","verdict":"killed","ms":54}
+MUTANT {"id":"test/fixtures/mutation-emitted.ts#statement-deletion#0#return (patch) => applyPatch(patch, read);","file":"test/fixtures/mutation-emitted.ts","line":37,"operator":"statement-deletion","before":"\treturn (patch) => applyPatch(patch, read);","after":"","killedBy":"an engine patch is compared by the file it makes on top of the patches before it: make is not a function. (In 'make(text)', 'make' is undefined)","verdict":"killed","ms":56}
+MUTANT {"id":"test/fixtures/mutation-emitted.ts#statement-deletion#0#return new Bun.Transpiler({ loader }).transformSync(text);","file":"test/fixtures/mutation-emitted.ts","line":16,"operator":"statement-deletion","before":"\t\treturn new Bun.Transpiler({ loader }).transformSync(text);","after":"","killedBy":"a script is unchanged only when its JavaScript is: Expected values to be strictly deep-equal:","verdict":"killed","ms":54}
+MUTANT {"id":"test/fixtures/mutation-emitted.ts#negation-removal#0#if (!existsSync(upstream)) return null;","file":"test/fixtures/mutation-emitted.ts","line":29,"operator":"negation-removal","before":"\tif (!existsSync(upstream)) return null;","after":"\tif (existsSync(upstream)) return null;","killedBy":"an engine patch is compared by the file it makes on top of the patches before it: Expected values to be strictly deep-equal:","verdict":"killed","ms":59}
+MUTANT {"id":"test/fixtures/mutation-emitted.ts#statement-deletion#0#if (make === null) return () => false;","file":"test/fixtures/mutation-emitted.ts","line":46,"operator":"statement-deletion","before":"\tif (make === null) return () => false;","after":"","killedBy":"without the engine source, and for a patch of another place, every mutant stays: make is not a function. (In 'make(text)', 'make' is null)","verdict":"killed","ms":57}
+MUTANT {"id":"test/fixtures/mutation-emitted.ts#equality-flip#1#return after === body || (after !== undefined && emitted.get(path) !== null && javascript(path, after) === emitted.get(path));","file":"test/fixtures/mutation-emitted.ts","line":58,"operator":"equality-flip","before":"\t\t\treturn after === body || (after !== undefined && emitted.get(path) !== null && javascript(path, after) === emitted.get(path));","after":"\t\t\treturn after === body || (after === undefined && emitted.get(path) !== null && javascript(path, after) === emitted.get(path));","killedBy":"a script is unchanged only when its JavaScript is: Expected values to be strictly deep-equal:","verdict":"killed","ms":53}
+MUTANT {"id":"test/fixtures/mutation-emitted.ts#return-change#0#if (loader === undefined) return null;","file":"test/fixtures/mutation-emitted.ts","line":14,"operator":"return-change","before":"\tif (loader === undefined) return null;","after":"\tif (loader === undefined) return \"context_changed\";","killedBy":"code that cannot be read as a script and any other file are never called unchanged: Expected values to be strictly deep-equal:","verdict":"killed","ms":54}
+MUTANT {"id":"test/fixtures/mutation-emitted.ts#boolean-flip#0#if (make === null) return () => false;","file":"test/fixtures/mutation-emitted.ts","line":46,"operator":"boolean-flip","before":"\tif (make === null) return () => false;","after":"\tif (make === null) return () => true;","killedBy":"without the engine source, and for a patch of another place, every mutant stays: Expected values to be strictly deep-equal:","verdict":"killed","ms":56}
+MUTANT {"id":"test/fixtures/mutation-emitted.ts#statement-deletion#0#if (!existsSync(upstream)) return null;","file":"test/fixtures/mutation-emitted.ts","line":29,"operator":"statement-deletion","before":"\tif (!existsSync(upstream)) return null;","after":"","killedBy":"without the engine source, and for a patch of another place, every mutant stays: ENOENT: no such file or directory, open '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-tmp-SbUGMq/zgw-mutation-emitted-51PceC/engine/senpi/x.ts'","verdict":"killed","ms":58}
+MUTANT {"id":"test/fixtures/mutation-emitted.ts#equality-flip#3#return after === body || (after !== undefined && emitted.get(path) !== null && javascript(path, after) === emitted.get(path));","file":"test/fixtures/mutation-emitted.ts","line":58,"operator":"equality-flip","before":"\t\t\treturn after === body || (after !== undefined && emitted.get(path) !== null && javascript(path, after) === emitted.get(path));","after":"\t\t\treturn after === body || (after !== undefined && emitted.get(path) !== null && javascript(path, after) !== emitted.get(path));","killedBy":"a script is unchanged only when its JavaScript is: Expected values to be strictly deep-equal:","verdict":"killed","ms":54}
+MUTANT {"id":"test/fixtures/mutation-emitted.ts#logical-flip#0#return after === body || (after !== undefined && emitted.get(path) !== null && javascript(path, after) === emitted.get(path));","file":"test/fixtures/mutation-emitted.ts","line":58,"operator":"logical-flip","before":"\t\t\treturn after === body || (after !== undefined && emitted.get(path) !== null && javascript(path, after) === emitted.get(path));","after":"\t\t\treturn after === body && (after !== undefined && emitted.get(path) !== null && javascript(path, after) === emitted.get(path));","killedBy":"a script is unchanged only when its JavaScript is: Expected values to be strictly deep-equal:","verdict":"killed","ms":54}
+MUTANT {"id":"test/fixtures/mutation-emitted.ts#equality-flip#0#const names = patches.filter((patch) => patch.repo === repo).map((patch) => patch.name);","file":"test/fixtures/mutation-emitted.ts","line":31,"operator":"equality-flip","before":"\tconst names = patches.filter((patch) => patch.repo === repo).map((patch) => patch.name);","after":"\tconst names = patches.filter((patch) => patch.repo !== repo).map((patch) => patch.name);","killedBy":"an engine patch is compared by the file it makes on top of the patches before it: patch_context_mismatch:x.ts","verdict":"killed","ms":55}
+MUTANT {"id":"test/fixtures/mutation-emitted.ts#equality-flip#2#return after === body || (after !== undefined && emitted.get(path) !== null && javascript(path, after) === emitted.get(path));","file":"test/fixtures/mutation-emitted.ts","line":58,"operator":"equality-flip","before":"\t\t\treturn after === body || (after !== undefined && emitted.get(path) !== null && javascript(path, after) === emitted.get(path));","after":"\t\t\treturn after === body || (after !== undefined && emitted.get(path) === null && javascript(path, after) === emitted.get(path));","killedBy":"a script is unchanged only when its JavaScript is: Expected values to be strictly deep-equal:","verdict":"killed","ms":54}
+MUTANT {"id":"test/fixtures/mutation-emitted.ts#logical-flip#2#return after === body || (after !== undefined && emitted.get(path) !== null && javascript(path, after) === emitted.get(path));","file":"test/fixtures/mutation-emitted.ts","line":58,"operator":"logical-flip","before":"\t\t\treturn after === body || (after !== undefined && emitted.get(path) !== null && javascript(path, after) === emitted.get(path));","after":"\t\t\treturn after === body || (after !== undefined && emitted.get(path) !== null || javascript(path, after) === emitted.get(path));","killedBy":"a script is unchanged only when its JavaScript is: Expected values to be strictly deep-equal:","verdict":"killed","ms":57}
+MUTANT {"id":"test/fixtures/mutation-emitted.ts#statement-deletion#0#if (loader === undefined) return null;","file":"test/fixtures/mutation-emitted.ts","line":14,"operator":"statement-deletion","before":"\tif (loader === undefined) return null;","after":"","killedBy":"code that cannot be read as a script and any other file are never called unchanged: Expected values to be strictly deep-equal:","verdict":"killed","ms":56}
+MUTANT {"id":"test/fixtures/mutation-emitted.ts#boolean-flip#0#return false;","file":"test/fixtures/mutation-emitted.ts","line":54,"operator":"boolean-flip","before":"\t\t\treturn false;","after":"\t\t\treturn true;","killedBy":"an engine patch is compared by the file it makes on top of the patches before it: Expected values to be strictly deep-equal:","verdict":"killed","ms":59}
+MUTANT {"id":"test/fixtures/mutation-emitted.ts#equality-flip#0#if (make === null) return () => false;","file":"test/fixtures/mutation-emitted.ts","line":46,"operator":"equality-flip","before":"\tif (make === null) return () => false;","after":"\tif (make !== null) return () => false;","killedBy":"a script is unchanged only when its JavaScript is: Expected values to be strictly deep-equal:","verdict":"killed","ms":56}
+MUTANT {"id":"test/fixtures/mutation-emitted.ts#equality-flip#0#return after === body || (after !== undefined && emitted.get(path) !== null && javascript(path, after) === emitted.get(path));","file":"test/fixtures/mutation-emitted.ts","line":58,"operator":"equality-flip","before":"\t\t\treturn after === body || (after !== undefined && emitted.get(path) !== null && javascript(path, after) === emitted.get(path));","after":"\t\t\treturn after !== body || (after !== undefined && emitted.get(path) !== null && javascript(path, after) === emitted.get(path));","killedBy":"a script is unchanged only when its JavaScript is: Expected values to be strictly deep-equal:","verdict":"killed","ms":56}
+MUTATION_RESULT seed=2006051539 killed=27/27 ms=2871
+(pass) bug 773 emitted code guards kill bounded seeded code mutants [2873.14ms]
+
+ 14 pass
+ 0 fail
+ 2 expect() calls
+Ran 14 tests across 4 files. [6.56s]
+EXIT 0

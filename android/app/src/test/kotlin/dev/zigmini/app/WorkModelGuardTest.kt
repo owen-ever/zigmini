@@ -2,6 +2,9 @@ package dev.zigmini.app
 
 import dev.zigmini.core.GatewayJson
 import dev.zigmini.core.ChildWorkModel
+import dev.zigmini.core.UiLanguage
+import dev.zigmini.core.WorkItemKind
+import dev.zigmini.core.WorkItemState
 import dev.zigmini.core.WorkModel
 import dev.zigmini.core.WorkStatus
 import dev.zigmini.core.WorkStatusItem
@@ -62,7 +65,24 @@ internal fun guardChildModels(parse: (JsonElement) -> WorkStatus?) {
     assertEquals(emptyList<ChildWorkModel>(), workWith(parse, """"childModels":{}""").childModels)
 }
 
+/** Bug 765: only the boolean true on an unresponsive work says that it stopped. */
+internal fun guardStopped(parse: (JsonElement) -> WorkStatus?) {
+    fun stopped(state: String, extra: String) = parse(GatewayJson.parseToJsonElement("""
+        {"rev":1,"items":[{"kind":"work","id":"w","conv":"main","title":"Work","state":"$state","updatedAt":"$AT"$extra}]}
+    """.trimIndent()))!!.items.single().stopped
+    assertEquals(true, stopped("unresponsive", ""","stopped":true"""))
+    assertEquals(false, stopped("unresponsive", ""))
+    assertEquals(false, stopped("waiting", ""","stopped":true"""))
+}
+
+internal fun guardStoppedWords(label: (WorkStatusItem, UiLanguage) -> String) {
+    val silent = WorkStatusItem(WorkItemKind.Work, "w", "main", "Work", WorkItemState.Unresponsive, AT)
+    val words = listOf(silent.copy(stopped = true), silent).map { item -> listOf(UiLanguage.EN, UiLanguage.KO).map { label(item, it) } }
+    assertEquals(listOf(listOf("Stopped", "멈춤"), listOf("Not responding", "응답 없음")), words)
+}
+
 class WorkModelGuardTest {
+    @Test fun stoppedNeedsTrueOnAnUnresponsiveWork() = guardStopped(::workStatusOf)
     @Test fun modelFieldsBelongOnlyToWorkItems() = guardAssignedModel(::workStatusOf)
     @Test fun currentModelRequiresAValidDifferentModel() = guardWorkCurrentModel(::workStatusOf)
     @Test fun childModelsDropMalformedEntriesAndKeepValidOrder() = guardChildModels(::workStatusOf)

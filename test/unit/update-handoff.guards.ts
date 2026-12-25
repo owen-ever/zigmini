@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as HandoffModule from "../../src/update/handoff.ts";
 import type * as TextModule from "../../src/server-text.ts";
+import type { MainMove } from "../../src/omo/main-move.ts";
 import type * as StrategyModule from "../../src/update/strategy.ts";
 import type { SlotRecord, SlotRegistry } from "../../src/runtime/slots.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
@@ -34,6 +35,14 @@ interface Script {
 	readonly preflight?: string;
 	/** The current attempt's startup refusal, seen from this start-wait poll on (1 = the first poll). */
 	readonly refusalAtPoll?: number;
+	/** The engine store copy (engine-store.ts): why it cannot be made, what putting it back reports, and a put-back that was cut off. */
+	readonly copyError?: string;
+	readonly putBack?: { readonly note: string | null; readonly full: boolean; readonly bridgeStopped?: true };
+	readonly putBackCut?: boolean;
+	/** Bug 704: what the gateway answers about main, in order; the last answer repeats. Default: an engine without the step boundary. */
+	readonly main?: readonly (MainMove | null)[];
+	/** The gateway refuses to go back to the old generation after main's check failed. */
+	readonly noWayBack?: boolean;
 }
 
 function fake(m: Modules, script: Script = {}) {
@@ -52,12 +61,23 @@ function fake(m: Modules, script: Script = {}) {
 	let terminated = false;
 	let afterTerminate = 0;
 	let refusalPolls = 0;
+	let mainPolls = 0;
+	let resourceChecks = 0;
 	const preflights: string[] = [];
+	/** Each store call with the number of other calls made before it. */
+	const stores: string[] = [];
 	const deps: HandoffModule.HandoffDeps = {
 		preflight: (record) => { preflights.push(`${record.slot}:${record.engine}:${record.state}`); return script.preflight ?? null; },
 		startRefusal: (record) => {
 			refusalPolls++;
 			return script.refusalAtPoll !== undefined && refusalPolls >= script.refusalAtPoll ? `refused ${record.slot}:${record.engine}: schema 10 > 7` : null;
+		},
+		store: {
+			interrupted: () => script.putBackCut === true,
+			copy: async (old, engine) => { stores.push(`copy ${old.slot} ${engine} after ${calls.at(-1)}`); return script.copyError ?? null; },
+			checked: () => { stores.push(`checked, signals ${signals.length}`); },
+			promoted: () => { stores.push(`promoted after ${calls.at(-1)}, signals ${signals.length}`); },
+			putBack: async (old, engine, restart) => { stores.push(`put back ${old.slot} ${engine} ${restart} after ${calls.at(-1)}, signals ${signals.length}`); return script.putBack ?? { note: null, full: false }; },
 		},
 		version: "0.8.1",
 		legacyPort: 18990,
@@ -84,15 +104,23 @@ function fake(m: Modules, script: Script = {}) {
 		gatewayReady: async () => !script.gatewayNeverReady,
 		reload: async () => {
 			calls.push("reload");
+			if (script.noWayBack && mainPolls > 0) return "generation_not_ready:a";
 			if (reloadFailures > 0) {
 				reloadFailures--;
 				return "generation_not_ready:b";
 			}
 			return null;
 		},
+		moveMain: async () => {
+			const answers = script.main ?? [{ state: "unsupported" }];
+			const answer = answers[Math.min(mainPolls++, answers.length - 1)]!;
+			if (answer !== null && answer.state !== "moving" && script.main !== undefined) calls.push(`main ${answer.state}`);
+			return answer;
+		},
 		overlap: {
 			start: async () => script.refuse ? { refuse: script.refuse } : { deadline, reason: "충분" },
 			check: async (at) => {
+				resourceChecks++;
 				if (script.shortenAtMs !== undefined && !shortened && at >= 1_000_000 + script.shortenAtMs) {
 					shortened = true;
 					deadline = Math.min(deadline, at + 15 * 60_000);
@@ -111,7 +139,7 @@ function fake(m: Modules, script: Script = {}) {
 			now += ms;
 		},
 	};
-	return { deps, calls, registries, signals, notices, logs, preflights, registry: () => registry, now: () => now };
+	return { deps, calls, registries, signals, notices, logs, preflights, stores, registry: () => registry, now: () => now, resourceChecks: () => resourceChecks };
 }
 
 const A_ACTIVE: SlotRecord = { slot: "a", state: "active", port: 18990, version: "0.8.0", snapshot: "/h/generations/0.8.0-111111111111", engine: "5.1.30-zgw", since: "x" };
@@ -222,6 +250,9 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 	{ name: "a-promotion-the-gateway-refuses-reverts-the-registry", run: async (m) => {
 		const f = fake(m, { reloadFailures: 1_000 });
 		strictEqual(await m.handoff.runHandoff(f.deps), "failure");
+		// Bug 704: the new gateway served, but no conversation is known to be back on the old engine, so the helper must not keep it as it is.
+		const refused = JSON.parse(f.signals.at(-1)!.slice(m.strategy.HANDOFF_FAILED.length));
+		deepStrictEqual([refused.untouched, refused.served, refused.engineKept], [false, true, false]);
 		strictEqual(f.registry(), null);
 		strictEqual(f.calls.includes("drain a"), false);
 		deepStrictEqual(f.registries.at(-2)?.slots.map((r) => [r.slot, r.state]), [["a", "active"], ["b", "starting"]]);
@@ -230,6 +261,44 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 		ok(f.now() - 1_000_000 >= m.handoff.RELOAD_WAIT_MS);
 		const late = fake(m, { reloadFailures: 3 });
 		strictEqual(await m.handoff.runHandoff(late.deps), "promoted");
+	} },
+	{ name: "the-engine-store-is-copied-before-the-new-engine-starts-and-released-at-the-promotion", run: async (m) => {
+		const f = fake(m);
+		strictEqual(await m.handoff.runHandoff(f.deps), "promoted");
+		deepStrictEqual(f.stores, ["copy a 5.1.30-zgw.2 after snapshot", "checked, signals 0", "promoted after reload, signals 0"]);
+		const refused = fake(m, { copyError: "no space" });
+		strictEqual(await m.handoff.runHandoff(refused.deps), "untouched_failure");
+		deepStrictEqual([refused.calls, refused.registries], [["snapshot"], []]);
+		deepStrictEqual(JSON.parse(refused.signals[0]!.slice(m.strategy.HANDOFF_FAILED.length)), { untouched: true, message: "no space" });
+	} },
+	{ name: "every-failure-after-the-copy-puts-the-store-back-once-the-new-engine-is-stopped-and-before-the-helper-hears-of-it", run: async (m) => {
+		const failure = (f: ReturnType<typeof fake>) => JSON.parse(f.signals[0]!.slice(m.strategy.HANDOFF_FAILED.length)) as { untouched: boolean; message: string; bridgeStopped?: boolean };
+		for (const script of [{ startError: "bootstrap 5" }, { unhealthy: "open_session failed" }] satisfies Script[]) {
+			const f = fake(m, { ...script, putBack: { note: "store is back", full: false, bridgeStopped: true } });
+			strictEqual(await m.handoff.runHandoff(f.deps), "untouched_failure");
+			// What the new engine wrote is remembered as soon as it opened a session, before anything goes back.
+			deepStrictEqual(f.stores.slice(1), [...("unhealthy" in script ? ["checked, signals 0"] : []), "put back a 5.1.30-zgw.2 true after stop b, signals 0"]);
+			deepStrictEqual([failure(f).untouched, failure(f).message.endsWith(". store is back"), failure(f).bridgeStopped], [true, true, true]);
+			const kept = fake(m, script);
+			strictEqual(await m.handoff.runHandoff(kept.deps), "untouched_failure");
+			strictEqual("bridgeStopped" in failure(kept), false, "the store was not raised, so the bridge went on");
+		}
+		// Without a package copy and engine of its own only the helper can start the old bridge again, after it reinstalled the old package.
+		const legacy = fake(m, { unhealthy: "x", putBack: { note: "store is back", full: true } });
+		strictEqual(await m.handoff.runHandoff(legacy.deps), "failure");
+		strictEqual(failure(legacy).untouched, false);
+		for (const script of [{ gatewayError: "kickstart 3" }, { reloadFailures: 1_000 }] satisfies Script[]) {
+			const f = fake(m, script);
+			strictEqual(await m.handoff.runHandoff(f.deps), "failure");
+			deepStrictEqual(f.stores.slice(1), ["checked, signals 0", "put back a 5.1.30-zgw.2 false after stop b, signals 0"]);
+			strictEqual(failure(f).message.endsWith("null"), false);
+		}
+	} },
+	{ name: "a-put-back-that-was-cut-off-is-finished-before-anything-else", run: async (m) => {
+		const f = fake(m, { registry: { schema: 1, slots: [A_ACTIVE] }, putBackCut: true });
+		strictEqual(await m.handoff.runHandoff(f.deps), "untouched_failure");
+		deepStrictEqual([f.calls, f.stores, f.preflights], [["snapshot", "stop b"], ["put back a 5.1.30-zgw.2 true after stop b, signals 0"], []]);
+		deepStrictEqual(f.registry(), { schema: 1, slots: [A_ACTIVE] });
 	} },
 	{ name: "the-overlap-deadline-terminates-the-old-generation-and-says-so", run: async (m) => {
 		const f = fake(m, { runningPolls: Infinity, deadlineMs: 3_600_000, drainFails: true });
@@ -250,6 +319,54 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 		ok(f.now() - 1_000_000 < 60 * 60_000);
 		ok(f.calls.includes("terminate a"));
 	} },
+	{ name: "bug-704-main-moves-and-is-checked-before-the-old-generation-drains-and-that-one-ends-after-15-minutes", run: async (m) => {
+		const f = fake(m, { main: [null, { state: "moving" }, { state: "moving" }, { state: "moved" }], runningPolls: Infinity });
+		const signalled: number[] = [];
+		const signal = f.deps.signal;
+		strictEqual(await m.handoff.runHandoff({ ...f.deps, signal: (line) => { signalled.push(f.calls.length); signal(line); } }), "promoted");
+		deepStrictEqual(f.calls.slice(f.calls.indexOf("reload"), f.calls.indexOf("reload") + 4), ["reload", "main moved", "drain a", "status a"]);
+		deepStrictEqual([signalled, f.signals], [[f.calls.indexOf("main moved") + 1], [m.strategy.HANDOFF_PROMOTED]]);
+		strictEqual(f.stores.at(-1), "promoted after main moved, signals 0", "until main is checked, the store can still go back");
+		const polls = f.calls.slice(0, f.calls.indexOf("terminate a")).filter((call) => call === "status a").length;
+		ok(polls >= 180 && polls <= 182, `status polls ${polls}`);
+		ok(f.resourceChecks() >= 15 && f.resourceChecks() <= 16, `resource checks ${f.resourceChecks()}`);
+		const short = fake(m, { main: [{ state: "moved" }], runningPolls: Infinity, deadlineMs: 5 * 60_000 });
+		strictEqual(await m.handoff.runHandoff(short.deps), "promoted");
+		ok(short.now() - 1_000_000 < 7 * 60_000, "an earlier resource deadline still wins");
+	} },
+	{ name: "bug-704-when-main-fails-on-the-new-generation-the-old-one-is-active-again-with-its-work", run: async (m) => {
+		for (const main of [[{ state: "moving" }, { state: "failed", reason: "main_model_changed" }, { state: "moving" }, { state: "moved" }], [{ state: "moving" }]] satisfies MainMove[][]) {
+			const f = fake(m, { registry: { schema: 1, slots: [A_ACTIVE] }, main });
+			const waited: number[] = [];
+			strictEqual(await m.handoff.runHandoff({ ...f.deps, signal: (line) => { if (line === m.strategy.HANDOFF_WAITING) waited.push(f.now()); else f.deps.signal(line); } }), "failure");
+			// The state file counts as dead after 20 minutes without news, and the cleanup then removes the package the way back needs.
+			strictEqual(waited.length, main.length > 1 ? 0 : 5);
+			for (const [at, now] of waited.entries()) ok(at === 0 || now - waited[at - 1]! <= 6 * 60_000);
+			strictEqual(f.calls.some((call) => call === "drain a" || call === "terminate a" || call === "stop a"), false);
+			deepStrictEqual(f.calls.slice(-(main.length > 1 ? 4 : 2)), main.length > 1 ? ["main failed", "reload", "main moved", "stop b"] : ["reload", "stop b"]);
+			deepStrictEqual(f.registries.at(-2)?.slots.map((r) => [r.slot, r.state]), [["a", "active"], ["b", "starting"]]);
+			strictEqual(f.registries.at(-2)?.schema, 1);
+			deepStrictEqual(f.registry(), { schema: 1, slots: [A_ACTIVE] });
+			const failure = JSON.parse(f.signals[0]!.slice(m.strategy.HANDOFF_FAILED.length));
+			deepStrictEqual([f.signals.length, failure.untouched, failure.engineKept, failure.message.includes(main.length > 1 ? "main_model_changed" : "timeout")], [1, false, true, true]);
+			if (main.length === 1) ok(f.now() - 1_000_000 >= m.handoff.MAIN_MOVE_WAIT_MS);
+		}
+		const lost = fake(m, { registry: { schema: 1, slots: [A_ACTIVE] }, main: [{ state: "failed", reason: "x" }], noWayBack: true });
+		strictEqual(await m.handoff.runHandoff(lost.deps), "failure");
+		const failure = JSON.parse(lost.signals[0]!.slice(m.strategy.HANDOFF_FAILED.length));
+		deepStrictEqual([failure.untouched, failure.served, failure.engineKept, lost.calls.filter((call) => call.startsWith("main ")).length], [false, true, false, 1]);
+	} },
+	{ name: "when-main-fails-after-the-new-engine-raised-the-shared-store-the-copy-comes-back-and-the-old-engine-does-not-count-as-kept", run: async (m) => {
+		const failed = async (putBack?: Script["putBack"]) => {
+			const f = fake(m, { registry: { schema: 1, slots: [A_ACTIVE] }, main: [{ state: "failed", reason: "x" }], putBack });
+			strictEqual(await m.handoff.runHandoff(f.deps), "failure");
+			deepStrictEqual(f.stores.slice(1), ["checked, signals 0", "put back a 5.1.30-zgw.2 false after stop b, signals 0"]);
+			const { served, engineKept, message } = JSON.parse(f.signals[0]!.slice(m.strategy.HANDOFF_FAILED.length)) as Record<string, unknown>;
+			return [served, engineKept, String(message).endsWith(". store is back")];
+		};
+		deepStrictEqual(await failed({ note: "store is back", full: false, bridgeStopped: true }), [true, false, true]);
+		deepStrictEqual(await failed(), [true, true, false], "the store was not raised, so the old engine goes on with its work");
+	} },
 	{ name: "the-helper-picks-the-handoff-only-when-the-installed-package-lists-it", run: async (m) => {
 		const dir = mkdtempSync(join(tmpdir(), "zgw-handoff-guard-"));
 		try {
@@ -259,7 +376,7 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 			const handoff = { name: "generationHandoff", run: async () => null };
 			const logs: string[] = [];
 			const restarts: string[] = [];
-			const ctx = { restart: async (target: StrategyModule.RestartTarget) => { restarts.push(target); return null; }, log: (line: string) => logs.push(line) };
+			const ctx = { restart: async (target: StrategyModule.RestartTarget) => { restarts.push(target); return null; }, log: (line: string) => logs.push(line), alive: () => {} };
 			const chosen = m.strategy.chooseStrategy(dir, () => handoff);
 			strictEqual(await chosen.run(ctx), null);
 			strictEqual(chosen.name, "generationHandoff");
@@ -279,7 +396,8 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "the-external-handoff-maps-its-output-lines-to-the-strategy-result", run: async (m) => {
 		const request = { id: "u9" } as Parameters<StrategyModule.UpdateStrategy["run"]>[0]["request"];
-		const ctx = { restart: async () => null, log: () => {}, request };
+		let news = 0;
+		const ctx = { restart: async () => null, log: () => {}, alive: () => { news++; }, request };
 		const proc = (lines: string[], code = 0) => {
 			let finished = false;
 			return { proc: { lines: (async function* () { yield* lines; })(), exited: Promise.resolve(code).then((c) => { finished = true; return c; }) }, finished: () => finished };
@@ -291,17 +409,26 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(seen, ["u9"]);
 		await strat.settle?.();
 		ok(ok1.finished());
+		strictEqual(news, 0);
+		strictEqual(await m.strategy.externalHandoff(() => proc([m.strategy.HANDOFF_WAITING, "log", m.strategy.HANDOFF_WAITING, m.strategy.HANDOFF_PROMOTED]).proc).run(ctx), null);
+		strictEqual(news, 2, "each word of the waiting handoff reaches the helper");
 		const untouched = proc([`${m.strategy.HANDOFF_FAILED}{"untouched":true,"message":"bad b"}`]);
 		deepStrictEqual(await m.strategy.externalHandoff(() => untouched.proc).run(ctx), { untouched: true, message: "bad b" });
+		const stopped = proc([`${m.strategy.HANDOFF_FAILED}{"untouched":true,"message":"bad b","bridgeStopped":true}`]);
+		deepStrictEqual(await m.strategy.externalHandoff(() => stopped.proc).run(ctx), { untouched: true, message: "bad b", bridgeStopped: true });
 		const full = proc([`${m.strategy.HANDOFF_FAILED}{"untouched":false,"message":"gw"}`]);
 		strictEqual(await m.strategy.externalHandoff(() => full.proc).run(ctx), "gw");
+		const kept = proc([`${m.strategy.HANDOFF_FAILED}{"untouched":false,"served":true,"engineKept":true,"message":"main"}`]);
+		deepStrictEqual(await m.strategy.externalHandoff(() => kept.proc).run(ctx), { served: true, engineKept: true, message: "main" });
+		const served = proc([`${m.strategy.HANDOFF_FAILED}{"untouched":false,"served":true,"engineKept":false,"message":"switch"}`]);
+		deepStrictEqual(await m.strategy.externalHandoff(() => served.proc).run(ctx), { served: true, engineKept: false, message: "switch" });
 		const garbled = proc([`${m.strategy.HANDOFF_FAILED}{`]);
 		strictEqual(typeof await m.strategy.externalHandoff(() => garbled.proc).run(ctx), "string");
 		const garbledThenPromoted = proc([`${m.strategy.HANDOFF_FAILED}{`, m.strategy.HANDOFF_PROMOTED]);
 		strictEqual(typeof await m.strategy.externalHandoff(() => garbledThenPromoted.proc).run(ctx), "string");
 		const silent = proc(["only logs"], 7);
 		ok(String(await m.strategy.externalHandoff(() => silent.proc).run(ctx)).includes("7"));
-		const noRequest = await m.strategy.externalHandoff(() => silent.proc).run({ restart: async () => null, log: () => {} });
+		const noRequest = await m.strategy.externalHandoff(() => silent.proc).run({ restart: async () => null, log: () => {}, alive: () => {} });
 		strictEqual(typeof noRequest, "string");
 		await m.strategy.externalHandoff(() => silent.proc).settle?.();
 	} },
@@ -335,6 +462,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/update/handoff.ts", anchor: "export async function runHandoff(" },
 	{ file: "src/update/handoff.ts", anchor: "export async function clearStaleSlots(" },
 	{ file: "src/update/handoff.ts", anchor: "async function until(" },
+	{ file: "src/update/handoff.ts", anchor: "async function movedMain(" },
 	{ file: "src/update/handoff.ts", anchor: "function aPort(" },
 	{ file: "src/update/strategy.ts", anchor: "export function packageStrategies(" },
 	{ file: "src/update/strategy.ts", anchor: "export function externalHandoff(" },

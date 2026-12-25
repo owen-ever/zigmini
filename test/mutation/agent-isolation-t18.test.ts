@@ -2,31 +2,27 @@ import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { enumerateMutants, type GuardSpec, type MutantResult, type MutationRegion, RELATIONAL_FLIP, runControl, runMutant, sampleMutants, overBudget } from "../fixtures/mutation.ts";
-import { ENGINE_MUTATION_REGIONS, MUTATION_REGIONS } from "../unit/agent-isolation-t18.guards.ts";
+import { MUTATION_REGIONS } from "../unit/agent-isolation-t18.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
 // Gateway mutants change one line of the todo 18 cancel judgement, lifecycle and receipt readers and wiring (src/work-watch.ts), the
-// router's Stop receipt (src/work.ts) and the late-success rule (src/store.ts); GUARDS import them from the mutant tree. Engine mutants
-// change one '+' line of host/omo-check/patches/omo-5.1.79-agent-isolation-t18.patch (owned-execution registry, stopAll, the session Stop
-// of interruptRunningTurn and its validation); ENGINE_GUARDS import those modules with every candidate patch applied to the E2 files
-// (AGENT_TOOL_ENGINE_SOURCE, read only) by the gateway's applier. No guard starts a process.
+// router's Stop receipt (src/work.ts) and the late-success rule (src/store.ts); GUARDS import them from the mutant tree. The engine's
+// t18 patches are mutated by their own guards (test/engine-source). No guard starts a process.
 
 const MODULE = join(import.meta.dir, "../unit/agent-isolation-t18.guards.ts");
 const SUITES: readonly { readonly name: string; readonly regions: readonly MutationRegion[]; readonly spec: GuardSpec; readonly count: number }[] = [
-	{ name: "gateway", regions: MUTATION_REGIONS, spec: { module: MODULE, guards: ["GUARDS"], copy: ["src", "host/omo-bridge", "host/omo-check/patches", "test/fixtures/agent-isolation-candidate.manifest.json"],
-		timeoutMs: 30_000 }, count: 24 },
-	{ name: "engine", regions: ENGINE_MUTATION_REGIONS, spec: { module: MODULE, guards: ["ENGINE_GUARDS"],
-		copy: ["src", "host/omo-bridge", "host/omo-check/patches", "test/fixtures/agent-isolation-candidate.manifest.json"], timeoutMs: 30_000 }, count: 12 },
+	{ name: "gateway", regions: MUTATION_REGIONS, spec: { module: MODULE, guards: ["GUARDS"], copy: ["src", "host/omo-bridge"], timeoutMs: 30_000 }, count: 24 },
 ];
+
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {
-	"src/work.ts#literal-swap#0#return store.lastWorkCommand(command.workId, (c) => (c.kind === \"cancel\" && record(c.payload) && c.payload.mode === \"interrupt\" && c.delivery !== \"pending\") ||":
+	"src/work.ts#literal-swap#0#return store.lastWorkCommand(command.workId, (c) => (userStop(c) && c.delivery !== \"pending\") ||":
 		"The transmit loop sends a pending cancel before any later command (its `find` takes the first pending cancel in seq order), so no instruct is ever sent while an earlier cancel is still pending: the `pending` exclusion never decides.",
 	"src/hub.ts#relational-flip#0#return { seq, revision, lifted: this.store.lastSeq(convId, OWNER_STOP_LIFTED) > seq };":
 		"Event seqs are unique across the Store: a lift event can never have the stop marker's own seq, so > and >= agree.",
 };
 
-test("agent isolation todo 18 guards kill a seeded sample of code mutants of the cancel evidence, the Stop receipt and the owned-execution Stop", async () => {
+test("agent isolation todo 18 guards kill a seeded sample of code mutants of the cancel evidence and the Stop receipt", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
 	const budgetMs = 270_000;
 	const started = performance.now();
@@ -53,7 +49,7 @@ test("agent isolation todo 18 guards kill a seeded sample of code mutants of the
 	const dir = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(import.meta.dir, "../../.omo/evidence/mutation");
 	mkdirSync(dir, { recursive: true });
 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-agent-isolation-t18-seed${seed}.json`);
-	writeFileSync(file, `${JSON.stringify({ target: "agent isolation todo 18: src/work-watch.ts cancel evidence (judge), ownedQuiet, ownedStopReceipt, storedStopReceipt, setLifecycle, lifecycle(); src/work.ts recordStopReceipt; src/store.ts late success (GUARDS); omo-5.1.79-agent-isolation-t18.patch run-background-jobs.js ownedExecutionRegistry, stopAll; session-control-actions-data.js session Stop; pause-command-validation.js (ENGINE_GUARDS)",
+	writeFileSync(file, `${JSON.stringify({ target: "agent isolation todo 18: src/work-watch.ts cancel evidence (judge), ownedQuiet, ownedStopReceipt, storedStopReceipt, setLifecycle, lifecycle(); src/work.ts recordStopReceipt; src/store.ts late success (GUARDS)",
 		seed, counts, excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
 	console.log(`MUTATION_EVIDENCE ${file}`);
 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);

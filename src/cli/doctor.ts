@@ -29,7 +29,7 @@ import { accessItem, pingAccess, readAccess } from "./access.ts";
 import { type FirewallDeps, systemFirewallDeps } from "./firewall.ts";
 import { message } from "./messages.ts";
 import { loginHint, setupPageUrl } from "./setup.ts";
-import { agentState, bootstrap, bunInstallRoot, healthUrl, type LaunchdContext, type LaunchdDeps, ownership, plistPath, serviceLabels, waitReady } from "./launchd.ts";
+import { agentState, bootstrap, bridgeAgents, bunInstallRoot, healthUrl, type LaunchdContext, type LaunchdDeps, ownership, plistPath, serviceLabels, waitReady } from "./launchd.ts";
 
 /**
  * `zigmini doctor` (plan Todo 11): the checks of doctor.sh on a host install. Every system access comes in through
@@ -173,7 +173,8 @@ export function heavySlotsItem(dir: string, now: number): DoctorItem | null {
 export async function collect(deps: DoctorDeps, ctx: LaunchdContext, platform: string = process.platform): Promise<DoctorReport> {
 	const windows = isWindows(platform) ? await (await windowsDoctor()).inspectWindows(deps, ctx) : null;
 	const items: DoctorItem[] = windows === null ? SERVICES.map((name) => launchdItem(deps, ctx, name)) : [...windows.services];
-	const bridgePort = windows?.bridgePort ?? ctx.paths.ports.bridge;
+	// Bug 735: the active slot's bridge listens on the port of its record, not on the configured one.
+	const bridgePort = windows?.bridgePort ?? bridgeAgents(deps, ctx)[0]?.record?.port ?? ctx.paths.ports.bridge;
 	const bridgeOpen = await deps.portOpen(bridgePort);
 	items.push({ id: "bridge.port", label: "브리지 포트", status: bridgeOpen ? "ok" : "bad", detail: bridgeOpen ? `127.0.0.1:${bridgePort}` : `127.0.0.1:${bridgePort} 닫힘` });
 

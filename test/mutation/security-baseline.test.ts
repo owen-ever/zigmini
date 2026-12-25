@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
 	enumerateMutants, RELATIONAL_FLIP, runControl, runMutant, sampleMutants,
-	type GuardSpec, type MutantResult,
+	type GuardSpec, type Mutant, type MutantResult,
 	overBudget,
 } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS, ROOT } from "../unit/security-baseline.guards.ts";
@@ -17,6 +17,16 @@ const SPEC: GuardSpec = {
 /** Every exclusion must explain why the mutation preserves observable behavior. */
 const EQUIVALENT: Readonly<Record<string, string>> = {};
 
+/** The mutants every run takes, whatever the seed. */
+const CRITICAL: readonly (readonly [name: string, matches: (mutant: Mutant) => boolean])[] = [
+	["schema version", (mutant) => mutant.operator === "equality-flip" && mutant.before.includes("input.schemaVersion !==")],
+	["entry mode", (mutant) => mutant.operator === "equality-flip" && mutant.before.includes("(entry.mode &")],
+	["default scopes", (mutant) => mutant.operator === "default-scopes-change"],
+	["revision step", (mutant) => mutant.operator === "revision-step-change"],
+	["src/security-baseline.ts", (mutant) => mutant.file === "src/security-baseline.ts"],
+	["allow revision update", (mutant) => mutant.operator === "revision-update-removal"],
+];
+
 test("baseline guards kill a fresh seeded sample including schema and permission comparisons", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
 	const count = Number(process.env.ZGW_MUTATION_COUNT ?? 20);
@@ -28,17 +38,17 @@ test("baseline guards kill a fresh seeded sample including schema and permission
 		{ name: "cleanup-removal", pattern: /rmSync\(temporary, \{ force: true \}\);/g, replace: () => "" },
 		{ name: "default-scopes-change", pattern: /\?\? \["transport"\]/g, replace: () => '?? ["repo"]' },
 		{ name: "revision-step-change", pattern: /\brevision \+ 1|revision\+\+/g, replace: (value) => value === "revision++" ? "revision += 2" : "revision + 2" },
+		// Bug 752: the shared statement deletion leaves out a statement with "=" in it, so no run ever dropped the revision update.
+		{ name: "revision-update-removal", pattern: /this\.db\.query\("UPDATE security_allow_revision [^;]*;/g, replace: () => "" },
 		{ name: "revision-copy-change", pattern: /revision: input\.revision/g, replace: () => "revision: input.revision + 1" },
 		{ name: "f4-machine-term-masks-empty-export", pattern: /\[\.\.\.new Set\(input\.terms\)\]/g,
 			replace: () => "[...new Set([...input.terms, ...automatic.terms])]" },
 	]).filter((mutant) => !(mutant.id in EQUIVALENT));
 	// These acceptance-critical comparisons run on every seed; the remainder varies with the fresh seed.
-	const critical = candidates.filter((mutant) => (mutant.operator === "equality-flip"
-		&& (mutant.before.includes("input.schemaVersion !==") || mutant.before.includes("(entry.mode &")))
-		|| mutant.operator === "default-scopes-change" || mutant.operator === "revision-step-change"
-		|| mutant.file === "src/security-baseline.ts"
-		|| (mutant.file === "src/store.ts" && mutant.operator === "statement-deletion"
-			&& mutant.before.includes("UPDATE security_allow_revision")));
+	// Bug 752: every entry names code that must be mutated on every seed; one that matches nothing used to drop out unnoticed.
+	const lost = CRITICAL.filter(([, matches]) => !candidates.some(matches)).map(([name]) => name);
+	if (lost.length > 0) throw new Error(`mutation_critical_target_missing:${lost.join(",")}`);
+	const critical = candidates.filter((mutant) => CRITICAL.some(([, matches]) => matches(mutant)));
 	expect(critical.length).toBeGreaterThan(0);
 	expect(count).toBeGreaterThanOrEqual(critical.length);
 	const ids = new Set(critical.map(({ id }) => id));

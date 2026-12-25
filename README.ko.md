@@ -60,7 +60,7 @@ zigmini는 내 맥에서 도는 개인 AI 에이전트 게이트웨이입니다.
 
 - **게이트웨이**는 맥의 http://127.0.0.1:8700 에서 웹 화면을 제공하고, 앱 포트(기본 8701)로 폰의 접속을 받습니다.
 - **브리지**는 엔진을 띄우고 게이트웨이에 연결합니다. 지그와의 main 대화와 각 작업은 서로 다른 엔진 세션으로 돕니다.
-- **엔진**은 omo-ai(oh-my-openagent)입니다. `zigmini setup`이 엔진을 내려받아 확인하고 패치한 뒤 맥에 설치합니다.
+- **엔진**은 omo-ai(oh-my-openagent)입니다. zigmini는 엔진 원본에서 몇 가지를 고쳐 직접 묶습니다. `zigmini setup`이 그 엔진을 내려받아 확인하고 맥에 설치합니다.
 - macOS 로그인 때 launchd가 게이트웨이와 브리지를 띄웁니다.
 
 ## 요구 사항
@@ -123,6 +123,6 @@ zigmini는 내 맥에서 도는 개인 AI 에이전트 게이트웨이입니다.
 
 zigmini는 [Apache License 2.0](LICENSE)으로 배포합니다. 이 라이선스의 조건에 따라 상업적 용도를 포함해 쓰고, 고치고, 나눌 수 있습니다.
 
-에이전트 엔진 omo-ai(oh-my-openagent)는 별도 라이선스인 Sustainable Use License 1.0을 따릅니다. zigmini에는 엔진이 들어 있지 않습니다. `zigmini setup`이 엔진을 내려받아 패치하고, 엔진 라이선스 동의를 묻습니다. 이 저장소의 엔진 패치(`host/omo-check/patches/`)와 시험이 쓰는 엔진 원본 사본은 엔진 라이선스를 따릅니다. 해당 부분 전체 목록은 [NOTICE](NOTICE)에 있습니다.
+에이전트 엔진 omo-ai(oh-my-openagent)는 별도 라이선스인 Sustainable Use License 1.0을 따릅니다. 이 라이선스는 엔진을 무료로, 상업적이지 않은 용도로만 나눠 주도록 허용합니다. zigmini에는 엔진이 들어 있지 않습니다. `zigmini setup`이 엔진을 내려받고, 엔진 라이선스 동의를 묻습니다. 이 저장소의 엔진 수정(`host/omo-check/source/`와 `host/omo-check/patches/`)과 시험이 쓰는 엔진 원본 사본은 엔진 라이선스를 따릅니다. 해당 부분 전체 목록은 [NOTICE](NOTICE)에 있습니다.
 
-엔진과 zigmini에 들어 있는 라이브러리의 라이선스는 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)에 있습니다. 패치한 엔진 사본은 omo-ai의 수정본입니다.
+엔진과 zigmini에 들어 있는 라이브러리의 라이선스는 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)에 있습니다. 설치되는 엔진은 omo-ai의 수정본입니다.

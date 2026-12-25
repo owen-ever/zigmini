@@ -1,0 +1,57 @@
+LAB_BEFORE 18:16:38 disk_free_gib=114 fseventsd_mb=5
+LAB_PROD_BEFORE 12063 Wed Dec 23 18:15:02 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.bun/install/global/node_modules/zigmini/src/main.ts
+LAB_PROD_BEFORE 49006 Wed Dec 23 14:52:15 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.zigmini/generations/3.0.0-beta-b422edd63f00/host/omo-bridge/bridge.ts
+LAB_ENV launchctl=/private/tmp/z704/bin/launchctl zigmini=/private/tmp/z704/bin/zigmini bun=/opt/homebrew/bin/bun tmp=/private/tmp/z704/tmp prefix=unset zhome=unset port=unset
+test/contract/update-command-keeper.contract.test.ts:
+(pass) a command goes on through two updates in a row, and the work's kill_bash ends it on the third engine [41436.53ms]
+(pass) the operator's Stop on the new engine ends a command that the old engine started [31599.41ms]
+(pass) the end of the bridge ends the command and its keeper [20184.73ms]
+test/contract/update-step-handoff.contract.test.ts:
+(pass) a running turn moves at its next step on every one of six updates in a row, and every step runs exactly once [66636.30ms]
+(pass) main moves first in the middle of its own turn and goes on by itself; the work follows only after main answered [48735.34ms]
+(pass) when main does not work on the new engine, the running work stays on the old one and main comes back [47986.72ms]
+(pass) a step longer than the limit is cut, and the work is told what was cut and goes on without repeating a step [43748.28ms]
+(pass) a work that waits for a tool permission moves only after the answer, and the tool runs once [23351.92ms]
+(pass) a permission card still open at the limit is replaced by one answerable card, and the tool runs once after the answer [23890.95ms]
+(pass) a message to main during its move is answered exactly once, and a stopped work stays stopped [32581.97ms]
+(pass) a main that is compacting before the update finishes the compaction, moves and answers [40438.75ms]
+(pass) a work whose turn is compacting when the update asks finishes the compaction and goes on without repeating a step [28011.79ms]
+test/contract/update-background.contract.test.ts:
+(pass) background work of an ended turn survives an update, and the work goes on by itself [25000.95ms]
+(pass) a turn that the overlap deadline ends goes on on the new engine, told what was cut [21075.18ms]
+(pass) a work that only watches opens on the new engine at once, and its watch starts again and wakes it [33493.14ms]
+test/contract/handoff-paused-child.contract.test.ts:
+(pass) seq1 a child of a parent that was never stopped runs on through the handoff [27336.96ms]
+(pass) seq1p a resumed child that compacts first is not left paused [30553.83ms]
+(pass) seq2 nor when the parent is opened again while the child compacts [34362.62ms]
+(pass) seq3 nor when the child already compacted before the handoff [28887.99ms]
+(pass) seq4 nor next to a child below the threshold [32758.70ms]
+test/contract/reopened-question.contract.test.ts:
+(pass) a session the new engine host reopened without a connection asks one structured question, like a fresh session [13757.40ms]
+test/contract/reopened-rotation.contract.test.ts:
+(pass) main rotates after a stale parked record let the next slot a host reopen it once slot b released it [29946.43ms]
+(pass) a session the successor reopened with no connection is gone after its owner's one close_session [13156.88ms]
+test/contract/generation-handoff.contract.test.ts:
+(pass) a session parks on the draining generation and reopens on the promoted one with the same file; a running turn is not cut [24717.68ms]
+test/contract/required-question-handoff.contract.test.ts:
+(pass) native handoff parks a required wait and restores that call exactly once [22639.87ms]
+test/contract/schema-update-handoff.contract.test.ts:
+(pass) schema update environment excludes inherited production and native ownership controls [0.12ms]
+(pass) schema update proof rejects ready-only and each missing behavioral assertion [0.06ms]
+(pass) durable registration proof reads the owned WAL copy and preserves its source bytes [46.47ms]
+(pass) durable registration proof refuses absent incarnation, stale host, wrong kind and non-owned agent [7.61ms]
+(pass) owned service manager refuses production labels and paths without launching them [1.54ms]
+(pass) PATH service command runs a fake HTTP provider and drains its real child without launchd [132.10ms]
+(pass) failed explicit package input writes a failure and removes its owned synthetic root [321.69ms]
+test/contract/update-restart-continuity.contract.test.ts:
+(pass) bug 118: a restarted gateway waits out the previous OMO host's session claim instead of failing the turn [16741.55ms]
+(pass) an update's bridge and gateway restart keeps the conversation and finishes the interrupted work [20687.27ms]
+test/contract/work-question-handoff.contract.test.ts:
+(pass) optional work questions closed by an update handoff stay answerable; a JSON-string recheck report replaces its question [22579.01ms]
+ 35 pass
+ 0 fail
+Ran 36 tests across 11 files. [846.89s]
+LAB_PROD_AFTER 12063 Wed Dec 23 18:15:02 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.bun/install/global/node_modules/zigmini/src/main.ts
+LAB_PROD_AFTER 49006 Wed Dec 23 14:52:15 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.zigmini/generations/3.0.0-beta-b422edd63f00/host/omo-bridge/bridge.ts
+LAB_AFTER 18:30:48 disk_free_gib=110 fseventsd_mb=7 stub_calls=19
+LAB_END exit=0

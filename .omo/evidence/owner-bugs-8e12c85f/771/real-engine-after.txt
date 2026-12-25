@@ -1,0 +1,15 @@
+Bug 771 on the real engine, after the fix (work 8e12c85f). The engine file is the one of the bundle. Only names and results are printed, no value.
+
+commit: b6b83c0f5
+uncommitted: the changes of 7a5c98a4, 763, 767 and 736 on the integration branch
+start: 2026-12-24 23:01:12 KST
+### bun .omo/evidence/owner-bugs-8e12c85f/771/real-engine-env.ts
+$ bun host/heavy-slot.ts run test --clean-env -- bun ".omo/evidence/owner-bugs-8e12c85f/771/real-engine-env.ts"
+ENGINE771 names bash=OMO_AGENT_TOOLKIT_SDK_ROOT,OMO_BIN,OMO_CODING_AGENT_DIR,OMO_DAG_SDK_ROOT,OMO_GOOGLE_PER_USER_QUOTA_USER_AGENT,OMO_NATIVE,OMO_OFFLINE,OMO_REINSTALL_COMMAND,OMO_SDK_ROOT,PI_CODING_AGENT,PI_GOAL_STORE_FILE,PI_MODEL,PI_OFFLINE,PI_PROMPT_CACHE_SAFE_WAIT_SECONDS,PI_PROVIDER,PI_REASONING_LEVEL,PI_RULES_DISABLED,PI_SESSION_CWD,PI_SESSION_FILE,PI_SESSION_ID,PI_SKIP_VERSION_CHECK,SENPI_BIN,SENPI_CODING_AGENT_DIR,SENPI_KILL_GUARD_AGENT_PID,SENPI_KILL_GUARD_BASH_ENV,SENPI_KILL_GUARD_EXEC_ENTRY,SENPI_KILL_GUARD_EXEC,SENPI_KILL_GUARD_PROTECTED,SENPI_KILL_GUARD_USER_BASH_ENV,SENPI_KILL_GUARD_USER_PROMPT_COMMAND,SENPI_OFFLINE,SENPI_RPC_HOST_INSTANCE_ID,SENPI_RPC_ORIGIN_HOST_INSTANCE,SENPI_RUNTIME
+ENGINE771 monitor missing=none different=none only=SENPI_MONITOR_ID
+ENGINE771 PASS
+ENGINE771 USAGE_NAMED all=30 outside node_modules=agent/runtime/*-*/docs/usage.md agent/runtime/*-*/examples/extensions/chatgpt-subscription-usage agent/runtime/*-*/examples/extensions/chatgpt-subscription-usage/README.md agent/runtime/*-*/examples/extensions/chatgpt-subscription-usage/codex-usage.ts agent/runtime/*-*/examples/extensions/chatgpt-subscription-usage/index.ts
+ENGINE771 KEPT 2 records in zgw-t13-qcWgmD processes left 0
+EXIT 0
+ALL 0
+end: 2026-12-25 00:02:20 KST

@@ -5,6 +5,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AccountsStatus } from "../../src/accounts/types.ts";
+import { INSTRUCTIONS_MISSING } from "../../src/agent-request-rules.ts";
 import type { Envelope } from "../../src/protocol.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
@@ -42,6 +43,8 @@ interface Rig {
 	readonly hub: HubOf<Modules>;
 	readonly events: Envelope[];
 	readonly accounts: FakeAccounts;
+	/** `refusal` answers every open while it is set; `prompts` holds what reached the engine. */
+	readonly engine: { refusal: Error | null; readonly prompts: string[] };
 	notices(): Envelope[];
 	errors(): Record<string, unknown>[];
 }
@@ -56,13 +59,16 @@ async function withHub(m: Modules, run: (t: Rig) => Promise<void>, attach = true
 	const store = new m.store.Store(dir);
 	const events: Envelope[] = [];
 	let sessionPath = "";
+	const engine: Rig["engine"] = { refusal: null, prompts: [] };
 	const rpc = Object.assign(new m.client.OmoClient("ws://127.0.0.1:1", "fixture", { onEvent() {}, onStatus() {} }), {
 		async command(type: string, params: Record<string, unknown> = {}) {
 			if (type === "list_sessions") return { sessions: [] };
 			if (type === "open_session") {
+				if (engine.refusal !== null) throw engine.refusal;
 				sessionPath = String(params.sessionPath);
 				return { sessionId: "rpc-attention", state: { sessionId: "native-attention", isStreaming: false, pendingQuestions: [] } };
 			}
+			if (type === "prompt") engine.prompts.push(String(params.message));
 			if (type === "get_entries") return { entries: [], leafId: null };
 			if (type === "get_commands") return { commands: [] };
 			if (type === "get_available_models") return { models: [] };
@@ -80,7 +86,7 @@ async function withHub(m: Modules, run: (t: Rig) => Promise<void>, attach = true
 	const accounts = new FakeAccounts();
 	if (attach) hub.attachAccounts(accounts);
 	const rig: Rig = {
-		hub, events, accounts,
+		hub, events, accounts, engine,
 		notices: () => events.filter((event) => event.type === m.protocol.ACCOUNTS_ATTENTION),
 		errors: () => events.filter((event) => event.type === "error").map(data),
 	};
@@ -114,6 +120,35 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(!JSON.stringify(t.errors()).includes("/login"), "the terminal command text never reaches the chat");
 		deepStrictEqual(t.notices().map((event) => [event.conv, event.data]), [["*", NOTICE]]);
 		deepStrictEqual(t.hub.snapshot().accountsAttention, NOTICE);
+	}) },
+	{ name: "a turn refused for missing instructions says what happened and what to do", run: (m) => withHub(m, async (t) => {
+		await turnError(t.hub, INSTRUCTIONS_MISSING);
+		deepStrictEqual(t.errors(), [{ message: m.text.say(m.hub.HUB_TEXT.instructionsMissing) }]);
+		strictEqual(t.notices().length, 0);
+	}) },
+	{ name: "a turn refused for a damaged summary names the way to go on, and another failed check does not", run: (m) => withHub(m, async (t) => {
+		const failed = (detail: string) => `Compaction protected original check failed: ${detail}`;
+		await turnError(t.hub, failed("protected_original_mismatch (checkpoint 12ab: digest)"));
+		await turnError(t.hub, failed("protected_original_budget"));
+		deepStrictEqual(t.errors(), [{ message: m.text.say(m.hub.HUB_TEXT.summaryDamaged) }, { message: failed("protected_original_budget") }]);
+	}) },
+	{ name: "a message whose conversation did not open in time says so in plain words and goes out once when the engine is back (bug 749)", run: (m) => withHub(m, async (t) => {
+		const refuse = (action: string) => { t.engine.refusal = new m.client.OmoCommandError("open_session", "retirement_store_unavailable", { store: "s", action }); };
+		const type = (text: string) => t.hub.sendText("main", text, { channel: "web", adapter: "test" }, "owner");
+		await t.hub.onOmoStatus("disconnected");
+		refuse("check_retirement_store_and_retry");
+		await t.hub.onOmoStatus("ready");
+		await type("first message");
+		// A broken store is no slow open: its own error stays.
+		refuse("repair_retirement_store");
+		await type("second message");
+		deepStrictEqual(t.errors(), [{ message: m.text.say(m.hub.HUB_TEXT.notOpened) }, { message: "open_session: retirement_store_unavailable" }]);
+		deepStrictEqual(t.engine.prompts, []);
+		t.engine.refusal = null;
+		await t.hub.onOmoStatus("disconnected");
+		await t.hub.onOmoStatus("ready");
+		await t.hub.recover();
+		deepStrictEqual(["first message", "second message"].map((text) => t.engine.prompts.filter((prompt) => prompt.includes(text)).length), [1, 1]);
 	}) },
 	{ name: "two failed turns publish exactly one notice", run: (m) => withHub(m, async (t) => {
 		t.accounts.next = NEEDS;
@@ -232,6 +267,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/hub.ts", anchor: "private refreshAttention(): void {" },
 	{ file: "src/hub.ts", anchor: "private publishAttention(status: AccountsStatus): void {" },
 	{ file: "src/hub.ts", anchor: "private turnError(message: string)" },
+	{ file: "src/hub.ts", anchor: "const notOpened = error instanceof OmoCommandError", lines: 3 },
 	{ file: "src/hub.ts", anchor: "if (status === \"ready\") this.refreshAttention();", lines: 1 },
 	{ file: "src/hub.ts", anchor: "if (event.type === \"auth_accounts_changed\") this.refreshAttention();", lines: 1 },
 	{ file: "src/hub.ts", anchor: "if (recovery.action === \"login\") this.refreshAttention();", lines: 1 },

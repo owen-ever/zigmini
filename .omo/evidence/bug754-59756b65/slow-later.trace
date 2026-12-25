@@ -1,0 +1,15 @@
+1798069179665 pid48418 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069182012 pid48418 run_inactive {"handoffEnded":true}
+1798069182027 pid48418 agent_settled_sent
+1798069182031 pid48418 get_state {"isStreaming":false,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069182031 pid48418 begin_close_first
+1798069182048 pid48418 agent_idle_sent
+1798069182049 pid48418 get_state {"isStreaming":false,"lifecycle":"waiting_background","waitingOn":{"children":0,"background":[{"source":"delivery:senpi-codemode:notification:f7a5b78e-be75-484a-9f48-d1e76ef48cae","activeCount":1},{"source":"delivery:zgw:engine-handoff:8f18a3b6-401f-48cd-ad5d-45a9c167ccac","activeCount":1}],"human":[]}}
+1798069182197 pid48418 get_state {"isStreaming":false,"lifecycle":"waiting_background","waitingOn":{"children":0,"background":[{"source":"delivery:senpi-codemode:notification:f7a5b78e-be75-484a-9f48-d1e76ef48cae","activeCount":1},{"source":"delivery:zgw:engine-handoff:8f18a3b6-401f-48cd-ad5d-45a9c167ccac","activeCount":1}],"human":[]}}
+1798069182331 pid48418 get_state {"isStreaming":false,"lifecycle":"waiting_background","waitingOn":{"children":0,"background":[{"source":"delivery:senpi-codemode:notification:f7a5b78e-be75-484a-9f48-d1e76ef48cae","activeCount":1},{"source":"delivery:zgw:engine-handoff:8f18a3b6-401f-48cd-ad5d-45a9c167ccac","activeCount":1}],"human":[]}}
+1798069182358 pid48418 park_claimed
+1798069184260 pid48714 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069185326 pid48714 run_inactive {"handoffEnded":false}
+1798069185353 pid48714 agent_settled_sent
+1798069185354 pid48714 agent_idle_sent
+1798069185355 pid48714 begin_close_first

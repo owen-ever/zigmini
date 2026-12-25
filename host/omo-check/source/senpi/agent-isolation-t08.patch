@@ -1,0 +1,892 @@
+diff --git a/packages/coding-agent/src/core/extensions/builtin/mcp/index.ts b/packages/coding-agent/src/core/extensions/builtin/mcp/index.ts
+index 5217d6e9..36f95a55 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/mcp/index.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/mcp/index.ts
+@@ -78,7 +78,7 @@ export function createMcpExtension(service: McpService, sessionOwned = true): Ex
+ 			// inlined via the sanctioned input transform; failures pass through
+ 			// untouched with a one-line notice so submission is never blocked.
+ 			if (event.text.includes("@mcp:")) {
+-				const expansion = await expandMcpResourceMentions(event.text, () => service.getMcpResourceServers(pi));
++				const expansion = await expandMcpResourceMentions(event.text, () => service.getMcpResourceServers(pi), ctx);
+ 				for (const notice of expansion.notices) {
+ 					createMcpLogger("resources").warn(notice);
+ 					void ctx.ui?.notify?.(notice, "warning");
+diff --git a/packages/coding-agent/src/core/extensions/builtin/mcp/resource-templates.ts b/packages/coding-agent/src/core/extensions/builtin/mcp/resource-templates.ts
+index b6a3cae6..e3d580ef 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/mcp/resource-templates.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/mcp/resource-templates.ts
+@@ -5,6 +5,7 @@ import type { ToolDefinition } from "../../types.ts";
+ import type { McpToolDetails } from "./expose/register.ts";
+ import { applyMcpOutputGuard } from "./guard/output-guard.ts";
+ import { noteMcpListAccess } from "./notifications.ts";
++import { agentScopedServers } from "../permission-system/dispatch.ts";
+ import type { McpResourceServer } from "./resources.ts";
+ 
+ const ListTemplatesParams = Type.Object({
+@@ -21,8 +22,9 @@ export function createMcpResourceTemplatesTool(servers: () => readonly McpResour
+ 			"List URI templates of resources exposed by connected MCP servers. Fill in a template's {variables} and read the URI with mcp_read_resource.",
+ 		parameters: ListTemplatesParams,
+ 		executionMode: "parallel",
+-		async execute(_id, params: Static<typeof ListTemplatesParams>) {
+-			const scoped = servers().filter((entry) => params.server === undefined || entry.server === params.server);
++		async execute(_id, params: Static<typeof ListTemplatesParams>, _signal, _onUpdate, ctx) {
++			// zigmini agent isolation todo 8: the template list has the same server fence as mcp_list_resources.
++			const scoped = agentScopedServers(servers(), params.server, ctx, "mcp_list_resource_templates", _id);
+ 			for (const entry of scoped) noteMcpListAccess(entry.connection, ["resourceTemplates"]);
+ 			const lines = scoped.flatMap((entry) =>
+ 				entry.resourceTemplates.map((template) => {
+diff --git a/packages/coding-agent/src/core/extensions/builtin/mcp/resources.ts b/packages/coding-agent/src/core/extensions/builtin/mcp/resources.ts
+index 996b01da..ca148451 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/mcp/resources.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/mcp/resources.ts
+@@ -32,6 +32,7 @@ import { createMcpResourceTemplatesTool } from "./resource-templates.ts";
+ import { ensureMcpToolCallConnection } from "./health.ts";
+ import { isModernMcpClient } from "./modern/request.ts";
+ import { bindModernResourceInterest, type ModernResourceInterest } from "./modern/subscriptions.ts";
++import { agentScopedServers } from "../permission-system/dispatch.ts";
+ 
+ export interface McpResourceServer {
+ 	readonly ensureFresh?: () => Promise<void>;
+@@ -219,8 +220,8 @@ function listResourcesTool(servers: () => readonly McpResourceServer[]): McpUtil
+ 		description: "List resources exposed by connected MCP servers (URI, name, mime type).",
+ 		parameters: ListParams,
+ 		executionMode: "parallel",
+-		async execute(_id, params: Static<typeof ListParams>) {
+-			const scoped = servers().filter((entry) => params.server === undefined || entry.server === params.server);
++		async execute(_id, params: Static<typeof ListParams>, _signal, _onUpdate, ctx) {
++			const scoped = agentScopedServers(servers(), params.server, ctx, "mcp_list_resources", _id);
+ 			for (const entry of scoped) noteMcpListAccess(entry.connection, ["resources"]);
+ 			const lines = scoped.flatMap((entry) => {
+ 				const interest = resourceInterest(entry.connection);
+@@ -253,8 +254,11 @@ function readResourceTool(servers: () => readonly McpResourceServer[]): McpUtili
+ 		description: "Read one MCP resource by server name and URI; returns its (guarded) content.",
+ 		parameters: ReadParams,
+ 		executionMode: "parallel",
+-		async execute(_id, params: Static<typeof ReadParams>, signal) {
+-			const entry = servers().find((candidate) => candidate.server === params.server);
++		async execute(_id, params: Static<typeof ReadParams>, signal, _onUpdate, ctx) {
++			// zigmini agent isolation todo 8: a governed session reads only from a server its grant allows.
++			const entry = agentScopedServers(servers(), params.server, ctx, "mcp_read_resource", _id).find(
++				(candidate) => candidate.server === params.server,
++			);
+ 			if (entry === undefined) {
+ 				throw new ToolExecError(
+ 					redactResolvedReferenceValues(`Unknown MCP server '${params.server}' for resource ${params.uri}.`),
+@@ -293,14 +297,18 @@ export interface McpMentionExpansion {
+ export async function expandMcpResourceMentions(
+ 	text: string,
+ 	servers: () => readonly McpResourceServer[],
++	ctx?: unknown,
+ ): Promise<McpMentionExpansion> {
++	// zigmini agent isolation todo 8: a governed session expands only servers its mcp_read_resource grant allows (the same check as
++	// the tool); a refused mention reads as an unknown server and nothing is read. Every other session keeps every server.
++	const readable = () => agentScopedServers(servers(), undefined, ctx, "mcp_read_resource", "mcp-mention");
+ 	const matches = [...text.matchAll(MENTION_PATTERN)];
+ 	if (matches.length === 0) return { changed: false, notices: [], text };
+ 	const notices: string[] = [];
+ 	let expanded = text;
+ 	for (const match of matches) {
+ 		const [mention, serverName, uri] = match;
+-		const entry = servers().find((candidate) => candidate.server === serverName);
++		const entry = readable().find((candidate) => candidate.server === serverName);
+ 		if (entry === undefined) {
+ 			notices.push(`@mcp mention left as-is: unknown server '${serverName}'.`);
+ 			continue;
+diff --git a/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts b/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts
+index 7e8675e3..dabc7be5 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts
+@@ -3,6 +3,7 @@ import { foldAtLoad, type LoadReducer } from "../../../session-history-reduce.ts
+ import type {
+ 	ExtensionContext,
+ 	ExternalPermissionAuthority,
++	ExternalResourceDecision,
+ 	ExternalToolDecision,
+ 	ExternalToolStart,
+ } from "../../types.ts";
+@@ -439,12 +440,133 @@ export function settleExternalToolStart(
+ 	}
+ }
+ 
++/**
++ * zigmini agent isolation todo 8: whether the current authority covers one resource a started call reaches (a network hop's origin,
++ * an MCP server). Undefined when no external authority governs the session (CLI, main, work); any fault or a missing method refuses.
++ */
++export function checkExternalToolResource(
++	session: object,
++	call: ExternalToolStart,
++	resource: string,
++): ExternalResourceDecision | undefined {
++	const registration = externalAuthorities.get(session);
++	if (registration === undefined) return undefined;
++	if (registration.retired) return { action: "deny", reason: "agent_authority_retired" };
++	const check = registration.authority.checkResource;
++	if (typeof check !== "function") return { action: "deny", reason: "agent_authority_resource_unsupported" };
++	let decision: unknown;
++	try {
++		decision = check.call(registration.authority, call, resource);
++	} catch {
++		return { action: "deny", reason: "agent_authority_failed" };
++	}
++	if (isRecord(decision) && decision.action === "allow") return { action: "allow" };
++	if (isRecord(decision) && decision.action === "deny")
++		return { action: "deny", ...(typeof decision.reason === "string" ? { reason: decision.reason } : {}) };
++	return { action: "deny", reason: "agent_authority_invalid_decision" };
++}
++
++/**
++ * A governed tool execution: the call the authority is asked about and the session's current authority for it. The guard carries
++ * the checks, so a tool module that holds one needs no value import of this file.
++ */
++export interface AgentToolGuard {
++	readonly toolName: string;
++	readonly toolCallId: string;
++	readonly checkStart: (call: ExternalToolStart) => ExternalToolDecision | undefined;
++	readonly checkResource: (call: ExternalToolStart, resource: string) => ExternalResourceDecision | undefined;
++}
++/**
++ * zigmini agent isolation todo 8: the governed session of a tool's execution context, or undefined when no external authority
++ * governs it (CLI, main, work). A managed session (todo 2) is governed before its policy arrives, so its resources are refused.
++ */
++export function agentToolGuard(ctx: unknown, toolName: string, toolCallId: string): AgentToolGuard | undefined {
++	const session: unknown = isRecord(ctx) ? ctx.sessionManager : undefined;
++	if (!isRecord(session) || (!externalAuthorities.has(session) && !requiredAuthorities.has(session))) return undefined;
++	return {
++		toolName,
++		toolCallId,
++		checkStart: (call) => checkExternalToolStart(session, call),
++		checkResource: (call, resource) => checkExternalToolResource(session, call, resource),
++	};
++}
++export function agentResourceAllowed(guard: AgentToolGuard, resource: string): boolean {
++	const call: ExternalToolStart = { path: "resource", toolName: guard.toolName, toolCallId: guard.toolCallId, input: {} };
++	return guard.checkResource(call, resource)?.action === "allow";
++}
++
++/**
++ * zigmini agent isolation todo 8: the MCP servers a listing tool may show. A governed session sees only the servers its grant of
++ * `toolName` allows, an omitted server never means every server, and a named server it may not see is refused.
++ */
++export function agentScopedServers<Server extends { readonly server: string }>(
++	servers: readonly Server[],
++	server: string | undefined,
++	ctx: unknown,
++	toolName: string,
++	toolCallId: string,
++): Server[] {
++	const agent = agentToolGuard(ctx, toolName, toolCallId);
++	const allowed = (name: string) => agent === undefined || agentResourceAllowed(agent, `mcp:${name}`);
++	if (server !== undefined && !allowed(server)) throw new Error("agent_tool_denied: scope_not_granted");
++	return servers.filter((entry) => (server === undefined || entry.server === server) && allowed(entry.server));
++}
++
++function canonicalArgs(value: unknown): unknown {
++	if (Array.isArray(value)) return value.map(canonicalArgs);
++	if (isRecord(value))
++		return Object.fromEntries(
++			Object.keys(value)
++				.sort()
++				.map((key) => [key, canonicalArgs(value[key])]),
++		);
++	return value;
++}
++/** The exact-arguments digest of an opaque tool call: sha256 of its key-sorted JSON (the gateway's canonicalJson, src/agent/tool-permissions.ts). */
++export function agentArgsDigest(input: unknown): string {
++	return sha256(JSON.stringify(canonicalArgs(input ?? null)));
++}
++/** A grant that lists `args:` digests covers only those exact arguments (an opaque tool's approved call). */
++function argsCovered(grant: AgentToolGrant, call: ExternalToolStart): boolean {
++	const exact = (grant.resources ?? []).filter((resource) => resource.startsWith("args:"));
++	return exact.length === 0 || exact.includes(`args:${agentArgsDigest(call.input)}`);
++}
++/** The MCP extension's tool source (mcp/index.ts MCP_BUILTIN_EXTENSION_PATH, as agent-session.ts reports a tool's owner path). */
++const MCP_TOOL_SOURCE = "<builtin:mcp>";
++/** [server, tool] of an MCP server tool's dispatch operation (mcp/invocation.ts: JSON [server, tool]); undefined for anything else. */
++function mcpOperation(operation: unknown): readonly [string, string] | undefined {
++	if (typeof operation !== "string") return undefined;
++	let parsed: unknown;
++	try {
++		parsed = JSON.parse(operation);
++	} catch {
++		return undefined;
++	}
++	if (!Array.isArray(parsed) || parsed.length !== 2) return undefined;
++	const [server, tool]: unknown[] = parsed;
++	return typeof server === "string" && server.length > 0 && typeof tool === "string" && tool.length > 0
++		? [server, tool]
++		: undefined;
++}
++/**
++ * The gateway's grant of an MCP server tool (agent isolation todo 8, src/agent/tool-delivery.ts enginePolicy): its ToolKey as
++ * { toolName: tool, owner: server, operation: JSON [server, tool] }. It names the registration, never the exposed name, and the
++ * engine's object owner cannot be pushed, so it matches only an MCP dispatch of exactly that server tool from the MCP extension.
++ */
++function isMcpGrant(grant: AgentToolGrant): boolean {
++	const target = mcpOperation(grant.operation);
++	return target !== undefined && grant.owner === target[0] && grant.toolName === target[1];
++}
++function mcpDispatch(call: ExternalToolStart): boolean {
++	return (call.path === "mcp" || call.ownerPath === MCP_TOOL_SOURCE) && mcpOperation(call.identity?.operation) !== undefined;
++}
++
+ interface AgentToolGrant {
+ 	readonly toolName: string;
+ 	readonly owner?: string;
+ 	readonly operation?: string;
+ 	/** zigmini agent isolation todo 2: part of the policy digest; agent isolation todo 8 checks it. */
+-	readonly resources?: unknown;
++	readonly resources?: readonly string[];
+ }
+ export interface AgentToolPolicy {
+ 	readonly revision: number;
+@@ -456,19 +578,68 @@ export interface AgentToolPolicyAuthority extends ExternalPermissionAuthority {
+ }
+ 
+ function policyGrantMatches(grant: AgentToolGrant, call: ExternalToolStart): boolean {
++	// zigmini agent isolation todo 8: an MCP grant matches only that server tool's MCP dispatch; `args:` resources pin arguments.
++	if (isMcpGrant(grant))
++		return mcpDispatch(call) && grant.operation === call.identity?.operation && argsCovered(grant, call);
+ 	return (
+ 		grant.toolName === call.toolName &&
+ 		(grant.owner === undefined || grant.owner === call.identity?.owner) &&
+-		(grant.operation === undefined || grant.operation === call.identity?.operation)
++		(grant.operation === undefined || grant.operation === call.identity?.operation) &&
++		argsCovered(grant, call)
+ 	);
+ }
+ 
++/**
++ * zigmini agent isolation todo 8: what a grant that names no resource covers, by tool (operator decision 2026-11-21, plan BC3):
++ * webfetch every origin and web_search its provider (the network fence refuses gateway surfaces, loopback, internal addresses and
++ * protected targets first, whatever the grant), the MCP resource tools the servers whose tools the agent holds. Every other scoped
++ * tool: nothing (empty intersection).
++ */
++const UNNAMED_COVERS: Readonly<Record<string, (resource: string, grants: readonly AgentToolGrant[]) => boolean>> = {
++	webfetch: (resource) => resource.startsWith("origin:"),
++	web_search: (resource) => resource === "provider:engine/web_search",
++	mcp_list_resources: grantedMcpServer,
++	mcp_list_resource_templates: grantedMcpServer,
++	mcp_read_resource: grantedMcpServer,
++};
++/** The MCP servers whose tools the policy grants: the gateway's MCP grants and exact dispatch grants of a server tool. */
++function grantedMcpServers(grants: readonly AgentToolGrant[]): Set<string> {
++	return new Set(
++		grants.flatMap((grant) => {
++			const target = mcpOperation(grant.operation);
++			return target !== undefined && (grant.owner === undefined || grant.owner === target[0]) ? [target[0]] : [];
++		}),
++	);
++}
++function grantedMcpServer(resource: string, grants: readonly AgentToolGrant[]): boolean {
++	return resource.startsWith("mcp:") && grantedMcpServers(grants).has(resource.slice(4));
++}
++/** A grant that names resources covers exactly those (BC3); one naming none covers what UNNAMED_COVERS gives its tool. */
++function resourceDecision(
++	grants: readonly AgentToolGrant[],
++	call: ExternalToolStart,
++	resource: string,
++): ExternalResourceDecision {
++	const matching = grants.filter((grant) => policyGrantMatches(grant, call));
++	if (matching.length === 0) return { action: "deny", reason: "no_grant" };
++	const unnamed = Object.hasOwn(UNNAMED_COVERS, call.toolName) ? UNNAMED_COVERS[call.toolName] : undefined;
++	const covered = matching.some((grant) => {
++		const named = grant.resources ?? [];
++		return named.length > 0 ? named.includes(resource) : unnamed !== undefined && unnamed(resource, grants);
++	});
++	return covered ? { action: "allow" } : { action: "deny", reason: "scope_not_granted" };
++}
++
+ const isGrant = (grant: unknown): grant is AgentToolGrant =>
+ 	isRecord(grant) &&
+ 	typeof grant.toolName === "string" &&
+ 	grant.toolName.length > 0 &&
+ 	(grant.owner === undefined || typeof grant.owner === "string") &&
+-	(grant.operation === undefined || typeof grant.operation === "string");
++	(grant.operation === undefined || typeof grant.operation === "string") &&
++	// zigmini agent isolation todo 8: resources are non-empty strings.
++	(grant.resources === undefined ||
++		(Array.isArray(grant.resources) &&
++			grant.resources.every((entry) => typeof entry === "string" && entry.length > 0)));
+ 
+ /** The policy a host pushed over RPC, checked field by field; anything else throws the old refusal names. */
+ export function agentToolPolicyOf(policy: unknown): AgentToolPolicy {
+@@ -493,6 +664,7 @@ export function createPolicyPermissionAuthority(input: unknown): AgentToolPolicy
+ 		request: (call) => ({ requestId: `agent-tool-request:${call.operationId ?? call.toolCallId}` }),
+ 		checkStart: (call) =>
+ 			grants.some((grant) => policyGrantMatches(grant, call)) ? { action: "allow" } : { action: missing, reason: "no_grant" },
++		checkResource: (call, resource) => resourceDecision(grants, call, resource),
+ 		settle: () => undefined,
+ 	};
+ }
+diff --git a/packages/coding-agent/src/core/extensions/builtin/webfetch/webfetch/browser-skill.ts b/packages/coding-agent/src/core/extensions/builtin/webfetch/webfetch/browser-skill.ts
+index 0d24714a..056dd65b 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/webfetch/webfetch/browser-skill.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/webfetch/webfetch/browser-skill.ts
+@@ -61,7 +61,9 @@ export type WebfetchBrowserSkipReason =
+ 	| "timeout"
+ 	| "render_failed"
+ 	| "no_more_text"
+-	| "host_not_allowed";
++	| "host_not_allowed"
++	/** zigmini agent isolation todo 8: a registered agent's webfetch never reads through a browser. */
++	| "agent_network_fence";
+ 
+ export type WebfetchNotConnectedCause =
+ 	| "no_daemon"
+diff --git a/packages/coding-agent/src/core/extensions/builtin/webfetch/webfetch/fetcher.ts b/packages/coding-agent/src/core/extensions/builtin/webfetch/webfetch/fetcher.ts
+index fa87b3da..0c072439 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/webfetch/webfetch/fetcher.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/webfetch/webfetch/fetcher.ts
+@@ -1,6 +1,11 @@
+-import type { IncomingHttpHeaders } from "node:http";
++import { lookup as dnsLookup } from "node:dns/promises";
++import { request as httpRequest, type IncomingHttpHeaders, type IncomingMessage } from "node:http";
++import { request as httpsRequest, type RequestOptions } from "node:https";
++import { isIP } from "node:net";
++import { networkInterfaces } from "node:os";
+ 
+ import { loadUndici } from "../../../../undici.lazy.ts";
++import type { AgentToolGuard } from "../../permission-system/dispatch.ts";
+ import {
+ 	InvalidWebfetchUrlError,
+ 	WebfetchAbortError,
+@@ -27,6 +32,8 @@ export interface FetchOptions {
+ 	timeoutSeconds?: number;
+ 	signal?: AbortSignal;
+ 	onProgress?: (bytesRead: number, totalBytes?: number) => void;
++	/** zigmini agent isolation todo 8: a governed session's call; every hop then goes through the network fence. */
++	agent?: AgentToolGuard;
+ }
+ 
+ export interface FetchResult {
+@@ -60,14 +67,19 @@ export async function fetchUrl(options: FetchOptions): Promise<FetchResult> {
+ 	const removeAbortForwarder = forwardAbort(options.signal, controller);
+ 
+ 	try {
+-		const response = await requestUrl({
++		const requested = {
+ 			url: options.url,
+ 			format: options.format,
+ 			signal: controller.signal,
+ 			timeoutMs,
+-		});
+-
+-		return await readHttpResponse(response, controller.signal, options.onProgress);
++		};
++		const agent = options.agent;
++		const response = agent === undefined ? await requestUrl(requested) : await requestAgentUrl(requested, agent);
++
++		const fetched = await readHttpResponse(response, controller.signal, options.onProgress);
++		// zigmini agent isolation todo 8: the authority is asked again before a governed session gets the body.
++		if (agent !== undefined) agentRelease(agent, fetched.url);
++		return fetched;
+ 	} finally {
+ 		clearTimeout(timeout);
+ 		removeAbortForwarder();
+@@ -257,6 +269,285 @@ function parseContentLength(response: HttpResponse): number | undefined {
+ 	return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
+ }
+ 
++// zigmini agent isolation todo 8: the network fence of a session an external authority governs (a registered agent). Each hop, the
++// first URL and every redirect, is checked before it is sent: the target itself, the current grant and its origin, then the name
++// service answer, and the connection goes only to the addresses checked for that hop (node:http with a pinned lookup; Bun's
++// built-in undici ignores a dispatcher or connector, so it cannot pin one). Every other session keeps requestUrl unchanged.
++const IPV4_PROTECTED: readonly (readonly [readonly [number, number, number, number], number])[] = [
++	[[0, 0, 0, 0], 8],
++	[[10, 0, 0, 0], 8],
++	[[100, 64, 0, 0], 10],
++	[[127, 0, 0, 0], 8],
++	[[169, 254, 0, 0], 16],
++	[[172, 16, 0, 0], 12],
++	[[192, 0, 0, 0], 24],
++	[[192, 0, 2, 0], 24],
++	[[192, 88, 99, 0], 24],
++	[[192, 168, 0, 0], 16],
++	[[198, 18, 0, 0], 15],
++	[[198, 51, 100, 0], 24],
++	[[203, 0, 113, 0], 24],
++	[[224, 0, 0, 0], 4],
++	[[240, 0, 0, 0], 4],
++];
++const LOCAL_NAMES = ["localhost"];
++const LOCAL_SUFFIXES = [".localhost", ".local", ".internal"];
++const CREDENTIAL_PATH = /\/(login|signin|sign-in|logout|password|passwords|oauth|authorize|2fa|mfa|security|credentials?)(\/|$|\?)/i;
++const ipv4Number = (address: string): number => address.split(".").reduce((value, part) => value * 256 + Number(part), 0);
++const ipv4Prefix = (value: number, bits: number): number => Math.floor(value / 2 ** (32 - bits));
++function ipv4Protected(address: string): boolean {
++	const value = ipv4Number(address);
++	return IPV4_PROTECTED.some(
++		([base, bits]) => ipv4Prefix(value, bits) === ipv4Prefix(base.reduce((sum, octet) => sum * 256 + octet, 0), bits),
++	);
++}
++function ipv6Groups(address: string): number[] {
++	let text = (address.split("%")[0] ?? "").toLowerCase();
++	const dotted = /(\d+\.\d+\.\d+\.\d+)$/.exec(text);
++	if (dotted?.[1] !== undefined) {
++		const value = ipv4Number(dotted[1]);
++		text = `${text.slice(0, -dotted[1].length)}${Math.floor(value / 65536).toString(16)}:${(value % 65536).toString(16)}`;
++	}
++	const [head = "", tail] = text.split("::");
++	const left = head === "" ? [] : head.split(":");
++	const right = tail === undefined || tail === "" ? [] : tail.split(":");
++	const fill = tail === undefined ? [] : Array<string>(8 - left.length - right.length).fill("0");
++	return [...left, ...fill, ...right].map((group) => Number.parseInt(group, 16));
++}
++const embeddedIpv4 = (high: number, low: number): string => `${high >> 8}.${high & 255}.${low >> 8}.${low & 255}`;
++function ipv6Protected(address: string): boolean {
++	const groups = ipv6Groups(address);
++	const g = (index: number): number => groups[index] ?? 0;
++	const zeroUntil = (end: number): boolean => groups.slice(0, end).every((group) => group === 0);
++	if (zeroUntil(6)) return true;
++	if (zeroUntil(5) && g(5) === 0xffff) return ipv4Protected(embeddedIpv4(g(6), g(7)));
++	if (g(0) === 0x64 && g(1) === 0xff9b && groups.slice(2, 6).every((group) => group === 0))
++		return ipv4Protected(embeddedIpv4(g(6), g(7)));
++	if (g(0) === 0x2002) return ipv4Protected(embeddedIpv4(g(1), g(2)));
++	if (g(0) === 0x2001 && (g(1) === 0 || g(1) === 0xdb8)) return true;
++	return (
++		(g(0) & 0xfe00) === 0xfc00 || (g(0) & 0xffc0) === 0xfe80 || (g(0) & 0xffc0) === 0xfec0 || (g(0) & 0xff00) === 0xff00
++	);
++}
++/** True for every address that is not a public internet address: loopback, private, shared, link-local, reserved, mapped forms. */
++export function protectedAddress(address: string): boolean {
++	const family = isIP(address.split("%")[0] ?? "");
++	if (family === 0) return true;
++	return family === 4 ? ipv4Protected(address) : ipv6Protected(address);
++}
++const canonicalAddress = (address: string): string => (isIP(address) === 6 ? ipv6Groups(address).join(":") : address);
++/** True when `address` is one of this machine's own interface addresses (the gateway listens there, public or not). */
++export function localAddress(address: string, interfaces: ReturnType<typeof networkInterfaces> = networkInterfaces()): boolean {
++	const wanted = canonicalAddress(address.split("%")[0] ?? "");
++	return Object.values(interfaces)
++		.flat()
++		.some((entry) => entry !== undefined && canonicalAddress(entry.address.split("%")[0] ?? "") === wanted);
++}
++/** The name service and address check of governed requests. A trusted in-process test replaces them with a fixture map. */
++export interface AgentNetwork {
++	lookup(host: string): Promise<unknown>;
++	isProtectedAddress(address: string, port: number): boolean;
++}
++export const agentNetwork: AgentNetwork = {
++	lookup: (host) => dnsLookup(host, { all: true, verbatim: true }),
++	isProtectedAddress: (address, _port) => protectedAddress(address) || localAddress(address),
++};
++/** The path with up to three rounds of percent-decoding, so `%6Cogin` and `%256Cogin` read as `login`. */
++function decodedPath(pathname: string): string {
++	let path = pathname;
++	for (let round = 0; round < 3; round += 1) {
++		try {
++			path = decodeURIComponent(path);
++		} catch {
++			break;
++		}
++	}
++	return path;
++}
++/** Why a governed request may never be sent to `url`, decided from the URL alone; undefined when only the grant and DNS decide. */
++export function agentTargetRefusal(url: string): string | undefined {
++	let target: URL;
++	try {
++		target = new URL(url);
++	} catch {
++		return "agent_network_invalid_target";
++	}
++	if (target.protocol !== "http:" && target.protocol !== "https:") return "agent_network_invalid_target";
++	if (target.username !== "" || target.password !== "") return "agent_network_invalid_target";
++	const host = target.hostname
++		.replace(/^\[|\]$/g, "")
++		.replace(/\.$/, "")
++		.toLowerCase();
++	if (LOCAL_NAMES.includes(host) || LOCAL_SUFFIXES.some((suffix) => host.endsWith(suffix)))
++		return "agent_network_protected_target";
++	if (isIP(host) !== 0 && (protectedAddress(host) || localAddress(host))) return "agent_network_protected_target";
++	if (CREDENTIAL_PATH.test(decodedPath(target.pathname))) return "agent_network_protected_target";
++	return undefined;
++}
++const agentDenied = (reason: string): Error => new Error(`agent_tool_denied: ${reason}`);
++/**
++ * The resource a governed network call needs, by tool (the gateway catalog's restriction adapter, tool-catalog.ts web_origin):
++ * webfetch reaches the origin of each hop, web_search sends to its configured provider. Any other tool has none and is refused.
++ */
++const NETWORK_RESOURCES: Readonly<Record<string, (url: string | undefined) => string | undefined>> = {
++	webfetch: (url) => (url === undefined ? undefined : `origin:${new URL(url).origin}`),
++	web_search: () => "provider:engine/web_search",
++};
++/** The current authority still allows the call and covers its resource: checked before every hop and again before the release. */
++export function agentRelease(guard: AgentToolGuard, url?: string): void {
++	const call = { path: "network" as const, toolName: guard.toolName, toolCallId: guard.toolCallId, input: { url } };
++	const start = guard.checkStart(call);
++	if (start?.action !== "allow") throw agentDenied(start?.reason ?? "agent_authority_missing");
++	const resourceOf = Object.hasOwn(NETWORK_RESOURCES, guard.toolName) ? NETWORK_RESOURCES[guard.toolName] : undefined;
++	if (resourceOf === undefined) throw agentDenied("agent_network_tool_unclassified");
++	const resource = resourceOf(url);
++	if (resource === undefined) return;
++	const covered = guard.checkResource(call, resource);
++	if (covered?.action !== "allow") throw agentDenied(covered?.reason ?? "agent_authority_missing");
++}
++
++interface AgentHop {
++	readonly target: URL;
++	readonly host: string;
++	readonly port: number;
++	readonly addresses: readonly { readonly address: string; readonly family: number }[];
++}
++async function checkAgentHop(guard: AgentToolGuard, url: string): Promise<AgentHop> {
++	const refusal = agentTargetRefusal(url);
++	if (refusal !== undefined) throw agentDenied(refusal);
++	agentRelease(guard, url);
++	const target = new URL(url);
++	const host = target.hostname.replace(/^\[|\]$/g, "");
++	const port = Number(target.port || (target.protocol === "https:" ? 443 : 80));
++	const answer: unknown = isIP(host) !== 0 ? [{ address: host }] : await agentNetwork.lookup(host);
++	const listed: readonly unknown[] = Array.isArray(answer) ? answer : [];
++	const addresses = listed.map((entry) => {
++		const address = String(Reflect.get(Object(entry), "address"));
++		return { address, family: isIP(address) };
++	});
++	if (addresses.length === 0 || addresses.some((entry) => agentNetwork.isProtectedAddress(entry.address, port)))
++		throw agentDenied("agent_network_protected_address");
++	return { target, host, port, addresses };
++}
++const abortReason = (signal: AbortSignal | undefined): unknown => signal?.reason ?? new WebfetchAbortError("Request aborted");
++interface PinnedRequestOptions {
++	readonly method?: string;
++	readonly headers: Record<string, string>;
++	readonly body?: string | Uint8Array;
++	readonly signal?: AbortSignal;
++}
++/** One request of a checked hop: the host name stays in the Host header, SNI and certificate check; the socket uses only `addresses`. */
++function pinnedRequest(hop: AgentHop, options: PinnedRequestOptions): Promise<IncomingMessage> {
++	const { target, host, port, addresses } = hop;
++	return new Promise((resolve, reject) => {
++		if (options.signal?.aborted) {
++			reject(abortReason(options.signal));
++			return;
++		}
++		const first = addresses[0];
++		if (first === undefined) {
++			reject(agentDenied("agent_network_protected_address"));
++			return;
++		}
++		const request: RequestOptions = {
++			host,
++			port,
++			method: options.method ?? "GET",
++			path: `${target.pathname}${target.search}`,
++			headers: options.headers,
++			agent: false,
++			lookup: (_hostname, lookupOptions, callback) => {
++				if (lookupOptions.all) callback(null, [...addresses]);
++				else callback(null, first.address, first.family);
++			},
++		};
++		const outgoing = target.protocol === "https:" ? httpsRequest(request, resolve) : httpRequest(request, resolve);
++		const onAbort = (): void => {
++			outgoing.destroy(toError(abortReason(options.signal)));
++		};
++		options.signal?.addEventListener("abort", onAbort);
++		outgoing.on("close", () => options.signal?.removeEventListener("abort", onAbort));
++		outgoing.on("error", reject);
++		if (options.body !== undefined) outgoing.write(options.body);
++		outgoing.end();
++	});
++}
++const toError = (reason: unknown): Error => (reason instanceof Error ? reason : new WebfetchAbortError("Request aborted"));
++const asHttpResponse = (url: string, response: IncomingMessage): HttpResponse => ({
++	url,
++	status: response.statusCode ?? 0,
++	statusText: response.statusMessage ?? "",
++	headers: response.headers,
++	body: response,
++});
++async function requestAgentUrl(options: RequestUrlOptions, guard: AgentToolGuard): Promise<HttpResponse> {
++	const headers = buildHeaders(options.format);
++	let currentUrl = options.url;
++	for (let redirectCount = 0; redirectCount <= MAX_REDIRECTS; redirectCount += 1) {
++		const hop = await checkAgentHop(guard, currentUrl);
++		const response = asHttpResponse(currentUrl, await pinnedRequest(hop, { headers, signal: options.signal }));
++		const location = getHeader(response.headers, "location");
++		if (!REDIRECT_STATUSES.has(response.status) || !location || redirectCount === MAX_REDIRECTS) return response;
++		await discardBody(response.body, MAX_RESPONSE_SIZE_BYTES, options.signal);
++		currentUrl = new URL(location, currentUrl).toString();
++	}
++	throw new WebfetchAbortError("Redirect resolution aborted");
++}
++const NULL_BODY_STATUSES = new Set([204, 205, 304]);
++function requestBody(body: RequestInit["body"], headers: Record<string, string>): string | Uint8Array | undefined {
++	if (body === undefined || body === null) return undefined;
++	if (body instanceof URLSearchParams) {
++		headers["content-type"] ??= "application/x-www-form-urlencoded;charset=UTF-8";
++		return body.toString();
++	}
++	return typeof body === "string" || body instanceof Uint8Array ? body : String(body);
++}
++/** A provider send: the shape of `fetch` the search providers call. */
++export type AgentSend = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
++/**
++ * A fetch for a governed session's provider requests (web_search): every hop goes through the same fence, a redirect is followed
++ * only after its own check (303, and 301/302 after a POST, continue as GET), and the body is read within the size limit.
++ */
++export function agentFetch(guard: AgentToolGuard): AgentSend {
++	return async (input, init = {}) => {
++		let url = input instanceof Request ? input.url : String(input);
++		let method = String(init.method ?? "GET").toUpperCase();
++		const headers = Object.fromEntries(new Headers(init.headers).entries());
++		let body = requestBody(init.body, headers);
++		const signal = init.signal ?? new AbortController().signal;
++		for (let redirectCount = 0; ; redirectCount += 1) {
++			const hop = await checkAgentHop(guard, url);
++			const response = asHttpResponse(url, await pinnedRequest(hop, { method, headers, ...(body === undefined ? {} : { body }), signal }));
++			const location = getHeader(response.headers, "location");
++			if (REDIRECT_STATUSES.has(response.status) && location && redirectCount < MAX_REDIRECTS) {
++				await discardBody(response.body, MAX_RESPONSE_SIZE_BYTES, signal);
++				if (response.status === 303 || (method === "POST" && (response.status === 301 || response.status === 302))) {
++					method = "GET";
++					body = undefined;
++					delete headers["content-type"];
++					delete headers["content-length"];
++				}
++				url = new URL(location, url).toString();
++				continue;
++			}
++			const bytes = await readResponseBody(response, signal, undefined);
++			const answerHeaders = new Headers();
++			for (const [name, value] of Object.entries(response.headers)) {
++				if (value === undefined) continue;
++				for (const one of [value].flat()) answerHeaders.append(name, String(one));
++			}
++			const answerBody = NULL_BODY_STATUSES.has(response.status) ? null : bytes.slice();
++			const answer = new Response(answerBody, {
++				status: response.status,
++				statusText: response.statusText,
++				headers: answerHeaders,
++			});
++			Object.defineProperty(answer, "url", { value: url });
++			return answer;
++		}
++	};
++}
++
+ function forwardAbort(signal: AbortSignal | undefined, controller: AbortController): () => void {
+ 	if (!signal) return () => {};
+ 	if (signal.aborted) {
+diff --git a/packages/coding-agent/src/core/extensions/builtin/webfetch/webfetch/tool.ts b/packages/coding-agent/src/core/extensions/builtin/webfetch/webfetch/tool.ts
+index 54d8bb48..24ead300 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/webfetch/webfetch/tool.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/webfetch/webfetch/tool.ts
+@@ -2,6 +2,7 @@ import { StringEnum, type TextContent } from "@earendil-works/pi-ai";
+ import { Type } from "typebox";
+ import { modelOnlyText } from "../../../../tools/model-only-text.ts";
+ import { defineTool } from "../../../types.ts";
++import { agentToolGuard } from "../../permission-system/dispatch.ts";
+ 
+ import { convertHtml, htmlToMarkdown, htmlToText, stripScripts } from "./content.lazy.ts";
+ import { clampTimeout, fetchUrl, type WebfetchFormat } from "./fetcher.ts";
+@@ -26,6 +27,12 @@ const BROWSER_ENV = "PI_WEBFETCH_BROWSER";
+ const SIGNED_IN_BUDGET_SHARE = 0.6;
+ // A rendered read gets at least this long; with less of the call's timeout left it is skipped.
+ const MIN_RENDER_BUDGET_MS = 3_000;
++const BROWSER_DISABLED_SKIP: WebfetchBrowserSkip = { reason: "disabled", message: `${BROWSER_ENV}=0 turns browser reads off` };
++/** zigmini agent isolation todo 8: why a governed session's webfetch never reads through a browser. */
++const AGENT_BROWSER_SKIP: WebfetchBrowserSkip = {
++	reason: "agent_network_fence",
++	message: "a registered agent reads the web only through the checked network path",
++};
+ 
+ const WEBFETCH_FORMATS = ["markdown", "text", "html"] as const;
+ 
+@@ -148,12 +155,17 @@ export function createWebfetchTool(options: WebfetchToolOptions = {}) {
+ 				progress,
+ 			});
+ 
++			// zigmini agent isolation todo 8: a governed session (a registered agent) sends only through the network fence: the plain
++			// fetch with every hop checked, never a browser read (a browser follows redirects and loads subresources the fence cannot
++			// check, and a signed-in read uses the user's own browser session). Every other session keeps both routes.
++			const agent = agentToolGuard(_ctx, "webfetch", _toolCallId);
++			const browserOff = agent !== undefined ? AGENT_BROWSER_SKIP : isBrowserEnabled() ? undefined : BROWSER_DISABLED_SKIP;
+ 			const settings = signedInSettings();
+ 			let signedInSkipped: WebfetchBrowserSkip | undefined;
+ 			let signedInPage: RenderedPage | undefined;
+ 			let signedInBrowser: ConnectedBrowser | undefined;
+ 			if (isSignedInHost(params.url, settings.hosts)) {
+-				if (isBrowserEnabled()) {
++				if (browserOff === undefined) {
+ 					emitProgress({ phase: "rendering", url: params.url, format, timeoutSeconds, progress });
+ 					// The call's timeout covers BOTH routes: a signed-in read that skips leaves the rest of the
+ 					// budget for the anonymous fetch, so one call never spends twice the time the caller asked for.
+@@ -163,7 +175,7 @@ export function createWebfetchTool(options: WebfetchToolOptions = {}) {
+ 					signedInBrowser = outcome.browser;
+ 					signedInSkipped = outcome.skipped;
+ 				} else {
+-					signedInSkipped = { reason: "disabled", message: `${BROWSER_ENV}=0 turns browser reads off` };
++					signedInSkipped = browserOff;
+ 				}
+ 			}
+ 			const leftSeconds = Math.max(1, Math.ceil((startedAt + timeoutSeconds * 1000 - Date.now()) / 1000));
+@@ -174,6 +186,7 @@ export function createWebfetchTool(options: WebfetchToolOptions = {}) {
+ 						format,
+ 						timeoutSeconds: leftSeconds,
+ 						...(signal === undefined ? {} : { signal }),
++						...(agent === undefined ? {} : { agent }),
+ 						onProgress: (bytesRead, totalBytes) => {
+ 							downloadedTotalBytes = totalBytes;
+ 							emitProgress({
+@@ -216,10 +229,8 @@ export function createWebfetchTool(options: WebfetchToolOptions = {}) {
+ 				// A refused response fails below whatever a browser would show, so it opens no browser.
+ 				if (!signedInPage && fetched.status < 400 && staticPage.appShell) {
+ 					const budgetMs = startedAt + timeoutSeconds * 1000 - Date.now();
+-					let outcome: RenderOutcome = {
+-						skipped: { reason: "disabled", message: `${BROWSER_ENV}=0 turns browser reads off` },
+-					};
+-					if (isBrowserEnabled()) {
++					let outcome: RenderOutcome = { skipped: browserOff };
++					if (browserOff === undefined) {
+ 						emitProgress({ phase: "rendering", url: params.url, format, timeoutSeconds, progress });
+ 						outcome = await readRendered(renderer, fetched.url, budgetMs, convert, text, signal);
+ 					}
+diff --git a/packages/coding-agent/src/core/extensions/builtin/websearch/websearch/search.ts b/packages/coding-agent/src/core/extensions/builtin/websearch/websearch/search.ts
+index 797ee384..9ca67c68 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/websearch/websearch/search.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/websearch/websearch/search.ts
+@@ -1,3 +1,5 @@
++import { AsyncLocalStorage } from "node:async_hooks";
++import type { AgentSend } from "../../webfetch/webfetch/fetcher.ts";
+ import { KEYLESS_PROVIDERS } from "./config.ts";
+ import {
+ 	createKeylessAdmission,
+@@ -243,12 +245,16 @@ function engineName(provider: SearchProvider): string {
+ 	return ENGINE_NAMES[provider] ?? provider;
+ }
+ 
++/** zigmini agent isolation todo 8: the provider send of a governed session's search (the network fence); unset for every other session. */
++export const searchSend = new AsyncLocalStorage<AgentSend>();
++
+ async function performProviderSearch(
+ 	config: SearchProviderEntry,
+ 	request: SearchRequest,
+ 	signal?: AbortSignal,
+ ): Promise<SearchDetails> {
+ 	if (config.provider === "public") return searchPublicWeb(config, request, signal, performProviderSearch);
++	const send: AgentSend = searchSend.getStore() ?? fetch;
+ 	const startedAt = Date.now();
+ 	const failure = (error: string, extra: Partial<SearchDetails> = {}): SearchDetails => {
+ 		const details: SearchDetails = {
+@@ -276,13 +282,13 @@ async function performProviderSearch(
+ 	let payload: unknown;
+ 	try {
+ 		const prepared = await prepareSearchRequest(config, request, async (built) => {
+-			const handshake = await fetch(built.url, requestInit(built, abort.signal));
++			const handshake = await send(built.url, requestInit(built, abort.signal));
+ 			return { status: handshake.status, url: handshake.url || built.url, body: await handshake.text() };
+ 		});
+ 		if ("challenge" in prepared) return challengeFailure(prepared.challenge);
+ 		let built: BuiltSearchRequest = prepared;
+ 		for (let pageIndex = 0; ; pageIndex += 1) {
+-			const response = await fetch(built.url, requestInit(built, abort.signal));
++			const response = await send(built.url, requestInit(built, abort.signal));
+ 			const page: FetchedPage = {
+ 				status: response.status,
+ 				url: response.url || built.url,
+diff --git a/packages/coding-agent/src/core/extensions/builtin/websearch/websearch/tool.ts b/packages/coding-agent/src/core/extensions/builtin/websearch/websearch/tool.ts
+index 183f52aa..1af69d7b 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/websearch/websearch/tool.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/websearch/websearch/tool.ts
+@@ -1,6 +1,8 @@
+ import { homedir } from "node:os";
+ import { Type } from "typebox";
+ import { defineTool, type ExtensionContext } from "../../../types.ts";
++import { agentToolGuard } from "../../permission-system/dispatch.ts";
++import { agentFetch, agentRelease } from "../../webfetch/webfetch/fetcher.ts";
+ 
+ import { websearchConfigPaths } from "./config.ts";
+ import { sharedKeylessAdmission } from "./keyless-admission.ts";
+@@ -13,6 +15,7 @@ import {
+ 	performSearch,
+ 	providerEntryLabel,
+ 	type SearchRoutingState,
++	searchSend,
+ } from "./search.ts";
+ import { resolveNativeSearchModel } from "./search-model.ts";
+ import { resolveSessionLoginEntries } from "./session-login-entries.ts";
+@@ -124,6 +127,10 @@ export function createWebSearchTool(getConfig: ConfigProvider, options: WebSearc
+ 		fullPromptGuidelines: ["After using web_search, cite relevant returned URLs in the final answer."],
+ 		parameters: Params,
+ 		async execute(_toolCallId, params, signal, onUpdate, ctx: ExtensionContext) {
++			// zigmini agent isolation todo 8: a governed session (a registered agent): the current authority first, every provider send
++			// through the network fence, and the authority again before the results are released.
++			const agent = agentToolGuard(ctx, "web_search", _toolCallId);
++			if (agent !== undefined) agentRelease(agent);
+ 			if (params.allowed_domains?.length && params.blocked_domains?.length) {
+ 				const message = "Error: Cannot specify both allowed_domains and blocked_domains in the same request";
+ 				const details = searchErrorDetails(params.query, message);
+@@ -176,24 +183,29 @@ export function createWebSearchTool(getConfig: ConfigProvider, options: WebSearc
+ 				...(params.allowed_domains === undefined ? {} : { allowedDomains: params.allowed_domains }),
+ 				...(params.blocked_domains === undefined ? {} : { blockedDomains: params.blocked_domains }),
+ 			};
+-			const details = await performSearch(
+-				config,
+-				request,
+-				signal,
+-				routingState,
+-				(providerLabel, attempts, routeLabels) => {
+-					const attemptProgress: SearchProgressDetails = {
+-						...progressDetails,
+-						currentProvider: providerLabel,
+-						attempts: [...attempts],
+-						routeLabels: [...routeLabels],
+-					};
+-					onUpdate?.({
+-						content: [{ type: "text", text: formatSearchProgressText(attemptProgress) }],
+-						details: attemptProgress,
+-					});
+-				},
+-			);
++			// The closure keeps the routing state this call chose (a narrowed `let` does not stay narrowed inside it).
++			const callRouting = routingState;
++			const search = () =>
++				performSearch(
++					config,
++					request,
++					signal,
++					callRouting,
++					(providerLabel, attempts, routeLabels) => {
++						const attemptProgress: SearchProgressDetails = {
++							...progressDetails,
++							currentProvider: providerLabel,
++							attempts: [...attempts],
++							routeLabels: [...routeLabels],
++						};
++						onUpdate?.({
++							content: [{ type: "text", text: formatSearchProgressText(attemptProgress) }],
++							details: attemptProgress,
++						});
++					},
++				);
++			const details = agent === undefined ? await search() : await searchSend.run(agentFetch(agent), search);
++			if (agent !== undefined) agentRelease(agent);
+ 			options.onSearchComplete?.(details);
+ 			const text = details.error
+ 				? withFreeChainGuidance(formatSearchText(details), details, ctx)
+diff --git a/packages/coding-agent/src/core/extensions/types.ts b/packages/coding-agent/src/core/extensions/types.ts
+index d7f2adc4..49d99c37 100644
+--- a/packages/coding-agent/src/core/extensions/types.ts
++++ b/packages/coding-agent/src/core/extensions/types.ts
+@@ -4596,7 +4596,8 @@ export class DeviceMachineConflictError extends Error {
+ 
+ /** One tool start as the registered-agent authority sees it (zigmini 294). */
+ export interface ExternalToolStart {
+-	path: "direct" | "nested" | "operation" | "mcp" | "rpc";
++	/** zigmini agent isolation todo 8: "resource" and "network" ask about a resource or a network hop of a started call. */
++	path: "direct" | "nested" | "operation" | "mcp" | "rpc" | "resource" | "network";
+ 	toolName: string;
+ 	toolCallId: string;
+ 	operationId?: string;
+@@ -4630,5 +4631,9 @@ export interface ExternalPermissionAuthority {
+ 		requestId: string;
+ 	};
+ 	checkStart(call: ExternalToolStart): ExternalToolDecision;
++	/** zigmini agent isolation todo 8: whether the grant covers one resource of a started call; without it every resource is refused. */
++	checkResource?(call: ExternalToolStart, resource: string): ExternalResourceDecision;
+ 	settle(outcome: { operationId: string; state: "succeeded" | "failed" }): void;
+ }
++
++export type ExternalResourceDecision = { action: "allow" } | { action: "deny"; reason?: string };

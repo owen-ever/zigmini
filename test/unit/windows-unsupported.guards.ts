@@ -85,7 +85,7 @@ function systemFree(): { deps: Launchd.LaunchdDeps; err: string[]; out: string[]
 		err, out,
 		deps: {
 			launchctl: reached("launchctl"), readAgent: reached("readAgent"), readText: () => null, writeText: reached("writeText"), remove: reached("remove"),
-			mkdir: reached("mkdir"), health: reached("health"), alive: reached("alive"), children: reached("children"), command: reached("command"),
+			mkdir: reached("mkdir"), health: reached("health"), alive: reached("alive"), children: reached("children"), running: reached("running"), command: reached("command"),
 			signal: reached("signal"), sleep: reached("sleep"), now: () => 0, out: (text) => { out.push(text); }, err: (text) => { err.push(text); },
 		},
 	};

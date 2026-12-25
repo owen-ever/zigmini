@@ -126,6 +126,7 @@ test("a session parks on the draining generation and reopens on the promoted one
 	} catch (error) {
 		failed = error;
 		console.log(`HANDOFF_EVENTS ${JSON.stringify(h.events.map((e) => [e.type, e.sessionId]).slice(-40))}`);
+		console.log(`HANDOFF_LOG ${h.processLog().split("\n").filter((line) => !line.startsWith("[fake-model]")).slice(-40).join("\n")}`);
 		throw error;
 	} finally {
 		router.current?.stop();

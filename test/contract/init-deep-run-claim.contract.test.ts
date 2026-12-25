@@ -39,7 +39,9 @@ async function scenario(advisor: boolean, run: (s: {
 	const skill = join(dirname(dirname(omoUnderTest())), "omo-ai", "plugin", "skills", "init-deep", "SKILL.md");
 	const server = await startInboxServer({
 		modelFixture: join(ROOT, "test/fixtures/init-deep-model.ts"),
-		inheritedEnv: { ...process.env, ...GIT_ENV, ZGW_PORT: String(freePort()) },
+		omoConfig: { agents: { explore: { model: "fake/fake-1" } } },
+		inheritedEnv: { ...process.env, ...GIT_ENV },
+		gatewayPort: freePort(),
 		// The advisor proposes only after onboarding finished before the engine started; without it there is no card.
 		prepare: (harness) => {
 			if (!advisor) return;
@@ -122,10 +124,13 @@ test("real gateway: an explicit init-deep run that starts while the advisor's Ru
 			const d = decisionOf(e);
 			return d !== undefined && !d.permission && d.status === "pending" && titleOf(d) === "Init-deep" && d.scope.startsWith("work:");
 		}, s.socket.events.length, 200_000).then((e) => decisionOf(e)!);
-		const ready = s.said("ZGW_INIT_DEEP_IDLE_READY");
+		const before = s.server.rpcEvents.length;
+		const ready = s.server.waitRpc("idle ready", (e) => e.type === "message_end" && JSON.stringify(e.message ?? "").includes("ZGW_INIT_DEEP_IDLE_READY"), before, 150_000);
 		s.main(`ZGW_INIT_DEEP_START IDLE ${s.repo} ${s.skill} ${s.go} ${s.head}`);
 		const proposed = await card;
-		await ready;
+		const workSession = (await ready).sessionId;
+		// The advisor's own run needs a turn of its own: an answer before the first turn ends would join that turn (bug 784).
+		await s.server.waitRpc("the first turn settled", (e) => e.type === "agent_settled" && e.sessionId === workSession, before, 60_000);
 		expect((await s.answer(proposed, "Run now")).status).toBe(200);
 		expect(await lateWork(s, "idle")).toBe("handover");
 	});

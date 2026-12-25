@@ -23,14 +23,17 @@ export type SkillRegistration = "engine" | "host" | "xai_credential" | "memory_i
 export interface SkillEntry { readonly id: string; readonly outputs: readonly SkillOutput[]; readonly registers: SkillRegistration }
 
 const entry = (id: string, outputs: readonly SkillOutput[], registers: SkillRegistration = "engine"): SkillEntry => ({ id, outputs, registers });
-/** The inventoried skills by the name the 5.1.79 engine registers (S29 bun-1-4 is registered as bun; S32 eval-integrity is new in 5.1.79). */
+/**
+ * The inventoried skills by the name the 5.1.188 engine registers (S29 bun-1-4 is registered as bun). 5.1.188 renamed git-master to
+ * git, moved the text of dag-library (S04) into mass-ulw and added github (S33).
+ */
 export const SKILL_ENTRIES: Readonly<Record<string, SkillEntry>> = {
 	"ulw-research": entry("S01", ["workspace"]), "ast-grep": entry("S02", ["outputs"]), frontend: entry("S03", ["outputs"]),
-	"dag-library": entry("S04", ["workspace"]), "init-deep": entry("S05", ["outputs"]), "mass-ulw": entry("S06", ["workspace"]),
+	"init-deep": entry("S05", ["outputs"]), "mass-ulw": entry("S06", ["workspace"]),
 	"coding-agent-sessions": entry("S07", ["none"]), ultrawork: entry("S08", ["workspace"]), "ulw-loop": entry("S09", ["workspace"]),
 	debugging: entry("S10", ["outputs"]), "ultimate-browsing": entry("S11", ["outputs"]), visualize: entry("S12", ["outputs"]),
 	"data-scientist": entry("S13", ["outputs"]), browser: entry("S14", ["outputs"]), "visual-qa": entry("S15", ["workspace"]),
-	"git-master": entry("S16", ["none"]), "lsp-setup": entry("S17", ["none"]), programming: entry("S18", ["outputs"]),
+	git: entry("S16", ["none"]), github: entry("S33", ["none"]), "lsp-setup": entry("S17", ["none"]), programming: entry("S18", ["outputs"]),
 	"remove-ai-slops": entry("S19", ["outputs"]), "ulw-execute": entry("S20", ["workspace"]), hyperplan: entry("S21", ["workspace"]),
 	"give-me-tips": entry("S22", ["none"]), "ulw-plan": entry("S23", ["workspace"]), onboarding: entry("S24", ["none"]),
 	"review-work": entry("S25", ["workspace"]), refactor: entry("S26", ["outputs"]), "x-search": entry("S27", ["none"], "xai_credential"),

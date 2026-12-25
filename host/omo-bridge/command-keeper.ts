@@ -1,0 +1,30 @@
+import { chmodSync, rmSync } from "node:fs";
+import { createServer } from "node:net";
+import { CommandKeeper, type PtySession } from "../../src/keeper/keeper.ts";
+import type { StartOptions } from "../../src/keeper/protocol.ts";
+
+/**
+ * Bug 704: `bun command-keeper.ts <socket> <pi-pty module>`, started by src/keeper/client.ts. Everything it needs is loaded before it
+ * says that it is ready, so it goes on after the cleanup removed the package or engine folder it came from.
+ */
+const [socket, module] = process.argv.slice(2) as [string, string];
+const [secret, pty] = await Promise.all([
+	new Response(Bun.stdin.stream()).text().then((text) => text.trim()),
+	import(module) as Promise<{ TerminalSession: new (options: StartOptions) => PtySession }>,
+]);
+const end = (code: number): never => {
+	if (process.platform !== "win32") rmSync(socket, { force: true });
+	process.exit(code);
+};
+const keeper = new CommandKeeper({ secret, open: (options) => new pty.TerminalSession(options), onIdle: () => end(0) });
+const server = createServer((connection) => keeper.connect(connection));
+// Only the socket is private from its first moment; the commands get the mask they always had.
+const mask = process.umask(0o077);
+server.listen(socket, () => {
+	process.umask(mask);
+	if (process.platform !== "win32") chmodSync(socket, 0o600);
+	console.log("ready");
+});
+// The engine's end is not the keeper's: only its commands and its connections keep it.
+process.on("SIGHUP", () => {});
+process.on("SIGTERM", () => void keeper.stop().then(() => end(0)));

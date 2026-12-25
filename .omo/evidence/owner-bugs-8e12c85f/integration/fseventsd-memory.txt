@@ -1,0 +1,15 @@
+Work 8e12c85f, 2026-12-25 KST: memory of fseventsd while the final tests ran. The runs were stopped at the limit of 500 MB. Measured only, no cause is claimed.
+
+Process: /System/Library/Frameworks/CoreServices.framework/.../FSEvents.framework/.../fseventsd, pid 97709, running since 2026-12-23 07:53.
+
+time      MB    heavy commands of this work at that time
+02:57     25    test:all starts on 3cc2c0dce (integration worktree)
+03:11     25    test:all
+03:43 on        test:all, and in the unit worktree one after another: scheduled-runs (twice), eight parked files
+                (agent-stop-evidence, gaps-race, gaps-counterexample, gaps-engine, read-engine, collaboration-stop, tool-permission,
+                goal-wake-hub), agent-stop-evidence three more times, beside them
+03:51    407    test:all, agent-goal-wake-hub
+03:52    442    the same
+03:53    534    test:all alone (goal-wake-hub had ended at 03:52:47); CPU 122 %
+03:54    551    nothing: every run was stopped
+03:55:28        the gateway's main restarted fseventsd: pid 84728, 7 MB

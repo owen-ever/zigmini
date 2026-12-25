@@ -19,6 +19,7 @@ import { AUTHORITY_MISSING, GUARD_FAILED } from "../../host/omo-bridge/agent-aut
 import { AGENT_AUTHORITY_REGISTRY } from "../../src/engine/index.ts";
 import { buildEngineClone, object, type Json } from "../fixtures/agent-tool-engine.ts";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
+import { engineExports } from "../fixtures/engine-exports.ts";
 
 const GUARD = join(import.meta.dir, "../../host/omo-bridge/agent-authority-guard.ts");
 const MODEL = { id: "fixture-tools", provider: "openai", api: "openai-responses", input: ["text"],
@@ -74,13 +75,8 @@ function scripted(body: Json): Response {
 
 async function open(sessionContext: Record<string, string>) {
 	const engine = join(temp, "engine");
-	const { ModelRuntime } = await import(`${native}/core/model-runtime.js`);
-	const { AuthStorage } = await import(`${native}/core/auth-storage.js`);
-	const { SessionManager } = await import(`${native}/core/session-manager.js`);
-	const { createAgentSessionRuntime } = await import(`${native}/core/agent-session-runtime.js`);
-	const { createCliRuntimeFactory } = await import(`${native}/main.js`);
-	const { parseArgs } = await import(`${native}/cli/args.js`);
-	const { createRpcConnectionHandler } = await import(`${native}/modes/rpc/connection-handler.js`);
+	const { ModelRuntime, AuthStorage, SessionManager, createAgentSessionRuntime, createCliRuntimeFactory, parseArgs, createRpcConnectionHandler } =
+		await engineExports(native, "ModelRuntime", "AuthStorage", "SessionManager", "createAgentSessionRuntime", "createCliRuntimeFactory", "parseArgs", "createRpcConnectionHandler");
 	const ai = join(engine, "node_modules/@earendil-works/pi-ai/dist");
 	const catalog = await import(`${ai}/providers/all.js`);
 	const adapter = await import(`${ai}/api/openai-responses.js`);
@@ -132,8 +128,8 @@ async function turn(message: string): Promise<void> {
 }
 const session = () => current?.runtime.session;
 const file = (name: string) => join(temp, "work", name);
-const lastToolText = () => {
-	const results = (current?.manager.buildSessionContext().messages ?? []).filter((entry: Json) => entry.role === "toolResult");
+const lastToolText = async () => {
+	const results = ((await current?.manager.buildSessionContext())?.messages ?? []).filter((entry: Json) => entry.role === "toolResult");
 	const content = object(results.at(-1) ?? {}).content;
 	return Array.isArray(content) ? content.map(object).map((part) => String(part.text ?? "")).join("") : "";
 };
@@ -186,7 +182,7 @@ test("a managed agent session whose authority was never registered cannot run a 
 	// When: the model's answer calls write.
 	await turn("write the file");
 	// Then: the guard refused the call before it ran and logged who, which tool and why.
-	expect(lastToolText()).toContain(AUTHORITY_MISSING);
+	expect(await lastToolText()).toContain(AUTHORITY_MISSING);
 	expect(existsSync(file("turn.txt"))).toBe(false);
 	expect(guardLog).toHaveLength(1);
 	expect(guardLog[0]).toContain("agent=agent-fixture conv=conv-fixture tool=write");
@@ -207,7 +203,7 @@ test("after the Hub registers the policy, a granted call runs and an ungranted o
 	await ok("zgw.agent_tool_policy", { policy: { revision: 2, grants: [] } });
 	await turn("write the file again");
 	// Then: the engine authority held it for consent (the card path); the guard never saw it.
-	expect(JSON.parse(lastToolText()).state).toBe("permission_pending");
+	expect(JSON.parse(await lastToolText()).state).toBe("permission_pending");
 	expect(existsSync(file("turn.txt"))).toBe(false);
 	expect(guardLog).toEqual([]);
 }, 60_000);

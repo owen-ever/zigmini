@@ -30,6 +30,8 @@ export interface GatewayConfig {
 	sessionMaxAgeMs: number;
 	sessionIdleMs: number;
 	sessionSweepMs: number;
+	/** Bugs 62 and 704: how often the daemons of earlier engines are looked at; one that hangs is stopped after three times this. */
+	daemonLookMs: number;
 	/** Work 6f7ef2d9: ZGW_SESSION_TAKEOVER_WAIT_MS, a forced new session's wait for background work; unset keeps the Hub's five minutes. */
 	sessionTakeoverWaitMs: number | undefined;
 	transcriptDir: string;
@@ -84,6 +86,7 @@ export function loadConfig(platform: string = process.platform): GatewayConfig {
 		sessionMaxAgeMs: Number(env("ZGW_SESSION_MAX_AGE_MS", String(3 * 60 * 60 * 1000))),
 		sessionIdleMs: Number(env("ZGW_SESSION_IDLE_MS", String(10 * 60 * 1000))),
 		sessionSweepMs: Number(env("ZGW_SESSION_SWEEP_MS", String(5 * 60 * 1000))),
+		daemonLookMs: Number(env("ZGW_DAEMON_LOOK_MS", String(5 * 60 * 1000))),
 		sessionTakeoverWaitMs: env("ZGW_SESSION_TAKEOVER_WAIT_MS", "") === "" ? undefined : Number(env("ZGW_SESSION_TAKEOVER_WAIT_MS", "")),
 		transcriptDir: paths.transcripts,
 		mediaDir: paths.media,

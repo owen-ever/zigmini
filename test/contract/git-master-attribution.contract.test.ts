@@ -2,11 +2,11 @@ import { expect, test } from "bun:test";
 import { dirname, join } from "node:path";
 import { OmoClient, type OmoEvent } from "../../src/omo/client.ts";
 import { omoUnderTest } from "../fixtures/contract-engine.ts";
-import { freePort, startHarness, within, type Harness } from "./harness.ts";
+import { startHarness, within, type Harness } from "./harness.ts";
 
 // Bug 569, end to end on the native engine: an isolated bridge, a work session and a scripted model
 // (test/fixtures/git-master-attribution-model.ts). The session reads the git-master skill with the read tool, and starts a
-// category child with load_skills ["git-master"]. Stock OMO adds a "Commit Attribution (MANDATORY)" block with a
+// category child with load_skills ["git"]. Stock OMO adds a "Commit Attribution (MANDATORY)" block with a
 // sisyphus-dev-ai Co-authored-by trailer to both, and puts a GIT_MASTER=1 prefix block in front, by default and whatever
 // the gateway asks; the gateway's security check then finds the trailer's e-mail in the commit. With the gateway patch
 // (revision 14 also drops the prefix block, operator decision) both get the SKILL.md text byte for byte, also when omo.json
@@ -32,7 +32,7 @@ async function run(mode: "process" | "in-process", gitMaster?: Readonly<Record<s
 	let h: Harness | undefined;
 	let client: OmoClient | undefined;
 	try {
-		h = await startHarness({ modelFixture: MODEL, inheritedEnv: { ...process.env, ZGW_PORT: String(freePort()) },
+		h = await startHarness({ modelFixture: MODEL,
 			omoConfig: { categories: { quick: { model: "fake/fake-1" } }, task: { default_execution_mode: mode },
 				...(gitMaster === undefined ? {} : { git_master: gitMaster }) } });
 		const events: OmoEvent[] = [];
@@ -62,7 +62,7 @@ async function run(mode: "process" | "in-process", gitMaster?: Readonly<Record<s
 			context: { zgw_role: "work", zgw_work: "569a569a-0000-4000-8000-000000000569", zgw_conv: "main" },
 		})).sessionId;
 
-		const skill = join(dirname(dirname(omoUnderTest())), "omo-ai", "plugin", "skills", "git-master", "SKILL.md");
+		const skill = join(dirname(dirname(omoUnderTest())), "omo-ai", "plugin", "skills", "git", "SKILL.md");
 		const readDone = next("read verdict", said("GM569_READ_DONE"));
 		await client.command("prompt", { sessionId: session, message: `GM569_PARENT_READ ${skill}` });
 		const read = await readDone;

@@ -1,4 +1,5 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { type Call, COUNTS_STEPS, type Db, grow, MAIN as CONV, OTHER, recordCalls, SESSION, sourceStatements, stepCounter, valuesFor, WORK } from "../fixtures/read-cost.ts";
@@ -53,6 +54,17 @@ const ACCEPTED: readonly { readonly sql: RegExp; readonly most: number; readonly
 	{ sql: /^SELECT id, owner_conv AS ownerConv, .* FROM work_items WHERE owner_conv = \? ORDER BY created_at, id$/, most: 800, reason: "listWorks: only the recovery of missed replies, off by default, visits every work" },
 	{ sql: /FROM work_commands WHERE work_id = \? ORDER BY seq$|FROM work_updates WHERE work_id = \? ORDER BY rowid$|FROM decisions WHERE \(\? IS NULL OR scope = \?\)/, most: 2_600,
 		reason: "listWorkCommands, listWorkUpdates and allDecisions: only tests call them" },
+];
+
+/**
+ * The statements that name a schema or a table at run time, so the reader cannot measure them, each by its source text. All three run once, in
+ * the update helper, while no gateway serves (bug 704: the old version comes back and keeps the records). Another one fails the test, in the
+ * same file, too, and so does an entry whose statement is gone.
+ */
+const UNREADABLE: readonly { readonly file: string; readonly sql: string; readonly reason: string }[] = [
+	{ file: "update/keep-records.ts", sql: "`DELETE FROM main.${quoted(table)}`", reason: "empties a table of the backup's copy, which the live rows then fill" },
+	{ file: "update/keep-records.ts", sql: "`SELECT name FROM ${schema}.sqlite_master WHERE type = 'table' ", reason: "the names of the tables" },
+	{ file: "update/keep-records.ts", sql: "`SELECT name, sql FROM ${schema}.sqlite_master WHERE type IN ('index', 'trigger', 'view') ", reason: "the indexes, triggers and views" },
 ];
 
 const flat = (sql: string) => sql.replace(/\s+/g, " ").trim();
@@ -113,12 +125,17 @@ function crowded(m: Modules) {
 export const COUNTED: readonly Guard<Modules>[] = [
 	{ name: "no lookup in the source does more work when the finished records double", run: (m) => {
 		const { statements: all, unresolved } = statements(m);
-		deepStrictEqual(unresolved, [], "a lookup built in a way the reader does not know cannot be measured");
+		const unread = unresolved.map((where) => {
+			const [file, line] = where.split(":") as [string, string];
+			const code = readFileSync(join(m.src, file), "utf8").split("\n")[Number(line) - 1]!;
+			return UNREADABLE.find((each) => each.file === file && code.includes(each.sql))?.sql ?? `${where} ${code.trim()}`;
+		});
+		deepStrictEqual(unread, UNREADABLE.map(({ sql }) => sql), "a lookup built in a way the reader does not know cannot be measured");
 		ok(all.length > 400, `the lookups were found: ${all.length}`);
 		const [few, many] = doubled(m, () => plainStore(m), (store) => costs(store, all));
 		const unknown = all.filter((_, i) => few[i * 2] === null || many[i * 2] === null);
-		deepStrictEqual(unknown.map(({ sql }) => flat(sql)), ["SELECT id, persona_id FROM conversations WHERE agent_id IS NULL AND persona_id IS NOT NULL ORDER BY id"],
-			"only the lookup of a column that old databases had cannot run here");
+		deepStrictEqual(unknown.map(({ sql }) => flat(sql)), ["SELECT value FROM gateway_meta WHERE key = 'reader_floor'", "SELECT id, persona_id FROM conversations WHERE agent_id IS NULL AND persona_id IS NOT NULL ORDER BY id"],
+			"only a lookup in the engine's own store (engine/schema-guard.ts) and the one of a column that old databases had cannot run here");
 		// The key expression names every keyed type, so it would match the exceptions of any of them.
 		const growing = all.map(({ where, sql }, i) => ({ where, sql: flat(sql).replaceAll(m.eventRef.EVENT_REF, "EVENT_REF").replaceAll(m.eventRef.E_REF, "EVENT_REF"), more: Math.max(...[0, 1].map((j) => (many[i * 2 + j] ?? 0) - (few[i * 2 + j] ?? 0))) }))
 			.filter(({ more }) => more >= FEW);

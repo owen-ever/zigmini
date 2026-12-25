@@ -1,4 +1,5 @@
 import { appendFileSync } from "node:fs";
+import { isSummaryRequest } from "./summary-request.ts";
 
 // Bugs 669, 670 and 673 (work 29415ff1): the scripted model of the real-engine reproductions in
 // test/contract/work-watch-retest-b.contract.test.ts. It serves main and the work sessions of one isolated gateway, bridge and
@@ -99,7 +100,7 @@ Bun.serve({
 		const body = (await req.json().catch(() => ({}))) as { messages?: ChatMessage[]; tools?: { function?: { name?: string } }[]; tool_choice?: string };
 		const messages = body.messages ?? [];
 		const offered = (body.tools ?? []).flatMap((tool) => tool.function?.name ?? []);
-		if (body.tool_choice === "none") return stream(text("<summary>Continue the retest fixture.</summary>"));
+		if (isSummaryRequest(body.tool_choice, body.messages ?? [])) return stream(text("<summary>Continue the retest fixture.</summary>"));
 
 		let markerIndex = -1;
 		let marker = "";

@@ -14,6 +14,7 @@ export interface Modules {
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/work.ts", anchor: "const settled = (work: WorkItem) =>", lines: 1 },
 	{ file: "src/work.ts", anchor: "if (!settled(work)) await this.recover(work.id, generation);", lines: 1 },
+	{ file: "src/work.ts", anchor: '"question_without_decision", "unresolved_work_commands", "invalid_replacement_details",', lines: 1 },
 	{ file: "src/work.ts", anchor: '// The live report call already showed', lines: 6 },
 ];
 
@@ -71,7 +72,7 @@ function rig(m: Modules) {
 	const report = (work: WorkItem, command: WorkCommand, kind = "completed", id = "report") => ({
 		id, type: "custom", customType: "zgw.work_report", data: {
 			report_id: JSON.stringify([work.sessionPath, id]), work_id: work.id,
-			command_id: command.id, command_seq: command.seq, kind, summary: kind, details: null,
+			command_id: command.id, command_seq: command.seq, kind, ...(kind === "completed" ? { scope: "work" } : {}), summary: kind, details: null,
 		},
 	});
 	const reconnect = async () => {
@@ -142,6 +143,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "finished worker report binds its fixed session on first use", run: (m) => withRig(m, async (t) => {
 		// Given: native still knows the worker, but this gateway did not bind it.
 		const { work, command } = t.finish();
+		// Bug 768: an ended work with an open session is opened only until its session is held. 0: no command lifted a hold yet.
+		t.store.recordWorkUpdate(work.id, { sourceKey: "ended-hold:0", kind: "observation", commandSeq: null, summary: "ended_session_held", details: {} });
 		t.sessions.set(work.sessionPath, { sessionId: work.sessionPath, sessionPath: work.sessionPath, status: "open", role: "work", workId: work.id, conv: "main" });
 		await t.reconnect();
 		const entry = t.report(work, command, "progress");
@@ -195,18 +198,36 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(t.store.getWork(work.id)?.status, "running");
 	}) },
 	{ name: "unexpected report errors still stop recovery without moving cursor", run: (m) => withRig(m, async (t) => {
+		// Given: a sound report the store cannot take now: a failing database, then a refusal not known to be final.
+		const { work, command } = t.start();
+		t.store.setWorkCommandDelivery(command.id, "accepted");
+		t.entries.set(work.sessionPath, [t.report(work, command, "progress")]);
+		const record = t.store.recordWorkUpdate.bind(t.store);
+		for (const error of [new Error("disk full"), new m.store.WorkStoreError("invalid_report_command")]) {
+			// Only the report fails: the read's own state observation goes through the same store call.
+			t.store.recordWorkUpdate = (id, report, cursor) => {
+				if (report.kind === "progress") throw error;
+				return record(id, report, cursor);
+			};
+			// When: recovery reads it. Then: the error is not swallowed and the report is read again.
+			await rejects(t.router.reconcile(work.id), { message: error.message });
+			strictEqual(t.store.workEntryCursor(work.id), null);
+		}
+	}) },
+	{ name: "a report that names another command is skipped and never applied", run: (m) => withRig(m, async (t) => {
 		// Given: a report whose command identity is invalid.
 		const { work, command } = t.start();
 		t.store.setWorkCommandDelivery(command.id, "accepted");
 		const entry = t.report(work, command);
 		entry.data.command_id = "not-the-command";
 		t.entries.set(work.sessionPath, [entry]);
-		// When: recovery validates it.
-		await rejects(t.router.reconcile(work.id), { message: "report_command_mismatch" });
-		// Then: unrelated validation errors are not swallowed by the rejection exception.
-		strictEqual(t.store.workEntryCursor(work.id), null);
+		// When: recovery validates it (report_command_mismatch).
+		await t.router.reconcile(work.id);
+		// Then: bug 387: the command it names never changes, so recovery reads on instead of stopping at it for good.
+		strictEqual(t.store.workEntryCursor(work.id), entry.id);
+		strictEqual(t.store["listWorkUpdates"](work.id).filter((u) => u.kind !== "observation").length, 0);
 	}) },
-	{ name: "conflicting report is not mistaken for a deferrable store error", run: (m) => withRig(m, async (t) => {
+	{ name: "a conflicting report is skipped and the stored one stays", run: (m) => withRig(m, async (t) => {
 		// Given: the same report source already committed a different kind.
 		const { work, command } = t.start();
 		t.store.setWorkCommandDelivery(command.id, "accepted");
@@ -215,9 +236,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			kind: "progress", summary: "progress", details: null });
 		t.entries.set(work.sessionPath, [entry]);
 		// When: recovery sees the conflicting report.
-		await rejects(t.router.reconcile(work.id), { message: "report_conflict" });
-		// Then: it stops rather than treating every WorkStoreError as deferred.
-		strictEqual(t.store.workEntryCursor(work.id), null);
+		await t.router.reconcile(work.id);
+		// Then: bug 387: the stored report never changes, so the conflicting one is finished, not deferred.
+		strictEqual(t.store.workEntryCursor(work.id), entry.id);
+		deepStrictEqual(t.store["listWorkUpdates"](work.id).filter((u) => u.kind !== "observation").map((u) => u.kind), ["progress"]);
 	}) },
 	{ name: "required decision completion stays deferred while bare question is skipped", run: (m) => withRig(m, async (t) => {
 		// Given: a refused bare question precedes a completion blocked by a required decision.

@@ -7,22 +7,30 @@
  *   bun host/omo-bridge/rpc-host-gc.ts list --json        src/gc.ts: every unit with its verdict as a JSON array, signals nothing.
  *   bun host/omo-bridge/rpc-host-gc.ts stop [--wait-ms N] restart.sh, after the new bridge is healthy: stops idle old-version daemons.
  *
- * Only processes whose script path is under $ZGW_HOME/omo/<version>/ count; ~/.omo CLI daemons and other installs never match.
+ * Only processes whose script is under $ZGW_HOME/omo/<version>/, or in the private copy a bundled engine made of it, count; ~/.omo CLI
+ * daemons and other installs never match.
  * A unit (a host and its multi-session children, or a child whose host is gone) is stopped only when all of these hold:
  *   - <version> is not the target of $ZGW_HOME/omo/current,
  *   - the unit's lead process has parent PID 1 (detached; a live parent is an owner),
- *   - no unix socket of the unit is connected to a socket that a process outside the unit holds (lsof).
+ *   - no unix socket of the unit is connected to a socket that a process outside the unit holds (lsof),
+ *   - the host answers that none of its sessions is in a turn or a compaction (bug 704). An update runs this right after the old
+ *     engine ended: a child task can still work there while its parent opens on the new engine. The host ends by itself when that
+ *     work is done and its owner is gone. A host that gives no answer is kept here, too: `list --json` tells the CPU time of its
+ *     engine, and the gateway looks again and stops it when the engine hangs (src/housekeeping/collectors/rpc-daemon.ts).
  * A peer socket that no process holds is not a client (main saw such unresolved peers on the 5.1.10 daemons). When lsof or omo/current cannot be read, nothing is stopped.
  * Windows (improvement 700) has no way to see who is connected, so there both modes only list the older engine hosts.
  * Stopping is SIGTERM to the lead, a bounded wait, SIGTERM to children left behind, a second bounded wait; never SIGKILL.
  */
+import type { Socket } from "node:net";
 import { join, relative, resolve, sep } from "node:path";
 import { runtimePaths } from "../../src/runtime/paths.ts";
 import { readEngineLink } from "../../src/runtime/engine-link.ts";
 import { isWindows } from "../../src/runtime/platform.ts";
 import { powershellCommand } from "../../src/runtime/windows-process.ts";
 import { say, type Text } from "../../src/server-text.ts";
-import { daemonPattern, windowsHostFolder } from "../../src/engine/index.ts";
+import { agentDir } from "../../src/model-accounts.ts";
+import { daemonScript, windowsHostFolder } from "../../src/engine/index.ts";
+import { connectEngineSocket, type EngineSocketOptions } from "../../src/engine/rpc-socket.ts";
 import { readRegistry } from "../../src/runtime/slots.ts";
 
 export type Role = "host" | "child";
@@ -30,11 +38,20 @@ export interface Proc { readonly pid: number; readonly ppid: number; readonly rs
 export interface Daemon extends Proc { readonly version: string; readonly role: Role }
 export interface Unit { readonly version: string; readonly lead: Daemon; readonly members: readonly Daemon[] }
 export interface UnixSocket { readonly pid: number; readonly addr: string; readonly peer: string | null }
-export type Verdict = "stop" | "current-version" | "current-unknown" | "parent-alive" | "live-client" | "client-unknown" | "report-only";
+export type Verdict = "stop" | "current-version" | "current-unknown" | "parent-alive" | "live-client" | "client-unknown" | "working" | "work-unknown" | "report-only";
 export interface Decision { readonly unit: Unit; readonly verdict: Verdict; readonly clients: readonly number[] }
 
-const HOST_SCRIPTS = new Set(["modes/rpc/host-lifecycle.js", "bundle/chunks/host-lifecycle.js"]);
+/**
+ * Engine 5.1.188 port: the bundled senpi starts its host as `dist/bundle/host-supervisor.js --internal-rpc-host-supervisor`
+ * (host-launch.ts defaultHostLaunch) and the host's child from the package's declared bin, `dist/bundle/cli.js --mode rpc
+ * --multi-session` (host-cli-entry.ts resolveCliMainPath; senpi #9472 runs it on Bun directly). The hashed
+ * `bundle/chunks/cli-main-<hash>.js` is a module of that bundle, never a process. Older engines use the first two hosts and
+ * `cli-main.js`. A supervisor started through the CLI entry carries the supervisor flag and is never a child.
+ */
+const HOST_SCRIPTS = new Set(["modes/rpc/host-lifecycle.js", "bundle/chunks/host-lifecycle.js", "bundle/host-supervisor.js"]);
+const CHILD_SCRIPTS = new Set(["cli-main.js", "bundle/cli.js"]);
 const MULTI_SESSION = /\s--multi-session(?=\s|$)/;
+const SUPERVISOR = /\s--internal-rpc-host-supervisor(?=\s|$)/;
 
 export function parsePs(text: string): Proc[] {
 	const procs: Proc[] = [];
@@ -47,13 +64,11 @@ export function parsePs(text: string): Proc[] {
 }
 
 export function daemonOf(proc: Proc, omoRoot: string): Daemon | null {
-	const pattern = daemonPattern(omoRoot);
-	const match = pattern.exec(proc.command);
-	if (match === null) return null;
-	const version = match[1]!;
-	const script = match[2]!;
+	const found = daemonScript(proc.command, omoRoot);
+	if (found === null) return null;
+	const { version, script } = found;
 	if (HOST_SCRIPTS.has(script)) return { ...proc, version, role: "host" };
-	if (script === "cli-main.js" && MULTI_SESSION.test(proc.command)) return { ...proc, version, role: "child" };
+	if (CHILD_SCRIPTS.has(script) && MULTI_SESSION.test(proc.command) && !SUPERVISOR.test(proc.command)) return { ...proc, version, role: "child" };
 	return null;
 }
 
@@ -120,6 +135,68 @@ export function decide(units: readonly Unit[], current: string | null, sockets: 
 		if (clients.length > 0) return { unit, verdict: "live-client", clients };
 		return { unit, verdict: "stop", clients: [] };
 	});
+}
+
+/** `unknown`: no answer in time, so nothing says that the host is idle. */
+export type Activity = "idle" | "working" | "unknown";
+
+/** Asks a host what its sessions do. The reads are marked `observe`: the engine then counts the question as no client. */
+export async function hostActivity(host: EngineSocketOptions, timeoutMs = 2000): Promise<Activity> {
+	const waiting = new Map<string, (data: Record<string, unknown>) => void>();
+	const silent = Promise.withResolvers<never>();
+	silent.promise.catch(() => {});
+	const timer = setTimeout(() => silent.reject(new Error("no_answer")), timeoutMs);
+	const connected = connectEngineSocket(host);
+	let rest = "";
+	const read = (text: string) => {
+		const lines = (rest + text).split("\n");
+		rest = lines.pop()!;
+		for (const line of lines) {
+			try {
+				const { id, data } = JSON.parse(line) as { id?: string; data?: Record<string, unknown> };
+				// A refusal has no data.
+				if (data) waiting.get(id!)?.(data);
+			} catch {
+				// Not a message: the next line can be one, and without an answer the time ends the wait.
+			}
+		}
+	};
+	const ask = (socket: Socket, request: Record<string, unknown>) => {
+		const id = `gc-${waiting.size}`;
+		const answer = new Promise<Record<string, unknown>>((resolve) => { waiting.set(id, resolve); });
+		socket.write(`${JSON.stringify({ id, observe: true, ...request })}\n`);
+		return Promise.race([answer, silent.promise]);
+	};
+	try {
+		const socket = await Promise.race([connected, silent.promise]);
+		socket.setEncoding("utf8");
+		socket.on("error", silent.reject);
+		socket.on("close", silent.reject);
+		socket.on("data", read);
+		const { sessions } = await ask(socket, { type: "list_sessions", include_workers: true });
+		for (const { sessionId } of sessions as { sessionId: string }[]) {
+			const state = await ask(socket, { type: "get_state", sessionId });
+			if (state.isStreaming === true || state.isCompacting === true) return "working";
+		}
+		return "idle";
+	} catch {
+		return "unknown";
+	} finally {
+		clearTimeout(timer);
+		connected.then((socket) => socket.destroy(), () => {});
+	}
+}
+
+/** Keeps the hosts that work. A child whose host is gone has no socket anybody can reach, so its rule stays as it is. */
+export async function spareWorking(decisions: readonly Decision[], omoRoot: string, activity: (host: EngineSocketOptions) => Promise<Activity> = hostActivity): Promise<Decision[]> {
+	return Promise.all(decisions.map(async (decision): Promise<Decision> => {
+		if (decision.verdict !== "stop" || decision.unit.lead.role !== "host") return decision;
+		const socketPath = / --socket (.+?)(?= --|$)/.exec(decision.unit.lead.command)?.[1];
+		// The key of the connection is in the agent folder, also when the engine put the socket elsewhere (a path too long for a socket).
+		const now = socketPath === undefined ? undefined
+			: await activity({ socketPath, binary: join(omoRoot, decision.unit.version, "node_modules/.bin/omo"), agentDir: agentDir() });
+		return now === "idle" ? decision : { ...decision, verdict: now === "working" ? "working" : "work-unknown" };
+	}));
 }
 
 /** Engine folders of every runtime slot, or null when run/runtime-slots.json cannot be read (then nothing is stopped). */
@@ -242,10 +319,29 @@ export function etimeMs(etime: string): number | null {
 	return (((days * 24 + hours) * 60 + minutes) * 60 + seconds) * 1000;
 }
 
+/** CPU time of the processes in the output of `ps -o time=` (`[hours:]minutes:seconds.hundredths`, as macOS prints it); null when it is not told that exactly. */
+export function cpuTimeMs(text: string): number | null {
+	let total = 0;
+	for (const line of text.trimEnd().split("\n")) {
+		const match = /^\s*(?:(\d+):)?(\d+):(\d+)[.,](\d\d)$/.exec(line);
+		if (match === null) return null;
+		const [hours, minutes, seconds, hundredths] = [match[1], match[2], match[3], match[4]].map((part) => Number(part ?? 0)) as [number, number, number, number];
+		total += ((hours * 60 + minutes) * 60 + seconds) * 1000 + hundredths * 10;
+	}
+	return total;
+}
+
+/** The CPU time of a host's engine; the host itself only passes messages on. */
+function engineCpuMs({ members }: Unit): number | null {
+	const engine = members.length > 1 ? members.slice(1) : members;
+	return cpuTimeMs(run(["ps", "-o", "time=", "-p", engine.map(({ pid }) => pid).join(",")]).out);
+}
+
 export function decisionsJson(decisions: readonly Decision[]): string {
 	return JSON.stringify(decisions.map(({ unit, verdict, clients }) => ({
 		version: unit.version, verdict, clients, pids: unit.members.map((member) => member.pid), ppid: unit.lead.ppid,
 		ageMs: etimeMs(unit.lead.etime) ?? 0, rssKb: unit.members.reduce((sum, member) => sum + member.rssKb, 0),
+		...(verdict === "work-unknown" ? { engineCpuMs: engineCpuMs(unit) } : {}),
 	})));
 }
 
@@ -257,6 +353,8 @@ const LABEL: Record<Verdict, (decision: Decision) => string> = {
 	"live-client": (decision) => `연결된 클라이언트 pid ${decision.clients.join(",")}, 정리 안 함`,
 	"report-only": () => "구버전, 윈도우에서는 끄지 않고 알리기만 함",
 	"client-unknown": () => "lsof 로 클라이언트를 확인하지 못해 정리 안 함",
+	"working": () => "하위 작업이 일하는 중, 정리 안 함(끝나면 스스로 꺼짐)",
+	"work-unknown": () => "답이 없어 일하는 중인지 모름, 지금은 정리 안 함(게이트웨이가 다시 보고 멈춘 것만 끔)",
 };
 
 export async function stopUnits(decisions: readonly Decision[], omoRoot: string, waitMs: number, log: (line: string) => void): Promise<void> {
@@ -301,7 +399,7 @@ export async function main(args: readonly string[], platform: string = process.p
 	}
 	const units = windows === null ? scan(omoRoot) : windowsUnits(windows.out, omoRoot);
 	const needsSockets = windows === null && units.some((unit) => current !== null && unit.version !== current && unit.lead.ppid === 1);
-	const decisions = windows === null ? decide(units, current, needsSockets ? unixSockets() : null, live ?? new Set())
+	const decisions = windows === null ? await spareWorking(decide(units, current, needsSockets ? unixSockets() : null, live ?? new Set()), omoRoot)
 		: decideWindows(units, current, live ?? new Set());
 	const log = (line: string) => console.log(line);
 	const old = decisions.filter((decision) => decision.verdict !== "current-version");

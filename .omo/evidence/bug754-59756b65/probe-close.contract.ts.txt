@@ -1,0 +1,37 @@
+import { test } from "bun:test";
+import { rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { type Scenario, scenario, until } from "./update-background.harness.ts";
+
+const slowClose = (label: string, during: (s: Scenario, id: string) => Promise<unknown>) => test(`probe 754 close: ${label}`, () => scenario({
+	instructions: (probe) => `fixture:steps:${probe}`, foregroundSeconds: 600,
+}, async (s) => {
+	await until("the work is inside its turn", [s.probe], () => s.ticks("steps") >= 2 || undefined, 60_000);
+	const { id } = (await s.workItem())!;
+	const between = join(s.probe, "hold-between"), close = join(s.probe, "hold-close");
+	writeFileSync(between, "");
+	writeFileSync(close, "");
+	await until("the turn waits between two steps", [s.probe], () => s.file("between.entered"), 60_000);
+	const update = s.update();
+	await update.draining;
+	rmSync(between);
+	await until("the old engine closes the session", [s.probe], () => s.file("close.entered"), 60_000);
+	const answer = await s.outcome(during(s, id));
+	const quiet = (await s.workItem())?.state;
+	const released = Date.now();
+	rmSync(close);
+	const moved = await s.outcome(until("the work opened on the new engine", [s.h.sessionDir], () => s.resumes() === 1 || undefined, 20_000));
+	const movedMs = Date.now() - released;
+	const at = s.ticks("steps");
+	const went = await s.outcome(until("the work went on", [s.probe], () => s.ticks("steps") > at + 1 || undefined, 20_000));
+	const result = await update.done;
+	const lines = s.log().split("\n").filter((line) => /runtime|work routing|release|session_closing|recover/i.test(line)).slice(-25);
+	console.log(`PROBE754C ${JSON.stringify({ label, answer, quiet, moved, movedMs, went, state: (await s.workItem())?.state, result })}`);
+	console.log(`PROBE754C_LOG ${JSON.stringify(lines)}`);
+}), 600_000);
+
+slowClose("closing takes 2 s", async () => Bun.sleep(2_000));
+slowClose("main asks for the work while it closes", async (s, id) => {
+	s.post(`ZGW_TEST_TOOL ${JSON.stringify({ name: "zgw_work_get", id: "call_bg_get", args: { work_id: id } })}`);
+	await Bun.sleep(3_000);
+});

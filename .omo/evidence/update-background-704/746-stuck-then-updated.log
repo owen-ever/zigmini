@@ -1,0 +1,18 @@
+LAB_BEFORE 03:59:53 disk_free_gib=52 fseventsd_mb=14
+ESCAPE704 stuck {"phase":"resuming","seq":3,"participant":["lost"],"child":"running","paused":true,"pauses":1}
+HEAL746 healed=true childDone=true {"phase":"resumed","seq":3,"participant":["resumed"],"child":"completed","paused":false,"pauses":2}
+STARTS746 side-attended [1,1,2,1]
+(pass) side-effect a reopen (attended) after one pause pass, while the child runs normally [78321.12ms]
+ESCAPE704 stuck {"phase":"resuming","seq":3,"participant":["lost"],"child":"running","paused":true,"pauses":1}
+HEAL746 healed=true childDone=true {"phase":"resumed","seq":3,"participant":["resumed"],"child":"completed","paused":false,"pauses":2}
+STARTS746 side-attended [1,1,2,1]
+(pass) side-effect a reopen (attended) after one pause pass, while the child runs normally [69946.52ms]
+ESCAPE704 stuck {"phase":"resuming","seq":3,"participant":["lost"],"child":"running","paused":true,"pauses":1}
+HEAL746 healed=true childDone=true {"phase":"resumed","seq":3,"participant":["resumed"],"child":"completed","paused":false,"pauses":2}
+STARTS746 side-attended [1,1,2,1]
+(pass) side-effect a reopen (attended) after one pause pass, while the child runs normally [73960.39ms]
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [222.27s]
+LAB_AFTER 04:03:36 disk_free_gib=52 fseventsd_mb=14 stub_calls=25
+LAB_END exit=0

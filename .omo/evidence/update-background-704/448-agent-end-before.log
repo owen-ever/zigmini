@@ -1,0 +1,74 @@
+LAB_BEFORE 16:50:39 disk_free_gib=119 fseventsd_mb=7
+LAB_PROD_BEFORE 49006 Wed Dec 23 14:52:15 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.zigmini/generations/3.0.0-beta-b422edd63f00/host/omo-bridge/bridge.ts
+LAB_PROD_BEFORE 49153 Wed Dec 23 14:52:19 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.bun/install/global/node_modules/zigmini/src/main.ts
+LAB_ENV launchctl=/private/tmp/z704/bin/launchctl zigmini=/private/tmp/z704/bin/zigmini bun=/opt/homebrew/bin/bun tmp=/private/tmp/z704/tmp prefix=unset zhome=unset port=unset
+헤비슬롯 대기: test 2번째 (사용 중 1/1, 메모리 압박, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/1, 메모리 압박, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/1, 메모리 압박, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/1, 메모리 압박, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/1, 메모리 압박, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/1, 메모리 압박, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/1, 메모리 압박, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/1, 메모리 압박, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/1, 메모리 압박, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/1, 메모리 압박, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/1, 메모리 압박, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/1, 메모리 압박, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/1, 메모리 압박, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/1, 메모리 압박, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/1, 메모리 압박, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/1, 메모리 압박, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/1, 메모리 압박, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/1, 정상, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/1, 정상, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/1, 정상, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/1, 정상, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/1, 정상, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/1, 정상, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/1, 메모리 압박, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/1, 메모리 압박, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/1, 메모리 압박, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/1, 메모리 압박, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/1, 메모리 압박, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/1, 메모리 압박, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/1, 메모리 압박, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/1, 메모리 압박, 예상 없음)
+bun test v1.4.2 (744846f84)
+
+test/contract/zz-seq3-agent-end.contract.test.ts:
+HANDOFF448 {"mode":{"compactFirst":true},"rows":[{"status":"interrupted","paused":false,"delivered":false,"send":"Revived"}]}
+154 | 					send: /Revived|paused and can no longer be continued/.exec(answer)?.[0] ?? answer });
+155 | 			}
+156 | 			console.log(`HANDOFF448 ${JSON.stringify({ mode, rows })}`);
+157 | 			return rows;
+158 | 		};
+159 | 		expect(await outcome()).toEqual(names.map(() => RECOVERED));
+                                ^
+error: expect(received).toEqual(expected)
+
+  [
+    {
+-     "delivered": true,
++     "delivered": false,
+      "paused": false,
+      "send": "Revived",
+-     "status": "completed",
++     "status": "interrupted",
+    },
+  ]
+
+- Expected  - 2
++ Received  + 2
+
+      at run (~/Developer/zigmini-gateway-wt/bug448-repro-704112bc/test/contract/zz-seq3-agent-end.contract.test.ts:159:27)
+(fail) seq3 nor when the child already compacted before the handoff [29968.79ms]
+
+ 0 pass
+ 4 filtered out
+ 1 fail
+ 5 expect() calls
+Ran 1 test across 1 file. [29.99s]
+LAB_PROD_AFTER 49006 Wed Dec 23 14:52:15 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.zigmini/generations/3.0.0-beta-b422edd63f00/host/omo-bridge/bridge.ts
+LAB_PROD_AFTER 49153 Wed Dec 23 14:52:19 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.bun/install/global/node_modules/zigmini/src/main.ts
+LAB_AFTER 16:56:21 disk_free_gib=115 fseventsd_mb=7 stub_calls=1
+LAB_END exit=1

@@ -1,0 +1,266 @@
+diff --git a/packages/coding-agent/src/core/host-restart-continuation.ts b/packages/coding-agent/src/core/host-restart-continuation.ts
+index 5951e9d8..0eb50011 100644
+--- a/packages/coding-agent/src/core/host-restart-continuation.ts
++++ b/packages/coding-agent/src/core/host-restart-continuation.ts
+@@ -16,6 +16,17 @@ import { STOP_RESUME_CUSTOM_TYPE } from "./stop-resume-directive.ts";
+ /** The hold a superseded host's drain puts on a session nobody is attached to (senpi#3114). */
+ export const HOST_DRAIN_HOLD_KEY = "host-drain";
+ const INTERRUPTED_RUN_HOLD_KEY = "interrupted-run";
++/** zigmini restart-contract: the message the gateway leaves with a session it moves, so that its cut run goes on there. */
++const GATEWAY_CONTINUATION_SOURCE = "zgw:engine-handoff";
++
++/**
++ * zigmini restart-contract: the one condition under which a run a restart cut goes on without a new input. The engine
++ * never decides that itself (senpi#7020, senpi#8501): the run waits under the interrupted-run hold until the gateway
++ * resumes it, sends input, or has left its message, still held here, when it moved the session to another generation.
++ */
++function gatewayAskedToContinue(holds: readonly SessionHold[]): boolean {
++	return holds.some((hold) => (hold.sourceCounts[GATEWAY_CONTINUATION_SOURCE] ?? 0) > 0);
++}
+ 
+ /** Productive continuations without a person's input or a peer delivery in between (senpi#7079, #8959). */
+ const RESTART_CONTINUATION_LIMIT = 3;
+@@ -115,18 +126,18 @@ export function restartHoldData(
+ /**
+  * `resume`: the restart's holds are the only ones, so the session resumes through the ordinary Resume path. `release`:
+  * another hold stays (a person's Stop, an unattended hold the session already had), so only the drain hold is dropped.
++ * zigmini restart-contract: the interrupted-run hold is the restart's to release only when the gateway asked, whatever
++ * the branch says about who started the run; `restartHoldData` still reads it for the hold's reason.
+  */
+ export function restartRelease(
+ 	holds: readonly SessionHold[],
+-	branch: () => readonly SessionEntry[],
++	_branch: () => readonly SessionEntry[],
+ ): { readonly resume: true; readonly interruptedRun: boolean } | { readonly release: readonly string[] } | undefined {
+ 	const restartKeys = new Set([HOST_DRAIN_HOLD_KEY]);
+-	const planned = holds.some((hold) => hold.key === HOST_DRAIN_HOLD_KEY);
+-	if (holds.some((hold) => hold.key === INTERRUPTED_RUN_HOLD_KEY) && restartVerdict(branch(), planned).continue)
+-		restartKeys.add(INTERRUPTED_RUN_HOLD_KEY);
++	if (gatewayAskedToContinue(holds)) restartKeys.add(INTERRUPTED_RUN_HOLD_KEY);
+ 	const restartHolds = holds.filter((hold) => restartKeys.has(hold.key));
+ 	if (restartHolds.length === 0) return undefined;
+ 	if (restartHolds.length === holds.length)
+-		return { resume: true, interruptedRun: restartKeys.has(INTERRUPTED_RUN_HOLD_KEY) };
++		return { resume: true, interruptedRun: restartHolds.some((hold) => hold.key === INTERRUPTED_RUN_HOLD_KEY) };
+ 	return holds.some((hold) => hold.key === HOST_DRAIN_HOLD_KEY) ? { release: [HOST_DRAIN_HOLD_KEY] } : undefined;
+ }
+diff --git a/packages/coding-agent/src/core/session-lifecycle.ts b/packages/coding-agent/src/core/session-lifecycle.ts
+index 8c382499..67af09fb 100644
+--- a/packages/coding-agent/src/core/session-lifecycle.ts
++++ b/packages/coding-agent/src/core/session-lifecycle.ts
+@@ -147,8 +147,13 @@
+ 		return runId === this.restoredRunId ? undefined : runId;
+ 	}
+ 
+-	/** The host's clean stop cut the running run short: record it interrupted, as a kill leaves it (senpi#7020). */
++	/**
++	 * The host's clean stop cut the running run short: record it interrupted, as a kill leaves it (senpi#7020).
++	 * zigmini restart-contract: a child's run only, which its parent resumes from this mark. The next host continues no
++	 * root run by itself (senpi#8501 is off here), so on a root the mark would only hold every later wake for a person.
++	 */
+ 	cutByHostShutdown(): void {
++		if (this.ledger.snapshot.role === "root") return;
+ 		this.ledger.interrupted = true;
+ 		this.ledger.checkpoint();
+ 	}
+diff --git a/packages/coding-agent/src/modes/rpc/host-gc.ts b/packages/coding-agent/src/modes/rpc/host-gc.ts
+index 5cd25e64..68450a63 100644
+--- a/packages/coding-agent/src/modes/rpc/host-gc.ts
++++ b/packages/coding-agent/src/modes/rpc/host-gc.ts
+@@ -15,6 +15,7 @@
+  *     live_claim        a session-path claim in `reservations/` has a live owner
+  *     reachable         the socket (or a `.next-*` successor bind) did not refuse the connection
+  *     credential_unavailable  win32: the socket secret cannot be read, so its pipe cannot be proven silent
++ *     parked_sessions   zigmini restart-contract: `handover-parked/` still holds a park the endpoint's next host needs
+  *     session_record    only under `keepDeadNamingSessions`: a dead `tui` endpoint still names a session
+  *     locked            the ensure lock was not free within 2 s
+  *     legacy_layout     the agent dir predates layout 2; its flat files belong to a legacy host
+@@ -60,6 +61,7 @@ import { rpcKeyRoot, withRpcKeyRoot } from "./rpc-auth-client.ts";
+ export type HostGcKeptReason =
+ 	| EndpointInUse
+ 	| StaleEngineKeep
++	| "parked_sessions"
+ 	| "session_record"
+ 	| "locked"
+ 	| "legacy_layout"
+@@ -169,6 +171,10 @@ export async function gcEndpoint(
+ 	if (release === undefined) return { removed: false, reason: "locked" };
+ 	try {
+ 		await options._test?.afterLockAcquired?.(socket);
++		// zigmini restart-contract: a dead endpoint's handover-parked/ holds parks its next host reopens. A bare
++		// --listen host registers endpoint.json (senpi#6190), so gc can list a drained endpoint and would remove the
++		// parks with its directory before that host starts. Keep the endpoint until the parks are consumed.
++		if (await holdsHandoverParks(dir)) return { removed: false, reason: "parked_sessions" };
+ 		const paths = hostDaemonDirectoryPaths(dir);
+ 		const evidence = await endpointInUse(paths, socket);
+ 		if (
+@@ -228,6 +234,12 @@ async function stopIfStale(
+ 	return { removed: false, stopped: true, pid: result.pid };
+ }
+ 
++/** zigmini restart-contract: whether the endpoint directory still holds a park record (`handover-parked/<sha>.json`). */
++async function holdsHandoverParks(dir: string): Promise<boolean> {
++	const names = await readdir(join(dir, "handover-parked")).catch(() => [] as string[]);
++	return names.some((name) => name.endsWith(".json"));
++}
++
+ /** Siblings by their actual type, then the socket, then the directory that lists the endpoint. */
+ async function removeEndpoint(socket: string, dir: string): Promise<readonly HostGcSkippedEntry[]> {
+ 	const skipped: HostGcSkippedEntry[] = [];
+diff --git a/packages/coding-agent/src/modes/rpc/host-handover-reopen.ts b/packages/coding-agent/src/modes/rpc/host-handover-reopen.ts
+index 584ac9a8..97dd2625 100644
+--- a/packages/coding-agent/src/modes/rpc/host-handover-reopen.ts
++++ b/packages/coding-agent/src/modes/rpc/host-handover-reopen.ts
+@@ -9,6 +9,7 @@ import { parseJson, readFileOrUndefined } from "./host-daemon-state.ts";
+ import {
+ 	clearHandoverParkedSession,
+ 	clearInheritedParkedSession,
++	clearParkedSessionIfUnchanged,
+ 	dropHandoverParkedSessionIfFileGone,
+ 	type HandoverParkedEntry,
+ 	parkWithoutWork,
+@@ -243,6 +244,16 @@ async function inheritedParks(
+ 		// A session still resident in its live writer (a handoff's draining predecessor) is that process's to park,
+ 		// and its unstamped park is what this host reopens; only a writer that is gone leaves it here to restore.
+ 		if (entry.residentWriter !== undefined && (await writerAlive(entry.residentWriter))) continue;
++		// zigmini restart-contract: a resident record whose writer is gone is what a stopped, crashed or killed host
++		// left (only an unpatched host writes one). It is never reopened; it is dropped so it neither accumulates nor
++		// reads as a park to a listing, the gateway's main rotation or a later handoff.
++		if (entry.residentWriter !== undefined) {
++			if (await clearParkedSessionIfUnchanged(daemonDir, entry))
++				process.stderr.write(
++					`senpi rpc successor dropped a resident record its stopped writer left: ${entry.sessionPath}\n`,
++				);
++			continue;
++		}
+ 		inherited.push(entry);
+ 	}
+ 	return inherited;
+diff --git a/packages/coding-agent/src/modes/rpc/multi-session-host.ts b/packages/coding-agent/src/modes/rpc/multi-session-host.ts
+index bb1b63df..fefc6022 100644
+--- a/packages/coding-agent/src/modes/rpc/multi-session-host.ts
++++ b/packages/coding-agent/src/modes/rpc/multi-session-host.ts
+@@ -240,7 +240,8 @@ export function createHostCore(
+ 	if (endpointSocket !== undefined)
+ 		reopenHandoverParkedSessions(
+ 			async (entry) => {
+-				const refused = await router.reopenParked(entry);
++				// zigmini restart-contract: this watch clears the park after the open (host-handover-reopen.ts reopenOne).
++				const refused = await router.reopenParked(entry, true);
+ 				if (refused?.success !== false) return;
+ 				const detail =
+ 					typeof refused.errorData === "object" && refused.errorData !== null && !Array.isArray(refused.errorData)
+diff --git a/packages/coding-agent/src/modes/rpc/session-command-router.ts b/packages/coding-agent/src/modes/rpc/session-command-router.ts
+index e9b3f43a..1938a76c 100644
+--- a/packages/coding-agent/src/modes/rpc/session-command-router.ts
++++ b/packages/coding-agent/src/modes/rpc/session-command-router.ts
+@@ -110,8 +110,8 @@ export class SessionCommandRouter {
+ 		this.context.routes.dispose();
+ 		return dispose(this.context);
+ 	}
+-	reopenParked(entry: HandoverParkedEntry): Promise<RpcResponse | undefined> {
+-		return reopenParked(this.context, entry);
++	reopenParked(entry: HandoverParkedEntry, keepParkedRecord = false): Promise<RpcResponse | undefined> {
++		return reopenParked(this.context, entry, false, keepParkedRecord);
+ 	}
+ 	/** Whether a connection holds a session here or has an open in flight (oh-my-openagent#14272). */
+ 	holdsSessions(connectionId: string): boolean {
+diff --git a/packages/coding-agent/src/modes/rpc/session-router-close.ts b/packages/coding-agent/src/modes/rpc/session-router-close.ts
+index c972cb4f..60527175 100644
+--- a/packages/coding-agent/src/modes/rpc/session-router-close.ts
++++ b/packages/coding-agent/src/modes/rpc/session-router-close.ts
+@@ -289,7 +289,10 @@ export async function dispose(host: RouterContext): Promise<void> {
+ 			if (claim.finalizer) {
+ 				if (entry) entry.closeCause = { kind: "host_shutdown" };
+ 				await abortForHostShutdownWithin(sessionId, entry);
+-				if (entry !== undefined && parkedPath !== undefined)
++				// zigmini restart-contract: only a host draining for a generation handoff (beginDrain) records its stop
++				// park for the successor. A plain stop (SIGTERM, idle or empty exit) records nothing, so the next host
++				// reopens nothing by itself and the gateway's own open_session is the only open.
++				if (entry !== undefined && parkedPath !== undefined && host.draining)
+ 					await recordRetainedSession(host, entry, parkedPath, false, true).catch((cause: unknown) => {
+ 						process.stderr.write(`senpi rpc host shutdown park record ${sessionId} failed: ${String(cause)}\n`);
+ 					});
+diff --git a/packages/coding-agent/src/modes/rpc/session-router-open.ts b/packages/coding-agent/src/modes/rpc/session-router-open.ts
+index bf41d0b6..e1edd898 100644
+--- a/packages/coding-agent/src/modes/rpc/session-router-open.ts
++++ b/packages/coding-agent/src/modes/rpc/session-router-open.ts
+@@ -91,6 +91,8 @@ export async function open(
+ 		readonly continued?: boolean;
+ 		/** No connection asked for this open: it counts no attachment (the successor's restore). */
+ 		readonly unattached?: boolean;
++		/** zigmini restart-contract: the reopen watch clears the park record itself, so this open leaves it in place. */
++		readonly keepParkedRecord?: boolean;
+ 		/** When this open first waited for a routed session to change generations (senpi#7098). */
+ 		readonly routedSince?: number;
+ 	},
+@@ -218,7 +220,8 @@ export async function open(
+ 		}
+ 		// After the open SUCCEEDS (MEDIUM-A): a failed open keeps any record entry, so a later start
+ 		// still reopens that session.
+-		await syncRetainedRecord(host, openedSession.sessionId, command.sessionPath);
++		if (options?.keepParkedRecord !== true)
++			await syncRetainedRecord(host, openedSession.sessionId, command.sessionPath);
+ 		await retirement?.consume();
+ 		if (options?.accept) {
+ 			return undefined;
+diff --git a/packages/coding-agent/src/modes/rpc/session-router-reopen.ts b/packages/coding-agent/src/modes/rpc/session-router-reopen.ts
+index 05b69935..d36ce444 100644
+--- a/packages/coding-agent/src/modes/rpc/session-router-reopen.ts
++++ b/packages/coding-agent/src/modes/rpc/session-router-reopen.ts
+@@ -11,11 +11,14 @@ import { open } from "./session-router-open.ts";
+  * continues as that host left it (senpi#7020); any other park reopens unattended, holding automatic turns. A `wake`
+  * is a client asking for the session (senpi#7609): it opens attended and continues, so a park the restore left parked
+  * releases the restart's own holds, such as the drain hold a handoff wrote into it, once it loads (senpi#8551).
++ * zigmini restart-contract: `keepParkedRecord` is the reopen watch's alone. It clears the inherited park itself after
++ * this open, and keeps it when the host began draining meanwhile, so the open must not clear it first.
+  */
+ export function reopenParked(
+ 	host: RouterContext,
+ 	entry: HandoverParkedEntry,
+ 	wake = false,
++	keepParkedRecord = false,
+ ): Promise<RpcResponse | undefined> {
+ 	const command = parkedOpenCommand(entry);
+ 	const continued = entry.live === true || wake;
+@@ -24,6 +27,7 @@ export function reopenParked(
+ 		defaults: false,
+ 		contextOverlay: entry.contextOverlay,
+ 		unattached: true,
++		keepParkedRecord,
+ 		...(continued ? { continued: true } : {}),
+ 	});
+ }
+diff --git a/packages/coding-agent/src/modes/rpc/session-router-residency.ts b/packages/coding-agent/src/modes/rpc/session-router-residency.ts
+index 64dfcb2b..e9cfa1cc 100644
+--- a/packages/coding-agent/src/modes/rpc/session-router-residency.ts
++++ b/packages/coding-agent/src/modes/rpc/session-router-residency.ts
+@@ -112,9 +112,8 @@ const currentPath = (entry: RpcSessionEntry): string | undefined =>
+ 	entry.runtime?.session.sessionFile ?? entry.sessionPath;
+ 
+ /**
+- * Brings the record in line with a session this host just opened or attached: a retained session is
+- * recorded as resident here, so a restart reopens it; a non-retained open by path supersedes any
+- * earlier park of that path, whose entry is cleared so no later start reopens a second copy
++ * Brings the record in line with a session this host just opened or attached: an open by path supersedes
++ * any earlier park of that path, whose entry is cleared so no later start reopens a second copy
+  * (MEDIUM-1, senpi#3282 review). Runs only after the open succeeded, so a failed open keeps the entry.
+  */
+ export async function syncRetainedRecord(
+@@ -124,12 +123,10 @@ export async function syncRetainedRecord(
+ ): Promise<void> {
+ 	const dir = host.handoverParkedDir;
+ 	if (dir === undefined) return;
+-	const entry = host.registry.peek(sessionId);
+-	const sessionPath = entry === undefined ? undefined : currentPath(entry);
+-	if (entry?.retainOnDisconnect === true && sessionPath !== undefined) {
+-		await recordRetainedSession(host, entry, sessionPath, true).catch(reportRecordFailure(sessionId));
+-		if (requestedPath === undefined || requestedPath === sessionPath) return;
+-	}
++	// zigmini restart-contract: an open session is never recorded as resident (senpi#6190 restore off). The record holds
++	// only parks: a handoff drain's, an idle sweep's, or a draining host's stop park. So a stopped, crashed or killed
++	// host leaves nothing to reopen. With no resident write, recordedPath stays unset on an open entry, so
++	// followRetainedRecord never fires and an unload leaves no park either.
+ 	if (requestedPath !== undefined) await clearHandoverParkedSession(dir, requestedPath).catch(() => {});
+ }
+ 

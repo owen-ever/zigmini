@@ -66,6 +66,8 @@ class FakeOmo {
 	readonly results: Promise<unknown>[] = [];
 	streaming = false;
 	persisted = false;
+	/** The sessions this connection is attached to. Null: an engine before 5.1.188, which serves every connection (senpi#7598). */
+	attached: Set<string> | null = null;
 	private serial = 0;
 	command<T = unknown>(type: string, params: Record<string, unknown> = {}): Promise<T> {
 		const result = this.run<T>(type, params);
@@ -76,8 +78,12 @@ class FakeOmo {
 		this.calls.push({ type, params });
 		this.events.emit("command", { type, params });
 		if (typeof params.sessionId === "string" && !this.sessions.has(params.sessionId)) throw new OmoCommandError(type, "unknown_session");
+		if (type === "extension_request" && this.attached?.has(String(params.sessionId)) === false) throw new OmoCommandError(type, "session_not_attached");
+		if (type === "attach_session" && params.durableSessionId !== `durable-${params.sessionId}`) throw new OmoCommandError(type, "session_identity_mismatch");
+		if (type === "attach_session") this.attached?.add(String(params.sessionId));
+		if (type === "release_attachment") this.attached?.delete(String(params.sessionId));
 		let value: unknown = {};
-		if (type === "list_sessions") value = { sessions: [...this.sessions.values()] };
+		if (type === "list_sessions") value = { sessions: [...this.sessions.values()].map((session) => ({ ...session, durableSessionId: `durable-${session.sessionId}` })) };
 		else if (type === "extension_request" && params.name === "zgw.continuity_readiness") {
 			value = {
 				version: 1, status: "ready", sessionId: `durable-${params.sessionId}`,
@@ -109,6 +115,7 @@ class FakeOmo {
 				this.models.set(String(params.sessionPath), { provider: params.provider, modelId: params.modelId });
 			}
 			this.sessions.set(sessionId, { sessionId, sessionPath: String(params.sessionPath), status: "open", role: context.zgw_role, workId: context.zgw_work, conv: context.zgw_conv });
+			this.attached?.add(sessionId);
 			value = { sessionId, attached: Boolean(existing), state: {
 				sessionId: `durable-${sessionId}`,
 				pendingQuestions: this.pendingQuestions, isStreaming: this.streaming, autoCompactionEnabled: true,
@@ -341,6 +348,8 @@ test("enabled startup recovers a final reply appended after a work was recorded 
 		summary: "done", details: {},
 	});
 	expect(t.store.getWork(work.id)?.status).toBe("completed");
+	// Bug 768: a session that is not held yet would be opened once for that. 0: no command lifted a hold yet.
+	t.store.recordWorkUpdate(work.id, { sourceKey: "ended-hold:0", kind: "observation", commandSeq: null, summary: "ended_session_held", details: {} });
 	t.router.stop();
 	t.omo.entries.set(sid, [{ id: "final-after-report", type: "message",
 		message: { role: "assistant", content: "completed reply", stopReason: "stop" } }]);
@@ -402,7 +411,7 @@ test("persisted work entry is collected before its native session can park", asy
 });
 function report(command: WorkCommand, sourceSessionPath: string, kind = "completed", reportId = "report-1") {
 	const requestKey = JSON.stringify([sourceSessionPath, reportId]);
-	const data = { report_id: requestKey, work_id: command.workId, command_id: command.id, command_seq: command.seq, kind, summary: "result", details: { verified: true } };
+	const data = { report_id: requestKey, work_id: command.workId, command_id: command.id, command_seq: command.seq, kind, ...(kind === "completed" ? { scope: "work" } : {}), summary: "result", details: { verified: true } };
 	return { requestKey, entry: { id: reportId, type: "custom", customType: "zgw.work_report", data } };
 }
 
@@ -814,7 +823,8 @@ test("report HTTP binds entry ID, report ID, work owner and exact command seq, t
 	expect((await h.http(body)).status).toBe(200);
 	expect(h.store.getWork(work.id)?.status).toBe("completed");
 	await h.router.reconcile(work.id);
-	expect(h.store["listWorkUpdates"](work.id)).toHaveLength(1);
+	// One report, and the hold of the ended work's session (bug 768).
+	expect(h.store["listWorkUpdates"](work.id).map((update) => [update.kind, update.summary])).toEqual([["completed", r.entry.data.summary], ["observation", "ended_session_hold_sent"], ["observation", "ended_session_held"]]);
 	expect(h.store.getWork(work.id)?.omoCursor).toBe(r.entry.id);
 	const foreign = await h.start("foreign");
 	expect((await h.http({ ...body, payload: { ...body.payload, work_id: foreign.work.id } })).status).toBe(403);
@@ -823,12 +833,14 @@ test("report HTTP binds entry ID, report ID, work owner and exact command seq, t
 	expect((await h.http(h.request("report", { work_id: work.id, entry_id: "invalid", report: invalid.entry.data }, "invalid", work.sessionPath))).status).toBe(409);
 });
 
-test("a work session reports while restart recovery is still on an earlier work (bug 5)", async () => {
+// Engine 5.1.188 answers the identity request only on a connection attached to that session, and recovery has not opened it yet.
+test.each(["every connection", "attached connections only"])("a work session reports while restart recovery is still on an earlier work, on an engine that serves %s (bug 5)", async (served) => {
 	const h = setup();
 	const works = [await h.start("first"), await h.start("second")];
 	for (const { work } of works) await h.router.dispatch(work.id);
 	const sids = h.omo.calls.filter((c) => c.type === "prompt").map((c) => String(c.params.sessionId));
 	await h.router.onStatus("disconnected");
+	if (served === "attached connections only") h.omo.attached = new Set();
 	// Recovery reads works one at a time; hold it on whichever work it reads first.
 	let release!: () => void;
 	let reached!: (sessionId: string) => void;
@@ -1525,7 +1537,12 @@ test("Hub coalesces report wakes before agent_start, accepts user steer, and pub
 		const third = await reportThroughRouter(h, work, command, "third");
 		expect(h.omo.count("send_custom_message")).toBe(1);
 		expect(h.store.unreportedWorkUpdates("main").map((update) => update.id)).toEqual([first.id, second.id, third.id]);
-		const prompt = h.omo.calls.filter((call) => call.type === "prompt" && call.params.sessionId === "main").at(-1);
+		const prompts = () => h.omo.calls.filter((call) => call.type === "prompt" && call.params.sessionId === "main");
+		expect(prompts()).toEqual([]); // Bug 718: before the wake's turn runs, the engine would hold the message until that turn ended.
+		const steered = h.omo.wait("prompt", h.omo.count("prompt") + 1);
+		hub.onEvent({ type: "agent_start", sessionId: "main" });
+		await steered;
+		const prompt = prompts().at(-1);
 		expect(prompt?.params.streamingBehavior).toBe("steer");
 		expect(mainPromptBody(prompt?.params.message)).toBe("new-user-input");
 		expect(h.store.mainTurn("main")?.source).toEqual({
@@ -1545,7 +1562,6 @@ test("Hub coalesces report wakes before agent_start, accepts user steer, and pub
 		expect(h.store.getWorkUpdate(third.id)?.reportedEventSeq).toBeNull();
 		await h.router.request(h.request("publish", { update_ids: [third.id], text: "remaining-result" }));
 		expect(h.mainEvents.filter((event) => event.type === "message.final")).toHaveLength(2);
-		hub.onEvent({ type: "agent_start", sessionId: "main" });
 		consumeMainPrompt(h);
 		ack.resolve();
 		await notification;
@@ -2053,10 +2069,10 @@ test("the worker report tool finds a received envelope that OMO extended with an
 	process.env.ZGW_OMO_TOKEN_FILE = tokenPath;
 	try {
 		const context = { sessionManager: { getSessionFile: () => "/work.jsonl", getEntries: () => entries } };
-		await expect(tool.execute("unreceived", { kind: "completed", command_seq: 4, summary: "done", details: {} }, undefined, undefined, context))
+		await expect(tool.execute("unreceived", { kind: "completed", scope: "work", command_seq: 4, summary: "done", details: {} }, undefined, undefined, context))
 			.rejects.toThrow("report_command_not_received");
 		expect(bodies).toHaveLength(0);
-		await tool.execute("received", { kind: "completed", command_seq: 3, summary: "done", details: {} }, undefined, undefined, context);
+		await tool.execute("received", { kind: "completed", scope: "work", command_seq: 3, summary: "done", details: {} }, undefined, undefined, context);
 		expect(entries[1]?.data).toMatchObject({ work_id: workId, command_id: commandId, command_seq: 3, kind: "completed" });
 		expect(bodies).toHaveLength(1);
 	} finally {

@@ -6,6 +6,7 @@
 // device-code-only provider is refused on every surface (plan D5: the engine does not send the user code over RPC).
 // Every POST body is read once; every answer is no-store; a key is never echoed, only the engine's keyHint.
 import type { AccessRecord } from "../cli/access.ts";
+import { message } from "../cli/messages.ts";
 import { type AccountsHealth, accountsHealth } from "../model-accounts.ts";
 import { say, type Text } from "../server-text.ts";
 import {
@@ -29,9 +30,10 @@ export const PHONE_METHODS: Readonly<Record<string, readonly string[]>> = {
 };
 
 const REFUSALS: Readonly<Record<string, Text>> = {
+	// The phone's text: the Mac's one names the terminal command (deviceCodeRefusal), which holds folder paths of this Mac.
 	device_code_unsupported: {
-		en: "This sign-in needs a device code, which only the terminal can finish for now (omo, then /login)",
-		ko: "이 로그인은 기기 코드가 필요해서 지금은 터미널에서만 끝낼 수 있습니다(omo 실행 뒤 /login)",
+		en: "This sign-in needs a device code, which only the terminal on the Mac can finish for now. The gateway web page on the Mac shows how, under Settings > Model accounts.",
+		ko: "이 로그인은 기기 코드가 필요해서 지금은 맥의 터미널에서만 끝낼 수 있습니다. 방법은 맥의 게이트웨이 웹 화면에서 설정 > 모델 계정에 나옵니다.",
 	},
 	mac_only_method: { en: "This sign-in method needs the gateway web page on the Mac", ko: "이 로그인 방식은 맥의 게이트웨이 웹 화면에서만 됩니다" },
 	key_needs_secure_link: {
@@ -56,6 +58,8 @@ export interface AccountsApiDeps {
 	readonly ready: () => boolean;
 	/** gateway.log: a failed status read (follow-up 20: the status route is the read that keeps the notice current). */
 	readonly log: (line: string) => void;
+	/** The terminal command that starts the engine on this Mac (src/cli/setup.ts loginCommand). It holds folder paths, so only the Mac gets it. */
+	readonly loginCommand: () => Promise<string>;
 	/** Tests add their fake provider; the gateway uses PHONE_METHODS. */
 	readonly phoneMethods?: Readonly<Record<string, readonly string[]>>;
 }
@@ -162,6 +166,8 @@ export class AccountsApi {
 		"/login": { GET: async (owner) => ({ login: this.deps.service.view(owner) }), POST: (owner, body) => this.start(owner, body, false) },
 		"/login/answer": { POST: (owner, body) => this.answerMac(owner, body) },
 		"/login/cancel": { POST: (owner) => this.cancel(owner) },
+		// Bug 758: read when the page opens its terminal help. Not in the status or health, which other callers read too.
+		"/terminal": { GET: async () => ({ command: await this.deps.loginCommand() }) },
 		"/key": { POST: (owner, body) => this.key(owner, body) },
 		"/logout": { POST: async (owner, body) => { await this.deps.service.logout(owner, text(body, "provider"), optionalText(body, "slotId")); return OK; } },
 		"/pin": this.pinRoute,
@@ -276,10 +282,20 @@ export class AccountsApi {
 		return { providers: rows, keyAllowed: secureLink(this.deps.access()), login: await this.phoneView(owner) };
 	}
 
+	/** Bug 758: the Mac's refusal names the command that works there; a phone is sent to the Mac's web page instead. */
+	private async deviceCodeRefusal(phone: boolean): Promise<AccountsError> {
+		if (phone) return refusal("device_code_unsupported");
+		const command = await this.deps.loginCommand();
+		return new AccountsError("device_code_unsupported", 409, say({
+			en: `This sign-in needs a device code, which only the terminal can finish for now. ${message("en", "loginHint", { command })}`,
+			ko: `이 로그인은 기기 코드가 필요해서 지금은 터미널에서만 끝낼 수 있습니다. ${message("ko", "loginHint", { command })}`,
+		}));
+	}
+
 	private async start(owner: LoginOwner, body: Body, phone: boolean): Promise<unknown> {
 		const provider = text(body, "provider");
 		const slotId = optionalText(body, "slotId");
-		if (DEVICE_CODE_ONLY_PROVIDERS.includes(provider)) throw refusal("device_code_unsupported");
+		if (DEVICE_CODE_ONLY_PROVIDERS.includes(provider)) throw await this.deviceCodeRefusal(phone);
 		if (phone && this.phoneMethods[provider] === undefined) throw refusal("mac_only_method");
 		const view = await this.deps.service.startLogin(provider, { ...owner, ...(slotId === undefined ? {} : { slotId }) });
 		return { login: phone ? await this.phoneView(owner) : view };
@@ -296,7 +312,7 @@ export class AccountsApi {
 	private async answerMac(owner: LoginOwner, body: Body): Promise<unknown> {
 		const { dialogId, answer } = this.answerOf(body);
 		const view = this.deps.service.view(owner);
-		if (typeof answer === "string" && view?.prompt?.method === "select" && terminalOnly(view.provider, answer)) throw refusal("device_code_unsupported");
+		if (typeof answer === "string" && view?.prompt?.method === "select" && terminalOnly(view.provider, answer)) throw await this.deviceCodeRefusal(false);
 		return { login: await this.deps.service.answer(owner, dialogId, answer) };
 	}
 

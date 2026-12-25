@@ -1,0 +1,187 @@
+Bug 721 mutation evidence (person-stop-kept)
+Command: cd "$WT" && perl -e 'alarm shift; exec @ARGV' 7200 bun run heavy mutation --clean-env -- env ZGW_MUTATION_SLICE=1/1 ZGW_MUTATION_EVIDENCE_DIR=<scratch> bun run test:mutation engine-source-person-stop-kept
+  ZGW_MUTATION_SLICE=1/1 runs every candidate of the seeded shuffle, not only the 3 sentinels.
+Commit: c129defc5 with uncommitted fix
+Engine: OMO 5.1.188 / senpi 2026.12.23-4
+Local time: 2026-12-24 22:21:13 KST (start)
+
+FINAL RUN: seed 1628506159, candidates 7, killed 7/7, survivors 0, equivalent mutants 0
+- line 29 any-hold-said: killed (by: the parent's Resume lifts the drain hold of a child an update parked, and the handoff still holds it)
+- line 29 stop-unsaid: killed (by: the person's Stop of a child an update parked keeps the Stop and the drain hold)
+- line 26 own-hold-kept: killed (by: the person's Stop survives a plain parent run Resume)
+- line 26 stops-released: killed (by: the person's Stop survives a plain parent run Resume)
+- line 29 equality-flip: killed (by: the parent's Resume lifts the drain hold of a child an update parked, and the handoff still holds it)
+- line 29 boolean-flip: killed (by: the person's Stop survives a plain parent run Resume)
+- line 29 other-kind-said: killed (by: the person's Stop of a child an update parked keeps the Stop and the drain hold)
+
+EARLIER RUN (same command, guards before the fix of the test gap): seed 1705447706, killed 3/7, survivors 4
+- line 29 equality-flip: survived
+- line 29 any-hold-said: survived
+- line 29 stop-unsaid: survived
+- line 29 boolean-flip: killed (by: the person's Stop survives a plain parent run Resume)
+- line 29 other-kind-said: survived
+- line 26 own-hold-kept: killed (by: the person's Stop survives a plain parent run Resume)
+- line 26 stops-released: killed (by: the person's Stop survives a plain parent run Resume)
+Cause of the survivors: AgentSession.resumeForRun() asks isHeld() again after the release, so a remaining Stop still answers "held";
+the otherHoldLive value of releaseInherited() decides only whether the child's unattended and host-drain holds are lifted first.
+The first guards had no child under a drain hold at release time (an opened session lifts host-drain at open). Added guards:
+"the parent's Resume lifts the drain hold of a child an update parked, and the handoff still holds it" and
+"the person's Stop of a child an update parked keeps the Stop and the drain hold" (requestStepHandoff on the child).
+
+RELATED MUTATION TESTS (patches that change the same engine file packages/coding-agent/src/core/run-holds.ts)
+Command: cd "$WT" && perl -e 'alarm shift; exec @ARGV' 7200 bun run heavy mutation --clean-env -- env ZGW_MUTATION_EVIDENCE_DIR=<scratch> bun run test:mutation engine-source-run-resume-repeat engine-source-update-background engine-source-original-input
+Local time: 2026-12-24 22:29:12 KST (start)
+engine-source-original-input: seed 224572868, killed 3/3, survivors 0
+engine-source-run-resume-repeat: seed 1586422421, killed 3/3, survivors 0
+engine-source-update-background: seed 1739348689, killed 3/3, survivors 0
+Left out: every other mutation test. Their watched patch files, their tests and the test modules they call did not change, and their
+patches do not change run-holds.ts (grep of host/omo-check/source/senpi/*.patch: only original-input, run-resume-repeat,
+update-background and person-stop-kept name it). Not run: the default selection of 'bun run test:mutation' (main's instruction).
+
+FULL OUTPUT (final run)
+$ bun host/heavy-slot.ts run mutation --clean-env -- env "ZGW_MUTATION_SLICE=1/1" "ZGW_MUTATION_EVIDENCE_DIR=<scratch-parent>/mutation-evidence" bun run test:mutation engine-source-person-stop-kept
+헤비슬롯 대기: mutation 3번째 (사용 중 2/4, 정상, 예상 시작 22:28)
+헤비슬롯 대기: mutation 3번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 2/4, 정상, 예상 시작 22:42)
+헤비슬롯 대기: mutation 3번째 (사용 중 2/4, 정상, 예상 시작 22:42)
+헤비슬롯 대기: mutation 3번째 (사용 중 2/4, 정상, 예상 시작 22:42)
+헤비슬롯 대기: mutation 3번째 (사용 중 2/4, 정상, 예상 시작 22:42)
+헤비슬롯 대기: mutation 1번째 (사용 중 2/4, 정상, 예상 시작 22:31)
+헤비슬롯 대기: mutation 1번째 (사용 중 2/4, 정상, 예상 시작 22:31)
+헤비슬롯 대기: mutation 1번째 (사용 중 3/4, 정상, 예상 시작 22:31)
+헤비슬롯 대기: mutation 1번째 (사용 중 3/4, 정상, 예상 시작 22:31)
+헤비슬롯 대기: mutation 1번째 (사용 중 3/4, 정상, 예상 시작 22:31)
+헤비슬롯 대기: mutation 1번째 (사용 중 3/4, 정상, 예상 시작 22:31)
+헤비슬롯 대기: mutation 1번째 (사용 중 3/4, 정상, 예상 시작 22:31)
+헤비슬롯 대기: mutation 1번째 (사용 중 3/4, 정상, 예상 시작 22:31)
+헤비슬롯 대기: mutation 1번째 (사용 중 3/4, 정상, 예상 시작 22:31)
+헤비슬롯 대기: mutation 1번째 (사용 중 3/4, 정상, 예상 시작 22:31)
+헤비슬롯 대기: mutation 1번째 (사용 중 3/4, 정상, 예상 시작 22:31)
+헤비슬롯 대기: mutation 1번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 1번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 1번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 1번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 1번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 1번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 1번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 1번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 1번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 1번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 1번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 1번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+$ bun scripts/mutation-run.ts engine-source-person-stop-kept
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/engine-source-person-stop-kept.test.ts:
+MUTATION_CONTROL ms=3817 limit=60000 base=60000
+MUTATION_SEED seed=1628506159 sample=7 candidates=7
+MUTANT {"id":"host/omo-check/source/senpi/person-stop-kept.patch#any-hold-said#0#+\t\treturn { released: true, otherHoldLive: this.ledger.holds.some((hold) => hold.kind === \"session_hold\") };","file":"host/omo-check/source/senpi/person-stop-kept.patch","line":29,"operator":"any-hold-said","killedBy":"the parent's Resume lifts the drain hold of a child an update parked, and the handoff still holds it: Expected values to be strictly deep-equal:","verdict":"killed","ms":3104}
+(pass) engine source person-stop-kept sentinel 1/7 kills a seeded mutant of the kept person's Stop [3145.62ms]
+MUTANT {"id":"host/omo-check/source/senpi/person-stop-kept.patch#stop-unsaid#0#+\t\treturn { released: true, otherHoldLive: this.ledger.holds.some((hold) => hold.kind === \"session_hold\") };","file":"host/omo-check/source/senpi/person-stop-kept.patch","line":29,"operator":"stop-unsaid","killedBy":"the person's Stop of a child an update parked keeps the Stop and the drain hold: Expected values to be strictly deep-equal:","verdict":"killed","ms":2871}
+(pass) engine source person-stop-kept sentinel 2/7 kills a seeded mutant of the kept person's Stop [2912.77ms]
+MUTANT {"id":"host/omo-check/source/senpi/person-stop-kept.patch#own-hold-kept#0#+\t\tthis.ledger.release([INHERITED_KEY], \"run_resume\");","file":"host/omo-check/source/senpi/person-stop-kept.patch","line":26,"operator":"own-hold-kept","killedBy":"the person's Stop survives a plain parent run Resume: Expected values to be strictly deep-equal:","verdict":"killed","ms":2874}
+(pass) engine source person-stop-kept sentinel 3/7 kills a seeded mutant of the kept person's Stop [2917.25ms]
+MUTANT {"id":"host/omo-check/source/senpi/person-stop-kept.patch#stops-released#0#+\t\tthis.ledger.release([INHERITED_KEY], \"run_resume\");","file":"host/omo-check/source/senpi/person-stop-kept.patch","line":26,"operator":"stops-released","killedBy":"the person's Stop survives a plain parent run Resume: Expected values to be strictly deep-equal:","verdict":"killed","ms":2953}
+(pass) engine source person-stop-kept sentinel 4/7 kills a seeded mutant of the kept person's Stop [2994.53ms]
+MUTANT {"id":"host/omo-check/source/senpi/person-stop-kept.patch#equality-flip#0#+\t\treturn { released: true, otherHoldLive: this.ledger.holds.some((hold) => hold.kind === \"session_hold\") };","file":"host/omo-check/source/senpi/person-stop-kept.patch","line":29,"operator":"equality-flip","killedBy":"the parent's Resume lifts the drain hold of a child an update parked, and the handoff still holds it: Expected values to be strictly deep-equal:","verdict":"killed","ms":2949}
+(pass) engine source person-stop-kept sentinel 5/7 kills a seeded mutant of the kept person's Stop [2990.60ms]
+MUTANT {"id":"host/omo-check/source/senpi/person-stop-kept.patch#boolean-flip#0#+\t\treturn { released: true, otherHoldLive: this.ledger.holds.some((hold) => hold.kind === \"session_hold\") };","file":"host/omo-check/source/senpi/person-stop-kept.patch","line":29,"operator":"boolean-flip","killedBy":"the person's Stop survives a plain parent run Resume: Expected values to be strictly equal:","verdict":"killed","ms":2809}
+(pass) engine source person-stop-kept sentinel 6/7 kills a seeded mutant of the kept person's Stop [2850.31ms]
+MUTANT {"id":"host/omo-check/source/senpi/person-stop-kept.patch#other-kind-said#0#+\t\treturn { released: true, otherHoldLive: this.ledger.holds.some((hold) => hold.kind === \"session_hold\") };","file":"host/omo-check/source/senpi/person-stop-kept.patch","line":29,"operator":"other-kind-said","killedBy":"the person's Stop of a child an update parked keeps the Stop and the drain hold: Expected values to be strictly deep-equal:","verdict":"killed","ms":2963}
+(pass) engine source person-stop-kept sentinel 7/7 kills a seeded mutant of the kept person's Stop [3014.07ms]
+MUTATION_RESULT seed=1628506159 killed=7/7
+
+ 7 pass
+ 0 fail
+ 7 expect() calls
+Ran 7 tests across 1 file. [26.31s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=27
+
+FULL OUTPUT (related run)
+$ bun host/heavy-slot.ts run mutation --clean-env -- env "ZGW_MUTATION_EVIDENCE_DIR=<scratch-parent>/mutation-evidence" bun run test:mutation engine-source-run-resume-repeat engine-source-update-background engine-source-original-input
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 시작 22:29)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 1번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+$ bun scripts/mutation-run.ts engine-source-run-resume-repeat engine-source-update-background engine-source-original-input
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/engine-source-original-input.test.ts:
+MUTATION_CONTROL ms=994 limit=60000 base=60000
+MUTATION_SEED seed=224572868 sample=3 candidates=31
+MUTANT {"id":"host/omo-check/source/senpi/original-input.patch#equality-flip#0#+\t\t\t\t\t\t\t...(command.originalInput === undefined ? {} : { originalInput: command.originalInput }),","file":"host/omo-check/source/senpi/original-input.patch","line":90,"operator":"equality-flip","killedBy":"the original input of a prompt, a steer and a follow-up reaches the session's options: Expected values to be strictly deep-equal:","verdict":"killed","ms":866}
+(pass) engine source original-input sentinel 1/3 kills a seeded mutant of the original-input check and its way to the session [901.64ms]
+MUTANT {"id":"host/omo-check/source/senpi/original-input.patch#negation-removal#0#+\t\t!ORIGINAL_INPUT_KEYS.every((key) => Object.hasOwn(receipt, key))","file":"host/omo-check/source/senpi/original-input.patch","line":62,"operator":"negation-removal","killedBy":"a malformed original input is refused before the session sees it, naming the field: The input did not match the regular expression /must be \\{ version/. Input:","verdict":"killed","ms":891}
+(pass) engine source original-input sentinel 2/3 kills a seeded mutant of the original-input check and its way to the session [927.70ms]
+MUTANT {"id":"host/omo-check/source/senpi/original-input.patch#equality-flip#0#+\t\tObject.keys(receipt).length !== ORIGINAL_INPUT_KEYS.length ||","file":"host/omo-check/source/senpi/original-input.patch","line":61,"operator":"equality-flip","killedBy":"a malformed original input is refused before the session sees it, naming the field: The input did not match the regular expression /must be \\{ version/. Input:","verdict":"killed","ms":856}
+(pass) engine source original-input sentinel 3/3 kills a seeded mutant of the original-input check and its way to the session [891.76ms]
+MUTATION_RESULT seed=224572868 killed=3/3
+
+ 3 pass
+ 0 fail
+ 3 expect() calls
+Ran 3 tests across 1 file. [3.90s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/engine-source-run-resume-repeat.test.ts:
+MUTATION_CONTROL ms=2546 limit=60000 base=60000
+MUTATION_SEED seed=1586422421 sample=3 candidates=33
+MUTANT {"id":"host/omo-check/source/senpi/run-resume-repeat.patch#equality-flip#0#+\t\t\totherHoldLive: this.ledger.holds.some((hold) => hold.kind === \"session_hold\"),","file":"host/omo-check/source/senpi/run-resume-repeat.patch","line":119,"operator":"equality-flip","killedBy":"a Stop since the release is never reported as released: Expected values to be strictly deep-equal:","verdict":"killed","ms":2483}
+(pass) engine source run-resume-repeat sentinel 1/3 kills a seeded mutant of the repeated run Resume [2521.66ms]
+MUTANT {"id":"host/omo-check/source/senpi/run-resume-repeat.patch#answers-too-late#0#+const RUN_RESUME_ANSWER_MS = 10_000;","file":"host/omo-check/source/senpi/run-resume-repeat.patch","line":10,"operator":"answers-too-late","killedBy":"the child answers in time when its resume turn waits behind a compaction, and a repeat joins that turn: waits 40000 ms","verdict":"killed","ms":2292}
+(pass) engine source run-resume-repeat sentinel 2/3 kills a seeded mutant of the repeated run Resume [2329.58ms]
+MUTANT {"id":"host/omo-check/source/senpi/run-resume-repeat.patch#equality-flip#0#+\t\tif (repeated !== true) this._runResumeTurn = undefined;","file":"host/omo-check/source/senpi/run-resume-repeat.patch","line":37,"operator":"equality-flip","killedBy":"the child answers in time when its resume turn waits behind a compaction, and a repeat joins that turn: Expected values to be strictly deep-equal:","verdict":"killed","ms":2338}
+(pass) engine source run-resume-repeat sentinel 3/3 kills a seeded mutant of the repeated run Resume [2373.58ms]
+MUTATION_RESULT seed=1586422421 killed=3/3
+
+ 3 pass
+ 0 fail
+ 3 expect() calls
+Ran 3 tests across 1 file. [10.44s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/engine-source-update-background.test.ts:
+MUTATION_CONTROL ms=3296 limit=60000 base=60000
+MUTATION_SEED seed=1739348689 sample=3 candidates=63
+MUTANT {"id":"host/omo-check/source/senpi/update-background.patch#logical-flip#0#+\t\t\t\tthis._stepHandoffAskedAt !== undefined &&","file":"host/omo-check/source/senpi/update-background.patch","line":117,"operator":"logical-flip","killedBy":"the run of a session that moves ends once a step with tool results is recorded, after the steering that already waits: Expected values to be strictly deep-equal:","verdict":"killed","ms":2953}
+(pass) engine source update-background sentinel 1/3 kills a seeded mutant of the move to another engine [2992.50ms]
+MUTANT {"id":"host/omo-check/source/senpi/update-background.patch#equality-flip#0#+\t\t\tthis._stepHandoffAskedAt !== undefined &&","file":"host/omo-check/source/senpi/update-background.patch","line":245,"operator":"equality-flip","killedBy":"a session waits two minutes for its cells, counted from the end of its turn: nobody asked","verdict":"killed","ms":2842}
+(pass) engine source update-background sentinel 2/3 kills a seeded mutant of the move to another engine [2878.34ms]
+MUTANT {"id":"host/omo-check/source/senpi/update-background.patch#host-unnamed#0#+export const sessionHandle = (serial: number): string => `rpc-${hostInstanceId().slice(0, 13)}-${serial}`;","file":"host/omo-check/source/senpi/update-background.patch","line":523,"operator":"host-unnamed","killedBy":"a session handle names its host: The input did not match the regular expression /^rpc-[0-9a-f-]{13}-1$/. Input:","verdict":"killed","ms":2869}
+(pass) engine source update-background sentinel 3/3 kills a seeded mutant of the move to another engine [2905.39ms]
+MUTATION_RESULT seed=1739348689 killed=3/3
+
+ 3 pass
+ 0 fail
+ 3 expect() calls
+Ran 3 tests across 1 file. [12.95s]
+MUTATION_RUN files=3 passed=3 failed=0 timedOut=0 notRun=0 seconds=28

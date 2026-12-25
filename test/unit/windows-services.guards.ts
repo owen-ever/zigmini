@@ -147,7 +147,7 @@ export function world(m: Modules, options: { rule?: "kept" | "removed"; up?: boo
 	};
 	const reached = (name: string) => () => { throw new Error(`reached:${name}`); };
 	w.deps = {
-		launchctl: reached("launchctl"), readAgent: reached("readAgent"), alive: reached("alive"), children: reached("children"), command: reached("command"), signal: reached("signal"),
+		launchctl: reached("launchctl"), readAgent: reached("readAgent"), alive: reached("alive"), children: reached("children"), running: reached("running"), command: reached("command"), signal: reached("signal"),
 		writeText: reached("writeText"), mkdir: () => {}, remove: (path) => { w.removedFiles.push(path); },
 		readText: (path) => path === join(HOME, "config.env") ? options.config ?? null : null,
 		health: async () => ({ status: 200, omo: "ready", voice: "off" }),

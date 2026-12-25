@@ -15,6 +15,7 @@
  *
  * patches/omo-<버전>-gateway-port.manifest.json 이 있는 버전은 순정 설치를 그대로 두고, 그 복사본에 게이트웨이 패치를
  * 적용한 $ZGW_HOME/omo/<버전>-zgw 를 만들어 그것을 시험·고정합니다. 게이트웨이가 쓰는 omo 는 omo/current 하나로만 정합니다.
+ * 매니페스트에 artifact 가 있으면 npm 에서 버전을 찾지 않고, 직접 묶은 그 엔진을 설치해 시험·고정합니다.
  *
  * 결과는 $ZGW_HOME/omo/checks/*.json 과 $ZGW_HOME/logs/omo-check.log 에 남습니다(홈은 src/runtime/paths.ts 가 정함).
  * ./check-omo.sh 는 ZGW_HOME 이 없으면 이 맥의 운영 홈을 넣어 실행합니다.
@@ -22,15 +23,17 @@
 import { appendFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
+import { localRequest } from "../../src/local-request.ts";
 import { MaintenanceError, maintenanceRequest, type MaintenanceLease } from "../../src/maintenance.ts";
 import { ENGINE_PACKAGE, omoAi } from "../../src/engine/omo-ai.ts";
 import { acquire as acquireHeavySlot, isBypassed, needsSlot, slotDir, type Env, type Slot } from "../heavy-slot.ts";
 import { buildFailureContext, failureFields, PS_ARGS, runSuites, type FailureContext, type HeldSlot, type SuiteSpec } from "./failure-context.ts";
 import { resultLines, suiteResult, type SuiteResult } from "./suite-result.ts";
-import { candidateReport, defaultAgentDir } from "./thread-gateway-schema.ts";
+import { candidateReport, defaultAgentDir, supportedSchema } from "./thread-gateway-schema.ts";
+import { gatewayUrl } from "../../src/runtime/gateway-url.ts";
 import { runtimePaths } from "../../src/runtime/paths.ts";
 import { homedir } from "node:os";
-import { buildPatched as buildEnginePatched, installStock, manifestOf } from "../../src/engine/install.ts";
+import { buildPatched as buildEnginePatched, installBuilt, installStock, manifestOf } from "../../src/engine/install.ts";
 import { engineBuildId } from "../../src/engine/build-id.ts";
 
 const ROOT = new URL("../..", import.meta.url).pathname.replace(/\/$/, "");
@@ -42,7 +45,8 @@ const CURRENT = join(OMO_DIR, "current");
 const CHECKS = join(OMO_DIR, "checks");
 const LOG = join(PATHS.logs, "omo-check.log");
 const COMPAT = join(ROOT, "src", "engine", "compat.json");
-const GATEWAY = process.env.ZGW_TRUSTED_URL ?? "http://127.0.0.1:8700";
+/** Asked for per request: most of this file also runs on a home that has no gateway (bug 756). */
+const gateway = () => process.env.ZGW_TRUSTED_URL ?? gatewayUrl();
 const PLIST_LABEL = "com.zigmini.omo-check";
 const BLOCKED = join(OMO_DIR, "blocked");
 const PATCHES = join(ROOT, "host", "omo-check", "patches");
@@ -50,7 +54,7 @@ const TOKEN = PATHS.omoTokenFile;
 
 function guard(body: Record<string, unknown>): Promise<MaintenanceLease> {
 	return maintenanceRequest(
-		GATEWAY,
+		gateway(),
 		readFileSync(TOKEN, "utf8").trim(),
 		body,
 		AbortSignal.timeout(120_000),
@@ -213,6 +217,11 @@ export function resolveVersion(spec: string, env: Record<string, string | undefi
 	return version;
 }
 
+/** The exact version of an engine zigmini builds itself needs no npm lookup: npm may not have it. */
+function versionOf(spec: string): string {
+	return /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(spec) && manifestOf(spec)?.artifact !== undefined ? spec : resolveVersion(spec);
+}
+
 async function install(version: string): Promise<{ omo: string; senpi: string }> {
 	log(`omo ${version} 설치를 확인합니다`);
 	return installStock(version, OMO_DIR);
@@ -226,17 +235,26 @@ export function suite(name: string, files: string[], env: Record<string, string 
 
 async function notifyPhone(title: string, note: string): Promise<void> {
 	try {
-		const res = await fetch(`${GATEWAY}/api/notify`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ title, note }) });
+		const res = await localRequest(`${gateway()}/api/notify`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ title, note }) });
 		if (!res.ok) log(`폰 알림 실패: ${res.status}`);
 	} catch (error) {
 		log(`폰 알림 실패: ${error instanceof Error ? error.message : String(error)}`);
 	}
 }
 
+/** Bug 725: only the values of the new engine change; every other field of compat.json (capabilities) stays. */
 function pin(version: string, versions: { omo: string; senpi: string }): void {
+	let threadSchema: number;
+	try {
+		threadSchema = supportedSchema(join(OMO_DIR, version));
+	} catch (error) {
+		throw new Error(`omo ${version} 의 threadSchema 를 읽지 못해 고정하지 않습니다: ${error instanceof Error ? error.message : String(error)}`);
+	}
+	const verifiedAt = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
+	const compat = { ...JSON.parse(readFileSync(COMPAT, "utf8")), omo: versions.omo, senpi: versions.senpi, threadSchema, verifiedAt };
 	if (existsSync(CURRENT) || pinnedVersion()) rmSync(CURRENT, { force: true });
 	symlinkSync(version, CURRENT);
-	writeFileSync(COMPAT, `${JSON.stringify({ omo: versions.omo, senpi: versions.senpi, verifiedAt: new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" }) }, null, 2)}\n`);
+	writeFileSync(COMPAT, `${JSON.stringify(compat, null, 2)}\n`);
 	log(`게이트웨이 omo 를 ${version} 으로 고정했습니다 (compat.json 갱신, 실행 중 버전 변경은 별도 guarded restart).`);
 }
 
@@ -322,7 +340,7 @@ export async function main(): Promise<void> {
 	});
 	if (values["install-nightly"]) return installNightly();
 	mkdirSync(CHECKS, { recursive: true });
-	const version = resolveVersion(positionals[0] ?? "latest");
+	const version = versionOf(positionals[0] ?? "latest");
 	const pinned = pinnedVersion();
 	if (values.nightly && (manifestOf(version) ? engineBuildId(version, manifestOf(version)?.revision) === pinned : version === pinned)) {
 		log(`최신 omo ${version} 을 이미 쓰고 있습니다`);
@@ -336,10 +354,19 @@ export async function main(): Promise<void> {
 	let versions: { omo: string; senpi: string };
 	let target = version;
 	try {
-		versions = await install(version);
-		if (manifestOf(version)) {
-			target = buildPatched(version);
-			log(`omo ${version} 에 게이트웨이 패치를 적용한 ${join(OMO_DIR, target)} 를 시험합니다`);
+		const manifest = manifestOf(version);
+		if (manifest?.artifact) {
+			const info = await installBuilt({ version, revision: manifest.revision, source: manifest.artifact, omoDir: OMO_DIR });
+			target = info.id;
+			// compat.json names the manifest by the upstream omo version; senpi is what the tested engine reports.
+			versions = { omo: info.upstream.omo, senpi: info.packages.senpi };
+			log(`직접 묶은 omo ${join(OMO_DIR, target)} 를 시험합니다`);
+		} else {
+			versions = await install(version);
+			if (manifest) {
+				target = buildPatched(version);
+				log(`omo ${version} 에 게이트웨이 패치를 적용한 ${join(OMO_DIR, target)} 를 시험합니다`);
+			}
 		}
 	} catch (error) {
 		const msg = error instanceof Error ? error.message : String(error);

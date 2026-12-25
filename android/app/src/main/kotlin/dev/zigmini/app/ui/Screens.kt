@@ -127,6 +127,7 @@ import dev.zigmini.core.ActionRequest
 import dev.zigmini.core.ActivityState
 import dev.zigmini.core.ChatItem
 import dev.zigmini.core.MessageReference
+import dev.zigmini.core.OutboxEntry
 import dev.zigmini.core.TurnStats
 import dev.zigmini.core.turnStatsDescription
 import dev.zigmini.core.turnStatsLine
@@ -226,6 +227,9 @@ class AppActions(
     val sendWithImages: (String, () -> Unit) -> Unit = { _, onSent -> onSent() },
     /** Improvement 696: sends the draft with a send mode, on the same ways out as [send] and [sendWithImages]. */
     val sendMode: (String, SendMode, () -> Unit) -> Unit = { _, _, onSent -> onSent() },
+    /** Bug 717: a failed text's two actions, by its submission id (ui/OutboxRows.kt). */
+    val resendText: (String) -> Unit = {},
+    val discardText: (String) -> Unit = {},
     val pickImages: () -> Unit = {},
     val openHostFiles: (String) -> Unit = {},
     val closeHostFiles: () -> Unit = {},
@@ -430,7 +434,8 @@ internal fun PillButton(
         } else {
             Column {
                 Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = if (singleLine) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
-                OptionMarkdown(description, Color.White.copy(alpha = if (enabled) 0.85f else 0.38f))
+                // A link keeps the white of its text here: the link color is not readable on a filled button.
+                OptionMarkdown(description, Color.White.copy(alpha = if (enabled) 0.85f else 0.38f), link = Color.Unspecified)
             }
         }
         trailing?.invoke(this)
@@ -781,7 +786,7 @@ fun ChatScreen(
         Box(Modifier.weight(1f).fillMaxWidth().onSizeChanged { chatHeight = it.height }) {
             messages.SaveableStateProvider("messages") {
                 Box(Modifier.fillMaxSize().sendModeBackdrop(backdrop, Zig.bg)) {
-                    MessageList(state.chat.items, state.hasOlder, state.serverUrl, actions, state.focusAction, state.inbox, state.security, online = state.connection == GatewaySocket.State.OPEN, referencesEnabled = !state.sendingImages, sentDocuments = state.sentDocuments, hostSupported = state.hostSupported, navLiftDp = sendModeStackDp(shownModes.size))
+                    MessageList(state.chat.items, state.outbox.entries.filter { it.conv == state.chat.conv }, state.hasOlder, state.serverUrl, actions, state.focusAction, state.inbox, state.security, online = state.connection == GatewaySocket.State.OPEN, referencesEnabled = !state.sendingImages, sentDocuments = state.sentDocuments, hostSupported = state.hostSupported, navLiftDp = sendModeStackDp(shownModes.size))
                 }
             }
             if (state.memoOpen) {
@@ -1219,6 +1224,7 @@ private fun BouncingAvatar(live: Boolean, busy: Boolean, statusOpen: Boolean = f
 @Composable
 private fun MessageList(
     items: List<ChatItem>,
+    outbox: List<OutboxEntry>,
     hasOlder: Boolean,
     serverUrl: String,
     actions: AppActions,
@@ -1233,17 +1239,18 @@ private fun MessageList(
 ) {
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
+    val count = items.size + outbox.size
     val last = items.lastOrNull()
     val lastLength = (last as? ChatItem.Bot)?.text?.length ?: 0
     // Saved with the chat, so coming back from the inbox keeps the position unless something new arrived meanwhile.
     var shownSize by rememberSaveable { mutableIntStateOf(-1) }
     var shownLength by rememberSaveable { mutableIntStateOf(-1) }
     val focusing by rememberUpdatedState(focusKey != null)
-    LaunchedEffect(items.size, lastLength) {
-        if (items.isEmpty() || focusing || (items.size == shownSize && lastLength == shownLength)) return@LaunchedEffect
+    LaunchedEffect(count, lastLength) {
+        if (items.isEmpty() || focusing || (count == shownSize && lastLength == shownLength)) return@LaunchedEffect
         val visible = list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
-        if (shownSize < 0 || visible >= items.size - 3 || visible < 0) list.toBottom(items.size)
-        shownSize = items.size
+        if (shownSize < 0 || visible >= count - 3 || visible < 0) list.toBottom(count)
+        shownSize = count
         shownLength = lastLength
     }
     LaunchedEffect(focusKey, items.size) {
@@ -1273,10 +1280,10 @@ private fun MessageList(
                     item.documents.forEach { document ->
                         SentHostDocument(document, sentDocuments[document.grantId], hostSupported, actions.downloadHostDocument, actions.loadSentDocument, actions.revokeHostDocument)
                     }
-                    if ((item.images.isEmpty() && item.documents.isEmpty()) || item.text.isNotBlank()) CopyOnSelect { Text(item.text, color = Zig.text, fontSize = 15.sp, lineHeight = 22.sp) }
+                    if ((item.images.isEmpty() && item.documents.isEmpty()) || item.text.isNotBlank()) CopyOnSelect { LinkedText(remember(item.text) { typedLite(item.text) }, color = Zig.text, fontSize = 15.sp, lineHeight = 22.sp) }
                 }
                 is ChatItem.Bot -> if (item.precomment) MessageRow(profile.agentName, agent, clock(item.ts), sx("screens.tag.note"), nameColor = Zig.botName, messageKey = item.key) {
-                    Text(item.text, color = Zig.muted, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.testTag("precomment-${item.key}"))
+                    LinkedText(remember(item.text) { typedLite(item.text) }, color = Zig.muted, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.testTag("precomment-${item.key}"))
                 } else MessageRow(profile.agentName, agent, clock(item.ts), null, nameColor = Zig.botName, reference = item.reference(), referencesEnabled = referencesEnabled, onReference = actions.addReference, messageKey = item.key) {
                     CopyOnSelect {
                         AnswerDiagramText(item.text, serverUrl, item.streaming)
@@ -1299,6 +1306,7 @@ private fun MessageList(
                 }
             }
         }
+        outboxRows(outbox, serverUrl, actions)
     }
     // Improvement 696: the two buttons move above the send mode pills that stand at this corner (240 ms as in the mockup; at
     // once with the system's animations off).
@@ -1316,9 +1324,9 @@ private fun MessageList(
             scope.launch {
                 val first = list.firstVisibleItemIndex
                 val target = items.indices.firstOrNull { items[it] is ChatItem.User && it > first }
-                if (target != null) list.scrollToItem(target) else list.toBottom(items.size)
+                if (target != null) list.scrollToItem(target) else list.toBottom(count)
             }
-        }, onDoubleClick = { scope.launch { list.toBottom(items.size) } })
+        }, onDoubleClick = { scope.launch { list.toBottom(count) } })
     }
     }
 }
@@ -1352,7 +1360,7 @@ private fun NavButton(label: String, tag: String, enabled: Boolean, onClick: () 
 }
 
 @Composable
-private fun MessageRow(
+internal fun MessageRow(
     name: String, avatar: @Composable () -> Unit, time: String, tag: String?, nameColor: Color = Zig.text,
     reference: MessageReference? = null, referencesEnabled: Boolean = true, onReference: (Long) -> Unit = {},
     messageKey: String = "", read: Boolean = false, mode: SendMode? = null, body: @Composable () -> Unit,
@@ -1414,7 +1422,7 @@ private fun Modifier.referenceSwipe(seq: Long, enabled: Boolean, add: (Long) -> 
 private fun MessageReference.roleLabel(agentName: String, me: String) = if (role == "user") me else agentName
 
 @Composable
-private fun ReferenceTag(reference: MessageReference, modifier: Modifier = Modifier, enabled: Boolean = true, remove: (() -> Unit)? = null) {
+internal fun ReferenceTag(reference: MessageReference, modifier: Modifier = Modifier, enabled: Boolean = true, remove: (() -> Unit)? = null) {
     val removeLabel = sx("screens.reference.removeLabel", "preview" to reference.preview)
     Row(modifier.fillMaxWidth().padding(vertical = 2.dp).border(1.dp, Zig.neutral, RoundedCornerShape(4.dp))
         .background(Zig.card, RoundedCornerShape(4.dp)).padding(8.dp),

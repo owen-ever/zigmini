@@ -1,0 +1,17 @@
+== changed: test/mutation/heavy-slot.test.ts 
+MERGE_CHECK_SUMMARY {"verdict":"outside_full_test","files":1,"docs":0,"code":[],"versions":[],"docTests":[],"tests":[],"outside":["test/mutation/heavy-slot.test.ts"],"run":["bun run heavy test --clean-env -- bun run typecheck","bun run test:mutation heavy-slot.test.ts","bun run heavy test --clean-env -- bun test ./test/unit/doc-tests.test.ts ./test/unit/no-real-trash.test.ts"]}
+전수 테스트가 돌리지 않는 시험만 바뀌었습니다. 전수 테스트는 다시 돌리지 않습니다. 아래 명령은 모두 돌립니다. dev 머지 전 zigmini scan은 그대로 합니다.
+  test/mutation/heavy-slot.test.ts
+돌릴 명령:
+  bun run heavy test --clean-env -- bun run typecheck
+  bun run test:mutation heavy-slot.test.ts
+  bun run heavy test --clean-env -- bun test ./test/unit/doc-tests.test.ts ./test/unit/no-real-trash.test.ts
+EXIT 5
+== changed: test/fixtures/extra.json test/mutation/heavy-slot.test.ts 
+MERGE_CHECK_SUMMARY {"verdict":"code","files":2,"docs":0,"code":["test/fixtures/extra.json","test/mutation/heavy-slot.test.ts"],"versions":[],"docTests":[],"tests":[]}
+코드가 바뀌었습니다. 최종 시험을 다시 돌립니다.
+  test/fixtures/extra.json
+  test/mutation/heavy-slot.test.ts
+EXIT 1
+scratch clone removed
+(A scratch clone carries test/doc-tests.json of the work tree on both sides: the real commit is older than the list entry.)

@@ -1,0 +1,113 @@
+{
+ "pre-prompt compaction": {
+  "during": [
+   {
+    "message": "MSG_1",
+    "id": "6c7cb5b5-c83c-473e-9f5e-8f97210d2414",
+    "answer": "no answer yet"
+   }
+  ],
+  "after": [
+   {
+    "message": "MSG_1",
+    "id": "6c7cb5b5-c83c-473e-9f5e-8f97210d2414",
+    "answer": "started"
+   },
+   {
+    "message": "MSG_2",
+    "id": "fa6fa484-381f-4c2a-9ad3-8347ba70973a",
+    "answer": "started"
+   },
+   {
+    "message": "MSG_3",
+    "id": "4e059607-1bc0-42ad-827f-03a80a42e0f5",
+    "answer": "started"
+   }
+  ],
+  "file": [
+   "MSG_1",
+   "MSG_2",
+   "MSG_3"
+  ],
+  "stillPending": 0,
+  "shown": [
+   "notice: Summarizing the conversation. Please wait until it finishes.",
+   "notice: Finished summarizing the conversation. Continuing in the same session."
+  ]
+ },
+ "manual compaction": {
+  "during": [],
+  "after": [
+   {
+    "message": "MSG_1",
+    "id": "12783e6b-127c-41c0-923f-13ebda26de16",
+    "answer": "started"
+   },
+   {
+    "message": "MSG_2",
+    "id": "c4890f85-23d0-47d0-9ab3-4b3a53618cd2",
+    "answer": "started"
+   },
+   {
+    "message": "MSG_3",
+    "id": "5e9f6826-0953-4ceb-ac65-f72494ae7bf7",
+    "answer": "started"
+   }
+  ],
+  "file": [
+   "MSG_1",
+   "MSG_2",
+   "MSG_3"
+  ],
+  "stillPending": 0,
+  "shown": [
+   "notice: Summarizing the conversation. Please wait until it finishes.",
+   "notice: Finished summarizing the conversation. Continuing in the same session."
+  ]
+ },
+ "stop with two queued": {
+  "queued": [
+   {
+    "message": "MSG_1",
+    "id": "259bf4b1-e0cb-4c9b-9de0-53a72304745a",
+    "answer": "started"
+   },
+   {
+    "message": "MSG_2",
+    "id": "54b18e08-9d63-4319-af71-fa1a36cd8aec",
+    "answer": "queued"
+   },
+   {
+    "message": "MSG_3",
+    "id": "c7a67b68-e77e-4823-aa32-4c08d56c84d9",
+    "answer": "queued"
+   }
+  ],
+  "commandsAfterStop": [
+   "abort",
+   "get_state",
+   "get_entries",
+   "resume_queued_input",
+   "resume_queued_input"
+  ],
+  "file": [
+   "MSG_1",
+   "MSG_2",
+   "MSG_3"
+  ],
+  "shown": [
+   "notice: Stopped the task.",
+   "notice: The message is still in the engine queue. It will not be sent again automatically.",
+   "notice: The message is still in the engine queue. It will not be sent again automatically."
+  ],
+  "modelSaw": [
+   [
+    "MSG_1"
+   ],
+   [
+    "MSG_1"
+   ],
+   []
+  ]
+ }
+}

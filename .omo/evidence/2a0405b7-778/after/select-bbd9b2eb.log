@@ -1,0 +1,71 @@
+SELECT files=460 changed=40 selected=3 outside=1 unknown=0 pathOnly=13
+SELECTED harness-mcp-isolation.test.ts <- target test/contract/harness.ts; test code test/mutation/harness-mcp-isolation.test.ts; test code test/contract/harness.ts
+SELECTED harness-stop.test.ts <- target test/contract/harness.ts; test code test/mutation/harness-stop.test.ts; test code test/contract/harness.ts
+SELECTED owned-processes.test.ts <- lines test/fixtures/owned-processes.py:47-64,67-72,75-83,86-90,142-169,172-197; test code test/mutation/owned-processes.test.ts; test code test/unit/owned-processes.guards.ts
+OUTSIDE accounts-rpc.test.ts <- no change in test/contract/harness.ts:132-141
+PATH_ONLY agent-android.test.ts,android-release-signing.test.ts,attachment-candidate.test.ts,attachment-engine.test.ts,attachment-pdf-budget.test.ts,attachment-protocol.test.ts,docker-timeout.test.ts,document-prepare.test.ts,document-reader.test.ts,host-selector.test.ts,private-dex.test.ts,private-image.test.ts,test-server-address.test.ts
+STATIC_ANCHORS checked=4164 missing=0 to_ask=64
+TO_ASK agent-android.test.ts <- no anchor
+TO_ASK agent-collaboration-baseline.test.ts <- test/unit/agent-collaboration-baseline.guards.ts:76 anchor without a file
+TO_ASK agent-collaboration-copy.test.ts <- test/mutation/agent-collaboration-copy.test.ts:12 anchor without a file
+TO_ASK agent-collaboration-f3.test.ts <- it makes its mutants itself
+TO_ASK agent-collaboration-f4.test.ts <- it makes its mutants itself
+TO_ASK agent-collaboration-final-reply.test.ts <- it makes its mutants itself
+TO_ASK agent-collaboration-gaps-restart.test.ts <- no anchor
+TO_ASK agent-collaboration-lineage.test.ts <- test/mutation/agent-collaboration-lineage.test.ts:14 anchor without a file
+TO_ASK agent-collaboration-mutable-core.test.ts <- test/mutation/agent-collaboration-mutable-core.test.ts:12 anchor without a file
+TO_ASK agent-collaboration-store.test.ts <- test/mutation/agent-collaboration-store.test.ts:29 anchor without a file
+TO_ASK agent-collaboration-terminal.test.ts <- it makes its mutants itself
+TO_ASK agent-collaboration-tool-permission.test.ts <- it makes its mutants itself
+TO_ASK android-build-lock-cleanup.test.ts <- no anchor
+TO_ASK android-build-lock.test.ts <- no anchor
+TO_ASK android-docker-preflight.test.ts <- no anchor
+TO_ASK android-mutation-evidence.test.ts <- no anchor
+TO_ASK android-release-signing.test.ts <- no anchor
+TO_ASK attachment-admission.test.ts <- it makes its mutants itself
+TO_ASK attachment-api-b.test.ts <- it makes its mutants itself
+TO_ASK attachment-api.test.ts <- it makes its mutants itself
+TO_ASK attachment-candidate.test.ts <- no anchor
+TO_ASK attachment-engine.test.ts <- no anchor
+TO_ASK attachment-lifecycle.test.ts <- it makes its mutants itself
+TO_ASK attachment-pdf-budget.test.ts <- no anchor
+TO_ASK attachment-protocol.test.ts <- no anchor
+TO_ASK attachment-read-ocr.test.ts <- no anchor
+TO_ASK chat-overflow-web.test.ts <- no anchor
+TO_ASK ci-workflow.test.ts <- no anchor
+TO_ASK deploy-script.test.ts <- no anchor
+TO_ASK diagram-web.test.ts <- no anchor
+TO_ASK docker-image-check.test.ts <- no anchor
+TO_ASK docker-timeout.test.ts <- no anchor
+TO_ASK document-prepare.test.ts <- no anchor
+TO_ASK document-reader.test.ts <- no anchor
+TO_ASK engine-5151-memory-receipts.test.ts <- no anchor
+TO_ASK engine-source-agent-isolation-t17.test.ts <- test/engine-source/agent-isolation-t17.guards.ts:620 anchor without a file
+TO_ASK engine-source-agent-isolation-t19.test.ts <- test/engine-source/agent-isolation-t19.guards.ts:305 anchor without a file
+TO_ASK engine-source-command-keeper.test.ts <- test/engine-source/restart-contract.guards.ts:615 anchor without a file
+TO_ASK engine-source-evidence-keep-records.test.ts <- test/engine-source/evidence-keep-records.guards.ts:438 anchor
+TO_ASK engine-source-omo-agent-isolation-t19.test.ts <- test/engine-source/omo-agent-isolation-t19.guards.ts:141 anchor without a file
+TO_ASK engine-source-omo-task-send-lane.test.ts <- test/engine-source/omo-task-send-lane.guards.ts:303 anchor
+TO_ASK engine-source-one-binding.test.ts <- test/engine-source/restart-contract.guards.ts:615 anchor without a file
+TO_ASK engine-source-required-question-safe-point.test.ts <- test/engine-source/required-question-safe-point.guards.ts:412 anchor without a file
+TO_ASK engine-source-restart-contract.test.ts <- test/engine-source/restart-contract.guards.ts:615 anchor without a file
+TO_ASK engine-source-rpc-login.test.ts <- test/engine-source/rpc-login.guards.ts:170 anchor without a file
+TO_ASK engine-source-session-held-reopen.test.ts <- test/engine-source/session-held-reopen.guards.ts:171 anchor without a file
+TO_ASK engine-source-update-background.test.ts <- test/engine-source/restart-contract.guards.ts:615 anchor without a file
+TO_ASK harness-mcp-isolation.test.ts <- it makes its mutants itself
+TO_ASK harness-stop.test.ts <- it makes its mutants itself
+TO_ASK heavy-turn.test.ts <- test/unit/heavy-turn.guards.ts:17 anchor
+TO_ASK heavy-use.test.ts <- test/unit/heavy-use.guards.ts:21 anchor
+TO_ASK host-selector.test.ts <- no anchor
+TO_ASK hub-collaboration-closed.test.ts <- it makes its mutants itself
+TO_ASK mutation-select.test.ts <- test/unit/mutation-select.guards.ts:37 anchor
+TO_ASK onboarding-bootstrap.test.ts <- no anchor
+TO_ASK private-dex.test.ts <- no anchor
+TO_ASK private-git-scope.test.ts <- it makes its mutants itself
+TO_ASK private-image.test.ts <- no anchor
+TO_ASK scan-cache.test.ts <- no anchor
+TO_ASK scan-memory.test.ts <- it makes its mutants itself
+TO_ASK security-baseline.test.ts <- test/unit/security-scan-cli.guards.ts:14 anchor
+TO_ASK security-scan-cli.test.ts <- test/unit/security-scan-cli.guards.ts:14 anchor
+TO_ASK test-server-address.test.ts <- no anchor
+TO_ASK voice-host.test.ts <- no anchor

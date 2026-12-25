@@ -1,0 +1,16 @@
+diff --git a/packages/coding-agent/src/modes/rpc/host-drain-channels.ts b/packages/coding-agent/src/modes/rpc/host-drain-channels.ts
+index 3e80d9a..7536fe1 100644
+--- a/packages/coding-agent/src/modes/rpc/host-drain-channels.ts
++++ b/packages/coding-agent/src/modes/rpc/host-drain-channels.ts
+@@ -71,6 +71,11 @@ export function armHostDrainChannels(host: {
+ 					generation.childDrainRequestFile,
+ 					...(supervisorDir === undefined ? [] : [supervisorDrainRelayFile(supervisorDir)]),
+ 				];
++	// zigmini bridge-drain: the gateway's bridge starts this host with no supervisor over it and names the file its own drain
++	// request goes to. What a session starts does not inherit the name.
++	const bridgeRequest = process.env.ZGW_DRAIN_REQUEST_FILE;
++	delete process.env.ZGW_DRAIN_REQUEST_FILE;
++	if (bridgeRequest) relays.push(bridgeRequest);
+ 	if (process.platform !== "win32") {
+ 		process.on("SIGUSR1", () => {
+ 			if (host.draining()) return host.drain();

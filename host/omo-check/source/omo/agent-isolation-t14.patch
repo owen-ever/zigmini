@@ -1,0 +1,230 @@
+diff --git a/packages/senpi-task/src/manager/start-failure.ts b/packages/senpi-task/src/manager/start-failure.ts
+index 27708731..93e56d78 100644
+--- a/packages/senpi-task/src/manager/start-failure.ts
++++ b/packages/senpi-task/src/manager/start-failure.ts
+@@ -37,6 +37,15 @@ const REASON_MESSAGES: Readonly<Partial<Record<TaskStartFailureReason, string>>>
+     "The task host launch spec is writable by other users or not owned by you, so no task host was started (launch_spec_insecure).",
+ }
+ 
++/** zigmini agent isolation todo 14: why a child of a governed session was refused, for the session that asked for it. */
++const PARENT_AUTHORITY_REFUSALS: Readonly<Record<string, string>> = {
++  agent_child_process_refused: "a team member of a governed session cannot be given its parent's authority yet",
++  agent_child_authority_transfer_failed: "the parent's authority could not be handed to the child process",
++  agent_child_authority_unconfirmed: "the child process did not confirm that it holds the parent's authority",
++  agent_child_authority_transfer_unavailable: "this task runner cannot carry the parent's authority",
++  agent_child_model_outside_parent: "its model is outside the parent's model and allowed fallbacks",
++}
++
+ const SESSION_REFUSAL_REASONS = new Set<TaskStartFailureReason>(SESSION_START_FAILURE_REASONS)
+ const HOST_UNAVAILABLE_REASONS = new Set<TaskStartFailureReason>(HOST_START_FAILURE_REASONS)
+ 
+@@ -58,6 +67,9 @@ export function describeStartFailure(error: unknown): StartFailureDescription {
+   }
+   if (!RunnerError.is(error)) return { errorMessage: GENERIC_START_FAILURE_MESSAGE }
+   const failureKind = error.failure.kind
++  const refused = parentAuthorityRefusal(error.failure)
++  if (refused !== undefined)
++    return { errorMessage: refused, failureKind, eventFacts: { failure_kind: failureKind } }
+   const reason = isTaskStartFailureReason(error.failure.reason) ? error.failure.reason : undefined
+   const { rejected_while: rejectedWhile, exit, launch_spec_path: specPath } = error.failure
+   const budget = reason === "model_context_too_small" ? error.failure.model_budget : undefined
+@@ -95,6 +107,16 @@ export function describeStartFailure(error: unknown): StartFailureDescription {
+   }
+ }
+ 
++function parentAuthorityRefusal(failure: RunnerError["failure"]): string | undefined {
++  const texts = [failure.message, failure.cause instanceof Error ? failure.cause.message : ""]
++  for (const text of texts) {
++    const code = text.match(/\bagent_child_[a-z_]+/)?.[0]
++    if (code !== undefined && Object.hasOwn(PARENT_AUTHORITY_REFUSALS, code))
++      return `The task host refused the child session (${code}): ${PARENT_AUTHORITY_REFUSALS[code]}.`
++  }
++  return undefined
++}
++
+ function causeOf(kind: TaskStartFailureKind, cause: unknown): StartCause | undefined {
+   return kind === "child-prompt-failed" || kind === "session_unavailable" ? classifyStartCause(cause) : undefined
+ }
+diff --git a/packages/senpi-task/src/runners/child-ancestry.ts b/packages/senpi-task/src/runners/child-ancestry.ts
+index d7178aab..47ebd058 100644
+--- a/packages/senpi-task/src/runners/child-ancestry.ts
++++ b/packages/senpi-task/src/runners/child-ancestry.ts
+@@ -9,3 +9,44 @@ export function rpcChildAncestry(spec: RpcRunnerSpec): NewSessionOptions["spawne
+     taskId: spec.task_id,
+   }
+ }
++
++/** The one-time channel that gives a child session in another process its governed parent's current authority. */
++export interface ParentAuthorityTransfer {
++  readonly context: string
++  confirmed(ms?: number): Promise<boolean>
++  close(): void
++}
++
++/** A skill put before a child's prompt; one without its file or text can never match the parent's manifest. */
++interface PrependedSkill {
++  readonly name: string
++  readonly location?: string
++  readonly content?: string
++}
++
++/** The engine's lineage registry (senpi permission-system/dispatch.ts), one per process. */
++interface SessionLineage {
++  governed(sessionId: string): boolean
++  skillRefusal(sessionId: string, skills: readonly PrependedSkill[]): string | undefined
++  transfer(sessionId: string, taskId: string): Promise<ParentAuthorityTransfer>
++}
++
++function isSessionLineage(value: unknown): value is SessionLineage {
++  return typeof value === "object" && value !== null && typeof Reflect.get(value, "governed") === "function"
++}
++
++/**
++ * zigmini agent isolation todo 14: the registry when the live session `sessionId` is governed by the gateway's authority, whose
++ * children must take that authority; undefined for every other session, which spawns as upstream does.
++ */
++export function governingLineage(sessionId: string): SessionLineage | undefined {
++  const lineage: unknown = Reflect.get(globalThis, Symbol.for("senpi.agentLineage"))
++  return isSessionLineage(lineage) && lineage.governed(sessionId) ? lineage : undefined
++}
++
++/** zigmini agent isolation todo 14: a governed session prepends only skills its applied manifest binds, with the bound bytes. */
++export function refuseUnappliedSkills(sessionId: string | undefined, skills: readonly PrependedSkill[]): void {
++  if (sessionId === undefined) return
++  const refusal = governingLineage(sessionId)?.skillRefusal(sessionId, skills)
++  if (refusal !== undefined) throw new Error(refusal)
++}
+diff --git a/packages/senpi-task/src/runners/rpc-host/open-session.ts b/packages/senpi-task/src/runners/rpc-host/open-session.ts
+index 4734fe79..581d2d8d 100644
+--- a/packages/senpi-task/src/runners/rpc-host/open-session.ts
++++ b/packages/senpi-task/src/runners/rpc-host/open-session.ts
+@@ -6,7 +6,7 @@ import { splitModelDecorators } from "../../senpi/explicit-pin"
+ import type { HostSessionLiveness } from "./handle-port"
+ import { SESSION_START_FAILURE_REASONS, isTaskStartFailureReason, type TaskStartFailureReason } from "../../state"
+ import { RunnerError } from "../in-process/runner-error"
+-import { rpcChildAncestry } from "../child-ancestry"
++import { governingLineage, type ParentAuthorityTransfer, rpcChildAncestry } from "../child-ancestry"
+ import {
+   differsOnlyByPriorityAlias,
+   findCatalogModel,
+@@ -38,6 +38,8 @@ export async function openTaskHostSession(input: {
+   const thinkingLevel =
+     asSenpiThinkingLevel(input.spec.reasoning ?? input.spec.variant) ?? asSenpiThinkingLevel(model?.thinkingLevel)
+   const spawnedBy = rpcChildAncestry(input.spec)
++  const authority = await parentAuthority(input.spec)
++  const child = buildChildContext(input.spec)
+   let opened: OpenedHostSession
+   try {
+     opened = await input.client.open({
+@@ -47,13 +49,15 @@ export async function openTaskHostSession(input: {
+       ...(input.spec.requireAncestry === true ? { requireSpawnedBy: true as const } : {}),
+       ...(model === undefined ? {} : { provider: model.provider, modelId: model.modelId }),
+       ...(thinkingLevel === undefined ? {} : { thinkingLevel }),
+-      ...buildChildContext(input.spec),
++      ...child,
++      ...(authority === undefined ? {} : { context: { ...child.context, zgw_child_authority: authority.context } }),
+       retainOnDisconnect: true,
+       autoTitle: false,
+       ...childRetryFallback(input.spec),
+       ...hostPersona(input.spec),
+     })
+   } catch (error) {
++    authority?.close()
+     if (error instanceof HostUnavailableError) throw error
+     // A refusal of the requested model is the one open failure another chain model can remedy.
+     if (error instanceof HostSessionOpenError && error.modelRefusal !== undefined) {
+@@ -82,6 +86,16 @@ export async function openTaskHostSession(input: {
+       cause: error,
+     })
+   }
++  // Before the first command to the child: a session that did not take its governed parent's authority gets none.
++  if (authority !== undefined && !(await authority.confirmed())) {
++    authority.close()
++    await input.client.close?.().catch(() => undefined)
++    throw new RunnerError({
++      kind: "session_unavailable",
++      message:
++        "agent_child_authority_unconfirmed: the child did not take its governed parent's authority; refusing to start it",
++    })
++  }
+   if (input.spec.scopedModels !== undefined) await holdHostModelScope(input.client, input.spec, input.spec.scopedModels)
+   // Post-start check (#9722): a FRESH open (attached !== true) must have opened on the requested
+   // base id. The host answers get_state with its effective model; a mismatch, an unreadable
+@@ -163,6 +177,31 @@ export async function openTaskHostSession(input: {
+   return opened
+ }
+ 
++/**
++ * zigmini agent isolation todo 14: a child of a governed session opens with a one-time channel to that session's current authority,
++ * which its host connects to before anything runs. Undefined for a child of any other session.
++ */
++async function parentAuthority(spec: RpcRunnerSpec): Promise<ParentAuthorityTransfer | undefined> {
++  const parentId = spec.parent_session_id
++  const lineage = parentId === undefined ? undefined : governingLineage(parentId)
++  if (parentId === undefined || lineage === undefined) return undefined
++  if (spec.memberEnv !== undefined)
++    throw new RunnerError({
++      kind: "session_unavailable",
++      message:
++        "agent_child_process_refused: a team member of a governed session is not yet given its parent's authority",
++    })
++  try {
++    return await lineage.transfer(parentId, spec.task_id)
++  } catch (error) {
++    throw new RunnerError({
++      kind: "session_unavailable",
++      message: `agent_child_authority_transfer_failed: ${error instanceof Error ? error.message : String(error)}`,
++      cause: error,
++    })
++  }
++}
++
+ /**
+  * Every open, a reattach included, sets the child's task.allowedProviders scope on its host session and reads it back
+  * before the child's first input; a session that does not hold it is closed and the start fails closed.
+diff --git a/packages/senpi-task/src/runners/rpc-process.ts b/packages/senpi-task/src/runners/rpc-process.ts
+index 19bb4700..101602cb 100644
+--- a/packages/senpi-task/src/runners/rpc-process.ts
++++ b/packages/senpi-task/src/runners/rpc-process.ts
+@@ -5,6 +5,7 @@ import { log } from "@oh-my-opencode/utils"
+ 
+ import type { RpcChildHandle, RpcRunnerSpec } from "./types"
+ import { RunnerError } from "./in-process/runner-error"
++import { governingLineage } from "./child-ancestry"
+ import { withProbeRequestExtension } from "./probe-request"
+ import { DesignatedChainNotHeldError, type DesignatedChainNotHeldReason } from "./designated-chain-error"
+ import { designatedChainText } from "./designated-fallback-profile"
+@@ -106,6 +107,13 @@ export class RpcProcessRunner {
+   }
+ 
+   async start(specInput: RpcRunnerSpec): Promise<RpcChildHandle> {
++    // zigmini agent isolation todo 14: a child launched by its command line has no channel to its parent's authority.
++    if (specInput.parent_session_id !== undefined && governingLineage(specInput.parent_session_id) !== undefined)
++      throw new RunnerError({
++        kind: "session_unavailable",
++        message:
++          "agent_child_authority_transfer_unavailable: the child-process runner cannot carry a governed parent's authority; use the host runner",
++      })
+     const spec = withProbeRequestExtension(
+       specInput.extensions === undefined && this.inheritedExtensions.length > 0
+         ? { ...specInput, extensions: this.inheritedExtensions }
+diff --git a/packages/senpi-task/src/tools/task/execute-spec.ts b/packages/senpi-task/src/tools/task/execute-spec.ts
+index 2d0371b0..d224291d 100644
+--- a/packages/senpi-task/src/tools/task/execute-spec.ts
++++ b/packages/senpi-task/src/tools/task/execute-spec.ts
+@@ -1,6 +1,7 @@
+ import { resolveExecutionMode } from "../../manager"
+ import type { ExecutionMode, ManagerStartSpec } from "../../manager"
+ import type { KernelToolGrant } from "../../kernel-tools/resolve"
++import { refuseUnappliedSkills } from "../../runners/child-ancestry"
+ import type { TaskToolParamsStatic } from "./params"
+ import { createFsSkillLoader } from "./skills"
+ import { taskSkillSummary } from "./skill-result"
+@@ -26,6 +27,7 @@ export function buildStartSpec(
+   const ancestry = deps.resolveAncestry?.(parentSessionId)
+   const loadSkills = deps.loadSkills ?? createFsSkillLoader()
+   const skills = loadSkills(params.load_skills ?? [], cwd)
++  refuseUnappliedSkills(parentSessionId, skills.skills ?? skills.resolved.map((name) => ({ name })))
+   const skillSummary = taskSkillSummary(params.load_skills ?? [], skills)
+   const executionMode = resolvedTaskExecutionMode(target, deps)
+   const isolation = deps.omoConfig.task?.isolation

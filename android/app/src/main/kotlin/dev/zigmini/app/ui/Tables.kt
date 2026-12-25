@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,7 +46,7 @@ fun AnswerMarkdown(
     val cursor = if (streaming) " ▍" else ""
     val only = blocks.singleOrNull() as? MarkdownBlock.Text
     // Bug 119: a streaming answer grows one delta batch at a time; the cache parses only its last, unfinished line again.
-    val lite = remember { MarkdownLiteCache() }
+    val lite = remember { MarkdownLiteCache(style.link) }
     if (only != null) {
         val shown = only.text + cursor
         AnswerParagraph(remember(shown) { lite.render(shown) }, maxLines, onTextLayout, style)
@@ -55,7 +54,7 @@ fun AnswerMarkdown(
     }
     Column {
         for ((index, block) in blocks.withIndex()) when (block) {
-            is MarkdownBlock.Text -> AnswerParagraph(markdownLite(block.text + if (index == blocks.lastIndex) cursor else ""), style = style)
+            is MarkdownBlock.Text -> AnswerParagraph(markdownLite(block.text + if (index == blocks.lastIndex) cursor else "", style.link), style = style)
             is MarkdownBlock.Table -> MarkdownTable(block)
             is MarkdownBlock.Diagram -> MarkdownDiagram(block)
             is MarkdownBlock.DiagramInvalid -> MarkdownDiagramInvalid(block)
@@ -67,8 +66,8 @@ fun AnswerMarkdown(
 @Composable
 private fun AnswerParagraph(text: String) = AnswerParagraph(markdownLite(text))
 
-/** The paragraph text of [AnswerMarkdown]: chat body by default; a question card's option description uses a smaller one. */
-data class AnswerTextStyle(val fontSize: TextUnit, val lineHeight: TextUnit, val color: Color? = null) {
+/** The paragraph text of [AnswerMarkdown]: chat body by default; a question card's option description uses a smaller one. [link] as in [markdownLite]. */
+data class AnswerTextStyle(val fontSize: TextUnit, val lineHeight: TextUnit, val color: Color? = null, val link: Color = Zig.botName) {
     companion object {
         val Body = AnswerTextStyle(15.sp, 22.sp)
     }
@@ -81,14 +80,14 @@ private fun AnswerParagraph(
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
     style: AnswerTextStyle = AnswerTextStyle.Body,
 ) {
-    Text(text, color = style.color ?: Zig.text, fontSize = style.fontSize, lineHeight = style.lineHeight,
-        maxLines = maxLines, overflow = TextOverflow.Ellipsis, onTextLayout = { onTextLayout?.invoke(it) })
+    LinkedText(text, color = style.color ?: Zig.text, fontSize = style.fontSize, lineHeight = style.lineHeight,
+        maxLines = maxLines, overflow = TextOverflow.Ellipsis, onTextLayout = onTextLayout)
 }
 
 /**
  * DESIGN.md 5, MarkdownTable: the table at its content width inside a viewport as wide as the message body. Only this
  * viewport scrolls sideways; vertical drags still reach the chat list, and a long press on a cell still selects it, because
- * each cell is a plain selectable [Text] under the message's [CopyOnSelect].
+ * each cell is a plain selectable [LinkedText] under the message's [CopyOnSelect].
  */
 @Composable
 fun MarkdownTable(table: MarkdownBlock.Table) {
@@ -155,8 +154,8 @@ private fun TableGrid(table: MarkdownBlock.Table) {
 
 @Composable
 private fun TableCell(text: String, align: TableAlign, header: Boolean) {
-    Text(
-        inlineLite(text),
+    LinkedText(
+        remember(text) { inlineLite(text) },
         color = Zig.text,
         fontSize = 15.sp,
         lineHeight = 22.sp,

@@ -1,0 +1,419 @@
+diff --git a/packages/agent/src/agent-loop.ts b/packages/agent/src/agent-loop.ts
+index 18e0edd..08f3df4 100644
+--- a/packages/agent/src/agent-loop.ts
++++ b/packages/agent/src/agent-loop.ts
+@@ -36,8 +36,11 @@ import {
+ 	isStreamIdleTimeoutError,
+ 	normalizeTerminalAssistantMessage,
+ 	settleStopReason,
++	RESPONSE_INTERRUPTED_DIAGNOSTIC,
++	ResponseInterruptedError,
+ 	shouldFinalizeIdleAsStop,
+ 	shouldTerminateAssistantTurn,
++	writtenContent,
+ } from "./assistant-terminal-state.ts";
+ import { createResponseTimingRecorder } from "./response-timing.ts";
+ import { type InternalLoopConfig, internalProgressSink } from "./internal-events.ts";
+@@ -326,6 +329,14 @@ async function runLoop(
+ 				config = applyLoopUpdate(config, requestUpdate);
+ 			}
+ 
++			// zigmini owner-message-first: a message that came since the queue was read goes along with this request.
++			if (config.interruptingMessageWaits?.()) {
++				pendingMessages = await drainSteering();
++				turnStartAlreadyEmitted = true;
++				hasMoreToolCalls = true;
++				continue;
++			}
++
+ 			// Stream assistant response
+ 			const isInitialProviderRequest = firstProviderRequest;
+ 			firstProviderRequest = false;
+@@ -698,6 +709,12 @@ async function streamAssistantResponse(
+ 	}
+ 
+ 	try {
++		config.onResponseInterruptible?.(() => {
++			if (requestAbortController.signal.aborted || partialMessage?.content.some((block) => block.type === "toolCall"))
++				return false;
++			requestAbortController.abort(new ResponseInterruptedError());
++			return true;
++		});
+ 		// The start bound (or, without one, the idle bound) runs from here, not from the first stream read: the
+ 		// context transform, the key lookup and the stream function can each hang, and a hung step must end the
+ 		// turn with a provider failure like a provider that never answers (senpi#3471).
+@@ -847,6 +864,7 @@ async function streamAssistantResponse(
+ 
+ 				case "done":
+ 				case "error": {
++					config.onResponseInterruptible?.(undefined);
+ 					const finalMessage = settleStopReason(normalizeTerminalAssistantMessage(await result(), event));
+ 					stampTiming(finalMessage);
+ 					if (addedPartial) {
+@@ -883,16 +901,20 @@ async function streamAssistantResponse(
+ 		await emit({ type: "message_end", message: finalMessage });
+ 		return { message: finalMessage, providerToolResults };
+ 	} catch (error) {
+-		if (isStreamIdleTimeoutError(error) && shouldFinalizeIdleAsStop(partialMessage, providerToolResults)) {
++		// A Stop that came after the interruption ends the run as any Stop does.
++		const cut = requestAbortController.signal.reason instanceof ResponseInterruptedError && signal?.aborted !== true;
++		if (cut || (isStreamIdleTimeoutError(error) && shouldFinalizeIdleAsStop(partialMessage, providerToolResults))) {
+ 			const finalMessage = settleStopReason({
+ 				role: "assistant",
+-				content: partialMessage?.content ?? [{ type: "text", text: "" }],
++				content: cut ? writtenContent(partialMessage) : (partialMessage?.content ?? [{ type: "text", text: "" }]),
+ 				api: partialMessage?.api ?? config.model.api,
+ 				provider: partialMessage?.provider ?? config.model.provider,
+ 				model: partialMessage?.model ?? config.model.id,
+ 				responseModel: partialMessage?.responseModel,
+ 				responseId: partialMessage?.responseId,
+-				diagnostics: partialMessage?.diagnostics,
++				diagnostics: cut
++					? [...(partialMessage?.diagnostics ?? []), { type: RESPONSE_INTERRUPTED_DIAGNOSTIC, timestamp: Date.now() }]
++					: partialMessage?.diagnostics,
+ 				usage: partialMessage?.usage ?? {
+ 					input: 0,
+ 					output: 0,
+@@ -941,6 +963,7 @@ async function streamAssistantResponse(
+ 		await emit({ type: "message_end", message: finalMessage });
+ 		return { message: finalMessage, providerToolResults };
+ 	} finally {
++		config.onResponseInterruptible?.(undefined);
+ 		silence?.dispose();
+ 		requestAbortController.abort();
+ 		detachCallerAbort?.();
+diff --git a/packages/agent/src/agent.ts b/packages/agent/src/agent.ts
+index a04ffec..5970d08 100644
+--- a/packages/agent/src/agent.ts
++++ b/packages/agent/src/agent.ts
+@@ -351,6 +351,11 @@ export class Agent {
+ 		signal?: AbortSignal,
+ 	) => Promise<AgentLoopTurnUpdate | undefined> | AgentLoopTurnUpdate | undefined;
+ 	private activeRun?: ActiveRun;
++	/** zigmini owner-message-first: see interruptResponse. */
++	private readonly interruptingMessages = new WeakSet<AgentMessage>();
++	private endResponse?: () => boolean;
++	private answerOwed = false;
++	private writesOwedAnswer = false;
+ 	/** Session identifier forwarded to providers for cache-aware backends. */
+ 	public sessionId?: string;
+ 	/** Optional per-level thinking token budgets forwarded to the stream function. */
+@@ -506,9 +511,27 @@ export class Agent {
+ 	 * Queue a message to be injected after the current assistant turn finishes. `ahead` puts it before
+ 	 * the messages already queued (an answer the agent asked for, senpi#3785).
+ 	 */
+-	steer(message: AgentMessage, options?: { readonly ahead?: boolean }): void {
++	steer(message: AgentMessage, options?: { readonly ahead?: boolean; readonly interruptResponse?: boolean }): void {
+ 		if (options?.ahead) this.steeringQueue.prepend([message]);
+ 		else this.steeringQueue.enqueue(message);
++		if (options?.interruptResponse) {
++			this.interruptingMessages.add(message);
++			this.interruptResponse();
++		}
++	}
++
++	/**
++	 * zigmini owner-message-first: ends the answer being written, so the message just queued is read now. The answer after
++	 * an interrupted one is written to its end: messages in a row cannot keep the model from answering.
++	 */
++	private interruptResponse(): void {
++		if (!this.answerOwed && this.endResponse?.()) this.answerOwed = true;
++	}
++
++	private responseInterruptible(interrupt: (() => boolean) | undefined): void {
++		if (interrupt !== undefined) this.writesOwedAnswer = this.answerOwed;
++		else if (this.writesOwedAnswer) this.answerOwed = false;
++		this.endResponse = interrupt;
+ 	}
+ 
+ 	/** Queue a message to run only after the agent would otherwise stop; `ahead` as for `steer`. */
+@@ -961,6 +984,8 @@ export class Agent {
+ 				};
+ 				return queuedInputPort ? queuedInputPort.claim("steering", drain) : drain();
+ 			},
++			onResponseInterruptible: (interrupt) => this.responseInterruptible(interrupt),
++			interruptingMessageWaits: () => this.steeringQueue.all().some((message) => this.interruptingMessages.has(message)),
+ 			takeFollowUpsAtStart,
+ 			getFollowUpMessages: async () => {
+ 				const drain = () => {
+@@ -1003,6 +1028,7 @@ export class Agent {
+ 		this._state.streamingMessage = undefined;
+ 		this._state.errorMessage = undefined;
+ 		this._state.providerDiagnostic = undefined;
++		this.answerOwed = false;
+ 
+ 		try {
+ 			await executor(abortController.signal);
+diff --git a/packages/agent/src/assistant-terminal-state.ts b/packages/agent/src/assistant-terminal-state.ts
+index 6701c54..70a11eb 100644
+--- a/packages/agent/src/assistant-terminal-state.ts
++++ b/packages/agent/src/assistant-terminal-state.ts
+@@ -23,6 +23,27 @@ const EMPTY_USAGE = {
+ 
+ type TerminalAssistantMessageEvent = Extract<AssistantMessageEvent, { type: "done" | "error" }>;
+ 
++/** zigmini owner-message-first: the diagnostic of an answer that ended because the owner wrote a message. */
++export const RESPONSE_INTERRUPTED_DIAGNOSTIC = "owner_message_interrupt";
++
++/** zigmini owner-message-first: ends one provider request. The run and its tools go on. */
++export class ResponseInterruptedError extends Error {
++	constructor() {
++		super("The owner wrote a message while this answer was being written");
++		this.name = "ResponseInterruptedError";
++	}
++}
++
++/**
++ * zigmini owner-message-first: what of an unfinished answer a later request can carry. No provider takes back thinking
++ * without its signature, and none takes an answer that ends in thinking. Without content, a request leaves the answer out.
++ */
++export function writtenContent(partial: AssistantMessage | null): AssistantMessage["content"] {
++	const content = (partial?.content ?? []).filter((block) => block.type !== "thinking" || Boolean(block.thinkingSignature));
++	while (content.at(-1)?.type === "thinking") content.pop();
++	return content;
++}
++
+ /**
+  * The reason a session passes when its compaction stops the running turn to rebuild the context. The terminal message
+  * carries `abortSource: "compaction"` and this neutral text; it claims no resume, which only an admitted continuation
+diff --git a/packages/agent/src/index.ts b/packages/agent/src/index.ts
+index e880916..f1819dc 100644
+--- a/packages/agent/src/index.ts
++++ b/packages/agent/src/index.ts
+@@ -48,6 +48,8 @@ export {
+ 	CompactionAbortError,
+ 	EMPTY_TOOL_USE_DEMOTION_DIAGNOSTIC,
+ 	ProviderRetryWatchdogAbortError,
++	RESPONSE_INTERRUPTED_DIAGNOSTIC,
++	ResponseInterruptedError,
+ } from "./assistant-terminal-state.ts";
+ export {
+ 	StreamTransportSilentError,
+diff --git a/packages/agent/src/types.ts b/packages/agent/src/types.ts
+index 2064d0e..b5277a4 100644
+--- a/packages/agent/src/types.ts
++++ b/packages/agent/src/types.ts
+@@ -413,6 +413,16 @@ export interface AgentLoopConfig extends SimpleStreamOptions {
+ 	 */
+ 	commitQueuedConsumption?: (queue: "steering" | "followUp", messages: AgentMessage[]) => Promise<void>;
+ 
++	/**
++	 * zigmini owner-message-first: called with a function when a response starts and with undefined when it ended. The
++	 * function ends that request alone; what it wrote stays as a normal answer and the loop reads its queue. It returns
++	 * false, and does nothing, once the response has a tool call.
++	 */
++	onResponseInterruptible?: (interrupt: (() => boolean) | undefined) => void;
++
++	/** zigmini owner-message-first: whether the steering queue holds a message that may interrupt an answer. */
++	interruptingMessageWaits?: () => boolean;
++
+ 	/**
+ 	 * Tool execution mode.
+ 	 * - "sequential": execute tool calls one by one
+diff --git a/packages/coding-agent/src/core/agent-session.ts b/packages/coding-agent/src/core/agent-session.ts
+index 2fd5f3c..0b87562 100644
+--- a/packages/coding-agent/src/core/agent-session.ts
++++ b/packages/coding-agent/src/core/agent-session.ts
+@@ -1654,6 +1654,8 @@ export interface QueuedInputOptions extends ClientMessageIdentity {
+ 	ahead?: boolean;
+ 	/** zigmini: the verified original-input receipt of a deliberate gateway input; the RPC boundary checked it. */
+ 	originalInput?: OriginalInputV1;
++	/** zigmini owner-message-first: this message, once it is in the steer queue, ends the answer being written (not a tool or a tool call). */
++	interruptResponse?: boolean;
+ }
+ 
+ /** Internal: the id of the `input` event a queued input passed, so its delivery can report `started`. */
+@@ -1717,6 +1719,8 @@ export interface PromptOptions extends ClientMessageIdentity {
+ 	toolBarrier?: ToolBarrierSpec;
+ 	/** zigmini: the verified original-input receipt of a deliberate gateway input; the RPC boundary checked it. */
+ 	originalInput?: OriginalInputV1;
++	/** zigmini owner-message-first: this message, once it is in the steer queue, ends the answer being written (not a tool or a tool call). */
++	interruptResponse?: boolean;
+ }
+ 
+ /** Result from cycleModel() */
+@@ -9488,7 +9492,7 @@ export class AgentSession {
+ 			if (ahead) deferred.unshift(message);
+ 			else deferred.push(message);
+ 		} else if (input.mode === "steer") {
+-			this.agent.steer(message, { ahead });
++			this.agent.steer(message, { ahead, interruptResponse: input.interruptResponse === true });
+ 		} else {
+ 			this.agent.followUp(message, { ahead });
+ 		}
+diff --git a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-registry-pump.ts b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-registry-pump.ts
+index 4d4ff60..59901b7 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-registry-pump.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-registry-pump.ts
+@@ -1,3 +1,4 @@
++import { ResponseInterruptedError } from "@earendil-works/pi-agent-core";
+ import { sdkResultFailure } from "./errors.ts";
+ import { refusalError } from "./refusal.ts";
+ import type { SDKMessage, SDKUserMessage } from "./sdk-boundary.ts";
+@@ -105,7 +106,7 @@ function abortTurn(
+ 	removeAbortListener(turn);
+ 	entry.activeTurn = null;
+ 	registry.closeSession(entry.senpiSessionId, "abort_uncertain");
+-	turn.resolve({ uuid: turn.uuid, messages: turn.messages, aborted: true });
++	turn.resolve({ uuid: turn.uuid, messages: turn.messages, aborted: true, claimed: turn.claimed });
+ }
+ 
+ function finishTurn(
+@@ -126,7 +127,7 @@ function finishTurn(
+ 	entry.activeTurn = null;
+ 	if (!turn.aborted || evaluateAbortOutcome(turn.interruptReceipt) === "keep") transitionToIdleSynced(entry);
+ 	else registry.closeSession(entry.senpiSessionId, "abort_uncertain");
+-	turn.resolve({ uuid: turn.uuid, messages: turn.messages, aborted: turn.aborted });
++	turn.resolve({ uuid: turn.uuid, messages: turn.messages, aborted: turn.aborted, claimed: turn.claimed });
+ }
+ 
+ function handleMessage(
+@@ -179,7 +180,10 @@ function handleMessage(
+ 		return true;
+ 	}
+ 	if (message.type === "result") {
+-		const failure = sdkResultFailure(message);
++		// zigmini owner-message-first: Claude Code calls a turn it interrupted a failed one. For the owner's message it is
++		// none: Claude Code keeps the turn's messages and what it wrote, and its session goes on.
++		const interrupted = turn.aborted && turn.signal?.reason instanceof ResponseInterruptedError;
++		const failure = interrupted ? undefined : sdkResultFailure(message);
+ 		if (failure) {
+ 			failTurn(registry, entry, failure);
+ 			return true;
+@@ -264,7 +268,7 @@ async function admitAfter(
+ ): Promise<SessionTurnResult> {
+ 	const generation = entry.generation;
+ 	const outcome = await waitForTurnAdmission(entry.senpiSessionId, settled, request.signal, request.scheduleAbort);
+-	if (outcome === "aborted") return { uuid: createSessionUuid(), messages: [], aborted: true };
++	if (outcome === "aborted") return { uuid: createSessionUuid(), messages: [], aborted: true, claimed: false };
+ 	if (!registry.isCurrentGeneration(entry.senpiSessionId, generation)) {
+ 		throw new Error("Anthropic Subscription session closed while a turn waited for admission");
+ 	}
+diff --git a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-registry-wiring.ts b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-registry-wiring.ts
+index f34ef8e..fff003f 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-registry-wiring.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-registry-wiring.ts
+@@ -1,3 +1,4 @@
++import { RESPONSE_INTERRUPTED_DIAGNOSTIC } from "@earendil-works/pi-agent-core";
+ import type { AssistantMessage } from "@earendil-works/pi-ai";
+ import { convertToLlm } from "../../../messages.ts";
+ import type { ExtensionAPI, ExtensionContext } from "../../types.ts";
+@@ -164,6 +165,10 @@ export function registerSessionRegistry(
+ 			commitBoundary.forget(sessionId);
+ 			return;
+ 		}
++		// zigmini owner-message-first: the agent leaves the unfinished thinking out of an answer the owner's message ended.
++		// No extension rewrote it, so the Claude Code session goes on.
++		if (event.message.diagnostics?.some((diagnostic) => diagnostic.type === RESPONSE_INTERRUPTED_DIAGNOSTIC))
++			commitBoundary.forget(sessionId);
+ 		const { outcome, divergedPath } = commitBoundary.commit(sessionId, event.message, modelId);
+ 		if (outcome === "rewritten") {
+ 			recordPendingFork(sessionId, "assistant_rewritten", divergedPath);
+diff --git a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-turn-attempt.ts b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-turn-attempt.ts
+index 01e360a..557fefb 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-turn-attempt.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-turn-attempt.ts
+@@ -1,3 +1,4 @@
++import { ResponseInterruptedError } from "@earendil-works/pi-agent-core";
+ import { BoundedAsyncQueue, SESSION_STREAM_QUEUE_CAPACITY } from "./bounded-queue.ts";
+ import { type ContinuityTurnCost, continuityTurnCost } from "./continuity-turn-cost.ts";
+ import { sdkResultFailure } from "./errors.ts";
+@@ -242,9 +243,13 @@ export function createSessionTurnAttempt(
+ 			try {
+ 				for await (const sdkMessage of queue) yield sdkMessage;
+ 				const turn = await completion;
+-				if (!turn.aborted && successfulTurn(turn.messages)) {
++				// zigmini owner-message-first: Claude Code has the messages of an answer the owner's message ended, so the next
++				// request sends the owner's message only, whether its process goes on or a new one resumes the session.
++				const cut = turn.aborted && turn.claimed && signal?.reason instanceof ResponseInterruptedError;
++				if (cut || (!turn.aborted && successfulTurn(turn.messages))) {
+ 					recordSyncedStream(entry, hashes);
+-					publishBinding(entry, bindingFromEntry(entry, hashes));
++					// A closed entry ignores the count written above; what was sent is the same.
++					publishBinding(entry, bindingFromEntry({ ...entry, sentCount: hashes.length }, hashes));
+ 				} else if (isCurrentGeneration(entry.senpiSessionId, generation)) {
+ 					// A process kept after a clean interrupt still holds this turn: the binding stays on its lineage,
+ 					// which the live entry keeps serving.
+diff --git a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-turn-types.ts b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-turn-types.ts
+index e4f6923..4967770 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-turn-types.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-turn-types.ts
+@@ -4,6 +4,8 @@ export interface SessionTurnResult {
+ 	uuid: string;
+ 	messages: SDKMessage[];
+ 	aborted: boolean;
++	/** zigmini owner-message-first: Claude Code took the turn's message into its conversation. */
++	claimed: boolean;
+ }
+ 
+ export interface ActiveTurn {
+diff --git a/packages/coding-agent/src/modes/rpc/client-input-handler.ts b/packages/coding-agent/src/modes/rpc/client-input-handler.ts
+index a5b3f76..ea5ed54 100644
+--- a/packages/coding-agent/src/modes/rpc/client-input-handler.ts
++++ b/packages/coding-agent/src/modes/rpc/client-input-handler.ts
+@@ -19,6 +19,7 @@ type PromptPathOptions = Pick<
+ 	| "unknownCommandAsText"
+ 	| "enqueueOrder"
+ 	| "toolBarrier"
++	| "interruptResponse"
+ >;
+ 
+ type InputOutput = {
+@@ -202,6 +203,7 @@ async function admitClientInput(
+ 							expandPromptTemplates: command.expandPromptTemplates,
+ 							unknownCommandAsText: command.unknownCommandAsText,
+ 							toolBarrier: command.toolBarrier,
++							interruptResponse: command.interruptResponse,
+ 						});
+ 					}
+ 					case "steer":
+diff --git a/packages/coding-agent/src/modes/rpc/method-classes-schema-session.ts b/packages/coding-agent/src/modes/rpc/method-classes-schema-session.ts
+index 156cb7b..27cb9e2 100644
+--- a/packages/coding-agent/src/modes/rpc/method-classes-schema-session.ts
++++ b/packages/coding-agent/src/modes/rpc/method-classes-schema-session.ts
+@@ -101,6 +101,7 @@ const PROMPTING_SCHEMAS = {
+ 		toolBarrier: Opt(Type.Object({ id: Id, deadlineMs: Num })),
+ 		chainCount: Opt(ChainCount),
+ 		originalInput: Opt(OriginalInput),
++		interruptResponse: OptBool,
+ 		origin: Opt(literals("person")),
+ 	}),
+ 	release_tool_barrier: session("release_tool_barrier", { barrierId: Id }),
+diff --git a/packages/coding-agent/src/modes/rpc/rpc-session-command-types.ts b/packages/coding-agent/src/modes/rpc/rpc-session-command-types.ts
+index b74d33a..0a06274 100644
+--- a/packages/coding-agent/src/modes/rpc/rpc-session-command-types.ts
++++ b/packages/coding-agent/src/modes/rpc/rpc-session-command-types.ts
+@@ -55,6 +55,8 @@ export type RpcSessionCommand =
+ 			chainCount?: number;
+ 			/** zigmini: the verified original-input receipt; inputId must equal clientInputId. */
+ 			originalInput?: OriginalInputV1;
++			/** zigmini: with streamingBehavior "steer": the message ends the answer being written and is read at once. */
++			interruptResponse?: boolean;
+ 			origin?: RpcInputOrigin;
+ 	  }
+ 	/** Open the tool barrier armed under `barrierId`; an unknown or cleared id is a successful no-op. */
+diff --git a/packages/coding-agent/src/modes/rpc/rpc-session-state-types.ts b/packages/coding-agent/src/modes/rpc/rpc-session-state-types.ts
+index 7c988e4..58c7ccb 100644
+--- a/packages/coding-agent/src/modes/rpc/rpc-session-state-types.ts
++++ b/packages/coding-agent/src/modes/rpc/rpc-session-state-types.ts
+@@ -177,6 +177,8 @@ export interface RpcSessionState extends Partial<PermissionMode> {
+ 	atomicQueuedResume: boolean;
+ 	/** zigmini: 1: prompt, steer and follow_up take originalInput, and every checkpoint keeps the verified receipts. */
+ 	originalInputProtectionVersion: 1;
++	/** zigmini: a prompt takes interruptResponse. */
++	responseInterrupt: true;
+ 	queueEpoch: string;
+ 	/** Engine verdict for this state snapshot. Absent on older hosts. */
+ 	quiescence?: SessionQuiescence;
+diff --git a/packages/coding-agent/src/modes/rpc/rpc-session-state.ts b/packages/coding-agent/src/modes/rpc/rpc-session-state.ts
+index b3707ee..014b147 100644
+--- a/packages/coding-agent/src/modes/rpc/rpc-session-state.ts
++++ b/packages/coding-agent/src/modes/rpc/rpc-session-state.ts
+@@ -49,6 +49,7 @@ export function buildRpcSessionState(session: AgentSession, lastAbortSource?: Ag
+ 		clientInputIdentity: true,
+ 		atomicQueuedResume: true,
+ 		originalInputProtectionVersion: ORIGINAL_INPUT_PROTECTION_VERSION,
++		responseInterrupt: true,
+ 		queueEpoch: session.queueEpoch,
+ 		pendingQuestions: sessionQuestionBridges.get(session)?.pendingQuestions(),
+ 		pendingDialogs: sessionDialogRequests.get(session)?.snapshot() ?? [],

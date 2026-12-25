@@ -1,0 +1,2241 @@
+{
+  "base": "22e6999f77473a4a1ebeeb53bf085c3e0caf6dda",
+  "changed": {
+    ".omo/evidence/tour-manual-310-af008f0e/audit/audit-agents-app.md": [
+      [
+        1,
+        39
+      ]
+    ],
+    ".omo/evidence/tour-manual-310-af008f0e/audit/audit-automation-cli.md": [
+      [
+        1,
+        44
+      ]
+    ],
+    ".omo/evidence/tour-manual-310-af008f0e/audit/audit-chat.md": [
+      [
+        1,
+        45
+      ]
+    ],
+    ".omo/evidence/tour-manual-310-af008f0e/audit/audit-first-run.md": [
+      [
+        1,
+        70
+      ]
+    ],
+    ".omo/evidence/tour-manual-310-af008f0e/audit/audit-login.md": [
+      [
+        1,
+        86
+      ]
+    ],
+    ".omo/evidence/tour-manual-310-af008f0e/audit/audit-settings.md": [
+      [
+        1,
+        42
+      ]
+    ],
+    ".omo/evidence/tour-manual-310-af008f0e/audit/ko-changes.md": [
+      [
+        1,
+        88
+      ]
+    ],
+    ".omo/evidence/tour-manual-310-af008f0e/mutation/2026-12-24T022432.493Z-tour-web-seed1256605548.json": [
+      [
+        1,
+        9007199254740991
+      ]
+    ],
+    ".omo/evidence/tour-manual-310-af008f0e/tour/tour-qa.txt": [
+      [
+        1,
+        180
+      ]
+    ],
+    "CHANGELOG.md": [
+      [
+        7,
+        21
+      ]
+    ],
+    "docs/manual.ko.md": [
+      [
+        16,
+        41
+      ],
+      [
+        50,
+        50
+      ],
+      [
+        53,
+        54
+      ],
+      [
+        65,
+        66
+      ],
+      [
+        69,
+        70
+      ],
+      [
+        98,
+        99
+      ],
+      [
+        104,
+        104
+      ],
+      [
+        106,
+        112
+      ],
+      [
+        122,
+        123
+      ],
+      [
+        161,
+        161
+      ],
+      [
+        253,
+        253
+      ],
+      [
+        299,
+        301
+      ],
+      [
+        340,
+        342
+      ],
+      [
+        350,
+        350
+      ],
+      [
+        363,
+        363
+      ],
+      [
+        377,
+        392
+      ],
+      [
+        426,
+        426
+      ],
+      [
+        427,
+        428
+      ],
+      [
+        429,
+        430
+      ],
+      [
+        434,
+        434
+      ],
+      [
+        436,
+        436
+      ],
+      [
+        438,
+        438
+      ],
+      [
+        442,
+        442
+      ],
+      [
+        455,
+        455
+      ],
+      [
+        467,
+        497
+      ],
+      [
+        499,
+        501
+      ],
+      [
+        503,
+        518
+      ],
+      [
+        522,
+        535
+      ],
+      [
+        539,
+        539
+      ],
+      [
+        543,
+        543
+      ],
+      [
+        551,
+        551
+      ],
+      [
+        555,
+        563
+      ],
+      [
+        567,
+        567
+      ],
+      [
+        573,
+        573
+      ],
+      [
+        585,
+        585
+      ],
+      [
+        597,
+        597
+      ],
+      [
+        617,
+        617
+      ],
+      [
+        627,
+        627
+      ],
+      [
+        631,
+        631
+      ],
+      [
+        635,
+        635
+      ],
+      [
+        651,
+        651
+      ],
+      [
+        653,
+        654
+      ],
+      [
+        658,
+        659
+      ],
+      [
+        664,
+        664
+      ],
+      [
+        682,
+        682
+      ],
+      [
+        684,
+        685
+      ],
+      [
+        687,
+        687
+      ],
+      [
+        690,
+        694
+      ],
+      [
+        698,
+        699
+      ],
+      [
+        702,
+        703
+      ],
+      [
+        718,
+        718
+      ],
+      [
+        727,
+        727
+      ],
+      [
+        736,
+        737
+      ],
+      [
+        779,
+        785
+      ],
+      [
+        811,
+        811
+      ],
+      [
+        821,
+        821
+      ],
+      [
+        823,
+        826
+      ],
+      [
+        828,
+        835
+      ],
+      [
+        847,
+        849
+      ],
+      [
+        853,
+        853
+      ],
+      [
+        873,
+        873
+      ],
+      [
+        892,
+        892
+      ],
+      [
+        908,
+        908
+      ],
+      [
+        910,
+        918
+      ],
+      [
+        936,
+        945
+      ],
+      [
+        950,
+        950
+      ],
+      [
+        983,
+        1008
+      ],
+      [
+        1013,
+        1013
+      ],
+      [
+        1015,
+        1015
+      ],
+      [
+        1021,
+        1025
+      ],
+      [
+        1030,
+        1030
+      ]
+    ],
+    "docs/manual.md": [
+      [
+        13,
+        13
+      ],
+      [
+        16,
+        41
+      ],
+      [
+        50,
+        50
+      ],
+      [
+        52,
+        52
+      ],
+      [
+        59,
+        69
+      ],
+      [
+        75,
+        75
+      ],
+      [
+        84,
+        84
+      ],
+      [
+        98,
+        99
+      ],
+      [
+        104,
+        104
+      ],
+      [
+        106,
+        112
+      ],
+      [
+        120,
+        122
+      ],
+      [
+        134,
+        134
+      ],
+      [
+        159,
+        159
+      ],
+      [
+        161,
+        161
+      ],
+      [
+        253,
+        253
+      ],
+      [
+        257,
+        257
+      ],
+      [
+        299,
+        299
+      ],
+      [
+        303,
+        305
+      ],
+      [
+        309,
+        309
+      ],
+      [
+        327,
+        327
+      ],
+      [
+        329,
+        329
+      ],
+      [
+        335,
+        342
+      ],
+      [
+        344,
+        344
+      ],
+      [
+        346,
+        346
+      ],
+      [
+        354,
+        354
+      ],
+      [
+        365,
+        367
+      ],
+      [
+        375,
+        375
+      ],
+      [
+        379,
+        395
+      ],
+      [
+        403,
+        404
+      ],
+      [
+        411,
+        411
+      ],
+      [
+        430,
+        430
+      ],
+      [
+        431,
+        432
+      ],
+      [
+        433,
+        434
+      ],
+      [
+        438,
+        438
+      ],
+      [
+        440,
+        442
+      ],
+      [
+        444,
+        444
+      ],
+      [
+        446,
+        449
+      ],
+      [
+        455,
+        456
+      ],
+      [
+        459,
+        459
+      ],
+      [
+        471,
+        505
+      ],
+      [
+        507,
+        519
+      ],
+      [
+        524,
+        526
+      ],
+      [
+        528,
+        531
+      ],
+      [
+        533,
+        533
+      ],
+      [
+        535,
+        541
+      ],
+      [
+        543,
+        547
+      ],
+      [
+        551,
+        551
+      ],
+      [
+        553,
+        555
+      ],
+      [
+        557,
+        557
+      ],
+      [
+        559,
+        559
+      ],
+      [
+        561,
+        561
+      ],
+      [
+        563,
+        563
+      ],
+      [
+        565,
+        571
+      ],
+      [
+        577,
+        577
+      ],
+      [
+        589,
+        589
+      ],
+      [
+        601,
+        601
+      ],
+      [
+        621,
+        621
+      ],
+      [
+        631,
+        631
+      ],
+      [
+        635,
+        635
+      ],
+      [
+        651,
+        651
+      ],
+      [
+        653,
+        653
+      ],
+      [
+        655,
+        655
+      ],
+      [
+        657,
+        658
+      ],
+      [
+        662,
+        664
+      ],
+      [
+        668,
+        668
+      ],
+      [
+        705,
+        706
+      ],
+      [
+        722,
+        722
+      ],
+      [
+        731,
+        731
+      ],
+      [
+        740,
+        741
+      ],
+      [
+        783,
+        789
+      ],
+      [
+        810,
+        810
+      ],
+      [
+        815,
+        815
+      ],
+      [
+        820,
+        821
+      ],
+      [
+        825,
+        825
+      ],
+      [
+        827,
+        830
+      ],
+      [
+        832,
+        832
+      ],
+      [
+        834,
+        837
+      ],
+      [
+        839,
+        843
+      ],
+      [
+        846,
+        847
+      ],
+      [
+        851,
+        853
+      ],
+      [
+        857,
+        857
+      ],
+      [
+        859,
+        859
+      ],
+      [
+        865,
+        865
+      ],
+      [
+        867,
+        867
+      ],
+      [
+        871,
+        872
+      ],
+      [
+        877,
+        879
+      ],
+      [
+        886,
+        886
+      ],
+      [
+        890,
+        890
+      ],
+      [
+        892,
+        892
+      ],
+      [
+        896,
+        896
+      ],
+      [
+        902,
+        902
+      ],
+      [
+        912,
+        912
+      ],
+      [
+        914,
+        922
+      ],
+      [
+        940,
+        949
+      ],
+      [
+        954,
+        954
+      ],
+      [
+        963,
+        963
+      ],
+      [
+        967,
+        967
+      ],
+      [
+        971,
+        971
+      ],
+      [
+        981,
+        981
+      ],
+      [
+        983,
+        984
+      ],
+      [
+        987,
+        1012
+      ],
+      [
+        1017,
+        1017
+      ],
+      [
+        1019,
+        1019
+      ],
+      [
+        1025,
+        1029
+      ],
+      [
+        1031,
+        1031
+      ],
+      [
+        1034,
+        1034
+      ]
+    ],
+    "docs/patch-notes-next.md": [
+      [
+        369,
+        369
+      ],
+      [
+        3694,
+        3706
+      ]
+    ],
+    "test/fixtures/tour-dom.ts": [
+      [
+        9,
+        10
+      ],
+      [
+        382,
+        383
+      ],
+      [
+        389,
+        389
+      ],
+      [
+        402,
+        402
+      ],
+      [
+        458,
+        458
+      ],
+      [
+        470,
+        470
+      ],
+      [
+        473,
+        480
+      ],
+      [
+        488,
+        488
+      ],
+      [
+        490,
+        490
+      ],
+      [
+        526,
+        527
+      ],
+      [
+        542,
+        542
+      ]
+    ],
+    "test/fixtures/tour-web-qa.ts": [
+      [
+        5,
+        5
+      ],
+      [
+        10,
+        14
+      ],
+      [
+        16,
+        17
+      ],
+      [
+        20,
+        21
+      ],
+      [
+        28,
+        28
+      ],
+      [
+        45,
+        45
+      ],
+      [
+        49,
+        50
+      ],
+      [
+        54,
+        56
+      ],
+      [
+        58,
+        60
+      ],
+      [
+        62,
+        65
+      ],
+      [
+        67,
+        70
+      ],
+      [
+        72,
+        73
+      ],
+      [
+        76,
+        81
+      ],
+      [
+        83,
+        93
+      ],
+      [
+        97,
+        101
+      ],
+      [
+        103,
+        103
+      ],
+      [
+        108,
+        108
+      ],
+      [
+        111,
+        112
+      ],
+      [
+        115,
+        116
+      ],
+      [
+        118,
+        147
+      ],
+      [
+        149,
+        151
+      ],
+      [
+        154,
+        172
+      ],
+      [
+        174,
+        175
+      ],
+      [
+        177,
+        178
+      ],
+      [
+        182,
+        185
+      ],
+      [
+        188,
+        205
+      ],
+      [
+        207,
+        226
+      ],
+      [
+        230,
+        230
+      ],
+      [
+        232,
+        245
+      ],
+      [
+        247,
+        248
+      ],
+      [
+        253,
+        253
+      ]
+    ],
+    "test/unit/agent-lock-web.test.ts": [
+      [
+        153,
+        153
+      ],
+      [
+        343,
+        348
+      ],
+      [
+        352,
+        353
+      ]
+    ],
+    "test/unit/manual.test.ts": [
+      [
+        7,
+        7
+      ],
+      [
+        22,
+        31
+      ]
+    ],
+    "test/unit/tour-web.guards.ts": [
+      [
+        8,
+        8
+      ],
+      [
+        11,
+        14
+      ],
+      [
+        23,
+        24
+      ],
+      [
+        25,
+        26
+      ],
+      [
+        38,
+        38
+      ],
+      [
+        46,
+        56
+      ],
+      [
+        58,
+        58
+      ],
+      [
+        60,
+        61
+      ],
+      [
+        62,
+        66
+      ],
+      [
+        76,
+        81
+      ],
+      [
+        93,
+        93
+      ],
+      [
+        104,
+        124
+      ],
+      [
+        132,
+        132
+      ],
+      [
+        136,
+        136
+      ],
+      [
+        140,
+        140
+      ],
+      [
+        142,
+        142
+      ],
+      [
+        179,
+        179
+      ],
+      [
+        186,
+        186
+      ],
+      [
+        188,
+        188
+      ],
+      [
+        191,
+        191
+      ],
+      [
+        200,
+        200
+      ],
+      [
+        212,
+        212
+      ],
+      [
+        215,
+        215
+      ],
+      [
+        217,
+        217
+      ],
+      [
+        219,
+        219
+      ],
+      [
+        225,
+        225
+      ],
+      [
+        231,
+        231
+      ],
+      [
+        235,
+        237
+      ],
+      [
+        240,
+        240
+      ],
+      [
+        242,
+        242
+      ],
+      [
+        244,
+        244
+      ],
+      [
+        246,
+        246
+      ],
+      [
+        248,
+        248
+      ],
+      [
+        251,
+        252
+      ],
+      [
+        254,
+        255
+      ],
+      [
+        260,
+        260
+      ],
+      [
+        263,
+        263
+      ],
+      [
+        268,
+        268
+      ],
+      [
+        274,
+        274
+      ],
+      [
+        276,
+        276
+      ],
+      [
+        278,
+        278
+      ],
+      [
+        280,
+        280
+      ],
+      [
+        286,
+        286
+      ],
+      [
+        295,
+        295
+      ],
+      [
+        308,
+        308
+      ],
+      [
+        314,
+        314
+      ],
+      [
+        322,
+        322
+      ],
+      [
+        324,
+        324
+      ],
+      [
+        330,
+        330
+      ],
+      [
+        332,
+        332
+      ],
+      [
+        334,
+        335
+      ],
+      [
+        337,
+        337
+      ],
+      [
+        340,
+        340
+      ],
+      [
+        342,
+        342
+      ],
+      [
+        344,
+        352
+      ],
+      [
+        359,
+        361
+      ],
+      [
+        369,
+        369
+      ],
+      [
+        374,
+        374
+      ],
+      [
+        377,
+        377
+      ],
+      [
+        379,
+        379
+      ],
+      [
+        381,
+        382
+      ],
+      [
+        388,
+        388
+      ],
+      [
+        395,
+        395
+      ],
+      [
+        401,
+        401
+      ],
+      [
+        403,
+        403
+      ],
+      [
+        405,
+        405
+      ],
+      [
+        418,
+        418
+      ],
+      [
+        422,
+        422
+      ],
+      [
+        433,
+        433
+      ],
+      [
+        435,
+        435
+      ],
+      [
+        440,
+        441
+      ],
+      [
+        443,
+        443
+      ],
+      [
+        445,
+        445
+      ],
+      [
+        448,
+        448
+      ],
+      [
+        451,
+        451
+      ],
+      [
+        455,
+        456
+      ],
+      [
+        464,
+        464
+      ],
+      [
+        476,
+        477
+      ],
+      [
+        479,
+        479
+      ],
+      [
+        484,
+        484
+      ],
+      [
+        486,
+        486
+      ],
+      [
+        495,
+        495
+      ],
+      [
+        499,
+        499
+      ],
+      [
+        509,
+        509
+      ],
+      [
+        513,
+        513
+      ],
+      [
+        522,
+        522
+      ],
+      [
+        528,
+        528
+      ],
+      [
+        530,
+        532
+      ],
+      [
+        535,
+        570
+      ],
+      [
+        573,
+        585
+      ],
+      [
+        588,
+        595
+      ],
+      [
+        597,
+        601
+      ],
+      [
+        603,
+        629
+      ],
+      [
+        674,
+        675
+      ],
+      [
+        679,
+        680
+      ],
+      [
+        691,
+        692
+      ],
+      [
+        696,
+        696
+      ],
+      [
+        699,
+        701
+      ],
+      [
+        703,
+        706
+      ],
+      [
+        710,
+        714
+      ],
+      [
+        719,
+        719
+      ],
+      [
+        738,
+        738
+      ],
+      [
+        740,
+        740
+      ],
+      [
+        742,
+        743
+      ],
+      [
+        749,
+        749
+      ],
+      [
+        761,
+        762
+      ],
+      [
+        781,
+        781
+      ],
+      [
+        783,
+        783
+      ]
+    ],
+    "test/unit/tour-web.test.ts": [
+      [
+        13,
+        13
+      ],
+      [
+        26,
+        26
+      ],
+      [
+        28,
+        33
+      ],
+      [
+        40,
+        40
+      ],
+      [
+        88,
+        88
+      ],
+      [
+        102,
+        104
+      ],
+      [
+        106,
+        106
+      ],
+      [
+        109,
+        109
+      ],
+      [
+        111,
+        111
+      ],
+      [
+        113,
+        119
+      ],
+      [
+        125,
+        125
+      ],
+      [
+        127,
+        127
+      ],
+      [
+        129,
+        129
+      ],
+      [
+        131,
+        131
+      ],
+      [
+        133,
+        137
+      ],
+      [
+        139,
+        139
+      ],
+      [
+        147,
+        147
+      ],
+      [
+        150,
+        150
+      ],
+      [
+        152,
+        153
+      ],
+      [
+        157,
+        158
+      ],
+      [
+        200,
+        200
+      ],
+      [
+        202,
+        202
+      ]
+    ],
+    "web/i18n/main.js": [
+      [
+        553,
+        553
+      ]
+    ],
+    "web/i18n/tour.js": [
+      [
+        5,
+        6
+      ],
+      [
+        17,
+        26
+      ],
+      [
+        29,
+        29
+      ],
+      [
+        33,
+        37
+      ],
+      [
+        39,
+        41
+      ],
+      [
+        53,
+        62
+      ],
+      [
+        65,
+        65
+      ],
+      [
+        69,
+        73
+      ],
+      [
+        75,
+        77
+      ]
+    ],
+    "web/index.html": [
+      [
+        170,
+        170
+      ]
+    ],
+    "web/style.css": [
+      [
+        1234,
+        1234
+      ],
+      [
+        1242,
+        1242
+      ]
+    ],
+    "web/tour.d.ts": [
+      [
+        6,
+        10
+      ],
+      [
+        14,
+        15
+      ],
+      [
+        23,
+        23
+      ],
+      [
+        61,
+        61
+      ]
+    ],
+    "web/tour.js": [
+      [
+        7,
+        8
+      ],
+      [
+        11,
+        12
+      ],
+      [
+        14,
+        17
+      ],
+      [
+        19,
+        21
+      ],
+      [
+        34,
+        37
+      ],
+      [
+        39,
+        43
+      ],
+      [
+        46,
+        48
+      ],
+      [
+        52,
+        55
+      ],
+      [
+        59,
+        60
+      ],
+      [
+        62,
+        63
+      ],
+      [
+        65,
+        65
+      ],
+      [
+        103,
+        103
+      ],
+      [
+        119,
+        120
+      ],
+      [
+        202,
+        203
+      ],
+      [
+        240,
+        243
+      ],
+      [
+        291,
+        296
+      ],
+      [
+        307,
+        314
+      ],
+      [
+        317,
+        317
+      ],
+      [
+        337,
+        338
+      ],
+      [
+        363,
+        364
+      ],
+      [
+        371,
+        371
+      ],
+      [
+        377,
+        377
+      ],
+      [
+        384,
+        386
+      ],
+      [
+        402,
+        402
+      ],
+      [
+        404,
+        404
+      ],
+      [
+        421,
+        421
+      ],
+      [
+        432,
+        436
+      ],
+      [
+        444,
+        445
+      ],
+      [
+        475,
+        475
+      ],
+      [
+        540,
+        540
+      ],
+      [
+        547,
+        547
+      ],
+      [
+        552,
+        553
+      ]
+    ]
+  },
+  "files": 419,
+  "selected": [
+    {
+      "name": "accounts-api.test.ts",
+      "reasons": [
+        "targets unknown (test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file)"
+      ]
+    },
+    {
+      "name": "chat-overflow-web.test.ts",
+      "reasons": [
+        "target web/style.css"
+      ]
+    },
+    {
+      "name": "tour-web.test.ts",
+      "reasons": [
+        "lines web/tour.js:50-66,103-105,292,294,297-315,328-344,366-374,375-382,384,397-415,440-450,471-483,539-545,546-549,385-386,422-438,553",
+        "test code test/unit/tour-web.guards.ts"
+      ]
+    }
+  ],
+  "outside": [
+    {
+      "name": "manual-layout.test.ts",
+      "reasons": [
+        "no change in web/style.css:774"
+      ]
+    }
+  ],
+  "unwatched": 415,
+  "unknown": [
+    {
+      "name": "accounts-api.test.ts",
+      "reasons": [
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file",
+        "test/unit/accounts-api.guards.ts:32 file"
+      ]
+    }
+  ],
+  "pathOnly": [
+    "agent-android.test.ts",
+    "android-release-signing.test.ts",
+    "attachment-candidate.test.ts",
+    "attachment-engine.test.ts",
+    "attachment-pdf-budget.test.ts",
+    "attachment-protocol.test.ts",
+    "docker-timeout.test.ts",
+    "document-prepare.test.ts",
+    "document-reader.test.ts",
+    "host-selector.test.ts",
+    "private-dex.test.ts",
+    "private-image.test.ts",
+    "required-question-resume.test.ts",
+    "test-server-address.test.ts"
+  ],
+  "anchors": {
+    "checked": 3887,
+    "missing": [],
+    "unchecked": [
+      {
+        "name": "agent-android.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "agent-collaboration-baseline.test.ts",
+        "reasons": [
+          "test/unit/agent-collaboration-baseline.guards.ts:76 anchor without a file",
+          "test/unit/agent-collaboration-baseline.guards.ts:77 anchor without a file",
+          "test/unit/agent-collaboration-baseline.guards.ts:78 anchor without a file",
+          "test/unit/agent-collaboration-baseline.guards.ts:79 anchor without a file",
+          "test/unit/agent-collaboration-baseline.guards.ts:80 anchor without a file",
+          "test/unit/agent-collaboration-baseline.guards.ts:81 anchor without a file",
+          "test/unit/agent-collaboration-baseline.guards.ts:82 anchor without a file",
+          "test/unit/agent-collaboration-baseline.guards.ts:83 anchor without a file"
+        ]
+      },
+      {
+        "name": "agent-collaboration-copy.test.ts",
+        "reasons": [
+          "test/mutation/agent-collaboration-copy.test.ts:12 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:13 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:14 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:15 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:16 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:17 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:18 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:19 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:20 anchor without a file"
+        ]
+      },
+      {
+        "name": "agent-collaboration-gaps-restart.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "agent-collaboration-lineage.test.ts",
+        "reasons": [
+          "test/mutation/agent-collaboration-lineage.test.ts:14 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:15 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:16 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:17 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:18 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:19 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:20 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:21 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:22 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:23 anchor without a file"
+        ]
+      },
+      {
+        "name": "agent-collaboration-mutable-core.test.ts",
+        "reasons": [
+          "test/mutation/agent-collaboration-mutable-core.test.ts:12 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:13 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:14 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:15 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:16 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:17 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:18 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:19 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:20 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:21 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:22 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:23 anchor without a file"
+        ]
+      },
+      {
+        "name": "agent-collaboration-store.test.ts",
+        "reasons": [
+          "test/mutation/agent-collaboration-store.test.ts:29 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:31 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:33 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:35 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:37 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:39 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:41 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:43 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:45 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:47 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:49 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:51 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:53 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:55 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:57 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:59 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:61 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:63 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:65 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:67 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:69 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:71 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:73 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:75 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:77 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:79 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:81 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:83 anchor without a file"
+        ]
+      },
+      {
+        "name": "android-build-lock-cleanup.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "android-build-lock.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "android-docker-preflight.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "android-mutation-evidence.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "android-release-signing.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "attachment-candidate.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "attachment-engine.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "attachment-pdf-budget.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "attachment-protocol.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "attachment-read-ocr.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "chat-overflow-web.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "ci-workflow.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "deploy-script.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "diagram-web.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "docker-image-check.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "docker-timeout.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "document-prepare.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "document-reader.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-5151-memory-receipts.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-5151-thinking-scope.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-5179-memory-receipts.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-5179-required-question.test.ts",
+        "reasons": [
+          "test/mutation/engine-5179-required-question.test.ts:28 anchor without a file",
+          "test/mutation/engine-5179-required-question.test.ts:29 anchor without a file",
+          "test/mutation/engine-5179-required-question.test.ts:30 anchor without a file"
+        ]
+      },
+      {
+        "name": "engine-compaction-original-claude.test.ts",
+        "reasons": [
+          "test/unit/engine-compaction-original-claude.guards.ts:134 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files",
+          "test/unit/engine-compaction-original-claude.guards.ts:135 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files",
+          "test/unit/engine-compaction-original-claude.guards.ts:136 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files",
+          "test/unit/engine-compaction-original-claude.guards.ts:137 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files",
+          "test/unit/engine-compaction-original-claude.guards.ts:138 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files",
+          "test/unit/engine-compaction-original-claude.guards.ts:139 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files",
+          "test/unit/engine-compaction-original-claude.guards.ts:140 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files"
+        ]
+      },
+      {
+        "name": "engine-compaction-original-fallback.test.ts",
+        "reasons": [
+          "test/unit/engine-compaction-original-fallback.guards.ts:297 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-fallback.guards.ts:298 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-fallback.guards.ts:299 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-fallback.guards.ts:300 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-fallback.guards.ts:301 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-fallback.guards.ts:302 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-fallback.guards.ts:303 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-fallback.guards.ts:304 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-fallback.guards.ts:305 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-fallback.guards.ts:306 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-fallback.guards.ts:307 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-fallback.guards.ts:308 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-fallback.guards.ts:309 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-fallback.guards.ts:310 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-fallback.guards.ts:311 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files"
+        ]
+      },
+      {
+        "name": "engine-compaction-original-gaps.test.ts",
+        "reasons": [
+          "test/unit/engine-compaction-original-gaps.guards.ts:430 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-gaps.guards.ts:431 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-gaps.guards.ts:432 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-gaps.guards.ts:433 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-gaps.guards.ts:434 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-gaps.guards.ts:435 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-gaps.guards.ts:436 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-gaps.guards.ts:437 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-gaps.guards.ts:438 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-gaps.guards.ts:439 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-gaps.guards.ts:440 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-gaps.guards.ts:441 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files"
+        ]
+      },
+      {
+        "name": "engine-compaction-original-payload.test.ts",
+        "reasons": [
+          "test/unit/engine-compaction-original-payload.guards.ts:363 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files",
+          "test/unit/engine-compaction-original-payload.guards.ts:364 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files",
+          "test/unit/engine-compaction-original-payload.guards.ts:365 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files",
+          "test/unit/engine-compaction-original-payload.guards.ts:366 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files",
+          "test/unit/engine-compaction-original-payload.guards.ts:367 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files",
+          "test/unit/engine-compaction-original-payload.guards.ts:368 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files",
+          "test/unit/engine-compaction-original-payload.guards.ts:369 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files",
+          "test/unit/engine-compaction-original-payload.guards.ts:370 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files",
+          "test/unit/engine-compaction-original-payload.guards.ts:371 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files",
+          "test/unit/engine-compaction-original-payload.guards.ts:372 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files",
+          "test/unit/engine-compaction-original-payload.guards.ts:373 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files",
+          "test/unit/engine-compaction-original-payload.guards.ts:374 anchor: host/omo-check/patches/omo-*-compaction-original-payload.patch names 2 files"
+        ]
+      },
+      {
+        "name": "engine-compaction-original-summary.test.ts",
+        "reasons": [
+          "test/unit/engine-compaction-original-summary.guards.ts:186 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-summary.guards.ts:187 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-summary.guards.ts:188 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-summary.guards.ts:189 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-summary.guards.ts:190 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-summary.guards.ts:191 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-summary.guards.ts:192 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-summary.guards.ts:193 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-summary.guards.ts:194 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-summary.guards.ts:195 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original-summary.guards.ts:196 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files"
+        ]
+      },
+      {
+        "name": "engine-compaction-original.test.ts",
+        "reasons": [
+          "test/unit/engine-compaction-original.guards.ts:384 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original.guards.ts:385 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original.guards.ts:386 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original.guards.ts:387 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original.guards.ts:388 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original.guards.ts:389 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original.guards.ts:390 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original.guards.ts:391 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original.guards.ts:392 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original.guards.ts:393 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original.guards.ts:394 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original.guards.ts:395 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files",
+          "test/unit/engine-compaction-original.guards.ts:396 anchor: host/omo-check/patches/omo-*-compaction-original.patch names 2 files"
+        ]
+      },
+      {
+        "name": "harness-mcp-isolation.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "heavy-turn.test.ts",
+        "reasons": [
+          "test/unit/heavy-turn.guards.ts:17 anchor",
+          "test/unit/heavy-turn.guards.ts:17 anchor",
+          "test/unit/heavy-turn.guards.ts:17 anchor",
+          "test/unit/heavy-turn.guards.ts:17 anchor",
+          "test/unit/heavy-turn.guards.ts:17 anchor"
+        ]
+      },
+      {
+        "name": "heavy-use.test.ts",
+        "reasons": [
+          "test/unit/heavy-use.guards.ts:21 anchor"
+        ]
+      },
+      {
+        "name": "host-selector.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "mutation-select.test.ts",
+        "reasons": [
+          "test/unit/mutation-select.guards.ts:37 anchor"
+        ]
+      },
+      {
+        "name": "onboarding-bootstrap.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "private-dex.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "private-image.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "required-question-resume.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "scan-cache.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "security-baseline.test.ts",
+        "reasons": [
+          "test/unit/security-scan-cli.guards.ts:14 anchor"
+        ]
+      },
+      {
+        "name": "security-scan-cli.test.ts",
+        "reasons": [
+          "test/unit/security-scan-cli.guards.ts:14 anchor"
+        ]
+      },
+      {
+        "name": "test-server-address.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "voice-host.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      }
+    ]
+  },
+  "outcomes": [
+    {
+      "file": "accounts-api.test.ts",
+      "outcome": "passed",
+      "seed": "1516414879"
+    },
+    {
+      "file": "chat-overflow-web.test.ts",
+      "outcome": "passed",
+      "seed": "1059013187"
+    },
+    {
+      "file": "tour-web.test.ts",
+      "outcome": "passed",
+      "seed": "1679681576"
+    }
+  ]
+}

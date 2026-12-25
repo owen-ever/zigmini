@@ -1,0 +1,143 @@
+{
+  "target": "heavy-slot settings switch and manual section wiring (web/app.js)",
+  "seed": 781353273,
+  "count": 12,
+  "candidates": 25,
+  "excluded": {},
+  "ms": 1218,
+  "results": [
+    {
+      "id": "web/app.js#statement-deletion#0#return sw;",
+      "file": "web/app.js",
+      "line": 3718,
+      "operator": "statement-deletion",
+      "before": "\treturn sw;",
+      "after": "",
+      "killedBy": "the first read sets the switch from GET /api/settings/heavy-slots, and an answer that is no state changes nothing: undefined is not an object (evaluating 'sw.read')",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/app.js#equality-flip#1#if (anchor === null && lang === null) return;",
+      "file": "web/app.js",
+      "line": 6125,
+      "operator": "equality-flip",
+      "before": "\tif (anchor === null && lang === null) return;",
+      "after": "\tif (anchor === null && lang !== null) return;",
+      "killedBy": "bug 764: a link inside the manual to another of its sections moves there and opens no new tab, the link of the first line switches the language, and any other link stays with the browser: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#sw.busy = true;",
+      "file": "web/app.js",
+      "line": 3704,
+      "operator": "boolean-flip",
+      "before": "\t\tsw.busy = true;",
+      "after": "\t\tsw.busy = false;",
+      "killedBy": "a second click while a PUT is on the wire sends nothing, and the switch takes a click again after an answer or a failure: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/app.js#negation-removal#0#const res = await fetch(path, { method: \"PUT\", headers: { \"content-type\": \"application/json\" }, body: JSON.stringify({ enabled: !sw.enabled }) });",
+      "file": "web/app.js",
+      "line": 3707,
+      "operator": "negation-removal",
+      "before": "\t\t\tconst res = await fetch(path, { method: \"PUT\", headers: { \"content-type\": \"application/json\" }, body: JSON.stringify({ enabled: !sw.enabled }) });",
+      "after": "\t\t\tconst res = await fetch(path, { method: \"PUT\", headers: { \"content-type\": \"application/json\" }, body: JSON.stringify({ enabled: sw.enabled }) });",
+      "killedBy": "a click sends PUT with the opposite state and the switch shows what the gateway answers, never its own guess: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/app.js#negation-removal#0#if (!res.ok) throw new Error(body.error ?? String(res.status));",
+      "file": "web/app.js",
+      "line": 3709,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!res.ok) throw new Error(body.error ?? String(res.status));",
+      "after": "\t\t\tif (res.ok) throw new Error(body.error ?? String(res.status));",
+      "killedBy": "a click sends PUT with the opposite state and the switch shows what the gateway answers, never its own guess: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (seen === sw.seen) sw.apply(body);#copy2",
+      "file": "web/app.js",
+      "line": 3710,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (seen === sw.seen) sw.apply(body);",
+      "after": "\t\t\tif (seen !== sw.seen) sw.apply(body);",
+      "killedBy": "a click sends PUT with the opposite state and the switch shows what the gateway answers, never its own guess: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/app.js#negation-removal#0#if (!anchor) return null;",
+      "file": "web/app.js",
+      "line": 6046,
+      "operator": "negation-removal",
+      "before": "\tif (!anchor) return null;",
+      "after": "\tif (anchor) return null;",
+      "killedBy": "a manual section is found by the anchor of its heading: lower case, punctuation dropped, a hyphen for each space; no anchor and an unknown one find nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/app.js#statement-deletion#0#if (!res.ok) throw new Error(body.error ?? String(res.status));",
+      "file": "web/app.js",
+      "line": 3709,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!res.ok) throw new Error(body.error ?? String(res.status));",
+      "after": "",
+      "killedBy": "a failed PUT leaves the switch as it was and says why in the UI language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#systemLine(t(\"settings.switchFailed\", { name: t(nameKey), error: err instanceof Error ? err.message : err }), true);",
+      "file": "web/app.js",
+      "line": 3712,
+      "operator": "boolean-flip",
+      "before": "\t\t\tsystemLine(t(\"settings.switchFailed\", { name: t(nameKey), error: err instanceof Error ? err.message : err }), true);",
+      "after": "\t\t\tsystemLine(t(\"settings.switchFailed\", { name: t(nameKey), error: err instanceof Error ? err.message : err }), false);",
+      "killedBy": "a failed PUT leaves the switch as it was and says why in the UI language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (lang === null) manualSection(anchor)?.scrollIntoView({ block: \"start\" });",
+      "file": "web/app.js",
+      "line": 6127,
+      "operator": "equality-flip",
+      "before": "\tif (lang === null) manualSection(anchor)?.scrollIntoView({ block: \"start\" });",
+      "after": "\tif (lang !== null) manualSection(anchor)?.scrollIntoView({ block: \"start\" });",
+      "killedBy": "bug 764: a link inside the manual to another of its sections moves there and opens no new tab, the link of the first line switches the language, and any other link stays with the browser: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/app.js#statement-deletion#0#return [...manualEls.body.querySelectorAll(\"h1, h2, h3, h4, h5, h6\")].find((heading) => anchorOf(heading) === anchor) ?? null;",
+      "file": "web/app.js",
+      "line": 6048,
+      "operator": "statement-deletion",
+      "before": "\treturn [...manualEls.body.querySelectorAll(\"h1, h2, h3, h4, h5, h6\")].find((heading) => anchorOf(heading) === anchor) ?? null;",
+      "after": "",
+      "killedBy": "a manual section is found by the anchor of its heading: lower case, punctuation dropped, a hyphen for each space; no anchor and an unknown one find nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/app.js#equality-flip#0#return [...manualEls.body.querySelectorAll(\"h1, h2, h3, h4, h5, h6\")].find((heading) => anchorOf(heading) === anchor) ?? null;",
+      "file": "web/app.js",
+      "line": 6048,
+      "operator": "equality-flip",
+      "before": "\treturn [...manualEls.body.querySelectorAll(\"h1, h2, h3, h4, h5, h6\")].find((heading) => anchorOf(heading) === anchor) ?? null;",
+      "after": "\treturn [...manualEls.body.querySelectorAll(\"h1, h2, h3, h4, h5, h6\")].find((heading) => anchorOf(heading) !== anchor) ?? null;",
+      "killedBy": "a manual section is found by the anchor of its heading: lower case, punctuation dropped, a hyphen for each space; no anchor and an unknown one find nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    }
+  ],
+  "survivors": []
+}

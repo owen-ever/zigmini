@@ -158,6 +158,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .msg-tag { font-size: 11px; color: var(--muted); border: 1px solid #4e5058; border-radius: 4px; padding: 0 4px; }
 .msg-read { font-size: 11px; color: var(--muted); }
 .msg.precomment .msg-body { opacity: 0.72; font-size: 0.9em; }
+/* Bug 717: a sent text the gateway has not confirmed yet (.outbox, web/outbox.js); its tag names the state. */
+.msg.sending .msg-text { opacity: 0.72; }
+.msg.undelivered .msg-tag[data-i18n] { border-color: var(--warn); color: var(--warn); }
+.outbox .msg-refs { font-size: 12px; color: var(--muted); }
+.outbox-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0; }
+@media (max-width: 640px) { .outbox-actions .text-btn { min-height: 44px; } }
 .msg-text { line-height: 1.5; }
 .msg-text > :first-child { margin-top: 0; }
 .msg-text > :last-child { margin-bottom: 0; }
@@ -692,6 +698,9 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .account-prompt { display: flex; flex-direction: column; gap: 6px; }
 .account-prompt:empty { display: none; }
 .account-prompt .update-buttons { align-items: center; margin-top: 0; }
+/* Bug 758: the command of the terminal help is one long line of folder paths; it wraps inside its box, with its copy button under it. */
+.account-prompt .update-ask-text { overflow-wrap: anywhere; }
+.account-prompt > .text-btn { align-self: flex-start; }
 /* Bug 620: the code prompt of a Claude Browser login, folded as a spare way under the approve line. */
 .account-spare > summary { cursor: pointer; padding: 4px 0; font-size: 13px; color: var(--muted); border-radius: 4px; }
 .account-spare > summary:hover { background: var(--bg-hover); }
@@ -1225,7 +1234,7 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .tour-bubble { position: fixed; width: min(360px, calc(100vw - 16px)); padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-side); color: var(--text); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); pointer-events: auto; outline: none; }
 .tour-text { margin: 0; font-size: 14px; line-height: 1.5; font-weight: 600; }
 .tour-hint { margin: 4px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
-/* Improvement 514: a step with more than its sentence (the 헤비슬롯 step) sets its lines and its manual button under the
+/* Improvement 514: a step with more than its sentence sets its lines, its web page link and its manual button under the
    sentence, in the page text colour and regular weight so they read apart from the sentence above and the hint below.
    The type is set on the lines, not on the block: a button takes its parent's line height (button { font: inherit }),
    and the manual button must stay as tall as 다음 and 건너뛰기. */
@@ -1233,6 +1242,7 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .tour-more[hidden] { display: none; }
 .tour-more p { margin: 0; font-size: 13px; line-height: 1.5; }
 .tour-link { margin-top: 4px; }
+a.tour-link { display: flex; align-items: center; text-decoration: none; }
 .tour-foot { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
 .tour-count { margin-right: auto; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .tour-next { background: var(--accent); color: #fff; }

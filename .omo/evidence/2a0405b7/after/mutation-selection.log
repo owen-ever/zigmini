@@ -1,0 +1,60 @@
+Mutation files of branch fix/test-infra-bugs-2a0405b7 against dev a12e735cc, from "bun run test:mutation --list" (after/773-list.log), 2026-12-24 21:03 KST.
+selected=114 run=51 left out=63. Left out: selected only because their targets are unknown (bug 778), and no file they watch, no guards module and not the file itself changed; one line each in before/778-unknown-targets.log.
+RUN agent-android.test.ts <- target android/build.sh; test code test/mutation/agent-android.test.ts
+RUN agent-collaboration-admission.test.ts <- target host/omo-bridge/agent-collaboration.ts
+RUN agent-collaboration-extension.test.ts <- target host/omo-bridge/agent-collaboration.ts
+RUN agent-collaboration-f4.test.ts <- target host/omo-bridge/agent-control.ts
+RUN agent-collaboration-gaps-restart.test.ts <- test code test/mutation/agent-collaboration-gaps-restart.test.ts
+RUN android-build-lock-cleanup.test.ts <- target android/build.sh; target test/unit/android-build-lock.guards.ts; test code test/mutation/android-build-lock-cleanup.test.ts; test code test/unit/android-build-lock.guards.ts
+RUN android-build-lock.test.ts <- target android/build.sh; test code test/mutation/android-build-lock.test.ts; test code test/unit/android-build-lock.guards.ts
+RUN android-docker-preflight.test.ts <- target android/build.sh; test code test/mutation/android-docker-preflight.test.ts; test code test/unit/android-docker-preflight.guards.ts
+RUN android-mutation-evidence.test.ts <- target android/build.sh; test code test/mutation/android-mutation-evidence.test.ts; test code test/unit/android-mutation-evidence.guards.ts
+RUN android-release-signing.test.ts <- target android/build.sh; test code test/mutation/android-release-signing.test.ts; test code test/unit/android-release-signing.guards.ts
+RUN attachment-candidate.test.ts <- test code test/mutation/attachment-candidate.test.ts
+RUN attachment-engine.test.ts <- test code test/mutation/attachment-engine.test.ts
+RUN attachment-pdf-budget.test.ts <- test code test/mutation/attachment-pdf-budget.test.ts
+RUN attachment-protocol.test.ts <- test code test/mutation/attachment-protocol.test.ts
+RUN attachment-read-ocr.test.ts <- test code test/mutation/attachment-read-ocr.test.ts
+RUN bridge-async-session-reads.test.ts <- lines host/omo-bridge/git-guard.ts:74-95
+RUN chat-overflow-web.test.ts <- test code test/mutation/chat-overflow-web.test.ts
+RUN ci-workflow.test.ts <- test code test/mutation/ci-workflow.test.ts
+RUN contract-engine.test.ts <- lines test/fixtures/contract-engine.ts:292-299,305-308,315-333,335-347; test code test/unit/contract-engine.guards.ts
+RUN docker-image-check.test.ts <- test code test/mutation/docker-image-check.test.ts
+RUN docker-timeout.test.ts <- test code test/mutation/docker-timeout.test.ts
+RUN document-native-build.test.ts <- lines test/fixtures/attachments/documents/native-build.ts:17-33,36-44,50-65; lines test/fixtures/attachments/documents/native-harness.ts:56-68,71-73; test code test/mutation/document-native-build.test.ts; test code test/unit/document-native-build.guards.ts
+RUN document-prepare.test.ts <- test code test/mutation/document-prepare.test.ts
+RUN document-reader.test.ts <- test code test/mutation/document-reader.test.ts
+RUN engine-5151-memory-receipts.test.ts <- test code test/mutation/engine-5151-memory-receipts.test.ts
+RUN engine-source-agent-isolation-t03.test.ts <- test code test/mutation/engine-source-agent-isolation-t03.test.ts; targets unknown (test/engine-source/agent-isolation-t03.guards.ts:337 file, test/engine-source/agent-isolation-t03.guards.ts:338 file, test/engine-source/agent-isolation-t03.guards.ts:339 file,
+RUN engine-source-agent-isolation-t07.test.ts <- test code test/engine-source/agent-isolation-t07.guards.ts; targets unknown (test/engine-source/agent-isolation-t07.guards.ts:290 file, test/engine-source/agent-isolation-t07.guards.ts:292 file, test/engine-source/agent-isolation-t07.guards.ts:293 file, test/e
+RUN fresh-install-check.test.ts <- lines scripts/fresh-install-check.ts:570-576,583-598; test code test/unit/fresh-install-check.guards.ts
+RUN fresh-install-page.test.ts <- lines scripts/fresh-install-check.ts:570-576,583-598
+RUN gateway-url.test.ts <- lines src/runtime/gateway-url.ts:15-24; test code test/mutation/gateway-url.test.ts; test code test/unit/gateway-url.guards.ts
+RUN harness-mcp-isolation.test.ts <- target test/contract/harness.ts; test code test/contract/harness.ts
+RUN host-selector.test.ts <- test code test/mutation/host-selector.test.ts
+RUN merge-check.test.ts <- lines src/cli/merge-check.ts:21-64; lines src/merge/classify.ts:74-86,89-101,303-309,312-320,326-337,340-344,350-366,130-144,379-399,401-404; test code test/mutation/merge-check.test.ts
+RUN mutation-emitted.test.ts <- lines test/fixtures/mutation-emitted.ts:12-20,25-38,44-61; test code test/mutation/mutation-emitted.test.ts; test code test/unit/mutation-emitted.guards.ts
+RUN mutation-enumerate.test.ts <- lines test/fixtures/mutation-type-lines.ts:2,3-9; lines test/fixtures/mutation.ts:132-173,253-265,213-216; test code test/mutation/mutation-enumerate.test.ts; test code test/unit/mutation-enumerate.guards.ts
+RUN mutation-select.test.ts <- target scripts/mutation-select.ts; lines test/fixtures/mutation.ts:183-187,200-207; test code test/unit/mutation-select.guards.ts
+RUN onboarding-bootstrap.test.ts <- test code test/mutation/onboarding-bootstrap.test.ts
+RUN private-dex.test.ts <- target src/security/repo-scan.ts
+RUN private-git-scope.test.ts <- target src/security/repo-scan.ts; test code test/unit/private-strings.guards.ts
+RUN private-image.test.ts <- target src/security/repo-scan.ts
+RUN private-strings.test.ts <- lines src/security/repo-scan.ts:363-401,576-672; test code test/mutation/private-strings.test.ts; test code test/unit/private-strings.guards.ts
+RUN profile-prompt.test.ts <- lines src/profile-prompt.ts:14-27,62-81
+RUN release-pack.test.ts <- lines src/security/repo-scan.ts:363-401,576-672
+RUN scan-cache.test.ts <- target src/security/repo-scan.ts
+RUN scan-memory.test.ts <- target src/security/repo-scan.ts; test code test/unit/private-strings.guards.ts
+RUN security-baseline.test.ts <- lines src/security/repo-scan.ts:363-401,576-672; test code test/mutation/security-baseline.test.ts
+RUN security-scan-cli.test.ts <- lines src/security/repo-scan.ts:363-401,576-672; test code test/mutation/security-scan-cli.test.ts
+RUN test-server-address.test.ts <- target test/unit/no-real-trash.test.ts
+RUN test-split.test.ts <- lines scripts/test-split.ts:199-201; test code test/unit/test-split.guards.ts
+RUN voice-host.test.ts <- test code test/mutation/voice-host.test.ts
+RUN voice-install.test.ts <- test code test/mutation/voice-install.test.ts
+
+Runs taken back on 2026-12-24 21:38 KST (instruction of main): the rule is a fixed number of mutants with a fresh seed for each file that watches changed lines, not every mutant.
+CANCELLED 776: the 2 mutants of new lines of scripts/fresh-install-check.ts that no sample had picked. Results that stand: seed 387564904 21/21, seed 1126278147 20/20.
+CANCELLED 770, 752, 729: 7 mutants of changed lines that no sample had picked. Results that stand: private-strings seed 1134375672 24/24, document-native-build seed 1090882427 9/9, test-split seed 354822442 60/60. mutation-select runs again after its change.
+CANCELLED 774: 45 mutants of src/merge/classify.ts whose names no log holds. Result that stands: seed 2460436554 32/32, and merge-check passed in the run of 51 files.
+CANCELLED unit test document-native-build: its guards passed as the control of seed 1090882427, on the present code.
+CANCELLED unit tests of android/build.sh: android-release-signing, android-build-lock and android-mutation-evidence passed as controls in the run of 51 files; heavy-slot.test.ts moved into the unit test command of the last change of bug 752.

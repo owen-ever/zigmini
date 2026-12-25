@@ -1,3 +1,4 @@
+import { localRequest } from "../local-request.ts";
 import type { RuntimeSlot } from "../runtime/paths.ts";
 import { activeRecord, type SlotRegistry, slotUrl } from "../runtime/slots.ts";
 import { OmoCommandError, type OmoClientHandlers, type OmoEvent, type OmoStatus } from "./client.ts";
@@ -62,6 +63,8 @@ export interface SlotView {
 type Listed = { sessionId?: unknown; sessionPath?: unknown };
 
 const LIVENESS_TIMEOUT_MS = 5000;
+/** The engine command, and the capability of the same name, that moves one session. */
+const HANDOFF_SESSION = "zgw_handoff_session";
 
 /**
  * Bug 134: an installed gateway gets ZGW_OMO_URL from config.env, and it names this Mac's own slot a bridge. That value
@@ -90,19 +93,64 @@ function isLocalBridge(url: string, localUrl: string): boolean {
  * for at most SESSION_PATH_WAIT_MS and never takes the path from the other host.
  * Bug 134: `session_held` (a live holder outside this host's daemon family, e.g. a draining older generation) is waited
  * out the same way; it carries no retry hint, so the open waits SESSION_PATH_RETRY_MS between tries.
+ * Bug 749: engine 5.1.188 runs the opens of one session one after the other. One that waited 10 s for the open before it is refused with
+ * `retirement_store_unavailable` and the action below (its core/session-retirement.ts queueOpen), and opens once that one is done. The
+ * same code with another action names a broken store, which waiting does not mend.
  */
 export const SESSION_PATH_WAIT_MS = 60_000;
 export const SESSION_PATH_RETRY_MS = 2000;
+const OPEN_AGAIN = "check_retirement_store_and_retry";
+
+/**
+ * Runs `run` for a session this gateway may not hold yet: a work can report before the recovery after a restart reached it. Engine
+ * 5.1.188 (senpi#7598) answers most commands only on a connection that is attached to the session. A close lets go of one attachment,
+ * so this one ends with `run`; the hub and the work router keep their own.
+ */
+export async function whileAttached<T>(omo: Pick<OmoRpc, "command">, session: { readonly sessionId: string; readonly durableSessionId?: unknown }, run: () => Promise<T>): Promise<T> {
+	try {
+		return await run();
+	} catch (error) {
+		if ((error as { code?: unknown } | null)?.code !== "session_not_attached") throw error;
+	}
+	const { sessionId, durableSessionId } = session;
+	await omo.command("attach_session", { sessionId, durableSessionId });
+	try {
+		return await run();
+	} finally {
+		await omo.command("release_attachment", { sessionId });
+	}
+}
 
 /** Milliseconds to wait before reopening after this error, or null when the error is not a held session. */
 export function sessionPathRetryMs(error: unknown): number | null {
 	if (typeof error !== "object" || error === null) return null;
 	const code = (error as { code?: unknown }).code;
-	if (code === "session_held") return SESSION_PATH_RETRY_MS;
-	if (code !== "session_path_in_use") return null;
 	const data = (error as { errorData?: unknown }).errorData;
-	const hint = typeof data === "object" && data !== null ? (data as { retry_after_ms?: unknown }).retry_after_ms : undefined;
+	const detail: { readonly retry_after_ms?: unknown; readonly action?: unknown } = typeof data === "object" && data !== null ? data : {};
+	if (code === "session_held" || (code === "retirement_store_unavailable" && detail.action === OPEN_AGAIN)) return SESSION_PATH_RETRY_MS;
+	if (code !== "session_path_in_use") return null;
+	const hint = detail.retry_after_ms;
 	return typeof hint === "number" && hint > 0 ? hint : SESSION_PATH_RETRY_MS;
+}
+
+/**
+ * Engine 5.1.188 (senpi #8975): `session_id_in_use` refuses a session file whose header id is the id of another session the
+ * same host has open (session-registry-claims.ts assertDurableIdAvailable). Each host checks only its own sessions, so two
+ * generations never cause it (they meet as `session_held` or `session_path_in_use`); a reopen of the same file attaches;
+ * a rotation and an engine fork write a new id. It means a second file with a copied header, and it lasts until that other
+ * session closes, which for a retained work session can be hours. Waiting does not help, so the open fails at once and
+ * says why. The code stays `session_id_in_use` for callers that read it.
+ */
+export class SessionIdInUseError extends OmoCommandError {
+	constructor(readonly refusal: unknown) {
+		super("open_session", "session_id_in_use", (refusal as { errorData?: unknown } | null)?.errorData);
+		this.message = "open_session: session_id_in_use: this session file has the session id of another session that is open on the same OMO host " +
+			"(a copied session file); it is not retried, because the refusal lasts until that other session closes";
+	}
+}
+
+function sessionIdInUse(error: unknown): boolean {
+	return typeof error === "object" && error !== null && (error as { code?: unknown }).code === "session_id_in_use";
 }
 
 /**
@@ -123,10 +171,10 @@ function lostLink(error: unknown): boolean {
 
 export async function bridgeLiveness(url: string, token: string, fetcher: typeof fetch = fetch): Promise<SlotLiveness> {
 	try {
-		const res = await fetcher(new URL("/internal/generation", url.replace(/^ws/, "http")), {
+		const res = await localRequest(new URL("/internal/generation", url.replace(/^ws/, "http")), {
 			method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
 			body: JSON.stringify({ action: "status" }), signal: AbortSignal.timeout(LIVENESS_TIMEOUT_MS),
-		});
+		}, fetcher);
 		if (!res.ok) return "unreachable";
 		const body = await res.json().catch(() => null) as { omo?: unknown } | null;
 		return body?.omo === "exited" ? "exited" : body?.omo === "running" ? "running" : "unreachable";
@@ -233,6 +281,19 @@ export class GenerationRouter implements OmoRpc {
 		this.readyPending = true;
 		this.readyDetail = undefined;
 		this.checkReady();
+	}
+
+	/** Bug 704: whether every non-active generation can release a session at a step boundary (engine revision 24). */
+	get stepHandoff(): boolean {
+		return [...this.generations.values()].every((gen) => {
+			const protocol = gen.client.protocolInfo as { capabilities?: unknown } | null;
+			return gen.endpoint.slot === this.active || (Array.isArray(protocol?.capabilities) && protocol.capabilities.includes(HANDOFF_SESSION));
+		});
+	}
+
+	/** Asks the generation that holds this session to release it at its next step boundary; the release arrives as its close event. */
+	handOff(sessionId: string): Promise<unknown> {
+		return this.command(HANDOFF_SESSION, { sessionId });
 	}
 
 	command<T = unknown>(type: string, params: Record<string, unknown> = {}): Promise<T> {
@@ -352,11 +413,15 @@ export class GenerationRouter implements OmoRpc {
 			const attempt = await this.generation(slot).client.command<{ sessionId?: unknown }>("open_session", params)
 				.then((opened) => ({ opened }), (error: unknown) => ({ error }));
 			if ("opened" in attempt) return attempt.opened;
+			if (sessionIdInUse(attempt.error)) {
+				this.deps.log(`runtime: slot ${slot} refused the open with session_id_in_use; another open session of that host has the same session id`);
+				throw new SessionIdInUseError(attempt.error);
+			}
 			const retryMs = sessionPathRetryMs(attempt.error);
 			const left = deadline - now();
 			if (retryMs === null || left <= 0) throw attempt.error;
 			const waitMs = Math.min(retryMs, left);
-			this.deps.log(`runtime: slot ${slot} session path is still held by another OMO host; opening again in ${waitMs}ms`);
+			this.deps.log(`runtime: slot ${slot} refused the open with ${(attempt.error as { code: string }).code}; opening again in ${waitMs}ms`);
 			await (this.deps.wait ?? Bun.sleep)(waitMs);
 		}
 	}
@@ -398,13 +463,16 @@ export class GenerationRouter implements OmoRpc {
 		if (gone.length > 0 || retry) this.handlers.onReleased?.(slot);
 	}
 
-	/** Bug 345: a generation that owned no session and refused no command gives the active one nothing to reopen. */
+	/**
+	 * Bug 345: a generation that owned no session and refused no command gives the active one nothing to reopen.
+	 * Bug 704: a session a non-active generation still held when it ended was cut by the update (`cutByUpdate`), not parked.
+	 */
 	private release(gen: Generation, type: "session_closed" | "session_parked", reason: string): void {
 		const slot = gen.endpoint.slot;
 		const ids = [...this.owner].filter(([, owner]) => owner === slot).map(([id]) => id);
 		for (const sessionId of ids) {
 			this.forget(sessionId);
-			this.handlers.onEvent({ type, sessionId, reason, synthetic: true });
+			this.handlers.onEvent({ type, sessionId, reason, synthetic: true, cutByUpdate: true });
 		}
 		if (ids.length === 0 && !gen.refused) return;
 		gen.refused = false;
@@ -417,7 +485,8 @@ export class GenerationRouter implements OmoRpc {
 		const ends = event.type === "session_closed" || event.type === "session_parked";
 		if (sessionId !== undefined && ends) this.forget(sessionId);
 		else if (sessionId !== undefined && !this.owner.has(sessionId)) this.owner.set(sessionId, slot);
-		this.handlers.onEvent(sessionId === undefined || sessionId === event.sessionId ? event : { ...event, sessionId });
+		const seen = sessionId === undefined || sessionId === event.sessionId ? event : { ...event, sessionId };
+		this.handlers.onEvent(ends && slot !== this.active && event.reason === "host_shutdown" ? { ...seen, cutByUpdate: true } : seen);
 		if (ends && slot !== this.active) this.handlers.onReleased?.(slot);
 	}
 

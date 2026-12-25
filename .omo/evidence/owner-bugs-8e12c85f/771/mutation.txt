@@ -1,0 +1,114 @@
+# Bug 771 mutation run
+commit: c129defc5 with uncommitted fix (host/omo-check/source/senpi/monitor-session-env.patch, series.json, README.md row, new guard, test and mutation files)
+engine: senpi v2026.12.23-4 (7f6a3391282907042e93871933e1cac2989526e4), OMO 5.1.188, all 72 patches of series.json
+time: 2026-12-24 22:18:06 KST
+
+## Final run: every candidate (full sweep)
+command: cd ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-771 && perl -e 'alarm shift; exec @ARGV' 7200 bun run heavy mutation --clean-env -- env ZGW_MUTATION_SLICE=1/1 bun run test:mutation engine-source-monitor-session-env
+seed: 449021978 (new random seed; ZGW_MUTATION_SEED=449021978 replays it)
+candidates: 6, sample: 6, killed: 6/6, survivors: none, equivalent exemptions: none
+
+candidates (patch line, region, operator, killed by):
+  1 line 51  bash.ts            +export function sessionSpawnContext(          not-shared              load: export not found
+  2 line 81  monitor.ts         envOverrides = { ...sessionEnvOverrides(..)   session-values-dropped  guard 1: the watch lacks what bash gives
+  3 line 81  monitor.ts         envOverrides = { ...sessionEnvOverrides(..)   call-context-ignored    guard 1: PI_REASONING_LEVEL of the tool call
+  4 line 87  monitor.ts         spawnCommandSession(sessionSpawnContext(ctx)  start-context-dropped   guard 1: PAGER/GIT_PAGER
+  5 line 19  durable-command.ts ...sessionEnvOverrides(deps.ctx),             session-values-dropped  guard 2: stale PI_MODEL / PI_SESSION_FILE
+  6 line 28  durable-command.ts spawn(sessionSpawnContext(deps.ctx)           start-context-dropped   guard 2: the restored watch lacks PAGER/GIT_PAGER
+
+other mutation tests left out, and why: monitor-session-env is the last patch of series.json, so the replay of every other patch
+(command-keeper, update-background, state-dir-removal, monitor-wake-pause, git-guard-env and the rest) stops before it and
+no patch file, guard or test module they watch changed. src/heavy-cancel.ts and src/heavy-slots.ts are only read by the new guard.
+
+output:
+$ bun host/heavy-slot.ts run mutation --clean-env -- env "ZGW_MUTATION_SLICE=1/1" bun run test:mutation engine-source-monitor-session-env
+$ bun scripts/mutation-run.ts engine-source-monitor-session-env
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/engine-source-monitor-session-env.test.ts:
+MUTATION_CONTROL ms=2807 limit=180000 base=180000
+MUTATION_SEED seed=449021978 sample=6 candidates=6
+MUTANT {"id":"host/omo-check/source/senpi/monitor-session-env.patch#start-context-dropped#0#+\t\t\tspawned = await spawn(sessionSpawnContext(deps.ctx), {","file":"host/omo-check/source/senpi/monitor-session-env.patch","line":28,"operator":"start-context-dropped","killedBy":"a watch that comes back in the next engine gets the values of the session it belongs to now, not those of the one before: what bash gives and the restored watch lacks","verdict":"killed","ms":1995}
+(pass) engine source monitor-session-env sentinel 1/6 kills a seeded mutant of the session values of a command watch [2035.44ms]
+MUTANT {"id":"host/omo-check/source/senpi/monitor-session-env.patch#session-values-dropped#0#+\tconst envOverrides: Record<string, string> = { ...sessionEnvOverrides(ctx, execCtx), [MONITOR_ENV_ID]: monitorId };","file":"host/omo-check/source/senpi/monitor-session-env.patch","line":81,"operator":"session-values-dropped","killedBy":"a command watch gets every session value bash gives, from the same source, and none of the host's old session: what bash gives and the watch lacks","verdict":"killed","ms":1590}
+(pass) engine source monitor-session-env sentinel 2/6 kills a seeded mutant of the session values of a command watch [1631.10ms]
+MUTANT {"id":"host/omo-check/source/senpi/monitor-session-env.patch#session-values-dropped#0#+\t\t...sessionEnvOverrides(deps.ctx),","file":"host/omo-check/source/senpi/monitor-session-env.patch","line":19,"operator":"session-values-dropped","killedBy":"a watch that comes back in the next engine gets the values of the session it belongs to now, not those of the one before: Expected values to be strictly deep-equal:","verdict":"killed","ms":2030}
+(pass) engine source monitor-session-env sentinel 3/6 kills a seeded mutant of the session values of a command watch [2077.25ms]
+MUTANT {"id":"host/omo-check/source/senpi/monitor-session-env.patch#call-context-ignored#0#+\tconst envOverrides: Record<string, string> = { ...sessionEnvOverrides(ctx, execCtx), [MONITOR_ENV_ID]: monitorId };","file":"host/omo-check/source/senpi/monitor-session-env.patch","line":81,"operator":"call-context-ignored","killedBy":"a command watch gets every session value bash gives, from the same source, and none of the host's old session: what bash gives and the watch lacks","verdict":"killed","ms":1634}
+(pass) engine source monitor-session-env sentinel 4/6 kills a seeded mutant of the session values of a command watch [1688.19ms]
+MUTANT {"id":"host/omo-check/source/senpi/monitor-session-env.patch#start-context-dropped#0#+\tconst { id, runtime } = await spawnCommandSession(sessionSpawnContext(ctx), {","file":"host/omo-check/source/senpi/monitor-session-env.patch","line":87,"operator":"start-context-dropped","killedBy":"a command watch gets every session value bash gives, from the same source, and none of the host's old session: what bash gives and the watch lacks","verdict":"killed","ms":1711}
+(pass) engine source monitor-session-env sentinel 5/6 kills a seeded mutant of the session values of a command watch [1760.98ms]
+MUTANT {"id":"host/omo-check/source/senpi/monitor-session-env.patch#not-shared#0#+export function sessionSpawnContext(ctx: TerminalToolContext): TerminalToolContext {","file":"host/omo-check/source/senpi/monitor-session-env.patch","line":51,"operator":"not-shared","killedBy":"load: Export named 'sessionSpawnContext' not found in module '/private/tmp/zgw-mutant-run-8Fc6F1/zgw-engine-source-61036-QdwkFn/packages/coding-agent/src/core/extensions/builtin/terminal/tools/bash.ts'.","verdict":"killed","ms":1296}
+(pass) engine source monitor-session-env sentinel 6/6 kills a seeded mutant of the session values of a command watch [1336.79ms]
+MUTATION_RESULT seed=449021978 killed=6/6
+
+ 6 pass
+ 0 fail
+ 6 expect() calls
+Ran 6 tests across 1 file. [13.93s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=14
+EXIT 0
+
+
+## Earlier runs, kept for the record
+
+### Run A: default sample, seed 970315486: 4 of 6 candidates sampled, 4/4 killed (candidates 1, 2, 3, 6 above)
+$ bun host/heavy-slot.ts run mutation --clean-env -- bun run test:mutation engine-source-monitor-session-env
+$ bun scripts/mutation-run.ts engine-source-monitor-session-env
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/engine-source-monitor-session-env.test.ts:
+MUTATION_CONTROL ms=3330 limit=180000 base=180000
+MUTATION_SEED seed=970315486 sample=4 candidates=6
+MUTANT {"id":"host/omo-check/source/senpi/monitor-session-env.patch#session-values-dropped#0#+\tconst envOverrides: Record<string, string> = { ...sessionEnvOverrides(ctx, execCtx), [MONITOR_ENV_ID]: monitorId };","file":"host/omo-check/source/senpi/monitor-session-env.patch","line":81,"operator":"session-values-dropped","killedBy":"a command watch gets every session value bash gives, from the same source, and none of the host's old session: what bash gives and the watch lacks","verdict":"killed","ms":1645}
+(pass) engine source monitor-session-env sentinel 1/4 kills a seeded mutant of the session values of a command watch [1688.29ms]
+MUTANT {"id":"host/omo-check/source/senpi/monitor-session-env.patch#call-context-ignored#0#+\tconst envOverrides: Record<string, string> = { ...sessionEnvOverrides(ctx, execCtx), [MONITOR_ENV_ID]: monitorId };","file":"host/omo-check/source/senpi/monitor-session-env.patch","line":81,"operator":"call-context-ignored","killedBy":"a command watch gets every session value bash gives, from the same source, and none of the host's old session: what bash gives and the watch lacks","verdict":"killed","ms":1645}
+(pass) engine source monitor-session-env sentinel 2/4 kills a seeded mutant of the session values of a command watch [1683.56ms]
+MUTANT {"id":"host/omo-check/source/senpi/monitor-session-env.patch#not-shared#0#+export function sessionSpawnContext(ctx: TerminalToolContext): TerminalToolContext {","file":"host/omo-check/source/senpi/monitor-session-env.patch","line":51,"operator":"not-shared","killedBy":"load: Export named 'sessionSpawnContext' not found in module '/private/tmp/zgw-mutant-run-NHKWYP/zgw-engine-source-7396-TqBKM8/packages/coding-agent/src/core/extensions/builtin/terminal/tools/bash.ts'.","verdict":"killed","ms":1191}
+(pass) engine source monitor-session-env sentinel 3/4 kills a seeded mutant of the session values of a command watch [1230.07ms]
+MUTANT {"id":"host/omo-check/source/senpi/monitor-session-env.patch#start-context-dropped#0#+\t\t\tspawned = await spawn(sessionSpawnContext(deps.ctx), {","file":"host/omo-check/source/senpi/monitor-session-env.patch","line":28,"operator":"start-context-dropped","killedBy":"a watch that comes back in the next engine gets the values of the session it belongs to now, not those of the one before: what bash gives and the restored watch lacks","verdict":"killed","ms":2095}
+(pass) engine source monitor-session-env sentinel 4/4 kills a seeded mutant of the session values of a command watch [2138.65ms]
+MUTATION_RESULT seed=970315486 killed=4/4
+
+ 4 pass
+ 0 fail
+ 4 expect() calls
+Ran 4 tests across 1 file. [10.38s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=11
+EXIT 0
+
+
+### Run B: full sweep, seed 1630313734: the unmutated control failed (no mutant ran)
+The first guard waited out its 20 s limit for monitor.env. The guards then waited with a folder watch (fs.watch); cause (presumed,
+not proven): a file written between the watch call and the start of its event stream is never reported. fseventsd was not
+restarted (same pid since 2026-12-23). The guards now wait on a named pipe each command writes to (exact signal, same 20 s limit),
+and a timeout lists the folder. The guard file was rerun after that change (after.txt, run 4) before the final sweep.
+$ bun host/heavy-slot.ts run mutation --clean-env -- env "ZGW_MUTATION_SLICE=1/1" bun run test:mutation engine-source-monitor-session-env
+$ bun scripts/mutation-run.ts engine-source-monitor-session-env
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/engine-source-monitor-session-env.test.ts:
+430 | 	const key = limitKey(spec);
+431 | 	calibrated.delete(key);
+432 | 	const fixed = Number(process.env.ZGW_MUTATION_MUTANT_MS) > 0;
+433 | 	const baseMs = mutantLimitMs(spec);
+434 | 	const control = await run({ ...mutant, id: `control-${mutant.file}`, after: mutant.before });
+435 | 	if (control.killedBy !== null) throw new Error(`mutation_control_killed: ${control.killedBy}`);
+                                                ^
+error: mutation_control_killed: a command watch gets every session value bash gives, from the same source, and none of the host's old session: engine_source_monitor_env_missing
+      at runControl (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-771/test/fixtures/mutation.ts:435:43)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-771/test/mutation/engine-source-monitor-session-env.test.ts:26:8)
+(fail) (unnamed) [22321.39ms]
+MUTATION_RESULT seed=1630313734 killed=0/0
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [22.42s]
+MUTATION_FILE_FAILED file=engine-source-monitor-session-env.test.ts seed=unknown
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=23
+error: script "test:mutation" exited with code 1
+error: script "heavy" exited with code 1
+EXIT 1

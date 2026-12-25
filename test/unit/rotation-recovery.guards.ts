@@ -190,7 +190,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(t.hub.rotationStatus().main?.closeRecovery?.attempts, 1);
 		});
 	} },
-	{ name: "monitors-do-not-block-but-other-wake-owners-still-block", run: (m) => {
+	{ name: "monitors-do-not-block-but-other-wake-owners-still-block", run: async (m) => {
 		let start: ((event: unknown, ctx: import("../../host/omo-bridge/continuity-control.ts").ContinuityContext) => void) | undefined;
 		let wake: ((data: unknown) => void) | undefined;
 		const rpc = new Map<string, () => unknown>();
@@ -207,10 +207,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		wake({ source: "terminal-monitors", activeCount: 2 });
 		for (const name of ["zgw.continuity_readiness", "zgw.continuity_readiness_forced"]) {
 			const ready = rpc.get(name); ok(ready);
-			deepStrictEqual(ready(), { version: 1, status: "ready", reason: null, sessionId: "old", sessionPath: "/old.jsonl" });
+			// Work 0d5f1d7d: the durable readiness awaits its session reads.
+			deepStrictEqual(await ready(), { version: 1, status: "ready", reason: null, sessionId: "old", sessionPath: "/old.jsonl" });
 			for (const source of ["senpi-task", "senpi-codemode", "terminal-background-sessions", "ask-user", "future-owner"]) {
 				wake({ source, activeCount: 1 });
-				strictEqual((ready() as { reason: string }).reason, "native_wake_ownership");
+				strictEqual((await ready() as { reason: string }).reason, "native_wake_ownership");
 				wake({ source, activeCount: 0 });
 			}
 		}

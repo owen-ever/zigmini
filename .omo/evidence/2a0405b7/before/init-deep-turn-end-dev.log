@@ -1,0 +1,31 @@
+Code: dev a12e735cc, without any change of this work.
+$ bun host/heavy-slot.ts run test --clean-env -- bash "~/Documents/zigmini-output/2a0405b7-keep/initdeep.sh" "~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-initdeep" "12"
+answered during the turn round 1: (fail) ZGW_INIT_DEEP_WORK_DONE ran accepted error: inbox_socket_closed:1000
+error: inbox_socket_closed:1000
+answered during the turn round 2: (fail) ZGW_INIT_DEEP_WORK_DONE ran accepted error: inbox_socket_closed:1000
+answered during the turn round 3: (fail) ZGW_INIT_DEEP_WORK_DONE ran accepted error: inbox_socket_closed:1000
+as it is round 1: (pass) ZGW_INIT_DEEP_WORK_DONE blocked accepted 
+as it is round 2: (fail) ZGW_INIT_DEEP_WORK_DONE blocked accepted ZGW_INIT_DEEP_WORK_DONE ran accepted error: expect(received).toContain(expected)
+as it is round 3: (pass) ZGW_INIT_DEEP_WORK_DONE blocked accepted 
+as it is round 4: (pass) ZGW_INIT_DEEP_WORK_DONE blocked accepted 
+as it is round 5: (fail) ZGW_INIT_DEEP_WORK_DONE blocked accepted ZGW_INIT_DEEP_WORK_DONE ran accepted error: expect(received).toContain(expected)
+as it is round 6: (pass) ZGW_INIT_DEEP_WORK_DONE blocked accepted 
+as it is round 7: (pass) ZGW_INIT_DEEP_WORK_DONE blocked accepted 
+as it is round 8: (pass) ZGW_INIT_DEEP_WORK_DONE blocked accepted 
+as it is round 9: (pass) ZGW_INIT_DEEP_WORK_DONE blocked accepted 
+as it is round 10: (pass) ZGW_INIT_DEEP_WORK_DONE blocked accepted 
+as it is round 11: (pass) ZGW_INIT_DEEP_WORK_DONE blocked accepted 
+as it is round 12: (pass) ZGW_INIT_DEEP_WORK_DONE blocked accepted 
+answered after the turn round 1: (pass) ZGW_INIT_DEEP_WORK_DONE blocked accepted 
+answered after the turn round 2: (pass) ZGW_INIT_DEEP_WORK_DONE blocked accepted 
+answered after the turn round 3: (pass) ZGW_INIT_DEEP_WORK_DONE blocked accepted 
+answered after the turn round 4: (pass) ZGW_INIT_DEEP_WORK_DONE blocked accepted 
+answered after the turn round 5: (pass) ZGW_INIT_DEEP_WORK_DONE blocked accepted 
+answered after the turn round 6: (pass) ZGW_INIT_DEEP_WORK_DONE blocked accepted 
+answered after the turn round 7: (pass) ZGW_INIT_DEEP_WORK_DONE blocked accepted 
+answered after the turn round 8: (pass) ZGW_INIT_DEEP_WORK_DONE blocked accepted 
+answered after the turn round 9: (pass) ZGW_INIT_DEEP_WORK_DONE blocked accepted 
+answered after the turn round 10: (pass) ZGW_INIT_DEEP_WORK_DONE blocked accepted 
+answered after the turn round 11: (pass) ZGW_INIT_DEEP_WORK_DONE blocked accepted 
+answered after the turn round 12: (pass) ZGW_INIT_DEEP_WORK_DONE blocked accepted 
+EXIT 0

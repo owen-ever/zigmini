@@ -102,6 +102,11 @@ async function runFiles(files: readonly string[]): Promise<{ code: number; outco
 		process.env.ZGW_OMO_BIN = await buildContractEngine();
 		console.log(`MUTATION_RUN contract engine ${process.env.ZGW_OMO_BIN.replace(process.env.HOME ?? "\u0000", "~")}`);
 	}
+	// Work 0d5f1d7d: these files run the engine's own source, which they do not fetch themselves (test/fixtures/engine-source-checkout.ts).
+	if (files.some((file) => file.startsWith("engine-source-"))) {
+		const { prepareEngineSource } = await import("../test/fixtures/engine-source-checkout.ts");
+		process.env.ZGW_ENGINE_SOURCE = await prepareEngineSource();
+	}
 	const started = performance.now();
 	const deadline = started + TOTAL_S * 1000;
 	const counts = { passed: 0, failed: 0, timedOut: 0, notRun: 0 };

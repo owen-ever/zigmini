@@ -1,0 +1,186 @@
+{
+  "seed": 1013221038,
+  "candidates": 71,
+  "results": [
+    {
+      "id": "src/agent-request-rules.ts#equality-flip#0#if (this.turn === undefined || event.streamKind !== \"main\") return event.payload;",
+      "file": "src/agent-request-rules.ts",
+      "line": 54,
+      "operator": "equality-flip",
+      "before": "\t\tif (this.turn === undefined || event.streamKind !== \"main\") return event.payload;",
+      "after": "\t\tif (this.turn !== undefined || event.streamKind !== \"main\") return event.payload;",
+      "killedBy": "a turn whose instructions were never made is refused by the engine's error name: Cannot destructure property 'text' from null or undefined value",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/agent-request-rules.ts#statement-deletion#0#if (!Array.isArray(message.content)) return message;",
+      "file": "src/agent-request-rules.ts",
+      "line": 84,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\t\tif (!Array.isArray(message.content)) return message;",
+      "after": "",
+      "killedBy": "unknown payload shapes remain unchanged at the provider boundary: null is not an object (evaluating 'message.content.some')",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/agent-request-rules.ts#statement-deletion#0#if (!record(payload)) return payload;",
+      "file": "src/agent-request-rules.ts",
+      "line": 68,
+      "operator": "statement-deletion",
+      "before": "\tif (!record(payload)) return payload;",
+      "after": "",
+      "killedBy": "unknown payload shapes remain unchanged at the provider boundary: null is not an object (evaluating 'payload.instructions')",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/agent-request-rules.ts#equality-flip#0#if (system.type === \"custom\" && strings(system.prompt)) {",
+      "file": "src/agent-request-rules.ts",
+      "line": 112,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (system.type === \"custom\" && strings(system.prompt)) {",
+      "after": "\t\t\tif (system.type !== \"custom\" && strings(system.prompt)) {",
+      "killedBy": "unknown payload shapes remain unchanged at the provider boundary: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/agent-request-rules.ts#statement-deletion#0#return appendToSystemPrompt(event, `<${REQUEST_RULES_TAG}>\\n${rules}\\n</${REQUEST_RULES_TAG}>`);",
+      "file": "src/agent-request-rules.ts",
+      "line": 29,
+      "operator": "statement-deletion",
+      "before": "\treturn appendToSystemPrompt(event, `<${REQUEST_RULES_TAG}>\\n${rules}\\n</${REQUEST_RULES_TAG}>`);",
+      "after": "",
+      "killedBy": "auxiliary and unclassified requests preserve the original payload: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/agent-request-rules.ts#logical-flip#0#if (this.turn === undefined || event.streamKind !== \"main\") return event.payload;",
+      "file": "src/agent-request-rules.ts",
+      "line": 54,
+      "operator": "logical-flip",
+      "before": "\t\tif (this.turn === undefined || event.streamKind !== \"main\") return event.payload;",
+      "after": "\t\tif (this.turn === undefined && event.streamKind !== \"main\") return event.payload;",
+      "killedBy": "a turn whose instructions were never made is refused by the engine's error name: Cannot destructure property 'text' from null or undefined value",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/agent-request-rules.ts#negation-removal#0#if (!Array.isArray(message.content)) return message;",
+      "file": "src/agent-request-rules.ts",
+      "line": 84,
+      "operator": "negation-removal",
+      "before": "\t\t\t\t\tif (!Array.isArray(message.content)) return message;",
+      "after": "\t\t\t\t\tif (Array.isArray(message.content)) return message;",
+      "killedBy": "block-based instruction payloads get one added block without touching cache controls: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/agent-request-rules.ts#statement-deletion#0#if (payload !== event.payload) return payload;",
+      "file": "src/agent-request-rules.ts",
+      "line": 59,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (payload !== event.payload) return payload;",
+      "after": "",
+      "killedBy": "a turn that lost its instructions on the way gets them back, or is refused: zgw_instructions_missing",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/agent-request-rules.ts#statement-deletion#0#return present ? payload : { ...payload, system: [...payload.system, { type: \"text\", text: block }] };",
+      "file": "src/agent-request-rules.ts",
+      "line": 93,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn present ? payload : { ...payload, system: [...payload.system, { type: \"text\", text: block }] };",
+      "after": "",
+      "killedBy": "block-based instruction payloads get one added block without touching cache controls: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/agent-request-rules.ts#statement-deletion#0#return { ...payload, systemPrompt: { ...system, prompt: append(system.prompt), snapshot: false } };",
+      "file": "src/agent-request-rules.ts",
+      "line": 110,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\treturn { ...payload, systemPrompt: { ...system, prompt: append(system.prompt), snapshot: false } };",
+      "after": "",
+      "killedBy": "Claude custom instructions remain stable but are not snapshotted: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/agent-request-rules.ts#negation-removal#0#if (index !== at || !record(message)) return message;",
+      "file": "src/agent-request-rules.ts",
+      "line": 82,
+      "operator": "negation-removal",
+      "before": "\t\t\t\t\tif (index !== at || !record(message)) return message;",
+      "after": "\t\t\t\t\tif (index !== at || record(message)) return message;",
+      "killedBy": "chat completion replaces only the instruction entry and preserves user history: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/agent-request-rules.ts#equality-flip#0#const present = message.content.some((part) => record(part) && part.type === \"text\" && part.text === block);",
+      "file": "src/agent-request-rules.ts",
+      "line": 85,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tconst present = message.content.some((part) => record(part) && part.type === \"text\" && part.text === block);",
+      "after": "\t\t\t\t\tconst present = message.content.some((part) => record(part) && part.type !== \"text\" && part.text === block);",
+      "killedBy": "block-based instruction payloads get one added block without touching cache controls: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/agent-request-rules.ts#equality-flip#1#const present = payload.system.some((part) => record(part) && part.type === \"text\" && part.text === block);",
+      "file": "src/agent-request-rules.ts",
+      "line": 92,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst present = payload.system.some((part) => record(part) && part.type === \"text\" && part.text === block);",
+      "after": "\t\t\tconst present = payload.system.some((part) => record(part) && part.type === \"text\" && part.text !== block);",
+      "killedBy": "block-based instruction payloads get one added block without touching cache controls: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/agent-request-rules.ts#statement-deletion#0#return (text) => { turn.text = text; };",
+      "file": "src/agent-request-rules.ts",
+      "line": 50,
+      "operator": "statement-deletion",
+      "before": "\t\treturn (text) => { turn.text = text; };",
+      "after": "",
+      "killedBy": "a turn whose instructions were never made is refused by the engine's error name: made is not a function. (In 'made(TURN)', 'made' is undefined)",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/agent-request-rules.ts#equality-flip#0#return { ...payload, instructions: append(typeof payload.instructions === \"string\" ? payload.instructions : \"\") };",
+      "file": "src/agent-request-rules.ts",
+      "line": 74,
+      "operator": "equality-flip",
+      "before": "\t\t\treturn { ...payload, instructions: append(typeof payload.instructions === \"string\" ? payload.instructions : \"\") };",
+      "after": "\t\t\treturn { ...payload, instructions: append(typeof payload.instructions !== \"string\" ? payload.instructions : \"\") };",
+      "killedBy": "responses requests preserve the prefix and never accumulate on repeated hooks: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/agent-request-rules.ts#equality-flip#0#if (text !== undefined) {",
+      "file": "src/agent-request-rules.ts",
+      "line": 56,
+      "operator": "equality-flip",
+      "before": "\t\tif (text !== undefined) {",
+      "after": "\t\tif (text === undefined) {",
+      "killedBy": "a turn whose instructions were never made is refused by the engine's error name: Missing expected exception (ProviderRequestRefusedError).",
+      "verdict": "killed",
+      "ms": 51
+    }
+  ],
+  "survivors": [],
+  "excluded": {
+    "src/agent-request-rules.ts#statement-deletion#0#return payload;": "The final Claude case return falls through to the default branch, which returns the same payload without side effects."
+  }
+}

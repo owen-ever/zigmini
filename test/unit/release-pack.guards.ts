@@ -18,7 +18,7 @@ export type ReleasePack = typeof import("../../scripts/release-pack.ts");
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	"export function treeProblems", "export function npmUser", "export function nameStatus", "export function gradleVersion",
 	"export function noticeProblems", "export function parsePackResult", "export function packProblems", "export function tarballFileSha",
-	"export function releasePack", "export function defaultDeps",
+	"export function releasePack", "export function defaultDeps", "export function engineAddressProblems",
 ].map((anchor) => ({ file: PACK_FILE, anchor }));
 
 const VERSION = "1.2.3-beta.4";
@@ -83,6 +83,10 @@ export interface FlowOptions {
 	readonly tarballSecrets?: number;
 	readonly packFails?: "dry-run" | "pack";
 	readonly privateList?: string | null;
+	/** The repository has an engine pin, as the real one. */
+	readonly engine?: boolean;
+	/** The answer of the check that both addresses give the engine. */
+	readonly addresses?: { code: number; stdout: string; stderr: string };
 }
 
 export interface Flow {
@@ -101,7 +105,9 @@ export function runFlow(mod: ReleasePack, root: string, options: FlowOptions = {
 	const real = mod.defaultDeps(root);
 	const code = mod.releasePack({
 		...real,
+		...(options.engine === true ? { engineFiles: () => [] } : {}),
 		exec: (cmd, cwd) => {
+			if (cmd[1] === "scripts/engine-pack.ts" && cmd[2] === "--check-addresses") return options.addresses ?? { code: 0, stdout: "", stderr: "" };
 			if (cmd[0] === "npm" && cmd[1] === "whoami") return options.whoami ?? NOT_LOGGED_IN;
 			if (cmd[0] === "npm" && cmd[1] === "view") return options.view ?? NAME_FREE;
 			if (cmd[0] === "npm" && cmd[1] === "pack" && options.packFails === (cmd.includes("--dry-run") ? "dry-run" : "pack")) {
@@ -379,6 +385,22 @@ export const GUARDS: readonly Guard<ReleasePack>[] = [
 			withRepo({ files: { "android/app/build.gradle.kts": "android {}\n" } }, (root) => stoppedBeforeBuild(runFlow(mod, root), root, "gradle_version_unreadable"));
 			withRepo({ notice: { version: 1, sha256: "0".repeat(64), text: NOTICE.text } }, (root) => stoppedBeforeBuild(runFlow(mod, root), root, "permission_notice_sha256"));
 			withRepo({}, (root) => stoppedBeforeBuild(runFlow(mod, root, { privateList: null }), root, "private_list_missing"));
+		},
+	},
+	{
+		// Work 0d5f1d7d: from OMO 5.1.188 on the package carries only the pin of the engine; the engine itself comes from an address in it.
+		name: "an engine pin without a download address stops before the APK build; one with an address or with patches does not",
+		run: (mod) => {
+			const engine = (manifest: object) => ({ files: { "src/engine/compat.json": JSON.stringify({ omo: "9.9.9" }), "host/omo-check/patches/omo-9.9.9-gateway-port.manifest.json": JSON.stringify(manifest) } });
+			const built = (urls: readonly string[]) => engine({ revision: 1, artifact: { sha256: "a".repeat(64), size: 1, urls } });
+			const patched = engine({ revision: 1, patchRoot: "node_modules", patches: ["one.patch"], files: [{ path: "node_modules/a.js", originalSha256: "a".repeat(64), patchedSha256: "b".repeat(64) }] });
+			withRepo(built([]), (root) => stoppedBeforeBuild(runFlow(mod, root, { engine: true }), root, "engine_address_missing"));
+			for (const repo of [built(["https://engine.example/engine.tar.gz"]), patched]) withRepo(repo, (root) => deepStrictEqual(mod.engineAddressProblems(root), []));
+			withRepo(built(["https://engine.example/engine.tar.gz"]), (root) => {
+				const flow = runFlow(mod, root, { engine: true, addresses: { code: 1, stdout: "", stderr: "engine-pack: first (address 1)\nengine-pack: second (address 2)\n" } });
+				stoppedBeforeBuild(flow, root, "engine_address_failed: first (address 1)");
+				stoppedBeforeBuild(flow, root, "engine_address_failed: second (address 2)");
+			});
 		},
 	},
 	{

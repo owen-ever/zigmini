@@ -1,3 +1,4 @@
+import { localRequest } from "../local-request.ts";
 import type { QRCodeFactory } from "../../web/vendor/qrcode.js";
 import { type FirewallDeps, firewallStep } from "./firewall.ts";
 import { type Language, message } from "./messages.ts";
@@ -48,9 +49,9 @@ export interface PairDeps {
 export async function mintEnrollment(fetchFn: FetchLike, webPort: number): Promise<Enrollment> {
 	let res: Awaited<ReturnType<FetchLike>>;
 	try {
-		res = await fetchFn(`http://127.0.0.1:${webPort}/api/enroll/tokens`, {
+		res = await localRequest(`http://127.0.0.1:${webPort}/api/enroll/tokens`, {
 			method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ createdBy: PAIR_CREATED_BY }),
-		});
+		}, fetchFn);
 	} catch {
 		throw new PairError("gateway_down");
 	}
@@ -116,7 +117,7 @@ export interface ApkLink {
 export async function mintApkLink(fetchFn: FetchLike, webPort: number): Promise<ApkLink> {
 	let res: Awaited<ReturnType<FetchLike>>;
 	try {
-		res = await fetchFn(`http://127.0.0.1:${webPort}/api/app/download-link`, { method: "POST" });
+		res = await localRequest(`http://127.0.0.1:${webPort}/api/app/download-link`, { method: "POST" }, fetchFn);
 	} catch {
 		throw new PairError("gateway_down");
 	}

@@ -1,0 +1,98 @@
+{
+  "target": "bugs 92 and 101 work reconnect",
+  "seed": 107803497,
+  "candidates": 8,
+  "excluded": {},
+  "ms": 2491,
+  "results": [
+    {
+      "id": "src/work.ts#negation-removal#0#if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;",
+      "file": "src/work.ts",
+      "line": 1479,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;",
+      "after": "\t\t\t\tif ((error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;",
+      "killedBy": "required decision completion stays deferred while bare question is skipped: required_decisions_pending",
+      "verdict": "killed",
+      "ms": 282
+    },
+    {
+      "id": "src/work.ts#refusal-code-change#0#\"question_without_decision\", \"unresolved_work_commands\", \"invalid_replacement_details\",",
+      "file": "src/work.ts",
+      "line": 208,
+      "operator": "refusal-code-change",
+      "before": "\t\"question_without_decision\", \"unresolved_work_commands\", \"invalid_replacement_details\",",
+      "after": "\t\"question_without_decision\", \"unhandled_work_commands\", \"invalid_replacement_details\",",
+      "killedBy": "rejected completion advances recovery cursor and later reports still apply: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 218
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#try { if (!settled(work)) await this.recover(work.id, generation); }",
+      "file": "src/work.ts",
+      "line": 1711,
+      "operator": "negation-removal",
+      "before": "\t\t\ttry { if (!settled(work)) await this.recover(work.id, generation); }",
+      "after": "\t\t\ttry { if (settled(work)) await this.recover(work.id, generation); }",
+      "killedBy": "reconnect skips fifty finished works and recovers the running work: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 163
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;",
+      "file": "src/work.ts",
+      "line": 1479,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;",
+      "after": "\t\t\t\tif (!(error instanceof WorkStoreError) || error.code === \"required_decisions_pending\") throw error;",
+      "killedBy": "unexpected report errors still stop recovery without moving cursor: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 235
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;",
+      "file": "src/work.ts",
+      "line": 1479,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tif (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;",
+      "after": "",
+      "killedBy": "unexpected report errors still stop recovery without moving cursor: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 244
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;",
+      "file": "src/work.ts",
+      "line": 1479,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;",
+      "after": "\t\t\t\tif (!(error instanceof WorkStoreError) && error.code !== \"required_decisions_pending\") throw error;",
+      "killedBy": "unexpected report errors still stop recovery without moving cursor: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 227
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#const settled = (work: WorkItem) => TERMINAL_WORK.has(work.status) && this.store.unsettledWorkCommands(work.id).length === 0;",
+      "file": "src/work.ts",
+      "line": 1708,
+      "operator": "equality-flip",
+      "before": "\t\tconst settled = (work: WorkItem) => TERMINAL_WORK.has(work.status) && this.store.unsettledWorkCommands(work.id).length === 0;",
+      "after": "\t\tconst settled = (work: WorkItem) => TERMINAL_WORK.has(work.status) && this.store.unsettledWorkCommands(work.id).length !== 0;",
+      "killedBy": "finished work with any undelivered command is still reconciled: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 174
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#const settled = (work: WorkItem) => TERMINAL_WORK.has(work.status) && this.store.unsettledWorkCommands(work.id).length === 0;",
+      "file": "src/work.ts",
+      "line": 1708,
+      "operator": "logical-flip",
+      "before": "\t\tconst settled = (work: WorkItem) => TERMINAL_WORK.has(work.status) && this.store.unsettledWorkCommands(work.id).length === 0;",
+      "after": "\t\tconst settled = (work: WorkItem) => TERMINAL_WORK.has(work.status) || this.store.unsettledWorkCommands(work.id).length === 0;",
+      "killedBy": "reconnect skips fifty finished works and recovers the running work: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 151
+    }
+  ],
+  "survivors": []
+}

@@ -1,5 +1,7 @@
 import { mkdirSync, readFileSync, watch, type FSWatcher } from "node:fs";
 import { join } from "node:path";
+import { localRequest } from "../../src/local-request.ts";
+import { gatewayUrl } from "../../src/runtime/gateway-url.ts";
 import { runtimeHome, runtimePaths } from "../../src/runtime/paths.ts";
 import {
 	bypassReason, commitPlans, commitTarget, evalBypassReason, guardCard, guardDirs, GUARD_ENV_MEMORY, GuardState, inGuardDirs, inMemoryStore,
@@ -12,7 +14,8 @@ type Entry = { readonly id: string; readonly type: string; readonly customType?:
 type Text = { readonly type: string; readonly text?: string };
 type Context = {
 	readonly cwd?: string;
-	readonly sessionManager: { getSessionFile(): string | undefined; getEntries(): Entry[] };
+	// Engine 5.1.188 reads entries asynchronously, 5.1.79 synchronously (work 0d5f1d7d): every read is awaited.
+	readonly sessionManager: { getSessionFile(): string | undefined; getEntries(): Entry[] | Promise<Entry[]> };
 	readonly ui: { select(title: string, options: string[], opts?: { toolCallId?: string }): Promise<string | undefined> };
 };
 type ToolCall = { readonly toolName: string; readonly toolCallId: string; readonly input: Record<string, unknown> };
@@ -70,20 +73,25 @@ export default function gitGuard(pi: ExtensionApi): void {
 
 	const notifyMain = async (ctx: Context, denial: GuardDenial, summary: string) => {
 		const sourceSessionPath = ctx.sessionManager.getSessionFile();
-		const command = latestCommand(ctx.sessionManager.getEntries(), workId as string);
+		const command = latestCommand(await ctx.sessionManager.getEntries(), workId as string);
 		if (!sourceSessionPath || command === null) return;
 		const reportId = JSON.stringify([sourceSessionPath, `git-guard:${denial.key}:${denial.at}`]);
 		const data = { report_id: reportId, work_id: workId, command_id: command.command_id, kind: "progress", command_seq: command.command_seq, summary, details: summary };
 		pi.appendEntry("zgw.work_report", data);
-		const entry = ctx.sessionManager.getEntries().find((e) => e.type === "custom" && e.customType === "zgw.work_report" &&
+		const entry = (await ctx.sessionManager.getEntries()).find((e) => e.type === "custom" && e.customType === "zgw.work_report" &&
 			typeof e.data === "object" && e.data !== null && (e.data as Record<string, unknown>).report_id === reportId);
 		if (!entry) return;
-		const token = readFileSync(runtimePaths().omoTokenFile, "utf8").trim();
-		await fetch(new URL("/internal/work", process.env.ZGW_WORK_URL ?? `http://127.0.0.1:${process.env.ZGW_PORT ?? "8700"}`), {
-			method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-			body: JSON.stringify({ operation: "report", requestKey: reportId, sourceSessionPath, payload: { work_id: workId, entry_id: entry.id, report: entry.data } }),
-			signal: AbortSignal.timeout(10_000),
-		}).catch((error: unknown) => { console.error(`git guard: main notice failed: ${error instanceof Error ? error.message : String(error)}`); });
+		// Nobody waits for this notice, so a missing token file or gateway address must not leave an unhandled rejection either.
+		try {
+			const token = readFileSync(runtimePaths().omoTokenFile, "utf8").trim();
+			await localRequest(new URL("/internal/work", gatewayUrl()), {
+				method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+				body: JSON.stringify({ operation: "report", requestKey: reportId, sourceSessionPath, payload: { work_id: workId, entry_id: entry.id, report: entry.data } }),
+				signal: AbortSignal.timeout(10_000),
+			});
+		} catch (error) {
+			console.error(`git guard: main notice failed: ${error instanceof Error ? error.message : String(error)}`);
+		}
 	};
 
 	/**

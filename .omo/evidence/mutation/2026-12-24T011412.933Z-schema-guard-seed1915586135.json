@@ -1,0 +1,193 @@
+{
+  "target": "plan Todo 12 shared schema guard (src/engine/schema-guard.ts, src/cli/launchd.ts start path)",
+  "seed": 1915586135,
+  "count": 16,
+  "candidates": 159,
+  "excluded": {
+    "src/engine/schema-guard.ts#boolean-flip#1#rmSync(dir, { recursive: true, force: true });": "dir was just created by mkdtempSync and nothing else removes it, so force never changes the result",
+    "src/engine/schema-guard.ts#number-shift#0#const [coreA = \"\", preA] = a.split(\"-\", 2);": "split with limit 3 only adds a third element that the two-element destructuring never reads",
+    "src/engine/schema-guard.ts#number-shift#0#const [coreB = \"\", preB] = b.split(\"-\", 2);": "split with limit 3 only adds a third element that the two-element destructuring never reads",
+    "src/engine/schema-guard.ts#statement-deletion#0#if (preA === undefined) return 1;": "without it a release still returns 1: preB is then a string and undefined < string is false",
+    "src/engine/schema-guard.ts#relational-flip#0#return preA < preB ? -1 : 1;": "equal prereleases already returned 0 above, so < and <= agree on every value that reaches this line"
+  },
+  "ms": 2371,
+  "results": [
+    {
+      "id": "src/engine/schema-guard.ts#number-shift#1#return preA < preB ? -1 : 1;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 163,
+      "operator": "number-shift",
+      "before": "\treturn preA < preB ? -1 : 1;",
+      "after": "\treturn preA < preB ? -1 : 2;",
+      "killedBy": "versions compare by major, minor and patch, and a release beats its prerelease: 5.1.30-beta.2 vs 5.1.30-beta.1",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/engine/schema-guard.ts#number-shift#1#for (let i = 0; i < 3; i++) {",
+      "file": "src/engine/schema-guard.ts",
+      "line": 156,
+      "operator": "number-shift",
+      "before": "\tfor (let i = 0; i < 3; i++) {",
+      "after": "\tfor (let i = 0; i < 4; i++) {",
+      "killedBy": "versions compare by major, minor and patch, and a release beats its prerelease: 5.1.30.1 vs 5.1.30",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/engine/schema-guard.ts#equality-flip#0#const check = refuse && supportError !== null ? { ...compared, message: say(ENGINE_UNKNOWN, { reason: supportError }) } : compared;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 218,
+      "operator": "equality-flip",
+      "before": "\tconst check = refuse && supportError !== null ? { ...compared, message: say(ENGINE_UNKNOWN, { reason: supportError }) } : compared;",
+      "after": "\tconst check = refuse && supportError === null ? { ...compared, message: say(ENGINE_UNKNOWN, { reason: supportError }) } : compared;",
+      "killedBy": "enforce mode refuses a too-new store and records why in run/schema-guard.json (0600): Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/engine/schema-guard.ts#equality-flip#0#if (saved.state === \"unknown\") return say(ENGINE_UNKNOWN_REFUSAL, { engine: attempt.engine ?? \"current\", message: saved.message ?? \"\" });",
+      "file": "src/engine/schema-guard.ts",
+      "line": 253,
+      "operator": "equality-flip",
+      "before": "\tif (saved.state === \"unknown\") return say(ENGINE_UNKNOWN_REFUSAL, { engine: attempt.engine ?? \"current\", message: saved.message ?? \"\" });",
+      "after": "\tif (saved.state !== \"unknown\") return say(ENGINE_UNKNOWN_REFUSAL, { engine: attempt.engine ?? \"current\", message: saved.message ?? \"\" });",
+      "killedBy": "bug 724: enforce mode refuses an engine whose support cannot be read, and the record, health, notice and update name the cause: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "src/engine/schema-guard.ts#equality-flip#0#const engineUnknown = compared.state === \"unknown\" && supportError !== null && !input.override;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 216,
+      "operator": "equality-flip",
+      "before": "\tconst engineUnknown = compared.state === \"unknown\" && supportError !== null && !input.override;",
+      "after": "\tconst engineUnknown = compared.state !== \"unknown\" && supportError !== null && !input.override;",
+      "killedBy": "bug 724: enforce mode refuses an engine whose support cannot be read, and the record, health, notice and update name the cause: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "src/engine/schema-guard.ts#relational-flip#0#if (input.store.state !== \"ok\" || input.next <= input.store.version) return { confirm: false, lines: [] };",
+      "file": "src/engine/schema-guard.ts",
+      "line": 286,
+      "operator": "relational-flip",
+      "before": "\tif (input.store.state !== \"ok\" || input.next <= input.store.version) return { confirm: false, lines: [] };",
+      "after": "\tif (input.store.state !== \"ok\" || input.next < input.store.version) return { confirm: false, lines: [] };",
+      "killedBy": "an update that raises the shared schema needs confirmation and says whether the other OMO follows: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "src/engine/schema-guard.ts#literal-swap#0#return { key: saved.at, title: say(saved.state === \"unknown\" ? ENGINE_UNKNOWN_TITLE : NOTICE_TITLE), note: saved.message ?? \"\" };",
+      "file": "src/engine/schema-guard.ts",
+      "line": 268,
+      "operator": "literal-swap",
+      "before": "\treturn { key: saved.at, title: say(saved.state === \"unknown\" ? ENGINE_UNKNOWN_TITLE : NOTICE_TITLE), note: saved.message ?? \"\" };",
+      "after": "\treturn { key: saved.at, title: say(saved.state === \"live\" ? ENGINE_UNKNOWN_TITLE : NOTICE_TITLE), note: saved.message ?? \"\" };",
+      "killedBy": "bug 724: enforce mode refuses an engine whose support cannot be read, and the record, health, notice and update name the cause: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "src/engine/schema-guard.ts#relational-flip#0#return store.version <= supported || (supported >= FLOOR_SCHEMA && store.floor !== undefined && store.floor <= supported);",
+      "file": "src/engine/schema-guard.ts",
+      "line": 178,
+      "operator": "relational-flip",
+      "before": "\treturn store.version <= supported || (supported >= FLOOR_SCHEMA && store.floor !== undefined && store.floor <= supported);",
+      "after": "\treturn store.version < supported || (supported >= FLOOR_SCHEMA && store.floor !== undefined && store.floor <= supported);",
+      "killedBy": "check compares store and engine with the store-equals-engine boundary allowed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/engine/schema-guard.ts#negation-removal#0#if (!(Date.parse(saved.at) >= Date.parse(attempt.since))) return null;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 252,
+      "operator": "negation-removal",
+      "before": "\tif (!(Date.parse(saved.at) >= Date.parse(attempt.since))) return null;",
+      "after": "\tif ((Date.parse(saved.at) >= Date.parse(attempt.since))) return null;",
+      "killedBy": "bug 724: enforce mode refuses an engine whose support cannot be read, and the record, health, notice and update name the cause: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "src/engine/schema-guard.ts#statement-deletion#0#if (store.state !== \"ok\") return { state: \"unknown\", store: null, supported, globalVersion, message: null };",
+      "file": "src/engine/schema-guard.ts",
+      "line": 193,
+      "operator": "statement-deletion",
+      "before": "\tif (store.state !== \"ok\") return { state: \"unknown\", store: null, supported, globalVersion, message: null };",
+      "after": "",
+      "killedBy": "check compares store and engine with the store-equals-engine boundary allowed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/engine/schema-guard.ts#equality-flip#0#if (input.store.state !== \"ok\" || input.next <= input.store.version) return { confirm: false, lines: [] };",
+      "file": "src/engine/schema-guard.ts",
+      "line": 286,
+      "operator": "equality-flip",
+      "before": "\tif (input.store.state !== \"ok\" || input.next <= input.store.version) return { confirm: false, lines: [] };",
+      "after": "\tif (input.store.state === \"ok\" || input.next <= input.store.version) return { confirm: false, lines: [] };",
+      "killedBy": "an update that raises the shared schema needs confirmation and says whether the other OMO follows: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 103
+    },
+    {
+      "id": "src/engine/schema-guard.ts#boolean-flip#0#if (input.store.state !== \"ok\" || input.next <= input.store.version) return { confirm: false, lines: [] };",
+      "file": "src/engine/schema-guard.ts",
+      "line": 286,
+      "operator": "boolean-flip",
+      "before": "\tif (input.store.state !== \"ok\" || input.next <= input.store.version) return { confirm: false, lines: [] };",
+      "after": "\tif (input.store.state !== \"ok\" || input.next <= input.store.version) return { confirm: true, lines: [] };",
+      "killedBy": "an update that raises the shared schema needs confirmation and says whether the other OMO follows: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 103
+    },
+    {
+      "id": "src/engine/schema-guard.ts#equality-flip#0#if (saved === null || healthOmo(status, saved) !== SCHEMA_TOO_NEW || saved.at === sentAt) return null;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 267,
+      "operator": "equality-flip",
+      "before": "\tif (saved === null || healthOmo(status, saved) !== SCHEMA_TOO_NEW || saved.at === sentAt) return null;",
+      "after": "\tif (saved !== null || healthOmo(status, saved) !== SCHEMA_TOO_NEW || saved.at === sentAt) return null;",
+      "killedBy": "bug 724: enforce mode refuses an engine whose support cannot be read, and the record, health, notice and update name the cause: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "src/engine/schema-guard.ts#equality-flip#0#if (check.state === \"too_new\") {",
+      "file": "src/engine/schema-guard.ts",
+      "line": 225,
+      "operator": "equality-flip",
+      "before": "\tif (check.state === \"too_new\") {",
+      "after": "\tif (check.state !== \"too_new\") {",
+      "killedBy": "enforce mode refuses a too-new store and records why in run/schema-guard.json (0600): Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/engine/schema-guard.ts#return-change#0#return null;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 146,
+      "operator": "return-change",
+      "before": "\t\treturn null;",
+      "after": "\t\treturn \"context_changed\";",
+      "killedBy": "the global OMO version comes from the Bun global package.json and is null otherwise: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 84
+    },
+    {
+      "id": "src/engine/schema-guard.ts#logical-flip#0#return store.version <= supported || (supported >= FLOOR_SCHEMA && store.floor !== undefined && store.floor <= supported);",
+      "file": "src/engine/schema-guard.ts",
+      "line": 178,
+      "operator": "logical-flip",
+      "before": "\treturn store.version <= supported || (supported >= FLOOR_SCHEMA && store.floor !== undefined && store.floor <= supported);",
+      "after": "\treturn store.version <= supported && (supported >= FLOOR_SCHEMA && store.floor !== undefined && store.floor <= supported);",
+      "killedBy": "check compares store and engine with the store-equals-engine boundary allowed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    }
+  ],
+  "survivors": []
+}

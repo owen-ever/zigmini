@@ -1,0 +1,2406 @@
+{
+  "base": "a12e735cc15e7e70ac4b298cb8f181019c13dd13",
+  "changed": {
+    ".omo/evidence/owner-bugs-8e12c85f/767/repro.md": [
+      [
+        1,
+        9007199254740991
+      ]
+    ],
+    ".omo/evidence/owner-bugs-8e12c85f/README.md": [
+      [
+        1,
+        9
+      ]
+    ],
+    "CHANGELOG.md": [
+      [
+        7,
+        7
+      ]
+    ],
+    "android/app/src/main/kotlin/dev/zigmini/app/ui/WorkStatus.kt": [
+      [
+        160,
+        168
+      ],
+      [
+        624,
+        624
+      ],
+      [
+        628,
+        628
+      ],
+      [
+        746,
+        747
+      ]
+    ],
+    "android/app/src/test/kotlin/dev/zigmini/app/WorkStatusScreenTest.kt": [
+      [
+        70,
+        71
+      ],
+      [
+        848,
+        909
+      ]
+    ],
+    "android/core/src/main/kotlin/dev/zigmini/core/WorkStatus.kt": [
+      [
+        183,
+        188
+      ],
+      [
+        202,
+        202
+      ]
+    ],
+    "android/core/src/main/kotlin/dev/zigmini/core/strings/WorkStatusUiStrings.kt": [
+      [
+        17,
+        18
+      ]
+    ],
+    "android/core/src/test/kotlin/dev/zigmini/core/WorkStatusTest.kt": [
+      [
+        214,
+        214
+      ],
+      [
+        216,
+        216
+      ],
+      [
+        219,
+        219
+      ],
+      [
+        221,
+        221
+      ]
+    ],
+    "docs/manual.ko.md": [
+      [
+        361,
+        361
+      ]
+    ],
+    "docs/manual.md": [
+      [
+        365,
+        365
+      ]
+    ],
+    "docs/patch-notes-next.md": [
+      [
+        378,
+        380
+      ],
+      [
+        3850,
+        3890
+      ]
+    ],
+    "test/unit/work-state-line-web.guards.ts": [
+      [
+        1,
+        1
+      ],
+      [
+        6,
+        7
+      ],
+      [
+        22,
+        26
+      ],
+      [
+        40,
+        42
+      ],
+      [
+        45,
+        46
+      ],
+      [
+        51,
+        54
+      ],
+      [
+        58,
+        66
+      ],
+      [
+        83,
+        83
+      ],
+      [
+        85,
+        85
+      ],
+      [
+        121,
+        173
+      ]
+    ],
+    "web/DESIGN.md": [
+      [
+        73,
+        76
+      ]
+    ],
+    "web/i18n/workstatus.js": [
+      [
+        4,
+        4
+      ],
+      [
+        22,
+        22
+      ]
+    ],
+    "web/workstatus.d.ts": [
+      [
+        37,
+        40
+      ]
+    ],
+    "web/workstatus.js": [
+      [
+        46,
+        50
+      ],
+      [
+        182,
+        182
+      ],
+      [
+        307,
+        316
+      ],
+      [
+        344,
+        344
+      ]
+    ]
+  },
+  "files": 458,
+  "selected": [
+    {
+      "name": "accounts-api.test.ts",
+      "reasons": [
+        "targets unknown (test/unit/accounts-api.guards.ts:35 file, test/unit/accounts-api.guards.ts:35 file, test/unit/accounts-api.guards.ts:35 file, test/unit/accounts-api.guards.ts:35 file, test/unit/accounts-api.guards.ts:35 file, test/unit/accounts-api.guards.ts:35 file, test/unit/accounts-api.guards.ts:35 file, test/unit/accounts-api.guards.ts:35 file, test/unit/accounts-api.guards.ts:35 file, test/unit/accounts-api.guards.ts:35 file, test/unit/accounts-api.guards.ts:35 file, test/unit/accounts-api.guards.ts:35 file, test/unit/accounts-api.guards.ts:35 file, test/unit/accounts-api.guards.ts:35 file, test/unit/accounts-api.guards.ts:35 file, test/unit/accounts-api.guards.ts:35 file, test/unit/accounts-api.guards.ts:35 file, test/unit/accounts-api.guards.ts:35 file, test/unit/accounts-api.guards.ts:35 file, test/unit/accounts-api.guards.ts:35 file, test/unit/accounts-api.guards.ts:35 file, test/unit/accounts-api.guards.ts:35 file, test/unit/accounts-api.guards.ts:35 file, test/unit/accounts-api.guards.ts:35 file)"
+      ]
+    },
+    {
+      "name": "engine-source-account-hold-recheck.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/account-hold-recheck.guards.ts:193 file, test/engine-source/account-hold-recheck.guards.ts:194 file, test/engine-source/account-hold-recheck.guards.ts:195 file, test/engine-source/account-hold-recheck.guards.ts:196 file)"
+      ]
+    },
+    {
+      "name": "engine-source-agent-isolation-t02.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/agent-isolation-t02.guards.ts:521 file, test/engine-source/agent-isolation-t02.guards.ts:522 file, test/engine-source/agent-isolation-t02.guards.ts:523 file, test/engine-source/agent-isolation-t02.guards.ts:524 file, test/engine-source/agent-isolation-t02.guards.ts:525 file, test/engine-source/agent-isolation-t02.guards.ts:526 file, test/engine-source/agent-isolation-t02.guards.ts:527 file, test/engine-source/agent-isolation-t02.guards.ts:528 file, test/engine-source/agent-isolation-t02.guards.ts:529 file, test/engine-source/agent-isolation-t02.guards.ts:530 file, test/engine-source/agent-isolation-t02.guards.ts:531 file, test/engine-source/agent-isolation-t02.guards.ts:532 file, test/engine-source/agent-isolation-t02.guards.ts:533 file, test/engine-source/agent-isolation-t02.guards.ts:534 file, test/engine-source/agent-isolation-t02.guards.ts:535 file, test/engine-source/agent-isolation-t02.guards.ts:536 file, test/engine-source/agent-isolation-t02.guards.ts:537 file, test/engine-source/agent-isolation-t02.guards.ts:538 file)"
+      ]
+    },
+    {
+      "name": "engine-source-agent-isolation-t03.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/agent-isolation-t03.guards.ts:337 file, test/engine-source/agent-isolation-t03.guards.ts:338 file, test/engine-source/agent-isolation-t03.guards.ts:339 file, test/engine-source/agent-isolation-t03.guards.ts:340 file, test/engine-source/agent-isolation-t03.guards.ts:341 file, test/engine-source/agent-isolation-t03.guards.ts:342 file, test/engine-source/agent-isolation-t03.guards.ts:343 file, test/engine-source/agent-isolation-t03.guards.ts:344 file, test/engine-source/agent-isolation-t03.guards.ts:345 file, test/engine-source/agent-isolation-t03.guards.ts:346 file, test/engine-source/agent-isolation-t03.guards.ts:347 file, test/engine-source/agent-isolation-t03.guards.ts:348 file, test/engine-source/agent-isolation-t03.guards.ts:349 file, test/engine-source/agent-isolation-t03.guards.ts:350 file, test/engine-source/agent-isolation-t03.guards.ts:351 file, test/engine-source/agent-isolation-t03.guards.ts:352 file, test/engine-source/agent-isolation-t03.guards.ts:353 file, test/engine-source/agent-isolation-t03.guards.ts:354 file, test/engine-source/agent-isolation-t03.guards.ts:355 file)"
+      ]
+    },
+    {
+      "name": "engine-source-agent-isolation-t05.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/agent-isolation-t05.guards.ts:482 file, test/engine-source/agent-isolation-t05.guards.ts:483 file, test/engine-source/agent-isolation-t05.guards.ts:484 file, test/engine-source/agent-isolation-t05.guards.ts:485 file, test/engine-source/agent-isolation-t05.guards.ts:486 file, test/engine-source/agent-isolation-t05.guards.ts:487 file, test/engine-source/agent-isolation-t05.guards.ts:488 file, test/engine-source/agent-isolation-t05.guards.ts:489 file, test/engine-source/agent-isolation-t05.guards.ts:490 file, test/engine-source/agent-isolation-t05.guards.ts:491 file, test/engine-source/agent-isolation-t05.guards.ts:492 file, test/engine-source/agent-isolation-t05.guards.ts:493 file, test/engine-source/agent-isolation-t05.guards.ts:494 file)"
+      ]
+    },
+    {
+      "name": "engine-source-agent-isolation-t07.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/agent-isolation-t07.guards.ts:290 file, test/engine-source/agent-isolation-t07.guards.ts:291 file, test/engine-source/agent-isolation-t07.guards.ts:292 file, test/engine-source/agent-isolation-t07.guards.ts:293 file, test/engine-source/agent-isolation-t07.guards.ts:294 file)"
+      ]
+    },
+    {
+      "name": "engine-source-agent-isolation-t08.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/agent-isolation-t08.guards.ts:956 file, test/engine-source/agent-isolation-t08.guards.ts:957 file, test/engine-source/agent-isolation-t08.guards.ts:958 file, test/engine-source/agent-isolation-t08.guards.ts:959 file, test/engine-source/agent-isolation-t08.guards.ts:960 file, test/engine-source/agent-isolation-t08.guards.ts:961 file, test/engine-source/agent-isolation-t08.guards.ts:962 file, test/engine-source/agent-isolation-t08.guards.ts:963 file, test/engine-source/agent-isolation-t08.guards.ts:964 file, test/engine-source/agent-isolation-t08.guards.ts:965 file, test/engine-source/agent-isolation-t08.guards.ts:966 file, test/engine-source/agent-isolation-t08.guards.ts:967 file, test/engine-source/agent-isolation-t08.guards.ts:968 file, test/engine-source/agent-isolation-t08.guards.ts:969 file, test/engine-source/agent-isolation-t08.guards.ts:970 file)"
+      ]
+    },
+    {
+      "name": "engine-source-agent-isolation-t09.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/agent-isolation-t09.guards.ts:901 file, test/engine-source/agent-isolation-t09.guards.ts:902 file, test/engine-source/agent-isolation-t09.guards.ts:903 file, test/engine-source/agent-isolation-t09.guards.ts:904 file, test/engine-source/agent-isolation-t09.guards.ts:905 file)"
+      ]
+    },
+    {
+      "name": "engine-source-agent-isolation-t10.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/agent-isolation-t10.guards.ts:195 file, test/engine-source/agent-isolation-t10.guards.ts:196 file, test/engine-source/agent-isolation-t10.guards.ts:197 file, test/engine-source/agent-isolation-t10.guards.ts:198 file)"
+      ]
+    },
+    {
+      "name": "engine-source-agent-isolation-t11.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/agent-isolation-t11.guards.ts:320 file, test/engine-source/agent-isolation-t11.guards.ts:321 file, test/engine-source/agent-isolation-t11.guards.ts:322 file, test/engine-source/agent-isolation-t11.guards.ts:323 file, test/engine-source/agent-isolation-t11.guards.ts:324 file, test/engine-source/agent-isolation-t11.guards.ts:325 file, test/engine-source/agent-isolation-t11.guards.ts:326 file, test/engine-source/agent-isolation-t11.guards.ts:327 file, test/engine-source/agent-isolation-t11.guards.ts:328 file, test/engine-source/agent-isolation-t11.guards.ts:329 file, test/engine-source/agent-isolation-t11.guards.ts:330 file, test/engine-source/agent-isolation-t11.guards.ts:331 file, test/engine-source/agent-isolation-t11.guards.ts:332 file)"
+      ]
+    },
+    {
+      "name": "engine-source-agent-isolation-t12.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/agent-isolation-t12.guards.ts:486 file, test/engine-source/agent-isolation-t12.guards.ts:487 file, test/engine-source/agent-isolation-t12.guards.ts:488 file, test/engine-source/agent-isolation-t12.guards.ts:489 file)"
+      ]
+    },
+    {
+      "name": "engine-source-agent-isolation-t13.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/agent-isolation-t13.guards.ts:329 file, test/engine-source/agent-isolation-t13.guards.ts:330 file, test/engine-source/agent-isolation-t13.guards.ts:331 file, test/engine-source/agent-isolation-t13.guards.ts:332 file, test/engine-source/agent-isolation-t13.guards.ts:333 file, test/engine-source/agent-isolation-t13.guards.ts:334 file, test/engine-source/agent-isolation-t13.guards.ts:335 file, test/engine-source/agent-isolation-t13.guards.ts:336 file, test/engine-source/agent-isolation-t13.guards.ts:337 file, test/engine-source/agent-isolation-t13.guards.ts:338 file)"
+      ]
+    },
+    {
+      "name": "engine-source-agent-isolation-t14.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/agent-isolation-t14.guards.ts:796 file, test/engine-source/agent-isolation-t14.guards.ts:797 file, test/engine-source/agent-isolation-t14.guards.ts:798 file, test/engine-source/agent-isolation-t14.guards.ts:799 file, test/engine-source/agent-isolation-t14.guards.ts:800 file, test/engine-source/agent-isolation-t14.guards.ts:801 file, test/engine-source/agent-isolation-t14.guards.ts:802 file, test/engine-source/agent-isolation-t14.guards.ts:803 file, test/engine-source/agent-isolation-t14.guards.ts:804 file, test/engine-source/agent-isolation-t14.guards.ts:805 file, test/engine-source/agent-isolation-t14.guards.ts:806 file, test/engine-source/agent-isolation-t14.guards.ts:807 file, test/engine-source/agent-isolation-t14.guards.ts:808 file, test/engine-source/agent-isolation-t14.guards.ts:809 file, test/engine-source/agent-isolation-t14.guards.ts:810 file, test/engine-source/agent-isolation-t14.guards.ts:811 file, test/engine-source/agent-isolation-t14.guards.ts:812 file, test/engine-source/agent-isolation-t14.guards.ts:813 file)"
+      ]
+    },
+    {
+      "name": "engine-source-agent-isolation-t16.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/agent-isolation-t16.guards.ts:242 file, test/engine-source/agent-isolation-t16.guards.ts:243 file, test/engine-source/agent-isolation-t16.guards.ts:244 file, test/engine-source/agent-isolation-t16.guards.ts:245 file, test/engine-source/agent-isolation-t16.guards.ts:246 file, test/engine-source/agent-isolation-t16.guards.ts:247 file, test/engine-source/agent-isolation-t16.guards.ts:248 file, test/engine-source/agent-isolation-t16.guards.ts:249 file, test/engine-source/agent-isolation-t16.guards.ts:250 file, test/engine-source/agent-isolation-t16.guards.ts:251 file, test/engine-source/agent-isolation-t16.guards.ts:252 file)"
+      ]
+    },
+    {
+      "name": "engine-source-agent-isolation-t18.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/agent-isolation-t18.guards.ts:391 file, test/engine-source/agent-isolation-t18.guards.ts:392 file, test/engine-source/agent-isolation-t18.guards.ts:393 file, test/engine-source/agent-isolation-t18.guards.ts:394 file, test/engine-source/agent-isolation-t18.guards.ts:395 file, test/engine-source/agent-isolation-t18.guards.ts:396 file, test/engine-source/agent-isolation-t18.guards.ts:397 file)"
+      ]
+    },
+    {
+      "name": "engine-source-agent-tool-authority.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/agent-tool-authority.guards.ts:625 file, test/engine-source/agent-tool-authority.guards.ts:626 file, test/engine-source/agent-tool-authority.guards.ts:627 file, test/engine-source/agent-tool-authority.guards.ts:628 file, test/engine-source/agent-tool-authority.guards.ts:629 file, test/engine-source/agent-tool-authority.guards.ts:630 file, test/engine-source/agent-tool-authority.guards.ts:631 file, test/engine-source/agent-tool-authority.guards.ts:632 file, test/engine-source/agent-tool-authority.guards.ts:633 file, test/engine-source/agent-tool-authority.guards.ts:634 file, test/engine-source/agent-tool-authority.guards.ts:635 file, test/engine-source/agent-tool-authority.guards.ts:636 file, test/engine-source/agent-tool-authority.guards.ts:637 file, test/engine-source/agent-tool-authority.guards.ts:638 file, test/engine-source/agent-tool-authority.guards.ts:639 file, test/engine-source/agent-tool-authority.guards.ts:640 file, test/engine-source/agent-tool-authority.guards.ts:641 file, test/engine-source/agent-tool-authority.guards.ts:642 file, test/engine-source/agent-tool-authority.guards.ts:643 file, test/engine-source/agent-tool-authority.guards.ts:644 file, test/engine-source/agent-tool-authority.guards.ts:645 file, test/engine-source/agent-tool-authority.guards.ts:646 file, test/engine-source/agent-tool-authority.guards.ts:647 file, test/engine-source/agent-tool-authority.guards.ts:648 file)"
+      ]
+    },
+    {
+      "name": "engine-source-bridge-drain.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/bridge-drain.guards.ts:84 file)"
+      ]
+    },
+    {
+      "name": "engine-source-child-cut-twice.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/child-cut-twice.guards.ts:416 file, test/engine-source/child-cut-twice.guards.ts:417 file, test/engine-source/child-cut-twice.guards.ts:418 file, test/engine-source/child-cut-twice.guards.ts:419 file, test/engine-source/child-cut-twice.guards.ts:420 file)"
+      ]
+    },
+    {
+      "name": "engine-source-command-keeper.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/command-keeper.guards.ts:586 file, test/engine-source/command-keeper.guards.ts:586 file, test/engine-source/command-keeper.guards.ts:586 file, test/engine-source/command-keeper.guards.ts:586 file, test/engine-source/command-keeper.guards.ts:586 file, test/engine-source/command-keeper.guards.ts:586 file, test/engine-source/command-keeper.guards.ts:586 file, test/engine-source/command-keeper.guards.ts:586 file, test/engine-source/command-keeper.guards.ts:586 file, test/engine-source/command-keeper.guards.ts:586 file, test/engine-source/command-keeper.guards.ts:586 file, test/engine-source/command-keeper.guards.ts:586 file, test/engine-source/command-keeper.guards.ts:586 file, test/engine-source/command-keeper.guards.ts:586 file, test/engine-source/command-keeper.guards.ts:586 file, test/engine-source/command-keeper.guards.ts:586 file, test/engine-source/command-keeper.guards.ts:586 file, test/engine-source/command-keeper.guards.ts:586 file, test/engine-source/command-keeper.guards.ts:586 file, test/engine-source/command-keeper.guards.ts:586 file, test/engine-source/command-keeper.guards.ts:586 file, test/engine-source/command-keeper.guards.ts:586 file, test/engine-source/command-keeper.guards.ts:586 file, test/engine-source/command-keeper.guards.ts:586 file, test/engine-source/command-keeper.guards.ts:586 file, test/engine-source/command-keeper.guards.ts:586 file, test/engine-source/command-keeper.guards.ts:586 file, test/engine-source/command-keeper.guards.ts:586 file, test/engine-source/command-keeper.guards.ts:586 file, test/engine-source/command-keeper.guards.ts:586 file, test/engine-source/command-keeper.guards.ts:586 file, test/engine-source/command-keeper.guards.ts:586 file, test/engine-source/command-keeper.guards.ts:586 file, test/engine-source/command-keeper.guards.ts:586 file, test/engine-source/command-keeper.guards.ts:586 file, test/engine-source/command-keeper.guards.ts:586 file, test/engine-source/command-keeper.guards.ts:586 file)"
+      ]
+    },
+    {
+      "name": "engine-source-compaction-long-context.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/compaction-long-context.guards.ts:350 file, test/engine-source/compaction-long-context.guards.ts:351 file, test/engine-source/compaction-long-context.guards.ts:352 file, test/engine-source/compaction-long-context.guards.ts:353 file)"
+      ]
+    },
+    {
+      "name": "engine-source-compaction-original-payload.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/compaction-original-payload.guards.ts:130 file, test/engine-source/compaction-original-payload.guards.ts:131 file, test/engine-source/compaction-original-payload.guards.ts:132 file, test/engine-source/compaction-original-payload.guards.ts:133 file, test/engine-source/compaction-original-payload.guards.ts:134 file)"
+      ]
+    },
+    {
+      "name": "engine-source-compaction-original-reopen.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/compaction-original-reopen.guards.ts:232 file, test/engine-source/compaction-original-reopen.guards.ts:233 file, test/engine-source/compaction-original-reopen.guards.ts:234 file, test/engine-source/compaction-original-reopen.guards.ts:235 file, test/engine-source/compaction-original-reopen.guards.ts:236 file)"
+      ]
+    },
+    {
+      "name": "engine-source-compaction-original.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/compaction-original.guards.ts:327 file, test/engine-source/compaction-original.guards.ts:328 file, test/engine-source/compaction-original.guards.ts:329 file, test/engine-source/compaction-original.guards.ts:330 file, test/engine-source/compaction-original.guards.ts:331 file, test/engine-source/compaction-original.guards.ts:332 file, test/engine-source/compaction-original.guards.ts:333 file, test/engine-source/compaction-original.guards.ts:334 file, test/engine-source/compaction-original.guards.ts:335 file, test/engine-source/compaction-original.guards.ts:336 file, test/engine-source/compaction-original.guards.ts:337 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file)"
+      ]
+    },
+    {
+      "name": "engine-source-compaction-port.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/compaction-port.guards.ts:721 file, test/engine-source/compaction-port.guards.ts:722 file, test/engine-source/compaction-port.guards.ts:723 file, test/engine-source/compaction-port.guards.ts:724 file, test/engine-source/compaction-port.guards.ts:725 file, test/engine-source/compaction-port.guards.ts:726 file, test/engine-source/compaction-port.guards.ts:727 file, test/engine-source/compaction-port.guards.ts:728 file, test/engine-source/compaction-port.guards.ts:729 file, test/engine-source/compaction-port.guards.ts:730 file, test/engine-source/compaction-port.guards.ts:731 file, test/engine-source/compaction-port.guards.ts:732 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file)"
+      ]
+    },
+    {
+      "name": "engine-source-compaction-recovery.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file, test/engine-source/compaction-recovery.guards.ts:956 file)"
+      ]
+    },
+    {
+      "name": "engine-source-compile-cache-env.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/compile-cache-env.guards.ts:101 file)"
+      ]
+    },
+    {
+      "name": "engine-source-evidence-keep-records.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/evidence-keep-records.guards.ts:438 file, test/engine-source/evidence-keep-records.guards.ts:438 file, test/engine-source/evidence-keep-records.guards.ts:438 file, test/engine-source/evidence-keep-records.guards.ts:438 file, test/engine-source/evidence-keep-records.guards.ts:438 file, test/engine-source/evidence-keep-records.guards.ts:438 file, test/engine-source/evidence-keep-records.guards.ts:438 file, test/engine-source/evidence-keep-records.guards.ts:438 file, test/engine-source/evidence-keep-records.guards.ts:438 file, test/engine-source/evidence-keep-records.guards.ts:438 file)"
+      ]
+    },
+    {
+      "name": "engine-source-extra-usage-release.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/extra-usage-release.guards.ts:371 file, test/engine-source/extra-usage-release.guards.ts:371 file, test/engine-source/extra-usage-release.guards.ts:371 file, test/engine-source/extra-usage-release.guards.ts:371 file, test/engine-source/extra-usage-release.guards.ts:371 file, test/engine-source/extra-usage-release.guards.ts:371 file, test/engine-source/extra-usage-release.guards.ts:371 file, test/engine-source/extra-usage-release.guards.ts:371 file, test/engine-source/extra-usage-release.guards.ts:371 file, test/engine-source/extra-usage-release.guards.ts:371 file, test/engine-source/extra-usage-release.guards.ts:371 file, test/engine-source/extra-usage-release.guards.ts:371 file, test/engine-source/extra-usage-release.guards.ts:371 file, test/engine-source/extra-usage-release.guards.ts:371 file, test/engine-source/extra-usage-release.guards.ts:371 file, test/engine-source/extra-usage-release.guards.ts:371 file, test/engine-source/extra-usage-release.guards.ts:371 file, test/engine-source/extra-usage-release.guards.ts:371 file)"
+      ]
+    },
+    {
+      "name": "engine-source-fallback-restore.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/fallback-restore.guards.ts:248 file, test/engine-source/fallback-restore.guards.ts:249 file)"
+      ]
+    },
+    {
+      "name": "engine-source-fallback-revert-policy.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/fallback-revert-policy.guards.ts:48 file, test/engine-source/fallback-revert-policy.guards.ts:49 file)"
+      ]
+    },
+    {
+      "name": "engine-source-find-unsearched.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/find-unsearched.guards.ts:78 file, test/engine-source/find-unsearched.guards.ts:79 file, test/engine-source/find-unsearched.guards.ts:80 file, test/engine-source/find-unsearched.guards.ts:81 file, test/engine-source/find-unsearched.guards.ts:82 file, test/engine-source/find-unsearched.guards.ts:83 file, test/engine-source/find-unsearched.guards.ts:84 file)"
+      ]
+    },
+    {
+      "name": "engine-source-first-turn-plan.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/first-turn-plan.guards.ts:72 file)"
+      ]
+    },
+    {
+      "name": "engine-source-git-guard-env.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/git-guard-env.guards.ts:120 file, test/engine-source/git-guard-env.guards.ts:121 file, test/engine-source/git-guard-env.guards.ts:122 file, test/engine-source/git-guard-env.guards.ts:123 file)"
+      ]
+    },
+    {
+      "name": "engine-source-git-master-original.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/git-master-original.guards.ts:157 file, test/engine-source/git-master-original.guards.ts:158 file)"
+      ]
+    },
+    {
+      "name": "engine-source-held-queued-input.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/held-queued-input.guards.ts:94 file, test/engine-source/held-queued-input.guards.ts:95 file)"
+      ]
+    },
+    {
+      "name": "engine-source-init-deep-advisor.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/init-deep-advisor.guards.ts:454 file, test/engine-source/init-deep-advisor.guards.ts:455 file, test/engine-source/init-deep-advisor.guards.ts:456 file, test/engine-source/init-deep-advisor.guards.ts:457 file, test/engine-source/init-deep-advisor.guards.ts:458 file, test/engine-source/init-deep-advisor.guards.ts:459 file, test/engine-source/init-deep-advisor.guards.ts:460 file, test/engine-source/init-deep-advisor.guards.ts:461 file, test/engine-source/init-deep-advisor.guards.ts:462 file, test/engine-source/init-deep-advisor.guards.ts:463 file, test/engine-source/init-deep-advisor.guards.ts:464 file, test/engine-source/init-deep-advisor.guards.ts:465 file, test/engine-source/init-deep-advisor.guards.ts:466 file)"
+      ]
+    },
+    {
+      "name": "engine-source-listen-startup-notice.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/listen-startup-notice.guards.ts:40 file)"
+      ]
+    },
+    {
+      "name": "engine-source-memory-receipts.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/memory-receipts.guards.ts:123 file, test/engine-source/memory-receipts.guards.ts:124 file)"
+      ]
+    },
+    {
+      "name": "engine-source-monitor-wake-pause.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/monitor-wake-pause.guards.ts:227 file, test/engine-source/monitor-wake-pause.guards.ts:228 file, test/engine-source/monitor-wake-pause.guards.ts:229 file, test/engine-source/monitor-wake-pause.guards.ts:230 file, test/engine-source/monitor-wake-pause.guards.ts:231 file, test/engine-source/monitor-wake-pause.guards.ts:232 file, test/engine-source/monitor-wake-pause.guards.ts:233 file)"
+      ]
+    },
+    {
+      "name": "engine-source-omo-agent-isolation-t10.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/omo-agent-isolation-t10.guards.ts:261 file, test/engine-source/omo-agent-isolation-t10.guards.ts:262 file, test/engine-source/omo-agent-isolation-t10.guards.ts:263 file)"
+      ]
+    },
+    {
+      "name": "engine-source-omo-agent-isolation-t14.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/omo-agent-isolation-t14.guards.ts:208 file, test/engine-source/omo-agent-isolation-t14.guards.ts:209 file, test/engine-source/omo-agent-isolation-t14.guards.ts:210 file, test/engine-source/omo-agent-isolation-t14.guards.ts:211 file, test/engine-source/omo-agent-isolation-t14.guards.ts:212 file, test/engine-source/omo-agent-isolation-t14.guards.ts:213 file, test/engine-source/omo-agent-isolation-t14.guards.ts:214 file, test/engine-source/omo-agent-isolation-t14.guards.ts:215 file)"
+      ]
+    },
+    {
+      "name": "engine-source-omo-agent-isolation-t15.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/omo-agent-isolation-t15.guards.ts:223 file, test/engine-source/omo-agent-isolation-t15.guards.ts:224 file, test/engine-source/omo-agent-isolation-t15.guards.ts:225 file)"
+      ]
+    },
+    {
+      "name": "engine-source-omo-agent-isolation-t16.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/omo-agent-isolation-t16.guards.ts:309 file, test/engine-source/omo-agent-isolation-t16.guards.ts:310 file, test/engine-source/omo-agent-isolation-t16.guards.ts:311 file, test/engine-source/omo-agent-isolation-t16.guards.ts:312 file, test/engine-source/omo-agent-isolation-t16.guards.ts:313 file, test/engine-source/omo-agent-isolation-t16.guards.ts:314 file, test/engine-source/omo-agent-isolation-t16.guards.ts:315 file, test/engine-source/omo-agent-isolation-t16.guards.ts:316 file, test/engine-source/omo-agent-isolation-t16.guards.ts:317 file, test/engine-source/omo-agent-isolation-t16.guards.ts:318 file, test/engine-source/omo-agent-isolation-t16.guards.ts:319 file, test/engine-source/omo-agent-isolation-t16.guards.ts:320 file)"
+      ]
+    },
+    {
+      "name": "engine-source-omo-agent-isolation-t18.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/omo-agent-isolation-t18.guards.ts:118 file)"
+      ]
+    },
+    {
+      "name": "engine-source-omo-review-policy.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/omo-review-policy.guards.ts:150 file, test/engine-source/omo-review-policy.guards.ts:151 file, test/engine-source/omo-review-policy.guards.ts:152 file, test/engine-source/omo-review-policy.guards.ts:153 file)"
+      ]
+    },
+    {
+      "name": "engine-source-omo-run-resume-repeat.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/omo-run-resume-repeat.guards.ts:119 file, test/engine-source/omo-run-resume-repeat.guards.ts:120 file, test/engine-source/omo-run-resume-repeat.guards.ts:121 file, test/engine-source/omo-run-resume-repeat.guards.ts:122 file, test/engine-source/omo-run-resume-repeat.guards.ts:123 file)"
+      ]
+    },
+    {
+      "name": "engine-source-omo-stop-session-work.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/omo-stop-session-work.guards.ts:81 file, test/engine-source/omo-stop-session-work.guards.ts:82 file)"
+      ]
+    },
+    {
+      "name": "engine-source-omo-task-send-lane.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/omo-task-send-lane.guards.ts:303 file, test/engine-source/omo-task-send-lane.guards.ts:303 file, test/engine-source/omo-task-send-lane.guards.ts:303 file, test/engine-source/omo-task-send-lane.guards.ts:303 file, test/engine-source/omo-task-send-lane.guards.ts:303 file, test/engine-source/omo-task-send-lane.guards.ts:303 file, test/engine-source/omo-task-send-lane.guards.ts:303 file, test/engine-source/omo-task-send-lane.guards.ts:303 file, test/engine-source/omo-task-send-lane.guards.ts:303 file, test/engine-source/omo-task-send-lane.guards.ts:303 file, test/engine-source/omo-task-send-lane.guards.ts:303 file, test/engine-source/omo-task-send-lane.guards.ts:303 file, test/engine-source/omo-task-send-lane.guards.ts:303 file, test/engine-source/omo-task-send-lane.guards.ts:303 file, test/engine-source/omo-task-send-lane.guards.ts:303 file, test/engine-source/omo-task-send-lane.guards.ts:303 file, test/engine-source/omo-task-send-lane.guards.ts:303 file, test/engine-source/omo-task-send-lane.guards.ts:303 file, test/engine-source/omo-task-send-lane.guards.ts:303 file, test/engine-source/omo-task-send-lane.guards.ts:303 file, test/engine-source/omo-task-send-lane.guards.ts:303 file, test/engine-source/omo-task-send-lane.guards.ts:303 file, test/engine-source/omo-task-send-lane.guards.ts:303 file, test/engine-source/omo-task-send-lane.guards.ts:303 file)"
+      ]
+    },
+    {
+      "name": "engine-source-one-binding.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/one-binding.guards.ts:147 file)"
+      ]
+    },
+    {
+      "name": "engine-source-original-input.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/original-input.guards.ts:140 file, test/engine-source/original-input.guards.ts:141 file, test/engine-source/original-input.guards.ts:142 file, test/engine-source/original-input.guards.ts:143 file, test/engine-source/original-input.guards.ts:146 file)"
+      ]
+    },
+    {
+      "name": "engine-source-provider-failover.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/provider-failover.guards.ts:192 file, test/engine-source/provider-failover.guards.ts:193 file)"
+      ]
+    },
+    {
+      "name": "engine-source-provider-port.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/provider-port.guards.ts:530 file, test/engine-source/provider-port.guards.ts:530 file, test/engine-source/provider-port.guards.ts:530 file, test/engine-source/provider-port.guards.ts:530 file, test/engine-source/provider-port.guards.ts:530 file, test/engine-source/provider-port.guards.ts:530 file, test/engine-source/provider-port.guards.ts:530 file, test/engine-source/provider-port.guards.ts:530 file, test/engine-source/provider-port.guards.ts:530 file, test/engine-source/provider-port.guards.ts:530 file, test/engine-source/provider-port.guards.ts:530 file, test/engine-source/provider-port.guards.ts:530 file, test/engine-source/provider-port.guards.ts:530 file, test/engine-source/provider-port.guards.ts:530 file)"
+      ]
+    },
+    {
+      "name": "engine-source-refusal-narrow.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/refusal-narrow.guards.ts:347 file, test/engine-source/refusal-narrow.guards.ts:347 file, test/engine-source/refusal-narrow.guards.ts:347 file, test/engine-source/refusal-narrow.guards.ts:347 file, test/engine-source/refusal-narrow.guards.ts:347 file, test/engine-source/refusal-narrow.guards.ts:347 file, test/engine-source/refusal-narrow.guards.ts:347 file, test/engine-source/refusal-narrow.guards.ts:347 file, test/engine-source/refusal-narrow.guards.ts:347 file, test/engine-source/refusal-narrow.guards.ts:347 file, test/engine-source/refusal-narrow.guards.ts:347 file, test/engine-source/refusal-narrow.guards.ts:347 file)"
+      ]
+    },
+    {
+      "name": "engine-source-resume-release-barrier.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/resume-release-barrier.guards.ts:220 file, test/engine-source/resume-release-barrier.guards.ts:221 file, test/engine-source/resume-release-barrier.guards.ts:222 file, test/engine-source/resume-release-barrier.guards.ts:223 file, test/engine-source/resume-release-barrier.guards.ts:224 file, test/engine-source/resume-release-barrier.guards.ts:225 file, test/engine-source/resume-release-barrier.guards.ts:226 file, test/engine-source/resume-release-barrier.guards.ts:227 file)"
+      ]
+    },
+    {
+      "name": "engine-source-review-policy.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/review-policy.guards.ts:88 file, test/engine-source/review-policy.guards.ts:89 file, test/engine-source/review-policy.guards.ts:90 file)"
+      ]
+    },
+    {
+      "name": "engine-source-rpc-port.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file, test/engine-source/rpc-port.guards.ts:825 file)"
+      ]
+    },
+    {
+      "name": "engine-source-run-resume-repeat.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/run-resume-repeat.guards.ts:220 file, test/engine-source/run-resume-repeat.guards.ts:221 file, test/engine-source/run-resume-repeat.guards.ts:222 file, test/engine-source/run-resume-repeat.guards.ts:223 file, test/engine-source/run-resume-repeat.guards.ts:224 file)"
+      ]
+    },
+    {
+      "name": "engine-source-settle-order.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/settle-order.guards.ts:81 file, test/engine-source/settle-order.guards.ts:82 file)"
+      ]
+    },
+    {
+      "name": "engine-source-slow-command-delivery.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/slow-command-delivery.guards.ts:99 file, test/engine-source/slow-command-delivery.guards.ts:100 file)"
+      ]
+    },
+    {
+      "name": "engine-source-slow-command-reminder.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/slow-command-reminder.guards.ts:120 file, test/engine-source/slow-command-reminder.guards.ts:121 file)"
+      ]
+    },
+    {
+      "name": "engine-source-state-dir-removal.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/state-dir-removal.guards.ts:79 file)"
+      ]
+    },
+    {
+      "name": "engine-source-task-send-lane.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/task-send-lane.guards.ts:112 file, test/engine-source/task-send-lane.guards.ts:113 file)"
+      ]
+    },
+    {
+      "name": "engine-source-thinking-scope.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/thinking-scope.guards.ts:244 file, test/engine-source/thinking-scope.guards.ts:244 file, test/engine-source/thinking-scope.guards.ts:244 file, test/engine-source/thinking-scope.guards.ts:244 file, test/engine-source/thinking-scope.guards.ts:244 file, test/engine-source/thinking-scope.guards.ts:244 file, test/engine-source/thinking-scope.guards.ts:244 file, test/engine-source/thinking-scope.guards.ts:244 file, test/engine-source/thinking-scope.guards.ts:244 file, test/engine-source/thinking-scope.guards.ts:244 file, test/engine-source/thinking-scope.guards.ts:244 file, test/engine-source/thinking-scope.guards.ts:244 file, test/engine-source/thinking-scope.guards.ts:244 file, test/engine-source/thinking-scope.guards.ts:244 file)"
+      ]
+    },
+    {
+      "name": "engine-source-trim-copies-entries.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/trim-copies-entries.guards.ts:83 file)"
+      ]
+    },
+    {
+      "name": "engine-source-update-background.test.ts",
+      "reasons": [
+        "targets unknown (test/engine-source/update-background.guards.ts:382 file, test/engine-source/update-background.guards.ts:383 file, test/engine-source/update-background.guards.ts:384 file, test/engine-source/update-background.guards.ts:385 file, test/engine-source/update-background.guards.ts:386 file, test/engine-source/update-background.guards.ts:387 file, test/engine-source/update-background.guards.ts:388 file, test/engine-source/update-background.guards.ts:389 file, test/engine-source/update-background.guards.ts:390 file, test/engine-source/update-background.guards.ts:391 file, test/engine-source/update-background.guards.ts:392 file)"
+      ]
+    },
+    {
+      "name": "web-card-lines.test.ts",
+      "reasons": [
+        "lines web/workstatus.js:50,182,312-315,344",
+        "test code test/unit/work-state-line-web.guards.ts"
+      ]
+    }
+  ],
+  "outside": [
+    {
+      "name": "work-failed-card.test.ts",
+      "reasons": [
+        "no change in web/workstatus.js:342"
+      ]
+    },
+    {
+      "name": "work-heavy-web.test.ts",
+      "reasons": [
+        "no change in web/workstatus.js:102-104,110-114,120-126,129-132,135-141,147-152,155-161,169-170,189-193,206-207,263-266,272-278,286-295,301-305,330,349,475,477-479,486-495,498-500,510,786,698-703"
+      ]
+    },
+    {
+      "name": "work-model.test.ts",
+      "reasons": [
+        "no change in web/workstatus.js:66-71,74-80,83-86,92-99,619-621,174-179,345-347"
+      ]
+    }
+  ],
+  "unwatched": 389,
+  "unknown": [
+    {
+      "name": "accounts-api.test.ts",
+      "reasons": [
+        "test/unit/accounts-api.guards.ts:35 file",
+        "test/unit/accounts-api.guards.ts:35 file",
+        "test/unit/accounts-api.guards.ts:35 file",
+        "test/unit/accounts-api.guards.ts:35 file",
+        "test/unit/accounts-api.guards.ts:35 file",
+        "test/unit/accounts-api.guards.ts:35 file",
+        "test/unit/accounts-api.guards.ts:35 file",
+        "test/unit/accounts-api.guards.ts:35 file",
+        "test/unit/accounts-api.guards.ts:35 file",
+        "test/unit/accounts-api.guards.ts:35 file",
+        "test/unit/accounts-api.guards.ts:35 file",
+        "test/unit/accounts-api.guards.ts:35 file",
+        "test/unit/accounts-api.guards.ts:35 file",
+        "test/unit/accounts-api.guards.ts:35 file",
+        "test/unit/accounts-api.guards.ts:35 file",
+        "test/unit/accounts-api.guards.ts:35 file",
+        "test/unit/accounts-api.guards.ts:35 file",
+        "test/unit/accounts-api.guards.ts:35 file",
+        "test/unit/accounts-api.guards.ts:35 file",
+        "test/unit/accounts-api.guards.ts:35 file",
+        "test/unit/accounts-api.guards.ts:35 file",
+        "test/unit/accounts-api.guards.ts:35 file",
+        "test/unit/accounts-api.guards.ts:35 file",
+        "test/unit/accounts-api.guards.ts:35 file"
+      ]
+    },
+    {
+      "name": "engine-source-account-hold-recheck.test.ts",
+      "reasons": [
+        "test/engine-source/account-hold-recheck.guards.ts:193 file",
+        "test/engine-source/account-hold-recheck.guards.ts:194 file",
+        "test/engine-source/account-hold-recheck.guards.ts:195 file",
+        "test/engine-source/account-hold-recheck.guards.ts:196 file"
+      ]
+    },
+    {
+      "name": "engine-source-agent-isolation-t02.test.ts",
+      "reasons": [
+        "test/engine-source/agent-isolation-t02.guards.ts:521 file",
+        "test/engine-source/agent-isolation-t02.guards.ts:522 file",
+        "test/engine-source/agent-isolation-t02.guards.ts:523 file",
+        "test/engine-source/agent-isolation-t02.guards.ts:524 file",
+        "test/engine-source/agent-isolation-t02.guards.ts:525 file",
+        "test/engine-source/agent-isolation-t02.guards.ts:526 file",
+        "test/engine-source/agent-isolation-t02.guards.ts:527 file",
+        "test/engine-source/agent-isolation-t02.guards.ts:528 file",
+        "test/engine-source/agent-isolation-t02.guards.ts:529 file",
+        "test/engine-source/agent-isolation-t02.guards.ts:530 file",
+        "test/engine-source/agent-isolation-t02.guards.ts:531 file",
+        "test/engine-source/agent-isolation-t02.guards.ts:532 file",
+        "test/engine-source/agent-isolation-t02.guards.ts:533 file",
+        "test/engine-source/agent-isolation-t02.guards.ts:534 file",
+        "test/engine-source/agent-isolation-t02.guards.ts:535 file",
+        "test/engine-source/agent-isolation-t02.guards.ts:536 file",
+        "test/engine-source/agent-isolation-t02.guards.ts:537 file",
+        "test/engine-source/agent-isolation-t02.guards.ts:538 file"
+      ]
+    },
+    {
+      "name": "engine-source-agent-isolation-t03.test.ts",
+      "reasons": [
+        "test/engine-source/agent-isolation-t03.guards.ts:337 file",
+        "test/engine-source/agent-isolation-t03.guards.ts:338 file",
+        "test/engine-source/agent-isolation-t03.guards.ts:339 file",
+        "test/engine-source/agent-isolation-t03.guards.ts:340 file",
+        "test/engine-source/agent-isolation-t03.guards.ts:341 file",
+        "test/engine-source/agent-isolation-t03.guards.ts:342 file",
+        "test/engine-source/agent-isolation-t03.guards.ts:343 file",
+        "test/engine-source/agent-isolation-t03.guards.ts:344 file",
+        "test/engine-source/agent-isolation-t03.guards.ts:345 file",
+        "test/engine-source/agent-isolation-t03.guards.ts:346 file",
+        "test/engine-source/agent-isolation-t03.guards.ts:347 file",
+        "test/engine-source/agent-isolation-t03.guards.ts:348 file",
+        "test/engine-source/agent-isolation-t03.guards.ts:349 file",
+        "test/engine-source/agent-isolation-t03.guards.ts:350 file",
+        "test/engine-source/agent-isolation-t03.guards.ts:351 file",
+        "test/engine-source/agent-isolation-t03.guards.ts:352 file",
+        "test/engine-source/agent-isolation-t03.guards.ts:353 file",
+        "test/engine-source/agent-isolation-t03.guards.ts:354 file",
+        "test/engine-source/agent-isolation-t03.guards.ts:355 file"
+      ]
+    },
+    {
+      "name": "engine-source-agent-isolation-t05.test.ts",
+      "reasons": [
+        "test/engine-source/agent-isolation-t05.guards.ts:482 file",
+        "test/engine-source/agent-isolation-t05.guards.ts:483 file",
+        "test/engine-source/agent-isolation-t05.guards.ts:484 file",
+        "test/engine-source/agent-isolation-t05.guards.ts:485 file",
+        "test/engine-source/agent-isolation-t05.guards.ts:486 file",
+        "test/engine-source/agent-isolation-t05.guards.ts:487 file",
+        "test/engine-source/agent-isolation-t05.guards.ts:488 file",
+        "test/engine-source/agent-isolation-t05.guards.ts:489 file",
+        "test/engine-source/agent-isolation-t05.guards.ts:490 file",
+        "test/engine-source/agent-isolation-t05.guards.ts:491 file",
+        "test/engine-source/agent-isolation-t05.guards.ts:492 file",
+        "test/engine-source/agent-isolation-t05.guards.ts:493 file",
+        "test/engine-source/agent-isolation-t05.guards.ts:494 file"
+      ]
+    },
+    {
+      "name": "engine-source-agent-isolation-t07.test.ts",
+      "reasons": [
+        "test/engine-source/agent-isolation-t07.guards.ts:290 file",
+        "test/engine-source/agent-isolation-t07.guards.ts:291 file",
+        "test/engine-source/agent-isolation-t07.guards.ts:292 file",
+        "test/engine-source/agent-isolation-t07.guards.ts:293 file",
+        "test/engine-source/agent-isolation-t07.guards.ts:294 file"
+      ]
+    },
+    {
+      "name": "engine-source-agent-isolation-t08.test.ts",
+      "reasons": [
+        "test/engine-source/agent-isolation-t08.guards.ts:956 file",
+        "test/engine-source/agent-isolation-t08.guards.ts:957 file",
+        "test/engine-source/agent-isolation-t08.guards.ts:958 file",
+        "test/engine-source/agent-isolation-t08.guards.ts:959 file",
+        "test/engine-source/agent-isolation-t08.guards.ts:960 file",
+        "test/engine-source/agent-isolation-t08.guards.ts:961 file",
+        "test/engine-source/agent-isolation-t08.guards.ts:962 file",
+        "test/engine-source/agent-isolation-t08.guards.ts:963 file",
+        "test/engine-source/agent-isolation-t08.guards.ts:964 file",
+        "test/engine-source/agent-isolation-t08.guards.ts:965 file",
+        "test/engine-source/agent-isolation-t08.guards.ts:966 file",
+        "test/engine-source/agent-isolation-t08.guards.ts:967 file",
+        "test/engine-source/agent-isolation-t08.guards.ts:968 file",
+        "test/engine-source/agent-isolation-t08.guards.ts:969 file",
+        "test/engine-source/agent-isolation-t08.guards.ts:970 file"
+      ]
+    },
+    {
+      "name": "engine-source-agent-isolation-t09.test.ts",
+      "reasons": [
+        "test/engine-source/agent-isolation-t09.guards.ts:901 file",
+        "test/engine-source/agent-isolation-t09.guards.ts:902 file",
+        "test/engine-source/agent-isolation-t09.guards.ts:903 file",
+        "test/engine-source/agent-isolation-t09.guards.ts:904 file",
+        "test/engine-source/agent-isolation-t09.guards.ts:905 file"
+      ]
+    },
+    {
+      "name": "engine-source-agent-isolation-t10.test.ts",
+      "reasons": [
+        "test/engine-source/agent-isolation-t10.guards.ts:195 file",
+        "test/engine-source/agent-isolation-t10.guards.ts:196 file",
+        "test/engine-source/agent-isolation-t10.guards.ts:197 file",
+        "test/engine-source/agent-isolation-t10.guards.ts:198 file"
+      ]
+    },
+    {
+      "name": "engine-source-agent-isolation-t11.test.ts",
+      "reasons": [
+        "test/engine-source/agent-isolation-t11.guards.ts:320 file",
+        "test/engine-source/agent-isolation-t11.guards.ts:321 file",
+        "test/engine-source/agent-isolation-t11.guards.ts:322 file",
+        "test/engine-source/agent-isolation-t11.guards.ts:323 file",
+        "test/engine-source/agent-isolation-t11.guards.ts:324 file",
+        "test/engine-source/agent-isolation-t11.guards.ts:325 file",
+        "test/engine-source/agent-isolation-t11.guards.ts:326 file",
+        "test/engine-source/agent-isolation-t11.guards.ts:327 file",
+        "test/engine-source/agent-isolation-t11.guards.ts:328 file",
+        "test/engine-source/agent-isolation-t11.guards.ts:329 file",
+        "test/engine-source/agent-isolation-t11.guards.ts:330 file",
+        "test/engine-source/agent-isolation-t11.guards.ts:331 file",
+        "test/engine-source/agent-isolation-t11.guards.ts:332 file"
+      ]
+    },
+    {
+      "name": "engine-source-agent-isolation-t12.test.ts",
+      "reasons": [
+        "test/engine-source/agent-isolation-t12.guards.ts:486 file",
+        "test/engine-source/agent-isolation-t12.guards.ts:487 file",
+        "test/engine-source/agent-isolation-t12.guards.ts:488 file",
+        "test/engine-source/agent-isolation-t12.guards.ts:489 file"
+      ]
+    },
+    {
+      "name": "engine-source-agent-isolation-t13.test.ts",
+      "reasons": [
+        "test/engine-source/agent-isolation-t13.guards.ts:329 file",
+        "test/engine-source/agent-isolation-t13.guards.ts:330 file",
+        "test/engine-source/agent-isolation-t13.guards.ts:331 file",
+        "test/engine-source/agent-isolation-t13.guards.ts:332 file",
+        "test/engine-source/agent-isolation-t13.guards.ts:333 file",
+        "test/engine-source/agent-isolation-t13.guards.ts:334 file",
+        "test/engine-source/agent-isolation-t13.guards.ts:335 file",
+        "test/engine-source/agent-isolation-t13.guards.ts:336 file",
+        "test/engine-source/agent-isolation-t13.guards.ts:337 file",
+        "test/engine-source/agent-isolation-t13.guards.ts:338 file"
+      ]
+    },
+    {
+      "name": "engine-source-agent-isolation-t14.test.ts",
+      "reasons": [
+        "test/engine-source/agent-isolation-t14.guards.ts:796 file",
+        "test/engine-source/agent-isolation-t14.guards.ts:797 file",
+        "test/engine-source/agent-isolation-t14.guards.ts:798 file",
+        "test/engine-source/agent-isolation-t14.guards.ts:799 file",
+        "test/engine-source/agent-isolation-t14.guards.ts:800 file",
+        "test/engine-source/agent-isolation-t14.guards.ts:801 file",
+        "test/engine-source/agent-isolation-t14.guards.ts:802 file",
+        "test/engine-source/agent-isolation-t14.guards.ts:803 file",
+        "test/engine-source/agent-isolation-t14.guards.ts:804 file",
+        "test/engine-source/agent-isolation-t14.guards.ts:805 file",
+        "test/engine-source/agent-isolation-t14.guards.ts:806 file",
+        "test/engine-source/agent-isolation-t14.guards.ts:807 file",
+        "test/engine-source/agent-isolation-t14.guards.ts:808 file",
+        "test/engine-source/agent-isolation-t14.guards.ts:809 file",
+        "test/engine-source/agent-isolation-t14.guards.ts:810 file",
+        "test/engine-source/agent-isolation-t14.guards.ts:811 file",
+        "test/engine-source/agent-isolation-t14.guards.ts:812 file",
+        "test/engine-source/agent-isolation-t14.guards.ts:813 file"
+      ]
+    },
+    {
+      "name": "engine-source-agent-isolation-t16.test.ts",
+      "reasons": [
+        "test/engine-source/agent-isolation-t16.guards.ts:242 file",
+        "test/engine-source/agent-isolation-t16.guards.ts:243 file",
+        "test/engine-source/agent-isolation-t16.guards.ts:244 file",
+        "test/engine-source/agent-isolation-t16.guards.ts:245 file",
+        "test/engine-source/agent-isolation-t16.guards.ts:246 file",
+        "test/engine-source/agent-isolation-t16.guards.ts:247 file",
+        "test/engine-source/agent-isolation-t16.guards.ts:248 file",
+        "test/engine-source/agent-isolation-t16.guards.ts:249 file",
+        "test/engine-source/agent-isolation-t16.guards.ts:250 file",
+        "test/engine-source/agent-isolation-t16.guards.ts:251 file",
+        "test/engine-source/agent-isolation-t16.guards.ts:252 file"
+      ]
+    },
+    {
+      "name": "engine-source-agent-isolation-t18.test.ts",
+      "reasons": [
+        "test/engine-source/agent-isolation-t18.guards.ts:391 file",
+        "test/engine-source/agent-isolation-t18.guards.ts:392 file",
+        "test/engine-source/agent-isolation-t18.guards.ts:393 file",
+        "test/engine-source/agent-isolation-t18.guards.ts:394 file",
+        "test/engine-source/agent-isolation-t18.guards.ts:395 file",
+        "test/engine-source/agent-isolation-t18.guards.ts:396 file",
+        "test/engine-source/agent-isolation-t18.guards.ts:397 file"
+      ]
+    },
+    {
+      "name": "engine-source-agent-tool-authority.test.ts",
+      "reasons": [
+        "test/engine-source/agent-tool-authority.guards.ts:625 file",
+        "test/engine-source/agent-tool-authority.guards.ts:626 file",
+        "test/engine-source/agent-tool-authority.guards.ts:627 file",
+        "test/engine-source/agent-tool-authority.guards.ts:628 file",
+        "test/engine-source/agent-tool-authority.guards.ts:629 file",
+        "test/engine-source/agent-tool-authority.guards.ts:630 file",
+        "test/engine-source/agent-tool-authority.guards.ts:631 file",
+        "test/engine-source/agent-tool-authority.guards.ts:632 file",
+        "test/engine-source/agent-tool-authority.guards.ts:633 file",
+        "test/engine-source/agent-tool-authority.guards.ts:634 file",
+        "test/engine-source/agent-tool-authority.guards.ts:635 file",
+        "test/engine-source/agent-tool-authority.guards.ts:636 file",
+        "test/engine-source/agent-tool-authority.guards.ts:637 file",
+        "test/engine-source/agent-tool-authority.guards.ts:638 file",
+        "test/engine-source/agent-tool-authority.guards.ts:639 file",
+        "test/engine-source/agent-tool-authority.guards.ts:640 file",
+        "test/engine-source/agent-tool-authority.guards.ts:641 file",
+        "test/engine-source/agent-tool-authority.guards.ts:642 file",
+        "test/engine-source/agent-tool-authority.guards.ts:643 file",
+        "test/engine-source/agent-tool-authority.guards.ts:644 file",
+        "test/engine-source/agent-tool-authority.guards.ts:645 file",
+        "test/engine-source/agent-tool-authority.guards.ts:646 file",
+        "test/engine-source/agent-tool-authority.guards.ts:647 file",
+        "test/engine-source/agent-tool-authority.guards.ts:648 file"
+      ]
+    },
+    {
+      "name": "engine-source-bridge-drain.test.ts",
+      "reasons": [
+        "test/engine-source/bridge-drain.guards.ts:84 file"
+      ]
+    },
+    {
+      "name": "engine-source-child-cut-twice.test.ts",
+      "reasons": [
+        "test/engine-source/child-cut-twice.guards.ts:416 file",
+        "test/engine-source/child-cut-twice.guards.ts:417 file",
+        "test/engine-source/child-cut-twice.guards.ts:418 file",
+        "test/engine-source/child-cut-twice.guards.ts:419 file",
+        "test/engine-source/child-cut-twice.guards.ts:420 file"
+      ]
+    },
+    {
+      "name": "engine-source-command-keeper.test.ts",
+      "reasons": [
+        "test/engine-source/command-keeper.guards.ts:586 file",
+        "test/engine-source/command-keeper.guards.ts:586 file",
+        "test/engine-source/command-keeper.guards.ts:586 file",
+        "test/engine-source/command-keeper.guards.ts:586 file",
+        "test/engine-source/command-keeper.guards.ts:586 file",
+        "test/engine-source/command-keeper.guards.ts:586 file",
+        "test/engine-source/command-keeper.guards.ts:586 file",
+        "test/engine-source/command-keeper.guards.ts:586 file",
+        "test/engine-source/command-keeper.guards.ts:586 file",
+        "test/engine-source/command-keeper.guards.ts:586 file",
+        "test/engine-source/command-keeper.guards.ts:586 file",
+        "test/engine-source/command-keeper.guards.ts:586 file",
+        "test/engine-source/command-keeper.guards.ts:586 file",
+        "test/engine-source/command-keeper.guards.ts:586 file",
+        "test/engine-source/command-keeper.guards.ts:586 file",
+        "test/engine-source/command-keeper.guards.ts:586 file",
+        "test/engine-source/command-keeper.guards.ts:586 file",
+        "test/engine-source/command-keeper.guards.ts:586 file",
+        "test/engine-source/command-keeper.guards.ts:586 file",
+        "test/engine-source/command-keeper.guards.ts:586 file",
+        "test/engine-source/command-keeper.guards.ts:586 file",
+        "test/engine-source/command-keeper.guards.ts:586 file",
+        "test/engine-source/command-keeper.guards.ts:586 file",
+        "test/engine-source/command-keeper.guards.ts:586 file",
+        "test/engine-source/command-keeper.guards.ts:586 file",
+        "test/engine-source/command-keeper.guards.ts:586 file",
+        "test/engine-source/command-keeper.guards.ts:586 file",
+        "test/engine-source/command-keeper.guards.ts:586 file",
+        "test/engine-source/command-keeper.guards.ts:586 file",
+        "test/engine-source/command-keeper.guards.ts:586 file",
+        "test/engine-source/command-keeper.guards.ts:586 file",
+        "test/engine-source/command-keeper.guards.ts:586 file",
+        "test/engine-source/command-keeper.guards.ts:586 file",
+        "test/engine-source/command-keeper.guards.ts:586 file",
+        "test/engine-source/command-keeper.guards.ts:586 file",
+        "test/engine-source/command-keeper.guards.ts:586 file",
+        "test/engine-source/command-keeper.guards.ts:586 file"
+      ]
+    },
+    {
+      "name": "engine-source-compaction-long-context.test.ts",
+      "reasons": [
+        "test/engine-source/compaction-long-context.guards.ts:350 file",
+        "test/engine-source/compaction-long-context.guards.ts:351 file",
+        "test/engine-source/compaction-long-context.guards.ts:352 file",
+        "test/engine-source/compaction-long-context.guards.ts:353 file"
+      ]
+    },
+    {
+      "name": "engine-source-compaction-original-payload.test.ts",
+      "reasons": [
+        "test/engine-source/compaction-original-payload.guards.ts:130 file",
+        "test/engine-source/compaction-original-payload.guards.ts:131 file",
+        "test/engine-source/compaction-original-payload.guards.ts:132 file",
+        "test/engine-source/compaction-original-payload.guards.ts:133 file",
+        "test/engine-source/compaction-original-payload.guards.ts:134 file"
+      ]
+    },
+    {
+      "name": "engine-source-compaction-original-reopen.test.ts",
+      "reasons": [
+        "test/engine-source/compaction-original-reopen.guards.ts:232 file",
+        "test/engine-source/compaction-original-reopen.guards.ts:233 file",
+        "test/engine-source/compaction-original-reopen.guards.ts:234 file",
+        "test/engine-source/compaction-original-reopen.guards.ts:235 file",
+        "test/engine-source/compaction-original-reopen.guards.ts:236 file"
+      ]
+    },
+    {
+      "name": "engine-source-compaction-original.test.ts",
+      "reasons": [
+        "test/engine-source/compaction-original.guards.ts:327 file",
+        "test/engine-source/compaction-original.guards.ts:328 file",
+        "test/engine-source/compaction-original.guards.ts:329 file",
+        "test/engine-source/compaction-original.guards.ts:330 file",
+        "test/engine-source/compaction-original.guards.ts:331 file",
+        "test/engine-source/compaction-original.guards.ts:332 file",
+        "test/engine-source/compaction-original.guards.ts:333 file",
+        "test/engine-source/compaction-original.guards.ts:334 file",
+        "test/engine-source/compaction-original.guards.ts:335 file",
+        "test/engine-source/compaction-original.guards.ts:336 file",
+        "test/engine-source/compaction-original.guards.ts:337 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file"
+      ]
+    },
+    {
+      "name": "engine-source-compaction-port.test.ts",
+      "reasons": [
+        "test/engine-source/compaction-port.guards.ts:721 file",
+        "test/engine-source/compaction-port.guards.ts:722 file",
+        "test/engine-source/compaction-port.guards.ts:723 file",
+        "test/engine-source/compaction-port.guards.ts:724 file",
+        "test/engine-source/compaction-port.guards.ts:725 file",
+        "test/engine-source/compaction-port.guards.ts:726 file",
+        "test/engine-source/compaction-port.guards.ts:727 file",
+        "test/engine-source/compaction-port.guards.ts:728 file",
+        "test/engine-source/compaction-port.guards.ts:729 file",
+        "test/engine-source/compaction-port.guards.ts:730 file",
+        "test/engine-source/compaction-port.guards.ts:731 file",
+        "test/engine-source/compaction-port.guards.ts:732 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file"
+      ]
+    },
+    {
+      "name": "engine-source-compaction-recovery.test.ts",
+      "reasons": [
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file",
+        "test/engine-source/compaction-recovery.guards.ts:956 file"
+      ]
+    },
+    {
+      "name": "engine-source-compile-cache-env.test.ts",
+      "reasons": [
+        "test/engine-source/compile-cache-env.guards.ts:101 file"
+      ]
+    },
+    {
+      "name": "engine-source-evidence-keep-records.test.ts",
+      "reasons": [
+        "test/engine-source/evidence-keep-records.guards.ts:438 file",
+        "test/engine-source/evidence-keep-records.guards.ts:438 file",
+        "test/engine-source/evidence-keep-records.guards.ts:438 file",
+        "test/engine-source/evidence-keep-records.guards.ts:438 file",
+        "test/engine-source/evidence-keep-records.guards.ts:438 file",
+        "test/engine-source/evidence-keep-records.guards.ts:438 file",
+        "test/engine-source/evidence-keep-records.guards.ts:438 file",
+        "test/engine-source/evidence-keep-records.guards.ts:438 file",
+        "test/engine-source/evidence-keep-records.guards.ts:438 file",
+        "test/engine-source/evidence-keep-records.guards.ts:438 file"
+      ]
+    },
+    {
+      "name": "engine-source-extra-usage-release.test.ts",
+      "reasons": [
+        "test/engine-source/extra-usage-release.guards.ts:371 file",
+        "test/engine-source/extra-usage-release.guards.ts:371 file",
+        "test/engine-source/extra-usage-release.guards.ts:371 file",
+        "test/engine-source/extra-usage-release.guards.ts:371 file",
+        "test/engine-source/extra-usage-release.guards.ts:371 file",
+        "test/engine-source/extra-usage-release.guards.ts:371 file",
+        "test/engine-source/extra-usage-release.guards.ts:371 file",
+        "test/engine-source/extra-usage-release.guards.ts:371 file",
+        "test/engine-source/extra-usage-release.guards.ts:371 file",
+        "test/engine-source/extra-usage-release.guards.ts:371 file",
+        "test/engine-source/extra-usage-release.guards.ts:371 file",
+        "test/engine-source/extra-usage-release.guards.ts:371 file",
+        "test/engine-source/extra-usage-release.guards.ts:371 file",
+        "test/engine-source/extra-usage-release.guards.ts:371 file",
+        "test/engine-source/extra-usage-release.guards.ts:371 file",
+        "test/engine-source/extra-usage-release.guards.ts:371 file",
+        "test/engine-source/extra-usage-release.guards.ts:371 file",
+        "test/engine-source/extra-usage-release.guards.ts:371 file"
+      ]
+    },
+    {
+      "name": "engine-source-fallback-restore.test.ts",
+      "reasons": [
+        "test/engine-source/fallback-restore.guards.ts:248 file",
+        "test/engine-source/fallback-restore.guards.ts:249 file"
+      ]
+    },
+    {
+      "name": "engine-source-fallback-revert-policy.test.ts",
+      "reasons": [
+        "test/engine-source/fallback-revert-policy.guards.ts:48 file",
+        "test/engine-source/fallback-revert-policy.guards.ts:49 file"
+      ]
+    },
+    {
+      "name": "engine-source-find-unsearched.test.ts",
+      "reasons": [
+        "test/engine-source/find-unsearched.guards.ts:78 file",
+        "test/engine-source/find-unsearched.guards.ts:79 file",
+        "test/engine-source/find-unsearched.guards.ts:80 file",
+        "test/engine-source/find-unsearched.guards.ts:81 file",
+        "test/engine-source/find-unsearched.guards.ts:82 file",
+        "test/engine-source/find-unsearched.guards.ts:83 file",
+        "test/engine-source/find-unsearched.guards.ts:84 file"
+      ]
+    },
+    {
+      "name": "engine-source-first-turn-plan.test.ts",
+      "reasons": [
+        "test/engine-source/first-turn-plan.guards.ts:72 file"
+      ]
+    },
+    {
+      "name": "engine-source-git-guard-env.test.ts",
+      "reasons": [
+        "test/engine-source/git-guard-env.guards.ts:120 file",
+        "test/engine-source/git-guard-env.guards.ts:121 file",
+        "test/engine-source/git-guard-env.guards.ts:122 file",
+        "test/engine-source/git-guard-env.guards.ts:123 file"
+      ]
+    },
+    {
+      "name": "engine-source-git-master-original.test.ts",
+      "reasons": [
+        "test/engine-source/git-master-original.guards.ts:157 file",
+        "test/engine-source/git-master-original.guards.ts:158 file"
+      ]
+    },
+    {
+      "name": "engine-source-held-queued-input.test.ts",
+      "reasons": [
+        "test/engine-source/held-queued-input.guards.ts:94 file",
+        "test/engine-source/held-queued-input.guards.ts:95 file"
+      ]
+    },
+    {
+      "name": "engine-source-init-deep-advisor.test.ts",
+      "reasons": [
+        "test/engine-source/init-deep-advisor.guards.ts:454 file",
+        "test/engine-source/init-deep-advisor.guards.ts:455 file",
+        "test/engine-source/init-deep-advisor.guards.ts:456 file",
+        "test/engine-source/init-deep-advisor.guards.ts:457 file",
+        "test/engine-source/init-deep-advisor.guards.ts:458 file",
+        "test/engine-source/init-deep-advisor.guards.ts:459 file",
+        "test/engine-source/init-deep-advisor.guards.ts:460 file",
+        "test/engine-source/init-deep-advisor.guards.ts:461 file",
+        "test/engine-source/init-deep-advisor.guards.ts:462 file",
+        "test/engine-source/init-deep-advisor.guards.ts:463 file",
+        "test/engine-source/init-deep-advisor.guards.ts:464 file",
+        "test/engine-source/init-deep-advisor.guards.ts:465 file",
+        "test/engine-source/init-deep-advisor.guards.ts:466 file"
+      ]
+    },
+    {
+      "name": "engine-source-listen-startup-notice.test.ts",
+      "reasons": [
+        "test/engine-source/listen-startup-notice.guards.ts:40 file"
+      ]
+    },
+    {
+      "name": "engine-source-memory-receipts.test.ts",
+      "reasons": [
+        "test/engine-source/memory-receipts.guards.ts:123 file",
+        "test/engine-source/memory-receipts.guards.ts:124 file"
+      ]
+    },
+    {
+      "name": "engine-source-monitor-wake-pause.test.ts",
+      "reasons": [
+        "test/engine-source/monitor-wake-pause.guards.ts:227 file",
+        "test/engine-source/monitor-wake-pause.guards.ts:228 file",
+        "test/engine-source/monitor-wake-pause.guards.ts:229 file",
+        "test/engine-source/monitor-wake-pause.guards.ts:230 file",
+        "test/engine-source/monitor-wake-pause.guards.ts:231 file",
+        "test/engine-source/monitor-wake-pause.guards.ts:232 file",
+        "test/engine-source/monitor-wake-pause.guards.ts:233 file"
+      ]
+    },
+    {
+      "name": "engine-source-omo-agent-isolation-t10.test.ts",
+      "reasons": [
+        "test/engine-source/omo-agent-isolation-t10.guards.ts:261 file",
+        "test/engine-source/omo-agent-isolation-t10.guards.ts:262 file",
+        "test/engine-source/omo-agent-isolation-t10.guards.ts:263 file"
+      ]
+    },
+    {
+      "name": "engine-source-omo-agent-isolation-t14.test.ts",
+      "reasons": [
+        "test/engine-source/omo-agent-isolation-t14.guards.ts:208 file",
+        "test/engine-source/omo-agent-isolation-t14.guards.ts:209 file",
+        "test/engine-source/omo-agent-isolation-t14.guards.ts:210 file",
+        "test/engine-source/omo-agent-isolation-t14.guards.ts:211 file",
+        "test/engine-source/omo-agent-isolation-t14.guards.ts:212 file",
+        "test/engine-source/omo-agent-isolation-t14.guards.ts:213 file",
+        "test/engine-source/omo-agent-isolation-t14.guards.ts:214 file",
+        "test/engine-source/omo-agent-isolation-t14.guards.ts:215 file"
+      ]
+    },
+    {
+      "name": "engine-source-omo-agent-isolation-t15.test.ts",
+      "reasons": [
+        "test/engine-source/omo-agent-isolation-t15.guards.ts:223 file",
+        "test/engine-source/omo-agent-isolation-t15.guards.ts:224 file",
+        "test/engine-source/omo-agent-isolation-t15.guards.ts:225 file"
+      ]
+    },
+    {
+      "name": "engine-source-omo-agent-isolation-t16.test.ts",
+      "reasons": [
+        "test/engine-source/omo-agent-isolation-t16.guards.ts:309 file",
+        "test/engine-source/omo-agent-isolation-t16.guards.ts:310 file",
+        "test/engine-source/omo-agent-isolation-t16.guards.ts:311 file",
+        "test/engine-source/omo-agent-isolation-t16.guards.ts:312 file",
+        "test/engine-source/omo-agent-isolation-t16.guards.ts:313 file",
+        "test/engine-source/omo-agent-isolation-t16.guards.ts:314 file",
+        "test/engine-source/omo-agent-isolation-t16.guards.ts:315 file",
+        "test/engine-source/omo-agent-isolation-t16.guards.ts:316 file",
+        "test/engine-source/omo-agent-isolation-t16.guards.ts:317 file",
+        "test/engine-source/omo-agent-isolation-t16.guards.ts:318 file",
+        "test/engine-source/omo-agent-isolation-t16.guards.ts:319 file",
+        "test/engine-source/omo-agent-isolation-t16.guards.ts:320 file"
+      ]
+    },
+    {
+      "name": "engine-source-omo-agent-isolation-t18.test.ts",
+      "reasons": [
+        "test/engine-source/omo-agent-isolation-t18.guards.ts:118 file"
+      ]
+    },
+    {
+      "name": "engine-source-omo-review-policy.test.ts",
+      "reasons": [
+        "test/engine-source/omo-review-policy.guards.ts:150 file",
+        "test/engine-source/omo-review-policy.guards.ts:151 file",
+        "test/engine-source/omo-review-policy.guards.ts:152 file",
+        "test/engine-source/omo-review-policy.guards.ts:153 file"
+      ]
+    },
+    {
+      "name": "engine-source-omo-run-resume-repeat.test.ts",
+      "reasons": [
+        "test/engine-source/omo-run-resume-repeat.guards.ts:119 file",
+        "test/engine-source/omo-run-resume-repeat.guards.ts:120 file",
+        "test/engine-source/omo-run-resume-repeat.guards.ts:121 file",
+        "test/engine-source/omo-run-resume-repeat.guards.ts:122 file",
+        "test/engine-source/omo-run-resume-repeat.guards.ts:123 file"
+      ]
+    },
+    {
+      "name": "engine-source-omo-stop-session-work.test.ts",
+      "reasons": [
+        "test/engine-source/omo-stop-session-work.guards.ts:81 file",
+        "test/engine-source/omo-stop-session-work.guards.ts:82 file"
+      ]
+    },
+    {
+      "name": "engine-source-omo-task-send-lane.test.ts",
+      "reasons": [
+        "test/engine-source/omo-task-send-lane.guards.ts:303 file",
+        "test/engine-source/omo-task-send-lane.guards.ts:303 file",
+        "test/engine-source/omo-task-send-lane.guards.ts:303 file",
+        "test/engine-source/omo-task-send-lane.guards.ts:303 file",
+        "test/engine-source/omo-task-send-lane.guards.ts:303 file",
+        "test/engine-source/omo-task-send-lane.guards.ts:303 file",
+        "test/engine-source/omo-task-send-lane.guards.ts:303 file",
+        "test/engine-source/omo-task-send-lane.guards.ts:303 file",
+        "test/engine-source/omo-task-send-lane.guards.ts:303 file",
+        "test/engine-source/omo-task-send-lane.guards.ts:303 file",
+        "test/engine-source/omo-task-send-lane.guards.ts:303 file",
+        "test/engine-source/omo-task-send-lane.guards.ts:303 file",
+        "test/engine-source/omo-task-send-lane.guards.ts:303 file",
+        "test/engine-source/omo-task-send-lane.guards.ts:303 file",
+        "test/engine-source/omo-task-send-lane.guards.ts:303 file",
+        "test/engine-source/omo-task-send-lane.guards.ts:303 file",
+        "test/engine-source/omo-task-send-lane.guards.ts:303 file",
+        "test/engine-source/omo-task-send-lane.guards.ts:303 file",
+        "test/engine-source/omo-task-send-lane.guards.ts:303 file",
+        "test/engine-source/omo-task-send-lane.guards.ts:303 file",
+        "test/engine-source/omo-task-send-lane.guards.ts:303 file",
+        "test/engine-source/omo-task-send-lane.guards.ts:303 file",
+        "test/engine-source/omo-task-send-lane.guards.ts:303 file",
+        "test/engine-source/omo-task-send-lane.guards.ts:303 file"
+      ]
+    },
+    {
+      "name": "engine-source-one-binding.test.ts",
+      "reasons": [
+        "test/engine-source/one-binding.guards.ts:147 file"
+      ]
+    },
+    {
+      "name": "engine-source-original-input.test.ts",
+      "reasons": [
+        "test/engine-source/original-input.guards.ts:140 file",
+        "test/engine-source/original-input.guards.ts:141 file",
+        "test/engine-source/original-input.guards.ts:142 file",
+        "test/engine-source/original-input.guards.ts:143 file",
+        "test/engine-source/original-input.guards.ts:146 file"
+      ]
+    },
+    {
+      "name": "engine-source-provider-failover.test.ts",
+      "reasons": [
+        "test/engine-source/provider-failover.guards.ts:192 file",
+        "test/engine-source/provider-failover.guards.ts:193 file"
+      ]
+    },
+    {
+      "name": "engine-source-provider-port.test.ts",
+      "reasons": [
+        "test/engine-source/provider-port.guards.ts:530 file",
+        "test/engine-source/provider-port.guards.ts:530 file",
+        "test/engine-source/provider-port.guards.ts:530 file",
+        "test/engine-source/provider-port.guards.ts:530 file",
+        "test/engine-source/provider-port.guards.ts:530 file",
+        "test/engine-source/provider-port.guards.ts:530 file",
+        "test/engine-source/provider-port.guards.ts:530 file",
+        "test/engine-source/provider-port.guards.ts:530 file",
+        "test/engine-source/provider-port.guards.ts:530 file",
+        "test/engine-source/provider-port.guards.ts:530 file",
+        "test/engine-source/provider-port.guards.ts:530 file",
+        "test/engine-source/provider-port.guards.ts:530 file",
+        "test/engine-source/provider-port.guards.ts:530 file",
+        "test/engine-source/provider-port.guards.ts:530 file"
+      ]
+    },
+    {
+      "name": "engine-source-refusal-narrow.test.ts",
+      "reasons": [
+        "test/engine-source/refusal-narrow.guards.ts:347 file",
+        "test/engine-source/refusal-narrow.guards.ts:347 file",
+        "test/engine-source/refusal-narrow.guards.ts:347 file",
+        "test/engine-source/refusal-narrow.guards.ts:347 file",
+        "test/engine-source/refusal-narrow.guards.ts:347 file",
+        "test/engine-source/refusal-narrow.guards.ts:347 file",
+        "test/engine-source/refusal-narrow.guards.ts:347 file",
+        "test/engine-source/refusal-narrow.guards.ts:347 file",
+        "test/engine-source/refusal-narrow.guards.ts:347 file",
+        "test/engine-source/refusal-narrow.guards.ts:347 file",
+        "test/engine-source/refusal-narrow.guards.ts:347 file",
+        "test/engine-source/refusal-narrow.guards.ts:347 file"
+      ]
+    },
+    {
+      "name": "engine-source-resume-release-barrier.test.ts",
+      "reasons": [
+        "test/engine-source/resume-release-barrier.guards.ts:220 file",
+        "test/engine-source/resume-release-barrier.guards.ts:221 file",
+        "test/engine-source/resume-release-barrier.guards.ts:222 file",
+        "test/engine-source/resume-release-barrier.guards.ts:223 file",
+        "test/engine-source/resume-release-barrier.guards.ts:224 file",
+        "test/engine-source/resume-release-barrier.guards.ts:225 file",
+        "test/engine-source/resume-release-barrier.guards.ts:226 file",
+        "test/engine-source/resume-release-barrier.guards.ts:227 file"
+      ]
+    },
+    {
+      "name": "engine-source-review-policy.test.ts",
+      "reasons": [
+        "test/engine-source/review-policy.guards.ts:88 file",
+        "test/engine-source/review-policy.guards.ts:89 file",
+        "test/engine-source/review-policy.guards.ts:90 file"
+      ]
+    },
+    {
+      "name": "engine-source-rpc-port.test.ts",
+      "reasons": [
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file",
+        "test/engine-source/rpc-port.guards.ts:825 file"
+      ]
+    },
+    {
+      "name": "engine-source-run-resume-repeat.test.ts",
+      "reasons": [
+        "test/engine-source/run-resume-repeat.guards.ts:220 file",
+        "test/engine-source/run-resume-repeat.guards.ts:221 file",
+        "test/engine-source/run-resume-repeat.guards.ts:222 file",
+        "test/engine-source/run-resume-repeat.guards.ts:223 file",
+        "test/engine-source/run-resume-repeat.guards.ts:224 file"
+      ]
+    },
+    {
+      "name": "engine-source-settle-order.test.ts",
+      "reasons": [
+        "test/engine-source/settle-order.guards.ts:81 file",
+        "test/engine-source/settle-order.guards.ts:82 file"
+      ]
+    },
+    {
+      "name": "engine-source-slow-command-delivery.test.ts",
+      "reasons": [
+        "test/engine-source/slow-command-delivery.guards.ts:99 file",
+        "test/engine-source/slow-command-delivery.guards.ts:100 file"
+      ]
+    },
+    {
+      "name": "engine-source-slow-command-reminder.test.ts",
+      "reasons": [
+        "test/engine-source/slow-command-reminder.guards.ts:120 file",
+        "test/engine-source/slow-command-reminder.guards.ts:121 file"
+      ]
+    },
+    {
+      "name": "engine-source-state-dir-removal.test.ts",
+      "reasons": [
+        "test/engine-source/state-dir-removal.guards.ts:79 file"
+      ]
+    },
+    {
+      "name": "engine-source-task-send-lane.test.ts",
+      "reasons": [
+        "test/engine-source/task-send-lane.guards.ts:112 file",
+        "test/engine-source/task-send-lane.guards.ts:113 file"
+      ]
+    },
+    {
+      "name": "engine-source-thinking-scope.test.ts",
+      "reasons": [
+        "test/engine-source/thinking-scope.guards.ts:244 file",
+        "test/engine-source/thinking-scope.guards.ts:244 file",
+        "test/engine-source/thinking-scope.guards.ts:244 file",
+        "test/engine-source/thinking-scope.guards.ts:244 file",
+        "test/engine-source/thinking-scope.guards.ts:244 file",
+        "test/engine-source/thinking-scope.guards.ts:244 file",
+        "test/engine-source/thinking-scope.guards.ts:244 file",
+        "test/engine-source/thinking-scope.guards.ts:244 file",
+        "test/engine-source/thinking-scope.guards.ts:244 file",
+        "test/engine-source/thinking-scope.guards.ts:244 file",
+        "test/engine-source/thinking-scope.guards.ts:244 file",
+        "test/engine-source/thinking-scope.guards.ts:244 file",
+        "test/engine-source/thinking-scope.guards.ts:244 file",
+        "test/engine-source/thinking-scope.guards.ts:244 file"
+      ]
+    },
+    {
+      "name": "engine-source-trim-copies-entries.test.ts",
+      "reasons": [
+        "test/engine-source/trim-copies-entries.guards.ts:83 file"
+      ]
+    },
+    {
+      "name": "engine-source-update-background.test.ts",
+      "reasons": [
+        "test/engine-source/update-background.guards.ts:382 file",
+        "test/engine-source/update-background.guards.ts:383 file",
+        "test/engine-source/update-background.guards.ts:384 file",
+        "test/engine-source/update-background.guards.ts:385 file",
+        "test/engine-source/update-background.guards.ts:386 file",
+        "test/engine-source/update-background.guards.ts:387 file",
+        "test/engine-source/update-background.guards.ts:388 file",
+        "test/engine-source/update-background.guards.ts:389 file",
+        "test/engine-source/update-background.guards.ts:390 file",
+        "test/engine-source/update-background.guards.ts:391 file",
+        "test/engine-source/update-background.guards.ts:392 file"
+      ]
+    }
+  ],
+  "pathOnly": [
+    "agent-android.test.ts",
+    "android-release-signing.test.ts",
+    "attachment-candidate.test.ts",
+    "attachment-engine.test.ts",
+    "attachment-pdf-budget.test.ts",
+    "attachment-protocol.test.ts",
+    "docker-timeout.test.ts",
+    "document-prepare.test.ts",
+    "document-reader.test.ts",
+    "engine-source-agent-isolation-t17.test.ts",
+    "engine-source-agent-isolation-t19.test.ts",
+    "engine-source-omo-agent-isolation-t19.test.ts",
+    "engine-source-required-question-safe-point.test.ts",
+    "engine-source-restart-contract.test.ts",
+    "engine-source-rpc-login.test.ts",
+    "engine-source-session-held-reopen.test.ts",
+    "host-selector.test.ts",
+    "private-dex.test.ts",
+    "private-image.test.ts",
+    "test-server-address.test.ts"
+  ],
+  "anchors": {
+    "checked": 3636,
+    "missing": [],
+    "unchecked": [
+      {
+        "name": "agent-android.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "agent-collaboration-baseline.test.ts",
+        "reasons": [
+          "test/unit/agent-collaboration-baseline.guards.ts:76 anchor without a file",
+          "test/unit/agent-collaboration-baseline.guards.ts:77 anchor without a file",
+          "test/unit/agent-collaboration-baseline.guards.ts:78 anchor without a file",
+          "test/unit/agent-collaboration-baseline.guards.ts:79 anchor without a file",
+          "test/unit/agent-collaboration-baseline.guards.ts:80 anchor without a file",
+          "test/unit/agent-collaboration-baseline.guards.ts:81 anchor without a file",
+          "test/unit/agent-collaboration-baseline.guards.ts:82 anchor without a file",
+          "test/unit/agent-collaboration-baseline.guards.ts:83 anchor without a file"
+        ]
+      },
+      {
+        "name": "agent-collaboration-copy.test.ts",
+        "reasons": [
+          "test/mutation/agent-collaboration-copy.test.ts:12 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:13 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:14 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:15 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:16 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:17 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:18 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:19 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:20 anchor without a file"
+        ]
+      },
+      {
+        "name": "agent-collaboration-gaps-restart.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "agent-collaboration-lineage.test.ts",
+        "reasons": [
+          "test/mutation/agent-collaboration-lineage.test.ts:14 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:15 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:16 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:17 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:18 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:19 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:20 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:21 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:22 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:23 anchor without a file"
+        ]
+      },
+      {
+        "name": "agent-collaboration-mutable-core.test.ts",
+        "reasons": [
+          "test/mutation/agent-collaboration-mutable-core.test.ts:12 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:13 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:14 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:15 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:16 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:17 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:18 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:19 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:20 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:21 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:22 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:23 anchor without a file"
+        ]
+      },
+      {
+        "name": "agent-collaboration-store.test.ts",
+        "reasons": [
+          "test/mutation/agent-collaboration-store.test.ts:29 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:31 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:33 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:35 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:37 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:39 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:41 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:43 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:45 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:47 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:49 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:51 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:53 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:55 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:57 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:59 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:61 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:63 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:65 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:67 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:69 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:71 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:73 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:75 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:77 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:79 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:81 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:83 anchor without a file"
+        ]
+      },
+      {
+        "name": "android-build-lock-cleanup.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "android-build-lock.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "android-docker-preflight.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "android-mutation-evidence.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "android-release-signing.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "attachment-candidate.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "attachment-engine.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "attachment-pdf-budget.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "attachment-protocol.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "attachment-read-ocr.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "chat-overflow-web.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "ci-workflow.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "deploy-script.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "diagram-web.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "docker-image-check.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "docker-timeout.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "document-prepare.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "document-reader.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-5151-memory-receipts.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-account-hold-recheck.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-agent-isolation-t02.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-agent-isolation-t03.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-agent-isolation-t05.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-agent-isolation-t07.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-agent-isolation-t08.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-agent-isolation-t09.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-agent-isolation-t10.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-agent-isolation-t11.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-agent-isolation-t12.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-agent-isolation-t13.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-agent-isolation-t14.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-agent-isolation-t16.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-agent-isolation-t17.test.ts",
+        "reasons": [
+          "test/engine-source/agent-isolation-t17.guards.ts:620 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:621 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:622 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:623 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:624 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:625 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:626 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:627 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:628 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:629 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:630 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:631 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:632 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:633 anchor without a file"
+        ]
+      },
+      {
+        "name": "engine-source-agent-isolation-t18.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-agent-isolation-t19.test.ts",
+        "reasons": [
+          "test/engine-source/agent-isolation-t19.guards.ts:305 anchor without a file",
+          "test/engine-source/agent-isolation-t19.guards.ts:306 anchor without a file",
+          "test/engine-source/agent-isolation-t19.guards.ts:307 anchor without a file",
+          "test/engine-source/agent-isolation-t19.guards.ts:308 anchor without a file",
+          "test/engine-source/agent-isolation-t19.guards.ts:309 anchor without a file",
+          "test/engine-source/agent-isolation-t19.guards.ts:310 anchor without a file",
+          "test/engine-source/agent-isolation-t19.guards.ts:311 anchor without a file",
+          "test/engine-source/agent-isolation-t19.guards.ts:312 anchor without a file",
+          "test/engine-source/agent-isolation-t19.guards.ts:313 anchor without a file",
+          "test/engine-source/agent-isolation-t19.guards.ts:314 anchor without a file"
+        ]
+      },
+      {
+        "name": "engine-source-agent-tool-authority.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-bridge-drain.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-child-cut-twice.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-command-keeper.test.ts",
+        "reasons": [
+          "test/engine-source/restart-contract.guards.ts:615 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:616 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:617 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:618 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:619 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:620 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:621 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:622 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:623 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:624 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:625 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:626 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:627 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:628 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:629 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:630 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:631 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:632 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:633 anchor without a file"
+        ]
+      },
+      {
+        "name": "engine-source-compaction-long-context.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-compaction-original-payload.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-compaction-original-reopen.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-compaction-original.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-compaction-port.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-compaction-recovery.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-compile-cache-env.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-evidence-keep-records.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-extra-usage-release.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-fallback-restore.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-fallback-revert-policy.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-find-unsearched.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-first-turn-plan.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-git-guard-env.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-git-master-original.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-held-queued-input.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-init-deep-advisor.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-listen-startup-notice.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-memory-receipts.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-monitor-wake-pause.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-omo-agent-isolation-t10.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-omo-agent-isolation-t14.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-omo-agent-isolation-t15.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-omo-agent-isolation-t16.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-omo-agent-isolation-t18.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-omo-agent-isolation-t19.test.ts",
+        "reasons": [
+          "test/engine-source/omo-agent-isolation-t19.guards.ts:141 anchor without a file",
+          "test/engine-source/omo-agent-isolation-t19.guards.ts:142 anchor without a file",
+          "test/engine-source/omo-agent-isolation-t19.guards.ts:143 anchor without a file",
+          "test/engine-source/omo-agent-isolation-t19.guards.ts:144 anchor without a file",
+          "test/engine-source/omo-agent-isolation-t19.guards.ts:145 anchor without a file",
+          "test/engine-source/omo-agent-isolation-t19.guards.ts:146 anchor without a file"
+        ]
+      },
+      {
+        "name": "engine-source-omo-review-policy.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-omo-run-resume-repeat.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-omo-stop-session-work.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-omo-task-send-lane.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-one-binding.test.ts",
+        "reasons": [
+          "test/engine-source/restart-contract.guards.ts:615 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:616 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:617 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:618 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:619 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:620 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:621 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:622 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:623 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:624 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:625 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:626 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:627 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:628 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:629 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:630 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:631 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:632 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:633 anchor without a file"
+        ]
+      },
+      {
+        "name": "engine-source-original-input.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-provider-failover.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-provider-port.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-refusal-narrow.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-required-question-safe-point.test.ts",
+        "reasons": [
+          "test/engine-source/required-question-safe-point.guards.ts:412 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:413 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:414 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:415 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:416 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:417 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:418 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:419 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:420 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:421 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:422 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:423 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:424 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:425 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:426 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:427 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:428 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:429 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:430 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:431 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:432 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:433 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:434 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:435 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:436 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:437 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:438 anchor without a file"
+        ]
+      },
+      {
+        "name": "engine-source-restart-contract.test.ts",
+        "reasons": [
+          "test/engine-source/restart-contract.guards.ts:615 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:616 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:617 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:618 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:619 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:620 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:621 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:622 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:623 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:624 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:625 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:626 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:627 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:628 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:629 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:630 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:631 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:632 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:633 anchor without a file"
+        ]
+      },
+      {
+        "name": "engine-source-resume-release-barrier.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-review-policy.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-rpc-login.test.ts",
+        "reasons": [
+          "test/engine-source/rpc-login.guards.ts:170 anchor without a file",
+          "test/engine-source/rpc-login.guards.ts:171 anchor without a file",
+          "test/engine-source/rpc-login.guards.ts:172 anchor without a file",
+          "test/engine-source/rpc-login.guards.ts:173 anchor without a file",
+          "test/engine-source/rpc-login.guards.ts:174 anchor without a file",
+          "test/engine-source/rpc-login.guards.ts:175 anchor without a file",
+          "test/engine-source/rpc-login.guards.ts:176 anchor without a file",
+          "test/engine-source/rpc-login.guards.ts:177 anchor without a file"
+        ]
+      },
+      {
+        "name": "engine-source-rpc-port.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-run-resume-repeat.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-session-held-reopen.test.ts",
+        "reasons": [
+          "test/engine-source/session-held-reopen.guards.ts:171 anchor without a file",
+          "test/engine-source/session-held-reopen.guards.ts:172 anchor without a file",
+          "test/engine-source/session-held-reopen.guards.ts:173 anchor without a file",
+          "test/engine-source/session-held-reopen.guards.ts:174 anchor without a file",
+          "test/engine-source/session-held-reopen.guards.ts:175 anchor without a file",
+          "test/engine-source/session-held-reopen.guards.ts:176 anchor without a file"
+        ]
+      },
+      {
+        "name": "engine-source-settle-order.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-slow-command-delivery.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-slow-command-reminder.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-state-dir-removal.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-task-send-lane.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-thinking-scope.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-trim-copies-entries.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "engine-source-update-background.test.ts",
+        "reasons": [
+          "test/engine-source/restart-contract.guards.ts:615 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:616 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:617 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:618 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:619 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:620 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:621 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:622 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:623 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:624 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:625 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:626 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:627 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:628 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:629 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:630 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:631 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:632 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:633 anchor without a file"
+        ]
+      },
+      {
+        "name": "harness-mcp-isolation.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "heavy-turn.test.ts",
+        "reasons": [
+          "test/unit/heavy-turn.guards.ts:17 anchor",
+          "test/unit/heavy-turn.guards.ts:17 anchor",
+          "test/unit/heavy-turn.guards.ts:17 anchor",
+          "test/unit/heavy-turn.guards.ts:17 anchor",
+          "test/unit/heavy-turn.guards.ts:17 anchor"
+        ]
+      },
+      {
+        "name": "heavy-use.test.ts",
+        "reasons": [
+          "test/unit/heavy-use.guards.ts:21 anchor"
+        ]
+      },
+      {
+        "name": "host-selector.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "mutation-select.test.ts",
+        "reasons": [
+          "test/unit/mutation-select.guards.ts:37 anchor"
+        ]
+      },
+      {
+        "name": "onboarding-bootstrap.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "private-dex.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "private-image.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "scan-cache.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "security-baseline.test.ts",
+        "reasons": [
+          "test/unit/security-scan-cli.guards.ts:14 anchor"
+        ]
+      },
+      {
+        "name": "security-scan-cli.test.ts",
+        "reasons": [
+          "test/unit/security-scan-cli.guards.ts:14 anchor"
+        ]
+      },
+      {
+        "name": "test-server-address.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      },
+      {
+        "name": "voice-host.test.ts",
+        "reasons": [
+          "no anchor"
+        ]
+      }
+    ]
+  }
+}

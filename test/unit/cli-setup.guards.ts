@@ -516,6 +516,20 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(setup.loginHint("/a", "/missing-home", "/b/bun", { ZGW_OMO_BIN: "/cand/omo" }).includes("/b/bun /cand/omo"));
 		ok(setup.loginHint("/a b", "/h", "/b/bun", {}).includes("'/a b'"));
 	} },
+	{ name: "bug 758: the login command is exactly what the login hint shows between the backticks, in both languages", run: ({ setup }) => {
+		const cases = [
+			["/a", "/h", {}, "env OMO_CODING_AGENT_DIR=/a SENPI_CODING_AGENT_DIR=/a /b/bun /h/omo/current/node_modules/.bin/omo"],
+			["/a", "/h", { ZGW_OMO_BIN: "/cand/omo" }, "env OMO_CODING_AGENT_DIR=/a SENPI_CODING_AGENT_DIR=/a /b/bun /cand/omo"],
+			["/a b", "/h i", {}, "env OMO_CODING_AGENT_DIR='/a b' SENPI_CODING_AGENT_DIR='/a b' /b/bun '/h i/omo/current/node_modules/.bin/omo'"],
+		] as const;
+		for (const [agent, home, env, want] of cases) {
+			strictEqual(setup.loginCommand(agent, home, "/b/bun", env), want);
+			for (const lang of ["en", "ko"] as const) {
+				const hint = setup.loginHint(agent, home, "/b/bun", env, lang);
+				deepStrictEqual([hint.split("`")[1], hint], [want, message(lang, "loginHint", { command: want })], lang);
+			}
+		}
+	} },
 	{ name: "provider counting reads only object entries of auth.json and health reports it for npm installs only", run: async ({ accounts }) => {
 		await withSandbox({}, (box) => {
 			strictEqual(accounts.providerCount(box.agent), 0);
@@ -595,6 +609,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/setup.ts", anchor: "export function platformProblem(" },
 	{ file: "src/cli/setup.ts", anchor: "export function servicePath(" },
 	{ file: "src/cli/setup.ts", anchor: "export function mergeConfigEnv(" },
+	{ file: "src/cli/setup.ts", anchor: "export function loginCommand(" },
 	{ file: "src/cli/setup.ts", anchor: "export function loginHint(" },
 	{ file: "src/cli/setup.ts", anchor: "function ensureDir(" },
 	{ file: "src/cli/setup.ts", anchor: "function writeSecret(" },

@@ -670,7 +670,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/setup.ts", anchor: "if (!options.nonInteractive && !options.engineOnly) return await browserSetup", lines: 1 },
 	{ file: "src/engine/install.ts", anchor: "export function engineLicenseAccepted(" },
 	{ file: "src/engine/install.ts", anchor: "async function bounded<T>(" },
-	{ file: "src/engine/install.ts", anchor: "const omoDir = join(resolve(options.home), \"omo\");", lines: 16 },
+	{ file: "src/engine/install.ts", anchor: "const omoDir = join(resolve(options.home), \"omo\");", lines: 22 },
 	{ file: "src/engine/install.ts", anchor: "options.onPhase?.(\"ready\");", lines: 1 },
 	{ file: "src/cli/doctor.ts", anchor: "if (counts !== null && counts.providers === 0) {", lines: 4 },
 ];

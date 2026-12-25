@@ -1,30 +1,23 @@
 import { deepStrictEqual, ok, rejects, strictEqual, throws } from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import type * as Execution from "../../host/omo-bridge/agent-execution.ts";
-import type * as ApplyPatch from "../../src/engine/apply-patch.ts";
-import { isolationBaseRoot } from "../fixtures/contract-engine.ts";
 import { removeOwnedTemp, testTrashEnv } from "../fixtures/owned-temp.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 // Guards for plan agent-isolation-review-20261114 todo 7 (real eval, shell and raw RPC run in the restricted executor). The modules
-// are parameters so the mutation run loads mutated copies of host/omo-bridge/agent-execution.ts and of the t07 engine patch.
-// GUARDS go through the gateway executor itself (its real launch argv, copy, release, publication, process stop and engine
-// registration); ENGINE_GUARDS import the E2 dispatch.js with the t02 and t07 patches applied by the gateway's own applier.
+// are parameters so the mutation run loads mutated copies of host/omo-bridge/agent-execution.ts. GUARDS go through the gateway
+// executor itself (its real launch argv, copy, release, publication, process stop and engine registration); the engine's side of
+// the launch is guarded in test/engine-source/agent-isolation-t07.guards.ts.
 export interface Modules {
 	/** The tree the modules come from (the mutant's copy in a mutation run); a guard's child process imports from it. */
 	readonly root: string;
 	readonly execution: typeof Execution;
-	/** Loaded on first use: E2 permission-system/dispatch.js with this tree's t02 and t07 patches applied (ENGINE_GUARDS). */
-	readonly engine: () => Promise<EngineRestricted>;
 }
 
 const EXECUTION = "host/omo-bridge/agent-execution.ts";
-const PATCH = "host/omo-check/patches/omo-5.1.79-agent-isolation-t07.patch";
-const T02 = "host/omo-check/patches/omo-5.1.79-agent-isolation-t02.patch";
-const DISPATCH = "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js";
 
 /** Gateway regions killed by GUARDS: the launch argv, the executor's prepare and release, the output publication, the process stop, the registry. */
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
@@ -41,52 +34,11 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: EXECUTION, anchor: "export function installExecutionHost(" },
 	{ file: "src/engine/restricted-execution.ts", anchor: "export function installRestrictedExecution(" },
 ];
-/** Engine regions killed by ENGINE_GUARDS: the t07 patch's executor lookup, launch check and prepared launch (dispatch.js). */
-export const ENGINE_MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: PATCH, anchor: "+export function restrictedExecutor(session) {" },
-	{ file: PATCH, anchor: "+function validLaunch(launch) {" },
-	{ file: PATCH, anchor: "+export async function prepareRestrictedLaunch(executor, request) {" },
-];
-
-/** The E2 engine source (the 5.1.79 revision-1 build, read only). */
-export const engineSource = () => isolationBaseRoot();
-
-export interface EngineRestricted {
-	restrictedExecutor(session: unknown): { prepare(request: unknown): Promise<unknown> } | undefined;
-	prepareRestrictedLaunch(executor: { prepare(request: unknown): Promise<unknown> }, request: { kind: string; signal?: AbortSignal }): Promise<Record<string, unknown>>;
-	requireExternalPermissionAuthority(session: object, constraint: unknown): void;
-	registerExternalPermissionAuthority(session: object, authority: unknown): () => void;
-	createPolicyPermissionAuthority(policy: unknown): unknown;
-}
-
-/** E2 dispatch.js with `root`'s t02 then t07 patch applied by `root`'s applier, after the E2 file hash matches the candidate's original hash. */
-async function loadEngine(root: string, applier: typeof ApplyPatch): Promise<EngineRestricted> {
-	const source = engineSource();
-	const candidate = JSON.parse(readFileSync(join(root, "test/fixtures/agent-isolation-candidate.manifest.json"), "utf8")) as
-		{ files: { path: string; originalSha256: string }[] };
-	const base = readFileSync(join(source, "node_modules", DISPATCH));
-	strictEqual(createHash("sha256").update(base).digest("hex"), candidate.files.find((file) => file.path === `node_modules/${DISPATCH}`)?.originalSha256, "E2 dispatch.js");
-	const afterT02 = applier.applyPatch(readFileSync(join(root, T02), "utf8"), (path) => readFileSync(join(source, "node_modules", path), "utf8")).get(DISPATCH);
-	if (afterT02 === undefined) throw new Error("t02_patch_dispatch_missing");
-	// Only the patch's dispatch.js section: its other files apply on top of other candidate patches, which this guard does not load.
-	const text = readFileSync(join(root, PATCH), "utf8");
-	const start = text.indexOf(`--- a/${DISPATCH}\n`);
-	const end = text.indexOf("\n--- a/", start + 1);
-	const patched = applier.applyPatch(text.slice(start, end < 0 ? undefined : end + 1), () => afterT02).get(DISPATCH);
-	if (patched === undefined) throw new Error("t07_patch_dispatch_missing");
-	const temp = mkdtempSync(join(tmpdir(), "zgw-t07-engine-"));
-	GUARD_TEMPS.push(temp);
-	writeFileSync(join(temp, "dispatch.js"), patched);
-	copyFileSync(join(source, "node_modules", DISPATCH, "../types.js"), join(temp, "types.js"));
-	return await import(join(temp, "dispatch.js")) as EngineRestricted;
-}
 
 export async function load(_src: string, root: string): Promise<Modules> {
-	let engine: Promise<EngineRestricted> | undefined;
 	return {
 		root,
 		execution: await import(join(root, EXECUTION)),
-		engine: () => engine ??= (async () => loadEngine(root, await import(join(root, "src/engine/apply-patch.ts"))))(),
 	};
 }
 
@@ -571,60 +523,3 @@ export const FIXTURE_GUARDS: readonly Guard<{ readonly root: string }>[] = [
 		deepStrictEqual([existsSync(join(home, "via-sandbox-exec.txt")), readFileSync(join(home, "secret.txt"), "utf8"), readdirSync(bin)], [false, "scratch\n", []]);
 	} },
 ];
-
-export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
-	{ name: "T07 engine: an ordinary session has no executor; a managed one without an executor refuses every launch; a registered one is used", run: async (m) => {
-		const e = await m.engine();
-		strictEqual(e.restrictedExecutor(undefined), undefined);
-		strictEqual(e.restrictedExecutor(null), undefined);
-		strictEqual(e.restrictedExecutor({}), undefined);
-		// A host-pushed policy alone (no managed marker) keeps the session ordinary: the managed marker of todo 2 decides.
-		const policied = {};
-		e.registerExternalPermissionAuthority(policied, e.createPolicyPermissionAuthority({ revision: 1, grants: [] }));
-		strictEqual(e.restrictedExecutor(policied), undefined);
-		const governed = {};
-		e.requireExternalPermissionAuthority(governed, { role: "agent", agentId: "a", convId: "c" });
-		const refusing = e.restrictedExecutor(governed);
-		ok(refusing !== undefined);
-		await rejects(refusing!.prepare({ kind: "bash" }), /agent_exec_restricted_unavailable/);
-		const registered = {};
-		const executor = { prepare: async () => ({}) };
-		((globalThis as Record<symbol, unknown>)[Symbol.for("senpi.restrictedExecution")] as WeakMap<object, unknown>).set(registered, executor);
-		strictEqual(e.restrictedExecutor(registered), executor);
-		e.requireExternalPermissionAuthority(registered, { role: "agent", agentId: "a", convId: "c" });
-		strictEqual(e.restrictedExecutor(registered), executor);
-	} },
-	{ name: "T07 engine: a prepared launch refuses an aborted request before prepare, an incomplete launch (released) and an abort during prepare (released)", run: async (m) => {
-		const e = await m.engine();
-		let prepared = 0;
-		const released: unknown[] = [];
-		const good = () => ({ shell: "/usr/bin/env", args: ["-i", "-c"], cwd: "/private/tmp/zgw-agent-exec-x", env: { HOME: "/private/tmp/zgw-agent-exec-x" },
-			release: async (outcome: unknown) => { released.push(outcome); return { note: "" }; } });
-		const executor = (make: () => unknown, during?: () => void) => ({ prepare: async () => { prepared++; during?.(); return make(); } });
-		await rejects(e.prepareRestrictedLaunch(executor(good), { kind: "bash", signal: AbortSignal.abort() }), /agent_exec_aborted/);
-		strictEqual(prepared, 0);
-		const launch = await e.prepareRestrictedLaunch(executor(good), { kind: "bash" });
-		deepStrictEqual([launch.shell, launch.cwd, prepared, released], ["/usr/bin/env", "/private/tmp/zgw-agent-exec-x", 1, []]);
-		// The executor gets the kind and the caller's signal (it stops a copy when the call is aborted), and no signal when there is none.
-		const asked: unknown[] = [];
-		const recording = { prepare: async (request: unknown) => { asked.push(request); return good(); } };
-		const signal = new AbortController().signal;
-		await e.prepareRestrictedLaunch(recording, { kind: "monitor", signal });
-		await e.prepareRestrictedLaunch(recording, { kind: "rpc" });
-		deepStrictEqual(asked, [{ kind: "monitor", signal }, { kind: "rpc" }]);
-		ok((asked[0] as { signal: unknown }).signal === signal);
-		for (const broken of [{ shell: "env" }, { shell: "" }, { args: "-c" }, { args: ["-i", 1] }, { args: ["a\0b"] }, { cwd: "tmp" }, { cwd: "" },
-			{ env: { HOME: 1 } }, { env: null }]) {
-			released.length = 0;
-			await rejects(e.prepareRestrictedLaunch(executor(() => ({ ...good(), ...broken })), { kind: "bash" }), /agent_exec_launch_invalid/, JSON.stringify(broken));
-			deepStrictEqual(released, [{ exitCode: null }], JSON.stringify(broken));
-		}
-		await rejects(e.prepareRestrictedLaunch(executor(() => ({ ...good(), release: undefined })), { kind: "bash" }), /agent_exec_launch_invalid/);
-		await rejects(e.prepareRestrictedLaunch(executor(() => null), { kind: "bash" }), /agent_exec_launch_invalid/);
-		released.length = 0;
-		const control = new AbortController();
-		await rejects(e.prepareRestrictedLaunch(executor(good, () => control.abort()), { kind: "monitor", signal: control.signal }), /agent_exec_aborted/);
-		deepStrictEqual(released, [{ exitCode: null }]);
-	} },
-];
-

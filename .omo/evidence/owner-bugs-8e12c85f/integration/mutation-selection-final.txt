@@ -1,0 +1,46 @@
+Work 8e12c85f, the mutation tests picked again after dev 970831f91 and bug 778 came in, 2026-12-25 KST.
+
+Tree: 782ddb286. bun run test:mutation --list: 73 picked, anchors checked 4360, missing 0, unread 0.
+
+- 61 of the 73 had run on this work's code before the merge (mutation-all.txt) and were not run again.
+- 3 more had run before that: web-card-lines, engine-source-monitor-session-env, engine-source-person-stop-kept (mutation-changed-lines.txt).
+- mutation-select is the suite of bug 778 itself. Its code is the same as in commit c82c6d7f9, where work 2a0405b7 ran it.
+- 8 are new, because the engine's list of patches (series.json) changed and the tool now sees that they read it: agent-android, android-release-signing, attachment-engine, attachment-pdf-budget, host-selector, private-dex, private-image, test-server-address. They ran now, below.
+- The 57 tests that were left out by hand (mutation-selection.txt) are left out by the tool, too. There is no difference.
+- 17 engine tests that ran before are not picked any more: a patch before or after theirs changed, or a shared test module, but not their own patch.
+  test:engine-source runs all of them unmutated.
+
+===== The new ones =====
+commit: 782ddb286
+start: 2026-12-25 01:39:42 KST
+### bun run test:mutation agent-android.test.ts android-release-signing.test.ts attachment-engine.test.ts attachment-pdf-budget.test.ts host-selector.test.ts private-dex.test.ts private-image.test.ts test-server-address.test.ts
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-716bc10b85929ea8/omo/5.1.188-zgw/node_modules/.bin/omo
+MUTATION_SEED seed=985322163
+MUTATION_RESULT seed=985322163 killed=12/12 survived=0
+MUTATION_SEED seed=1483092586 sample=10 candidates=79 excluded=0
+MUTATION_RESULT seed=1483092586 killed=10/10 ms=6640
+PDF_BUDGET_MUTATION_SEED 3880488361
+SELECTOR_MUTATION_SEED 1895813076
+(fail) surveillance scope principal draft conversation recipient and generation are exact [253.21ms]
+(fail) surveillance retry returns original receipt without rereading changed source [95.08ms]
+(fail) surveillance PDF magic rejects invalid source without publishing original [93.25ms]
+(fail) surveillance exclusive atomic publication cannot overwrite an existing original [92.05ms]
+(fail) surveillance leaf nofollow refuses a symlink even with matching target identity [289.77ms]
+(fail) surveillance ancestor nofollow refuses a swapped alias to the same listed inode [266.74ms]
+(fail) surveillance real subscribed open boundary refuses replacement with zero outside bytes [279.05ms]
+(fail) surveillance source growth at copy boundary reports file_changed without a chunk [276.24ms]
+(fail) surveillance same descriptor mutation after first chunk refuses successful completion [323.11ms]
+(fail) surveillance source modified during copy fails and leaves no partial bytes [92.94ms]
+SELECTOR_MUTATION_RESULT {"seed":1895813076,"cases":29,"watcherCases":10,"mutations":[{"index":0,"sourceFile":"src/attachments/host-selector.ts","before":"p.scopeKey !== scopeKey(s)","after":"false","sourceSha256":"53c5c78feca3d351925207cb5aea5549d86bdcbd1924bd1c74ad888bdd79659b","mutantSha256":"d803d26f60e3c38f9d49b2a18f5d19398cb7bb6bd4ffe9740511650608d23867","killedBy":"surveillance scope principal draft conversation recipient and generation are exact","exit":1,"timedOut":false},{"index":1,"sourceFile":"src/attachments/host-selector.ts","before":"if (existing) {","after":"if (existing && exi
+MUTATION_SEED seed=1650307363 sample=12 candidates=26 excluded=0
+MUTATION_CONTROL ms=76 limit=10000 base=10000
+MUTATION_RESULT seed=1650307363 killed=12/12
+MUTATION_SEED seed=2033502298 sample=12 candidates=23 excluded=0
+MUTATION_CONTROL ms=74 limit=10000 base=10000
+MUTATION_RESULT seed=2033502298 killed=12/12
+MUTATION_SEED seed=1637861663 sample=12 candidates=338 excluded=0
+MUTATION_RESULT seed=1637861663 killed=12/12 ms=2631
+MUTATION_RUN files=8 passed=8 failed=0 timedOut=0 notRun=0 seconds=453
+EXIT 0
+ALL 0
+end: 2026-12-25 01:47:15 KST

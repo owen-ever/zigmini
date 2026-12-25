@@ -6,9 +6,9 @@ below keep their own licenses.
 
 ## Downloaded at setup
 
-- **omo-ai** (oh-my-openagent) - Sustainable Use License 1.0. `zigmini setup` downloads a pinned version and
-  checks its hash. zigmini applies local patches to it. The patched copy is a modified version of omo-ai
-  and carries a prominent notice that it has been modified. Source: https://github.com/code-yeongyu/oh-my-openagent
+- **omo-ai** (oh-my-openagent) - Sustainable Use License 1.0. `zigmini setup` downloads a pinned build and
+  checks its hash. zigmini makes that build from the changed source. It is a modified version of omo-ai,
+  carries a prominent notice that it has been modified, and holds the licenses of omo-ai and Senpi. Source: https://github.com/code-yeongyu/oh-my-openagent
 
 ## Runtime dependencies of the engine
 
