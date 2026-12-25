@@ -194,7 +194,8 @@ export interface WorkRouterOptions {
 	/** Bug 236: OMO queued an instruction (not a watcher status request) behind the work's running turn. */
 	onInstructionQueued?(owner: WorkSessionOwner): void;
 	onDecisionsChanged?(): void;
-	onSettled?(owner: WorkSessionOwner): void;
+	/** Bug 794: `turnEndSeq` is the newest event when the turn-end signal came, before the session was read. */
+	onSettled?(owner: WorkSessionOwner, turnEndSeq: number): void;
 	/** Every event of a currently bound work session, for the work watcher's live signals. */
 	onWorkEvent?(workId: string, event: OmoEvent): void;
 	/** Bug 654: the session entries a reconciliation read since the last one, before its onRuntime. */
@@ -429,7 +430,7 @@ export class WorkRouter {
 	private readonly scheduled = new Set<string>();
 	private readonly pendingUi = new Map<string, OmoEvent[]>();
 	// Reconcile evidence of the current OMO generation (bug 282); cleared whenever the generation changes.
-	private readonly refused = new Map<string, { error: string; retryable: boolean }>();
+	private readonly refused = new Map<string, { error: string; retryable: boolean; retryAfterMs: number }>();
 	private readonly admissionFailed = new Map<string, Set<string>>();
 	/** Bug 704: every open work was asked for its session after the last connection; a draining engine opens none any more. */
 	attached = false;
@@ -443,7 +444,8 @@ export class WorkRouter {
 	private readonly appliedAttempts = new Map<string, number>();
 	// Bug 674: per work, the attempt count when a state read's pending requests were last applied; a read numbered at or below it overlapped that one.
 	private readonly uiSightings = new Map<string, number>();
-	// Bug 655: one timer per work that recovery could not read, and the queue that recovers works one at a time.
+	// Bug 655: one timer per work that recovery could not read or a command could not open (bug 791), and the queue that recovers works one
+	// at a time. An entry is an armed timer.
 	private readonly rechecks = new Map<string, ReturnType<typeof setTimeout>>();
 	private recoveries: Promise<void> = Promise.resolve();
 	private readonly reconciled = new Map<string, ReconcileItem>();
@@ -1106,11 +1108,13 @@ export class WorkRouter {
 						this.refuse(workId, error);
 						const failed = this.admissionFailed.get(workId) ?? new Set<string>();
 						this.admissionFailed.set(workId, failed.add(command.id));
+						// Bug 791: nothing else would try again. A try that already waits keeps its grown delay: this can be the dispatch after it failed.
+						if (this.refused.get(workId)?.retryable && !this.rechecks.has(workId)) this.recheck(workId, generation, RECHECK_FIRST_MS);
 					}
 					this.store.setWorkCommandDelivery(command.id, "pending", { error: errorText(error) });
 					this.notify(workId);
 				}
-				return; // Admission failure: no prompt was sent, no retry timer.
+				return; // Admission failure: no prompt was sent. A recheck tries again when the refusal can pass.
 			}
 			if (!this.current(workId, binding)) return;
 			// It may have been explicitly replaced while open_session was in flight.
@@ -1591,11 +1595,15 @@ export class WorkRouter {
 		this.schedule(workId);
 		// A refusal after the bound comes when the recheck of the missed read already waits.
 		if (this.refused.get(workId)?.retryable) this.recheck(workId, generation, recheckMs);
-		else clearTimeout(this.rechecks.get(workId));
+		else this.endRecheck(workId);
 	}
 
-	/** Bug 655: nothing else reads a quiet work again on this connection, so the router does. An applied read cancels it. */
-	private recheck(workId: string, generation: number, delayMs: number): void {
+	/**
+	 * Bug 655: nothing else reads a quiet work again on this connection, so the router does. An applied read cancels it. Bug 791: never
+	 * before the time the engine asked for with its refusal.
+	 */
+	private recheck(workId: string, generation: number, leastMs: number): void {
+		const delayMs = Math.max(leastMs, this.refused.get(workId)?.retryAfterMs ?? 0);
 		clearTimeout(this.rechecks.get(workId));
 		const timer = setTimeout(() => {
 			this.rechecks.delete(workId);
@@ -1604,6 +1612,11 @@ export class WorkRouter {
 		}, delayMs);
 		timer.unref?.();
 		this.rechecks.set(workId, timer);
+	}
+
+	private endRecheck(workId: string): void {
+		clearTimeout(this.rechecks.get(workId));
+		this.rechecks.delete(workId);
 	}
 
 	private resumeQueuedCommand(workId: string, binding: Binding, state: State): void {
@@ -1655,7 +1668,7 @@ export class WorkRouter {
 		if (!entries || !this.current(workId, binding) || !this.applies(workId, attempt)) return;
 		// Bug 655: the work is read now, so an earlier refusal says nothing about it any more and no recheck is due.
 		this.refused.delete(workId);
-		clearTimeout(this.rechecks.get(workId));
+		this.endRecheck(workId);
 		this.observeModel(workId, ticket, state, entries, false);
 		if (replyRevision !== undefined) this.options.replies?.observe({ sessionPath: work.sessionPath, conv: work.ownerConv, workId, title: work.title }, entries, replyRevision);
 		const receipts = dialogReceipts(state.answeredUiRequests);
@@ -1873,8 +1886,9 @@ export class WorkRouter {
 		// senpi publishes agent_settled (reason session_closed) before it seals a session closed or
 		// parked mid-turn; that session can no longer be read, and its lifecycle event follows.
 		else if (event.type === "agent_settled" && event.reason !== "session_closed") {
+			const turnEndSeq = this.store.newestSeq();
 			void this.reconcile(workId).then(() => {
-				if (this.current(workId, binding)) this.options.onSettled?.(binding.owner);
+				if (this.current(workId, binding)) this.options.onSettled?.(binding.owner, turnEndSeq);
 				if (this.finished(workId)) this.options.onWorkEnded?.(workId);
 				this.schedule(workId); // T3
 			}).catch((error) => this.fail(error));
@@ -2000,7 +2014,7 @@ export class WorkRouter {
 		const typed = error instanceof OmoCommandError;
 		const data = typed && record(error.errorData) ? error.errorData : null;
 		const retryAfterMs = typeof data?.retry_after_ms === "number" ? data.retry_after_ms : null;
-		this.refused.set(workId, { error: errorText(error), retryable: retryableRefusal(typed ? error.code : null, retryAfterMs) });
+		this.refused.set(workId, { error: errorText(error), retryable: retryableRefusal(typed ? error.code : null, retryAfterMs), retryAfterMs: retryAfterMs ?? 0 });
 	}
 
 	/** Evidence for the classifier, exactly as the field comments of ReconcileEvidence define it. */

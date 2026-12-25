@@ -408,6 +408,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			await until(75);
 			deepStrictEqual(finished.length, 1, "the new recovery still waits for work 2");
 		});
+		// The old recovery was reading its last work. That it ended does not say that the works are back on the new connection (bug 704).
+		await reconnected(m, { command: "get_state", how: "silent" }, 1, async ({ engine, router, disconnect, ready, until }) => {
+			await until(70);
+			disconnect();
+			ready();
+			for (const command of engine.held.splice(0)) command.refuse();
+			await until(75);
+			deepStrictEqual(router.attached, false, "the new recovery still waits for work 2");
+		});
 		// The pass over the ended works reads the mode and then, before it waits for anything, a revision for each work it visits. The open
 		// works read revisions too, but never in that same step.
 		let endedWorks = 0, visited = 0, passing = false;
@@ -633,7 +642,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	// onStatus up to the new generation, then "ready" up to its loop. The branch of the ended works inside the loop belongs to
 	// work-reconnect.guards.ts and notification-history.guards.ts.
 	{ file: "src/work.ts", anchor: "\tasync onStatus(status: OmoStatus): Promise<void> {", lines: 7 },
-	{ file: "src/work.ts", anchor: 'await answered(this.omo.command("list_sessions"', lines: 16 },
+	{ file: "src/work.ts", anchor: 'listed = await answered(this.omo.command("list_sessions"', lines: 16 },
 	{ file: "src/work.ts", anchor: "\tasync reconcile(workId: string): Promise<void> {" },
 	{ file: "src/work.ts", anchor: "\tprivate recover(workId: string, generation: number" },
 	{ file: "src/work.ts", anchor: "\tprivate async recoverNow(" },

@@ -1,0 +1,52 @@
+2026-12-25 14:21 KST. "engine without the patch fails" lines are the engine before the fix: each of those cases fails there.
+
+$ bun host/heavy-slot.ts run test --clean-env --limit "8" -- bun test ./test/engine-source/oauth-error-copies.test.ts ./test/engine-source/saved-token-renewal.test.ts
+bun test v1.4.2 (744846f84)
+
+test/engine-source/oauth-error-copies.test.ts:
+(pass) engine source oauth-error-copies: a renewal the provider refused goes on with the next account and marks this one as signed out [436.19ms]
+(pass) engine source oauth-error-copies: a token address that answered is no network fault, whatever its text says [0.04ms]
+(pass) engine source oauth-error-copies: a refresh token the provider refused for good is removed from the store [0.18ms]
+(pass) engine source oauth-error-copies: errors of the engine's own copy are known as before [0.07ms]
+(pass) engine source oauth-error-copies: a fault of the client, another answer, or no error of the token address is no refused sign-in, and the refresh token stays [0.18ms]
+(pass) engine source oauth-error-copies: a sign-in that took the place of the refused one keeps its refresh token [0.04ms]
+(pass) engine source oauth-error-copies, engine without the patch fails: a renewal the provider refused goes on with the next account and marks this one as signed out [0.98ms]
+(pass) engine source oauth-error-copies, engine without the patch fails: a token address that answered is no network fault, whatever its text says [0.06ms]
+(pass) engine source oauth-error-copies, engine without the patch fails: a refresh token the provider refused for good is removed from the store [0.07ms]
+(pass) engine source oauth-error-copies, engine without the patch also holds: errors of the engine's own copy are known as before [0.07ms]
+(pass) engine source oauth-error-copies, engine without the patch also holds: a fault of the client, another answer, or no error of the token address is no refused sign-in, and the refresh token stays [0.09ms]
+(pass) engine source oauth-error-copies, engine without the patch also holds: a sign-in that took the place of the refused one keeps its refresh token [0.01ms]
+
+test/engine-source/saved-token-renewal.test.ts:
+(pass) engine source saved-token-renewal: the engine renews the expired token of a ChatGPT account no request runs on, saves it, and reads the limits; no model is asked [477.33ms]
+(pass) engine source saved-token-renewal: a look renews the expired token of an xAI and of a Kimi account and asks nothing else [7.93ms]
+(pass) engine source saved-token-renewal: an account whose refresh token is refused is named as one that needs a new sign-in, on every provider [5.63ms]
+OAuth refresh unavailable {"provider":"xai","slot":"account-1499c63f","cause":"http_503"}
+OAuth refresh unavailable {"provider":"xai","slot":"account-24b3854c","cause":"connection_refused"}
+OAuth refresh unavailable {"provider":"chatgpt-subscription","slot":"account-01afed90","cause":"http_503"}
+(pass) engine source saved-token-renewal: a token address that is down or out of reach is no refusal: the account keeps its sign-in, and the next look renews it [9.32ms]
+(pass) engine source saved-token-renewal: engine processes that renew one account at the same time exchange its token once, and the sign-in stays good [1719.48ms]
+(pass) engine source saved-token-renewal: a sign-in that takes the place of the account during the renewal stays as it is, and only the next pass reads it, as the new account [4.00ms]
+(pass) engine source saved-token-renewal: a look at ChatGPT accounts reads their limits before it is answered [4.37ms]
+(pass) engine source saved-token-renewal: a sign-in that the engine cannot renew is left alone, without a report [1.66ms]
+(pass) engine source saved-token-renewal: a token that is still good is used as it stands [1.00ms]
+(pass) engine source saved-token-renewal: a Continue with ChatGPT account is asked nothing and not renewed for its limits [0.92ms]
+(pass) engine source saved-token-renewal: a look leaves a token alone that is still good [1.50ms]
+(pass) engine source saved-token-renewal: limits asked for without a look renew nothing [0.57ms]
+(pass) engine source saved-token-renewal, engine without the patch fails: the engine renews the expired token of a ChatGPT account no request runs on, saves it, and reads the limits; no model is asked [2.24ms]
+(pass) engine source saved-token-renewal, engine without the patch fails: a look renews the expired token of an xAI and of a Kimi account and asks nothing else [0.66ms]
+(pass) engine source saved-token-renewal, engine without the patch fails: an account whose refresh token is refused is named as one that needs a new sign-in, on every provider [1.01ms]
+(pass) engine source saved-token-renewal, engine without the patch fails: a token address that is down or out of reach is no refusal: the account keeps its sign-in, and the next look renews it [0.60ms]
+(pass) engine source saved-token-renewal, engine without the patch fails: engine processes that renew one account at the same time exchange its token once, and the sign-in stays good [750.55ms]
+(pass) engine source saved-token-renewal, engine without the patch fails: a sign-in that takes the place of the account during the renewal stays as it is, and only the next pass reads it, as the new account [1.32ms]
+(pass) engine source saved-token-renewal, engine without the patch fails: a look at ChatGPT accounts reads their limits before it is answered [2.70ms]
+(pass) engine source saved-token-renewal, engine without the patch fails: a sign-in that the engine cannot renew is left alone, without a report [0.68ms]
+(pass) engine source saved-token-renewal, engine without the patch also holds: a token that is still good is used as it stands [0.97ms]
+(pass) engine source saved-token-renewal, engine without the patch also holds: a Continue with ChatGPT account is asked nothing and not renewed for its limits [0.86ms]
+(pass) engine source saved-token-renewal, engine without the patch also holds: a look leaves a token alone that is still good [0.50ms]
+(pass) engine source saved-token-renewal, engine without the patch also holds: limits asked for without a look renew nothing [0.47ms]
+
+ 36 pass
+ 0 fail
+ 11 expect() calls
+Ran 36 tests across 2 files. [5.39s]

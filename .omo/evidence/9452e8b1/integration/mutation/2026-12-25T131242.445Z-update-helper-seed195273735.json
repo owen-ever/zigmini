@@ -1,0 +1,236 @@
+{
+  "target": "plan Todo 23 update pre-check, helper, rollback, state events and target (src/update/*.ts)",
+  "seed": 195273735,
+  "count": 20,
+  "candidates": 365,
+  "excluded": {
+    "src/update/helper.ts#boolean-flip#0#return await untouchedRollback(request, deps, { failure: { untouched: true, message }, ...steps });": "Bugs 299, 513: untouchedRollback reads only failure.message; untouched is the type tag of UntouchedFailure (src/update/strategy.ts:31) and no code on this path reads its value, so true and false give the same rollback and result",
+    "src/update/target.ts#statement-deletion#0#if (text === null) return null;": "without the line JSON.parse(null) parses the string \"null\" to null, reading .omo of null throws inside the try, and the catch returns null: the same result",
+    "src/update/install-list.ts#statement-deletion#0#return null;": "the catch of the global package.json read: without the line spec stays undefined (the read threw before assigning it), and the next line returns null for a spec that is no string: the same result",
+    "src/update/helper.ts#boolean-flip#0#let fromRegistry = false;": "fromRegistry is read only in reinstall, which runs only after the pack step passed, and that step assigns it first; a pack step that throws returns before reinstall: the initial value is never read"
+  },
+  "ms": 3761,
+  "results": [
+    {
+      "id": "src/update/request.ts#statement-deletion#0#if (noticeChanged && input.origin === \"app\") return refuse(\"consent_on_mac\", say(CONSENT_ON_MAC_MESSAGE));",
+      "file": "src/update/request.ts",
+      "line": 125,
+      "operator": "statement-deletion",
+      "before": "\tif (noticeChanged && input.origin === \"app\") return refuse(\"consent_on_mac\", say(CONSENT_ON_MAC_MESSAGE));",
+      "after": "",
+      "killedBy": "a-new-notice-needs-a-matching-pending-consent-and-the-app-is-sent-to-the-mac: false == true",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/update/target.ts#statement-deletion#0#if (typeof pin.omo !== \"string\") return null;",
+      "file": "src/update/target.ts",
+      "line": 90,
+      "operator": "statement-deletion",
+      "before": "\t\tif (typeof pin.omo !== \"string\") return null;",
+      "after": "",
+      "killedBy": "the-target-needs-zigmini-a-version-and-a-notice-and-reads-the-engine-pin: {\"omo\":5}",
+      "verdict": "killed",
+      "ms": 162
+    },
+    {
+      "id": "src/update/helper.ts#equality-flip#0#const settled = (p: Probe | null) => p?.status === 200 && p.version === request.from && (p.omo === \"ready\" || p.omo === \"schema_too_new\");",
+      "file": "src/update/helper.ts",
+      "line": 355,
+      "operator": "equality-flip",
+      "before": "\tconst settled = (p: Probe | null) => p?.status === 200 && p.version === request.from && (p.omo === \"ready\" || p.omo === \"schema_too_new\");",
+      "after": "\tconst settled = (p: Probe | null) => p?.status !== 200 && p.version === request.from && (p.omo === \"ready\" || p.omo === \"schema_too_new\");",
+      "killedBy": "a-new-version-that-never-gets-ready-is-rolled-back-with-db-package-and-engine: only the new version's ready wait (5 s) takes time: the stop and the old version answer at once",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/update/strategy.ts#statement-deletion#0#return null;",
+      "file": "src/update/strategy.ts",
+      "line": 65,
+      "operator": "statement-deletion",
+      "before": "\t\treturn null;",
+      "after": "",
+      "killedBy": "a-successful-update-installs-restarts-waits-ready-and-keeps-the-prev-tarball: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/update/helper.ts#equality-flip#1#problems.length === 0 ? say(ctx.failure.bridgeStopped === true ? BRIDGE_STOPPED : NOT_RESTARTED, { from: request.from })",
+      "file": "src/update/helper.ts",
+      "line": 323,
+      "operator": "equality-flip",
+      "before": "\t\tproblems.length === 0 ? say(ctx.failure.bridgeStopped === true ? BRIDGE_STOPPED : NOT_RESTARTED, { from: request.from })",
+      "after": "\t\tproblems.length === 0 ? say(ctx.failure.bridgeStopped !== true ? BRIDGE_STOPPED : NOT_RESTARTED, { from: request.from })",
+      "killedBy": "install-version-mismatch-and-restart-failure-roll-back: 업데이트에 실패했습니다: 설치된 버전이 1.0.2입니다(기대 1.0.1). 실행 중인 게이트웨이는 다시 시작하지 않았습니다. 엔진의 저장소를 되돌리려고 브리지를 멈췄고, 설치를 1.0.0으로 되돌렸습니다.",
+      "verdict": "killed",
+      "ms": 141
+    },
+    {
+      "id": "src/update/state.ts#logical-flip#0#if (typeof r.noticeChanged !== \"boolean\" || typeof r.engineChanged !== \"boolean\") return null;",
+      "file": "src/update/state.ts",
+      "line": 129,
+      "operator": "logical-flip",
+      "before": "\tif (typeof r.noticeChanged !== \"boolean\" || typeof r.engineChanged !== \"boolean\") return null;",
+      "after": "\tif (typeof r.noticeChanged !== \"boolean\" && typeof r.engineChanged !== \"boolean\") return null;",
+      "killedBy": "state-runs-until-a-result-or-staleness-and-parses-strictly: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 175
+    },
+    {
+      "id": "src/update/state.ts#statement-deletion#0#return r as unknown as UpdateRequest;",
+      "file": "src/update/state.ts",
+      "line": 130,
+      "operator": "statement-deletion",
+      "before": "\treturn r as unknown as UpdateRequest;",
+      "after": "",
+      "killedBy": "an-accepted-request-backs-up-writes-the-request-and-starts-the-helper: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/update/request.ts#equality-flip#0#if (target.notice.version !== noticeVersion) return { status: 409, body: { ok: false, code: \"notice_changed\", message: say(NOTICE_CHANGED) } };",
+      "file": "src/update/request.ts",
+      "line": 239,
+      "operator": "equality-flip",
+      "before": "\tif (target.notice.version !== noticeVersion) return { status: 409, body: { ok: false, code: \"notice_changed\", message: say(NOTICE_CHANGED) } };",
+      "after": "\tif (target.notice.version === noticeVersion) return { status: 409, body: { ok: false, code: \"notice_changed\", message: say(NOTICE_CHANGED) } };",
+      "killedBy": "consent-for-an-update-is-written-pending-only-for-the-exact-word-and-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/update/state.ts#statement-deletion#0#if (typeof r.noticeChanged !== \"boolean\" || typeof r.engineChanged !== \"boolean\") return null;",
+      "file": "src/update/state.ts",
+      "line": 129,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof r.noticeChanged !== \"boolean\" || typeof r.engineChanged !== \"boolean\") return null;",
+      "after": "",
+      "killedBy": "state-runs-until-a-result-or-staleness-and-parses-strictly: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 168
+    },
+    {
+      "id": "src/update/state.ts#equality-flip#0#if (typeof s.phase !== \"string\" || !PHASES.includes(s.phase)) return null;",
+      "file": "src/update/state.ts",
+      "line": 111,
+      "operator": "equality-flip",
+      "before": "\tif (typeof s.phase !== \"string\" || !PHASES.includes(s.phase)) return null;",
+      "after": "\tif (typeof s.phase === \"string\" || !PHASES.includes(s.phase)) return null;",
+      "killedBy": "an-accepted-request-backs-up-writes-the-request-and-starts-the-helper: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/update/helper.ts#negation-removal#0#if (!back) problems.push(say(OLD_WEB_DOWN, { from: request.from }));",
+      "file": "src/update/helper.ts",
+      "line": 358,
+      "operator": "negation-removal",
+      "before": "\tif (!back) problems.push(say(OLD_WEB_DOWN, { from: request.from }));",
+      "after": "\tif (back) problems.push(say(OLD_WEB_DOWN, { from: request.from }));",
+      "killedBy": "a-new-version-that-never-gets-ready-is-rolled-back-with-db-package-and-engine: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/update/request.ts#boolean-flip#0#return { status: 200, body: { ok: true } };",
+      "file": "src/update/request.ts",
+      "line": 241,
+      "operator": "boolean-flip",
+      "before": "\treturn { status: 200, body: { ok: true } };",
+      "after": "\treturn { status: 200, body: { ok: false } };",
+      "killedBy": "consent-for-an-update-is-written-pending-only-for-the-exact-word-and-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/update/state.ts#equality-flip#1#if (typeof value !== \"object\" || value === null) return null;#copy2",
+      "file": "src/update/state.ts",
+      "line": 126,
+      "operator": "equality-flip",
+      "before": "\tif (typeof value !== \"object\" || value === null) return null;",
+      "after": "\tif (typeof value !== \"object\" || value !== null) return null;",
+      "killedBy": "an-accepted-request-backs-up-writes-the-request-and-starts-the-helper: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/update/helper.ts#equality-flip#0#if (installedVersion(deps.packageRoot) === request.from) return;",
+      "file": "src/update/helper.ts",
+      "line": 225,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (installedVersion(deps.packageRoot) === request.from) return;",
+      "after": "\t\t\t\tif (installedVersion(deps.packageRoot) !== request.from) return;",
+      "killedBy": "bug-513-a-rolled-back-registry-install-comes-back-from-the-registry-and-the-same-update-then-installs: the tarball is only the fallback",
+      "verdict": "killed",
+      "ms": 218
+    },
+    {
+      "id": "src/update/request.ts#statement-deletion#0#if (deps.kind !== \"npm\") return { status: 409, body: refuse(\"not_updatable\", say(CHECKOUT_MESSAGE)) };#copy2",
+      "file": "src/update/request.ts",
+      "line": 228,
+      "operator": "statement-deletion",
+      "before": "\tif (deps.kind !== \"npm\") return { status: 409, body: refuse(\"not_updatable\", say(CHECKOUT_MESSAGE)) };",
+      "after": "",
+      "killedBy": "consent-for-an-update-is-written-pending-only-for-the-exact-word-and-version: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/update/target.ts#negation-removal#0#if (!integrityMatches(bytes, dist.integrity)) throw new TargetError(say(BAD_INTEGRITY, { version }));",
+      "file": "src/update/target.ts",
+      "line": 131,
+      "operator": "negation-removal",
+      "before": "\tif (!integrityMatches(bytes, dist.integrity)) throw new TargetError(say(BAD_INTEGRITY, { version }));",
+      "after": "\tif (integrityMatches(bytes, dist.integrity)) throw new TargetError(say(BAD_INTEGRITY, { version }));",
+      "killedBy": "resolveTarget-uses-the-local-source-or-a-verified-registry-download: 1.0.1 패키지의 무결성 값이 맞지 않습니다",
+      "verdict": "killed",
+      "ms": 189
+    },
+    {
+      "id": "src/update/install-list.ts#logical-flip#0#const fixed = after !== null && judgeInstallList(after).state === \"clean\" && after.installed === list.installed;",
+      "file": "src/update/install-list.ts",
+      "line": 112,
+      "operator": "logical-flip",
+      "before": "\tconst fixed = after !== null && judgeInstallList(after).state === \"clean\" && after.installed === list.installed;",
+      "after": "\tconst fixed = after !== null || judgeInstallList(after).state === \"clean\" && after.installed === list.installed;",
+      "killedBy": "bug-513-offline-the-list-is-only-checked-the-failure-reported-and-the-tarball-is-the-fallback: 업데이트에 실패했습니다: 설치된 버전이 1.0.0입니다(기대 1.0.1). 실행 중인 게이트웨이와 브리지는 다시 시작하지 않았고, 설치를 1.0.0으로 되돌렸습니다. 설치 목록이 꼬여 있어(bun.lock에 zigmini가 2번 있습니다) `bun add -g zigmini@1.0.0`로 정리했습니다. 설치 목록이 꼬여 있어(bun.lock에 zigmini가 2번 있습니다) `bun add -g zigmini@1.0.0`로 정리했습니다.",
+      "verdict": "killed",
+      "ms": 227
+    },
+    {
+      "id": "src/update/helper.ts#equality-flip#1#const back = probe?.status === 200 && probe.version === request.from;",
+      "file": "src/update/helper.ts",
+      "line": 357,
+      "operator": "equality-flip",
+      "before": "\tconst back = probe?.status === 200 && probe.version === request.from;",
+      "after": "\tconst back = probe?.status === 200 && probe.version !== request.from;",
+      "killedBy": "a-new-version-that-never-gets-ready-is-rolled-back-with-db-package-and-engine: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "src/update/state.ts#equality-flip#0#for (const key of [\"id\", \"from\", \"to\", \"source\", \"backup\", \"origin\", \"requestedAt\"]) if (typeof r[key] !== \"string\") return null;",
+      "file": "src/update/state.ts",
+      "line": 128,
+      "operator": "equality-flip",
+      "before": "\tfor (const key of [\"id\", \"from\", \"to\", \"source\", \"backup\", \"origin\", \"requestedAt\"]) if (typeof r[key] !== \"string\") return null;",
+      "after": "\tfor (const key of [\"id\", \"from\", \"to\", \"source\", \"backup\", \"origin\", \"requestedAt\"]) if (typeof r[key] === \"string\") return null;",
+      "killedBy": "an-accepted-request-backs-up-writes-the-request-and-starts-the-helper: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "src/update/request.ts#boolean-flip#0#mkdirSync(deps.backups, { recursive: true });",
+      "file": "src/update/request.ts",
+      "line": 205,
+      "operator": "boolean-flip",
+      "before": "\tmkdirSync(deps.backups, { recursive: true });",
+      "after": "\tmkdirSync(deps.backups, { recursive: false });",
+      "killedBy": "an-accepted-request-backs-up-writes-the-request-and-starts-the-helper: ENOENT: no such file or directory, mkdir '/tmp/zgw-mutant-run-r4a6SX/zgw-update-guard-PdGtEG/data/backups'",
+      "verdict": "killed",
+      "ms": 144
+    }
+  ],
+  "survivors": []
+}

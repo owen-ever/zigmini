@@ -1,0 +1,35 @@
+2026-12-25 12:58 KST, first run: a temp HOME without any Keychain and without a stand-in for the security tool.
+The CLI renewed the login but could not save it. With a store it can write (claude-cli-usage-probe.txt) it is saved.
+
+== expired
+answer: {"rate_limits_available":true} (14947 ms)
+  grant refresh_token, refresh token old
+POST platform.claude.com/v1/oauth/token [no token] -> 200
+GET api.anthropic.com/api/oauth/profile [new token] -> 404
+POST api.anthropic.com/api/eval/sdk-zAZezfDKGoZuXXKe [old token] -> 404
+GET api.anthropic.com/api/oauth/profile [old token] -> 404
+GET api.anthropic.com/api/claude_cli/bootstrap [old token] -> 404
+GET api.anthropic.com/api/claude_code_penguin_mode [old token] -> 404
+GET api.anthropic.com/api/oauth/usage [old token] -> 401
+  grant refresh_token, refresh token old
+POST platform.claude.com/v1/oauth/token [no token] -> 200
+GET api.anthropic.com/api/oauth/profile [new token] -> 404
+POST api.anthropic.com/api/event_logging/v2/batch [old token] -> 404
+POST api.anthropic.com/api/event_logging/v2/batch [no token] -> 404
+POST api.anthropic.com/api/event_logging/v2/batch [no token] -> 404
+POST api.anthropic.com/api/event_logging/v2/batch [no token] -> 404
+stored login: access old, refresh old, expired true
+model requests: 0
+
+== expired-and-refused
+answer: {"rate_limits_available":true} (2168 ms)
+POST api.anthropic.com/api/event_logging/v2/batch [no token] -> 404
+  grant refresh_token, refresh token old
+POST platform.claude.com/v1/oauth/token [no token] -> 400
+GET api.anthropic.com/api/oauth/profile [old token] -> 404
+POST api.anthropic.com/api/eval/sdk-zAZezfDKGoZuXXKe [old token] -> 404
+GET api.anthropic.com/api/claude_cli/bootstrap [old token] -> 404
+GET api.anthropic.com/api/claude_code_penguin_mode [old token] -> 404
+GET api.anthropic.com/api/oauth/usage [old token] -> 401
+stored login: access old, refresh old, expired true
+model requests: 0

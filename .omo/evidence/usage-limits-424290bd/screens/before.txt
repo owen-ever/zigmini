@@ -1,0 +1,108 @@
+2026-12-25 14:05 KST. gateway-usage-qa.ts with the source of dev a17183783 and the engine 5.1.188-zgw.1, looked at with aside repl in a tab of its own.
+
+exit 0
+✔︎ Opened a new tab and set it active: tabs[0], page → zigmini gateway (http://127.0.0.1:60417/)
+== /usage answered: true
+PNG usage
+== /claude-account answered: true
+PNG claude-account
+== /gpt-account answered: true
+PNG gpt-account
+--- TEXT
+
+    
+    /gpt-account
+    
+    
+      Notice: Account usage
+· default (fake): Usage API unavailable
+· resting (anthropic-subscription) [pinned]: Token expired (the engine will refresh it on next use)
+· main (anthropic-subscription): 5h remaining 100% · 7d remaining 31% (resets 12/29 08:04) · 7d fable remaining 8% (resets 12/29 08:04)
+· first (chatgpt-subscription): 5h remaining 59% (resets 12/25 17:04) · 7d remaining 88% (resets 12/29 08:04)
+· second (chatgpt-subscription): Token expired (the engine will refresh it on next use)
+· ended (chatgpt-subscription): Token expired (the engine will refresh it on next use)
+· siwc (chatgpt-subscription): This sign-in doesn't report the remaining limit. You can see it on the usage page in the ChatGPT settings: https://chatgpt.com/settings/usage
+· first (xai): 7d remaining 70% (resets 12/29 08:04)
+· second (xai): Token expired (the engine will refresh it on next use)MMe14:05/claude-account
+Notice: Anthropic Subscription accounts (2)
+
+resting  [pinned]
+  status    rate limited, retry in 1 d (Sat 2:04 PM)
+            sign-in valid until 2027-01-15
+  limits    last check failed: access token expired; renews on this account's next turn
+
+main  [next turn]
+  status    available
+            sign-in valid until 2027-01-15
+  5h          0% used
+  7d         69% used, resets in 3 d 18 h (Tue 8:04 AM)
+  7d fable   92% used, resets in 3 d 18 h (Tue 8:04 AM)
+  updated   just now
+
+Manage: /claude-account add | pin <id> | unpin | unblock <id> | remove <id>MMe14:05Read/gpt-account
+Notice: ChatGPT Subscription OAuth accounts:
+  first | login | available | legacy
+    limits: not reported yet
+  second | login | available | legacy
+    limits: not reported yet
+  ended | login | available | legacy
+    limits: not reported yet
+  siwc | login | available | SIWC | Using ChatGPT plan
+    limits: this sign-in does not report the remaining limit; see ChatGPT Settings > Usage: https://chatgpt.com/settings/usage
+Manage usage: https://chatgpt.com/settings/usage (ChatGPT Settings > Usage)
+      
+        Memo0/2
+        
+        
+        
+        
+        
+      
+      
+        
+        
+      
+      
+        
+        
+        
+      
+    
+    
+      
+      
+    
+    
+    
+    
+    
+      
+      /gpt-accountList and manage ChatGPT Subscription OAuth accounts.Command
+      
+      
+      
+      
+      
+      
+      
+    
+  
+--- END
+[system] last tab closed. `page` is now null. call openTab(url) to open a new one.
+[system] no current open tabs in this session.
+left 0
+[ok | 3720ms]
+
+
+--- requests of the engine, the Claude CLI and the gateway to the made-up providers
+POST /oauth/token [no token] -> 200
+refused address pi.dev
+POST /oauth2/token [no token] -> 200
+refused address pi.dev
+refused address registry.npmjs.org
+GET /backend-api/wham/usage [renewed by the engine] -> 200
+GET /v1/billing [renewed by the engine] -> 200
+GET /api/oauth/usage [main] -> 200
+GET /api/oauth/usage [main] -> 200
+real Keychain list unchanged: true
+model requests to Claude: 0

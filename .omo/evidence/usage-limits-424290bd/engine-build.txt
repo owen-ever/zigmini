@@ -1,0 +1,53 @@
+Build of the engine 0.0.1-beta with the patches claude-login-renewal, saved-token-renewal and oauth-error-copies on top of dev 98d0431b5,
+2026-12-25 14:26 KST. Exit code 0. Nothing was uploaded; the file is in the shared cache zgw-engine-artifact under its sha256.
+Bun 1.5.0 is the npm package @oven/bun-darwin-aarch64; its sha512 equals the one npm names.
+
+$ bun host/heavy-slot.ts run build --clean-env --limit "60" -- bun host/omo-check/source/build.ts --version "0.0.1-beta" --out "$RUN/engine-out2" --node "~/.nvm/versions/node/v25.5.0/bin/node" --npm "~/.nvm/versions/node/v25.5.0/bin/npm" --bun "$RUN/bun-1.5.0/x/package/bin/bun"
+ENGINE_BUILD_STEP bun-version
+ENGINE_BUILD_STEP node-version
+ENGINE_BUILD_STEP npm-version
+ENGINE_BUILD_STEP senpi-init
+ENGINE_BUILD_STEP senpi-fetch
+ENGINE_BUILD_STEP senpi-checkout
+ENGINE_BUILD_STEP senpi-verify
+ENGINE_BUILD_STEP senpi-install
+ENGINE_BUILD_STEP senpi-natives-senpi
+ENGINE_BUILD_STEP senpi-natives-pty
+ENGINE_BUILD_STEP senpi-build
+ENGINE_BUILD_STEP senpi-pack
+ENGINE_BUILD_STEP omo-init
+ENGINE_BUILD_STEP omo-fetch
+ENGINE_BUILD_STEP omo-checkout
+ENGINE_BUILD_STEP omo-verify
+ENGINE_BUILD_STEP omo-install
+ENGINE_BUILD_STEP omo-build-remote-sdk
+ENGINE_BUILD_STEP omo-build-service-auth
+ENGINE_BUILD_STEP omo-build-reflection-lock
+ENGINE_BUILD_STEP omo-build-device-service-diagnostics
+ENGINE_BUILD_STEP omo-build
+ENGINE_BUILD_STEP omo-verify
+ENGINE_BUILD_STEP omo-leave-out
+ENGINE_BUILD_STEP omo-pack
+ENGINE_BUILD_STEP unpack-0
+ENGINE_BUILD_STEP repack-0
+ENGINE_BUILD_STEP unpack-1
+ENGINE_BUILD_STEP repack-1
+ENGINE_BUILD_STEP unpack-2
+ENGINE_BUILD_STEP repack-2
+ENGINE_BUILD_STEP unpack-3
+ENGINE_BUILD_STEP repack-3
+ENGINE_BUILD_STEP unpack-4
+ENGINE_BUILD_STEP repack-4
+ENGINE_BUILD_STEP unpack-5
+ENGINE_BUILD_STEP repack-5
+ENGINE_BUILD_STEP unpack-6
+ENGINE_BUILD_STEP repack-6
+ENGINE_BUILD_STEP unpack-7
+ENGINE_BUILD_STEP repack-7
+ENGINE_BUILD_STEP unpack-8
+ENGINE_BUILD_STEP repack-8
+ENGINE_BUILD_STEP lock
+ENGINE_BUILD_STEP trial-install
+ENGINE_BUILD_STEP trial-version
+ENGINE_BUILD_STEP trial-keychain-signature
+ENGINE_ARTIFACT {"file":"zigmini-engine-0.0.1-beta.tar.gz","size":39467962,"sha256":"3f0c1b969bb957b6579d64cad969c3b6d81ce7fe2debdb1c0016318631efbb9d","id":"0.0.1-beta","threadSchema":22}

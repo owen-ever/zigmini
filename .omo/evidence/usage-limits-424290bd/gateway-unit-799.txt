@@ -1,0 +1,47 @@
+2026-12-25 KST
+
+$ bun host/heavy-slot.ts run test --clean-env --limit "8" -- bun test ./test/unit/commands.test.ts ./test/unit/usage-command.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/commands.test.ts:
+(pass) parseOptionCommand turns short on/off phrases into option changes [0.22ms]
+(pass) parseOptionCommand leaves ordinary messages for the model [0.03ms]
+(pass) gateway command text guard: version-reply-names-the-engine-and-the-omo-below-it-in-both-languages [0.18ms]
+(pass) gateway command text guard: version-reply-and-command-description-follow-language [0.44ms]
+(pass) gateway command text guard: usage-reply-unavailable-text-and-command-description-follow-language [0.84ms]
+(pass) gateway command text guard: compact-command-description-follows-language [0.02ms]
+
+test/unit/usage-command.test.ts:
+(pass) usage guard: pool-slots-pin-and-email-redaction [0.93ms]
+(pass) usage guard: expiry-boundary-missing-token-and-unsupported [0.08ms]
+(pass) usage guard: provider-headers-and-chatgpt-account-id [0.38ms]
+(pass) usage guard: claude-cli-account-reads-its-own-keychain-item [0.38ms]
+(pass) usage guard: claude-cli-credential-expiry-and-malformed-items [0.23ms]
+(pass) usage guard: expired-claude-login-shows-what-the-engine-holds-after-a-look [0.40ms]
+(pass) usage guard: expired-token-that-the-engine-renewed-is-read-again-and-asked-with [0.31ms]
+(pass) usage guard: claude-cli-credential-file-off-macos [0.99ms]
+(pass) usage guard: claude-windows-from-limits-or-fields [0.23ms]
+(pass) usage guard: codex-windows-sorted-by-span-with-reset-sources [0.13ms]
+(pass) usage guard: http-error-and-empty-body [0.08ms]
+(pass) usage guard: rate-limited-keeps-last-windows [2.54ms]
+(pass) usage guard: continue-with-chatgpt-account-is-asked-nothing [0.05ms]
+(pass) usage guard: timeout-abort-and-connection-errors [0.11ms]
+(pass) usage guard: pool-last-use-is-the-newest-positive-stamp [0.07ms]
+(pass) usage guard: report-lines [0.24ms]
+(pass) usage guard: report-modes-read-the-agent-folder [1.42ms]
+(pass) /usage command > only the bare command matches [0.03ms]
+(pass) /usage command > every slot is listed with remaining percent, reset time, pin and last use, without tokens, emails or account ids [1.45ms]
+(pass) /usage command > Claude CLI accounts of engine 5.1.79 are asked with the token from their own Keychain item instead of 'No token' (bug 433) [0.76ms]
+(pass) /usage command > off macOS a Claude CLI account's token comes from its config dir's .credentials.json, and the Keychain is never asked [0.79ms]
+(pass) /usage command > auth.json, the pool file and the Claude CLI credential file are only read, never written [0.98ms]
+(pass) /usage command > Grok and Kimi slots, an expired token, an API-key provider and a missing token [0.65ms]
+(pass) /usage command > Docker mode answers that the command is unavailable without reading the agent folder [0.23ms]
+(pass) /usage command > a missing, broken or empty auth.json gets its own answer [0.69ms]
+(pass) /usage command > a hung provider times out as one failed slot [22.12ms]
+(pass) /usage command > an unreadable provider response and a refused connection are reported without the server text [0.11ms]
+(pass) /usage command > malformed auth.json shapes yield no rows instead of throwing [0.06ms]
+
+ 34 pass
+ 0 fail
+ 60 expect() calls
+Ran 34 tests across 2 files. [58.00ms]

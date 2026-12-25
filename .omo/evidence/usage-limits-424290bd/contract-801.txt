@@ -1,0 +1,55 @@
+test/contract/usage-renewal.contract.test.ts on the installed engine, 2026-12-25 KST.
+
+===== before: the engine with bugs 796 to 799 fixed, but not 801
+$ bun host/heavy-slot.ts run test --clean-env --limit "8" -- env "ZGW_OMO_BIN=<user cache>/zgw-contract-engine/5.1.188-c6c6e63e78e78398/omo/0.0.1-beta/node_modules/.bin/omo" bun test ./test/contract/usage-renewal.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/usage-renewal.contract.test.ts:
+57 | 
+58 | test("a usage look renews the accounts whose tokens ran out and names the one whose sign-in has ended", async () => {
+59 | 	const look = (provider: string) => h!.omo.command<EngineLook>("get_subscription_limits", { look: provider });
+60 | 	const chatgpt = await look(CHATGPT);
+61 | 	const used = Object.fromEntries(chatgpt.accounts.filter((limits) => limits.provider === CHATGPT).map((limits) => [limits.account, limits.windows.map((window) => window.usedPercent)]));
+62 | 	expect([used, chatgpt.signInNeeded]).toEqual([{ first: [12], second: [12], ended: [] }, ["ended"]]);
+                                           ^
+error: expect(received).toEqual(expected)
+
+  [
+    {
+      "ended": [],
+      "first": [
+        12,
+      ],
+      "second": [
+        12,
+      ],
+    },
+-   [
+-     "ended",
+-   ],
++   [],
+  ]
+
+- Expected  - 3
++ Received  + 1
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/usage-limits-424290bd/test/contract/usage-renewal.contract.test.ts:62:39)
+(fail) a usage look renews the accounts whose tokens ran out and names the one whose sign-in has ended [411.38ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [3.68s]
+error: script "heavy" exited with code 1
+
+===== after: the pinned engine
+$ bun host/heavy-slot.ts run test --clean-env --limit "8" -- bun test ./test/contract/usage-renewal.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/usage-renewal.contract.test.ts:
+(pass) a usage look renews the accounts whose tokens ran out and names the one whose sign-in has ended [728.53ms]
+
+ 1 pass
+ 0 fail
+ 6 expect() calls
+Ran 1 test across 1 file. [3.98s]

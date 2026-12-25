@@ -87,7 +87,7 @@ import { watchConfigFromEnv, WorkWatcher } from "./work-watch.ts";
 import { recoverWorks } from "./work-recovery.ts";
 import { MaintenanceController, maintenanceAuth } from "./maintenance.ts";
 import { createVersionReport, LatestOmoLookup } from "./version.ts";
-import { createUsageReport } from "./usage.ts";
+import { createUsageReport, type EngineLook } from "./usage.ts";
 import { agentDir, healthProviders, providerCount } from "./model-accounts.ts";
 import { installKind } from "./runtime/install-kind.ts";
 import { type RuntimeSlot, runtimeHome, runtimePaths, runtimeSlot, slotSuffix } from "./runtime/paths.ts";
@@ -317,7 +317,10 @@ const hub = new Hub(
 			latest: new LatestOmoLookup(),
 			build: process.env.ZGW_BUILD_SHA,
 		}),
-		usageReport: createUsageReport({ dir: agentDir(), inContainer: existsSync("/.dockerenv") }),
+		usageReport: createUsageReport({
+			dir: agentDir(), inContainer: existsSync("/.dockerenv"),
+			engineLook: (provider) => omo.command<EngineLook>("get_subscription_limits", { look: provider }),
+		}),
 		guard: messageGuard,
 		documents: attachmentService,
 		agentTools: { bindings: agentToolBindings, ready: (convId) => { void agentToolDeliverer.deliverReady(convId).then(logAgentToolDelivery, logAgentToolFailure); } },
@@ -556,8 +559,8 @@ const work = new WorkRouter(store, omo, {
 		decisions.refresh();
 	},
 	mainLedger: (conv, sessionId) => hub.mainLedger(conv, sessionId),
-	onSettled(owner) {
-		decisions.settled(owner.scope);
+	onSettled(owner, seq) {
+		decisions.settled(owner.scope, seq);
 	},
 	// Bug 636: every watcher hook comes from the watcher itself, so the state read after a Stop receipt (onLifecycle) reaches it.
 	...watcherHooks,

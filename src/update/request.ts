@@ -176,20 +176,29 @@ function stamp(now: Date): string {
 	return now.toISOString().replaceAll(":", "").replace(".", "-");
 }
 
+/**
+ * Bug 800: the gateway homes whose request is waiting for resolve (up to about 135 s), before state.json says "queued".
+ * Everything from there to "queued" is synchronous, so state.json takes over without a gap. In memory: a restart clears it.
+ */
+const resolving = new Set<string>();
+
 export async function requestUpdate(raw: unknown, origin: Origin, deps: UpdateApiDeps): Promise<ApiAnswer> {
 	const body = parseUpdateBody(raw);
 	if (body === null) return { status: 400, body: { ok: false, code: "bad_request", message: say(BAD_UPDATE_BODY) } };
 	if (deps.kind !== "npm") return { status: 409, body: refuse("not_updatable", say(CHECKOUT_MESSAGE)) };
-	if (updateRunning(readState(deps.home), deps.now().getTime())) return { status: 409, body: refuse("in_progress", say(IN_PROGRESS)) };
+	if (resolving.has(deps.home) || updateRunning(readState(deps.home), deps.now().getTime())) return { status: 409, body: refuse("in_progress", say(IN_PROGRESS)) };
 	if (deps.draining?.() === true) return { status: 409, body: refuse("in_progress", say(DRAINING_MESSAGE)) };
 	const waiting = questionRefusal(deps.questions());
 	if (waiting !== null) return { status: 409, body: waiting };
 	let target: TargetInfo;
+	resolving.add(deps.home);
 	try {
 		target = await deps.resolve(body.version);
 	} catch (error) {
 		const message = error instanceof TargetError ? error.message : say(TARGET_CHECK_FAILED, { error: error instanceof Error ? error.message : String(error) });
 		return { status: 502, body: { ok: false, code: "target_unavailable", message } };
+	} finally {
+		resolving.delete(deps.home);
 	}
 	const check = precheck({ kind: deps.kind, origin, current: deps.current, target, consent: deps.consent(), pending: deps.pending(), busy: deps.busy(),
 		force: body.force, confirmSchema: body.confirmSchema, running: false, store: deps.store(), globalEngine: deps.globalEngine() });

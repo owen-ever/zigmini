@@ -1,0 +1,640 @@
+[exit 1]
+bun test v1.4.2 (744846f84)
+
+test/unit/work-watch-admission.test.ts:
+48 | 			refuse(w, m, "host_memory_pressure");
+49 | 			w.clock(1);
+50 | 			const failed = await send(w, work);
+51 | 			const later = next && await send(w, work, ...next);
+52 | 			w.at(2);
+53 | 			deepStrictEqual([w.state(work), w.verdict(work).stopped, delivery(w, failed.id), later && delivery(w, later.id)], [FAILED, true, "pending", later && "pending"], `case ${index}`);
+        ^
+AssertionError: case 0
++ actual - expected
+
+  [
++   'unknown/command_admission_failed',
++   undefined,
+-   'unresponsive/command_admission_failed',
+-   true,
+    'pending',
+    null
+  ]
+
+ generatedMessage: false,
+     actual: [ "unknown/command_admission_failed", undefined, "pending", null ],
+   expected: [ "unresponsive/command_admission_failed",
+  true, "pending", null
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-791-9452e8b1/test/unit/work-watch-admission.guards.ts:53:4
+      at ~/Developer/zigmini-gateway-wt/lane-791-9452e8b1/test/unit/work-watch-verdict.guards.ts:287:14
+(fail) bug 791, a command the session never got: the card shows the failed command, whatever waits behind it [43.42ms]
+57 | 		const work = await parked(w);
+58 | 		refuse(w, m, "host_memory_pressure");
+59 | 		await send(w, work, NOTICE);
+60 | 		await send(w, work);
+61 | 		w.at(1);
+62 | 		strictEqual(w.state(work), FAILED);
+       ^
+AssertionError: Expected values to be strictly equal:
++ actual - expected
+
++ 'running/command_sending'
+- 'unresponsive/command_admission_failed'
+
+ generatedMessage: true,
+     actual: "running/command_sending",
+   expected: "unresponsive/command_admission_failed",
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-791-9452e8b1/test/unit/work-watch-admission.guards.ts:62:3
+      at ~/Developer/zigmini-gateway-wt/lane-791-9452e8b1/test/unit/work-watch-verdict.guards.ts:287:14
+(fail) bug 791, a command the session never got: the card shows a merge notice that failed when an instruction waits behind it [52.12ms]
+68 | 			const work = await parked(w, `work-${index}`);
+69 | 			refuse(w, m, code);
+70 | 			await send(w, work);
+71 | 			notes.set(code, w.verdict(work).note!);
+72 | 		}
+73 | 		strictEqual(new Set(notes.values()).size, 3);
+       ^
+AssertionError: Expected values to be strictly equal:
+
+1 !== 3
+
+ generatedMessage: true,
+     actual: 1,
+   expected: 3,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-791-9452e8b1/test/unit/work-watch-admission.guards.ts:73:3
+      at ~/Developer/zigmini-gateway-wt/lane-791-9452e8b1/test/unit/work-watch-verdict.guards.ts:287:14
+(fail) bug 791, a command the session never got: the note says why: words for the refusals that pass, the shortened error for any other [30.68ms]
+78 | 		const work = await parked(w);
+79 | 		refuse(w, m, "host_memory_pressure");
+80 | 		w.clock(1);
+81 | 		const [first, second] = [await send(w, work), await send(w, work)];
+82 | 		w.every(1, 9);
+83 | 		strictEqual(w.state(work), FAILED);
+       ^
+AssertionError: Expected values to be strictly equal:
++ actual - expected
+
++ 'running/command_sending'
+- 'unresponsive/command_admission_failed'
+
+ generatedMessage: true,
+     actual: "running/command_sending",
+   expected: "unresponsive/command_admission_failed",
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-791-9452e8b1/test/unit/work-watch-admission.guards.ts:83:3
+      at ~/Developer/zigmini-gateway-wt/lane-791-9452e8b1/test/unit/work-watch-verdict.guards.ts:287:14
+(fail) bug 791, a command the session never got: when the resend succeeds the card is normal again, main is not told, and the next failure gets its own ten minutes [23.10ms]
+106 | 		w.every(60, 69, (minute) => {
+107 | 			// Tried again and again, it fails each time: that is one failure.
+108 | 			if (minute === 65) add(w, work);
+109 | 		});
+110 | 		await w.dispatch(work);
+111 | 		deepStrictEqual([told(w, work), w.verdict(work).next], [[], T0 + 70 * MIN]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    [],
++   Infinity
+-   1797815400000
+  ]
+
+ generatedMessage: true,
+     actual: [
+  [], Infinity
+],
+   expected: [
+  [], 1797815400000
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-791-9452e8b1/test/unit/work-watch-admission.guards.ts:111:3
+      at ~/Developer/zigmini-gateway-wt/lane-791-9452e8b1/test/unit/work-watch-verdict.guards.ts:287:14
+(fail) bug 791, a command the session never got: the ten minutes count from the first failure, not from when the command was made, and the next judgement is due then [34.52ms]
+128 | 		w.at(5);
+129 | 		strictEqual(w.state(work), "running/command_sending");
+130 | 		w.clock(6);
+131 | 		fail();
+132 | 		w.every(6, 30);
+133 | 		deepStrictEqual(told(w, work), [[11, "command_admission_failed", command.seq]]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
++ []
+- [
+-   [
+-     11,
+-     'command_admission_failed',
+-     2
+-   ]
+- ]
+
+ generatedMessage: true,
+     actual: [],
+   expected: [
+  [ 11, "command_admission_failed", 2 ]
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-791-9452e8b1/test/unit/work-watch-admission.guards.ts:133:3
+      at ~/Developer/zigmini-gateway-wt/lane-791-9452e8b1/test/unit/work-watch-verdict.guards.ts:287:14
+(fail) bug 791, a command the session never got: a command that is sent and comes back between its failures keeps the time of the first one [23.95ms]
+141 | 		w.every(1, 8);
+142 | 		strictEqual(w.state(work), "waiting/compaction_running");
+143 | 		w.clock(9);
+144 | 		w.store.setWorkCommandDelivery(command.id, "pending", { error: "host_memory_pressure" });
+145 | 		w.every(9, 18);
+146 | 		deepStrictEqual([w.state(work), told(w, work)], [FAILED, []]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'unknown/command_admission_failed',
+-   'unresponsive/command_admission_failed',
+    []
+  ]
+
+ generatedMessage: true,
+     actual: [ "unknown/command_admission_failed", [] ],
+   expected: [ "unresponsive/command_admission_failed",
+  []
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-791-9452e8b1/test/unit/work-watch-admission.guards.ts:146:3
+      at ~/Developer/zigmini-gateway-wt/lane-791-9452e8b1/test/unit/work-watch-verdict.guards.ts:287:14
+(fail) bug 791, a command the session never got: the wait for a running summary is another verdict, and its time does not count for a failure after it [21.15ms]
+153 | 		refuse(w, m, "host_memory_pressure");
+154 | 		w.clock(1);
+155 | 		const stuck = await send(w, work);
+156 | 		w.every(1, 15);
+157 | 		const once = [[11, "command_admission_failed", stuck.seq]];
+158 | 		deepStrictEqual(told(w, work), once);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
++ []
+- [
+-   [
+-     11,
+-     'command_admission_failed',
+-     2
+-   ]
+- ]
+
+ generatedMessage: true,
+     actual: [],
+   expected: [
+  [ 11, "command_admission_failed", 2 ]
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-791-9452e8b1/test/unit/work-watch-admission.guards.ts:158:3
+      at ~/Developer/zigmini-gateway-wt/lane-791-9452e8b1/test/unit/work-watch-verdict.guards.ts:287:14
+(fail) bug 791, a command the session never got: one notice per stuck command: not again behind a newer command, after a reconnect or after a restart, also without a session file [21.57ms]
+183 | 		const stuck = await send(w, work);
+184 | 		w.every(1, 6);
+185 | 		w.clock(7);
+186 | 		await w.reconnect({ gateway: true });
+187 | 		w.every(7, 40);
+188 | 		deepStrictEqual(told(w, work), [[17, "command_admission_failed", stuck.seq]]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
++ []
+- [
+-   [
+-     17,
+-     'command_admission_failed',
+-     2
+-   ]
+- ]
+
+ generatedMessage: true,
+     actual: [],
+   expected: [
+  [ 17, "command_admission_failed", 2 ]
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-791-9452e8b1/test/unit/work-watch-admission.guards.ts:188:3
+      at ~/Developer/zigmini-gateway-wt/lane-791-9452e8b1/test/unit/work-watch-verdict.guards.ts:287:14
+(fail) bug 791, a command the session never got: a failure that began before a gateway restart is told ten minutes after it at the latest [25.45ms]
+191 | 		const alone = await parked(w, "alone");
+192 | 		refuse(w, m, "session_open_failed");
+193 | 		w.clock(1);
+194 | 		const hard = await send(w, alone);
+195 | 		w.every(1, 40);
+196 | 		deepStrictEqual([told(w, alone), w.state(alone)], [[[1, "reconcile", hard.seq]], FAILED]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+... Skipped lines
+
+  [
+    [
+      [
+        1,
+        'reconcile',
+...
+    ],
++   'unknown/command_admission_failed'
+-   'unresponsive/command_admission_failed'
+  ]
+
+ generatedMessage: true,
+     actual: [
+  [
+    [ 1, "reconcile", 2 ]
+  ], "unknown/command_admission_failed"
+],
+   expected: [
+  [
+    [ 1, "reconcile", 2 ]
+  ], "unresponsive/command_admission_failed"
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-791-9452e8b1/test/unit/work-watch-admission.guards.ts:196:3
+      at ~/Developer/zigmini-gateway-wt/lane-791-9452e8b1/test/unit/work-watch-verdict.guards.ts:287:14
+(fail) bug 791, a command the session never got: a refusal reconcile told main about gets no second notice, also when the alert names the command behind the failed one [26.90ms]
+211 | 		refuse(w, m, "session_open_failed");
+212 | 		w.clock(1);
+213 | 		await w.reconnect({ gateway: true });
+214 | 		const command = await send(w, work);
+215 | 		w.every(1, 40);
+216 | 		deepStrictEqual(told(w, work), [[11, "command_admission_failed", command.seq]]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
++ []
+- [
+-   [
+-     11,
+-     'command_admission_failed',
+-     2
+-   ]
+- ]
+
+ generatedMessage: true,
+     actual: [],
+   expected: [
+  [ 11, "command_admission_failed", 2 ]
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-791-9452e8b1/test/unit/work-watch-admission.guards.ts:216:3
+      at ~/Developer/zigmini-gateway-wt/lane-791-9452e8b1/test/unit/work-watch-verdict.guards.ts:287:14
+(fail) bug 791, a command the session never got: pair: a refusal for good that reconcile keeps to itself, because the child tasks are unknown, is told by the watcher [26.08ms]
+223 | 		w.every(1, 20);
+224 | 		deepStrictEqual(told(w, work).map(([minute, reason]) => [minute, reason]), [[11, "stall_unconfirmed"]]);
+225 | 		w.clock(21);
+226 | 		add(w, work);
+227 | 		w.every(21, 60);
+228 | 		deepStrictEqual([w.state(work), told(w, work).length], [FAILED, 1]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'running/command_sending',
+-   'unresponsive/command_admission_failed',
+    1
+  ]
+
+ generatedMessage: true,
+     actual: [ "running/command_sending", 1 ],
+   expected: [ "unresponsive/command_admission_failed", 1 ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-791-9452e8b1/test/unit/work-watch-admission.guards.ts:228:3
+      at ~/Developer/zigmini-gateway-wt/lane-791-9452e8b1/test/unit/work-watch-verdict.guards.ts:287:14
+(fail) bug 791, a command the session never got: a failed merge notice main was told of (bug 648) is not told again when a command waits behind it [26.81ms]
+235 | 		w.clock(2);
+236 | 		const command = await send(w, work);
+237 | 		await send(w, work);
+238 | 		w.every(2, 12);
+239 | 		const update = w.store["listWorkUpdates"](work.id).find((one) => (one.details as { reason?: unknown } | null)?.reason === "command_admission_failed")!;
+240 | 		for (const fact of [String(command.seq), "session_open_failed_791", new Date(T0 + 2 * MIN).toISOString()]) ok(update.summary.includes(fact), `${fact}: ${update.summary}`);
+                                                                                                                      ^
+TypeError: undefined is not an object (evaluating 'update.summary')
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-791-9452e8b1/test/unit/work-watch-admission.guards.ts:240:113)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/lane-791-9452e8b1/test/unit/work-watch-verdict.guards.ts:287:14)
+(fail) bug 791, a command the session never got: the notice names the command, the cause and the time of the first failure [21.96ms]
+
+test/unit/scratch-791.test.ts:
+119 | /** Not wired into a .test.ts yet: they fail until the router tries again by itself. */
+120 | export const GUARDS: readonly Guard<Modules>[] = PASSING.map((refusal) => ({
+121 | 	name: `${refusal.code}${refusal.data ? " with retry_after_ms" : ""}: the session opens again, so both commands go within ten minutes without anything else happening`,
+122 | 	run: (m) => refused(m, refusal, async (t) => {
+123 | 		await t.until(10);
+124 | 		deepStrictEqual({ opens: t.opens(), deliveries: t.deliveries() }, { opens: 3, deliveries: ["accepted", "accepted"] });
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    deliveries: [
++     'pending',
++     'pending'
+-     'accepted',
+-     'accepted'
+    ],
++   opens: 2
+-   opens: 3
+  }
+
+ generatedMessage: true,
+     actual: {
+  opens: 2,
+  deliveries: [ "pending", "pending" ],
+},
+   expected: {
+  opens: 3,
+  deliveries: [ "accepted", "accepted" ],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-791-9452e8b1/test/unit/work-admission-resend.guards.ts:124:3
+      at refused (~/Developer/zigmini-gateway-wt/lane-791-9452e8b1/test/unit/work-admission-resend.guards.ts:107:9)
+(fail) resend: host_memory_pressure: the session opens again, so both commands go within ten minutes without anything else happening [17.59ms]
+119 | /** Not wired into a .test.ts yet: they fail until the router tries again by itself. */
+120 | export const GUARDS: readonly Guard<Modules>[] = PASSING.map((refusal) => ({
+121 | 	name: `${refusal.code}${refusal.data ? " with retry_after_ms" : ""}: the session opens again, so both commands go within ten minutes without anything else happening`,
+122 | 	run: (m) => refused(m, refusal, async (t) => {
+123 | 		await t.until(10);
+124 | 		deepStrictEqual({ opens: t.opens(), deliveries: t.deliveries() }, { opens: 3, deliveries: ["accepted", "accepted"] });
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    deliveries: [
++     'pending',
++     'pending'
+-     'accepted',
+-     'accepted'
+    ],
++   opens: 2
+-   opens: 3
+  }
+
+ generatedMessage: true,
+     actual: {
+  opens: 2,
+  deliveries: [ "pending", "pending" ],
+},
+   expected: {
+  opens: 3,
+  deliveries: [ "accepted", "accepted" ],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-791-9452e8b1/test/unit/work-admission-resend.guards.ts:124:3
+      at refused (~/Developer/zigmini-gateway-wt/lane-791-9452e8b1/test/unit/work-admission-resend.guards.ts:107:9)
+(fail) resend: session_closing: the session opens again, so both commands go within ten minutes without anything else happening [16.37ms]
+119 | /** Not wired into a .test.ts yet: they fail until the router tries again by itself. */
+120 | export const GUARDS: readonly Guard<Modules>[] = PASSING.map((refusal) => ({
+121 | 	name: `${refusal.code}${refusal.data ? " with retry_after_ms" : ""}: the session opens again, so both commands go within ten minutes without anything else happening`,
+122 | 	run: (m) => refused(m, refusal, async (t) => {
+123 | 		await t.until(10);
+124 | 		deepStrictEqual({ opens: t.opens(), deliveries: t.deliveries() }, { opens: 3, deliveries: ["accepted", "accepted"] });
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    deliveries: [
++     'pending',
++     'pending'
+-     'accepted',
+-     'accepted'
+    ],
++   opens: 2
+-   opens: 3
+  }
+
+ generatedMessage: true,
+     actual: {
+  opens: 2,
+  deliveries: [ "pending", "pending" ],
+},
+   expected: {
+  opens: 3,
+  deliveries: [ "accepted", "accepted" ],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-791-9452e8b1/test/unit/work-admission-resend.guards.ts:124:3
+      at refused (~/Developer/zigmini-gateway-wt/lane-791-9452e8b1/test/unit/work-admission-resend.guards.ts:107:9)
+(fail) resend: busy with retry_after_ms: the session opens again, so both commands go within ten minutes without anything else happening [16.19ms]
+(pass) resend, kept: host_memory_pressure: the next dispatch opens the session and sends both, so only the try is missing [16.91ms]
+(pass) resend, kept: session_closing: the next dispatch opens the session and sends both, so only the try is missing [19.10ms]
+(pass) resend, kept: busy: the next dispatch opens the session and sends both, so only the try is missing [21.09ms]
+(pass) resend, kept: a refusal for good is not tried again by time [17.34ms]
+
+test/unit/work-watch.test.ts:
+(pass) compaction watcher guard: watcher-restores-compaction-failure-after-reconnect-and-store-reopen [36.79ms]
+(pass) compaction watcher guard: watcher-keeps-failure-safe-and-new-run-recovers [20.92ms]
+(pass) an answered card waiting for its engine receipt is not input waiting; an unanswered or review card is (bug 427) [16.34ms]
+(pass) a turn that ends without a report draws exactly one status request, even across restarts [17.53ms]
+(pass) the broken alert summary is made in the Korean UI language and the machine fields stay the same [15.32ms]
+(pass) the stall watch calls the slot a work waits for a heavy slot (헤비슬롯) in the card note, the stall note and the alert [14.79ms]
+(pass) an unanswered status request is broken, alerts main once without changing the work, and a new run reverts it [15.96ms]
+(pass) a reply to the status request settles the wait: no further request and no broken verdict [15.09ms]
+(pass) children reports the live active child count of a work, null when no signal was seen [13.71ms]
+(pass) running sub-tasks hold the work as 하위 작업 대기 with no request, and short wakes stay inside the wait [14.43ms]
+(pass) an open tool call stretches the silence allowed before unresponsive [14.09ms]
+(pass) a session stuck with isStreaming=true goes unresponsive, then broken with one alert, and activity reverts it [16.51ms]
+(pass) a work whose saved summary is damaged says so in plain words [16.51ms]
+(pass) a turn that ends on a model error, or on a second failed compaction in a row, is broken, and a new run reverts it [18.20ms]
+(pass) a report after failed compactions answers them: the card keeps the warning, not the breakdown (bug 383) [17.37ms]
+(pass) structured extension failures in a row are broken without exposing raw values, and an applied compaction ends them [20.57ms]
+(pass) an aborted reply is not a model error: a following run recovers with no alert, and silence still goes through the status request (bug 23) [26.14ms]
+(pass) after a cancel the stopped runtime is stored as cancelled (bug 72), never a status request [18.27ms]
+(pass) a cancel never closes the work while its child-task count is unknown (usage leak 14) [19.51ms]
+(pass) questions, unconfirmed commands and a disconnected OMO suppress requests; an unconfirmed command ends broken [25.95ms]
+(pass) after a reconnect every clock restarts from the moment observation resumed [17.64ms]
+(pass) the thresholds come from ZGW_WATCH_* with the documented defaults [0.13ms]
+(pass) signals collected while works are reconciled survive into judging; an unobserved run gets the tool allowance and an unknown runtime is never acted on [17.88ms]
+(pass) a new instruction gets its own report window, and a late report on an older command does not answer it [21.34ms]
+(pass) after the watcher's status request, a completed report on the original command closes the work [14.96ms]
+(pass) a main or user command after the status request still keeps an older-command completed from closing the work [15.49ms]
+(pass) a work whose running turn the OMO disconnect cut draws a status request right after reconnection (bug 108) [18.71ms]
+(pass) a work already stopped before the disconnect keeps the full report window (bug 108) [16.16ms]
+(pass) a cut work that already reported on its latest command draws no status request (bug 108) [18.85ms]
+650 | 
+651 | test("an admission-failed pending command right after a restart (no runtime evidence yet) is stopped, not running (bugs 282, 791)", () => {
+652 | 	const t = setup();
+653 | 	const id = t.start();
+654 | 	admissionFailed(t, id);
+655 | 	expect(t.verdict(id)).toMatchObject({ state: "unresponsive", stopped: true, reason: "command_admission_failed", next: Infinity });
+                             ^
+error: expect(received).toMatchObject(expected)
+
+  {
+    "next": Infinity,
++   "note": "The command could not be delivered to the work session",
+    "reason": "command_admission_failed",
+-   "state": "unresponsive",
+-   "stopped": true,
++   "since": 1791072000000,
++   "state": "unknown",
+  }
+
+- Expected  - 2
++ Received  + 3
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-791-9452e8b1/test/unit/work-watch.test.ts:655:24)
+(fail) an admission-failed pending command right after a restart (no runtime evidence yet) is stopped, not running (bugs 282, 791) [17.33ms]
+660 | 	const t = setup();
+661 | 	const id = t.start();
+662 | 	t.event(id, "agent_start");
+663 | 	t.event(id, "agent_settled");
+664 | 	admissionFailed(t, id);
+665 | 	expect(t.verdict(id)).toMatchObject({ state: "unresponsive", stopped: true, reason: "command_admission_failed", next: Infinity });
+                             ^
+error: expect(received).toMatchObject(expected)
+
+  {
+    "next": Infinity,
++   "note": "The command could not be delivered to the work session",
+    "reason": "command_admission_failed",
+-   "state": "unresponsive",
+-   "stopped": true,
++   "since": 1791072000000,
++   "state": "unknown",
+  }
+
+- Expected  - 2
++ Received  + 3
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-791-9452e8b1/test/unit/work-watch.test.ts:665:24)
+(fail) an admission-failed pending command on a stopped work is stopped, not running (bugs 282, 791) [15.67ms]
+(pass) a pending command without an error still shows as being sent (bug 282) [14.37ms]
+(pass) a work closed by reconcile shows a note for its reason; other terminal reasons show none (bug 282) [16.05ms]
+(pass) every reconcile confirm reason has a ko and en alert summary, and the first line of both languages differs (bug 282) [0.12ms]
+(pass) a reconcile confirm alert is not the work's own report: the stopped work still draws a status request (bug 282) [16.59ms]
+
+test/unit/work-watch-verdict.test.ts:
+(pass) work watcher verdicts: bug 646: a sub-task goes on after its heavy command ended, so nothing tells main the work stopped [68.17ms]
+(pass) work watcher verdicts: bug 646: a background command goes on with its next step after a heavy one ended [59.35ms]
+(pass) work watcher verdicts: bug 646 pair: the heavy command ended and nothing else runs, so main is told ten minutes after the end [42.81ms]
+(pass) work watcher verdicts: bug 646 pair: when the sub-task ends too, the work gets ten minutes to wake before main is told [51.72ms]
+(pass) work watcher verdicts: bug 646 pair: the end of the sub-task counts too while the engine's own state is not read yet [37.62ms]
+(pass) work watcher verdicts: bug 647: a heavy command that just ended inside a long quiet tool call is no breakdown [62.15ms]
+(pass) work watcher verdicts: bug 647: a heavy command past its limit is unresponsive first and broken twenty minutes later, its own or the one it waits for [185.62ms]
+(pass) work watcher verdicts: bug 648: a notice that was not confirmed stops the status request, so main is told instead, once [65.67ms]
+(pass) work watcher verdicts: bug 648 pair: a confirmed notice keeps the status request, and one still being sent only delays it [24.15ms]
+(pass) work watcher verdicts: bug 649: a deleted question no longer holds the work: it is asked ten minutes later, then broken [38.17ms]
+(pass) work watcher verdicts: bug 649 pair: another question that is still open keeps the work waiting for input [33.52ms]
+(pass) work watcher verdicts: bug 650: the answer reached the work and it stopped with no report, so it is asked, then broken [33.27ms]
+(pass) work watcher verdicts: bug 650 pair: a work that said it waits after the answer is left alone [39.98ms]
+(pass) work watcher verdicts: bug 651: an answered question left the engine on waiting_human while a background command runs [87.41ms]
+(pass) work watcher verdicts: bug 651 pair: once the background command ends, the ten minutes count from its end [49.66ms]
+(pass) work watcher verdicts: bug 652: notices and no-report instructions to a broken work tell main nothing new [58.15ms]
+(pass) work watcher verdicts: bug 652 pair: a breakage after a new instruction is a new one [26.26ms]
+(pass) work watcher verdicts: bug 654: a model error stays one breakdown over a gateway restart and an engine reconnect [31.45ms]
+(pass) work watcher verdicts: bug 654 pair: a work that replied while the gateway was away is no longer broken by the old error [32.21ms]
+(pass) work watcher verdicts: bug 654: a work that only failed again while the gateway was away stays the same breakdown [27.32ms]
+(pass) work watcher verdicts: bug 654: every form of the last error is kept: an error stop, an error text, and retries that ran out with no reply of their own [54.54ms]
+(pass) work watcher verdicts: bug 654 pair: a run that was under way at the reconnect ends the old error, also when it is then cut [76.84ms]
+(pass) work watcher verdicts: bug 654: a stuck run that a reconnect cut is asked for its state, and stays one breakdown when it does not answer [28.11ms]
+(pass) work watcher verdicts: bugs 654 and 663: what the engine sends by itself about a stopped work is no recovery, before or after the operator's answer [36.19ms]
+(pass) work watcher verdicts: bug 651 pair: the engine telling a stopped work's quiet state again is no end of a wait, so main is told no later [37.15ms]
+(pass) work watcher verdicts: bug 651 pair: a task update of a stopped work that has no child running is no end of a wait, so main is told no later [23.77ms]
+(pass) work watcher verdicts: bug 654 pair: when the asked work answers, its card closes as recovered, and a later breakage tells main again [27.83ms]
+(pass) work watcher verdicts: bug 654: 'keep waiting' holds for the asked work too, until it answers and breaks again [38.85ms]
+
+test/unit/work-watch-retest.test.ts:
+(pass) work watcher retest: bug 668: a status request answered with a question gets its ten minutes from the answer, not a breakdown at once [56.37ms]
+(pass) work watcher retest: bug 668: the same when the operator deletes the answered card whose receipt was lost [61.81ms]
+(pass) work watcher retest: bug 668: a background command the work started after the status request ends, and the work gets its ten minutes from the end [27.91ms]
+(pass) work watcher retest: bug 669: main received 'keep waiting' after the work ran again and stopped; the unanswered status request is a new breakage [42.42ms]
+(pass) work watcher retest: bug 669: the work ran again after 'keep waiting', then the gateway restarted; the unanswered status request is a new breakage [45.22ms]
+(pass) work watcher retest: bug 669 pair: main received 'keep waiting' at once, the same run and stop alerts the same [43.77ms]
+(pass) work watcher retest: bug 670: a work that replied while the gateway was away closes its broken card as recovered [22.13ms]
+(pass) work watcher retest: bug 670 pair: an aborted reply written while the gateway was away is no recovery: it can be the cut of the run that broke [26.20ms]
+(pass) work watcher retest: bug 670 pair: a command written while the gateway was away is no recovery either [27.29ms]
+(pass) work watcher retest: bug 671: an answer sent after a gateway restart keeps the work waiting for input until the work receives it [39.65ms]
+(pass) work watcher retest: bug 672: a notice still to be sent when the engine comes back after twelve minutes is sent, and main is not told [23.93ms]
+(pass) work watcher retest: bug 671 pair: a work that runs on while its optional question is open is cut off by a disconnect, so it is asked at once [18.57ms]
+(pass) work watcher retest: bug 672 pair: a notice whose receipt is unknown since before a long break is told right after the engine comes back [22.27ms]
+(pass) work watcher retest: bug 673: an engine wait that starts and ends again and again with no record wakes main ten minutes after the first end [34.94ms]
+(pass) work watcher retest: bug 673 pair: a work that left a record after the first wait gets its ten minutes again from the next end [25.22ms]
+(pass) work watcher retest: bug 673 pair: a record at the very minute a wait ends counts as the work waking, so the next end gives its ten minutes again [23.27ms]
+(pass) work watcher retest: bug 673: heavy commands of a sub-task do not hold off the breakdown of its parent's quiet run [39.03ms]
+(pass) work watcher retest: bug 673 pair: a parent inside a tool call may wait for its sub-task, so the sub-task's heavy command still explains the quiet [49.60ms]
+(pass) work watcher retest: bug 675: a git guard card that a recheck closes as expired ends the work's wait for input, so its stop is judged [22.91ms]
+(pass) work watcher retest: bug 676: a command that waits behind a notice whose receipt is unknown wakes main once, ten minutes after it was made [32.84ms]
+(pass) work watcher retest: bug 676 pair: a command behind a confirmed notice only waits to be sent [22.64ms]
+(pass) work watcher retest: bug 676 pair: a command behind one that is still to be sent, or being sent, only waits for it: neither blocks it for good [37.19ms]
+
+18 tests failed:
+(fail) bug 791, a command the session never got: the card shows the failed command, whatever waits behind it [43.42ms]
+(fail) bug 791, a command the session never got: the card shows a merge notice that failed when an instruction waits behind it [52.12ms]
+(fail) bug 791, a command the session never got: the note says why: words for the refusals that pass, the shortened error for any other [30.68ms]
+(fail) bug 791, a command the session never got: when the resend succeeds the card is normal again, main is not told, and the next failure gets its own ten minutes [23.10ms]
+(fail) bug 791, a command the session never got: the ten minutes count from the first failure, not from when the command was made, and the next judgement is due then [34.52ms]
+(fail) bug 791, a command the session never got: a command that is sent and comes back between its failures keeps the time of the first one [23.95ms]
+(fail) bug 791, a command the session never got: the wait for a running summary is another verdict, and its time does not count for a failure after it [21.15ms]
+(fail) bug 791, a command the session never got: one notice per stuck command: not again behind a newer command, after a reconnect or after a restart, also without a session file [21.57ms]
+(fail) bug 791, a command the session never got: a failure that began before a gateway restart is told ten minutes after it at the latest [25.45ms]
+(fail) bug 791, a command the session never got: a refusal reconcile told main about gets no second notice, also when the alert names the command behind the failed one [26.90ms]
+(fail) bug 791, a command the session never got: pair: a refusal for good that reconcile keeps to itself, because the child tasks are unknown, is told by the watcher [26.08ms]
+(fail) bug 791, a command the session never got: a failed merge notice main was told of (bug 648) is not told again when a command waits behind it [26.81ms]
+(fail) bug 791, a command the session never got: the notice names the command, the cause and the time of the first failure [21.96ms]
+(fail) resend: host_memory_pressure: the session opens again, so both commands go within ten minutes without anything else happening [17.59ms]
+(fail) resend: session_closing: the session opens again, so both commands go within ten minutes without anything else happening [16.37ms]
+(fail) resend: busy with retry_after_ms: the session opens again, so both commands go within ten minutes without anything else happening [16.19ms]
+(fail) an admission-failed pending command right after a restart (no runtime evidence yet) is stopped, not running (bugs 282, 791) [17.33ms]
+(fail) an admission-failed pending command on a stopped work is stopped, not running (bugs 282, 791) [15.67ms]
+
+ 87 pass
+ 18 fail
+ 163 expect() calls
+Ran 105 tests across 5 files. [3.27s]
