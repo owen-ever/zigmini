@@ -3125,6 +3125,82 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/745f6ec6/795-store-watch.txt`.
 
+### 796. 쓰지 않거나 막힌 Claude 계정의 남은 한도가 나오지 않고, 한도를 초기화해도 계정이 막힌 채 남음
+
+- **발견:** 2026-12-25 KST. 운영자가 Claude 계정 하나의 한도를 리셋권으로 초기화한 뒤 `/usage`에 남은 한도가 나오지 않는다고 알렸습니다.
+- **증상(확인됨):** `/usage`가 그 계정을 "토큰 만료"로 보였습니다. 엔진의 계정 차단(`rate_limit`)도 초기화 뒤에 그대로 남았습니다.
+- **원인(확인됨, 코드와 재현):** 서로 기다리는 고리입니다.
+  1. Claude 접근 토큰은 8시간 뒤에 만료됩니다. Claude CLI가 그 계정으로 모델을 쓸 때만 갱신되었습니다.
+  2. 엔진은 만료된 토큰으로 한도를 묻지 않고 다음 차례를 기다렸습니다(엔진 `core/subscription-limits/usage-accounts.ts`의 `tokenExpired`). 게이트웨이의 `/usage`도 같았습니다(`src/usage.ts`의 `lookup`).
+  3. 엔진은 차단된 뒤에 새로 읽은 한도가 있어야 차단을 일찍 푹니다(엔진 `anthropic-subscription/affinity.ts`의 `isLimitLiftedEarly`).
+  4. 막힌 계정에는 차례가 오지 않습니다. 그래서 토큰이 갱신되지 않고, 한도도 읽지 못하고, 차단도 정해진 시각까지 남습니다. 다른 계정만 써서 쉬는 계정도 1과 2 때문에 한도가 나오지 않습니다.
+- **마지막 값이 오래된 까닭(확인됨, 코드):** 앞 버전의 엔진 5.1.79는 맥의 키체인을 읽지 않아서 Claude 한도를 조회하지 못했습니다. 5.1.188부터 읽지만, 그때는 이 계정의 토큰이 이미 만료되어 있었습니다.
+- **영향 범위:** Claude 구독 계정이 둘 이상인 사용자, 그리고 한도가 일찍 풀린(리셋권, 요금제 변경) 사용자입니다.
+- **고친 방법:**
+  - 엔진(패치 `claude-login-renewal`): 만료된 로그인을 만나면 그 계정 폴더에서 Claude CLI를 켜고 사용량만 묻습니다(SDK의 `get_usage`). CLI가 스스로 토큰을 갱신해 자기 저장소에 넣습니다. 모델 요청은 없습니다. 차례가 쓰는 갱신 잠금을 함께 써서 두 곳이 동시에 갱신하지 않습니다. 그 뒤 한도를 읽고, 차단은 원래 규칙으로 풀립니다.
+  - 게이트웨이: `/usage`는 만료된 Claude 계정이 있으면 엔진에 지금 확인해 달라고 하고(`get_subscription_limits`의 `look`) 엔진의 값을 보입니다. 게이트웨이는 토큰을 갱신하지 않습니다.
+- **남는 점:** 갱신도 실패하면(오프라인 등) `/usage`가 그 이유를 보이고, 엔진은 5분 뒤 다시 해 봅니다. 로그인 자체가 끝났으면 다시 로그인해야 합니다.
+- **근거:** `test/engine-source/claude-login-renewal.guards.ts`, `test/unit/usage-command.guards.ts`, 실제 Claude CLI와 가짜 서버의 기록 `.omo/evidence/usage-limits-424290bd/claude-cli-usage-probe.txt`.
+- **담당 / 예정 버전 / 상태:** 작업 424290bd / 다음 배포(엔진 `0.0.1-beta`) / 수정 완료·배포 대기.
+
+### 797. 이미 풀린 한도 차단을 계정 목록이 계속 "막힘"으로 보임
+
+- **발견:** 2026-12-25 KST. 작업 424290bd가 버그 796(막힌 Claude 계정의 한도)을 조사하다가 찾았습니다.
+- **증상(확인됨, 재현):** 새로 읽은 한도가 남아 있으면 엔진은 그 계정을 다시 씁니다. 그런데 `/claude-account`와 모델 계정 화면은 다음 요청이 성공할 때까지 "막힘"과 옛 해제 시각을 보였습니다. `/claude-account`의 "next turn"(다음 차례에 쓸 계정) 표시도 다른 계정을 가리켰습니다.
+- **원인(확인됨, 코드):** 계정을 고르는 코드는 새 한도를 보지만, 목록을 만드는 코드(엔진 `anthropic-subscription/account-management.ts`의 `timedBlock`)는 저장된 시각만 보았습니다. "next turn"을 고르는 코드(`account-command.ts`의 `showAccounts`)는 실제 차례와 달리 풀린 차단을 먼저 지우지 않았습니다.
+- **고친 방법:** 목록과 "next turn"도 실제 차례와 같은 규칙(`isLimitLiftedEarly`)을 씁니다. 다시 로그인해야 하는 차단과 아직 한도가 찬 계정은 그대로 "막힘"입니다. 패치는 `claude-login-renewal`에 들어 있습니다.
+- **담당 / 예정 버전 / 상태:** 작업 424290bd / 다음 배포(엔진 `0.0.1-beta`) / 수정 완료·배포 대기.
+
+### 798. "Continue with ChatGPT"로 로그인한 계정의 남은 한도를 숫자로 보일 수 없음 (OpenAI 쪽 제한)
+
+- **발견:** 버그 763(이 로그인을 실패로 잘못 안내함, 3.2.0-beta에서 고침)에서 남은 한계입니다. 운영자의 지시로 2026-12-25에 작업 424290bd가 길이 있는지 다시 확인했습니다.
+- **증상:** `/usage`와 `/gpt-account`가 숫자 대신 ChatGPT 사용량 페이지의 주소를 보입니다.
+- **원인(확인됨):** OpenAI가 이 로그인의 토큰에 남은 한도를 주지 않습니다. 게이트웨이나 엔진의 결함이 아닙니다.
+- **시도한 주소와 답(실제 토큰, 읽기 요청만, 2026-12-25 12:59 KST):**
+
+  | 주소 | 답 |
+  | --- | --- |
+  | `api.openai.com/v1/models` (토큰이 유효한지 보는 대조) | 200. 응답 헤더에 한도 값이 없음 |
+  | `chatgpt.com/backend-api/wham/usage` (Codex CLI가 쓰는 주소) | 401 `no_matching_rule` |
+  | `chatgpt.com/backend-api/wham/usage/chatpass/apps` (ChatGPT 설정 화면이 쓰는 주소) | 401 `no_matching_rule` |
+  | `api.openai.com/v1/usage` | 401 `no_matching_rule` |
+  | `api.openai.com/api/codex/usage`, `api.openai.com/v1/codex/usage` | 404 |
+  | `chatgpt.com/api/codex/usage` | 200이지만 한도 자료가 아니라 웹 화면 |
+
+- **공식 답:** OpenAI 담당자가 2026-10-01에 "This is not supported at the moment. We may build this in the future."라고 답했습니다([sign-in-with-chatgpt-devkit #3](https://github.com/openai/sign-in-with-chatgpt-devkit/issues/3)). [OpenAI 문서](https://developers.openai.com/siwc/token-sharing-open-source/profiles-and-sessions)는 사용량 페이지로 링크하라고만 적습니다. [openai/codex #54219](https://github.com/openai/codex/issues/54219)와 [senpi #7117](https://github.com/code-yeongyu/senpi/issues/7117)은 열려 있고 새 길이 없습니다.
+- **모델 응답의 헤더:** 엔진은 모든 모델 응답에서 `x-codex-*` 한도 헤더를 읽습니다(엔진 `limit-store.ts`의 `withLimitCapture`, 코드로 확인). senpi #7117의 2026-12-15 댓글은 이 로그인으로 모델을 쓴 뒤에도 한도 칸이 비었다고 적습니다. 이 맥의 응답 헤더는 직접 확인하지 않았습니다. `~/.omo/agent/subscription-usage.json`이 비어 있는 것은 근거가 되지 못합니다. 헤더로 온 값은 엔진의 메모리에만 있고 이 파일에는 적히지 않습니다.
+- **숫자가 꼭 필요하면:** 맥의 웹 화면 설정 > 모델 계정에서 "Legacy sign-in (existing users)"으로 로그인합니다. 그러면 한도가 나옵니다.
+- **OpenAI가 조회 방법을 열면 할 일:** `src/usage.ts`의 `notShared`와 엔진 패치 `chatgpt-usage-method`의 `LIMITS_NOT_SHARED`를 그 주소의 조회로 바꿉니다. 자체로 숫자를 어림하지 않습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / OpenAI가 길을 연 뒤 / 대기.
+- **근거:** `.omo/evidence/usage-limits-424290bd/siwc-usage-probe.txt`.
+
+### 799. 오래 쓰지 않은 ChatGPT(옛 로그인 방식) 계정은 토큰이 만료되면 한도가 나오지 않음
+
+- **발견:** 2026-12-25 KST. 작업 424290bd가 버그 796(막힌 Claude 계정의 한도)과 같은 모양을 찾다가 보았습니다.
+- **증상(확인됨, 재현):** "Legacy sign-in"으로 로그인한 ChatGPT 계정을 오래 쓰지 않으면 `/usage`가 "토큰 만료"를 보였습니다. xAI와 Kimi 계정도 같았습니다.
+- **영향 범위(확인됨, 코드와 격리 게이트웨이):** 한 제공사에 계정이 둘 이상일 때 대표가 아닌 계정, 그리고 엔진이 켜져 있는 동안 만료된 계정입니다. 엔진은 켜질 때 모델 목록을 새로 받으면서 제공사마다 대표 계정 하나의 토큰을 갱신합니다(`startBackgroundCatalogRefresh`). 그래서 대표 계정은 엔진을 다시 켜면 한도가 나왔습니다.
+- **원인(확인됨, 코드와 재현):** 이 계정들의 토큰은 엔진이 `auth.json`에 가집니다. 엔진을 켜는 때를 빼면, 그 계정으로 모델 요청을 보낼 때만 갱신했습니다. 한도 조회는 만료된 토큰이면 묻지 않고 넘어갔습니다(엔진 `core/subscription-limits/usage-accounts.ts`의 `chatgptAccounts`). 게이트웨이는 토큰을 갱신하지 않습니다.
+- **고친 방법:**
+  - 엔진(패치 `saved-token-renewal`): 한도를 읽기 전에 만료된 토큰을 갱신합니다. 모델 요청이 쓰는 갱신 함수(`refreshOAuthCredential`)를 그대로 씁니다. 이 함수는 계정마다 프로세스 사이의 잠금을 잡습니다. 모델 요청은 없습니다.
+  - xAI와 Kimi의 한도는 엔진이 조회하지 않습니다. 게이트웨이가 `/usage` 때 엔진에 갱신을 부탁하고, `auth.json`을 다시 읽어 제공사에 묻습니다.
+  - 제공사가 갱신을 거절하면 `/usage`가 "로그인이 끝났습니다. 설정 > 모델 계정에서 다시 로그인하세요"를 보입니다. 서버 장애나 오프라인은 거절로 보지 않습니다.
+- **남는 점(확인됨, 코드):** 로그인이 끝난 ChatGPT 계정에 같은 계정으로 다시 로그인하면, `/gpt-account`가 최대 12분 30초 동안 옛 오류를 보일 수 있습니다. 엔진이 거절된 계정을 다시 묻는 간격입니다(`SIGNED_OUT_INTERVALS`). `/usage`는 바로 숫자를 보입니다.
+- **근거:** `test/engine-source/saved-token-renewal.guards.ts`. 실제 프로세스 세 개가 한 계정을 동시에 갱신하는 시험이 들어 있습니다.
+- **담당 / 예정 버전 / 상태:** 작업 424290bd / 다음 배포(엔진 `0.0.1-beta`) / 수정 완료·배포 대기.
+
+### 801. 로그인이 끝난 계정의 갱신 거절을 묶은 엔진이 알아보지 못함
+
+- **발견:** 2026-12-25 KST. 작업 424290bd가 버그 799(오래 쓰지 않은 계정의 한도)를 고친 엔진을 격리 게이트웨이에서 확인하다가 찾았습니다.
+- **증상(확인됨, 재현):** 제공사가 토큰 갱신을 거절한 계정을 엔진이 "다시 로그인해야 하는 계정"으로 알아보지 못했습니다. `/usage`는 "로그인을 갱신하지 못함"만 보였습니다.
+- **원인(확인됨, 코드와 재현):** 엔진을 묶을 때 제공사마다 로그인 코드가 따로 묶입니다. 그래서 오류 클래스 `OAuthTokenEndpointError`가 묶음마다 한 벌씩 들어갑니다. 거절을 판정하는 코드는 `instanceof`로 비교했습니다. 다른 묶음이 만든 오류는 이 비교에 걸리지 않습니다.
+- **영향 범위(확인됨, 코드):** 지그미니가 묶은 엔진 전체입니다. 묶는 방법은 원래 엔진(OMO 5.1.188)의 것이라 원래 엔진에도 있을 것으로 봅니다(추정, npm의 파일로는 확인하지 않음).
+  - 모델 요청: 그 계정을 막고 다음 계정으로 넘어가야 하는데, 요청이 실패로 끝났습니다(`core/credential-pool/classify.ts`).
+  - "Continue with ChatGPT" 계정: 거절된 갱신 토큰을 지우지 못했습니다(`auth/refused-refresh.ts`).
+- **일찍 찾지 못한 까닭:** 엔진 소스로 도는 시험에는 클래스가 한 벌뿐입니다.
+- **고친 방법:** 엔진 패치 `oauth-error-copies`. 엔진의 다른 오류처럼 사본이 함께 쓰는 표시(`Symbol.for`)로 구별합니다. 같은 비교를 쓰는 세 곳을 모두 바꿨습니다.
+- **시험:** `test/engine-source/oauth-error-copies.guards.ts`는 클래스의 다른 사본을 던집니다. `test/contract/usage-renewal.contract.test.ts`는 묶은 엔진을 실제로 켜서 확인하므로, 이 종류의 결함을 전수 테스트가 잡습니다.
+- **담당 / 예정 버전 / 상태:** 작업 424290bd / 다음 배포(엔진 `0.0.1-beta`) / 수정 완료·배포 대기.
+
 ## 버그: 0.9.0-beta.1 업데이트 실패 조사
 
 ### 217. 연결 ready 상태가 thread 저장소 장애를 가림

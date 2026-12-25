@@ -1,0 +1,119 @@
+{
+  "target": "bug 685 addresses of the test servers on port 0",
+  "seed": 1151251435,
+  "count": 12,
+  "candidates": 344,
+  "excluded": {},
+  "ms": 2705,
+  "results": [
+    {
+      "id": "test/fixtures/schema-update-services.ts#property-deletion#0#hostname: \"127.0.0.1\", port: 0,",
+      "file": "test/fixtures/schema-update-services.ts",
+      "line": 96,
+      "operator": "property-deletion",
+      "before": "\t\thostname: \"127.0.0.1\", port: 0,",
+      "after": "\t\tport: 0,",
+      "killedBy": "bug 685 rule names test/fixtures/schema-update-services.ts"
+    },
+    {
+      "id": "test/contract/agent-authority-guard-bridge.contract.test.ts#property-deletion#0#stub = Bun.serve({ hostname: \"127.0.0.1\", port: 0, fetch(req) {",
+      "file": "test/contract/agent-authority-guard-bridge.contract.test.ts",
+      "line": 23,
+      "operator": "property-deletion",
+      "before": "\tstub = Bun.serve({ hostname: \"127.0.0.1\", port: 0, fetch(req) {",
+      "after": "\tstub = Bun.serve({ port: 0, fetch(req) {",
+      "killedBy": "bug 685 rule names test/contract/agent-authority-guard-bridge.contract.test.ts"
+    },
+    {
+      "id": "test/unit/engine-install.guards.ts#key-rename#2#const registry = Bun.serve({ port: 0, hostname: \"127.0.0.1\", fetch: () => {",
+      "file": "test/unit/engine-install.guards.ts",
+      "line": 438,
+      "operator": "key-rename",
+      "before": "\t\tconst registry = Bun.serve({ port: 0, hostname: \"127.0.0.1\", fetch: () => {",
+      "after": "\t\tconst registry = Bun.serve({ port: 0, host: \"127.0.0.1\", fetch: () => {",
+      "killedBy": "bug 685 rule names test/unit/engine-install.guards.ts"
+    },
+    {
+      "id": "test/fixtures/inbox-server.ts#key-rename#0#hostname: \"127.0.0.1\", port: 0,",
+      "file": "test/fixtures/inbox-server.ts",
+      "line": 356,
+      "operator": "key-rename",
+      "before": "\t\t\thostname: \"127.0.0.1\", port: 0,",
+      "after": "\t\t\thost: \"127.0.0.1\", port: 0,",
+      "killedBy": "bug 685 rule names test/fixtures/inbox-server.ts"
+    },
+    {
+      "id": "test/unit/fresh-install-check.guards.ts#key-rename#0#const server = Bun.serve({ hostname: \"127.0.0.1\", port: 0, fetch: () => new Response() });",
+      "file": "test/unit/fresh-install-check.guards.ts",
+      "line": 47,
+      "operator": "key-rename",
+      "before": "\tconst server = Bun.serve({ hostname: \"127.0.0.1\", port: 0, fetch: () => new Response() });",
+      "after": "\tconst server = Bun.serve({ host: \"127.0.0.1\", port: 0, fetch: () => new Response() });",
+      "killedBy": "bug 685 rule names test/unit/fresh-install-check.guards.ts"
+    },
+    {
+      "id": "test/fixtures/agent-tool-permissions-web-qa.ts#property-deletion#1#hostname: process.env.ZGW_QA_PAGE_HOST ?? \"localhost\", port: 0,",
+      "file": "test/fixtures/agent-tool-permissions-web-qa.ts",
+      "line": 205,
+      "operator": "property-deletion",
+      "before": "\t\t\t\thostname: process.env.ZGW_QA_PAGE_HOST ?? \"localhost\", port: 0,",
+      "after": "\t\t\t\tport: 0,",
+      "killedBy": "bug 685 rule names test/fixtures/agent-tool-permissions-web-qa.ts"
+    },
+    {
+      "id": "test/engine-source/saved-token-renewal.guards.ts#property-deletion#0#port: 0, hostname: \"127.0.0.1\",",
+      "file": "test/engine-source/saved-token-renewal.guards.ts",
+      "line": 222,
+      "operator": "property-deletion",
+      "before": "\t\t\t\tport: 0, hostname: \"127.0.0.1\",",
+      "after": "\t\t\t\tport: 0, ",
+      "killedBy": "bug 685 rule names test/engine-source/saved-token-renewal.guards.ts"
+    },
+    {
+      "id": "test/fixtures/schema-update-web.ts#property-deletion#1#hostname: \"127.0.0.1\", port: 0,",
+      "file": "test/fixtures/schema-update-web.ts",
+      "line": 37,
+      "operator": "property-deletion",
+      "before": "\t\thostname: \"127.0.0.1\", port: 0,",
+      "after": "\t\tport: 0,",
+      "killedBy": "bug 685 rule names test/fixtures/schema-update-web.ts"
+    },
+    {
+      "id": "test/fixtures/agent-tool-grant-pages-live.ts#key-rename#0#hostname: \"127.0.0.1\", port: 0,",
+      "file": "test/fixtures/agent-tool-grant-pages-live.ts",
+      "line": 197,
+      "operator": "key-rename",
+      "before": "\thostname: \"127.0.0.1\", port: 0,",
+      "after": "\thost: \"127.0.0.1\", port: 0,",
+      "killedBy": "bug 685 rule names test/fixtures/agent-tool-grant-pages-live.ts"
+    },
+    {
+      "id": "test/unit/work-instruction-done.guards.ts#property-deletion#0#const server = Bun.serve({ hostname: \"127.0.0.1\", port: 0, async fetch(req) { posted.push(await req.json()); return Response.json({ ok: true }); } });",
+      "file": "test/unit/work-instruction-done.guards.ts",
+      "line": 635,
+      "operator": "property-deletion",
+      "before": "\t\tconst server = Bun.serve({ hostname: \"127.0.0.1\", port: 0, async fetch(req) { posted.push(await req.json()); return Response.json({ ok: true }); } });",
+      "after": "\t\tconst server = Bun.serve({ port: 0, async fetch(req) { posted.push(await req.json()); return Response.json({ ok: true }); } });",
+      "killedBy": "bug 685 rule names test/unit/work-instruction-done.guards.ts"
+    },
+    {
+      "id": "test/unit/app-download.test.ts#property-deletion#0#const server = Bun.serve({ hostname: \"127.0.0.1\", port: 0, fetch: () => new Response() });",
+      "file": "test/unit/app-download.test.ts",
+      "line": 24,
+      "operator": "property-deletion",
+      "before": "\tconst server = Bun.serve({ hostname: \"127.0.0.1\", port: 0, fetch: () => new Response() });",
+      "after": "\tconst server = Bun.serve({ port: 0, fetch: () => new Response() });",
+      "killedBy": "bug 685 rule names test/unit/app-download.test.ts"
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine.ts#property-deletion#1#const gateway = Bun.serve({ hostname: \"127.0.0.1\", port: 0, async fetch(request) {",
+      "file": "test/fixtures/agent-tool-engine.ts",
+      "line": 575,
+      "operator": "property-deletion",
+      "before": "\t\t\tconst gateway = Bun.serve({ hostname: \"127.0.0.1\", port: 0, async fetch(request) {",
+      "after": "\t\t\tconst gateway = Bun.serve({ port: 0, async fetch(request) {",
+      "killedBy": "bug 685 rule names test/fixtures/agent-tool-engine.ts"
+    }
+  ],
+  "survivors": []
+}

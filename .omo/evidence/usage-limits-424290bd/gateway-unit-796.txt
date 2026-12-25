@@ -1,0 +1,50 @@
+2026-12-25 13:17 KST
+
+$ bun host/heavy-slot.ts run test --clean-env --limit "8" -- bun test ./test/unit/usage-command.test.ts ./test/unit/usage-chatgpt-sign-in.test.ts ./test/unit/commands-text.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/usage-command.test.ts:
+(pass) usage guard: pool-slots-pin-and-email-redaction [1.24ms]
+(pass) usage guard: expiry-boundary-missing-token-and-unsupported [0.11ms]
+(pass) usage guard: provider-headers-and-chatgpt-account-id [0.28ms]
+(pass) usage guard: claude-cli-account-reads-its-own-keychain-item [0.37ms]
+(pass) usage guard: claude-cli-credential-expiry-and-malformed-items [0.18ms]
+(pass) usage guard: expired-claude-login-shows-what-the-engine-holds-after-a-look [0.36ms]
+(pass) usage guard: claude-cli-credential-file-off-macos [0.82ms]
+(pass) usage guard: claude-windows-from-limits-or-fields [0.20ms]
+(pass) usage guard: codex-windows-sorted-by-span-with-reset-sources [0.13ms]
+(pass) usage guard: http-error-and-empty-body [0.10ms]
+(pass) usage guard: rate-limited-keeps-last-windows [2.36ms]
+(pass) usage guard: continue-with-chatgpt-account-is-asked-nothing [0.06ms]
+(pass) usage guard: timeout-abort-and-connection-errors [0.15ms]
+(pass) usage guard: pool-last-use-is-the-newest-positive-stamp [0.07ms]
+(pass) usage guard: report-lines [0.21ms]
+(pass) usage guard: report-modes-read-the-agent-folder [0.94ms]
+(pass) /usage command > only the bare command matches [0.02ms]
+(pass) /usage command > every slot is listed with remaining percent, reset time, pin and last use, without tokens, emails or account ids [1.45ms]
+(pass) /usage command > Claude CLI accounts of engine 5.1.79 are asked with the token from their own Keychain item instead of 'No token' (bug 433) [0.67ms]
+(pass) /usage command > off macOS a Claude CLI account's token comes from its config dir's .credentials.json, and the Keychain is never asked [0.74ms]
+(pass) /usage command > auth.json, the pool file and the Claude CLI credential file are only read, never written [0.94ms]
+(pass) /usage command > Grok and Kimi slots, an expired token, an API-key provider and a missing token [0.75ms]
+(pass) /usage command > Docker mode answers that the command is unavailable without reading the agent folder [0.23ms]
+(pass) /usage command > a missing, broken or empty auth.json gets its own answer [0.65ms]
+(pass) /usage command > a hung provider times out as one failed slot [21.40ms]
+(pass) /usage command > an unreadable provider response and a refused connection are reported without the server text [0.09ms]
+(pass) /usage command > malformed auth.json shapes yield no rows instead of throwing [0.05ms]
+
+test/unit/usage-chatgpt-sign-in.test.ts:
+(pass) usage of a ChatGPT sign-in (bug 763): an account signed in with Continue with ChatGPT is not asked at chatgpt.com, alone or beside a legacy account [0.14ms]
+(pass) usage of a ChatGPT sign-in (bug 763): its row is no failed lookup and points to the usage page of the ChatGPT settings, in English and Korean [0.71ms]
+(pass) usage of a ChatGPT sign-in (bug 763): an expired token changes nothing for it: waiting for a renewal would not bring the limit [0.52ms]
+(pass) usage of a ChatGPT sign-in (bug 763): a rate-limited lookup after another account signed in to the slot does not show the account before it [0.07ms]
+(pass) usage of a ChatGPT sign-in (bug 763): another member of the same Team workspace in the slot is another account, whichever claim names the member [0.14ms]
+(pass) usage of a ChatGPT sign-in (bug 763): another Claude account in the slot does not show the account before it [0.10ms]
+(pass) usage of a ChatGPT sign-in, kept: a legacy account is still asked with its account id and shows its limit [0.10ms]
+(pass) usage of a ChatGPT sign-in, kept: a rate-limited lookup of the same account still shows its last limit [0.05ms]
+(pass) usage of a ChatGPT sign-in, kept: a renewed token of the same account still shows its last limit [0.06ms]
+(pass) usage of a ChatGPT sign-in, kept: a signed-out Continue with ChatGPT account says that it has no token [0.05ms]
+
+ 37 pass
+ 0 fail
+ 42 expect() calls
+Ran 37 tests across 2 files. [52.00ms]
