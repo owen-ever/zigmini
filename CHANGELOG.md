@@ -5,6 +5,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 ## Unreleased
 
 - Tests (work 9452e8b1): four new tests check what happens to a card when its session is let go: a card that a session change ended keeps its state, a stopped gateway changes nothing, a question nobody waits on can still be answered, and a work stops waiting for you once its last card closes. Why: the mutation run before the merge changed those lines, and no test noticed. The code was right and didn't change. No change for users.
+- Tests (bug 817, work 9452e8b1): a mutation test of the recovery after a reconnect watched the wrong code, because the text it looks for had come up a second time in the file. It watches the recovery again, and one missing check was added. The notes list the other tests that could have moved in the same way. No change for users.
 - Fix (bug 791, the cause, work 9452e8b1): the gateway now tries again by itself when it can't open a work's session for a reason that passes, such as too little memory or a session that is just closing. Why: it only did so after a reconnect. A command that failed in between waited until the next instruction, a reconnect or a restart, even when the session could have been opened again long before.
   - The first try comes after 30 seconds, or later if the engine asks for more time. The wait then doubles, up to ten minutes. Once the session opens, the waiting commands go out in their order.
   - A refusal that can't pass isn't tried again, as before. Main is asked about it at once. No step for users.
