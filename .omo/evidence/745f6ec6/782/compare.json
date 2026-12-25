@@ -1,0 +1,247 @@
+{
+  "omoFiles": {
+    "agent-isolation-t11": {
+      "before": {
+        "pass": 19
+      },
+      "after": {
+        "pass": 19
+      },
+      "changed": []
+    },
+    "agent-isolation-t19": {
+      "before": {
+        "pass": 22
+      },
+      "after": {
+        "pass": 22
+      },
+      "changed": []
+    },
+    "child-cut-twice": {
+      "before": {
+        "pass": 49
+      },
+      "after": {
+        "pass": 49
+      },
+      "changed": []
+    },
+    "evidence-keep-records": {
+      "before": {
+        "pass": 37
+      },
+      "after": {
+        "pass": 37
+      },
+      "changed": []
+    },
+    "git-master-original": {
+      "before": {
+        "pass": 11
+      },
+      "after": {
+        "pass": 11
+      },
+      "changed": []
+    },
+    "init-deep-advisor": {
+      "before": {
+        "pass": 37
+      },
+      "after": {
+        "pass": 37
+      },
+      "changed": []
+    },
+    "memory-receipts": {
+      "before": {
+        "pass": 9
+      },
+      "after": {
+        "pass": 9
+      },
+      "changed": []
+    },
+    "omo-agent-isolation-t10": {
+      "before": {
+        "pass": 12
+      },
+      "after": {
+        "pass": 12
+      },
+      "changed": []
+    },
+    "omo-agent-isolation-t14": {
+      "before": {
+        "pass": 17
+      },
+      "after": {
+        "pass": 17
+      },
+      "changed": []
+    },
+    "omo-agent-isolation-t15": {
+      "before": {
+        "pass": 15
+      },
+      "after": {
+        "pass": 15
+      },
+      "changed": []
+    },
+    "omo-agent-isolation-t16": {
+      "before": {
+        "pass": 22
+      },
+      "after": {
+        "pass": 22
+      },
+      "changed": []
+    },
+    "omo-agent-isolation-t18": {
+      "before": {
+        "pass": 5
+      },
+      "after": {
+        "pass": 5
+      },
+      "changed": []
+    },
+    "omo-agent-isolation-t19": {
+      "before": {
+        "pass": 11
+      },
+      "after": {
+        "pass": 11
+      },
+      "changed": []
+    },
+    "omo-review-policy": {
+      "before": {
+        "pass": 7
+      },
+      "after": {
+        "pass": 7
+      },
+      "changed": []
+    },
+    "omo-run-resume-repeat": {
+      "before": {
+        "pass": 13
+      },
+      "after": {
+        "pass": 13
+      },
+      "changed": []
+    },
+    "omo-stop-session-work": {
+      "before": {
+        "pass": 8
+      },
+      "after": {
+        "pass": 8
+      },
+      "changed": []
+    },
+    "omo-task-send-lane": {
+      "before": {
+        "pass": 31
+      },
+      "after": {
+        "pass": 31
+      },
+      "changed": []
+    },
+    "source-clone": {
+      "before": {
+        "FAIL": 5
+      },
+      "after": {
+        "pass": 5
+      },
+      "changed": [
+        "FAIL -> pass: engine source clone: every workspace package that a package of a senpi clone can import is the one of the clone",
+        "FAIL -> pass: engine source clone: every installed package of a senpi clone is a link to the one of the checkout",
+        "FAIL -> pass: engine source clone: every workspace package that a package of a omo clone can import is the one of the clone",
+        "FAIL -> pass: engine source clone: every installed package of a omo clone is a link to the one of the checkout",
+        "FAIL -> pass: engine source clone: omo-senpi of a clone runs the senpi-task of the clone"
+      ]
+    },
+    "upstream-category-models": {
+      "before": {
+        "pass": 8
+      },
+      "after": {
+        "pass": 8
+      },
+      "changed": []
+    },
+    "upstream-child-engine": {
+      "before": {
+        "pass": 3
+      },
+      "after": {
+        "pass": 3
+      },
+      "changed": []
+    },
+    "upstream-detached-child-answer": {
+      "before": {
+        "pass": 6
+      },
+      "after": {
+        "pass": 6
+      },
+      "changed": []
+    },
+    "upstream-kind-names": {
+      "before": {
+        "pass": 2
+      },
+      "after": {
+        "pass": 2
+      },
+      "changed": []
+    },
+    "upstream-table-model-missing": {
+      "before": {
+        "pass": 6
+      },
+      "after": {
+        "pass": 6
+      },
+      "changed": []
+    },
+    "upstream-workflow-restart": {
+      "before": {
+        "pass": 18
+      },
+      "after": {
+        "pass": 18
+      },
+      "changed": []
+    },
+    "workflow-takeover": {
+      "before": {
+        "pass": 60
+      },
+      "after": {
+        "pass": 60
+      },
+      "changed": []
+    }
+  },
+  "totals": {
+    "before": {
+      "pass": 428,
+      "FAIL": 5
+    },
+    "afterSameCases": {
+      "pass": 433
+    },
+    "afterAllFiles": {
+      "pass": 1894
+    }
+  }
+}

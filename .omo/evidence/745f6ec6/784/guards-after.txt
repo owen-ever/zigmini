@@ -1,0 +1,64 @@
+# command: bun run heavy test --clean-env -- sh -c 'export TMPDIR=$(mktemp -d /tmp/zgw-test-784-XXXXXX); echo "TMP $TMPDIR"; export ZIGMINI_HOME=$TMPDIR/home ZGW_HOME=$TMPDIR/home; bun test ./test/engine-source/init-deep-advisor.test.ts; code=$?; echo "GUARDS exit=$code"; bun -e "$(cat ~/Documents/zigmini-output/tmp/745f6ec6/logs-784/series-check.ts.txt)"; series=$?; echo "SERIES exit=$series"; node_modules/.bin/tsc --noEmit; types=$?; echo "TSC exit=$types"; exit $((code + series + types))'
+# before.txt: free_kb=154386632 fseventsd_rss_kb=12112
+# after.txt: free_kb=154368176 fseventsd_rss_kb=12112
+# exit: 0
+$ bun host/heavy-slot.ts run test --clean-env -- sh -c "export TMPDIR=\$(mktemp -d /tmp/zgw-test-784-XXXXXX); echo \"TMP \$TMPDIR\"; export ZIGMINI_HOME=\$TMPDIR/home ZGW_HOME=\$TMPDIR/home; bun test ./test/engine-source/init-deep-advisor.test.ts; code=\$?; echo \"GUARDS exit=\$code\"; bun -e \"\$(cat ~/Documents/zigmini-output/tmp/745f6ec6/logs-784/series-check.ts.txt)\"; series=\$?; echo \"SERIES exit=\$series\"; node_modules/.bin/tsc --noEmit; types=\$?; echo \"TSC exit=\$types\"; exit \$((code + series + types))"
+TMP /tmp/zgw-test-784-Av6pg4
+bun test v1.4.2 (744846f84)
+
+test/engine-source/init-deep-advisor.test.ts:
+(pass) engine source init-deep-advisor: a work gets the advisor's card as main does, and a sub-task of either kind gets none [77.64ms]
+(pass) engine source init-deep-advisor: 429 the advisor never proposes in a task, DAG or member child session [12.07ms]
+(pass) engine source init-deep-advisor: 430 an explicit init-deep read marks the HEAD as handled, so the advisor shows no card for it [106.76ms]
+(pass) engine source init-deep-advisor: 430 the advisor's Run now turn after an explicit run of the same HEAD is refused, in both message forms [166.53ms]
+(pass) engine source init-deep-advisor: 430 an advisor run that started first may read the skill again, and an explicit run is never refused [98.37ms]
+(pass) engine source init-deep-advisor: 784 the Run now the advisor sends is refused when it joins the turn of the explicit run [111.09ms]
+(pass) engine source init-deep-advisor: 784 a Run now that joins a turn runs init-deep where it never ran, as the advisor's run [49.42ms]
+(pass) engine source init-deep-advisor: 784 a notice, a compaction or a retry between Run now and the read does not end the advisor's request [241.69ms]
+(pass) engine source init-deep-advisor: 784 the last request counts: a later message of a person or of the gateway ends the advisor's, an earlier one does not [328.22ms]
+(pass) engine source init-deep-advisor: 430 a read in another session waits while a run holds the repository, then takes that run's result for the same HEAD [72.51ms]
+(pass) engine source init-deep-advisor: 430 a holder keeps the run over a normal or retried end and hands it to one waiting read when it fails, is aborted or closes [121.58ms]
+(pass) engine source init-deep-advisor: 430 two waiting reads of one session share the claim it takes after the holder [85.56ms]
+(pass) engine source init-deep-advisor: 430 a waiting read stops at its time limit or when its turn aborts, and never starts a run [152.53ms]
+(pass) engine source init-deep-advisor: 430 a claim of a dead process, of a closed session of this process or a broken claim is taken at once; a live process keeps it [164.33ms]
+(pass) engine source init-deep-advisor: 430 a read at another HEAD, in another working tree, or after the result was written runs instead of taking a result that is not its own [162.18ms]
+(pass) engine source init-deep-advisor: 430 the holding session reads again during its run and gets its own result after the run [111.21ms]
+(pass) engine source init-deep-advisor: 430 a read hands over at once when a holder that started before this session already wrote the result [66.01ms]
+(pass) engine source init-deep-advisor: 430 removing a claim that is already gone is no error, and a claim with another token stays [13.31ms]
+(pass) engine source init-deep-advisor: 430 an unreadable claim fails the read with its file error instead of spinning [36.29ms]
+(pass) engine source init-deep-advisor: the advisor still arms at the first real prompt of a top-level or forked session, once per session [11.79ms]
+(pass) engine source init-deep-advisor: every before_agent_start handler of the advisor is preview-safe [11.54ms]
+(pass) engine source init-deep-advisor: a read of another file or by another tool takes no claim and writes no record [11.93ms]
+(pass) engine source init-deep-advisor: the patch changes only the advisor's own files [0.02ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: a work gets the advisor's card as main does, and a sub-task of either kind gets none [20.68ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: 429 the advisor never proposes in a task, DAG or member child session [12.72ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: 430 an explicit init-deep read marks the HEAD as handled, so the advisor shows no card for it [22.30ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: 430 the advisor's Run now turn after an explicit run of the same HEAD is refused, in both message forms [20.36ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: 430 an advisor run that started first may read the skill again, and an explicit run is never refused [19.49ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: 784 the Run now the advisor sends is refused when it joins the turn of the explicit run [46.68ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: 784 a Run now that joins a turn runs init-deep where it never ran, as the advisor's run [20.18ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: 784 a notice, a compaction or a retry between Run now and the read does not end the advisor's request [19.56ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: 784 the last request counts: a later message of a person or of the gateway ends the advisor's, an earlier one does not [19.75ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: 430 a read in another session waits while a run holds the repository, then takes that run's result for the same HEAD [18.98ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: 430 a holder keeps the run over a normal or retried end and hands it to one waiting read when it fails, is aborted or closes [18.53ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: 430 two waiting reads of one session share the claim it takes after the holder [11.95ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: 430 a waiting read stops at its time limit or when its turn aborts, and never starts a run [11.83ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: 430 a claim of a dead process, of a closed session of this process or a broken claim is taken at once; a live process keeps it [12.98ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: 430 a read at another HEAD, in another working tree, or after the result was written runs instead of taking a result that is not its own [33.47ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: 430 the holding session reads again during its run and gets its own result after the run [18.78ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: 430 a read hands over at once when a holder that started before this session already wrote the result [19.86ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: 430 removing a claim that is already gone is no error, and a claim with another token stays [12.99ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: 430 an unreadable claim fails the read with its file error instead of spinning [14.10ms]
+(pass) engine source init-deep-advisor, engine without the patch also holds: the advisor still arms at the first real prompt of a top-level or forked session, once per session [12.00ms]
+(pass) engine source init-deep-advisor, engine without the patch also holds: every before_agent_start handler of the advisor is preview-safe [12.08ms]
+(pass) engine source init-deep-advisor, engine without the patch also holds: a read of another file or by another tool takes no claim and writes no record [12.13ms]
+
+ 45 pass
+ 0 fail
+ 19 expect() calls
+Ran 45 tests across 1 file. [3.31s]
+GUARDS exit=0
+SERIES_APPLIED senpi 61
+SERIES_APPLIED omo 17
+SERIES exit=0
+TSC exit=0

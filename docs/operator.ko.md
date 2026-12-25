@@ -170,8 +170,8 @@ frame이 빠지기 전에 또 다른 큰 frame이 도착하면 응답을 버리�
 대화 스키마 10을 지원합니다. 후보는 게이트웨이 패치 동작 열한 개를 유지합니다.
 동봉한 매니페스트가 정확한 파일을 고정합니다.
 이전 0.9.0-beta.1의 `5.1.44-zgw`는 스키마 7까지만 지원하므로 기존 스키마 10 저장소에서 시작할 수 없습니다.
-설치기는 원본 OMO 번호뿐 아니라 패치 매니페스트의 개정 번호도 사용합니다.
-`zigmini setup`과 `zigmini update`가 해당 개정판을 설치하고 기본 동작을 확인한 뒤 선택합니다.
+설치기는 원본 OMO 번호뿐 아니라 매니페스트의 엔진 이름도 사용합니다.
+`zigmini setup`과 `zigmini update`가 그 엔진을 설치하고 기본 동작을 확인한 뒤 선택합니다.
 릴리스 발행은 설치된 게이트웨이와 엔진을 바꾸지 않습니다. 맥은 업데이트할 때까지 현재 엔진(예: 0.8.0-beta.7의 `5.1.35-zgw.8`)을 유지합니다.
 가짜 제공자를 사용한 로컬 검사로 실제 제공자의 안정성을 입증하지는 않습니다.
 보안검사는 제출 파일과 버그 205에서 승인한 보존 ref·HEAD·공유 이력을 검사합니다.
@@ -439,14 +439,16 @@ main이 Claude(`anthropic-subscription`) 모델이고 문맥이 크면 재시작
 - `com.zigmini.omo-check`의 버전 변경 조건, 예약 재개 허가와 실제 활성화 상태는 [기준 문서의 예약 절](../host/omo-check/patches/README.md#예약-상태와-기존-자동-교체의-차이)을 확인합니다.
 - 운영 게이트웨이가 쓰는 엔진은 `~/.zigmini/omo/current` 하나로만 정합니다. 운영 시작 설정에는 `ZGW_OMO_BIN`을 넣지 않습니다.
 - **엔진을 가져오는 곳.** OMO 5.1.188부터 zigmini는 엔진 원본을 고쳐 한 번 묶고, 그 파일 하나를 SHA-256과 크기로 고정합니다(`host/omo-check/patches/omo-<버전>-gateway-port.manifest.json`). 첫 주소는 npm 꾸러미 `zigmini-engine`이고, 예비 주소는 이 저장소의 GitHub 릴리스입니다. `zigmini setup`과 `zigmini update`는 고정 정보의 주소를 차례로 시도하고, 확인을 통과하기 전에는 파일 안의 어떤 것도 쓰지 않습니다. 그 주소에 닿지 못하는 맥에서는 `ZIGMINI_ENGINE_ARTIFACT`로 다른 주소나 로컬 파일을 지정할 수 있고, 확인은 똑같이 합니다. 고치고 묶는 방법은 `host/omo-check/source/README.md`에 있습니다.
-- **엔진 올리기.** 엔진 revision마다 한 번, 그 엔진을 고정한 게이트웨이를 배포하기 전에 합니다. 올릴 때마다 운영자의 허가가 필요합니다.
+- **엔진의 자체 버전.** zigmini가 묶는 엔진에는 `0.0.1-beta`부터 자체 시맨틱 버전이 있습니다. 버그 수정은 PATCH를, 기능은 MINOR를 올리고, `beta` 뒤에는 숫자를 붙이지 않습니다. 폴더 `omo/0.0.1-beta`, 파일 `zigmini-engine-0.0.1-beta.tar.gz`, npm 버전, 릴리스 태그가 이 버전을 씁니다. 기반 OMO 버전은 따로 남기고(엔진 `engine.json`의 `upstream`), `/version`과 `zigmini doctor`가 둘 다 보여 줍니다. 새 OMO 알림과 전역 OMO 경고는 이 OMO 버전으로 비교합니다. 엔진끼리는 이름이 같은지만 보고, 어느 번호가 큰지는 보지 않습니다. `0.0.1-beta`가 `5.1.188-zgw`보다 새 엔진입니다. `5.1.188-zgw`까지의 엔진은 옛 이름을 그대로 써서, 되돌릴 때 그 폴더를 찾을 수 있습니다.
+- **엔진 올리기.** 엔진 버전마다 한 번, 그 엔진을 고정한 게이트웨이를 배포하기 전에 합니다. 올릴 때마다 운영자의 허가가 필요합니다.
+  0. 묶은 파일을 매니페스트에 고정합니다. `version`, SHA-256, 크기, 주소와 함께, 같은 OMO 버전의 엔진이 쓴 적 없는 `revision`을 적습니다. 3.2.0-beta까지의 게이트웨이는 이 번호로만 새 엔진을 알아봅니다(쓰는 번호는 `test/unit/engine-revision.test.ts`의 `REVISIONS`에 있습니다).
   1. `bun scripts/engine-pack.ts <엔진 파일>`을 실행합니다. 파일을 고정 정보와 대조하고 `dist/release/zigmini-engine-<버전>.tgz`를 만듭니다. npm 꾸러미에는 엔진 파일이 바뀌지 않은 채로 라이선스 글과 함께 들어 있습니다.
   2. `bun scripts/release-publish.ts --engine --publish --otp <코드>`를 실행합니다. npm에 올라갈 내용을 검사한 뒤 꾸러미를 올립니다.
   3. GitHub 릴리스 `zigmini-engine-<버전>`을 만들고 엔진 파일을 그대로 붙입니다. 명령은 1번의 스크립트가 출력합니다.
   4. `bun scripts/engine-pack.ts --check-addresses`를 실행합니다. 주소마다 따로 엔진을 받아 고정 정보와 대조합니다. `release-pack.ts`도 같은 확인을 하고, 받지 못하는 주소가 있으면 멈춥니다.
-- 엔진 버전은 패키지에 묶여 있습니다(1.0.0-beta.1의 `src/engine/compat.json`은 엔진 5.1.51이며 설치된 릴리스는 자체 고정값을 유지합니다). 패키지의 `src/engine/compat.json`이 버전을 정하고, `zigmini setup`과 `zigmini update`가 그 버전을 `~/.zigmini/omo/<버전>`에 설치하고 `current`를 바꿉니다. 실패하면 업데이트가 이전 엔진으로 되돌립니다. 그래서 엔진 교체는 새 `compat.json`을 넣은 릴리스와 그 업데이트로 합니다.
+- 엔진 버전은 패키지에 묶여 있습니다(1.0.0-beta.1의 `src/engine/compat.json`은 엔진 5.1.51이며 설치된 릴리스는 자체 고정값을 유지합니다). 패키지의 `src/engine/compat.json`이 버전을 정하고, `zigmini setup`과 `zigmini update`가 그 엔진을 `~/.zigmini/omo/<엔진 이름>`에 설치하고 `current`를 바꿉니다. 실패하면 업데이트가 이전 엔진으로 되돌립니다. 그래서 엔진 교체는 새 `compat.json`을 넣은 릴리스와 그 업데이트로 합니다.
 - 엔진 기능: `compat.json`에 필요한 기능을 적을 수 있습니다(지금은 에이전트 도구 권한을 위한 `agent_tool_authority`). 설치와 업데이트는 활성화 전에 후보 엔진에서 각 기능을 확인하고, 하나라도 실패하면 그 후보를 거절합니다.
-- `check.ts`는 새 버전을 `omo/<버전>`에 설치합니다. 그 버전의 패치 매니페스트가 있으면 `omo/<버전>-zgw`를 빌드합니다(`host/omo-check/patches/README.md`). 그다음 계약 테스트와 단위 테스트를 실행합니다.
+- `check.ts`는 새 버전을 `omo/<버전>`에 설치합니다. 그 버전의 매니페스트에 패치가 있으면 `omo/<버전>-zgw`를 빌드하고(`host/omo-check/patches/README.md`), 엔진 파일이 적혀 있으면 그 엔진을 대신 설치합니다. 그다음 계약 테스트와 단위 테스트를 실행합니다.
 - 일반 실행 `./check-omo.sh <고정 버전>`은 검증만 합니다. 시험은 `ZIGMINI_HOME`을 임시 폴더로 바꿔 운영 홈과 분리합니다. `check-omo.sh`와 `host/omo-check/check.ts`는 checkout 전용 개발자 명령입니다(`bin`에 없고 패키지에 `test/`가 없음). `--accept`와 `--nightly`는 운영 설치를 바꾸는 데 쓰지 않습니다. 테스트 묶음이 실패하면 체크 JSON에 `processes`(bun·omo 프로세스 요약)와 `slots`(슬롯 상태)가 남습니다.
 
 ### 로그인할 때 자동 실행 (launchd)

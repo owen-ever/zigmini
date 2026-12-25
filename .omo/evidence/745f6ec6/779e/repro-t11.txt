@@ -1,0 +1,52 @@
+$ bun host/heavy-slot.ts run mutation --clean-env -- env "ZGW_MUTATION_SEED=1513743785" bun run test:mutation "engine-source-agent-isolation-t11"
+$ bun scripts/mutation-run.ts "engine-source-agent-isolation-t11"
+MUTATION_RUN contract engine <cache>/zgw-contract-engine/5.1.188-716bc10b85929ea8/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/engine-source-agent-isolation-t11.test.ts:
+MUTATION_CONTROL ms=1823 limit=60000 base=60000
+MUTATION_SEED seed=1513743785 sample=5 candidates=40
+MUTANT {"id":"host/omo-check/source/omo/agent-isolation-t11.patch#reconcile-kept#0#+    reconcile: async () => {},","file":"host/omo-check/source/omo/agent-isolation-t11.patch","line":186,"operator":"reconcile-kept","killedBy":"t11 an agent's memory reserves, launches and reconciles no reflection run, starts no facts run and has no dream session: Expected values to be strictly deep-equal:","verdict":"killed","ms":1320}
+(pass) engine source agent-isolation-t11 sentinel 1/5 kills a seeded mutant of the agent-isolation-t11 patch [1354.55ms]
+MUTANT {"id":"host/omo-check/source/omo/agent-isolation-t11.patch#dream-kept#0#+    if (!backgroundRuns) return undefined","file":"host/omo-check/source/omo/agent-isolation-t11.patch","line":167,"operator":"dream-kept","killedBy":"t11 an agent's memory reserves, launches and reconciles no reflection run, starts no facts run and has no dream session: Expected values to be strictly deep-equal:","verdict":"killed","ms":1216}
+(pass) engine source agent-isolation-t11 sentinel 2/5 kills a seeded mutant of the agent-isolation-t11 patch [1249.90ms]
+MUTANT {"id":"host/omo-check/source/omo/agent-isolation-t11.patch#equality-flip#0#+      if (env === null) {","file":"host/omo-check/source/omo/agent-isolation-t11.patch","line":35,"operator":"equality-flip","killedBy":"t11 an agent session without a trusted root registers no memory at all: Expected values to be strictly deep-equal:","verdict":"killed","ms":1221}
+(pass) engine source agent-isolation-t11 sentinel 3/5 kills a seeded mutant of the agent-isolation-t11 patch [1254.91ms]
+MUTANT {"id":"host/omo-check/source/omo/agent-isolation-t11.patch#logical-flip#0#+      recorded: agentIdentity === undefined || previous?.identity === resolved.id ? previous : undefined,","file":"host/omo-check/source/omo/agent-isolation-t11.patch","line":116,"operator":"logical-flip","killedBy":null,"verdict":"survived","ms":1263}
+44 | 		const mutant = sample[index];
+45 | 		if (!mutant) throw new Error("engine_source_agent_isolation_t11_mutation_sample_empty");
+46 | 		const { before: _before, after: _after, ...result } = await runMutant(mutant, SPEC);
+47 | 		results.push(result);
+48 | 		console.log(`MUTANT ${JSON.stringify(result)}`);
+49 | 		expect(result.killedBy).not.toBeNull();
+                                   ^
+error: expect(received).not.toBeNull()
+
+Received: null
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-779e-745f6ec6/test/mutation/engine-source-agent-isolation-t11.test.ts:49:31)
+(fail) engine source agent-isolation-t11 sentinel 4/5 kills a seeded mutant of the agent-isolation-t11 patch [1296.48ms]
+MUTANT {"id":"host/omo-check/source/omo/agent-isolation-t11.patch#logical-flip#2#+  return agent !== undefined && agent.trim() !== \"\" && root !== undefined && resolve(root) === root ? { agent, root } : null","file":"host/omo-check/source/omo/agent-isolation-t11.patch","line":80,"operator":"logical-flip","killedBy":"t11 an agent session's memory environment is its trusted root and identity; without a trusted root it gets none: The \"paths[0]\" property must be of type string, got undefined","verdict":"killed","ms":1264}
+(pass) engine source agent-isolation-t11 sentinel 5/5 kills a seeded mutant of the agent-isolation-t11 patch [1304.26ms]
+MUTATION_RESULT seed=1513743785 killed=4/5
+
+ 4 pass
+ 1 fail
+ 5 expect() calls
+Ran 5 tests across 1 file. [8.53s]
+MUTATION_FILE_FAILED file=engine-source-agent-isolation-t11.test.ts seed=1513743785
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=9
+error: script "test:mutation" exited with code 1
+error: script "heavy" exited with code 1
+
+exit=1
+--- resources before/after
+[exit 0]
+[exit 0]
+2026-12-25 11:05:11
+free_kb=156020664
+fseventsd_rss_kb=11472
+[exit 0]
+2026-12-25 11:05:39
+free_kb=155758896
+fseventsd_rss_kb=11760

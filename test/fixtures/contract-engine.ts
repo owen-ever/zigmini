@@ -8,7 +8,7 @@ import { basename, dirname, join } from "node:path";
 import { sha256 } from "../../src/engine/artifact.ts";
 import { ARTIFACT_RECEIPT, ARTIFACT_VARIABLE, type ArtifactRequest, type ArtifactSource } from "../../src/engine/artifact-install.ts";
 import { buildPatched, candidateExecutable, installBuilt, installStock, manifestOf, verifyHashes, type PatchManifest } from "../../src/engine/install.ts";
-import { engineBuildId } from "../../src/engine/build-id.ts";
+import { type EngineBuild, engineBuildId } from "../../src/engine/build-id.ts";
 
 const repository = new URL("../../", import.meta.url).pathname;
 const PATCHES = join(repository, "host/omo-check/patches");
@@ -68,7 +68,7 @@ export function contractEngineOmo(env: Readonly<Record<string, string | undefine
 	exists: (path: string) => boolean = existsSync): string {
 	if (env.ZGW_OMO_BIN) return env.ZGW_OMO_BIN;
 	const target = inputs.manifestText === null ? inputs.version
-		: engineBuildId(inputs.version, (JSON.parse(inputs.manifestText) as { revision?: number }).revision);
+		: engineBuildId(inputs.version, JSON.parse(inputs.manifestText) as EngineBuild);
 	const omo = join(contractEngineDir(env, inputs), "omo", target, "node_modules", ".bin", "omo");
 	if (exists(omo)) return omo;
 	throw new Error(`omo_under_test_missing: no ZGW_OMO_BIN and no built contract engine at ${omo}; `
@@ -122,7 +122,7 @@ export function keptArtifact(source: ArtifactSource, cacheRoot: string = default
  * Installs the engine zigmini builds itself into `omoDir`. The file comes from ZIGMINI_ENGINE_ARTIFACT, else keptArtifact, else the
  * addresses of the manifest; the installer checks its size and sha256 wherever it comes from.
  */
-export async function installContractArtifact(request: Pick<ArtifactRequest, "version" | "revision" | "source" | "omoDir">,
+export async function installContractArtifact(request: Pick<ArtifactRequest, "version" | "build" | "source" | "omoDir">,
 	env: Readonly<Record<string, string | undefined>>, install: (request: ArtifactRequest) => Promise<unknown> = installBuilt, cacheRoot: string = defaultCacheRoot()): Promise<void> {
 	const { source } = request;
 	const kept = keptArtifact(source, cacheRoot);
@@ -133,7 +133,7 @@ export async function installContractArtifact(request: Pick<ArtifactRequest, "ve
 		const cause = error instanceof Error ? error.message : String(error);
 		if (!/^engine_(?:artifact_no_address|download_failed)\b/.test(cause)) throw error;
 		throw new Error(`contract_engine_artifact_missing: neither ${ARTIFACT_VARIABLE} nor ${kept} nor an address of the manifest gave the file ${source.sha256} (${cause}); `
-			+ `build it with bun host/omo-check/source/build.ts --revision ${request.revision} --out <folder> --node <node 24> --npm <npm> --bun <bun 1.5.0> and copy the .tar.gz to that path`, { cause: error });
+			+ `build it with bun host/omo-check/source/build.ts --version ${request.build?.version ?? "<x.y.z-beta>"} --out <folder> --node <node 24> --npm <npm> --bun <bun 1.5.0> and copy the .tar.gz to that path`, { cause: error });
 	}
 }
 
@@ -168,10 +168,10 @@ export function contractEngineReady(dir: string, version: string, manifest: Patc
 		if (lstatSync(join(dir, "omo", path), { throwIfNoEntry: false })?.isFile() !== true) return false;
 	}
 	if (manifest === null) return true;
-	if (manifest.artifact !== undefined) return isArtifactTree(join(dir, "omo", engineBuildId(version, manifest.revision)), manifest.artifact);
+	if (manifest.artifact !== undefined) return isArtifactTree(join(dir, "omo", engineBuildId(version, manifest)), manifest.artifact);
 	try {
 		verifyHashes(join(dir, "omo", version), manifest, "originalSha256");
-		verifyHashes(join(dir, "omo", engineBuildId(version, manifest.revision)), manifest, "patchedSha256");
+		verifyHashes(join(dir, "omo", engineBuildId(version, manifest)), manifest, "patchedSha256");
 	} catch {
 		return false;
 	}
@@ -354,7 +354,7 @@ export async function buildContractEngine(env: Readonly<Record<string, string | 
 	mkdirSync(dirname(dir), { recursive: true });
 	await ensureContractEngine(dir, inputs.version, manifest, async (omoDir) => {
 		if (manifest?.artifact !== undefined) {
-			return await installContractArtifact({ version: inputs.version, revision: manifest.revision, source: manifest.artifact, omoDir }, env);
+			return await installContractArtifact({ version: inputs.version, build: manifest, source: manifest.artifact, omoDir }, env);
 		}
 		await installStock(inputs.version, omoDir);
 		if (manifest !== null) buildPatched(inputs.version, omoDir, PATCHES);

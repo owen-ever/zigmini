@@ -380,6 +380,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			rmSync(join(b.from, "omo", `${PINNED}-zgw`), { recursive: true });
 			strictEqual(m.migrate.reusableEngine(b.from, PINNED), null);
 		});
+		// An engine with a version of its own says in engine.json which OMO it is based on.
+		for (const [omo, reused] of [[PINNED, "0.0.1-beta"], ["5.0.0", null]] as const) {
+			await withBox(m, { engineTarget: "0.0.1-beta" }, (b) => {
+				mkdirSync(join(b.from, "omo/0.0.1-beta"));
+				writeFileSync(join(b.from, "omo/0.0.1-beta/engine.json"), JSON.stringify({ upstream: { omo } }));
+				strictEqual(m.migrate.reusableEngine(b.from, PINNED), reused);
+			});
+		}
 	} },
 	{ name: "preflight passes a stopped old install and names each problem", run: async (m) => {
 		await withBox(m, {}, async (b) => deepStrictEqual(await m.migrate.preflight(BASE(b), b.deps), []));

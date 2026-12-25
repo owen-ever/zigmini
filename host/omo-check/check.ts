@@ -342,7 +342,7 @@ export async function main(): Promise<void> {
 	mkdirSync(CHECKS, { recursive: true });
 	const version = versionOf(positionals[0] ?? "latest");
 	const pinned = pinnedVersion();
-	if (values.nightly && (manifestOf(version) ? engineBuildId(version, manifestOf(version)?.revision) === pinned : version === pinned)) {
+	if (values.nightly && (manifestOf(version) ? engineBuildId(version, manifestOf(version)) === pinned : version === pinned)) {
 		log(`최신 omo ${version} 을 이미 쓰고 있습니다`);
 		return;
 	}
@@ -356,7 +356,7 @@ export async function main(): Promise<void> {
 	try {
 		const manifest = manifestOf(version);
 		if (manifest?.artifact) {
-			const info = await installBuilt({ version, revision: manifest.revision, source: manifest.artifact, omoDir: OMO_DIR });
+			const info = await installBuilt({ version, build: manifest, source: manifest.artifact, omoDir: OMO_DIR });
 			target = info.id;
 			// compat.json names the manifest by the upstream omo version; senpi is what the tested engine reports.
 			versions = { omo: info.upstream.omo, senpi: info.packages.senpi };

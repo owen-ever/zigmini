@@ -1,0 +1,187 @@
+{
+  "target": "the npm package and the addresses of the engine file (scripts/engine-pack.ts, enginePin in scripts/package-shape.ts)",
+  "seed": 165966154,
+  "count": 16,
+  "candidates": 29,
+  "excluded": {},
+  "ms": 5155,
+  "results": [
+    {
+      "id": "scripts/engine-pack.ts#equality-flip#0#if (pin === null) return [\"engine_not_built_by_zigmini\"];",
+      "file": "scripts/engine-pack.ts",
+      "line": 54,
+      "operator": "equality-flip",
+      "before": "\tif (pin === null) return [\"engine_not_built_by_zigmini\"];",
+      "after": "\tif (pin !== null) return [\"engine_not_built_by_zigmini\"];",
+      "killedBy": "the-pin-names-the-package-version-and-the-engine-file: null is not an object (evaluating 'pin.source')",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "scripts/engine-pack.ts#statement-deletion#0#if (pin === null) return [\"engine_not_built_by_zigmini\"];",
+      "file": "scripts/engine-pack.ts",
+      "line": 54,
+      "operator": "statement-deletion",
+      "before": "\tif (pin === null) return [\"engine_not_built_by_zigmini\"];",
+      "after": "",
+      "killedBy": "the-pin-names-the-package-version-and-the-engine-file: null is not an object (evaluating 'pin.source')",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "scripts/engine-pack.ts#equality-flip#0#if (bytes.length !== pin.source.size || sha256(bytes) !== pin.source.sha256) return [`engine_file_mismatch: ${basename(file)} is not the file of the pin`];",
+      "file": "scripts/engine-pack.ts",
+      "line": 56,
+      "operator": "equality-flip",
+      "before": "\tif (bytes.length !== pin.source.size || sha256(bytes) !== pin.source.sha256) return [`engine_file_mismatch: ${basename(file)} is not the file of the pin`];",
+      "after": "\tif (bytes.length === pin.source.size || sha256(bytes) !== pin.source.sha256) return [`engine_file_mismatch: ${basename(file)} is not the file of the pin`];",
+      "killedBy": "an-engine-with-a-version-of-its-own-names-the-package-the-file-and-the-record-by-it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "scripts/engine-pack.ts#equality-flip#0#if (pack.code !== 0) return [`npm_pack_failed: ${pack.stderr.trim().split(\"\\n\").at(-1) ?? \"\"}`];",
+      "file": "scripts/engine-pack.ts",
+      "line": 73,
+      "operator": "equality-flip",
+      "before": "\t\tif (pack.code !== 0) return [`npm_pack_failed: ${pack.stderr.trim().split(\"\\n\").at(-1) ?? \"\"}`];",
+      "after": "\t\tif (pack.code === 0) return [`npm_pack_failed: ${pack.stderr.trim().split(\"\\n\").at(-1) ?? \"\"}`];",
+      "killedBy": "an-engine-with-a-version-of-its-own-names-the-package-the-file-and-the-record-by-it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 230
+    },
+    {
+      "id": "scripts/package-shape.ts#statement-deletion#0#return { version: engineRelease(manifest.upstream, manifest), file: engineFile(engineBuildId(omo, manifest)), source: artifactSource(manifest.artifact) };",
+      "file": "scripts/package-shape.ts",
+      "line": 103,
+      "operator": "statement-deletion",
+      "before": "\treturn { version: engineRelease(manifest.upstream, manifest), file: engineFile(engineBuildId(omo, manifest)), source: artifactSource(manifest.artifact) };",
+      "after": "",
+      "killedBy": "the-pin-names-the-package-version-and-the-engine-file: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "scripts/engine-pack.ts#boolean-flip#0#mkdirSync(evidence, { recursive: true });",
+      "file": "scripts/engine-pack.ts",
+      "line": 76,
+      "operator": "boolean-flip",
+      "before": "\t\tmkdirSync(evidence, { recursive: true });",
+      "after": "\t\tmkdirSync(evidence, { recursive: false });",
+      "killedBy": "an-engine-with-a-version-of-its-own-names-the-package-the-file-and-the-record-by-it: ENOENT: no such file or directory, mkdir '/tmp/zgw-mutant-run-7Ud4b6/zgw-engine-pack-guard-sOAz9e/.omo/evidence/release/zigmini-engine-0.0.1-beta'",
+      "verdict": "killed",
+      "ms": 228
+    },
+    {
+      "id": "scripts/engine-pack.ts#logical-flip#0#if (bytes.length !== pin.source.size || sha256(bytes) !== pin.source.sha256) return [`engine_file_mismatch: ${basename(file)} is not the file of the pin`];",
+      "file": "scripts/engine-pack.ts",
+      "line": 56,
+      "operator": "logical-flip",
+      "before": "\tif (bytes.length !== pin.source.size || sha256(bytes) !== pin.source.sha256) return [`engine_file_mismatch: ${basename(file)} is not the file of the pin`];",
+      "after": "\tif (bytes.length !== pin.source.size && sha256(bytes) !== pin.source.sha256) return [`engine_file_mismatch: ${basename(file)} is not the file of the pin`];",
+      "killedBy": "another-file-wrong-addresses-or-a-failed-npm-pack-write-no-record: engine_artifact_hash_mismatch:7ccd19daffcfd8329318bd5c5fa7e12dff52b54220a1b02ab6ed4f824d51090b",
+      "verdict": "killed",
+      "ms": 393
+    },
+    {
+      "id": "scripts/engine-pack.ts#logical-flip#0#if (!spare.some((url) => url.startsWith(\"https://\") && url.endsWith(`/${file}`))) problems.push(`engine_address_spare: no https address of ${file}`);",
+      "file": "scripts/engine-pack.ts",
+      "line": 23,
+      "operator": "logical-flip",
+      "before": "\tif (!spare.some((url) => url.startsWith(\"https://\") && url.endsWith(`/${file}`))) problems.push(`engine_address_spare: no https address of ${file}`);",
+      "after": "\tif (!spare.some((url) => url.startsWith(\"https://\") || url.endsWith(`/${file}`))) problems.push(`engine_address_spare: no https address of ${file}`);",
+      "killedBy": "a-release-needs-the-npm-package-first-and-an-https-address-of-the-file-as-the-spare: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 236
+    },
+    {
+      "id": "scripts/engine-pack.ts#equality-flip#0#if (first !== `npm:${ENGINE_NAME}@${version}`) problems.push(`engine_address_first: ${first} instead of npm:${ENGINE_NAME}@${version}`);",
+      "file": "scripts/engine-pack.ts",
+      "line": 22,
+      "operator": "equality-flip",
+      "before": "\tif (first !== `npm:${ENGINE_NAME}@${version}`) problems.push(`engine_address_first: ${first} instead of npm:${ENGINE_NAME}@${version}`);",
+      "after": "\tif (first === `npm:${ENGINE_NAME}@${version}`) problems.push(`engine_address_first: ${first} instead of npm:${ENGINE_NAME}@${version}`);",
+      "killedBy": "an-engine-with-a-version-of-its-own-names-the-package-the-file-and-the-record-by-it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "scripts/engine-pack.ts#boolean-flip#0#rmSync(folder, { recursive: true });",
+      "file": "scripts/engine-pack.ts",
+      "line": 37,
+      "operator": "boolean-flip",
+      "before": "\t\trmSync(folder, { recursive: true });",
+      "after": "\t\trmSync(folder, { recursive: false });",
+      "killedBy": "the-package-holds-the-engine-file-unchanged-with-its-licenses-and-the-installer-takes-it-out-again: Path is a directory: rm returned EISDIR (is a directory) /tmp/zgw-mutant-run-7Ud4b6/zgw-engine-address-WXXZ4O",
+      "verdict": "killed",
+      "ms": 382
+    },
+    {
+      "id": "scripts/engine-pack.ts#statement-deletion#0#if (first === undefined) return [\"engine_address_missing\"];",
+      "file": "scripts/engine-pack.ts",
+      "line": 20,
+      "operator": "statement-deletion",
+      "before": "\tif (first === undefined) return [\"engine_address_missing\"];",
+      "after": "",
+      "killedBy": "a-release-needs-the-npm-package-first-and-an-https-address-of-the-file-as-the-spare: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 234
+    },
+    {
+      "id": "scripts/engine-pack.ts#equality-flip#0#await download(join(folder, String(index)), { source: { ...source, urls: [url] }, override: \"\", ...(registry === undefined ? {} : { registry }) })",
+      "file": "scripts/engine-pack.ts",
+      "line": 33,
+      "operator": "equality-flip",
+      "before": "\t\t\tawait download(join(folder, String(index)), { source: { ...source, urls: [url] }, override: \"\", ...(registry === undefined ? {} : { registry }) })",
+      "after": "\t\t\tawait download(join(folder, String(index)), { source: { ...source, urls: [url] }, override: \"\", ...(registry !== undefined ? {} : { registry }) })",
+      "killedBy": "the-package-holds-the-engine-file-unchanged-with-its-licenses-and-the-installer-takes-it-out-again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 672
+    },
+    {
+      "id": "scripts/package-shape.ts#return-change#0#if (manifest.artifact === undefined) return null;",
+      "file": "scripts/package-shape.ts",
+      "line": 102,
+      "operator": "return-change",
+      "before": "\tif (manifest.artifact === undefined) return null;",
+      "after": "\tif (manifest.artifact === undefined) return \"context_changed\";",
+      "killedBy": "the-pin-names-the-package-version-and-the-engine-file: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "scripts/engine-pack.ts#statement-deletion#0#return [];",
+      "file": "scripts/engine-pack.ts",
+      "line": 79,
+      "operator": "statement-deletion",
+      "before": "\t\treturn [];",
+      "after": "",
+      "killedBy": "an-engine-with-a-version-of-its-own-names-the-package-the-file-and-the-record-by-it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 224
+    },
+    {
+      "id": "scripts/engine-pack.ts#relational-flip#0#if (problems.length > 0) return problems;",
+      "file": "scripts/engine-pack.ts",
+      "line": 58,
+      "operator": "relational-flip",
+      "before": "\tif (problems.length > 0) return problems;",
+      "after": "\tif (problems.length >= 0) return problems;",
+      "killedBy": "an-engine-with-a-version-of-its-own-names-the-package-the-file-and-the-record-by-it: ENOENT: no such file or directory, open '/tmp/zgw-mutant-run-7Ud4b6/zgw-engine-pack-guard-jIZg52/dist/release/zigmini-engine-0.0.1-beta.tgz'",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "scripts/engine-pack.ts#boolean-flip#0#rmSync(scratch, { recursive: true });",
+      "file": "scripts/engine-pack.ts",
+      "line": 81,
+      "operator": "boolean-flip",
+      "before": "\t\trmSync(scratch, { recursive: true });",
+      "after": "\t\trmSync(scratch, { recursive: false });",
+      "killedBy": "an-engine-with-a-version-of-its-own-names-the-package-the-file-and-the-record-by-it: Path is a directory: rm returned EISDIR (is a directory) /tmp/zgw-mutant-run-7Ud4b6/zgw-engine-pack-LrB1vZ",
+      "verdict": "killed",
+      "ms": 225
+    }
+  ],
+  "survivors": []
+}

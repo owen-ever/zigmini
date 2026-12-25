@@ -1,16 +1,17 @@
 {
   "schema": 1,
-  "revision": 1,
+  "version": "0.0.1-beta",
+  "revision": 2,
   "upstream": {
     "omo": "5.1.188",
     "senpi": "2026.12.23-4"
   },
   "artifact": {
-    "sha256": "739c6ce751dec2065c2f5744994ac92c784f9c87621891009488f641b2e5f0fa",
-    "size": 39458944,
+    "sha256": "9130616c6fa1a388db903139d4058576bf09e8acd5cdbc72f62911be08dd09ea",
+    "size": 39458647,
     "urls": [
-      "npm:zigmini-engine@5.1.188-zgw.1",
-      "https://github.com/owen-ever/zigmini/releases/download/zigmini-engine-5.1.188-zgw.1/zigmini-engine-5.1.188-zgw.tar.gz"
+      "npm:zigmini-engine@0.0.1-beta",
+      "https://github.com/owen-ever/zigmini/releases/download/zigmini-engine-0.0.1-beta/zigmini-engine-0.0.1-beta.tar.gz"
     ]
   }
 }

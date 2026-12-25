@@ -1,0 +1,331 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/version.test.ts:
+(pass) /version command > matches only the bare command [0.09ms]
+42 | 		expect(isVersionCommand("/versions")).toBe(false);
+43 | 		expect(isVersionCommand("version")).toBe(false);
+44 | 	});
+45 | 
+46 | 	test("reads the running omo install and engine from get_protocol_info", () => {
+47 | 		expect(omoRuntime(PROTOCOL)).toEqual({ install: "5.1.10-zgw", omo: "5.1.10", engine: "2026.10.1-3" });
+                                    ^
+error: expect(received).toEqual(expected)
+
+  {
+    "engine": "2026.10.1-3",
+    "install": "5.1.10-zgw",
+-   "omo": "5.1.10",
+  }
+
+- Expected  - 1
++ Received  + 0
+
+      at <anonymous> (~/Documents/zigmini-output/tmp/745f6ec6/logs-engnum/before-tree/test/unit/version.test.ts:47:32)
+(fail) /version command > reads the running omo install and engine from get_protocol_info [0.23ms]
+(pass) /version command > compares major.minor.patch, ignoring install suffixes [0.05ms]
+(pass) version report > shows all three versions and an update line when npm is newer [0.12ms]
+(pass) version report > omits the update line when the running omo is current [0.02ms]
+(pass) version report > a registry failure or a disconnected omo keeps the other values [0.02ms]
+(pass) version report > reads package.json and compat.json and uses the handshake only while omo is ready [0.99ms]
+(pass) version report > loads the repository pin from src/engine/compat.json by default [0.48ms]
+(pass) version report > reports an unavailable pin without throwing [0.09ms]
+(pass) latest omo lookup > caches a success for the TTL and asks again after it [0.06ms]
+(pass) latest omo lookup > concurrent requests share one fetch [0.04ms]
+(pass) latest omo lookup > reports HTTP, body and network failures without caching them [0.08ms]
+(pass) latest omo lookup > a registry that does not answer times out [20.09ms]
+73 | 			const report = (folder: string, latest: string) => version.formatVersionReport({ gateway: { version: "3.3.0-beta", build: null }, omo: running(folder), omoStatus: "ready",
+74 | 				pin: { version: "0.0.1-beta", omo: "5.1.188", senpi: "2026.12.23-4" }, latest: { version: latest } }).split("\n").slice(2);
+75 | 			mkdirSync(join(omo, "0.0.1-beta"));
+76 | 			writeFileSync(join(omo, "0.0.1-beta/engine.json"), JSON.stringify({ upstream: { omo: "5.1.188" } }));
+77 | 			const engine = "· Engine: 0.0.1-beta, based on OMO 5.1.188 (senpi 2026.12.23-4.zigmini.0.0.1-beta) · Repository-pinned engine 0.0.1-beta / OMO 5.1.188 / senpi 2026.12.23-4";
+78 | 			deepStrictEqual(report("0.0.1-beta", "5.1.188"), [engine, "· Latest engine: 5.1.188 (npm omo-ai)"]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   '· Engine: 0.0.1-beta (senpi 2026.12.23-4.zigmini.0.0.1-beta) · Repository-pinned engine 5.1.188 / senpi 2026.12.23-4',
+-   '· Engine: 0.0.1-beta, based on OMO 5.1.188 (senpi 2026.12.23-4.zigmini.0.0.1-beta) · Repository-pinned engine 0.0.1-beta / OMO 5.1.188 / senpi 2026.12.23-4',
+    '· Latest engine: 5.1.188 (npm omo-ai)',
++   'Update available: 0.0.1-beta → 5.1.188 (will not update automatically)'
+  ]
+
+ generatedMessage: true,
+     actual: [ "· Engine: 0.0.1-beta (senpi 2026.12.23-4.zigmini.0.0.1-beta) · Repository-pinned engine 5.1.188 / senpi 2026.12.23-4",
+  "· Latest engine: 5.1.188 (npm omo-ai)", "Update available: 0.0.1-beta → 5.1.188 (will not update automatically)"
+],
+   expected: [ "· Engine: 0.0.1-beta, based on OMO 5.1.188 (senpi 2026.12.23-4.zigmini.0.0.1-beta) · Repository-pinned engine 0.0.1-beta / OMO 5.1.188 / senpi 2026.12.23-4",
+  "· Latest engine: 5.1.188 (npm omo-ai)"
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at run (~/Documents/zigmini-output/tmp/745f6ec6/logs-engnum/before-tree/test/unit/version.guards.ts:78:4)
+      at ~/Documents/zigmini-output/tmp/745f6ec6/logs-engnum/before-tree/test/unit/version.test.ts:189:15
+(fail) guard (unmutated): an-engine-with-a-version-of-its-own-is-compared-by-the-omo-release-below-it [3.82ms]
+(pass) guard (unmutated): npm-install-reports-the-packaged-commit [0.38ms]
+(pass) guard (unmutated): the env build commit wins over the packaged one [0.29ms]
+(pass) guard (unmutated): a packaged value that is not a commit SHA is not shown [0.30ms]
+
+test/unit/gc.test.ts:
+(pass) guard (unmutated): agent-trash-writer-round-trip-age-0 [5.41ms]
+(pass) guard (unmutated): agent-trash-writer-round-trip-age-2592000000 [3.61ms]
+(pass) guard (unmutated): agent-trash-writer-round-trip-age-2592060000 [3.52ms]
+(pass) guard (unmutated): agent-trash-name-timestamp-boundary-and-mtime-fallback [0.09ms]
+(pass) guard (unmutated): agent-trash-is-npm-only-and-pick-cleaned [0.80ms]
+(pass) guard (unmutated): backups-keep-the-newest-ten-and-thirty-days [0.18ms]
+(pass) guard (unmutated): omo-folders-spare-current-previous-and-running [0.19ms]
+(pass) guard (unmutated): omo-keeps-the-running-and-the-previous-engine-whatever-kind-of-name-they-have [0.10ms]
+(pass) guard (unmutated): omo-never-lists-the-pinned-stock-folder [0.03ms]
+(pass) guard (unmutated): omo-pinned-stock-folder-does-not-stand-in-for-the-previous-engine [0.04ms]
+(pass) guard (unmutated): omo-pin-comes-from-the-package-compat-file [0.47ms]
+(pass) guard (unmutated): current-link-must-name-a-direct-child [0.04ms]
+(pass) guard (unmutated): update-files-only-old-logs-and-requests [0.09ms]
+(pass) guard (unmutated): update-packages-target-and-all-but-the-newest-prev [0.11ms]
+(pass) guard (unmutated): update-packages-of-a-running-update-are-kept [0.12ms]
+(pass) guard (unmutated): temp-dirs-old-unused-and-named-by-no-process [0.12ms]
+(pass) guard (unmutated): daemons-only-stop-verdicts-with-pids [0.10ms]
+(pass) guard (unmutated): bugs62-704-a-silent-daemon-is-stuck-only-when-its-engine-hung-at-every-look [0.18ms]
+(pass) guard (unmutated): checkout-lists-backups-only-and-report-adds-up [0.21ms]
+(pass) guard (unmutated): paths-stay-inside-their-root-and-off-protected-folders [0.15ms]
+(pass) guard (unmutated): clean-acts-only-on-picked-current-candidates [0.19ms]
+(pass) guard (unmutated): agent-trash-selection-fails-closed-on-invalid-name-timestamp [0.04ms]
+(pass) guard (unmutated): selection-needs-known-kinds-or-string-ids [0.04ms]
+(pass) guard (unmutated): rpc-listing-is-all-or-nothing [0.12ms]
+(pass) guard (unmutated): real-files-outside-the-home-are-never-listed-or-removed [13.44ms]
+(pass) on real files: a deleted knowledge file is a candidate 30 days after its name time, whatever the mtimes, and clean moves only it to the Trash [80.87ms]
+(pass) on real files: an agent draft is a candidate 30 days after its updatedAt even with a fresh mtime, and never an archived agent [80.70ms]
+(pass) on real files, processes and the rpc-host-gc child: 15 old backups give 5 candidates and 10 stay after cleaning; open and current folders stay [351.30ms]
+(pass) rpc-host-gc list --json prints every unit as JSON and reads only the given home [38.32ms]
+(pass) ps etime turns into milliseconds and a decision into the JSON src/gc.ts reads [0.19ms]
+(pass) zigmini doctor shows the gateway's candidate count, also from an async source [2.03ms]
+(pass) agent trash GC keeps 29d23h entries and cleans 30d+1m entries [80.14ms]
+(pass) the web GC view labels agent trash candidates in the chosen web language [0.21ms]
+(pass) the server agent trash reason uses the web label in both languages [0.08ms]
+(pass) the gateway serves /api/housekeeping and the /api/gc adapters on the web port only [0.98ms]
+
+test/unit/update-helper.test.ts:
+(pass) update-helper guard: precheck-passes-a-plain-update-and-reports-what-changed [0.22ms]
+(pass) update-helper guard: precheck-refuses-checkout-running-and-same-version-in-that-order [0.05ms]
+(pass) update-helper guard: a-busy-gateway-answers-409-unless-forced [0.02ms]
+(pass) update-helper guard: a-new-notice-needs-a-matching-pending-consent-and-the-app-is-sent-to-the-mac [0.07ms]
+(pass) update-helper guard: an-engine-change-that-raises-the-shared-schema-needs-confirmation [0.05ms]
+(pass) update-helper guard: a-store-newer-than-the-target-engine-is-refused-first-and-force-or-confirm-cannot-bypass-it [0.12ms]
+(pass) update-helper guard: a-forced-incompatible-request-answers-409-before-backup-request-file-or-helper [0.89ms]
+(pass) update-helper guard: an-installer-schema-refusal-is-an-untouched-rollback-without-stop-start-or-db-restore [7.05ms]
+(pass) update-helper guard: the-update-body-defaults-to-latest-and-rejects-wrong-types [0.04ms]
+(pass) update-helper guard: an-accepted-request-backs-up-writes-the-request-and-starts-the-helper [1.32ms]
+(pass) update-helper guard: a-refused-request-changes-nothing-and-a-failed-launch-is-recorded [1.56ms]
+(pass) update-helper guard: consent-for-an-update-is-written-pending-only-for-the-exact-word-and-version [0.58ms]
+(pass) update-helper guard: a-successful-update-installs-restarts-waits-ready-and-keeps-the-prev-tarball [2.72ms]
+(pass) update-helper guard: a-new-version-that-never-gets-ready-is-rolled-back-with-db-package-and-engine [3.84ms]
+(pass) update-helper guard: a-failed-update-to-an-engine-with-a-version-of-its-own-goes-back-to-the-old-engine-folder [6.99ms]
+(pass) update-helper guard: bug-706-a-request-that-runs-again-or-days-late-is-rolled-back-without-putting-its-old-db-backup-back [39.80ms]
+(pass) update-helper guard: improvement-107-limit-the-default-ready-wait-outlasts-a-new-version-that-is-ready-after-150-seconds [2.60ms]
+(pass) update-helper guard: consent-is-promoted-before-the-engine-and-restored-on-rollback [10.39ms]
+(pass) update-helper guard: the-engine-step-runs-only-for-an-engine-change-and-its-failure-rolls-back [5.48ms]
+(pass) update-helper guard: install-version-mismatch-and-restart-failure-roll-back [7.68ms]
+(pass) update-helper guard: a-failed-pack-stops-before-any-change [1.80ms]
+(pass) update-helper guard: a-pack-that-writes-no-tarball-stops-and-a-failed-restart-of-the-old-version-is-not-a-rollback [8.27ms]
+(pass) update-helper guard: a-rollback-onto-an-old-engine-says-to-update-again-when-the-schema-is-too-new [6.57ms]
+(pass) update-helper guard: the-rollback-waits-until-the-old-bridge-is-ready-again [6.02ms]
+(pass) update-helper guard: state-runs-until-a-result-or-staleness-and-parses-strictly [0.09ms]
+(pass) update-helper guard: the-watcher-publishes-each-phase-once-and-a-recent-result-once [0.18ms]
+(pass) update-helper guard: the-target-needs-zigmini-a-version-and-a-notice-and-reads-the-engine-pin [0.29ms]
+646 | 	} },
+647 | 	{ name: "the-engine-revision-is-read-only-for-a-target-that-has-an-engine-pin", run: (m) => {
+648 | 		const pkg = JSON.stringify({ name: "zigmini", version: "1.0.1", zigmini: { permissionNotice: { version: 2, sha256: "x", text: "t" } } });
+649 | 		const pin = '{"omo":"5.1.48","threadSchema":10}';
+650 | 		deepStrictEqual(m.target.parseTarget(pkg, pin, "s", '{"revision":2}').engine, { omo: "5.1.48", threadSchema: 10, revision: 2 });
+651 | 		deepStrictEqual(m.target.parseTarget(pkg, pin, "s", '{"version":"0.0.1-beta","revision":2}').engine, { omo: "5.1.48", threadSchema: 10, version: "0.0.1-beta", revision: 2 });
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    omo: '5.1.48',
+    revision: 2,
+    threadSchema: 10,
+-   version: '0.0.1-beta'
+  }
+
+ generatedMessage: true,
+     actual: {
+  omo: "5.1.48",
+  threadSchema: 10,
+  revision: 2,
+},
+   expected: {
+  omo: "5.1.48",
+  threadSchema: 10,
+  version: "0.0.1-beta",
+  revision: 2,
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at run (~/Documents/zigmini-output/tmp/745f6ec6/logs-engnum/before-tree/test/unit/update-helper.guards.ts:651:3)
+      at inLanguage (~/Documents/zigmini-output/tmp/745f6ec6/logs-engnum/before-tree/test/unit/update-text.guards.ts:32:9)
+(fail) update-helper guard: the-engine-revision-is-read-only-for-a-target-that-has-an-engine-pin [0.33ms]
+(pass) update-helper guard: resolveTarget-uses-the-local-source-or-a-verified-registry-download [0.88ms]
+(pass) update-helper guard: a-handoff-that-stopped-the-bridge-to-put-the-engine-store-back-says-so-and-one-that-did-not-says-nothing-was-restarted [5.19ms]
+(pass) update-helper guard: improvement-77-a-handoff-that-failed-before-any-restart-only-reinstalls-the-old-package [2.62ms]
+(pass) update-helper guard: bug-704-when-main-failed-on-the-new-engine-only-the-gateway-goes-back-and-its-records-stay [45.09ms]
+(pass) update-helper guard: bug-704-an-update-that-waits-for-main-still-counts-as-running-after-twenty-minutes [2.59ms]
+(pass) update-helper guard: improvement-77-an-untouched-failure-whose-reinstall-fails-is-not-a-rollback [2.66ms]
+(pass) update-helper guard: bug-513-a-rolled-back-registry-install-comes-back-from-the-registry-and-the-same-update-then-installs [4.39ms]
+(pass) update-helper guard: bug-513-a-tangled-list-is-repaired-before-the-install-and-the-result-says-so [3.23ms]
+(pass) update-helper guard: bug-513-offline-the-list-is-only-checked-the-failure-reported-and-the-tarball-is-the-fallback [6.27ms]
+(pass) update-helper guard: bug-513-the-install-list-is-read-from-the-raw-lock-and-judged [1.00ms]
+(pass) update-helper guard: bug-513-the-repair-installs-the-installed-version-from-the-same-registry-and-checks-the-result [1.07ms]
+(pass) update-helper guard: improvement-77-the-result-is-recorded-before-the-old-generation-drain-and-the-helper-waits-for-it [2.55ms]
+(pass) update-helper guard: improvement-77-the-strategy-gets-the-request [3.59ms]
+(pass) update-helper guard: improvement-77-a-busy-gateway-is-no-refusal-when-the-target-offers-the-handoff [0.06ms]
+(pass) update-helper guard: improvement-77-an-update-is-refused-while-the-previous-handoff-drains [0.33ms]
+(pass) update-helper guard: waiting-questions-refuse-the-update-with-409-even-forced-and-start-nothing [0.31ms]
+(pass) update-helper guard: no-waiting-question-starts-the-update-and-answering-the-last-one-unblocks-it [1.10ms]
+(pass) the helper keeps the running package with the real `bun pm pack` on a PATH without node or npm [16.64ms]
+(pass) the updater job is one-shot (no KeepAlive) and runs this package's helper command; the services keep KeepAlive [0.18ms]
+(pass) launchUpdater boots out a previous run, writes the plist and bootstraps it [0.36ms]
+(pass) zigmini update asks for the new notice in the terminal, records it, retries and follows the helper to the result [0.49ms]
+(pass) zigmini update exits 3 on a declined notice, 1 on busy without --force, and 1 when the gateway is down [0.10ms]
+(pass) zigmini update stops on waiting questions, names them and points to the inbox without --force advice [0.05ms]
+(pass) a failed update result makes zigmini update exit 1 [0.04ms]
+(pass) the web update texts follow the gateway's answers [0.13ms]
+(pass) the engine pin carries the shared schema the pinned engine writes [0.07ms]
+
+test/unit/cli-migrate.test.ts:
+(pass) guard (unmutated): migrate arguments: defaults, flags, and refusals [0.13ms]
+(pass) guard (unmutated): migrate-run arguments: access and domain checks, license accepted [0.06ms]
+(pass) guard (unmutated): the target home ignores the old shell's ZGW_HOME and per-path variables [0.07ms]
+(pass) guard (unmutated): compose interpolation: nested defaults, set values, empty as unset [0.07ms]
+(pass) guard (unmutated): compose parsing reads services.gateway.environment only [0.10ms]
+(pass) guard (unmutated): host values replace container paths and addresses and move old data paths [0.07ms]
+(pass) guard (unmutated): config.env values: compose non-container values, this Mac's ports, session path and PATH [15.26ms]
+(pass) guard (unmutated): the voice plan adopts STT and TTS with the found uv, not mlx-serve [4.83ms]
+383 | 		// An engine with a version of its own says in engine.json which OMO it is based on.
+384 | 		for (const [omo, reused] of [[PINNED, "0.0.1-beta"], ["5.0.0", null]] as const) {
+385 | 			await withBox(m, { engineTarget: "0.0.1-beta" }, (b) => {
+386 | 				mkdirSync(join(b.from, "omo/0.0.1-beta"));
+387 | 				writeFileSync(join(b.from, "omo/0.0.1-beta/engine.json"), JSON.stringify({ upstream: { omo } }));
+388 | 				strictEqual(m.migrate.reusableEngine(b.from, PINNED), reused);
+          ^
+AssertionError: Expected values to be strictly equal:
++ actual - expected
+
++ null
+- '0.0.1-beta'
+
+ generatedMessage: true,
+     actual: null,
+   expected: "0.0.1-beta",
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Documents/zigmini-output/tmp/745f6ec6/logs-engnum/before-tree/test/unit/cli-migrate.guards.ts:388:5
+      at withBox (~/Documents/zigmini-output/tmp/745f6ec6/logs-engnum/before-tree/test/unit/cli-migrate.guards.ts:195:9)
+      at ~/Documents/zigmini-output/tmp/745f6ec6/logs-engnum/before-tree/test/unit/cli-migrate.guards.ts:385:10
+(fail) guard (unmutated): the old engine is reused only at the pinned version [43.59ms]
+(pass) guard (unmutated): preflight passes a stopped old install and names each problem [43.51ms]
+(pass) guard (unmutated): migrate copies data, secrets, engine and voice plan and leaves the old home byte for byte [11.51ms]
+(pass) guard (unmutated): a different old engine needs --accept-license and then the installer [23.40ms]
+(pass) guard (unmutated): a failing step removes what migrate created and restores config.env [67.42ms]
+(pass) guard (unmutated): a running old gateway refuses migrate without writing anything [4.98ms]
+(pass) guard (unmutated): dry-run prints the plan and the preflight result and writes nothing [9.88ms]
+(pass) guard (unmutated): the idle wait polls on the interval until busy:false or the limit [14.69ms]
+(pass) guard (unmutated): an unfinished state file blocks a second migrate-run [13.65ms]
+(pass) guard (unmutated): migrate-run waits through busy answers and runs every step in order [45.71ms]
+(pass) guard (unmutated): migrate-run that never sees idle stops with not_idle and touches nothing [18.06ms]
+(pass) guard (unmutated): a failed step after the stop rolls back to the old install [106.88ms]
+(pass) guard (unmutated): bug 105: the rollback registers the old agent once and never runs start.sh itself [13.41ms]
+(pass) guard (unmutated): bug 105: the rollback waits for omo ready, not only HTTP 200, and only after install.sh succeeded [46.76ms]
+(pass) guard (unmutated): bug 98: the old plist PATH goes through setup's launchd PATH rule [5.69ms]
+(pass) guard (unmutated): bug 102: every migrate-run exit unregisters the one-shot job and a finished run does not run again [65.25ms]
+(pass) guard (unmutated): migrate-run dry-run prints the sequence and calls nothing [5.92ms]
+(pass) the real compose.yaml keeps its non-container values in config.env [0.41ms]
+(pass) zigmini migrate with a bad option exits 2 through the real CLI entry [30.84ms]
+(pass) zigmini migrate --dry-run through the real CLI entry prints the plan and leaves both homes unchanged [100.72ms]
+
+test/unit/cli-doctor.test.ts:
+(pass) guard (unmutated): a-healthy-install-reports-every-item-ok-or-info-with-consent-version-1 [0.36ms]
+(pass) guard (unmutated): a-bridge-that-launchd-no-longer-runs-is-bad-in-the-label-and-the-port [0.14ms]
+(pass) guard (unmutated): a-missing-a-stopped-and-a-foreign-agent-each-get-their-own-bad-detail [0.24ms]
+(pass) guard (unmutated): no-health-answer-makes-the-gateway-and-omo-bad-and-skips-the-statistics [0.10ms]
+(pass) guard (unmutated): an-omo-state-other-than-ready-or-a-non-200-health-is-bad [0.26ms]
+(pass) guard (unmutated): voice-checks-run-only-when-voice-is-on-and-use-the-stt-and-tts-ports [0.31ms]
+(pass) guard (unmutated): the-statistics-item-warns-when-the-doctor-endpoint-gives-no-numbers [0.09ms]
+(pass) guard (unmutated): omo-versions-warn-when-nothing-is-pinned-or-the-global-omo-is-newer [0.26ms]
+188 | 				if (folder === "0.0.1-beta") writeFileSync(join(home, "omo", folder, "engine.json"), JSON.stringify({ upstream: { omo } }));
+189 | 				const { pinnedEngine, pinnedOmo, globalEngine } = modules.doctor.systemDoctorDeps(fakeSystem().deps, context({ HOME: home, ZIGMINI_HOME: home, BUN_INSTALL: join(home, "bun") }), "checkout");
+190 | 				for (const [version, warned] of [[omo, undefined], [newer, "warn"]]) {
+191 | 					writeFileSync(join(global, "package.json"), JSON.stringify({ version }));
+192 | 					const { report } = await collectWith(modules, { deps: { pinnedEngine, pinnedOmo, globalEngine } });
+193 | 					strictEqual(status(report, "omo.global"), warned, `${folder} with global ${version}`);
+           ^
+AssertionError: 5.1.188-zgw with global 5.1.188
++ actual - expected
+
++ 'warn'
+- undefined
+
+ generatedMessage: false,
+     actual: "warn",
+   expected: undefined,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Documents/zigmini-output/tmp/745f6ec6/logs-engnum/before-tree/test/unit/cli-doctor.guards.ts:193:6
+(fail) guard (unmutated): bug-790-a-global-omo-of-the-same-version-is-not-newer-than-the-engine-built-on-it [1.77ms]
+(pass) guard (unmutated): the-schema-item-warns-only-for-a-too-new-store-and-never-makes-the-report-bad [0.35ms]
+(pass) guard (unmutated): free-disk-below-5-gib-or-unreadable-warns-and-the-home-is-the-measured-path [0.35ms]
+(pass) guard (unmutated): rpc-daemons-are-listed-only-and-a-failed-listing-warns [0.24ms]
+(pass) guard (unmutated): consent-is-bad-when-missing-or-stale-and-off-for-a-checkout [0.29ms]
+(pass) guard (unmutated): the-cleanup-candidate-count-appears-only-when-the-cleanup-hook-exists [0.21ms]
+(pass) guard (unmutated): fix-targets-are-only-the-broken-agents-and-never-a-schema-or-consent-problem [0.91ms]
+(pass) guard (unmutated): fix-boots-an-unregistered-bridge-from-its-plist-and-never-touches-the-gateway [0.56ms]
+(pass) guard (unmutated): fix-kickstarts-a-registered-but-stopped-agent-with-k [0.17ms]
+(pass) guard (unmutated): fix-leaves-a-foreign-plist-and-a-missing-plist-alone-and-still-exits-1 [0.30ms]
+(pass) guard (unmutated): fix-reports-a-failed-launchctl-call-and-skips-the-ready-wait [0.18ms]
+(pass) guard (unmutated): fix-with-nothing-fixable-says-so-and-changes-nothing [0.19ms]
+(pass) guard (unmutated): json-output-is-parseable-exits-by-the-report-and-keeps-fix-notes-on-stderr [0.28ms]
+(pass) guard (unmutated): text-output-marks-each-status-and-lists-the-bad-components [0.10ms]
+(pass) guard (unmutated): an-unknown-argument-exits-2-with-the-usage-and-checks-nothing [0.12ms]
+(pass) guard (unmutated): voice-on-but-not-installed-warns-and-installed-or-off-voice-does-not [0.37ms]
+(pass) guard (unmutated): doctor-counts-must-be-whole-non-negative-numbers [0.05ms]
+(pass) guard (unmutated): the-engine-folder-is-a-single-name-directly-below-the-omo-folder [0.02ms]
+(pass) guard (unmutated): a-single-unknown-rule-id-already-warns-and-none-adds-no-item [0.11ms]
+(pass) guard (unmutated): bug-513-the-install-list-item-shows-clean-file-tangled-and-unreadable-lists [0.13ms]
+(pass) guard (unmutated): bug-513-fix-repairs-a-tangled-install-list-without-restarting-anything [0.46ms]
+(pass) guard (unmutated): bug-513-stale-slots-warn-and-fix-clears-them-unless-an-update-runs [0.55ms]
+(pass) guard (unmutated): heavy-slots-item-with-a-fresh-capacity-file-is-ok-with-used-total-and-the-reason-word [1.61ms]
+(pass) guard (unmutated): every-reason-word-has-its-korean-text-and-an-unknown-word-shows-no-reason-part [1.32ms]
+(pass) guard (unmutated): a-stale-missing-or-malformed-capacity-file-with-the-switch-on-warns-that-the-default-2-is-used [1.06ms]
+(pass) guard (unmutated): heavy-slots-item-is-absent-with-the-switch-off-or-no-folder-and-doctor-creates-nothing [0.53ms]
+(pass) guard (unmutated): heavy-slots-item-only-reads-the-slot-folder [1.05ms]
+(pass) guard (unmutated): collect-puts-the-heavy-slots-item-right-after-disk-and-a-warn-does-not-fail-the-report [0.29ms]
+(pass) the real doctor deps read the heavy slot folder of the runtime home and create nothing [0.42ms]
+(pass) the store counts only approved devices and stored user turns [17.08ms]
+(pass) the real doctor endpoint reader accepts only whole-number counts and nothing else [3.39ms]
+(pass) doctor reads per-role housekeeping counts from one GET /api/housekeeping?trigger=doctor [0.99ms]
+(pass) doctor prints one info line per housekeeping role [0.35ms]
+(pass) the real port and health probes tell a listening server from a closed port [2.99ms]
+(pass) the real engine, disk and consent readers follow the files on disk [0.77ms]
+(pass) the real RPC daemon listing runs the list-only mode and never signals a process [38.32ms]
+(pass) the CLI binary rejects an unknown doctor argument with exit code 2 [35.77ms]
+(pass) on an isolated empty home the CLI prints a parseable report and exits 1 without touching launchd [179.82ms]
+
+5 tests failed:
+(fail) /version command > reads the running omo install and engine from get_protocol_info [0.23ms]
+(fail) guard (unmutated): an-engine-with-a-version-of-its-own-is-compared-by-the-omo-release-below-it [3.82ms]
+(fail) update-helper guard: the-engine-revision-is-read-only-for-a-target-that-has-an-engine-pin [0.33ms]
+(fail) guard (unmutated): the old engine is reused only at the pinned version [43.59ms]
+(fail) guard (unmutated): bug-790-a-global-omo-of-the-same-version-is-not-newer-than-the-engine-built-on-it [1.77ms]
+
+ 175 pass
+ 5 fail
+ 176 expect() calls
+Ran 180 tests across 5 files. [1.93s]

@@ -21,7 +21,7 @@ import { loadPrivateSet } from "../src/security/repo-scan.ts";
 import { findPrivate, tildeHome, type PrivateSet } from "../src/security/terms.ts";
 import { resolveBaselineSource } from "../src/security/baseline.ts";
 import type { Env } from "../src/runtime/paths.ts";
-import { ENGINE_NAME } from "../src/engine/artifact.ts";
+import { ENGINE_NAME } from "../src/engine/build-id.ts";
 import { enginePin } from "./package-shape.ts";
 
 export const PACKAGE_NAME = "zigmini";

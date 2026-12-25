@@ -1,0 +1,22 @@
+# command: bun run heavy test --clean-env -- sh -c 'export TMPDIR=$(mktemp -d /tmp/zgw-test-784-XXXXXX); echo "TMP $TMPDIR"; export ZIGMINI_HOME=$TMPDIR/home ZGW_HOME=$TMPDIR/home; export ZGW_TEST_EVIDENCE_DIR=~/Documents/zigmini-output/tmp/745f6ec6/logs-784/wire-10; mkdir -p $ZGW_TEST_EVIDENCE_DIR; bun test ./test/contract/init-deep-run-claim.contract.test.ts; a=$?; echo "RUN_CLAIM exit=$a"; node_modules/.bin/tsc --noEmit; b=$?; echo "TSC exit=$b"; exit $((a + b))'
+# before.txt: free_kb=154407856 fseventsd_rss_kb=13264
+# after.txt: free_kb=154403760 fseventsd_rss_kb=13136
+# exit: 0
+$ bun host/heavy-slot.ts run test --clean-env -- sh -c "export TMPDIR=\$(mktemp -d /tmp/zgw-test-784-XXXXXX); echo \"TMP \$TMPDIR\"; export ZIGMINI_HOME=\$TMPDIR/home ZGW_HOME=\$TMPDIR/home; export ZGW_TEST_EVIDENCE_DIR=~/Documents/zigmini-output/tmp/745f6ec6/logs-784/wire-10; mkdir -p \$ZGW_TEST_EVIDENCE_DIR; bun test ./test/contract/init-deep-run-claim.contract.test.ts; a=\$?; echo \"RUN_CLAIM exit=\$a\"; node_modules/.bin/tsc --noEmit; b=\$?; echo \"TSC exit=\$b\"; exit \$((a + b))"
+TMP /tmp/zgw-test-784-0rl8dJ
+bun test v1.4.2 (744846f84)
+
+test/contract/init-deep-run-claim.contract.test.ts:
+INIT_DEEP_RUN_CLAIM_E2E {"holder":"hold","late":"handover"}
+INIT_DEEP_RUN_CLAIM_E2E cleanup=gateway,bridge,native,fake-model,temp-repo
+(pass) real gateway: an explicit init-deep run that starts while another explicit run holds the repository waits and takes its result [8521.14ms]
+INIT_DEEP_RUN_CLAIM_E2E {"holder":"idle","late":"handover"}
+INIT_DEEP_RUN_CLAIM_E2E cleanup=gateway,bridge,native,fake-model,temp-repo
+(pass) real gateway: an explicit init-deep run that starts while the advisor's Run now run holds the repository waits and takes its result [8048.34ms]
+
+ 2 pass
+ 0 fail
+ 3 expect() calls
+Ran 2 tests across 1 file. [16.60s]
+RUN_CLAIM exit=0
+TSC exit=0

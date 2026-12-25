@@ -1,0 +1,70 @@
+Checks of the integration tree before test:all, work 745f6ec6, 2026-12-25 KST.
+Tree: ec6b08166 (origin/dev a17183783 with bugs 782 and 779) and the changes that were not committed yet: engine version and bug 790, bug 784, the pin of engine 0.0.1-beta.
+Every step ran in a heavy slot with --clean-env.
+
+STEP unit exit=0 seconds=7 free_gib_before=147 fseventsd_mb_before=11
+STEP engine-source exit=0 seconds=221 free_gib_before=147 fseventsd_mb_before=11
+STEP parked exit=0 seconds=982 free_gib_before=147 fseventsd_mb_before=11
+STEP store exit=1 seconds=175 free_gib_before=147 fseventsd_mb_before=10
+CHAIN done
+
+===== unit: tsc --noEmit and six unit test files
+ 67 pass
+ 0 fail
+Ran 67 tests across 6 files. [5.33s]
+
+===== engine-source: bun run test:engine-source (97 files, 1912 pass, 0 fail, 0 skip)
+TEST_SPLIT parked files=0 left out of this run; run them with: bun run test:parked
+TEST_SPLIT result shared=0 alone=97 failed=none
+
+===== parked: bun run test:parked (41 files)
+TEST_SPLIT contract engine <user cache>/zgw-contract-engine/5.1.188-c06c5db10b2b765c/omo/0.0.1-beta/node_modules/.bin/omo
+ 3 pass
+ 0 fail
+ 17 pass
+ 0 fail
+ 6 pass
+ 0 fail
+ 8 pass
+ 0 fail
+ 197 pass
+ 0 fail
+TEST_SPLIT shared files=41 exit=0
+TEST_SPLIT result shared=41 alone=0 failed=none
+
+===== store: from engine 5.1.79-zgw.24 to 0.0.1-beta and back; one failure, see ../795-store-watch.txt
+(pass) two updates in a row: each old engine hands its sessions over and exits [11481.77ms]
+(pass) an update that leaves engine 5.1.79, and the next one [16220.83ms]
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [27.72s]
+FILE engine-handoff-chain exit=0
+(pass) a conversation compacted by the old engine opens in the new one with its bytes unchanged and its summary in the next request [10261.49ms]
+(pass) raising a schema 14 store to 22 keeps every row of every old table [8469.74ms]
+(pass) a raise that was cut at step 15 after it moved the deliveries goes on to 22 at the next open and keeps the rows [9484.97ms]
+(pass) a raise that was cut at step 16, right after the deliveries moved goes on to 22 at the next open and keeps the rows [9413.40ms]
+(pass) a raise that was cut at step 20, with the receipt trigger of step 19 in place goes on to 22 at the next open and keeps the rows [9527.83ms]
+(pass) an old session whose store is still open gets an error from its thread tools after the raise, leaves nothing behind and still runs turns [6010.74ms]
+(pass) a message of the user reaches an old session on the raised store and is answered, at rest and in a running turn, also after its store closed [7384.94ms]
+(pass) an old session whose store closed after the raise names the schema in its thread tools and still runs turns [6100.28ms]
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [66.67s]
+FILE engine-store-raise exit=0
+(fail) on the raised store the old engine's main still gets messages, and its works still get instructions and report [68341.15ms]
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [68.37s]
+FILE engine-store-raise-works exit=1
+(pass) an update that fails after the new engine raised the store goes back to an old engine that works [11896.39ms]
+ 1 pass
+ 0 fail
+Ran 1 test across 1 file. [11.92s]
+FILE engine-store-rollback exit=0
+
+===== the failed file again, whole, after its cause was found (exit 0)
+(pass) on the raised store the old engine's main still gets messages, and its works still get instructions and report [13952.79ms]
+ 1 pass
+ 0 fail
+Ran 1 test across 1 file. [13.98s]
+FILE engine-store-raise-works exit=0

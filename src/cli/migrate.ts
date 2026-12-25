@@ -3,6 +3,7 @@ import { Database } from "bun:sqlite";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { consentState, loadNotice, type PermissionNotice, readConsent } from "../consent/consent.ts";
+import { engineOmo } from "../engine/build-id.ts";
 import { installEngine } from "../engine/install.ts";
 import { type Env, LEGACY_HOME, type RuntimePaths, runtimePaths } from "../runtime/paths.ts";
 import { readVoiceSetting } from "../voice-setting.ts";
@@ -239,7 +240,7 @@ export function voicePlan(uv: string, from: string, deps: MigrateDeps): VoicePla
 	};
 }
 
-/** The engine folder `<from>/omo/current` points to, when its version is the pinned one. */
+/** The engine folder `<from>/omo/current` points to, when it is based on the pinned OMO version. */
 export function reusableEngine(from: string, pinned: string): string | null {
 	let target: string;
 	try {
@@ -247,8 +248,8 @@ export function reusableEngine(from: string, pinned: string): string | null {
 	} catch {
 		return null;
 	}
-	if (target.replace(/-zgw(?:\.[1-9]\d*)?$/, "") !== pinned) return null;
-	return existsSync(join(from, "omo", target)) ? target : null;
+	const folder = join(from, "omo", target);
+	return existsSync(folder) && engineOmo(folder) === pinned ? target : null;
 }
 
 export function rollbackCommands(checkout: string): string[] {
