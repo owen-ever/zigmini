@@ -1,0 +1,121 @@
+{
+  "target": "bug 812 guard card after the turn (src/hub.ts provider retry, refused answer; src/decisions.ts dialogEnded, dialogAnswerRefused, resendGuardAnswer; src/engine/provider-retry.ts; src/store.ts markedGuardCard)",
+  "seed": 1082819278,
+  "count": 10,
+  "candidates": 53,
+  "excluded": {},
+  "ms": 18050,
+  "results": [
+    {
+      "id": "src/decisions.ts#logical-flip#2#if (this.stopped || !unresolved(decision) || !markedGuardCard(decision) || decision.submissionId === null) return;",
+      "file": "src/decisions.ts",
+      "line": 698,
+      "operator": "logical-flip",
+      "before": "\t\tif (this.stopped || !unresolved(decision) || !markedGuardCard(decision) || decision.submissionId === null) return;",
+      "after": "\t\tif (this.stopped || !unresolved(decision) || !markedGuardCard(decision) && decision.submissionId === null) return;",
+      "killedBy": "a guard card of main without the line for the gateway is a dialog of its turn, and says why it closed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 176
+    },
+    {
+      "id": "src/decisions.ts#negation-removal#0#!(decision.status === \"submitted\" || (decision.status === \"needs_review\" && (decision.reason === \"receipt_unknown\" || markedGuardCard(decision))))) continue;",
+      "file": "src/decisions.ts",
+      "line": 677,
+      "operator": "negation-removal",
+      "before": "\t\t\t\t!(decision.status === \"submitted\" || (decision.status === \"needs_review\" && (decision.reason === \"receipt_unknown\" || markedGuardCard(decision))))) continue;",
+      "after": "\t\t\t\t(decision.status === \"submitted\" || (decision.status === \"needs_review\" && (decision.reason === \"receipt_unknown\" || markedGuardCard(decision))))) continue;",
+      "killedBy": "any other open dialog still holds the provider retry until it ends: the choice's receipt",
+      "verdict": "killed",
+      "ms": 3312
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#1#if (this.stopped || !unresolved(decision) || !markedGuardCard(decision) || decision.submissionId === null) return;",
+      "file": "src/decisions.ts",
+      "line": 698,
+      "operator": "logical-flip",
+      "before": "\t\tif (this.stopped || !unresolved(decision) || !markedGuardCard(decision) || decision.submissionId === null) return;",
+      "after": "\t\tif (this.stopped || !unresolved(decision) && !markedGuardCard(decision) || decision.submissionId === null) return;",
+      "killedBy": "an answer lost with the link goes again when the engine shows a work's guard dialog again, and only the guard's: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1002
+    },
+    {
+      "id": "src/engine/provider-retry.ts#logical-flip#0#(state.pendingDialogs !== undefined && (!Array.isArray(state.pendingDialogs) || state.pendingDialogs.length !== 0))) return null;",
+      "file": "src/engine/provider-retry.ts",
+      "line": 45,
+      "operator": "logical-flip",
+      "before": "\t\t(state.pendingDialogs !== undefined && (!Array.isArray(state.pendingDialogs) || state.pendingDialogs.length !== 0))) return null;",
+      "after": "\t\t(state.pendingDialogs !== undefined || (!Array.isArray(state.pendingDialogs) || state.pendingDialogs.length !== 0))) return null;",
+      "killedBy": "an open guard card of main does not hold the provider retry: the provider retry",
+      "verdict": "killed",
+      "ms": 3274
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#1#if (by === \"cancelled\" && engineTold && markedGuardCard(decision) && decision.submissionId === null) {",
+      "file": "src/decisions.ts",
+      "line": 742,
+      "operator": "equality-flip",
+      "before": "\t\tif (by === \"cancelled\" && engineTold && markedGuardCard(decision) && decision.submissionId === null) {",
+      "after": "\t\tif (by === \"cancelled\" && engineTold && markedGuardCard(decision) && decision.submissionId !== null) {",
+      "killedBy": "a guard card of main without the line for the gateway is a dialog of its turn, and says why it closed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 177
+    },
+    {
+      "id": "src/decisions.ts#negation-removal#1#if (!decision || !unresolved(decision) || !markedGuardCard(decision) || decision.submissionId !== submissionId) return;",
+      "file": "src/decisions.ts",
+      "line": 687,
+      "operator": "negation-removal",
+      "before": "\t\tif (!decision || !unresolved(decision) || !markedGuardCard(decision) || decision.submissionId !== submissionId) return;",
+      "after": "\t\tif (!decision || unresolved(decision) || !markedGuardCard(decision) || decision.submissionId !== submissionId) return;",
+      "killedBy": "an answer the engine refuses closes a work's guard card and says that it did not arrive; another dialog's card stays: the card's end",
+      "verdict": "killed",
+      "ms": 4009
+    },
+    {
+      "id": "src/decisions.ts#literal-swap#0#return this.store.transitionDecision(ended.id, ended.revision, { status: \"closed\", reason: decision.submissionId === null ? \"git_guard_ended\" : \"git_guard_unsent\" });",
+      "file": "src/decisions.ts",
+      "line": 756,
+      "operator": "literal-swap",
+      "before": "\t\treturn this.store.transitionDecision(ended.id, ended.revision, { status: \"closed\", reason: decision.submissionId === null ? \"git_guard_ended\" : \"git_guard_unsent\" });",
+      "after": "\t\treturn this.store.transitionDecision(ended.id, ended.revision, { status: \"pending\", reason: decision.submissionId === null ? \"git_guard_ended\" : \"git_guard_unsent\" });",
+      "killedBy": "a guard card of main without the line for the gateway is a dialog of its turn, and says why it closed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 180
+    },
+    {
+      "id": "src/decisions.ts#negation-removal#1#if (this.stopped || !unresolved(decision) || !markedGuardCard(decision) || decision.submissionId === null) return;",
+      "file": "src/decisions.ts",
+      "line": 698,
+      "operator": "negation-removal",
+      "before": "\t\tif (this.stopped || !unresolved(decision) || !markedGuardCard(decision) || decision.submissionId === null) return;",
+      "after": "\t\tif (this.stopped || !unresolved(decision) || markedGuardCard(decision) || decision.submissionId === null) return;",
+      "killedBy": "an answer lost with the link goes again when the engine shows a work's guard dialog again, and only the guard's: the engine's receipt",
+      "verdict": "killed",
+      "ms": 4054
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#0#if (by === \"cancelled\" && engineTold && markedGuardCard(decision) && decision.submissionId === null) {",
+      "file": "src/decisions.ts",
+      "line": 742,
+      "operator": "logical-flip",
+      "before": "\t\tif (by === \"cancelled\" && engineTold && markedGuardCard(decision) && decision.submissionId === null) {",
+      "after": "\t\tif (by === \"cancelled\" || engineTold && markedGuardCard(decision) && decision.submissionId === null) {",
+      "killedBy": "a turn end cancels the permission and every other dialog of the turn; main's guard card is none and stays: permission",
+      "verdict": "killed",
+      "ms": 161
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#1#if (by === \"cancelled\" && engineTold && markedGuardCard(decision) && decision.submissionId === null) {",
+      "file": "src/decisions.ts",
+      "line": 742,
+      "operator": "logical-flip",
+      "before": "\t\tif (by === \"cancelled\" && engineTold && markedGuardCard(decision) && decision.submissionId === null) {",
+      "after": "\t\tif (by === \"cancelled\" && engineTold || markedGuardCard(decision) && decision.submissionId === null) {",
+      "killedBy": "a turn end cancels the permission and every other dialog of the turn; main's guard card is none and stays: permission",
+      "verdict": "killed",
+      "ms": 163
+    }
+  ],
+  "survivors": []
+}
