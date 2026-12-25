@@ -676,6 +676,10 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .device-name { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .device-sub { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .device-revoke { flex: none; }
+/* A phone enrolled before the encrypted connection (work 56d17a48): its row takes the needs-attention outline of an account
+   card, and the reason is a further line that wraps. */
+.device-row.reenroll { border-color: var(--warn); }
+.device-reenroll { white-space: normal; color: var(--warn); }
 .device-empty { font-size: 13px; color: var(--muted); text-align: center; padding: 16px 8px; }
 /* Model accounts (web onboarding todo 7). A provider is one card in the device-row look (same padding, #4e5058 hairline, 6px
    radius); its accounts, a key field, a running sign-in and a removal confirmation stack inside it, 8px apart. The existing

@@ -15,6 +15,30 @@ val AppStrings: Map<String, Pair<String, String>> = mapOf(
             "집 밖의 주소는 https만 쓸 수 있습니다. 사설 IP, Tailscale(100.64/10, *.ts.net), .local 주소만 http를 씁니다."
         ),
     "app.notEnrollQr" to ("This is not a Zigmini device enrollment QR code." to "지그미니 기기 등록 QR이 아닙니다."),
+    "app.newerEnrollQr" to ("This QR code needs a newer app. Update the app." to "이 QR 코드는 더 새로운 앱이 필요합니다. 앱을 업데이트하세요."),
+    "app.enroll.token_used" to (
+        "This QR code was used already. If it was not you, remove the new device on the computer." to
+            "이미 사용한 QR 코드입니다. 직접 등록한 것이 아니면 컴퓨터에서 새 기기를 삭제하세요."
+        ),
+    "app.enroll.token_expired" to (
+        "This QR code has expired. Make a new one on the computer and scan it." to
+            "QR 코드의 유효 시간이 지났습니다. 컴퓨터에서 새로 만들어 찍으세요."
+        ),
+    "app.enroll.invalid_token" to (
+        "The computer does not know this QR code. Make a new one on the computer and scan it." to
+            "컴퓨터가 모르는 QR 코드입니다. 컴퓨터에서 새로 만들어 찍으세요."
+        ),
+    "app.download.apk_release_missing" to (
+        "The new app is not on GitHub yet. Try again later." to "새 앱이 아직 GitHub에 없습니다. 나중에 다시 시도하세요."
+        ),
+    "app.download.apk_release_differs" to (
+        "The app on GitHub is not the same file as the one in zigmini, so it was not downloaded." to
+            "GitHub의 앱이 zigmini에 든 앱과 다른 파일이라 내려받지 않았습니다."
+        ),
+    "app.download.apk_release_unreachable" to (
+        "The computer could not reach GitHub. Check its internet connection and try again." to
+            "컴퓨터가 GitHub에 연결하지 못했습니다. 컴퓨터의 인터넷 연결을 확인하고 다시 시도하세요."
+        ),
     "app.gatewayMismatch" to (
         "The gateway that answered is not the gateway in the QR code. The device was not enrolled." to
             "QR의 게이트웨이와 응답한 게이트웨이가 다릅니다. 등록하지 않았습니다."

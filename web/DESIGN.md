@@ -316,3 +316,24 @@ A row counts its references instead of quoting them. No motion. The rows come ba
 the order they were written: each has a copy in this browser (`zgw.outbox.<id>`) until the gateway confirms it or it is removed. A page that knows it is offline still
 keeps the draft in the composer.
 Verification: test/unit/outbox-web.test.ts (guards doubling as mutation watchers in test/mutation/outbox-web.test.ts).
+
+## 15. Phone connection in the settings (work 56d17a48)
+Brief. The home Wi-Fi connection is encrypted, and the settings say what that changes, where the user already looks. Nothing
+new to press. Left out on purpose: a badge that says encrypted, a dialog for a phone that has to enroll again, and any button
+on such a row besides the one it has.
+Device enrollment: under a version 2 QR code a second `enroll-message` (`#enroll-note`) quotes the fixed sentence an older app
+answers and says what to do; it stays while the line above it reports a copy. A token the gateway refuses because the
+encrypted connection is not open has its own error line, which points at External access.
+Registered devices: the row of a phone enrolled before the encrypted connection takes the needs-attention outline of an
+account card (the `--warn` hairline) and a further 12px `--warn` line that wraps (`device-reenroll`): the words Enroll again
+and the reason. While any row has it, one muted `enroll-message` above the list (`#device-reenroll`) says what to do.
+External access: the line shows the address of the gateway's answer. A problem of the encrypted connection is its own
+`enroll-message error` line under it (`#access-problem`), in the gateway's own sentence. Under the form a muted line says what Home Wi-Fi only does
+(`#access-note`); it shows while that method is in the field and describes the field to a screen reader.
+Download the app: the QR code of a GitHub release has its own line (the phone's own camera opens it, and the phone needs the
+internet). A release that is missing, is another file or cannot be checked has its own error line and keeps Create.
+No new tokens and no motion. Texts: `enroll.*` (web/i18n/enroll.js), `appDownload.*` (web/i18n/app-download.js) and
+`settings.access.*` (web/i18n/main.js).
+Verification: test/unit/enroll-web.test.ts, app-download-web.test.ts and enroll-page-web.test.ts (guards doubling as mutation
+watchers in test/mutation/enroll-web.test.ts, app-download-web.test.ts and enroll-web-page.test.ts). Looked at with
+test/fixtures/enroll-web-server.ts at 1280 and 390 wide, English and Korean; the page has one palette.

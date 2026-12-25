@@ -30,6 +30,11 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
     "screens.gatewayVersion" to ("Gateway version" to "게이트웨이 버전"),
     "screens.unknown" to ("Unknown" to "알 수 없음"),
 
+    "screens.reenroll" to (
+        "Enroll this phone again. The next zigmini version stops accepting its old, unencrypted connection." to
+            "이 폰을 다시 등록하세요. 다음 zigmini 버전부터는 암호화하지 않는 예전 연결을 받지 않습니다."
+        ),
+    "screens.reenroll.button" to ("Enroll again" to "다시 등록"),
     "screens.pair.title" to ("Enroll this device" to "이 기기를 등록해야 합니다"),
     "screens.pair.gateways" to ("Gateways" to "게이트웨이"),
     "screens.pair.active" to ("In use · {url}" to "사용 중 · {url}"),

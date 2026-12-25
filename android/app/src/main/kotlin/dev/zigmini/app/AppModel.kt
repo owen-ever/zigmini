@@ -60,6 +60,7 @@ import dev.zigmini.core.speechTextForTurn
 import dev.zigmini.core.toDecisionResponse
 import dev.zigmini.core.view
 import dev.zigmini.app.ui.HttpImageLoader
+import dev.zigmini.app.ui.ImageAccess
 import dev.zigmini.app.ui.ImageLoader
 import dev.zigmini.core.ClientMessages
 import dev.zigmini.core.ConversationActivity
@@ -72,13 +73,14 @@ import dev.zigmini.core.isRotationHeld
 import dev.zigmini.core.newSessionFrame
 import dev.zigmini.core.newSessionStep
 import dev.zigmini.core.sessionForceOf
-import dev.zigmini.core.DEVICE_COOKIE
 import dev.zigmini.core.GatewayEntry
 import dev.zigmini.core.GatewayList
 import dev.zigmini.core.ITEM_QUESTION
 import dev.zigmini.core.NotifyTarget
 import dev.zigmini.core.isAllowedGatewayUrl
 import dev.zigmini.core.isEnrollToken
+import dev.zigmini.core.isNewerEnrollPayload
+import dev.zigmini.core.isPinMismatch
 import dev.zigmini.core.isServerUrl
 import dev.zigmini.core.parseEnrollPayload
 import dev.zigmini.core.Envelope
@@ -104,6 +106,7 @@ import dev.zigmini.core.UiLanguage
 import dev.zigmini.core.I18n
 import dev.zigmini.core.strings.AccountsStrings
 import dev.zigmini.core.strings.AppStrings
+import dev.zigmini.core.strings.GatewayFailureStrings
 import dev.zigmini.core.strings.SettingsStrings
 import dev.zigmini.app.ui.AccountAttention
 import dev.zigmini.app.ui.AccountLogin
@@ -179,6 +182,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
+import java.io.IOException
 import java.util.UUID
 
 const val DEFAULT_SERVER = ""
@@ -213,6 +217,8 @@ data class UiState(
     val gatewayFailure: GatewayFailure? = null,
     val pairing: PairingStatus? = null,
     val pairingMessage: String? = null,
+    /** The active gateway wants this phone enrolled again (`reenroll` of `/api/device/status`); the notice stays until it is. */
+    val reenroll: Boolean = false,
     val busy: Boolean = false,
     val connection: GatewaySocket.State = GatewaySocket.State.CLOSED,
     val chat: ChatState = ChatState(),
@@ -525,12 +531,8 @@ class AppModel internal constructor(
     private var heldRotate: String? = null
     private val dismissingWork = mutableSetOf<String>()
     val images: ImageLoader = HttpImageLoader(userAgent, saver = { bytes, mime, name -> saveToGallery(app.contentResolver, bytes, mime, name) }) { url ->
-        val s = session
-        val credential = s.credential?.takeIf { isServerUrl(url, _ui.value.serverUrl) } ?: return@HttpImageLoader emptyMap()
-        buildMap {
-            put("Authorization", "Bearer $credential")
-            if (s.entry?.legacyCookie == true) put("Cookie", "$DEVICE_COOKIE=$credential")
-        }
+        val a = api
+        if (isServerUrl(url, a.base.toString())) ImageAccess(a.http, a.authHeaders()) else ImageAccess(http)
     }
     private var statusCheck: Job? = null
     private var memoSave: Job? = null
@@ -559,7 +561,7 @@ class AppModel internal constructor(
     }
 
     private fun newApi(url: String, s: Session) =
-        GatewayApi(url.ifBlank { "http://127.0.0.1" }, { s.credential }, userAgent, http, legacyCookie = { s.entry?.legacyCookie == true })
+        GatewayApi(url.ifBlank { "http://127.0.0.1" }, { s.credential }, userAgent, http, legacyCookie = { s.entry?.legacyCookie == true }, pin = s.entry?.pin)
 
     /** Runs [call] off the main thread on the API of the session current now, so a gateway switch cannot redirect it. */
     private suspend fun <T> remote(call: GatewayApi.() -> T): T {
@@ -582,14 +584,16 @@ class AppModel internal constructor(
     /** Bug 717: the active gateway's unconfirmed texts, from its own settings: another gateway never gets them. */
     private fun UiState.withSavedTexts() = copy(outbox = activeGateway?.let { this@AppModel.gateways.outbox(it) } ?: Outbox())
 
-    private fun io(action: () -> String? = { null }, block: suspend () -> Unit) = scope.launch {
+    /** [refusals]: the [AppStrings] group whose sentences replace the gateway's refusal codes of this action. */
+    private fun io(action: () -> String? = { null }, refusals: String? = null, block: suspend () -> Unit) = scope.launch {
         try {
             block()
             clearErrorNotice()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            showErrorNotice(describe(e, action()))
+            val sentence = (e as? GatewayException)?.let { "$refusals.${it.error}" }?.takeIf { it in AppStrings }
+            showErrorNotice(sentence?.let { tx(it) } ?: describe(e, action()))
         }
     }
 
@@ -602,9 +606,10 @@ class AppModel internal constructor(
         if (noticeClearsOnRecovery(it.notice, it.errorNotice)) it.copy(notice = null, errorNotice = null, errorNoticeCount = 0) else it
     }
 
-    private fun describe(e: Exception, action: String? = null): String = when (e) {
-        is GatewayException -> noticeHttpText(action, e.status, e.error)
-        is IllegalArgumentException -> tx("app.badAddress")
+    private fun describe(e: Exception, action: String? = null): String = when {
+        e is GatewayException -> noticeHttpText(action, e.status, e.error)
+        isPinMismatch(e) -> I18n.t(GatewayFailureStrings, "gateway.failure.OtherComputer", _ui.value.uiLanguage)
+        e is IllegalArgumentException -> tx("app.badAddress")
         else -> (action?.let { tx("app.failed", "action" to it) } ?: "") + tx("app.unreachable", "detail" to (e.message ?: e::class.simpleName.orEmpty()))
     }
 
@@ -623,7 +628,7 @@ class AppModel internal constructor(
             !isAllowedGatewayUrl(trimmed) -> tx("app.externalHttp")
             !isEnrollToken(text) -> tx("app.badToken")
             else -> {
-                enroll(trimmed, text, null, null)
+                enroll(trimmed, text, null, null, null)
                 return
             }
         }
@@ -637,16 +642,38 @@ class AppModel internal constructor(
             val address = Regex("[?&]u=([^&]*)").find(text)?.groupValues?.get(1)
                 ?.let { runCatching { java.net.URLDecoder.decode(it, Charsets.UTF_8) }.getOrNull() }
             val external = address?.toHttpUrlOrNull() != null && !isAllowedGatewayUrl(address)
-            _ui.update { it.copy(notice = if (external) tx("app.externalHttp") else tx("app.notEnrollQr")) }
+            val notice = when {
+                isNewerEnrollPayload(text) -> "app.newerEnrollQr"
+                external -> "app.externalHttp"
+                else -> "app.notEnrollQr"
+            }
+            _ui.update { it.copy(notice = tx(notice)) }
             return
         }
-        enroll(payload.baseUrl, payload.token, payload.gatewayId, payload.agentName)
+        enroll(payload.baseUrl, payload.token, payload.gatewayId, payload.agentName, payload.pin)
     }
 
-    private fun enroll(url: String, token: String, expectedId: String?, name: String?) = io({ tx("app.action.enroll") }) {
+    /**
+     * The credential a new enrollment with gateway [id] replaces. It leaves the phone only over a connection checked with [pin],
+     * and not for a computer with another fingerprint than the one the credential was saved with.
+     */
+    private fun replacedCredential(id: String?, pin: String?): String? {
+        if (id == null || pin == null) return null
+        val entry = gateways.list().entries.firstOrNull { it.gatewayId == id } ?: return null
+        return if (entry.pin == null || entry.pin == pin) gateways.secrets(id).load() else null
+    }
+
+    private fun enroll(url: String, token: String, expectedId: String?, name: String?, pin: String?) = io({ tx("app.action.enroll") }, refusals = "app.enroll") {
         _ui.update { it.copy(busy = true, pairingMessage = null) }
         val result = try {
-            withContext(ioDispatcher) { GatewayApi(url, { null }, userAgent, http).exchange(token, enrollDeviceName(_ui.value.uiLanguage), Build.MODEL ?: "Android") }
+            withContext(ioDispatcher) {
+                GatewayApi(url, { null }, userAgent, http, pin = pin)
+                    .exchange(token, enrollDeviceName(_ui.value.uiLanguage), Build.MODEL ?: "Android", replacedCredential(expectedId, pin))
+            }
+        } catch (e: IOException) {
+            if (!isPinMismatch(e)) throw e
+            _ui.update { it.copy(notice = tx("app.gatewayMismatch")) }
+            return@io
         } finally {
             _ui.update { it.copy(busy = false) }
         }
@@ -656,7 +683,7 @@ class AppModel internal constructor(
         }
         gateways.secrets(result.gatewayId).save(result.credential)
         val known = gateways.list()
-        val entry = GatewayEntry(result.gatewayId, url, System.currentTimeMillis(), name = name ?: known.entries.firstOrNull { it.gatewayId == result.gatewayId }?.name)
+        val entry = GatewayEntry(result.gatewayId, url, System.currentTimeMillis(), name = name ?: known.entries.firstOrNull { it.gatewayId == result.gatewayId }?.name, pin = pin)
         activate(known.with(entry))
     }
 
@@ -787,7 +814,10 @@ class AppModel internal constructor(
 
     private fun onPairingStatus(status: PairingStatus) {
         when (status.state) {
-            "approved" -> startChat()
+            "approved" -> {
+                _ui.update { it.copy(reenroll = status.reenroll) }
+                startChat()
+            }
             "pending" -> {
                 _ui.update { it.copy(screen = Screen.Pairing, busy = false, gatewayFailure = null, pairing = status, pairingMessage = null) }
                 checkStatus(firstDelay = true)
@@ -2079,7 +2109,7 @@ class AppModel internal constructor(
         val bytes = remote { downloadHostDocument(document.id, document.sha256) }
         withContext(ioDispatcher) {
             getApplication<Application>().contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
-                ?: throw java.io.IOException("download_destination_unavailable")
+                ?: throw IOException("download_destination_unavailable")
         }
     }
 
@@ -2485,14 +2515,7 @@ class AppModel internal constructor(
     /** Counts `ui-language.updated` frames and saves so a slower `GET /api/settings/language` never overwrites a newer language. */
     private var languageEvents = 0
 
-    private fun languageAuth(): Map<String, String> {
-        val s = session
-        val credential = s.credential ?: return emptyMap()
-        return buildMap {
-            put("Authorization", "Bearer $credential")
-            if (s.entry?.legacyCookie == true) put("Cookie", "$DEVICE_COOKIE=$credential")
-        }
-    }
+    private fun languageAuth(): Map<String, String> = api.authHeaders()
 
     private fun loadUiLanguage() = scope.launch {
         val before = languageEvents
@@ -2970,7 +2993,7 @@ class AppModel internal constructor(
     fun downloadApp() {
         if (_ui.value.appDownloadBusy || _ui.value.appUpdate == null) return
         _ui.update { it.copy(appDownloadBusy = true) }
-        io({ tx("app.action.appDownload") }) {
+        io({ tx("app.action.appDownload") }, refusals = "app.download") {
             try {
                 val url = if (testHooks != null) testHooks.appDownloadLink() else remote { appDownloadLink() }
                 if (testHooks != null) testHooks.openUrl(url) else openInBrowser(url)

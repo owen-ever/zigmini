@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
 import { AGENTS_LOCKED, agentFeatureLocked, agentRouteLocked, agentsLockedResponse } from "./agent/lock.ts";
 import { forbiddenHost, GatewayHostGuard } from "./gateway-hosts.ts";
 import { httpAnswers } from "./http-answers.ts";
-import { ACCESS_PATH, handleAccessApi, pingAccess, readAccess, systemTailscale, systemTailscaleAsync } from "./cli/access.ts";
+import { ACCESS_PATH, encryptedPortProblem, handleAccessApi, pingAccess, readAccess, systemTailscale, systemTailscaleAsync } from "./cli/access.ts";
 import { AttachmentApi, snapshotCapabilities } from "./attachments/api.ts";
 import type { NativeDocumentBuild } from "./attachments/document-reader.ts";
 import { ManagedBindings } from "./attachments/managed-binding.ts";
@@ -13,6 +13,7 @@ import { SendModeError } from "./message-references.ts";
 import { tmpdir } from "node:os";
 import { join, normalize } from "node:path";
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
+import { type AppIdentity, appIdentity } from "./app-tls.ts";
 import { createSttProvider } from "./adapters/voice/stt.ts";
 import { createTtsProvider, speakableText, splitForTts } from "./adapters/voice/tts.ts";
 import { handleHeld, handleSecurityAllowedValues, handleSecurityBaseline, handleSecurityCheckSetting, MessageGuard, SECURITY_BASELINE_PATH, SECURITY_CHECK_PATH, SECURITY_HELD_PATH, SECURITY_ALLOWED_PATH, SecurityCheckError, defaultChecker, ruleKind } from "./security-check.ts";
@@ -21,7 +22,7 @@ import { handleRepoSecurityCheckSetting, REPO_SECURITY_CHECK_PATH } from "./repo
 import { handleMainGoalSetting, MAIN_GOAL_PATH } from "./main-goal-setting.ts";
 import { handleHeavySlotsSetting, HEAVY_SLOTS_PATH } from "./heavy-switch.ts";
 import { handleUiLanguage, readUiLanguage, UI_LANGUAGE_EVENT, UI_LANGUAGE_PATH } from "./ui-language.ts";
-import { say, setServerLanguage } from "./server-text.ts";
+import { say, serverLanguage, setServerLanguage } from "./server-text.ts";
 import { macOnly } from "./owner-guard.ts";
 import { SecurityBaseline } from "./security-baseline.ts";
 import { handleVoiceInstall, handleVoiceSetting, routeVoiceApi, VOICE_INSTALL_PATH, VOICE_SETTING_PATH, voiceGate, voiceUpdated } from "./voice-api.ts";
@@ -32,7 +33,7 @@ import { DialogGate } from "./approvals.ts";
 import { DecisionService } from "./decisions.ts";
 import { OmoCheckScheduler } from "./omo-check.ts";
 import { OmoCheckNotifications } from "./omo-check-notifications.ts";
-import { MAX_PAIRING_ATTEMPTS, pairingMsLeft, publicDevice } from "./devices.ts";
+import { MAX_PAIRING_ATTEMPTS, pairingMsLeft, type PublicDevice, publicDevice } from "./devices.ts";
 import { AgentToolClients, access as agentToolAccess, agentToolHttp, agentToolRoute, permissionOutcome as agentToolPermissionOutcome, type AgentToolRequestContext, type PolicyUpdatedData } from "./agent/tool-permissions.ts";
 import { CollaborationStoreError } from "./agent/collaboration-types.ts";
 import { createAgentToolDeliverer, enginePolicy } from "./agent/tool-delivery.ts";
@@ -49,11 +50,13 @@ import {
 	EXCHANGE_WINDOW_MS,
 	GATEWAY_INFO_PATH,
 	gatewayId,
+	type PhoneAccess,
 	RateLimiter,
 	SYSTEM_NETWORK,
 } from "./enroll.ts";
 import { CHAT_TOPIC, showsThinking, THINKING_TOPIC, topicOf } from "./client-topics.ts";
-import { APK_DIR, APK_PATH, APP_DOWNLOAD_LINK_PATH, APP_VERSION_PATH, ApkSource, appVersion, createDownloadLink, DownloadLinks, serveApk } from "./app-download.ts";
+import { APK_DIR, APK_PATH, APP_DOWNLOAD_LINK_PATH, APP_VERSION_PATH, ApkSource, appVersion, createDownloadLink, DownloadLinks, githubRepository, GithubRelease, serveApk } from "./app-download.ts";
+import { choseHomeWifi, encryptedUrl, enrollsEncrypted, PhoneListeners, phonePorts } from "./phone-ports.ts";
 import { loadConfig } from "./config.ts";
 import { memoUpdatedData, parseMemoPatch } from "./memo-images.ts";
 import { fixAgentName, readProfile, saveProfile } from "./profile.ts";
@@ -174,7 +177,8 @@ const autoClean = createAutoClean({
 });
 const GATEWAY_ID = gatewayId(store);
 fixAgentName(store);
-const GATEWAY_VERSION = (JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }).version;
+const PACKAGE = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string; repository: { url: string } };
+const GATEWAY_VERSION = PACKAGE.version;
 const securityBaseline = new SecurityBaseline(store, { secrets: runtime.secrets, gatewayVersion: GATEWAY_VERSION });
 // Improvement 250: formal verification switches; installs run in the gateway process and report through this event.
 const formalVerification = new FormalVerification(runtime.formalVerificationFile, runtime.formalToolsDir, defaultFormalDeps(), (state) => publish({
@@ -183,6 +187,7 @@ const formalVerification = new FormalVerification(runtime.formalVerificationFile
 const exchangeLimiter = new RateLimiter(EXCHANGE_LIMIT, EXCHANGE_WINDOW_MS);
 const apkSource = new ApkSource(APK_DIR);
 const downloadLinks = new DownloadLinks(Date.now);
+const githubRelease = new GithubRelease(githubRepository(PACKAGE.repository.url));
 const profileIcon = new ProfileIcon(config.dataDir);
 const fullProfile = () => ({ ...readProfile(store), agentIcon: profileIcon.version() });
 const transcript = new TranscriptLog(config.transcriptDir, config.timeZone);
@@ -483,7 +488,7 @@ hub.attachAccounts({ status: () => accounts.statusIfOpen() });
 const accountsApi = new AccountsApi({
 	service: accounts,
 	macOnly: (req) => macOnly(req, true, agentToolClients),
-	appGate: (headers) => appPortGate(store, headers),
+	appGate: (headers, encrypted) => appPortGate(store, headers, encrypted),
 	access: () => readAccess(runtimeHome()),
 	busy: accountsBusy,
 	ready: () => omo.currentStatus === "ready",
@@ -630,10 +635,10 @@ const agentToolClients = new AgentToolClients({
 const requestContexts = new WeakMap<Request, AgentToolRequestContext>();
 decisions.useToolPrincipal((req) => agentToolClients.principal(req, requestContexts.get(req) ?? { trusted: false, device: null }));
 decisions.useScheduleChanged(() => publishScheduledRuns({ type: "scheduled-runs.updated", conv: "*" }));
-async function agentToolOwnerHttp(req: Request, trusted: boolean): Promise<Response> {
+async function agentToolOwnerHttp(req: Request, trusted: boolean, encrypted: boolean): Promise<Response> {
 	let device: DeviceRecord | null = null;
 	if (!trusted) {
-		const gate = appPortGate(store, req.headers);
+		const gate = appPortGate(store, req.headers, encrypted);
 		if ("error" in gate) return Response.json({ error: gate.error }, { status: gate.status });
 		device = gate.device;
 	}
@@ -786,7 +791,7 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 			ws.send(envelope("state.snapshot", { ...snapshot, workStatus: workStatus.refresh(), ...snapshotCapabilities(msg.data, documentSelector !== null) }));
 			if (ws.data.trusted) {
 				expirePairing();
-				ws.send(envelope("device.list", store.listDevices().map(publicDevice)));
+				ws.send(envelope("device.list", deviceList()));
 				ws.send(envelope("device.pairing", pairingInfo()));
 			}
 			if (ws.data.deviceId) for (const r of reminders.pending(Date.now())) ws.send(envelope("reminder", r));
@@ -935,8 +940,32 @@ function pairingInfo(): { failures: number; max: number; locked: boolean } {
 	return { failures, max: MAX_PAIRING_ATTEMPTS, locked: failures >= MAX_PAIRING_ATTEMPTS };
 }
 
+const homeWifi = () => choseHomeWifi(readAccess(runtime.home));
+const encryptedEnrollment = () => enrollsEncrypted(readAccess(runtime.home));
+
+function deviceList(): PublicDevice[] {
+	const chosen = homeWifi();
+	return store.listDevices().map((device) => publicDevice(device, chosen));
+}
+
+/** Why the encrypted port is closed although it is wanted; null while it is open or not wanted. */
+function openPhonePorts(): string | null {
+	phones.sync();
+	return phones.problem === null ? null : encryptedPortProblem(phones.problem, config.lanTlsPort, serverLanguage());
+}
+
+/** The address of the QR codes. Home Wi-Fi has no way without the encrypted port: a closed one is a problem, never a plain address. */
+function phoneAccess(): PhoneAccess {
+	const plain = accessUrl(runtime.home, config.lanPort);
+	if (!encryptedEnrollment()) return { url: plain, pin: null, problem: null };
+	if (plain === null || config.lanPort <= 0) return { url: null, pin: null, problem: null };
+	const problem = openPhonePorts();
+	return { url: encryptedUrl(plain, config.lanTlsPort), pin: phonePin, problem };
+}
+
 function publishDevices(): void {
-	trustedServer.publish(TRUSTED_TOPIC, envelope("device.list", store.listDevices().map(publicDevice)));
+	phones.sync();
+	trustedServer.publish(TRUSTED_TOPIC, envelope("device.list", deviceList()));
 	trustedServer.publish(TRUSTED_TOPIC, envelope("device.pairing", pairingInfo()));
 }
 
@@ -953,7 +982,7 @@ function expirePairing(): void {
 
 
 function deviceAdmin(req: Request, url: URL): Response {
-	if (url.pathname === "/api/devices" && req.method === "GET") return Response.json(store.listDevices().map(publicDevice));
+	if (url.pathname === "/api/devices" && req.method === "GET") return Response.json(deviceList());
 	if (url.pathname === "/api/devices/unlock" && req.method === "POST") {
 		store.resetPairingFailures();
 		publishDevices();
@@ -975,16 +1004,21 @@ function deviceAdmin(req: Request, url: URL): Response {
 	else if (!action && req.method === "DELETE") changed = store.deleteDevice(id);
 	else return Response.json({ error: "method_not_allowed" }, { status: 405 });
 	if (!changed) return Response.json({ error: "unknown_device" }, { status: 404 });
-	if (action !== "approve") for (const ws of deviceSockets.get(id) ?? []) ws.close(4401, "device revoked");
+	if (action !== "approve") closeDevice(id);
 	publishDevices();
 	return Response.json({ ok: true });
 }
 
-async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promise<Response | undefined> {
+function closeDevice(id: string): void {
+	for (const ws of deviceSockets.get(id) ?? []) ws.close(4401, "device revoked");
+}
+
+/** `encrypted`: the request came through the encrypted app port. */
+async function handle(req: Request, srv: Server<Conn>, trusted: boolean, encrypted = false): Promise<Response | undefined> {
 	const url = new URL(req.url);
-	if (agentToolRoute(url.pathname)) return agentToolOwnerHttp(req, trusted);
+	if (agentToolRoute(url.pathname)) return agentToolOwnerHttp(req, trusted, encrypted);
 	if (agentsLocked && agentRouteLocked(url.pathname)) return agentsLockedResponse();
-	const accountsResponse = await accountsApi.handle(req, url, trusted);
+	const accountsResponse = await accountsApi.handle(req, url, trusted, encrypted);
 	if (accountsResponse !== null) return accountsResponse;
 	if (url.pathname === "/api/agents" || url.pathname.startsWith("/api/agents/")) {
 		return agentApi.handle(req, trusted);
@@ -1052,7 +1086,7 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		if (url.pathname === ENROLL_TOKENS_PATH) {
 			return createEnrollToken(req, {
 				store, now: Date.now, gatewayId: GATEWAY_ID, agentName: () => readProfile(store).agentName,
-				accessUrl: () => accessUrl(runtimeHome(), config.lanPort),
+				access: phoneAccess,
 			});
 		}
 		if (url.pathname.startsWith("/api/devices")) return deviceAdmin(req, url);
@@ -1062,6 +1096,9 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 			return handleAccessApi(req, {
 				home: runtimeHome(), webPort: config.port, appPort: config.lanPort, defaultAppPort: runtime.ports.app, network: SYSTEM_NETWORK, tailscale: systemTailscale,
 				ping: (target) => pingAccess((u, init) => fetch(u, init), target),
+				// While the app port is off, the encrypted port is the one the gateway will have after the restart.
+				tlsPort: (appPort) => config.lanPort > 0 ? config.lanTlsPort : runtimePaths({ ...process.env, ZGW_LAN_PORT: String(appPort) }).ports.appTls,
+				openPorts: openPhonePorts,
 				// Web onboarding todo 12: the app port was turned on in config.env; only this gateway restarts (a one-shot launchd job).
 				restart: () => launchGatewayRestart(systemDeps(), systemContext()),
 			});
@@ -1072,7 +1109,8 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		const autoCleanResponse = await autoClean.handle(req);
 		if (autoCleanResponse !== null) return autoCleanResponse;
 		if (url.pathname === APP_DOWNLOAD_LINK_PATH) {
-			return createDownloadLink(req, { source: apkSource, links: downloadLinks, baseUrl: () => accessUrl(runtimeHome(), config.lanPort), requireUrl: true });
+			return createDownloadLink(req, { source: apkSource, links: downloadLinks, baseUrl: () => accessUrl(runtimeHome(), config.lanPort), requireUrl: true,
+				release: encryptedEnrollment() ? githubRelease : null });
 		}
 		if (url.pathname === "/api/notify" && req.method === "POST") {
 			const body = (await req.json().catch(() => null)) as { title?: unknown; note?: unknown } | null;
@@ -1085,18 +1123,23 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		if (url.pathname === APK_PATH) return serveApk(req, url, { source: apkSource, links: downloadLinks });
 		if (url.pathname === ENROLL_PING_PATH && req.method === "GET") return Response.json({ ok: true });
 		if (url.pathname === ENROLL_EXCHANGE_PATH) {
-			return exchangeEnrollToken(req, srv.requestIP(req)?.address ?? "unknown", { store, limiter: exchangeLimiter, now: Date.now, gatewayId: GATEWAY_ID, onEnrolled: publishDevices });
+			return exchangeEnrollToken(req, srv.requestIP(req)?.address ?? "unknown", { store, limiter: exchangeLimiter, now: Date.now, gatewayId: GATEWAY_ID, encrypted,
+				onEnrolled: (replaced) => {
+					if (replaced !== null) closeDevice(replaced);
+					publishDevices();
+				} });
 		}
-		const gate = appPortGate(store, req.headers);
+		const gate = appPortGate(store, req.headers, encrypted);
 		if ("error" in gate) return Response.json({ error: gate.error }, { status: gate.status });
 		if (url.pathname.startsWith("/api/devices")) return Response.json({ error: "forbidden" }, { status: 403 });
 		// Apps from before QR enrollment poll this until they see `approved`.
-		if (url.pathname === "/api/device/status") return Response.json({ state: "approved" });
+		if (url.pathname === "/api/device/status") return Response.json({ state: "approved", reenroll: publicDevice(gate.device, homeWifi()).reenroll });
 		if (url.pathname === GATEWAY_INFO_PATH && req.method === "GET") {
 			return Response.json({ gatewayId: GATEWAY_ID, agentName: readProfile(store).agentName, agentIcon: profileIcon.version(), version: GATEWAY_VERSION });
 		}
 		if (url.pathname === APP_DOWNLOAD_LINK_PATH) {
-			return createDownloadLink(req, { source: apkSource, links: downloadLinks, baseUrl: () => accessUrl(runtimeHome(), config.lanPort), requireUrl: false });
+			return createDownloadLink(req, { source: apkSource, links: downloadLinks, baseUrl: () => accessUrl(runtimeHome(), config.lanPort), requireUrl: false,
+				release: encrypted ? githubRelease : null });
 		}
 		if (url.pathname !== "/ws" && !url.pathname.startsWith("/api/")) return new Response("not found", { status: 404 });
 		deviceId = gate.device.id;
@@ -1449,10 +1492,25 @@ await hostGuard.refreshTailscale(systemTailscaleAsync);
 setInterval(() => void hostGuard.refreshTailscale(systemTailscaleAsync), 60_000).unref();
 const trustedServer = Bun.serve<Conn>({ port: config.port, hostname: config.host,
 	...httpAnswers<Conn>((req, srv) => hostGuard.allows(req.headers.get("host")) ? handle(req, srv, true) : forbiddenHost()), websocket });
-const lanServer = config.lanPort
-	? Bun.serve<Conn>({ port: config.lanPort, hostname: config.lanHost,
-		...httpAnswers<Conn>((req, srv) => hostGuard.allows(req.headers.get("host")) ? handle(req, srv, false) : forbiddenHost()), websocket })
-	: null;
+const servePhones = (port: number, identity: AppIdentity | null) => Bun.serve<Conn>({ port, hostname: config.lanHost,
+	...(identity === null ? {} : { tls: { key: identity.key, cert: identity.cert } }),
+	...httpAnswers<Conn>((req, srv) => hostGuard.allows(req.headers.get("host")) ? handle(req, srv, false, identity !== null) : forbiddenHost()), websocket });
+/** The fingerprint of the certificate the encrypted port shows. */
+let phonePin: string | null = null;
+const phones = new PhoneListeners({
+	wanted: () => phonePorts({ appPort: config.lanPort, access: readAccess(runtime.home), platform: process.platform,
+		encryptedPhone: store.listDevices().some((device) => device.encrypted && device.status === "approved") }),
+	openPlain: () => servePhones(config.lanPort, null),
+	openEncrypted: () => {
+		const identity = appIdentity(runtime.secrets);
+		const server = servePhones(config.lanTlsPort, identity);
+		phonePin = identity.pin;
+		console.log(`phone ports: encrypted port ${config.lanTlsPort} is open`);
+		return server;
+	},
+});
+const phonePortProblem = openPhonePorts();
+if (phonePortProblem !== null) console.error(`phone ports: ${phonePortProblem}`);
 
 publish = (e) => {
 	const sensitiveHeld = e.type === "security-check.held";
@@ -1461,7 +1519,7 @@ publish = (e) => {
 	const text = JSON.stringify(e);
 	const topic = topicOf(e.type);
 	trustedServer.publish(topic, text);
-	lanServer?.publish(topic, text);
+	phones.publish(topic, text);
 	// A decision change can change a work's 입력 대기 state (its open decisions, or its status after a delivered answer).
 	if (e.type === "activity.updated" || e.type === "conversation.created" || e.type === "decision.updated") workStatus.schedule();
 	if (e.type === "decision.updated") {
@@ -1507,6 +1565,8 @@ function tickServiceWatch(): void {
 	reminders.notify(notice.title, notice.note, Date.now());
 }
 function tickMinute(): void {
+	// An encrypted port another program held at the start is tried again: enrolled phones have no other way in.
+	phones.sync();
 	tickSchemaNotice();
 	tickServiceWatch();
 	omoCheckNotifications.tick();
@@ -1519,7 +1579,7 @@ const minuteTick = setInterval(tickMinute, config.reminderTickMs);
 tickMinute();
 void ensureWatchAgent(systemDeps(), systemContext()).then((error) => { if (error !== null) console.error(`service watch: ${error}`); });
 console.log(
-	`zigmini-gateway listening on http://${config.host}:${config.port}${lanServer ? ` and device-login LAN http://${config.lanHost}:${config.lanPort}` : ""} (omo ${config.omoUrl})`,
+	`zigmini-gateway listening on http://${config.host}:${config.port}${config.lanPort > 0 ? ` and phones on ${config.lanHost} (${phones.open().join(", ")})` : ""} (omo ${config.omoUrl})`,
 );
 housekeepingScan("start");
 
@@ -1546,7 +1606,7 @@ function finishShutdown(code: number): void {
 	work.stop();
 	omo.stop();
 	trustedServer.stop();
-	lanServer?.stop();
+	phones.stop();
 	store.close();
 	process.exit(code);
 }

@@ -83,7 +83,7 @@ class World {
 
 	async handle(req: Request): Promise<Response> {
 		const url = new URL(req.url);
-		const gate = appPortGate(this.store, req.headers);
+		const gate = appPortGate(this.store, req.headers, false);
 		if ("error" in gate) return Response.json({ error: gate.error }, { status: gate.status });
 		const ctx = { trusted: false, device: gate.device };
 		if (agentToolRoute(url.pathname)) {

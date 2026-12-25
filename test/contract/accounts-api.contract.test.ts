@@ -10,6 +10,8 @@ import { dirname, join } from "node:path";
 import type { Subprocess } from "bun";
 import { AccountsApi, PHONE_METHODS } from "../../src/accounts/api.ts";
 import { AccountsService } from "../../src/accounts/service.ts";
+import { readAppIdentity, trustOnly } from "../../src/app-tls.ts";
+import { localRequest } from "../../src/local-request.ts";
 import { OmoClient } from "../../src/omo/client.ts";
 import { Store } from "../../src/store.ts";
 import { enrollDevice } from "../fixtures/enroll-device.ts";
@@ -31,6 +33,7 @@ let drained: Promise<void> | undefined;
 let socket: WebSocket | undefined;
 let webPort = 0;
 let appPort = 0;
+let tlsPort = 0;
 let phoneBearer = "";
 let gatewayLog = "";
 const events: string[] = [];
@@ -97,21 +100,22 @@ beforeAll(async () => {
 	writeFileSync(join(h.home, "access.json"), `${JSON.stringify({ choice: "domain", url: `https://${FRONT}` })}\n`);
 	const tsRoot = join(root, "no-tailscale");
 	mkdirSync(tsRoot, { recursive: true });
-	const probe = (exclude = 0) => {
+	const probe = (...exclude: number[]) => {
 		for (;;) {
 			const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response() });
 			const port = server.port as number;
 			server.stop(true);
-			if (port !== exclude) return port;
+			if (!exclude.includes(port)) return port;
 		}
 	};
 	webPort = probe();
 	appPort = probe(webPort);
+	tlsPort = probe(webPort, appPort);
 	gateway = Bun.spawn(["bun", join(ROOT, "src/main.ts")], {
 		cwd: ROOT, stdin: "ignore", stdout: "pipe", stderr: "pipe",
 		env: {
 			...process.env, PATH: [dirname(process.execPath), "/usr/bin", "/bin"].join(":"), ZGW_TAILSCALE_ROOT: tsRoot, HOME: root,
-			ZIGMINI_HOME: h.home, ZGW_HOME: h.home, ZGW_HOST: "127.0.0.1", ZGW_PORT: String(webPort), ZGW_LAN_HOST: "127.0.0.1", ZGW_LAN_PORT: String(appPort),
+			ZIGMINI_HOME: h.home, ZGW_HOME: h.home, ZGW_HOST: "127.0.0.1", ZGW_PORT: String(webPort), ZGW_LAN_HOST: "127.0.0.1", ZGW_LAN_PORT: String(appPort), ZGW_LAN_TLS_PORT: String(tlsPort),
 			ZGW_DATA_DIR: join(root, "data"), ZGW_OMO_URL: h.url, ZGW_OMO_TOKEN_FILE: join(h.home, "secrets", "omo-ws-token"),
 			ZGW_OMO_CWD: h.workDir, ZGW_OMO_SESSION_DIR: h.sessionDir, ZGW_OMO_PERMISSION_PRESET: "read-only",
 			ZGW_TRANSCRIPT_DIR: join(root, "transcripts"), ZGW_MEDIA_DIR: join(root, "media"), ZGW_MEDIA_HOST_DIR: "",
@@ -277,6 +281,23 @@ test("phone: an approved phone reads and is limited; a lan link refuses keys; an
 	expect(Object.keys(secure.json).sort()).toEqual(["keyHint", "ok"]);
 	expect(gatewayLog).toMatch(new RegExp(`accounts_change \\{"surface":"device","device":"${enrolled.id}","provider":"zgw-fake-oauth","action":"pin","outcome":"ok"\\}`));
 	expect(gatewayLog).toMatch(new RegExp(`accounts_change \\{"surface":"device","device":"${enrolled.id}","provider":"zgw-fake-key","action":"key","outcome":"ok"\\}`));
+}, 60_000);
+
+test("phone: with home Wi-Fi a key is refused on the encrypted port too", async () => {
+	const web = `http://127.0.0.1:${webPort}`;
+	writeFileSync(join(h.home, "access.json"), `${JSON.stringify({ choice: "lan", url: `http://127.0.0.1:${appPort}` })}\n`);
+	const minted = await (await localRequest(`${web}/api/enroll/tokens`, { method: "POST" })).json() as { token: string };
+	const tls = trustOnly(readAppIdentity(join(h.home, "secrets"))!);
+	const onPhone = (path: string, bearerValue?: string, body?: unknown) => fetch(`https://127.0.0.1:${tlsPort}${path}`, { tls, method: body === undefined ? "GET" : "POST",
+		headers: { "user-agent": APP_AGENT, ...(bearerValue === undefined ? {} : { authorization: bearer(bearerValue) }) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+	const enrolled = await onPhone("/api/enroll/exchange", undefined, { token: minted.token, deviceName: "Contract phone", model: "Contract" });
+	expect(enrolled.status).toBe(200);
+	const { credential } = await enrolled.json() as { credential: string };
+	const listing = await onPhone("/api/app/accounts", credential);
+	expect([listing.status, (await listing.json() as { keyAllowed: boolean }).keyAllowed]).toEqual([200, false]);
+	const key = await onPhone("/api/app/accounts/key", credential, { provider: FAKE_KEY_PROVIDER, key: FAKE_KEY });
+	expect([key.status, (await key.json() as { error: string }).error]).toEqual([409, "key_needs_secure_link"]);
+	writeFileSync(join(h.home, "access.json"), `${JSON.stringify({ choice: "domain", url: `https://${FRONT}` })}\n`);
 }, 60_000);
 
 test("phone: a manual fake OAuth login on phone routes (the gateway answers the method select) and a key on Tailscale", async () => {

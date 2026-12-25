@@ -45,12 +45,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.zigmini.core.AnswerPart
+import dev.zigmini.core.GatewayApi
 import dev.zigmini.core.resolveImageUrl
 import dev.zigmini.core.splitImages
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.net.HttpURLConnection
-import java.net.URL
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.util.concurrent.TimeUnit
 
 fun interface ImageLoader {
     suspend fun load(url: String): ImageBitmap?
@@ -62,14 +64,17 @@ fun interface ImageLoader {
 private const val MAX_BYTES = 8 * 1024 * 1024
 private const val MAX_SIDE = 1600
 
+/** How one image URL is fetched: the gateway's own client and credential [headers] for its URLs, a normal client and none for others. */
+class ImageAccess(val http: OkHttpClient, val headers: Map<String, String> = emptyMap())
+
 /**
- * [headersFor] returns the credential headers for a URL, or none; only the gateway server should get them.
+ * [accessFor] returns the client and the credential headers for a URL; only the gateway server should get the headers.
  * [userAgent] identifies the app: the gateway's LAN port and public domain refuse any other client.
  */
 class HttpImageLoader(
     private val userAgent: String? = null,
     private val saver: ((bytes: ByteArray, mime: String, name: String) -> Unit)? = null,
-    private val headersFor: (String) -> Map<String, String> = { emptyMap() },
+    private val accessFor: (String) -> ImageAccess,
 ) : ImageLoader {
     private val cache = LruCache<String, ImageBitmap>(24)
 
@@ -104,28 +109,21 @@ class HttpImageLoader(
 
     /** The body and its image mime type, or null for a non-2xx, non-image or oversized response. */
     private fun download(url: String): Pair<ByteArray, String>? {
-        val conn = URL(url).openConnection() as HttpURLConnection
-        conn.connectTimeout = 5_000
-        conn.readTimeout = 10_000
-        conn.instanceFollowRedirects = false
-        userAgent?.let { conn.setRequestProperty("User-Agent", it) }
-        headersFor(url).forEach { (name, value) -> conn.setRequestProperty(name, value) }
-        try {
-            if (conn.responseCode !in 200..299) return null
-            val mime = conn.contentType?.substringBefore(';')?.trim()?.lowercase()?.takeIf { it.startsWith("image/") } ?: mimeOf(url) ?: return null
-            val out = java.io.ByteArrayOutputStream()
-            conn.inputStream.use { input ->
-                val buf = ByteArray(16 * 1024)
-                while (true) {
-                    val n = input.read(buf)
-                    if (n < 0) break
-                    out.write(buf, 0, n)
-                    if (out.size() > MAX_BYTES) return null
-                }
-            }
-            return out.toByteArray() to mime
-        } finally {
-            conn.disconnect()
+        val access = accessFor(url)
+        val http = access.http.newBuilder()
+            .connectTimeout(5, TimeUnit.SECONDS)
+            .readTimeout(10, TimeUnit.SECONDS)
+            .followRedirects(false)
+            .build()
+        val request = Request.Builder().url(url)
+        userAgent?.let { request.header("User-Agent", it) }
+        access.headers.forEach { (name, value) -> request.header(name, value) }
+        return http.newCall(request.build()).execute().use { res ->
+            if (!res.isSuccessful) return null
+            val mime = res.header("Content-Type")?.substringBefore(';')?.trim()?.lowercase()?.takeIf { it.startsWith("image/") } ?: mimeOf(url) ?: return null
+            val source = res.body?.source() ?: return null
+            if (source.request(MAX_BYTES + 1L)) return null
+            source.readByteArray() to mime
         }
     }
 }
@@ -143,7 +141,10 @@ internal fun fileName(url: String, mime: String): String {
     return "$base.$ext"
 }
 
-val LocalImageLoader = staticCompositionLocalOf<ImageLoader> { HttpImageLoader() }
+val LocalImageLoader = staticCompositionLocalOf<ImageLoader> {
+    val http = GatewayApi.defaultHttpClient()
+    HttpImageLoader { ImageAccess(http) }
+}
 
 @Composable
 fun AnswerText(text: String, serverUrl: String, streaming: Boolean, body: @Composable (String, Boolean) -> Unit) {

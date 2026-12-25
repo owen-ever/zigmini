@@ -8,6 +8,10 @@ val GatewayFailureStrings: Map<String, Pair<String, String>> = mapOf(
     "gateway.failure.Refused" to ("The gateway refused the connection. Check that it’s running." to "게이트웨이가 연결을 받지 않아요. 실행 중인지 확인해 주세요."),
     "gateway.failure.Timeout" to ("The gateway didn’t answer in time." to "게이트웨이가 제때 응답하지 않았어요."),
     "gateway.failure.Secure" to ("A secure connection couldn’t be made. Check the server certificate." to "보안 연결을 만들 수 없어요. 서버 인증서를 확인해 주세요."),
+    "gateway.failure.OtherComputer" to (
+        "This isn’t the computer this phone was enrolled with. If zigmini was installed anew there, enroll this phone again." to
+            "이 폰을 등록한 컴퓨터가 아니에요. 그 컴퓨터에 zigmini를 새로 설치했다면 이 폰을 다시 등록해 주세요."
+        ),
     "gateway.failure.Rejected" to ("The gateway didn’t accept this device’s credentials." to "게이트웨이가 이 기기의 인증을 거절했어요."),
     "gateway.failure.InvalidReply" to ("The gateway returned an unreadable response." to "게이트웨이 응답을 읽을 수 없어요."),
     "gateway.failure.Handshake" to ("The chat connection couldn’t start." to "채팅 연결을 시작하지 못했어요."),

@@ -17,6 +17,7 @@ export let NO_DEVICES_LINE = t("enroll.devices.empty");
 export let NO_CONTACT_LINE = t("enroll.contact.none");
 export const ERROR_LINES = Object.freeze({
 	access_url_unknown: "enroll.error.access_url_unknown",
+	encrypted_port_unavailable: "enroll.error.encrypted_port_unavailable",
 	qr_unavailable: "enroll.error.qr_unavailable",
 	network: "enroll.error.network",
 });
@@ -49,18 +50,25 @@ export function errorLine(error) {
 	return t(ERROR_LINES[error] ?? "enroll.error.generic", { error });
 }
 
+/** Contract 3 (work 56d17a48): a version 2 text is the one for the encrypted connection; an app from before it does not read that version. */
+function secondVersion(text) {
+	return new URLSearchParams(text.slice(PAYLOAD_PREFIX.length)).get("v") === "2";
+}
+
 /**
  * What the 기기 등록 area shows for one state of its QR slot: `qr` the drawing with the 등록 글 복사 button beside it, `countdown`
  * the remaining time, `renew` the 생성 button. The QR and the 생성 button never show together: without a QR only that button can
- * bring one. `copied` is how the last copy of the shown QR's text ended (null before one).
+ * bring one. `copied` is how the last copy of the shown QR's text ended (null before one). `note` stands under a version 2 QR
+ * code whatever the copy line says: the fixed sentence an older app answers it with, and what to do then.
  */
 export function enrollView(state, copied) {
-	const none = { qr: false, countdown: null, renew: false, error: false };
+	const none = { qr: false, countdown: null, renew: false, error: false, note: null };
 	if (state.status === "unset") return { ...none, message: t("qrSlot.unset") };
 	if (state.status === "error") return { ...none, renew: true, error: true, message: errorLine(state.error) };
 	if (state.status !== "ready") return { ...none, renew: state.status !== "loading", message: t(`enroll.${state.status}`) };
 	const message = copied === null ? "enroll.hint" : copied ? "enroll.copied" : "enroll.copyFailed";
-	return { ...none, qr: true, countdown: t("enroll.countdown", { time: formatLeft(state.left) }), error: copied === false, message: t(message) };
+	const note = secondVersion(state.made.text) ? t("enroll.olderApp") : null;
+	return { ...none, qr: true, countdown: t("enroll.countdown", { time: formatLeft(state.left) }), error: copied === false, message: t(message), note };
 }
 
 export function tokenRequest() {
@@ -101,7 +109,14 @@ export function deviceRows(devices, now) {
 			lastSeen: lastSeenLabel(device.lastSeen, now),
 			status: DEVICE_STATUS[device.status] ?? device.status,
 			approved: device.status === "approved",
+			// Contract 7: a phone enrolled before the encrypted connection keeps working for one more version.
+			reenroll: device.reenroll === true ? t("enroll.reenroll.row") : null,
 		}));
+}
+
+/** The line above the device list while a phone has to enroll again; null when none has. */
+export function reenrollNotice(rows) {
+	return rows.some((row) => row.reenroll !== null) ? t("enroll.reenroll.notice") : null;
 }
 
 /**

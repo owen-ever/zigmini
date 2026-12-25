@@ -1,0 +1,17 @@
+# ./android/build.sh app-test 'dev.zigmini.app.Pinned*' on a scratch copy whose fingerprint comparison always agrees: the five guards fail.
+# The socket tests of this run are left out: the server of the test did not start under Robolectric. They ran again after that was fixed, see red-encryption-sockets.txt.
+
+PinnedClientGuardTest > theUnmutatedClassesLoadedApartPassEveryGuard FAILED
+    java.lang.AssertionError at PinnedClientGuardTest.kt:173
+
+PinnedClientGuardTest > aMismatchIsFoundInTheCauseChain FAILED
+    java.lang.AssertionError at PinnedClientGuardTest.kt:166
+
+PinnedClientGuardTest > theHandshakeAcceptsOnlyTheKnownComputer FAILED
+    java.lang.AssertionError at PinnedClientGuardTest.kt:168
+
+PinnedClientGuardTest > theHostNameCheckComparesTheFingerprintAgain FAILED
+    java.lang.AssertionError at PinnedClientGuardTest.kt:170
+
+PinnedClientGuardTest > aFingerprintIsTheHashOfTheFirstCertificatesKey FAILED
+    java.lang.AssertionError at PinnedClientGuardTest.kt:164

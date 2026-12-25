@@ -182,6 +182,19 @@ class ScreensTest {
     }
 
     @Test
+    fun theReenrollNoticeLeavesTheChatUsableAndOpensTheConnectionScreen() {
+        val opened = mutableListOf<Boolean>()
+        val state = UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat, reenroll = true)
+        rule.setContent { ZigTheme { ZigApp(state, AppActions(setGatewaysOpen = { opened += it })) } }
+        rule.onNodeWithTag("reenroll").assertIsDisplayed()
+        rule.onNodeWithText("Allow once").assertIsDisplayed()
+        rule.onNodeWithTag("interrupt").assertIsDisplayed()
+        shoot("chat-reenroll")
+        rule.onNodeWithTag("reenroll-open").performClick()
+        assertEquals(listOf(true), opened)
+    }
+
+    @Test
     fun chatShowsMessagesCardsAndInterruptWhileRunning() {
         val answers = mutableListOf<ActionAnswer>()
         val state = UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat)

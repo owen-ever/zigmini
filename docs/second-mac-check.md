@@ -25,7 +25,7 @@ This trial installs a zigmini trial package on another MacBook before the npm pu
 | `~/Library/LaunchAgents/com.zigmini.gateway.plist`, `~/Library/LaunchAgents/com.zigmini.bridge.plist` | setup registers and starts 2 launchd agents. The labels are `com.zigmini.gateway` and `com.zigmini.bridge`. They start automatically at each login. If they end with an error, launchd starts them again. | `zigmini stop --uninstall` |
 | The folder `~/.omo/agent` | The engine uses this folder as its agent folder. So it shares the OMO, the login data (`auth.json`) and the settings (`settings.json`) of that account. Gateway conversations use the model usage of that account. | Do not delete it. |
 | The Bun package cache (`~/.bun/install/cache`) | When setup downloads the engine `omo-ai` from the npm registry, files stay in the cache. | Do not delete it. It is the same folder as the other Bun caches of the user. |
-| Ports | It opens the web port 8700 (only `127.0.0.1` inside the Mac), the app port 8701 (all network addresses `0.0.0.0`) and the bridge port 18990 (inside the Mac). | `zigmini stop --uninstall` |
+| Ports | It opens the web port 8700 (only `127.0.0.1` inside the Mac), the app port 8701 (all network addresses `0.0.0.0`), with home Wi-Fi only also the encrypted port 8702 (versions with the encrypted connection, all network addresses) and the bridge port 18990 (inside the Mac). | `zigmini stop --uninstall` |
 | `~/.zshrc` | In section 4 step 5, it creates this file with the Bun PATH lines only if the file does not exist. In section 5 step 6, it adds one PATH line only if the Bun global command folder is not in PATH. | Do not delete it. These lines are necessary to keep using Bun. |
 
 Permission scope: the engine runs with the permission preset `full-access`. Shell commands run without a sandbox, with the permissions of that account. setup shows the full notice.
@@ -172,7 +172,7 @@ The package needs Bun `1.4.0` or later (`engines.bun` in `package.json` is `>=1.
     - If all four reach Ready, go to step 11.
     - If the page shows an error, write the whole error text in the comment of section 8 and stop the trial.
 11. On **Start the gateway**, press **Start**. The page says `Starting. This page moves on when the gateway is ready.` The terminal prints the launchd registration lines; the paths in them are plist files in `~/Library/LaunchAgents`.
-    - If macOS asks whether to allow incoming network connections for bun, click "Allow". The phone needs it to connect to the app port 8701.
+    - If macOS asks whether to allow incoming network connections for bun, click "Allow". The phone needs it to connect to the app port 8701, and to the encrypted port 8702 in versions with the encrypted connection.
     - If the terminal says that this Mac uses the old runtime layout and names `zigmini migrate`, stop the trial. Don't run `zigmini migrate`. Write the whole output in the comment of section 8.
     - If the page says ``The gateway did not start. Check the terminal and `zigmini status`.``, run `zigmini status`, note its output and go to section 7.
 12. When the gateway is ready, the browser opens http://127.0.0.1:8700/setup (**Set up zigmini**, step 1 of 3: "Model accounts"). The terminal prints `Setup complete.` and `Web: http://127.0.0.1:8700`.
@@ -194,6 +194,7 @@ The package needs Bun `1.4.0` or later (`engines.bun` in `package.json` is `>=1.
    - If you have only a phone with the production app, skip the phone steps and go to step 11.
 6. Connect the trial phone to the same Wi-Fi as the other MacBook.
 7. On the MacBook, open http://127.0.0.1:8700, open '설정' (Settings) and then '앱 내려받기' (Download the app). Press '생성' (Create) and scan the QR code with the camera of the trial phone. Download the APK from the address that opens.
+   - In versions with the encrypted connection and home Wi-Fi only, the address is on GitHub and needs a released APK with the same content. For a trial package without such a release, no QR code appears. Ask the operator for the APK file.
    - The QR code goes away after 10 minutes. If it's gone, press '생성' (Create) again.
 8. Install the APK on the trial phone. If Android asks to allow "unknown apps", allow it.
 9. In the web settings, press '생성' (Create) under '기기 등록' (Device enrollment). Open the app on the trial phone. On the first screen of the app, push "QR로 등록" (Enroll with a QR code) and scan that QR code.

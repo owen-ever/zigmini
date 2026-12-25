@@ -2,6 +2,7 @@ import type { QrDeps, QrMade, QrState, RequestSpec } from "./qr-slot.js";
 
 export const DOWNLOAD_LINK_PATH: string;
 export const APK_LINK: RegExp;
+export const RELEASE_LINK: RegExp;
 
 export interface DownloadLink extends QrMade { readonly versionName: string }
 export interface DownloadViewModel {

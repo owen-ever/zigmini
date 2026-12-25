@@ -6,7 +6,8 @@ export const MAX_PAIRING_ATTEMPTS = 3;
 export const PAIRING_TIMEOUT_MS = 30_000;
 const COOKIE_MAX_AGE_S = 400 * 24 * 60 * 60;
 
-export type PublicDevice = Omit<DeviceRecord, "secretHash">;
+/** `reenroll`: enrolled on the plain port, which home Wi-Fi keeps open for one more version only. */
+export type PublicDevice = Omit<DeviceRecord, "secretHash"> & { readonly reenroll?: true };
 
 /** Failed attempts (denied or timed out) and requests still waiting both use up the attempt budget; approval resets it. */
 export function pairingGate(failures: number, pending: number): "open" | "busy" | "locked" {
@@ -64,7 +65,12 @@ export function identifyRequestDevice(store: Store, headers: Headers): DeviceRec
 	return verifiedDevice(store, readBearer(headers.get("authorization")) ?? readDeviceCookie(headers.get("cookie")));
 }
 
-function verifiedDevice(store: Store, cred: Credential | null): DeviceRecord | null {
+/** The device of a credential `<id>.<secret>`, if its secret matches (any status). */
+export function identifyCredential(store: Pick<Store, "getDevice">, credential: string): DeviceRecord | null {
+	return verifiedDevice(store, parseCredential(credential));
+}
+
+function verifiedDevice(store: Pick<Store, "getDevice">, cred: Credential | null): DeviceRecord | null {
 	if (!cred) return null;
 	const device = store.getDevice(cred.id);
 	if (!device) return null;
@@ -73,9 +79,9 @@ function verifiedDevice(store: Store, cred: Credential | null): DeviceRecord | n
 	return a.length === b.length && timingSafeEqual(a, b) ? device : null;
 }
 
-export function publicDevice(d: DeviceRecord): PublicDevice {
+export function publicDevice(d: DeviceRecord, homeWifi: boolean): PublicDevice {
 	const { secretHash: _secretHash, ...rest } = d;
-	return rest;
+	return homeWifi && d.status === "approved" && !d.encrypted ? { ...rest, reenroll: true } : rest;
 }
 
 /** Name given to devices paired by the Android app; the LAN port (and the public domain) accepts no other device. */

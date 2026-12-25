@@ -444,6 +444,7 @@ const STRINGS = [
 	["settings.access.title", "External access", "외부 접속"],
 	["settings.access.choice.label", "External access method", "외부 접속 방식"],
 	["settings.access.homeWifi", "Home Wi-Fi only", "집 Wi-Fi만"],
+	["settings.access.homeWifi.note", "Home Wi-Fi only: the connection between the phone and this computer is encrypted, and the phone checks that it is this computer.", "집 Wi-Fi만: 폰과 이 컴퓨터 사이의 연결을 암호화하고, 폰은 이 컴퓨터가 맞는지 확인합니다."],
 	["settings.access.tailscale", "Tailscale", "Tailscale"],
 	["settings.access.domain", "Your own domain", "자기 도메인"],
 	["settings.access.domainOption", "Your own domain (https)", "자기 도메인(https)"],

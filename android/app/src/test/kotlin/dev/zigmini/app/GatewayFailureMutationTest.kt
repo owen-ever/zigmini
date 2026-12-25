@@ -1,6 +1,7 @@
 package dev.zigmini.app
 
 import dev.zigmini.core.GatewayException
+import dev.zigmini.core.PinMismatchException
 import java.io.IOException
 import java.io.File
 import java.lang.reflect.InvocationTargetException
@@ -77,7 +78,10 @@ class GatewayFailureMutationTest {
         }
         useTransport(transport, GatewayException(502, "fixture"), false, GatewayFailure.Http(502))
         useTransport(transport, ConnectException(), false, GatewayFailure.Reason.Offline)
+        val otherComputer = SSLException("fixture").initCause(PinMismatchException())
+        useTransport(transport, otherComputer, false, GatewayFailure.Reason.OtherComputer)
         val cases = listOf(
+            otherComputer to GatewayFailure.Reason.OtherComputer,
             UnknownHostException() to GatewayFailure.Reason.Address,
             NoRouteToHostException() to GatewayFailure.Reason.Route,
             ConnectException() to GatewayFailure.Reason.Refused,

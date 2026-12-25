@@ -204,12 +204,15 @@
         <div class="enroll-qr" id="enroll-qr" role="img" data-i18n-attr="aria-label:settings.enroll.qrLabel" hidden></div>
         <div class="enroll-actions"><button type="button" class="text-btn" id="enroll-renew" data-i18n="settings.enroll.renew" hidden>Create</button><button type="button" class="text-btn" id="enroll-copy" data-i18n="settings.enroll.copy" hidden>Copy the enrollment text</button></div>
         <p class="enroll-message" id="enroll-message" role="status" aria-live="polite"></p>
+        <p class="enroll-message" id="enroll-note" hidden></p>
         <div class="section-label"><span data-i18n="settings.devices.title">Registered devices</span></div>
+        <p class="enroll-message" id="device-reenroll" hidden></p>
         <ul class="device-list" id="device-list" data-i18n-attr="aria-label:settings.devices.title"></ul>
         <div class="section-label"><span id="access-title" data-i18n="settings.access.title">External access</span></div>
         <p class="enroll-message" id="access-current"></p>
+        <p class="enroll-message error" id="access-problem" hidden></p>
         <form class="access-form" id="access-form" aria-labelledby="access-title">
-          <select class="access-input" id="access-choice" data-i18n-attr="aria-label:settings.access.choice.label">
+          <select class="access-input" id="access-choice" aria-describedby="access-note" data-i18n-attr="aria-label:settings.access.choice.label">
             <option value="lan" data-i18n="settings.access.homeWifi">Home Wi-Fi only</option>
             <option value="tailscale" data-i18n="settings.access.tailscale">Tailscale</option>
             <option value="domain" data-i18n="settings.access.domainOption">Your own domain (https)</option>
@@ -217,6 +220,7 @@
           <input class="access-input" id="access-domain" type="url" data-i18n-attr="placeholder:settings.access.domain.placeholder;aria-label:settings.access.domain.label" hidden>
           <button type="submit" class="text-btn" id="access-save" data-i18n="common.change">Change</button>
         </form>
+        <p class="enroll-message" id="access-note" data-i18n="settings.access.homeWifi.note" hidden>Home Wi-Fi only: the connection between the phone and this computer is encrypted, and the phone checks that it is this computer.</p>
         <p class="enroll-message" id="access-message" role="status" aria-live="polite"></p>
       </section>
       <section class="settings-section enroll app-download" id="app-download" aria-labelledby="apk-title">

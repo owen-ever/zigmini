@@ -1,5 +1,6 @@
 import { deepStrictEqual, ok, rejects, strictEqual } from "node:assert/strict";
 import type * as EnrollModule from "../../web/enroll.js";
+import strings from "../../web/i18n/enroll.js";
 import { qrSvg } from "../../web/qr-slot.js";
 import qrcode from "../../web/vendor/qrcode.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
@@ -20,6 +21,12 @@ const TOKEN = "Zig1".repeat(11).slice(0, 43);
 const GATEWAY = "a".repeat(32);
 const URL_LAN = "http://192.0.2.10:18301";
 export const PAYLOAD = `zigmini://enroll?v=1&u=${encodeURIComponent(URL_LAN)}&t=${TOKEN}&g=${GATEWAY}&n=${encodeURIComponent("지그")}`;
+const URL_TLS = "https://192.0.2.10:18302";
+const PIN = "Pin0".repeat(11).slice(0, 43);
+/** Contract 3 (work 56d17a48): the text of a version 2 QR code, for the encrypted connection, as the gateway builds it. */
+export const PAYLOAD_V2 = `zigmini://enroll?${new URLSearchParams({ v: "2", u: URL_TLS, f: PIN, t: TOKEN, g: GATEWAY, n: "지그" })}`;
+/** The Korean text of a dictionary key, as the page shows it. */
+const ko = (key: string): string => strings.ko[key]!;
 const DEVICES: Device[] = [
 	{ id: "a".repeat(16), name: "Pixel 9", status: "approved", createdAt: "2026-10-01T00:00:00.000Z", lastSeen: "2026-10-15T11:58:00.000Z", model: "Pixel 9 Pro" },
 	{ id: "b".repeat(16), name: "iPhone · Safari", status: "approved", createdAt: "2026-10-02T00:00:00.000Z", lastSeen: "2026-10-15T11:59:30.000Z", model: null },
@@ -93,13 +100,13 @@ function json(status: number, body: unknown): Response {
 const HINT = "폰의 지그미니 앱에서 이 QR을 찍으세요. 찍을 수 없으면 등록 글을 복사해 앱에 붙여 넣으세요. 10분 동안 한 번만 쓸 수 있습니다.";
 const COPIED = "복사했습니다. 글을 폰으로 보내 지그미니 앱의 등록 글 붙여 넣기 칸에 넣으세요. 이 글로 폰을 등록할 수 있으니 다른 사람에게 보이지 마세요.";
 const COPY_FAILED = "등록 글을 복사하지 못했습니다. 버튼을 다시 누르세요.";
-const without = (message: string, renew = true, error = false): View => ({ qr: false, countdown: null, renew, error, message });
+const without = (message: string, renew = true, error = false): View => ({ qr: false, countdown: null, renew, error, message, note: null });
 const IDLE_VIEW = without("생성을 누르면 QR이 나옵니다. QR은 10분 동안 보이고, 한 번만 쓸 수 있습니다.");
 const UNSET_VIEW = without("폰이 접속할 방법을 먼저 고르세요. 외부 접속에서 고르면 여기에 생성 버튼이 나옵니다.", false);
 const LOADING_VIEW = without("QR을 만드는 중…", false);
 const EXPIRED_VIEW = without("10분이 지나 QR을 지웠습니다. 새 QR이 필요하면 생성을 누르세요.");
 const USED_VIEW = without("기기를 등록했습니다. 다른 기기도 등록하려면 생성을 누르세요.");
-const ready = (countdown: string, message = HINT, error = false): View => ({ qr: true, countdown, renew: false, error, message });
+const ready = (countdown: string, message = HINT, error = false, note: string | null = null): View => ({ qr: true, countdown, renew: false, error, message, note });
 const tokens = (h: Harness) => h.calls.filter((c) => c.path === "/api/enroll/tokens").length;
 
 export const GUARDS: readonly Guard<Modules>[] = [
@@ -139,10 +146,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "device rows list approved devices first and newest first, label missing models and statuses, and skip pending requests", run: (m) => {
 		deepStrictEqual(m.deviceRows(DEVICES, T0), [
-			{ id: "b".repeat(16), name: "iPhone · Safari", model: "모델 정보 없음", lastSeen: "방금 접속", status: "승인됨", approved: true },
-			{ id: "a".repeat(16), name: "Pixel 9", model: "Pixel 9 Pro", lastSeen: "2분 전 접속", status: "승인됨", approved: true },
-			{ id: "e".repeat(16), name: "Never seen", model: "Tab", lastSeen: "접속 기록 없음", status: "승인됨", approved: true },
-			{ id: "c".repeat(16), name: "Old phone", model: "X", lastSeen: "방금 접속", status: "거절됨", approved: false },
+			{ id: "b".repeat(16), name: "iPhone · Safari", model: "모델 정보 없음", lastSeen: "방금 접속", status: "승인됨", approved: true, reenroll: null },
+			{ id: "a".repeat(16), name: "Pixel 9", model: "Pixel 9 Pro", lastSeen: "2분 전 접속", status: "승인됨", approved: true, reenroll: null },
+			{ id: "e".repeat(16), name: "Never seen", model: "Tab", lastSeen: "접속 기록 없음", status: "승인됨", approved: true, reenroll: null },
+			{ id: "c".repeat(16), name: "Old phone", model: "X", lastSeen: "방금 접속", status: "거절됨", approved: false, reenroll: null },
 		]);
 		deepStrictEqual(m.deviceRows([{ ...DEVICES[2]!, status: "odd" }], T0)[0]?.status, "odd");
 		deepStrictEqual(m.deviceRows([], T0), []);
@@ -304,12 +311,48 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(h.last.rows.some((r) => r.id === id));
 		strictEqual(h.calls.filter((c) => c.init.method === "DELETE").length, 1);
 	} },
+	{ name: "under a version 2 QR code the area also names the older app's own answer and what to do, with every copy line; under any other text it adds nothing", run: (m) => {
+		const shown = (text: string) => ({ status: "ready", error: "", made: { text, expiresAt: T0 + 600_000 }, svg: "<svg/>", left: 599 } as const);
+		const note = ko("enroll.olderApp");
+		deepStrictEqual([null, true, false].map((copied) => m.enrollView(shown(PAYLOAD_V2), copied)),
+			[ready("남은 시간 9:59", HINT, false, note), ready("남은 시간 9:59", COPIED, false, note), ready("남은 시간 9:59", COPY_FAILED, true, note)]);
+		for (const text of [PAYLOAD, PAYLOAD.replace("v=1", "v=3"), PAYLOAD.replace("v=1&", ""), `${PAYLOAD}&x=v%3D2`]) strictEqual(m.enrollView(shown(text), null).note, null, text);
+	} },
+	{ name: "a QR code for the encrypted connection is drawn like any other, shows neither its token nor its fingerprint as text, and takes its note along when it ends", run: async (m) => {
+		const h = new Harness(m);
+		h.tokenResponse = () => json(200, { token: TOKEN, expiresAt: new Date(h.now + 600_000).toISOString(), payload: PAYLOAD_V2 });
+		const panel = m.createEnrollment(h.deps());
+		await panel.renew();
+		deepStrictEqual([h.last.view, h.last.svg], [ready("남은 시간 10:00", HINT, false, ko("enroll.olderApp")), qrSvg(qrcode, PAYLOAD_V2)]);
+		ok(!JSON.stringify(h.last.view).includes(TOKEN) && !JSON.stringify(h.last.view).includes(PIN));
+		h.now += 600_000;
+		panel.paint();
+		deepStrictEqual([h.last.view, h.last.svg], [EXPIRED_VIEW, null]);
+	} },
+	{ name: "a token the gateway refuses because the encrypted connection is not open has its own line and keeps the Create button", run: async (m) => {
+		const line = ko("enroll.error.encrypted_port_unavailable");
+		strictEqual(m.errorLine("encrypted_port_unavailable"), line);
+		const h = new Harness(m);
+		h.tokenResponse = () => json(503, { error: "encrypted_port_unavailable", message: "port 18302 is in use" });
+		const panel = m.createEnrollment(h.deps());
+		await panel.renew();
+		deepStrictEqual([h.last.view, h.last.svg], [without(line, true, true), null]);
+	} },
+	{ name: "a phone enrolled before the encrypted connection carries the line that it has to enroll again, and the list gets one line above it while any row has one", run: (m) => {
+		const [pixel, iphone, old] = DEVICES as [Device, Device, Device, ...Device[]];
+		const rows = m.deviceRows([{ ...pixel, reenroll: true }, iphone, { ...old, reenroll: false }], T0);
+		deepStrictEqual(rows.map((row) => [row.name, row.reenroll]), [["iPhone · Safari", null], ["Pixel 9", ko("enroll.reenroll.row")], ["Old phone", null]]);
+		strictEqual(m.reenrollNotice(rows), ko("enroll.reenroll.notice"));
+		strictEqual(m.reenrollNotice(rows.filter((row) => row.reenroll === null)), null);
+		strictEqual(m.reenrollNotice([]), null);
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/enroll.js", anchor: "export const REVOKE_ARM_MS", lines: 1 },
 	{ file: "web/enroll.js", anchor: "export function parseEnrollment(" },
 	{ file: "web/enroll.js", anchor: "export function errorLine(" },
+	{ file: "web/enroll.js", anchor: "function secondVersion(" },
 	{ file: "web/enroll.js", anchor: "export function enrollView(" },
 	{ file: "web/enroll.js", anchor: "export function tokenRequest(" },
 	{ file: "web/enroll.js", anchor: "export function revokeRequest(" },
@@ -317,6 +360,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/enroll.js", anchor: "function contactTime(" },
 	{ file: "web/enroll.js", anchor: "function newestFirst(" },
 	{ file: "web/enroll.js", anchor: "export function deviceRows(" },
+	{ file: "web/enroll.js", anchor: "export function reenrollNotice(" },
 	{ file: "web/enroll.js", anchor: "export function createEnrollment(" },
 ];
 

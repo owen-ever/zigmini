@@ -54,7 +54,7 @@ test("a device is identified only with the right secret, and the secret hash nev
 	store.setDeviceStatus(cred.id, "approved");
 	const device = identifyDevice(store, cookie);
 	expect(device?.status).toBe("approved");
-	expect(Object.keys(publicDevice(device!))).not.toContain("secretHash");
+	expect(Object.keys(publicDevice(device!, false))).not.toContain("secretHash");
 	store.deleteDevice(cred.id);
 	expect(identifyDevice(store, cookie)).toBeNull();
 });

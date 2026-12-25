@@ -4,6 +4,7 @@ export interface GatewayConfig {
 	port: number;
 	host: string;
 	lanPort: number;
+	lanTlsPort: number;
 	lanHost: string;
 	dataDir: string;
 	webDir: string;
@@ -57,6 +58,7 @@ export function loadConfig(): GatewayConfig {
 		port: paths.ports.web,
 		host: env("ZGW_HOST", "127.0.0.1"),
 		lanPort: Number(env("ZGW_LAN_PORT", "0")),
+		lanTlsPort: paths.ports.appTls,
 		lanHost: env("ZGW_LAN_HOST", "0.0.0.0"),
 		dataDir: paths.data,
 		webDir: env("ZGW_WEB_DIR", new URL("../web", import.meta.url).pathname),

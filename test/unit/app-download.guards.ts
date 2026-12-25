@@ -186,7 +186,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const links = new dl.DownloadLinks(() => T0);
 			const source = new dl.ApkSource(dir);
 			const post = (init?: RequestInit) => new Request("http://127.0.0.1:18400/api/app/download-link", { method: "POST", ...init });
-			const web = await dl.createDownloadLink(post(), { source, links, baseUrl: () => "http://192.0.2.10:18401", requireUrl: true }).json() as Record<string, string>;
+			const web = await (await dl.createDownloadLink(post(), { source, links, baseUrl: () => "http://192.0.2.10:18401", requireUrl: true, release: null })).json() as Record<string, string>;
 			const token = /^\/app\/zigmini\.apk\?t=([A-Za-z0-9_-]{43})$/.exec(web.path ?? "")?.[1];
 			ok(token !== undefined, String(web.path));
 			deepStrictEqual(web, {
@@ -194,17 +194,72 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				versionCode: 7, versionName: "0.7.0-beta.15", sha256: APK_SHA,
 			});
 			strictEqual(links.check(token!), "ok");
-			const app = dl.createDownloadLink(post(), { source, links, baseUrl: () => null, requireUrl: false });
+			const app = await dl.createDownloadLink(post(), { source, links, baseUrl: () => null, requireUrl: false, release: null });
 			strictEqual(app.status, 200);
 			strictEqual((await app.json() as { url: unknown }).url, null);
-			const noAddress = dl.createDownloadLink(post(), { source, links, baseUrl: () => null, requireUrl: true });
+			const noAddress = await dl.createDownloadLink(post(), { source, links, baseUrl: () => null, requireUrl: true, release: null });
 			deepStrictEqual([noAddress.status, await noAddress.json()], [503, { error: "access_url_unknown" }]);
-			const wrong = dl.createDownloadLink(new Request("http://127.0.0.1:18400/api/app/download-link"), { source, links, baseUrl: () => "http://x", requireUrl: true });
+			const wrong = await dl.createDownloadLink(new Request("http://127.0.0.1:18400/api/app/download-link"), { source, links, baseUrl: () => "http://x", requireUrl: true, release: null });
 			deepStrictEqual([wrong.status, await wrong.json()], [405, { error: "method_not_allowed" }]);
 		});
 		await withDir(apkDir(undefined, null), async (dir) => {
-			const res = dl.createDownloadLink(new Request("http://127.0.0.1:18400/x", { method: "POST" }), { source: new dl.ApkSource(dir), links: new dl.DownloadLinks(() => T0), baseUrl: () => "http://x", requireUrl: true });
+			const res = await dl.createDownloadLink(new Request("http://127.0.0.1:18400/x", { method: "POST" }), { source: new dl.ApkSource(dir), links: new dl.DownloadLinks(() => T0), baseUrl: () => "http://x", requireUrl: true, release: null });
 			deepStrictEqual([res.status, await res.json()], [404, { error: "apk_unavailable", reason: "missing" }]);
+		});
+	} },
+	{ name: "the repository of the release comes from package.json", run: ({ dl }) => {
+		strictEqual(dl.githubRepository("git+https://github.com/owner-x/repo.y.git"), "owner-x/repo.y");
+		strictEqual(dl.githubRepository("https://github.com/owner-x/repo"), "owner-x/repo");
+	} },
+	{ name: "the GitHub address is given only for a release with the same file, and a match is remembered", run: async ({ dl }) => {
+		const info = { versionCode: 7, versionName: "0.7.0-beta.15", sha256: APK_SHA };
+		const url = "https://github.com/owner-x/repo/releases/download/v0.7.0-beta.15/zigmini.apk";
+		const asset = (digest: unknown, name = "zigmini.apk") => ({ assets: [{ name: "other.zip", digest: `sha256:${APK_SHA}` }, { name, digest }] });
+		const asked: string[] = [];
+		const release = (answer: () => Response) => new dl.GithubRelease("owner-x/repo", async (target, init) => {
+			ok(init?.signal instanceof AbortSignal, "the question has a time limit");
+			asked.push(target);
+			return answer();
+		});
+		const cases: [() => Response, unknown][] = [
+			[() => Response.json(asset(`sha256:${APK_SHA}`)), { url }],
+			[() => Response.json(asset(`sha256:${"0".repeat(64)}`)), { error: "apk_release_differs" }],
+			[() => Response.json(asset(null)), { error: "apk_release_differs" }],
+			[() => Response.json(asset(`sha256:${APK_SHA}`, "zigmini-debug.apk")), { error: "apk_release_missing" }],
+			[() => Response.json({ assets: [] }), { error: "apk_release_missing" }],
+			[() => new Response("{}", { status: 404 }), { error: "apk_release_missing" }],
+			[() => Response.json(asset(`sha256:${APK_SHA}`), { status: 403 }), { error: "apk_release_unreachable" }],
+			[() => new Response("not json"), { error: "apk_release_unreachable" }],
+			[() => Response.json(null), { error: "apk_release_unreachable" }],
+			[() => Response.json({}), { error: "apk_release_unreachable" }],
+			[() => { throw new Error("offline"); }, { error: "apk_release_unreachable" }],
+		];
+		for (const [answer, want] of cases) deepStrictEqual(await release(answer).find(info), want);
+		deepStrictEqual([...new Set(asked.splice(0))], ["https://api.github.com/repos/owner-x/repo/releases/tags/v0.7.0-beta.15"]);
+		let online = false;
+		const kept = release(() => { if (!online) throw new Error("offline"); return Response.json(asset(`sha256:${APK_SHA}`)); });
+		deepStrictEqual(await kept.find(info), { error: "apk_release_unreachable" });
+		online = true;
+		deepStrictEqual(await kept.find(info), { url });
+		online = false;
+		deepStrictEqual(await kept.find(info), { url });
+		strictEqual(asked.length, 2, "a match is not asked again");
+		deepStrictEqual(await kept.find({ ...info, sha256: "0".repeat(64) }), { error: "apk_release_unreachable" }, "another file is asked for again");
+	} },
+	{ name: "with the encrypted connection the link is the GitHub address, never an http one, and the path stays", run: async ({ dl }) => {
+		await withDir(apkDir(), async (dir) => {
+			const links = new dl.DownloadLinks(() => T0);
+			const ask = async (found: { url: string } | { error: "apk_release_missing" }) => {
+				const res = await dl.createDownloadLink(new Request("http://127.0.0.1:18400/x", { method: "POST" }),
+					{ source: new dl.ApkSource(dir), links, baseUrl: () => "http://192.0.2.10:18401", requireUrl: true, release: { find: async () => found } });
+				return { status: res.status, json: await res.json() as Record<string, string> };
+			};
+			const good = await ask({ url: "https://github.com/o/r/releases/download/v1/zigmini.apk" });
+			deepStrictEqual([good.status, good.json.url, good.json.expiresAt], [200, "https://github.com/o/r/releases/download/v1/zigmini.apk", "2026-10-15T12:10:00.000Z"]);
+			ok(/^\/app\/zigmini\.apk\?t=[A-Za-z0-9_-]{43}$/.test(good.json.path!));
+			const refused = await ask({ error: "apk_release_missing" });
+			deepStrictEqual([refused.status, refused.json.error, refused.json.url], [503, "apk_release_missing", undefined]);
+			ok(refused.json.message);
 		});
 	} },
 	{ name: "the version answer says what is served or why nothing is, to GET only", run: async ({ dl }) => {
@@ -229,6 +284,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			[() => { throw new Error("refused"); }, "gateway_down"],
 			[() => json(503, { error: "access_url_unknown" }), "access_url_unknown"],
 			[() => json(503, { error: "other" }), "http_503"],
+			...(["apk_release_missing", "apk_release_differs", "apk_release_unreachable"] as const).map((error): [() => Res, string] => [() => json(503, { error }), error]),
+			[() => json(500, { error: "apk_release_missing" }), "http_500"],
+			[() => json(200, { ...good, url: "https://github.com/owner-x/repo/releases/download/v0.7.0-beta.15/zigmini.apk" }), "ok"],
+			[() => json(200, { ...good, url: "http://github.com/owner-x/repo/releases/download/v0.7.0-beta.15/zigmini.apk" }), "bad_response"],
+			[() => json(200, { ...good, url: "https://github.com/owner-x/repo/releases/download/v0.7.0-beta.15/other.apk" }), "bad_response"],
 			[() => json(404, { error: "apk_unavailable" }), "apk_unavailable"],
 			[() => json(404, { error: "not_found" }), "http_404"],
 			[() => json(200, { error: "apk_unavailable" }), "bad_response"],
@@ -292,7 +352,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/app-download.ts", anchor: "\tmint(): {" },
 	{ file: "src/app-download.ts", anchor: "\tcheck(token: string | null)" },
 	{ file: "src/app-download.ts", anchor: "export function versionBody(" },
-	{ file: "src/app-download.ts", anchor: "export function createDownloadLink(" },
+	{ file: "src/app-download.ts", anchor: "export function githubRepository(" },
+	{ file: "src/app-download.ts", anchor: "\tasync find(info: ApkManifest)" },
+	{ file: "src/app-download.ts", anchor: "export async function createDownloadLink(" },
 	{ file: "src/app-download.ts", anchor: "export function appVersion(" },
 	{ file: "src/app-download.ts", anchor: "export function serveApk(" },
 	{ file: "src/cli/pair.ts", anchor: "function failureReason(" },

@@ -798,6 +798,7 @@ fun ChatScreen(
             }
             SendModePills(shownModes, sendMode, Modifier.align(Alignment.BottomEnd), backdrop)
         }
+        if (state.reenroll) ReenrollBar({ actions.setGatewaysOpen(true) }, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         state.versionNotice?.let {
             VersionNoticeBar(it, actions.dismissVersionNotice, state.updateBusy, actions.updateGateway, Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 waiting = state.confirmationBadge, openInbox = { actions.setInboxOpen(true) })
@@ -2764,6 +2765,15 @@ internal fun VersionNoticeBar(
                 TextButton(onClick = openInbox, modifier = Modifier.testTag("version-update-open-inbox")) { Text(sx("screens.update.openInbox")) }
             }
         }
+    }
+}
+
+/** This phone still uses the unencrypted home Wi-Fi port. No close button: the line stays until the phone is enrolled again. */
+@Composable
+private fun ReenrollBar(open: () -> Unit, modifier: Modifier) {
+    Row(modifier.fillMaxWidth().testTag("reenroll"), verticalAlignment = Alignment.CenterVertically) {
+        Text(sx("screens.reenroll"), color = Zig.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+        TextButton(onClick = open, modifier = Modifier.testTag("reenroll-open")) { Text(sx("screens.reenroll.button")) }
     }
 }
 

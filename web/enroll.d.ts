@@ -17,6 +17,8 @@ export interface EnrollViewModel {
 	readonly renew: boolean;
 	readonly error: boolean;
 	readonly message: string;
+	/** Under a version 2 QR code: what an older app answers and what to do then. */
+	readonly note: string | null;
 }
 export interface PublicDeviceLike {
 	readonly id: string;
@@ -25,6 +27,8 @@ export interface PublicDeviceLike {
 	readonly createdAt: string;
 	readonly lastSeen: string | null;
 	readonly model: string | null;
+	/** True for a phone enrolled before the encrypted connection, while Home Wi-Fi only is the method. */
+	readonly reenroll?: boolean;
 }
 export interface DeviceRow {
 	readonly id: string;
@@ -33,6 +37,8 @@ export interface DeviceRow {
 	readonly lastSeen: string;
 	readonly status: string;
 	readonly approved: boolean;
+	/** The line that says the phone has to enroll again and why; null for every other phone. */
+	readonly reenroll: string | null;
 }
 export interface FetchResponseLike { readonly ok: boolean; readonly status: number; json(): Promise<unknown> }
 export interface EnrollmentDeps extends QrDeps {
@@ -63,4 +69,5 @@ export function tokenRequest(): RequestSpec;
 export function revokeRequest(id: string): RequestSpec;
 export function lastSeenLabel(iso: string | null | undefined, now: number): string;
 export function deviceRows(devices: readonly PublicDeviceLike[], now: number): DeviceRow[];
+export function reenrollNotice(rows: readonly DeviceRow[]): string | null;
 export function createEnrollment(deps: EnrollmentDeps): EnrollmentController;

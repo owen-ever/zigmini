@@ -49,7 +49,7 @@ import {
 	CLAP_KEY, fetchVoiceEnabled, installStatusWith, needsVoice, optionStatusLine, restorePlan, TTS_KEY, visibleCommands, VOICE_DISABLED_LINE,
 	VOICE_INSTALL_PATH, VOICE_OFF_CLASS, VOICE_SETTING_PATH, voiceEnabledFrom, voiceInstallView, voiceSettingRequest, voiceToggleView,
 } from "./voice.js";
-import { createEnrollment, NO_DEVICES_LINE, REVOKE_ARMED_LABEL, REVOKE_LABEL } from "./enroll.js";
+import { createEnrollment, NO_DEVICES_LINE, reenrollNotice, REVOKE_ARMED_LABEL, REVOKE_LABEL } from "./enroll.js";
 import { canUpdate, checkFailedLine, noticeLine, parseNotice, progressLine, questionGate, resultLine, UPDATE_CHECK_PATH, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, UPDATE_STATUS_PATH, updateStep, updateView } from "./update.js";
 import { mountAccounts } from "./accounts.js";
 import { mountSetup } from "./onboarding.js";
@@ -5334,7 +5334,7 @@ renderInboxStatus();
 // (web/enroll.js) never contains it, and this renderer writes only the view's texts and the SVG into the DOM. The 등록 글 복사
 // button (bug 760) hands the QR's text to the clipboard, not to the page.
 const settings = { el: $("settings"), toggle: $("toggle-settings"), close: $("settings-close"), title: $("settings-title"), open: false, returnFocus: null };
-const enrollEls = { qr: $("enroll-qr"), left: $("enroll-left"), message: $("enroll-message"), renew: $("enroll-renew"), copy: $("enroll-copy"), devices: $("device-list") };
+const enrollEls = { qr: $("enroll-qr"), left: $("enroll-left"), message: $("enroll-message"), note: $("enroll-note"), renew: $("enroll-renew"), copy: $("enroll-copy"), reenroll: $("device-reenroll"), devices: $("device-list") };
 
 function deviceRow(row, armedId) {
 	const li = document.createElement("li");
@@ -5349,6 +5349,10 @@ function deviceRow(row, armedId) {
 	sub.className = "device-sub";
 	sub.textContent = `${row.model} · ${row.lastSeen}${row.approved ? "" : ` · ${row.status}`}`;
 	main.append(name, sub);
+	if (row.reenroll !== null) {
+		li.classList.add("reenroll");
+		main.append(make("span", "device-sub device-reenroll", row.reenroll));
+	}
 	const revoke = document.createElement("button");
 	revoke.type = "button";
 	revoke.className = `text-btn device-revoke${armedId === row.id ? " armed" : ""}`;
@@ -5366,8 +5370,13 @@ function renderEnrollment(view, svg, rows, armedId) {
 	enrollEls.left.textContent = view.countdown ?? "";
 	enrollEls.message.textContent = view.message;
 	enrollEls.message.classList.toggle("error", view.error);
+	enrollEls.note.textContent = view.note ?? "";
+	enrollEls.note.hidden = view.note === null;
 	enrollEls.renew.hidden = !view.renew;
 	enrollEls.copy.hidden = !view.qr;
+	const notice = reenrollNotice(rows);
+	enrollEls.reenroll.textContent = notice ?? "";
+	enrollEls.reenroll.hidden = notice === null;
 	if (rows.length === 0) {
 		const empty = document.createElement("li");
 		empty.className = "device-empty";
@@ -5542,7 +5551,7 @@ const enrollment = createEnrollment({
 
 // 외부 접속 (plan Todo 27): pick again while the gateway runs. The server resolves and checks the address. Web onboarding
 // todo 12: while the app port is off, a choice turns it on; the server answers 202 {restarting:true} and restarts the gateway alone.
-const accessEls = { current: $("access-current"), form: $("access-form"), choice: $("access-choice"), domain: $("access-domain"), save: $("access-save"), message: $("access-message"), body: null };
+const accessEls = { current: $("access-current"), problem: $("access-problem"), form: $("access-form"), choice: $("access-choice"), domain: $("access-domain"), save: $("access-save"), note: $("access-note"), message: $("access-message"), body: null };
 const ACCESS_CHOICES = ["lan", "tailscale", "domain"];
 
 function showAccessMessage(text, error) {
@@ -5556,6 +5565,12 @@ function setPhoneAddress(address) {
 	appDownload.setAddress(address);
 }
 
+/** What follows from the method in the field alone: the domain box, and the line that says what Home Wi-Fi only does. */
+function renderAccessChoice() {
+	accessEls.domain.hidden = accessEls.choice.value !== "domain";
+	accessEls.note.hidden = accessEls.choice.value !== "lan";
+}
+
 /** The last GET /api/access answer, drawn again in a new language. */
 function renderAccess(body) {
 	accessEls.body = body;
@@ -5565,8 +5580,13 @@ function renderAccess(body) {
 	accessEls.current.textContent = off
 		? t("settings.access.portOff")
 		: body.access ? t("settings.access.current", { choice, url: body.access.url }) : body.invalid ? t("settings.access.invalid") : t("settings.access.unset");
+	// Contract 1 (work 56d17a48): the gateway keeps running when it cannot open the encrypted connection, and says why in a
+	// whole sentence of the user's language, which is shown as it is.
+	const problem = body.problem ?? null;
+	accessEls.problem.textContent = problem ?? "";
+	accessEls.problem.hidden = problem === null;
 	if (body.access) accessEls.choice.value = body.access.choice;
-	accessEls.domain.hidden = accessEls.choice.value !== "domain";
+	renderAccessChoice();
 }
 
 async function loadAccess() {
@@ -5603,7 +5623,7 @@ async function waitAppPortOn() {
 	return false;
 }
 
-accessEls.choice.onchange = () => { accessEls.domain.hidden = accessEls.choice.value !== "domain"; };
+accessEls.choice.onchange = renderAccessChoice;
 accessEls.form.onsubmit = async (ev) => {
 	ev.preventDefault();
 	const payload = { choice: accessEls.choice.value, ...(accessEls.choice.value === "domain" ? { domain: accessEls.domain.value.trim() } : {}) };
@@ -5645,7 +5665,7 @@ const accountsPanel = mountAccounts({
 const setup = mountSetup({
 	pathname: location.pathname, navigate: (path) => location.assign(path), open: () => openSettings(), settings: settings.el, title: settings.title,
 	intro: $("setup-intro"), foot: $("setup-foot"), count: $("setup-count"), back: $("setup-back"), skip: $("setup-skip"), next: $("setup-next"), doneLine: $("setup-done-line"),
-	section: (id) => $(id), access: [$("access-title").parentElement, accessEls.current, accessEls.form, accessEls.message],
+	section: (id) => $(id), access: [$("access-title").parentElement, accessEls.current, accessEls.problem, accessEls.form, accessEls.note, accessEls.message],
 });
 
 // Improvement 477: the "Scheduled runs" settings section (web/schedules.js). Reading the list needs a trusted page only; the

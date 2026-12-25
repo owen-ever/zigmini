@@ -4,7 +4,18 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
-- Notes (improvements 818 to 821, work 56d17a48): the notes now plan the encrypted home Wi-Fi connection with an approval on the computer, and what follows it: closing the old app port one version later, the Windows firewall, and API keys from a phone. The rules that the gateway, the web page and the app share are in `.omo/evidence/56d17a48/contract.md`. No change for users yet.
+- Feature (improvement 818, work 56d17a48): with **Home Wi-Fi only**, the phone and the computer now talk over an encrypted connection, and the phone checks that it is talking to your computer. Why: this way of connecting used plain http, while your own domain and Tailscale were encrypted already.
+  - **What to do:** update the app, then enroll each phone once more. Press **Create** under Device enrollment and scan the new QR code. The new registration replaces the old one.
+  - Until you do, a phone enrolled before keeps working for one more version. The web page marks it **Enroll again**, and the app shows a notice. The version after this one closes the old way (improvement 819).
+  - An older app can't read the new QR code. It says "This is not a Zigmini device enrollment QR code." Update the app first; the web page and `zigmini pair` say so next to the QR code.
+  - **Your own domain and Tailscale don't change.** Their phones stay enrolled, and a reverse proxy on another device still reaches the app port (8701) over http.
+  - The gateway opens one more port for this, the app port + 1 (8702 by default; `ZGW_LAN_TLS_PORT` changes it). There is nothing to set. If a firewall stands between the phone and the computer, let that port through. If another program holds the port, the web page says so and the gateway tries again every minute. While the app port is off, this port is off too.
+  - The computer keeps its identity in `~/.zigmini/secrets/app-tls.json`. Restarts and updates keep it. If the file is lost, every phone has to enroll again.
+  - With Home Wi-Fi only, the QR code for the app and the update button in the app now lead to the release on GitHub, so the phone needs the internet for that. The gateway gives the address only when the file there is the same as the one it ships.
+  - Going back to an older version: phones enrolled the new way can't connect until you update again. Phones enrolled before are not affected.
+  - The old Docker setup publishes only the app port, so a phone can't enroll there with Home Wi-Fi only. Your own domain and Tailscale work as before.
+- Change (improvement 818, work 56d17a48): the release guide now puts the GitHub release with the app before `npm publish`. Why: an updated gateway looks for its app on GitHub, and it has to be there by then.
+- Notes (improvements 819 to 821, work 56d17a48): the notes list what follows the encrypted home Wi-Fi connection: closing the old app port one version later, the Windows firewall, and API keys from a phone. The rules that the gateway, the web page and the app share are in `.omo/evidence/56d17a48/contract.md`. No change for users.
 - Fix (bug 809, work f4429d19): a work's question card takes your answer whenever you give it. Why: the engine ends every turn after six hours, and it counted the time in which the work only waited for you. After that the card lost its choices, and the work stopped without your answer.
   - The wait for your answer doesn't count towards the six hours anymore. When you answer, the same turn goes on with the time it had left. A work that asks several times still has six hours of working time in all.
   - Questions that a work doesn't have to wait for behave as before.

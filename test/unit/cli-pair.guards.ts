@@ -15,6 +15,8 @@ export const TOKEN = "Zig1".repeat(11).slice(0, 43);
 const URL_LAN = "http://192.0.2.10:18301";
 export const PAYLOAD = `zigmini://enroll?v=1&u=${encodeURIComponent(URL_LAN)}&t=${TOKEN}&g=${"a".repeat(32)}&n=${encodeURIComponent("지그")}`;
 const EXPIRES = "2026-10-15T12:10:00.000Z";
+const URL_TLS = "https://192.0.2.10:18302";
+const PAYLOAD_2 = `zigmini://enroll?v=2&u=${encodeURIComponent(URL_TLS)}&f=${"p".repeat(43)}&t=${TOKEN}&g=${"a".repeat(32)}&n=Zig`;
 
 type Res = { status: number; json(): Promise<unknown> };
 export type Recorded = { url: string; init: RequestInit };
@@ -64,6 +66,20 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(text, `폰 등록 QR (10분 안에 한 번만 쓸 수 있음)\n${m.qrAnsi(qrcode, PAYLOAD)}접속 주소: ${URL_LAN}\n폰의 지그미니 앱에서 QR을 찍으세요. 만료되면 \`zigmini pair\`로 새 QR을 만듭니다.\n`);
 		ok(!text.includes(TOKEN) && !text.includes("zigmini://"));
 		ok(m.enrollmentText(qrcode, enrollment, T0 + 540_001).startsWith("폰 등록 QR (1분 안에"));
+	} },
+	{ name: "next to a version 2 QR code the terminal says what an older app answers, and next to version 1 it does not", run: async (m) => {
+		const minted = await m.mintEnrollment(fakeFetch(() => json(200, { token: TOKEN, expiresAt: EXPIRES, payload: PAYLOAD_2 })), 18300);
+		deepStrictEqual(minted, { payload: PAYLOAD_2, expiresAt: T0 + 600_000, url: URL_TLS });
+		// The quoted sentences are what the older app shows (android AppStrings.kt, app.notEnrollQr).
+		const quoted = { en: "This is not a Zigmini device enrollment QR code.", ko: "지그미니 기기 등록 QR이 아닙니다." };
+		for (const lang of ["en", "ko"] as const) {
+			ok(m.enrollmentText(qrcode, minted, T0, lang).includes(quoted[lang]), lang);
+			ok(!m.enrollmentText(qrcode, { payload: PAYLOAD, expiresAt: T0, url: URL_LAN }, T0, lang).includes(quoted[lang]), lang);
+		}
+	} },
+	{ name: "an encrypted port that is closed is reported with the gateway's own reason", run: async (m) => {
+		const refused = m.mintEnrollment(fakeFetch(() => json(503, { error: "encrypted_port_unavailable", message: "port 8702 is in use" })), 18300);
+		await rejects(refused, (error: unknown) => error instanceof m.PairError && error.reason === "encrypted_port_unavailable" && m.pairFailureLine(error, "en").endsWith(": port 8702 is in use"));
 	} },
 	{ name: "minting posts createdBy cli to the web port and maps every failure to a PairError reason", run: async (m) => {
 		const calls: Recorded[] = [];
@@ -121,6 +137,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/pair.ts", anchor: "export function qrAnsi(" },
 	{ file: "src/cli/pair.ts", anchor: "export function minutesLeft(" },
 	{ file: "src/cli/pair.ts", anchor: "export function enrollmentText(" },
+	{ file: "src/cli/pair.ts", anchor: "function failureReason(" },
 	{ file: "src/cli/pair.ts", anchor: "export function pairFailureLine(" },
 	{ file: "src/cli/pair.ts", anchor: "export async function enrollmentQr(" },
 	{ file: "src/cli/pair.ts", anchor: "export async function pairCommand(" },

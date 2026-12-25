@@ -1,5 +1,6 @@
 import { localRequest } from "../local-request.ts";
 import type { QRCodeFactory } from "../../web/vendor/qrcode.js";
+import { RELEASE_PROBLEMS, type ReleaseProblem } from "../app-download.ts";
 import { type Language, message } from "./messages.ts";
 
 /**
@@ -17,10 +18,11 @@ export const PAIR_ERRORS = {
 	apk_unavailable: message("ko", "apkUnavailable"),
 } as const;
 export const APK_INSTALL_HINT = message("ko", "apkPermission");
-export type PairErrorReason = keyof typeof PAIR_ERRORS | `http_${number}`;
+export type PairErrorReason = keyof typeof PAIR_ERRORS | ReleaseProblem | "encrypted_port_unavailable" | `http_${number}`;
 
 export class PairError extends Error {
-	constructor(readonly reason: PairErrorReason) {
+	/** `detail`: the gateway's own words, for a reason only it knows. */
+	constructor(readonly reason: PairErrorReason, readonly detail?: string) {
 		super(reason);
 	}
 }
@@ -52,8 +54,9 @@ export async function mintEnrollment(fetchFn: FetchLike, webPort: number): Promi
 	} catch {
 		throw new PairError("gateway_down");
 	}
-	const body = (await res.json().catch(() => null)) as { payload?: unknown; expiresAt?: unknown; error?: unknown } | null;
+	const body = (await res.json().catch(() => null)) as { payload?: unknown; expiresAt?: unknown; error?: unknown; message?: unknown } | null;
 	if (res.status === 503 && body?.error === "access_url_unknown") throw new PairError("access_url_unknown");
+	if (res.status === 503 && body?.error === "encrypted_port_unavailable") throw new PairError("encrypted_port_unavailable", String(body.message));
 	if (res.status !== 200) throw new PairError(`http_${res.status}`);
 	if (typeof body?.payload !== "string" || typeof body.expiresAt !== "string") throw new PairError("bad_response");
 	const expiresAt = Date.parse(body.expiresAt);
@@ -80,18 +83,23 @@ export function minutesLeft(expiresAt: number, now: number): number {
 	return Math.max(0, Math.ceil((expiresAt - now) / 60_000));
 }
 
-/** The terminal text: caption, QR and the address. It never contains the token or the payload. */
+/** The terminal text: caption, QR and the address. It never contains the token or the payload. An older app cannot read version 2. */
 export function enrollmentText(qrcode: QRCodeFactory, enrollment: Enrollment, now: number, lang: Language = "ko"): string {
-	return message(lang, "enrollmentText", { minutes: minutesLeft(enrollment.expiresAt, now), qr: qrAnsi(qrcode, enrollment.payload), url: enrollment.url });
+	const text = message(lang, "enrollmentText", { minutes: minutesLeft(enrollment.expiresAt, now), qr: qrAnsi(qrcode, enrollment.payload), url: enrollment.url });
+	return new URL(enrollment.payload).searchParams.get("v") === "2" ? text + message(lang, "olderApp") : text;
 }
 
 function failureReason(error: unknown, lang: Language): string {
+	if (error instanceof PairError && error.detail !== undefined) return error.detail;
 	const reason = error instanceof PairError ? error.reason : error instanceof Error ? error.message : String(error);
 	switch (reason) {
 		case "gateway_down": return message(lang, "gatewayDown");
 		case "access_url_unknown": return message(lang, "accessGuidance");
 		case "bad_response": return message(lang, "badResponse");
 		case "apk_unavailable": return message(lang, "apkUnavailable");
+		case "apk_release_missing":
+		case "apk_release_differs":
+		case "apk_release_unreachable": return message(lang, RELEASE_PROBLEMS[reason]);
 		default: return message(lang, "gatewayResponse", { reason });
 	}
 }
@@ -120,9 +128,10 @@ export async function mintApkLink(fetchFn: FetchLike, webPort: number): Promise<
 	}
 	const body = (await res.json().catch(() => null)) as { url?: unknown; expiresAt?: unknown; versionName?: unknown; error?: unknown } | null;
 	if (res.status === 503 && body?.error === "access_url_unknown") throw new PairError("access_url_unknown");
+	if (res.status === 503 && typeof body?.error === "string" && Object.hasOwn(RELEASE_PROBLEMS, body.error)) throw new PairError(body.error as ReleaseProblem);
 	if (res.status === 404 && body?.error === "apk_unavailable") throw new PairError("apk_unavailable");
 	if (res.status !== 200) throw new PairError(`http_${res.status}`);
-	if (typeof body?.url !== "string" || !/^https?:\/\/[^\s/]+\/app\/zigmini\.apk\?t=\S+$/.test(body.url)) throw new PairError("bad_response");
+	if (typeof body?.url !== "string" || !/^(?:https?:\/\/[^\s/]+\/app\/zigmini\.apk\?t=\S+|https:\/\/github\.com\/[^\s/]+\/[^\s/]+\/releases\/download\/[^\s/]+\/zigmini\.apk)$/.test(body.url)) throw new PairError("bad_response");
 	if (typeof body.expiresAt !== "string" || typeof body.versionName !== "string") throw new PairError("bad_response");
 	const expiresAt = Date.parse(body.expiresAt);
 	if (!Number.isFinite(expiresAt)) throw new PairError("bad_response");
