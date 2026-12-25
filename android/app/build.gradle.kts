@@ -69,6 +69,8 @@ android {
             isIncludeAndroidResources = true
             all {
                 it.maxHeapSize = "1g"
+                // One process for every test class only grows; from an empty build folder it passed the container's memory limit (build.sh).
+                it.forkEvery = 65
                 it.systemProperty("robolectric.graphicsMode", "NATIVE")
                 // Mutation runs are local only (./android/build.sh mutation), never part of the regular test run or CI.
                 if (project.hasProperty("zgwMutation")) it.filter.includeTestsMatching("*MutationTest") else it.exclude("**/*MutationTest*")
