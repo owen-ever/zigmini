@@ -58,3 +58,35 @@ TREE_CHECK result clean
 (skip) an old session whose store closed after the raise names the schema in its thread tools and still runs turns
 (skip) an update that fails after the new engine raised the store goes back to an old engine that works
 (skip) packaged beta7 live-old/schema10 update preserves real registered state and completes
+
+===== After a3fee238a: which commit each part of the full run passed on
+
+contract tests: 938e25643 (the run above)
+unit tests: a3fee238a (the run below)
+
+Between the two commits only test/unit/cli-doctor.guards.ts, CHANGELOG.md, docs/patch-notes-next.md and evidence of this work changed.
+No contract test reads them: the guard file is not among the 475 files the contract tests reach by import, no path in those files names
+the two documents, and the two contract tests that read evidence read files of other works, which did not change.
+The types and the mutants of the guard file passed on a3fee238a before (doctor-guards.txt).
+
+Command: env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test --clean-env --limit 60 -- bun scripts/tree-check.ts bun scripts/test-split.ts unit
+Exit code 0: 8535 pass, 0 fail, 0 skip.
+
+TREE_CHECK before rows=0
+TEST_SPLIT contract engine <user cache>/zgw-contract-engine/5.1.188-c06c5db10b2b765c/omo/0.0.1-beta/node_modules/.bin/omo
+TEST_SPLIT document reader exit=0
+Ran 8429 tests across 473 files. [425.81s]
+TEST_SPLIT shared files=473 exit=0
+Ran 8 tests across 1 file. [3.43s]
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+Ran 35 tests across 1 file. [10.42s]
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+Ran 12 tests across 1 file. [776.00ms]
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+Ran 30 tests across 1 file. [42.01s]
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+Ran 21 tests across 1 file. [53.87s]
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT parked files=0 left out of this run; run them with: bun run test:parked
+TEST_SPLIT result shared=473 alone=5 failed=none
+TREE_CHECK result clean
