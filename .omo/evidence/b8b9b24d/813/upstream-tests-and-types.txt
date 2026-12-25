@@ -1,0 +1,52 @@
+Upstream tests moved-path-*.test.ts, regressions/*moved-path*.test.ts and 9445-network-path-rule.test.ts (25 files, vitest of the checkout)
+
+== unmodified checkout
+Test Files  3 failed | 22 passed (25)
+Tests  9 failed | 254 passed | 10 skipped (275)
+== with every patch of series.json and text-is-no-path
+Test Files  3 failed | 22 passed (25)
+Tests  9 failed | 254 passed | 10 skipped (275)
+
+Fail in both:
+  FAIL  test/suite/moved-path-guard-fifo.test.ts > moved-path-guard with a FIFO named as a breadcrumb (#2898) > the asynchronous probe returns at once and leaves the threadpool free
+  FAIL  test/suite/moved-path-guard-fifo.test.ts > moved-path-guard with a FIFO named as a breadcrumb (#2898) > the synchronous resolver returns at once
+  FAIL  test/suite/moved-path-worker-open.test.ts > an old-path open never starts a second writer on a session open under its new path
+  FAIL  test/suite/moved-path-worker-open.test.ts > an open naming a quarantined session is refused until its worker really exits, then reopens it (senpi#6452)
+  FAIL  test/suite/moved-path-worker-open.test.ts > worker files a new session opened with an old cwd under the moved cwd
+  FAIL  test/suite/moved-path-worker-open.test.ts > worker host answers a missing moved session file with the registry's open_failed text
+  FAIL  test/suite/moved-path-worker-open.test.ts > worker open_session with an old sessionPath and cwd opens the new ones
+  FAIL  test/suite/moved-path-worker-open.test.ts > worker refuses an old session path whose moved file is missing
+
+Fails only on the unmodified engine:
+  FAIL  test/suite/moved-path-guard-failures.test.ts > moved-path-guard and paths it cannot evaluate (#2898, #9424) > runs a command and a third-party tool carrying a long base64 literal (ENAMETOOLONG)
+
+Fails only with the patches:
+  FAIL  test/suite/regressions/9424-moved-path-guard-long-names.test.ts > moved-path-guard and names no file can have (#9424) > refuses a path that is too long as a whole
+
+== type check: tsgo --noEmit -p tsconfig.json (whole repository, tests and scripts included)
+unmodified checkout: 1 error, in packages/coding-agent/test/tool-execution-invalid-renderer.test.ts
+with the patches: 56 errors, 0 of them in packages/*/src, 0 in a moved-path file
+files with errors:
+  2 packages/coding-agent/scripts/rpc-inbound-samples.ts
+  1 packages/coding-agent/test/characterization/rpc-method-surface-corpus.ts
+  2 packages/coding-agent/test/compaction/openai-remote-compaction-routing.test.ts
+  2 packages/coding-agent/test/compaction/openai-remote-compaction.test.ts
+  1 packages/coding-agent/test/compaction/summarization-provider-failure-recovery.test.ts
+  2 packages/coding-agent/test/compaction/summarization-tooluse-retry.test.ts
+  1 packages/coding-agent/test/egress/wire.test.ts
+  4 packages/coding-agent/test/rpc/method-class-table.test.ts
+  1 packages/coding-agent/test/suite/regressions/3853-persistent-monitor.test.ts
+  1 packages/coding-agent/test/suite/regressions/4272-unknown-admission.test.ts
+  1 packages/coding-agent/test/suite/regressions/4711-terminal-deferred-context.test.ts
+  1 packages/coding-agent/test/suite/regressions/543-remote-compaction-runtime-provider.test.ts
+  1 packages/coding-agent/test/suite/regressions/6536-early-limit-reset-session-hold.test.ts
+  12 packages/coding-agent/test/suite/regressions/issue-2378-codex-remote-compaction-routing.test.ts
+  3 packages/coding-agent/test/suite/regressions/issue-2434-remote-compaction-budget.test.ts
+  4 packages/coding-agent/test/suite/regressions/issue-2920-ask-user-words-remote-compaction.test.ts
+  13 packages/coding-agent/test/suite/regressions/issue-296-openai-codex-remote-compaction.test.ts
+  1 packages/coding-agent/test/suite/terminal-durable-fire-budget.test.ts
+  1 packages/coding-agent/test/suite/terminal-monitor-notify-harness.ts
+  1 packages/coding-agent/test/suite/terminal-monitor-wake-fit.test.ts
+  1 packages/coding-agent/test/tool-execution-invalid-renderer.test.ts
+
+== bun 1.5.0 fmt --check and lint on the 4 changed files: exit 0 and 0

@@ -94,6 +94,7 @@
     { "repo": "senpi", "name": "ended-work-hold" },
     { "repo": "senpi", "name": "claude-login-renewal" },
     { "repo": "senpi", "name": "saved-token-renewal" },
-    { "repo": "senpi", "name": "oauth-error-copies" }
+    { "repo": "senpi", "name": "oauth-error-copies" },
+    { "repo": "senpi", "name": "text-is-no-path" }
   ]
 }

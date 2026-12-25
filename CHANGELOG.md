@@ -4,6 +4,11 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fix (bug 813, work b8b9b24d): long text in a tool call doesn't make the engine refuse the call anymore. Why: the engine checks every path a call names, because the OmO desktop app may have moved its data folders. It also takes the text between two apostrophes for a path. A long instruction with "don't" and "it's" in it was then one path, longer than the system allows (1,024 bytes on macOS). The lookup failed, and the sub task didn't start: "Could not check whether ... is in a folder that moved: the lookup failed with ENAMETOOLONG. Nothing was run."
+  - A path that's too long to look up is now judged by the part that can be looked up. A NUL character ends a path, as it does for the system.
+  - The check still does its job. A path in a folder that moved is refused with its new location, also when it's too long. So is a path the engine really can't check, such as one in a folder you've locked.
+  - The bug is in the original engine (OMO 5.1.188). The fix is the engine patch `text-is-no-path`; it works once the engine file is built with it. You don't have to do anything when you update.
+  - The notes also list bug 816, found on the way and not fixed yet: a path in a folder that another user has locked still makes the engine refuse the call.
 - Docs (bugs 810 to 813, work f4429d19): the notes list four new bugs that were found while bug 809 was being fixed. In three of them a card ends before you've answered it. No change for users yet.
   - Bug 810: an update that has to cut a step after ten minutes also drops the question that was waiting beside it.
   - Bug 811: a question that comes back after an update or a restart is cancelled after about 30 minutes.
