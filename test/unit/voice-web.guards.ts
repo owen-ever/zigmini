@@ -14,26 +14,23 @@ const storage = (values: Record<string, string>) => ({ getItem: (key: string) =>
 const COMMANDS = ["tts on", "tts off", "wake on", "wake off", "clap on", "clap off", "voice on", "voice off", "옵션", "read", "기기"].map((name) => ({ name }));
 
 export const GUARDS: readonly Guard<Modules>[] = [
-	{ name: "only-enabled-false-turns-voice-off", run: (m) => {
+	{ name: "a-boolean-says-on-or-off", run: (m) => {
 		strictEqual(m.voiceEnabledFrom({ enabled: false }), false);
 		strictEqual(m.voiceEnabledFrom({ enabled: true }), true);
-		strictEqual(m.voiceEnabledFrom({}), true);
-		strictEqual(m.voiceEnabledFrom({ enabled: "false" }), true);
+		strictEqual(m.voiceEnabledFrom({}), null);
+		strictEqual(m.voiceEnabledFrom({ enabled: "false" }), null);
 	} },
-	{ name: "non-object-bodies-keep-voice-on", run: (m) => {
-		strictEqual(m.voiceEnabledFrom(null), true);
-		strictEqual(m.voiceEnabledFrom(undefined), true);
-		strictEqual(m.voiceEnabledFrom("off"), true);
-		strictEqual(m.voiceEnabledFrom(0), true);
+	{ name: "non-object-bodies-say-nothing", run: (m) => {
+		for (const body of [null, undefined, "off", 0]) strictEqual(m.voiceEnabledFrom(body), null);
 	} },
 	{ name: "ok-read-applies-the-body", run: async (m) => {
 		strictEqual(await m.fetchVoiceEnabled(response(true, { enabled: false })), false);
 		strictEqual(await m.fetchVoiceEnabled(response(true, { enabled: true })), true);
 	} },
-	{ name: "failed-read-keeps-voice-on", run: async (m) => {
-		strictEqual(await m.fetchVoiceEnabled(response(false, { enabled: false })), true);
-		strictEqual(await m.fetchVoiceEnabled(async () => { throw new TypeError("Failed to fetch"); }), true);
-		strictEqual(await m.fetchVoiceEnabled(async () => ({ ok: true, json: async () => { throw new SyntaxError("bad json"); } })), true);
+	{ name: "failed-read-says-nothing", run: async (m) => {
+		strictEqual(await m.fetchVoiceEnabled(response(false, { enabled: true })), null);
+		strictEqual(await m.fetchVoiceEnabled(async () => { throw new TypeError("Failed to fetch"); }), null);
+		strictEqual(await m.fetchVoiceEnabled(async () => ({ ok: true, json: async () => { throw new SyntaxError("bad json"); } })), null);
 	} },
 	{ name: "read-asks-the-setting-path-uncached", run: async (m) => {
 		const calls: unknown[][] = [];

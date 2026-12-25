@@ -25,19 +25,18 @@ onLanguageChange(() => {
 export const TTS_KEY = "zgw.tts.enabled";
 export const CLAP_KEY = "zgw.clap.enabled";
 
-/** The setting in a GET/PUT body or a voice.updated payload. Only `enabled: false` turns voice off; any other shape keeps it on. */
+/** The setting in a GET/PUT body or a voice.updated payload; null when the body doesn't say it. */
 export function voiceEnabledFrom(body) {
-	return !(body !== null && typeof body === "object" && body.enabled === false);
+	return typeof body?.enabled === "boolean" ? body.enabled : null;
 }
 
-/** Reads the setting. A failed or missing read (an older gateway, a network error) keeps voice on. */
+/** Reads the setting. A failed read is null, not on: on makes the page ask for the microphone (bug 815). */
 export async function fetchVoiceEnabled(fetchFn) {
 	try {
 		const res = await fetchFn(VOICE_SETTING_PATH, { cache: "no-store" });
-		if (!res.ok) return true;
-		return voiceEnabledFrom(await res.json());
+		return res.ok ? voiceEnabledFrom(await res.json()) : null;
 	} catch {
-		return true;
+		return null;
 	}
 }
 

@@ -676,7 +676,7 @@ Voice features work only while the header button reads **Voice on**.
 - Wake word: when on, it waits for "Hey Zig". What you say next fills the input box and is sent after a few seconds. The send button counts down. Press Esc or edit the input to cancel the auto send. Saying "cancel" or "stop" works too. If you say only "Hey Zig", "Speak now" shows and it takes what you say next.
 - "Hey hey hey": stops the running work and waits for your next words.
 - "귀 닫아" (close your ears): say "Hey Zig, 귀 닫아", or type "귀 닫아" or `/closeears` in the input box and send it, to turn wake word listening off.
-- Clap detection: when on, two claps turn wake word listening on or off. It's on from the start, so the browser may ask you to allow the microphone. If you don't want it, click **Clap detection on** to turn it off.
+- Clap detection: when on, two claps turn wake word listening on or off. While voice is on, it's on from the start, so the browser may ask you to allow the microphone. While voice is off, the page doesn't ask for it. If you don't want clap detection, click **Clap detection on** to turn it off.
 
 ### 2.10 Viewing the manual
 

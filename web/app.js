@@ -172,8 +172,8 @@ const state = {
 const agentState = { list: [], loaded: false, writes: 0, locked: false };
 // Listeners of "지금 적용" requests that wait for their rotation and the new session's agent.applied (agent-ux todo 21).
 const applyWaits = new Set();
-// Work activity the gateway reports per conversation (snapshot + activity.updated). It drives the avatar only;
-// state.running stays the sole input of #interrupt, and history pages never write here.
+// Work activity the gateway reports per conversation (snapshot + activity.updated). It drives the engine line and the agent
+// group; state.running stays the sole input of #interrupt, and history pages never write here.
 const activity = createActivity();
 const turnStats = createTurnStats();
 const HISTORY_PAGE = 100;
@@ -194,11 +194,6 @@ function out(node) {
 
 function renderInterrupt() {
 	$("interrupt").hidden = !state.running.has(state.current);
-}
-
-function renderActivity() {
-	$("head-avatar").classList.toggle("busy", isBusy(activity, state.current));
-	renderOmo();
 }
 
 // The profile nickname names the user's messages, the profile and the 작업 상태 user card; double-click the profile to edit.
@@ -1707,7 +1702,7 @@ function selectConversation(requested, resume = false) {
 	renderConversations();
 	renderAgentProfile();
 	renderInterrupt();
-	renderActivity();
+	renderOmo();
 	renderSessionTransition();
 	if (canResume) {
 		sendHistory({ conv: id, after: hist.newest });
@@ -1884,7 +1879,7 @@ function onServerEvent(e, generation, statusGeneration) {
 			return;
 		case "activity.updated":
 			if (applyActivityEvent(activity, generation, e.conv, e.data)) {
-				if (e.conv === state.current) renderActivity();
+				if (e.conv === state.current) renderOmo();
 				renderAgentGroup();
 			}
 			return;
@@ -2042,7 +2037,8 @@ function onServerEvent(e, generation, statusGeneration) {
 }
 
 // Improvement 71: the gateway's voice setting. Off hides and stops the voice features; the block after clap applies it.
-const voice = { enabled: true, busy: false, reads: 0, install: null };
+// `enabled` starts as on, so the buttons don't jump; `known` says that the gateway has told the setting (bug 815).
+const voice = { enabled: true, known: false, busy: false, reads: 0, install: null };
 const tts = {
 	enabled: localStorage.getItem(TTS_KEY) === "1",
 	queue: Promise.resolve(),
@@ -2413,8 +2409,7 @@ function connect() {
 		historyRequests.length = 0;
 		connState = "connected";
 		renderConn();
-		$("head-avatar").classList.add("live");
-		renderActivity();
+		renderOmo();
 		inbox.online = true;
 		void securityInbox.connect();
 		void allowedValues.connect();
@@ -2450,8 +2445,7 @@ function connect() {
 		outbox.disconnect();
 		documents.disconnect();
 		renderConn();
-		$("head-avatar").classList.remove("live");
-		renderActivity();
+		renderOmo();
 		state.sessionTransitions.clear();
 		// A forced change's frames are live only: one missed while disconnected would leave its status line up for good.
 		state.sessionForces.clear();
@@ -3626,7 +3620,7 @@ renderClapToggle();
 const micAvailable = Boolean(navigator.mediaDevices?.getUserMedia);
 if (!micAvailable) els.app.classList.add("no-mic");
 
-/** The boot auto-start, run again when voice turns on: the user's stored choice and a mic. */
+/** Starts clap detection once the gateway has said that voice is on: the user's stored choice and a mic. */
 function autoStartClap() {
 	if (!restorePlan(localStorage, micAvailable).clap) return;
 	startClap()
@@ -3637,7 +3631,6 @@ function autoStartClap() {
 		})
 		.catch((err) => systemLine(t("voice.clapEnableFailed", { error: err instanceof Error ? err.message : err }), true));
 }
-autoStartClap();
 
 // ---- Improvement 71: the gateway's voice setting (one on/off for the STT, TTS and mlx-serve servers) ----
 const voiceButton = $("toggle-voice");
@@ -3649,13 +3642,20 @@ function renderVoiceToggle() {
 	voiceButton.classList.toggle("on", view.pressed);
 }
 
-/** Off: the four controls disappear, anything running stops, the stored choices stay. On: the boot logic restores them. */
+/** Off: the four controls disappear, anything running stops, the stored choices stay. On: they are restored. Null (not read) changes nothing. */
 async function applyVoiceSetting(enabled) {
+	if (enabled === null) return;
 	const changed = voice.enabled !== enabled;
+	const first = !voice.known;
+	voice.known = true;
 	voice.enabled = enabled;
 	els.app.classList.toggle(VOICE_OFF_CLASS, !enabled);
 	renderVoiceToggle();
-	if (!changed) return;
+	if (!changed) {
+		// Voice is on from the start of the page. Clap detection the user has already started by hand keeps its microphone.
+		if (first && !clap.ctx) autoStartClap();
+		return;
+	}
 	renderSlashMenu();
 	if (enabled) {
 		tts.enabled = restorePlan(localStorage, micAvailable).tts;
