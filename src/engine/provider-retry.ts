@@ -38,11 +38,12 @@ export function sameProviderRetry(left: ProviderRetry, right: ProviderRetry): bo
 	return left.runId === right.runId && left.humanInputRevision === right.humanInputRevision && left.retryAtMs === right.retryAtMs;
 }
 
-export function idleProviderRetry(state: unknown): ProviderRetry | null {
+/** `holds`: whether an open dialog of the session keeps the retry back; by default every one does. */
+export function idleProviderRetry(state: unknown, holds: (dialog: unknown) => boolean = () => true): ProviderRetry | null {
 	if (!record(state) || state.isStreaming !== false || state.isCompacting !== false ||
 		state.isBashRunning !== false || state.pendingMessageCount !== 0 || state.paused === true ||
 		(state.pendingQuestions !== undefined && (!Array.isArray(state.pendingQuestions) || state.pendingQuestions.length !== 0)) ||
-		(state.pendingDialogs !== undefined && (!Array.isArray(state.pendingDialogs) || state.pendingDialogs.length !== 0))) return null;
+		(state.pendingDialogs !== undefined && (!Array.isArray(state.pendingDialogs) || state.pendingDialogs.some((dialog) => holds(dialog))))) return null;
 	return providerRetry(state.lifecycle);
 }
 

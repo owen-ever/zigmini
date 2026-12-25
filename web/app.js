@@ -1040,6 +1040,8 @@ function cardStatus(decision, p, busy, review) {
 		if (decision.reason === "user_cancelled") return t("decision.userCancelled");
 		if (decision.reason === "user_dismissed") return t("decision.userDismissed");
 		if (decision.reason === "git_guard_expired") return t("decision.gitGuardExpired");
+		if (decision.reason === "git_guard_ended") return t("decision.gitGuardEnded");
+		if (decision.reason === "git_guard_unsent") return t("decision.gitGuardUnsent");
 		return t(decision.supersededBy ? "decision.superseded" : "decision.closed");
 	}
 	if (!inbox.online) return t("decision.offline.answer");

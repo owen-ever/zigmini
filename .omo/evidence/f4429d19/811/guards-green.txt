@@ -1,0 +1,33 @@
+bun test ./test/engine-source/question-idle-sweep.test.ts
+
+bun test v1.4.2 (744846f84)
+
+test/engine-source/question-idle-sweep.test.ts:
+(pass) engine source question-idle-sweep: a waiting required question keeps its session past the idle window, and the window counts from the settlement [56.76ms]
+(pass) engine source question-idle-sweep: memory pressure halves the window, but does not take a waiting question [5.43ms]
+(pass) engine source question-idle-sweep: a session whose client went away stays while its question waits, and goes at the first sweep after the settlement [4.72ms]
+(pass) engine source question-idle-sweep: a drain still parks a session that the sweep kept, and records its question as interrupted first [6.05ms]
+(pass) engine source question-idle-sweep: a real session that was asked again waits without a run: the sweep keeps it, a handoff parks it, the next engine asks again, and the answer lets it go [69.22ms]
+(pass) engine source question-idle-sweep: a session without a question goes after the window, not before [5.32ms]
+(pass) engine source question-idle-sweep: a session without a question goes after half the window under memory pressure [4.98ms]
+(pass) engine source question-idle-sweep: a detached session without a question goes after the grace, not before [4.81ms]
+(pass) engine source question-idle-sweep: an optional question, a settled one and one of another session do not keep a session [15.02ms]
+(pass) engine source question-idle-sweep: a busy session stays and its window starts again once it is idle [5.57ms]
+(pass) engine source question-idle-sweep: a session in a worker of its own, which has no runtime here, stays while it is busy and goes when it is idle [0.03ms]
+(pass) engine source question-idle-sweep: the patch changes only the idle sweep [0.02ms]
+(pass) engine source question-idle-sweep, engine without the patch fails: a waiting required question keeps its session past the idle window, and the window counts from the settlement [16.91ms]
+(pass) engine source question-idle-sweep, engine without the patch fails: memory pressure halves the window, but does not take a waiting question [5.75ms]
+(pass) engine source question-idle-sweep, engine without the patch fails: a session whose client went away stays while its question waits, and goes at the first sweep after the settlement [4.80ms]
+(pass) engine source question-idle-sweep, engine without the patch fails: a drain still parks a session that the sweep kept, and records its question as interrupted first [4.49ms]
+(pass) engine source question-idle-sweep, engine without the patch fails: a real session that was asked again waits without a run: the sweep keeps it, a handoff parks it, the next engine asks again, and the answer lets it go [44.10ms]
+(pass) engine source question-idle-sweep, engine without the patch also holds: a session without a question goes after the window, not before [6.29ms]
+(pass) engine source question-idle-sweep, engine without the patch also holds: a session without a question goes after half the window under memory pressure [5.96ms]
+(pass) engine source question-idle-sweep, engine without the patch also holds: a detached session without a question goes after the grace, not before [11.15ms]
+(pass) engine source question-idle-sweep, engine without the patch also holds: an optional question, a settled one and one of another session do not keep a session [26.07ms]
+(pass) engine source question-idle-sweep, engine without the patch also holds: a busy session stays and its window starts again once it is idle [5.04ms]
+(pass) engine source question-idle-sweep, engine without the patch also holds: a session in a worker of its own, which has no runtime here, stays while it is busy and goes when it is idle [0.01ms]
+
+ 23 pass
+ 0 fail
+ 5 expect() calls
+Ran 23 tests across 1 file. [1.82s]

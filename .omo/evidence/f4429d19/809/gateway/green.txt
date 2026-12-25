@@ -1,0 +1,15 @@
+question-max-runtime.contract.test.ts on the new engine file (sha256 47db5ff7...), 2026-12-26 00:22 KST. red.txt has the same test on the file before.
+
+$ bun host/heavy-slot.ts run test --clean-env -- bun test ./test/contract/question-max-runtime.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/question-max-runtime.contract.test.ts:
+QUESTION_PAST_LIMIT {"status":"pending","bindingState":"live","reason":null,"allowedActions":["answer"],"deadlineStops":[],"questionResult":null}
+(pass) a required work question that waited past turn_max_runtime_ms still takes its answer, and the same turn goes on with it [21221.52ms]
+(pass) the limit still stops a turn that works on after its question was answered [20783.06ms]
+
+ 2 pass
+ 0 fail
+ 27 expect() calls
+Ran 2 tests across 1 file. [47.88s]
+CONTRACT809_EXIT 0

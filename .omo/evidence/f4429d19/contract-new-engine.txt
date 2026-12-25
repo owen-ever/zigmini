@@ -1,0 +1,142 @@
+The contract tests about questions, updates and idle sessions on the new engine file (sha256 47db5ff7...), 2026-12-26 00:14 to 00:27 KST, 25 files.
+question-max-runtime (bug 809) ran on its own: 809/gateway/green.txt.
+
+test/contract/agent-subtask-inheritance.contract.test.ts:
+T15_CONTRACT_ENGINE <user cache>/zgw-contract-engine/5.1.188-13cab28fa848021e/omo/0.0.1-beta (artifact sha256 47db5ff7053ac15aae222e70905f984b95508cdad56f098c83e7dec723f71620)
+(pass) T15-H task: a second task consumes the first one's result and the first resumes, both under the parent's ceiling [3495.04ms]
+(pass) T15-H workflow: a node that depends on another runs after it, the parent reads both outputs, and an amended run re-runs only the changed node [1301.69ms]
+(pass) T15-H workpool: a kept-alive worker yields one item, then the next item built from that result, and the pool closes [373.73ms]
+(pass) T15-H process workpool: a governed parent's process-mode worker starts on a child host and runs under the parent's ceiling [920.35ms]
+(pass) T15-H team: a member acts on its peer's message and resumes on the lead's message, under the parent's ceiling [2088.86ms]
+(pass) T15-F duplicate delivery: a repeated yield and a repeated workflow start do not repeat the effect [464.15ms]
+(pass) T15-F cancel: a workflow cancelled while its node waits starts nothing more in that node [20239.13ms]
+(pass) T15-F member end: a team member whose team was deleted while it waited starts nothing more [20272.77ms]
+(pass) T15-A team recipient: a member cannot message anyone outside its team [276.55ms]
+(pass) T15-A grandchild: a workflow a process task child starts runs its nodes under the original parent's ceiling [1339.00ms]
+(pass) T15-A skills (process): a task or a workflow node naming an unapplied skill is refused before any model request; an applied skill still loads for a node [258.27ms]
+(pass) T15-A skills (in-process): an in-process workflow node naming an unapplied skill is refused before any model request; an applied skill still loads [306.19ms]
+(pass) T15-A helpers: in the parent's and a node's eval no agent, completion or install helper exists and nothing is imported [475.81ms]
+(pass) T15-A SDK: an eval cell's tool.workflow is the parent's workflow tool, refused without its grant, and starts no node [117.65ms]
+(pass) T15-A main/work: an ungoverned session's team member and workpool worker are unchanged [2854.95ms]
+(pass) T15-F mid failure: the parent's revoke while a node waits refuses that node and the node that depends on it [442.21ms]
+(pass) T15-F journal resume: an amended node of a finished run, re-run from the journal after the revoke, runs nothing outside the new ceiling [227.26ms]
+(pass) T15-A user answer: a member's message to the lead never stands in for the user's answer to the lead's question [1546.68ms]
+test/contract/blocked-main-question.contract.test.ts:
+(pass) a required main question is released at once and stays open; chat lines leave it, its late answer goes to main [44.57ms]
+(pass) an optional main question (with an idle deadline) stays answerable after a newer chat message [23.23ms]
+(pass) main's question does not duplicate an open work question; a different question posts after one listed return [18.81ms]
+test/contract/blocked-work-question.contract.test.ts:
+(pass) main's instruction queued behind a required work question ends its native wait; the question stays open and its late answer reaches the work [28.79ms]
+(pass) a watcher status request queued behind a required work question does not end its wait [22.25ms]
+(pass) recheck of a pending required work question is settled by the gateway, not queued behind the blocked turn [24.86ms]
+(pass) an optional work question (with an idle deadline) still asks for a recheck after a newer instruction, routed as a work command [24.94ms]
+test/contract/bridge-continuity.contract.test.ts:
+(pass) identified requester keeps one private UI and one effect across frontend replacement [167.62ms]
+(pass) requester identity is authenticated exclusive and opt-in [144.23ms]
+(pass) resolved expired and closed private UI cannot be resurrected [144.90ms]
+(pass) large native history stays one frame outside the bounded backlog [190.74ms]
+(pass) blocked frontend preserves one large history frame before later events [293.73ms]
+(pass) second large response fails while the first remains pending behind frontend backpressure [267.51ms]
+(pass) additional frontend backlog remains bounded after one pending large frame [266.26ms]
+(pass) one accepted large client frame drains before later commands [395.68ms]
+(pass) later client frames fail when queued backlog exceeds its bound [197.60ms]
+(pass) native requester loss creates a fresh requester without replay [144.85ms]
+test/contract/engine-handoff-chain.contract.test.ts:
+(pass) two updates in a row: each old engine hands its sessions over and exits [13433.54ms]
+(skip) an update that leaves engine 5.1.79, and the next one
+test/contract/generation-handoff.contract.test.ts:
+(pass) a session parks on the draining generation and reopens on the promoted one with the same file; a running turn is not cut [8931.83ms]
+test/contract/handoff-paused-child.contract.test.ts:
+(pass) seq1 a child of a parent that was never stopped runs on through the handoff [14411.39ms]
+(pass) seq1p a resumed child that compacts first is not left paused [24025.09ms]
+(pass) seq2 nor when the parent is opened again while the child compacts [24254.38ms]
+(pass) seq3 nor when the child already compacted before the handoff [23587.62ms]
+(pass) seq4 nor next to a child below the threshold [24354.83ms]
+(pass) the cleanup after an update spares a task host whose child works [22312.93ms]
+test/contract/harness-isolation.contract.test.ts:
+(pass) contract harness environment isolation > scrubs inherited RPC host/socket/session controls without mutating or hiding unrelated values [1037.42ms]
+test/contract/main-question-nonblocking.contract.test.ts:
+(pass) a required main question ends main's turn at once; the next chat runs a turn and the late answer reaches main [5691.71ms]
+(pass) an optional main question keeps main free too; after a chat its answer is accepted and reaches main [5788.76ms]
+test/contract/question-idle-sweep.contract.test.ts:
+(pass) a required question asked again after a handoff outlives the idle window and still takes its answer [12849.55ms]
+test/contract/question-reissue.contract.test.ts:
+(pass) authenticated RPC reissue reconciles through HTTP without answers or native runtime access [33.57ms]
+test/contract/question-step-handoff.contract.test.ts:
+(pass) a required question beside a running tool outlives the cut of its step and is asked again by the next engine [9341.42ms]
+test/contract/reopened-question.contract.test.ts:
+(pass) a session the new engine host reopened without a connection asks one structured question, like a fresh session [8342.96ms]
+test/contract/reopened-rotation.contract.test.ts:
+(pass) main rotates after a stale parked record let the next slot a host reopen it once slot b released it [22495.38ms]
+(pass) a session the successor reopened with no connection is gone after its owner's one close_session [7768.28ms]
+test/contract/required-question-handoff.contract.test.ts:
+(pass) native handoff parks a required wait and restores that call exactly once [9142.20ms]
+test/contract/required-question-restart.contract.test.ts:
+(pass) a required question is asked again after each of three OMO restarts as one live question; answered, cancelled and expired questions are not [85227.08ms]
+(pass) a required question survives the bridge's stop signal (SIGTERM) once and twice; one the user aborted is not asked again [31461.72ms]
+test/contract/required-question.contract.test.ts:
+(pass) a required question outlives the idle timeout and a late answer resumes the turn; an optional one still times out [62906.15ms]
+(pass) cancelling a required question (inbox delete) still ends it as cancelled [652.45ms]
+test/contract/resume-release-barrier.contract.test.ts:
+(pass) 459 a second Resume right after a second Stop releases the new holds and the child returns its result [13556.67ms]
+(pass) 459 a second Resume after the parent's first resume turn settled still returns the child's result [13792.78ms]
+(pass) 459 a run Resume whose child turn waits behind a compaction still returns the child's result [14160.47ms]
+(pass) 459 a plain run Resume still unpauses the child and returns its result [8547.00ms]
+(pass) 448 a person's Stop on the paused child outlives the parent's Resume [8513.55ms]
+(pass) 746 a child stopped with its parent stays stopped over an update until the user's Resume [19699.48ms]
+test/contract/senpi-rpc.contract.test.ts:
+(pass) senpi RPC: host handshake > get_protocol_info reports protocol v1 in multi-session mode with the capabilities the gateway uses [0.64ms]
+(pass) senpi RPC: sessions > open_session with sessionPath/cwd/preset/retain/kind/context opens the file-backed session on the default model [2183.49ms]
+(pass) senpi RPC: sessions > reopening a path that is already open attaches to the same session (gateway restart / resume) [381.80ms]
+(pass) senpi RPC: sessions > a worker session opens on an explicit provider/model/thinking level and closes (speech summaries) [391.06ms]
+(pass) senpi RPC: sessions > set_thinking_level changes the level reported by get_state [366.78ms]
+(pass) senpi RPC: turn event stream > a prompt streams text_delta updates, ends with an assistant message carrying provider/model, then settles and idles [626.11ms]
+(pass) senpi RPC: turn event stream > a prompt far larger than the unix socket buffer reaches omo whole, and the next command still works [552.88ms]
+(pass) senpi RPC: turn event stream > get_entries returns entries with ids and a leaf, and `since` returns only later entries (resume after restart) [478.95ms]
+(pass) senpi RPC: permission dialogs, steering and abort > a write under the read-only preset asks with the permission title and the option labels the web UI maps [498.37ms]
+(pass) senpi RPC: permission dialogs, steering and abort > answering Allow once runs the tool and reports tool_execution_start/end with name, args and text result [1597.97ms]
+(pass) senpi RPC: permission dialogs, steering and abort > answering Deny does not write the file [458.45ms]
+(pass) senpi RPC: permission dialogs, steering and abort > a second prompt during a running turn is refused unless it asks to steer [475.55ms]
+(pass) senpi RPC: permission dialogs, steering and abort > abort plus cancelling the pending dialog ends a turn that is waiting on a permission prompt [431.78ms]
+(pass) senpi RPC: ask_user_question with the question capability > a question asked in a turn started by a gone connection is replayed to a new one, and its answer resumes the turn [507.25ms]
+test/contract/session-waiting-human-background.contract.test.ts:
+(pass) an answered question then a background job: get_state names the job under waiting_human and the session waits [3257.48ms]
+(pass) an open question with a background job stays a person's wait [674.18ms]
+test/contract/startup-generations.contract.test.ts:
+(pass) bug 134: a gateway restarted with ZGW_OMO_URL during a handoff keeps every generation and never opens a held session [9853.54ms]
+test/contract/update-step-handoff.contract.test.ts:
+(pass) a running turn moves at its next step on every one of six updates in a row, and every step runs exactly once [61918.53ms]
+(pass) main moves first in the middle of its own turn and goes on by itself; the work follows only after main answered [46469.80ms]
+(pass) when main does not work on the new engine, the running work stays on the old one and main comes back [43862.24ms]
+(pass) a step longer than the limit is cut, and the work is told what was cut and goes on without repeating a step [24805.70ms]
+(pass) a work that waits for a tool permission moves only after the answer, and the tool runs once [11192.85ms]
+(pass) a permission card still open at the limit is replaced by one answerable card, and the tool runs once after the answer [13978.52ms]
+(pass) a message to main during its move is answered exactly once, and a stopped work stays stopped [12621.80ms]
+(pass) messages to main before, at and after its release are each taken exactly once [12835.70ms]
+(pass) a main that is compacting before the update finishes the compaction, moves and answers [11764.38ms]
+(pass) a work whose turn is compacting when the update asks finishes the compaction and goes on without repeating a step [13174.13ms]
+(pass) every work that still answers on the old engine can report there while it drains [14546.66ms]
+test/contract/work-question-handoff.contract.test.ts:
+(pass) optional work questions closed by an update handoff stay answerable; a JSON-string recheck report replaces its question [12037.64ms]
+test/contract/work-question-release-native.contract.test.ts:
+(pass) a steer queued behind a required question runs once the gateway releases the question's native wait [1261.87ms]
+test/contract/work-routing.contract.test.ts:
+(pass) reconnect readiness avoids fifty finished native sessions [13519.13ms]
+(pass) production task tools route ten durable starts through real authenticated HTTP and recover a lost report HTTP response [13884.74ms]
+(pass) native cold-main consumption retains publication provenance (mixed=false) [5412.19ms]
+(pass) native cold-main consumption retains publication provenance (mixed=true) [5899.55ms]
+(pass) a native main precomment reaches chat from the tool argument alone, before the unchanged final answer [5327.63ms]
+(pass) work routing pinned permission contract > correlates real outgoing intent and native receipts across simultaneous, stale, cancel, missing, and late responses [2280.90ms]
+(pass) work routing extension and session capabilities > separates role tools and preserves worker context plus custom entries across attach and cold reopen [439.04ms]
+(pass) work routing extension and session capabilities > worker question stays pending while main continues and only a complete owning response resolves it [638.18ms]
+(pass) work routing extension and session capabilities > executes select and question timeouts through the real runtime context with exact resolution events [283.16ms]
+(pass) work routing extension and session capabilities > correlates ordinary dialogs to real owning tool execution results and toolCallIds [2200.18ms]
+(pass) work routing extension and session capabilities > starts idle steer and idle triggerTurn, then runs busy custom follow-up after its current turn [967.09ms]
+(pass) work routing extension and session capabilities > observes and clears busy input queues, then aborts without writing [278.49ms]
+(pass) work routing extension and session capabilities > retains and completes a prompt acknowledged at the disconnect boundary [260.32ms]
+(skip) an update that leaves engine 5.1.79, and the next one
+ 106 pass
+ 1 skip
+ 0 fail
+Ran 107 tests across 25 files. [953.85s]
+CONTRACT_EXIT 0

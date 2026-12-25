@@ -1,0 +1,132 @@
+$ bun host/heavy-slot.ts run mutation --clean-env -- perl -e "alarm shift; exec @ARGV" "1800" sh "/private/tmp/b812-DnIf5B/mut-2.sh"
+헤비슬롯 대기: mutation 8번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 1/4, 정상, 예상 시작 01:33)
+헤비슬롯 대기: mutation 8번째 (사용 중 1/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+bun test v1.4.2 (744846f84)
+
+test/mutation/git-guard-turn-end.test.ts:
+MUTATION_SEED seed=1119972701 sample=20 candidates=79 excluded=0
+MUTATION_CONTROL ms=1732 limit=17320 base=10000
+MUTANT {"file":"src/decisions.ts","line":632,"operator":"logical-flip","before":"!(decision.status === \"submitted\" || (decision.status === \"needs_review\" && (decision.reason === \"receipt_unknown\" || markedGuardCard(decision))))) continue;","after":"!(decision.status === \"submitted\" || (decision.status === \"needs_review\" || (decision.reason === \"receipt_unknown\" || markedGuardCard(decision))))) continue;","killedBy":"a receipt after a lost link delivers a guard card, and leaves another dialog's card held for its lost owner as before: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/decisions.ts","line":725,"operator":"equality-flip","before":"return this.store.transitionDecision(ended.id, ended.revision, { status: \"closed\", reason: decision.submissionId === null ? \"git_guard_ended\" : \"git_guard_unsent\" });","after":"return this.store.transitionDecision(ended.id, ended.revision, { status: \"closed\", reason: decision.submissionId !== null ? \"git_guard_ended\" : \"git_guard_unsent\" });","killedBy":"a Stop of main ends the guard's wait and closes its card with the reason; other cards stay as before: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/hub.ts","line":4747,"operator":"logical-flip","before":"if (submissionId !== null && error instanceof OmoCommandError) this.decisions?.dialogAnswerRefused(owner, sourceRequestId, submissionId);","after":"if (submissionId !== null || error instanceof OmoCommandError) this.decisions?.dialogAnswerRefused(owner, sourceRequestId, submissionId);","killedBy":"an answer lost with the link goes again when the reconnect raises the guard's dialog, and only the guard's: the engine still waits"}
+MUTANT {"file":"src/decisions.ts","line":642,"operator":"logical-flip","before":"if (!decision || !unresolved(decision) || !markedGuardCard(decision) || decision.submissionId !== submissionId) return;","after":"if (!decision || !unresolved(decision) && !markedGuardCard(decision) || decision.submissionId !== submissionId) return;","killedBy":"an answer the engine refuses closes the guard card and says that it did not arrive; another dialog's card stays: Expected values to be strictly equal:"}
+MUTANT {"file":"src/decisions.ts","line":653,"operator":"negation-removal","before":"if (this.stopped || !unresolved(decision) || !markedGuardCard(decision) || decision.submissionId === null) return;","after":"if (this.stopped || unresolved(decision) || !markedGuardCard(decision) || decision.submissionId === null) return;","killedBy":"an answer lost with the link goes again when the reconnect raises the guard's dialog, and only the guard's: the engine's receipt"}
+MUTANT {"file":"src/decisions.ts","line":725,"operator":"literal-swap","before":"return this.store.transitionDecision(ended.id, ended.revision, { status: \"closed\", reason: decision.submissionId === null ? \"git_guard_ended\" : \"git_guard_unsent\" });","after":"return this.store.transitionDecision(ended.id, ended.revision, { status: \"pending\", reason: decision.submissionId === null ? \"git_guard_ended\" : \"git_guard_unsent\" });","killedBy":"a Stop of main ends the guard's wait and closes its card with the reason; other cards stay as before: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/hub.ts","line":4595,"operator":"logical-flip","before":"\"title\" in dialog && typeof dialog.title === \"string\" && takeGuardAllow(dialog.title).guard));","after":"\"title\" in dialog || typeof dialog.title === \"string\" && takeGuardAllow(dialog.title).guard));","killedBy":"an engine state with a dialog that is not the guard's offers no retry: Expected values to be strictly equal:"}
+MUTANT {"file":"src/hub.ts","line":4595,"operator":"logical-flip","before":"\"title\" in dialog && typeof dialog.title === \"string\" && takeGuardAllow(dialog.title).guard));","after":"\"title\" in dialog && typeof dialog.title === \"string\" || takeGuardAllow(dialog.title).guard));","killedBy":"an engine state with a dialog that is not the guard's offers no retry: Expected values to be strictly equal:"}
+MUTANT {"file":"src/decisions.ts","line":724,"operator":"literal-swap","before":"const ended = this.store.setDecisionBinding(decision.id, decision.revision, { state: \"closed\", reason: \"engine_wait_closed\" });","after":"const ended = this.store.setDecisionBinding(decision.id, decision.revision, { state: \"pending\", reason: \"engine_wait_closed\" });","killedBy":"a Stop of main ends the guard's wait and closes its card with the reason; other cards stay as before: CHECK constraint failed: binding_state IN ('live','expired','closed','unknown')"}
+MUTANT {"file":"src/hub.ts","line":4613,"operator":"logical-flip","before":"this.ownedOpenDecisions(\"main\").some(decision => decision.scope === this.conversationScope(\"main\") && !markedGuardCard(decision));","after":"this.ownedOpenDecisions(\"main\").some(decision => decision.scope === this.conversationScope(\"main\") || !markedGuardCard(decision));","killedBy":"an open guard card does not hold main's provider retry: the provider retry"}
+MUTANT {"file":"src/decisions.ts","line":632,"operator":"equality-flip","before":"!(decision.status === \"submitted\" || (decision.status === \"needs_review\" && (decision.reason === \"receipt_unknown\" || markedGuardCard(decision))))) continue;","after":"!(decision.status === \"submitted\" || (decision.status !== \"needs_review\" && (decision.reason === \"receipt_unknown\" || markedGuardCard(decision))))) continue;","killedBy":"an answer lost with the link goes again when the reconnect raises the guard's dialog, and only the guard's: the engine's receipt"}
+MUTANT {"file":"src/decisions.ts","line":653,"operator":"logical-flip","before":"if (this.stopped || !unresolved(decision) || !markedGuardCard(decision) || decision.submissionId === null) return;","after":"if (this.stopped && !unresolved(decision) || !markedGuardCard(decision) || decision.submissionId === null) return;","killedBy":"an answer lost with the link goes again when the reconnect raises the guard's dialog, and only the guard's: Expected values to be strictly equal:"}
+MUTANT {"file":"src/decisions.ts","line":643,"operator":"statement-deletion","before":"this.endGuardCard(decision);","after":"","killedBy":"an answer the engine refuses closes the guard card and says that it did not arrive; another dialog's card stays: the card's end"}
+MUTANT {"file":"src/decisions.ts","line":632,"operator":"logical-flip","before":"!(decision.status === \"submitted\" || (decision.status === \"needs_review\" && (decision.reason === \"receipt_unknown\" || markedGuardCard(decision))))) continue;","after":"!(decision.status === \"submitted\" && (decision.status === \"needs_review\" && (decision.reason === \"receipt_unknown\" || markedGuardCard(decision))))) continue;","killedBy":"main's guard card stays answerable after its turn and later turns, and the answer reaches the waiting guard once: the engine's receipt"}
+MUTANT {"file":"src/engine/provider-retry.ts","line":46,"operator":"logical-flip","before":"(state.pendingDialogs !== undefined && (!Array.isArray(state.pendingDialogs) || state.pendingDialogs.some((dialog) => holds(dialog))))) return null;","after":"(state.pendingDialogs !== undefined || (!Array.isArray(state.pendingDialogs) || state.pendingDialogs.some((dialog) => holds(dialog))))) return null;","killedBy":"an open guard card does not hold main's provider retry: the provider retry"}
+MUTANT {"file":"src/engine/provider-retry.ts","line":46,"operator":"equality-flip","before":"(state.pendingDialogs !== undefined && (!Array.isArray(state.pendingDialogs) || state.pendingDialogs.some((dialog) => holds(dialog))))) return null;","after":"(state.pendingDialogs === undefined && (!Array.isArray(state.pendingDialogs) || state.pendingDialogs.some((dialog) => holds(dialog))))) return null;","killedBy":"an engine state with a dialog that is not the guard's offers no retry: Expected values to be strictly equal:"}
+MUTANT {"file":"src/decisions.ts","line":725,"operator":"statement-deletion","before":"return this.store.transitionDecision(ended.id, ended.revision, { status: \"closed\", reason: decision.submissionId === null ? \"git_guard_ended\" : \"git_guard_unsent\" });","after":"","killedBy":"a Stop of main ends the guard's wait and closes its card with the reason; other cards stay as before: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/decisions.ts","line":699,"operator":"statement-deletion","before":"return this.refresh();","after":"","killedBy":"a Stop of main ends the guard's wait and closes its card with the reason; other cards stay as before: decision_conflict"}
+MUTANT {"file":"src/hub.ts","line":4594,"operator":"logical-flip","before":"return idleProviderRetry(state, (dialog) => !(typeof dialog === \"object\" && dialog !== null &&","after":"return idleProviderRetry(state, (dialog) => !(typeof dialog === \"object\" || dialog !== null &&","killedBy":"an engine state with a dialog that is not the guard's offers no retry: Expected values to be strictly equal:"}
+MUTANT {"file":"src/decisions.ts","line":697,"operator":"logical-flip","before":"if (by === \"cancelled\" && engineTold && markedGuardCard(decision) && decision.submissionId === null) {","after":"if (by === \"cancelled\" && engineTold || markedGuardCard(decision) && decision.submissionId === null) {","killedBy":"a turn end still cancels the permission and every other dialog of the turn, and their cards stay as before: permission"}
+MUTATION_RESULT seed=1119972701 killed=20/20 ms=39176
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/.omo/evidence/b8b9b24d/812/mutation/2026-12-25T144405.801Z-git-guard-turn-end-seed1119972701.json
+(pass) bug 812 guards kill a fresh seeded sample of mutants of the guard card after the turn [39403.96ms]
+
+ 1 pass
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [39.63s]
+STEP turn-end 3/4 exit=0
+bun test v1.4.2 (744846f84)
+
+test/mutation/git-guard-approval.test.ts:
+MUTATION_SEED seed=1119972701 sample=10 candidates=10 excluded=0
+MUTATION_CONTROL ms=5435 limit=60000 base=60000
+MUTANT {"file":"host/omo-bridge/git-guard.ts","line":168,"operator":"equality-flip","before":"if (target.entries.length === 0 || state.hasPass(target.key) || approvedForHook(target.key, ctx)) continue;","after":"if (target.entries.length !== 0 || state.hasPass(target.key) || approvedForHook(target.key, ctx)) continue;","killedBy":"main's approved commit reaches git without a second card, git's hook uses the approval up, and the next one asks again: Expected values to be strictly equal:"}
+MUTANT {"file":"host/omo-bridge/git-guard.ts","line":142,"operator":"logical-flip","before":"return isMain && sessionFile !== undefined && process.env[GUARD_ENV_STATE] === dirs.state && state.hasApproval(key, sessionFile);","after":"return isMain || sessionFile !== undefined && process.env[GUARD_ENV_STATE] === dirs.state && state.hasApproval(key, sessionFile);","killedBy":"main's approved commit reaches git without a second card, git's hook uses the approval up, and the next one asks again: Expected values to be strictly equal:"}
+MUTANT {"file":"src/security/git-guard.ts","line":210,"operator":"boolean-flip","before":"catch { return false; }","after":"catch { return true; }","killedBy":"main's approved commit reaches git without a second card, git's hook uses the approval up, and the next one asks again: Expected values to be strictly equal:"}
+MUTANT {"file":"host/omo-bridge/git-guard.ts","line":142,"operator":"logical-flip","before":"return isMain && sessionFile !== undefined && process.env[GUARD_ENV_STATE] === dirs.state && state.hasApproval(key, sessionFile);","after":"return isMain && sessionFile !== undefined && process.env[GUARD_ENV_STATE] === dirs.state || state.hasApproval(key, sessionFile);","killedBy":"main's approved commit reaches git without a second card, git's hook uses the approval up, and the next one asks again: Expected values to be strictly equal:"}
+MUTANT {"file":"host/omo-bridge/git-guard.ts","line":142,"operator":"equality-flip","before":"return isMain && sessionFile !== undefined && process.env[GUARD_ENV_STATE] === dirs.state && state.hasApproval(key, sessionFile);","after":"return isMain && sessionFile !== undefined && process.env[GUARD_ENV_STATE] !== dirs.state && state.hasApproval(key, sessionFile);","killedBy":"main's approved commit reaches git without a second card, git's hook uses the approval up, and the next one asks again: Expected values to be strictly equal:"}
+MUTANT {"file":"host/omo-bridge/git-guard.ts","line":168,"operator":"logical-flip","before":"if (target.entries.length === 0 || state.hasPass(target.key) || approvedForHook(target.key, ctx)) continue;","after":"if (target.entries.length === 0 && state.hasPass(target.key) || approvedForHook(target.key, ctx)) continue;","killedBy":"content that already passed, and a commit with nothing staged, reach git without a check as before: Expected values to be strictly equal:"}
+MUTANT {"file":"host/omo-bridge/git-guard.ts","line":142,"operator":"statement-deletion","before":"return isMain && sessionFile !== undefined && process.env[GUARD_ENV_STATE] === dirs.state && state.hasApproval(key, sessionFile);","after":"","killedBy":"main's approved commit reaches git without a second card, git's hook uses the approval up, and the next one asks again: Expected values to be strictly equal:"}
+MUTANT {"file":"host/omo-bridge/git-guard.ts","line":168,"operator":"logical-flip","before":"if (target.entries.length === 0 || state.hasPass(target.key) || approvedForHook(target.key, ctx)) continue;","after":"if (target.entries.length === 0 || state.hasPass(target.key) && approvedForHook(target.key, ctx)) continue;","killedBy":"main's approved commit reaches git without a second card, git's hook uses the approval up, and the next one asks again: Expected values to be strictly equal:"}
+MUTANT {"file":"host/omo-bridge/git-guard.ts","line":142,"operator":"logical-flip","before":"return isMain && sessionFile !== undefined && process.env[GUARD_ENV_STATE] === dirs.state && state.hasApproval(key, sessionFile);","after":"return isMain && sessionFile !== undefined || process.env[GUARD_ENV_STATE] === dirs.state && state.hasApproval(key, sessionFile);","killedBy":"main's approved commit reaches git without a second card, git's hook uses the approval up, and the next one asks again: Expected values to be strictly equal:"}
+MUTANT {"file":"host/omo-bridge/git-guard.ts","line":142,"operator":"equality-flip","before":"return isMain && sessionFile !== undefined && process.env[GUARD_ENV_STATE] === dirs.state && state.hasApproval(key, sessionFile);","after":"return isMain && sessionFile === undefined && process.env[GUARD_ENV_STATE] === dirs.state && state.hasApproval(key, sessionFile);","killedBy":"main's approved commit reaches git without a second card, git's hook uses the approval up, and the next one asks again: Expected values to be strictly equal:"}
+MUTATION_RESULT seed=1119972701 killed=10/10 ms=14938
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/.omo/evidence/b8b9b24d/812/mutation/2026-12-25T144420.966Z-git-guard-approval-seed1119972701.json
+(pass) bug 406 guards kill a fresh seeded sample of mutants of the approval check before a commit [14944.30ms]
+
+ 1 pass
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [15.08s]
+STEP approval all exit=0
+EXIT_CODE=0

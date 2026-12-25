@@ -226,6 +226,7 @@ Bun.serve({
 		const prefixes = [
 			"ZGW_TEST_WORK_START ", "ZGW_WORK_COMMAND ", "ZGW_TEST_MAIN_PING ",
 			"ZGW_DECISION_COMMAND ", "ZGW_TEST_INBOX_QUESTION ", "ZGW_TEST_INBOX_WRITE_HOLD ", "ZGW_TEST_PRECOMMENT ", "ZGW_TEST_TOOL ", "ZGW_TEST_STEPS ",
+			"ZGW_TEST_ASK_BESIDE ",
 		];
 		let markerIndex = -1;
 		let newestText = "";
@@ -334,6 +335,14 @@ Bun.serve({
 			routedStream = result
 				? chunk({ role: "assistant", content: `ZGW_TOOL_RESULT ${messageText(result)}` }, null) + chunk({}, "stop")
 				: toolStream([{ id: spec.id ?? "call_test_tool", name: spec.name, args: spec.args }]);
+		} else if (newestText.startsWith("ZGW_TEST_ASK_BESIDE ")) {
+			// Bug 810: a required question and a call of the named tool in one answer; every later request gets a plain answer.
+			routedStream = hasCurrentToolResult ? chunk({ role: "assistant", content: "ZGW_BESIDE_WENT_ON" }, null) + chunk({}, "stop")
+				: toolStream([
+					{ id: "call_beside_question", name: "ask_user_question", args: { waitForAnswer: true,
+						questions: [{ header: "DB", question: "Which database?", multiSelect: false, options: [{ label: "SQLite" }, { label: "Postgres" }] }] } },
+					{ id: "call_beside_tool", name: newestText.slice("ZGW_TEST_ASK_BESIDE ".length), args: {} },
+				]);
 		} else if (newestText.startsWith("ZGW_TEST_STEPS ")) {
 			routedStream = backgroundWork(messages.slice(markerIndex + 1), "steps", newestText.slice("ZGW_TEST_STEPS ".length), 0);
 		} else if (newestText.startsWith("ZGW_TEST_MAIN_PING ")) {
@@ -363,6 +372,7 @@ Bun.serve({
 			}
 			const expiry = /^fixture:permission-expire:([A-Za-z0-9_-]+)$/.exec(command.payload.instructions ?? "")?.[1];
 			const askLater = /^fixture:ask-later:([A-Za-z0-9_-]+)$/.exec(command.payload.instructions ?? "")?.[1];
+			const askWait = /^fixture:ask-wait:([A-Za-z0-9_-]+)$/.exec(command.payload.instructions ?? "")?.[1];
 			const background = /^fixture:(background|watch|steps|command|paired|kill|kill-watch):(.+)$/.exec(command.payload.instructions ?? "");
 			const results = messages.slice(markerIndex + 1).filter((message) => message.role === "tool");
 			const done = (id: string) => results.some((message) => message.tool_call_id === id);
@@ -396,6 +406,22 @@ Bun.serve({
 					} }]);
 				} else {
 					routedStream = chunk({ role: "assistant", content: `ZGW_WORK_ASKED ${askLater}` }, null) + chunk({}, "stop");
+				}
+			} else if (askWait) {
+				// Bug 809: a required work question. The gate, when a test holds it, keeps the turn working after the answer.
+				const answer = results.find((message) => message.tool_call_id === callId("wq"));
+				if (!answer) {
+					routedStream = toolStream([{ id: callId("wq"), name: "ask_user_question", args: { waitForAnswer: true, questions: [
+						{ header: "Install", question: "Install the fixture?", multiSelect: false, options: [{ label: "Yes" }, { label: "No" }] },
+					] } }]);
+				} else if (!done(callId("wd"))) {
+					const gate = gates.get(askWait);
+					if (gate) { gate.count++; gate.entered.resolve(); await gate.released.promise; }
+					routedStream = toolStream([{ id: callId("wd"), name: "zgw_work_report", args: {
+						kind: "completed", scope: "work", command_seq: command.command_seq, summary: "Fixture result", details: { remaining: [] },
+					} }]);
+				} else {
+					routedStream = chunk({ role: "assistant", content: `ZGW_WORK_ANSWERED ${messageText(answer)}` }, null) + chunk({}, "stop");
 				}
 			} else if (expiry) {
 				const writeId = `ew_${command.command_id.replaceAll("-", "")}`;

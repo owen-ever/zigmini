@@ -1,0 +1,14 @@
+The same contract test on a scratch copy of the pinned engine whose bundle got the condition of the patch by hand (one place in
+multi-session-host). It shows that the test passes with the change; it is no proof of the built engine, which the parent still builds.
+
+bun test v1.4.2 (744846f84)
+
+test/contract/question-idle-sweep.contract.test.ts:
+required question asked again on the second generation
+idle window passed: the sweep parked the later session
+(pass) a required question asked again after a handoff outlives the idle window and still takes its answer [12690.92ms]
+
+ 1 pass
+ 0 fail
+ 8 expect() calls
+Ran 1 test across 1 file. [12.71s]

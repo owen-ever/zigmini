@@ -1,0 +1,31 @@
+bun test v1.4.2 (744846f84)
+
+test/contract/question-step-handoff.contract.test.ts:
+BESIDE_EVENTS [{"type":"extension_ui_request","method":"setStatus"},{"type":"extension_ui_request","method":"setWidget"},{"type":"extension_ui_request","method":"setStatus"},{"type":"extension_event"},{"type":"extension_event"},{"type":"extension_event"},{"type":"extension_ui_request","method":"setStatus"},{"type":"extension_ui_request","method":"setWidget"},{"type":"extension_ui_request","method":"setStatus"},{"type":"extension_ui_request","method":"setWidget"},{"type":"entry_appended"},{"type":"extension_ui_request","method":"setStatus"},{"type":"extension_ui_request","method":"setStatus"},{"type":"extension_event"},{"type":"extension_ui_request","method":"setStatus"},{"type":"extension_event"},{"type":"extension_event"},{"type":"extension_ui_request","method":"setStatus"},{"type":"entry_appended"},{"type":"extension_event"},{"type":"extension_ui_request","method":"setWidget"},{"type":"entry_appended"},{"type":"entry_appended"},{"type":"entry_appended"},{"type":"session_lifecycle"},{"type":"entry_appended"},{"type":"session_notice"},{"type":"entry_appended"},{"type":"entry_appended"},{"type":"session_lifecycle"},{"type":"entry_appended"},{"type":"entry_appended"},{"type":"session_lifecycle"},{"type":"session_resumed"},{"type":"entry_appended"},{"type":"entry_appended"},{"type":"session_lifecycle"},{"type":"entry_appended"},{"type":"entry_appended"},{"type":"session_opened"}]
+83 | 		expect(results.every((entry) => entry.message!.isError === true)).toBe(true);
+84 | 
+85 | 		const reopened = events.length;
+86 | 		const restored = await open();
+87 | 		expect(r.ownerOf(restored.sessionId)).toBe("b");
+88 | 		expect(restored.state.pendingQuestions, "the next engine asks the cut question again").toMatchObject([{ toolCallId: QUESTION, waitForAnswer: true }]);
+                                                                                              ^
+error: the next engine asks the cut question again
+
+- [
+-   {
+-     "toolCallId": "call_beside_question",
+-     "waitForAnswer": true,
+-   },
+- ]
++ []
+
+- Expected  - 6
++ Received  + 1
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-step-810/test/contract/question-step-handoff.contract.test.ts:88:90)
+(fail) a required question beside a running tool outlives the cut of its step and is asked again by the next engine [9129.18ms]
+
+ 0 pass
+ 1 fail
+ 6 expect() calls
+Ran 1 test across 1 file. [9.16s]

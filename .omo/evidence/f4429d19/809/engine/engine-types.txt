@@ -1,0 +1,109 @@
+All senpi patches of series.json apply on a fresh clone of the unmodified checkout ("applied up to end").
+Type check: tsgo --noEmit with the engine's tsconfig.json, include = packages/coding-agent/src and packages/coding-agent/test.
+Compared: the fully patched tree with the patch before this change, and the one with it.
+errors before=58 after=58, the two outputs are byte for byte the same.
+errors in packages/coding-agent/src: before=0 after=0; in 3227-turn-deadline-tracker.test.ts: 0
+The errors below come from other patches (upstream tests they do not follow) and from generated wasm files the checkout has not built.
+
+packages/agent/src/harness/utils/read-folders/tree-sitter/grammar-assets.ts(31,19): error TS2307: Cannot find module '../../../../../assets/tree-sitter/javascript.wasm' or its corresponding type declarations.
+packages/agent/src/harness/utils/read-folders/tree-sitter/grammar-assets.ts(34,9): error TS2307: Cannot find module '../../../../../assets/tree-sitter/web-tree-sitter.wasm' or its corresponding type declarations.
+packages/coding-agent/scripts/rpc-inbound-samples.ts(261,12): error TS2741: Property 'zgw_handoff_session' is missing in type '{ readonly drain_if_idle: { readonly type: "drain_if_idle"; readonly instanceId: "00000000-0000-7000-8000-000000000000"; }; readonly get_protocol_info: { readonly type: "get_protocol_info"; }; ... 143 more ...; readonly reset_stream: { ...; }; }' but required in type 'RpcInboundSampleTable'.
+packages/coding-agent/scripts/rpc-inbound-samples.ts(289,8): error TS2741: Property 'zgw_handoff_session' is missing in type '{ readonly drain_if_idle: { readonly type: "drain_if_idle"; readonly instanceId: "00000000-0000-7000-8000-000000000000"; }; readonly get_protocol_info: { readonly type: "get_protocol_info"; }; readonly open_session: { readonly type: "open_session"; }; ... 142 more ...; readonly reset_stream: { readonly type: "reset_...' but required in type 'Readonly<Record<"abort" | "abort_bash" | "abort_branch_summary" | "abort_compaction" | "abort_retry" | "account_order" | "account_pin" | "account_remove" | "account_reset" | "admit_external_message" | ... 136 more ... | "zgw_handoff_session", RpcInboundRecordOf<...>>>'.
+packages/coding-agent/test/characterization/rpc-method-surface-corpus.ts(25,14): error TS2741: Property 'zgw_handoff_session' is missing in type '{ get_recovery_page: string; release_recovery: string; cancel_attempt: string; reset_stream: string; get_protocol_info: string; open_session: string; close_session: string; release_session: string; unload_session: string; detach_connection: string; get_subscription_limits: string; ... 130 more ...; set_client_info: ...' but required in type '{ readonly abort: string; readonly abort_bash: string; readonly abort_branch_summary: string; readonly abort_compaction: string; readonly abort_retry: string; readonly account_order: string; ... 136 more ...; readonly zgw_handoff_session: string; }'.
+packages/coding-agent/test/compaction/openai-remote-compaction-routing.test.ts(188,20): error TS2339: Property 'details' does not exist on type 'OpenAiRemoteCompactionStatus'.
+  Property 'details' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/compaction/openai-remote-compaction-routing.test.ts(208,18): error TS2339: Property 'details' does not exist on type 'OpenAiRemoteCompactionStatus'.
+  Property 'details' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/compaction/openai-remote-compaction.test.ts(369,18): error TS2339: Property 'details' does not exist on type 'OpenAiRemoteCompactionStatus'.
+  Property 'details' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/compaction/openai-remote-compaction.test.ts(872,18): error TS2339: Property 'details' does not exist on type 'OpenAiRemoteCompactionStatus'.
+  Property 'details' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/compaction/summarization-provider-failure-recovery.test.ts(122,32): error TS2345: Argument of type '"auth"' is not assignable to parameter of type '"account_blocked" | "auth_expired" | "auth_missing" | "context_budget" | "empty" | "incomplete" | "invalid_model" | "model_unavailable" | "org_denied" | "provider" | "quota" | "refused" | "stale" | "timeout"'.
+packages/coding-agent/test/compaction/summarization-tooluse-retry.test.ts(165,6): error TS2345: Argument of type '"empty-summary"' is not assignable to parameter of type '"account_blocked" | "auth_expired" | "auth_missing" | "context_budget" | "empty" | "incomplete" | "invalid_model" | "model_unavailable" | "org_denied" | "provider" | "quota" | "refused" | "stale" | "timeout"'.
+packages/coding-agent/test/compaction/summarization-tooluse-retry.test.ts(175,32): error TS2345: Argument of type '"auth"' is not assignable to parameter of type '"account_blocked" | "auth_expired" | "auth_missing" | "context_budget" | "empty" | "incomplete" | "invalid_model" | "model_unavailable" | "org_denied" | "provider" | "quota" | "refused" | "stale" | "timeout"'.
+packages/coding-agent/test/egress/wire.test.ts(63,58): error TS2344: Type '"apiKey" | "cwd" | "env" | "fetch" | "headers" | "onPayload" | "onProviderStreamEvent" | "onResponse" | "onTransportActivity" | "signal" | "telemetryContext"' does not satisfy the constraint '"Expected: literal string: apiKey, Actual: literal string: protectedOriginal" | "Expected: literal string: cwd, Actual: literal string: protectedOriginal" | "Expected: literal string: env, Actual: literal string: protectedOriginal" | ... 7 more ... | "Expected: literal string: telemetryContext, Actual: literal strin...'.
+  Type '"apiKey"' is not assignable to type '"Expected: literal string: apiKey, Actual: literal string: protectedOriginal" | "Expected: literal string: cwd, Actual: literal string: protectedOriginal" | "Expected: literal string: env, Actual: literal string: protectedOriginal" | ... 7 more ... | "Expected: literal string: telemetryContext, Actual: literal strin...'.
+packages/coding-agent/test/rpc/method-class-table.test.ts(41,3): error TS2536: Type 'K' cannot be used to index type '{ readonly get_protocol_info: { readonly fields: readonly ["admissionId", "auth", "id", "observe", "type"]; }; readonly get_subscription_limits: { readonly fields: readonly ["admissionId", "id", "observe", "type"]; }; ... 76 more ...; readonly attach_session: { ...; }; }'.
+packages/coding-agent/test/rpc/method-class-table.test.ts(41,3): error TS2536: Type '"fields"' cannot be used to index type '{ readonly get_protocol_info: { readonly fields: readonly ["admissionId", "auth", "id", "observe", "type"]; }; readonly get_subscription_limits: { readonly fields: readonly ["admissionId", "id", "observe", "type"]; }; ... 76 more ...; readonly attach_session: { ...; }; }[K]'.
+packages/coding-agent/test/rpc/method-class-table.test.ts(41,3): error TS2536: Type 'number' cannot be used to index type '{ readonly get_protocol_info: { readonly fields: readonly ["admissionId", "auth", "id", "observe", "type"]; }; readonly get_subscription_limits: { readonly fields: readonly ["admissionId", "id", "observe", "type"]; }; ... 76 more ...; readonly attach_session: { ...; }; }[K]["fields"]'.
+packages/coding-agent/test/rpc/method-class-table.test.ts(48,7): error TS2322: Type 'true' is not assignable to type 'UnreviewedType'.
+packages/coding-agent/test/suite/regressions/3853-persistent-monitor.test.ts(25,39): error TS2741: Property 'pauseMonitors' is missing in type '{ sendMessage: (message: { customType: string; content: string; display: boolean; details?: unknown; }, options: { triggerTurn: boolean; deliverAs: "followUp" | "nextTurn" | "steer"; }) => void; getContext: () => ExtensionContext | undefined; getMode: () => "wake"; getSettings: () => { ...; }; scheduler: FakeSchedul...' but required in type 'MonitorNotifierDeps'.
+packages/coding-agent/test/suite/regressions/4272-unknown-admission.test.ts(68,67): error TS2344: Type '"abort" | "abort_bash" | "abort_branch_summary" | "abort_compaction" | "abort_retry" | "account_order" | "account_pin" | "account_remove" | "account_reset" | "admit_external_message" | ... 132 more ... | "zgw_handoff_session"' does not satisfy the constraint '"Expected: literal string: abort, Actual: never" | "Expected: literal string: abort_bash, Actual: never" | "Expected: literal string: abort_branch_summary, Actual: never" | ... 139 more ... | "Expected: literal string: zgw_handoff_session, Actual: never"'.
+  Type '"abort"' is not assignable to type '"Expected: literal string: abort, Actual: never" | "Expected: literal string: abort_bash, Actual: never" | "Expected: literal string: abort_branch_summary, Actual: never" | ... 139 more ... | "Expected: literal string: zgw_handoff_session, Actual: never"'.
+packages/coding-agent/test/suite/regressions/4711-terminal-deferred-context.test.ts(48,38): error TS2741: Property 'pauseMonitors' is missing in type '{ getContext: () => ExtensionContext; getMode: () => "wake"; sendMessage: Mock<Procedure>; getSettings: () => MonitorDeliverySettings; }' but required in type 'MonitorNotifierDeps'.
+packages/coding-agent/test/suite/regressions/543-remote-compaction-runtime-provider.test.ts(113,18): error TS2339: Property 'details' does not exist on type 'OpenAiRemoteCompactionStatus'.
+  Property 'details' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/suite/regressions/6536-early-limit-reset-session-hold.test.ts(106,51): error TS2345: Argument of type '{ codexPlanAllowed?: true; windows: readonly LimitWindow[]; plan?: string; extraUsage?: Pick<ExtraUsageState, "enabled">; reportedAt: Date; }' is not assignable to parameter of type 'PollReport'.
+  Type '{ codexPlanAllowed?: true; windows: readonly LimitWindow[]; plan?: string; extraUsage?: Pick<ExtraUsageState, "enabled">; reportedAt: Date; }' is not assignable to type 'UsageReading & { readonly extraUsage?: ExtraUsageState | undefined; readonly reportedAt: Date; }'.
+    Type '{ codexPlanAllowed?: true; windows: readonly LimitWindow[]; plan?: string; extraUsage?: Pick<ExtraUsageState, "enabled">; reportedAt: Date; }' is not assignable to type '{ readonly extraUsage?: ExtraUsageState | undefined; readonly reportedAt: Date; }'.
+      Types of property 'extraUsage' are incompatible.
+        Type 'Pick<ExtraUsageState, "enabled"> | undefined' is not assignable to type 'ExtraUsageState | undefined'.
+          Property 'since' is missing in type 'Pick<ExtraUsageState, "enabled">' but required in type 'ExtraUsageState'.
+packages/coding-agent/test/suite/regressions/issue-2378-codex-remote-compaction-routing.test.ts(207,18): error TS2339: Property 'details' does not exist on type 'OpenAiRemoteCompactionStatus'.
+  Property 'details' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/suite/regressions/issue-2378-codex-remote-compaction-routing.test.ts(226,17): error TS2339: Property 'details' does not exist on type 'OpenAiRemoteCompactionStatus'.
+  Property 'details' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/suite/regressions/issue-2378-codex-remote-compaction-routing.test.ts(227,68): error TS2339: Property 'details' does not exist on type 'OpenAiRemoteCompactionStatus'.
+  Property 'details' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/suite/regressions/issue-2378-codex-remote-compaction-routing.test.ts(228,17): error TS2339: Property 'details' does not exist on type 'OpenAiRemoteCompactionStatus'.
+  Property 'details' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/suite/regressions/issue-2378-codex-remote-compaction-routing.test.ts(237,21): error TS2339: Property 'summary' does not exist on type 'OpenAiRemoteCompactionStatus'.
+  Property 'summary' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/suite/regressions/issue-2378-codex-remote-compaction-routing.test.ts(238,30): error TS2339: Property 'firstKeptEntryId' does not exist on type 'OpenAiRemoteCompactionStatus'.
+  Property 'firstKeptEntryId' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/suite/regressions/issue-2378-codex-remote-compaction-routing.test.ts(239,26): error TS2339: Property 'tokensBefore' does not exist on type 'OpenAiRemoteCompactionStatus'.
+  Property 'tokensBefore' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/suite/regressions/issue-2378-codex-remote-compaction-routing.test.ts(240,21): error TS2339: Property 'details' does not exist on type 'OpenAiRemoteCompactionStatus'.
+  Property 'details' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/suite/regressions/issue-2378-codex-remote-compaction-routing.test.ts(250,65): error TS2339: Property 'summary' does not exist on type 'OpenAiRemoteCompactionStatus'.
+  Property 'summary' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/suite/regressions/issue-2378-codex-remote-compaction-routing.test.ts(269,18): error TS2339: Property 'details' does not exist on type 'OpenAiRemoteCompactionStatus'.
+  Property 'details' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/suite/regressions/issue-2378-codex-remote-compaction-routing.test.ts(336,17): error TS2339: Property 'details' does not exist on type 'OpenAiRemoteCompactionStatus'.
+  Property 'details' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/suite/regressions/issue-2378-codex-remote-compaction-routing.test.ts(340,17): error TS2339: Property 'details' does not exist on type 'OpenAiRemoteCompactionStatus'.
+  Property 'details' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/suite/regressions/issue-2434-remote-compaction-budget.test.ts(163,18): error TS2339: Property 'details' does not exist on type 'OpenAiRemoteCompactionStatus'.
+  Property 'details' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/suite/regressions/issue-2434-remote-compaction-budget.test.ts(164,18): error TS2339: Property 'tokensBefore' does not exist on type 'OpenAiRemoteCompactionStatus'.
+  Property 'tokensBefore' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/suite/regressions/issue-2434-remote-compaction-budget.test.ts(200,24): error TS2339: Property 'details' does not exist on type 'OpenAiRemoteCompactionStatus'.
+  Property 'details' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/suite/regressions/issue-2920-ask-user-words-remote-compaction.test.ts(158,20): error TS2339: Property 'summary' does not exist on type 'OpenAiRemoteCompactionStatus'.
+  Property 'summary' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/suite/regressions/issue-2920-ask-user-words-remote-compaction.test.ts(159,29): error TS2339: Property 'firstKeptEntryId' does not exist on type 'OpenAiRemoteCompactionStatus'.
+  Property 'firstKeptEntryId' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/suite/regressions/issue-2920-ask-user-words-remote-compaction.test.ts(160,25): error TS2339: Property 'tokensBefore' does not exist on type 'OpenAiRemoteCompactionStatus'.
+  Property 'tokensBefore' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/suite/regressions/issue-2920-ask-user-words-remote-compaction.test.ts(161,20): error TS2339: Property 'details' does not exist on type 'OpenAiRemoteCompactionStatus'.
+  Property 'details' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/suite/regressions/issue-296-openai-codex-remote-compaction.test.ts(190,20): error TS2339: Property 'summary' does not exist on type 'NonNullable<OpenAiRemoteCompactionStatus>'.
+  Property 'summary' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/suite/regressions/issue-296-openai-codex-remote-compaction.test.ts(191,29): error TS2339: Property 'firstKeptEntryId' does not exist on type 'NonNullable<OpenAiRemoteCompactionStatus>'.
+  Property 'firstKeptEntryId' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/suite/regressions/issue-296-openai-codex-remote-compaction.test.ts(192,25): error TS2339: Property 'tokensBefore' does not exist on type 'NonNullable<OpenAiRemoteCompactionStatus>'.
+  Property 'tokensBefore' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/suite/regressions/issue-296-openai-codex-remote-compaction.test.ts(193,20): error TS2339: Property 'details' does not exist on type 'NonNullable<OpenAiRemoteCompactionStatus>'.
+  Property 'details' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/suite/regressions/issue-296-openai-codex-remote-compaction.test.ts(253,17): error TS2339: Property 'details' does not exist on type 'OpenAiRemoteCompactionStatus'.
+  Property 'details' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/suite/regressions/issue-296-openai-codex-remote-compaction.test.ts(267,21): error TS2339: Property 'summary' does not exist on type 'OpenAiRemoteCompactionStatus'.
+  Property 'summary' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/suite/regressions/issue-296-openai-codex-remote-compaction.test.ts(268,30): error TS2339: Property 'firstKeptEntryId' does not exist on type 'OpenAiRemoteCompactionStatus'.
+  Property 'firstKeptEntryId' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/suite/regressions/issue-296-openai-codex-remote-compaction.test.ts(269,26): error TS2339: Property 'tokensBefore' does not exist on type 'OpenAiRemoteCompactionStatus'.
+  Property 'tokensBefore' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/suite/regressions/issue-296-openai-codex-remote-compaction.test.ts(270,21): error TS2339: Property 'details' does not exist on type 'OpenAiRemoteCompactionStatus'.
+  Property 'details' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/suite/regressions/issue-296-openai-codex-remote-compaction.test.ts(292,73): error TS2339: Property 'details' does not exist on type 'OpenAiRemoteCompactionStatus'.
+  Property 'details' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/suite/regressions/issue-296-openai-codex-remote-compaction.test.ts(355,50): error TS2339: Property 'details' does not exist on type 'OpenAiRemoteCompactionStatus'.
+  Property 'details' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/suite/regressions/issue-296-openai-codex-remote-compaction.test.ts(446,18): error TS2339: Property 'details' does not exist on type 'OpenAiRemoteCompactionStatus'.
+  Property 'details' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/suite/regressions/issue-296-openai-codex-remote-compaction.test.ts(447,33): error TS2339: Property 'details' does not exist on type 'OpenAiRemoteCompactionStatus'.
+  Property 'details' does not exist on type '{ status: "ineligible"; }'.
+packages/coding-agent/test/suite/terminal-durable-fire-budget.test.ts(166,33): error TS2741: Property 'pauseMonitors' is missing in type '{ sendMessage: (message: { customType: string; content: string; display: boolean; details?: unknown; }) => number; getContext: () => never; getMode: () => "wake"; getSettings: () => { coalesceWindowMs: number; ... 4 more ...; wakesPerHour: number; }; wakesPerHour: (id: string) => number | undefined; spillOverflow?: ...' but required in type 'MonitorNotifierDeps'.
+packages/coding-agent/test/suite/terminal-monitor-notify-harness.ts(83,39): error TS2741: Property 'pauseMonitors' is missing in type '{ sendMessage: (message: { customType: string; content: string; display: boolean; details?: unknown; }, options: { triggerTurn: boolean; deliverAs: "followUp" | "nextTurn" | "steer"; }) => number; getContext: () => never; getMode: () => "next-turn" | ... 1 more ... | "wake"; getSettings: () => { ...; }; scheduler: F...' but required in type 'MonitorNotifierDeps'.
+packages/coding-agent/test/suite/terminal-monitor-wake-fit.test.ts(36,39): error TS2741: Property 'pauseMonitors' is missing in type '{ sendMessage: (message: { customType: string; content: string; display: boolean; details?: unknown; }) => void; getContext: () => never; getMode: () => "wake"; getSettings: () => { coalesceWindowMs: number; rateLimitMs: number; maxLinesPerInjection: number; maxCharsPerInjection: number; wakeBudget: number; wakesPer...' but required in type 'MonitorNotifierDeps'.
+packages/coding-agent/test/tool-execution-invalid-renderer.test.ts(36,25): error TS7023: 'toString' implicitly has return type 'any' because it does not have a return type annotation and is referenced directly or indirectly in one of its return expressions.
