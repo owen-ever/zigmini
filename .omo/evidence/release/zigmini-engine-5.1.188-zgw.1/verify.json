@@ -1,0 +1,11 @@
+{
+  "package": "zigmini-engine",
+  "version": "5.1.188-zgw.1",
+  "createdAt": "2026-12-24T23:29:17.142Z",
+  "tarballSha256": "0d5b5b5e5bd627879368ad4640dcc446b48f0f2e07f5d01eeb43110184c6395c",
+  "registry": {
+    "state": "checked",
+    "tries": 1,
+    "problems": []
+  }
+}

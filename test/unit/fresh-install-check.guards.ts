@@ -1,12 +1,13 @@
-import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { deepStrictEqual, ok, rejects, strictEqual } from "node:assert/strict";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
-import type { CleanupState, Layout, StepResult } from "../../scripts/fresh-install-check.ts";
+import type { CleanupState, Layout, RunProgram, StepResult } from "../../scripts/fresh-install-check.ts";
 
 // Mutation guard tests for plan Todo 32 (scripts/fresh-install-check.ts). They take the module as a parameter so the
-// mutation run can execute them against a mutated copy of the script. They are pure: no process, port or launchd job.
+// mutation run can execute them against a mutated copy of the script. They are pure: no process, port or launchd job. Only the guards
+// of bug 789 start programs, each on a free port and in a folder of its own.
 
 export const ROOT = join(import.meta.dir, "..", "..");
 export const SCRIPT_FILE = "scripts/fresh-install-check.ts";
@@ -21,6 +22,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	"export function parseReleaseGateArgs", "export function parseBrokenVersions", "export function chooseBaseline", "export function promptAnswer",
 	"export function productionUpdaterPlist", "export function chooseServiceBun", "export function zigminiCommand",
 	"export function runProcessIds", "export function recordFiles", "export function removeRun",
+	"export async function bundleProgram", "export function startProgram", "export async function waitListening",
 ].map((anchor) => ({ file: SCRIPT_FILE, anchor }));
 
 const ID = "20261015141607";
@@ -36,6 +38,33 @@ function withRun(check: Modules["check"], body: (l: Layout, qa: string) => void)
 	try {
 		body(check.layout(ID, qa), qa);
 	} finally {
+		rmSync(qa, { recursive: true, force: true });
+	}
+}
+
+/** A port that nothing uses. The run's own ports may belong to a real check on this Mac. */
+export function freePort(): number {
+	const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response() });
+	const port = server.port!;
+	server.stop(true);
+	return port;
+}
+
+/** A run whose programs really start. They are ended before its folder goes. */
+async function withPrograms(check: Modules["check"], body: (l: Layout, start: (script: string, env?: Record<string, string>) => RunProgram) => Promise<void>): Promise<void> {
+	const qa = mkdtempSync(join(tmpdir(), "zgw-789-")), l = check.layout(ID, qa), started: RunProgram[] = [];
+	for (const dir of [l.home, l.work]) mkdirSync(dir, { recursive: true });
+	try {
+		await body(l, (script, env = {}) => {
+			const program = check.startProgram(l, script, env);
+			started.push(program);
+			return program;
+		});
+	} finally {
+		for (const { child } of started) {
+			child.kill("SIGKILL");
+			await child.exited;
+		}
 		rmSync(qa, { recursive: true, force: true });
 	}
 }
@@ -378,6 +407,48 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const cut = (from: string, to: string) => from === second ? writeFileSync(to, "who") : copyFileSync(from, to);
 		deepStrictEqual(check.removeRun(l, () => {}, cut), [`record_not_kept: ${second}`]);
 		deepStrictEqual([readFileSync(first, "utf8"), readFileSync(second, "utf8")], ["whole", "whole"]);
+	}) },
+	{ name: "bug-789-the-fake-model-and-the-sign-in-gate-listen-from-their-one-file-in-the-run-folder", run: ({ check }) => withPrograms(check, async (l, start) => {
+		const model = freePort(), gate = freePort();
+		for (const [file, port, env] of [
+			["fake-model.ts", model, { FAKE_MODEL_PORT: String(model) }],
+			["fake-oauth-provider.ts", gate, { FAKE_AUTH_PORT: String(gate), FAKE_AUTH_UPSTREAM: `http://127.0.0.1:${model}`, FAKE_AUTH_LOG: join(l.work, "fake-auth.jsonl") }],
+		] as const) {
+			const script = await check.bundleProgram(join(ROOT, "test/fixtures", file), l.work);
+			strictEqual(script, join(l.work, file));
+			await check.waitListening(start(script, env), port, file);
+		}
+	}) },
+	{ name: "bug-789-a-program-takes-the-files-it-imports-along-and-works-in-the-run-folder", run: ({ check }) => withPrograms(check, async (l, start) => {
+		const source = join(l.home, "source"), port = freePort();
+		put(join(source, "program.ts"), `import { port } from "./deep/port.ts";
+Bun.serve({ hostname: "127.0.0.1", port: port(), fetch: () => Response.json([process.cwd(), process.env.HOME, process.env.PATH]) });\n`);
+		put(join(source, "deep/port.ts"), "export const port = (): number => Number(process.env.PROGRAM_PORT);\n");
+		const script = await check.bundleProgram(join(source, "program.ts"), l.work);
+		rmSync(source, { recursive: true });
+		await check.waitListening(start(script, { PROGRAM_PORT: String(port) }), port, "program");
+		deepStrictEqual(await (await fetch(`http://127.0.0.1:${port}`)).json(), [realpathSync(l.work), l.home, check.SYSTEM_PATH]);
+		deepStrictEqual(readdirSync(l.work).sort(), ["program.ts", "program.ts.err"]);
+	}) },
+	// No limit here: a wait that doesn't notice the end of the program would never come back.
+	{ name: "bug-789-a-program-that-ends-before-it-listens-fails-at-once-with-its-exit-and-its-words", run: ({ check }) => withPrograms(check, async (l, start) => {
+		// 13 lines: the last 12 are kept.
+		put(join(l.work, "exits.ts"), "for (let line = 1; line <= 13; line++) console.error(`line ${line}`);\nprocess.exit(7);\n");
+		const words = Array.from({ length: 12 }, (_, index) => `line ${index + 2}`).join(" / ");
+		put(join(l.work, "killed.ts"), `process.kill(process.pid, "SIGKILL");\n`);
+		await rejects(check.waitListening(start(join(l.work, "exits.ts")), freePort(), "모델", Infinity), { message: `모델이 포트를 열기 전에 끝났습니다(종료 7): ${words}` });
+		await rejects(check.waitListening(start(join(l.work, "killed.ts")), freePort(), "모델", Infinity), { message: "모델이 포트를 열기 전에 끝났습니다(종료 SIGKILL): " });
+	}) },
+	{ name: "bug-789-a-program-that-lives-but-never-listens-fails-at-the-limit", run: ({ check }) => withPrograms(check, async (l, start) => {
+		put(join(l.work, "silent.ts"), "setInterval(() => {}, 1_000);\n");
+		const port = freePort();
+		// The program is ended after the first look. Without time left that look decides; with any time left a second one sees the end.
+		for (const [limit, message] of [[0, `모델이 ${port} 포트에서 응답하지 않습니다`], [1, "모델이 포트를 열기 전에 끝났습니다(종료 SIGKILL): "]] as const) {
+			const program = start(join(l.work, "silent.ts"));
+			const refused = rejects(check.waitListening(program, port, "모델", limit), { message });
+			program.child.kill("SIGKILL");
+			await refused;
+		}
 	}) },
 ];
 
