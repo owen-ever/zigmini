@@ -73,7 +73,7 @@ export function systemWindowsDeps(ctx: LaunchdContext): WindowsDeps {
 }
 
 /** Refuses to guess: a Mac process that asks for the Windows commands without Windows dependencies must not reach a real system. */
-async function windowsDeps(deps: Deps, ctx: LaunchdContext): Promise<WindowsDeps> {
+export async function windowsDeps(deps: Deps, ctx: LaunchdContext): Promise<WindowsDeps> {
 	if (deps.windows === undefined) throw new Error("windows_dependencies_missing");
 	return await deps.windows(ctx);
 }

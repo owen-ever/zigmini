@@ -27,7 +27,7 @@ const on = (operator: string, before = ""): Critical => [before === "" ? operato
 /** The mutants every run takes, whatever the seed. */
 const CRITICAL: readonly Critical[] = [
 	on("equality-flip", 'freshness !== "verified"'), on("equality-flip", "options.baselineFlag !=="), on("equality-flip", "env.ZGW_SECURITY_BASELINE_FILE !=="),
-	on("permission-change", "opened.mode"), on("exit-code-change", 'result.error === "empty"'),
+	on("permission-change", "entry.mode"), on("negation-removal", "privateFile(opened"), on("exit-code-change", 'result.error === "empty"'),
 	on("relational-flip", "input.revision > file.revision"), on("relational-flip", "clock.now() - started < budget()"),
 	on("negation-removal", "const offline = !connected"), on("equality-flip", 'throw new ScanError(error.code === "ENOENT"'),
 	on("statement-deletion", 'if (!(error instanceof Error) || !("code" in error)) throw error;'), on("logical-flip", '|| !("baselineId" in input)'),

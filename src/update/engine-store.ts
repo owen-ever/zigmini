@@ -541,10 +541,11 @@ export function underHome(userHome: string, path: string, platform: string = pro
  */
 export function windowsEngines(launchd: LaunchdDeps, ctx: LaunchdContext, config: () => Readonly<Record<string, string>>, log: (line: string) => void,
 	read: typeof openFiles = openFiles): Pick<EngineStoreDeps, "holders" | "stop" | "start"> {
+	// Loaded on Windows only, because src/supervisor/ imports src/cli/launchd.ts.
+	const commands = () => import("../supervisor/commands.ts");
 	/** The bridges the supervisor of this home knows. None is started for this: it would start the services too. */
 	const supervised = async () => {
-		if (launchd.windows === undefined) throw new Error("windows_dependencies_missing");
-		const win = await launchd.windows(ctx);
+		const win = await (await commands()).windowsDeps(launchd, ctx);
 		const record = win.control();
 		if (record === null || !win.alive(record.pid)) throw new Error("supervisor_not_running");
 		const { services } = await win.request(record, { action: "status" }) as { readonly services: readonly ServiceStatus[] };
@@ -587,8 +588,7 @@ export function windowsEngines(launchd: LaunchdDeps, ctx: LaunchdContext, config
 		},
 		start: async (record) => {
 			try {
-				// Loaded on Windows only, because src/supervisor/ imports src/cli/launchd.ts.
-				return await (await import("../supervisor/commands.ts")).startSlot(launchd, ctx, record, config());
+				return await (await commands()).startSlot(launchd, ctx, record, config());
 			} catch (error) {
 				return reasonOf(error);
 			}

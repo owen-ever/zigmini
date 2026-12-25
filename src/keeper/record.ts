@@ -29,7 +29,14 @@ export async function endKeepers(dir: string, system: Pick<SupervisorDeps, "aliv
 		const pid = Number(RECORD.exec(name)?.[1]);
 		if (!pid) continue;
 		const path = join(dir, name);
-		const started = readFileSync(path, "utf8");
+		let started: string;
+		try {
+			started = readFileSync(path, "utf8");
+		} catch (error) {
+			// The keeper ended by itself since the folder was read, and took its record along.
+			if ((error as NodeJS.ErrnoException).code === "ENOENT") continue;
+			throw error;
+		}
 		if (system.alive(pid) && await system.processStart(pid) === started) {
 			system.forceEnd(pid);
 			for (let waited = 0; system.alive(pid) && waited < KILL_WAIT_MS; waited += END_POLL_MS) await sleep(END_POLL_MS);

@@ -4916,6 +4916,7 @@
   - 업데이트의 되돌리기(`src/update/engine-store.ts`)는 맥의 `ps`, `lsof`, `launchctl`만 썼습니다. 윈도우에서는 감시 프로그램에 멈추기를 요청합니다. 저장소를 연 프로그램은 파일에 직접 묻습니다(`src/runtime/open-files.ts`). WMI와 Restart Manager는 SSH 접속에서 거절됩니다.
   - 배경 명령을 이어 주는 프로그램(`host/omo-bridge/command-keeper.ts`)을 엔진의 자식이 아니게 띄웁니다. 자식이면 윈도우가 엔진을 강제로 끝낼 때 명령도 함께 끝납니다.
   - 새 엔진은 묶음 자체가 우리 것이므로 `senpi.cmd`를 만드는 코드를 지웠습니다.
+  - 새로 바꾼 줄의 변이를 모두 돌렸고 모두 잡혔습니다. 살아남았던 세 개를 고쳤습니다. 하나는 실제 결함이었습니다. `zigmini stop` 도중에 배경 명령이 스스로 끝나면 멈추기가 오류로 끝날 수 있었습니다(`src/keeper/record.ts`). 기록은 `.omo/evidence/windows-700-435c5826/mutation-mac-20261225.json`입니다.
 - **2단계에서 찾아 고친 것(확인됨):**
   - 휴지통으로 옮긴다고 하고 영구 삭제함: 화면이 없는 세션에서 `VisualBasic`의 삭제 함수가 휴지통을 쓰지 않습니다. `SHFileOperationW`로 바꿨습니다(`src/housekeeping/trash.ts`).
   - SSH 접속이 끝나면 서비스도 꺼짐: 윈도우가 접속의 프로그램을 한 묶음으로 끝냅니다. 묶음 밖에서 띄웁니다(`src/supervisor/launch.ts`).

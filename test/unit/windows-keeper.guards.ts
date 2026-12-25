@@ -74,6 +74,24 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const done = await stop(m, { "41.keeper": "monday", "42.keeper": "monday" }, { 41: "monday", 42: "monday" }, 41);
 		deepStrictEqual([done.ended, done.left, done.files], [[42], [41], ["41.keeper"]]);
 	} },
+	{ name: "a keeper that ends by itself during a stop takes its record along, and the stop goes on", run: async (m) => {
+		const dir = mkdtempSync(join(tmpdir(), "zgw-keepers-"));
+		try {
+			for (const pid of [41, 42, 43]) writeFileSync(join(dir, `${pid}.keeper`), "monday");
+			const running = new Set([41, 42, 43]);
+			// The first one goes while it is ended, the second one before its record is read.
+			const [first, second] = readdirSync(dir).map((name) => Number.parseInt(name, 10)) as [number, number];
+			const gone = (pid: number) => { running.delete(pid); rmSync(join(dir, `${pid}.keeper`)); };
+			const done = await m.record.endKeepers(dir, { alive: (pid) => running.has(pid), processStart: async () => "monday", forceEnd: (pid) => {
+				if (pid !== first) return void running.delete(pid);
+				gone(first);
+				gone(second);
+			} });
+			deepStrictEqual([done.ended.length, done.ended.includes(second), done.left, readdirSync(dir)], [2, false, [], []]);
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	} },
 	{ name: "a stop leaves files that are no record, and a home that never had a keeper has nothing to end", run: async (m) => {
 		const done = await stop(m, { "ab.sock": "monday", "x41.keeper": "monday", "41.keeper.txt": "monday" }, { 41: "monday" });
 		deepStrictEqual([done.ended, done.forced, done.files], [[], [], ["41.keeper.txt", "ab.sock", "x41.keeper"]]);
