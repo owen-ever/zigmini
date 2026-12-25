@@ -1,0 +1,142 @@
+{
+  "target": "bug 791 the next try of a refused open (src/work.ts)",
+  "seed": 787380757,
+  "candidates": 12,
+  "excluded": {},
+  "ms": 13775,
+  "results": [
+    {
+      "id": "src/work.ts#statement-deletion#0#this.endRecheck(workId);",
+      "file": "src/work.ts",
+      "line": 1670,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.endRecheck(workId);",
+      "after": "",
+      "killedBy": "after a good read ended the wait, a new refusal is tried again after 30 seconds: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 312
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.rechecks.set(workId, timer);",
+      "file": "src/work.ts",
+      "line": 1613,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.rechecks.set(workId, timer);",
+      "after": "",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10037
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if (work && !TERMINAL_WORK.has(work.status)) void this.recover(workId, generation, Math.min(delayMs * 2, RECHECK_MAX_MS));",
+      "file": "src/work.ts",
+      "line": 1610,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (work && !TERMINAL_WORK.has(work.status)) void this.recover(workId, generation, Math.min(delayMs * 2, RECHECK_MAX_MS));",
+      "after": "\t\t\tif (work || !TERMINAL_WORK.has(work.status)) void this.recover(workId, generation, Math.min(delayMs * 2, RECHECK_MAX_MS));",
+      "killedBy": "an ended work is not tried again; reopened by a new command that is refused too, it is: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 234
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#if (this.refused.get(workId)?.retryable && !this.rechecks.has(workId)) this.recheck(workId, generation, RECHECK_FIRST_MS);",
+      "file": "src/work.ts",
+      "line": 1111,
+      "operator": "negation-removal",
+      "before": "\t\t\t\t\t\tif (this.refused.get(workId)?.retryable && !this.rechecks.has(workId)) this.recheck(workId, generation, RECHECK_FIRST_MS);",
+      "after": "\t\t\t\t\t\tif (this.refused.get(workId)?.retryable && this.rechecks.has(workId)) this.recheck(workId, generation, RECHECK_FIRST_MS);",
+      "killedBy": "host_memory_pressure: the session opens again, so both commands go once and in order without anything else happening: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 143
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.schedule(workId);",
+      "file": "src/work.ts",
+      "line": 1594,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.schedule(workId);",
+      "after": "",
+      "killedBy": "after a late refusal for good ended the wait, a new refusal that can pass is tried again after 30 seconds: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 265
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.rechecks.delete(workId);",
+      "file": "src/work.ts",
+      "line": 1608,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.rechecks.delete(workId);",
+      "after": "",
+      "killedBy": "an ended work is not tried again; reopened by a new command that is refused too, it is: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 237
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.refused.set(workId, { error: errorText(error), retryable: retryableRefusal(typed ? error.code : null, retryAfterMs), retryAfterMs: retryAfterMs ?? 0 });",
+      "file": "src/work.ts",
+      "line": 2016,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.refused.set(workId, { error: errorText(error), retryable: retryableRefusal(typed ? error.code : null, retryAfterMs), retryAfterMs: retryAfterMs ?? 0 });",
+      "after": "",
+      "killedBy": "host_memory_pressure: the session opens again, so both commands go once and in order without anything else happening: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 135
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if (this.refused.get(workId)?.retryable && !this.rechecks.has(workId)) this.recheck(workId, generation, RECHECK_FIRST_MS);",
+      "file": "src/work.ts",
+      "line": 1111,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\t\tif (this.refused.get(workId)?.retryable && !this.rechecks.has(workId)) this.recheck(workId, generation, RECHECK_FIRST_MS);",
+      "after": "\t\t\t\t\t\tif (this.refused.get(workId)?.retryable || !this.rechecks.has(workId)) this.recheck(workId, generation, RECHECK_FIRST_MS);",
+      "killedBy": "the delay doubles from 30 seconds to 10 minutes while the engine goes on refusing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 198
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.refuse(workId, error);",
+      "file": "src/work.ts",
+      "line": 1593,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.refuse(workId, error);",
+      "after": "",
+      "killedBy": "after a late refusal for good ended the wait, a new refusal that can pass is tried again after 30 seconds: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 272
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#if (work && !TERMINAL_WORK.has(work.status)) void this.recover(workId, generation, Math.min(delayMs * 2, RECHECK_MAX_MS));",
+      "file": "src/work.ts",
+      "line": 1610,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (work && !TERMINAL_WORK.has(work.status)) void this.recover(workId, generation, Math.min(delayMs * 2, RECHECK_MAX_MS));",
+      "after": "\t\t\tif (work && TERMINAL_WORK.has(work.status)) void this.recover(workId, generation, Math.min(delayMs * 2, RECHECK_MAX_MS));",
+      "killedBy": "host_memory_pressure: the session opens again, so both commands go once and in order without anything else happening: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 153
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.refused.delete(workId);",
+      "file": "src/work.ts",
+      "line": 1669,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.refused.delete(workId);",
+      "after": "",
+      "killedBy": "a try that opens the session but whose read is refused for now sends the commands once, and the next good read ends the refusal: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 329
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.rechecks.delete(workId);#copy2",
+      "file": "src/work.ts",
+      "line": 1618,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.rechecks.delete(workId);",
+      "after": "",
+      "killedBy": "after a good read ended the wait, a new refusal is tried again after 30 seconds: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 323
+    }
+  ],
+  "survivors": []
+}

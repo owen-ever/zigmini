@@ -1,0 +1,254 @@
+{
+  "target": "bug 794 answers a turn end judges (src/decisions.ts, src/work.ts, src/hub.ts, src/main.ts, src/store.ts)",
+  "seed": 228708196,
+  "candidates": 22,
+  "excluded": {},
+  "ms": 11304,
+  "results": [
+    {
+      "id": "src/work.ts#seq-when-judged#0#if (this.current(workId, binding)) this.options.onSettled?.(binding.owner, turnEndSeq);",
+      "file": "src/work.ts",
+      "line": 1878,
+      "operator": "seq-when-judged",
+      "before": "\t\t\t\tif (this.current(workId, binding)) this.options.onSettled?.(binding.owner, turnEndSeq);",
+      "after": "\t\t\t\tif (this.current(workId, binding)) this.options.onSettled?.(binding.owner, this.store.newestSeq());",
+      "killedBy": "work: an answer sent after the turn-end signal waits for its receipt and is delivered by it (question, select, confirm, input, editor, permission): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 293
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#return this.db.query<{ seq: number | null }, []>(\"SELECT MAX(seq) AS seq FROM events\").get()?.seq ?? 0;",
+      "file": "src/store.ts",
+      "line": 3350,
+      "operator": "statement-deletion",
+      "before": "\t\treturn this.db.query<{ seq: number | null }, []>(\"SELECT MAX(seq) AS seq FROM events\").get()?.seq ?? 0;",
+      "after": "",
+      "killedBy": "main: an answer sent before the turn ended goes into review when no receipt came (question): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 324
+    },
+    {
+      "id": "src/work.ts#no-seq#0#const turnEndSeq = this.store.newestSeq();",
+      "file": "src/work.ts",
+      "line": 1876,
+      "operator": "no-seq",
+      "before": "\t\t\tconst turnEndSeq = this.store.newestSeq();",
+      "after": "\t\t\tconst turnEndSeq = 0;",
+      "killedBy": "work: an answer sent before the turn ended goes into review when no receipt came (question, select, confirm, input, editor, permission): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 365
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#0#} else if (control && settledScope === operation.data.targetScope && this.store.decisionOperationReceived(operation)) {",
+      "file": "src/decisions.ts",
+      "line": 795,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\t} else if (control && settledScope === operation.data.targetScope && this.store.decisionOperationReceived(operation)) {",
+      "after": "\t\t\t\t\t} else if (control || settledScope === operation.data.targetScope && this.store.decisionOperationReceived(operation)) {",
+      "killedBy": "main: a recheck sent after the turn-end signal is judged by the next turn end, not by this one: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 466
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#0#} else if (now >= started + this.receiptMs ||",
+      "file": "src/decisions.ts",
+      "line": 797,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\t} else if (now >= started + this.receiptMs ||",
+      "after": "\t\t\t\t\t} else if (now >= started + this.receiptMs &&",
+      "killedBy": "main: an answer sent before the turn ended goes into review when no receipt came (question): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 301
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#.then(() => { if (this.store.getConversation(conv)?.threadId === settledPath) this.decisions?.settled(owner.scope, turnEndSeq); })",
+      "file": "src/hub.ts",
+      "line": 4546,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\t\t.then(() => { if (this.store.getConversation(conv)?.threadId === settledPath) this.decisions?.settled(owner.scope, turnEndSeq); })",
+      "after": "\t\t\t\t\t\t.then(() => { if (this.store.getConversation(conv)?.threadId !== settledPath) this.decisions?.settled(owner.scope, turnEndSeq); })",
+      "killedBy": "main: an answer sent after the turn-end signal waits for its receipt and is delivered by it (question): no judgement of the turn end",
+      "verdict": "killed",
+      "ms": 2230
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#1#(settledScope === decision.scope && decision.answerRoute === \"live_response\")) {",
+      "file": "src/decisions.ts",
+      "line": 798,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\t\t(settledScope === decision.scope && decision.answerRoute === \"live_response\")) {",
+      "after": "\t\t\t\t\t\t(settledScope === decision.scope && decision.answerRoute !== \"live_response\")) {",
+      "killedBy": "main: an answer sent before the turn ended goes into review when no receipt came (question): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 319
+    },
+    {
+      "id": "src/decisions.ts#literal-swap#0#(settledScope === decision.scope && decision.answerRoute === \"live_response\")) {",
+      "file": "src/decisions.ts",
+      "line": 798,
+      "operator": "literal-swap",
+      "before": "\t\t\t\t\t\t(settledScope === decision.scope && decision.answerRoute === \"live_response\")) {",
+      "after": "\t\t\t\t\t\t(settledScope === decision.scope && decision.answerRoute === \"follow_up_command\")) {",
+      "killedBy": "main: an answer sent before the turn ended goes into review when no receipt came (question): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 301
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#0#const settledScope = settled && (operation?.seq ?? 0) <= settled.seq ? settled.scope : undefined;",
+      "file": "src/decisions.ts",
+      "line": 786,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tconst settledScope = settled && (operation?.seq ?? 0) <= settled.seq ? settled.scope : undefined;",
+      "after": "\t\t\t\t\tconst settledScope = settled || (operation?.seq ?? 0) <= settled.seq ? settled.scope : undefined;",
+      "killedBy": "main: an answer sent after the turn-end signal waits for its receipt and is delivered by it (question): undefined is not an object (evaluating 'settled.seq')",
+      "verdict": "killed",
+      "ms": 245
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#0#(settledScope === decision.scope && decision.answerRoute === \"live_response\")) {",
+      "file": "src/decisions.ts",
+      "line": 798,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\t\t(settledScope === decision.scope && decision.answerRoute === \"live_response\")) {",
+      "after": "\t\t\t\t\t\t(settledScope === decision.scope || decision.answerRoute === \"live_response\")) {",
+      "killedBy": "main: an answer sent after the turn-end signal waits for its receipt and is delivered by it (question): rig: the answer went to the engine",
+      "verdict": "killed",
+      "ms": 214
+    },
+    {
+      "id": "src/store.ts#oldest-seq#0#return this.db.query<{ seq: number | null }, []>(\"SELECT MAX(seq) AS seq FROM events\").get()?.seq ?? 0;",
+      "file": "src/store.ts",
+      "line": 3350,
+      "operator": "oldest-seq",
+      "before": "\t\treturn this.db.query<{ seq: number | null }, []>(\"SELECT MAX(seq) AS seq FROM events\").get()?.seq ?? 0;",
+      "after": "\t\treturn this.db.query<{ seq: number | null }, []>(\"SELECT MIN(seq) AS seq FROM events\").get()?.seq ?? 0;",
+      "killedBy": "main: an answer sent before the turn ended goes into review when no receipt came (question): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 316
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#0#(settledScope === decision.scope && decision.answerRoute === \"live_response\")) {",
+      "file": "src/decisions.ts",
+      "line": 798,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\t\t(settledScope === decision.scope && decision.answerRoute === \"live_response\")) {",
+      "after": "\t\t\t\t\t\t(settledScope !== decision.scope && decision.answerRoute === \"live_response\")) {",
+      "killedBy": "main: an answer sent after the turn-end signal waits for its receipt and is delivered by it (question): rig: the answer went to the engine",
+      "verdict": "killed",
+      "ms": 233
+    },
+    {
+      "id": "src/decisions.ts#relational-flip#0#const settledScope = settled && (operation?.seq ?? 0) <= settled.seq ? settled.scope : undefined;",
+      "file": "src/decisions.ts",
+      "line": 786,
+      "operator": "relational-flip",
+      "before": "\t\t\t\t\tconst settledScope = settled && (operation?.seq ?? 0) <= settled.seq ? settled.scope : undefined;",
+      "after": "\t\t\t\t\tconst settledScope = settled && (operation?.seq ?? 0) < settled.seq ? settled.scope : undefined;",
+      "killedBy": "main: an answer sent before the turn ended goes into review when no receipt came (question): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 290
+    },
+    {
+      "id": "src/decisions.ts#statement-deletion#0#this.review(decision.id, \"recheck_incomplete\");",
+      "file": "src/decisions.ts",
+      "line": 796,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\t\t\tthis.review(decision.id, \"recheck_incomplete\");",
+      "after": "",
+      "killedBy": "main: a recheck sent after the turn-end signal is judged by the next turn end, not by this one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 511
+    },
+    {
+      "id": "src/decisions.ts#statement-deletion#0#this.refresh({ scope, seq });",
+      "file": "src/decisions.ts",
+      "line": 743,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.refresh({ scope, seq });",
+      "after": "",
+      "killedBy": "main: an answer sent before the turn ended goes into review when no receipt came (question): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 306
+    },
+    {
+      "id": "src/hub.ts#no-seq#0#const turnEndSeq = this.store.newestSeq();",
+      "file": "src/hub.ts",
+      "line": 4522,
+      "operator": "no-seq",
+      "before": "\t\t\t\tconst turnEndSeq = this.store.newestSeq();",
+      "after": "\t\t\t\tconst turnEndSeq = 0;",
+      "killedBy": "main: an answer sent before the turn ended goes into review when no receipt came (question): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 289
+    },
+    {
+      "id": "src/main.ts#seq-when-judged-main#0#decisions.settled(owner.scope, seq);",
+      "file": "src/main.ts",
+      "line": 557,
+      "operator": "seq-when-judged-main",
+      "before": "\t\tdecisions.settled(owner.scope, seq);",
+      "after": "\t\tdecisions.settled(owner.scope, store.newestSeq());",
+      "killedBy": "work: an answer sent after the turn-end signal waits for its receipt and is delivered by it (question, select, confirm, input, editor, permission): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 276
+    },
+    {
+      "id": "src/decisions.ts#statement-deletion#0#this.review(decision.id, control ? \"recheck_incomplete\" : \"receipt_unknown\");",
+      "file": "src/decisions.ts",
+      "line": 799,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\t\t\tthis.review(decision.id, control ? \"recheck_incomplete\" : \"receipt_unknown\");",
+      "after": "",
+      "killedBy": "main: an answer sent before the turn ended goes into review when no receipt came (question): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 316
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#0#} else if (control && settledScope === operation.data.targetScope && this.store.decisionOperationReceived(operation)) {",
+      "file": "src/decisions.ts",
+      "line": 795,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\t} else if (control && settledScope === operation.data.targetScope && this.store.decisionOperationReceived(operation)) {",
+      "after": "\t\t\t\t\t} else if (control && settledScope !== operation.data.targetScope && this.store.decisionOperationReceived(operation)) {",
+      "killedBy": "main: a recheck sent after the turn-end signal is judged by the next turn end, not by this one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 491
+    },
+    {
+      "id": "src/hub.ts#seq-when-judged#0#.then(() => { if (this.store.getConversation(conv)?.threadId === settledPath) this.decisions?.settled(owner.scope, turnEndSeq); })",
+      "file": "src/hub.ts",
+      "line": 4546,
+      "operator": "seq-when-judged",
+      "before": "\t\t\t\t\t\t.then(() => { if (this.store.getConversation(conv)?.threadId === settledPath) this.decisions?.settled(owner.scope, turnEndSeq); })",
+      "after": "\t\t\t\t\t\t.then(() => { if (this.store.getConversation(conv)?.threadId === settledPath) this.decisions?.settled(owner.scope, this.store.newestSeq()); })",
+      "killedBy": "main: an answer sent after the turn-end signal waits for its receipt and is delivered by it (question): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 217
+    },
+    {
+      "id": "src/decisions.ts#relational-flip#0#} else if (now >= started + this.receiptMs ||",
+      "file": "src/decisions.ts",
+      "line": 797,
+      "operator": "relational-flip",
+      "before": "\t\t\t\t\t} else if (now >= started + this.receiptMs ||",
+      "after": "\t\t\t\t\t} else if (now > started + this.receiptMs ||",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 565
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#1#} else if (control && settledScope === operation.data.targetScope && this.store.decisionOperationReceived(operation)) {",
+      "file": "src/decisions.ts",
+      "line": 795,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\t} else if (control && settledScope === operation.data.targetScope && this.store.decisionOperationReceived(operation)) {",
+      "after": "\t\t\t\t\t} else if (control && settledScope === operation.data.targetScope || this.store.decisionOperationReceived(operation)) {",
+      "killedBy": "main: a recheck sent after the turn-end signal is judged by the next turn end, not by this one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 427
+    }
+  ],
+  "survivors": [
+    "src/decisions.ts#relational-flip#0#} else if (now >= started + this.receiptMs ||"
+  ]
+}

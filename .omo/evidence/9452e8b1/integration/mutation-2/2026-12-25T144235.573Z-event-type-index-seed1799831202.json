@@ -1,0 +1,143 @@
+{
+  "target": "bugs 445 and 702 lookup indexes (src/store.ts)",
+  "seed": 1799831202,
+  "count": 12,
+  "candidates": 38,
+  "excluded": {},
+  "ms": 12301,
+  "results": [
+    {
+      "id": "src/store.ts#sql-index-drop#0#CREATE INDEX IF NOT EXISTS work_items_created ON work_items(owner_conv, created_at, id);",
+      "file": "src/store.ts",
+      "line": 856,
+      "operator": "sql-index-drop",
+      "before": "\t\t\t\t\tCREATE INDEX IF NOT EXISTS work_items_created ON work_items(owner_conv, created_at, id);",
+      "after": "",
+      "killedBy": "no lookup in the source does more work when the finished records double: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 699
+    },
+    {
+      "id": "src/store.ts#sql-index-drop#0#CREATE INDEX IF NOT EXISTS work_updates_ended ON work_updates(work_id, command_seq) WHERE kind IN ('completed','failed','cancelled');",
+      "file": "src/store.ts",
+      "line": 866,
+      "operator": "sql-index-drop",
+      "before": "\t\t\t\t\tCREATE INDEX IF NOT EXISTS work_updates_ended ON work_updates(work_id, command_seq) WHERE kind IN ('completed','failed','cancelled');",
+      "after": "",
+      "killedBy": "no lookup in the source does more work when the finished records double: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 690
+    },
+    {
+      "id": "src/store.ts#logical-flip#1#CREATE INDEX IF NOT EXISTS decisions_request ON decisions(scope || '::' || source_request_id);",
+      "file": "src/store.ts",
+      "line": 900,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tCREATE INDEX IF NOT EXISTS decisions_request ON decisions(scope || '::' || source_request_id);",
+      "after": "\t\t\t\t\tCREATE INDEX IF NOT EXISTS decisions_request ON decisions(scope || '::' && source_request_id);",
+      "killedBy": "no lookup in the source does more work when the finished records double: near \"&\": syntax error",
+      "verdict": "killed",
+      "ms": 234
+    },
+    {
+      "id": "src/store.ts#sql-index-drop#0#CREATE INDEX IF NOT EXISTS work_updates_published ON work_updates(work_id, reported_event_seq) WHERE reported_event_seq IS NOT NULL AND kind != 'observation';",
+      "file": "src/store.ts",
+      "line": 861,
+      "operator": "sql-index-drop",
+      "before": "\t\t\t\t\tCREATE INDEX IF NOT EXISTS work_updates_published ON work_updates(work_id, reported_event_seq) WHERE reported_event_seq IS NOT NULL AND kind != 'observation';",
+      "after": "",
+      "killedBy": "no lookup in the source does more work when the finished records double: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 694
+    },
+    {
+      "id": "src/store.ts#sql-index#0#return this.db.query<Omit<WorkUpdate, \"details\"> & { details: string }, [string]>(`SELECT ${updateColumns} FROM work_updates INDEXED BY work_updates_waiting",
+      "file": "src/store.ts",
+      "line": 4562,
+      "operator": "sql-index",
+      "before": "\t\treturn this.db.query<Omit<WorkUpdate, \"details\"> & { details: string }, [string]>(`SELECT ${updateColumns} FROM work_updates INDEXED BY work_updates_waiting",
+      "after": "\t\treturn this.db.query<Omit<WorkUpdate, \"details\"> & { details: string }, [string]>(`SELECT ${updateColumns} FROM work_updates",
+      "killedBy": "the paths the gateway walks all day send the same lookups at the same cost when the finished records double: main reads its reports: 221 -> 421 steps",
+      "verdict": "killed",
+      "ms": 1983
+    },
+    {
+      "id": "src/store.ts#sql-index-drop#0#CREATE INDEX IF NOT EXISTS events_type ON events(type, seq);",
+      "file": "src/store.ts",
+      "line": 692,
+      "operator": "sql-index-drop",
+      "before": "\t\t\tCREATE INDEX IF NOT EXISTS events_type ON events(type, seq);",
+      "after": "",
+      "killedBy": "no lookup in the source does more work when the finished records double: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 678
+    },
+    {
+      "id": "src/store.ts#sql-index-drop#0#CREATE INDEX IF NOT EXISTS work_items_finished ON work_items(owner_conv, updated_at) WHERE status IN ('completed','failed','cancelled');",
+      "file": "src/store.ts",
+      "line": 855,
+      "operator": "sql-index-drop",
+      "before": "\t\t\t\t\tCREATE INDEX IF NOT EXISTS work_items_finished ON work_items(owner_conv, updated_at) WHERE status IN ('completed','failed','cancelled');",
+      "after": "",
+      "killedBy": "no lookup in the source does more work when the finished records double: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 676
+    },
+    {
+      "id": "src/store.ts#sql-index#0#return this.db.query<WorkItem, [string]>(`SELECT ${workColumns} FROM work_items INDEXED BY work_items_open WHERE owner_conv = ? AND ${unfinishedWork} ORDER BY created_at, id`).all(ownerConv);",
+      "file": "src/store.ts",
+      "line": 3897,
+      "operator": "sql-index",
+      "before": "\t\treturn this.db.query<WorkItem, [string]>(`SELECT ${workColumns} FROM work_items INDEXED BY work_items_open WHERE owner_conv = ? AND ${unfinishedWork} ORDER BY created_at, id`).all(ownerConv);",
+      "after": "\t\treturn this.db.query<WorkItem, [string]>(`SELECT ${workColumns} FROM work_items WHERE owner_conv = ? AND ${unfinishedWork} ORDER BY created_at, id`).all(ownerConv);",
+      "killedBy": "no lookup in the source does more work when the finished records double: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 669
+    },
+    {
+      "id": "src/store.ts#sql-index#0#CREATE INDEX IF NOT EXISTS events_type ON events(type, seq);",
+      "file": "src/store.ts",
+      "line": 692,
+      "operator": "sql-index",
+      "before": "\t\t\tCREATE INDEX IF NOT EXISTS events_type ON events(type, seq);",
+      "after": "\t\t\tCREATE INDEX IF NOT EXISTS events_type ON events(seq, type);",
+      "killedBy": "no lookup in the source does more work when the finished records double: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 676
+    },
+    {
+      "id": "src/store.ts#sql-index-drop#0#CREATE INDEX IF NOT EXISTS decisions_action ON decisions(legacy_action_id);",
+      "file": "src/store.ts",
+      "line": 899,
+      "operator": "sql-index-drop",
+      "before": "\t\t\t\t\tCREATE INDEX IF NOT EXISTS decisions_action ON decisions(legacy_action_id);",
+      "after": "",
+      "killedBy": "no lookup in the source does more work when the finished records double: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 675
+    },
+    {
+      "id": "src/store.ts#sql-index-drop#0#CREATE INDEX IF NOT EXISTS work_commands_start ON work_commands(created_at) WHERE kind = 'start';",
+      "file": "src/store.ts",
+      "line": 859,
+      "operator": "sql-index-drop",
+      "before": "\t\t\t\t\tCREATE INDEX IF NOT EXISTS work_commands_start ON work_commands(created_at) WHERE kind = 'start';",
+      "after": "",
+      "killedBy": "no lookup in the source does more work when the finished records double: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 680
+    },
+    {
+      "id": "src/store.ts#sql-index-drop#0#CREATE INDEX IF NOT EXISTS events_ref ON events(type, ${EVENT_REF}, seq) WHERE ${EVENT_REF} IS NOT NULL;",
+      "file": "src/store.ts",
+      "line": 696,
+      "operator": "sql-index-drop",
+      "before": "\t\t\tCREATE INDEX IF NOT EXISTS events_ref ON events(type, ${EVENT_REF}, seq) WHERE ${EVENT_REF} IS NOT NULL;",
+      "after": "",
+      "killedBy": "no lookup in the source does more work when the finished records double: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 678
+    }
+  ],
+  "survivors": []
+}

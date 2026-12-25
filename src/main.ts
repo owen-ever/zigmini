@@ -556,8 +556,8 @@ const work = new WorkRouter(store, omo, {
 		decisions.refresh();
 	},
 	mainLedger: (conv, sessionId) => hub.mainLedger(conv, sessionId),
-	onSettled(owner) {
-		decisions.settled(owner.scope);
+	onSettled(owner, seq) {
+		decisions.settled(owner.scope, seq);
 	},
 	// Bug 636: every watcher hook comes from the watcher itself, so the state read after a Stop receipt (onLifecycle) reaches it.
 	...watcherHooks,

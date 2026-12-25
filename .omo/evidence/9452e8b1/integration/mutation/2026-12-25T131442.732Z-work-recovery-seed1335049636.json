@@ -1,0 +1,189 @@
+{
+  "target": "bugs 655 and 674 work recovery after a reconnect (src/work.ts, src/work-recovery.ts)",
+  "seed": 1335049636,
+  "candidates": 68,
+  "excluded": {
+    "src/work.ts#relational-flip#0#if (attempt < (this.appliedAttempts.get(workId) ?? 0)) return false;": "every attempt has its own number and asks once, so the two sides are never equal",
+    "src/work.ts#statement-deletion#0#this.rechecks.delete(workId);": "the map then keeps the handle of a timer that already ran; its only readers pass it to clearTimeout, which ignores it"
+  },
+  "ms": 19372,
+  "results": [
+    {
+      "id": "src/work.ts#boolean-flip#0#return true;",
+      "file": "src/work.ts",
+      "line": 1388,
+      "operator": "boolean-flip",
+      "before": "\t\treturn true;",
+      "after": "\t\treturn false;",
+      "killedBy": "a healthy engine: each stopped work gets one stall alert at 10 minutes: stall alerts at minute 11.0 (after the stall time), work 1 read first, errors: Error: stale_open_session; Error: stale_open_session",
+      "verdict": "killed",
+      "ms": 147
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#return live();",
+      "file": "src/work.ts",
+      "line": 1436,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn live();",
+      "after": "",
+      "killedBy": "a healthy engine: each stopped work gets one stall alert at 10 minutes: stall alerts at minute 11.0 (after the stall time), work 1 read first, errors: none",
+      "verdict": "killed",
+      "ms": 159
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#if (work && !TERMINAL_WORK.has(work.status)) void this.recover(workId, generation, Math.min(delayMs * 2, RECHECK_MAX_MS));",
+      "file": "src/work.ts",
+      "line": 1610,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (work && !TERMINAL_WORK.has(work.status)) void this.recover(workId, generation, Math.min(delayMs * 2, RECHECK_MAX_MS));",
+      "after": "\t\t\tif (work && TERMINAL_WORK.has(work.status)) void this.recover(workId, generation, Math.min(delayMs * 2, RECHECK_MAX_MS));",
+      "killedBy": "get_state of work 2 never answers until minute 20, then only a later attempt is answered: work 2 is judged too: stall alerts at minute 80.0 (an hour after the engine recovered), work 1 read first, errors: Error: omo_unanswered: work 188dde6c-f844-4bf1-aaee-a031627fc49a",
+      "verdict": "killed",
+      "ms": 694
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.reconciliations.set(workId, run);",
+      "file": "src/work.ts",
+      "line": 1549,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.reconciliations.set(workId, run);",
+      "after": "",
+      "killedBy": "two reads of a work at the same time are one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1271
+    },
+    {
+      "id": "src/work.ts#boolean-flip#0#if (opening) opening.missed = true;",
+      "file": "src/work.ts",
+      "line": 1575,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\t\tif (opening) opening.missed = true;",
+      "after": "\t\t\t\t\tif (opening) opening.missed = false;",
+      "killedBy": "open_session of work 2 never answers until minute 20, then only a later attempt is answered: work 2 is judged too: stall alerts at minute 80.0 (an hour after the engine recovered), work 1 read first, errors: Error: omo_unanswered: work db260fb4-59bd-4a52-9d70-9c3132406148; Error: omo_unanswered: work db260fb4-59bd-4a52-9d70-9c3132406148; Error: omo_unanswered: work db260fb4-59bd-4a52-9d70-9c3132406148; Error: omo_unanswered: work db260fb4-59bd-4a52-9d70-9c3132406148; Error: omo_unanswered: work db260fb4-59bd-4a52-9d70-9c3132406148; Error: omo_unanswered: work db260fb4-59bd-4a52-9d70-9c3132406148; Error: omo_unanswered: work db260fb4-59bd-4a52-9d70-9c3132406148; Error: omo_unanswered: work db260fb4-59bd-4a52-9d70-9c3132406148; Error: omo_unanswered: work db260fb4-59bd-4a52-9d70-9c3132406148; Error: omo_unanswered: work db260fb4-59bd-4a52-9d70-9c3132406148; Error: omo_unanswered: work db260fb4-59bd-4a52-9d70-9c3132406148",
+      "verdict": "killed",
+      "ms": 968
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#if (!this.applies(work.id, attempt)) throw new Error(\"stale_open_session\");",
+      "file": "src/work.ts",
+      "line": 1344,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!this.applies(work.id, attempt)) throw new Error(\"stale_open_session\");",
+      "after": "\t\t\tif (this.applies(work.id, attempt)) throw new Error(\"stale_open_session\");",
+      "killedBy": "a healthy engine: each stopped work gets one stall alert at 10 minutes: stall alerts at minute 11.0 (after the stall time), work 1 read first, errors: Error: stale_open_session; Error: stale_open_session",
+      "verdict": "killed",
+      "ms": 140
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#if (generation !== this.generation || (this.appliedAttempts.get(workId) ?? 0) > missed) return;",
+      "file": "src/work.ts",
+      "line": 1581,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\t\tif (generation !== this.generation || (this.appliedAttempts.get(workId) ?? 0) > missed) return;",
+      "after": "\t\t\t\t\t\tif (generation === this.generation || (this.appliedAttempts.get(workId) ?? 0) > missed) return;",
+      "killedBy": "a hard refusal of the read 40 seconds after it was sent is reconcile evidence, and the read is not sent again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1515
+    },
+    {
+      "id": "src/work.ts#equality-flip#1#if (newest !== opening && newest?.promise === opening.promise) return;",
+      "file": "src/work.ts",
+      "line": 1377,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (newest !== opening && newest?.promise === opening.promise) return;",
+      "after": "\t\t\tif (newest !== opening && newest?.promise !== opening.promise) return;",
+      "killedBy": "a command that waits for the unanswered open goes out with the open sent again, whatever the first one says: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1460
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#if (bound) return bound;",
+      "file": "src/work.ts",
+      "line": 1343,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (bound) return bound;",
+      "after": "",
+      "killedBy": "the first answered open binds the work: a second one neither binds again nor brings a closed session back: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1379
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.appliedAttempts.set(workId, attempt);",
+      "file": "src/work.ts",
+      "line": 1387,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.appliedAttempts.set(workId, attempt);",
+      "after": "",
+      "killedBy": "a state read answered after a newer one was applied changes nothing; in order both are applied: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1336
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.refused.delete(workId);",
+      "file": "src/work.ts",
+      "line": 1669,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.refused.delete(workId);",
+      "after": "",
+      "killedBy": "a recheck that is answered ends the refusal: the work is judged by what was read: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1248
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.refuse(workId, error);",
+      "file": "src/work.ts",
+      "line": 1593,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.refuse(workId, error);",
+      "after": "",
+      "killedBy": "get_state of work 2 is refused for now: it is sent again after a delay that doubles from 30 seconds to 10 minutes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1224
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.schedule(workId);",
+      "file": "src/work.ts",
+      "line": 1594,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.schedule(workId);",
+      "after": "",
+      "killedBy": "a hard refusal is not sent again, and the work is judged by it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1200
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if (!binding || this.unheldEnd(this.work(workId)) !== lift) return false;",
+      "file": "src/work.ts",
+      "line": 1232,
+      "operator": "logical-flip",
+      "before": "\t\tif (!binding || this.unheldEnd(this.work(workId)) !== lift) return false;",
+      "after": "\t\tif (!binding && this.unheldEnd(this.work(workId)) !== lift) return false;",
+      "killedBy": "main's recovery never ends: each stopped work still gets one stall alert: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1728
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#return run;",
+      "file": "src/work.ts",
+      "line": 1550,
+      "operator": "statement-deletion",
+      "before": "\t\treturn run;",
+      "after": "",
+      "killedBy": "get_state of work 2 never answers until minute 20, then only a later attempt is answered: work 2 is judged too: stall alerts at minute 80.0 (an hour after the engine recovered), work 1 read first, errors: none",
+      "verdict": "killed",
+      "ms": 687
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.uiSightings.set(workId, this.attempts);",
+      "file": "src/work.ts",
+      "line": 1679,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.uiSightings.set(workId, this.attempts);",
+      "after": "",
+      "killedBy": "a read sent again while the first one was unanswered is no second sighting of a request without a card: work 2: broken/human_request_without_card",
+      "verdict": "killed",
+      "ms": 1632
+    }
+  ],
+  "survivors": []
+}
