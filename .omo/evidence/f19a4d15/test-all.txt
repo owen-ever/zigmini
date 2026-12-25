@@ -1,0 +1,140 @@
+The full test run of the merged tree, 2026-12-26 06:46 to 07:41 KST.
+Tree: df93880a1 (improvement 822, dev 321c70b58 with work 56d17a48, and work 65d7c4fd with bugs 814 and 815).
+Command: env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test --clean-env -- bun run test:all. Exit code 0.
+
+A first run on 2abaf882d had one failure in 8687 tests: "no other file sends a non-GET request without localRequest"
+(test/unit/local-request-callers.test.ts). The test took a new type in src/hub.ts for a request, because its first key was "method".
+df93880a1 changes the order of that type's two keys; the test itself is unchanged.
+
+TREE_CHECK before rows=0
+TEST_SPLIT contract engine <user cache>/zgw-contract-engine/5.1.188-13cab28fa848021e/omo/0.0.1-beta/node_modules/.bin/omo
+TEST_SPLIT temp /tmp/zgw-test-y2QsU0
+TEST_SPLIT document reader exit=0
+ 8687 pass
+ 0 fail
+Ran 8687 tests across 485 files. [432.03s]
+TEST_SPLIT shared files=485 exit=0
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [3.68s]
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+ 35 pass
+ 0 fail
+Ran 35 tests across 1 file. [9.57s]
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+ 12 pass
+ 0 fail
+Ran 12 tests across 1 file. [716.00ms]
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+ 30 pass
+ 0 fail
+Ran 30 tests across 1 file. [37.47s]
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [55.95s]
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT parked files=0 left out of this run; run them with: bun run test:parked
+TEST_SPLIT result shared=485 alone=5 failed=none
+TEST_SPLIT temp removed
+TEST_SPLIT contract engine <user cache>/zgw-contract-engine/5.1.188-13cab28fa848021e/omo/0.0.1-beta/node_modules/.bin/omo
+TEST_SPLIT temp /tmp/zgw-test-O9v8qr
+TEST_SPLIT document reader exit=0
+ 4 pass
+ 0 fail
+Ran 4 tests across 1 file. [4.82s]
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [37.27s]
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [5.40s]
+ 11 pass
+ 0 fail
+Ran 11 tests across 1 file. [18.57s]
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [5.70s]
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [9.75s]
+ 27 pass
+ 0 fail
+Ran 27 tests across 1 file. [42.59s]
+ 5 pass
+ 0 fail
+Ran 5 tests across 1 file. [7.49s]
+ 475 pass
+ 12 skip
+ 0 fail
+Ran 487 tests across 137 files. [2805.71s]
+TEST_SPLIT shared files=137 exit=0
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [27.76s]
+TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [17.03s]
+TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [45.44s]
+TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+TEST_SPLIT parked files=41 left out of this run; run them with: bun run test:parked
+TEST_SPLIT result shared=137 alone=3 failed=none
+TEST_SPLIT temp removed
+TREE_CHECK result clean
+
+The tests of the guard card in this run:
+(pass) improvement 822 guard (unmutated): main's card is still open days after every time limit, and its answer lets the refused commit run once [711.97ms]
+(pass) improvement 822 guard (unmutated): the three-hour session change: the same card stays answerable, the answer goes to main's session of then, and only that session's git gets the approval [772.45ms]
+(pass) improvement 822 guard (unmutated): a forced session change: the same card stays answerable, the answer goes to main's session of then, and only that session's git gets the approval [765.36ms]
+(pass) improvement 822 guard (unmutated): an update: the same card stays answerable, the answer goes to main's session of then, and only that session's git gets the approval [658.78ms]
+(pass) improvement 822 guard (unmutated): a restart of the gateway: the same card stays answerable, the answer goes to main's session of then, and only that session's git gets the approval [665.88ms]
+(pass) improvement 822 guard (unmutated): a restart of the engine: the same card stays answerable, the answer goes to main's session of then, and only that session's git gets the approval [659.23ms]
+(pass) improvement 822 guard (unmutated): a turn's end, a lost link and two session changes: the same card stays answerable, the answer goes to main's session of then, and only that session's git gets the approval [772.55ms]
+(pass) improvement 822 guard (unmutated): nothing waits on the card: the engine's dialog ends at once without a choice, and no turn, session change or retry is held [193.35ms]
+(pass) improvement 822 guard (unmutated): every client sees the held card with its choices, also after a restart of the gateway, and the chat card answers it [166.29ms]
+(pass) improvement 822 guard (unmutated): a changed file gets a new card, and the card it replaces closes and says why [269.94ms]
+(pass) improvement 822 guard (unmutated): the same content asked again keeps the one open card [323.33ms]
+(pass) improvement 822 guard (unmutated): a commit card and a push card of one repository do not replace each other, and a card with an answer on its way stays [222.84ms]
+(pass) improvement 822 guard (unmutated): a file changed while the card was open is not covered by the answer: it is checked again and asked about again [396.94ms]
+(pass) improvement 822 guard (unmutated): a refusal approves nothing, and main hears it [369.45ms]
+(pass) improvement 822 guard (unmutated): an answer that is delivered again gives no second approval [537.46ms]
+(pass) improvement 822 guard (unmutated): an answer whose message a session change overtakes takes its unused approval along, and leaves none behind [426.54ms]
+(pass) improvement 822 guard (unmutated): the ten minutes of an approval count from the answer, also when main hears it later [339.42ms]
+(pass) improvement 822 guard (unmutated): a Stop of main's running turn closes the card with its reason, and an idle main's Stop leaves it, as before [167.65ms]
+(pass) improvement 822 guard (unmutated): a clean commit of the fixed file in main's next session closes the card of the session before [389.60ms]
+(pass) improvement 822 guard (unmutated): a commit that has nothing to do with the refused file leaves its card open, and the answer still lets that file through [582.89ms]
+(pass) improvement 822 guard (unmutated): a clean part of the refused file is committed, but the refused content still waits: the card stays [753.05ms]
+(pass) improvement 822 guard (unmutated): a push card closes with the push that replaces its commits, not with a push of another branch [622.93ms]
+(pass) improvement 822 guard (unmutated): a refused push of the refused commits and more asks in one card, which takes the place of the first [416.96ms]
+(pass) improvement 822 guard (unmutated): a card stays when git cannot tell about its commits or its repository, and a record that is gone already is no error [164.38ms]
+(pass) improvement 822 guard (unmutated): a file changed after the answer and before main hears it is checked again; the approval is not used [334.02ms]
+(pass) improvement 822 guard (unmutated): a work cannot use or make main's approval: not with the same commit, not with a copy of the answer message, not through its own guard [576.86ms]
+(pass) improvement 822 guard (unmutated): an approval that moves to main's next session is never in two sessions, also when the move breaks in the middle [192.93ms]
+(pass) improvement 822 guard (unmutated): an approval whose write breaks after its record is lost, never given twice [191.16ms]
+(pass) improvement 822 guard (unmutated): the card of the engine's own git has no time limit either: its approval is that git's alone, and main is told to do nothing [489.25ms]
+(pass) improvement 822 guard (unmutated): main never gets the found text: not with an answer, not when the card is deleted [223.59ms]
+(pass) improvement 822 guard (unmutated): allow and proceed keeps the shown values once and approves this commit; a value that cannot be kept still approves it [615.05ms]
+(pass) improvement 822 guard (unmutated): the inbox takes only the owner's choice on a held card [193.81ms]
+(pass) improvement 822 guard (unmutated): a guard that refuses the answer approves nothing, and main still hears it [293.28ms]
+(pass) improvement 822 guard (unmutated): a dialog the engine shows again after a lost link opens no second card and ends again [338.97ms]
+(pass) improvement 822 guard (unmutated): a report of main cannot make a card that approves git [194.29ms]
+(pass) improvement 822 guard (unmutated): a push card's answer lets that push through once [386.25ms]
+(pass) improvement 822 guard (unmutated): a stopped decision service holds no card [160.65ms]
+(pass) improvement 822 guard (unmutated): an answer given while a session change reads the old session stops that change, and the old session gets the answer and the approval [578.20ms]
+(pass) improvement 822 guard (unmutated): an answer goes to main's session of then only for a card of main itself that nobody waits on, never for a permission or a guard card the gateway does not keep [0.14ms]
+(pass) improvement 822 guard (unmutated): the gateway keeps a card only with the guard's mark and what the guard said about it, and never a work's [0.04ms]
+(pass) improvement 822 guard (unmutated): a guard card without the line for the gateway and another extension's choice stay dialogs that the engine waits on [58.69ms]
+(pass) improvement 822 guard (unmutated): clients get the kept card and main's released questions, and no other open decision; an answer on its way asks nothing more [163.32ms]
+(pass) improvement 822 guard (unmutated): a new card and a Stop reach every client at once, and a Stop ends no other card [57.92ms]
+(pass) improvement 822 guard (unmutated): a pass closes only the unanswered guard cards of its call and title: the session's own, and the ones the gateway keeps [58.42ms]
+(pass) improvement 822 guard (unmutated): only the message that carries the owner's answer brings it to the guard [272.05ms]
+(pass) improvement 822 guard (unmutated): a link lost while the answer goes to the guard holds main's message back, and both go after the next connection [366.27ms]
+(pass) improvement 822 guard (unmutated): the line for the gateway holds what the guard wrote, and a line of another shape holds nothing [0.21ms]
+(pass) improvement 822 guard (unmutated): a card asks about the files with a finding, and about every file when the finding names none of them [0.09ms]
+(pass) main's card takes its answer after a new session and a gateway restart; the same commit passes once there, changed content asks again [7318.26ms]
+(pass) main's card outlives the time limit of every other dialog, and its answer then lets the commit run [9853.42ms]
+(pass) real gateway: a main commit with a baseline value is refused with an inbox card; proceed passes once; a clean commit runs [7256.26ms]

@@ -39,8 +39,10 @@ async function rig(m: Modules, run: (t: ReturnType<typeof rigParts>) => Promise<
 	Object.assign(values, m.guard.guardEnv({}, hooks, state, m.root));
 	const previous = Object.fromEntries(Object.keys(values).map((key) => [key, process.env[key]]));
 	Object.assign(process.env, values);
-	try { await run(rigParts(m, temp, state)); }
+	const t = rigParts(m, temp, state);
+	try { await run(t); }
 	finally {
+		for (const stop of t.stops) stop();
 		for (const [key, value] of Object.entries(previous)) {
 			if (value === undefined) delete process.env[key];
 			else process.env[key] = value;
@@ -60,30 +62,37 @@ function rigParts(m: Modules, temp: string, stateDir: string) {
 	git("add", ".");
 	git("commit", "-q", "-m", "init");
 	stage("one\n");
-	const state = new m.guard.GuardState(stateDir);
-	/** A session's guard extension; each card waits for its answer. */
+	const state = new m.guard.GuardState(stateDir), stops: (() => void)[] = [];
+	/** A session's guard extension. A work's card waits for its answer; the gateway keeps main's and brings the answer later. */
 	const session = (role: "main" | "work", sessionFile: string | undefined) => {
-		const handlers = new Map<string, Handler>(), cards: ((answer: string | undefined) => void)[] = [], told: string[] = [];
+		const handlers = new Map<string, Handler>(), cards: ((answer: string) => void)[] = [], rpc = new Map<string, (data: unknown) => unknown>();
 		m.extension({
 			sessionKind: role === "main" ? "interactive" : "worker",
 			sessionContext: role === "main" ? { zgw_role: "main", zgw_conv: "main" } : { zgw_role: "work", zgw_work: "w1" },
 			on: (name: string, handler: Handler) => { handlers.set(name, handler); },
-			appendEntry: () => {}, rpc: { emit: () => {} }, sendMessage: (message: { content: string }) => { told.push(message.content); },
+			appendEntry: () => {}, rpc: { emit: () => {}, handle: (name: string, handler: (data: unknown) => unknown) => { rpc.set(name, handler); } },
 		} as never);
 		const ctx = { cwd: repo, sessionManager: { getSessionFile: () => sessionFile, getEntries: () => [] },
-			ui: { select: () => new Promise<string | undefined>((resolve) => { cards.push(resolve); }) } };
+			ui: { select: async (title: string) => {
+				if (role === "work") return new Promise<string>((resolve) => { cards.push(resolve); });
+				const { held } = m.guard.takeHeldCard(m.guard.takeGuardAllow(title).title);
+				cards.push((answer) => { rpc.get(m.guard.GIT_GUARD_ANSWER_RPC)!({ card: held!.card, answer, at: Date.now() }); });
+				return undefined;
+			} } };
+		handlers.get("session_start")?.({}, ctx);
+		stops.push(() => { handlers.get("session_shutdown")?.({}, ctx); });
 		/** The bash tool's call of `command`: "runs" when the guard lets it reach git, else "refused". */
 		const bash = async (command = "git commit -m x") =>
 			await handlers.get("tool_call")!({ toolName: "bash", toolCallId: crypto.randomUUID(), input: { command } }, ctx) === undefined ? "runs" : "refused";
 		/** Answers the newest card and lets the waiting guard act on it. */
 		const answer = async (value: string) => { cards.at(-1)!(value); await new Promise<void>((resolve) => setImmediate(resolve)); };
-		return { bash, answer, cards, told };
+		return { bash, answer, cards };
 	};
 	/** git's own hook for a commit or push of `sessionFile`: whether git goes on. */
 	const hook = async (sessionFile: string | null, name = "pre-commit", args: readonly string[] = [], input = "") =>
 		(await m.guard.runHook(name, args, input, { ...process.env, ...(sessionFile === null ? {} : { PI_SESSION_FILE: sessionFile }) }, repo, { packageRoot: m.root, lang: "en" })).code === 0;
 	const key = () => m.guard.commitTarget(repo, false, plain).key;
-	return { m, repo, git, stage, state, stateDir, session, hook, key, plain };
+	return { m, repo, git, stage, state, stateDir, stops, session, hook, key, plain };
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
@@ -92,7 +101,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(await main.bash(), "refused");
 		strictEqual(await main.bash(), "refused", "no approval before the answer");
 		await main.answer(PROCEED);
-		strictEqual(main.told.length, 1);
 		strictEqual(await main.bash(), "runs");
 		strictEqual(await main.bash(), "runs", "the check itself uses nothing up");
 		strictEqual(main.cards.length, 2);

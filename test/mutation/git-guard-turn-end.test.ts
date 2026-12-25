@@ -34,7 +34,7 @@ test("bug 812 guards kill a fresh seeded sample of mutants of the guard card aft
 	const dir = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(import.meta.dir, "../../.omo/evidence/mutation");
 	mkdirSync(dir, { recursive: true });
 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-git-guard-turn-end-seed${seed}.json`);
-	await Bun.write(file, `${JSON.stringify({ target: "bug 812 guard card after the turn (src/approvals.ts endTurn; src/hub.ts turn end, reconnect, release, provider retry; src/decisions.ts guardCardsEnded, dialogEnded; src/engine/provider-retry.ts)",
+	await Bun.write(file, `${JSON.stringify({ target: "bug 812 guard card after the turn (src/hub.ts provider retry, refused answer; src/decisions.ts dialogEnded, dialogAnswerRefused, resendGuardAnswer; src/engine/provider-retry.ts; src/store.ts markedGuardCard)",
 		seed, count, candidates: candidates.length, excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
 	console.log(`MUTATION_EVIDENCE ${file}`);
 	expect(candidates.length).toBeGreaterThanOrEqual(10);

@@ -6,7 +6,8 @@ import { dirname } from "node:path";
 // model does; after its result the model answers "ZGW_GIT_GUARD_DONE <id> <kind>". "ZGW_GIT_GUARD_E2E <id> <repo> direct" runs the
 // same commit straight from the eval cell (Bun.$ with the engine's environment, no bash tool), the way the engine's own
 // memory code runs git: only the session hook sees it (improvement 398).
-// The guard's follow-up message to main ("[git guard] ...") is answered with "ZGW_GIT_GUARD_FOLLOWUP".
+// The gateway's message to main with the owner's answer to a guard card (ZGW_DECISION_COMMAND) is answered with
+// "ZGW_GIT_GUARD_FOLLOWUP <answer>".
 // Bugs 399 and 401 (work session): "ZGW_GIT_GUARD_WORK <repo> <cwd> <go> <release>" makes main start a work
 // (zgw_work_start) whose instructions are "ZGW_GIT_GUARD_WORK_COMMIT <repo> <go> <release>". This server holds the reply
 // with the work's first eval cell until the <go> file exists; the cell commits straight from the eval cell (Bun.$ with the
@@ -122,7 +123,11 @@ function reply(messages: Message[]): string {
 		const work = workReply(messages, envelope);
 		if (work !== undefined) return work;
 	}
-	if (userText.includes("[git guard]")) return say("ZGW_GIT_GUARD_FOLLOWUP");
+	const decision = userText.split("\n").find((line) => line.startsWith("ZGW_DECISION_COMMAND "));
+	if (decision !== undefined) {
+		const command = JSON.parse(decision.slice("ZGW_DECISION_COMMAND ".length)) as { response?: { value?: string } };
+		return say(`ZGW_GIT_GUARD_FOLLOWUP ${command.response?.value ?? "none"}`);
+	}
 	const recommit = /ZGW_GIT_GUARD_RECOMMIT_START (\S+) (\S+) (\S+)/.exec(userText);
 	if (recommit) {
 		if (!messages.some((message) => message.role === "tool" && message.tool_call_id === "gg_recommit_start")) {

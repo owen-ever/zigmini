@@ -247,9 +247,8 @@ export const KEPT_GUARDS: readonly Guard<Modules>[] = [
 		["a question the engine may have answered", { method: "question", payload: { title: "Deploy", questions }, bindingState: "unknown" }],
 		["a question no session is recorded for", { method: "question", payload: { title: "Deploy", questions }, bindingState: "closed", sourceSessionPath: null }],
 	] as const).map(([what, fields]): Guard<Modules> => ({ name: `${what} held as owner_unknown stays as it is`, run: (m) => withRig(m, async (t) => {
-		// A card an earlier version left held for the replaced session. A rotation itself closes a git guard card now (bug 812).
-		await t.rotate("size");
 		const asked = t.card(fields);
+		await t.rotate("size");
 		const before = held(t, asked.id);
 		t.decisions.refresh();
 		const { allowedActions } = t.view(asked.id);

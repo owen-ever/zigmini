@@ -1,0 +1,187 @@
+{
+  "target": "bug 127 (src/decisions.ts detached question handling, src/store.ts resume route and recheck report check)",
+  "seed": 252764106,
+  "count": 16,
+  "candidates": 173,
+  "excluded": {},
+  "ms": 5662,
+  "results": [
+    {
+      "id": "src/decisions.ts#logical-flip#1#if ((decision.sourceSessionPath !== owner.sessionPath && !heldGuard(decision)) || decision.method !== \"select\" || decision.permission ||",
+      "file": "src/decisions.ts",
+      "line": 771,
+      "operator": "logical-flip",
+      "before": "\t\t\tif ((decision.sourceSessionPath !== owner.sessionPath && !heldGuard(decision)) || decision.method !== \"select\" || decision.permission ||",
+      "after": "\t\t\tif ((decision.sourceSessionPath !== owner.sessionPath && !heldGuard(decision)) && decision.method !== \"select\" || decision.permission ||",
+      "killedBy": "bug-419-a-pass-closes-only-the-unanswered-guard-card-of-its-call-and-title: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 432
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#if (typeof lifecycle === \"string\" && LIFECYCLE_ACTIVE.has(lifecycle)) return true;",
+      "file": "src/work.ts",
+      "line": 118,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof lifecycle === \"string\" && LIFECYCLE_ACTIVE.has(lifecycle)) return true;",
+      "after": "",
+      "killedBy": "bug-343-a-session-waits-only-for-its-children-or-background-work: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 269
+    },
+    {
+      "id": "src/decisions.ts#statement-deletion#0#return closed;",
+      "file": "src/decisions.ts",
+      "line": 777,
+      "operator": "statement-deletion",
+      "before": "\t\treturn closed;",
+      "after": "",
+      "killedBy": "bug-419-a-pass-closes-only-the-unanswered-guard-card-of-its-call-and-title: undefined is not an object (evaluating 'closed.map')",
+      "verdict": "killed",
+      "ms": 442
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#0#return decision.method === \"question\" && !decision.permission && decision.submissionId === null &&",
+      "file": "src/decisions.ts",
+      "line": 70,
+      "operator": "equality-flip",
+      "before": "\treturn decision.method === \"question\" && !decision.permission && decision.submissionId === null &&",
+      "after": "\treturn decision.method !== \"question\" && !decision.permission && decision.submissionId === null &&",
+      "killedBy": "a-detached-work-question-whose-wait-closes-stays-pending-and-takes-a-resume-answer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 286
+    },
+    {
+      "id": "src/store.ts#logical-flip#1#return decision.workId !== null && decision.method === \"select\" && !decision.permission && decision.answerRoute === \"live_response\";",
+      "file": "src/store.ts",
+      "line": 471,
+      "operator": "logical-flip",
+      "before": "\treturn decision.workId !== null && decision.method === \"select\" && !decision.permission && decision.answerRoute === \"live_response\";",
+      "after": "\treturn decision.workId !== null && decision.method === \"select\" || !decision.permission && decision.answerRoute === \"live_response\";",
+      "killedBy": "bug-401-answer-consumed-is-refused-for-a-native-question-and-a-permission: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 170
+    },
+    {
+      "id": "src/store.ts#equality-flip#1#if (details.answer_consumed !== true || details.replacement !== undefined || details.replacement_decision_id !== undefined ||",
+      "file": "src/store.ts",
+      "line": 5421,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (details.answer_consumed !== true || details.replacement !== undefined || details.replacement_decision_id !== undefined ||",
+      "after": "\t\t\t\tif (details.answer_consumed !== true || details.replacement === undefined || details.replacement_decision_id !== undefined ||",
+      "killedBy": "bug-401-a-work-closes-its-answered-dialog-card-with-answer-consumed-and-then-completes: invalid_decision",
+      "verdict": "killed",
+      "ms": 151
+    },
+    {
+      "id": "src/decisions.ts#statement-deletion#0#if (this.stopped) return [];",
+      "file": "src/decisions.ts",
+      "line": 766,
+      "operator": "statement-deletion",
+      "before": "\t\tif (this.stopped) return [];",
+      "after": "",
+      "killedBy": "bug-509-a-stopped-service-closes-no-guard-card: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 454
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#1#const detached = !received && event.outcome !== \"timed_out\" && detachedQuestion(decision);",
+      "file": "src/decisions.ts",
+      "line": 718,
+      "operator": "logical-flip",
+      "before": "\t\tconst detached = !received && event.outcome !== \"timed_out\" && detachedQuestion(decision);",
+      "after": "\t\tconst detached = !received && event.outcome !== \"timed_out\" || detachedQuestion(decision);",
+      "killedBy": "a-waiting-work-question-closed-by-the-engine-stays-recheck-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 322
+    },
+    {
+      "id": "src/work.ts#logical-flip#1#return event.type === \"extension_ui_request\" || event.type === \"question_resolved\" ||",
+      "file": "src/work.ts",
+      "line": 299,
+      "operator": "logical-flip",
+      "before": "\treturn event.type === \"extension_ui_request\" || event.type === \"question_resolved\" ||",
+      "after": "\treturn event.type === \"extension_ui_request\" || event.type === \"question_resolved\" &&",
+      "killedBy": "bug-426-a-work-session-forwards-its-ui-events-and-native-permission-evidence-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 238
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#1#!(decision.status === \"submitted\" || (decision.status === \"needs_review\" && (decision.reason === \"receipt_unknown\" || markedGuardCard(decision))))) continue;",
+      "file": "src/decisions.ts",
+      "line": 677,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t!(decision.status === \"submitted\" || (decision.status === \"needs_review\" && (decision.reason === \"receipt_unknown\" || markedGuardCard(decision))))) continue;",
+      "after": "\t\t\t\t!(decision.status === \"submitted\" || (decision.status !== \"needs_review\" && (decision.reason === \"receipt_unknown\" || markedGuardCard(decision))))) continue;",
+      "killedBy": "bug-426-a-receipt-unknown-dialog-card-is-delivered-but-not-another-review-a-question-a-permission-or-a-resume: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 254
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#2#if (!decision || decision.method === \"question\" || decision.permission || decision.answerRoute !== \"live_response\" ||",
+      "file": "src/decisions.ts",
+      "line": 675,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!decision || decision.method === \"question\" || decision.permission || decision.answerRoute !== \"live_response\" ||",
+      "after": "\t\t\tif (!decision || decision.method === \"question\" || decision.permission && decision.answerRoute !== \"live_response\" ||",
+      "killedBy": "bug-426-a-receipt-unknown-dialog-card-is-delivered-but-not-another-review-a-question-a-permission-or-a-resume: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 264
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#event.name === \"zgw.git_guard_cleared\"));",
+      "file": "src/work.ts",
+      "line": 301,
+      "operator": "equality-flip",
+      "before": "\t\t\tevent.name === \"zgw.git_guard_cleared\"));",
+      "after": "\t\t\tevent.name !== \"zgw.git_guard_cleared\"));",
+      "killedBy": "bug-426-a-work-session-forwards-its-ui-events-and-native-permission-evidence-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 226
+    },
+    {
+      "id": "src/store.ts#literal-swap#1#if (old.status === \"closed\" || old.status === \"delivered\") throw new DecisionStoreError(\"decision_conflict\", old);#copy2",
+      "file": "src/store.ts",
+      "line": 5429,
+      "operator": "literal-swap",
+      "before": "\t\t\tif (old.status === \"closed\" || old.status === \"delivered\") throw new DecisionStoreError(\"decision_conflict\", old);",
+      "after": "\t\t\tif (old.status === \"closed\" || old.status === \"pending\") throw new DecisionStoreError(\"decision_conflict\", old);",
+      "killedBy": "a-replacement-report-does-not-replace-a-card-already-delivered-or-closed: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 216
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#return this.getDecision(old.id)!;",
+      "file": "src/store.ts",
+      "line": 5427,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\treturn this.getDecision(old.id)!;",
+      "after": "",
+      "killedBy": "bug-401-a-work-closes-its-answered-dialog-card-with-answer-consumed-and-then-completes: invalid_decision",
+      "verdict": "killed",
+      "ms": 152
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#if (saved.oldId !== old.id || !isDeepStrictEqual(saved.details, details)) throw new DecisionStoreError(\"source_conflict\", old);",
+      "file": "src/store.ts",
+      "line": 5418,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tif (saved.oldId !== old.id || !isDeepStrictEqual(saved.details, details)) throw new DecisionStoreError(\"source_conflict\", old);",
+      "after": "\t\t\t\t\tif (saved.oldId !== old.id && !isDeepStrictEqual(saved.details, details)) throw new DecisionStoreError(\"source_conflict\", old);",
+      "killedBy": "bug-401-a-work-closes-its-answered-dialog-card-with-answer-consumed-and-then-completes: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 154
+    },
+    {
+      "id": "src/work.ts#negation-removal#1#return lifecycle === \"waiting_human\" && !state.pendingQuestions?.length && !state.pendingDialogs?.length && liveWaits(state.lifecycle?.waitingOn);",
+      "file": "src/work.ts",
+      "line": 122,
+      "operator": "negation-removal",
+      "before": "\treturn lifecycle === \"waiting_human\" && !state.pendingQuestions?.length && !state.pendingDialogs?.length && liveWaits(state.lifecycle?.waitingOn);",
+      "after": "\treturn lifecycle === \"waiting_human\" && !state.pendingQuestions?.length && state.pendingDialogs?.length && liveWaits(state.lifecycle?.waitingOn);",
+      "killedBy": "bug-343-a-session-waits-only-for-its-children-or-background-work: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 264
+    }
+  ],
+  "survivors": []
+}
