@@ -4,6 +4,9 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fix (bug 811, work f4429d19): a question that comes back after an update or a restart stays open until you answer it. Why: such a question waits without a running turn, so the engine took the session for an idle one. After about 30 minutes it closed the session and cancelled the question with it.
+  - Only a session with a required question that still waits is kept. Once you've answered, it's closed after the usual idle time again.
+  - This is an engine patch (`question-idle-sweep`) in the engine `0.0.1-beta`. The update installs it, so there's no step for users.
 - Docs (bugs 810 to 813, work f4429d19): the notes list four new bugs that were found while bug 809 was being fixed. In three of them a card ends before you've answered it. No change for users yet.
   - Bug 810: an update that has to cut a step after ten minutes also drops the question that was waiting beside it.
   - Bug 811: a question that comes back after an update or a restart is cancelled after about 30 minutes.
