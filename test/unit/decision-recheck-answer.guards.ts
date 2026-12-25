@@ -300,7 +300,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			t.request(t.service.get(asked.id), { mode: "recheck" });
 			match(t.payload(1), { decision_operation: "recheck" });
 			t.store.setWorkCommandDelivery(t.commands()[1]!.id, "accepted");
-			t.service.settled(t.workOwner.scope);
+			t.service.settled(t.workOwner.scope, t.store.newestSeq());
 			match(t.store.getDecision(asked.id), { status: "needs_review", reason: "recheck_incomplete" });
 		}, { receiptTimeoutMs: 0 }),
 	},

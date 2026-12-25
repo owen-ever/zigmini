@@ -193,7 +193,8 @@ export interface WorkRouterOptions {
 	/** Bug 236: OMO queued an instruction (not a watcher status request) behind the work's running turn. */
 	onInstructionQueued?(owner: WorkSessionOwner): void;
 	onDecisionsChanged?(): void;
-	onSettled?(owner: WorkSessionOwner): void;
+	/** Bug 794: `turnEndSeq` is the newest event when the turn-end signal came, before the session was read. */
+	onSettled?(owner: WorkSessionOwner, turnEndSeq: number): void;
 	/** Every event of a currently bound work session, for the work watcher's live signals. */
 	onWorkEvent?(workId: string, event: OmoEvent): void;
 	/** Bug 654: the session entries a reconciliation read since the last one, before its onRuntime. */
@@ -1872,8 +1873,9 @@ export class WorkRouter {
 		// senpi publishes agent_settled (reason session_closed) before it seals a session closed or
 		// parked mid-turn; that session can no longer be read, and its lifecycle event follows.
 		else if (event.type === "agent_settled" && event.reason !== "session_closed") {
+			const turnEndSeq = this.store.newestSeq();
 			void this.reconcile(workId).then(() => {
-				if (this.current(workId, binding)) this.options.onSettled?.(binding.owner);
+				if (this.current(workId, binding)) this.options.onSettled?.(binding.owner, turnEndSeq);
 				if (this.finished(workId)) this.options.onWorkEnded?.(workId);
 				this.schedule(workId); // T3
 			}).catch((error) => this.fail(error));

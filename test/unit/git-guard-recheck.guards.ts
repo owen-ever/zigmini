@@ -265,7 +265,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			// The work names a card asked before the recheck command: the gateway refuses it, and the work gets the error.
 			throws(() => t.store.recordWorkUpdate(t.work.id, { sourceKey: JSON.stringify([WORK_PATH, "report"]), kind: "question", commandSeq: control.seq, summary: "replaced", details }),
 				(error: unknown) => code(error) === "invalid_decision");
-			t.service.refresh(`work:${t.work.id}`);
+			t.service.settled(`work:${t.work.id}`, t.store.newestSeq());
 			deepStrictEqual(t.state(card.id), { status: "needs_review", reason: "replacement_rejected", allowedActions: ["recheck"] });
 			strictEqual(t.store.getDecision(older.id)!.supersededBy, null, "the named card is not touched");
 			// A second refused report on the same command finds the card no longer waiting: it is recorded once.

@@ -3345,6 +3345,11 @@ export class Store {
 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
 	}
 
+	/** The newest event of all conversations; 0 when there is none. */
+	newestSeq(): number {
+		return this.db.query<{ seq: number | null }, []>("SELECT MAX(seq) AS seq FROM events").get()?.seq ?? 0;
+	}
+
 	getEvent(seq: number): StoredEvent | null {
 		const row = this.db.query<Omit<StoredEvent, "data"> & { data: string }, [number]>("SELECT * FROM events WHERE seq = ?").get(seq);
 		return row ? { ...row, data: JSON.parse(row.data) } : null;
