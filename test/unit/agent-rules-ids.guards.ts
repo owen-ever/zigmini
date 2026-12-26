@@ -1,5 +1,5 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as RulesModule from "../../src/agent-rules.ts";
@@ -21,6 +21,17 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 ];
 
 const PKG = "<!-- head -->\n1. <!--id:aaaaaa--> rule one\n   - detail of one\n2. <!--id:bbbbbb--> rule two\n3. <!--id:cccccc--> rule three\n";
+
+/** Runs `body` with process.platform set to `platform`: agentRules takes no platform, because its text is the same on every one. */
+function onPlatform<T>(platform: string, body: () => T): T {
+	const own = Object.getOwnPropertyDescriptor(process, "platform")!;
+	Object.defineProperty(process, "platform", { ...own, value: platform });
+	try {
+		return body();
+	} finally {
+		Object.defineProperty(process, "platform", own);
+	}
+}
 
 function withHome(body: (dirs: { home: string; pkg: string }) => void): void {
 	const root = mkdtempSync(join(tmpdir(), "zgw-rule-ids-"));
@@ -54,15 +65,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(out.text, `${rules.PACKAGE_RULES_HEADING}\n\n2.  rule two\n3.  rule three\n\n${rules.INSTALL_RULES_HEADING}\n\n1.  my one`);
 		ok(out.log.endsWith(" replaced=aaaaaa"));
 	}) },
-	{ name: "the-heavy-command-rule-is-left-out-on-windows-for-sub-tasks-too-and-nothing-else", run: ({ rules }) => withHome(({ home }) => {
+	{ name: "the-shipped-rules-are-the-same-on-windows-with-the-heavy-command-rule-for-sub-tasks-too", run: ({ rules }) => withHome(({ home }) => {
 		// The shipped file, so a new id of that rule fails here.
-		const shipped = (platform: string) => rules.agentRules({ ZIGMINI_HOME: home }, join(import.meta.dir, "../../assets/agent/gateway-rules.md"), platform);
+		const file = join(import.meta.dir, "../../assets/agent/gateway-rules.md");
+		const shipped = (platform: string) => onPlatform(platform, () => rules.agentRules({ ZIGMINI_HOME: home }, file));
 		const [mac, windows] = [shipped("darwin"), shipped("win32")];
-		ok(mac.text.includes("`zigmini heavy ") && mac.subTasks.includes("`zigmini heavy "));
-		ok(!windows.text.includes("zigmini heavy") && !windows.subTasks.includes("zigmini heavy"), windows.subTasks);
-		const items = (text: string) => rules.splitRuleItems(text).items.map((item) => item.raw.trim());
-		deepStrictEqual(items(windows.text), items(mac.text).filter((item) => !item.includes("`zigmini heavy ")));
-		strictEqual(windows.log, mac.log);
+		const heavy = rules.splitRuleItems(readFileSync(file, "utf8")).items.find((item) => item.id === "3b9f61")!;
+		ok(rules.splitRuleItems(windows.text).items.some((item) => item.number === heavy.number && item.raw.includes("`zigmini heavy ")), windows.text);
+		ok(windows.subTasks.includes("`zigmini heavy "), windows.subTasks);
+		deepStrictEqual(windows, mac);
 	}) },
 	{ name: "an-item-without-replaces-is-new-and-drops-nothing", run: ({ rules }) => withHome(({ home, pkg }) => {
 		writeFileSync(join(home, rules.INSTALL_RULES_FILE), "1. extra\n");

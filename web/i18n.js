@@ -41,6 +41,15 @@ export function subjectName(name, lang = getLanguage()) {
 	return `${name}${hangul && (last - 0xac00) % 28 !== 0 ? "이" : "가"}`;
 }
 
+/**
+ * Improvement 700: a sentence the gateway sends in every UI language (`{ en, ko }`, such as the `unsupported` field of a settings
+ * answer), in the page's language. Null for anything else, so a missing field and a broken one read alike.
+ */
+export function sentenceOf(text) {
+	if (typeof text !== "object" || text === null) return null;
+	return UI_LANGUAGES.every((lang) => typeof text[lang] === "string" && text[lang] !== "") ? text[current] : null;
+}
+
 export function t(key, params = {}) {
 	const text = (windows && strings[current][`${key}@windows`]) || (strings[current][key] ?? strings.en[key] ?? key);
 	return text.replace(/\{(\w+)\}/g, (placeholder, name) => Object.hasOwn(params, name) ? String(params[name]) : placeholder);

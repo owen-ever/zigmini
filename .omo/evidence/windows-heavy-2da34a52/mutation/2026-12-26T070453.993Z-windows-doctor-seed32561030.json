@@ -1,0 +1,31 @@
+{
+  "target": "windows-doctor",
+  "seed": 32561030,
+  "count": 16,
+  "results": [
+    {
+      "id": "src/cli/doctor.ts#windows-checks-everywhere#0#...isWindows(platform) ? { windowsChecks: {",
+      "file": "src/cli/doctor.ts",
+      "line": 489,
+      "operator": "windows-checks-everywhere",
+      "before": "\t\t...isWindows(platform) ? { windowsChecks: {",
+      "after": "\t\t...true ? { windowsChecks: {",
+      "killedBy": "the-heavy-slots-item-is-on-the-pc-as-on-a-mac-beside-the-checks-of-windows: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 193
+    },
+    {
+      "id": "src/cli/doctor.ts#no-heavy-slots-on-windows#0#heavySlots: () => heavySlotsItem(heavySlotsDir(ctx.env), Date.now()),",
+      "file": "src/cli/doctor.ts",
+      "line": 488,
+      "operator": "no-heavy-slots-on-windows",
+      "before": "\t\theavySlots: () => heavySlotsItem(heavySlotsDir(ctx.env), Date.now()),",
+      "after": "\t\theavySlots: () => isWindows(platform) ? null : heavySlotsItem(heavySlotsDir(ctx.env), Date.now()),",
+      "killedBy": "the-heavy-slots-item-is-on-the-pc-as-on-a-mac-beside-the-checks-of-windows: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 202
+    }
+  ],
+  "survivors": [],
+  "excluded": {}
+}

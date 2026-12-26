@@ -1,0 +1,40 @@
+zigmini - personal AI agent gateway
+
+New installation: run `zigmini setup` for permission consent, engine installation, configuration and startup.
+
+Usage: zigmini <command> [options]
+
+Commands:
+  scan [<repo>]               Scan a repository for security findings
+  merge-check --tested <sha>  Check what to test again after the target moved (exit 0 nothing, 1 the full test, 3 conflict: resolve it, then as 1, 4 or 5 only the printed commands)
+  heavy <kind> [--clean-env] [--limit <minutes>] -- <command...>  Run a heavy command (test, build, mutation, android, omo-check) in a heavy slot; heavy cancel [<pid>] stops one
+  security import-baseline [--from <file>] [--dry-run]  Import baseline terms through the running gateway; report counts only
+  setup                       Set up the install home, engine, configuration and the start at sign-in
+  start                       Start the gateway and bridge, now and at every sign-in
+  stop [--uninstall]          Stop services; --uninstall also removes the start at sign-in, the Start menu entry, the command and its PATH entry
+  restart [gateway|bridge]    Restart services
+  status                      Show the services, health and permission consent status
+  doctor [--json] [--fix]     Check the installation; --fix restarts only unhealthy services
+  rules [check]               List common rule items (number, id, first line); check: how rules.md items replace them
+  pair [--apk]                Show a one-use phone enrollment QR, or an APK download QR (--apk); valid for 10 minutes
+  rotate-main [--restart] [--wait <seconds>] [--foreground] [--force]
+                              Replace the main conversation's engine session after its turn ends (default wait: 900s).
+                              Runs detached by default; results: <home>/logs/rotate-main.log.
+                              --restart restarts the gateway first; --foreground runs in this terminal.
+  consent                     Show and record full-access permission consent; stop on refusal
+  update [version] [--force]  Install a version (default: latest), back up the DB and restart; roll back on failure.
+                              --force allows active turns; the gateway must be running.
+
+Setup options:
+  --lang <en|ko>              Language (saved in <home>/language)
+  --non-interactive           Do not ask setup questions
+  --accept-license            Accept the engine license
+  --agent-dir <path>          Dedicated agent directory instead of shared ~/.omo/agent
+  --access <tailscale|lan|domain>, --domain <https://address>
+                              Choose external access
+  --engine-only               Run only the pinned engine installation step
+  --no-open                   Print the setup page address without opening a browser
+
+Options:
+  --version, -v               Print the installed zigmini version
+  --help, -h                  Print this help

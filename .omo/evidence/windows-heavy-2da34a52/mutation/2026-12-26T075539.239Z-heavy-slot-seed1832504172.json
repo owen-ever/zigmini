@@ -1,0 +1,193 @@
+{
+  "target": "improvement 40 src/heavy-slot.ts",
+  "seed": 1832504172,
+  "count": 16,
+  "candidates": 483,
+  "excluded": {
+    "src/heavy-slot.ts#boolean-flip#0#const top = Bun.spawnSync([\"git\", \"-C\", cwd, \"rev-parse\", \"--show-toplevel\"], { stdout: \"pipe\", stderr: \"ignore\", windowsHide: true });": "windowsHide only keeps a console window from showing on Windows; the program that runs, its output and its exit code are the same, and a Mac ignores the option (test/unit/windows-hide.test.ts requires it at every site)",
+    "src/heavy-slot.ts#statement-deletion#0#return false;#copy2": "isLeftover's catch: without it the function returns undefined, and both callers in reap() use the result only as a condition (`!isLeftover(...)` and `owner !== null || isLeftover(...)`), where undefined acts as false",
+    "src/heavy-slot.ts#number-shift#0#const outcome = await supervise(command, childEnv, limitMs, options.graceMs ?? KILL_GRACE_MS, () => notice(limitLine(kind, limitMs ?? 0, lang)), (bound) => {": "runUnslotted's onLimit callback is called only by supervise's limit timer, which exists only when limitMs !== null, and limitMs is a constant of the run; so `limitMs ?? 0` always takes limitMs and the fallback is only there for the type",
+    "src/heavy-slot.ts#number-shift#0#const first = owners.get(\"total-1\");": "exclusiveHolder: holdsAlone is true only when one pid owns both total-1 and total-2, and then owners.get(\"total-1\") and owners.get(\"total-2\") are that same pid; for every other owner map (one of them missing, or two different owners) both lookups lead to false. The map is built by liveOwners, so no content of the shared folder can make the two lookups differ in the result",
+    "src/heavy-slot.ts#boolean-flip#0#let restart = false;": "acquire's first restart value is read by turn() only while freeSince is still null: both are local variables that only the same branch sets (freeSince from turn(), restart right after it), so no file in the shared slot folder can set one without the other, and turn() takes `now` for a null freeSince either way, so true and false give the same claim decision"
+  },
+  "ms": 120763,
+  "results": [
+    {
+      "id": "src/heavy-slot.ts#logical-flip#0#if ((!own.group && own.pids.length === 0) || deps.now() >= until) return table;",
+      "file": "src/heavy-slot.ts",
+      "line": 1304,
+      "operator": "logical-flip",
+      "before": "\t\tif ((!own.group && own.pids.length === 0) || deps.now() >= until) return table;",
+      "after": "\t\tif ((!own.group || own.pids.length === 0) || deps.now() >= until) return table;",
+      "killedBy": "514 A: the kill waits the whole grace also when only the group or only a collected descendant is left: group: killed at 0 with looks 0 ms apart",
+      "verdict": "killed",
+      "ms": 1075
+    },
+    {
+      "id": "src/heavy-slot.ts#number-shift#1#const command = check.slice(isKind(check[0] ?? \"\") && check[1] === \"--\" ? 2 : check[0] === \"--\" ? 1 : 0);",
+      "file": "src/heavy-slot.ts",
+      "line": 883,
+      "operator": "number-shift",
+      "before": "\t\tconst command = check.slice(isKind(check[0] ?? \"\") && check[1] === \"--\" ? 2 : check[0] === \"--\" ? 1 : 0);",
+      "after": "\t\tconst command = check.slice(isKind(check[0] ?? \"\") && check[2] === \"--\" ? 2 : check[0] === \"--\" ? 1 : 0);",
+      "killedBy": "741: check takes a command after any of its forms and refuses an empty one: check test -- tsc --noEmit",
+      "verdict": "killed",
+      "ms": 7905
+    },
+    {
+      "id": "src/heavy-slot.ts#equality-flip#0#if (typeof outcome === \"object\") return outcome;",
+      "file": "src/heavy-slot.ts",
+      "line": 831,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (typeof outcome === \"object\") return outcome;",
+      "after": "\t\t\tif (typeof outcome !== \"object\") return outcome;",
+      "killedBy": "publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot: undefined is not an object (evaluating 'name of slot.names')",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/heavy-slot.ts#equality-flip#1#return env.ZGW_HEAVY_SLOTS === \"off\" || env.CI === \"true\";",
+      "file": "src/heavy-slot.ts",
+      "line": 299,
+      "operator": "equality-flip",
+      "before": "\treturn env.ZGW_HEAVY_SLOTS === \"off\" || env.CI === \"true\";",
+      "after": "\treturn env.ZGW_HEAVY_SLOTS === \"off\" || env.CI !== \"true\";",
+      "killedBy": "bypass-only-for-slots-off-or-ci-true: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/heavy-cancel.ts#equality-flip#1#if (target === null && caller.file === null) {",
+      "file": "src/heavy-cancel.ts",
+      "line": 101,
+      "operator": "equality-flip",
+      "before": "\tif (target === null && caller.file === null) {",
+      "after": "\tif (target === null && caller.file !== null) {",
+      "killedBy": "514 A: without a session a pid is required; without a pid a session cancels all its own holding and waiting commands only: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/heavy-slot.ts#equality-flip#0#return reader !== undefined ? reader : env.ZGW_HEAVY_MEMORY === \"off\" ? null : processReader();",
+      "file": "src/heavy-slot.ts",
+      "line": 976,
+      "operator": "equality-flip",
+      "before": "\treturn reader !== undefined ? reader : env.ZGW_HEAVY_MEMORY === \"off\" ? null : processReader();",
+      "after": "\treturn reader === undefined ? reader : env.ZGW_HEAVY_MEMORY === \"off\" ? null : processReader();",
+      "killedBy": "runs-the-command-inside-a-slot-and-keeps-its-exit-code: undefined is not an object (evaluating 'reader.availableBytes')",
+      "verdict": "killed",
+      "ms": 125
+    },
+    {
+      "id": "src/heavy-slot.ts#equality-flip#0#if (first.signal === null) {",
+      "file": "src/heavy-slot.ts",
+      "line": 1052,
+      "operator": "equality-flip",
+      "before": "\t\tif (first.signal === null) {",
+      "after": "\t\tif (first.signal !== null) {",
+      "killedBy": "sigterm-sigint-and-sighup-stop-the-command-group-record-the-end-and-release-the-slot: SIGTERM left a slot",
+      "verdict": "killed",
+      "ms": 683
+    },
+    {
+      "id": "src/heavy-slot.ts#statement-deletion#0#if (total < 1 || blocked(dir, request)) return \"busy\";",
+      "file": "src/heavy-slot.ts",
+      "line": 596,
+      "operator": "statement-deletion",
+      "before": "\tif (total < 1 || blocked(dir, request)) return \"busy\";",
+      "after": "",
+      "killedBy": "a-dead-mutation-waiter-blocks-nothing: a live waiter let a new test start",
+      "verdict": "killed",
+      "ms": 84
+    },
+    {
+      "id": "src/heavy-cancel.ts#equality-flip#2#const commands = [...holders, ...waiting].filter((command) => target === null ? command.session === caller.file : command.pid === target);",
+      "file": "src/heavy-cancel.ts",
+      "line": 106,
+      "operator": "equality-flip",
+      "before": "\tconst commands = [...holders, ...waiting].filter((command) => target === null ? command.session === caller.file : command.pid === target);",
+      "after": "\tconst commands = [...holders, ...waiting].filter((command) => target === null ? command.session === caller.file : command.pid !== target);",
+      "killedBy": "514 A: the same session, the same root and the caller's own session id as root may cancel, and the removed file is the answer: 3111",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/heavy-cancel.ts#equality-flip#1#return target.session === caller.file || (target.root !== null && (target.root === caller.root || target.root === caller.id));",
+      "file": "src/heavy-cancel.ts",
+      "line": 78,
+      "operator": "equality-flip",
+      "before": "\treturn target.session === caller.file || (target.root !== null && (target.root === caller.root || target.root === caller.id));",
+      "after": "\treturn target.session === caller.file || (target.root === null && (target.root === caller.root || target.root === caller.id));",
+      "killedBy": "514 A: the same session, the same root and the caller's own session id as root may cancel, and the removed file is the answer: 3112",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/heavy-slot.ts#statement-deletion#0#if (cancel.length === 0) return { cancel: null };",
+      "file": "src/heavy-slot.ts",
+      "line": 888,
+      "operator": "statement-deletion",
+      "before": "\t\tif (cancel.length === 0) return { cancel: null };",
+      "after": "",
+      "killedBy": "514 A: parseArgs reads cancel [<pid>], --pid <pid> and run cancel, and refuses other forms: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/heavy-slot.ts#statement-deletion#0#if (rules > HEAVY_RULES) throw new HeavyRefusal(3, text(lang, \"rulesNewer\"));",
+      "file": "src/heavy-slot.ts",
+      "line": 776,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (rules > HEAVY_RULES) throw new HeavyRefusal(3, text(lang, \"rulesNewer\"));",
+      "after": "",
+      "killedBy": "514: newer slot rules exit 3 and a blocked disk exits 5 without a running holder, both before the command: HEAVY_RULES_NEWER",
+      "verdict": "killed",
+      "ms": 5313
+    },
+    {
+      "id": "src/heavy-slots.ts#number-shift#0#return slots.includes(\"total-1\") && slots.includes(\"total-2\");",
+      "file": "src/heavy-slots.ts",
+      "line": 273,
+      "operator": "number-shift",
+      "before": "\treturn slots.includes(\"total-1\") && slots.includes(\"total-2\");",
+      "after": "\treturn slots.includes(\"total-2\") && slots.includes(\"total-2\");",
+      "killedBy": "acquire-tolerates-its-wait-record-removed-by-someone-else: ENOENT: no such file or directory, lstat '/tmp/zgw-mutant-run-0mJBSn/zgw-heavy-slot-QG6jxA/.wait-1073.json'",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/heavy-slot.ts#number-shift#4#const command = check.slice(isKind(check[0] ?? \"\") && check[1] === \"--\" ? 2 : check[0] === \"--\" ? 1 : 0);",
+      "file": "src/heavy-slot.ts",
+      "line": 883,
+      "operator": "number-shift",
+      "before": "\t\tconst command = check.slice(isKind(check[0] ?? \"\") && check[1] === \"--\" ? 2 : check[0] === \"--\" ? 1 : 0);",
+      "after": "\t\tconst command = check.slice(isKind(check[0] ?? \"\") && check[1] === \"--\" ? 2 : check[0] === \"--\" ? 2 : 0);",
+      "killedBy": "741: check takes a command after any of its forms and refuses an empty one: check -- tsc --noEmit",
+      "verdict": "killed",
+      "ms": 8056
+    },
+    {
+      "id": "src/heavy-slot.ts#equality-flip#0#const cmd = reader === null ? null : await Promise.race([useKey(commandText(command, env), cwd, userHome(env)), stopped.promise.then(() => null)]);",
+      "file": "src/heavy-slot.ts",
+      "line": 1079,
+      "operator": "equality-flip",
+      "before": "\t\tconst cmd = reader === null ? null : await Promise.race([useKey(commandText(command, env), cwd, userHome(env)), stopped.promise.then(() => null)]);",
+      "after": "\t\tconst cmd = reader !== null ? null : await Promise.race([useKey(commandText(command, env), cwd, userHome(env)), stopped.promise.then(() => null)]);",
+      "killedBy": "741: a run in a slot writes what it reached into its slot and its history line, and nothing without a reader: {\"v\":1,\"kind\":\"test\",\"key\":\"3fdb9170a5e1c45c\",\"ms\":232,\"waitMs\":1,\"exit\":0,\"at\":\"2026-12-26T07:55:31.181Z\"}",
+      "verdict": "killed",
+      "ms": 7979
+    },
+    {
+      "id": "src/heavy-slot.ts#number-shift#2#if (more.length === 0 && /^[1-9]\\d*$/.test(value ?? \"\") && Number.isSafeInteger(pid)) return { cancel: pid };",
+      "file": "src/heavy-slot.ts",
+      "line": 891,
+      "operator": "number-shift",
+      "before": "\t\tif (more.length === 0 && /^[1-9]\\d*$/.test(value ?? \"\") && Number.isSafeInteger(pid)) return { cancel: pid };",
+      "after": "\t\tif (more.length === 0 && /^[1-10]\\d*$/.test(value ?? \"\") && Number.isSafeInteger(pid)) return { cancel: pid };",
+      "killedBy": "514 A: parseArgs reads cancel [<pid>], --pid <pid> and run cancel, and refuses other forms: [\"cancel\",\"0\"]",
+      "verdict": "killed",
+      "ms": 60
+    }
+  ],
+  "survivors": []
+}

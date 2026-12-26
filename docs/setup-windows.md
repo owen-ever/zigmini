@@ -238,9 +238,9 @@ You can update while an agent is writing. The answer is not cut off. If question
 
 ## Not available on Windows yet
 
-- Voice.
+- Voice. The voice button at the top of the page can't be pressed, and the **i** beside it says why.
 - Attaching files from the computer. You can still tell the agent where a file is.
-- Scheduled scripts. A written instruction can be scheduled.
+- Scheduled scripts. The form shows **Script** but doesn't let you choose it. A written instruction can be scheduled.
 
 ## Troubleshooting
 

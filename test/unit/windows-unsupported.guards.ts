@@ -73,8 +73,9 @@ async function withDir<T>(run: (dir: string) => Promise<T> | T): Promise<T> {
 }
 
 const REFUSED_COMMANDS: readonly (readonly [readonly string[], Platform.PlatformFeature])[] = [
-	[["migrate"], "migrate"], [["migrate-run"], "migrate"], [["heavy", "test", "--", "true"], "heavy"],
+	[["migrate"], "migrate"], [["migrate-run"], "migrate"],
 ];
+const HEAVY = ["heavy", "test", "--", "true"];
 
 /** Every system call of the fake deps throws, so a guard that lets a call through fails with the call's name. */
 function systemFree(): { deps: Launchd.LaunchdDeps; err: string[]; out: string[] } {
@@ -133,8 +134,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				const code = await m.cli.runEntry([...argv], async (given) => { seen.push(given); }, {}, (text) => { seen.push(text); }, platform);
 				deepStrictEqual({ argv, platform, code, seen }, { argv, platform, code: null, seen: [argv] });
 			};
-			for (const [argv] of REFUSED_COMMANDS) await enter(argv, "darwin");
-			for (const argv of [["setup", "--lang", "ko"], ["pair"], ["pair", "--apk"], ["scan"], ["consent"], ["doctor"], ["doctor", "--fix"], ["rotate-main"], ["_rotate-main-run", "--wait", "9"], ["--version"], []]) await enter(argv, "win32");
+			for (const argv of [...REFUSED_COMMANDS.map(([refused]) => refused), HEAVY]) await enter(argv, "darwin");
+			for (const argv of [HEAVY, ["heavy", "cancel"], ["setup", "--lang", "ko"], ["pair"], ["pair", "--apk"], ["scan"], ["consent"], ["doctor"], ["doctor", "--fix"], ["rotate-main"], ["_rotate-main-run", "--wait", "9"], ["--version"], []]) await enter(argv, "win32");
 		},
 	},
 	{
@@ -145,10 +146,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(m.cli.HELP, m.messages.message("ko", process.platform === "win32" ? "helpWindows" : "help"));
 			for (const lang of ["en", "ko"] as const) {
 				const [mac, windows] = [m.messages.message(lang, "help").split("\n"), m.messages.message(lang, "helpWindows").split("\n")];
-				ok(!/launchd|plist|migrate|heavy|Docker|맥/.test(windows.join("\n")), windows.join("\n"));
+				ok(!/launchd|plist|migrate|Docker|\bMac\b|맥/.test(windows.join("\n")), windows.join("\n"));
 				// Only the lines about Mac parts differ; every command that works on Windows keeps its own.
 				const lost = mac.filter((line) => /^ {2}[a-z]/.test(line)).map((line) => line.trim().split(" ")[0]).filter((command) => !windows.some((line) => line.trim().startsWith(command!)));
-				deepStrictEqual([...new Set(lost)].sort(), ["heavy", "migrate", "migrate-run"]);
+				deepStrictEqual([...new Set(lost)].sort(), ["migrate", "migrate-run"]);
+				const heavy = (lines: readonly string[]) => lines.filter((line) => line.startsWith("  heavy <"));
+				deepStrictEqual([heavy(windows).length, heavy(windows)], [1, heavy(mac)]);
 			}
 		}),
 	},
@@ -156,7 +159,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		name: "mac-cli-refuses-no-command",
 		run: (m) => {
 			for (const [[command]] of REFUSED_COMMANDS) strictEqual(m.cli.unsupportedCommand(command, "darwin"), null, String(command));
-			for (const command of ["setup", "scan", "consent", "rules", "security", "doctor", "rotate-main", "_rotate-main-run", "--version", "--help", undefined, "constructor"]) {
+			for (const command of ["heavy", "setup", "scan", "consent", "rules", "security", "doctor", "rotate-main", "_rotate-main-run", "--version", "--help", undefined, "constructor"]) {
 				strictEqual(m.cli.unsupportedCommand(command, "win32"), null, String(command));
 			}
 		},
@@ -262,6 +265,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "src/cli/main.ts", anchor: '["migrate", "migrate"]', lines: 1 },
+	{ file: "src/cli/messages.ts", anchor: "const LEFT_OUT_ON_WINDOWS", lines: 1 },
 	{ file: "src/cli/main.ts", anchor: "export function unsupportedCommand(", lines: 4 },
 	{ file: "src/cli/main.ts", anchor: "export async function runEntry(" },
 	{ file: "src/cli/launchd.ts", anchor: "export function systemDeps(", lines: 4 },

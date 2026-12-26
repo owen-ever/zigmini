@@ -171,6 +171,17 @@ export async function filledAddForm(r: ReturnType<typeof rig>): Promise<FakeNode
 	return form;
 }
 
+// Improvement 700: a gateway that cannot run scripts says so with a sentence in both UI languages; the guards run in English.
+export const NO_SCRIPTS = { en: "Scripts are not supported here yet.", ko: "여기서는 스크립트를 아직 지원하지 않습니다." };
+
+/** The kind select of a form: its value, each choice with whether it is off, the note shown under it, and the element the select says describes it. */
+export function kindOf(form: FakeNode) {
+	const select = field(form, "contentKind");
+	const note = one(form, '[data-part="kind-note"]');
+	return { value: select.value, choices: select.children.map((choice) => [choice.value, choice.disabled]), note: note.hidden ? null : note.textContent,
+		describedBy: select.getAttribute("aria-describedby") };
+}
+
 const refused = (field: WebModule.FormField, code: WebModule.FormErrorCode) => ({ ok: false, field, code });
 const note = (root: FakeNode) => root.querySelectorAll('[data-part="item-note"]').map((node) => [node.textContent, node.classList.contains("error")]);
 
@@ -383,6 +394,60 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await r.panel.reload();
 		deepStrictEqual([add().disabled, lines()], [false, [t("schedules.empty")]]);
 	} },
+	// Improvement 700: the form blocks the script kind only by the sentence of the list answer (`unsupported.script`).
+	{ name: "a gateway sentence reads in the page's language, and anything that is not a sentence in both languages is none", run: ({ i18n }) => {
+		try {
+			deepStrictEqual([i18n.setLanguage("ko", null), i18n.sentenceOf(NO_SCRIPTS)], [true, NO_SCRIPTS.ko]);
+			deepStrictEqual([i18n.setLanguage("en", null), i18n.sentenceOf(NO_SCRIPTS)], [true, NO_SCRIPTS.en]);
+			for (const text of [null, undefined, "", NO_SCRIPTS.en, 0, true, [], {}, { en: NO_SCRIPTS.en }, { ko: NO_SCRIPTS.ko }, { en: NO_SCRIPTS.en, ko: "" }, { en: "", ko: NO_SCRIPTS.ko },
+				{ en: 1, ko: NO_SCRIPTS.ko }, { en: NO_SCRIPTS.en, ko: null }]) strictEqual(i18n.sentenceOf(text), null, JSON.stringify(text));
+		} finally {
+			i18n.setLanguage("en", null);
+		}
+	} },
+	{ name: "where the gateway cannot run scripts the script kind is off with its sentence under the select and a new form starts as text; elsewhere the form is as before", run: async ({ web }) => {
+		const r = rig(web, { [LIST]: [answer(listing([], { unsupported: { script: NO_SCRIPTS } }))] });
+		await r.panel.start();
+		await press(one(r.body, '[data-action="add"]'));
+		const form = one(r.body, '[data-part="form"]');
+		deepStrictEqual(kindOf(form), { value: "text", choices: [["text", false], ["script", true]], note: NO_SCRIPTS.en, describedBy: "schedule-kind-note" });
+		// The note is the element the select names: a muted line right under the select's row.
+		const note = one(form, '[data-part="kind-note"]');
+		deepStrictEqual([note.id, note.className, form.children.indexOf(note) - form.children.indexOf(one(form, '[data-row="contentKind"]'))], ["schedule-kind-note", "update-note", 1]);
+		const free = rig(web, { [LIST]: [answer(listing())] });
+		await free.panel.start();
+		await press(one(free.body, '[data-action="add"]'));
+		deepStrictEqual(kindOf(one(free.body, '[data-part="form"]')), { value: "text", choices: [["text", false], ["script", false]], note: null, describedBy: null });
+	} },
+	{ name: "an existing script schedule still opens for editing where scripts cannot run, keeps its kind and says the sentence", run: async ({ web }) => {
+		const r = rig(web, { [LIST]: [answer(listing([schedule()], { unsupported: { script: NO_SCRIPTS } }))] });
+		await r.panel.start();
+		await press(one(row(r.body, "s1"), '[data-action="edit"]'));
+		const form = one(r.body, '[data-part="form"]');
+		deepStrictEqual([kindOf(form), field(form, "content").value, one(form, '[data-row="scriptTimeoutS"]').hidden],
+			[{ value: "script", choices: [["text", false], ["script", true]], note: NO_SCRIPTS.en, describedBy: "schedule-kind-note" }, VALID.content, false]);
+	} },
+	{ name: "an open form follows the list: a read without the sentence opens the script kind and keeps what was typed, and a language change says the sentence in the new language", run: async ({ web, i18n }) => {
+		const blocked = answer(listing([], { unsupported: { script: NO_SCRIPTS } }));
+		const r = rig(web, { [LIST]: [blocked, answer(listing()), blocked] });
+		await r.panel.start();
+		await press(one(r.body, '[data-action="add"]'));
+		const form = one(r.body, '[data-part="form"]');
+		field(form, "name").value = "typed before the update";
+		// The gateway was updated and no longer sends the sentence: the same form opens the kind, without a reload of the page.
+		await r.panel.reload();
+		deepStrictEqual([one(r.body, '[data-part="form"]') === form, field(form, "name").value, kindOf(form)],
+			[true, "typed before the update", { value: "text", choices: [["text", false], ["script", false]], note: null, describedBy: null }]);
+		await r.panel.reload();
+		deepStrictEqual([kindOf(form).choices, kindOf(form).note], [[["text", false], ["script", true]], NO_SCRIPTS.en]);
+		try {
+			i18n.setLanguage("ko", null);
+			const again = one(r.body, '[data-part="form"]');
+			deepStrictEqual([field(again, "name").value, kindOf(again).note, kindOf(again).choices], ["typed before the update", NO_SCRIPTS.ko, [["text", false], ["script", true]]]);
+		} finally {
+			i18n.setLanguage("en", null);
+		}
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
@@ -402,6 +467,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/schedules.js", anchor: "function confirmBox(" },
 	{ file: "web/schedules.js", anchor: "if (s.confirm === schedule.id)", lines: 1 },
 	{ file: "web/schedules.js", anchor: "function full(" },
+	{ file: "web/schedules.js", anchor: "const showSupport = () => {" },
+	{ file: "web/i18n.js", anchor: "export function sentenceOf(" },
 ];
 
 /** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */

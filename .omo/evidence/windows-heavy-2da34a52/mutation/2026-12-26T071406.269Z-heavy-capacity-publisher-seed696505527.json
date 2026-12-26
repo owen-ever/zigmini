@@ -1,0 +1,44 @@
+{
+  "seed": 696505527,
+  "candidates": 68,
+  "excluded": {
+    "src/heavy-capacity-publisher.ts#number-shift#0#private generation = 0;": "generation is only compared with values taken from itself after ++ (tick keeps a copy, publish and finally compare it with the field), never read from outside or logged, so its start value cannot be observed."
+  },
+  "ms": 567,
+  "results": [
+    {
+      "id": "src/heavy-capacity-publisher.ts#logical-flip#0#if (this.deps.platform !== \"darwin\" && !isWindows(this.deps.platform)) {",
+      "file": "src/heavy-capacity-publisher.ts",
+      "line": 96,
+      "operator": "logical-flip",
+      "before": "\t\tif (this.deps.platform !== \"darwin\" && !isWindows(this.deps.platform)) {",
+      "after": "\t\tif (this.deps.platform !== \"darwin\" || !isWindows(this.deps.platform)) {",
+      "killedBy": "switch off: no sample, no folder and no file: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/heavy-capacity-publisher.ts#negation-removal#0#if (this.deps.platform !== \"darwin\" && !isWindows(this.deps.platform)) {",
+      "file": "src/heavy-capacity-publisher.ts",
+      "line": 96,
+      "operator": "negation-removal",
+      "before": "\t\tif (this.deps.platform !== \"darwin\" && !isWindows(this.deps.platform)) {",
+      "after": "\t\tif (this.deps.platform !== \"darwin\" && isWindows(this.deps.platform)) {",
+      "killedBy": "not on macOS the publisher never starts and says so once: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "src/heavy-capacity-publisher.ts#equality-flip#0#if (this.deps.platform !== \"darwin\" && !isWindows(this.deps.platform)) {",
+      "file": "src/heavy-capacity-publisher.ts",
+      "line": 96,
+      "operator": "equality-flip",
+      "before": "\t\tif (this.deps.platform !== \"darwin\" && !isWindows(this.deps.platform)) {",
+      "after": "\t\tif (this.deps.platform === \"darwin\" && !isWindows(this.deps.platform)) {",
+      "killedBy": "switch off: no sample, no folder and no file: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 64
+    }
+  ],
+  "survivors": []
+}

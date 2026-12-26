@@ -4,7 +4,7 @@
 // mountScheduledRuns binds them to the page with the document and the fetches app.js hands in, so
 // test/unit/scheduled-runs-web.test.ts drives everything without a browser.
 import { ask } from "./accounts.js";
-import { onLanguageChange, registerStrings, t } from "./i18n.js";
+import { onLanguageChange, registerStrings, sentenceOf, t } from "./i18n.js";
 import strings from "./i18n/schedules.js";
 import { copyNotice } from "./workid.js";
 
@@ -21,6 +21,8 @@ const BLOCKED_BY = "blocked_by:";
 const INVALID_REQUEST_CODES = ["invalid_body", "invalid_content_kind", "revision_required"];
 const STALE_LIST_CODES = ["revision_conflict", "not_found"];
 const TEST_RUNNING = null;
+/** The note under the kind select that says what the gateway cannot run; the select's aria-describedby names it. One form is open at a time. */
+const KIND_NOTE_ID = "schedule-kind-note";
 
 export function emptyForm(limits) {
 	return {
@@ -253,6 +255,8 @@ export function mountScheduledRuns(deps) {
 		s.listing = reply.body;
 		const ids = new Set(s.listing.schedules.map((schedule) => schedule.id));
 		if (s.form !== null && s.form.id !== null && !ids.has(s.form.id)) s.form = null;
+		// An open form follows what this answer says the gateway cannot run (improvement 700).
+		s.form?.showSupport();
 		for (const kept of [s.results, s.notes, s.recent]) for (const id of [...kept.keys()]) if (!ids.has(id)) kept.delete(id);
 		show("full");
 	}
@@ -387,13 +391,14 @@ export function mountScheduledRuns(deps) {
 			field.value = value;
 			return field;
 		};
-		const select = (value, options) => {
+		const choice = (value, text) => {
+			const option = make("option", "", text);
+			option.value = value;
+			return option;
+		};
+		const select = (value, choices) => {
 			const field = make("select", "access-input");
-			for (const [option, text] of options) {
-				const choice = make("option", "", text);
-				choice.value = option;
-				field.append(choice);
-			}
+			field.append(...choices);
 			field.value = value;
 			return field;
 		};
@@ -439,11 +444,24 @@ export function mountScheduledRuns(deps) {
 		cancel.onclick = () => closeForm();
 		const buttons = make("div", "update-buttons");
 		buttons.append(save, cancel);
-		const cadences = ["once", "daily", "weekly"].map((cadence) => [cadence, t(`schedules.field.cadence.${cadence}`)]);
+		const cadences = ["once", "daily", "weekly"].map((cadence) => choice(cadence, t(`schedules.field.cadence.${cadence}`)));
+		// Improvement 700: where the gateway cannot run a script, that kind cannot be chosen and the gateway's sentence stands under the
+		// select. The list answer decides (`unsupported.script`), so an open form follows each read of the list, also one after an update.
+		const scriptChoice = choice("script", t("schedules.field.kind.script"));
+		const kindNote = part(make("p", "update-note"), "kind-note");
+		kindNote.setAttribute("id", KIND_NOTE_ID);
+		const showSupport = () => {
+			const reason = sentenceOf(s.listing.unsupported?.script);
+			scriptChoice.disabled = reason !== null;
+			kindNote.textContent = reason ?? "";
+			kindNote.hidden = reason === null;
+			if (reason === null) fields.contentKind.removeAttribute("aria-describedby");
+			else fields.contentKind.setAttribute("aria-describedby", KIND_NOTE_ID);
+		};
 		node.append(
 			part(make("p", "update-line", title), "form-title"),
 			labelled("name", name, t("schedules.field.name")),
-			labelled("contentKind", select(values.contentKind, [["text", t("schedules.field.kind.text")], ["script", t("schedules.field.kind.script")]]), t("schedules.field.kind")),
+			labelled("contentKind", select(values.contentKind, [choice("text", t("schedules.field.kind.text")), scriptChoice]), t("schedules.field.kind")), kindNote,
 			labelled("content", content, ""), contentNote,
 			labelled("cadence", select(values.cadence, cadences), t("schedules.field.cadence")),
 			labelled("date", input("date", values.date), t("schedules.field.date")), days,
@@ -466,6 +484,7 @@ export function mountScheduledRuns(deps) {
 		fields.contentKind.onchange = showUsedFields;
 		fields.cadence.onchange = showUsedFields;
 		showUsedFields();
+		showSupport();
 		node.onsubmit = (ev) => {
 			ev.preventDefault();
 			return saveForm();
@@ -476,7 +495,7 @@ export function mountScheduledRuns(deps) {
 			scriptTimeoutS: fields.scriptTimeoutS.value, workLimitMin: fields.workLimitMin.value,
 		});
 		// A wrong weekday choice is marked and focused at the first box.
-		return { id, revision, node, fields: { ...fields, days: dayBoxes[0] }, error, save, read, saving: false };
+		return { id, revision, node, fields: { ...fields, days: dayBoxes[0] }, error, save, read, showSupport, saving: false };
 	}
 
 	function confirmBox(schedule) {

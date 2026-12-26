@@ -1,0 +1,231 @@
+{
+  "target": "common rule ids (src/agent-rules.ts, src/cli/rules.ts)",
+  "seed": 68650707,
+  "count": 20,
+  "candidates": 63,
+  "excluded": {},
+  "ms": 2464,
+  "results": [
+    {
+      "id": "src/agent-rules.ts#statement-deletion#0#return { text: parts.join(\"\\n\\n\"), subTasks: subTaskText(pkg, install.raw, replaced), log: `agent rules: ${notes.join(\" \")}` };",
+      "file": "src/agent-rules.ts",
+      "line": 152,
+      "operator": "statement-deletion",
+      "before": "\treturn { text: parts.join(\"\\n\\n\"), subTasks: subTaskText(pkg, install.raw, replaced), log: `agent rules: ${notes.join(\" \")}` };",
+      "after": "",
+      "killedBy": "an-install-item-with-a-known-id-drops-the-whole-package-item: undefined is not an object (evaluating 'out.text')",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/agent-rules.ts#relational-flip#0#if (replaced.size > 0) notes.push(`replaced=${[...replaced].join(\",\")}`);",
+      "file": "src/agent-rules.ts",
+      "line": 150,
+      "operator": "relational-flip",
+      "before": "\tif (replaced.size > 0) notes.push(`replaced=${[...replaced].join(\",\")}`);",
+      "after": "\tif (replaced.size >= 0) notes.push(`replaced=${[...replaced].join(\",\")}`);",
+      "killedBy": "an-item-without-replaces-is-new-and-drops-nothing: false == true",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/cli/rules.ts#number-shift#2#if (argv.length > 1 || (argv.length === 1 && argv[0] !== \"check\")) {",
+      "file": "src/cli/rules.ts",
+      "line": 38,
+      "operator": "number-shift",
+      "before": "\tif (argv.length > 1 || (argv.length === 1 && argv[0] !== \"check\")) {",
+      "after": "\tif (argv.length > 1 || (argv.length === 1 && argv[1] !== \"check\")) {",
+      "killedBy": "cli-check-exits-1-on-unknown-ids-and-0-otherwise: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/cli/rules.ts#equality-flip#0#if (argv.length === 0) {",
+      "file": "src/cli/rules.ts",
+      "line": 47,
+      "operator": "equality-flip",
+      "before": "\tif (argv.length === 0) {",
+      "after": "\tif (argv.length !== 0) {",
+      "killedBy": "cli-lists-number-id-and-first-line: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/agent-rules.ts#equality-flip#0#return [head, ...items.filter((item) => item.id === null || !replaced.has(item.id)).map((item) => item.raw)].join(\"\\n\");",
+      "file": "src/agent-rules.ts",
+      "line": 117,
+      "operator": "equality-flip",
+      "before": "\treturn [head, ...items.filter((item) => item.id === null || !replaced.has(item.id)).map((item) => item.raw)].join(\"\\n\");",
+      "after": "\treturn [head, ...items.filter((item) => item.id !== null || !replaced.has(item.id)).map((item) => item.raw)].join(\"\\n\");",
+      "killedBy": "an-install-item-with-a-known-id-drops-the-whole-package-item: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/agent-rules.ts#statement-deletion#0#return { number: lines[0]!.match(/^(\\d+)\\./)![1]!, id: text.match(RULE_ID)?.[1] ?? null, replaces: text.match(RULE_REPLACES)?.[1] ?? null, raw: text };",
+      "file": "src/agent-rules.ts",
+      "line": 68,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn { number: lines[0]!.match(/^(\\d+)\\./)![1]!, id: text.match(RULE_ID)?.[1] ?? null, replaces: text.match(RULE_REPLACES)?.[1] ?? null, raw: text };",
+      "after": "",
+      "killedBy": "items-split-on-numbered-lines-and-keep-their-detail-lines: undefined is not an object (evaluating 'i.number')",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/agent-rules.ts#statement-deletion#0#return { number: item.number, replaces: item.replaces, state: target === null ? \"unknown_id\" : \"replaces\", target };",
+      "file": "src/agent-rules.ts",
+      "line": 110,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { number: item.number, replaces: item.replaces, state: target === null ? \"unknown_id\" : \"replaces\", target };",
+      "after": "",
+      "killedBy": "an-install-item-with-a-known-id-drops-the-whole-package-item: undefined is not an object (evaluating 'entry.state')",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/cli/rules.ts#number-shift#0#deps.out(`${entry.number.padStart(2)}  ${state}\\n`);",
+      "file": "src/cli/rules.ts",
+      "line": 59,
+      "operator": "number-shift",
+      "before": "\t\tdeps.out(`${entry.number.padStart(2)}  ${state}\\n`);",
+      "after": "\t\tdeps.out(`${entry.number.padStart(3)}  ${state}\\n`);",
+      "killedBy": "cli-check-exits-1-on-unknown-ids-and-0-otherwise: false == true",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/agent-rules.ts#equality-flip#1#const mapping = install.status === \"used\" && pkg.status === \"used\" ? ruleMapping(pkg.raw, install.raw) : [];",
+      "file": "src/agent-rules.ts",
+      "line": 137,
+      "operator": "equality-flip",
+      "before": "\tconst mapping = install.status === \"used\" && pkg.status === \"used\" ? ruleMapping(pkg.raw, install.raw) : [];",
+      "after": "\tconst mapping = install.status === \"used\" && pkg.status !== \"used\" ? ruleMapping(pkg.raw, install.raw) : [];",
+      "killedBy": "an-install-item-with-a-known-id-drops-the-whole-package-item: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/cli/rules.ts#statement-deletion#0#return 2;#copy2",
+      "file": "src/cli/rules.ts",
+      "line": 45,
+      "operator": "statement-deletion",
+      "before": "\t\treturn 2;",
+      "after": "",
+      "killedBy": "cli-without-a-package-file-exits-2-with-one-error-and-no-output: null is not an object (evaluating 'raw.split')",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/cli/rules.ts#equality-flip#1#const state = entry.state === \"replaces\" ? text.replaces(entry.replaces!, entry.target!) : entry.state === \"new\" ? text.fresh : text.unknown(entry.replaces!);",
+      "file": "src/cli/rules.ts",
+      "line": 58,
+      "operator": "equality-flip",
+      "before": "\t\tconst state = entry.state === \"replaces\" ? text.replaces(entry.replaces!, entry.target!) : entry.state === \"new\" ? text.fresh : text.unknown(entry.replaces!);",
+      "after": "\t\tconst state = entry.state === \"replaces\" ? text.replaces(entry.replaces!, entry.target!) : entry.state !== \"new\" ? text.fresh : text.unknown(entry.replaces!);",
+      "killedBy": "cli-check-exits-1-on-unknown-ids-and-0-otherwise: false == true",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/agent-rules.ts#number-shift#2#return { number: lines[0]!.match(/^(\\d+)\\./)![1]!, id: text.match(RULE_ID)?.[1] ?? null, replaces: text.match(RULE_REPLACES)?.[1] ?? null, raw: text };",
+      "file": "src/agent-rules.ts",
+      "line": 68,
+      "operator": "number-shift",
+      "before": "\t\t\treturn { number: lines[0]!.match(/^(\\d+)\\./)![1]!, id: text.match(RULE_ID)?.[1] ?? null, replaces: text.match(RULE_REPLACES)?.[1] ?? null, raw: text };",
+      "after": "\t\t\treturn { number: lines[0]!.match(/^(\\d+)\\./)![1]!, id: text.match(RULE_ID)?.[2] ?? null, replaces: text.match(RULE_REPLACES)?.[1] ?? null, raw: text };",
+      "killedBy": "items-split-on-numbered-lines-and-keep-their-detail-lines: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/agent-rules.ts#statement-deletion#0#if (item.replaces === null) return { number: item.number, replaces: null, state: \"new\", target: null };",
+      "file": "src/agent-rules.ts",
+      "line": 108,
+      "operator": "statement-deletion",
+      "before": "\t\tif (item.replaces === null) return { number: item.number, replaces: null, state: \"new\", target: null };",
+      "after": "",
+      "killedBy": "mapping-reports-target-number-and-state-per-item: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/cli/rules.ts#equality-flip#0#return ruleMapping(pkg, install).filter((entry) => entry.state === \"unknown_id\").map((entry) => entry.replaces!);",
+      "file": "src/cli/rules.ts",
+      "line": 69,
+      "operator": "equality-flip",
+      "before": "\treturn ruleMapping(pkg, install).filter((entry) => entry.state === \"unknown_id\").map((entry) => entry.replaces!);",
+      "after": "\treturn ruleMapping(pkg, install).filter((entry) => entry.state !== \"unknown_id\").map((entry) => entry.replaces!);",
+      "killedBy": "cli-check-exits-1-on-unknown-ids-and-0-otherwise: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/agent-rules.ts#number-shift#3#return { number: lines[0]!.match(/^(\\d+)\\./)![1]!, id: text.match(RULE_ID)?.[1] ?? null, replaces: text.match(RULE_REPLACES)?.[1] ?? null, raw: text };",
+      "file": "src/agent-rules.ts",
+      "line": 68,
+      "operator": "number-shift",
+      "before": "\t\t\treturn { number: lines[0]!.match(/^(\\d+)\\./)![1]!, id: text.match(RULE_ID)?.[1] ?? null, replaces: text.match(RULE_REPLACES)?.[1] ?? null, raw: text };",
+      "after": "\t\t\treturn { number: lines[0]!.match(/^(\\d+)\\./)![1]!, id: text.match(RULE_ID)?.[1] ?? null, replaces: text.match(RULE_REPLACES)?.[2] ?? null, raw: text };",
+      "killedBy": "an-install-item-with-a-known-id-drops-the-whole-package-item: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/cli/rules.ts#statement-deletion#0#return 0;#copy2",
+      "file": "src/cli/rules.ts",
+      "line": 54,
+      "operator": "statement-deletion",
+      "before": "\t\treturn 0;",
+      "after": "",
+      "killedBy": "cli-check-exits-1-on-unknown-ids-and-0-otherwise: null is not an object (evaluating 'raw.split')",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/cli/rules.ts#number-shift#0#return mapping.some((entry) => entry.state === \"unknown_id\") ? 1 : 0;",
+      "file": "src/cli/rules.ts",
+      "line": 61,
+      "operator": "number-shift",
+      "before": "\treturn mapping.some((entry) => entry.state === \"unknown_id\") ? 1 : 0;",
+      "after": "\treturn mapping.some((entry) => entry.state === \"unknown_id\") ? 2 : 0;",
+      "killedBy": "cli-check-exits-1-on-unknown-ids-and-0-otherwise: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/cli/rules.ts#statement-deletion#0#return 0;",
+      "file": "src/cli/rules.ts",
+      "line": 49,
+      "operator": "statement-deletion",
+      "before": "\t\treturn 0;",
+      "after": "",
+      "killedBy": "cli-lists-number-id-and-first-line: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/agent-rules.ts#equality-flip#0#const byId = new Map(splitRuleItems(packageRaw).items.filter((item) => item.id !== null).map((item) => [item.id!, item.number]));",
+      "file": "src/agent-rules.ts",
+      "line": 106,
+      "operator": "equality-flip",
+      "before": "\tconst byId = new Map(splitRuleItems(packageRaw).items.filter((item) => item.id !== null).map((item) => [item.id!, item.number]));",
+      "after": "\tconst byId = new Map(splitRuleItems(packageRaw).items.filter((item) => item.id === null).map((item) => [item.id!, item.number]));",
+      "killedBy": "an-install-item-with-a-known-id-drops-the-whole-package-item: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/agent-rules.ts#negation-removal#0#return [head, ...items.filter((item) => item.id === null || !replaced.has(item.id)).map((item) => item.raw)].join(\"\\n\");",
+      "file": "src/agent-rules.ts",
+      "line": 117,
+      "operator": "negation-removal",
+      "before": "\treturn [head, ...items.filter((item) => item.id === null || !replaced.has(item.id)).map((item) => item.raw)].join(\"\\n\");",
+      "after": "\treturn [head, ...items.filter((item) => item.id === null || replaced.has(item.id)).map((item) => item.raw)].join(\"\\n\");",
+      "killedBy": "an-install-item-with-a-known-id-drops-the-whole-package-item: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    }
+  ],
+  "survivors": []
+}

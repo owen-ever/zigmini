@@ -62,10 +62,16 @@
 		"test/unit/generation-recovery.test.ts",
 		"test/unit/heavy-capacity-publisher.test.ts",
 		"test/unit/heavy-capacity.test.ts",
+		"test/unit/heavy-input-notice.test.ts",
+		"test/unit/heavy-order.test.ts",
 		"test/unit/heavy-queue.test.ts",
+		"test/unit/heavy-schedule.test.ts",
 		"test/unit/heavy-slots-web.test.ts",
 		"test/unit/heavy-slots.test.ts",
+		"test/unit/heavy-start.test.ts",
 		"test/unit/heavy-switch.test.ts",
+		"test/unit/heavy-turn.test.ts",
+		"test/unit/heavy-use.test.ts",
 		"test/unit/http-answers-gateway.test.ts",
 		"test/unit/http-answers.test.ts",
 		"test/unit/inbox-chat-question-web.test.ts",
@@ -167,7 +173,7 @@
 		},
 		{
 			"file": "test/unit/heavy-switch.test.ts",
-			"reason": "Expects a path written with the Mac separator; heavy slots are not in the Windows version."
+			"reason": "Expects a path written with the Mac separator, and makes a symbolic link, which a standard Windows account may not."
 		},
 		{
 			"file": "test/unit/misc-text.test.ts",

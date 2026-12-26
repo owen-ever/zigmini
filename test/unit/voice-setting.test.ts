@@ -1,11 +1,13 @@
 import { afterEach, expect, test } from "bun:test";
 import { loadConfig } from "../../src/config.ts";
+import * as platform from "../../src/runtime/platform.ts";
+import * as text from "../../src/server-text.ts";
 import * as api from "../../src/voice-api.ts";
 import * as setting from "../../src/voice-setting.ts";
 import { GUARDS } from "./voice-setting.guards.ts";
 
 // The mutation guards also run here against the real code as regression tests; the mutant run is test/mutation only.
-for (const guard of GUARDS) test(`improvement 71 guard: ${guard.name}`, () => guard.run({ setting, api }));
+for (const guard of GUARDS) test(`improvement 71 guard: ${guard.name}`, () => guard.run({ setting, api, text, platform }));
 
 const saved = { file: process.env.ZGW_VOICE_SETTING_FILE, data: process.env.ZGW_DATA_DIR, home: process.env.ZIGMINI_HOME };
 afterEach(() => {

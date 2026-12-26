@@ -1,0 +1,143 @@
+{
+  "target": "the microphone asked for only after voice is known to be on (web/app.js, web/voice.js)",
+  "seed": 290256901,
+  "count": 12,
+  "candidates": 52,
+  "excluded": {},
+  "ms": 1240,
+  "results": [
+    {
+      "id": "web/app.js#statement-drop#0#voiceBlock.render(voice.unsupported);",
+      "file": "web/app.js",
+      "line": 3686,
+      "operator": "statement-drop",
+      "before": "\tvoiceBlock.render(voice.unsupported);",
+      "after": "",
+      "killedBy": "V11 a gateway that cannot run voice gets a disabled toggle with the sentence; a failed read keeps it, and an answer without the sentence opens the toggle with no reload: before the first answer",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/app.js#statement-drop#0#autoStartClap();",
+      "file": "web/app.js",
+      "line": 3709,
+      "operator": "statement-drop",
+      "before": "\t\tautoStartClap();",
+      "after": "",
+      "killedBy": "V05 the voice button turns everything on and off as before: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/voice.js#statement-deletion#0#return sentenceOf(body?.unsupported) === null ? null : body.unsupported;",
+      "file": "web/voice.js",
+      "line": 37,
+      "operator": "statement-deletion",
+      "before": "\treturn sentenceOf(body?.unsupported) === null ? null : body.unsupported;",
+      "after": "",
+      "killedBy": "V11 a gateway that cannot run voice gets a disabled toggle with the sentence; a failed read keeps it, and an answer without the sentence opens the toggle with no reload: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/app.js#statement-drop#0#clearPendingReportSpeech();",
+      "file": "web/app.js",
+      "line": 3713,
+      "operator": "statement-drop",
+      "before": "\tclearPendingReportSpeech();",
+      "after": "",
+      "killedBy": "V05 the voice button turns everything on and off as before: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#voice.known = true;",
+      "file": "web/app.js",
+      "line": 3696,
+      "operator": "boolean-flip",
+      "before": "\tvoice.known = true;",
+      "after": "\tvoice.known = false;",
+      "killedBy": "V01 with voice off the page never asks for the microphone and says nothing about it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (body !== null) {",
+      "file": "web/app.js",
+      "line": 3727,
+      "operator": "equality-flip",
+      "before": "\tif (body !== null) {",
+      "after": "\tif (body === null) {",
+      "killedBy": "V11 a gateway that cannot run voice gets a disabled toggle with the sentence; a failed read keeps it, and an answer without the sentence opens the toggle with no reload: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/voice.js#statement-deletion#0#return typeof body?.enabled === \"boolean\" ? body.enabled : null;",
+      "file": "web/voice.js",
+      "line": 32,
+      "operator": "statement-deletion",
+      "before": "\treturn typeof body?.enabled === \"boolean\" ? body.enabled : null;",
+      "after": "",
+      "killedBy": "V01 with voice off the page never asks for the microphone and says nothing about it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/app.js#statement-drop#0#document.addEventListener(\"pointerdown\", () => clap.ctx?.resume().then(renderClapToggle), { once: true, capture: true });",
+      "file": "web/app.js",
+      "line": 3655,
+      "operator": "statement-drop",
+      "before": "\t\t\tdocument.addEventListener(\"pointerdown\", () => clap.ctx?.resume().then(renderClapToggle), { once: true, capture: true });",
+      "after": "",
+      "killedBy": "V10 clap detection the browser holds back runs from the next press on the page: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/app.js#statement-drop#0#stopSpeech();",
+      "file": "web/app.js",
+      "line": 3712,
+      "operator": "statement-drop",
+      "before": "\tstopSpeech();",
+      "after": "",
+      "killedBy": "V05 the voice button turns everything on and off as before: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (read !== voice.reads) return;",
+      "file": "web/app.js",
+      "line": 3724,
+      "operator": "equality-flip",
+      "before": "\tif (read !== voice.reads) return;",
+      "after": "\tif (read === voice.reads) return;",
+      "killedBy": "V01 with voice off the page never asks for the microphone and says nothing about it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#document.addEventListener(\"pointerdown\", () => clap.ctx?.resume().then(renderClapToggle), { once: true, capture: true });",
+      "file": "web/app.js",
+      "line": 3655,
+      "operator": "boolean-flip",
+      "before": "\t\t\tdocument.addEventListener(\"pointerdown\", () => clap.ctx?.resume().then(renderClapToggle), { once: true, capture: true });",
+      "after": "\t\t\tdocument.addEventListener(\"pointerdown\", () => clap.ctx?.resume().then(renderClapToggle), { once: false, capture: true });",
+      "killedBy": "V10 clap detection the browser holds back runs from the next press on the page: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#.catch((err) => systemLine(t(\"voice.clapEnableFailed\", { error: err instanceof Error ? err.message : err }), true));",
+      "file": "web/app.js",
+      "line": 3657,
+      "operator": "boolean-flip",
+      "before": "\t\t.catch((err) => systemLine(t(\"voice.clapEnableFailed\", { error: err instanceof Error ? err.message : err }), true));",
+      "after": "\t\t.catch((err) => systemLine(t(\"voice.clapEnableFailed\", { error: err instanceof Error ? err.message : err }), false));",
+      "killedBy": "V09 with voice on, a computer without a microphone still gets the reason, once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,31 @@
+{
+  "target": "bridge-heavy-slots",
+  "seed": 1819664296,
+  "count": 4,
+  "results": [
+    {
+      "id": "host/omo-bridge/bridge.ts#folder-on-windows-only#0#ZGW_HEAVY_SLOTS_DIR: heavySlotsDir(process.env), ...gitBash, ...drainEnv, ...engine.env(agentDir), ...THINKING_SCOPE_ENV,",
+      "file": "host/omo-bridge/bridge.ts",
+      "line": 122,
+      "operator": "folder-on-windows-only",
+      "before": "\t\tZGW_HEAVY_SLOTS_DIR: heavySlotsDir(process.env), ...gitBash, ...drainEnv, ...engine.env(agentDir), ...THINKING_SCOPE_ENV,",
+      "after": "\t\tZGW_HEAVY_SLOTS_DIR: !isWindows() ? undefined : heavySlotsDir(process.env), ...gitBash, ...drainEnv, ...engine.env(agentDir), ...THINKING_SCOPE_ENV,",
+      "killedBy": "the-engine-gets-the-heavy-slot-folder-on-windows-as-on-a-mac: windows=false",
+      "verdict": "killed",
+      "ms": 226
+    },
+    {
+      "id": "host/omo-bridge/bridge.ts#no-folder-on-windows#0#ZGW_HEAVY_SLOTS_DIR: heavySlotsDir(process.env), ...gitBash, ...drainEnv, ...engine.env(agentDir), ...THINKING_SCOPE_ENV,",
+      "file": "host/omo-bridge/bridge.ts",
+      "line": 122,
+      "operator": "no-folder-on-windows",
+      "before": "\t\tZGW_HEAVY_SLOTS_DIR: heavySlotsDir(process.env), ...gitBash, ...drainEnv, ...engine.env(agentDir), ...THINKING_SCOPE_ENV,",
+      "after": "\t\tZGW_HEAVY_SLOTS_DIR: isWindows() ? undefined : heavySlotsDir(process.env), ...gitBash, ...drainEnv, ...engine.env(agentDir), ...THINKING_SCOPE_ENV,",
+      "killedBy": "the-engine-gets-the-heavy-slot-folder-on-windows-as-on-a-mac: windows=true",
+      "verdict": "killed",
+      "ms": 135
+    }
+  ],
+  "survivors": [],
+  "excluded": {}
+}

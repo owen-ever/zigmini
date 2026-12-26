@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
-import { appendFileSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { type HeavyWait, isoTime } from "./heavy-slots.ts";
 import { USE_TRUST_MS, useLoad } from "./heavy-use.ts";
+import { replaceFile } from "./runtime/replace-file.ts";
 
 /**
  * Improvement 514 (with 596): the order in which waiting heavy commands get a free slot, and when each is expected to
@@ -309,7 +310,7 @@ export function compactDurations(dir: string, now: number = Date.now()): void {
 	const temp = join(dir, ".durations.tmp");
 	const lines = readFileSync(file, "utf8").trimEnd().split("\n");
 	writeFileSync(temp, [...measuredRuns(lines.slice(0, -HISTORY_KEEP), now), ...lines.slice(-HISTORY_KEEP)].map((text) => `${text}\n`).join(""));
-	renameSync(temp, file);
+	replaceFile(temp, file);
 }
 
 export function runOrderName(pid: number): string {
@@ -320,7 +321,7 @@ export function runOrderName(pid: number): string {
 export function writeRunOrder(path: string, order: RunOrder): void {
 	const temp = path.replace(/\.json$/, ".tmp");
 	writeFileSync(temp, JSON.stringify(order));
-	renameSync(temp, path);
+	replaceFile(temp, path);
 }
 
 export function readRunOrder(path: string): RunOrder | null {
@@ -345,7 +346,7 @@ export function writeWorkOrder(dir: string, order: WorkOrder): void {
 	const waiters = Object.fromEntries([...order].map(([pid, { startedAt, createdAt, priority }]) => [pid, { startedAt: iso(startedAt), createdAt: iso(createdAt), priority }]));
 	const temp = join(dir, ".work-order.tmp");
 	writeFileSync(temp, JSON.stringify({ v: 1, waiters }));
-	renameSync(temp, join(dir, WORK_ORDER_FILE));
+	replaceFile(temp, join(dir, WORK_ORDER_FILE));
 }
 
 /** The gateway's facts; without a readable file every waiter goes by its request time alone. */

@@ -1,0 +1,50 @@
+{
+  "target": "improvement 40 src/heavy-slot.ts",
+  "seed": 1661413780,
+  "count": 2000,
+  "candidates": 479,
+  "excluded": {
+    "src/heavy-slot.ts#boolean-flip#0#const top = Bun.spawnSync([\"git\", \"-C\", cwd, \"rev-parse\", \"--show-toplevel\"], { stdout: \"pipe\", stderr: \"ignore\", windowsHide: true });": "windowsHide only keeps a console window from showing on Windows; the program that runs, its output and its exit code are the same, and a Mac ignores the option (test/unit/windows-hide.test.ts requires it at every site)",
+    "src/heavy-slot.ts#statement-deletion#0#return false;#copy2": "isLeftover's catch: without it the function returns undefined, and both callers in reap() use the result only as a condition (`!isLeftover(...)` and `owner !== null || isLeftover(...)`), where undefined acts as false",
+    "src/heavy-slot.ts#number-shift#0#const outcome = await supervise(command, childEnv, limitMs, options.graceMs ?? KILL_GRACE_MS, () => notice(limitLine(kind, limitMs ?? 0, lang)), (bound) => {": "runUnslotted's onLimit callback is called only by supervise's limit timer, which exists only when limitMs !== null, and limitMs is a constant of the run; so `limitMs ?? 0` always takes limitMs and the fallback is only there for the type",
+    "src/heavy-slot.ts#number-shift#0#const first = owners.get(\"total-1\");": "exclusiveHolder: holdsAlone is true only when one pid owns both total-1 and total-2, and then owners.get(\"total-1\") and owners.get(\"total-2\") are that same pid; for every other owner map (one of them missing, or two different owners) both lookups lead to false. The map is built by liveOwners, so no content of the shared folder can make the two lookups differ in the result",
+    "src/heavy-slot.ts#boolean-flip#0#let restart = false;": "acquire's first restart value is read by turn() only while freeSince is still null: both are local variables that only the same branch sets (freeSince from turn(), restart right after it), so no file in the shared slot folder can set one without the other, and turn() takes `now` for a null freeSince either way, so true and false give the same claim decision"
+  },
+  "ms": 18661,
+  "results": [
+    {
+      "id": "src/heavy-slot.ts#equality-flip#0#if (guardOwner !== null && !alive(guardOwner, join(dir, guard, PID_FILE))) discard(dir, guard, process.pid);",
+      "file": "src/heavy-slot.ts",
+      "line": 453,
+      "operator": "equality-flip",
+      "before": "\t\tif (guardOwner !== null && !alive(guardOwner, join(dir, guard, PID_FILE))) discard(dir, guard, process.pid);",
+      "after": "\t\tif (guardOwner === null && !alive(guardOwner, join(dir, guard, PID_FILE))) discard(dir, guard, process.pid);",
+      "killedBy": "a-live-reap-guard-blocks-reclaim-and-a-dead-one-does-not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/heavy-slot.ts#logical-flip#0#if (guardOwner !== null && !alive(guardOwner, join(dir, guard, PID_FILE))) discard(dir, guard, process.pid);",
+      "file": "src/heavy-slot.ts",
+      "line": 453,
+      "operator": "logical-flip",
+      "before": "\t\tif (guardOwner !== null && !alive(guardOwner, join(dir, guard, PID_FILE))) discard(dir, guard, process.pid);",
+      "after": "\t\tif (guardOwner !== null || !alive(guardOwner, join(dir, guard, PID_FILE))) discard(dir, guard, process.pid);",
+      "killedBy": "a-live-reap-guard-blocks-reclaim-and-a-dead-one-does-not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/heavy-slot.ts#negation-removal#0#if (guardOwner !== null && !alive(guardOwner, join(dir, guard, PID_FILE))) discard(dir, guard, process.pid);",
+      "file": "src/heavy-slot.ts",
+      "line": 453,
+      "operator": "negation-removal",
+      "before": "\t\tif (guardOwner !== null && !alive(guardOwner, join(dir, guard, PID_FILE))) discard(dir, guard, process.pid);",
+      "after": "\t\tif (guardOwner !== null && alive(guardOwner, join(dir, guard, PID_FILE))) discard(dir, guard, process.pid);",
+      "killedBy": "a-live-reap-guard-blocks-reclaim-and-a-dead-one-does-not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 85
+    }
+  ],
+  "survivors": []
+}

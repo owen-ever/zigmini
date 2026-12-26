@@ -15,12 +15,14 @@ export interface Modules {
 	readonly app: string;
 	readonly voice: typeof Voice;
 	readonly t: (key: string, vars?: Record<string, unknown>) => string;
+	/** A gateway sentence in the page's language (web/i18n.js). */
+	readonly sentenceOf: (text: unknown) => string | null;
 }
 
 export const load = async (_src: string, root: string): Promise<Modules> => {
 	const i18n = await import(join(root, "web/i18n.js"));
 	i18n.registerStrings((await import(join(root, "web/i18n/main.js"))).default);
-	return { app: readFileSync(join(root, "web/app.js"), "utf8"), voice: await import(join(root, "web/voice.js")), t: i18n.t };
+	return { app: readFileSync(join(root, "web/app.js"), "utf8"), voice: await import(join(root, "web/voice.js")), t: i18n.t, sentenceOf: i18n.sentenceOf };
 };
 
 const BLOCK_START = "\nconst clap = { ctx: null, stream: null };", BLOCK_END = "\nrenderVoiceToggle();\n\n// ---- Improvement 165";
@@ -37,6 +39,8 @@ class Node {
 	readonly attrs = new Map<string, string>();
 	readonly classes = new Set<string>();
 	textContent = "";
+	disabled = false;
+	hidden = false;
 	onclick: () => Promise<void> = async () => {};
 	readonly classList = { toggle: (name: string, on: boolean): void => { if (on) this.classes.add(name); else this.classes.delete(name); }, add: (name: string): void => { this.classes.add(name); } };
 	setAttribute(name: string, value: string): void { this.attrs.set(name, value); }
@@ -49,9 +53,14 @@ const inert: unknown = new Proxy(function () {}, { get: (_, key) => key === Symb
 /** What the gateway answers to the setting read: the value, or one of the ways a read fails. */
 type Setting = boolean | "offline" | "error" | "no value";
 const RECORDED = ["renderSlashMenu", "renderTtsToggle", "stopSpeech", "clearPendingReportSpeech", "stopWake"];
+/** Improvement 700: what a gateway that cannot run voice adds to its setting answer. */
+type Sentence = { readonly en: string; readonly ko: string };
+const NO_VOICE: Sentence = { en: "Voice is not supported here yet.", ko: "여기서는 음성을 아직 지원하지 않습니다." };
 
-function page(m: Modules, options: { setting: Setting; stored?: Record<string, string>; device?: boolean; audio?: "running" | "suspended" }) {
-	const gateway = { setting: options.setting };
+function page(m: Modules, options: { setting: Setting; unsupported?: Sentence; stored?: Record<string, string>; device?: boolean; audio?: "running" | "suspended" }) {
+	const gateway: { setting: Setting; unsupported: Sentence | null } = { setting: options.setting, unsupported: options.unsupported ?? null };
+	// The slash menu of the page; closed, as on a page where nothing is typed.
+	const slash = { el: { hidden: true } };
 	const nodes = new Map<string, Node>(), stored = new Map(Object.entries(options.stored ?? {}));
 	const node = (id: string): Node => nodes.get(id) ?? nodes.set(id, new Node()).get(id)!;
 	const tracks: { stopped: boolean; stop(): void }[] = [], lines: [string, boolean][] = [], calls: string[] = [];
@@ -66,7 +75,7 @@ function page(m: Modules, options: { setting: Setting; stored?: Record<string, s
 		async close(): Promise<void> {}
 	}
 	const context: Record<string, unknown> = {
-		...m.voice, t: m.t, $: node, els: { app: node("app") }, recorder: null, tts: { enabled: false, audio: null }, wake: { vad: null },
+		...m.voice, t: m.t, sentenceOf: m.sentenceOf, slash, $: node, els: { app: node("app") }, recorder: null, tts: { enabled: false, audio: null }, wake: { vad: null },
 		...Object.fromEntries(RECORDED.map((name) => [name, () => { calls.push(name); }])),
 		systemLine: (text: string, isError: boolean) => { lines.push([text, isError]); },
 		localStorage: { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => { stored.set(key, value); } },
@@ -83,7 +92,7 @@ function page(m: Modules, options: { setting: Setting; stored?: Record<string, s
 			if (init.method === "PUT") gateway.setting = JSON.parse(init.body!).enabled;
 			if (gateway.setting === "offline") throw new TypeError("Failed to fetch");
 			if (gateway.setting === "error") return answer(false, { enabled: true });
-			return answer(true, gateway.setting === "no value" ? {} : { enabled: gateway.setting });
+			return answer(true, { ...(gateway.setting === "no value" ? {} : { enabled: gateway.setting }), ...(gateway.unsupported === null ? {} : { unsupported: gateway.unsupported }) });
 		},
 	};
 	const scope = new Proxy(context, {
@@ -94,7 +103,12 @@ function page(m: Modules, options: { setting: Setting; stored?: Record<string, s
 		readVoiceSetting(): Promise<void>; onServerEvent(frame: Record<string, unknown>): void;
 	};
 	return {
-		gateway, mic, tracks, lines, calls, presses, stored, context, clap: node("toggle-clap"), voice: node("toggle-voice"),
+		gateway, mic, tracks, lines, calls, presses, stored, context, slash, clap: node("toggle-clap"), voice: node("toggle-voice"),
+		/** The toggle of a gateway that cannot run voice: whether it can be pressed, its info button, the note's text and the toggle's tip. */
+		get block() {
+			return { disabled: node("toggle-voice").disabled, why: node("voice-why").hidden ? "hidden" : "shown", note: node("voice-unsupported").textContent,
+				tip: node("toggle-voice").attrs.get("data-tip") };
+		},
 		get off(): boolean { return node("app").classes.has(m.voice.VOICE_OFF_CLASS); },
 		get tts(): boolean { return (context.tts as { enabled: boolean }).enabled; },
 		/** What a (re)connect does about voice. */
@@ -198,6 +212,40 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await settled();
 		strictEqual(p.clap.textContent, m.t("voice.clapOn"));
 	} },
+	// Improvement 700: a gateway that cannot run voice says so in its setting answer, and the page follows that answer alone.
+	{ name: "V11 a gateway that cannot run voice gets a disabled toggle with the sentence; a failed read keeps it, and an answer without the sentence opens the toggle with no reload", async run(m) {
+		const free = { disabled: false, why: "hidden", note: "", tip: m.t("head.voice.tip") };
+		const blocked = { disabled: true, why: "shown", note: m.sentenceOf(NO_VOICE), tip: m.sentenceOf(NO_VOICE) };
+		const p = page(m, { setting: false, unsupported: NO_VOICE });
+		await settled();
+		deepStrictEqual(p.block, free, "before the first answer");
+		await p.connect();
+		deepStrictEqual([p.block, p.mic.asked, p.voice.pressed, p.off, p.lines], [blocked, 0, "false", true, []]);
+		for (const failed of ["offline", "error"] as const) {
+			p.gateway.setting = failed;
+			await p.connect();
+			deepStrictEqual(p.block, blocked, failed);
+		}
+		// The gateway was updated and came back without the sentence.
+		p.gateway.setting = false;
+		p.gateway.unsupported = null;
+		await p.connect();
+		deepStrictEqual([p.block, p.voice.pressed, p.off], [free, "false", true]);
+	} },
+	{ name: "V12 the sentence is applied at once also when the answer says nothing about on or off; an open slash menu is drawn again with each answer and a closed one is left alone", async run(m) {
+		const p = page(m, { setting: "no value", unsupported: NO_VOICE });
+		await p.connect();
+		deepStrictEqual([p.block.disabled, p.block.why, p.calls], [true, "shown", []]);
+		p.slash.el.hidden = false;
+		await p.connect();
+		deepStrictEqual(p.calls, ["renderSlashMenu"]);
+		p.gateway.unsupported = null;
+		await p.connect();
+		deepStrictEqual([p.block.disabled, p.block.why, p.calls], [false, "hidden", ["renderSlashMenu", "renderSlashMenu"]]);
+		p.gateway.setting = "offline";
+		await p.connect();
+		deepStrictEqual(p.calls, ["renderSlashMenu", "renderSlashMenu"], "a failed read is no answer");
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
@@ -206,7 +254,10 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/app.js", anchor: "async function applyVoiceSetting(enabled) {" },
 	{ file: "web/app.js", anchor: "async function readVoiceSetting() {" },
 	{ file: "web/voice.js", anchor: "export function voiceEnabledFrom" },
-	{ file: "web/voice.js", anchor: "export async function fetchVoiceEnabled" },
+	{ file: "web/voice.js", anchor: "export function voiceUnsupportedFrom" },
+	{ file: "web/voice.js", anchor: "export async function fetchVoiceSetting" },
+	// Improvement 700: the toggle is drawn with what the last setting answer said the gateway cannot run (the call and the tip line).
+	{ file: "web/app.js", anchor: "voiceBlock.render(voice.unsupported);", lines: 3 },
 ];
 
 export const EXTRA_OPERATORS: readonly MutationOperator[] = [

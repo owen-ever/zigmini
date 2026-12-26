@@ -1,0 +1,363 @@
+{
+  "seed": 1343160795,
+  "candidates": 68,
+  "excluded": {
+    "src/heavy-capacity-publisher.ts#number-shift#0#private generation = 0;": "generation is only compared with values taken from itself after ++ (tick keeps a copy, publish and finally compare it with the field), never read from outside or logged, so its start value cannot be observed."
+  },
+  "ms": 4528,
+  "results": [
+    {
+      "id": "src/heavy-capacity-publisher.ts#relational-flip#0#if (slotsInUse(snapshot, total) >= total) return false;",
+      "file": "src/heavy-capacity-publisher.ts",
+      "line": 19,
+      "operator": "relational-flip",
+      "before": "\tif (slotsInUse(snapshot, total) >= total) return false;",
+      "after": "\tif (slotsInUse(snapshot, total) > total) return false;",
+      "killedBy": "demand: a waiter that one more slot would start, by holders and kind caps: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/heavy-capacity-publisher.ts#boolean-flip#0#this.enabled = false;",
+      "file": "src/heavy-capacity-publisher.ts",
+      "line": 199,
+      "operator": "boolean-flip",
+      "before": "\t\tthis.enabled = false;",
+      "after": "\t\tthis.enabled = true;",
+      "killedBy": "turning the switch off removes both files at once; on again starts fresh: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "src/heavy-capacity-publisher.ts#boolean-flip#0#this.enabled = true;",
+      "file": "src/heavy-capacity-publisher.ts",
+      "line": 125,
+      "operator": "boolean-flip",
+      "before": "\t\tthis.enabled = true;",
+      "after": "\t\tthis.enabled = false;",
+      "killedBy": "a sample that has not answered for STALE_MS is reported once; the file goes stale and switch-off still works: expect(received).toBe(expected)",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/heavy-capacity-publisher.ts#relational-flip#0#if (holders.length + waiting.length > 0) this.deps.published();",
+      "file": "src/heavy-capacity-publisher.ts",
+      "line": 122,
+      "operator": "relational-flip",
+      "before": "\t\t\tif (holders.length + waiting.length > 0) this.deps.published();",
+      "after": "\t\t\tif (holders.length + waiting.length >= 0) this.deps.published();",
+      "killedBy": "the cards are told after every sample, failed or not, after a new order and once when the switch goes off: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 109
+    },
+    {
+      "id": "src/heavy-capacity-publisher.ts#statement-deletion#0#this.fail(\"order\", error);",
+      "file": "src/heavy-capacity-publisher.ts",
+      "line": 156,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.fail(\"order\", error);",
+      "after": "",
+      "killedBy": "each failing step logs once and again only after it worked: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "src/heavy-capacity-publisher.ts#equality-flip#0#if (generation === this.generation) this.inFlight = null;",
+      "file": "src/heavy-capacity-publisher.ts",
+      "line": 135,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (generation === this.generation) this.inFlight = null;",
+      "after": "\t\t\tif (generation !== this.generation) this.inFlight = null;",
+      "killedBy": "switch on: the first sample runs at once and every SAMPLE_MS after: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/heavy-capacity-publisher.ts#negation-removal#0#if (this.enabled !== true || !heavySlotsEnabled(dir)) return;",
+      "file": "src/heavy-capacity-publisher.ts",
+      "line": 145,
+      "operator": "negation-removal",
+      "before": "\t\tif (this.enabled !== true || !heavySlotsEnabled(dir)) return;",
+      "after": "\t\tif (this.enabled !== true || heavySlotsEnabled(dir)) return;",
+      "killedBy": "each failing step logs once and again only after it worked: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/heavy-capacity-publisher.ts#equality-flip#0#if (this.deps.platform !== \"darwin\" && !isWindows(this.deps.platform)) {",
+      "file": "src/heavy-capacity-publisher.ts",
+      "line": 96,
+      "operator": "equality-flip",
+      "before": "\t\tif (this.deps.platform !== \"darwin\" && !isWindows(this.deps.platform)) {",
+      "after": "\t\tif (this.deps.platform === \"darwin\" && !isWindows(this.deps.platform)) {",
+      "killedBy": "switch off: no sample, no folder and no file: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/heavy-capacity-publisher.ts#boolean-flip#0#if (this.enabled !== true || !heavySlotsEnabled(dir)) return;",
+      "file": "src/heavy-capacity-publisher.ts",
+      "line": 145,
+      "operator": "boolean-flip",
+      "before": "\t\tif (this.enabled !== true || !heavySlotsEnabled(dir)) return;",
+      "after": "\t\tif (this.enabled !== false || !heavySlotsEnabled(dir)) return;",
+      "killedBy": "each failing step logs once and again only after it worked: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/heavy-capacity-publisher.ts#statement-deletion#0#return Promise.resolve();",
+      "file": "src/heavy-capacity-publisher.ts",
+      "line": 123,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn Promise.resolve();",
+      "after": "",
+      "killedBy": "switch off: no sample, no folder and no file: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/heavy-capacity-publisher.ts#statement-deletion#0#return store.listConversations().flatMap((conv) => store.openWorks(conv.id));",
+      "file": "src/heavy-capacity-publisher.ts",
+      "line": 56,
+      "operator": "statement-deletion",
+      "before": "\treturn store.listConversations().flatMap((conv) => store.openWorks(conv.id));",
+      "after": "",
+      "killedBy": "open works come from every conversation and leave finished works out: undefined is not an object (evaluating 'm.openWorks(store).map')",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "src/heavy-capacity-publisher.ts#statement-deletion#0#this.ok(\"off\");",
+      "file": "src/heavy-capacity-publisher.ts",
+      "line": 203,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.ok(\"off\");",
+      "after": "",
+      "killedBy": "each failing step logs once and again only after it worked: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "src/heavy-capacity-publisher.ts#number-shift#0#if (holders.length + waiting.length > 0) this.deps.published();",
+      "file": "src/heavy-capacity-publisher.ts",
+      "line": 122,
+      "operator": "number-shift",
+      "before": "\t\t\tif (holders.length + waiting.length > 0) this.deps.published();",
+      "after": "\t\t\tif (holders.length + waiting.length > 1) this.deps.published();",
+      "killedBy": "with the switch off the cards are still told on every tick while a command holds or waits, so a passed end goes away: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 111
+    },
+    {
+      "id": "src/heavy-capacity-publisher.ts#boolean-flip#0#if (this.enabled === false) return;",
+      "file": "src/heavy-capacity-publisher.ts",
+      "line": 192,
+      "operator": "boolean-flip",
+      "before": "\t\tif (this.enabled === false) return;",
+      "after": "\t\tif (this.enabled === true) return;",
+      "killedBy": "a sample that has not answered for STALE_MS is reported once; the file goes stale and switch-off still works: expect(received).toBe(expected)",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/heavy-capacity-publisher.ts#negation-removal#0#if (this.deps.platform !== \"darwin\" && !isWindows(this.deps.platform)) {",
+      "file": "src/heavy-capacity-publisher.ts",
+      "line": 96,
+      "operator": "negation-removal",
+      "before": "\t\tif (this.deps.platform !== \"darwin\" && !isWindows(this.deps.platform)) {",
+      "after": "\t\tif (this.deps.platform !== \"darwin\" && isWindows(this.deps.platform)) {",
+      "killedBy": "not on macOS the publisher never starts and says so once: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "src/heavy-capacity-publisher.ts#equality-flip#0#if (wait.pid === exclusive) return snapshot.holders.length === 0;",
+      "file": "src/heavy-capacity-publisher.ts",
+      "line": 21,
+      "operator": "equality-flip",
+      "before": "\tif (wait.pid === exclusive) return snapshot.holders.length === 0;",
+      "after": "\tif (wait.pid !== exclusive) return snapshot.holders.length === 0;",
+      "killedBy": "four good samples with a blocked waiter raise the total by one: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/heavy-capacity-publisher.ts#statement-deletion#0#return snapshot.waiting.some((wait) => !canStart(snapshot, wait, total, exclusive) && canStart(snapshot, wait, total + 1, exclusive));",
+      "file": "src/heavy-capacity-publisher.ts",
+      "line": 27,
+      "operator": "statement-deletion",
+      "before": "\treturn snapshot.waiting.some((wait) => !canStart(snapshot, wait, total, exclusive) && canStart(snapshot, wait, total + 1, exclusive));",
+      "after": "",
+      "killedBy": "four good samples with a blocked waiter raise the total by one: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/heavy-capacity-publisher.ts#statement-deletion#0#this.fail(\"durations\", error);",
+      "file": "src/heavy-capacity-publisher.ts",
+      "line": 185,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.fail(\"durations\", error);",
+      "after": "",
+      "killedBy": "each failing step logs once and again only after it worked: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/heavy-slots.ts#statement-deletion#0#return snapshot.holders.reduce((sum, holder) => sum + Math.min(most, Math.max(1, holder.slots.filter((slot) => slot.startsWith(\"total-\")).length)), 0);",
+      "file": "src/heavy-slots.ts",
+      "line": 423,
+      "operator": "statement-deletion",
+      "before": "\treturn snapshot.holders.reduce((sum, holder) => sum + Math.min(most, Math.max(1, holder.slots.filter((slot) => slot.startsWith(\"total-\")).length)), 0);",
+      "after": "",
+      "killedBy": "demand: a waiter that one more slot would start, by holders and kind caps: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/heavy-capacity-publisher.ts#negation-removal#0#if (!heavySlotsEnabled(this.deps.dir)) {",
+      "file": "src/heavy-capacity-publisher.ts",
+      "line": 118,
+      "operator": "negation-removal",
+      "before": "\t\tif (!heavySlotsEnabled(this.deps.dir)) {",
+      "after": "\t\tif (heavySlotsEnabled(this.deps.dir)) {",
+      "killedBy": "switch off: no sample, no folder and no file: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/heavy-capacity-publisher.ts#statement-deletion#0#this.deps.log(`heavy slots: total ${file.total} of ${file.ceiling} (${file.reason})`);",
+      "file": "src/heavy-capacity-publisher.ts",
+      "line": 175,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tthis.deps.log(`heavy slots: total ${file.total} of ${file.ceiling} (${file.reason})`);",
+      "after": "",
+      "killedBy": "a failed sample writes nothing and logs once until a sample works again: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/heavy-capacity-publisher.ts#equality-flip#1#if (wait.pid === exclusive) return snapshot.holders.length === 0;",
+      "file": "src/heavy-capacity-publisher.ts",
+      "line": 21,
+      "operator": "equality-flip",
+      "before": "\tif (wait.pid === exclusive) return snapshot.holders.length === 0;",
+      "after": "\tif (wait.pid === exclusive) return snapshot.holders.length !== 0;",
+      "killedBy": "demand: a waiter that one more slot would start, by holders and kind caps: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/heavy-capacity-publisher.ts#number-shift#0#return snapshot.waiting.some((wait) => !canStart(snapshot, wait, total, exclusive) && canStart(snapshot, wait, total + 1, exclusive));",
+      "file": "src/heavy-capacity-publisher.ts",
+      "line": 27,
+      "operator": "number-shift",
+      "before": "\treturn snapshot.waiting.some((wait) => !canStart(snapshot, wait, total, exclusive) && canStart(snapshot, wait, total + 1, exclusive));",
+      "after": "\treturn snapshot.waiting.some((wait) => !canStart(snapshot, wait, total, exclusive) && canStart(snapshot, wait, total + 2, exclusive));",
+      "killedBy": "demand: a waiter that one more slot would start, by holders and kind caps: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/heavy-capacity-publisher.ts#statement-deletion#0#this.deps.published();#copy3",
+      "file": "src/heavy-capacity-publisher.ts",
+      "line": 152,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tthis.deps.published();",
+      "after": "",
+      "killedBy": "the cards are told after every sample, failed or not, after a new order and once when the switch goes off: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "src/heavy-capacity-publisher.ts#equality-flip#0#if (this.enabled !== true || !heavySlotsEnabled(dir)) return;",
+      "file": "src/heavy-capacity-publisher.ts",
+      "line": 145,
+      "operator": "equality-flip",
+      "before": "\t\tif (this.enabled !== true || !heavySlotsEnabled(dir)) return;",
+      "after": "\t\tif (this.enabled === true || !heavySlotsEnabled(dir)) return;",
+      "killedBy": "each failing step logs once and again only after it worked: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/heavy-capacity-publisher.ts#statement-deletion#0#this.failing.add(what);",
+      "file": "src/heavy-capacity-publisher.ts",
+      "line": 209,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.failing.add(what);",
+      "after": "",
+      "killedBy": "a failed sample writes nothing and logs once until a sample works again: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/heavy-slots.ts#number-shift#0#return snapshot.holders.reduce((sum, holder) => sum + Math.min(most, Math.max(1, holder.slots.filter((slot) => slot.startsWith(\"total-\")).length)), 0);",
+      "file": "src/heavy-slots.ts",
+      "line": 423,
+      "operator": "number-shift",
+      "before": "\treturn snapshot.holders.reduce((sum, holder) => sum + Math.min(most, Math.max(1, holder.slots.filter((slot) => slot.startsWith(\"total-\")).length)), 0);",
+      "after": "\treturn snapshot.holders.reduce((sum, holder) => sum + Math.min(most, Math.max(2, holder.slots.filter((slot) => slot.startsWith(\"total-\")).length)), 0);",
+      "killedBy": "four good samples with a blocked waiter raise the total by one: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/heavy-slots.ts#number-shift#0#const most = Math.max(1, total);",
+      "file": "src/heavy-slots.ts",
+      "line": 422,
+      "operator": "number-shift",
+      "before": "\tconst most = Math.max(1, total);",
+      "after": "\tconst most = Math.max(2, total);",
+      "killedBy": "slots in use count each holder once, and an older copy's two total slots as at most the total: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/heavy-capacity-publisher.ts#statement-deletion#0#this.ok(\"capacity\");",
+      "file": "src/heavy-capacity-publisher.ts",
+      "line": 171,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.ok(\"capacity\");",
+      "after": "",
+      "killedBy": "a failed sample writes nothing and logs once until a sample works again: expect(received).toBe(expected)",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/heavy-capacity-publisher.ts#boolean-flip#0#if (slotsInUse(snapshot, total) >= total) return false;",
+      "file": "src/heavy-capacity-publisher.ts",
+      "line": 19,
+      "operator": "boolean-flip",
+      "before": "\tif (slotsInUse(snapshot, total) >= total) return false;",
+      "after": "\tif (slotsInUse(snapshot, total) >= total) return true;",
+      "killedBy": "four good samples with a blocked waiter raise the total by one: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/heavy-capacity-publisher.ts#equality-flip#0#if (generation !== this.generation || !heavySlotsEnabled(dir)) return;",
+      "file": "src/heavy-capacity-publisher.ts",
+      "line": 164,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (generation !== this.generation || !heavySlotsEnabled(dir)) return;",
+      "after": "\t\t\tif (generation === this.generation || !heavySlotsEnabled(dir)) return;",
+      "killedBy": "switch on: the first sample runs at once and every SAMPLE_MS after: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/heavy-capacity-publisher.ts#statement-deletion#0#this.publishOrder();",
+      "file": "src/heavy-capacity-publisher.ts",
+      "line": 187,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.publishOrder();",
+      "after": "",
+      "killedBy": "turning the switch off removes both files at once; on again starts fresh: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 110
+    }
+  ],
+  "survivors": []
+}

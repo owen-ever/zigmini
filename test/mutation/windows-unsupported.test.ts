@@ -16,6 +16,8 @@ test("windows unsupported guards kill a fresh seeded sample", async () => {
 	if (count > 40) throw new Error("mutation_process_cap_exceeded:40");
 	const candidates = enumerateMutants(MUTATION_REGIONS, [
 		{ name: "real-launchctl-on-windows", pattern: /windows === null \? exec\(\["launchctl"/g, replace: () => 'true ? exec(["launchctl"' },
+		{ name: "heavy-refused-on-windows", pattern: /\["migrate", "migrate"\]/g, replace: () => '["migrate", "migrate"], ["heavy", "migrate"]' },
+		{ name: "heavy-not-in-windows-help", pattern: /\(\?:migrate\|/g, replace: () => "(?:heavy|migrate|" },
 		{ name: "text-schedule-refused", pattern: /contentKind === "script" \? unsupportedFeature/g, replace: () => "true ? unsupportedFeature" },
 	]).filter((mutant) => !(mutant.id in EQUIVALENT));
 	const sample = sampleMutants(candidates, seed, count);

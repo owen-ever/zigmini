@@ -8,8 +8,9 @@
  * start of the command nor piles up processes, one pair per check. A mark that cannot be written ends the check (one
  * onError), never the run.
  */
-import { renameSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { GIT_LIMIT_MS } from "./heavy-turn.ts";
+import { replaceFile } from "./runtime/replace-file.ts";
 import { git, take } from "./runtime/tree-state.ts";
 
 export const INPUT_CHECK_MS = 30_000;
@@ -73,7 +74,7 @@ export function watchInput(cwd: string, marker: string, options: WatchOptions = 
 			const temp = `${marker}.tmp`;
 			try {
 				writeFileSync(temp, JSON.stringify({ at: new Date(now()).toISOString() }));
-				renameSync(temp, marker);
+				replaceFile(temp, marker);
 			} catch (error) {
 				onError(error);
 			}

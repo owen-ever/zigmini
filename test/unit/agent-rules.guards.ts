@@ -92,7 +92,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(readFileSync(install, "utf8"), "mine\n");
 		ok(existsSync(install));
 	}) },
-	...borrowed(ruleIds, (rules: Modules) => ({ rules }), "the-heavy-command-rule-is-left-out-on-windows-for-sub-tasks-too-and-nothing-else"),
+	...borrowed(ruleIds, (rules: Modules) => ({ rules }), "the-shipped-rules-are-the-same-on-windows-with-the-heavy-command-rule-for-sub-tasks-too"),
 ];
 
 /** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */

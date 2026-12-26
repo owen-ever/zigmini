@@ -1,0 +1,143 @@
+{
+  "target": "improvement 477 web/schedules.js Scheduled runs settings",
+  "seed": 1244771035,
+  "count": 24,
+  "candidates": 115,
+  "excluded": {},
+  "ms": 1141,
+  "results": [
+    {
+      "id": "web/i18n.js#return-change#0#if (typeof text !== \"object\" || text === null) return null;",
+      "file": "web/i18n.js",
+      "line": 49,
+      "operator": "return-change",
+      "before": "\tif (typeof text !== \"object\" || text === null) return null;",
+      "after": "\tif (typeof text !== \"object\" || text === null) return \"context_changed\";",
+      "killedBy": "a gateway sentence reads in the page's language, and anything that is not a sentence in both languages is none: null",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#kindNote.hidden = reason === null;",
+      "file": "web/schedules.js",
+      "line": 457,
+      "operator": "equality-flip",
+      "before": "\t\t\tkindNote.hidden = reason === null;",
+      "after": "\t\t\tkindNote.hidden = reason !== null;",
+      "killedBy": "where the gateway cannot run scripts the script kind is off with its sentence under the select and a new form starts as text; elsewhere the form is as before: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "web/i18n.js#statement-deletion#0#return UI_LANGUAGES.every((lang) => typeof text[lang] === \"string\" && text[lang] !== \"\") ? text[current] : null;",
+      "file": "web/i18n.js",
+      "line": 50,
+      "operator": "statement-deletion",
+      "before": "\treturn UI_LANGUAGES.every((lang) => typeof text[lang] === \"string\" && text[lang] !== \"\") ? text[current] : null;",
+      "after": "",
+      "killedBy": "a gateway sentence reads in the page's language, and anything that is not a sentence in both languages is none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "web/i18n.js#logical-flip#0#return UI_LANGUAGES.every((lang) => typeof text[lang] === \"string\" && text[lang] !== \"\") ? text[current] : null;",
+      "file": "web/i18n.js",
+      "line": 50,
+      "operator": "logical-flip",
+      "before": "\treturn UI_LANGUAGES.every((lang) => typeof text[lang] === \"string\" && text[lang] !== \"\") ? text[current] : null;",
+      "after": "\treturn UI_LANGUAGES.every((lang) => typeof text[lang] === \"string\" || text[lang] !== \"\") ? text[current] : null;",
+      "killedBy": "a gateway sentence reads in the page's language, and anything that is not a sentence in both languages is none: []",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "web/i18n.js#equality-flip#1#return UI_LANGUAGES.every((lang) => typeof text[lang] === \"string\" && text[lang] !== \"\") ? text[current] : null;",
+      "file": "web/i18n.js",
+      "line": 50,
+      "operator": "equality-flip",
+      "before": "\treturn UI_LANGUAGES.every((lang) => typeof text[lang] === \"string\" && text[lang] !== \"\") ? text[current] : null;",
+      "after": "\treturn UI_LANGUAGES.every((lang) => typeof text[lang] === \"string\" && text[lang] === \"\") ? text[current] : null;",
+      "killedBy": "a gateway sentence reads in the page's language, and anything that is not a sentence in both languages is none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "web/i18n.js#equality-flip#0#if (typeof text !== \"object\" || text === null) return null;",
+      "file": "web/i18n.js",
+      "line": 49,
+      "operator": "equality-flip",
+      "before": "\tif (typeof text !== \"object\" || text === null) return null;",
+      "after": "\tif (typeof text === \"object\" || text === null) return null;",
+      "killedBy": "an invalid form sends nothing and marks its field; a new schedule is POSTed and an edit PUT with the revision it was opened from: undefined is not an object (evaluating 'text[lang]')",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/i18n.js#statement-deletion#0#if (typeof text !== \"object\" || text === null) return null;",
+      "file": "web/i18n.js",
+      "line": 49,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof text !== \"object\" || text === null) return null;",
+      "after": "",
+      "killedBy": "an invalid form sends nothing and marks its field; a new schedule is POSTed and an edit PUT with the revision it was opened from: undefined is not an object (evaluating 'text[lang]')",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/i18n.js#logical-flip#0#if (typeof text !== \"object\" || text === null) return null;",
+      "file": "web/i18n.js",
+      "line": 49,
+      "operator": "logical-flip",
+      "before": "\tif (typeof text !== \"object\" || text === null) return null;",
+      "after": "\tif (typeof text !== \"object\" && text === null) return null;",
+      "killedBy": "an invalid form sends nothing and marks its field; a new schedule is POSTed and an edit PUT with the revision it was opened from: undefined is not an object (evaluating 'text[lang]')",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#scriptChoice.disabled = reason !== null;",
+      "file": "web/schedules.js",
+      "line": 455,
+      "operator": "equality-flip",
+      "before": "\t\t\tscriptChoice.disabled = reason !== null;",
+      "after": "\t\t\tscriptChoice.disabled = reason === null;",
+      "killedBy": "where the gateway cannot run scripts the script kind is off with its sentence under the select and a new form starts as text; elsewhere the form is as before: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "web/schedules.js#equality-flip#0#if (reason === null) fields.contentKind.removeAttribute(\"aria-describedby\");",
+      "file": "web/schedules.js",
+      "line": 458,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (reason === null) fields.contentKind.removeAttribute(\"aria-describedby\");",
+      "after": "\t\t\tif (reason !== null) fields.contentKind.removeAttribute(\"aria-describedby\");",
+      "killedBy": "where the gateway cannot run scripts the script kind is off with its sentence under the select and a new form starts as text; elsewhere the form is as before: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "web/i18n.js#equality-flip#1#if (typeof text !== \"object\" || text === null) return null;",
+      "file": "web/i18n.js",
+      "line": 49,
+      "operator": "equality-flip",
+      "before": "\tif (typeof text !== \"object\" || text === null) return null;",
+      "after": "\tif (typeof text !== \"object\" || text !== null) return null;",
+      "killedBy": "a gateway sentence reads in the page's language, and anything that is not a sentence in both languages is none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "web/i18n.js#equality-flip#0#return UI_LANGUAGES.every((lang) => typeof text[lang] === \"string\" && text[lang] !== \"\") ? text[current] : null;",
+      "file": "web/i18n.js",
+      "line": 50,
+      "operator": "equality-flip",
+      "before": "\treturn UI_LANGUAGES.every((lang) => typeof text[lang] === \"string\" && text[lang] !== \"\") ? text[current] : null;",
+      "after": "\treturn UI_LANGUAGES.every((lang) => typeof text[lang] !== \"string\" && text[lang] !== \"\") ? text[current] : null;",
+      "killedBy": "a gateway sentence reads in the page's language, and anything that is not a sentence in both languages is none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 60
+    }
+  ],
+  "survivors": []
+}

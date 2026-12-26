@@ -172,12 +172,15 @@ export class ScheduledRunsApi {
 
 	private list(): Response {
 		const now = this.deps.clock();
+		// Improvement 700: the web form blocks the script kind by `unsupported` alone, so it is sent only where scripts cannot run.
+		const noScripts = unsupportedFeature("scheduleScript", this.deps.platform);
 		return Response.json({
 			timeZone: this.deps.timeZone,
 			limits: { ...SCHEDULE_INPUT_LIMITS, maxSchedules: SCHEDULE_LIMIT, maxRunningScripts: MAX_RUNNING_SCRIPTS },
 			runningScripts: this.deps.loop.scriptsRunning,
 			defaultCwd: this.deps.defaultCwd,
 			schedules: this.deps.store.listScheduledRuns().map((run) => this.view(run, now)),
+			...(noScripts === null ? {} : { unsupported: { script: noScripts } }),
 		});
 	}
 
