@@ -59,8 +59,8 @@ const TASKKILL_NOT_FOUND = 128;
 
 /**
  * Ends a Windows process and everything it started. taskkill finds the tree through WMI, which refuses a network logon (an SSH
- * session): it then ends nothing and says so only by its exit code. The process itself can still be ended there, and the
- * children it did not detach end with it.
+ * session): it then ends nothing and says so only by its exit code. The process itself can still be ended there. What
+ * it started runs on, except what a console or a job object ends with it; the conhost.exe of a terminal it opened stays (bug 834).
  */
 export function endTree(pid: number, io: Partial<EndTreeIo> = {}): void {
 	const { run, kill } = { ...END_TREE_IO, ...io };

@@ -30,7 +30,7 @@ class FakePty {
 	resize(cols: number, rows: number) { this.called(`resize ${cols}x${rows}`); }
 	kill(signal: string) { this.called(`kill ${signal}`); }
 	print(text: string) { for (const listener of this.listeners) listener(Buffer.from(text)); }
-	exit(exitCode: number) { this.gone.resolve({ exitCode }); }
+	exit(exitCode: number, more: ProtocolModule.Exit = {}) { this.gone.resolve({ exitCode, ...more }); }
 	/** Resolves when the terminal got `text`; the order over the socket makes this the signal that every earlier message arrived. */
 	got(text: string): Promise<void> {
 		if (this.calls.includes(text)) return Promise.resolve();
@@ -42,37 +42,51 @@ class FakePty {
 	}
 }
 
+/** What Windows holds of one command: `calls` in their order, and the end of its programs by hand. */
+class FakeHold {
+	readonly calls: string[] = ["open"];
+	readonly gone = Promise.withResolvers<void>();
+	take(pid: number) { this.calls.push(`take ${pid}`); }
+	end(graceMs: number) { this.calls.push(`end ${graceMs}`); return this.gone.promise; }
+	release() { this.calls.push("release"); }
+}
+
 interface Box {
 	readonly ptys: FakePty[];
+	/** One per command on Windows. */
+	readonly holds: FakeHold[];
 	readonly keeper: KeeperModule.CommandKeeper;
 	readonly client: ClientModule.KeeperClient;
 	readonly launched: string[];
 	readonly secret: () => string;
+	readonly socket: () => string;
 	readonly timers: { ms: number; run: () => void; off: boolean }[];
 	/** How many times the keeper said that it may end. */
 	readonly idle: () => number;
 }
 
 /** A keeper on a real socket, and the engine's client of it. */
-async function box(m: Modules, run: (b: Box) => Promise<void>, over: { fails?: boolean; launchFails?: number } = {}): Promise<void> {
+async function box(m: Modules, run: (b: Box) => Promise<void>, over: { fails?: boolean; launchFails?: number; windows?: boolean } = {}): Promise<void> {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-keeper-"));
-	const ptys: FakePty[] = [], launched: string[] = [], timers: Box["timers"] = [];
+	const ptys: FakePty[] = [], holds: FakeHold[] = [], launched: string[] = [], timers: Box["timers"] = [];
 	const servers: Server[] = [];
-	let idle = 0, failures = over.launchFails ?? 0, own = "";
+	let idle = 0, failures = over.launchFails ?? 0, own = "", path = "";
 	let keeper!: KeeperModule.CommandKeeper;
 	const client = new m.client.KeeperClient(dir, async (socket, secret, pty) => {
 		launched.push(pty);
 		own = secret;
+		path = socket;
 		if (failures-- > 0) throw new Error("no keeper");
 		keeper = new m.keeper.CommandKeeper({ secret, onIdle: () => { idle++; },
 			open: (options) => { const pty = new FakePty(options, over.fails); ptys.push(pty); return pty; },
+			...(over.windows ? { hold: () => { const hold = new FakeHold(); holds.push(hold); return hold; } } : {}),
 			after: (ms, call) => { const timer = { ms, run: call, off: false }; timers.push(timer); return () => { timer.off = true; }; } });
 		const server = createServer((connection) => keeper.connect(connection));
 		servers.push(server);
 		await new Promise<void>((resolve) => { server.listen(socket, resolve); });
 	});
 	try {
-		await run({ ptys, client, launched, timers, secret: () => own, idle: () => idle, get keeper() { return keeper; } });
+		await run({ ptys, holds, client, launched, timers, secret: () => own, socket: () => path, idle: () => idle, get keeper() { return keeper; } });
 	} finally {
 		for (const each of servers) each.close();
 		rmSync(dir, { recursive: true, force: true });
@@ -334,6 +348,54 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			rmSync(dir, { recursive: true, force: true });
 		}
 	} },
+	{ name: "833 a stopped command on Windows is told as ended only after every program of it is gone", run: (m) => box(m, async (b) => {
+		const handle = (await b.client.start(START, "p")).handle(() => {});
+		const pty = b.ptys[0]!, hold = b.holds[0]!;
+		deepStrictEqual(hold.calls, ["open", "take 41"]);
+		let told = false;
+		const exit = handle.waitExit().then((value) => { told = true; return value; });
+		handle.kill();
+		handle.kill("SIGKILL");
+		await pty.got("kill SIGKILL");
+		strictEqual(m.keeper.LEAVE_MS, 2_000);
+		deepStrictEqual(hold.calls.slice(2), [`end ${m.keeper.LEAVE_MS}`, "end 0"]);
+		pty.exit(1);
+		await pty.waitExit();
+		// The answer to another request proves that nothing was sent before it.
+		await b.client.attach({ socket: b.socket(), token: "" });
+		deepStrictEqual([told, b.keeper.size], [false, 1]);
+		hold.gone.resolve();
+		deepStrictEqual(await exit, { exitCode: 1 });
+		strictEqual(hold.calls.length, 4);
+	}, { windows: true }) },
+	{ name: "833 a command that ends by itself on Windows leaves its background programs running", run: (m) => box(m, async (b) => {
+		const handle = (await b.client.start(START, "p")).handle(() => {});
+		b.ptys[0]!.exit(0);
+		deepStrictEqual(await handle.waitExit(), { exitCode: 0 });
+		deepStrictEqual(b.holds[0]!.calls, ["open", "take 41", "release"]);
+	}, { windows: true }) },
+	{ name: "833 the time limit of a command ends its programs on Windows too", run: (m) => box(m, async (b) => {
+		const handle = (await b.client.start(START, "p")).handle(() => {});
+		b.holds[0]!.gone.resolve();
+		b.ptys[0]!.exit(1, { timedOut: true });
+		deepStrictEqual(await handle.waitExit(), { exitCode: 1, timedOut: true });
+		deepStrictEqual(b.holds[0]!.calls, ["open", "take 41", `end ${m.keeper.LEAVE_MS}`]);
+	}, { windows: true }) },
+	{ name: "833 a stop of the keeper waits for the programs of its commands on Windows, not only for their shells", run: (m) => box(m, async (b) => {
+		await b.client.start(START, "p");
+		let stopped = false;
+		const stop = b.keeper.stop().then(() => { stopped = true; });
+		b.ptys[0]!.exit(1);
+		await turn();
+		deepStrictEqual([stopped, b.holds[0]!.calls.slice(2), b.timers.at(-1)!.off], [false, [`end ${m.keeper.LEAVE_MS}`], false]);
+		b.holds[0]!.gone.resolve();
+		await stop;
+		strictEqual(b.timers.at(-1)!.off, true);
+	}, { windows: true }) },
+	{ name: "833 a command that does not start leaves nothing held on Windows", run: (m) => box(m, async (b) => {
+		await rejects(b.client.start(START, "p"), /no such shell/);
+		deepStrictEqual(b.holds[0]!.calls, ["open", "end 0"]);
+	}, { fails: true, windows: true }) },
 	{ name: "704 a message arrives whole, however its bytes are cut", run: ({ protocol }) => {
 		const bytes = Buffer.from(`${protocol.encode({ op: "kill", signal: "한글" })}${protocol.encode({ op: "attach", token: "t" })}`);
 		for (let cut = 0; cut <= bytes.length; cut++) {
@@ -364,6 +426,7 @@ async function armed(b: Box, ms: number): Promise<{ run: () => void }> {
 }
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "src/keeper/keeper.ts", anchor: "export const LEAVE_MS", lines: 1 },
 	{ file: "src/keeper/keeper.ts", anchor: "export class CommandKeeper {" },
 	{ file: "src/keeper/client.ts", anchor: "export class KeeperClient {" },
 	{ file: "src/keeper/client.ts", anchor: "export function keeperAddress(" },

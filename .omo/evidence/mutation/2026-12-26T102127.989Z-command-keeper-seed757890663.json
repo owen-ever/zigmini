@@ -1,0 +1,231 @@
+{
+  "target": "bug 704 (src/keeper)",
+  "seed": 757890663,
+  "count": 16,
+  "candidates": 82,
+  "excluded": {},
+  "ms": 112527,
+  "results": [
+    {
+      "id": "src/keeper/keeper.ts#equality-flip#0#if (command.client !== null) this.send(command.client, { data: Buffer.from(chunk).toString(\"base64\") });",
+      "file": "src/keeper/keeper.ts",
+      "line": 117,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (command.client !== null) this.send(command.client, { data: Buffer.from(chunk).toString(\"base64\") });",
+      "after": "\t\t\tif (command.client === null) this.send(command.client, { data: Buffer.from(chunk).toString(\"base64\") });",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10082
+    },
+    {
+      "id": "src/keeper/keeper.ts#equality-flip#0#else if (request.op === \"write\") command.session.write(Buffer.from(request.data, \"base64\"));",
+      "file": "src/keeper/keeper.ts",
+      "line": 170,
+      "operator": "equality-flip",
+      "before": "\t\telse if (request.op === \"write\") command.session.write(Buffer.from(request.data, \"base64\"));",
+      "after": "\t\telse if (request.op !== \"write\") command.session.write(Buffer.from(request.data, \"base64\"));",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10055
+    },
+    {
+      "id": "src/keeper/keeper.ts#equality-flip#0#if (request.op === \"attach\") return this.attach(socket, request.token);",
+      "file": "src/keeper/keeper.ts",
+      "line": 98,
+      "operator": "equality-flip",
+      "before": "\t\tif (request.op === \"attach\") return this.attach(socket, request.token);",
+      "after": "\t\tif (request.op !== \"attach\") return this.attach(socket, request.token);",
+      "killedBy": "704 a kept command takes input, size and signals, and gives its output and its exit: unknown_command",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/keeper/keeper.ts#statement-deletion#0#this.keep(command, chunk);",
+      "file": "src/keeper/keeper.ts",
+      "line": 118,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.keep(command, chunk);",
+      "after": "",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10084
+    },
+    {
+      "id": "src/keeper/keeper.ts#statement-deletion#0#return this.start(socket, request.options);",
+      "file": "src/keeper/keeper.ts",
+      "line": 104,
+      "operator": "statement-deletion",
+      "before": "\t\treturn this.start(socket, request.options);",
+      "after": "",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10035
+    },
+    {
+      "id": "src/keeper/keeper.ts#statement-deletion#0#this.connections.add(socket);",
+      "file": "src/keeper/keeper.ts",
+      "line": 75,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.connections.add(socket);",
+      "after": "",
+      "killedBy": "704 the keeper ends with its last command and its last engine, and the engine then starts another one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/keeper/client.ts#negation-removal#0#connection.on(\"close\", () => { if (!detached) exited.resolve({ exitCode: null, signal: null, error: { code: \"keeper_lost\", message: \"The command keeper ended\" } }); });",
+      "file": "src/keeper/client.ts",
+      "line": 157,
+      "operator": "negation-removal",
+      "before": "\tconnection.on(\"close\", () => { if (!detached) exited.resolve({ exitCode: null, signal: null, error: { code: \"keeper_lost\", message: \"The command keeper ended\" } }); });",
+      "after": "\tconnection.on(\"close\", () => { if (detached) exited.resolve({ exitCode: null, signal: null, error: { code: \"keeper_lost\", message: \"The command keeper ended\" } }); });",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10038
+    },
+    {
+      "id": "src/keeper/protocol.ts#boolean-flip#0#const lines = (rest + text.decode(chunk, { stream: true })).split(\"\\n\");",
+      "file": "src/keeper/protocol.ts",
+      "line": 53,
+      "operator": "boolean-flip",
+      "before": "\t\tconst lines = (rest + text.decode(chunk, { stream: true })).split(\"\\n\");",
+      "after": "\t\tconst lines = (rest + text.decode(chunk, { stream: false })).split(\"\\n\");",
+      "killedBy": "704 a message arrives whole, however its bytes are cut: 24",
+      "verdict": "killed",
+      "ms": 127
+    },
+    {
+      "id": "src/keeper/client.ts#equality-flip#0#return platform === \"win32\" ? `\\\\\\\\.\\\\pipe\\\\zgw-keeper-${id}` : join(dir, `${id}.sock`);",
+      "file": "src/keeper/client.ts",
+      "line": 47,
+      "operator": "equality-flip",
+      "before": "\treturn platform === \"win32\" ? `\\\\\\\\.\\\\pipe\\\\zgw-keeper-${id}` : join(dir, `${id}.sock`);",
+      "after": "\treturn platform !== \"win32\" ? `\\\\\\\\.\\\\pipe\\\\zgw-keeper-${id}` : join(dir, `${id}.sock`);",
+      "killedBy": "704 a socket path that is too long for a Mac is refused before a keeper starts: The input did not match the regular expression /keeper_socket_path_too_long/. Input:",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "src/keeper/keeper.ts#statement-deletion#0#this.commands.set(command.token, command);",
+      "file": "src/keeper/keeper.ts",
+      "line": 128,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.commands.set(command.token, command);",
+      "after": "",
+      "killedBy": "704 a kept command takes input, size and signals, and gives its output and its exit: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/keeper/keeper.ts#equality-flip#0#if (this.commands.size === 0 && this.connections.size === 0) this.deps.onIdle();",
+      "file": "src/keeper/keeper.ts",
+      "line": 217,
+      "operator": "equality-flip",
+      "before": "\t\tif (this.commands.size === 0 && this.connections.size === 0) this.deps.onIdle();",
+      "after": "\t\tif (this.commands.size !== 0 && this.connections.size === 0) this.deps.onIdle();",
+      "killedBy": "704 the keeper ends with its last command and its last engine, and the engine then starts another one: a command still runs",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/keeper/client.ts#boolean-flip#0#let first = true;",
+      "file": "src/keeper/client.ts",
+      "line": 125,
+      "operator": "boolean-flip",
+      "before": "\tlet first = true;",
+      "after": "\tlet first = false;",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10084
+    },
+    {
+      "id": "src/keeper/keeper.ts#statement-deletion#0#this.send(socket, greeting(command));",
+      "file": "src/keeper/keeper.ts",
+      "line": 129,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.send(socket, greeting(command));",
+      "after": "",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10037
+    },
+    {
+      "id": "src/keeper/keeper.ts#equality-flip#0#if (command !== undefined) return this.act(command, request);",
+      "file": "src/keeper/keeper.ts",
+      "line": 79,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (command !== undefined) return this.act(command, request);",
+      "after": "\t\t\tif (command === undefined) return this.act(command, request);",
+      "killedBy": "704 a kept command takes input, size and signals, and gives its output and its exit: keeper_closed",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/keeper/client.ts#negation-removal#0#else if (\"exit\" in reply && !detached) {",
+      "file": "src/keeper/client.ts",
+      "line": 151,
+      "operator": "negation-removal",
+      "before": "\t\telse if (\"exit\" in reply && !detached) {",
+      "after": "\t\telse if (\"exit\" in reply && detached) {",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10038
+    },
+    {
+      "id": "src/keeper/keeper.ts#statement-deletion#0#return command;#copy2",
+      "file": "src/keeper/keeper.ts",
+      "line": 162,
+      "operator": "statement-deletion",
+      "before": "\t\treturn command;",
+      "after": "",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10038
+    },
+    {
+      "id": "src/keeper/keeper.ts#equality-flip#0#if (command.exit !== null) this.send(socket, { exit: command.exit });",
+      "file": "src/keeper/keeper.ts",
+      "line": 161,
+      "operator": "equality-flip",
+      "before": "\t\tif (command.exit !== null) this.send(socket, { exit: command.exit });",
+      "after": "\t\tif (command.exit === null) this.send(socket, { exit: command.exit });",
+      "killedBy": "704 the next engine gets the kept output, the output that follows and the exit, and the old engine's end changes nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/keeper/keeper.ts#equality-flip#0#if (command.exit !== null) return;",
+      "file": "src/keeper/keeper.ts",
+      "line": 196,
+      "operator": "equality-flip",
+      "before": "\t\tif (command.exit !== null) return;",
+      "after": "\t\tif (command.exit === null) return;",
+      "killedBy": "704 a command that nobody opens again is stopped after 15 minutes, and one that is opened is not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/keeper/keeper.ts#equality-flip#0#else if (request.op === \"resize\") {",
+      "file": "src/keeper/keeper.ts",
+      "line": 171,
+      "operator": "equality-flip",
+      "before": "\t\telse if (request.op === \"resize\") {",
+      "after": "\t\telse if (request.op !== \"resize\") {",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10039
+    },
+    {
+      "id": "src/keeper/keeper.ts#statement-deletion#0#this.connections.delete(socket);",
+      "file": "src/keeper/keeper.ts",
+      "line": 86,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.connections.delete(socket);",
+      "after": "",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10039
+    }
+  ],
+  "survivors": []
+}

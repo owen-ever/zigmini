@@ -60,7 +60,7 @@ export async function applyRequest(supervisor: Supervisor, request: ControlReque
 	}
 }
 
-function authorized(request: Request, token: string): boolean {
+export function authorized(request: Request, token: string): boolean {
 	const given = Buffer.from(request.headers.get("authorization") ?? "");
 	const expected = Buffer.from(`Bearer ${token}`);
 	return given.length === expected.length && timingSafeEqual(given, expected);

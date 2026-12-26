@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync }
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { StartOptions } from "../../src/runtime/windows-command.ts";
-import type { WindowsJob, WindowsKernel } from "../../src/runtime/windows-kernel.ts";
+import type { OpenJob, WindowsJob, WindowsKernel } from "../../src/runtime/windows-kernel.ts";
 import type { GitRunner } from "../../src/heavy-turn.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
@@ -31,7 +31,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	...["function windowsPressure(", "function windowsMemory(", "export async function sampleHost("].map((anchor) => ({ file: SAMPLE, anchor })),
 	{ file: COMMAND, anchor: "export const END_LIMIT_MS", lines: 1 },
 	{ file: COMMAND, anchor: "const NOT_A_PROGRAM", lines: 1 },
-	...["export function startCommand(", "export async function endJob("].map((anchor) => ({ file: COMMAND, anchor })),
+	...["export function startCommand(", "export async function endJob(", "export function holdCommand("].map((anchor) => ({ file: COMMAND, anchor })),
 	{ file: SLOTS, anchor: "const CLOCK_SLACK_MS", lines: 1 },
 	...["export function pidReused(", "export function isAlive(", "export function userHome(", "export function commandText(", "export function liveOwner("].map((anchor) => ({ file: SLOTS, anchor })),
 	{ file: "src/heavy-command.ts", anchor: "export async function useKey(" },
@@ -53,10 +53,26 @@ function kernelOf(rows: () => Readonly<Record<number, Row>>, more: Partial<Windo
 			return row ? { start: BigInt(row.start ?? 1), bytes: row.bytes ?? 0, peakBytes: row.peak ?? row.bytes ?? 0, cpuMs: row.cpuMs ?? 0 } : null;
 		},
 		memory: () => ({ totalBytes: 16 * GIB, freeBytes: 8 * GIB, commitBytes: 9 * GIB }), pageFileBytes: () => 0,
-		job: () => { throw new Error("reached:job"); }, joined: () => null, ...more,
+		job: () => { throw new Error("reached:job"); }, newJob: () => { throw new Error("reached:newJob"); }, joined: () => null, ...more,
 	};
 }
 const jobOf = (members: () => readonly number[], cpuMs = () => 0): WindowsJob => ({ members, cpuMs, end: () => {}, release: () => {} });
+
+/** A new job of a PC with `rows`, and what was done with it. `refused` does not get in, as a process that has ended. */
+function openJob(refused: readonly number[] = [], onAdd: (pid: number) => void = () => {}) {
+	const inside = new Set<number>(), calls: string[] = [];
+	const job: OpenJob = {
+		members: () => [...inside], cpuMs: () => 0, release: () => { calls.push("release"); }, close: () => { calls.push("close"); },
+		end: (pid) => { calls.push(`end ${pid}`); inside.delete(pid); },
+		add: (pid) => {
+			calls.push(`add ${pid}`);
+			if (!refused.includes(pid)) inside.add(pid);
+			onAdd(pid);
+			return inside.has(pid);
+		},
+	};
+	return { job, inside, calls };
+}
 
 const OS = { availableParallelism: () => 12, cpus: () => [{ times: { user: 1, nice: 0, sys: 2, idle: 3, irq: 4 } }] };
 const DISK = () => ({ bavail: 10, bsize: 4_096 });
@@ -236,6 +252,42 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		let now = 0, tries = 0;
 		await c.endJob({ members: () => [7, 10], end: () => { tries++; } }, { self: 7, now: () => now, sleep: async () => { now += 5_000; } });
 		deepStrictEqual([tries, now, c.END_LIMIT_MS], [2, 10_000, 10_000]);
+	} },
+	{ name: "833 a command of the keeper is held with everything it started before it was held, and with nothing else", run: ({ command: c }) => {
+		// 20 is the starter; 21 the real shell; 22 its child. 30 is older than the process whose number its parent has now. 23 cannot be held.
+		const rows: Record<number, Row> = { 20: { parent: 7, start: 10 }, 21: { parent: 20, start: 11 }, 22: { parent: 21, start: 12 }, 23: { parent: 21, start: 12 }, 30: { parent: 20, start: 9 }, 40: { parent: 7, start: 13 } };
+		const { job, inside, calls } = openJob([23], (pid) => {
+			// 21 starts another one after the list was read and before it was held.
+			if (pid === 21) rows[24] = { parent: 21, start: 14 };
+		});
+		c.holdCommand(kernelOf(() => rows, { newJob: () => job })).take(20);
+		deepStrictEqual([[...inside].sort(), [...calls].sort(), calls[0]], [[20, 21, 22, 24], ["add 20", "add 21", "add 22", "add 23", "add 24"], "add 20"]);
+	} },
+	{ name: "833 programs that leave by themselves after a stop are not ended, the others are when their time is over", run: async ({ command: c }) => {
+		const stop = async (graces: readonly number[], leaves: number) => {
+			const { job, inside, calls } = openJob();
+			let now = 100;
+			const slept: number[] = [];
+			const held = c.holdCommand(kernelOf(() => ({}), { newJob: () => job }), { self: 7, now: () => now, sleep: async (ms) => {
+				slept.push(ms);
+				now += ms;
+				if (now >= leaves) inside.clear();
+			} });
+			held.take(20);
+			await Promise.all(graces.map((ms) => held.end(ms)));
+			return { calls: calls.slice(1), waited: now - 100, slept: slept[0] };
+		};
+		deepStrictEqual(await stop([1_000], 150), { calls: ["close"], waited: 50, slept: 10 });
+		deepStrictEqual(await stop([1_000], Infinity), { calls: ["end 20", "close"], waited: 1_010, slept: 10 });
+		// SIGKILL gives no time; a later stop can cut the time short (its own starts at 10 ms) and adds none.
+		deepStrictEqual(await stop([0], Infinity), { calls: ["end 20", "close"], waited: 10, slept: 10 });
+		deepStrictEqual(await stop([1_000, 50], Infinity), { calls: ["end 20", "close"], waited: 70, slept: 10 });
+		deepStrictEqual(await stop([50, 1_000], Infinity), { calls: ["end 20", "close"], waited: 60, slept: 10 });
+	} },
+	{ name: "833 a command that ended by itself lets its programs go", run: ({ command: c }) => {
+		const { job, calls } = openJob();
+		c.holdCommand(kernelOf(() => ({}), { newJob: () => job })).release();
+		deepStrictEqual(calls, ["release", "close"]);
 	} },
 	{ name: "a command is held by the job on Windows, with a console of its own, and by its process group on a Mac", run: async ({ hs }) => {
 		let left = [process.pid, 10], released = 0;

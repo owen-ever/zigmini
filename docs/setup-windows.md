@@ -189,7 +189,7 @@ These commands work in PowerShell, in the Command Prompt and in Git Bash:
 | Command | What it does |
 |---|---|
 | `zigmini status` | Shows whether the gateway runs |
-| `zigmini stop` | Stops the gateway and all agent work. It starts again at the next sign-in |
+| `zigmini stop` | Stops the gateway and all agent work. Commands that agents left running in the background end too, with every program they started. It starts again at the next sign-in |
 | `zigmini start` | Starts it again |
 | `zigmini restart` | Restarts it |
 | `zigmini doctor` | Checks the installation. With `--fix` it repairs only what is wrong |
@@ -234,7 +234,7 @@ When there is a new version, open **Settings** on the web page, find **Update** 
 zigmini update
 ```
 
-You can update while an agent is writing. The answer is not cut off. If questions wait for your answer in the inbox, answer them first, because the update doesn't start before that. If the permission notice has changed, you must agree to it again yourself.
+You can update while an agent is writing. The answer is not cut off. If questions wait for your answer in the inbox, answer them first, because the update doesn't start before that. If the previous update is still cleaning up, the page asks you to try again when it's done, usually within a minute. If the permission notice has changed, you must agree to it again yourself.
 
 ## Not available on Windows yet
 

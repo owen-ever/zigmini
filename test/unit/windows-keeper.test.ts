@@ -1,11 +1,12 @@
 import { dlopen, FFIType } from "bun:ffi";
 import { expect, test } from "bun:test";
-import { mkdtempSync, readdirSync, realpathSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { KeeperClient, type KeptRecord } from "../../src/keeper/client.ts";
+import { KeeperClient, type KeptHandle, type KeptRecord } from "../../src/keeper/client.ts";
 import { endKeepers } from "../../src/keeper/record.ts";
 import { isWindows } from "../../src/runtime/platform.ts";
+import { windowsKernel } from "../../src/runtime/windows-kernel.ts";
 import { endTree } from "../../src/runtime/windows-process.ts";
 import { systemDeps } from "../../src/supervisor/main.ts";
 import { GUARDS, load } from "./windows-keeper.guards.ts";
@@ -92,6 +93,53 @@ test("windows keeper: a command goes on after its engine's tree was ended, sees 
 		rmSync(dir, { recursive: true, force: true });
 	}
 }, 60_000);
+
+const onWindows = test.skipIf(!isWindows());
+const TREE = join(FIXTURES, "windows-heavy-tree.ts");
+
+/** A command with a detached child and a grandchild without a parent, in a keeper of its own; `pids` are the command, the child and the grandchild. */
+async function tree(mode: "root" | "leave", use: (kept: { readonly dir: string; readonly pids: readonly number[]; readonly handle: KeptHandle; running(): number[] }) => Promise<void>) {
+	const home = realpathSync(mkdtempSync(join(tmpdir(), "zgw-keepers-"))), dir = join(home, "keepers"), file = join(home, "pids");
+	let pids: number[] = [];
+	const running = () => pids.filter((pid) => windowsKernel().process(pid) !== null);
+	try {
+		const kept = await new KeeperClient(dir).start({ command: process.execPath, args: [TREE, mode, file], cols: 80, rows: 24 }, join(FIXTURES, "keeper-pty.ts"));
+		const ready = Promise.withResolvers<void>();
+		let output = "";
+		const handle = kept.handle((chunk) => {
+			output += chunk;
+			if (output.includes("ready")) ready.resolve();
+		});
+		await ready.promise;
+		pids = JSON.parse(readFileSync(file, "utf8"));
+		await use({ dir, pids, handle, running });
+	} finally {
+		await endKeepers(dir, system);
+		for (const pid of running()) process.kill(pid, "SIGKILL");
+		rmSync(home, { recursive: true, force: true, maxRetries: 10 });
+	}
+}
+
+for (const signal of ["SIGTERM", "SIGKILL"]) onWindows(`windows keeper: 833 when a stop (${signal}) is told, nothing that the command started runs`, () => tree("root", async ({ pids, handle, running }) => {
+	expect(running()).toEqual([...pids]);
+	handle.kill(signal);
+	await handle.waitExit();
+	expect(running()).toEqual([]);
+}), 60_000);
+
+onWindows("windows keeper: 833 what a command left running goes on when it ended by itself", () => tree("leave", async ({ pids, handle, running }) => {
+	expect(await handle.waitExit()).toMatchObject({ exitCode: 0 });
+	expect(running()).toEqual(pids.slice(1));
+}), 60_000);
+
+onWindows("windows keeper: 834 a stop is taken by the keeper itself, which ends the programs of its commands and lets go of its folder", () => tree("root", async ({ dir, running }) => {
+	const keeper = Number.parseInt(readdirSync(dir).find((name) => name.endsWith(".keeper"))!, 10);
+	const forced: number[] = [];
+	expect(await endKeepers(dir, { ...system, forceEnd: (pid) => { forced.push(pid); } })).toEqual({ ended: [keeper], left: [] });
+	await ended(keeper);
+	expect([forced, running(), readdirSync(dir)]).toEqual([[], [], []]);
+	renameSync(dir, `${dir}-moved`);
+}), 60_000);
 
 test("windows keeper: a keeper that ends by itself takes its record along", async () => {
 	const dir = realpathSync(mkdtempSync(join(tmpdir(), "zgw-keepers-")));

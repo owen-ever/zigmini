@@ -25,9 +25,9 @@ export interface WindowsMemory {
 	readonly commitBytes: number;
 }
 
-/** The commands this process starts and everything they start: a job object that this process joins, so no child is ever outside. */
+/** Processes that Windows keeps together, with everything they start from then on: a job object. */
 export interface WindowsJob {
-	/** The pids in the job, this process included. */
+	/** The pids in the job. */
 	members(): readonly number[];
 	/** The CPU time of all members, ended ones included. */
 	cpuMs(): number;
@@ -37,6 +37,13 @@ export interface WindowsJob {
 	release(): void;
 }
 
+export interface OpenJob extends WindowsJob {
+	/** Puts a process in; what it started before stays outside. False when the process has ended or cannot be put in. */
+	add(pid: number): boolean;
+	/** Gives the job back to Windows, which ends the members unless they were released. */
+	close(): void;
+}
+
 export interface WindowsKernel {
 	/** Every process with the pid of the process that started it, and the name of its program file. */
 	processes(): readonly { readonly pid: number; readonly parent: number; readonly name: string }[];
@@ -44,8 +51,10 @@ export interface WindowsKernel {
 	process(pid: number): WindowsProcess | null;
 	memory(): WindowsMemory;
 	pageFileBytes(): number;
-	/** The job of this process; the first call makes it and joins it. */
+	/** The commands this process starts and everything they start: a job that this process joins, so no child is ever outside. */
 	job(): WindowsJob;
+	/** An empty job. */
+	newJob(): OpenJob;
 	/** The job when this process has joined it. */
 	joined(): WindowsJob | null;
 }
@@ -62,6 +71,7 @@ export function availableMemory({ freeBytes, commitBytes }: WindowsMemory): numb
 
 const SNAPSHOT_PROCESSES = 2;
 const PROCESS_TERMINATE = 0x0001;
+const PROCESS_SET_QUOTA = 0x0100;
 const PROCESS_QUERY_LIMITED = 0x1000;
 /** The exit code of a command that was ended: 128 + SIGTERM, as after a stop on a Mac. */
 const ENDED_CODE = 143;
@@ -91,7 +101,6 @@ function openKernel(): WindowsKernel {
 		CloseHandle: { args: [FFIType.i64], returns: FFIType.i32 },
 		OpenProcess: { args: [FFIType.u32, FFIType.i32, FFIType.u32], returns: FFIType.i64 },
 		TerminateProcess: { args: [FFIType.i64, FFIType.u32], returns: FFIType.i32 },
-		GetCurrentProcess: { args: [], returns: FFIType.i64 },
 		GetProcessTimes: { args: [FFIType.i64, FFIType.ptr, FFIType.ptr, FFIType.ptr, FFIType.ptr], returns: FFIType.i32 },
 		K32GetProcessMemoryInfo: { args: [FFIType.i64, FFIType.ptr, FFIType.u32], returns: FFIType.i32 },
 		GlobalMemoryStatusEx: { args: [FFIType.ptr], returns: FFIType.i32 },
@@ -126,7 +135,7 @@ function openKernel(): WindowsKernel {
 	const pageFiles = new Uint32Array(1_024);
 	let job: WindowsJob | null = null;
 
-	function join(): WindowsJob {
+	function newJob(): OpenJob {
 		const handle = k.CreateJobObjectW(null, null);
 		must(handle, "CreateJobObject");
 		const limit = (flags: number) => {
@@ -135,7 +144,6 @@ function openKernel(): WindowsKernel {
 			must(k.SetInformationJobObject(handle, JOB_LIMITS, limits, JOB_LIMITS_BYTES), "SetInformationJobObject");
 		};
 		limit(KILL_ON_JOB_CLOSE);
-		must(k.AssignProcessToJobObject(handle, k.GetCurrentProcess()), "AssignProcessToJobObject");
 		const pids = new BigUint64Array(1 + MAX_MEMBERS);
 		const accounting = new BigInt64Array(6);
 		const inside = new Int32Array(1);
@@ -154,7 +162,15 @@ function openKernel(): WindowsKernel {
 				});
 			},
 			release: () => limit(0),
+			add: (pid) => opened(pid, PROCESS_SET_QUOTA | PROCESS_TERMINATE, (added) => k.AssignProcessToJobObject(handle, added) !== 0) ?? false,
+			close: () => { k.CloseHandle(handle); },
 		};
+	}
+
+	function join(): WindowsJob {
+		const own = newJob();
+		must(Number(own.add(process.pid)), "AssignProcessToJobObject");
+		return own;
 	}
 
 	return {
@@ -197,6 +213,7 @@ function openKernel(): WindowsKernel {
 			}
 		},
 		job: () => job ??= join(),
+		newJob,
 		joined: () => job,
 	};
 }
