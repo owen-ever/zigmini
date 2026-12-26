@@ -29,12 +29,27 @@ class Node {
 	readonly classes = new Set<string>();
 	/** Every class the element ever got. */
 	readonly given = new Set<string>();
-	textContent = "";
+	/** Every text the element ever got: a live region is read out again for each. */
+	readonly wrote: string[] = [];
+	get textContent(): string { return this.wrote.at(-1) ?? ""; }
+	set textContent(text: string) { this.wrote.push(text); }
 	readonly classList = {
 		add: (name: string): void => { this.classes.add(name); this.given.add(name); },
 		remove: (name: string): void => { this.classes.delete(name); },
 		toggle: (name: string, on: boolean): void => { if (on) this.classList.add(name); else this.classList.remove(name); },
 	};
+}
+
+/** The message list: a scroll area under the header that a notice above it pushes down and makes lower. */
+class Messages {
+	private at = 0;
+	constructor(private readonly noticeHeight: () => number) {}
+	/** As a browser lays it out, the list never stands further down than its text goes. */
+	get scrollTop(): number { return this.at = Math.max(0, Math.min(this.at, 2000 - 500 + this.noticeHeight())); }
+	set scrollTop(at: number) { this.at = at; this.at = this.scrollTop; }
+	getBoundingClientRect(): { top: number } { this.at = this.scrollTop; return { top: 176 + this.noticeHeight() }; }
+	/** Where the first line of the text is on the screen. */
+	textTop(): number { return this.getBoundingClientRect().top - this.scrollTop; }
 }
 
 class Socket {
@@ -52,14 +67,16 @@ const inert: unknown = new Proxy(function () {}, { get: (_, key) => key === Symb
 
 type State = "busy" | "idle" | "unknown";
 
-function page(m: Modules) {
-	const avatar = new Node(), engine = new Node();
+/** The page around the connection: the header's avatar, the engine line, the sidebar's connection line and the notice of a lost connection. */
+export function page(m: Modules) {
+	const avatar = new Node(), engine = new Node(), conn = new Node(), connLost = new Node();
+	const messages = new Messages(() => connLost.textContent === "" ? 0 : 28);
 	let rev = 0;
 	const activity = (state: State) => ({ main: state === "busy", works: 0, state, rev: ++rev });
 	const context: Record<string, unknown> = {
 		...m.activity, activity: m.activity.createActivity(), WebSocket: Socket, location: { protocol: "http:", host: "gateway.invalid" },
 		$: (id: string) => id === "head-avatar" ? avatar : inert, t: (key: string) => key, setTimeout: () => 0,
-		els: { omo: engine, conn: {}, title: {}, thread: {} }, omoStatus: "ready", agentState: { locked: false, list: [] }, applyWaits: [],
+		els: { omo: engine, conn, connLost, messages, title: {}, thread: {}, input: {} }, connState: /^let connState = "(\w+)";$/m.exec(m.app)![1], omoStatus: "ready", agentState: { locked: false, list: [] }, applyWaits: [],
 		state: { conversations: [], current: "main", pendingByConv: new Map(), liveItems: new Map(), running: new Set(), sessionTransitions: new Set(), sessionForces: new Map(), ws: null },
 		hist: { conv: null, newest: 0 }, historyRequests: [], shownConversation: (_: unknown, id: string) => id, reconcileAgents: () => false,
 	};
@@ -67,14 +84,16 @@ function page(m: Modules) {
 		has: (own, key) => typeof key === "string" && (key in own || !(key in globalThis)),
 		get: (own, key) => key === Symbol.unscopables ? undefined : key in own ? own[key as string] : inert,
 	});
-	const names = ["connect", "onServerEvent", "selectConversation", "setOmo", "renderOmo", ...(m.app.includes("\nfunction renderActivity(") ? ["renderActivity"] : [])];
-	const app = new Function("scope", `with (scope) { { ${names.map((name) => appFunction(m.app, name)).join("\n")}\nreturn { connect, selectConversation }; } }`)(scope) as {
-		connect(): void; selectConversation(id: string): void;
+	const names = ["connect", "onServerEvent", "selectConversation", "setOmo", "renderOmo", "renderConn", "rerenderLanguage", ...(m.app.includes("\nfunction renderActivity(") ? ["renderActivity"] : [])];
+	const app = new Function("scope", `with (scope) { { ${names.map((name) => appFunction(m.app, name)).join("\n")}\nreturn { connect, selectConversation, renderConn, rerenderLanguage }; } }`)(scope) as {
+		connect(): void; selectConversation(id: string): void; renderConn(): void; rerenderLanguage(): void;
 	};
+	app.renderConn();
 	const receive = (frame: Record<string, unknown>) => Socket.made.onmessage({ data: JSON.stringify(frame) });
 	return {
-		avatar, engine, select: app.selectConversation,
+		avatar, engine, conn, connLost, messages, select: app.selectConversation, connect: app.connect,
 		open(): void { app.connect(); Socket.made.readyState = Socket.OPEN; Socket.made.onopen(); },
+		speak(language: string): void { context.t = (key: string) => `${language}:${key}`; app.rerenderLanguage(); },
 		/** The gateway's first frame of a connection, with what each conversation does. */
 		snapshot(states: Record<string, State>): void {
 			receive({ type: "state.snapshot", data: { conversations: Object.keys(states).map((id) => ({ id, title: id })), approvals: [], capabilities: {}, omo: "ready",

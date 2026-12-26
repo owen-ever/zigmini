@@ -423,14 +423,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		autoSend.left = 3;
 		renderSendButton();
 		strictEqual(sendButton.textContent, "Send 3");
+		const els = { conn, connLost: new FakeNode(), messages: { scrollTop: 0, getBoundingClientRect: () => ({ top: 0 }) } };
 		for (const [state, text] of [["connecting", "Connecting"], ["connected", "Gateway connected"], ["waiting", "Waiting to reconnect"]] as const) {
-			appFunctions<{ renderConn: () => void }>(m.app, ["renderConn"], { els: { conn }, connState: state, t: m.i18n.t }).renderConn();
+			appFunctions<{ renderConn: () => void }>(m.app, ["renderConn"], { els, connState: state, t: m.i18n.t }).renderConn();
 			strictEqual(conn.textContent, text);
 		}
 		m.i18n.setLanguage("ko", null);
 		setMicState("idle");
 		strictEqual(mic.textContent, "마이크");
-		appFunctions<{ renderConn: () => void }>(m.app, ["renderConn"], { els: { conn }, connState: "connected", t: m.i18n.t }).renderConn();
+		appFunctions<{ renderConn: () => void }>(m.app, ["renderConn"], { els, connState: "connected", t: m.i18n.t }).renderConn();
 		strictEqual(conn.textContent, "게이트웨이 연결됨");
 		m.i18n.setLanguage("en", null);
 	} },
@@ -456,7 +457,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/app.js", anchor: "async function installFormal(" },
 	{ file: "web/app.js", anchor: "function setMicState(" },
 	{ file: "web/app.js", anchor: "function renderSendButton(" },
-	{ file: "web/app.js", anchor: "function renderConn(" },
+	// The rest of renderConn() is the notice of a lost connection: test/unit/conn-lost-web.guards.ts.
+	{ file: "web/app.js", anchor: "els.conn.textContent = t(`conn.${connState}`);", lines: 1 },
 ];
 
 /** The app.js and boot.js texts and the i18n modules of a mutant tree (runMutant copies web/app.js, web/boot.js, web/i18n.js and web/i18n/main.js). */

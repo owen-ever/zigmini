@@ -45,7 +45,7 @@ Here's where to find the things you'll look for most.
 
 The web screen has three parts.
 
-- Left sidebar: the default agent (main) conversation, the agent group with one conversation per agent, the work status area, your profile and the default agent profile. While an agent conversation is open, the profile shows that agent's name and icon instead. The "Engine" badge at the top shows the engine connection.
+- Left sidebar: the default agent (main) conversation, the agent group with one conversation per agent, the work status area, your profile and the default agent profile. While an agent conversation is open, the profile shows that agent's name and icon instead. The "Engine" badge at the top shows the engine connection. The line under your name shows the gateway connection. At phone width the sidebar is hidden, so a "Waiting to reconnect" line comes up at the top of the screen when the connection breaks, and it goes away once the page is connected again.
 - Center chat: the header, the message list and the input box.
 - Right panels: the inbox and the event panel open here. Settings opens as a window in the middle of the screen.
 
