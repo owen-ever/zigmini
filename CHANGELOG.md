@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs (bug 830, work 1adf882f): the notes list a contract test that sometimes fails, the one that starts a work with Ultra send and with Swarm send. It isn't fixed yet, and no code changed. Why: it can fail a full test run of about an hour for a reason that has nothing to do with the change under test. The test reads a request of the engine's memory extractor as if the work had sent it. No change for users.
 - Docs (bugs 828 and 829, work 7d3e29c2): the notes list two new bugs. Neither is fixed yet, and no code changed. Why: they came up while a blog post on reading command options was compared with our own checks.
   - Bug 828: the Git security guard misreads some options and their values. It lets some commands through that it should refuse, and it refuses some normal ones. A push that it misses goes out without a check.
   - Bug 829: when a program such as `grep` or `vim` has a path in an engine folder in its command line, Zigmini can take it for the engine. From the code, putting back a failed update could end that program. That part hasn't been reproduced.
