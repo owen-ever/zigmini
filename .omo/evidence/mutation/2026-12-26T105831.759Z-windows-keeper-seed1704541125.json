@@ -1,0 +1,187 @@
+{
+  "target": "windows-keeper",
+  "seed": 1704541125,
+  "count": 16,
+  "results": [
+    {
+      "id": "src/keeper/record.ts#logical-flip#0#const gone = async (limitMs: number) => { for (let waited = 0; system.alive(pid) && waited < limitMs; waited += END_POLL_MS) await sleep(END_POLL_MS); };",
+      "file": "src/keeper/record.ts",
+      "line": 79,
+      "operator": "logical-flip",
+      "before": "\t\tconst gone = async (limitMs: number) => { for (let waited = 0; system.alive(pid) && waited < limitMs; waited += END_POLL_MS) await sleep(END_POLL_MS); };",
+      "after": "\t\tconst gone = async (limitMs: number) => { for (let waited = 0; system.alive(pid) || waited < limitMs; waited += END_POLL_MS) await sleep(END_POLL_MS); };",
+      "killedBy": "834 a stop asks a keeper to end and waits for it, and ends it by force only when it does not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/keeper/record.ts#statement-deletion#0#if (started === \"\") throw new Error(\"keeper_start_time_unknown\");",
+      "file": "src/keeper/record.ts",
+      "line": 42,
+      "operator": "statement-deletion",
+      "before": "\tif (started === \"\") throw new Error(\"keeper_start_time_unknown\");",
+      "after": "",
+      "killedBy": "834 a keeper that cannot tell its start time does not run, since no stop would find it: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/keeper/record.ts#end-not-awaited#0#const gone = async (limitMs: number) => { for (let waited = 0; system.alive(pid) && waited < limitMs; waited += END_POLL_MS) await sleep(END_POLL_MS); };",
+      "file": "src/keeper/record.ts",
+      "line": 79,
+      "operator": "end-not-awaited",
+      "before": "\t\tconst gone = async (limitMs: number) => { for (let waited = 0; system.alive(pid) && waited < limitMs; waited += END_POLL_MS) await sleep(END_POLL_MS); };",
+      "after": "\t\tconst gone = async (limitMs: number) => { for (let waited = 0; system.alive(pid) && waited < limitMs; waited += END_POLL_MS) undefined; };",
+      "killedBy": "a stop ends a keeper whose number and start time both match, and waits for its end: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/keeper/record.ts#equality-flip#0#if ((error as NodeJS.ErrnoException).code === \"ENOENT\") return null;",
+      "file": "src/keeper/record.ts",
+      "line": 29,
+      "operator": "equality-flip",
+      "before": "\t\tif ((error as NodeJS.ErrnoException).code === \"ENOENT\") return null;",
+      "after": "\t\tif ((error as NodeJS.ErrnoException).code !== \"ENOENT\") return null;",
+      "killedBy": "a stop ends a keeper whose number and start time both match, and waits for its end: ENOENT: no such file or directory, open '/tmp/zgw-mutant-run-e6Ofbf/zgw-keepers-i8j2oO/41.control'",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/keeper/record.ts#equality-flip#0#if (started === \"\") throw new Error(\"keeper_start_time_unknown\");",
+      "file": "src/keeper/record.ts",
+      "line": 42,
+      "operator": "equality-flip",
+      "before": "\tif (started === \"\") throw new Error(\"keeper_start_time_unknown\");",
+      "after": "\tif (started !== \"\") throw new Error(\"keeper_start_time_unknown\");",
+      "killedBy": "834 a keeper that cannot tell its start time does not run, since no stop would find it: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/keeper/record.ts#negation-removal#0#if (!authorized(request, token)) return new Response(null, { status: 401 });",
+      "file": "src/keeper/record.ts",
+      "line": 45,
+      "operator": "negation-removal",
+      "before": "\t\tif (!authorized(request, token)) return new Response(null, { status: 401 });",
+      "after": "\t\tif (authorized(request, token)) return new Response(null, { status: 401 });",
+      "killedBy": "834 a keeper ends on a request with its token, and takes both files along: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/keeper/client.ts#statement-deletion#0#if (platform === \"win32\") return { args: [join(HOST, \"command-keeper-launch.ts\"), socket, pty, dir], cwd: dir, env };",
+      "file": "src/keeper/client.ts",
+      "line": 93,
+      "operator": "statement-deletion",
+      "before": "\tif (platform === \"win32\") return { args: [join(HOST, \"command-keeper-launch.ts\"), socket, pty, dir], cwd: dir, env };",
+      "after": "",
+      "killedBy": "a Mac starts the keeper itself with four variables; Windows starts it through the launcher, in the keepers' folder, with the system's variables: /private/tmp/zgw-mutant-run-e6Ofbf/zgw-mutant-w43GkV/host/omo-bridge/command-keeper.ts",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/keeper/record.ts#negation-removal#0#if (!system.alive(pid)) rmSync(path, { force: true });",
+      "file": "src/keeper/record.ts",
+      "line": 72,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!system.alive(pid)) rmSync(path, { force: true });",
+      "after": "\t\t\tif (system.alive(pid)) rmSync(path, { force: true });",
+      "killedBy": "834 the address of a keeper goes with its record, and stays with a keeper that runs on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/keeper/record.ts#boolean-flip#0#if (!system.alive(pid)) rmSync(path, { force: true });",
+      "file": "src/keeper/record.ts",
+      "line": 72,
+      "operator": "boolean-flip",
+      "before": "\t\t\tif (!system.alive(pid)) rmSync(path, { force: true });",
+      "after": "\t\t\tif (!system.alive(pid)) rmSync(path, { force: false });",
+      "killedBy": "834 a stop asks a keeper to end and waits for it, and ends it by force only when it does not: ENOENT: no such file or directory, lstat '/tmp/zgw-mutant-run-e6Ofbf/zgw-keepers-Ofxjco/41.control'",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/keeper/record.ts#logical-flip#0#const runs = async () => system.alive(pid) && await system.processStart(pid) === started;",
+      "file": "src/keeper/record.ts",
+      "line": 78,
+      "operator": "logical-flip",
+      "before": "\t\tconst runs = async () => system.alive(pid) && await system.processStart(pid) === started;",
+      "after": "\t\tconst runs = async () => system.alive(pid) || await system.processStart(pid) === started;",
+      "killedBy": "a number that belongs to another program by now is never ended, and its record goes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/keeper/record.ts#number-alone#0#const runs = async () => system.alive(pid) && await system.processStart(pid) === started;",
+      "file": "src/keeper/record.ts",
+      "line": 78,
+      "operator": "number-alone",
+      "before": "\t\tconst runs = async () => system.alive(pid) && await system.processStart(pid) === started;",
+      "after": "\t\tconst runs = async () => system.alive(pid) && true;",
+      "killedBy": "a number that belongs to another program by now is never ended, and its record goes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/keeper/record.ts#statement-deletion#0#if (!authorized(request, token)) return new Response(null, { status: 401 });",
+      "file": "src/keeper/record.ts",
+      "line": 45,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!authorized(request, token)) return new Response(null, { status: 401 });",
+      "after": "",
+      "killedBy": "834 a keeper ends on a request with its token, and takes both files along: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 84
+    },
+    {
+      "id": "src/keeper/client.ts#equality-flip#0#if (platform === \"win32\") return { args: [join(HOST, \"command-keeper-launch.ts\"), socket, pty, dir], cwd: dir, env };",
+      "file": "src/keeper/client.ts",
+      "line": 93,
+      "operator": "equality-flip",
+      "before": "\tif (platform === \"win32\") return { args: [join(HOST, \"command-keeper-launch.ts\"), socket, pty, dir], cwd: dir, env };",
+      "after": "\tif (platform !== \"win32\") return { args: [join(HOST, \"command-keeper-launch.ts\"), socket, pty, dir], cwd: dir, env };",
+      "killedBy": "a Mac starts the keeper itself with four variables; Windows starts it through the launcher, in the keepers' folder, with the system's variables: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/keeper/record.ts#statement-deletion#0#if ((error as NodeJS.ErrnoException).code === \"ENOENT\") return null;",
+      "file": "src/keeper/record.ts",
+      "line": 29,
+      "operator": "statement-deletion",
+      "before": "\t\tif ((error as NodeJS.ErrnoException).code === \"ENOENT\") return null;",
+      "after": "",
+      "killedBy": "a stop ends a keeper whose number and start time both match, and waits for its end: ENOENT: no such file or directory, open '/tmp/zgw-mutant-run-e6Ofbf/zgw-keepers-gwckhA/41.control'",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/keeper/record.ts#equality-flip#0#if (kind === \"control\") {",
+      "file": "src/keeper/record.ts",
+      "line": 70,
+      "operator": "equality-flip",
+      "before": "\t\tif (kind === \"control\") {",
+      "after": "\t\tif (kind !== \"control\") {",
+      "killedBy": "a stop ends a keeper whose number and start time both match, and waits for its end: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/keeper/record.ts#return-change#0#if ((error as NodeJS.ErrnoException).code === \"ENOENT\") return null;",
+      "file": "src/keeper/record.ts",
+      "line": 29,
+      "operator": "return-change",
+      "before": "\t\tif ((error as NodeJS.ErrnoException).code === \"ENOENT\") return null;",
+      "after": "\t\tif ((error as NodeJS.ErrnoException).code === \"ENOENT\") return \"context_changed\";",
+      "killedBy": "a stop ends a keeper whose number and start time both match, and waits for its end: JSON Parse error: Unexpected identifier \"context_changed\"",
+      "verdict": "killed",
+      "ms": 70
+    }
+  ],
+  "survivors": [],
+  "excluded": {
+    "src/keeper/record.ts#boolean-flip#0#const proc = Bun.spawn(startCommand, { stdin: \"ignore\", stdout: \"pipe\", stderr: \"ignore\", windowsHide: true });": "windowsHide only keeps a console window from showing on Windows; the program that runs, its output and its exit code are the same, and a Mac ignores the option (test/unit/windows-hide.test.ts requires it at every site)"
+  }
+}

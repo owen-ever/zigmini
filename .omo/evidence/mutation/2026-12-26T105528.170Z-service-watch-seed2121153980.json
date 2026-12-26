@@ -1,0 +1,232 @@
+{
+  "target": "service watch and foreign registration refusals (src/cli/service-watch.ts, src/cli/launchd.ts, src/update/cli.ts, src/update/handoff-system.ts)",
+  "seed": 2121153980,
+  "slice": null,
+  "count": 20,
+  "candidates": 149,
+  "excluded": {},
+  "ms": 2883,
+  "results": [
+    {
+      "id": "src/cli/service-watch.ts#equality-flip#0#if (ownership(deps.readAgent(plist), ctx, name) !== \"ours\") return [];",
+      "file": "src/cli/service-watch.ts",
+      "line": 56,
+      "operator": "equality-flip",
+      "before": "\t\tif (ownership(deps.readAgent(plist), ctx, name) !== \"ours\") return [];",
+      "after": "\t\tif (ownership(deps.readAgent(plist), ctx, name) === \"ours\") return [];",
+      "killedBy": "the gateway and the bridge come back when both registrations are gone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/cli/service-watch.ts#statement-deletion#0#return updateRunning(state, deps.now()) && await updaterJob(deps, ctx, \"npm\", \"darwin\") !== \"stopped\";",
+      "file": "src/cli/service-watch.ts",
+      "line": 47,
+      "operator": "statement-deletion",
+      "before": "\treturn updateRunning(state, deps.now()) && await updaterJob(deps, ctx, \"npm\", \"darwin\") !== \"stopped\";",
+      "after": "",
+      "killedBy": "a running update is left alone, but a helper that died in the middle does not keep the services down: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/cli/service-watch.ts#equality-flip#0#if (name === \"bridge\" && readGuardState(ctx.paths.run)?.mode === \"enforce\") return [];",
+      "file": "src/cli/service-watch.ts",
+      "line": 59,
+      "operator": "equality-flip",
+      "before": "\t\tif (name === \"bridge\" && readGuardState(ctx.paths.run)?.mode === \"enforce\") return [];",
+      "after": "\t\tif (name !== \"bridge\" && readGuardState(ctx.paths.run)?.mode === \"enforce\") return [];",
+      "killedBy": "a bridge the schema guard refused stays down, without a new refusal, while the gateway comes back: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/cli/service-watch.ts#number-shift#1#if (booted.code !== 0) code = 1;",
+      "file": "src/cli/service-watch.ts",
+      "line": 93,
+      "operator": "number-shift",
+      "before": "\t\tif (booted.code !== 0) code = 1;",
+      "after": "\t\tif (booted.code !== 0) code = 2;",
+      "killedBy": "after three attempts the watch stops and says so once; an hour of registered services clears the count: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#if (ctx.env.XPC_SERVICE_NAME !== gateway) return null;",
+      "file": "src/cli/launchd.ts",
+      "line": 707,
+      "operator": "equality-flip",
+      "before": "\tif (ctx.env.XPC_SERVICE_NAME !== gateway) return null;",
+      "after": "\tif (ctx.env.XPC_SERVICE_NAME === gateway) return null;",
+      "killedBy": "only the gateway launchd runs from this package registers the watch; any other gateway never calls launchctl: a shell",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "src/update/cli.ts#number-shift#0#return booted.code === 0 ? null : booted.stderr.trim() || `launchctl 종료 코드 ${booted.code}`;#copy2",
+      "file": "src/update/cli.ts",
+      "line": 247,
+      "operator": "number-shift",
+      "before": "\t\t\treturn booted.code === 0 ? null : booted.stderr.trim() || `launchctl 종료 코드 ${booted.code}`;",
+      "after": "\t\t\treturn booted.code === 1 ? null : booted.stderr.trim() || `launchctl 종료 코드 ${booted.code}`;",
+      "killedBy": "the update helper registers a missing job again and names the reason when launchd refuses it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#return path === null || path === plistPath(ctx.userHome, label) ? [] : [{ label, path }];",
+      "file": "src/cli/launchd.ts",
+      "line": 343,
+      "operator": "equality-flip",
+      "before": "\t\treturn path === null || path === plistPath(ctx.userHome, label) ? [] : [{ label, path }];",
+      "after": "\t\treturn path !== null || path === plistPath(ctx.userHome, label) ? [] : [{ label, path }];",
+      "killedBy": "start, stop, uninstall, restart and the gateway restarter change nothing while another home holds either service: start",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/cli/service-watch.ts#statement-deletion#0#if (loaded && (path === null || path === plist)) return [];",
+      "file": "src/cli/service-watch.ts",
+      "line": 55,
+      "operator": "statement-deletion",
+      "before": "\t\tif (loaded && (path === null || path === plist)) return [];",
+      "after": "",
+      "killedBy": "a healthy install costs one print for each service: no plist is read, nothing is written and nothing waits: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#config = text === null ? {} : parseConfigEnv(text);",
+      "file": "src/cli/launchd.ts",
+      "line": 642,
+      "operator": "equality-flip",
+      "before": "\t\tconfig = text === null ? {} : parseConfigEnv(text);",
+      "after": "\t\tconfig = text !== null ? {} : parseConfigEnv(text);",
+      "killedBy": "an update does not start, restart or stop a service another home holds: null is not an object (evaluating 'text.split')",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/cli/service-watch.ts#boolean-flip#0#save({ attempts: attempts + 1, lastAt: deps.now(), services, gaveUp: false, notice: \"restored\" });",
+      "file": "src/cli/service-watch.ts",
+      "line": 88,
+      "operator": "boolean-flip",
+      "before": "\tsave({ attempts: attempts + 1, lastAt: deps.now(), services, gaveUp: false, notice: \"restored\" });",
+      "after": "\tsave({ attempts: attempts + 1, lastAt: deps.now(), services, gaveUp: true, notice: \"restored\" });",
+      "killedBy": "the gateway and the bridge come back when both registrations are gone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/cli/service-watch.ts#statement-deletion#0#return code;",
+      "file": "src/cli/service-watch.ts",
+      "line": 96,
+      "operator": "statement-deletion",
+      "before": "\treturn code;",
+      "after": "",
+      "killedBy": "the gateway and the bridge come back when both registrations are gone: 1970-01-01T00:00:10.000Z 다시 등록함: com.zigmini.qa-9.bridge (/u/Library/LaunchAgents/com.zigmini.qa-9.bridge.plist)",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/cli/service-watch.ts#equality-flip#0#if (lostServices(deps, ctx).length === 0) {",
+      "file": "src/cli/service-watch.ts",
+      "line": 67,
+      "operator": "equality-flip",
+      "before": "\tif (lostServices(deps, ctx).length === 0) {",
+      "after": "\tif (lostServices(deps, ctx).length !== 0) {",
+      "killedBy": "a healthy install costs one print for each service: no plist is read, nothing is written and nothing waits: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/cli/launchd.ts#number-shift#0#const NO_SUCH_JOB = 113;",
+      "file": "src/cli/launchd.ts",
+      "line": 318,
+      "operator": "number-shift",
+      "before": "const NO_SUCH_JOB = 113;",
+      "after": "const NO_SUCH_JOB = 114;",
+      "killedBy": "a running update is left alone, but a helper that died in the middle does not keep the services down: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/cli/service-watch.ts#equality-flip#2#if (record === null || record.notice === null || (record.notice === \"restored\" && !ready)) return null;",
+      "file": "src/cli/service-watch.ts",
+      "line": 102,
+      "operator": "equality-flip",
+      "before": "\tif (record === null || record.notice === null || (record.notice === \"restored\" && !ready)) return null;",
+      "after": "\tif (record === null || record.notice === null || (record.notice !== \"restored\" && !ready)) return null;",
+      "killedBy": "the gateway tells of a recovery once and only when the bridge is ready; giving up is told at once: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#return booted.code === 0 ? null : booted.stderr.trim() || `launchctl 종료 코드 ${booted.code}`;",
+      "file": "src/cli/launchd.ts",
+      "line": 662,
+      "operator": "equality-flip",
+      "before": "\treturn booted.code === 0 ? null : booted.stderr.trim() || `launchctl 종료 코드 ${booted.code}`;",
+      "after": "\treturn booted.code !== 0 ? null : booted.stderr.trim() || `launchctl 종료 코드 ${booted.code}`;",
+      "killedBy": "an update does not start, restart or stop a service another home holds: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/cli/service-watch.ts#logical-flip#1#if (record === null || record.notice === null || (record.notice === \"restored\" && !ready)) return null;",
+      "file": "src/cli/service-watch.ts",
+      "line": 102,
+      "operator": "logical-flip",
+      "before": "\tif (record === null || record.notice === null || (record.notice === \"restored\" && !ready)) return null;",
+      "after": "\tif (record === null || record.notice === null && (record.notice === \"restored\" && !ready)) return null;",
+      "killedBy": "the gateway tells of a recovery once and only when the bridge is ready; giving up is told at once: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/cli/service-watch.ts#statement-deletion#0#if (record === null || record.notice === null || (record.notice === \"restored\" && !ready)) return null;",
+      "file": "src/cli/service-watch.ts",
+      "line": 102,
+      "operator": "statement-deletion",
+      "before": "\tif (record === null || record.notice === null || (record.notice === \"restored\" && !ready)) return null;",
+      "after": "",
+      "killedBy": "the gateway tells of a recovery once and only when the bridge is ready; giving up is told at once: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#1#if (name === \"watch\" && loaded && deps.readText(path) === plist) return null;",
+      "file": "src/cli/launchd.ts",
+      "line": 656,
+      "operator": "equality-flip",
+      "before": "\tif (name === \"watch\" && loaded && deps.readText(path) === plist) return null;",
+      "after": "\tif (name === \"watch\" && loaded && deps.readText(path) !== plist) return null;",
+      "killedBy": "an updated gateway registers the watch at its first start, keeps a current one and reloads a changed one: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/cli/service-watch.ts#number-shift#1#if (lost.length === 0) return 0;",
+      "file": "src/cli/service-watch.ts",
+      "line": 75,
+      "operator": "number-shift",
+      "before": "\tif (lost.length === 0) return 0;",
+      "after": "\tif (lost.length === 0) return 1;",
+      "killedBy": "a gap that closes within 10 seconds (start and restart boot a job out and in) is left alone: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/cli/service-watch.ts#logical-flip#0#return updateRunning(state, deps.now()) && await updaterJob(deps, ctx, \"npm\", \"darwin\") !== \"stopped\";",
+      "file": "src/cli/service-watch.ts",
+      "line": 47,
+      "operator": "logical-flip",
+      "before": "\treturn updateRunning(state, deps.now()) && await updaterJob(deps, ctx, \"npm\", \"darwin\") !== \"stopped\";",
+      "after": "\treturn updateRunning(state, deps.now()) || await updaterJob(deps, ctx, \"npm\", \"darwin\") !== \"stopped\";",
+      "killedBy": "a running update is left alone, but a helper that died in the middle does not keep the services down: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 87
+    }
+  ],
+  "survivors": []
+}
