@@ -141,7 +141,7 @@ export async function runImport(options: ImportOptions, deps: ImportDeps): Promi
 	}
 }
 
-export function systemImportDeps(env: Env = process.env): ImportDeps {
+export function systemImportDeps(env: Env): ImportDeps {
 	return {
 		env, fetch: (url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(10_000) }),
 		readFile: (path) => readFile(path, "utf8"),

@@ -3,7 +3,7 @@ import type { Server } from "node:http";
 import type { RevisionClock, RevisionEvents, RevisionTransport } from "../../src/security/revision-probe.ts";
 
 export const BASELINE = { file: { baselineId: "fixture-installation", revision: 7 } };
-export const ENV = { HOME: "/fixture", ZIGMINI_HOME: "/fixture", ZGW_PORT: "18659" };
+export const PORT = 18659;
 export const BODY = JSON.stringify(BASELINE.file);
 
 /** Use only an available isolated QA port; bind errors are events, never timed retries. */
@@ -41,13 +41,13 @@ export function probeHarness() {
 		},
 	};
 	const transport: RevisionTransport = (port, callbacks) => {
-		strictEqual(port, 18659);
+		strictEqual(port, PORT);
 		requests++;
 		events = callbacks;
 		return { start: () => { started++; }, destroy: () => { destroyed++; } };
 	};
 	return {
-		deps: { env: ENV, clock, transport }, delays,
+		deps: { port: PORT, clock, transport }, delays,
 		at: (value: number) => { time = value; },
 		onRead: (reader: () => number) => { reads = reader; },
 		fire: () => { const callback = alarm; alarm = undefined; callback?.(); },

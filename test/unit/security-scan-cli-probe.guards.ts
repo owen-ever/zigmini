@@ -1,7 +1,7 @@
 import { deepStrictEqual, strictEqual, throws } from "node:assert/strict";
 import { createServer } from "node:http";
 import type { Guard } from "../fixtures/mutation.ts";
-import { BASELINE, BODY, ENV, listenForProbe, probeHarness } from "./security-scan-cli-probe.fixture.ts";
+import { BASELINE, BODY, listenForProbe, probeHarness } from "./security-scan-cli-probe.fixture.ts";
 import { harness, options } from "./security-scan-cli.guards.ts";
 
 interface Modules {
@@ -33,6 +33,17 @@ export const PROBE_GUARDS: readonly Guard<Modules>[] = [
 		const input = Object.assign([], BASELINE.file);
 		// When / Then: valid field values do not turn an array into an accepted revision record.
 		strictEqual(probe.classifyRevision(BASELINE.file, input), "probe_failed");
+	} },
+	{ name: "revision-connection-that-failed-while-it-was-made-is-not-started", run: async ({ probe }) => {
+		// Given / When: the transport reports the refusal before the probe holds its connection.
+		let started = 0;
+		const result = await probe.probeRevision(BASELINE, { ...probeHarness().deps, transport: (_port, events) => {
+			events.error("ECONNREFUSED");
+			return { start: () => { started++; }, destroy: () => {} };
+		} });
+		// Then: the probe is over, so nothing goes out any more.
+		strictEqual(result.freshness, "unchecked_offline");
+		strictEqual(started, 0);
 	} },
 	{ name: "revision-fault-of-the-program-is-not-reported-as-a-bad-body", run: async ({ probe }) => {
 		// Given: no answer body can raise this; only a defect in the gateway's own code can, here a baseline that fails when read.
@@ -233,7 +244,7 @@ export const PROBE_GUARDS: readonly Guard<Modules>[] = [
 				// When: the production node:http adapter performs the probe, with a deterministic clock.
 				const h = probeHarness();
 				strictEqual((await probe.probeRevision(BASELINE, {
-					env: { ...ENV, ZGW_PORT: String(port) }, clock: h.deps.clock,
+					port, clock: h.deps.clock,
 				})).freshness, entry.expected);
 				// Then: one request, no redirects, retries, credentials or connection pooling.
 				strictEqual(seen.length, before + 1);
@@ -327,7 +338,7 @@ export const PROBE_GUARDS: readonly Guard<Modules>[] = [
 			const arrived = new Promise<void>((resolve) => { seen = resolve; });
 			let connected: () => void = () => {};
 			const connect = new Promise<void>((resolve) => { connected = resolve; });
-			const pending = probe.probeRevision(BASELINE, { env: { ...ENV, ZGW_PORT: String(port) }, clock: h.deps.clock,
+			const pending = probe.probeRevision(BASELINE, { port, clock: h.deps.clock,
 				transport: (to, events) => probe.nodeRevisionTransport(to, { ...events, connect: () => { events.connect(); connected(); } }) });
 			await Promise.all([arrived, connect]);
 			// When: the request waited past the connect limit (the stalled gateway), then the answer arrives.

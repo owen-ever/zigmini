@@ -1,7 +1,7 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { closeSync, mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { PROTOCOL_VERSION, type Envelope } from "../protocol.ts";
-import { replaceFile } from "../runtime/replace-file.ts";
+import { removeFile, replaceFile } from "../runtime/replace-file.ts";
 import { say, type Text } from "../server-text.ts";
 
 /**
@@ -97,10 +97,24 @@ export function readJson(path: string): unknown {
 
 /** Temp file + rename, so a reader never sees half a file. */
 export function writeJson(path: string, value: unknown): void {
+	writeRecord(path, `${JSON.stringify(value, null, 2)}\n`);
+}
+
+export function writeRecord(path: string, bytes: string | Buffer): void {
 	mkdirSync(join(path, ".."), { recursive: true });
 	const tmp = `${path}.tmp`;
-	writeFileSync(tmp, `${JSON.stringify(value, null, 2)}\n`, { mode: 0o600 });
-	replaceFile(tmp, path);
+	const fd = openSync(tmp, "w", 0o600);
+	try {
+		try {
+			writeFileSync(fd, bytes);
+		} finally {
+			closeSync(fd);
+		}
+		replaceFile(tmp, path);
+	} catch (error) {
+		removeFile(tmp);
+		throw error;
+	}
 }
 
 const PHASES = Object.keys(PHASE_LABELS);
@@ -115,8 +129,13 @@ export function parseState(value: unknown): UpdateState | null {
 	return { id: s.id, from: s.from, to: s.to, phase: s.phase as Phase, at: s.at, result };
 }
 
-export function readState(home: string): UpdateState | null {
-	return parseState(readJson(join(updateDir(home), STATE_FILE)));
+/** A tentative queue must block maintenance, but neither a watcher nor a reconnect may display it yet. */
+export const launching = new Set<string>();
+
+export function readState(home: string, audience: "internal" | "client" = "internal"): UpdateState | null {
+	const state = parseState(readJson(join(updateDir(home), STATE_FILE)));
+	if (audience === "client" && state?.phase === "queued" && launching.has(home)) return null;
+	return state;
 }
 
 export function writeState(home: string, state: UpdateState): void {

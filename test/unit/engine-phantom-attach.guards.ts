@@ -1,5 +1,5 @@
 import { deepStrictEqual, strictEqual } from "node:assert/strict";
-import { copyFileSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
@@ -79,6 +79,17 @@ const method = (text: string, name: string): string => {
 	return found;
 };
 
+const teardown = async (fixtures: string) => {
+	const dir = mkdtempSync(join(tmpdir(), "zgw-phantom-attach-"));
+	try {
+		copyFileSync(join(fixtures, "session-teardown.js"), join(dir, "session-teardown.js"));
+		writeFileSync(join(dir, "session-registry.js"), "export class RpcSessionRegistryError extends Error { constructor(code) { super(code); this.code = code; } }\n");
+		return await import(join(dir, "session-teardown.js"));
+	} finally {
+		rmSync(dir, { recursive: true });
+	}
+};
+
 /** Applies the repo's patch to the fixture copy of the router with the gateway's own patcher. */
 export const load = async (src: string, root: string): Promise<Modules> => {
 	const { applyPatch } = await import(join(src, "engine/apply-patch.ts"));
@@ -93,10 +104,7 @@ export const load = async (src: string, root: string): Promise<Modules> => {
 	const site = /await this\.releaseOwnedSession\(openedSession\.sessionId\);\n {12}\}\n([\s\S]*?)\n {12}const replyState =/.exec(text)?.[1];
 	if (site === undefined) throw new Error("release_call_site_missing");
 	const runSite = new Function("owner", "options", "openedSession", site);
-	const dir = mkdtempSync(join(tmpdir(), "zgw-phantom-attach-"));
-	copyFileSync(join(fixtures, "session-teardown.js"), join(dir, "session-teardown.js"));
-	writeFileSync(join(dir, "session-registry.js"), "export class RpcSessionRegistryError extends Error { constructor(code) { super(code); this.code = code; } }\n");
-	const { beginSessionClose } = await import(join(dir, "session-teardown.js"));
+	const { beginSessionClose } = await teardown(fixtures);
 	return {
 		model: (overrides, draining = false) => {
 			const entry: Entry = { state: "open", attachments: 1, retainOnDisconnect: true, reservationKey: "/s/main.jsonl", ...overrides };

@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
 import { AGENTS_LOCKED, agentFeatureLocked, agentRouteLocked, agentsLockedResponse } from "./agent/lock.ts";
 import { forbiddenHost, GatewayHostGuard } from "./gateway-hosts.ts";
 import { httpAnswers } from "./http-answers.ts";
-import { ACCESS_PATH, encryptedPortProblem, handleAccessApi, pingAccess, readAccess, systemTailscale, systemTailscaleAsync } from "./cli/access.ts";
+import { ACCESS_PATH, appPortToOpen, encryptedPortProblem, handleAccessApi, pingAccess, readAccess, systemTailscale, systemTailscaleAsync } from "./cli/access.ts";
 import { AttachmentApi, snapshotCapabilities } from "./attachments/api.ts";
 import type { NativeDocumentBuild } from "./attachments/document-reader.ts";
 import { ManagedBindings } from "./attachments/managed-binding.ts";
@@ -956,8 +956,8 @@ function deviceList(): (PublicDevice | OpenRequest)[] {
 const encryptedPhone = () => enrollRequests.list().length > 0 || store.listDevices().some((device) => device.encrypted && device.status === "approved");
 const portsWanted = (access: SavedAccess, appPort: number) => phonePorts({ appPort, access, platform: process.platform, encryptedPhone: encryptedPhone() });
 const phonePortNumber = (port: PhonePort) => port === "plain" ? config.lanPort : config.lanTlsPort;
-/** While the app port is off, the encrypted port is the one the gateway will have after the restart. */
-const tlsPort = (appPort: number) => config.lanPort > 0 ? config.lanTlsPort : runtimePaths({ ...process.env, ZGW_LAN_PORT: String(appPort) }).ports.appTls;
+/** While the app port is off, the encrypted port is the one the gateway will have after the restart, so config.env as it is now decides. */
+const tlsPort = (appPort: number) => config.lanPort > 0 ? config.lanTlsPort : runtimePaths({ ...systemContext().env, ZGW_LAN_PORT: String(appPort) }).ports.appTls;
 /** The numbers of the ports phones use with a method, for the rule of the Windows firewall. */
 const phoneNumbers = (access: SavedAccess, appPort: number) => portNumbers(portsWanted(access, appPort), appPort, tlsPort(appPort));
 
@@ -1104,7 +1104,7 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean, encrypt
 			// PowerShell tells what the Windows firewall does; on a busy PC that can outlast Bun's 10 s idle limit.
 			if (isWindows()) srv.timeout(req, 60);
 			return handleAccessApi(req, {
-				home: runtimeHome(), webPort: config.port, appPort: config.lanPort, defaultAppPort: runtime.ports.app, network: SYSTEM_NETWORK, tailscale: systemTailscale,
+				home: runtimeHome(), webPort: config.port, appPort: config.lanPort, defaultAppPort: appPortToOpen(systemContext().paths.ports), network: SYSTEM_NETWORK, tailscale: systemTailscale,
 				ping: (target) => pingAccess((u, init) => fetch(u, init), target),
 				tlsPort,
 				openPorts: openPhonePorts,
@@ -1244,6 +1244,7 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean, encrypt
 		const denied = body?.confirmSchema === true ? await macOnly(req, trusted, agentToolClients) : null;
 		if (denied) return denied;
 		const answer = await requestUpdate(body, trusted ? (body?.origin === "cli" ? "cli" : "web") : "app", updateApi);
+		if (answer.status === 500) void accounts.resume();
 		return Response.json(answer.body, { status: answer.status });
 	}
 	if (url.pathname === UPDATE_CONSENT_PATH && req.method === "POST") {
@@ -1254,7 +1255,7 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean, encrypt
 		return Response.json(answer.body, { status: answer.status });
 	}
 	if (url.pathname === UPDATE_STATE_PATH && req.method === "GET") {
-		const state = readState(runtime.home);
+		const state = readState(runtime.home, "client");
 		return Response.json(state === null ? null : { ...state, label: phaseLabel(state.phase) });
 	}
 	requestContexts.set(req, { trusted, device });
@@ -1554,7 +1555,7 @@ voiceSetting.start((enabled) => {
 });
 void syncVoiceAgents(voiceSetting.enabled());
 updateChecker.start();
-const updateWatcher = new UpdateWatcher({ read: () => readState(runtime.home), publish: (e) => {
+const updateWatcher = new UpdateWatcher({ read: () => readState(runtime.home, "client"), publish: (e) => {
 	publish(e);
 	// The update result is announced by the gateway the update left running: housekeeping's update_end trigger.
 	if (e.type === UPDATE_RESULT) {

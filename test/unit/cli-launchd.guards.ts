@@ -1,4 +1,6 @@
 import { deepStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import type * as LaunchdModule from "../../src/cli/launchd.ts";
 import type * as MainModule from "../../src/cli/main.ts";
 import { type Env, runtimePaths } from "../../src/runtime/paths.ts";
@@ -171,6 +173,16 @@ export function fakeSystem(options: FakeOptions = {}) {
 		get stdout() { return stdout; },
 		get stderr() { return stderr; },
 	};
+}
+
+/** A real home for systemContext, which reads config.env itself. */
+async function withConfig(body: (home: string, write: (text: string) => void) => Promise<void> | void): Promise<void> {
+	const home = mkdtempSync(join(tmpdir(), "zgw-config-env-"));
+	try {
+		await body(home, (text) => writeFileSync(join(home, "config.env"), text));
+	} finally {
+		rmSync(home, { recursive: true, force: true });
+	}
 }
 
 /** The prints a command starts with: whose plist each of its jobs is registered from, before it changes any of them. */
@@ -674,6 +686,90 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(await launchd.restartCommand(failing.deps, ctx, "bridge"), 1);
 		strictEqual(failing.healthCalls, 0);
 	} },
+	{ name: "838 the context of a command follows config.env, stays at the home whose file it read, and goes on past a broken line", run: ({ launchd }) => withConfig((home, write) => {
+		const env = { HOME: "/u", ZIGMINI_HOME: home, ZGW_PORT: "18180", ZGW_STT_PORT: "18183", PATH: "/shell" };
+		const ports = () => launchd.systemContext(env).paths.ports;
+		deepStrictEqual([launchd.systemContext(env).env, ports().web], [env, 18180]);
+		write("ZGW_PORT=18700\nZGW_LAN_PORT=18701\nPATH=/service\nZIGMINI_LAUNCHD_PREFIX=com.zigmini.qa-838\n");
+		const ctx = launchd.systemContext(env);
+		deepStrictEqual([ctx.paths.ports.web, ctx.paths.ports.app, ctx.paths.ports.appTls, ctx.paths.ports.stt, ctx.paths.launchdPrefix], [18700, 18701, 18702, 18183, "com.zigmini.qa-838"]);
+		deepStrictEqual([ctx.env.ZGW_PORT, ctx.env.ZGW_LAN_PORT, ctx.env.PATH], ["18700", "18701", "/service"]);
+		// Another home, or another user's folder, in the file is not where this command looks.
+		write("ZIGMINI_HOME=/other\nZGW_HOME=/other\nHOME=/other\nZGW_PORT=18700\n");
+		const moved = launchd.systemContext(env);
+		deepStrictEqual([moved.paths.home, moved.env.ZIGMINI_HOME, moved.userHome, moved.paths.ports.web], [home, home, "/u", 18700]);
+		const { ZIGMINI_HOME: _home, ...bare } = env;
+		strictEqual(launchd.systemContext({ ...bare, ZGW_HOME: home }).paths.home, home);
+		write("ZGW_STT_PORT=18703\nbroken-ghp_secret\nZGW_PORT=18700\n");
+		deepStrictEqual([ports().stt, ports().web], [18703, 18700]);
+		throws(() => launchd.parseConfigEnv("A=1\nbroken\nB=2\nworse\n"), (error: Error) => error instanceof launchd.ConfigEnvError && error.message.includes("config.env 2번째 줄"));
+		rmSync(join(home, "config.env"));
+		mkdirSync(join(home, "config.env"));
+		throws(ports, "a file that cannot be read is no broken line");
+	}) },
+	{ name: "838 a bad port or a broken line of config.env stops start and restart by name, and neither stop nor status", run: ({ launchd }) => withConfig(async (home, write) => {
+		const env = { ...QA_ENV, ZIGMINI_HOME: home };
+		const run = async (command: (deps: LaunchdModule.LaunchdDeps, ctx: Ctx) => Promise<number>) => {
+			const fake = fakeSystem({ files: { [join(home, "config.env")]: readFileSync(join(home, "config.env"), "utf8") } });
+			const code = await command(fake.deps, launchd.systemContext(env));
+			return { code, said: fake.stderr, touched: fake.calls.length + fake.writes.length };
+		};
+		const start = (deps: LaunchdModule.LaunchdDeps, ctx: Ctx) => launchd.startCommand(deps, ctx, "darwin");
+		const restart = (deps: LaunchdModule.LaunchdDeps, ctx: Ctx) => launchd.restartCommand(deps, ctx, undefined, "darwin");
+		for (const [text, code, name] of [["ZGW_PORT=abc\n", 2, "ZGW_PORT"], ["ZGW_LAN_PORT=70000\n", 2, "ZGW_LAN_PORT"], ["ZGW_PORT=18700\nbroken\n", 1, "config.env 2"]] as const) {
+			write(text);
+			for (const command of [start, restart]) {
+				const refused = await run(command);
+				deepStrictEqual([refused.code, refused.said.includes(name), refused.touched], [code, true, 0], `${text} ${refused.said}`);
+			}
+			strictEqual((await run((deps, ctx) => launchd.stopCommand(deps, ctx, false, "darwin"))).code, 0, text);
+			strictEqual((await run((deps, ctx) => launchd.statusCommand(deps, ctx, "darwin"))).said, "", text);
+		}
+	}) },
+	{ name: "840 restart registers a service again when config.env changed, waits on the port it then has, and only kickstarts it otherwise", run: ({ launchd }) => withConfig(async (home, write) => {
+		const fake = fakeSystem();
+		const asked: string[] = [];
+		const deps: LaunchdModule.LaunchdDeps = { ...fake.deps, health: async (url) => { asked.push(url); return READY; },
+			readText: (path) => path === join(home, "config.env") ? readFileSync(path, "utf8") : fake.deps.readText(path) };
+		const context = () => ({ ...launchd.systemContext({ ...QA_ENV, ZIGMINI_HOME: home }), packageRoot: PKG });
+		const run = async (command: "start" | "gateway" | "bridge" | undefined) => {
+			for (const seen of [fake.calls, fake.writes, asked]) seen.length = 0;
+			strictEqual(command === "start" ? await launchd.startCommand(deps, context(), "darwin") : await launchd.restartCommand(deps, context(), command, "darwin"), 0, fake.stderr);
+			return { calls: fake.calls.filter((call) => !call.startsWith("print ")), writes: [...fake.writes] };
+		};
+		const job = (name: string) => `gui/501/com.zigmini.qa-9.${name}`;
+		const again = (name: string, plist: string) => [`bootout ${job(name)}`, `bootstrap gui/501 ${plist}`];
+		const [bridge, gateway] = [() => fake.files.get(BRIDGE_PLIST)!, () => fake.files.get(GATEWAY_PLIST)!];
+		write("ZGW_PORT=18700\nZGW_OLD=1\n");
+		await run("start");
+		deepStrictEqual(await run(undefined), { calls: [`kickstart -k ${job("bridge")}`, `kickstart -k ${job("gateway")}`], writes: [] });
+
+		write("ZGW_PORT=18800\nZGW_NEW=2\n");
+		deepStrictEqual(await run(undefined), { calls: [...again("bridge", BRIDGE_PLIST), ...again("gateway", GATEWAY_PLIST)], writes: [BRIDGE_PLIST, GATEWAY_PLIST] });
+		for (const plist of [bridge(), gateway()]) ok(plist.includes("<key>ZGW_PORT</key>\n\t\t<string>18800<") && plist.includes("ZGW_NEW") && !plist.includes("ZGW_OLD"), plist);
+		deepStrictEqual(asked, ["http://127.0.0.1:18800/api/health"]);
+
+		// One service alone: the other keeps its process and its registration.
+		write("ZGW_PORT=18800\nZGW_NEW=3\n");
+		const kept = fake.loaded.get("com.zigmini.qa-9.bridge");
+		deepStrictEqual(await run("gateway"), { calls: again("gateway", GATEWAY_PLIST), writes: [GATEWAY_PLIST] });
+		deepStrictEqual([fake.loaded.get("com.zigmini.qa-9.bridge"), bridge().includes("<string>2<"), gateway().includes("<string>3<")], [kept, true, true]);
+		deepStrictEqual(await run("bridge"), { calls: again("bridge", BRIDGE_PLIST), writes: [BRIDGE_PLIST] });
+
+		// The app port concerns the gateway alone, so the bridge's plist follows without a reload and a later start leaves its work alone.
+		write("ZGW_PORT=18800\nZGW_NEW=3\nZGW_LAN_PORT=18801\n");
+		deepStrictEqual(await run("gateway"), { calls: again("gateway", GATEWAY_PLIST), writes: [GATEWAY_PLIST, BRIDGE_PLIST] });
+		deepStrictEqual(await run("start"), { calls: [`kickstart ${job("bridge")}`, `kickstart ${job("gateway")}`], writes: [] });
+
+		fake.loaded.delete("com.zigmini.qa-9.gateway");
+		write("ZGW_PORT=18800\nZGW_NEW=4\n");
+		deepStrictEqual(await run("gateway"), { calls: [`bootstrap gui/501 ${GATEWAY_PLIST}`], writes: [GATEWAY_PLIST] });
+		ok(gateway().includes("<string>4<"));
+	}) },
+	{ name: "only-launchds-own-code-for-a-missing-job-says-that-it-has-none", run: ({ launchd }) => {
+		const seen = (code: number) => launchd.agentState({ ...fakeSystem().deps, launchctl: () => ({ code, stdout: "", stderr: "" }) }, context(), "com.zigmini.qa-9.updater");
+		deepStrictEqual([113, 112, 1].map((code) => [seen(code).loaded, seen(code).known]), [[false, true], [false, false], [false, false]]);
+	} },
 	{ name: "status-shows-each-agent-and-health-and-is-0-only-when-all-are-up", run: async ({ launchd }) => {
 		const ctx = context();
 		const up = fakeSystem();
@@ -750,6 +846,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		"a-slow-first-engine-start-is-no-reason-to-advise-a-new-install-before-a-minute",
 		"stop-ends-every-service-also-those-of-a-dead-supervisor-and-keeps-the-sign-in-start",
 		"restart-asks-for-the-named-services-and-needs-a-running-supervisor",
+		"840-restart-hands-a-changed-service-its-new-settings-and-leaves-the-other-alone",
 		"status-needs-both-services-and-the-health",
 		"the-jobs-run-once-beside-the-services-and-never-bring-a-supervisor-up",
 		"the-restarter-restarts-the-gateway-alone-with-the-settings-read-again"),
@@ -761,7 +858,10 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/launchd.ts", anchor: "export const THROTTLE_SECONDS", lines: 8 },
 	{ file: "src/cli/launchd.ts", anchor: "export function agentLabel(" },
 	{ file: "src/cli/launchd.ts", anchor: "export function bunInstallRoot(" },
+	{ file: "src/cli/launchd.ts", anchor: "export function readConfigEnv(" },
 	{ file: "src/cli/launchd.ts", anchor: "export function parseConfigEnv(" },
+	{ file: "src/cli/launchd.ts", anchor: "export function systemContext(" },
+	{ file: "src/cli/launchd.ts", anchor: "async function applyAgent(" },
 	{ file: "src/cli/launchd.ts", anchor: "export function badPort(" },
 	{ file: "src/cli/launchd.ts", anchor: "export function serviceEnvironment(" },
 	{ file: "src/cli/launchd.ts", anchor: "export function agentSpec(" },

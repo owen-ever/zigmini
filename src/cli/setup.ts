@@ -16,13 +16,13 @@ import { isWindows, platformPath, platformSupported, unsupportedFeature } from "
 import { agentDir as defaultAgentDir, providerCount } from "../model-accounts.ts";
 import type { Env, RuntimePaths } from "../runtime/paths.ts";
 import { writeVoiceSetting } from "../voice-setting.ts";
-import { parseConfigEnv, startCommand, systemContext, systemDeps } from "./launchd.ts";
+import { badPort, parseConfigEnv, startCommand, systemContext, systemDeps } from "./launchd.ts";
 import { isLanguage, LANGUAGE_QUESTION, type Language, localize, message, resolveLanguage, saveLanguage } from "./messages.ts";
 import { SYSTEM_NETWORK, type Network } from "../enroll.ts";
 import { phonePorts, phoneUrl, portNumbers } from "../phone-ports.ts";
 import {
 	ACCESS_CHOICES, type AccessChoice, type AccessRecord, appPortEnv, parseDomain, pingAccess, type PingResult, proxyGuide, readAccess,
-	resolveAccess, serviceTlsPort, systemTailscale, type TailscaleRun, writeAccess,
+	resolveAccess, systemTailscale, type TailscaleRun, writeAccess,
 } from "./access.ts";
 import { firewallAskStep, type FirewallDeps, systemFirewallDeps } from "./firewall.ts";
 
@@ -268,7 +268,7 @@ async function accessStep(options: SetupOptions, deps: SetupDeps): Promise<Acces
 	if (choice === undefined) {
 		const saved = readAccess(deps.paths.home);
 		if (saved === null || saved === "invalid") return null;
-		deps.out(message(lang, "accessSaved", { choice: saved.choice, url: phoneUrl(saved, serviceTlsPort(deps.paths.home, deps.env)) }));
+		deps.out(message(lang, "accessSaved", { choice: saved.choice, url: phoneUrl(saved, deps.paths.ports.appTls) }));
 		return saved;
 	}
 	const resolved = resolveAccess(choice, options.domain, deps.paths.ports.app, deps, lang, deps.platform.platform);
@@ -311,8 +311,14 @@ export async function runSetup(options: SetupOptions, deps: SetupDeps): Promise<
 		deps.err(`${problem}\n`);
 		return EXIT_USAGE;
 	}
-	if (!options.nonInteractive && !options.engineOnly) return await browserSetup(options, deps);
 	const { paths } = deps;
+	// The start would refuse it too, but only after the engine download, and the app port is written to config.env before that.
+	const port = options.engineOnly ? null : badPort(paths);
+	if (port !== null) {
+		deps.err(message(lang, "badPort", { port }));
+		return EXIT_FAILED;
+	}
+	if (!options.nonInteractive && !options.engineOnly) return await browserSetup(options, deps);
 	const consent = { home: paths.home, kind: deps.installKind, notice: deps.notice, zigminiVersion: deps.zigminiVersion, now: deps.now };
 	if (!await ensureConsent(consent, { ...deps, out: (text) => deps.out(localize(text, lang)), prompt: (question) => deps.prompt(localize(question, lang)) })) {
 		deps.err(`${message(lang, "consentDeclined")}\n`);
@@ -545,7 +551,7 @@ export function systemSetupDeps(zigminiVersion: string, env: Env = process.env):
 	const ctx = systemContext(env);
 	return {
 		platform: { platform: process.platform, arch: process.arch, bunVersion: Bun.version, ...(isWindows() ? { gitBash: findGitBash(env, existsSync) ?? null } : {}) },
-		env,
+		env: ctx.env,
 		paths: ctx.paths,
 		bunPath: ctx.bunPath,
 		installEngine: (options) => installEngine(options),
@@ -570,14 +576,16 @@ export function systemSetupDeps(zigminiVersion: string, env: Env = process.env):
 		providerCount,
 		start: () => {
 			const deps = systemDeps();
-			const lang = resolveLanguage(ctx.paths.home, env);
-			return startCommand({ ...deps, out: (text) => deps.out(localize(text, lang)), err: (text) => deps.err(localize(text, lang)) }, ctx);
+			// Read again: setup has written config.env since.
+			const now = systemContext(env);
+			const lang = resolveLanguage(now.paths.home, now.env);
+			return startCommand({ ...deps, out: (text) => deps.out(localize(text, lang)), err: (text) => deps.err(localize(text, lang)) }, now);
 		},
 		prompt: stdinPrompt(),
 		network: SYSTEM_NETWORK,
 		tailscale: systemTailscale,
 		firewall: systemFirewallDeps(ctx.paths.run),
-		ping: (url) => pingAccess((target, init) => fetch(target, init), url, undefined, resolveLanguage(ctx.paths.home, env)),
+		ping: (url) => pingAccess((target, init) => fetch(target, init), url, undefined, resolveLanguage(ctx.paths.home, ctx.env)),
 		isDir: (path) => {
 			try {
 				return statSync(path).isDirectory();

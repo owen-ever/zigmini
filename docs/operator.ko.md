@@ -440,7 +440,7 @@ main이 Claude(`anthropic-subscription`) 모델이고 문맥이 크면 재시작
 - `com.zigmini.omo-check`의 버전 변경 조건, 예약 재개 허가와 실제 활성화 상태는 [기준 문서의 예약 절](../host/omo-check/patches/README.md#예약-상태와-기존-자동-교체의-차이)을 확인합니다.
 - 운영 게이트웨이가 쓰는 엔진은 `~/.zigmini/omo/current` 하나로만 정합니다. 운영 시작 설정에는 `ZGW_OMO_BIN`을 넣지 않습니다.
 - **엔진을 가져오는 곳.** OMO 5.1.188부터 zigmini는 엔진 원본을 고쳐 한 번 묶고, 그 파일 하나를 SHA-256과 크기로 고정합니다(`host/omo-check/patches/omo-<버전>-gateway-port.manifest.json`). 첫 주소는 npm 꾸러미 `zigmini-engine`이고, 예비 주소는 이 저장소의 GitHub 릴리스입니다. `zigmini setup`과 `zigmini update`는 고정 정보의 주소를 차례로 시도하고, 확인을 통과하기 전에는 파일 안의 어떤 것도 쓰지 않습니다. 그 주소에 닿지 못하는 맥에서는 `ZIGMINI_ENGINE_ARTIFACT`로 다른 주소나 로컬 파일을 지정할 수 있고, 확인은 똑같이 합니다. 고치고 묶는 방법은 `host/omo-check/source/README.md`에 있습니다.
-- **엔진의 자체 버전.** zigmini가 묶는 엔진에는 `0.0.1-beta`부터 자체 시맨틱 버전이 있습니다. 버그 수정은 PATCH를, 기능은 MINOR를 올리고, `beta` 뒤에는 숫자를 붙이지 않습니다. 폴더 `omo/0.0.1-beta`, 파일 `zigmini-engine-0.0.1-beta.tar.gz`, npm 버전, 릴리스 태그가 이 버전을 씁니다. 기반 OMO 버전은 따로 남기고(엔진 `engine.json`의 `upstream`), `/version`과 `zigmini doctor`가 둘 다 보여 줍니다. 새 OMO 알림과 전역 OMO 경고는 이 OMO 버전으로 비교합니다. 엔진끼리는 이름이 같은지만 보고, 어느 번호가 큰지는 보지 않습니다. `0.0.1-beta`가 `5.1.188-zgw`보다 새 엔진입니다. `5.1.188-zgw`까지의 엔진은 옛 이름을 그대로 써서, 되돌릴 때 그 폴더를 찾을 수 있습니다.
+- **엔진의 자체 버전.** zigmini가 묶는 엔진에는 자체 시맨틱 버전이 있습니다. 버그 수정은 PATCH를, 기능은 MINOR를 올리고, `beta` 뒤에는 숫자를 붙이지 않습니다. 처음 발행하는 버전은 `0.0.2-beta`입니다. `0.0.1-beta`는 시험판 설치에만 있습니다. dev에 들어간 엔진을 바꾸면 발행 전에도 번호를 올립니다. 업데이트가 번호만 견주기 때문입니다(버그 839). 폴더 `omo/0.0.2-beta`, 파일 `zigmini-engine-0.0.2-beta.tar.gz`, npm 버전, 릴리스 태그가 이 버전을 씁니다. 기반 OMO 버전은 따로 남기고(엔진 `engine.json`의 `upstream`), `/version`과 `zigmini doctor`가 둘 다 보여 줍니다. 새 OMO 알림과 전역 OMO 경고는 이 OMO 버전으로 비교합니다. 엔진끼리는 이름이 같은지만 보고, 어느 번호가 큰지는 보지 않습니다. `0.0.2-beta`가 `5.1.188-zgw`보다 새 엔진입니다. `5.1.188-zgw`까지의 엔진은 옛 이름을 그대로 써서, 되돌릴 때 그 폴더를 찾을 수 있습니다.
 - **엔진 올리기.** 엔진 버전마다 한 번, 그 엔진을 고정한 게이트웨이를 배포하기 전에 합니다. 올릴 때마다 운영자의 허가가 필요합니다.
   0. 묶은 파일을 매니페스트에 고정합니다. `version`, SHA-256, 크기, 주소와 함께, 같은 OMO 버전의 엔진이 쓴 적 없는 `revision`을 적습니다. 3.2.0-beta까지의 게이트웨이는 이 번호로만 새 엔진을 알아봅니다(쓰는 번호는 `test/unit/engine-revision.test.ts`의 `REVISIONS`에 있습니다).
   1. `bun scripts/engine-pack.ts <엔진 파일>`을 실행합니다. 파일을 고정 정보와 대조하고 `dist/release/zigmini-engine-<버전>.tgz`를 만듭니다. npm 꾸러미에는 엔진 파일이 바뀌지 않은 채로 라이선스 글과 함께 들어 있습니다.
@@ -474,7 +474,11 @@ launchd는 등록이 사라진 서비스를 다시 띄우지 못합니다. 그 �
 
 - 등록 해제: `zigmini stop --uninstall`.
 - 확인: `zigmini status`, 또는 `launchctl print gui/$(id -u)/com.zigmini.gateway | grep -E 'state|last exit code'`.
-- 서비스 설정(`PATH`, 포트, 권한 프리셋 등)은 `~/.zigmini/config.env`에 있습니다. 고친 뒤 `zigmini restart`로 적용합니다.
+- 서비스 설정(`PATH`, 포트, 권한 프리셋 등)은 `~/.zigmini/config.env`에 있습니다. 고친 뒤 `zigmini restart`로 적용합니다. 설정이 바뀐 서비스는 다시 등록하고, 바뀌지 않은 서비스는 다시 띄우기만 합니다.
+  - 이 파일의 값은 터미널의 환경 변수보다 먼저입니다. 모든 `zigmini` 명령은 서비스와 같이 이 파일에서 포트를 읽습니다. 파일을 고치고 아직 다시 시작하지 않았으면 `zigmini status`와 `zigmini doctor`는 새 포트에 묻고 대답을 받지 못합니다.
+  - `zigmini restart gateway`는 브리지를 건드리지 않습니다. 그래서 진행 중인 턴이 이어집니다. `ZGW_PORT`처럼 게이트웨이에만 필요한 값을 바꿀 때 씁니다.
+  - `KEY=VALUE` 형식이 아닌 줄이 있거나 포트가 1~65535 사이의 숫자가 아니면 `zigmini start`와 `zigmini restart`는 아무것도 바꾸지 않고 줄 번호나 포트 이름을 알려 줍니다. `zigmini setup`도 거기서 멈춥니다. `zigmini stop`, `zigmini status`, `zigmini doctor`는 그 줄을 빼고 계속합니다.
+  - 브리지 포트 `ZGW_OMO_PORT`는 윈도우에서는 처음 시작할 때, 맥에서는 처음 업데이트할 때 정해집니다. 나중에 바꾸려면 `zigmini stop --uninstall`을 실행한 뒤 `zigmini start`를 실행합니다. 이때 진행 중인 턴은 끊깁니다.
 
 ## 웹 클라이언트
 
@@ -688,7 +692,7 @@ bun run heavy test -- bun run test:all
 bun run heavy mutation -- bun run test:mutation
 bun run heavy test --clean-env -- bun run test:all
 ```
-버그 97의 최소 환경에서 명령을 돌리려면 종류 뒤에 `--clean-env`를 넣습니다. 슬롯은 먼저 호출한 세션을 기록하고, 그다음 `host/heavy-slot.ts`의 `cleanEnv`가 남기는 변수와 `ZGW_HEAVY_SLOT`만 넘겨 명령을 실행합니다. `bun run heavy` 앞에 `env -i`를 두지 마세요. 슬롯이 읽기 전에 `PI_SESSION_FILE`이 지워져 어느 칸에도 표식이 보이지 않습니다(버그 558). `--` 뒤에도 `env -i`를 두지 마세요. `ZGW_HEAVY_SLOT`이 지워져 안쪽 무거운 명령이 자기 슬롯을 기다립니다(버그 273).
+버그 97의 최소 환경에서 명령을 돌리려면 종류 뒤에 `--clean-env`를 넣습니다. 슬롯은 먼저 호출한 세션을 기록하고, 그다음 `host/heavy-slot.ts`의 `cleanEnv`가 남기는 변수와 `ZGW_HEAVY_SLOT`만 넘겨 명령을 실행합니다. 이 옵션이 없어도 테스트는 세션의 변수를 받지 않습니다(버그 606). 테스트에 값을 주는 변수는 `test/fixtures/production-env.ts`의 `TEST_INPUTS`에 있어야 합니다. `bun run heavy` 앞에 `env -i`를 두지 마세요. 슬롯이 읽기 전에 `PI_SESSION_FILE`이 지워져 어느 칸에도 표식이 보이지 않습니다(버그 558). `--` 뒤에도 `env -i`를 두지 마세요. `ZGW_HEAVY_SLOT`이 지워져 안쪽 무거운 명령이 자기 슬롯을 기다립니다(버그 273).
 
 `./android/build.sh`(apk, test, release, mutation, app-test, test-live)와 `./check-omo.sh`의 테스트 실행은 스스로 슬롯을 얻습니다. 슬롯 폴더는 실행 홈(`src/runtime/paths.ts`: `ZIGMINI_HOME` → `ZGW_HOME` → `~/.zigmini`) 아래 `heavy-slots`입니다. 슬롯 안에서 실행된 명령은 `ZGW_HEAVY_SLOT=<종류>`를 받고, 같은 종류를 다시 요청하면 슬롯을 더 얻지 않습니다(예: `bun run heavy omo-check -- ./check-omo.sh`). 다른 종류의 슬롯 안에서 `mutation`을 요청하면 기다리지 않고 종료 코드 2로 바로 끝나며, 대신 실행할 명령을 알려 줍니다(버그 608). 바깥 슬롯 안에서 돌면 mutation의 상한(전체의 절반)에 세지지 않기 때문입니다. 예를 들어 `bun run heavy android -- ./android/build.sh mutation` 대신 `bun run heavy mutation -- ./android/build.sh mutation`을 쓰세요. `ZGW_HEAVY_SLOTS=off` 또는 `CI=true`이면 슬롯 없이 바로 실행합니다. 죽은 프로세스가 쥐던 슬롯은 다음 요청이 회수합니다. 슬롯은 프로세스에 신호를 보내지 않습니다.
 

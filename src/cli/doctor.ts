@@ -483,7 +483,7 @@ export function systemDoctorDeps(base: LaunchdDeps, ctx: LaunchdContext, kind: I
 				return null;
 			}
 		},
-		access: () => phoneAccessItem(ctx.paths.home, ctx.env),
+		access: () => phoneAccessItem(ctx.paths.home, ctx.paths.ports.appTls),
 		heavySlots: () => heavySlotsItem(heavySlotsDir(ctx.env), Date.now()),
 		...isWindows(platform) ? { windowsChecks: {
 			gitBash: () => findGitBash(ctx.env, existsSync) ?? null,

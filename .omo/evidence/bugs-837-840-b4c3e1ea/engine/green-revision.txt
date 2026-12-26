@@ -1,0 +1,28 @@
+After pinning 0.0.2-beta, revision 3.
+
+bun test v1.4.2 (744846f84)
+
+test/unit/engine-revision.test.ts:
+(pass) engine revision mutation watch: absent revision keeps the published folder [0.06ms]
+(pass) engine revision mutation watch: revision one keeps the published folder
+(pass) engine revision mutation watch: later revisions get separate folders
+(pass) engine revision mutation watch: revision boundary rejects invalid manifest values [0.22ms]
+(pass) engine revision mutation watch: an engine with a version of its own is named by it alone, whatever OMO and revision it has [0.10ms]
+(pass) engine revision mutation watch: a version is three numbers, with at most a beta that has no number [0.13ms]
+(pass) engine revision mutation watch: the packages inside keep the upstream number in front and carry ours behind it [0.12ms]
+(pass) engine revision mutation watch: the OMO release below an engine is in its engine.json, and in the folder name of an engine without one [1.57ms]
+(pass) engine revision mutation watch: engine change compares version and normalized revision [0.18ms]
+(pass) engine revision mutation watch: bug 839: an engine that is in dev keeps its number for its content alone [0.19ms]
+(pass) engine revision mutation watch: bug 839: the engine in dev is the one where the branch left it, or HEAD without origin/dev [636.46ms]
+(pass) engine revision mutation watch: bug 839: git that gives no answer is an error, not an engine without a number [164.20ms]
+(pass) revision two builds beside revision one and verifies its own cached hashes [13.78ms]
+(pass) a manifest with a version carries a revision that no other engine of its OMO version has [0.54ms]
+(pass) bug 839: no engine of this tree has the number of an engine in dev with other content [154.35ms]
+(pass) the published gateways, this one and an installation with 0.0.1-beta see the pinned 0.0.2-beta as another engine [0.65ms]
+(pass) target reads revision from its own packaged manifest, including old packages [0.41ms]
+
+ 17 pass
+ 0 fail
+ 42 expect() calls
+Ran 17 tests across 1 file. [993.00ms]
+EXIT 0

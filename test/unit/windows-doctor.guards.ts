@@ -235,10 +235,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual([status(none, "git.bash"), none.ok, m.windows.windowsTargets(none)], [["bad"], false, []]);
 			ok(find(none, "git.bash")!.detail.includes("https://git-scm.com/download/win"));
 			const asked: (readonly string[])[] = [];
-			for (const config of [null, "ZGW_LAN_PORT=0\n", "broken line\n"]) {
-				const readText = (path: string) => path === join(HOME, "config.env") ? config : null;
-				deepStrictEqual(status(await collect(m, await installed(m), { asked, doctor: { readText } }), "firewall"), [undefined], String(config));
-			}
+			for (const config of [undefined, "ZGW_LAN_PORT=0\n"]) deepStrictEqual(status(await collect(m, await installed(m, { config }), { asked }), "firewall"), [undefined], String(config));
 			deepStrictEqual(asked, []);
 			for (const [firewall, access, want, detail] of [
 				["2", LAN, "warn", "TCP port 8702"], ["2 3 8701", LAN, "warn", "Ask again"], ["4 3 8702", LAN, "warn", "Private"], ["4 3 8701", TAILSCALE, "ok", "TCP 8701"], ["2 3 8702", TAILSCALE, "warn", "TCP port 8701"],
@@ -441,7 +438,6 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/doctor.ts", anchor: "heavySlots: () => heavySlotsItem(", lines: 2 },
 	{ file: "src/cli/doctor-windows.ts", anchor: "async function serviceItems(" },
 	{ file: "src/cli/doctor-windows.ts", anchor: "async function accountItems(" },
-	{ file: "src/cli/doctor-windows.ts", anchor: "function phonePortsOf(" },
 	{ file: "src/cli/doctor-windows.ts", anchor: "async function firewallItems(" },
 	{ file: "src/cli/doctor-windows.ts", anchor: "async function engineItems(" },
 	{ file: "src/cli/doctor-windows.ts", anchor: "export function windowsTargets(" },

@@ -1,0 +1,16 @@
+macOS, record 18990, config.env 18990 -> 18703, zigmini restart: exit 0
+  kickstart -k gui/501/com.zigmini.qa-9.bridge; bootout gui/501/com.zigmini.qa-9.gateway; bootstrap gui/501 /u/Library/LaunchAgents/com.zigmini.qa-9.gateway.plist
+  bridge plist ZGW_OMO_PORT=18990; gateway plist ZGW_OMO_PORT=18703
+Windows, the same files: bridge ZGW_OMO_PORT=18990; gateway ZGW_OMO_PORT=18703
+slot record after both: 18990
+	readonly slot: RuntimeSlot;
+	readonly url: string;
+	readonly active: boolean;
+	readonly status: OmoStatus;
+	readonly seeded: boolean;
+	readonly sessions: number;
+}
+
+type Listed = { sessionId?: unknown; sessionPath?: unknown };
+
+const LIVENESS_TIMEOUT_MS = 5000;

@@ -1,0 +1,22 @@
+Old engine: file 47db5ff7 as 0.0.1-beta. New engine: file e3ee04b5 as 0.0.2-beta.
+
+free KiB 142430080, fseventsd KiB 13472
+$ bun host/heavy-slot.ts run omo-check --clean-env -- env "ZGW_STORE_OLD_ENGINE=<temp>/home/.zigmini/omo/0.0.1-beta" "ZGW_STORE_NEW_ENGINE=<temp>/home/.zigmini/omo/0.0.2-beta" "ZGW_OMO_BIN=<temp>/home/.zigmini/omo/0.0.2-beta/node_modules/.bin/omo" bun test ./test/contract/text-is-no-path.contract.test.ts ./test/contract/engine-handoff-chain.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/text-is-no-path.contract.test.ts:
+(pass) bash runs with quoted Korean text of any length before its first slash [552.34ms]
+(pass) bash runs with 31, 35 and 63 quoted test files [149.24ms]
+(pass) a work report with quoted Korean text reaches its tool [33.05ms]
+(pass) a path in the moved folder is refused with its new location, short and long [113.66ms]
+
+test/contract/engine-handoff-chain.contract.test.ts:
+(pass) two updates in a row: each old engine hands its sessions over and exits [11952.35ms]
+(pass) an update that leaves the engine of ZGW_STORE_OLD_ENGINE, and the next one [15850.63ms]
+
+ 6 pass
+ 0 fail
+ 44 expect() calls
+Ran 6 tests across 2 files. [32.77s]
+EXIT 0
+free KiB 142294552, fseventsd KiB 14624

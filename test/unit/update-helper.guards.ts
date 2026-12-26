@@ -1,7 +1,7 @@
 import { Database } from "bun:sqlite";
-import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, ok, rejects, strictEqual } from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as ConsentModule from "../../src/consent/consent.ts";
@@ -373,7 +373,7 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 			rmSync(home, { recursive: true, force: true });
 		}
 	} },
-	{ name: "a-refused-request-changes-nothing-and-a-failed-launch-is-recorded", run: async (m) => {
+	{ name: "a-refused-request-and-a-failed-launch-leave-no-update", run: async (m) => {
 		const home = temp();
 		try {
 			m.consent.writeConsent(home, record(NOTICE_1));
@@ -395,14 +395,166 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 			const gone = await m.request.requestUpdate({}, "web", apiDeps(m, home, { resolve: async () => { throw new m.target.TargetError("레지스트리 HTTP 500"); } }).deps);
 			deepStrictEqual(gone, { status: 502, body: { ok: false, code: "target_unavailable", message: "레지스트리 HTTP 500" } });
 			const broken = await m.request.requestUpdate({}, "web", apiDeps(m, home, { launch: async () => "launchctl 5" }).deps);
-			deepStrictEqual(broken, { status: 500, body: { ok: false, code: "helper_failed", message: "launchctl 5" } });
+			deepStrictEqual(broken, { status: 500, body: { ok: false, code: "helper_failed", message: "업데이트 도우미를 시작하지 못했습니다: launchctl 5" } });
 			const state = m.state.readState(home);
-			deepStrictEqual([state?.result?.ok, state?.result?.rolledBack], [false, false]);
+			strictEqual(state, null);
+			deepStrictEqual(readdirSync(join(home, "update")), []);
+			deepStrictEqual(readdirSync(busy.deps.backups), []);
 			strictEqual(m.state.updateRunning(state, Date.parse("2026-10-15T12:00:00.000Z")), false);
 		} finally {
 			rmSync(home, { recursive: true, force: true });
 		}
 	} },
+	...["launch", "throw", "snapshot", "request.json", "state.json", "leftover", "previous-mac", "previous-pc"].map((failure): Guard<Modules> => ({
+		name: `bug-837-restore-the-exact-records-after-${failure}`,
+		run: (m) => withHome(m, async (home) => {
+			const dir = m.state.updateDir(home);
+			const last = finishedUpdate(m, home);
+			const state = join(dir, "state.json");
+			const request = join(dir, "request.json");
+			writeFileSync(request, ` {"id":"${last.id}", "extra":42}\r\n`);
+			if (failure === "leftover") rmSync(state);
+			else writeFileSync(state, `\t${JSON.stringify(last)}\r\n`);
+			const records = () => readdirSync(dir).sort().map((file) => [file, readFileSync(join(dir, file))]);
+			const before = records();
+			const previous = failure.startsWith("previous");
+			let job: StateModule.HelperJob = "stopped";
+			const { deps, launched } = apiDeps(m, home, {
+				helper: async () => job,
+				snapshot: (path) => {
+					writeFileSync(path, "partial");
+					if (failure === "snapshot") throw new Error("disk full");
+				},
+				launch: async () => {
+					launched.push(1);
+					if (failure === "throw") throw new Error("offline");
+					if (previous) {
+						job = "running";
+						return failure === "previous-pc" ? "supervisor_request_409_already_running" : "이전 업데이트의 도우미가 아직 돌고 있어(pid 42) 그대로 두었습니다";
+					}
+					return "offline";
+				},
+			});
+			mkdirSync(deps.backups, { recursive: true });
+			writeFileSync(join(deps.backups, "preupdate-old.sqlite"), "keep");
+			const blocked = failure.endsWith(".json");
+			if (blocked) mkdirSync(join(dir, `${failure}.tmp`));
+			const answer = await m.request.requestUpdate({}, "web", deps);
+			strictEqual(answer.status, previous ? 409 : 500);
+			strictEqual(launched.length, blocked || failure === "snapshot" ? 0 : 1);
+			if (previous) deepStrictEqual(answer.body, { ok: false, code: "in_progress", message: m.text.say(m.request.DRAINING_MESSAGE) });
+			else if (launched.length) deepStrictEqual(answer.body, { ok: false, code: "helper_failed", message: "업데이트 도우미를 시작하지 못했습니다: offline" });
+			if (blocked) rmSync(join(dir, `${failure}.tmp`), { recursive: true });
+			deepStrictEqual(records(), before);
+			deepStrictEqual(readdirSync(deps.backups), ["preupdate-old.sqlite"]);
+			strictEqual(readFileSync(join(deps.backups, "preupdate-old.sqlite"), "utf8"), "keep");
+		}),
+	})),
+	{ name: "bug-837-the-records-come-back-although-the-copy-cannot-be-removed", run: (m) => withHome(m, async (home) => {
+		finishedUpdate(m, home);
+		const dir = m.state.updateDir(home);
+		writeFileSync(join(dir, "request.json"), "{\"id\":\"before\"}");
+		const records = () => readdirSync(dir).sort().map((file) => [file, readFileSync(join(dir, file), "utf8")]);
+		const before = records();
+		const { deps } = apiDeps(m, home, { snapshot: (path) => { mkdirSync(path); }, launch: async () => "offline" });
+		await rejects(m.request.requestUpdate({}, "web", deps));
+		deepStrictEqual(records(), before);
+	}) },
+	{ name: "bug-837-a-record-that-cannot-be-read-is-left-alone-and-not-taken-for-missing", run: (m) => withHome(m, async (home) => {
+		finishedUpdate(m, home);
+		const state = join(m.state.updateDir(home), "state.json");
+		const bytes = readFileSync(state);
+		chmodSync(state, 0);
+		try {
+			const { deps, launched } = apiDeps(m, home, { launch: async () => "offline" });
+			strictEqual((await m.request.requestUpdate({}, "web", deps)).status, 500);
+			deepStrictEqual([launched, readdirSync(deps.backups), readdirSync(m.state.updateDir(home))], [[], [], ["state.json"]]);
+		} finally {
+			chmodSync(state, 0o600);
+		}
+		deepStrictEqual(readFileSync(state), bytes);
+	}) },
+	{ name: "bug-837-vacuum-into-preserves-an-existing-copy-on-a-clock-collision", run: (m) => withHome(m, async (home) => {
+		const db = new Database(":memory:");
+		try {
+			db.exec("CREATE TABLE marker AS SELECT 42 AS value");
+			const { deps } = apiDeps(m, home, { snapshot: (path) => { db.query("VACUUM INTO ?").run(path); } });
+			strictEqual((await m.request.requestUpdate({}, "web", deps)).status, 202);
+			const { backup } = savedRequest(m, home)!;
+			const bytes = readFileSync(backup);
+			ok(bytes.length > 0);
+			finishedUpdate(m, home);
+			strictEqual((await m.request.requestUpdate({}, "web", deps)).status, 500);
+			deepStrictEqual(readFileSync(backup), bytes);
+		} finally {
+			db.close();
+		}
+	}) },
+	{ name: "bug-837-a-withdrawn-queue-is-never-announced-and-a-retry-is", run: (m) => withHome(m, async (home) => {
+		const last = finishedUpdate(m, home);
+		const now = () => Date.parse(last.at);
+		const events: string[] = [];
+		const read = () => m.state.readState(home, "client");
+		const watcher = new m.state.UpdateWatcher({ read, now, startedAt: now(), publish: (e) => events.push(e.type) });
+		watcher.tick();
+		const entered = Promise.withResolvers<void>();
+		const release = Promise.withResolvers<string>();
+		const checking = Promise.withResolvers<void>();
+		const stopped = Promise.withResolvers<StateModule.HelperJob>();
+		let launching = false;
+		const first = apiDeps(m, home, {
+			launch: () => { launching = true; entered.resolve(); return release.promise; },
+			helper: async () => {
+				if (!launching) return "stopped";
+				checking.resolve();
+				return stopped.promise;
+			},
+		});
+		const retry = apiDeps(m, home, { now: () => new Date("2026-10-15T13:00:00.000Z") });
+		const ask = () => m.request.requestUpdate({}, "cli", retry.deps);
+		const refused = { status: 409, body: { ok: false, code: "in_progress", message: "업데이트가 이미 진행 중입니다" } };
+		const pending = m.request.requestUpdate({}, "web", first.deps);
+		await Promise.race([entered.promise, pending]);
+		watcher.tick();
+		const visible = read();
+		const during = await ask();
+		release.resolve("offline");
+		await Promise.race([checking.promise, pending]);
+		const checkingAnswer = await ask();
+		stopped.resolve("stopped");
+		strictEqual((await pending).status, 500);
+		watcher.tick();
+		deepStrictEqual([visible, events], [null, ["update.result"]]);
+		deepStrictEqual([during, checkingAnswer, retry.snapshots], [refused, refused, []]);
+		strictEqual((await ask()).status, 202);
+		watcher.tick();
+		watcher.tick();
+		deepStrictEqual(events, ["update.result", "update.progress"]);
+	}) },
+	...["running", "unknown", "pack", "done"].map((signal): Guard<Modules> => ({
+		name: `bug-837-keep-the-handoff-after-a-lost-reply-${signal}`,
+		run: (m) => withHome(m, async (home) => {
+			const last = finishedUpdate(m, home);
+			let job: StateModule.HelperJob = "stopped";
+			const { deps, snapshots } = apiDeps(m, home, {
+				helper: async () => job,
+				launch: async () => {
+					const queued = m.state.readState(home)!;
+					if (signal === "running" || signal === "unknown") job = signal;
+					else if (signal === "pack") m.state.writeState(home, { ...queued, phase: "pack" });
+					else m.state.writeState(home, { ...queued, phase: "done", result: last.result });
+					return "response lost";
+				},
+			});
+			const answer = await m.request.requestUpdate({}, "web", deps);
+			const saved = savedRequest(m, home)!;
+			const state = m.state.readState(home)!;
+			deepStrictEqual([saved.id, state.phase, state.result, readFileSync(snapshots[0]!, "utf8")],
+				[state.id, job === "stopped" ? signal : "queued", signal === "done" ? last.result : null, "copy"]);
+			if (signal === "unknown") deepStrictEqual(answer, { status: 500, body: { ok: false, code: "helper_failed", message: "업데이트 도우미를 시작하지 못했습니다: response lost" } });
+			else deepStrictEqual(answer, { status: 202, body: { ok: true, id: saved.id, from: saved.from, to: saved.to } });
+		}),
+	})),
 	{ name: "consent-for-an-update-is-written-pending-only-for-the-exact-word-and-version", run: async (m) => {
 		const home = temp();
 		try {
@@ -1176,7 +1328,12 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/update/request.ts", anchor: "export function precheck(" },
 	{ file: "src/update/request.ts", anchor: "export function questionRefusal(" },
 	{ file: "src/update/request.ts", anchor: "export function parseUpdateBody(" },
-	{ file: "src/update/request.ts", anchor: "const resolving = new Set", lines: 1 },
+	{ file: "src/update/state.ts", anchor: "export const launching = new Set", lines: 1 },
+	{ file: "src/update/state.ts", anchor: "export function readState(" },
+	{ file: "src/update/state.ts", anchor: "export function writeRecord(" },
+	{ file: "src/update/request.ts", anchor: "function undoRecord(" },
+	{ file: "src/update/request.ts", anchor: "function detail(" },
+	{ file: "src/update/request.ts", anchor: "function previousHelper(" },
 	{ file: "src/update/request.ts", anchor: "export async function requestUpdate(" },
 	{ file: "src/update/request.ts", anchor: "function helperRefusal(" },
 	{ file: "src/update/request.ts", anchor: "async function queueRequest(" },

@@ -3,7 +3,7 @@ import { join, win32 } from "node:path";
 import { APP_IDENTITY_FILE, AppIdentityError, readAppIdentity, trustOnly } from "../app-tls.ts";
 import { isPrivateIPv4, type Network } from "../enroll.ts";
 import { encryptedUrl, enrollsEncrypted, phoneUrl, type SavedAccess } from "../phone-ports.ts";
-import { type Env, runtimePaths } from "../runtime/paths.ts";
+import { DEFAULT_PORTS, type RuntimePorts } from "../runtime/paths.ts";
 import { insideFolder, isWindows } from "../runtime/platform.ts";
 import { endTree, envValue } from "../runtime/windows-process.ts";
 import { askApproval, type FirewallDeps, type FirewallGate, lookAtFirewall } from "./firewall.ts";
@@ -122,10 +122,9 @@ export function appPortEnv(appPort: number): Record<string, string> {
 	return { ZGW_LAN_PORT: String(appPort), ZGW_LAN_HOST: "0.0.0.0" };
 }
 
-/** The app port to turn on: ZGW_LAN_PORT in config.env when it names a port, else the install default. Throws ConfigEnvError for a broken file. */
-export function configuredAppPort(configText: string | null, fallback: number): number {
-	const port = Number(parseConfigEnv(configText ?? "").ZGW_LAN_PORT ?? Number.NaN);
-	return Number.isInteger(port) && port >= 1 && port <= 65535 ? port : fallback;
+/** The app port to turn on: the configured one when it is a port, else the install default. */
+export function appPortToOpen({ app }: Pick<RuntimePorts, "app">): number {
+	return Number.isInteger(app) && app >= 1 && app <= 65535 ? app : DEFAULT_PORTS.app;
 }
 
 export function proxyGuide(url: string, appPort: number, lang: Language = "ko", platform: string = process.platform): string {
@@ -173,26 +172,10 @@ export function encryptedPortProblem(error: unknown, port: number, lang: Languag
 		: message(lang, "encryptedPortClosed", { port, detail: detail(error) });
 }
 
-/**
- * The encrypted port of the installed gateway, for a command in a terminal: config.env wins over the terminal's environment, as in
- * serviceEnvironment. A broken config.env counts as none here; `zigmini start` names its line.
- */
-export function serviceTlsPort(home: string, env: Env): number {
-	const file = join(home, "config.env");
-	let config: Record<string, string> = {};
-	try {
-		if (existsSync(file)) config = parseConfigEnv(readFileSync(file, "utf8"));
-	} catch (error) {
-		if (!(error instanceof ConfigEnvError)) throw error;
-	}
-	return runtimePaths({ ...env, ...config }).ports.appTls;
-}
-
 /** The doctor's item for the address the phone really uses. The encrypted one is checked with this computer's own certificate as the only one trusted. */
-export async function phoneAccessItem(home: string, env: Env, lang: Language = "ko"): Promise<AccessItem> {
+export async function phoneAccessItem(home: string, tlsPort: number, lang: Language = "ko"): Promise<AccessItem> {
 	const saved = readAccess(home);
 	if (saved === null || saved === "invalid" || !enrollsEncrypted(saved)) return await accessItem(saved, (url) => pingAccess(fetch, url), lang);
-	const tlsPort = serviceTlsPort(home, env);
 	return await accessItem({ ...saved, url: phoneUrl(saved, tlsPort) }, async (url) => {
 		try {
 			const identity = readAppIdentity(join(home, "secrets"));
@@ -220,7 +203,7 @@ export interface AccessApiDeps extends ResolveDeps {
 	readonly webPort: number;
 	/** The app port this gateway listens on; 0 or less while it is off. */
 	readonly appPort: number;
-	/** The port setup would turn on (the install's ZGW_LAN_PORT default), used when config.env names none. */
+	/** The port a choice turns on (appPortToOpen), with config.env as it is now. */
 	readonly defaultAppPort: number;
 	readonly ping: (url: string) => Promise<PingResult>;
 	/** The encrypted port that belongs to an app port. */
@@ -300,10 +283,10 @@ async function applyAccess(wanted: AccessRecord | { readonly choice: AccessChoic
 	const running = deps.appPort > 0;
 	const configFile = join(deps.home, "config.env");
 	const configText = existsSync(configFile) ? readFileSync(configFile, "utf8") : "";
-	let appPort = deps.appPort;
+	const appPort = running ? deps.appPort : deps.defaultAppPort;
 	if (!running) {
 		try {
-			appPort = configuredAppPort(configText, deps.defaultAppPort);
+			parseConfigEnv(configText);
 		} catch (error) {
 			return Response.json({ error: "config_env", message: (error as ConfigEnvError).message }, { status: 500 });
 		}

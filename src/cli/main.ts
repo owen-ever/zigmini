@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isatty } from "node:tty";
 import { type LaunchdContext, type LaunchdDeps, restartCommand, startCommand, statusCommand, stopCommand, systemContext, systemDeps, UPDATER_COMMAND } from "./launchd.ts";
-import { cliGate, consentCommand, consentSummary, EXIT_DECLINED, loadNotice } from "../consent/consent.ts";
-import { installKind } from "../runtime/install-kind.ts";
+import { cliGate, consentCommand, consentSummary, EXIT_DECLINED, loadNotice, type PermissionNotice } from "../consent/consent.ts";
+import { type InstallKind, installKind } from "../runtime/install-kind.ts";
 import { rulesCommand } from "./rules.ts";
 import { doctorCommand, systemDoctorDeps } from "./doctor.ts";
 import { setupCommand, stdinPrompt, systemSetupDeps } from "./setup.ts";
@@ -100,98 +100,129 @@ export async function runEntry(argv: string[], run: (argv: string[]) => Promise<
 	return null;
 }
 
+interface Invocation {
+	readonly argv: readonly string[];
+	readonly deps: LaunchdDeps;
+	readonly ctx: LaunchdContext;
+	readonly kind: InstallKind;
+	readonly notice: () => PermissionNotice;
+}
+
+export interface Command {
+	/** Whether it asks the gateway on its web port. Each one that does needs a case in test/unit/cli-ports.test.ts (bug 838). */
+	readonly webPort: boolean;
+	/** Answers without the hint to run `zigmini setup` first. */
+	readonly early?: true;
+	/** The exit code, or null for arguments that make it no command. */
+	readonly run: (call: Invocation) => Promise<number | null>;
+}
+
+const refused = (deps: LaunchdDeps, refusal: string | null): boolean => {
+	if (refusal !== null) deps.err(`${refusal}\n`);
+	return refusal !== null;
+};
+
+async function runScanCommand({ argv, deps, ctx }: Invocation): Promise<number> {
+	const lang = resolveLanguage(ctx.paths.home, ctx.env);
+	const disabled = scanDisabledNotice(ctx.paths.repoSecurityCheckFile, argv.slice(1), lang);
+	if (disabled !== null) {
+		deps.err(`${disabled}\n`);
+		return SCAN_DISABLED_EXIT;
+	}
+	const options = parseScanArgs(argv.slice(1), process.cwd(), lang);
+	return await runScan<ResolvedScanBaseline, ScanResult>(options, {
+		lang, out: deps.out, err: deps.err,
+		prepare: (scanOptions) => prepareScan(scanOptions, scanBaselinePaths(scanOptions, ctx.env)),
+		baseline: (scanOptions) => resolveScanBaseline(scanOptions, { env: ctx.env, lang, err: deps.err }),
+		revision: (baseline) => probeRevision(baseline, { port: ctx.paths.ports.web }),
+		scan: (scanOptions, target, baseline) => scanRepository(scanOptions, target, baseline, { file: scanCacheFile(ctx.paths.home), err: deps.err }),
+		syncHashes,
+		report: (report, scanOptions, result) => reportScan(report, scanOptions, result, deps.out),
+	});
+}
+
+async function runSecurity({ argv, deps, ctx }: Invocation): Promise<number> {
+	const options = argv[1] === "import-baseline" ? parseImportArgs(argv.slice(2)) : "zigmini security import-baseline [--from <file>] [--dry-run]";
+	if (typeof options === "string") {
+		deps.err(`${options}\n\n${HELP}`);
+		return 2;
+	}
+	return await runImport(options, systemImportDeps(ctx.env));
+}
+
+async function runMigration({ argv, deps }: Invocation): Promise<number> {
+	const home = process.env.HOME || "";
+	const options = argv[0] === "migrate" ? parseMigrateArgs(argv.slice(1), home) : parseMigrateRunArgs(argv.slice(1), home);
+	if (typeof options === "string") {
+		deps.err(`${options}\n\n${HELP}`);
+		return EXIT_USAGE;
+	}
+	return argv[0] === "migrate" ? await runMigrate(options, systemMigrateDeps()) : await runMigrateRun(options, systemMigrateRunDeps());
+}
+
+async function runConsent({ argv, deps, ctx, kind, notice }: Invocation): Promise<number> {
+	if (argv.length !== 1) {
+		deps.err(`잘못된 인자: ${argv.join(" ")}\n\n${HELP}`);
+		return 2;
+	}
+	const consent = { home: ctx.paths.home, kind, notice, zigminiVersion: packageVersion(), now: () => new Date() };
+	return await consentCommand(consent, { prompt: stdinPrompt(), out: deps.out, err: deps.err }, () => stopCommand(deps, ctx, false));
+}
+
+async function runRotation({ argv, deps, ctx, kind, notice }: Invocation): Promise<number> {
+	if (argv.includes("--restart") && refused(deps, cliGate("restart", ctx.paths.home, kind, notice))) return EXIT_DECLINED;
+	return await rotateCommand(argv[0] === ROTATE_RUN_COMMAND ? [...argv.slice(1), "--foreground"] : argv.slice(1), deps, ctx);
+}
+
+/** The commands of runCommand, behind the consent gate. */
+async function runService({ argv, deps, ctx, kind, notice }: Invocation): Promise<number | null> {
+	if (refused(deps, cliGate(argv[0], ctx.paths.home, kind, notice))) return 0;
+	if (argv.length === 1 && argv[0] === "status") deps.out(`${consentSummary(ctx.paths.home, kind, notice)}\n`);
+	return await runCommand(argv, deps, ctx);
+}
+
+/** Every command there is, the internal ones too: runSystem starts nothing else. */
+export const COMMANDS: ReadonlyMap<string, Command> = new Map(Object.entries({
+	setup: { webPort: true, early: true, run: ({ argv }) => setupCommand(argv.slice(1), () => systemSetupDeps(packageVersion()), HELP) },
+	start: { webPort: true, run: runService },
+	stop: { webPort: false, run: runService },
+	restart: { webPort: true, run: runService },
+	status: { webPort: true, run: runService },
+	pair: { webPort: true, run: runService },
+	doctor: { webPort: true, run: async ({ argv, deps, ctx, kind, notice }) => {
+		if (argv.includes("--fix") && refused(deps, cliGate("restart", ctx.paths.home, kind, notice))) return EXIT_DECLINED;
+		return await doctorCommand(argv.slice(1), systemDoctorDeps(deps, ctx, kind), ctx);
+	} },
+	update: { webPort: true, run: ({ argv, deps, ctx }) => updateCommand(argv.slice(1), { webPort: ctx.paths.ports.web, fetch: (url, init) => fetch(url, init), prompt: stdinPrompt(),
+		out: deps.out, err: deps.err, sleep: (ms) => Bun.sleep(ms), now: Date.now }) },
+	consent: { webPort: false, run: runConsent },
+	rules: { webPort: false, run: async ({ argv, deps, ctx }) =>
+		rulesCommand(argv.slice(1), { home: ctx.paths.home, lang: resolveLanguage(ctx.paths.home, ctx.env) === "en" ? "en" : "ko", out: deps.out, err: deps.err }) },
+	scan: { webPort: true, early: true, run: runScanCommand },
+	security: { webPort: true, early: true, run: runSecurity },
+	"merge-check": { webPort: false, early: true, run: ({ argv, deps }) => runMergeCheck(argv.slice(1), { cwd: process.cwd(), out: deps.out, err: deps.err }) },
+	// Without the consent gate: the gate exits 0 on a refusal without running anything, so a wrapped test would look green.
+	heavy: { webPort: false, early: true, run: ({ argv }) => heavyCommand(argv.slice(1)) },
+	// migrate-run asks the old install, on the port of the terminal, and then writes that port to config.env (systemMigrateDeps).
+	migrate: { webPort: false, early: true, run: runMigration },
+	"migrate-run": { webPort: false, early: true, run: runMigration },
+	[ROTATE_COMMAND]: { webPort: true, run: runRotation },
+	[ROTATE_RUN_COMMAND]: { webPort: true, run: runRotation },
+	// Without the consent gate and the setup hint: the install guide runs it first, so that the user can type `zigmini setup`.
+	[INSTALL_COMMAND]: { webPort: false, early: true, run: async ({ argv, deps, ctx }) =>
+		isWindows() && argv.length === 1 ? await (await import("../supervisor/commands.ts")).commandStep(deps, ctx) : null },
+	[UPDATER_COMMAND]: { webPort: true, run: ({ deps, ctx }) => helperCommand(deps, ctx) },
+	[HANDOFF_COMMAND]: { webPort: true, run: ({ argv, deps, ctx }) => handoffCommand(deps, ctx, argv.slice(1)) },
+} satisfies Record<string, Command>));
+
 async function runSystem(argv: string[]): Promise<void> {
-	if (argv[0] === "setup") process.exit(await setupCommand(argv.slice(1), () => systemSetupDeps(packageVersion()), HELP));
-	if (argv[0] === "security") {
-		const options = argv[1] === "import-baseline" ? parseImportArgs(argv.slice(2)) : "zigmini security import-baseline [--from <file>] [--dry-run]";
-		if (typeof options === "string") {
-			process.stderr.write(`${options}\n\n${HELP}`);
-			process.exit(2);
-		}
-		process.exit(await runImport(options, systemImportDeps()));
-	}
-	if (argv[0] === "scan") {
-		const deps = systemDeps();
-		const ctx = systemContext();
-		const lang = resolveLanguage(ctx.paths.home, ctx.env);
-		const disabled = scanDisabledNotice(ctx.paths.repoSecurityCheckFile, argv.slice(1), lang);
-		if (disabled !== null) {
-			deps.err(`${disabled}\n`);
-			process.exit(SCAN_DISABLED_EXIT);
-		}
-		const options = parseScanArgs(argv.slice(1), process.cwd(), lang);
-		process.exit(await runScan<ResolvedScanBaseline, ScanResult>(options, {
-			lang, out: deps.out, err: deps.err,
-			prepare: (scanOptions) => prepareScan(scanOptions, scanBaselinePaths(scanOptions, ctx.env)),
-			baseline: (scanOptions) => resolveScanBaseline(scanOptions, { env: ctx.env, lang, err: deps.err }),
-			revision: (baseline) => probeRevision(baseline, { env: ctx.env }),
-			scan: (scanOptions, target, baseline) => scanRepository(scanOptions, target, baseline, { file: scanCacheFile(ctx.paths.home), err: deps.err }),
-			syncHashes,
-			report: (report, scanOptions, result) => reportScan(report, scanOptions, result, deps.out),
-		}));
-	}
-	if (argv[0] === "migrate" || argv[0] === "migrate-run") {
-		const home = process.env.HOME || "";
-		const options = argv[0] === "migrate" ? parseMigrateArgs(argv.slice(1), home) : parseMigrateRunArgs(argv.slice(1), home);
-		if (typeof options === "string") {
-			process.stderr.write(`${options}\n\n${HELP}`);
-			process.exit(EXIT_USAGE);
-		}
-		process.exit(argv[0] === "migrate" ? await runMigrate(options, systemMigrateDeps()) : await runMigrateRun(options, systemMigrateRunDeps()));
-	}
-	if (argv[0] === "merge-check") process.exit(await runMergeCheck(argv.slice(1), { cwd: process.cwd(), out: (t) => process.stdout.write(t), err: (t) => process.stderr.write(t) }));
-	// Before the consent gate: the gate exits 0 on a refusal without running anything, so a wrapped test would look green.
-	if (argv[0] === "heavy") process.exit(await heavyCommand(argv.slice(1)));
 	const deps = systemDeps();
 	const ctx = systemContext();
-	// Before the consent gate and the setup hint: the install guide runs it first, so that the user can type `zigmini setup`.
-	if (isWindows() && argv.length === 1 && argv[0] === INSTALL_COMMAND) process.exit(await (await import("../supervisor/commands.ts")).commandStep(deps, ctx));
 	const kind = installKind();
-	const notice = () => loadNotice();
-	const hint = setupHint(argv[0], ctx.paths.home, kind);
+	const command = COMMANDS.get(argv[0] ?? "");
+	const hint = command?.early ? null : setupHint(argv[0], ctx.paths.home, kind);
 	if (hint !== null) deps.err(`${hint}\n\n`);
-	if (argv[0] === "rules") {
-		const lang = resolveLanguage(ctx.paths.home, ctx.env);
-		process.exit(rulesCommand(argv.slice(1), { home: ctx.paths.home, lang: lang === "en" ? "en" : "ko", out: deps.out, err: deps.err }));
-	}
-	if (argv[0] === "consent") {
-		if (argv.length !== 1) {
-			deps.err(`잘못된 인자: ${argv.join(" ")}\n\n${HELP}`);
-			process.exit(2);
-		}
-		const consent = { home: ctx.paths.home, kind, notice, zigminiVersion: packageVersion(), now: () => new Date() };
-		process.exit(await consentCommand(consent, { prompt: stdinPrompt(), out: deps.out, err: deps.err }, () => stopCommand(deps, ctx, false)));
-	}
-	if (argv[0] === "doctor") {
-		const refusal = argv.includes("--fix") ? cliGate("restart", ctx.paths.home, kind, notice) : null;
-		if (refusal !== null) {
-			deps.err(`${refusal}\n`);
-			process.exit(EXIT_DECLINED);
-		}
-		process.exit(await doctorCommand(argv.slice(1), systemDoctorDeps(deps, ctx, kind), ctx));
-	}
-	if (argv[0] === UPDATER_COMMAND) process.exit(await helperCommand(deps, ctx));
-	if (argv[0] === HANDOFF_COMMAND) process.exit(await handoffCommand(deps, ctx, argv.slice(1)));
-	if (argv[0] === ROTATE_COMMAND || argv[0] === ROTATE_RUN_COMMAND) {
-		const refusal = argv.includes("--restart") ? cliGate("restart", ctx.paths.home, kind, notice) : null;
-		if (refusal !== null) {
-			deps.err(`${refusal}\n`);
-			process.exit(EXIT_DECLINED);
-		}
-		const args = argv[0] === ROTATE_RUN_COMMAND ? [...argv.slice(1), "--foreground"] : argv.slice(1);
-		process.exit(await rotateCommand(args, deps, ctx));
-	}
-	if (argv[0] === "update") {
-		process.exit(await updateCommand(argv.slice(1), { webPort: ctx.paths.ports.web, fetch: (url, init) => fetch(url, init), prompt: stdinPrompt(),
-			out: deps.out, err: deps.err, sleep: (ms) => Bun.sleep(ms), now: Date.now }));
-	}
-	const refusal = cliGate(argv[0], ctx.paths.home, kind, notice);
-	if (refusal !== null) {
-		deps.err(`${refusal}\n`);
-		process.exit(0);
-	}
-	if (argv.length === 1 && argv[0] === "status") deps.out(`${consentSummary(ctx.paths.home, kind, notice)}\n`);
-	const code = await runCommand(argv, deps, ctx);
+	const code = await command?.run({ argv, deps, ctx, kind, notice: () => loadNotice() }) ?? null;
 	if (code !== null) process.exit(code);
 	const result = runCli(argv, packageVersion());
 	process.stdout.write(result.out);
@@ -200,6 +231,6 @@ async function runSystem(argv: string[]): Promise<void> {
 }
 
 if (import.meta.main) {
-	const refused = await runEntry(process.argv.slice(2), runSystem);
-	if (refused !== null) process.exit(refused);
+	const code = await runEntry(process.argv.slice(2), runSystem);
+	if (code !== null) process.exit(code);
 }

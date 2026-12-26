@@ -1,12 +1,14 @@
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { localize, message } from "../cli/messages.ts";
 import { CONSENT_WORD, type ConsentRecord, noticeSha256, type PermissionNotice, writePending } from "../consent/consent.ts";
 import { SCHEMA_INCOMPATIBLE, storeIncompatibility, type StoreReading, updateSchemaNotice } from "../engine/schema-guard.ts";
 import type { InstallKind } from "../runtime/install-kind.ts";
-import { type HelperJob, type Origin, REQUEST_FILE, type UpdateRequest, readState, updateDir, updateRunning, writeJson, writeState } from "./state.ts";
+import { removeFile } from "../runtime/replace-file.ts";
+import { type HelperJob, type Origin, REQUEST_FILE, STATE_FILE, type UpdateRequest, launching, readState, updateDir, updateRunning, writeJson, writeRecord, writeState } from "./state.ts";
 import { TargetError, type TargetInfo } from "./target.ts";
 import { engineBuildId } from "../engine/build-id.ts";
-import { say, type Text } from "../server-text.ts";
+import { say, serverLanguage, type Text } from "../server-text.ts";
 
 /**
  * POST /api/update and POST /api/update/consent in the gateway (plan Todo 23). The pre-check refuses with 409 and a
@@ -190,47 +192,54 @@ function helperRefusal(job: HelperJob): ApiAnswer | null {
 	return job === "stopped" ? null : { status: 409, body: refuse("in_progress", say(job === "running" ? DRAINING_MESSAGE : HELPER_UNKNOWN)) };
 }
 
-/**
- * Bug 800: the gateway homes whose request is being prepared (resolve alone takes up to about 135 s), before state.json says
- * "queued". In memory: a restart clears it.
- */
-const resolving = new Set<string>();
-
 export async function requestUpdate(raw: unknown, origin: Origin, deps: UpdateApiDeps): Promise<ApiAnswer> {
 	const body = parseUpdateBody(raw);
 	if (body === null) return { status: 400, body: { ok: false, code: "bad_request", message: say(BAD_UPDATE_BODY) } };
 	if (deps.kind !== "npm") return { status: 409, body: refuse("not_updatable", say(CHECKOUT_MESSAGE)) };
-	if (resolving.has(deps.home) || updateRunning(readState(deps.home), deps.now().getTime())) return { status: 409, body: refuse("in_progress", say(IN_PROGRESS)) };
+	if (launching.has(deps.home) || updateRunning(readState(deps.home), deps.now().getTime())) return { status: 409, body: refuse("in_progress", say(IN_PROGRESS)) };
 	if (deps.draining?.() === true) return { status: 409, body: refuse("in_progress", say(DRAINING_MESSAGE)) };
 	const waiting = questionRefusal(deps.questions());
 	if (waiting !== null) return { status: 409, body: waiting };
-	let request: UpdateRequest | ApiAnswer;
-	resolving.add(deps.home);
+	// Bug 800: hold the home from the first job query through launch and any rollback.
+	launching.add(deps.home);
 	try {
-		request = await queueRequest(body, origin, deps);
+		return await queueRequest(body, origin, deps);
 	} finally {
-		resolving.delete(deps.home);
+		launching.delete(deps.home);
 	}
-	if ("status" in request) return request;
-	const { id, from, to, requestedAt } = request;
-	const failed = await deps.launch();
-	if (failed !== null) {
-		writeState(deps.home, { id, from, to, phase: "done", at: requestedAt, result: { ok: false, from, to,
-			rolledBack: false, logPath: "", message: say(HELPER_START_FAILED, { error: failed }), omo: null, finishedAt: requestedAt } });
-		return { status: 500, body: { ok: false, code: "helper_failed", message: failed } };
-	}
-	return { status: 202, body: { ok: true, id, from, to } };
 }
 
-/** Checks the request and writes it down as queued, or answers why not. After the second look at the helper nothing waits, so what was checked still holds. */
-async function queueRequest(body: UpdateBody, origin: Origin, deps: UpdateApiDeps): Promise<UpdateRequest | ApiAnswer> {
+/** Preserve unknown fields, whitespace and even a record that cannot be parsed. */
+function undoRecord(path: string): () => void {
+	try {
+		const bytes = readFileSync(path);
+		return () => writeRecord(path, bytes);
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+		return () => removeFile(path);
+	}
+}
+
+function detail(error: unknown): string {
+	return error instanceof Error ? error.message : String(error);
+}
+
+/** These two refusals happen before dispatch. The job that refused us is not the one we asked to start. */
+function previousHelper(error: string): boolean {
+	if (error === "supervisor_request_409_already_running") return true;
+	const pid = error.match(/\d+/)?.[0];
+	return pid !== undefined && (["en", "ko"] as const).some((lang) => error === message(lang, "updaterRunning", { pid }));
+}
+
+/** Nothing yields between the second job check and writing both files. */
+async function queueRequest(body: UpdateBody, origin: Origin, deps: UpdateApiDeps): Promise<ApiAnswer> {
 	const cleaning = helperRefusal(await deps.helper());
 	if (cleaning !== null) return cleaning;
 	let target: TargetInfo;
 	try {
 		target = await deps.resolve(body.version);
 	} catch (error) {
-		const message = error instanceof TargetError ? error.message : say(TARGET_CHECK_FAILED, { error: error instanceof Error ? error.message : String(error) });
+		const message = error instanceof TargetError ? error.message : say(TARGET_CHECK_FAILED, { error: detail(error) });
 		return { status: 502, body: { ok: false, code: "target_unavailable", message } };
 	}
 	const started = helperRefusal(await deps.helper());
@@ -240,18 +249,51 @@ async function queueRequest(body: UpdateBody, origin: Origin, deps: UpdateApiDep
 	if (!check.ok) return { status: 409, body: check };
 	const now = deps.now();
 	const id = `u${now.getTime().toString(36)}`;
-	mkdirSync(deps.backups, { recursive: true });
 	const backup = join(deps.backups, `preupdate-${stamp(now)}.sqlite`);
-	try {
-		deps.snapshot(backup);
-	} catch (error) {
-		return { status: 500, body: { ok: false, code: "backup_failed", message: say(BACKUP_FAILED, { error: error instanceof Error ? error.message : String(error) }) } };
-	}
 	const request: UpdateRequest = { id, from: deps.current.version, to: target.version, source: target.source, noticeChanged: check.noticeChanged,
 		engineChanged: check.engineChanged, backup, origin, requestedAt: now.toISOString() };
-	writeJson(join(updateDir(deps.home), REQUEST_FILE), request);
-	writeState(deps.home, { id, from: request.from, to: request.to, phase: "queued", at: now.toISOString(), result: null });
-	return request;
+	const undo: (() => void)[] = [];
+	// Last made, first undone: the records are back before a copy that cannot be removed (Windows, a program that reads it) ends this.
+	const withdraw = () => { for (const restore of undo.reverse()) restore(); };
+	try {
+		mkdirSync(deps.backups, { recursive: true });
+		// Only this gateway makes these copies. VACUUM INTO needs an absent path, even for an empty file.
+		if (existsSync(backup)) throw new Error("preupdate backup already exists");
+		undo.push(() => removeFile(backup));
+		deps.snapshot(backup);
+		const path = join(updateDir(deps.home), REQUEST_FILE);
+		const restoreRequest = undoRecord(path);
+		const restoreState = undoRecord(join(updateDir(deps.home), STATE_FILE));
+		writeJson(path, request);
+		undo.push(restoreRequest);
+		writeState(deps.home, { id, from: request.from, to: request.to, phase: "queued", at: request.requestedAt, result: null });
+		undo.push(restoreState);
+	} catch (error) {
+		withdraw();
+		return { status: 500, body: { ok: false, code: "backup_failed", message: say(BACKUP_FAILED, { error: detail(error) }) } };
+	}
+	let failed: string | null;
+	try {
+		failed = await deps.launch();
+	} catch (error) {
+		failed = detail(error);
+	}
+	if (failed !== null) {
+		// A supervisor reply can time out after spawn. Read the file *after* asking: even a helper that
+		// already exited owns its progress and result. An unknown job is not proof that it stopped.
+		const job = await deps.helper();
+		const state = readState(deps.home);
+		const queued = state?.id === id && state.phase === "queued";
+		if (queued && previousHelper(failed)) {
+			withdraw();
+			return { status: 409, body: refuse("in_progress", say(DRAINING_MESSAGE)) };
+		}
+		if (queued && job === "stopped") withdraw();
+		if (state?.id !== id || (queued && job !== "running")) {
+			return { status: 500, body: { ok: false, code: "helper_failed", message: say(HELPER_START_FAILED, { error: localize(failed, serverLanguage()) }) } };
+		}
+	}
+	return { status: 202, body: { ok: true, id, from: request.from, to: request.to } };
 }
 
 /** The web window's (or the terminal's) `동의` for the target's new notice, kept as consent.pending.json until the helper promotes it. */

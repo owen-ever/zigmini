@@ -695,7 +695,7 @@ The gateway launcher and native RPC workers use the unbundled senpi modules.
 
 - The session's inactivity lease pauses on the first required wait and starts a full new window when the
   last wait settles. Optional questions do not change the lease. The absolute `turn_max_runtime_ms` cap
-  (six hours by default) still applies. From the engine `0.0.1-beta` on, the wait doesn't count towards that
+  (six hours by default) still applies. From the engine `0.0.2-beta` on, the wait doesn't count towards that
   cap either (bug 809, `../source/README.md`).
 - During native handoff, a session can park while all live tool calls are pending required questions. Bash,
   compaction, session work, queued/admitted input, in-flight RPCs and busy workers still veto the park.

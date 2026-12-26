@@ -146,12 +146,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{
 		name: "a test child drops inherited zigmini variables and gets the throwaway home and temp folder",
 		run: ({ runner }) => {
-			const base = { PATH: "/bin", ZGW_PORT: "8700", ZIGMINI_HOME: "/real", zgw_data_dir: "/real", Tmp: "C:\\old", KEEP: "1" };
+			const base = { PATH: "/bin", ZGW_PORT: "8700", ZIGMINI_HOME: "/real", zgw_data_dir: "/real", SENPI_RPC_INTERNAL_KEY_STDIN: "1", Tmp: "C:\\old", KEEP: "1", USER: "qa" };
 			const mac = runner.runEnv(base, "/h", "/t", "darwin");
-			deepStrictEqual(mac, { PATH: "/bin", Tmp: "C:\\old", KEEP: "1", ZIGMINI_HOME: "/h", ZGW_HOME: "/h", TMPDIR: "/t", TEMP: "/t", TMP: "/t" });
-			// Windows names ignore case: the old Tmp would reach the child beside the new TMP.
+			deepStrictEqual(mac, { PATH: "/bin", USER: "qa", LANG: "en_US.UTF-8", ZIGMINI_HOME: "/h", ZGW_HOME: "/h", TMPDIR: "/t", TEMP: "/t", TMP: "/t" });
 			const windows = runner.runEnv(base, "/h", "/t", "win32");
-			deepStrictEqual(windows, { PATH: "/bin", KEEP: "1", ZIGMINI_HOME: "/h", ZGW_HOME: "/h", TMPDIR: "/t", TEMP: "/t", TMP: "/t" });
+			deepStrictEqual(windows, { PATH: "/bin", USER: "qa", LANG: "en_US.UTF-8", ZIGMINI_HOME: "/h", ZGW_HOME: "/h", TMPDIR: "/t", TEMP: "/t", TMP: "/t" });
 		},
 	},
 	{

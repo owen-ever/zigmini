@@ -1,0 +1,23 @@
+The new guard of the lock step on the unchanged build.ts.
+
+bun test v1.4.2 (744846f84)
+
+test/unit/engine-build.test.ts:
+525 | 		deepStrictEqual(await build.toolVersions(steps, folder, { bun: "1.5.0", nodeMajor: 24 }), { bun: "1.5.0", node: "v24.1.0", npm: "11.0.0" });
+526 | 		await rejects(build.toolVersions(steps, folder, { bun: "1.4.4", nodeMajor: 24 }), /engine_build_bun_version:1\.5\.0/);
+527 | 		await rejects(build.toolVersions(steps, folder, { bun: "1.5.0", nodeMajor: 25 }), /engine_build_node_version:v24\.1\.0/);
+528 | 	}) },
+529 | 	{ name: "the lock takes no package newer than the date of inputs.json, whenever the build runs", run: ({ build }) => {
+530 | 		const until = "2026-12-26T10:00:00Z", ageAt = (now: string) => build.lockCommand(until, Date.parse(now)).slice(1);
+                                                                             ^
+TypeError: build.lockCommand is not a function. (In 'build.lockCommand("2026-12-26T10:00:00Z", Date.parse(now))', 'build.lockCommand' is undefined)
+      at ageAt (~/Developer/zigmini-gateway-wt/lane-engine-b4c3e1ea/test/unit/engine-build.guards.ts:530:72)
+      at run (~/Developer/zigmini-gateway-wt/lane-engine-b4c3e1ea/test/unit/engine-build.guards.ts:532:19)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-engine-b4c3e1ea/test/unit/engine-build.test.ts:8:83)
+(fail) engine build: the lock takes no package newer than the date of inputs.json, whenever the build runs [0.14ms]
+
+ 0 pass
+ 33 filtered out
+ 1 fail
+Ran 1 test across 1 file. [16.00ms]
+EXIT 1

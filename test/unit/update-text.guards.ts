@@ -218,15 +218,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			rmSync(home, { recursive: true, force: true });
 		}
 	} },
-	{ name: "a-helper-that-cannot-start-records-a-result-in-the-language", run: async (m) => {
+	{ name: "a-helper-that-cannot-start-answers-in-the-language-without-a-result", run: async (m) => {
 		const home = temp();
 		try {
 			const body = (await m.request.requestUpdate({}, "web", apiDeps(m, home, { launch: async () => "launchd said no" }))).body as { code: string; message: string };
-			deepStrictEqual(body, { ok: false, code: "helper_failed", message: "launchd said no" });
-			strictEqual(m.state.readState(home)!.result!.message, "Could not start the update helper: launchd said no");
+			deepStrictEqual(body, { ok: false, code: "helper_failed", message: "Could not start the update helper: launchd said no" });
+			strictEqual(m.state.readState(home), null);
+			// The commands that start the helper write their reasons in Korean.
+			const broken = await m.request.requestUpdate({}, "web", apiDeps(m, home, { launch: async () => "config.env 2번째 줄이 KEY=VALUE 형식이 아닙니다" }));
+			deepStrictEqual(broken.body, { ok: false, code: "helper_failed", message: "Could not start the update helper: config.env line 2 is not in KEY=VALUE format" });
 			await inLanguage(m, "ko", async () => {
-				await m.request.requestUpdate({}, "web", apiDeps(m, home, { launch: async () => "launchd said no" }));
-				strictEqual(m.state.readState(home)!.result!.message, "업데이트 도우미를 시작하지 못했습니다: launchd said no");
+				const answer = await m.request.requestUpdate({}, "web", apiDeps(m, home, { launch: async () => "launchd said no" }));
+				deepStrictEqual(answer.body, { ok: false, code: "helper_failed", message: "업데이트 도우미를 시작하지 못했습니다: launchd said no" });
+				strictEqual(m.state.readState(home), null);
 			});
 		} finally {
 			rmSync(home, { recursive: true, force: true });

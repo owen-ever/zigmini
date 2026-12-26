@@ -1,13 +1,11 @@
-import { join } from "node:path";
 import { SCHEMA_TOO_NEW } from "../engine/schema-guard.ts";
-import { phonePorts, portNumbers, type SavedAccess } from "../phone-ports.ts";
-import { runtimePaths } from "../runtime/paths.ts";
+import { phonePorts, portNumbers } from "../phone-ports.ts";
 import { activeRecord, readRegistry } from "../runtime/slots.ts";
 import { commandFolder } from "../supervisor/account.ts";
 import { accountState, commandStep, inspectServices, loginStep, reviveServices } from "../supervisor/commands.ts";
 import type { DoctorDeps, DoctorItem, DoctorReport, Service, WindowsChecks } from "./doctor.ts";
 import { lookAtFirewall, readFirewall } from "./firewall.ts";
-import { ConfigEnvError, type LaunchdContext, parseConfigEnv, waitReady } from "./launchd.ts";
+import { type LaunchdContext, waitReady } from "./launchd.ts";
 import { type MessageKey, message, resolveLanguage } from "./messages.ts";
 
 /**
@@ -76,22 +74,11 @@ async function accountItems(deps: DoctorDeps, ctx: LaunchdContext, say: Say): Pr
 	}
 }
 
-/** The ports phones use with the chosen method; none while the phone connection is off. config.env wins, as in a service's environment. */
-function phonePortsOf(deps: DoctorDeps, ctx: LaunchdContext, access: SavedAccess): number[] {
-	try {
-		const env = { ...ctx.env, ...parseConfigEnv(deps.readText(join(ctx.paths.home, "config.env")) ?? "") };
-		const { app, appTls } = runtimePaths(env).ports;
-		return portNumbers(phonePorts({ appPort: Number(env.ZGW_LAN_PORT), access, encryptedPhone: false, platform: "win32" }), app, appTls);
-	} catch (error) {
-		// `zigmini start` names the broken line.
-		if (error instanceof ConfigEnvError) return [];
-		throw error;
-	}
-}
-
 async function firewallItems(deps: DoctorDeps, ctx: LaunchdContext, checks: WindowsChecks, say: Say): Promise<DoctorItem[]> {
 	const access = checks.access();
-	const ports = phonePortsOf(deps, ctx, access);
+	const { app, appTls } = ctx.paths.ports;
+	// None while the phone connection is off: the app port then has only its default number.
+	const ports = portNumbers(phonePorts({ appPort: Number(ctx.env.ZGW_LAN_PORT), access, encryptedPhone: false, platform: "win32" }), app, appTls);
 	if (ports.length === 0) return [];
 	const item = (status: "ok" | "warn", detail: string): DoctorItem[] => [{ id: "firewall", label: say("doctorFirewallLabel"), status, detail }];
 	const { gate } = await lookAtFirewall(ports, checks.firewall, access === "invalid" ? null : access?.choice);

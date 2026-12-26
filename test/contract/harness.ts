@@ -7,7 +7,7 @@ import { OmoClient, type OmoEvent, type OmoStatus } from "../../src/omo/client.t
 import { isolatedQ03Environment } from "../fixtures/attachments/runtime/live-q03-env.ts";
 import { q03HostNetworkProfile } from "../fixtures/attachments/runtime/live-q03-host-network.ts";
 import { createQ03Spawner } from "../fixtures/attachments/runtime/live-q03-spawn.ts";
-import { withoutProductionInstall } from "../fixtures/production-env.ts";
+import { cleanTestProcess } from "../fixtures/production-env.ts";
 import { startRefusingGateway } from "../fixtures/refusing-gateway.ts";
 import { omoUnderTest } from "../fixtures/contract-engine.ts";
 import { FAKE_AUTH_MODEL, FAKE_KEY_PROVIDER } from "../fixtures/fake-oauth-provider.ts";
@@ -119,9 +119,12 @@ export interface HarnessOptions {
 	};
 }
 
+// Bug 606: the QA scripts that start engines through this file run without test/preload.ts.
+cleanTestProcess();
+
 const RPC_CONTROL_ENV = /^(?:[A-Z][A-Z0-9]*_)?RPC_(?:HOST|SOCKET|SESSION)_/;
 export function isolatedBridgeEnvironment(inherited: Readonly<Record<string, string | undefined>>): Record<string, string | undefined> {
-	const env = withoutProductionInstall(inherited);
+	const env = { ...inherited };
 	for (const key of Object.keys(env)) {
 		if (RPC_CONTROL_ENV.test(key)) delete env[key];
 	}

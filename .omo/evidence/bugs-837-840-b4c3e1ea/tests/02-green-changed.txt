@@ -1,0 +1,279 @@
+$ bun run heavy test -- zsh <scratch>/green.sh
+before 21:57:07 free_GiB=134 fseventsd_MB=13
+$ bun host/heavy-slot.ts run test -- zsh "<scratch>/green.sh"
+헤비슬롯 대기: test 1번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 3/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+### typecheck
+$ tsc --noEmit
+### EXIT typecheck 0
+### new and touched tests
+bun test v1.4.2 (744846f84)
+
+test/unit/session-env.test.ts:
+(pass) bug 606: a test run and the children it starts get the test inputs and nothing else of the work session [69.36ms]
+(pass) bug 606: a script that starts engines through the contract harness without the test preload is clean as well [38.90ms]
+
+test/unit/temp-folders-left.test.ts:
+(pass) bug 537: engine-image-replay: a load leaves no temp folder [4.00ms]
+(pass) bug 537: engine-image-replay: a load that fails after the folder exists leaves no temp folder [2.08ms]
+(pass) bug 537: engine-phantom-attach: a load leaves no temp folder [2.14ms]
+(pass) bug 537: engine-phantom-attach: a load that fails after the folder exists leaves no temp folder [2.31ms]
+(pass) bug 537: engine-question-capability: a load leaves no temp folder [2.39ms]
+(pass) bug 537: engine-question-capability: a load that fails after the folder exists leaves no temp folder [2.77ms]
+(pass) bug 537: a passing run of a file leaves nothing in the temp folder [172.75ms]
+(pass) bug 537: a failing run of a file leaves nothing in the temp folder [49.09ms]
+
+test/unit/production-env.test.ts:
+(pass) bug 606: only the basic variables and the listed inputs stay [0.04ms]
+(pass) bug 606: the child of a test keeps what the test gave it [0.02ms]
+(pass) bug 606: an isolated zigmini home stays, an installed or empty one does not [0.04ms]
+(pass) bug 606: the test process itself is cleaned in place [0.03ms]
+(pass) bug 606: every variable that only a caller can set is a listed input [66.09ms]
+
+test/unit/update-text.test.ts:
+(pass) update text guard: update-progress-labels-follow-the-language-and-the-terminal-labels-stay-korean [0.22ms]
+(pass) update text guard: the-helper-follows-the-language-saved-in-its-home-each-time-a-text-is-made [0.52ms]
+(pass) update text guard: the-pre-check-refusals-are-english-or-korean-and-keep-their-codes [0.28ms]
+(pass) update text guard: the-schema-confirmation-lines-and-the-incompatible-store-refusal-follow-the-language [0.10ms]
+(pass) update text guard: the-waiting-questions-refusal-counts-in-the-language [0.06ms]
+(pass) update text guard: the-update-api-answers-carry-english-or-korean-messages-and-the-same-codes [0.92ms]
+(pass) update text guard: a-helper-that-cannot-start-records-a-result-in-the-language [1.37ms]
+(pass) update text guard: the-target-errors-are-english-or-korean [0.23ms]
+(pass) update text guard: the-registry-lookup-errors-are-english-or-korean [0.28ms]
+(pass) update text guard: the-restart-strategy-failure-and-the-handoff-failures-follow-the-language [0.40ms]
+(pass) the update helper writes its result text in the language saved in its install home [2.00ms]
+(pass) the update helper reports a failed restart, a rollback and the lost records in both languages [5.61ms]
+(pass) the handoff command follows the language saved in the install home before it reads anything else [0.58ms]
+(pass) a handoff generation that cannot be reached reports the slot in both languages [104.80ms]
+(pass) the handoff failure and wrap-up texts are English or Korean [0.60ms]
+
+test/unit/engine-image-replay.test.ts:
+(pass) an answered user upload is not re-sent to the model [1.17ms]
+(pass) the upload of the turn in progress stays attached during that turn's tool calls [0.83ms]
+(pass) an upload not yet answered stays attached [0.79ms]
+(pass) an answered tool image keeps the tool note [0.76ms]
+(pass) a later turn re-sends no earlier image at all [0.90ms]
+(pass) the 5.1.35 manifest lists the image replay patch under a new engine revision with matching hashes [0.31ms]
+
+test/unit/engine-phantom-attach.test.ts:
+(pass) a successor's parked reopen opens with no owner and no reply, and asks to release its unowned attachment [1.02ms]
+(pass) the reopen's attachment is released as a detach: the retained entry stays open at zero attachments [0.69ms]
+(pass) after the release, one close by the real owner ends the session whether it attached before or after [0.73ms]
+(pass) a draining host or a non-retained entry keeps the attachment [0.57ms]
+(pass) only an owner-less open that asks for it releases; a connection's open keeps its attachment [0.66ms]
+(pass) the 5.1.35 manifest keeps the phantom attach patch after revision 3 and preserves its router hash [0.58ms]
+
+test/unit/engine-question-capability.test.ts:
+(pass) an attached connection that advertised question makes the session ask structured questions [1.03ms]
+(pass) attached connections decide: one without question is not overruled by another host connection [0.85ms]
+(pass) with no connection attached (a handoff reopen), a live host connection that advertised question decides [0.84ms]
+(pass) released or unregistered connections never count [0.75ms]
+(pass) a connection attached to another session does not count as attached [1.04ms]
+(pass) the binding's question asks the session's connections when its own capabilities lack question [1.05ms]
+(pass) a degraded question never marks the optional 'Anything else?' input required [0.85ms]
+(pass) the 5.1.35 manifest applies the question capability patch after the earlier ones, from revision 3, with matching hashes [1.40ms]
+
+test/unit/gateway-url.test.ts:
+(pass) bug 756: an-address-in-the-environment-wins-over-every-home [0.04ms]
+(pass) bug 756: an-installed-home-without-an-address-keeps-the-default-port [0.03ms]
+(pass) bug 756: any-other-home-has-to-be-told-its-gateway [0.08ms]
+(pass) bug 756: a-task-host-in-a-temp-home-finds-no-installed-gateway [0.04ms]
+(pass) bug 756: a test process and its children never have the address of the installed gateway [0.04ms]
+(pass) bug 756: the gateway of a test engine without one refuses reads and fails the test on a write [1.19ms]
+
+test/unit/bridge-omo-pin.test.ts:
+(pass) bridge without a pinned omo stops with the cause and never runs the omo on PATH [23.32ms]
+
+test/unit/windows-testbase.test.ts:
+(pass) on Windows a folder of another uid is removed; on the Mac it is refused [0.68ms]
+(pass) on Windows the default root is the os temp folder only; on the Mac /private/tmp is one too [0.61ms]
+(pass) on Windows a .. between backslashes is refused; on the Mac it is part of a name [0.47ms]
+(pass) on Windows and on the Mac only a path strictly inside a temp root is removed; relative paths are refused [1.35ms]
+(pass) a file passes only with exit 0, a readable report, tests and no failures; a timeout wins [0.18ms]
+(pass) the report counts come from the testsuites element; a report without them is unreadable [0.03ms]
+(pass) a test child drops inherited zigmini variables and gets the throwaway home and temp folder [0.11ms]
+(pass) the list expands patterns, keeps exact files, drops excluded ones and reports a missing exact file [0.96ms]
+(pass) a list must name files and give every exclusion a reason [0.09ms]
+
+test/unit/test-split.test.ts:
+(pass) test split: only unit and contract are suites [0.02ms]
+(pass) test split: a run is one suite, the parked files or the engine source files [0.02ms]
+(pass) test split: the engine source run has each of its files alone, and no other run has them [2.02ms]
+(pass) test split: suite files are the bun test file names under the suite in a stable order [1.39ms]
+(pass) test split: the timing list keeps valid entries and rejects every malformed field [0.18ms]
+(pass) test split: the parked list keeps files with their reasons and rejects every malformed field [0.06ms]
+(pass) test split: the plan moves only this suite's listed files out of the shared run [0.05ms]
+(pass) test split: the plan leaves this suite's parked files out, and refuses a missing file and a file in both lists [0.08ms]
+(pass) test split: a suite run leaves the parked files of the checkout out, and the parked run has exactly those files [1.19ms]
+(pass) test split: bug 729: the document reader is prepared only for a run whose files reach it and where Swift is available [1.55ms]
+(pass) test split: the shared run goes first once, then every listed file runs alone once [0.15ms]
+(pass) test split: any failing run fails the whole command without a retry [0.08ms]
+(pass) test split: bug 469: the files run in the run temp folder, which is removed once after a pass [0.12ms]
+(pass) test split: bug 469: the run temp folder is removed after a failing file and after a runner that throws [0.07ms]
+(pass) test split: bug 469: a failed removal fails a passing run once and names the error [0.06ms]
+(pass) test split: bug 469: a child gets TMPDIR in the run temp folder and no production install variable [0.04ms]
+(pass) test split: bug 469: what a file leaves in a real run temp folder goes with the folder [0.45ms]
+(pass) bug 270: the repository lists name existing test files, and every file runs in its suite or in the parked run [4.30ms]
+(pass) a parked file stays out of the suite run, which says so, and runs with the parked argument [293.50ms]
+(pass) bug 469: a failing run and a test stopped by its time limit leave nothing in the run temp folder [302.25ms]
+(pass) bug 469: a run stopped by SIGTERM removes its temp folder after the running file exits [101.04ms]
+
+test/unit/isolated-home.test.ts:
+(pass) bug 255 guard: a-gateway-on-a-production-home-is-refused [0.15ms]
+(pass) bug 255 guard: a-gateway-on-a-temp-home-is-allowed [0.04ms]
+(pass) bug 255 guard: only-gateway-and-bridge-entries-are-guarded [0.04ms]
+(pass) bug 255 guard: the-spawn-wrapper-checks-both-call-forms-before-the-child-starts [0.14ms]
+(pass) bug 255 guard: a-child-without-env-gets-a-copy-of-the-current-environment [0.06ms]
+(pass) bug 255 guard: bug-450-a-gateway-child-without-a-test-trash-is-refused-before-it-starts [0.13ms]
+(pass) bug 255 guard: bug-450-the-trash-refusal-names-the-entry-and-the-helper [0.04ms]
+(pass) bug 255 guard: v3-1-every-child-keeps-the-tailscale-stand-in-root-whatever-env-the-test-builds [0.08ms]
+(pass) bug 255 guard: v3-1-a-gateway-or-bridge-child-that-would-find-a-tailscale-outside-a-root-is-refused [0.60ms]
+(pass) bug 255 guard: the-refusal-names-the-entry-and-writes-the-home-with-a-tilde [0.03ms]
+(pass) bug 255: the bun test preload refuses a gateway child on the account's real home before it starts [0.07ms]
+
+test/unit/compile-cache.test.ts:
+(pass) compile cache: the cache folder and limits are the gateway-owned ones [0.02ms]
+(pass) compile cache: entries unused past the age limit go even when the cache is under the size cap [0.07ms]
+(pass) compile cache: over the size cap the least recently used go until the total fits [0.03ms]
+(pass) compile cache: an entry used within the in-use window stays even past the cap and the age limit [0.02ms]
+(pass) compile cache: pruning reads only Bun's version folders, removes the picked files and counts what it saw [1.64ms]
+(pass) compile cache: a file gone before its stat or its removal is skipped, and any other file error stops the prune [0.52ms]
+(pass) compile cache: a test process owns a new cache unless its parent test process already gave it one [0.05ms]
+(pass) compile cache: bug 572: the cache removal is registered with its own time limit, not Bun's 5 s hook default [0.20ms]
+(pass) bug 451: a bun test process gives its children a cache of its own, removes it at exit, and a nested bun test keeps it [92.82ms]
+(pass) bug 451: a bun test process stopped by SIGTERM still removes its children's cache folder and ends by that signal [43.38ms]
+(pass) bug 451: the bridge starts the engine with its own compile cache folder and prunes old entries at start [363.05ms]
+
+test/unit/attachment-live-q03-env.test.ts:
+(pass) Q03 host inherits only the required non-secret operating environment [0.03ms]
+(pass) Q03 host does not manufacture missing environment values [0.01ms]
+(pass) Q03 isolated gateway does not inherit credentials or installation-specific paths [0.06ms]
+
+ 112 pass
+ 0 fail
+ 97 expect() calls
+Ran 112 tests across 14 files. [1.89s]
+### EXIT new tests 0
+### the three real files, held app port, no clean-env, changed code
+HELD_PORT open, 8701=false key_stdin=1 clean_env=no
+bun test v1.4.2 (744846f84)
+
+test/contract/accounts-attention-gateway.contract.test.ts:
+(pass) engine ready opens no accounts session; the first client status read puts the seeded Claude CLI slot on the notice once [1253.08ms]
+ATTENTION_UPDATE_MS 0
+(pass) a key set through POST /api/accounts/key that the engine holds as rejected updates the notice without an engine event [500.24ms]
+
+test/contract/accounts-partial-block.contract.test.ts:
+(pass) one blocked Claude account beside a serving one keeps Claude ok and the gateway ready; the block shows on its own row [1523.70ms]
+
+test/unit/attachment-api.test.ts:
+(pass) real WS hello reports the host-file capability only when declared and available [10893.89ms]
+(pass) Q01 fresh browser context bootstraps the selector cookie on the first POST [35.94ms]
+(pass) bootstrap refuses foreign host, foreign origin, null origin and a missing custom header [12.56ms]
+(pass) mutations after bootstrap require the selector cookie and an unregistered cookie is refused [15.87ms]
+(pass) GET status accepts same-origin Referer with no Origin and refuses absent both [14.60ms]
+(pass) a present foreign or null Origin is never rescued by a same-origin Referer [14.72ms]
+(pass) download navigation needs no custom header and sends the exact inert original [17.60ms]
+(pass) status and download reveal nothing to another principal or device [14.81ms]
+(pass) Q02 an approved device selects by device and enrollment revision while a replaced credential is denied [13.50ms]
+(pass) Q07 the same operation returns the original receipt and never rereads a changed source [14.97ms]
+(pass) attachment.updated goes to the owning principal with the draft and no host name [15.16ms]
+(pass) discard needs the expected revision and is refused after binding [15.46ms]
+(pass) prepare is owner only and returns the same receipt for the same operation [15.54ms]
+(pass) Q10 a read linearized before revoke delivers and a later read is refused with 410 [18.33ms]
+(pass) Q10 late read-release loses to a revoke that commits first and publishes nothing [15.95ms]
+(pass) a newer activation discards a stale in-flight read [16.00ms]
+(pass) forged identity, wrong secret, reused nonce, shared bearer alone and Origin are refused [16.68ms]
+(pass) an input that was not consumed cannot authorize a read [15.16ms]
+(pass) a binding from another recipient epoch cannot read [15.47ms]
+(pass) an agent session cannot use the main conversation grant [15.80ms]
+(pass) a real WebSocket upgrade from the web origin mints the selector cookie and a foreign origin gets none [16.06ms]
+(pass) a registered cookie from a foreign origin or host gets no socket identity [13.27ms]
+(pass) the selector registry keeps a bounded number of browser contexts [26.07ms]
+(pass) accepted-message dispatch sends document input only for native-document attachments [18.88ms]
+(pass) a host without a registered resolver is not a proven native route [14.78ms]
+(pass) the capability of the active session model decides the route [13.73ms]
+(pass) only a managed main or agent session registers the document resolver and an unbound one gets no bytes [13.19ms]
+(pass) the snapshot capability needs both the client declaration and an available service [13.36ms]
+(pass) the managed reader registers for main and agent only and asks no second permission [13.35ms]
+(pass) a retired binding and a caller-supplied recipient or path get nothing [15.70ms]
+(pass) a read from another conversation holds no grant [15.30ms]
+(pass) R5-T6 full range has no cursor and foreign or tampered cursors are refused [33.37ms]
+(pass) R5-T6-01 a tampered prepared representation never reaches the model [16.93ms]
+(pass) a corrupted original fails closed for a read [15.86ms]
+(pass) export reads only a bound selected attachment and an operation key is idempotent [15.56ms]
+
+ 38 pass
+ 0 fail
+ 26 expect() calls
+Ran 38 tests across 3 files. [21.99s]
+### EXIT real files 0
+EXIT 0
+after 22:09:17 free_GiB=135 fseventsd_MB=13

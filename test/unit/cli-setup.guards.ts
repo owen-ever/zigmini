@@ -288,6 +288,27 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(box.calls.prompts, []);
 		});
 	} },
+	{ name: "838 setup keeps the ports of config.env, names them, and stops before the engine at one that is no port", run: async ({ setup }) => {
+		await withSandbox({}, async (box) => {
+			mkdirSync(box.home, { recursive: true });
+			const config = join(box.home, "config.env");
+			const run = async (ports: string) => {
+				writeFileSync(config, ports);
+				box.out.length = 0;
+				const { paths } = setup.systemSetupDeps("0.0.0-test", box.deps.env.HOME === undefined ? {} : { HOME: box.deps.env.HOME, ZIGMINI_HOME: box.home });
+				return { code: await setup.runSetup({ ...BASE, access: "lan" }, { ...box.deps, paths }), saved: readFileSync(config, "utf8"), out: box.out.join("") };
+			};
+			const kept = await run("ZGW_PORT=18700\nZGW_LAN_PORT=18701\nZGW_LAN_TLS_PORT=18710\n");
+			strictEqual(kept.code, 0, box.err.join(""));
+			ok(kept.saved.startsWith("ZGW_PORT=18700\nZGW_LAN_PORT=18701\nZGW_LAN_TLS_PORT=18710\n"), kept.saved);
+			ok(kept.out.includes("https://192.168.1.20:18710") && kept.out.includes("127.0.0.1:18700") && !/(?<!1)870[012]/.test(kept.out), kept.out);
+			const engines = box.calls.engine.length;
+			for (const name of ["ZGW_LAN_PORT", "ZGW_PORT"]) {
+				const bad = await run(`${name}=abc\n`);
+				deepStrictEqual([bad.code, bad.saved, box.err.at(-1)?.includes(name), box.calls.engine.length], [1, `${name}=abc\n`, true, engines], name);
+			}
+		});
+	} },
 	{ name: "an access choice that cannot be resolved stops before config.env and the services", run: async ({ setup }) => {
 		await withSandbox({ lanIp: null }, async (box) => {
 			strictEqual(await setup.runSetup({ ...BASE, access: "lan" }, box.deps), 1);
