@@ -1,0 +1,188 @@
+{
+  "target": "Todo 7 engine adapter",
+  "seed": 721909688,
+  "count": 16,
+  "candidates": 110,
+  "excluded": {},
+  "ms": 1802,
+  "peakRssKb": 75216,
+  "results": [
+    {
+      "id": "src/engine/omo-ai.ts#equality-flip#0#return { omo: typeof value.omo === \"string\" ? value.omo : undefined,",
+      "file": "src/engine/omo-ai.ts",
+      "line": 18,
+      "operator": "equality-flip",
+      "before": "\treturn { omo: typeof value.omo === \"string\" ? value.omo : undefined,",
+      "after": "\treturn { omo: typeof value.omo !== \"string\" ? value.omo : undefined,",
+      "killedBy": "version-metadata-keeps-wire-fields-and-plugin-location: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/engine/thread-schema.ts#logical-flip#0#} else if (ch === \",\" && depth === 1) commas++;",
+      "file": "src/engine/thread-schema.ts",
+      "line": 31,
+      "operator": "logical-flip",
+      "before": "\t\t} else if (ch === \",\" && depth === 1) commas++;",
+      "after": "\t\t} else if (ch === \",\" || depth === 1) commas++;",
+      "killedBy": "adapter-supported schema counts migration list elements that contain commas, quotes and brackets: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/engine/omo-ai.ts#logical-flip#0#if (isWindows(platform) && !explicit) return [options.bun ?? process.execPath, bin, ...args];",
+      "file": "src/engine/omo-ai.ts",
+      "line": 110,
+      "operator": "logical-flip",
+      "before": "\tif (isWindows(platform) && !explicit) return [options.bun ?? process.execPath, bin, ...args];",
+      "after": "\tif (isWindows(platform) || !explicit) return [options.bun ?? process.execPath, bin, ...args];",
+      "killedBy": "npm-uses-bun-but-explicit-candidates-keep-their-interpreter: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/engine/thread-schema.ts#equality-flip#0#if (ch === '\"' || ch === \"'\" || ch === \"`\") {",
+      "file": "src/engine/thread-schema.ts",
+      "line": 22,
+      "operator": "equality-flip",
+      "before": "\t\tif (ch === '\"' || ch === \"'\" || ch === \"`\") {",
+      "after": "\t\tif (ch !== '\"' || ch === \"'\" || ch === \"`\") {",
+      "killedBy": "adapter-supported schema counts migration list elements that contain commas, quotes and brackets: migration_list_unclosed_string",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/engine/omo-ai.ts#equality-flip#1#if (bin === \"omo\" && path === undefined) return path;",
+      "file": "src/engine/omo-ai.ts",
+      "line": 33,
+      "operator": "equality-flip",
+      "before": "\tif (bin === \"omo\" && path === undefined) return path;",
+      "after": "\tif (bin === \"omo\" && path !== undefined) return path;",
+      "killedBy": "environment-preserves-both-agent-variables-and-search-path: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/engine/thread-schema.ts#equality-flip#0#if (count === null) throw new Error(`migration_list_unclosed:${check[2]}`);",
+      "file": "src/engine/thread-schema.ts",
+      "line": 52,
+      "operator": "equality-flip",
+      "before": "\tif (count === null) throw new Error(`migration_list_unclosed:${check[2]}`);",
+      "after": "\tif (count !== null) throw new Error(`migration_list_unclosed:${check[2]}`);",
+      "killedBy": "adapter-supported schema counts migration list elements that contain commas, quotes and brackets: migration_list_unclosed:Q$e",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/engine/omo-ai.ts#statement-deletion#0#return `${pin.version ? `${pin.version} / OMO ` : \"\"}${pin.omo}${pin.senpi ? ` / senpi ${pin.senpi}` : \"\"}`;",
+      "file": "src/engine/omo-ai.ts",
+      "line": 23,
+      "operator": "statement-deletion",
+      "before": "\treturn `${pin.version ? `${pin.version} / OMO ` : \"\"}${pin.omo}${pin.senpi ? ` / senpi ${pin.senpi}` : \"\"}`;",
+      "after": "",
+      "killedBy": "version-metadata-keeps-wire-fields-and-plugin-location: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/engine/omo-ai.ts#equality-flip#0#return original === null ? null : engineFile(original + copy![2]!, omoRoot);",
+      "file": "src/engine/omo-ai.ts",
+      "line": 88,
+      "operator": "equality-flip",
+      "before": "\treturn original === null ? null : engineFile(original + copy![2]!, omoRoot);",
+      "after": "\treturn original !== null ? null : engineFile(original + copy![2]!, omoRoot);",
+      "killedBy": "bug829-an-engine-is-known-by-the-file-it-runs-and-never-by-a-path-among-its-arguments: null is not an object (evaluating 'copy[2]')",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/engine/omo-ai.ts#engine-wire-literal#1#env: (agentDir) => ({ OMO_CODING_AGENT_DIR: agentDir, SENPI_CODING_AGENT_DIR: agentDir }),",
+      "file": "src/engine/omo-ai.ts",
+      "line": 130,
+      "operator": "engine-wire-literal",
+      "before": "\tenv: (agentDir) => ({ OMO_CODING_AGENT_DIR: agentDir, SENPI_CODING_AGENT_DIR: agentDir }),",
+      "after": "\tenv: (agentDir) => ({ OMO_CODING_AGENT_DIR: agentDir, SENPI_CODING_AGENT_DIR_MUTATED: agentDir }),",
+      "killedBy": "environment-preserves-both-agent-variables-and-search-path: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/engine/omo-ai.ts#pattern-part (?:${RUNS})?#0#const found = new RegExp(String.raw`^(?:${RUNS})?${root}/([^/\\s]+)/node_modules/(\\S+)`).exec(command);",
+      "file": "src/engine/omo-ai.ts",
+      "line": 84,
+      "operator": "pattern-part (?:${RUNS})?",
+      "before": "\tconst found = new RegExp(String.raw`^(?:${RUNS})?${root}/([^/\\s]+)/node_modules/(\\S+)`).exec(command);",
+      "after": "\tconst found = new RegExp(String.raw`^${RUNS}${root}/([^/\\s]+)/node_modules/(\\S+)`).exec(command);",
+      "killedBy": "bug829-an-engine-is-known-by-the-file-it-runs-and-never-by-a-path-among-its-arguments: a program in the engine folder",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/engine/omo-ai.ts#engine-wire-literal#0#return [\"--mode\", \"rpc\", \"--listen\", `unix://${socket}`, \"--session-dir\", sessionDir,",
+      "file": "src/engine/omo-ai.ts",
+      "line": 92,
+      "operator": "engine-wire-literal",
+      "before": "\treturn [\"--mode\", \"rpc\", \"--listen\", `unix://${socket}`, \"--session-dir\", sessionDir,",
+      "after": "\treturn [\"--mode-mutated\", \"rpc\", \"--listen\", `unix://${socket}`, \"--session-dir\", sessionDir,",
+      "killedBy": "npm-uses-bun-but-explicit-candidates-keep-their-interpreter: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/engine/thread-schema.ts#negation-removal#0#if (!declaration) throw new Error(`migration_list_not_found:${check[2]}`);",
+      "file": "src/engine/thread-schema.ts",
+      "line": 50,
+      "operator": "negation-removal",
+      "before": "\tif (!declaration) throw new Error(`migration_list_not_found:${check[2]}`);",
+      "after": "\tif (declaration) throw new Error(`migration_list_not_found:${check[2]}`);",
+      "killedBy": "adapter-supported schema counts migration list elements that contain commas, quotes and brackets: migration_list_not_found:Q$e",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/engine/omo-ai.ts#engine-wire-literal#0#const pinned = bin === \"omo\" ? [] : [bins, rules.join(bins, \"..\", \"omo-ai\", \"node_modules\", \".bin\")];",
+      "file": "src/engine/omo-ai.ts",
+      "line": 37,
+      "operator": "engine-wire-literal",
+      "before": "\tconst pinned = bin === \"omo\" ? [] : [bins, rules.join(bins, \"..\", \"omo-ai\", \"node_modules\", \".bin\")];",
+      "after": "\tconst pinned = bin === \"omo-mutated\" ? [] : [bins, rules.join(bins, \"..\", \"omo-ai\", \"node_modules\", \".bin\")];",
+      "killedBy": "environment-preserves-both-agent-variables-and-search-path: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/engine/omo-ai.ts#pattern-part (?:[^-\\s]\\S* )??#0#const RUNS = String.raw`(?:\\S*/env )?(?:/(?:(?! [-/]).)*/|\\S*/)?(?:(?:bun|node)(?:[-.\\d]\\S*)? (?:-\\S+ (?:[^-\\s]\\S* )??)*?|sh )`;",
+      "file": "src/engine/omo-ai.ts",
+      "line": 75,
+      "operator": "pattern-part (?:[^-\\s]\\S* )??",
+      "before": "const RUNS = String.raw`(?:\\S*/env )?(?:/(?:(?! [-/]).)*/|\\S*/)?(?:(?:bun|node)(?:[-.\\d]\\S*)? (?:-\\S+ (?:[^-\\s]\\S* )??)*?|sh )`;",
+      "after": "const RUNS = String.raw`(?:\\S*/env )?(?:/(?:(?! [-/]).)*/|\\S*/)?(?:(?:bun|node)(?:[-.\\d]\\S*)? (?:-\\S+ )*?|sh )`;",
+      "killedBy": "bug829-an-engine-is-known-by-the-file-it-runs-and-never-by-a-path-among-its-arguments: a host that got the options of its parent on Bun",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/engine/omo-ai.ts#logical-flip#0#if ((options.kind ?? installKind()) === \"npm\" && !explicit) {",
+      "file": "src/engine/omo-ai.ts",
+      "line": 111,
+      "operator": "logical-flip",
+      "before": "\tif ((options.kind ?? installKind()) === \"npm\" && !explicit) {",
+      "after": "\tif ((options.kind ?? installKind()) === \"npm\" || !explicit) {",
+      "killedBy": "npm-uses-bun-but-explicit-candidates-keep-their-interpreter: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/engine/omo-ai.ts#engine-wire-literal#0#if (bin === \"omo\" && path === undefined) return path;",
+      "file": "src/engine/omo-ai.ts",
+      "line": 33,
+      "operator": "engine-wire-literal",
+      "before": "\tif (bin === \"omo\" && path === undefined) return path;",
+      "after": "\tif (bin === \"omo-mutated\" && path === undefined) return path;",
+      "killedBy": "environment-preserves-both-agent-variables-and-search-path: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 58
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,99 @@
+{
+  "target": "bug 62 host/omo-bridge/rpc-host-gc.ts",
+  "seed": 1841035329,
+  "count": 12,
+  "candidates": 91,
+  "excluded": {},
+  "ms": 1036,
+  "results": [
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#statement-deletion#0#if (found === null) return null;",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 70,
+      "operator": "statement-deletion",
+      "before": "\tif (found === null) return null;",
+      "after": "",
+      "killedBy": "matches-only-gateway-rpc-daemons: Cannot destructure property 'version' from null or undefined value",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#return-change#0#if (found === null) return null;",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 70,
+      "operator": "return-change",
+      "before": "\tif (found === null) return null;",
+      "after": "\tif (found === null) return \"context_changed\";",
+      "killedBy": "matches-only-gateway-rpc-daemons: /opt/homebrew/bin/bun host/omo-bridge/bridge.ts",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#statement-deletion#0#if (CHILD_SCRIPTS.has(file) && MULTI_SESSION.test(proc.command) && !SUPERVISOR.test(proc.command)) return { ...proc, version, role: \"child\" };",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 73,
+      "operator": "statement-deletion",
+      "before": "\tif (CHILD_SCRIPTS.has(file) && MULTI_SESSION.test(proc.command) && !SUPERVISOR.test(proc.command)) return { ...proc, version, role: \"child\" };",
+      "after": "",
+      "killedBy": "matches-only-gateway-rpc-daemons: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#equality-flip#0#if (found === null) return null;",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 70,
+      "operator": "equality-flip",
+      "before": "\tif (found === null) return null;",
+      "after": "\tif (found !== null) return null;",
+      "killedBy": "matches-only-gateway-rpc-daemons: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#statement-deletion#0#if (HOST_SCRIPTS.has(file)) return { ...proc, version, role: \"host\" };",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 72,
+      "operator": "statement-deletion",
+      "before": "\tif (HOST_SCRIPTS.has(file)) return { ...proc, version, role: \"host\" };",
+      "after": "",
+      "killedBy": "matches-only-gateway-rpc-daemons: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#logical-flip#0#if (CHILD_SCRIPTS.has(file) && MULTI_SESSION.test(proc.command) && !SUPERVISOR.test(proc.command)) return { ...proc, version, role: \"child\" };",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 73,
+      "operator": "logical-flip",
+      "before": "\tif (CHILD_SCRIPTS.has(file) && MULTI_SESSION.test(proc.command) && !SUPERVISOR.test(proc.command)) return { ...proc, version, role: \"child\" };",
+      "after": "\tif (CHILD_SCRIPTS.has(file) || MULTI_SESSION.test(proc.command) && !SUPERVISOR.test(proc.command)) return { ...proc, version, role: \"child\" };",
+      "killedBy": "matches-only-gateway-rpc-daemons: /opt/homebrew/bin/bun /Users/x/.zigmini-gateway/omo/5.1.10-zgw/node_modules/@code-yeongyu/senpi/dist/cli-main.js --mode rpc --listen unix:///tmp/i.sock",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#negation-removal#0#if (CHILD_SCRIPTS.has(file) && MULTI_SESSION.test(proc.command) && !SUPERVISOR.test(proc.command)) return { ...proc, version, role: \"child\" };",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 73,
+      "operator": "negation-removal",
+      "before": "\tif (CHILD_SCRIPTS.has(file) && MULTI_SESSION.test(proc.command) && !SUPERVISOR.test(proc.command)) return { ...proc, version, role: \"child\" };",
+      "after": "\tif (CHILD_SCRIPTS.has(file) && MULTI_SESSION.test(proc.command) && SUPERVISOR.test(proc.command)) return { ...proc, version, role: \"child\" };",
+      "killedBy": "matches-only-gateway-rpc-daemons: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#logical-flip#1#if (CHILD_SCRIPTS.has(file) && MULTI_SESSION.test(proc.command) && !SUPERVISOR.test(proc.command)) return { ...proc, version, role: \"child\" };",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 73,
+      "operator": "logical-flip",
+      "before": "\tif (CHILD_SCRIPTS.has(file) && MULTI_SESSION.test(proc.command) && !SUPERVISOR.test(proc.command)) return { ...proc, version, role: \"child\" };",
+      "after": "\tif (CHILD_SCRIPTS.has(file) && MULTI_SESSION.test(proc.command) || !SUPERVISOR.test(proc.command)) return { ...proc, version, role: \"child\" };",
+      "killedBy": "matches-only-gateway-rpc-daemons: /opt/homebrew/bin/bun /Users/x/.zigmini-gateway/omo/5.1.10-zgw/node_modules/@code-yeongyu/senpi/dist/cli-main.js --mode rpc --listen unix:///tmp/i.sock",
+      "verdict": "killed",
+      "ms": 42
+    }
+  ],
+  "survivors": []
+}

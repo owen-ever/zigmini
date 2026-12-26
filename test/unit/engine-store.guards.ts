@@ -6,6 +6,7 @@ import { join, sep } from "node:path";
 import type { SlotRecord } from "../../src/runtime/slots.ts";
 import type * as TextModule from "../../src/server-text.ts";
 import type * as StoreModule from "../../src/update/engine-store.ts";
+import { engineCommands, otherCommands } from "../fixtures/engine-commands.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 // Mutation guard tests for the copy of the engine's shared store (src/update/engine-store.ts). Every store is a real SQLite file in
@@ -595,6 +596,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([lsof(0, "7\n9\n"), lsof(1, "7\n"), lsof(1, ""), lsof(1, "", "status error"), lsof(2, "")], [[7, 9], [7], [], null, null]);
 		strictEqual(m.store.openedBy(["/s"], () => null), null);
 		deepStrictEqual(m.store.openedBy([], () => { throw new Error("not asked"); }), []);
+	} },
+	{ name: "bug829-only-what-runs-a-file-of-the-engine-folder-is-stopped-with-the-engine", run: (m) => {
+		for (const [name, command] of Object.entries(engineCommands("/h/omo", OLD))) {
+			for (const engine of [null, OLD]) deepStrictEqual(m.store.engineProcesses(`  7 ${command}`, ["/h/omo"], engine), [7], name);
+			deepStrictEqual(m.store.engineProcesses(`  7 ${command}`, ["/h/omo"], NEW), [], name);
+			deepStrictEqual(m.store.engineProcesses(`  7 ${command}`, ["/link/omo", "/h/omo"], null), [7], name);
+		}
+		for (const [name, command] of Object.entries(otherCommands("/h/omo", OLD))) deepStrictEqual(m.store.engineProcesses(`  7 ${command}`, ["/h/omo"], null), [], name);
 	} },
 ];
 

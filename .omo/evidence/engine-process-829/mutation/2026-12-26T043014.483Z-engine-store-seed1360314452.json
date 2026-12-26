@@ -1,0 +1,145 @@
+{
+  "target": "engine store copy (src/update/engine-store.ts)",
+  "seed": 1360314452,
+  "count": 24,
+  "candidates": 186,
+  "excluded": {
+    "src/update/engine-store.ts#boolean-flip#0#for (const name of inboxFiles(dir)) if (!(name in files)) rmSync(join(dir, name), { force: true });": "inboxFiles has just listed the file in the same folder, and nothing in between removes one. force only covers another program that takes a marker away in that instant, which no input of putBack can bring about."
+  },
+  "ms": 8635,
+  "results": [
+    {
+      "id": "src/update/engine-store.ts#equality-flip#2#return found !== undefined && (engine === null || found === engine) ? [Number(match[1])] : [];",
+      "file": "src/update/engine-store.ts",
+      "line": 527,
+      "operator": "equality-flip",
+      "before": "\t\treturn found !== undefined && (engine === null || found === engine) ? [Number(match[1])] : [];",
+      "after": "\t\treturn found !== undefined && (engine === null || found !== engine) ? [Number(match[1])] : [];",
+      "killedBy": "the-process-and-open-file-lists-name-only-what-they-prove: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 613
+    },
+    {
+      "id": "src/update/engine-store.ts#equality-flip#1#return found !== undefined && (engine === null || found === engine) ? [Number(match[1])] : [];",
+      "file": "src/update/engine-store.ts",
+      "line": 527,
+      "operator": "equality-flip",
+      "before": "\t\treturn found !== undefined && (engine === null || found === engine) ? [Number(match[1])] : [];",
+      "after": "\t\treturn found !== undefined && (engine !== null || found === engine) ? [Number(match[1])] : [];",
+      "killedBy": "the-process-and-open-file-lists-name-only-what-they-prove: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 606
+    },
+    {
+      "id": "src/update/engine-store.ts#equality-flip#0#const found = roots.map((root) => engineFile(match[2]!, root)?.version).find((version) => version !== undefined);",
+      "file": "src/update/engine-store.ts",
+      "line": 526,
+      "operator": "equality-flip",
+      "before": "\t\tconst found = roots.map((root) => engineFile(match[2]!, root)?.version).find((version) => version !== undefined);",
+      "after": "\t\tconst found = roots.map((root) => engineFile(match[2]!, root)?.version).find((version) => version === undefined);",
+      "killedBy": "the-process-and-open-file-lists-name-only-what-they-prove: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 610
+    },
+    {
+      "id": "src/update/engine-store.ts#equality-flip#0#return found !== undefined && (engine === null || found === engine) ? [Number(match[1])] : [];",
+      "file": "src/update/engine-store.ts",
+      "line": 527,
+      "operator": "equality-flip",
+      "before": "\t\treturn found !== undefined && (engine === null || found === engine) ? [Number(match[1])] : [];",
+      "after": "\t\treturn found === undefined && (engine === null || found === engine) ? [Number(match[1])] : [];",
+      "killedBy": "the-process-and-open-file-lists-name-only-what-they-prove: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 610
+    },
+    {
+      "id": "src/update/engine-store.ts#number-shift#0#const found = roots.map((root) => engineFile(match[2]!, root)?.version).find((version) => version !== undefined);",
+      "file": "src/update/engine-store.ts",
+      "line": 526,
+      "operator": "number-shift",
+      "before": "\t\tconst found = roots.map((root) => engineFile(match[2]!, root)?.version).find((version) => version !== undefined);",
+      "after": "\t\tconst found = roots.map((root) => engineFile(match[3]!, root)?.version).find((version) => version !== undefined);",
+      "killedBy": "the-process-and-open-file-lists-name-only-what-they-prove: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 604
+    },
+    {
+      "id": "src/update/engine-store.ts#statement-deletion#0#return found !== undefined && (engine === null || found === engine) ? [Number(match[1])] : [];",
+      "file": "src/update/engine-store.ts",
+      "line": 527,
+      "operator": "statement-deletion",
+      "before": "\t\treturn found !== undefined && (engine === null || found === engine) ? [Number(match[1])] : [];",
+      "after": "",
+      "killedBy": "the-process-and-open-file-lists-name-only-what-they-prove: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 620
+    },
+    {
+      "id": "src/update/engine-store.ts#logical-flip#1#return found !== undefined && (engine === null || found === engine) ? [Number(match[1])] : [];",
+      "file": "src/update/engine-store.ts",
+      "line": 527,
+      "operator": "logical-flip",
+      "before": "\t\treturn found !== undefined && (engine === null || found === engine) ? [Number(match[1])] : [];",
+      "after": "\t\treturn found !== undefined && (engine === null && found === engine) ? [Number(match[1])] : [];",
+      "killedBy": "the-process-and-open-file-lists-name-only-what-they-prove: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 672
+    },
+    {
+      "id": "src/update/engine-store.ts#number-shift#0#return found !== undefined && (engine === null || found === engine) ? [Number(match[1])] : [];",
+      "file": "src/update/engine-store.ts",
+      "line": 527,
+      "operator": "number-shift",
+      "before": "\t\treturn found !== undefined && (engine === null || found === engine) ? [Number(match[1])] : [];",
+      "after": "\t\treturn found !== undefined && (engine === null || found === engine) ? [Number(match[2])] : [];",
+      "killedBy": "the-process-and-open-file-lists-name-only-what-they-prove: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 610
+    },
+    {
+      "id": "src/update/engine-store.ts#return-change#0#if (found === null) return null;",
+      "file": "src/update/engine-store.ts",
+      "line": 516,
+      "operator": "return-change",
+      "before": "\tif (found === null) return null;",
+      "after": "\tif (found === null) return \"context_changed\";",
+      "killedBy": "the-process-and-open-file-lists-name-only-what-they-prove: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 614
+    },
+    {
+      "id": "src/update/engine-store.ts#equality-flip#0#if (found === null) return null;",
+      "file": "src/update/engine-store.ts",
+      "line": 516,
+      "operator": "equality-flip",
+      "before": "\tif (found === null) return null;",
+      "after": "\tif (found !== null) return null;",
+      "killedBy": "the-process-and-open-file-lists-name-only-what-they-prove: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 612
+    },
+    {
+      "id": "src/update/engine-store.ts#statement-deletion#0#if (found === null) return null;",
+      "file": "src/update/engine-store.ts",
+      "line": 516,
+      "operator": "statement-deletion",
+      "before": "\tif (found === null) return null;",
+      "after": "",
+      "killedBy": "the-process-and-open-file-lists-name-only-what-they-prove: null is not an object (evaluating 'found.out')",
+      "verdict": "killed",
+      "ms": 609
+    },
+    {
+      "id": "src/update/engine-store.ts#logical-flip#0#return found !== undefined && (engine === null || found === engine) ? [Number(match[1])] : [];",
+      "file": "src/update/engine-store.ts",
+      "line": 527,
+      "operator": "logical-flip",
+      "before": "\t\treturn found !== undefined && (engine === null || found === engine) ? [Number(match[1])] : [];",
+      "after": "\t\treturn found !== undefined || (engine === null || found === engine) ? [Number(match[1])] : [];",
+      "killedBy": "the-process-and-open-file-lists-name-only-what-they-prove: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 610
+    }
+  ],
+  "survivors": []
+}
