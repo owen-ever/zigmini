@@ -95,6 +95,15 @@ connection's snapshot or while disconnected the drawing dims and the caption say
 640px and below (sidebar hidden) the head Zig switches the screen to this region alone, scaled to the
 width; its own Zig button, Esc or browser Back return to the chat. Desktop Zig click focuses the region.
 
+The connection line is in the profile block, so a page of 640px and below does not show it. When the connection breaks
+there, the same words get a line of their own at the top of the screen (`#conn-lost`, improvement 827): 28px high, 13px text
+in the error ink on #111214, a 1px `--danger` rule under it. The line covers nothing: `--lost` is its height, and the page and
+every layer that fills the screen (the settings dialogs, the tour's drawer) begin under it. A new layer of that kind does
+the same. The line goes when the page is connected again, and the messages scroll by its height both times, so the text
+being read stays where it is on the screen. A page that connects for the first time has no line, and neither has the open
+inbox, which says it is disconnected itself. Wider pages show the sidebar's line alone. A screen reader reads the line once
+per lost connection.
+
 ## 6. Motion and interaction
 The head Zig stands still, also while the gateway is connected and while Zig works (user, 2026-12-26, bug 814).
 Approved exception (user, 2026-10-03): the 작업 상태 drawing may move for real events only — a

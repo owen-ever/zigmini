@@ -537,6 +537,7 @@ const els = {
 	mic: $("mic"),
 	omo: $("omo-status"),
 	conn: $("conn-status"),
+	connLost: $("conn-lost"),
 	devLog: $("dev-log"),
 };
 // Before the first snapshot draws the region, so a remembered fold applies without motion.
@@ -2398,6 +2399,14 @@ let connState = "connecting";
 
 function renderConn() {
 	els.conn.textContent = t(`conn.${connState}`);
+	// Improvement 827: a phone-wide page hides the sidebar with this line, so a lost connection gets a line of its own there (.conn-lost).
+	const lost = connState === "waiting" ? els.conn.textContent : "";
+	// Each write is read out again, and every try that fails comes here.
+	if (els.connLost.textContent === lost) return;
+	// That line moves the top of the messages. They scroll by as much, so the text being read stays where it is on the screen.
+	const at = els.messages.scrollTop, top = els.messages.getBoundingClientRect().top;
+	els.connLost.textContent = lost;
+	els.messages.scrollTop = at + els.messages.getBoundingClientRect().top - top;
 }
 renderConn();
 

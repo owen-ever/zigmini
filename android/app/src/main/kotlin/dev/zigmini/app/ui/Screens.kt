@@ -19,9 +19,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
@@ -37,13 +35,10 @@ import dev.zigmini.core.commandInsertText
 import dev.zigmini.core.filterCommands
 import dev.zigmini.core.resolveImageUrl
 import dev.zigmini.core.slashQuery
-import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.roundToInt
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import kotlin.math.sin
 import dev.zigmini.app.BuildConfig
 import dev.zigmini.app.EnrollWait
 import androidx.compose.ui.platform.ClipEntry
@@ -968,13 +963,7 @@ private fun ChatHeader(state: UiState, actions: AppActions, inboxButton: FocusRe
         Modifier.fillMaxWidth().background(Zig.bg).padding(horizontal = 12.dp, vertical = 8.dp),
         lead = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                // Zig works whenever the gateway says this conversation is busy: its own turn or a delegated worker. The 중단 button
-                // in the composer still follows the chat's own running turn only.
-                BouncingAvatar(
-                    live = state.connection == GatewaySocket.State.OPEN,
-                    busy = state.activity?.state == ActivityState.Busy,
-                    statusOpen = state.statusOpen,
-                ) { actions.setStatusOpen(!state.statusOpen) }
+                HeadAvatar(state.statusOpen) { actions.setStatusOpen(!state.statusOpen) }
                 Text(
                     status,
                     color = Color.White,
@@ -1176,56 +1165,14 @@ private fun ModelPicker(info: ModelInfo, switching: Boolean, pick: (ModelChoice)
     }
 }
 
-private const val AVATAR_COLUMN_DP = 36f
-private const val FACE_DP = 30f
-internal const val SWAY_DP = (AVATAR_COLUMN_DP - FACE_DP) / 2
-private const val HOP_DP = 8f
-/** One full sway (edge to edge and back) while the gateway is connected and Zig is idle. */
-internal const val IDLE_CYCLE_MS = 2000
-/** Half the idle cycle: twice as fast while Zig is working on a turn. */
-internal const val BUSY_CYCLE_MS = IDLE_CYCLE_MS / 2
-
-/**
- * RunCat-style liveness: stays inside the message-avatar column below it (same 12dp row padding, [AVATAR_COLUMN_DP] wide),
- * swaying edge to edge (±[SWAY_DP]) with a small hop on each half swing while [live] (gateway connected): one sway per
- * [IDLE_CYCLE_MS], one per [BUSY_CYCLE_MS] while [busy] (Zig is working on a turn).
- *
- * The phase advances per frame at the speed in effect, so a busy change applies at once and keeps the mascot where it
- * is. An InfiniteTransition cannot do this: it re-reads its animation spec only when the initial/target values change,
- * so a spec built from [busy] stays at whatever speed the first frame had.
- */
+/** The mascot, still in the middle of the message-avatar column below it (same 12dp row padding, 36dp wide). */
 @Composable
-private fun BouncingAvatar(live: Boolean, busy: Boolean, statusOpen: Boolean = false, onToggleStatus: () -> Unit = {}) {
-    var phase by remember { mutableFloatStateOf(0f) }
-    val cycleMs by rememberUpdatedState(if (busy) BUSY_CYCLE_MS else IDLE_CYCLE_MS)
-    LaunchedEffect(live) {
-        if (!live) {
-            phase = 0f
-            return@LaunchedEffect
-        }
-        val durationScale = coroutineContext[MotionDurationScale]
-        var last = withInfiniteAnimationFrameNanos { it }
-        while (true) {
-            withInfiniteAnimationFrameNanos { now ->
-                val scale = durationScale?.scaleFactor ?: 1f
-                phase = if (scale == 0f) 0f else (phase + (now - last) / 1_000_000f / cycleMs / scale) % 1f
-                last = now
-            }
-        }
-    }
+private fun HeadAvatar(statusOpen: Boolean, onToggleStatus: () -> Unit) {
     val profile = LocalProfile.current
-    Box(Modifier.width(AVATAR_COLUMN_DP.dp)) {
-        val face = Modifier
-                .offset {
-                    IntOffset(
-                        (SWAY_DP + SWAY_DP * sin(2 * PI * phase).toFloat()).dp.roundToPx(),
-                        (-HOP_DP * abs(sin(4 * PI * phase)).toFloat()).dp.roundToPx(),
-                    )
-                }
-                .testTag("head-avatar")
-        AgentAvatar(profile.agentAvatar, profile.agentName, face, size = FACE_DP.toInt())
-        // A tap switches between the chat and the work status screen like a tab. A sibling over the column, so the moving
-        // face keeps its own semantics and the motion is unchanged.
+    Box(Modifier.width(36.dp), contentAlignment = Alignment.TopCenter) {
+        AgentAvatar(profile.agentAvatar, profile.agentName, Modifier.testTag("head-avatar"), size = 30)
+        // A tap switches between the chat and the work status screen like a tab. A sibling over the column, so the face keeps
+        // its own semantics.
         val toggleLabel = if (statusOpen) sx("screens.toChat") else sx("screens.toStatus")
         Box(
             Modifier.matchParentSize()
