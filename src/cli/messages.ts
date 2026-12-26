@@ -220,7 +220,7 @@ const WINDOWS_HELP: Readonly<Record<Language, readonly (readonly [string, string
 		["이상 있는 launchd 에이전트만 다시 띄움", "이상 있는 서비스만 다시 켬"],
 	],
 };
-const LEFT_OUT_ON_WINDOWS = /^ {2}(?:heavy|migrate|migrate-run) .*\n(?: {30}.*\n)*/gm;
+const LEFT_OUT_ON_WINDOWS = /^ {2}(?:migrate|migrate-run) .*\n(?: {30}.*\n)*/gm;
 
 function windowsHelp(lang: Language): string {
 	return WINDOWS_HELP[lang].reduce((text, [mac, windows]) => text.replace(mac, windows), HELP_TEXT[lang] as string).replace(LEFT_OUT_ON_WINDOWS, "");

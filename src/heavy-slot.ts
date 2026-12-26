@@ -1,5 +1,5 @@
 /**
- * Host slots for heavy commands (improvement 40), 헤비슬롯 in Korean. Several agents share one Mac, so Android builds,
+ * Host slots for heavy commands (improvement 40), 헤비슬롯 in Korean. Several agents share one computer, so Android builds,
  * builds, full test runs, mutation runs and OMO checks take a slot before they start. The repository entry is
  * host/heavy-slot.ts:
  *
@@ -94,6 +94,12 @@
  * Nothing running is ever stopped for memory. Copies from before this change, systems without a reader and a run with
  * ZGW_HEAVY_MEMORY=off (the tests of the slot counts) know the slot counts only.
  *
+ * Windows (improvement 700): the same slots, order and rules. Three things differ, each because Windows does. The command is held
+ * together by a job object instead of a process group (CommandTree), and is ended at once, since no signal asks a Windows program
+ * to finish; the job also ends the command when this process is killed. A pid is given out again within minutes, so an owner
+ * counts as alive only while it is the process that wrote its slot (isAlive). A file that another runner reads at that moment
+ * cannot be replaced, so writes are tried again for a moment (replaceFile, whileBusy).
+ *
  * Usage, refusal, limit and notice lines come in Korean and English; resolveLanguage (as the zigmini CLI uses) picks
  * one from the `language` file of the runtime home that holds the slot folder, else the locale. They name the command the
  * caller used: `bun run heavy` from the repository entry, `zigmini heavy` from the CLI. The wait line (todo 16) shows the
@@ -117,13 +123,19 @@ import { createSwitchedOff } from "./heavy-switch.ts";
 import { changedFiles, historyLine, mayBackfill, overtakes, turn } from "./heavy-turn.ts";
 import { type CommandUse, commandUse, drains, FIRST_RUN, type FirstRunPolicy, type Hold, holdOf, USE_TRUST_MS } from "./heavy-use.ts";
 import { reasonWord } from "./heavy-words.ts";
+import { FOLDER_IO, moveFolder, whileBusy } from "./runtime/move-folder.ts";
 import { GIB } from "./runtime/overlap-policy.ts";
+import { isWindows } from "./runtime/platform.ts";
 import { childTree, processRows, processTable, send, type SignalDeps } from "./runtime/process-tree.ts";
+import { REPLACE_RETRY_MS, replaceFile } from "./runtime/replace-file.ts";
 import { childBytes, type ProcessReader, processReader, type RunUse, USE_SAMPLE_MS, UseMeter } from "./runtime/tree-use.ts";
+import { endJob, startCommand } from "./runtime/windows-command.ts";
+import { type WindowsKernel, windowsKernel } from "./runtime/windows-kernel.ts";
+import { envValue } from "./runtime/windows-process.ts";
 import {
-	commandText, END_KEEP_MS, endRecordName, EXCLUSIVE_WAIT, HEAVY_LIMIT_MS, heavySlotsDir, holdsAlone, INPUT_CHANGED_FILE, isAlive, isKind, KINDS, readEndRecord,
-	readHeavySlots, SLOT_INFO_FILE, SLOT_RUN_FILE, slotInfo, slotOwner as ownerOf, slotRun, slotsInUse, type HeavyEndRecord, type HeavySnapshot, type HeavyWait,
-	type Kind, type SlotInfo, type SlotRun,
+	type Alive, commandText, END_KEEP_MS, endRecordName, EXCLUSIVE_WAIT, HEAVY_LIMIT_MS, heavySlotsDir, holdsAlone, INPUT_CHANGED_FILE, isAlive, isKind, KINDS,
+	liveOwner, PID_FILE, readEndRecord, readHeavySlots, SLOT_INFO_FILE, SLOT_RUN_FILE, slotInfo, slotOwner as ownerOf, slotRun, slotsInUse, userHome,
+	type HeavyEndRecord, type HeavySnapshot, type HeavyWait, type Kind, type SlotInfo, type SlotRun,
 } from "./heavy-slots.ts";
 
 export { EXCLUSIVE_WAIT, isAlive, isKind, type Kind };
@@ -149,6 +161,11 @@ const CLEAN_OPTION = "--clean-env";
 const LIMIT_OPTION = "--limit";
 /** Bug 97: the only variables a test run keeps from the agent session; ZGW_*, ZIGMINI_* and the rest are left out. */
 const CLEAN_KEYS = ["HOME", "PATH", "USER", "LOGNAME", "SHELL", "TMPDIR"] as const;
+/** Windows programs find the system, the user's folders and each other through these. */
+const WINDOWS_CLEAN_KEYS = [
+	...CLEAN_KEYS, "USERPROFILE", "USERNAME", "HOMEDRIVE", "HOMEPATH", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP", "SystemRoot", "SystemDrive", "windir", "ComSpec",
+	"PATHEXT", "ProgramData", "ProgramFiles", "ProgramFiles(x86)", "ProgramW6432", "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE", "OS",
+] as const;
 /**
  * Test code file names of the common conventions (Bun/Jest/Vitest, pytest, Go, JUnit, Cargo). One of them directly in
  * test/mutation/ of the project folder makes a project use the `mutation` kind (operator decision, main command 7).
@@ -315,9 +332,13 @@ export function projectUsesMutation(cwd: string): boolean {
 }
 
 /** The minimal environment of bug 97: CLEAN_KEYS as the caller has them, and LANG=en_US.UTF-8. */
-export function cleanEnv(env: Env): Env {
+export function cleanEnv(env: Env, platform: string = process.platform): Env {
+	const windows = isWindows(platform);
 	const clean: Env = {};
-	for (const key of CLEAN_KEYS) if (env[key] !== undefined) clean[key] = env[key];
+	for (const key of windows ? WINDOWS_CLEAN_KEYS : CLEAN_KEYS) {
+		const value = windows ? envValue(env, key) : env[key];
+		if (value !== undefined) clean[key] = value;
+	}
 	return { ...clean, LANG: "en_US.UTF-8" };
 }
 
@@ -329,13 +350,17 @@ function slotNames(prefix: string, count: number): string[] {
 	return Array.from({ length: count }, (_, i) => `${prefix}-${i + 1}`);
 }
 
+function removeFolder(path: string): void {
+	whileBusy(() => { rmSync(path, { recursive: true, force: true }); }, FOLDER_IO, process.platform, REPLACE_RETRY_MS);
+}
+
 /** `order` (improvement 514 B) goes in with the other records, so the slot is never visible without it. */
 export function claim(dir: string, name: string, pid: number, info?: SlotInfo, run?: SlotRun, order?: RunOrder): boolean {
 	const temp = join(dir, `.claim-${name}-${pid}`);
-	rmSync(temp, { recursive: true, force: true });
+	removeFolder(temp);
 	mkdirSync(temp);
 	try {
-		writeFileSync(join(temp, "pid"), `${pid}\n`);
+		writeFileSync(join(temp, PID_FILE), `${pid}\n`);
 		if (info) writeFileSync(join(temp, SLOT_INFO_FILE), JSON.stringify(info));
 		if (run) writeFileSync(join(temp, SLOT_RUN_FILE), JSON.stringify(run));
 		if (order) writeFileSync(join(temp, SLOT_ORDER_FILE), JSON.stringify(order));
@@ -346,7 +371,7 @@ export function claim(dir: string, name: string, pid: number, info?: SlotInfo, r
 			return false;
 		}
 	} finally {
-		rmSync(temp, { recursive: true, force: true });
+		removeFolder(temp);
 	}
 }
 
@@ -356,14 +381,14 @@ export function claim(dir: string, name: string, pid: number, info?: SlotInfo, r
  */
 function discard(dir: string, name: string, pid: number): void {
 	const gone = join(dir, `.gone-${name}-${pid}`);
-	rmSync(gone, { recursive: true, force: true });
+	removeFolder(gone);
 	try {
-		renameSync(join(dir, name), gone);
+		moveFolder(join(dir, name), gone, FOLDER_IO, process.platform, REPLACE_RETRY_MS);
 	} catch (error) {
 		if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
 		throw error;
 	}
-	rmSync(gone, { recursive: true });
+	removeFolder(gone);
 }
 
 /**
@@ -392,7 +417,7 @@ function isOldEnd(path: string, now: number): boolean {
  * reap guard (itself a claimed directory) makes the check and the removal one step, so a slot claimed again in between
  * is never removed.
  */
-export function reap(dir: string, alive: (pid: number) => boolean = isAlive, now: number = Date.now()): number[] {
+export function reap(dir: string, alive: Alive = isAlive, now: number = Date.now()): number[] {
 	const reaped: number[] = [];
 	let names: string[];
 	try {
@@ -405,26 +430,27 @@ export function reap(dir: string, alive: (pid: number) => boolean = isAlive, now
 		const wait = /^\.(?:wait-([1-9]\d*)\.(?:json|tmp|order\.json|order\.tmp)|cancel-([1-9]\d*))$/.exec(name);
 		if (wait) {
 			const pid = Number(wait[1] ?? wait[2]);
-			if (Number.isSafeInteger(pid) && !alive(pid)) rmSync(join(dir, name), { force: true });
+			// A cancel file is written by the canceller, so it says nothing about when its runner started.
+			if (Number.isSafeInteger(pid) && !alive(pid, wait[1] === undefined ? undefined : join(dir, name))) rmSync(join(dir, name), { force: true });
 			continue;
 		}
 		const temp = /^\.(?:claim|gone)-.+-(\d+)$/.exec(name);
 		if (temp) {
-			if (!alive(Number(temp[1]))) rmSync(join(dir, name), { recursive: true, force: true });
+			if (!alive(Number(temp[1]), join(dir, name))) removeFolder(join(dir, name));
 			continue;
 		}
 		const end = /^\.end-\d+-([1-9]\d*)\.(json|tmp)$/.exec(name);
 		if (end) {
-			if (end[2] === "tmp" ? !alive(Number(end[1])) : isOldEnd(join(dir, name), now)) rmSync(join(dir, name), { force: true });
+			if (end[2] === "tmp" ? !alive(Number(end[1]), join(dir, name)) : isOldEnd(join(dir, name), now)) rmSync(join(dir, name), { force: true });
 			continue;
 		}
 		if (name.startsWith(".")) continue;
 		const path = join(dir, name);
 		const owner = ownerOf(path);
-		if (owner === null ? !isLeftover(path, now) : alive(owner)) continue;
+		if (owner === null ? !isLeftover(path, now) : alive(owner, join(path, PID_FILE))) continue;
 		const guard = `.reap-${name}`;
 		const guardOwner = ownerOf(join(dir, guard));
-		if (guardOwner !== null && !alive(guardOwner)) discard(dir, guard, process.pid);
+		if (guardOwner !== null && !alive(guardOwner, join(dir, guard, PID_FILE))) discard(dir, guard, process.pid);
 		if (!claim(dir, guard, process.pid)) continue;
 		try {
 			if (ownerOf(path) === owner && (owner !== null || isLeftover(path, now))) {
@@ -449,12 +475,12 @@ export function holders(dir: string): number[] {
 	return [...new Set(pids)].sort((a, b) => a - b);
 }
 
-function liveOwners(dir: string, alive: (pid: number) => boolean): Map<string, number> {
+function liveOwners(dir: string, alive: Alive): Map<string, number> {
 	const owners = new Map<string, number>();
 	for (const name of readdirSync(dir)) {
 		if (name.startsWith(".")) continue;
-		const pid = ownerOf(join(dir, name));
-		if (pid !== null && alive(pid)) owners.set(name, pid);
+		const pid = liveOwner(join(dir, name), alive);
+		if (pid !== null) owners.set(name, pid);
 	}
 	return owners;
 }
@@ -471,9 +497,9 @@ function exclusiveHolder(owners: ReadonlyMap<string, number>, pid: number): bool
 }
 
 /** True while another live pid holds EXCLUSIVE_WAIT: an older copy's command waits to run alone. */
-function exclusiveWaiting(dir: string, pid: number, alive: (pid: number) => boolean): boolean {
-	const waiter = ownerOf(join(dir, EXCLUSIVE_WAIT));
-	return waiter !== null && waiter !== pid && alive(waiter);
+function exclusiveWaiting(dir: string, pid: number, alive: Alive): boolean {
+	const waiter = liveOwner(join(dir, EXCLUSIVE_WAIT), alive);
+	return waiter !== null && waiter !== pid;
 }
 
 /** A live EXCLUSIVE_WAIT of another pid (unless the claim backfills) or another pid's exclusive run keeps new starts out. */
@@ -484,7 +510,7 @@ function blocked(dir: string, { pid, alive, backfill }: Pick<ClaimRequest, "pid"
 export interface ClaimRequest {
 	readonly kind: Kind;
 	readonly pid: number;
-	readonly alive: (pid: number) => boolean;
+	readonly alive: Alive;
 	readonly total: number;
 	readonly info?: SlotInfo;
 	readonly run?: SlotRun;
@@ -602,7 +628,7 @@ export function retryDelay(outcome: "busy" | "collided", pollMs: number, random:
 	return outcome === "collided" ? Math.round(pollMs * (0.5 + random())) : pollMs;
 }
 
-export function tryAcquire(dir: string, kind: Kind, pid: number = process.pid, alive: (pid: number) => boolean = isAlive, info?: SlotInfo, run?: SlotRun): Slot | null {
+export function tryAcquire(dir: string, kind: Kind, pid: number = process.pid, alive: Alive = isAlive, info?: SlotInfo, run?: SlotRun): Slot | null {
 	const total = readCapacity(dir, Date.now()).total;
 	const outcome = runToEnd(attempt(dir, { kind, pid, alive, total, info, run }));
 	return typeof outcome === "object" ? outcome : null;
@@ -610,7 +636,7 @@ export function tryAcquire(dir: string, kind: Kind, pid: number = process.pid, a
 
 export interface WaitOptions {
 	readonly pid?: number;
-	readonly alive?: (pid: number) => boolean;
+	readonly alive?: Alive;
 	readonly pollMs?: number;
 	readonly now?: () => number;
 	readonly sleep?: (ms: number) => Promise<void>;
@@ -684,7 +710,7 @@ export function waitLine(view: WaitView, lang: Language = "ko"): string {
 }
 
 /** I4: with a total of 0 a run waits while another run holds a total slot; with none it is refused. */
-function diskBlocked(dir: string, pid: number, alive: (pid: number) => boolean, lang: Language): "busy" {
+function diskBlocked(dir: string, pid: number, alive: Alive, lang: Language): "busy" {
 	mkdirSync(dir, { recursive: true });
 	reap(dir, alive);
 	if ([...ownersOf(liveOwners(dir, alive), "total")].some((owner) => owner !== pid)) return "busy";
@@ -812,7 +838,7 @@ export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}
 			if (!marked) {
 				marked = true;
 				writeFileSync(temp, JSON.stringify(record));
-				renameSync(temp, marker);
+				replaceFile(temp, marker);
 			}
 			if (told === null || at - told >= NOTICE_MS) {
 				notice(total === 0 || shown === null ? text(lang, "diskWait") : waitLine(shown, lang));
@@ -899,7 +925,9 @@ export function exitStatus(code: number | null, signal: string | null): number {
 }
 
 export interface RunOptions extends Omit<WaitOptions, "memory"> {
-	/** Improvement 741: how the run and the ones beside it are read; the kernel of this Mac by default, null to measure nothing. */
+	/** How the processes of the command are held together and stopped; the way of this system by default. */
+	readonly tree?: () => CommandTree;
+	/** Improvement 741: how the run and the ones beside it are read; the kernel of this computer by default, null to measure nothing. */
 	readonly reader?: ProcessReader | null;
 	readonly firstRun?: FirstRunPolicy;
 	/** A run without a slot leaves a history line, in a folder made with the switch off when there is none. */
@@ -985,6 +1013,8 @@ export function useWriter(slot: string, onError: (error: unknown) => void): (byt
  * 2 (bug 608), 3 (newer rules) or 5 (blocked disk) without running the command.
  */
 export async function runHeavy(requested: Kind, command: readonly string[], options: RunOptions = {}): Promise<number> {
+	// Before anything else: projectUsesMutation starts the first program (see commandTree).
+	const tree = options.tree?.() ?? commandTree();
 	const env = options.env ?? process.env;
 	const dir = options.dir ?? slotDir(env);
 	const lang = options.lang ?? resolveLanguage(dirname(dir), env);
@@ -999,7 +1029,10 @@ export async function runHeavy(requested: Kind, command: readonly string[], opti
 		return 2;
 	}
 	if (env.ZGW_HEAVY_SLOTS === "off") return runUnslotted(kind, command, { ...options, env, lang, notice });
-	if (!needsSlot(env, kind)) return spawnAndWait(command, childEnv);
+	if (!needsSlot(env, kind)) {
+		tree.release();
+		return spawnAndWait(command, childEnv);
+	}
 	const now = options.now ?? Date.now;
 	const limitMs = options.limitMs ?? HEAVY_LIMIT_MS[kind];
 	const info = slotInfo(kind, command, env, new Date(now()));
@@ -1043,7 +1076,7 @@ export async function runHeavy(requested: Kind, command: readonly string[], opti
 	cancelTimer.unref();
 	try {
 		// A git that does not answer must not hold a stop: the wait below then ends at once.
-		const cmd = reader === null ? null : await Promise.race([useKey(commandText(command, env), cwd, env.HOME), stopped.promise.then(() => null)]);
+		const cmd = reader === null ? null : await Promise.race([useKey(commandText(command, env), cwd, userHome(env)), stopped.promise.then(() => null)]);
 		const memory: MemoryGate | null = reader === null ? null : {
 			expected: (at) => commandUse(knownRuns(dir), cmd, at, options.firstRun),
 			available: () => reader.availableBytes(), bytesOf: (holder) => childBytes(reader, holder), policy: options.firstRun ?? FIRST_RUN,
@@ -1074,7 +1107,7 @@ export async function runHeavy(requested: Kind, command: readonly string[], opti
 			try {
 				const onPeak = useWriter(join(dir, kindSlot), (error) => notice(text(lang, "useFailed", { error: String(error) })));
 				const outcome = await supervise(command, childEnv, limitMs, options.graceMs ?? KILL_GRACE_MS, () => notice(limitLine(kind, limitMs, lang)),
-					(bound) => { running = bound; }, reader, onPeak);
+					(bound) => { running = bound; }, tree, reader, onPeak);
 				ended = outcome;
 				finished = outcome;
 				return outcome.status;
@@ -1120,6 +1153,7 @@ function knownRuns(dir: string): readonly DurationLine[] {
  * knows the command there too.
  */
 export async function runUnslotted(kind: Kind, command: readonly string[], options: RunOptions = {}): Promise<number> {
+	const tree = options.tree?.() ?? commandTree();
 	const env = options.env ?? process.env;
 	const lang = options.lang ?? resolveLanguage(dirname(options.dir ?? slotDir(env)), env);
 	const notice = options.notice ?? ((line: string) => console.error(line));
@@ -1138,13 +1172,13 @@ export async function runUnslotted(kind: Kind, command: readonly string[], optio
 		const outcome = await supervise(command, childEnv, limitMs, options.graceMs ?? KILL_GRACE_MS, () => notice(limitLine(kind, limitMs ?? 0, lang)), (bound) => {
 			running = bound;
 			if (first !== null) bound(first);
-		}, reader);
+		}, tree, reader);
 		if (reader !== null && first === null) {
 			const endedAt = Date.now();
 			const words = commandText(command, env);
 			addHistory(options.dir ?? slotDir(env), historyLine({
 				kind, key: commandKey(words), requestedAt: startedAt, claimedAt: startedAt, endedAt, files: null, exit: outcome.timedOut ? null : outcome.status,
-				cmd: await useKey(words, options.cwd ?? process.cwd(), env.HOME), use: outcome.use,
+				cmd: await useKey(words, options.cwd ?? process.cwd(), userHome(env)), use: outcome.use,
 			}), false, (error) => notice(text(lang, "historyFailed", { error: String(error) })));
 		}
 		return outcome.status;
@@ -1153,14 +1187,37 @@ export async function runUnslotted(kind: Kind, command: readonly string[], optio
 	}
 }
 
+/** What holds the processes of one command together, so that a stop reaches all of them and nothing else. */
+export interface CommandTree {
+	/** The command leads a process group of its own. */
+	readonly detached: boolean;
+	stop(pid: number, graceMs: number): Promise<void>;
+	/** The command ended by itself: what it left running goes on. */
+	release(): void;
+}
+
+const GROUP: CommandTree = { detached: true, stop: (pid, graceMs) => stopGroup(pid, graceMs), release: () => {} };
+
 /**
- * Runs `command` in a process group of its own and returns how it ended. At `limitMs` (after `onLimit`) or on a stop
- * signal handed to `bind`'s callback, the whole group is stopped with stopGroup. With a `reader` the run is measured, and
- * `onPeak` hears the most bytes so far at every reading.
+ * On Windows this process joins the job of its command, so it must do that before it starts any program. Bun keeps its children in a
+ * job of its own that ends them with this process; once a program has run in that job, it lies outside ours, and what a command
+ * left running would end with this process too. The command is not detached there: without a console of its own, every program it
+ * starts would open a window.
+ */
+export function commandTree(platform: string = process.platform, kernel: () => Pick<WindowsKernel, "job"> = windowsKernel): CommandTree {
+	if (!isWindows(platform)) return GROUP;
+	const job = kernel().job();
+	return { detached: false, stop: () => endJob(job), release: () => job.release() };
+}
+
+/**
+ * Runs `command` held together by `tree` and returns how it ended. At `limitMs` (after `onLimit`) or on a stop signal handed to
+ * `bind`'s callback, everything in the tree is stopped. With a `reader` the run is measured, and `onPeak` hears the most bytes so
+ * far at every reading.
  */
 async function supervise(command: readonly string[], env: Env, limitMs: number | null, graceMs: number, onLimit: () => void,
-	bind: (stop: (signal: StopSignal) => void) => void, reader: ProcessReader | null, onPeak: (bytes: number) => void = () => {}): Promise<Outcome> {
-	const child = Bun.spawn([...command], { env, stdin: "inherit", stdout: "inherit", stderr: "inherit", detached: true, windowsHide: true });
+	bind: (stop: (signal: StopSignal) => void) => void, tree: CommandTree, reader: ProcessReader | null, onPeak: (bytes: number) => void = () => {}): Promise<Outcome> {
+	const child = startCommand(command, { env, stdin: "inherit", stdout: "inherit", stderr: "inherit", detached: tree.detached });
 	const meter = reader === null ? null : new UseMeter(reader, child.pid, Date.now());
 	const read = () => { if (meter !== null) onPeak(meter.sample(Date.now())); };
 	read();
@@ -1170,7 +1227,7 @@ async function supervise(command: readonly string[], env: Env, limitMs: number |
 	const stop = (outcome: Omit<Outcome, "exitCode" | "use">) => {
 		if (stopped) return;
 		stopped = outcome;
-		stopping = stopGroup(child.pid, graceMs);
+		stopping = tree.stop(child.pid, graceMs);
 	};
 	bind((signal) => stop({ status: exitStatus(null, signal), signal, timedOut: signal === "SIGALRM" }));
 	const timer = limitMs === null ? undefined : setTimeout(() => {
@@ -1187,6 +1244,7 @@ async function supervise(command: readonly string[], env: Env, limitMs: number |
 	const use = meter === null || last === undefined ? null : meter.end(Date.now(), { maxRss: last.maxRSS, cpuMs: Number(last.cpuTime.total) / 1_000 });
 	await stopping;
 	if (stopped) return { ...stopped, exitCode: null, use };
+	tree.release();
 	return { status: exitStatus(child.exitCode, child.signalCode), exitCode: child.exitCode, signal: child.signalCode, timedOut: false, use };
 }
 
@@ -1263,11 +1321,11 @@ function writeEnd(dir: string, pid: number, record: HeavyEndRecord): void {
 	const name = endRecordName(record.startedAt, pid);
 	const temp = join(dir, name.replace(/\.json$/, ".tmp"));
 	writeFileSync(temp, JSON.stringify(record));
-	renameSync(temp, join(dir, name));
+	replaceFile(temp, join(dir, name));
 }
 
 async function spawnAndWait(command: readonly string[], env: Env): Promise<number> {
-	const child = Bun.spawn([...command], { env, stdin: "inherit", stdout: "inherit", stderr: "inherit", windowsHide: true });
+	const child = startCommand(command, { env, stdin: "inherit", stdout: "inherit", stderr: "inherit" });
 	await child.exited;
 	return exitStatus(child.exitCode, child.signalCode);
 }
@@ -1287,7 +1345,7 @@ export async function checkHeavy(command: readonly string[], options: CheckOptio
 	const env = options.env ?? process.env;
 	const dir = options.dir ?? slotDir(env);
 	const lang = options.lang ?? resolveLanguage(dirname(dir), env);
-	const cmd = await useKey(commandText(command, env), options.cwd ?? process.cwd(), env.HOME);
+	const cmd = await useKey(commandText(command, env), options.cwd ?? process.cwd(), userHome(env));
 	const { verdict, measured } = commandUse(readDurations(dir), cmd, options.now ?? Date.now());
 	const run = RUN_COMMAND[options.entry ?? "repo"];
 	const print = options.print ?? ((line: string) => console.log(line));

@@ -18,6 +18,8 @@ test("windows doctor guards kill a fresh seeded sample", async () => {
 		{ name: "supervisor-options-lost", pattern: /args\.slice\(2\)/g, replace: () => "args" },
 		{ name: "hung-engine-is-gone", pattern: /then\(\(\) => true\)/g, replace: () => "then(() => false)" },
 		{ name: "unknown-service-is-bad", pattern: /status: "warn", detail: say\("doctorServiceUnknown"\)/g, replace: () => 'status: "bad", detail: say("doctorServiceUnknown")' },
+		{ name: "no-heavy-slots-on-windows", pattern: /heavySlots: \(\) => heavySlotsItem/g, replace: () => "heavySlots: () => isWindows(platform) ? null : heavySlotsItem" },
+		{ name: "windows-checks-everywhere", pattern: /isWindows\(platform\) \? \{ windowsChecks/g, replace: () => "true ? { windowsChecks" },
 		{ name: "throwing-stop-passes", pattern: /return 1;/g, replace: () => "return 0;" },
 		]).filter((mutant) => !(mutant.id in EQUIVALENT));
 	const sample = sampleMutants(candidates, seed, count);

@@ -1,30 +1,39 @@
 import { dlopen, FFIType } from "bun:ffi";
+import { isWindows } from "./platform.ts";
+import { availableMemory, type WindowsKernel, windowsKernel } from "./windows-kernel.ts";
 
 /**
  * Improvement 741: how much memory and CPU a command uses, its child processes included. The macOS kernel answers per
  * process in microseconds, so a run can be read every USE_SAMPLE_MS; `ps` would cost a process of its own each time and
- * shows no memory that macOS compressed. Other systems have no reader here: a command then stays without a record.
+ * shows no memory that macOS compressed. Windows is asked the same way (improvement 700). Other systems have no reader here: a
+ * command then stays without a record.
  */
 
 export interface ProcessUse {
 	/** Tells a reused pid from the process it had. */
 	readonly start: bigint;
-	/** The physical footprint: private memory, compressed memory included, shared files left out. */
+	/** The physical footprint: private memory, compressed (on Windows: paged out) memory included, shared files left out. */
 	readonly bytes: number;
 	/** The largest footprint of the whole life of the process, kept by the kernel, so a peak between two reads counts. */
 	readonly peakBytes: number;
-	/** The CPU time of the process and of the children it has waited for. */
+	/** The CPU time of the process and, on a Mac, of the children it has waited for. */
 	readonly cpuMs: number;
 }
 
 export interface ProcessReader {
 	children(pid: number): readonly number[];
+	/** The process group a command leads; on Windows, which has none, everything in the job of this process. */
 	group(pgid: number): readonly number[];
 	/** Null when the process is gone or belongs to another user. */
 	use(pid: number): ProcessUse | null;
 	name(pid: number): string;
 	/** Free, inactive and purgeable memory, the sum parseAvailableBytes takes from vm_stat. */
 	availableBytes(): number;
+	/**
+	 * The CPU time of everything this process has started, ended processes included; null while nothing counts it. Windows only: there
+	 * no process takes over the time of a child that ended.
+	 */
+	startedCpuMs?(): number | null;
 }
 
 const PROC_PGRP_ONLY = 2;
@@ -82,10 +91,51 @@ function openDarwin(): ProcessReader {
 	};
 }
 
-let darwin: ProcessReader | undefined;
+/** One list of all processes answers the questions of one reading of the tree. */
+export const WINDOWS_LIST_MS = 100;
 
-/** The kernel reader of this Mac, or null on a system it cannot read. */
+export function windowsReader(kernel: WindowsKernel, self: number = process.pid, now: () => number = Date.now): ProcessReader {
+	let listedAt = -Infinity;
+	let children = new Map<number, number[]>();
+	let names = new Map<number, string>();
+	const list = () => {
+		if (now() - listedAt < WINDOWS_LIST_MS) return;
+		listedAt = now();
+		children = new Map();
+		names = new Map();
+		for (const { pid, parent, name } of kernel.processes()) {
+			names.set(pid, name.toLowerCase().replace(/\.exe$/, ""));
+			children.set(parent, [...children.get(parent) ?? [], pid]);
+		}
+	};
+	return {
+		// A process keeps the pid of a parent that has ended, and a later process may get that pid: no child is older than its parent.
+		children(pid) {
+			const parent = kernel.process(pid);
+			if (parent === null) return [];
+			list();
+			return (children.get(pid) ?? []).filter((child) => (kernel.process(child)?.start ?? 0n) >= parent.start);
+		},
+		group: () => (kernel.joined()?.members() ?? []).filter((pid) => pid !== self),
+		use: (pid) => kernel.process(pid),
+		name(pid) {
+			list();
+			return names.get(pid) ?? "";
+		},
+		availableBytes: () => availableMemory(kernel.memory()),
+		startedCpuMs() {
+			const job = kernel.joined();
+			return job === null ? null : job.cpuMs() - (kernel.process(self)?.cpuMs ?? 0);
+		},
+	};
+}
+
+let darwin: ProcessReader | undefined;
+let windows: ProcessReader | undefined;
+
+/** The kernel reader of this computer, or null on a system it cannot read. */
 export function processReader(platform: string = process.platform): ProcessReader | null {
+	if (isWindows(platform)) return windows ??= windowsReader(windowsKernel());
 	return platform === "darwin" ? darwin ??= openDarwin() : null;
 }
 
@@ -123,8 +173,8 @@ export interface RunUse {
 
 export const USE_SAMPLE_MS = 200;
 export const CPU_WINDOW_MS = 1_000;
-/** Clients of a container machine: the containers run in the machine, not under the client. */
-const OUTSIDE_CLIENTS: ReadonlySet<string> = new Set(["docker", "com.docker.cli", "podman", "container"]);
+/** Clients of a container machine or of WSL: the work runs in the machine, not under the client. */
+const OUTSIDE_CLIENTS: ReadonlySet<string> = new Set(["docker", "com.docker.cli", "podman", "container", "wsl"]);
 
 /**
  * Reads the tree of one command until it ends: `root` leads its own process group. A descendant seen once stays counted
@@ -138,7 +188,7 @@ export class UseMeter {
 	private window: { readonly at: number; readonly cpuMs: number };
 
 	constructor(private readonly reader: ProcessReader, private readonly root: number, startedAt: number) {
-		this.window = { at: startedAt, cpuMs: 0 };
+		this.window = { at: startedAt, cpuMs: reader.startedCpuMs?.() ?? 0 };
 	}
 
 	/** Reads the tree once and returns the most bytes so far. */
@@ -162,7 +212,7 @@ export class UseMeter {
 			return true;
 		});
 		this.peak = Math.max(this.peak, bytes);
-		this.closeWindow(now, cpuMs, now - this.window.at);
+		this.closeWindow(now, this.reader.startedCpuMs?.() ?? cpuMs, now - this.window.at);
 		return this.peak;
 	}
 
@@ -171,7 +221,7 @@ export class UseMeter {
 	 * waited for included. A run too short for a sample is known from these two alone.
 	 */
 	end(now: number, last: { readonly maxRss: number; readonly cpuMs: number }): RunUse {
-		this.closeWindow(now, last.cpuMs, Math.max(CPU_WINDOW_MS, now - this.window.at));
+		this.closeWindow(now, this.reader.startedCpuMs?.() ?? last.cpuMs, Math.max(CPU_WINDOW_MS, now - this.window.at));
 		return { mem: Math.round(Math.max(this.peak, last.maxRss)), cpu: Math.round(this.cores * 10) / 10, outside: this.outside };
 	}
 

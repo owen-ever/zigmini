@@ -56,7 +56,7 @@ The header has these items.
 | Zig face button | Shows work status. At phone width it switches to the work status view. |
 | Model picker | Shows this conversation's model. A dedicated model has "(designated model)" beside the locked picker, so the designation stays visible even when a long name is shortened. In main, a change sets the global model. In an agent conversation without a designated model, a change applies to that conversation only, and **Follow global model** drops that conversation's own choice so it follows the global model again. A pending switch is shown separately and applies after compaction on the next message. |
 | New session | Starts a fresh agent session for this conversation. A confirmation comes first. The history on screen stays, and part of the recent conversation is handed to the new session. In an agent conversation whose definition changed, the button is highlighted and reads "Apply with new session". In main, when something holds the change, a "New session is held" card shows instead. It lists why it is held (for example "A turn is running" or "Subtasks are running"), when the change happens, what moves to the new session (part of the recent conversation, open works and decisions, an unfinished goal, unfinished todo items, subtasks that keep running) and what stops when the old session closes. Click Change anyway or Cancel. Change anyway schedules a forced change: a running turn finishes first, open confirmations or questions must close first, and the gateway waits up to 5 minutes for background work before it closes the old session. |
-| Voice on / Voice off | Turns the gateway's voice servers on or off. With voice off, the mic, wake word, clap detection and spoken answers are unavailable. |
+| Voice on / Voice off | Turns the gateway's voice servers on or off. With voice off, the mic, wake word, clap detection and spoken answers are unavailable. Voice doesn't work on a Windows PC yet: the button can't be pressed there, and the **i** beside it says why. |
 | Install voice | Shown only on an npm install without voice. It downloads and installs the voice servers. |
 | Clap detection on / Clap detection off | Two claps turn wake word listening on or off. |
 | Wake word off / Waiting for Hey Zig | When it hears "Hey Zig", it writes down what you say into the input box. |
@@ -619,6 +619,8 @@ In settings, the Scheduled runs section lists every schedule with its rule and i
 - **Run now** starts a real run right away. Its result shows up under Recent runs.
 - **Recent runs** shows the last 5 records. When a run started a work, **Copy work ID** copies that work's ID.
 
+On a Windows PC only Fixed text works for now. The form shows Script there, but you can't choose it, and a line below says why.
+
 Limits: up to 50 schedules, a name up to 80 characters, a fixed text up to 8000 characters, a script up to 16 KiB, a script time limit from 5 to 600 seconds and a work time limit from 10 to 1440 minutes. The defaults are 60 seconds for a script and 120 minutes for a work. When a work passes its limit, the gateway asks it to stop. At most 4 scripts run at the same time. A script's output can be up to 16 KiB. A script gets four variables about its run: `ZGW_SCHEDULE_ID`, `ZGW_SCHEDULE_NAME`, `ZGW_SCHEDULE_DUE_AT` and `ZGW_SCHEDULE_LAST_STARTED_AT`. The operator notes linked below explain them.
 
 This script asks for a work only when a file exists. Otherwise it prints nothing, and the run is skipped:
@@ -649,11 +651,11 @@ Voice settings live in the header buttons, not in the settings card. See the tab
 
 #### Heavy slots
 
-Heavy slots keep full tests, builds and mutation runs from loading the Mac all at once. An agent starts such a command with `zigmini heavy <kind> -- <command>`. The kinds are `test`, `build`, `mutation`, `android` and `omo-check`. The command takes a free slot or waits for one. A command in a heavy slot is stopped when it passes its time limit: 150 minutes for tests, 60 for builds, 90 for mutation runs and 30 for Android and OMO checks. Set another limit with `--limit <minutes>`.
+Heavy slots keep full tests, builds and mutation runs from loading the computer all at once. They work the same on a Mac and on a Windows PC. An agent starts such a command with `zigmini heavy <kind> -- <command>`. The kinds are `test`, `build`, `mutation`, `android` and `omo-check`. The command takes a free slot or waits for one. A command in a heavy slot is stopped when it passes its time limit: 150 minutes for tests, 60 for builds, 90 for mutation runs and 30 for Android and OMO checks. Set another limit with `--limit <minutes>`.
 
 Turn on Heavy slot auto-sizing in the settings to let the gateway decide how many slots there are. It's off on a new install, and on where heavy slots are already in use. With it off, `zigmini heavy` runs the command at once, without a slot.
 
-With it on, the gateway checks this Mac every 15 seconds and keeps the total between 1 and 8. The most it allows can be lower, depending on the Mac's cores and memory. Builds, Android and OMO checks each run one at a time. The gateway adds a slot slowly: only while the CPU is under 60 % busy, memory and swap look fine and a command is waiting. It removes one at once when the CPU is over 90 % busy, memory runs low or swap grows. Low disk space drops the total to 1, and under 15 GiB free no new command starts. A lower total never stops a running command. Cards show `Heavy slots <used>/<total> · <reason>`, for example `CPU busy` or `low disk space`.
+With it on, the gateway checks the computer every 15 seconds and keeps the total between 1 and 8. The most it allows can be lower, depending on the cores and the memory. Builds, Android and OMO checks each run one at a time. The gateway adds a slot slowly: only while the CPU is under 60 % busy, memory and swap look fine and a command is waiting. It removes one at once when the CPU is over 90 % busy, memory runs low or swap grows. Low disk space drops the total to 1, and under 15 GiB free no new command starts. A lower total never stops a running command. Cards show `Heavy slots <used>/<total> · <reason>`, for example `CPU busy` or `low disk space`.
 
 Waiting commands go in request order. A much shorter command (a quarter of the time or less) may go first. A long command is passed at most 4 times, though, and not at all once it has waited 60 minutes. A waiting card shows its position and `expected start HH:MM` with the basis, for example `(median of the last 5 runs)` or `(from 12 changed files)`. A running command shows `expected end HH:MM`. Without an estimate the card says `no estimate`.
 
@@ -661,7 +663,7 @@ The gateway measures and remembers how much memory and CPU each command uses. A 
 
 Want a work's heavy commands to go first? Tell main in the chat. There's no button or command for it. Main changes the order only when you ask, and the card then shows `operator priority`.
 
-When the files of a running command change (a new commit or an edited file), its card shows `input changed`. The command keeps running. An agent stops a command whose result it will throw away with `zigmini heavy cancel`. It can stop only the commands of its own work. In a terminal, you can stop any command by its number (PID).
+When the files of a running command change (a new commit or an edited file), its card shows `input changed`. The command keeps running. An agent stops a command whose result it will throw away with `zigmini heavy cancel`. It can stop only the commands of its own work. In a terminal, you can stop any command by its number (PID). On a Mac a stopped command gets up to 10 seconds to finish by itself. On Windows it ends at once, because Windows has no signal that asks for that.
 
 Mutation runs only in projects whose `test/mutation/` folder holds test code. A project with only `test/`, or an empty `test/mutation/`, runs a `mutation` request as `test`. Mutation runs use at most half of the heavy slots, so tests and builds still run beside them.
 

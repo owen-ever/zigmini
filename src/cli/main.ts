@@ -53,7 +53,7 @@ const INSTALL_COMMAND = "install-command";
 
 /** Improvement 700: the commands the Windows version leaves out, with the feature whose sentence answers them. */
 const WINDOWS_LEFT_OUT: ReadonlyMap<string, PlatformFeature> = new Map([
-	["migrate", "migrate"], ["migrate-run", "migrate"], ["heavy", "heavy"],
+	["migrate", "migrate"], ["migrate-run", "migrate"],
 ]);
 
 /** The sentence that refuses `command` on this platform, or null when the command runs here. */
@@ -86,7 +86,7 @@ export async function runCommand(argv: readonly string[], deps: LaunchdDeps, ctx
 
 /**
  * Improvement 700: refuses a left-out command before `run`, which holds every branch that builds system dependencies. On
- * Windows no such command may reach a Mac program, the consent gate or a heavy slot. Resolves to the exit code of a refusal, or null.
+ * Windows no such command may reach a Mac program or the consent gate. Resolves to the exit code of a refusal, or null.
  */
 export async function runEntry(argv: string[], run: (argv: string[]) => Promise<void>, env: LaunchdContext["env"] = process.env,
 	err: (text: string) => void = (text) => { process.stderr.write(text); }, platform: string = process.platform): Promise<number | null> {

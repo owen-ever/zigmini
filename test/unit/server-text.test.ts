@@ -10,8 +10,8 @@ for (const guard of GUARDS) test(`server text guard: ${guard.name}`, () => guard
 
 /** The server texts that name the Mac and that a Windows PC never sends, by file and first words. The command line's own table (src/cli/messages.ts) has its Windows rows. */
 const MAC_ONLY_TEXTS = [
-	// Windows has neither feature, and the sentence says so there.
-	"runtime/platform.ts: Moving an old installation is a Mac feat", "runtime/platform.ts: The heavy command queue is a developer t",
+	// Windows has no old installation, and the sentence says so there.
+	"runtime/platform.ts: Moving an old installation is a Mac feat",
 	// A Windows gateway registers no service watch (src/cli/launchd.ts ensureWatchAgent).
 	"server-text.ts: {services}: macOS had lost the registrat",
 	// Windows refuses a scheduled script before its card opens (script_unsupported).

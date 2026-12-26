@@ -118,8 +118,8 @@ function engineEnv(omoPath: string | undefined, drainEnv: Readonly<Record<string
 	// childEnv: on Windows the inherited Path must not reach the engine beside this PATH. `gitBash` is empty on a Mac; `drainEnv` tells
 	// this one engine where its drain request will be.
 	const env = childEnv(process.env, { PATH: omoPath, NODE_COMPILE_CACHE: compileCache, ZGW_KEEPER_DIR: keeperDir(paths.run),
-		// The engine's reminder about slow commands names `zigmini heavy` while the slots are on; Windows has no slots.
-		ZGW_HEAVY_SLOTS_DIR: isWindows() ? undefined : heavySlotsDir(process.env), ...gitBash, ...drainEnv, ...engine.env(agentDir), ...THINKING_SCOPE_ENV,
+		// The engine's reminder about slow commands names `zigmini heavy` while the slots are on.
+		ZGW_HEAVY_SLOTS_DIR: heavySlotsDir(process.env), ...gitBash, ...drainEnv, ...engine.env(agentDir), ...THINKING_SCOPE_ENV,
 		// The engine gives up an extension's tool_result handler after two minutes (omo#14354), also one that waits for a person: the
 		// answer to the card of a refused commit (git-guard.ts) came to nothing after that. 0 waits as before; a Stop ends the wait.
 		SENPI_TOOL_RESULT_HANDLER_TIMEOUT_MS: "0" });

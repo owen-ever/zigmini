@@ -4,11 +4,12 @@ import { CAPACITY_FILE, type CapacitySample, type CapacityState, capacityFile, i
 import { compactDurations, WORK_ORDER_FILE, type WorkEntry, type WorkOrder, writeWorkOrder } from "./heavy-schedule.ts";
 import { EXCLUSIVE_WAIT, heavyOwned, type HeavySnapshot, type HeavyWait, readSessionHeader, slotOwner, slotsInUse } from "./heavy-slots.ts";
 import { heavySlotsEnabled } from "./heavy-switch.ts";
+import { isWindows } from "./runtime/platform.ts";
 import type { Store, WorkItem, WorkStatus } from "./store.ts";
 
 /**
  * Improvement 514 todo 9: the gateway is the one writer of the shared heavy-slot total. While the 헤비슬롯 switch is on it
- * samples the Mac every SAMPLE_MS, idle included, so the disk and memory limits stay current and `.capacity.json` stays
+ * samples the computer every SAMPLE_MS, idle included, so the disk and memory limits stay current and `.capacity.json` stays
  * fresh; idle samples never raise the total, because growth needs a waiting command. It also publishes `.work-order.json`,
  * the creation time and operator order of the work that owns each waiting command. A failed or hung sample writes
  * nothing, so readers fall back to the fixed total after STALE_MS. Turning the switch off removes both files at once.
@@ -92,7 +93,7 @@ export class HeavyCapacityPublisher {
 
 	start(): void {
 		if (this.stopTimer) return;
-		if (this.deps.platform !== "darwin") {
+		if (this.deps.platform !== "darwin" && !isWindows(this.deps.platform)) {
 			this.deps.log(`heavy slots: no capacity publisher on ${this.deps.platform}; heavy commands keep the fixed total`);
 			return;
 		}

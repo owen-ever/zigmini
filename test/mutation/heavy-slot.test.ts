@@ -17,8 +17,6 @@ const RULES: GuardSpec = { ...SPEC, guards: ["RULE_GUARDS"] };
 
 // Bug 520 replaced the four race-only `force: true` removals with discard(), whose final removal has no force flag.
 const EQUIVALENT: Record<string, string> = {
-	"src/heavy-slot.ts#boolean-flip#1#const child = Bun.spawn([...command], { env, stdin: \"inherit\", stdout: \"inherit\", stderr: \"inherit\", detached: true, windowsHide: true });":
-		"windowsHide only keeps a console window from showing on Windows; the program that runs, its output and its exit code are the same, and a Mac ignores the option (test/unit/windows-hide.test.ts requires it at every site)",
 	"src/heavy-slot.ts#boolean-flip#0#const top = Bun.spawnSync([\"git\", \"-C\", cwd, \"rev-parse\", \"--show-toplevel\"], { stdout: \"pipe\", stderr: \"ignore\", windowsHide: true });":
 		"windowsHide only keeps a console window from showing on Windows; the program that runs, its output and its exit code are the same, and a Mac ignores the option (test/unit/windows-hide.test.ts requires it at every site)",
 	// Work 63902443 (bug 607 sweep).

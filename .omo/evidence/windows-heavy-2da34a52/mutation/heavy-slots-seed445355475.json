@@ -1,0 +1,29 @@
+{
+  "seed": 445355475,
+  "ms": 253,
+  "results": [
+    {
+      "id": "src/heavy-slots.ts#negation-removal#0#if (!Number.isSafeInteger(pid) || !alive(pid, path)) continue;",
+      "file": "src/heavy-slots.ts",
+      "line": 381,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!Number.isSafeInteger(pid) || !alive(pid, path)) continue;",
+      "after": "\t\t\tif (Number.isSafeInteger(pid) || !alive(pid, path)) continue;",
+      "killedBy": "reads wait records in time and PID order and falls back for legacy exclusive waiters: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/heavy-slots.ts#negation-removal#1#if (!Number.isSafeInteger(pid) || !alive(pid, path)) continue;",
+      "file": "src/heavy-slots.ts",
+      "line": 381,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!Number.isSafeInteger(pid) || !alive(pid, path)) continue;",
+      "after": "\t\t\tif (!Number.isSafeInteger(pid) || alive(pid, path)) continue;",
+      "killedBy": "reads wait records in time and PID order and falls back for legacy exclusive waiters: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    }
+  ],
+  "survivors": []
+}

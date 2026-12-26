@@ -2,6 +2,7 @@ import { statfsSync } from "node:fs";
 import * as nodeOs from "node:os";
 import { CRITICAL_PRESSURE, GIB, MIN_AVAILABLE_BYTES, NORMAL_PRESSURE, type ResourceSample } from "./overlap-policy.ts";
 import { isWindows } from "./platform.ts";
+import { availableMemory, type WindowsKernel, windowsKernel } from "./windows-kernel.ts";
 import { powershellCommand } from "./windows-process.ts";
 
 export interface ProcessRss {
@@ -96,9 +97,39 @@ export interface HostSample {
 const SYSCTL = "/usr/sbin/sysctl";
 const VM_STAT = "/usr/bin/vm_stat";
 
+type HostMemory = Pick<HostSample, "memBytes" | "pressureLevel" | "availableBytes" | "swapUsedBytes">;
+
+/** The Mac kernel's number for warning pressure, between NORMAL_PRESSURE and CRITICAL_PRESSURE. */
+const WARNING_PRESSURE = 2;
+
+/** Windows has no pressure level of its own, so the limits that count on every computer for its available memory give one. */
+function windowsPressure(availableBytes: number): number {
+	return availableBytes < GIB ? CRITICAL_PRESSURE : availableBytes < MIN_AVAILABLE_BYTES ? WARNING_PRESSURE : NORMAL_PRESSURE;
+}
+
+/** Asked of the kernel, not of PowerShell: the gateway reads this every few seconds as long as the switch is on. */
+function windowsMemory(kernel: WindowsKernel): HostMemory {
+	const memory = kernel.memory();
+	const availableBytes = availableMemory(memory);
+	return { memBytes: memory.totalBytes, pressureLevel: windowsPressure(availableBytes), availableBytes, swapUsedBytes: kernel.pageFileBytes() };
+}
+
+async function macMemory(run: ResourceCommand): Promise<HostMemory> {
+	const [memory, pressure, vm, swap] = await Promise.all([
+		run([SYSCTL, "-n", "hw.memsize"]),
+		run([SYSCTL, "-n", "kern.memorystatus_vm_pressure_level"]),
+		run([VM_STAT]),
+		run([SYSCTL, "vm.swapusage"]),
+	]);
+	return {
+		memBytes: parseSysctlNumber(memory), pressureLevel: parseSysctlNumber(pressure),
+		availableBytes: parseAvailableBytes(vm), swapUsedBytes: parseSwapUsedBytes(swap),
+	};
+}
+
 /**
- * Read-only macOS probes for the heavy-slot cap. Absolute binaries keep the sample independent of the launchd PATH.
- * Memory is available bytes (free+inactive+speculative+purgeable), never os.freemem(), which counts free pages only.
+ * Read-only probes for the heavy-slot cap. On a Mac absolute binaries keep the sample independent of the launchd PATH, and
+ * memory is available bytes (free+inactive+speculative+purgeable), never os.freemem(), which counts free pages only.
  * diskFreeBytes covers the runtime-home volume and uses bavail, which leaves out APFS purgeable space (conservative).
  * Any failing probe rejects.
  */
@@ -107,13 +138,10 @@ export async function sampleHost(
 	run: ResourceCommand = runResourceCommand,
 	os: { availableParallelism(): number; cpus(): readonly Pick<nodeOs.CpuInfo, "times">[] } = nodeOs,
 	statfs: (path: string) => { bavail: number; bsize: number } = statfsSync,
+	platform: string = process.platform,
+	kernel: () => WindowsKernel = windowsKernel,
 ): Promise<HostSample> {
-	const [memory, pressure, vm, swap] = await Promise.all([
-		run([SYSCTL, "-n", "hw.memsize"]),
-		run([SYSCTL, "-n", "kern.memorystatus_vm_pressure_level"]),
-		run([VM_STAT]),
-		run([SYSCTL, "vm.swapusage"]),
-	]);
+	const memory = isWindows(platform) ? windowsMemory(kernel()) : await macMemory(run);
 	const times = os.cpus().map((core) => core.times);
 	const disk = statfs(home);
 	return {
@@ -122,16 +150,11 @@ export async function sampleHost(
 			idleMs: times.reduce((sum, core) => sum + core.idle, 0),
 			totalMs: times.reduce((sum, core) => sum + core.user + core.nice + core.sys + core.idle + core.irq, 0),
 		},
-		memBytes: parseSysctlNumber(memory),
-		pressureLevel: parseSysctlNumber(pressure),
-		availableBytes: parseAvailableBytes(vm),
-		swapUsedBytes: parseSwapUsedBytes(swap),
+		...memory,
 		diskFreeBytes: disk.bavail * disk.bsize,
 	};
 }
 
-/** The Mac kernel's number for warning pressure, between NORMAL_PRESSURE and CRITICAL_PRESSURE. */
-const WARNING_PRESSURE = 2;
 /** The first PowerShell call after a start also compiles PARENTS_SOURCE, so it gets longer than a Mac command. */
 export const WINDOWS_PROBE_LIMIT_MS = 30_000;
 
@@ -178,10 +201,10 @@ async function sampleWindows(activePid: number, newPid: number | null, run: Reso
 	const output = await run(powershellCommand(WINDOWS_PROBE), WINDOWS_PROBE_LIMIT_MS);
 	const processes = [...output.matchAll(/^p (\d+) (\d+) (\d+)\r?$/gm)].map((row): ProcessRss => ({ pid: Number(row[1]), ppid: Number(row[2]), rssBytes: Number(row[3]) }));
 	if (processes.length === 0) throw new ResourceParseError("windows_processes");
-	// Unlike on a Mac, freemem() counts the memory Windows can give out at once. Windows has no pressure level of its own.
+	// Unlike on a Mac, freemem() counts the memory Windows can give out at once.
 	const availableBytes = os.freemem();
 	return {
-		pressureLevel: availableBytes < GIB ? CRITICAL_PRESSURE : availableBytes < MIN_AVAILABLE_BYTES ? WARNING_PRESSURE : NORMAL_PRESSURE,
+		pressureLevel: windowsPressure(availableBytes),
 		memBytes: os.totalmem(),
 		availableBytes,
 		swapUsedBytes: Number(/^s (\d+)\r?$/m.exec(output)?.[1] ?? 0) * 1024 ** 2,

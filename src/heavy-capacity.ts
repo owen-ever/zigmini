@@ -1,10 +1,11 @@
-import { readFileSync, renameSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Kind } from "./heavy-slots.ts";
 import { CRITICAL_PRESSURE, GIB, MAX_SWAP_GROWTH_BYTES, MIN_AVAILABLE_BYTES, NORMAL_PRESSURE } from "./runtime/overlap-policy.ts";
+import { replaceFile } from "./runtime/replace-file.ts";
 
 /**
- * Improvement 514: how many heavy commands may run at once on this Mac. The gateway samples the Mac, keeps the state of
+ * Improvement 514: how many heavy commands may run at once on this computer. The gateway samples it, keeps the state of
  * step() and publishes the total in `heavy-slots/.capacity.json`; every command that takes a slot reads that file, so all
  * of them use one total whatever branch they run from (bug 505). Without a fresh file a reader uses DEFAULT_TOTAL. A
  * lower total only holds new starts; it never stops a running command.
@@ -35,7 +36,7 @@ export const HEAVY_RULES = 1;
 
 export const CAPACITY_FILE = ".capacity.json";
 
-/** The CPU time of all cores since the Mac started. */
+/** The CPU time of all cores since the computer started. */
 export interface CpuTimes {
 	readonly idleMs: number;
 	readonly totalMs: number;
@@ -65,7 +66,7 @@ export interface CapacityState {
 export type CapacityReason = "normal" | "disk_blocked" | "disk_low" | "memory_critical" | "memory_pressure" | "memory_low" | "cpu_busy" | "swap_growth";
 type Level = "blocked" | "single" | "bad" | "hold" | "good";
 
-/** The most slots this Mac's cores and memory allow. */
+/** The most slots the cores and the memory of this computer allow. */
 export function ceiling(sample: CapacitySample): number {
 	const fit = Math.min(Math.floor(sample.logicalCores / CORES_PER_SLOT), Math.floor(sample.memBytes / (GIB_PER_SLOT * GIB)));
 	return Math.max(MIN_TOTAL, Math.min(MAX_TOTAL, fit));
@@ -176,7 +177,7 @@ export function capacityFile({ state, reason, busy }: CapacityStep, sample: Capa
 export function writeCapacity(dir: string, file: CapacityFile): void {
 	const temp = join(dir, ".capacity.tmp");
 	writeFileSync(temp, JSON.stringify(file));
-	renameSync(temp, join(dir, CAPACITY_FILE));
+	replaceFile(temp, join(dir, CAPACITY_FILE));
 }
 
 export interface Capacity {

@@ -484,7 +484,7 @@ export function systemDoctorDeps(base: LaunchdDeps, ctx: LaunchdContext, kind: I
 			}
 		},
 		access: () => phoneAccessItem(ctx.paths.home, ctx.env),
-		// The heavy command queue does not run on Windows.
+		heavySlots: () => heavySlotsItem(heavySlotsDir(ctx.env), Date.now()),
 		...isWindows(platform) ? { windowsChecks: {
 			gitBash: () => findGitBash(ctx.env, existsSync) ?? null,
 			firewall: systemFirewallDeps(ctx.paths.run, platform),
@@ -494,7 +494,7 @@ export function systemDoctorDeps(base: LaunchdDeps, ctx: LaunchdContext, kind: I
 				const registry = control === null ? null : readSlots(control);
 				return control === null || !registry ? null : (await control.generation(activeRecord(registry), "status"))?.omo ?? null;
 			},
-		} } : { heavySlots: () => heavySlotsItem(heavySlotsDir(ctx.env), Date.now()) },
+		} } : {},
 		...kind === "npm" ? {
 			installList: () => readInstallList(ctx.packageRoot),
 			repairInstallList: (list: InstallList) => repairInstallList(ctx.packageRoot, list, { bunPath: ctx.bunPath,

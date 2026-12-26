@@ -1,0 +1,31 @@
+{
+  "target": "windows-unsupported",
+  "seed": 1541841340,
+  "count": 12,
+  "results": [
+    {
+      "id": "src/cli/messages.ts#heavy-not-in-windows-help#0#const LEFT_OUT_ON_WINDOWS = /^ {2}(?:migrate|migrate-run) .*\\n(?: {30}.*\\n)*/gm;",
+      "file": "src/cli/messages.ts",
+      "line": 223,
+      "operator": "heavy-not-in-windows-help",
+      "before": "const LEFT_OUT_ON_WINDOWS = /^ {2}(?:migrate|migrate-run) .*\\n(?: {30}.*\\n)*/gm;",
+      "after": "const LEFT_OUT_ON_WINDOWS = /^ {2}(?:heavy|migrate|migrate-run) .*\\n(?: {30}.*\\n)*/gm;",
+      "killedBy": "windows-cli-keeps-version-and-help: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 266
+    },
+    {
+      "id": "src/cli/main.ts#heavy-refused-on-windows#0#[\"migrate\", \"migrate\"], [\"migrate-run\", \"migrate\"],",
+      "file": "src/cli/main.ts",
+      "line": 56,
+      "operator": "heavy-refused-on-windows",
+      "before": "\t[\"migrate\", \"migrate\"], [\"migrate-run\", \"migrate\"],",
+      "after": "\t[\"migrate\", \"migrate\"], [\"heavy\", \"migrate\"], [\"migrate-run\", \"migrate\"],",
+      "killedBy": "a-command-that-runs-here-goes-on-with-its-arguments-and-no-refusal: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 201
+    }
+  ],
+  "survivors": [],
+  "excluded": {}
+}

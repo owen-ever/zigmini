@@ -1396,6 +1396,32 @@ const GAPS_C: readonly Guard<Modules>[] = [
 			ok("error" in parsed && parsed.error.startsWith("cancel takes one pid") && parsed.error.includes("Usage:"), JSON.stringify(parsed));
 		}
 	} },
+	{ name: "700: a run lets go of what the command left when it ends by itself, and only stops the tree at its limit", run: ({ hs }) => withDir(async (dir) => {
+		const run = async (script: string, how: { readonly limitMs?: number; readonly outer?: string; readonly slots?: string } = {}) => {
+			const seen: string[] = [];
+			const tree = { detached: false, release: () => { seen.push("release"); }, stop: async (pid: number) => {
+				seen.push("stop");
+				process.kill(pid, "SIGKILL");
+			} };
+			const status = await hs.runHeavy("test", [process.execPath, "-e", script], { env: { PATH: process.env.PATH, ZGW_HEAVY_SLOT: how.outer, ZGW_HEAVY_SLOTS: how.slots }, dir: join(dir, "slots"), cwd: dir,
+				limitMs: how.limitMs ?? 60_000, reader: null, notice: () => {}, tree: () => tree });
+			return [status, ...seen];
+		};
+		deepStrictEqual(await run("process.exit(3)"), [3, "release"]);
+		deepStrictEqual(await run("process.exit(4)", { outer: "test" }), [4, "release"]);
+		deepStrictEqual(await run("process.exit(5)", { slots: "off" }), [5, "release"]);
+		deepStrictEqual(await run("setInterval(() => {}, 1000)", { limitMs: 300 }), [124, "stop"]);
+	}) },
+	{ name: "700: reap asks with the file a process wrote, so what a stranger's pid seems to hold is removed", run: ({ hs }) => withDir((dir) => {
+		for (const name of ["total-1", "test-1", ".claim-test-2-40", ".reap-total-1"]) held(dir, name, 40);
+		// Another runner cleans up test-1 at this moment.
+		held(dir, "total-2", 41);
+		held(dir, ".reap-test-1", 41);
+		for (const pid of [40, 41]) for (const name of [`.wait-${pid}.json`, `.wait-${pid}.order.json`, `.cancel-${pid}`, `.end-1-${pid}.tmp`]) writeFileSync(join(dir, name), "{}");
+		// Pid 40 runs, but the process that has it now wrote none of these files. A cancel file is the canceller's, so it stays.
+		deepStrictEqual(hs.reap(dir, (pid, file) => pid === 41 || file === undefined), [40]);
+		deepStrictEqual(readdirSync(dir).sort(), [".cancel-40", ".cancel-41", ".end-1-41.tmp", ".reap-test-1", ".wait-41.json", ".wait-41.order.json", "test-1", "total-2"]);
+	}) },
 	{ name: "514: a test/mutation that is a file means no mutation tests", run: ({ hs }) => withDir((dir) => {
 		strictEqual(hs.projectUsesMutation(project(dir, "file", ["test/mutation"])), false);
 	}) },

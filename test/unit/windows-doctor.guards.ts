@@ -1,5 +1,5 @@
 import { deepStrictEqual, ok, rejects, strictEqual } from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as Doctor from "../../src/cli/doctor.ts";
@@ -90,6 +90,25 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			ok(!/launchd|launchctl|plist|Mac|맥/.test(JSON.stringify(report)), JSON.stringify(report));
 			deepStrictEqual(w.requests, []);
 			await rejects(m.doctor.collect({ ...doctorDeps(w), windowsChecks: undefined }, w.ctx, "win32"), /windows_dependencies_missing/);
+		},
+	},
+	{
+		name: "the-heavy-slots-item-is-on-the-pc-as-on-a-mac-beside-the-checks-of-windows",
+		run: async (m) => {
+			const home = mkdtempSync(join(tmpdir(), "zgw-win-doctor-"));
+			try {
+				mkdirSync(join(home, "heavy-slots"));
+				writeFileSync(join(home, "heavy-slots", ".switch"), "on\n");
+				const w = await installed(m);
+				const system = (platform: string) => m.doctor.systemDoctorDeps(w.deps, { ...w.ctx, env: { ...w.ctx.env, ZIGMINI_HOME: home } }, "checkout", platform);
+				const [pc, mac] = [system("win32"), system("darwin")];
+				const report = await collect(m, w, { doctor: { heavySlots: pc.heavySlots! } });
+				deepStrictEqual(find(report, "heavy-slots"), { id: "heavy-slots", label: "헤비슬롯", status: "warn", detail: "기본값 2 사용 (사용 중 0/2)" });
+				deepStrictEqual(mac.heavySlots!(), find(report, "heavy-slots"));
+				deepStrictEqual([typeof pc.windowsChecks, mac.windowsChecks, report.ok], ["object", undefined, true]);
+			} finally {
+				rmSync(home, { recursive: true, force: true });
+			}
 		},
 	},
 	{
@@ -419,6 +438,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "src/cli/doctor.ts", anchor: "heavySlots: () => heavySlotsItem(", lines: 2 },
 	{ file: "src/cli/doctor-windows.ts", anchor: "async function serviceItems(" },
 	{ file: "src/cli/doctor-windows.ts", anchor: "async function accountItems(" },
 	{ file: "src/cli/doctor-windows.ts", anchor: "function phonePortsOf(" },
