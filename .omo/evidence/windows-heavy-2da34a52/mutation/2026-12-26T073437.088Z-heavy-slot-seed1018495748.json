@@ -1,0 +1,61 @@
+{
+  "target": "improvement 40 src/heavy-slot.ts",
+  "seed": 1018495748,
+  "count": 2000,
+  "candidates": 483,
+  "excluded": {
+    "src/heavy-slot.ts#boolean-flip#0#const top = Bun.spawnSync([\"git\", \"-C\", cwd, \"rev-parse\", \"--show-toplevel\"], { stdout: \"pipe\", stderr: \"ignore\", windowsHide: true });": "windowsHide only keeps a console window from showing on Windows; the program that runs, its output and its exit code are the same, and a Mac ignores the option (test/unit/windows-hide.test.ts requires it at every site)",
+    "src/heavy-slot.ts#statement-deletion#0#return false;#copy2": "isLeftover's catch: without it the function returns undefined, and both callers in reap() use the result only as a condition (`!isLeftover(...)` and `owner !== null || isLeftover(...)`), where undefined acts as false",
+    "src/heavy-slot.ts#number-shift#0#const outcome = await supervise(command, childEnv, limitMs, options.graceMs ?? KILL_GRACE_MS, () => notice(limitLine(kind, limitMs ?? 0, lang)), (bound) => {": "runUnslotted's onLimit callback is called only by supervise's limit timer, which exists only when limitMs !== null, and limitMs is a constant of the run; so `limitMs ?? 0` always takes limitMs and the fallback is only there for the type",
+    "src/heavy-slot.ts#number-shift#0#const first = owners.get(\"total-1\");": "exclusiveHolder: holdsAlone is true only when one pid owns both total-1 and total-2, and then owners.get(\"total-1\") and owners.get(\"total-2\") are that same pid; for every other owner map (one of them missing, or two different owners) both lookups lead to false. The map is built by liveOwners, so no content of the shared folder can make the two lookups differ in the result",
+    "src/heavy-slot.ts#boolean-flip#0#let restart = false;": "acquire's first restart value is read by turn() only while freeSince is still null: both are local variables that only the same branch sets (freeSince from turn(), restart right after it), so no file in the shared slot folder can set one without the other, and turn() takes `now` for a null freeSince either way, so true and false give the same claim decision"
+  },
+  "ms": 48569,
+  "results": [
+    {
+      "id": "src/heavy-slot.ts#equality-flip#0#if (!stopped && child.exitCode !== 0) await tree.settled();",
+      "file": "src/heavy-slot.ts",
+      "line": 1252,
+      "operator": "equality-flip",
+      "before": "\tif (!stopped && child.exitCode !== 0) await tree.settled();",
+      "after": "\tif (!stopped && child.exitCode === 0) await tree.settled();",
+      "killedBy": "700: a run lets go of what the command left when it ends by itself, and only stops the tree at its limit: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 7621
+    },
+    {
+      "id": "src/heavy-slot.ts#logical-flip#0#if (!stopped && child.exitCode !== 0) await tree.settled();",
+      "file": "src/heavy-slot.ts",
+      "line": 1252,
+      "operator": "logical-flip",
+      "before": "\tif (!stopped && child.exitCode !== 0) await tree.settled();",
+      "after": "\tif (!stopped || child.exitCode !== 0) await tree.settled();",
+      "killedBy": "700: a run lets go of what the command left when it ends by itself, and only stops the tree at its limit: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 7526
+    },
+    {
+      "id": "src/heavy-slot.ts#negation-removal#0#if (!stopped && child.exitCode !== 0) await tree.settled();",
+      "file": "src/heavy-slot.ts",
+      "line": 1252,
+      "operator": "negation-removal",
+      "before": "\tif (!stopped && child.exitCode !== 0) await tree.settled();",
+      "after": "\tif (stopped && child.exitCode !== 0) await tree.settled();",
+      "killedBy": "700: a run lets go of what the command left when it ends by itself, and only stops the tree at its limit: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 7559
+    },
+    {
+      "id": "src/heavy-slot.ts#number-shift#0#if (!stopped && child.exitCode !== 0) await tree.settled();",
+      "file": "src/heavy-slot.ts",
+      "line": 1252,
+      "operator": "number-shift",
+      "before": "\tif (!stopped && child.exitCode !== 0) await tree.settled();",
+      "after": "\tif (!stopped && child.exitCode !== 1) await tree.settled();",
+      "killedBy": "700: a run lets go of what the command left when it ends by itself, and only stops the tree at its limit: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 7562
+    }
+  ],
+  "survivors": []
+}

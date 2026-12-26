@@ -1192,11 +1192,19 @@ export interface CommandTree {
 	/** The command leads a process group of its own. */
 	readonly detached: boolean;
 	stop(pid: number, graceMs: number): Promise<void>;
+	/** Resolves when a stop that ended the command as well has also reached this process. */
+	settled(): Promise<void>;
 	/** The command ended by itself: what it left running goes on. */
 	release(): void;
 }
 
-const GROUP: CommandTree = { detached: true, stop: (pid, graceMs) => stopGroup(pid, graceMs), release: () => {} };
+const GROUP: CommandTree = { detached: true, stop: (pid, graceMs) => stopGroup(pid, graceMs), settled: async () => {}, release: () => {} };
+
+/**
+ * Windows tells every program of a console that it was interrupted or closed, the command and this process alike, within
+ * milliseconds and in no fixed order. That is how an agent's command is killed there and how `zigmini stop` ends it.
+ */
+const CONSOLE_STOP_MS = 500;
 
 /**
  * On Windows this process joins the job of its command, so it must do that before it starts any program. Bun keeps its children in a
@@ -1207,7 +1215,7 @@ const GROUP: CommandTree = { detached: true, stop: (pid, graceMs) => stopGroup(p
 export function commandTree(platform: string = process.platform, kernel: () => Pick<WindowsKernel, "job"> = windowsKernel): CommandTree {
 	if (!isWindows(platform)) return GROUP;
 	const job = kernel().job();
-	return { detached: false, stop: () => endJob(job), release: () => job.release() };
+	return { detached: false, stop: () => endJob(job), settled: () => Bun.sleep(CONSOLE_STOP_MS), release: () => job.release() };
 }
 
 /**
@@ -1240,6 +1248,8 @@ async function supervise(command: readonly string[], env: Env, limitMs: number |
 		clearTimeout(timer);
 		clearInterval(sampler);
 	}
+	// A command that was interrupted does not succeed, so a successful one is never held up.
+	if (!stopped && child.exitCode !== 0) await tree.settled();
 	const last = child.resourceUsage();
 	const use = meter === null || last === undefined ? null : meter.end(Date.now(), { maxRss: last.maxRSS, cpuMs: Number(last.cpuTime.total) / 1_000 });
 	await stopping;

@@ -103,6 +103,23 @@ onWindows("the time limit ends the whole tree with status 124", async () => {
 	expect([await run.exited, running(pidsOf(file))]).toEqual([124, []]);
 }, LIMIT_MS);
 
+onWindows("a closed console ends the whole tree, although the command may hear of it first", async () => {
+	const { home, folder } = newHome();
+	const file = join(home, "pids");
+	const ran = Promise.withResolvers<void>();
+	let text = "";
+	const terminal = new Bun.Terminal({ cols: 200, rows: 30, data: (_terminal, data) => {
+		text += new TextDecoder().decode(data);
+		if (text.includes("ready")) ran.resolve();
+	} });
+	const run = Bun.spawn([process.execPath, CLI, "heavy", "test", "--", process.execPath, TREE, "root", file],
+		{ cwd: home, env: { ...process.env, ZIGMINI_HOME: home, CI: undefined, ZGW_HEAVY_SLOT: undefined, ZGW_HEAVY_SLOTS: undefined }, terminal, windowsHide: true });
+	await ran.promise;
+	terminal.close();
+	expect([await run.exited, running(pidsOf(file))]).toEqual([129, []]);
+	expect(slots.readHeavySlots(folder).ended.map(({ signal }) => signal)).toEqual(["SIGHUP"]);
+}, LIMIT_MS);
+
 onWindows("a killed runner takes its command with it, and the next command gets its slot", async () => {
 	const { home, folder } = newHome();
 	const file = join(home, "pids");

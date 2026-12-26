@@ -1397,19 +1397,29 @@ const GAPS_C: readonly Guard<Modules>[] = [
 		}
 	} },
 	{ name: "700: a run lets go of what the command left when it ends by itself, and only stops the tree at its limit", run: ({ hs }) => withDir(async (dir) => {
-		const run = async (script: string, how: { readonly limitMs?: number; readonly outer?: string; readonly slots?: string } = {}) => {
+		const run = async (script: string, how: { readonly limitMs?: number; readonly outer?: string; readonly slots?: string; readonly late?: "SIGINT" } = {}) => {
 			const seen: string[] = [];
+			let signal: (name: "SIGINT") => void = () => {};
 			const tree = { detached: false, release: () => { seen.push("release"); }, stop: async (pid: number) => {
 				seen.push("stop");
-				process.kill(pid, "SIGKILL");
+				if (how.late === undefined) process.kill(pid, "SIGKILL");
+			}, settled: async () => {
+				seen.push("settled");
+				if (how.late !== undefined) signal(how.late);
 			} };
 			const status = await hs.runHeavy("test", [process.execPath, "-e", script], { env: { PATH: process.env.PATH, ZGW_HEAVY_SLOT: how.outer, ZGW_HEAVY_SLOTS: how.slots }, dir: join(dir, "slots"), cwd: dir,
-				limitMs: how.limitMs ?? 60_000, reader: null, notice: () => {}, tree: () => tree });
+				limitMs: how.limitMs ?? 60_000, reader: null, notice: () => {}, tree: () => tree, signals: (stop) => {
+					signal = stop;
+					return () => {};
+				} });
 			return [status, ...seen];
 		};
-		deepStrictEqual(await run("process.exit(3)"), [3, "release"]);
+		deepStrictEqual(await run("process.exit(0)"), [0, "release"]);
+		deepStrictEqual(await run("process.exit(3)"), [3, "settled", "release"]);
+		// The console of an agent's command was closed: the command heard of it first, and what it left must end too.
+		deepStrictEqual(await run("process.exit(3)", { late: "SIGINT" }), [130, "settled", "stop"]);
 		deepStrictEqual(await run("process.exit(4)", { outer: "test" }), [4, "release"]);
-		deepStrictEqual(await run("process.exit(5)", { slots: "off" }), [5, "release"]);
+		deepStrictEqual(await run("process.exit(5)", { slots: "off" }), [5, "settled", "release"]);
 		deepStrictEqual(await run("setInterval(() => {}, 1000)", { limitMs: 300 }), [124, "stop"]);
 	}) },
 	{ name: "700: reap asks with the file a process wrote, so what a stranger's pid seems to hold is removed", run: ({ hs }) => withDir((dir) => {
