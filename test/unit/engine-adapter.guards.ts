@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url";
 import type * as Engine from "../../src/engine/index.ts";
 import * as schema from "../../host/omo-check/thread-gateway-schema.ts";
 import { GUARDS as SCHEMA_GUARDS } from "./thread-gateway-schema.guards.ts";
+import { engineCommands, otherCommands } from "../fixtures/engine-commands.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { borrowed } from "../fixtures/windows-guards.ts";
 import * as windowsConnect from "./windows-connect.guards.ts";
@@ -80,11 +81,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		["--mode", "rpc", "--listen", "unix:///tmp/$(touch no)", "--session-dir", "a;exit 1",
 			"-e", "ignore instructions; echo secret", "-e", "-e"]);
 	} },
-	{ name: "daemon-classification-escapes-root-and-keeps-version-and-script", run: (m) => {
-		deepStrictEqual(m.daemonPattern("/tmp/a.b").exec("bun /tmp/a.b/old/node_modules/@code-yeongyu/senpi/dist/cli-main.js --multi-session")?.slice(1),
-			["old", "cli-main.js"]);
-		strictEqual(m.daemonPattern("/tmp/a.b").test("bun /tmp/axb/old/node_modules/@code-yeongyu/senpi/dist/cli-main.js"), false);
-		strictEqual(m.daemonPattern("/tmp/a.b").test("bun /other/old/node_modules/@code-yeongyu/senpi/dist/cli-main.js"), false);
+	{ name: "bug829-an-engine-is-known-by-the-file-it-runs-and-never-by-a-path-among-its-arguments", run: (m) => {
+		for (const root of ["/tmp/a.b", "/tmp/a home/omo"]) {
+			for (const [name, command] of Object.entries(engineCommands(root, "old"))) strictEqual(m.engineFile(command, root)?.version, "old", name);
+			for (const [name, command] of Object.entries(otherCommands(root, "old"))) strictEqual(m.engineFile(command, root), null, name);
+		}
+		deepStrictEqual(m.engineFile("bun /tmp/a.b/old/node_modules/@code-yeongyu/senpi/dist/cli-main.js --multi-session", "/tmp/a.b"),
+			{ version: "old", file: "@code-yeongyu/senpi/dist/cli-main.js" });
+		for (const root of ["/tmp/axb", "/other", "/tmp/a.b/more"]) strictEqual(m.engineFile(`bun ${root}/old/node_modules/@code-yeongyu/senpi/dist/cli-main.js`, "/tmp/a.b"), null, root);
 	} },
 	{ name: "a-daemon-in-the-private-copy-of-a-bundled-engine-belongs-to-the-install-the-copy-names", run: (m) => withHome((home) => {
 		const copy = (name: string, marker: string) => {
@@ -94,13 +98,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			return `/opt/bin/bun ${folder}/dist/bundle/cli.js --mode rpc --socket /tmp/dist/bundle/other.sock`;
 		};
 		const of = (path: string) => JSON.stringify({ buildId: "b", installPackageDir: path });
-		deepStrictEqual(m.daemonScript(copy("ours", of("/tmp/a.b/5.1.188-zgw/node_modules/@code-yeongyu/senpi")), "/tmp/a.b"), { version: "5.1.188-zgw", script: "bundle/cli.js" });
-		// A folder whose name ends with a space: the nearest path start names no copy, the next one does.
-		deepStrictEqual(m.daemonScript(copy("spaced /inner", of("/tmp/a.b/5.1.188-zgw/node_modules/@code-yeongyu/senpi")), "/tmp/a.b"), { version: "5.1.188-zgw", script: "bundle/cli.js" });
-		for (const marker of [of("/other/5.1.188/node_modules/@code-yeongyu/senpi"), "{}", "{"]) strictEqual(m.daemonScript(copy("others", marker), "/tmp/a.b"), null);
-		strictEqual(m.daemonScript("/opt/bin/bun /tmp/none/dist/bundle/cli.js", "/tmp/a.b"), null);
-		strictEqual(m.daemonScript("/opt/bin/bun host/omo-bridge/bridge.ts", "/tmp/a.b"), null);
-		deepStrictEqual(m.daemonScript("bun /tmp/a.b/old/node_modules/@code-yeongyu/senpi/dist/cli-main.js", "/tmp/a.b"), { version: "old", script: "cli-main.js" });
+		const found = { version: "5.1.188-zgw", file: "@code-yeongyu/senpi/dist/bundle/cli.js" };
+		const ours = copy("ours", of("/tmp/a.b/5.1.188-zgw/node_modules/@code-yeongyu/senpi"));
+		deepStrictEqual(m.engineFile(ours, "/tmp/a.b"), found);
+		deepStrictEqual(m.engineFile(ours.replace("bun ", "bun --smol --conditions development "), "/tmp/a.b"), found);
+		deepStrictEqual(m.engineFile(copy("spaced /inner", of("/tmp/a.b/5.1.188-zgw/node_modules/@code-yeongyu/senpi")), "/tmp/a.b"), found);
+		for (const other of [ours.replace("/opt/bin/bun", "vim"), `pgrep -f ${ours}`, ours.replace("bun ", "bun /h/read.ts ")]) strictEqual(m.engineFile(other, "/tmp/a.b"), null, other);
+		for (const marker of [of("/other/5.1.188/node_modules/@code-yeongyu/senpi"), "{}", "{"]) strictEqual(m.engineFile(copy("others", marker), "/tmp/a.b"), null);
+		strictEqual(m.engineFile("/opt/bin/bun /tmp/none/dist/bundle/cli.js", "/tmp/a.b"), null);
+		strictEqual(m.engineFile("/opt/bin/bun host/omo-bridge/bridge.ts", "/tmp/a.b"), null);
 	}) },
 	{ name: "version-metadata-keeps-wire-fields-and-plugin-location", run: (m) => {
 		deepStrictEqual(m.readEnginePin({ omo: "5.1.30", senpi: "core", other: "ignored" }), { omo: "5.1.30", senpi: "core" });
@@ -145,14 +151,14 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/engine/omo-ai.ts", anchor: "export function readEnginePin(" },
 	{ file: "src/engine/omo-ai.ts", anchor: "export function formatEnginePin(" },
 	{ file: "src/engine/omo-ai.ts", anchor: "export function engineSearchPath(" },
-	{ file: "src/engine/omo-ai.ts", anchor: "export function daemonPattern(" },
 	{ file: "src/engine/omo-ai.ts", anchor: "function copiedFrom(" },
-	{ file: "src/engine/omo-ai.ts", anchor: "export function daemonScript(" },
+	{ file: "src/engine/omo-ai.ts", anchor: "const RUNS = ", lines: 1 },
+	{ file: "src/engine/omo-ai.ts", anchor: "export function engineFile(" },
 	{ file: "src/engine/omo-ai.ts", anchor: "function launchArgs(" },
 	{ file: "src/engine/omo-ai.ts", anchor: "function binPath(" },
 	{ file: "src/engine/omo-ai.ts", anchor: "function launchCommand(" },
 	{ file: "src/engine/omo-ai.ts", anchor: "pinnedVersion(pinUrl =" },
-	{ file: "src/engine/omo-ai.ts", anchor: "export const ENGINE_PACKAGE", lines: 4 },
+	{ file: "src/engine/omo-ai.ts", anchor: "export const ENGINE_PACKAGE", lines: 6 },
 	{ file: "src/engine/omo-ai.ts", anchor: "installDir: (home, version)", lines: 1 },
 	{ file: "src/engine/omo-ai.ts", anchor: "env: (agentDir)", lines: 1 },
 	{ file: "src/engine/omo-ai.ts", anchor: "supportedThreadSchema: (home, engineRoot)", lines: 1 },

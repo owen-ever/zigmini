@@ -4,7 +4,7 @@ import { chmodSync, closeSync, existsSync, fsyncSync, mkdirSync, openSync, readd
 import { basename, dirname, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { agentState, bootstrap, KILL_WAIT_MS, type LaunchdContext, type LaunchdDeps, plistPath, registeredElsewhere, slotLabel, STOP_WAIT_MS } from "../cli/launchd.ts";
-import { supportedSchema } from "../engine/thread-schema.ts";
+import { engineFile, supportedSchema } from "../engine/index.ts";
 import { agentDir } from "../model-accounts.ts";
 import { moveFolder } from "../runtime/move-folder.ts";
 import { descendsFrom, openFiles } from "../runtime/open-files.ts";
@@ -518,14 +518,13 @@ export function openedBy(files: readonly string[], run: typeof output = output):
 	return pids.length > 0 || (found.code === 1 && found.err === "") ? pids : null;
 }
 
-/** The processes in `ps -o pid=,command=` output that run from an engine folder below one of `roots`, or from `engine` only. */
+/** The processes in `ps -o pid=,command=` output that run a file of an engine folder below one of `roots`, or of `engine` only. */
 export function engineProcesses(ps: string, roots: readonly string[], engine: string | null): number[] {
 	return ps.split("\n").flatMap((line) => {
 		const match = /^\s*(\d+)\s+(.+)$/.exec(line);
 		if (match === null) return [];
-		const words = match[2]!.split(/\s+/);
-		const ours = roots.some((root) => words.some((word) => word.startsWith(`${engine === null ? root : join(root, engine)}/`) && word.includes("/node_modules/")));
-		return ours ? [Number(match[1])] : [];
+		const found = roots.map((root) => engineFile(match[2]!, root)?.version).find((version) => version !== undefined);
+		return found !== undefined && (engine === null || found === engine) ? [Number(match[1])] : [];
 	});
 }
 
