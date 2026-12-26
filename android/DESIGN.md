@@ -6,9 +6,9 @@ and keep the current look. No redesign.
 
 ## 1. Atmosphere
 
-A dark Discord-style chat with the Mac's web zig: one conversation, a bouncing mascot in the header, pill buttons, and
+A dark Discord-style chat with the Mac's web zig: one conversation, the mascot in the header, pill buttons, and
 cards that sit on a slightly darker surface. Dense but calm; status is shown with small colored chips, never with dialogs.
-The signature is the Zig mascot swaying in the header while the gateway is connected, twice as fast while it works.
+The signature is the Zig mascot in the header. It stands still; the pill beside it says how the connection is.
 
 ## 2. Color (`Zig` object, Theme.kt)
 
@@ -137,7 +137,7 @@ icon button 34dp, memo text field filling the chat area, chat image max width 28
   `account-key-<id>`, `account-key-open-<id>`, `account-key-field`, `account-key-save`, `account-help-<id>`.
 - **CountBadge**: 12sp Bold white on `danger` circle, min 20dp; `99+` cap.
 - **Avatar**: 36dp circle, one-letter label; `ok` for the user, `accent` for zigmini.
-- **BouncingAvatar**: the mascot in its 36dp column, see Motion.
+- **HeadAvatar**: the 30dp mascot in the middle of its 36dp column, see Motion.
 - **Text field**: `OutlinedTextField` with `fieldColors()` (input background, accent focus border, neutral border).
 - **MessageRow**: avatar + name/time/tag line + body; 12x6dp padding.
 - **Unconfirmed text** (`ui/OutboxRows.kt`, bug 717): a sent text the gateway has not confirmed is a user MessageRow after
@@ -335,10 +335,8 @@ Tags: `md-diagram`, `md-diagram-grid`, `md-diagram-node`, `md-diagram-left`,
 `md-diagram-invalid-title`, `md-diagram-invalid-reason`.
 Real emulator light/dark and 1.5 font-scale verification belongs to the parent QA lane.
 
-Only the mascot moves on its own. `BouncingAvatar` sways edge to edge inside its 36dp column (±3dp around the center)
-with an 8dp hop on each half swing; one full sway is `IDLE_CYCLE_MS = 2000` while the gateway socket is open and
-`BUSY_CYCLE_MS = 1000` (half) while a turn is running (`chat.running`). The phase is continuous across idle/busy
-changes, so a speed change never jumps the mascot. Everything else switches state instantly; the only timed feedback is
+Nothing moves on its own outside the exceptions below. The header's mascot stands still, also while the gateway is
+connected and while Zig works (user, 2026-12-26, improvement 826). States switch instantly; the only timed feedback is
 복사됨 reverting after 1.5 s.
 
 Approved exception (user, 2026-10-03): the work status drawing moves for real events only: a packet travels a work link
