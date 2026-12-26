@@ -81,3 +81,16 @@
 - 그림: `app-connected.png`, `app-working.png`, `app-connection-lost.png`.
 - 뮤테이션: 앱의 변이 도구는 컴파일한 계산 함수를 바꿉니다. 멈춘 아바타에는 계산이 남지 않아 맡길 변이가 없습니다. 이 작업의 새 테스트 9개 가운데 8개가 뮤테이션 감시입니다.
 - 폰에는 설치하지 않았습니다.
+
+## 함께 돌린 것
+
+`bun run test:mutation`(커밋 `28c6844d0`, dev `67324c6df`와 비교, 새 시드)은 바뀐 줄로 6개를 골랐고 모두 통과했습니다. 모든 뮤테이션 시험의 기준 줄 4,761곳을 찾았고 빠진 곳은 0입니다.
+
+| 시험 | 시드 | 잡은 변이 |
+| --- | --- | --- |
+| `conn-lost-web` | 1086681818 | 12/12 |
+| `head-avatar-web` | 358191852 | 11/11 |
+| `settings-i18n-web` | 1163772116 | 12/12 |
+| `chat-overflow-web` | 1167958919 | 10/10 |
+
+`agent-collaboration-f3`과 `agent-collaboration-notice`도 통과했습니다. 이 둘은 기록 파일을 남기지 않습니다.

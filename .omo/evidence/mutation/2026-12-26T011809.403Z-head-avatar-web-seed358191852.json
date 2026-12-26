@@ -1,0 +1,132 @@
+{
+  "target": "the engine line without the avatar's motion (web/app.js)",
+  "seed": 358191852,
+  "count": 12,
+  "candidates": 11,
+  "excluded": {},
+  "ms": 1064,
+  "results": [
+    {
+      "id": "web/app.js#equality-flip#0#if (e.conv === state.current) renderOmo();",
+      "file": "web/app.js",
+      "line": 1888,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (e.conv === state.current) renderOmo();",
+      "after": "\t\t\t\tif (e.conv !== state.current) renderOmo();",
+      "killedBy": "A02 the engine line says it is checking from the connection to the gateway's first word on the open conversation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (omoStatus === null) return;",
+      "file": "web/app.js",
+      "line": 2231,
+      "operator": "equality-flip",
+      "before": "\tif (omoStatus === null) return;",
+      "after": "\tif (omoStatus !== null) return;",
+      "killedBy": "A02 the engine line says it is checking from the connection to the gateway's first word on the open conversation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/app.js#equality-flip#0#const ready = omoStatus === \"ready\";",
+      "file": "web/app.js",
+      "line": 2232,
+      "operator": "equality-flip",
+      "before": "\tconst ready = omoStatus === \"ready\";",
+      "after": "\tconst ready = omoStatus !== \"ready\";",
+      "killedBy": "A02 the engine line says it is checking from the connection to the gateway's first word on the open conversation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/app.js#logical-flip#0#const checking = ready && state.ws?.readyState === WebSocket.OPEN && isUnknown(activity, state.current);",
+      "file": "web/app.js",
+      "line": 2233,
+      "operator": "logical-flip",
+      "before": "\tconst checking = ready && state.ws?.readyState === WebSocket.OPEN && isUnknown(activity, state.current);",
+      "after": "\tconst checking = ready || state.ws?.readyState === WebSocket.OPEN && isUnknown(activity, state.current);",
+      "killedBy": "A02 the engine line says it is checking from the connection to the gateway's first word on the open conversation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/app.js#equality-flip#0#els.omo.textContent = t(checking ? \"engine.checking\" : ready ? \"engine.ready\" : omoStatus === \"connecting\" ? \"engine.connecting\" : \"engine.down\");",
+      "file": "web/app.js",
+      "line": 2234,
+      "operator": "equality-flip",
+      "before": "\tels.omo.textContent = t(checking ? \"engine.checking\" : ready ? \"engine.ready\" : omoStatus === \"connecting\" ? \"engine.connecting\" : \"engine.down\");",
+      "after": "\tels.omo.textContent = t(checking ? \"engine.checking\" : ready ? \"engine.ready\" : omoStatus !== \"connecting\" ? \"engine.connecting\" : \"engine.down\");",
+      "killedBy": "A04 the engine line names the engine's own state, and only a ready engine looks well: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/app.js#engine-line-drop#0#renderOmo();#copy3",
+      "file": "web/app.js",
+      "line": 2462,
+      "operator": "engine-line-drop",
+      "before": "\t\trenderOmo();",
+      "after": "",
+      "killedBy": "A03 the engine line stops checking when the connection breaks: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/app.js#engine-line-drop#0#renderOmo();#copy2",
+      "file": "web/app.js",
+      "line": 2426,
+      "operator": "engine-line-drop",
+      "before": "\t\trenderOmo();",
+      "after": "",
+      "killedBy": "A02 the engine line says it is checking from the connection to the gateway's first word on the open conversation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/app.js#equality-flip#0#const checking = ready && state.ws?.readyState === WebSocket.OPEN && isUnknown(activity, state.current);",
+      "file": "web/app.js",
+      "line": 2233,
+      "operator": "equality-flip",
+      "before": "\tconst checking = ready && state.ws?.readyState === WebSocket.OPEN && isUnknown(activity, state.current);",
+      "after": "\tconst checking = ready && state.ws?.readyState !== WebSocket.OPEN && isUnknown(activity, state.current);",
+      "killedBy": "A02 the engine line says it is checking from the connection to the gateway's first word on the open conversation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/app.js#engine-line-drop#0#renderOmo();",
+      "file": "web/app.js",
+      "line": 1711,
+      "operator": "engine-line-drop",
+      "before": "\trenderOmo();",
+      "after": "",
+      "killedBy": "A02 the engine line says it is checking from the connection to the gateway's first word on the open conversation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/app.js#logical-flip#1#const checking = ready && state.ws?.readyState === WebSocket.OPEN && isUnknown(activity, state.current);",
+      "file": "web/app.js",
+      "line": 2233,
+      "operator": "logical-flip",
+      "before": "\tconst checking = ready && state.ws?.readyState === WebSocket.OPEN && isUnknown(activity, state.current);",
+      "after": "\tconst checking = ready && state.ws?.readyState === WebSocket.OPEN || isUnknown(activity, state.current);",
+      "killedBy": "A02 the engine line says it is checking from the connection to the gateway's first word on the open conversation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/app.js#engine-line-drop#0#if (e.conv === state.current) renderOmo();",
+      "file": "web/app.js",
+      "line": 1888,
+      "operator": "engine-line-drop",
+      "before": "\t\t\t\tif (e.conv === state.current) renderOmo();",
+      "after": "",
+      "killedBy": "A02 the engine line says it is checking from the connection to the gateway's first word on the open conversation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    }
+  ],
+  "survivors": []
+}
