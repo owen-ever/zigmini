@@ -8,7 +8,7 @@ for (const guard of GUARDS) test(`bug 756: ${guard.name}`, () => guard.run(modul
 
 test("bug 756: a test process and its children never have the address of the installed gateway", () => {
 	expect(modules.gatewayUrl()).toBe("http://127.0.0.1:9");
-	expect(withoutProductionInstall({ PATH: "/bin", ZGW_PORT: "8700", ZGW_WORK_URL: "http://127.0.0.1:8700" })).toEqual({ PATH: "/bin" });
+	expect(withoutProductionInstall({ PATH: "/bin", ZGW_PORT: "8700", ZGW_WORK_URL: "http://127.0.0.1:8700" })).toEqual({ PATH: "/bin", LANG: "en_US.UTF-8" });
 });
 
 test("bug 756: the gateway of a test engine without one refuses reads and fails the test on a write", async () => {

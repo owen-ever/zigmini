@@ -1,0 +1,6 @@
+#!/bin/zsh
+name=$1; shift
+cd "~/Developer/zigmini-gateway-wt/lane-tests-b4c3e1ea"
+health() { echo "$1 $(date +%H:%M:%S) free_GiB=$(( $(df -k ~ | tail -1 | awk '{print $4}') / 1048576 )) fseventsd_MB=$(( $(ps -axo rss,comm | awk '/fseventsd$/{print $1; exit}') / 1024 ))"; }
+{ echo "$ $*"; health before; "$@" 2>&1; echo "EXIT $?"; health after; } | sed -e "s#$HOME#~#g" -e "s#<scratch>#<scratch>#g" > "~/Developer/zigmini-gateway-wt/lane-tests-b4c3e1ea/.omo/evidence/bugs-837-840-b4c3e1ea/tests/$name.txt"
+echo "RUN_DONE $name $(grep '^EXIT' "~/Developer/zigmini-gateway-wt/lane-tests-b4c3e1ea/.omo/evidence/bugs-837-840-b4c3e1ea/tests/$name.txt")"

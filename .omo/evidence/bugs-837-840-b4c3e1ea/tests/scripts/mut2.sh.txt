@@ -1,0 +1,5 @@
+#!/bin/zsh
+cd "~/Developer/zigmini-gateway-wt/lane-tests-b4c3e1ea"
+bun scripts/mutation-run.ts temp-folders-left; a=$?; echo "### EXIT suite $a"
+bun scripts/mutation-run.ts --list; b=$?; echo "### EXIT list $b"
+exit $((a + b))

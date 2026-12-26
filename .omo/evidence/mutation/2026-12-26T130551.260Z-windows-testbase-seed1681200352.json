@@ -1,0 +1,186 @@
+{
+  "target": "improvement 700 windows test base",
+  "seed": 1681200352,
+  "count": 16,
+  "candidates": 60,
+  "results": [
+    {
+      "id": "scripts/windows-tests.ts#logical-flip#1#if (typeof value !== \"object\" || value === null || Array.isArray(value)) throw new Error(\"windows_list_invalid:not_object\");",
+      "file": "scripts/windows-tests.ts",
+      "line": 32,
+      "operator": "logical-flip",
+      "before": "\tif (typeof value !== \"object\" || value === null || Array.isArray(value)) throw new Error(\"windows_list_invalid:not_object\");",
+      "after": "\tif (typeof value !== \"object\" || value === null && Array.isArray(value)) throw new Error(\"windows_list_invalid:not_object\");",
+      "killedBy": "a list must name files and give every exclusion a reason: []",
+      "verdict": "killed",
+      "ms": 93
+    },
+    {
+      "id": "test/fixtures/owned-temp.ts#statement-deletion#0#return isWindows(platform) ? [tmpdir()] : [tmpdir(), \"/private/tmp\"];",
+      "file": "test/fixtures/owned-temp.ts",
+      "line": 33,
+      "operator": "statement-deletion",
+      "before": "\treturn isWindows(platform) ? [tmpdir()] : [tmpdir(), \"/private/tmp\"];",
+      "after": "",
+      "killedBy": "on Windows the default root is the os temp folder only; on the Mac /private/tmp is one too: The input did not match the regular expression /^Error: owned_temp_outside_temp_roots:/. Input:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "scripts/windows-tests.ts#equality-flip#0#if (typeof value !== \"object\" || value === null || Array.isArray(value)) throw new Error(\"windows_list_invalid:not_object\");",
+      "file": "scripts/windows-tests.ts",
+      "line": 32,
+      "operator": "equality-flip",
+      "before": "\tif (typeof value !== \"object\" || value === null || Array.isArray(value)) throw new Error(\"windows_list_invalid:not_object\");",
+      "after": "\tif (typeof value === \"object\" || value === null || Array.isArray(value)) throw new Error(\"windows_list_invalid:not_object\");",
+      "killedBy": "the list expands patterns, keeps exact files, drops excluded ones and reports a missing exact file: windows_list_invalid:not_object",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "scripts/windows-tests.ts#logical-flip#0#if (typeof value !== \"object\" || value === null || Array.isArray(value)) throw new Error(\"windows_list_invalid:not_object\");",
+      "file": "scripts/windows-tests.ts",
+      "line": 32,
+      "operator": "logical-flip",
+      "before": "\tif (typeof value !== \"object\" || value === null || Array.isArray(value)) throw new Error(\"windows_list_invalid:not_object\");",
+      "after": "\tif (typeof value !== \"object\" && value === null || Array.isArray(value)) throw new Error(\"windows_list_invalid:not_object\");",
+      "killedBy": "a list must name files and give every exclusion a reason: null",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "scripts/windows-tests.ts#negation-removal#0#if (!Array.isArray(exclude)) throw new Error(\"windows_list_invalid:exclude\");",
+      "file": "scripts/windows-tests.ts",
+      "line": 35,
+      "operator": "negation-removal",
+      "before": "\tif (!Array.isArray(exclude)) throw new Error(\"windows_list_invalid:exclude\");",
+      "after": "\tif (Array.isArray(exclude)) throw new Error(\"windows_list_invalid:exclude\");",
+      "killedBy": "the list expands patterns, keeps exact files, drops excluded ones and reports a missing exact file: windows_list_invalid:exclude",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "scripts/windows-tests.ts#equality-flip#0#if (counts.tests === 0) return fail(\"no_tests\");",
+      "file": "scripts/windows-tests.ts",
+      "line": 88,
+      "operator": "equality-flip",
+      "before": "\tif (counts.tests === 0) return fail(\"no_tests\");",
+      "after": "\tif (counts.tests !== 0) return fail(\"no_tests\");",
+      "killedBy": "a file passes only with exit 0, a readable report, tests and no failures; a timeout wins: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "scripts/windows-tests.ts#equality-flip#0#if (counts === null) return fail(\"no_report\");",
+      "file": "scripts/windows-tests.ts",
+      "line": 85,
+      "operator": "equality-flip",
+      "before": "\tif (counts === null) return fail(\"no_report\");",
+      "after": "\tif (counts !== null) return fail(\"no_report\");",
+      "killedBy": "a file passes only with exit 0, a readable report, tests and no failures; a timeout wins: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "scripts/windows-tests.ts#return-change#0#if (tests === undefined || failures === undefined || [tests, failures, errors].some(Number.isNaN)) return null;",
+      "file": "scripts/windows-tests.ts",
+      "line": 73,
+      "operator": "return-change",
+      "before": "\tif (tests === undefined || failures === undefined || [tests, failures, errors].some(Number.isNaN)) return null;",
+      "after": "\tif (tests === undefined || failures === undefined || [tests, failures, errors].some(Number.isNaN)) return \"context_changed\";",
+      "killedBy": "a file passes only with exit 0, a readable report, tests and no failures; a timeout wins: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "scripts/windows-tests.ts#equality-flip#1#if (typeof value !== \"object\" || value === null || Array.isArray(value)) throw new Error(\"windows_list_invalid:not_object\");",
+      "file": "scripts/windows-tests.ts",
+      "line": 32,
+      "operator": "equality-flip",
+      "before": "\tif (typeof value !== \"object\" || value === null || Array.isArray(value)) throw new Error(\"windows_list_invalid:not_object\");",
+      "after": "\tif (typeof value !== \"object\" || value !== null || Array.isArray(value)) throw new Error(\"windows_list_invalid:not_object\");",
+      "killedBy": "the list expands patterns, keeps exact files, drops excluded ones and reports a missing exact file: windows_list_invalid:not_object",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "scripts/windows-tests.ts#negation-removal#0#if (!Array.isArray(files) || files.length === 0 || !files.every((file) => typeof file === \"string\" && file !== \"\")) throw new Error(\"windows_list_invalid:files\");",
+      "file": "scripts/windows-tests.ts",
+      "line": 34,
+      "operator": "negation-removal",
+      "before": "\tif (!Array.isArray(files) || files.length === 0 || !files.every((file) => typeof file === \"string\" && file !== \"\")) throw new Error(\"windows_list_invalid:files\");",
+      "after": "\tif (Array.isArray(files) || files.length === 0 || !files.every((file) => typeof file === \"string\" && file !== \"\")) throw new Error(\"windows_list_invalid:files\");",
+      "killedBy": "the list expands patterns, keeps exact files, drops excluded ones and reports a missing exact file: windows_list_invalid:files",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "scripts/windows-tests.ts#logical-flip#1#if (!Array.isArray(files) || files.length === 0 || !files.every((file) => typeof file === \"string\" && file !== \"\")) throw new Error(\"windows_list_invalid:files\");",
+      "file": "scripts/windows-tests.ts",
+      "line": 34,
+      "operator": "logical-flip",
+      "before": "\tif (!Array.isArray(files) || files.length === 0 || !files.every((file) => typeof file === \"string\" && file !== \"\")) throw new Error(\"windows_list_invalid:files\");",
+      "after": "\tif (!Array.isArray(files) || files.length === 0 && !files.every((file) => typeof file === \"string\" && file !== \"\")) throw new Error(\"windows_list_invalid:files\");",
+      "killedBy": "a list must name files and give every exclusion a reason: Missing expected exception: {\"files\":[]}",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "scripts/windows-tests.ts#equality-flip#0#const counts = report === null ? null : junitCounts(report);",
+      "file": "scripts/windows-tests.ts",
+      "line": 81,
+      "operator": "equality-flip",
+      "before": "\tconst counts = report === null ? null : junitCounts(report);",
+      "after": "\tconst counts = report !== null ? null : junitCounts(report);",
+      "killedBy": "a file passes only with exit 0, a readable report, tests and no failures; a timeout wins: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "scripts/windows-tests.ts#logical-flip#2#if (!Array.isArray(files) || files.length === 0 || !files.every((file) => typeof file === \"string\" && file !== \"\")) throw new Error(\"windows_list_invalid:files\");",
+      "file": "scripts/windows-tests.ts",
+      "line": 34,
+      "operator": "logical-flip",
+      "before": "\tif (!Array.isArray(files) || files.length === 0 || !files.every((file) => typeof file === \"string\" && file !== \"\")) throw new Error(\"windows_list_invalid:files\");",
+      "after": "\tif (!Array.isArray(files) || files.length === 0 || !files.every((file) => typeof file === \"string\" || file !== \"\")) throw new Error(\"windows_list_invalid:files\");",
+      "killedBy": "a list must name files and give every exclusion a reason: Missing expected exception: {\"files\":[1]}",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "scripts/windows-tests.ts#equality-flip#2#if (!Array.isArray(files) || files.length === 0 || !files.every((file) => typeof file === \"string\" && file !== \"\")) throw new Error(\"windows_list_invalid:files\");",
+      "file": "scripts/windows-tests.ts",
+      "line": 34,
+      "operator": "equality-flip",
+      "before": "\tif (!Array.isArray(files) || files.length === 0 || !files.every((file) => typeof file === \"string\" && file !== \"\")) throw new Error(\"windows_list_invalid:files\");",
+      "after": "\tif (!Array.isArray(files) || files.length === 0 || !files.every((file) => typeof file === \"string\" && file === \"\")) throw new Error(\"windows_list_invalid:files\");",
+      "killedBy": "the list expands patterns, keeps exact files, drops excluded ones and reports a missing exact file: windows_list_invalid:files",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "scripts/windows-tests.ts#statement-deletion#0#return { tests, failures, errors };",
+      "file": "scripts/windows-tests.ts",
+      "line": 74,
+      "operator": "statement-deletion",
+      "before": "\treturn { tests, failures, errors };",
+      "after": "",
+      "killedBy": "a file passes only with exit 0, a readable report, tests and no failures; a timeout wins: undefined is not an object (evaluating 'counts.failures')",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "scripts/windows-tests.ts#logical-flip#0#if (!Array.isArray(files) || files.length === 0 || !files.every((file) => typeof file === \"string\" && file !== \"\")) throw new Error(\"windows_list_invalid:files\");",
+      "file": "scripts/windows-tests.ts",
+      "line": 34,
+      "operator": "logical-flip",
+      "before": "\tif (!Array.isArray(files) || files.length === 0 || !files.every((file) => typeof file === \"string\" && file !== \"\")) throw new Error(\"windows_list_invalid:files\");",
+      "after": "\tif (!Array.isArray(files) && files.length === 0 || !files.every((file) => typeof file === \"string\" && file !== \"\")) throw new Error(\"windows_list_invalid:files\");",
+      "killedBy": "a list must name files and give every exclusion a reason: Missing expected exception: {\"files\":[]}",
+      "verdict": "killed",
+      "ms": 83
+    }
+  ],
+  "survivors": [],
+  "excluded": {}
+}

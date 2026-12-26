@@ -1,0 +1,7 @@
+// Holds a free port open, gives it to the command as ZGW_LAN_PORT, and leaves the rest of the session environment alone.
+const held = Bun.serve({ hostname: "0.0.0.0", port: 0, fetch: () => new Response() });
+console.log("HELD_PORT open, 8701=" + (held.port === 8701) + " key_stdin=1 clean_env=no");
+const child = Bun.spawn(process.argv.slice(2), { env: { ...process.env, ZGW_LAN_PORT: String(held.port), SENPI_RPC_INTERNAL_KEY_STDIN: "1" }, stdio: ["ignore", "inherit", "inherit"] });
+const code = await child.exited;
+await held.stop(true);
+process.exit(code);
