@@ -1,0 +1,61 @@
+First run: the hand-over worked, the expectation of the test was wrong for an old engine of 5.1.188.
+
+free KiB 142755108, fseventsd KiB 15360
+$ bun host/heavy-slot.ts run omo-check --clean-env -- env "ZGW_STORE_OLD_ENGINE=<temp>/home/.zigmini/omo/0.0.1-beta" "ZGW_STORE_NEW_ENGINE=<temp>/home/.zigmini/omo/0.0.2-beta" "ZGW_OMO_BIN=<temp>/home/.zigmini/omo/0.0.2-beta/node_modules/.bin/omo" bun test ./test/contract/text-is-no-path.contract.test.ts ./test/contract/engine-handoff-chain.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/text-is-no-path.contract.test.ts:
+(pass) bash runs with quoted Korean text of any length before its first slash [580.45ms]
+(pass) bash runs with 31, 35 and 63 quoted test files [185.44ms]
+(pass) a work report with quoted Korean text reaches its tool [38.24ms]
+(pass) a path in the moved folder is refused with its new location, short and long [130.96ms]
+
+test/contract/engine-handoff-chain.contract.test.ts:
+(pass) two updates in a row: each old engine hands its sessions over and exits [13080.53ms]
+CHAIN_LOG [bridge] omo bridge: using <temp>/home/.zigmini/omo/0.0.1-beta/node_modules/.bin/omo
+[bridge] senpi rpc listening on unix://<tmpdir>/zgw-contract-xEEChn/gateway/run/omo-rpc.sock
+[bridge] omo bridge: ws://127.0.0.1:54414 -> <tmpdir>/zgw-contract-xEEChn/gateway/run/omo-rpc.sock (slot a, agent dir <tmpdir>/zgw-contract-xEEChn/explicit-agent)
+[bridge] agent rules: package=used(~/Developer/zigmini-gateway-wt/lane-engine-b4c3e1ea/assets/agent/gateway-rules.md) install=missing
+[bridge] OmO Native: model profile "daily-normal" (Daily · Normal) has no available model; none of the chain is in this session's model registry (anthropic-subscription/claude-opus-5-6, anthropic-subscription/claude-fable-5-2, kimi-coding/kimi-k3.1-pro); keeping senpi's default model; to use it, sign in to one of these providers in Provider authentication settings or choose a model in the composer
+[bridge] thread wake: the device service answered no delivery connection: insecure_state_dir: the dir is missing
+[bridge] gateway profile: keeping last known values
+[bridge-2] 2026-12-26T13:01:50.723Z schema guard: 스키마를 확인하지 못해 검사 없이 시작합니다(ENOENT: no such file or directory, open '<tmpdir>/zgw-contract-xEEChn/gateway/omo/current/node_modules/omo-ai/plugin/extensions/gateway-store-worker.mjs')
+[bridge-2] omo bridge: using <temp>/home/.zigmini/omo/0.0.2-beta/node_modules/.bin/omo
+[bridge-2] senpi rpc listening on unix://<tmpdir>/zgw-contract-xEEChn/gateway/run/omo-rpc-b.sock
+[bridge-2] omo bridge: ws://127.0.0.1:54435 -> <tmpdir>/zgw-contract-xEEChn/gateway/run/omo-rpc-b.sock (slot b, agent dir <tmpdir>/zgw-contract-xEEChn/explicit-agent)
+[bridge] agent rules: package=used(~/Developer/zigmini-gateway-wt/lane-engine-b4c3e1ea/assets/agent/gateway-rules.md) install=missing
+[bridge] OmO Native: model profile "daily-normal" (Daily · Normal) has no available model; none of the chain is in this session's model registry (anthropic-subscription/claude-opus-5-6, anthropic-subscription/claude-fable-5-2, kimi-coding/kimi-k3.1-pro); keeping senpi's default model; to use it, sign in to one of these providers in Provider authentication settings or choose a model in the composer
+[bridge] gateway profile: keeping last known values
+[bridge] senpi rpc host: draining for a generation handoff
+[bridge-2] agent rules: package=used(~/Developer/zigmini-gateway-wt/lane-engine-b4c3e1ea/assets/agent/gateway-rules.md) install=missing
+[bridge-2] thread wake: the device service answered no delivery connection: insecure_state_dir: the dir is missing
+[bridge-2] gateway profile: keeping last known values
+[bridge] 2026-12-26T13:01:55.437Z omo bridge: requester a8092693-871a-47b4-a743-36b7d48b007c lost: omo_requester_disconnected
+[bridge] 2026-12-26T13:01:55.438Z omo bridge: requester 45ab4f1c-10de-4581-9e83-d7256e3fc48d lost: omo_requester_disconnected
+[bridge] 2026-12-26T13:01:56.186Z omo rpc host exited with 0 after a generation drain; not restarting
+[bridge-2] agent rules: package=used(~/Developer/zigmini-gateway-wt/lane-engine-b4c3e1ea/assets/agent/gateway-rules.md) install=missing
+[bridge] 2026-12-26T13:01:56.441Z omo bridge: requester d66bf07c-84f1-4abe-a289-e1be3a96ff8c lost: omo_requester_unavailable
+[bridge] 2026-12-26T13:01:56.441Z omo bridge: requester afc4bda6-08d5-4bdc-ac77-cb69c7451cd7 lost: omo_requester_unavailable
+
+91 | 			const reopened = await open(to, `work-${update}.jsonl`, "work");
+92 | 			// The engine's own state records follow the last message.
+93 | 			const lastRole = async () => (await to.entries(reopened.sessionId)).map((entry) => (entry as { message?: { role?: string } }).message?.role).filter(Boolean).at(-1);
+94 | 			// The step that ran when the update came is in the session, and nothing after it: the gateway, which is not here, asks for the rest.
+95 | 			// An engine of 5.1.79 before revision 24 finishes the turn first.
+96 | 			expect(await lastRole()).toBe(engines[index] === omoUnderTest() ? "toolResult" : "assistant");
+                                 ^
+error: expect(received).toBe(expected)
+
+Expected: "assistant"
+Received: "toolResult"
+
+      at chain (~/Developer/zigmini-gateway-wt/lane-engine-b4c3e1ea/test/contract/engine-handoff-chain.contract.test.ts:96:29)
+(fail) an update that leaves engine 5.1.79, and the next one [11815.00ms]
+
+ 5 pass
+ 1 fail
+ 35 expect() calls
+Ran 6 tests across 2 files. [30.47s]
+error: script "heavy" exited with code 1
+EXIT 1
+free KiB 142443864, fseventsd KiB 11312

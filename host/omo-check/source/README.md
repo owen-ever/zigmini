@@ -8,7 +8,7 @@ Source patches survive a new bundle layout, are checked by the engine's own type
 |---|---|
 | `series.json` | the engine release (tag and commit of senpi and omo) and the patches in the order they are applied |
 | `senpi/*.patch`, `omo/*.patch` | one patch per change, against the source with every earlier patch of the list |
-| `inputs.json` | the build's other inputs with their sha256: native files, the signed keychain helper, the Bun version |
+| `inputs.json` | the build's other inputs with their sha256: native files, the signed keychain helper, the Bun version, and `packagesUntil`: the lock file takes no npm package published after that date |
 | `build.ts` | builds the engine file the installer takes (`zigmini-engine-<engine version>.tar.gz`) |
 | `export.ts` | writes a patch from a checkout: index = the state before the patch, working tree = the state after it |
 
@@ -20,8 +20,7 @@ Source patches survive a new bundle layout, are checked by the engine's own type
 3. Give the change a guard file in `test/engine-source/`: each entry of `PATCH_GUARDS` fails on the engine without the patch, `KEPT_GUARDS`
    hold on both. A guard runs the engine's code; it does not search its text. Mutation tests are in `test/mutation/engine-source-*`.
    Leave upstream's own tests alone: they are not in the built engine, and every changed file is work at the next engine version.
-4. `bun run heavy test -- bun run test:engine-source`, then build with the next engine version (below). A published version is never built
-   again with other content.
+4. `bun run heavy test -- bun run test:engine-source`, then build with the next engine version and revision (below).
 
 The guards run on clones of the unmodified checkout in the user's cache folder (`ZGW_ENGINE_SOURCE` names another one). Every guard file
 runs alone, because it loads whole engines.
@@ -29,13 +28,19 @@ runs alone, because it loads whole engines.
 ## Versions
 
 The engine has a semantic version of its own (operator decision, 2026-12-25): a bug fix raises PATCH, a feature raises MINOR, and no number
-follows `beta`. The first one is `0.0.1-beta`; the engines before it were called `<OMO version>-zgw` and keep those names. `src/engine/build-id.ts`
+follows `beta`. The first one to be published is `0.0.2-beta`: `0.0.1-beta` was built four times with one number and is only in trial
+installations (bug 839). The engines before them were called `<OMO version>-zgw` and keep those names. `src/engine/build-id.ts`
 makes every name from it. The OMO and senpi releases below are in `upstream` of `engine.json`, and the packages inside keep upstream's numbers
 in front (`5.1.188-zigmini.0.0.1-beta`), because the engine compares those itself.
 
 The manifest keeps its file name with the OMO version and has the engine's `version`. Beside it stands a `revision` that no engine of the same
 OMO version had before: gateways up to 3.2.0-beta read only that number, and without a new one they do not install the engine. `REVISIONS` in
 `test/unit/engine-revision.test.ts` lists them.
+
+One number is one file. Every change of an engine that reached dev raises the version and the revision, before a release too: an update
+compares only the numbers, so an installation with the same number keeps its old engine and reports success. On a branch a new number may
+be built as often as needed until dev has it. The test `bug 839: no engine of this tree has the number of an engine in dev with other
+content` in `test/unit/engine-revision.test.ts` compares the manifests with those at the merge base with `origin/dev` and fails otherwise.
 
 ## Build
 
@@ -49,6 +54,8 @@ would end up on every user's computer. It stops when the result holds a home pat
 nothing. The addresses of the finished file are in the manifest of the release (`../patches/omo-<OMO version>-gateway-port.manifest.json`):
 the npm package `zigmini-engine` first, then a GitHub release. `scripts/engine-pack.ts` makes the npm package and checks both addresses; nothing is
 uploaded without the operator's permission.
+`packagesUntil` in `inputs.json` keeps the packages from npm the same in every build. Move it only to take newer ones on purpose, and compare
+the `bun.lock` of both files then.
 The packages inside carry a hash of their content in the file name, because Bun caches a local package by its path alone: a second build
 of the same version would otherwise install the first one.
 
@@ -66,6 +73,7 @@ ZGW_STORE_OLD_ENGINE=<engine folder of 5.1.79> ZGW_STORE_NEW_ENGINE=<engine fold
   bun run heavy test -- bun test ./test/contract/engine-handoff-chain.contract.test.ts
 ```
 
+`engine-handoff-chain` also takes an engine of 5.1.188 as the old one, such as `0.0.1-beta`; the other three raise the store of 5.1.79.
 An engine folder is the one that holds `node_modules/.bin/omo`. `bun test/fixtures/contract-engine.ts` builds the engine a checkout pins and
 prints its path, so a checkout of the release before gives the old one.
 

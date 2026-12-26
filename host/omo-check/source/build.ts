@@ -48,6 +48,7 @@ interface Inputs {
 	readonly senpi: string;
 	readonly bun: string;
 	readonly nodeMajor: number;
+	readonly packagesUntil: string;
 	readonly downloads: Readonly<Record<"senpi" | "pty" | "keychain", Download>>;
 }
 export interface SeriesPatch { readonly repo: Repo; readonly name: string; readonly text: string }
@@ -485,6 +486,15 @@ export async function toolVersions(steps: Steps, folder: string, wanted: Pick<In
 	return tools;
 }
 
+/**
+ * Writes the lock file of the packages from npm as they were at `until`. Without the date a build takes what npm has at that minute:
+ * the second build of one source got a fast-deep-equal that was published after the first (bug 839).
+ */
+export function lockCommand(until: string, now = Date.now()): string[] {
+	const age = Math.ceil((now - Date.parse(until)) / 1000);
+	return [process.execPath, "install", "--lockfile-only", "--ignore-scripts", `--minimum-release-age=${age}`];
+}
+
 async function buildIn(work: Work, options: BuildOptions, series: Series, inputs: Inputs): Promise<{ readonly file: string; readonly info: EngineInfo }> {
 	const { folder, steps, signal } = work;
 	const tools = await toolVersions(steps, folder, inputs);
@@ -527,7 +537,7 @@ async function buildIn(work: Work, options: BuildOptions, series: Series, inputs
 	};
 	for (const [path, content] of Object.entries(written)) writeFileSync(join(artifact, path), content);
 	// The Bun that runs this script writes the lock file: the gateway's own version installs it later, not the build's 1.5.0.
-	await steps.run("lock", [process.execPath, "install", "--lockfile-only", "--ignore-scripts"], artifact, 10 * MINUTE);
+	await steps.run("lock", lockCommand(inputs.packagesUntil), artifact, 10 * MINUTE);
 	const patches: PatchRecord[] = series.patches.map((patch) => ({ repo: patch.repo, name: patch.name, sha256: sha256(patch.text) }));
 	const info: EngineInfo = {
 		format: 1, id: engineBuildId(series.omo, options), version: options.version, upstream: { omo: series.omo, senpi: series.senpi }, packages: versions,

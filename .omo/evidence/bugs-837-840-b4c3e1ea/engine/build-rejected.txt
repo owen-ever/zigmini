@@ -1,0 +1,57 @@
+The first build, before packagesUntil. Rejected: its bun.lock has fast-deep-equal 3.1.5 (compare-rejected.txt). Not cached, not pinned, deleted.
+
+Checked at 2026-12-26 21:51:59 KST: npm lists 0.0.0-stage, 0.0.0 and 5.1.188-zgw.1 only; the release pages of 0.0.1-beta and 0.0.2-beta answer 404; no such tag. Bun 1.5.0 is the official release file, sha256 as in SHASUMS256.txt. Nothing is uploaded.
+free KiB 146350712
+fseventsd KiB 16080
+$ bun host/heavy-slot.ts run build --clean-env -- bun host/omo-check/source/build.ts --version "0.0.2-beta" --out "<temp>/out" --node "~/.nvm/versions/node/v25.5.0/bin/node" --npm "~/.nvm/versions/node/v25.5.0/bin/npm" --bun "<temp>/bun/x/bun-darwin-aarch64/bun"
+ENGINE_BUILD_STEP bun-version
+ENGINE_BUILD_STEP node-version
+ENGINE_BUILD_STEP npm-version
+ENGINE_BUILD_STEP senpi-init
+ENGINE_BUILD_STEP senpi-fetch
+ENGINE_BUILD_STEP senpi-checkout
+ENGINE_BUILD_STEP senpi-verify
+ENGINE_BUILD_STEP senpi-install
+ENGINE_BUILD_STEP senpi-natives-senpi
+ENGINE_BUILD_STEP senpi-natives-pty
+ENGINE_BUILD_STEP senpi-build
+ENGINE_BUILD_STEP senpi-pack
+ENGINE_BUILD_STEP omo-init
+ENGINE_BUILD_STEP omo-fetch
+ENGINE_BUILD_STEP omo-checkout
+ENGINE_BUILD_STEP omo-verify
+ENGINE_BUILD_STEP omo-install
+ENGINE_BUILD_STEP omo-build-remote-sdk
+ENGINE_BUILD_STEP omo-build-service-auth
+ENGINE_BUILD_STEP omo-build-reflection-lock
+ENGINE_BUILD_STEP omo-build-device-service-diagnostics
+ENGINE_BUILD_STEP omo-build
+ENGINE_BUILD_STEP omo-verify
+ENGINE_BUILD_STEP omo-leave-out
+ENGINE_BUILD_STEP omo-pack
+ENGINE_BUILD_STEP unpack-0
+ENGINE_BUILD_STEP repack-0
+ENGINE_BUILD_STEP unpack-1
+ENGINE_BUILD_STEP repack-1
+ENGINE_BUILD_STEP unpack-2
+ENGINE_BUILD_STEP repack-2
+ENGINE_BUILD_STEP unpack-3
+ENGINE_BUILD_STEP repack-3
+ENGINE_BUILD_STEP unpack-4
+ENGINE_BUILD_STEP repack-4
+ENGINE_BUILD_STEP unpack-5
+ENGINE_BUILD_STEP repack-5
+ENGINE_BUILD_STEP unpack-6
+ENGINE_BUILD_STEP repack-6
+ENGINE_BUILD_STEP unpack-7
+ENGINE_BUILD_STEP repack-7
+ENGINE_BUILD_STEP unpack-8
+ENGINE_BUILD_STEP repack-8
+ENGINE_BUILD_STEP lock
+ENGINE_BUILD_STEP trial-install
+ENGINE_BUILD_STEP trial-version
+ENGINE_BUILD_STEP trial-keychain-signature
+ENGINE_ARTIFACT {"file":"zigmini-engine-0.0.2-beta.tar.gz","size":39475756,"sha256":"f4644aeed356d10a3f2e083aa5fb7d8a761a387b3a34a7abb301323bac0d55f1","id":"0.0.2-beta","threadSchema":22}
+EXIT 0
+free KiB 143229628
+fseventsd KiB 14816

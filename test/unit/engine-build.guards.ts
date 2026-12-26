@@ -526,6 +526,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await rejects(build.toolVersions(steps, folder, { bun: "1.4.4", nodeMajor: 24 }), /engine_build_bun_version:1\.5\.0/);
 		await rejects(build.toolVersions(steps, folder, { bun: "1.5.0", nodeMajor: 25 }), /engine_build_node_version:v24\.1\.0/);
 	}) },
+	{ name: "the lock takes no package newer than the date of inputs.json, whenever the build runs", run: ({ build }) => {
+		const until = "2026-12-26T10:00:00Z", ageAt = (now: string) => build.lockCommand(until, Date.parse(now)).slice(1);
+		const command = (age: number) => ["install", "--lockfile-only", "--ignore-scripts", `--minimum-release-age=${age}`];
+		deepStrictEqual(ageAt("2026-12-27T10:00:00Z"), command(86_400));
+		// A part of a second counts as a whole one: rounded down it would let in a package published after the date.
+		deepStrictEqual(ageAt("2026-12-26T10:00:01.001Z"), command(2));
+	} },
 	{ name: "the steps see no variable of the caller", run: ({ build }) => {
 		const env = build.stepEnv("/w");
 		deepStrictEqual([env.HOME, env.TMPDIR, env.PATH], ["/w/home", "/w/tmp", "/w/bin:/usr/bin:/bin:/usr/sbin:/sbin"]);
@@ -555,6 +562,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: BUILD, anchor: "function isRunning(" },
 	{ file: BUILD, anchor: "export async function withBuildFolder<" },
 	{ file: BUILD, anchor: "export async function toolVersions(" },
+	{ file: BUILD, anchor: "export function lockCommand(" },
 	{ file: BUILD, anchor: "export function removeLeftOut(" },
 	{ file: BUILD, anchor: "export async function fetchSource(" },
 	{ file: BUILD, anchor: "export function finishSenpiPackage(" },
@@ -567,5 +575,7 @@ export const MUTATION_OPERATORS: readonly MutationOperator[] = [
 	{ name: "client-map-entry-allowed", pattern: /#bunshin-ts\\b\|/g, replace: () => "" },
 	{ name: "licence-mark-lost", pattern: /"LicenseRef-OmO-Device-Service-EULA"/g, replace: () => '"LicenseRef-Other"' },
 	{ name: "client-map-entry-kept", pattern: /delete pluginManifest\.imports\?\.\["#bunshin-ts"\];/g, replace: () => "" },
+	{ name: "packages-of-today", pattern: /, `--minimum-release-age=\$\{age\}`/g, replace: () => "" },
+	{ name: "age-rounded-down", pattern: /Math\.ceil/g, replace: () => "Math.floor" },
 	{ name: "siblings-not-pinned", pattern: /^\townDependencies\(manifest, versions\.senpi\);$/g, replace: () => "" },
 ];
