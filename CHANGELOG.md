@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs (bug 830, work 1adf882f): the notes list a contract test that sometimes fails, the one that starts a work with Ultra send and with Swarm send. It isn't fixed yet, and no code changed. Why: it can fail a full test run of about an hour for a reason that has nothing to do with the change under test. The test reads a request of the engine's memory extractor as if the work had sent it. No change for users.
 - Fix (bug 829, work 8fe87398): Zigmini now knows its engine by the file a process runs, not by a path somewhere in its command line. Why: putting back a failed update also ended other programs that had a file of an engine folder in their command line, such as an editor or a search. We reproduced that with `grep` and `vim` in a separate test home.
   - The cleanup of old engines had the same mistake: it could end a `pgrep -f` that searched for an engine's command. Both places now use one check.
   - Every way an engine starts still counts: the engine itself, its hosts, subtasks with a process of their own, its helpers, and older engines. Windows doesn't use this check to stop anything, so nothing changes there.
