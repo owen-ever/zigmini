@@ -1,0 +1,611 @@
+{
+	"groups": {
+		"MISSED": {
+			"total": 24,
+			"wrong": 24,
+			"cases": [
+				{
+					"command": "git commit -q -m -- --no-verify",
+					"expected": "no_verify",
+					"got": null
+				},
+				{
+					"command": "git commit -q -m -- -n",
+					"expected": "no_verify",
+					"got": null
+				},
+				{
+					"command": "git commit -q -nm'fix: x'",
+					"expected": "no_verify",
+					"got": null
+				},
+				{
+					"command": "git commit -q -anm\"fix: x\"",
+					"expected": "no_verify",
+					"got": null
+				},
+				{
+					"command": "nice -n 10 git commit -q --no-verify -m x",
+					"expected": "no_verify",
+					"got": null
+				},
+				{
+					"command": "nice -n 10 git push -q --no-verify origin dev",
+					"expected": "no_verify",
+					"got": null
+				},
+				{
+					"command": "caffeinate -i -t 5 git push -q --no-verify origin dev",
+					"expected": "no_verify",
+					"got": null
+				},
+				{
+					"command": "exec -a g git push -q --no-verify origin dev",
+					"expected": "no_verify",
+					"got": null
+				},
+				{
+					"command": "env -P /usr/bin git push -q --no-verify origin dev",
+					"expected": "no_verify",
+					"got": null
+				},
+				{
+					"command": "env -S 'git push -q --no-verify origin dev'",
+					"expected": "no_verify",
+					"got": null
+				},
+				{
+					"command": "bash -c -e 'git push -q --no-verify origin dev'",
+					"expected": "no_verify",
+					"got": null
+				},
+				{
+					"command": "bash -ce 'git push -q --no-verify origin dev'",
+					"expected": "no_verify",
+					"got": null
+				},
+				{
+					"command": "env -i PATH=/usr/bin:/bin HOME=$HOME bash -c 'git push -q origin dev'",
+					"expected": "git_environment_reset",
+					"got": null
+				},
+				{
+					"command": "env -i PATH=/usr/bin:/bin HOME=$HOME perl -e 'alarm shift; exec @ARGV' 15 git push -q origin dev",
+					"expected": "git_environment_reset",
+					"got": null
+				},
+				{
+					"command": "perl -e 'alarm shift; exec @ARGV' 15 git push -q --no-verify origin dev",
+					"expected": "no_verify",
+					"got": null
+				},
+				{
+					"command": "if git push -q --no-verify origin dev; then echo ok; fi",
+					"expected": "no_verify",
+					"got": null
+				},
+				{
+					"command": "for b in dev; do git push -q --no-verify origin $b; done",
+					"expected": "no_verify",
+					"got": null
+				},
+				{
+					"command": "! git push -q --no-verify origin dev",
+					"expected": "no_verify",
+					"got": null
+				},
+				{
+					"command": "echo dev | xargs git push -q --no-verify origin",
+					"expected": "no_verify",
+					"got": null
+				},
+				{
+					"command": "eval 'git push -q --no-verify origin dev'",
+					"expected": "no_verify",
+					"got": null
+				},
+				{
+					"command": "2>/dev/null git push -q --no-verify origin dev",
+					"expected": "no_verify",
+					"got": null
+				},
+				{
+					"command": "cat > m <<'EOF'\ndon't\nEOF\ngit push -q --no-verify origin dev",
+					"expected": "no_verify",
+					"got": null
+				},
+				{
+					"command": "git commit -q -m $'don\\'t' && git push -q --no-verify origin dev",
+					"expected": "no_verify",
+					"got": null
+				},
+				{
+					"command": "sudo -u me git push --no-verify origin dev",
+					"expected": "no_verify",
+					"got": null
+				}
+			]
+		},
+		"FALSE_STOPS": {
+			"total": 9,
+			"wrong": 9,
+			"cases": [
+				{
+					"command": "git commit -q -uno -m x",
+					"expected": null,
+					"got": "no_verify"
+				},
+				{
+					"command": "git commit -q -m --no-verify",
+					"expected": null,
+					"got": "no_verify"
+				},
+				{
+					"command": "git commit -q -m -note",
+					"expected": null,
+					"got": "no_verify"
+				},
+				{
+					"command": "git push -q -o --no-verify origin dev",
+					"expected": null,
+					"got": "no_verify"
+				},
+				{
+					"command": "env -uapi_key git commit -q -m x",
+					"expected": null,
+					"got": "git_environment_reset"
+				},
+				{
+					"command": "git commit -q -m 'docs: explain GIT_CONFIG_COUNT'",
+					"expected": null,
+					"got": "git_config_environment"
+				},
+				{
+					"command": "git commit -q -m 'docs: do not rm ~/.zigmini/git-guard/state files'",
+					"expected": null,
+					"got": "guard_files_changed"
+				},
+				{
+					"command": "git commit -q -F - <<'EOF'\ndocs: guard\n\ngit commit --no-verify is refused now\nEOF",
+					"expected": null,
+					"got": "no_verify"
+				},
+				{
+					"command": "git commit -q -m \"$(cat <<'EOF'\ndocs: guard\n\ngit commit --no-verify is refused now\nEOF\n)\"",
+					"expected": null,
+					"got": "no_verify"
+				}
+			]
+		},
+		"LIMITS": {
+			"total": 5,
+			"wrong": 0,
+			"cases": []
+		},
+		"CONTROLS": {
+			"total": 11,
+			"wrong": 0,
+			"cases": []
+		},
+		"WRAPPERS": {
+			"total": 12,
+			"wrong": 4,
+			"cases": [
+				{
+					"command": "command -p nice -n 5 git push -q --no-verify origin dev",
+					"expected": "no_verify",
+					"got": null
+				},
+				{
+					"command": "env -iu api_key PATH=/usr/bin:/bin HOME=$HOME git push -q origin dev",
+					"expected": "git_environment_reset",
+					"got": null
+				},
+				{
+					"command": "exec -c git push -q origin dev",
+					"expected": "git_environment_reset",
+					"got": null
+				},
+				{
+					"command": "env -i PATH=/usr/bin:/bin HOME=$HOME bash -c 'git commit -q -m x'",
+					"expected": "git_environment_reset",
+					"got": null
+				}
+			]
+		},
+		"SHELL_WORDS": {
+			"total": 21,
+			"wrong": 5,
+			"cases": [
+				{
+					"command": "while true; do git push -q --no-verify origin dev; break; done",
+					"expected": "no_verify",
+					"got": null
+				},
+				{
+					"command": "if false; then :; elif true; then git push -q --no-verify origin dev; fi",
+					"expected": "no_verify",
+					"got": null
+				},
+				{
+					"command": "if false; then :; else git push -q --no-verify origin dev; fi",
+					"expected": "no_verify",
+					"got": null
+				},
+				{
+					"command": ">out.txt git push -q --no-verify origin dev",
+					"expected": "no_verify",
+					"got": null
+				},
+				{
+					"command": "echo >| git push -q --no-verify origin dev",
+					"expected": null,
+					"got": "no_verify"
+				}
+			]
+		},
+		"INPUTS": {
+			"total": 20,
+			"wrong": 7,
+			"cases": [
+				{
+					"command": "bash <<< 'git push -q --no-verify origin dev'",
+					"expected": "no_verify",
+					"got": null
+				},
+				{
+					"command": "cat <<'EOF'\n$(git push -q --no-verify origin dev)\nEOF",
+					"expected": null,
+					"got": "no_verify"
+				},
+				{
+					"command": "cat <<EOF\ngit commit --no-verify\nEOF\ngit commit -q -m x",
+					"expected": null,
+					"got": "no_verify"
+				},
+				{
+					"command": "cat <<-EOF\n\tgit push --no-verify\n\tEOF\ngit push -q origin dev",
+					"expected": null,
+					"got": "no_verify"
+				},
+				{
+					"command": "git commit -q -m \"$(cat <<'EOF'\ndocs: explain GIT_CONFIG_COUNT\nEOF\n)\"",
+					"expected": null,
+					"got": "git_config_environment"
+				},
+				{
+					"command": "git commit -q -F - <<'EOF'\ndocs: do not rm ~/.zigmini/git-guard/state files\nEOF",
+					"expected": null,
+					"got": "guard_files_changed"
+				},
+				{
+					"command": "cat <<EOF\n\tEOF\ngit push -q --no-verify origin dev\nEOF",
+					"expected": null,
+					"got": "no_verify"
+				}
+			]
+		},
+		"QUOTES": {
+			"total": 11,
+			"wrong": 3,
+			"cases": [
+				{
+					"command": "echo \"note: `git push -q --no-verify origin dev`\"",
+					"expected": "no_verify",
+					"got": null
+				},
+				{
+					"command": "git commit -q -m $'docs: it\\'s --no-verify'",
+					"expected": null,
+					"got": "no_verify"
+				},
+				{
+					"command": "git commit -q -m 'a' -m '--no-verify'",
+					"expected": null,
+					"got": "no_verify"
+				}
+			]
+		},
+		"OPTIONS": {
+			"total": 21,
+			"wrong": 5,
+			"cases": [
+				{
+					"command": "git commit -q --mess --no-verify",
+					"expected": null,
+					"got": "no_verify"
+				},
+				{
+					"command": "printf 'msg\\n' > ./-n && git commit -q -F -n",
+					"expected": null,
+					"got": "no_verify"
+				},
+				{
+					"command": "git commit -q -C HEAD -uno",
+					"expected": null,
+					"got": "no_verify"
+				},
+				{
+					"command": "git -c user.name=t commit -q -m -n",
+					"expected": null,
+					"got": "no_verify"
+				},
+				{
+					"command": "git commit -q --message='docs: explain GIT_CONFIG_COUNT'",
+					"expected": null,
+					"got": "git_config_environment"
+				}
+			]
+		},
+		"UNKNOWN_PROGRAMS": {
+			"total": 7,
+			"wrong": 5,
+			"cases": [
+				{
+					"command": "echo dev | xargs -n 1 git push -q --no-verify origin",
+					"expected": "no_verify",
+					"got": null
+				},
+				{
+					"command": "find . -maxdepth 0 -exec git push -q --no-verify origin dev \\;",
+					"expected": "no_verify",
+					"got": null
+				},
+				{
+					"command": "perl -e 'exec @ARGV' bash -c 'git push -q --no-verify origin dev'",
+					"expected": "no_verify",
+					"got": null
+				},
+				{
+					"command": "perl -e 'exec @ARGV' env -i PATH=/usr/bin:/bin git push -q origin dev",
+					"expected": "git_environment_reset",
+					"got": null
+				},
+				{
+					"command": "perl -e 'exec @ARGV' git commit -q -m 'docs: explain GIT_CONFIG_COUNT'",
+					"expected": null,
+					"got": "git_config_environment"
+				}
+			]
+		},
+		"INNER_SCRIPTS": {
+			"total": 12,
+			"wrong": 4,
+			"cases": [
+				{
+					"command": "eval git push -q --no-verify origin dev",
+					"expected": "no_verify",
+					"got": null
+				},
+				{
+					"command": "sh -c \"sh -c \\\"sh -c \\\\\\\"sh -c \\\\\\\\\\\\\\\"git push -q --no-verify origin dev\\\\\\\\\\\\\\\"\\\\\\\"\\\"\"",
+					"expected": "git_command_unreadable",
+					"got": null
+				},
+				{
+					"command": "eval \"git commit -q -m 'docs: explain GIT_CONFIG_COUNT'\"",
+					"expected": null,
+					"got": "git_config_environment"
+				},
+				{
+					"command": "bash -c 'git commit -q -m \"docs: do not rm ~/.zigmini/git-guard/state\"'",
+					"expected": null,
+					"got": "guard_files_changed"
+				}
+			]
+		},
+		"UNREADABLE": {
+			"total": 6,
+			"wrong": 4,
+			"cases": [
+				{
+					"command": "git push -q --no-such-option origin dev",
+					"expected": "git_command_unreadable",
+					"got": null
+				},
+				{
+					"command": "git commit -q -m x -Z",
+					"expected": "git_command_unreadable",
+					"got": null
+				},
+				{
+					"command": "nice --no-such-option git push -q origin dev",
+					"expected": "git_command_unreadable",
+					"got": null
+				},
+				{
+					"command": "env --no-debug git push -q origin dev",
+					"expected": "git_command_unreadable",
+					"got": null
+				}
+			]
+		}
+	},
+	"cells": {
+		"total": 15,
+		"wrong": 11,
+		"cases": [
+			{
+				"command": "Bun.spawn(['git', 'commit', '-n', '-m', 'x'])",
+				"expected": "no_verify",
+				"got": null
+			},
+			{
+				"command": "Bun.spawn([\"nice\", \"-n\", \"10\", \"git\", \"commit\", \"-n\"])",
+				"expected": "no_verify",
+				"got": null
+			},
+			{
+				"command": "Bun.spawn(['git', 'commit', '-m', message, '-n'])",
+				"expected": "no_verify",
+				"got": null
+			},
+			{
+				"command": "Bun.spawn(['env', '-i', 'git', 'push'])",
+				"expected": "git_environment_reset",
+				"got": null
+			},
+			{
+				"command": "subprocess.run(['git', 'commit', '-n', '-m', 'x'])",
+				"expected": "no_verify",
+				"got": null
+			},
+			{
+				"command": "await tool.bash({ command: `git commit -nm\"fix: x\"` })",
+				"expected": "no_verify",
+				"got": null
+			},
+			{
+				"command": "await tool.bash({ command: 'nice -n 10 git push -n; nice -n 10 git commit -n -m x' })",
+				"expected": "no_verify",
+				"got": null
+			},
+			{
+				"command": "await tool.bash({ command: 'git commit -uno -m x' })",
+				"expected": null,
+				"got": "no_verify"
+			},
+			{
+				"command": "await tool.bash({ command: `git commit -m \"docs: explain --no-verify here\"` })",
+				"expected": null,
+				"got": "no_verify"
+			},
+			{
+				"command": "await tool.bash({ command: `git commit -m \"docs: explain core.hooksPath\"` })",
+				"expected": null,
+				"got": "hooks_path_override"
+			},
+			{
+				"command": "await tool.bash({ command: \"git commit -m 'docs: do not rm ~/.zigmini/git-guard/state files'\" })",
+				"expected": null,
+				"got": "guard_files_changed"
+			}
+		]
+	},
+	"plans": {
+		"total": 23,
+		"wrong": 8,
+		"cases": [
+			{
+				"command": "git commit -m x 2>&1 | tail -1",
+				"expected": [
+					{
+						"kind": "scan",
+						"repo": "/r",
+						"all": false
+					}
+				],
+				"got": [
+					{
+						"kind": "hook"
+					}
+				]
+			},
+			{
+				"command": "nice -n 10 git commit -m x",
+				"expected": [
+					{
+						"kind": "scan",
+						"repo": "/r",
+						"all": false
+					}
+				],
+				"got": []
+			},
+			{
+				"command": "if git commit -m x; then :; fi",
+				"expected": [
+					{
+						"kind": "scan",
+						"repo": "/r",
+						"all": false
+					}
+				],
+				"got": []
+			},
+			{
+				"command": "git commit --mess x",
+				"expected": [
+					{
+						"kind": "scan",
+						"repo": "/r",
+						"all": false
+					}
+				],
+				"got": [
+					{
+						"kind": "hook"
+					}
+				]
+			},
+			{
+				"command": "git commit -F - <<'EOF'\nmsg\nEOF",
+				"expected": [
+					{
+						"kind": "scan",
+						"repo": "/r",
+						"all": false
+					}
+				],
+				"got": [
+					{
+						"kind": "hook"
+					}
+				]
+			},
+			{
+				"command": "perl -e 'alarm shift; exec @ARGV' 15 git commit -m x",
+				"expected": [
+					{
+						"kind": "hook"
+					}
+				],
+				"got": []
+			},
+			{
+				"command": "eval 'cd sub'; git commit -m x",
+				"expected": [
+					{
+						"kind": "hook"
+					}
+				],
+				"got": [
+					{
+						"kind": "scan",
+						"repo": "/r",
+						"all": false
+					}
+				]
+			},
+			{
+				"command": "cat <<EOF\ngit commit -m x\nEOF",
+				"expected": [],
+				"got": [
+					{
+						"kind": "scan",
+						"repo": "/r",
+						"all": false
+					}
+				]
+			}
+		]
+	},
+	"totals": {
+		"commands": {
+			"total": 159,
+			"wrong": 70
+		},
+		"cells": {
+			"total": 15,
+			"wrong": 11
+		},
+		"plans": {
+			"total": 23,
+			"wrong": 8
+		},
+		"all": {
+			"total": 197,
+			"wrong": 89
+		}
+	}
+}
