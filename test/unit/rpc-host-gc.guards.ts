@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { engineCommands, otherCommands } from "../fixtures/engine-commands.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { alive, FakeRig, parentOf, psLine } from "../fixtures/rpc-host-gc-fakes.ts";
 import type { Daemon, Proc, UnixSocket } from "../../host/omo-bridge/rpc-host-gc.ts";
@@ -100,6 +101,16 @@ export const PURE: readonly Guard<Modules>[] = [
 		} finally {
 			rmSync(agent, { recursive: true, force: true });
 		}
+	} },
+	{ name: "bug829-a-program-that-only-names-a-host-is-no-daemon-and-a-host-with-options-is-one", run: ({ gc }) => {
+		for (const [name, command] of Object.entries(otherCommands(OMO, "5.1.10-zgw"))) strictEqual(gc.daemonOf(proc(10, 1, command), OMO), null, name);
+		deepStrictEqual(Object.entries(engineCommands(OMO, "5.1.10-zgw")).flatMap(([name, command]) => {
+			const daemon = gc.daemonOf(proc(10, 1, command), OMO);
+			return daemon === null ? [] : [[name, daemon.role, daemon.version]];
+		}), [
+			["a host", "host", "5.1.10-zgw"], ["a host of 5.1.188", "host", "5.1.10-zgw"], ["the child of a host", "child", "5.1.10-zgw"], ["the child of a host of 5.1.188", "child", "5.1.10-zgw"],
+			["a host that got the options of its parent on Bun", "host", "5.1.10-zgw"],
+		]);
 	} },
 	{ name: "groups-hosts-with-children-and-lone-children", run: ({ gc }) => {
 		const procs = gc.parsePs([

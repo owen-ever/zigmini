@@ -29,7 +29,7 @@ import { isWindows } from "../../src/runtime/platform.ts";
 import { powershellCommand } from "../../src/runtime/windows-process.ts";
 import { say, type Text } from "../../src/server-text.ts";
 import { agentDir } from "../../src/model-accounts.ts";
-import { daemonScript, windowsHostFolder } from "../../src/engine/index.ts";
+import { CORE_SCRIPTS, engineFile, windowsHostFolder } from "../../src/engine/index.ts";
 import { connectEngineSocket, type EngineSocketOptions } from "../../src/engine/rpc-socket.ts";
 import { readRegistry } from "../../src/runtime/slots.ts";
 
@@ -48,8 +48,8 @@ export interface Decision { readonly unit: Unit; readonly verdict: Verdict; read
  * `bundle/chunks/cli-main-<hash>.js` is a module of that bundle, never a process. Older engines use the first two hosts and
  * `cli-main.js`. A supervisor started through the CLI entry carries the supervisor flag and is never a child.
  */
-const HOST_SCRIPTS = new Set(["modes/rpc/host-lifecycle.js", "bundle/chunks/host-lifecycle.js", "bundle/host-supervisor.js"]);
-const CHILD_SCRIPTS = new Set(["cli-main.js", "bundle/cli.js"]);
+const HOST_SCRIPTS = new Set(["modes/rpc/host-lifecycle.js", "bundle/chunks/host-lifecycle.js", "bundle/host-supervisor.js"].map((script) => CORE_SCRIPTS + script));
+const CHILD_SCRIPTS = new Set(["cli-main.js", "bundle/cli.js"].map((script) => CORE_SCRIPTS + script));
 const MULTI_SESSION = /\s--multi-session(?=\s|$)/;
 const SUPERVISOR = /\s--internal-rpc-host-supervisor(?=\s|$)/;
 
@@ -64,11 +64,11 @@ export function parsePs(text: string): Proc[] {
 }
 
 export function daemonOf(proc: Proc, omoRoot: string): Daemon | null {
-	const found = daemonScript(proc.command, omoRoot);
+	const found = engineFile(proc.command, omoRoot);
 	if (found === null) return null;
-	const { version, script } = found;
-	if (HOST_SCRIPTS.has(script)) return { ...proc, version, role: "host" };
-	if (CHILD_SCRIPTS.has(script) && MULTI_SESSION.test(proc.command) && !SUPERVISOR.test(proc.command)) return { ...proc, version, role: "child" };
+	const { version, file } = found;
+	if (HOST_SCRIPTS.has(file)) return { ...proc, version, role: "host" };
+	if (CHILD_SCRIPTS.has(file) && MULTI_SESSION.test(proc.command) && !SUPERVISOR.test(proc.command)) return { ...proc, version, role: "child" };
 	return null;
 }
 
