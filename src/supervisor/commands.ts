@@ -9,6 +9,7 @@ import { endKeepers } from "../keeper/record.ts";
 import { type Env, type RuntimeSlot, slotSuffix } from "../runtime/paths.ts";
 import { activeRecord, readRegistry, type SlotRecord } from "../runtime/slots.ts";
 import { envValue } from "../runtime/windows-process.ts";
+import type { HelperJob } from "../update/state.ts";
 import type { RestartTarget } from "../update/strategy.ts";
 import { ACCOUNT_IO, type AccountIo, type AccountState, commandFolder, inspectAccount, installCommand, installLoginStart, installMenuEntry, LOGIN_NAME, removeAccount } from "./account.ts";
 import { type ControlRecord, type ControlRequest, readControl, SupervisorRequestError, supervisorRequest } from "./control.ts";
@@ -405,6 +406,20 @@ async function withSupervisor(deps: Deps, ctx: LaunchdContext, act: (win: Window
 /** A one-shot job beside the services: the update helper and the gateway restarter, which must outlive the gateway. Only a supervised gateway asks for one; a test or checkout gateway must not bring services up. */
 export async function runJob(deps: Deps, ctx: LaunchdContext, name: "updater" | "restarter", agent: AgentSpec, config: Readonly<Record<string, string>>): Promise<string | null> {
 	return await withSupervisor(deps, ctx, (win, { record }) => win.request(record, { action: "runOnce", spec: serviceSpec(name, agent, ctx.bunPath, config, win.base, "win32") }), true);
+}
+
+/**
+ * Whether a one-shot job runs (src/cli/launchd.ts updaterJob). Without an answer the saved services tell, as in leftServices: a job
+ * outlives its supervisor. A supervisor that runs but does not answer may have started one it has not saved yet.
+ */
+export async function jobState(deps: Deps, ctx: LaunchdContext, name: "updater"): Promise<HelperJob> {
+	const win = await windowsDeps(deps, ctx);
+	const connection = await connect(win);
+	if (connection !== null) return runs(connection.services.find((service) => service.name === name)) ? "running" : "stopped";
+	const left = win.saved().find(({ spec }) => spec.name === name)?.process ?? null;
+	if (left !== null && win.alive(left.pid)) return "running";
+	const supervisor = win.control();
+	return supervisor !== null && win.alive(supervisor.pid) ? "unknown" : "stopped";
 }
 
 /** The restarter's own work: the gateway alone, with config.env read again, so the bridges keep the agents' work. */

@@ -435,6 +435,37 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		},
 	},
 	{
+		name: "bug-835-the-supervisor-or-the-saved-services-tell-whether-the-update-helper-runs",
+		run: async (m) => {
+			const ask = (w: World, over: Partial<Commands.WindowsDeps> = {}) =>
+				m.launchd.updaterJob({ ...w.deps, windows: async (ctx) => ({ ...await w.deps.windows!(ctx), ...over }) }, w.ctx, "npm", "win32");
+			const w = world(m, { up: true });
+			strictEqual(await ask(w), "stopped");
+			const services = w.services;
+			for (const [state, pid, job] of [["running", 4242, "running"], ["waiting", null, "running"], ["ended", null, "stopped"]] as const) {
+				w.services = [...services, { name: "updater", pid, state, oneShot: true, lastExit: null }];
+				strictEqual(await ask(w), job, state);
+			}
+			// Another version's supervisor refuses the request; one that hangs or hands its services over gives no answer.
+			strictEqual(await ask(w, { request: async () => { throw new m.control.SupervisorRequestError(409, "protocol_version"); } }), "unknown");
+			const silent = { request: async () => { throw new Error("timeout"); } };
+			const saved = (pid: number | null): Partial<Commands.WindowsDeps> => ({ saved: () => [...w.saved, { spec: { ...w.saved[0]!.spec, name: "updater" },
+				process: pid === null ? null : { pid, started: "t" }, stopped: false, lastExit: null }] });
+			const alive = (...pids: number[]) => ({ alive: (pid: number) => pids.includes(pid) });
+			strictEqual(await ask(w, silent), "unknown");
+			strictEqual(await ask(w, { ...silent, ...saved(null) }), "unknown");
+			strictEqual(await ask(w, { ...silent, ...saved(4242), ...alive(PID, 4242) }), "running");
+			strictEqual(await ask(w, { ...silent, ...saved(4242), ...alive(PID) }), "unknown");
+			// The supervisor is gone; the job outlives it.
+			strictEqual(await ask(w, { ...saved(4242), ...alive(4242) }), "running");
+			strictEqual(await ask(w, { ...saved(4242), ...alive() }), "stopped");
+			strictEqual(await ask(w, { ...saved(4242), ...alive(4242), control: () => null }), "running");
+			strictEqual(await ask(world(m)), "stopped");
+			strictEqual(await ask(world(m), { saved: () => { throw new Error("supervisor_store_invalid"); } }), "unknown");
+			deepStrictEqual([w.requests, w.launched], [[], []]);
+		},
+	},
+	{
 		name: "the-restarter-restarts-the-gateway-alone-with-the-settings-read-again",
 		run: async (m) => {
 			const w = world(m, { up: true, config: "ZGW_LAN_PORT=9\n" });
@@ -534,6 +565,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/supervisor/commands.ts", anchor: "export async function restartServices(" },
 	{ file: "src/supervisor/commands.ts", anchor: "export async function reportServices(" },
 	{ file: "src/supervisor/commands.ts", anchor: "async function withSupervisor(" },
+	{ file: "src/supervisor/commands.ts", anchor: "export async function jobState(" },
 	{ file: "src/supervisor/commands.ts", anchor: "export async function startSlot(" },
 	{ file: "src/supervisor/commands.ts", anchor: "export async function removeSlot(" },
 	{ file: "src/supervisor/commands.ts", anchor: "export async function renewSupervisor(" },

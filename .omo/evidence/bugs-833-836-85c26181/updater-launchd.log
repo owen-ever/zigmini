@@ -1,0 +1,19 @@
+== unchanged code
+no job yet: not asked
+first start: accepted
+helper runs: not asked
+second start: accepted
+the first helper: was ended, another process took its place
+helper ended, job still loaded: true not asked
+start after the end: accepted
+== fixed code
+no job yet: stopped
+first start: accepted
+helper runs: running
+second start: the helper of the previous update still runs (pid <pid>), so it was left alone
+the first helper: keeps its pid and runs
+helper ended, job still loaded: true stopped
+start after the end: accepted
+== after
+jobs with the prefix: 0
+com.zigmini.* jobs and pids: same as before (4)

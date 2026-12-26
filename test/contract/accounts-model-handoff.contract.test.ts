@@ -69,7 +69,7 @@ beforeAll(async () => {
 	svc = new AccountsService({
 		rpc: gw, dir: join(h.home, "run", "accounts"),
 		settings: { get: (key) => store.getSetting(key), set: (key, value) => store.setSetting(key, value), delete: (key) => store.deleteSetting(key) },
-		busy: () => null, log: () => {}, sanitize: (text) => text,
+		busy: async () => null, log: () => {}, sanitize: (text) => text,
 		schedule: (ms, run) => { const timer = setTimeout(run, ms); return () => clearTimeout(timer); },
 		savedModel: () => store.getSetting("omo.model"),
 		onChange: () => { for (const waiter of [...waiters]) waiter(); },

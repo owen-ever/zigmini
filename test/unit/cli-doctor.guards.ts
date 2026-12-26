@@ -176,6 +176,41 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const unknownGlobal = await collectWith(modules, { deps: { globalEngine: () => null } });
 		strictEqual(detail(unknownGlobal.report, "omo.version"), "고정 5.1.30, 전역 ?, npm 최신 5.1.30");
 	} },
+	{ name: "bug-835-stale-slots-stay-until-the-update-helper-has-ended", run: async (modules) => {
+		const home = mkdtempSync(join(tmpdir(), "zgw-doctor-slots-"));
+		try {
+			const ctx = context({ HOME: home, ZIGMINI_HOME: home, ZIGMINI_LAUNCHD_PREFIX: "com.zigmini.qa-9" });
+			const updater = "com.zigmini.qa-9.updater", bridge = "com.zigmini.qa-9.bridge";
+			// The port of a bridge that has ended: nothing listens there.
+			const gone = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => new Response() });
+			const port = gone.port!;
+			await gone.stop(true);
+			const slot = (name: string, state: string) => ({ slot: name, state, port, version: "3.1.0", snapshot: null, engine: null, since: "2026-12-23T00:00:00.000Z" });
+			const left = { schema: 1, slots: [slot("a", "draining"), slot("b", "active")] };
+			const saved = () => JSON.parse(readFileSync(ctx.paths.slotsFile, "utf8")) as unknown;
+			const clear = (loaded: Record<string, number | null>, kind: "npm" | "checkout" = "npm", code?: number) => {
+				const fake = fakeSystem({ loaded: { [bridge]: null, ...loaded } });
+				const deps = code === undefined ? fake.deps : { ...fake.deps, launchctl: () => ({ code, stdout: "", stderr: "" }) };
+				return modules.doctor.systemDoctorDeps(deps, ctx, kind, "darwin").clearStaleSlots!().then((cleared) => [cleared, fake.loaded.has(bridge)]);
+			};
+			deepStrictEqual(await clear({}), [[], true], "no bridge token");
+			for (const folder of ["run", "secrets", "update"]) mkdirSync(join(home, folder), { recursive: true });
+			writeFileSync(ctx.paths.omoTokenFile, "stand-in\n");
+			deepStrictEqual(await clear({}), [[], true], "no slot list");
+			writeFileSync(ctx.paths.slotsFile, JSON.stringify(left));
+			deepStrictEqual(await clear({ [updater]: 55 }), [null, true]);
+			deepStrictEqual(await clear({}, "npm", 112), [null, true]);
+			const state = join(home, "update", "state.json");
+			writeFileSync(state, JSON.stringify({ id: "u1", from: "1", to: "2", phase: "install", at: new Date().toISOString(), result: null }));
+			deepStrictEqual(await clear({ [updater]: null }), [null, true]);
+			rmSync(state);
+			deepStrictEqual(saved(), left);
+			deepStrictEqual(await clear({ [updater]: null }), [["a"], false]);
+			deepStrictEqual(saved(), { schema: 1, slots: [slot("b", "active")] });
+		} finally {
+			rmSync(home, { recursive: true, force: true });
+		}
+	} },
 	{ name: "without-an-engine-link-no-engine-and-no-omo-is-pinned", run: (modules) => {
 		const home = "/nonexistent-zgw-doctor-home";
 		const deps = modules.doctor.systemDoctorDeps(fakeSystem().deps, context({ HOME: home, ZIGMINI_HOME: home }), "checkout");
@@ -451,7 +486,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(stale.fake.stdout.includes("[정상] 실행 세대 슬롯  남은 슬롯 없음"), stale.fake.stdout);
 		const busy = doctorSystem(modules.launchd, { deps: { staleSlots: async () => ["a(starting)"], clearStaleSlots: async () => null } });
 		strictEqual(await modules.doctor.doctorCommand(["--fix"], busy.deps, context()), 0);
-		ok(busy.fake.stderr.includes("업데이트가 진행 중이라 슬롯을 정리하지 않았습니다.\n"), busy.fake.stderr);
+		ok(busy.fake.stderr.includes("업데이트가 진행 중이거나 끝났는지 확인하지 못해 슬롯을 정리하지 않았습니다.\n"), busy.fake.stderr);
 		const plain = doctorSystem(modules.launchd, { deps: { staleSlots: async () => ["a(starting)"], clearStaleSlots: async () => { throw new Error("must not clear without --fix"); } } });
 		strictEqual(await modules.doctor.doctorCommand([], plain.deps, context()), 0);
 		const none = doctorSystem(modules.launchd, { deps: { staleSlots: async () => [], clearStaleSlots: async () => { throw new Error("must not clear without a stale slot"); } } });
@@ -571,6 +606,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/doctor.ts", anchor: "pinnedOmo: () => {" },
 	{ file: "src/cli/doctor.ts", anchor: "export function installListItem(" },
 	{ file: "src/cli/doctor.ts", anchor: "async function tidy(" },
+	{ file: "src/cli/doctor.ts", anchor: "clearStaleSlots: async () => {" },
 	// Improvement 514 todo 16: the reason words moved to the list the CLI wait line shares.
 	{ file: "src/heavy-words.ts", anchor: "function isReason" },
 	{ file: "src/heavy-words.ts", anchor: "export function reasonWord" },

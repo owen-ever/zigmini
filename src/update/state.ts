@@ -136,6 +136,14 @@ export function updateRunning(state: UpdateState | null, now: number): boolean {
 	return state !== null && state.result === null && now - Date.parse(state.at) < STALE_MS;
 }
 
+/** What the system that runs the update helper says about it (src/cli/launchd.ts updaterJob). `unknown` never counts as stopped. */
+export type HelperJob = "running" | "stopped" | "unknown";
+
+/** Bug 835: an update goes on until its helper ended. The result is written before that, while the helper still ends the old engine. */
+export async function updateUnfinished(home: string, helper: () => Promise<HelperJob>, now: number): Promise<boolean> {
+	return updateRunning(readState(home), now) || await helper() !== "stopped";
+}
+
 export function progressEnvelope(state: UpdateState, now = new Date()): Envelope<typeof UPDATE_PROGRESS, { id: string; from: string; to: string; phase: Phase; label: string }> {
 	return { v: PROTOCOL_VERSION, id: `up${now.getTime().toString(36)}`, ts: now.toISOString(), conv: "*", type: UPDATE_PROGRESS,
 		data: { id: state.id, from: state.from, to: state.to, phase: state.phase, label: phaseLabel(state.phase) } };

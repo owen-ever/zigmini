@@ -63,7 +63,7 @@ export interface AccountsApiDeps {
 	/** The saved app access (src/cli/access.ts readAccess), read per request. */
 	readonly access: () => AccessRecord | null | "invalid";
 	/** The accounts service's busy reason (maintenance, update, handoff): reads then never reopen the accounts session. */
-	readonly busy: () => string | null;
+	readonly busy: () => Promise<string | null>;
 	readonly ready: () => boolean;
 	/** gateway.log: a failed status read (follow-up 20: the status route is the read that keeps the notice current). */
 	readonly log: (line: string) => void;
@@ -252,10 +252,12 @@ export class AccountsApi {
 	}
 
 	private fresh(): Promise<AccountsStatus | null> {
-		if (this.reading !== null) return this.reading;
-		if (!this.stale || this.deps.busy() !== null || !this.deps.ready()) return Promise.resolve(this.known);
-		this.reading = this.read().finally(() => { this.reading = null; });
+		this.reading ??= this.refresh().finally(() => { this.reading = null; });
 		return this.reading;
+	}
+
+	private async refresh(): Promise<AccountsStatus | null> {
+		return !this.stale || await this.deps.busy() !== null || !this.deps.ready() ? this.known : await this.read();
 	}
 
 	private async read(): Promise<AccountsStatus> {
@@ -272,12 +274,15 @@ export class AccountsApi {
 
 	private async statusView(): Promise<AccountsStatus> {
 		const status = await this.fresh();
-		if (status === null) throw this.deps.busy() !== null ? new AccountsError("accounts_busy", 409, this.deps.busy()!) : new AccountsError("engine_not_ready", 503);
+		if (status === null) {
+			const busy = await this.deps.busy();
+			throw busy !== null ? new AccountsError("accounts_busy", 409, busy) : new AccountsError("engine_not_ready", 503);
+		}
 		return { ready: status.ready, unsupported: status.unsupported, providers: status.providers.map(({ id, name, state }) => ({ id, name, state })) };
 	}
 
 	private async listing(owner: LoginOwner, phone: boolean): Promise<unknown> {
-		const busy = this.deps.busy();
+		const busy = await this.deps.busy();
 		if (busy !== null) throw new AccountsError("accounts_busy", 409, busy);
 		const rows: unknown[] = [];
 		for (const provider of await this.deps.service.providers()) {
@@ -349,9 +354,12 @@ export class AccountsApi {
 	 * are busy the select waits.
 	 */
 	private async phoneView(owner: LoginOwner): Promise<LoginView | null> {
+		const selecting = () => this.deps.service.view(owner)?.prompt?.method === "select";
+		const busy = selecting() && await this.deps.busy() !== null;
+		// Read after the wait: the login may have moved on or ended meanwhile.
 		const view = this.deps.service.view(owner);
 		const prompt = view?.prompt;
-		if (view === null || prompt?.method !== "select" || this.deps.busy() !== null) return view;
+		if (view === null || prompt?.method !== "select" || busy) return view;
 		const pick = (this.phoneMethods[view.provider] ?? []).find((label) => prompt.options?.includes(label) === true);
 		try {
 			if (pick === undefined) await this.deps.service.cancelLogin(owner);

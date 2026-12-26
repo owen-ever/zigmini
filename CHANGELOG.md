@@ -4,6 +4,11 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fix (bug 835, work 85c26181): an update that you ask for while the last one is still cleaning up is refused with a clear message, and nothing is changed. Why: the gateway guessed from its connection to the old engine whether the update helper was still at work. When the guess was wrong, Windows showed `supervisor_request_409_already_running` and marked the finished update as failed, and a Mac ended the helper in the middle of its work. Each try also left one more copy of the database.
+  - The gateway now asks the helper's job itself: launchd on a Mac, zigmini's supervisor on Windows. It asks when the request comes in and again right before the update starts. If it gets no answer, it doesn't start the update.
+  - The message says how long the cleanup can take and what to do if it never ends: restart the computer, then update again.
+  - Account changes, the automatic cleanup of old update files and `zigmini doctor --fix` wait for the helper in the same way. The service watch asks the same question, but only until the update has its result, so a gateway that gets lost during a long cleanup still comes back.
+  - No step for users.
 - Fix (bug 836, work 85c26181): the engine no longer refuses a tool call because of a quoted Korean, Japanese or Chinese text of about 300 to 500 characters. Why: the engine checks whether such text could be a path in a folder that has moved. To rule that out, it tried the whole text, a half, a quarter and so on. With letters of three bytes each, those steps jumped over the only lengths that could prove it. Now it searches for the right length.
   - A path that really leads into a moved folder is still refused, with the new location. What the engine can't rule out is still refused, too.
   - The engine `0.0.1-beta` was built again before its first release. No step for users.

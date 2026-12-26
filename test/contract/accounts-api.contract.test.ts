@@ -315,13 +315,13 @@ test("phone: a manual fake OAuth login on phone routes (the gateway answers the 
 	service = new AccountsService({
 		rpc: link, dir: join(root, "inproc", "run", "accounts"),
 		settings: { get: (key) => store.getSetting(key), set: (key, value) => store.setSetting(key, value), delete: (key) => store.deleteSetting(key) },
-		busy: () => null, log: (line) => { logs.push(line); }, sanitize: (text) => text,
+		busy: async () => null, log: (line) => { logs.push(line); }, sanitize: (text) => text,
 		schedule: (ms, run) => { const timer = setTimeout(run, ms); return () => clearTimeout(timer); },
 	});
 	const api = new AccountsApi({
 		service, macOnly: async () => new Response(null, { status: 403 }),
 		appGate: (headers) => headers.get("authorization") === bearer(QA_DEVICE) ? { device: { id: "dev-qa" } } : { status: 401, error: "device_not_approved" },
-		access: () => ({ choice: "tailscale", url: `http://gw-1.example.net:${appPort}` }), busy: () => null, ready: () => true, log: (line) => { logs.push(line); },
+		access: () => ({ choice: "tailscale", url: `http://gw-1.example.net:${appPort}` }), busy: async () => null, ready: () => true, log: (line) => { logs.push(line); },
 		loginCommand: async () => "env A=/agent /bun /engine/omo",
 		phoneMethods: { ...PHONE_METHODS, [FAKE_OAUTH_PROVIDER]: [MANUAL] },
 	});

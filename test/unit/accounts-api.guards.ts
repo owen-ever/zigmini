@@ -40,7 +40,7 @@ export const MUTATION_REGIONS: Readonly<Record<string, readonly MutationRegion[]
 	phone: [region("private async phoneView("), region("private async answerPhone(")],
 	listing: [region("private async listing("), region("function checkView(")],
 	writes: [region("private readonly pinRoute"), region("private readonly macRoutes")],
-	status: [region("private async statusView("), region("health(): AccountsHealth {"), region("private fresh("), region("private async read("), region("note(status: AccountsStatus): void {"),
+	status: [region("private async statusView("), region("health(): AccountsHealth {"), region("private fresh("), region("private async refresh("), region("private async read("), region("note(status: AccountsStatus): void {"),
 		region("export function accountsHealth(", "src/model-accounts.ts")],
 	body: [region("async function readBody("), region("function text("), region("function optionalText("), region("function nameOrNull("), region("function names(")],
 	reply: [region("function reply("), region("function failure(")],
@@ -154,6 +154,8 @@ interface Rig {
 	readonly ports: boolean[];
 	access: unknown;
 	busy: string | null;
+	/** Runs while the busy reason is asked for. */
+	asking?: () => void;
 	ready: boolean;
 }
 
@@ -170,7 +172,7 @@ async function rig(m: Modules, options: { phoneMethods?: Readonly<Record<string,
 			return headers.get("authorization") === bearer(devId, "secret") ? { device: { id: devId } } : { status: 401, error: "device_not_approved" };
 		},
 		access: () => r.access as never,
-		busy: () => r.busy,
+		busy: async () => { r.asking?.(); return r.busy; },
 		ready: () => r.ready,
 		log: (line) => { logs.push(line); },
 		loginCommand: async () => COMMAND,
@@ -506,6 +508,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			await call(r, "phone-tailscale", "GET", "/api/app/accounts/login");
 			strictEqual(r.svc.ops.length, count);
 			r.busy = null;
+			// Bug 835: the login goes on while the update helper is asked, so the prompt of before is not answered.
+			r.asking = () => r.svc.prompt(PHONE, "anthropic-subscription", "input");
+			strictEqual(((await call(r, "phone-tailscale", "GET", "/api/app/accounts/login")).body as { login: View }).login.prompt?.method, "input");
+			r.asking = undefined;
+			strictEqual(r.svc.ops.length, count);
+			r.svc.prompt(PHONE, "anthropic-subscription", "select", [CLAUDE_LOGIN_METHODS.copyCode.label]);
 			// A stale select (prompt_gone) leaves the view as the service has it.
 			r.svc.answer = async () => { throw new m.types.AccountsError("prompt_gone", 409); };
 			const gone = await call(r, "phone-tailscale", "GET", "/api/app/accounts/login");
