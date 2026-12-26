@@ -4,6 +4,9 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs (bugs 828 and 829, work 7d3e29c2): the notes list two new bugs. Neither is fixed yet, and no code changed. Why: they came up while a blog post on reading command options was compared with our own checks.
+  - Bug 828: the Git security guard misreads some options and their values. It lets some commands through that it should refuse, and it refuses some normal ones. A push that it misses goes out without a check.
+  - Bug 829: when a program such as `grep` or `vim` has a path in an engine folder in its command line, Zigmini can take it for the engine. From the code, putting back a failed update could end that program. That part hasn't been reproduced.
 - Change (improvement 826, work 7416a29e): the avatar at the top of the app's chat stands still, as on the web (bug 814). Why: it swayed for as long as the gateway was connected, and twice as fast while Zig worked. The operator chose to stop it in the app too.
   - Its size and place are the same, and a tap still opens the work status. The label beside it still shows the connection in words and color. The other movements of the app didn't change. You get it with the next app update.
 - Feature (improvement 827, work 7416a29e): a phone-wide web page now tells you when it loses the gateway. A **Waiting to reconnect** line comes up at the top of the screen, and it goes away once the page is connected again. Why: the line that shows the connection is in the sidebar, and a page of 640 px and below has no sidebar. The avatar's hopping was the only other sign, and it's gone (bug 814).
