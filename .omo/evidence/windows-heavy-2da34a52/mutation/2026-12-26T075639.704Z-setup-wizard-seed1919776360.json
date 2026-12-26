@@ -1,0 +1,273 @@
+{
+  "target": "setup wizard 169, 171, 172 and diagnostics 168",
+  "seed": 1919776360,
+  "count": 24,
+  "candidates": 26,
+  "results": [
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#} else if (disconnectedSince !== null && now - disconnectedSince >= repairAfter) {",
+      "file": "src/cli/launchd.ts",
+      "line": 421,
+      "operator": "equality-flip",
+      "before": "\t\t\t} else if (disconnectedSince !== null && now - disconnectedSince >= repairAfter) {",
+      "after": "\t\t\t} else if (disconnectedSince === null && now - disconnectedSince >= repairAfter) {",
+      "killedBy": "persistent disconnection reports bridge log and engine repair without claiming a root cause: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 143
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (access === null) deps.out(`${message(lang, \"setupAccessGuidance\")}\\n`);",
+      "file": "src/cli/setup.ts",
+      "line": 476,
+      "operator": "equality-flip",
+      "before": "\tif (access === null) deps.out(`${message(lang, \"setupAccessGuidance\")}\\n`);",
+      "after": "\tif (access !== null) deps.out(`${message(lang, \"setupAccessGuidance\")}\\n`);",
+      "killedBy": "setup never draws QR and puts missing-access guidance before web settings in either language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 141
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (!options.nonInteractive && options.engineOnly && options.lang === undefined) {",
+      "file": "src/cli/setup.ts",
+      "line": 299,
+      "operator": "equality-flip",
+      "before": "\tif (!options.nonInteractive && options.engineOnly && options.lang === undefined) {",
+      "after": "\tif (!options.nonInteractive && options.engineOnly && options.lang !== undefined) {",
+      "killedBy": "interactive --engine-only keeps the terminal language question: a wrong answer asks again, Enter or EOF keeps the fallback: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 114
+    },
+    {
+      "id": "src/cli/messages.ts#statement-deletion#0#if (isLanguage(saved)) return saved;",
+      "file": "src/cli/messages.ts",
+      "line": 247,
+      "operator": "statement-deletion",
+      "before": "\tif (isLanguage(saved)) return saved;",
+      "after": "",
+      "killedBy": "language fallback respects locale priority and invalid saved values: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 101
+    },
+    {
+      "id": "src/cli/setup.ts#relational-flip#0#if (providers >= 1) deps.out(message(lang, \"providers\", { count: providers }));",
+      "file": "src/cli/setup.ts",
+      "line": 216,
+      "operator": "relational-flip",
+      "before": "\tif (providers >= 1) deps.out(message(lang, \"providers\", { count: providers }));",
+      "after": "\tif (providers > 1) deps.out(message(lang, \"providers\", { count: providers }));",
+      "killedBy": "logged-in accounts print the provider count once and no login line: false == true",
+      "verdict": "killed",
+      "ms": 123
+    },
+    {
+      "id": "src/cli/messages.ts#statement-deletion#0#return locale.toLowerCase().startsWith(\"ko\") ? \"ko\" : \"en\";",
+      "file": "src/cli/messages.ts",
+      "line": 249,
+      "operator": "statement-deletion",
+      "before": "\treturn locale.toLowerCase().startsWith(\"ko\") ? \"ko\" : \"en\";",
+      "after": "",
+      "killedBy": "language fallback respects locale priority and invalid saved values: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 100
+    },
+    {
+      "id": "src/cli/messages.ts#statement-deletion#0#return value === \"en\" || value === \"ko\";",
+      "file": "src/cli/messages.ts",
+      "line": 241,
+      "operator": "statement-deletion",
+      "before": "\treturn value === \"en\" || value === \"ko\";",
+      "after": "",
+      "killedBy": "language flag accepts exactly en and ko and rejects missing or unsupported values: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#if (health?.omo === \"disconnected\") disconnectedSince ??= now;",
+      "file": "src/cli/launchd.ts",
+      "line": 412,
+      "operator": "equality-flip",
+      "before": "\t\tif (health?.omo === \"disconnected\") disconnectedSince ??= now;",
+      "after": "\t\tif (health?.omo !== \"disconnected\") disconnectedSince ??= now;",
+      "killedBy": "persistent disconnection reports bridge log and engine repair without claiming a root cause: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 142
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#if (!options.nonInteractive && options.engineOnly && options.lang === undefined) {",
+      "file": "src/cli/setup.ts",
+      "line": 299,
+      "operator": "logical-flip",
+      "before": "\tif (!options.nonInteractive && options.engineOnly && options.lang === undefined) {",
+      "after": "\tif (!options.nonInteractive || options.engineOnly && options.lang === undefined) {",
+      "killedBy": "the setup page takes the language instead of a terminal question and setup saves either choice before the service start: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "src/cli/messages.ts#logical-flip#0#const locale = env.LC_ALL || env.LC_MESSAGES || env.LANG || \"\";",
+      "file": "src/cli/messages.ts",
+      "line": 248,
+      "operator": "logical-flip",
+      "before": "\tconst locale = env.LC_ALL || env.LC_MESSAGES || env.LANG || \"\";",
+      "after": "\tconst locale = env.LC_ALL && env.LC_MESSAGES || env.LANG || \"\";",
+      "killedBy": "language fallback respects locale priority and invalid saved values: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "src/cli/messages.ts#logical-flip#0#return value === \"en\" || value === \"ko\";",
+      "file": "src/cli/messages.ts",
+      "line": 241,
+      "operator": "logical-flip",
+      "before": "\treturn value === \"en\" || value === \"ko\";",
+      "after": "\treturn value === \"en\" && value === \"ko\";",
+      "killedBy": "language flag accepts exactly en and ko and rejects missing or unsupported values: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "src/cli/launchd.ts#negation-removal#0#if (!isWindows(platform)) {",
+      "file": "src/cli/launchd.ts",
+      "line": 416,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (!isWindows(platform)) {",
+      "after": "\t\t\t\tif (isWindows(platform)) {",
+      "killedBy": "no health gives launchd state and only the final gateway log line at ten second intervals: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 143
+    },
+    {
+      "id": "src/cli/messages.ts#logical-flip#2#const locale = env.LC_ALL || env.LC_MESSAGES || env.LANG || \"\";",
+      "file": "src/cli/messages.ts",
+      "line": 248,
+      "operator": "logical-flip",
+      "before": "\tconst locale = env.LC_ALL || env.LC_MESSAGES || env.LANG || \"\";",
+      "after": "\tconst locale = env.LC_ALL || env.LC_MESSAGES || env.LANG && \"\";",
+      "killedBy": "language fallback respects locale priority and invalid saved values: undefined is not an object (evaluating '(env.LC_ALL || env.LC_MESSAGES || env.LANG && \"\").toLowerCase')",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#deps.out(message(lang, \"launchState\", { state: message(lang, state.pid !== null ? \"running\" : state.loaded ? \"stopped\" : \"unloaded\"), pid: state.pid ?? \"-\", exit: state.lastExit ?? \"?\" }));",
+      "file": "src/cli/launchd.ts",
+      "line": 418,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tdeps.out(message(lang, \"launchState\", { state: message(lang, state.pid !== null ? \"running\" : state.loaded ? \"stopped\" : \"unloaded\"), pid: state.pid ?? \"-\", exit: state.lastExit ?? \"?\" }));",
+      "after": "\t\t\t\t\tdeps.out(message(lang, \"launchState\", { state: message(lang, state.pid === null ? \"running\" : state.loaded ? \"stopped\" : \"unloaded\"), pid: state.pid ?? \"-\", exit: state.lastExit ?? \"?\" }));",
+      "killedBy": "no health gives launchd state and only the final gateway log line at ten second intervals: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 141
+    },
+    {
+      "id": "src/cli/messages.ts#equality-flip#0#return value === \"en\" || value === \"ko\";",
+      "file": "src/cli/messages.ts",
+      "line": 241,
+      "operator": "equality-flip",
+      "before": "\treturn value === \"en\" || value === \"ko\";",
+      "after": "\treturn value !== \"en\" || value === \"ko\";",
+      "killedBy": "language flag accepts exactly en and ko and rejects missing or unsupported values: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "src/cli/messages.ts#equality-flip#1#return value === \"en\" || value === \"ko\";",
+      "file": "src/cli/messages.ts",
+      "line": 241,
+      "operator": "equality-flip",
+      "before": "\treturn value === \"en\" || value === \"ko\";",
+      "after": "\treturn value === \"en\" || value !== \"ko\";",
+      "killedBy": "language flag accepts exactly en and ko and rejects missing or unsupported values: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "src/cli/messages.ts#logical-flip#1#const locale = env.LC_ALL || env.LC_MESSAGES || env.LANG || \"\";",
+      "file": "src/cli/messages.ts",
+      "line": 248,
+      "operator": "logical-flip",
+      "before": "\tconst locale = env.LC_ALL || env.LC_MESSAGES || env.LANG || \"\";",
+      "after": "\tconst locale = env.LC_ALL || env.LC_MESSAGES && env.LANG || \"\";",
+      "killedBy": "language fallback respects locale priority and invalid saved values: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "src/cli/pair.ts#statement-deletion#0#if (error instanceof PairError && error.detail !== undefined) return error.detail;",
+      "file": "src/cli/pair.ts",
+      "line": 109,
+      "operator": "statement-deletion",
+      "before": "\tif (error instanceof PairError && error.detail !== undefined) return error.detail;",
+      "after": "",
+      "killedBy": "pair says in the gateway's own words why the encrypted port is closed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 144
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#if (health === null) {",
+      "file": "src/cli/launchd.ts",
+      "line": 415,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (health === null) {",
+      "after": "\t\t\tif (health !== null) {",
+      "killedBy": "no health gives launchd state and only the final gateway log line at ten second intervals: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 139
+    },
+    {
+      "id": "src/cli/pair.ts#equality-flip#0#if (error instanceof PairError && error.detail !== undefined) return error.detail;",
+      "file": "src/cli/pair.ts",
+      "line": 109,
+      "operator": "equality-flip",
+      "before": "\tif (error instanceof PairError && error.detail !== undefined) return error.detail;",
+      "after": "\tif (error instanceof PairError && error.detail === undefined) return error.detail;",
+      "killedBy": "pair maps unknown access to setup guidance rather than Wi-Fi advice: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 137
+    },
+    {
+      "id": "src/cli/pair.ts#logical-flip#0#if (error instanceof PairError && error.detail !== undefined) return error.detail;",
+      "file": "src/cli/pair.ts",
+      "line": 109,
+      "operator": "logical-flip",
+      "before": "\tif (error instanceof PairError && error.detail !== undefined) return error.detail;",
+      "after": "\tif (error instanceof PairError || error.detail !== undefined) return error.detail;",
+      "killedBy": "pair maps unknown access to setup guidance rather than Wi-Fi advice: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 138
+    },
+    {
+      "id": "src/cli/launchd.ts#relational-flip#0#if (now >= diagnose) {",
+      "file": "src/cli/launchd.ts",
+      "line": 414,
+      "operator": "relational-flip",
+      "before": "\t\tif (now >= diagnose) {",
+      "after": "\t\tif (now > diagnose) {",
+      "killedBy": "no health gives launchd state and only the final gateway log line at ten second intervals: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 141
+    },
+    {
+      "id": "src/cli/setup.ts#negation-removal#0#if (!options.nonInteractive && options.engineOnly && options.lang === undefined) {",
+      "file": "src/cli/setup.ts",
+      "line": 299,
+      "operator": "negation-removal",
+      "before": "\tif (!options.nonInteractive && options.engineOnly && options.lang === undefined) {",
+      "after": "\tif (options.nonInteractive && options.engineOnly && options.lang === undefined) {",
+      "killedBy": "interactive --engine-only keeps the terminal language question: a wrong answer asks again, Enter or EOF keeps the fallback: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 114
+    },
+    {
+      "id": "src/cli/launchd.ts#relational-flip#0#} else if (disconnectedSince !== null && now - disconnectedSince >= repairAfter) {",
+      "file": "src/cli/launchd.ts",
+      "line": 421,
+      "operator": "relational-flip",
+      "before": "\t\t\t} else if (disconnectedSince !== null && now - disconnectedSince >= repairAfter) {",
+      "after": "\t\t\t} else if (disconnectedSince !== null && now - disconnectedSince > repairAfter) {",
+      "killedBy": "persistent disconnection reports bridge log and engine repair without claiming a root cause: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 140
+    }
+  ],
+  "survivors": []
+}

@@ -1,6 +1,8 @@
 import type { SttProvider } from "./adapters/voice/stt.ts";
 import { speakableText, type TtsProvider } from "./adapters/voice/tts.ts";
 import { type Envelope, PROTOCOL_VERSION } from "./protocol.ts";
+import { unsupportedFeature } from "./runtime/platform.ts";
+import { say } from "./server-text.ts";
 import type { VoiceInstaller } from "./voice/install.ts";
 import type { VoiceSetting } from "./voice-setting.ts";
 
@@ -34,18 +36,26 @@ export function voiceUpdated(enabled: boolean, now = new Date()): VoiceUpdated {
 	return { v: PROTOCOL_VERSION, id: `s${now.getTime().toString(36)}`, ts: now.toISOString(), conv: "*", type: "voice.updated", data: { enabled } };
 }
 
-/** GET (both ports) and PUT (trusted web port only) /api/settings/voice; null for other methods. */
+/**
+ * GET (both ports) and PUT (trusted web port only) /api/settings/voice; null for other methods.
+ * Improvement 700: where the platform cannot run voice, the GET answer also carries `unsupported`, the sentence in both languages,
+ * and turning voice on is refused with that sentence. The web page blocks its voice button by that field alone, so the field is
+ * never sent where voice runs.
+ */
 export async function handleVoiceSetting(
 	req: Request,
 	trusted: boolean,
 	setting: Pick<VoiceSetting, "enabled" | "set"> & Partial<Pick<VoiceSetting, "installed">>,
 	publish: (envelope: VoiceUpdated) => void,
+	platform: string = process.platform,
 ): Promise<Response | null> {
-	if (req.method === "GET") return Response.json({ enabled: setting.enabled() });
+	const unsupported = unsupportedFeature("voice", platform);
+	if (req.method === "GET") return Response.json({ enabled: setting.enabled(), ...(unsupported === null ? {} : { unsupported }) });
 	if (req.method !== "PUT") return null;
 	if (!trusted) return Response.json({ error: "forbidden" }, { status: 403 });
 	const body = (await req.json().catch(() => null)) as { enabled?: unknown } | null;
 	if (typeof body?.enabled !== "boolean") return Response.json({ error: "enabled_required" }, { status: 400 });
+	if (body.enabled && unsupported !== null) return Response.json({ error: "voice_unsupported", message: say(unsupported) }, { status: 409 });
 	// Todo 26: an npm install turns voice on only after the voice servers are installed.
 	if (body.enabled && setting.installed?.() === false) return Response.json({ error: "voice_not_installed" }, { status: 409 });
 	const enabled = setting.set(body.enabled);

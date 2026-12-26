@@ -5,6 +5,7 @@ import { open } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { unsupportedFeature } from "../../src/runtime/platform.ts";
 import { borrowed } from "../fixtures/windows-guards.ts";
 import * as windowsUnsupported from "./windows-unsupported.guards.ts";
 
@@ -104,6 +105,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/schedule/api.ts", anchor: "async handle(req: Request" },
 	{ file: "src/schedule/api.ts", anchor: "private route(path: string)" },
 	{ file: "src/schedule/api.ts", anchor: "private nextAt(" },
+	{ file: "src/schedule/api.ts", anchor: "private list(): Response {" },
 	{ file: "src/schedule/api.ts", anchor: "private async body(" },
 	{ file: "src/schedule/api.ts", anchor: "private refused(" },
 	{ file: "src/schedule/api.ts", anchor: "private async create(" },
@@ -905,7 +907,8 @@ class ApiRig {
 	runNowResult: RunNowResult = "claimed";
 	slotFree = true;
 
-	constructor(m: Modules) {
+	/** `platform`: the computer the API runs on; this one's when absent. */
+	constructor(m: Modules, platform?: string) {
 		const store = new m.store.Store(this.dir);
 		this.store = store;
 		const apiStore: ApiDeps["store"] = {
@@ -925,6 +928,7 @@ class ApiRig {
 		};
 		this.api = new m.api.ScheduledRunsApi({
 			store: apiStore, timeZone: SEOUL, defaultCwd: this.cwd, clock: () => START, publish: (event) => { this.published.push(event); },
+			...(platform === undefined ? {} : { platform }),
 			loop: {
 				runNow: async () => {
 					this.calls.runNow++;
@@ -965,8 +969,8 @@ class ApiRig {
 	}
 }
 
-async function withApi(m: Modules, run: (rig: ApiRig) => Promise<void>): Promise<void> {
-	const rig = new ApiRig(m);
+async function withApi(m: Modules, run: (rig: ApiRig) => Promise<void>, platform?: string): Promise<void> {
+	const rig = new ApiRig(m, platform);
 	try {
 		await run(rig);
 	} finally {
@@ -1151,6 +1155,28 @@ export const API_GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(await a.call("POST", path), { status: 409, body: { error: "scripts_busy" } });
 			deepStrictEqual([a.contents.length, a.calls], [2, { runNow: 0, reserve: 3, release: 2 }]);
 		});
+	} },
+	// Improvement 700: the web form blocks the script kind by the `unsupported` field alone, so it is there only where scripts cannot run.
+	{ name: "the-list-names-the-script-kind-as-unsupported-only-where-scripts-cannot-run-and-is-otherwise-as-before", async run(m) {
+		const sentence = unsupportedFeature("scheduleScript", "win32")!;
+		const listed = async (a: ApiRig) => {
+			const url = new URL(`http://127.0.0.1:18766${m.api.SCHEDULED_RUNS_PATH}`);
+			const response = await a.api.handle(new Request(url), url, true);
+			return [response?.status, await response?.text()];
+		};
+		// The answer from before the field existed, with its fields in the order they are written.
+		const before = (a: ApiRig) => ({
+			timeZone: SEOUL, limits: { ...m.api.SCHEDULE_INPUT_LIMITS, maxSchedules: m.types.SCHEDULE_LIMIT, maxRunningScripts: m.runs.MAX_RUNNING_SCRIPTS },
+			runningScripts: 0, defaultCwd: a.cwd, schedules: [],
+		});
+		await withApi(m, async (a) => {
+			deepStrictEqual(await listed(a), [200, JSON.stringify({ ...before(a), unsupported: { script: { en: sentence.en, ko: sentence.ko } } })]);
+		}, "win32");
+		for (const platform of ["darwin", "linux"]) {
+			await withApi(m, async (a) => {
+				deepStrictEqual(await listed(a), [200, JSON.stringify(before(a))], platform);
+			}, platform);
+		}
 	} },
 	...borrowed(windowsUnsupported, ({ api }: Modules) => ({ scheduleApi: api }),
 		"windows-script-schedule-is-refused-and-a-written-instruction-is-not",

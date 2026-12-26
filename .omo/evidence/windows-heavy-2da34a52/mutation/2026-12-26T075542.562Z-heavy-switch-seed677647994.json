@@ -1,0 +1,242 @@
+{
+  "target": "improvement 514 src/heavy-switch.ts",
+  "seed": 677647994,
+  "count": 32,
+  "candidates": 21,
+  "excluded": {},
+  "ms": 2096,
+  "results": [
+    {
+      "id": "src/heavy-switch.ts#statement-deletion#0#if (!existsSync(slotsDir)) throw error;",
+      "file": "src/heavy-switch.ts",
+      "line": 37,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!existsSync(slotsDir)) throw error;",
+      "after": "",
+      "killedBy": "a switched-off folder that cannot take its place is an error and leaves nothing behind: expect(received).toThrow()",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/heavy-switch.ts#return-change#0#if (req.method !== \"PUT\") return null;",
+      "file": "src/heavy-switch.ts",
+      "line": 45,
+      "operator": "return-change",
+      "before": "\tif (req.method !== \"PUT\") return null;",
+      "after": "\tif (req.method !== \"PUT\") return \"context_changed\";",
+      "killedBy": "other methods are not handled, trusted or not: expect(received).toBeNull()",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/heavy-switch.ts#number-shift#0#if (!trusted) return Response.json({ error: \"forbidden\" }, { status: 403 });",
+      "file": "src/heavy-switch.ts",
+      "line": 46,
+      "operator": "number-shift",
+      "before": "\tif (!trusted) return Response.json({ error: \"forbidden\" }, { status: 403 });",
+      "after": "\tif (!trusted) return Response.json({ error: \"forbidden\" }, { status: 404 });",
+      "killedBy": "PUT from the untrusted port is 403 and changes nothing: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/heavy-switch.ts#statement-deletion#0#return join(slotsDir, \".switch\");",
+      "file": "src/heavy-switch.ts",
+      "line": 16,
+      "operator": "statement-deletion",
+      "before": "\treturn join(slotsDir, \".switch\");",
+      "after": "",
+      "killedBy": "the route path and the switch file name are fixed: expect(received).toBe(expected)",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/heavy-switch.ts#negation-removal#0#if (!existsSync(slotsDir)) renameSync(temp, slotsDir);",
+      "file": "src/heavy-switch.ts",
+      "line": 34,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!existsSync(slotsDir)) renameSync(temp, slotsDir);",
+      "after": "\t\t\tif (existsSync(slotsDir)) renameSync(temp, slotsDir);",
+      "killedBy": "improvement 741: a folder made for the history is switched off from the start, and an existing one stays as it is: ENOENT: no such file or directory, scandir '/tmp/zgw-mutant-run-Z6YBm5/zgw-heavy-switch-KRteWa/heavy-slots'",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/heavy-switch.ts#boolean-flip#0#rmSync(temp, { recursive: true, force: true });",
+      "file": "src/heavy-switch.ts",
+      "line": 39,
+      "operator": "boolean-flip",
+      "before": "\t\trmSync(temp, { recursive: true, force: true });",
+      "after": "\t\trmSync(temp, { recursive: false, force: true });",
+      "killedBy": "a switched-off folder that cannot take its place is an error and leaves nothing behind: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/heavy-switch.ts#boolean-flip#0#writeVoiceSetting(heavySwitchFile(temp), false);",
+      "file": "src/heavy-switch.ts",
+      "line": 31,
+      "operator": "boolean-flip",
+      "before": "\twriteVoiceSetting(heavySwitchFile(temp), false);",
+      "after": "\twriteVoiceSetting(heavySwitchFile(temp), true);",
+      "killedBy": "improvement 741: a folder made for the history is switched off from the start, and an existing one stays as it is: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/heavy-switch.ts#logical-flip#0#return existsSync(slotsDir) && readVoiceSetting(heavySwitchFile(slotsDir));",
+      "file": "src/heavy-switch.ts",
+      "line": 20,
+      "operator": "logical-flip",
+      "before": "\treturn existsSync(slotsDir) && readVoiceSetting(heavySwitchFile(slotsDir));",
+      "after": "\treturn existsSync(slotsDir) || readVoiceSetting(heavySwitchFile(slotsDir));",
+      "killedBy": "an absent slot folder is off: expect(received).toBe(expected)",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/heavy-switch.ts#number-shift#0#if (typeof body?.enabled !== \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 400 });",
+      "file": "src/heavy-switch.ts",
+      "line": 48,
+      "operator": "number-shift",
+      "before": "\tif (typeof body?.enabled !== \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 400 });",
+      "after": "\tif (typeof body?.enabled !== \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 401 });",
+      "killedBy": "PUT with a missing or non-boolean enabled is 400 enabled_required and changes nothing: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/heavy-switch.ts#statement-deletion#0#return existsSync(slotsDir) && readVoiceSetting(heavySwitchFile(slotsDir));",
+      "file": "src/heavy-switch.ts",
+      "line": 20,
+      "operator": "statement-deletion",
+      "before": "\treturn existsSync(slotsDir) && readVoiceSetting(heavySwitchFile(slotsDir));",
+      "after": "",
+      "killedBy": "an absent slot folder is off: expect(received).toBe(expected)",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/heavy-switch.ts#statement-deletion#0#if (!trusted) return Response.json({ error: \"forbidden\" }, { status: 403 });",
+      "file": "src/heavy-switch.ts",
+      "line": 46,
+      "operator": "statement-deletion",
+      "before": "\tif (!trusted) return Response.json({ error: \"forbidden\" }, { status: 403 });",
+      "after": "",
+      "killedBy": "PUT from the untrusted port is 403 and changes nothing: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/heavy-switch.ts#equality-flip#0#if (req.method === \"GET\") return Response.json({ enabled: heavySlotsEnabled(slotsDir) });",
+      "file": "src/heavy-switch.ts",
+      "line": 44,
+      "operator": "equality-flip",
+      "before": "\tif (req.method === \"GET\") return Response.json({ enabled: heavySlotsEnabled(slotsDir) });",
+      "after": "\tif (req.method !== \"GET\") return Response.json({ enabled: heavySlotsEnabled(slotsDir) });",
+      "killedBy": "GET answers the folder-based state on the trusted and the untrusted port: null is not an object (evaluating 'response.json')",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/heavy-switch.ts#statement-deletion#0#if (typeof body?.enabled !== \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 400 });",
+      "file": "src/heavy-switch.ts",
+      "line": 48,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof body?.enabled !== \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 400 });",
+      "after": "",
+      "killedBy": "PUT with a missing or non-boolean enabled is 400 enabled_required and changes nothing: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/heavy-switch.ts#statement-deletion#0#if (req.method === \"GET\") return Response.json({ enabled: heavySlotsEnabled(slotsDir) });",
+      "file": "src/heavy-switch.ts",
+      "line": 44,
+      "operator": "statement-deletion",
+      "before": "\tif (req.method === \"GET\") return Response.json({ enabled: heavySlotsEnabled(slotsDir) });",
+      "after": "",
+      "killedBy": "GET answers the folder-based state on the trusted and the untrusted port: null is not an object (evaluating 'response.json')",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/heavy-switch.ts#boolean-flip#1#rmSync(temp, { recursive: true, force: true });",
+      "file": "src/heavy-switch.ts",
+      "line": 39,
+      "operator": "boolean-flip",
+      "before": "\t\trmSync(temp, { recursive: true, force: true });",
+      "after": "\t\trmSync(temp, { recursive: true, force: false });",
+      "killedBy": "improvement 741: a folder made for the history is switched off from the start, and an existing one stays as it is: ENOENT: no such file or directory, lstat '/tmp/zgw-mutant-run-Z6YBm5/zgw-heavy-switch-NpAMO1/heavy-slots.43875.tmp'",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/heavy-switch.ts#statement-deletion#0#return Response.json({ enabled: body.enabled });",
+      "file": "src/heavy-switch.ts",
+      "line": 51,
+      "operator": "statement-deletion",
+      "before": "\treturn Response.json({ enabled: body.enabled });",
+      "after": "",
+      "killedBy": "PUT true creates the folder and the switch file, GET then reads on, and the event is published: undefined is not an object (evaluating 'response.status')",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/heavy-switch.ts#negation-removal#0#if (!trusted) return Response.json({ error: \"forbidden\" }, { status: 403 });",
+      "file": "src/heavy-switch.ts",
+      "line": 46,
+      "operator": "negation-removal",
+      "before": "\tif (!trusted) return Response.json({ error: \"forbidden\" }, { status: 403 });",
+      "after": "\tif (trusted) return Response.json({ error: \"forbidden\" }, { status: 403 });",
+      "killedBy": "PUT from the untrusted port is 403 and changes nothing: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/heavy-switch.ts#negation-removal#0#if (!existsSync(slotsDir)) throw error;",
+      "file": "src/heavy-switch.ts",
+      "line": 37,
+      "operator": "negation-removal",
+      "before": "\t\tif (!existsSync(slotsDir)) throw error;",
+      "after": "\t\tif (existsSync(slotsDir)) throw error;",
+      "killedBy": "a switched-off folder that cannot take its place is an error and leaves nothing behind: expect(received).toThrow()",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/heavy-switch.ts#equality-flip#0#if (req.method !== \"PUT\") return null;",
+      "file": "src/heavy-switch.ts",
+      "line": 45,
+      "operator": "equality-flip",
+      "before": "\tif (req.method !== \"PUT\") return null;",
+      "after": "\tif (req.method === \"PUT\") return null;",
+      "killedBy": "PUT from the untrusted port is 403 and changes nothing: null is not an object (evaluating 'response.status')",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/heavy-switch.ts#statement-deletion#0#if (req.method !== \"PUT\") return null;",
+      "file": "src/heavy-switch.ts",
+      "line": 45,
+      "operator": "statement-deletion",
+      "before": "\tif (req.method !== \"PUT\") return null;",
+      "after": "",
+      "killedBy": "other methods are not handled, trusted or not: expect(received).toBeNull()",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/heavy-switch.ts#equality-flip#0#if (typeof body?.enabled !== \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 400 });",
+      "file": "src/heavy-switch.ts",
+      "line": 48,
+      "operator": "equality-flip",
+      "before": "\tif (typeof body?.enabled !== \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 400 });",
+      "after": "\tif (typeof body?.enabled === \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 400 });",
+      "killedBy": "PUT with a missing or non-boolean enabled is 400 enabled_required and changes nothing: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 53
+    }
+  ],
+  "survivors": []
+}

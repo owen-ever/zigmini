@@ -77,7 +77,8 @@
         </span>
         <span class="model-pending" id="model-pending" hidden></span>
         <button class="text-btn" id="rotate-session" data-tip-keep data-i18n="head.newSession" data-i18n-tip="head.newSession.tip">New session</button>
-        <button class="text-btn" id="toggle-voice" data-tip-keep data-i18n-tip="head.voice.tip" aria-pressed="true">Voice on</button>
+        <!-- Improvement 700: on a gateway that cannot run voice the toggle is disabled, and the info button beside it opens the note with the gateway's sentence (web/voice.js mountVoiceBlock). -->
+        <span class="voice-gate"><button class="text-btn" id="toggle-voice" data-tip-keep data-i18n-tip="head.voice.tip" aria-pressed="true" aria-describedby="voice-unsupported">Voice on</button><button type="button" class="info-tip" id="voice-why" data-i18n-attr="aria-label:common.details" aria-expanded="false" aria-controls="voice-unsupported" aria-describedby="voice-unsupported" hidden>i</button><span class="zgw-tip" id="voice-unsupported" hidden></span></span>
         <button class="text-btn" id="voice-install" data-tip-keep data-i18n-tip="head.voiceInstall.tip" hidden>Install voice</button>
         <button class="text-btn" id="toggle-clap" data-tip-keep data-i18n-tip="head.clap.tip" aria-pressed="false">Clap detection off</button>
         <button class="text-btn" id="toggle-wake" data-tip-keep data-i18n-tip="head.wake.tip" aria-pressed="false">Wake word off</button>

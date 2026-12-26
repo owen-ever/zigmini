@@ -2,6 +2,8 @@ import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type * as PlatformModule from "../../src/runtime/platform.ts";
+import type * as ServerTextModule from "../../src/server-text.ts";
 import type * as VoiceApiModule from "../../src/voice-api.ts";
 import type * as VoiceSettingModule from "../../src/voice-setting.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
@@ -13,6 +15,8 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 export interface Modules {
 	readonly setting: typeof VoiceSettingModule;
 	readonly api: typeof VoiceApiModule;
+	readonly text: typeof ServerTextModule;
+	readonly platform: typeof PlatformModule;
 }
 
 const BASE = "http://127.0.0.1:39999";
@@ -285,6 +289,63 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(on.status, 200, "installed voice can be turned on");
 		strictEqual(readFileSync(file, "utf8"), "on\n");
 	}) },
+	// Improvement 700: the web page blocks its voice button by the `unsupported` field alone, so it is there only where voice cannot run.
+	{ name: "the-get-answer-names-voice-as-unsupported-only-where-it-cannot-run-and-is-otherwise-as-before", run: (m) => inTempDir(async (dir) => {
+		const file = join(dir, "voice-setting");
+		const sentence = m.platform.unsupportedFeature("voice", "win32");
+		ok(sentence !== null && sentence.en !== "" && sentence.ko !== "" && sentence.en !== sentence.ko, "the Windows list has a voice sentence in both languages");
+		// main.ts gives the setting of a platform without voice an installed check that always says no.
+		const setting = (platform: string) => new m.setting.VoiceSetting(file, m.platform.unsupportedFeature("voice", platform) === null ? null : () => false);
+		const get = async (trusted: boolean, platform: string) =>
+			await (await m.api.handleVoiceSetting(new Request(`${BASE}/api/settings/voice`), trusted, setting(platform), () => {}, platform))!.text();
+		for (const content of ["on\n", "off\n"]) {
+			writeFileSync(file, content);
+			for (const trusted of [true, false]) {
+				strictEqual(await get(trusted, "win32"), JSON.stringify({ enabled: false, unsupported: { en: sentence.en, ko: sentence.ko } }), `win32 ${content}`);
+				// Byte for byte the answer from before the field existed.
+				strictEqual(await get(trusted, "darwin"), `{"enabled":${content === "on\n"}}`, `darwin ${content}`);
+				strictEqual(await get(trusted, "linux"), `{"enabled":${content === "on\n"}}`, `linux ${content}`);
+			}
+		}
+		// Without the parameter the platform is this computer's.
+		const here = m.platform.unsupportedFeature("voice");
+		const plain = await (await m.api.handleVoiceSetting(new Request(`${BASE}/api/settings/voice`), true, new m.setting.VoiceSetting(file), () => {}))!.text();
+		strictEqual(plain, JSON.stringify(here === null ? { enabled: false } : { enabled: false, unsupported: here }));
+	}) },
+	{ name: "turning-voice-on-where-it-cannot-run-is-refused-with-the-sentence-before-the-installed-check", run: (m) => inTempDir(async (dir) => {
+		const file = join(dir, "voice-setting");
+		writeFileSync(file, "off\n");
+		const sentence = m.platform.unsupportedFeature("voice", "win32")!;
+		const events: unknown[] = [];
+		let installedAsked = 0;
+		const setting = Object.assign(new m.setting.VoiceSetting(file), { installed: () => {
+			installedAsked++;
+			return false;
+		} });
+		const put = (body: string, trusted = true, platform = "win32") =>
+			m.api.handleVoiceSetting(new Request(`${BASE}/api/settings/voice`, { method: "PUT", body }), trusted, setting, (e) => events.push(e), platform);
+		const previous = m.text.serverLanguage();
+		try {
+			for (const lang of ["en", "ko"] as const) {
+				m.text.setServerLanguage(() => lang);
+				const refused = (await put('{"enabled":true}'))!;
+				strictEqual(refused.status, 409, lang);
+				deepStrictEqual(await refused.json(), { error: "voice_unsupported", message: sentence[lang] }, lang);
+			}
+		} finally {
+			m.text.setServerLanguage(() => previous);
+		}
+		deepStrictEqual([readFileSync(file, "utf8"), events, installedAsked], ["off\n", [], 0], "the refusal writes nothing, announces nothing and comes before the installed check");
+		const lan = (await put('{"enabled":true}', false))!;
+		deepStrictEqual([lan.status, await lan.json()], [403, { error: "forbidden" }], "an untrusted port is refused first");
+		const bad = (await put("{}"))!;
+		deepStrictEqual([bad.status, await bad.json()], [400, { error: "enabled_required" }], "a body without the setting is refused first");
+		const off = (await put('{"enabled":false}'))!;
+		deepStrictEqual([off.status, await off.json(), events.length, installedAsked], [200, { enabled: false }, 1, 0], "turning voice off is never refused");
+		// The same request where voice runs goes on to the installed check, as before.
+		const mac = (await put('{"enabled":true}', true, "darwin"))!;
+		deepStrictEqual([mac.status, await mac.json(), installedAsked], [409, { error: "voice_not_installed" }, 1]);
+	}) },
 	{ name: "poller-announces-external-changes-once", run: (m) => inTempDir((dir) => {
 		const file = join(dir, "voice-setting");
 		writeFileSync(file, "off\n");
@@ -351,4 +412,6 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 export const load = async (src: string, _root: string): Promise<Modules> => ({
 	setting: await import(join(src, "voice-setting.ts")),
 	api: await import(join(src, "voice-api.ts")),
+	text: await import(join(src, "server-text.ts")),
+	platform: await import(join(src, "runtime/platform.ts")),
 }) as Modules;

@@ -34,7 +34,7 @@ import {
 import { agentIconUrl, editAgentIcon, readAgentIcon, writeAgentIcon } from "./agent-icon.js";
 import { hasTextSelection, panelShortcut } from "./shortcuts.js";
 import { decisionCommand, lastSentLabel, lastSentTooltip, nextLastSent } from "./lastsent.js";
-import { installTooltips } from "./tooltip.js";
+import { installTooltips, placeTip } from "./tooltip.js";
 import { placeRow, unseenEvents } from "./chatorder.js";
 import { createOutbox } from "./outbox.js";
 import { createTurnStats } from "./turn-stats.js";
@@ -47,8 +47,9 @@ import {
 } from "./reference.js";
 import { encodeWav, isCancelWord, isTripleHey, matchWake } from "./wake.js";
 import {
-	CLAP_KEY, fetchVoiceEnabled, installStatusWith, needsVoice, optionStatusLine, restorePlan, TTS_KEY, visibleCommands, VOICE_DISABLED_LINE,
-	VOICE_INSTALL_PATH, VOICE_OFF_CLASS, VOICE_SETTING_PATH, voiceEnabledFrom, voiceInstallView, voiceSettingRequest, voiceToggleView,
+	CLAP_KEY, fetchVoiceSetting, installStatusWith, mountVoiceBlock, needsVoice, optionStatusLine, refusalText, restorePlan, supportedCommands, TTS_KEY, unsupportedReply,
+	visibleCommands, VOICE_DISABLED_LINE, VOICE_INSTALL_PATH, VOICE_OFF_CLASS, VOICE_SETTING_PATH, voiceEnabledFrom, voiceInstallView, voiceSettingRequest, voiceToggleView,
+	voiceUnsupportedFrom,
 } from "./voice.js";
 import { createEnrollment, NO_DEVICES_LINE, openRequest, reenrollNotice, REVOKE_ARMED_LABEL, REVOKE_LABEL } from "./enroll.js";
 import { canUpdate, checkFailedLine, noticeLine, parseNotice, progressLine, questionGate, resultLine, UPDATE_CHECK_PATH, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, UPDATE_STATUS_PATH, updateStep, updateView } from "./update.js";
@@ -75,7 +76,7 @@ import { manualFailureText, manualLinkAnchor, manualLinkLang, manualUrl, otherLa
 import { canRestoreHeld, completeDetail, createAllowedValues, createSecurityBaseline, createSecurityInbox, repoAllowed, repoScopeBlock } from "./security-inbox.js";
 import { lockedErrorLine, lockedFailure, lockedPanel, lockedRow, selectableWhileLocked } from "./agent-lock.js";
 import { forceCard, forceStatus, rotationHeld } from "./force-session.js";
-import { getLanguage, isUiLanguage, onLanguageChange, registerStrings, setLanguage, setWindows, t, UI_LANGUAGES } from "./i18n.js";
+import { getLanguage, isUiLanguage, onLanguageChange, registerStrings, sentenceOf, setLanguage, setWindows, t, UI_LANGUAGES } from "./i18n.js";
 import mainStrings from "./i18n/main.js";
 import { autoStartWanted, installTour } from "./tour.js";
 
@@ -2044,7 +2045,8 @@ function onServerEvent(e, generation, statusGeneration) {
 
 // Improvement 71: the gateway's voice setting. Off hides and stops the voice features; the block after clap applies it.
 // `enabled` starts as on, so the buttons don't jump; `known` says that the gateway has told the setting (bug 815).
-const voice = { enabled: true, known: false, busy: false, reads: 0, install: null };
+// `unsupported` is the sentence of a gateway that cannot run voice, from its setting answer, or null (improvement 700).
+const voice = { enabled: true, known: false, busy: false, reads: 0, install: null, unsupported: null };
 const tts = {
 	enabled: localStorage.getItem(TTS_KEY) === "1",
 	queue: Promise.resolve(),
@@ -2441,6 +2443,8 @@ function connect() {
 		void readFormal();
 		void notificationSettings.connect();
 		void readVoiceInstall();
+		// Improvement 700: the list says what this gateway cannot run, so open settings read it again from a gateway that came back.
+		if (settings.open) void scheduledRuns.reload();
 		// Also after an update restarted the gateway: the new version and the update result show without a reload.
 		loadUpdateStatus();
 	};
@@ -3005,6 +3009,13 @@ async function listDevicesCommand(deleteIndex) {
 }
 
 async function applyOptionCommand(command) {
+	// Improvement 700: a gateway that cannot run voice answers with its sentence; "voice is off" would read as a hint to turn it on.
+	const unsupported = unsupportedReply(command, voice.unsupported);
+	if (unsupported !== null) {
+		systemLine(unsupported);
+		scrollToBottom();
+		return;
+	}
 	if (needsVoice(command) && !voice.enabled) {
 		systemLine(VOICE_DISABLED_LINE);
 		scrollToBottom();
@@ -3023,7 +3034,7 @@ async function applyOptionCommand(command) {
 	if (command.kind === "set" && command.option === "tts" && tts.enabled !== command.value) ttsButton.onclick();
 	if (command.kind === "set" && command.option === "wake" && Boolean(wake.vad) !== command.value) await wakeButton.onclick();
 	if (command.kind === "set" && command.option === "clap" && Boolean(clap.ctx) !== command.value) await clapButton.onclick();
-	systemLine(optionStatusLine(voice.enabled, { tts: tts.enabled, wake: Boolean(wake.vad), clap: Boolean(clap.ctx) }));
+	systemLine(sentenceOf(voice.unsupported) ?? optionStatusLine(voice.enabled, { tts: tts.enabled, wake: Boolean(wake.vad), clap: Boolean(clap.ctx) }));
 	scrollToBottom();
 }
 
@@ -3087,7 +3098,7 @@ function renderSlashMenu() {
 	const query = slashQuery(els.input.value);
 	if (query === null) return closeSlashMenu();
 	loadSlashCommands();
-	slash.items = filterCommands([...(slash.omo ?? []), ...visibleCommands(WEB_COMMANDS, voice.enabled)], query);
+	slash.items = filterCommands([...(slash.omo ?? []), ...supportedCommands(visibleCommands(WEB_COMMANDS, voice.enabled), voice.unsupported)], query);
 	slash.index = Math.min(slash.index, Math.max(0, slash.items.length - 1));
 	const rows = slash.items.map((c, i) => {
 		const row = document.createElement("div");
@@ -3648,12 +3659,33 @@ function autoStartClap() {
 
 // ---- Improvement 71: the gateway's voice setting (one on/off for the STT, TTS and mlx-serve servers) ----
 const voiceButton = $("toggle-voice");
+// Improvement 700: on a gateway that cannot run voice the toggle is disabled and the info button beside it opens a note with the
+// gateway's sentence (web/voice.js mountVoiceBlock). The note stands under the header's last row, so it covers no header button
+// however the header wraps, and placeTip keeps it on the screen.
+const voiceNote = $("voice-unsupported");
+const voiceBlock = mountVoiceBlock({
+	doc: document, toggle: voiceButton, why: $("voice-why"), note: voiceNote,
+	place: () => {
+		const at = $("voice-why").getBoundingClientRect();
+		voiceNote.style.left = "0px";
+		voiceNote.style.top = "0px";
+		const spot = placeTip({ left: at.left, right: at.right, top: at.top, bottom: voiceButton.closest(".chat-head").getBoundingClientRect().bottom },
+			voiceNote.getBoundingClientRect(), { width: window.innerWidth, height: window.innerHeight });
+		voiceNote.style.left = `${Math.round(spot.left)}px`;
+		voiceNote.style.top = `${Math.round(spot.top)}px`;
+	},
+});
+// The place was worked out for the old size of the window.
+window.addEventListener("resize", () => voiceBlock.close());
 
 function renderVoiceToggle() {
 	const view = voiceToggleView(voice.enabled);
 	voiceButton.textContent = view.text;
 	voiceButton.setAttribute("aria-pressed", String(view.pressed));
 	voiceButton.classList.toggle("on", view.pressed);
+	voiceBlock.render(voice.unsupported);
+	// The tip says how to turn voice on, so where that cannot be done it is the gateway's sentence.
+	voiceButton.setAttribute("data-tip", sentenceOf(voice.unsupported) ?? t("head.voice.tip"));
 }
 
 /** Off: the four controls disappear, anything running stops, the stored choices stay. On: they are restored. Null (not read) changes nothing. */
@@ -3688,8 +3720,16 @@ async function applyVoiceSetting(enabled) {
 /** GET on connect and on every reconnect; a result older than a later event, PUT or read is dropped. */
 async function readVoiceSetting() {
 	const read = ++voice.reads;
-	const enabled = await fetchVoiceEnabled(fetch);
-	if (read === voice.reads) await applyVoiceSetting(enabled);
+	const body = await fetchVoiceSetting(fetch);
+	if (read !== voice.reads) return;
+	// Improvement 700: only an answer says whether this gateway can run voice. A failed read keeps what the last answer said; an
+	// answer without the sentence (the gateway was updated) opens the toggle, the typed commands and the slash menu again.
+	if (body !== null) {
+		voice.unsupported = voiceUnsupportedFrom(body);
+		renderVoiceToggle();
+		if (!slash.el.hidden) renderSlashMenu();
+	}
+	await applyVoiceSetting(voiceEnabledFrom(body));
 }
 
 /** PUT from the header toggle or /voice on|off; the response applies the value (the voice.updated event repeats it). */
@@ -3699,7 +3739,8 @@ async function setVoiceEnabled(enabled) {
 	try {
 		const res = await fetch(VOICE_SETTING_PATH, voiceSettingRequest(enabled));
 		const body = await res.json().catch(() => ({}));
-		if (!res.ok) throw new Error(body.error ?? String(res.status));
+		// A refusal with the gateway's own sentence (voice_unsupported, improvement 700) is reported with that sentence.
+		if (!res.ok) throw new Error(refusalText(res.status, body));
 		voice.reads += 1;
 		await applyVoiceSetting(voiceEnabledFrom(body));
 	} catch (err) {

@@ -1,4 +1,5 @@
 import type { AccountsDocument, AccountsElement, RequestInitLike, Send } from "./accounts.js";
+import type { Sentence } from "./i18n.js";
 
 export type { RequestInitLike, Send };
 
@@ -50,6 +51,8 @@ export interface Listing {
 	readonly runningScripts: number;
 	readonly defaultCwd: string;
 	readonly schedules: readonly Schedule[];
+	/** What this gateway cannot run, each with its sentence (improvement 700); absent where it runs everything. */
+	readonly unsupported?: { readonly script?: Sentence };
 }
 export interface SecretFinding { readonly kind: string; readonly count: number }
 /** The answer of POST /api/settings/scheduled-runs/<id>/test. */
