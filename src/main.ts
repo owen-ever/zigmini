@@ -100,17 +100,17 @@ import { type RuntimeSlot, runtimeHome, runtimePaths, runtimeSlot, slotSuffix } 
 import { lookAtFirewall, systemFirewallDeps, watchPhonePorts } from "./cli/firewall.ts";
 import { insideFolder, isWindows, unsupportedFeature } from "./runtime/platform.ts";
 import { answersLeft, shutdownAnswer } from "./runtime/shutdown-request.ts";
-import { AccountsService } from "./accounts/service.ts";
+import { accountsBusy, AccountsService } from "./accounts/service.ts";
 import { AccountsApi } from "./accounts/api.ts";
 import { bunInstallDir, globalEngineVersion, healthOmo, pendingNotice, readGuardState, readStoreSchema, SCHEMA_TOO_NEW } from "./engine/schema-guard.ts";
 import { loadNotice, readConsent, readPending, startRefusal } from "./consent/consent.ts";
 import { engine } from "./engine/index.ts";
 import { manifestOf } from "./engine/install.ts";
 import { message } from "./cli/messages.ts";
-import { ensureWatchAgent, launchGatewayRestart, launchUpdater, systemContext, systemDeps } from "./cli/launchd.ts";
+import { ensureWatchAgent, launchGatewayRestart, launchUpdater, systemContext, systemDeps, updaterJob } from "./cli/launchd.ts";
 import { takeWatchNotice } from "./cli/service-watch.ts";
 import { acceptUpdateConsent, CONSENT_ONLY_ON_MAC_MESSAGE, requestUpdate, type UpdateApiDeps } from "./update/request.ts";
-import { phaseLabel, readState, UPDATE_CONSENT_PATH, UPDATE_RESULT, UPDATE_PATH, UPDATE_STATE_PATH, updateDir, updateRunning, UpdateWatcher } from "./update/state.ts";
+import { phaseLabel, readState, UPDATE_CONSENT_PATH, UPDATE_RESULT, UPDATE_PATH, UPDATE_STATE_PATH, updateDir, updateRunning, updateUnfinished, UpdateWatcher } from "./update/state.ts";
 import { resolveTarget, tarEntry } from "./update/target.ts";
 import { registryUrl, UPDATE_CHECK_PATH, UPDATE_STATUS_PATH, UpdateChecker, versionAvailableEnvelope } from "./update/check.ts";
 import { MANUAL_PATH, serveManual } from "./manual.ts";
@@ -175,10 +175,11 @@ const housekeepingApi = { housekeeping, kind: gcRoots.kind, audit: housekeepingA
 function housekeepingScan(trigger: "start" | "update_end" | "work_event" | "daemon_look"): void {
 	void housekeeping.scan(trigger).catch((error) => console.error(`housekeeping ${trigger}:`, error));
 }
+const updateHelper = () => updaterJob(systemDeps(), systemContext(), gcRoots.kind);
 // Improvement 683: the scheduled clean of Cleanup's leftover update files (off unless the operator turns it on in Cleanup).
 const autoClean = createAutoClean({
 	file: runtime.autoCleanFile, now: Date.now,
-	updateRunning: () => updateRunning(readState(runtime.home), Date.now()),
+	updateRunning: () => updateUnfinished(runtime.home, updateHelper, Date.now()),
 	clean: () => housekeeping.clean({ collectors: [AUTO_CLEAN_COLLECTOR] }, "auto"),
 	log: (line) => console.log(line),
 });
@@ -243,6 +244,7 @@ const updateApi: UpdateApiDeps = {
 	busy: () => hub.busy(),
 	questions: () => store.waitingDecisionTitles(),
 	draining: () => omo.slots().some((view) => !view.active && view.status === "ready"),
+	helper: updateHelper,
 	consent: () => readConsent(runtime.home),
 	pending: () => readPending(runtime.home),
 	store: () => readStoreSchema(agentDir()),
@@ -465,13 +467,13 @@ const omo = new GenerationRouter(startup.endpoints, startup.active, {
 });
 // Web onboarding todo 2: model accounts and sign-in on a dedicated engine session (src/accounts/service.ts).
 let accountsChecker: ReturnType<typeof defaultChecker> | undefined;
-const accountsBusy = () => hub.maintenanceOwner() !== null ? "maintenance" : updateRunning(readState(runtime.home), Date.now()) ? "update"
-	: updateApi.draining?.() === true ? "handoff" : null;
+const accountsHeld = () => accountsBusy({ maintenance: () => hub.maintenanceOwner() !== null, updating: () => updateRunning(readState(runtime.home), Date.now()),
+	draining: () => updateApi.draining?.() === true, helper: updateHelper });
 const accounts = new AccountsService({
 	rpc: omo,
 	dir: join(runtime.run, `accounts${slotSuffix(runtime.slot)}`),
 	settings: { get: (key) => store.getSetting(key), set: (key, value) => store.setSetting(key, value), delete: (key) => store.deleteSetting(key) },
-	busy: accountsBusy,
+	busy: accountsHeld,
 	onChange: () => accountsApi.invalidate(),
 	// Todo 16: the engine announces no key set (connection-handler.js login_api_key), so an account change this gateway made reads the
 	// status again; it follows a user operation, so it may open the accounts session (follow-up 20).
@@ -498,7 +500,7 @@ const accountsApi = new AccountsApi({
 	macOnly: (req) => macOnly(req, true, agentToolClients),
 	appGate: (headers, encrypted) => appPortGate(store, headers, encrypted),
 	access: () => readAccess(runtimeHome()),
-	busy: accountsBusy,
+	busy: accountsHeld,
 	ready: () => omo.currentStatus === "ready",
 	log: (line) => console.log(line),
 	// Loaded on use: only the terminal help of a sign-in needs the setup code.
@@ -692,7 +694,7 @@ const maintenance = new MaintenanceController(hub, () => omo.slots().find((view)
 		return new Response();
 	});
 	// Todo 15: a hold released without an engine restart (omo-check accept) brings no engine ready; run a deferred model pick now.
-	accounts.resume();
+	void accounts.resume();
 });
 
 const WEB_SOURCE: Source = { channel: "web", adapter: "web-1" };
@@ -1288,12 +1290,12 @@ async function runtimeApi(req: Request, trusted: boolean): Promise<Response> {
 			await accounts.quiesce("handoff");
 			await omo.promote(activeRecord(registry).slot);
 		} catch (error) {
-			accounts.resume();
+			void accounts.resume();
 			return Response.json({ error: error instanceof Error ? error.message : String(error), ...runtimeView() }, { status: 409 });
 		}
 		for (const view of omo.slots()) if (!registry.slots.some((record) => record.slot === view.slot)) omo.removeSlot(view.slot);
 		// Todo 15: a promote to an already ready generation reports no new engine ready; resume() waits while the old one still drains.
-		accounts.resume();
+		void accounts.resume();
 	} else if (body?.action === "move-main") return Response.json({ main: mainMover.poll(), ...runtimeView() });
 	else if (body?.action === "notice") {
 		const message = (body as { message?: unknown }).message;
@@ -1558,7 +1560,7 @@ const updateWatcher = new UpdateWatcher({ read: () => readState(runtime.home), p
 	if (e.type === UPDATE_RESULT) {
 		housekeepingScan("update_end");
 		// Todo 15: an update that ended without restarting this gateway (rolled back, NOT_RESTARTED) brings no engine ready.
-		accounts.resume();
+		void accounts.resume();
 	}
 }, now: Date.now, startedAt: Date.now() });
 const updateTick = setInterval(() => updateWatcher.tick(), 1000);
@@ -1589,6 +1591,7 @@ function tickMinute(): void {
 	omoCheckNotifications.tick();
 	for (const conv of omoCheckNotifications.dueReportOwners()) void hub.notifyWorkUpdates(conv);
 	void scheduledRuns.tick(Date.now());
+	void accounts.resume();
 	// Improvement 683: checked at start and every minute; it runs only when its period has passed.
 	void autoClean.tick().catch((error) => console.error("auto-clean:", error));
 }

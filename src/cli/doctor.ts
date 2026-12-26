@@ -22,7 +22,7 @@ import { clearStaleSlots } from "../update/handoff.ts";
 import { type SlotControl, slotControl } from "../update/handoff-system.ts";
 import { activeRecord, type SlotRegistry } from "../runtime/slots.ts";
 import { type InstallList, judgeInstallList, PROBLEM_TEXT, problemValues, readInstallList, type Repair, repairInstallList } from "../update/install-list.ts";
-import { readState, updateRunning } from "../update/state.ts";
+import { updateUnfinished } from "../update/state.ts";
 import { textIn } from "../server-text.ts";
 import { readEngineLink } from "../runtime/engine-link.ts";
 import { unknownRuleIds } from "./rules.ts";
@@ -31,7 +31,7 @@ import { phoneAccessItem, readAccess } from "./access.ts";
 import { type FirewallDeps, systemFirewallDeps } from "./firewall.ts";
 import { message } from "./messages.ts";
 import { loginHint, setupPageUrl } from "./setup.ts";
-import { agentState, bootstrap, bridgeAgents, bunInstallRoot, healthUrl, type LaunchdContext, type LaunchdDeps, ownership, plistPath, serviceLabels, waitReady } from "./launchd.ts";
+import { agentState, bootstrap, bridgeAgents, bunInstallRoot, healthUrl, type LaunchdContext, type LaunchdDeps, ownership, plistPath, serviceLabels, updaterJob, waitReady } from "./launchd.ts";
 
 /**
  * `zigmini doctor` (plan Todo 11): the checks of doctor.sh on a host install. Every system access comes in through
@@ -314,7 +314,7 @@ async function tidy(deps: DoctorDeps, report: DoctorReport, note: (text: string)
 	if (status("runtime.slots") === "warn" && deps.clearStaleSlots !== undefined) {
 		acted = true;
 		const cleared = await deps.clearStaleSlots();
-		if (cleared === null) deps.err("업데이트가 진행 중이라 슬롯을 정리하지 않았습니다.\n");
+		if (cleared === null) deps.err("업데이트가 진행 중이거나 끝났는지 확인하지 못해 슬롯을 정리하지 않았습니다.\n");
 		else note(`슬롯 정리: ${cleared.length === 0 ? "없음" : cleared.join(", ")}\n`);
 	}
 	return acted;
@@ -511,7 +511,7 @@ export function systemDoctorDeps(base: LaunchdDeps, ctx: LaunchdContext, kind: I
 			return stale;
 		},
 		clearStaleSlots: async () => {
-			if (updateRunning(readState(ctx.paths.home), Date.now())) return null;
+			if (await updateUnfinished(ctx.paths.home, () => updaterJob(base, ctx, kind, platform), Date.now())) return null;
 			const control = slots();
 			const registry = control === null ? null : readSlots(control);
 			if (control === null || !registry) return [];

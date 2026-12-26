@@ -1,0 +1,242 @@
+{
+  "target": "bug 704 (src/keeper)",
+  "seed": 757890663,
+  "count": 16,
+  "candidates": 82,
+  "excluded": {},
+  "ms": 82629,
+  "results": [
+    {
+      "id": "src/keeper/client.ts#statement-deletion#0#return platform === \"win32\" ? `\\\\\\\\.\\\\pipe\\\\zgw-keeper-${id}` : join(dir, `${id}.sock`);",
+      "file": "src/keeper/client.ts",
+      "line": 47,
+      "operator": "statement-deletion",
+      "before": "\treturn platform === \"win32\" ? `\\\\\\\\.\\\\pipe\\\\zgw-keeper-${id}` : join(dir, `${id}.sock`);",
+      "after": "",
+      "killedBy": "704 a kept command takes input, size and signals, and gives its output and its exit: The \"string\" argument must be of type string or an instance of Buffer or ArrayBuffer. Received undefined",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/keeper/client.ts#boolean-flip#0#detached = true;",
+      "file": "src/keeper/client.ts",
+      "line": 174,
+      "operator": "boolean-flip",
+      "before": "\t\t\tdetached = true;",
+      "after": "\t\t\tdetached = false;",
+      "killedBy": "704 a keeper that is gone ends its commands for the engine: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 101
+    },
+    {
+      "id": "src/keeper/client.ts#logical-flip#0#if (\"ok\" in reply && reply.ok) answered.resolve(reply);",
+      "file": "src/keeper/client.ts",
+      "line": 129,
+      "operator": "logical-flip",
+      "before": "\t\tif (\"ok\" in reply && reply.ok) answered.resolve(reply);",
+      "after": "\t\tif (\"ok\" in reply || reply.ok) answered.resolve(reply);",
+      "killedBy": "704 the next engine gets the kept output, the output that follows and the exit, and the old engine's end changes nothing: a finished command is gone",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/keeper/keeper.ts#boolean-flip#0#this.send(socket, { ok: true });",
+      "file": "src/keeper/keeper.ts",
+      "line": 101,
+      "operator": "boolean-flip",
+      "before": "\t\t\tthis.send(socket, { ok: true });",
+      "after": "\t\t\tthis.send(socket, { ok: false });",
+      "killedBy": "704 a kept command takes input, size and signals, and gives its output and its exit: ",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/keeper/keeper.ts#logical-flip#0#while (command.bytes > KEPT_BYTES && command.output.length > 1) command.bytes -= command.output.shift()!.length;",
+      "file": "src/keeper/keeper.ts",
+      "line": 181,
+      "operator": "logical-flip",
+      "before": "\t\twhile (command.bytes > KEPT_BYTES && command.output.length > 1) command.bytes -= command.output.shift()!.length;",
+      "after": "\t\twhile (command.bytes > KEPT_BYTES || command.output.length > 1) command.bytes -= command.output.shift()!.length;",
+      "killedBy": "704 the next engine gets the kept output, the output that follows and the exit, and the old engine's end changes nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/keeper/keeper.ts#equality-flip#0#if (request.op === \"hold\") {",
+      "file": "src/keeper/keeper.ts",
+      "line": 100,
+      "operator": "equality-flip",
+      "before": "\t\tif (request.op === \"hold\") {",
+      "after": "\t\tif (request.op !== \"hold\") {",
+      "killedBy": "704 a kept command takes input, size and signals, and gives its output and its exit: keeper_closed",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/keeper/keeper.ts#equality-flip#0#if (command === undefined) return this.refuse(socket, \"unknown_command\");",
+      "file": "src/keeper/keeper.ts",
+      "line": 153,
+      "operator": "equality-flip",
+      "before": "\t\tif (command === undefined) return this.refuse(socket, \"unknown_command\");",
+      "after": "\t\tif (command !== undefined) return this.refuse(socket, \"unknown_command\");",
+      "killedBy": "704 the next engine gets the kept output, the output that follows and the exit, and the old engine's end changes nothing: null is not an object (evaluating 'second.handle')",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/keeper/client.ts#negation-removal#0#const send = (message: Request): undefined => { if (!connection.destroyed) connection.write(encode(message)); };",
+      "file": "src/keeper/client.ts",
+      "line": 158,
+      "operator": "negation-removal",
+      "before": "\tconst send = (message: Request): undefined => { if (!connection.destroyed) connection.write(encode(message)); };",
+      "after": "\tconst send = (message: Request): undefined => { if (connection.destroyed) connection.write(encode(message)); };",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10042
+    },
+    {
+      "id": "src/keeper/keeper.ts#equality-flip#0#else if (request.op === \"kill\") this.kill(command, request.signal);",
+      "file": "src/keeper/keeper.ts",
+      "line": 175,
+      "operator": "equality-flip",
+      "before": "\t\telse if (request.op === \"kill\") this.kill(command, request.signal);",
+      "after": "\t\telse if (request.op !== \"kill\") this.kill(command, request.signal);",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10040
+    },
+    {
+      "id": "src/keeper/client.ts#boolean-flip#0#let detached = false;",
+      "file": "src/keeper/client.ts",
+      "line": 148,
+      "operator": "boolean-flip",
+      "before": "\tlet detached = false;",
+      "after": "\tlet detached = true;",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10040
+    },
+    {
+      "id": "src/keeper/client.ts#statement-deletion#0#return command(socket, { op: \"start\", secret, options });",
+      "file": "src/keeper/client.ts",
+      "line": 58,
+      "operator": "statement-deletion",
+      "before": "\t\treturn command(socket, { op: \"start\", secret, options });",
+      "after": "",
+      "killedBy": "704 a kept command takes input, size and signals, and gives its output and its exit: undefined is not an object (evaluating 'pty.options')",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/keeper/keeper.ts#statement-deletion#0#this.commands.delete(command.token);",
+      "file": "src/keeper/keeper.ts",
+      "line": 167,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.commands.delete(command.token);",
+      "after": "",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10041
+    },
+    {
+      "id": "src/keeper/keeper.ts#statement-deletion#0#return (this.deps.after ?? timer)(ms, run);",
+      "file": "src/keeper/keeper.ts",
+      "line": 213,
+      "operator": "statement-deletion",
+      "before": "\t\treturn (this.deps.after ?? timer)(ms, run);",
+      "after": "",
+      "killedBy": "704 the next engine gets the kept output, the output that follows and the exit, and the old engine's end changes nothing: null is not an object (evaluating 'last.cols')",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/keeper/keeper.ts#equality-flip#1#if ((request.op !== \"hold\" && request.op !== \"start\") || !this.trusted(request.secret)) return this.refuse(socket, \"refused\");",
+      "file": "src/keeper/keeper.ts",
+      "line": 99,
+      "operator": "equality-flip",
+      "before": "\t\tif ((request.op !== \"hold\" && request.op !== \"start\") || !this.trusted(request.secret)) return this.refuse(socket, \"refused\");",
+      "after": "\t\tif ((request.op !== \"hold\" && request.op === \"start\") || !this.trusted(request.secret)) return this.refuse(socket, \"refused\");",
+      "killedBy": "704 a kept command takes input, size and signals, and gives its output and its exit: refused",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/keeper/keeper.ts#boolean-flip#0#this.send(socket, { ok: false, error });",
+      "file": "src/keeper/keeper.ts",
+      "line": 204,
+      "operator": "boolean-flip",
+      "before": "\t\tthis.send(socket, { ok: false, error });",
+      "after": "\t\tthis.send(socket, { ok: true, error });",
+      "killedBy": "704 the next engine gets the kept output, the output that follows and the exit, and the old engine's end changes nothing: a finished command is gone",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/keeper/keeper.ts#logical-flip#0#return given.length === own.length && timingSafeEqual(given, own);",
+      "file": "src/keeper/keeper.ts",
+      "line": 109,
+      "operator": "logical-flip",
+      "before": "\t\treturn given.length === own.length && timingSafeEqual(given, own);",
+      "after": "\t\treturn given.length === own.length || timingSafeEqual(given, own);",
+      "killedBy": "704 only the secret starts a command and only its token opens it: JSON Parse error: Unexpected EOF",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/keeper/keeper.ts#negation-removal#0#if ((request.op !== \"hold\" && request.op !== \"start\") || !this.trusted(request.secret)) return this.refuse(socket, \"refused\");",
+      "file": "src/keeper/keeper.ts",
+      "line": 99,
+      "operator": "negation-removal",
+      "before": "\t\tif ((request.op !== \"hold\" && request.op !== \"start\") || !this.trusted(request.secret)) return this.refuse(socket, \"refused\");",
+      "after": "\t\tif ((request.op !== \"hold\" && request.op !== \"start\") || this.trusted(request.secret)) return this.refuse(socket, \"refused\");",
+      "killedBy": "704 a kept command takes input, size and signals, and gives its output and its exit: refused",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/keeper/keeper.ts#statement-deletion#0#this.send(socket, { ok: true });",
+      "file": "src/keeper/keeper.ts",
+      "line": 101,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.send(socket, { ok: true });",
+      "after": "",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10038
+    },
+    {
+      "id": "src/keeper/keeper.ts#statement-deletion#0#return command;",
+      "file": "src/keeper/keeper.ts",
+      "line": 142,
+      "operator": "statement-deletion",
+      "before": "\t\treturn command;",
+      "after": "",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10037
+    },
+    {
+      "id": "src/keeper/keeper.ts#negation-removal#0#if (!socket.destroyed) socket.write(encode(reply));",
+      "file": "src/keeper/keeper.ts",
+      "line": 209,
+      "operator": "negation-removal",
+      "before": "\t\tif (!socket.destroyed) socket.write(encode(reply));",
+      "after": "\t\tif (socket.destroyed) socket.write(encode(reply));",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10037
+    },
+    {
+      "id": "src/keeper/keeper.ts#equality-flip#0#} else if (command.exit !== null) return;",
+      "file": "src/keeper/keeper.ts",
+      "line": 169,
+      "operator": "equality-flip",
+      "before": "\t\t} else if (command.exit !== null) return;",
+      "after": "\t\t} else if (command.exit === null) return;",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10043
+    }
+  ],
+  "survivors": []
+}

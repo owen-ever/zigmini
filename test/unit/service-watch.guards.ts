@@ -204,6 +204,37 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await watch.watchServices(stuck.deps, context());
 		strictEqual(stuck.loaded.has(GATEWAY), true);
 	} },
+	{ name: "bug 835: the update helper runs while its job has a process; only launchd's own word makes it stopped", run: async ({ launchd }) => {
+		const ask = (loaded: Record<string, number | null>) => launchd.updaterJob(installed(launchd, { loaded }).deps, context(), "npm", "darwin");
+		deepStrictEqual([await ask({ [UPDATER]: 55 }), await ask({ [UPDATER]: null }), await ask({ [GATEWAY]: 8, [BRIDGE]: 7 })], ["running", "stopped", "stopped"]);
+		const fake = installed(launchd);
+		const answering = (code: number) => ({ ...fake.deps, launchctl: () => ({ code, stdout: "", stderr: "" }) });
+		deepStrictEqual(await Promise.all([113, 112, 5, 1].map((code) => launchd.updaterJob(answering(code), context(), "npm", "darwin"))), ["stopped", "unknown", "unknown", "unknown"]);
+		const missing = { ...fake.deps, launchctl: () => { throw new Error("no launchctl in a container"); } };
+		deepStrictEqual([await launchd.updaterJob(missing, context(), "npm", "darwin"), await launchd.updaterJob(missing, context(), "checkout", "darwin")], ["unknown", "stopped"]);
+	} },
+	{ name: "bug 835: a new update never boots out a helper that has a process", run: async ({ launchd }) => {
+		const fake = installed(launchd, { loaded: { [GATEWAY]: 8, [BRIDGE]: 7, [UPDATER]: 55 } });
+		const refused = await launchd.launchUpdater(fake.deps, context(), "darwin");
+		ok(refused !== null && refused.includes("55") && !/\{\w+\}/.test(refused), String(refused));
+		deepStrictEqual([changes(fake), fake.writes, fake.loaded.get(UPDATER)], [[], [], 55]);
+		const ended = installed(launchd, { loaded: { [GATEWAY]: 8, [BRIDGE]: 7, [UPDATER]: null } });
+		strictEqual(await launchd.launchUpdater(ended.deps, context(), "darwin"), null);
+		strictEqual(changes(ended)[0], `bootout gui/501/${UPDATER}`);
+		// The gateway restarter has no such work to lose: a second request replaces the job as before.
+		const RESTARTER = `${PREFIX}.restarter`;
+		const restarter = installed(launchd, { loaded: { [GATEWAY]: 8, [BRIDGE]: 7, [RESTARTER]: 56 } });
+		strictEqual(await launchd.launchGatewayRestart(restarter.deps, context(), "darwin"), null);
+		strictEqual(changes(restarter)[0], `bootout gui/501/${RESTARTER}`);
+	} },
+	{ name: "bug 835: while the update has no result the watch also waits when launchd gives no answer about the helper", run: async ({ launchd, watch }) => {
+		for (const [result, brought] of [[null, false], [{ ok: true, rolledBack: false }, true]] as const) {
+			const fake = installed(launchd, { files: { [STATE]: updateState(result) }, loaded: {} });
+			const deps = { ...fake.deps, launchctl: (args: readonly string[]) => args.at(-1)!.endsWith(UPDATER) ? { code: 112, stdout: "", stderr: "" } : fake.deps.launchctl(args) };
+			strictEqual(await watch.watchServices(deps, context()), 0);
+			strictEqual(fake.loaded.has(GATEWAY), brought);
+		}
+	} },
 	{ name: "after three attempts the watch stops and says so once; an hour of registered services clears the count", run: async ({ launchd, watch }) => {
 		const failing = installed(launchd, { loaded: {}, bootstrapFailures: 1000 });
 		for (const attempt of [1, 2, 3]) {
@@ -324,13 +355,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}
 	} },
 	...borrowed(windowsServices, ({ launchd }: Modules) => ({ launchd }),
-		"the-jobs-run-once-beside-the-services-and-never-bring-a-supervisor-up"),
+		"the-jobs-run-once-beside-the-services-and-never-bring-a-supervisor-up", "bug-835-the-supervisor-or-the-saved-services-tell-whether-the-update-helper-runs"),
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/service-watch.ts", anchor: "export const RECHECK_MS", lines: 3 },
 	{ file: "src/cli/service-watch.ts", anchor: "function readRecord(" },
-	{ file: "src/cli/service-watch.ts", anchor: "function updating(" },
+	{ file: "src/cli/service-watch.ts", anchor: "async function updating(" },
 	{ file: "src/cli/service-watch.ts", anchor: "function lostServices(" },
 	{ file: "src/cli/service-watch.ts", anchor: "export async function watchServices(" },
 	{ file: "src/cli/service-watch.ts", anchor: "export function takeWatchNotice(" },
@@ -339,6 +370,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/launchd.ts", anchor: "export function registeredElsewhere(" },
 	{ file: "src/cli/launchd.ts", anchor: "async function launchOneShot(" },
 	{ file: "src/cli/launchd.ts", anchor: "export async function launchUpdater(" },
+	{ file: "src/cli/launchd.ts", anchor: "const NO_SUCH_JOB", lines: 1 },
+	{ file: "src/cli/launchd.ts", anchor: "export async function updaterJob(" },
 	{ file: "src/cli/launchd.ts", anchor: "export async function ensureWatchAgent(" },
 	{ file: "src/update/cli.ts", anchor: "export function systemHelperDeps(" },
 	{ file: "src/update/handoff-system.ts", anchor: "if (registeredElsewhere(launchd, ctx, [label]) === null) launchd.launchctl([\"bootout\"", lines: 1 },

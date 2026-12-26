@@ -97,6 +97,7 @@ const BASE_MESSAGES = {
 	accessRead: { en: "Cannot read {file}. Select access again with `zigmini setup --access ...`", ko: "{file}를 읽지 못했습니다. `zigmini setup --access ...`로 다시 고르세요" },
 	accessCheck: { en: "{choice} {url} check failed: {detail}", ko: "{choice} {url} 확인 실패: {detail}" },
 	appRestartFailed: { en: "The choice and the app port are saved, but the gateway could not restart itself: {detail}. The app port turns on at the next gateway start.", ko: "선택과 앱 포트는 저장했지만 게이트웨이가 스스로 다시 시작하지 못했습니다: {detail}. 앱 포트는 다음에 게이트웨이가 시작할 때 켜집니다." },
+	updaterRunning: { en: "the helper of the previous update still runs (pid {pid}), so it was left alone", ko: "이전 업데이트의 도우미가 아직 돌고 있어(pid {pid}) 그대로 두었습니다" },
 	restartNoAgent: { en: "this gateway was not started by launchd from this package ({path})", ko: "이 게이트웨이는 이 패키지의 launchd 에이전트로 시작하지 않았습니다({path})" },
 	apiChoice: { en: "Choose one of {choices}.", ko: "선택은 {choices} 중 하나입니다." },
 	apiPing: { en: "{url} check failed: {detail}\n{guide}", ko: "{url} 확인 실패: {detail}\n{guide}" },

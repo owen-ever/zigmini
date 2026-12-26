@@ -1,0 +1,19 @@
+== unit
+$ bun host/heavy-slot.ts run test --clean-env -- bun test ./test/unit/cli-doctor.test.ts ./test/unit/contract-engine.test.ts "./test/unit/engine-5148-compaction.test.ts" "./test/unit/engine-5148-provenance.test.ts" "./test/unit/engine-5148-recovery.test.ts" "./test/unit/engine-5151-failover.test.ts" "./test/unit/engine-5151-memory-receipts.test.ts" "./test/unit/engine-5151-terra.test.ts" ./test/unit/engine-adapter.test.ts ./test/unit/engine-artifact-install.test.ts ./test/unit/engine-artifact.test.ts ./test/unit/engine-auth-methods.test.ts ./test/unit/engine-boundary.test.ts ./test/unit/engine-build.test.ts ./test/unit/engine-compaction-intent.test.ts ./test/unit/engine-compaction-model.test.ts ./test/unit/engine-compaction-package.test.ts ./test/unit/engine-compaction-preservation.test.ts ./test/unit/engine-compaction-refusal.test.ts ./test/unit/engine-image-replay.test.ts ./test/unit/engine-install.test.ts ./test/unit/engine-pack.test.ts ./test/unit/engine-phantom-attach.test.ts ./test/unit/engine-question-capability.test.ts ./test/unit/engine-request-rules.test.ts ./test/unit/engine-revision.test.ts ./test/unit/engine-rpc-socket.test.ts ./test/unit/engine-store.test.ts ./test/unit/engine-turn-stats.test.ts
+ 804 pass
+ 0 fail
+Ran 804 tests across 29 files. [8.82s]
+EXIT 0
+== mutation anchors
+MUTATION_SELECTED engine-source-text-is-no-path.test.ts <- target host/omo-check/source/senpi/text-is-no-path.patch; test code test/engine-source/text-is-no-path.guards.ts
+MUTATION_ANCHORS checked=4811 missing=0 asked=69 unread=0
+EXIT 0
+== types
+free KiB 147882604
+fseventsd KiB 11040
+$ bun host/heavy-slot.ts run test --clean-env -- bun run typecheck
+$ tsc --noEmit
+EXIT 0
+free KiB 147882564
+fseventsd KiB 11024
+

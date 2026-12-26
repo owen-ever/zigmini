@@ -90,7 +90,7 @@ beforeAll(async () => {
 	svc = new AccountsService({
 		rpc: link, dir: join(h.home, "run", "accounts"),
 		settings: { get: (key) => store.getSetting(key), set: (key, value) => store.setSetting(key, value), delete: (key) => store.deleteSetting(key) },
-		busy: () => null,
+		busy: async () => null,
 		log: (line) => { logs.push(line); trace(`svc ${line}`); },
 		sanitize: (text) => text,
 		schedule: (ms, run) => { const timer = setTimeout(run, ms); return () => clearTimeout(timer); },

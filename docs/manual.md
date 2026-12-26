@@ -463,6 +463,7 @@ The update button is held, or asks for more, in these cases.
 | The permission notice changed | The new notice shows. Type the consent word 동의 in the field to go on. This works only in the web page on the Mac itself; a page opened through a remote address can't answer it. |
 | Shared data format change | The changes are shown and you confirm them, in the web page on the Mac itself. |
 | Stored data is newer than the target engine supports | The update stops before installation. The error names the stored and supported formats. Confirmation or forcing the update cannot bypass this refusal. |
+| The previous update is still cleaning up | The update doesn't start, a notice says why, and nothing changes. The cleanup usually takes less than a minute. If work is still running in the old engine, it can take up to 15 minutes, or up to 6 hours with an older engine. Update again when it's done. If it never finishes, restart the computer, then update. |
 | Work is running | The notice "Running turns will be cut off" may show. Click **Update anyway** to go on. If the new version can take over without cutting turns off, you aren't asked. |
 
 An update restarts the gateway and the bridge. Connections and running chats may drop for a moment. Progress shows below. When it's done, reload the page.

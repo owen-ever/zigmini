@@ -205,13 +205,22 @@ function apiDeps(m: Modules, home: string, over: Partial<RequestModule.UpdateApi
 	const launched: number[] = [];
 	const deps: RequestModule.UpdateApiDeps = {
 		kind: "npm", home, backups: join(home, "data", "backups"), current: { version: "1.0.0", engineOmo: "5.1.30" },
-		resolve: async () => TARGET, busy: () => false, questions: () => [], consent: () => m.consent.readConsent(home), pending: () => m.consent.readPending(home),
+		resolve: async () => TARGET, busy: () => false, questions: () => [], helper: async () => "stopped", consent: () => m.consent.readConsent(home), pending: () => m.consent.readPending(home),
 		store: () => ({ state: "ok", version: 7 }), globalEngine: () => null,
 		snapshot: (path) => { snapshots.push(path); writeFileSync(path, "copy"); },
 		launch: async () => { launched.push(1); return null; },
 		now: () => new Date("2026-10-15T12:00:00.000Z"), ...over,
 	};
 	return { deps, snapshots, launched };
+}
+
+/** The record of an update that succeeded; its helper may still end the old engine. */
+function finishedUpdate(m: Modules, home: string): StateModule.UpdateState {
+	const at = "2026-10-15T11:00:00.000Z";
+	const done: StateModule.UpdateState = { id: "u-last", from: "0.9.0", to: "1.0.0", phase: "done", at,
+		result: { ok: true, from: "0.9.0", to: "1.0.0", rolledBack: false, logPath: "", message: "done", omo: "ready", finishedAt: at } };
+	m.state.writeState(home, done);
+	return done;
 }
 
 /** A home with the current notice agreed to, so a plain request is accepted. */
@@ -1089,6 +1098,64 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 			});
 		}
 	} },
+	{ name: "bug-835-a-helper-that-still-runs-or-cannot-be-asked-refuses-the-request-before-the-lookup-and-leaves-the-record-of-the-last-update", run: async (m) => {
+		for (const [job, message] of [["running", m.request.DRAINING_MESSAGE], ["unknown", m.request.HELPER_UNKNOWN]] as const) {
+			await withHome(m, async (home) => {
+				const last = finishedUpdate(m, home);
+				const { deps, snapshots, launched } = apiDeps(m, home, { helper: async () => job, resolve: async () => { throw new Error("no lookup while the helper runs"); } });
+				deepStrictEqual(await m.request.requestUpdate({ version: "1.0.1", force: true }, "web", deps),
+					{ status: 409, body: { ok: false, code: "in_progress", message: m.text.say(message) } });
+				deepStrictEqual([m.state.readState(home), existsSync(join(home, "update", "request.json")), snapshots.length, launched.length], [last, false, 0, 0]);
+				// Once the helper has ended the same request is accepted.
+				strictEqual((await m.request.requestUpdate({ version: "1.0.1" }, "web", apiDeps(m, home).deps)).status, 202);
+			});
+		}
+	} },
+	{ name: "bug-835-a-helper-that-starts-during-the-target-lookup-refuses-the-request-before-the-db-copy", run: async (m) => {
+		for (const job of ["running", "unknown"] as const) {
+			await withHome(m, async (home) => {
+				const last = finishedUpdate(m, home);
+				let now: StateModule.HelperJob = "stopped";
+				const { deps, snapshots, launched } = apiDeps(m, home, { helper: async () => now, resolve: async () => { now = job; return TARGET; } });
+				const answer = await m.request.requestUpdate({ version: "1.0.1" }, "web", deps);
+				deepStrictEqual([answer.status, (answer.body as { code: string }).code], [409, "in_progress"]);
+				deepStrictEqual([m.state.readState(home), existsSync(join(home, "update", "request.json")), snapshots.length, launched.length], [last, false, 0, 0]);
+			});
+		}
+	} },
+	{ name: "bug-835-two-requests-at-once-with-a-slow-answer-about-the-helper-start-one-update", run: async (m) => {
+		await withHome(m, async (home) => {
+			const answers = [Promise.withResolvers<StateModule.HelperJob>(), Promise.withResolvers<StateModule.HelperJob>()];
+			const askedAgain = Promise.withResolvers<void>();
+			let asked = 0;
+			const first = apiDeps(m, home, { helper: () => {
+				if (asked === 1) askedAgain.resolve();
+				return answers[asked++]!.promise;
+			} });
+			const second = apiDeps(m, home);
+			const refused = { status: 409, body: { ok: false, code: "in_progress", message: "업데이트가 이미 진행 중입니다" } };
+			const pending = m.request.requestUpdate({ version: "1.0.1" }, "web", first.deps);
+			deepStrictEqual(await m.request.requestUpdate({ version: "1.0.1" }, "cli", second.deps), refused);
+			answers[0]!.resolve("stopped");
+			await Promise.race([askedAgain.promise, pending]);
+			strictEqual(asked, 2);
+			deepStrictEqual(await m.request.requestUpdate({ version: "1.0.1" }, "cli", second.deps), refused);
+			answers[1]!.resolve("stopped");
+			strictEqual((await pending).status, 202);
+			deepStrictEqual([first.launched.length, first.snapshots.length, second.launched.length, second.snapshots.length], [1, 1, 0, 0]);
+		});
+	} },
+	{ name: "bug-835-an-update-is-unfinished-until-it-has-a-result-and-its-helper-has-ended", run: async (m) => {
+		await withHome(m, async (home) => {
+			const at = Date.parse("2026-10-15T11:00:00.000Z");
+			const unfinished = (job: StateModule.HelperJob) => m.state.updateUnfinished(home, async () => job, at);
+			deepStrictEqual([await unfinished("stopped"), await unfinished("running"), await unfinished("unknown")], [false, true, true]);
+			const last = finishedUpdate(m, home);
+			deepStrictEqual([await unfinished("stopped"), await unfinished("running"), await unfinished("unknown")], [false, true, true]);
+			m.state.writeState(home, { ...last, phase: "install", result: null });
+			strictEqual(await unfinished("stopped"), true);
+		});
+	} },
 	{ name: "bug-800-a-request-that-resolves-for-one-gateway-home-does-not-block-another", run: async (m) => {
 		await withHome(m, (home) => withHome(m, async (otherHome) => {
 			const held = heldResolve();
@@ -1111,6 +1178,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/update/request.ts", anchor: "export function parseUpdateBody(" },
 	{ file: "src/update/request.ts", anchor: "const resolving = new Set", lines: 1 },
 	{ file: "src/update/request.ts", anchor: "export async function requestUpdate(" },
+	{ file: "src/update/request.ts", anchor: "function helperRefusal(" },
+	{ file: "src/update/request.ts", anchor: "async function queueRequest(" },
 	{ file: "src/update/request.ts", anchor: "export async function acceptUpdateConsent(" },
 	{ file: "src/update/helper.ts", anchor: "export const READY_WAIT_MS", lines: 1 },
 	{ file: "src/update/helper.ts", anchor: "export async function runHelper(" },
@@ -1126,6 +1195,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/update/install-list.ts", anchor: "export function judgeInstallList(" },
 	{ file: "src/update/install-list.ts", anchor: "export async function repairInstallList(" },
 	{ file: "src/update/state.ts", anchor: "export function updateRunning(" },
+	{ file: "src/update/state.ts", anchor: "export async function updateUnfinished(" },
 	{ file: "src/update/state.ts", anchor: "export function parseState(" },
 	{ file: "src/update/state.ts", anchor: "export function parseRequest(" },
 	{ file: "src/update/state.ts", anchor: "export class UpdateWatcher" },

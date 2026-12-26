@@ -16,10 +16,10 @@ index 8ba1e72..9155951 100644
  
  /** One small JSON file the guard may trust, re-read only when it changed; `undefined` when absent, unreadable or untrusted. */
 diff --git a/packages/coding-agent/src/core/extensions/builtin/moved-path-guard/impossible-name.ts b/packages/coding-agent/src/core/extensions/builtin/moved-path-guard/impossible-name.ts
-index 50c54b3..91ad4bd 100644
+index 50c54b3..069bfde 100644
 --- a/packages/coding-agent/src/core/extensions/builtin/moved-path-guard/impossible-name.ts
 +++ b/packages/coding-agent/src/core/extensions/builtin/moved-path-guard/impossible-name.ts
-@@ -1,16 +1,32 @@
+@@ -1,46 +1,73 @@
 -import { basename, dirname, join } from "node:path";
 +import { dirname, join } from "node:path";
 +import { isAbsent } from "./breadcrumb-trust.ts";
@@ -48,17 +48,30 @@ index 50c54b3..91ad4bd 100644
  
 -/** Whether the file system at `parent` holds no name like `name`, rather than the whole path being too long. */
 -async function isImpossibleName(parent: string, name: string, ask: Lookup): Promise<boolean> {
+-	// The start of a name is no longer than the name, so a start that is too long proves it. Shorter starts are tried
+-	// because a very long name also makes the path too long, which proves nothing about the name.
+-	for (let length = name.length; length > 0; length = Math.floor(length / 2)) {
+-		const start = name.slice(0, length);
+-		if (!(await tooLong(join(parent, start), ask))) return false;
+-		if (!(await tooLong(equallyLong(parent, start), ask))) return true;
 +/**
 + * Whether the file system at `parent` holds no name like `name`, such as base64 text (senpi#9424), rather than the whole
 + * path being too long. The file system itself is asked, since each counts a name's length differently (bytes, characters
 + * or UTF-16 units).
 + */
 +export async function isImpossibleName(parent: string, name: string, ask: Lookup): Promise<boolean> {
- 	// The start of a name is no longer than the name, so a start that is too long proves it. Shorter starts are tried
- 	// because a very long name also makes the path too long, which proves nothing about the name.
- 	for (let length = name.length; length > 0; length = Math.floor(length / 2)) {
-@@ -21,26 +37,34 @@ async function isImpossibleName(parent: string, name: string, ask: Lookup): Prom
- 	return false;
++	// A start that is too long proves it. Once a start is too long every longer one is, so the shortest is searched for by
++	// halves; it leaves the most room below the limit of the whole path, so no other start proves more (zigmini bug 836).
++	let low = 0;
++	let high = name.length;
++	while (low < high) {
++		const middle = Math.floor((low + high) / 2);
++		if (await tooLong(join(parent, name.slice(0, middle)), ask)) high = middle;
++		else low = middle + 1;
+ 	}
+-	return false;
++	const start = name.slice(0, low);
++	return (await tooLong(join(parent, start), ask)) && !(await tooLong(equallyLong(parent, start), ask));
  }
  
 +/** Whether `path` leads to a folder; only below one can something exist. */

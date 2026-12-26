@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { CONSENT_WORD, type ConsentRecord, noticeSha256, type PermissionNotice, writePending } from "../consent/consent.ts";
 import { SCHEMA_INCOMPATIBLE, storeIncompatibility, type StoreReading, updateSchemaNotice } from "../engine/schema-guard.ts";
 import type { InstallKind } from "../runtime/install-kind.ts";
-import { type Origin, REQUEST_FILE, type UpdateRequest, readState, updateDir, updateRunning, writeJson, writeState } from "./state.ts";
+import { type HelperJob, type Origin, REQUEST_FILE, type UpdateRequest, readState, updateDir, updateRunning, writeJson, writeState } from "./state.ts";
 import { TargetError, type TargetInfo } from "./target.ts";
 import { engineBuildId } from "../engine/build-id.ts";
 import { say, type Text } from "../server-text.ts";
@@ -23,7 +23,15 @@ export const ROLLBACK_SCHEMA_WARNING: Text = { en: "If you roll back, the old en
 export const UNKNOWN_SCHEMA_LINE: Text = { en: "Cannot tell which shared schema version the new engine upgrades to.", ko: "새 엔진이 공유 스키마를 몇으로 올리는지 알 수 없습니다." };
 export const CHECKOUT_MESSAGE: Text = { en: "This installation (checkout) is deployed from the repository. Updates only work for npm installations", ko: "이 설치(checkout)는 저장소에서 배포합니다. 업데이트는 npm 설치에서만 씁니다" };
 
-export const DRAINING_MESSAGE: Text = { en: "The previous update is still cleaning up the old generation. Try again after the cleanup finishes", ko: "이전 업데이트가 아직 이전 세대를 정리하고 있습니다. 정리가 끝난 뒤 다시 하세요" };
+/** The limits are STEP_DRAIN_WAIT_MS (src/update/handoff.ts) and LONG_OVERLAP_MS (src/runtime/overlap-policy.ts). A helper that runs again after a restart ends at once (bug 706). */
+export const DRAINING_MESSAGE: Text = {
+	en: "The previous update is still cleaning up, so nothing was changed. This usually takes less than a minute. If work is still running in the old engine, it can take up to 15 minutes, or up to 6 hours with an older engine. Try again when it's done. If it never finishes, restart the computer, then update again.",
+	ko: "이전 업데이트가 아직 뒷정리를 하고 있어 아무것도 바꾸지 않았습니다. 보통 1분 안에 끝납니다. 옛 엔진에서 작업이 돌고 있으면 최대 15분, 더 오래된 엔진이면 최대 6시간까지 걸립니다. 끝난 뒤 다시 업데이트해 주세요. 계속 끝나지 않으면 컴퓨터를 다시 시작한 뒤 업데이트해 주세요.",
+};
+export const HELPER_UNKNOWN: Text = {
+	en: "Could not check whether the previous update is still cleaning up, so nothing was changed. Try again in a minute. If you keep seeing this, restart the computer, then update again.",
+	ko: "이전 업데이트의 뒷정리가 끝났는지 확인하지 못해 아무것도 바꾸지 않았습니다. 1분 뒤 다시 해 주세요. 이 안내가 계속 나오면 컴퓨터를 다시 시작한 뒤 업데이트해 주세요.",
+};
 
 const PENDING_QUESTIONS: Text = { en: "{count} question(s) are waiting for an answer. Answer them in the Inbox first. You can update after that.", ko: "답을 기다리는 질문이 {count}개 있습니다. 확인함에서 먼저 답해 주세요. 답한 뒤 업데이트할 수 있습니다." };
 const SCHEMA_UNREADABLE: Text = { en: "Engine {omo} of {version} (supports {supported}) cannot read the shared folder schema {store}, so the update was not applied. A version that supports schema {store} is required", ko: "공유 폴더 스키마 {store}를 {version}의 엔진 {omo}(지원 {supported})이 읽지 못해 업데이트하지 않았습니다. 스키마 {store}를 지원하는 버전이 필요합니다" };
@@ -159,6 +167,8 @@ export interface UpdateApiDeps {
 	readonly questions: () => readonly string[];
 	/** Improvement 77: the previous handoff still drains its old generation (its helper job must not be replaced). */
 	readonly draining?: () => boolean;
+	/** Bug 835: the helper job itself, because the link to the old engine can be gone while the helper still runs. */
+	readonly helper: () => Promise<HelperJob>;
 	readonly consent: () => ConsentRecord | null;
 	readonly pending: () => ConsentRecord | null;
 	readonly store: () => StoreReading;
@@ -176,9 +186,13 @@ function stamp(now: Date): string {
 	return now.toISOString().replaceAll(":", "").replace(".", "-");
 }
 
+function helperRefusal(job: HelperJob): ApiAnswer | null {
+	return job === "stopped" ? null : { status: 409, body: refuse("in_progress", say(job === "running" ? DRAINING_MESSAGE : HELPER_UNKNOWN)) };
+}
+
 /**
- * Bug 800: the gateway homes whose request is waiting for resolve (up to about 135 s), before state.json says "queued".
- * Everything from there to "queued" is synchronous, so state.json takes over without a gap. In memory: a restart clears it.
+ * Bug 800: the gateway homes whose request is being prepared (resolve alone takes up to about 135 s), before state.json says
+ * "queued". In memory: a restart clears it.
  */
 const resolving = new Set<string>();
 
@@ -190,16 +204,37 @@ export async function requestUpdate(raw: unknown, origin: Origin, deps: UpdateAp
 	if (deps.draining?.() === true) return { status: 409, body: refuse("in_progress", say(DRAINING_MESSAGE)) };
 	const waiting = questionRefusal(deps.questions());
 	if (waiting !== null) return { status: 409, body: waiting };
-	let target: TargetInfo;
+	let request: UpdateRequest | ApiAnswer;
 	resolving.add(deps.home);
+	try {
+		request = await queueRequest(body, origin, deps);
+	} finally {
+		resolving.delete(deps.home);
+	}
+	if ("status" in request) return request;
+	const { id, from, to, requestedAt } = request;
+	const failed = await deps.launch();
+	if (failed !== null) {
+		writeState(deps.home, { id, from, to, phase: "done", at: requestedAt, result: { ok: false, from, to,
+			rolledBack: false, logPath: "", message: say(HELPER_START_FAILED, { error: failed }), omo: null, finishedAt: requestedAt } });
+		return { status: 500, body: { ok: false, code: "helper_failed", message: failed } };
+	}
+	return { status: 202, body: { ok: true, id, from, to } };
+}
+
+/** Checks the request and writes it down as queued, or answers why not. After the second look at the helper nothing waits, so what was checked still holds. */
+async function queueRequest(body: UpdateBody, origin: Origin, deps: UpdateApiDeps): Promise<UpdateRequest | ApiAnswer> {
+	const cleaning = helperRefusal(await deps.helper());
+	if (cleaning !== null) return cleaning;
+	let target: TargetInfo;
 	try {
 		target = await deps.resolve(body.version);
 	} catch (error) {
 		const message = error instanceof TargetError ? error.message : say(TARGET_CHECK_FAILED, { error: error instanceof Error ? error.message : String(error) });
 		return { status: 502, body: { ok: false, code: "target_unavailable", message } };
-	} finally {
-		resolving.delete(deps.home);
 	}
+	const started = helperRefusal(await deps.helper());
+	if (started !== null) return started;
 	const check = precheck({ kind: deps.kind, origin, current: deps.current, target, consent: deps.consent(), pending: deps.pending(), busy: deps.busy(),
 		force: body.force, confirmSchema: body.confirmSchema, running: false, store: deps.store(), globalEngine: deps.globalEngine() });
 	if (!check.ok) return { status: 409, body: check };
@@ -216,13 +251,7 @@ export async function requestUpdate(raw: unknown, origin: Origin, deps: UpdateAp
 		engineChanged: check.engineChanged, backup, origin, requestedAt: now.toISOString() };
 	writeJson(join(updateDir(deps.home), REQUEST_FILE), request);
 	writeState(deps.home, { id, from: request.from, to: request.to, phase: "queued", at: now.toISOString(), result: null });
-	const failed = await deps.launch();
-	if (failed !== null) {
-		writeState(deps.home, { id, from: request.from, to: request.to, phase: "done", at: now.toISOString(), result: { ok: false, from: request.from, to: request.to,
-			rolledBack: false, logPath: "", message: say(HELPER_START_FAILED, { error: failed }), omo: null, finishedAt: now.toISOString() } });
-		return { status: 500, body: { ok: false, code: "helper_failed", message: failed } };
-	}
-	return { status: 202, body: { ok: true, id, from: request.from, to: request.to } };
+	return request;
 }
 
 /** The web window's (or the terminal's) `동의` for the target's new notice, kept as consent.pending.json until the helper promotes it. */

@@ -291,9 +291,10 @@ zigmini rotate-main --force [--wait <초>] [--foreground]
 | --- | --- | --- | --- |
 | npm 설치 전체(게이트웨이·브리지·엔진) | 전역 패키지 `zigmini`, `~/.zigmini` | `zigmini update` 또는 웹 설정의 "업데이트" | 대상 버전이 `package.json` `zigmini.updateStrategies`에 `generationHandoff`를 두면 무중단 전환(개선 77)입니다. 새 실행 세대를 빈 슬롯(a·b)에서 띄우고, 게이트웨이만 다시 시작하고, main 대화를 먼저 옮겨 확인한 뒤 이전 세대를 배수합니다. 도는 작업은 단계 경계에서 옮겨져 새 세대에서 이어 갑니다(버그 704, 이전 세대는 최대 15분). 그렇지 않으면 브리지와 게이트웨이를 함께 다시 시작합니다. |
 | (거절) | — | 확인함에 사용자 답을 기다리는 질문(main과 작업)이 있을 때의 업데이트 요청 | 질문에 답하거나 질문을 지울 때까지 `pending_questions`로 거절합니다. `--force`로도 넘기지 못합니다. |
+| (거절) | — | 이전 업데이트의 도우미가 아직 돌 때, 또는 도는지 확인하지 못할 때의 업데이트 요청(버그 835) | `in_progress`로 거절합니다. 게이트웨이는 맥에서는 launchd 작업에, 윈도우에서는 감독 프로그램에 묻습니다. DB 사본과 업데이트 기록을 만들기 전에 거절하고, 도는 도우미는 그대로 둡니다. `--force`로도 넘기지 못합니다. |
 | 브리지만 다시 시작 | 없음 | `zigmini restart bridge` | 브리지와 엔진이 다시 뜹니다. 진행 중인 턴은 끊깁니다. |
 
-무중단 전환의 상태는 `~/.zigmini/run/runtime-slots.json`(슬롯마다 `starting`·`active`·`draining`, 포트, 실행본 사본 `~/.zigmini/generations/<버전>-<해시>`, 엔진 폴더)과 `/api/health`의 `runtime`에 있습니다. 슬롯 b의 브리지는 launchd 라벨 `com.zigmini.bridge-b`, 로그 `logs/bridge-b.log`를 씁니다. 이 파일은 업데이트 도우미만 씁니다. 손으로 고치지 않습니다. 작업이 뒤에서 돌리는 셸 명령은 엔진이 아니라 명령 프로그램(`host/omo-bridge/command-keeper.ts`, 소켓은 `~/.zigmini/run/keepers/`)이 맡습니다. 그래서 엔진이 바뀌어도 명령은 계속 돕니다. 이 프로그램은 맡은 명령과 엔진이 없으면 스스로 끝나고, `zigmini stop`과 제거도 이 프로그램과 명령을 끝냅니다. 계획: `.omo/plans/gateway-zero-downtime-upgrade.md` 0절.
+무중단 전환의 상태는 `~/.zigmini/run/runtime-slots.json`(슬롯마다 `starting`·`active`·`draining`, 포트, 실행본 사본 `~/.zigmini/generations/<버전>-<해시>`, 엔진 폴더)과 `/api/health`의 `runtime`에 있습니다. 슬롯 b의 브리지는 launchd 라벨 `com.zigmini.bridge-b`, 로그 `logs/bridge-b.log`를 씁니다. 이 파일은 업데이트 도우미만 씁니다. 손으로 고치지 않습니다. 작업이 뒤에서 돌리는 셸 명령은 엔진이 아니라 명령 프로그램(`host/omo-bridge/command-keeper.ts`, 소켓은 `~/.zigmini/run/keepers/`)이 맡습니다. 그래서 엔진이 바뀌어도 명령은 계속 돕니다. 이 프로그램은 맡은 명령과 엔진이 없으면 스스로 끝나고, `zigmini stop`과 제거도 이 프로그램과 명령을 끝냅니다. 윈도우에서는 `zigmini stop`이 이 프로그램에 먼저 끝내라고 요청합니다. 답이 없을 때와 요청을 모르는 옛 버전일 때만 강제로 끝냅니다(버그 834). 윈도우에서 명령을 멈추면 그 명령이 띄운 프로그램이 콘솔에서 떨어진 것까지 모두 끝납니다. 스스로 끝난 명령이 남긴 프로그램은 계속 돕니다(버그 833). 계획: `.omo/plans/gateway-zero-downtime-upgrade.md` 0절.
 
 #### main 반영 규칙 (PR과 CI)
 

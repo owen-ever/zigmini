@@ -114,6 +114,22 @@ function deep(folder: string, bytes: number): string {
 	if (left() > 0) path += left() === 1 ? "" : `/${"e".repeat(left() - 1)}`;
 	return path + last;
 }
+/**
+ * Which starts of a text of `letter` prove that no name in `folder` is like it: from `first` letters on they are too long as a name,
+ * and up to `last` a path of their length is allowed. The file system is asked again.
+ */
+export function proving(folder: string, letter: string): { readonly first: number; readonly last: number } {
+	let first = 1;
+	while (codeOf(`${folder}/${letter.repeat(first)}`) !== "ENAMETOOLONG") first++;
+	let last = first;
+	while (codeOf(`${folder}/${"./".repeat(roomOf(letter.repeat(last + 1)) / 2)}`) === undefined) last++;
+	return { first, last };
+}
+/** The bytes a path as long as `name` takes below its folder when it is made of "./". */
+const roomOf = (name: string): number => 2 * Math.ceil(Buffer.byteLength(name) / 2);
+const shell = async (m: Modules, { code }: Home, command: string): Promise<string | undefined> =>
+	(await m.handler({ toolName: "bash", input: { command } }, { cwd: code }))?.reason;
+const KOREAN = "긴 글을 경로로 읽지 않게 고치고 시험을 더합니다. ".repeat(40);
 const NAMES = "ab/".repeat(2000);
 const TAIL = NAMES.slice(0, -1);
 const PROSE = "Read src/hub.ts and web/app.js, then go on with test/unit. ".repeat(90);
@@ -163,6 +179,71 @@ export const CHANGE_GUARDS: readonly Guard<Modules>[] = [
 				strictEqual(await reason(m, place, quoted(`${start}/${TAIL}`)), movedTo(place, TAIL), start);
 			const name = "b".repeat(6000);
 			strictEqual(await reason(m, place, quoted(`gone/${name}`)), movedTo(place, name), "one name behind a link to a folder that is gone");
+		}),
+	},
+	{
+		name: "text of three bytes a letter is allowed whatever its length before the first slash (bug 836)",
+		run: (m) => inHome(async (place) => {
+			for (const letter of ["가", "あ", "漢"]) {
+				const { first, last } = proving(place.code, letter);
+				// Halving a text of last + 1 to 2 * first - 1 letters jumps over every start that proves something.
+				for (const length of [first - 1, first, last, last + 1, 317, 400, 511, 2 * first - 1, 2 * first, 2 * last + 1])
+					for (const end of ["/x", "/", ""]) strictEqual(await reason(m, place, quoted(`${end === "" ? "src/" : ""}${letter.repeat(length)}${end}`)), undefined, `${length} times ${letter}${end}`);
+			}
+		}),
+	},
+	{
+		name: "a pair of surrogates at the cut does not change the answer (bug 836)",
+		run: (m) => inHome(async (place) => {
+			const { first } = proving(place.code, "가");
+			for (const before of [first - 3, first - 2, first - 1, first])
+				await allowed(m, place, { [`an emoji after ${before} letters`]: `${"가".repeat(before)}😀${"가".repeat(400 - before)}/x`, [`only emoji after ${before} letters`]: `${"가".repeat(before)}${"😀".repeat(90)}/x` });
+		}),
+	},
+	{
+		name: "a commit message in Korean and a command with many quoted file names run (bug 836)",
+		run: (m) => inHome(async (place) => {
+			for (const length of [317, 344, 400, 456, 511]) strictEqual(await shell(m, place, `git commit -m "${KOREAN.slice(0, length)}test/unit 를 돌렸습니다."`), undefined, `${length} letters`);
+			for (const count of [31, 35, 63]) {
+				const files = Array.from({ length: count }, (_, index) => `test/unit/heavy-slot-windows-${index}.test.ts`).join(" ");
+				strictEqual(await shell(m, place, `FILES="${files}"; bun test $FILES`), undefined, `${count} files`);
+			}
+		}),
+	},
+	{
+		name: "the shortest start that is too long decides, also when no longer one fits into the path (bug 836)",
+		run: (m) => inHome(async (place) => {
+			const { first } = proving(place.code, "가");
+			const folder = deep(place.code, limit(place.code) - 1 - roomOf("가".repeat(first)));
+			mkdirSync(folder, { recursive: true });
+			for (let length = first; length < 2 * first; length += 5) strictEqual(await reason(m, place, quoted(`${folder}/${"가".repeat(length)}/x`)), undefined, `${length} letters`);
+		}),
+	},
+	{
+		name: "400 Korean letters below the moved folder are refused with their new location, by themselves and through links (bug 836)",
+		run: (m) => inHome(async (place) => {
+			symlinkSync(place.old, join(place.code, "data"));
+			symlinkSync(join(place.old, MOVED), join(place.code, "gone"));
+			const name = "가".repeat(400);
+			const refused = async (when: string) => {
+				for (const start of [`~/.t3/${MOVED}`, `data/${MOVED}`, "gone"])
+					for (const rest of [name, `${name}/a.txt`]) strictEqual(await reason(m, place, quoted(`${start}/${rest}`)), movedTo(place, rest), `${start}, ${when}`);
+			};
+			await refused("the old folder is gone");
+			mkdirSync(join(place.old, MOVED), { recursive: true });
+			await refused("the old folder is there again");
+		}),
+	},
+	{
+		name: "a name of 16000 letters takes few lookups (bug 836)",
+		run: (m) => inHome(async ({ code }) => {
+			const real = m.lookups();
+			let asked = 0;
+			const probe = m.probe(undefined, { ...real, ask: (...args) => { asked++; return real.ask(...args); } });
+			try {
+				strictEqual(await probe.resolve(`${code}/${"가".repeat(16_000)}`).catch(String), undefined);
+				ok(asked < 60, `${asked} lookups`);
+			} finally { probe.close(); }
 		}),
 	},
 	{
@@ -218,6 +299,24 @@ export const KEPT_GUARDS: readonly Guard<Modules>[] = [
 			const folder = deep(place.code, limit(place.code) - 10);
 			mkdirSync(folder, { recursive: true });
 			for (const rest of ["n".repeat(20), "n"]) match(await reason(m, place, quoted(`${folder}/${rest}`)) ?? "allowed", /the lookup failed with ENAMETOOLONG\. Nothing was run\.$/, rest);
+		}),
+	},
+	{
+		name: "Korean text stays refused where the path leaves no room to prove anything about it (bug 836)",
+		run: (m) => inHome(async (place) => {
+			const { first } = proving(place.code, "가");
+			const folder = deep(place.code, limit(place.code) - roomOf("가".repeat(first)));
+			mkdirSync(folder, { recursive: true });
+			for (const length of [first, 400, 2 * first]) match(await reason(m, place, quoted(`${folder}/${"가".repeat(length)}`)) ?? "allowed", /the lookup failed with ENAMETOOLONG\. Nothing was run\.$/, `${length} letters`);
+		}),
+	},
+	{
+		name: "a possible name behind a link stays refused when only the path to the link makes it too long",
+		run: (m) => inHome(async (place) => {
+			const folder = deep(place.code, limit(place.code) - 40);
+			mkdirSync(folder, { recursive: true });
+			symlinkSync(join(place.code, "src"), join(folder, "near"));
+			match(await reason(m, place, quoted(`${folder}/near/${"n".repeat(50)}`)) ?? "allowed", /the lookup failed with ENAMETOOLONG\. Nothing was run\.$/);
 		}),
 	},
 	{
@@ -294,6 +393,8 @@ export const BEHAVIOR_GUARDS: readonly Guard<Modules>[] = [...CHANGE_GUARDS, ...
 const region = (anchor: string, lines: number): MutationRegion => ({ file: PATCH, anchor: `+${anchor}`, lines });
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	region("			if (isClosed(error)) throw error;", 2),
+	region("		if (await tooLong(join(parent, name.slice(0, middle)), ask)) high = middle;", 2),
+	region("	return (await tooLong(join(parent, start), ask)) &&", 1),
 	region("export const isFolder = ", 8),
 	region("	let high = parts.length;", 1),
 	region("		const seen = await ask(", 6),
@@ -312,5 +413,6 @@ export const MUTATION_OPERATORS: readonly MutationOperator[] = [
 	{ name: "statement-dropped", pattern: /(?:if \(isClosed\(error\)\) throw error|if \(!isAbsent\(error\)\) throw error|await location\(file, ask\)|dir = read\.absent)(?=;)/g, replace: () => "void 0" },
 	{ name: "names-dropped", pattern: /, relative\((?:part|closed), path\)/g, replace: () => "" },
 	{ name: "part-undecided", pattern: /return parent;|\? parent : undefined/g, replace: (found) => found.startsWith("return") ? "return undefined;" : "? undefined : parent" },
+	{ name: "wrong-half", pattern: /if \(await tooLong\(/g, replace: () => "if (!await tooLong(" },
 	{ name: "half-kept", pattern: /low = middle \+ 1/g, replace: () => "low = middle + 2" },
 ];

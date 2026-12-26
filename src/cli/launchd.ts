@@ -8,8 +8,10 @@ import { bunInstallDir, type GuardResult, guardMode, guardStart } from "../engin
 import { agentDir } from "../model-accounts.ts";
 import { keeperDir } from "../keeper/protocol.ts";
 import { message, resolveLanguage } from "./messages.ts";
+import type { InstallKind } from "../runtime/install-kind.ts";
 import { isWindows } from "../runtime/platform.ts";
 import type { WindowsDeps } from "../supervisor/commands.ts";
+import type { HelperJob } from "../update/state.ts";
 
 /**
  * launchd agents for a host install (plan Todo 9): the plist generator and `zigmini start/stop/restart/status`.
@@ -312,17 +314,23 @@ export function ownership(existing: ExistingAgent, ctx: LaunchdContext, name: Se
 	return existing.args.some((arg) => arg.startsWith(`${ctx.packageRoot}/`) || (voice !== null && arg.startsWith(voice))) ? "ours" : "foreign";
 }
 
-/** `path` is the plist launchd registered the job from; null when the job is not loaded or its print has no such line. */
-interface AgentState { readonly loaded: boolean; readonly pid: number | null; readonly lastExit: string | null; readonly path: string | null }
+/** launchctl's exit code for a job launchd does not have. Any other failure (112: no such user domain) says nothing about the job. */
+const NO_SUCH_JOB = 113;
+
+/**
+ * `path` is the plist launchd registered the job from; null when the job is not loaded or its print has no such line. `known`:
+ * launchd answered, with the job or with the word that it has none.
+ */
+interface AgentState { readonly loaded: boolean; readonly known: boolean; readonly pid: number | null; readonly lastExit: string | null; readonly path: string | null }
 
 export function agentState(deps: LaunchdDeps, ctx: LaunchdContext, label: string): AgentState {
 	const printed = deps.launchctl(["print", `gui/${ctx.uid}/${label}`]);
-	if (printed.code !== 0) return { loaded: false, pid: null, lastExit: null, path: null };
+	if (printed.code !== 0) return { loaded: false, known: printed.code === NO_SUCH_JOB, pid: null, lastExit: null, path: null };
 	const pid = /^\s*pid = (\d+)$/m.exec(printed.stdout);
 	const lastExit = /^\s*last exit code = (.+)$/m.exec(printed.stdout);
 	// One tab: the job's own entry. Inner blocks (endpoints, spawn type) indent theirs further.
 	const path = /^\tpath = (.+)$/m.exec(printed.stdout);
-	return { loaded: true, pid: pid ? Number(pid[1]) : null, lastExit: lastExit ? lastExit[1]!.trim() : null, path: path ? path[1]!.trim() : null };
+	return { loaded: true, known: true, pid: pid ? Number(pid[1]) : null, lastExit: lastExit ? lastExit[1]!.trim() : null, path: path ? path[1]!.trim() : null };
 }
 
 /**
@@ -640,7 +648,9 @@ async function launchOneShot(deps: LaunchdDeps, ctx: LaunchdContext, name: "upda
 	if (ownership(deps.readAgent(path), ctx, name) === "foreign") return `${LEGACY_REFUSAL} (${path})`;
 	const elsewhere = registeredElsewhere(deps, ctx, [spec.label]);
 	if (elsewhere !== null) return elsewhere;
-	const { loaded } = agentState(deps, ctx, spec.label);
+	const { loaded, pid } = agentState(deps, ctx, spec.label);
+	// Bug 835: a bootout would end the helper that still waits for the old engine, and that engine's deadline with it.
+	if (name === "updater" && pid !== null) return message(resolveLanguage(ctx.paths.home, ctx.env, deps.readText), "updaterRunning", { pid });
 	const plist = plistXml(spec);
 	// A current watch stays: it runs again by itself, and it may be the process that is bringing this very gateway back.
 	if (name === "watch" && loaded && deps.readText(path) === plist) return null;
@@ -669,6 +679,22 @@ export async function launchUpdater(deps: LaunchdDeps, ctx: LaunchdContext, plat
 	if (isWindows(platform)) return await windowsJob(deps, ctx, "updater", updaterSpec);
 	return registeredElsewhere(deps, ctx, RUN_SERVICES.flatMap((name) => serviceLabels(deps, ctx, name)))
 		?? await launchOneShot(deps, ctx, "updater", updaterSpec);
+}
+
+/**
+ * Bug 835: whether the update helper has a process, asked of what runs it, because state.json has the result while the helper still
+ * waits for the old engine. Only a clear answer is `stopped`. A checkout has no helper, and a container no launchctl to ask.
+ */
+export async function updaterJob(deps: LaunchdDeps, ctx: LaunchdContext, kind: InstallKind, platform: string = process.platform): Promise<HelperJob> {
+	if (kind !== "npm") return "stopped";
+	try {
+		if (isWindows(platform)) return await (await windowsCommands()).jobState(deps, ctx, "updater");
+		const { known, pid } = agentState(deps, ctx, agentLabel(ctx.paths.launchdPrefix, "updater"));
+		if (pid !== null) return "running";
+		return known ? "stopped" : "unknown";
+	} catch {
+		return "unknown";
+	}
 }
 
 /**

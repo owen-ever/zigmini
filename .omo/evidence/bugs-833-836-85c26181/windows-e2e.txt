@@ -1,0 +1,24 @@
+10:44:33 zigmini consent: exit 0 10. 동의하지 않으면 zigmini는 아무것도 설치하지 않고, 게이트웨이와 브리지는 시작하지 않습니다. |  | 동의하려면 '동의'를 입력하세요. 다른 입력이나 Enter는 동의 안 함입니다: 권한 동의를 기록했습니다(안내문 버전 1). `zigmini start`로 시작하세요.
+10:45:17 zigmini setup --non-interactive --accept-license --no-open: exit 0   Stop: zigmini stop | To use the phone app, first configure external access: `zigmini setup --access <tailscale|lan|domain>`. | Open http://127.0.0.1:18700 and choose '설정' (Settings). Press '생성' (Create) under '앱 내려받기' (Download the app) and scan the QR to get the app. Then press '생성' (Create) under '기기 등록' (Device enrollment) and scan that QR in the app.
+10:45:17 zigmini start: exit 0 Running: gateway | Waiting for the gateway (up to 600s): http://127.0.0.1:18700/api/health | Ready: http://127.0.0.1:18700
+10:45:32 OLD agent stops the command (833) {"left":{"command":false,"child":true,"grandchild":true,"consoles":0},"ms":1971}
+10:45:45 zigmini stop: exit 0 Stopped: bridge | Stopped: gateway | Stopped: command-keeper
+10:45:45 OLD zigmini stop (834) {"left":{"command":false,"child":true,"grandchild":true,"consoles":1},"keepersFolder":"locked (EBUSY)"}
+10:45:45 OLD after the leftovers were ended {"keepersFolder":"free"}
+10:45:48 zigmini start: exit 0 Running: gateway | Waiting for the gateway (up to 600s): http://127.0.0.1:18700/api/health | Ready: http://127.0.0.1:18700
+10:45:54 UPDATE 1 asked, old -> new {"status":202,"ok":true,"id":"umy4an8bc","from":"3.2.0-beta.8501","to":"3.2.0-beta.8502"}
+10:46:08 UPDATE 1 result {"ok":true,"message":"Updated to 3.2.0-beta.8502","helperStillRuns":true}
+10:46:08 NEW asked again at once (835) {"answer":{"status":409,"ok":false,"code":"in_progress","message":"The previous update is still cleaning up, so nothing was changed. This usually takes less than a minute. If work is still running in the old engine, it can take up to 15 minutes, or up to 6 hours with an older engine. Try again when it's done. If it never finishes, restart the computer, then update again."},"helperRuns":true,"record":true,"addedCopies":0}
+10:46:08 zigmini restart gateway: exit 0 Restarted: gateway | Waiting for the gateway (up to 600s): http://127.0.0.1:18700/api/health | Ready: http://127.0.0.1:18700
+10:46:08 NEW asked again after a gateway restart (835) {"answer":{"status":409,"ok":false,"code":"in_progress","message":"The previous update is still cleaning up, so nothing was changed. This usually takes less than a minute. If work is still running in the old engine, it can take up to 15 minutes, or up to 6 hours with an older engine. Try again when it's done. If it never finishes, restart the computer, then update again."},"helperRuns":true,"record":true,"addedCopies":0}
+10:46:27 NEW accepted after the helper ended (835) {"refusedBefore":13,"answer":202}
+10:46:42 UPDATE 2 result, new -> next {"ok":true,"message":"Updated to 3.2.0-beta.8503"}
+10:46:43 command started by the old version went on through the updates {"ticks":231,"unbroken":true,"samePids":true}
+10:46:44 command started by the new version went on through the updates {"ticks":151,"unbroken":true,"samePids":true}
+10:46:46 agent stops the command that the old version started {"ms":2599,"left":{"command":false,"child":true,"grandchild":true,"consoles":0}}
+10:46:50 NEW agent stops the command (833), two engines later {"ms":4290,"left":{"command":false,"child":false,"grandchild":false,"consoles":0}}
+10:47:06 zigmini stop: exit 0 Stopped: updater | Stopped: bridge | Stopped: command-keeper
+10:47:06 NEW zigmini stop (834) {"left":{"command":false,"child":false,"grandchild":false,"consoles":0},"keeper":false,"keepersFolder":"free","files":[]}
+10:47:07 zigmini stop --uninstall: exit 0 Removed from this Windows account: the start at sign-in, the Start menu entry, the zigmini command and its PATH entry.
+10:47:08 processes that were not there before []
+10:47:08 E2E DONE 

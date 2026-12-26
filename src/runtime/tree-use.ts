@@ -140,7 +140,7 @@ export function processReader(platform: string = process.platform): ProcessReade
 }
 
 /** Calls `visit` once for each of `roots` and their descendants; `visit` returns whether to go on below that process. */
-function walk(reader: ProcessReader, roots: Iterable<number>, visit: (pid: number) => boolean): void {
+export function walk(reader: ProcessReader, roots: Iterable<number>, visit: (pid: number) => boolean): void {
 	const met = new Set<number>();
 	const queue = [...roots];
 	for (let pid = queue.pop(); pid !== undefined; pid = queue.pop()) {
