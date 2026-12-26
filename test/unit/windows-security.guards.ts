@@ -288,7 +288,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/security/git-guard.ts", anchor: "function variable(" },
 	{ file: "src/security/git-guard.ts", anchor: "export function engineMemoryRoot(" },
 	{ file: "src/security/git-guard.ts", anchor: "export function writeGuardHooks(" },
-	{ file: "src/security/git-guard.ts", anchor: "\tif (isWindows(platform) && WINDOWS_SHELLS.test(command)", lines: 1 },
+	{ file: "src/security/git-guard.ts", anchor: "\tif (isWindows(platform) && WINDOWS_SHELLS.test(text)", lines: 1 },
 	{ file: "src/security/git-guard.ts", anchor: "function hookShell(" },
 	{ file: "src/security/git-guard.ts", anchor: "\tif (isWindows(platform) && existsSync(original)", lines: 5 },
 	{ file: "src/security/git-guard.ts", anchor: "\tif (configured && isWindows(platform)) {", lines: 5 },

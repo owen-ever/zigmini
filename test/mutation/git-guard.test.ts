@@ -10,10 +10,8 @@ const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/git-guard.guard
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {
-	"src/security/git-guard.ts#statement-deletion#0#return false;":
-		"commitNoVerify's last line: without it the function returns undefined, and its only caller uses the result as a condition",
-	"src/security/git-guard.ts#boolean-flip#0#const call = gitCall(segment, null, false);":
-		"readsOnly (bug 397): the third argument only sets call.envReset, and readsOnly never reads envReset",
+	"src/security/git-guard.ts#boolean-flip#0#const call = gitCall(texts, null, false, platform);":
+		"readsOnly (bug 397; the line changed with bug 828): the third argument only sets call.envReset, and readsOnly never reads envReset",
 	"src/security/git-guard.ts#statement-deletion#0#if (passes.length === 0) return [];":
 		"claimClearedCards (bug 419): with no pass the next claim's filter (passes.some) accepts no card, so it renames nothing and returns [] too; found by the full sweep of bug 499",
 	// Work 63902443 (bug 607 sweep).

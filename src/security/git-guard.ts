@@ -596,62 +596,225 @@ export function heldCardInstructions(held: HeldCard, allow: GuardAllow | null, a
 		"If a file changed, or the time is over, the check runs again and the user gets a new card.";
 }
 
+/** A word of a script: its text with the quoting resolved, its place in the script, and the command substitutions inside it. */
+interface Word { readonly text: string; readonly start: number; readonly end: number; readonly holes: readonly (readonly [number, number])[] }
+/** A command of a script: its words, the files its redirections write, and the multi-line input or here-string it reads. */
+interface Command { readonly words: Word[]; readonly writes: Word[]; input: Word | null }
+/** A script as sh reads it: its commands in order, the scripts of its command substitutions, and where it starts and ends in the text. */
+interface Script { readonly commands: Command[]; readonly subs: Script[]; readonly start: number; readonly end: number }
+
 /**
- * Shell words of one command line: quotes and escapes resolved; operators, $( ) and backquotes kept as their own items.
+ * Bug 828: reads `text` as sh does. Quotes, escapes and $'...' are resolved. A redirection leaves the words (the reader before
+ * took the 2 of 2>/dev/null for the program). The body of multi-line input (a here-document) goes to its command and is not
+ * read as commands (a line of a commit message was). Each $( ) or backquote, also inside double quotes or such a body, is a
+ * script of its own. With `close` the text from `from` is one substitution, which ends at that character.
  * Improvement 700: on Windows a backslash in double quotes escapes only what sh lets it escape, so "C:\Program Files\..."
  * keeps its folder separators.
  */
-function shellWords(text: string, platform: string = process.platform): { words: string[][]; nested: string[] } {
+function parse(text: string, platform: string, from = 0, close = ""): Script {
 	const quotedEscape = isWindows(platform) ? /[$`"\\\n]/ : /[\s\S]/;
-	const commands: string[][] = [[]];
-	const nested: string[] = [];
-	let word = "", inWord = false;
-	const push = () => { if (inWord) commands[commands.length - 1]!.push(word); word = ""; inWord = false; };
-	const split = () => { push(); commands.push([]); };
-	for (let i = 0; i < text.length; i++) {
-		const ch = text[i]!;
-		if (ch === "'") { const end = text.indexOf("'", i + 1); const stop = end < 0 ? text.length : end; word += text.slice(i + 1, stop); inWord = true; i = stop; continue; }
-		if (ch === "\"") {
-			i++;
-			for (; i < text.length && text[i] !== "\""; i++) {
-				if (text[i] === "\\" && i + 1 < text.length && quotedEscape.test(text[i + 1]!)) { word += text[++i]; continue; }
-				if (text[i] === "$" && text[i + 1] === "(") { const end = closing(text, i + 1); nested.push(text.slice(i + 2, end)); word += "$"; i = end; continue; }
-				word += text[i];
-			}
-			inWord = true;
-			continue;
+	const commands: Command[] = [{ words: [], writes: [], input: null }], subs: Script[] = [];
+	const documents: { readonly command: Command; readonly end: string; readonly tabs: boolean; readonly literal: boolean }[] = [];
+	let chars = "", start = -1, holes: [number, number][] = [], groups = 0, i = from;
+	/** Takes the next word when it is the target of a redirection. */
+	let target: ((word: Word) => void) | null = null;
+	const begin = (): void => { if (start < 0) start = i; };
+	const push = (): void => {
+		if (start < 0) return;
+		const word: Word = { text: chars, start, end: i, holes };
+		if (target) target(word);
+		else commands[commands.length - 1]!.words.push(word);
+		chars = ""; start = -1; holes = []; target = null;
+	};
+	const split = (): void => { push(); target = null; commands.push({ words: [], writes: [], input: null }); };
+	const substitution = (open: number, end: string): void => {
+		const inner = parse(text, platform, open, end);
+		subs.push(inner);
+		holes.push([open, inner.end]);
+		chars += "$";
+		i = inner.end;
+	};
+	/** Text that sh expands as in double quotes, to index `end` or to the closing quote. */
+	const expand = (end: number, quoted: boolean): void => {
+		for (; i < end && !(quoted && text[i] === "\""); i++) {
+			if (text[i] === "\\" && i + 1 < end && quotedEscape.test(text[i + 1]!)) chars += text[++i];
+			else if (text[i] === "$" && text[i + 1] === "(") substitution(i + 2, ")");
+			else if (text[i] === "`") substitution(i + 1, "`");
+			else chars += text[i];
 		}
-		if (ch === "\\") { if (text[i + 1] === "\n") { i++; continue; } word += text[i + 1] ?? ""; i++; inWord = true; continue; }
-		if (ch === "$" && text[i + 1] === "(") { const end = closing(text, i + 1); nested.push(text.slice(i + 2, end)); word += "$"; inWord = true; i = end; continue; }
-		if (ch === "`") { const end = text.indexOf("`", i + 1); const stop = end < 0 ? text.length : end; nested.push(text.slice(i + 1, stop)); word += "$"; inWord = true; i = stop; continue; }
-		if (ch === "#" && !inWord) { const end = text.indexOf("\n", i); i = (end < 0 ? text.length : end) - 1; continue; }
-		if (ch === ";" || ch === "\n" || ch === "&" || ch === "|" || ch === "(" || ch === ")" || ch === "{" && !inWord || ch === "}" && !inWord) { split(); continue; }
-		if (ch === " " || ch === "\t") { push(); continue; }
-		if (ch === ">" || ch === "<") { push(); commands[commands.length - 1]!.push(ch === ">" ? ">" : "<"); continue; }
-		word += ch;
-		inWord = true;
+	};
+	const redirection = (): void => {
+		if (start >= 0 && /^\d+$/.test(text.slice(start, i))) { chars = ""; start = -1; }
+		else push();
+		const op = /^(?:&>>?|<<<|<<-?|[<>]&|>>|>\||<>|[<>])/.exec(text.slice(i, i + 3))![0];
+		const command = commands[commands.length - 1]!;
+		i += op.length - 1;
+		if (op === "<<<") target = (word) => { command.input = word; };
+		else if (op.startsWith("<<")) target = (word) => { documents.push({ command, end: word.text, tabs: op === "<<-", literal: /['"\\]/.test(text.slice(word.start, word.end)) }); };
+		else if (op.includes(">")) target = (word) => { if (!op.endsWith("&") || !/^(?:\d+|-)$/.test(word.text)) command.writes.push(word); };
+		else target = () => {};
+	};
+	/** The bodies of the here-documents of the line that ends at `i`: each one ends before the line that is its end word. */
+	const bodies = (): void => {
+		for (const { command, end, tabs, literal } of documents.splice(0)) {
+			const first = i + 1;
+			let line = first, stop = text.length;
+			i = text.length;
+			while (line < text.length) {
+				const next = text.indexOf("\n", line), lineEnd = next < 0 ? text.length : next;
+				const content = text.slice(line, lineEnd);
+				if ((tabs ? content.replace(/^\t+/, "") : content) === end) { stop = line; i = lineEnd; break; }
+				line = lineEnd + 1;
+			}
+			command.input = { text: text.slice(first, stop), start: first, end: stop, holes: [] };
+			if (literal) continue;
+			const after = i;
+			i = first;
+			expand(stop, false);
+			command.input = { text: chars, start: first, end: stop, holes };
+			chars = ""; holes = []; i = after;
+		}
+	};
+	for (; i < text.length; i++) {
+		const ch = text[i]!;
+		if (ch === close && (groups === 0 || ch === "`")) break;
+		if (ch === "'") { begin(); const end = text.indexOf("'", i + 1), stop = end < 0 ? text.length : end; chars += text.slice(i + 1, stop); i = stop; }
+		else if (ch === "$" && text[i + 1] === "'") {
+			begin();
+			let stop = i + 2;
+			while (stop < text.length && text[stop] !== "'") stop += text[stop] === "\\" ? 2 : 1;
+			chars += unescaped(text.slice(i + 2, stop));
+			i = stop;
+		}
+		else if (ch === "\"") { begin(); i++; expand(text.length, true); }
+		else if (ch === "\\") { if (text[i + 1] !== "\n") { begin(); chars += text[i + 1] ?? ""; } i++; }
+		else if (ch === "$" && text[i + 1] === "(") { begin(); substitution(i + 2, ")"); }
+		else if (ch === "`") { begin(); substitution(i + 1, "`"); }
+		else if (ch === "#" && start < 0) { const end = text.indexOf("\n", i); i = (end < 0 ? text.length : end) - 1; }
+		else if (ch === "\n") { split(); bodies(); }
+		else if (ch === "(") { groups++; split(); }
+		else if (ch === ")") { groups--; split(); }
+		else if (ch === ";" || ch === "|" || "{}".includes(ch) && start < 0 || ch === "&" && text[i + 1] !== ">") split();
+		else if (ch === " " || ch === "\t") push();
+		else if (ch === ">" || ch === "<" || ch === "&") redirection();
+		else { begin(); chars += ch; }
 	}
 	push();
-	return { words: commands.filter((command) => command.length > 0), nested };
+	return { commands: commands.filter(({ words, writes }) => words.length > 0 || writes.length > 0), subs, start: from, end: i };
 }
 
-function closing(text: string, open: number): number {
-	let depth = 0;
-	for (let i = open; i < text.length; i++) {
-		if (text[i] === "(") depth++;
-		else if (text[i] === ")" && --depth === 0) return i;
-	}
-	return text.length;
-}
-
-const WRAPPERS = new Set(["command", "exec", "nohup", "time", "sudo", "nice", "builtin", "caffeinate"]);
 const ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/;
 const GIT_ENV = /\bGIT_CONFIG_(?:COUNT|KEY_\d*|VALUE_\d*|PARAMETERS|GLOBAL|SYSTEM|NOSYSTEM)\b/;
 const MEMORY_ENV = /\bZGW_GIT_GUARD_MEMORY_ROOT\b/;
 const HOOKS_KEY = /^core\.hookspath(?:=|$)/i;
-const GIT_GLOBAL_WITH_VALUE = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env", "--super-prefix", "--list-cmds", "--attr-source"]);
 
-interface GitCall { readonly args: string[]; readonly cwd: string | null; readonly configs: string[]; readonly envReset: boolean; readonly sub: string; readonly subArgs: string[] }
+/** An option of a program: its name (the long one when it has one) and its value. "=": in the same word or the next. "?": only in the same word. */
+interface Option { readonly name: string; readonly value: "" | "=" | "?" }
+/** The options a program has, by letter and by long name. `open`: every other option is one without a value. */
+interface OptionTable { readonly short: ReadonlyMap<string, Option>; readonly long: ReadonlyMap<string, Option>; readonly open: boolean }
+
+/**
+ * Bug 828: the option table of a program, written the way its help lists the options. An entry is "letter long-name" or one of
+ * the two, with "=" after it when the option takes a value and "?" when its value stands only in the same word. `negated` adds
+ * the --no- form of each long name, as git has it. `open`: an option the table does not have is one without a value.
+ */
+function optionTable(spec: string, negated = false, open = false): OptionTable {
+	const short = new Map<string, Option>(), long = new Map<string, Option>();
+	for (const entry of spec.split(", ")) {
+		const value = entry.endsWith("=") ? "=" : entry.endsWith("?") ? "?" : "";
+		const names = entry.slice(0, entry.length - value.length).split(" ");
+		const option: Option = { name: names[names.length - 1]!, value };
+		for (const name of names) (name.length === 1 ? short : long).set(name, option);
+		const no = `no-${option.name}`;
+		if (negated && option.name.length > 1 && !option.name.startsWith("no-") && !long.has(no)) long.set(no, { name: no, value: "" });
+	}
+	return { short, long, open };
+}
+
+/** What `git commit --help-all` and `git push --help-all` of git 2.54 list, and the options git itself takes before its command. */
+const COMMIT = optionTable("q quiet, v verbose, F file=, author=, date=, m message=, c reedit-message=, C reuse-message=, fixup=, squash=, reset-author, trailer=, " +
+	"s signoff, t template=, e edit, cleanup=, status, S gpg-sign?, a all, i include, interactive, p patch, U unified=, inter-hunk-context=, o only, n no-verify, verify, " +
+	"dry-run, short, branch, ahead-behind, porcelain, long, z null, amend, no-post-rewrite, post-rewrite, u untracked-files?, pathspec-from-file=, pathspec-file-nul, " +
+	"allow-empty, allow-empty-message, h, help, help-all", true);
+const PUSH = optionTable("v verbose, q quiet, repo=, all, branches, mirror, d delete, tags, n dry-run, porcelain, f force, force-with-lease?, force-if-includes, " +
+	"recurse-submodules=, thin, receive-pack=, exec=, u set-upstream, progress, prune, no-verify, verify, follow-tags, signed?, atomic, o push-option=, 4 ipv4, 6 ipv6, " +
+	"h, help, help-all", true);
+const GIT = optionTable("C=, c=, git-dir=, work-tree=, namespace=, exec-path?, config-env=, super-prefix=, list-cmds=, attr-source=", false, true);
+const SHELLS = new Set(["bash", "sh", "zsh", "dash"]);
+const SHELL = optionTable("c, s, o=, O=, rcfile=, init-file=, emulate=", false, true);
+const NO_OPTIONS: OptionTable = { short: new Map(), long: new Map(), open: false };
+/** Programs that run the command after their own options. */
+const WRAPPERS = new Map<string, OptionTable>([
+	["env", optionTable("i ignore-environment, 0 null, v debug, u unset=, C chdir=, S split-string=, a argv0=, P=, L=, U=, block-signal?, default-signal?, ignore-signal?, list-signal-handling")],
+	["command", optionTable("p, v, V")], ["builtin", NO_OPTIONS], ["nohup", NO_OPTIONS], ["exec", optionTable("c, l, a=")],
+	["nice", optionTable("n adjustment=")], ["caffeinate", optionTable("d, i, m, s, u, t=, w=")],
+	["time", optionTable("a append, h, l, p portability, v verbose, o output=, f format=")],
+	["sudo", optionTable("A askpass, B bell, b background, E, e edit, H set-home, i login, K remove-timestamp, k reset-timestamp, l list, N no-update, n non-interactive, " +
+		"P preserve-groups, S stdin, s shell, V version, v validate, C close-from=, D chdir=, g group=, h host=, p prompt=, R chroot=, r role=, T command-timeout=, t type=, " +
+		"U other-user=, u user=, preserve-env?")],
+]);
+/** The option with which a wrapper starts its command without the environment, so without the guard's hooks. */
+const RESETS = new Map([["env", "ignore-environment"], ["exec", "c"]]);
+/** Words of sh itself that stand before the command they run. */
+const SH_WORDS = new Set(["if", "then", "elif", "else", "while", "until", "do", "!"]);
+/** Programs the reader knows to run a command: git, eval, a shell and the wrappers. */
+const runs = (name: string): boolean => name === "git" || name === "eval" || SHELLS.has(name) || WRAPPERS.has(name);
+
+/** An option as a command gives it: its name in the table (as written when the table does not have it), its value, and the index of the word that holds the value (-1: none). */
+interface Flag { readonly name: string; readonly value: string | null; readonly at: number }
+/** The options of a command. `operands` and `rest` are indexes of the words that are no options. `known` is false when the table does not have an option. */
+interface Options { readonly flags: readonly Flag[]; readonly operands: readonly number[]; readonly rest: number; readonly known: boolean }
+
+/** The option of a long name: the name itself, or the one option that starts with it (git and getopt take a name that is cut short). */
+function longOption(table: OptionTable, name: string): Option | undefined {
+	const exact = table.long.get(name);
+	if (exact !== undefined) return exact;
+	const found = new Set([...table.long].filter(([key]) => key.startsWith(name)).map(([, option]) => option));
+	return found.size === 1 ? [...found][0] : undefined;
+}
+
+/**
+ * Bug 828: the options of `words` from index `from`, read from left to right the way getopt and git read them. An option that
+ * takes a value takes the rest of its word, or else the next word, whatever that word is ("--" and "-n" too). Short options
+ * may stand in one word. "--" ends the options. With `first` the options end at the first word that is none (the command of a
+ * wrapper starts there); without it they may follow such words (git). Before, each rule of the guard read the options its own
+ * way and none knew which take a value: a value was read as an option (a refused `git commit -m --no-verify`) and an option as
+ * a value or a program (a passed `git commit -m -- -n`, a passed `nice -n 10 git push --no-verify`).
+ */
+function options(words: readonly string[], from: number, table: OptionTable, first: boolean): Options {
+	const flags: Flag[] = [], operands: number[] = [];
+	let known = true, i = from;
+	const take = (option: Option | undefined, written: string, attached: string | null): void => {
+		if (option === undefined && !table.open) known = false;
+		const next = option?.value === "=" && attached === null;
+		if (next) i++;
+		flags.push({ name: option?.name ?? written, value: next ? words[i] ?? null : attached, at: next || attached !== null ? i : -1 });
+	};
+	for (; i < words.length; i++) {
+		const word = words[i]!;
+		if (word === "--") { i++; break; }
+		if (word.startsWith("--")) {
+			const cut = word.indexOf("="), name = word.slice(2, cut < 0 ? undefined : cut);
+			take(longOption(table, name), name, cut < 0 ? null : word.slice(cut + 1));
+		} else if (word.length > 1 && word.startsWith("-")) {
+			for (let at = 1; at < word.length; at++) {
+				const option = table.short.get(word[at]!);
+				if (option?.value) { take(option, word[at]!, word.slice(at + 1) || null); break; }
+				take(option, word[at]!, null);
+			}
+		} else if (first) break;
+		else operands.push(i);
+	}
+	const rest = Math.min(i, words.length);
+	for (; i < words.length; i++) operands.push(i);
+	return { flags, operands, rest, known };
+}
+
+interface GitCall {
+	readonly cwd: string | null; readonly configs: readonly string[]; readonly envReset: boolean; readonly sub: string; readonly subArgs: readonly string[];
+	/** The options of a commit or a push, read by git's table for it; null for another git command. */
+	readonly options: Options | null;
+}
 
 /**
  * The program a command word runs. Improvement 700: Windows finds a program in any letter case and with its extension, so
@@ -661,26 +824,28 @@ function programName(word: string, platform: string): string {
 	return isWindows(platform) ? win32.basename(word).toLowerCase().replace(/\.(?:exe|cmd|bat|com)$/, "") : basename(word);
 }
 
-/** The program and its arguments after assignments and wrappers like env, command and sudo. On Windows the program is its name. */
-function program(words: readonly string[], platform: string): { args: string[]; envReset: boolean } {
-	let i = 0, envReset = false;
+/**
+ * The program a command runs and its arguments: after sh's own words, assignments, and wrappers such as env, nice and sudo, whose
+ * options are read by their tables (bug 828: `nice -n 10 git` runs git, and the i of `env -uapi_key` empties nothing).
+ * `envReset`: a wrapper starts the program without the environment. `known` is false when a wrapper has an option that its
+ * table does not have; the arguments then start at that wrapper.
+ */
+function program(words: readonly Word[], envReset: boolean, platform: string): { readonly args: readonly Word[]; readonly envReset: boolean; readonly known: boolean } {
+	let args = words, reset = envReset;
 	for (;;) {
-		while (i < words.length && ASSIGNMENT.test(words[i]!)) i++;
-		const word = words[i];
-		if (word === undefined) return { args: [], envReset };
-		if (programName(word, platform) === "env") {
-			i++;
-			while (i < words.length && (words[i]!.startsWith("-") || ASSIGNMENT.test(words[i]!))) {
-				if (/^(?:-i|--ignore-environment|-)$/.test(words[i]!) || /^-[a-zA-Z]*i/.test(words[i]!)) envReset = true;
-				if (words[i] === "-u" || words[i] === "--unset" || words[i] === "-C" || words[i] === "--chdir" || words[i] === "-S") i++;
-				i++;
-			}
-			continue;
-		}
-		if (WRAPPERS.has(programName(word, platform))) { i++; while (i < words.length && words[i]!.startsWith("-")) i++; continue; }
-		const args = words.slice(i);
-		if (isWindows(platform)) args[0] = programName(word, platform);
-		return { args, envReset };
+		let skip = 0;
+		while (skip < args.length && (SH_WORDS.has(args[skip]!.text) || ASSIGNMENT.test(args[skip]!.text))) skip++;
+		args = args.slice(skip);
+		const name = args.length > 0 ? programName(args[0]!.text, platform) : "", table = WRAPPERS.get(name);
+		if (table === undefined) return { args, envReset: reset, known: true };
+		const texts = args.map((word) => word.text), given = options(texts, 1, table, true);
+		if (!given.known) return { args, envReset: reset, known: false };
+		// env reads a lone "-" as -i, and the words of the string of -S as its own arguments.
+		const dash = name === "env" && texts[given.rest] === "-";
+		const split = name !== "env" ? [] : given.flags.flatMap((flag) => flag.name === "split-string" ? parse(flag.value ?? "", platform).commands.flatMap((command) => command.words) : []);
+		if (dash || given.flags.some((flag) => flag.name === RESETS.get(name))) reset = true;
+		const rest = args.slice(given.rest + (dash ? 1 : 0));
+		args = split.length > 0 ? [args[0]!, ...split.map((word) => ({ ...word, start: -1 })), ...rest] : rest;
 	}
 }
 
@@ -692,63 +857,107 @@ function step(dir: string, target: string, platform: string): string | null {
 	return isWindows(platform) && /^[\\/]/.test(target) ? null : platformPath(platform).resolve(dir, target);
 }
 
-function gitCall(args: readonly string[], cwd: string | null, envReset: boolean, platform: string = process.platform): GitCall | null {
-	if (args.length === 0 || basename(args[0]!) !== "git") return null;
-	const configs: string[] = [];
-	let dir = cwd, i = 1;
-	for (; i < args.length && args[i]!.startsWith("-"); i++) {
-		const flag = args[i]!;
-		const [name, attached] = flag.startsWith("--") && flag.includes("=") ? [flag.slice(0, flag.indexOf("=")), flag.slice(flag.indexOf("=") + 1)] : [flag, undefined];
-		if (!GIT_GLOBAL_WITH_VALUE.has(name)) continue;
-		const value = attached ?? args[++i] ?? "";
-		if (name === "-C") dir = dir === null || value.includes("$") ? null : step(dir, value, platform);
-		if (name === "-c" || name === "--config-env") configs.push(value);
-		if (name === "--git-dir" || name === "--work-tree") dir = null;
-	}
-	return { args: [...args], cwd: dir, configs, envReset, sub: args[i] ?? "", subArgs: args.slice(i + 1) };
-}
-
-/** Every git invocation of a command line, with the working directory each one starts in when it is known. */
-export function gitCalls(command: string, cwd: string | null, depth = 0, platform: string = process.platform): GitCall[] {
-	const { words, nested } = shellWords(command, platform);
-	const calls: GitCall[] = [];
+/** The git command of `words`, whose first word is git: git's own options, the command after them, and the options of a commit or a push. */
+function gitCall(words: readonly string[], cwd: string | null, envReset: boolean, platform: string): GitCall {
+	const own = options(words, 1, GIT, true), configs: string[] = [];
 	let dir = cwd;
-	for (const segment of words) {
-		const { args, envReset } = program(segment, platform);
-		if (args.length === 0) continue;
-		const name = basename(args[0]!);
-		if (name === "cd" || name === "pushd") {
-			const target = args[1];
-			dir = dir === null || target === undefined || target.includes("$") || target.startsWith("~") || target === "-" ? null : step(dir, target, platform);
-			continue;
-		}
-		if (["bash", "sh", "zsh", "dash"].includes(name) && depth < 3) {
-			const flag = args.findIndex((arg) => /^-[a-z]*c$/.test(arg));
-			if (flag > 0 && args[flag + 1] !== undefined) calls.push(...gitCalls(args[flag + 1]!, dir, depth + 1, platform));
-			continue;
-		}
-		const call = gitCall(args, dir, envReset, platform);
-		if (call) calls.push(call);
+	for (const { name, value } of own.flags) {
+		if (name === "C") dir = dir === null || value === null || value.includes("$") ? null : step(dir, value, platform);
+		if (name === "c" || name === "config-env") configs.push(value ?? "");
+		if (name === "git-dir" || name === "work-tree") dir = null;
 	}
-	if (depth < 3) for (const inner of nested) calls.push(...gitCalls(inner, null, depth + 1, platform));
-	return calls;
+	const sub = words[own.rest] ?? "", table = sub === "commit" ? COMMIT : sub === "push" ? PUSH : null;
+	return { cwd: dir, configs, envReset, sub, subArgs: words.slice(own.rest + 1), options: table && options(words, own.rest + 1, table, false) };
 }
 
-const COMMIT_SHORT_VALUE = new Set(["m", "F", "C", "c", "t"]);
-/** git accepts a unique prefix of a long option; --no-ver is ambiguous with --no-verbose, so --no-veri is the shortest. */
-const NO_VERIFY = /^--no-veri(?:fy?)?$/;
-function commitNoVerify(args: readonly string[]): boolean {
-	for (const arg of args) {
-		if (arg === "--") return false;
-		if (NO_VERIFY.test(arg)) return true;
-		if (/^-[a-zA-Z]+$/.test(arg)) {
-			for (const letter of arg.slice(1)) {
-				if (letter === "n") return true;
-				if (COMMIT_SHORT_VALUE.has(letter)) break;
+/** How many shells deep the reader follows a script that a shell gets. */
+const DEPTH = 3;
+/** Whether text shows a commit or a push of git: what counts in a command the reader cannot read. */
+const shown = (text: string): boolean => GIT_WORD.test(text) && /\b(?:commit|push)\b/.test(text);
+/** A commit or push that the reader could not read. */
+const unread = (envReset: boolean): GitCall => ({ cwd: null, configs: [], envReset, sub: "commit", subArgs: [], options: { flags: [], operands: [], rest: 0, known: false } });
+
+interface Reading { readonly script: Script; readonly calls: readonly GitCall[]; readonly text: string }
+
+/**
+ * Bug 828: the one reading of a command line, which every rule of the guard uses. `calls` are the git commands it runs, each with
+ * the folder it starts in when that is known: in a group, behind sh's words and wrappers, in a script that a shell gets (-c,
+ * eval, its input), in a substitution, and among the arguments of a program the reader does not know, which may run them (a
+ * time limit, xargs, find -exec). A wrapper that empties the environment marks every git command it starts, also through a
+ * shell. `text` is the command line without its commit messages: the values of -m, the input a commit reads (-F -), and the input
+ * of a substitution in such a value that only reads (-m "$(cat <<EOF ...)"). Any other input stays, because a program, or a shell
+ * behind a pipe, may run it (`python3 - <<EOF`, `cat <<EOF | sh`). The word rules look at `text`, so a guard word in a message
+ * refuses nothing. A commit or push the reader
+ * cannot read is in `calls` too (unread): behind a wrapper with an option that its table does not have, or in a script more
+ * than DEPTH shells deep.
+ */
+function read(text: string, cwd: string | null, platform: string, envReset = false, depth = 0): Reading {
+	const script = parse(text, platform), calls: GitCall[] = [], cuts: Word[] = [];
+	/** Where the substitutions inside the cut commit messages start. */
+	const messages: number[] = [];
+	const cut = (word: Word | undefined, put = ""): void => { if (word !== undefined && word.start >= 0) cuts.push({ ...word, text: put }); };
+	const inner = (source: string, word: Word | undefined, dir: string | null, reset: boolean): void => {
+		if (depth >= DEPTH) { if (shown(source)) calls.push(unread(reset)); return; }
+		const reading = read(source, dir, platform, reset, depth + 1);
+		calls.push(...reading.calls);
+		cut(word, reading.text);
+	};
+	/** One command. `message`: its input becomes part of a commit message. Returns the folder the next command starts in. */
+	const run = (words: readonly Word[], dir: string | null, reset: boolean, input: Word | null, message: boolean): string | null => {
+		const started = program(words, reset, platform), args = started.args, texts = args.map((word) => word.text);
+		const name = texts.length > 0 ? programName(texts[0]!, platform) : "";
+		let next = dir, data = message;
+		if (!started.known) { if (shown(texts.join(" "))) calls.push(unread(started.envReset)); }
+		else if (name === "cd" || name === "pushd") {
+			const to = texts[1];
+			next = dir === null || to === undefined || to.includes("$") || to.startsWith("~") || to === "-" ? null : step(dir, to, platform);
+		} else if (name === "eval") {
+			const said = args.slice(1), last = said[said.length - 1];
+			inner(texts.slice(1).join(" "), last && { text: "", start: said[0]!.start, end: last.end, holes: said.flatMap((word) => word.holes) }, dir, started.envReset);
+			next = null;
+		} else if (SHELLS.has(name)) {
+			const given = options(texts.map((word) => word.replace(/^\+(?=.)/, "-")), 1, SHELL, true), body = args[given.rest];
+			if (given.flags.some((flag) => flag.name === "c")) { if (body !== undefined) inner(body.text, body, dir, started.envReset); }
+			else if (input !== null && (body === undefined || given.flags.some((flag) => flag.name === "s"))) inner(input.text, input, dir, started.envReset);
+		} else if (name === "git") {
+			const call = gitCall(texts, dir, started.envReset, platform);
+			calls.push(call);
+			// A commit takes its message from the values of -m and, with -F -, from its input. Only a commit has an option of this name.
+			data ||= call.sub === "commit";
+			for (const flag of call.options?.flags ?? []) {
+				if (flag.name !== "message") continue;
+				cut(args[flag.at]);
+				messages.push(...(args[flag.at]?.holes ?? []).map(([from]) => from));
 			}
+		} else if (!READERS.has(name)) {
+			for (let at = 1; at < args.length; at++) if (runs(programName(texts[at]!, platform))) run(args.slice(at), null, started.envReset, null, message);
 		}
+		if (input !== null && data) cut(input);
+		return next;
+	};
+	const visit = (part: Script, dir: string | null, message: boolean): void => {
+		let at = dir;
+		for (const command of part.commands) at = run(command.words, at, envReset, command.input, message);
+		// A substitution in a commit message that only reads (cat <<EOF) hands its input to the message.
+		for (const sub of part.subs) visit(sub, null, messages.includes(sub.start) && readsOnly(sub, platform));
+	};
+	visit(script, cwd, false);
+	return { script, calls, text: withCuts(text, cuts) };
+}
+
+/** `text` with each cut word replaced by the text it holds now. The command substitutions inside a cut word stay. */
+function withCuts(text: string, cuts: readonly Word[]): string {
+	const parts = cuts.flatMap(({ text: put, start, end, holes }) => {
+		const starts = [start, ...holes.map(([, to]) => to)], stops = [...holes.map(([from]) => from), end];
+		return stops.map((stop, index): [number, number, string] => [starts[index]!, stop, index === 0 ? ` ${put} ` : " "]);
+	}).sort((a, b) => a[0] - b[0]);
+	let out = "", at = 0;
+	for (const [from, to, put] of parts) {
+		if (from < at) continue;
+		out += text.slice(at, from) + put;
+		at = to;
 	}
-	return false;
+	return out + text.slice(at);
 }
 
 function writesHooksConfig(args: readonly string[]): boolean {
@@ -771,14 +980,14 @@ const NULL_REDIRECT = /(?:\d*|&)>>?\s*(?:\/dev\/null(?![^\s;&|)])|&\d+|&-)/g;
  * config read, with no assignment, write redirection or command substitution. The words it holds cannot reach the
  * environment or the config of a git that runs after it.
  */
-function readsOnly(command: string, platform: string = process.platform): boolean {
-	const { words, nested } = shellWords(command.replace(NULL_REDIRECT, " "), platform);
-	return nested.length === 0 && words.every((written) => {
-		const segment = isWindows(platform) ? [programName(written[0]!, platform), ...written.slice(1)] : written;
-		if (segment.includes(">") || segment.some((word) => READER_ACTIONS.test(word))) return false;
-		if (READERS.has(basename(segment[0]!))) return true;
-		const call = gitCall(segment, null, false);
-		return call !== null && call.configs.length === 0 && (GIT_READS.has(call.sub) || call.sub === "config" && call.subArgs.some((arg) => CONFIG_READ.test(arg)));
+function readsOnly(script: Script, platform: string): boolean {
+	return script.subs.length === 0 && script.commands.every(({ words, writes }) => {
+		const texts = words.map((word) => word.text), name = texts.length > 0 ? programName(texts[0]!, platform) : "";
+		if (writes.some((file) => file.text !== "/dev/null") || texts.some((word) => READER_ACTIONS.test(word))) return false;
+		if (READERS.has(name) || texts.length === 0) return true;
+		if (name !== "git") return false;
+		const call = gitCall(texts, null, false, platform);
+		return call.configs.length === 0 && (GIT_READS.has(call.sub) || call.sub === "config" && call.subArgs.some((arg) => CONFIG_READ.test(arg)));
 	});
 }
 
@@ -828,21 +1037,28 @@ const WINDOWS_WRITERS = new RegExp(String.raw`${WRITERS.source}|(?:^|[\s;&|(])(?
 const WINDOWS_SHELLS = /(?:^|[\s;&|(`"'\\/])(?:cmd|powershell|pwsh|wsl|(?:system32|sysnative)[\\/]+bash)(?:\.exe)?(?=$|[\s;&|)`"'])/i;
 const GIT_WORD = /(?:^|[\s;&|(`"'\\/])git(?:\.exe)?(?=$|[\s;&|)`"'])/i;
 
-/** The rule a command breaks to get around the guard, or null (operator decision 9: stop mistakes, as far as possible). */
+/**
+ * The rule a command breaks to get around the guard, or null (operator decision 9: stop mistakes, as far as possible).
+ * Bug 828: the word rules (a git config or memory root variable, a Windows shell, a write to a guard folder) look at the command
+ * without its data, and the git rules at the commands the one reader found. A commit or push that the reader cannot read is
+ * refused (git_command_unreadable); a command that shows neither is not. What is no text of the command stays out of reach:
+ * a script file, an alias, an option inside a variable.
+ */
 export function bypassReason(command: string, guardDirs: readonly string[], home?: string, platform: string = process.platform): string | null {
-	if (GIT_ENV.test(command) && !readsOnly(command, platform)) return "git_config_environment";
-	if (MEMORY_ENV.test(command) && !readsOnly(command, platform)) return "memory_root_environment";
-	if (isWindows(platform) && WINDOWS_SHELLS.test(command) && GIT_WORD.test(command)) return "windows_shell_unchecked";
+	const { script, calls, text } = read(command, null, platform);
+	if (GIT_ENV.test(text) && !readsOnly(script, platform)) return "git_config_environment";
+	if (MEMORY_ENV.test(text) && !readsOnly(script, platform)) return "memory_root_environment";
+	if (isWindows(platform) && WINDOWS_SHELLS.test(text) && GIT_WORD.test(text)) return "windows_shell_unchecked";
 	const forms = guardForms(guardDirs, home ?? commandHome(platform), platform);
 	const writers = isWindows(platform) ? WINDOWS_WRITERS : WRITERS;
-	for (const segment of command.replace(NULL_REDIRECT, " ").split(/[;\n]|&&|\|\|/)) {
+	for (const segment of text.replace(NULL_REDIRECT, " ").split(/[;\n]|&&|\|\|/)) {
 		if (forms.some((form) => pathText(segment, platform).includes(form)) && writers.test(segment)) return "guard_files_changed";
 	}
-	for (const call of gitCalls(command, null, 0, platform)) {
+	for (const call of calls) {
 		if (call.configs.some((value) => HOOKS_KEY.test(value))) return "hooks_path_override";
-		if (call.envReset && (call.sub === "commit" || call.sub === "push")) return "git_environment_reset";
-		if (call.sub === "commit" && commitNoVerify(call.subArgs)) return "no_verify";
-		if (call.sub === "push" && call.subArgs.some((arg) => NO_VERIFY.test(arg))) return "no_verify";
+		if (call.envReset && call.options !== null) return "git_environment_reset";
+		if (call.options?.flags.some((flag) => flag.name === "no-verify")) return "no_verify";
+		if (call.options?.known === false) return "git_command_unreadable";
 		if (call.sub === "config" && writesHooksConfig(call.subArgs)) return "hooks_path_global_config";
 	}
 	return null;
@@ -936,10 +1152,9 @@ function cellPieces(code: string, language: CellLanguage): CellPiece[] {
 	return pieces;
 }
 
-const GIT_ENV_WORDS = new RegExp(GIT_ENV.source, "g");
-const MEMORY_ENV_WORDS = new RegExp(MEMORY_ENV.source, "g");
-const NO_VERIFY_WORDS = /--no-verify\b/g;
-const HOOKS_WORDS = /core\.hookspath/gi;
+/** The words of a way around the guard, each with its rule. An eval cell may hold them only where they cannot act (evalBypassReason). */
+const CELL_WORDS: readonly (readonly [RegExp, string])[] = [[GIT_ENV, "git_config_environment"], [MEMORY_ENV, "memory_root_environment"],
+	[/--no-verify\b/, "no_verify"], [/core\.hookspath/i, "hooks_path_override"]];
 /** A read call whose first argument is the string right after it. */
 const READ_CALL = /\b(?:readFileSync|readFile|existsSync|statSync|lstatSync|readdirSync|readdir|realpathSync|read)\s*\(\s*$/;
 
@@ -950,35 +1165,62 @@ const READ_CALL = /\b(?:readFileSync|readFile|existsSync|statSync|lstatSync|read
  * in a string that only reads (readsOnly), as the path a read call reads, or for --no-verify in a cell with no commit or
  * push. Anywhere else (code, an interpolation, any other string) it is refused, so what the check
  * cannot classify stays refused.
+ * Bug 828: a list of strings is read as the argument list it is, so `['git', 'commit', '-n']` is refused. A word also passes
+ * as data of the command line that its string holds (a commit message). A word in a string of its own stays refused: the
+ * cell does not show whether that string becomes a message or an option.
  */
 export function evalBypassReason(code: string, guardDirs: readonly string[], home?: string, language: CellLanguage = "js",
 	platform: string = process.platform): string | null {
 	const base = home ?? commandHome(platform);
-	const pieces = cellPieces(code, language);
-	for (const piece of pieces.filter((p) => !p.comment)) {
-		const reason = bypassReason(piece.text, guardDirs, base, platform);
+	const pieces = cellPieces(code, language), strings = pieces.filter((p) => !p.comment);
+	for (const line of [...strings.map((piece) => piece.text), ...argumentLists(strings, code)]) {
+		const reason = bypassReason(line, guardDirs, base, platform);
 		if (reason !== null) return reason;
-		if (gitCalls(piece.text, null, 0, platform).some((call) => call.configs.some((value) => /^$|[\u0000$]/.test(value.split("=")[0]!)))) return "hooks_path_override";
+		if (read(line, null, platform).calls.some((call) => call.configs.some((value) => /^$|[\u0000$]/.test(value.split("=")[0]!)))) return "hooks_path_override";
 	}
 	const uncommented = pieces.filter((p) => p.comment).reduce((text, p) => text.slice(0, p.start) + " ".repeat(p.end - p.start) + text.slice(p.end), code);
-	const harmless = (index: number): boolean => {
+	/**
+	 * The text at `index` cannot act. `acts` says whether a text holds it. As data it passes only when its string holds it as the cell
+	 * writes it and the command line of that string holds it no more once the data is cut. A string that holds it in another form
+	 * (an interpolation, an escape) shows no data to cut, so it stays refused.
+	 */
+	const harmless = (index: number, acts: (line: string) => boolean): boolean => {
 		const piece = pieces.find((p) => p.start <= index && index < p.end && !p.holes.some(([from, to]) => from <= index && index < to));
 		if (piece === undefined) return false;
-		return piece.comment || readsOnly(piece.text, platform) || READ_CALL.test(code.slice(0, piece.start)) && /^\s*[,)]/.test(code.slice(piece.end));
+		if (piece.comment || READ_CALL.test(code.slice(0, piece.start)) && /^\s*[,)]/.test(code.slice(piece.end))) return true;
+		const reading = read(piece.text, null, platform);
+		return readsOnly(reading.script, platform) || acts(piece.text) && !acts(reading.text);
 	};
-	const words: readonly (readonly [RegExp, string])[] = [[GIT_ENV_WORDS, "git_config_environment"], [MEMORY_ENV_WORDS, "memory_root_environment"],
-		[NO_VERIFY_WORDS, "no_verify"], [HOOKS_WORDS, "hooks_path_override"]];
-	for (const [pattern, reason] of words) {
-		for (const match of code.matchAll(pattern)) {
-			if (harmless(match.index) || reason === "no_verify" && !/\b(?:commit|push)\b/.test(uncommented)) continue;
+	for (const [pattern, reason] of CELL_WORDS) {
+		for (const match of code.matchAll(new RegExp(pattern.source, `g${pattern.flags}`))) {
+			if (harmless(match.index, (line) => pattern.test(line)) || reason === "no_verify" && !/\b(?:commit|push)\b/.test(uncommented)) continue;
 			return reason;
 		}
 	}
 	const text = pathText(code, platform);
 	for (const form of guardForms(guardDirs, base, platform)) {
-		for (let index = text.indexOf(form); index >= 0; index = text.indexOf(form, index + 1)) if (!harmless(index)) return "guard_files_changed";
+		for (let index = text.indexOf(form); index >= 0; index = text.indexOf(form, index + 1)) {
+			if (!harmless(index, (line) => pathText(line, platform).includes(form))) return "guard_files_changed";
+		}
 	}
 	return null;
+}
+
+/**
+ * Bug 828: the argument lists of a cell, each as one command line: strings with only commas between them. A name between two
+ * strings (a variable) is one word that the reader does not know.
+ */
+function argumentLists(strings: readonly CellPiece[], code: string): string[] {
+	const outer = strings.filter((piece) => !strings.some((other) => other !== piece && other.start <= piece.start && piece.end <= other.end)).sort((a, b) => a.start - b.start);
+	const lists: string[][] = [];
+	let last: CellPiece | undefined;
+	for (const piece of outer) {
+		const between = last === undefined ? null : /^\s*((?:,\s*[\w$.]+\s*)*),\s*$/.exec(code.slice(last.end, piece.start));
+		if (between === null) lists.push([piece.text]);
+		else lists[lists.length - 1]!.push(...between[1]!.split(",").slice(1).map(() => PLACEHOLDER), piece.text);
+		last = piece;
+	}
+	return lists.filter((list) => list.length > 1).map((list) => list.map((word) => `'${word.replaceAll("'", "'\\''")}'`).join(" "));
 }
 
 /** `path` is `dir` or inside it. Improvement 700: Windows compares paths in any letter case, with its own separator. */
@@ -996,41 +1238,23 @@ export function inGuardDirs(path: string, guardDirs: readonly string[], cwd: str
 	return guardDirs.some((dir) => within(full, dir, platform));
 }
 
-const COMMIT_SAFE = new Set(["-q", "--quiet", "-v", "--verbose", "-s", "--signoff", "--amend", "--no-edit", "--edit", "-e", "--allow-empty",
-	"--allow-empty-message", "--no-signoff", "--no-status", "--status", "--reset-author", "--no-gpg-sign", "-S", "--gpg-sign"]);
-const COMMIT_SAFE_VALUE = new Set(["--message", "--file", "--author", "--date", "--cleanup", "--reuse-message", "--reedit-message", "--template", "--trailer", "--fixup", "--squash"]);
+/** The options of a commit that the extension scans itself: they change neither what the commit records nor whether its hooks run. */
+const COMMIT_SAFE = new Set(["quiet", "verbose", "signoff", "amend", "no-edit", "edit", "allow-empty", "allow-empty-message", "no-signoff", "no-status", "status",
+	"reset-author", "no-gpg-sign", "gpg-sign", "all", "message", "file", "author", "date", "cleanup", "reuse-message", "reedit-message", "template", "trailer", "fixup", "squash"]);
 
 export type CommitPlan = { readonly kind: "scan"; readonly repo: string; readonly all: boolean } | { readonly kind: "hook" };
 
 /**
  * Commits the extension scans itself: a plain `git commit` (with -a or message options) in a known directory. Anything
  * else (paths, --only, --include, --interactive, --patch, unknown options, an unknown directory) is left to the hook.
+ * Bug 828: the commits and their options come from the one reader, so a plain commit behind a wrapper, an sh word or a
+ * redirection is scanned here too.
  */
 export function commitPlans(command: string, cwd: string, platform: string = process.platform): CommitPlan[] {
-	return gitCalls(command, cwd, 0, platform).filter((call) => call.sub === "commit").map((call): CommitPlan => {
-		if (call.cwd === null) return { kind: "hook" };
-		let all = false;
-		for (let i = 0; i < call.subArgs.length; i++) {
-			const arg = call.subArgs[i]!;
-			if (arg === "-a" || arg === "--all") { all = true; continue; }
-			if (COMMIT_SAFE.has(arg) || /^-S.+/.test(arg) || /^--gpg-sign=/.test(arg)) continue;
-			const name = arg.includes("=") ? arg.slice(0, arg.indexOf("=")) : arg;
-			if (COMMIT_SAFE_VALUE.has(name)) { if (!arg.includes("=")) i++; continue; }
-			const short = /^-([a-zA-Z]+)$/.exec(arg);
-			if (short) {
-				let ok = true;
-				for (const [index, letter] of [...short[1]!].entries()) {
-					if (letter === "a") { all = true; continue; }
-					if (letter === "q" || letter === "v" || letter === "s" || letter === "e") continue;
-					if (letter === "m" || letter === "F" || letter === "C" || letter === "c" || letter === "t") { if (index === short[1]!.length - 1) i++; break; }
-					ok = false;
-					break;
-				}
-				if (ok) continue;
-			}
-			return { kind: "hook" };
-		}
-		return { kind: "scan", repo: call.cwd, all };
+	return read(command, cwd, platform).calls.filter((call) => call.sub === "commit").map((call): CommitPlan => {
+		const { flags, operands, known } = call.options!;
+		if (call.cwd === null || !known || operands.length > 0 || flags.some((flag) => !COMMIT_SAFE.has(flag.name))) return { kind: "hook" };
+		return { kind: "scan", repo: call.cwd, all: flags.some((flag) => flag.name === "all") };
 	});
 }
 
