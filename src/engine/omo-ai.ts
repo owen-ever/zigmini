@@ -7,6 +7,8 @@ import { supportedSchema } from "./thread-schema.ts";
 
 export const ENGINE_PACKAGE = "omo-ai";
 export const CORE_NAME = "senpi";
+/** Where the core's scripts are below node_modules/, as engineFile names them. */
+export const CORE_SCRIPTS = "@code-yeongyu/senpi/dist/";
 /** The engine's per-process registry of registered-agent tool authorities (294 patch, permission-system/dispatch.js), keyed by session manager. */
 export const AGENT_AUTHORITY_REGISTRY = Symbol.for(`${CORE_NAME}.externalPermissionAuthority`);
 export const PLUGIN = /^(.*)\/node_modules\/omo-ai\/plugin\/?$/;
@@ -39,12 +41,6 @@ export function engineSearchPath(bin: string, path: string | undefined, packageB
 	return [...pinned, ...inherited, ...(inherited.includes(packageBin) ? [] : [packageBin])].join(rules.delimiter);
 }
 
-/** Only the engine adapter knows the installed core's daemon paths. */
-export function daemonPattern(omoRoot: string): RegExp {
-	const escaped = omoRoot.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-	return new RegExp(`(?:^|\\s)${escaped}/([^/\\s]+)/node_modules/@code-yeongyu/senpi/dist/(\\S+)(?=\\s|$)`);
-}
-
 /**
  * The engine folder name in the command line of a Windows engine host, or null for any other process. Windows runs no detached
  * daemons, so a host is the engine script itself (engineExecutable) or the core it started, in RPC mode. Windows paths may be
@@ -73,20 +69,25 @@ function copiedFrom(folder: string): string | null {
 }
 
 /**
- * The engine folder under `omoRoot` that a daemon command belongs to, and its script below the core package's dist/. The bundled engine
- * (5.1.188) runs from a copy of its core package that it keeps in the agent folder, so its commands do not name the engine folder.
+ * What a command line of ps holds before the file that the process runs: Bun or Node with its options, or what the first line of an
+ * engine script names (#!/bin/sh in bin/omo.js of 5.1.188, else #!/usr/bin/env node). ps joins the arguments with spaces, so a folder
+ * of the runtime may hold one, and an option may have the next word as its value. In doubt the process counts as an engine: a missed
+ * engine could work on while its store is put back.
  */
-export function daemonScript(command: string, omoRoot: string): { readonly version: string; readonly script: string } | null {
-	const found = daemonPattern(omoRoot).exec(command);
-	if (found !== null) return { version: found[1]!, script: found[2]! };
-	const copied = /\/dist\/(bundle\/\S+)/.exec(command);
-	if (copied === null) return null;
-	// A folder name can hold spaces: try every start of a path before /dist/, the nearest first.
-	for (let at = command.lastIndexOf(" /", copied.index); at > 0; at = command.lastIndexOf(" /", at - 1)) {
-		const original = copiedFrom(command.slice(at + 1, copied.index));
-		if (original !== null) return daemonScript(`${original}/dist/${copied[1]}`, omoRoot);
-	}
-	return null;
+const RUNS = String.raw`(?:\S*/env )?(?:/(?:(?! [-/]).)*/|\S*/)?(?:(?:bun|node)(?:[-.\d]\S*)? (?:-\S+ (?:[^-\s]\S* )??)*?|sh )`;
+
+/**
+ * The engine folder under `omoRoot` whose file a process runs, and that file below node_modules/. Bug 829: a path among the arguments
+ * does not count, because an editor, a search or the command keeper has one, too. The bundled engine (5.1.188) also runs from a copy of
+ * its core package that it keeps in the agent folder; such a file counts for the engine folder the copy was made from.
+ */
+export function engineFile(command: string, omoRoot: string): { readonly version: string; readonly file: string } | null {
+	const root = omoRoot.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+	const found = new RegExp(String.raw`^(?:${RUNS})?${root}/([^/\s]+)/node_modules/(\S+)`).exec(command);
+	if (found !== null) return { version: found[1]!, file: found[2]! };
+	const copy = new RegExp(String.raw`^${RUNS}(/.+?)(/dist/bundle/\S+)`).exec(command);
+	const original = copy === null ? null : copiedFrom(copy[1]!);
+	return original === null ? null : engineFile(original + copy![2]!, omoRoot);
 }
 
 function launchArgs({ socket, sessionDir, extensions }: EngineLaunchArgs): string[] {
