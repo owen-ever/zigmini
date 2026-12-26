@@ -1,0 +1,43 @@
+$ bun scripts/mutation-run.ts --list
+MUTATION_SELECT base=2cf61d5c9fb7151ac552d7277f31bbbf5db1c01c changed=34 files=514 selected=27 outside=7 unwatched=480 unknown=0 pathOnly=8
+MUTATION_SELECTED access-restart.test.ts <- lines src/cli/access.ts:126-128,176-188; lines src/cli/doctor-windows.ts:77-90; lines src/cli/launchd.ts:138-151,154-158,895-907,488-498,503-532,613-644; lines src/cli/setup.ts:265-282,296-339,321; lines src/supervisor/commands.ts:157-171,122-126,265-289; test code test/unit/access-restart.guards.ts
+MUTATION_SELECTED app-download.test.ts <- lines src/cli/setup.ts:296-339
+MUTATION_SELECTED bridge-plist-sync.test.ts <- lines src/cli/access.ts:176-188; lines src/cli/doctor-windows.ts:77-90; lines src/cli/launchd.ts:138-151,154-158,895-907,488-498,503-532,613-644; lines src/cli/setup.ts:265-282,296-339,321; lines src/supervisor/commands.ts:157-171,122-126,265-289
+MUTATION_SELECTED cli-access.test.ts <- lines src/cli/access.ts:176-188; lines src/cli/doctor-windows.ts:77-90; lines src/cli/launchd.ts:138-151,154-158,895-907,488-498,503-532,613-644; lines src/cli/setup.ts:265-282,296-339,321; lines src/supervisor/commands.ts:157-171,122-126,265-289; test code test/unit/cli-access.guards.ts
+MUTATION_SELECTED cli-doctor.test.ts <- lines src/cli/doctor-windows.ts:77-90; lines src/cli/launchd.ts:138-151,154-158,895-907,488-498,503-532,613-644; lines src/supervisor/commands.ts:157-171,122-126,265-289
+MUTATION_SELECTED cli-launchd.test.ts <- lines src/cli/launchd.ts:138-151,154-158,895-907,488-498,503-532,613-644; lines src/supervisor/commands.ts:157-171,122-126,265-289; test code test/unit/cli-launchd.guards.ts
+MUTATION_SELECTED cli-pair.test.ts <- lines src/cli/setup.ts:296-339
+MUTATION_SELECTED cli-setup.test.ts <- lines src/cli/setup.ts:296-339; test code test/unit/cli-setup.guards.ts
+MUTATION_SELECTED consent.test.ts <- lines src/cli/setup.ts:296-339
+MUTATION_SELECTED doctor-active-slot.test.ts <- lines src/cli/doctor-windows.ts:77-90; lines src/cli/launchd.ts:138-151,154-158,895-907,488-498,503-532,613-644; lines src/supervisor/commands.ts:157-171,122-126,265-289
+MUTATION_SELECTED gateway-hosts.test.ts <- lines src/cli/setup.ts:296-339
+MUTATION_SELECTED onboarding-server.test.ts <- lines src/cli/doctor-windows.ts:77-90; lines src/cli/launchd.ts:138-151,154-158,895-907,488-498,503-532,613-644; lines src/cli/setup.ts:321,296-339; lines src/supervisor/commands.ts:157-171,122-126,265-289
+MUTATION_SELECTED schema-guard.test.ts <- lines src/cli/launchd.ts:138-151,154-158,895-907,488-498,503-532,613-644; lines src/supervisor/commands.ts:157-171,122-126,265-289
+MUTATION_SELECTED security-baseline.test.ts <- lines src/security/revision-probe.ts:99-180
+MUTATION_SELECTED security-scan-cli.test.ts <- lines src/security/revision-probe.ts:99-180
+MUTATION_SELECTED service-watch.test.ts <- lines src/cli/launchd.ts:138-151,154-158,895-907,488-498,503-532,613-644; lines src/supervisor/commands.ts:157-171,122-126,265-289
+MUTATION_SELECTED settings-text.test.ts <- lines src/cli/doctor-windows.ts:77-90; lines src/cli/launchd.ts:138-151,154-158,895-907,488-498,503-532,613-644; lines src/supervisor/commands.ts:157-171,122-126,265-289
+MUTATION_SELECTED setup-wizard.test.ts <- lines src/cli/doctor-windows.ts:77-90; lines src/cli/launchd.ts:138-151,154-158,895-907,488-498,503-532,613-644; lines src/cli/setup.ts:296-339,321; lines src/supervisor/commands.ts:157-171,122-126,265-289
+MUTATION_SELECTED supervisor.test.ts <- test code test/unit/supervisor.guards.ts
+MUTATION_SELECTED update-handoff-health.test.ts <- lines src/cli/launchd.ts:138-151,154-158,895-907,488-498,503-532,613-644; lines src/supervisor/commands.ts:157-171,122-126,265-289
+MUTATION_SELECTED updater-rerun.test.ts <- lines src/cli/launchd.ts:138-151,154-158,895-907,488-498,503-532,613-644; lines src/supervisor/commands.ts:157-171,122-126,265-289
+MUTATION_SELECTED voice-install.test.ts <- lines src/cli/doctor-windows.ts:77-90; lines src/cli/launchd.ts:138-151,154-158,895-907,488-498,503-532,613-644; lines src/supervisor/commands.ts:157-171,122-126,265-289
+MUTATION_SELECTED windows-doctor.test.ts <- lines src/cli/doctor-windows.ts:77-90; lines src/supervisor/commands.ts:157-171,122-126,265-289; test code test/unit/windows-doctor.guards.ts
+MUTATION_SELECTED windows-phone.test.ts <- lines src/cli/setup.ts:296-339
+MUTATION_SELECTED windows-restore.test.ts <- lines src/supervisor/commands.ts:157-171,122-126,265-289
+MUTATION_SELECTED windows-services.test.ts <- lines src/supervisor/commands.ts:157-171,122-126,265-289; test code test/unit/windows-services.guards.ts
+MUTATION_SELECTED windows-setup.test.ts <- lines src/cli/setup.ts:296-339
+MUTATION_NOT_SELECTED accounts-web.test.ts <- no change in src/main.ts:939,1125-1129,717-724
+MUTATION_NOT_SELECTED cli-migrate.test.ts <- no change in src/cli/migrate.ts:100-117,124-132,135-139,148-155,158-177,179-182,185-194,197-218,245-251,259-262,265-277,283-291,293-297,314-390,393-401,417-425,448-459,461-531,404-412,428-435,253-256
+MUTATION_NOT_SELECTED decision-turn-end.test.ts <- no change in src/main.ts:574-576
+MUTATION_NOT_SELECTED rotate-main.test.ts <- no change in src/cli/rotate-main.ts:32,33,34,35,36,61-79,82-84,103-120,135-145,154-162,196-208,216-219,229-245,221-226,247-250,253-277,279-286,289-297,299-329
+MUTATION_NOT_SELECTED scheduled-runs.test.ts <- no change in src/cli/launchd.ts:831-834; no change in src/cli/main.ts:56,60-63,91-101
+MUTATION_NOT_SELECTED update-check.test.ts <- no change in src/cli/doctor.ts:142-151
+MUTATION_NOT_SELECTED windows-unsupported.test.ts <- no change in src/cli/launchd.ts:831-834; no change in src/cli/main.ts:56,60-63,91-101
+MUTATION_NOT_SELECTED_OTHER count=480 <- no file they watch changed
+MUTATION_TARGETS_UNKNOWN count=0 files=
+MUTATION_TARGETS_BY_PATH count=8 files=agent-android.test.ts,android-release-signing.test.ts,attachment-engine.test.ts,attachment-pdf-budget.test.ts,host-selector.test.ts,private-dex.test.ts,private-image.test.ts,test-server-address.test.ts
+MUTATION_ANCHORS checked=4829 missing=0 asked=69 unread=0
+MUTATION_ANCHORS_ASKED agent-android.test.ts=1,agent-collaboration-artifacts.test.ts=12,agent-collaboration-baseline.test.ts=8,agent-collaboration-copy.test.ts=9,agent-collaboration-f3.test.ts=15,agent-collaboration-f4.test.ts=9,agent-collaboration-final-reply.test.ts=12,agent-collaboration-gaps-restart.test.ts=8,agent-collaboration-lineage.test.ts=4,agent-collaboration-mutable-core.test.ts=3,agent-collaboration-store.test.ts=18,agent-collaboration-terminal.test.ts=10,agent-collaboration-tool-permission.test.ts=15,android-build-lock-cleanup.test.ts=6,android-build-lock.test.ts=23,android-docker-preflight.test.ts=15,android-mutation-evidence.test.ts=16,android-release-signing.test.ts=79,attachment-admission.test.ts=4,attachment-api-b.test.ts=16,attachment-api.test.ts=17,attachment-candidate.test.ts=8,attachment-contract.test.ts=2,attachment-engine.test.ts=13,attachment-lifecycle.test.ts=19,attachment-pdf-budget.test.ts=10,attachment-protocol.test.ts=9,attachment-read-ocr.test.ts=14,chat-overflow-web.test.ts=24,ci-workflow.test.ts=47,deploy-script.test.ts=22,diagram-web.test.ts=4,docker-image-check.test.ts=41,docker-timeout.test.ts=7,document-package.test.ts=7,document-prepare.test.ts=6,document-reader.test.ts=15,engine-5151-memory-receipts.test.ts=11,engine-source-agent-isolation-t17.test.ts=73,engine-source-agent-isolation-t19.test.ts=26,engine-source-command-keeper.test.ts=50,engine-source-evidence-keep-records.test.ts=2,engine-source-omo-agent-isolation-t19.test.ts=8,engine-source-omo-task-send-lane.test.ts=39,engine-source-one-binding.test.ts=5,engine-source-person-stop-kept.test.ts=7,engine-source-question-idle-sweep.test.ts=4,engine-source-required-question-safe-point.test.ts=1,engine-source-restart-contract.test.ts=1,engine-source-rpc-login.test.ts=1,engine-source-session-held-reopen.test.ts=3,engine-source-update-background.test.ts=80,harness-mcp-isolation.test.ts=4,harness-stop.test.ts=6,heavy-turn.test.ts=69,heavy-use.test.ts=123,host-selector.test.ts=10,hub-collaboration-closed.test.ts=5,mutation-select.test.ts=519,onboarding-bootstrap.test.ts=15,private-dex.test.ts=24,private-git-scope.test.ts=13,private-image.test.ts=23,scan-cache.test.ts=18,scan-memory.test.ts=21,security-baseline.test.ts=165,security-scan-cli.test.ts=289,test-server-address.test.ts=362,voice-host.test.ts=35
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/lane-cli-b4c3e1ea/.omo/evidence/mutation/2026-12-26T130603.917Z-mutation-select.json
+exit: 0

@@ -91,13 +91,15 @@ const PID = 700;
 
 /** A PC with a supervisor (`up`), without one, or with services whose supervisor is `gone`; `launch` brings one up, as the real one does. */
 export function world(m: Modules, options: { rule?: "kept" | "removed"; up?: boolean; gone?: boolean; account?: AccountOptions; engines?: string[]; comesUp?: boolean; config?: string; slots?: string; left?: string[]; keepers?: { ended: number[]; left: number[] }; answers?: (request: Control.ControlRequest) => unknown } = {}): World {
-	const env = { HOME: "C:\\Users\\u", ZIGMINI_HOME: HOME, LANG: "en_US.UTF-8" };
+	const config = options.config === undefined ? {} : m.launchd.parseConfigEnv(options.config);
+	// As systemContext does: config.env over the shell, at the home whose file it is.
+	const env = { HOME: "C:\\Users\\u", LANG: "en_US.UTF-8", ...config, ZIGMINI_HOME: HOME };
 	const ctx: Launchd.LaunchdContext = { packageRoot: PACKAGE, bunPath: BUN, paths: m.paths.runtimePaths(env, () => false), env, userHome: "C:\\Users\\u", uid: 0 };
 	const account = fakeAccount(options.account);
 	let supervisor: number | null = options.up ? PID : null;
 	let rule = options.rule !== undefined;
 	let clock = 0;
-	const w: World = { ctx, account, out: [], err: [], requests: [], launched: [], removedFiles: [], saved: [], services: [], elevated: [], config: options.config === undefined ? {} : m.launchd.parseConfigEnv(options.config), deps: undefined! };
+	const w: World = { ctx, account, out: [], err: [], requests: [], launched: [], removedFiles: [], saved: [], services: [], elevated: [], config, deps: undefined! };
 	const spec = (name: string, config: Readonly<Record<string, string>>) => m.core.serviceSpec(name,
 		name === "gateway" ? m.launchd.agentSpec(ctx, "gateway", config) : m.launchd.agentSpec(ctx, "bridge", config), BUN, config, { SystemRoot: "C:\\Windows" }, "win32");
 	const run = (name: string, state: Core.ServiceStatus["state"] = "running") => {
@@ -375,7 +377,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				const w = world(m, { up: true });
 				strictEqual(await m.launchd.restartCommand(w.deps, w.ctx, target, "win32"), 0);
 				deepStrictEqual(sent(w), [...want]);
-				// As it was saved, like `launchctl kickstart -k`: `start` is what reads changed settings.
+				// Unchanged settings: as it was saved, like `launchctl kickstart -k`.
 				ok(w.requests.every((request) => !("spec" in request)));
 			}
 			const down = world(m);
@@ -385,6 +387,46 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const failing = world(m, { up: true, answers: (asked) => { if (asked.action === "restart") throw new Error("no"); return undefined; } });
 			strictEqual(await m.launchd.restartCommand(failing.deps, failing.ctx, undefined, "win32"), 1);
 			deepStrictEqual([sent(failing), failing.out], [["restart bridge"], []]);
+		},
+	},
+	{
+		name: "840-restart-hands-a-changed-service-its-new-settings-and-leaves-the-other-alone",
+		run: async (m) => {
+			const CONFIG = join(HOME, "config.env");
+			/** `was` is what the services were started with, `now` what the file says at the restart. */
+			const restart = async (was: string, now: string, target?: "gateway" | "bridge", webPort = 8700) => {
+				const w = world(m, { up: true, config: was });
+				const ctx = { ...w.ctx, paths: { ...w.ctx.paths, ports: { ...w.ctx.paths.ports, web: webPort } } };
+				const code = await m.launchd.restartCommand({ ...w.deps, readText: (path) => path === CONFIG ? now : null }, ctx, target, "win32");
+				const specs = w.requests.map((request) => request.action === "restart" ? [request.name, request.spec?.env.ZGW_X] : [request.action]);
+				return { code, specs, requests: w.requests, menu: w.account.files.get(MENU_ENTRY), err: w.err.join("") };
+			};
+			deepStrictEqual((await restart("", "ZGW_X=1\n")).specs, [["bridge", "1"], ["gateway", "1"]]);
+			deepStrictEqual((await restart("ZGW_X=1\n", "ZGW_X=2\n", "gateway")).specs, [["gateway", "2"]]);
+			deepStrictEqual((await restart("ZGW_X=1\n", "ZGW_X=2\n", "bridge")).specs, [["bridge", "2"]]);
+			// A line that was taken out goes as well.
+			const removed = await restart("ZGW_X=1\n", "");
+			deepStrictEqual(removed.requests.map((request) => request.action === "restart" && request.spec !== undefined && !("ZGW_X" in request.spec.env)), [true, true]);
+			// The app port is no reason to restart a bridge, but one that restarts anyway gets it.
+			const appPort = await restart("", "ZGW_LAN_PORT=9\n", "bridge");
+			deepStrictEqual(appPort.requests.map((request) => request.action === "restart" && request.spec?.env.ZGW_LAN_PORT), ["9"]);
+			// The Start menu opens the port the gateway now has.
+			ok((await restart("", "ZGW_X=1\n", "gateway", 18900)).menu?.includes("http://127.0.0.1:18900/"));
+			deepStrictEqual([(await restart("", "ZGW_X=1\n", "bridge")).menu, (await restart("ZGW_X=1\n", "ZGW_X=1\n")).menu], [undefined, undefined]);
+			const broken = await restart("", "ZGW_X=1\nbroken\n");
+			deepStrictEqual([broken.code, broken.specs, broken.err.includes("config.env 2")], [1, [], true]);
+		},
+	},
+	{
+		name: "838-the-sign-in-start-keeps-the-shells-settings-and-none-of-config-env",
+		run: async (m) => {
+			// It reads the file again at every sign-in, so a copy would bring a line back that was taken out since.
+			const w = world(m, { config: "ZGW_PORT=18700\nZGW_LAN_PORT=18701\nZIGMINI_HOME=C:\\other\n" });
+			const ctx = { ...w.ctx, paths: { ...w.ctx.paths, ports: { ...w.ctx.paths.ports, web: 18700, app: 18701, stt: 18783 } } };
+			strictEqual(await m.commands.loginStep(w.deps, ctx), 0);
+			const { env } = JSON.parse(w.account.files.get(`${FOLDER}\\zigmini-login.json`)!) as Account.LoginSettings;
+			deepStrictEqual([env.ZGW_PORT, env.ZGW_LAN_PORT, env.ZGW_STT_PORT, env.ZIGMINI_HOME], [undefined, undefined, "18783", HOME]);
+			strictEqual(await m.commands.loginStep(world(m, { account: { fails: () => true } }).deps, w.ctx), 1);
 		},
 	},
 	{
@@ -559,6 +601,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/supervisor/account.ts", anchor: "export function removeAccount(" },
 	{ file: "src/supervisor/commands.ts", anchor: "async function connect(" },
 	{ file: "src/supervisor/commands.ts", anchor: "async function bringUp(" },
+	{ file: "src/supervisor/commands.ts", anchor: "export async function loginStep(" },
 	{ file: "src/supervisor/commands.ts", anchor: "export function sameService(" },
 	{ file: "src/supervisor/commands.ts", anchor: "export async function startServices(" },
 	{ file: "src/supervisor/commands.ts", anchor: "export async function stopServices(" },

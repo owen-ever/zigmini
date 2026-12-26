@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { type Env, type RuntimePaths, type RuntimeSlot, runtimePaths, slotSuffix } from "../runtime/paths.ts";
+import { type Env, type RuntimePaths, type RuntimeSlot, runtimeHome, runtimePaths, slotSuffix } from "../runtime/paths.ts";
 import { parseRegistry, type SlotRecord, type SlotRegistry } from "../runtime/slots.ts";
 import { engine } from "../engine/index.ts";
 import { bunInstallDir, type GuardResult, guardMode, guardStart } from "../engine/schema-guard.ts";
@@ -10,6 +10,7 @@ import { keeperDir } from "../keeper/protocol.ts";
 import { message, resolveLanguage } from "./messages.ts";
 import type { InstallKind } from "../runtime/install-kind.ts";
 import { isWindows } from "../runtime/platform.ts";
+import { childEnv } from "../runtime/windows-process.ts";
 import type { WindowsDeps } from "../supervisor/commands.ts";
 import type { HelperJob } from "../update/state.ts";
 
@@ -133,19 +134,27 @@ export function bunInstallRoot(packageRoot: string, bunPath: string, env: Env, p
 	return env.BUN_INSTALL || dirname(dirname(bunPath));
 }
 
-/** `KEY=VALUE` lines; blank lines and `#` comments are skipped. A bad line throws with its number only (values may be secrets). */
-export function parseConfigEnv(text: string): Record<string, string> {
-	const result: Record<string, string> = {};
+/** `KEY=VALUE` lines; blank lines and `#` comments are skipped. `broken` is the number of the first line that is neither. */
+export function readConfigEnv(text: string): { readonly values: Record<string, string>; readonly broken: number | null } {
+	const values: Record<string, string> = {};
+	let broken: number | null = null;
 	const lines = text.split("\n");
 	for (let i = 0; i < lines.length; i++) {
 		const line = lines[i]!.trim();
 		if (line === "" || line.startsWith("#")) continue;
 		const at = line.indexOf("=");
 		const key = line.slice(0, at);
-		if (at < 1 || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) throw new ConfigEnvError(`config.env ${i + 1}번째 줄이 KEY=VALUE 형식이 아닙니다`);
-		result[key] = line.slice(at + 1);
+		if (at < 1 || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) broken ??= i + 1;
+		else values[key] = line.slice(at + 1);
 	}
-	return result;
+	return { values, broken };
+}
+
+/** The settings of config.env. A bad line throws with its number only (values may be secrets). */
+export function parseConfigEnv(text: string): Record<string, string> {
+	const { values, broken } = readConfigEnv(text);
+	if (broken !== null) throw new ConfigEnvError(`config.env ${broken}번째 줄이 KEY=VALUE 형식이 아닙니다`);
+	return values;
 }
 
 export function badPort(paths: RuntimePaths): string | null {
@@ -472,6 +481,25 @@ export function schemaRefused(deps: LaunchdDeps, ctx: LaunchdContext): number {
 	return 1;
 }
 
+/**
+ * Brings one agent to `spec`: launchd reads a plist only at bootstrap, so a changed one is written and registered again. An
+ * unchanged agent that is loaded is only kickstarted, with `kill` also while it runs.
+ */
+async function applyAgent(deps: LaunchdDeps, ctx: LaunchdContext, spec: AgentSpec, kill: boolean): Promise<CommandOutput & { readonly kicked: boolean }> {
+	const path = plistPath(ctx.userHome, spec.label);
+	const target = `gui/${ctx.uid}/${spec.label}`;
+	const text = plistXml(spec);
+	const changed = deps.readText(path) !== text;
+	const { loaded } = agentState(deps, ctx, spec.label);
+	if (loaded && !changed) return { ...deps.launchctl(["kickstart", ...(kill ? ["-k"] : []), target]), kicked: true };
+	if (loaded) deps.launchctl(["bootout", target]);
+	if (changed) deps.writeText(path, text);
+	return { ...await bootstrap(deps, ctx, path), kicked: false };
+}
+
+const runSpec = (deps: Pick<LaunchdDeps, "readText">, ctx: LaunchdContext, name: (typeof RUN_SERVICES)[number], config: Readonly<Record<string, string>>) =>
+	name === "bridge" ? bridgeSpec(deps, ctx, config) : agentSpec(ctx, name, config);
+
 export async function startCommand(deps: LaunchdDeps, ctx: LaunchdContext, platform: string = process.platform): Promise<number> {
 	const config = prepare(deps, ctx);
 	if (typeof config === "number") return config;
@@ -492,28 +520,13 @@ export async function startCommand(deps: LaunchdDeps, ctx: LaunchdContext, platf
 	deps.mkdir(ctx.paths.logs);
 	deps.mkdir(join(ctx.userHome, "Library", "LaunchAgents"));
 	for (const name of servicesToStart(guard)) {
-		const spec = name === "bridge" ? bridgeSpec(deps, ctx, config) : agentSpec(ctx, name, config);
-		const path = plistPath(ctx.userHome, spec.label);
-		const text = plistXml(spec);
-		const changed = deps.readText(path) !== text;
-		const state = agentState(deps, ctx, spec.label);
-		if (state.loaded && !changed) {
-			const kicked = deps.launchctl(["kickstart", `gui/${ctx.uid}/${spec.label}`]);
-			if (kicked.code !== 0) {
-				deps.err(`${spec.label} 시작 실패: ${kicked.stderr.trim()}\n`);
-				return 1;
-			}
-			deps.out(`실행 중: ${spec.label}\n`);
-			continue;
-		}
-		if (state.loaded) deps.launchctl(["bootout", `gui/${ctx.uid}/${spec.label}`]);
-		if (changed) deps.writeText(path, text);
-		const booted = await bootstrap(deps, ctx, path);
-		if (booted.code !== 0) {
-			deps.err(`${spec.label} 등록 실패: ${booted.stderr.trim()}\n`);
+		const spec = runSpec(deps, ctx, name, config);
+		const { code, stderr, kicked } = await applyAgent(deps, ctx, spec, false);
+		if (code !== 0) {
+			deps.err(`${spec.label} ${kicked ? "시작" : "등록"} 실패: ${stderr.trim()}\n`);
 			return 1;
 		}
-		deps.out(`등록됨: ${spec.label} (${path})\n`);
+		deps.out(kicked ? `실행 중: ${spec.label}\n` : `등록됨: ${spec.label} (${plistPath(ctx.userHome, spec.label)})\n`);
 	}
 	return guard?.refuse ? schemaRefused(deps, ctx) : await finishReady(deps, ctx);
 }
@@ -596,6 +609,7 @@ export async function stopCommand(deps: LaunchdDeps, ctx: LaunchdContext, uninst
 	return 0;
 }
 
+/** Bug 840: with config.env read again, as `start` does, because the manual tells the user to edit the file and then restart. */
 export async function restartCommand(deps: LaunchdDeps, ctx: LaunchdContext, target: string | undefined, platform: string = process.platform): Promise<number> {
 	if (target !== undefined && target !== "gateway" && target !== "bridge") {
 		deps.err(`알 수 없는 대상: ${target} (gateway 또는 bridge)\n`);
@@ -605,28 +619,27 @@ export async function restartCommand(deps: LaunchdDeps, ctx: LaunchdContext, tar
 	if (typeof config === "number") return config;
 	const names: readonly (typeof RUN_SERVICES)[number][] = target === "gateway" || target === "bridge" ? [target] : RUN_SERVICES;
 	if (isWindows(platform)) {
-		const code = await (await windowsCommands()).restartServices(deps, ctx, names);
+		const code = await (await windowsCommands()).restartServices(deps, ctx, names, config);
 		return code === 0 ? await finishReady(deps, ctx, platform) : code;
 	}
 	const refused = foreignAgents(deps, ctx, names);
 	if (refused.length > 0) return refuse(deps, refused);
-	const labels = names.map((name) => serviceLabels(deps, ctx, name)[0]!);
-	const missing = labels.find((label) => deps.readAgent(plistPath(ctx.userHome, label)).kind === "missing");
+	const specs = names.map((name) => runSpec(deps, ctx, name, config));
+	const missing = specs.map((spec) => spec.label).find((label) => deps.readAgent(plistPath(ctx.userHome, label)).kind === "missing");
 	if (missing !== undefined) {
 		deps.err(`${missing} 가 등록되어 있지 않습니다. 먼저 \`zigmini start\`를 하세요.\n`);
 		return 1;
 	}
 	if (heldElsewhere(deps, ctx, names)) return 1;
-	for (const label of labels) {
-		const result = agentState(deps, ctx, label).loaded
-			? deps.launchctl(["kickstart", "-k", `gui/${ctx.uid}/${label}`])
-			: await bootstrap(deps, ctx, plistPath(ctx.userHome, label));
-		if (result.code !== 0) {
-			deps.err(`${label} 재시작 실패: ${result.stderr.trim()}\n`);
+	for (const spec of specs) {
+		const { code, stderr } = await applyAgent(deps, ctx, spec, true);
+		if (code !== 0) {
+			deps.err(`${spec.label} 재시작 실패: ${stderr.trim()}\n`);
 			return 1;
 		}
-		deps.out(`재시작함: ${label}\n`);
+		deps.out(`재시작함: ${spec.label}\n`);
 	}
+	if (target === "gateway") syncBridgePlist(deps, ctx, config);
 	return await finishReady(deps, ctx);
 }
 
@@ -871,13 +884,24 @@ export function systemDeps(platform: string = process.platform, exec: typeof run
 	};
 }
 
-export function systemContext(env: Env = process.env): LaunchdContext {
+/**
+ * What a command works with. Bug 838: config.env wins over the environment, as in serviceEnvironment, so a command asks the ports the
+ * services have, whichever terminal it runs in. Every command and the gateway take their paths and ports from here alone.
+ * - The home is found first, so a home in the file cannot lead away from the one whose file this is.
+ * - `userHome` stays the caller's: its LaunchAgents folder is where launchd looks, whatever HOME the services get.
+ * - PATH is the services' one, because what a command starts or looks up here is for them. launchctl and git come from the process itself.
+ * - A broken line is left out: `stop`, `status` and `doctor` must still work, and prepare() refuses the file for `start` and `restart`.
+ */
+export function systemContext(given: Env = process.env): LaunchdContext {
+	const home = runtimeHome(given);
+	const file = join(home, "config.env");
+	const env = existsSync(file) ? childEnv(given, { ...readConfigEnv(readFileSync(file, "utf8")).values, ZIGMINI_HOME: home }) : given;
 	return {
 		packageRoot: join(import.meta.dir, "../.."),
 		bunPath: process.execPath,
 		paths: runtimePaths(env),
 		env,
-		userHome: env.HOME || homedir(),
+		userHome: given.HOME || homedir(),
 		uid: process.getuid?.() ?? 501,
 	};
 }

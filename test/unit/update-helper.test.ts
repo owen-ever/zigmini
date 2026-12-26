@@ -151,6 +151,17 @@ test("zigmini update stops on waiting questions, names them and points to the in
 	expect(run.out).toEqual([`ERR ${message}\n- 배포할까요?\n- 권한 요청: bash\n`]);
 });
 
+test("web and CLI show the launch failure without waiting for a result", async () => {
+	const message = "Could not start the update helper: offline";
+	const body = { ok: false, code: "helper_failed", message };
+	expect(web.updateStep(500, body)).toEqual({ kind: "error", message });
+	const gw = fakeGateway([{ path: "/api/update", status: 500, body }]);
+	const run = cliDeps(gw.fetcher, []);
+	expect(await cli.updateCommand([], run.deps)).toBe(1);
+	expect(run.out).toEqual([`ERR ${message}\n`]);
+	expect(gw.sent.map((s) => s.path)).toEqual(["/api/update"]);
+});
+
 test("a failed update result makes zigmini update exit 1", async () => {
 	const result = { ok: false, from: "1.0.0", to: "1.0.1", rolledBack: true, logPath: "/l", message: "되돌렸습니다", omo: "ready", finishedAt: "t" };
 	const gw = fakeGateway([

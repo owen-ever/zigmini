@@ -129,13 +129,13 @@ test("home Wi-Fi: the QR code carries the fingerprint the connection shows, also
 	expect(await encrypted("/api/app/accounts/key", { credential, body: { provider: "anthropic", key: "x" } })).toMatchObject({ status: 409, json: { error: "key_needs_secure_link" } });
 
 	// The doctor checks the same address and trusts only the certificate of this home.
-	const doctor = () => phoneAccessItem(g.home, { ZGW_LAN_TLS_PORT: String(g.tlsPort) }, "en");
+	const doctor = () => phoneAccessItem(g.home, g.tlsPort, "en");
 	expect(await doctor()).toEqual({ id: "access", label: "External access", status: "ok", detail: `lan https://${ADDRESS}:${g.tlsPort}` });
 	await g.stop();
 	expect((await doctor()).status).toBe("bad");
 	const other = gateway(homeWifi);
 	await other.start();
-	expect(await phoneAccessItem(g.home, { ZGW_LAN_TLS_PORT: String(other.tlsPort) }, "en"), "another computer's certificate").toMatchObject({ status: "bad" });
+	expect(await phoneAccessItem(g.home, other.tlsPort, "en"), "another computer's certificate").toMatchObject({ status: "bad" });
 	await other.stop();
 	await g.start();
 	expect(await shownPin(g.tlsPort)).toBe(pin);

@@ -1,0 +1,185 @@
+{
+  "target": "windows-restore",
+  "seed": 1474944345,
+  "count": 16,
+  "results": [
+    {
+      "id": "src/update/engine-store.ts#statement-deletion#0#if (slots.length === 0) return true;",
+      "file": "src/update/engine-store.ts",
+      "line": 569,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tif (slots.length === 0) return true;",
+      "after": "",
+      "killedBy": "the-stop-of-one-engine-reaches-only-the-slot-that-runs-it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 160
+    },
+    {
+      "id": "src/runtime/open-files.ts#equality-flip#0#if (parents.size === 0) throw new Error(\"open_files_failed:no_parents\");",
+      "file": "src/runtime/open-files.ts",
+      "line": 75,
+      "operator": "equality-flip",
+      "before": "\tif (parents.size === 0) throw new Error(\"open_files_failed:no_parents\");",
+      "after": "\tif (parents.size !== 0) throw new Error(\"open_files_failed:no_parents\");",
+      "killedBy": "the-file-system-is-asked-with-the-paths-in-the-environment-only: open_files_failed:no_parents",
+      "verdict": "killed",
+      "ms": 168
+    },
+    {
+      "id": "src/update/engine-store.ts#equality-flip#0#if (slots.length === 0) return true;",
+      "file": "src/update/engine-store.ts",
+      "line": 569,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (slots.length === 0) return true;",
+      "after": "\t\t\t\tif (slots.length !== 0) return true;",
+      "killedBy": "a-full-stop-asks-for-a-stop-of-both-bridges-and-keeps-them-for-a-later-start: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 164
+    },
+    {
+      "id": "src/runtime/open-files.ts#equality-flip#0#for (let at: number | undefined = pid; at !== undefined && !seen.has(at); at = parents.get(at)) {",
+      "file": "src/runtime/open-files.ts",
+      "line": 82,
+      "operator": "equality-flip",
+      "before": "\tfor (let at: number | undefined = pid; at !== undefined && !seen.has(at); at = parents.get(at)) {",
+      "after": "\tfor (let at: number | undefined = pid; at === undefined && !seen.has(at); at = parents.get(at)) {",
+      "killedBy": "a-holder-is-ours-when-its-parents-lead-to-a-bridge-of-this-install: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 170
+    },
+    {
+      "id": "src/update/engine-store.ts#equality-flip#0#if (record === null || !win.alive(record.pid)) throw new Error(\"supervisor_not_running\");",
+      "file": "src/update/engine-store.ts",
+      "line": 549,
+      "operator": "equality-flip",
+      "before": "\t\tif (record === null || !win.alive(record.pid)) throw new Error(\"supervisor_not_running\");",
+      "after": "\t\tif (record !== null || !win.alive(record.pid)) throw new Error(\"supervisor_not_running\");",
+      "killedBy": "a-full-stop-asks-for-a-stop-of-both-bridges-and-keeps-them-for-a-later-start: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 162
+    },
+    {
+      "id": "src/update/engine-store.ts#statement-deletion#0#return null;",
+      "file": "src/update/engine-store.ts",
+      "line": 563,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\treturn null;",
+      "after": "",
+      "killedBy": "holders-that-cannot-be-told-are-unknown-and-never-nobody: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 164
+    },
+    {
+      "id": "src/update/engine-store.ts#logical-flip#0#if (record === null || !win.alive(record.pid)) throw new Error(\"supervisor_not_running\");",
+      "file": "src/update/engine-store.ts",
+      "line": 549,
+      "operator": "logical-flip",
+      "before": "\t\tif (record === null || !win.alive(record.pid)) throw new Error(\"supervisor_not_running\");",
+      "after": "\t\tif (record === null && !win.alive(record.pid)) throw new Error(\"supervisor_not_running\");",
+      "killedBy": "a-stop-that-the-supervisor-does-not-confirm-counts-as-an-engine-left: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 163
+    },
+    {
+      "id": "src/update/engine-store.ts#equality-flip#0#if (left.length === 0) return true;",
+      "file": "src/update/engine-store.ts",
+      "line": 576,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tif (left.length === 0) return true;",
+      "after": "\t\t\t\t\tif (left.length !== 0) return true;",
+      "killedBy": "a-full-stop-asks-for-a-stop-of-both-bridges-and-keeps-them-for-a-later-start: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 162
+    },
+    {
+      "id": "src/update/engine-store.ts#statement-deletion#0#return reasonOf(error);",
+      "file": "src/update/engine-store.ts",
+      "line": 592,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\treturn reasonOf(error);",
+      "after": "",
+      "killedBy": "the-old-bridge-starts-again-from-its-own-copy-and-an-error-becomes-text: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 171
+    },
+    {
+      "id": "src/update/engine-store.ts#statement-deletion#0#if (record === null || !win.alive(record.pid)) throw new Error(\"supervisor_not_running\");",
+      "file": "src/update/engine-store.ts",
+      "line": 549,
+      "operator": "statement-deletion",
+      "before": "\t\tif (record === null || !win.alive(record.pid)) throw new Error(\"supervisor_not_running\");",
+      "after": "",
+      "killedBy": "a-stop-that-the-supervisor-does-not-confirm-counts-as-an-engine-left: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 177
+    },
+    {
+      "id": "src/runtime/open-files.ts#statement-deletion#0#if (roots.has(at)) return true;",
+      "file": "src/runtime/open-files.ts",
+      "line": 83,
+      "operator": "statement-deletion",
+      "before": "\t\tif (roots.has(at)) return true;",
+      "after": "",
+      "killedBy": "a-holder-is-ours-when-its-parents-lead-to-a-bridge-of-this-install: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 175
+    },
+    {
+      "id": "src/update/engine-store.ts#statement-deletion#0#return false;",
+      "file": "src/update/engine-store.ts",
+      "line": 579,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\t\t\treturn false;",
+      "after": "",
+      "killedBy": "timeout: no verdict in 20000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 20055
+    },
+    {
+      "id": "src/runtime/open-files.ts#statement-deletion#0#return { parents, holders: [...result.out.matchAll(/^h (\\d+) (\\S*)\\r?$/gm)].map((row) => ({ pid: Number(row[1]), name: Buffer.from(row[2]!, \"base64\").toString() })) };",
+      "file": "src/runtime/open-files.ts",
+      "line": 76,
+      "operator": "statement-deletion",
+      "before": "\treturn { parents, holders: [...result.out.matchAll(/^h (\\d+) (\\S*)\\r?$/gm)].map((row) => ({ pid: Number(row[1]), name: Buffer.from(row[2]!, \"base64\").toString() })) };",
+      "after": "",
+      "killedBy": "the-file-system-is-asked-with-the-paths-in-the-environment-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 187
+    },
+    {
+      "id": "src/update/engine-store.ts#equality-flip#0#const roots = new Set(bridges.flatMap(({ pid }) => pid === null ? [] : [pid]));",
+      "file": "src/update/engine-store.ts",
+      "line": 558,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tconst roots = new Set(bridges.flatMap(({ pid }) => pid === null ? [] : [pid]));",
+      "after": "\t\t\t\tconst roots = new Set(bridges.flatMap(({ pid }) => pid !== null ? [] : [pid]));",
+      "killedBy": "a-holder-is-ours-when-its-parents-lead-to-a-bridge-of-this-install: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 165
+    },
+    {
+      "id": "src/update/engine-store.ts#boolean-flip#0#return false;",
+      "file": "src/update/engine-store.ts",
+      "line": 579,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\t\t\treturn false;",
+      "after": "\t\t\t\t\t\treturn true;",
+      "killedBy": "the-stop-of-one-engine-reaches-only-the-slot-that-runs-it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 162
+    },
+    {
+      "id": "src/update/engine-store.ts#equality-flip#0#const slots = engine === null ? RUNTIME_SLOTS : (readRegistry(ctx.paths.slotsFile)?.slots ?? []).filter((record) => record.engine === engine).map(({ slot }) => slot);",
+      "file": "src/update/engine-store.ts",
+      "line": 568,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tconst slots = engine === null ? RUNTIME_SLOTS : (readRegistry(ctx.paths.slotsFile)?.slots ?? []).filter((record) => record.engine === engine).map(({ slot }) => slot);",
+      "after": "\t\t\t\tconst slots = engine !== null ? RUNTIME_SLOTS : (readRegistry(ctx.paths.slotsFile)?.slots ?? []).filter((record) => record.engine === engine).map(({ slot }) => slot);",
+      "killedBy": "a-full-stop-asks-for-a-stop-of-both-bridges-and-keeps-them-for-a-later-start: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 163
+    }
+  ],
+  "survivors": [],
+  "excluded": {}
+}

@@ -78,7 +78,7 @@ const record = (name: string, pid: number, started: string, extra: Partial<Core.
 
 interface FakeProcess { readonly name: string; readonly pid: number; readonly at: number; readonly args: readonly string[]; exit(code: number | null, signal?: string | null): void }
 
-function harness(m: Modules, options: { records?: Core.ServiceRecord[]; live?: [number, string][]; askable?: boolean; endsOnRequest?: boolean; startTimes?: boolean } = {}) {
+function harness(m: Modules, options: { records?: Core.ServiceRecord[]; live?: [number, string][]; askable?: boolean; endsOnRequest?: boolean; startTimes?: boolean; startFails?: string } = {}) {
 	const clock = new FakeClock();
 	const procs: FakeProcess[] = [];
 	const live = new Map<number, string>(options.live ?? []);
@@ -94,6 +94,7 @@ function harness(m: Modules, options: { records?: Core.ServiceRecord[]; live?: [
 	};
 	const deps: Core.SupervisorDeps = {
 		spawn: (launch) => {
+			if (options.startFails !== undefined) throw new Error(options.startFails);
 			const pid = ++next;
 			live.set(pid, `t${pid}`);
 			let exit!: (status: Core.ExitStatus) => void;
@@ -188,6 +189,23 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual([h.procs.filter((proc) => proc.name === "updater").length, h.supervisor.status()[3]!.state], [1, "ended"]);
 			await h.supervisor.runOnce(spec("updater"));
 			strictEqual(h.procs.filter((proc) => proc.name === "updater").length, 2);
+		},
+	},
+	{
+		name: "bug-837-a-one-shot-service-that-cannot-start-is-an-error-for-the-caller",
+		run: async (m) => {
+			const h = harness(m, { startFails: "no such program" });
+			const server = m.control.serveControl("t0ken", HOME, (request) => m.control.applyRequest(h.supervisor, request));
+			try {
+				const control = { pid: 1, port: server.port!, token: "t0ken", protocol: m.control.SUPERVISOR_PROTOCOL };
+				await rejects(m.control.supervisorRequest(control, { action: "runOnce", spec: spec("updater") }), { message: "supervisor_request_500_not_started" });
+			} finally {
+				await server.stop(true);
+			}
+			deepStrictEqual(h.supervisor.status().map(({ name, state, pid }) => [name, state, pid]), [["updater", "ended", null]]);
+			// A service is tried again, so its start is no error.
+			await h.supervisor.start(spec("bridge"));
+			strictEqual(h.supervisor.status()[1]!.state, "waiting");
 		},
 	},
 	{
@@ -544,6 +562,33 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				const [next] = services();
 				deepStrictEqual([next!.name, next!.args[1], next!.env.ZGW_RUNTIME_SLOT, next!.env.ZGW_OMO_PORT, next!.log], ["bridge-b", join(other.snapshot, "host/omo-bridge/bridge.ts"), "b", "4101", join(home, "logs/bridge-b.log")]);
 				deepStrictEqual([readFileSync(ctx.paths.slotsFile, "utf8"), existsSync(other.snapshot)], [text, false]);
+			} finally { rmSync(root, { recursive: true, force: true }); }
+		},
+	},
+	{
+		name: "838-the-first-slot-record-and-services-have-the-bridge-port-of-config-env-and-a-record-keeps-its-own",
+		run: (m) => {
+			const root = mkdtempSync(join(tmpdir(), "zgw-first-port-"));
+			try {
+				const [pkg, home] = [join(root, "package"), join(root, "home")];
+				mkdirSync(join(pkg, "host/omo-bridge"), { recursive: true });
+				mkdirSync(join(home, "omo/5.0.0-zgw.7"), { recursive: true });
+				symlinkSync("5.0.0-zgw.7", join(home, "omo/current"));
+				writeFileSync(join(pkg, "package.json"), '{"version":"9.9.9"}');
+				writeFileSync(join(pkg, "host/omo-bridge/bridge.ts"), "first");
+				// The terminal names another port, or none, which is the default port another zigmini of this computer may use.
+				const first = (port: string, given: Record<string, string>) => {
+					const text = `ZGW_OMO_PORT=${port}\n`;
+					writeFileSync(join(home, "config.env"), text);
+					const ctx = { ...m.launchd.systemContext({ ZIGMINI_HOME: home, ...given }), packageRoot: pkg };
+					const [bridge] = m.services.firstServices(ctx, m.launchd.parseConfigEnv(text), {}, new Date(0), "win32");
+					return [JSON.parse(readFileSync(ctx.paths.slotsFile, "utf8")).slots[0].port, bridge!.env.ZGW_OMO_PORT];
+				};
+				deepStrictEqual(first("18703", { ZGW_OMO_PORT: "18990" }), [18703, "18703"]);
+				// The gateway finds a bridge by its record, so an edited port moves neither of them; `stop --uninstall` removes the record.
+				deepStrictEqual(first("18704", {}), [18703, "18703"]);
+				rmSync(join(home, "run/runtime-slots.json"));
+				deepStrictEqual(first("18704", {}), [18704, "18704"]);
 			} finally { rmSync(root, { recursive: true, force: true }); }
 		},
 	},

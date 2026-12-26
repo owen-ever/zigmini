@@ -55,7 +55,7 @@ export interface SupervisorDeps {
 	readonly log: (text: string) => void;
 }
 
-export type SupervisorErrorCode = "bad_request" | "bad_spec" | "not_found" | "already_running";
+export type SupervisorErrorCode = "bad_request" | "bad_spec" | "not_found" | "already_running" | "not_started";
 
 export class SupervisorError extends Error {
 	constructor(readonly code: SupervisorErrorCode, detail = "") {
@@ -246,22 +246,25 @@ export function createSupervisor(deps: SupervisorDeps, store: ServiceStore): Sup
 		});
 	};
 
-	const launch = async (slot: Slot) => {
+	/** Resolves to why the process could not be made, or null. */
+	const launch = async (slot: Slot): Promise<string | null> => {
 		slot.cancel = null;
 		slot.lastStart = deps.now();
 		let child: ReturnType<SupervisorDeps["spawn"]>;
 		try {
 			child = deps.spawn(slot.spec);
 		} catch (error) {
-			deps.log(`${slot.spec.name} did not start: ${(error as Error).message}`);
+			const { message } = error as Error;
+			deps.log(`${slot.spec.name} did not start: ${message}`);
 			afterEnd(slot, { code: null, signal: null });
-			return;
+			return message;
 		}
 		const proc: Proc = { pid: child.pid, own: true, started: "", ended: child.exited };
 		track(slot, proc);
 		deps.log(`${slot.spec.name} started (pid ${child.pid})`);
 		proc.started = await deps.processStart(child.pid) ?? "";
 		if (slot.proc === proc) save();
+		return null;
 	};
 
 	/** A process this supervisor did not start has no exit event; it ends when its pid is gone. Its exit code is unknown. */
@@ -403,7 +406,9 @@ export function createSupervisor(deps: SupervisorDeps, store: ServiceStore): Sup
 			if (running(previous)) throw new SupervisorError("already_running", spec.name);
 			const slot = fresh({ ...spec, oneShot: true }, previous);
 			slots.set(spec.name, slot);
-			await launch(slot);
+			// Nothing starts it again, so the caller must hear it: the gateway takes its update request back then (bug 837).
+			const problem = await launch(slot);
+			if (problem !== null) throw new SupervisorError("not_started", problem);
 		}),
 		status: () => [...slots.values()].map((slot) => ({ name: slot.spec.name, pid: slot.proc?.pid ?? null, state: slot.state,
 			oneShot: slot.spec.oneShot === true, lastExit: slot.lastExit })),

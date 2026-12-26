@@ -1,0 +1,5 @@
+$ bun run typecheck
+before: 2026-12-26 22:17:47 disk-free-GiB=138.2 fseventsd-MB=12.2
+$ tsc --noEmit
+exit: 0
+after: 2026-12-26 22:17:48 disk-free-GiB=138.2 fseventsd-MB=12.2

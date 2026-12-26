@@ -23,7 +23,7 @@ export type ControlRequest =
 /** A stop of one service, or of all at once, is its normal-end wait and its forced-end wait; the gateway goes first. */
 export const STOP_REQUEST_MS = 2 * (STOP_WAIT_MS + KILL_WAIT_MS) + 10_000;
 
-const HTTP: Readonly<Record<SupervisorErrorCode, number>> = { bad_request: 400, bad_spec: 400, not_found: 404, already_running: 409 };
+const HTTP: Readonly<Record<SupervisorErrorCode, number>> = { bad_request: 400, bad_spec: 400, not_found: 404, already_running: 409, not_started: 500 };
 
 /** Checks a request body; a service spec in it must name the zigmini home as its working folder. */
 export function parseRequest(body: unknown, home: string): ControlRequest {

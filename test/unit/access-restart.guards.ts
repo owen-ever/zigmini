@@ -54,14 +54,9 @@ const config = (home: string) => join(home, "config.env");
 const read = (path: string) => readFileSync(path, "utf8");
 
 export const GUARDS: readonly Guard<Modules>[] = [
-	{ name: "the app port to turn on is ZGW_LAN_PORT from config.env when it names a port, else the install default", run: ({ access }) => {
-		strictEqual(access.configuredAppPort(null, APP_PORT), APP_PORT);
-		strictEqual(access.configuredAppPort("", APP_PORT), APP_PORT);
-		strictEqual(access.configuredAppPort(`# note\nZGW_LAN_PORT=${CONFIGURED}\n`, APP_PORT), CONFIGURED);
-		strictEqual(access.configuredAppPort("ZGW_LAN_PORT=1\n", APP_PORT), 1);
-		strictEqual(access.configuredAppPort("ZGW_LAN_PORT=65535\n", APP_PORT), 65535);
-		for (const value of ["0", "65536", "abc", "18.5", "-3", ""]) strictEqual(access.configuredAppPort(`ZGW_LAN_PORT=${value}\n`, APP_PORT), APP_PORT, value);
-		strictEqual(access.configuredAppPort("ZGW_LAN_HOST=0.0.0.0\n", APP_PORT), APP_PORT);
+	{ name: "the app port to turn on is the configured one when it is a port, else the install default", run: ({ access }) => {
+		for (const port of [1, CONFIGURED, 65535]) strictEqual(access.appPortToOpen({ app: port }), port);
+		for (const port of [0, 65536, Number.NaN, 18.5, -3]) strictEqual(access.appPortToOpen({ app: port }), 8701, String(port));
 	} },
 	{ name: "with the app port off a choice writes the app port into config.env, saves the address on that port, answers 202 and restarts once", run: ({ access }) => withHome(async (home) => {
 		writeFileSync(config(home), "# kept\nZGW_OMO_PERMISSION_PRESET=full-access\n", { mode: 0o644 });
@@ -76,14 +71,22 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const shown = await access.handleAccessApi(new Request(`http://127.0.0.1:${WEB_PORT}/api/access`), run.deps);
 		deepStrictEqual(await shown.json(), { access: { choice: "lan", url: `https://192.168.0.5:${APP_PORT + 1}` }, invalid: false, appPort: 0, problem: null });
 	}) },
-	{ name: "the address uses the port config.env already names, and a domain is saved without a ping while the port is off", run: ({ access }) => withHome(async (home) => {
+	{ name: "the address uses the port config.env already names, and a domain is saved without a ping while the port is off", run: ({ access, launchd }) => withHome(async (home) => {
 		writeFileSync(config(home), `ZGW_LAN_PORT=${CONFIGURED}\n`);
-		const run = offDeps(home);
+		// As src/main.ts asks for it: the file may be newer than the environment this gateway started with.
+		const run = offDeps(home, { defaultAppPort: access.appPortToOpen(launchd.systemContext({ HOME: home, ZIGMINI_HOME: home, ZGW_LAN_PORT: String(APP_PORT) }).paths.ports) });
 		deepStrictEqual(await post(access, run.deps, { choice: "tailscale" }), { status: 202, json: { access: { choice: "tailscale", url: `http://mac.tail1234.ts.net:${CONFIGURED}` }, restarting: true, problem: null } });
 		strictEqual(read(config(home)), `ZGW_LAN_PORT=${CONFIGURED}\nZGW_LAN_HOST=0.0.0.0\n`);
 		deepStrictEqual(await post(access, run.deps, { choice: "domain", domain: "https://gw.example.com" }), { status: 202, json: { access: { choice: "domain", url: "https://gw.example.com" }, restarting: true, problem: null } });
 		deepStrictEqual([run.pings, run.restarts], [[], ["restart", "restart"]]);
 		strictEqual(read(join(home, "access.json")), '{"choice":"domain","url":"https://gw.example.com"}\n');
+	}) },
+	{ name: "GET looks at the ports of the open app port, also of port 1, and at those a choice would open while it is off", run: ({ access }) => withHome(async (home) => {
+		const looked: number[] = [];
+		const none = { platform: "darwin", systemRoot: "", askFile: join(home, "no-ask"), open: () => null, alive: () => false, sleep: async () => {}, run: async () => ({ code: 1, stdout: "" }) };
+		const firewall = { deps: none, held: () => false, ports: (_saved: unknown, port: number) => { looked.push(port); return []; } };
+		for (const appPort of [1, 0]) await access.handleAccessApi(new Request(`http://127.0.0.1:${WEB_PORT}/api/access`), offDeps(home, { appPort, firewall }).deps);
+		deepStrictEqual(looked, [1, APP_PORT]);
 	}) },
 	{ name: "with the app port on a choice is saved with 200 (a domain only after its ping), config.env is not written and nothing restarts", run: ({ access }) => withHome(async (home) => {
 		const run = offDeps(home, { appPort: APP_PORT, ping: async () => ({ ok: true }) });
@@ -186,6 +189,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(error !== null && error.includes(launchd.LEGACY_REFUSAL) && error.includes("~/Library/LaunchAgents/com.zigmini.qa-9.restarter.plist"), String(error));
 		deepStrictEqual([taken.calls, taken.writes], [[], []]);
 	} },
+	{ name: "an update helper that still has a process is not booted out by a new one", run: async ({ launchd }) => {
+		const running = fakeSystem({ loaded: { "com.zigmini.qa-9.updater": 77 } });
+		ok((await launchd.launchUpdater(running.deps, context(), "darwin"))?.includes("77"));
+		deepStrictEqual([running.writes, running.calls.filter((call) => !call.startsWith("print "))], [[], []]);
+		strictEqual(await launchd.launchUpdater(fakeSystem({ loaded: { "com.zigmini.qa-9.updater": null } }).deps, context(), "darwin"), null);
+	} },
 	{ name: "the restarter job rewrites the gateway plist with the app port first, then boots the gateway out and in, and leaves the bridge alone", run: async ({ launchd }) => {
 		const env = { ...QA_ENV, ZGW_LAN_PORT: String(APP_PORT), ZGW_LAN_HOST: "0.0.0.0" };
 		const files = { [GATEWAY_PLIST]: EXPECTED_GATEWAY_PLIST, [BRIDGE_PLIST]: "bridge plist", "/z/config.env": `ZGW_LAN_PORT=${APP_PORT}\nZGW_LAN_HOST=0.0.0.0\n` };
@@ -244,7 +253,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: "src/cli/access.ts", anchor: "export function configuredAppPort(" },
+	{ file: "src/cli/access.ts", anchor: "export function appPortToOpen(" },
 	{ file: "src/cli/access.ts", anchor: "export async function handleAccessApi(" },
 	{ file: "src/cli/launchd.ts", anchor: "export function restarterSpec(" },
 	{ file: "src/cli/launchd.ts", anchor: "async function launchOneShot(" },

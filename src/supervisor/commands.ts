@@ -1,6 +1,6 @@
 import { join, win32 } from "node:path";
 import { FIREWALL_RULE, type FirewallDeps, firewallRuleExists, removeFirewallRule, systemFirewallDeps } from "../cli/firewall.ts";
-import { type AgentSpec, type LaunchdContext, type LaunchdDeps, serviceEnvironment, slotBridgeSpec } from "../cli/launchd.ts";
+import { type AgentSpec, type LaunchdContext, type LaunchdDeps, readConfigEnv, serviceEnvironment, slotBridgeSpec } from "../cli/launchd.ts";
 import { type MessageKey, message, resolveLanguage } from "../cli/messages.ts";
 import { engineExecutable } from "../engine/index.ts";
 import { connectEngineSocket, type EngineSocketOptions } from "../engine/rpc-socket.ts";
@@ -117,10 +117,10 @@ const APP_PORT_KEYS = new Set(["ZGW_LAN_PORT", "ZGW_LAN_HOST"]);
 /**
  * Whether a running service is what `start` would start now. The rest of its environment is only what the shell had that started
  * it, so it does not count; a needless restart of the bridge would cut the agents' work. The app port concerns the gateway alone
- * (src/cli/launchd.ts syncBridgePlist has the same exception).
+ * (src/cli/launchd.ts syncBridgePlist has the same exception), except for a bridge that restarts anyway: `appPort`.
  */
-export function sameService(saved: ServiceSpec, wanted: ServiceSpec, config: Readonly<Record<string, string>>): boolean {
-	const counts = (key: string) => (/^(ZGW|ZIGMINI)_/.test(key) || key in config) && (wanted.name === "gateway" || !APP_PORT_KEYS.has(key));
+export function sameService(saved: ServiceSpec, wanted: ServiceSpec, config: Readonly<Record<string, string>>, appPort = wanted.name === "gateway"): boolean {
+	const counts = (key: string) => (/^(ZGW|ZIGMINI)_/.test(key) || key in config) && (appPort || !APP_PORT_KEYS.has(key));
 	const own = (spec: ServiceSpec) => JSON.stringify([spec.args, Object.entries(spec.env).filter(([key]) => counts(key)).sort(([a], [b]) => a < b ? -1 : 1)]);
 	return own(saved) === own(wanted);
 }
@@ -149,11 +149,17 @@ export async function commandStep(deps: Deps, ctx: LaunchdContext): Promise<numb
 
 const loginArgs = (ctx: LaunchdContext) => [ctx.bunPath, join(ctx.packageRoot, "src", "cli", "main.ts"), "start"];
 
-/** The start at sign-in, again at every start like commandStep. The Run entry keeps the name of launchd's prefix, so a second home with its own prefix has its own entry. */
+/**
+ * The start at sign-in, again at every start like commandStep. The Run entry keeps the name of launchd's prefix, so a second home with
+ * its own prefix has its own entry. The settings of config.env are left out: the start reads them at every sign-in, and a copy would
+ * bring back a line that was taken out since.
+ */
 export async function loginStep(deps: Deps, ctx: LaunchdContext): Promise<number> {
 	const win = await windowsDeps(deps, ctx);
-	const { PATH: _macPath, ...env } = serviceEnvironment(ctx, {});
 	const { home, logs, launchdPrefix } = ctx.paths;
+	const { PATH: _macPath, ...own } = serviceEnvironment(ctx, {});
+	const { values } = readConfigEnv(deps.readText(join(home, "config.env")) ?? "");
+	const env = { ...Object.fromEntries(Object.entries(own).filter(([key]) => !(key in values))), ZIGMINI_HOME: home };
 	try {
 		installLoginStart(win.account, { home, bunPath: ctx.bunPath, packageRoot: ctx.packageRoot }, launchdPrefix,
 			{ args: loginArgs(ctx), cwd: home, env, log: join(logs, `${LOGIN_NAME}.log`) });
@@ -255,8 +261,8 @@ export async function stopServices(deps: Deps, ctx: LaunchdContext, uninstall: b
 	return 0;
 }
 
-/** Restarts services as they were saved; the caller then waits for the gateway's health. */
-export async function restartServices(deps: Deps, ctx: LaunchdContext, targets: readonly RestartTarget[]): Promise<number> {
+/** Restarts services with config.env read again (bug 840), and as they were saved when it says the same; the caller then waits for the gateway's health. */
+export async function restartServices(deps: Deps, ctx: LaunchdContext, targets: readonly RestartTarget[], config: Readonly<Record<string, string>>): Promise<number> {
 	const win = await windowsDeps(deps, ctx);
 	const text = speaker(deps, ctx);
 	const connection = await connect(win);
@@ -264,10 +270,15 @@ export async function restartServices(deps: Deps, ctx: LaunchdContext, targets: 
 		deps.err(text("notStarted"));
 		return 1;
 	}
+	const wanted = win.services(config);
 	for (const target of targets) {
 		const label = serviceName(ctx, target);
+		const spec = wanted.find((service) => service.name === label)!;
+		const saved = win.saved().find((record) => record.spec.name === label);
+		const same = saved !== undefined && sameService(saved.spec, spec, config, true);
 		try {
-			await win.request(connection.record, { action: "restart", name: label });
+			await win.request(connection.record, { action: "restart", name: label, ...(same ? {} : { spec }) });
+			if (!same && target === "gateway") menuStep(win, deps, ctx);
 		} catch (error) {
 			deps.err(text("serviceFailed", { label, error: detailOf(error) }));
 			return 1;

@@ -544,6 +544,10 @@ async function inherit(command: readonly string[], cwd: string): Promise<number>
 	return await child.exited;
 }
 
+/**
+ * The ports are the terminal's and not those of a config.env in the new home (systemContext): the old install, which migrate-run waits
+ * for first, runs on them, and migrate then writes them to config.env for the new one.
+ */
 export function systemMigrateDeps(env: Env = process.env): MigrateDeps {
 	const packageRoot = join(import.meta.dir, "../..");
 	return {

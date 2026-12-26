@@ -1,6 +1,5 @@
 import { request, type IncomingMessage } from "node:http";
 import type { ScanFreshness } from "../cli/scan.ts";
-import { runtimePaths, type Env } from "../runtime/paths.ts";
 import type { BaselineFile } from "./baseline.ts";
 
 type Revision = Pick<BaselineFile, "baselineId" | "revision">;
@@ -23,7 +22,8 @@ export interface RevisionConnection {
 /** Construct first; callbacks may run only after start(), as with node:http. */
 export type RevisionTransport = (port: number, events: RevisionEvents) => RevisionConnection;
 export interface RevisionProbeDeps {
-	readonly env?: Env;
+	/** The web port of the gateway that is asked. */
+	readonly port: number;
 	readonly clock?: RevisionClock;
 	readonly transport?: RevisionTransport;
 }
@@ -96,7 +96,7 @@ const tenth = (ms: number) => Math.round(ms * 10) / 10;
 const errorCode = (code: string | undefined) => code !== undefined && /^[A-Z][A-Z0-9_]{0,31}$/.test(code) ? code : null;
 
 /** Monotonic budgets from the start: CONNECT_MS to connect, then ANSWER_MS for headers, body, decoding and validation. */
-export function probeRevision(baseline: { readonly file: Revision | null }, deps: RevisionProbeDeps = {}): Promise<RevisionResult> {
+export function probeRevision(baseline: { readonly file: Revision | null }, deps: RevisionProbeDeps): Promise<RevisionResult> {
 	const clock = deps.clock ?? CLOCK;
 	const started = clock.now();
 	return new Promise((resolve) => {
@@ -167,10 +167,9 @@ export function probeRevision(baseline: { readonly file: Revision | null }, deps
 			},
 		};
 		try {
-			const port = runtimePaths(deps.env ?? process.env).ports.web;
 			alarm();
 			if (!active()) return;
-			connection = (deps.transport ?? nodeRevisionTransport)(port, events);
+			connection = (deps.transport ?? nodeRevisionTransport)(deps.port, events);
 			if (!active()) return;
 			connection.start();
 		} catch (error) {

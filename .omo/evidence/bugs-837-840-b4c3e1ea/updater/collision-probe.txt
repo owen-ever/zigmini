@@ -1,0 +1,40 @@
+$ bun host/heavy-slot.ts run test --clean-env -- env "TMPDIR=~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/.updater-837.9vAJ1f" "ZIGMINI_HOME=~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/.updater-837.9vAJ1f/isolated" "ZGW_HOME=~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/.updater-837.9vAJ1f/isolated" bun -e "import { Database } from \"bun:sqlite\";
+import { writeFileSync, openSync, closeSync, statSync, mkdtempSync, rmSync } from \"node:fs\";
+import { tmpdir } from \"node:os\";
+const dir = mkdtempSync(tmpdir()+\"/collision-\");
+const db=new Database(\":memory:\");
+try { db.exec(\"CREATE TABLE marker AS SELECT 42 AS value\");
+for (const kind of [\"write\", \"open\"]) { const path=dir+\"/\"+kind+\".sqlite\";
+for(let i=0;i<2;i++) { try { if(kind===\"write\") writeFileSync(path,\"\",{flag:\"wx\",mode:0o600});else closeSync(openSync(path,\"wx\",0o600));console.log(kind,i,\"reserved\",statSync(path).size); db.query(\"VACUUM INTO ?\").run(path);console.log(kind,i,\"vacuum\",statSync(path).size); }catch(e){console.log(kind,i,e.code,e.message,statSync(path).size);} }
+} } finally {db.close();rmSync(dir,{recursive:true});}"
+헤비슬롯 대기: test 4번째 (사용 중 1/4, 정상, 예상 시작 22:50)
+헤비슬롯 대기: test 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+write 0 reserved 0
+write 0 SQLITE_ERROR output file already exists 0
+write 1 EEXIST EEXIST: file already exists, open '~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/.updater-837.9vAJ1f/collision-Fh9Gxl/write.sqlite' 0
+open 0 reserved 0
+open 0 SQLITE_ERROR output file already exists 0
+open 1 EEXIST EEXIST: file already exists, open '~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/.updater-837.9vAJ1f/collision-Fh9Gxl/open.sqlite' 0

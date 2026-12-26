@@ -5,7 +5,7 @@ import { agentDir } from "../model-accounts.ts";
 import { ROTATION_HELD_MESSAGE } from "../protocol.ts";
 import { isWindows } from "../runtime/platform.ts";
 import { isTextOf } from "../server-text.ts";
-import { type LaunchdContext, type LaunchdDeps, ownProcess, parseConfigEnv, startCommand, stopCommand } from "./launchd.ts";
+import { type LaunchdContext, type LaunchdDeps, ownProcess, startCommand, stopCommand } from "./launchd.ts";
 import { message, resolveLanguage } from "./messages.ts";
 
 /**
@@ -452,10 +452,6 @@ export function logLine(at: Date, pid: number, step: string, result: string): st
 
 export function systemRotateDeps(launchd: LaunchdDeps, ctx: LaunchdContext, platform: string = process.platform): RotateDeps {
 	const logFile = join(ctx.paths.logs, LOG_FILE);
-	const config = (): Record<string, string> => {
-		const text = launchd.readText(join(ctx.paths.home, "config.env"));
-		return text === null ? {} : parseConfigEnv(text);
-	};
 	const quiet: LaunchdDeps = { ...launchd, out: () => {}, err: (text) => appendFileSync(logFile, logLine(new Date(), process.pid, isWindows(platform) ? "services" : "launchd", text)) };
 	// The Windows commands throw where launchctl answers with an exit code. The runner must still reach its recovery, or the PC stays without a gateway.
 	const settled = async (run: () => Promise<number>): Promise<number> => {
@@ -474,7 +470,7 @@ export function systemRotateDeps(launchd: LaunchdDeps, ctx: LaunchdContext, plat
 			return [`? ${String(error)}`];
 		}
 	};
-	const agents = () => agentDir({ ...ctx.env, ...config() });
+	const agents = () => agentDir(ctx.env);
 	return {
 		health: async () => {
 			try {

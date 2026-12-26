@@ -1,4 +1,4 @@
-import { deepStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import type { NetworkInterfaceInfo } from "node:os";
 import { tmpdir } from "node:os";
@@ -190,19 +190,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			{ id: "access", label: "외부 접속", status: "bad", detail: "domain https://gw.example.com 확인 실패: HTTP 502" });
 		deepStrictEqual(pinged, ["http://192.168.0.5:8701", "https://gw.example.com"]);
 	} },
-	{ name: "a terminal command takes the encrypted port from config.env before its own environment, and a broken config.env counts as none", run: ({ access }) => withHome((home) => {
-		const port = (config: string | null, env: Record<string, string> = {}) => {
-			if (config !== null) writeFileSync(join(home, "config.env"), config);
-			return access.serviceTlsPort(home, { HOME: home, ...env });
-		};
-		deepStrictEqual([port(null), port(null, { ZGW_LAN_TLS_PORT: "9100" })], [8702, 9100]);
-		deepStrictEqual([port("ZGW_LAN_PORT=9000\n"), port("ZGW_LAN_TLS_PORT=9200\n", { ZGW_LAN_TLS_PORT: "9100" }), port("not a line\n", { ZGW_LAN_TLS_PORT: "9100" })], [9001, 9200, 9100]);
-		rmSync(join(home, "config.env"));
-		mkdirSync(join(home, "config.env"));
-		throws(() => port(null), "a file that cannot be read is no broken line");
-	}) },
 	{ name: "the doctor names the encrypted address with home Wi-Fi and says why this computer's identity cannot be used", run: ({ access }) => withHome(async (home) => {
-		const item = () => access.phoneAccessItem(home, { HOME: home, ZGW_LAN_TLS_PORT: "9100" }, "en");
+		const item = () => access.phoneAccessItem(home, 9100, "en");
 		strictEqual((await item()).status, "off");
 		writeFileSync(join(home, "access.json"), "{");
 		strictEqual((await item()).status, "bad");
@@ -217,7 +206,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const { key, cert } = appIdentity(join(home, "secrets"));
 		const server = Bun.serve({ hostname: "127.0.0.1", port: 0, tls: { key, cert }, fetch: () => Response.json({ ok: true }) });
 		try {
-			deepStrictEqual(await access.phoneAccessItem(home, { HOME: home, ZGW_LAN_TLS_PORT: String(server.port) }, "en"),
+			deepStrictEqual(await access.phoneAccessItem(home, server.port!, "en"),
 				{ id: "access", label: "External access", status: "ok", detail: `lan https://127.0.0.1:${server.port}` });
 			access.writeAccess(home, { choice: "tailscale", url: `https://127.0.0.1:${server.port}` });
 			strictEqual((await item()).status, "bad", "any other method is checked like a phone does, without this computer's own certificate");
@@ -406,7 +395,6 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/access.ts", anchor: "export async function pingAccess(" },
 	{ file: "src/cli/access.ts", anchor: "export async function accessItem(" },
 	{ file: "src/cli/access.ts", anchor: "export function encryptedPortProblem(" },
-	{ file: "src/cli/access.ts", anchor: "export function serviceTlsPort(" },
 	{ file: "src/cli/access.ts", anchor: "export async function phoneAccessItem(" },
 	{ file: "src/cli/access.ts", anchor: "export async function handleAccessApi(" },
 	{ file: "src/cli/access.ts", anchor: "export function foreignOrigin(" },

@@ -1,0 +1,236 @@
+{
+  "target": "plan Todo 23 update pre-check, helper, rollback, state events and target (src/update/*.ts)",
+  "seed": 926592631,
+  "count": 20,
+  "candidates": 406,
+  "excluded": {
+    "src/update/helper.ts#boolean-flip#0#return await untouchedRollback(request, deps, { failure: { untouched: true, message }, ...steps });": "Bugs 299, 513: untouchedRollback reads only failure.message; untouched is the type tag of UntouchedFailure (src/update/strategy.ts:31) and no code on this path reads its value, so true and false give the same rollback and result",
+    "src/update/target.ts#statement-deletion#0#if (text === null) return null;": "without the line JSON.parse(null) parses the string \"null\" to null, reading .omo of null throws inside the try, and the catch returns null: the same result",
+    "src/update/install-list.ts#statement-deletion#0#return null;": "the catch of the global package.json read: without the line spec stays undefined (the read threw before assigning it), and the next line returns null for a spec that is no string: the same result",
+    "src/update/helper.ts#boolean-flip#0#let fromRegistry = false;": "fromRegistry is read only in reinstall, which runs only after the pack step passed, and that step assigns it first; a pack step that throws returns before reinstall: the initial value is never read"
+  },
+  "ms": 5011,
+  "results": [
+    {
+      "id": "src/update/request.ts#equality-flip#0#if (error === \"supervisor_request_409_already_running\") return true;",
+      "file": "src/update/request.ts",
+      "line": 229,
+      "operator": "equality-flip",
+      "before": "\tif (error === \"supervisor_request_409_already_running\") return true;",
+      "after": "\tif (error !== \"supervisor_request_409_already_running\") return true;",
+      "killedBy": "a-refused-request-and-a-failed-launch-leave-no-update: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/update/install-list.ts#statement-deletion#0#return { state: \"clean\" };",
+      "file": "src/update/install-list.ts",
+      "line": 94,
+      "operator": "statement-deletion",
+      "before": "\treturn { state: \"clean\" };",
+      "after": "",
+      "killedBy": "bug-513-a-rolled-back-registry-install-comes-back-from-the-registry-and-the-same-update-then-installs: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 259
+    },
+    {
+      "id": "src/update/helper.ts#boolean-flip#1#const done = finish({ ok: true, rolledBack: false, omo: probe.omo, message: say(UPDATED, { to: request.to }) });",
+      "file": "src/update/helper.ts",
+      "line": 267,
+      "operator": "boolean-flip",
+      "before": "\t\tconst done = finish({ ok: true, rolledBack: false, omo: probe.omo, message: say(UPDATED, { to: request.to }) });",
+      "after": "\t\tconst done = finish({ ok: true, rolledBack: true, omo: probe.omo, message: say(UPDATED, { to: request.to }) });",
+      "killedBy": "a-successful-update-installs-restarts-waits-ready-and-keeps-the-prev-tarball: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 113
+    },
+    {
+      "id": "src/update/request.ts#statement-deletion#0#if (input.target.version === input.current.version) return refuse(\"same_version\", say(SAME_VERSION, { version: input.current.version }));",
+      "file": "src/update/request.ts",
+      "line": 132,
+      "operator": "statement-deletion",
+      "before": "\tif (input.target.version === input.current.version) return refuse(\"same_version\", say(SAME_VERSION, { version: input.current.version }));",
+      "after": "",
+      "killedBy": "precheck-refuses-checkout-running-and-same-version-in-that-order: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/update/target.ts#statement-deletion#0#if (target.version !== version) throw new TargetError(say(DOWNLOAD_MISMATCH, { actual: target.version, version }));",
+      "file": "src/update/target.ts",
+      "line": 137,
+      "operator": "statement-deletion",
+      "before": "\tif (target.version !== version) throw new TargetError(say(DOWNLOAD_MISMATCH, { actual: target.version, version }));",
+      "after": "",
+      "killedBy": "resolveTarget-uses-the-local-source-or-a-verified-registry-download: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 203
+    },
+    {
+      "id": "src/update/request.ts#logical-flip#0#return pending !== null && pending.noticeVersion === notice.version && pending.noticeSha256 === noticeSha256(notice.text);",
+      "file": "src/update/request.ts",
+      "line": 107,
+      "operator": "logical-flip",
+      "before": "\treturn pending !== null && pending.noticeVersion === notice.version && pending.noticeSha256 === noticeSha256(notice.text);",
+      "after": "\treturn pending !== null || pending.noticeVersion === notice.version && pending.noticeSha256 === noticeSha256(notice.text);",
+      "killedBy": "a-new-notice-needs-a-matching-pending-consent-and-the-app-is-sent-to-the-mac: null is not an object (evaluating 'pending.noticeVersion')",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/update/request.ts#statement-deletion#0#if (deps.kind !== \"npm\") return { status: 409, body: refuse(\"not_updatable\", say(CHECKOUT_MESSAGE)) };",
+      "file": "src/update/request.ts",
+      "line": 198,
+      "operator": "statement-deletion",
+      "before": "\tif (deps.kind !== \"npm\") return { status: 409, body: refuse(\"not_updatable\", say(CHECKOUT_MESSAGE)) };",
+      "after": "",
+      "killedBy": "a-refused-request-and-a-failed-launch-leave-no-update: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "src/update/request.ts#statement-deletion#0#return notice.confirm ? [...notice.lines, say(ROLLBACK_SCHEMA_WARNING)] : null;",
+      "file": "src/update/request.ts",
+      "line": 115,
+      "operator": "statement-deletion",
+      "before": "\treturn notice.confirm ? [...notice.lines, say(ROLLBACK_SCHEMA_WARNING)] : null;",
+      "after": "",
+      "killedBy": "precheck-passes-a-plain-update-and-reports-what-changed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/update/state.ts#logical-flip#2#const result = typeof r === \"object\" && r !== null && typeof r.ok === \"boolean\" && typeof r.rolledBack === \"boolean\" ? r as unknown as UpdateResult : null;",
+      "file": "src/update/state.ts",
+      "line": 128,
+      "operator": "logical-flip",
+      "before": "\tconst result = typeof r === \"object\" && r !== null && typeof r.ok === \"boolean\" && typeof r.rolledBack === \"boolean\" ? r as unknown as UpdateResult : null;",
+      "after": "\tconst result = typeof r === \"object\" && r !== null && typeof r.ok === \"boolean\" || typeof r.rolledBack === \"boolean\" ? r as unknown as UpdateResult : null;",
+      "killedBy": "an-accepted-request-backs-up-writes-the-request-and-starts-the-helper: null is not an object (evaluating 'r.rolledBack')",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/update/target.ts#statement-deletion#0#if (pkgText === null) throw new TargetError(say(NO_PACKAGE_JSON));",
+      "file": "src/update/target.ts",
+      "line": 59,
+      "operator": "statement-deletion",
+      "before": "\tif (pkgText === null) throw new TargetError(say(NO_PACKAGE_JSON));",
+      "after": "",
+      "killedBy": "the-target-needs-zigmini-a-version-and-a-notice-and-reads-the-engine-pin: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 293
+    },
+    {
+      "id": "src/update/target.ts#equality-flip#0#if (download === null || !download.ok) throw new TargetError(say(DOWNLOAD_FAILED, { version }));",
+      "file": "src/update/target.ts",
+      "line": 130,
+      "operator": "equality-flip",
+      "before": "\tif (download === null || !download.ok) throw new TargetError(say(DOWNLOAD_FAILED, { version }));",
+      "after": "\tif (download !== null || !download.ok) throw new TargetError(say(DOWNLOAD_FAILED, { version }));",
+      "killedBy": "resolveTarget-uses-the-local-source-or-a-verified-registry-download: 1.0.1 패키지를 받지 못했습니다",
+      "verdict": "killed",
+      "ms": 760
+    },
+    {
+      "id": "src/update/state.ts#logical-flip#1#if (audience === \"client\" && state?.phase === \"queued\" && launching.has(home)) return null;",
+      "file": "src/update/state.ts",
+      "line": 137,
+      "operator": "logical-flip",
+      "before": "\tif (audience === \"client\" && state?.phase === \"queued\" && launching.has(home)) return null;",
+      "after": "\tif (audience === \"client\" && state?.phase === \"queued\" || launching.has(home)) return null;",
+      "killedBy": "a-refused-request-and-a-failed-launch-leave-no-update: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/update/request.ts#equality-flip#0#if (input.target.version === input.current.version) return refuse(\"same_version\", say(SAME_VERSION, { version: input.current.version }));",
+      "file": "src/update/request.ts",
+      "line": 132,
+      "operator": "equality-flip",
+      "before": "\tif (input.target.version === input.current.version) return refuse(\"same_version\", say(SAME_VERSION, { version: input.current.version }));",
+      "after": "\tif (input.target.version !== input.current.version) return refuse(\"same_version\", say(SAME_VERSION, { version: input.current.version }));",
+      "killedBy": "precheck-passes-a-plain-update-and-reports-what-changed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/update/install-list.ts#logical-flip#0#if (list.installed !== null && /^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$/.test(list.spec) && list.installed !== list.spec) {",
+      "file": "src/update/install-list.ts",
+      "line": 91,
+      "operator": "logical-flip",
+      "before": "\tif (list.installed !== null && /^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$/.test(list.spec) && list.installed !== list.spec) {",
+      "after": "\tif (list.installed !== null || /^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$/.test(list.spec) && list.installed !== list.spec) {",
+      "killedBy": "bug-513-a-rolled-back-registry-install-comes-back-from-the-registry-and-the-same-update-then-installs: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 361
+    },
+    {
+      "id": "src/update/helper.ts#boolean-flip#0#let served = false;",
+      "file": "src/update/helper.ts",
+      "line": 245,
+      "operator": "boolean-flip",
+      "before": "\tlet served = false;",
+      "after": "\tlet served = true;",
+      "killedBy": "install-version-mismatch-and-restart-failure-roll-back: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 178
+    },
+    {
+      "id": "src/update/install-list.ts#boolean-flip#0#if (list.installed === null) return { command, code: -1, after: list, fixed: false, detail: \"no installed version\" };",
+      "file": "src/update/install-list.ts",
+      "line": 109,
+      "operator": "boolean-flip",
+      "before": "\tif (list.installed === null) return { command, code: -1, after: list, fixed: false, detail: \"no installed version\" };",
+      "after": "\tif (list.installed === null) return { command, code: -1, after: list, fixed: true, detail: \"no installed version\" };",
+      "killedBy": "bug-513-the-repair-installs-the-installed-version-from-the-same-registry-and-checks-the-result: no installed version installs nothing",
+      "verdict": "killed",
+      "ms": 266
+    },
+    {
+      "id": "src/update/request.ts#statement-deletion#0#if (existsSync(backup)) throw new Error(\"preupdate backup already exists\");",
+      "file": "src/update/request.ts",
+      "line": 260,
+      "operator": "statement-deletion",
+      "before": "\t\tif (existsSync(backup)) throw new Error(\"preupdate backup already exists\");",
+      "after": "",
+      "killedBy": "bug-837-vacuum-into-preserves-an-existing-copy-on-a-clock-collision: ENOENT: no such file or directory, open '/tmp/zgw-mutant-run-rQEo2b/zgw-update-guard-7FtECT/data/backups/preupdate-2026-10-15T120000-000Z.sqlite'",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "src/update/helper.ts#equality-flip#0#const settled = (p: Probe | null) => p?.status === 200 && p.version === request.from && (p.omo === \"ready\" || p.omo === \"schema_too_new\");",
+      "file": "src/update/helper.ts",
+      "line": 344,
+      "operator": "equality-flip",
+      "before": "\tconst settled = (p: Probe | null) => p?.status === 200 && p.version === request.from && (p.omo === \"ready\" || p.omo === \"schema_too_new\");",
+      "after": "\tconst settled = (p: Probe | null) => p?.status !== 200 && p.version === request.from && (p.omo === \"ready\" || p.omo === \"schema_too_new\");",
+      "killedBy": "a-new-version-that-never-gets-ready-is-rolled-back-with-db-package-and-engine: only the new version's ready wait (5 s) takes time: the stop and the old version answer at once",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "src/update/request.ts#boolean-flip#0#if (answer.normalize(\"NFC\") !== CONSENT_WORD) return { status: 400, body: { ok: false, code: \"declined\", message: say(DECLINED) } };",
+      "file": "src/update/request.ts",
+      "line": 305,
+      "operator": "boolean-flip",
+      "before": "\tif (answer.normalize(\"NFC\") !== CONSENT_WORD) return { status: 400, body: { ok: false, code: \"declined\", message: say(DECLINED) } };",
+      "after": "\tif (answer.normalize(\"NFC\") !== CONSENT_WORD) return { status: 400, body: { ok: true, code: \"declined\", message: say(DECLINED) } };",
+      "killedBy": "consent-for-an-update-is-written-pending-only-for-the-exact-word-and-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 109
+    },
+    {
+      "id": "src/update/state.ts#equality-flip#1#if (audience === \"client\" && state?.phase === \"queued\" && launching.has(home)) return null;",
+      "file": "src/update/state.ts",
+      "line": 137,
+      "operator": "equality-flip",
+      "before": "\tif (audience === \"client\" && state?.phase === \"queued\" && launching.has(home)) return null;",
+      "after": "\tif (audience === \"client\" && state?.phase !== \"queued\" && launching.has(home)) return null;",
+      "killedBy": "bug-837-a-withdrawn-queue-is-never-announced-and-a-retry-is: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 104
+    }
+  ],
+  "survivors": []
+}

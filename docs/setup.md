@@ -265,7 +265,7 @@ If the new version supports a zero-downtime switch, you can update while work is
 5. The previous generation usually ends within seconds or a few minutes, and after 15 minutes at the latest. A step that takes more than 10 minutes is cut, and so is an eval cell that still runs 2 minutes after the turn. The work is told what was cut and goes on. A tool permission card without an answer closes, and the work asks again in a new card. When the switch is complete, a one-line notice appears in the main chat.
 6. While the previous generation is being cleaned up, the gateway does not accept the next update.
 
-This needs engine `5.1.79-zgw.24` or later on the version you update from. Engines with their own version, from `0.0.1-beta` on, are newer than every engine with `zgw` in its name. The one update that starts on an older engine still waits for each turn to end, up to 6 hours if there is enough memory, otherwise up to 1 hour.
+This needs engine `5.1.79-zgw.24` or later on the version you update from. Engines with their own version, from `0.0.2-beta` on, are newer than every engine with `zgw` in its name. The one update that starts on an older engine still waits for each turn to end, up to 6 hours if there is enough memory, otherwise up to 1 hour.
 
 An update to a version that does not support the zero-downtime switch restarts the bridge and the gateway together, as before. In that case the update does not start while a turn is in progress. If it is acceptable to cut the turn, add `--force`.
 
