@@ -1,7 +1,7 @@
 import { Database } from "bun:sqlite";
 import { deepStrictEqual, ok, rejects, strictEqual } from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as ConsentModule from "../../src/consent/consent.ts";
@@ -459,6 +459,20 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 		const { deps } = apiDeps(m, home, { snapshot: (path) => { mkdirSync(path); }, launch: async () => "offline" });
 		await rejects(m.request.requestUpdate({}, "web", deps));
 		deepStrictEqual(records(), before);
+	}) },
+	{ name: "bug-837-a-record-that-cannot-be-read-is-left-alone-and-not-taken-for-missing", run: (m) => withHome(m, async (home) => {
+		finishedUpdate(m, home);
+		const state = join(m.state.updateDir(home), "state.json");
+		const bytes = readFileSync(state);
+		chmodSync(state, 0);
+		try {
+			const { deps, launched } = apiDeps(m, home, { launch: async () => "offline" });
+			strictEqual((await m.request.requestUpdate({}, "web", deps)).status, 500);
+			deepStrictEqual([launched, readdirSync(deps.backups), readdirSync(m.state.updateDir(home))], [[], [], ["state.json"]]);
+		} finally {
+			chmodSync(state, 0o600);
+		}
+		deepStrictEqual(readFileSync(state), bytes);
 	}) },
 	{ name: "bug-837-vacuum-into-preserves-an-existing-copy-on-a-clock-collision", run: (m) => withHome(m, async (home) => {
 		const db = new Database(":memory:");

@@ -2,11 +2,11 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFi
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-// Work b4c3e1ea, on the Windows PC only: `bun windows-e2e.ts <folder>`. The folder holds old.tgz (dev e14ce1b9c), new.tgz, engine-old.tar.gz
+// Work b4c3e1ea, on the Windows PC only: `bun windows-e2e.ts <folder> [idle]`; with `idle` nothing runs while the update is made. The folder holds old.tgz (dev e14ce1b9c), new.tgz, engine-old.tar.gz
 // (0.0.1-beta, 47db5ff7), engine-new.tar.gz (0.0.2-beta), update-install.ts and tree/ (the new source with its test fixtures). A real install
 // in a user folder of its own: first the old code shows the bugs, then a real update, then the new code. The ports stand in config.env
 // only; the terminal names a decoy port, so no command of the old code can reach another install on 8700.
-const base = process.argv[2]!;
+const base = process.argv[2]!, idle = process.argv[3] === "idle";
 const { windowsKernel } = await import(pathToFileURL(join(base, "tree/src/runtime/windows-kernel.ts")).href);
 const user = join(base, "user"), home = join(user, ".zigmini"), probe = join(base, "probe"), agent = join(user, ".omo", "agent"), temp = join(base, "tmp");
 const root = join(base, "bun/install/global/node_modules/zigmini");
@@ -225,14 +225,14 @@ try {
 	writeFileSync(join(home, "config.env"), `${lines(PORT, "engine-old.tar.gz").slice(0, 5).join("\n")}\n`);
 	await cli("OLD", ["start"]);
 	await ready();
-	const through = await command("through-the-update");
-	started.push(through);
+	const through = idle ? null : await command("through-the-update");
+	if (through !== null) started.push(through);
 	const update = await run([join(base, "update-install.ts"), root, join(base, "new.tgz"), join(base, "engine-new.tar.gz")]);
 	say(`UPDATE exit ${update.code}`, { askedDecoy: update.decoy });
 	console.log(clean(update.text));
 	if (update.code !== 0) throw new Error("update");
 	say("NEW installed", { version: (JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { version: string }).version, engine: engine() });
-	await goesOn("NEW after the update", through);
+	if (through !== null) await goesOn("NEW after the update", through);
 	await phoneWorks("NEW");
 	await korean("NEW");
 
