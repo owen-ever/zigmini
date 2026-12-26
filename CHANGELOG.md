@@ -4,6 +4,9 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fix (bug 836, work 85c26181): the engine no longer refuses a tool call because of a quoted Korean, Japanese or Chinese text of about 300 to 500 characters. Why: the engine checks whether such text could be a path in a folder that has moved. To rule that out, it tried the whole text, a half, a quarter and so on. With letters of three bytes each, those steps jumped over the only lengths that could prove it. Now it searches for the right length.
+  - A path that really leads into a moved folder is still refused, with the new location. What the engine can't rule out is still refused, too.
+  - The engine `0.0.1-beta` was built again before its first release. No step for users.
 - Windows: heavy slots work, and what doesn't work yet can't be pressed (improvement 700, work 2da34a52). Why: in the operator's trial on Windows the voice button and the heavy slot switch could be pressed. The first ended in an error code, and the second did nothing. The operator chose to block what isn't supported and to bring heavy slots to Windows.
   - Heavy slots: `zigmini heavy`, the switch **Heavy slot auto-sizing**, the queue, the time limit, `heavy cancel` and the measured memory now work on a Windows PC as on a Mac. The switch starts off, and with it off a command starts at once. Agents on Windows and their sub-tasks get the shared rule about heavy commands again, `zigmini doctor` shows the slots, and the engine's reminder about slow commands names them.
   - How it measures: it asks the Windows kernel directly, which takes thousandths of a second. Starting PowerShell for it takes over 100 ms each time. Windows has no memory pressure level, so less than 2 GiB of available memory counts as pressure and less than 1 GiB as critical, the limits the update check already uses.

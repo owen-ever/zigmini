@@ -1,0 +1,64 @@
+Build of the engine 0.0.1-beta. Checked at 2026-12-26 19:03:07 KST: npm lists 0.0.0-stage, 0.0.0 and 5.1.188-zgw.1 only, the release page answers 404. Bun 1.5.0 is the official release file; its sha256 is the one of SHASUMS256.txt. Nothing was uploaded.
+
+free KiB 148629492
+fseventsd KiB 15056
+$ bun host/heavy-slot.ts run build --clean-env -- bun host/omo-check/source/build.ts --version "0.0.1-beta" --out "<temp>/zgw-836-engine-LfGpLv/out" --node "~/.nvm/versions/node/v25.5.0/bin/node" --npm "~/.nvm/versions/node/v25.5.0/bin/npm" --bun "<temp>/zgw-836-bun-zrybmylx/x/bun-darwin-aarch64/bun"
+헤비슬롯 대기: build 2번째 (사용 중 1/4, 정상, 예상 시작 19:03)
+헤비슬롯 대기: build 2번째 (사용 중 1/4, 정상, 빈 메모리 3.8 GiB 필요, 예상 없음)
+헤비슬롯 대기: build 2번째 (사용 중 1/4, 정상, 빈 메모리 3.8 GiB 필요, 예상 없음)
+헤비슬롯 대기: build 2번째 (사용 중 1/4, 정상, 빈 메모리 3.8 GiB 필요, 예상 없음)
+헤비슬롯 대기: build 2번째 (사용 중 1/4, 정상, 빈 메모리 3.8 GiB 필요, 예상 없음)
+헤비슬롯 대기: build 2번째 (사용 중 1/4, 정상, 빈 메모리 3.8 GiB 필요, 예상 없음)
+헤비슬롯 대기: build 1번째 (사용 중 1/4, 정상, 빈 메모리 3.8 GiB 필요, 예상 없음)
+ENGINE_BUILD_STEP bun-version
+ENGINE_BUILD_STEP node-version
+ENGINE_BUILD_STEP npm-version
+ENGINE_BUILD_STEP senpi-init
+ENGINE_BUILD_STEP senpi-fetch
+ENGINE_BUILD_STEP senpi-checkout
+ENGINE_BUILD_STEP senpi-verify
+ENGINE_BUILD_STEP senpi-install
+ENGINE_BUILD_STEP senpi-natives-senpi
+ENGINE_BUILD_STEP senpi-natives-pty
+ENGINE_BUILD_STEP senpi-build
+ENGINE_BUILD_STEP senpi-pack
+ENGINE_BUILD_STEP omo-init
+ENGINE_BUILD_STEP omo-fetch
+ENGINE_BUILD_STEP omo-checkout
+ENGINE_BUILD_STEP omo-verify
+ENGINE_BUILD_STEP omo-install
+ENGINE_BUILD_STEP omo-build-remote-sdk
+ENGINE_BUILD_STEP omo-build-service-auth
+ENGINE_BUILD_STEP omo-build-reflection-lock
+ENGINE_BUILD_STEP omo-build-device-service-diagnostics
+ENGINE_BUILD_STEP omo-build
+ENGINE_BUILD_STEP omo-verify
+ENGINE_BUILD_STEP omo-leave-out
+ENGINE_BUILD_STEP omo-pack
+ENGINE_BUILD_STEP unpack-0
+ENGINE_BUILD_STEP repack-0
+ENGINE_BUILD_STEP unpack-1
+ENGINE_BUILD_STEP repack-1
+ENGINE_BUILD_STEP unpack-2
+ENGINE_BUILD_STEP repack-2
+ENGINE_BUILD_STEP unpack-3
+ENGINE_BUILD_STEP repack-3
+ENGINE_BUILD_STEP unpack-4
+ENGINE_BUILD_STEP repack-4
+ENGINE_BUILD_STEP unpack-5
+ENGINE_BUILD_STEP repack-5
+ENGINE_BUILD_STEP unpack-6
+ENGINE_BUILD_STEP repack-6
+ENGINE_BUILD_STEP unpack-7
+ENGINE_BUILD_STEP repack-7
+ENGINE_BUILD_STEP unpack-8
+ENGINE_BUILD_STEP repack-8
+ENGINE_BUILD_STEP lock
+ENGINE_BUILD_STEP trial-install
+ENGINE_BUILD_STEP trial-version
+ENGINE_BUILD_STEP trial-keychain-signature
+ENGINE_ARTIFACT {"file":"zigmini-engine-0.0.1-beta.tar.gz","size":39469629,"sha256":"ff94bf8b18d9fae7b7aca608d0f2afb49db4ef0aa34f3979c3581e641fc69a1c","id":"0.0.1-beta","threadSchema":22}
+EXIT 0
+free KiB 148577924
+fseventsd KiB 9088
+

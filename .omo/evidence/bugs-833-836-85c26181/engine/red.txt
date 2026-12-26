@@ -1,0 +1,74 @@
+The new guards on the patch before the fix, 2026-12-26 KST. Six fail, everything else passes.
+
+free KiB 149020512
+fseventsd KiB 14096
+$ bun host/heavy-slot.ts run omo-check --clean-env -- bun test ./test/engine-source/text-is-no-path.test.ts
+✓ engine source patch text-is-no-path > a long prompt between two apostrophes is allowed, whatever its language and lines, for task and workflow [48.79ms]
+✓ engine source patch text-is-no-path > a long text is allowed below a missing folder, an existing one and a file, as many names or as one [29.97ms]
+✓ engine source patch text-is-no-path > a text below a file that lies as deep as a path can go is allowed [12.42ms]
+✓ engine source patch text-is-no-path > a missing breadcrumb whose path is too long is no failure below a folder that does not exist [18.02ms]
+✓ engine source patch text-is-no-path > a too long path in the moved folder is refused with its new location: by itself, through links and with .. [77.62ms]
+AssertionError: 311 times 가
++ 'Could not check whether <temp>/zgw-text-is-no-path-5gx1X9/code/src/<가 x311> is in a folder that moved: the lookup failed with ENAMETOOLONG. Nothing was run.'
+✗ engine source patch text-is-no-path > text of three bytes a letter is allowed whatever its length before the first slash (bug 836) [9.66ms]
+AssertionError: an emoji after 253 letters
++ 'Could not check whether <temp>/zgw-text-is-no-path-2PMC1i/code/<가 x253>😀<가 x147>/x is in a folder that moved: the lookup failed with ENAMETOOLONG. Nothing was run.'
+✗ engine source patch text-is-no-path > a pair of surrogates at the cut does not change the answer (bug 836) [4.48ms]
+AssertionError: 400 letters
++ 'Could not check whether <temp>/zgw-text-is-no-path-vqPrQL/code/긴 글을 경로로 읽지 않게 고치고 시험을 더합니다. 긴 글을 경로로 읽지 않게 고치고 시험을 더합니다. 긴 글을 경로로 읽지 않게 고치고 시험을 더합니다. 긴 글을 경로로 읽지 않게 고치고 시험을 더합니다. 긴 글을 경로로 읽지 않게 고치고 시험을 더합니다. 긴 글을 경로로 읽지 않게 고치고 시험을 더합니다. 긴 글을 경로로 읽지 않게 고치고 시
+✗ engine source patch text-is-no-path > a commit message in Korean and a command with many quoted file names run (bug 836) [4.63ms]
+AssertionError: 261 letters
++ 'Could not check whether <temp>/zgw-text-is-no-path-BgB3R1/code/ddddddddddddddddddddddddddddddddddddddddddddddddd/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz/<가 x261>/x is in a folder th
+✗ engine source patch text-is-no-path > the shortest start that is too long decides, also when no longer one fits into the path (bug 836) [7.11ms]
+AssertionError: data/worktrees/app/w1, the old folder is gone
++ 'Could not check whether <temp>/zgw-text-is-no-path-oXckS6/code/data/worktrees/app/w1/<가 x400> is in a folder that moved: the lookup failed with ENAMETOOLONG. Nothing was run.'
+✗ engine source patch text-is-no-path > 400 Korean letters below the moved folder are refused with their new location, by themselves and through links (bug 836) [5.42ms]
+AssertionError: Expected values to be strictly equal:
+✗ engine source patch text-is-no-path > a name of 16000 letters takes few lookups (bug 836) [3.09ms]
+✓ engine source patch text-is-no-path > a NUL ends the path: the text before it decides [3.29ms]
+✓ engine source patch text-is-no-path > a text of 10000 names takes few lookups [82.78ms]
+✓ engine source patch text-is-no-path > a long text below a folder another user closed is judged as a short path there is: by the folder's place and all names [124.83ms]
+✓ engine source patch text-is-no-path > a path that could be there but is too long, or whose breadcrumb is, stays refused below an existing folder [7.16ms]
+✓ engine source patch text-is-no-path > Korean text stays refused where the path leaves no room to prove anything about it (bug 836) [7.96ms]
+✓ engine source patch text-is-no-path > a possible name behind a link stays refused when only the path to the link makes it too long [5.97ms]
+✓ engine source patch text-is-no-path > a loop of links and a folder the user locked stay refused, with short and long text below [17.13ms]
+✓ engine source patch text-is-no-path > a folder that does not answer for another reason leaves the question open [6.29ms]
+✓ engine source patch text-is-no-path > a descriptor of another process stays refused (macOS) [2.00ms]
+✓ engine source patch text-is-no-path > a lookup that does not end refuses the call after the 2 seconds of a call [2169.88ms]
+✓ engine source patch text-is-no-path > short text stays allowed: below a file, with odd characters, with a name no file system holds [4.25ms]
+✓ engine source patch text-is-no-path > a short path in the moved folder stays refused with its new location, also below a name no file system holds [4.52ms]
+✓ the engine without text-is-no-path > fails: a long prompt between two apostrophes is allowed, whatever its language and lines, for task and workflow [8.33ms]
+✓ the engine without text-is-no-path > fails: a long text is allowed below a missing folder, an existing one and a file, as many names or as one [12.37ms]
+✓ the engine without text-is-no-path > fails: a text below a file that lies as deep as a path can go is allowed [6.31ms]
+✓ the engine without text-is-no-path > fails: a missing breadcrumb whose path is too long is no failure below a folder that does not exist [15.85ms]
+✓ the engine without text-is-no-path > fails: a too long path in the moved folder is refused with its new location: by itself, through links and with .. [12.07ms]
+✓ the engine without text-is-no-path > fails: text of three bytes a letter is allowed whatever its length before the first slash (bug 836) [6.40ms]
+✓ the engine without text-is-no-path > fails: a pair of surrogates at the cut does not change the answer (bug 836) [3.75ms]
+✓ the engine without text-is-no-path > fails: a commit message in Korean and a command with many quoted file names run (bug 836) [2.56ms]
+✓ the engine without text-is-no-path > fails: the shortest start that is too long decides, also when no longer one fits into the path (bug 836) [7.56ms]
+✓ the engine without text-is-no-path > fails: 400 Korean letters below the moved folder are refused with their new location, by themselves and through links (bug 836) [1.94ms]
+✓ the engine without text-is-no-path > fails: a name of 16000 letters takes few lookups (bug 836) [2.32ms]
+✓ the engine without text-is-no-path > fails: a NUL ends the path: the text before it decides [1.64ms]
+✓ the engine without text-is-no-path > fails: a text of 10000 names takes few lookups [41.22ms]
+✓ the engine without text-is-no-path > fails: a long text below a folder another user closed is judged as a short path there is: by the folder's place and all names [7.05ms]
+✓ the engine without text-is-no-path > also holds: a path that could be there but is too long, or whose breadcrumb is, stays refused below an existing folder [6.28ms]
+✓ the engine without text-is-no-path > also holds: Korean text stays refused where the path leaves no room to prove anything about it (bug 836) [6.85ms]
+✓ the engine without text-is-no-path > also holds: a possible name behind a link stays refused when only the path to the link makes it too long [5.90ms]
+✓ the engine without text-is-no-path > also holds: a loop of links and a folder the user locked stay refused, with short and long text below [6.16ms]
+✓ the engine without text-is-no-path > also holds: a folder that does not answer for another reason leaves the question open [6.18ms]
+✓ the engine without text-is-no-path > also holds: a descriptor of another process stays refused (macOS) [1.99ms]
+✓ the engine without text-is-no-path > also holds: a lookup that does not end refuses the call after the 2 seconds of a call [2168.37ms]
+✓ the engine without text-is-no-path > also holds: short text stays allowed: below a file, with odd characters, with a name no file system holds [4.20ms]
+✓ the engine without text-is-no-path > also holds: a short path in the moved folder stays refused with its new location, also below a name no file system holds [4.94ms]
+✗ engine source patch text-is-no-path > text of three bytes a letter is allowed whatever its length before the first slash (bug 836) [9.66ms]
+✗ engine source patch text-is-no-path > a pair of surrogates at the cut does not change the answer (bug 836) [4.48ms]
+✗ engine source patch text-is-no-path > a commit message in Korean and a command with many quoted file names run (bug 836) [4.63ms]
+✗ engine source patch text-is-no-path > the shortest start that is too long decides, also when no longer one fits into the path (bug 836) [7.11ms]
+✗ engine source patch text-is-no-path > 400 Korean letters below the moved folder are refused with their new location, by themselves and through links (bug 836) [5.42ms]
+✗ engine source patch text-is-no-path > a name of 16000 letters takes few lookups (bug 836) [3.09ms]
+ 40 pass
+ 6 fail
+Ran 46 tests across 1 file. [5.94s]
+EXIT 1
+free KiB 148960080
+fseventsd KiB 14336

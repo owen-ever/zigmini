@@ -1,0 +1,27 @@
+test/contract/text-is-no-path on the new engine file ff94bf8b.
+
+free KiB 148391752
+fseventsd KiB 12432
+$ bun host/heavy-slot.ts run test --clean-env -- bun test ./test/contract/text-is-no-path.contract.test.ts
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+bun test v1.4.2 (744846f84)
+
+test/contract/text-is-no-path.contract.test.ts:
+(pass) bash runs with quoted Korean text of any length before its first slash [771.42ms]
+(pass) bash runs with 31, 35 and 63 quoted test files [158.01ms]
+(pass) a work report with quoted Korean text reaches its tool [43.70ms]
+(pass) a path in the moved folder is refused with its new location, short and long [122.03ms]
+
+ 4 pass
+ 0 fail
+ 12 expect() calls
+Ran 4 tests across 1 file. [5.47s]
+EXIT 0
+free KiB 147899160
+fseventsd KiB 10816
+
