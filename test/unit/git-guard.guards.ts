@@ -8,6 +8,7 @@ import type * as ScanModule from "../../src/cli/scan.ts";
 import type * as RepoScanModule from "../../src/security/repo-scan.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { borrowed } from "../fixtures/windows-guards.ts";
+import * as commands from "./git-guard-commands.guards.ts";
 import * as windowsSecurity from "./windows-security.guards.ts";
 
 // Mutation guard tests of the git security guard (work 4e1eada5): the ways around the guard, the commits the extension
@@ -587,11 +588,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		"a-windows-write-path-is-compared-in-any-case-and-separator-and-a-mac-path-as-before",
 		"a-windows-commit-folder-is-resolved-by-windows-rules-and-a-root-path-is-left-to-the-hook",
 		"the-windows-engine-memory-root-comes-from-the-profile-folder-and-a-mac-root-from-home"),
+	// Bug 828: the commands of the bug and the forms the one reader knows. They need only the guard module.
+	...commands.GUARDS,
 ];
 
+// Bug 828: commitNoVerify is gone. The one reader does its work (options and the functions around it), and
+// test/mutation/git-guard-commands.test.ts watches the reader with every guard of this file.
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/security/git-guard.ts", anchor: "export function classifyScan(", lines: 13 },
-	{ file: "src/security/git-guard.ts", anchor: "function commitNoVerify(" },
 	{ file: "src/security/git-guard.ts", anchor: "function writesHooksConfig(" },
 	{ file: "src/security/git-guard.ts", anchor: "export function bypassReason(" },
 	{ file: "src/security/git-guard.ts", anchor: "export function evalBypassReason(" },
