@@ -158,7 +158,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/engine/omo-ai.ts", anchor: "function binPath(" },
 	{ file: "src/engine/omo-ai.ts", anchor: "function launchCommand(" },
 	{ file: "src/engine/omo-ai.ts", anchor: "pinnedVersion(pinUrl =" },
-	{ file: "src/engine/omo-ai.ts", anchor: "export const ENGINE_PACKAGE", lines: 4 },
+	{ file: "src/engine/omo-ai.ts", anchor: "export const ENGINE_PACKAGE", lines: 6 },
 	{ file: "src/engine/omo-ai.ts", anchor: "installDir: (home, version)", lines: 1 },
 	{ file: "src/engine/omo-ai.ts", anchor: "env: (agentDir)", lines: 1 },
 	{ file: "src/engine/omo-ai.ts", anchor: "supportedThreadSchema: (home, engineRoot)", lines: 1 },

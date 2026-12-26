@@ -7,6 +7,8 @@ import { supportedSchema } from "./thread-schema.ts";
 
 export const ENGINE_PACKAGE = "omo-ai";
 export const CORE_NAME = "senpi";
+/** Where the core's scripts are below node_modules/, as engineFile names them. */
+export const CORE_SCRIPTS = "@code-yeongyu/senpi/dist/";
 /** The engine's per-process registry of registered-agent tool authorities (294 patch, permission-system/dispatch.js), keyed by session manager. */
 export const AGENT_AUTHORITY_REGISTRY = Symbol.for(`${CORE_NAME}.externalPermissionAuthority`);
 export const PLUGIN = /^(.*)\/node_modules\/omo-ai\/plugin\/?$/;

@@ -31,7 +31,7 @@
     after rollback: engine=gone, grep=runs, vim=runs, pgrep -f (stand-in)=runs, command-keeper=runs
     cleanup exit 0
     이전 버전 RPC 호스트 데몬 정리 (현재 5.1.188-zgw, 현재 버전 데몬 0개는 건드리지 않음)
-      중지함 5.1.79-zgw pid 72528(child) 경과 00:01 RSS 15MB 부모 1
+      중지함 5.1.79-zgw pid 1433(child) 경과 00:01 RSS 15MB 부모 1
     after cleanup: real child of a host=gone, pgrep -f (stand-in)=runs, vim (stand-in)=runs
 
 되돌리기는 엔진만 끝냈고, 저장소도 스키마 14로 돌아왔습니다. 정리는 진짜 하위 프로세스만 끝냈습니다.

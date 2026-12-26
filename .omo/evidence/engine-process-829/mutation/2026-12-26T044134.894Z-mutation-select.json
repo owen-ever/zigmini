@@ -1,10 +1,16 @@
 {
   "base": "80743c5a92462ca68417f8b5254519ae5faba2e0",
   "changed": {
+    ".omo/evidence/engine-process-829/mutation.md": [
+      [
+        1,
+        11
+      ]
+    ],
     ".omo/evidence/engine-process-829/repro.md": [
       [
         1,
-        9007199254740991
+        37
       ]
     ],
     "CHANGELOG.md": [
@@ -37,40 +43,40 @@
         32
       ],
       [
-        44,
-        45
+        51,
+        52
       ],
       [
-        53,
-        54
+        67,
+        67
       ],
       [
         69,
-        69
-      ],
-      [
-        71,
-        73
+        71
       ]
     ],
     "src/engine/index.ts": [
       [
-        3,
+        2,
         3
       ]
     ],
     "src/engine/omo-ai.ts": [
       [
-        41,
-        42
+        10,
+        11
       ],
       [
-        70,
-        73
+        43,
+        44
       ],
       [
-        75,
-        88
+        72,
+        75
+      ],
+      [
+        77,
+        90
       ]
     ],
     "src/update/engine-store.ts": [
@@ -127,6 +133,10 @@
       [
         155,
         156
+      ],
+      [
+        161,
+        161
       ]
     ],
     "test/unit/engine-store.guards.ts": [
@@ -173,7 +183,7 @@
     {
       "name": "engine-adapter.test.ts",
       "reasons": [
-        "lines src/engine/omo-ai.ts:75,82-89",
+        "lines src/engine/omo-ai.ts:77,84-91,8-13",
         "test code test/mutation/engine-adapter.test.ts",
         "test code test/unit/engine-adapter.guards.ts"
       ]
@@ -188,7 +198,7 @@
     {
       "name": "rpc-host-gc.test.ts",
       "reasons": [
-        "lines host/omo-bridge/rpc-host-gc.ts:68-75,53-56",
+        "lines host/omo-bridge/rpc-host-gc.ts:66-73,51-54",
         "test code test/unit/rpc-host-gc.guards.ts"
       ]
     }
@@ -197,7 +207,7 @@
     {
       "name": "windows-connect.test.ts",
       "reasons": [
-        "no change in src/engine/omo-ai.ts:34-39,55-57"
+        "no change in src/engine/omo-ai.ts:36-41,57-59"
       ]
     },
     {
@@ -209,8 +219,8 @@
     {
       "name": "windows-update.test.ts",
       "reasons": [
-        "no change in host/omo-bridge/rpc-host-gc.ts:255-263,266-269",
-        "no change in src/engine/omo-ai.ts:47-52"
+        "no change in host/omo-bridge/rpc-host-gc.ts:253-261,264-267",
+        "no change in src/engine/omo-ai.ts:49-54"
       ]
     }
   ],
@@ -1058,17 +1068,17 @@
     {
       "file": "engine-adapter.test.ts",
       "outcome": "passed",
-      "seed": "721909688"
+      "seed": "1651568330"
     },
     {
       "file": "engine-store.test.ts",
       "outcome": "passed",
-      "seed": "786356705"
+      "seed": "445519421"
     },
     {
       "file": "rpc-host-gc.test.ts",
       "outcome": "passed",
-      "seed": "138188216"
+      "seed": "1009884975"
     }
   ]
 }

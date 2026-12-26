@@ -29,7 +29,7 @@ import { isWindows } from "../../src/runtime/platform.ts";
 import { powershellCommand } from "../../src/runtime/windows-process.ts";
 import { say, type Text } from "../../src/server-text.ts";
 import { agentDir } from "../../src/model-accounts.ts";
-import { engineFile, windowsHostFolder } from "../../src/engine/index.ts";
+import { CORE_SCRIPTS, engineFile, windowsHostFolder } from "../../src/engine/index.ts";
 import { connectEngineSocket, type EngineSocketOptions } from "../../src/engine/rpc-socket.ts";
 import { readRegistry } from "../../src/runtime/slots.ts";
 
@@ -41,8 +41,6 @@ export interface UnixSocket { readonly pid: number; readonly addr: string; reado
 export type Verdict = "stop" | "current-version" | "current-unknown" | "parent-alive" | "live-client" | "client-unknown" | "working" | "work-unknown" | "report-only";
 export interface Decision { readonly unit: Unit; readonly verdict: Verdict; readonly clients: readonly number[] }
 
-const CORE = "@code-yeongyu/senpi/dist/";
-
 /**
  * Engine 5.1.188 port: the bundled senpi starts its host as `dist/bundle/host-supervisor.js --internal-rpc-host-supervisor`
  * (host-launch.ts defaultHostLaunch) and the host's child from the package's declared bin, `dist/bundle/cli.js --mode rpc
@@ -50,8 +48,8 @@ const CORE = "@code-yeongyu/senpi/dist/";
  * `bundle/chunks/cli-main-<hash>.js` is a module of that bundle, never a process. Older engines use the first two hosts and
  * `cli-main.js`. A supervisor started through the CLI entry carries the supervisor flag and is never a child.
  */
-const HOST_SCRIPTS = new Set(["modes/rpc/host-lifecycle.js", "bundle/chunks/host-lifecycle.js", "bundle/host-supervisor.js"].map((script) => CORE + script));
-const CHILD_SCRIPTS = new Set(["cli-main.js", "bundle/cli.js"].map((script) => CORE + script));
+const HOST_SCRIPTS = new Set(["modes/rpc/host-lifecycle.js", "bundle/chunks/host-lifecycle.js", "bundle/host-supervisor.js"].map((script) => CORE_SCRIPTS + script));
+const CHILD_SCRIPTS = new Set(["cli-main.js", "bundle/cli.js"].map((script) => CORE_SCRIPTS + script));
 const MULTI_SESSION = /\s--multi-session(?=\s|$)/;
 const SUPERVISOR = /\s--internal-rpc-host-supervisor(?=\s|$)/;
 
