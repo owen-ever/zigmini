@@ -27,7 +27,7 @@ function withSecrets(run: (dir: string, file: string) => void): void {
 }
 
 /** Listeners that only record what happened to them; `fail` makes the next encrypted open throw. */
-function recorder(m: Modules, start: PortsModule.PhonePorts) {
+function recorder(m: Modules, start: PortsModule.PhonePorts, mayOpen?: () => boolean) {
 	const events: string[] = [];
 	const state = { wanted: start, fail: null as Error | null };
 	const listener = (name: string): PortsModule.PhoneListener => ({
@@ -38,6 +38,7 @@ function recorder(m: Modules, start: PortsModule.PhonePorts) {
 	});
 	const owner = new m.ports.PhoneListeners({
 		wanted: () => state.wanted,
+		...(mayOpen === undefined ? {} : { mayOpen }),
 		openPlain: () => { events.push("plain open"); return listener("plain"); },
 		openEncrypted: () => {
 			if (state.fail) throw state.fail;
@@ -78,6 +79,26 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "a phone of the plain port is asked to enroll again only when home Wi-Fi was chosen, not while nothing is chosen", run: ({ ports }) => {
 		deepStrictEqual([LAN, null, DOMAIN, TAILSCALE, "invalid" as const].map((access) => ports.choseHomeWifi(access)), [true, false, false, false, false]);
+	} },
+	{ name: "a wanted port that may not open is held closed, an open one stays open, and a look decides for that moment only", run: (m) => {
+		const { events, state, owner } = recorder(m, { plain: true, encrypted: true }, () => false);
+		owner.sync();
+		deepStrictEqual([events, owner.held, owner.problem], [[], ["plain", "encrypted"], null]);
+		owner.sync((port) => port === "encrypted");
+		deepStrictEqual([events.splice(0), owner.held], [["encrypted open"], ["plain"]]);
+		owner.sync();
+		deepStrictEqual([events, owner.held], [[], ["plain"]], "without a look nothing more opens, and nothing closes");
+		owner.sync(() => true);
+		deepStrictEqual([events.splice(0), owner.held], [["plain open"], []]);
+		state.wanted = { plain: false, encrypted: false };
+		owner.sync();
+		deepStrictEqual([events.splice(0), owner.held], [["plain stop", "encrypted stop"], []], "a port nobody wants is not held");
+		state.wanted = { plain: false, encrypted: true };
+		owner.sync();
+		deepStrictEqual([events, owner.held], [[], ["encrypted"]], "a port that was closed needs a new look");
+	} },
+	{ name: "the port numbers follow the wanted set", run: ({ ports }) => {
+		deepStrictEqual([[false, false], [true, false], [false, true], [true, true]].map(([plain, encrypted]) => ports.portNumbers({ plain: plain!, encrypted: encrypted! }, 8701, 8702)), [[], [8701], [8702], [8701, 8702]]);
 	} },
 	{ name: "the encrypted address keeps the host and takes the encrypted port", run: ({ ports }) => {
 		strictEqual(ports.encryptedUrl("http://192.168.0.5:8701", 8702), "https://192.168.0.5:8702");
@@ -179,7 +200,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/phone-ports.ts", anchor: "export function enrollsEncrypted(" },
 	{ file: "src/phone-ports.ts", anchor: "export function phonePorts(" },
 	{ file: "src/phone-ports.ts", anchor: "export function encryptedUrl(" },
-	{ file: "src/phone-ports.ts", anchor: "sync(): void {" },
+	{ file: "src/phone-ports.ts", anchor: "export function portNumbers(" },
+	{ file: "src/phone-ports.ts", anchor: "sync(mayOpen" },
 	{ file: "src/app-tls.ts", anchor: "function len(" },
 	{ file: "src/app-tls.ts", anchor: "function selfSigned(" },
 	{ file: "src/app-tls.ts", anchor: "export function pinOf(" },

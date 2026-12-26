@@ -1,4 +1,7 @@
+import { win32 } from "node:path";
 import type { RuntimeSlot } from "../runtime/paths.ts";
+import { ENGINE_TERMINATE_MS } from "../engine/windows-stop.ts";
+import { isWindows } from "../runtime/platform.ts";
 import type { MainMove } from "../omo/main-move.ts";
 import { activeRecord, otherSlot, type SlotRecord, type SlotRegistry } from "../runtime/slots.ts";
 import { say, type Text } from "../server-text.ts";
@@ -80,6 +83,14 @@ export const MAIN_MOVE_WAIT_MS = 25 * 60_000;
 export const WAITING_TICK_MS = 5 * 60_000;
 export const POLL_MS = 1000;
 
+/**
+ * Improvement 700: how long the old engine gets to end after `terminate`. A Windows bridge ends it by force only after
+ * ENGINE_TERMINATE_MS, so the update waits past that, with room for the forced end itself.
+ */
+export function terminateWaitMs(platform: string = process.platform): number {
+	return isWindows(platform) ? ENGINE_TERMINATE_MS + 30_000 : TERMINATE_WAIT_MS;
+}
+
 export type HandoffResult = "promoted" | "untouched_failure" | "failure";
 
 const NOT_UP: Text = { en: "The engine did not start within {seconds} seconds", ko: "{seconds}초 안에 엔진이 뜨지 않았습니다" };
@@ -104,8 +115,11 @@ function aPort(record: SlotRecord): number {
 	return record.slot === "a" ? record.port : record.port - 1;
 }
 
-function snapshotName(dir: string | null): string | null {
-	return dir === null ? null : dir.split("/").filter(Boolean).at(-1) ?? null;
+export function snapshotName(dir: string | null, platform: string = process.platform): string | null {
+	if (dir === null) return null;
+	// Improvement 700: a Windows path may use either separator.
+	if (isWindows(platform)) return win32.basename(dir) || null;
+	return dir.split("/").filter(Boolean).at(-1) ?? null;
 }
 
 async function until(deps: HandoffDeps, ms: number, ok: () => Promise<boolean>): Promise<boolean> {
@@ -247,7 +261,7 @@ export async function runHandoff(deps: HandoffDeps): Promise<HandoffResult> {
 			terminated = true;
 			deps.log(`최대 겹침 마감이 지나 슬롯 ${old.slot}을 끝냅니다`);
 			await deps.generation(draining, "terminate");
-			await until(deps, TERMINATE_WAIT_MS, async () => (await deps.generation(draining, "status"))?.omo !== "running");
+			await until(deps, terminateWaitMs(), async () => (await deps.generation(draining, "status"))?.omo !== "running");
 			break;
 		}
 		await deps.sleep(main.state === "moved" ? STEP_DRAIN_TICK_MS : DRAIN_TICK_MS);

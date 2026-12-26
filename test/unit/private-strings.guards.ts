@@ -6,6 +6,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deflateRawSync } from "node:zlib";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { borrowed } from "../fixtures/windows-guards.ts";
+import * as windowsSecurity from "./windows-security.guards.ts";
 import { makeDex } from "../fixtures/private-dex.ts";
 import { seedArchiveRepo } from "../fixtures/private-strings-archive-repo.ts";
 import { hashOnlySource, legacyListSource, resolveBaselineSource, writeBaselineAtomic } from "../../src/security/baseline.ts";
@@ -404,6 +406,8 @@ export const REPO_GUARDS: readonly Guard<Modules>[] = [
 		rmSync(join(dir, "a.txt"));
 		deepStrictEqual(found(ps.scanTracked(dir, set(ps))), ["private-term my app.apk!classes.dex:-"]);
 	}) },
+	...borrowed(windowsSecurity, ({ ps }: Modules) => ({ terms: ps as never }),
+		"a-windows-home-becomes-tilde-in-every-form-and-a-mac-home-as-before"),
 ];
 
 /** A history of one commit per entry, written by one git process; an entry gives the whole text of each file it sets. */
@@ -647,6 +651,10 @@ export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
 		// Then: offsets still select the original decomposed code units.
 		strictEqual(found.length, 1);
 		deepStrictEqual(found[0]?.occurrences, [text.indexOf(raw), text.lastIndexOf(raw)].map((start) => ({ start, end: start + raw.length, token: raw })));
+	} },
+	{ name: "hashed-occurrences-cover-a-term-with-digits", run: ({ ps }) => {
+		const found = ps.scanBytes("fixture.txt", utf8(`see ${LISTED} here`), { hashes: new Set([ps.hashTerm(LISTED)]), terms: [] });
+		deepStrictEqual(found.map((hit) => hit.occurrences), [[{ start: 4, end: 4 + LISTED.length, token: LISTED }]]);
 	} },
 	{ name: "hashed-occurrences-do-not-claim-unrelated-substrings", run: ({ ps }) => {
 		// Given: only the standalone word produces the registered candidate.

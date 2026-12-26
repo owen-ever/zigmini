@@ -39,5 +39,5 @@ test("on a phone the settings take the width of the screen and no more, and the 
 
 test("app.js binds the method field to the line under it, and the setup page moves the whole External access block", () => {
 	expect(app).toContain("accessEls.choice.onchange = renderAccessChoice;");
-	expect(app).toContain("access: [$(\"access-title\").parentElement, accessEls.current, accessEls.problem, accessEls.form, accessEls.note, accessEls.message]");
+	expect(app).toContain("access: [$(\"access-title\").parentElement, accessEls.current, accessEls.problem, accessEls.form, accessEls.note, accessEls.message, accessEls.ask]");
 });

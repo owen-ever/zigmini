@@ -1,6 +1,7 @@
 import { Database } from "bun:sqlite";
-import { copyFileSync, renameSync, rmSync } from "node:fs";
+import { copyFileSync, rmSync } from "node:fs";
 import { testCrashPoint } from "../test-crash.ts";
+import { replaceFile } from "../runtime/replace-file.ts";
 
 /**
  * Bug 704: the gateway goes back to the old version after it already ran on the new one, for as long as main's check took. The old
@@ -56,7 +57,7 @@ export function keepRecords(backup: string, live: string, busyMs = 5000): "uncha
 export function replaceDatabase(whole: string, live: string): void {
 	remove(live, "-wal", "-shm");
 	testCrashPoint("records.side-files-removed");
-	renameSync(whole, live);
+	replaceFile(whole, live);
 }
 
 function remove(path: string, ...suffixes: string[]): void {

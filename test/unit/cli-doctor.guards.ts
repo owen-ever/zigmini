@@ -3,6 +3,8 @@ import type * as DoctorModule from "../../src/cli/doctor.ts";
 import type * as LaunchdModule from "../../src/cli/launchd.ts";
 import type { InstallList } from "../../src/update/install-list.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { borrowed } from "../fixtures/windows-guards.ts";
+import * as windowsDoctor from "./windows-doctor.guards.ts";
 import { BRIDGE_PLIST, context, fakeSystem, GATEWAY_PLIST, legacyPlist, READY } from "./cli-launchd.guards.ts";
 import { join } from "node:path";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
@@ -459,6 +461,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(status(unreadable.report, "runtime.slots"), undefined);
 	} },
 	...heavySlotGuards(),
+	...borrowed(windowsDoctor, ({ doctor, launchd }: Modules) => ({ doctor, launchd }),
+		"a-healthy-pc-shows-the-mac-items-that-apply-and-its-own-and-nothing-of-launchd-or-voice",
+		"a-dead-supervisor-is-bad-and-its-services-are-unknown-not-down",
+		"a-pc-without-a-model-account-is-sent-to-the-web-page-and-to-no-terminal-command",
+		"a-gateway-without-its-engine-restarts-the-bridge-only-when-the-bridges-engine-is-gone",
+		"fix-restarts-the-broken-service-alone-and-a-healthy-pc-not-at-all"),
 ];
 
 const SLOTS_NOW = Date.parse("2026-12-22T00:00:00.000Z");

@@ -2,7 +2,7 @@ import { Database } from "bun:sqlite";
 import { deepStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import type { SlotRecord } from "../../src/runtime/slots.ts";
 import type * as TextModule from "../../src/server-text.ts";
 import type * as StoreModule from "../../src/update/engine-store.ts";
@@ -10,6 +10,7 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 // Mutation guard tests for the copy of the engine's shared store (src/update/engine-store.ts). Every store is a real SQLite file in
 // WAL mode in a temp folder, and a writer changes it at the exact point of the copy a guard names. The clock is a fake one.
+// A stop of every engine ends the writer as a kill does: nothing has the store open any more, and its WAL is still there.
 
 export interface Modules { readonly store: typeof StoreModule; readonly text: typeof TextModule }
 
@@ -74,6 +75,14 @@ function rig(m: Modules, dir: string, script: Script) {
 	mkdirSync(join(gateway, "inbox", "s1"), { recursive: true });
 	writeFileSync(join(gateway, "inbox", "s1", "d1"), "first");
 	const writer: Database = openWriter(db, 14);
+	/** A normal close folds the WAL into the database and removes it; a killed engine leaves both as they were. */
+	const kill = () => {
+		if (made.writer === null) return;
+		const left = [db, `${db}-wal`].filter((file) => existsSync(file)).map((file) => [file, readFileSync(file)] as const);
+		made.writer.close();
+		made.writer = null;
+		for (const [file, bytes] of left) writeFileSync(file, bytes);
+	};
 	const events: string[] = [];
 	const logs: string[] = [];
 	const clock = { now: START };
@@ -82,7 +91,6 @@ function rig(m: Modules, dir: string, script: Script) {
 	const support = script.support ?? { [OLD]: 14, [NEW]: 22 };
 	const deps: StoreModule.EngineStoreDeps = {
 		folder: join(dir, "engine-store"),
-		shownFolder: "~/engine-store",
 		store: () => { events.push("store"); return gateway; },
 		shownPath: (path) => path.replace(dir, "~"),
 		settings: () => existsSync(join(dir, SETTINGS)) ? join(dir, SETTINGS) : null,
@@ -93,7 +101,12 @@ function rig(m: Modules, dir: string, script: Script) {
 			ok(files.every((file) => existsSync(file)));
 			return script.holders === undefined ? [] : script.holders(looks);
 		},
-		stop: async (engine) => { events.push(`stop ${engine ?? "all"}`); return script.unstoppable === undefined || script.unstoppable !== engine; },
+		stop: async (engine) => {
+			events.push(`stop ${engine ?? "all"}`);
+			if (script.unstoppable !== undefined && script.unstoppable === engine) return false;
+			if (engine === null) kill();
+			return true;
+		},
 		start: async (record) => { events.push(`start ${record.slot} at ${read(db).schema}`); return script.startError ?? null; },
 		copy: (from, to) => {
 			copies++;
@@ -106,7 +119,7 @@ function rig(m: Modules, dir: string, script: Script) {
 	};
 	const insert = (value: string) => { writer.query("INSERT INTO t VALUES (?)").run(value); };
 	insert("one");
-	return {
+	const made = {
 		dir, gateway, db, writer: writer as Database | null, events, logs, clock, deps, insert, store: m.store.engineStore(deps),
 		folders: () => existsSync(deps.folder) ? readdirSync(deps.folder) : [],
 		manifest: () => JSON.parse(readFileSync(join(deps.folder, readdirSync(deps.folder)[0]!, "manifest.json"), "utf8")) as { state: string; schema: number; files: Record<string, string> },
@@ -120,6 +133,7 @@ function rig(m: Modules, dir: string, script: Script) {
 		},
 		sleeps: () => events.filter((event) => event.startsWith("sleep")).length,
 	};
+	return made;
 }
 
 function read(file: string): { readonly schema: number; readonly rows: string[] } {
@@ -143,9 +157,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(live.map((file) => [m.store.digest(file), statSync(file).mtimeMs]), before);
 			const [id] = r.folders();
 			strictEqual(r.folders().length, 1);
-			strictEqual(statSync(join(r.deps.folder, id!)).mode & 0o777, 0o700);
 			const manifest = r.manifest();
-			deepStrictEqual([manifest.state, manifest.schema, Object.keys(manifest.files).sort()], ["ready", 14, ["gateway.sqlite", "inbox/s1/d1"]]);
+			deepStrictEqual([manifest.state, manifest.schema, Object.keys(manifest.files).sort()], ["ready", 14, ["gateway.sqlite", join("inbox", "s1", "d1")]]);
 			deepStrictEqual(read(join(r.deps.folder, id!, "gateway.sqlite")), { schema: 14, rows: ["one"] });
 			strictEqual(r.sleeps(), 0);
 		});
@@ -289,7 +302,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			r.store.checked();
 			r.events.length = 0;
 			deepStrictEqual(await r.store.putBack(PINNED, NEW, true), { note: null, full: false });
-			deepStrictEqual([file.now(), file.mode(), file.others(), r.events], [BEFORE, 0o600, [], [`stop ${NEW}`]]);
+			deepStrictEqual([file.now(), file.others(), r.events], [BEFORE, [], [`stop ${NEW}`]]);
+		});
+	} },
+	{ name: "the-copy-is-private-and-the-settings-come-back-with-their-own-file-mode", run: async (m) => {
+		await withSettings(m, {}, async (r, file) => {
+			strictEqual(statSync(join(r.deps.folder, r.folders()[0]!)).mode & 0o777, 0o700);
+			file.set(REWRITTEN);
+			r.store.checked();
+			await r.store.putBack(PINNED, NEW, true);
+			deepStrictEqual([file.now(), file.mode()], [BEFORE, 0o600]);
 		});
 	} },
 	{ name: "settings-the-user-changed-after-the-new-engine-stay-and-the-note-names-the-file-from-before", run: async (m) => {
@@ -302,7 +324,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const [before, ...rest] = file.others();
 			deepStrictEqual([file.now(), rest, readFileSync(join(r.dir, before!), "utf8")], [EDITED, [], BEFORE]);
 			const told = String(note);
-			ok(told.includes("~/omo.jsonc was changed") && told.includes("~/" + before), told);
+			ok(told.includes(`~${sep}omo.jsonc was changed`) && told.includes(`~${sep}${before}`), told);
 			strictEqual(told.includes("was put back"), raised, told);
 		});
 	} },
@@ -343,7 +365,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			file.set(REWRITTEN);
 			r.store.checked();
 			damage(join(r.dir, "engine-store", r.folders()[0]!, "omo-settings"));
-			ok((await r.store.putBack(PINNED, NEW, true)).note?.includes("~/omo.jsonc could not be put back"));
+			ok((await r.store.putBack(PINNED, NEW, true)).note?.includes(`~${sep}omo.jsonc could not be put back`));
 			deepStrictEqual([file.now(), file.others()], [REWRITTEN, []]);
 		});
 		// The disk is full before the file next to the settings is there at all: the reason is the disk, not the missing file.
@@ -354,7 +376,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			file.set(REWRITTEN);
 			r.store.checked();
 			const { note } = await r.store.putBack(PINNED, NEW, true);
-			ok(note?.includes("~/omo.jsonc could not be put back") && note.includes("not enough free disk space"), String(note));
+			ok(note?.includes(`~${sep}omo.jsonc could not be put back`) && note.includes("not enough free disk space"), String(note));
 			deepStrictEqual([file.now(), file.others()], [REWRITTEN, []]);
 		});
 	} },
@@ -364,7 +386,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			r.raise();
 			r.events.length = 0;
 			const back = await r.store.putBack(PINNED, NEW, true);
-			ok(back.note?.includes("omo pid 77") && !back.note.includes("pid 5") && back.note.includes("~/engine-store/"), String(back.note));
+			ok(back.note?.includes("omo pid 77") && !back.note.includes("pid 5") && back.note.includes(`~${sep}engine-store${sep}`), String(back.note));
 			deepStrictEqual([back.full, "bridgeStopped" in back], [false, false], "the bridge was not touched");
 			deepStrictEqual(r.events.filter((event) => !event.startsWith("sleep")), [`stop ${NEW}`]);
 			ok(r.clock.now - START >= m.store.HOLD_WAIT_MS);

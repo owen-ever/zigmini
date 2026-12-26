@@ -54,6 +54,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(out.text, `${rules.PACKAGE_RULES_HEADING}\n\n2.  rule two\n3.  rule three\n\n${rules.INSTALL_RULES_HEADING}\n\n1.  my one`);
 		ok(out.log.endsWith(" replaced=aaaaaa"));
 	}) },
+	{ name: "the-heavy-command-rule-is-left-out-on-windows-for-sub-tasks-too-and-nothing-else", run: ({ rules }) => withHome(({ home }) => {
+		// The shipped file, so a new id of that rule fails here.
+		const shipped = (platform: string) => rules.agentRules({ ZIGMINI_HOME: home }, join(import.meta.dir, "../../assets/agent/gateway-rules.md"), platform);
+		const [mac, windows] = [shipped("darwin"), shipped("win32")];
+		ok(mac.text.includes("`zigmini heavy ") && mac.subTasks.includes("`zigmini heavy "));
+		ok(!windows.text.includes("zigmini heavy") && !windows.subTasks.includes("zigmini heavy"), windows.subTasks);
+		const items = (text: string) => rules.splitRuleItems(text).items.map((item) => item.raw.trim());
+		deepStrictEqual(items(windows.text), items(mac.text).filter((item) => !item.includes("`zigmini heavy ")));
+		strictEqual(windows.log, mac.log);
+	}) },
 	{ name: "an-item-without-replaces-is-new-and-drops-nothing", run: ({ rules }) => withHome(({ home, pkg }) => {
 		writeFileSync(join(home, rules.INSTALL_RULES_FILE), "1. extra\n");
 		const out = rules.agentRules({ ZIGMINI_HOME: home }, pkg);

@@ -2,6 +2,9 @@ import { localRequest } from "../local-request.ts";
 import type { QRCodeFactory } from "../../web/vendor/qrcode.js";
 import { RELEASE_PROBLEMS, type ReleaseProblem } from "../app-download.ts";
 import type { OpenRequest } from "../enroll-approval.ts";
+import { isWindows } from "../runtime/platform.ts";
+import type { AccessChoice } from "./access.ts";
+import { type FirewallDeps, firewallStep } from "./firewall.ts";
 import { type Language, message } from "./messages.ts";
 
 /**
@@ -45,6 +48,8 @@ export interface PairDeps {
 	readonly now: () => number;
 	readonly out: (text: string) => void;
 	readonly err: (text: string) => void;
+	/** Improvement 700: the Windows firewall in front of the app port. */
+	readonly firewall?: FirewallDeps;
 	/** Asks in this terminal; missing when nobody can answer here, and the web page is named instead. */
 	readonly ask?: (question: string) => Promise<string | null>;
 	readonly sleep?: (ms: number) => Promise<unknown>;
@@ -246,9 +251,46 @@ async function enroll(deps: PairDeps, lang: Language): Promise<number> {
 	return 0;
 }
 
+interface AccessAnswer { readonly access: { readonly choice: AccessChoice } | null; readonly appPort: number; readonly firewall?: { readonly ports: readonly number[]; readonly held: boolean } }
+
+/** Null while the gateway does not answer, or restarts in the middle of an answer; the request for the QR code says why. */
+async function askGateway(deps: PairDeps): Promise<AccessAnswer | null> {
+	const answer = deps.fetch(`http://127.0.0.1:${deps.webPort}/api/access`, {}).then((response) => response.status === 200 ? response.json() as Promise<AccessAnswer> : null);
+	return await answer.catch(() => null);
+}
+
+const APP_PORT_SECONDS = 60;
+
+/**
+ * Improvement 700: while the Windows firewall keeps phones out, asks for the approval and waits for the answer and for the port.
+ * It comes before the QR code, whose token lives for minutes only. Only a phone on the home Wi-Fi needs it once the port is open:
+ * Tailscale has a rule of its own, and a proxy reaches the port, not the phone. False when a phone cannot connect; the reason was printed.
+ */
+async function phoneMayConnect(deps: PairDeps, lang: Language): Promise<boolean> {
+	const { firewall } = deps;
+	if (firewall === undefined || !isWindows(firewall.platform)) return true;
+	const answer = await askGateway(deps);
+	// While the app port is off there is nothing to allow; the request for the QR code says so.
+	if (!answer?.access || !(answer.appPort > 0) || answer.firewall === undefined || (answer.access.choice !== "lan" && !answer.firewall.held)) return true;
+	if (!(await firewallStep(answer.firewall.ports, answer.access.choice, firewall, lang, deps))) return false;
+	// The gateway looks at the firewall, and opens the port, when it is asked.
+	const open = async () => {
+		const now = await askGateway(deps);
+		return now !== null && now.firewall?.held !== true;
+	};
+	let opened = await open();
+	for (let second = 1; !opened && second <= APP_PORT_SECONDS; second++) {
+		await firewall.sleep(1_000);
+		opened = await open();
+	}
+	if (!opened) deps.err(`${message(lang, "firewallPortSlow", { seconds: APP_PORT_SECONDS })}\n`);
+	return opened;
+}
+
 /** `zigmini pair` draws the enrollment QR; `zigmini pair --apk` draws the APK download QR instead. */
 export async function pairCommand(deps: PairDeps, apk = false): Promise<number> {
 	const lang = deps.lang ?? "ko";
+	if (!(await phoneMayConnect(deps, lang))) return 1;
 	try {
 		if (!apk) return await enroll(deps, lang);
 		deps.out(await apkQr(deps.fetch, deps.webPort, deps.now, lang));

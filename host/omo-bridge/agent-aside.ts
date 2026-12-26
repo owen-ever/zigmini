@@ -35,7 +35,7 @@ export function asideBin(home: string = homedir()): string {
 
 /** One-shot runner (one process per script). It cannot own tabs; the adapter uses it only when injected as `run`. */
 export const spawnAside: AsideRunner = async (bin, argv) => {
-	const child = Bun.spawn([bin, ...argv], { stdout: "pipe", stderr: "ignore", stdin: "ignore" });
+	const child = Bun.spawn([bin, ...argv], { stdout: "pipe", stderr: "ignore", stdin: "ignore", windowsHide: true });
 	const stdout = await new Response(child.stdout).text();
 	return { code: await child.exited, stdout };
 };
@@ -51,7 +51,7 @@ export interface AsideProcess {
 export type AsideSpawner = (bin: string, argv: readonly string[]) => AsideProcess;
 
 export const spawnAsideProcess: AsideSpawner = (bin, argv) => {
-	const child = Bun.spawn([bin, ...argv], { stdin: "pipe", stdout: "pipe", stderr: "ignore" });
+	const child = Bun.spawn([bin, ...argv], { stdin: "pipe", stdout: "pipe", stderr: "ignore", windowsHide: true });
 	return {
 		stdout: child.stdout, exited: child.exited,
 		write: (text) => { child.stdin.write(text); void child.stdin.flush(); },

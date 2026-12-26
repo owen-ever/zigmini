@@ -7,6 +7,7 @@ import { installKind } from "../runtime/install-kind.ts";
 import { rulesCommand } from "./rules.ts";
 import { doctorCommand, systemDoctorDeps } from "./doctor.ts";
 import { setupCommand, stdinPrompt, systemSetupDeps } from "./setup.ts";
+import { systemFirewallDeps } from "./firewall.ts";
 import { pairCommand } from "./pair.ts";
 import { message, resolveLanguage } from "./messages.ts";
 import { setupHint } from "./setup-hint.ts";
@@ -23,8 +24,10 @@ import { probeRevision } from "../security/revision-probe.ts";
 import { scanCacheFile } from "../security/scan-cache.ts";
 import { runMergeCheck } from "./merge-check.ts";
 import { heavyCommand } from "./heavy.ts";
+import { isWindows, type PlatformFeature, unsupportedFeature } from "../runtime/platform.ts";
+import type { Text } from "../server-text.ts";
 
-export const HELP = message("ko", "help");
+export const HELP = message("ko", isWindows() ? "helpWindows" : "help");
 
 export interface CliResult {
 	readonly code: number;
@@ -45,6 +48,20 @@ export function runCli(argv: readonly string[], version: string): CliResult {
 	return { code: 2, out: "", err: `알 수 없는 명령: ${first}\n\n${HELP}` };
 }
 
+/** Improvement 700, Windows only: makes the `zigmini` command itself (src/supervisor/account.ts). Run once with Bun right after `bun add -g zigmini`. */
+const INSTALL_COMMAND = "install-command";
+
+/** Improvement 700: the commands the Windows version leaves out, with the feature whose sentence answers them. */
+const WINDOWS_LEFT_OUT: ReadonlyMap<string, PlatformFeature> = new Map([
+	["migrate", "migrate"], ["migrate-run", "migrate"], ["heavy", "heavy"],
+]);
+
+/** The sentence that refuses `command` on this platform, or null when the command runs here. */
+export function unsupportedCommand(command: string | undefined, platform: string = process.platform): Text | null {
+	const feature = command === undefined ? undefined : WINDOWS_LEFT_OUT.get(command);
+	return feature === undefined ? null : unsupportedFeature(feature, platform);
+}
+
 export async function runCommand(argv: readonly string[], deps: LaunchdDeps, ctx: LaunchdContext): Promise<number | null> {
 	const [command, ...rest] = argv;
 	const usage = (): number => {
@@ -62,13 +79,28 @@ export async function runCommand(argv: readonly string[], deps: LaunchdDeps, ctx
 		const apk = rest.length === 1 && rest[0] === "--apk";
 		if (rest.length !== 0 && !apk) return usage();
 		return await pairCommand({ lang: resolveLanguage(ctx.paths.home, ctx.env), fetch: (url, init) => fetch(url, init), webPort: ctx.paths.ports.web, now: Date.now, out: deps.out, err: deps.err,
-			...(isatty(0) ? { ask: stdinPrompt() } : {}) }, apk);
+			firewall: systemFirewallDeps(ctx.paths.run), ...(isatty(0) ? { ask: stdinPrompt() } : {}) }, apk);
 	}
 	return null;
 }
 
-if (import.meta.main) {
-	const argv = process.argv.slice(2);
+/**
+ * Improvement 700: refuses a left-out command before `run`, which holds every branch that builds system dependencies. On
+ * Windows no such command may reach a Mac program, the consent gate or a heavy slot. Resolves to the exit code of a refusal, or null.
+ */
+export async function runEntry(argv: string[], run: (argv: string[]) => Promise<void>, env: LaunchdContext["env"] = process.env,
+	err: (text: string) => void = (text) => { process.stderr.write(text); }, platform: string = process.platform): Promise<number | null> {
+	const refused = unsupportedCommand(argv[0], platform);
+	if (refused !== null) {
+		const ctx = systemContext(env);
+		err(`${refused[resolveLanguage(ctx.paths.home, ctx.env)]}\n`);
+		return 2;
+	}
+	await run(argv);
+	return null;
+}
+
+async function runSystem(argv: string[]): Promise<void> {
 	if (argv[0] === "setup") process.exit(await setupCommand(argv.slice(1), () => systemSetupDeps(packageVersion()), HELP));
 	if (argv[0] === "security") {
 		const options = argv[1] === "import-baseline" ? parseImportArgs(argv.slice(2)) : "zigmini security import-baseline [--from <file>] [--dry-run]";
@@ -112,6 +144,8 @@ if (import.meta.main) {
 	if (argv[0] === "heavy") process.exit(await heavyCommand(argv.slice(1)));
 	const deps = systemDeps();
 	const ctx = systemContext();
+	// Before the consent gate and the setup hint: the install guide runs it first, so that the user can type `zigmini setup`.
+	if (isWindows() && argv.length === 1 && argv[0] === INSTALL_COMMAND) process.exit(await (await import("../supervisor/commands.ts")).commandStep(deps, ctx));
 	const kind = installKind();
 	const notice = () => loadNotice();
 	const hint = setupHint(argv[0], ctx.paths.home, kind);
@@ -163,4 +197,9 @@ if (import.meta.main) {
 	process.stdout.write(result.out);
 	process.stderr.write(result.err);
 	process.exit(result.code);
+}
+
+if (import.meta.main) {
+	const refused = await runEntry(process.argv.slice(2), runSystem);
+	if (refused !== null) process.exit(refused);
 }

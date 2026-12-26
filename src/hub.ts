@@ -10,6 +10,7 @@ import type { AccountsStatus } from "./accounts/types.ts";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { mediaFile } from "./media.ts";
+import { defaultSessionFile, sessionFileIn, storedSessionFile } from "./session-path.ts";
 import { DecisionStoreError, heldGuard, releasedWorkQuestion, instructionDone, type Decision, type DecisionSubmission, type LedgerEntry, type LedgerEntryInput, type LedgerState, type MainInput, type MainInputSource, type Store, type StoredEvent } from "./store.ts";
 import { type TranscriptLog, toRecord } from "./transcript.ts";
 import { MaintenanceError, nativeMaintenanceBlocker } from "./maintenance.ts";
@@ -133,6 +134,8 @@ export interface HubOptions {
 	gitGuardAllow?: (values: GuardAllow["values"], actionId: string) => void;
 	/** Improvement 592 (src/agent/lock.ts): refuse new messages to agent conversations and their manual new session. */
 	agentsLocked?: boolean;
+	/** Improvement 700: whose path rules decide what a session file is; this computer's when absent. */
+	platform?: string;
 }
 
 /** Anthropic rejects images over 5 MB; bigger attachments reach the agent as a file path only. */
@@ -1883,10 +1886,14 @@ export class Hub {
 		}
 	}
 
+	/** The conversation's stored session file, or null when it has none (a new conversation, or a legacy thread id). */
+	private sessionFile(conv: Pick<ConversationInfo, "threadId">): string | null {
+		return storedSessionFile(conv.threadId, this.options.platform);
+	}
+
 	/** I2: an unopened conversation's origin from its persisted session's last applied record, or the next new file's definition. */
 	private persistedOrigin(conv: ConversationInfo, definitionModel: unknown): ModelOrigin {
-		const sessionPath = conv.threadId?.startsWith("/") ? conv.threadId
-			: `${this.options.sessionDir.replace(/\/$/, "")}/zgw-${conv.id}.jsonl`;
+		const sessionPath = this.sessionFile(conv) ?? defaultSessionFile(this.options.sessionDir, conv.id, this.options.platform);
 		if (!existsSync(sessionPath)) return modelOrigin(definitionModel);
 		const applied = this.store.latestEvent(conv.id, "agent.applied", this.store.lastSeq(conv.id, "session.rotated"))?.data;
 		return recordedOrigin(applied, definitionModel);
@@ -2901,8 +2908,9 @@ export class Hub {
 
 	/** Todo 16 (F15): whether the conversation is a managed agent's whose current file exists but has no identity record of the gateway. */
 	private unrecordedAgentFile(conv: ConversationInfo): boolean {
-		if (!this.managedAgent(conv) || !conv.threadId?.startsWith("/") || !existsSync(conv.threadId)) return false;
-		return this.store.getLedger(conv.id)?.sessionPath !== conv.threadId;
+		const file = this.sessionFile(conv);
+		if (!this.managedAgent(conv) || file === null || !existsSync(file)) return false;
+		return this.store.getLedger(conv.id)?.sessionPath !== file;
 	}
 
 	/**
@@ -3016,7 +3024,7 @@ export class Hub {
 		rt.statsTurnId = null;
 		rt.statsMessageIndex = 0;
 		rt.notified.clear();
-		const to = `${this.options.sessionDir.replace(/\/$/, "")}/zgw-${convId}-${fileStamp(this.now())}-${crypto.randomUUID().slice(0, 8)}.jsonl`;
+		const to = sessionFileIn(this.options.sessionDir, `zgw-${convId}-${fileStamp(this.now())}-${crypto.randomUUID().slice(0, 8)}.jsonl`, this.options.platform);
 		this.store.rotateThread(convId, to, new Date(this.now()).toISOString(), retirement.handoff, this.retiredThinkingLevel(convId, retirement));
 		this.emit(convId, "conversation.thread", { threadId: to });
 		this.emit(convId, "session.rotated", { reason: retirement.reason, from: retirement.from, to });
@@ -3187,7 +3195,7 @@ export class Hub {
 	rotationStatus(): Record<string, RotationStatus> {
 		const status: Record<string, RotationStatus> = {};
 		for (const conv of this.store.listConversations()) {
-			if (!conv.threadId?.startsWith("/")) continue;
+			if (this.sessionFile(conv) === null) continue;
 			const blockers = this.rotationHolds(conv.id);
 			const held = blockers.length > 0 ? this.rotationHeld.get(conv.id) : undefined;
 			const recovery = this.closeRecoveries.get(conv.id);
@@ -3203,7 +3211,7 @@ export class Hub {
 		if (this.maintenanceId) return;
 		if (this.omoStatus !== "ready") return;
 		for (const conv of this.store.listConversations()) {
-			if (conv.threadId?.startsWith("/")) this.trackRotationHold(conv.id, this.rotationHolds(conv.id), this.now());
+			if (this.sessionFile(conv) !== null) this.trackRotationHold(conv.id, this.rotationHolds(conv.id), this.now());
 			// A scheduled forced new session replaces this session anyway; another rotation first would only rotate twice.
 			if (this.takeovers.has(conv.id)) continue;
 			let forced: ForcedRotationReason | null = null;
@@ -3253,8 +3261,8 @@ export class Hub {
 
 	/** Bug 72 proposal 4: the user-confirmed limit this conversation's session reached, if any. */
 	private forcedRotationReason(conv: ConversationInfo): ForcedRotationReason | null {
-		const path = conv.threadId;
-		if (!path?.startsWith("/")) return null;
+		const path = this.sessionFile(conv);
+		if (path === null) return null;
 		if (sessionFileSize(path) >= (this.options.rotation?.forceMaxBytes ?? FORCE_ROTATE_MAX_BYTES)) return "size";
 		// A session's first compaction summarizes from scratch; each later one updates the previous summary.
 		const updates = this.store.completedCompactions(conv.id, this.store.lastSeq(conv.id, "session.rotated")) - 1;
@@ -3543,7 +3551,7 @@ export class Hub {
 	}
 
 	private rotationEligible(conv: ConversationInfo): boolean {
-		if (!conv.threadId?.startsWith("/") || this.closeUncertain(conv.id) || this.rotationHeldFor(conv.id, false)) return false;
+		if (this.sessionFile(conv) === null || this.closeUncertain(conv.id) || this.rotationHeldFor(conv.id, false)) return false;
 		const started = Date.parse(this.store.getSessionMeta(conv.id).startedAt ?? conv.createdAt);
 		const used = this.store.lastSeq(conv.id, "message.user") > this.store.lastSeq(conv.id, "session.rotated");
 		if (!used) return false;
@@ -4994,8 +5002,9 @@ export class Hub {
 	}
 
 	private ownerForConversation(conv: string, sessionId: string): ScopedUiOwner | null {
-		const sessionPath = this.store.getConversation(conv)?.threadId;
-		if (!sessionPath?.startsWith("/")) return null;
+		const info = this.store.getConversation(conv);
+		const sessionPath = info ? this.sessionFile(info) : null;
+		if (sessionPath === null) return null;
 		return { conv, scope: this.conversationScope(conv), sessionId, sessionPath };
 	}
 
@@ -5356,8 +5365,8 @@ export class Hub {
 	}
 
 	private openSession(conv: ConversationInfo) {
-		const storedPath = conv.threadId?.startsWith("/") ? conv.threadId : null;
-		const sessionPath = storedPath ?? `${this.options.sessionDir.replace(/\/$/, "")}/zgw-${conv.id}.jsonl`;
+		const storedPath = this.sessionFile(conv);
+		const sessionPath = storedPath ?? defaultSessionFile(this.options.sessionDir, conv.id, this.options.platform);
 		let agent: MergedAgentDefinition | undefined;
 		let cwd = this.options.cwd;
 		// Agent isolation todo 11: the engine's memory store of a registered agent is its own folder beside its knowledge, never the

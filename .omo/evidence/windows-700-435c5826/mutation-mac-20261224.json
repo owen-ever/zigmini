@@ -1,0 +1,576 @@
+{
+ "what": "Mac mutation runs of the Windows direct install (improvement 700) on 2026-12-24, each in a heavy slot",
+ "commit": "aa5179525",
+ "windowsReplay": {
+  "note": "The 51 mutants the Windows PC could not judge, with every guard",
+  "killed": "51/51",
+  "suites": {
+   "windows-update": {
+    "seed": 1002583070,
+    "killed": "1/1"
+   },
+   "windows-start": {
+    "seed": 1418371309,
+    "killed": "6/6"
+   },
+   "windows-setup": {
+    "seed": 1735647103,
+    "killed": "5/5"
+   },
+   "windows-install": {
+    "seed": 361067317,
+    "killed": "12/12"
+   },
+   "windows-connect": {
+    "seed": 574971874,
+    "killed": "12/12"
+   },
+   "supervisor": {
+    "seed": 865550659,
+    "killed": "4/4"
+   },
+   "windows-security": {
+    "seed": 1318201279,
+    "killed": "11/11"
+   }
+  }
+ },
+ "changedLines": {
+  "note": "Every mutant on the lines this branch changed, in every suite that watches them",
+  "suites": 61,
+  "mutants": 922,
+  "seeds": [
+   969215044,
+   1272067229
+  ],
+  "killedWithName": 817,
+  "killedWithoutNameInTheLog": 69,
+  "equivalent": 8,
+  "notATargetOfItsFixedList": 28
+ },
+ "sampled": {
+  "note": "The last sampled run of each suite the change selects; the first runs found the gaps that commits 869765d19, b639e0c79, d75d0b089 and aa5179525 close",
+  "suites": {
+   "access-restart": {
+    "seed": 292256828,
+    "killed": "20/20",
+    "passed": true
+   },
+   "accounts-api": {
+    "seed": 1607389655,
+    "killed": null,
+    "passed": true
+   },
+   "agent-collaboration-artifacts": {
+    "seed": 1789034726,
+    "killed": null,
+    "passed": true
+   },
+   "agent-collaboration-f3": {
+    "seed": null,
+    "killed": null,
+    "passed": true
+   },
+   "agent-collaboration-f4": {
+    "seed": null,
+    "killed": null,
+    "passed": true
+   },
+   "agent-collaboration-gaps-counterexample": {
+    "seed": 1693934040,
+    "killed": null,
+    "passed": true
+   },
+   "agent-collaboration-gaps-http": {
+    "seed": 3183283202,
+    "killed": null,
+    "passed": true
+   },
+   "agent-collaboration-gaps-restart": {
+    "seed": 2968238595,
+    "killed": null,
+    "passed": true
+   },
+   "agent-collaboration-mutable-core": {
+    "seed": 3368932023,
+    "killed": null,
+    "passed": true
+   },
+   "agent-collaboration-notice": {
+    "seed": 2052345021,
+    "killed": null,
+    "passed": true
+   },
+   "agent-collaboration-read": {
+    "seed": 4097013162,
+    "killed": null,
+    "passed": true
+   },
+   "agent-collaboration-stop": {
+    "seed": 3123276879,
+    "killed": null,
+    "passed": true
+   },
+   "agent-collaboration-tool-permission": {
+    "seed": null,
+    "killed": null,
+    "passed": true
+   },
+   "agent-isolation-t04": {
+    "seed": 1316755519,
+    "killed": "12/12",
+    "passed": true
+   },
+   "agent-isolation-t16": {
+    "seed": 190451617,
+    "killed": "112/112",
+    "passed": true
+   },
+   "agent-isolation-t23": {
+    "seed": 650746718,
+    "killed": "16/16",
+    "passed": true
+   },
+   "agent-isolation-t24": {
+    "seed": 310129918,
+    "killed": "16/16",
+    "passed": true
+   },
+   "agent-rules": {
+    "seed": 909666336,
+    "killed": "16/16",
+    "passed": true
+   },
+   "agent-rules-ids": {
+    "seed": 613888083,
+    "killed": "20/20",
+    "passed": true
+   },
+   "agent-tool-aside": {
+    "seed": 1037890866,
+    "killed": "40/40",
+    "passed": true
+   },
+   "agent-tool-held": {
+    "seed": 1792414246,
+    "killed": "21/21",
+    "passed": true
+   },
+   "app-download": {
+    "seed": 354298474,
+    "killed": "16/16",
+    "passed": true
+   },
+   "app-download-web": {
+    "seed": 975710382,
+    "killed": "16/16",
+    "passed": true
+   },
+   "attachment-api": {
+    "seed": null,
+    "killed": null,
+    "passed": true
+   },
+   "attachment-api-b": {
+    "seed": null,
+    "killed": null,
+    "passed": true
+   },
+   "attachment-lifecycle": {
+    "seed": null,
+    "killed": null,
+    "passed": true
+   },
+   "attachment-pdf-budget": {
+    "seed": null,
+    "killed": null,
+    "passed": true
+   },
+   "attachment-read-ocr": {
+    "seed": null,
+    "killed": null,
+    "passed": true
+   },
+   "bridge-plist-sync": {
+    "seed": 1304900196,
+    "killed": "20/20",
+    "passed": true
+   },
+   "cli-access": {
+    "seed": 1951431467,
+    "killed": "20/20",
+    "passed": true
+   },
+   "cli-doctor": {
+    "seed": 1403474411,
+    "killed": "20/20",
+    "passed": true
+   },
+   "cli-launchd": {
+    "seed": 1177107980,
+    "killed": "20/20",
+    "passed": true
+   },
+   "cli-migrate": {
+    "seed": 287741005,
+    "killed": "20/20",
+    "passed": true
+   },
+   "cli-pair": {
+    "seed": 16489959,
+    "killed": "16/16",
+    "passed": true
+   },
+   "cli-setup": {
+    "seed": 2087136661,
+    "killed": "20/20",
+    "passed": true
+   },
+   "consent": {
+    "seed": 1000419356,
+    "killed": "16/16",
+    "passed": true
+   },
+   "device-list-refresh": {
+    "seed": 388065618,
+    "killed": "7/7",
+    "passed": true
+   },
+   "docker-timeout": {
+    "seed": null,
+    "killed": null,
+    "passed": true
+   },
+   "document-reader": {
+    "seed": null,
+    "killed": null,
+    "passed": true
+   },
+   "engine-adapter": {
+    "seed": 1849148643,
+    "killed": "16/16",
+    "passed": true
+   },
+   "engine-install": {
+    "seed": 1157983287,
+    "killed": "16/16",
+    "passed": true
+   },
+   "engine-rpc-socket": {
+    "seed": 1123610507,
+    "killed": "16/16",
+    "passed": true
+   },
+   "enroll": {
+    "seed": 57776947,
+    "killed": "16/16",
+    "passed": true
+   },
+   "enroll-web": {
+    "seed": 981720495,
+    "killed": "16/16",
+    "passed": true
+   },
+   "forced-rotation": {
+    "seed": 623696057,
+    "killed": "16/16",
+    "passed": true
+   },
+   "formal-verification": {
+    "seed": 254718736,
+    "killed": "16/16",
+    "passed": true
+   },
+   "gateway-hosts": {
+    "seed": 523798216,
+    "killed": "20/20",
+    "passed": true
+   },
+   "gc": {
+    "seed": 1746672158,
+    "killed": "20/20",
+    "passed": true
+   },
+   "git-guard": {
+    "seed": 453820435,
+    "killed": "10/10",
+    "passed": true
+   },
+   "heavy-slot": {
+    "seed": 550710965,
+    "killed": "16/16",
+    "passed": true
+   },
+   "heavy-slots": {
+    "seed": 671027499,
+    "killed": "8/8",
+    "passed": true
+   },
+   "heavy-slots-web": {
+    "seed": 1503402019,
+    "killed": "12/12",
+    "passed": true
+   },
+   "heavy-turn": {
+    "seed": 1201076348,
+    "killed": "32/32",
+    "passed": true
+   },
+   "host-selector": {
+    "seed": null,
+    "killed": null,
+    "passed": true
+   },
+   "housekeeping-auto-clean": {
+    "seed": 1515815094,
+    "killed": "20/20",
+    "passed": true
+   },
+   "housekeeping-engine": {
+    "seed": 2144867896,
+    "killed": "20/20",
+    "passed": true
+   },
+   "hub-collaboration-closed": {
+    "seed": null,
+    "killed": null,
+    "passed": true
+   },
+   "merge-check": {
+    "seed": 198177222,
+    "killed": "32/32",
+    "passed": true
+   },
+   "omo-check-version": {
+    "seed": 1501406899,
+    "killed": "10/10",
+    "passed": true
+   },
+   "onboarding-server": {
+    "seed": null,
+    "killed": "24/24",
+    "passed": true
+   },
+   "owned-temp": {
+    "seed": 3404969920,
+    "killed": "15/15",
+    "passed": true
+   },
+   "package-shape": {
+    "seed": 364402292,
+    "killed": "20/20",
+    "passed": true
+   },
+   "private-dex": {
+    "seed": 1031927295,
+    "killed": "12/12",
+    "passed": true
+   },
+   "private-git-scope": {
+    "seed": 1712970054,
+    "killed": null,
+    "passed": true
+   },
+   "private-image": {
+    "seed": 3290204243,
+    "killed": "12/12",
+    "passed": true
+   },
+   "private-strings": {
+    "seed": 1465841504,
+    "killed": "20/20",
+    "passed": true
+   },
+   "profile-icon": {
+    "seed": 753913050,
+    "killed": "16/16",
+    "passed": true
+   },
+   "release-pack": {
+    "seed": 2128662276,
+    "killed": "20/20",
+    "passed": true
+   },
+   "replace-file": {
+    "seed": 1273599869,
+    "killed": "11/11",
+    "passed": true
+   },
+   "required-question-resume": {
+    "seed": 764403776,
+    "killed": "15/15",
+    "passed": true
+   },
+   "rotate-main": {
+    "seed": 627936018,
+    "killed": "20/20",
+    "passed": true
+   },
+   "rotation-hold": {
+    "seed": 850329387,
+    "killed": "16/16",
+    "passed": true
+   },
+   "rotation-ownership": {
+    "seed": 1801061853,
+    "killed": "16/16",
+    "passed": true
+   },
+   "rotation-recovery": {
+    "seed": 1641455887,
+    "killed": "16/16",
+    "passed": true
+   },
+   "rpc-host-gc": {
+    "seed": 202592596,
+    "killed": "12/12",
+    "passed": true
+   },
+   "runtime-generations": {
+    "seed": 1711784561,
+    "killed": "24/24",
+    "passed": true
+   },
+   "scan-cache": {
+    "seed": 1026251613,
+    "killed": null,
+    "passed": true
+   },
+   "scan-memory": {
+    "seed": null,
+    "killed": null,
+    "passed": true
+   },
+   "scheduled-runs": {
+    "seed": 1861610117,
+    "killed": "24/24",
+    "passed": true
+   },
+   "schema-guard": {
+    "seed": 19304549,
+    "killed": "16/16",
+    "passed": true
+   },
+   "security-baseline": {
+    "seed": 925205188,
+    "killed": "20/20",
+    "passed": true
+   },
+   "security-scan-cli": {
+    "seed": 273265171,
+    "killed": "32/32",
+    "passed": true
+   },
+   "service-watch": {
+    "seed": 175765799,
+    "killed": "20/20",
+    "passed": true
+   },
+   "settings-text": {
+    "seed": 1577315571,
+    "killed": "8/8",
+    "passed": true
+   },
+   "setup-wizard": {
+    "seed": 1611734195,
+    "killed": "23/23",
+    "passed": true
+   },
+   "sub-task-rules": {
+    "seed": 1653672372,
+    "killed": "24/24",
+    "passed": true
+   },
+   "supervisor": {
+    "seed": 1265921280,
+    "killed": "16/16",
+    "passed": true
+   },
+   "test-server-address": {
+    "seed": 1582264098,
+    "killed": "12/12",
+    "passed": true
+   },
+   "update-handoff": {
+    "seed": 582182993,
+    "killed": "24/24",
+    "passed": true
+   },
+   "update-helper": {
+    "seed": 1857601205,
+    "killed": "20/20",
+    "passed": true
+   },
+   "updater-rerun": {
+    "seed": 1860855431,
+    "killed": "9/9",
+    "passed": true
+   },
+   "voice-install": {
+    "seed": 1035256274,
+    "killed": "16/16",
+    "passed": true
+   },
+   "voice-setting": {
+    "seed": 1266897485,
+    "killed": "16/16",
+    "passed": true
+   },
+   "windows-connect": {
+    "seed": 1808055719,
+    "killed": "16/16",
+    "passed": true
+   },
+   "windows-doctor": {
+    "seed": 442941821,
+    "killed": "16/16",
+    "passed": true
+   },
+   "windows-install": {
+    "seed": 151826290,
+    "killed": "16/16",
+    "passed": true
+   },
+   "windows-phone": {
+    "seed": 2087764554,
+    "killed": "16/16",
+    "passed": true
+   },
+   "windows-security": {
+    "seed": 299738344,
+    "killed": "12/12",
+    "passed": true
+   },
+   "windows-services": {
+    "seed": 1796956368,
+    "killed": "16/16",
+    "passed": true
+   },
+   "windows-setup": {
+    "seed": 718204214,
+    "killed": "16/16",
+    "passed": true
+   },
+   "windows-start": {
+    "seed": 398151612,
+    "killed": "12/12",
+    "passed": true
+   },
+   "windows-testbase": {
+    "seed": 257597228,
+    "killed": "16/16",
+    "passed": true
+   },
+   "windows-unsupported": {
+    "seed": 1145975848,
+    "killed": "12/12",
+    "passed": true
+   },
+   "windows-update": {
+    "seed": 2139970881,
+    "killed": "16/16",
+    "passed": true
+   }
+  }
+ }
+}

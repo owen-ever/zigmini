@@ -19,7 +19,10 @@ const SIGNAL_DROP: MutationOperator = { name: "aside-signal-drop", pattern: /, s
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/agent-tool-held.guards.ts"), copy: ["src", "host/omo-bridge"] };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	"host/omo-bridge/agent-aside-tool.ts#boolean-flip#0#const child = Bun.spawn([bin, \"account\", \"status\"], { stdin: \"ignore\", stdout: \"pipe\", stderr: \"ignore\", timeout: 10_000, windowsHide: true });":
+		"windowsHide only keeps a console window from showing on Windows; the program that runs, its output and its exit code are the same, and a Mac ignores the option (test/unit/windows-hide.test.ts requires it at every site)",
+};
 
 test("agent tool held-call guard tests kill a seeded sample of code mutants of the session-side request and aside checks", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);

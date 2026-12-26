@@ -15,7 +15,7 @@ interface Series {
 }
 
 function git(checkout: string, ...args: string[]): string {
-	const out = Bun.spawnSync(["git", "-C", checkout, ...args], { stdout: "pipe", stderr: "pipe" });
+	const out = Bun.spawnSync(["git", "-C", checkout, ...args], { stdout: "pipe", stderr: "pipe", windowsHide: true });
 	if (out.exitCode !== 0) throw new Error(`engine_source_git_failed:${args[0]}:${out.stderr.toString().trim()}`);
 	return out.stdout.toString();
 }

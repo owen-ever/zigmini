@@ -14,6 +14,7 @@ import type * as TextModule from "../../src/server-text.ts";
 import type * as TargetModule from "../../src/update/target.ts";
 import { koreanGuards } from "./update-text.guards.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { setEngineLink } from "../../src/runtime/engine-link.ts";
 
 // Mutation guard tests for plan Todo 23 (update pre-check, helper, rollback, state events, target reading). They take
 // the modules as parameters so the mutation run can execute them against a mutated copy of src/. node:assert keeps a
@@ -445,7 +446,7 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 		for (const old of ["5.1.188-zgw", "5.1.79-zgw.24"]) {
 			await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" }, broken: ["1.0.1"], newEngine: "0.0.1-beta" }, async (b) => {
 				const current = join(b.home, "omo", "current");
-				m.helper.setEngineLink(current, old);
+				setEngineLink(current, old);
 				const restart = b.deps.restart, seen: (string | null)[] = [];
 				const result = await m.helper.runHelper(request({ engineChanged: true }, b.home), { ...b.deps, restart: async (target) => {
 					seen.push(m.helper.engineLink(current));

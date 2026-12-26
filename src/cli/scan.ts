@@ -1,9 +1,10 @@
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { accessSync, closeSync, constants, fsyncSync, lstatSync, mkdirSync, openSync, readFileSync, realpathSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { accessSync, closeSync, constants, fsyncSync, lstatSync, mkdirSync, openSync, readFileSync, realpathSync, unlinkSync, writeFileSync } from "node:fs";
 import { homedir, userInfo } from "node:os";
 import { basename, dirname, join, resolve, sep } from "node:path";
 import { runtimePaths, securityBaselinePaths, type Env } from "../runtime/paths.ts";
+import { replaceFile } from "../runtime/replace-file.ts";
 import { hashOnlySource, readBaseline, resolveBaselineSource, type BaselineFile } from "../security/baseline.ts";
 import { accountTerms, applyRepoAllow, loadPrivateSet, parseList, repoAllowable, parseObjectExceptions, rangeEntries, scanBlobs, scanGitObjects, scanTracked, stagedEntries, type PrivateFinding, type ScanPass } from "../security/repo-scan.ts";
 import { findPrivate, hashTerm, HASH_SALT, machineTerms, normalizeTerm, PUBLIC_ACCOUNT, tildeHome, type PrivateSet } from "../security/terms.ts";
@@ -115,7 +116,7 @@ export interface ScanTarget {
 /** Validate inputs without opening a baseline. protectedPaths contains all selectable baseline paths (todo 14). */
 export function prepareScan(options: ScanOptions, protectedPaths: readonly string[] = scanBaselinePaths(options)): ScanTarget {
 	const requested = realpathSync(options.repo);
-	const git = (args: readonly string[]) => execFileSync("git", [...args], { encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] }).trim();
+	const git = (args: readonly string[]) => execFileSync("git", [...args], { encoding: "utf8", stdio: ["pipe", "pipe", "pipe"], windowsHide: true }).trim();
 	const selected = ["-C", requested];
 	const gitDir = realpathSync(git([...selected, "rev-parse", "--absolute-git-dir"]));
 	const commonGitDir = realpathSync(git([...selected, "rev-parse", "--path-format=absolute", "--git-common-dir"]));
@@ -255,7 +256,7 @@ export function hashSyncExclusion(term: string, baseline: ResolvedScanBaseline):
 export function replacePreparedHashFile(temporary: string, destination: string): void {
 	const current = lstatSync(destination, { throwIfNoEntry: false });
 	if (current !== undefined && !current.isFile()) throw new ScanError("hash_sync_file_invalid");
-	renameSync(temporary, destination);
+	replaceFile(temporary, destination);
 }
 
 /** Synchronize only the validated in-memory baseline; never scan, stage or commit. */

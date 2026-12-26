@@ -15,7 +15,10 @@ import { say, type Text } from "../server-text.ts";
  */
 
 export const BUSY_MESSAGE: Text = { en: "Running turns will be cut off", ko: "진행 중인 턴이 끊깁니다" };
-export const CONSENT_ON_MAC_MESSAGE: Text = { en: "You must agree to the new permission notice on the Mac", ko: "맥에서 새 권한 안내에 동의해야 합니다" };
+export const CONSENT_ON_MAC_MESSAGE: Text = { en: "You must agree to the new permission notice on the Mac", ko: "맥에서 새 권한 안내에 동의해야 합니다",
+	windows: { en: "You must agree to the new permission notice on the PC", ko: "PC에서 새 권한 안내에 동의해야 합니다" } };
+export const CONSENT_ONLY_ON_MAC_MESSAGE: Text = { en: "Permission consent is only accepted on the Mac", ko: "권한 동의는 맥에서만 받습니다",
+	windows: { en: "Permission consent is only accepted on the PC", ko: "권한 동의는 PC에서만 받습니다" } };
 export const ROLLBACK_SCHEMA_WARNING: Text = { en: "If you roll back, the old engine may not be able to read the shared folder", ko: "되돌리면 옛 엔진이 공유 폴더를 읽지 못할 수 있습니다" };
 export const UNKNOWN_SCHEMA_LINE: Text = { en: "Cannot tell which shared schema version the new engine upgrades to.", ko: "새 엔진이 공유 스키마를 몇으로 올리는지 알 수 없습니다." };
 export const CHECKOUT_MESSAGE: Text = { en: "This installation (checkout) is deployed from the repository. Updates only work for npm installations", ko: "이 설치(checkout)는 저장소에서 배포합니다. 업데이트는 npm 설치에서만 씁니다" };

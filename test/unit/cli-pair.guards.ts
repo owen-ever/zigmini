@@ -2,6 +2,8 @@ import { deepStrictEqual, ok, rejects, strictEqual } from "node:assert/strict";
 import type * as PairModule from "../../src/cli/pair.ts";
 import qrcode from "../../web/vendor/qrcode.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { borrowed } from "../fixtures/windows-guards.ts";
+import * as windowsPhone from "./windows-phone.guards.ts";
 import { join } from "node:path";
 
 // Mutation guard tests for plan Todo 15 (src/cli/pair.ts: `zigmini pair` and the setup QR step). They take the module as a
@@ -214,6 +216,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const apk = () => json(200, { url: `${URL_LAN}/app/zigmini.apk?t=${TOKEN}`, expiresAt: EXPIRES, versionName: "1.0.0" });
 		deepStrictEqual([await m.pairCommand(deps(apk), true), out.length, err.length], [0, 2, 1]);
 	} },
+	...borrowed(windowsPhone, (pair: Modules) => ({ pair }),
+		"pair asks before it makes the QR code, waits for the answer and the app port, and makes none after a no"),
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [

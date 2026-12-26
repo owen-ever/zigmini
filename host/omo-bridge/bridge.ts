@@ -7,10 +7,16 @@ import { bounded, maintenanceAuth, MaintenanceError } from "../../src/maintenanc
 import { runtimePaths } from "../../src/runtime/paths.ts";
 import { installKind } from "../../src/runtime/install-kind.ts";
 import { loadNotice, startRefusal } from "../../src/consent/consent.ts";
-import { engine, engineSearchPath } from "../../src/engine/index.ts";
+import { engine, engineExecutable, engineSearchPath } from "../../src/engine/index.ts";
 import { DRAIN_REQUEST_VARIABLE, drainRequestFile, requestDrain } from "../../src/engine/drain-request.ts";
 import { dropLeftParks } from "../../src/engine/left-parks.ts";
 import { connectEngineSocket } from "../../src/engine/rpc-socket.ts";
+import { askEngine, bridgeAgentDir, engineCwd, engineProbe, waitForEngine } from "../../src/engine/ready.ts";
+import { gitBashEnv } from "../../src/engine/git-bash.ts";
+import { clearDrainFolders, createDrainFolder, type DrainFolder, removeDrainFolder, WindowsEngineStop } from "../../src/engine/windows-stop.ts";
+import { isWindows } from "../../src/runtime/platform.ts";
+import { shutdownAnswer } from "../../src/runtime/shutdown-request.ts";
+import { childEnv, endTree } from "../../src/runtime/windows-process.ts";
 import { bunInstallDir, guardMode, guardStart } from "../../src/engine/schema-guard.ts";
 import { bridgeMayRun, readRegistry } from "../../src/runtime/slots.ts";
 import { BridgeMaintenance } from "./maintenance.ts";
@@ -50,7 +56,7 @@ if (slotMode) {
 	}
 	if (!process.env.ZGW_OMO_BIN) engineRoot = join(paths.omo, process.env.ZGW_RUNTIME_ENGINE || basename(realpathSync(paths.omoCurrent)));
 }
-const agentDir = process.env.ZGW_OMO_AGENT_DIR ?? join(process.env.HOME ?? ".", ".omo", "agent");
+const agentDir = bridgeAgentDir(process.env);
 // Bug 73: a shared store newer than the pinned engine keeps the bridge down (exit 0: launchd does not restart it). Bug 724: so
 // does a pinned engine whose support cannot be read; with ZGW_OMO_BIN the pin is not the engine that runs, so that is only logged.
 const schemaGuard = guardStart({ agentDir, run: paths.run, mode: guardMode(process.env),
@@ -82,6 +88,8 @@ if (!existsSync(tokenFile)) writeFileSync(tokenFile, randomBytes(32).toString("h
 const token = readFileSync(tokenFile, "utf8").trim();
 // Bug 451: the engine and everything it starts write Bun's compile cache here (src/runtime/compile-cache.ts).
 const compileCache = compileCacheDir(home);
+// Improvement 700: on Windows the engine gets the Git Bash this bridge found (src/engine/git-bash.ts); a Mac gets nothing here.
+const gitBash = gitBashEnv(process.env, existsSync, logBridgeError);
 
 // The gateway runs its own pinned omo (installed by ./check-omo.sh --accept into <home>/omo/<version>, with
 // <home>/omo/current pointing at the verified one), so a global `omo update` cannot change it underneath.
@@ -94,6 +102,8 @@ let nativeBinary = "";
 let maintenance: BridgeMaintenance | undefined;
 // Set by /internal/generation drain or terminate: the OMO child is not restarted after it exits.
 let draining = false;
+// Improvement 700: drains and ends the running engine on Windows; a Mac signals it (src/engine/ready.ts askEngine).
+let windowsStop: WindowsEngineStop | null = null;
 
 function logBridgeError(message: string): void {
 	console.error(`${new Date().toISOString()} ${message}`);
@@ -104,24 +114,27 @@ function logBridgeError(message: string): void {
  * (improvement 398: the engine's memory store is not checked) and this gateway's web port (bug 499: a scan from a task
  * host, which gets the guard entries but not ZGW_PORT, asks this gateway for the baseline revision).
  */
-function engineEnv(omoPath: string | undefined): Record<string, string | undefined> {
-	const env = { ...process.env, PATH: omoPath, NODE_COMPILE_CACHE: compileCache, ZGW_KEEPER_DIR: keeperDir(paths.run),
+function engineEnv(omoPath: string | undefined, drainEnv: Readonly<Record<string, string>>): Record<string, string | undefined> {
+	// childEnv: on Windows the inherited Path must not reach the engine beside this PATH. `gitBash` is empty on a Mac; `drainEnv` tells
+	// this one engine where its drain request will be.
+	const env = childEnv(process.env, { PATH: omoPath, NODE_COMPILE_CACHE: compileCache, ZGW_KEEPER_DIR: keeperDir(paths.run),
 		// The engine's reminder about slow commands names `zigmini heavy` while the slots are on; Windows has no slots.
-		ZGW_HEAVY_SLOTS_DIR: process.platform === "win32" ? undefined : heavySlotsDir(process.env), ...engine.env(agentDir), ...THINKING_SCOPE_ENV,
+		ZGW_HEAVY_SLOTS_DIR: isWindows() ? undefined : heavySlotsDir(process.env), ...gitBash, ...drainEnv, ...engine.env(agentDir), ...THINKING_SCOPE_ENV,
 		// The engine gives up an extension's tool_result handler after two minutes (omo#14354), also one that waits for a person: the
 		// answer to the card of a refused commit (git-guard.ts) came to nothing after that. 0 waits as before; a Stop ends the wait.
-		SENPI_TOOL_RESULT_HANDLER_TIMEOUT_MS: "0" };
-	return { ...env, ...guardEnv(env, gitGuard.hooks, gitGuard.state, join(import.meta.dir, "..", ".."), engineMemoryRoot(env), paths.ports.web) };
+		SENPI_TOOL_RESULT_HANDLER_TIMEOUT_MS: "0" });
+	return childEnv(env, guardEnv(env, gitGuard.hooks, gitGuard.state, join(import.meta.dir, "..", ".."), engineMemoryRoot(env), paths.ports.web));
 }
 
 function spawnOmo(): Subprocess {
-	const omoBin = engineRoot ? join(engineRoot, "node_modules", ".bin", "omo") : engine.binPath(home);
+	const omoBin = engineRoot ? engineExecutable(engineRoot) : engine.binPath(home);
 	const omoPath = engineSearchPath(omoBin, process.env.PATH, join(import.meta.dir, "..", "..", "bin"));
 	nativeGeneration = randomUUID();
 	nativeBinary = omoBin === "omo" ? omoBin : realpathSync(omoBin);
 	console.log(`omo bridge: using ${omoBin}`);
 	if (existsSync(socketPath)) rmSync(socketPath);
 	rmSync(drainRequest, { force: true });
+	const drainFolder = isWindows() ? createDrainFolder(paths.run, paths.slot, nativeGeneration) : null;
 	const child = Bun.spawn(engine.launchCommand({
 		home, socket: socketPath, sessionDir,
 		// Improvement 474: the agent authority guard comes first, so a call it refuses reaches no other extension's tool_call hook.
@@ -130,13 +143,21 @@ function spawnOmo(): Subprocess {
 			join(import.meta.dir, "provider-retry.ts"), join(import.meta.dir, "command-keeper-client.ts")],
 		...(engineRoot ? { engineRoot } : {}),
 	}), {
-		cwd: process.env.HOME ?? home,
-		env: { ...engineEnv(omoPath), [DRAIN_REQUEST_VARIABLE]: drainRequest },
+		cwd: engineCwd(process.env, home),
+		env: engineEnv(omoPath, drainFolder?.env ?? { [DRAIN_REQUEST_VARIABLE]: drainRequest }),
 		stdout: "inherit",
 		stderr: "inherit",
+		windowsHide: true,
+	});
+	const binary = nativeBinary;
+	windowsStop = drainFolder === null ? null : new WindowsEngineStop(child, {
+		connect: () => connectEngineSocket({ socketPath, binary, agentDir }),
+		request: async () => requestDrain(drainFolder.request),
+		endTree, sleep: Bun.sleep, log: logBridgeError,
 	});
 	const startedAt = Date.now();
 	void child.exited.then(async (code) => {
+		if (drainFolder !== null) removeDrainFolder(drainFolder.dir, logBridgeError);
 		if (draining) logBridgeError(`omo rpc host exited with ${code} after a generation drain; not restarting`);
 		if (shuttingDown || maintenance?.held || draining) return;
 		if (Date.now() - startedAt > 60_000) restartDelayMs = 1000;
@@ -148,13 +169,11 @@ function spawnOmo(): Subprocess {
 	return child;
 }
 
+// A Mac waits for the socket file; Windows has none and waits for a connection that succeeds (src/engine/ready.ts).
+const socketProbe = engineProbe(socketPath, () => connectEngineSocket({ socketPath, binary: nativeBinary, agentDir }));
+
 async function waitForSocket(child: Subprocess): Promise<void> {
-	for (let i = 0; i < 600; i++) {
-		if (existsSync(socketPath)) return;
-		if (child.exitCode !== null) throw new Error(`omo rpc host exited with ${child.exitCode}`);
-		await Bun.sleep(100);
-	}
-	throw new Error("omo rpc socket did not appear within 60s");
+	await waitForEngine(child, socketProbe);
 }
 
 async function pruneCompileCacheLogged(): Promise<void> {
@@ -168,6 +187,7 @@ async function pruneCompileCacheLogged(): Promise<void> {
 
 let omo = spawnOmo();
 await waitForSocket(omo);
+if (isWindows()) clearDrainFolders(paths.run, paths.slot, nativeGeneration, logBridgeError);
 void pruneCompileCacheLogged();
 setInterval(() => void pruneCompileCacheLogged(), COMPILE_CACHE_PRUNE_EVERY_MS).unref();
 
@@ -498,13 +518,21 @@ const server = Bun.serve<Link>({
 			if (denied) return denied;
 			if (req.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
 			const body: unknown = await req.json().catch(() => null);
+			const ending = shutdownAnswer(body, () => shutdown(0));
+			if (ending !== null) return ending;
 			const action = record(body) ? body.action : undefined;
 			if (action === "drain" || action === "terminate") {
-				if (action === "drain") requestDrain(drainRequest);
+				// A Mac engine drains on the signal only when this request backs it.
+				if (action === "drain" && !isWindows()) requestDrain(drainRequest);
+				// src/engine/ready.ts askEngine: the signal (Mac) or the engine's drain request (Windows); a failed Windows drain leaves the bridge as it was.
+				// Marked before the engine is asked, so its exit never looks like a crash, not even when the signal finds it gone.
+				const marked = draining;
 				draining = true;
-				// SIGUSR1 is the native handoff drain, backed by the request above: the host parks each session at its own safe point and exits when empty.
-				// process.kill, not Subprocess.kill: Bun 1.4.2 maps the name "SIGUSR1" to 10 on macOS, which is SIGBUS there.
-				if (omo.exitCode === null) process.kill(omo.pid, action === "drain" ? "SIGUSR1" : "SIGTERM");
+				const refusal = await askEngine(action, omo, windowsStop);
+				if (refusal !== null) {
+					draining = marked;
+					return Response.json({ error: "generation_drain_failed", message: refusal }, { status: 500 });
+				}
 			} else if (action !== "status") return Response.json({ error: "unknown_action" }, { status: 400 });
 			return Response.json(generationStatus());
 		}
@@ -741,14 +769,27 @@ function generationStatus(): Record<string, unknown> {
 
 console.log(`omo bridge: ws://127.0.0.1:${port} -> ${socketPath} (slot ${paths.slot}, agent dir ${agentDir})`);
 
+const ENGINE_END_MS = 10_000;
+
 function shutdown(code: number): void {
+	if (isWindows() && shuttingDown) return;
 	shuttingDown = true;
 	for (const link of links) {
 		link.upstream?.end();
 		link.upstream = null;
 	}
 	server.stop(true);
+	if (isWindows()) {
+		// A kill ends only the engine itself there. taskkill ends its whole tree, as a process of its own, so this one waits for it.
+		if (omo.exitCode === null) endTree(omo.pid);
+		void Promise.race([omo.exited, Bun.sleep(ENGINE_END_MS)]).then(() => finishShutdown(code));
+		return;
+	}
 	omo.kill();
+	finishShutdown(code);
+}
+
+function finishShutdown(code: number): void {
 	if (existsSync(pidFile) && readFileSync(pidFile, "utf8").trim() === String(process.pid)) rmSync(pidFile);
 	process.exit(code);
 }

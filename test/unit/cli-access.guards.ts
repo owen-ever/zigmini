@@ -8,6 +8,8 @@ import type * as SetupModule from "../../src/cli/setup.ts";
 import { appIdentity } from "../../src/app-tls.ts";
 import type { Network } from "../../src/enroll.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { borrowed } from "../fixtures/windows-guards.ts";
+import * as windowsPhone from "./windows-phone.guards.ts";
 import { BASE, treeHashes, withSandbox } from "./cli-setup.guards.ts";
 import { message } from "../../src/cli/messages.ts";
 import * as server from "../../src/cli/onboarding-server.ts";
@@ -382,6 +384,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(setup.parseSetupArgs(["--access", "domain", "--domain", "https://localhost:18546"]),
 			{ nonInteractive: false, acceptLicense: false, engineOnly: false, access: "domain", domain: "https://localhost:18546" });
 	} },
+	...borrowed(windowsPhone, ({ access, setup }: Modules) => ({ access, setup }),
+		"setup asks for a new --access choice once the services run, does not wait for the answer, and asks nothing while the firewall is off",
+		"while the firewall is off the web asks nobody, and a choice turns the app port on as on a Mac",
+		"the web answers while the approval window is open, says what the answer led to, and asks again only on request",
+		"a change of the method opens the port of the new one only after the firewall lets it through",
+		"a network that Windows treats as public is named, and the app port still opens",
+		"the texts that name the Mac have a Windows wording there, and a Mac keeps its own"),
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [

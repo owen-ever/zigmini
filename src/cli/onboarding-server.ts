@@ -54,6 +54,8 @@ export interface OnboardingSpec {
 	readonly install: (request: InstallRequest) => Promise<string>;
 	readonly finish: (lang: Language) => Promise<number>;
 	readonly webUrl: string;
+	/** Improvement 700: the last step names Windows' own start at sign-in instead of launchd. */
+	readonly windows?: boolean;
 	readonly randomToken: () => string;
 	readonly lock: { readonly dir: string; readonly pid: number; readonly alive: (pid: number) => boolean };
 }
@@ -179,6 +181,7 @@ export function startOnboarding(spec: OnboardingSpec): Onboarding | { readonly b
 		step: step(), lang, phase, error, installing: installing !== null,
 		consent: spec.consent === null ? null : { version: spec.consent.notice().version, text: localize(spec.consent.notice().text, lang), word: CONSENT_WORD },
 		license: spec.licenseNeeded ? { summary: spec.licenseSummary(lang) } : null,
+		...(spec.windows ? { windows: true } : {}),
 	});
 
 	let port = 0;

@@ -1,11 +1,14 @@
 // The web UI language (English or Korean). Each area keeps its strings in web/i18n/<area>.js
 // (`export default { en: {...}, ko: {...} }`) and registers them here with registerStrings, so this file never lists them.
+// Improvement 700: a text that names the Mac has its Windows wording right under it, as "<key>@windows". t() takes that one once
+// the gateway said it runs on Windows, so no caller asks which computer it is.
 
 export const UI_LANGUAGES = ["en", "ko"];
 
 const strings = { en: {}, ko: {} };
 const listeners = new Set();
 let current = "en";
+let windows = false;
 
 export function isUiLanguage(value) {
 	return UI_LANGUAGES.includes(value);
@@ -19,6 +22,17 @@ export function getLanguage() {
 	return current;
 }
 
+/** Whether the gateway runs on a Windows PC, as its language answer says (the browser may be on another device). True when that changed; setLanguage redraws. */
+export function setWindows(on) {
+	const changed = windows !== on;
+	windows = on;
+	return changed;
+}
+
+export function onWindows() {
+	return windows;
+}
+
 /** The Korean subject form of [name]: 이 after a final consonant, 가 otherwise (and for any other script); bare in English. */
 export function subjectName(name, lang = getLanguage()) {
 	if (lang !== "ko") return name;
@@ -28,7 +42,7 @@ export function subjectName(name, lang = getLanguage()) {
 }
 
 export function t(key, params = {}) {
-	const text = strings[current][key] ?? strings.en[key] ?? key;
+	const text = (windows && strings[current][`${key}@windows`]) || (strings[current][key] ?? strings.en[key] ?? key);
 	return text.replace(/\{(\w+)\}/g, (placeholder, name) => Object.hasOwn(params, name) ? String(params[name]) : placeholder);
 }
 

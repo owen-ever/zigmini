@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { platformPath } from "./runtime/platform.ts";
 import { localRequest } from "./local-request.ts";
 
 export type MaintenancePhase = "checking" | "held" | "mutating" | "released";
@@ -144,6 +145,7 @@ export async function nativeMaintenanceBlocker(
 	rpc: Rpc,
 	owners: ReadonlyMap<string, string>,
 	signal: AbortSignal,
+	platform: string = process.platform,
 ): Promise<string | null> {
 	const call = (type: string, params?: Record<string, unknown>) => bounded(rpc(type, params), signal);
 	const protocol = await call("get_protocol_info");
@@ -166,7 +168,8 @@ export async function nativeMaintenanceBlocker(
 			typeof row.durableSessionId !== "string" ||
 			!row.durableSessionId ||
 			typeof row.sessionPath !== "string" ||
-			!row.sessionPath.startsWith("/") ||
+			// Improvement 700: a Windows session path starts with a drive (C:\...), not with "/".
+			!platformPath(platform).isAbsolute(row.sessionPath) ||
 			(row.kind !== "interactive" && row.kind !== "worker") ||
 			!Number.isSafeInteger(row.attachments) ||
 			Number(row.attachments) < 0 ||

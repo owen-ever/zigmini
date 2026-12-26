@@ -34,11 +34,20 @@ const REFUSALS: Readonly<Record<string, Text>> = {
 	device_code_unsupported: {
 		en: "This sign-in needs a device code, which only the terminal on the Mac can finish for now. The gateway web page on the Mac shows how, under Settings > Model accounts.",
 		ko: "이 로그인은 기기 코드가 필요해서 지금은 맥의 터미널에서만 끝낼 수 있습니다. 방법은 맥의 게이트웨이 웹 화면에서 설정 > 모델 계정에 나옵니다.",
+		windows: {
+			en: "This sign-in needs a device code, which only the terminal on the PC can finish for now. The gateway web page on the PC shows how, under Settings > Model accounts.",
+			ko: "이 로그인은 기기 코드가 필요해서 지금은 PC의 터미널에서만 끝낼 수 있습니다. 방법은 PC의 게이트웨이 웹 화면에서 설정 > 모델 계정에 나옵니다.",
+		},
 	},
-	mac_only_method: { en: "This sign-in method needs the gateway web page on the Mac", ko: "이 로그인 방식은 맥의 게이트웨이 웹 화면에서만 됩니다" },
+	mac_only_method: { en: "This sign-in method needs the gateway web page on the Mac", ko: "이 로그인 방식은 맥의 게이트웨이 웹 화면에서만 됩니다",
+		windows: { en: "This sign-in method needs the gateway web page on the PC", ko: "이 로그인 방식은 PC의 게이트웨이 웹 화면에서만 됩니다" } },
 	key_needs_secure_link: {
 		en: "API keys are accepted from a phone over Tailscale or your own domain. With Home Wi-Fi only, enter the key on the Mac.",
 		ko: "API 키는 폰이 Tailscale이나 자기 도메인으로 연결했을 때만 받습니다. 집 Wi-Fi만을 쓰면 맥에서 입력하세요.",
+		windows: {
+			en: "API keys are accepted from a phone over Tailscale or your own domain. With Home Wi-Fi only, enter the key on the PC.",
+			ko: "API 키는 폰이 Tailscale이나 자기 도메인으로 연결했을 때만 받습니다. 집 Wi-Fi만을 쓰면 PC에서 입력하세요.",
+		},
 	},
 };
 

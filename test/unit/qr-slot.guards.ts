@@ -139,6 +139,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "a failed request shows its reason and no QR code, and the next press can work", run: async (m) => {
 		const cases: [() => Res | Promise<Res>, string][] = [
 			[() => { throw new Error("offline"); }, "network"], [() => json(503, { error: "access_url_unknown" }), "access_url_unknown"], [() => json(503, "no object"), "http_503"],
+			[() => json(503, { error: "access_url_unknown", windows: true }), "access_url_unknown"],
 			[() => json(500, { error: 7 }), "http_500"], [() => json(500, null), "http_500"], [() => json(201, { text: "x", expiresAt: T0 + 1000 }), "http_201"],
 			[() => json(200, { error: "odd" }), "odd"], [() => ({ status: 200, json: async () => { throw new Error("bad"); } }), "http_200"],
 		];

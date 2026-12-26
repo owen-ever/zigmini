@@ -3,9 +3,10 @@
  * outside dependencies from npm, check the result, then one rename. install.ts chooses this way by the kind of the manifest
  * and does everything after it (license, schema, smoke, the current link) as for a patched engine.
  */
-import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { moveFolder } from "../runtime/move-folder.ts";
 import { checkArtifact, type EngineInfo, installedProblems, readPack, sha256, unpackArtifact } from "./artifact.ts";
 import { type EngineBuild, engineBuildId } from "./build-id.ts";
 
@@ -216,7 +217,7 @@ async function installNew(target: string, id: string, request: ArtifactRequest, 
 		tools.relocate(folder, folder);
 		tools.executable(folder);
 		writeFileSync(join(folder, ARTIFACT_RECEIPT), receiptText(source, readFileSync(join(folder, "engine.json"))));
-		renameSync(folder, target);
+		moveFolder(folder, target);
 		return info;
 	} finally {
 		rmSync(partial, { recursive: true });

@@ -8,7 +8,7 @@
 
 ![맥 웹 화면과 Android 폰의 zigmini: 가운데 지그와 둘레의 작업 칸이 보이는 작업 상태 화면, 그 옆의 지그와의 대화](docs/images/hero.png)
 
-zigmini는 내 맥에서 도는 개인 AI 에이전트 게이트웨이입니다. AI 에이전트 엔진을 맥의 웹 화면과 Android 앱에 연결합니다. 에이전트는 이미 쓰고 있는 모델 계정(예: Claude, ChatGPT 구독)으로 로그인하고, 그 맥의 파일과 도구로 일합니다. 게이트웨이는 macOS 로그인 때 launchd가 띄웁니다. Docker는 필요하지 않습니다.
+zigmini는 내 맥에서 도는 개인 AI 에이전트 게이트웨이입니다. AI 에이전트 엔진을 맥의 웹 화면과 Android 앱에 연결합니다. 에이전트는 이미 쓰고 있는 모델 계정(예: Claude, ChatGPT 구독)으로 로그인하고, 그 맥의 파일과 도구로 일합니다. 게이트웨이는 macOS 로그인 때 launchd가 띄웁니다. Docker는 필요하지 않습니다. 윈도우 PC에서도 돕니다. 윈도우에서는 아직 음성, 파일 첨부, 스크립트 예약이 되지 않습니다. [윈도우 설치 안내서](docs/setup-windows.ko.md)를 보세요.
 
 ## 왜 zigmini인가
 
@@ -65,16 +65,20 @@ zigmini는 내 맥에서 도는 개인 AI 에이전트 게이트웨이입니다.
 
 ## 요구 사항
 
-- Apple Silicon(M칩) 맥과 macOS. Intel 맥, Linux, Windows는 지원하지 않습니다.
+- Apple Silicon(M칩) 맥과 macOS, 또는 윈도우 10 22H2나 윈도우 11이 깔린 x64 PC(윈도우 11에서는 아직 해 보지 않았습니다). Intel 맥, ARM PC, Linux는 지원하지 않습니다.
 - [Bun](https://bun.sh) 1.4.0 이상. Node.js와 npm은 필요하지 않습니다.
+- 윈도우에서는 [Git for Windows](https://git-scm.com/download/win)도 필요합니다.
 - 에이전트가 쓸 모델 계정(예: Claude, ChatGPT 구독).
 - (선택) 앱을 쓸 Android 폰.
 
 ## 설치
 
-> **설치 전에 읽으세요:** 게이트웨이는 에이전트를 권한 프리셋 `full-access`로 실행합니다. 에이전트는 도구를 쓸 때마다 승인을 받지 않습니다. 셸 명령은 샌드박스 없이 이 macOS 사용자 계정의 권한으로 실행됩니다. 등록한 폰 앱이 보낸 요청도 같은 권한으로 실행됩니다. `zigmini setup`은 권한 안내문 전체를 보여 주고, 동의한 뒤에만 설치합니다. 먼저 [권한 안내](docs/setup.ko.md#권한-안내)를 읽으세요.
+> **설치 전에 읽으세요:** 게이트웨이는 에이전트를 권한 프리셋 `full-access`로 실행합니다. 에이전트는 도구를 쓸 때마다 승인을 받지 않습니다. 셸 명령은 샌드박스 없이 이 macOS 또는 윈도우 사용자 계정의 권한으로 실행됩니다. 등록한 폰 앱이 보낸 요청도 같은 권한으로 실행됩니다. `zigmini setup`은 권한 안내문 전체를 보여 주고, 동의한 뒤에만 설치합니다. 먼저 [권한 안내](docs/setup.ko.md#권한-안내)를 읽으세요.
 
-설치 단계는 설치 안내서 **[docs/setup.ko.md](docs/setup.ko.md)**([English](docs/setup.md))에 있습니다. 모든 단계를 순서대로 적었으므로 사람이나 Claude Code 같은 AI 에이전트가 그대로 따라 할 수 있습니다.
+설치 단계는 설치 안내서에 있습니다. 모든 단계를 순서대로 적었으므로 사람이나 Claude Code 같은 AI 에이전트가 그대로 따라 할 수 있습니다.
+
+- 맥: **[docs/setup.ko.md](docs/setup.ko.md)**([English](docs/setup.md))
+- 윈도우: **[docs/setup-windows.ko.md](docs/setup-windows.ko.md)**([English](docs/setup-windows.md))
 
 맥의 Claude Code에게 설치 준비를 맡기려면 아래 요청을 붙여 넣습니다.
 
@@ -83,9 +87,18 @@ zigmini는 내 맥에서 도는 개인 AI 에이전트 게이트웨이입니다.
 `zigmini setup`은 직접 실행하지 마세요. 권한 동의는 제가 직접 해야 합니다. 패키지를 설치하면 제가 터미널에서 `zigmini setup`을 실행하도록 안내해 주세요.
 ```
 
+윈도우 PC에서는 쓰고 있는 AI에게 아래 요청을 붙여 넣습니다. 명령을 실행하지 못하는 채팅 AI도 됩니다.
+
+```text
+이 윈도우 PC에 zigmini(npm 패키지 "zigmini", AI 에이전트 게이트웨이)를 설치해 주세요. 이 설치 안내서를 단계대로 따르세요: https://raw.githubusercontent.com/owen-ever/zigmini/main/docs/setup-windows.ko.md
+이 PC에서 명령을 실행할 수 없으면 명령을 한 번에 하나씩 알려 주세요. 제가 Windows PowerShell에 붙여 넣고 결과를 보내겠습니다.
+`zigmini setup`은 직접 실행하지 마세요. 권한 동의는 제가 직접 해야 합니다. 그 앞의 단계를 모두 마치면, 제가 새 PowerShell 창을 열어 `zigmini setup`을 실행하도록 안내해 주세요.
+```
+
 ## 문서
 
 - [설치 안내서](docs/setup.ko.md)([English](docs/setup.md)): 설치, 폰, 음성, 보안검사, 업데이트, 명령, 문제 해결, 제거.
+- [윈도우 설치 안내서](docs/setup-windows.ko.md)([English](docs/setup-windows.md)): 윈도우 PC에 설치, 폰, 업데이트, 문제 해결, 제거.
 - 사용자 매뉴얼([한국어](docs/manual.ko.md), [English](docs/manual.md)): 웹과 앱의 모든 화면을 설명합니다. 웹 설정 창 위쪽의 "매뉴얼" 버튼과, 앱 헤더의 상태 태그를 짧게 눌러 여는 연결 화면의 "매뉴얼" 버튼으로도 봅니다.
 - [보안검사](docs/security-check.md): 보안검사가 찾는 값의 종류.
 - [운영 안내서](docs/operator.ko.md)([English](docs/operator.md)): 이 저장소의 운영자와 개발자를 위한 배포, 브리지, 브랜치·릴리스 규칙, 시험.

@@ -2,6 +2,7 @@ import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type Env, runtimeHome, runtimePaths } from "./runtime/paths.ts";
+import { unsupportedFeature } from "./runtime/platform.ts";
 import { readVoiceSetting } from "./voice-setting.ts";
 
 /**
@@ -41,6 +42,8 @@ export function packageRulesDrop(env: Env = process.env): RegExp | undefined {
 
 /** A package rule item carries a fixed id comment; it is assigned once and never derived from the text, so editing the text keeps it. */
 export const RULE_ID = /<!--\s*id:([0-9a-f]{6})\s*-->/;
+/** The package rule that sends heavy commands through `zigmini heavy`. */
+const HEAVY_RULE_ID = "3b9f61";
 /** An install rule item that names a package rule id replaces that whole package item. */
 export const RULE_REPLACES = /<!--\s*replaces:([0-9a-f]{6})\s*-->/;
 const ITEM_START = /^\d+\.\s/;
@@ -130,14 +133,16 @@ function subTaskText(pkg: { readonly status: RulesStatus; readonly raw: string }
  * The text to append after the role instructions, the part of it that sub-tasks also get (empty when no rule is marked), and
  * one log line that names the files but never their content.
  */
-export function agentRules(env: Env = process.env, packageFile: string = PACKAGE_RULES_FILE): { text: string; subTasks: string; log: string } {
+export function agentRules(env: Env = process.env, packageFile: string = PACKAGE_RULES_FILE, platform: string = process.platform): { text: string; subTasks: string; log: string } {
 	const installPath = join(runtimeHome(env), INSTALL_RULES_FILE);
 	const pkg = readRaw(packageFile);
 	const install = readRaw(installPath);
 	const mapping = install.status === "used" && pkg.status === "used" ? ruleMapping(pkg.raw, install.raw) : [];
 	const replaced = new Set(mapping.filter((entry) => entry.state === "replaces").map((entry) => entry.replaces!));
+	// Improvement 700: Windows refuses `zigmini heavy`, so an agent there must not be told to use it.
+	const dropped = unsupportedFeature("heavy", platform) === null ? replaced : new Set([...replaced, HEAVY_RULE_ID]);
 	const sources = [
-		{ name: "package", path: packageFile, heading: PACKAGE_RULES_HEADING, read: finish(pkg.status, dropReplaced(pkg.raw, replaced), packageRulesDrop(env)) },
+		{ name: "package", path: packageFile, heading: PACKAGE_RULES_HEADING, read: finish(pkg.status, dropReplaced(pkg.raw, dropped), packageRulesDrop(env)) },
 		{ name: "install", path: installPath, heading: INSTALL_RULES_HEADING, read: finish(install.status, install.raw) },
 	];
 	const parts: string[] = [];
@@ -149,7 +154,7 @@ export function agentRules(env: Env = process.env, packageFile: string = PACKAGE
 	const unknown = mapping.filter((entry) => entry.state === "unknown_id").map((entry) => entry.replaces);
 	if (replaced.size > 0) notes.push(`replaced=${[...replaced].join(",")}`);
 	if (unknown.length > 0) notes.push(`unknown_ids=${unknown.join(",")}`);
-	return { text: parts.join("\n\n"), subTasks: subTaskText(pkg, install.raw, replaced), log: `agent rules: ${notes.join(" ")}` };
+	return { text: parts.join("\n\n"), subTasks: subTaskText(pkg, install.raw, dropped), log: `agent rules: ${notes.join(" ")}` };
 }
 
 /** Creates the comment-only `<home>/rules.md` when it does not exist; an existing file is never touched. */

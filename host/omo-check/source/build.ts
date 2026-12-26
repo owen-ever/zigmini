@@ -142,7 +142,7 @@ export async function withBuildFolder<T>(run: (folder: string) => Promise<T>, fo
 
 /** `root` and everything below it, also children that lead a process group of their own (senpi's build makes such children). */
 function family(root: number): number[] {
-	const rows = Bun.spawnSync(["/bin/ps", "-axo", "pid=,ppid="]).stdout.toString().trim().split("\n").map((row) => row.trim().split(/\s+/).map(Number));
+	const rows = Bun.spawnSync(["/bin/ps", "-axo", "pid=,ppid="], { windowsHide: true }).stdout.toString().trim().split("\n").map((row) => row.trim().split(/\s+/).map(Number));
 	const found = [root];
 	for (const pid of found) for (const [child, parent] of rows) if (parent === pid) found.push(child!);
 	return found;
@@ -159,7 +159,7 @@ export class Steps {
 		const log = join(this.logs, `${String(++this.count).padStart(2, "0")}-${name}`);
 		console.log(`ENGINE_BUILD_STEP ${name}`);
 		// Files, not pipes: a pipe would stay open as long as any grandchild holds it.
-		const child = Bun.spawn([...command], { cwd, env: { ...this.env }, stdin: "ignore", stdout: Bun.file(`${log}.out`), stderr: Bun.file(`${log}.err`), detached: true });
+		const child = Bun.spawn([...command], { cwd, env: { ...this.env }, stdin: "ignore", stdout: Bun.file(`${log}.out`), stderr: Bun.file(`${log}.err`), detached: true, windowsHide: true });
 		let ended: string | null = null;
 		const stop = (reason: string) => {
 			ended ??= reason;

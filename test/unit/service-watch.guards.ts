@@ -7,6 +7,8 @@ import type * as WatchModule from "../../src/cli/service-watch.ts";
 import type * as UpdateCliModule from "../../src/update/cli.ts";
 import type * as HandoffModule from "../../src/update/handoff-system.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { borrowed } from "../fixtures/windows-guards.ts";
+import * as windowsServices from "./windows-services.guards.ts";
 import { BRIDGE_PLIST, context, EXPECTED_GATEWAY_PLIST, type FakeOptions, fakeSystem, GATEWAY_PLIST, LAUNCH_AGENTS, legacyPlist, PKG, QA_ENV } from "./cli-launchd.guards.ts";
 
 // Mutation guard tests for the service watch: a gateway or bridge whose launchd registration is gone, or points at the
@@ -321,6 +323,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual([watch.takeWatchNotice(none.deps, "/z/run", true), none.writes], [null, []]);
 		}
 	} },
+	...borrowed(windowsServices, ({ launchd }: Modules) => ({ launchd }),
+		"the-jobs-run-once-beside-the-services-and-never-bring-a-supervisor-up"),
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [

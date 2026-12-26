@@ -4,6 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as RulesModule from "../../src/agent-rules.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { borrowed } from "../fixtures/windows-guards.ts";
+import * as ruleIds from "./agent-rules-ids.guards.ts";
 
 // Mutation guard tests for improvement 117 (agent rules files). They take the module as a parameter so the mutation run
 // can execute them against a mutated copy of src/. node:assert is used so a killed mutant does not fail the test.
@@ -90,6 +92,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(readFileSync(install, "utf8"), "mine\n");
 		ok(existsSync(install));
 	}) },
+	...borrowed(ruleIds, (rules: Modules) => ({ rules }), "the-heavy-command-rule-is-left-out-on-windows-for-sub-tasks-too-and-nothing-else"),
 ];
 
 /** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */

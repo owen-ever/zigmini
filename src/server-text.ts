@@ -1,4 +1,5 @@
 import type { Language } from "./cli/messages.ts";
+import { isWindows } from "./runtime/platform.ts";
 import { DEFAULT_UI_LANGUAGE } from "./ui-language.ts";
 
 /**
@@ -10,13 +11,20 @@ import { DEFAULT_UI_LANGUAGE } from "./ui-language.ts";
  */
 
 export type { Language };
-export type Text = Readonly<Record<Language, string>>;
+/** `windows`: the wording of a gateway on a Windows PC, for a text that names the Mac (improvement 700). */
+export type Text = Readonly<Record<Language, string>> & { readonly windows?: Readonly<Record<Language, string>> };
 
 let source: () => Language = () => DEFAULT_UI_LANGUAGE;
+let platform: string = process.platform;
 
 /** main.ts: read the saved UI language each time text is made. Tests set a fixed language and restore it after. */
 export function setServerLanguage(next: () => Language): void {
 	source = next;
+}
+
+/** Tests on a Mac drive the Windows wording with it, and restore the platform after. */
+export function setServerPlatform(next: string): void {
+	platform = next;
 }
 
 export function serverLanguage(): Language {
@@ -25,7 +33,8 @@ export function serverLanguage(): Language {
 
 /** The text in `lang`, with each `{name}` replaced by `values[name]`; an unknown placeholder stays as written. */
 export function textIn(lang: Language, text: Text, values: Readonly<Record<string, string | number>> = {}): string {
-	return text[lang].replace(/\{(\w+)\}/g, (placeholder, name: string) => Object.hasOwn(values, name) ? String(values[name]) : placeholder);
+	const wording = (isWindows(platform) && text.windows) || text;
+	return wording[lang].replace(/\{(\w+)\}/g, (placeholder, name: string) => Object.hasOwn(values, name) ? String(values[name]) : placeholder);
 }
 
 export function say(text: Text, values: Readonly<Record<string, string | number>> = {}): string {

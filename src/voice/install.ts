@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { SYSTEM_PATH } from "../cli/launchd.ts";
 import { type Envelope, PROTOCOL_VERSION } from "../protocol.ts";
 import { say, type Text } from "../server-text.ts";
+import { unsupportedFeature } from "../runtime/platform.ts";
 
 /**
  * Voice on demand for an npm install (plan Todo 26). The package carries only the two Python server sources; uv, the
@@ -278,7 +279,10 @@ async function registerAgents(deps: InstallDeps): Promise<void> {
  * install restarts at the step that failed, and a finished step whose files are gone runs again (bug 679). installed.json
  * is written only after the last step.
  */
-export async function installVoice(ctx: InstallContext, deps: InstallDeps): Promise<void> {
+export async function installVoice(ctx: InstallContext, deps: InstallDeps, platform: string = process.platform): Promise<void> {
+	// Improvement 700: the voice servers are MLX (Apple silicon) and run as launchd agents; refused before any download.
+	const unsupported = unsupportedFeature("voice", platform);
+	if (unsupported !== null) throw new VoiceInstallError("unsupported_platform", say(unsupported));
 	const { layout } = ctx;
 	const total = INSTALL_STEPS.length;
 	const done = readDoneSteps(layout.state);
@@ -340,13 +344,13 @@ export function systemInstallDeps(log: string, rest: Pick<InstallDeps, "progress
 			return new Uint8Array(await response.arrayBuffer());
 		},
 		extract: async (archive, dest) => {
-			const code = await Bun.spawn(["/usr/bin/tar", "-xzf", archive, "-C", dest], { stdout: "ignore", stderr: "ignore" }).exited;
+			const code = await Bun.spawn(["/usr/bin/tar", "-xzf", archive, "-C", dest], { stdout: "ignore", stderr: "ignore", windowsHide: true }).exited;
 			if (code !== 0) throw new VoiceInstallError("uv_archive_invalid", say(UNPACK_FAILED, { code }));
 		},
 		run: async (args, env, onLine) => {
 			mkdirSync(dirname(log), { recursive: true });
 			appendFileSync(log, `$ ${args.join(" ")}\n`);
-			const child = Bun.spawn([...args], { env: { HOME: process.env.HOME ?? "", ...env }, stdout: "pipe", stderr: "pipe" });
+			const child = Bun.spawn([...args], { env: { HOME: process.env.HOME ?? "", ...env }, stdout: "pipe", stderr: "pipe", windowsHide: true });
 			await Promise.all([readLines(child.stdout, onLine, log), readLines(child.stderr, () => {}, log)]);
 			return await child.exited;
 		},

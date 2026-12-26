@@ -1,0 +1,52 @@
+[14:22:04 KST]
+com.zigmini.bridge
+com.zigmini.gateway
+---
+---
+zgw.native_lifecycle {"v":1,"gatewayId":"<id>","pid":7657,"connectionGeneration":9,"seq":18,"at":1798003251669,"event":"disconnected","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+zgw.native_lifecycle {"v":1,"gatewayId":"<id>","pid":7657,"connectionGeneration":10,"seq":19,"at":1798003281671,"event":"connecting","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+zgw.native_lifecycle {"v":1,"gatewayId":"<id>","pid":7657,"connectionGeneration":10,"seq":20,"at":1798003281673,"event":"disconnected","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+zgw.native_lifecycle {"v":1,"gatewayId":"<id>","pid":7657,"connectionGeneration":11,"seq":21,"at":1798003311674,"event":"connecting","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+zgw.native_lifecycle {"v":1,"gatewayId":"<id>","pid":7657,"connectionGeneration":11,"seq":22,"at":1798003311676,"event":"disconnected","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+      at ~/Developer/zigmini-gateway-wt/windows-435c5826/host/omo-bridge/bridge.ts:157:11
+
+Bun v1.4.2 (macOS arm64)
+
+8930
+
+[14:22:17 KST]
+== com.zigmini.gateway
+	path = /private<TMPDIR>zgw-win-unsup-c88QPS/Library/LaunchAgents/com.zigmini.gateway.plist
+	state = running
+	program = /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+	arguments = {
+		ZIGMINI_HOME => <TMPDIR>zgw-win-unsup-c88QPS/zigmini
+	runs = 2
+	pid = 7657
+	last exit code = 1
+		state = active
+		state = active
+	arguments = {
+		/opt/homebrew/Cellar/bun/1.4.2/bin/bun
+		~/Developer/zigmini-gateway-wt/windows-435c5826/src/main.ts
+	}
+== com.zigmini.bridge
+	path = /private<TMPDIR>zgw-win-unsup-c88QPS/Library/LaunchAgents/com.zigmini.bridge.plist
+	state = spawn scheduled
+	program = /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+	arguments = {
+		ZIGMINI_HOME => <TMPDIR>zgw-win-unsup-c88QPS/zigmini
+	runs = 25
+	last exit code = 1
+		state = active
+		state = active
+	arguments = {
+		/opt/homebrew/Cellar/bun/1.4.2/bin/bun
+		~/Developer/zigmini-gateway-wt/windows-435c5826/host/omo-bridge/bridge.ts
+	}
+com.zigmini.bridge.plist
+com.zigmini.gateway.plist
+com.zigmini.omo-check.plist
+com.zigmini.updater.plist
+  PID STARTED                      COMMAND
+ 7657 Wed Dec 23 14:18:48 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/Developer/zigmini-gateway-wt/windows-435c5826/src/main.ts

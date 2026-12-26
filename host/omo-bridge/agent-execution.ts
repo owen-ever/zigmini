@@ -167,7 +167,7 @@ export function launchArgs(input: { root: string; shell: Shell; powershellPath?:
 export interface ExecHandle { readonly stdout: ReadableStream<Uint8Array>; readonly stderr: ReadableStream<Uint8Array>; readonly exited: Promise<number>; kill(): void }
 export type Spawn = (argv: readonly string[], options: { cwd: string; env: Record<string, string> }) => ExecHandle;
 const bunSpawn: Spawn = (argv, options) => {
-	const child = Bun.spawn([...argv], { cwd: options.cwd, env: options.env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+	const child = Bun.spawn([...argv], { cwd: options.cwd, env: options.env, stdin: "ignore", stdout: "pipe", stderr: "pipe", windowsHide: true });
 	return { stdout: child.stdout, stderr: child.stderr, exited: child.exited, kill: () => child.kill("SIGKILL") };
 };
 
@@ -557,7 +557,7 @@ export function installCodeExecution(session: object, run: CodeRunner): () => vo
 /** What a candidate's `--version` prints; throws when it does not exit 0 (the engine's execFileSync probe). */
 type VersionProbe = (path: string) => string;
 const versionProbe: VersionProbe = (path) => {
-	const probe = Bun.spawnSync([path, "--version"], { stdin: "ignore", stdout: "pipe", stderr: "ignore", timeout: 5_000 });
+	const probe = Bun.spawnSync([path, "--version"], { stdin: "ignore", stdout: "pipe", stderr: "ignore", timeout: 5_000, windowsHide: true });
 	if (probe.exitCode !== 0) throw new Error(`agent_code_version_probe_failed:${probe.exitCode}`);
 	return probe.stdout.toString();
 };
@@ -676,7 +676,7 @@ export async function runRestrictedCode(input: {
 		const payload = { tool: request.tool, args, project, server: { command: server.command, initialization: codeInitialization(request.kind, server) } };
 		const profile = codeProfile(root, request.entry, server);
 		const processHandle = Bun.spawn([executionHost().sandboxExec, "-p", profile, process.execPath, request.entry, "agent-call"], {
-			cwd: project, env: sandboxEnv(root), stdin: new Blob([JSON.stringify(payload)]), stdout: "pipe", stderr: "pipe",
+			cwd: project, env: sandboxEnv(root), stdin: new Blob([JSON.stringify(payload)]), stdout: "pipe", stderr: "pipe", windowsHide: true,
 		});
 		child = processHandle;
 		request.signal?.addEventListener("abort", abort, { once: true });

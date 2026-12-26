@@ -35,6 +35,11 @@ export function phonePorts(state: { readonly appPort: number; readonly access: S
 	return { plain: !homeWifi || state.platform !== "win32", encrypted: homeWifi || state.encryptedPhone };
 }
 
+/** The numbers of the ports, for the rule of the Windows firewall. */
+export function portNumbers(ports: PhonePorts, appPort: number, tlsPort: number): number[] {
+	return [...(ports.plain ? [appPort] : []), ...(ports.encrypted ? [tlsPort] : [])];
+}
+
 export function encryptedUrl(plainUrl: string, tlsPort: number): string {
 	return `https://${new URL(plainUrl).hostname}:${tlsPort}`;
 }
@@ -51,8 +56,12 @@ export interface PhoneListener {
 	stop(): unknown;
 }
 
+export type PhonePort = keyof PhonePorts;
+
 export interface PhoneListenersDeps {
 	readonly wanted: () => PhonePorts;
+	/** Whether a closed port may open now; without it every one may. On Windows only a look at the firewall allows one (src/cli/firewall.ts). */
+	readonly mayOpen?: (port: PhonePort) => boolean;
 	readonly openPlain: () => PhoneListener;
 	readonly openEncrypted: () => PhoneListener;
 }
@@ -63,16 +72,24 @@ export class PhoneListeners {
 	private encrypted: PhoneListener | null = null;
 	/** Why the wanted encrypted port is closed; the gateway keeps running without it. */
 	problem: unknown = null;
+	/** Wanted ports that stay closed because they may not open. */
+	held: readonly PhonePort[] = [];
 
 	constructor(private readonly deps: PhoneListenersDeps) {}
 
-	/** Brings the listeners to the wanted set. An encrypted port that could not open is tried again at every call. */
-	sync(): void {
+	/**
+	 * Brings the listeners to the wanted set. An encrypted port that could not open is tried again at every call. `mayOpen` decides about
+	 * closed ports only: one that is open stays open, because a proxy on this computer may use it whatever the firewall says.
+	 */
+	sync(mayOpen = this.deps.mayOpen): void {
 		const wanted = this.deps.wanted();
-		if (wanted.plain) this.plain ??= this.deps.openPlain();
-		else this.closePlain();
+		const held = (port: PhonePort) => wanted[port] && this[port] === null && mayOpen?.(port) === false;
+		this.held = (["plain", "encrypted"] as const).filter(held);
+		if (!wanted.plain) this.closePlain();
+		else if (!this.held.includes("plain")) this.plain ??= this.deps.openPlain();
 		this.problem = null;
 		if (!wanted.encrypted) return this.closeEncrypted();
+		if (this.held.includes("encrypted")) return;
 		try {
 			this.encrypted ??= this.deps.openEncrypted();
 		} catch (error) {

@@ -89,7 +89,7 @@ function entryType(path: string): GcEntry | null {
 }
 
 async function output(command: string[], env?: Record<string, string>): Promise<{ code: number; out: string }> {
-	const child = Bun.spawn(command, { stdout: "pipe", stderr: "ignore", env });
+	const child = Bun.spawn(command, { stdout: "pipe", stderr: "ignore", env, windowsHide: true });
 	const out = await new Response(child.stdout).text();
 	return { code: await child.exited, out };
 }

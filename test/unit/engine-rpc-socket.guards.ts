@@ -147,6 +147,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			}
 		},
 	},
+	{
+		// Improvement 700: Windows has no .bin link, so the bridge names the script itself (engineExecutable).
+		name: "windows-the-engine-script-leads-to-the-same-public-module",
+		run: (m) => fixture(AUTHENTICATED, async (options) => {
+			const socket = await m.connectEngineSocket({ ...options, binary: join(dirname(dirname(options.binary)), "omo-ai/bin/omo.js") });
+			try {
+				const [data] = await once(socket, "data", { signal: AbortSignal.timeout(2000) });
+				strictEqual(String(data), "proof:");
+			} finally { socket.destroy(); }
+		}, "bundle"),
+	},
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [

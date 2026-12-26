@@ -1,9 +1,10 @@
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { networkInterfaces, type NetworkInterfaceInfo } from "node:os";
-import { join } from "node:path";
+import { join, win32 } from "node:path";
 import { APP_DEVICE_NAME, hashSecret, identifyCredential, identifyRequestDevice, isAppUserAgent, newDeviceCredentials } from "./devices.ts";
 import type { EnrollRequests } from "./enroll-approval.ts";
+import { isWindows } from "./runtime/platform.ts";
 import type { DeviceRecord, EnrollRefusal, Store } from "./store.ts";
 
 /**
@@ -64,13 +65,35 @@ export interface Network {
 	readonly interfaces: () => NodeJS.Dict<NetworkInterfaceInfo[]>;
 }
 
-/** macOS: the interface of the default route, from `route -n get default`; null when there is no default route. */
-function defaultRouteInterface(): string | null {
-	const out = Bun.spawnSync(["/sbin/route", "-n", "get", "default"], { stdout: "pipe", stderr: "pipe" });
-	return /^\s*interface: (\S+)$/m.exec(out.stdout.toString())?.[1] ?? null;
+/**
+ * The interface of the default route; null when there is none. macOS names it (`route -n get default`). Windows (improvement 700)
+ * prints a table of numbers: destination, mask, gateway, the interface's own address, and the metric with the interface's metric
+ * added. The lowest metric wins. A route without a gateway address ("On-link", in the display language) is a VPN's, and a phone at
+ * home reaches only a private address, so neither a tunnel nor a virtual adapter, which has no default route, is chosen.
+ */
+export function defaultRouteInterface(platform: string = process.platform, route: () => string = () => defaultRoute(platform),
+	interfaces: Network["interfaces"] = networkInterfaces): string | null {
+	if (!isWindows(platform)) return /^\s*interface: (\S+)$/m.exec(route())?.[1] ?? null;
+	const routes = [...route().matchAll(/^[ \t]*0\.0\.0\.0[ \t]+0\.0\.0\.0[ \t]+[\d.]+[ \t]+(\d+\.\d+\.\d+\.\d+)[ \t]+(\d+)\s*$/gm)]
+		.sort((a, b) => Number(a[2]) - Number(b[2]));
+	const adapters = Object.entries(interfaces());
+	for (const [, address] of routes) {
+		const name = adapters.find(([, list]) => list?.some((i) => i.address === address && isPrivateIPv4(i.address)))?.[0];
+		if (name !== undefined) return name;
+	}
+	return null;
 }
 
-export const SYSTEM_NETWORK: Network = { defaultInterface: defaultRouteInterface, interfaces: networkInterfaces };
+/** route.exe and not Get-NetRoute: that one asks WMI, which Windows refuses in an SSH session of a normal account. */
+export function routeCommand(platform: string = process.platform, systemRoot = process.env.SystemRoot ?? "C:\\Windows"): string[] {
+	return isWindows(platform) ? [win32.join(systemRoot, "System32", "route.exe"), "print", "-4"] : ["/sbin/route", "-n", "get", "default"];
+}
+
+function defaultRoute(platform: string): string {
+	return Bun.spawnSync(routeCommand(platform), { stdout: "pipe", stderr: "pipe", windowsHide: true }).stdout.toString();
+}
+
+export const SYSTEM_NETWORK: Network = { defaultInterface: () => defaultRouteInterface(), interfaces: networkInterfaces };
 
 /**
  * The address the QR tells the app to use: `url` in `<home>/access.json` (written by setup), else the private IPv4
@@ -110,13 +133,13 @@ export interface TokenDeps {
 	readonly now: () => number;
 	readonly gatewayId: string;
 	readonly agentName: () => string;
-	readonly access: () => PhoneAccess;
+	readonly access: () => PhoneAccess | Promise<PhoneAccess>;
 }
 
 /** `POST /api/enroll/tokens`, web port only. The response is the only place the token appears. */
 export async function createEnrollToken(req: Request, deps: TokenDeps): Promise<Response> {
 	if (req.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
-	const { url, pin, problem } = deps.access();
+	const { url, pin, problem } = await deps.access();
 	if (problem !== null) return Response.json({ error: "encrypted_port_unavailable", message: problem }, { status: 503 });
 	if (!url) return Response.json({ error: "access_url_unknown" }, { status: 503 });
 	const body = (await req.json().catch(() => null)) as { createdBy?: unknown } | null;

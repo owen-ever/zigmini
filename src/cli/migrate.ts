@@ -1,10 +1,11 @@
-import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { Database } from "bun:sqlite";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { consentState, loadNotice, type PermissionNotice, readConsent } from "../consent/consent.ts";
 import { engineOmo } from "../engine/build-id.ts";
 import { installEngine } from "../engine/install.ts";
+import { readEngineLink, setEngineLink } from "../runtime/engine-link.ts";
 import { type Env, LEGACY_HOME, type RuntimePaths, runtimePaths } from "../runtime/paths.ts";
 import { readVoiceSetting } from "../voice-setting.ts";
 import { voiceLayout } from "../voice/install.ts";
@@ -242,12 +243,9 @@ export function voicePlan(uv: string, from: string, deps: MigrateDeps): VoicePla
 
 /** The engine folder `<from>/omo/current` points to, when it is based on the pinned OMO version. */
 export function reusableEngine(from: string, pinned: string): string | null {
-	let target: string;
-	try {
-		target = basename(readlinkSync(join(from, "omo", "current")));
-	} catch {
-		return null;
-	}
+	const link = readEngineLink(join(from, "omo", "current"));
+	if (link === null) return null;
+	const target = basename(link);
 	const folder = join(from, "omo", target);
 	return existsSync(folder) && engineOmo(folder) === pinned ? target : null;
 }
@@ -295,11 +293,7 @@ export function integrity(file: string): string {
 function linkCurrent(omoDir: string, target: string): void {
 	const current = join(omoDir, "current");
 	if (existsSync(current) && !lstatSync(current).isSymbolicLink()) throw new Error("engine_current_not_symlink");
-	const link = join(omoDir, `.current-${crypto.randomUUID()}`);
-	try {
-		symlinkSync(target, link);
-		renameSync(link, current);
-	} finally { rmSync(link, { force: true }); }
+	setEngineLink(current, target);
 }
 
 function printPlan(options: MigrateOptions, deps: MigrateDeps, updates: Readonly<Record<string, string>>, engineTarget: string | null): void {
@@ -538,7 +532,7 @@ async function runOnce(options: MigrateRunOptions, deps: MigrateRunDeps): Promis
 
 function run(command: readonly string[], cwd?: string): { code: number; stdout: string } {
 	try {
-		const result = Bun.spawnSync([...command], { cwd, stdout: "pipe", stderr: "pipe" });
+		const result = Bun.spawnSync([...command], { cwd, stdout: "pipe", stderr: "pipe", windowsHide: true });
 		return { code: result.exitCode, stdout: result.stdout.toString() };
 	} catch {
 		return { code: 127, stdout: "" };
@@ -546,7 +540,7 @@ function run(command: readonly string[], cwd?: string): { code: number; stdout: 
 }
 
 async function inherit(command: readonly string[], cwd: string): Promise<number> {
-	const child = Bun.spawn([...command], { cwd, stdout: "inherit", stderr: "inherit", stdin: "ignore" });
+	const child = Bun.spawn([...command], { cwd, stdout: "inherit", stderr: "inherit", stdin: "ignore", windowsHide: true });
 	return await child.exited;
 }
 

@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { inflateRawSync } from "node:zlib";
 import { dexStrings } from "./dex-strings.ts";
 import { imageText } from "./image-text.ts";
-import { findPrivate, HASH_SALT, machineTerms, normalizeTerm, PUBLIC_ACCOUNT, candidates, PATTERNS, HOME_PATH, NON_PERSONAL_HOMES } from "./terms.ts";
+import { findPrivate, HASH_SALT, machineTerms, normalizeTerm, PUBLIC_ACCOUNT, candidates, PATTERNS, homePathMatches } from "./terms.ts";
 import type { PrivateHit as TermHit, PrivateSet } from "./terms.ts";
 import { readBaseline, type BaselineAllow, type BaselineSource } from "./baseline.ts";
 import { canonicalSecurityValue } from "../security-allow.ts";
@@ -26,7 +26,7 @@ import ruleConfig from "./secret-scan.rules.json";
 import allowConfig from "./secret-scan.allow.json";
 import { cleanKey, loadCleanRecord, saveCleanRecord, scanFingerprint, type ScanCacheStats } from "./scan-cache.ts";
 export {
-	HASH_SALT, PATTERNS, HOME_PATH, NON_PERSONAL_HOMES, homePaths, tildeHome, normalizeTerm, hashTerm,
+	HASH_SALT, PATTERNS, HOME_PATH, NON_PERSONAL_HOMES, homePathMatches, homePaths, tildeHome, normalizeTerm, hashTerm,
 	candidates, PUBLIC_ACCOUNT, findPrivate, machineTerms,
 } from "./terms.ts";
 export type { PrivateSet } from "./terms.ts";
@@ -174,7 +174,7 @@ function locatedPrivate(text: string, set: PrivateSet, binary: boolean, file?: s
 	for (const { id, regex } of PATTERNS) for (const match of text.matchAll(regex)) {
 		remember(id, match[0], { start: match.index, end: match.index + match[0].length, token: match[0] });
 	}
-	for (const match of text.matchAll(HOME_PATH)) if (!NON_PERSONAL_HOMES.has(match[1] ?? "")) {
+	for (const match of homePathMatches(text)) {
 		remember("user-home-path", match[0], { start: match.index, end: match.index + match[0].length, token: match[0] });
 	}
 	let lineOffset = 0;
@@ -431,7 +431,7 @@ export function scanPrivateFiles(root: string, files: readonly string[], set: Pr
 
 /** Findings in every file git tracks in a checkout (the working copy; deleted files and symbolic links are skipped). */
 export function scanTracked(root: string, set: PrivateSet, pass?: ScanPass): PrivateFinding[] {
-	const files = execFileSync("git", ["-C", root, "ls-files", "-z"], { maxBuffer: GIT_OUTPUT_LIMIT }).toString().split("\0").filter((file) => file !== "");
+	const files = execFileSync("git", ["-C", root, "ls-files", "-z"], { maxBuffer: GIT_OUTPUT_LIMIT, windowsHide: true }).toString().split("\0").filter((file) => file !== "");
 	return scanPrivateFiles(root, files.filter((file) => existsSync(join(root, file)) && !lstatSync(join(root, file)).isSymbolicLink()), set, pass);
 }
 
@@ -440,7 +440,7 @@ export interface BlobEntry { readonly path: string; readonly oid: string }
 const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 
 function gitText(root: string, args: readonly string[], env: NodeJS.ProcessEnv): string {
-	return execFileSync("git", ["-C", root, ...args], { env, maxBuffer: GIT_OUTPUT_LIMIT, stdio: ["pipe", "pipe", "pipe"] }).toString();
+	return execFileSync("git", ["-C", root, ...args], { env, maxBuffer: GIT_OUTPUT_LIMIT, stdio: ["pipe", "pipe", "pipe"], windowsHide: true }).toString();
 }
 
 /** `git diff --raw -z` records of added, changed, renamed or retyped files (rename detection off): the new blob per path. */
@@ -523,7 +523,7 @@ export function scanBlobs(root: string, entries: readonly BlobEntry[], set: Priv
 	progress?.(0, entries.length);
 	const findings: PrivateFinding[] = [];
 	entries.forEach((entry, index) => {
-		const body = execFileSync("git", ["-C", root, "cat-file", "blob", entry.oid], { env, maxBuffer: GIT_OUTPUT_LIMIT });
+		const body = execFileSync("git", ["-C", root, "cat-file", "blob", entry.oid], { env, maxBuffer: GIT_OUTPUT_LIMIT, windowsHide: true });
 		const found = scanBytes(entry.path, body, set);
 		const text = excerpts && found.some((hit) => hit.line !== undefined) ? new TextDecoder().decode(body) : null;
 		findings.push(...(text === null ? found : found.map((hit) => {
@@ -541,7 +541,7 @@ export const SCOPE_REF = /^refs\/(?:heads\/dev|remotes\/origin\/dev|tags\/.+)$/;
 
 /** The exact positive traversal inputs, also available to the security evidence command without reading object contents. */
 export function gitObjectScope(gitDir: string) {
-	const git = (args: string[]) => execFileSync("git", ["--git-dir", gitDir, ...args], { maxBuffer: GIT_OUTPUT_LIMIT }).toString();
+	const git = (args: string[]) => execFileSync("git", ["--git-dir", gitDir, ...args], { maxBuffer: GIT_OUTPUT_LIMIT, windowsHide: true }).toString();
 	const included: { readonly ref: string; readonly oid: string }[] = [];
 	const excluded: { readonly ref: string; readonly oid: string }[] = [];
 	for (const line of git(["for-each-ref", "--sort=refname", "--format=%(objectname) %(refname)"]).split("\n")) {
@@ -576,7 +576,7 @@ function openObjectCache(cache: GitObjectCache, set: PrivateSet) {
 export function scanGitObjects(gitDir: string, set: PrivateSet, exceptions: ReadonlySet<string> = new Set(), batchBytes = GIT_BATCH_BYTES,
 	cache?: GitObjectCache, pass?: ScanPass): PrivateFinding[] {
 	if ([...exceptions].some((oid) => !/^[0-9a-f]{40}$/.test(oid))) throw new RepoScanError("private_scan_exceptions_invalid");
-	const git = (args: string[], input?: string) => execFileSync("git", ["--git-dir", gitDir, ...args], { input, maxBuffer: GIT_OUTPUT_LIMIT });
+	const git = (args: string[], input?: string) => execFileSync("git", ["--git-dir", gitDir, ...args], { input, maxBuffer: GIT_OUTPUT_LIMIT, windowsHide: true });
 	const scope = gitObjectScope(gitDir);
 	const names = new Map<string, string>();
 	for (const line of git(["rev-list", "--objects", "--stdin"], `${scope.roots.join("\n")}\n`).toString().split("\n")) {

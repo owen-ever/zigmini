@@ -10,7 +10,10 @@ import { MUTATION_REGIONS } from "../unit/omo-check-version.guards.ts";
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/omo-check-version.guards.ts"), copy: ["host/omo-check/check.ts"], timeoutMs: 20_000 };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	"host/omo-check/check.ts#boolean-flip#0#const p = Bun.spawnSync(cmd, { cwd, env: Object.fromEntries(merged), stdout: \"pipe\", stderr: \"pipe\", windowsHide: true });":
+		"windowsHide only keeps a console window from showing on Windows; the program that runs, its output and its exit code are the same, and a Mac ignores the option (test/unit/windows-hide.test.ts requires it at every site)",
+};
 
 test("bug 565 guard tests kill a seeded sample of code mutants of the check version lookup", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);

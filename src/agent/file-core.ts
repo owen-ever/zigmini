@@ -9,7 +9,7 @@ export class AgentContentError extends Error {
 }
 
 // Keep descriptor-relative access on macOS and the existing Linux/glibc test entry.
-const native = (() => {
+function openNative() {
 	const common = {
 		openat: { args: ["i32", "buffer", "i32", "i32"], returns: "i32" },
 		mkdirat: { args: ["i32", "buffer", "i32"], returns: "i32" },
@@ -35,20 +35,26 @@ const native = (() => {
 		}
 		default: throw new AgentContentError("unsupported_filesystem_platform", 503);
 	}
-})();
+}
+// Improvement 700: opened at first use, so the gateway, the CLI and the engine extensions that import this file still load on
+// Windows (no such library there); the platform error comes with the first file operation instead.
+let loaded: ReturnType<typeof openNative> | undefined;
+function native(): ReturnType<typeof openNative> {
+	return loaded ??= openNative();
+}
 const DIRECTORY = constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW;
 // sys/file.h on both platforms.
 const LOCK_EX = 2, LOCK_NB = 4;
 
 function errno(): number {
-	const pointer = native.errorLocation();
+	const pointer = native().errorLocation();
 	if (pointer === null) throw new AgentContentError("filesystem_errno_unavailable", 503);
 	return nativeRead.i32(pointer);
 }
 
 /** readdir reports its end and its failure both as null; only errno set to 0 beforehand tells them apart. */
 function clearErrno(): void {
-	const pointer = native.errorLocation();
+	const pointer = native().errorLocation();
 	if (pointer === null) throw new AgentContentError("filesystem_errno_unavailable", 503);
 	new Int32Array(toArrayBuffer(pointer, 0, 4))[0] = 0;
 }
@@ -58,7 +64,7 @@ function clearErrno(): void {
  * explicit close or by the end of the process, so a held lock proves a live holder and a free one proves that no holder is left.
  */
 function lockDescriptor(fd: number): boolean {
-	if (native.flock(fd, LOCK_EX | LOCK_NB) === 0) return true;
+	if (native().flock(fd, LOCK_EX | LOCK_NB) === 0) return true;
 	const code = errno();
 	if (code === os.errno.EWOULDBLOCK) return false;
 	throw new AgentContentError("lock_failed", 503, code);
@@ -70,11 +76,13 @@ function lockDescriptor(fd: number): boolean {
  * `path`: a lock taken on a file that a releasing holder unlinked meanwhile is dropped and taken again.
  */
 export function lockFile(path: string): number | null {
+	// Improvement 700: the platform error first; a Windows path would otherwise fail the "/" rule below as invalid_path.
+	native();
 	if (!path.startsWith("/") || path.includes("\0")) throw new AgentContentError("invalid_path");
 	for (let attempt = 0; attempt < 3; attempt++) {
 		try { closeSync(openSync(path, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW, 0o600)); }
 		catch (error) { if (!(error instanceof Error && "code" in error && error.code === "EEXIST")) throw error; }
-		const fd = native.openat(native.cwd, Buffer.from(`${path}\0`), constants.O_RDWR | constants.O_NOFOLLOW | constants.O_NONBLOCK | native.cloexec, 0);
+		const fd = native().openat(native().cwd, Buffer.from(`${path}\0`), constants.O_RDWR | constants.O_NOFOLLOW | constants.O_NONBLOCK | native().cloexec, 0);
 		if (fd < 0) {
 			const code = errno();
 			if (code === os.errno.ENOENT) continue;
@@ -94,12 +102,13 @@ export function lockFile(path: string): number | null {
 }
 
 function openRoot(root: string): number {
+	native();
 	if (!root.startsWith("/") || root.includes("\0")) throw new AgentContentError("invalid_path");
-	let fd = native.openat(native.cwd, Buffer.from("/\0"), DIRECTORY, 0);
+	let fd = native().openat(native().cwd, Buffer.from("/\0"), DIRECTORY, 0);
 	if (fd < 0) throw new AgentContentError("unsafe_root", 400, errno());
 	try {
 		for (const part of root.split("/").filter(Boolean)) {
-			const next = native.openat(fd, component(part), DIRECTORY, 0);
+			const next = native().openat(fd, component(part), DIRECTORY, 0);
 			if (next < 0) throw new AgentContentError("unsafe_root", 400, errno());
 			closeSync(fd);
 			fd = next;
@@ -186,7 +195,7 @@ export class AgentContentFiles implements Disposable {
 	[Symbol.dispose](): void { closeSync(this.fd); }
 
 	private open(parent: number, name: string, flags: number): number {
-		const fd = native.openat(parent, component(name), flags | constants.O_NOFOLLOW, 0o600);
+		const fd = native().openat(parent, component(name), flags | constants.O_NOFOLLOW, 0o600);
 		if (fd < 0) throw new AgentContentError("unsafe_path", 400, errno());
 		return fd;
 	}
@@ -216,11 +225,11 @@ export class AgentContentFiles implements Disposable {
 						check();
 						create();
 						check();
-						if (native.mkdirat(parent, component(part), 0o700) < 0) throw new AgentContentError("directory_create_failed", 503, errno());
+						if (native().mkdirat(parent, component(part), 0o700) < 0) throw new AgentContentError("directory_create_failed", 503, errno());
 						fd = this.open(parent, part, DIRECTORY);
 					}
 				} else {
-					if (create && native.mkdirat(parent, component(part), 0o700) < 0 && errno() !== 17) throw new AgentContentError("directory_create_failed", 503);
+					if (create && native().mkdirat(parent, component(part), 0o700) < 0 && errno() !== 17) throw new AgentContentError("directory_create_failed", 503);
 					fd = this.open(parent, part, DIRECTORY);
 				}
 				try { chain.push({ parent, name: part, fd, stat: fstatSync(fd, { bigint: true }) }); }
@@ -346,13 +355,13 @@ export class AgentContentFiles implements Disposable {
 		return this.directory(input.directory, true, parent => {
 			// Todo 24 (bug B-t24-1): an exact name already taken fails before any pending file exists, so a replayed receipt leaves nothing.
 			if (input.exact) {
-				const taken = native.openat(parent, component(name), constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW, 0);
+				const taken = native().openat(parent, component(name), constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW, 0);
 				if (taken !== -1) { closeSync(taken); throw new AgentContentError("file_exists", 409); }
 				const code = errno();
 				if (code !== os.errno.ENOENT) throw new AgentContentError("unsafe_path", 400, code);
 			}
 			const pending = `.pending-${randomUUID()}`;
-			const fd = this.open(parent, pending, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | native.cloexec);
+			const fd = this.open(parent, pending, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | native().cloexec);
 			try {
 				// Todo 24: the kernel lock marks this pending file as a live publish until the rename below, so cleanup never moves it.
 				if (!lockDescriptor(fd)) throw new AgentContentError("publish_failed", 503);
@@ -365,7 +374,7 @@ export class AgentContentFiles implements Disposable {
 				// A failed write remains an unreferenced pending file (a cleanup candidate), never an accepted manifest.
 				for (let ordinal = 1; ordinal <= (input.exact ? 1 : 1000); ordinal++) {
 					const candidate = numberedName(name, ordinal);
-					if (native.renameExclusive(parent, component(pending), parent, component(candidate), native.exclusive) === 0) {
+					if (native().renameExclusive(parent, component(pending), parent, component(candidate), native().exclusive) === 0) {
 						const published = this.open(parent, candidate, constants.O_RDONLY | constants.O_NONBLOCK);
 						try {
 							const current = fstatSync(published, { bigint: true });
@@ -393,9 +402,9 @@ export class AgentContentFiles implements Disposable {
 	 */
 	list(parts: readonly string[]): ContentEntry[] {
 		return this.directory(parts, false, parent => {
-			const fresh = native.openat(parent, Buffer.from(".\0"), DIRECTORY, 0);
+			const fresh = native().openat(parent, Buffer.from(".\0"), DIRECTORY, 0);
 			if (fresh < 0) throw new AgentContentError("unsafe_path", 400, errno());
-			const stream = native.fdopendir(fresh);
+			const stream = native().fdopendir(fresh);
 			if (stream === null) {
 				const code = errno();
 				closeSync(fresh);
@@ -406,17 +415,17 @@ export class AgentContentFiles implements Disposable {
 			try {
 				for (;;) {
 					clearErrno();
-					const entry = native.readdir(stream);
+					const entry = native().readdir(stream);
 					if (entry === null) {
 						const code = errno();
 						if (code !== 0) throw new AgentContentError("list_failed", 503, code);
 						break;
 					}
 					// bun:ffi types a returned pointer as Pointer | bigint; on these 64-bit platforms it is always a Pointer.
-					const name = native.entryName(entry as Pointer);
+					const name = native().entryName(entry as Pointer);
 					if (name !== "." && name !== "..") names.push(name);
 				}
-			} finally { native.closedir(stream); }
+			} finally { native().closedir(stream); }
 			const entries: ContentEntry[] = [];
 			for (const name of names.sort()) {
 				let fd: number;
@@ -440,7 +449,7 @@ export class AgentContentFiles implements Disposable {
 	locked(parts: readonly string[]): boolean {
 		const name = parts.at(-1) ?? "";
 		return this.directory(parts.slice(0, -1), false, parent => {
-			const fd = this.open(parent, name, constants.O_RDONLY | constants.O_NONBLOCK | native.cloexec);
+			const fd = this.open(parent, name, constants.O_RDONLY | constants.O_NONBLOCK | native().cloexec);
 			try { return !lockDescriptor(fd); } finally { closeSync(fd); }
 		});
 	}
@@ -464,7 +473,7 @@ export class AgentContentFiles implements Disposable {
 		const flags = input.kind === "directory" ? DIRECTORY : constants.O_RDONLY | constants.O_NONBLOCK;
 		this.directory(input.from.slice(0, -1), false, (source, checkSource) =>
 			this.directory(input.to.slice(0, -1), true, (target, checkTarget) => {
-				const fd = this.open(source, from, flags | native.cloexec);
+				const fd = this.open(source, from, flags | native().cloexec);
 				try {
 					const before = fstatSync(fd, { bigint: true });
 					// A folder was opened with O_DIRECTORY, so only a file needs its type checked.
@@ -473,7 +482,7 @@ export class AgentContentFiles implements Disposable {
 					if (input.unlocked && !lockDescriptor(fd)) throw new AgentContentError("file_busy", 409);
 					checkSource();
 					checkTarget();
-					if (native.renameExclusive(source, component(from), target, component(to), native.exclusive) < 0) {
+					if (native().renameExclusive(source, component(from), target, component(to), native().exclusive) < 0) {
 						const code = errno();
 						throw code === 17 ? new AgentContentError("file_exists", 409, code) : new AgentContentError("move_failed", 503, code);
 					}

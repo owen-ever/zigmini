@@ -3,6 +3,8 @@ import type * as LaunchdModule from "../../src/cli/launchd.ts";
 import type * as MainModule from "../../src/cli/main.ts";
 import { type Env, runtimePaths } from "../../src/runtime/paths.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { borrowed } from "../fixtures/windows-guards.ts";
+import * as windowsServices from "./windows-services.guards.ts";
 import { join } from "node:path";
 import { message } from "../../src/cli/messages.ts";
 
@@ -731,6 +733,26 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(apk.calls, []);
 		strictEqual(apk.stderr, "앱 내려받기 QR을 만들지 못했습니다: 게이트웨이에 연결하지 못했습니다. `zigmini start`로 시작한 뒤 다시 하세요.\n");
 	} },
+	{ name: "start-stop-and-restart-end-with-1-and-change-nothing-while-another-install-holds-the-gateway", run: async ({ launchd }) => {
+		const commands: Readonly<Record<string, (deps: LaunchdModule.LaunchdDeps) => Promise<number>>> = {
+			start: (deps) => launchd.startCommand(deps, context()), stop: (deps) => launchd.stopCommand(deps, context(), false), restart: (deps) => launchd.restartCommand(deps, context(), undefined),
+		};
+		for (const [name, command] of Object.entries(commands)) {
+			const fake = fakeSystem({ files: { [GATEWAY_PLIST]: EXPECTED_GATEWAY_PLIST, [BRIDGE_PLIST]: launchd.plistXml(launchd.agentSpec(context(), "bridge", {})) },
+				loaded: { "com.zigmini.qa-9.gateway": 7, "com.zigmini.qa-9.bridge": 8 }, registeredFrom: { "com.zigmini.qa-9.gateway": "/other-home/gateway.plist" } });
+			strictEqual(await command(fake.deps), 1, name);
+			deepStrictEqual([fake.writes, fake.removed, fake.calls.filter((call) => !call.startsWith("print "))], [[], [], []], name);
+		}
+	} },
+	...borrowed(windowsServices, ({ launchd }: Modules) => ({ launchd }),
+		"start-brings-the-supervisor-up-and-leaves-running-services-alone",
+		"start-starts-a-stopped-service-and-reports-a-supervisor-that-never-answers",
+		"a-slow-first-engine-start-is-no-reason-to-advise-a-new-install-before-a-minute",
+		"stop-ends-every-service-also-those-of-a-dead-supervisor-and-keeps-the-sign-in-start",
+		"restart-asks-for-the-named-services-and-needs-a-running-supervisor",
+		"status-needs-both-services-and-the-health",
+		"the-jobs-run-once-beside-the-services-and-never-bring-a-supervisor-up",
+		"the-restarter-restarts-the-gateway-alone-with-the-settings-read-again"),
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [

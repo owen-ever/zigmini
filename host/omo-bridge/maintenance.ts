@@ -1,6 +1,7 @@
-import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { MaintenanceError, maintenanceLease, record, type MaintenanceLease } from "../../src/maintenance.ts";
+import { replaceFile } from "../../src/runtime/replace-file.ts";
 
 /** A durable admission fence, not an executor or a native activity approximation. */
 export class BridgeMaintenance {
@@ -41,7 +42,7 @@ export class BridgeMaintenance {
 		this.lease = lease;
 		try {
 			writeFileSync(`${this.path}.tmp`, JSON.stringify(lease), { mode: 0o600 });
-			renameSync(`${this.path}.tmp`, this.path);
+			replaceFile(`${this.path}.tmp`, this.path);
 		} catch (error) {
 			this.invalid = true;
 			throw error;

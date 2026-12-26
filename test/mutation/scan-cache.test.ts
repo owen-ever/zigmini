@@ -17,7 +17,7 @@ const CHANGES = [
 	{ guard: "cache-second-run-reads-nothing", operator: "never-save", file: SCAN,
 		match: "const error = added === 0 && record.state === \"loaded\" ? null : saveCleanRecord(", after: "\t\tconst error = null;" },
 	{ guard: "cache-second-run-reads-nothing", operator: "skip-rename", file: CACHE,
-		match: "renameSync(temporary, file);", after: "" },
+		match: "replaceFile(temporary, file);", after: "" },
 	{ guard: "cache-old-secret-found-every-run", operator: "record-findings", file: SCAN,
 		match: "results.set(id, found.map((hit) => ({ ...hit, file:",
 		after: "\t\t\tif (record !== null) record.keys.add(cleanKey(id, file)); results.set(id, found.map((hit) => ({ ...hit, file: `${label}${hit.file.slice(file.length)}`," },

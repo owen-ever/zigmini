@@ -116,6 +116,6 @@ export async function killTree(root: number, deps: SignalDeps = REAL): Promise<v
 
 /** Kills the process group of a child that was started in its own group; refused for a protected group. */
 export function killGroup(pid: number): void {
-	const table = Bun.spawnSync(PS).stdout.toString();
+	const table = Bun.spawnSync(PS, { windowsHide: true }).stdout.toString();
 	if (groupTarget(table, pid, process.pid) !== null) send(REAL, -pid, "SIGKILL");
 }

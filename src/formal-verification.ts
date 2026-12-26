@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
+import { replaceFile } from "./runtime/replace-file.ts";
 import { say, type Text } from "./server-text.ts";
 
 /**
@@ -96,7 +97,7 @@ export function writeFormalSettings(file: string, settings: FormalSettings): voi
 	const temp = join(dir, `.${basename(file)}.${process.pid}.${crypto.randomUUID()}.tmp`);
 	try {
 		writeFileSync(temp, `${JSON.stringify(settings)}\n`);
-		renameSync(temp, file);
+		replaceFile(temp, file);
 	} catch (error) {
 		rmSync(temp, { force: true });
 		throw error;
@@ -141,7 +142,7 @@ export function defaultFormalDeps(env: Record<string, string | undefined> = proc
 	return {
 		brew: () => findBrew(env),
 		run: async (cmd, args) => {
-			const child = Bun.spawn([cmd, ...args], { stdout: "pipe", stderr: "pipe", env: { ...process.env, HOMEBREW_NO_AUTO_UPDATE: "1" } });
+			const child = Bun.spawn([cmd, ...args], { stdout: "pipe", stderr: "pipe", env: { ...process.env, HOMEBREW_NO_AUTO_UPDATE: "1" }, windowsHide: true });
 			const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
 			return { code, stdout, stderr };
 		},

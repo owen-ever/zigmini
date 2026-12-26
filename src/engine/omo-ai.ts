@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { join, win32 } from "node:path";
 import { installKind } from "../runtime/install-kind.ts";
+import { isWindows, platformPath } from "../runtime/platform.ts";
 import type { EngineAdapter, EngineLaunch, EngineLaunchArgs } from "./adapter.ts";
 import { supportedSchema } from "./thread-schema.ts";
 
@@ -28,17 +29,37 @@ export function formatEnginePin(pin: EnginePin): string {
  * install while a user's own `zigmini` earlier on the PATH still wins. The bridge's generation snapshot stays until that bridge
  * has exited (src/update/handoff.ts keep set), so the folder outlives every session of this engine process.
  */
-export function engineSearchPath(bin: string, path: string | undefined, packageBin: string): string | undefined {
+export function engineSearchPath(bin: string, path: string | undefined, packageBin: string, platform: string = process.platform): string | undefined {
 	if (bin === "omo" && path === undefined) return path;
-	const pinned = bin === "omo" ? [] : [dirname(bin), join(dirname(bin), "..", "omo-ai", "node_modules", ".bin")];
-	const inherited = path ? path.split(":") : [];
-	return [...pinned, ...inherited, ...(inherited.includes(packageBin) ? [] : [packageBin])].join(":");
+	const rules = platformPath(platform);
+	// Windows starts the engine script (engineExecutable, node_modules/omo-ai/bin/omo.js): its .bin folder is two levels up.
+	const bins = isWindows(platform) ? rules.join(rules.dirname(bin), "..", "..", ".bin") : rules.dirname(bin);
+	const pinned = bin === "omo" ? [] : [bins, rules.join(bins, "..", "omo-ai", "node_modules", ".bin")];
+	const inherited = path ? path.split(rules.delimiter) : [];
+	return [...pinned, ...inherited, ...(inherited.includes(packageBin) ? [] : [packageBin])].join(rules.delimiter);
 }
 
 /** Only the engine adapter knows the installed core's daemon paths. */
 export function daemonPattern(omoRoot: string): RegExp {
 	const escaped = omoRoot.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 	return new RegExp(`(?:^|\\s)${escaped}/([^/\\s]+)/node_modules/@code-yeongyu/senpi/dist/(\\S+)(?=\\s|$)`);
+}
+
+/**
+ * The engine folder name in the command line of a Windows engine host, or null for any other process. Windows runs no detached
+ * daemons, so a host is the engine script itself (engineExecutable) or the core it started, in RPC mode. Windows paths may be
+ * quoted, use either separator and differ in case.
+ */
+export function windowsHostFolder(command: string, omoRoot: string): string | null {
+	if (!/\s--mode rpc(?=\s|$)/.test(command)) return null;
+	const root = win32.normalize(omoRoot).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+	const script = "node_modules\\\\(?:omo-ai\\\\bin\\\\omo\\.js|@code-yeongyu\\\\senpi\\\\dist\\\\)";
+	return new RegExp(`(?:^|[\\s"])${root}\\\\([^\\\\"]+)\\\\${script}`, "i").exec(command.replaceAll("/", "\\"))?.[1] ?? null;
+}
+
+/** The file that starts the engine of an engine folder. Windows has no .bin links (Bun writes .exe shims), so there it is the script behind the link. */
+export function engineExecutable(root: string, platform: string = process.platform): string {
+	return isWindows(platform) ? join(root, "node_modules", "omo-ai", "bin", "omo.js") : join(root, "node_modules", ".bin", "omo");
 }
 
 /** The install a private copy of the core package was made from: its runtime-snapshot.json (senpi runtime-snapshot/marker.ts), or null. */
@@ -73,19 +94,22 @@ function launchArgs({ socket, sessionDir, extensions }: EngineLaunchArgs): strin
 		...extensions.flatMap((extension) => ["-e", extension])];
 }
 
-function binPath(home: string, override = process.env.ZGW_OMO_BIN): string {
+function binPath(home: string, override = process.env.ZGW_OMO_BIN, platform: string = process.platform): string {
 	if (override) return override;
-	const bin = join(home, "omo", "current", "node_modules", ".bin", "omo");
+	const bin = engineExecutable(join(home, "omo", "current"), platform);
 	if (existsSync(bin)) return bin;
 	throw new Error(`gateway OMO is not pinned: ${bin} does not exist. Pin one with ./check-omo.sh <version> --accept; the bridge does not fall back to an omo on PATH.`);
 }
 
-function launchCommand(options: EngineLaunch): string[] {
+function launchCommand(options: EngineLaunch, platform: string = process.platform): string[] {
 	const root = options.engineRoot ?? join(options.home, "omo", "current");
-	const bin = options.bin ?? (options.engineRoot ? join(root, "node_modules", ".bin", "omo") : binPath(options.home));
+	const bin = options.bin ?? (options.engineRoot ? engineExecutable(root, platform) : binPath(options.home, undefined, platform));
 	const args = launchArgs(options);
 	// Explicit candidate executables retain their own interpreter in either installation mode.
-	if ((options.kind ?? installKind()) === "npm" && !options.bin && !process.env.ZGW_OMO_BIN) {
+	const explicit = Boolean(options.bin) || Boolean(process.env.ZGW_OMO_BIN);
+	// Improvement 700: Windows has no .bin link to run, so Bun runs the engine script (bin) for a checkout too.
+	if (isWindows(platform) && !explicit) return [options.bun ?? process.execPath, bin, ...args];
+	if ((options.kind ?? installKind()) === "npm" && !explicit) {
 		return [options.bun ?? process.execPath, join(root, "node_modules", "omo-ai", "bin", "omo.js"), ...args];
 	}
 	return [bin, ...args];
@@ -106,13 +130,13 @@ export const omoAi: EngineAdapter = {
 	launchCommand,
 	env: (agentDir) => ({ OMO_CODING_AGENT_DIR: agentDir, SENPI_CODING_AGENT_DIR: agentDir }),
 	supportedThreadSchema: (home, engineRoot) => supportedSchema(engineRoot ?? join(home, "omo", "current")),
-	async smoke(home) {
-		const command = installKind() === "npm"
+	async smoke(home, platform = process.platform) {
+		const command = isWindows(platform) || installKind() === "npm"
 			? [process.execPath, join(home, "omo/current/node_modules/omo-ai/bin/omo.js")]
-			: [binPath(home, "")];
+			: [binPath(home, "", platform)];
 		const proc = Bun.spawn([...command, "--version"], {
 			env: { ...process.env, HOME: home, ...this.env(join(home, "agent")) },
-			stdout: "pipe", stderr: "pipe", signal: AbortSignal.timeout(10_000),
+			stdout: "pipe", stderr: "pipe", signal: AbortSignal.timeout(10_000), windowsHide: true,
 		});
 		const [code, out] = await Promise.all([proc.exited, new Response(proc.stdout).text(), new Response(proc.stderr).text()]);
 		if (code !== 0 || !/^omo\s+\S+\s+\(engine:\s*senpi\s+[^)\s]+\)/.test(out.trim())) {

@@ -132,7 +132,7 @@ export class NativeSelector {
 		if (signal?.aborted) return fail("picker_closed");
 		const requestId = randomUUID();
 		const child = Bun.spawn([this.executable], { env: this.env, stdin: new Blob([JSON.stringify({ version: 1, requestId, ...body })]),
-			stdout: "pipe", stderr: "pipe" });
+			stdout: "pipe", stderr: "pipe", windowsHide: true });
 		let timedOut = false;
 		const timer = setTimeout(() => { timedOut = true; child.kill("SIGKILL"); }, 60_000);
 		const abort = () => child.kill("SIGKILL");

@@ -7,6 +7,8 @@ import type * as DownloadModule from "../../src/app-download.ts";
 import type * as PairModule from "../../src/cli/pair.ts";
 import qrcode from "../../web/vendor/qrcode.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { borrowed } from "../fixtures/windows-guards.ts";
+import * as windowsPhone from "./windows-phone.guards.ts";
 
 // Mutation guard tests for plan Todo 20 (src/app-download.ts and the APK parts of src/cli/pair.ts). They take the modules
 // as a parameter so the mutation run can execute them against a mutated copy of src/. node:assert keeps a killed mutant
@@ -343,6 +345,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}, webPort: 18400, now: () => T0, out: () => {}, err: () => {} });
 		deepStrictEqual([plain, urls], [1, ["http://127.0.0.1:18400/api/enroll/tokens"]]);
 	} },
+	...borrowed(windowsPhone, ({ pair }: Modules) => ({ pair }),
+		"pair asks before it makes the QR code, waits for the answer and the app port, and makes none after a no"),
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [

@@ -1,9 +1,12 @@
 import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, win32 } from "node:path";
 import { APP_IDENTITY_FILE, AppIdentityError, readAppIdentity, trustOnly } from "../app-tls.ts";
 import { isPrivateIPv4, type Network } from "../enroll.ts";
-import { encryptedUrl, enrollsEncrypted, phoneUrl } from "../phone-ports.ts";
+import { encryptedUrl, enrollsEncrypted, phoneUrl, type SavedAccess } from "../phone-ports.ts";
 import { type Env, runtimePaths } from "../runtime/paths.ts";
+import { insideFolder, isWindows } from "../runtime/platform.ts";
+import { endTree, envValue } from "../runtime/windows-process.ts";
+import { askApproval, type FirewallDeps, type FirewallGate, lookAtFirewall } from "./firewall.ts";
 import { ConfigEnvError, parseConfigEnv } from "./launchd.ts";
 import { type Language, message, resolveLanguage } from "./messages.ts";
 
@@ -53,7 +56,7 @@ export function parseDomain(text: string, lang: Language = "ko"): { readonly url
 	return { url: url.origin };
 }
 
-export function parseTailscale(stdout: string, appPort: number, lang: Language = "ko"): { readonly url: string } | { readonly error: string } {
+export function parseTailscale(stdout: string, appPort: number, lang: Language = "ko", platform: string = process.platform): { readonly url: string } | { readonly error: string } {
 	let status: { BackendState?: unknown; Self?: { DNSName?: unknown; TailscaleIPs?: unknown } } | null;
 	try {
 		status = JSON.parse(stdout) as typeof status;
@@ -67,7 +70,7 @@ export function parseTailscale(stdout: string, appPort: number, lang: Language =
 	const ips = Array.isArray(status.Self?.TailscaleIPs) ? status.Self.TailscaleIPs : [];
 	const ip = ips.find((value): value is string => typeof value === "string" && /^100\.\d+\.\d+\.\d+$/.test(value));
 	const host = name !== "" ? name : ip;
-	if (host === undefined) return { error: message(lang, "tailscaleHost") };
+	if (host === undefined) return { error: message(lang, isWindows(platform) ? "tailscaleHostWindows" : "tailscaleHost") };
 	return { url: `http://${host}:${appPort}` };
 }
 
@@ -77,7 +80,7 @@ export function lanUrl(network: Network, appPort: number): string | null {
 	return address === undefined ? null : `http://${address}:${appPort}`;
 }
 
-export function resolveAccess(choice: AccessChoice, domain: string | undefined, appPort: number, deps: ResolveDeps, lang: Language = "ko"): Resolved {
+export function resolveAccess(choice: AccessChoice, domain: string | undefined, appPort: number, deps: ResolveDeps, lang: Language = "ko", platform: string = process.platform): Resolved {
 	if (choice === "domain") {
 		const parsed = parseDomain(domain ?? "", lang);
 		return "error" in parsed ? { ok: false, message: parsed.error } : { ok: true, record: { choice, url: parsed.url } };
@@ -89,9 +92,9 @@ export function resolveAccess(choice: AccessChoice, domain: string | undefined, 
 			: { ok: true, record: { choice, url } };
 	}
 	const run = deps.tailscale();
-	if (run === null) return { ok: false, message: message(lang, "tailscaleGuide") };
+	if (run === null) return { ok: false, message: message(lang, isWindows(platform) ? "tailscaleGuideWindows" : "tailscaleGuide") };
 	if (run.code !== 0) return { ok: false, message: message(lang, "tailscaleFailed", { code: run.code }) };
-	const parsed = parseTailscale(run.stdout, appPort, lang);
+	const parsed = parseTailscale(run.stdout, appPort, lang, platform);
 	return "error" in parsed ? { ok: false, message: parsed.error } : { ok: true, record: { choice, url: parsed.url } };
 }
 
@@ -125,9 +128,9 @@ export function configuredAppPort(configText: string | null, fallback: number): 
 	return Number.isInteger(port) && port >= 1 && port <= 65535 ? port : fallback;
 }
 
-export function proxyGuide(url: string, appPort: number, lang: Language = "ko"): string {
+export function proxyGuide(url: string, appPort: number, lang: Language = "ko", platform: string = process.platform): string {
 	return [
-		message(lang, "proxyIntro"),
+		message(lang, isWindows(platform) ? "proxyIntroWindows" : "proxyIntro"),
 		`  ${new URL(url).host} {`,
 		`  \treverse_proxy 127.0.0.1:${appPort}`,
 		"  }",
@@ -222,10 +225,46 @@ export interface AccessApiDeps extends ResolveDeps {
 	readonly ping: (url: string) => Promise<PingResult>;
 	/** The encrypted port that belongs to an app port. */
 	readonly tlsPort: (appPort: number) => number;
-	/** Opens and closes the phone ports as the saved choice wants; the text of why the encrypted one is closed, or null. */
-	readonly openPorts: () => string | null;
+	/** Opens and closes the phone ports as the saved choice wants, with `allowed` only these; the text of why the encrypted one is closed, or null. */
+	readonly openPorts: (allowed?: readonly number[]) => string | null;
 	/** Restarts only the gateway so it reads the app port from config.env; resolves to an error text, or null once the job runs. */
 	readonly restart: () => Promise<string | null>;
+	/** Improvement 700: the Windows firewall in front of the phone ports; missing on a Mac. */
+	readonly firewall?: AccessFirewall;
+}
+
+export interface AccessFirewall {
+	readonly deps: FirewallDeps;
+	/** The ports phones use with this choice. */
+	readonly ports: (access: SavedAccess, appPort: number) => readonly number[];
+	/** Whether the gateway holds one of them closed, after openPorts. */
+	readonly held: () => boolean;
+}
+
+interface OpenedPorts { readonly problem: string | null; readonly firewall?: { readonly state: FirewallGate; readonly ports: readonly number[]; readonly held: boolean; readonly text: string } }
+
+/** The saved choice with the address the phone uses. */
+function shown(record: AccessRecord, deps: AccessApiDeps): AccessRecord {
+	return enrollsEncrypted(record) ? { choice: record.choice, url: encryptedUrl(record.url, deps.tlsPort(Number(new URL(record.url).port))) } : record;
+}
+
+/**
+ * Opens the phone ports for a choice. On Windows a look at the firewall comes first, because only the ports it lets through may open;
+ * the answer then says what keeps a phone out. While nothing is chosen, it explains what the first choice will ask for.
+ */
+async function openPorts(saved: SavedAccess, appPort: number, lang: Language, deps: AccessApiDeps): Promise<OpenedPorts> {
+	const { firewall } = deps;
+	if (firewall === undefined) return { problem: deps.openPorts() };
+	const access = saved === "invalid" ? null : saved;
+	const ports = firewall.ports(saved, appPort);
+	const { gate: state, allowed } = await lookAtFirewall(ports, firewall.deps, access?.choice);
+	const problem = deps.openPorts(allowed);
+	if (state === null) return { problem };
+	const held = firewall.held();
+	// An open port may let the phone in without the rule, through Tailscale's own rule or a proxy on this PC. After the next start it stays closed.
+	const needed = access === null ? "firewallAsk" : held || access.choice === "lan" ? "firewallNeeded" : "firewallNextStart";
+	const key = { asking: "firewallAsking", needed, public: "firewallPublic" } as const;
+	return { problem, firewall: { state, ports, held, text: message(lang, key[state], { port: ports.join(", ") }) } };
 }
 
 /**
@@ -234,20 +273,30 @@ export interface AccessApiDeps extends ResolveDeps {
  * app port is off, POST writes the app port into config.env (the keys setup writes), saves the choice on that port,
  * answers 202 {restarting:true} and restarts only the gateway; the bridge and its OMO work keep running. A domain is then
  * saved without a ping, because the proxy cannot reach the app port before the restart (setup also checks it only after start).
+ * Improvement 700: while the Windows firewall keeps a phone out, GET and POST say so in `firewall`. POST opens the administrator
+ * prompt once the choice is saved and answers 202 without waiting for the user; the port opens after the answer, at the next GET or
+ * by watchPhonePorts (src/cli/firewall.ts). POST {ask:true} asks again for the saved choice.
  * The answers carry the address the phone uses, which for home Wi-Fi is the encrypted one and not the one in access.json.
  */
-export async function handleAccessApi(req: Request, deps: AccessApiDeps): Promise<Response> {
+export async function handleAccessApi(req: Request, deps: AccessApiDeps, platform: string = process.platform): Promise<Response> {
 	const lang = resolveLanguage(deps.home, process.env);
-	const shown = (record: AccessRecord): AccessRecord => enrollsEncrypted(record)
-		? { choice: record.choice, url: encryptedUrl(record.url, deps.tlsPort(Number(new URL(record.url).port))) } : record;
 	if (req.method === "GET") {
 		const saved = readAccess(deps.home);
-		return Response.json({ access: saved === "invalid" || saved === null ? null : shown(saved), invalid: saved === "invalid", appPort: deps.appPort, problem: deps.openPorts() });
+		const access = saved === "invalid" ? null : saved;
+		const opened = deps.appPort > 0 ? await openPorts(saved, deps.appPort, lang, deps) : await openPorts(null, deps.defaultAppPort, lang, deps);
+		return Response.json({ access: access === null ? null : shown(access, deps), invalid: saved === "invalid", appPort: deps.appPort, ...opened });
 	}
 	if (req.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
 	if (foreignOrigin(req.headers, deps.webPort)) return Response.json({ error: "forbidden_origin" }, { status: 403 });
-	const body = await req.json().catch(() => null) as { choice?: unknown; domain?: unknown } | null;
+	const body = await req.json().catch(() => null) as { choice?: unknown; domain?: unknown; ask?: unknown } | null;
+	const saved = body?.ask === true ? readAccess(deps.home) : null;
+	if (saved !== null && saved !== "invalid") return await applyAccess(saved, lang, deps, platform);
 	if (!isAccessChoice(body?.choice)) return Response.json({ error: "bad_choice", message: message(lang, "apiChoice", { choices: ACCESS_CHOICES.join(", ") }) }, { status: 400 });
+	return await applyAccess({ choice: body.choice, domain: typeof body.domain === "string" ? body.domain : undefined }, lang, deps, platform);
+}
+
+/** Saves a new choice, or takes the saved one (it has its url), and turns the app port on. */
+async function applyAccess(wanted: AccessRecord | { readonly choice: AccessChoice; readonly domain: string | undefined }, lang: Language, deps: AccessApiDeps, platform: string): Promise<Response> {
 	const running = deps.appPort > 0;
 	const configFile = join(deps.home, "config.env");
 	const configText = existsSync(configFile) ? readFileSync(configFile, "utf8") : "";
@@ -259,24 +308,33 @@ export async function handleAccessApi(req: Request, deps: AccessApiDeps): Promis
 			return Response.json({ error: "config_env", message: (error as ConfigEnvError).message }, { status: 500 });
 		}
 	}
-	const domain = typeof body.domain === "string" ? body.domain : undefined;
-	const resolved = resolveAccess(body.choice, domain, appPort, deps, lang);
+	const resolved: Resolved = "url" in wanted ? { ok: true, record: wanted } : resolveAccess(wanted.choice, wanted.domain, appPort, deps, lang, platform);
 	if (!resolved.ok) return Response.json({ error: "unresolved", message: resolved.message }, { status: 422 });
-	if (running && resolved.record.choice === "domain") {
+	if (running && !("url" in wanted) && resolved.record.choice === "domain") {
 		const result = await deps.ping(resolved.record.url);
 		if (!result.ok) {
-			return Response.json({ error: "ping_failed", message: message(lang, "apiPing", { url: resolved.record.url, detail: result.detail, guide: proxyGuide(resolved.record.url, appPort, lang) }) }, { status: 502 });
+			return Response.json({ error: "ping_failed", message: message(lang, "apiPing", { url: resolved.record.url, detail: result.detail, guide: proxyGuide(resolved.record.url, appPort, lang, platform) }) }, { status: 502 });
 		}
 	}
 	writeAccess(deps.home, resolved.record);
-	if (running) return Response.json({ access: shown(resolved.record), problem: deps.openPorts() });
-	// Loaded on use: setup.ts imports this module, so a static import would be a cycle.
-	const { mergeConfigEnv } = await import("./setup.ts");
-	writeFileSync(configFile, mergeConfigEnv(configText, appPortEnv(appPort)), { mode: 0o600 });
-	chmodSync(configFile, 0o600);
+	if (!running) {
+		// Loaded on use: setup.ts imports this module, so a static import would be a cycle.
+		const { mergeConfigEnv } = await import("./setup.ts");
+		writeFileSync(configFile, mergeConfigEnv(configText, appPortEnv(appPort)), { mode: 0o600 });
+		chmodSync(configFile, 0o600);
+	}
+	if (deps.firewall !== undefined) {
+		const ports = deps.firewall.ports(resolved.record, appPort);
+		if ((await lookAtFirewall(ports, deps.firewall.deps)).gate === "needed") await askApproval(ports, deps.firewall.deps);
+	}
+	const access = shown(resolved.record, deps);
+	if (running) {
+		const opened = await openPorts(resolved.record, appPort, lang, deps);
+		return Response.json({ access, ...opened }, { status: opened.firewall === undefined || opened.firewall.state === "public" ? 200 : 202 });
+	}
 	const failed = await deps.restart();
 	if (failed !== null) return Response.json({ error: "restart_failed", message: message(lang, "appRestartFailed", { detail: failed }) }, { status: 500 });
-	return Response.json({ access: shown(resolved.record), restarting: true, problem: null }, { status: 202 });
+	return Response.json({ access, restarting: true, problem: null }, { status: 202 });
 }
 
 /**
@@ -286,7 +344,18 @@ export async function handleAccessApi(req: Request, deps: AccessApiDeps): Promis
  */
 const TAILSCALE_LOCATIONS = ["/opt/homebrew/bin/tailscale", "/usr/local/bin/tailscale", "/Applications/Tailscale.app/Contents/MacOS/Tailscale"];
 
-export function tailscaleBin(env: Record<string, string | undefined> = process.env): string | null {
+/** Windows: a PATH folder, else the folder of Tailscale's installer. The stand-in root bounds both, as on a Mac. */
+function windowsTailscale(env: Record<string, string | undefined>, exists: (path: string) => boolean): string | null {
+	const root = env.ZGW_TAILSCALE_ROOT ?? "";
+	const programFiles = envValue(env, "ProgramFiles");
+	const folders = [...(envValue(env, "PATH") ?? "").split(";"), ...(programFiles === undefined ? [] : [win32.join(programFiles, "Tailscale")])];
+	return folders.filter((dir) => dir !== "" && (root === "" || insideFolder(root, dir, "win32")))
+		.map((dir) => win32.join(dir, "tailscale.exe")).find(exists) ?? null;
+}
+
+export function tailscaleBin(env: Record<string, string | undefined> = process.env, platform: string = process.platform,
+	exists: (path: string) => boolean = existsSync): string | null {
+	if (isWindows(platform)) return windowsTailscale(env, exists);
 	const root = env.ZGW_TAILSCALE_ROOT ?? "";
 	// Bun.which without a PATH uses the PATH the process started with; the given one decides.
 	// Tests (verifier V3-1): with a root, only stand-ins inside it, on PATH or at a standard location under it; this Mac's real CLI is never found.
@@ -297,8 +366,20 @@ export function tailscaleBin(env: Record<string, string | undefined> = process.e
 export function systemTailscale(): TailscaleRun {
 	const bin = tailscaleBin();
 	if (bin === null) return null;
-	const run = Bun.spawnSync([bin, "status", "--json"], { stdout: "pipe", stderr: "pipe", timeout: 10_000 });
+	const run = Bun.spawnSync([bin, "status", "--json"], { stdout: "pipe", stderr: "pipe", timeout: 10_000, windowsHide: true });
 	return { code: run.exitCode ?? 1, stdout: run.stdout.toString() };
+}
+
+/**
+ * Ends a helper program and everything it started. A Mac ends its process group. Windows has no groups, so the tree is ended there, and
+ * only while the program runs: afterwards its number may belong to another program.
+ */
+export function endHelper(child: { readonly pid: number; readonly exitCode: number | null }, platform: string = process.platform, end: (pid: number) => void = endTree): void {
+	if (isWindows(platform)) {
+		if (child.exitCode === null) end(child.pid);
+		return;
+	}
+	try { process.kill(-child.pid, "SIGKILL"); } catch { /* the group has already exited */ }
 }
 
 /** The same `tailscale status --json` without blocking (the gateway's Host guard): null when no CLI was found. */
@@ -306,16 +387,14 @@ export async function systemTailscaleAsync(timeoutMs = 3_000, env: Record<string
 	const bin = tailscaleBin(env);
 	if (bin === null) return null;
 	// Its own process group: a CLI wrapper script keeps stdout open through its child, so the limit stops the whole group.
-	const child = Bun.spawn([bin, "status", "--json"], { stdin: "ignore", stdout: "pipe", stderr: "ignore", detached: true, env });
-	const stop = () => {
-		try { process.kill(-child.pid, "SIGKILL"); } catch { /* the group has already exited */ }
-	};
-	const timer = setTimeout(stop, timeoutMs);
+	// A detached child on Windows gets a console window.
+	const child = Bun.spawn([bin, "status", "--json"], { stdin: "ignore", stdout: "pipe", stderr: "ignore", detached: !isWindows(), env, windowsHide: true });
+	const timer = setTimeout(() => endHelper(child), timeoutMs);
 	try {
 		const [stdout, code] = await Promise.all([new Response(child.stdout).text(), child.exited]);
 		return { code, stdout };
 	} finally {
 		clearTimeout(timer);
-		stop();
+		endHelper(child);
 	}
 }

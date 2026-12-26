@@ -2,6 +2,8 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defaultChecker, type SecurityFinding } from "../security-check.ts";
+import { unsupportedFeature } from "../runtime/platform.ts";
+import { say } from "../server-text.ts";
 
 /**
  * Improvement 477: a schedule's content becomes the instruction of a new work. A `text` schedule gives its stored
@@ -98,11 +100,14 @@ let stopping = false;
 /** One run's worst case is killGraceMs + reapWaitMs; the extra second covers removing its temp folder. */
 export const SHUTDOWN_WAIT_MS = SCRIPT_LIMITS.killGraceMs + SCRIPT_LIMITS.reapWaitMs + 1_000;
 
-export async function runScheduleContent(input: ContentInput, deps: ScriptDeps = {}): Promise<ContentResult> {
+export async function runScheduleContent(input: ContentInput, deps: ScriptDeps = {}, platform: string = process.platform): Promise<ContentResult> {
 	switch (input.contentKind) {
 		case "text":
 			return screenOutput(input.content);
 		case "script": {
+			// Improvement 700: a script saved before (or copied in) fails with the sentence; the reason shows as it is on the page and in the notice.
+			const unsupported = unsupportedFeature("scheduleScript", platform);
+			if (unsupported !== null) return { kind: "failed", reason: say(unsupported) };
 			if (stopping) return { kind: "failed", reason: END_REASON.stopped };
 			const run = runScript(input, deps);
 			activeRuns.add(run);
@@ -152,7 +157,7 @@ async function runScript(input: ContentInput, deps: ScriptDeps): Promise<Content
 			await writeFile(script, input.content, { mode: 0o700 });
 			const cmd = input.content.startsWith("#!") ? [script] : ["/bin/sh", script];
 			if (stopping) return { kind: "failed", reason: END_REASON.stopped };
-			proc = spawn(cmd, { cwd: input.cwd, env: scriptEnv(dir, input.schedule), stdin: "ignore", stdout: "pipe", stderr: "pipe", detached: true });
+			proc = spawn(cmd, { cwd: input.cwd, env: scriptEnv(dir, input.schedule), stdin: "ignore", stdout: "pipe", stderr: "pipe", detached: true, windowsHide: true });
 		} catch (error) {
 			return { kind: "failed", reason: `script_spawn:${errorCode(error)}` };
 		}

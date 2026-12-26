@@ -11,6 +11,8 @@ import type * as InstallModule from "../../src/voice/install.ts";
 import type * as ApiModule from "../../src/voice-api.ts";
 import type * as SettingModule from "../../src/voice-setting.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { borrowed } from "../fixtures/windows-guards.ts";
+import * as windowsUnsupported from "./windows-unsupported.guards.ts";
 import { doctorSystem } from "./cli-doctor.guards.ts";
 import { context, fakeSystem, LAUNCH_AGENTS, legacyPlist } from "./cli-launchd.guards.ts";
 
@@ -607,6 +609,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			h.cleanup();
 		}
 	} },
+	...borrowed(windowsUnsupported, ({ install }: Modules) => ({ voiceInstall: install }),
+		"windows-voice-install-is-refused-before-any-step"),
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [

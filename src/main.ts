@@ -59,7 +59,7 @@ import {
 } from "./enroll.ts";
 import { CHAT_TOPIC, showsThinking, THINKING_TOPIC, topicOf } from "./client-topics.ts";
 import { APK_DIR, APK_PATH, APP_DOWNLOAD_LINK_PATH, APP_VERSION_PATH, ApkSource, appVersion, createDownloadLink, DownloadLinks, githubRepository, GithubRelease, serveApk } from "./app-download.ts";
-import { choseHomeWifi, encryptedUrl, enrollsEncrypted, PhoneListeners, phonePorts } from "./phone-ports.ts";
+import { choseHomeWifi, encryptedUrl, enrollsEncrypted, PhoneListeners, type PhonePort, phonePorts, portNumbers, type SavedAccess } from "./phone-ports.ts";
 import { loadConfig } from "./config.ts";
 import { memoUpdatedData, parseMemoPatch } from "./memo-images.ts";
 import { fixAgentName, readProfile, saveProfile } from "./profile.ts";
@@ -97,15 +97,19 @@ import { createUsageReport, type EngineLook } from "./usage.ts";
 import { agentDir, healthProviders, providerCount } from "./model-accounts.ts";
 import { installKind } from "./runtime/install-kind.ts";
 import { type RuntimeSlot, runtimeHome, runtimePaths, runtimeSlot, slotSuffix } from "./runtime/paths.ts";
+import { lookAtFirewall, systemFirewallDeps, watchPhonePorts } from "./cli/firewall.ts";
+import { insideFolder, isWindows, unsupportedFeature } from "./runtime/platform.ts";
+import { answersLeft, shutdownAnswer } from "./runtime/shutdown-request.ts";
 import { AccountsService } from "./accounts/service.ts";
 import { AccountsApi } from "./accounts/api.ts";
 import { bunInstallDir, globalEngineVersion, healthOmo, pendingNotice, readGuardState, readStoreSchema, SCHEMA_TOO_NEW } from "./engine/schema-guard.ts";
 import { loadNotice, readConsent, readPending, startRefusal } from "./consent/consent.ts";
 import { engine } from "./engine/index.ts";
 import { manifestOf } from "./engine/install.ts";
+import { message } from "./cli/messages.ts";
 import { ensureWatchAgent, launchGatewayRestart, launchUpdater, systemContext, systemDeps } from "./cli/launchd.ts";
 import { takeWatchNotice } from "./cli/service-watch.ts";
-import { acceptUpdateConsent, requestUpdate, type UpdateApiDeps } from "./update/request.ts";
+import { acceptUpdateConsent, CONSENT_ONLY_ON_MAC_MESSAGE, requestUpdate, type UpdateApiDeps } from "./update/request.ts";
 import { phaseLabel, readState, UPDATE_CONSENT_PATH, UPDATE_RESULT, UPDATE_PATH, UPDATE_STATE_PATH, updateDir, updateRunning, UpdateWatcher } from "./update/state.ts";
 import { resolveTarget, tarEntry } from "./update/target.ts";
 import { registryUrl, UPDATE_CHECK_PATH, UPDATE_STATUS_PATH, UpdateChecker, versionAvailableEnvelope } from "./update/check.ts";
@@ -211,7 +215,7 @@ const tts = createTtsProvider(config.ttsProvider, {
 // Docker run keeps the host voice scripts and the setting-only rule.
 const npmInstall = installKind() === "npm";
 const voiceFiles = voiceLayout(runtimePaths().voice);
-const voiceSetting = new VoiceSetting(config.voiceSettingFile, npmInstall ? () => voiceInstalled(voiceFiles) : null);
+const voiceSetting = new VoiceSetting(config.voiceSettingFile, unsupportedFeature("voice") !== null ? () => false : npmInstall ? () => voiceInstalled(voiceFiles) : null);
 async function syncVoiceAgents(enabled: boolean): Promise<readonly string[]> {
 	if (!npmInstall) return [];
 	const errors = await applyVoiceAgents(systemDeps(), systemContext(), voiceFiles, enabled);
@@ -219,7 +223,7 @@ async function syncVoiceAgents(enabled: boolean): Promise<readonly string[]> {
 	return errors;
 }
 const packageRoot = join(import.meta.dir, "..");
-const voiceInstaller = npmInstall
+const voiceInstaller = npmInstall && unsupportedFeature("voice") === null
 	? new VoiceInstaller({ packageRoot, layout: voiceFiles, lock: readUvLock(packageRoot) }, systemInstallDeps(join(runtimePaths().logs, "voice-install.log"), {
 		progress: (progress) => publish(voiceInstallProgress(progress)),
 		voiceOn: () => readVoiceSetting(config.voiceSettingFile),
@@ -946,18 +950,33 @@ function deviceList(): (PublicDevice | OpenRequest)[] {
 	return [...enrollRequests.list(), ...store.listDevices().map((device) => publicDevice(device, chosen))];
 }
 
-/** Why the encrypted port is closed although it is wanted; null while it is open or not wanted. */
-function openPhonePorts(): string | null {
-	phones.sync();
+/** A phone that waits to be allowed asks on the encrypted port, so a change of the method must not close it meanwhile. */
+const encryptedPhone = () => enrollRequests.list().length > 0 || store.listDevices().some((device) => device.encrypted && device.status === "approved");
+const portsWanted = (access: SavedAccess, appPort: number) => phonePorts({ appPort, access, platform: process.platform, encryptedPhone: encryptedPhone() });
+const phonePortNumber = (port: PhonePort) => port === "plain" ? config.lanPort : config.lanTlsPort;
+/** While the app port is off, the encrypted port is the one the gateway will have after the restart. */
+const tlsPort = (appPort: number) => config.lanPort > 0 ? config.lanTlsPort : runtimePaths({ ...process.env, ZGW_LAN_PORT: String(appPort) }).ports.appTls;
+/** The numbers of the ports phones use with a method, for the rule of the Windows firewall. */
+const phoneNumbers = (access: SavedAccess, appPort: number) => portNumbers(portsWanted(access, appPort), appPort, tlsPort(appPort));
+
+/**
+ * Opens and closes the phone ports as wanted; the text of why the encrypted one is closed although it is wanted, or null. On Windows
+ * `allowed`, from a look at the firewall just now, names the ports that may open; without a look none does.
+ */
+function openPhonePorts(allowed?: readonly number[]): string | null {
+	if (allowed === undefined) phones.sync();
+	else phones.sync((port) => allowed.includes(phonePortNumber(port)));
 	return phones.problem === null ? null : encryptedPortProblem(phones.problem, config.lanTlsPort, serverLanguage());
 }
 
 /** The address of the QR codes. Home Wi-Fi has no way without the encrypted port: a closed one is a problem, never a plain address. */
-function phoneAccess(): PhoneAccess {
+async function phoneAccess(): Promise<PhoneAccess> {
 	const plain = accessUrl(runtime.home, config.lanPort);
-	if (!encryptedEnrollment()) return { url: plain, pin: null, problem: null };
+	/** Improvement 700: a phone cannot reach a port that waits for the Windows firewall, so there is no QR code for it. */
+	const held = (port: PhonePort) => phones.held.includes(port) ? message(serverLanguage(), "firewallNeeded", { port: phonePortNumber(port) }) : null;
+	if (!encryptedEnrollment()) return { url: plain, pin: null, problem: held("plain") };
 	if (plain === null || config.lanPort <= 0) return { url: null, pin: null, problem: null };
-	const problem = openPhonePorts();
+	const problem = await openAllowedPorts() ?? held("encrypted");
 	return { url: encryptedUrl(plain, config.lanTlsPort), pin: phonePin, problem };
 }
 
@@ -1051,7 +1070,7 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean, encrypt
 		try {
 			const root = realpathSync(join(runtimeHome(), "agents"));
 			const file = realpathSync(join(root, id, "agent.md"));
-			if (!file.startsWith(`${root}/${id}/`)) return Response.json({ error: "agent_path_outside_root" }, { status: 400 });
+			if (!insideFolder(join(root, id), file)) return Response.json({ error: "agent_path_outside_root" }, { status: 400 });
 			const agent = parseAgentDefinition(readFileSync(file, "utf8"));
 			const defaultsPath = join(root, "defaults.md");
 			if (existsSync(defaultsPath) && realpathSync(defaultsPath) !== defaultsPath) return Response.json({ error: "agent_defaults_symlink" }, { status: 400 });
@@ -1080,14 +1099,16 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean, encrypt
 		if (url.pathname === ACCESS_PATH) {
 			const denied = req.method === "POST" ? await macOnly(req, trusted, agentToolClients) : null;
 			if (denied) return denied;
+			// PowerShell tells what the Windows firewall does; on a busy PC that can outlast Bun's 10 s idle limit.
+			if (isWindows()) srv.timeout(req, 60);
 			return handleAccessApi(req, {
 				home: runtimeHome(), webPort: config.port, appPort: config.lanPort, defaultAppPort: runtime.ports.app, network: SYSTEM_NETWORK, tailscale: systemTailscale,
 				ping: (target) => pingAccess((u, init) => fetch(u, init), target),
-				// While the app port is off, the encrypted port is the one the gateway will have after the restart.
-				tlsPort: (appPort) => config.lanPort > 0 ? config.lanTlsPort : runtimePaths({ ...process.env, ZGW_LAN_PORT: String(appPort) }).ports.appTls,
+				tlsPort,
 				openPorts: openPhonePorts,
 				// Web onboarding todo 12: the app port was turned on in config.env; only this gateway restarts (a one-shot launchd job).
 				restart: () => launchGatewayRestart(systemDeps(), systemContext()),
+				...(isWindows() ? { firewall: { deps: firewall, ports: phoneNumbers, held: () => phones.held.length > 0 } } : {}),
 			});
 		}
 		// Housekeeping (and the /api/gc adapters): web-port only; cleaning acts only on what the user picked.
@@ -1224,7 +1245,7 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean, encrypt
 		return Response.json(answer.body, { status: answer.status });
 	}
 	if (url.pathname === UPDATE_CONSENT_PATH && req.method === "POST") {
-		if (!trusted) return Response.json({ ok: false, code: "forbidden", message: say({ en: "Permission consent is only accepted on the Mac", ko: "권한 동의는 맥에서만 받습니다" }) }, { status: 403 });
+		if (!trusted) return Response.json({ ok: false, code: "forbidden", message: say(CONSENT_ONLY_ON_MAC_MESSAGE) }, { status: 403 });
 		const denied = await macOnly(req, trusted, agentToolClients);
 		if (denied) return denied;
 		const answer = await acceptUpdateConsent(await req.json().catch(() => null), updateApi);
@@ -1252,6 +1273,8 @@ async function runtimeApi(req: Request, trusted: boolean): Promise<Response> {
 	if (denied) return denied;
 	if (req.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
 	const body = await req.json().catch(() => null) as { action?: unknown } | null;
+	const ending = shutdownAnswer(body, () => void answersLeft(() => trustedServer.pendingRequests + phones.pendingRequests).then(() => shutdown(0)));
+	if (ending !== null) return ending;
 	if (body?.action === "reload") {
 		let registry;
 		try {
@@ -1477,6 +1500,7 @@ const hostGuard = new GatewayHostGuard({ listenerHosts: [config.host, config.lan
 // The Tailscale name (Tailscale Serve in front of the web port, docs/operator.md) is read before listening and every minute after.
 await hostGuard.refreshTailscale(systemTailscaleAsync);
 setInterval(() => void hostGuard.refreshTailscale(systemTailscaleAsync), 60_000).unref();
+const firewall = systemFirewallDeps(runtime.run);
 const trustedServer = Bun.serve<Conn>({ port: config.port, hostname: config.host,
 	...httpAnswers<Conn>((req, srv) => hostGuard.allows(req.headers.get("host")) ? handle(req, srv, true) : forbiddenHost()), websocket });
 const servePhones = (port: number, identity: AppIdentity | null) => Bun.serve<Conn>({ port, hostname: config.lanHost,
@@ -1485,9 +1509,8 @@ const servePhones = (port: number, identity: AppIdentity | null) => Bun.serve<Co
 /** The fingerprint of the certificate the encrypted port shows. */
 let phonePin: string | null = null;
 const phones = new PhoneListeners({
-	wanted: () => phonePorts({ appPort: config.lanPort, access: readAccess(runtime.home), platform: process.platform,
-		// A phone that waits to be allowed asks on the encrypted port, so a change of the method must not close it meanwhile.
-		encryptedPhone: enrollRequests.list().length > 0 || store.listDevices().some((device) => device.encrypted && device.status === "approved") }),
+	wanted: () => portsWanted(readAccess(runtime.home), config.lanPort),
+	mayOpen: () => !isWindows(),
 	openPlain: () => servePhones(config.lanPort, null),
 	openEncrypted: () => {
 		const identity = appIdentity(runtime.secrets);
@@ -1497,7 +1520,13 @@ const phones = new PhoneListeners({
 		return server;
 	},
 });
-const phonePortProblem = openPhonePorts();
+/** The same, with a look at the Windows firewall when a port is held closed. */
+async function openAllowedPorts(): Promise<string | null> {
+	const problem = openPhonePorts();
+	if (phones.held.length === 0) return problem;
+	return openPhonePorts((await lookAtFirewall(phoneNumbers(readAccess(runtime.home), config.lanPort), firewall)).allowed);
+}
+const phonePortProblem = await openAllowedPorts();
 if (phonePortProblem !== null) console.error(`phone ports: ${phonePortProblem}`);
 
 publish = (e) => {
@@ -1569,6 +1598,8 @@ void ensureWatchAgent(systemDeps(), systemContext()).then((error) => { if (error
 console.log(
 	`zigmini-gateway listening on http://${config.host}:${config.port}${config.lanPort > 0 ? ` and phones on ${config.lanHost} (${phones.open().join(", ")})` : ""} (omo ${config.omoUrl})`,
 );
+if (phones.held.length > 0) console.log(`phone ports: ${phones.held.map(phonePortNumber).join(", ")} stays closed until an administrator allows it in the Windows firewall`);
+if (isWindows()) void watchPhonePorts(() => phones.held.length > 0, openAllowedPorts, firewall);
 housekeepingScan("start");
 
 let shuttingDown = false;

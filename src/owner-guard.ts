@@ -14,7 +14,8 @@ export const MAC_ONLY = "mac_only";
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "::1"]);
 const BROWSER_HEADERS = ["origin", "referer", "sec-fetch-site"];
 const PROXY_HEADERS = new Set(["x-forwarded-for", "x-forwarded-host", "forwarded"]);
-const MESSAGE = { en: "This is only accepted in the gateway web page on the Mac itself (http://127.0.0.1)", ko: "이 요청은 맥 자체의 게이트웨이 웹 화면(http://127.0.0.1)에서만 받습니다" };
+const MESSAGE = { en: "This is only accepted in the gateway web page on the Mac itself (http://127.0.0.1)", ko: "이 요청은 맥 자체의 게이트웨이 웹 화면(http://127.0.0.1)에서만 받습니다",
+	windows: { en: "This is only accepted in the gateway web page on the PC itself (http://127.0.0.1)", ko: "이 요청은 PC 자체의 게이트웨이 웹 화면(http://127.0.0.1)에서만 받습니다" } };
 
 // One expression (plan follow-up 19): the earlier loop ended in `return false;`, whose deletion no input could observe because
 // the only caller reads the result as a condition (undefined and false refuse nothing alike).

@@ -44,10 +44,10 @@ test("app.js binds the setup steps to the page, starts setup instead of the tour
 	const mount = app.slice(app.indexOf("const setup = mountSetup({"), app.indexOf("});", app.indexOf("const setup = mountSetup({")));
 	for (const part of ["pathname: location.pathname", "navigate: (path) => location.assign(path)", "open: () => openSettings()", "settings: settings.el", "title: settings.title",
 		'intro: $("setup-intro")', 'foot: $("setup-foot")', 'count: $("setup-count")', 'back: $("setup-back")', 'skip: $("setup-skip")', 'next: $("setup-next")', 'doneLine: $("setup-done-line")',
-		"section: (id) => $(id)", "access: [$(\"access-title\").parentElement, accessEls.current, accessEls.problem, accessEls.form, accessEls.note, accessEls.message]"]) expect(mount).toContain(part);
-	// The six nodes the phone step moves are the access block of index.html, in this order, at the end of #enroll.
+		"section: (id) => $(id)", "access: [$(\"access-title\").parentElement, accessEls.current, accessEls.problem, accessEls.form, accessEls.note, accessEls.message, accessEls.ask]"]) expect(mount).toContain(part);
+	// The seven nodes the phone step moves are the access block of index.html, in this order, at the end of #enroll.
 	const block = html.slice(html.indexOf('<div class="section-label"><span id="access-title"'), html.indexOf("</section>", html.indexOf('id="access-title"')));
-	expect([...block.matchAll(/ id="(access-(?:title|current|problem|form|note|message))"/g)].map((match) => match[1])).toEqual(["access-title", "access-current", "access-problem", "access-form", "access-note", "access-message"]);
+	expect([...block.matchAll(/ id="(access-(?:title|current|problem|form|note|message|ask))"/g)].map((match) => match[1])).toEqual(["access-title", "access-current", "access-problem", "access-form", "access-note", "access-message", "access-ask"]);
 	expect(appFunction(app, "closeSettings")).toContain("setup.closed();");
 	// The tour would cover the setup card, so it starts only outside setup; the page reloads at "/" when setup ends.
 	expect(app).toContain("if (setup.active) setup.start();\nelse if (autoStartWanted(localStorage)) tour.start();");

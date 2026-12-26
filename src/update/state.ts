@@ -1,6 +1,7 @@
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { PROTOCOL_VERSION, type Envelope } from "../protocol.ts";
+import { replaceFile } from "../runtime/replace-file.ts";
 import { say, type Text } from "../server-text.ts";
 
 /**
@@ -99,7 +100,7 @@ export function writeJson(path: string, value: unknown): void {
 	mkdirSync(join(path, ".."), { recursive: true });
 	const tmp = `${path}.tmp`;
 	writeFileSync(tmp, `${JSON.stringify(value, null, 2)}\n`, { mode: 0o600 });
-	renameSync(tmp, path);
+	replaceFile(tmp, path);
 }
 
 const PHASES = Object.keys(PHASE_LABELS);

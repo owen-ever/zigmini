@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { enumerateMutants, sampleMutants, type Mutant, type MutantResult, runControl, runGuardsInChild, type GuardSpec, overBudget } from "../fixtures/mutation.ts";
+import { dirname, join } from "node:path";
+import { enumerateMutants, importClosure, sampleMutants, type Mutant, type MutantResult, runControl, runGuardsInChild, type GuardSpec, overBudget } from "../fixtures/mutation.ts";
 import { BIN_FILE, LAUNCHER_GUARDS, MUTATION_REGIONS, ROOT, SHAPE_FILE, SHAPE_GUARDS } from "../unit/package-shape.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
@@ -59,7 +59,11 @@ async function runMutant(mutant: Mutant): Promise<MutantResult> {
 			}
 			return { ...mutant, killedBy: null };
 		}
-		writeFileSync(join(dir, "package-shape.ts"), lines.join("\n"));
+		for (const path of [SHAPE_FILE, ...importClosure(ROOT, [SHAPE_FILE])]) {
+			mkdirSync(dirname(join(dir, path)), { recursive: true });
+			cpSync(join(ROOT, path), join(dir, path));
+		}
+		writeFileSync(join(dir, SHAPE_FILE), lines.join("\n"));
 		return { ...mutant, ...await runGuardsInChild(SPEC, dir) };
 	} finally {
 		rmSync(dir, { recursive: true, force: true });

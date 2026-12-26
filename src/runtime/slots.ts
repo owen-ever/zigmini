@@ -1,6 +1,7 @@
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { RUNTIME_SLOTS, type RuntimeSlot } from "./paths.ts";
+import { replaceFile } from "./replace-file.ts";
 
 /**
  * Improvement 77: run/runtime-slots.json, the record of which runtime slot runs which bridge+OMO generation
@@ -85,7 +86,7 @@ export function writeRegistry(file: string, registry: SlotRegistry): void {
 	mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
 	const temp = `${file}.${process.pid}.${crypto.randomUUID()}.tmp`;
 	writeFileSync(temp, `${JSON.stringify(registry, null, 2)}\n`, { mode: 0o600 });
-	renameSync(temp, file);
+	replaceFile(temp, file);
 }
 
 export function activeRecord(registry: SlotRegistry): SlotRecord {

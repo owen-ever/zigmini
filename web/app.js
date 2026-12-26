@@ -1,6 +1,7 @@
 import { ClapDetector } from "./clap.js";
 import { hostFileRequest, mountHostFiles, replaceAttachmentQuery, sentDocumentBlock, validDocument, visibleOwnerText } from "./attachments.js";
 import { renderDiagramMarkdown } from "./diagram.js";
+import { firewallView, untilAnswered } from "./access-firewall.js";
 import { setupMemo } from "./memo.js";
 import { setupAutoCopy } from "./autocopy.js";
 import { setupWorkIdCopy } from "./workid.js";
@@ -74,7 +75,7 @@ import { manualFailureText, manualLinkAnchor, manualLinkLang, manualUrl, otherLa
 import { canRestoreHeld, completeDetail, createAllowedValues, createSecurityBaseline, createSecurityInbox, repoAllowed, repoScopeBlock } from "./security-inbox.js";
 import { lockedErrorLine, lockedFailure, lockedPanel, lockedRow, selectableWhileLocked } from "./agent-lock.js";
 import { forceCard, forceStatus, rotationHeld } from "./force-session.js";
-import { getLanguage, isUiLanguage, onLanguageChange, registerStrings, setLanguage, t, UI_LANGUAGES } from "./i18n.js";
+import { getLanguage, isUiLanguage, onLanguageChange, registerStrings, setLanguage, setWindows, t, UI_LANGUAGES } from "./i18n.js";
 import mainStrings from "./i18n/main.js";
 import { autoStartWanted, installTour } from "./tour.js";
 
@@ -107,14 +108,18 @@ function applyUiLanguage(body) {
 /** The page waits for this before its first render (first = true), so every label is drawn once in the right language. */
 async function readUiLanguage(first = false) {
 	let language = getLanguage();
+	let redraw = first;
 	try {
 		const res = await fetch(UI_LANGUAGE_PATH, { cache: "no-store", signal: AbortSignal.timeout(5000) });
 		const body = res.ok ? await res.json() : null;
-		if (isUiLanguage(body?.language)) language = body.language;
+		if (isUiLanguage(body?.language)) {
+			language = body.language;
+			redraw = setWindows(body.windows === true) || redraw;
+		}
 	} catch (error) {
 		console.warn("language load:", error);
 	}
-	if (first || language !== getLanguage()) setLanguage(language);
+	if (redraw || language !== getLanguage()) setLanguage(language);
 	renderLanguageSelect();
 }
 
@@ -5627,7 +5632,7 @@ const enrollment = createEnrollment({
 
 // 외부 접속 (plan Todo 27): pick again while the gateway runs. The server resolves and checks the address. Web onboarding
 // todo 12: while the app port is off, a choice turns it on; the server answers 202 {restarting:true} and restarts the gateway alone.
-const accessEls = { current: $("access-current"), problem: $("access-problem"), form: $("access-form"), choice: $("access-choice"), domain: $("access-domain"), save: $("access-save"), note: $("access-note"), message: $("access-message"), body: null };
+const accessEls = { current: $("access-current"), problem: $("access-problem"), form: $("access-form"), choice: $("access-choice"), domain: $("access-domain"), save: $("access-save"), note: $("access-note"), message: $("access-message"), ask: $("access-ask"), body: null };
 const ACCESS_CHOICES = ["lan", "tailscale", "domain"];
 
 function showAccessMessage(text, error) {
@@ -5649,13 +5654,17 @@ function renderAccessChoice() {
 
 /** The last GET /api/access answer, drawn again in a new language. */
 function renderAccess(body) {
-	accessEls.body = body;
 	const off = !(body.appPort > 0);
-	setPhoneAddress(off || body.invalid ? null : body.access?.url ?? "");
+	const wall = firewallView(body);
+	setPhoneAddress(off || wall?.held || body.invalid ? null : body.access?.url ?? "");
 	const choice = body.access && ACCESS_CHOICES.includes(body.access.choice) ? t(body.access.choice === "lan" ? "settings.access.homeWifi" : `settings.access.${body.access.choice}`) : body.access?.choice;
-	accessEls.current.textContent = off
-		? t("settings.access.portOff")
-		: body.access ? t("settings.access.current", { choice, url: body.access.url }) : body.invalid ? t("settings.access.invalid") : t("settings.access.unset");
+	const before = firewallView(accessEls.body);
+	accessEls.body = body;
+	accessEls.ask.hidden = !wall?.canAsk;
+	if (wall) showAccessMessage(wall.text, wall.problem);
+	else if (before) showAccessMessage("", false);
+	accessEls.current.textContent = off ? t("settings.access.portOff")
+		: body.access ? t(wall?.held ? "settings.access.held" : "settings.access.current", { choice, url: body.access.url }) : body.invalid ? t("settings.access.invalid") : t("settings.access.unset");
 	// Contract 1 (work 56d17a48): the gateway keeps running when it cannot open the encrypted connection, and says why in a
 	// whole sentence of the user's language, which is shown as it is.
 	const problem = body.problem ?? null;
@@ -5676,6 +5685,7 @@ async function loadAccess() {
 		return;
 	}
 	renderAccess(body);
+	if (firewallView(body)?.waiting) void followApproval();
 }
 
 // The 60 s the plan allows the restart, checked once a second. The old process can still answer at first, so the wait ends
@@ -5699,11 +5709,36 @@ async function waitAppPortOn() {
 	return false;
 }
 
+async function appPortOpens() {
+	showAccessMessage(t("settings.access.restarting"), false);
+	if (!(await waitAppPortOn())) showAccessMessage(t("settings.access.restartSlow", { seconds: ACCESS_RESTART_MS / 1000 }), true);
+	else accessSettled();
+}
+
+/** After a change was drawn: says that it is done, or waits for the answer to the Windows approval window. */
+function accessSettled() {
+	const wall = firewallView(accessEls.body);
+	if (!wall) showAccessMessage(t("settings.access.changed"), false);
+	else if (wall.waiting) void followApproval();
+}
+
+let approvalWait = 0;
+
+/** Improvement 700: shows what the answer to the Windows approval window led to. After a yes the gateway opens the port when it is asked. */
+async function followApproval() {
+	const wait = ++approvalWait;
+	const body = await untilAnswered({
+		read: async () => await (await fetch("/api/access", { cache: "no-store" })).json(),
+		sleep: () => new Promise((resolve) => setTimeout(resolve, 2 * ACCESS_POLL_MS)), gone: () => wait !== approvalWait,
+	});
+	if (body === null) return;
+	renderAccess(body);
+	accessSettled();
+}
+
 accessEls.choice.onchange = renderAccessChoice;
-accessEls.form.onsubmit = async (ev) => {
-	ev.preventDefault();
-	const payload = { choice: accessEls.choice.value, ...(accessEls.choice.value === "domain" ? { domain: accessEls.domain.value.trim() } : {}) };
-	accessEls.save.disabled = true;
+async function submitAccess(payload) {
+	accessEls.save.disabled = accessEls.ask.disabled = true;
 	showAccessMessage(t("settings.access.checking"), false);
 	try {
 		const res = await macOwnerFetch((owner) => fetch("/api/access", { method: "POST", headers: { "content-type": "application/json", ...owner }, body: JSON.stringify(payload) }));
@@ -5712,20 +5747,21 @@ accessEls.form.onsubmit = async (ev) => {
 			showAccessMessage(body.message ?? t("settings.access.failedHttp", { status: res.status }), true);
 			return;
 		}
-		if (res.status === 202 && body.restarting === true) {
-			showAccessMessage(t("settings.access.restarting"), false);
-			if (!(await waitAppPortOn())) {
-				showAccessMessage(t("settings.access.restartSlow", { seconds: ACCESS_RESTART_MS / 1000 }), true);
-				return;
-			}
-		} else await loadAccess();
-		showAccessMessage(t("settings.access.changed"), false);
+		if (res.status === 202 && body.restarting === true) return await appPortOpens();
+		await loadAccess();
+		if (!firewallView(accessEls.body)) showAccessMessage(t("settings.access.changed"), false);
 	} catch (err) {
 		showAccessMessage(t("settings.access.failed", { error: err.message }), true);
 	} finally {
-		accessEls.save.disabled = false;
+		accessEls.save.disabled = accessEls.ask.disabled = false;
 	}
+}
+
+accessEls.form.onsubmit = (ev) => {
+	ev.preventDefault();
+	return submitAccess({ choice: accessEls.choice.value, ...(accessEls.choice.value === "domain" ? { domain: accessEls.domain.value.trim() } : {}) });
 };
+accessEls.ask.onclick = () => submitAccess({ ask: true });
 
 // Web onboarding todo 7 (plan web-onboarding-login): the "Model accounts" section and the setup steps of
 // /setup. The chat header shows no sign-in notice: a fixed notice there took space while chat still worked (work c9818246);
@@ -5741,7 +5777,7 @@ const accountsPanel = mountAccounts({
 const setup = mountSetup({
 	pathname: location.pathname, navigate: (path) => location.assign(path), open: () => openSettings(), settings: settings.el, title: settings.title,
 	intro: $("setup-intro"), foot: $("setup-foot"), count: $("setup-count"), back: $("setup-back"), skip: $("setup-skip"), next: $("setup-next"), doneLine: $("setup-done-line"),
-	section: (id) => $(id), access: [$("access-title").parentElement, accessEls.current, accessEls.problem, accessEls.form, accessEls.note, accessEls.message],
+	section: (id) => $(id), access: [$("access-title").parentElement, accessEls.current, accessEls.problem, accessEls.form, accessEls.note, accessEls.message, accessEls.ask],
 });
 
 // Improvement 477: the "Scheduled runs" settings section (web/schedules.js). Reading the list needs a trusted page only; the
@@ -8796,7 +8832,9 @@ function rerenderLanguage() {
 	renderAllowedValues();
 	renderSecurityBaseline();
 	renderUpdate(updateStatus);
-	if (accessEls.body) renderAccess(accessEls.body);
+	// The gateway wrote the firewall's sentence, so it is read again in the new language.
+	if (accessEls.body?.firewall) void loadAccess();
+	else if (accessEls.body) renderAccess(accessEls.body);
 	if (settings.open) {
 		enrollment.paint();
 		appDownload.paint();

@@ -46,6 +46,7 @@ const NOT_READ: Readonly<Record<string, { readonly names: readonly string[]; rea
 	"test/engine-source/init-deep-advisor.guards.ts": { names: ["AGENTS.md", "README.md"], reason: TEMP_REPO },
 	"test/fixtures/init-deep-model.ts": { names: ["AGENTS.md"], reason: TEMP_REPO },
 	"test/fixtures/question-card-markdown-web-qa.ts": { names: ["docs/manual.md"], reason: "manual browser QA script, not part of test:all; the name is question text" },
+	"test/mutation/private-strings.test.ts": { names: ["ls-files"], reason: "names a source line of repo-scan.ts whose mutant changes nothing; reads no documentation text" },
 	"test/unit/engine-store.guards.ts": { names: ["README.md"], reason: "an argument in a made-up list of processes; no file is read" },
 	"test/unit/git-guard-memory.test.ts": { names: ["README.md"], reason: TEMP_REPO },
 	"test/unit/git-guard.test.ts": { names: ["README.md"], reason: TEMP_REPO },
