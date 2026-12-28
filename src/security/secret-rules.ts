@@ -86,7 +86,9 @@ export function isAllowed(rule: string, value: string, allow: readonly AllowEntr
 	return false;
 }
 
-export function scanLine(text: string, rules: readonly CompiledRule[], allow: readonly AllowEntry[], file?: string): Hit[] {
+/** `inCode` tells whether a range of the line is code of its file (codeReader): a server name there is a property or a module (bug 832). */
+export function scanLine(text: string, rules: readonly CompiledRule[], allow: readonly AllowEntry[], file?: string,
+	inCode?: (start: number, end: number) => boolean): Hit[] {
 	const hits: Hit[] = [];
 	for (const rule of rules) {
 		for (const match of text.matchAll(rule.regex)) {
@@ -94,6 +96,7 @@ export function scanLine(text: string, rules: readonly CompiledRule[], allow: re
 			if (!value) continue;
 			if (rule.minEntropy !== undefined && entropy(value) < rule.minEntropy) continue;
 			if (isAllowed(rule.id, value, allow, file)) continue;
+			if (rule.id === "internal-host" && inCode?.(match.index, match.index + value.length)) continue;
 			hits.push({ rule: rule.id, severity: rule.severity, value });
 		}
 	}

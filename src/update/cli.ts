@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { CONSENT_QUESTION, CONSENT_WORD, EXIT_DECLINED } from "../consent/consent.ts";
-import { agentLabel, bootstrap, bunInstallRoot, HEALTH_REQUEST_MS, type LaunchdContext, type LaunchdDeps, plistPath, registeredElsewhere } from "../cli/launchd.ts";
+import { agentLabel, bootstrap, bunInstallRoot, gatewayPort, HEALTH_REQUEST_MS, type LaunchdContext, type LaunchdDeps, plistPath, registeredElsewhere } from "../cli/launchd.ts";
 import { localRequest } from "../local-request.ts";
 import { UPDATE_STATUS_PATH } from "./check.ts";
 import { type CommandOutput, type HelperDeps, type Probe, runHelper } from "./helper.ts";
@@ -247,7 +247,8 @@ export function systemHelperDeps(launchd: LaunchdDeps, ctx: LaunchdContext, plat
 			return booted.code === 0 ? null : booted.stderr.trim() || `launchctl 종료 코드 ${booted.code}`;
 		},
 		...(isWindows(platform) ? windowsServices(launchd, ctx) : {}),
-		probe: () => probe(ctx.paths.ports.web),
+		// Bug 841: the handoff can move the gateway to an edited port, and a rollback moves it back.
+		probe: async () => await probe(await gatewayPort(launchd, ctx, platform)),
 		strategy: chooseStrategy(ctx.packageRoot, () => externalHandoff(spawnHandoff(ctx))),
 		sleep: (ms) => Bun.sleep(ms),
 		now: () => Date.now(),

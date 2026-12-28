@@ -139,5 +139,9 @@ val AppStrings: Map<String, Pair<String, String>> = mapOf(
     "app.action.speechSummary" to ("Voice answer summary" to "음성 답변 요약"),
     "app.action.speechSynthesis" to ("Voice answer synthesis" to "음성 답변 합성"),
     "app.copied" to ("Copied" to "복사했습니다"),
+    "app.copyFailed" to ("Could not copy" to "복사하지 못했습니다"),
+    "app.copy" to ("Copy" to "복사"),
+    "app.copyCode" to ("Copy code" to "코드 복사"),
+    "app.copyQuote" to ("Copy quote" to "인용 복사"),
     "app.scanPrompt" to ("Point the camera at the device registration QR code on your Mac" to "맥의 기기 등록 QR을 비추세요"),
 )

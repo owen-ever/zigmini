@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type * as LaunchdModule from "../../src/cli/launchd.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { borrowed } from "../fixtures/windows-guards.ts";
+import * as portFollow from "./port-follow.guards.ts";
 import * as windowsServices from "./windows-services.guards.ts";
 import { APP_PORT } from "./cli-access.guards.ts";
 import { BRIDGE_PLIST, checked, context, fakeSystem, GATEWAY_PLIST, legacyPlist, QA_ENV } from "./cli-launchd.guards.ts";
@@ -106,6 +107,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	...borrowed(windowsServices, ({ launchd }: Modules) => ({ launchd }),
 		"the-restarter-restarts-the-gateway-alone-with-the-settings-read-again",
 		"the-jobs-run-once-beside-the-services-and-never-bring-a-supervisor-up"),
+	...borrowed(portFollow, ({ launchd }: Modules) => ({ launchd }),
+		"842 without a slot record the gateway alone stays with the bridge that runs, and restart bridge takes it along"),
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [

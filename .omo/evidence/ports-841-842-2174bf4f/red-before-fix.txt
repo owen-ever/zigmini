@@ -1,0 +1,336 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun test test/unit/port-follow.test.ts
+헤비슬롯 대기: test 5번째 (사용 중 1/4, 정상, 예상 시작 17:15)
+헤비슬롯 대기: test 5번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 1/3, 메모리 압박, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 1/3, 메모리 압박, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+bun test v1.4.2 (744846f84)
+
+test/unit/port-follow.test.ts:
+141 | 		clear();
+142 | 		home.config("ZGW_PORT=18810\nZGW_OMO_PORT=18990\n");
+143 | 		const ctx = home.context(old);
+144 | 		const edited = m.system.systemHandoffDeps(deps, ctx, OPTIONS, "darwin");
+145 | 		strictEqual(await edited.restartGateway(), null);
+146 | 		deepStrictEqual([port(GATEWAY_PLIST, "ZGW_PORT"), ctx.paths.ports.web], ["18810", 18810]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   '18800',
+-   '18810',
+    18810
+  ]
+
+ generatedMessage: true,
+     actual: [ "18800", 18810 ],
+   expected: [ "18810", 18810 ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/ports-841-842-2174bf4f/test/unit/port-follow.guards.ts:146:3
+      at withHome (~/Developer/zigmini-gateway-wt/ports-841-842-2174bf4f/test/unit/port-follow.guards.ts:57:9)
+(fail) bug 841 an update starts the gateway on the port it then asks, and an update without an edit only kickstarts it [5.92ms]
+156 | 		home.config("ZGW_PORT=18800\n");
+157 | 		const { fake, deps, clear, changes } = mac(home);
+158 | 		strictEqual(await m.launchd.startCommand(deps, home.context(), "darwin"), 0, fake.stderr);
+159 | 		clear();
+160 | 		home.config("ZGW_PORT=abc\n");
+161 | 		ok(m.system.systemHandoffDeps(deps, home.context(), OPTIONS, "darwin").preflight(B)?.includes("ZGW_PORT"));
+        ^
+AssertionError: false == true
+ generatedMessage: true,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/ports-841-842-2174bf4f/test/unit/port-follow.guards.ts:161:3
+      at withHome (~/Developer/zigmini-gateway-wt/ports-841-842-2174bf4f/test/unit/port-follow.guards.ts:57:9)
+(fail) bug 841 the handoff names a config.env it cannot apply, before or at the restart, and leaves the gateway as it is [1.65ms]
+175 | 			const { fake, deps } = mac(home);
+176 | 			strictEqual(await m.launchd.startCommand(deps, home.context(), "darwin"), 0, fake.stderr);
+177 | 			home.config(`ZGW_PORT=${second.port}\n`);
+178 | 			const helper = m.update.systemHelperDeps(deps, home.context(), "darwin");
+179 | 			strictEqual((await helper.probe())?.omo, "ready");
+180 | 			deepStrictEqual([first.asked.includes("/api/health"), second.asked], [true, []]);
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   false,
++   [
++     '/api/health',
++     '/api/update/status'
++   ]
+-   true,
+-   []
+  ]
+
+ generatedMessage: true,
+     actual: [ false, [ "/api/health", "/api/update/status" ] ],
+   expected: [ true, [] ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/ports-841-842-2174bf4f/test/unit/port-follow.guards.ts:180:4
+      at withHome (~/Developer/zigmini-gateway-wt/ports-841-842-2174bf4f/test/unit/port-follow.guards.ts:57:9)
+(fail) bug 841 the helper asks the port the gateway is registered with, before, after and on the way back [4.76ms]
+201 | 			strictEqual(await same.restartGateway(), null);
+202 | 			deepStrictEqual([sent(w), specOf(w, "gateway")], [["restart gateway"], [false]]);
+203 | 			home.config(`ZGW_PORT=${second.port}\nZGW_OMO_PORT=18990\n`);
+204 | 			const helper = m.update.systemHelperDeps(deps, context(), "win32");
+205 | 			await helper.probe();
+206 | 			deepStrictEqual([first.asked.includes("/api/health"), second.asked], [true, []]);
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   false,
++   [
++     '/api/health',
++     '/api/update/status'
++   ]
+-   true,
+-   []
+  ]
+
+ generatedMessage: true,
+     actual: [ false, [ "/api/health", "/api/update/status" ] ],
+   expected: [ true, [] ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/ports-841-842-2174bf4f/test/unit/port-follow.guards.ts:206:4
+      at withHome (~/Developer/zigmini-gateway-wt/ports-841-842-2174bf4f/test/unit/port-follow.guards.ts:57:9)
+(fail) bug 841 on Windows the update sends the edited settings, keeps the saved ones otherwise, and puts them back [5.17ms]
+226 | 			const gateway = fake.loaded.get(GATEWAY);
+227 | 			home.config("ZGW_OMO_PORT=18703\n");
+228 | 			clear();
+229 | 			const run = command === "start" ? m.launchd.startCommand(deps, home.context(), "darwin") : m.launchd.restartCommand(deps, home.context(), command.split(" ")[1], "darwin");
+230 | 			strictEqual(await run, 0, fake.stderr);
+231 | 			deepStrictEqual([home.ports(), port(plist, "ZGW_OMO_PORT")], [[[record.slot, moved]], String(moved)], command);
+         ^
+AssertionError: restart
++ actual - expected
+
+  [
+    [
+      [
+        'a',
++       18990
+-       18703
+      ]
+    ],
++   '18990'
+-   '18703'
+  ]
+
+ generatedMessage: false,
+     actual: [
+  [
+    [ "a", 18990 ]
+  ], "18990"
+],
+   expected: [
+  [
+    [ "a", 18703 ]
+  ], "18703"
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/ports-841-842-2174bf4f/test/unit/port-follow.guards.ts:231:4
+      at withHome (~/Developer/zigmini-gateway-wt/ports-841-842-2174bf4f/test/unit/port-follow.guards.ts:57:9)
+(fail) bug 842 restart and start move the saved bridge port to config.env and connect the gateway again [2.18ms]
+244 | 		strictEqual(await m.launchd.startCommand(deps, home.context(), "darwin"), 0, fake.stderr);
+245 | 		home.config("ZGW_OMO_PORT=18703\n");
+246 | 		fake.files.set(GATEWAY_PLIST, fake.files.get(GATEWAY_PLIST)!.replace("<string>18990</string>", "<string>18703</string>"));
+247 | 		clear();
+248 | 		strictEqual(await m.launchd.startCommand(deps, home.context(), "darwin"), 0, fake.stderr);
+249 | 		deepStrictEqual(changes(), [`bootout gui/501/${BRIDGE}`, `bootstrap gui/501 ${BRIDGE_PLIST}`, `kickstart -k gui/501/${GATEWAY}`]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'kickstart gui/501/com.zigmini.qa-9.bridge',
++   'kickstart gui/501/com.zigmini.qa-9.gateway'
+-   'bootout gui/501/com.zigmini.qa-9.bridge',
+-   'bootstrap gui/501 /u/Library/LaunchAgents/com.zigmini.qa-9.bridge.plist',
+-   'kickstart -k gui/501/com.zigmini.qa-9.gateway'
+  ]
+
+ generatedMessage: true,
+     actual: [ "kickstart gui/501/com.zigmini.qa-9.bridge", "kickstart gui/501/com.zigmini.qa-9.gateway" ],
+   expected: [ "bootout gui/501/com.zigmini.qa-9.bridge", "bootstrap gui/501 /u/Library/LaunchAgents/com.zigmini.qa-9.bridge.plist",
+  "kickstart -k gui/501/com.zigmini.qa-9.gateway"
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/ports-841-842-2174bf4f/test/unit/port-follow.guards.ts:249:3
+      at withHome (~/Developer/zigmini-gateway-wt/ports-841-842-2174bf4f/test/unit/port-follow.guards.ts:57:9)
+(fail) bug 842 a gateway whose registration already has the new port is restarted all the same when the bridge moves [1.75ms]
+263 | 			const [bridge] = pids();
+264 | 			home.config(config);
+265 | 			strictEqual(await m.launchd.restartCommand(deps, home.context(), target, "darwin"), 0, fake.stderr);
+266 | 			deepStrictEqual(home.ports(), slots.map(({ slot, port }) => [slot, port]));
+267 | 			const text = fake.stdout.slice(said);
+268 | 			ok(text.includes("18990") && text.includes(says), text);
+         ^
+AssertionError: 재시작함: com.zigmini.qa-9.bridge-b
+재시작함: com.zigmini.qa-9.gateway
+게이트웨이 준비를 기다리는 중 (최대 600초): http://127.0.0.1:8700/api/health
+준비됨: http://127.0.0.1:8700
+
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/ports-841-842-2174bf4f/test/unit/port-follow.guards.ts:268:4
+      at withHome (~/Developer/zigmini-gateway-wt/ports-841-842-2174bf4f/test/unit/port-follow.guards.ts:57:9)
+(fail) bug 842 the port stays, with the reason, while two bridges run, while ZGW_OMO_URL names another address, and when only the gateway restarts [1.78ms]
+278 | 		strictEqual(await m.launchd.startCommand(deps, home.context(), "darwin"), 0, fake.stderr);
+279 | 		clear();
+280 | 		const said = fake.stdout.length;
+281 | 		// The shell of an agent has the port of the slot it runs in.
+282 | 		strictEqual(await m.launchd.restartCommand(deps, home.context({ ZGW_OMO_PORT: "18704", ZGW_RUNTIME_SLOT: "b" }), undefined, "darwin"), 0, fake.stderr);
+283 | 		deepStrictEqual([home.ports(), port(GATEWAY_PLIST, "ZGW_OMO_PORT"), changes().map((call) => call.split(" ")[0])], [[["b", 18704]], "18703", ["kickstart", "kickstart"]]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    [
+      [
+        'b',
+        18704
+      ]
+    ],
++   '18704',
+-   '18703',
+    [
+      'kickstart',
++     'bootout',
++     'bootstrap'
+-     'kickstart'
+    ]
+  ]
+
+ generatedMessage: true,
+     actual: [
+  [
+    [ "b", 18704 ]
+  ], "18704", [ "kickstart", "bootout", "bootstrap" ]
+],
+   expected: [
+  [
+    [ "b", 18704 ]
+  ], "18703", [ "kickstart", "kickstart" ]
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/ports-841-842-2174bf4f/test/unit/port-follow.guards.ts:283:3
+      at withHome (~/Developer/zigmini-gateway-wt/ports-841-842-2174bf4f/test/unit/port-follow.guards.ts:57:9)
+(fail) bug 842 a port of the terminal alone moves nothing, and neither does a file without the line [1.40ms]
+288 | 		const { fake, deps, port, pids } = mac(home);
+289 | 		strictEqual(await m.launchd.startCommand(deps, home.context(), "darwin"), 0, fake.stderr);
+290 | 		home.config("ZGW_OMO_PORT=18703\nZGW_OMO_URL=ws://127.0.0.1:18703\n");
+291 | 		for (const run of [() => m.launchd.restartCommand(deps, home.context(), "gateway", "darwin"), () => m.launchd.restartGatewayJob(deps, home.context(), "darwin")]) {
+292 | 			strictEqual(await run(), 0, fake.stderr);
+293 | 			deepStrictEqual([port(BRIDGE_PLIST, "ZGW_OMO_PORT"), port(GATEWAY_PLIST, "ZGW_OMO_PORT")], ["18990", "18990"]);
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    '18990',
++   '18703'
+-   '18990'
+  ]
+
+ generatedMessage: true,
+     actual: [ "18990", "18703" ],
+   expected: [ "18990", "18990" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/ports-841-842-2174bf4f/test/unit/port-follow.guards.ts:293:4
+      at withHome (~/Developer/zigmini-gateway-wt/ports-841-842-2174bf4f/test/unit/port-follow.guards.ts:57:9)
+(fail) bug 842 without a slot record the gateway alone stays with the bridge that runs, and restart bridge takes it along [1.49ms]
+302 | 	}) },
+303 | 	{ name: "842 the new bridge of an update takes the port of config.env, never one the old bridge has", run: (m) => withHome(m, async (home) => {
+304 | 		const { deps } = mac(home);
+305 | 		const next = (config: string, old: Slots.SlotRecord) => {
+306 | 			home.config(config);
+307 | 			return m.system.systemHandoffDeps(deps, home.context(), OPTIONS, "darwin").nextPort(old);
+                                                                                    ^
+TypeError: m.system.systemHandoffDeps(deps, home.context(), OPTIONS, "darwin").nextPort is not a function. (In 'm.system.systemHandoffDeps(deps, home.context(), OPTIONS, "darwin").nextPort(old)', 'm.system.systemHandoffDeps(deps, home.context(), OPTIONS, "darwin").nextPort' is undefined)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/ports-841-842-2174bf4f/test/unit/port-follow.guards.ts:307:79)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/ports-841-842-2174bf4f/test/unit/port-follow.guards.ts:309:20)
+      at withHome (~/Developer/zigmini-gateway-wt/ports-841-842-2174bf4f/test/unit/port-follow.guards.ts:57:9)
+(fail) bug 842 the new bridge of an update takes the port of config.env, never one the old bridge has [0.75ms]
+319 | 			strictEqual(await run(), 0, w.err.join(""));
+320 | 			deepStrictEqual(sent(w), { restart: [`restart ${name}`, "restart gateway"], "restart bridge": [`restart ${name}`], start: [] }[command]);
+321 | 			w.requests.length = 0;
+322 | 			home.config("ZGW_OMO_PORT=18703\n");
+323 | 			strictEqual(await run(), 0, w.err.join(""));
+324 | 			deepStrictEqual([home.ports(), saved(name).env.ZGW_OMO_PORT, saved("gateway").env.ZGW_OMO_PORT], [[[record.slot, Number(moved)]], moved, "18703"], command);
+         ^
+AssertionError: restart
++ actual - expected
+
+  [
+    [
+      [
+        'a',
++       18990
+-       18703
+      ]
+    ],
++   '18990',
+    '18703',
+-   '18703'
+  ]
+
+ generatedMessage: false,
+     actual: [
+  [
+    [ "a", 18990 ]
+  ], "18990", "18703"
+],
+   expected: [
+  [
+    [ "a", 18703 ]
+  ], "18703", "18703"
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/ports-841-842-2174bf4f/test/unit/port-follow.guards.ts:324:4
+      at withHome (~/Developer/zigmini-gateway-wt/ports-841-842-2174bf4f/test/unit/port-follow.guards.ts:57:9)
+(fail) bug 842 on Windows restart and start move the saved port too, and the gateway restarts with the bridge [2.28ms]
+
+ 0 pass
+ 11 fail
+Ran 11 tests across 1 file. [79.00ms]
+error: script "heavy" exited with code 1

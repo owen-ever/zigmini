@@ -1,0 +1,471 @@
+{
+  "browser": "owned headless Chrome (fresh temporary profile)",
+  "passed": 85,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "desktop: 5 buttons, all shown",
+      "good": true
+    },
+    {
+      "name": "desktop: no button on a diagram",
+      "good": true
+    },
+    {
+      "name": "desktop: the sideways scroll bar of the code is at the bottom of its box",
+      "good": true
+    },
+    {
+      "name": "desktop: no button lies on text",
+      "good": true
+    },
+    {
+      "name": "desktop: size",
+      "good": true
+    },
+    {
+      "name": "desktop: every block and button stands where it stood in the approved capture",
+      "good": true
+    },
+    {
+      "name": "desktop: the message is not wider than the chat",
+      "good": true
+    },
+    {
+      "name": "desktop: button 0 copies its block",
+      "good": true
+    },
+    {
+      "name": "desktop: button 0 says so",
+      "good": true
+    },
+    {
+      "name": "desktop: button 1 copies its block",
+      "good": true
+    },
+    {
+      "name": "desktop: button 1 says so",
+      "good": true
+    },
+    {
+      "name": "desktop: button 2 copies its block",
+      "good": true
+    },
+    {
+      "name": "desktop: button 2 says so",
+      "good": true
+    },
+    {
+      "name": "desktop: button 3 copies its block",
+      "good": true
+    },
+    {
+      "name": "desktop: button 3 says so",
+      "good": true
+    },
+    {
+      "name": "desktop: button 4 copies its block",
+      "good": true
+    },
+    {
+      "name": "desktop: button 4 says so",
+      "good": true
+    },
+    {
+      "name": "desktop: page errors",
+      "good": true
+    },
+    {
+      "name": "phone: 5 buttons, all shown",
+      "good": true
+    },
+    {
+      "name": "phone: no button on a diagram",
+      "good": true
+    },
+    {
+      "name": "phone: the sideways scroll bar of the code is at the bottom of its box",
+      "good": true
+    },
+    {
+      "name": "phone: no button lies on text",
+      "good": true
+    },
+    {
+      "name": "phone: size",
+      "good": true
+    },
+    {
+      "name": "phone: 44px around each button take the press, and the 참조 button keeps its own",
+      "good": true
+    },
+    {
+      "name": "phone: the code has the whole width of its block",
+      "good": true
+    },
+    {
+      "name": "phone: a one-line block is low",
+      "good": true
+    },
+    {
+      "name": "phone: only the first line of a quote is shorter",
+      "good": true
+    },
+    {
+      "name": "phone: the message is not wider than the chat",
+      "good": true
+    },
+    {
+      "name": "phone: button 0 copies its block",
+      "good": true
+    },
+    {
+      "name": "phone: button 0 says so",
+      "good": true
+    },
+    {
+      "name": "phone: button 1 copies its block",
+      "good": true
+    },
+    {
+      "name": "phone: button 1 says so",
+      "good": true
+    },
+    {
+      "name": "phone: button 2 copies its block",
+      "good": true
+    },
+    {
+      "name": "phone: button 2 says so",
+      "good": true
+    },
+    {
+      "name": "phone: button 3 copies its block",
+      "good": true
+    },
+    {
+      "name": "phone: button 3 says so",
+      "good": true
+    },
+    {
+      "name": "phone: button 4 copies its block",
+      "good": true
+    },
+    {
+      "name": "phone: button 4 says so",
+      "good": true
+    },
+    {
+      "name": "phone: page errors",
+      "good": true
+    },
+    {
+      "name": "http: navigator.clipboard is missing",
+      "good": true
+    },
+    {
+      "name": "http: button 0 copies its block",
+      "good": true
+    },
+    {
+      "name": "http: button 0 says so",
+      "good": true
+    },
+    {
+      "name": "http: focus stays on button 0",
+      "good": true
+    },
+    {
+      "name": "http: button 1 copies its block",
+      "good": true
+    },
+    {
+      "name": "http: button 1 says so",
+      "good": true
+    },
+    {
+      "name": "http: focus stays on button 1",
+      "good": true
+    },
+    {
+      "name": "http: button 2 copies its block",
+      "good": true
+    },
+    {
+      "name": "http: button 2 says so",
+      "good": true
+    },
+    {
+      "name": "http: focus stays on button 2",
+      "good": true
+    },
+    {
+      "name": "http: button 3 copies its block",
+      "good": true
+    },
+    {
+      "name": "http: button 3 says so",
+      "good": true
+    },
+    {
+      "name": "http: focus stays on button 3",
+      "good": true
+    },
+    {
+      "name": "http: button 4 copies its block",
+      "good": true
+    },
+    {
+      "name": "http: button 4 says so",
+      "good": true
+    },
+    {
+      "name": "http: focus stays on button 4",
+      "good": true
+    },
+    {
+      "name": "a refused copy says that it failed",
+      "good": true
+    },
+    {
+      "name": "a refused copy leaves the clipboard",
+      "good": true
+    },
+    {
+      "name": "screen reader names",
+      "good": true
+    },
+    {
+      "name": "Tab reaches the quote's button after the message's 참조 button",
+      "good": true
+    },
+    {
+      "name": "the focus ring shows",
+      "good": true
+    },
+    {
+      "name": "Enter copies",
+      "good": true
+    },
+    {
+      "name": "drag copy still copies the selection",
+      "good": true
+    },
+    {
+      "name": "drag copy leaves the button's word out",
+      "good": true
+    },
+    {
+      "name": "a press with text still selected copies the block, not the selection",
+      "good": true
+    },
+    {
+      "name": "keyboard page errors",
+      "good": true
+    },
+    {
+      "name": "desktop stream: no button shows in 37 parts",
+      "good": true
+    },
+    {
+      "name": "desktop stream: no place of a button moves",
+      "good": true
+    },
+    {
+      "name": "desktop stream: both show at the end",
+      "good": true
+    },
+    {
+      "name": "desktop stream: nothing moves at the end",
+      "good": true
+    },
+    {
+      "name": "phone stream: no button shows in 37 parts",
+      "good": true
+    },
+    {
+      "name": "phone stream: no place of a button moves",
+      "good": true
+    },
+    {
+      "name": "phone stream: both show at the end",
+      "good": true
+    },
+    {
+      "name": "phone stream: nothing moves at the end",
+      "good": true
+    },
+    {
+      "name": "the page has one theme: light and dark draw alike",
+      "good": true
+    },
+    {
+      "name": "320: 44px around each button take the press, and the 참조 button keeps its own",
+      "good": true
+    },
+    {
+      "name": "320: the code has the whole width of its block",
+      "good": true
+    },
+    {
+      "name": "320: a one-line block is low",
+      "good": true
+    },
+    {
+      "name": "320: only the first line of a quote is shorter",
+      "good": true
+    },
+    {
+      "name": "320: no sideways scroll of the page",
+      "good": true
+    },
+    {
+      "name": "320: no button lies on text",
+      "good": true
+    },
+    {
+      "name": "English labels",
+      "good": true
+    },
+    {
+      "name": "English notice",
+      "good": true
+    },
+    {
+      "name": "a question card has no copy button",
+      "good": true
+    },
+    {
+      "name": "the manual opens and has no copy button",
+      "good": true
+    },
+    {
+      "name": "the operator's clipboard is unchanged",
+      "good": true
+    }
+  ],
+  "results": {
+    "desktop sizes": [
+      [
+        37,
+        24
+      ],
+      [
+        37,
+        24
+      ],
+      [
+        37,
+        24
+      ],
+      [
+        37,
+        24
+      ],
+      [
+        37,
+        24
+      ]
+    ],
+    "phone sizes": [
+      [
+        37,
+        24
+      ],
+      [
+        37,
+        24
+      ],
+      [
+        37,
+        20
+      ],
+      [
+        37,
+        20
+      ],
+      [
+        37,
+        20
+      ]
+    ],
+    "phone code blocks": [
+      {
+        "box": 226,
+        "code": 226,
+        "height": 56,
+        "lines": 1
+      },
+      {
+        "box": 240,
+        "code": 240,
+        "height": 56,
+        "lines": 1
+      },
+      {
+        "box": 240,
+        "code": 240,
+        "height": 173,
+        "lines": 7
+      }
+    ],
+    "phone quotes": [
+      {
+        "under": 24,
+        "height": 32
+      },
+      {
+        "under": 24,
+        "height": 391
+      }
+    ],
+    "httpPageMissesRandomUuid": true,
+    "accessibleNames": [
+      "코드 복사",
+      "코드 복사",
+      "인용 복사",
+      "인용 복사",
+      "코드 복사"
+    ],
+    "dragged": "다른 에이전트에게 아래 글을 전달하세요.\n\n이 작업은 코드를 고칩니다. 웹과 안드로이드는 서로 다른 파일이므로 하위 작업으로 나눠 함께 해도 됩니다.\n\n웹: web/app.js를 봅니다.\n안드로이드: 채팅 글을 그리는 코드를 찾습니다.\n버튼은 글을 가리지 않습니다.\n화면\t상태\n웹\t완료\n앞선 답을 그대로 옮긴 글입니다.\n\nbun test test/unit/blockcopy-web.test.ts",
+    "320 code blocks": [
+      {
+        "box": 156,
+        "code": 156,
+        "height": 56,
+        "lines": 1
+      },
+      {
+        "box": 170,
+        "code": 170,
+        "height": 56,
+        "lines": 1
+      },
+      {
+        "box": 170,
+        "code": 170,
+        "height": 173,
+        "lines": 7
+      }
+    ],
+    "320 quotes": [
+      {
+        "under": 24,
+        "height": 32
+      },
+      {
+        "under": 24,
+        "height": 511
+      }
+    ],
+    "manual": {
+      "id": "manual",
+      "pre": 8,
+      "buttons": 0
+    },
+    "inboxQuestions": {
+      "items": 1,
+      "buttons": 0
+    }
+  }
+}
