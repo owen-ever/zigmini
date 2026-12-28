@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Release evidence: 3.3.0-beta publish records (release pack `pack.json`, publish metadata `publish.json`, pre-publish fresh install 9/0, setup page 11/0 and 3.2.0-beta to 3.3.0-beta update 10/0), the same check with the package downloaded from npm, and the records of the engine package `zigmini-engine@0.0.3-beta` (work 3963134d). `engine-after-update.txt` shows that the update also changes the engine, from `5.1.188-zgw` to `0.0.3-beta`. Why: they show which packages were published and that they install and update in an isolated home. Docs only; no behavior change.
+
 ## 3.3.0-beta - 2026-12-28
 
 Regular release, Android versionCode 64, engine `0.0.3-beta` (was `5.1.188-zgw.1`, both based on OMO 5.1.188). MINOR by semantic versioning: it adds features. New: zigmini on a Windows PC (improvement 700), an encrypted phone connection with **Home Wi-Fi only** and a new phone that is allowed on the computer (improvement 818), main's Git security card without a time limit (improvement 822), and a line that tells a phone-wide web page that the gateway is lost (improvement 827). Changed: the avatar at the top of the chat stands still (bug 814, improvement 826), and the engine has a version number of its own (improvement 793). Fixed: bugs 406, 784, 790, 791, 794, 796, 797, 799 to 802, 809 to 813, 815, 824, 828, 829, 835 to 840, 843 and 850; for Windows, which no earlier release supported, 833, 834 and 844. Tests and development tools: bugs 606, 779, 782, 789, 817 (one place) and 851. Notes for users: [`docs/releases/3.3.0-beta.md`](docs/releases/3.3.0-beta.md).

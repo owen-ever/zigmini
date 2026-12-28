@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "package": "zigmini-engine",
+  "version": "0.0.3-beta",
+  "createdAt": "2026-12-28T07:06:34.359Z",
+  "tarball": {
+    "file": "dist/release/zigmini-engine-0.0.3-beta.tgz",
+    "sha256": "4f8db977d89e83b3b4496509637c25e04b6c1e762d172bcceb27b77bcdd30b0d",
+    "size": 39666869
+  },
+  "engine": {
+    "file": "zigmini-engine-0.0.3-beta.tar.gz",
+    "sha256": "dbf0088abcd1258166749b8fd84ade50b0a3ece0e8359da8e8c0d08cde910074",
+    "size": 39467985
+  }
+}
