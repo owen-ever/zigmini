@@ -9,6 +9,7 @@
 | 집 Wi-Fi만에서 자기 도메인으로 바꾸기(`windows-phone.guards.ts`) | 실패: 502를 돌려주고 저장하지 않음 | 통과 |
 | 버그 844(`windows-phone.guards.ts`) | 실패: 옛 코드는 보이는 네트워크의 분류를 읽지 못함 | 통과 |
 | 버그 844, 점검의 방화벽 항목(`windows-doctor.guards.ts`) | 실패: 위와 같음 | 통과 |
+| 버그 851(`http-answers.guards.ts`, 20개 시점) | 3번 실패: 첫 조각만 받음 | 0번 실패 |
 | 버그 850(`engine-artifact-install.guards.ts`와 엔진 폴더를 다시 쓰는 기존 시험) | 8개 실패: `engine_hash_mismatch` | 통과 |
 
 옛 코드는 새 형식의 답(`6/2 3 8702`)을 읽지 못해서 버그 844의 두 시험이 실패합니다. 틀린 판단 자체를 잡는 것은 변이로 확인했습니다. 판단만 옛 방식(`view.on`)으로 되돌린 변이를 버그 844의 시험이 잡았습니다(`mutation/changed-lines.txt`의 `hidden-networks-count`). 진짜 윈도우에서도 고치기 전의 틀린 글을 봤습니다.
@@ -19,7 +20,8 @@
 | --- | --- | --- | --- | --- | --- |
 | 1 | `813357d05` | 9,878 | 0 | 24 | 깨끗함 |
 | 2 | `1d8befa88` | - | - | - | 멈춤: 버그 850을 함께 고치기로 정해서 14시 29분에 취소하고 결과를 버렸습니다 |
-| 3 | 이 기록을 넣은 커밋 | 테스트가 끝난 뒤에 적습니다 | | | |
+| 3 | `1fa643da7` | 9,289 | 1 | 12 | 깨끗함. 단위 시험의 1개가 실패해서 계약 시험은 돌지 않았습니다(버그 851, [`stream-test.md`](stream-test.md)) |
+| 4 | 이 기록을 넣은 커밋 | 테스트가 끝난 뒤에 적습니다 | | | |
 
 건너뛴 24개는 윈도우에서만 도는 시험과, 옛 엔진이나 옛 꾸러미를 지정해야 도는 시험입니다. `test:parked`의 41개 파일은 등록 에이전트 코드와 엔진 소스를 바꾸지 않아 돌리지 않았습니다.
 
@@ -41,7 +43,7 @@
 | `src/app-download.ts:138`(시드 1607870973) | `catch` 안의 `return`을 지움 | 동작이 같습니다. `assets`는 `try`의 마지막 단계에서만 값을 받으므로 이때 비어 있고, 바로 다음 검사가 같은 답을 돌려줍니다. 제외 목록에 적었습니다. |
 | `src/cli/pair.ts:109`(전부 돌려서 찾음) | 게이트웨이의 설명을 그대로 돌려주는 줄을 지움 | 시험 한 줄을 더했습니다. |
 
-변이를 표본이 아니라 전부 돌린 묶음(`mutation/every-mutant/`): `app-download` 161개, `cli-access` 132개, `access-restart` 72개, `engine-artifact-install` 75개. 살아남은 변이는 0개입니다.
+변이를 표본이 아니라 전부 돌린 묶음(`mutation/every-mutant/`): `app-download` 161개, `cli-access` 132개, `access-restart` 72개, `engine-artifact-install` 75개, `http-answers` 11개. 살아남은 변이는 0개입니다.
 
 이 작업이 바꾼 제품 코드 줄의 변이도 전부 돌렸고 모두 잡았습니다. 방화벽과 접속 방식의 23개는 `mutation/changed-lines.txt`에, 엔진 설치기의 10개는 `mutation/every-mutant/engine-artifact-install.txt`에 있습니다. 새 시험 3개는 모두 뮤테이션 감시 시험입니다.
 
