@@ -80,6 +80,8 @@ just before that end (50 minutes of an hour, 4 minutes 30 seconds of five minute
 - The engine's own `warmPromptCache` opens no turn, but it does not support the Claude subscription.
 - The bridge looks up the lifetime beside the end of the turn and never waits for it there. The first version waited, and a message that came meanwhile lost its
   collaboration binding (`turn-end-wait.txt`). The locked agent tests found it.
+- It reads the engine's table when the session opens, and only that one file. Until the full test found it, the end of main's first turn loaded the whole model
+  library, and the engine with all its sessions stood still for 0.2 seconds (`engine-standstill.md`).
 
 ## G. A parked conversation keeps its cache (engine patch)
 

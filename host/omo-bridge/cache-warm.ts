@@ -1,5 +1,5 @@
 import { CACHE_WARM_INPUT, CACHE_WARM_RPC, CACHE_WARM_SOURCE, CACHE_WARM_TEXT, hiddenAfter, PROMPT_CACHE_EVENT } from "../../src/cache-warm.ts";
-import { loadEngineAi } from "../../src/engine/index.ts";
+import { loadEngineCacheTtl } from "../../src/engine/index.ts";
 
 // Only the SDK surface this extension uses; omo supplies it at runtime.
 interface Model {
@@ -52,7 +52,7 @@ export function promisedLifetime(model: Model | undefined, sdk: CacheSdk): numbe
  * The engine's goal goes on at once after a turn the owner did not start. So during the hidden turn a wake source is live, which makes the
  * goal arm a timer instead, and a hold stops that timer until main has a real turn: the goal is then where it was before.
  */
-export default function cacheWarm(pi: CacheWarmApi, loadSdk: () => Promise<CacheSdk> = () => loadEngineAi<CacheSdk>(), now: () => number = Date.now): void {
+export default function cacheWarm(pi: CacheWarmApi, loadSdk: () => Promise<CacheSdk> = () => loadEngineCacheTtl<CacheSdk>(), now: () => number = Date.now): void {
 	let session: Context | undefined;
 	/** The hidden input was sent and its run did not start yet. */
 	let sent = false;
@@ -86,6 +86,10 @@ export default function cacheWarm(pi: CacheWarmApi, loadSdk: () => Promise<Cache
 		setSource(false);
 		setHold(false);
 	};
+	/** Read when the session opens: a file that is loaded while a turn ends puts that end off, and what comes then meets a turn that still runs. */
+	const table = (async () => loadSdk())();
+	// A failure is told where a lifetime is asked for.
+	table.catch(() => {});
 	/** Grows with everything that is told or looked up, so a lifetime found late is not told after something newer. */
 	let latest = 0;
 	const report = (ok: boolean, lifetimeMs: number | null, at = now()) => {
@@ -132,7 +136,7 @@ export default function cacheWarm(pi: CacheWarmApi, loadSdk: () => Promise<Cache
 		const { model } = ctx;
 		const at = now();
 		const asked = ++latest;
-		void (async () => promisedLifetime(model, await loadSdk()))().catch((error: unknown) => {
+		void (async () => promisedLifetime(model, await table))().catch((error: unknown) => {
 			console.error("prompt cache lifetime unknown:", error);
 			return null;
 		}).then((lifetimeMs) => { if (asked === latest) report(true, lifetimeMs, at); });

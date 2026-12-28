@@ -1,4 +1,6 @@
 import { deepStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type Frame, load as loadLine, type Modules as LineModules, type Rig, turns, withRig } from "../fixtures/message-line.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
@@ -9,6 +11,7 @@ export interface Modules {
 	readonly replies: typeof import("../../src/reply-notifications.ts");
 	readonly bridge: typeof import("../../host/omo-bridge/cache-warm.ts");
 	readonly control: typeof import("../../host/omo-bridge/task-control.ts");
+	readonly sdk: typeof import("../../src/engine/sdk.ts");
 	readonly line: LineModules;
 }
 
@@ -21,6 +24,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cache-warm.ts", anchor: 'if (typeof value !== "object" || value === null) return null;', lines: 5 },
 	{ file: "src/cache-warm.ts", anchor: "export function hiddenAfter(", lines: 3 },
 	{ file: "src/reply-notifications.ts", anchor: "const hidden = hiddenAfter(", lines: 4 },
+	{ file: "src/engine/sdk.ts", anchor: "export function loadEngineCacheTtl<T>(" },
 	{ file: HUB, anchor: "const main = runtime.running && !runtime.hidden;", lines: 1 },
 	{ file: HUB, anchor: "refreshCacheWarm(): void {" },
 	{ file: HUB, anchor: "private cachePlan(convId: string)", lines: 5 },
@@ -86,6 +90,21 @@ const PLAN_GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(warm.promptCacheReport({ ...good, ok: false }), { cache: null });
 		for (const lifetimeMs of [null, 0, -1, "1", Infinity]) strictEqual(warm.promptCacheReport({ ...good, lifetimeMs })?.cache?.lifetimeMs, null);
 		for (const bad of [null, "x", { ...good, version: 2 }, { ...good, at: "5" }, { ...good, at: Infinity }, { ...good, ok: 1 }]) strictEqual(warm.promptCacheReport(bad), null);
+	} },
+	{ name: "one file of the engine's model library is read, not the library, which would stop every session while it loads", run: async ({ sdk }) => {
+		const home = mkdtempSync(join(tmpdir(), "zgw-cache-ttl-")), library = join(home, "node_modules/@earendil-works/pi-ai"), saved = process.env.ZGW_OMO_BIN;
+		try {
+			mkdirSync(join(library, "dist/utils"), { recursive: true });
+			writeFileSync(join(library, "package.json"), JSON.stringify({ name: "@earendil-works/pi-ai", type: "module", exports: { ".": { import: "./dist/index.js" } } }));
+			writeFileSync(join(library, "dist/index.js"), 'throw new Error("the whole library was loaded");\n');
+			writeFileSync(join(library, "dist/utils/prompt-cache-ttl.js"), "export const resolvePromptCacheTtlSeconds = () => 3600;\n");
+			process.env.ZGW_OMO_BIN = join(home, "omo");
+			writeFileSync(process.env.ZGW_OMO_BIN, "");
+			strictEqual((await sdk.loadEngineCacheTtl<{ resolvePromptCacheTtlSeconds(): number }>()).resolvePromptCacheTtlSeconds(), 3600);
+		} finally {
+			if (saved === undefined) delete process.env.ZGW_OMO_BIN; else process.env.ZGW_OMO_BIN = saved;
+			rmSync(home, { recursive: true, force: true });
+		}
 	} },
 	{ name: "only a lifetime the provider promises is used", run: ({ bridge }) => {
 		const life = (api: string, seconds: number | undefined, more: { compat?: object; warms?: boolean } = {}) => bridge.promisedLifetime({ api, provider: "p", id: "m", compat: more.compat },
@@ -532,7 +551,7 @@ const HUB_GUARDS: readonly Guard<Modules>[] = [
  * The goal of the engine (senpi builtin/goal/monitor-continuation.ts), cut down to what decides when it wakes main: a live wake source
  * arms a timer after a turn, without one the goal goes on at once; a hold stops the armed timer; the last source that ends fires it.
  */
-function engine(m: Modules) {
+function engine(m: Modules, table: Promise<void> = Promise.resolve()) {
 	const listeners = new Map<string, ((data: unknown) => void)[]>();
 	const handlers = new Map<string, ((event: unknown, ctx: unknown) => unknown)[]>();
 	const sources = new Map<string, number>();
@@ -540,7 +559,7 @@ function engine(m: Modules) {
 	const wakes: string[] = [];
 	const told: { ok: boolean; lifetimeMs: number | null; at: number }[] = [];
 	const messages: { customType: string; display: boolean; triggerTurn: boolean }[] = [];
-	const state = { idle: true, pending: false, compacting: false, held: false, api: "claude-sdk-oauth", sdkFails: false, now: 7, library: Promise.resolve() };
+	const state = { idle: true, pending: false, compacting: false, held: false, api: "claude-sdk-oauth", now: 7, loads: 0 };
 	let rpc: (data: unknown) => unknown = () => undefined;
 	let goal = true;
 	let timer: string | undefined;
@@ -588,8 +607,8 @@ function engine(m: Modules) {
 		on: (name: string, handler: never) => { handlers.set(name, [...handlers.get(name) ?? [], handler]); },
 		sendMessage: ({ customType, display }: { customType: string; display: boolean }, { triggerTurn }: { triggerTurn: boolean }) => { messages.push({ customType, display, triggerTurn }); },
 	} as never, async () => {
-		if (state.sdkFails) throw new Error("fixture");
-		await state.library;
+		state.loads++;
+		await table;
 		return { resolvePromptCacheTtlSeconds: () => 3600, supportsAnthropicCacheWarming: () => true };
 	}, () => state.now);
 
@@ -624,8 +643,8 @@ async function resting(m: Modules) {
 	e.arm("monitor", 10 * HOUR);
 	return e;
 }
-async function plain(m: Modules) {
-	const e = engine(m);
+async function plain(m: Modules, table?: Promise<void>) {
+	const e = engine(m, table);
 	e.noGoal();
 	await e.fire("session_start");
 	return e;
@@ -644,40 +663,41 @@ const BRIDGE_GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(e.told, [], "the engine tries again");
 	} },
 	{ name: "the end of a turn waits for nothing, and a lifetime found later is told with the time of that end", run: async (m) => {
-		const e = await plain(m);
-		const library = Promise.withResolvers<void>();
-		e.state.library = library.promise;
+		const table = Promise.withResolvers<void>();
+		const e = await plain(m, table.promise);
 		deepStrictEqual(e.raw("agent_end", { messages: [{ role: "assistant", stopReason: "stop" }] }), [undefined]);
 		e.state.now = 9;
 		await e.lookedUp();
 		deepStrictEqual(e.told, []);
-		library.resolve();
+		table.resolve();
 		await e.lookedUp();
 		deepStrictEqual(e.told, [{ version: 1, at: 7, ok: true, lifetimeMs: HOUR }] as never);
 	} },
+	{ name: "the engine's table is read once, when the session opens, so no end of a turn loads anything", run: async (m) => {
+		const e = engine(m);
+		strictEqual(e.state.loads, 1);
+		await e.fire("session_start");
+		for (let turn = 0; turn < 2; turn++) await e.run({ role: "user" });
+		strictEqual(e.state.loads, 1);
+	} },
 	{ name: "a lifetime found late is dropped when something newer was told or is looked up", run: async (m) => {
-		const e = await plain(m);
-		const library = Promise.withResolvers<void>();
-		e.state.library = library.promise;
+		const table = Promise.withResolvers<void>();
+		const e = await plain(m, table.promise);
 		const end = { messages: [{ role: "assistant", stopReason: "stop" }] };
 		e.raw("agent_end", end);
 		e.raw("session_compact", {});
-		library.resolve();
+		table.resolve();
 		await e.lookedUp();
 		deepStrictEqual(e.told.splice(0).map(({ lifetimeMs }) => lifetimeMs), [null]);
-		const again = Promise.withResolvers<void>();
-		e.state.library = again.promise;
 		e.raw("agent_end", end);
 		e.state.now = 9;
 		e.raw("agent_end", end);
-		again.resolve();
 		await e.lookedUp();
 		deepStrictEqual(e.told.map(({ at }) => at), [9]);
 	} },
 	{ name: "a lifetime that cannot be read is unknown", run: async (m) => {
-		const e = await plain(m);
+		const e = await plain(m, Promise.reject(new Error("fixture")));
 		const real = console.error;
-		e.state.sdkFails = true;
 		console.error = () => {};
 		try { await e.run({ role: "user" }); } finally { console.error = real; }
 		deepStrictEqual(e.told.map(({ ok, lifetimeMs }) => [ok, lifetimeMs]), [[true, null]]);
@@ -837,5 +857,6 @@ export const load = async (src: string, root: string): Promise<Modules> => ({
 	replies: await import(join(src, "reply-notifications.ts")),
 	bridge: await import(join(root, "host/omo-bridge/cache-warm.ts")),
 	control: await import(join(root, "host/omo-bridge/task-control.ts")),
+	sdk: await import(join(src, "engine/sdk.ts")),
 	line: await loadLine(src),
 });

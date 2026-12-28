@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, setDefaultTimeout, test } from "bun:test";
 import { join } from "node:path";
 import { DialogGate } from "../../src/approvals.ts";
 import { PROMPT_CACHE_EVENT, workRuns } from "../../src/cache-warm.ts";
+import { loadEngineCacheTtl } from "../../src/engine/index.ts";
 import { Hub } from "../../src/hub.ts";
 import type { OmoEvent } from "../../src/omo/client.ts";
 import type { Envelope } from "../../src/protocol.ts";
@@ -9,6 +10,8 @@ import { ReplyNotifications } from "../../src/reply-notifications.ts";
 import { Store } from "../../src/store.ts";
 import { WorkRouter } from "../../src/work.ts";
 import { WorkWatcher } from "../../src/work-watch.ts";
+import type { CacheSdk } from "../../host/omo-bridge/cache-warm.ts";
+import { omoUnderTest } from "../fixtures/contract-engine.ts";
 import { installedVersions, startHarness, type Harness } from "./harness.ts";
 
 // Work 0f5a41be: what one keep-alive of main's prompt cache costs and where it shows, with the real engine, bridge, Hub and work watcher.
@@ -129,6 +132,18 @@ const keepAlive = () => turn("the keep-alive", () => {
 });
 const size = (value: unknown) => JSON.stringify(value).length;
 const conversation = (request: Request | undefined) => request!.messages.filter(({ role }) => role !== "system" && role !== "developer");
+
+test("the engine keeps its cache lifetimes in the file the gateway reads", async () => {
+	const saved = process.env.ZGW_OMO_BIN;
+	process.env.ZGW_OMO_BIN = omoUnderTest();
+	try {
+		const engine = await loadEngineCacheTtl<CacheSdk>();
+		expect(engine.resolvePromptCacheTtlSeconds({ api: "claude-sdk-oauth", provider: "anthropic-subscription", id: "claude-opus-5-6" })).toBe(3600);
+		expect(engine.supportsAnthropicCacheWarming).toBeFunction();
+	} finally {
+		if (saved === undefined) delete process.env.ZGW_OMO_BIN; else process.env.ZGW_OMO_BIN = saved;
+	}
+});
 
 test("a keep-alive costs one model call that reads the same prefix, shows nowhere, and the next message reads that prefix too", async () => {
 	await ask("HAND OVER");
