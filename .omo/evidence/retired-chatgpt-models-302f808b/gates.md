@@ -9,6 +9,11 @@
 | 타입 검사, 엔진 번호와 문서 시험 7개 파일 | 72개 통과, 실패 0 | [quick.txt](quick.txt) |
 | `bun run test:mutation`(바뀐 줄 기준) | 9개 파일 통과, 살아남은 변이 0 | [mutation/run.txt](mutation/run.txt) |
 | 뮤테이션 기준 줄 | 4,845개 확인, 사라진 것 0 | 같은 기록 |
+| `bun run test:all`(커밋 463e5522c, 최신 dev c4bb050b0 포함) | 9,876개 통과, 실패 0, 건너뜀 24 | [test-all.txt](test-all.txt) |
+| `bun run test:parked`(잠긴 기능, 엔진 패치를 바꾼 브랜치의 규칙) | 41개 파일, 231개 통과, 실패 0 | [parked.txt](parked.txt) |
+| 옛 엔진에서 새 엔진으로 넘어가기(`engine-handoff-chain`). 옛 엔진은 3.2.0-beta의 `5.1.188-zgw`와 시험 설치의 `0.0.2-beta` | 2개씩 통과, 실패 0, 건너뜀 0 | [engine-handoff-chain.txt](engine-handoff-chain.txt) |
+
+건너뛴 24개는 윈도우에서만 도는 시험과 엔진 두 개가 있어야 도는 시험입니다. 전수 테스트 앞뒤로 운영 홈 `~/.zigmini`의 파일 이름은 같았습니다.
 
 ## 새 뮤테이션 시험
 
