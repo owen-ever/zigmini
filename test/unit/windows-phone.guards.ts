@@ -157,7 +157,7 @@ function gateway(m: Modules, home: string, firewall: FirewallModule.FirewallDeps
 		look: async () => openPorts((await m.firewall.lookAtFirewall(ports(m.access.readAccess(home), appPort), firewall)).allowed),
 		deps: (over: Partial<AccessModule.AccessApiDeps> = {}): AccessModule.AccessApiDeps => ({
 			home, webPort: 18700, appPort, defaultAppPort: PORT, network: NETWORK, tailscale: () => null, ping: async () => ({ ok: true }), restart: async () => null,
-			tlsPort: (port) => port + 1, openPorts, firewall: { deps: firewall, ports, held: () => phones.held.length > 0 }, ...over,
+			tlsPort: (port) => port + 1, openPorts, firewall: { deps: firewall, ports, held: () => phones.held.length > 0, appPortOpen: () => phones.isOpen("plain") }, ...over,
 		}),
 	};
 }
@@ -472,6 +472,40 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}),
 	},
 	{
+		name: "a PC gets from home Wi-Fi to a domain although its app port is closed until then, and a proxy is checked once that port is open",
+		run: (m) => withHome(async (home) => {
+			const file = join(home, "access.json"), chosen = JSON.stringify({ choice: "lan", url: `http://${LAN}:${PORT}` });
+			const domain = (url: string) => ({ choice: "domain", domain: url }), other = "https://other.example.com";
+			const pings: string[] = [];
+			for (const firewallOn of [true, false]) {
+				writeFileSync(file, chosen);
+				const state = pc(home, { on: firewallOn ? PRIVATE : 0, rule: rule(TLS) }), on = gateway(m, home, state.deps);
+				// The proxy reaches the gateway only through the app port.
+				const ping = async (url: string): Promise<AccessModule.PingResult> => {
+					pings.push(url);
+					return on.events.includes(`open ${PORT}`) && url === DOMAIN.url ? { ok: true } : { ok: false, detail: "HTTP 502" };
+				};
+				await on.look();
+				deepStrictEqual(on.events.splice(0), [`open ${TLS}`]);
+				const { status, json } = await api(m, on.deps({ ping }), domain(DOMAIN.url));
+				deepStrictEqual([status, json.access, (json.firewall as { state: string } | undefined)?.state, pings, JSON.parse(readFileSync(file, "utf8"))],
+					[firewallOn ? 202 : 200, DOMAIN, firewallOn ? "asking" : undefined, [], DOMAIN], `firewall on: ${firewallOn}`);
+				if (firewallOn) state.answer(true);
+				await on.look();
+				deepStrictEqual([...on.events].sort(), [`close ${TLS}`, `open ${PORT}`]);
+				strictEqual((await api(m, on.deps({ ping }), domain(DOMAIN.url))).status, 200);
+				strictEqual((await api(m, on.deps({ ping }), domain(other))).status, 502, "an open port answers, so a proxy that does not work is found");
+				deepStrictEqual([pings.splice(0), JSON.parse(readFileSync(file, "utf8"))], [[DOMAIN.url, other], DOMAIN]);
+			}
+			// A Mac keeps the app port open with home Wi-Fi, so it checks the proxy before the first save.
+			writeFileSync(file, chosen);
+			const mac = { ...gateway(m, home, pc(home).deps).deps({ ping: async (url) => { pings.push(url); return { ok: false, detail: "HTTP 502" }; } }), openPorts: () => null };
+			delete (mac as { firewall?: unknown }).firewall;
+			strictEqual((await api(m, mac, domain(DOMAIN.url), "darwin")).status, 502);
+			deepStrictEqual([pings, readFileSync(file, "utf8")], [[DOMAIN.url], chosen]);
+		}),
+	},
+	{
 		name: "a network that Windows treats as public is named, and the app port still opens",
 		run: (m) => withHome(async (home) => {
 			const state = pc(home, { on: PUBLIC, rule: rule(TLS) });
@@ -772,6 +806,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/access.ts", anchor: "const opened = deps.appPort > 0", lines: 1 },
 	{ file: "src/phone-ports.ts", anchor: "export function portNumbers(" },
 	{ file: "src/phone-ports.ts", anchor: "sync(mayOpen" },
+	{ file: "src/phone-ports.ts", anchor: "isOpen(port" },
 	{ file: "src/cli/access.ts", anchor: "const saved = body?.ask === true", lines: 2 },
 	{ file: "src/cli/access.ts", anchor: "const resolved: Resolved = \"url\" in wanted", lines: 1 },
 	{ file: "src/cli/access.ts", anchor: "if (running && !(\"url\" in wanted)", lines: 1 },

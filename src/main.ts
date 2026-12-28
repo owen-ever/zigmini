@@ -1110,7 +1110,7 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean, encrypt
 				openPorts: openPhonePorts,
 				// Web onboarding todo 12: the app port was turned on in config.env; only this gateway restarts (a one-shot launchd job).
 				restart: () => launchGatewayRestart(systemDeps(), systemContext()),
-				...(isWindows() ? { firewall: { deps: firewall, ports: phoneNumbers, held: () => phones.held.length > 0 } } : {}),
+				...(isWindows() ? { firewall: { deps: firewall, ports: phoneNumbers, held: () => phones.held.length > 0, appPortOpen: () => phones.isOpen("plain") } } : {}),
 			});
 		}
 		// Housekeeping (and the /api/gc adapters): web-port only; cleaning acts only on what the user picked.

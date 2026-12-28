@@ -84,7 +84,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "GET looks at the ports of the open app port, also of port 1, and at those a choice would open while it is off", run: ({ access }) => withHome(async (home) => {
 		const looked: number[] = [];
 		const none = { platform: "darwin", systemRoot: "", askFile: join(home, "no-ask"), open: () => null, alive: () => false, sleep: async () => {}, run: async () => ({ code: 1, stdout: "" }) };
-		const firewall = { deps: none, held: () => false, ports: (_saved: unknown, port: number) => { looked.push(port); return []; } };
+		const firewall = { deps: none, held: () => false, appPortOpen: () => true, ports: (_saved: unknown, port: number) => { looked.push(port); return []; } };
 		for (const appPort of [1, 0]) await access.handleAccessApi(new Request(`http://127.0.0.1:${WEB_PORT}/api/access`), offDeps(home, { appPort, firewall }).deps);
 		deepStrictEqual(looked, [1, APP_PORT]);
 	}) },

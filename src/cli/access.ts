@@ -222,6 +222,8 @@ export interface AccessFirewall {
 	readonly ports: (access: SavedAccess, appPort: number) => readonly number[];
 	/** Whether the gateway holds one of them closed, after openPorts. */
 	readonly held: () => boolean;
+	/** Whether the app port is open, the one a proxy forwards to. */
+	readonly appPortOpen: () => boolean;
 }
 
 interface OpenedPorts { readonly problem: string | null; readonly firewall?: { readonly state: FirewallGate; readonly ports: readonly number[]; readonly held: boolean; readonly text: string } }
@@ -258,7 +260,8 @@ async function openPorts(saved: SavedAccess, appPort: number, lang: Language, de
  * saved without a ping, because the proxy cannot reach the app port before the restart (setup also checks it only after start).
  * Improvement 700: while the Windows firewall keeps a phone out, GET and POST say so in `firewall`. POST opens the administrator
  * prompt once the choice is saved and answers 202 without waiting for the user; the port opens after the answer, at the next GET or
- * by watchPhonePorts (src/cli/firewall.ts). POST {ask:true} asks again for the saved choice.
+ * by watchPhonePorts (src/cli/firewall.ts). POST {ask:true} asks again for the saved choice. There the app port is closed with home Wi-Fi
+ * and while the firewall holds it, and it opens only for a saved domain; so a domain is saved without a ping then, too.
  * The answers carry the address the phone uses, which for home Wi-Fi is the encrypted one and not the one in access.json.
  */
 export async function handleAccessApi(req: Request, deps: AccessApiDeps, platform: string = process.platform): Promise<Response> {
@@ -293,7 +296,7 @@ async function applyAccess(wanted: AccessRecord | { readonly choice: AccessChoic
 	}
 	const resolved: Resolved = "url" in wanted ? { ok: true, record: wanted } : resolveAccess(wanted.choice, wanted.domain, appPort, deps, lang, platform);
 	if (!resolved.ok) return Response.json({ error: "unresolved", message: resolved.message }, { status: 422 });
-	if (running && !("url" in wanted) && resolved.record.choice === "domain") {
+	if (running && !("url" in wanted) && resolved.record.choice === "domain" && deps.firewall?.appPortOpen() !== false) {
 		const result = await deps.ping(resolved.record.url);
 		if (!result.ok) {
 			return Response.json({ error: "ping_failed", message: message(lang, "apiPing", { url: resolved.record.url, detail: result.detail, guide: proxyGuide(resolved.record.url, appPort, lang, platform) }) }, { status: 502 });

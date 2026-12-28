@@ -4,6 +4,9 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fix (improvement 700, work 322b775f): on Windows you can now switch from **Home Wi-Fi only** to your own domain. Why: Zigmini first wanted an answer through your proxy. The proxy uses the app port, and with **Home Wi-Fi only** Windows keeps that port closed until the new choice is saved. So the check could never pass. It was the same while the firewall still kept the app port closed.
+  - While the app port is closed, Zigmini now saves the domain without that check and asks for the approval. While the port is open, it still checks the proxy first.
+  - Nothing changes on a Mac, where the app port stays open. No step for users.
 - Fix (bug 839, work b4c3e1ea): the engine is now `0.0.2-beta`. Why: `0.0.1-beta` was built four times before a release. An update compares only the number, so a computer with a trial version kept its old engine while the update reported success. The operator chose to raise the number and to skip `0.0.1-beta`.
   - The code of the engine is the same, byte for byte, as in the last build of `0.0.1-beta`. Only the version names, and the hashes made from them, changed.
   - Trial installations get it with the next normal update, and so does 3.2.0-beta. Conversations, settings and running work stay. No step for users.
