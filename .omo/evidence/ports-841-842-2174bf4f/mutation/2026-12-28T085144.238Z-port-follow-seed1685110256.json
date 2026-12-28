@@ -1,0 +1,273 @@
+{
+  "target": "port-follow",
+  "seed": 1685110256,
+  "count": 24,
+  "results": [
+    {
+      "id": "src/supervisor/commands.ts#statement-deletion#0#if (before === undefined || sameService(before, wanted, config)) return { error: await restartService(deps, ctx, \"gateway\"), undo: async () => null };",
+      "file": "src/supervisor/commands.ts",
+      "line": 461,
+      "operator": "statement-deletion",
+      "before": "\tif (before === undefined || sameService(before, wanted, config)) return { error: await restartService(deps, ctx, \"gateway\"), undo: async () => null };",
+      "after": "",
+      "killedBy": "841 on Windows the update sends the edited settings, keeps the saved ones otherwise, and puts them back: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 190
+    },
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#return registered ?? ctx.paths.ports.web;",
+      "file": "src/cli/launchd.ts",
+      "line": 255,
+      "operator": "statement-deletion",
+      "before": "\treturn registered ?? ctx.paths.ports.web;",
+      "after": "",
+      "killedBy": "841 the helper asks the port the gateway is registered with, before, after and on the way back: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 189
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#if (key !== null) return { port, moves: false, registry: null, held: { key, wanted } };",
+      "file": "src/cli/launchd.ts",
+      "line": 281,
+      "operator": "equality-flip",
+      "before": "\tif (key !== null) return { port, moves: false, registry: null, held: { key, wanted } };",
+      "after": "\tif (key === null) return { port, moves: false, registry: null, held: { key, wanted } };",
+      "killedBy": "842 restart and start move the saved bridge port to config.env and connect the gateway again: undefined is not an object (evaluating 'MESSAGES[key][lang]')",
+      "verdict": "killed",
+      "ms": 178
+    },
+    {
+      "id": "src/update/handoff-system.ts#statement-deletion#0#if (elsewhere !== null) return elsewhere;",
+      "file": "src/update/handoff-system.ts",
+      "line": 249,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (elsewhere !== null) return elsewhere;",
+      "after": "",
+      "killedBy": "841 a gateway of another home stays, and only a way back that failed is logged: undefined == true",
+      "verdict": "killed",
+      "ms": 192
+    },
+    {
+      "id": "src/update/handoff-system.ts#statement-deletion#0#return code === 0 ? null : stderr.trim() || say(LAUNCHCTL_CODE, { code });",
+      "file": "src/update/handoff-system.ts",
+      "line": 258,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn code === 0 ? null : stderr.trim() || say(LAUNCHCTL_CODE, { code });",
+      "after": "",
+      "killedBy": "841 an update starts the gateway on the port it then asks, and an update without an edit only kickstarts it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 167
+    },
+    {
+      "id": "src/update/handoff-system.ts#equality-flip#0#return code === 0 ? null : stderr.trim() || say(LAUNCHCTL_CODE, { code });",
+      "file": "src/update/handoff-system.ts",
+      "line": 258,
+      "operator": "equality-flip",
+      "before": "\t\t\treturn code === 0 ? null : stderr.trim() || say(LAUNCHCTL_CODE, { code });",
+      "after": "\t\t\treturn code !== 0 ? null : stderr.trim() || say(LAUNCHCTL_CODE, { code });",
+      "killedBy": "841 an update starts the gateway on the port it then asks, and an update without an edit only kickstarts it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 167
+    },
+    {
+      "id": "src/cli/launchd.ts#logical-flip#0#if (wanted === null || wanted === port) return { port, moves: false, registry: null, held: null };",
+      "file": "src/cli/launchd.ts",
+      "line": 279,
+      "operator": "logical-flip",
+      "before": "\tif (wanted === null || wanted === port) return { port, moves: false, registry: null, held: null };",
+      "after": "\tif (wanted === null && wanted === port) return { port, moves: false, registry: null, held: null };",
+      "killedBy": "842 a port of the terminal alone moves nothing, and neither does a file without the line: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 191
+    },
+    {
+      "id": "src/runtime/slots.ts#equality-flip#0#return record.slot === \"b\" ? record.port - 1 : record.port;",
+      "file": "src/runtime/slots.ts",
+      "line": 111,
+      "operator": "equality-flip",
+      "before": "\treturn record.slot === \"b\" ? record.port - 1 : record.port;",
+      "after": "\treturn record.slot !== \"b\" ? record.port - 1 : record.port;",
+      "killedBy": "841 on Windows the update sends the edited settings, keeps the saved ones otherwise, and puts them back: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 294
+    },
+    {
+      "id": "src/cli/launchd.ts#boolean-flip#0#if (key !== null) return { port, moves: false, registry: null, held: { key, wanted } };",
+      "file": "src/cli/launchd.ts",
+      "line": 281,
+      "operator": "boolean-flip",
+      "before": "\tif (key !== null) return { port, moves: false, registry: null, held: { key, wanted } };",
+      "after": "\tif (key !== null) return { port, moves: true, registry: null, held: { key, wanted } };",
+      "killedBy": "842 the port stays, with the reason, while two bridges run, while ZGW_OMO_URL names another address, and when only the gateway restarts: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 199
+    },
+    {
+      "id": "src/supervisor/commands.ts#statement-deletion#0#return { error: await restart(wanted), undo: () => restart(before) };",
+      "file": "src/supervisor/commands.ts",
+      "line": 466,
+      "operator": "statement-deletion",
+      "before": "\treturn { error: await restart(wanted), undo: () => restart(before) };",
+      "after": "",
+      "killedBy": "841 on Windows the update sends the edited settings, keeps the saved ones otherwise, and puts them back: undefined is not an object (evaluating 'applied.undo')",
+      "verdict": "killed",
+      "ms": 188
+    },
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#if (wanted === null || wanted === port) return { port, moves: false, registry: null, held: null };",
+      "file": "src/cli/launchd.ts",
+      "line": 279,
+      "operator": "statement-deletion",
+      "before": "\tif (wanted === null || wanted === port) return { port, moves: false, registry: null, held: null };",
+      "after": "",
+      "killedBy": "842 a port of the terminal alone moves nothing, and neither does a file without the line: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 197
+    },
+    {
+      "id": "src/update/handoff-system.ts#logical-flip#0#if (before !== null && before !== plistXml(spec)) undo = async () => {",
+      "file": "src/update/handoff-system.ts",
+      "line": 254,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (before !== null && before !== plistXml(spec)) undo = async () => {",
+      "after": "\t\t\tif (before !== null || before !== plistXml(spec)) undo = async () => {",
+      "killedBy": "841 an update starts the gateway on the port it then asks, and an update without an edit only kickstarts it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 167
+    },
+    {
+      "id": "src/supervisor/commands.ts#equality-flip#0#const wanted = win.services(config).find(({ name }) => name === \"gateway\")!;",
+      "file": "src/supervisor/commands.ts",
+      "line": 460,
+      "operator": "equality-flip",
+      "before": "\tconst wanted = win.services(config).find(({ name }) => name === \"gateway\")!;",
+      "after": "\tconst wanted = win.services(config).find(({ name }) => name !== \"gateway\")!;",
+      "killedBy": "841 on Windows the update sends the edited settings, keeps the saved ones otherwise, and puts them back: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 176
+    },
+    {
+      "id": "src/update/handoff-system.ts#edit-not-undone#0#undo = applied.undo;",
+      "file": "src/update/handoff-system.ts",
+      "line": 244,
+      "operator": "edit-not-undone",
+      "before": "\t\t\t\tundo = applied.undo;",
+      "after": "\t\t\t\t",
+      "killedBy": "841 on Windows the update sends the edited settings, keeps the saved ones otherwise, and puts them back: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 201
+    },
+    {
+      "id": "src/runtime/slots.ts#relational-flip#1#return Number.isInteger(port) && port > 0 && port <= 65535 ? port : null;",
+      "file": "src/runtime/slots.ts",
+      "line": 131,
+      "operator": "relational-flip",
+      "before": "\treturn Number.isInteger(port) && port > 0 && port <= 65535 ? port : null;",
+      "after": "\treturn Number.isInteger(port) && port > 0 && port < 65535 ? port : null;",
+      "killedBy": "842 only a whole number from 1 to 65535 in config.env counts as a port: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 188
+    },
+    {
+      "id": "src/cli/launchd.ts#logical-flip#0#const waits = port !== bridge && isLocalBridge(spec.env.ZGW_OMO_URL ?? \"\", slotUrl({ port: bridge }));",
+      "file": "src/cli/launchd.ts",
+      "line": 298,
+      "operator": "logical-flip",
+      "before": "\tconst waits = port !== bridge && isLocalBridge(spec.env.ZGW_OMO_URL ?? \"\", slotUrl({ port: bridge }));",
+      "after": "\tconst waits = port !== bridge || isLocalBridge(spec.env.ZGW_OMO_URL ?? \"\", slotUrl({ port: bridge }));",
+      "killedBy": "842 ZGW_OMO_URL stays as the user wrote it unless it waits together with the port: false == true",
+      "verdict": "killed",
+      "ms": 190
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#if (wanted === null || wanted === port) return { port, moves: false, registry: null, held: null };",
+      "file": "src/cli/launchd.ts",
+      "line": 279,
+      "operator": "equality-flip",
+      "before": "\tif (wanted === null || wanted === port) return { port, moves: false, registry: null, held: null };",
+      "after": "\tif (wanted !== null || wanted === port) return { port, moves: false, registry: null, held: null };",
+      "killedBy": "842 restart and start move the saved bridge port to config.env and connect the gateway again: restart",
+      "verdict": "killed",
+      "ms": 176
+    },
+    {
+      "id": "src/runtime/slots.ts#statement-deletion#0#return slots.find((record) => record.state === \"starting\") ?? slots.find((record) => record.state === \"active\");",
+      "file": "src/runtime/slots.ts",
+      "line": 116,
+      "operator": "statement-deletion",
+      "before": "\treturn slots.find((record) => record.state === \"starting\") ?? slots.find((record) => record.state === \"active\");",
+      "after": "",
+      "killedBy": "841 on Windows the update sends the edited settings, keeps the saved ones otherwise, and puts them back: undefined is not an object (evaluating 'record.slot')",
+      "verdict": "killed",
+      "ms": 176
+    },
+    {
+      "id": "src/runtime/slots.ts#statement-deletion#0#return Boolean(config.ZGW_OMO_URL) && !isLocalBridge(config.ZGW_OMO_URL!, slotUrl({ port }));",
+      "file": "src/runtime/slots.ts",
+      "line": 136,
+      "operator": "statement-deletion",
+      "before": "\treturn Boolean(config.ZGW_OMO_URL) && !isLocalBridge(config.ZGW_OMO_URL!, slotUrl({ port }));",
+      "after": "",
+      "killedBy": "842 the port stays, with the reason, while two bridges run, while ZGW_OMO_URL names another address, and when only the gateway restarts: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 186
+    },
+    {
+      "id": "src/cli/launchd.ts#logical-flip#0#const wanted = configuredBridgePort(config) ?? (next === undefined && withBridge ? ctx.paths.ports.bridge : null);",
+      "file": "src/cli/launchd.ts",
+      "line": 278,
+      "operator": "logical-flip",
+      "before": "\tconst wanted = configuredBridgePort(config) ?? (next === undefined && withBridge ? ctx.paths.ports.bridge : null);",
+      "after": "\tconst wanted = configuredBridgePort(config) ?? (next === undefined || withBridge ? ctx.paths.ports.bridge : null);",
+      "killedBy": "842 a port of the terminal alone moves nothing, and neither does a file without the line: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 190
+    },
+    {
+      "id": "src/cli/launchd.ts#slot-base-kept#0#return { port: wanted, moves: true, registry: next === undefined ? null : { schema: 1, slots: [{ ...next, port: slotBridgePort(wanted, next.slot) }] }, held: null };",
+      "file": "src/cli/launchd.ts",
+      "line": 282,
+      "operator": "slot-base-kept",
+      "before": "\treturn { port: wanted, moves: true, registry: next === undefined ? null : { schema: 1, slots: [{ ...next, port: slotBridgePort(wanted, next.slot) }] }, held: null };",
+      "after": "\treturn { port: wanted, moves: true, registry: next === undefined ? null : { schema: 1, slots: [{ ...next, port: wanted }] }, held: null };",
+      "killedBy": "842 restart and start move the saved bridge port to config.env and connect the gateway again: restart",
+      "verdict": "killed",
+      "ms": 186
+    },
+    {
+      "id": "src/runtime/slots.ts#relational-flip#0#return Number.isInteger(port) && port > 0 && port <= 65535 ? port : null;",
+      "file": "src/runtime/slots.ts",
+      "line": 131,
+      "operator": "relational-flip",
+      "before": "\treturn Number.isInteger(port) && port > 0 && port <= 65535 ? port : null;",
+      "after": "\treturn Number.isInteger(port) && port >= 0 && port <= 65535 ? port : null;",
+      "killedBy": "842 only a whole number from 1 to 65535 in config.env counts as a port: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 192
+    },
+    {
+      "id": "src/runtime/slots.ts#equality-flip#1#return slots.find((record) => record.state === \"starting\") ?? slots.find((record) => record.state === \"active\");",
+      "file": "src/runtime/slots.ts",
+      "line": 116,
+      "operator": "equality-flip",
+      "before": "\treturn slots.find((record) => record.state === \"starting\") ?? slots.find((record) => record.state === \"active\");",
+      "after": "\treturn slots.find((record) => record.state === \"starting\") ?? slots.find((record) => record.state !== \"active\");",
+      "killedBy": "841 on Windows the update sends the edited settings, keeps the saved ones otherwise, and puts them back: undefined is not an object (evaluating 'record.slot')",
+      "verdict": "killed",
+      "ms": 173
+    },
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#return { port: wanted, moves: true, registry: next === undefined ? null : { schema: 1, slots: [{ ...next, port: slotBridgePort(wanted, next.slot) }] }, held: null };",
+      "file": "src/cli/launchd.ts",
+      "line": 282,
+      "operator": "statement-deletion",
+      "before": "\treturn { port: wanted, moves: true, registry: next === undefined ? null : { schema: 1, slots: [{ ...next, port: slotBridgePort(wanted, next.slot) }] }, held: null };",
+      "after": "",
+      "killedBy": "842 restart and start move the saved bridge port to config.env and connect the gateway again: undefined is not an object (evaluating 'plan.moves')",
+      "verdict": "killed",
+      "ms": 179
+    }
+  ],
+  "survivors": [],
+  "excluded": {}
+}

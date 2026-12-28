@@ -322,6 +322,71 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(next("ZGW_OMO_PORT=18703\nZGW_OMO_URL=ws://127.0.0.1:18990\n", A), 18991);
 		strictEqual(next("ZGW_OMO_PORT=18703\nno equals sign\n", A), 18991, "startBridge names the broken line");
 	}) },
+	{ name: "842 only a whole number from 1 to 65535 in config.env counts as a port", run: ({ slots }) => {
+		deepStrictEqual(["", "0", "abc", "1.5", "65536", "1", "65535"].map((port) => slots.configuredBridgePort({ ZGW_OMO_PORT: port })), [null, null, null, null, null, 1, 65535]);
+		strictEqual(slots.configuredBridgePort({}), null);
+	} },
+	{ name: "842 ZGW_OMO_URL stays as the user wrote it unless it waits together with the port", run: (m) => withHome(m, async (home) => {
+		home.config("ZGW_OMO_PORT=18990\nZGW_OMO_URL=ws://localhost:18990\n");
+		home.record(A);
+		const { fake, deps, port } = mac(home);
+		strictEqual(await m.launchd.startCommand(deps, home.context(), "darwin"), 0, fake.stderr);
+		ok(fake.files.get(GATEWAY_PLIST)!.includes("<string>ws://localhost:18990</string>"));
+		home.config("ZGW_OMO_PORT=18703\nZGW_OMO_URL=ws://192.0.2.5:18703\n");
+		strictEqual(await m.launchd.restartCommand(deps, home.context(), undefined, "darwin"), 0, fake.stderr);
+		strictEqual(port(GATEWAY_PLIST, "ZGW_OMO_PORT"), "18990");
+		ok(fake.files.get(GATEWAY_PLIST)!.includes("<string>ws://192.0.2.5:18703</string>"));
+	}) },
+	{ name: "841 in an update the gateway gets the port of the bridge that takes over, and without a record that of the one that runs", run: (m) => withHome(m, async (home) => {
+		const next: Slots.SlotRecord = { ...B, state: "starting", port: 18704 };
+		for (const [records, wanted] of [[[A, next], "18703"], [[], "18990"]] as const) {
+			home.config("ZGW_PORT=18800\nZGW_OMO_PORT=18990\n");
+			rmSync(home.slotsFile, { force: true });
+			if (records.length > 0) home.record(A);
+			const { fake, deps, port } = mac(home);
+			strictEqual(await m.launchd.startCommand(deps, home.context(), "darwin"), 0, fake.stderr);
+			home.config("ZGW_PORT=18800\nZGW_OMO_PORT=18703\n");
+			if (records.length > 0) home.record(...records);
+			strictEqual(await m.system.systemHandoffDeps(deps, home.context(), OPTIONS, "darwin").restartGateway(), null);
+			strictEqual(port(GATEWAY_PLIST, "ZGW_OMO_PORT"), wanted);
+		}
+		const { deps, context, saved } = await pc(m, home, "ZGW_PORT=18800\nZGW_OMO_PORT=18990\n");
+		home.config("ZGW_PORT=18800\nZGW_OMO_PORT=18703\n");
+		home.record(A, next);
+		strictEqual(await m.system.systemHandoffDeps(deps, context(), OPTIONS, "win32").restartGateway(), null);
+		deepStrictEqual(env(saved("gateway")), ["18800", "18703"]);
+	}) },
+	{ name: "841 a gateway of another home stays, and only a way back that failed is logged", run: (m) => withHome(m, async (home) => {
+		const logs: string[] = [];
+		const options = { ...OPTIONS, log: (line: string) => { logs.push(line); } };
+		home.config("ZGW_PORT=18800\n");
+		const { fake, deps, clear, changes } = mac(home);
+		strictEqual(await m.launchd.startCommand(deps, home.context(), "darwin"), 0, fake.stderr);
+		home.config("ZGW_PORT=18810\n");
+		const own = m.system.systemHandoffDeps(deps, home.context(), options, "darwin");
+		strictEqual(await own.restartGateway(), null);
+		await own.undoGateway();
+		strictEqual(logs.join(), "");
+		fake.registered.set(GATEWAY, "/other-home/gateway.plist");
+		clear();
+		ok((await m.system.systemHandoffDeps(deps, home.context(), options, "darwin").restartGateway())?.includes("/other-home/gateway.plist"));
+		deepStrictEqual([changes(), fake.writes], [[], []]);
+		const windows = await pc(m, home, "ZGW_PORT=18800\n");
+		let refuses = false;
+		const refusing: LaunchdDeps = { ...windows.deps, windows: async (ctx) => {
+			const win = await windows.deps.windows!(ctx);
+			return { ...win, request: async (at, request) => {
+				if (refuses && request.action === "restart") throw new Error("supervisor_request_500");
+				return await win.request(at, request);
+			} };
+		} };
+		home.config("ZGW_PORT=18810\n");
+		const edited = m.system.systemHandoffDeps(refusing, windows.context(), options, "win32");
+		strictEqual(await edited.restartGateway(), null);
+		refuses = true;
+		await edited.undoGateway();
+		ok(logs.length === 1 && logs.join().includes("supervisor_request_500"), logs.join());
+	}) },
 	{ name: "842 on Windows restart and start move the saved port too, and the gateway restarts with the bridge", run: (m) => withHome(m, async (home) => {
 		for (const [record, moved] of [[A, "18703"], [B, "18704"]] as const) for (const command of ["restart", "restart bridge", "start"]) {
 			const { w, deps, context, saved, name } = await pc(m, home, "ZGW_OMO_PORT=18990\n", record);
