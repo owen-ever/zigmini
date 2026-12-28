@@ -20,7 +20,8 @@ import { parseWorkEnvelope } from "../../src/work-envelope.ts";
 // The pinned runtime supplies this SDK surface, just as it does for model-control.ts.
 type Entry = { id: string; type: string; customType?: string; data?: unknown; message?: { role: string; content: unknown; toolName?: string; details?: unknown; toolCallId?: string } };
 // Engine 5.1.188 reads entries asynchronously, 5.1.79 synchronously (work 0d5f1d7d): every read is awaited.
-type Context = { getSystemPrompt(): string; sessionManager: { getSessionFile(): string | undefined; getEntries(): Entry[] | Promise<Entry[]> }; readonly cwd?: string; readonly model?: unknown; readonly thinkingLevel?: string };
+type Context = { sessionManager: { getSessionFile(): string | undefined; getEntries(): Entry[] | Promise<Entry[]> }; readonly cwd?: string; readonly model?: unknown; readonly thinkingLevel?: string };
+type SessionContext = Context & { getSystemPrompt(): string };
 type Params = Record<string, unknown>;
 type Tool = {
 	name: string; label: string; description: string; parameters: unknown;
@@ -32,7 +33,7 @@ interface ExtensionApi {
 	readonly sessionContext: Readonly<Record<string, string>>;
 	readonly rpc: { handle(name: string, handler: (data: unknown) => unknown): void; emit(name: string, data: unknown): void };
 	readonly events: { on(name: string, handler: (data: unknown) => void): () => void };
-	on(event: "session_start", handler: (event: unknown, ctx: Context) => void): void;
+	on(event: "session_start", handler: (event: unknown, ctx: SessionContext) => void): void;
 	on(event: "before_agent_start", handler: (event: { systemPrompt: string; preview?: boolean }) => unknown, options: { previewSafe: boolean }): void;
 	on(event: "before_provider_request", handler: (event: ProviderRequestEvent, ctx: { getSystemPrompt(): string }) => unknown): void;
 	on(event: "input", handler: (event: { inputId: string; text: string }) => unknown): void;
@@ -246,7 +247,7 @@ export default function taskControl(pi: ExtensionApi, loadSdk: () => Promise<Nat
 	const role = pi.sessionContext.zgw_role;
 	const workId = pi.sessionContext.zgw_work;
 	const conv = pi.sessionContext.zgw_conv;
-	let runtime: Context | undefined;
+	let runtime: SessionContext | undefined;
 	let collaboration: CollaborationControl | undefined;
 	pi.on("session_start", async (_event, ctx) => {
 		runtime = ctx; collaboration?.start(ctx);
