@@ -182,7 +182,9 @@ It works when the lines `gateway` and `bridge` each show `pid` and a number, and
 
 Press **Zigmini** in the Start menu, or open http://127.0.0.1:8700 in the browser on the PC. This address works only on the PC itself.
 
-The gateway starts by itself, without a window, every time you sign in to Windows. After the PC restarts, sign in once. Before that, the gateway doesn't run and the phone can't reach it.
+The gateway starts by itself, without a window, every time you sign in to Windows with the account that installed zigmini. After the PC restarts, sign in once. Before that, the gateway doesn't run and the phone can't reach it.
+
+The gateway runs only while that account is signed in. If you sign out of Windows, the gateway and all agent work stop. The gateway starts again when you sign in with the same account. Signing in only with another account doesn't start it.
 
 These commands work in PowerShell, in the Command Prompt and in Git Bash:
 
@@ -202,7 +204,9 @@ The [user manual](manual.md) describes every screen.
 
 You need an Android phone. With **Home Wi-Fi only**, the phone connects to the encrypted port (TCP 8702) of the PC. The other methods use the app port (TCP 8701). While the Windows firewall is on, the phone needs one firewall rule for that port, and an administrator has to approve it. Another method uses another port, so Windows may ask again after a change. The rule covers private and domain networks only. If the firewall is off, Windows asks nothing.
 
-Adding the rule hasn't been tried on a PC with the firewall on yet. If something looks different from these steps, stop and check the message on the web page.
+We checked this with the firewall on, on a test computer with Windows Server 2025. Without the rule the port stays closed. With it, another device on a private network connects. With **Home Wi-Fi only**, a new device connects after you allow it on the PC.
+
+We haven't tried these on Windows yet: a real phone and its camera with **Home Wi-Fi only**, Windows 11, **Tailscale**, and choosing Yes in the approval window. The test computer approves without showing that window. If something looks different from these steps, stop and check the message on the web page.
 
 1. If you want **Home Wi-Fi only**, or your proxy runs on another computer: check that Windows treats your home network as private. For **Tailscale**, go to step 2. Tailscale makes its own network private, so the PC's Wi-Fi may stay public. We read this in Tailscale's source and haven't tried it on Windows yet.
    ```powershell
@@ -224,7 +228,7 @@ Adding the rule hasn't been tried on a PC with the firewall on yet. If something
 6. Find **Device enrollment**. In the app, press "Enroll with a QR code" and scan this QR code. It works once and for 10 minutes.
 7. With **Home Wi-Fi only**, the web page on the PC then shows a request from the new phone. Check that the phone and the PC show the same number and click **Allow**. If the numbers differ, click **Deny**.
 
-A sleeping PC can't answer the phone. If you want to use the phone while you are away, set the PC so that it doesn't go to sleep.
+A sleeping PC can't answer the phone, and neither can a PC where you have signed out. If you want to use the phone while you are away, stay signed in and set the PC so that it doesn't go to sleep.
 
 ## Update
 
@@ -249,9 +253,9 @@ You can update while an agent is writing. The answer is not cut off. If question
 - **A black window stays open.** The gateway should run without a window. Note the title of the window and report it in [GitHub Issues](https://github.com/owen-ever/zigmini/issues).
 - **PowerShell shows an error about the script policy (execution policy).** This error is about `.ps1` files on your PC. This guide uses none. Copy the command from this page again, and don't change the policy.
 - **The setup stops at the engine check.** Press **Try again**. If an antivirus message is open, answer it first.
-- **The page http://127.0.0.1:8700 doesn't open.** Run `zigmini status`. If the gateway isn't running, run `zigmini start`.
+- **The page http://127.0.0.1:8700 doesn't open.** Check that you are signed in to Windows with the account that installed zigmini. Signing out stops the gateway, and another account doesn't start it. Then run `zigmini status`. If the gateway isn't running, run `zigmini start`.
 - **The agent doesn't answer.** Open **Settings**, then **Model accounts**, and check that an account is signed in.
-- **The phone can't connect.** Check that the PC is awake and that you are signed in to Windows. For **Home Wi-Fi only**, check that the phone is on the same network and that Windows has the network set to private. Then press **Change** under **External access** again, and choose Yes when Windows asks.
+- **The phone can't connect.** Check that the PC is awake and that you are signed in to Windows with the account that installed zigmini. Signing out stops the gateway. For **Home Wi-Fi only**, check that the phone is on the same network and that Windows has the network set to private. Then press **Change** under **External access** again, and choose Yes when Windows asks.
 - **Nothing helps.** The logs are in the folder `.zigmini\logs` of your user folder. This command opens it:
   ```powershell
   explorer "$env:USERPROFILE\.zigmini\logs"

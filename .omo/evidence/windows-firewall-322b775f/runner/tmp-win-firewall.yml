@@ -1,0 +1,52 @@
+# Temporary (work 322b775f): checks zigmini's firewall rule on a real Windows with the firewall on.
+# It lives on this branch only, is never merged, and the branch is deleted when the check is done.
+name: tmp-win-firewall
+
+on:
+  push:
+    branches: [tmp/win-firewall-322b775f]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tmp-win-firewall
+  cancel-in-progress: true
+
+jobs:
+  firewall:
+    strategy:
+      fail-fast: false
+      matrix:
+        # dev: the version before the fix of the change from home Wi-Fi to a domain. this: the version with it.
+        version: [dev, this]
+    name: ${{ matrix.version }}
+    # The standard x64 runner, free for public repositories. No larger runner, no secret.
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - name: Pack both versions
+        shell: pwsh
+        run: |
+          git fetch --quiet --depth 1 https://github.com/owen-ever/zigmini.git dev
+          git worktree add --quiet --detach $env:RUNNER_TEMP/source-dev FETCH_HEAD
+          New-Item -ItemType Directory $env:RUNNER_TEMP/dev, $env:RUNNER_TEMP/this | Out-Null
+          npm pack --ignore-scripts --loglevel=error --pack-destination $env:RUNNER_TEMP/this
+          Set-Location $env:RUNNER_TEMP/source-dev
+          npm pack --ignore-scripts --loglevel=error --pack-destination $env:RUNNER_TEMP/dev
+      - name: Another device with its own network address (Linux in WSL2)
+        shell: pwsh
+        timeout-minutes: 6
+        run: ./.github/tmp-win-firewall/machine.ps1
+      - name: Check the firewall rule
+        shell: pwsh
+        timeout-minutes: 15
+        env:
+          VERSION: ${{ matrix.version }}
+        run: bun .github/tmp-win-firewall/check.ts
