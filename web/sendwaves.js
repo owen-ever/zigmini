@@ -1,7 +1,7 @@
 // The water inside the two send mode pills (mounted by web/sendmode.js; approved 2026-12-23: big waves). This file owns the
-// waves: their shapes, colours and timing, the layers inside each pill, and the switch that stops every picture of the pills
-// while the page is covered. The stylesheet only lays a layer out and moves it by the custom properties set here, so another
-// way to make the waves replaces this file alone.
+// waves: their shapes, colours and timing, the layers inside each pill, where the water of each pill starts, and the switch that
+// stops every picture of the pills while the page is covered. The stylesheet only lays a layer out and moves it by the custom
+// properties set here, so another way to make the waves replaces this file alone.
 // Each layer is a finished picture: it is painted once and then only moved (wave reuse study, 2026-12-23).
 
 /** Steps a second. Every step of every layer lasts whole steps of this clock, like the ring's in the stylesheet, so all pictures change in the same frames. */
@@ -37,6 +37,16 @@ const WAVES = [
 	},
 ];
 
+/**
+ * Where the water of the two pills starts at an opening (improvement 871), in steps of the clock: the first pill's anywhere in a
+ * minute, and the second pill's 40 to 69 steps further (1.7 to 2.9 seconds). In that range every slide and every bob of WAVES is at
+ * least a quarter of its round apart, so the two pills never move alike; one step less or one step more would bring two of them
+ * nearer. Whole steps keep all pictures changing in the same frames. The app has the same rule (ui/SendModeWaves.kt, waveStarts).
+ */
+const FIRST_SPAN = 60 * CLOCK;
+const LEAD_LEAST = 40;
+const LEAD_SPAN = 30;
+
 /** The picture of a layer in a mode's colours, as a data URI: the surface closed down to the bottom and filled from the crest. */
 function picture(wave, mode) {
 	const [top, topStrength, bottom, bottomStrength] = wave[mode];
@@ -57,14 +67,24 @@ function layer(doc, wave, mode) {
 	return el;
 }
 
-/** Fills the wave slot of each pill of the group, and stops the pills' pictures while the page is covered (class `away`). */
-export function mountWaves(group) {
+/**
+ * Fills the wave slot of each pill of the group, and stops the pills' pictures while the page is covered (class `away`). The answer
+ * is a function that gives the water of the two pills new starts. It is for a closed group: water that shows would jump.
+ */
+export function mountWaves(group, random) {
 	const doc = group.ownerDocument;
-	for (const pill of group.querySelectorAll("[data-mode]")) {
+	const pills = [...group.querySelectorAll("[data-mode]")];
+	for (const pill of pills) {
 		pill.querySelector(".waves").append(...WAVES.map((wave) => layer(doc, wave, pill.dataset.mode)));
 	}
 	// A covered page draws nothing, yet its animations would go on. Closed, hidden and reduced motion are the stylesheet's.
 	const cover = () => group.classList.toggle("away", doc.hidden);
 	doc.addEventListener("visibilitychange", cover);
 	cover();
+	return () => {
+		const first = Math.floor(random() * FIRST_SPAN);
+		const starts = [first, first + LEAD_LEAST + Math.floor(random() * LEAD_SPAN)];
+		// A delay below zero: the water is already that far under way when the pill opens.
+		for (const [i, pill] of pills.entries()) pill.style.setProperty("--start", `${-starts[i] / CLOCK}s`);
+	};
 }

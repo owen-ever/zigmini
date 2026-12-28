@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Improvement 871 (work cabd5bf9): the water in **Ultra send** and **Swarm send** no longer moves in step. Why: both buttons used the same waves at the same moment, so they looked like one picture in two colours. Each time the buttons open, on the web page and in the app, each one now starts at another point of the same movement, at least 1.7 seconds apart. The shape, colour, speed and height of the waves are as before, and so is when they stop: with reduced motion, behind another window or tab, and when the buttons go away. No step for users.
+- Fixed bug 872 (work cabd5bf9, tests only): the random mutation run of the send buttons watched the wrong one of two equal lines in `web/app.js`, so it failed in about one run of five although nothing was wrong. Why: a check that fails by chance holds up every work that changes the web page. It now watches the line that draws a stored message. Nothing changes for users.
 - Feature (improvement 856, work 08397c67): every code block and every quote in the chat has a **Copy** button, on the web page and in the app. Why: an agent writes text to pass on as a quote and a command as a code block, and selecting a long one by hand is slow, on a phone most of all.
   - The button copies only its own block. Code comes without the backtick lines and the language name. A quote comes without the `>` in front of its lines and keeps its numbers, lists and blank lines.
   - A quote inside a quote has no button of its own. Copy the outer one and you get both. On the web page, code inside a quote has its own button too.

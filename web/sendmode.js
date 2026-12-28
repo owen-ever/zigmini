@@ -73,10 +73,11 @@ function naturalWidth(button) {
  * Connects the two buttons of index.html to the composer. The page answers what they depend on: `conv`, `draft`,
  * `commands` (the slash menu's list), `blocked` (a menu, a session change or an upload owns the composer, or the conversation
  * starts no work); `load` asks for
- * the list, `emptied` hears that the draft is empty, `send` sends the draft with a mode.
+ * the list, `emptied` hears that the draft is empty, `send` sends the draft with a mode. `random` draws where the water starts.
  */
-export function mountSendModes(group, page) {
+export function mountSendModes(group, page, random = Math.random) {
 	const buttons = [...group.querySelectorAll("[data-mode]")];
+	const startWater = mountWaves(group, random);
 	/** The conversations whose buttons Escape put away; each comes back once its draft has been empty. */
 	const away = new Set();
 	let width = 0;
@@ -92,6 +93,7 @@ export function mountSendModes(group, page) {
 		const offered = wanted ? buttons.filter((button) => offersMode(page.commands(), button.dataset.mode)) : [];
 		// A group that closes keeps its buttons, so they can move back behind the send button.
 		if (offered.length > 0) {
+			if (!group.classList.contains("open")) startWater();
 			for (const button of buttons) button.hidden = !offered.includes(button);
 			const needed = Math.max(...offered.map(naturalWidth));
 			if (needed !== width) {
@@ -157,7 +159,6 @@ export function mountSendModes(group, page) {
 		});
 	}
 	page.sendButton.addEventListener("keydown", (ev) => step(ev, page.sendButton));
-	mountWaves(group);
 	return { render, dismiss, tag };
 }
 

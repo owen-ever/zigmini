@@ -301,6 +301,12 @@ only `transform` and `translate` move, and the two motions of a layer use differ
 painted into the pictures and masks (the ring pictures by web/sendmode.js for the pill's width, the soft ring's glow in
 `--rainbow-bright`, the water's see-through in its mask), so the browser joins few layers on each frame (wave reuse study,
 2026-12-23). A way of making the water that paints again on every frame is not allowed here.
+Start of the water (improvement 871): the two pills never move alike. At each opening the first pill's water starts anywhere
+in a minute, and the second pill's 40 to 69 steps of the clock further (1.7 to 2.9s). In that range every slide and every bob
+of every layer is at least a quarter of its round apart. web/sendwaves.js draws the two starts while the group is closed and
+sets them as `--start`, the negative `animation-delay` of both motions of a layer. A start is a whole number of steps, so all
+pictures still change in the same frames; a start between two steps would make the browser join the layers up to twice as often.
+The ring starts where it always did.
 Other motion: a drop leaves the send button, rises and stretches (420ms, the lower pill first), and goes back in 180ms; a
 pill grows to 1.035 under the pointer or the focus and shrinks to 0.96 on a press, and a press pushes the water up; a message
 sent with a mode rises from the text field (420ms).

@@ -437,7 +437,7 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
    What moves at rest is a finished picture that only slides or turns (transform, translate), every step on one clock of 24 a
    second, so nothing is laid out or painted again. Softening and see-through are painted into the pictures and their masks,
    so the browser joins few layers on each frame (wave reuse study, 2026-12-23). web/sendwaves.js gives each wave layer its
-   picture and its numbers, web/sendmode.js the two ring pictures. */
+   picture and its numbers and each pill the start of its water, web/sendmode.js the two ring pictures. */
 @keyframes send-turn { to { transform: rotate(360deg); } }
 @keyframes send-wave-slide { to { transform: translate3d(calc(-1 * var(--period)), 0, 0); } }
 /* The bob drives `translate`, so it never takes `transform` from the slide of the same layer. */
@@ -516,7 +516,7 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .send-mode:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 /* Nothing moves unless the group is open. Each rule moves one finished picture, and never two animations on one property. */
 .send-modes.open .send-mode .turn { animation: send-turn 7s steps(168) infinite; will-change: transform; }
-.send-modes.open .send-mode .w { animation: send-wave-slide var(--slide) steps(var(--slide-steps)) infinite var(--flow), send-wave-bob var(--bob) steps(var(--bob-steps)) infinite; will-change: transform, translate; }
+.send-modes.open .send-mode .w { animation: send-wave-slide var(--slide) steps(var(--slide-steps)) var(--start) infinite var(--flow), send-wave-bob var(--bob) steps(var(--bob-steps)) var(--start) infinite; will-change: transform, translate; }
 /* A covered page (class `away`, web/sendwaves.js) holds every picture where it is. */
 .send-modes.open.away .send-mode :is(.turn, .w) { animation-play-state: paused; }
 /* One more layer of water rises under the pointer, the focus or a press, and a press pushes the water up. */

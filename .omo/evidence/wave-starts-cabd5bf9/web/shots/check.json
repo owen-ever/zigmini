@@ -1,0 +1,206 @@
+[
+  {
+    "size": "wide",
+    "build": "before",
+    "leads": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "firsts": [
+      22,
+      21,
+      22,
+      22,
+      22,
+      22
+    ],
+    "good": true
+  },
+  {
+    "size": "wide",
+    "build": "before",
+    "stops": {
+      "open": {
+        "running": 18,
+        "paused": 0
+      },
+      "covered": {
+        "running": 0,
+        "paused": 18
+      },
+      "seenAgain": {
+        "running": 18,
+        "paused": 0
+      },
+      "swarmHidden": {
+        "running": 10,
+        "paused": 0
+      },
+      "closed": {
+        "running": 0,
+        "paused": 0
+      },
+      "reducedMotion": {
+        "running": 0,
+        "paused": 0
+      }
+    }
+  },
+  {
+    "size": "wide",
+    "build": "after",
+    "leads": [
+      60,
+      60,
+      59,
+      40,
+      68,
+      69
+    ],
+    "firsts": [
+      1282,
+      1129,
+      1089,
+      467,
+      95,
+      1106
+    ],
+    "good": true
+  },
+  {
+    "size": "wide",
+    "build": "after",
+    "stops": {
+      "open": {
+        "running": 18,
+        "paused": 0
+      },
+      "covered": {
+        "running": 0,
+        "paused": 18
+      },
+      "seenAgain": {
+        "running": 18,
+        "paused": 0
+      },
+      "swarmHidden": {
+        "running": 10,
+        "paused": 0
+      },
+      "closed": {
+        "running": 0,
+        "paused": 0
+      },
+      "reducedMotion": {
+        "running": 0,
+        "paused": 0
+      }
+    }
+  },
+  {
+    "size": "phone",
+    "build": "before",
+    "leads": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "firsts": [
+      22,
+      22,
+      22,
+      22,
+      22,
+      22
+    ],
+    "good": true
+  },
+  {
+    "size": "phone",
+    "build": "before",
+    "stops": {
+      "open": {
+        "running": 18,
+        "paused": 0
+      },
+      "covered": {
+        "running": 0,
+        "paused": 18
+      },
+      "seenAgain": {
+        "running": 18,
+        "paused": 0
+      },
+      "swarmHidden": {
+        "running": 10,
+        "paused": 0
+      },
+      "closed": {
+        "running": 0,
+        "paused": 0
+      },
+      "reducedMotion": {
+        "running": 0,
+        "paused": 0
+      }
+    }
+  },
+  {
+    "size": "phone",
+    "build": "after",
+    "leads": [
+      43,
+      49,
+      54,
+      43,
+      51,
+      65
+    ],
+    "firsts": [
+      514,
+      1027,
+      142,
+      495,
+      974,
+      777
+    ],
+    "good": true
+  },
+  {
+    "size": "phone",
+    "build": "after",
+    "stops": {
+      "open": {
+        "running": 18,
+        "paused": 0
+      },
+      "covered": {
+        "running": 0,
+        "paused": 18
+      },
+      "seenAgain": {
+        "running": 18,
+        "paused": 0
+      },
+      "swarmHidden": {
+        "running": 10,
+        "paused": 0
+      },
+      "closed": {
+        "running": 0,
+        "paused": 0
+      },
+      "reducedMotion": {
+        "running": 0,
+        "paused": 0
+      }
+    }
+  }
+]
