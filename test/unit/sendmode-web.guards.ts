@@ -750,7 +750,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/app.js", anchor: "const data = withMode(s.mode, inputData(", lines: 1 },
 	{ file: "web/app.js", anchor: "if (ev.key === \"Escape\") { cancelAutoSend(\"Esc\"); sendModes.dismiss(); }", lines: 7 },
 	{ file: "web/app.js", anchor: "const mode = knownMode(e.data.mode);", lines: 1 },
-	{ file: "web/app.js", anchor: "if (mode) body.querySelector(\".msg-head\").append(sendModes.tag(mode));", lines: 1 },
+	// The row of a stored message. The row of a text that waits for the gateway has the same line one tab in, and comes first in the file (bug 872).
+	{ file: "web/app.js", anchor: "\t\t\tif (mode) body.querySelector(\".msg-head\").append(sendModes.tag(mode));", lines: 1 },
 	{ file: "web/app.js", anchor: "if (mode && !fromHistory) riseFrom(", lines: 1 },
 	{ file: "web/app.js", anchor: "if (!send({ type: \"input.text\", conv, data: withMode(mode, inputData(", lines: 1 },
 	{ file: "web/app.js", anchor: "data: withMode(mode, plan.data)", lines: 1 },
