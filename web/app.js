@@ -1055,6 +1055,7 @@ function cardStatus(decision, p, busy, review) {
 		if (decision.reason === "git_guard_ended") return t("decision.gitGuardEnded");
 		if (decision.reason === "git_guard_unsent") return t("decision.gitGuardUnsent");
 		if (decision.reason === "git_guard_replaced") return t("decision.gitGuardReplaced");
+		if (decision.reason === "no_longer_needed") return t("decision.noLongerNeeded");
 		return t(decision.supersededBy ? "decision.superseded" : "decision.closed");
 	}
 	if (!inbox.online) return t("decision.offline.answer");

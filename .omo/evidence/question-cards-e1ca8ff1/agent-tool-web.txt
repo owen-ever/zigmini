@@ -1,0 +1,5 @@
+bun run heavy test --clean-env -- bun test ./test/unit/agent-tool-web.test.ts
+(pass) every new key exists in both languages with natural polite Korean and natural English [9.65ms]
+ 64 pass
+ 0 fail
+Ran 64 tests across 1 file. [190.00ms]

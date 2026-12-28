@@ -67,7 +67,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		t.store.transitionDecision(delivered.id, delivered.revision, { status: "delivered", reason: "dialog_receipt" });
 		card("optional", { required: false });
 		card("expired-question", { method: "question", expired: true });
-		strictEqual(t.store.awaitingWorkDecisions(id), 4);
+		// Bug 847: the work does not wait on the expired question.
+		strictEqual(t.store.awaitingWorkDecisions(id), 3);
 		strictEqual(t.store.unresolvedWorkDecisions(id), 5);
 		deepStrictEqual(t.store.requiredWorkDecisionIds(id), [pending.id, submitted.id, review.id].sort());
 	}) },

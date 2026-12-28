@@ -336,7 +336,7 @@ Each item shows some of these buttons, depending on its state.
 | --- | --- |
 | Primary button (for example Send the answer) | Sends the answer you picked. |
 | Send again | Resends the same answer when delivery is uncertain. |
-| Check the current situation | Rechecks where the asking work stands now. |
+| Check the current situation | Rechecks where the asking work stands now. If the work doesn't need the answer anymore, the card closes. |
 | Check the latest content | When the question changed, review the latest version so you can answer again. |
 | Delete | Removes the item from the inbox. A second confirm step follows. **Keep** keeps it. |
 | View original | Jumps to the original question card in chat. |

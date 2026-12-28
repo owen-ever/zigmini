@@ -667,7 +667,7 @@ git, `lsof`, `ps` 명령이 실패해도 남깁니다(`git_failed`, `process_che
 | `ZGW_STT_PROVIDER` | openai-compatible | STT 제공자 어댑터 |
 | `ZGW_STT_BASE_URL` | http://127.0.0.1:8787/v1 | STT 서버 주소 |
 | `ZGW_STT_LANGUAGE` | ko | 인식 언어 |
-| `ZGW_APPROVAL_TIMEOUT_MS` | 600000 | 실시간 요청 대기 기한. 만료는 사용자 거절이나 승인으로 간주하지 않음 |
+| `ZGW_APPROVAL_TIMEOUT_MS` | 600000 | 스스로 기한을 정하지 않은 실시간 요청의 대기 기한. 요청에 기한이 있으면 그 기한까지 기다림. 만료는 사용자 거절이나 승인으로 간주하지 않음 |
 | `ZGW_DATA_DIR` | ~/.zigmini/data | SQLite 저장 위치 |
 
 운영 값은 `~/.zigmini/config.env`에 있고, launchd 에이전트가 시작할 때 읽습니다. 실행 중 백업은 게이트웨이 자신의 연결(SQLite `VACUUM INTO`)로 합니다. 업데이트는 시작 전에 DB를 백업합니다.

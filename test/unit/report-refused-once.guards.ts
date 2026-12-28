@@ -418,6 +418,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 
 /** These hold today and must keep holding. */
 export const KEPT_GUARDS: readonly Guard<Modules>[] = [
+	{ name: "845: main closes its own rechecked card that is no longer needed, and the chat card says why, once", run: (m) => withMain(m, async (t) => {
+		const old = t.ask();
+		const submissionId = await t.recheck(old.id);
+		const data = t.report(old, submissionId, { no_longer_needed: "The deploy was cancelled" });
+		strictEqual(await t.liveReport(data), "accepted");
+		const { status, bindingState, reason } = t.store.getDecision(old.id)!;
+		deepStrictEqual({ status, bindingState, reason }, { status: "closed", bindingState: "closed", reason: "no_longer_needed" });
+		// The turn end reads the same report again.
+		for (let turn = 0; turn < 2; turn++) await t.turnEnds();
+		const shown = t.store.eventsOf("main", ["action.resolved"], 0).map((event) => event.data as { decisionId?: string; answer: { reason: string } }).filter((data) => data.decisionId === old.id);
+		deepStrictEqual({ shown: shown.map(({ answer }) => answer.reason.includes("The deploy was cancelled")), told: t.told(), recorded: t.recorded(), refusals: t.refusals(), left: t.left() },
+			{ shown: [true], told: [], recorded: [], refusals: 0, left: 0 });
+	}) },
 	{ name: "743: a report that met a database error is tried again and then applied", run: (m) => withMain(m, async (t) => {
 		const old = t.ask();
 		const submissionId = await t.recheck(old.id);

@@ -89,8 +89,15 @@ function setup(m: Modules) {
 	};
 	const workCommands = () => store["listWorkCommands"](work.id).length;
 	const recheck = (id: string) => service.answer(id, { expectedRevision: service.get(id).revision, submissionId: crypto.randomUUID(), mode: "recheck" });
+	/** Refreshes as if `ms` had passed: a recheck's 30 s receipt time is over without a wait. */
+	const later = (ms: number) => {
+		const now = Date.now;
+		Date.now = () => now() + ms;
+		try { service.refresh(); } finally { Date.now = now; }
+	};
+	const rejected = () => store.eventsOf("main", ["decision.replacement_rejected"], 0).map((event) => event.data);
 	const close = () => { service.stop(); store.close(); rmSync(dir, { recursive: true, force: true }); };
-	return { store, service, work, start, workOwner, mainOwner, waiting, sent, told, guardCard, timeout, release, instruct, chat, state, workCommands, recheck, close };
+	return { store, service, work, start, workOwner, mainOwner, waiting, sent, told, guardCard, timeout, release, instruct, chat, state, workCommands, recheck, later, rejected, close };
 }
 
 function withSetup(m: Modules, body: (t: ReturnType<typeof setup>) => void): void {
@@ -100,6 +107,17 @@ function withSetup(m: Modules, body: (t: ReturnType<typeof setup>) => void): voi
 
 function code(error: unknown): string {
 	return error instanceof Error ? error.message : String(error);
+}
+
+/** Bug 849: the user rechecks a card, the work receives the command, and `report` sends a result the gateway refuses. */
+function rechecks(t: ReturnType<typeof setup>, id: string) {
+	strictEqual(t.recheck(id).status, "submitted");
+	const command = t.store["listWorkCommands"](t.work.id).at(-1)!;
+	t.store.setWorkCommandDelivery(command.id, "accepted");
+	const details = { replaces_decision_id: id, submission_id: (command.payload as { submission_id: string }).submission_id, replacement: { method: "unknown", payload: {} } };
+	const report = (sourceKey: string, refusal = "invalid_decision") => throws(() => t.store.recordWorkUpdate(t.work.id, { sourceKey, kind: "question", commandSeq: command.seq, summary: "asked again", details }),
+		(error: unknown) => code(error) === refusal, sourceKey);
+	return { report };
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
@@ -276,6 +294,66 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				(error: unknown) => code(error) === "invalid_decision");
 			const rejected = t.store.recentEvents("main").filter((event) => event.type === "decision.replacement_rejected").map((event) => event.data);
 			deepStrictEqual(rejected, [{ scope: `work:${t.work.id}`, reportId: JSON.stringify([WORK_PATH, "report"]), oldId: card.id, code: "invalid_decision" }]);
+		}),
+	},
+	// Bug 849: the card is "submitted" for 30 s only, and a work's answer to a recheck often takes longer.
+	{
+		name: "849 a refusal shows on the rechecked card before 30 seconds, after them, and after them with a new instruction, and a new recheck clears it",
+		run: (m) => {
+			for (const [late, instructed, before] of [[false, false, "recheck_requested"], [true, false, "recheck_incomplete"], [true, true, "context_changed"]] as const) withSetup(m, (t) => {
+				const card = t.guardCard(t.workOwner, {});
+				t.store.setDecisionBinding(card.id, card.revision, { state: "closed", reason: "async_wait_closed" });
+				if (instructed) t.instruct("Change the plan");
+				const { report } = rechecks(t, card.id);
+				if (late) { t.later(31_000); t.later(31_000); }
+				strictEqual(t.state(card.id).reason, before);
+				report("first");
+				t.later(62_000);
+				// The question stands as asked, so its answer still goes to the work, unless a new instruction changed its context.
+				deepStrictEqual(t.state(card.id), { status: "needs_review", reason: "replacement_rejected", allowedActions: instructed ? ["recheck"] : ["resume", "recheck"] });
+				report("second");
+				deepStrictEqual(t.rejected(), [{ scope: `work:${t.work.id}`, reportId: "first", oldId: card.id, code: "invalid_decision" }]);
+				if (late && !instructed) {
+					const answered = t.service.answer(card.id, { expectedRevision: t.service.get(card.id).revision, submissionId: crypto.randomUUID(), mode: "resume", response: { value: OPTIONS[0] } });
+					deepStrictEqual([answered.status, answered.answerRoute], ["submitted", "follow_up_command"]);
+				} else {
+					rechecks(t, card.id);
+					deepStrictEqual([t.state(card.id).status, t.state(card.id).reason], ["submitted", "recheck_requested"]);
+				}
+			});
+		},
+	},
+	{
+		name: "849 a late refusal of an older recheck leaves the newer one alone, and one for a card that is answerable again or ended records nothing",
+		run: (m) => withSetup(m, (t) => {
+			const card = t.guardCard(t.workOwner, {});
+			const older = rechecks(t, card.id);
+			t.later(31_000);
+			const newer = rechecks(t, card.id);
+			older.report("older", "decision_conflict");
+			strictEqual(t.state(card.id).reason, "recheck_requested");
+			t.later(31_000);
+			older.report("older again", "decision_conflict");
+			strictEqual(t.state(card.id).reason, "recheck_incomplete");
+			// The engine asks again under the same request, so the card is answerable again.
+			t.store.setDecisionBinding(card.id, t.store.getDecision(card.id)!.revision, { state: "unknown", reason: "owner_disconnected" });
+			t.store.setDecisionBinding(card.id, t.store.getDecision(card.id)!.revision, { state: "live", reason: "reopened" });
+			newer.report("answerable");
+			deepStrictEqual([t.state(card.id).status, t.state(card.id).reason], ["pending", null]);
+			t.store.transitionDecision(card.id, t.store.getDecision(card.id)!.revision, { status: "closed", reason: "test" });
+			newer.report("ended", "decision_conflict");
+			deepStrictEqual([t.state(card.id).reason, t.rejected()], ["test", []]);
+		}),
+	},
+	{
+		name: "849 a git guard card whose recheck result was refused takes no resumed answer",
+		run: (m) => withSetup(m, (t) => {
+			const card = t.guardCard();
+			const closed = t.store.setDecisionBinding(card.id, card.revision, { state: "closed", reason: "engine_wait_closed" });
+			t.store.transitionDecision(card.id, closed.revision, { status: "needs_review", reason: "replacement_rejected" });
+			throws(() => t.service.answer(card.id, { expectedRevision: t.service.get(card.id).revision, submissionId: crypto.randomUUID(), mode: "resume", response: { value: "Proceed this time" } }),
+				(error: unknown) => code(error) === "invalid_decision_answer");
+			deepStrictEqual([t.store.getDecision(card.id)!.submissionId, t.sent], [null, []]);
 		}),
 	},
 	{

@@ -1,0 +1,138 @@
+{
+	"passed": true,
+	"failure": null,
+	"checks": [
+		{
+			"name": "848a",
+			"pass": true,
+			"seen": {
+				"askedMs": 15000,
+				"inboxDeadlineAfterMs": 15000,
+				"chatDeadlineAfterMs": 15000
+			}
+		},
+		{
+			"name": "848b",
+			"pass": true,
+			"seen": {
+				"gatewayLimitMs": 5000,
+				"cardDeadlineAfterMs": 15000,
+				"endedAfterMs": 15002,
+				"status": "pending",
+				"bindingState": "expired",
+				"reason": "timeout",
+				"allowedActions": [
+					"resume",
+					"recheck"
+				]
+			}
+		},
+		{
+			"name": "847 before the new instruction",
+			"pass": true,
+			"seen": {
+				"web": "running",
+				"stored": "waiting",
+				"card": {
+					"status": "pending",
+					"bindingState": "expired",
+					"reason": "timeout",
+					"allowedActions": [
+						"resume",
+						"recheck"
+					]
+				}
+			}
+		},
+		{
+			"name": "846a",
+			"pass": true,
+			"seen": {
+				"report": {
+					"accepted": true,
+					"code": null,
+					"error": null
+				},
+				"card": {
+					"status": "needs_review",
+					"bindingState": "expired",
+					"reason": "context_changed",
+					"allowedActions": [
+						"recheck"
+					]
+				},
+				"stored": "waiting"
+			}
+		},
+		{
+			"name": "847",
+			"pass": true,
+			"seen": {
+				"web": "waiting",
+				"stored": "waiting"
+			}
+		},
+		{
+			"name": "849",
+			"pass": true,
+			"seen": {
+				"afterThirtySeconds": "recheck_incomplete",
+				"report": {
+					"accepted": false,
+					"code": "work_http_400",
+					"error": "invalid_decision"
+				},
+				"card": {
+					"status": "needs_review",
+					"bindingState": "expired",
+					"reason": "replacement_rejected",
+					"allowedActions": [
+						"recheck"
+					]
+				}
+			}
+		},
+		{
+			"name": "845",
+			"pass": true,
+			"seen": {
+				"report": {
+					"accepted": true,
+					"code": null,
+					"error": null
+				},
+				"card": {
+					"status": "closed",
+					"bindingState": "closed",
+					"reason": "no_longer_needed",
+					"allowedActions": []
+				},
+				"inOpenList": false
+			}
+		},
+		{
+			"name": "846b",
+			"pass": true,
+			"seen": {
+				"afterThirtySeconds": "recheck_incomplete",
+				"report": {
+					"accepted": true,
+					"code": null,
+					"error": null
+				},
+				"stored": "completed",
+				"card": {
+					"status": "closed",
+					"bindingState": "closed",
+					"reason": "work_completed",
+					"allowedActions": []
+				}
+			}
+		}
+	],
+	"notes": [],
+	"left": {
+		"processes": 0,
+		"folders": 0
+	}
+}

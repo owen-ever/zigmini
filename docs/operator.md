@@ -643,7 +643,7 @@ The gateway has two ports for phones. The app port (`ZGW_LAN_PORT`, 8701) uses h
 | `ZGW_STT_PROVIDER` | openai-compatible | STT provider adapter |
 | `ZGW_STT_BASE_URL` | http://127.0.0.1:8787/v1 | STT server address |
 | `ZGW_STT_LANGUAGE` | ko | Recognition language |
-| `ZGW_APPROVAL_TIMEOUT_MS` | 600000 | Wait limit for live requests. Expiry is not taken as a user rejection or approval |
+| `ZGW_APPROVAL_TIMEOUT_MS` | 600000 | Wait limit for live requests that name no deadline themselves. A request with its own deadline waits until that deadline. Expiry is not taken as a user rejection or approval |
 | `ZGW_DATA_DIR` | ~/.zigmini/data | SQLite location |
 
 The production values are in `~/.zigmini/config.env`, and the launchd agents read them when they start. A backup while running uses the gateway's own connection (SQLite `VACUUM INTO`). The update backs up the DB before it starts.

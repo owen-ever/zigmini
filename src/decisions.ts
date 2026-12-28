@@ -77,6 +77,9 @@ export const DISMISSED_REASONS: Readonly<Record<string, Text>> = {
 	user_dismissed: { en: "Deleted from the inbox", ko: "확인함에서 삭제했습니다" },
 };
 
+/** Bug 845: chat card footer of a question its asker closed after a recheck, with the asker's words. */
+export const NO_LONGER_NEEDED: Text = { en: "Closed: the asker no longer needs an answer ({why})", ko: "질문한 쪽이 더 필요 없다고 알려 닫았습니다({why})" };
+
 /** Bug 419: chat card footer of a git guard card closed because the same session's git later went through there. */
 export const GIT_GUARD_CLEARED: Text = { en: "Closed: the work ran git again and the security check passed", ko: "작업이 git을 다시 실행해 보안검사를 통과해서 닫았습니다" };
 
@@ -828,6 +831,13 @@ export class DecisionService {
 		this.store.transitionDecision(id, decision.revision, { status: "needs_review", reason });
 	}
 
+	/** Bug 845: what the asker wrote when it closed this question. */
+	private whyUnneeded(decision: Decision): string {
+		return this.store.eventsOf(decision.ownerConv, ["decision.no_longer_needed"], 0)
+			.map((event) => event.data as { oldId: string; details: { no_longer_needed: string } })
+			.find((closed) => closed.oldId === decision.id)!.details.no_longer_needed;
+	}
+
 	/** Bugs 794 and 802: a turn end or a failed read judges only what was sent before it began, when `seq` was the newest event. */
 	private sentBy(decision: Decision, seq: number): boolean {
 		return (this.store.lastDecisionSend(decision.id)?.seq ?? 0) <= seq;
@@ -923,6 +933,7 @@ export class DecisionService {
 									? { kind: "cancel", reason: decision.reason === "git_guard_cleared" ? say(GIT_GUARD_CLEARED) : decision.reason === "git_guard_expired" ? say(GIT_GUARD_EXPIRED)
 										: decision.reason === "git_guard_ended" ? say(GIT_GUARD_ENDED) : decision.reason === "git_guard_unsent" ? say(GIT_GUARD_UNSENT)
 										: decision.reason === "git_guard_replaced" ? say(GIT_GUARD_REPLACED) : decision.reason === "engine_wait_closed" ? say(PERMISSION_WITHDRAWN)
+										: decision.reason === "no_longer_needed" ? say(NO_LONGER_NEEDED, { why: this.whyUnneeded(decision) })
 										: Object.hasOwn(WORK_BROKEN_CLOSED, decision.reason ?? "") ? say(WORK_BROKEN_CLOSED[decision.reason ?? ""]!) : decision.reason, supersededBy: decision.supersededBy }
 									: { ...answer, kind },
 						});
