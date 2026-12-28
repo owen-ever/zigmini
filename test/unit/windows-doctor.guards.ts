@@ -238,7 +238,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			for (const config of [undefined, "ZGW_LAN_PORT=0\n"]) deepStrictEqual(status(await collect(m, await installed(m, { config }), { asked }), "firewall"), [undefined], String(config));
 			deepStrictEqual(asked, []);
 			for (const [firewall, access, want, detail] of [
-				["2", LAN, "warn", "TCP port 8702"], ["2 3 8701", LAN, "warn", "Ask again"], ["4 3 8702", LAN, "warn", "Private"], ["4 3 8701", TAILSCALE, "ok", "TCP 8701"], ["2 3 8702", TAILSCALE, "warn", "TCP port 8701"],
+				["2", LAN, "warn", "TCP port 8702"], ["2 3 8701", LAN, "warn", "Ask again"], ["4 3 8702", LAN, "warn", "Private"], ["6/6 3 8702", LAN, "warn", "Private"], ["6/2 3 8702", LAN, "ok", "TCP 8702"], ["4 3 8701", TAILSCALE, "ok", "TCP 8701"], ["2 3 8702", TAILSCALE, "warn", "TCP port 8701"],
 				["", LAN, "warn", "did not say"], ["0", LAN, "ok", "off"], ["2 3 8702", LAN, "ok", "TCP 8702"], ["2 3 8702", null, "ok", "TCP 8702"], ["2 3 8701", "invalid", "ok", "TCP 8701"],
 			] as const) {
 				const seen = await collect(m, await installed(m, { config: "ZGW_LAN_PORT=8701\n" }), { firewall, checks: { access: () => access } });

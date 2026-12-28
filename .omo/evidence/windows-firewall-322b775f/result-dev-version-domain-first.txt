@@ -1,0 +1,87 @@
+== This computer
+Microsoft Windows Server 2025 Datacenter build 26100
+administrator: True
+UAC: EnableLUA=1 ConsentPromptBehaviorAdmin=0
+firewall before: Domain=True/NotConfigured Private=True/NotConfigured Public=True/NotConfigured
+firewall for this check: Domain=True/Block Private=True/Block Public=True/Block
+networks: vEthernet (phones)=Private, Ethernet =Private | types in use: 6
+
+== The other computer, without zigmini
+PASS it has a network address of its own | 2: eth0    inet 192.0.2.2/24 scope global eth0\       valid_lft forever preferred_lft forever
+networks: vEthernet (phones)=Private, Ethernet =Private | types in use: 6
+PASS control: a port without a rule is blocked for it | blocked
+PASS control: the same port with a rule for private networks answers | HTTP/1.1 200 OK
+networks: vEthernet (phones)=Public, Ethernet =Public | types in use: 4
+PASS control: the same rule does not count on a public network | blocked
+networks: vEthernet (phones)=Private, Ethernet =Private | types in use: 6
+
+== Install and start
+Resolving dependencies / Resolved, downloaded and extracted [1] / Saved lockfile
+PASS the package is installed | dev
+The zigmini command is ready in ~\.zigmini\bin. Open a new PowerShell window to use it.
+setup ends at the engine, which is not published yet (exit 1): Downloading and preparing the engine. This can take a minute. / Engine installation failed: engine_download_failed: registry.npmjs.org: http_404; github.com: http_404
+PASS the gateway answers | {"status":200,"access":null,"invalid":false,"appPort":0,"problem":null,"firewall":{"state":"needed","ports":[8702],"held":false,"text":"The Windows firewall is on, so your phone needs one firewall rule for zigmini (TCP port 8702, private and domain networks only). Windows asks once for an administrator's approval. If the administrator account has no password, leave the field empty and choose Yes. If you choose No, your phone can't connect. You can ask again later. If you don't see the approval window, check the taskbar."}}
+PASS "Home Wi-Fi only" is offered in dev and blocked in this version | offered
+
+== Before a choice
+PASS no phone port is open
+PASS there is no rule
+PASS the page explains the approval, for the port of a method that can be chosen | {"state":"needed","ports":[8702],"held":false,"text":"The Windows firewall is on, so your phone needs one firewall rule for zigmini (TCP port 8702, private and domain networks only). Windows asks once for an administrator's approval. If the administrator account has no password, leave the field empty and choose Yes. If you choose No, your phone can't connect. You can ask again later. If you don't see the approval window, check the taskbar."}
+
+== The first choice: own domain, port 8701
+PASS the choice is taken at once | {"status":202,"access":{"choice":"domain","url":"https://phone.example.com"},"restarting":true,"problem":null}
+PASS the rule is there for 8701, private and domain networks only | True Inbound Allow [Domain, Private] TCP 8701
+PASS the port is open and the page has nothing to say | {"status":200,"access":{"choice":"domain","url":"https://phone.example.com"},"invalid":false,"appPort":8701,"problem":null}
+PASS the product reads the same rule | {"on":6,"rule":{"networks":3,"ports":["8701"]}}
+PASS another computer reaches the port | HTTP/1.1 401 Unauthorized
+
+== The rule is what lets the other computer in
+PASS the same open port without the rule is blocked | blocked
+PASS the page says that the port closes at the next start | {"state":"needed","ports":[8701],"held":false,"text":"The Windows firewall is on, but it has no rule for zigmini (TCP port 8701). The app port is on now. After the next restart of the gateway it stays off, and your phone can't connect. Choose Ask again to open the approval window."}
+
+== A start without the rule
+PASS the gateway restarted
+PASS the phone port stays closed
+PASS the page says that an approval is needed and offers to ask again | {"state":"needed","ports":[8701],"held":true,"text":"Your phone can't connect yet. The Windows firewall is on, so zigmini needs an administrator's approval (TCP port 8701). Choose Ask again to open the approval window.","view":{"text":"Your phone can't connect yet. The Windows firewall is on, so zigmini needs an administrator's approval (TCP port 8701). Choose Ask again to open the approval window.","problem":true,"canAsk":true,"waiting":false,"held":true}}
+PASS another computer does not reach it | blocked
+PASS no rule came by itself
+PASS asking again is taken at once | {"status":202,"access":{"choice":"domain","url":"https://phone.example.com"},"problem":null,"firewall":{"state":"asking","ports":[8701],"held":false,"text":"Windows is asking for an administrator's approval. Choose Yes in that window, and your phone can connect. If the administrator account has no password, leave the field empty. If you don't see the window, check the taskbar."}}
+PASS after the approval the port opens
+PASS the rule is there again | True Inbound Allow [Domain, Private] TCP 8701
+PASS the gateway did not restart for it | pid same: true
+PASS another computer reaches the port again | HTTP/1.1 401 Unauthorized
+
+== A public network
+networks: vEthernet (phones)=Public, Ethernet =Public | types in use: 4
+PASS the rule does not let another computer in | blocked
+PASS with an own domain the page says nothing about it | {"status":200,"access":{"choice":"domain","url":"https://phone.example.com"},"invalid":false,"appPort":8701,"problem":null}
+product: {"on":4,"rule":{"networks":3,"ports":["8701"]}}
+networks: vEthernet (phones)=Private, Ethernet =Private | types in use: 6
+PASS private again: it is let in | HTTP/1.1 401 Unauthorized
+
+== Another method: home Wi-Fi, port 8702
+PASS the choice is taken | {"status":202,"access":{"choice":"lan","url":"https://<PC main address>:8702"},"problem":null,"firewall":{"state":"asking","ports":[8702],"held":false,"text":"Windows is asking for an administrator's approval. Choose Yes in that window, and your phone can connect. If the administrator account has no password, leave the field empty. If you don't see the window, check the taskbar."}}
+PASS the new port opens after the approval
+PASS one rule is there, for the new port only | True Inbound Allow [Domain, Private] TCP 8702
+PASS the old port is closed
+PASS the gateway did not restart for it
+PASS another computer reaches the new port and not the old one | open / blocked
+PASS on a public network the page says that a phone cannot connect | {"state":"public","ports":[8702],"held":false,"text":"Your phone can't connect over a network that Windows treats as public. If this is your home network, open Network & internet in the Windows settings and set it to Private."}
+
+== Another port number
+PASS the gateway restarted
+PASS the rule of the old number does not open the new port | {"state":"needed","ports":[8712],"held":true,"text":"Your phone can't connect yet. The Windows firewall is on, so zigmini needs an administrator's approval (TCP port 8712). Choose Ask again to open the approval window."}
+PASS after the approval the new port opens
+PASS one rule is there, for the new number only | True Inbound Allow [Domain, Private] TCP 8712
+PASS another computer reaches it | open
+
+== Uninstall
+PASS the command succeeds | Stopped: bridge
+Stopped: gateway
+Removed from this Windows account: the start at sign-in, the Start menu entry, the zigmini command and its PATH entry.
+Windows asks for an administrator's approval to remove the firewall rule of the phone connection.
+PASS the rule is gone
+PASS nothing of zigmini listens
+
+== Result
+failed=0 unknown=0

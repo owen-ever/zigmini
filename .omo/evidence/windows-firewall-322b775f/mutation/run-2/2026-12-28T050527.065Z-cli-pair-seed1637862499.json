@@ -1,0 +1,189 @@
+{
+  "target": "plan Todo 15 src/cli/pair.ts",
+  "seed": 1637862499,
+  "count": 16,
+  "candidates": 118,
+  "excluded": {
+    "src/cli/pair.ts#return-change#0#if (!asking) return null;": "allowPhone sets asking to false only after its Promise.race has settled, so nothing reads the value this loop ends with; the return only stops the polling (its deletion is another mutant)."
+  },
+  "ms": 2527,
+  "results": [
+    {
+      "id": "src/cli/pair.ts#logical-flip#0#if (error instanceof PairError && error.detail !== undefined) return error.detail;",
+      "file": "src/cli/pair.ts",
+      "line": 109,
+      "operator": "logical-flip",
+      "before": "\tif (error instanceof PairError && error.detail !== undefined) return error.detail;",
+      "after": "\tif (error instanceof PairError || error.detail !== undefined) return error.detail;",
+      "killedBy": "a failure line names the known reasons and quotes the others: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 108
+    },
+    {
+      "id": "src/cli/pair.ts#equality-flip#1#if (res.status === 503 && body?.error === \"access_url_unknown\") throw new PairError(\"access_url_unknown\");",
+      "file": "src/cli/pair.ts",
+      "line": 69,
+      "operator": "equality-flip",
+      "before": "\tif (res.status === 503 && body?.error === \"access_url_unknown\") throw new PairError(\"access_url_unknown\");",
+      "after": "\tif (res.status === 503 && body?.error !== \"access_url_unknown\") throw new PairError(\"access_url_unknown\");",
+      "killedBy": "an encrypted port that is closed is reported with the gateway's own reason: The validation function is expected to return \"true\". Received false",
+      "verdict": "killed",
+      "ms": 108
+    },
+    {
+      "id": "src/cli/pair.ts#statement-deletion#0#if (!apk) return await enroll(deps, lang);",
+      "file": "src/cli/pair.ts",
+      "line": 295,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!apk) return await enroll(deps, lang);",
+      "after": "",
+      "killedBy": "the terminal waits for the phone of its own QR code, shows it with its number and sends the answer: it asks until the request is there, and no more after the answer",
+      "verdict": "killed",
+      "ms": 109
+    },
+    {
+      "id": "src/cli/pair.ts#equality-flip#0#return new URL(enrollment.payload).searchParams.get(\"v\") === \"2\";",
+      "file": "src/cli/pair.ts",
+      "line": 105,
+      "operator": "equality-flip",
+      "before": "\treturn new URL(enrollment.payload).searchParams.get(\"v\") === \"2\";",
+      "after": "\treturn new URL(enrollment.payload).searchParams.get(\"v\") !== \"2\";",
+      "killedBy": "the terminal text is caption, QR, address and the pair hint, and carries neither the token nor the payload: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "src/cli/pair.ts#number-shift#0#if (res.status === 409) return over(await findRow(deps, isPhone));",
+      "file": "src/cli/pair.ts",
+      "line": 238,
+      "operator": "number-shift",
+      "before": "\tif (res.status === 409) return over(await findRow(deps, isPhone));",
+      "after": "\tif (res.status === 410) return over(await findRow(deps, isPhone));",
+      "killedBy": "an answer on the web page ends the question in the terminal without an error: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 152
+    },
+    {
+      "id": "src/cli/pair.ts#equality-flip#0#if (request.status !== \"pending\") return elsewhere();",
+      "file": "src/cli/pair.ts",
+      "line": 210,
+      "operator": "equality-flip",
+      "before": "\tif (request.status !== \"pending\") return elsewhere();",
+      "after": "\tif (request.status === \"pending\") return elsewhere();",
+      "killedBy": "the terminal waits for the phone of its own QR code, shows it with its number and sends the answer: y",
+      "verdict": "killed",
+      "ms": 130
+    },
+    {
+      "id": "src/cli/pair.ts#equality-flip#0#if (error instanceof PairError && error.detail !== undefined) return error.detail;",
+      "file": "src/cli/pair.ts",
+      "line": 109,
+      "operator": "equality-flip",
+      "before": "\tif (error instanceof PairError && error.detail !== undefined) return error.detail;",
+      "after": "\tif (error instanceof PairError && error.detail === undefined) return error.detail;",
+      "killedBy": "an encrypted port that is closed is reported with the gateway's own reason: The validation function is expected to return \"true\". Received false",
+      "verdict": "killed",
+      "ms": 107
+    },
+    {
+      "id": "src/cli/pair.ts#number-shift#0#return 0;#copy4",
+      "file": "src/cli/pair.ts",
+      "line": 251,
+      "operator": "number-shift",
+      "before": "\treturn 0;",
+      "after": "\treturn 1;",
+      "killedBy": "without a terminal to ask in, or at the end of its input, the web page is named and the request stays open: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 177
+    },
+    {
+      "id": "src/cli/pair.ts#equality-flip#1#if (res.status === 503 && body?.error === \"encrypted_port_unavailable\") throw new PairError(\"encrypted_port_unavailable\", String(body.message));",
+      "file": "src/cli/pair.ts",
+      "line": 70,
+      "operator": "equality-flip",
+      "before": "\tif (res.status === 503 && body?.error === \"encrypted_port_unavailable\") throw new PairError(\"encrypted_port_unavailable\", String(body.message));",
+      "after": "\tif (res.status === 503 && body?.error !== \"encrypted_port_unavailable\") throw new PairError(\"encrypted_port_unavailable\", String(body.message));",
+      "killedBy": "an encrypted port that is closed is reported with the gateway's own reason: The validation function is expected to return \"true\". Received false",
+      "verdict": "killed",
+      "ms": 106
+    },
+    {
+      "id": "src/cli/pair.ts#number-shift#0#export const QR_MARGIN = 4;",
+      "file": "src/cli/pair.ts",
+      "line": 17,
+      "operator": "number-shift",
+      "before": "export const QR_MARGIN = 4;",
+      "after": "export const QR_MARGIN = 5;",
+      "killedBy": "the terminal QR is the library's half-block art, each line black on bright white, with a 4-module quiet zone and no token: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/cli/pair.ts#equality-flip#0#if (res.status !== 200) return \"unknown\";",
+      "file": "src/cli/pair.ts",
+      "line": 180,
+      "operator": "equality-flip",
+      "before": "\t\tif (res.status !== 200) return \"unknown\";",
+      "after": "\t\tif (res.status === 200) return \"unknown\";",
+      "killedBy": "the terminal waits for the phone of its own QR code, shows it with its number and sends the answer: it asks until the request is there, and no more after the answer",
+      "verdict": "killed",
+      "ms": 114
+    },
+    {
+      "id": "src/cli/pair.ts#negation-removal#0#if (!Number.isFinite(expiresAt) || url === null) throw new PairError(\"bad_response\");",
+      "file": "src/cli/pair.ts",
+      "line": 75,
+      "operator": "negation-removal",
+      "before": "\tif (!Number.isFinite(expiresAt) || url === null) throw new PairError(\"bad_response\");",
+      "after": "\tif (Number.isFinite(expiresAt) || url === null) throw new PairError(\"bad_response\");",
+      "killedBy": "next to a version 2 QR code the terminal says what an older app answers, and next to version 1 it does not: bad_response",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/cli/pair.ts#statement-deletion#0#return 1;#copy2",
+      "file": "src/cli/pair.ts",
+      "line": 300,
+      "operator": "statement-deletion",
+      "before": "\t\treturn 1;",
+      "after": "",
+      "killedBy": "an answer on the web page ends the question in the terminal without an error: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 147
+    },
+    {
+      "id": "src/cli/pair.ts#literal-swap#1#if (current === null || (current !== \"unknown\" && current.status !== \"pending\")) return current;",
+      "file": "src/cli/pair.ts",
+      "line": 219,
+      "operator": "literal-swap",
+      "before": "\t\t\tif (current === null || (current !== \"unknown\" && current.status !== \"pending\")) return current;",
+      "after": "\t\t\tif (current === null || (current !== \"unknown\" && current.status !== \"needs_review\")) return current;",
+      "killedBy": "an answer on the web page ends the question in the terminal without an error: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 133
+    },
+    {
+      "id": "src/cli/pair.ts#negation-removal#0#if (!apk) return await enroll(deps, lang);",
+      "file": "src/cli/pair.ts",
+      "line": 295,
+      "operator": "negation-removal",
+      "before": "\t\tif (!apk) return await enroll(deps, lang);",
+      "after": "\t\tif (apk) return await enroll(deps, lang);",
+      "killedBy": "the terminal waits for the phone of its own QR code, shows it with its number and sends the answer: it asks until the request is there, and no more after the answer",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "src/cli/pair.ts#equality-flip#0#if (answer.text === null) {",
+      "file": "src/cli/pair.ts",
+      "line": 232,
+      "operator": "equality-flip",
+      "before": "\tif (answer.text === null) {",
+      "after": "\tif (answer.text !== null) {",
+      "killedBy": "the terminal waits for the phone of its own QR code, shows it with its number and sends the answer: y",
+      "verdict": "killed",
+      "ms": 114
+    }
+  ],
+  "survivors": []
+}

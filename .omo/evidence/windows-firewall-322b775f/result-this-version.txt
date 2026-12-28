@@ -1,0 +1,73 @@
+== This computer
+Microsoft Windows Server 2025 Datacenter build 26100
+UAC: EnableLUA=1 ConsentPromptBehaviorAdmin=0
+firewall: Domain=True/Block Private=True/Block Public=True/Block
+
+== The other device, without zigmini
+PASS it has a network address of its own
+networks: vEthernet (phones)=Private, Ethernet =Private
+PASS control: a port without a rule is blocked for it | {"result":"blocked","detail":"no answer"}
+PASS control: the same port with a rule for private networks answers | HTTP 200
+
+== Install and start
+PASS the version is installed | this
+setup ends at the engine, which is not published yet: Engine installation failed: engine_download_failed: registry.npmjs.org: http_404; github.com: http_404
+PASS the gateway answers, and offers every method | {"status":200,"access":null,"invalid":false,"appPort":0,"problem":null,"firewall":{"state":"needed","ports":[8702],"held":false,"text":"The Windows firewall is on, so your phone needs one firewall rul
+
+== Home Wi-Fi only
+PASS before a choice no phone port is open and there is no rule
+PASS the choice is taken | {"status":202,"access":{"choice":"lan","url":"https://<PC>:8702"},"restarting":true,"problem":null}
+PASS after the approval port 8702 opens
+PASS only 8702 is open | 8702
+PASS the rule names 8702 alone, for private and domain networks | True Inbound Allow [Domain, Private] TCP 8702
+PASS the QR code has this computer's encrypted address and its fingerprint | https://<PC>:8702
+PASS a device with another fingerprint sends nothing | {"result":"another computer"}
+PASS the app port does not answer it | {"result":"blocked","detail":"no answer"}
+PASS the device asks to be enrolled over the encrypted connection and has to wait | HTTP 202 pending
+PASS the page on the computer shows the same number as the device | one request: true, same number: true
+PASS before Allow it gets no key | pending
+PASS Allow on the computer is taken
+PASS after Allow it gets its key | approved
+PASS with the key it connects, without it it does not | HTTP 200 / HTTP 401
+PASS bug 844: with Docker's hidden network the page names no public network, and the device connects | {"said":"nothing","hidden":"vEthernet (nat)","types":"6","device":"HTTP 200","product":"{\"on\":6,\"shown\":2,\"rule\":{\"networks\":3,\"ports\":[\"8702\"]}}"}
+PASS zigmini pair says nothing about a public network either | exit 0
+PASS zigmini doctor says nothing about a public network either |   [정상] Firewall rule for the phone  TCP 8702
+
+== The rule is what lets the device in
+PASS the same open port without the rule is blocked | {"result":"blocked","detail":"no answer"}
+PASS the gateway restarted
+PASS without the rule no phone port opens, and the page asks for the approval | {"state":"needed","ports":[8702],"held":true,"text":"Your phone can't connect yet. The Windows firewall is on, so zigmini needs an administrator's approval (TCP port 8702). Choose Ask again to open the approval window."}
+PASS after the approval 8702 opens without a restart
+PASS the rule is back | True Inbound Allow [Domain, Private] TCP 8702
+PASS the enrolled device connects again | HTTP 200
+networks: vEthernet (phones)=Public, Ethernet =Public
+PASS on a public network the rule does not let it in, and the page says so | {"result":"blocked","detail":"no answer"}
+PASS one shown network private and one public: the page still names the public one | public / HTTP 200
+networks: vEthernet (phones)=Private, Ethernet =Private
+PASS private again: it connects | HTTP 200
+PASS with the usual network of WSL alone the page names no public network | {"network":"vEthernet (WSL (Hyper-V firewall))","before":"2","types":"6","said":"nothing"}
+PASS the other device is back
+
+== From home Wi-Fi to an own domain
+PASS the choice is taken | {"status":202,"access":{"choice":"domain","url":"https://phone.example.com"},"problem":null,"firewall":{"state":"asking","ports":[8701,8702],"held":false,"text":"Windows is asking for an administrator's approval. Choose Yes in that window, and your phone can connect. If the administrator account has no password, leave the field empty. If you don't see the window, check the taskbar."}}
+PASS after the approval the app port opens without a restart, and the port of the enrolled device stays | 8701,8702
+PASS one rule is there, for both | True Inbound Allow [Domain, Private] TCP 8701,8702
+PASS a proxy on another device reaches the app port | HTTP 401
+PASS the enrolled device still connects | HTTP 200
+PASS with the app port open a proxy that does not answer is found | {"status":502,"error":"ping_failed"}
+PASS back to home Wi-Fi: only 8702 is open | 8702
+
+== Uninstall
+PASS the command succeeds, the rule is gone and nothing listens
+
+== Own domain and a phone, from the version in dev to this one
+PASS the version of dev is installed
+PASS a device enrolls and connects | HTTP 200
+PASS the version of dev stops
+PASS this version starts, and the choice is still the domain | {"status":200,"access":{"choice":"domain","url":"https://phone.example.com"},"invalid":false,"appPort":8701,"problem":null}
+PASS the port opens without a question, and the files and the rule are as they were | True Inbound Allow [Domain, Private] TCP 8701
+PASS the device still connects | HTTP 200
+PASS uninstall removes the rule
+
+== Result
+failed=0

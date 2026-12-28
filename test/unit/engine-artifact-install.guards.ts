@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 import type * as ArtifactInstall from "../../src/engine/artifact-install.ts";
 import { tarGz } from "../../src/engine/artifact.ts";
 import type * as Installer from "../../src/engine/install.ts";
-import { type EngineArtifact, engineArtifact, fakeRun, versionLine } from "../fixtures/engine-artifact-install.ts";
+import { type EngineArtifact, engineArtifact, fakeRun, started, versionLine } from "../fixtures/engine-artifact-install.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 // Mutation guard tests for the installer of the engine zigmini builds itself (src/engine/artifact-install.ts). A tiny artifact
@@ -61,6 +61,8 @@ const answers = (artifact: EngineArtifact) => (path: string): Response => {
 	if (path === "/changed") return new Response(Buffer.concat([bytes.subarray(0, -1), Buffer.from([bytes.at(-1)! ^ 1])]));
 	return new Response("gone", { status: 404 });
 };
+
+const ENTRY = "node_modules/omo-ai/bin/omo.js";
 
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "the-artifact-becomes-one-finished-folder-with-a-receipt-and-relative-links", run: async (m) => {
@@ -242,6 +244,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			writeFileSync(launcher, "");
 			for (const [run, error] of [
 				[changed((folder) => writeFileSync(join(folder, "node_modules/omo-ai/index.js"), "stale\n")), "engine_hash_mismatch:node_modules/omo-ai/index.js"],
+				[changed((folder) => writeFileSync(join(folder, ENTRY), started(readFileSync(join(folder, ENTRY), "utf8")))), `engine_hash_mismatch:${ENTRY}`],
 				[changed((folder) => {
 					mkdirSync(join(folder, "node_modules/other/node_modules/omo-ai"), { recursive: true });
 					writeFileSync(join(folder, "node_modules/other/node_modules/omo-ai/package.json"), '{"version":"9.9.9"}');
@@ -264,6 +267,31 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			await w.install(["/ok"]);
 			deepStrictEqual(await w.install(["/ok"], {}, { run: async () => { throw new Error("a command was started"); } }), artifact.info);
 			deepStrictEqual([w.hits, readdirSync(w.omo)], [["/ok"], ["1.0.0-zgw"]]);
+		});
+	} },
+	{ name: "an-engine-that-has-run-is-reused-and-no-change-but-its-own-is-accepted", run: async (m) => {
+		const artifact = engineArtifact();
+		await world(m, artifact, answers(artifact), async (w) => {
+			await w.install(["/ok"]);
+			const entry = join(w.target, ENTRY), cli = join(w.target, "node_modules/@code-yeongyu/senpi/dist/cli.js");
+			const ran = started(readFileSync(entry, "utf8")), body = ran.slice(ran.indexOf("\n"));
+			for (const own of [`#!/usr/bin/env node${body}`, ran]) {
+				writeFileSync(entry, own);
+				deepStrictEqual(await w.install(["/never"], {}, { run: async () => { throw new Error("a command was started"); } }), artifact.info);
+				strictEqual(readFileSync(entry, "utf8"), own);
+			}
+			for (const foreign of [`#!/bin/bash${body}`, `#!/bin/sh ${body}`, body.slice(1), `#!/bin/sh\n#!/usr/bin/env node${body}`, `${ran}\n`, ran.replace("exec bun", "exec bux"), "#!/bin/sh\n", ""]) {
+				writeFileSync(entry, foreign);
+				strictEqual(await w.refusal(["/never"]), `engine_hash_mismatch:${ENTRY}`, JSON.stringify(foreign.slice(0, 60)));
+				strictEqual(readFileSync(entry, "utf8"), foreign);
+			}
+			rmSync(entry);
+			strictEqual(await w.refusal(["/never"]), `engine_hash_mismatch:${ENTRY}`);
+			writeFileSync(entry, ran);
+			// Another program of the engine with the same first line: the engine leaves that one alone.
+			writeFileSync(cli, started(readFileSync(cli, "utf8")));
+			strictEqual(await w.refusal(["/never"]), "engine_hash_mismatch:node_modules/@code-yeongyu/senpi/dist/cli.js");
+			deepStrictEqual(w.hits, ["/ok"]);
 		});
 	} },
 	{ name: "a-damaged-or-foreign-folder-is-refused-and-left-as-it-is", run: async (m) => {
@@ -339,10 +367,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 ];
 
-export const MUTATION_REGIONS: readonly MutationRegion[] = [
+export const MUTATION_REGIONS: readonly MutationRegion[] = [{ file: "src/engine/artifact-install.ts", anchor: "const startedEntry =", lines: 1 }, ...[
 	"export function artifactSource(", "async function fetchTo(", "function packageUrl(", "function check(", "async function takeOut(", "async function download(", "async function assertInstalled(",
 	"function receiptText(", "async function reuse(", "async function installNew(", "export async function installArtifact(",
-].map((anchor) => ({ file: "src/engine/artifact-install.ts", anchor }));
+].map((anchor) => ({ file: "src/engine/artifact-install.ts", anchor }))];
 
 /** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
 export const load = async (src: string, _root: string): Promise<Modules> => ({

@@ -1,0 +1,187 @@
+{
+  "target": "installer of the engine zigmini builds itself (src/engine/artifact-install.ts)",
+  "seed": 1845927324,
+  "count": 16,
+  "candidates": 78,
+  "excluded": {},
+  "ms": 7616,
+  "results": [
+    {
+      "id": "src/engine/artifact-install.ts#negation-removal#0#if (typeof size !== \"number\" || !Number.isSafeInteger(size) || size < 1) throw new Error(\"engine_manifest_invalid:artifact.size\");",
+      "file": "src/engine/artifact-install.ts",
+      "line": 54,
+      "operator": "negation-removal",
+      "before": "\tif (typeof size !== \"number\" || !Number.isSafeInteger(size) || size < 1) throw new Error(\"engine_manifest_invalid:artifact.size\");",
+      "after": "\tif (typeof size !== \"number\" || Number.isSafeInteger(size) || size < 1) throw new Error(\"engine_manifest_invalid:artifact.size\");",
+      "killedBy": "the-artifact-field-of-a-manifest-needs-a-sha256-a-size-and-web-addresses: engine_manifest_invalid:artifact.size",
+      "verdict": "killed",
+      "ms": 1010
+    },
+    {
+      "id": "src/engine/artifact-install.ts#statement-deletion#0#if (typeof hash !== \"string\" || !/^[a-f0-9]{64}$/.test(hash)) throw new Error(\"engine_manifest_invalid:artifact.sha256\");",
+      "file": "src/engine/artifact-install.ts",
+      "line": 53,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof hash !== \"string\" || !/^[a-f0-9]{64}$/.test(hash)) throw new Error(\"engine_manifest_invalid:artifact.sha256\");",
+      "after": "",
+      "killedBy": "the-artifact-field-of-a-manifest-needs-a-sha256-a-size-and-web-addresses: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 988
+    },
+    {
+      "id": "src/engine/artifact-install.ts#statement-deletion#0#if (received > limit) throw new SourceError(`too_many_bytes: more than ${limit}`);",
+      "file": "src/engine/artifact-install.ts",
+      "line": 102,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (received > limit) throw new SourceError(`too_many_bytes: more than ${limit}`);",
+      "after": "",
+      "killedBy": "wrong-bytes-are-refused-with-host-and-cause-and-leave-nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 150
+    },
+    {
+      "id": "src/engine/artifact-install.ts#relational-flip#0#if (problems.length > 0) throw new Error(`engine_packages_invalid: ${problems.join(\"; \")}`);",
+      "file": "src/engine/artifact-install.ts",
+      "line": 180,
+      "operator": "relational-flip",
+      "before": "\tif (problems.length > 0) throw new Error(`engine_packages_invalid: ${problems.join(\"; \")}`);",
+      "after": "\tif (problems.length >= 0) throw new Error(`engine_packages_invalid: ${problems.join(\"; \")}`);",
+      "killedBy": "the-artifact-becomes-one-finished-folder-with-a-receipt-and-relative-links: engine_packages_invalid: ",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "src/engine/artifact-install.ts#equality-flip#0#if (info.id !== id) throw new Error(`engine_artifact_wrong_engine: ${info.id} instead of ${id}`);",
+      "file": "src/engine/artifact-install.ts",
+      "line": 221,
+      "operator": "equality-flip",
+      "before": "\t\tif (info.id !== id) throw new Error(`engine_artifact_wrong_engine: ${info.id} instead of ${id}`);",
+      "after": "\t\tif (info.id === id) throw new Error(`engine_artifact_wrong_engine: ${info.id} instead of ${id}`);",
+      "killedBy": "the-artifact-becomes-one-finished-folder-with-a-receipt-and-relative-links: engine_artifact_wrong_engine: 1.0.0-zgw instead of 1.0.0-zgw",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/engine/artifact-install.ts#equality-flip#0#if (size !== source.size) throw new SourceError(`wrong_size: ${size} of ${source.size} bytes`);",
+      "file": "src/engine/artifact-install.ts",
+      "line": 118,
+      "operator": "equality-flip",
+      "before": "\tif (size !== source.size) throw new SourceError(`wrong_size: ${size} of ${source.size} bytes`);",
+      "after": "\tif (size === source.size) throw new SourceError(`wrong_size: ${size} of ${source.size} bytes`);",
+      "killedBy": "the-artifact-becomes-one-finished-folder-with-a-receipt-and-relative-links: engine_download_failed: 127.0.0.1:54541: wrong_size: 7985 of 7985 bytes",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/engine/artifact-install.ts#statement-deletion#0#if (existsSync(target)) return await reuse(target, request, tools);",
+      "file": "src/engine/artifact-install.ts",
+      "line": 245,
+      "operator": "statement-deletion",
+      "before": "\tif (existsSync(target)) return await reuse(target, request, tools);",
+      "after": "",
+      "killedBy": "an-engine-with-a-version-of-its-own-gets-the-folder-of-that-version-and-states-both-versions: engine_artifact_no_address: the engine manifest names no address and ZIGMINI_ENGINE_ARTIFACT is not set",
+      "verdict": "killed",
+      "ms": 124
+    },
+    {
+      "id": "src/engine/artifact-install.ts#relational-flip#0#if (received > limit) throw new SourceError(`too_many_bytes: more than ${limit}`);",
+      "file": "src/engine/artifact-install.ts",
+      "line": 102,
+      "operator": "relational-flip",
+      "before": "\t\t\tif (received > limit) throw new SourceError(`too_many_bytes: more than ${limit}`);",
+      "after": "\t\t\tif (received >= limit) throw new SourceError(`too_many_bytes: more than ${limit}`);",
+      "killedBy": "the-artifact-becomes-one-finished-folder-with-a-receipt-and-relative-links: engine_download_failed: 127.0.0.1:54547: too_many_bytes: more than 7985",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/engine/artifact-install.ts#logical-flip#0#if (typeof hash !== \"string\" || !/^[a-f0-9]{64}$/.test(hash)) throw new Error(\"engine_manifest_invalid:artifact.sha256\");",
+      "file": "src/engine/artifact-install.ts",
+      "line": 53,
+      "operator": "logical-flip",
+      "before": "\tif (typeof hash !== \"string\" || !/^[a-f0-9]{64}$/.test(hash)) throw new Error(\"engine_manifest_invalid:artifact.sha256\");",
+      "after": "\tif (typeof hash !== \"string\" && !/^[a-f0-9]{64}$/.test(hash)) throw new Error(\"engine_manifest_invalid:artifact.sha256\");",
+      "killedBy": "the-artifact-field-of-a-manifest-needs-a-sha256-a-size-and-web-addresses: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 1016
+    },
+    {
+      "id": "src/engine/artifact-install.ts#equality-flip#0#if (sha256(readFileSync(path)) !== source.sha256) throw new SourceError(\"wrong_sha256\");",
+      "file": "src/engine/artifact-install.ts",
+      "line": 119,
+      "operator": "equality-flip",
+      "before": "\tif (sha256(readFileSync(path)) !== source.sha256) throw new SourceError(\"wrong_sha256\");",
+      "after": "\tif (sha256(readFileSync(path)) === source.sha256) throw new SourceError(\"wrong_sha256\");",
+      "killedBy": "the-artifact-becomes-one-finished-folder-with-a-receipt-and-relative-links: engine_download_failed: 127.0.0.1:54587: wrong_sha256",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/engine/artifact-install.ts#statement-deletion#0#if (found === undefined) throw new SourceError(\"package_without_engine_file\");",
+      "file": "src/engine/artifact-install.ts",
+      "line": 126,
+      "operator": "statement-deletion",
+      "before": "\tif (found === undefined) throw new SourceError(\"package_without_engine_file\");",
+      "after": "",
+      "killedBy": "an-npm-address-gives-the-engine-file-inside-the-package-from-the-chosen-registry: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 253
+    },
+    {
+      "id": "src/engine/artifact-install.ts#logical-flip#0#const remote = url !== null && /^https?:$/.test(url.protocol);",
+      "file": "src/engine/artifact-install.ts",
+      "line": 138,
+      "operator": "logical-flip",
+      "before": "\t\tconst remote = url !== null && /^https?:$/.test(url.protocol);",
+      "after": "\t\tconst remote = url !== null || /^https?:$/.test(url.protocol);",
+      "killedBy": "when-every-address-fails-each-host-is-named-without-its-credentials: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 262
+    },
+    {
+      "id": "src/engine/artifact-install.ts#equality-flip#0#const remote = url !== null && /^https?:$/.test(url.protocol);",
+      "file": "src/engine/artifact-install.ts",
+      "line": 138,
+      "operator": "equality-flip",
+      "before": "\t\tconst remote = url !== null && /^https?:$/.test(url.protocol);",
+      "after": "\t\tconst remote = url === null && /^https?:$/.test(url.protocol);",
+      "killedBy": "the-artifact-becomes-one-finished-folder-with-a-receipt-and-relative-links: engine_download_failed: ZIGMINI_ENGINE_ARTIFACT: ENOENT",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/engine/artifact-install.ts#logical-flip#0#if (bytes === null || sha256(bytes) !== pack.sha256) throw mismatch(pack.file);",
+      "file": "src/engine/artifact-install.ts",
+      "line": 184,
+      "operator": "logical-flip",
+      "before": "\t\tif (bytes === null || sha256(bytes) !== pack.sha256) throw mismatch(pack.file);",
+      "after": "\t\tif (bytes === null && sha256(bytes) !== pack.sha256) throw mismatch(pack.file);",
+      "killedBy": "a-damaged-or-foreign-folder-is-refused-and-left-as-it-is: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 711
+    },
+    {
+      "id": "src/engine/artifact-install.ts#equality-flip#0#...(registry === undefined ? [] : [\"--registry\", registry])], folder, signal);",
+      "file": "src/engine/artifact-install.ts",
+      "line": 225,
+      "operator": "equality-flip",
+      "before": "\t\t\t...(registry === undefined ? [] : [\"--registry\", registry])], folder, signal);",
+      "after": "\t\t\t...(registry !== undefined ? [] : [\"--registry\", registry])], folder, signal);",
+      "killedBy": "the-artifact-becomes-one-finished-folder-with-a-receipt-and-relative-links: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "src/engine/artifact-install.ts#statement-deletion#0#if (bytes === null || sha256(bytes) !== pack.sha256) throw mismatch(pack.file);",
+      "file": "src/engine/artifact-install.ts",
+      "line": 184,
+      "operator": "statement-deletion",
+      "before": "\t\tif (bytes === null || sha256(bytes) !== pack.sha256) throw mismatch(pack.file);",
+      "after": "",
+      "killedBy": "a-damaged-or-foreign-folder-is-refused-and-left-as-it-is: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 716
+    }
+  ],
+  "survivors": []
+}
