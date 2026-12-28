@@ -42,6 +42,7 @@ const NOT_READ: Readonly<Record<string, { readonly names: readonly string[]; rea
 	"test/contract/git-guard.contract.test.ts": { names: ["README.md"], reason: TEMP_REPO },
 	"test/contract/guard-dialog-reopen.contract.test.ts": { names: ["README.md"], reason: TEMP_REPO },
 	"test/contract/manual.contract.test.ts": { names: ["docs-dir"], reason: "starts a gateway and compares /api/manual with the files, so any manual text passes; test/unit/manual.test.ts (listed) checks that both files exist" },
+	"test/contract/update-cleanup.contract.test.ts": { names: ["AGENTS.md"], reason: TEMP_REPO },
 	"test/engine-source/evidence-keep-records.guards.ts": { names: ["ls-files"], reason: "text of the engine line a mutation changes; the guard's repositories are temporary" },
 	"test/engine-source/init-deep-advisor.guards.ts": { names: ["AGENTS.md", "README.md"], reason: TEMP_REPO },
 	"test/fixtures/init-deep-model.ts": { names: ["AGENTS.md"], reason: TEMP_REPO },
@@ -59,6 +60,7 @@ const NOT_READ: Readonly<Record<string, { readonly names: readonly string[]; rea
 	"test/unit/no-real-trash.test.ts": { names: ["ls-files"], reason: "reads only tracked code files (its CODE pattern), never documentation" },
 	"test/unit/private-strings.test.ts": { names: ["AGENTS.md", "README.md", "docs/security-check.md", "host/omo-check/patches/README.md"], reason: "the same private data check as zigmini scan, which runs before every dev merge, documentation-only ones too" },
 	"test/unit/profile-prompt.test.ts": { names: ["AGENTS.md"], reason: TEMP_REPO },
+	"test/unit/update-cleanup.guards.ts": { names: ["AGENTS.md"], reason: TEMP_REPO },
 	"test/unit/engine-pack.guards.ts": { names: ["README.md"], reason: "a file name in the npm package it makes in a temporary folder" },
 	"test/unit/release-pack.guards.ts": { names: ["THIRD_PARTY_NOTICES.md", "docs/manual.ko.md", "docs/manual.md", "host/omo-check/patches/LICENSE.md"], reason: "file names of a fake package it builds in a temporary folder" },
 };

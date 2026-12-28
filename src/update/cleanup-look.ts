@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { memoryStoreId } from "../engine/memory.ts";
 import { engineMemoryRoot } from "../security/git-guard.ts";
 import { CLEANUP_ITEMS } from "./cleanup-items.ts";
 
@@ -12,9 +13,8 @@ export interface CleanupLook {
 	readonly memory: string | null;
 }
 
-/** The engine puts main's memories into its instructions between marks that name their store; without memory there are no marks. */
 export function cleanupLook(systemPrompt: string, env: Readonly<Record<string, string | undefined>>): CleanupLook {
-	const id = systemPrompt.match(/^<!-- senpi-memory:([^:/\\\r\n]+):begin -->$[\s\S]*^<!-- senpi-memory:\1:end -->$/m)?.[1];
+	const id = memoryStoreId(systemPrompt);
 	const root = engineMemoryRoot(env);
-	return { items: CLEANUP_ITEMS.map((item) => item.id), memory: id === undefined || root === null ? null : join(root, "agents", id, "repo") };
+	return { items: CLEANUP_ITEMS.map((item) => item.id), memory: id === null || root === null ? null : join(root, "agents", id, "repo") };
 }

@@ -31,6 +31,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/update/cleanup.ts", anchor: "function excerpt(" },
 	{ file: "src/update/cleanup.ts", anchor: "function shown(hits" },
 	{ file: "src/update/cleanup-look.ts", anchor: "export function cleanupLook(" },
+	{ file: "src/engine/memory.ts", anchor: "export function memoryStoreId(" },
 	{ file: "src/hub.ts", anchor: "private async mainTurnEnded(owner: boolean" },
 	{ file: "src/hub.ts", anchor: "async cleanupLook(): Promise<CleanupLook | null>" },
 	{ file: "src/hub.ts", anchor: "async sendCleanup(notificationId: string" },
