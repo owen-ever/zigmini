@@ -118,23 +118,32 @@ export async function removeFirewallRule(deps: FirewallDeps): Promise<boolean> {
 export interface FirewallView {
 	/** The types of the networks in use whose firewall is on; 0 while no firewall stands in the way. */
 	readonly on: number;
+	/**
+	 * Those of them that Windows shows to the user. Docker and WSL bring hidden networks that count as public; no phone comes over them, and
+	 * nobody can make them private (bug 844). The same as `on` when Windows does not say.
+	 */
+	readonly shown: number;
 	/** The types and the ports of the enabled rule; null without one. */
 	readonly rule: { readonly networks: number; readonly ports: readonly string[] } | null;
 }
 
-/** Numbers only, so the display language does not matter. INetFwPolicy2 needs no administrator and, unlike the NetSecurity cmdlets, no WMI. */
-const READ_FIREWALL = `$p=New-Object -ComObject HNetCfg.FwPolicy2;$on=0;foreach($t in 1,2,4){if(($p.CurrentProfileTypes -band $t) -and $p.FirewallEnabled($t)){$on=$on -bor $t}};$r=$null;try{$r=$p.Rules.Item('${FIREWALL_RULE}')}catch{};if($r -and $r.Enabled){'{0} {1} {2}' -f $on,$r.Profiles,$r.LocalPorts}else{'{0}' -f $on}`;
+/**
+ * Numbers only, so the display language does not matter. INetFwPolicy2 needs no administrator and, unlike the NetSecurity cmdlets, no WMI.
+ * The networks that Windows shows come from its Network List Manager (the CLSID); its categories are 0 public, 1 private, 2 domain.
+ */
+const READ_FIREWALL = `$p=New-Object -ComObject HNetCfg.FwPolicy2;$on=0;foreach($t in 1,2,4){if(($p.CurrentProfileTypes -band $t) -and $p.FirewallEnabled($t)){$on=$on -bor $t}};$s='';try{$v=0;foreach($n in [Activator]::CreateInstance([Type]::GetTypeFromCLSID('DCB00C01-570F-4A9B-8D69-199FDBA5723B')).GetNetworks(1)){$v=$v -bor (4,2,1)[$n.GetCategory()]};$s='/'+$v}catch{};$r=$null;try{$r=$p.Rules.Item('${FIREWALL_RULE}')}catch{};if($r -and $r.Enabled){'{0}{1} {2} {3}' -f $on,$s,$r.Profiles,$r.LocalPorts}else{'{0}{1}' -f $on,$s}`;
 
 /** Null on a Mac, and when Windows did not say. */
 export async function readFirewall(deps: FirewallDeps): Promise<FirewallView | null> {
 	if (!isWindows(deps.platform)) return null;
 	const { stdout } = await deps.run(powershellCommand(READ_FIREWALL, deps.systemRoot), CHECK_MS);
-	const match = /^(\d+)(?: (\d+) (\S+))?\s*$/.exec(stdout);
+	const match = /^(\d+)(?:\/(\d+))?(?: (\d+) (\S+))?\s*$/.exec(stdout);
 	if (match === null) {
 		console.error("firewall: Windows did not say whether its firewall is on");
 		return null;
 	}
-	return { on: Number(match[1]), rule: match[2] === undefined ? null : { networks: Number(match[2]), ports: match[3]!.split(",") } };
+	const on = Number(match[1]);
+	return { on, shown: match[2] === undefined ? on : on & Number(match[2]), rule: match[3] === undefined ? null : { networks: Number(match[3]), ports: match[4]!.split(",") } };
 }
 
 const startOf = async (pid: number, deps: FirewallDeps) => {
@@ -192,7 +201,8 @@ export async function askApproval(ports: readonly number[], deps: FirewallDeps):
 
 /**
  * What keeps a phone from its ports: "needed" while an administrator has to allow one of them, "asking" while the prompt for that is
- * open, "public" while the rule leaves out a network in use. Null when nothing does, on a Mac, and when Windows did not say.
+ * open, "public" while the rule leaves out a network that Windows shows, also next to a private one, because a phone may come over either.
+ * Null when nothing does, on a Mac, and when Windows did not say.
  * Only a phone on the home Wi-Fi (`choice` "lan") comes over that network. Tailscale makes its own network private, and whether a
  * proxy gets through is checked with a request, so for those two a public network is no news.
  */
@@ -211,7 +221,7 @@ export async function lookAtFirewall(ports: readonly number[], deps: FirewallDep
 	const allowed = inTheWay ? ports.filter((port) => view.rule?.ports.includes(String(port))) : ports;
 	if (asking) return { gate: "asking", allowed };
 	if (allowed.length < ports.length) return { gate: "needed", allowed };
-	return { gate: choice === "lan" && inTheWay && view.rule !== null && (view.on & ~view.rule.networks) !== 0 ? "public" : null, allowed };
+	return { gate: choice === "lan" && inTheWay && view.rule !== null && (view.shown & ~view.rule.networks) !== 0 ? "public" : null, allowed };
 }
 
 /**

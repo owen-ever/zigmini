@@ -58,7 +58,8 @@ const PUBLIC = 4;
 
 interface Rule { readonly ports: readonly number[]; readonly networks: number }
 const rule = (...ports: number[]): Rule => ({ ports, networks: RULE_NETWORKS });
-interface PcOptions { readonly on?: number; readonly rule?: Rule | null; readonly platform?: string; readonly agree?: boolean }
+/** `shown`: the types of the networks that Windows shows to the user, all in use unless given; null when it does not say. */
+interface PcOptions { readonly on?: number; readonly shown?: number | null; readonly rule?: Rule | null; readonly platform?: string; readonly agree?: boolean }
 
 /** A Windows PC on a private network with its firewall on, and at most one rule. Its approval window stays open until `answer`. */
 interface Pc {
@@ -110,7 +111,8 @@ function pc(home: string, options: PcOptions = {}): Pc {
 					return { code: timeoutMs === undefined ? 0 : null, stdout: "" };
 				}
 				self.commands.push([...command]);
-				if (line.includes("HNetCfg.FwPolicy2")) return { code: 0, stdout: `${self.on}${self.rule === null ? "" : ` ${self.rule.networks} ${self.rule.ports}`}\r\n` };
+				const shown = options.shown === undefined ? self.on : options.shown;
+				if (line.includes("HNetCfg.FwPolicy2")) return { code: 0, stdout: `${self.on}${shown === null ? "" : `/${shown}`}${self.rule === null ? "" : ` ${self.rule.networks} ${self.rule.ports}`}\r\n` };
 				if (line.includes("StartTime")) {
 					const started = self.processes.get(Number(/-Id (\d+) /.exec(line)?.[1]));
 					return started === undefined ? { code: 1, stdout: "" } : { code: 0, stdout: `${started}\r\n` };
@@ -222,12 +224,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		name: "the firewall is read in numbers, without administrator rights, and a Mac is asked nothing",
 		run: ({ firewall }) => withHome(async (home) => {
 			const state = pc(home, { on: PRIVATE | PUBLIC });
-			deepStrictEqual(await firewall.readFirewall(state.deps), { on: 6, rule: null });
+			deepStrictEqual(await firewall.readFirewall(state.deps), { on: 6, shown: 6, rule: null });
 			state.rule = rule(PORT, TLS);
-			deepStrictEqual(await firewall.readFirewall(state.deps), { on: 6, rule: { networks: 3, ports: [String(PORT), String(TLS)] } });
+			deepStrictEqual(await firewall.readFirewall(state.deps), { on: 6, shown: 6, rule: { networks: 3, ports: [String(PORT), String(TLS)] } });
 			const [program, script] = [state.commands[0]![0]!, state.commands[0]!.at(-1)!];
 			ok(program.endsWith("\\powershell.exe") && script.includes("'zigmini-phone'") && !script.includes('"'), script);
-			for (const stdout of ["", "\uFFFD\uFFFD\r\n", "4 x 8701\r\n"]) {
+			for (const stdout of ["", "\uFFFD\uFFFD\r\n", "4 x 8701\r\n", "4/ 3 8701\r\n"]) {
 				const deps = { ...state.deps, run: async () => ({ code: 1, stdout }) };
 				deepStrictEqual([await firewall.readFirewall(deps), await firewall.lookAtFirewall([PORT], deps)], [null, { gate: null, allowed: [PORT] }], "nobody is asked for something Windows did not say");
 			}
@@ -253,6 +255,33 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				for (const choice of ["tailscale", "domain", null] as const) deepStrictEqual(await firewall.lookAtFirewall(ports, state.deps, choice), { gate: want === "public" ? null : want, allowed }, name);
 				deepStrictEqual(state.prompts, []);
 			}
+		}),
+	},
+	{
+		name: "bug 844: a public network is named only when Windows shows it, so the hidden one of Docker or WSL is no news, and only that answer changes",
+		run: (m) => withHome(async (home) => {
+			const BOTH = PRIVATE | PUBLIC;
+			for (const [on, shown, want] of [
+				[BOTH, PRIVATE, null], [BOTH, 1, null], [BOTH, 0, null], [PUBLIC, PRIVATE, null],
+				[PUBLIC, PUBLIC, "public"], [BOTH, PUBLIC, "public"], [BOTH, BOTH, "public"],
+				// The firewall is off for public networks, so a shown one keeps nobody out.
+				[PRIVATE, BOTH, null],
+				// Windows does not say what it shows: a home network that is really public must not go unnamed.
+				[BOTH, null, "public"], [PUBLIC, null, "public"], [PRIVATE, null, null],
+			] as const) {
+				const state = pc(home, { on, shown, rule: rule(TLS) }), name = `${on} ${shown}`;
+				deepStrictEqual(await m.firewall.lookAtFirewall([TLS], state.deps, "lan"), { gate: want, allowed: [TLS] }, name);
+				const doctor = await m.firewall.readFirewall(state.deps);
+				strictEqual(doctor!.on, on, name);
+				state.rule = null;
+				deepStrictEqual(await m.firewall.lookAtFirewall([TLS], state.deps, "lan"), { gate: "needed", allowed: [] }, `${name}: whether the rule is needed does not depend on it`);
+			}
+			const docker = pc(home, { on: BOTH, shown: PRIVATE, rule: rule(TLS) }), on = gateway(m, home, docker.deps);
+			deepStrictEqual(await api(m, on.deps(), { choice: "lan" }), { status: 200, json: { access: ACCESS, problem: null } }, "the page");
+			const said: string[] = [];
+			const io = { out: (text: string) => { said.push(text); }, err: (text: string) => { said.push(text); } };
+			strictEqual(await m.firewall.firewallStep([TLS], "lan", docker.deps, "en", io), true);
+			deepStrictEqual([said, docker.prompts], [[], []], "zigmini pair");
 		}),
 	},
 	{

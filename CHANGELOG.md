@@ -4,6 +4,10 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fix (bug 844, work 322b775f): on Windows the page no longer says that your phone can't connect over a public network when it can. Why: Zigmini looked at every network the firewall knows. Docker and WSL bring hidden networks that count as public, and you can't see or change them. So with **Home Wi-Fi only** the page, `zigmini doctor` and `zigmini pair` warned about them although the home network was private and the phone connected.
+  - Now only the networks that Windows shows in its settings count for this message. The firewall rule, the approval and the ports work as before.
+  - If your home network is really set to public, the message still appears. It also appears if one of two visible networks is public, because your phone can't connect over that one.
+  - If Windows doesn't say which networks it shows, Zigmini uses the old way, so a real warning isn't lost. Nothing changes on a Mac. No step for users.
 - Fix (improvement 700, work 322b775f): on Windows you can now switch from **Home Wi-Fi only** to your own domain. Why: Zigmini first wanted an answer through your proxy. The proxy uses the app port, and with **Home Wi-Fi only** Windows keeps that port closed until the new choice is saved. So the check could never pass. It was the same while the firewall still kept the app port closed.
   - While the app port is closed, Zigmini now saves the domain without that check and asks for the approval. While the port is open, it still checks the proxy first.
   - Nothing changes on a Mac, where the app port stays open. No step for users.
