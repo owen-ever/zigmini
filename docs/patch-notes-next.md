@@ -4070,6 +4070,25 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 원인 확인, 수정은 미착수.
 - **근거:** [`cli.md`](../.omo/evidence/bugs-837-840-b4c3e1ea/cli.md) 4절, [`slot-port.txt`](../.omo/evidence/bugs-837-840-b4c3e1ea/cli/slot-port.txt), [`windows.md`](../.omo/evidence/bugs-837-840-b4c3e1ea/windows.md).
 
+### 843. 지원이 끝난 gpt-5.5와 gpt-5.3-codex-spark가 ChatGPT 구독의 모델 목록에 남음
+
+- **발견:** 2026-12-24 KST. 작업 2f89651d의 토큰 테스트에서 두 모델만 답하지 않았습니다. 2026-12-28에 운영자가 지원 중단으로 보고 목록에서 빼라고 했습니다.
+- **증상(확인됨):** 모델 목록에서 ChatGPT 구독의 `gpt-5.5`나 `gpt-5.3-codex-spark`를 고를 수 있습니다. 고르면 답이 오지 않고 오류가 나옵니다. 서버의 답은 400 `model_not_found`, 까닭은 `model_not_in_accessible_catalog`입니다.
+- **원인:**
+  1. (확인됨, 공식 문서) OpenAI가 ChatGPT 로그인으로 쓰는 두 모델을 끝냈습니다. 주소는 <https://developers.openai.com/codex/models>입니다.
+
+     | 모델 | 끝난 때 | 범위 |
+     | --- | --- | --- |
+     | GPT-5.3-Codex-Spark | 2026-09-14 | ChatGPT 데스크톱 앱, Codex CLI, IDE 확장 |
+     | GPT-5.5 | 2026-10-14 19:00 UTC | ChatGPT 로그인으로 쓰는 Codex. API 키로 쓰는 것은 그대로입니다 |
+
+  2. (확인됨, 코드와 재현) 엔진에 함께 묶은 고정 목록에 두 모델이 남아 있습니다(senpi `packages/ai/src/providers/data/chatgpt-subscription.json`). 엔진은 고정 목록에 서버에서 받은 목록을 더하기만 합니다(`packages/coding-agent/src/core/remote-catalog-merge.ts`의 `mergeRemoteCatalogModels()`). 그래서 서버가 뺀 모델도 고정 목록에 있으면 화면에 남습니다. 게이트웨이와 웹, 앱은 엔진이 준 목록을 그대로 보여 줍니다(`src/hub.ts`의 `models()`).
+- **재현(확인됨, 2026-12-28):** 엔진 `0.0.2-beta`를 격리된 홈에서 켰습니다. 서버에서 받은 목록 11개에는 두 모델이 없었습니다. 엔진이 게이트웨이에 준 ChatGPT 구독의 목록 25개에는 두 모델이 있었습니다.
+- **영향 범위:** ChatGPT 구독으로 로그인한 사용자입니다. 맥과 윈도우가 같습니다. OpenAI API 키로 쓰는 `gpt-5.5`는 정상입니다.
+- **지금 할 수 있는 일:** 다른 모델을 고릅니다. 공식 문서는 `gpt-5.5` 대신 `gpt-6.2-sol`을 권합니다.
+- **고칠 방향(운영자 결정, 2026-12-28):** 엔진의 고정 목록에서 두 모델을 뺍니다. 화면에서만 숨기지 않습니다. API 키로 쓰는 `openai`의 목록과 다른 모델은 그대로 둡니다. 엔진의 내용이 바뀌므로 번호를 `0.0.3-beta`로 올립니다([버그 839](#839-번호가-같고-내용이-다른-엔진-파일은-업데이트가-받지-않음)의 규칙).
+- **담당 / 예정 버전 / 상태:** 작업 302f808b / 다음 배포(엔진 `0.0.3-beta`) / 수정 중.
+
 ## 버그: 0.9.0-beta.1 업데이트 실패 조사
 
 ### 217. 연결 ready 상태가 thread 저장소 장애를 가림
