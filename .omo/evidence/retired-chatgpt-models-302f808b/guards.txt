@@ -1,0 +1,23 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun test ./test/engine-source/chatgpt-retired-models.test.ts
+bun test v1.4.2 (744846f84)
+
+test/engine-source/chatgpt-retired-models.test.ts:
+(pass) engine source chatgpt-retired-models: a ChatGPT subscription does not offer a model that OpenAI ended, with the server's list joined in [534.14ms]
+(pass) engine source chatgpt-retired-models: a web search with the ChatGPT sign-in of the computer asks a model that is there [0.71ms]
+(pass) engine source chatgpt-retired-models: a web search with a ChatGPT token of its own and no model asks one that is there [0.03ms]
+(pass) engine source chatgpt-retired-models: every other model of the subscription is as upstream lists it [0.05ms]
+(pass) engine source chatgpt-retired-models: every other provider keeps its list, OpenAI with an API key its gpt-5.5 [1.34ms]
+(pass) engine source chatgpt-retired-models: a web search asks the model its settings name [0.03ms]
+(pass) engine source chatgpt-retired-models: the lists agree with their checksums [11.34ms]
+(pass) engine source chatgpt-retired-models, engine without the patch fails: a ChatGPT subscription does not offer a model that OpenAI ended, with the server's list joined in [0.92ms]
+(pass) engine source chatgpt-retired-models, engine without the patch fails: a web search with the ChatGPT sign-in of the computer asks a model that is there [0.20ms]
+(pass) engine source chatgpt-retired-models, engine without the patch fails: a web search with a ChatGPT token of its own and no model asks one that is there [0.03ms]
+(pass) engine source chatgpt-retired-models, engine without the patch also holds: every other model of the subscription is as upstream lists it [0.04ms]
+(pass) engine source chatgpt-retired-models, engine without the patch also holds: every other provider keeps its list, OpenAI with an API key its gpt-5.5 [1.27ms]
+(pass) engine source chatgpt-retired-models, engine without the patch also holds: a web search asks the model its settings name
+(pass) engine source chatgpt-retired-models, engine without the patch also holds: the lists agree with their checksums [9.60ms]
+
+ 14 pass
+ 0 fail
+ 3 expect() calls
+Ran 14 tests across 1 file. [1108.00ms]

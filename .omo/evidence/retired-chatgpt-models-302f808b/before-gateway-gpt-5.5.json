@@ -1,0 +1,101 @@
+{
+	"model": "gpt-5.5",
+	"newMain": {
+		"read": {
+			"status": 200,
+			"current": "chatgpt-subscription/gpt-5.5",
+			"options": 27,
+			"offered": true
+		},
+		"shown": [
+			{
+				"type": "message.user",
+				"text": "hello"
+			},
+			{
+				"type": "input.receipt"
+			},
+			{
+				"type": "main.input"
+			},
+			{
+				"type": "activity.updated"
+			},
+			{
+				"type": "work.status"
+			},
+			{
+				"type": "main.input.consumed"
+			},
+			{
+				"type": "turn.started"
+			},
+			{
+				"type": "error",
+				"message": "Unable to connect. Is the computer able to access the url?"
+			}
+		],
+		"change": {
+			"status": 200,
+			"current": "fake/fake-1",
+			"options": 27,
+			"offered": true
+		},
+		"after": {
+			"status": 200,
+			"current": "fake/fake-1",
+			"options": 27,
+			"offered": true
+		},
+		"log": []
+	},
+	"mainWithHistory": {
+		"read": {
+			"status": 200,
+			"current": "chatgpt-subscription/gpt-5.5",
+			"options": 27,
+			"offered": true
+		},
+		"shown": [
+			{
+				"type": "message.user",
+				"text": "hello"
+			},
+			{
+				"type": "input.receipt"
+			},
+			{
+				"type": "main.input"
+			},
+			{
+				"type": "activity.updated"
+			},
+			{
+				"type": "work.status"
+			},
+			{
+				"type": "main.input.consumed"
+			},
+			{
+				"type": "turn.started"
+			},
+			{
+				"type": "error",
+				"message": "Unable to connect. Is the computer able to access the url?"
+			}
+		],
+		"change": {
+			"status": 200,
+			"current": "fake/fake-1",
+			"options": 27,
+			"offered": true
+		},
+		"after": {
+			"status": 200,
+			"current": "fake/fake-1",
+			"options": 27,
+			"offered": true
+		},
+		"log": []
+	}
+}

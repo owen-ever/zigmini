@@ -1,0 +1,26 @@
+OLD ENGINE 5.1.188-716bc10b85929ea8/omo/5.1.188-zgw
+$ bun host/heavy-slot.ts run omo-check --clean-env -- env "ZGW_STORE_OLD_ENGINE=<cache>/zgw-contract-engine/5.1.188-716bc10b85929ea8/omo/5.1.188-zgw" "ZGW_STORE_NEW_ENGINE=<cache>/zgw-contract-engine/5.1.188-6d2f5fef398fbdb6/omo/0.0.3-beta" "ZGW_OMO_BIN=<cache>/zgw-contract-engine/5.1.188-6d2f5fef398fbdb6/omo/0.0.3-beta/node_modules/.bin/omo" bun test ./test/contract/engine-handoff-chain.contract.test.ts
+헤비슬롯 대기: omo-check 4번째 (사용 중 1/4, 정상, 예상 시작 12:53)
+bun test v1.4.2 (744846f84)
+
+test/contract/engine-handoff-chain.contract.test.ts:
+(pass) two updates in a row: each old engine hands its sessions over and exits [13191.54ms]
+(pass) an update that leaves the engine of ZGW_STORE_OLD_ENGINE, and the next one [17123.53ms]
+
+ 2 pass
+ 0 fail
+ 32 expect() calls
+Ran 2 tests across 1 file. [30.34s]
+OLD ENGINE 5.1.188-798b2c25da902c68/omo/0.0.2-beta
+$ bun host/heavy-slot.ts run omo-check --clean-env -- env "ZGW_STORE_OLD_ENGINE=<cache>/zgw-contract-engine/5.1.188-798b2c25da902c68/omo/0.0.2-beta" "ZGW_STORE_NEW_ENGINE=<cache>/zgw-contract-engine/5.1.188-6d2f5fef398fbdb6/omo/0.0.3-beta" "ZGW_OMO_BIN=<cache>/zgw-contract-engine/5.1.188-6d2f5fef398fbdb6/omo/0.0.3-beta/node_modules/.bin/omo" bun test ./test/contract/engine-handoff-chain.contract.test.ts
+헤비슬롯 대기: omo-check 4번째 (사용 중 1/4, 정상, 예상 시작 12:54)
+bun test v1.4.2 (744846f84)
+
+test/contract/engine-handoff-chain.contract.test.ts:
+(pass) two updates in a row: each old engine hands its sessions over and exits [13639.94ms]
+(pass) an update that leaves the engine of ZGW_STORE_OLD_ENGINE, and the next one [16802.41ms]
+
+ 2 pass
+ 0 fail
+ 32 expect() calls
+Ran 2 tests across 1 file. [30.47s]

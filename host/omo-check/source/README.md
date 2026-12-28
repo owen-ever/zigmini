@@ -28,10 +28,10 @@ runs alone, because it loads whole engines.
 ## Versions
 
 The engine has a semantic version of its own (operator decision, 2026-12-25): a bug fix raises PATCH, a feature raises MINOR, and no number
-follows `beta`. The first one to be published is `0.0.2-beta`: `0.0.1-beta` was built four times with one number and is only in trial
-installations (bug 839). The engines before them were called `<OMO version>-zgw` and keep those names. `src/engine/build-id.ts`
-makes every name from it. The OMO and senpi releases below are in `upstream` of `engine.json`, and the packages inside keep upstream's numbers
-in front (`5.1.188-zigmini.0.0.1-beta`), because the engine compares those itself.
+follows `beta`. The first one to be published is `0.0.3-beta`: `0.0.1-beta` was built four times with one number (bug 839), `0.0.2-beta`
+still had two retired models (bug 843), and both are only in trial installations. The engines before them were called `<OMO version>-zgw`
+and keep those names. `src/engine/build-id.ts` makes every name from it. The OMO and senpi releases below are in `upstream` of
+`engine.json`, and the packages inside keep upstream's numbers in front (`5.1.188-zigmini.0.0.1-beta`), because the engine compares those itself.
 
 The manifest keeps its file name with the OMO version and has the engine's `version`. Beside it stands a `revision` that no engine of the same
 OMO version had before: gateways up to 3.2.0-beta read only that number, and without a new one they do not install the engine. `REVISIONS` in
@@ -127,6 +127,7 @@ prints its path, so a checkout of the release before gives the old one.
 | saved-token-renewal | the usage look renews an expired token that the engine keeps in `auth.json`, with the exchange and the lock of a request: of a ChatGPT account (older sign-in) before it reads the limits, and with `look` also of a provider the engine doesn't poll, such as xAI and Kimi. `signInNeeded` names the accounts whose renewal the provider refused (bug 799) |
 | question-idle-sweep | a session whose required question was asked again after an update or a restart is not swept as idle while the question waits; before, the sweep closed the session after 30 minutes and cancelled the question (bug 811) |
 | text-is-no-path | long text in a tool call no longer refuses the call. The engine checks every path a call names against the folders the OmO desktop moved, and two apostrophes in a prompt make one "path" of the text between them. What is too long to look up is judged by its first part that cannot be looked up, and a NUL ends a path (bug 813). Whether a name can exist is judged by its shortest start that is too long, found with a binary search; halving the name jumped over it for 317 to 511 Korean letters before the first slash (bug 836). A loop of links, a locked folder of the user and a lookup that does not end refuse as before |
+| chatgpt-retired-models | the ChatGPT subscription no longer lists gpt-5.5 and gpt-5.3-codex-spark, which OpenAI ended for that sign-in (bug 843). The engine only adds the server's list to the one it is built with, so a model leaves the screen only when it leaves the built-in list. A web search with a ChatGPT token asks the subscription's default model instead of gpt-5.5. With an OpenAI API key gpt-5.5 stays. The patch changes the committed list and its checksums; the script that writes them (`generate-models.ts`) is not part of the build. |
 | update-background | an update takes a running session along at its next step and the next engine goes on with it, one session (main) can go first, and handles name their host (bug 704). A required question that waits while the update cuts the step is asked again by the next engine, and the notice of the move, which says so, is the first thing its model reads (bug 810) |
 | trim-copies-entries | a compaction gives the entries it keeps new parents in copies; before, a read that ran at the same time answered with the new parent, and the gateway stored it (bug 755) |
 | refusal-narrow | after a provider refuses a request, the conversation forgets only what was added after the last accepted one, with a notice in its place; a second refusal in a row takes out the whole turn, as upstream does at once (operator decision, 2026-12-24) |

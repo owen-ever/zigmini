@@ -1,0 +1,524 @@
+$ bun host/heavy-slot.ts run mutation --clean-env -- bun run test:mutation
+$ bun scripts/mutation-run.ts
+MUTATION_SELECT base=c4bb050b0968bb7212653586c47b068cae94e8cf changed=28 files=517 selected=9 outside=0 unwatched=508 unknown=0 pathOnly=8
+MUTATION_SELECTED agent-android.test.ts <- target host/omo-check/source/series.json
+MUTATION_SELECTED android-release-signing.test.ts <- target host/omo-check/source/series.json
+MUTATION_SELECTED attachment-engine.test.ts <- target host/omo-check/source/series.json
+MUTATION_SELECTED attachment-pdf-budget.test.ts <- target host/omo-check/source/series.json
+MUTATION_SELECTED engine-source-chatgpt-retired-models.test.ts <- target host/omo-check/source/senpi/chatgpt-retired-models.patch; test code test/mutation/engine-source-chatgpt-retired-models.test.ts; test code test/engine-source/chatgpt-retired-models.guards.ts
+MUTATION_SELECTED host-selector.test.ts <- target host/omo-check/source/series.json
+MUTATION_SELECTED private-dex.test.ts <- target host/omo-check/source/series.json
+MUTATION_SELECTED private-image.test.ts <- target host/omo-check/source/series.json
+MUTATION_SELECTED test-server-address.test.ts <- target host/omo-check/source/series.json
+MUTATION_NOT_SELECTED_OTHER count=508 <- no file they watch changed
+MUTATION_TARGETS_UNKNOWN count=0 files=
+MUTATION_TARGETS_BY_PATH count=8 files=agent-android.test.ts,android-release-signing.test.ts,attachment-engine.test.ts,attachment-pdf-budget.test.ts,host-selector.test.ts,private-dex.test.ts,private-image.test.ts,test-server-address.test.ts
+MUTATION_ANCHORS checked=4845 missing=0 asked=69 unread=0
+MUTATION_ANCHORS_ASKED agent-android.test.ts=1,agent-collaboration-artifacts.test.ts=12,agent-collaboration-baseline.test.ts=8,agent-collaboration-copy.test.ts=9,agent-collaboration-f3.test.ts=15,agent-collaboration-f4.test.ts=9,agent-collaboration-final-reply.test.ts=12,agent-collaboration-gaps-restart.test.ts=8,agent-collaboration-lineage.test.ts=4,agent-collaboration-mutable-core.test.ts=3,agent-collaboration-store.test.ts=18,agent-collaboration-terminal.test.ts=10,agent-collaboration-tool-permission.test.ts=15,android-build-lock-cleanup.test.ts=6,android-build-lock.test.ts=23,android-docker-preflight.test.ts=15,android-mutation-evidence.test.ts=16,android-release-signing.test.ts=79,attachment-admission.test.ts=4,attachment-api-b.test.ts=16,attachment-api.test.ts=17,attachment-candidate.test.ts=8,attachment-contract.test.ts=2,attachment-engine.test.ts=13,attachment-lifecycle.test.ts=19,attachment-pdf-budget.test.ts=10,attachment-protocol.test.ts=9,attachment-read-ocr.test.ts=14,chat-overflow-web.test.ts=24,ci-workflow.test.ts=47,deploy-script.test.ts=22,diagram-web.test.ts=4,docker-image-check.test.ts=41,docker-timeout.test.ts=7,document-package.test.ts=7,document-prepare.test.ts=6,document-reader.test.ts=15,engine-5151-memory-receipts.test.ts=11,engine-source-agent-isolation-t17.test.ts=73,engine-source-agent-isolation-t19.test.ts=26,engine-source-command-keeper.test.ts=50,engine-source-evidence-keep-records.test.ts=2,engine-source-omo-agent-isolation-t19.test.ts=8,engine-source-omo-task-send-lane.test.ts=39,engine-source-one-binding.test.ts=5,engine-source-person-stop-kept.test.ts=7,engine-source-question-idle-sweep.test.ts=4,engine-source-required-question-safe-point.test.ts=1,engine-source-restart-contract.test.ts=1,engine-source-rpc-login.test.ts=1,engine-source-session-held-reopen.test.ts=3,engine-source-update-background.test.ts=80,harness-mcp-isolation.test.ts=4,harness-stop.test.ts=6,heavy-turn.test.ts=69,heavy-use.test.ts=123,host-selector.test.ts=10,hub-collaboration-closed.test.ts=5,mutation-select.test.ts=519,onboarding-bootstrap.test.ts=15,private-dex.test.ts=24,private-git-scope.test.ts=13,private-image.test.ts=23,scan-cache.test.ts=18,scan-memory.test.ts=21,security-baseline.test.ts=165,security-scan-cli.test.ts=289,test-server-address.test.ts=364,voice-host.test.ts=35
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/retired-chatgpt-models-302f808b/.omo/evidence/mutation/2026-12-28T021847.327Z-mutation-select.json
+MUTATION_RUN contract engine <cache>/zgw-contract-engine/5.1.188-6d2f5fef398fbdb6/omo/0.0.3-beta/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/agent-android.test.ts:
+MUTATION_SEED seed=1607879239
+MUTATION_RESULT seed=1607879239 killed=12/12 survived=0
+(pass) Android agent guards kill a seeded sample of real ChatState code mutants [187172.50ms]
+
+ 1 pass
+ 0 fail
+ 6 expect() calls
+Ran 1 test across 1 file. [187.19s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/android-release-signing.test.ts:
+MUTATION_SEED seed=360467927 sample=10 candidates=79 excluded=0
+MUTANT {"file":"android/build.sh","line":147,"operator":"statement-deletion","before":"container_keystore=/signing/release.keystore","after":":","killedBy":"release mounts the keystore and both password files read-only and hands the container only container paths: exit 1: /tmp/zgw-mutant-run-qDPOUt/zgw-release-sign-A3MQ30/android/build.sh: line 152: container_keystore: unbound variable"}
+MUTANT {"file":"android/build.sh","line":151,"operator":"statement-deletion","before":"-e ZIGMINI_ANDROID_KEYSTORE=\"$container_keystore\" -e ZIGMINI_ANDROID_KEY_ALIAS=\"$ZIGMINI_ANDROID_KEY_ALIAS\"","after":":","killedBy":"release mounts the keystore and both password files read-only and hands the container only container paths: keystore env is not the container path"}
+MUTANT {"file":"android/build.sh","line":145,"operator":"exit-change","before":"[ -f \"$keystore\" ] || { echo \"키 파일이 없습니다: ZIGMINI_ANDROID_KEYSTORE\" >&2; exit 1; }","after":"[ -f \"$keystore\" ] || { echo \"키 파일이 없습니다: ZIGMINI_ANDROID_KEYSTORE\" >&2; exit 0; }","killedBy":"release with a password file that does not exist exits 1 without a container: missing keystore: exit 0"}
+MUTANT {"file":"android/build.sh","line":135,"operator":"test-flip","before":"[ -f \"${!name}\" ] || { echo \"비밀번호 파일이 없습니다: $name\" >&2; exit 1; }","after":"[ -d \"${!name}\" ] || { echo \"비밀번호 파일이 없습니다: $name\" >&2; exit 1; }","killedBy":"release with a password file that does not exist exits 1 without a container: ZIGMINI_ANDROID_KEY_PASSWORD_FILE: message does not name it"}
+MUTANT {"file":"android/app/build.gradle.kts","line":21,"operator":"pattern-change","before":"val releaseTask = allTasks.any { it.project == project && Regex(\"^(assemble|bundle|package|sign)Release$\").containsMatchIn(it.name) }","after":"val releaseTask = allTasks.any { it.project == project && Regex(\"^(bundle|package|sign)Release\").containsMatchIn(it.name) }","killedBy":"build.gradle.kts fails a release task when a variable is missing, naming the variables: release task pattern missing or not anchored"}
+MUTANT {"file":"android/build.sh","line":141,"operator":"mount-flip","before":"DOCKER_EXTRA=(-v \"${volume%%/*}\":/signing/keystore-volume:ro)","after":"DOCKER_EXTRA=(-e \"${volume%%/*}\":/signing/keystore-volume:ro)","killedBy":"release accepts keystore volume:<volume>/<file> and mounts that volume read-only: volume not mounted read-only"}
+MUTANT {"file":"android/build.sh","line":152,"operator":"statement-deletion","before":"-e ZIGMINI_ANDROID_STORE_PASSWORD_FILE=/signing/store.pass -e ZIGMINI_ANDROID_KEY_PASSWORD_FILE=/signing/key.pass)","after":":","killedBy":"release without any signing variable exits 1 and never starts a container: exit 2"}
+MUTANT {"file":"android/app/build.gradle.kts","line":18,"operator":"statement-deletion","before":"val signingMissing = signingEnv.filterValues { it.isEmpty() }.keys","after":"","killedBy":"build.gradle.kts reads exactly the four signing variables and treats an empty value as missing: empty values are not treated as missing"}
+MUTANT {"file":"android/app/build.gradle.kts","line":43,"operator":"name-change","before":"storeFile = file(signingEnv.getValue(\"ZIGMINI_ANDROID_KEYSTORE\"))","after":"storeFile = file(signingEnv.getValue(\"ZIGMINI_ANDROID_KEYSTORE_X\"))","killedBy":"build.gradle.kts reads exactly the four signing variables and treats an empty value as missing: ZIGMINI_ANDROID_KEYSTORE not used"}
+MUTANT {"file":"android/app/build.gradle.kts","line":42,"operator":"empty-flip","before":"if (signingMissing.isEmpty()) {","after":"if (signingMissing.isNotEmpty()) {","killedBy":"build.gradle.kts signs the release build type with the release config built from the variables and password files: release config not guarded by the variables"}
+MUTATION_RESULT seed=360467927 killed=10/10 ms=7089
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/retired-chatgpt-models-302f808b/.omo/evidence/mutation/2026-12-28T022201.804Z-android-release-signing-seed360467927.json
+(pass) Todo 21 guard tests kill a seeded sample of mutants of build.sh release and the Gradle release signing block [7090.96ms]
+
+ 1 pass
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [7.12s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/attachment-engine.test.ts:
+T5_MUTATION_SEED 3328078148
+T5_MUTATIONS {"seed":3328078148,"sourceSha256":"aea8468f54da78747ee2e1d46ca29cc84536a6a85d68df64a2eb4a57edff5fb0","results":[{"guard":"grant_identity","before":"metadata.grantId !== source.grantId","after":"metadata.grantId === source.grantId","sourceSha256":"80f7f3ef89b8d7cb870704398e2be3eb09e8f6bb6a142f2af549921c21dcb777","killed":true},{"guard":"sealed_digest","before":"createHash(\"sha256\").update(bytes).digest(\"hex\") !== document.provenance.originalSha256","after":"false","sourceSha256":"63a36a3d82b0508bfeafcf6d19f871986040e21dd6e2d815592068e23ce7bbbf","killed":true},{"guard":"provider_capability","before":"if ((model.provider === \"openai\" && model.api === \"openai-responses\") ||","after":"if ((model.provider !== \"openai\" && model.api === \"openai-responses\") ||","sourceSha256":"becf661cb74f9f6b5a510d1ebff8de27c8764ed7502f2b76447db5f8e3441824","killed":true},{"guard":"serialized_budget","before":"if (bytes > documentRequestLimit(model))","after":"if (false)","sourceSha256":"6fbedf376b83fa31601ebca5f02b8ac97d387eaa3a2a1572e2775c783499814f","killed":true},{"guard":"delivered_images","before":"images !== pages.filter(page => page.representation === \"rendered-image\").length","after":"images === pages.filter(page => page.representation === \"rendered-image\").length","sourceSha256":"b4c2d266444697bd477adc60c7f94fb9058c3e6d4fcc060067cf00e4d85cb3fe","killed":true},{"guard":"bounded_ocr","before":"pages.length < representation.coverage.totalPages && !representation.nextCursor","after":"pages.length < representation.coverage.totalPages","sourceSha256":"b4caa40ff2b00bceb7ca1932dfbdfcd5ef26830a8ff67b9ac3e7504da0aede0f","killed":true},{"guard":"text_bytes","before":"if (textBytes > 49152)","after":"if (textBytes < 49152)","sourceSha256":"6088c78db899b7a5ca09909e301fd6e339354de77d98424a1c7bf6798a41ff70","killed":true},{"guard":"visible_text","before":"!representation.content.some(part => part.type === \"text\" && part.text.trim() !== \"\")","after":"!representation.content.some(part => part.type === \"text\" && part.text !== \"\")","sourceSha256":"061203dc3b84bf23ec5ea03b6480f7ac1fa4aaf0e6e1c9bb13e26390d8e7e9e6","killed":true},{"guard":"text_page_kinds","before":"pages.some(page => [\"native-text\", \"ocr-text\"].includes(page.representation))","after":"pages.every(page => [\"native-text\", \"ocr-text\"].includes(page.representation))","sourceSha256":"c8fbf2e5bc32cc10b7caed1f929227d8902944ae87affe68f051ef7038bad66f","killed":true}],"survivors":0,"equivalents":[]}
+T5_OWNED_CLEANUP {"source":"attachment-engine-mutants-AynwEg","action":"remove"}
+(pass) seeded actual-code mutants are killed by document contract watchers [50.93ms]
+T5_HOST_MUTATION_SEED 195204199
+T5_OWNED_CLEANUP {"source":"attachment-rpc-VEmDhW","action":"remove"}
+T5_OWNED_CLEANUP {"source":"attachment-rpc-yRTIMc","action":"remove"}
+T5_OWNED_CLEANUP {"source":"attachment-rpc-Dp1hlR","action":"remove"}
+T5_OWNED_CLEANUP {"source":"attachment-rpc-EU3LRa","action":"remove"}
+T5_HOST_MUTATIONS {"seed":195204199,"results":[{"guard":"pending_flush","before":"if (pendingDocumentResolver !== undefined)","after":"if (false)","sourceSha256":"36130f0263bdd4933846d615f206f09709caef5e5908c29e28755ed437078b32","killed":true},{"guard":"session_action","before":"setDocumentResolver: (resolve) => this.setDocumentResolver(resolve),","after":"setDocumentResolver: () => {},","sourceSha256":"41db5884fe1709c21086a2c062f85b73ecbd683b45ad21d9a616124b86527cd1","killed":true},{"guard":"single_owner","before":"runtime.documentResolverOwner !== undefined && runtime.documentResolverOwner !== extension.path","after":"false","sourceSha256":"fef2af1fa6074fd54c298e2a62b6e4c1dd520b526fa5d61b4ff6bb8f12dbd6f8","killed":true},{"guard":"host_capability","before":"\"document_content_v1\",","after":"\"document_content_v0\",","sourceSha256":"a400b6249418946de1c7a40c19232d4328153babdc74a3bc5bc7cd4c99793c06","killed":true}],"survivors":0,"equivalents":[]}
+T5_OWNED_CLEANUP {"source":"attachment-host-mutants-a2ndpb","action":"remove"}
+(pass) seeded real RPC host mutants are killed by the resolver registration watcher [12385.25ms]
+
+ 2 pass
+ 0 fail
+ 21 expect() calls
+Ran 2 tests across 1 file. [13.11s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/attachment-pdf-budget.test.ts:
+PDF_BUDGET_MUTATION_SEED 4262231981
+DOCUMENT_NATIVE_RESOURCE /private/tmp/zgw-mutant-run-ToDlr5/document-reader-t4-YviGl7
+DOCUMENT_NATIVE_SHARED 63c94d5971332ca25735c19e5be9c6b6ee9225f330894617af3309f47df0356e
+DOCUMENT_NATIVE_IDENTITY {"sourceSha256":"4985f9079724f5922709936bc60d0d246a92d4cc9d887660d0339b16196a78f7","buildSha256":"1fb69ed2ddf7a4c693420285a105dba40a692f9da39624ac37258e9b1c6808e1","protocolSha256":"2a6d06239010096ae314a7a60142d46b843d0164b6e70284e0de61b4a716c121","target":"arm64-apple-macosx27.0"}
+PDF_BUDGET_MUTATION_JSON {"seed":4262231981,"control":"passed","mutants":10,"survivors":0,"equivalents":[],"mutations":[{"file":"swift","before":"if ranged && !(first..<end).contains(index + 1) { continue }","after":"if false && !(first..<end).contains(index + 1) { continue }","killedBy":["ranged text call returns only the requested page"]},{"file":"swift","before":".filter { !known.contains(squash($0)) }","after":".filter { known.contains(squash($0)) || !known.contains(squash($0)) }","killedBy":["helper OCR output omits lines native text already holds"]},{"file":"service","before":"if (VISIBLE.test(ocr)) { text = ocr; representation","after":"if (VISIBLE.test(ocr)) { text = text + ocr; representation","killedBy":["OCR route holds a text page's native line once"]},{"file":"service","before":"PDF_PREPARATION_MS = 600_000","after":"PDF_PREPARATION_MS = 60_000","killedBy":["finished document cancels its deadline"]},{"file":"service","before":"finally { cancelDeadline(); }","after":"finally { }","killedBy":["finished document cancels its deadline"]},{"file":"reader","before":"context.deadline?.addEventListener(\"abort\", expire, { once: true });","after":"void expire;","killedBy":["document deadline kills the running helper and ends preparation"]},{"file":"reader","before":"if (context.deadline?.aborted) throw new NativeDocumentError(\"processing_limit\", \"total_time\");","after":"","killedBy":["expired deadline stops the next helper before it starts"]},{"file":"service","before":"if (bytes > this.preparedTextBytes)","after":"if (bytes > this.preparedTextBytes + 1)","killedBy":["document one byte over the prepared text cap fails typed"]},{"file":"service","before":"PDF_PREPARED_TEXT_BYTES = 20 * 1024 * 1024","after":"PDF_PREPARED_TEXT_BYTES = 40 * 1024 * 1024","killedBy":["default prepared text cap is 20 MiB"]},{"file":"service","before":"const ocr = await pageText(\"document.ocr\", page);","after":"const ocr = (await this.native(original, \"document.ocr\", { firstPage: page, pageLimit: 1, lineLimit: 2000 }, signal, isCurrent, deadline)).content.flatMap(item => item.type === \"text\" ? [item.text] : []).join(\"\");","killedBy":["OCR page longer than one response is read to its end"]}]}
+DOCUMENT_NATIVE_CLEANUP {"source":"/private/tmp/zgw-mutant-run-ToDlr5/document-reader-t4-YviGl7","action":"remove","remainingChildren":0}
+PDF_BUDGET_MUTATION_CLEANUP {"source":"/private/tmp/zgw-mutant-run-ToDlr5/pdf-budget-mutants-CyhdIo","action":"remove"}
+(pass) fresh seed selects real source mutants of the PDF document budgets [82730.55ms]
+
+ 1 pass
+ 0 fail
+Ran 1 test across 1 file. [82.75s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/engine-source-chatgpt-retired-models.test.ts:
+MUTATION_CONTROL ms=1206 limit=60000 base=60000
+MUTATION_SEED seed=2077791803 sample=4 candidates=133
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-retired-models.patch#boolean-flip#105","file":"host/omo-check/source/senpi/chatgpt-retired-models.patch","line":14,"operator":"boolean-flip","killedBy":"every other model of the subscription is as upstream lists it: Expected values to be strictly deep-equal:","verdict":"killed","ms":1492}
+(pass) engine source chatgpt-retired-models sentinel 1/4 kills a seeded mutant of the list and the search model [1531.54ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-retired-models.patch#boolean-flip#82","file":"host/omo-check/source/senpi/chatgpt-retired-models.patch","line":14,"operator":"boolean-flip","killedBy":"every other model of the subscription is as upstream lists it: Expected values to be strictly deep-equal:","verdict":"killed","ms":1360}
+(pass) engine source chatgpt-retired-models sentinel 2/4 kills a seeded mutant of the list and the search model [1397.23ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-retired-models.patch#boolean-flip#21","file":"host/omo-check/source/senpi/chatgpt-retired-models.patch","line":14,"operator":"boolean-flip","killedBy":"every other model of the subscription is as upstream lists it: Expected values to be strictly deep-equal:","verdict":"killed","ms":1358}
+(pass) engine source chatgpt-retired-models sentinel 3/4 kills a seeded mutant of the list and the search model [1396.24ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-retired-models.patch#boolean-flip#33","file":"host/omo-check/source/senpi/chatgpt-retired-models.patch","line":14,"operator":"boolean-flip","killedBy":"every other model of the subscription is as upstream lists it: Expected values to be strictly deep-equal:","verdict":"killed","ms":1365}
+(pass) engine source chatgpt-retired-models sentinel 4/4 kills a seeded mutant of the list and the search model [1401.19ms]
+MUTATION_RESULT seed=2077791803 killed=4/4
+
+ 4 pass
+ 0 fail
+ 4 expect() calls
+Ran 4 tests across 1 file. [7.28s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/host-selector.test.ts:
+SELECTOR_RESOURCE /private/tmp/zgw-mutant-run-WEhYrM/host-selector-jLSptI
+SELECTOR_MUTATION_SEED 1593080331
+SELECTOR_MUTATION_RAW 0 bun test v1.4.2 (744846f84)
+SELECTOR_RESOURCE /private/tmp/zgw-mutant-run-WEhYrM/host-selector-BO47fJ
+SELECTOR_BUILD {"target":"arm64-apple-macosx27.0","parserLinked":false,"exit":0}
+SELECTOR_RESOURCE /private/tmp/zgw-mutant-run-WEhYrM/host-selector-TSYfrA
+SELECTOR_CLEANUP {"source":"/private/tmp/zgw-mutant-run-WEhYrM/host-selector-BO47fJ","action":"remove"}
+SELECTOR_CLEANUP {"source":"/private/tmp/zgw-mutant-run-WEhYrM/host-selector-TSYfrA","action":"remove"}
+
+test/unit/host-selector.test.ts:
+47 | 		for (const s of [
+48 | 			{ ...scope, ownerPrincipal: "other" }, { ...scope, principalRevision: 2 }, { ...scope, draftId: crypto.randomUUID() },
+49 | 			{ ...scope, convId: "other" }, { ...scope, convEpoch: 2 }, { ...scope, generation: "other" },
+50 | 			{ ...scope, recipient: { ...scope.recipient, kind: "main" as const } },
+51 | 			{ ...scope, recipient: { ...scope.recipient, id: "other" } }, { ...scope, recipient: { ...scope.recipient, epoch: 2 } },
+52 | 		]) await assert.rejects(w.picker.select(s, input.pickerId, input), code("picker_scope_mismatch"));
+                       ^
+AssertionError: Missing expected rejection.
+ generatedMessage: false,
+     actual: undefined,
+   expected: [Function],
+   operator: "rejects",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at innerFail (node:assert:50:27)
+      at expectsError (node:assert:385:14)
+      at assert.rejects (node:assert:434:17)
+      at run (~/Developer/zigmini-gateway-wt/retired-chatgpt-models-302f808b/test/unit/host-selector.guards.ts:52:19)
+(fail) surveillance scope principal draft conversation recipient and generation are exact [277.48ms]
+
+ 0 pass
+ 15 filtered out
+ 1 fail
+Ran 1 test across 1 file. [17.70s]
+
+SELECTOR_MUTATION_RAW 1 bun test v1.4.2 (744846f84)
+SELECTOR_RESOURCE /private/tmp/zgw-mutant-run-WEhYrM/host-selector-xh23Ak
+SELECTOR_BUILD {"target":"arm64-apple-macosx27.0","parserLinked":false,"exit":0}
+SELECTOR_RESOURCE /private/tmp/zgw-mutant-run-WEhYrM/host-selector-LQnSNn
+SELECTOR_CLEANUP {"source":"/private/tmp/zgw-mutant-run-WEhYrM/host-selector-xh23Ak","action":"remove"}
+SELECTOR_CLEANUP {"source":"/private/tmp/zgw-mutant-run-WEhYrM/host-selector-LQnSNn","action":"remove"}
+
+test/unit/host-selector.test.ts:
+47 | 	| "invalid_cursor" | "operation_conflict" | "entry_disabled" | "host_access_denied" | "file_changed"
+48 | 	| "processing_limit" | "invalid_pdf" | "native_protocol" | "seal_conflict";
+49 | export class HostSelectorError extends Error {
+50 | 	constructor(readonly code: Code) { super(code); this.name = "HostSelectorError"; }
+51 | }
+52 | function fail(code: Code): never { throw new HostSelectorError(code); }
+                                              ^
+HostSelectorError: file_changed
+ code: "file_changed"
+
+      at fail (/private/tmp/zgw-mutant-run-WEhYrM/host-selector-jLSptI/candidate-1.ts:52:42)
+      at exchange (/private/tmp/zgw-mutant-run-WEhYrM/host-selector-jLSptI/candidate-1.ts:198:17)
+      at async sealOriginal (/private/tmp/zgw-mutant-run-WEhYrM/host-selector-jLSptI/candidate-1.ts:241:31)
+(fail) surveillance retry returns original receipt without rereading changed source [93.16ms]
+
+ 0 pass
+ 15 filtered out
+ 1 fail
+Ran 1 test across 1 file. [17.38s]
+
+SELECTOR_MUTATION_RAW 2 bun test v1.4.2 (744846f84)
+SELECTOR_RESOURCE /private/tmp/zgw-mutant-run-WEhYrM/host-selector-oS7ksE
+SELECTOR_BUILD {"target":"arm64-apple-macosx27.0","parserLinked":false,"exit":0}
+SELECTOR_RESOURCE /private/tmp/zgw-mutant-run-WEhYrM/host-selector-oHLeVD
+SELECTOR_CLEANUP {"source":"/private/tmp/zgw-mutant-run-WEhYrM/host-selector-oS7ksE","action":"remove"}
+SELECTOR_CLEANUP {"source":"/private/tmp/zgw-mutant-run-WEhYrM/host-selector-oHLeVD","action":"remove"}
+
+test/unit/host-selector.test.ts:
+160 | 			assert.deepEqual(readFileSync(join(w.runtime, "attachments", receipt.attachmentId, "original")), bytes);
+161 | 		}
+162 | 	} },
+163 | 	{ name: "surveillance PDF magic rejects invalid source without publishing original", async run() {
+164 | 		const w = await world(); w.file("bad.pdf", "not a pdf"); const input = await entry(w, "bad.pdf");
+165 | 		await assert.rejects(w.picker.select(scope, input.pickerId, input), code("invalid_pdf"));
+                     ^
+AssertionError: Missing expected rejection.
+ generatedMessage: false,
+     actual: undefined,
+   expected: [Function],
+   operator: "rejects",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at innerFail (node:assert:50:27)
+      at expectsError (node:assert:385:14)
+      at assert.rejects (node:assert:434:17)
+      at run (~/Developer/zigmini-gateway-wt/retired-chatgpt-models-302f808b/test/unit/host-selector.guards.ts:165:16)
+(fail) surveillance PDF magic rejects invalid source without publishing original [95.45ms]
+
+ 0 pass
+ 15 filtered out
+ 1 fail
+Ran 1 test across 1 file. [17.29s]
+
+SELECTOR_MUTATION_RAW 3 bun test v1.4.2 (744846f84)
+SELECTOR_RESOURCE /private/tmp/zgw-mutant-run-WEhYrM/host-selector-v2BPJN
+SELECTOR_BUILD {"target":"arm64-apple-macosx27.0","parserLinked":false,"exit":0}
+SELECTOR_RESOURCE /private/tmp/zgw-mutant-run-WEhYrM/host-selector-cYvmKA
+SELECTOR_CLEANUP {"source":"/private/tmp/zgw-mutant-run-WEhYrM/host-selector-v2BPJN","action":"remove"}
+SELECTOR_CLEANUP {"source":"/private/tmp/zgw-mutant-run-WEhYrM/host-selector-cYvmKA","action":"remove"}
+
+test/unit/host-selector.test.ts:
+176 | 	} },
+177 | 	{ name: "surveillance exclusive atomic publication cannot overwrite an existing original", async run() {
+178 | 		const w = await world(); w.file("a.txt"); const input = await entry(w, "a.txt");
+179 | 		const source = w.picker.resolveSelection(scope, input.pickerId, input.entryToken);
+180 | 		const id = crypto.randomUUID(), path = join(w.runtime, "attachments", id, "original");
+181 | 		await assert.rejects(sealOriginal(w.runtime, id, source, new NativeSelector(await build(), w.env), undefined,
+                     ^
+AssertionError: Missing expected rejection.
+ generatedMessage: false,
+     actual: undefined,
+   expected: [Function],
+   operator: "rejects",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at innerFail (node:assert:50:27)
+      at expectsError (node:assert:385:14)
+      at assert.rejects (node:assert:434:17)
+      at run (~/Developer/zigmini-gateway-wt/retired-chatgpt-models-302f808b/test/unit/host-selector.guards.ts:181:16)
+(fail) surveillance exclusive atomic publication cannot overwrite an existing original [94.95ms]
+
+ 0 pass
+ 15 filtered out
+ 1 fail
+Ran 1 test across 1 file. [17.36s]
+
+SELECTOR_MUTATION_RAW 4 bun test v1.4.2 (744846f84)
+SELECTOR_RESOURCE /private/tmp/zgw-mutant-run-WEhYrM/host-selector-bE4z7V
+SELECTOR_BUILD {"target":"arm64-apple-macosx27.0","parserLinked":false,"exit":0}
+SELECTOR_RESOURCE /private/tmp/zgw-mutant-run-WEhYrM/host-selector-rtOaBO
+SELECTOR_CLEANUP {"source":"/private/tmp/zgw-mutant-run-WEhYrM/host-selector-bE4z7V","action":"remove"}
+SELECTOR_CLEANUP {"source":"/private/tmp/zgw-mutant-run-WEhYrM/host-selector-rtOaBO","action":"remove"}
+
+test/native/host-selector.test.ts:
+80 | });
+81 | test("surveillance leaf nofollow refuses a symlink even with matching target identity", async () => {
+82 | 	const w = fixture(); const path = w.file("target.txt"); const row = (await listed(w)).entries[0];
+83 | 	symlinkSync(path, join(w.home, "Downloads", "link.txt"));
+84 | 	const result = await invoke(w, request("link.txt", row.identity));
+85 | 	assert.notEqual(result.exit, 0);
+             ^
+AssertionError: Expected "actual" to be strictly unequal to: 0
+ generatedMessage: true,
+     actual: 0,
+   expected: 0,
+   operator: "notStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/retired-chatgpt-models-302f808b/test/native/host-selector.test.ts:85:9
+(fail) surveillance leaf nofollow refuses a symlink even with matching target identity [264.61ms]
+
+ 0 pass
+ 12 filtered out
+ 1 fail
+Ran 1 test across 1 file. [17.37s]
+
+SELECTOR_MUTATION_RAW 5 bun test v1.4.2 (744846f84)
+SELECTOR_RESOURCE /private/tmp/zgw-mutant-run-WEhYrM/host-selector-rUzeCw
+SELECTOR_BUILD {"target":"arm64-apple-macosx27.0","parserLinked":false,"exit":0}
+SELECTOR_RESOURCE /private/tmp/zgw-mutant-run-WEhYrM/host-selector-pdDg6I
+SELECTOR_CLEANUP {"source":"/private/tmp/zgw-mutant-run-WEhYrM/host-selector-rUzeCw","action":"remove"}
+SELECTOR_CLEANUP {"source":"/private/tmp/zgw-mutant-run-WEhYrM/host-selector-pdDg6I","action":"remove"}
+
+test/native/host-selector.test.ts:
+92 | 	const sync = await barrier(w, "component.before:0", () => {
+93 | 		renameSync(dir, `${dir}-old`); symlinkSync(`${dir}-old`, dir);
+94 | 	});
+95 | 	try {
+96 | 		const result = await invoke(w, request("a.txt", row.identity, ["sub"]), sync.env);
+97 | 		assert.notEqual(result.exit, 0); assert(!result.stdout.includes('"type":"chunk"'));
+              ^
+AssertionError: Expected "actual" to be strictly unequal to: 0
+ generatedMessage: true,
+     actual: 0,
+   expected: 0,
+   operator: "notStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/retired-chatgpt-models-302f808b/test/native/host-selector.test.ts:97:10
+      at processTicksAndRejections (native:7:39)
+(fail) surveillance ancestor nofollow refuses a swapped alias to the same listed inode [296.69ms]
+
+ 0 pass
+ 12 filtered out
+ 1 fail
+Ran 1 test across 1 file. [17.50s]
+
+SELECTOR_MUTATION_RAW 6 bun test v1.4.2 (744846f84)
+SELECTOR_RESOURCE /private/tmp/zgw-mutant-run-WEhYrM/host-selector-YVXW3n
+SELECTOR_BUILD {"target":"arm64-apple-macosx27.0","parserLinked":false,"exit":0}
+SELECTOR_RESOURCE /private/tmp/zgw-mutant-run-WEhYrM/host-selector-RJY7c9
+SELECTOR_CLEANUP {"source":"/private/tmp/zgw-mutant-run-WEhYrM/host-selector-YVXW3n","action":"remove"}
+SELECTOR_CLEANUP {"source":"/private/tmp/zgw-mutant-run-WEhYrM/host-selector-RJY7c9","action":"remove"}
+
+test/native/host-selector.test.ts:
+32 | 		// When: mutate exactly before the actual descriptor open.
+33 | 		try {
+34 | 			const result = await invoke(w, request("a.txt", row.identity, ["sub"]), sync.env);
+35 | 			// Then
+36 | 			assert.notEqual(result.exit, 0);
+37 | 			assert(!result.stdout.includes("T1VUU0lERV9TRU5USU5FTA=="));
+        ^
+AssertionError: false == true
+ generatedMessage: true,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/retired-chatgpt-models-302f808b/test/native/host-selector.test.ts:37:4
+      at processTicksAndRejections (native:7:39)
+(fail) surveillance real subscribed open boundary refuses replacement with zero outside bytes [271.46ms]
+
+ 0 pass
+ 12 filtered out
+ 1 fail
+Ran 1 test across 1 file. [17.51s]
+
+SELECTOR_MUTATION_RAW 7 bun test v1.4.2 (744846f84)
+SELECTOR_RESOURCE /private/tmp/zgw-mutant-run-WEhYrM/host-selector-AFnKjt
+SELECTOR_BUILD {"target":"arm64-apple-macosx27.0","parserLinked":false,"exit":0}
+SELECTOR_RESOURCE /private/tmp/zgw-mutant-run-WEhYrM/host-selector-gosP5p
+SELECTOR_CLEANUP {"source":"/private/tmp/zgw-mutant-run-WEhYrM/host-selector-AFnKjt","action":"remove"}
+SELECTOR_CLEANUP {"source":"/private/tmp/zgw-mutant-run-WEhYrM/host-selector-gosP5p","action":"remove"}
+
+test/native/host-selector.test.ts:
+115 | test("surveillance source growth at copy boundary reports file_changed without a chunk", async () => {
+116 | 	const w = fixture(); const path = w.file("a.txt", "short"); const row = (await listed(w)).entries[0];
+117 | 	const sync = await barrier(w, "copy.before", () => writeFileSync(path, "expanded-source"));
+118 | 	try {
+119 | 		const result = await invoke(w, request("a.txt", row.identity), sync.env);
+120 | 		assert.notEqual(result.exit, 0); assert(!result.stdout.includes('"type":"chunk"'));
+                                         ^
+AssertionError: false == true
+ generatedMessage: true,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/retired-chatgpt-models-302f808b/test/native/host-selector.test.ts:120:36
+      at processTicksAndRejections (native:7:39)
+(fail) surveillance source growth at copy boundary reports file_changed without a chunk [272.51ms]
+
+ 0 pass
+ 12 filtered out
+ 1 fail
+Ran 1 test across 1 file. [17.46s]
+
+SELECTOR_MUTATION_RAW 8 bun test v1.4.2 (744846f84)
+SELECTOR_RESOURCE /private/tmp/zgw-mutant-run-WEhYrM/host-selector-G2m7bW
+SELECTOR_BUILD {"target":"arm64-apple-macosx27.0","parserLinked":false,"exit":0}
+SELECTOR_RESOURCE /private/tmp/zgw-mutant-run-WEhYrM/host-selector-UCDiA6
+SELECTOR_CLEANUP {"source":"/private/tmp/zgw-mutant-run-WEhYrM/host-selector-G2m7bW","action":"remove"}
+SELECTOR_CLEANUP {"source":"/private/tmp/zgw-mutant-run-WEhYrM/host-selector-UCDiA6","action":"remove"}
+
+test/native/host-selector.test.ts:
+45 | 	const w = fixture(); const path = w.file("a.txt", "a".repeat(150_000)); const row = (await listed(w)).entries[0];
+46 | 	const sync = await barrier(w, "copy.chunk:0", () => writeFileSync(path, "b".repeat(150_000)));
+47 | 	try {
+48 | 		const result = await invoke(w, request("a.txt", row.identity), sync.env);
+49 | 		assert.notEqual(result.exit, 0); assert(!result.stdout.includes("snapshot.complete"));
+50 | 		assert.equal(JSON.parse(result.stdout.trim().split("\n").at(-1) ?? "{}").code, "file_changed");
+              ^
+AssertionError: Expected values to be strictly equal:
++ actual - expected
+
++ undefined
+- 'file_changed'
+
+ generatedMessage: true,
+     actual: undefined,
+   expected: "file_changed",
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/retired-chatgpt-models-302f808b/test/native/host-selector.test.ts:50:10
+      at processTicksAndRejections (native:7:39)
+(fail) surveillance same descriptor mutation after first chunk refuses successful completion [276.17ms]
+
+ 0 pass
+ 12 filtered out
+ 1 fail
+Ran 1 test across 1 file. [17.40s]
+
+SELECTOR_MUTATION_RAW 9 bun test v1.4.2 (744846f84)
+SELECTOR_RESOURCE /private/tmp/zgw-mutant-run-WEhYrM/host-selector-DiqCGL
+SELECTOR_BUILD {"target":"arm64-apple-macosx27.0","parserLinked":false,"exit":0}
+SELECTOR_RESOURCE /private/tmp/zgw-mutant-run-WEhYrM/host-selector-IAeLWX
+SELECTOR_CLEANUP {"source":"/private/tmp/zgw-mutant-run-WEhYrM/host-selector-DiqCGL","action":"remove"}
+SELECTOR_CLEANUP {"source":"/private/tmp/zgw-mutant-run-WEhYrM/host-selector-IAeLWX","action":"remove"}
+
+test/unit/host-selector.test.ts:
+148 | 		const w = await world(); const path = w.file("a.txt", "a".repeat(150_000)); const input = await entry(w, "a.txt");
+149 | 		const sync = await barrier(w, "copy.chunk:0", () => writeFileSync(path, "b".repeat(150_000)));
+150 | 		Object.assign(w.env, sync.env);
+151 | 		try { await assert.rejects(w.picker.select(scope, input.pickerId, input), code("file_changed")); }
+152 | 		finally { await sync.close(); }
+153 | 		assert.deepEqual(readdirSync(join(w.runtime, "attachments")), []);
+               ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   '36290804-2c8b-4163-8040-c6d18e5e548e'
++ ]
+- []
+
+ generatedMessage: true,
+     actual: [ "36290804-2c8b-4163-8040-c6d18e5e548e" ],
+   expected: [],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at run (~/Developer/zigmini-gateway-wt/retired-chatgpt-models-302f808b/test/unit/host-selector.guards.ts:153:10)
+      at processTicksAndRejections (native:7:39)
+(fail) surveillance source modified during copy fails and leaves no partial bytes [88.87ms]
+
+ 0 pass
+ 15 filtered out
+ 1 fail
+Ran 1 test across 1 file. [17.25s]
+
+SELECTOR_MUTATION_RESULT {"seed":1593080331,"cases":29,"watcherCases":10,"mutations":[{"index":0,"sourceFile":"src/attachments/host-selector.ts","before":"p.scopeKey !== scopeKey(s)","after":"p.scopeKey.length === 0","sourceSha256":"e736573b41c5a44651cd1b9aa22ca4aa7546b791545ddeb6a4a405506db961de","mutantSha256":"8753e4455bfb8cd059f3ac80d60c8a8a669c259af7dd87483150757220739f3a","killedBy":"surveillance scope principal draft conversation recipient and generation are exact","exit":1,"timedOut":false},{"index":1,"sourceFile":"src/attachments/host-selector.ts","before":"if (existing) {","after":"if (existing && existing.fingerprint.length === 0) {","sourceSha256":"e736573b41c5a44651cd1b9aa22ca4aa7546b791545ddeb6a4a405506db961de","mutantSha256":"f585fbccdaf5e0841ae7ebcac22399cd0c8e2fb5fd0a565eb7a5d8ac2d5924bd","killedBy":"surveillance retry returns original receipt without rereading changed source","exit":1,"timedOut":false},{"index":2,"sourceFile":"src/attachments/host-selector.ts","before":"source.format === \"pdf\" && !prefix.equals(Buffer.from(\"%PDF-\"))","after":"false","sourceSha256":"e736573b41c5a44651cd1b9aa22ca4aa7546b791545ddeb6a4a405506db961de","mutantSha256":"f8f3b07902eb4c093b65a0a1dc531a86c9fcc80a541930ac088f438deea7eebf","killedBy":"surveillance PDF magic rejects invalid source without publishing original","exit":1,"timedOut":false},{"index":3,"sourceFile":"src/attachments/host-selector.ts","before":"Buffer.from(\"original\\0\"), 0x00000004)","after":"Buffer.from(\"original\\0\"), 0x00000000)","sourceSha256":"e736573b41c5a44651cd1b9aa22ca4aa7546b791545ddeb6a4a405506db961de","mutantSha256":"18c98dacb34bf03f141058d7fc533fb7dced8699d94ca2db6e99b863f0530d5f","killedBy":"surveillance exclusive atomic publication cannot overwrite an existing original","exit":1,"timedOut":false},{"index":4,"sourceFile":"host/document-reader/HostSelector.swift","before":"O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC","after":"O_RDONLY | 0 | O_NONBLOCK | O_CLOEXEC","sourceSha256":"f07970527ac6a4438312396f3a9296b18d418a0213cd7a5a19c5c7171ec90c9b","mutantSha256":"36847077e7137fcf7e899ea94a2e7e1a8af4386b7f21f3cf5ff0f511ffd68c73","killedBy":"surveillance leaf nofollow refuses a symlink even with matching target identity","exit":1,"timedOut":false},{"index":5,"sourceFile":"host/document-reader/HostSelector.swift","before":"O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)","after":"O_RDONLY | O_DIRECTORY | 0 | O_CLOEXEC)","sourceSha256":"f07970527ac6a4438312396f3a9296b18d418a0213cd7a5a19c5c7171ec90c9b","mutantSha256":"479d1cb67f20464e8650b70afe064c6e742f8d85faaa280b0505cf8ba2048dee","killedBy":"surveillance ancestor nofollow refuses a swapped alias to the same listed inode","exit":1,"timedOut":false},{"index":6,"sourceFile":"host/document-reader/HostSelector.swift","before":"guard before == expected else","after":"guard before.nlink == expected.nlink else","sourceSha256":"f07970527ac6a4438312396f3a9296b18d418a0213cd7a5a19c5c7171ec90c9b","mutantSha256":"906d57d8c22ad051df07514d5fbdbd1a5e79e773b56ab7fc131326abd16b3304","killedBy":"surveillance real subscribed open boundary refuses replacement with zero outside bytes","exit":1,"timedOut":false},{"index":7,"sourceFile":"host/document-reader/HostSelector.swift","before":"guard total <= before.size else { throw SelectorFailure.changed }","after":"guard total > 0 else { throw SelectorFailure.changed }","sourceSha256":"f07970527ac6a4438312396f3a9296b18d418a0213cd7a5a19c5c7171ec90c9b","mutantSha256":"978da1a54b33b8dbbd5505a3f3c45899a615713b05b1fe89ad29e7a74091805f","killedBy":"surveillance source growth at copy boundary reports file_changed without a chunk","exit":1,"timedOut":false},{"index":8,"sourceFile":"host/document-reader/HostSelector.swift","before":"guard before == after, total == before.size, total > 0 else","after":"guard total == before.size, total > 0 else","sourceSha256":"f07970527ac6a4438312396f3a9296b18d418a0213cd7a5a19c5c7171ec90c9b","mutantSha256":"79663c50089bb2f62fe42cded9d65cc6b3a7702d187a45462d3a322f2b19e69d","killedBy":"surveillance same descriptor mutation after first chunk refuses successful completion","exit":1,"timedOut":false},{"index":9,"sourceFile":"src/attachments/host-selector.ts","before":"if (!published) discard(directory);","after":"if (published && !published) discard(directory);","sourceSha256":"e736573b41c5a44651cd1b9aa22ca4aa7546b791545ddeb6a4a405506db961de","mutantSha256":"e2048fa8f75d77d60fe5dfe7812b9391ffde38972bb92462187e55830a994ce5","killedBy":"surveillance source modified during copy fails and leaves no partial bytes","exit":1,"timedOut":false}],"killed":10,"survived":0,"timeouts":0,"equivalent":[]}
+SELECTOR_CLEANUP {"source":"/private/tmp/zgw-mutant-run-WEhYrM/host-selector-jLSptI","action":"remove"}
+(pass) fresh bounded actual selector code mutations are killed by real native surfaces [174313.18ms]
+
+ 1 pass
+ 0 fail
+Ran 1 test across 1 file. [174.34s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/private-dex.test.ts:
+MUTATION_SEED seed=1878266260 sample=12 candidates=26 excluded=0
+MUTATION_CONTROL ms=88 limit=10000 base=10000
+MUTANT {"id":"private-dex-0","file":"src/security/dex-strings.ts","line":119,"operator":"semantic-change","before":"\tif (ids.count === 0 && (sections.size !== 2 || dataStart !== 112 || map !== dataStart || mapEnd !== map + 4 + mapCount * 12)) throw new DexFormatError(\"empty_strings\");","after":"","killedBy":"rejects zero string counts with retained map true zipped false: Missing expected exception.","verdict":"killed","ms":70}
+MUTANT {"id":"private-dex-1","file":"src/security/dex-strings.ts","line":185,"operator":"semantic-change","before":"\tconst declared = new Set<string>();","after":"const declared = new Set(references.flatMap((method) => { const source = sources.get(method.type); return source ? [`${source.packageName}\\n${source.file}\\n${method.name}`] : []; }));","killedBy":"retains host detection for a reference without an encoded declaration: false == true","verdict":"killed","ms":71}
+MUTANT {"id":"private-dex-23","file":"src/security/repo-scan.ts","line":378,"operator":"semantic-change","before":"\t\t\tconst found = locatedPrivate(text, set, true, file, body, offset)","after":"const found = locatedPrivate(\"\", set, true, file, body, offset)","killedBy":"retains host detection for a reference without an encoded declaration: false == true","verdict":"killed","ms":66}
+MUTANT {"id":"private-dex-17","file":"src/security/dex-strings.ts","line":37,"operator":"semantic-change","before":"\t\t\tif ((second & 0xc0) !== 0x80) throw new DexFormatError(\"mutf8\");","after":"","killedBy":"fails closed on bad continuation: Missing expected exception.","verdict":"killed","ms":69}
+MUTANT {"id":"private-dex-25","file":"src/security/repo-scan.ts","line":379,"operator":"semantic-change","before":"\t\t\t\t.filter((hit) => hit.rule !== \"internal-host\" || hit.value !== sourcePackage).map((hit) => ({ ...hit, file }));","after":".filter(() => sourcePackage === null).map((hit) => ({ ...hit, file }));","killedBy":"retains private list and hash detection inside source metadata: false == true","verdict":"killed","ms":70}
+MUTANT {"id":"private-dex-9","file":"src/security/dex-strings.ts","line":60,"operator":"semantic-change","before":"\tif (!/^dex\\n0(?:35|37|38|39|40)\\0$/.test(magic)) throw new DexFormatError(\"version\");","after":"","killedBy":"fails closed on unsupported version: Missing expected exception.","verdict":"killed","ms":69}
+MUTANT {"id":"private-dex-10","file":"src/security/dex-strings.ts","line":63,"operator":"semantic-change","before":"\tif (uint(32) !== bytes.length || uint(36) !== 112 || uint(40) !== 0x12345678) throw new DexFormatError(\"header\");","after":"","killedBy":"fails closed on wrong endian: Missing expected exception.","verdict":"killed","ms":73}
+MUTANT {"id":"private-dex-14","file":"src/security/dex-strings.ts","line":48,"operator":"semantic-change","before":"\t\ttext += String.fromCharCode(unit);","after":"text += \"\";","killedBy":"retains host detection for a reference without an encoded declaration: private_scan_dex_string_length","verdict":"killed","ms":64}
+MUTANT {"id":"private-dex-13","file":"src/security/dex-strings.ts","line":32,"operator":"semantic-change","before":"\t\tif (lead === 0) break;","after":"if (lead === 0) return \"\";","killedBy":"retains host detection for a reference without an encoded declaration: private_scan_dex_prototype_shorty","verdict":"killed","ms":64}
+MUTANT {"id":"private-dex-7","file":"src/security/dex-strings.ts","line":223,"operator":"semantic-change","before":"\t\t\t\t\tif (noCode ? code !== 0 : !section || code % 4 !== 0 || code < section.offset || code > section.end - 16) throw new DexFormatError(\"method_code\");","after":"","killedBy":"rejects invalid declaration encoded code offset: Missing expected exception.","verdict":"killed","ms":67}
+MUTANT {"id":"private-dex-4","file":"src/security/dex-strings.ts","line":156,"operator":"semantic-change","before":"\t\tif (!/^[VZBSCIJFDL][ZBSCIJFDL]*$/.test(shorty) || textAt(uint(at)) !== shorty) throw new DexFormatError(\"prototype_shorty\");","after":"","killedBy":"rejects invalid declaration prototype shorty index: Missing expected exception.","verdict":"killed","ms":66}
+MUTANT {"id":"private-dex-22","file":"src/security/dex-strings.ts","line":240,"operator":"semantic-change","before":"\t\treturn { text, sourcePackage };","after":"return { text, sourcePackage: null };","killedBy":"accepts a genuine virtual getter declaration: Expected values to be strictly deep-equal:","verdict":"killed","ms":66}
+MUTATION_RESULT seed=1878266260 killed=12/12
+(pass) private DEX guards kill fresh bounded source mutations [1928.63ms]
+
+ 1 pass
+ 0 fail
+ 37 expect() calls
+Ran 1 test across 1 file. [1.96s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/private-image.test.ts:
+MUTATION_SEED seed=1201561296 sample=12 candidates=23 excluded=0
+MUTATION_CONTROL ms=77 limit=10000 base=10000
+MUTANT {"id":"private-image-20","file":"src/security/image-text.ts","line":98,"operator":"semantic-change","before":"\t\tat = marker === JPEG_SCAN ? scanDataEnd(bytes, end) : end;","after":"at = end;","killedBy":"jpeg-scan-data-is-not-read-as-text: Expected values to be strictly deep-equal:","verdict":"killed","ms":65}
+MUTANT {"id":"private-image-19","file":"src/security/image-text.ts","line":88,"operator":"semantic-change","before":"\t\t\tparts.push(bytes.subarray(at + 2));","after":"","killedBy":"jpeg-comment-app-segments-and-trailing-bytes-are-read: Expected values to be strictly deep-equal:","verdict":"killed","ms":68}
+MUTANT {"id":"private-image-1","file":"src/security/repo-scan.ts","line":385,"operator":"semantic-change","before":"\tconst image = imageText(bytes);","after":"const image = null;","killedBy":"png-pixel-data-is-not-read-as-text: Expected values to be strictly deep-equal:","verdict":"killed","ms":67}
+MUTANT {"id":"private-image-8","file":"src/security/image-text.ts","line":38,"operator":"semantic-change","before":"\t\tif (data[keywordEnd + 1] === 0) return [data];","after":"if (data[keywordEnd + 1] === 1) return [data];","killedBy":"png-compressed-international-text-chunk-is-read: Expected values to be strictly deep-equal:","verdict":"killed","ms":68}
+MUTANT {"id":"private-image-16","file":"src/security/image-text.ts","line":72,"operator":"semantic-change","before":"\t\tif (next !== 0 && (next < 0xd0 || next > 0xd7)) return at;","after":"if (next < 0xd0 || next > 0xd7) return at;","killedBy":"jpeg-stuffed-and-restart-markers-stay-inside-scan-data: Expected values to be strictly deep-equal:","verdict":"killed","ms":66}
+MUTANT {"id":"private-image-13","file":"src/security/image-text.ts","line":57,"operator":"semantic-change","before":"\t\tif (!PIXEL_CHUNKS.has(type)) {","after":"if (true) {","killedBy":"png-pixel-data-is-not-read-as-text: Expected values to be strictly deep-equal:","verdict":"killed","ms":65}
+MUTANT {"id":"private-image-3","file":"src/security/image-text.ts","line":11,"operator":"semantic-change","before":"const PIXEL_CHUNKS: ReadonlySet<string> = new Set([\"IDAT\", \"fdAT\"]);","after":"const PIXEL_CHUNKS: ReadonlySet<string> = new Set([\"IDAT\"]);","killedBy":"png-animation-frame-data-is-not-read-as-text: Expected values to be strictly deep-equal:","verdict":"killed","ms":69}
+MUTANT {"id":"private-image-5","file":"src/security/image-text.ts","line":29,"operator":"semantic-change","before":"\t\tif (keywordEnd < 0 || data[keywordEnd + 1] !== 0) return null;","after":"if (keywordEnd < 0) return null;","killedBy":"malformed-picture-is-read-whole: png zTXt with an unknown method: png zTXt with an unknown method","verdict":"killed","ms":69}
+MUTANT {"id":"private-image-2","file":"src/security/image-text.ts","line":8,"operator":"semantic-change","before":"const GAP = 4;","after":"const GAP = 0;","killedBy":"parts-are-not-joined-into-one-value: Expected values to be strictly deep-equal:","verdict":"killed","ms":67}
+MUTANT {"id":"private-image-0","file":"src/security/repo-scan.ts","line":386,"operator":"semantic-change","before":"\tif (image !== null) return scanBinary(file, image, set);","after":"if (image !== null) return scanBinary(file, bytes, set);","killedBy":"png-pixel-data-is-not-read-as-text: Expected values to be strictly deep-equal:","verdict":"killed","ms":66}
+MUTANT {"id":"private-image-14","file":"src/security/image-text.ts","line":59,"operator":"semantic-change","before":"\t\t\tif (chunk === null) return null;","after":"if (chunk === null) return [];","killedBy":"malformed-picture-is-read-whole: png zTXt that does not inflate: png zTXt that does not inflate","verdict":"killed","ms":70}
+MUTANT {"id":"private-image-10","file":"src/security/image-text.ts","line":52,"operator":"semantic-change","before":"\t\tif (!/^[A-Za-z]{4}$/.test(type) || end > bytes.length || (at === PNG_SIGNATURE.length) !== (type === \"IHDR\")) return null;","after":"if (end > bytes.length || (at === PNG_SIGNATURE.length) !== (type === \"IHDR\")) return null;","killedBy":"malformed-picture-is-read-whole: png chunk type not letters: png chunk type not letters","verdict":"killed","ms":68}
+MUTATION_RESULT seed=1201561296 killed=12/12
+(pass) private image guards kill fresh bounded source mutations [1853.54ms]
+
+ 1 pass
+ 0 fail
+ 37 expect() calls
+Ran 1 test across 1 file. [1.88s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/test-server-address.test.ts:
+MUTATION_SEED seed=1190127273 sample=12 candidates=364 excluded=0
+MUTANT {"file":"test/contract/question-reissue.contract.test.ts","line":79,"operator":"property-deletion","before":"const http = Bun.serve({ hostname: \"127.0.0.1\", port: 0, fetch: (req) => decisions.handleHttp(req) });","after":"const http = Bun.serve({ port: 0, fetch: (req) => decisions.handleHttp(req) });","killedBy":"bug 685 rule names test/contract/question-reissue.contract.test.ts"}
+MUTANT {"file":"test/unit/omo-check-maintenance.test.ts","line":117,"operator":"property-deletion","before":"hostname: \"127.0.0.1\",","after":"","killedBy":"bug 685 rule names test/unit/omo-check-maintenance.test.ts"}
+MUTANT {"file":"test/contract/agent-tool-network.contract.inproc.ts","line":97,"operator":"property-deletion","before":"const docsServer = Bun.serve({ hostname: LOOPBACK, port: 0, fetch(request) {","after":"const docsServer = Bun.serve({ port: 0, fetch(request) {","killedBy":"bug 685 rule names test/contract/agent-tool-network.contract.inproc.ts"}
+MUTANT {"file":"test/fixtures/agent-collaboration-web-qa.ts","line":537,"operator":"property-deletion","before":"hostname: \"127.0.0.1\", port: 0,","after":"port: 0,","killedBy":"bug 685 rule names test/fixtures/agent-collaboration-web-qa.ts"}
+MUTANT {"file":"test/fixtures/agent-tool-aside-qa.ts","line":115,"operator":"key-rename","before":"const origin1 = Bun.serve({ hostname: LAN, port: 0, fetch: serve });","after":"const origin1 = Bun.serve({ host: LAN, port: 0, fetch: serve });","killedBy":"bug 685 rule names test/fixtures/agent-tool-aside-qa.ts"}
+MUTANT {"file":"test/unit/document-prepare.test.ts","line":107,"operator":"property-deletion","before":"const server = Bun.serve({ hostname: \"127.0.0.1\", port: 0, fetch() { requests++; return new Response(\"forbidden\"); } });","after":"const server = Bun.serve({ port: 0, fetch() { requests++; return new Response(\"forbidden\"); } });","killedBy":"bug 685 rule names test/unit/document-prepare.test.ts"}
+MUTANT {"file":"test/e2e/web-onboarding.ts","line":37,"operator":"property-deletion","before":"const server = Bun.serve({ hostname: \"127.0.0.1\", port: 0, fetch: () => new Response() });","after":"const server = Bun.serve({ port: 0, fetch: () => new Response() });","killedBy":"bug 685 rule names test/e2e/web-onboarding.ts"}
+MUTANT {"file":"test/contract/agent-lock.contract.test.ts","line":21,"operator":"key-rename","before":"const server = Bun.serve({ hostname: \"127.0.0.1\", port: 0, fetch: () => new Response() });","after":"const server = Bun.serve({ host: \"127.0.0.1\", port: 0, fetch: () => new Response() });","killedBy":"bug 685 rule names test/contract/agent-lock.contract.test.ts"}
+MUTANT {"file":"test/fixtures/notification-settings-ui.ts","line":37,"operator":"property-deletion","before":"hostname: \"127.0.0.1\",","after":"","killedBy":"bug 685 rule names test/fixtures/notification-settings-ui.ts"}
+MUTANT {"file":"test/unit/compaction-live.test.ts","line":172,"operator":"property-deletion","before":"const upstream = Bun.serve({ hostname: \"127.0.0.1\", port: 0, fetch: () =>","after":"const upstream = Bun.serve({ port: 0, fetch: () =>","killedBy":"bug 685 rule names test/unit/compaction-live.test.ts"}
+MUTANT {"file":"test/unit/enroll.test.ts","line":21,"operator":"property-deletion","before":"const server = Bun.serve({ hostname: \"127.0.0.1\", port: 0, fetch: () => new Response() });","after":"const server = Bun.serve({ port: 0, fetch: () => new Response() });","killedBy":"bug 685 rule names test/unit/enroll.test.ts"}
+MUTANT {"file":"test/fixtures/agent-collaboration-admission-native.ts","line":21,"operator":"property-deletion","before":"const server = Bun.serve({ hostname: \"127.0.0.1\", port: 0, async fetch(req) {","after":"const server = Bun.serve({ port: 0, async fetch(req) {","killedBy":"bug 685 rule names test/fixtures/agent-collaboration-admission-native.ts"}
+MUTATION_RESULT seed=1190127273 killed=12/12 ms=2814
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/retired-chatgpt-models-302f808b/.omo/evidence/mutation/2026-12-28T022646.927Z-test-server-address-seed1190127273.json
+(pass) bug 685 rule kills a seeded sample of test servers that lost their address [2815.07ms]
+
+ 1 pass
+ 0 fail
+ 3 expect() calls
+Ran 1 test across 1 file. [2.83s]
+MUTATION_RUN files=9 passed=9 failed=0 timedOut=0 notRun=0 seconds=480
