@@ -84,7 +84,7 @@ function world(m: Modules, items: readonly CleanupItem[] = ITEMS) {
 			look: async () => { state.looks++; return state.look; },
 			send: async (id, content, sending) => {
 				if (state.busy) return false;
-				sending(SESSION);
+				sending();
 				sent.push(JSON.parse(content) as Sent);
 				await state.answer(id);
 				return true;
@@ -128,6 +128,8 @@ function history(t: Rig, stopReason: string, text = "answer"): void {
 	t.engine.entries = () => [
 		{ type: "message", id: "e0", parentId: null, timestamp: AT, message: { role: "user", content: [{ type: "text", text: t.wires[0]?.text ?? "" }], clientInputId: t.wires[0]?.id } },
 		{ type: "message", id: "e1", parentId: "e0", timestamp: AT, message: { role: "assistant", content: [{ type: "text", text }], stopReason } },
+		// The engine writes its own records after the answer.
+		{ type: "custom", id: "e2", parentId: "e1", timestamp: AT, customType: "session-lifecycle", data: {} },
 	];
 }
 async function ownerTurn(t: Rig, stopReason = "stop"): Promise<void> {
@@ -217,7 +219,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			},
 			instruction: m.cleanup.CLEANUP_INSTRUCTION,
 		});
-		for (const id of ["alpha", "beta"]) deepStrictEqual(t.record(id), { state: "sent", sends: 1, notification_id: message.notification_id, session_path: SESSION, at: AT });
+		for (const id of ["alpha", "beta"]) deepStrictEqual(t.record(id), { state: "sent", sends: 1, notification_id: message.notification_id, at: AT });
 	}) },
 	{ name: "only-the-items-that-are-found-go-out-and-the-others-are-done", run: (m) => withWorld(m, async (t) => {
 		t.used();
@@ -340,14 +342,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			[["custom:zgw.work_update", "stop"], false],
 			[["toolUse", "custom:zigmini.cache-warm", "stop"], false],
 		];
+		strictEqual(m.cleanup.cleanupFinished(t.store, "n1"), false, "main has no history yet");
 		for (const [after, finished] of cases) {
 			t.session("n1", after);
-			strictEqual(m.cleanup.cleanupFinished(t.store, "n1", SESSION), finished, after.join(" ") || "nothing");
+			strictEqual(m.cleanup.cleanupFinished(t.store, "n1"), finished, after.join(" ") || "nothing");
 		}
 		t.session("n1", ["stop"]);
-		strictEqual(m.cleanup.cleanupFinished(t.store, "n2", SESSION), false, "another notice");
-		t.session("n1", ["stop"], "/sessions/next.jsonl");
-		strictEqual(m.cleanup.cleanupFinished(t.store, "n1", SESSION), false, "main has another session now");
+		strictEqual(m.cleanup.cleanupFinished(t.store, "n2"), false, "another notice");
+		t.session("n3", ["stop"], "/sessions/next.jsonl");
+		strictEqual(m.cleanup.cleanupFinished(t.store, "n1"), false, "main has another session now");
 	}) },
 	{ name: "without-memories-only-the-rule-files-are-searched", run: (m) => withWorld(m, async (t) => {
 		t.used();
@@ -372,13 +375,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		t.used();
 		const long = (before: number, after: number) => `${"x".repeat(before)} alpha old ${"y".repeat(after)}`;
 		t.write({ "memory/system/many.md": `${"old alpha\n".repeat(39)}`, "memory/notes/more.md": "old alpha\n".repeat(3),
-			"rules.md": "old alpha\n".repeat(40), "AGENTS.md": [long(0, 249), long(0, 250), long(400, 400), long(400, 0)].join("\n") });
+			"rules.md": "old alpha\n".repeat(40), "AGENTS.md": [long(0, 249), long(0, 250), long(400, 400), long(400, 0), long(0, 400), long(130, 400)].join("\n") });
 		await t.start().turnEnded(true);
 		const { memory, rules } = t.sent[0]!.found;
 		deepStrictEqual([memory?.sentences.length, memory?.more, memory?.sentences.at(-1)?.at], [40, 2, `${join("notes", "more.md")}:1`]);
 		deepStrictEqual([rules[0]?.sentences.length, rules[0]?.more], [40, undefined]);
 		const texts = rules[1]!.sentences.map((sentence) => sentence.text);
-		deepStrictEqual(texts.map((text) => [text.length, text.startsWith("…"), text.endsWith("…")]), [[259, false, false], [260, false, false], [262, true, true], [261, true, false]]);
+		deepStrictEqual(texts.map((text) => [text.length, text.startsWith("…"), text.endsWith("…")]), [[259, false, false], [260, false, false], [262, true, true], [261, true, false],
+			[261, false, true], [262, true, true]]);
 		for (const text of texts) ok(text.includes("alpha old"), text);
 		strictEqual(texts[2]!.indexOf("alpha"), 131, "the word is in the middle");
 	}, [ITEMS[0]!]) },
@@ -467,14 +471,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "the-notice-is-a-hidden-message-that-starts-a-turn-of-main", run: (m) => withRig(m, async (t) => {
 		const seen = notices(t);
-		const paths: string[] = [];
+		let recorded = 0;
 		await t.ready();
-		strictEqual(await t.hub.sendCleanup("n1", "text", (path) => { paths.push(path); }), false, "main has no open session yet");
+		strictEqual(await t.hub.sendCleanup("n1", "text", () => { recorded++; }), false, "main has no open session yet");
 		await ownerTurn(t);
-		strictEqual(await t.hub.sendCleanup("n1", "text", (path) => { strictEqual(seen.length, 0, "recorded before it leaves"); paths.push(path); }), true);
+		strictEqual(await t.hub.sendCleanup("n1", "text", () => { strictEqual(seen.length, 0, "recorded before it leaves"); recorded++; }), true);
 		deepStrictEqual(seen, [{ sessionId: "rpc-1", customType: "zgw.update_cleanup", display: false, triggerTurn: true, deliverAs: "followUp",
 			details: { notification_id: "n1" }, content: "text" }]);
-		deepStrictEqual(paths, [t.engine.path]);
+		strictEqual(recorded, 1);
 	}) },
 	{ name: "a-busy-main-gets-no-notice", run: async (m) => {
 		const busy: Readonly<Record<string, (t: Rig) => Promise<unknown>>> = {
@@ -498,6 +502,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual([seen.length - before, recorded], [0, false], name);
 		});
 	} },
+	{ name: "an-open-card-does-not-hold-the-notice", run: (m) => withRig(m, async (t) => {
+		await t.ready();
+		await ownerTurn(t);
+		const seen = notices(t);
+		await t.event("extension_ui_request", { id: "card-1", method: "input", title: "Which one?" });
+		strictEqual(await t.hub.sendCleanup("n1", "text", () => {}), true);
+		strictEqual(seen.length, 1);
+	}) },
 	{ name: "a-work-report-and-a-message-wait-while-the-turn-of-the-notice-starts", run: (m) => withRig(m, async (t) => {
 		await t.ready();
 		await ownerTurn(t);

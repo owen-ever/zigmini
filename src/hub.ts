@@ -3579,12 +3579,11 @@ export class Hub {
 	}
 
 	/** Starts a turn of main with the hidden cleanup notice; false when main is busy. `sending` runs right before the notice leaves. */
-	async sendCleanup(notificationId: string, content: string, sending: (sessionPath: string) => void): Promise<boolean> {
+	async sendCleanup(notificationId: string, content: string, sending: () => void): Promise<boolean> {
 		const rt = this.rt("main");
-		const sessionPath = this.store.getConversation("main")?.threadId;
-		if (this.omoStatus !== "ready" || this.maintenanceId || !sessionPath || rt.sessionId === null || rt.rotating || this.takeovers.has("main") ||
+		if (this.omoStatus !== "ready" || this.maintenanceId || rt.sessionId === null || rt.rotating || this.takeovers.has("main") ||
 			this.closeUncertain("main") || this.rotationHeldFor("main", true)) return false;
-		sending(sessionPath);
+		sending();
 		const notice = { notificationId };
 		rt.wakeStarting = notice;
 		try {

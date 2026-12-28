@@ -30,7 +30,7 @@ Do nothing else in this turn.`;
 
 type CleanupRecord =
 	| { readonly state: "done"; readonly result: "new_install" | "nothing_found" | "finished" | "interrupted"; readonly at: string }
-	| { readonly state: "sent"; readonly sends: number; readonly notification_id: string; readonly session_path: string; readonly at: string };
+	| { readonly state: "sent"; readonly sends: number; readonly notification_id: string; readonly at: string };
 
 export interface CleanupDeps {
 	readonly items: readonly CleanupItem[];
@@ -42,7 +42,7 @@ export interface CleanupDeps {
 	/** Null while main's session cannot answer. */
 	readonly look: () => Promise<CleanupLook | null>;
 	/** Starts main's turn. `sending` runs right before the message leaves; false when main is busy, and then nothing was sent. */
-	readonly send: (notificationId: string, content: string, sending: (sessionPath: string) => void) => Promise<boolean>;
+	readonly send: (notificationId: string, content: string, sending: () => void) => Promise<boolean>;
 	readonly now: () => Date;
 	readonly log: (line: string) => void;
 }
@@ -78,7 +78,7 @@ export class UpdateCleanup {
 	private async run(): Promise<void> {
 		for (const item of this.deps.items) {
 			const record = this.record(item);
-			if (record?.state === "sent" && cleanupFinished(this.deps.store, record.notification_id, record.session_path)) this.finish(item, "finished");
+			if (record?.state === "sent" && cleanupFinished(this.deps.store, record.notification_id)) this.finish(item, "finished");
 		}
 		if (!this.answered) return;
 		for (const item of this.deps.items) {
@@ -89,7 +89,7 @@ export class UpdateCleanup {
 		const look = await this.deps.look();
 		if (look === null) return;
 		const items = this.deps.items.filter((item) => this.record(item)?.state !== "done" && look.items.includes(item.id));
-		const memory = await searchMemory(look.memory, items);
+		const memory = look.memory === null ? [] : await searchMemory(look.memory, items);
 		const rules = await Promise.all(this.deps.ruleFiles.map((file) => searchFile(file, items)));
 		const found = items.filter((item) => [memory, ...rules].some((hits) => hits.some((hit) => hit.item === item.id)));
 		for (const item of items) if (!found.includes(item)) this.finish(item, "nothing_found");
@@ -103,12 +103,12 @@ export class UpdateCleanup {
 				rules: this.deps.ruleFiles.flatMap((file, i) => rules[i]!.length === 0 ? [] : [{ file: tildeHome(file), ...shown(rules[i]!) }]),
 			},
 			instruction: CLEANUP_INSTRUCTION,
-		}), (sessionPath) => {
+		}), () => {
 			this.answered = false;
 			for (const item of found) {
 				const record = this.record(item);
 				this.write(item, { state: "sent", sends: record?.state === "sent" ? record.sends + 1 : 1, notification_id: notificationId,
-					session_path: sessionPath, at: this.deps.now().toISOString() });
+					at: this.deps.now().toISOString() });
 			}
 		});
 	}
@@ -134,10 +134,9 @@ export class UpdateCleanup {
  * One that joined the running notice counts as an interruption too; the next search then finds only what main left.
  * After an error the engine can go on by itself, but another message of the engine starts something else.
  */
-export function cleanupFinished(store: Pick<Store, "getLedger" | "ledgerPath">, notificationId: string, sessionPath: string): boolean {
+export function cleanupFinished(store: Pick<Store, "getLedger" | "ledgerPath">, notificationId: string): boolean {
 	const ledger = store.getLedger("main");
-	if (ledger?.sessionPath !== sessionPath) return false;
-	const path = store.ledgerPath(sessionPath, ledger.leafId, (entry) => entry.customType === CLEANUP_MESSAGE && entry.notificationId === notificationId);
+	const path = ledger && store.ledgerPath(ledger.sessionPath, ledger.leafId, (entry) => entry.customType === CLEANUP_MESSAGE && entry.notificationId === notificationId);
 	if (!path?.anchored) return false;
 	let cut = false;
 	for (const entry of path.entries.slice(1)) {
@@ -159,8 +158,7 @@ interface Hit {
 const DATED = /^\d{4}-\d{2}/;
 
 /** The Markdown files of the memory folder, what main always reads (`system/`) first. A folder main cannot write is left alone. */
-async function searchMemory(folder: string | null, items: readonly CleanupItem[]): Promise<Hit[]> {
-	if (folder === null) return [];
+async function searchMemory(folder: string, items: readonly CleanupItem[]): Promise<Hit[]> {
 	let names: string[];
 	try {
 		await access(folder, constants.W_OK);
@@ -191,10 +189,9 @@ async function searchFile(file: string, items: readonly CleanupItem[]): Promise<
 			.map((item) => ({ item: item.id, at: `${index + 1}`, text: excerpt(sentence.trim(), item.find[0]!) }))));
 }
 
-/** A long sentence is cut to the part around the item's first pattern. */
+/** The part of a long sentence around the item's first pattern; a short one stays whole. */
 function excerpt(sentence: string, pattern: RegExp): string {
-	if (sentence.length <= MAX_TEXT) return sentence;
-	const start = Math.min(Math.max(0, sentence.search(pattern) - MAX_TEXT / 2), sentence.length - MAX_TEXT);
+	const start = Math.max(0, Math.min(sentence.search(pattern) - MAX_TEXT / 2, sentence.length - MAX_TEXT));
 	return `${start > 0 ? "…" : ""}${sentence.slice(start, start + MAX_TEXT)}${start + MAX_TEXT < sentence.length ? "…" : ""}`;
 }
 
