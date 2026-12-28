@@ -1,0 +1,189 @@
+{
+  "target": "plan Todo 20 src/app-download.ts, src/cli/pair.ts (APK)",
+  "seed": 1705786926,
+  "count": 16,
+  "candidates": 161,
+  "excluded": {
+    "src/app-download.ts#statement-deletion#0#return { error: \"apk_release_unreachable\" };": "the return in the catch of find: `assets` is assigned by the last step of the try, so it is still undefined there, and the check right after the catch gives the same answer"
+  },
+  "ms": 1640,
+  "results": [
+    {
+      "id": "src/app-download.ts#equality-flip#0#if (manifest === null) return { off: \"manifest_invalid\" };",
+      "file": "src/app-download.ts",
+      "line": 69,
+      "operator": "equality-flip",
+      "before": "\t\tif (manifest === null) return { off: \"manifest_invalid\" };",
+      "after": "\t\tif (manifest !== null) return { off: \"manifest_invalid\" };",
+      "killedBy": "the source is on only with both files and a matching sha256, and hashes a file once per size and modification time: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/app-download.ts#literal-swap#0#if (expiresAt === undefined) return \"unknown\";",
+      "file": "src/app-download.ts",
+      "line": 98,
+      "operator": "literal-swap",
+      "before": "\t\tif (expiresAt === undefined) return \"unknown\";",
+      "after": "\t\tif (expiresAt === undefined) return \"live\";",
+      "killedBy": "a link token is valid for exactly 10 minutes, many times, and an expired one is remembered for exactly 24 hours: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/app-download.ts#statement-deletion#0#if (this.matched === `${url} ${info.sha256}`) return { url };",
+      "file": "src/app-download.ts",
+      "line": 129,
+      "operator": "statement-deletion",
+      "before": "\t\tif (this.matched === `${url} ${info.sha256}`) return { url };",
+      "after": "",
+      "killedBy": "the GitHub address is given only for a release with the same file, and a match is remembered: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/app-download.ts#statement-deletion#0#if (asset === undefined) return { error: \"apk_release_missing\" };",
+      "file": "src/app-download.ts",
+      "line": 142,
+      "operator": "statement-deletion",
+      "before": "\t\tif (asset === undefined) return { error: \"apk_release_missing\" };",
+      "after": "",
+      "killedBy": "the GitHub address is given only for a release with the same file, and a match is remembered: undefined is not an object (evaluating 'assets.find((a) => a.name === APK_FILE).digest')",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/cli/pair.ts#equality-flip#0#if (res.status === 503 && body?.error === \"access_url_unknown\") throw new PairError(\"access_url_unknown\");",
+      "file": "src/cli/pair.ts",
+      "line": 146,
+      "operator": "equality-flip",
+      "before": "\tif (res.status === 503 && body?.error === \"access_url_unknown\") throw new PairError(\"access_url_unknown\");",
+      "after": "\tif (res.status !== 503 && body?.error === \"access_url_unknown\") throw new PairError(\"access_url_unknown\");",
+      "killedBy": "the CLI mints the link on the web port and maps every failure to a reason: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/app-download.ts#number-shift#2#if (typeof versionName !== \"string\" || !/^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$/.test(versionName)) return null;",
+      "file": "src/app-download.ts",
+      "line": 44,
+      "operator": "number-shift",
+      "before": "\tif (typeof versionName !== \"string\" || !/^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$/.test(versionName)) return null;",
+      "after": "\tif (typeof versionName !== \"string\" || !/^[0-9A-Za-z][0-9A-Za-z.+-]{1,63}$/.test(versionName)) return null;",
+      "killedBy": "the manifest needs a positive integer code, a file-name-safe name of 1 to 64 characters and a 64-digit lowercase sha256: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/app-download.ts#number-shift#3#if (typeof versionName !== \"string\" || !/^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$/.test(versionName)) return null;",
+      "file": "src/app-download.ts",
+      "line": 44,
+      "operator": "number-shift",
+      "before": "\tif (typeof versionName !== \"string\" || !/^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$/.test(versionName)) return null;",
+      "after": "\tif (typeof versionName !== \"string\" || !/^[0-9A-Za-z][0-9A-Za-z.+-]{0,64}$/.test(versionName)) return null;",
+      "killedBy": "the manifest needs a positive integer code, a file-name-safe name of 1 to 64 characters and a 64-digit lowercase sha256: {\"versionCode\":1,\"versionName\":\"9aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"sha256\":\"ebd855f2e6860579133c9cf39708728a0e0914ef2b731275e92660010ded0cac\"}",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/app-download.ts#boolean-flip#0#if (\"off\" in info) return { available: false, reason: info.off };",
+      "file": "src/app-download.ts",
+      "line": 161,
+      "operator": "boolean-flip",
+      "before": "\tif (\"off\" in info) return { available: false, reason: info.off };",
+      "after": "\tif (\"off\" in info) return { available: true, reason: info.off };",
+      "killedBy": "the version answer says what is served or why nothing is, to GET only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/app-download.ts#logical-flip#0#if (token === null || token === \"\") return \"missing\";",
+      "file": "src/app-download.ts",
+      "line": 96,
+      "operator": "logical-flip",
+      "before": "\t\tif (token === null || token === \"\") return \"missing\";",
+      "after": "\t\tif (token === null && token === \"\") return \"missing\";",
+      "killedBy": "a link token is valid for exactly 10 minutes, many times, and an expired one is remembered for exactly 24 hours: The \"data\" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received null",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/app-download.ts#statement-deletion#0#if (check === \"expired\") return Response.json({ error: \"token_expired\" }, { status: 410 });",
+      "file": "src/app-download.ts",
+      "line": 199,
+      "operator": "statement-deletion",
+      "before": "\tif (check === \"expired\") return Response.json({ error: \"token_expired\" }, { status: 410 });",
+      "after": "",
+      "killedBy": "the APK path needs a known, unexpired token (403 without one or with an unknown one, 410 expired) and answers GET and HEAD only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/app-download.ts#number-shift#2#export const APK_LINK_TTL_MS = 10 * 60 * 1000;",
+      "file": "src/app-download.ts",
+      "line": 20,
+      "operator": "number-shift",
+      "before": "export const APK_LINK_TTL_MS = 10 * 60 * 1000;",
+      "after": "export const APK_LINK_TTL_MS = 10 * 60 * 1001;",
+      "killedBy": "a link token is valid for exactly 10 minutes, many times, and an expired one is remembered for exactly 24 hours: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/app-download.ts#equality-flip#0#if (expiresAt === undefined) return \"unknown\";",
+      "file": "src/app-download.ts",
+      "line": 98,
+      "operator": "equality-flip",
+      "before": "\t\tif (expiresAt === undefined) return \"unknown\";",
+      "after": "\t\tif (expiresAt !== undefined) return \"unknown\";",
+      "killedBy": "a link token is valid for exactly 10 minutes, many times, and an expired one is remembered for exactly 24 hours: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/app-download.ts#statement-deletion#0#if (expiresAt === undefined) return \"unknown\";",
+      "file": "src/app-download.ts",
+      "line": 98,
+      "operator": "statement-deletion",
+      "before": "\t\tif (expiresAt === undefined) return \"unknown\";",
+      "after": "",
+      "killedBy": "a link token is valid for exactly 10 minutes, many times, and an expired one is remembered for exactly 24 hours: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/app-download.ts#number-shift#0#if (typeof versionName !== \"string\" || !/^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$/.test(versionName)) return null;",
+      "file": "src/app-download.ts",
+      "line": 44,
+      "operator": "number-shift",
+      "before": "\tif (typeof versionName !== \"string\" || !/^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$/.test(versionName)) return null;",
+      "after": "\tif (typeof versionName !== \"string\" || !/^[1-9A-Za-z][0-9A-Za-z.+-]{0,63}$/.test(versionName)) return null;",
+      "killedBy": "the manifest needs a positive integer code, a file-name-safe name of 1 to 64 characters and a 64-digit lowercase sha256: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/cli/pair.ts#statement-deletion#0#if (!apk) return await enroll(deps, lang);",
+      "file": "src/cli/pair.ts",
+      "line": 295,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!apk) return await enroll(deps, lang);",
+      "after": "",
+      "killedBy": "`zigmini pair --apk` prints the APK QR and exits 0, or prints the APK failure line on stderr and exits 1: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/app-download.ts#statement-deletion#0#this.expiries.set(hashSecret(token), expiresAt);",
+      "file": "src/app-download.ts",
+      "line": 91,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.expiries.set(hashSecret(token), expiresAt);",
+      "after": "",
+      "killedBy": "a link token is valid for exactly 10 minutes, many times, and an expired one is remembered for exactly 24 hours: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 68
+    }
+  ],
+  "survivors": []
+}

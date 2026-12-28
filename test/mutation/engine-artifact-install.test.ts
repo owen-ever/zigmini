@@ -17,8 +17,9 @@ test("engine artifact installer guards kill a fresh seeded sample of code mutant
 	if (!Number.isInteger(count) || count < 1 || count > 60) throw new Error("mutation_count_must_be_1_to_60");
 	const candidates = enumerateMutants(MUTATION_REGIONS, [
 		RELATIONAL_FLIP,
-		{ name: "content-check-deletion", pattern: /await assertInstalled\(folder, info, signal\);/g, replace: () => "void 0;" },
+		{ name: "content-check-deletion", pattern: /await assertInstalled\(folder, info, signal(?:, true)?\);/g, replace: () => "void 0;" },
 		{ name: "launcher-check-deletion", pattern: /tools\.executable\(folder\);/g, replace: () => "void 0;" },
+		{ name: "another-first-line-accepted", pattern: /"#!\/bin\/sh\\n"/g, replace: () => '"#!/bin/bash\\n"' },
 		{ name: "absolute-links-kept", pattern: /tools\.relocate\(folder, folder\);/g, replace: () => "void 0;" },
 	]).filter((mutant) => !(mutant.id in EQUIVALENT));
 	const sample = sampleMutants(candidates, seed, count);

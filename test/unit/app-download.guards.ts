@@ -318,6 +318,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(pair.APK_INSTALL_HINT, "출처를 알 수 없는 앱 설치 허가가 필요합니다");
 		strictEqual(pair.apkFailureLine(new pair.PairError("apk_unavailable")), "앱 내려받기 QR을 만들지 못했습니다: 이 설치에는 내려받을 앱(APK)이 없습니다.");
 		strictEqual(pair.apkFailureLine(new pair.PairError("http_500")), "앱 내려받기 QR을 만들지 못했습니다: 게이트웨이 응답 http_500");
+		strictEqual(pair.apkFailureLine(new pair.PairError("encrypted_port_unavailable", "port 8702 is in use")), "앱 내려받기 QR을 만들지 못했습니다: port 8702 is in use", "the gateway's own words");
 		strictEqual(pair.apkFailureLine(new Error("gateway_down")), "앱 내려받기 QR을 만들지 못했습니다: 게이트웨이에 연결하지 못했습니다. `zigmini start`로 시작한 뒤 다시 하세요.");
 		strictEqual(pair.apkFailureLine("boom"), "앱 내려받기 QR을 만들지 못했습니다: 게이트웨이 응답 boom");
 	} },

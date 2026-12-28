@@ -97,6 +97,10 @@ export class PhoneListeners {
 		}
 	}
 
+	isOpen(port: PhonePort): boolean {
+		return this[port] !== null;
+	}
+
 	/** The open ports as `http:8701`, for the gateway log. */
 	open(): string[] {
 		return [this.plain, this.encrypted].flatMap((listener) => listener === null ? [] : [`${listener.url.protocol}${listener.url.port}`]);

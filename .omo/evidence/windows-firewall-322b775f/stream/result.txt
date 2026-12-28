@@ -1,0 +1,5 @@
+limit 1 s: whole 962791, cut 9, connections 20, at ms 4001,8001,12001,16001, got ["6\r\nfirst \r\n7\r\nsecond \r\n4\r\nlast\r\n","6\r\nfirst \r\n","6\r\nfirst \r\n7\r\nsecond \r\n"]
+limit 10 s: whole 964556, cut 0, connections 4, at ms , got []
+old: 3 of 20 runs failed, ["a-streamed-answer-arrives-whole-and-its-connection-is-then-idle"]
+new: 0 of 20 runs failed, []
+PHASE bad=0
