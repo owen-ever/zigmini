@@ -95,6 +95,7 @@ import { MaintenanceController, maintenanceAuth } from "./maintenance.ts";
 import { createVersionReport, LatestOmoLookup } from "./version.ts";
 import { createUsageReport, type EngineLook } from "./usage.ts";
 import { agentDir, healthProviders, providerCount } from "./model-accounts.ts";
+import { INSTALL_RULES_FILE } from "./agent-rules.ts";
 import { installKind } from "./runtime/install-kind.ts";
 import { type RuntimeSlot, runtimeHome, runtimePaths, runtimeSlot, slotSuffix } from "./runtime/paths.ts";
 import { lookAtFirewall, systemFirewallDeps, watchPhonePorts } from "./cli/firewall.ts";
@@ -111,6 +112,8 @@ import { ensureWatchAgent, launchGatewayRestart, launchUpdater, systemContext, s
 import { takeWatchNotice } from "./cli/service-watch.ts";
 import { acceptUpdateConsent, CONSENT_ONLY_ON_MAC_MESSAGE, requestUpdate, type UpdateApiDeps } from "./update/request.ts";
 import { phaseLabel, readState, UPDATE_CONSENT_PATH, UPDATE_RESULT, UPDATE_PATH, UPDATE_STATE_PATH, updateDir, updateRunning, updateUnfinished, UpdateWatcher } from "./update/state.ts";
+import { UpdateCleanup } from "./update/cleanup.ts";
+import { CLEANUP_ITEMS } from "./update/cleanup-items.ts";
 import { resolveTarget, tarEntry } from "./update/target.ts";
 import { registryUrl, UPDATE_CHECK_PATH, UPDATE_STATUS_PATH, UpdateChecker, versionAvailableEnvelope } from "./update/check.ts";
 import { MANUAL_PATH, serveManual } from "./manual.ts";
@@ -334,6 +337,7 @@ const hub = new Hub(
 			engineLook: (provider) => omo.command<EngineLook>("get_subscription_limits", { look: provider }),
 		}),
 		guard: messageGuard,
+		cleanup: { waiting: () => updateCleanup.waiting(), turnEnded: (answered) => updateCleanup.turnEnded(answered) },
 		documents: attachmentService,
 		agentTools: { bindings: agentToolBindings, ready: (convId) => { void agentToolDeliverer.deliverReady(convId).then(logAgentToolDelivery, logAgentToolFailure); } },
 		agentsLocked,
@@ -347,6 +351,14 @@ const hub = new Hub(
 	},
 	(e) => publish(e),
 );
+// Work 3733c3bb: after an update main tidies the memories and rules a new feature made outdated, once per item.
+const updateCleanup = new UpdateCleanup({
+	items: CLEANUP_ITEMS, store, ruleFiles: [join(runtimeHome(), INSTALL_RULES_FILE), join(agentDir(), "AGENTS.md")],
+	updateUnfinished: () => updateUnfinished(runtime.home, updateHelper, Date.now()),
+	look: () => hub.cleanupLook(), send: (id, content, sending) => hub.sendCleanup(id, content, sending),
+	now: () => new Date(), log: (line) => console.log(line),
+});
+updateCleanup.start();
 const agentFiles = new AgentFileStore();
 const agentApi = new AgentApi(agentFiles, store, hub);
 let workCompactionChecker: ReturnType<typeof defaultChecker> | undefined;
