@@ -4722,6 +4722,13 @@ export class Hub {
 			return;
 		}
 		if (this.dialogs.getExact(actionId) || this.questions.has(actionId)) return;
+		// Bug 848: the asker's timeout ends the wait. A request sent again (lost link, restart) still names its first timeout
+		// while the engine's clock runs on, so it keeps the deadline of its first card.
+		let deadlineAt: number | undefined;
+		if (typeof event.timeout === "number" && event.timeout > 0) {
+			const first = this.store.getDecisionBySource({ scope: owner.scope, sourceSessionPath: owner.sessionPath, sourceRequestId: requestId });
+			deadlineAt = first?.deadlineAt ?? Date.now() + event.timeout;
+		}
 		const request = this.dialogs.open(
 			{
 				actionId,
@@ -4738,6 +4745,7 @@ export class Hub {
 			},
 			// A git security card's "allow and proceed" belongs to this card only; the gate accepts only its own options.
 			(resolution) => this.onDialogResolved(owner, requestId, resolution, method === "select" ? allow : null),
+			deadlineAt,
 		);
 		const decision = this.decisions?.observe(owner, {
 			actionId: request.actionId, sourceRequestId: requestId, method: request.method,
@@ -4747,7 +4755,7 @@ export class Hub {
 				...(event.nativePermission ? { nativePermission: event.nativePermission } : {}),
 				...(typeof event.toolCallId === "string" ? { toolCallId: event.toolCallId } : {}),
 				...(guardCard ? { gitGuard: true } : {}) },
-			deadlineAt: typeof event.timeout === "number" ? Date.now() + event.timeout : request.deadlineAt,
+			deadlineAt: request.deadlineAt,
 		});
 		if (decision) this.linkCollaborationQuestion(owner.conv, decision.id);
 		this.emit(owner.conv, "action.request", decision ? { ...request, decisionId: decision.id } : request);

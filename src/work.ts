@@ -291,7 +291,7 @@ const WORK_STILL_RUNNING = "This work is still working: a turn of its session ru
 	"Wait for its report and close it then, or stop it with zgw_work_cancel.";
 const INVALID_REPLACEMENT_DETAILS = "This report answers a recheck, so details must be a JSON object, not a string: " +
 	"{replaces_decision_id, submission_id, and replacement:{method,payload,required} or replacement_decision_id, " +
-	"or answer_consumed:true when the recheck allows it}. Send the report again with details as an object.";
+	"or no_longer_needed:\"why\" when the answer is no longer needed, or answer_consumed:true when the recheck allows it}. Send the report again with details as an object.";
 /**
  * The work session events Hub owns: UI requests, question resolutions, the native permission evidence and the git guard's
  * cleared cards (bug 419). An extension dialog's receipt is the engine's reply to the answer (bug 426), not an event.

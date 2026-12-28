@@ -170,6 +170,7 @@ test("terminal card truth outranks offline guidance while unresolved cards stay 
 		decision({ status: "delivered", allowedActions: [] }),
 		decision({ status: "closed", bindingState: "closed", allowedActions: [] }),
 		decision({ status: "closed", bindingState: "closed", supersededBy: "replacement", allowedActions: [] }),
+		decision({ status: "closed", bindingState: "closed", reason: "no_longer_needed", allowedActions: [] }),
 	];
 	const onlineTerminal = terminal.map((value) => onlineStatus(value, p, false, false));
 	const offlineTerminal = terminal.map((value) => offlineStatus(value, p, false, false));

@@ -1,4 +1,4 @@
-import { deepStrictEqual, notStrictEqual, strictEqual, throws } from "node:assert/strict";
+import { deepStrictEqual, notStrictEqual, strictEqual } from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -144,17 +144,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}),
 	},
 	{
-		name: "an ordinary instruction still makes an expired card stale, and the stale required card holds the work's completion",
+		name: "an ordinary instruction still makes an expired card stale, and the stale card lets the work complete and closes with it (bug 846)",
 		run: (m) => withSetup(m, (t) => {
 			const card = t.guardCard();
 			t.expire(card.id);
 			const instruction = t.instruct("Change the plan");
 			t.store.recordWorkUpdate(t.work.id, { sourceKey: crypto.randomUUID(), kind: "completed", commandSeq: t.start.seq, summary: "done", details: {} });
 			notStrictEqual(t.store.getWork(t.work.id)!.status, "completed", "a report on the command before the instruction is stale");
-			throws(() => t.store.recordWorkUpdate(t.work.id, {
-				sourceKey: crypto.randomUUID(), kind: "completed", commandSeq: instruction.seq, summary: "done", details: {},
-			}), (error: Error) => error.message === "required_decisions_pending");
 			deepStrictEqual(t.state(card.id), { status: "needs_review", reason: "context_changed", allowedActions: ["recheck"] });
+			t.store.recordWorkUpdate(t.work.id, { sourceKey: crypto.randomUUID(), kind: "completed", commandSeq: instruction.seq, summary: "done", details: {} });
+			deepStrictEqual([t.store.getWork(t.work.id)!.status, t.store.getDecision(card.id)!.status], ["completed", "closed"]);
 		}),
 	},
 ];

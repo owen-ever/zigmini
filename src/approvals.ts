@@ -40,14 +40,15 @@ export class DialogGate {
 
 	constructor(private readonly timeoutMs: number) {}
 
-	open(request: Omit<DialogRequest, "createdAt" | "deadlineAt">, onResolved: Resolver): DialogRequest {
+	/** Bug 848: `deadlineAt` is the asker's own; the gate's limit is for a request that names none. */
+	open(request: Omit<DialogRequest, "createdAt" | "deadlineAt">, onResolved: Resolver, deadlineAt?: number): DialogRequest {
 		const existing = this.pending.get(request.actionId);
 		if (existing) return existing.request;
 		const createdAt = Date.now();
-		const full: DialogRequest = { ...request, createdAt, deadlineAt: createdAt + this.timeoutMs };
+		const full: DialogRequest = { ...request, createdAt, deadlineAt: deadlineAt ?? createdAt + this.timeoutMs };
 		const timer = setTimeout(() => {
 			this.settle({ actionId: full.actionId, answer: { kind: "cancel", reason: say(DIALOG_TIMEOUT_REASON) }, by: "timeout" });
-		}, this.timeoutMs);
+		}, full.deadlineAt - createdAt);
 		this.pending.set(full.actionId, { request: full, resolve: onResolved, timer });
 		return full;
 	}
