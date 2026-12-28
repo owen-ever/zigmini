@@ -1,0 +1,303 @@
+{
+  "target": "onboarding-server",
+  "seed": 990689941,
+  "count": 24,
+  "candidates": 195,
+  "excluded": {
+    "src/cli/onboarding-server.ts#return-change#0#return null;": "cookieValue without a zgw_setup cookie: its only caller answers setup_session_required both for null and for any text other than the session, and the session is 64 random hex digits, never the mutant's text"
+  },
+  "control": {
+    "id": "control-src/cli/onboarding-server.ts",
+    "file": "src/cli/onboarding-server.ts",
+    "line": 121,
+    "operator": "negation-removal",
+    "before": "\tif (!existsSync(dir)) return;",
+    "after": "\tif (!existsSync(dir)) return;",
+    "killedBy": null,
+    "verdict": "survived",
+    "ms": 526
+  },
+  "ms": 67225,
+  "results": [
+    {
+      "id": "src/cli/onboarding-server.ts#negation-removal#0#if (!existsSync(dir)) return;",
+      "file": "src/cli/onboarding-server.ts",
+      "line": 121,
+      "operator": "negation-removal",
+      "before": "\tif (!existsSync(dir)) return;",
+      "after": "\tif (existsSync(dir)) return;",
+      "killedBy": "a stopped page reads as stopped, ends with the stopped outcome and refuses a later answer with setup_ended: ENOENT: no such file or directory, scandir '/tmp/zgw-mutant-run-FDk1Id/zgw-cli-setup-dJjUTC/home/omo'",
+      "verdict": "killed",
+      "ms": 177
+    },
+    {
+      "id": "src/cli/onboarding-server.ts#statement-deletion#0#if (req.method === \"GET\" && url.pathname === \"/license\") return new Response(spec.licenseText(), { headers: { ...NO_STORE, \"Content-Type\": \"text/plain; charset=utf-8\" } });",
+      "file": "src/cli/onboarding-server.ts",
+      "line": 283,
+      "operator": "statement-deletion",
+      "before": "\t\tif (req.method === \"GET\" && url.pathname === \"/license\") return new Response(spec.licenseText(), { headers: { ...NO_STORE, \"Content-Type\": \"text/plain; charset=utf-8\" } });",
+      "after": "",
+      "killedBy": "every page and API request needs the cookie, and API requests also need the custom header: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 158
+    },
+    {
+      "id": "src/cli/onboarding-server.ts#logical-flip#0#if (session === null || cookie === null || !sameSecret(cookie, session)) return refuse(\"setup_session_required\");",
+      "file": "src/cli/onboarding-server.ts",
+      "line": 199,
+      "operator": "logical-flip",
+      "before": "\t\tif (session === null || cookie === null || !sameSecret(cookie, session)) return refuse(\"setup_session_required\");",
+      "after": "\t\tif (session === null && cookie === null || !sameSecret(cookie, session)) return refuse(\"setup_session_required\");",
+      "killedBy": "the opened URL's token is exchanged once for an HttpOnly SameSite=Strict zgw_setup cookie; a missing, wrong or used token gets 403: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 167
+    },
+    {
+      "id": "src/cli/onboarding-server.ts#negation-removal#0#if (!licensed) return refuse(\"license_required\", 409);",
+      "file": "src/cli/onboarding-server.ts",
+      "line": 249,
+      "operator": "negation-removal",
+      "before": "\t\tif (!licensed) return refuse(\"license_required\", 409);",
+      "after": "\t\tif (licensed) return refuse(\"license_required\", 409);",
+      "killedBy": "the steps run in order: license after consent, install after license, start after install; start finishes with the chosen language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 178
+    },
+    {
+      "id": "src/cli/doctor.ts#equality-flip#0#items.push({ id: \"accounts\", label: \"모델 계정\", status: \"warn\", detail: message(\"ko\", windows === null ? \"accountsMissing\" : \"setupLogin\",",
+      "file": "src/cli/doctor.ts",
+      "line": 210,
+      "operator": "equality-flip",
+      "before": "\t\titems.push({ id: \"accounts\", label: \"모델 계정\", status: \"warn\", detail: message(\"ko\", windows === null ? \"accountsMissing\" : \"setupLogin\",",
+      "after": "\t\titems.push({ id: \"accounts\", label: \"모델 계정\", status: \"warn\", detail: message(\"ko\", windows !== null ? \"accountsMissing\" : \"setupLogin\",",
+      "killedBy": "doctor points a home without accounts to the gateway /setup page and keeps the pinned launcher as the terminal alternative: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 408
+    },
+    {
+      "id": "src/cli/onboarding-server.ts#equality-flip#0#consent: spec.consent === null ? null : { version: spec.consent.notice().version, text: localize(spec.consent.notice().text, lang), word: CONSENT_WORD },",
+      "file": "src/cli/onboarding-server.ts",
+      "line": 182,
+      "operator": "equality-flip",
+      "before": "\t\tconsent: spec.consent === null ? null : { version: spec.consent.notice().version, text: localize(spec.consent.notice().text, lang), word: CONSENT_WORD },",
+      "after": "\t\tconsent: spec.consent !== null ? null : { version: spec.consent.notice().version, text: localize(spec.consent.notice().text, lang), word: CONSENT_WORD },",
+      "killedBy": "nothing is written under the install home before the consent, and the page's consent writes the same bytes as zigmini consent: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 162
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return await finishSetup(options, deps);",
+      "file": "src/cli/setup.ts",
+      "line": 377,
+      "operator": "statement-deletion",
+      "before": "\t\treturn await finishSetup(options, deps);",
+      "after": "",
+      "killedBy": "interactive npm setup asks nothing in the terminal: the page takes consent, license and install, then setup starts and exits 0: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 351
+    },
+    {
+      "id": "src/cli/onboarding-server.ts#statement-deletion#0#if (\"holder\" in lock) return { busy: lock.holder };",
+      "file": "src/cli/onboarding-server.ts",
+      "line": 150,
+      "operator": "statement-deletion",
+      "before": "\tif (\"holder\" in lock) return { busy: lock.holder };",
+      "after": "",
+      "killedBy": "one setup page per install home: a live lock holder refuses, a dead one is taken over, and the lock lives in the temp folder: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 212
+    },
+    {
+      "id": "src/cli/onboarding-server.ts#boolean-flip#0#starting = true;",
+      "file": "src/cli/onboarding-server.ts",
+      "line": 257,
+      "operator": "boolean-flip",
+      "before": "\t\t\tstarting = true;",
+      "after": "\t\t\tstarting = false;",
+      "killedBy": "the steps run in order: license after consent, install after license, start after install; start finishes with the chosen language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 190
+    },
+    {
+      "id": "src/cli/onboarding-server.ts#negation-removal#0#if (origin !== null && !origins().includes(origin)) return refuse(\"forbidden_origin\");",
+      "file": "src/cli/onboarding-server.ts",
+      "line": 196,
+      "operator": "negation-removal",
+      "before": "\t\tif (origin !== null && !origins().includes(origin)) return refuse(\"forbidden_origin\");",
+      "after": "\t\tif (origin !== null && origins().includes(origin)) return refuse(\"forbidden_origin\");",
+      "killedBy": "the opened URL's token is exchanged once for an HttpOnly SameSite=Strict zgw_setup cookie; a missing, wrong or used token gets 403: {\"host\":\"127.0.0.1:61885\",\"origin\":\"http://evil.example\"}",
+      "verdict": "killed",
+      "ms": 152
+    },
+    {
+      "id": "src/cli/onboarding-server.ts#equality-flip#0#if (at > 0 && part.slice(0, at).trim() === SETUP_COOKIE) return part.slice(at + 1).trim();",
+      "file": "src/cli/onboarding-server.ts",
+      "line": 132,
+      "operator": "equality-flip",
+      "before": "\t\tif (at > 0 && part.slice(0, at).trim() === SETUP_COOKIE) return part.slice(at + 1).trim();",
+      "after": "\t\tif (at > 0 && part.slice(0, at).trim() !== SETUP_COOKIE) return part.slice(at + 1).trim();",
+      "killedBy": "the opened URL's token is exchanged once for an HttpOnly SameSite=Strict zgw_setup cookie; a missing, wrong or used token gets 403: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 181
+    },
+    {
+      "id": "src/cli/onboarding-server.ts#logical-flip#0#if (req.method !== \"GET\" || token === null || given === null || !sameSecret(given, token)) return refuse(\"setup_token_invalid\");",
+      "file": "src/cli/onboarding-server.ts",
+      "line": 274,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (req.method !== \"GET\" || token === null || given === null || !sameSecret(given, token)) return refuse(\"setup_token_invalid\");",
+      "after": "\t\t\tif (req.method !== \"GET\" && token === null || given === null || !sameSecret(given, token)) return refuse(\"setup_token_invalid\");",
+      "killedBy": "the opened URL's token is exchanged once for an HttpOnly SameSite=Strict zgw_setup cookie; a missing, wrong or used token gets 403: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 151
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#const opened = options.noOpen === true ? true : await deps.openUrl(url);",
+      "file": "src/cli/setup.ts",
+      "line": 356,
+      "operator": "equality-flip",
+      "before": "\tconst opened = options.noOpen === true ? true : await deps.openUrl(url);",
+      "after": "\tconst opened = options.noOpen !== true ? true : await deps.openUrl(url);",
+      "killedBy": "interactive npm setup asks nothing in the terminal: the page takes consent, license and install, then setup starts and exits 0: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 345
+    },
+    {
+      "id": "src/cli/setup.ts#negation-removal#0#if (!options.nonInteractive && !options.engineOnly) return await browserSetup(options, deps);",
+      "file": "src/cli/setup.ts",
+      "line": 321,
+      "operator": "negation-removal",
+      "before": "\tif (!options.nonInteractive && !options.engineOnly) return await browserSetup(options, deps);",
+      "after": "\tif (options.nonInteractive && !options.engineOnly) return await browserSetup(options, deps);",
+      "killedBy": "one setup page per install home: a live lock holder refuses, a dead one is taken over, and the lock lives in the temp folder: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 189
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return EXIT_FAILED;#copy2",
+      "file": "src/cli/setup.ts",
+      "line": 415,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn EXIT_FAILED;",
+      "after": "",
+      "killedBy": "a decline on the page exits 3 and leaves no install home; a refused license exits 1: undefined is not an object (evaluating 'outcome.done.map')",
+      "verdict": "killed",
+      "ms": 458
+    },
+    {
+      "id": "src/cli/onboarding-server.ts#statement-deletion#0#if ((error as NodeJS.ErrnoException).code !== \"EEXIST\") throw error;",
+      "file": "src/cli/onboarding-server.ts",
+      "line": 111,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif ((error as NodeJS.ErrnoException).code !== \"EEXIST\") throw error;",
+      "after": "",
+      "killedBy": "timeout: no verdict in 60000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 60042
+    },
+    {
+      "id": "src/cli/onboarding-server.ts#boolean-flip#0#return Response.json({ ok: false, code: \"declined\" }, { headers: NO_STORE });",
+      "file": "src/cli/onboarding-server.ts",
+      "line": 231,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\treturn Response.json({ ok: false, code: \"declined\" }, { headers: NO_STORE });",
+      "after": "\t\t\t\treturn Response.json({ ok: true, code: \"declined\" }, { headers: NO_STORE });",
+      "killedBy": "a failed install shows its error and can be tried again; a refused license or consent ends the page: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 180
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (code === 0) await showPage(options, deps, webUrl, paths.ports.web, message(lang, \"setupPage\", { url: webUrl }));",
+      "file": "src/cli/setup.ts",
+      "line": 381,
+      "operator": "equality-flip",
+      "before": "\t\tif (code === 0) await showPage(options, deps, webUrl, paths.ports.web, message(lang, \"setupPage\", { url: webUrl }));",
+      "after": "\t\tif (code !== 0) await showPage(options, deps, webUrl, paths.ports.web, message(lang, \"setupPage\", { url: webUrl }));",
+      "killedBy": "a home with valid consent, license and the pinned engine skips the page and opens the gateway /setup page: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 382
+    },
+    {
+      "id": "src/cli/onboarding-server.ts#boolean-flip#0#...(spec.windows ? { windows: true } : {}),",
+      "file": "src/cli/onboarding-server.ts",
+      "line": 184,
+      "operator": "boolean-flip",
+      "before": "\t\t...(spec.windows ? { windows: true } : {}),",
+      "after": "\t\t...(spec.windows ? { windows: false } : {}),",
+      "killedBy": "improvement 700: only a Windows setup tells its page so: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 168
+    },
+    {
+      "id": "src/cli/onboarding-server.ts#negation-removal#0#if (site !== null && site !== \"same-origin\" && !(kind !== \"api\" && site === \"none\")) return refuse(\"forbidden_site\");",
+      "file": "src/cli/onboarding-server.ts",
+      "line": 194,
+      "operator": "negation-removal",
+      "before": "\t\tif (site !== null && site !== \"same-origin\" && !(kind !== \"api\" && site === \"none\")) return refuse(\"forbidden_site\");",
+      "after": "\t\tif (site !== null && site !== \"same-origin\" && (kind !== \"api\" && site === \"none\")) return refuse(\"forbidden_site\");",
+      "killedBy": "the opened URL's token is exchanged once for an HttpOnly SameSite=Strict zgw_setup cookie; a missing, wrong or used token gets 403: {\"host\":\"127.0.0.1:62240\",\"sec-fetch-site\":\"cross-site\"}",
+      "verdict": "killed",
+      "ms": 144
+    },
+    {
+      "id": "src/cli/onboarding-server.ts#statement-deletion#0#if (denied !== null) return denied;#copy2",
+      "file": "src/cli/onboarding-server.ts",
+      "line": 281,
+      "operator": "statement-deletion",
+      "before": "\t\tif (denied !== null) return denied;",
+      "after": "",
+      "killedBy": "the opened URL's token is exchanged once for an HttpOnly SameSite=Strict zgw_setup cookie; a missing, wrong or used token gets 403: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 154
+    },
+    {
+      "id": "src/cli/onboarding-server.ts#statement-deletion#0#if (ended) return starting ? \"done\" : \"stopped\";",
+      "file": "src/cli/onboarding-server.ts",
+      "line": 172,
+      "operator": "statement-deletion",
+      "before": "\t\tif (ended) return starting ? \"done\" : \"stopped\";",
+      "after": "",
+      "killedBy": "the steps run in order: license after consent, install after license, start after install; start finishes with the chosen language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 164
+    },
+    {
+      "id": "src/cli/onboarding-server.ts#statement-deletion#0#if (!consented) return refuse(\"consent_required\", 409);",
+      "file": "src/cli/onboarding-server.ts",
+      "line": 238,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!consented) return refuse(\"consent_required\", 409);",
+      "after": "",
+      "killedBy": "nothing is written under the install home before the consent, and the page's consent writes the same bytes as zigmini consent: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 162
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#if (!consentNeeded && !licenseNeeded && deps.engineReady(paths.home)) {",
+      "file": "src/cli/setup.ts",
+      "line": 379,
+      "operator": "logical-flip",
+      "before": "\tif (!consentNeeded && !licenseNeeded && deps.engineReady(paths.home)) {",
+      "after": "\tif (!consentNeeded || !licenseNeeded && deps.engineReady(paths.home)) {",
+      "killedBy": "a checkout install shows no consent step; an npm install shows it: setup_ended_without_page:0",
+      "verdict": "killed",
+      "ms": 328
+    }
+  ],
+  "survivors": [],
+  "watched": [
+    "the opened URL's token is exchanged once for an HttpOnly SameSite=Strict zgw_setup cookie; a missing, wrong or used token gets 403",
+    "every page and API request needs the cookie, and API requests also need the custom header",
+    "nothing is written under the install home before the consent, and the page's consent writes the same bytes as zigmini consent",
+    "the steps run in order: license after consent, install after license, start after install; start finishes with the chosen language",
+    "improvement 700: only a Windows setup tells its page so",
+    "a failed install shows its error and can be tried again; a refused license or consent ends the page",
+    "a stopped page reads as stopped, ends with the stopped outcome and refuses a later answer with setup_ended",
+    "one setup page per install home: a live lock holder refuses, a dead one is taken over, and the lock lives in the temp folder",
+    "interactive npm setup asks nothing in the terminal: the page takes consent, license and install, then setup starts and exits 0",
+    "a checkout install shows no consent step; an npm install shows it",
+    "a decline on the page exits 3 and leaves no install home; a refused license exits 1",
+    "a home with valid consent, license and the pinned engine skips the page and opens the gateway /setup page",
+    "doctor points a home without accounts to the gateway /setup page and keeps the pinned launcher as the terminal alternative"
+  ]
+}

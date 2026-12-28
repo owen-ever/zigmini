@@ -1,0 +1,125 @@
+{
+  "task": 32,
+  "id": "20261228082557",
+  "mode": "release-gate-update",
+  "startedAt": "2026-12-28T08:25:58.015Z",
+  "finishedAt": "2026-12-28T08:28:36.978Z",
+  "ok": true,
+  "summary": {
+    "ok": true,
+    "passed": 10,
+    "failed": 0,
+    "skipped": 0
+  },
+  "versions": {
+    "candidate": "3.3.1-beta.841",
+    "baseline": "3.3.0-beta"
+  },
+  "baseline": {
+    "version": "3.3.0-beta",
+    "latest": "3.3.0-beta",
+    "skipped": []
+  },
+  "isolation": {
+    "root": "~/Developer/zq/zigmini-qa-32-20261228082557",
+    "home": "~/Developer/zq/zigmini-qa-32-20261228082557/home",
+    "zigminiHome": "~/Developer/zq/zigmini-qa-32-20261228082557/home/.zigmini",
+    "bunInstall": "~/Developer/zq/zigmini-qa-32-20261228082557/home/.bun",
+    "serviceBun": "/opt/homebrew/Cellar/bun/1.4.2/bin/bun",
+    "agentDir": "~/Developer/zq/zigmini-qa-32-20261228082557/home/.omo/agent",
+    "launchdPrefix": "com.zigmini.qa-32.20261228082557",
+    "ports": {
+      "web": 18640,
+      "app": 18647,
+      "appTls": 18648,
+      "bridge": 18642,
+      "stt": 18643,
+      "tts": 18644,
+      "model": 18645
+    },
+    "note": "config.env에 HOME=<임시 홈>을 미리 넣어 launchd 서비스도 임시 홈(공유 에이전트 폴더 포함)을 씁니다"
+  },
+  "apk": null,
+  "tarballs": [
+    {
+      "version": "3.3.1-beta.841",
+      "sha256": "9a5585eb0962378fa62776d8260d115e7f393ba78710a479cbbee625829bd8a0",
+      "size": 8870983
+    }
+  ],
+  "steps": [
+    {
+      "name": "preflight",
+      "status": "pass",
+      "ms": 241,
+      "detail": "홈 ~/Developer/zq/zigmini-qa-32-20261228082557/home, BUN_INSTALL ~/Developer/zq/zigmini-qa-32-20261228082557/home/.bun, 포트 18640-18648, 라벨 com.zigmini.qa-32.20261228082557.*"
+    },
+    {
+      "name": "fake-model",
+      "status": "pass",
+      "ms": 33,
+      "detail": "가짜 모델 127.0.0.1:18645 (pid 44696), 에이전트 폴더 ~/Developer/zq/zigmini-qa-32-20261228082557/home/.omo/agent"
+    },
+    {
+      "name": "readme-1-bun-install",
+      "status": "pass",
+      "ms": 3328,
+      "detail": "Bun을 ~/Developer/zq/zigmini-qa-32-20261228082557/home/.bun/bin/bun에 설치, ~/.zshrc가 없어 설치 안내서 설치 5의 printf로 PATH 설정"
+    },
+    {
+      "name": "readme-2-new-terminal",
+      "status": "pass",
+      "ms": 22,
+      "detail": "bun 1.5.0 (~/Developer/zq/zigmini-qa-32-20261228082557/home/.bun/bin/bun), node·npm 없음"
+    },
+    {
+      "name": "service-bun",
+      "status": "pass",
+      "ms": 11,
+      "detail": "서비스 Bun /opt/homebrew/Cellar/bun/1.4.2/bin/bun (bun 1.4.2, 운영 업데이터 plist의 프로그램과 같은 파일)"
+    },
+    {
+      "name": "install-baseline",
+      "status": "pass",
+      "ms": 478,
+      "detail": "zigmini 3.3.0-beta 설치(zigmini@3.3.0-beta)"
+    },
+    {
+      "name": "readme-4-setup",
+      "status": "pass",
+      "ms": 13708,
+      "detail": "setup 종료 코드 0, Engine: 0.0.3-beta installed and smoke-tested., 라벨 com.zigmini.qa-32.20261228082557.bridge, com.zigmini.qa-32.20261228082557.watch, com.zigmini.qa-32.20261228082557.gateway (plist HOME=임시 홈, 프로그램=서비스 Bun)"
+    },
+    {
+      "name": "baseline-ready",
+      "status": "pass",
+      "ms": 57,
+      "detail": "omo=ready, 게이트웨이 3.3.0-beta, zigmini --version 3.3.0-beta"
+    },
+    {
+      "name": "update-with-edited-ports",
+      "status": "pass",
+      "ms": 131697,
+      "detail": "before: gateway 18640/18642, bridge 18640/18642, slots none | after 128 s: phase rollback, result null | port 18640: no answer; port 18650: no answer | gateway 18640/18642, slots none | 2026-12-28T08:26:19.720Z 단계: pack | 2026-12-28T08:26:20.547Z 단계: install | 2026-12-28T08:26:20.657Z 단계: restart | 2026-12-28T08:28:27.295Z handoff: ZGW_HANDOFF FAILED {\"untouched\":false,\"message\":\"The gateway was not ready on the new version\"} | 2026-12-28T08:28:27.296Z 실패: The gateway was not ready on the new version | 2026-12-28T08:28:27.296Z 단계: rollback"
+    },
+    {
+      "name": "cleanup",
+      "status": "pass",
+      "ms": 9386,
+      "detail": "정리 확인: 라벨·plist·프로세스·포트·폴더 0 (동작 7개)"
+    }
+  ],
+  "cleanup": {
+    "ok": true,
+    "actions": [
+      "bootout com.zigmini.qa-32.20261228082557.updater -> 0",
+      "bootout com.zigmini.qa-32.20261228082557.bridge -> 0",
+      "bootout com.zigmini.qa-32.20261228082557.watch -> 0",
+      "bootout com.zigmini.qa-32.20261228082557.gateway -> 0",
+      "kill -TERM 45030",
+      "records 3 -> ~/Developer/zq/records/zigmini-qa-32-20261228082557-1798446508412",
+      "delete ~/Developer/zq/zigmini-qa-32-20261228082557"
+    ],
+    "problems": []
+  }
+}

@@ -455,7 +455,8 @@ launchd can't restart a service it no longer has registered, so the service watc
   - The file wins over the variables of your terminal, and every `zigmini` command takes its ports from it, as the services do. Until you restart after an edit, `zigmini status` and `zigmini doctor` ask the new port and get no answer.
   - `zigmini restart gateway` leaves the bridge alone, so turns in progress go on. Use it when only the gateway needs the new value, for example `ZGW_PORT`.
   - `zigmini start` and `zigmini restart` refuse a line that isn't `KEY=VALUE`, and a port that isn't a number from 1 to 65535. They name the line or the port and change nothing. `zigmini setup` stops there too. `zigmini stop`, `zigmini status` and `zigmini doctor` go on without that line.
-  - The bridge port `ZGW_OMO_PORT` is fixed at the first start on Windows and at the first update on a Mac. To change it later, run `zigmini stop --uninstall` and then `zigmini start`. This cuts turns in progress.
+  - `zigmini restart` also applies a new bridge port, `ZGW_OMO_PORT`. The bridge and the gateway start again together, which cuts turns in progress. After `zigmini restart gateway` alone the bridge keeps its old port, and the command says so. If the file has a `ZGW_OMO_URL` line too, change the port in both lines. An update runs a second bridge for a while, so it takes turns between this port and the next number.
+  - You can also update from the web settings before you restart. The update starts the gateway with the edited settings. If you changed `ZGW_PORT`, open the address with the new port afterwards. If the update fails, the gateway goes back to the old port.
 
 ## Web client
 

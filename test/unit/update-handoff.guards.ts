@@ -66,7 +66,11 @@ function fake(m: Modules, script: Script = {}) {
 	const preflights: string[] = [];
 	/** Each store call with the number of other calls made before it. */
 	const stores: string[] = [];
+	/** What the gateway's old registration came back after. */
+	const undone: string[] = [];
 	const deps: HandoffModule.HandoffDeps = {
+		nextPort: (old) => old.slot === "a" ? old.port + 1 : old.port - 1,
+		undoGateway: async () => { undone.push(`${calls.at(-1)}, slots ${registry?.slots.length ?? 0}`); },
 		preflight: (record) => { preflights.push(`${record.slot}:${record.engine}:${record.state}`); return script.preflight ?? null; },
 		startRefusal: (record) => {
 			refusalPolls++;
@@ -139,7 +143,7 @@ function fake(m: Modules, script: Script = {}) {
 			now += ms;
 		},
 	};
-	return { deps, calls, registries, signals, notices, logs, preflights, stores, registry: () => registry, now: () => now, resourceChecks: () => resourceChecks };
+	return { deps, calls, registries, signals, notices, logs, preflights, stores, undone, registry: () => registry, now: () => now, resourceChecks: () => resourceChecks };
 }
 
 const A_ACTIVE: SlotRecord = { slot: "a", state: "active", port: 18990, version: "0.8.0", snapshot: "/h/generations/0.8.0-111111111111", engine: "5.1.30-zgw", since: "x" };
@@ -246,6 +250,23 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(failure.untouched, false);
 			strictEqual(failure.message.includes("kickstart 3"), "gatewayError" in script);
 		}
+	} },
+	{ name: "bug-841-a-failed-update-gives-the-gateway-its-registration-back-after-the-registry-and-a-good-one-keeps-the-new", run: async (m) => {
+		for (const script of [{ gatewayNeverReady: true }, { reloadFailures: 1_000 }, { main: [{ state: "failed", reason: "x" }] }] satisfies Script[]) {
+			const f = fake(m, { registry: { schema: 1, slots: [A_ACTIVE] }, ...script });
+			strictEqual(await m.handoff.runHandoff(f.deps), "failure");
+			deepStrictEqual(f.undone, ["stop b, slots 1"]);
+		}
+		const good = fake(m);
+		strictEqual(await m.handoff.runHandoff(good.deps), "promoted");
+		deepStrictEqual(good.undone, []);
+	} },
+	{ name: "bug-842-the-new-bridge-is-saved-and-started-with-the-port-that-was-asked-for", run: async (m) => {
+		const f = fake(m, { registry: { schema: 1, slots: [B_ACTIVE] } });
+		const asked: SlotRecord[] = [];
+		strictEqual(await m.handoff.runHandoff({ ...f.deps, nextPort: (old) => { asked.push(old); return 18703; } }), "promoted");
+		ok(f.calls.includes("start a:18703"));
+		deepStrictEqual([asked, f.registry()?.slots.map((record) => [record.slot, record.port])], [[B_ACTIVE], [["a", 18703]]]);
 	} },
 	{ name: "a-promotion-the-gateway-refuses-reverts-the-registry", run: async (m) => {
 		const f = fake(m, { reloadFailures: 1_000 });
@@ -463,7 +484,6 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/update/handoff.ts", anchor: "export async function clearStaleSlots(" },
 	{ file: "src/update/handoff.ts", anchor: "async function until(" },
 	{ file: "src/update/handoff.ts", anchor: "async function movedMain(" },
-	{ file: "src/update/handoff.ts", anchor: "function aPort(" },
 	{ file: "src/update/strategy.ts", anchor: "export function packageStrategies(" },
 	{ file: "src/update/strategy.ts", anchor: "export function externalHandoff(" },
 	{ file: "src/update/strategy.ts", anchor: "export function chooseStrategy(" },

@@ -581,14 +581,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 					const text = `ZGW_OMO_PORT=${port}\n`;
 					writeFileSync(join(home, "config.env"), text);
 					const ctx = { ...m.launchd.systemContext({ ZIGMINI_HOME: home, ...given }), packageRoot: pkg };
-					const [bridge] = m.services.firstServices(ctx, m.launchd.parseConfigEnv(text), {}, new Date(0), "win32");
-					return [JSON.parse(readFileSync(ctx.paths.slotsFile, "utf8")).slots[0].port, bridge!.env.ZGW_OMO_PORT];
+					const [bridge, gateway] = m.services.firstServices(ctx, m.launchd.parseConfigEnv(text), {}, new Date(0), "win32");
+					return [JSON.parse(readFileSync(ctx.paths.slotsFile, "utf8")).slots[0].port, bridge!.env.ZGW_OMO_PORT, gateway!.env.ZGW_OMO_PORT];
 				};
-				deepStrictEqual(first("18703", { ZGW_OMO_PORT: "18990" }), [18703, "18703"]);
-				// The gateway finds a bridge by its record, so an edited port moves neither of them; `stop --uninstall` removes the record.
-				deepStrictEqual(first("18704", {}), [18703, "18703"]);
+				deepStrictEqual(first("18703", { ZGW_OMO_PORT: "18990" }), [18703, "18703", "18703"]);
+				// Both follow the record; `start` and `restart` bring an edited port into it first (port-follow.guards.ts).
+				deepStrictEqual(first("18704", {}), [18703, "18703", "18703"]);
 				rmSync(join(home, "run/runtime-slots.json"));
-				deepStrictEqual(first("18704", {}), [18704, "18704"]);
+				deepStrictEqual(first("18704", {}), [18704, "18704", "18704"]);
 			} finally { rmSync(root, { recursive: true, force: true }); }
 		},
 	},
@@ -652,5 +652,5 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/runtime/shutdown-request.ts", anchor: "export function shutdownUrl(" },
 	{ file: "src/runtime/shutdown-request.ts", anchor: "export async function requestShutdown(" },
 	{ file: "src/supervisor/services.ts", anchor: "export function firstServices(" },
-	{ file: "src/supervisor/services.ts", anchor: "function activeBridge(" },
+	{ file: "src/supervisor/services.ts", anchor: "function savedBridges(" },
 ];

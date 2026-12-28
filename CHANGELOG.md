@@ -4,6 +4,14 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fix (bug 841, work 2174bf4f): an update works when you changed `ZGW_PORT` in `~/.zigmini/config.env` and didn't restart yet. Why: the update started the gateway with its old settings, so it came up on the old port, but the update asked the new one. It got no answer and went back to the old version.
+  - The update now starts the gateway with the settings of the file. After it, open the address with the new port.
+  - If the update fails, the gateway gets its old settings back, so a port that can't be used doesn't leave you without a gateway. A `ZGW_PORT` that isn't a port stops the update before anything restarts.
+  - This also works for the update from 3.3.0-beta. If that one update fails after such an edit, the result may say that the old version doesn't answer although it runs on the old port. Without an edit, an update restarts the gateway as before.
+- Fix (bug 842, work 2174bf4f): `zigmini restart` and `zigmini start` apply a new `ZGW_OMO_PORT`, the port of the bridge. Why: the first start on Windows and the first update on a Mac save the port in `run/runtime-slots.json`, and nothing changed it later. The command reported success and the bridge stayed on the old port. With two zigminis on one computer the next update could then hit the other one's port and go back.
+  - The bridge and the gateway start again together, so turns in progress are cut. That's also true for `zigmini restart bridge` when the port changed. `zigmini stop --uninstall` is no longer needed for this.
+  - The bridge keeps its port after `zigmini restart gateway`, while an update is still moving work to the new engine, and when `ZGW_OMO_URL` in the same file names another address. The command then says why and what to do.
+  - An update uses the port of the file for its new bridge, too. No step for users.
 - Release evidence: 3.3.0-beta publish records (release pack `pack.json`, publish metadata `publish.json`, pre-publish fresh install 9/0, setup page 11/0 and 3.2.0-beta to 3.3.0-beta update 10/0), the same check with the package downloaded from npm, and the records of the engine package `zigmini-engine@0.0.3-beta` (work 3963134d). `engine-after-update.txt` shows that the update also changes the engine, from `5.1.188-zgw` to `0.0.3-beta`. Why: they show which packages were published and that they install and update in an isolated home. Docs only; no behavior change.
 
 ## 3.3.0-beta - 2026-12-28

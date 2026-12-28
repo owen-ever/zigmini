@@ -5,8 +5,9 @@ import { replaceFile } from "./replace-file.ts";
 
 /**
  * Improvement 77: run/runtime-slots.json, the record of which runtime slot runs which bridge+OMO generation
- * (.omo/plans/gateway-zero-downtime-upgrade.md 0.2, 0.3). Only the update handoff writes it; the gateway reads it at
- * start and on `/internal/runtime reload`, and a slot bridge reads it at start. No file means the single-generation
+ * (.omo/plans/gateway-zero-downtime-upgrade.md 0.2, 0.3). The update handoff writes it, the first start on Windows
+ * makes it, and `start` and `restart` change its port (src/cli/launchd.ts bridgePlan). The gateway reads it at start and on
+ * `/internal/runtime reload`, and a slot bridge reads it at start. No file means the single-generation
  * layout of before (slot `a`, the bridge from the installed package), so a checkout or a Docker install never changes.
  *
  * States: `starting` (launched, not yet healthy), `active` (new sessions open here; exactly one), `draining` (the old
@@ -103,6 +104,36 @@ export function otherSlot(slot: RuntimeSlot): RuntimeSlot {
 
 export function slotUrl(record: Pick<SlotRecord, "port">): string {
 	return `ws://127.0.0.1:${record.port}`;
+}
+
+/** What ZGW_OMO_PORT says for this bridge: slot `a` has that port and slot `b` the next one (paths.ts slotBridgePort). */
+export function basePort(record: Pick<SlotRecord, "slot" | "port">): number {
+	return record.slot === "b" ? record.port - 1 : record.port;
+}
+
+/** The bridge the gateway belongs to after its next start: during an update the one that is about to take over. */
+export function nextBridge(slots: readonly SlotRecord[]): SlotRecord | undefined {
+	return slots.find((record) => record.state === "starting") ?? slots.find((record) => record.state === "active");
+}
+
+/** Whether `url` is the address `localUrl` of this computer's own bridge. */
+export function isLocalBridge(url: string, localUrl: string): boolean {
+	if (!URL.canParse(url)) return false;
+	const given = new URL(url);
+	const local = new URL(localUrl);
+	return given.protocol === local.protocol && given.port === local.port && given.pathname === "/" && given.search === "" &&
+		(given.hostname === "127.0.0.1" || given.hostname === "localhost");
+}
+
+/** Bug 842: the bridge port config.env asks for, or null. Not the terminal's: the shell of an agent has the port of its own slot. */
+export function configuredBridgePort(config: Readonly<Record<string, string>>): number | null {
+	const port = Number(config.ZGW_OMO_PORT);
+	return Number.isInteger(port) && port > 0 && port <= 65535 ? port : null;
+}
+
+/** The gateway connects to ZGW_OMO_URL alone when that is not its own bridge (src/omo/generations.ts), so the bridge must not leave it. */
+export function namesOtherBridge(config: Readonly<Record<string, string>>, port: number): boolean {
+	return Boolean(config.ZGW_OMO_URL) && !isLocalBridge(config.ZGW_OMO_URL!, slotUrl({ port }));
 }
 
 export function bridgeMayRun(registry: SlotRegistry | null, slot: RuntimeSlot): boolean {
