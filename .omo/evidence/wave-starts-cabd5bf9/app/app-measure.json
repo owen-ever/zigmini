@@ -1,0 +1,112 @@
+{
+  "sdk": 33,
+  "secondsPerMeasure": 10,
+  "rows": [
+    {
+      "build": "before",
+      "state": "open",
+      "round": 1,
+      "cpuPercent": 25.2,
+      "renderThreadPercent": 12.2,
+      "framesPerSecond": 24.2
+    },
+    {
+      "build": "after",
+      "state": "open",
+      "round": 1,
+      "cpuPercent": 34.6,
+      "renderThreadPercent": 16.6,
+      "framesPerSecond": 24.4
+    },
+    {
+      "build": "after",
+      "state": "open",
+      "round": 2,
+      "cpuPercent": 33.6,
+      "renderThreadPercent": 16.3,
+      "framesPerSecond": 24.3
+    },
+    {
+      "build": "after",
+      "state": "pills not shown",
+      "cpuPercent": 0.1,
+      "renderThreadPercent": 0,
+      "framesPerSecond": 0
+    },
+    {
+      "build": "after",
+      "state": "app in the background",
+      "cpuPercent": 0.4,
+      "renderThreadPercent": 0,
+      "framesPerSecond": 0
+    },
+    {
+      "build": "after",
+      "state": "system animations off",
+      "cpuPercent": 0.1,
+      "renderThreadPercent": 0,
+      "framesPerSecond": 0
+    },
+    {
+      "build": "before",
+      "state": "open",
+      "round": 2,
+      "cpuPercent": 34.9,
+      "renderThreadPercent": 16.7,
+      "framesPerSecond": 24.2
+    },
+    {
+      "build": "before",
+      "state": "pills not shown",
+      "cpuPercent": 0.2,
+      "renderThreadPercent": 0,
+      "framesPerSecond": 0
+    },
+    {
+      "build": "before",
+      "state": "app in the background",
+      "cpuPercent": 0.1,
+      "renderThreadPercent": 0,
+      "framesPerSecond": 0
+    },
+    {
+      "build": "before",
+      "state": "system animations off",
+      "cpuPercent": 0.1,
+      "renderThreadPercent": 0,
+      "framesPerSecond": 0
+    },
+    {
+      "build": "before",
+      "state": "open",
+      "round": 3,
+      "cpuPercent": 33.7,
+      "renderThreadPercent": 16,
+      "framesPerSecond": 24.2
+    },
+    {
+      "build": "after",
+      "state": "open",
+      "round": 3,
+      "cpuPercent": 35.1,
+      "renderThreadPercent": 16.9,
+      "framesPerSecond": 24.3
+    },
+    {
+      "build": "after",
+      "state": "open",
+      "round": 4,
+      "cpuPercent": 35.3,
+      "renderThreadPercent": 16.9,
+      "framesPerSecond": 24.3
+    },
+    {
+      "build": "before",
+      "state": "open",
+      "round": 4,
+      "cpuPercent": 25.4,
+      "renderThreadPercent": 12.2,
+      "framesPerSecond": 24.2
+    }
+  ]
+}
