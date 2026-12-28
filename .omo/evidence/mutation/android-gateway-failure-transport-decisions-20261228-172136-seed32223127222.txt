@@ -1,0 +1,5 @@
+seed=32223127222 group=transport-decisions mutants=7 excluded=0 chosen=4
+gatewayTransportFailure@IFEQ#3:negate killed: NoRouteToHostException, online=true expected:<Route> but was:<Disconnected>
+gatewayTransportFailure@IFEQ#1:negate killed: ConnectException, online=false expected:<Offline> but was:<OtherComputer>
+gatewayTransportFailure@IFEQ#5:negate killed: SocketTimeoutException, online=true expected:<Timeout> but was:<Disconnected>
+gatewayTransportFailure@IFEQ#6:negate killed: SSLException, online=true expected:<Secure> but was:<Disconnected>

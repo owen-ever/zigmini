@@ -925,6 +925,7 @@ Tap the Zig face to open it. With two or more registered gateways, a list shows 
 ### 4.7 Copying messages and references
 
 - Long press message text to select it, and the selection is copied right away. Below Android 13, a "Copied" toast shows.
+- Code blocks and quotes in an answer have a **Copy** button under them. It copies only that block.
 - Swipe a message left to attach it as a reference. Up to 4 references.
 - The memo's **Copy** button copies the memo text.
 

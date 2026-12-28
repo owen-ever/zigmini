@@ -4,6 +4,14 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Feature (improvement 856, work 08397c67): every code block and every quote in the chat has a **Copy** button, on the web page and in the app. Why: an agent writes text to pass on as a quote and a command as a code block, and selecting a long one by hand is slow, on a phone most of all.
+  - The button copies only its own block. Code comes without the backtick lines and the language name. A quote comes without the `>` in front of its lines and keeps its numbers, lists and blank lines.
+  - A quote inside a quote has no button of its own. Copy the outer one and you get both. On the web page, code inside a quote has its own button too.
+  - While an answer is being written, the place of the button is kept and nothing moves when it appears.
+  - Diagrams, code inside a line, question cards and the manual have no such button. Selecting text still copies it as before.
+  - In the app, the button that copies a work ID now says so when Android refuses a copy. No step for users.
+- Patch notes: recorded bug 857 (work 08397c67, docs only). Why: it came up while the copy buttons were checked. A web page opened over plain http at an address other than this computer's own stops while it loads. A default installation doesn't open the page there. It isn't fixed yet. Nothing changes for users.
+
 ## 3.3.0-beta - 2026-12-28
 
 Regular release, Android versionCode 64, engine `0.0.3-beta` (was `5.1.188-zgw.1`, both based on OMO 5.1.188). MINOR by semantic versioning: it adds features. New: zigmini on a Windows PC (improvement 700), an encrypted phone connection with **Home Wi-Fi only** and a new phone that is allowed on the computer (improvement 818), main's Git security card without a time limit (improvement 822), and a line that tells a phone-wide web page that the gateway is lost (improvement 827). Changed: the avatar at the top of the chat stands still (bug 814, improvement 826), and the engine has a version number of its own (improvement 793). Fixed: bugs 406, 784, 790, 791, 794, 796, 797, 799 to 802, 809 to 813, 815, 824, 828, 829, 835 to 840, 843 and 850; for Windows, which no earlier release supported, 833, 834 and 844. Tests and development tools: bugs 606, 779, 782, 789, 817 (one place) and 851. Notes for users: [`docs/releases/3.3.0-beta.md`](docs/releases/3.3.0-beta.md).
