@@ -33,7 +33,7 @@ test("revision two builds beside revision one and verifies its own cached hashes
  * (src/engine/build-id.ts EngineBuild), so a new engine takes the next free number here before it reaches dev. 0.0.1-beta and 0.0.2-beta
  * were never published, but installations of trial packages have them.
  */
-const REVISIONS: Readonly<Record<string, Readonly<Record<number, string>>>> = { "5.1.188": { 1: "5.1.188-zgw", 2: "0.0.1-beta", 3: "0.0.2-beta", 4: "0.0.3-beta" } };
+const REVISIONS: Readonly<Record<string, Readonly<Record<number, string>>>> = { "5.1.188": { 1: "5.1.188-zgw", 2: "0.0.1-beta", 3: "0.0.2-beta", 4: "0.0.3-beta", 5: "0.0.4-beta" } };
 
 /** Why gateways up to 3.2.0-beta would leave out the engine of a manifest that names a version, or null. */
 function revisionProblem({ upstream, version, revision }: { upstream: { omo: string }; version?: string; revision?: number }): string | null {
@@ -59,15 +59,15 @@ test("bug 839: no engine of this tree has the number of an engine in dev with ot
 	expect(numbers.reusedNumbers(numbers.devManifests(ROOT), numbers.treeManifests(ROOT))).toEqual([]);
 });
 
-test("the published gateways and the trial installations see the pinned 0.0.3-beta as another engine", () => {
-	const pinned = { version: "0.0.3-beta", revision: 4 };
-	const trials = { "trial 0.0.1-beta": { engineOmo: "5.1.188", engineVersion: "0.0.1-beta", engineRevision: 2 }, "trial 0.0.2-beta": { engineOmo: "5.1.188", engineVersion: "0.0.2-beta", engineRevision: 3 } };
+test("the published gateways and the trial installations see the pinned 0.0.4-beta as another engine", () => {
+	const pinned = { version: "0.0.4-beta", revision: 5 };
+	const versioned = { "3.3.0-beta": { engineOmo: "5.1.188", engineVersion: "0.0.3-beta", engineRevision: 4 }, "trial 0.0.1-beta": { engineOmo: "5.1.188", engineVersion: "0.0.1-beta", engineRevision: 2 }, "trial 0.0.2-beta": { engineOmo: "5.1.188", engineVersion: "0.0.2-beta", engineRevision: 3 } };
 	expect(numbers.treeManifests(ROOT)["omo-5.1.188-gateway-port.manifest.json"]).toMatchObject(pinned);
 	const release = releaseOf(pinned);
 	const target = parseTarget(release.pkg, release.compat, "fixture", release.manifest);
 	expect(target.engine).toEqual({ omo: "5.1.188", ...pinned, threadSchema: 22 });
 	for (const [version, engine] of Object.entries(PUBLISHED_ENGINES)) expect(publishedEngineChanged(release.compat, release.manifest, engine), version).toBe(true);
-	for (const [version, engine] of Object.entries({ ...PUBLISHED_ENGINES, ...trials })) {
+	for (const [version, engine] of Object.entries({ ...PUBLISHED_ENGINES, ...versioned })) {
 		expect(request.precheck({ kind: "npm", origin: "cli", current: { version, ...engine }, target,
 			consent: { noticeVersion: 1, noticeSha256: "", acceptedAt: "", zigminiVersion: version }, pending: null, busy: false, force: false, confirmSchema: true,
 			running: false, store: { state: "missing" }, globalEngine: null }), version).toEqual({ ok: true, noticeChanged: false, engineChanged: true });
