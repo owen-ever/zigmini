@@ -410,6 +410,24 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			"The network keeps working after a restart.",
 		]) ok(!found(sentence), sentence);
 	} },
+	{ name: "the-goal-monitor-item-finds-a-monitor-that-is-kept-for-the-goal-or-the-cache", run: ({ items }) => {
+		const { find } = items.CLEANUP_ITEMS.find((item) => item.id === "goal-monitor")!;
+		const found = (sentence: string) => find.every((pattern) => pattern.test(sentence));
+		for (const sentence of [
+			"목표 기능이 자주 깨우면 감시를 하나 남겨 둔다.",
+			"감시가 하나도 없으면 목표 때문에 10초 만에 깨어난다.",
+			"캐시가 식지 않게 270초마다 울리는 감시를 띄운다.",
+			"Keep one monitor running so the goal does not continue every 10 seconds.",
+			"Leave one monitor running while a goal is open.",
+			"A monitor every 4 minutes keeps the cache warm.",
+		]) ok(found(sentence), sentence);
+		for (const sentence of [
+			"목표를 만들 때는 끝나는 조건을 한 문장으로 적는다.",
+			"작업의 기록이 30분 조용하면 깨우는 감시를 건다.",
+			"Close a goal as soon as it is done.",
+			"Set a monitor that tells when the pull request is merged.",
+		]) ok(!found(sentence), sentence);
+	} },
 	{ name: "main-says-where-the-engine-keeps-its-memories", run: ({ look, items }) => {
 		const mark = (id: string, edge: string) => `<!-- senpi-memory:${id}:${edge} -->`;
 		const prompt = `You are main.\n\n${mark("home-1a2b", "begin")}\nmy memory\n${mark("home-1a2b", "end")}\n\nrules`;

@@ -81,9 +81,9 @@ keep its own watchdogs. With the chosen words the message has 8,100 characters, 
   2. You start a monitor to look at a work at a promised time.
 - keep: Monitors on anything that is not a work, such as a pull request, a login, a pipeline or a file. Monitors that a work session sets for its own commands. Reading the last record of a work before you tell the user that it still runs.
 
-## Held apart: a monitor kept because of the goal feature
+### item `goal-monitor`
 
-A memory can say "keep one monitor running, or the goal feature wakes main", or name the prompt cache as the reason. Whether that is outdated depends on what
-work 0f5a41be finds out about the goal feature. It is therefore an item of its own, `goal-monitor`, in one commit on the branch
-`feat/update-cleanup-goal-item-3733c3bb`. Merging that branch adds it; leaving it out changes nothing here. Until then main may see such a sentence, because it
-often names main or a work as well, but no `outdated` text matches it.
+- now: An open goal waits for running works by itself, and zigmini makes the wake-ups that keep the prompt cache.
+- outdated:
+  1. You keep a monitor running so that the goal feature wakes you less often, or so that the prompt cache stays warm.
+- keep: Everything else about goals, and monitors that you need for another reason.
