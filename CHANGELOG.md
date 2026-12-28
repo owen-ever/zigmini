@@ -10,6 +10,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
   - Main asks before it changes a rule file. One inbox card shows each sentence before and after the change. If you say no, the file stays as it is and main doesn't ask again.
   - It comes once for each replaced feature, also when you skip versions or install by hand. If it's cut off, it comes one more time. A new installation doesn't get it, and neither does an update that isn't finished or was rolled back.
   - The search knows Korean and English words, so it can miss a memory that says it differently. No step for users.
+- Release evidence: 3.3.0-beta publish records (release pack `pack.json`, publish metadata `publish.json`, pre-publish fresh install 9/0, setup page 11/0 and 3.2.0-beta to 3.3.0-beta update 10/0), the same check with the package downloaded from npm, and the records of the engine package `zigmini-engine@0.0.3-beta` (work 3963134d). `engine-after-update.txt` shows that the update also changes the engine, from `5.1.188-zgw` to `0.0.3-beta`. Why: they show which packages were published and that they install and update in an isolated home. Docs only; no behavior change.
 
 ## 3.3.0-beta - 2026-12-28
 

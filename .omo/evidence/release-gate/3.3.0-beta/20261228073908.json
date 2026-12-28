@@ -1,0 +1,33 @@
+{
+  "improvement": 393,
+  "id": "20261228073908",
+  "startedAt": "2026-12-28T07:39:08.863Z",
+  "candidate": {
+    "version": "3.3.0-beta",
+    "file": "zigmini-3.3.0-beta.tgz",
+    "sha256": "e920d1f334004cbba9118fd9ec29a9737ad0926f9c3b3b01dd6a1a1f737a4a18",
+    "size": 18371277
+  },
+  "baseline": {
+    "version": "3.2.0-beta",
+    "latest": "3.2.0-beta",
+    "skipped": []
+  },
+  "scenarios": {
+    "fresh": {
+      "ok": true,
+      "result": "20261228073908-fresh.json"
+    },
+    "page": {
+      "ok": true,
+      "result": "20261228073908-page.json"
+    },
+    "update": {
+      "ok": true,
+      "result": "20261228073908-update.json"
+    }
+  },
+  "finishedAt": "2026-12-28T07:40:42.710Z",
+  "ok": true,
+  "problems": []
+}
