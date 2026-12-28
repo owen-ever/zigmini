@@ -246,6 +246,15 @@ icon button 34dp, memo text field filling the chat area, chat image max width 28
   widens the chat list, which stays the only vertical scroller; a long press still selects and auto-copies across cells
   and the text around the table. Tags: `md-table` (the scrolling viewport), `md-table-grid`, `md-table-header`,
   `md-table-cell`. The streaming cursor is not table input: it follows the last text block or appears below a final table.
+- **Copy buttons of an answer** (`ui/CopyButton.kt`, the blocks found by `ui/Markdown.kt` with `copyable`): every fenced code
+  block and every quote of a zigmini answer has the outlined copy button of the work ID (12sp SemiBold, 1dp `neutral`, 6dp
+  corners, 48dp touch area) under it, at its start. There it covers no text and stays clear of the scroll buttons that float
+  over the end of the chat. The code stands on `deep` with 4dp corners and 8dp padding, monospace 15sp / 22sp, and wraps as
+  before; a quote looks as before. The code button copies the lines without the fence, the language and the indentation of a
+  list; the quote button copies the lines without their first `>`, so numbers, lists, blank lines, an inner quote and a code
+  block inside it stay as written, and an inner quote has no button of its own. While an answer is written its last block keeps
+  the place of its button unseen, so nothing moves when the button comes. The question cards and the manual have no such
+  buttons: an answer option is a button itself. Tags: `md-code`, `md-copy-code`, `md-copy-quote`.
 - **Work status screen** (`ui/WorkStatus.kt`, after the user's reference reel): tapping the header's Zig swaps the
   chat area (messages, overlays, notice, composer) for this screen, like a tab; the header stays, a second tap or Back
   returns and the message list keeps its scroll. A "작업 상태" heading (no counters), then one drawing on `deep`: a fixed user block (3x3 dot grid, warm bold "나", muted "사용자") above the ZIG

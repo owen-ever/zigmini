@@ -6,6 +6,7 @@ import { basename, isAbsolute, join, resolve, win32 } from "node:path";
 import { isWindows, platformPath } from "../runtime/platform.ts";
 import { removeFile, replaceFile } from "../runtime/replace-file.ts";
 import { taskkillCommand } from "../runtime/windows-process.ts";
+import { cellPieces, PLACEHOLDER, unescaped, type CellLanguage, type CellPiece } from "./code-pieces.ts";
 import { rangeEntries, stagedEntries, type BlobEntry } from "./repo-scan.ts";
 
 /**
@@ -604,10 +605,11 @@ interface Command { readonly words: Word[]; readonly writes: Word[]; input: Word
 interface Script { readonly commands: Command[]; readonly subs: Script[]; readonly start: number; readonly end: number }
 
 /**
- * Bug 828: reads `text` as sh does. Quotes, escapes and $'...' are resolved. A redirection leaves the words (the reader before
- * took the 2 of 2>/dev/null for the program). The body of multi-line input (a here-document) goes to its command and is not
- * read as commands (a line of a commit message was). Each $( ) or backquote, also inside double quotes or such a body, is a
- * script of its own. With `close` the text from `from` is one substitution, which ends at that character.
+ * Bug 828: reads `text` as sh does. Quotes, escapes and $'...' are resolved. A redirection leaves the words (the reader
+ * before took the 2 of 2>/dev/null for the program), and {} is a word, as find -exec has it (bug 860). The body of multi-line
+ * input (a here-document) goes to its command and is not read as commands (a line of a commit message was). Each $( ) or
+ * backquote, also inside double quotes or such a body, is a script of its own. With `close` the text from `from` is one
+ * substitution, which ends at that character.
  * Improvement 700: on Windows a backslash in double quotes escapes only what sh lets it escape, so "C:\Program Files\..."
  * keeps its folder separators.
  */
@@ -692,6 +694,7 @@ function parse(text: string, platform: string, from = 0, close = ""): Script {
 		else if (ch === "`") { begin(); substitution(i + 1, "`"); }
 		else if (ch === "#" && start < 0) { const end = text.indexOf("\n", i); i = (end < 0 ? text.length : end) - 1; }
 		else if (ch === "\n") { split(); bodies(); }
+		else if (start < 0 && text.startsWith("{}", i)) { begin(); chars += "{}"; i++; }
 		else if (ch === "(") { groups++; split(); }
 		else if (ch === ")") { groups--; split(); }
 		else if (ch === ";" || ch === "|" || "{}".includes(ch) && start < 0 || ch === "&" && text[i + 1] !== ">") split();
@@ -877,7 +880,7 @@ const shown = (text: string): boolean => GIT_WORD.test(text) && /\b(?:commit|pus
 /** A commit or push that the reader could not read. */
 const unread = (envReset: boolean): GitCall => ({ cwd: null, configs: [], envReset, sub: "commit", subArgs: [], options: { flags: [], operands: [], rest: 0, known: false } });
 
-interface Reading { readonly script: Script; readonly calls: readonly GitCall[]; readonly text: string }
+interface Reading { readonly script: Script; readonly calls: readonly GitCall[]; readonly finds: readonly (readonly string[])[]; readonly text: string }
 
 /**
  * Bug 828: the one reading of a command line, which every rule of the guard uses. `calls` are the git commands it runs, each with
@@ -889,10 +892,10 @@ interface Reading { readonly script: Script; readonly calls: readonly GitCall[];
  * behind a pipe, may run it (`python3 - <<EOF`, `cat <<EOF | sh`). The word rules look at `text`, so a guard word in a message
  * refuses nothing. A commit or push the reader
  * cannot read is in `calls` too (unread): behind a wrapper with an option that its table does not have, or in a script more
- * than DEPTH shells deep.
+ * than DEPTH shells deep. `finds` are its find commands with their arguments (bug 860).
  */
 function read(text: string, cwd: string | null, platform: string, envReset = false, depth = 0): Reading {
-	const script = parse(text, platform), calls: GitCall[] = [], cuts: Word[] = [];
+	const script = parse(text, platform), calls: GitCall[] = [], finds: (readonly string[])[] = [], cuts: Word[] = [];
 	/** Where the substitutions inside the cut commit messages start. */
 	const messages: number[] = [];
 	const cut = (word: Word | undefined, put = ""): void => { if (word !== undefined && word.start >= 0) cuts.push({ ...word, text: put }); };
@@ -900,6 +903,7 @@ function read(text: string, cwd: string | null, platform: string, envReset = fal
 		if (depth >= DEPTH) { if (shown(source)) calls.push(unread(reset)); return; }
 		const reading = read(source, dir, platform, reset, depth + 1);
 		calls.push(...reading.calls);
+		finds.push(...reading.finds);
 		cut(word, reading.text);
 	};
 	/** One command. `message`: its input becomes part of a commit message. Returns the folder the next command starts in. */
@@ -930,6 +934,8 @@ function read(text: string, cwd: string | null, platform: string, envReset = fal
 				messages.push(...(args[flag.at]?.holes ?? []).map(([from]) => from));
 			}
 		} else if (!READERS.has(name)) {
+			const found = texts.findIndex((word) => FINDERS.has(programName(word, platform)));
+			if (found >= 0) finds.push(texts.slice(found));
 			for (let at = 1; at < args.length; at++) if (runs(programName(texts[at]!, platform))) run(args.slice(at), null, started.envReset, null, message);
 		}
 		if (input !== null && data) cut(input);
@@ -942,7 +948,7 @@ function read(text: string, cwd: string | null, platform: string, envReset = fal
 		for (const sub of part.subs) visit(sub, null, messages.includes(sub.start) && readsOnly(sub, platform));
 	};
 	visit(script, cwd, false);
-	return { script, calls, text: withCuts(text, cuts) };
+	return { script, calls, finds, text: withCuts(text, cuts) };
 }
 
 /** `text` with each cut word replaced by the text it holds now. The command substitutions inside a cut word stay. */
@@ -972,6 +978,9 @@ const READERS = new Set(["grep", "egrep", "fgrep", "rg", "cat", "head", "tail", 
 const GIT_READS = new Set(["grep", "log", "show", "diff", "status", "blame", "ls-files", "rev-parse"]);
 /** Options of a reader that write a file or run a program. */
 const READER_ACTIONS = /^(?:--pre|--output|--open-files-in-pager|-O)/;
+/** Programs that search folders, and their actions that delete or write files (bug 860). */
+const FINDERS = new Set(["find", "gfind"]);
+const FIND_WRITES = /^-(?:delete|fls|fprint0?|fprintf)$/;
 /** Redirections that write nothing: to /dev/null or onto another file descriptor. */
 const NULL_REDIRECT = /(?:\d*|&)>>?\s*(?:\/dev\/null(?![^\s;&|)])|&\d+|&-)/g;
 
@@ -1043,17 +1052,22 @@ const GIT_WORD = /(?:^|[\s;&|(`"'\\/])git(?:\.exe)?(?=$|[\s;&|)`"'])/i;
  * without its data, and the git rules at the commands the one reader found. A commit or push that the reader cannot read is
  * refused (git_command_unreadable); a command that shows neither is not. What is no text of the command stays out of reach:
  * a script file, an alias, an option inside a variable.
+ * Bug 860: `find` is no writer by name, so its actions that delete or write are read from the command.
  */
 export function bypassReason(command: string, guardDirs: readonly string[], home?: string, platform: string = process.platform): string | null {
-	const { script, calls, text } = read(command, null, platform);
+	const { script, calls, finds, text } = read(command, null, platform);
 	if (GIT_ENV.test(text) && !readsOnly(script, platform)) return "git_config_environment";
 	if (MEMORY_ENV.test(text) && !readsOnly(script, platform)) return "memory_root_environment";
 	if (isWindows(platform) && WINDOWS_SHELLS.test(text) && GIT_WORD.test(text)) return "windows_shell_unchecked";
-	const forms = guardForms(guardDirs, home ?? commandHome(platform), platform);
+	// The folder that holds the guard's own counts as well: what deletes it deletes them (bug 860).
+	const forms = guardForms([...new Set(guardDirs.map((dir) => platformPath(platform).dirname(dir)))], home ?? commandHome(platform), platform);
+	/** Whether text names that folder or a path in it. A folder whose name only starts the same is another one. */
+	const named = (part: string): boolean => forms.some((form) => pathText(part, platform).split(form).slice(1).some((rest) => !/^[\w.-]/.test(rest)));
 	const writers = isWindows(platform) ? WINDOWS_WRITERS : WRITERS;
 	for (const segment of text.replace(NULL_REDIRECT, " ").split(/[;\n]|&&|\|\|/)) {
-		if (forms.some((form) => pathText(segment, platform).includes(form)) && writers.test(segment)) return "guard_files_changed";
+		if (named(segment) && writers.test(segment)) return "guard_files_changed";
 	}
+	if (finds.some((words) => words.some((word) => FIND_WRITES.test(word)) && words.some(named))) return "guard_files_changed";
 	for (const call of calls) {
 		if (call.configs.some((value) => HOOKS_KEY.test(value))) return "hooks_path_override";
 		if (call.envReset && call.options !== null) return "git_environment_reset";
@@ -1062,94 +1076,6 @@ export function bypassReason(command: string, guardDirs: readonly string[], home
 		if (call.sub === "config" && writesHooksConfig(call.subArgs)) return "hooks_path_global_config";
 	}
 	return null;
-}
-
-export type CellLanguage = "js" | "py";
-/** A comment or a string literal of an eval cell. A string's text has its escapes decoded and each interpolation (a hole) replaced by PLACEHOLDER. */
-interface CellPiece { readonly comment: boolean; readonly start: number; readonly end: number; readonly text: string; readonly holes: readonly (readonly [number, number])[] }
-
-const PLACEHOLDER = "\u0000";
-const ESCAPES: Readonly<Record<string, string>> = { n: "\n", r: "\r", t: "\t", "\n": "" };
-function unescaped(raw: string): string {
-	return raw.replace(/\\(?:x([0-9a-fA-F]{2})|u\{([0-9a-fA-F]{1,6})\}|u([0-9a-fA-F]{4})|([\s\S]))/g, (_all, x?: string, braced?: string, u?: string, ch?: string) => {
-		if (ch !== undefined) return ESCAPES[ch] ?? ch;
-		const point = Number.parseInt(x ?? braced ?? u ?? "", 16);
-		return point <= 0x10ffff ? String.fromCodePoint(point) : PLACEHOLDER;
-	});
-}
-
-/** The comments and string literals of an eval cell (JavaScript, or Python), each with its place in the code. */
-function cellPieces(code: string, language: CellLanguage): CellPiece[] {
-	const pieces: CellPiece[] = [];
-	const py = language === "py";
-	const lineEnd = (from: number): number => { const end = code.indexOf("\n", from); return end < 0 ? code.length : end; };
-	const comment = (start: number, end: number): number => { pieces.push({ comment: true, start, end, text: "", holes: [] }); return end - 1; };
-	/** The index of the slash that closes the regular expression opened at `open`. */
-	const regexEnd = (open: number): number => {
-		const stop = lineEnd(open);
-		let klass = false;
-		for (let i = open + 1; i < stop; i++) {
-			if (code[i] === "\\") i++;
-			else if (code[i] === "[") klass = true;
-			else if (code[i] === "]") klass = false;
-			else if (code[i] === "/" && !klass) return i;
-		}
-		return stop - 1;
-	};
-	/** The Python f-string hole that starts after `open`: the index of its closing brace. */
-	const braceEnd = (open: number): number => {
-		let depth = 0;
-		for (let i = open; i < code.length; i++) {
-			if (code[i] === "{") depth++;
-			else if (code[i] === "}" && --depth === 0) return i;
-		}
-		return code.length;
-	};
-	/** The string that starts at `start` and whose body starts at `from`; returns the index of its last character. */
-	const string = (start: number, from: number, quote: string, raw: boolean, interpolated: boolean): number => {
-		const holes: [number, number][] = [];
-		let text = "", chunk = "", i = from;
-		const flush = (): void => { text += raw ? chunk : unescaped(chunk); chunk = ""; };
-		for (; i < code.length && !code.startsWith(quote, i); i++) {
-			const ch = code[i]!;
-			if (ch === "\n" && quote.length === 1 && quote !== "`") break;
-			if (ch === "\\") { chunk += code.slice(i, i + 2); i++; continue; }
-			if (interpolated && py && code.startsWith("{{", i)) { chunk += "{"; i++; continue; }
-			const close = !interpolated ? -1 : py ? ch === "{" ? braceEnd(i) : -1 : code.startsWith("${", i) ? lex(i + 2, true) : -1;
-			if (close < 0) { chunk += ch; continue; }
-			flush();
-			text += PLACEHOLDER;
-			holes.push([py ? i + 1 : i + 2, close]);
-			i = close;
-		}
-		flush();
-		const end = code.startsWith(quote, i) ? i + quote.length : i;
-		pieces.push({ comment: false, start, end, text, holes });
-		return end - 1;
-	};
-	/** Code from `from`; in a template hole, returns the index of the brace that closes it. */
-	const lex = (from: number, hole: boolean): number => {
-		let depth = 0, operand = false;
-		for (let i = from; i < code.length; i++) {
-			const ch = code[i]!;
-			if (py ? ch === "#" : code.startsWith("//", i)) { i = comment(i, lineEnd(i)); continue; }
-			if (!py && code.startsWith("/*", i)) { const close = code.indexOf("*/", i + 2); i = comment(i, close < 0 ? code.length : close + 2); continue; }
-			if (!py && ch === "/" && !operand) { i = regexEnd(i); operand = true; continue; }
-			if (ch === "'" || ch === "\"" || ch === "`") {
-				const prefix = py ? /[rRbBfFuU]{0,2}$/.exec(code.slice(Math.max(0, i - 2), i))![0] : "";
-				const quote = py && code.startsWith(ch.repeat(3), i) ? ch.repeat(3) : ch;
-				i = string(i - prefix.length, i + quote.length, quote, /r/i.test(prefix), py ? /f/i.test(prefix) : ch === "`");
-				operand = true;
-				continue;
-			}
-			if (ch === "{") depth++;
-			if (ch === "}" && depth-- === 0 && hole) return i;
-			if (!/\s/.test(ch)) operand = /[\w$)\]]/.test(ch);
-		}
-		return code.length;
-	};
-	lex(0, false);
-	return pieces;
 }
 
 /** The words of a way around the guard, each with its rule. An eval cell may hold them only where they cannot act (evalBypassReason). */

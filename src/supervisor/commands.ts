@@ -1,6 +1,6 @@
 import { join, win32 } from "node:path";
 import { FIREWALL_RULE, type FirewallDeps, firewallRuleExists, removeFirewallRule, systemFirewallDeps } from "../cli/firewall.ts";
-import { type AgentSpec, type LaunchdContext, type LaunchdDeps, readConfigEnv, serviceEnvironment, slotBridgeSpec } from "../cli/launchd.ts";
+import { type AgentSpec, bridgePlan, followBridgePort, type LaunchdContext, type LaunchdDeps, readConfigEnv, RUN_SERVICES, serviceEnvironment, slotBridgeSpec } from "../cli/launchd.ts";
 import { type MessageKey, message, resolveLanguage } from "../cli/messages.ts";
 import { engineExecutable } from "../engine/index.ts";
 import { connectEngineSocket, type EngineSocketOptions } from "../engine/rpc-socket.ts";
@@ -178,9 +178,9 @@ export async function accountState(deps: Deps, ctx: LaunchdContext): Promise<Acc
 
 const appData = (ctx: LaunchdContext) => envValue(ctx.env, "APPDATA") ?? win32.join(ctx.userHome, "AppData", "Roaming");
 
-function menuStep(win: WindowsDeps, deps: Deps, ctx: LaunchdContext): void {
+function menuStep(win: WindowsDeps, deps: Deps, ctx: LaunchdContext, port = ctx.paths.ports.web): void {
 	try {
-		installMenuEntry(win.account, appData(ctx), ctx.paths.ports.web);
+		installMenuEntry(win.account, appData(ctx), port);
 	} catch (error) {
 		deps.err(speaker(deps, ctx)("menuEntryFailed", { detail: detailOf(error) }));
 	}
@@ -199,6 +199,8 @@ export async function startServices(deps: Deps, ctx: LaunchdContext, config: Rea
 		deps.err(text("supervisorSilent", { path: join(ctx.paths.logs, "supervisor.log") }));
 		return 1;
 	}
+	const plan = bridgePlan(deps, ctx, config, true);
+	followBridgePort(deps, ctx, plan);
 	for (const spec of win.services(config)) {
 		const label = spec.name;
 		try {
@@ -208,7 +210,7 @@ export async function startServices(deps: Deps, ctx: LaunchdContext, config: Rea
 				continue;
 			}
 			const saved = win.saved().find((record) => record.spec.name === label);
-			if (saved !== undefined && sameService(saved.spec, spec, config)) {
+			if (saved !== undefined && sameService(saved.spec, spec, config) && !(plan.moves && label === "gateway")) {
 				deps.out(text("serviceRunning", { label }));
 				continue;
 			}
@@ -270,8 +272,10 @@ export async function restartServices(deps: Deps, ctx: LaunchdContext, targets: 
 		deps.err(text("notStarted"));
 		return 1;
 	}
+	const plan = bridgePlan(deps, ctx, config, targets.includes("bridge"));
+	followBridgePort(deps, ctx, plan);
 	const wanted = win.services(config);
-	for (const target of targets) {
+	for (const target of plan.moves ? RUN_SERVICES : targets) {
 		const label = serviceName(ctx, target);
 		const spec = wanted.find((service) => service.name === label)!;
 		const saved = win.saved().find((record) => record.spec.name === label);
@@ -438,6 +442,28 @@ export async function restartGateway(deps: Deps, ctx: LaunchdContext, config: Re
 	return await withSupervisor(deps, ctx, async (win, { record }) => {
 		await win.request(record, { action: "restart", name: "gateway", spec: win.services(config).find((spec) => spec.name === "gateway")! });
 	});
+}
+
+/** The web port the gateway was saved with (src/cli/launchd.ts gatewayPort), or null when it was never started. */
+export async function savedPort(deps: Deps, ctx: LaunchdContext): Promise<number | null> {
+	const port = (await windowsDeps(deps, ctx)).saved().find(({ spec }) => spec.name === "gateway")?.spec.env.ZGW_PORT;
+	return port === undefined ? null : Number(port);
+}
+
+/**
+ * Bug 841: for the generation handoff, the gateway with config.env read again, because the rest of the update asks the port of that
+ * file. `undo` gives the gateway back what it was saved with, so the way back does not depend on the edit.
+ */
+export async function applyGateway(deps: Deps, ctx: LaunchdContext, config: Readonly<Record<string, string>>): Promise<{ readonly error: string | null; readonly undo: () => Promise<string | null> }> {
+	const win = await windowsDeps(deps, ctx);
+	const before = win.saved().find(({ spec }) => spec.name === "gateway")?.spec;
+	const wanted = win.services(config).find(({ name }) => name === "gateway")!;
+	if (before === undefined || sameService(before, wanted, config)) return { error: await restartService(deps, ctx, "gateway"), undo: async () => null };
+	const restart = (spec: ServiceSpec) => withSupervisor(deps, ctx, async (_win, { record }) => {
+		await win.request(record, { action: "restart", name: "gateway", spec });
+		menuStep(win, deps, ctx, Number(spec.env.ZGW_PORT));
+	});
+	return { error: await restart(wanted), undo: () => restart(before) };
 }
 
 /** For the update helper: one service as it was saved. `start` is the same request, because a restart also starts a stopped service. */

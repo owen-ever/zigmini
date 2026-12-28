@@ -7,4 +7,4 @@ export function copySelectionText(
 	text: string,
 	io: { clipboard?: Pick<Clipboard, "writeText"> | undefined; execCopy: () => boolean },
 ): Promise<boolean>;
-export function setupAutoCopy(messages: HTMLElement): void;
+export function setupAutoCopy(messages: HTMLElement): (ok: boolean) => void;

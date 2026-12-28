@@ -1,0 +1,185 @@
+{
+  "target": "windows-install",
+  "seed": 796455741,
+  "count": 16,
+  "results": [
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#return env;",
+      "file": "src/engine/install.ts",
+      "line": 344,
+      "operator": "statement-deletion",
+      "before": "\treturn env;",
+      "after": "",
+      "killedBy": "windows-smoke-env-sets-userprofile-once-and-drops-rpc-host-variables: undefined is not an object (evaluating 'Object.keys(env)')",
+      "verdict": "killed",
+      "ms": 84
+    },
+    {
+      "id": "src/engine/install.ts#negation-removal#0#return rel !== \"..\" && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);",
+      "file": "src/engine/install.ts",
+      "line": 37,
+      "operator": "negation-removal",
+      "before": "\treturn rel !== \"..\" && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);",
+      "after": "\treturn rel !== \"..\" && rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);",
+      "killedBy": "windows-candidate-starts-from-omo-js-and-refuses-an-escape: engine_candidate_executable_escape",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/update/handoff.ts#statement-deletion#0#if (dir === null) return null;",
+      "file": "src/update/handoff.ts",
+      "line": 120,
+      "operator": "statement-deletion",
+      "before": "\tif (dir === null) return null;",
+      "after": "",
+      "killedBy": "handoff-snapshot-name-takes-the-last-part-on-both-platforms: The \"path\" property must be of type string, got object",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/housekeeping/collectors/omo-version.ts#equality-flip#0#const current = linkTarget(roots.omo, join(roots.omo, \"current\"), { readlink: (link) => { const raw = deps.readlink(link); return raw === null ? null : engineLinkName(raw, platform); } });",
+      "file": "src/housekeeping/collectors/omo-version.ts",
+      "line": 12,
+      "operator": "equality-flip",
+      "before": "\tconst current = linkTarget(roots.omo, join(roots.omo, \"current\"), { readlink: (link) => { const raw = deps.readlink(link); return raw === null ? null : engineLinkName(raw, platform); } });",
+      "after": "\tconst current = linkTarget(roots.omo, join(roots.omo, \"current\"), { readlink: (link) => { const raw = deps.readlink(link); return raw !== null ? null : engineLinkName(raw, platform); } });",
+      "killedBy": "windows-cleanup-never-offers-the-engine-the-junction-points-to: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/update/handoff.ts#logical-flip#0#if (isWindows(platform)) return win32.basename(dir) || null;",
+      "file": "src/update/handoff.ts",
+      "line": 122,
+      "operator": "logical-flip",
+      "before": "\tif (isWindows(platform)) return win32.basename(dir) || null;",
+      "after": "\tif (isWindows(platform)) return win32.basename(dir) && null;",
+      "killedBy": "handoff-snapshot-name-takes-the-last-part-on-both-platforms: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/runtime/move-folder.ts#negation-removal#0#if (!BUSY.has((error as NodeJS.ErrnoException).code ?? \"\") || io.now() + wait > deadline) throw error;",
+      "file": "src/runtime/move-folder.ts",
+      "line": 17,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!BUSY.has((error as NodeJS.ErrnoException).code ?? \"\") || io.now() + wait > deadline) throw error;",
+      "after": "\t\t\tif (BUSY.has((error as NodeJS.ErrnoException).code ?? \"\") || io.now() + wait > deadline) throw error;",
+      "killedBy": "windows-folder-move-retries-a-held-file-for-a-bounded-time: EBUSY",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "src/engine/install.ts#negation-removal#1#return rel !== \"..\" && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);",
+      "file": "src/engine/install.ts",
+      "line": 37,
+      "operator": "negation-removal",
+      "before": "\treturn rel !== \"..\" && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);",
+      "after": "\treturn rel !== \"..\" && !rel.startsWith(`..${path.sep}`) && path.isAbsolute(rel);",
+      "killedBy": "windows-candidate-starts-from-omo-js-and-refuses-an-escape: engine_candidate_executable_escape",
+      "verdict": "killed",
+      "ms": 103
+    },
+    {
+      "id": "src/engine/install.ts#logical-flip#1#return rel !== \"..\" && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);",
+      "file": "src/engine/install.ts",
+      "line": 37,
+      "operator": "logical-flip",
+      "before": "\treturn rel !== \"..\" && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);",
+      "after": "\treturn rel !== \"..\" && !rel.startsWith(`..${path.sep}`) || !path.isAbsolute(rel);",
+      "killedBy": "windows-candidate-starts-from-omo-js-and-refuses-an-escape: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "src/runtime/engine-link.ts#statement-deletion#0#return null;",
+      "file": "src/runtime/engine-link.ts",
+      "line": 22,
+      "operator": "statement-deletion",
+      "before": "\t\treturn null;",
+      "after": "",
+      "killedBy": "mac-link-keeps-the-raw-value-and-switches-by-rename: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#return rel !== \"..\" && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);",
+      "file": "src/engine/install.ts",
+      "line": 37,
+      "operator": "statement-deletion",
+      "before": "\treturn rel !== \"..\" && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);",
+      "after": "",
+      "killedBy": "windows-candidate-starts-from-omo-js-and-refuses-an-escape: engine_candidate_executable_escape",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "src/engine/install.ts#logical-flip#0#return rel !== \"..\" && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);",
+      "file": "src/engine/install.ts",
+      "line": 37,
+      "operator": "logical-flip",
+      "before": "\treturn rel !== \"..\" && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);",
+      "after": "\treturn rel !== \"..\" || !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);",
+      "killedBy": "windows-candidate-starts-from-omo-js-and-refuses-an-escape: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#0#return rel !== \"..\" && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);",
+      "file": "src/engine/install.ts",
+      "line": 37,
+      "operator": "equality-flip",
+      "before": "\treturn rel !== \"..\" && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);",
+      "after": "\treturn rel === \"..\" && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);",
+      "killedBy": "windows-candidate-starts-from-omo-js-and-refuses-an-escape: engine_candidate_executable_escape",
+      "verdict": "killed",
+      "ms": 84
+    },
+    {
+      "id": "src/runtime/engine-link.ts#statement-deletion#0#return isWindows(platform) ? win32.basename(raw) : raw;",
+      "file": "src/runtime/engine-link.ts",
+      "line": 14,
+      "operator": "statement-deletion",
+      "before": "\treturn isWindows(platform) ? win32.basename(raw) : raw;",
+      "after": "",
+      "killedBy": "windows-sets-the-engine-link-as-a-junction-to-a-full-path: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/runtime/engine-link.ts#statement-deletion#0#return engineLinkName(readlinkSync(current), platform);",
+      "file": "src/runtime/engine-link.ts",
+      "line": 20,
+      "operator": "statement-deletion",
+      "before": "\t\treturn engineLinkName(readlinkSync(current), platform);",
+      "after": "",
+      "killedBy": "windows-sets-the-engine-link-as-a-junction-to-a-full-path: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/update/handoff.ts#equality-flip#0#if (dir === null) return null;",
+      "file": "src/update/handoff.ts",
+      "line": 120,
+      "operator": "equality-flip",
+      "before": "\tif (dir === null) return null;",
+      "after": "\tif (dir !== null) return null;",
+      "killedBy": "handoff-snapshot-name-takes-the-last-part-on-both-platforms: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/runtime/engine-link.ts#boolean-flip#0#rmSync(temp, { force: true });",
+      "file": "src/runtime/engine-link.ts",
+      "line": 70,
+      "operator": "boolean-flip",
+      "before": "\t\trmSync(temp, { force: true });",
+      "after": "\t\trmSync(temp, { force: false });",
+      "killedBy": "mac-link-keeps-the-raw-value-and-switches-by-rename: ENOENT: no such file or directory, lstat '/private/tmp/zgw-mutant-run-wClmJi/zgw-win-install-dJfkYS/.current-0097ae59-eda4-4079-99ab-d9cbc9ef0320'",
+      "verdict": "killed",
+      "ms": 84
+    }
+  ],
+  "survivors": [],
+  "excluded": {}
+}

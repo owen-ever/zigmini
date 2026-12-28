@@ -33,7 +33,10 @@ import androidx.compose.ui.unit.sp
 private val COLUMN_MAX_WIDTH = 220.dp
 private val TABLE_SHAPE = RoundedCornerShape(4.dp)
 
-/** A zigmini answer part: [markdownLite] text, with every Markdown table in it shown as a [MarkdownTable]. */
+/**
+ * A zigmini answer part: [markdownLite] text, with every Markdown table in it shown as a [MarkdownTable]. With [copyable], in the
+ * chat, its code blocks and quotes have copy buttons. The question cards and the manual have none: an option is a button itself.
+ */
 @Composable
 fun AnswerMarkdown(
     text: String,
@@ -41,26 +44,38 @@ fun AnswerMarkdown(
     maxLines: Int = Int.MAX_VALUE,
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
     style: AnswerTextStyle = AnswerTextStyle.Body,
+    copyable: Boolean = false,
 ) {
-    val blocks = remember(text) { markdownBlocks(text) }
+    val blocks = remember(text, copyable) { markdownBlocks(text, copyable) }
     val cursor = if (streaming) " ▍" else ""
     val only = blocks.singleOrNull() as? MarkdownBlock.Text
-    // Bug 119: a streaming answer grows one delta batch at a time; the cache parses only its last, unfinished line again.
-    val lite = remember { MarkdownLiteCache(style.link) }
     if (only != null) {
-        val shown = only.text + cursor
-        AnswerParagraph(remember(shown) { lite.render(shown) }, maxLines, onTextLayout, style)
+        AnswerLines(only.text + cursor, maxLines, onTextLayout, style)
         return
     }
     Column {
-        for ((index, block) in blocks.withIndex()) when (block) {
-            is MarkdownBlock.Text -> AnswerParagraph(markdownLite(block.text + if (index == blocks.lastIndex) cursor else "", style.link), style = style)
-            is MarkdownBlock.Table -> MarkdownTable(block)
-            is MarkdownBlock.Diagram -> MarkdownDiagram(block)
-            is MarkdownBlock.DiagramInvalid -> MarkdownDiagramInvalid(block)
+        for ((index, block) in blocks.withIndex()) {
+            val growing = streaming && index == blocks.lastIndex
+            when (block) {
+                is MarkdownBlock.Text -> AnswerLines(block.text + if (growing) cursor else "", style = style)
+                is MarkdownBlock.Table -> MarkdownTable(block)
+                is MarkdownBlock.Diagram -> MarkdownDiagram(block)
+                is MarkdownBlock.DiagramInvalid -> MarkdownDiagramInvalid(block)
+                is MarkdownBlock.Code -> AnswerCode(block.text, ready = !growing)
+                is MarkdownBlock.Quote -> AnswerQuote(block.text, ready = !growing) {
+                    AnswerLines(block.text.lineSequence().joinToString("\n") { ">$it" }, style = style)
+                }
+            }
         }
         if (streaming && blocks.lastOrNull() !is MarkdownBlock.Text) AnswerParagraph(cursor)
     }
+}
+
+/** The [markdownLite] lines of an answer. Bug 119: a streaming answer grows one delta batch at a time; the cache parses only its last, unfinished line again. */
+@Composable
+private fun AnswerLines(text: String, maxLines: Int = Int.MAX_VALUE, onTextLayout: ((TextLayoutResult) -> Unit)? = null, style: AnswerTextStyle) {
+    val lite = remember { MarkdownLiteCache(style.link) }
+    AnswerParagraph(remember(text) { lite.render(text) }, maxLines, onTextLayout, style)
 }
 
 @Composable

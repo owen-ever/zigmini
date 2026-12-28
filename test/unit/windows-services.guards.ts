@@ -9,6 +9,8 @@ import type * as Control from "../../src/supervisor/control.ts";
 import type * as Core from "../../src/supervisor/core.ts";
 import type * as Launch from "../../src/supervisor/launch.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { borrowed } from "../fixtures/windows-guards.ts";
+import * as portFollow from "./port-follow.guards.ts";
 
 // Improvement 700: `zigmini start`, `stop`, `restart` and `status`, the updater and the gateway restarter on Windows, and what
 // zigmini leaves in and takes out of a Windows account. A fake supervisor and a fake account stand in for the system; a guard
@@ -592,6 +594,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(launchd.bunInstallRoot("/b\\install\\global\\node_modules\\zigmini", "/x/bin/bun", {}, "darwin"), "/x");
 		},
 	},
+	...borrowed(portFollow, (own: Modules) => own, "842 on Windows restart and start move the saved port too, and the gateway restarts with the bridge"),
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [

@@ -1,13 +1,13 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { type Env, type RuntimePaths, type RuntimeSlot, runtimeHome, runtimePaths, slotSuffix } from "../runtime/paths.ts";
-import { parseRegistry, type SlotRecord, type SlotRegistry } from "../runtime/slots.ts";
+import { type Env, type RuntimePaths, type RuntimeSlot, runtimeHome, runtimePaths, slotBridgePort, slotSuffix } from "../runtime/paths.ts";
+import { basePort, configuredBridgePort, isLocalBridge, namesOtherBridge, nextBridge, parseRegistry, type SlotRecord, type SlotRegistry, slotUrl, writeRegistry } from "../runtime/slots.ts";
 import { engine } from "../engine/index.ts";
 import { bunInstallDir, type GuardResult, guardMode, guardStart } from "../engine/schema-guard.ts";
 import { agentDir } from "../model-accounts.ts";
 import { keeperDir } from "../keeper/protocol.ts";
-import { message, resolveLanguage } from "./messages.ts";
+import { type MessageKey, message, resolveLanguage } from "./messages.ts";
 import type { InstallKind } from "../runtime/install-kind.ts";
 import { isWindows } from "../runtime/platform.ts";
 import { childEnv } from "../runtime/windows-process.ts";
@@ -242,10 +242,69 @@ export function watchSpec(ctx: LaunchdContext, config: Readonly<Record<string, s
 	};
 }
 
-/** The bridge agent `zigmini start` runs: the active runtime slot's agent, else the single bridge label. */
-function bridgeSpec(deps: Pick<LaunchdDeps, "readText">, ctx: LaunchdContext, config: Readonly<Record<string, string>>): AgentSpec {
+/** The port a Mac service is registered with, read from its plist as plistXml writes it; null without a plist. */
+export function registeredPort(deps: Pick<LaunchdDeps, "readText">, ctx: LaunchdContext, name: (typeof RUN_SERVICES)[number]): number | null {
+	const plist = deps.readText(plistPath(ctx.userHome, serviceLabels(deps, ctx, name)[0]!)) ?? "";
+	const found = new RegExp(`<key>${name === "gateway" ? "ZGW_PORT" : "ZGW_OMO_PORT"}</key>\\s*<string>(\\d+)</string>`).exec(plist);
+	return found === null ? null : Number(found[1]);
+}
+
+/** Bug 841: where the gateway answers now, which is not the port of a config.env that was edited after its start. */
+export async function gatewayPort(deps: LaunchdDeps, ctx: LaunchdContext, platform: string = process.platform): Promise<number> {
+	const registered = isWindows(platform) ? await (await windowsCommands()).savedPort(deps, ctx) : registeredPort(deps, ctx, "gateway");
+	return registered ?? ctx.paths.ports.web;
+}
+
+export interface BridgePlan {
+	/** ZGW_OMO_PORT after the command, for the gateway and for a bridge without a slot record. */
+	readonly port: number;
+	/** The bridge gets another address, so the gateway has to start again as well. */
+	readonly moves: boolean;
+	/** The slot record with the new port, when there is one to save. */
+	readonly registry: SlotRegistry | null;
+	/** Why the port that was asked for has to wait. */
+	readonly held: { readonly key: MessageKey; readonly wanted: number } | null;
+}
+
+/**
+ * Bug 842: the bridge follows ZGW_OMO_PORT of config.env although run/runtime-slots.json has a port saved. The bridge and the gateway
+ * must agree on the port, so it changes only in a command that starts both again, and only while one bridge runs.
+ */
+export function bridgePlan(deps: Pick<LaunchdDeps, "readText">, ctx: LaunchdContext, config: Readonly<Record<string, string>>, withBridge: boolean): BridgePlan {
+	const slots = bridgeAgents(deps, ctx).flatMap(({ record }) => record ?? []);
+	const next = nextBridge(slots);
+	const port = (next === undefined ? registeredPort(deps, ctx, "bridge") : basePort(next)) ?? ctx.paths.ports.bridge;
+	// Without a slot record the terminal's port counts too, as at the first start.
+	const wanted = configuredBridgePort(config) ?? (next === undefined && withBridge ? ctx.paths.ports.bridge : null);
+	if (wanted === null || wanted === port) return { port, moves: false, registry: null, held: null };
+	const key = namesOtherBridge(config, wanted) ? "bridgePortUrl" : slots.length > 1 ? "bridgePortUpdating" : withBridge ? null : "bridgePortGateway";
+	if (key !== null) return { port, moves: false, registry: null, held: { key, wanted } };
+	return { port: wanted, moves: true, registry: next === undefined ? null : { schema: 1, slots: [{ ...next, port: slotBridgePort(wanted, next.slot) }] }, held: null };
+}
+
+/** Carries the plan out right before the services start again: the new port is saved, or the user hears why it is not used yet. */
+export function followBridgePort(deps: Pick<LaunchdDeps, "readText" | "out">, ctx: LaunchdContext, { port, registry, held }: BridgePlan): void {
+	if (registry !== null) writeRegistry(ctx.paths.slotsFile, registry);
+	if (held !== null) deps.out(message(resolveLanguage(ctx.paths.home, ctx.env, deps.readText), held.key, { port, wanted: held.wanted }));
+}
+
+/**
+ * The gateway with the bridge port of `port`. It compares ZGW_OMO_URL with that port to know its own bridge (src/omo/generations.ts),
+ * so a ZGW_OMO_URL that was edited together with the port waits together with it.
+ */
+export function gatewaySpec(ctx: LaunchdContext, config: Readonly<Record<string, string>>, port: number): AgentSpec {
+	const spec = agentSpec(ctx, "gateway", config);
+	const { bridge } = ctx.paths.ports;
+	const waits = port !== bridge && isLocalBridge(spec.env.ZGW_OMO_URL ?? "", slotUrl({ port: bridge }));
+	return { ...spec, env: { ...spec.env, ZGW_OMO_PORT: String(port), ...(waits ? { ZGW_OMO_URL: slotUrl({ port }) } : {}) } };
+}
+
+/** The bridge agent `zigmini start` runs: the active runtime slot's agent, else the single bridge label with `port`. */
+function bridgeSpec(deps: Pick<LaunchdDeps, "readText">, ctx: LaunchdContext, config: Readonly<Record<string, string>>, port: number): AgentSpec {
 	const active = bridgeAgents(deps, ctx)[0]?.record ?? null;
-	return active === null ? agentSpec(ctx, "bridge", config) : slotBridgeSpec(ctx, active, config);
+	if (active !== null) return slotBridgeSpec(ctx, active, config);
+	const spec = agentSpec(ctx, "bridge", config);
+	return { ...spec, env: { ...spec.env, ZGW_OMO_PORT: String(port) } };
 }
 
 export function agentSpec(ctx: LaunchdContext, name: (typeof RUN_SERVICES)[number], config: Readonly<Record<string, string>>): AgentSpec {
@@ -485,7 +544,7 @@ export function schemaRefused(deps: LaunchdDeps, ctx: LaunchdContext): number {
  * Brings one agent to `spec`: launchd reads a plist only at bootstrap, so a changed one is written and registered again. An
  * unchanged agent that is loaded is only kickstarted, with `kill` also while it runs.
  */
-async function applyAgent(deps: LaunchdDeps, ctx: LaunchdContext, spec: AgentSpec, kill: boolean): Promise<CommandOutput & { readonly kicked: boolean }> {
+export async function applyAgent(deps: LaunchdDeps, ctx: LaunchdContext, spec: AgentSpec, kill: boolean): Promise<CommandOutput & { readonly kicked: boolean }> {
 	const path = plistPath(ctx.userHome, spec.label);
 	const target = `gui/${ctx.uid}/${spec.label}`;
 	const text = plistXml(spec);
@@ -497,8 +556,8 @@ async function applyAgent(deps: LaunchdDeps, ctx: LaunchdContext, spec: AgentSpe
 	return { ...await bootstrap(deps, ctx, path), kicked: false };
 }
 
-const runSpec = (deps: Pick<LaunchdDeps, "readText">, ctx: LaunchdContext, name: (typeof RUN_SERVICES)[number], config: Readonly<Record<string, string>>) =>
-	name === "bridge" ? bridgeSpec(deps, ctx, config) : agentSpec(ctx, name, config);
+const runSpec = (deps: Pick<LaunchdDeps, "readText">, ctx: LaunchdContext, name: (typeof RUN_SERVICES)[number], config: Readonly<Record<string, string>>, port: number) =>
+	name === "bridge" ? bridgeSpec(deps, ctx, config, port) : gatewaySpec(ctx, config, port);
 
 export async function startCommand(deps: LaunchdDeps, ctx: LaunchdContext, platform: string = process.platform): Promise<number> {
 	const config = prepare(deps, ctx);
@@ -519,9 +578,12 @@ export async function startCommand(deps: LaunchdDeps, ctx: LaunchdContext, platf
 	reportSchema(deps, guard);
 	deps.mkdir(ctx.paths.logs);
 	deps.mkdir(join(ctx.userHome, "Library", "LaunchAgents"));
-	for (const name of servicesToStart(guard)) {
-		const spec = runSpec(deps, ctx, name, config);
-		const { code, stderr, kicked } = await applyAgent(deps, ctx, spec, false);
+	const names = servicesToStart(guard);
+	const plan = bridgePlan(deps, ctx, config, names.includes("bridge"));
+	followBridgePort(deps, ctx, plan);
+	for (const name of names) {
+		const spec = runSpec(deps, ctx, name, config, plan.port);
+		const { code, stderr, kicked } = await applyAgent(deps, ctx, spec, plan.moves && name === "gateway");
 		if (code !== 0) {
 			deps.err(`${spec.label} ${kicked ? "시작" : "등록"} 실패: ${stderr.trim()}\n`);
 			return 1;
@@ -617,21 +679,24 @@ export async function restartCommand(deps: LaunchdDeps, ctx: LaunchdContext, tar
 	}
 	const config = prepare(deps, ctx);
 	if (typeof config === "number") return config;
-	const names: readonly (typeof RUN_SERVICES)[number][] = target === "gateway" || target === "bridge" ? [target] : RUN_SERVICES;
+	const asked: readonly (typeof RUN_SERVICES)[number][] = target === "gateway" || target === "bridge" ? [target] : RUN_SERVICES;
 	if (isWindows(platform)) {
-		const code = await (await windowsCommands()).restartServices(deps, ctx, names, config);
+		const code = await (await windowsCommands()).restartServices(deps, ctx, asked, config);
 		return code === 0 ? await finishReady(deps, ctx, platform) : code;
 	}
+	const plan = bridgePlan(deps, ctx, config, asked.includes("bridge"));
+	const names = plan.moves ? RUN_SERVICES : asked;
 	const refused = foreignAgents(deps, ctx, names);
 	if (refused.length > 0) return refuse(deps, refused);
-	const specs = names.map((name) => runSpec(deps, ctx, name, config));
-	const missing = specs.map((spec) => spec.label).find((label) => deps.readAgent(plistPath(ctx.userHome, label)).kind === "missing");
+	const missing = names.map((name) => serviceLabels(deps, ctx, name)[0]!).find((label) => deps.readAgent(plistPath(ctx.userHome, label)).kind === "missing");
 	if (missing !== undefined) {
 		deps.err(`${missing} 가 등록되어 있지 않습니다. 먼저 \`zigmini start\`를 하세요.\n`);
 		return 1;
 	}
 	if (heldElsewhere(deps, ctx, names)) return 1;
-	for (const spec of specs) {
+	followBridgePort(deps, ctx, plan);
+	for (const name of names) {
+		const spec = runSpec(deps, ctx, name, config, plan.port);
 		const { code, stderr } = await applyAgent(deps, ctx, spec, true);
 		if (code !== 0) {
 			deps.err(`${spec.label} 재시작 실패: ${stderr.trim()}\n`);
@@ -639,7 +704,7 @@ export async function restartCommand(deps: LaunchdDeps, ctx: LaunchdContext, tar
 		}
 		deps.out(`재시작함: ${spec.label}\n`);
 	}
-	if (target === "gateway") syncBridgePlist(deps, ctx, config);
+	if (target === "gateway") syncBridgePlist(deps, ctx, config, plan.port);
 	return await finishReady(deps, ctx);
 }
 
@@ -747,8 +812,8 @@ const APP_PORT_ENTRY = /\t\t<key>ZGW_LAN_(?:PORT|HOST)<\/key>\n\t\t<string>[^<]*
  * new port at the bridge's next load. So a bridge plist that differs only in the app-port entries is written without a reload; any
  * other difference (a new package, a changed key) stays for `zigmini start` to reload. A missing plist is left for start too.
  */
-function syncBridgePlist(deps: LaunchdDeps, ctx: LaunchdContext, config: Readonly<Record<string, string>>): void {
-	const spec = bridgeSpec(deps, ctx, config);
+function syncBridgePlist(deps: LaunchdDeps, ctx: LaunchdContext, config: Readonly<Record<string, string>>, port: number): void {
+	const spec = bridgeSpec(deps, ctx, config, port);
 	const path = plistPath(ctx.userHome, spec.label);
 	const current = deps.readText(path);
 	if (current === null) return;
@@ -772,10 +837,11 @@ export async function restartGatewayJob(deps: LaunchdDeps, ctx: LaunchdContext, 
 	const refused = foreignAgents(deps, ctx, ["gateway"]);
 	if (refused.length > 0) return refuse(deps, refused);
 	if (heldElsewhere(deps, ctx, ["gateway"])) return 1;
-	const spec = agentSpec(ctx, "gateway", config);
+	const { port } = bridgePlan(deps, ctx, config, false);
+	const spec = gatewaySpec(ctx, config, port);
 	const path = plistPath(ctx.userHome, spec.label);
 	deps.writeText(path, plistXml(spec));
-	syncBridgePlist(deps, ctx, config);
+	syncBridgePlist(deps, ctx, config, port);
 	if (agentState(deps, ctx, spec.label).loaded) deps.launchctl(["bootout", `gui/${ctx.uid}/${spec.label}`]);
 	const booted = await bootstrap(deps, ctx, path);
 	if (booted.code !== 0) {

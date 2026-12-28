@@ -225,7 +225,9 @@ export async function scenario(options: ScenarioOptions, run: (s: Scenario) => P
 				return answer;
 			},
 			healthCheck: (record) => generationHealth({ ...record, port: ports[record.slot] }, h.token, h.sessionDir, h.workDir),
+			nextPort: (old) => ports[otherSlot(old.slot)],
 			restartGateway: async () => { await stopGateway(); await startGateway(); return null; },
+			undoGateway: async () => {},
 			gatewayReady: async () => ((await (await fetch(`${base}/api/health`)).json()) as { omo?: string }).omo === "ready",
 			reload,
 			moveMain: async () => {

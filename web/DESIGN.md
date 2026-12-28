@@ -373,3 +373,23 @@ Verification: test/unit/enroll-web.test.ts, app-download-web.test.ts and enroll-
 watchers in test/mutation/enroll-web.test.ts, app-download-web.test.ts and enroll-web-page.test.ts). Looked at with
 test/fixtures/enroll-web-server.ts at 1280 and 390 wide, English and Korean, on the chat page and in `/setup`; the page has one
 palette.
+
+## 16. Copy buttons of code blocks and quotes (work 08397c67)
+Every code block and every quote of a chat message, the user's and zigmini's, has a 복사 / Copy button (`web/blockcopy.js`). It is
+the 참조 button's shape: 11px muted text in the 1px #4e5058 4px-radius outline, 24px high. It is always visible, because a touch
+screen has no hover, and it never lies on text: beside a code block it has a column of its own, so the code scrolls sideways next
+to it, and in a quote it floats at the top right with the text running around it.
+At 640px and below the code keeps the whole width of its block: the button, 20px high, moves into a low row above it. A quote
+keeps the floating button, because only its first line gets shorter and a row would make every quote longer. There the button
+takes a press on 44x44px around it (a transparent `::after`), so it stays small to the eye and takes no room from the text.
+It copies the source, not the drawn text. Code comes without its fence and language. A quote comes without its `>`, so its
+numbers, lists, tables, blank lines and Markdown marks stay, ready to be passed on. A code block in a quote has its own button
+and also stays, with its fence, in the quote's text. A quote in a quote has no button: the outer one holds it with its own `>`,
+which tells whose words they are. Drawn diagrams, inline code and empty blocks have none.
+While an answer is written (`.msg-text.streaming`) the button keeps its place and stays hidden until the answer ends. Each part of
+the text draws the message again, so a button shown earlier would flicker and lose a press or the focus.
+The notice is the one of the drag copy (`autocopy.*`, one toast for both), and the copy path is `copyText` of web/app.js, which
+also works on a plain-http address. The button's word is no part of a text selection. Its accessible name says what it copies
+(코드 복사 / Copy code, 인용 복사 / Copy quote).
+Only chat messages have the buttons. The question cards have none, since an answer option is a button itself and cannot hold
+another one, and the manual has none. No new tokens and no motion.

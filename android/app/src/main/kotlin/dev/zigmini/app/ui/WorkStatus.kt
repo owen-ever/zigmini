@@ -1,7 +1,5 @@
 package dev.zigmini.app.ui
 
-import android.content.ClipData
-import android.widget.Toast
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloat
@@ -9,7 +7,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.background
@@ -55,11 +52,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.platform.ClipEntry
-import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -692,25 +685,10 @@ private fun Chip(node: NodeGeo, chipW: Float, packet: Float?, now: Long, onClick
 /** Improvement 76: copies the full gateway work id (the id main's work tools use); the bubble stays open. */
 @Composable
 private fun CopyIdButton(id: String) {
-    val clipboard = LocalClipboard.current
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val lang = LocalUiLanguage.current
-    Text(
-        tr(WorkStatusUiStrings, "ws.copyId"),
-        color = Zig.text,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.SemiBold,
-        lineHeight = 16.sp,
-        // Kept one title line high: a 48dp target made the bubble cover the card below it on narrow screens.
-        modifier = Modifier.clip(RoundedCornerShape(6.dp)).border(1.dp, Zig.neutral, RoundedCornerShape(6.dp))
-            .clickable(role = Role.Button, onClickLabel = tr(WorkStatusUiStrings, "ws.copyWorkId")) {
-                scope.launch {
-                    clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(I18n.t(WorkStatusUiStrings, "ws.workId", lang), id)))
-                    if (showsAppCopyNotice()) Toast.makeText(context, workIdCopied(lang), Toast.LENGTH_SHORT).show()
-                }
-            }
-            .padding(horizontal = 10.dp, vertical = 2.dp).testTag("work-status-copy-id"),
+    // Kept one title line high: a 48dp target made the bubble cover the card below it on narrow screens.
+    CopyButton(
+        tr(WorkStatusUiStrings, "ws.copyId"), tr(WorkStatusUiStrings, "ws.copyWorkId"), tr(WorkStatusUiStrings, "ws.workId"), id,
+        workIdCopied(LocalUiLanguage.current), Modifier.testTag("work-status-copy-id"),
     )
 }
 

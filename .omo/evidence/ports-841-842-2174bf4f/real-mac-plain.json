@@ -1,0 +1,25 @@
+{
+  "improvement": 393,
+  "id": "20261228082420",
+  "startedAt": "2026-12-28T08:24:20.883Z",
+  "candidate": {
+    "version": "3.3.1-beta.842",
+    "file": "after.tgz",
+    "sha256": "a38351321ff88ffef9e23b3ee07dde1e0c2de0bec73e0c8b1d98f2792394cdcb",
+    "size": 8873813
+  },
+  "baseline": {
+    "version": "3.3.0-beta",
+    "latest": "3.3.0-beta",
+    "skipped": []
+  },
+  "scenarios": {
+    "update": {
+      "ok": true,
+      "result": "real-mac-plain-update.json"
+    }
+  },
+  "finishedAt": "2026-12-28T08:24:59.944Z",
+  "ok": true,
+  "problems": []
+}

@@ -1,0 +1,304 @@
+# bun run test:mutation, 2026-12-28 17:52 to 17:56 KST, new random seeds, before the second correction of codeReader
+MUTATION_SELECT base=5769874054429a5a7dd1a58997c645c886566e7c changed=25 files=518 selected=14 outside=5 unwatched=499 unknown=0 pathOnly=8
+MUTATION_ANCHORS checked=4852 missing=0 asked=69 unread=0
+test/mutation/git-guard-commands.test.ts:
+MUTATION_SEED seed=1492373777 sample=16 candidates=170 excluded=0
+  killed src/security/git-guard.ts:925 logical-flip
+  killed src/security/git-guard.ts:798 equality-flip
+  killed src/security/git-guard.ts:950 boolean-flip
+  killed src/security/git-guard.ts:901 equality-flip
+  killed src/security/git-guard.ts:917 equality-flip
+  killed src/security/git-guard.ts:701 logical-flip
+  killed src/security/git-guard.ts:941 logical-flip
+  killed src/security/git-guard.ts:649 logical-flip
+  killed src/security/git-guard.ts:869 logical-flip
+  killed src/security/git-guard.ts:849 equality-flip
+  killed src/security/git-guard.ts:702 equality-flip
+  killed src/security/git-guard.ts:774 equality-flip
+  killed src/security/git-guard.ts:675 boolean-flip
+  killed src/security/git-guard.ts:843 equality-flip
+  killed src/security/git-guard.ts:702 logical-flip
+  killed src/security/git-guard.ts:901 logical-flip
+MUTATION_RESULT seed=1492373777 killed=16/16 ms=4288
+test/mutation/git-guard.test.ts:
+MUTATION_SEED seed=38313994 sample=10 candidates=281 excluded=3
+  killed src/security/git-guard.ts:79 logical-flip
+  killed src/security/git-guard.ts:1114 negation-removal
+  killed src/security/git-guard.ts:1182 logical-flip
+  killed src/cli/scan.ts:82 equality-flip
+  killed src/security/git-guard.ts:1059 negation-removal
+  killed src/security/git-guard.ts:1115 statement-deletion
+  killed src/security/git-guard.ts:1122 logical-flip
+  killed src/security/git-guard.ts:325 logical-flip
+  killed src/security/git-guard.ts:292 logical-flip
+MUTATION_RESULT seed=38313994 killed=10/10 ms=2748
+test/mutation/host-in-code.test.ts:
+MUTATION_SEED seed=123061226 sample=16 candidates=99 excluded=0
+  killed src/security/code-pieces.ts:124 statement-deletion
+  killed src/security/code-pieces.ts:32 equality-flip
+  killed src/security/code-pieces.ts:44 logical-flip
+  killed src/security/code-pieces.ts:140 statement-deletion
+  killed src/security/code-pieces.ts:85 equality-flip
+  killed src/security/code-pieces.ts:83 negation-removal
+  killed src/security/repo-scan.ts:402 boolean-flip
+  killed src/security/code-pieces.ts:85 equality-flip
+  killed src/security/code-pieces.ts:85 logical-flip
+  killed src/security/repo-scan.ts:191 logical-flip
+  killed src/security/code-pieces.ts:65 equality-flip
+  killed src/security/code-pieces.ts:87 logical-flip
+  killed src/security/code-pieces.ts:99 statement-deletion
+  killed src/security/code-pieces.ts:30 boolean-flip
+  killed src/security/code-pieces.ts:127 logical-flip
+  killed src/security/code-pieces.ts:64 logical-flip
+MUTATION_RESULT seed=123061226 killed=16/16 ms=2238
+test/mutation/mutation-runner.test.ts:
+MUTATION_SEED seed=1934774485 sample=4 candidates=13 excluded=4
+  killed test/fixtures/mutation.ts:341 statement-deletion
+  killed test/fixtures/mutation.ts:384 equality-flip
+  killed test/fixtures/mutation.ts:384 statement-deletion
+  killed test/fixtures/mutation.ts:367 boolean-flip
+MUTATION_RESULT seed=1934774485 killed=4/4 ms=12382
+MUTATION_SEED seed=509355629 sample=2 candidates=7 excluded=4
+  killed test/fixtures/mutation.ts:459 statement-deletion
+  killed test/fixtures/mutation.ts:452 boolean-flip
+MUTATION_RESULT seed=509355629 killed=2/2 ms=6491
+MUTATION_SEED seed=29397722 sample=4 candidates=5 excluded=4
+  killed test/fixtures/mutation.ts:330 statement-deletion
+  killed test/fixtures/mutation.ts:329 statement-deletion
+  killed test/fixtures/mutation.ts:329 equality-flip
+  killed test/fixtures/mutation.ts:321 statement-deletion
+MUTATION_RESULT seed=29397722 killed=4/4 ms=20040
+MUTATION_SEED seed=694296707 sample=4 candidates=7 excluded=4
+  killed test/fixtures/mutation.ts:288 number-shift
+  killed test/fixtures/mutation.ts:289 statement-deletion
+  killed test/fixtures/mutation.ts:288 statement-deletion
+  killed test/fixtures/mutation.ts:472 number-shift
+MUTATION_RESULT seed=694296707 killed=4/4 ms=7106
+MUTATION_SEED seed=1521510043 sample=2 candidates=4 excluded=4
+  killed scripts/mutation-run.ts:159 equality-flip
+  killed scripts/mutation-run.ts:151 boolean-flip
+MUTATION_RESULT seed=1521510043 killed=2/2 ms=29849
+MUTATION_SEED seed=1949154419 sample=4 candidates=12 excluded=4
+  killed test/fixtures/mutation.ts:493 negation-removal
+  killed test/fixtures/mutation.ts:496 statement-deletion
+  killed test/fixtures/mutation.ts:486 relational-flip
+  killed test/fixtures/mutation.ts:491 statement-deletion
+MUTATION_RESULT seed=1949154419 killed=4/4 ms=4325
+MUTATION_SEED seed=1407054682 sample=2 candidates=33 excluded=4
+  killed scripts/mutation-run.ts:65 equality-flip
+  killed scripts/mutation-run.ts:176 equality-flip
+MUTATION_RESULT seed=1407054682 killed=2/2 ms=15412
+test/mutation/private-dex.test.ts:
+MUTATION_SEED seed=1286620904 sample=12 candidates=26 excluded=0
+  killed src/security/dex-strings.ts:119 semantic-change
+  killed src/security/dex-strings.ts:185 semantic-change
+  killed src/security/dex-strings.ts:180 semantic-change
+  killed src/security/dex-strings.ts:57 semantic-change
+  killed src/security/dex-strings.ts:37 semantic-change
+  killed src/security/repo-scan.ts:387 semantic-change
+  killed src/security/dex-strings.ts:142 semantic-change
+  killed src/security/dex-strings.ts:144 semantic-change
+  killed src/security/dex-strings.ts:240 semantic-change
+  killed src/security/dex-strings.ts:40 semantic-change
+  killed src/security/dex-strings.ts:223 semantic-change
+  killed src/security/dex-strings.ts:32 semantic-change
+MUTATION_RESULT seed=1286620904 killed=12/12
+test/mutation/private-git-scope.test.ts:
+SCOPE_MUTATION_SEED seed=652616147 candidates=13 sample=13 selectedGuards=8
+  killed src/security/repo-scan.ts:233 drop-last-batch
+  killed src/security/repo-scan.ts:228 keep-batch-bytes
+  killed src/security/repo-scan.ts:565 omit-work-head
+  killed src/security/repo-scan.ts:655 first-batch-only
+  killed src/security/repo-scan.ts:550 unanchored-dev
+  killed src/security/repo-scan.ts:592 subtract-shared-history
+  killed src/security/repo-scan.ts:565 omit-tags
+  killed src/security/repo-scan.ts:550 omit-origin-dev
+  killed src/security/repo-scan.ts:550 any-remote-dev
+  killed src/security/repo-scan.ts:225 budget-exclusive
+  killed src/security/repo-scan.ts:550 omit-local-dev
+  killed src/security/repo-scan.ts:565 omit-head
+  killed src/security/repo-scan.ts:561 retain-every-ref
+SCOPE_MUTATION_RESULT seed=652616147 killed=13/13 survivors=0 ms=7233
+test/mutation/private-image.test.ts:
+MUTATION_SEED seed=1446560594 sample=12 candidates=23 excluded=0
+  killed src/security/image-text.ts:8 semantic-change
+  killed src/security/image-text.ts:29 semantic-change
+  killed src/security/image-text.ts:72 semantic-change
+  killed src/security/repo-scan.ts:394 semantic-change
+  killed src/security/image-text.ts:57 semantic-change
+  killed src/security/image-text.ts:38 semantic-change
+  killed src/security/image-text.ts:31 semantic-change
+  killed src/security/repo-scan.ts:393 semantic-change
+  killed src/security/image-text.ts:109 semantic-change
+  killed src/security/image-text.ts:83 semantic-change
+  killed src/security/image-text.ts:82 semantic-change
+  killed src/security/image-text.ts:72 semantic-change
+MUTATION_RESULT seed=1446560594 killed=12/12
+test/mutation/private-strings.test.ts:
+MUTATION_SEED seed=1195833650 sample=20 candidates=352 excluded=12
+  killed src/security/repo-scan.ts:349 f2-zip-error-entry-leak
+  killed src/security/repo-scan.ts:375 archive-domain-name-cache
+  killed src/security/repo-scan.ts:376 archive-nested-domain-collapse
+  killed src/security/repo-scan.ts:376 archive-per-hit-domain
+  killed src/security/repo-scan.ts:695 f2-empty-baseline-exit-change
+  killed src/security/repo-scan.ts:697 f2-allow-snapshot-removal
+  killed src/security/repo-scan.ts:706 f2-empty-list-acceptance
+  killed src/security/repo-scan.ts:630 f2-archive-identity-removal
+  killed src/security/repo-scan.ts:80 allow-transport-scope
+  killed src/security/repo-scan.ts:80 allow-account-removal
+  killed src/security/repo-scan.ts:84 allow-substring
+  killed src/security/repo-scan.ts:84 allow-hit-value
+  killed src/security/repo-scan.ts:85 archive-domain-bypass
+  killed src/security/repo-scan.ts:87 archive-domain-bypass
+  killed src/security/repo-scan.ts:92 archive-domain-bypass
+  killed src/security/repo-scan.ts:93 allow-any-occurrence
+  killed src/security/repo-scan.ts:151 relational-flip
+  killed src/security/repo-scan.ts:152 allow-masking-offset
+  killed src/security/repo-scan.ts:155 number-shift
+  killed src/security/terms.ts:139 logical-flip
+MUTATION_RESULT seed=1195833650 killed=20/20 ms=36061
+test/mutation/release-pack.test.ts:
+MUTATION_SEED seed=257323344 sample=20 candidates=106 excluded=1
+  killed scripts/release-pack.ts:102 statement-deletion
+  killed scripts/release-pack.ts:214 boolean-flip
+  killed scripts/release-pack.ts:124 statement-deletion
+  killed scripts/release-pack.ts:80 statement-deletion
+  killed scripts/release-pack.ts:95 statement-deletion
+  killed scripts/release-pack.ts:101 return-change
+  killed scripts/release-pack.ts:206 statement-deletion
+  killed scripts/release-pack.ts:108 statement-deletion
+  killed scripts/release-pack.ts:231 statement-deletion
+  killed scripts/release-pack.ts:101 equality-flip
+  killed scripts/release-pack.ts:74 statement-deletion
+  killed scripts/release-pack.ts:112 equality-flip
+  killed scripts/release-pack.ts:217 equality-flip
+  killed scripts/release-pack.ts:94 equality-flip
+  killed scripts/release-pack.ts:188 equality-flip
+  killed scripts/release-pack.ts:101 logical-flip
+  killed scripts/release-pack.ts:85 equality-flip
+  killed scripts/release-pack.ts:159 return-change
+  killed scripts/release-pack.ts:205 equality-flip
+  killed scripts/release-pack.ts:119 logical-flip
+MUTATION_RESULT seed=257323344 killed=20/20 ms=20523
+test/mutation/scan-cache.test.ts:
+SCAN_CACHE_MUTATION_SEED seed=593486172 candidates=18 sample=18
+  killed src/security/repo-scan.ts:676 never-save
+  killed src/security/scan-cache.ts:68 fingerprint-without-context
+  killed src/security/scan-cache.ts:109 keep-temp
+  killed src/security/scan-cache.ts:106 skip-rename
+  killed src/security/repo-scan.ts:614 read-trees
+  killed src/security/scan-cache.ts:27 key-without-name
+  killed src/security/scan-cache.ts:38 no-import-walk
+  killed src/security/scan-cache.ts:90 skip-body-hash
+  killed src/security/repo-scan.ts:578 drop-context
+  killed src/security/scan-cache.ts:86 skip-format
+  killed src/security/scan-cache.ts:90 skip-key-shape
+  killed src/security/scan-cache.ts:68 fingerprint-without-hashes
+  killed src/security/scan-cache.ts:68 fingerprint-without-terms
+  killed src/security/repo-scan.ts:630 record-findings
+  killed src/security/repo-scan.ts:615 ignore-record
+  killed src/security/scan-cache.ts:87 accept-other-fingerprint
+  killed src/security/scan-cache.ts:61 digest-names-only
+  killed src/security/scan-cache.ts:68 fingerprint-without-code
+SCAN_CACHE_MUTATION_RESULT seed=593486172 killed=18/18 survivors=0 ms=11585
+test/mutation/scan-memory.test.ts:
+SCAN_MEMORY_MUTATION_SEED group=binary seed=152252074 candidates=13 sample=13
+  killed src/security/repo-scan.ts:322 listed-in-text-order
+  killed src/security/repo-scan.ts:304 repeat-listed-occurrences
+  killed src/security/repo-scan.ts:315 budget-inclusive
+  killed src/security/repo-scan.ts:312 budget-not-reset
+  killed src/security/repo-scan.ts:310 offset-without-separator
+  killed src/security/repo-scan.ts:277 yield-trailing-run
+  killed src/security/repo-scan.ts:250 min-length-exclusive
+  killed src/security/repo-scan.ts:269 decode-everything-before-yield
+  killed src/security/repo-scan.ts:323 others-before-homes
+  killed src/security/repo-scan.ts:265 decode-without-stream
+  killed src/security/repo-scan.ts:317 budget-separator
+  killed src/security/repo-scan.ts:274 drop-carry
+  killed src/security/repo-scan.ts:349 accept-any-method
+SCAN_MEMORY_MUTATION_RESULT group=binary seed=152252074 killed=13/13 survivors=0 ms=2065
+SCAN_MEMORY_MUTATION_SEED group=pass seed=354553287 candidates=8 sample=8
+  killed src/security/repo-scan.ts:631 share-approval-domain
+  killed src/security/repo-scan.ts:437 tracked-progress-lags
+  killed src/security/repo-scan.ts:620 reused-clean-not-recorded
+  killed src/security/repo-scan.ts:674 report-reused-first
+  killed src/security/repo-scan.ts:679 uncounted-reuse
+  killed src/security/repo-scan.ts:633 git-progress-stalls
+  killed src/security/repo-scan.ts:639 never-reuse
+  killed src/security/repo-scan.ts:435 record-without-path
+SCAN_MEMORY_MUTATION_RESULT group=pass seed=354553287 killed=8/8 survivors=0 ms=4683
+test/mutation/secret-scan.test.ts:
+MUTATION_SEED seed=182516289 sample=20 candidates=138 excluded=3
+  killed scripts/secret-scan.ts:148 negation-removal
+  killed src/security/secret-rules.ts:69 logical-flip
+  killed src/security/secret-rules.ts:69 relational-flip
+  killed src/security/secret-rules.ts:103 statement-deletion
+  killed scripts/secret-scan.ts:110 boolean-flip
+  killed src/security/secret-rules.ts:83 equality-flip
+  killed scripts/secret-scan.ts:154 equality-flip
+  killed src/security/secret-rules.ts:78 logical-flip
+  killed src/security/secret-rules.ts:70 number-shift
+  killed src/security/secret-rules.ts:58 number-shift
+  killed src/security/secret-rules.ts:69 logical-flip
+  killed src/security/secret-rules.ts:25 number-shift
+  killed src/security/secret-rules.ts:76 logical-flip
+  killed scripts/secret-scan.ts:38 number-shift
+  killed src/security/secret-rules.ts:69 relational-flip
+  killed src/security/secret-rules.ts:78 logical-flip
+  killed src/security/secret-rules.ts:78 equality-flip
+  killed src/security/secret-rules.ts:58 relational-flip
+  killed src/security/secret-rules.ts:55 statement-deletion
+MUTATION_RESULT seed=182516289 killed=20/20 ms=2180
+test/mutation/security-baseline.test.ts:
+MUTATION_SEED seed=1526567565 sample=20 candidates=185 excluded=0
+  killed src/security-baseline.ts:35 revision-copy-change
+  killed src/security-baseline.ts:37 f4-machine-term-masks-empty-export
+  killed src/security-baseline.ts:41 equality-flip
+  killed src/security-baseline.ts:28 equality-flip
+  killed src/security-baseline.ts:28 logical-flip
+  killed src/security-baseline.ts:28 statement-deletion
+  killed src/store.ts:2982 default-scopes-change
+  killed src/store.ts:3010 revision-step-change
+  killed src/store.ts:3010 revision-update-removal
+  killed src/store.ts:3011 revision-step-change
+  killed src/store.ts:3021 revision-step-change
+  killed src/store.ts:3021 revision-update-removal
+  killed src/store.ts:3022 revision-step-change
+  killed src/store.ts:3039 revision-step-change
+  killed src/store.ts:3039 revision-update-removal
+  killed src/store.ts:3040 revision-step-change
+  killed src/security/baseline.ts:72 equality-flip
+  killed src/security/baseline.ts:134 equality-flip
+MUTATION_RESULT seed=1526567565 killed=20/20 ms=6779
+test/mutation/security-scan-cli.test.ts:
+MUTATION_SEED seed=1166771942 sample=32 candidates=316 excluded=1
+  killed src/cli/scan.ts:443 equality-flip
+  killed src/cli/scan.ts:445 negation-removal
+  killed src/cli/scan.ts:197 exit-code-change
+  killed src/cli/scan.ts:206 statement-deletion
+  killed src/cli/scan.ts:207 equality-flip
+  killed src/cli/scan.ts:338 repo-allow-bypass
+  killed src/cli/scan.ts:342 repo-allow-bypass
+  killed src/cli/scan.ts:389 redaction-bypass
+  killed src/cli/scan.ts:408 out-overwrite
+  killed src/cli/scan.ts:250 sync-length-change
+  killed src/cli/scan.ts:251 sync-length-change
+  killed src/cli/scan.ts:280 sync-prune-invert
+  killed src/security/baseline.ts:120 equality-flip
+  killed src/security/baseline.ts:121 equality-flip
+  killed src/security/baseline.ts:134 permission-change
+  killed src/security/baseline.ts:150 negation-removal
+  killed src/security/baseline.ts:154 statement-deletion
+  killed src/security/revision-probe.ts:61 logical-flip
+  killed src/security/revision-probe.ts:66 relational-flip
+  killed src/security/revision-probe.ts:118 probe-budget-revert
+  killed src/security/revision-probe.ts:121 relational-flip
+  killed src/security/revision-probe.ts:165 negation-removal
+  killed src/security/revision-probe.ts:96 probe-code-filter-bypass
+  killed src/security/revision-probe.ts:161 equality-flip
+  killed src/cli/scan.ts:85 equality-flip
+  killed src/cli/scan.ts:94 negation-removal
+  killed src/security/revision-probe.ts:64 statement-deletion
+  killed src/cli/scan.ts:89 equality-flip
+MUTATION_RESULT seed=1166771942 killed=32/32 ms=15078
+MUTATION_RUN files=14 passed=14 failed=0 timedOut=0 notRun=0 seconds=218
