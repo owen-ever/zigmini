@@ -11,6 +11,8 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { mediaFile } from "./media.ts";
 import { defaultSessionFile, sessionFileIn, storedSessionFile } from "./session-path.ts";
+import { CLEANUP_MESSAGE, type UpdateCleanup } from "./update/cleanup.ts";
+import { CLEANUP_LOOK, type CleanupLook } from "./update/cleanup-look.ts";
 import { DecisionStoreError, heldGuard, releasedWorkQuestion, instructionDone, type Decision, type DecisionSubmission, type LedgerEntry, type LedgerEntryInput, type LedgerState, type MainInput, type MainInputSource, type Store, type StoredEvent } from "./store.ts";
 import { type TranscriptLog, toRecord } from "./transcript.ts";
 import { MaintenanceError, nativeMaintenanceBlocker } from "./maintenance.ts";
@@ -136,6 +138,8 @@ export interface HubOptions {
 	agentsLocked?: boolean;
 	/** Improvement 700: whose path rules decide what a session file is; this computer's when absent. */
 	platform?: string;
+	/** Work 3733c3bb: the cleanup notice after an update, asked after each turn of main while an item waits. */
+	cleanup?: Pick<UpdateCleanup, "waiting" | "turnEnded">;
 }
 
 /** Anthropic rejects images over 5 MB; bigger attachments reach the agent as a file path only. */
@@ -676,10 +680,10 @@ interface ConvRuntime {
 	/** Bug 718: `performance.now()` when the last summary ended; the wait for an engine answer counts from there. */
 	summaryEndedAt: number;
 	/**
-	 * Bug 718: the work notice whose turn the engine is starting. A message that reaches engine 5.1.79 in that moment is not queued: it waits
-	 * until the whole turn ended, and a later message, queued into the running turn, is read before it.
+	 * Bug 718: the notice (of a work or of an update) whose turn the engine is starting. A message that reaches engine 5.1.79 in that moment
+	 * is not queued: it waits until the whole turn ended, and a later message, queued into the running turn, is read before it.
 	 */
-	wakeStarting: StoredEvent | null;
+	wakeStarting: object | null;
 	/** Bug 718: the prompts written to this session that the engine has not answered. */
 	unanswered: Set<StoredEvent>;
 	/** Bug 718: a queued input was not resumed because an older one is unanswered. */
@@ -2356,6 +2360,8 @@ export class Hub {
 		if (this.lines.has(convId)) return Promise.resolve();
 		if (rt.waking) return rt.waking;
 		if (rt.wake) return Promise.resolve();
+		// Work 3733c3bb: the turn of the cleanup notice is starting; its end asks again.
+		if (rt.wakeStarting) return Promise.resolve();
 		if (!this.store.unreportedWorkUpdates(convId).some((update) => !rt.notified.has(update.id))) return Promise.resolve();
 		const generation = this.generation;
 		const flight = this.injectWorkUpdates(convId, generation).catch((error) => {
@@ -2674,7 +2680,7 @@ export class Hub {
 	}
 
 	/** Bug 718: the turn of this notice runs or will not start, so the engine queues or starts a message at once again. */
-	private endWakeStart(convId: string, notice: StoredEvent | null): void {
+	private endWakeStart(convId: string, notice: object | null): void {
 		const rt = this.rt(convId);
 		if (notice === null || rt.wakeStarting !== notice) return; // A notice is released before its session is replaced, and ends here too.
 		rt.wakeStarting = null;
@@ -3548,6 +3554,47 @@ export class Hub {
 		});
 		if (this.store.getSessionMeta(convId).handoff === memo) this.store.setHandoff(convId, null);
 		this.emit(convId, "notice", { kind: "session-force-continued", level: "info", message: say(HUB_TEXT.forceContinued) });
+	}
+
+	/** Work 3733c3bb: the cleanup notice waits for a turn of main. The ledger is read first: it tells whether the turn has a finished answer. */
+	private async mainTurnEnded(owner: boolean, sessionId: string): Promise<void> {
+		const cleanup = this.options.cleanup;
+		if (!cleanup?.waiting()) return;
+		const ledger = await this.currentLedger("main", sessionId, this.generation);
+		if (!ledger) return;
+		const last = this.store.ledgerPath(ledger.sessionPath, ledger.leafId, (entry) => entry.type === "message");
+		await cleanup.turnEnded(owner && turnFinished(last?.entries ?? []));
+	}
+
+	/** What main's open session says about its extension and its memories; null while no session can answer. */
+	async cleanupLook(): Promise<CleanupLook | null> {
+		const sessionId = this.rt("main").sessionId;
+		if (this.omoStatus !== "ready" || sessionId === null) return null;
+		try {
+			return await this.requireOmo().command<CleanupLook>("extension_request", { sessionId, name: CLEANUP_LOOK });
+		} catch (error) {
+			console.error(`update cleanup look: ${errorMessage(error)}`);
+			return null;
+		}
+	}
+
+	/** Starts a turn of main with the hidden cleanup notice; false when main is busy. `sending` runs right before the notice leaves. */
+	async sendCleanup(notificationId: string, content: string, sending: () => void): Promise<boolean> {
+		const rt = this.rt("main");
+		if (this.omoStatus !== "ready" || this.maintenanceId || rt.sessionId === null || rt.rotating || this.takeovers.has("main") ||
+			this.closeUncertain("main") || this.rotationHeldFor("main", true)) return false;
+		sending();
+		const notice = { notificationId };
+		rt.wakeStarting = notice;
+		try {
+			await this.requireOmo().command("send_custom_message", {
+				sessionId: rt.sessionId, customType: CLEANUP_MESSAGE, display: false, triggerTurn: true, deliverAs: "followUp",
+				details: { notification_id: notificationId }, content,
+			});
+		} finally {
+			this.endWakeStart("main", notice);
+		}
+		return true;
 	}
 
 	private rotationEligible(conv: ConversationInfo): boolean {
@@ -4563,6 +4610,7 @@ export class Hub {
 				const turnEndSeq = this.store.newestSeq();
 				const settledTurn = this.store.mainTurn(conv);
 				const source = settledTurn?.source;
+				const ownerTurn = this.store.mainConsumedSource(conv)?.origin === "user";
 				// Todo 23 F9: this settle ends only the sessions of inputs it consumed; an input bound meanwhile (its prompt queued behind this run,
 				// even when it joined this turn) is not consumed yet and keeps its session for its own run.
 				const consumedInputs = () => new Set((this.store.mainTurn(conv)?.inputs ?? []).filter(input => this.store.mainInputConsumed(input))
@@ -4594,6 +4642,8 @@ export class Hub {
 					else this.settling.delete(conv);
 					void this.dispatchCollaboration(conv);
 					void this.driveTakeover(conv);
+					if (conv === "main") void this.mainTurnEnded(ownerTurn, sessionId)
+						.catch((error) => console.error(`update cleanup: ${errorMessage(error)}`));
 				});
 				return conv === "main" && this.modelPending
 					? Promise.all([settled, this.refreshPendingModel()]).then(() => undefined)
