@@ -1,0 +1,70 @@
+{
+  "seed": 607191007,
+  "candidates": [
+    "host/omo-check/source/senpi/monitor-own-stop.patch#equality-flip#0#+\t\tconst isOwnStop = (event: MonitorEvent | undefined) => event?.type === \"summary\" && event.ownStop === true;",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#equality-flip#1#+\t\tconst isOwnStop = (event: MonitorEvent | undefined) => event?.type === \"summary\" && event.ownStop === true;",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#logical-flip#0#+\t\tconst isOwnStop = (event: MonitorEvent | undefined) => event?.type === \"summary\" && event.ownStop === true;",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#boolean-flip#0#+\t\tconst isOwnStop = (event: MonitorEvent | undefined) => event?.type === \"summary\" && event.ownStop === true;",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#logical-flip#0#+\t\t\t[...injectedIds].every((id) => isOwnStop(last.get(id))) &&",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#one-is-enough#0#+\t\t\t[...injectedIds].every((id) => isOwnStop(last.get(id))) &&",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#equality-flip#0#+\t\t\tselected.every((event) => event.type === \"line\" || isOwnStop(event));",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#logical-flip#0#+\t\t\tselected.every((event) => event.type === \"line\" || isOwnStop(event));",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#one-is-enough#0#+\t\t\tselected.every((event) => event.type === \"line\" || isOwnStop(event));",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#boolean-flip#0#+\t\tdelivery.send(content, reachesBudget ? { forceWake: true, details } : { nextTurn: ownStop, details });",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#next-turn-dropped#0#+\t\tdelivery.send(content, reachesBudget ? { forceWake: true, details } : { nextTurn: ownStop, details });",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#files-not-marked#0#+\t\tfor (const record of [...this.#commands.values(), ...this.#files.values(), ...(this.#rpc?.values() ?? [])])",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#rpc-not-marked#0#+\t\tfor (const record of [...this.#commands.values(), ...this.#files.values(), ...(this.#rpc?.values() ?? [])])",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#equality-flip#0#+\t\t\tif (ids === undefined || ids.includes(record.id)) record.ownStop = true;",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#logical-flip#0#+\t\t\tif (ids === undefined || ids.includes(record.id)) record.ownStop = true;",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#boolean-flip#0#+\t\t\tif (ids === undefined || ids.includes(record.id)) record.ownStop = true;",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#all-marked#0#+\t\t\tif (ids === undefined || ids.includes(record.id)) record.ownStop = true;",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#equality-flip#0#+\t\t\trecord.ownStop === true && event.type === \"summary\" && /^watcher killed(?! at deadline)/.test(event.summary);",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#equality-flip#1#+\t\t\trecord.ownStop === true && event.type === \"summary\" && /^watcher killed(?! at deadline)/.test(event.summary);",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#logical-flip#0#+\t\t\trecord.ownStop === true && event.type === \"summary\" && /^watcher killed(?! at deadline)/.test(event.summary);",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#logical-flip#1#+\t\t\trecord.ownStop === true && event.type === \"summary\" && /^watcher killed(?! at deadline)/.test(event.summary);",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#boolean-flip#0#+\t\t\trecord.ownStop === true && event.type === \"summary\" && /^watcher killed(?! at deadline)/.test(event.summary);",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#deadline-as-kill#0#+\t\t\trecord.ownStop === true && event.type === \"summary\" && /^watcher killed(?! at deadline)/.test(event.summary);",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#mark-dropped#0#+\tctx.monitorRegistry?.markOwnStop(ids);",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#mark-dropped#0#+\t\t\t\tctx.monitorRegistry?.markOwnStop();",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#mark-dropped#0#+\t\t\tctx.monitorRegistry?.markOwnStop([sessionId]);"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/source/senpi/monitor-own-stop.patch#boolean-flip#0#+\t\tconst isOwnStop = (event: MonitorEvent | undefined) => event?.type === \"summary\" && event.ownStop === true;",
+      "file": "host/omo-check/source/senpi/monitor-own-stop.patch",
+      "line": 12,
+      "operator": "boolean-flip",
+      "killedBy": "the summary of a command monitor that kill_bash ended goes with the next turn, with the lines not delivered yet: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1085
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-own-stop.patch#next-turn-dropped#0#+\t\tdelivery.send(content, reachesBudget ? { forceWake: true, details } : { nextTurn: ownStop, details });",
+      "file": "host/omo-check/source/senpi/monitor-own-stop.patch",
+      "line": 24,
+      "operator": "next-turn-dropped",
+      "killedBy": "the summary of a command monitor that kill_bash ended goes with the next turn, with the lines not delivered yet: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1069
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-own-stop.patch#logical-flip#0#+\t\tconst isOwnStop = (event: MonitorEvent | undefined) => event?.type === \"summary\" && event.ownStop === true;",
+      "file": "host/omo-check/source/senpi/monitor-own-stop.patch",
+      "line": 12,
+      "operator": "logical-flip",
+      "killedBy": "a monitor that ends by itself or by its deadline wakes the session, also together with a stopped one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1259
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-own-stop.patch#logical-flip#0#+\t\t\tselected.every((event) => event.type === \"line\" || isOwnStop(event));",
+      "file": "host/omo-check/source/senpi/monitor-own-stop.patch",
+      "line": 15,
+      "operator": "logical-flip",
+      "killedBy": "the summary of a command monitor that kill_bash ended goes with the next turn, with the lines not delivered yet: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1128
+    }
+  ],
+  "survivors": []
+}

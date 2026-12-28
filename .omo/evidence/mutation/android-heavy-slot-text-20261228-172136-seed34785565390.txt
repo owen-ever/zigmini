@@ -1,0 +1,37 @@
+seed=34785565390 mutants=132 excluded=24 chosen=12
+excluded heavyEstimateText@ICONST_2#0:2to3: listOfNotNull gets an array with one more place, which stays null and is filtered out
+excluded heavyEstimateText@ICONST_0#6:0to1: joinToString default mask 62 overrides this limit argument with -1
+excluded heavyEstimateText@ICONST_0#6:0to-1: joinToString default mask 62 overrides this limit argument with -1
+excluded heavyUseLines@ICONST_0#3:0to1: dead store to the inline marker $i$a$-let-WorkStatusKt$heavyUseLines$elapsed$1, never read
+excluded heavyUseLines@ICONST_0#3:0to-1: dead store to the inline marker $i$a$-let-WorkStatusKt$heavyUseLines$elapsed$1, never read
+excluded heavyUseLines@ICONST_1#3:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded heavyUseLines@ICONST_0#5:0to1: dead store to the inline marker $i$a$-ifEmpty-WorkStatusKt$heavyUseLines$elapsed$1$1, never read
+excluded heavyUseLines@ICONST_0#5:0to-1: dead store to the inline marker $i$a$-ifEmpty-WorkStatusKt$heavyUseLines$elapsed$1$1, never read
+excluded heavyUseLines@ICONST_0#6:0to1: dead store to the inline marker $i$a$-let-WorkStatusKt$heavyUseLines$estimate$1, never read
+excluded heavyUseLines@ICONST_0#6:0to-1: dead store to the inline marker $i$a$-let-WorkStatusKt$heavyUseLines$estimate$1, never read
+excluded heavyUseLines@ICONST_0#7:0to1: dead store to the inline marker $i$a$-let-WorkStatusKt$heavyUseLines$estimate$2, never read
+excluded heavyUseLines@ICONST_0#7:0to-1: dead store to the inline marker $i$a$-let-WorkStatusKt$heavyUseLines$estimate$2, never read
+excluded heavyUseLines@ICONST_5#0:5to6: listOfNotNull gets an array with one more place, which stays null and is filtered out
+excluded heavyUseLines@ICONST_0#11:0to1: joinToString default mask 62 overrides this limit argument with -1
+excluded heavyUseLines@ICONST_0#11:0to-1: joinToString default mask 62 overrides this limit argument with -1
+excluded heavyUseLines@BIPUSH#0:62to63: the default joinToString separator is the same comma-space that the slots line passes
+excluded heavyUseLines@ICONST_1#4:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded heavyUseLines@ICONST_0#13:0to1: dead store to the inline marker $i$a$-ifEmpty-WorkStatusKt$heavyUseLines$row$1, never read
+excluded heavyUseLines@ICONST_0#13:0to-1: dead store to the inline marker $i$a$-ifEmpty-WorkStatusKt$heavyUseLines$row$1, never read
+excluded heavyUseLines@ICONST_0#15:0to1: joinToString default mask 62 overrides this limit argument with -1
+excluded heavyUseLines@ICONST_0#15:0to-1: joinToString default mask 62 overrides this limit argument with -1
+excluded heavyCapacityLine@ICONST_2#1:2to3: listOfNotNull gets an array with one more place, which stays null and is filtered out
+excluded heavyCapacityLine@ICONST_0#3:0to1: joinToString default mask 62 overrides this limit argument with -1
+excluded heavyCapacityLine@ICONST_0#3:0to-1: joinToString default mask 62 overrides this limit argument with -1
+heavyEstimateText@ICONST_1#2:1to0 killed: InvocationTargetException
+heavyUseLines@ICONST_2#1:2to3 killed: AssertionError
+heavyCapacityLine@ICONST_0#1:0to-1 killed: InvocationTargetException
+heavyUseLines@ICONST_1#0:1to0 killed: InvocationTargetException
+heavyUseLines@ICONST_2#0:2to3 killed: InvocationTargetException
+heavyCapacityLine@ICONST_0#0:0to1 killed: InvocationTargetException
+heavyEstimateText@ICONST_2#0:2to1 killed: InvocationTargetException
+heavyEstimateText@ICONST_0#0:0to1 killed: InvocationTargetException
+heavyUseLines@ICONST_0#2:0to1 killed: InvocationTargetException
+heavyUseLines@ICONST_3#0:3to4 killed: AssertionError
+heavyUseLines@ICONST_0#10:0to-1 killed: InvocationTargetException
+heavyUseLines@ICONST_4#0:4to5 killed: InvocationTargetException

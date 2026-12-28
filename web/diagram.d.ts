@@ -62,10 +62,10 @@ export type DiagramPart = { readonly html: string } | { readonly diagram: Diagra
 	| { readonly invalid: DiagramError; readonly source: string };
 export function parseDiagram(body: string): Diagram | null;
 export function diagramLevels(diagram: Diagram): readonly (readonly DiagramNode[])[] | null;
-export function diagramParts(text: string, markdown: DiagramMarkdown): readonly DiagramPart[];
+export function diagramParts(text: string, markdown: Pick<DiagramMarkdown, "Marked">): readonly DiagramPart[];
 export function createDiagram(doc: Document, diagram: Diagram, source: string, initialSelection?: DiagramSelectionInput | null):
 	{ readonly element: HTMLElement; readonly selection: DiagramSelectionInput | null; dispose(): void };
 export function createDiagramNotice(doc: Document, error: DiagramError, source: string): { readonly element: HTMLElement; dispose(): void };
 export function renderDiagramMarkdown(
-	el: HTMLElement, text: string, markdown: DiagramMarkdown, purify: { sanitize(html: string): string },
+	el: HTMLElement, text: string, markdown: Pick<DiagramMarkdown, "Marked">, purify: { sanitize(html: string): string },
 ): void;

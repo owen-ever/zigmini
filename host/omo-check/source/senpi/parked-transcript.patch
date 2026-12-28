@@ -1,0 +1,148 @@
+diff --git a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-binding.ts b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-binding.ts
+index 9f4dbba..743a271 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-binding.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-binding.ts
+@@ -41,11 +41,11 @@ export type BindingEntryState = {
+ };
+ 
+ /**
+- * The record is derived from the registry entry plus the hashes the branch
+- * actually carries, never from the process binding map: that map holds the
+- * previous turn's state while `message_end` runs (and only a prefix digest right
+- * after a restart), so reading it would anchor this turn's marker to a stale or
+- * absent sent-stream.
++ * The record is derived from the registry entry plus the hashes of this turn's
++ * request (`requestHashes`), never from the process binding map: that map may hold
++ * the previous turn's state while `message_end` runs (and only a prefix digest
++ * right after a restart), so reading it would anchor this turn's marker to a stale
++ * or absent sent-stream.
+  */
+ export function storedBindingFromEntry(
+ 	entry: BindingEntryState,
+diff --git a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-reattach.ts b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-reattach.ts
+index 5df0270..129674b 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-reattach.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-reattach.ts
+@@ -76,6 +76,20 @@ export function forgetBinding(senpiSessionId: string): void {
+ 	bindings.delete(senpiSessionId);
+ }
+ 
++/**
++ * zigmini parked-transcript: the hashes of the messages each session's latest request holds. The session file cannot give
++ * them again: the context hooks and the transport add messages it lacks, such as a second note on the reply language.
++ */
++const requests = new Map<string, readonly string[]>();
++
++export function rememberRequest(senpiSessionId: string, hashes: readonly string[]): void {
++	requests.set(senpiSessionId, hashes);
++}
++
++export function requestHashes(senpiSessionId: string): readonly string[] | undefined {
++	return requests.get(senpiSessionId);
++}
++
+ /** Live entries of sessions that really ended: an attempt still settling on one must not record it again. */
+ const endedEntries = new WeakSet<AnthropicSubscriptionSessionEntry>();
+ 
+@@ -91,6 +105,7 @@ export function forgetEndedSession(senpiSessionId: string): void {
+ 	const entry = getSession(senpiSessionId);
+ 	if (entry) endedEntries.add(entry);
+ 	forgetBinding(senpiSessionId);
++	requests.delete(senpiSessionId);
+ 	bindingInvalidations.delete(senpiSessionId);
+ }
+ 
+@@ -158,6 +173,15 @@ export function keepBindingThenClose(senpiSessionId: string, reason: string): vo
+ 	closeSession(senpiSessionId, reason);
+ }
+ 
++/**
++ * zigmini parked-transcript: Claude Code writes the denial of each tool call as a user row of tool results. It belongs to
++ * the answer before it. This lane sends a tool's real result as text, so such a row is never one of its messages.
++ */
++function closesToolCalls(message: SessionMessage): boolean {
++	const content = (message.message as { content?: unknown } | undefined)?.content;
++	return Array.isArray(content) && content.length > 0 && content.every((block) => block.type === "tool_result");
++}
++
+ export async function verifyRestoredTranscript(
+ 	binding: ContinuityBinding,
+ 	cwd: string,
+@@ -194,12 +218,17 @@ export async function verifyRestoredTranscript(
+ 	// (senpi#1973). Only the count is logged, never the content.
+ 	const orphanUserMessages = messages
+ 		.slice(anchorIndex + 1)
+-		.filter((message) => message.type === "user" && message.parent_tool_use_id === null).length;
++		.filter(
++			(message) => message.type === "user" && message.parent_tool_use_id === null && !closesToolCalls(message),
++		).length;
+ 	if (orphanUserMessages > 0) {
+ 		logContinuityEvent("claude_sdk_oauth_restored_transcript_orphan_tail", { orphanUserMessages });
+ 		return false;
+ 	}
+-	return true;
++	// zigmini parked-transcript: an answer behind the last one the session has is not in its history either.
++	return !messages
++		.slice(anchorIndex + 1)
++		.some((message) => message.type === "assistant" && message.parent_tool_use_id === null);
+ }
+ 
+ async function awaitInitialization(entry: AnthropicSubscriptionSessionEntry, signal?: AbortSignal): Promise<void> {
+diff --git a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-registry-wiring.ts b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-registry-wiring.ts
+index fff003f..e952856 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-registry-wiring.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-registry-wiring.ts
+@@ -1,6 +1,5 @@
+ import { RESPONSE_INTERRUPTED_DIAGNOSTIC } from "@earendil-works/pi-agent-core";
+ import type { AssistantMessage } from "@earendil-works/pi-ai";
+-import { convertToLlm } from "../../../messages.ts";
+ import type { ExtensionAPI, ExtensionContext } from "../../types.ts";
+ import { ANTHROPIC_SUBSCRIPTION_PROVIDER_ID } from "./account-management.ts";
+ import { restoreColdSeedCalibration } from "./cold-seed-budget.ts";
+@@ -30,6 +29,7 @@ import {
+ 	rememberBinding,
+ 	rememberBindingInvalidation,
+ 	rememberResidentBinding,
++	requestHashes,
+ } from "./session-reattach.ts";
+ import {
+ 	closeSession,
+@@ -39,7 +39,6 @@ import {
+ 	releaseSessionWhenIdle,
+ 	switchSessionModel,
+ } from "./session-registry.ts";
+-import { sentMessageHashes, sentMessages } from "./session-sync.ts";
+ 
+ const commitBoundary = new AssistantCommitBoundary();
+ 
+@@ -179,8 +178,8 @@ export function registerSessionRegistry(
+ 		if (outcome !== "clean") return;
+ 		const sessionFile = ctx.sessionManager.getSessionFile?.();
+ 		if (!sessionFile || !pi.appendEntry) return;
+-		const context = await ctx.sessionManager.buildSessionContext();
+-		const hashes = sentMessageHashes(sentMessages({ ...context, messages: convertToLlm(context.messages) }));
++		const hashes = requestHashes(sessionId);
++		if (!hashes) return;
+ 		const committedAssistantHash = assistantContentHash(event.message);
+ 		const recordFor = (markerEntryId: string) => {
+ 			const anchor = {
+diff --git a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-turn-attempt.ts b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-turn-attempt.ts
+index 557fefb..93dd8be 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-turn-attempt.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-turn-attempt.ts
+@@ -11,6 +11,7 @@ import {
+ 	isEndedEntry,
+ 	keepBindingThenClose,
+ 	rememberBinding,
++	rememberRequest,
+ } from "./session-reattach.ts";
+ import {
+ 	type AnthropicSubscriptionSessionEntry,
+@@ -226,6 +227,7 @@ export function createSessionTurnAttempt(
+ 							if (signal.aborted) resolve();
+ 							else signal.addEventListener("abort", () => resolve(), { once: true });
+ 						});
++			rememberRequest(entry.senpiSessionId, hashes);
+ 			const completion = submitSessionTurn(sessionRegistry, entry, {
+ 				message,
+ 				signal,

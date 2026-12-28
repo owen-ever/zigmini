@@ -22,5 +22,5 @@ export type SendModePage = {
 	readonly lens: Element | null;
 	readonly mac: boolean;
 };
-export function mountSendModes(group: HTMLElement, page: SendModePage): { render(): void; dismiss(): void; tag(mode: SendMode): HTMLElement };
+export function mountSendModes(group: HTMLElement, page: SendModePage, random?: () => number): { render(): void; dismiss(): void; tag(mode: SendMode): HTMLElement };
 export function riseFrom(row: Element, top: number): void;

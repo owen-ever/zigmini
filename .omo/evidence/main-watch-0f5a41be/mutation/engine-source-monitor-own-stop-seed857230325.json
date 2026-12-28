@@ -1,0 +1,70 @@
+{
+  "seed": 857230325,
+  "candidates": [
+    "host/omo-check/source/senpi/monitor-own-stop.patch#equality-flip#0#+\t\tconst isOwnStop = (event: MonitorEvent | undefined) => event?.type === \"summary\" && event.ownStop === true;",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#equality-flip#1#+\t\tconst isOwnStop = (event: MonitorEvent | undefined) => event?.type === \"summary\" && event.ownStop === true;",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#logical-flip#0#+\t\tconst isOwnStop = (event: MonitorEvent | undefined) => event?.type === \"summary\" && event.ownStop === true;",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#boolean-flip#0#+\t\tconst isOwnStop = (event: MonitorEvent | undefined) => event?.type === \"summary\" && event.ownStop === true;",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#logical-flip#0#+\t\t\t[...injectedIds].every((id) => isOwnStop(last.get(id))) &&",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#one-is-enough#0#+\t\t\t[...injectedIds].every((id) => isOwnStop(last.get(id))) &&",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#equality-flip#0#+\t\t\tselected.every((event) => event.type === \"line\" || isOwnStop(event));",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#logical-flip#0#+\t\t\tselected.every((event) => event.type === \"line\" || isOwnStop(event));",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#one-is-enough#0#+\t\t\tselected.every((event) => event.type === \"line\" || isOwnStop(event));",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#boolean-flip#0#+\t\tdelivery.send(content, reachesBudget ? { forceWake: true, details } : { nextTurn: ownStop, details });",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#next-turn-dropped#0#+\t\tdelivery.send(content, reachesBudget ? { forceWake: true, details } : { nextTurn: ownStop, details });",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#files-not-marked#0#+\t\tfor (const record of [...this.#commands.values(), ...this.#files.values(), ...(this.#rpc?.values() ?? [])])",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#rpc-not-marked#0#+\t\tfor (const record of [...this.#commands.values(), ...this.#files.values(), ...(this.#rpc?.values() ?? [])])",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#equality-flip#0#+\t\t\tif (ids === undefined || ids.includes(record.id)) record.ownStop = true;",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#logical-flip#0#+\t\t\tif (ids === undefined || ids.includes(record.id)) record.ownStop = true;",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#boolean-flip#0#+\t\t\tif (ids === undefined || ids.includes(record.id)) record.ownStop = true;",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#all-marked#0#+\t\t\tif (ids === undefined || ids.includes(record.id)) record.ownStop = true;",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#equality-flip#0#+\t\t\trecord.ownStop === true && event.type === \"summary\" && /^watcher killed(?! at deadline)/.test(event.summary);",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#equality-flip#1#+\t\t\trecord.ownStop === true && event.type === \"summary\" && /^watcher killed(?! at deadline)/.test(event.summary);",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#logical-flip#0#+\t\t\trecord.ownStop === true && event.type === \"summary\" && /^watcher killed(?! at deadline)/.test(event.summary);",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#logical-flip#1#+\t\t\trecord.ownStop === true && event.type === \"summary\" && /^watcher killed(?! at deadline)/.test(event.summary);",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#boolean-flip#0#+\t\t\trecord.ownStop === true && event.type === \"summary\" && /^watcher killed(?! at deadline)/.test(event.summary);",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#deadline-as-kill#0#+\t\t\trecord.ownStop === true && event.type === \"summary\" && /^watcher killed(?! at deadline)/.test(event.summary);",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#mark-dropped#0#+\tctx.monitorRegistry?.markOwnStop(ids);",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#mark-dropped#0#+\t\t\t\tctx.monitorRegistry?.markOwnStop();",
+    "host/omo-check/source/senpi/monitor-own-stop.patch#mark-dropped#0#+\t\t\tctx.monitorRegistry?.markOwnStop([sessionId]);"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/source/senpi/monitor-own-stop.patch#rpc-not-marked#0#+\t\tfor (const record of [...this.#commands.values(), ...this.#files.values(), ...(this.#rpc?.values() ?? [])])",
+      "file": "host/omo-check/source/senpi/monitor-own-stop.patch",
+      "line": 38,
+      "operator": "rpc-not-marked",
+      "killedBy": "a file and an rpc monitor that kill_bash ended by id do not wake either: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1115
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-own-stop.patch#boolean-flip#0#+\t\t\trecord.ownStop === true && event.type === \"summary\" && /^watcher killed(?! at deadline)/.test(event.summary);",
+      "file": "host/omo-check/source/senpi/monitor-own-stop.patch",
+      "line": 52,
+      "operator": "boolean-flip",
+      "killedBy": "the summary of a command monitor that kill_bash ended goes with the next turn, with the lines not delivered yet: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1087
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-own-stop.patch#logical-flip#0#+\t\t\t[...injectedIds].every((id) => isOwnStop(last.get(id))) &&",
+      "file": "host/omo-check/source/senpi/monitor-own-stop.patch",
+      "line": 14,
+      "operator": "logical-flip",
+      "killedBy": "lines of another monitor that may not go yet wake the session later on their own: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1133
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-own-stop.patch#equality-flip#0#+\t\t\trecord.ownStop === true && event.type === \"summary\" && /^watcher killed(?! at deadline)/.test(event.summary);",
+      "file": "host/omo-check/source/senpi/monitor-own-stop.patch",
+      "line": 52,
+      "operator": "equality-flip",
+      "killedBy": "the summary of a command monitor that kill_bash ended goes with the next turn, with the lines not delivered yet: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1083
+    }
+  ],
+  "survivors": []
+}

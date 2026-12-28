@@ -856,7 +856,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/omo/generations.ts", anchor: "export function sessionPathRetryMs(" },
 	{ file: "src/omo/generations.ts", anchor: "export async function whileAttached<T>(" },
 	{ file: "src/omo/generations.ts", anchor: "function sessionIdInUse(" },
-	{ file: "src/omo/generations.ts", anchor: "function isLocalBridge(" },
+	{ file: "src/runtime/slots.ts", anchor: "export function isLocalBridge(" },
 	{ file: "src/omo/generations.ts", anchor: "export function startupGenerations(" },
 	{ file: "src/omo/generations.ts", anchor: "\tprivate async seed(gen: Generation): Promise<void> {" },
 	{ file: "src/omo/generations.ts", anchor: "\tprivate onEvent(gen: Generation, event: OmoEvent): void {" },

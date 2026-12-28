@@ -1,0 +1,12 @@
+Code: branch feat/main-watch-int-0f5a41be, not committed yet. Test: test/contract/main-goal-waits.contract.test.ts, real engine, scripted model.
+main_turns and started_by count from the end of the owner's turn; goal_wakes counts in the 45 second window after it.
+before-fix.txt was counted in that window only, so its numbers can be too low.
+switched_off: the one goal turn started right after the turn that set the goal, before the switch was off.
+
+MAIN_GOAL_ENGINE omo=5.1.188 senpi=2026.12.23-4.zigmini.0.0.3-beta
+MAIN_GOAL switched_off window_s=45 goal_wakes=0 main_turns=1 started_by=goal-continuation at_s= works=
+(pass) a goal that is left when the owner turns automatic continuation off wakes main no more, and main can still end it [47495.58ms]
+MAIN_GOAL quiet_work window_s=45 goal_wakes=0 main_turns=0 started_by= at_s= works=running
+(pass) a goal does not wake main by time while its own work runs [45662.83ms]
+MAIN_GOAL progress_report window_s=45 goal_wakes=0 main_turns=1 started_by=zgw.work_update at_s= works=running,running
+(pass) after a progress report main takes one turn, and the goal adds none [45692.74ms]

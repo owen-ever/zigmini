@@ -1,0 +1,187 @@
+{
+  "target": "git security guard: the one reader of a command line (sh grammar, option tables, wrappers, git calls, data cuts, eval argument lists; bug 828)",
+  "seed": 406515595,
+  "count": 16,
+  "candidates": 170,
+  "excluded": {},
+  "ms": 3832,
+  "results": [
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#else if (ch === \")\") { groups--; split(); }",
+      "file": "src/security/git-guard.ts",
+      "line": 699,
+      "operator": "equality-flip",
+      "before": "\t\telse if (ch === \")\") { groups--; split(); }",
+      "after": "\t\telse if (ch !== \")\") { groups--; split(); }",
+      "killedBy": "bypass-commands-are-refused: git commit --no-verify -m x",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#0#if (option?.value) { take(option, word[at]!, word.slice(at + 1) || null); break; }",
+      "file": "src/security/git-guard.ts",
+      "line": 805,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (option?.value) { take(option, word[at]!, word.slice(at + 1) || null); break; }",
+      "after": "\t\t\t\tif (option?.value) { take(option, word[at]!, word.slice(at + 1) && null); break; }",
+      "killedBy": "bypass-commands-are-refused: git -c core.hooksPath=/dev/null commit -m x",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#1#next = dir === null || to === undefined || to.includes(\"$\") || to.startsWith(\"~\") || to === \"-\" ? null : step(dir, to, platform);",
+      "file": "src/security/git-guard.ts",
+      "line": 917,
+      "operator": "equality-flip",
+      "before": "\t\t\tnext = dir === null || to === undefined || to.includes(\"$\") || to.startsWith(\"~\") || to === \"-\" ? null : step(dir, to, platform);",
+      "after": "\t\t\tnext = dir === null || to !== undefined || to.includes(\"$\") || to.startsWith(\"~\") || to === \"-\" ? null : step(dir, to, platform);",
+      "killedBy": "commit-plans-scan-plain-commits-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#0#flags.push({ name: option?.name ?? written, value: next ? words[i] ?? null : attached, at: next || attached !== null ? i : -1 });",
+      "file": "src/security/git-guard.ts",
+      "line": 794,
+      "operator": "logical-flip",
+      "before": "\t\tflags.push({ name: option?.name ?? written, value: next ? words[i] ?? null : attached, at: next || attached !== null ? i : -1 });",
+      "after": "\t\tflags.push({ name: option?.name ?? written, value: next ? words[i] ?? null : attached, at: next && attached !== null ? i : -1 });",
+      "killedBy": "bug-828-commands-the-guard-stopped-by-mistake-pass: git commit -q -m 'docs: explain GIT_CONFIG_COUNT'",
+      "verdict": "killed",
+      "ms": 302
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#0#else if (ch === \"$\" && text[i + 1] === \"(\") { begin(); substitution(i + 2, \")\"); }",
+      "file": "src/security/git-guard.ts",
+      "line": 693,
+      "operator": "logical-flip",
+      "before": "\t\telse if (ch === \"$\" && text[i + 1] === \"(\") { begin(); substitution(i + 2, \")\"); }",
+      "after": "\t\telse if (ch === \"$\" || text[i + 1] === \"(\") { begin(); substitution(i + 2, \")\"); }",
+      "killedBy": "bug-828-commands-the-guard-missed-are-refused: env -i PATH=/usr/bin:/bin HOME=$HOME bash -c 'git push -q origin dev'",
+      "verdict": "killed",
+      "ms": 294
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#0#else if (op.includes(\">\")) target = (word) => { if (!op.endsWith(\"&\") || !/^(?:\\d+|-)$/.test(word.text)) command.writes.push(word); };",
+      "file": "src/security/git-guard.ts",
+      "line": 656,
+      "operator": "logical-flip",
+      "before": "\t\telse if (op.includes(\">\")) target = (word) => { if (!op.endsWith(\"&\") || !/^(?:\\d+|-)$/.test(word.text)) command.writes.push(word); };",
+      "after": "\t\telse if (op.includes(\">\")) target = (word) => { if (!op.endsWith(\"&\") && !/^(?:\\d+|-)$/.test(word.text)) command.writes.push(word); };",
+      "killedBy": "bug-828-sh-words-groups-and-redirections-stand-around-the-command: grep GIT_CONFIG_COUNT notes.txt >& out.txt",
+      "verdict": "killed",
+      "ms": 292
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#0#if (dash || given.flags.some((flag) => flag.name === RESETS.get(name))) reset = true;",
+      "file": "src/security/git-guard.ts",
+      "line": 849,
+      "operator": "logical-flip",
+      "before": "\t\tif (dash || given.flags.some((flag) => flag.name === RESETS.get(name))) reset = true;",
+      "after": "\t\tif (dash && given.flags.some((flag) => flag.name === RESETS.get(name))) reset = true;",
+      "killedBy": "bypass-commands-are-refused: env -i PATH=/usr/bin git commit -m x",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#0#else if (ch === \";\" || ch === \"|\" || \"{}\".includes(ch) && start < 0 || ch === \"&\" && text[i + 1] !== \">\") split();",
+      "file": "src/security/git-guard.ts",
+      "line": 700,
+      "operator": "logical-flip",
+      "before": "\t\telse if (ch === \";\" || ch === \"|\" || \"{}\".includes(ch) && start < 0 || ch === \"&\" && text[i + 1] !== \">\") split();",
+      "after": "\t\telse if (ch === \";\" && ch === \"|\" || \"{}\".includes(ch) && start < 0 || ch === \"&\" && text[i + 1] !== \">\") split();",
+      "killedBy": "bug-397-ways-around-the-guard-in-eval-cells-stay-refused: await Bun.$`grep core.hooksPath notes.txt | sh`",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#const cut = (word: Word | undefined, put = \"\"): void => { if (word !== undefined && word.start >= 0) cuts.push({ ...word, text: put }); };",
+      "file": "src/security/git-guard.ts",
+      "line": 901,
+      "operator": "equality-flip",
+      "before": "\tconst cut = (word: Word | undefined, put = \"\"): void => { if (word !== undefined && word.start >= 0) cuts.push({ ...word, text: put }); };",
+      "after": "\tconst cut = (word: Word | undefined, put = \"\"): void => { if (word === undefined && word.start >= 0) cuts.push({ ...word, text: put }); };",
+      "killedBy": "bug-828-commands-the-guard-stopped-by-mistake-pass: git commit -q -m 'docs: explain GIT_CONFIG_COUNT'",
+      "verdict": "killed",
+      "ms": 290
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#return next;",
+      "file": "src/security/git-guard.ts",
+      "line": 942,
+      "operator": "statement-deletion",
+      "before": "\t\treturn next;",
+      "after": "",
+      "killedBy": "commit-plans-scan-plain-commits-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#if (input !== null && data) cut(input);",
+      "file": "src/security/git-guard.ts",
+      "line": 941,
+      "operator": "equality-flip",
+      "before": "\t\tif (input !== null && data) cut(input);",
+      "after": "\t\tif (input === null && data) cut(input);",
+      "killedBy": "bypass-commands-are-refused: null is not an object (evaluating 'word.start')",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#1#if (name === \"C\") dir = dir === null || value === null || value.includes(\"$\") ? null : step(dir, value, platform);",
+      "file": "src/security/git-guard.ts",
+      "line": 868,
+      "operator": "logical-flip",
+      "before": "\t\tif (name === \"C\") dir = dir === null || value === null || value.includes(\"$\") ? null : step(dir, value, platform);",
+      "after": "\t\tif (name === \"C\") dir = dir === null || value === null && value.includes(\"$\") ? null : step(dir, value, platform);",
+      "killedBy": "bug-828-commit-plans-use-the-same-reading: git -C $DIR commit -m x",
+      "verdict": "killed",
+      "ms": 297
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#else if (ch === \"$\" && text[i + 1] === \"'\") {",
+      "file": "src/security/git-guard.ts",
+      "line": 684,
+      "operator": "equality-flip",
+      "before": "\t\telse if (ch === \"$\" && text[i + 1] === \"'\") {",
+      "after": "\t\telse if (ch !== \"$\" && text[i + 1] === \"'\") {",
+      "killedBy": "borrowed: a-windows-commit-folder-is-resolved-by-windows-rules-and-a-root-path-is-left-to-the-hook: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 289
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#return { cwd: dir, configs, envReset, sub, subArgs: words.slice(own.rest + 1), options: table && options(words, own.rest + 1, table, false) };",
+      "file": "src/security/git-guard.ts",
+      "line": 873,
+      "operator": "statement-deletion",
+      "before": "\treturn { cwd: dir, configs, envReset, sub, subArgs: words.slice(own.rest + 1), options: table && options(words, own.rest + 1, table, false) };",
+      "after": "",
+      "killedBy": "bypass-commands-are-refused: undefined is not an object (evaluating 'call.sub')",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#0#data ||= call.sub === \"commit\";",
+      "file": "src/security/git-guard.ts",
+      "line": 930,
+      "operator": "logical-flip",
+      "before": "\t\t\tdata ||= call.sub === \"commit\";",
+      "after": "\t\t\tdata &&= call.sub === \"commit\";",
+      "killedBy": "bug-828-multi-line-input-is-data-unless-a-shell-runs-it: git commit -q -F - <<'EOF'",
+      "verdict": "killed",
+      "ms": 293
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#2#if (name === \"C\") dir = dir === null || value === null || value.includes(\"$\") ? null : step(dir, value, platform);",
+      "file": "src/security/git-guard.ts",
+      "line": 868,
+      "operator": "equality-flip",
+      "before": "\t\tif (name === \"C\") dir = dir === null || value === null || value.includes(\"$\") ? null : step(dir, value, platform);",
+      "after": "\t\tif (name === \"C\") dir = dir === null || value !== null || value.includes(\"$\") ? null : step(dir, value, platform);",
+      "killedBy": "commit-plans-scan-plain-commits-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    }
+  ],
+  "survivors": []
+}

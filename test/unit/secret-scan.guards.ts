@@ -1,5 +1,6 @@
 import { deepStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import type { AllowEntry, Rule } from "../../scripts/secret-scan.ts";
@@ -193,6 +194,20 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(scan.isFailing({ ...base, severity: "secret", source: "history" }), true);
 		strictEqual(scan.isFailing({ ...base, severity: "personal", source: "pack" }), true);
 		strictEqual(scan.isFailing({ ...base, severity: "personal", source: "apk-sources" }), true);
+	} },
+	{ name: "bug-832-a-server-name-in-code-is-no-finding", run: ({ scan }) => {
+		const rules = scan.compileRules(RULES), name = ["after", "lan"].join("."), address = [10, 9, 8, 7].join("."), line = `${name} ${address}`;
+		const asked: number[][] = [];
+		const found = (code: boolean) => scan.scanLine(line, rules, [], "a.ts", (start, end) => { asked.push([start, end]); return code; }).map((hit) => hit.value);
+		deepStrictEqual([found(true), found(false)], [[address], [address, name]]);
+		deepStrictEqual(asked, [[0, name.length], [0, name.length]], "only a server name asks whether it is code");
+		const dir = mkdtempSync(join(tmpdir(), "zgw-secret-scan-code-"));
+		try {
+			writeFileSync(join(dir, "a.ts"), `// one\nif (${name}) stop();\nopen("${name}");\n`);
+			writeFileSync(join(dir, "a.md"), `${name}\n`);
+			deepStrictEqual(scan.scanFiles(dir, ["a.ts", "a.md"], "pack", rules, []).findings.map(({ rule, file, line: at }) => [rule, file, at]),
+				[["internal-host", "a.ts", 3], ["internal-host", "a.md", 1]]);
+		} finally { rmSync(dir, { recursive: true, force: true }); }
 	} },
 	{ name: "pack-lists-and-binary-detection", run: ({ scan }) => {
 		deepStrictEqual(scan.parsePackList(JSON.stringify([{ files: [{ path: "a.ts" }, { path: "b/c.ts" }] }])), ["a.ts", "b/c.ts"]);

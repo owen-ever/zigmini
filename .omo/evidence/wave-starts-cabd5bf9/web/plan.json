@@ -1,0 +1,1 @@
+{"dpr":1,"width":1280,"height":800,"warm":3,"sample":8,"rounds":4,"trace":3,"raf":false,"orders":[["startup","before","after"],["after","before"],["before","after"],["after","before"]],"conditions":[{"name":"startup","page":"before.html","query":""},{"name":"before","page":"before.html","query":""},{"name":"after","page":"after.html","query":""}]}

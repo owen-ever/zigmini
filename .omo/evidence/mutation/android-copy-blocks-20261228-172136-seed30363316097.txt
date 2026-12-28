@@ -1,0 +1,19 @@
+seed=30363316097 mutants=64 excluded=6 chosen=12
+excluded codeAt@ICONST_0#0:0to1: dead store to the inline marker $i$f$all, never read
+excluded codeAt@ICONST_0#0:0to-1: dead store to the inline marker $i$f$all, never read
+excluded codeAt@ICONST_0#2:0to1: dead store to the inline marker $i$a$-all-MarkdownKt$codeAt$1, never read
+excluded codeAt@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-all-MarkdownKt$codeAt$1, never read
+excluded codeAt@ICONST_1#2:1to2: non-zero 1 and 2 take the same IFNE branch
+excluded codeAt@ICONST_1#3:1to2: non-zero 1 and 2 take the same IFNE branch
+quoteAt@ICONST_0#1:0to1 SURVIVED
+codeAt@BIPUSH#0:96to95 killed: AssertionError: expected:<[Code(text=	val a = 1
+codeAt@IF_ICMPGE#1:negate killed: AssertionError: expected:<[Code(text=	val a = 1
+codeAt@ARETURN#1:returnNull killed: AssertionError: expected:<[Code(text=	val a = 1
+codeAt@IADD#1:toISUB killed: IndexOutOfBoundsException: fromIndex = -1
+codeAt@ICONST_2#0:2to3 killed: IndexOutOfBoundsException: No group 3
+codeAt@IFNONNULL#0:negate killed: AssertionError: expected:<[Code(text=	val a = 1
+codeAt@ICONST_0#3:0to-1 killed: AssertionError: expected:<[Code(text=	val a = 1
+codeAt@ICONST_1#0:1to2 killed: AssertionError: expected:<[Code(text=	val a = 1
+quoteAt@IF_ICMPGE#0:negate killed: AssertionError: expected:<[Text(text=before), Quote(text=1. one
+codeAt@BIPUSH#0:96to97 killed: AssertionError: expected:<[Code(text=	val a = 1
+codeAt@ICONST_1#0:1to0 killed: AssertionError: expected:<[Code(text=	val a = 1

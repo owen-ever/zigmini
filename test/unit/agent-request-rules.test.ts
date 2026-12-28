@@ -37,7 +37,7 @@ test("only gateway main and work extensions register the final request hook", ()
 			const api: Api = {
 				sessionKind, sessionContext,
 				rpc: { handle() {}, emit() {} },
-				events: { on() { return () => {}; } },
+				events: { emit() {}, on() { return () => {}; } }, sendMessage() {},
 				on(event) { hooks.push(event); },
 				registerTool() {}, appendEntry() {},
 			};
@@ -75,7 +75,7 @@ async function withSession(role: "main" | "work", run: (session: {
 		const hooks = new Map<string, (event: unknown, ctx: unknown) => unknown>();
 		const api: Api = {
 			sessionKind: role === "main" ? "interactive" : "worker", sessionContext: { zgw_role: role, zgw_conv: "main", ...(role === "work" ? { zgw_work: "WORK_FIXTURE" } : {}) },
-			rpc: { handle() {}, emit() {} }, events: { on() { return () => {}; } },
+			rpc: { handle() {}, emit() {} }, events: { emit() {}, on() { return () => {}; } }, sendMessage() {},
 			on(event: string, handler: unknown) { hooks.set(event, handler as (event: unknown, ctx: unknown) => unknown); },
 			registerTool() {}, appendEntry() {},
 		};

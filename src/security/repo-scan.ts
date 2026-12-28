@@ -15,6 +15,7 @@ import { existsSync, lstatSync, readFileSync } from "node:fs";
 import { homedir, userInfo } from "node:os";
 import { join } from "node:path";
 import { inflateRawSync } from "node:zlib";
+import { codeReader } from "./code-pieces.ts";
 import { dexStrings } from "./dex-strings.ts";
 import { imageText } from "./image-text.ts";
 import { findPrivate, HASH_SALT, machineTerms, normalizeTerm, PUBLIC_ACCOUNT, candidates, PATTERNS, homePathMatches } from "./terms.ts";
@@ -161,15 +162,19 @@ function termOccurrences(text: string, hit: TermHit): PrivateOccurrence[] {
 	return occurrences;
 }
 
-/** Enrich existing detections without changing their order, values, or count. */
-function locatedPrivate(text: string, set: PrivateSet, binary: boolean, file?: string, body = text, offset = 0): PrivateHit[] {
+/**
+ * Enrich existing detections without changing their order or values. `inCode` tells whether a range of `body` is code: a server
+ * name there is a property or a module, so its detection goes (bug 832).
+ */
+function locatedPrivate(text: string, set: PrivateSet, binary: boolean, file?: string, body = text, offset = 0,
+	inCode: (start: number, end: number) => boolean = () => false): PrivateHit[] {
 	const hits = findPrivate(text, set, binary, file);
 	if (hits.length === 0) return [];
-	const positions = new Map<string, PrivateOccurrence[][]>();
-	const remember = (rule: string, value: string, occurrence: PrivateOccurrence) => {
+	const positions = new Map<string, (PrivateOccurrence[] | null)[]>();
+	const remember = (rule: string, value: string, occurrence: PrivateOccurrence | null) => {
 		const key = JSON.stringify([rule, value]);
 		const list = positions.get(key) ?? [];
-		list.push([occurrence]); positions.set(key, list);
+		list.push(occurrence && [occurrence]); positions.set(key, list);
 	};
 	for (const { id, regex } of PATTERNS) for (const match of text.matchAll(regex)) {
 		remember(id, match[0], { start: match.index, end: match.index + match[0].length, token: match[0] });
@@ -183,6 +188,7 @@ function locatedPrivate(text: string, set: PrivateSet, binary: boolean, file?: s
 			const value = match[rule.group ?? 0], range = match.indices?.[rule.group ?? 0];
 			if (!value || !range || (rule.minEntropy !== undefined && entropy(value) < rule.minEntropy) || isAllowed(rule.id, value, ALLOW, file)) continue;
 			const start = lineOffset + range[0], end = lineOffset + range[1];
+			if (rule.id === "internal-host" && inCode(offset + start, offset + end)) { remember(rule.id, value, null); continue; }
 			const token = canonicalSecurityValue(body, rule.id, offset + start, offset + end);
 			// The canonical value is a body substring enclosing this capture, not necessarily the first equal string.
 			const tokenStart = body.lastIndexOf(token, offset + start);
@@ -190,10 +196,11 @@ function locatedPrivate(text: string, set: PrivateSet, binary: boolean, file?: s
 		}
 		lineOffset += line.length + 1;
 	}
-	return hits.map((hit) => {
+	return hits.flatMap((hit) => {
 		const occurrences = hit.rule === "private-list" || hit.rule === "private-term" ? termOccurrences(text, hit)
-			: positions.get(JSON.stringify([hit.rule, hit.value]))?.shift() ?? [];
-		return { ...hit, occurrences: occurrences.map((occurrence) => ({ ...occurrence, start: occurrence.start + offset, end: occurrence.end + offset })) };
+			: positions.get(JSON.stringify([hit.rule, hit.value]))?.shift();
+		if (occurrences === null) return [];
+		return [{ ...hit, occurrences: (occurrences ?? []).map((occurrence) => ({ ...occurrence, start: occurrence.start + offset, end: occurrence.end + offset })) }];
 	});
 }
 
@@ -359,7 +366,8 @@ function isZip(file: string, bytes: Uint8Array): boolean {
 /** Findings of one file: text line by line, a binary as its strings, a zip entry by entry (file "a.apk!classes.dex"), a
  * picture as the strings of its text-bearing parts.
  * Bug 770: `clean` holds the text lines a check of this same name and set already found clean. What a line gives depends only
- * on the line, the name and the set, so those lines are not checked again, and the lines found clean here are added. */
+ * on the line, the name and the set, so those lines are not checked again, and the lines found clean here are added. A line with
+ * a server name that may be code depends on the file around it as well (bug 832), so it is checked in every version. */
 export function scanBytes(file: string, bytes: Uint8Array, set: PrivateSet, clean?: Set<string>): PrivateFinding[] {
 	if (isZip(file, bytes)) {
 		const findings: PrivateFinding[] = [];
@@ -387,13 +395,15 @@ export function scanBytes(file: string, bytes: Uint8Array, set: PrivateSet, clea
 	if (isBinary(bytes)) return scanBinary(file, bytes, set);
 	const findings: PrivateFinding[] = [];
 	const body = new TextDecoder().decode(bytes);
+	const inCode = codeReader(file, body);
 	let offset = 0;
 	body.split("\n").forEach((text, index) => {
 		if (!clean?.has(text)) {
-			const hits = locatedPrivate(text, set, false, file, body, offset);
+			let judged = false;
+			const hits = locatedPrivate(text, set, false, file, body, offset, (start, end) => { judged = true; return inCode(start, end); });
 			for (const hit of hits) findings.push({ ...hit, file, line: index + 1 });
 			// An exact copy: a line cut out of `body` would keep the whole version of the file in memory.
-			if (hits.length === 0) clean?.add(Buffer.from(text, "utf16le").toString("utf16le"));
+			if (hits.length === 0 && !judged) clean?.add(Buffer.from(text, "utf16le").toString("utf16le"));
 		}
 		offset += text.length + 1;
 	});

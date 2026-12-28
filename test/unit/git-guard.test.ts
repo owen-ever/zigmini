@@ -92,6 +92,25 @@ test("a commit with a baseline value is refused with rule, location and count, n
 	expect(existsSync(join(dir, ".own-pre-commit"))).toBe(false);
 }, 30_000);
 
+test("bug 832: code whose property is named like a server is committed and pushed; the same name in a string is refused", () => {
+	const dir = repo(), remote = join(temp, `remote-${counter++}.git`), local = ["lo", "cal"].join(""), name = `after.${local}`;
+	plainGit(temp, "init", "-q", "--bare", remote);
+	plainGit(dir, "remote", "add", "origin", remote);
+	plainGit(dir, "push", "-q", "origin", "dev");
+	writeFileSync(join(dir, "a.ts"), `if (${name} !== before.${local}) stop();\n`);
+	writeFileSync(join(dir, "b.py"), `import threading\nstore = threading.${local}()\n`);
+	plainGit(dir, "add", "a.ts", "b.py");
+	expect(run(dir, ["commit", "-q", "-m", "code"], guarded())).toMatchObject({ status: 0 });
+	expect(run(dir, ["push", "-q", "origin", "dev"], guarded())).toMatchObject({ status: 0 });
+	expect(plainGit(remote, "rev-parse", "dev")).toBe(plainGit(dir, "rev-parse", "dev"));
+	writeFileSync(join(dir, "a.ts"), `stop();\nopen("http://${name}/");\n`);
+	plainGit(dir, "add", "a.ts");
+	const refused = run(dir, ["commit", "-q", "-m", "address"], guarded());
+	expect(refused.status).not.toBe(0);
+	expect(refused.stderr).toContain("Findings by rule: internal-host 1 (1)");
+	expect(refused.stderr).toContain("a.ts:2");
+}, 30_000);
+
 test("commit -a is checked with the content it really records", () => {
 	const dir = repo();
 	writeFileSync(join(dir, "README.md"), `fixture ${TERM}\n`);

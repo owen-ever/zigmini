@@ -36,11 +36,12 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.sin
+import kotlin.random.Random
 
 // The water inside the two send mode pills (work 270511de, after the approved "moving glass" mockup): the layer table,
 // the clock that moves the layers and the ring, the switch that stops them, and the drawing. This file is the only owner
 // of how the waves are produced, so another way to produce them can take its place; the pill's only entries are
-// rememberWaveClock, sendModeWater and ringTurn.
+// waveStarts, rememberWaveClock, sendModeWater and ringTurn.
 
 /**
  * Updates of the waves and the ring in a second: the approved mockup moves both 24 times a second (its `steps()` are
@@ -96,6 +97,17 @@ internal fun waveAdvanceNs(sinceNs: Long, scale: Float): Long = (min(sinceNs, MA
 /** One pill's time in nanoseconds. It grows only while [wavesRun]; the waves and the ring read it while drawing, so a tick redraws their layers and recomposes nothing. */
 internal class WaveClock {
     var nanos by mutableLongStateOf(0L)
+
+    /** How far the water is ahead of [nanos]. Only the water has a start of its own; the ring turns by [nanos]. */
+    private var ahead = 0L
+
+    /** The time of the water: the waves are drawn at it. */
+    val waterNanos: Long get() = nanos + ahead
+
+    /** Puts the water at [startNs] ([waveStarts]). From there it moves on with the clock. */
+    fun startWater(startNs: Long) {
+        ahead = startNs - nanos
+    }
 }
 
 /**
@@ -211,6 +223,23 @@ internal val WAVE_LAYERS = listOf(
 /** The layer that shows only while the pill is pressed. */
 internal const val PRESSED_LAYER = 3
 
+/**
+ * Where the water of the two pills starts, in steps of the approved 24 a second, as on the web (web/sendwaves.js): the first
+ * pill's anywhere in a minute, and the second pill's 40 to 69 steps further (1.7 to 2.9 s). In that range every slide and
+ * every ride of [WAVE_LAYERS] is at least a quarter of its round apart, so the two pills never move alike; one step less or
+ * one step more would bring two of them nearer.
+ */
+private const val FIRST_SPAN = 60 * WAVE_RATE
+private const val LEAD_LEAST = 40
+private const val LEAD_SPAN = 30
+
+/** The starts for one opening of the pills, the upper pill's first, each as a time of the water ([WaveClock.startWater]). */
+internal fun waveStarts(random: Random): Pair<Long, Long> {
+    val first = random.nextInt(FIRST_SPAN)
+    val second = first + LEAD_LEAST + random.nextInt(LEAD_SPAN)
+    return first * frameStepNs(WAVE_RATE) to second * frameStepNs(WAVE_RATE)
+}
+
 /** One turn of the ring of Ultra send. */
 private const val RING_TURN_MS = 7_000
 
@@ -302,7 +331,7 @@ private class WavePictures(private val ultra: Boolean, val layers: List<Graphics
 }
 
 /**
- * The water of one pill at [clock]'s time. This is the one entry of the drawing: another way to produce the waves
+ * The water of one pill at [clock]'s time of the water. This is the one entry of the drawing: another way to produce the waves
  * replaces this function and what it uses, and nothing else. [widest] is the widest the pill gets, in px: the pictures
  * are painted for it once and not again while the pill widens. [pressed] and [swell] (0 to 1) are the press: the fourth
  * layer fades in and the water rises. A tick only moves each picture by its layer. All pictures are one group: one
@@ -325,7 +354,7 @@ internal fun Modifier.sendModeWater(ultra: Boolean, clock: WaveClock, widest: ()
         )
         onDrawBehind {
             pictures.fit(this, widest())
-            val nanos = clock.nanos
+            val nanos = clock.waterNanos
             WAVE_LAYERS.forEachIndexed { i, layer ->
                 val alpha = if (i == PRESSED_LAYER) pressed() else 1f
                 if (alpha <= 0f) return@forEachIndexed

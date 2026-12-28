@@ -6,6 +6,7 @@ import { setupMemo } from "./memo.js";
 import { setupAutoCopy } from "./autocopy.js";
 import { setupWorkIdCopy } from "./workid.js";
 import { copyWorkId, legacyCopy } from "./workid.js";
+import { addCopyButtons, copyableMarkdown } from "./blockcopy.js";
 import { parseOptionCommand } from "./commands.js";
 import {
 	applyDecision, applyPage, applyUpdate, badgeCount, beginDetailGeneration, beginDetailLoad, beginPageReset, beginSubmit, buildRequest,
@@ -543,7 +544,7 @@ const els = {
 };
 // Before the first snapshot draws the region, so a remembered fold applies without motion.
 syncStatusFold();
-setupAutoCopy(els.messages);
+const showCopied = setupAutoCopy(els.messages);
 setupWorkIdCopy(statusParts.graph);
 
 function timeLabel(ts) {
@@ -806,13 +807,27 @@ function signInLine(text) {
 	out(div);
 }
 
-function renderMarkdown(el, text) {
+function renderMarkdown(el, text, markdown = marked) {
 	el.dataset.raw = text;
-	renderDiagramMarkdown(el, text, marked, DOMPurify);
+	renderDiagramMarkdown(el, text, markdown, DOMPurify);
 	for (const a of el.querySelectorAll("a")) {
 		a.target = "_blank";
 		a.rel = "noopener noreferrer";
 	}
+}
+
+/**
+ * A chat message: Markdown with a copy button on each code block and quote. The question cards and the manual use
+ * renderMarkdown alone: an option of a card is a button itself and cannot hold another one.
+ */
+function renderMessage(el, text) {
+	const { markdown, texts } = copyableMarkdown(marked);
+	renderMarkdown(el, text, markdown);
+	addCopyButtons(el, texts, copyBlock);
+}
+
+async function copyBlock(text) {
+	showCopied(await copyText(text));
 }
 
 /** Question-card text (the question, the detail, an option's description) drawn like a chat message: Markdown through DOMPurify. */
@@ -840,7 +855,7 @@ function questionHead(parts) {
 function textBlock(parent, text, streaming = false) {
 	const div = document.createElement("div");
 	div.className = `msg-text${streaming ? " streaming" : ""}`;
-	renderMarkdown(div, text);
+	renderMessage(div, text);
 	parent.appendChild(div);
 	return div;
 }
@@ -1040,6 +1055,7 @@ function cardStatus(decision, p, busy, review) {
 		if (decision.reason === "git_guard_ended") return t("decision.gitGuardEnded");
 		if (decision.reason === "git_guard_unsent") return t("decision.gitGuardUnsent");
 		if (decision.reason === "git_guard_replaced") return t("decision.gitGuardReplaced");
+		if (decision.reason === "no_longer_needed") return t("decision.noLongerNeeded");
 		return t(decision.supersededBy ? "decision.superseded" : "decision.closed");
 	}
 	if (!inbox.online) return t("decision.offline.answer");
@@ -1511,7 +1527,7 @@ function renderEvent(e, fromHistory = false) {
 		case "message.delta": {
 			const item = ensureLiveItem(e.data.itemId, e.ts);
 			markHasText(item);
-			renderMarkdown(item.text, (item.text.dataset.raw ?? "") + e.data.delta);
+			renderMessage(item.text, (item.text.dataset.raw ?? "") + e.data.delta);
 			break;
 		}
 		case "thinking.delta": {
@@ -1529,7 +1545,7 @@ function renderEvent(e, fromHistory = false) {
 			let body;
 			if (item) {
 				markHasText(item);
-				renderMarkdown(item.text, e.data.text);
+				renderMessage(item.text, e.data.text);
 				item.text.classList.remove("streaming");
 				state.liveItems.delete(e.data.itemId);
 				body = item.body;

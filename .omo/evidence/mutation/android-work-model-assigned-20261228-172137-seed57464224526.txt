@@ -1,0 +1,8 @@
+seed=57464224526
+candidates=5 excluded=0
+workModelOf#79:at->mutant_1402778620 killed: AssertionError
+workModelOf#50:thinkingLevel->mutant_2506223582 killed: AssertionError
+workStatusItemOf#564:model->mutant_573203200 killed: AssertionError
+workModelOf#37:id->mutant_3635829077 killed: AssertionError
+workModelOf#24:provider->mutant_3711915785 killed: AssertionError
+survivors=0

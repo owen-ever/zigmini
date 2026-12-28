@@ -2,6 +2,7 @@ import { readFileSync, realpathSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { homedir } from "node:os";
 import { basename, join, resolve } from "node:path";
+import cacheWarm, { type CacheWarmApi } from "./cache-warm.ts";
 import { registerAgentCollaboration, COLLABORATION_TOOLS, CollaborationExtensionError, type CollaborationControl } from "./agent-collaboration.ts";
 import { CollaborationSnapshots, type NativeFileSdk } from "./agent-collaboration-files.ts";
 import { loadEngineSdk } from "../../src/engine/index.ts";
@@ -11,15 +12,18 @@ import { runtimeHome, runtimePaths } from "../../src/runtime/paths.ts";
 import { agentRules } from "../../src/agent-rules.ts";
 import { applyRequestRules, loadRequestRules, type ProviderRequestEvent, TurnInstructions } from "../../src/agent-request-rules.ts";
 import { MAIN_GOAL_TOOLS, mainGoalAllowed } from "../../src/main-goal-setting.ts";
+import mainWaits, { type MainWaitsApi } from "./main-waits.ts";
 import { nicknamePrompt, PROFILE_TIMEOUT_MS, readPromptProfile, type PromptProfile } from "../../src/profile-prompt.ts";
 import { gatewayUrl } from "../../src/runtime/gateway-url.ts";
 import { appendSubTaskRules } from "../../src/sub-task-rules.ts";
+import { CLEANUP_LOOK, cleanupLook } from "../../src/update/cleanup-look.ts";
 import { parseWorkEnvelope } from "../../src/work-envelope.ts";
 
 // The pinned runtime supplies this SDK surface, just as it does for model-control.ts.
 type Entry = { id: string; type: string; customType?: string; data?: unknown; message?: { role: string; content: unknown; toolName?: string; details?: unknown; toolCallId?: string } };
 // Engine 5.1.188 reads entries asynchronously, 5.1.79 synchronously (work 0d5f1d7d): every read is awaited.
 type Context = { sessionManager: { getSessionFile(): string | undefined; getEntries(): Entry[] | Promise<Entry[]> }; readonly cwd?: string; readonly model?: unknown; readonly thinkingLevel?: string };
+type SessionContext = Context & { getSystemPrompt(): string };
 type Params = Record<string, unknown>;
 type Tool = {
 	name: string; label: string; description: string; parameters: unknown;
@@ -31,12 +35,12 @@ interface ExtensionApi {
 	readonly sessionContext: Readonly<Record<string, string>>;
 	readonly rpc: { handle(name: string, handler: (data: unknown) => unknown): void; emit(name: string, data: unknown): void };
 	readonly events: { on(name: string, handler: (data: unknown) => void): () => void };
-	on(event: "session_start", handler: (event: unknown, ctx: Context) => void): void;
+	on(event: "session_start", handler: (event: unknown, ctx: SessionContext) => void): void;
 	on(event: "before_agent_start", handler: (event: { systemPrompt: string; preview?: boolean }) => unknown, options: { previewSafe: boolean }): void;
 	on(event: "before_provider_request", handler: (event: ProviderRequestEvent, ctx: { getSystemPrompt(): string }) => unknown): void;
 	on(event: "input", handler: (event: { inputId: string; text: string }) => unknown): void;
 	on(event: "session_abort" | "session_shutdown" | "agent_settled", handler: () => void): void;
-	on(event: "tool_call", handler: (event: { toolName: string; input?: unknown }, ctx: { sessionManager: { getSessionId(): string } }) => unknown): void;
+	on(event: "tool_call", handler: (event: { toolName: string; input?: unknown }, ctx: { sessionManager: { getSessionId(): string; getSessionFile(): string | undefined } }) => unknown): void;
 	registerTool(tool: Tool): void;
 	appendEntry(customType: string, data: unknown): void;
 }
@@ -49,17 +53,26 @@ const properties: Record<string, { fields: Params; required: string[]; descripti
 		no_report: { type: "boolean", description: "true when the instruction needs no answer, such as \"wait for a later instruction\". The work will not report on it, and the gateway keeps judging the earlier command's report. Not with retry_command_id." } },
 		required: ["work_id"], description: "Send a new instruction to an existing work. Or retry an existing pending command with retry_command_id and no instructions. Unknown delivery is never retried: explicitly supersede only after checking execution risk." },
 	list: { fields: { filter: { type: "string", enum: ["active", "unreported", "all"] }, cursor: string, limit: { type: "integer", minimum: 1, maximum: 50 } }, required: [],
-		description: "List this conversation's work without starting execution. active (default): unfinished works, up to 20 unreported updates and actionable decisions (the 10 oldest open ones, and while a question awaits a replacement the 10 newest it may name). unreported: only unreported updates and actionable decisions; use it after a work update notification. all: every work as short rows, newest first, 20 per page; pass next_cursor as cursor for the next page." },
+		description: "List this conversation's work without starting execution. active (default): unfinished works, up to 20 unreported updates and actionable decisions (the 10 oldest open ones, and while a question awaits a replacement the 10 newest it may name). unreported: only unreported updates and actionable decisions; a work update notification already carries the reports, so use it only for one it left out. all: every work as short rows, newest first, 20 per page; pass next_cursor as cursor for the next page. " +
+			"The watch of an unfinished work says what the gateway's watcher sees: its last record, verdict, next judgement and the check you booked." },
 	get: { fields: { work_id: string, before: string, limit: { type: "integer", minimum: 1, maximum: 100 }, include_observations: { type: "boolean" } }, required: ["work_id"],
 		description: "Read a work's latest commands and reports (20 by default). Status observations and the work's own engine notices, such as a background command's age, are excluded unless include_observations is true. Reconciles positive receipt evidence without replaying unknown instructions. Pass next_before as before for older reports." },
 	cancel: { fields: { work_id: string, reason: string, mode: { type: "string", enum: ["cooperative", "interrupt"] } }, required: ["work_id", "reason"], description: "Request cooperative cleanup (default), or interrupt the turn. Acceptance is not proof that children or external work stopped." },
-	report: { fields: { kind: { type: "string", enum: ["progress", "waiting", "question", "completed", "failed", "cancelled"] }, scope: { type: "string", enum: ["instruction", "work"], description: "Required with kind completed, and only used there. instruction: this instruction is done and the work stays open for the next one. work: the goal of the whole work is met and the work is closed." }, command_seq: { type: "integer", minimum: 1 }, summary: string, details: {} }, required: ["kind", "command_seq", "summary", "details"], description: "Durably report on your own work, naming a received command_seq. The result includes your own decisions and their exact IDs for explicit replacement reports. When a ZGW_WORK_COMMAND recheck names an extension dialog card (such as the git security guard card) whose answer your tool call already received, details {replaces_decision_id, submission_id, answer_consumed:true} without a replacement closes that card. A completed report must cover that instruction and names its scope: instruction when the work stays open for the next one, work only when the goal of the whole work is met; cancelled must include actual cleanup evidence." },
+	report: { fields: { kind: { type: "string", enum: ["progress", "waiting", "question", "completed", "failed", "cancelled"] }, scope: { type: "string", enum: ["instruction", "work"], description: "Required with kind completed, and only used there. instruction: this instruction is done and the work stays open for the next one. work: the goal of the whole work is met and the work is closed." }, command_seq: { type: "integer", minimum: 1 }, summary: string, details: {} }, required: ["kind", "command_seq", "summary", "details"], description: "Durably report on your own work, naming a received command_seq. The result includes your own decisions and their exact IDs for explicit replacement reports. When a ZGW_WORK_COMMAND recheck names an extension dialog card (such as the git security guard card) whose answer your tool call already received, details {replaces_decision_id, submission_id, answer_consumed:true} without a replacement closes that card. When a recheck asks about a question whose answer you no longer need, details {replaces_decision_id, submission_id, no_longer_needed:\"why\"} without a replacement closes it, as kind=progress, or kind=completed when the instruction is done. A completed report must cover that instruction and names its scope: instruction when the work stays open for the next one, work only when the goal of the whole work is met; cancelled must include actual cleanup evidence." },
 	close: { fields: { work_id: string, summary: string }, required: ["work_id", "summary"],
 		description: "Close an existing work of this conversation as completed when its goal is met, for example after its report finished an instruction and nothing is left to send. " +
 			"summary is the outcome you verified. No instruction is sent and the work session is not woken. Refused while a required question of the work is open (required_decisions_pending) " +
 			"or the receipt of one of its commands is open (unresolved_work_commands), while the work still works or has not reported on its last instruction (work_still_running: wait for the report, or cancel it), " +
 			"and for a failed or cancelled work (work_already_finished). " +
 			"Never close a work only because it has been quiet for long, and use zgw_work_cancel for a work whose goal is not met." },
+	check: { fields: { work_id: string,
+		in_minutes: { type: "integer", minimum: 1, maximum: 1440, description: "Look this many minutes from now. Give either in_minutes or at." },
+		at: { type: "string", minLength: 1, description: "Look at this time: HH:MM in the gateway's time zone (the next time the clock shows it), or an ISO time with its zone in the next 24 hours." },
+		reason: { type: "string", minLength: 1, maxLength: 300, description: "What to look at then. Required for a booking." },
+		cancel: { type: "boolean", description: "true drops the booked check of this work. Give no time with it." } }, required: ["work_id"],
+		description: "Look at a work again at a set time, for example \"check this work again in 30 minutes\" or \"look at it at 15:00\". The gateway wakes you once at that time with the state of the work. " +
+			"The gateway already watches every work and wakes you when it reports, stops or needs someone, so book a check only for a set time, and use monitor only for things that are not gateway works. " +
+			"A work has one booked check: a new one replaces it, and a work that ends drops it. It survives restarts, and nothing is sent to the work." },
 	publish: { fields: { update_ids: { type: "array", items: string, minItems: 1 }, text: string }, required: ["update_ids", "text"], description: "Atomically publish unreported results into the main conversation. Do not repeat the published text in a final answer. A mixed already-published batch must be rewritten." },
 	retitle: { fields: { work_id: string, title: string }, required: ["work_id", "title"],
 		description: "Change only the display title of an existing work of this conversation, when its scope changed after zgw_work_start, so its card shows what the work does now. " +
@@ -241,11 +254,15 @@ function taskStateDirs(cwd: string, env: NodeJS.ProcessEnv = process.env): strin
 }
 
 // allow: SIZE_OK - existing main/work lifecycle and report protocol; the shared file adapter owns the new file logic.
-export default function taskControl(pi: ExtensionApi, loadSdk: () => Promise<NativeFileSdk> = () => loadEngineSdk<NativeFileSdk>()): void {
+export default function taskControl(pi: ExtensionApi & MainWaitsApi & CacheWarmApi, loadSdk: () => Promise<NativeFileSdk> = () => loadEngineSdk<NativeFileSdk>()): void {
 	const role = pi.sessionContext.zgw_role;
 	const workId = pi.sessionContext.zgw_work;
 	const conv = pi.sessionContext.zgw_conv;
-	let runtime: Context | undefined;
+	const isMain = role === "main" && pi.sessionKind === "interactive" && Boolean(conv);
+	// Work 0f5a41be: main's goal rests while its works run, and while the operator's main goal switch is off.
+	if (isMain) mainWaits(pi);
+	if (isMain) cacheWarm(pi);
+	let runtime: SessionContext | undefined;
 	let collaboration: CollaborationControl | undefined;
 	pi.on("session_start", async (_event, ctx) => {
 		runtime = ctx; collaboration?.start(ctx);
@@ -258,9 +275,9 @@ export default function taskControl(pi: ExtensionApi, loadSdk: () => Promise<Nat
 		}
 	});
 	pi.rpc.handle("zgw.work_identity", () => ({ role, workId, conv, sessionPath: runtime?.sessionManager.getSessionFile() }));
-	const isMain = role === "main" && pi.sessionKind === "interactive" && Boolean(conv);
 	const isWork = role === "work" && pi.sessionKind === "worker" && Boolean(workId);
 	if (!isMain && !isWork) return; // No task tools in unrelated CLI or speech-summary workers.
+	if (isMain && conv === "main") pi.rpc.handle(CLEANUP_LOOK, () => cleanupLook(runtime?.getSystemPrompt() ?? "", process.env));
 	collaboration = isMain ? registerAgentCollaboration(pi) : undefined;
 	// Usage leak 12: the operator's main goal switch, read at each call so a change reaches open main sessions.
 	if (isMain) pi.on("tool_call", (event) => MAIN_GOAL_TOOLS.includes(event.toolName) && !mainGoalAllowed(runtimePaths().mainGoalFile)
@@ -301,7 +318,7 @@ export default function taskControl(pi: ExtensionApi, loadSdk: () => Promise<Nat
 		profile = await readPromptProfile(profile);
 		const agentName = profile.agentName;
 		const added = `${isMain
-		? `You are the gateway main assistant. Your name is ${agentName}. The user calls you ${agentName}. ` + "Route project implementation and independent long-running work through zgw_work_start with the intended absolute project cwd; do not implement project changes in the main conversation. Keep short answers and orchestration here. These tools acknowledge durable submission, not execution or completion. Use exact work IDs for follow-up. Never replay unknown delivery automatically. Read reports and publish their results with zgw_work_publish; do not repeat published text. When you cannot answer the user immediately, first call zgw_precomment once with one line saying what you are doing now; skip it when you can answer right away, and never send periodic progress or routine work notices with it. When you need the user's answer or permission to run something, ask with ask_user_question instead of a plain chat question, so it stays open in the inbox until answered or cancelled; state the exact action and scope in the question, and cite the chat message it is about as [참조 #<message seq>] when you know its seq. Only that inbox answer covers the shown question and scope: a chat reply or an attached message reference is never permission by itself. In this main conversation the question never pauses your turn, even with waitForAnswer true: the gateway keeps it open in the inbox and returns at once with a ZGW_QUESTION_OPEN note. The answer arrives later as a ZGW_DECISION_COMMAND user message. Until then, do not take the action that answer decides, and keep handling every other message."
+		? `You are the gateway main assistant. Your name is ${agentName}. The user calls you ${agentName}. ` + "Route project implementation and independent long-running work through zgw_work_start with the intended absolute project cwd; do not implement project changes in the main conversation. Keep short answers and orchestration here. These tools acknowledge durable submission, not execution or completion: the gateway watches every gateway work and wakes you when it reports, stops or needs someone, so use monitor only for things that are not gateway works, and zgw_work_check to look at a work at a set time. Use exact work IDs for follow-up. Never replay unknown delivery automatically. Read reports and publish their results with zgw_work_publish; do not repeat published text. When you cannot answer the user immediately, first call zgw_precomment once with one line saying what you are doing now; skip it when you can answer right away, and never send periodic progress or routine work notices with it. When you need the user's answer or permission to run something, ask with ask_user_question instead of a plain chat question, so it stays open in the inbox until answered or cancelled; state the exact action and scope in the question, and cite the chat message it is about as [참조 #<message seq>] when you know its seq. Only that inbox answer covers the shown question and scope: a chat reply or an attached message reference is never permission by itself. In this main conversation the question never pauses your turn, even with waitForAnswer true: the gateway keeps it open in the inbox and returns at once with a ZGW_QUESTION_OPEN note. The answer arrives later as a ZGW_DECISION_COMMAND user message. Until then, do not take the action that answer decides, and keep handling every other message."
 		: `You own gateway work ${workId}. Read each ZGW_WORK_COMMAND envelope and preserve its command_seq. Execute with the existing permissions and native OMO capabilities. Report progress, questions, and verified outcomes with zgw_work_report. Turn end is not work completion, and neither is the end of one instruction: report completed with scope "instruction" when an instruction is done and the work stays open, and with scope "work" only when its whole goal is met. On cooperative cancel, clean up owned execution and report remaining activity honestly; interrupt alone is not cancellation.`}${rulesText}\n\n${nicknamePrompt(profile.nickname)}`;
 		made?.(added);
 		return { systemPrompt: `${event.systemPrompt}\n\n${added}` };
@@ -384,11 +401,11 @@ export default function taskControl(pi: ExtensionApi, loadSdk: () => Promise<Nat
 		});
 	}
 
-	for (const operation of isMain ? ["start", "send", "list", "get", "cancel", "close", "publish", "report", "retitle"] : ["report"]) {
+	for (const operation of isMain ? ["start", "send", "list", "get", "cancel", "close", "check", "publish", "report", "retitle"] : ["report"]) {
 		const spec = isMain && operation === "report" ? {
 			fields: { kind: { type: "string", enum: ["question"] }, summary: string, details: {} },
 			required: ["kind", "summary", "details"],
-			description: "Report only a replacement question for this main conversation. Details is a JSON object that must name replaces_decision_id and submission_id from a received ZGW_DECISION_COMMAND, plus either replacement:{method,payload,required} for a new question or replacement_decision_id for an existing newer decision of this conversation. Never report another work's status.",
+			description: "Report only a replacement question for this main conversation. Details is a JSON object that must name replaces_decision_id and submission_id from a received ZGW_DECISION_COMMAND, plus either replacement:{method,payload,required} for a new question or replacement_decision_id for an existing newer decision of this conversation. To close a question whose answer is no longer needed, give no_longer_needed:\"why\" instead of a replacement. Never report another work's status.",
 		} : properties[operation];
 		if (!spec) throw new Error(`unknown_work_operation:${operation}`);
 		pi.registerTool({

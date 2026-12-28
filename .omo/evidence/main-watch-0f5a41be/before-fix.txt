@@ -1,0 +1,15 @@
+Code: origin/dev 1671b0636, unchanged. Test: test/contract/main-goal-waits.contract.test.ts, real engine, scripted model.
+at_s: seconds after the start of the window at which the goal started a turn of main.
+
+MAIN_GOAL_ENGINE omo=5.1.188 senpi=2026.12.23-4.zigmini.0.0.3-beta
+MAIN_GOAL switched_off window_s=45 goal_wakes=9 main_turns=11 at_s=0.0,0.1,0.1,0.1,0.2,0.2,0.2,0.3,0.4 works=
+MAIN_GOAL switched_off update_goal_error=true answer=[{"type":"text","text":"main_goal_disabled"}]
+(fail) a goal that is left when the owner turns automatic continuation off wakes main no more, and main can still end it [47295.55ms]
+MAIN_GOAL quiet_work window_s=45 goal_wakes=10 main_turns=11 at_s=10.0,10.0,10.1,10.1,10.2,10.2,10.3,10.3,10.3,10.5 works=running
+(fail) a goal does not wake main by time while its own work runs [45494.28ms]
+MAIN_GOAL progress_report window_s=45 goal_wakes=9 main_turns=11 at_s=0.1,0.1,0.2,0.2,0.3,0.3,0.4,0.4,0.6 works=running,running
+(fail) after a progress report main takes one turn, and the goal adds none [45723.41ms]
+MAIN_GOAL_CLEANUP complete
+ 0 pass
+ 3 fail
+Ran 3 tests across 1 file. [142.25s]

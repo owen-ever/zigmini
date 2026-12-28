@@ -1,0 +1,188 @@
+{
+  "target": "bugs 646 to 652 and 654 work watcher verdicts (src/work-watch.ts, src/store.ts, src/work.ts)",
+  "seed": 845408210,
+  "candidates": 73,
+  "excluded": {},
+  "ms": 12120,
+  "results": [
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#this.endError(workId, live);",
+      "file": "src/work-watch.ts",
+      "line": 1250,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.endError(workId, live);",
+      "after": "",
+      "killedBy": "bug 654 pair: a work that replied while the gateway was away is no longer broken by the old error: broken/model_error",
+      "verdict": "killed",
+      "ms": 770
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#return now >= at ? wake(\"stall_stopped\") : { held: null, next: at };",
+      "file": "src/work-watch.ts",
+      "line": 708,
+      "operator": "statement-deletion",
+      "before": "\t\treturn now >= at ? wake(\"stall_stopped\") : { held: null, next: at };",
+      "after": "",
+      "killedBy": "bug 651 pair: once the background command ends, the ten minutes count from its end: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 687
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#1#return unansweredCard(card) || (card.reason !== WORK_BROKEN_RECOVERED &&",
+      "file": "src/work-watch.ts",
+      "line": 1673,
+      "operator": "logical-flip",
+      "before": "\t\treturn unansweredCard(card) || (card.reason !== WORK_BROKEN_RECOVERED &&",
+      "after": "\t\treturn unansweredCard(card) || (card.reason !== WORK_BROKEN_RECOVERED ||",
+      "killedBy": "bug 654: 'keep waiting' holds for the asked work too, until it answers and breaks again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 980
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#if (error === null || !record(reply) || !record(reply.message) || failedReply(reply.message) || !(Date.parse(String(reply.timestamp)) > error.at)) return;",
+      "file": "src/work-watch.ts",
+      "line": 1249,
+      "operator": "equality-flip",
+      "before": "\t\tif (error === null || !record(reply) || !record(reply.message) || failedReply(reply.message) || !(Date.parse(String(reply.timestamp)) > error.at)) return;",
+      "after": "\t\tif (error !== null || !record(reply) || !record(reply.message) || failedReply(reply.message) || !(Date.parse(String(reply.timestamp)) > error.at)) return;",
+      "killedBy": "bug 654 pair: a work that replied while the gateway was away is no longer broken by the old error: broken/model_error",
+      "verdict": "killed",
+      "ms": 768
+    },
+    {
+      "id": "src/work-watch.ts#negation-removal#1#if (error === null || !record(reply) || !record(reply.message) || failedReply(reply.message) || !(Date.parse(String(reply.timestamp)) > error.at)) return;",
+      "file": "src/work-watch.ts",
+      "line": 1249,
+      "operator": "negation-removal",
+      "before": "\t\tif (error === null || !record(reply) || !record(reply.message) || failedReply(reply.message) || !(Date.parse(String(reply.timestamp)) > error.at)) return;",
+      "after": "\t\tif (error === null || !record(reply) || record(reply.message) || failedReply(reply.message) || !(Date.parse(String(reply.timestamp)) > error.at)) return;",
+      "killedBy": "bug 654 pair: a work that replied while the gateway was away is no longer broken by the old error: broken/model_error",
+      "verdict": "killed",
+      "ms": 769
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#return live.lifecycle === null ? null : !live.lifecycle.quiet;",
+      "file": "src/work-watch.ts",
+      "line": 575,
+      "operator": "statement-deletion",
+      "before": "\treturn live.lifecycle === null ? null : !live.lifecycle.quiet;",
+      "after": "",
+      "killedBy": "bug 646: a background command goes on with its next step after a heavy one ended: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 238
+    },
+    {
+      "id": "src/work-watch.ts#relational-flip#0#if ((live.children?.active ?? 0) > 0) return true;",
+      "file": "src/work-watch.ts",
+      "line": 574,
+      "operator": "relational-flip",
+      "before": "\tif ((live.children?.active ?? 0) > 0) return true;",
+      "after": "\tif ((live.children?.active ?? 0) >= 0) return true;",
+      "killedBy": "bug 646 pair: the heavy command ended and nothing else runs, so main is told ten minutes after the end: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 263
+    },
+    {
+      "id": "src/work-watch.ts#negation-removal#0#return live.lifecycle === null ? null : !live.lifecycle.quiet;",
+      "file": "src/work-watch.ts",
+      "line": 575,
+      "operator": "negation-removal",
+      "before": "\treturn live.lifecycle === null ? null : !live.lifecycle.quiet;",
+      "after": "\treturn live.lifecycle === null ? null : live.lifecycle.quiet;",
+      "killedBy": "bug 646: a background command goes on with its next step after a heavy one ended: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 240
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#1#return message.stopReason !== \"aborted\" && (message.stopReason === \"error\" || typeof message.errorMessage === \"string\");",
+      "file": "src/work-watch.ts",
+      "line": 512,
+      "operator": "logical-flip",
+      "before": "\treturn message.stopReason !== \"aborted\" && (message.stopReason === \"error\" || typeof message.errorMessage === \"string\");",
+      "after": "\treturn message.stopReason !== \"aborted\" && (message.stopReason === \"error\" && typeof message.errorMessage === \"string\");",
+      "killedBy": "bug 654: every form of the last error is kept: an error stop, an error text, and retries that ran out with no reply of their own: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 811
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#0#return message.stopReason !== \"aborted\" && (message.stopReason === \"error\" || typeof message.errorMessage === \"string\");",
+      "file": "src/work-watch.ts",
+      "line": 512,
+      "operator": "logical-flip",
+      "before": "\treturn message.stopReason !== \"aborted\" && (message.stopReason === \"error\" || typeof message.errorMessage === \"string\");",
+      "after": "\treturn message.stopReason !== \"aborted\" || (message.stopReason === \"error\" || typeof message.errorMessage === \"string\");",
+      "killedBy": "bug 646: a background command goes on with its next step after a heavy one ended: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 250
+    },
+    {
+      "id": "src/work-watch.ts#negation-removal#0#if (wasActive && !engineActive(live)) this.waitEnded(workId, live, now, waited);",
+      "file": "src/work-watch.ts",
+      "line": 1352,
+      "operator": "negation-removal",
+      "before": "\t\tif (wasActive && !engineActive(live)) this.waitEnded(workId, live, now, waited);",
+      "after": "\t\tif (wasActive && engineActive(live)) this.waitEnded(workId, live, now, waited);",
+      "killedBy": "bug 646 pair: the end of the sub-task counts too while the engine's own state is not read yet: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 321
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#0#const reply = entries.filter((entry) => record(entry) && entry.type === \"message\" && record(entry.message) && entry.message.role === \"assistant\").at(-1);",
+      "file": "src/work-watch.ts",
+      "line": 1248,
+      "operator": "logical-flip",
+      "before": "\t\tconst reply = entries.filter((entry) => record(entry) && entry.type === \"message\" && record(entry.message) && entry.message.role === \"assistant\").at(-1);",
+      "after": "\t\tconst reply = entries.filter((entry) => record(entry) || entry.type === \"message\" && record(entry.message) && entry.message.role === \"assistant\").at(-1);",
+      "killedBy": "bug 654 pair: a work that replied while the gateway was away is no longer broken by the old error: broken/model_error",
+      "verdict": "killed",
+      "ms": 776
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#if (live.lastError === before) return;",
+      "file": "src/work-watch.ts",
+      "line": 1227,
+      "operator": "equality-flip",
+      "before": "\t\tif (live.lastError === before) return;",
+      "after": "\t\tif (live.lastError !== before) return;",
+      "killedBy": "bug 654 pair: a work that replied while the gateway was away is no longer broken by the old error: broken/model_error",
+      "verdict": "killed",
+      "ms": 808
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#this.endError(workId, live);#copy2",
+      "file": "src/work-watch.ts",
+      "line": 1435,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.endError(workId, live);",
+      "after": "",
+      "killedBy": "bug 654 pair: a run that was under way at the reconnect ends the old error, also when it is then cut: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 841
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#sourceKey: brokenCardRef(source)!.number === 1 ? `watch:broken:${work.id}:${seq}` : source.sourceRequestId,",
+      "file": "src/work-watch.ts",
+      "line": 1685,
+      "operator": "equality-flip",
+      "before": "\t\t\tsourceKey: brokenCardRef(source)!.number === 1 ? `watch:broken:${work.id}:${seq}` : source.sourceRequestId,",
+      "after": "\t\t\tsourceKey: brokenCardRef(source)!.number !== 1 ? `watch:broken:${work.id}:${seq}` : source.sourceRequestId,",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 984
+    },
+    {
+      "id": "src/work-watch.ts#negation-removal#0#if (!this.observing) return;",
+      "file": "src/work-watch.ts",
+      "line": 1245,
+      "operator": "negation-removal",
+      "before": "\t\tif (!this.observing) return;",
+      "after": "\t\tif (this.observing) return;",
+      "killedBy": "bug 654 pair: a work that replied while the gateway was away is no longer broken by the old error: broken/model_error",
+      "verdict": "killed",
+      "ms": 773
+    }
+  ],
+  "survivors": [
+    "src/work-watch.ts#equality-flip#0#sourceKey: brokenCardRef(source)!.number === 1 ? `watch:broken:${work.id}:${seq}` : source.sourceRequestId,"
+  ]
+}

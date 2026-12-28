@@ -1,0 +1,187 @@
+{
+  "target": "the cleanup notice after an update (src/update/cleanup.ts, src/update/cleanup-look.ts, src/hub.ts)",
+  "seed": 891501388,
+  "count": 16,
+  "candidates": 109,
+  "excluded": {},
+  "ms": 7003,
+  "results": [
+    {
+      "id": "src/hub.ts#boolean-flip#0#sessionId: rt.sessionId, customType: CLEANUP_MESSAGE, display: false, triggerTurn: true, deliverAs: \"followUp\",",
+      "file": "src/hub.ts",
+      "line": 3789,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\tsessionId: rt.sessionId, customType: CLEANUP_MESSAGE, display: false, triggerTurn: true, deliverAs: \"followUp\",",
+      "after": "\t\t\t\tsessionId: rt.sessionId, customType: CLEANUP_MESSAGE, display: true, triggerTurn: true, deliverAs: \"followUp\",",
+      "killedBy": "the-notice-is-a-hidden-message-that-starts-a-turn-of-main: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 436
+    },
+    {
+      "id": "src/hub.ts#logical-flip#2#if (this.omoStatus !== \"ready\" || this.maintenanceId || rt.sessionId === null || rt.rotating || this.takeovers.has(\"main\") ||",
+      "file": "src/hub.ts",
+      "line": 3782,
+      "operator": "logical-flip",
+      "before": "\t\tif (this.omoStatus !== \"ready\" || this.maintenanceId || rt.sessionId === null || rt.rotating || this.takeovers.has(\"main\") ||",
+      "after": "\t\tif (this.omoStatus !== \"ready\" || this.maintenanceId || rt.sessionId === null && rt.rotating || this.takeovers.has(\"main\") ||",
+      "killedBy": "the-notice-is-a-hidden-message-that-starts-a-turn-of-main: main has no open session yet",
+      "verdict": "killed",
+      "ms": 429
+    },
+    {
+      "id": "src/update/cleanup-look.ts#equality-flip#0#return { items: CLEANUP_ITEMS.map((item) => item.id), memory: id === undefined || root === null ? null : join(root, \"agents\", id, \"repo\") };",
+      "file": "src/update/cleanup-look.ts",
+      "line": 19,
+      "operator": "equality-flip",
+      "before": "\treturn { items: CLEANUP_ITEMS.map((item) => item.id), memory: id === undefined || root === null ? null : join(root, \"agents\", id, \"repo\") };",
+      "after": "\treturn { items: CLEANUP_ITEMS.map((item) => item.id), memory: id !== undefined || root === null ? null : join(root, \"agents\", id, \"repo\") };",
+      "killedBy": "main-says-where-the-engine-keeps-its-memories: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 373
+    },
+    {
+      "id": "src/update/cleanup.ts#statement-deletion#0#if (!path?.anchored) return false;",
+      "file": "src/update/cleanup.ts",
+      "line": 140,
+      "operator": "statement-deletion",
+      "before": "\tif (!path?.anchored) return false;",
+      "after": "",
+      "killedBy": "the-notice-is-finished-only-by-a-normal-answer-of-its-own-run: null is not an object (evaluating 'path.entries')",
+      "verdict": "killed",
+      "ms": 336
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (this.omoStatus !== \"ready\" || this.maintenanceId || rt.sessionId === null || rt.rotating || this.takeovers.has(\"main\") ||",
+      "file": "src/hub.ts",
+      "line": 3782,
+      "operator": "logical-flip",
+      "before": "\t\tif (this.omoStatus !== \"ready\" || this.maintenanceId || rt.sessionId === null || rt.rotating || this.takeovers.has(\"main\") ||",
+      "after": "\t\tif (this.omoStatus !== \"ready\" && this.maintenanceId || rt.sessionId === null || rt.rotating || this.takeovers.has(\"main\") ||",
+      "killedBy": "a-busy-main-gets-no-notice: maintenance",
+      "verdict": "killed",
+      "ms": 542
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#const last = this.store.ledgerPath(ledger.sessionPath, ledger.leafId, (entry) => entry.type === \"message\");",
+      "file": "src/hub.ts",
+      "line": 3763,
+      "operator": "equality-flip",
+      "before": "\t\tconst last = this.store.ledgerPath(ledger.sessionPath, ledger.leafId, (entry) => entry.type === \"message\");",
+      "after": "\t\tconst last = this.store.ledgerPath(ledger.sessionPath, ledger.leafId, (entry) => entry.type !== \"message\");",
+      "killedBy": "the-end-of-a-turn-says-whether-the-owner-got-an-answer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 392
+    },
+    {
+      "id": "src/update/cleanup.ts#statement-deletion#0#if ((error as NodeJS.ErrnoException).code === \"ENOENT\") return [];",
+      "file": "src/update/cleanup.ts",
+      "line": 184,
+      "operator": "statement-deletion",
+      "before": "\t\tif ((error as NodeJS.ErrnoException).code === \"ENOENT\") return [];",
+      "after": "",
+      "killedBy": "nothing-outdated-ends-the-items-without-waking-main: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 204
+    },
+    {
+      "id": "src/update/cleanup.ts#boolean-flip#0#if (entry.stopReason === \"stop\") return true;",
+      "file": "src/update/cleanup.ts",
+      "line": 144,
+      "operator": "boolean-flip",
+      "before": "\t\t\tif (entry.stopReason === \"stop\") return true;",
+      "after": "\t\t\tif (entry.stopReason === \"stop\") return false;",
+      "killedBy": "a-finished-notice-never-comes-again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 287
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#const ownerTurn = this.store.mainConsumedSource(conv)?.origin === \"user\";",
+      "file": "src/hub.ts",
+      "line": 4827,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tconst ownerTurn = this.store.mainConsumedSource(conv)?.origin === \"user\";",
+      "after": "\t\t\t\tconst ownerTurn = this.store.mainConsumedSource(conv)?.origin !== \"user\";",
+      "killedBy": "the-end-of-a-turn-says-whether-the-owner-got-an-answer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 403
+    },
+    {
+      "id": "src/update/cleanup.ts#equality-flip#0#if (entry.role === \"assistant\") {",
+      "file": "src/update/cleanup.ts",
+      "line": 143,
+      "operator": "equality-flip",
+      "before": "\t\tif (entry.role === \"assistant\") {",
+      "after": "\t\tif (entry.role !== \"assistant\") {",
+      "killedBy": "a-finished-notice-never-comes-again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 291
+    },
+    {
+      "id": "src/update/cleanup.ts#number-shift#0#memory: memory.length === 0 ? null : { folder: tildeHome(look.memory!), ...shown(memory) },",
+      "file": "src/update/cleanup.ts",
+      "line": 102,
+      "operator": "number-shift",
+      "before": "\t\t\t\tmemory: memory.length === 0 ? null : { folder: tildeHome(look.memory!), ...shown(memory) },",
+      "after": "\t\t\t\tmemory: memory.length === 1 ? null : { folder: tildeHome(look.memory!), ...shown(memory) },",
+      "killedBy": "only-the-items-that-are-found-go-out-and-the-others-are-done: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 244
+    },
+    {
+      "id": "src/update/cleanup.ts#logical-flip#2#} else if (entry.role === \"user\" || (entry.type === \"custom_message\" && (cut || /^(?:zgw|zigmini)\\./.test(entry.customType ?? \"\")))) return false;",
+      "file": "src/update/cleanup.ts",
+      "line": 146,
+      "operator": "logical-flip",
+      "before": "\t\t} else if (entry.role === \"user\" || (entry.type === \"custom_message\" && (cut || /^(?:zgw|zigmini)\\./.test(entry.customType ?? \"\")))) return false;",
+      "after": "\t\t} else if (entry.role === \"user\" || (entry.type === \"custom_message\" && (cut && /^(?:zgw|zigmini)\\./.test(entry.customType ?? \"\")))) return false;",
+      "killedBy": "the-notice-is-finished-only-by-a-normal-answer-of-its-own-run: error custom:omo-goal.continuation stop",
+      "verdict": "killed",
+      "ms": 346
+    },
+    {
+      "id": "src/update/cleanup.ts#number-shift#0#const start = Math.max(0, Math.min(sentence.search(pattern) - MAX_TEXT / 2, sentence.length - MAX_TEXT));",
+      "file": "src/update/cleanup.ts",
+      "line": 194,
+      "operator": "number-shift",
+      "before": "\tconst start = Math.max(0, Math.min(sentence.search(pattern) - MAX_TEXT / 2, sentence.length - MAX_TEXT));",
+      "after": "\tconst start = Math.max(1, Math.min(sentence.search(pattern) - MAX_TEXT / 2, sentence.length - MAX_TEXT));",
+      "killedBy": "main-gets-one-message-with-the-items-the-sentences-and-where-they-are: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 242
+    },
+    {
+      "id": "src/update/cleanup.ts#equality-flip#0#if (entry.stopReason === \"stop\") return true;",
+      "file": "src/update/cleanup.ts",
+      "line": 144,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (entry.stopReason === \"stop\") return true;",
+      "after": "\t\t\tif (entry.stopReason !== \"stop\") return true;",
+      "killedBy": "the-end-of-the-notices-turn-counts-also-when-the-engine-answers-the-send-after-it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 300
+    },
+    {
+      "id": "src/hub.ts#logical-flip#3#if (this.omoStatus !== \"ready\" || this.maintenanceId || rt.sessionId === null || rt.rotating || this.takeovers.has(\"main\") ||",
+      "file": "src/hub.ts",
+      "line": 3782,
+      "operator": "logical-flip",
+      "before": "\t\tif (this.omoStatus !== \"ready\" || this.maintenanceId || rt.sessionId === null || rt.rotating || this.takeovers.has(\"main\") ||",
+      "after": "\t\tif (this.omoStatus !== \"ready\" || this.maintenanceId || rt.sessionId === null || rt.rotating && this.takeovers.has(\"main\") ||",
+      "killedBy": "a-busy-main-gets-no-notice: a forced new session waits",
+      "verdict": "killed",
+      "ms": 522
+    },
+    {
+      "id": "src/update/cleanup.ts#boolean-flip#0#if (answered) this.answered = true;",
+      "file": "src/update/cleanup.ts",
+      "line": 72,
+      "operator": "boolean-flip",
+      "before": "\t\tif (answered) this.answered = true;",
+      "after": "\t\tif (answered) this.answered = false;",
+      "killedBy": "nothing-outdated-ends-the-items-without-waking-main: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 209
+    }
+  ],
+  "survivors": []
+}

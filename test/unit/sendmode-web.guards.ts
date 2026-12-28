@@ -14,6 +14,7 @@ import { load as loadSlash, type Modules as SlashModules, rig as composerRig } f
 // The same cases watch the mutants of test/mutation/sendmode-web.test.ts.
 // Work 270511de: the moving glass. web/sendwaves.js runs for real through mountSendModes, and the cases read the shipped
 // stylesheet where the two must agree (the numbers a wave layer carries, the one clock of all steps).
+// Work cabd5bf9: each opening starts the water of the two pills at different places. The cases hand the random numbers in.
 
 export interface Modules extends Omit<SlashModules, "sendmode"> {
 	readonly sendmode: typeof SendMode;
@@ -182,9 +183,35 @@ export function cssAnimations(rule: CssRule): string[][] {
 	return value === "none" ? [] : pieces(value, ",").map((animation) => pieces(animation, " "));
 }
 
+/** The animations of the rule that moves a part: the keyframes, then the length and the step count as the rule writes them, then its other words. */
+function motions(sheet: readonly CssRule[], part: string) {
+	const rule = sheet.find((candidate) => candidate.at === "" && candidate.selector.endsWith(part) && cssAnimations(candidate).length > 0);
+	if (!rule) throw new Error(`no_animation_for:${part}`);
+	return cssAnimations(rule).map(([name, length, ...rest]) => ({ name: name!, length: length!, steps: /^steps\((.*)\)$/.exec(rest.find((word) => word.startsWith("steps(")) ?? "")?.[1] ?? "", rest }));
+}
+
+const seconds = (value: string): number => Number.parseFloat(value) / (value.endsWith("ms") ? 1000 : 1);
+
+/** One step of the clock that all pictures share, in seconds: a step of the ring. */
+function clockTick(sheet: readonly CssRule[]): number {
+	const ring = motions(sheet, " .turn");
+	strictEqual(ring.length, 1);
+	const tick = seconds(ring[0]!.length) / Number(ring[0]!.steps);
+	ok(tick > 0);
+	return tick;
+}
+
+/** A source of random numbers that says these in turn, again and again. */
+function says(...numbers: readonly number[]): () => number {
+	let at = 0;
+	return () => numbers[at++ % numbers.length]!;
+}
+/** The largest number Math.random gives. */
+const LAST = 1 - 2 ** -53;
+
 interface Page { conv: string; draft: string; commands: readonly Command[] | null; blocked: boolean; loads: number; emptied: number; sent: Mode[]; mac: boolean }
 /** The two buttons mounted over a fake group, with the page state a case changes. */
-function mounted(m: Modules, over: Partial<Page> = {}, covered = false) {
+function mounted(m: Modules, over: Partial<Page> = {}, covered = false, random?: () => number) {
 	const page: Page = { conv: "main", draft: "", commands: BOTH, blocked: false, loads: 0, emptied: 0, sent: [], mac: true, ...over };
 	const group = new Node("div"), send = new Node("button"), input = new Node("textarea"), doc = new Doc();
 	const ultra = button("ultra"), swarm = button("swarm");
@@ -195,7 +222,7 @@ function mounted(m: Modules, over: Partial<Page> = {}, covered = false) {
 		conv: () => page.conv, draft: () => page.draft, commands: () => page.commands, blocked: () => page.blocked,
 		load: () => { page.loads += 1; }, emptied: () => { page.emptied += 1; }, send: (mode) => { page.sent.push(mode); },
 		input: input as unknown as HTMLElement, sendButton: send as unknown as HTMLElement, lens: null, mac: page.mac,
-	});
+	}, random);
 	/** Changes the page and draws again; the modes on show, or none while the group is closed. */
 	const draw = (change: Partial<Page> = {}): Mode[] => {
 		Object.assign(page, change);
@@ -567,21 +594,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const sorted = [...new Set([0, ...stops, 100])].sort((a, b) => a - b);
 			return sorted.slice(1).map((stop, i) => (stop - sorted[i]!) / 100);
 		};
-		/** The animations of the rule that moves a part: the keyframes, then the length and the step count as the rule writes them. */
-		const motions = (part: string) => {
-			const rule = sheet.find((candidate) => candidate.at === "" && candidate.selector.endsWith(part) && cssAnimations(candidate).length > 0);
-			if (!rule) throw new Error(`no_animation_for:${part}`);
-			return cssAnimations(rule).map(([name, length, ...rest]) => ({ name: name!, length: length!, steps: /^steps\((.*)\)$/.exec(rest.find((word) => word.startsWith("steps(")) ?? "")?.[1] ?? "" }));
-		};
-		const seconds = (value: string) => Number.parseFloat(value) / (value.endsWith("ms") ? 1000 : 1);
-		const ring = motions(" .turn");
-		strictEqual(ring.length, 1);
-		const tick = seconds(ring[0]!.length) / Number(ring[0]!.steps);
-		ok(tick > 0);
+		const tick = clockTick(sheet);
 		for (const layer of water(mounted(m)).flat()) {
 			/** A word of the rule: a value of its own, or the custom property the layer answers. */
 			const said = (word: string) => layer.props.get(/^var\((--[\w-]+)\)$/.exec(word)?.[1] ?? "") ?? word;
-			const moved = motions(" .w");
+			const moved = motions(sheet, " .w");
 			ok(moved.length > 0);
 			for (const motion of moved) for (const share of stretches(motion.name)) {
 				const ticks = seconds(said(motion.length)) * share / Number(said(motion.steps)) / tick;
@@ -599,8 +616,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		p.draw();
 		const group = [...p.group.style.props.keys()];
 		ok(group.length > 0);
-		for (const layer of water(p).flat()) {
-			const carried = [...layer.props.keys(), ...group];
+		for (const pill of [p.ultra, p.swarm]) for (const layer of layers(pill)) {
+			const carried = [...layer.props.keys(), ...pill.style.props.keys(), ...group];
 			deepStrictEqual(asked.filter((name) => !carried.includes(name)), []);
 			// Nothing is set that no rule reads.
 			deepStrictEqual(carried.filter((name) => !new RegExp(`var\\(${name}[,)]`).test(block)), []);
@@ -664,6 +681,52 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			notStrictEqual(drawn[0]!.svg, drawn[1]!.svg);
 		}
 	} },
+	{ name: "S27 the two pills open at different places of their water: whole steps of the clock, and every slide and bob at least a quarter of its round apart", run(m) {
+		const sheet = cssRules(glassBlock(m.css)), tick = clockTick(sheet);
+		// Each motion of a wave layer starts as the pill says, and the ring where it always did.
+		deepStrictEqual(motions(sheet, " .w").map((motion) => motion.rest.filter((word) => word === "var(--start)").length), [1, 1]);
+		ok(!motions(sheet, " .turn")[0]!.rest.some((word) => word.includes("--start")));
+		const p = mounted(m);
+		/** The rounds of all layers in steps of the clock: each slide and each bob. */
+		const rounds = water(p).flat().flatMap((layer) => ["--slide", "--bob"].map((name) => Math.round(seconds(layer.props.get(name)!) / tick)));
+		/** The smallest distance between two pills that are `lead` steps apart, as a share of the round it is found in. */
+		const nearest = (lead: number) => Math.min(...rounds.map((round) => Math.min(lead % round, round - lead % round) / round));
+		/** How many steps of its water each pill has behind it when the group opens with these random numbers. */
+		const opened = (...numbers: number[]): number[] => {
+			const group = mounted(m, { draft: "글" }, false, says(...numbers));
+			group.draw();
+			return [group.ultra, group.swarm].map((pill) => {
+				const steps = (0 - seconds(pill.style.getPropertyValue("--start"))) / tick;
+				// A whole number, so all pictures still change in the same frames; none below 0, so no water waits before it moves.
+				ok(steps > -0.5 && Math.abs(steps - Math.round(steps)) < 1e-6, `a pill starts ${steps} steps in`);
+				return Math.round(steps);
+			});
+		};
+		const leads = [0, 0.37, 0.61, LAST].flatMap((first) => [0, 0.37, 0.61, LAST].map((second) => {
+			const [ultra, swarm] = opened(first, second);
+			return swarm! - ultra!;
+		}));
+		for (const lead of leads) ok(nearest(lead) >= 0.25, `${lead} steps apart`);
+		// All the room is used: one step less or one step more would bring two motions nearer than that.
+		deepStrictEqual([nearest(Math.min(...leads) - 1) < 0.25, nearest(Math.max(...leads) + 1) < 0.25, new Set(leads).size], [true, true, 4]);
+		// The first pill opens anywhere in a minute of its water.
+		deepStrictEqual([opened(0, 0)[0], opened(LAST, 0)[0]], [0, Math.round(60 / tick) - 1]);
+	} },
+	{ name: "S28 each opening draws new starts, and nothing that happens while the pills stand moves their water", run(m) {
+		const p = mounted(m, {}, false, says(0, 0, 0.5, 0.5, 0.25, 0.75));
+		const starts = (change: Partial<Page>) => {
+			p.draw(change);
+			return [p.ultra, p.swarm].map((pill) => pill.style.getPropertyValue("--start"));
+		};
+		const first = starts({ draft: "글" });
+		for (const change of [{ draft: "글을 더" }, { commands: [ULTRA] }, { commands: BOTH }]) deepStrictEqual(starts(change), first);
+		// The way back behind the send button keeps them too; the next opening does not.
+		deepStrictEqual(starts({ draft: "" }), first);
+		const second = starts({ draft: "새 글" });
+		starts({ blocked: true });
+		const third = starts({ blocked: false });
+		strictEqual(new Set([...first, ...second, ...third]).size, 6);
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
@@ -678,6 +741,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/sendwaves.js", anchor: "const WAVES = [", lines: 17 },
 	{ file: "web/sendwaves.js", anchor: "function picture(" },
 	{ file: "web/sendwaves.js", anchor: "function layer(" },
+	{ file: "web/sendwaves.js", anchor: "const FIRST_SPAN = ", lines: 3 },
 	{ file: "web/sendwaves.js", anchor: "export function mountWaves(" },
 	{ file: "web/app.js", anchor: "function startsWorks(" },
 	{ file: "web/app.js", anchor: "async function sendWithMode(" },
@@ -686,7 +750,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/app.js", anchor: "const data = withMode(s.mode, inputData(", lines: 1 },
 	{ file: "web/app.js", anchor: "if (ev.key === \"Escape\") { cancelAutoSend(\"Esc\"); sendModes.dismiss(); }", lines: 7 },
 	{ file: "web/app.js", anchor: "const mode = knownMode(e.data.mode);", lines: 1 },
-	{ file: "web/app.js", anchor: "if (mode) body.querySelector(\".msg-head\").append(sendModes.tag(mode));", lines: 1 },
+	// The row of a stored message. The row of a text that waits for the gateway has the same line one tab in, and comes first in the file (bug 872).
+	{ file: "web/app.js", anchor: "\t\t\tif (mode) body.querySelector(\".msg-head\").append(sendModes.tag(mode));", lines: 1 },
 	{ file: "web/app.js", anchor: "if (mode && !fromHistory) riseFrom(", lines: 1 },
 	{ file: "web/app.js", anchor: "if (!send({ type: \"input.text\", conv, data: withMode(mode, inputData(", lines: 1 },
 	{ file: "web/app.js", anchor: "data: withMode(mode, plan.data)", lines: 1 },
@@ -699,4 +764,8 @@ export const EXTRA_OPERATORS: readonly MutationOperator[] = [
 	{ name: "statement-drop", pattern: /^\s*(?:[\w.]+ = .*|(?:await )?[\w.]+\(.*\)|if \([^{}]*\) [\w.]+\(.*\));$/g, replace: () => "" },
 	// The mode is lost on its way into the text.
 	{ name: "mode-drop", pattern: /withMode\((?:s\.)?mode, /g, replace: () => "withMode(null, " },
+	// The room for the starts of the water is one step wider.
+	{ name: "start-shift", pattern: /(?<=^const (?:FIRST|LEAD)\w* = )\d+/g, replace: (match) => String(Number(match) + 1) },
+	// A start is no whole step, waits instead of being under way, or leaves the other pill out of account.
+	{ name: "start-rule", pattern: /Math\.floor(?=\(random)|-(?=starts\[)|first \+ /g, replace: () => "" },
 ];

@@ -1,12 +1,13 @@
 import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { agentLabel, agentState, bootstrap, ConfigEnvError, type LaunchdContext, type LaunchdDeps, parseConfigEnv,
-	plistPath, plistXml, registeredElsewhere, slotBridgeSpec, slotLabel } from "../cli/launchd.ts";
+import { agentLabel, agentState, applyAgent, badPort, bootstrap, bridgePlan, ConfigEnvError, gatewaySpec, type LaunchdContext, type LaunchdDeps,
+	parseConfigEnv, plistPath, plistXml, registeredElsewhere, registeredPort, slotBridgeSpec, slotLabel } from "../cli/launchd.ts";
 import { localRequest } from "../local-request.ts";
 import { OmoClient, type OmoStatus } from "../omo/client.ts";
 import type { MainMove } from "../omo/main-move.ts";
 import { createSnapshot, pruneSnapshots } from "../runtime/generations.ts";
-import { activeRecord, readRegistry, type SlotRecord, type SlotRegistry, slotUrl, writeRegistry } from "../runtime/slots.ts";
+import { slotBridgePort } from "../runtime/paths.ts";
+import { activeRecord, basePort, configuredBridgePort, namesOtherBridge, otherSlot, readRegistry, type SlotRecord, type SlotRegistry, slotUrl, writeRegistry } from "../runtime/slots.ts";
 import { probe } from "./cli.ts";
 import { systemEngineStore } from "./engine-store.ts";
 import { type BridgeGeneration, type HandoffDeps, type OverlapControl, runHandoff } from "./handoff.ts";
@@ -35,6 +36,7 @@ const NOT_CONNECTED: Text = { en: "Could not connect to slot {slot}", ko: "슬�
 const NO_TEMP_SESSION: Text = { en: "Could not open a temporary session", ko: "임시 세션을 열지 못했습니다" };
 const STORE_AHEAD: Text = { en: "Store schema {store} > engine support {supported}", ko: "저장소 스키마 {store} > 엔진 지원 {supported}" };
 const SUPPORT_UNKNOWN: Text = { en: "Could not read which store schema the engine supports ({reason})", ko: "엔진이 지원하는 저장소 스키마를 읽지 못했습니다({reason})" };
+const BAD_WEB_PORT: Text = { en: "ZGW_PORT in config.env is not a port from 1 to 65535", ko: "config.env의 ZGW_PORT 값이 1~65535 사이의 정수가 아닙니다" };
 const LAUNCHCTL_CODE: Text = { en: "launchctl exit code {code}", ko: "launchctl 종료 코드 {code}" };
 const NO_GATEWAY_ANSWER: Text = { en: "No gateway response", ko: "게이트웨이 응답 없음" };
 
@@ -155,6 +157,11 @@ export function slotControl(launchd: LaunchdDeps, ctx: LaunchdContext, token: st
 	};
 }
 
+/** The bridge of a Mac that never updated has no slot record: it is where it was registered, also after an edit of config.env. */
+function legacyPort(launchd: LaunchdDeps, ctx: LaunchdContext): number {
+	return registeredPort(launchd, ctx, "bridge") ?? ctx.paths.ports.bridge;
+}
+
 export function systemHandoffDeps(launchd: LaunchdDeps, ctx: LaunchdContext, options: SystemHandoffOptions, platform: string = process.platform): HandoffDeps {
 	const { paths } = ctx;
 	const token = readFileSync(paths.omoTokenFile, "utf8").trim();
@@ -162,15 +169,18 @@ export function systemHandoffDeps(launchd: LaunchdDeps, ctx: LaunchdContext, opt
 	const web = `http://127.0.0.1:${paths.ports.web}`;
 	const version = installedVersion(ctx.packageRoot) ?? "unknown";
 	const slots = slotControl(launchd, ctx, token, platform);
+	let undo: () => Promise<string | null> = async () => null;
 	return {
 		...slots,
 		version,
-		legacyPort: paths.ports.bridge,
+		legacyPort: legacyPort(launchd, ctx),
 		snapshot: () => createSnapshot(ctx.packageRoot, paths.generations, version),
 		engineFolder: () => engineFolderName(paths.omoCurrent),
 		// Same agent folder rule as the bridge's own guard (process env overlaid with config.env) and its pinned engine folder.
 		// Bug 724: an engine that does not state which schema it supports is refused here, before the registry or a bridge changes.
 		preflight: (record) => {
+			// The gateway could not start on it; no other port keeps an update from ending.
+			if (badPort(paths) === "ZGW_PORT") return say(BAD_WEB_PORT);
 			let supported: number;
 			try {
 				supported = supportedSchema(record.engine === null ? paths.omoCurrent : join(paths.omo, record.engine));
@@ -207,13 +217,49 @@ export function systemHandoffDeps(launchd: LaunchdDeps, ctx: LaunchdContext, opt
 			return booted.code === 0 ? null : booted.stderr.trim() || say(LAUNCHCTL_CODE, { code: booted.code });
 		},
 		healthCheck: (record) => generationHealth(record, token, paths.sessions, ctx.userHome),
+		nextPort: (old) => {
+			const slot = otherSlot(old.slot);
+			const kept = slotBridgePort(basePort(old), slot);
+			let config: Record<string, string>;
+			try {
+				config = readConfig(launchd, ctx);
+			} catch {
+				// As in preflight: startBridge names the broken line.
+				return kept;
+			}
+			const wanted = configuredBridgePort(config);
+			const port = wanted === null || namesOtherBridge(config, wanted) ? kept : slotBridgePort(wanted, slot);
+			// The old bridge listens until its last session has moved.
+			return port === old.port ? kept : port;
+		},
 		restartGateway: async () => {
-			if (isWindows(platform)) return await (await windowsCommands()).restartService(launchd, ctx, "gateway");
+			let config: Record<string, string>;
+			try {
+				config = readConfig(launchd, ctx);
+			} catch (error) {
+				return (error as ConfigEnvError).message;
+			}
+			if (isWindows(platform)) {
+				const applied = await (await windowsCommands()).applyGateway(launchd, ctx, config);
+				undo = applied.undo;
+				return applied.error;
+			}
 			const label = agentLabel(paths.launchdPrefix, "gateway");
 			const elsewhere = registeredElsewhere(launchd, ctx, [label]);
 			if (elsewhere !== null) return elsewhere;
-			const kicked = launchd.launchctl(["kickstart", "-k", `${domain}/${label}`]);
-			return kicked.code === 0 ? null : kicked.stderr.trim() || say(LAUNCHCTL_CODE, { code: kicked.code });
+			const path = plistPath(ctx.userHome, label);
+			const before = launchd.readText(path);
+			const spec = gatewaySpec(ctx, config, bridgePlan(launchd, ctx, config, false).port);
+			const { code, stderr } = await applyAgent(launchd, ctx, spec, true);
+			if (before !== null && before !== plistXml(spec)) undo = async () => {
+				launchd.writeText(path, before);
+				return null;
+			};
+			return code === 0 ? null : stderr.trim() || say(LAUNCHCTL_CODE, { code });
+		},
+		undoGateway: async () => {
+			const error = await undo();
+			if (error !== null) options.log(`게이트웨이의 이전 등록을 되돌리지 못했습니다: ${error}`);
 		},
 		gatewayReady: async () => {
 			const answer = await probe(paths.ports.web);
@@ -251,6 +297,7 @@ async function putBackAfterError(deps: HandoffDeps, legacy: SlotRecord): Promise
 		const registry = deps.readRegistry();
 		const starting = registry?.slots.find((record) => record.state === "starting");
 		if (starting) await deps.stopBridge(starting.slot);
+		await deps.undoGateway();
 		const { note } = await deps.store.putBack(registry ? activeRecord(registry) : legacy, deps.engineFolder(), false);
 		return note === null ? "" : `. ${note}`;
 	} catch (error) {
@@ -264,7 +311,7 @@ export async function handoffCommand(launchd: LaunchdDeps, ctx: LaunchdContext, 
 	followHomeLanguage(ctx.paths.home);
 	const log = (line: string) => process.stderr.write(`${new Date().toISOString()} handoff ${argv[0] ?? ""} ${line}\n`);
 	const out = (line: string) => process.stdout.write(`${line}\n`);
-	const legacy: SlotRecord = { slot: "a", state: "active", port: ctx.paths.ports.bridge, version: "unknown", snapshot: null, engine: null, since: "" };
+	const legacy: SlotRecord = { slot: "a", state: "active", port: legacyPort(launchd, ctx), version: "unknown", snapshot: null, engine: null, since: "" };
 	let deps: HandoffDeps | null = null;
 	const pids = async () => {
 		const registry = readRegistry(ctx.paths.slotsFile);

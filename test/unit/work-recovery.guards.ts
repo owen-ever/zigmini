@@ -265,11 +265,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			await at(180, [1, 1], "three hours later");
 		});
 	} })),
-	...WORK_FAULTS.map((fault): Guard<Modules> => ({ name: `${faultName(fault)}: work 1 gets one stall alert at 10 minutes, and the unread work 2 none`, run: async (m) => {
+	...WORK_FAULTS.map((fault): Guard<Modules> => ({ name: `${faultName(fault)}: work 1 gets one stall alert at 10 minutes, and the unread work 2 ${fault.how === "silent" ? "one after 150 minutes" : "none, because reconcile asked main about the refusal"}`, run: async (m) => {
 		for (const first of ORDERS) await reconnected(m, fault, first, async ({ at }) => {
 			await at(JUST_BEFORE, [0, 0], "before the stall time");
 			await at(11, [1, 0], "after the stall time");
-			await at(180, [1, 0], "three hours later");
+			await at(149, [1, 0], "before the longest quiet wait ends");
+			await at(180, [1, fault.how === "silent" ? 1 : 0], "three hours later");
 		});
 	} })),
 	// The engine recovers at minute 20 on the same connection. Nothing else touches work 2, so its next read is the gateway's own.

@@ -1,5 +1,6 @@
 import { deepStrictEqual, strictEqual } from "node:assert/strict";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { OWN_WAIT_GUARDS } from "./work-watch-holes.guards.ts";
 import { guard, load, NOTICE, TERMINAL, type Modules, type Work, type World } from "./work-watch-verdict.guards.ts";
 
 export { load };
@@ -81,6 +82,7 @@ function waitOnce(w: World, work: Work, source: "lifecycle" | "children"): void 
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	...OWN_WAIT_GUARDS,
 	guard("bug 668: a status request answered with a question gets its ten minutes from the answer, not a breakdown at once", (w) => {
 		const { work, card } = askedBack(w);
 		w.every(150, 199);
@@ -92,19 +94,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		w.every(210, 230);
 		deepStrictEqual([w.alerts(work), w.cards(work), w.requests.length], [[[210, "status_request_unanswered"]], ["pending"], 1]);
 	}),
-	guard("bug 668: the same when the operator deletes the answered card whose receipt was lost", (w) => {
+	guard("bug 668: the same when the receipt of the answer was lost (bug 847), and deleting that card tells nothing twice", (w) => {
 		const { work, card } = askedBack(w);
 		w.clock(150);
 		w.answer(card);
 		w.store.transitionDecision(card, w.store.getDecision(card)!.revision, { status: "needs_review", reason: "receipt_unknown" });
-		w.every(150, 199);
+		w.every(150, 159);
+		deepStrictEqual([w.alerts(work), w.cards(work)], [[], []]);
+		w.every(160, 199);
 		strictEqual(w.state(work), "waiting_input/decision_pending");
 		w.clock(200);
 		w.dismiss(card);
-		w.every(200, 209);
-		deepStrictEqual([w.alerts(work), w.cards(work)], [[], []]);
-		w.every(210, 230);
-		deepStrictEqual(w.alerts(work), [[210, "status_request_unanswered"]]);
+		w.every(200, 230);
+		deepStrictEqual([w.alerts(work), w.cards(work)], [[[160, "status_request_unanswered"]], ["pending"]]);
 	}),
 	guard("bug 668: a background command the work started after the status request ends, and the work gets its ten minutes from the end", (w) => {
 		const work = w.work();

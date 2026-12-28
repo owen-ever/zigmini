@@ -1,0 +1,125 @@
+{
+  "target": "git security guard (bypass rules, commit plans, scan outcome, session env, push input, state with session-bound denials and approvals, card, scan scopes)",
+  "seed": 646979816,
+  "count": 10,
+  "candidates": 281,
+  "excluded": {
+    "src/security/git-guard.ts#boolean-flip#0#const call = gitCall(texts, null, false, platform);": "readsOnly (bug 397; the line changed with bug 828): the third argument only sets call.envReset, and readsOnly never reads envReset",
+    "src/security/git-guard.ts#statement-deletion#0#if (passes.length === 0) return [];": "claimClearedCards (bug 419): with no pass the next claim's filter (passes.some) accepts no card, so it renames nothing and returns [] too; found by the full sweep of bug 499",
+    "src/security/git-guard.ts#statement-deletion#0#return null;#copy3": "scanError's last line (git-guard.ts:65): without it the function returns undefined, and its only caller (classifyScan, git-guard.ts:92) reads it through ??, which treats undefined as null"
+  },
+  "ms": 2858,
+  "results": [
+    {
+      "id": "src/security/git-guard.ts#logical-flip#1#const valid = marks.every((mark) => typeof mark === \"object\" && mark !== null &&",
+      "file": "src/security/git-guard.ts",
+      "line": 79,
+      "operator": "logical-flip",
+      "before": "\tconst valid = marks.every((mark) => typeof mark === \"object\" && mark !== null &&",
+      "after": "\tconst valid = marks.every((mark) => typeof mark === \"object\" && mark !== null ||",
+      "killedBy": "scan-reveal-rows-reach-the-card-in-their-own-shape-only: {\"first\":1,\"lines\":[],\"marks\":[{\"line\":1,\"start\":-1,\"end\":1}]}",
+      "verdict": "killed",
+      "ms": 293
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#this.put(\"cards\", name, JSON.stringify(card));",
+      "file": "src/security/git-guard.ts",
+      "line": 312,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.put(\"cards\", name, JSON.stringify(card));",
+      "after": "",
+      "killedBy": "bug-419-a-pass-closes-the-cards-of-its-session-repository-and-kind-once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 283
+    },
+    {
+      "id": "src/cli/scan.ts#equality-flip#4#if (scope === \"range\" ? tip === undefined || (base === undefined) === (remote === undefined) : tip !== undefined || base !== undefined || remote !== undefined) {",
+      "file": "src/cli/scan.ts",
+      "line": 82,
+      "operator": "equality-flip",
+      "before": "\tif (scope === \"range\" ? tip === undefined || (base === undefined) === (remote === undefined) : tip !== undefined || base !== undefined || remote !== undefined) {",
+      "after": "\tif (scope === \"range\" ? tip === undefined || (base === undefined) === (remote !== undefined) : tip !== undefined || base !== undefined || remote !== undefined) {",
+      "killedBy": "scan-guard-scopes-parse: false == true",
+      "verdict": "killed",
+      "ms": 290
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#if (!existsSync(dir)) return [];",
+      "file": "src/security/git-guard.ts",
+      "line": 289,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!existsSync(dir)) return [];",
+      "after": "",
+      "killedBy": "state-approval-is-used-once-and-passes-expire: ENOENT: no such file or directory, scandir '/tmp/zgw-mutant-run-6uyty0/zgw-git-guard-state-FqqRVx/denials'",
+      "verdict": "killed",
+      "ms": 289
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#1#if (piece.comment || READ_CALL.test(code.slice(0, piece.start)) && /^\\s*[,)]/.test(code.slice(piece.end))) return true;",
+      "file": "src/security/git-guard.ts",
+      "line": 1116,
+      "operator": "logical-flip",
+      "before": "\t\tif (piece.comment || READ_CALL.test(code.slice(0, piece.start)) && /^\\s*[,)]/.test(code.slice(piece.end))) return true;",
+      "after": "\t\tif (piece.comment || READ_CALL.test(code.slice(0, piece.start)) || /^\\s*[,)]/.test(code.slice(piece.end))) return true;",
+      "killedBy": "eval-code-bypass-words: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/security/repo-scan.ts#statement-deletion#0#if (hit.line === undefined) return null;",
+      "file": "src/security/repo-scan.ts",
+      "line": 509,
+      "operator": "statement-deletion",
+      "before": "\tif (hit.line === undefined) return null;",
+      "after": "",
+      "killedBy": "finding-excerpt-marks-the-located-values-in-their-lines: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 288
+    },
+    {
+      "id": "src/cli/scan.ts#logical-flip#1#if (scope === \"range\" ? tip === undefined || (base === undefined) === (remote === undefined) : tip !== undefined || base !== undefined || remote !== undefined) {",
+      "file": "src/cli/scan.ts",
+      "line": 82,
+      "operator": "logical-flip",
+      "before": "\tif (scope === \"range\" ? tip === undefined || (base === undefined) === (remote === undefined) : tip !== undefined || base !== undefined || remote !== undefined) {",
+      "after": "\tif (scope === \"range\" ? tip === undefined || (base === undefined) === (remote === undefined) : tip !== undefined && base !== undefined || remote !== undefined) {",
+      "killedBy": "scan-guard-scopes-parse: --scope staged --tip a",
+      "verdict": "killed",
+      "ms": 292
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#if (GIT_ENV.test(text) && !readsOnly(script, platform)) return \"git_config_environment\";",
+      "file": "src/security/git-guard.ts",
+      "line": 1059,
+      "operator": "statement-deletion",
+      "before": "\tif (GIT_ENV.test(text) && !readsOnly(script, platform)) return \"git_config_environment\";",
+      "after": "",
+      "killedBy": "bypass-commands-are-refused: GIT_CONFIG_COUNT=0 git commit -m x",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#0#return readsOnly(reading.script, platform) || acts(piece.text) && !acts(reading.text);",
+      "file": "src/security/git-guard.ts",
+      "line": 1118,
+      "operator": "logical-flip",
+      "before": "\t\treturn readsOnly(reading.script, platform) || acts(piece.text) && !acts(reading.text);",
+      "after": "\t\treturn readsOnly(reading.script, platform) && acts(piece.text) && !acts(reading.text);",
+      "killedBy": "bug-397-harmless-eval-cells-pass: await Bun.$`grep -rn core.hooksPath src host`",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#1#if (harmless(match.index, (line) => pattern.test(line)) || reason === \"no_verify\" && !/\\b(?:commit|push)\\b/.test(uncommented)) continue;",
+      "file": "src/security/git-guard.ts",
+      "line": 1122,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (harmless(match.index, (line) => pattern.test(line)) || reason === \"no_verify\" && !/\\b(?:commit|push)\\b/.test(uncommented)) continue;",
+      "after": "\t\t\tif (harmless(match.index, (line) => pattern.test(line)) || reason === \"no_verify\" || !/\\b(?:commit|push)\\b/.test(uncommented)) continue;",
+      "killedBy": "eval-code-bypass-words: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 69
+    }
+  ],
+  "survivors": []
+}

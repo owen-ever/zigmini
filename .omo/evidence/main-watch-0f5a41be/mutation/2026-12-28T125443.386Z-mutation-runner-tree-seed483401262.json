@@ -1,0 +1,38 @@
+{
+  "target": "bug 121 mutation runner (tree)",
+  "seed": 483401262,
+  "count": 2,
+  "candidates": 7,
+  "excluded": {
+    "scripts/mutation-run.ts#number-shift#0#}, limitS * 1000);": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
+    "scripts/mutation-run.ts#number-shift#0#const deadline = started + TOTAL_S * 1000;": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
+    "scripts/mutation-run.ts#number-shift#0#const remainingS = Math.floor((deadline - performance.now()) / 1000);": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
+    "scripts/mutation-run.ts#number-shift#0#const seconds = Math.round((performance.now() - started) / 1000);": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart"
+  },
+  "ms": 17804,
+  "results": [
+    {
+      "id": "test/fixtures/mutation.ts#number-shift#0#lines[mutant.line - 1] = mutant.after;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 457,
+      "operator": "number-shift",
+      "before": "\t\tlines[mutant.line - 1] = mutant.after;",
+      "after": "\t\tlines[mutant.line - 2] = mutant.after;",
+      "killedBy": "killed-and-survived-verdicts-name-the-guard: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 11734
+    },
+    {
+      "id": "test/fixtures/mutation.ts#boolean-flip#0#mkdirSync(dirname(join(dir, path)), { recursive: true });",
+      "file": "test/fixtures/mutation.ts",
+      "line": 451,
+      "operator": "boolean-flip",
+      "before": "\t\t\tmkdirSync(dirname(join(dir, path)), { recursive: true });",
+      "after": "\t\t\tmkdirSync(dirname(join(dir, path)), { recursive: false });",
+      "killedBy": "sync-spin-mutant-ends-as-timeout-within-limit: EEXIST: file already exists, mkdir '/tmp/zgw-mutant-run-cctOtk/zgw-mutant-uf4zSm'",
+      "verdict": "killed",
+      "ms": 108
+    }
+  ],
+  "survivors": []
+}

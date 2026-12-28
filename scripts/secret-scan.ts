@@ -9,6 +9,7 @@ import { join, relative, resolve } from "node:path";
 import { loadPrivateSet, scanPrivateFiles, type PrivateFinding } from "../src/security/repo-scan.ts";
 import { legacyListSource, resolveBaselineSource, type BaselineSource } from "../src/security/baseline.ts";
 
+import { codeReader } from "../src/security/code-pieces.ts";
 import { compileRules, scanLine, validateAllow, type AllowEntry, type CompiledRule, type Rule, type Severity } from "../src/security/secret-rules.ts";
 export { compileRules, scanLine, validateAllow, entropy, ipv4ToInt, inCidr, isAllowed, type AllowEntry, type Rule, type CompiledRule, type Hit, type Severity } from "../src/security/secret-rules.ts";
 export type Source = "history" | "pack" | "apk-sources";
@@ -125,9 +126,12 @@ export function scanFiles(root: string, files: readonly string[], source: Source
 	for (const file of files) {
 		const bytes = readFileSync(join(root, file));
 		if (isBinary(bytes)) { skipped.push(file); continue; }
-		const lines = new TextDecoder().decode(bytes).split("\n");
-		lines.forEach((text, index) => {
-			for (const hit of scanLine(text, rules, allow, file)) {
+		const body = new TextDecoder().decode(bytes), inCode = codeReader(file, body);
+		let offset = 0;
+		body.split("\n").forEach((text, index) => {
+			const at = offset;
+			offset += text.length + 1;
+			for (const hit of scanLine(text, rules, allow, file, (start, end) => inCode(at + start, at + end))) {
 				findings.push({ rule: hit.rule, severity: hit.severity, source, field: "file", file, line: index + 1, redacted: redact(hit.value) });
 			}
 		});

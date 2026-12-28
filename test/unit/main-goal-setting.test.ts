@@ -6,7 +6,7 @@ import taskControl from "../../host/omo-bridge/task-control.ts";
 import { handleMainGoalSetting, MAIN_GOAL_PATH } from "../../src/main-goal-setting.ts";
 
 // Usage leak 12 (work 90f218a9, operator answer: "main에서 goal을 막는 옵션을 온오프로 추가"): one switch decides whether
-// the main conversation may use the engine's goal tools. On (the default) keeps today's behavior.
+// the main conversation may set a goal. On (the default) keeps today's behavior. Work 0f5a41be: off, main can still end an open goal.
 
 const dir = mkdtempSync(join(tmpdir(), "zgw-main-goal-"));
 const file = join(dir, "main-goal");
@@ -25,7 +25,7 @@ function toolCallHooks(sessionKind: string, sessionContext: Record<string, strin
 	const hooks: Handler[] = [];
 	taskControl({
 		sessionKind, sessionContext,
-		rpc: { handle() {}, emit() {} }, events: { on() { return () => {}; } },
+		rpc: { handle() {}, emit() {} }, events: { on() { return () => {}; }, emit() {} },
 		on(name: string, handler: Handler) { if (name === "tool_call") hooks.push(handler); },
 		registerTool() {}, appendEntry() {},
 	} as unknown as Api);
@@ -55,14 +55,13 @@ test("the main goal switch is on by default and an operator PUT stores it (usage
 	expect(await handleMainGoalSetting(request("DELETE"), true, file, () => {})).toBeNull();
 });
 
-test("with the switch off, main's goal tools are refused; on, and in work sessions, they run (usage leak 12)", async () => {
+test("with the switch off, main can set no goal but can end one; on, and in work sessions, it can set one (usage leak 12, work 0f5a41be)", async () => {
 	const main = toolCallHooks("interactive", { zgw_role: "main", zgw_conv: "main" });
 	const work = toolCallHooks("worker", { zgw_role: "work", zgw_work: "w1" });
 	expect(await call(main, "create_goal")).toBeUndefined();
 	writeFileSync(file, "off\n");
-	for (const name of ["create_goal", "update_goal"]) {
-		expect(await call(main, name)).toEqual({ block: true, reason: "main_goal_disabled" });
-	}
+	expect(await call(main, "create_goal")).toEqual({ block: true, reason: "main_goal_disabled" });
+	expect(await call(main, "update_goal")).toBeUndefined();
 	expect(await call(main, "read")).toBeUndefined();
 	expect(await call(work, "create_goal")).toBeUndefined();
 	writeFileSync(file, "on\n");

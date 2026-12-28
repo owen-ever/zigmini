@@ -35,7 +35,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/store.ts", anchor: "if (status !== work.status && terminalWork(status)) this.closeWorkDecisions(", lines: 1 },
 	{ file: "src/store.ts", anchor: "private closeWorkDecisions(workId: string" },
 	{ file: "src/work.ts", anchor: "function turnCut(entries" },
-	{ file: "src/work.ts", anchor: '["start", "send", "list", "get", "cancel", "close", "report"', lines: 1 },
+	{ file: "src/work.ts", anchor: '["start", "send", "list", "get", "cancel", "close", "check", "report"', lines: 1 },
 	{ file: "src/work.ts", anchor: 'if (request.operation === "close") {' },
 	{ file: "src/work.ts", anchor: "{ detail: WORK_STILL_RUNNING }", lines: 1 },
 	{ file: "src/work.ts", anchor: '// Bug 767: only scope "work" ends the work.', lines: 9 },
@@ -48,8 +48,10 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/work-watch.ts", anchor: 'return { state: "waiting", ...instructionWait(report)', lines: 1 },
 	{ file: "src/work-watch.ts", anchor: 'if (!input.ready) return stored(input, "omo_not_ready");', lines: 1 },
 	{ file: "src/work-watch.ts", anchor: 'if (!command) return stored(input, "no_command");', lines: 1 },
-	{ file: "src/work-watch.ts", anchor: 'if (live.streaming === null) return stored(input, "runtime_unknown");', lines: 1 },
+	{ file: "src/work-watch.ts", anchor: 'if (live.streaming === null) return unread(input, config, stored(input, "runtime_unknown"), command);', lines: 1 },
 	{ file: "src/hub.ts", anchor: "...(instructionDone(update) ? { instruction_done: true } : {})", lines: 1 },
+	{ file: "src/hub.ts", anchor: "let room = WORK_WAKE_DETAILS;", lines: 8 },
+	{ file: "src/hub.ts", anchor: "(carried.some((update) => \"details_left_out\" in update)", lines: 1 },
 	{ file: "src/hub.ts", anchor: "(updates.some(instructionDone) ?", lines: 1 },
 	{ file: "src/omo-check-policy.ts", anchor: 'const kind = instructionDone(update) ? "completed" : update.kind;', lines: 1 },
 	{ file: "host/omo-bridge/task-control.ts", anchor: "function reportScope({ kind, scope }: Params)" },
@@ -607,6 +609,29 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(sent[0]!.updates.map((update) => update.instruction_done), done ? [undefined, true] : [undefined]);
 			// The tool names are what main acts on.
 			deepStrictEqual(["zgw_work_send", "zgw_work_close"].map((tool) => sent[0]!.instruction.includes(tool)), [done, done]);
+		});
+	} },
+	{ name: "the wake carries the whole reports, and says which details it left out", run: async (m) => {
+		for (const long of [false, true]) await withHub(m.line, async (t) => {
+			const sent: { updates: Record<string, unknown>[]; instruction: string }[] = [];
+			const command = t.engine.command.bind(t.engine);
+			t.engine.command = async (type, params = {}, onQueued) => {
+				if (type === "send_custom_message") sent.push(JSON.parse(String(params.content)));
+				return await command(type, params, onQueued);
+			};
+			await t.ready();
+			const report = (key: string, details: unknown) => t.store.recordWorkUpdate(t.store.createWork({ ownerConv: "main", title: `title ${key}`, goal: "g", cwd: "/w",
+				sessionPath: `/sessions/${key}.jsonl`, requestKey: key, sourceSessionPath: "/sessions/main.jsonl", payload: { instructions: "go" } }).work.id,
+				{ sourceKey: key, kind: "progress", commandSeq: 1, summary: `summary ${key}`, details });
+			// The three together take the 40,000 characters to the last one; with the long one there is no place for it, and the short one after it still fits.
+			const details = [{ text: "a".repeat(20_000) }, { text: "b".repeat(long ? 20_000 : 19_966) }, { text: "c" }];
+			details.forEach((one, index) => report(`w${index}`, one));
+			void t.hub.notifyWorkUpdates("main");
+			await turns();
+			strictEqual(sent.length, 1);
+			deepStrictEqual(sent[0]!.updates.map(({ title, command_seq, summary, details, details_left_out }) => [title, command_seq, summary, details, details_left_out]),
+				details.map((one, index) => long && index === 1 ? [`title w${index}`, 1, `summary w${index}`, undefined, true] : [`title w${index}`, 1, `summary w${index}`, one, undefined]));
+			strictEqual(sent[0]!.instruction.includes("zgw_work_list"), long);
 		});
 	} },
 	{ name: "a finished instruction of an engine check is silent only with the verdict that makes a completed one silent", run: (m) => {

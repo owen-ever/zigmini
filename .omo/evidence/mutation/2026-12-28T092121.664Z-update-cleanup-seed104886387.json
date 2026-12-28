@@ -1,0 +1,190 @@
+{
+  "target": "the cleanup notice after an update (src/update/cleanup.ts, src/update/cleanup-look.ts, src/hub.ts)",
+  "seed": 104886387,
+  "count": 16,
+  "candidates": 116,
+  "excluded": {},
+  "ms": 9108,
+  "results": [
+    {
+      "id": "src/hub.ts#return-change#0#return null;",
+      "file": "src/hub.ts",
+      "line": 3577,
+      "operator": "return-change",
+      "before": "\t\t\treturn null;",
+      "after": "\t\t\treturn \"context_changed\";",
+      "killedBy": "the-look-asks-mains-open-session-and-an-old-one-gives-nothing: the extension of an older version",
+      "verdict": "killed",
+      "ms": 658
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#0#this.closeUncertain(\"main\") || this.rotationHeldFor(\"main\", true)) return false;",
+      "file": "src/hub.ts",
+      "line": 3586,
+      "operator": "boolean-flip",
+      "before": "\t\t\tthis.closeUncertain(\"main\") || this.rotationHeldFor(\"main\", true)) return false;",
+      "after": "\t\t\tthis.closeUncertain(\"main\") || this.rotationHeldFor(\"main\", false)) return false;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 615
+    },
+    {
+      "id": "src/update/cleanup.ts#equality-flip#0#const found = items.filter((item) => [memory, ...rules].some((hits) => hits.some((hit) => hit.item === item.id)));",
+      "file": "src/update/cleanup.ts",
+      "line": 94,
+      "operator": "equality-flip",
+      "before": "\t\tconst found = items.filter((item) => [memory, ...rules].some((hits) => hits.some((hit) => hit.item === item.id)));",
+      "after": "\t\tconst found = items.filter((item) => [memory, ...rules].some((hits) => hits.some((hit) => hit.item !== item.id)));",
+      "killedBy": "only-the-items-that-are-found-go-out-and-the-others-are-done: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 235
+    },
+    {
+      "id": "src/update/cleanup.ts#equality-flip#0#memory: memory.length === 0 ? null : { folder: tildeHome(look.memory!), ...shown(memory) },",
+      "file": "src/update/cleanup.ts",
+      "line": 102,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tmemory: memory.length === 0 ? null : { folder: tildeHome(look.memory!), ...shown(memory) },",
+      "after": "\t\t\t\tmemory: memory.length !== 0 ? null : { folder: tildeHome(look.memory!), ...shown(memory) },",
+      "killedBy": "main-gets-one-message-with-the-items-the-sentences-and-where-they-are: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 271
+    },
+    {
+      "id": "src/update/cleanup.ts#number-shift#0#if (found.length === 0) return;",
+      "file": "src/update/cleanup.ts",
+      "line": 96,
+      "operator": "number-shift",
+      "before": "\t\tif (found.length === 0) return;",
+      "after": "\t\tif (found.length === 1) return;",
+      "killedBy": "nothing-outdated-ends-the-items-without-waking-main: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 247
+    },
+    {
+      "id": "src/update/cleanup.ts#boolean-flip#0#this.answered = false;",
+      "file": "src/update/cleanup.ts",
+      "line": 107,
+      "operator": "boolean-flip",
+      "before": "\t\t\tthis.answered = false;",
+      "after": "\t\t\tthis.answered = true;",
+      "killedBy": "an-interrupted-notice-comes-once-more-after-the-next-answer-and-then-never: not before main can answer again",
+      "verdict": "killed",
+      "ms": 370
+    },
+    {
+      "id": "src/update/cleanup.ts#boolean-flip#0#if (answered) this.answered = true;",
+      "file": "src/update/cleanup.ts",
+      "line": 72,
+      "operator": "boolean-flip",
+      "before": "\t\tif (answered) this.answered = true;",
+      "after": "\t\tif (answered) this.answered = false;",
+      "killedBy": "nothing-outdated-ends-the-items-without-waking-main: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 213
+    },
+    {
+      "id": "src/update/cleanup.ts#statement-deletion#0#return hits.length <= MAX_SHOWN ? { sentences: hits } : { sentences: hits.slice(0, MAX_SHOWN), more: hits.length - MAX_SHOWN };",
+      "file": "src/update/cleanup.ts",
+      "line": 202,
+      "operator": "statement-deletion",
+      "before": "\treturn hits.length <= MAX_SHOWN ? { sentences: hits } : { sentences: hits.slice(0, MAX_SHOWN), more: hits.length - MAX_SHOWN };",
+      "after": "",
+      "killedBy": "main-gets-one-message-with-the-items-the-sentences-and-where-they-are: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 227
+    },
+    {
+      "id": "src/update/cleanup.ts#logical-flip#0#if (!this.waiting() || await this.deps.updateUnfinished()) return;",
+      "file": "src/update/cleanup.ts",
+      "line": 88,
+      "operator": "logical-flip",
+      "before": "\t\tif (!this.waiting() || await this.deps.updateUnfinished()) return;",
+      "after": "\t\tif (!this.waiting() && await this.deps.updateUnfinished()) return;",
+      "killedBy": "a-new-installation-records-every-item-at-its-first-start-and-gets-no-notice: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 185
+    },
+    {
+      "id": "src/update/cleanup.ts#number-shift#0#return `${start > 0 ? \"…\" : \"\"}${sentence.slice(start, start + MAX_TEXT)}${start + MAX_TEXT < sentence.length ? \"…\" : \"\"}`;",
+      "file": "src/update/cleanup.ts",
+      "line": 198,
+      "operator": "number-shift",
+      "before": "\treturn `${start > 0 ? \"…\" : \"\"}${sentence.slice(start, start + MAX_TEXT)}${start + MAX_TEXT < sentence.length ? \"…\" : \"\"}`;",
+      "after": "\treturn `${start > 1 ? \"…\" : \"\"}${sentence.slice(start, start + MAX_TEXT)}${start + MAX_TEXT < sentence.length ? \"…\" : \"\"}`;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 610
+    },
+    {
+      "id": "src/update/cleanup.ts#statement-deletion#0#if (!path?.anchored) return false;",
+      "file": "src/update/cleanup.ts",
+      "line": 141,
+      "operator": "statement-deletion",
+      "before": "\tif (!path?.anchored) return false;",
+      "after": "",
+      "killedBy": "the-notice-is-finished-only-by-a-normal-answer-of-its-own-run: another notice",
+      "verdict": "killed",
+      "ms": 400
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.endWakeStart(\"main\", notice);",
+      "file": "src/hub.ts",
+      "line": 3596,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.endWakeStart(\"main\", notice);",
+      "after": "",
+      "killedBy": "a-notice-the-engine-refuses-frees-the-line-again: only 1 of 2 prompts were written: hello",
+      "verdict": "killed",
+      "ms": 2099
+    },
+    {
+      "id": "src/update/cleanup.ts#relational-flip#0#if (record?.state === \"sent\" && record.sends >= MAX_SENDS) this.finish(item, \"interrupted\");",
+      "file": "src/update/cleanup.ts",
+      "line": 86,
+      "operator": "relational-flip",
+      "before": "\t\t\tif (record?.state === \"sent\" && record.sends >= MAX_SENDS) this.finish(item, \"interrupted\");",
+      "after": "\t\t\tif (record?.state === \"sent\" && record.sends > MAX_SENDS) this.finish(item, \"interrupted\");",
+      "killedBy": "an-interrupted-notice-comes-once-more-after-the-next-answer-and-then-never: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 336
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#if (this.omoStatus !== \"ready\" || this.maintenanceId || !sessionPath || rt.sessionId === null || rt.rotating || this.takeovers.has(\"main\") ||",
+      "file": "src/hub.ts",
+      "line": 3585,
+      "operator": "negation-removal",
+      "before": "\t\tif (this.omoStatus !== \"ready\" || this.maintenanceId || !sessionPath || rt.sessionId === null || rt.rotating || this.takeovers.has(\"main\") ||",
+      "after": "\t\tif (this.omoStatus !== \"ready\" || this.maintenanceId || sessionPath || rt.sessionId === null || rt.rotating || this.takeovers.has(\"main\") ||",
+      "killedBy": "the-notice-is-a-hidden-message-that-starts-a-turn-of-main: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 462
+    },
+    {
+      "id": "src/update/cleanup.ts#equality-flip#0#if (look === null) return;",
+      "file": "src/update/cleanup.ts",
+      "line": 90,
+      "operator": "equality-flip",
+      "before": "\t\tif (look === null) return;",
+      "after": "\t\tif (look !== null) return;",
+      "killedBy": "nothing-outdated-ends-the-items-without-waking-main: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 218
+    },
+    {
+      "id": "src/update/cleanup-look.ts#number-shift#1#const id = systemPrompt.match(/^<!-- senpi-memory:([^:/\\\\\\r\\n]+):begin -->$[\\s\\S]*^<!-- senpi-memory:\\1:end -->$/m)?.[1];",
+      "file": "src/update/cleanup-look.ts",
+      "line": 17,
+      "operator": "number-shift",
+      "before": "\tconst id = systemPrompt.match(/^<!-- senpi-memory:([^:/\\\\\\r\\n]+):begin -->$[\\s\\S]*^<!-- senpi-memory:\\1:end -->$/m)?.[1];",
+      "after": "\tconst id = systemPrompt.match(/^<!-- senpi-memory:([^:/\\\\\\r\\n]+):begin -->$[\\s\\S]*^<!-- senpi-memory:\\1:end -->$/m)?.[2];",
+      "killedBy": "main-says-where-the-engine-keeps-its-memories: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 395
+    }
+  ],
+  "survivors": [
+    "src/hub.ts#boolean-flip#0#this.closeUncertain(\"main\") || this.rotationHeldFor(\"main\", true)) return false;",
+    "src/update/cleanup.ts#number-shift#0#return `${start > 0 ? \"…\" : \"\"}${sentence.slice(start, start + MAX_TEXT)}${start + MAX_TEXT < sentence.length ? \"…\" : \"\"}`;"
+  ]
+}

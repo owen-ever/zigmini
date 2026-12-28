@@ -207,6 +207,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		w.every(41, 80);
 		deepStrictEqual([told(w, behind), w.state(behind)], [[[41, "reconcile", later.seq]], FAILED]);
 	}),
+	guard("a work whose state was never read gets no second notice when reconcile asked main about its command", (w, m) => {
+		const [asked, silent] = [w.work("asked"), w.work("silent")];
+		const { id, seq } = w.store.latestWorkCommand(asked.id)!;
+		const [reason] = Object.keys(m.watch.RECONCILE_CONFIRM_SUMMARIES);
+		w.store.recordWatchAlert(asked.id, { sourceKey: `reconcile:${reason}:${id}`, commandSeq: seq, summary: "fixture", details: { source: "watcher" } });
+		w.every(1, 200);
+		deepStrictEqual([told(w, asked), told(w, silent)], [[[0, "reconcile", 1]], [[150, "runtime_unknown", 1]]]);
+	}),
 	guard("pair: a refusal for good that reconcile keeps to itself, because the child tasks are unknown, is told by the watcher", async (w, m) => {
 		const work = await parked(w);
 		refuse(w, m, "session_open_failed");

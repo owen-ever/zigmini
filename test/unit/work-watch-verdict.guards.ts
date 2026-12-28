@@ -376,13 +376,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}
 		w.hold(11, "test", { session: work.file });
 		w.queue(12, "test", waiter.file);
-		w.every(1, 150);
+		w.every(1, 149);
 		deepStrictEqual([w.state(work), w.state(waiter)], ["running/active", "running/active"]);
-		w.every(151, 170);
+		// Bug 664: the wait explains the quiet for 150 minutes from its start, one minute less than the grace of the run it waits for.
+		w.at(150);
+		deepStrictEqual([w.state(work), w.state(waiter)], ["running/active", "unresponsive/no_activity"]);
+		w.every(151, 169);
 		deepStrictEqual([w.state(work), w.state(waiter)], ["unresponsive/no_activity", "unresponsive/no_activity"]);
 		deepStrictEqual([w.alerts(work), w.cards(work), w.cards(waiter)], [[], [], []]);
-		w.every(171, 180);
-		deepStrictEqual([w.alerts(work), w.cards(work), w.alerts(waiter)], [[[171, "no_activity"]], ["pending"], [[171, "no_activity"]]]);
+		w.every(170, 180);
+		deepStrictEqual([w.alerts(work), w.cards(work), w.alerts(waiter)], [[[171, "no_activity"]], ["pending"], [[170, "no_activity"]]]);
 	}),
 	guard("bug 648: a notice that was not confirmed stops the status request, so main is told instead, once", (w) => {
 		for (const delivery of ["unknown", "refused"] as const) {
@@ -527,6 +530,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		w.failTurn(work);
 		w.at(7);
 		deepStrictEqual([w.alerts(work), w.cards(work)], [[[1, "model_error"], [7, "model_error"]], ["work_broken_replaced", "pending"]]);
+		// The first alert of each command keeps the key of older versions, or an update would tell main of the same breakage again.
+		deepStrictEqual(w.store["listWorkUpdates"](work.id).map((update) => update.sourceKey).filter((key) => key.startsWith("watch:broken:")),
+			[`watch:broken:${work.id}:1`, `watch:broken:${work.id}:2`]);
 	}),
 	guard("bug 654: a model error stays one breakdown over a gateway restart and an engine reconnect", async (w) => {
 		const work = await w.connected();
@@ -749,7 +755,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: WATCH, anchor: "if (details.source === ERROR_SOURCE) {" },
 	{ file: WATCH, anchor: "private keepError(workId: string" },
 	{ file: WATCH, anchor: "entriesRead(workId: string, entries" },
-	{ file: WATCH, anchor: "if (wasActive && !engineActive(live)) this.waitEnded(workId, live, now);", lines: 1 },
+	{ file: WATCH, anchor: "if (wasActive && !engineActive(live)) this.waitEnded(workId, live, now, waited);", lines: 1 },
 	{ file: WATCH, anchor: "live.lifecycle = { quiet, at: now, state };", lines: 2 },
 	{ file: WATCH, anchor: "// A new run ends the error of the one before it", lines: 2 },
 	{ file: WATCH, anchor: "private endError(workId: string" },

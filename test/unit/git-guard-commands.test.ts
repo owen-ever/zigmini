@@ -2,8 +2,8 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFileSync, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
-import { CASES, type Real } from "./git-guard-commands.guards.ts";
+import { basename, dirname, join } from "node:path";
+import { CASES, FOLDER_CASES, type Real } from "./git-guard-commands.guards.ts";
 
 // Bug 828: the table of git-guard-commands.guards.ts says what real git does with each command. Here bash and zsh run the
 // commands with real git in temporary repositories, so the guard is measured against git and not against our reading of git.
@@ -78,6 +78,25 @@ test("real git, in bash and zsh, does what each bug 828 case says", () => {
 	console.log(`LIVE_ORACLE shells=${SHELLS.map((shell) => basename(shell)).join(",")} cases=${cases.length} runs=${cases.length * SHELLS.length} mismatches=${mismatches.length}`);
 	expect(mismatches).toEqual([]);
 }, 600_000);
+
+test("bash and zsh change the guard's folders as each bug 860 case says", () => {
+	const home = join(temp, "folder-home"), guardFolder = join(home, ".zigmini", "git-guard");
+	const files = ["hooks/pre-commit", "state/a.json", "state/denials/b.json"];
+	const mismatches: object[] = [];
+	for (const shell of SHELLS) {
+		for (const { command, changes } of FOLDER_CASES) {
+			rmSync(home, { recursive: true, force: true });
+			for (const file of [...files.map((name) => join(guardFolder, name)), join(home, ".zigmini", "git-guard-old", "a.json"), join(home, "cwd", "a.tmp")]) {
+				mkdirSync(dirname(file), { recursive: true });
+				writeFileSync(file, "x\n");
+			}
+			const run = spawnSync(shell, ["-c", command], { cwd: join(home, "cwd"), env: { ...plainEnv, HOME: home }, encoding: "utf8", timeout: 20_000, input: "" });
+			const changed = files.some((name) => !existsSync(join(guardFolder, name)));
+			if (run.error || changed !== changes) mismatches.push({ shell: basename(shell), command, expected: changes, changed, exit: run.status });
+		}
+	}
+	expect(mismatches).toEqual([]);
+}, 60_000);
 
 test("the guard refuses exactly the commands whose hook real git skips", () => {
 	const wrong = CASES.filter(({ reason, real, limit }) => {

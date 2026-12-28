@@ -1,0 +1,143 @@
+{
+  "target": "bug 512 generationHealth (src/update/handoff-system.ts)",
+  "seed": 927082244,
+  "count": 12,
+  "candidates": 26,
+  "excluded": {},
+  "ms": 83441,
+  "results": [
+    {
+      "id": "src/update/handoff-system.ts#boolean-flip#1#const opened = await client.command<{ sessionId?: unknown }>(\"open_session\", { sessionPath, cwd, retain_on_disconnect: false, auto_title: false });",
+      "file": "src/update/handoff-system.ts",
+      "line": 110,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\tconst opened = await client.command<{ sessionId?: unknown }>(\"open_session\", { sessionPath, cwd, retain_on_disconnect: false, auto_title: false });",
+      "after": "\t\t\t\tconst opened = await client.command<{ sessionId?: unknown }>(\"open_session\", { sessionPath, cwd, retain_on_disconnect: false, auto_title: true });",
+      "killedBy": "bug-512-the-generation-check-waits-for-the-reconnect-after-the-first-link-drops: a throwaway session that is not kept",
+      "verdict": "killed",
+      "ms": 1151
+    },
+    {
+      "id": "src/update/handoff-system.ts#equality-flip#0#onStatus: (status: OmoStatus) => { if (status === \"ready\") wake(); },",
+      "file": "src/update/handoff-system.ts",
+      "line": 100,
+      "operator": "equality-flip",
+      "before": "\t\tonStatus: (status: OmoStatus) => { if (status === \"ready\") wake(); },",
+      "after": "\t\tonStatus: (status: OmoStatus) => { if (status !== \"ready\") wake(); },",
+      "killedBy": "bug-512-the-generation-check-waits-for-the-reconnect-after-the-first-link-drops: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 8111
+    },
+    {
+      "id": "src/update/handoff-system.ts#negation-removal#1#if (!(error instanceof Error) || !LINK_LOST.has(error.message)) throw error;",
+      "file": "src/update/handoff-system.ts",
+      "line": 115,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (!(error instanceof Error) || !LINK_LOST.has(error.message)) throw error;",
+      "after": "\t\t\t\tif (!(error instanceof Error) || LINK_LOST.has(error.message)) throw error;",
+      "killedBy": "bug-512-a-link-lost-at-open-session-opens-again-but-a-refused-open-fails-at-once: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1161
+    },
+    {
+      "id": "src/update/handoff-system.ts#equality-flip#0#return found === null ? null : say(STORE_AHEAD, { store: found.store, supported: found.supported });",
+      "file": "src/update/handoff-system.ts",
+      "line": 198,
+      "operator": "equality-flip",
+      "before": "\t\t\treturn found === null ? null : say(STORE_AHEAD, { store: found.store, supported: found.supported });",
+      "after": "\t\t\treturn found !== null ? null : say(STORE_AHEAD, { store: found.store, supported: found.supported });",
+      "killedBy": "bug-724-the-preflight-refuses-an-engine-that-does-not-state-its-schema-support: null is not an object (evaluating 'found.store')",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "src/update/handoff-system.ts#boolean-flip#0#let nextReady = new Promise<boolean>((resolve) => { wake = () => resolve(true); });",
+      "file": "src/update/handoff-system.ts",
+      "line": 95,
+      "operator": "boolean-flip",
+      "before": "\tlet nextReady = new Promise<boolean>((resolve) => { wake = () => resolve(true); });",
+      "after": "\tlet nextReady = new Promise<boolean>((resolve) => { wake = () => resolve(false); });",
+      "killedBy": "bug-512-the-generation-check-waits-for-the-reconnect-after-the-first-link-drops: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1118
+    },
+    {
+      "id": "src/update/handoff-system.ts#statement-deletion#0#if (badPort(paths) === \"ZGW_PORT\") return say(BAD_WEB_PORT);",
+      "file": "src/update/handoff-system.ts",
+      "line": 183,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (badPort(paths) === \"ZGW_PORT\") return say(BAD_WEB_PORT);",
+      "after": "",
+      "killedBy": "borrowed: 841 the handoff names a config.env it cannot apply, before or at the restart, and leaves the gateway as it is: false == true",
+      "verdict": "killed",
+      "ms": 3716
+    },
+    {
+      "id": "src/update/handoff-system.ts#boolean-flip#0#const expired = new Promise<boolean>((resolve) => { expire = () => resolve(false); });",
+      "file": "src/update/handoff-system.ts",
+      "line": 97,
+      "operator": "boolean-flip",
+      "before": "\tconst expired = new Promise<boolean>((resolve) => { expire = () => resolve(false); });",
+      "after": "\tconst expired = new Promise<boolean>((resolve) => { expire = () => resolve(true); });",
+      "killedBy": "timeout: no verdict in 60000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 60036
+    },
+    {
+      "id": "src/update/handoff-system.ts#statement-deletion#0#return null;#copy2",
+      "file": "src/update/handoff-system.ts",
+      "line": 195,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\treturn null;",
+      "after": "",
+      "killedBy": "bug-724-the-preflight-refuses-an-engine-that-does-not-state-its-schema-support: startBridge reports a broken config.env",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "src/update/handoff-system.ts#statement-deletion#0#return error instanceof Error ? error.message : String(error);",
+      "file": "src/update/handoff-system.ts",
+      "line": 119,
+      "operator": "statement-deletion",
+      "before": "\t\treturn error instanceof Error ? error.message : String(error);",
+      "after": "",
+      "killedBy": "bug-512-a-link-lost-at-open-session-opens-again-but-a-refused-open-fails-at-once: undefined is not an object (evaluating 'result.includes')",
+      "verdict": "killed",
+      "ms": 2169
+    },
+    {
+      "id": "src/update/handoff-system.ts#equality-flip#0#if (badPort(paths) === \"ZGW_PORT\") return say(BAD_WEB_PORT);",
+      "file": "src/update/handoff-system.ts",
+      "line": 183,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (badPort(paths) === \"ZGW_PORT\") return say(BAD_WEB_PORT);",
+      "after": "\t\t\tif (badPort(paths) !== \"ZGW_PORT\") return say(BAD_WEB_PORT);",
+      "killedBy": "bug-724-the-preflight-refuses-an-engine-that-does-not-state-its-schema-support: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "src/update/handoff-system.ts#statement-deletion#0#return say(SUPPORT_UNKNOWN, { reason: unreadableReason(error) });",
+      "file": "src/update/handoff-system.ts",
+      "line": 188,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\treturn say(SUPPORT_UNKNOWN, { reason: unreadableReason(error) });",
+      "after": "",
+      "killedBy": "bug-724-the-preflight-refuses-an-engine-that-does-not-state-its-schema-support: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "src/update/handoff-system.ts#boolean-flip#0#rmSync(sessionPath, { force: true });",
+      "file": "src/update/handoff-system.ts",
+      "line": 123,
+      "operator": "boolean-flip",
+      "before": "\t\trmSync(sessionPath, { force: true });",
+      "after": "\t\trmSync(sessionPath, { force: false });",
+      "killedBy": "bug-512-the-generation-check-waits-for-the-reconnect-after-the-first-link-drops: ENOENT: no such file or directory, lstat '/tmp/zgw-mutant-run-VrvS7L/zgw-handoff-health-wYbj2H/zgw-handoff-health-e96ade7c-4364-4be7-b09f-04ae75e55b17.jsonl'",
+      "verdict": "killed",
+      "ms": 1145
+    }
+  ],
+  "survivors": []
+}

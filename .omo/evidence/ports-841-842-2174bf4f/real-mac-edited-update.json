@@ -1,0 +1,130 @@
+{
+  "task": 32,
+  "id": "20261228082459",
+  "mode": "release-gate-update",
+  "startedAt": "2026-12-28T08:25:00.053Z",
+  "finishedAt": "2026-12-28T08:25:57.903Z",
+  "ok": true,
+  "summary": {
+    "ok": true,
+    "passed": 11,
+    "failed": 0,
+    "skipped": 0
+  },
+  "versions": {
+    "candidate": "3.3.1-beta.842",
+    "baseline": "3.3.0-beta"
+  },
+  "baseline": {
+    "version": "3.3.0-beta",
+    "latest": "3.3.0-beta",
+    "skipped": []
+  },
+  "isolation": {
+    "root": "~/Developer/zq/zigmini-qa-32-20261228082459",
+    "home": "~/Developer/zq/zigmini-qa-32-20261228082459/home",
+    "zigminiHome": "~/Developer/zq/zigmini-qa-32-20261228082459/home/.zigmini",
+    "bunInstall": "~/Developer/zq/zigmini-qa-32-20261228082459/home/.bun",
+    "serviceBun": "/opt/homebrew/Cellar/bun/1.4.2/bin/bun",
+    "agentDir": "~/Developer/zq/zigmini-qa-32-20261228082459/home/.omo/agent",
+    "launchdPrefix": "com.zigmini.qa-32.20261228082459",
+    "ports": {
+      "web": 18650,
+      "app": 18647,
+      "appTls": 18648,
+      "bridge": 18652,
+      "stt": 18643,
+      "tts": 18644,
+      "model": 18645
+    },
+    "note": "config.env에 HOME=<임시 홈>을 미리 넣어 launchd 서비스도 임시 홈(공유 에이전트 폴더 포함)을 씁니다"
+  },
+  "apk": null,
+  "tarballs": [
+    {
+      "version": "3.3.1-beta.842",
+      "sha256": "a38351321ff88ffef9e23b3ee07dde1e0c2de0bec73e0c8b1d98f2792394cdcb",
+      "size": 8873813
+    }
+  ],
+  "steps": [
+    {
+      "name": "preflight",
+      "status": "pass",
+      "ms": 251,
+      "detail": "홈 ~/Developer/zq/zigmini-qa-32-20261228082459/home, BUN_INSTALL ~/Developer/zq/zigmini-qa-32-20261228082459/home/.bun, 포트 18640-18648, 라벨 com.zigmini.qa-32.20261228082459.*"
+    },
+    {
+      "name": "fake-model",
+      "status": "pass",
+      "ms": 34,
+      "detail": "가짜 모델 127.0.0.1:18645 (pid 43023), 에이전트 폴더 ~/Developer/zq/zigmini-qa-32-20261228082459/home/.omo/agent"
+    },
+    {
+      "name": "readme-1-bun-install",
+      "status": "pass",
+      "ms": 3744,
+      "detail": "Bun을 ~/Developer/zq/zigmini-qa-32-20261228082459/home/.bun/bin/bun에 설치, ~/.zshrc가 없어 설치 안내서 설치 5의 printf로 PATH 설정"
+    },
+    {
+      "name": "readme-2-new-terminal",
+      "status": "pass",
+      "ms": 22,
+      "detail": "bun 1.5.0 (~/Developer/zq/zigmini-qa-32-20261228082459/home/.bun/bin/bun), node·npm 없음"
+    },
+    {
+      "name": "service-bun",
+      "status": "pass",
+      "ms": 10,
+      "detail": "서비스 Bun /opt/homebrew/Cellar/bun/1.4.2/bin/bun (bun 1.4.2, 운영 업데이터 plist의 프로그램과 같은 파일)"
+    },
+    {
+      "name": "install-baseline",
+      "status": "pass",
+      "ms": 471,
+      "detail": "zigmini 3.3.0-beta 설치(zigmini@3.3.0-beta)"
+    },
+    {
+      "name": "readme-4-setup",
+      "status": "pass",
+      "ms": 14108,
+      "detail": "setup 종료 코드 0, Engine: 0.0.3-beta installed and smoke-tested., 라벨 com.zigmini.qa-32.20261228082459.bridge, com.zigmini.qa-32.20261228082459.watch, com.zigmini.qa-32.20261228082459.gateway (plist HOME=임시 홈, 프로그램=서비스 Bun)"
+    },
+    {
+      "name": "baseline-ready",
+      "status": "pass",
+      "ms": 60,
+      "detail": "omo=ready, 게이트웨이 3.3.0-beta, zigmini --version 3.3.0-beta"
+    },
+    {
+      "name": "update-with-edited-ports",
+      "status": "pass",
+      "ms": 17196,
+      "detail": "before: gateway 18640/18642, bridge 18640/18642, slots none | after 8 s: phase done, result {\"ok\":true,\"rolledBack\":false,\"omo\":\"ready\",\"message\":\"Updated to 3.3.1-beta.842\",\"from\":\"3.3.0-beta\",\"to\":\"3.3.1-beta.842\",\"logPath\":\"~/Developer/zq/zigmini-qa-32-20261228082459/home/.zigmini/update/update-umy70i825.log\",\"finishedAt\":\"2026-12-28T08:25:30.379Z\"} | port 18640: no answer; port 18650: omo=ready | gateway 18650/18652, slots a:draining:18642 b:active:18653 | omo=ready, 게이트웨이 3.3.1-beta.842, zigmini --version 3.3.1-beta.842 | the update helper ended; slots b:active:18653"
+    },
+    {
+      "name": "bridge-port",
+      "status": "pass",
+      "ms": 18148,
+      "detail": "restart gateway: slots b:active:18653, gateway 18650/18652, bridge pid same, gateway pid new | The bridge still uses ZGW_OMO_PORT=18652, because only the gateway was started again. To use ZGW_OMO_PORT=18655, run `zigmini restart`. This cuts turns in progress. | restart: slots b:active:18656, gateway 18650/18655, bridge pid new, gateway pid new | restart: slots b:active:18656, gateway 18650/18655, bridge pid new, gateway pid new | plists unchanged"
+    },
+    {
+      "name": "cleanup",
+      "status": "pass",
+      "ms": 3803,
+      "detail": "정리 확인: 라벨·plist·프로세스·포트·폴더 0 (동작 6개)"
+    }
+  ],
+  "cleanup": {
+    "ok": true,
+    "actions": [
+      "bootout com.zigmini.qa-32.20261228082459.updater -> 0",
+      "bootout com.zigmini.qa-32.20261228082459.watch -> 0",
+      "bootout com.zigmini.qa-32.20261228082459.gateway -> 0",
+      "bootout com.zigmini.qa-32.20261228082459.bridge-b -> 0",
+      "records 7 -> ~/Developer/zq/records/zigmini-qa-32-20261228082459-1798446354319",
+      "delete ~/Developer/zq/zigmini-qa-32-20261228082459"
+    ],
+    "problems": []
+  }
+}

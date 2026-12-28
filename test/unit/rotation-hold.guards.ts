@@ -129,6 +129,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		t.advance(6 * HOUR);
 		t.watcher.evaluate();
 		strictEqual(t.store.getWork(id)?.status, "submitted", "time alone never closes the cancel (agent isolation todo 18)");
+		// Work 0f5a41be: main is told once that the cancel is not confirmed.
+		const told = t.store.unreportedWorkUpdates("main").map((update) => update.sourceKey);
+		deepStrictEqual(told, [`watch:stall:${id}:cancel:${command.id}`]);
 		t.store.recordWorkUpdate(id, { sourceKey: `owned-stop:${command.id}`, kind: "observation", commandSeq: command.seq, summary: "owned_stop_received",
 			details: { stopped: [], failed: [] } });
 		t.watcher.evaluate();
@@ -143,8 +146,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const observation = t.store["listWorkUpdates"](id).find((update) => update.sourceKey === `cancel-stopped:${command.id}`);
 		strictEqual(observation?.kind, "observation");
 		strictEqual(observation?.commandSeq, command.seq);
-		deepStrictEqual(t.store.unreportedWorkUpdates("main"), [], "closing does not wake main");
-		deepStrictEqual(t.gatewayWork(), []);
+		deepStrictEqual(t.store.unreportedWorkUpdates("main").map((update) => update.sourceKey), told, "closing does not wake main");
+		deepStrictEqual(t.gatewayWork().map((b) => b.kind), ["work_update"], "the work is gone; what main was told about it stays until main reads it");
 	}) },
 	{ name: "only-the-latest-accepted-cancel-of-an-unfinished-work-closes-it", run: (m) => withRig(m, (t) => {
 		const id = t.start();

@@ -166,6 +166,8 @@ internal fun guardClosedReason(rule: ToolRule) {
     assertEquals("The request was cancelled", rule.closedReason("tool_grant_cancelled", UiLanguage.EN))
     assertEquals("도구 권한을 허용했습니다", rule.closedReason("tool_grant_allowed", UiLanguage.KO))
     assertEquals("The deadline passed", rule.closedReason("timeout", UiLanguage.EN))
+    assertEquals("The asker no longer needs an answer", rule.closedReason("no_longer_needed", UiLanguage.EN))
+    assertEquals("질문한 쪽이 더 필요 없다고 알렸습니다", rule.closedReason("no_longer_needed", UiLanguage.KO))
     assertEquals("The request ended", rule.closedReason("future_closing_code", UiLanguage.EN))
     assertEquals("The request ended", rule.closedReason(null, UiLanguage.EN))
     assertEquals("요청이 종료됐습니다", rule.closedReason("future_closing_code", UiLanguage.KO))

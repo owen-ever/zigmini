@@ -1,0 +1,106 @@
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-notify.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-notify.ts
+index 2e3a029..c240279 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-notify.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-notify.ts
+@@ -208,6 +208,13 @@ export class MonitorNotifier {
+ 			// A runaway-guard pause summary is a pause, not a completion: it does not end the run.
+ 			(event) => event.type === "summary" && !event.summary.startsWith(RUNAWAY_PAUSE_SUMMARY_PREFIX),
+ 		);
++		// zigmini monitor-own-stop: nothing here but watches kill_bash ended. The last event decides, because a new watch may
++		// have the id of one that was just killed.
++		const last = new Map(this.#events.map((event) => [event.id, event]));
++		const isOwnStop = (event: MonitorEvent | undefined) => event?.type === "summary" && event.ownStop === true;
++		const ownStop =
++			[...injectedIds].every((id) => isOwnStop(last.get(id))) &&
++			selected.every((event) => event.type === "line" || isOwnStop(event));
+ 		const reachesBudget = this.#streak.reachesBudget(now, settings) && !deliversCompletion;
+ 		const notices = [...wake].map(([id, share]) => (share.whole ? this.#overflow.notice(id) : ""));
+ 		const { content, fullWakeText } = buildWakeMessage(
+@@ -220,7 +227,7 @@ export class MonitorNotifier {
+ 			monitors: monitorDetails(selected, injectedIds, this.#overflow),
+ 			...(fullWakeText === undefined ? {} : { fullWakeText }),
+ 		};
+-		delivery.send(content, reachesBudget ? { forceWake: true, details } : { details });
++		delivery.send(content, reachesBudget ? { forceWake: true, details } : { nextTurn: ownStop, details });
+ 		this.#streak.record(now, deliversCompletion || reachesBudget);
+ 		for (const [id, share] of wake) {
+ 			if (share.events.some((event) => event.type === "summary")) this.#pacer.forget(id);
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-registry.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-registry.ts
+index 6709ccd..ddd6a77 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-registry.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-registry.ts
+@@ -177,6 +177,12 @@ export class MonitorRegistry {
+ 		return this.#rpc?.settleAll("watcher killed") ?? 0;
+ 	}
+ 
++	/** zigmini monitor-own-stop: kill_bash is about to end these watches (without `ids` all); any other stop still wakes. */
++	markOwnStop(ids?: readonly string[]): void {
++		for (const record of [...this.#commands.values(), ...this.#files.values(), ...(this.#rpc?.values() ?? [])])
++			if (ids === undefined || ids.includes(record.id)) record.ownStop = true;
++	}
++
+ 	pause(ids: readonly string[]): string[] {
+ 		const paused: string[] = [];
+ 		for (const id of ids) {
+@@ -245,7 +251,10 @@ export class MonitorRegistry {
+ 	#emitForRecord(record: MonitorRecordBase, event: MonitorEvent): void {
+ 		record.fireCount += 1;
+ 		record.lastFiredAtMs = Date.now();
+-		this.#emit(event);
++		// A marked watch can still end by its deadline or by itself before the kill reaches it; that end wakes.
++		const ownStop =
++			record.ownStop === true && event.type === "summary" && /^watcher killed(?! at deadline)/.test(event.summary);
++		this.#emit(ownStop ? { ...event, ownStop } : event);
+ 		if (!record.settled) this.#onFire?.(this.snapshot());
+ 	}
+ 
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-types.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-types.ts
+index b26f359..f6b3872 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-types.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-types.ts
+@@ -23,6 +23,8 @@ export interface MonitorSummaryEvent {
+ 	readonly id: string;
+ 	readonly description: string;
+ 	readonly summary: string;
++	/** zigmini monitor-own-stop: kill_bash ended the watch, so the model knows already and is not woken for it. */
++	readonly ownStop?: true;
+ }
+ 
+ export type MonitorEvent = MonitorLineEvent | MonitorSummaryEvent;
+@@ -89,6 +91,8 @@ export interface MonitorRecordBase {
+ 	readonly expiresAt: number | undefined;
+ 	paused: boolean;
+ 	settled: boolean;
++	/** zigmini monitor-own-stop: kill_bash is ending the watch. */
++	ownStop?: true;
+ }
+ 
+ /** The registry's side of a source: one emit path, the ended observer and the change notification. */
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/tools/kill-bash.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/tools/kill-bash.ts
+index 461b16d..faa22c5 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/tools/kill-bash.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/tools/kill-bash.ts
+@@ -29,6 +29,7 @@ async function killOwned(
+ 			...(ctx.monitorRegistry?.snapshot() ?? []).map((entry) => entry.id),
+ 		]),
+ 	].filter((id) => ownsTerminalHandle(ctx, id));
++	ctx.monitorRegistry?.markOwnStop(ids);
+ 	for (const id of ids) {
+ 		const monitorId = ctx.manager.monitorIdOf?.(id);
+ 		if (!((await ctx.monitorRegistry?.stopFile(id)) || ctx.monitorRegistry?.stopRpc(id))) await ctx.manager.stop(id);
+@@ -66,6 +67,7 @@ export function createKillBashTool(ctx: TerminalToolContext) {
+ 			};
+ 			if (input.all && agentExecOwner(terminalSession(ctx)) !== undefined) return killOwned(ctx, dropStateDir);
+ 			if (input.all) {
++				ctx.monitorRegistry?.markOwnStop();
+ 				const { killed, failed, programsMayRemain } = await stopAllTerminalWork(ctx);
+ 				const leftovers = failed.map((item) => `- ${item.id}: ${item.reason}`);
+ 				const doubts = programsMayRemain.map(
+@@ -77,6 +79,7 @@ export function createKillBashTool(ctx: TerminalToolContext) {
+ 			const sessionId = resolveTerminalId(ctx.manager, input.bash_id);
+ 			const refused = handleRefusal(ctx, sessionId);
+ 			if (refused) return refused;
++			ctx.monitorRegistry?.markOwnStop([sessionId]);
+ 			const monitorId = input.bash_id.startsWith("mon_") ? input.bash_id : ctx.manager.monitorIdOf?.(sessionId);
+ 			if ((await ctx.monitorRegistry?.stopFile(sessionId)) || ctx.monitorRegistry?.stopRpc(sessionId)) {
+ 				await dropStateDir(monitorId);
