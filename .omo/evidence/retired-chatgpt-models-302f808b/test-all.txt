@@ -1,0 +1,131 @@
+Commit 463e5522c on dev c4bb050b0. Exit code 0. Summary lines and skipped tests only.
+$ bun host/heavy-slot.ts run test --clean-env -- bun run test:all
+$ bun scripts/tree-check.ts sh -c 'tsc --noEmit && bun scripts/test-split.ts unit && bun scripts/test-split.ts contract'
+TREE_CHECK before rows=0
+TEST_SPLIT contract engine <cache>/zgw-contract-engine/5.1.188-6d2f5fef398fbdb6/omo/0.0.3-beta/node_modules/.bin/omo
+TEST_SPLIT temp /tmp/zgw-test-pCEgWN
+TEST_SPLIT document reader exit=0
+(skip) the kernel answers for a real child, for a pid that is gone and for the memory
+(skip) a cancel ends the whole tree, also a grandchild without a parent, and no other process
+(skip) the time limit ends the whole tree with status 124
+(skip) a closed console ends the whole tree, although the command may hear of it first
+(skip) a killed runner takes its command with it, and the next command gets its slot
+(skip) what a command leaves running lives on when the command ends by itself
+(skip) a script of Git Bash runs with its words, and the memory of a command is measured
+(skip) windows keeper: 833 when a stop (SIGTERM) is told, nothing that the command started runs
+(skip) windows keeper: 833 when a stop (SIGKILL) is told, nothing that the command started runs
+(skip) windows keeper: 833 what a command left running goes on when it ended by itself
+(skip) windows keeper: 834 a stop is taken by the keeper itself, which ends the programs of its commands and lets go of its folder
+(skip) windows restore: Windows itself names this process while it has a file open and nobody after that
+(skip) the kernel answers for a real child, for a pid that is gone and for the memory
+(skip) a cancel ends the whole tree, also a grandchild without a parent, and no other process
+(skip) the time limit ends the whole tree with status 124
+(skip) a closed console ends the whole tree, although the command may hear of it first
+(skip) a killed runner takes its command with it, and the next command gets its slot
+(skip) what a command leaves running lives on when the command ends by itself
+(skip) a script of Git Bash runs with its words, and the memory of a command is measured
+(skip) windows keeper: 833 when a stop (SIGTERM) is told, nothing that the command started runs
+(skip) windows keeper: 833 when a stop (SIGKILL) is told, nothing that the command started runs
+(skip) windows keeper: 833 what a command left running goes on when it ended by itself
+(skip) windows keeper: 834 a stop is taken by the keeper itself, which ends the programs of its commands and lets go of its folder
+(skip) windows restore: Windows itself names this process while it has a file open and nobody after that
+ 9179 pass
+ 12 skip
+ 0 fail
+Ran 9191 tests across 513 files. [505.76s]
+TEST_SPLIT shared files=513 exit=0
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [3.76s]
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+ 35 pass
+ 0 fail
+Ran 35 tests across 1 file. [10.27s]
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+ 12 pass
+ 0 fail
+Ran 12 tests across 1 file. [786.00ms]
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+ 31 pass
+ 0 fail
+Ran 31 tests across 1 file. [43.29s]
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [56.84s]
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT parked files=0 left out of this run; run them with: bun run test:parked
+TEST_SPLIT result shared=513 alone=5 failed=none
+TEST_SPLIT temp removed
+TEST_SPLIT contract engine <cache>/zgw-contract-engine/5.1.188-6d2f5fef398fbdb6/omo/0.0.3-beta/node_modules/.bin/omo
+TEST_SPLIT temp /tmp/zgw-test-ly2jd2
+TEST_SPLIT document reader exit=0
+ 4 pass
+ 0 fail
+Ran 4 tests across 1 file. [5.56s]
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [38.77s]
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [5.64s]
+ 11 pass
+ 0 fail
+Ran 11 tests across 1 file. [19.43s]
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [5.90s]
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [9.79s]
+ 27 pass
+ 0 fail
+Ran 27 tests across 1 file. [43.98s]
+ 5 pass
+ 0 fail
+Ran 5 tests across 1 file. [7.78s]
+(skip) an update that leaves the engine of ZGW_STORE_OLD_ENGINE, and the next one
+(skip) on the raised store the old engine's main still gets messages, and its works still get instructions and report
+(skip) a conversation compacted by the old engine opens in the new one with its bytes unchanged and its summary in the next request
+(skip) raising a schema 14 store to 22 keeps every row of every old table
+(skip) a raise that was cut at step 15 after it moved the deliveries goes on to 22 at the next open and keeps the rows
+(skip) a raise that was cut at step 16, right after the deliveries moved goes on to 22 at the next open and keeps the rows
+(skip) a raise that was cut at step 20, with the receipt trigger of step 19 in place goes on to 22 at the next open and keeps the rows
+(skip) an old session whose store is still open gets an error from its thread tools after the raise, leaves nothing behind and still runs turns
+(skip) a message of the user reaches an old session on the raised store and is answered, at rest and in a running turn, also after its store closed
+(skip) an old session whose store closed after the raise names the schema in its thread tools and still runs turns
+(skip) an update that fails after the new engine raised the store goes back to an old engine that works
+(skip) packaged beta7 live-old/schema10 update preserves real registered state and completes
+(skip) an update that leaves the engine of ZGW_STORE_OLD_ENGINE, and the next one
+(skip) on the raised store the old engine's main still gets messages, and its works still get instructions and report
+(skip) a conversation compacted by the old engine opens in the new one with its bytes unchanged and its summary in the next request
+(skip) raising a schema 14 store to 22 keeps every row of every old table
+(skip) a raise that was cut at step 15 after it moved the deliveries goes on to 22 at the next open and keeps the rows
+(skip) a raise that was cut at step 16, right after the deliveries moved goes on to 22 at the next open and keeps the rows
+(skip) a raise that was cut at step 20, with the receipt trigger of step 19 in place goes on to 22 at the next open and keeps the rows
+(skip) an old session whose store is still open gets an error from its thread tools after the raise, leaves nothing behind and still runs turns
+(skip) a message of the user reaches an old session on the raised store and is answered, at rest and in a running turn, also after its store closed
+(skip) an old session whose store closed after the raise names the schema in its thread tools and still runs turns
+(skip) an update that fails after the new engine raised the store goes back to an old engine that works
+(skip) packaged beta7 live-old/schema10 update preserves real registered state and completes
+ 480 pass
+ 12 skip
+ 0 fail
+Ran 492 tests across 139 files. [2859.59s]
+TEST_SPLIT shared files=139 exit=0
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [27.97s]
+TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [17.15s]
+TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [46.48s]
+TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+TEST_SPLIT parked files=41 left out of this run; run them with: bun run test:parked
+TEST_SPLIT result shared=139 alone=3 failed=none
+TEST_SPLIT temp removed
+TREE_CHECK result clean
