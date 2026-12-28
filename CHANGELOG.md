@@ -4,6 +4,15 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fix (bug 832, work 081cb495): the security check no longer takes the name of a property in code for the name of a server. Why: the rule looked only at the letters. A name, a dot and `local`, `lan` or `internal` counted as an internal address wherever it stood. So a commit or push of ordinary code stopped until you answered a card, and agents renamed good code to get past it.
+  - In JavaScript, TypeScript and Python files the rule now reads only text: strings, comments, regular expressions and the text in JSX. An address there is found as before. All other rules still read the whole file.
+  - Other languages such as Kotlin, documents, settings, shell scripts and chat messages are still checked as a whole. So is a code file that can't be read to its end.
+  - The exception for one such name in two of zigmini's own source files is gone, because it isn't needed any more. No step for users.
+- Fix (bug 860, work 081cb495): the Git guard refuses `find ... -delete` on its own folder. Why: the guard knew programs that delete by their names, such as `rm`. `find` deletes with an option, so it passed. A command that removed the whole folder `git-guard`, and not only a folder in it, passed too. The guard keeps its hooks and its open cards there.
+  - Commands that only read the folder still pass. The rules for eval cells stay the same.
+  - The guard still doesn't see a command that goes into the folder with `cd` and deletes there. The manual says so now. No step for users.
+- Tests (work 081cb495): a mutation run of the reader of strings and comments no longer fills the memory. Why: three changed copies of its loops never ended, and in the 10 seconds until they were stopped they took up to 20.7 GB on a Mac with 24 GB. The loops now always come to an end, with the same result. No change for users.
+
 ## 3.3.0-beta - 2026-12-28
 
 Regular release, Android versionCode 64, engine `0.0.3-beta` (was `5.1.188-zgw.1`, both based on OMO 5.1.188). MINOR by semantic versioning: it adds features. New: zigmini on a Windows PC (improvement 700), an encrypted phone connection with **Home Wi-Fi only** and a new phone that is allowed on the computer (improvement 818), main's Git security card without a time limit (improvement 822), and a line that tells a phone-wide web page that the gateway is lost (improvement 827). Changed: the avatar at the top of the chat stands still (bug 814, improvement 826), and the engine has a version number of its own (improvement 793). Fixed: bugs 406, 784, 790, 791, 794, 796, 797, 799 to 802, 809 to 813, 815, 824, 828, 829, 835 to 840, 843 and 850; for Windows, which no earlier release supported, 833, 834 and 844. Tests and development tools: bugs 606, 779, 782, 789, 817 (one place) and 851. Notes for users: [`docs/releases/3.3.0-beta.md`](docs/releases/3.3.0-beta.md).

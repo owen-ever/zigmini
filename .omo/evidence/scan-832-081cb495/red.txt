@@ -1,0 +1,67 @@
+FAIL host bug-832-a-property-in-code-is-no-server-name
+      a.ts: if (<name>.<L> !== <name>.<L>) stop(); / + actual - expected / + [ / +   '<name>.<L>', / +   '<name>.<L>' / + ] / - []
+pass host bug-832-a-server-name-in-a-text-of-a-code-file-is-found
+pass host bug-832-a-file-that-is-no-readable-code-is-checked-whole
+FAIL host bug-832-the-finding-that-stays-keeps-its-own-place
+      Expected values to be strictly deep-equal: / + actual - expected /   [ /     [ /       'internal-host', /       '<name>.<L>', /       2 /     ], / +   [
+FAIL host bug-832-the-other-rules-still-read-the-code-of-a-file
+      Expected values to be strictly deep-equal: / + actual - expected /   [ /     [ /       'ipv4', /       '<ip>' /     ], / +   [ / +     'internal-host',
+FAIL host bug-832-a-line-that-was-code-is-checked-again-in-the-next-version
+      Expected values to be strictly deep-equal: / + actual - expected / + [ / +   '<name>.<L>' / + ] / - []
+pass host bug-832-past-the-parse-limit-a-name-counts-as-text
+pass cmd bug-828-commands-the-guard-missed-are-refused
+pass cmd bug-828-commands-the-guard-stopped-by-mistake-pass
+pass cmd bug-828-commands-the-guard-judged-right-keep-their-result
+pass cmd bug-828-text-that-is-no-command-the-guard-can-read-passes
+pass cmd bug-828-a-wrapper-is-read-by-its-option-table
+pass cmd bug-828-sh-words-groups-and-redirections-stand-around-the-command
+pass cmd bug-828-multi-line-input-is-data-unless-a-shell-runs-it
+pass cmd bug-828-quotes-make-one-word-and-substitutions-run
+pass cmd bug-828-commit-and-push-options-are-read-as-git-reads-them
+pass cmd bug-828-an-unknown-program-may-run-its-arguments
+pass cmd bug-828-inner-scripts-are-read-like-the-command-line
+pass cmd bug-828-an-unreadable-command-is-refused-only-with-a-commit-or-push
+pass cmd bug-828-commit-plans-use-the-same-reading
+FAIL cmd bug-860-find-may-read-the-guard-folders-but-not-change-them
+      find ~/.zigmini/git-guard/state -delete / + actual - expected / + null / - 'guard_files_changed'
+pass cmd bug-828-a-windows-shell-name-in-a-commit-message-passes
+pass 397 bypass-commands-are-refused
+pass 397 ordinary-commands-pass
+pass 397 eval-code-bypass-words
+pass 397 bug-397-harmless-eval-cells-pass
+pass 397 bug-397-ways-around-the-guard-in-eval-cells-stay-refused
+pass 397 bug-397-bash-reads-of-guard-words-pass-and-writes-stay-refused
+        0.06 real         0.03 user         0.01 sys
+            47300608  maximum resident set size
+            25821808  peak memory footprint
+# Bug 860: the folder cases against the code before the fix and after it
+## before (576987405)
+MISSED  "find ~/.zigmini/git-guard/state -delete"
+MISSED  "find ~/.zigmini/git-guard/state -type f -name '*.json' -delete"
+MISSED  "find \"$HOME/.zigmini/git-guard/state\" -type f -delete"
+MISSED  "find ~/.zigmini/git-guard/state -type f '-delete'"
+MISSED  "find ~/.zigmini/git-guard/state \\\n  -type f \\\n  -delete"
+MISSED  "find ~/.zigmini/git-guard/state -type f -exec grep -l x {} \\; -delete"
+MISSED  "find ~/.zigmini/git-guard/state -type f -exec grep -l x {} ';' -delete"
+MISSED  "find ~/.zigmini/git-guard -type f -delete"
+MISSED  "find ~/.zigmini/git-guard/ -mindepth 1 -delete"
+MISSED  "find ./none ~/.zigmini/git-guard/hooks -type f -delete"
+MISSED  "/usr/bin/find ~/.zigmini/git-guard/state -type f -delete"
+MISSED  "perl -e 'alarm shift; exec @ARGV' 15 find ~/.zigmini/git-guard/state -type f -delete"
+MISSED  "bash -c 'find ~/.zigmini/git-guard/state -type f -delete'"
+MISSED  "if true; then find ~/.zigmini/git-guard/state -type f -delete; fi"
+MISSED  "echo $(find ~/.zigmini/git-guard/state -type f -delete)"
+MISSED  "true && find ~/.zigmini/git-guard/state -type f -delete 2>/dev/null | wc -l"
+MISSED  "rm -rf ~/.zigmini/git-guard"
+MISSED  "mv ~/.zigmini/git-guard moved"
+MISSED  "find ~/.zigmini/git-guard -type f -exec rm {} +"
+MISSED  "find ~/.zigmini/git-guard -type f | xargs rm"
+cases 31 wrong 20
+## now
+cases 31 wrong 0
+
+# Bug 832: type positions for which Bun reports several errors, before the second correction
+FAIL host bug-832-a-property-in-code-is-no-server-name
+      a.ts: interface A { f(b: ns.<end> & c): void; [ns.<end>](): void } / + actual - expected / + [ / +   'ns.<end>', / +   'ns.<end>' / + ] / - []
+        0.04 real         0.04 user         0.01 sys
+            56524800  maximum resident set size

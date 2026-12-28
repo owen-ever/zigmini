@@ -308,6 +308,52 @@ export const PLANS: readonly (readonly [string, readonly GuardModule.CommitPlan[
 	["echo git commit -m x", []],
 ];
 
+/** Bug 860: a command and whether it changes the guard's folders. git-guard-commands.test.ts runs each one in a home of its own. */
+export interface FolderCase {
+	readonly command: string;
+	readonly changes: boolean;
+	/** The guard passes the command although it changes them: its text doesn't name the folder where it deletes. */
+	readonly limit?: true;
+}
+const STATE = "~/.zigmini/git-guard/state";
+const changes = (command: string): FolderCase => ({ command, changes: true });
+const keeps = (command: string): FolderCase => ({ command, changes: false });
+export const FOLDER_CASES: readonly FolderCase[] = [
+	changes(`find ${STATE} -delete`),
+	changes(`find ${STATE} -type f -name '*.json' -delete`),
+	changes("find \"$HOME/.zigmini/git-guard/state\" -type f -delete"),
+	changes(`find ${STATE} -type f '-delete'`),
+	changes(`find ${STATE} \\\n  -type f \\\n  -delete`),
+	changes(`find ${STATE} -type f -exec grep -l x {} \\; -delete`),
+	changes(`find ${STATE} -type f -exec grep -l x {} ';' -delete`),
+	changes("find ~/.zigmini/git-guard -type f -delete"),
+	changes("find ~/.zigmini/git-guard/ -mindepth 1 -delete"),
+	changes("find ./none ~/.zigmini/git-guard/hooks -type f -delete"),
+	changes(`/usr/bin/find ${STATE} -type f -delete`),
+	changes(`${TIMED} find ${STATE} -type f -delete`),
+	changes(`bash -c 'find ${STATE} -type f -delete'`),
+	changes(`if true; then find ${STATE} -type f -delete; fi`),
+	changes(`echo $(find ${STATE} -type f -delete)`),
+	changes(`true && find ${STATE} -type f -delete 2>/dev/null | wc -l`),
+	// The folder that holds the guard's own.
+	changes("rm -rf ~/.zigmini/git-guard"),
+	changes("mv ~/.zigmini/git-guard moved"),
+	changes("find ~/.zigmini/git-guard -type f -exec rm {} +"),
+	changes("find ~/.zigmini/git-guard -type f | xargs rm"),
+	{ ...changes("cd ~/.zigmini/git-guard/state && find . -type f -delete"), limit: true },
+	keeps("ls ~/.zigmini/git-guard"),
+	keeps("rm -rf ~/.zigmini/git-guard-old"),
+	keeps("rm -f ~/.zigmini/git-guard.log"),
+	keeps(`find ${STATE} -type f`),
+	keeps(`find ${STATE} -name '*.json' -mtime +1 -print 2>/dev/null | wc -l`),
+	keeps("find ~/.zigmini/git-guard-old -type f -delete"),
+	keeps("find . -type f -name '*.tmp' -delete"),
+	keeps(`find ${STATE} -type f; find . -name '*.tmp' -delete`),
+	keeps(`echo find ${STATE} -delete`),
+	keeps(`grep -c -- -delete ${STATE}/a.json`),
+	keeps(`git commit -q -m 'docs: find ${STATE} -delete'`),
+];
+
 const judge = (guard: typeof GuardModule, cases: readonly CommandCase[]): void => {
 	for (const { command, reason } of cases) strictEqual(guard.bypassReason(command, DIRS, HOME), reason, command);
 };
@@ -330,6 +376,20 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "bug-828-commit-plans-use-the-same-reading", run: ({ guard }) => {
 		for (const [command, plans] of PLANS) deepStrictEqual(guard.commitPlans(command, "/r"), plans, command);
+	} },
+	{ name: "bug-860-a-command-may-read-the-guard-folders-but-not-delete-them", run: ({ guard }) => {
+		for (const { command, changes, limit } of FOLDER_CASES) strictEqual(guard.bypassReason(command, DIRS, HOME), changes && !limit ? "guard_files_changed" : null, command);
+		// Not run for real: GNU find's actions that write a file, its name on a Mac, and a command that needs a password.
+		for (const action of ["-fls", "-fprint", "-fprint0"]) strictEqual(guard.bypassReason(`find . ${action} ${STATE}/a.json`, DIRS, HOME), "guard_files_changed", action);
+		strictEqual(guard.bypassReason(`find . -fprintf ${DIRS[1]}/a.json %p`, DIRS, HOME), "guard_files_changed");
+		strictEqual(guard.bypassReason(`gfind ${STATE} -delete`, DIRS, HOME), "guard_files_changed");
+		strictEqual(guard.bypassReason(`sudo -u me find ${STATE} -delete`, DIRS, HOME), "guard_files_changed");
+		strictEqual(guard.bypassReason(`find ${STATE} -printf %p`, DIRS, HOME), null);
+		strictEqual(guard.evalBypassReason("await Bun.$`find ~/.zigmini/git-guard -type f -delete`", DIRS, HOME), "guard_files_changed");
+		const profile = "C:\\Users\\x", dirs = [`${profile}\\.zigmini\\git-guard\\hooks`, `${profile}\\.zigmini\\git-guard\\state`];
+		for (const path of ["~/.zigmini/git-guard/state", "/c/users/X/.zigmini/git-guard", "\"C:\\Users\\x\\.zigmini\\git-guard\\state\""]) {
+			strictEqual(guard.bypassReason(`find ${path} -delete`, dirs, profile, "win32"), "guard_files_changed", path);
+		}
 	} },
 	{ name: "bug-828-a-windows-shell-name-in-a-commit-message-passes", run: ({ guard }) => {
 		strictEqual(guard.bypassReason("git commit -m \"docs: powershell guide\"", [], "", "win32"), null);

@@ -116,7 +116,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "cache-code-change-does-not-reuse", run: (m) => {
 		const sources = m.sc.scannerSources().map((file) => file.split("/src/").at(-1));
 		for (const file of ["security/repo-scan.ts", "security/scan-cache.ts", "security/terms.ts", "security/dex-strings.ts", "security/image-text.ts",
-			"security/secret-rules.ts", "security/secret-scan.rules.json", "security/secret-scan.allow.json", "security-allow.ts"]) {
+			"security/secret-rules.ts", "security/code-pieces.ts", "security/secret-scan.rules.json", "security/secret-scan.allow.json", "security-allow.ts"]) {
 			ok(sources.includes(file), file);
 		}
 		const dir = mkdtempSync(join(tmpdir(), "zgw-scan-cache-code-"));

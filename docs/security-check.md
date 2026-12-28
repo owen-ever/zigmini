@@ -8,10 +8,13 @@
 - 커밋의 author·committer 헤더와 태그의 tagger 헤더는 검사하지 않습니다. 메시지 안에 같은 단어로 시작하는 줄이 있어도 내용이므로 검사합니다.
 - npm 배포 파일, Android 소스, ZIP/APK 항목도 검사합니다. 바이너리는 UTF-8과 UTF-16의 출력 가능한 문자열을 읽습니다. 바이너리의 기존 MAC·NAS·모델 패턴 제외는 유지합니다. 토큰, 홈 경로, 해시·목록과 공통 보안 규칙은 바이너리에도 적용합니다. 서로 다른 출력 문자열 사이를 하나의 값으로 연결하지 않습니다.
 - DEX는 확장자가 아니라 magic으로 식별합니다. 표준 035·037·038·039·040 헤더, 테이블·영역 경계와 문자열 길이를 검사하고 `string_data_item`의 MUTF-8만 문자열로 해석합니다. 실행 명령·오프셋·길이 바이트에서 가짜 문자열을 만들지 않습니다. 손상·잘림·미지원 버전은 깨끗한 결과로 넘기지 않고 입력 오류로 실패합니다.
+- 코드의 이름(버그 832): `internal-host` 규칙은 JavaScript·TypeScript·파이썬 파일에서 글이 있는 자리만 봅니다. 글이 있는 자리는 문자열, 주석, 정규식, JSX의 글입니다. 그 밖의 자리에 있는 "이름, 점, 이름"은 속성이나 모듈입니다. JavaScript와 TypeScript는 Bun의 해석기로 판정하고, 파이썬은 `src/security/code-pieces.ts`의 `cellPieces()`로 판정합니다.
+  - 다른 언어, 문서, 설정, 셸 스크립트, 커밋 메시지, 채팅 메시지는 글 전체를 봅니다. 끝까지 읽지 못한 코드 파일과 해석할 글이 1GiB를 넘은 파일도 글 전체를 봅니다.
+  - 다른 규칙은 모두 전처럼 파일 전체를 봅니다.
 - Kotlin 접근자의 정확한 컴파일러 추적 형식은 DEX 클래스의 패키지, 소스 파일, JVM 접근자 메서드가 모두 일치할 때만 선언 메타데이터로 분류합니다. 이때 그 패키지 이름 발생만 `internal-host`로 보지 않습니다. 모양만 같은 일반 문자열, 같은 이름의 별도 호스트 문자열, 다른 위치의 호스트, 해시·비공개 목록, 이메일·경로·키·암호·토큰 검사는 그대로 적용합니다. 특정 패키지나 이메일 예외는 없습니다.
 - 문자열 개수가 0이어도 헤더·map·데이터 경계를 확인합니다. 남은 문자열을 개수 변경으로 숨긴 DEX와 이를 포함한 ZIP은 CLI 종료 코드 2로 거부합니다. `method_ids`는 참조이므로 선언 증거가 아닙니다. 같은 클래스의 `class_data_item`에서 실제 `encoded_method`를 읽고 메서드 소유 타입, prototype 참조와 코드 오프셋 경계를 확인해야 메타데이터 예외를 적용합니다. 바이트코드 전체를 검증하는 기능은 아닙니다.
 - `scripts/secret-scan.ts --history`는 소스 추가 줄과 커밋 메시지를 검사합니다. 이 CLI의 기존 정책은 이력의 secret 발견만 실패로 세고 personal 발견은 보고하는 것입니다. 별도 Git 객체 검사는 personal도 실패로 셉니다.
-- 무작위 코드 변이 검사는 `bun run test:mutation private-strings private-dex secret-scan security-baseline security-scan-cli security-web`으로 실행합니다. 새 테스트의 20% 이상은 이 실행기가 돌리는 guard에 둡니다. 시드·변이·살아남은 변이를 증거에 남깁니다. 기본 검사와 CI에는 변이 검사를 추가하지 않습니다.
+- 무작위 코드 변이 검사는 `bun run test:mutation private-strings private-dex secret-scan host-in-code security-baseline security-scan-cli security-web`으로 실행합니다. 새 테스트의 20% 이상은 이 실행기가 돌리는 guard에 둡니다. 시드·변이·살아남은 변이를 증거에 남깁니다. 기본 검사와 CI에는 변이 검사를 추가하지 않습니다.
 
 ## 보안 기준과 `zigmini scan`
 
@@ -120,7 +123,7 @@ zigmini security import-baseline [--from <파일>] [--dry-run]
 | 폰 모델 / phone-model | Samsung SM 계열 모델 번호 | 공격 대상 장치와 취약점 범위를 좁힙니다. | 모델 번호가 없는 일반 장치 설명은 값이 아닙니다. |
 | IPv4 / ipv4 | 올바른 IPv4. 사설·내부·CGNAT와 공인 주소를 모두 포함합니다. | 서버 접근 주소나 내부망 구성을 알려 줍니다. | 루프백 127/8, bind-all, RFC 5737의 세 문서 대역, Android 에뮬레이터 NAT는 특정 소유자 장치를 가리키지 않습니다. 다른 내부 대역 전체는 허용하지 않습니다. |
 | 내부 IPv6 / ipv6-internal | ULA와 link-local 주소 및 zone 식별자 | 내부 장치와 인터페이스를 식별할 수 있습니다. | 루프백·미지정 주소·RFC 3849 문서 주소는 소유자 접근 단서가 아닙니다. 문서의 표준 대역 표기와 합성 시험 주소는 범위를 제한한 허용 항목으로 관리합니다. |
-| 내부 호스트 / internal-host | .local, .lan, .internal, .home.arpa, .ts.net 이름 | 장치 이름, 내부 DNS와 tailnet 정보를 노출합니다. | Docker의 공통 호스트 별칭, 확인된 코드 속성 접근과 합성 시험 이름은 소유자 호스트가 아닙니다. 파일 접미사를 호스트 이름으로 읽지 않습니다. |
+| 내부 호스트 / internal-host | .local, .lan, .internal, .home.arpa, .ts.net 이름 | 장치 이름, 내부 DNS와 tailnet 정보를 노출합니다. | Docker의 공통 호스트 별칭과 합성 시험 이름은 소유자 호스트가 아닙니다. JavaScript·TypeScript·파이썬 코드의 속성과 모듈 이름은 서버 이름이 아닙니다(버그 832). 파일 접미사를 호스트 이름으로 읽지 않습니다. |
 | 내부 URL / internal-url | 포트가 붙은 단일 이름 URL. 내부 DNS·IP URL은 해당 주소 규칙도 검사합니다. | 프로토콜, 호스트와 서비스 포트를 알려 줍니다. | localhost와 redacted는 소유자 서버 주소가 아닙니다. |
 | ADB 식별자 / adb-device | 무선 디버깅의 adb 기기 이름과 TLS connect·pairing 서비스 이름 | 폰과 디버깅 서비스의 연결 단서입니다. | 형식 설명, 실행 시 합성한 값은 실제 폰을 가리키지 않습니다. 합성 값도 시험에서 탐지해야 합니다. |
 | 기기 일련번호 / device-serial | serial·serial number·device id·UDID의 값 대입 | 하드웨어나 등록 기기를 특정할 수 있습니다. | 타입 이름과 삭제된 격리 QA의 합성 기기 ID는 실제 소유자 기기가 아닙니다. 정확한 값과 위치만 허용합니다. |

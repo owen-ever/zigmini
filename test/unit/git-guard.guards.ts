@@ -599,10 +599,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/security/git-guard.ts", anchor: "function writesHooksConfig(" },
 	{ file: "src/security/git-guard.ts", anchor: "export function bypassReason(" },
 	{ file: "src/security/git-guard.ts", anchor: "export function evalBypassReason(" },
-	// Bug 397: the read-only command check and the eval cell reader (its strings hold braces, so its span is given).
+	// Bug 397: the read-only command check. The reader of an eval cell is in code-pieces.ts; test/mutation/host-in-code.test.ts watches it.
 	{ file: "src/security/git-guard.ts", anchor: "function readsOnly(" },
-	{ file: "src/security/git-guard.ts", anchor: "function unescaped(" },
-	{ file: "src/security/git-guard.ts", anchor: "function cellPieces(", lines: 72 },
 	{ file: "src/security/git-guard.ts", anchor: "export function inGuardDirs(" },
 	{ file: "src/security/git-guard.ts", anchor: "export function commitPlans(" },
 	{ file: "src/security/git-guard.ts", anchor: "export function guardEnv(" },
