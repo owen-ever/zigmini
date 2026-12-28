@@ -15,20 +15,28 @@ sealed interface MarkdownBlock {
     data class Table(val header: List<String>, val align: List<TableAlign>, val rows: List<List<String>>) : MarkdownBlock {
         val columns: Int get() = header.size
     }
+
+    /** A code block of a chat answer: its lines as written, without the fence and the language. */
+    data class Code(val text: String) : MarkdownBlock
+
+    /** A quote of a chat answer: its lines without their first `>`. A quote or a code block inside it stays as written. */
+    data class Quote(val text: String) : MarkdownBlock
 }
 
 private val DELIMITER_CELL = Regex("^:?-+:?$")
+private val FENCE = Regex("^(\\s*)(`{3,})[^`]*$")
 
 /**
  * Splits an answer into text and tables (DESIGN.md 5, MarkdownTable). A table starts where a line with an unescaped `|` is
  * followed by a delimiter row with as many cells (`---`, `:--`, `:-:` or `--:`, pipe-separated, outer pipes optional) and
  * goes on while the lines have an unescaped `|`; a blank line, a line without one or a code fence ends it. Nothing inside
  * a ``` fence is a table. An answer without a table comes back as its one unchanged text block, so it renders exactly as
- * before; around a table the text blocks lose their blank boundary lines, since the table keeps its own margin.
+ * before; around a table the text blocks lose their blank boundary lines, since the table keeps its own margin. With
+ * [copyable], in a chat answer, a code block and a quote are blocks too, because each has its own copy button.
  */
-fun markdownBlocks(text: String): List<MarkdownBlock> {
+fun markdownBlocks(text: String, copyable: Boolean = false): List<MarkdownBlock> {
     // Every table row has an unescaped `|`; without any `|` the answer is its one text block, found without a line scan (bug 119).
-    if ('|' !in text && "```zigmini-diagram" !in text) return listOf(MarkdownBlock.Text(text))
+    if ('|' !in text && "```zigmini-diagram" !in text && !(copyable && ("```" in text || '>' in text))) return listOf(MarkdownBlock.Text(text))
     val lines = text.lines()
     // Only diagrams need raw offsets: tables keep the existing line handling.
     val starts by lazy { markdownLineStarts(text) }
@@ -59,6 +67,13 @@ fun markdownBlocks(text: String): List<MarkdownBlock> {
                 continue
             }
         }
+        val copied = if (copyable && !inFence) codeAt(lines, i) ?: quoteAt(lines, i) else null
+        if (copied != null) {
+            flush()
+            blocks += copied.first
+            i = copied.second
+            continue
+        }
         if (line.trimStart().startsWith("```")) inFence = !inFence
         val table = if (inFence) null else tableAt(lines, i)
         if (table == null) {
@@ -72,6 +87,27 @@ fun markdownBlocks(text: String): List<MarkdownBlock> {
     }
     flush()
     return if (blocks.any { it !is MarkdownBlock.Text }) blocks else listOf(MarkdownBlock.Text(text))
+}
+
+/**
+ * The code block whose opening fence is line [at] and the index of the first line after it, or null when none starts there. As on
+ * the web, the closing fence is a line of at least as many backticks and nothing else, a fence that is not closed runs to the
+ * end, and the lines lose the indentation of the opening fence, which a list gives them.
+ */
+private fun codeAt(lines: List<String>, at: Int): Pair<MarkdownBlock.Code, Int>? {
+    val (indent, fence) = FENCE.matchEntire(lines[at])?.destructured ?: return null
+    var end = at + 1
+    while (end < lines.size && !(lines[end].trim().length >= fence.length && lines[end].trim().all { it == '`' })) end++
+    val text = lines.subList(at + 1, end).joinToString("\n") { it.drop(minOf(indent.length, it.length - it.trimStart().length)) }
+    return MarkdownBlock.Code(text) to end + 1
+}
+
+/** The quote whose first line is [at] and the index of the first line after it, or null when that line is not quoted. */
+private fun quoteAt(lines: List<String>, at: Int): Pair<MarkdownBlock.Quote, Int>? {
+    var end = at
+    while (end < lines.size && lines[end].trimStart().startsWith(">")) end++
+    if (end == at) return null
+    return MarkdownBlock.Quote(lines.subList(at, end).joinToString("\n") { it.trimStart().removePrefix(">").removePrefix(" ") }) to end
 }
 
 /** The table whose header row is line [at] and the index of the first line after it, or null when no table starts there. */

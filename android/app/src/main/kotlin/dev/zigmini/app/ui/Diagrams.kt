@@ -161,8 +161,8 @@ fun AnswerDiagramText(text: String, serverUrl: String, streaming: Boolean) {
     Column {
         for ((index, part) in parts.withIndex()) {
             val lastStreaming = streaming && index == parts.lastIndex
-            if (part.diagramSource) AnswerMarkdown(part.text, lastStreaming)
-            else AnswerText(part.text, serverUrl, lastStreaming) { body, active -> AnswerMarkdown(body, active) }
+            if (part.diagramSource) AnswerMarkdown(part.text, lastStreaming, copyable = true)
+            else AnswerText(part.text, serverUrl, lastStreaming) { body, active -> AnswerMarkdown(body, active, copyable = true) }
         }
     }
 }

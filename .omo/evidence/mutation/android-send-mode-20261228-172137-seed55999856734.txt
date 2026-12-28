@@ -1,0 +1,26 @@
+seed=55999856734 mutants=68 excluded=1 chosen=24
+excluded takesMode@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+takesMode@ICONST_0#0:0to-1 killed: StringIndexOutOfBoundsException: String index out of range: 0
+sessionChangesAfter@ARETURN#1:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.collections.Set<kotlin.String>
+offeredModes@IFEQ#1:negate killed: AssertionError: expected:<[Ultra, Swarm]> but was:<[]>
+sendModesSupported@IFEQ#2:negate killed: AssertionError: null
+takesMode@ICONST_0#1:0to1 killed: StringIndexOutOfBoundsException: String index out of range: 1
+takesMode@IFLE#0:negate killed: AssertionError: a
+takesMode@ICONST_1#1:1to0 killed: AssertionError: a
+sessionChangesAfter@IFEQ#6:negate killed: AssertionError: expected:<[main]> but was:<[]>
+sessionChangesAfter@ARETURN#4:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.collections.Set<kotlin.String>
+sendModeStackDp@BIPUSH#0:54to55 killed: AssertionError: expected:<54> but was:<55>
+sendModesSupported@ICONST_0#2:0to1 killed: AssertionError: wrong answer 0
+sessionChangesAfter@IFEQ#0:negate killed: AssertionError: expected:<[main]> but was:<[]>
+takesMode@ICONST_1#1:1to2 killed: AssertionError: a
+takesMode@IFLE#0:boundary killed: StringIndexOutOfBoundsException: String index out of range: 0
+sendModeOf@ARETURN#0:returnNull killed: AssertionError: expected:<Ultra> but was:<null>
+sessionChangesAfter@ARETURN#5:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.collections.Set<kotlin.String>
+sendModesSupported@IFEQ#3:negate killed: AssertionError: null
+sessionChangesAfter@ARETURN#6:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.collections.Set<kotlin.String>
+sendModeStackDp@IMUL#0:toIDIV killed: AssertionError: expected:<54> but was:<0>
+offeredModes@ARETURN#1:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.collections.List<dev.zigmini.core.SendMode>
+sendModesSupported@IFNE#0:negate killed: AssertionError: null
+offeredModes@IFEQ#0:negate killed: AssertionError: expected:<[Ultra, Swarm]> but was:<[]>
+sessionChangesAfter@IFEQ#3:negate killed: AssertionError: expected:<[a1, a2]> but was:<[]>
+sendModeStackDp@BIPUSH#0:54to53 killed: AssertionError: expected:<54> but was:<53>

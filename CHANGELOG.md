@@ -4,6 +4,13 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Feature (improvement 856, work 08397c67): every code block and every quote in the chat has a **Copy** button, on the web page and in the app. Why: an agent writes text to pass on as a quote and a command as a code block, and selecting a long one by hand is slow, on a phone most of all.
+  - The button copies only its own block. Code comes without the backtick lines and the language name. A quote comes without the `>` in front of its lines and keeps its numbers, lists and blank lines.
+  - A quote inside a quote has no button of its own. Copy the outer one and you get both. On the web page, code inside a quote has its own button too.
+  - While an answer is being written, the place of the button is kept and nothing moves when it appears.
+  - Diagrams, code inside a line, question cards and the manual have no such button. Selecting text still copies it as before.
+  - In the app, the button that copies a work ID now says so when Android refuses a copy. No step for users.
+- Patch notes: recorded bug 857 (work 08397c67, docs only). Why: it came up while the copy buttons were checked. A web page opened over plain http at an address other than this computer's own stops while it loads. A default installation doesn't open the page there. It isn't fixed yet. Nothing changes for users.
 - Fix (bug 841, work 2174bf4f): an update works when you changed `ZGW_PORT` in `~/.zigmini/config.env` and didn't restart yet. Why: the update started the gateway with its old settings, so it came up on the old port, but the update asked the new one. It got no answer and went back to the old version.
   - The update now starts the gateway with the settings of the file. After it, open the address with the new port.
   - If the update fails, the gateway gets its old settings back, so a port that can't be used doesn't leave you without a gateway. A `ZGW_PORT` that isn't a port stops the update before anything restarts.
