@@ -54,7 +54,12 @@ export interface HandoffDeps {
 	readonly stopBridge: (slot: RuntimeSlot) => Promise<void>;
 	readonly generation: (record: SlotRecord, action: "status" | "drain" | "terminate") => Promise<BridgeGeneration | null>;
 	readonly healthCheck: (record: SlotRecord) => Promise<string | null>;
+	/** Bug 842: the port for the bridge that takes over from `old`. */
+	readonly nextPort: (old: SlotRecord) => number;
+	/** Bug 841: starts the gateway again with config.env read again, so that it answers on the port the rest of the update asks. */
 	readonly restartGateway: () => Promise<string | null>;
+	/** Gives the gateway back the registration of before restartGateway; nothing when that changed none. */
+	readonly undoGateway: () => Promise<void>;
 	readonly gatewayReady: () => Promise<boolean>;
 	readonly reload: () => Promise<string | null>;
 	readonly store: EngineStore;
@@ -109,10 +114,6 @@ const WRAP_UP_CLEAN: Text = { en: "Update {version} wrapped up: all sessions mov
 
 function legacyRegistry(port: number, version: string, now: number): SlotRegistry {
 	return { schema: 1, slots: [{ slot: "a", state: "active", port, version, snapshot: null, engine: null, since: new Date(now).toISOString() }] };
-}
-
-function aPort(record: SlotRecord): number {
-	return record.slot === "a" ? record.port : record.port - 1;
 }
 
 export function snapshotName(dir: string | null, platform: string = process.platform): string | null {
@@ -185,11 +186,13 @@ export async function runHandoff(deps: HandoffDeps): Promise<HandoffResult> {
 
 	const slot = otherSlot(old.slot);
 	const snap = deps.snapshot();
-	const fresh: SlotRecord = { slot, state: "starting", port: slot === "a" ? aPort(old) : aPort(old) + 1, version: deps.version,
+	const fresh: SlotRecord = { slot, state: "starting", port: deps.nextPort(old), version: deps.version,
 		snapshot: snap.dir, engine: deps.engineFolder(), since: new Date(deps.now()).toISOString() };
 	const undo = async () => {
 		await deps.stopBridge(slot);
 		deps.writeRegistry(stored);
+		// Last: on Windows this starts the gateway, which reads the registry then.
+		await deps.undoGateway();
 	};
 	/**
 	 * `engineKept`: the new gateway already served conversations (bug 704), and whether the old engine still runs with its work. It does

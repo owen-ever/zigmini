@@ -1,0 +1,32 @@
+RELEASE_GATE candidate 3.3.1-beta.841 sha256 9a5585eb0962, baseline 3.3.0-beta (latest 3.3.0-beta, 건너뜀 없음)
+GATE update RUN_ID 20261228082557 RESULT ~/Developer/zigmini-gateway-wt/ports-841-842-2174bf4f/.omo/evidence/ports-841-842-2174bf4f/real-mac-before-fix-update.json
+정리 명령(중단되었을 때): bun scripts/fresh-install-check.ts --cleanup 20261228082557
+STEP preflight start
+STEP preflight pass 241ms 홈 ~/Developer/zq/zigmini-qa-32-20261228082557/home, BUN_INSTALL ~/Developer/zq/zigmini-qa-32-20261228082557/home/.bun, 포트 18640-18648, 라벨 com.zigmini.qa-32.20261228082557.*
+STEP fake-model start
+STEP fake-model pass 33ms 가짜 모델 127.0.0.1:18645 (pid 44696), 에이전트 폴더 ~/Developer/zq/zigmini-qa-32-20261228082557/home/.omo/agent
+STEP readme-1-bun-install start
+STEP readme-1-bun-install pass 3328ms Bun을 ~/Developer/zq/zigmini-qa-32-20261228082557/home/.bun/bin/bun에 설치, ~/.zshrc가 없어 설치 안내서 설치 5의 printf로 PATH 설정
+STEP readme-2-new-terminal start
+STEP readme-2-new-terminal pass 22ms bun 1.5.0 (~/Developer/zq/zigmini-qa-32-20261228082557/home/.bun/bin/bun), node·npm 없음
+STEP service-bun start
+STEP service-bun pass 11ms 서비스 Bun /opt/homebrew/Cellar/bun/1.4.2/bin/bun (bun 1.4.2, 운영 업데이터 plist의 프로그램과 같은 파일)
+STEP install-baseline start
+STEP install-baseline pass 478ms zigmini 3.3.0-beta 설치(zigmini@3.3.0-beta)
+STEP readme-4-setup start
+STEP readme-4-setup pass 13708ms setup 종료 코드 0, Engine: 0.0.3-beta installed and smoke-tested., 라벨 com.zigmini.qa-32.20261228082557.bridge, com.zigmini.qa-32.20261228082557.watch, com.zigmini.qa-32.20261228082557.gateway (plist HOME=임시 홈, 프로그램=서비스 Bun)
+STEP baseline-ready start
+STEP baseline-ready pass 57ms omo=ready, 게이트웨이 3.3.0-beta, zigmini --version 3.3.0-beta
+STEP update-with-edited-ports start
+STEP update-with-edited-ports pass 131697ms before: gateway 18640/18642, bridge 18640/18642, slots none | after 128 s: phase rollback, result null | port 18640: no answer; port 18650: no answer | gateway 18640/18642, slots none | 2026-12-28T08:26:19.720Z 단계: pack | 2026-12-28T08:26:20.547Z 단계: install | 2026-12-28T08:26:20.657Z 단계: restart | 2026-12-28T08:28:27.295Z handoff: ZGW_HANDOFF FAILED {"untouched":false,"message":"The gateway was not ready on the new version"} | 2026-12-28T08:28:27.296Z 실패: The gateway was not ready on the new version | 2026-12-28T08:28:27.296Z 단계: rollback
+STEP cleanup start
+  cleanup: bootout com.zigmini.qa-32.20261228082557.updater -> 0
+  cleanup: bootout com.zigmini.qa-32.20261228082557.bridge -> 0
+  cleanup: bootout com.zigmini.qa-32.20261228082557.watch -> 0
+  cleanup: bootout com.zigmini.qa-32.20261228082557.gateway -> 0
+  cleanup: kill -TERM 45030
+  cleanup: records 3 -> ~/Developer/zq/records/zigmini-qa-32-20261228082557-1798446508412
+  cleanup: delete ~/Developer/zq/zigmini-qa-32-20261228082557
+STEP cleanup pass 9386ms 정리 확인: 라벨·plist·프로세스·포트·폴더 0 (동작 7개)
+GATE update RESULT_OK true passed=10 failed=0
+REAL_MAC before-fix ok=true 

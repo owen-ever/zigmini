@@ -7,6 +7,7 @@ import type * as LaunchdModule from "../../src/cli/launchd.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { borrowed } from "../fixtures/windows-guards.ts";
 import * as windowsPhone from "./windows-phone.guards.ts";
+import * as portFollow from "./port-follow.guards.ts";
 import * as windowsServices from "./windows-services.guards.ts";
 import { APP_PORT, GET_PORTS, network, TS_RUNNING, WEB_PORT } from "./cli-access.guards.ts";
 import { BRIDGE_PLIST, checked, context, EXPECTED_GATEWAY_PLIST, fakeSystem, GATEWAY_PLIST, LAUNCH_AGENTS, legacyPlist, PKG, QA_ENV } from "./cli-launchd.guards.ts";
@@ -239,6 +240,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	...borrowed(windowsServices, ({ launchd }: Modules) => ({ launchd }),
 		"the-restarter-restarts-the-gateway-alone-with-the-settings-read-again",
 		"the-jobs-run-once-beside-the-services-and-never-bring-a-supervisor-up"),
+	...borrowed(portFollow, ({ launchd }: Modules) => ({ launchd }),
+		"842 without a slot record the gateway alone stays with the bridge that runs, and restart bridge takes it along"),
 	...borrowed(windowsPhone, ({ access }: Modules) => ({ access }),
 		"while the firewall is off the web asks nobody, and a choice turns the app port on as on a Mac",
 		"the web answers while the approval window is open, says what the answer led to, and asks again only on request",

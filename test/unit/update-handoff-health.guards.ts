@@ -6,6 +6,8 @@ import type * as HandoffSystemModule from "../../src/update/handoff-system.ts";
 import type * as TextModule from "../../src/server-text.ts";
 import type { SlotRecord } from "../../src/runtime/slots.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { borrowed } from "../fixtures/windows-guards.ts";
+import * as portFollow from "./port-follow.guards.ts";
 import { context, fakeSystem } from "./cli-launchd.guards.ts";
 import { makeOmo, makeStore, withTemp, workerText } from "./thread-gateway-schema.guards.ts";
 import { koreanGuards } from "./update-text.guards.ts";
@@ -155,7 +157,11 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 	} },
 ];
 
-export const GUARDS = koreanGuards(KO_GUARDS);
+export const GUARDS: readonly Guard<Modules>[] = [
+	...koreanGuards(KO_GUARDS),
+	...borrowed(portFollow, ({ system }: Modules) => ({ system }),
+		"841 the handoff names a config.env it cannot apply, before or at the restart, and leaves the gateway as it is"),
+];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/update/handoff-system.ts", anchor: "export async function generationHealth(" },

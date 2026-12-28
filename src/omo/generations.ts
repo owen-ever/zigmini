@@ -1,6 +1,6 @@
 import { localRequest } from "../local-request.ts";
 import type { RuntimeSlot } from "../runtime/paths.ts";
-import { activeRecord, type SlotRegistry, slotUrl } from "../runtime/slots.ts";
+import { activeRecord, isLocalBridge, type SlotRegistry, slotUrl } from "../runtime/slots.ts";
 import { OmoCommandError, type OmoClientHandlers, type OmoEvent, type OmoStatus } from "./client.ts";
 
 /**
@@ -76,14 +76,6 @@ export function startupGenerations(explicitUrl: string | undefined, localUrl: st
 	const listed = isLocalBridge(url, localUrl) ? registry() : null;
 	if (listed === null) return { endpoints: [{ slot: "a", url }], active: "a" };
 	return { endpoints: listed.slots.map((record) => ({ slot: record.slot, url: slotUrl(record) })), active: activeRecord(listed).slot };
-}
-
-function isLocalBridge(url: string, localUrl: string): boolean {
-	if (!URL.canParse(url)) return false;
-	const given = new URL(url);
-	const local = new URL(localUrl);
-	return given.protocol === local.protocol && given.port === local.port && given.pathname === "/" && given.search === "" &&
-		(given.hostname === "127.0.0.1" || given.hostname === "localhost");
 }
 
 /**

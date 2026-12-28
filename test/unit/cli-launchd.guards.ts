@@ -6,6 +6,7 @@ import type * as MainModule from "../../src/cli/main.ts";
 import { type Env, runtimePaths } from "../../src/runtime/paths.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { borrowed } from "../fixtures/windows-guards.ts";
+import * as portFollow from "./port-follow.guards.ts";
 import * as windowsServices from "./windows-services.guards.ts";
 import { join } from "node:path";
 import { message } from "../../src/cli/messages.ts";
@@ -850,6 +851,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		"status-needs-both-services-and-the-health",
 		"the-jobs-run-once-beside-the-services-and-never-bring-a-supervisor-up",
 		"the-restarter-restarts-the-gateway-alone-with-the-settings-read-again"),
+	...borrowed(portFollow, ({ launchd }: Modules) => ({ launchd }),
+		"842 restart and start move the saved bridge port to config.env and connect the gateway again",
+		"842 a gateway whose registration already has the new port is restarted all the same when the bridge moves",
+		"842 the port stays, with the reason, while two bridges run, while ZGW_OMO_URL names another address, and when only the gateway restarts",
+		"842 without a slot record the gateway alone stays with the bridge that runs, and restart bridge takes it along"),
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [

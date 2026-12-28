@@ -1,0 +1,22 @@
+# check.sh, first run (17:12 to 17:17 KST). Only the summary lines; the whole log had session records of the contract tests.
+62 unit test files
+(skip) windows keeper: 833 when a stop (SIGTERM) is told, nothing that the command started runs
+(skip) windows keeper: 833 when a stop (SIGKILL) is told, nothing that the command started runs
+(skip) windows keeper: 833 what a command left running goes on when it ended by itself
+(skip) windows keeper: 834 a stop is taken by the keeper itself, which ends the programs of its commands and lets go of its folder
+(skip) windows restore: Windows itself names this process while it has a file open and nobody after that
+(skip) windows keeper: 833 when a stop (SIGTERM) is told, nothing that the command started runs
+(skip) windows keeper: 833 when a stop (SIGKILL) is told, nothing that the command started runs
+(skip) windows keeper: 833 what a command left running goes on when it ended by itself
+(skip) windows keeper: 834 a stop is taken by the keeper itself, which ends the programs of its commands and lets go of its folder
+(skip) windows restore: Windows itself names this process while it has a file open and nobody after that
+ 1349 pass
+ 5 skip
+ 0 fail
+Ran 1354 tests across 62 files. [140.48s]
+[bridge] zigmini command keeper unavailable, the command runs in the engine: Error: keeper_socket_path_too_long
+(fail) background work of an ended turn survives an update, and the work goes on by itself [73778.59ms]
+ 3 pass
+ 1 fail
+Ran 4 tests across 2 files. [106.62s]
+CHECK unit=0 contract=1
