@@ -10,6 +10,12 @@ import { authModuleSource, engineHostSource } from "./engine-install-host.ts";
 const WORKER = 'var M=[["CREATE TABLE deliveries (id)"],["two"],["three"]],F=[1,2,3];'
 	+ "if(F.length!==M.length)throw new Error(`GATEWAY_READER_FLOORS has ${F.length} entries for ${M.length} migrations`);\n";
 
+/** The first lines of the real omo.js: npm and Bun read the first one, a shell the second. */
+const LAUNCHER = '#!/usr/bin/env node\n":" //; exec bun "$0" "$@"\n';
+
+/** What the engine does to its own omo.js at its first start on a Mac (upstream's bin/lib/bun-bin-shim.js): another first line, nothing else. */
+export const started = (entry: string) => entry.replace("#!/usr/bin/env node\n", "#!/bin/sh\n");
+
 export const versionLine = (info: EngineInfo) => `omo ${info.packages.omo} (engine: senpi ${info.packages.senpi})`;
 
 /** A tiny artifact that meets every rule of checkArtifact, with its own version or a revision; its launcher is the RPC peer of the installer tests. */
@@ -28,12 +34,15 @@ export function engineArtifact(options: { readonly omo?: string; readonly senpi?
 		// senpi names its authentication module as the new engine does (src/engine/rpc-socket.ts).
 		const senpi = name === "@code-yeongyu/senpi";
 		add("package.json", JSON.stringify({ name, version, ...(senpi ? { exports: { "./rpc-protocol": { import: "./dist/rpc-protocol.js" } } } : {}) }));
-		if (senpi) add("dist/rpc-protocol.js", authModuleSource());
+		if (senpi) {
+			add("dist/rpc-protocol.js", authModuleSource());
+			add("dist/cli.js", "#!/usr/bin/env node\n");
+		}
 		for (const path of [...packLicenses(name), ...(NATIVE_FILES[name] ?? [])]) add(path, `fixture ${path}\n`);
 		add(omo ? "LICENSE.md" : "LICENSE", omo ? "Sustainable Use License\n" : "MIT License\n");
 		add("index.js", `// ${name} ${options.note ?? ""}\n`);
 		if (omo) {
-			add("bin/omo.js", engineHostSource(undefined, true).replace("omo 1.0.0 (engine: senpi 1.0.0)", `omo ${packages.omo} (engine: senpi ${packages.senpi})`));
+			add("bin/omo.js", LAUNCHER + engineHostSource(undefined, true).replace("omo 1.0.0 (engine: senpi 1.0.0)", `omo ${packages.omo} (engine: senpi ${packages.senpi})`));
 			add(STORE_WORKER, WORKER);
 		}
 		const bytes = tarGz(content);
@@ -60,7 +69,11 @@ export type EngineArtifact = ReturnType<typeof engineArtifact>;
 /** Stands for `bun install` (the packs into node_modules, an absolute launcher link; Bun makes an .exe instead on Windows) and for `omo --version`. */
 export async function fakeRun(args: string[], folder: string): Promise<string> {
 	const info = JSON.parse(readFileSync(join(folder, "engine.json"), "utf8")) as EngineInfo;
-	if (args[1] !== "install") return `${versionLine(info)}\n`;
+	if (args[1] !== "install") {
+		const entry = join(folder, "node_modules/omo-ai/bin/omo.js");
+		if (process.platform !== "win32") writeFileSync(entry, started(readFileSync(entry, "utf8")));
+		return `${versionLine(info)}\n`;
+	}
 	for (const pack of info.packs) {
 		for (const [path, content] of await readPack(readFileSync(join(folder, pack.file)))) {
 			const file = join(folder, "node_modules", pack.name, path);

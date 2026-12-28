@@ -4,6 +4,11 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fix (bug 850, work 322b775f): on a Mac you can install the same engine again. Before, `zigmini setup` and `zigmini setup --engine-only` stopped with `engine_hash_mismatch:node_modules/omo-ai/bin/omo.js` once the engine had run. Why: at its first start on a Mac the engine changes the first line of its own `omo.js`, so that it also starts without Node.js. Zigmini compared the file with the original and took the engine for a damaged one.
+  - This also blocked the repair command that `zigmini start` and `zigmini restart` show when the engine stays disconnected. And after an update that failed later and was rolled back, the next try stopped at the engine.
+  - Zigmini now accepts exactly this one change, in this one file, and only in an engine folder that's already there. Any other difference still stops the installation.
+  - The engine and its number stay the same. Windows isn't affected, because the engine doesn't change the file there. No step for users.
+  - 3.2.0-beta keeps the bug. If you go back to it by hand and see this message, run `zigmini stop`, delete the folder `~/.zigmini/omo` and run `zigmini setup` again. Your conversations and settings stay.
 - Fix (bug 844, work 322b775f): on Windows the page no longer says that your phone can't connect over a public network when it can. Why: Zigmini looked at every network the firewall knows. Docker and WSL bring hidden networks that count as public, and you can't see or change them. So with **Home Wi-Fi only** the page, `zigmini doctor` and `zigmini pair` warned about them although the home network was private and the phone connected.
   - Now only the networks that Windows shows in its settings count for this message. The firewall rule, the approval and the ports work as before.
   - If your home network is really set to public, the message still appears. It also appears if one of two visible networks is public, because your phone can't connect over that one.
