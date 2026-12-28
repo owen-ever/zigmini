@@ -18,7 +18,7 @@ export const CLEANUP_MESSAGE = "zgw.update_cleanup";
 /** The first message and one more when its turn was cut off. */
 const MAX_SENDS = 2;
 /** Sentences shown in one message, for the memories and for each rule file, and the length of one: the notice must stay cheap. */
-const MAX_SHOWN = 30;
+const MAX_SHOWN = 40;
 const MAX_TEXT = 260;
 
 export const CLEANUP_INSTRUCTION = `zigmini was updated, and a feature in items replaced something that your memories or the rule files of this computer may still tell you to do. The gateway sends this once; the user did not write it.
@@ -155,8 +155,8 @@ interface Hit {
 	readonly text: string;
 }
 
-/** A note with a date in its name tells what happened that day; it is no standing instruction. */
-const DATED = /\d{4}-\d{2}/;
+/** A note whose name starts with a date tells what happened that day; it is no standing instruction. */
+const DATED = /^\d{4}-\d{2}/;
 
 /** The Markdown files of the memory folder, what main always reads (`system/`) first. A folder main cannot write is left alone. */
 async function searchMemory(folder: string | null, items: readonly CleanupItem[]): Promise<Hit[]> {

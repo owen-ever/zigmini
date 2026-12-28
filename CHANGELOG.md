@@ -4,6 +4,13 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Feature (improvement 858, work 3733c3bb): after an update, main once tidies the memories and rules that a new feature made outdated. Why: an update doesn't change main's memories or your rule files. If they tell main to do something by hand that zigmini now does by itself, main keeps doing it and spends tokens on it. The first case is watching works: until 2.5.0-beta zigmini's own rules told main to set a monitor for that, and many memories still say so.
+  - Once main has given its first answer on the new version, the gateway looks for such sentences in main's memories, `~/.zigmini/rules.md` and `~/.omo/agent/AGENTS.md`. This uses no tokens. If it finds none, main isn't woken and you see nothing.
+  - If it finds some, main corrects its own memories and tells you in a sentence or two. Monitors on other things, such as a pull request or a login, stay.
+  - Main asks before it changes a rule file. One inbox card shows each sentence before and after the change. If you say no, the file stays as it is and main doesn't ask again.
+  - It comes once for each replaced feature, also when you skip versions or install by hand. If it's cut off, it comes one more time. A new installation doesn't get it, and neither does an update that isn't finished or was rolled back.
+  - The search knows Korean and English words, so it can miss a memory that says it differently. No step for users.
+
 ## 3.3.0-beta - 2026-12-28
 
 Regular release, Android versionCode 64, engine `0.0.3-beta` (was `5.1.188-zgw.1`, both based on OMO 5.1.188). MINOR by semantic versioning: it adds features. New: zigmini on a Windows PC (improvement 700), an encrypted phone connection with **Home Wi-Fi only** and a new phone that is allowed on the computer (improvement 818), main's Git security card without a time limit (improvement 822), and a line that tells a phone-wide web page that the gateway is lost (improvement 827). Changed: the avatar at the top of the chat stands still (bug 814, improvement 826), and the engine has a version number of its own (improvement 793). Fixed: bugs 406, 784, 790, 791, 794, 796, 797, 799 to 802, 809 to 813, 815, 824, 828, 829, 835 to 840, 843 and 850; for Windows, which no earlier release supported, 833, 834 and 844. Tests and development tools: bugs 606, 779, 782, 789, 817 (one place) and 851. Notes for users: [`docs/releases/3.3.0-beta.md`](docs/releases/3.3.0-beta.md).

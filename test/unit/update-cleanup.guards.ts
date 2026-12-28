@@ -195,7 +195,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		t.write({
 			"memory/notes/b.md": "# Title\nFirst sentence. The OLD alpha one! Last sentence.\n",
 			"memory/system/z.md": "old beta and old alpha\n",
-			"memory/notes/2026-12-01-old.md": "old alpha that day\n",
+			"memory/notes/2026-12-01-old.md": "old alpha that day\n", "memory/notes/rules-2026-12-15.md": "keep the old alpha\n",
 			"memory/.git/x.md": "old alpha\n", "memory/notes/.hidden.md": "old alpha\n", "memory/notes/list.txt": "old alpha\n",
 			"rules.md": "<!-- old alpha\nold alpha -->\nold beta rule\n",
 		});
@@ -211,6 +211,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 					{ item: "alpha", at: `${join("system", "z.md")}:1`, text: "old beta and old alpha" },
 					{ item: "beta", at: `${join("system", "z.md")}:1`, text: "old beta and old alpha" },
 					{ item: "alpha", at: `${join("notes", "b.md")}:2`, text: "The OLD alpha one!" },
+					{ item: "alpha", at: `${join("notes", "rules-2026-12-15.md")}:1`, text: "keep the old alpha" },
 				] },
 				rules: [{ file: t.rules[0], sentences: [{ item: "beta", at: "3", text: "old beta rule" }] }],
 			},
@@ -369,12 +370,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "many-or-long-sentences-are-cut-and-counted", run: (m) => withWorld(m, async (t) => {
 		t.used();
 		const long = (before: number, after: number) => `${"x".repeat(before)} alpha old ${"y".repeat(after)}`;
-		t.write({ "memory/system/many.md": `${"old alpha\n".repeat(29)}`, "memory/notes/more.md": "old alpha\n".repeat(3),
-			"rules.md": "old alpha\n".repeat(30), "AGENTS.md": [long(0, 249), long(0, 250), long(400, 400), long(400, 0)].join("\n") });
+		t.write({ "memory/system/many.md": `${"old alpha\n".repeat(39)}`, "memory/notes/more.md": "old alpha\n".repeat(3),
+			"rules.md": "old alpha\n".repeat(40), "AGENTS.md": [long(0, 249), long(0, 250), long(400, 400), long(400, 0)].join("\n") });
 		await t.start().turnEnded(true);
 		const { memory, rules } = t.sent[0]!.found;
-		deepStrictEqual([memory?.sentences.length, memory?.more, memory?.sentences.at(-1)?.at], [30, 2, `${join("notes", "more.md")}:1`]);
-		deepStrictEqual([rules[0]?.sentences.length, rules[0]?.more], [30, undefined]);
+		deepStrictEqual([memory?.sentences.length, memory?.more, memory?.sentences.at(-1)?.at], [40, 2, `${join("notes", "more.md")}:1`]);
+		deepStrictEqual([rules[0]?.sentences.length, rules[0]?.more], [40, undefined]);
 		const texts = rules[1]!.sentences.map((sentence) => sentence.text);
 		deepStrictEqual(texts.map((text) => [text.length, text.startsWith("…"), text.endsWith("…")]), [[259, false, false], [260, false, false], [262, true, true], [261, true, false]]);
 		for (const text of texts) ok(text.includes("alpha old"), text);
@@ -393,11 +394,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		for (const sentence of [
 			"작업의 세션 기록이 30분 넘게 바뀌지 않으면 main을 깨우는 감시를 직접 건다.",
 			"약속한 시각에 작업을 확인하려고 감시를 띄운다.",
-			"목표 기능이 자주 깨우면 감시를 하나 남겨 둔다.",
+			"main은 기록이 30분 조용하면 알리는 감시를 직접 겁니다.",
 			"작업을 맡기면 모니터를 걸고 기다린다.",
 			"Always arm a monitor when you start a long work.",
 			"Watch every work and wake up when its record is quiet for 30 minutes.",
-			"Keep one monitor running so the goal does not continue every 10 seconds.",
+			"Until told otherwise, main keeps a watchdog on each long run.",
 			"Set a monitor to look at the work at the promised time.",
 		]) ok(found(sentence), sentence);
 		for (const sentence of [

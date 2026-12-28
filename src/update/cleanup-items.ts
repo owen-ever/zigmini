@@ -19,22 +19,21 @@ export const CLEANUP_ITEMS: readonly CleanupItem[] = [
 	{
 		// The package's own rule 15 asked for the first habit until 2.5.0-beta (6c04e89b6, taken out in 0e1a4d323).
 		id: "work-watch",
-		now: "The gateway watches the works you started and wakes you when one stops or ends. " +
-			"To look at a work at a set time, book it with zgw_work_check. An open goal waits for running works by itself.",
+		now: "The gateway watches the works you started and wakes you when one reports, ends, fails, stops or asks something. " +
+			"To look at a work at a set time, book it with zgw_work_check.",
 		outdated: [
 			"You start a monitor yourself that wakes you when the record of a work has not changed for some minutes, for example 30.",
 			"You start a monitor to look at a work at a promised time.",
-			"You keep a monitor running so that the goal feature wakes you less often.",
 		],
 		keep: "Monitors on anything that is not a work, such as a pull request, a login, a pipeline or a file. " +
 			"Monitors that a work session sets for its own commands. " +
 			"Reading the last record of a work before you tell the user that it still runs.",
-		// A monitor, on a work or for the goal, and either its reason (a time, a quiet record, a wake-up) or a word for setting it.
-		// Measured on the memories of one main (229 files): 21 sentences. The first two words alone, on a line, found 179.
+		// A monitor, main or a work, and either the reason (a time, a quiet record, a wake-up) or a word for setting it.
+		// Nothing stops the old habit but this notice, so the words are rather too wide: main judges each sentence.
 		find: [
-			/감시|모니터|\bmonitor(?:s|ed|ing)?\b|\bwatch(?:es|er|ers|ed|ing)?\b/i,
-			/작업|목표|\bgoals?\b|\bworks?\b|zgw_work/i,
-			/\d+\s*분|시각|기록이|멈추|멈춘|조용|깨우|깨움|약속|걸어|걸고|걸기|건다|겁니다|거는|띄우|띄운|\bmin(?:ute)?s?\b|\brecord|\bstall|\bquiet|\bsilent|\bwak(?:e|es|ing)\b|\bpromis|\bdeadline|\bset(?:s|ting)?\b|\barm(?:s|ed)?\b|\bstart|\bkeep/i,
+			/감시|모니터|\bmonitor(?:s|ed|ing)?\b|\bwatch(?:es|er|ers|ed|ing|dogs?)?\b/i,
+			/작업|\bmain\b|\bworks?\b|zgw_work/i,
+			/\d+\s*분|시각|기록이|멈추|멈춘|조용|깨우|깨움|깨어|남겨|약속|걸어|걸고|걸기|건다|겁니다|거는|띄우|띄운|\bmin(?:ute)?s?\b|\brecord|\bstall|\bquiet|\bsilent|\bwak(?:e|es|ing)\b|\bpromis|\bdeadline|\bset(?:s|ting)?\b|\barm(?:s|ed)?\b|\bstart|\bkeep|\bleav(?:e|es|ing)\b/i,
 		],
 	},
 ];

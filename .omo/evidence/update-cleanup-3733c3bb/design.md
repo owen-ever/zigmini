@@ -22,11 +22,14 @@ Base: `origin/dev` 1671b0636. Lands after work 0f5a41be, because the first item 
 3. **Failed or rolled back update.** Nothing is searched or sent while `updateUnfinished()` holds (the update has no result, or its helper still runs).
    After a rollback the old version runs, and it has no items of the new one. The database copy that comes back has no records either.
 4. **New gateway and new engine are fine.** Main finished an answer to the owner, and main's own session answers `zgw.cleanup_look` with the item's id.
-   A session that still runs an older extension does not know the item, so the item waits.
+   A session that still runs an older extension does not know the item, so the item waits. This covers bug 853 too: after `zigmini stop` and an
+   installation over the old one, only the gateway is new. The engine refuses the request of an extension without the handler
+   (`ExtensionRpcRequestNotFound`, read in the engine bundle), the look gives nothing, and no notice goes out until the bridge is new as well.
 5. **Which memory.** The engine writes `<!-- senpi-memory:<id>:begin -->` into main's system prompt. The bridge reads the id there and joins it with
    `engineMemoryRoot()`. No second copy of the engine's naming rule. No block (memory is off), no folder, or a folder that cannot be written: no memory search.
-6. **Search.** A sentence counts when it matches every pattern of `find`. HTML comments do not count, and neither do notes with a date in their name:
-   they tell what happened that day. No sentence in any file: the item is recorded as `nothing_found` and main is not woken.
+6. **Search.** A sentence counts when it matches every pattern of `find`. HTML comments do not count, and neither do notes whose name starts with a
+   date: they tell what happened that day. No sentence in any file: the item is recorded as `nothing_found` and main is not woken.
+   Work 0f5a41be blocks no monitor of main, so only this notice ends the old habit. The words are therefore rather too wide than too narrow.
 7. **When.** After the turn in which main answered the owner. If main is busy at that moment, after its next turn.
 8. **Finished or interrupted.** The session history decides: the run after the message ended with a normal answer, or not (error, limit, stop, restart,
    replaced session). Not finished: sent once more after main's next finished answer to the owner. Two messages at most. The files are searched again
@@ -36,25 +39,25 @@ Base: `origin/dev` 1671b0636. Lands after work 0f5a41be, because the first item 
     expired card brings no second message.
 11. **Nothing outdated after all.** The message tells main to end without text, and the chat shows no empty answer. Code cannot force a model to stay silent.
 
-12. **Size.** The message holds the sentences themselves, so main judges without opening files. At most 30 sentences of the memories and 30 of each
+12. **Size.** The message holds the sentences themselves, so main judges without opening files. At most 40 sentences of the memories and 40 of each
     rule file, 260 characters each; `system/` comes first, because main always reads it. `more` counts the rest, and main does not look for them.
 
 ## Measured on the memories of one main (counts only, 2026-12-28)
 
-229 Markdown files, 2.6 million characters.
+230 Markdown files, 2.6 million characters, 225 of them searched (5 names start with a date).
 
-| A sentence or line counts when it has | Hits |
+| A sentence counts when it has | Sentences |
 |---|---|
-| a monitor word (line) | 271 |
-| a monitor word and a work or goal word (line) | 179 |
-| both in one sentence, without dated notes | 45 |
-| and a reason or a word for setting it (chosen) | 21 |
+| a monitor word and "main" or a work | 62 |
+| the first choice: a monitor word, a work or a goal, and a reason or a word for setting it; no date anywhere in the name | 7 |
+| chosen: a monitor word, "main" or a work, and a reason or a word for setting it; only names that start with a date are left out | 30 |
 
-The 21 sentences take about 5,000 characters in the message. Its fixed part (instruction and item) has about 2,100.
+The first choice was too narrow. It left out 154 files with a date inside the name, and it missed the one sentence of these memories that still tells main to
+keep its own watchdogs. With the chosen words the message has 8,100 characters, 2,000 of them fixed (instruction and item).
 
 ## Limits
 
-- The search knows Korean and English words. A memory that says it differently is missed. The gateway's own block on such monitors still works.
+- The search knows Korean and English words. A memory that says it differently is missed, and then main keeps the old habit: nothing blocks it.
 - That main edits no rule file without permission is an instruction, not a lock: main has full access to files.
 
 ## Message to main (customType `zgw.update_cleanup`, hidden)
@@ -72,9 +75,15 @@ The 21 sentences take about 5,000 characters in the message. Its fixed part (ins
 
 ### item `work-watch`
 
-- now: The gateway watches the works you started and wakes you when one stops or ends. To look at a work at a set time, book it with zgw_work_check. An open goal waits for running works by itself.
+- now: The gateway watches the works you started and wakes you when one reports, ends, fails, stops or asks something. To look at a work at a set time, book it with zgw_work_check.
 - outdated:
   1. You start a monitor yourself that wakes you when the record of a work has not changed for some minutes, for example 30.
   2. You start a monitor to look at a work at a promised time.
-  3. You keep a monitor running so that the goal feature wakes you less often.
 - keep: Monitors on anything that is not a work, such as a pull request, a login, a pipeline or a file. Monitors that a work session sets for its own commands. Reading the last record of a work before you tell the user that it still runs.
+
+## Held apart: a monitor kept because of the goal feature
+
+A memory can say "keep one monitor running, or the goal feature wakes main", or name the prompt cache as the reason. Whether that is outdated depends on what
+work 0f5a41be finds out about the goal feature. It is therefore an item of its own, `goal-monitor`, in one commit on the branch
+`feat/update-cleanup-goal-item-3733c3bb`. Merging that branch adds it; leaving it out changes nothing here. Until then main may see such a sentence, because it
+often names main or a work as well, but no `outdated` text matches it.

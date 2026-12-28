@@ -57,11 +57,13 @@ Bun.serve({
 		let i = messages.length - 1;
 		while (i >= 0 && messages[i]!.role !== "user") i--;
 		for (; i >= 0 && messages[i]!.role === "user"; i--) fresh.unshift(text(messages[i]));
-		const notice = fresh.find((entry) => entry.includes("notification_id") && entry.includes("zigmini was updated")) ?? null;
+		const latest = fresh.join("\n");
+		// The engine leaves a failed answer out of the next request and joins the notice with the owner's next message: the later one is asked now.
+		const noticeAt = latest.lastIndexOf('{"notification_id"');
+		const notice = noticeAt > latest.search(/UC_(?:SAY|REMEMBER) (?![\s\S]*UC_(?:SAY|REMEMBER) )/) ? latest.slice(noticeAt).split("\n")[0]! : null;
 		if (process.env.FAKE_MODEL_LOG) appendFileSync(process.env.FAKE_MODEL_LOG, `${JSON.stringify({ notice })}\n`);
 		const id = `uc_${messages.filter((message) => message.role === "user").length}`;
 		const done = messages.some((message) => message.role === "tool" && message.tool_call_id === id);
-		const latest = fresh.join("\n");
 		if (notice !== null) {
 			const now = mode;
 			if (now === "fail") {
