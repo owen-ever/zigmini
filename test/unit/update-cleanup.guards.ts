@@ -338,6 +338,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			[["user", "stop"], false],
 			[["toolUse", "toolResult", "user", "stop"], false],
 			[["custom:zgw.work_update", "stop"], false],
+			[["toolUse", "custom:zigmini.cache-warm", "stop"], false],
 		];
 		for (const [after, finished] of cases) {
 			t.session("n1", after);

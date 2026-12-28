@@ -144,7 +144,7 @@ export function cleanupFinished(store: Pick<Store, "getLedger" | "ledgerPath">, 
 		if (entry.role === "assistant") {
 			if (entry.stopReason === "stop") return true;
 			cut = entry.stopReason !== "toolUse";
-		} else if (entry.role === "user" || (entry.type === "custom_message" && (cut || entry.customType?.startsWith("zgw.")))) return false;
+		} else if (entry.role === "user" || (entry.type === "custom_message" && (cut || /^(?:zgw|zigmini)\./.test(entry.customType ?? "")))) return false;
 	}
 	return false;
 }

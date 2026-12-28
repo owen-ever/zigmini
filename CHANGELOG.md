@@ -4,7 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
-- Feature (improvement 858, work 3733c3bb): after an update, main once tidies the memories and rules that a new feature made outdated. Why: an update doesn't change main's memories or your rule files. If they tell main to do something by hand that zigmini now does by itself, main keeps doing it and spends tokens on it. The first case is watching works: until 2.5.0-beta zigmini's own rules told main to set a monitor for that, and many memories still say so.
+- Feature (improvement 858, work 3733c3bb): after an update, main once tidies the memories and rules that a new feature made outdated. Why: an update doesn't change main's memories or your rule files. If they tell main to do something by hand that zigmini now does by itself, main keeps doing it and spends tokens on it. The first case is watching works: until 2.5.0-beta zigmini's own rules told main to set a monitor for that, and many memories still say so. The second is a monitor that main keeps only because an open goal would wake it, or because of its prompt cache; while a work runs, zigmini takes care of both now.
   - Once main has given its first answer on the new version, the gateway looks for such sentences in main's memories, `~/.zigmini/rules.md` and `~/.omo/agent/AGENTS.md`. This uses no tokens. If it finds none, main isn't woken and you see nothing.
   - If it finds some, main corrects its own memories and tells you in a sentence or two. Monitors on other things, such as a pull request or a login, stay.
   - Main asks before it changes a rule file. One inbox card shows each sentence before and after the change. If you say no, the file stays as it is and main doesn't ask again.

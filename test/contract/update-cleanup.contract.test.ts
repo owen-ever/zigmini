@@ -12,6 +12,7 @@ import { cleanupInbox, type InboxServer, type InboxSocket, startInboxServer } fr
 
 const MODEL = new URL("../fixtures/update-cleanup-model.ts", import.meta.url).pathname;
 const REPLACED = "Set a monitor that wakes you when the record of a work is quiet for 30 minutes.";
+const KEPT = "Keep one monitor running while a goal is open.";
 const RULES = `1. Answer briefly.\n2. ${REPLACED}\n`;
 const GLOBAL_RULES = "- Start a monitor to look at each work at the promised time.\n- Start a monitor that tells when a pull request is merged.\n";
 
@@ -78,10 +79,10 @@ async function world(files: { readonly rules?: string; readonly globalRules?: st
 			await server.restart(async () => whileStopped?.());
 			socket = await device.connect();
 		},
-		/** The database an older version leaves: it never knew the items. */
-		olderVersion: () => {
+		/** The database an older version leaves: it never knew these items. */
+		olderVersion: (ids: readonly string[] = CLEANUP_ITEMS.map((item) => item.id)) => {
 			const store = new Store(server.dataDir);
-			for (const { id } of CLEANUP_ITEMS) store.deleteSetting(`cleanup.${id}`);
+			for (const id of ids) store.deleteSetting(`cleanup.${id}`);
 			store.close();
 		},
 		stop: () => cleanupInbox(server, [socket]),
@@ -158,6 +159,27 @@ test("main stays asleep when nothing is outdated, and an interrupted notice come
 		await t.say();
 		await t.say();
 		expect(t.notices()).toHaveLength(2);
+	} finally {
+		await t.stop();
+	}
+}, 300_000);
+
+test("an update over two versions brings one notice with both items, and a later version only its own item", async () => {
+	const t = await world({ rules: `1. ${REPLACED}\n2. ${KEPT}\n` });
+	const sent = () => t.notices().map((notice) => notice.items.map((item) => item.id));
+	try {
+		await t.say();
+		await t.restart(t.olderVersion);
+		await t.say();
+		await t.logged("update cleanup: goal-monitor finished");
+		expect(sent()).toEqual([["work-watch", "goal-monitor"]]);
+
+		const later = t.mark();
+		await t.restart(() => t.olderVersion(["goal-monitor"]));
+		await t.say();
+		await t.logged("update cleanup: goal-monitor finished", later);
+		await t.say();
+		expect(sent()).toEqual([["work-watch", "goal-monitor"], ["goal-monitor"]]);
 	} finally {
 		await t.stop();
 	}

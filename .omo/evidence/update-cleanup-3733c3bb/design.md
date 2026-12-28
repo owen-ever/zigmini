@@ -83,7 +83,7 @@ keep its own watchdogs. With the chosen words the message has 8,100 characters, 
 
 ### item `goal-monitor`
 
-- now: An open goal waits for running works by itself, and zigmini makes the wake-ups that keep the prompt cache.
+- now: While a work you started runs, an open goal does not wake you, and the gateway itself makes the wake-up that keeps your prompt cache.
 - outdated:
   1. You keep a monitor running so that the goal feature wakes you less often, or so that the prompt cache stays warm.
 - keep: Everything else about goals, and monitors that you need for another reason.
