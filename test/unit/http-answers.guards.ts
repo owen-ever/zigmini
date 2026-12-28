@@ -84,18 +84,20 @@ async function look(m: Modules): Promise<Seen> {
 	try {
 		const slow = await connect(get("/slow"));
 		await within(slowEntered.promise, "slow request", 5_000);
-		const stream = await connect(get("/stream"));
 		const socket = await connect(get("/ws", UPGRADE));
 		const thrown = await connect(get("/throw"));
 		const chunkedBody = await connect("POST /body HTTP/1.1\r\nHost: 127.0.0.1\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhel");
 		const lengthBody = await connect("POST /body HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 1\r\n\r\n");
 		const fast = await connect(get("/fast"));
-		const [fastClosed, streamClosed, thrownClosed, chunkedClosed, lengthClosed] = await Promise.all([fast, stream, thrown, chunkedBody, lengthBody].map(closes));
+		const [fastClosed, thrownClosed, chunkedClosed, lengthClosed] = await Promise.all([fast, thrown, chunkedBody, lengthBody].map(closes));
 		const socketOpen = !socket.isClosed();
+		// Bug 851: with this limit Bun closes a connection at its next look, also between two parts of an answer. It has just looked, so the
+		// answer has the 4 s until then.
+		const stream = await connect(get("/stream"));
 		release.resolve();
-		const slowClosed = await closes(slow);
+		const [slowClosed, streamClosed] = await Promise.all([slow, stream].map(closes));
 		return { slow: slow.text(), stream: stream.text(), thrown: thrown.text(), socket: socket.text(), socketOpen,
-			closed: { slow: slowClosed, fast: fastClosed!, stream: streamClosed!, thrown: thrownClosed!, chunkedBody: chunkedClosed!, lengthBody: lengthClosed! } };
+			closed: { slow: slowClosed!, fast: fastClosed!, stream: streamClosed!, thrown: thrownClosed!, chunkedBody: chunkedClosed!, lengthBody: lengthClosed! } };
 	} finally {
 		release.resolve();
 		for (const connection of open) connection.end();

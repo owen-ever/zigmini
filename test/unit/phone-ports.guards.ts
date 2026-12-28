@@ -86,6 +86,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([events, owner.held, owner.problem], [[], ["plain", "encrypted"], null]);
 		owner.sync((port) => port === "encrypted");
 		deepStrictEqual([events.splice(0), owner.held], [["encrypted open"], ["plain"]]);
+		deepStrictEqual([owner.isOpen("plain"), owner.isOpen("encrypted")], [false, true]);
 		owner.sync();
 		deepStrictEqual([events, owner.held], [[], ["plain"]], "without a look nothing more opens, and nothing closes");
 		owner.sync(() => true);
@@ -196,6 +197,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "src/phone-ports.ts", anchor: "isOpen(port" },
 	{ file: "src/phone-ports.ts", anchor: "export function choseHomeWifi(" },
 	{ file: "src/phone-ports.ts", anchor: "export function enrollsEncrypted(" },
 	{ file: "src/phone-ports.ts", anchor: "export function phonePorts(" },

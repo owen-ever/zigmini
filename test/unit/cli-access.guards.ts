@@ -79,6 +79,18 @@ async function call(access: Modules["access"], deps: ApiDeps, method: string, bo
 	return { status: response.status, json: await response.json() as Record<string, unknown> };
 }
 
+/** Shared with access-restart.guards.ts, which watches the same function. */
+export const GET_PORTS: Guard<Pick<Modules, "access">> = {
+	name: "GET looks at the ports of the open app port, also of port 1, and at those a choice would open while it is off",
+	run: ({ access }) => withHome(async (home) => {
+		const looked: number[] = [];
+		const none = { platform: "darwin", systemRoot: "", askFile: join(home, "no-ask"), open: () => null, alive: () => false, sleep: async () => {}, run: async () => ({ code: 1, stdout: "" }) };
+		const firewall = { deps: none, held: () => false, appPortOpen: () => true, ports: (_saved: unknown, port: number) => { looked.push(port); return []; } };
+		for (const appPort of [1, 0]) await call(access, apiDeps(home, { appPort, firewall }), "GET");
+		deepStrictEqual(looked, [1, APP_PORT]);
+	}),
+};
+
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "a domain must be https://host[:port] with no path, query, fragment or user info", run: ({ access }) => {
 		for (const choice of ["tailscale", "lan", "domain"]) strictEqual(access.isAccessChoice(choice), true, choice);
@@ -257,6 +269,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		writeFileSync(file, "{");
 		deepStrictEqual((await call(access, apiDeps(home), "GET")).json, { access: null, invalid: true, appPort: APP_PORT, problem: null });
 	}) },
+	GET_PORTS,
 	{ name: "a change request from another origin is refused with 403 and writes nothing; own origin and no origin pass", run: async ({ access }) => withHome(async (home) => {
 		const file = join(home, "access.json");
 		const own = [`http://127.0.0.1:${WEB_PORT}`, `http://localhost:${WEB_PORT}`];

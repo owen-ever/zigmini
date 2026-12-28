@@ -1,0 +1,17 @@
+PASS a new home gets the engine | exit 0 Engine: 0.0.3-beta installed and smoke-tested.
+PASS the engine runs from its own launcher | omo 5.1.188-zigmini.0.0.3-beta (engine: senpi 2026.12.23-4.zigmini.0.0.3-beta)
+PASS the engine has changed its first line | #!/bin/sh
+PASS the old installer refuses the same folder (the bug) | exit 1 Engine installation failed: engine_hash_mismatch:node_modules/omo-ai/bin/omo.js
+PASS the fixed one uses it again | exit 0 Engine: 0.0.3-beta installed and smoke-tested.
+PASS omo.js is as the engine left it
+PASS the repair command of the page and the log works | exit 0
+PASS retry after a rollback, old installer: refused, the link stays | exit 1
+PASS retry after a rollback, fixed: the link names the new engine | exit 0, 0.0.3-beta
+PASS still refused: one byte more in omo.js | exit 1 Engine installation failed: engine_hash_mismatch:node_modules/omo-ai/bin/omo.js
+PASS still refused: another first line | exit 1 Engine installation failed: engine_hash_mismatch:node_modules/omo-ai/bin/omo.js
+PASS still refused: another file | exit 1 Engine installation failed: engine_hash_mismatch:node_modules/omo-ai/bin/lib/bun-bin-shim.js
+PASS and accepted again with the right bytes
+PASS no process is left
+folder removed: true
+bad=0
+REAL exit=0

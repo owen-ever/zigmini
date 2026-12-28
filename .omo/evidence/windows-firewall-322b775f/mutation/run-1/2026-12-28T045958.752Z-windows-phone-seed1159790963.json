@@ -1,0 +1,185 @@
+{
+  "target": "windows-phone",
+  "seed": 1159790963,
+  "count": 16,
+  "results": [
+    {
+      "id": "src/cli/firewall.ts#statement-deletion#0#return (await deps.run([netsh(deps.systemRoot), \"advfirewall\", \"firewall\", \"show\", \"rule\", `name=${FIREWALL_RULE}`], CHECK_MS)).code === 0;",
+      "file": "src/cli/firewall.ts",
+      "line": 107,
+      "operator": "statement-deletion",
+      "before": "\treturn (await deps.run([netsh(deps.systemRoot), \"advfirewall\", \"firewall\", \"show\", \"rule\", `name=${FIREWALL_RULE}`], CHECK_MS)).code === 0;",
+      "after": "",
+      "killedBy": "uninstall removes the rule, asks nobody when there is none, waits without a limit, and reports a declined prompt: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 116
+    },
+    {
+      "id": "src/cli/firewall.ts#statement-deletion#0#return { on, shown: match[2] === undefined ? on : on & Number(match[2]), rule: match[3] === undefined ? null : { networks: Number(match[3]), ports: match[4]!.split(\",\") } };",
+      "file": "src/cli/firewall.ts",
+      "line": 146,
+      "operator": "statement-deletion",
+      "before": "\treturn { on, shown: match[2] === undefined ? on : on & Number(match[2]), rule: match[3] === undefined ? null : { networks: Number(match[3]), ports: match[4]!.split(\",\") } };",
+      "after": "",
+      "killedBy": "the firewall is read in numbers, without administrator rights, and a Mac is asked nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 109
+    },
+    {
+      "id": "web/access-firewall.js#logical-flip#1#return { text, problem: chosen && state !== \"asking\", canAsk: chosen && state === \"needed\", waiting: state === \"asking\", held: chosen && held };",
+      "file": "web/access-firewall.js",
+      "line": 12,
+      "operator": "logical-flip",
+      "before": "\treturn { text, problem: chosen && state !== \"asking\", canAsk: chosen && state === \"needed\", waiting: state === \"asking\", held: chosen && held };",
+      "after": "\treturn { text, problem: chosen && state !== \"asking\", canAsk: chosen || state === \"needed\", waiting: state === \"asking\", held: chosen && held };",
+      "killedBy": "the page asks again only for a saved choice, and waits for an answer through a restart of the gateway: before the first choice, and while the app port is off, it only explains",
+      "verdict": "killed",
+      "ms": 133
+    },
+    {
+      "id": "src/phone-ports.ts#equality-flip#0#return this[port] !== null;",
+      "file": "src/phone-ports.ts",
+      "line": 101,
+      "operator": "equality-flip",
+      "before": "\t\treturn this[port] !== null;",
+      "after": "\t\treturn this[port] === null;",
+      "killedBy": "a PC gets from home Wi-Fi to a domain although its app port is closed until then, and a proxy is checked once that port is open: firewall on: true",
+      "verdict": "killed",
+      "ms": 130
+    },
+    {
+      "id": "src/cli/firewall.ts#logical-flip#0#if (compared.has(key) || await startOf(ask.pid, deps) === ask.started) {",
+      "file": "src/cli/firewall.ts",
+      "line": 175,
+      "operator": "logical-flip",
+      "before": "\t\tif (compared.has(key) || await startOf(ask.pid, deps) === ask.started) {",
+      "after": "\t\tif (compared.has(key) && await startOf(ask.pid, deps) === ask.started) {",
+      "killedBy": "one approval window at a time, and the note of one that is gone holds nobody back: 503 tuesday",
+      "verdict": "killed",
+      "ms": 113
+    },
+    {
+      "id": "src/cli/firewall.ts#statement-deletion#0#if (!(await firewallRuleExists(deps))) return true;",
+      "file": "src/cli/firewall.ts",
+      "line": 112,
+      "operator": "statement-deletion",
+      "before": "\tif (!(await firewallRuleExists(deps))) return true;",
+      "after": "",
+      "killedBy": "uninstall removes the rule, asks nobody when there is none, waits without a limit, and reports a declined prompt: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 115
+    },
+    {
+      "id": "src/cli/firewall.ts#equality-flip#0#const started = pid === null ? \"\" : await startOf(pid, deps);",
+      "file": "src/cli/firewall.ts",
+      "line": 195,
+      "operator": "equality-flip",
+      "before": "\tconst started = pid === null ? \"\" : await startOf(pid, deps);",
+      "after": "\tconst started = pid !== null ? \"\" : await startOf(pid, deps);",
+      "killedBy": "one approval window at a time, and the note of one that is gone holds nobody back: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 113
+    },
+    {
+      "id": "src/phone-ports.ts#statement-deletion#0#return this[port] !== null;",
+      "file": "src/phone-ports.ts",
+      "line": 101,
+      "operator": "statement-deletion",
+      "before": "\t\treturn this[port] !== null;",
+      "after": "",
+      "killedBy": "a PC gets from home Wi-Fi to a domain although its app port is closed until then, and a proxy is checked once that port is open: firewall on: true",
+      "verdict": "killed",
+      "ms": 135
+    },
+    {
+      "id": "src/enroll.ts#equality-flip#0#const name = adapters.find(([, list]) => list?.some((i) => i.address === address && isPrivateIPv4(i.address)))?.[0];",
+      "file": "src/enroll.ts",
+      "line": 81,
+      "operator": "equality-flip",
+      "before": "\t\tconst name = adapters.find(([, list]) => list?.some((i) => i.address === address && isPrivateIPv4(i.address)))?.[0];",
+      "after": "\t\tconst name = adapters.find(([, list]) => list?.some((i) => i.address !== address && isPrivateIPv4(i.address)))?.[0];",
+      "killedBy": "the default route's interface is the one with the lowest metric, read from numbers only: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 111
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#0#if (firewall === undefined) return { problem: deps.openPorts() };",
+      "file": "src/cli/access.ts",
+      "line": 242,
+      "operator": "equality-flip",
+      "before": "\tif (firewall === undefined) return { problem: deps.openPorts() };",
+      "after": "\tif (firewall !== undefined) return { problem: deps.openPorts() };",
+      "killedBy": "while the firewall is off the web asks nobody, and a choice turns the app port on as on a Mac: the firewall was turned on later",
+      "verdict": "killed",
+      "ms": 128
+    },
+    {
+      "id": "src/cli/firewall.ts#boolean-flip#0#if (gate === null) return true;",
+      "file": "src/cli/firewall.ts",
+      "line": 267,
+      "operator": "boolean-flip",
+      "before": "\tif (gate === null) return true;",
+      "after": "\tif (gate === null) return false;",
+      "killedBy": "bug 844: a public network is named only when Windows shows it, so the hidden one of Docker or WSL is no news, and only that answer changes: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 113
+    },
+    {
+      "id": "src/cli/pair.ts#logical-flip#1#if (!answer?.access || !(answer.appPort > 0) || answer.firewall === undefined || (answer.access.choice !== \"lan\" && !answer.firewall.held)) return true;",
+      "file": "src/cli/pair.ts",
+      "line": 274,
+      "operator": "logical-flip",
+      "before": "\tif (!answer?.access || !(answer.appPort > 0) || answer.firewall === undefined || (answer.access.choice !== \"lan\" && !answer.firewall.held)) return true;",
+      "after": "\tif (!answer?.access || !(answer.appPort > 0) && answer.firewall === undefined || (answer.access.choice !== \"lan\" && !answer.firewall.held)) return true;",
+      "killedBy": "pair asks before it makes the QR code, waits for the answer and the app port, and makes none after a no: undefined is not an object (evaluating 'answer.firewall.ports')",
+      "verdict": "killed",
+      "ms": 173
+    },
+    {
+      "id": "src/cli/firewall.ts#statement-deletion#0#return [process.execPath, fileURLToPath(import.meta.url), String(ports)];",
+      "file": "src/cli/firewall.ts",
+      "line": 97,
+      "operator": "statement-deletion",
+      "before": "\treturn [process.execPath, fileURLToPath(import.meta.url), String(ports)];",
+      "after": "",
+      "killedBy": "one approval window at a time, and the note of one that is gone holds nobody back: Spread syntax requires ...iterable not be null or undefined",
+      "verdict": "killed",
+      "ms": 113
+    },
+    {
+      "id": "src/cli/firewall.ts#statement-deletion#0#return true;",
+      "file": "src/cli/firewall.ts",
+      "line": 177,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn true;",
+      "after": "",
+      "killedBy": "one approval window at a time, and the note of one that is gone holds nobody back: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 113
+    },
+    {
+      "id": "web/app.js#equality-flip#0#const choice = body.access && ACCESS_CHOICES.includes(body.access.choice) ? t(body.access.choice === \"lan\" ? \"settings.access.homeWifi\" : `settings.access.${body.access.choice}`) : body.access?.choice;",
+      "file": "web/app.js",
+      "line": 5710,
+      "operator": "equality-flip",
+      "before": "\tconst choice = body.access && ACCESS_CHOICES.includes(body.access.choice) ? t(body.access.choice === \"lan\" ? \"settings.access.homeWifi\" : `settings.access.${body.access.choice}`) : body.access?.choice;",
+      "after": "\tconst choice = body.access && ACCESS_CHOICES.includes(body.access.choice) ? t(body.access.choice !== \"lan\" ? \"settings.access.homeWifi\" : `settings.access.${body.access.choice}`) : body.access?.choice;",
+      "killedBy": "the page says that Windows asks until the answer comes, names what it led to, and offers to ask again after a no: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 135
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#0#if ((await lookAtFirewall(ports, deps.firewall.deps)).gate === \"needed\") await askApproval(ports, deps.firewall.deps);",
+      "file": "src/cli/access.ts",
+      "line": 314,
+      "operator": "equality-flip",
+      "before": "\t\tif ((await lookAtFirewall(ports, deps.firewall.deps)).gate === \"needed\") await askApproval(ports, deps.firewall.deps);",
+      "after": "\t\tif ((await lookAtFirewall(ports, deps.firewall.deps)).gate !== \"needed\") await askApproval(ports, deps.firewall.deps);",
+      "killedBy": "bug 844: a public network is named only when Windows shows it, so the hidden one of Docker or WSL is no news, and only that answer changes: the page",
+      "verdict": "killed",
+      "ms": 112
+    }
+  ],
+  "survivors": [],
+  "excluded": {}
+}

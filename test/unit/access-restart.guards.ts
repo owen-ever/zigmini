@@ -8,7 +8,7 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { borrowed } from "../fixtures/windows-guards.ts";
 import * as windowsPhone from "./windows-phone.guards.ts";
 import * as windowsServices from "./windows-services.guards.ts";
-import { APP_PORT, network, TS_RUNNING, WEB_PORT } from "./cli-access.guards.ts";
+import { APP_PORT, GET_PORTS, network, TS_RUNNING, WEB_PORT } from "./cli-access.guards.ts";
 import { BRIDGE_PLIST, checked, context, EXPECTED_GATEWAY_PLIST, fakeSystem, GATEWAY_PLIST, LAUNCH_AGENTS, legacyPlist, PKG, QA_ENV } from "./cli-launchd.guards.ts";
 
 // Plan web-onboarding-login todo 12: the Mac web turns the app port on. POST /api/access while the port is off writes the
@@ -81,13 +81,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([run.pings, run.restarts], [[], ["restart", "restart"]]);
 		strictEqual(read(join(home, "access.json")), '{"choice":"domain","url":"https://gw.example.com"}\n');
 	}) },
-	{ name: "GET looks at the ports of the open app port, also of port 1, and at those a choice would open while it is off", run: ({ access }) => withHome(async (home) => {
-		const looked: number[] = [];
-		const none = { platform: "darwin", systemRoot: "", askFile: join(home, "no-ask"), open: () => null, alive: () => false, sleep: async () => {}, run: async () => ({ code: 1, stdout: "" }) };
-		const firewall = { deps: none, held: () => false, ports: (_saved: unknown, port: number) => { looked.push(port); return []; } };
-		for (const appPort of [1, 0]) await access.handleAccessApi(new Request(`http://127.0.0.1:${WEB_PORT}/api/access`), offDeps(home, { appPort, firewall }).deps);
-		deepStrictEqual(looked, [1, APP_PORT]);
-	}) },
+	GET_PORTS,
 	{ name: "with the app port on a choice is saved with 200 (a domain only after its ping), config.env is not written and nothing restarts", run: ({ access }) => withHome(async (home) => {
 		const run = offDeps(home, { appPort: APP_PORT, ping: async () => ({ ok: true }) });
 		deepStrictEqual(await post(access, run.deps, { choice: "lan" }), { status: 200, json: { access: { choice: "lan", url: `https://192.168.0.5:${APP_PORT + 1}` }, problem: null } });
