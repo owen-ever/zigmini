@@ -1763,6 +1763,33 @@ describe("Hub session rotation", () => {
 		hub.answerAction({ actionId: "held-approval", confirmed: false }, "main");
 	});
 
+	test("a work recovery that meets a session replacement runs when the replacement ends (bug 666)", async () => {
+		const { hub, omo } = rotating();
+		await hub.commands("main");
+		let runs = 0;
+		const recover = () => hub.admitWorkRecovery(async () => { runs++; return new Response(); });
+		expect((await recover()).status).toBe(200);
+		expect(runs).toBe(1);
+		const gate = Promise.withResolvers<void>();
+		const command = omo.command.bind(omo);
+		omo.command = async (type, params) => {
+			const result = await command(type, params);
+			if (type === "close_session") await gate.promise;
+			return result;
+		};
+		const entered = omo.waitFor("close_session", 1);
+		const rotation = hub.rotateSession("main", "manual");
+		let recovery: Promise<Response> | undefined;
+		try {
+			await entered;
+			expect((await hub.admitWorkRequest(async () => new Response())).status).toBe(409);
+			recovery = recover();
+			expect(runs).toBe(1);
+		} finally { gate.resolve(); await rotation; }
+		expect((await recovery)?.status).toBe(200);
+		expect(runs).toBe(2);
+	});
+
 	test("an admitted model change holds retirement until its native mutation finishes", async () => {
 		const { hub, omo } = rotating();
 		await hub.commands("main");

@@ -14,7 +14,7 @@ import { sessionFileThinkingLevel, sessionThinkingLevel } from "./thinking-scope
 import type { AuditLine, AuditSink } from "./housekeeping/audit.ts";
 import { reconcileWorkId, type ReconcileItem } from "./housekeeping/collectors/reconcile-work.ts";
 import { say } from "./server-text.ts";
-import { COMMAND_REFUSED, RECONCILE_CONFIRM_SUMMARIES } from "./work-watch.ts";
+import { COMMAND_REFUSED, RECONCILE_CONFIRM_SUMMARIES, RECONCILE_STALLED_ALERT } from "./work-watch.ts";
 import { classify, retryableRefusal, type ReconcileEvidence, type ReconcileVerdict } from "./housekeeping/reconcile/work.ts";
 import { classifyStall, sessionRecordReader, stallCandidate, stallDueAt, STALL_MS, type SessionRecord } from "./housekeeping/reconcile/stall.ts";
 import { answered, UnansweredError } from "./work-recovery.ts";
@@ -28,6 +28,7 @@ import { WORK_BRANCHES_SETTING, WorkBranches, type WorkBranch } from "./merge/wo
 import { originalInput, originalInputProtected, workCommandReceiptId, type OriginalInputV1 } from "./engine/original-input.ts";
 import { ScheduleProposalError, type ScheduleProposals } from "./schedule/proposals.ts";
 import { HeavyOrderError, orderRequest, type HeavyOrder } from "./heavy-order.ts";
+import { WorkCheckError, type WorkChecks } from "./work-check.ts";
 import { idleProviderRetry, PROVIDER_RETRY_RPC, ProviderRetryQueue, providerRetry, sameProviderRetry, type ProviderRetry, type ProviderRetryDisplay } from "./engine/provider-retry.ts";
 import { parseWorkEnvelope, workEnvelope, workMode, workPrompt, type WorkMode } from "./work-envelope.ts";
 import { insideFolder } from "./runtime/platform.ts";
@@ -157,11 +158,13 @@ type Opening = ReturnType<typeof Promise.withResolvers<Binding>> & { missed: boo
 /** The last get_state of a bound work session: native isStreaming, when it was read, and which commands it showed. */
 type StateRead = { isStreaming: boolean; waiting: boolean; quiet: boolean | null; stateReadAt: string; matched: ReadonlySet<string> };
 export interface WorkRequest {
-	operation: "start" | "send" | "list" | "get" | "cancel" | "close" | "report" | "publish" | "precomment" | "merge" | "retitle" | "schedule_list" | "schedule_propose" | "heavy_order";
+	operation: "start" | "send" | "list" | "get" | "cancel" | "close" | "report" | "publish" | "precomment" | "merge" | "retitle" | "schedule_list" | "schedule_propose" | "heavy_order" | "check";
 	requestKey: string;
 	sourceSessionPath: string;
 	payload: RecordValue;
 }
+/** The requests of main after which a work has something to do, or main a time to be woken. */
+const HANDS_OVER: ReadonlySet<WorkRequest["operation"]> = new Set(["start", "send", "check"]);
 export interface WorkRouterOptions {
 	/** Bug 720: how often a session that refuses commands is asked again (default HOLD_CHECK_MS). */
 	holdCheckMs?: number;
@@ -227,6 +230,10 @@ export interface WorkRouterOptions {
 	schedules?: Pick<ScheduleProposals, "list" | "propose">;
 	/** Improvement 514 todo 22: main's heavy-slot order (the tool zgw_heavy_order). */
 	heavyOrder?: Pick<HeavyOrder, "apply">;
+	/** Work 0f5a41be: main has just handed a work something (HANDS_OVER). Its answer waits for this, so main's session knows of the work before its turn can end. */
+	onHandedOver?(): Promise<void>;
+	/** Work 0f5a41be: main's booked checks (the tool zgw_work_check) and what the watcher sees, for the rows of zgw_work_list. */
+	checks?: Pick<WorkChecks, "apply" | "watch">;
 }
 class RoutingError extends Error {
 	/** `extra`: fields the refusal answers beside its code (work 013ff0d3: the mode work_mode_required needs). */
@@ -552,16 +559,21 @@ export class WorkRouter {
 		try {
 			const body: unknown = await req.json().catch(() => null);
 			if (!record(body) || !record(body.payload) || !text(body.requestKey) || !text(body.sourceSessionPath) || !isAbsolute(body.sourceSessionPath) ||
-				!["start", "send", "list", "get", "cancel", "close", "report", "publish", "precomment", "merge", "retitle", "schedule_list", "schedule_propose", "heavy_order"].includes(String(body.operation))) throw new RoutingError("invalid_work_request", 400);
+				!["start", "send", "list", "get", "cancel", "close", "check", "report", "publish", "precomment", "merge", "retitle", "schedule_list", "schedule_propose", "heavy_order"].includes(String(body.operation))) throw new RoutingError("invalid_work_request", 400);
 			// The extension, not the model, supplies this unambiguous session/tool-call key.
 			let key: unknown;
 			try { key = JSON.parse(body.requestKey); } catch { throw new RoutingError("invalid_request_key", 400); }
 			if (!Array.isArray(key) || key.length !== 2 || key[0] !== body.sourceSessionPath || !text(key[1])) throw new RoutingError("invalid_request_key", 400);
-			return Response.json(await this.request(body as unknown as WorkRequest));
+			const request = body as unknown as WorkRequest;
+			const answer = await this.request(request);
+			// What was handed over is stored, so a failure here is logged and never answered as a failed call.
+			if (HANDS_OVER.has(request.operation)) await this.options.onHandedOver?.().catch((error: unknown) => this.fail(error));
+			return Response.json(answer);
 		} catch (error) {
 			if (error instanceof RoutingError) return Response.json({ error: error.code, ...error.extra }, { status: error.status });
 			if (error instanceof ScheduleProposalError) return Response.json({ error: error.code, ...(error.findings ? { findings: error.findings } : {}) }, { status: error.status });
 			if (error instanceof HeavyOrderError) return Response.json({ error: error.code }, { status: error.status });
+			if (error instanceof WorkCheckError) return Response.json({ error: error.code, detail: error.detail }, { status: error.status });
 			if (error instanceof WorkStoreError) return Response.json({ error: error.code, ids: error.ids,
 				...(error.code === "question_without_decision" ? { detail: QUESTION_WITHOUT_DECISION } : {}),
 				...(error.code === "work_still_running" ? { detail: WORK_STILL_RUNNING } : {}),
@@ -598,6 +610,7 @@ export class WorkRouter {
 		const blocking = this.store.requiredWorkDecisionIds(work.id);
 		const model = this.store.currentWorkModel(work.id);
 		return { ...workRow(work), model: model ? { provider: model.provider, model_id: model.modelId, thinking_level: model.thinkingLevel } : null,
+			watch: this.options.checks?.watch(work) ?? null,
 			...(blocking.length > 0 ? { blocking_decisions: blocking.slice(0, DECISION_PAGE) } : {}) };
 	}
 
@@ -831,6 +844,10 @@ export class WorkRouter {
 		}
 		const work = this.work(required(p.work_id));
 		if (work.ownerConv !== owner.conv) throw new RoutingError("work_owner_mismatch", 403);
+		if (request.operation === "check") {
+			if (!this.options.checks) throw new RoutingError("work_check_unavailable", 503);
+			return this.options.checks.apply(work, p);
+		}
 		if (request.operation === "retitle") {
 			// Improvement 504: only the display title changes. No command, wake, status change or session change follows.
 			const title = workTitle(p.title);
@@ -2147,7 +2164,9 @@ export class WorkRouter {
 		const item = (status: ReconcileItem["status"]): ReconcileItem => ({ workId, title: this.work(workId).title, kind: verdict.kind, reason: verdict.reason,
 			status, commandId: latest.id, commandSeq: latest.seq, evidence: verdict.evidence, at: new Date().toISOString() });
 		if (verdict.kind === "close") {
-			const closed = this.store.closeByReconcile(workId, latest.seq, verdict.status, verdict.reason, verdict.evidence);
+			// Nobody else tells main that a work it still waits for is closed for standing still; notify() below wakes main with this alert.
+			const closed = this.store.closeByReconcile(workId, latest.seq, verdict.status, verdict.reason, verdict.evidence,
+				verdict.reason === "reconcile_stalled" ? say(RECONCILE_STALLED_ALERT) : undefined);
 			this.audit({ id, target: workId, verdict: "act", evidence: verdict.evidence, method: "state", ok: closed !== null, ...(closed ? {} : { error: "close_refused" }) });
 			if (!closed) return;
 			this.reconciled.set(workId, item(closed.status));

@@ -19,7 +19,7 @@ const api: Api = {
 	sessionKind: "interactive", sessionContext,
 	on() {},
 	rpc: { handle() {}, emit() {} },
-	events: { on: () => () => {} },
+	events: { emit() {}, on: () => () => {} }, sendMessage() {},
 	registerTool(tool) { tools.set(tool.name, tool); },
 	appendEntry() { throw new TypeError("fixture_durable_entry_not_supported"); },
 };

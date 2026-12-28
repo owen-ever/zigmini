@@ -1,0 +1,234 @@
+{
+  "target": "work 0f5a41be: the check of a work that main books",
+  "seed": 1821958086,
+  "count": 20,
+  "candidates": 110,
+  "excluded": {
+    "src/work-check.ts#statement-deletion#0#if (stored.length === 0) return stored;": "the line only saves the query for the open works: with no stored booking the rest keeps none, saves nothing and returns an equal empty list",
+    "src/work-check.ts#number-shift#1#if (CLOCK_TIME.test(text)) return occurrences({ kind: \"daily\", time: text }, now + 1, now + 2 * DAY_MS, timeZone)[0]!;": "a time of the clock comes at least once within two days and only the first one is taken, so a longer search finds the same one"
+  },
+  "ms": 5400,
+  "results": [
+    {
+      "id": "src/work-check.ts#number-shift#0#if (stored.length === 0) return stored;",
+      "file": "src/work-check.ts",
+      "line": 252,
+      "operator": "number-shift",
+      "before": "\t\tif (stored.length === 0) return stored;",
+      "after": "\t\tif (stored.length === 1) return stored;",
+      "killedBy": "a work that ended closes its booking without a wake and takes no new one: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 262
+    },
+    {
+      "id": "src/work-check.ts#negation-removal#0#if (!openWorks(this.deps.store).some(({ id }) => id === work.id)) {",
+      "file": "src/work-check.ts",
+      "line": 169,
+      "operator": "negation-removal",
+      "before": "\t\tif (!openWorks(this.deps.store).some(({ id }) => id === work.id)) {",
+      "after": "\t\tif (openWorks(this.deps.store).some(({ id }) => id === work.id)) {",
+      "killedBy": "a booked check wakes main once at its time with one progress update: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 157
+    },
+    {
+      "id": "src/work-check.ts#number-shift#0#if (CLOCK_TIME.test(text)) return occurrences({ kind: \"daily\", time: text }, now + 1, now + 2 * DAY_MS, timeZone)[0]!;",
+      "file": "src/work-check.ts",
+      "line": 52,
+      "operator": "number-shift",
+      "before": "\tif (CLOCK_TIME.test(text)) return occurrences({ kind: \"daily\", time: text }, now + 1, now + 2 * DAY_MS, timeZone)[0]!;",
+      "after": "\tif (CLOCK_TIME.test(text)) return occurrences({ kind: \"daily\", time: text }, now + 2, now + 2 * DAY_MS, timeZone)[0]!;",
+      "killedBy": "a time is given once, as minutes, a local clock time or an ISO time within a day: a millisecond before it",
+      "verdict": "killed",
+      "ms": 302
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#if (request.operation === \"check\") {",
+      "file": "src/work.ts",
+      "line": 847,
+      "operator": "equality-flip",
+      "before": "\t\tif (request.operation === \"check\") {",
+      "after": "\t\tif (request.operation !== \"check\") {",
+      "killedBy": "a booked check wakes main once at its time with one progress update: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 155
+    },
+    {
+      "id": "src/work-check.ts#statement-deletion#0#if (payload.in_minutes !== undefined || payload.at !== undefined) return refuse(\"invalid_check_cancel\", \"Give cancel without a time. A new booking replaces the old one by itself.\");",
+      "file": "src/work-check.ts",
+      "line": 64,
+      "operator": "statement-deletion",
+      "before": "\t\tif (payload.in_minutes !== undefined || payload.at !== undefined) return refuse(\"invalid_check_cancel\", \"Give cancel without a time. A new booking replaces the old one by itself.\");",
+      "after": "",
+      "killedBy": "a time is given once, as minutes, a local clock time or an ISO time within a day: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 299
+    },
+    {
+      "id": "src/work-check.ts#equality-flip#0#this.save(this.entries().filter((kept) => kept.work !== work.id));",
+      "file": "src/work-check.ts",
+      "line": 241,
+      "operator": "equality-flip",
+      "before": "\t\tthis.save(this.entries().filter((kept) => kept.work !== work.id));",
+      "after": "\t\tthis.save(this.entries().filter((kept) => kept.work === work.id));",
+      "killedBy": "a booked check wakes main once at its time with one progress update: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 159
+    },
+    {
+      "id": "src/work-check.ts#relational-flip#1#if (time <= now || time > now + DAY_MS) return refuse(\"check_time_out_of_range\", \"An ISO time in at must be later than now and at most a day away.\");",
+      "file": "src/work-check.ts",
+      "line": 55,
+      "operator": "relational-flip",
+      "before": "\tif (time <= now || time > now + DAY_MS) return refuse(\"check_time_out_of_range\", \"An ISO time in at must be later than now and at most a day away.\");",
+      "after": "\tif (time <= now || time >= now + DAY_MS) return refuse(\"check_time_out_of_range\", \"An ISO time in at must be later than now and at most a day away.\");",
+      "killedBy": "a time is given once, as minutes, a local clock time or an ISO time within a day: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 297
+    },
+    {
+      "id": "src/work-check.ts#statement-deletion#0#return [];",
+      "file": "src/work-check.ts",
+      "line": 85,
+      "operator": "statement-deletion",
+      "before": "\t\treturn [];",
+      "after": "",
+      "killedBy": "a broken stored value reads as no bookings and the next booking replaces it: undefined is not an object (evaluating 'stored.length')",
+      "verdict": "killed",
+      "ms": 270
+    },
+    {
+      "id": "src/work-check.ts#return-change#0#return null;",
+      "file": "src/work-check.ts",
+      "line": 65,
+      "operator": "return-change",
+      "before": "\t\treturn null;",
+      "after": "\t\treturn \"context_changed\";",
+      "killedBy": "cancel drops the booking of that work only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 199
+    },
+    {
+      "id": "src/work-check.ts#equality-flip#0#if (typeof minutes !== \"number\" || !Number.isInteger(minutes) || minutes < 1 || minutes > MINUTES_MAX) {",
+      "file": "src/work-check.ts",
+      "line": 45,
+      "operator": "equality-flip",
+      "before": "\t\tif (typeof minutes !== \"number\" || !Number.isInteger(minutes) || minutes < 1 || minutes > MINUTES_MAX) {",
+      "after": "\t\tif (typeof minutes === \"number\" || !Number.isInteger(minutes) || minutes < 1 || minutes > MINUTES_MAX) {",
+      "killedBy": "a booked check wakes main once at its time with one progress update: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 159
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#if (!this.options.checks) throw new RoutingError(\"work_check_unavailable\", 503);",
+      "file": "src/work.ts",
+      "line": 848,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!this.options.checks) throw new RoutingError(\"work_check_unavailable\", 503);",
+      "after": "",
+      "killedBy": "a gateway without bookings refuses the call as unavailable: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 241
+    },
+    {
+      "id": "src/work-check.ts#statement-deletion#0#this.deps.store.setSetting(WORK_CHECK_SETTING, JSON.stringify(entries));",
+      "file": "src/work-check.ts",
+      "line": 260,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.deps.store.setSetting(WORK_CHECK_SETTING, JSON.stringify(entries));",
+      "after": "",
+      "killedBy": "a booked check wakes main once at its time with one progress update: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 161
+    },
+    {
+      "id": "src/work-check.ts#equality-flip#0#if (cancel !== undefined && typeof cancel !== \"boolean\") return refuse(\"invalid_check_cancel\", \"cancel is a boolean.\");",
+      "file": "src/work-check.ts",
+      "line": 62,
+      "operator": "equality-flip",
+      "before": "\tif (cancel !== undefined && typeof cancel !== \"boolean\") return refuse(\"invalid_check_cancel\", \"cancel is a boolean.\");",
+      "after": "\tif (cancel === undefined && typeof cancel !== \"boolean\") return refuse(\"invalid_check_cancel\", \"cancel is a boolean.\");",
+      "killedBy": "a booked check wakes main once at its time with one progress update: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 156
+    },
+    {
+      "id": "src/work-check.ts#statement-deletion#0#return typeof work === \"string\" && typeof at === \"string\" && !Number.isNaN(Date.parse(at)) && typeof reason === \"string\";",
+      "file": "src/work-check.ts",
+      "line": 76,
+      "operator": "statement-deletion",
+      "before": "\treturn typeof work === \"string\" && typeof at === \"string\" && !Number.isNaN(Date.parse(at)) && typeof reason === \"string\";",
+      "after": "",
+      "killedBy": "a booked check wakes main once at its time with one progress update: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 161
+    },
+    {
+      "id": "src/work-check.ts#equality-flip#0#if ((minutes === undefined) === (at === undefined)) return refuse(\"invalid_check_time\", \"Give exactly one of in_minutes and at.\");",
+      "file": "src/work-check.ts",
+      "line": 43,
+      "operator": "equality-flip",
+      "before": "\tif ((minutes === undefined) === (at === undefined)) return refuse(\"invalid_check_time\", \"Give exactly one of in_minutes and at.\");",
+      "after": "\tif ((minutes !== undefined) === (at === undefined)) return refuse(\"invalid_check_time\", \"Give exactly one of in_minutes and at.\");",
+      "killedBy": "a booked check wakes main once at its time with one progress update: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 159
+    },
+    {
+      "id": "src/work-check.ts#equality-flip#0#if (why === \"\" || why.length > CHECK_REASON_MAX) return refuse(\"invalid_check_reason\", `reason says what to look at then, in ${CHECK_REASON_MAX} characters at most.`);",
+      "file": "src/work-check.ts",
+      "line": 69,
+      "operator": "equality-flip",
+      "before": "\tif (why === \"\" || why.length > CHECK_REASON_MAX) return refuse(\"invalid_check_reason\", `reason says what to look at then, in ${CHECK_REASON_MAX} characters at most.`);",
+      "after": "\tif (why !== \"\" || why.length > CHECK_REASON_MAX) return refuse(\"invalid_check_reason\", `reason says what to look at then, in ${CHECK_REASON_MAX} characters at most.`);",
+      "killedBy": "a booked check wakes main once at its time with one progress update: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 153
+    },
+    {
+      "id": "src/work-check.ts#relational-flip#0#if (typeof minutes !== \"number\" || !Number.isInteger(minutes) || minutes < 1 || minutes > MINUTES_MAX) {",
+      "file": "src/work-check.ts",
+      "line": 45,
+      "operator": "relational-flip",
+      "before": "\t\tif (typeof minutes !== \"number\" || !Number.isInteger(minutes) || minutes < 1 || minutes > MINUTES_MAX) {",
+      "after": "\t\tif (typeof minutes !== \"number\" || !Number.isInteger(minutes) || minutes <= 1 || minutes > MINUTES_MAX) {",
+      "killedBy": "the summary follows the server language and names what is unknown: undefined is not an object (evaluating 'r.updates(id)[0].summary')",
+      "verdict": "killed",
+      "ms": 173
+    },
+    {
+      "id": "src/work-check.ts#boolean-flip#0#return { work_id: work.id, booked: false, cancelled: replaced };",
+      "file": "src/work-check.ts",
+      "line": 167,
+      "operator": "boolean-flip",
+      "before": "\t\t\treturn { work_id: work.id, booked: false, cancelled: replaced };",
+      "after": "\t\t\treturn { work_id: work.id, booked: true, cancelled: replaced };",
+      "killedBy": "cancel drops the booking of that work only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 200
+    },
+    {
+      "id": "src/work-check.ts#statement-deletion#0#return { at, reason: why };",
+      "file": "src/work-check.ts",
+      "line": 70,
+      "operator": "statement-deletion",
+      "before": "\treturn { at, reason: why };",
+      "after": "",
+      "killedBy": "a booked check wakes main once at its time with one progress update: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 156
+    },
+    {
+      "id": "src/work-check.ts#equality-flip#0#if (payload.in_minutes !== undefined || payload.at !== undefined) return refuse(\"invalid_check_cancel\", \"Give cancel without a time. A new booking replaces the old one by itself.\");",
+      "file": "src/work-check.ts",
+      "line": 64,
+      "operator": "equality-flip",
+      "before": "\t\tif (payload.in_minutes !== undefined || payload.at !== undefined) return refuse(\"invalid_check_cancel\", \"Give cancel without a time. A new booking replaces the old one by itself.\");",
+      "after": "\t\tif (payload.in_minutes === undefined || payload.at !== undefined) return refuse(\"invalid_check_cancel\", \"Give cancel without a time. A new booking replaces the old one by itself.\");",
+      "killedBy": "cancel drops the booking of that work only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 194
+    }
+  ],
+  "survivors": []
+}

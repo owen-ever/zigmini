@@ -591,7 +591,11 @@ Choose **Inbox notifications only** (the default) or **All reply notifications**
 
 #### Main conversation
 
-While **Automatic continuation (goal)** is on (the default), Zig can set a goal and keep working without your input. Turn it off, and Zig hands long jobs to works instead.
+While **Automatic continuation (goal)** is on (the default), Zig can set a goal and keep working without your input. While Zig's works run, the goal waits. It goes on when a work reports, stops or needs you. Turn it off, and Zig sets no new goal, a goal that is still open no longer wakes Zig, and long jobs go to works instead.
+
+The gateway watches every work by itself, so you never have to ask Zig to set up a watch. To have a work looked at again at a set time, just say so, for example "Check this work again in 30 minutes."
+
+While a work runs and Zig has nothing to do, the gateway may send Zig's model one very short request, about once an hour or every few minutes, depending on the model. It keeps the model's memory of your conversation ready, so Zig's next answer uses less of your allowance than starting over would. You don't see it in the chat and get no notification, but it counts as a little usage. It doesn't happen when no work runs.
 
 #### Cleanup
 

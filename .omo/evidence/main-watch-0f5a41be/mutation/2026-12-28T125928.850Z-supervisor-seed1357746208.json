@@ -1,0 +1,185 @@
+{
+  "target": "supervisor",
+  "seed": 1357746208,
+  "count": 16,
+  "results": [
+    {
+      "id": "src/supervisor/core.ts#logical-flip#0#else if (record.spec.oneShot && record.process === null) slot.state = \"ended\";",
+      "file": "src/supervisor/core.ts",
+      "line": 352,
+      "operator": "logical-flip",
+      "before": "\t\t\t\telse if (record.spec.oneShot && record.process === null) slot.state = \"ended\";",
+      "after": "\t\t\t\telse if (record.spec.oneShot || record.process === null) slot.state = \"ended\";",
+      "killedBy": "an-empty-record-starts-the-bridge-then-the-gateway-and-saves-both: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/supervisor/core.ts#logical-flip#0#if (!strings(spec.args) || spec.args.length === 0) throw new SupervisorError(\"bad_spec\", \"args\");",
+      "file": "src/supervisor/core.ts",
+      "line": 77,
+      "operator": "logical-flip",
+      "before": "\tif (!strings(spec.args) || spec.args.length === 0) throw new SupervisorError(\"bad_spec\", \"args\");",
+      "after": "\tif (!strings(spec.args) && spec.args.length === 0) throw new SupervisorError(\"bad_spec\", \"args\");",
+      "killedBy": "a-spec-must-run-in-the-zigmini-home-with-a-plain-name: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 187
+    },
+    {
+      "id": "src/supervisor/core.ts#statement-deletion#0#return { name: spec.name, args: spec.args, workingDirectory: spec.workingDirectory, env: env as Record<string, string>, log: spec.log, ...(spec.oneShot ? { oneShot: true } : {}) };",
+      "file": "src/supervisor/core.ts",
+      "line": 83,
+      "operator": "statement-deletion",
+      "before": "\treturn { name: spec.name, args: spec.args, workingDirectory: spec.workingDirectory, env: env as Record<string, string>, log: spec.log, ...(spec.oneShot ? { oneShot: true } : {}) };",
+      "after": "",
+      "killedBy": "bug-837-a-one-shot-service-that-cannot-start-is-an-error-for-the-caller: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/supervisor/core.ts#gateway-not-first#0#const gateway = all.filter((slot) => slot.spec.name === \"gateway\");",
+      "file": "src/supervisor/core.ts",
+      "line": 422,
+      "operator": "gateway-not-first",
+      "before": "\t\t\tconst gateway = all.filter((slot) => slot.spec.name === \"gateway\");",
+      "after": "\t\t\tconst gateway = all.filter((slot) => false);",
+      "killedBy": "stop-all-ends-the-gateway-first-and-forces-what-is-left-after-STOP_WAIT_MS: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/runtime/shutdown-request.ts#equality-flip#0#if (request.pid !== pid) return Response.json({ error: \"other_process\" }, { status: 409 });",
+      "file": "src/runtime/shutdown-request.ts",
+      "line": 21,
+      "operator": "equality-flip",
+      "before": "\tif (request.pid !== pid) return Response.json({ error: \"other_process\" }, { status: 409 });",
+      "after": "\tif (request.pid === pid) return Response.json({ error: \"other_process\" }, { status: 409 });",
+      "killedBy": "only-the-named-windows-process-takes-an-end-request-and-ends-after-its-answer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/supervisor/core.ts#logical-flip#0#if (spec.oneShot !== undefined && typeof spec.oneShot !== \"boolean\") throw new SupervisorError(\"bad_spec\", \"oneShot\");",
+      "file": "src/supervisor/core.ts",
+      "line": 82,
+      "operator": "logical-flip",
+      "before": "\tif (spec.oneShot !== undefined && typeof spec.oneShot !== \"boolean\") throw new SupervisorError(\"bad_spec\", \"oneShot\");",
+      "after": "\tif (spec.oneShot !== undefined || typeof spec.oneShot !== \"boolean\") throw new SupervisorError(\"bad_spec\", \"oneShot\");",
+      "killedBy": "bug-837-a-one-shot-service-that-cannot-start-is-an-error-for-the-caller: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/runtime/shutdown-request.ts#statement-deletion#0#if (request.pid !== pid) return Response.json({ error: \"other_process\" }, { status: 409 });",
+      "file": "src/runtime/shutdown-request.ts",
+      "line": 21,
+      "operator": "statement-deletion",
+      "before": "\tif (request.pid !== pid) return Response.json({ error: \"other_process\" }, { status: 409 });",
+      "after": "",
+      "killedBy": "only-the-named-windows-process-takes-an-end-request-and-ends-after-its-answer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/supervisor/core.ts#equality-flip#0#const inherited = Object.entries(base).find(([key]) => key.toUpperCase() === \"PATH\")?.[1];",
+      "file": "src/supervisor/core.ts",
+      "line": 130,
+      "operator": "equality-flip",
+      "before": "\tconst inherited = Object.entries(base).find(([key]) => key.toUpperCase() === \"PATH\")?.[1];",
+      "after": "\tconst inherited = Object.entries(base).find(([key]) => key.toUpperCase() !== \"PATH\")?.[1];",
+      "killedBy": "windows-environment-has-one-path-with-bun-first-and-a-mac-keeps-the-plist-environment: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 189
+    },
+    {
+      "id": "src/supervisor/core.ts#boolean-flip#0#slot.stopped = true;#copy2",
+      "file": "src/supervisor/core.ts",
+      "line": 386,
+      "operator": "boolean-flip",
+      "before": "\t\t\tslot.stopped = true;",
+      "after": "\t\t\tslot.stopped = false;",
+      "killedBy": "a-restarted-service-is-kept-running-again-and-a-removed-one-never-comes-back: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/runtime/windows-process.ts#equality-flip#0#if (code !== 0 && code !== TASKKILL_NOT_FOUND) kill(pid);",
+      "file": "src/runtime/windows-process.ts",
+      "line": 68,
+      "operator": "equality-flip",
+      "before": "\tif (code !== 0 && code !== TASKKILL_NOT_FOUND) kill(pid);",
+      "after": "\tif (code === 0 && code !== TASKKILL_NOT_FOUND) kill(pid);",
+      "killedBy": "a-forced-end-falls-back-to-the-process-itself-where-taskkill-is-refused-and-the-start-time-needs-no-wmi: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 190
+    },
+    {
+      "id": "src/supervisor/core.ts#negation-removal#0#await Promise.all(all.filter((slot) => !gateway.includes(slot)).map((slot) => serial(slot.spec.name, () => end(slot))));",
+      "file": "src/supervisor/core.ts",
+      "line": 424,
+      "operator": "negation-removal",
+      "before": "\t\t\tawait Promise.all(all.filter((slot) => !gateway.includes(slot)).map((slot) => serial(slot.spec.name, () => end(slot))));",
+      "after": "\t\t\tawait Promise.all(all.filter((slot) => gateway.includes(slot)).map((slot) => serial(slot.spec.name, () => end(slot))));",
+      "killedBy": "a-saved-pid-that-now-belongs-to-another-program-is-never-ended: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/supervisor/control.ts#negation-removal#0#if (!authorized(request, token)) return new Response(null, { status: 401 });",
+      "file": "src/supervisor/control.ts",
+      "line": 76,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!authorized(request, token)) return new Response(null, { status: 401 });",
+      "after": "\t\t\tif (authorized(request, token)) return new Response(null, { status: 401 });",
+      "killedBy": "bug-837-a-one-shot-service-that-cannot-start-is-an-error-for-the-caller: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/supervisor/core.ts#statement-deletion#0#if (known && alive(holder)) return { kind: \"running\", pid: holder };",
+      "file": "src/supervisor/core.ts",
+      "line": 108,
+      "operator": "statement-deletion",
+      "before": "\t\tif (known && alive(holder)) return { kind: \"running\", pid: holder };",
+      "after": "",
+      "killedBy": "a-second-supervisor-sees-the-live-one-and-leaves-its-lock: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 182
+    },
+    {
+      "id": "src/supervisor/core.ts#boolean-flip#0#resolve(true);",
+      "file": "src/supervisor/core.ts",
+      "line": 293,
+      "operator": "boolean-flip",
+      "before": "\t\t\tresolve(true);",
+      "after": "\t\t\tresolve(false);",
+      "killedBy": "stop-all-stops-a-service-that-waits-for-its-next-start-and-a-normal-end-is-not-logged-as-a-leftover: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/supervisor/core.ts#statement-deletion#0#if (!isWindows(platform)) return [\"ps\", \"-o\", \"lstart=\", \"-p\", String(pid)];",
+      "file": "src/supervisor/core.ts",
+      "line": 142,
+      "operator": "statement-deletion",
+      "before": "\tif (!isWindows(platform)) return [\"ps\", \"-o\", \"lstart=\", \"-p\", String(pid)];",
+      "after": "",
+      "killedBy": "a-forced-end-falls-back-to-the-process-itself-where-taskkill-is-refused-and-the-start-time-needs-no-wmi: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 198
+    },
+    {
+      "id": "src/supervisor/control.ts#equality-flip#0#if (request.method !== \"POST\" || new URL(request.url).pathname !== \"/request\") return new Response(null, { status: 404 });",
+      "file": "src/supervisor/control.ts",
+      "line": 77,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (request.method !== \"POST\" || new URL(request.url).pathname !== \"/request\") return new Response(null, { status: 404 });",
+      "after": "\t\t\tif (request.method === \"POST\" || new URL(request.url).pathname !== \"/request\") return new Response(null, { status: 404 });",
+      "killedBy": "bug-837-a-one-shot-service-that-cannot-start-is-an-error-for-the-caller: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 76
+    }
+  ],
+  "survivors": [],
+  "excluded": {}
+}

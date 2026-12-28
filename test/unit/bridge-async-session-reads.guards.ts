@@ -34,6 +34,7 @@ export type Modules = {
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "host/omo-bridge/provider-retry.ts", anchor: "const idle = (ctx: Context | undefined)", lines: 26 },
 	{ file: "host/omo-bridge/continuity-control.ts", anchor: "async function readTodos(" },
+	{ file: "host/omo-bridge/continuity-control.ts", anchor: "export function todoState(" },
 	{ file: "host/omo-bridge/continuity-control.ts", anchor: "async function durableReadiness(" },
 	{ file: "host/omo-bridge/continuity-control.ts", anchor: "const readiness = async () =>" },
 	{ file: "host/omo-bridge/agent-collaboration.ts", anchor: "async reservation(data: unknown)" },

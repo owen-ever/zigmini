@@ -1,0 +1,60 @@
+{
+  "target": "bug 121 mutation runner (timing)",
+  "seed": 1464718908,
+  "count": 4,
+  "candidates": 12,
+  "excluded": {
+    "scripts/mutation-run.ts#number-shift#0#}, limitS * 1000);": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
+    "scripts/mutation-run.ts#number-shift#0#const deadline = started + TOTAL_S * 1000;": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
+    "scripts/mutation-run.ts#number-shift#0#const remainingS = Math.floor((deadline - performance.now()) / 1000);": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
+    "scripts/mutation-run.ts#number-shift#0#const seconds = Math.round((performance.now() - started) / 1000);": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart"
+  },
+  "ms": 4235,
+  "results": [
+    {
+      "id": "test/fixtures/mutation.ts#statement-deletion#0#return performance.now() - started > budgetMs * budgetScale;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 308,
+      "operator": "statement-deletion",
+      "before": "\treturn performance.now() - started > budgetMs * budgetScale;",
+      "after": "",
+      "killedBy": "three-times-wall-inflation-at-constant-work-passes-and-scales-the-suite-budget: a 1000 ms budget did not stretch by 2.7",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "test/fixtures/mutation.ts#statement-deletion#0#if (controlTooSlow(control.ms!, largestMs)) throw new Error(`mutation_control_slow: ${control.ms} ms is over a tenth of the ${largestMs} ms largest mutant limit (base ${baseMs} ms)`);",
+      "file": "test/fixtures/mutation.ts",
+      "line": 491,
+      "operator": "statement-deletion",
+      "before": "\tif (controlTooSlow(control.ms!, largestMs)) throw new Error(`mutation_control_slow: ${control.ms} ms is over a tenth of the ${largestMs} ms largest mutant limit (base ${baseMs} ms)`);",
+      "after": "",
+      "killedBy": "control-over-a-tenth-of-four-times-the-base-still-fails-slow: error ",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "test/fixtures/mutation.ts#number-shift#0#const fixed = Number(process.env.ZGW_MUTATION_MUTANT_MS) > 0;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 486,
+      "operator": "number-shift",
+      "before": "\tconst fixed = Number(process.env.ZGW_MUTATION_MUTANT_MS) > 0;",
+      "after": "\tconst fixed = Number(process.env.ZGW_MUTATION_MUTANT_MS) > 1;",
+      "killedBy": "fixed-env-limit-does-not-adapt: a 1 ms fixed limit adapted: ",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "test/fixtures/mutation.ts#statement-deletion#0#return JSON.stringify([spec.module, spec.guards ?? null, spec.only ?? null, spec.timeoutMs ?? null, spec.childProcess ?? null]);",
+      "file": "test/fixtures/mutation.ts",
+      "line": 282,
+      "operator": "statement-deletion",
+      "before": "\treturn JSON.stringify([spec.module, spec.guards ?? null, spec.only ?? null, spec.timeoutMs ?? null, spec.childProcess ?? null]);",
+      "after": "",
+      "killedBy": "control-over-a-tenth-of-the-base-calibrates-the-limit-to-ten-times-the-control: another guard set took this calibration",
+      "verdict": "killed",
+      "ms": 66
+    }
+  ],
+  "survivors": []
+}

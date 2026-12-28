@@ -1,0 +1,38 @@
+{
+  "name": "zgw_work_check",
+  "description": "Look at a work again at a set time, for example \"check this work again in 30 minutes\" or \"look at it at 15:00\". The gateway wakes you once at that time with the state of the work. The gateway already watches every work and wakes you when it reports, stops or needs someone, so book a check only for a set time, and use monitor only for things that are not gateway works. A work has one booked check: a new one replaces it, and a work that ends drops it. It survives restarts, and nothing is sent to the work.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "work_id": {
+        "type": "string",
+        "minLength": 1
+      },
+      "in_minutes": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 1440,
+        "description": "Look this many minutes from now. Give either in_minutes or at."
+      },
+      "at": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Look at this time: HH:MM in the gateway's time zone (the next time the clock shows it), or an ISO time with its zone in the next 24 hours."
+      },
+      "reason": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300,
+        "description": "What to look at then. Required for a booking."
+      },
+      "cancel": {
+        "type": "boolean",
+        "description": "true drops the booked check of this work. Give no time with it."
+      }
+    },
+    "required": [
+      "work_id"
+    ],
+    "additionalProperties": false
+  }
+}

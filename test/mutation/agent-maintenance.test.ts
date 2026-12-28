@@ -9,7 +9,7 @@ test("agent maintenance guards kill a fresh seeded sample", async () => {
 	const sample = sampleMutants(candidates, seed, 24);
 	const spec = {
 		module: join(import.meta.dir, "../unit/agent-maintenance.guards.ts"),
-		copy: ["src/maintenance.ts", "host/omo-bridge/continuity-control.ts"],
+		copy: ["src/maintenance.ts", "src/main-waits.ts", "host/omo-bridge/continuity-control.ts"],
 	};
 	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length} excluded=0`);
 	const first = sample[0];

@@ -85,11 +85,14 @@ import { DecisionStoreError, Store } from "./store.ts";
 import { TranscriptLog } from "./transcript.ts";
 import { WorkRouter } from "./work.ts";
 import { WorkSlotError, WorkStatusFeed } from "./work-status.ts";
-import { heavySlotsDir, HeavySlotWatch } from "./heavy-slots.ts";
+import { heavyOwned, heavySlotsDir, HeavySlotWatch, readSessionHeader } from "./heavy-slots.ts";
 import { HeavyCapacityPublisher, openWorks } from "./heavy-capacity-publisher.ts";
 import { HeavyOrder } from "./heavy-order.ts";
+import { SessionActivityReader } from "./engine/session-activity.ts";
+import { WorkChecks } from "./work-check.ts";
 import { sampleHost } from "./runtime/resource-sample.ts";
 import { watchConfigFromEnv, WorkWatcher } from "./work-watch.ts";
+import { DEFAULT_CACHE_WARM, workRuns } from "./cache-warm.ts";
 import { recoverWorks } from "./work-recovery.ts";
 import { MaintenanceController, maintenanceAuth } from "./maintenance.ts";
 import { createVersionReport, LatestOmoLookup } from "./version.ts";
@@ -336,6 +339,7 @@ const hub = new Hub(
 			dir: agentDir(), inContainer: existsSync("/.dockerenv"),
 			engineLook: (provider) => omo.command<EngineLook>("get_subscription_limits", { look: provider }),
 		}),
+		cacheWarm: { ...DEFAULT_CACHE_WARM, running: (convId) => store.openWorks(convId).some((item) => workRuns(watcher.verdict(item))) },
 		guard: messageGuard,
 		cleanup: { waiting: () => updateCleanup.waiting(), turnEnded: (answered) => updateCleanup.turnEnded(answered) },
 		documents: attachmentService,
@@ -371,7 +375,12 @@ const watcher = new WorkWatcher(store, {
 		void hub.notifyWorkUpdates(alerted.ownerConv);
 	},
 	cardsChanged: () => decisions.refresh(),
-	changed: () => workStatus.schedule(),
+	changed: () => {
+		workStatus.schedule();
+		hub.refreshCacheWarm();
+		// Every open work's verdict changes when the engine is back, so a check that came due without it is delivered then.
+		workChecks.run();
+	},
 	// Bug 383: work compactions log like main's. The hub's listed-model set is read through its private field: no accessor yet.
 	compactionLog: (line, fields) => console.error(line, JSON.stringify(fields)),
 	describeCompactionFailure: (kind, failure) => {
@@ -383,6 +392,9 @@ const watcher = new WorkWatcher(store, {
 	// Work 567c0b80: the stall rules judge a quiet work from its heavy slot runs.
 	heavySlots: () => heavySlots.snapshot(),
 	mergeWait: (workId, since) => work.mergeWait(workId, since),
+	// Work 0f5a41be: main's goal rests while the gateway will wake main by itself.
+	mainWaits: (convId, works) => hub.setMainWaits(convId, works),
+	booked: (workId) => workChecks.pending(workId),
 }, watchConfigFromEnv());
 const heavySlots = new HeavySlotWatch(heavySlotsDir(process.env), () => {
 	workStatus.schedule();
@@ -402,6 +414,21 @@ const heavyOrder = new HeavyOrder({
 	store, dir: heavySlotsDir(process.env), snapshot: () => heavySlots.snapshot(), publish: () => capacityPublisher.publishOrder(),
 	now: Date.now, log: (line) => console.error(line),
 });
+// Work 0f5a41be: the looks at works that main booked with zgw_work_check, and the watcher's facts for zgw_work_list.
+const workActivity = new SessionActivityReader();
+const workChecks = new WorkChecks({
+	store, timeZone: config.timeZone, now: Date.now, log: (line) => console.error(line),
+	verdict: (item) => watcher.verdict(item), children: (workId) => watcher.children(workId),
+	heavy: (item) => heavyOwned(heavySlots.snapshot(), item.sessionPath, (path) => readSessionHeader(path).id),
+	lastRecordAt: (item) => workActivity.lastActivityAt(item.sessionPath),
+	wake: (item) => {
+		workStatus.schedule();
+		watcher.schedule();
+		void hub.notifyWorkUpdates(item.ownerConv);
+	},
+	changed: () => watcher.schedule(),
+});
+workChecks.run();
 const workStatus = new WorkStatusFeed(store, hub, watcher, (data) => publish({
 	v: PROTOCOL_VERSION, id: `w${data.rev}-${Date.now().toString(36)}`, ts: new Date().toISOString(), conv: "*", type: "work.status", data,
 }), () => heavySlots.snapshot(), { dir: heavySlotsDir(process.env), now: Date.now });
@@ -463,7 +490,7 @@ const omo = new GenerationRouter(startup.endpoints, startup.active, {
 		if (s !== "ready") {
 			watcher.pause();
 			void work.onStatus(s);
-		} else void hub.admitWorkRequest(async () => {
+		} else void hub.admitWorkRecovery(async () => {
 			const started = await recoverWorks({ main: mainReady, watcher, works: work, report: reportWorkRecovery,
 				current: () => generation === connectionGeneration && omo.currentStatus === "ready" });
 			if (!started) return new Response(null, { status: 503 });
@@ -559,6 +586,11 @@ const work = new WorkRouter(store, omo, {
 		},
 	}),
 	heavyOrder,
+	checks: workChecks,
+	async onHandedOver() {
+		watcher.evaluate();
+		await hub.mainWaitsHeard();
+	},
 	sessionDir: config.omoSessionDir,
 	permissionPreset: config.omoPermissionPreset,
 	onPublished(event) {
@@ -1214,9 +1246,11 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean, encrypt
 		if (response) return response;
 	}
 	if (url.pathname === MAIN_GOAL_PATH) {
-		const response = await handleMainGoalSetting(req, trusted, runtime.mainGoalFile, (enabled) => publish({
-			v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: "main-goal.updated", data: { enabled },
-		}));
+		const response = await handleMainGoalSetting(req, trusted, runtime.mainGoalFile, (enabled) => {
+			publish({ v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: "main-goal.updated", data: { enabled } });
+			// Open main sessions read the switch again now, so an open goal rests or goes on at once.
+			hub.resendMainWaits();
+		});
 		if (response) return response;
 	}
 	if (url.pathname === HEAVY_SLOTS_PATH) {
@@ -1637,6 +1671,7 @@ function finishShutdown(code: number): void {
 	heavySlots.stop();
 	capacityPublisher.stop();
 	watcher.stop();
+	workChecks.stop();
 	hub.stopProviderRetries();
 	work.stop();
 	omo.stop();

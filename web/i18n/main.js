@@ -527,8 +527,8 @@ const STRINGS = [
 		"모든 답장 알림은 확인함 알림과 메인·작업의 완료된 답장 알림을 포함합니다. 이 게이트웨이에 연결된 모든 기기에 적용됩니다."],
 	["settings.mainGoal.section", "Main conversation", "메인 대화"],
 	["settings.mainGoal.title", "Automatic continuation (goal)", "자동 계속(goal)"],
-	["settings.mainGoal.summary", "When on, main can set a goal and keep working on it without your input. When off, main cannot set or change a goal; long work goes to works. Works keep their goals either way.",
-		"켜면 메인이 목표(goal)를 정하고 입력 없이 이어서 일할 수 있습니다. 끄면 메인은 목표를 정하거나 바꾸지 못하고, 긴 일은 작업으로 넘깁니다. 작업은 어느 쪽이든 목표를 씁니다."],
+	["settings.mainGoal.summary", "When on, main can set a goal and keep working on it without your input. When off, main sets no new goal, and a goal that is still open no longer wakes main; long work goes to works. Works keep their goals either way.",
+		"켜면 메인이 목표(goal)를 정하고 입력 없이 이어서 일할 수 있습니다. 끄면 메인은 새 목표를 정하지 않고, 아직 열려 있는 목표도 더는 메인을 깨우지 않습니다. 긴 일은 작업으로 넘깁니다. 작업은 어느 쪽이든 목표를 씁니다."],
 	["settings.heavySlots.section", "Heavy slots", "헤비슬롯"],
 	["settings.heavySlots.title", "Heavy slot auto-sizing", "헤비슬롯 자동 조절"],
 	// The one explanation of 헤비슬롯: the settings info icon shows it as its tip and the tour's 헤비슬롯 step as its sentence (web/tour.js).

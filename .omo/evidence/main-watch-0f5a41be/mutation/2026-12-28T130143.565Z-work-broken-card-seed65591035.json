@@ -1,0 +1,167 @@
+{
+  "target": "broken work card and board rules (bug 597)",
+  "seed": 65591035,
+  "count": 14,
+  "candidates": 72,
+  "excluded": {
+    "src/work-watch.ts#statement-deletion#0#if (open.length === 0) return false;": "An early return: without it the method filters the empty list, both closeCards calls get [] and return false, so the result and every state stay the same; only one more read of the command list happens."
+  },
+  "ms": 3514,
+  "results": [
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#return replaced || revived;",
+      "file": "src/work-watch.ts",
+      "line": 1718,
+      "operator": "statement-deletion",
+      "before": "\t\treturn replaced || revived;",
+      "after": "",
+      "killedBy": "a work that shows life again closes its open card, and breaking again on the same command opens a new one: clients learn that the card closed",
+      "verdict": "killed",
+      "ms": 207
+    },
+    {
+      "id": "src/work-watch.ts#literal-swap#0#this.store.transitionDecision(card.id, card.revision, { status: \"closed\", reason });",
+      "file": "src/work-watch.ts",
+      "line": 1744,
+      "operator": "literal-swap",
+      "before": "\t\t\tthis.store.transitionDecision(card.id, card.revision, { status: \"closed\", reason });",
+      "after": "\t\t\tthis.store.transitionDecision(card.id, card.revision, { status: \"pending\", reason });",
+      "killedBy": "a work that shows life again closes its open card, and breaking again on the same command opens a new one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 208
+    },
+    {
+      "id": "src/work-broken-card.ts#statement-deletion#0#if (!match) return null;",
+      "file": "src/work-broken-card.ts",
+      "line": 39,
+      "operator": "statement-deletion",
+      "before": "\tif (!match) return null;",
+      "after": "",
+      "killedBy": "a broken verdict opens one gateway card in main's conversation that keeps the work broken and answers only by resume: null is not an object (evaluating 'match[1]')",
+      "verdict": "killed",
+      "ms": 155
+    },
+    {
+      "id": "src/work-broken-card.ts#negation-removal#0#if (!match) return null;",
+      "file": "src/work-broken-card.ts",
+      "line": 39,
+      "operator": "negation-removal",
+      "before": "\tif (!match) return null;",
+      "after": "\tif (match) return null;",
+      "killedBy": "the board refuses to clear a broken work, puts a broken work back in a slot, and still clears a completed one: Cannot destructure property 'id' from null or undefined value",
+      "verdict": "killed",
+      "ms": 142
+    },
+    {
+      "id": "src/work-broken-card.ts#statement-deletion#0#return decision.submissionId === null && (decision.status === \"pending\" || decision.status === \"needs_review\");",
+      "file": "src/work-broken-card.ts",
+      "line": 45,
+      "operator": "statement-deletion",
+      "before": "\treturn decision.submissionId === null && (decision.status === \"pending\" || decision.status === \"needs_review\");",
+      "after": "",
+      "killedBy": "a work that shows life again closes its open card, and breaking again on the same command opens a new one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 204
+    },
+    {
+      "id": "src/work-broken-card.ts#equality-flip#1#return decision.submissionId === null && (decision.status === \"pending\" || decision.status === \"needs_review\");",
+      "file": "src/work-broken-card.ts",
+      "line": 45,
+      "operator": "equality-flip",
+      "before": "\treturn decision.submissionId === null && (decision.status === \"pending\" || decision.status === \"needs_review\");",
+      "after": "\treturn decision.submissionId === null && (decision.status !== \"pending\" || decision.status === \"needs_review\");",
+      "killedBy": "a work that shows life again closes its open card, and breaking again on the same command opens a new one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 210
+    },
+    {
+      "id": "src/work-status.ts#negation-removal#1#if (!FINISHED.has(work.state) && !placed.has(work.id) && !waiting.has(work.id)) queue.push(work.id);",
+      "file": "src/work-status.ts",
+      "line": 289,
+      "operator": "negation-removal",
+      "before": "\t\tif (!FINISHED.has(work.state) && !placed.has(work.id) && !waiting.has(work.id)) queue.push(work.id);",
+      "after": "\t\tif (!FINISHED.has(work.state) && placed.has(work.id) && !waiting.has(work.id)) queue.push(work.id);",
+      "killedBy": "the board refuses to clear a broken work, puts a broken work back in a slot, and still clears a completed one: the running work has a slot",
+      "verdict": "killed",
+      "ms": 137
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#const latest = cards.filter((card) => brokenCardRef(card)!.commandSeq === seq).at(-1);",
+      "file": "src/work-watch.ts",
+      "line": 1701,
+      "operator": "equality-flip",
+      "before": "\t\tconst latest = cards.filter((card) => brokenCardRef(card)!.commandSeq === seq).at(-1);",
+      "after": "\t\tconst latest = cards.filter((card) => brokenCardRef(card)!.commandSeq !== seq).at(-1);",
+      "killedBy": "a broken verdict opens one gateway card in main's conversation that keeps the work broken and answers only by resume: judging the same breakage again opens no second card",
+      "verdict": "killed",
+      "ms": 162
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#2#if (context === \"work_failed\" || context === \"work_cancelled\" || (context === \"work_completed\" && brokenCardRef(decision))) {",
+      "file": "src/decisions.ts",
+      "line": 862,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (context === \"work_failed\" || context === \"work_cancelled\" || (context === \"work_completed\" && brokenCardRef(decision))) {",
+      "after": "\t\t\t\tif (context === \"work_failed\" || context === \"work_cancelled\" || (context === \"work_completed\" || brokenCardRef(decision))) {",
+      "killedBy": "the board refuses to clear a broken work, puts a broken work back in a slot, and still clears a completed one: invalid_decision_transition",
+      "verdict": "killed",
+      "ms": 141
+    },
+    {
+      "id": "src/work-watch.ts#boolean-flip#0#if (this.brokenCard(work, acted)) cards = true;",
+      "file": "src/work-watch.ts",
+      "line": 1575,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\t\tif (this.brokenCard(work, acted)) cards = true;",
+      "after": "\t\t\t\t\tif (this.brokenCard(work, acted)) cards = false;",
+      "killedBy": "a broken verdict opens one gateway card in main's conversation that keeps the work broken and answers only by resume: clients get the new card at once",
+      "verdict": "killed",
+      "ms": 159
+    },
+    {
+      "id": "src/work-broken-card.ts#literal-swap#0#return decision.submissionId === null && (decision.status === \"pending\" || decision.status === \"needs_review\");",
+      "file": "src/work-broken-card.ts",
+      "line": 45,
+      "operator": "literal-swap",
+      "before": "\treturn decision.submissionId === null && (decision.status === \"pending\" || decision.status === \"needs_review\");",
+      "after": "\treturn decision.submissionId === null && (decision.status === \"needs_review\" || decision.status === \"needs_review\");",
+      "killedBy": "a work that shows life again closes its open card, and breaking again on the same command opens a new one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 210
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#return closed;",
+      "file": "src/work-watch.ts",
+      "line": 1747,
+      "operator": "statement-deletion",
+      "before": "\t\treturn closed;",
+      "after": "",
+      "killedBy": "a work that shows life again closes its open card, and breaking again on the same command opens a new one: clients learn that the card closed",
+      "verdict": "killed",
+      "ms": 203
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#} else if (this.ready && acted.reason !== \"runtime_unknown\" && this.recovered(work)) {",
+      "file": "src/work-watch.ts",
+      "line": 1577,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t} else if (this.ready && acted.reason !== \"runtime_unknown\" && this.recovered(work)) {",
+      "after": "\t\t\t\t} else if (this.ready && acted.reason === \"runtime_unknown\" && this.recovered(work)) {",
+      "killedBy": "a work that shows life again closes its open card, and breaking again on the same command opens a new one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 207
+    },
+    {
+      "id": "src/work-watch.ts#boolean-flip#0#let closed = false;",
+      "file": "src/work-watch.ts",
+      "line": 1741,
+      "operator": "boolean-flip",
+      "before": "\t\tlet closed = false;",
+      "after": "\t\tlet closed = true;",
+      "killedBy": "a broken verdict opens one gateway card in main's conversation that keeps the work broken and answers only by resume: only the opened card refreshed the decisions",
+      "verdict": "killed",
+      "ms": 164
+    }
+  ],
+  "survivors": []
+}

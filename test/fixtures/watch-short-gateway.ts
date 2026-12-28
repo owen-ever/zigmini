@@ -12,4 +12,10 @@ for (const [key, name] of Object.entries(TIMES) as [keyof typeof TIMES, string][
 	const value = Number(process.env[name]);
 	if (process.env[name] !== undefined && Number.isFinite(value) && value > 0) config[key] = value;
 }
+// Work 0f5a41be: a prompt cache that lives only this long, so its keep-alive comes due within a test.
+const lifetimeMs = Number(process.env.ZGW_TEST_CACHE_LIFETIME_MS);
+if (lifetimeMs > 0) {
+	const warm: typeof import("../../src/cache-warm.ts") = await import(join(dirname(main), "cache-warm.ts"));
+	Object.assign(warm.DEFAULT_CACHE_WARM, { lifetimeMs });
+}
 await import(main);

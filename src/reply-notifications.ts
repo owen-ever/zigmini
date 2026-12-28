@@ -1,3 +1,4 @@
+import { hiddenAfter } from "./cache-warm.ts";
 import type { NotificationSettings, ReplyNotification } from "./protocol.ts";
 import type { Store } from "./store.ts";
 
@@ -11,6 +12,7 @@ export interface NativeReplySource {
 export interface NativeReplyEntry {
 	readonly id?: string;
 	readonly type?: string;
+	readonly customType?: string;
 	readonly message?: {
 		readonly role?: string;
 		readonly content?: unknown;
@@ -24,7 +26,8 @@ export function nativeReplyEntry(value: unknown): NativeReplyEntry | null {
 	if (typeof value !== "object" || value === null || !("id" in value) || typeof value.id !== "string" || !value.id ||
 		!("type" in value) || typeof value.type !== "string") return null;
 	const message = "message" in value ? value.message : undefined;
-	if (typeof message !== "object" || message === null) return { id: value.id, type: value.type };
+	if (typeof message !== "object" || message === null) return { id: value.id, type: value.type,
+		...("customType" in value && typeof value.customType === "string" ? { customType: value.customType } : {}) };
 	return {
 		id: value.id, type: value.type,
 		message: {
@@ -49,6 +52,8 @@ function replyText(entry: NativeReplyEntry): string | null {
 }
 
 export class ReplyNotifications<Connection extends object> {
+	/** Work 0f5a41be: the session files whose newest entry belongs to a hidden keep-alive turn; its answer is no reply to anyone. */
+	private readonly hidden = new Set<string>();
 	private readonly devices = new Map<Connection, { deviceId: string; sent: Set<string> }>();
 
 	constructor(private readonly store: Store, private readonly send: (connection: Connection, notification: ReplyNotification) => void) {}
@@ -72,7 +77,10 @@ export class ReplyNotifications<Connection extends object> {
 			typeof applied.data === "object" && applied.data !== null && "notify" in applied.data && applied.data.notify === true);
 		for (const entry of entries) {
 			if (typeof entry.id !== "string" || !entry.id) throw new Error("reply_history_entry_without_id");
-			const text = replyText(entry);
+			const hidden = hiddenAfter(this.hidden.has(source.sessionPath),
+				entry.type === "custom_message" ? { role: "custom", customType: entry.customType } : entry.type === "message" ? { role: entry.message?.role } : undefined);
+			if (hidden) this.hidden.add(source.sessionPath); else this.hidden.delete(source.sessionPath);
+			const text = hidden ? null : replyText(entry);
 			const notification = this.settings().mode === "all-replies" && agentNotify && text !== null ? {
 				id: crypto.randomUUID(), conv: source.conv, title: source.title, text,
 				...(source.workId ? { workId: source.workId } : {}),

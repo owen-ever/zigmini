@@ -678,7 +678,7 @@ test("main's zgw_work_send tool offers an optional boolean no_report", () => {
 	const tools = new Map<string, Tool>();
 	taskControl({
 		sessionKind: "interactive", sessionContext: { zgw_role: "main", zgw_conv: "main" },
-		rpc: { handle() {}, emit() {} }, events: { on() { return () => {}; } },
+		rpc: { handle() {}, emit() {} }, events: { emit() {}, on() { return () => {}; } }, sendMessage() {},
 		on() {}, registerTool(tool) { tools.set(tool.name, tool); }, appendEntry() {},
 	});
 	const parameters = tools.get("zgw_work_send")?.parameters as { properties: Record<string, { type?: string; description?: string }>; required: string[] };
@@ -1888,7 +1888,7 @@ test("the host publish tool propagates the router's report-only termination deci
 	const tools = new Map<string, Tool>();
 	taskControl({
 		sessionKind: "interactive", sessionContext: { zgw_role: "main", zgw_conv: "main" },
-		rpc: { handle() {}, emit() {} }, events: { on() { return () => {}; } },
+		rpc: { handle() {}, emit() {} }, events: { emit() {}, on() { return () => {}; } }, sendMessage() {},
 		on() {}, registerTool(tool) { tools.set(tool.name, tool); },
 		appendEntry() { throw new Error("main_must_not_append_worker_reports"); },
 	});
@@ -1924,7 +1924,7 @@ test("the main precomment tool records one immediate message per call and return
 	const tools = new Map<string, Tool>();
 	taskControl({
 		sessionKind: "interactive", sessionContext: { zgw_role: "main", zgw_conv: "main" },
-		rpc: { handle() {}, emit() {} }, events: { on() { return () => {}; } },
+		rpc: { handle() {}, emit() {} }, events: { emit() {}, on() { return () => {}; } }, sendMessage() {},
 		on() {}, registerTool(tool) { tools.set(tool.name, tool); },
 		appendEntry() { throw new Error("precomment_must_not_append_entries"); },
 	});
@@ -1933,7 +1933,7 @@ test("the main precomment tool records one immediate message per call and return
 	const workerTools = new Map<string, Tool>();
 	taskControl({
 		sessionKind: "worker", sessionContext: { zgw_role: "work", zgw_work: "w" },
-		rpc: { handle() {}, emit() {} }, events: { on() { return () => {}; } },
+		rpc: { handle() {}, emit() {} }, events: { emit() {}, on() { return () => {}; } }, sendMessage() {},
 		on() {}, registerTool(t) { workerTools.set(t.name, t); }, appendEntry() {},
 	});
 	expect(workerTools.has("zgw_precomment")).toBe(false);
@@ -1982,7 +1982,7 @@ test("the main report tool accepts JSON-string details for a received recheck an
 	const entries: Entry[] = [];
 	taskControl({
 		sessionKind: "interactive", sessionContext: { zgw_role: "main", zgw_conv: "main" },
-		rpc: { handle() {}, emit() {} }, events: { on() { return () => {}; } },
+		rpc: { handle() {}, emit() {} }, events: { emit() {}, on() { return () => {}; } }, sendMessage() {},
 		on() {}, registerTool(tool) { tools.set(tool.name, tool); },
 		appendEntry(customType, data) { entries.push({ id: `entry-${entries.length}`, type: "custom", customType, data }); },
 	});
@@ -2044,7 +2044,7 @@ test("the worker report tool finds a received envelope that OMO extended with an
 	const workId = crypto.randomUUID();
 	taskControl({
 		sessionKind: "worker", sessionContext: { zgw_role: "work", zgw_work: workId, zgw_conv: "main" },
-		rpc: { handle() {}, emit() {} }, events: { on() { return () => {}; } },
+		rpc: { handle() {}, emit() {} }, events: { emit() {}, on() { return () => {}; } }, sendMessage() {},
 		on() {}, registerTool(tool) { tools.set(tool.name, tool); },
 		appendEntry(customType, data) { entries.push({ id: `entry-${entries.length}`, type: "custom", customType, data }); },
 	});
@@ -2538,7 +2538,7 @@ test("bug 127: the worker report tool unwraps JSON-string details to an object; 
 	const workId = crypto.randomUUID();
 	taskControl({
 		sessionKind: "worker", sessionContext: { zgw_role: "work", zgw_work: workId, zgw_conv: "main" },
-		rpc: { handle() {}, emit() {} }, events: { on() { return () => {}; } },
+		rpc: { handle() {}, emit() {} }, events: { emit() {}, on() { return () => {}; } }, sendMessage() {},
 		on() {}, registerTool(tool) { tools.set(tool.name, tool); },
 		appendEntry(customType, data) { entries.push({ id: `entry-${entries.length}`, type: "custom", customType, data }); },
 	});

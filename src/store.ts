@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import type { ConversationInfo, DecisionAnswerRequest, NotificationMode, ReplyNotification } from "./protocol.ts";
 import type { NativeTurnStats } from "./turn-stats.ts";
+import type { PromptCache } from "./cache-warm.ts";
 import { SecurityRuntimeError, securityDecision, type AllowedValue, type HeldState, type SecurityApprover, type MessageSecurityHoldRecord as SecurityHoldRecord, type SecurityIntent, type SecurityReceipt, type ArtifactSecurityHold, type ArtifactReviewReceipt, type ArtifactReleaseReceipt, type ArtifactReadBinding, type ArtifactReviewSummary } from "./security-allow.ts";
 import { CollaborationStoreError, collaborationDigest, agentRequestTerminal, agentRequestRetryable, AGENT_REQUEST_FINAL_SQL, AGENT_REQUEST_OPEN_SQL, COLLABORATION_DEFINITE_REFUSALS, collaborationNever, collaborationStageDecision, type CollaborationBinding, type AgentCancelReceipt, type CollaborationGate, type CollaborationTarget, type AgentRequestInput, type AgentRequest, type AgentActivation, type AgentReceipt, type AgentDelivery, type AgentResultInput, type AgentResult, type AgentArtifact, type AgentArtifactStage, type AgentStageInput, type ArtifactGrant, type CollaborationPermissionOutcome, type CollaborationIntent } from "./agent/collaboration-types.ts";
 import { findPrivate, normalizeTerm, PUBLIC_ACCOUNT } from "./security/terms.ts";
@@ -517,6 +518,15 @@ export function releasedMainCard(decision: Pick<Decision, "workId" | "method" | 
 		(decision.bindingState === "expired" || decision.bindingState === "closed");
 }
 
+/** Bug 847: an open card of a work: the engine's request behind it, whether a person answered it, and when it last changed (ms). */
+export interface OpenWorkCard {
+	readonly binding: DecisionBinding;
+	readonly status: "pending" | "needs_review";
+	readonly reason: string | null;
+	readonly answered: boolean;
+	readonly changedAt: number;
+}
+
 /** Bug 591: the card's recheck asked its owner for a replacement and the gateway refused the owner's report. */
 export const REPLACEMENT_REJECTED = "replacement_rejected";
 
@@ -817,6 +827,7 @@ export class Store {
 		if (!columns.some((c) => c.name === "session_started_at")) this.db.exec("ALTER TABLE conversations ADD COLUMN session_started_at TEXT");
 		if (!columns.some((c) => c.name === "handoff")) this.db.exec("ALTER TABLE conversations ADD COLUMN handoff TEXT");
 		if (!columns.some((c) => c.name === "thinking_level")) this.db.exec("ALTER TABLE conversations ADD COLUMN thinking_level TEXT");
+		if (!columns.some((c) => c.name === "prompt_cache")) this.db.exec("ALTER TABLE conversations ADD COLUMN prompt_cache TEXT");
 		if (!columns.some((c) => c.name === "agent_id")) this.db.exec("ALTER TABLE conversations ADD COLUMN agent_id TEXT");
 		if (!columns.some((c) => c.name === "hidden")) this.db.exec("ALTER TABLE conversations ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0");
 		if (columns.some((c) => c.name === "persona_id")) {
@@ -3239,8 +3250,18 @@ export class Store {
 	/** Points the conversation at a fresh omo session file; the old file stays on disk. */
 	rotateThread(convId: string, threadId: string, startedAt: string, handoff: string | null, thinkingLevel: string | null): void {
 		this.db
-			.query("UPDATE conversations SET thread_id = ?, omo_cursor = NULL, session_started_at = ?, handoff = ?, thinking_level = ? WHERE id = ?")
+			.query("UPDATE conversations SET thread_id = ?, omo_cursor = NULL, prompt_cache = NULL, session_started_at = ?, handoff = ?, thinking_level = ? WHERE id = ?")
 			.run(threadId, startedAt, handoff, thinkingLevel, convId);
+	}
+
+	/** Work 0f5a41be: the prompt cache of the conversation's current session; null when its last answer failed or none is known. */
+	getPromptCache(convId: string): PromptCache | null {
+		const row = this.db.query<{ prompt_cache: string | null }, [string]>("SELECT prompt_cache FROM conversations WHERE id = ?").get(convId);
+		return row?.prompt_cache ? JSON.parse(row.prompt_cache) as PromptCache : null;
+	}
+
+	setPromptCache(convId: string, cache: PromptCache | null): void {
+		this.db.query("UPDATE conversations SET prompt_cache = ? WHERE id = ?").run(cache && JSON.stringify(cache), convId);
 	}
 
 	/** Timestamp of the conversation's latest event, or null when it has none. */
@@ -4041,9 +4062,10 @@ export class Store {
 	 * unless `expectedSeq` is still the latest command and the work is unfinished, not waiting_input and has no unresolved
 	 * decision. In the same transaction every pending/sending/unknown command becomes rejected with the reason as its error,
 	 * so it is never re-sent and a later instruct is not refused. The change is an observation, not a terminal report:
-	 * it does not wake main, and a report on a newer command still sets the final state.
+	 * it does not wake main, and a report on a newer command still sets the final state. With [tell], main also gets that text as an alert,
+	 * stored with the close, so a stop of the gateway between them cannot lose it.
 	 */
-	closeByReconcile(workId: string, expectedSeq: number, status: "failed" | "cancelled", reason: string, evidence: Record<string, unknown>): WorkItem | null {
+	closeByReconcile(workId: string, expectedSeq: number, status: "failed" | "cancelled", reason: string, evidence: Record<string, unknown>, tell?: string): WorkItem | null {
 		return this.db.transaction(() => {
 			const work = this.getWork(workId);
 			if (!work || terminalWork(work.status) || work.status === "waiting_input") return null;
@@ -4060,6 +4082,8 @@ export class Store {
 			});
 			this.db.query("UPDATE work_items SET status = ?, status_reason = ?, updated_at = ? WHERE id = ?")
 				.run(status, reason, observation.receivedAt, workId);
+			if (tell) this.recordWatchAlert(workId, { sourceKey: `reconcile:told:${reason}:${latest.id}`, commandSeq: expectedSeq, summary: tell,
+				details: { source: "watcher", verdict: "closed", reason } });
 			return this.getWork(workId);
 		}).immediate();
 	}
@@ -4099,6 +4123,13 @@ export class Store {
 		return this.db.query<{ n: number }, [string]>(`SELECT COUNT(*) AS n FROM decisions WHERE work_id = ? AND ${awaitedDecision}`).get(workId)?.n ?? 0;
 	}
 
+	/** Bug 847: every card of the work a person can still act on, with the facts that say whether the work still waits for it (src/work-watch.ts cardWait). */
+	openWorkCards(workId: string): OpenWorkCard[] {
+		return this.db.query<Omit<OpenWorkCard, "answered" | "changedAt"> & { answered: number; changedAt: string }, [string]>(`SELECT binding_state AS binding, status, reason,
+			submission_id IS NOT NULL AS answered, updated_at AS changedAt FROM decisions WHERE work_id = ? AND status IN ('pending','needs_review')`)
+			.all(workId).map((row) => ({ ...row, answered: row.answered === 1, changedAt: Date.parse(row.changedAt) }));
+	}
+
 	/**
 	 * Bug 649: when a question or permission of one work last ended (ms): its answer reached the work, or its card was deleted or closed,
 	 * or (bug 847) it is a question that timed out unanswered, which the work no longer waits on.
@@ -4117,12 +4148,13 @@ export class Store {
 	/**
 	 * A runtime alert (watcher or scheduled native error): an unreported update, recorded once per source key. It never
 	 * changes the work's status, command receipts or decisions, so a work that runs again is judged again from its signals.
+	 * Its kind is "failed" unless the caller names another one (a check that main booked is no failure).
 	 */
-	recordWatchAlert(workId: string, alert: Pick<WorkUpdate, "sourceKey" | "commandSeq" | "summary" | "details">): WorkUpdate | null {
+	recordWatchAlert(workId: string, alert: Pick<WorkUpdate, "sourceKey" | "commandSeq" | "summary" | "details"> & { readonly kind?: WorkUpdateKind }): WorkUpdate | null {
 		return this.db.transaction(() => {
 			if (!this.getWork(workId)) throw new WorkStoreError("work_not_found", [workId]);
 			if (this.db.query("SELECT 1 FROM work_updates WHERE work_id = ? AND source_key = ?").get(workId, alert.sourceKey)) return null;
-			const update: WorkUpdate = { ...alert, kind: "failed", id: crypto.randomUUID(), workId, receivedAt: new Date().toISOString(), notifiedSessionPath: null, reportedEventSeq: null };
+			const update: WorkUpdate = { kind: "failed", ...alert, id: crypto.randomUUID(), workId, receivedAt: new Date().toISOString(), notifiedSessionPath: null, reportedEventSeq: null };
 			this.db.query("INSERT INTO work_updates (id, work_id, source_key, kind, command_seq, summary, details, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
 				.run(update.id, workId, update.sourceKey, update.kind, update.commandSeq, update.summary, JSON.stringify(update.details), update.receivedAt);
 			return update;

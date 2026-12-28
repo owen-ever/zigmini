@@ -1,0 +1,33 @@
+IMPORT_PI_AI ms=95 cpu_ms=355
+IMPORT_PI_AI ms=73 cpu_ms=240
+== before this work, engine 0.0.3
+(pass) Q-07 a request held on a 294 tool permission card keeps its dependent child queued while an independent request and an owner turn run, and continues once after the owner's allow [11460.26ms]
+(pass) Q-07 a target agent the owner never messaged still gets its collaboration card; the held request waits while an independent request runs, and the owner's allow continues it once [10724.92ms]
+(pass) F4-1 in the reply run of a request the owner started, a 294 tool call becomes an owner card (never binding_missing), and the owner's allow runs it once and continues A once [10479.87ms]
+(pass) T23-P an owner message to the held agent parks its peer request; the later allow resumes it once after the owner's turn and the requester gets the result [10904.38ms]
+(pass) T23-S the owner's Stop on the agent ends its parked request, closes the request's card, and the requester's reply turn runs once [10885.60ms]
+(pass) T23-R revoke-all while the request is parked ends it and tells the requester once, with no route-level wake [10640.48ms]
+ 6 pass
+ 0 fail
+== with the waiting handler, engine 0.0.4
+232 | 				const timer = setTimeout(() => done(new Error(`timeout waiting for ${name}: ${rig.dump()}`)), timeoutMs);
+error: timeout waiting for independent request queued: {"requests":[{"id":"a76d9a1c","from":null,"to":"9b2df040","state":"waiting_owner","activations":["request:consumed:true"]},{"id":"a39e4fc7","from":"9b2df040","to":"99a32d44","state":"queued","activations":
+(fail) Q-07 a request held on a 294 tool permission card keeps its dependent child queued while an independent request and an owner turn run, and continues once after the owner's allow [130880.50ms]
+232 | 				const timer = setTimeout(() => done(new Error(`timeout waiting for ${name}: ${rig.dump()}`)), timeoutMs);
+error: timeout waiting for independent request queued: {"requests":[{"id":"f0a38dbd","from":null,"to":"2596289b","state":"waiting_owner","activations":["request:consumed:true"]}],"blocked":[],"errors":[]}
+(fail) Q-07 a target agent the owner never messaged still gets its collaboration card; the held request waits while an independent request runs, and the owner's allow continues it once [131467.57ms]
+(pass) F4-1 in the reply run of a request the owner started, a 294 tool call becomes an owner card (never binding_missing), and the owner's allow runs it once and continues A once [10320.88ms]
+(pass) T23-P an owner message to the held agent parks its peer request; the later allow resumes it once after the owner's turn and the requester gets the result [10370.21ms]
+(pass) T23-S the owner's Stop on the agent ends its parked request, closes the request's card, and the requester's reply turn runs once [10261.48ms]
+(pass) T23-R revoke-all while the request is parked ends it and tells the requester once, with no route-level wake [14204.26ms]
+ 4 pass
+ 2 fail
+== without the wait, engine 0.0.4
+(pass) Q-07 a request held on a 294 tool permission card keeps its dependent child queued while an independent request and an owner turn run, and continues once after the owner's allow [11627.80ms]
+(pass) Q-07 a target agent the owner never messaged still gets its collaboration card; the held request waits while an independent request runs, and the owner's allow continues it once [11199.13ms]
+(pass) F4-1 in the reply run of a request the owner started, a 294 tool call becomes an owner card (never binding_missing), and the owner's allow runs it once and continues A once [10116.47ms]
+(pass) T23-P an owner message to the held agent parks its peer request; the later allow resumes it once after the owner's turn and the requester gets the result [10773.97ms]
+(pass) T23-S the owner's Stop on the agent ends its parked request, closes the request's card, and the requester's reply turn runs once [10457.61ms]
+(pass) T23-R revoke-all while the request is parked ends it and tells the requester once, with no route-level wake [10689.49ms]
+ 6 pass
+ 0 fail

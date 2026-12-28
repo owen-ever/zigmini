@@ -1,0 +1,185 @@
+{
+  "target": "windows-services",
+  "seed": 1068003982,
+  "count": 16,
+  "results": [
+    {
+      "id": "src/supervisor/commands.ts#equality-flip#0#if (found !== null && found.record.pid !== previous) return found;",
+      "file": "src/supervisor/commands.ts",
+      "line": 101,
+      "operator": "equality-flip",
+      "before": "\t\tif (found !== null && found.record.pid !== previous) return found;",
+      "after": "\t\tif (found === null && found.record.pid !== previous) return found;",
+      "killedBy": "start-brings-the-supervisor-up-and-leaves-running-services-alone: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 156
+    },
+    {
+      "id": "src/supervisor/commands.ts#return-change#0#return null;#copy2",
+      "file": "src/supervisor/commands.ts",
+      "line": 103,
+      "operator": "return-change",
+      "before": "\treturn null;",
+      "after": "\treturn \"context_changed\";",
+      "killedBy": "start-starts-a-stopped-service-and-reports-a-supervisor-that-never-answers: Cannot start bridge: undefined is not an object (evaluating 'connection.services.find')",
+      "verdict": "killed",
+      "ms": 156
+    },
+    {
+      "id": "src/supervisor/commands.ts#gone-supervisor-answers#0#if (record === null || !win.alive(record.pid)) return null;",
+      "file": "src/supervisor/commands.ts",
+      "line": 85,
+      "operator": "gone-supervisor-answers",
+      "before": "\tif (record === null || !win.alive(record.pid)) return null;",
+      "after": "\tif (record === null || false) return null;",
+      "killedBy": "bug-835-the-supervisor-or-the-saved-services-tell-whether-the-update-helper-runs: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 161
+    },
+    {
+      "id": "src/supervisor/commands.ts#logical-flip#0#const names = win.saved().filter(({ process }) => process !== null && win.alive(process.pid)).map(({ spec }) => spec.name);",
+      "file": "src/supervisor/commands.ts",
+      "line": 391,
+      "operator": "logical-flip",
+      "before": "\t\tconst names = win.saved().filter(({ process }) => process !== null && win.alive(process.pid)).map(({ spec }) => spec.name);",
+      "after": "\t\tconst names = win.saved().filter(({ process }) => process !== null || win.alive(process.pid)).map(({ spec }) => spec.name);",
+      "killedBy": "status-tells-services-that-run-without-their-supervisor-from-stopped-ones: The program that keeps zigmini running is off. These still run without it: bridge, gateway. `zigmini doctor --fix` starts it again and interrupts nothing.",
+      "verdict": "killed",
+      "ms": 159
+    },
+    {
+      "id": "src/supervisor/commands.ts#negation-removal#0#if (saved !== undefined && sameService(saved.spec, spec, config) && !(plan.moves && label === \"gateway\")) {",
+      "file": "src/supervisor/commands.ts",
+      "line": 213,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (saved !== undefined && sameService(saved.spec, spec, config) && !(plan.moves && label === \"gateway\")) {",
+      "after": "\t\t\tif (saved !== undefined && sameService(saved.spec, spec, config) && (plan.moves && label === \"gateway\")) {",
+      "killedBy": "start-brings-the-supervisor-up-and-leaves-running-services-alone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 183
+    },
+    {
+      "id": "src/supervisor/commands.ts#equality-flip#0#const saved = win.saved().find((record) => record.spec.name === label);#copy2",
+      "file": "src/supervisor/commands.ts",
+      "line": 281,
+      "operator": "equality-flip",
+      "before": "\t\tconst saved = win.saved().find((record) => record.spec.name === label);",
+      "after": "\t\tconst saved = win.saved().find((record) => record.spec.name !== label);",
+      "killedBy": "restart-asks-for-the-named-services-and-needs-a-running-supervisor: false == true",
+      "verdict": "killed",
+      "ms": 156
+    },
+    {
+      "id": "src/supervisor/commands.ts#logical-flip#2#if (saved !== undefined && sameService(saved.spec, spec, config) && !(plan.moves && label === \"gateway\")) {",
+      "file": "src/supervisor/commands.ts",
+      "line": 213,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (saved !== undefined && sameService(saved.spec, spec, config) && !(plan.moves && label === \"gateway\")) {",
+      "after": "\t\t\tif (saved !== undefined && sameService(saved.spec, spec, config) && !(plan.moves || label === \"gateway\")) {",
+      "killedBy": "start-brings-the-supervisor-up-and-leaves-running-services-alone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 157
+    },
+    {
+      "id": "src/supervisor/commands.ts#equality-flip#0#if (!runs(connection.services.find((service) => service.name === label))) {",
+      "file": "src/supervisor/commands.ts",
+      "line": 207,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (!runs(connection.services.find((service) => service.name === label))) {",
+      "after": "\t\t\tif (!runs(connection.services.find((service) => service.name !== label))) {",
+      "killedBy": "start-starts-a-stopped-service-and-reports-a-supervisor-that-never-answers: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 156
+    },
+    {
+      "id": "src/supervisor/account.ts#statement-deletion#0#if (built.code !== 0) throw new AccountError(say(STARTER_FAILED, { detail: (built.stderr || built.stdout).trim().split(\"\\n\").at(-1) ?? String(built.code) }));",
+      "file": "src/supervisor/account.ts",
+      "line": 138,
+      "operator": "statement-deletion",
+      "before": "\t\tif (built.code !== 0) throw new AccountError(say(STARTER_FAILED, { detail: (built.stderr || built.stdout).trim().split(\"\\n\").at(-1) ?? String(built.code) }));",
+      "after": "",
+      "killedBy": "the-sign-in-program-is-built-once-and-again-only-for-another-settings-shape: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 152
+    },
+    {
+      "id": "src/supervisor/commands.ts#equality-flip#0#if (saved !== undefined && sameService(saved.spec, spec, config) && !(plan.moves && label === \"gateway\")) {",
+      "file": "src/supervisor/commands.ts",
+      "line": 213,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (saved !== undefined && sameService(saved.spec, spec, config) && !(plan.moves && label === \"gateway\")) {",
+      "after": "\t\t\tif (saved === undefined && sameService(saved.spec, spec, config) && !(plan.moves && label === \"gateway\")) {",
+      "killedBy": "start-brings-the-supervisor-up-and-leaves-running-services-alone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 157
+    },
+    {
+      "id": "src/supervisor/commands.ts#equality-flip#0#const names = win.saved().filter(({ process }) => process !== null && win.alive(process.pid)).map(({ spec }) => spec.name);",
+      "file": "src/supervisor/commands.ts",
+      "line": 391,
+      "operator": "equality-flip",
+      "before": "\t\tconst names = win.saved().filter(({ process }) => process !== null && win.alive(process.pid)).map(({ spec }) => spec.name);",
+      "after": "\t\tconst names = win.saved().filter(({ process }) => process === null && win.alive(process.pid)).map(({ spec }) => spec.name);",
+      "killedBy": "status-tells-services-that-run-without-their-supervisor-from-stopped-ones: gateway: not running (last exit code -)",
+      "verdict": "killed",
+      "ms": 157
+    },
+    {
+      "id": "src/supervisor/account.ts#statement-deletion#0#return failed;",
+      "file": "src/supervisor/account.ts",
+      "line": 210,
+      "operator": "statement-deletion",
+      "before": "\treturn failed;",
+      "after": "",
+      "killedBy": "the-removal-tries-every-step-and-reports-the-ones-that-failed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 155
+    },
+    {
+      "id": "src/supervisor/commands.ts#equality-flip#0#if (connection !== null) return runs(connection.services.find((service) => service.name === name)) ? \"running\" : \"stopped\";",
+      "file": "src/supervisor/commands.ts",
+      "line": 433,
+      "operator": "equality-flip",
+      "before": "\tif (connection !== null) return runs(connection.services.find((service) => service.name === name)) ? \"running\" : \"stopped\";",
+      "after": "\tif (connection === null) return runs(connection.services.find((service) => service.name === name)) ? \"running\" : \"stopped\";",
+      "killedBy": "bug-835-the-supervisor-or-the-saved-services-tell-whether-the-update-helper-runs: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 160
+    },
+    {
+      "id": "src/supervisor/commands.ts#equality-flip#0#if (left !== null && win.alive(left.pid)) return \"running\";",
+      "file": "src/supervisor/commands.ts",
+      "line": 435,
+      "operator": "equality-flip",
+      "before": "\tif (left !== null && win.alive(left.pid)) return \"running\";",
+      "after": "\tif (left === null && win.alive(left.pid)) return \"running\";",
+      "killedBy": "bug-835-the-supervisor-or-the-saved-services-tell-whether-the-update-helper-runs: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 158
+    },
+    {
+      "id": "src/supervisor/commands.ts#logical-flip#0#if (left !== null && win.alive(left.pid)) return \"running\";",
+      "file": "src/supervisor/commands.ts",
+      "line": 435,
+      "operator": "logical-flip",
+      "before": "\tif (left !== null && win.alive(left.pid)) return \"running\";",
+      "after": "\tif (left !== null || win.alive(left.pid)) return \"running\";",
+      "killedBy": "bug-835-the-supervisor-or-the-saved-services-tell-whether-the-update-helper-runs: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 159
+    },
+    {
+      "id": "src/supervisor/commands.ts#negation-removal#0#if (!await removeFirewallRule(win.firewall)) deps.err(text(\"firewallLeft\", { rule: FIREWALL_RULE }));",
+      "file": "src/supervisor/commands.ts",
+      "line": 261,
+      "operator": "negation-removal",
+      "before": "\t\tif (!await removeFirewallRule(win.firewall)) deps.err(text(\"firewallLeft\", { rule: FIREWALL_RULE }));",
+      "after": "\t\tif (await removeFirewallRule(win.firewall)) deps.err(text(\"firewallLeft\", { rule: FIREWALL_RULE }));",
+      "killedBy": "uninstall-asks-an-administrator-only-for-a-firewall-rule-that-is-there-and-a-refusal-is-no-failure: The firewall rule was not removed. To remove it later, run this in PowerShell as administrator: netsh advfirewall firewall delete rule name=zigmini-phone",
+      "verdict": "killed",
+      "ms": 155
+    }
+  ],
+  "survivors": [],
+  "excluded": {}
+}

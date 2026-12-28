@@ -84,13 +84,13 @@ const badRequest = (code: string) => (error: unknown) => (error as { code?: stri
 const ids = (value: unknown) => (value as { id: string }[]).map((item) => item.id);
 
 export const GUARDS: readonly Guard<Modules>[] = [
-	{ name: "the-main-goal-switch-defaults-on-stores-off-and-names-both-goal-tools", run: async (m) => {
+	{ name: "the-main-goal-switch-defaults-on-stores-off-and-names-the-tool-that-sets-a-goal", run: async (m) => {
 		const dir = mkdtempSync(join(tmpdir(), "zgw-main-goal-guard-"));
 		const file = join(dir, "main-goal");
 		const req = (method: string, body?: unknown) => new Request("http://127.0.0.1/api/settings/main-goal", { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
 		const seen: boolean[] = [];
 		try {
-			deepStrictEqual([...m.goal.MAIN_GOAL_TOOLS].sort(), ["create_goal", "update_goal"]);
+			deepStrictEqual(m.goal.MAIN_GOAL_TOOLS, ["create_goal"]);
 			strictEqual(m.goal.mainGoalAllowed(file), true, "missing file: on");
 			deepStrictEqual(await (await m.goal.handleMainGoalSetting(req("GET"), false, file, () => {}))!.json(), { enabled: true });
 			const off = await m.goal.handleMainGoalSetting(req("PUT", { enabled: false }), true, file, (v) => seen.push(v));
@@ -161,8 +161,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const works = t.works(6);
 		const listing = await t.call("list", {});
 		deepStrictEqual(ids(listing.works).sort(), works.filter((_, i) => i % 2 === 1).sort(), "default lists unfinished works only");
-		// Improvement 349: a row also names the work's current model (null without a record).
-		deepStrictEqual(Object.keys((listing.works as object[])[0]!).sort(), ["id", "latest_command_seq", "model", "status", "status_reason", "title", "updated_at"]);
+		// Improvement 349: a row also names the work's current model (null without a record). Work 0f5a41be: and what the watcher sees.
+		deepStrictEqual(Object.keys((listing.works as object[])[0]!).sort(), ["id", "latest_command_seq", "model", "status", "status_reason", "title", "updated_at", "watch"]);
 		strictEqual((await t.call("list", { filter: "unreported" })).unreported_remaining, 0, "nothing remains under the page size");
 		const seq = t.store["listWorkCommands"](works[1]!)[0]!.seq;
 		for (let i = 0; i < 23; i++) t.store.recordWorkUpdate(works[1]!, { sourceKey: `p${i}`, kind: "progress", commandSeq: seq, summary: `p${i}`, details: {} });
