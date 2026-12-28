@@ -1,0 +1,231 @@
+{
+  "target": "usage-leak fix: zgw_work_list and zgw_work_get bounds",
+  "seed": 1409744020,
+  "count": 20,
+  "candidates": 64,
+  "excluded": {},
+  "ms": 5362,
+  "results": [
+    {
+      "id": "src/work.ts#boolean-flip#0#const page = this.store.workUpdatePage(work.id, p.before === undefined || p.before === null ? null : String(p.before), limit, p.include_observations === true);",
+      "file": "src/work.ts",
+      "line": 884,
+      "operator": "boolean-flip",
+      "before": "\t\t\tconst page = this.store.workUpdatePage(work.id, p.before === undefined || p.before === null ? null : String(p.before), limit, p.include_observations === true);",
+      "after": "\t\t\tconst page = this.store.workUpdatePage(work.id, p.before === undefined || p.before === null ? null : String(p.before), limit, p.include_observations === false);",
+      "killedBy": "get-pages-latest-reports-and-hides-observations: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 368
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#if (filter !== \"all\" && filter !== \"active\" && filter !== \"unreported\") throw new RoutingError(\"invalid_filter\", 400);",
+      "file": "src/work.ts",
+      "line": 817,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (filter !== \"all\" && filter !== \"active\" && filter !== \"unreported\") throw new RoutingError(\"invalid_filter\", 400);",
+      "after": "\t\t\tif (filter === \"all\" && filter !== \"active\" && filter !== \"unreported\") throw new RoutingError(\"invalid_filter\", 400);",
+      "killedBy": "list-default-is-active-short-rows-and-unreported-is-narrow: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 188
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#const candidates = since === undefined ? [] : this.store.replacementCandidates(scope, since, DECISION_PAGE);",
+      "file": "src/work.ts",
+      "line": 603,
+      "operator": "equality-flip",
+      "before": "\t\tconst candidates = since === undefined ? [] : this.store.replacementCandidates(scope, since, DECISION_PAGE);",
+      "after": "\t\tconst candidates = since !== undefined ? [] : this.store.replacementCandidates(scope, since, DECISION_PAGE);",
+      "killedBy": "a-request-permission-wait-keeps-the-newer-delivered-permission: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 159
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#if (live.children === null && live.lifecycle === null) return open(\"children_unknown\");",
+      "file": "src/work-watch.ts",
+      "line": 951,
+      "operator": "statement-deletion",
+      "before": "\t\tif (live.children === null && live.lifecycle === null) return open(\"children_unknown\");",
+      "after": "",
+      "killedBy": "a-cancel-closes-only-with-a-known-zero-child-count: unknown children never close",
+      "verdict": "killed",
+      "ms": 155
+    },
+    {
+      "id": "src/work.ts#page-unbounded#0#unreported: unreported.slice(0, UNREPORTED_PAGE), unreported_remaining: Math.max(0, unreported.length - UNREPORTED_PAGE),",
+      "file": "src/work.ts",
+      "line": 828,
+      "operator": "page-unbounded",
+      "before": "\t\t\t\tunreported: unreported.slice(0, UNREPORTED_PAGE), unreported_remaining: Math.max(0, unreported.length - UNREPORTED_PAGE),",
+      "after": "\t\t\t\tunreported: unreported, unreported_remaining: Math.max(0, unreported.length - UNREPORTED_PAGE),",
+      "killedBy": "list-default-is-active-short-rows-and-unreported-is-narrow: the oldest 20 unreported updates",
+      "verdict": "killed",
+      "ms": 191
+    },
+    {
+      "id": "src/work.ts#number-shift#0#unreported: unreported.slice(0, UNREPORTED_PAGE), unreported_remaining: Math.max(0, unreported.length - UNREPORTED_PAGE),",
+      "file": "src/work.ts",
+      "line": 828,
+      "operator": "number-shift",
+      "before": "\t\t\t\tunreported: unreported.slice(0, UNREPORTED_PAGE), unreported_remaining: Math.max(0, unreported.length - UNREPORTED_PAGE),",
+      "after": "\t\t\t\tunreported: unreported.slice(1, UNREPORTED_PAGE), unreported_remaining: Math.max(0, unreported.length - UNREPORTED_PAGE),",
+      "killedBy": "list-default-is-active-short-rows-and-unreported-is-narrow: the oldest 20 unreported updates",
+      "verdict": "killed",
+      "ms": 189
+    },
+    {
+      "id": "src/work.ts#equality-flip#1#const page = this.store.workUpdatePage(work.id, p.before === undefined || p.before === null ? null : String(p.before), limit, p.include_observations === true);",
+      "file": "src/work.ts",
+      "line": 884,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst page = this.store.workUpdatePage(work.id, p.before === undefined || p.before === null ? null : String(p.before), limit, p.include_observations === true);",
+      "after": "\t\t\tconst page = this.store.workUpdatePage(work.id, p.before === undefined || p.before !== null ? null : String(p.before), limit, p.include_observations === true);",
+      "killedBy": "get-pages-latest-reports-and-hides-observations: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 264
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#const page = this.store.workPage(owner.conv, p.cursor === undefined || p.cursor === null ? null : String(p.cursor), pageLimit(p.limit, LIST_PAGE, LIST_PAGE_MAX));",
+      "file": "src/work.ts",
+      "line": 819,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tconst page = this.store.workPage(owner.conv, p.cursor === undefined || p.cursor === null ? null : String(p.cursor), pageLimit(p.limit, LIST_PAGE, LIST_PAGE_MAX));",
+      "after": "\t\t\t\tconst page = this.store.workPage(owner.conv, p.cursor === undefined && p.cursor === null ? null : String(p.cursor), pageLimit(p.limit, LIST_PAGE, LIST_PAGE_MAX));",
+      "killedBy": "list-all-pages-newest-first-with-cursor-and-limits: invalid_cursor",
+      "verdict": "killed",
+      "ms": 223
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#...(filter === \"active\" ? { works: this.store.openWorks(owner.conv).map((w) => this.listRow(w)) } : {}),",
+      "file": "src/work.ts",
+      "line": 827,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t...(filter === \"active\" ? { works: this.store.openWorks(owner.conv).map((w) => this.listRow(w)) } : {}),",
+      "after": "\t\t\t\t...(filter !== \"active\" ? { works: this.store.openWorks(owner.conv).map((w) => this.listRow(w)) } : {}),",
+      "killedBy": "list-default-is-active-short-rows-and-unreported-is-narrow: undefined is not an object (evaluating 'value.map')",
+      "verdict": "killed",
+      "ms": 185
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#return mode === \"recheck\" || mode === \"request_permission\";",
+      "file": "src/work.ts",
+      "line": 600,
+      "operator": "logical-flip",
+      "before": "\t\t\treturn mode === \"recheck\" || mode === \"request_permission\";",
+      "after": "\t\t\treturn mode === \"recheck\" && mode === \"request_permission\";",
+      "killedBy": "a-request-permission-wait-keeps-the-newer-delivered-permission: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 155
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#return typeof value === \"number\" && Number.isInteger(value) && value > 0 ? Math.min(value, max) : fallback;",
+      "file": "src/work.ts",
+      "line": 398,
+      "operator": "statement-deletion",
+      "before": "\treturn typeof value === \"number\" && Number.isInteger(value) && value > 0 ? Math.min(value, max) : fallback;",
+      "after": "",
+      "killedBy": "list-all-pages-newest-first-with-cursor-and-limits: datatype mismatch",
+      "verdict": "killed",
+      "ms": 234
+    },
+    {
+      "id": "src/main-goal-setting.ts#statement-deletion#0#if (typeof body?.enabled !== \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 400 });",
+      "file": "src/main-goal-setting.ts",
+      "line": 22,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof body?.enabled !== \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 400 });",
+      "after": "",
+      "killedBy": "the-main-goal-switch-defaults-on-stores-off-and-names-the-tool-that-sets-a-goal: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 137
+    },
+    {
+      "id": "src/work.ts#equality-flip#2#const page = this.store.workUpdatePage(work.id, p.before === undefined || p.before === null ? null : String(p.before), limit, p.include_observations === true);",
+      "file": "src/work.ts",
+      "line": 884,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst page = this.store.workUpdatePage(work.id, p.before === undefined || p.before === null ? null : String(p.before), limit, p.include_observations === true);",
+      "after": "\t\t\tconst page = this.store.workUpdatePage(work.id, p.before === undefined || p.before === null ? null : String(p.before), limit, p.include_observations !== true);",
+      "killedBy": "get-pages-latest-reports-and-hides-observations: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 260
+    },
+    {
+      "id": "src/work.ts#number-shift#0#return { decisions: [...open.slice(0, DECISION_PAGE), ...candidates],",
+      "file": "src/work.ts",
+      "line": 604,
+      "operator": "number-shift",
+      "before": "\t\treturn { decisions: [...open.slice(0, DECISION_PAGE), ...candidates],",
+      "after": "\t\treturn { decisions: [...open.slice(1, DECISION_PAGE), ...candidates],",
+      "killedBy": "a-request-permission-wait-keeps-the-newer-delivered-permission: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 158
+    },
+    {
+      "id": "src/main-goal-setting.ts#statement-deletion#0#if (req.method !== \"PUT\") return null;",
+      "file": "src/main-goal-setting.ts",
+      "line": 19,
+      "operator": "statement-deletion",
+      "before": "\tif (req.method !== \"PUT\") return null;",
+      "after": "",
+      "killedBy": "the-main-goal-switch-defaults-on-stores-off-and-names-the-tool-that-sets-a-goal: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 136
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#if (!page) throw new RoutingError(\"invalid_cursor\", 400);#copy2",
+      "file": "src/work.ts",
+      "line": 885,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!page) throw new RoutingError(\"invalid_cursor\", 400);",
+      "after": "\t\t\tif (page) throw new RoutingError(\"invalid_cursor\", 400);",
+      "killedBy": "get-pages-latest-reports-and-hides-observations: invalid_cursor",
+      "verdict": "killed",
+      "ms": 267
+    },
+    {
+      "id": "src/work.ts#number-shift#0#return typeof value === \"number\" && Number.isInteger(value) && value > 0 ? Math.min(value, max) : fallback;",
+      "file": "src/work.ts",
+      "line": 398,
+      "operator": "number-shift",
+      "before": "\treturn typeof value === \"number\" && Number.isInteger(value) && value > 0 ? Math.min(value, max) : fallback;",
+      "after": "\treturn typeof value === \"number\" && Number.isInteger(value) && value > 1 ? Math.min(value, max) : fallback;",
+      "killedBy": "list-all-pages-newest-first-with-cursor-and-limits: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 233
+    },
+    {
+      "id": "src/main-goal-setting.ts#statement-deletion#0#return Response.json({ enabled: body.enabled });",
+      "file": "src/main-goal-setting.ts",
+      "line": 25,
+      "operator": "statement-deletion",
+      "before": "\treturn Response.json({ enabled: body.enabled });",
+      "after": "",
+      "killedBy": "the-main-goal-switch-defaults-on-stores-off-and-names-the-tool-that-sets-a-goal: undefined is not an object (evaluating 'off.status')",
+      "verdict": "killed",
+      "ms": 136
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#return mode === \"recheck\" || mode === \"request_permission\";",
+      "file": "src/work.ts",
+      "line": 600,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn mode === \"recheck\" || mode === \"request_permission\";",
+      "after": "",
+      "killedBy": "a-request-permission-wait-keeps-the-newer-delivered-permission: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 158
+    },
+    {
+      "id": "src/work.ts#number-shift#0#updates: page.updates, updates_total: page.total, next_before: page.more ? page.updates[0]!.id : null,",
+      "file": "src/work.ts",
+      "line": 888,
+      "operator": "number-shift",
+      "before": "\t\t\t\tupdates: page.updates, updates_total: page.total, next_before: page.more ? page.updates[0]!.id : null,",
+      "after": "\t\t\t\tupdates: page.updates, updates_total: page.total, next_before: page.more ? page.updates[1]!.id : null,",
+      "killedBy": "get-pages-latest-reports-and-hides-observations: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 263
+    }
+  ],
+  "survivors": []
+}

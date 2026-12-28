@@ -1,0 +1,116 @@
+{
+ "browser": "Chrome/159.0.8154.113",
+ "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Version 27.0 (Build 26A428))",
+ "startedAt": "2026-12-28T11:52:07.094Z",
+ "plan": "plan.json",
+ "rows": [
+  {
+   "name": "startup",
+   "round": 0,
+   "framesPerSecond": 24,
+   "millionInstructionsPerSecond": 208.4,
+   "cpuPercent": 15.5,
+   "gpuBusyPercent": 3.1,
+   "paintsPerSecond": 0,
+   "rasterPerSecond": 0,
+   "runningAnimations": 18,
+   "macBusyPercent": 14
+  },
+  {
+   "name": "before",
+   "round": 0,
+   "framesPerSecond": 24.3,
+   "millionInstructionsPerSecond": 203.6,
+   "cpuPercent": 19.9,
+   "gpuBusyPercent": 4.48,
+   "paintsPerSecond": 0.7,
+   "rasterPerSecond": 0,
+   "runningAnimations": 18,
+   "macBusyPercent": 11
+  },
+  {
+   "name": "after",
+   "round": 0,
+   "framesPerSecond": 24.3,
+   "millionInstructionsPerSecond": 201.3,
+   "cpuPercent": 18.8,
+   "gpuBusyPercent": 4.05,
+   "paintsPerSecond": 0.7,
+   "rasterPerSecond": 0,
+   "runningAnimations": 18,
+   "macBusyPercent": 14
+  },
+  {
+   "name": "after",
+   "round": 1,
+   "framesPerSecond": 24.3,
+   "millionInstructionsPerSecond": 201.4,
+   "cpuPercent": 18.6,
+   "gpuBusyPercent": 4.11,
+   "paintsPerSecond": 0,
+   "rasterPerSecond": 0,
+   "runningAnimations": 18,
+   "macBusyPercent": 11
+  },
+  {
+   "name": "before",
+   "round": 1,
+   "framesPerSecond": 24.3,
+   "millionInstructionsPerSecond": 203.5,
+   "cpuPercent": 19.3,
+   "gpuBusyPercent": 4.16,
+   "paintsPerSecond": 0.7,
+   "rasterPerSecond": 0,
+   "runningAnimations": 18,
+   "macBusyPercent": 13
+  },
+  {
+   "name": "before",
+   "round": 2,
+   "framesPerSecond": 24.3,
+   "millionInstructionsPerSecond": 201.3,
+   "cpuPercent": 14.4,
+   "gpuBusyPercent": 3.12,
+   "paintsPerSecond": 0.7,
+   "rasterPerSecond": 0,
+   "runningAnimations": 18,
+   "macBusyPercent": 26
+  },
+  {
+   "name": "after",
+   "round": 2,
+   "framesPerSecond": 24.3,
+   "millionInstructionsPerSecond": 202.9,
+   "cpuPercent": 19.2,
+   "gpuBusyPercent": 4.04,
+   "paintsPerSecond": 0.7,
+   "rasterPerSecond": 0,
+   "runningAnimations": 18,
+   "macBusyPercent": 19
+  },
+  {
+   "name": "after",
+   "round": 3,
+   "framesPerSecond": 24.3,
+   "millionInstructionsPerSecond": 210,
+   "cpuPercent": 16.7,
+   "gpuBusyPercent": 3.47,
+   "paintsPerSecond": 0.7,
+   "rasterPerSecond": 0,
+   "runningAnimations": 18,
+   "macBusyPercent": 22
+  },
+  {
+   "name": "before",
+   "round": 3,
+   "framesPerSecond": 24,
+   "millionInstructionsPerSecond": 201.8,
+   "cpuPercent": 19.8,
+   "gpuBusyPercent": 4.19,
+   "paintsPerSecond": 0.7,
+   "rasterPerSecond": 0,
+   "runningAnimations": 18,
+   "macBusyPercent": 19
+  }
+ ]
+}

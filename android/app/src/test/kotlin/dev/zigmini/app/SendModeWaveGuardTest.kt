@@ -18,6 +18,7 @@ import dev.zigmini.app.ui.waveLift
 import dev.zigmini.app.ui.waveRateOf
 import dev.zigmini.app.ui.waveSleepMs
 import dev.zigmini.app.ui.waveSlide
+import dev.zigmini.app.ui.waveStarts
 import dev.zigmini.app.ui.wavesRun
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -25,6 +26,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
+import kotlin.random.Random
 
 /** Work 270511de, the moving glass of the send mode pills: the shipped rules of its clock, its layers and its glass, or a code mutant of them. */
 internal class WaveRules(
@@ -36,6 +38,7 @@ internal class WaveRules(
     val turn: (Long) -> Float,
     val slide: (WaveLayer, Long) -> Float,
     val lift: (WaveLayer, Long) -> Float,
+    val starts: (Random) -> Pair<Long, Long>,
 )
 
 /** The frame pacing that the pills share with the work status hub (`ParticleHub.kt`). */
@@ -228,6 +231,41 @@ internal fun guardLift(rules: WaveRules) {
     }
 }
 
+/** A random source that answers each draw of a number below a limit with the next of these picks. */
+private class Picks(private vararg val picks: (Int) -> Int) : Random() {
+    private var at = 0
+    override fun nextBits(bitCount: Int): Int = error("the starts draw numbers below a limit")
+    override fun nextInt(until: Int): Int = picks[at++ % picks.size](until)
+}
+
+/**
+ * Mutation guard 11 (work cabd5bf9), the rule of the web's pills too (web/sendwaves.js): at an opening the first pill's
+ * water starts anywhere in a minute, and the second pill's so much further that every slide and every ride of every layer
+ * is at least a quarter of its round apart. Both starts are whole steps of the approved 24 a second.
+ */
+internal fun guardStarts(rules: WaveRules) {
+    val step = frameStepNs(WAVE_RATE)
+    val picks = listOf<(Int) -> Int>({ 0 }, { it / 3 }, { it - 1 })
+    fun opened(first: (Int) -> Int, second: (Int) -> Int): Pair<Long, Long> {
+        val (ultra, swarm) = rules.starts(Picks(first, second))
+        assertEquals("$ultra ns is a whole number of steps", 0L, ultra % step)
+        assertEquals("$swarm ns is a whole number of steps", 0L, swarm % step)
+        return ultra / step to swarm / step
+    }
+    // The smallest distance between two pills that are so many steps apart, as a share of the round it is found in.
+    fun nearest(lead: Long): Float =
+        WAVE_LAYERS.flatMap { listOf(it.slideMs, it.liftMs) }.minOf { round -> apart((lead * step / MS).toFloat(), 0f, round.toFloat()) / round }
+    // A quarter, less the part of a millisecond by which the app's rounds are rounded.
+    val quarter = 0.249f
+    val leads = picks.flatMap { first -> picks.map { second -> opened(first, second).let { (ultra, swarm) -> swarm - ultra } } }
+    for (lead in leads) assertTrue("$lead steps apart", nearest(lead) > quarter)
+    // All the room is used: one step less or one step more would bring two motions nearer than that.
+    assertTrue("from ${leads.min()} steps", nearest(leads.min() - 1L) < quarter)
+    assertTrue("to ${leads.max()} steps", nearest(leads.max() + 1L) < quarter)
+    assertEquals(0L, opened({ 0 }, { 0 }).first)
+    assertEquals(60L * WAVE_RATE - 1L, opened({ it - 1 }, { 0 }).first)
+}
+
 /** Mutation guard 9: the lens is for Android 13 (33) and newer; every older version gets the clear glass. */
 internal fun guardGlass(glass: (Int) -> SendGlass?) {
     for (sdk in listOf(26, 28, 31, 32)) assertEquals("Android SDK $sdk", SendGlass.Clear, glass(sdk))
@@ -243,12 +281,13 @@ internal fun waveGuards(rules: WaveRules) {
     guardRing(rules)
     guardSlide(rules)
     guardLift(rules)
+    guardStarts(rules)
 }
 
-internal val shippedWaves = WaveRules(::wavesRun, ::waveRateOf, ::waveGridNs, ::waveSleepMs, ::waveAdvanceNs, ::ringTurn, ::waveSlide, ::waveLift)
+internal val shippedWaves = WaveRules(::wavesRun, ::waveRateOf, ::waveGridNs, ::waveSleepMs, ::waveAdvanceNs, ::ringTurn, ::waveSlide, ::waveLift, ::waveStarts)
 internal val shippedFrames = FrameRules(::frameStepNs, ::frameDue)
 
-private val WAVE_TARGETS = setOf("wavesRun", "waveRateOf", "waveGridNs", "waveSleepMs", "waveAdvanceNs", "ringTurn", "waveSlide", "waveLift", "cycle")
+private val WAVE_TARGETS = setOf("wavesRun", "waveRateOf", "waveGridNs", "waveSleepMs", "waveAdvanceNs", "ringTurn", "waveSlide", "waveLift", "cycle", "waveStarts")
 private const val LINES_MEET = "the lines of waveLift meet at 0.25 and at 0.75: there both sides give exactly -1 and exactly 1, because 0.25, 0.5 and 0.75 are exact floats, so it does not matter which side takes the point itself"
 private const val NAN_ONLY = "FCMPL and FCMPG differ only when an operand is NaN; the scale, the cycle and the layer values are finite numbers"
 
@@ -269,6 +308,7 @@ internal object WaveMutator : CodeMutator(
             { nanos -> call("ringTurn", nanos) as Float },
             { layer, nanos -> call("waveSlide", layer, nanos) as Float },
             { layer, nanos -> call("waveLift", layer, nanos) as Float },
+            { random -> (call("waveStarts", random) as Pair<*, *>).let { (ultra, swarm) -> ultra as Long to swarm as Long } },
         )
     }
 }
@@ -379,6 +419,22 @@ class SendModeWaveGuardTest {
     @Test fun everyLayerSlidesByExactlyOnePeriodWithoutAJump() = guardSlide(shippedWaves)
 
     @Test fun everyLayerRidesUpAndDownWithoutAJump() = guardLift(shippedWaves)
+
+    @Test fun theTwoPillsOpenAtDifferentPlacesOfTheirWater() = guardStarts(shippedWaves)
+
+    @Test
+    fun anOpeningPutsTheWaterAtItsStartAndLeavesTheRingAlone() {
+        val clock = WaveClock()
+        clock.nanos = 3 * SECOND
+        clock.startWater(50 * SECOND)
+        assertEquals(50 * SECOND, clock.waterNanos)
+        clock.nanos += 41 * MS
+        assertEquals("the water moves on by the same time as the ring", 50 * SECOND + 41 * MS, clock.waterNanos)
+        assertEquals(3 * SECOND + 41 * MS, clock.nanos)
+        // The next opening counts from its own start, however long the clock ran before it.
+        clock.startWater(0L)
+        assertEquals(0L, clock.waterNanos)
+    }
 
     @Test fun theLensIsForAndroid13AndNewer() = guardGlass(::sendGlassOf)
 

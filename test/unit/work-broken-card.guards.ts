@@ -278,7 +278,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 export const MUTATION_REGIONS = [
 	{ file: "src/work-status.ts", anchor: "if (work?.state === \"broken\") throw new WorkSlotError", lines: 2 },
 	{ file: "src/work-status.ts", anchor: "if (!FINISHED.has(work.state) && !placed.has(work.id)", lines: 1 },
-	{ file: "src/work-watch.ts", anchor: "if (verdict.state === \"broken\") {", lines: 6 },
+	{ file: "src/work-watch.ts", anchor: "if (acted.state === \"broken\") {", lines: 6 },
 	{ file: "src/work-watch.ts", anchor: "private brokenCard(work: WorkItem, verdict: Verdict): boolean {" },
 	{ file: "src/work-watch.ts", anchor: "private recovered(work: WorkItem): boolean {" },
 	{ file: "src/work-watch.ts", anchor: "private alive(work: WorkItem, since: number): boolean {" },

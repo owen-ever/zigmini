@@ -88,6 +88,7 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.random.Random
 
 // Ultra send and Swarm send (improvement 696), after the approved web mockup (glass look; the pills come out while a draft
 // is typed): two pills over the bottom end of the message area, right above the composer block, and the tag a sent message
@@ -287,6 +288,8 @@ internal fun SendModePills(modes: List<SendMode>, send: (SendMode) -> Unit, modi
     var help by remember { mutableStateOf<SendMode?>(null) }
     LaunchedEffect(modes.isEmpty()) { if (modes.isEmpty()) help = null }
     val toggleHelp = { mode: SendMode -> help = if (help == mode) null else mode }
+    // Each opening starts the water of the two pills at two new places. A pill takes its start when it comes, so closing moves nothing.
+    val (ultraStart, swarmStart) = remember(modes.isEmpty()) { waveStarts(Random) }
     Column(
         modifier.padding(start = 12.dp, end = END_DP.dp, bottom = ROW_GAP_DP.dp).testTag("send-modes"),
         horizontalAlignment = Alignment.End,
@@ -294,11 +297,11 @@ internal fun SendModePills(modes: List<SendMode>, send: (SendMode) -> Unit, modi
     ) {
         // Measured after the pills, so a short message area cuts the bubble and never the pills.
         help?.takeIf { it in modes }?.let { SendModeHelp(it, Modifier.weight(1f, fill = false)) { help = null } }
-        SendModePill(SendMode.Ultra, SendMode.Ultra in modes, RISE_ULTRA_DP, WAIT_ULTRA_MS, backdrop, { toggleHelp(SendMode.Ultra) }) {
+        SendModePill(SendMode.Ultra, SendMode.Ultra in modes, RISE_ULTRA_DP, WAIT_ULTRA_MS, ultraStart, backdrop, { toggleHelp(SendMode.Ultra) }) {
             help = null
             send(SendMode.Ultra)
         }
-        SendModePill(SendMode.Swarm, SendMode.Swarm in modes, RISE_SWARM_DP, 0, backdrop, { toggleHelp(SendMode.Swarm) }) {
+        SendModePill(SendMode.Swarm, SendMode.Swarm in modes, RISE_SWARM_DP, 0, swarmStart, backdrop, { toggleHelp(SendMode.Swarm) }) {
             help = null
             send(SendMode.Swarm)
         }
@@ -308,16 +311,18 @@ internal fun SendModePills(modes: List<SendMode>, send: (SendMode) -> Unit, modi
 /**
  * One pill. It rises [riseDp] from behind the send button after [waitMs], grows from a round drop and widens to its name;
  * with the system's animations off the animation ends on its first frame, so the pill only appears, and the water and
- * the ring stand still (all follow the animator duration scale, like the work status drawing). A press lifts the water
- * and lets its fourth layer in.
+ * the ring stand still (all follow the animator duration scale, like the work status drawing). Its water starts at
+ * [waterStart] each time it comes. A press lifts the water and lets its fourth layer in.
  */
 @SuppressLint("NewApi") // SendModeLens is reached only with a backdrop, and a backdrop exists only where sendGlassOf says Lens.
 @Composable
-private fun SendModePill(mode: SendMode, offered: Boolean, riseDp: Int, waitMs: Int, backdrop: SendModeBackdrop?, onHelp: () -> Unit, onSend: () -> Unit) {
+private fun SendModePill(mode: SendMode, offered: Boolean, riseDp: Int, waitMs: Int, waterStart: Long, backdrop: SendModeBackdrop?, onHelp: () -> Unit, onSend: () -> Unit) {
     val shown = remember { Animatable(0f) }
     var present by remember { mutableStateOf(offered) }
+    val clock = rememberWaveClock(present)
     LaunchedEffect(offered) {
         if (offered) {
+            clock.startWater(waterStart)
             present = true
             shown.animateTo(1f, tween(SEND_MODE_OPEN_MS, delayMillis = waitMs, easing = LinearEasing))
         } else {
@@ -325,7 +330,6 @@ private fun SendModePill(mode: SendMode, offered: Boolean, riseDp: Int, waitMs: 
             present = false
         }
     }
-    val clock = rememberWaveClock(present)
     if (!present) return
     val ultra = mode == SendMode.Ultra
     val ink = if (ultra) ZigSend.ultraText else ZigSend.swarmText

@@ -1,0 +1,187 @@
+{
+  "target": "the reader of code (strings, comments, regular expressions, f-string holes) and the internal host rule that uses it (bug 832)",
+  "seed": 454795692,
+  "count": 16,
+  "candidates": 95,
+  "excluded": {},
+  "ms": 2020,
+  "results": [
+    {
+      "id": "src/security/code-pieces.ts#equality-flip#0#} else if (ch === \"'\" || ch === \"\\\"\") {",
+      "file": "src/security/code-pieces.ts",
+      "line": 45,
+      "operator": "equality-flip",
+      "before": "\t\t\t} else if (ch === \"'\" || ch === \"\\\"\") {",
+      "after": "\t\t\t} else if (ch !== \"'\" || ch === \"\\\"\") {",
+      "killedBy": "bug-832-a-property-in-code-is-no-server-name: a.py: x = f\"{{ {a['}']} {b:{w}.2f} {c:'>10} {{\"",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/security/code-pieces.ts#statement-deletion#0#if (parsed > limit) return false;",
+      "file": "src/security/code-pieces.ts",
+      "line": 143,
+      "operator": "statement-deletion",
+      "before": "\t\tif (parsed > limit) return false;",
+      "after": "",
+      "killedBy": "bug-832-past-the-parse-limit-a-name-counts-as-text: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/security/code-pieces.ts#equality-flip#2#if (ch === \"'\" || ch === \"\\\"\" || ch === \"`\") {",
+      "file": "src/security/code-pieces.ts",
+      "line": 90,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (ch === \"'\" || ch === \"\\\"\" || ch === \"`\") {",
+      "after": "\t\t\tif (ch === \"'\" || ch === \"\\\"\" || ch !== \"`\") {",
+      "killedBy": "bug-832-a-property-in-code-is-no-server-name: a.py: import threading",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/security/code-pieces.ts#equality-flip#0#else if (code[i] === \"]\") klass = false;",
+      "file": "src/security/code-pieces.ts",
+      "line": 32,
+      "operator": "equality-flip",
+      "before": "\t\t\telse if (code[i] === \"]\") klass = false;",
+      "after": "\t\t\telse if (code[i] !== \"]\") klass = false;",
+      "killedBy": "bug-397-harmless-eval-cells-pass: const re = /\"/; // core.hooksPath",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/security/code-pieces.ts#boolean-flip#0#let depth = 0, format = false;",
+      "file": "src/security/code-pieces.ts",
+      "line": 39,
+      "operator": "boolean-flip",
+      "before": "\t\tlet depth = 0, format = false;",
+      "after": "\t\tlet depth = 0, format = true;",
+      "killedBy": "bug-832-a-property-in-code-is-no-server-name: Maximum call stack size exceeded.",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/security/code-pieces.ts#equality-flip#0#i = string(i - prefix.length, i + quote.length, quote, /r/i.test(prefix), py ? /[ft]/i.test(prefix) : ch === \"`\");",
+      "file": "src/security/code-pieces.ts",
+      "line": 93,
+      "operator": "equality-flip",
+      "before": "\t\t\t\ti = string(i - prefix.length, i + quote.length, quote, /r/i.test(prefix), py ? /[ft]/i.test(prefix) : ch === \"`\");",
+      "after": "\t\t\t\ti = string(i - prefix.length, i + quote.length, quote, /r/i.test(prefix), py ? /[ft]/i.test(prefix) : ch !== \"`\");",
+      "killedBy": "bug-397-harmless-eval-cells-pass: const s = `${ 'grep -n core.hooksPath f' }`;",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/security/code-pieces.ts#equality-flip#0#if (ch === \"{\") i = braceEnd(i);",
+      "file": "src/security/code-pieces.ts",
+      "line": 43,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (ch === \"{\") i = braceEnd(i);",
+      "after": "\t\t\t\tif (ch !== \"{\") i = braceEnd(i);",
+      "killedBy": "bug-832-a-property-in-code-is-no-server-name: a.py: x = f\"{{ {a['}']} {b:{w}.2f} {c:'>10} {{\"",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/security/code-pieces.ts#logical-flip#0#if (!py && code.startsWith(\"/*\", i)) { const close = code.indexOf(\"*/\", i + 2); i = comment(i, close < 0 ? code.length : close + 2); continue; }",
+      "file": "src/security/code-pieces.ts",
+      "line": 88,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!py && code.startsWith(\"/*\", i)) { const close = code.indexOf(\"*/\", i + 2); i = comment(i, close < 0 ? code.length : close + 2); continue; }",
+      "after": "\t\t\tif (!py || code.startsWith(\"/*\", i)) { const close = code.indexOf(\"*/\", i + 2); i = comment(i, close < 0 ? code.length : close + 2); continue; }",
+      "killedBy": "eval-code-bypass-words: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/security/code-pieces.ts#equality-flip#1#} else if (ch === \"'\" || ch === \"\\\"\") {",
+      "file": "src/security/code-pieces.ts",
+      "line": 45,
+      "operator": "equality-flip",
+      "before": "\t\t\t} else if (ch === \"'\" || ch === \"\\\"\") {",
+      "after": "\t\t\t} else if (ch === \"'\" || ch !== \"\\\"\") {",
+      "killedBy": "bug-832-a-property-in-code-is-no-server-name: a.py: x = f\"{{ {a['}']} {b:{w}.2f} {c:'>10} {{\"",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/security/code-pieces.ts#statement-deletion#0#return point <= 0x10ffff ? String.fromCodePoint(point) : PLACEHOLDER;",
+      "file": "src/security/code-pieces.ts",
+      "line": 14,
+      "operator": "statement-deletion",
+      "before": "\t\treturn point <= 0x10ffff ? String.fromCodePoint(point) : PLACEHOLDER;",
+      "after": "",
+      "killedBy": "bug-397-ways-around-the-guard-in-eval-cells-stay-refused: process.env['\\x47IT_CONFIG_COUNT'] = '0'",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/security/repo-scan.ts#boolean-flip#0#const hits = locatedPrivate(text, set, false, file, body, offset, (start, end) => { judged = true; return inCode(start, end); });",
+      "file": "src/security/repo-scan.ts",
+      "line": 403,
+      "operator": "boolean-flip",
+      "before": "\t\t\tconst hits = locatedPrivate(text, set, false, file, body, offset, (start, end) => { judged = true; return inCode(start, end); });",
+      "after": "\t\t\tconst hits = locatedPrivate(text, set, true, file, body, offset, (start, end) => { judged = true; return inCode(start, end); });",
+      "killedBy": "bug-832-the-other-rules-still-read-the-code-of-a-file: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/security/code-pieces.ts#equality-flip#0#if (ch === \"'\" || ch === \"\\\"\" || ch === \"`\") {",
+      "file": "src/security/code-pieces.ts",
+      "line": 90,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (ch === \"'\" || ch === \"\\\"\" || ch === \"`\") {",
+      "after": "\t\t\tif (ch !== \"'\" || ch === \"\\\"\" || ch === \"`\") {",
+      "killedBy": "bug-832-a-property-in-code-is-no-server-name: a.py: import threading",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/security/code-pieces.ts#negation-removal#0#if (!py && code.startsWith(\"/*\", i)) { const close = code.indexOf(\"*/\", i + 2); i = comment(i, close < 0 ? code.length : close + 2); continue; }",
+      "file": "src/security/code-pieces.ts",
+      "line": 88,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!py && code.startsWith(\"/*\", i)) { const close = code.indexOf(\"*/\", i + 2); i = comment(i, close < 0 ? code.length : close + 2); continue; }",
+      "after": "\t\t\tif (py && code.startsWith(\"/*\", i)) { const close = code.indexOf(\"*/\", i + 2); i = comment(i, close < 0 ? code.length : close + 2); continue; }",
+      "killedBy": "bug-397-harmless-eval-cells-pass: /* core.hooksPath */ const x = 1;",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/security/code-pieces.ts#negation-removal#0#const close = !interpolated ? -1 : py ? ch === \"{\" ? braceEnd(i) : -1 : code.startsWith(\"${\", i) ? lex(i + 2, true) : -1;",
+      "file": "src/security/code-pieces.ts",
+      "line": 70,
+      "operator": "negation-removal",
+      "before": "\t\t\tconst close = !interpolated ? -1 : py ? ch === \"{\" ? braceEnd(i) : -1 : code.startsWith(\"${\", i) ? lex(i + 2, true) : -1;",
+      "after": "\t\t\tconst close = interpolated ? -1 : py ? ch === \"{\" ? braceEnd(i) : -1 : code.startsWith(\"${\", i) ? lex(i + 2, true) : -1;",
+      "killedBy": "bug-832-a-server-name-in-a-text-of-a-code-file-is-found: a.py: x = f\"{a(\"srv.<end>\")}\"",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/security/code-pieces.ts#boolean-flip#0#if (parsed > limit) return false;",
+      "file": "src/security/code-pieces.ts",
+      "line": 143,
+      "operator": "boolean-flip",
+      "before": "\t\tif (parsed > limit) return false;",
+      "after": "\t\tif (parsed > limit) return true;",
+      "killedBy": "bug-832-past-the-parse-limit-a-name-counts-as-text: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/security/code-pieces.ts#boolean-flip#0#else if (ch === \":\" && depth === 1) format = true;",
+      "file": "src/security/code-pieces.ts",
+      "line": 53,
+      "operator": "boolean-flip",
+      "before": "\t\t\telse if (ch === \":\" && depth === 1) format = true;",
+      "after": "\t\t\telse if (ch === \":\" && depth === 1) format = false;",
+      "killedBy": "bug-832-a-property-in-code-is-no-server-name: a.py: x = f\"{{ {a['}']} {b:{w}.2f} {c:'>10} {{\"",
+      "verdict": "killed",
+      "ms": 67
+    }
+  ],
+  "survivors": []
+}

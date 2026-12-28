@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { WORKS_SOURCE } from "../../src/main-waits.ts";
 
 type Entry = {
 	readonly id: string;
@@ -121,9 +122,12 @@ function readGoal(ctx: ContinuityContext): GoalState {
 	}
 }
 
-type TodoState = { readonly todos: TakeoverCarry["todos"] } | { readonly unknown: string };
+export type TodoState = { readonly todos: TakeoverCarry["todos"] } | { readonly unknown: string };
+export type TodoContext = { readonly sessionManager: Pick<ContinuityContext["sessionManager"], "getBranch"> };
+export const TODO_TOOLS: readonly string[] = ["todo", "todowrite"];
 
-async function readTodos(ctx: ContinuityContext): Promise<TodoState> {
+/** The open tasks of the session's latest todo list. */
+export async function readTodos(ctx: TodoContext): Promise<TodoState> {
 	let todo: unknown;
 	let sawTodo = false;
 	for (const entry of await ctx.sessionManager.getBranch()) {
@@ -131,12 +135,16 @@ async function readTodos(ctx: ContinuityContext): Promise<TodoState> {
 			sawTodo = true;
 			todo = entry.data;
 		}
-		if (entry.message?.role === "toolResult" && ["todo", "todowrite"].includes(entry.message.toolName ?? "")) {
+		if (entry.message?.role === "toolResult" && TODO_TOOLS.includes(entry.message.toolName ?? "")) {
 			sawTodo = true;
 			todo = entry.message.details;
 		}
 	}
-	if (!sawTodo) return { todos: [] };
+	return sawTodo ? todoState(todo) : { todos: [] };
+}
+
+/** The open tasks in what the todo tool stores and returns as its details. */
+export function todoState(todo: unknown): TodoState {
 	if (!record(todo) || (todo.schema !== undefined && todo.schema !== "v2") || !Array.isArray(todo.phases)) return { unknown: "todo_state_unknown" };
 	const open: { phase: string; content: string; status: string }[] = [];
 	for (const phase of todo.phases) {
@@ -311,7 +319,8 @@ export default function continuityControl<Context extends ContinuityContext>(
 		if ((wakes.get("senpi-codemode") ?? 0) > 0) waiting.push("eval_cells");
 		const terminals = wakeLists.get("terminal-background-sessions") ?? [];
 		if ((wakes.get("terminal-background-sessions") ?? 0) > 0) waiting.push("terminals");
-		const known = new Set(["senpi-task", "senpi-codemode", "terminal-background-sessions", "terminal-monitors"]);
+		// Work 0f5a41be: the gateway's own source is live only during a run and stands for works, which a new session of main does not end.
+		const known = new Set(["senpi-task", "senpi-codemode", "terminal-background-sessions", "terminal-monitors", WORKS_SOURCE]);
 		for (const [source, count] of wakes) {
 			if (known.has(source) || count === 0) continue;
 			waiting.push(`native_wake:${source}`);

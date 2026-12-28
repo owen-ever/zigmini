@@ -29,6 +29,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/work.ts", anchor: "if (stallCandidate(verdict, evidence) && this.providerRetries.at(workId) === null) await this.stallCheck", lines: 2 },
 	{ file: "src/work.ts", anchor: "private async stallCheck(" },
 	{ file: "src/work.ts", anchor: "private storeActivity(" },
+	{ file: "src/work.ts", anchor: 'verdict.reason === "reconcile_stalled" ? say(', lines: 1 },
 	{ file: "src/work.ts", anchor: "private armStall(" },
 	{ file: "src/work.ts", anchor: "private auditStallKeep(" },
 	{ file: "src/work.ts", anchor: "for (const timer of this.stallTimers.values()) clearTimeout(timer);", lines: 3 },
@@ -253,6 +254,25 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([t.world.prompts, t.errors, t.own.stallTimers.has(t.workId)], [0, [], false]);
 		deepStrictEqual(t.router.reconcileItems().map((i) => [i.kind, i.reason]), [["close", "reconcile_stalled"]]);
 	}) },
+	{ name: "router-a-stalled-close-wakes-main-once-and-a-close-for-another-reason-does-not", run: async (m) => {
+		let told = (): string[] => [];
+		const heard: string[][] = [];
+		await withRig(m, async (t) => {
+			told = () => t.store.unreportedWorkUpdates("main").filter((u) => (u.details as { source?: unknown }).source === "watcher").map((u) => u.sourceKey);
+			t.stall(Date.now() - 10 * DAY);
+			await t.ready();
+			const key = `reconcile:told:reconcile_stalled:${t.latest().id}`;
+			deepStrictEqual(told(), [key]);
+			// The alert is stored before main is woken, so the wake finds it.
+			deepStrictEqual(heard.at(-1), [key]);
+			strictEqual(t.audit.length, 1, "the alert is no second verdict");
+		}, { onUpdate: () => { heard.push(told()); } });
+		await withRig(m, async (t) => {
+			t.stall(Date.now() - 10 * DAY);
+			strictEqual(t.store.closeByReconcile(t.workId, 9, "failed", "reconcile_session_closed", {})?.status, "failed");
+			deepStrictEqual(t.store.unreportedWorkUpdates("main").map((u) => u.sourceKey), ["report-9"]);
+		});
+	} },
 	{ name: "router-own-reports-are-activity-and-watcher-alerts-are-not", run: async (m) => {
 		await withRig(m, async (t) => {
 			t.stall(Date.now() - 10 * DAY);

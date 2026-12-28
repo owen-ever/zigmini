@@ -1,0 +1,88 @@
+{
+  "target": "bug 848 (src/approvals.ts DialogGate.open, the deadline lines of src/hub.ts handleScopedUiRequest)",
+  "seed": 774598147,
+  "count": 16,
+  "candidates": 7,
+  "excluded": {},
+  "ms": 2312,
+  "results": [
+    {
+      "id": "src/hub.ts#equality-flip#0#(resolution) => this.onDialogResolved(owner, requestId, resolution, method === \"select\" ? allow : null),",
+      "file": "src/hub.ts",
+      "line": 4747,
+      "operator": "equality-flip",
+      "before": "\t\t\t(resolution) => this.onDialogResolved(owner, requestId, resolution, method === \"select\" ? allow : null),",
+      "after": "\t\t\t(resolution) => this.onDialogResolved(owner, requestId, resolution, method !== \"select\" ? allow : null),",
+      "killedBy": "a git card with a timeout still keeps the values its allow option names: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 283
+    },
+    {
+      "id": "src/approvals.ts#statement-deletion#0#this.pending.set(full.actionId, { request: full, resolve: onResolved, timer });",
+      "file": "src/approvals.ts",
+      "line": 52,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.pending.set(full.actionId, { request: full, resolve: onResolved, timer });",
+      "after": "",
+      "killedBy": "a timeout longer than the gate's limit is the one deadline: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 188
+    },
+    {
+      "id": "src/approvals.ts#statement-deletion#0#if (existing) return existing.request;",
+      "file": "src/approvals.ts",
+      "line": 46,
+      "operator": "statement-deletion",
+      "before": "\t\tif (existing) return existing.request;",
+      "after": "",
+      "killedBy": "the gate keeps the first card and timer of a request opened again: Expected \"actual\" to be reference-equal to \"expected\":",
+      "verdict": "killed",
+      "ms": 287
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (typeof event.timeout === \"number\" && event.timeout > 0) {",
+      "file": "src/hub.ts",
+      "line": 4728,
+      "operator": "logical-flip",
+      "before": "\t\tif (typeof event.timeout === \"number\" && event.timeout > 0) {",
+      "after": "\t\tif (typeof event.timeout === \"number\" || event.timeout > 0) {",
+      "killedBy": "timeout 0 is no timeout: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 245
+    },
+    {
+      "id": "src/approvals.ts#statement-deletion#0#return full;",
+      "file": "src/approvals.ts",
+      "line": 53,
+      "operator": "statement-deletion",
+      "before": "\t\treturn full;",
+      "after": "",
+      "killedBy": "a timeout longer than the gate's limit is the one deadline: the request has a card",
+      "verdict": "killed",
+      "ms": 182
+    },
+    {
+      "id": "src/approvals.ts#statement-deletion#0#this.settle({ actionId: full.actionId, answer: { kind: \"cancel\", reason: say(DIALOG_TIMEOUT_REASON) }, by: \"timeout\" });",
+      "file": "src/approvals.ts",
+      "line": 50,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.settle({ actionId: full.actionId, answer: { kind: \"cancel\", reason: say(DIALOG_TIMEOUT_REASON) }, by: \"timeout\" });",
+      "after": "",
+      "killedBy": "a timeout longer than the gate's limit is the one deadline: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 205
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (typeof event.timeout === \"number\" && event.timeout > 0) {",
+      "file": "src/hub.ts",
+      "line": 4728,
+      "operator": "equality-flip",
+      "before": "\t\tif (typeof event.timeout === \"number\" && event.timeout > 0) {",
+      "after": "\t\tif (typeof event.timeout !== \"number\" && event.timeout > 0) {",
+      "killedBy": "a timeout longer than the gate's limit is the one deadline: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 233
+    }
+  ],
+  "survivors": []
+}

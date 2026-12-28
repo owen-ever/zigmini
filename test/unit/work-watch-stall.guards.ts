@@ -35,6 +35,8 @@ interface Case {
 	readonly tool?: boolean;
 	readonly commands?: readonly unknown[];
 	readonly reportSeq?: number;
+	/** When a wait of the engine, not the work's own run, ended. */
+	readonly waitEndedAt?: number;
 	/** The judge input has no stall facts at all. */
 	readonly noFacts?: boolean;
 	/** The merge queue's last answer (bug 765); without the key, there is no merge queue. */
@@ -50,7 +52,7 @@ export function judge(m: Pick<Modules, "watch">, c: Case) {
 	const lifecycle = c.lifecycle ?? null;
 	const live = {
 		...watch.newLive(T0), streaming: c.streaming ?? false, stoppedAt: T0 + 1_000, runStartedAt: T0, runObserved: true,
-		children: { active: c.children ?? 0, models: [], at: T0 },
+		children: { active: c.children ?? 0, models: [], at: T0 }, ownWaitEndedAt: c.waitEndedAt ?? null,
 		lifecycle: lifecycle === null ? null : { quiet: !ACTIVE.has(lifecycle), at: T0, state: lifecycle },
 	};
 	if (c.tool) live.openTools.set("t1", { name: "bash", at: T0 });
@@ -282,8 +284,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const v = judge(m, { now: RECORD + stall, lifecycle: "paused", report: "progress" });
 		deepStrictEqual([v.state, v.reason, v.action, v.next], ["unresponsive", "stall_stopped", "wake_main", RECORD + stall + 60_000]);
 		deepStrictEqual(short(judge(m, { now: RECORD + 5 * stall, lifecycle: "waiting_human", report: "waiting" })), ["waiting", "reported_waiting", null, Infinity]);
-		// An unread lifecycle keeps the old rule: a reported work just waits.
-		deepStrictEqual(short(judge(m, { now: RECORD + 5 * stall, lifecycle: null, report: "progress" })), ["waiting", "reported_progress", null, Infinity]);
+		// With an unread lifecycle a reported work just waits, until main is told that its state could not be read.
+		deepStrictEqual(short(judge(m, { now: RECORD + 5 * stall, lifecycle: null, report: "progress" })), ["waiting", "reported_progress", null, RECORD + m.watch.DEFAULT_WATCH.outsideSlotMs]);
+	} },
+	{ name: "a state that was not read and a wait that ended wake main exactly at their time", run: (m) => {
+		const { outsideSlotMs, stallMs } = m.watch.DEFAULT_WATCH;
+		const actions = (at: number, given: Omit<Case, "now">) => [at - 1, at].map((now) => judge(m, { now, ...given }).action);
+		deepStrictEqual(actions(RECORD + outsideSlotMs, { lifecycle: null, report: "progress" }), [undefined, "wake_main"]);
+		const waitEndedAt = RECORD + 5 * MIN;
+		deepStrictEqual(actions(waitEndedAt + stallMs, { lifecycle: "waiting_human", report: "waiting", waitEndedAt }), [undefined, "wake_main"]);
 	} },
 	{ name: "bug 765: a work that reported waiting keeps its waiting card past the outside-slot limit, and main is still told", run: (m) => {
 		const limit = m.watch.DEFAULT_WATCH.outsideSlotMs;
@@ -311,6 +320,18 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([events.reason, events.next], ["reported_progress", T0 + stall]);
 		const none = judge(m, { now: T0 + stall, noFacts: true, lifecycle: "waiting_human", report: "progress" });
 		deepStrictEqual([none.reason, none.since, (none.evidence as { slot: unknown }).slot], ["stall_stopped", T0, null]);
+	} },
+	{ name: "a wait for a slot explains a quiet tool call for 150 minutes at most, however late a run that holds the slot goes past its deadline", run: (m) => {
+		const at = (minute: number, deadline: number) => short(judge(m, { now: T0 + minute * MIN, lifecycle: "running", streaming: true, tool: true, waiting: [wait("test")], holders: [other("test", T0 + deadline * MIN)] })).slice(0, 2);
+		// The holder's time ends before the 150 minutes: the work is broken twenty minutes after that end and its minute of grace.
+		deepStrictEqual([at(120, 100), at(121, 100)], [["unresponsive", "no_activity"], ["broken", "no_activity"]]);
+		// It ends later: the 150 minutes count.
+		deepStrictEqual([at(149, 400), at(150, 400)], [["running", "active"], ["unresponsive", "no_activity"]]);
+		deepStrictEqual([at(169, 165), at(170, 165)], [["unresponsive", "no_activity"], ["broken", "no_activity"]]);
+	} },
+	{ name: "a stopped work waits in the line for a slot for 150 minutes at most, and then main is told of that wait", run: (m) => {
+		const at = (minute: number) => short(judge(m, { now: T0 + minute * MIN, lifecycle: "waiting_human", report: "progress", waiting: [wait("test")], holders: [other("test", T0 + 400 * MIN)] })).slice(0, 3);
+		deepStrictEqual([at(149), at(150)], [["waiting", "reported_progress", null], ["unresponsive", "stall_slot_queued", "wake_main"]]);
 	} },
 	{ name: "a heavy slot run explains a quiet tool call in a running turn until its deadline", run: (m) => {
 		const { toolQuietMs, slotGraceMs } = m.watch.DEFAULT_WATCH;
@@ -417,14 +438,14 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: WATCH, anchor: "function slotFact(stall: StallFacts" },
 	{ file: WATCH, anchor: "function stallJudge(input: JudgeInput" },
 	{ file: WATCH, anchor: "function judgedCommand(commands" },
-	{ file: WATCH, anchor: "const latestReport = reports.filter(", lines: 1 },
+	{ file: WATCH, anchor: "function reportOn(updates: readonly" },
 	{ file: WATCH, anchor: "// Work 567c0b80: a heavy slot run of the work, or its wait for a slot,", lines: 4 },
 	{ file: WATCH, anchor: "// Work 567c0b80: a child task wait is the engine's run going on", lines: 3 },
 	{ file: WATCH, anchor: "// Bug 765: the engine's quiet wait is no stall of a work that reported that it waits.", lines: 3 },
 	{ file: WATCH, anchor: "// Work 567c0b80: the engine lifecycle and the work's heavy slot runs judge", lines: 14 },
 	{ file: WATCH, anchor: "private setLifecycle(workId: string, live: Live" },
 	{ file: WATCH, anchor: "private wakeMain(work: WorkItem" },
-	{ file: WATCH, anchor: "if (verdict.action === \"wake_main\")", lines: 1 },
+	{ file: WATCH, anchor: "if (acted.action === \"wake_main\")", lines: 1 },
 ];
 
 /** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */

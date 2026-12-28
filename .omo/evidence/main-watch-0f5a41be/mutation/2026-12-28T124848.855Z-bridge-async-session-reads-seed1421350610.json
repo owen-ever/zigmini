@@ -1,0 +1,145 @@
+{
+  "target": "work 0d5f1d7d bridge session reads awaited for engine 5.1.188 (host/omo-bridge)",
+  "seed": 1421350610,
+  "count": 12,
+  "candidates": 263,
+  "excluded": {
+    "host/omo-bridge/agent-collaboration.ts#logical-flip#1#if (saved.state !== \"reserved\" || this.bound !== saved.bound || this.retiredClientInputs.has(identity.inputId)) return fail(\"reservation_conflict\");": "Arm: while a reservation is reserved, its binding is replaced only through revoke(), which retires its client input in the same step. Only the release of that same reservation takes the input back, and it leaves the reserved state; no second reservation can take the input before. So `another binding` and `retired input` are true together, and || and && of the two give the same answer."
+  },
+  "ms": 3398,
+  "results": [
+    {
+      "id": "host/omo-bridge/continuity-control.ts#boolean-flip#0#let sawTodo = false;",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 132,
+      "operator": "boolean-flip",
+      "before": "\tlet sawTodo = false;",
+      "after": "\tlet sawTodo = true;",
+      "killedBy": "main readiness holds for an unreadable or open goal, and answers a session that is busy at the start without a read (sync reads): Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 143
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#statement-deletion#0#return result(runtime !== ctx ? \"gateway_main_unavailable\" : liveReadiness(ctx) ?? durable);",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 264,
+      "operator": "statement-deletion",
+      "before": "\t\treturn result(runtime !== ctx ? \"gateway_main_unavailable\" : liveReadiness(ctx) ?? durable);",
+      "after": "",
+      "killedBy": "main readiness reads the last todo state from the todo tools too, and from no other entry (sync reads): undefined is not an object (evaluating '(await call(\"zgw.continuity_readiness\")).reason')",
+      "verdict": "killed",
+      "ms": 145
+    },
+    {
+      "id": "host/omo-bridge/task-control.ts#logical-flip#0#if (isMain && collaboration?.isPeer()) throw new Error(\"collaboration_owner_answer_forbidden\");",
+      "file": "host/omo-bridge/task-control.ts",
+      "line": 421,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tif (isMain && collaboration?.isPeer()) throw new Error(\"collaboration_owner_answer_forbidden\");",
+      "after": "\t\t\t\t\tif (isMain || collaboration?.isPeer()) throw new Error(\"collaboration_owner_answer_forbidden\");",
+      "killedBy": "main reports only a replacement question for a decision command it received, and never in a peer's turn (sync reads): collaboration_owner_answer_forbidden",
+      "verdict": "killed",
+      "ms": 159
+    },
+    {
+      "id": "host/omo-bridge/provider-retry.ts#negation-removal#2#if (!current || !sameProviderRetry(current, requested) || !providerFailure(lifecycle, current.retryAtMs)) return { kind: \"stale_failure\" };",
+      "file": "host/omo-bridge/provider-retry.ts",
+      "line": 62,
+      "operator": "negation-removal",
+      "before": "\t\tif (!current || !sameProviderRetry(current, requested) || !providerFailure(lifecycle, current.retryAtMs)) return { kind: \"stale_failure\" };",
+      "after": "\t\tif (!current || !sameProviderRetry(current, requested) || providerFailure(lifecycle, current.retryAtMs)) return { kind: \"stale_failure\" };",
+      "killedBy": "provider retry admits the due failed run it reads from the session lifecycle, once (sync reads): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 141
+    },
+    {
+      "id": "host/omo-bridge/agent-collaboration.ts#equality-flip#0#if (this.bound !== bound || this.consumed) return;",
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 262,
+      "operator": "equality-flip",
+      "before": "\t\tif (this.bound !== bound || this.consumed) return;",
+      "after": "\t\tif (this.bound === bound || this.consumed) return;",
+      "killedBy": "a settle keeps an owner input that has not reached the session and ends the one that has (sync reads): Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 148
+    },
+    {
+      "id": "host/omo-bridge/provider-retry.ts#no-epoch-check#0#if (!gate.can_admit || gate.turn_epoch !== epoch || pi.session.listAdmittedDeliveries().pending.length !== 0) return { kind: \"busy\" };",
+      "file": "host/omo-bridge/provider-retry.ts",
+      "line": 66,
+      "operator": "no-epoch-check",
+      "before": "\t\tif (!gate.can_admit || gate.turn_epoch !== epoch || pi.session.listAdmittedDeliveries().pending.length !== 0) return { kind: \"busy\" };",
+      "after": "\t\tif (!gate.can_admit || pi.session.listAdmittedDeliveries().pending.length !== 0) return { kind: \"busy\" };",
+      "killedBy": "provider retry admits nothing when a turn starts or the session stops being idle while the lifecycle is read (sync reads): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 140
+    },
+    {
+      "id": "host/omo-bridge/agent-collaboration.ts#logical-flip#1#if (saved.state !== \"reserved\" || this.reservations.get(data.reservationId) !== saved || this.runtime?.sessionManager.getSessionFile() !== identity.sessionPath) return fail(\"reservation_conflict\");",
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 233,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (saved.state !== \"reserved\" || this.reservations.get(data.reservationId) !== saved || this.runtime?.sessionManager.getSessionFile() !== identity.sessionPath) return fail(\"reservation_conflict\");",
+      "after": "\t\t\t\tif (saved.state !== \"reserved\" || this.reservations.get(data.reservationId) !== saved && this.runtime?.sessionManager.getSessionFile() !== identity.sessionPath) return fail(\"reservation_conflict\");",
+      "killedBy": "a release passes over other entries and ends its binding, and a session file that changes during the read refuses it (sync reads): Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 143
+    },
+    {
+      "id": "host/omo-bridge/provider-retry.ts#negation-removal#0#if (!idle(ctx)) return { kind: \"not_eligible\" };",
+      "file": "host/omo-bridge/provider-retry.ts",
+      "line": 64,
+      "operator": "negation-removal",
+      "before": "\t\tif (!idle(ctx)) return { kind: \"not_eligible\" };",
+      "after": "\t\tif (idle(ctx)) return { kind: \"not_eligible\" };",
+      "killedBy": "provider retry admits the due failed run it reads from the session lifecycle, once (sync reads): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 142
+    },
+    {
+      "id": "host/omo-bridge/agent-collaboration.ts#drop-await#0#const entries = new Map((await read).filter(record).map(entry => [entry.id, entry]));",
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 274,
+      "operator": "drop-await",
+      "before": "\t\tconst entries = new Map((await read).filter(record).map(entry => [entry.id, entry]));",
+      "after": "\t\tconst entries = new Map((read).filter(record).map(entry => [entry.id, entry]));",
+      "killedBy": "observing a client input takes the nearest user message of the branch, and only when it is the bound input (async reads): The input did not match the regular expression /native_input_mismatch/. Input:",
+      "verdict": "killed",
+      "ms": 145
+    },
+    {
+      "id": "host/omo-bridge/agent-collaboration.ts#statement-deletion#0#if (saved.state !== \"reserved\" || this.bound !== saved.bound || this.retiredClientInputs.has(identity.inputId)) return fail(\"reservation_conflict\");",
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 226,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tif (saved.state !== \"reserved\" || this.bound !== saved.bound || this.retiredClientInputs.has(identity.inputId)) return fail(\"reservation_conflict\");",
+      "after": "",
+      "killedBy": "a reservation call needs its id, its exact identity and the session it was made in, and arms once (sync reads): Missing expected rejection: armed twice",
+      "verdict": "killed",
+      "ms": 148
+    },
+    {
+      "id": "host/omo-bridge/agent-collaboration.ts#logical-flip#0#if (manager !== this.runtime?.sessionManager || !(\"getLeafId\" in manager) || typeof manager.getLeafId !== \"function\") return fail(\"native_context_mismatch\");",
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 329,
+      "operator": "logical-flip",
+      "before": "\t\tif (manager !== this.runtime?.sessionManager || !(\"getLeafId\" in manager) || typeof manager.getLeafId !== \"function\") return fail(\"native_context_mismatch\");",
+      "after": "\t\tif (manager !== this.runtime?.sessionManager && !(\"getLeafId\" in manager) || typeof manager.getLeafId !== \"function\") return fail(\"native_context_mismatch\");",
+      "killedBy": "a tool call with client evidence is refused without its invocation, its input or its own session (sync reads): another session manager",
+      "verdict": "killed",
+      "ms": 146
+    },
+    {
+      "id": "host/omo-bridge/provider-retry.ts#equality-flip#0#if (!gate.can_admit || gate.turn_epoch !== epoch || pi.session.listAdmittedDeliveries().pending.length !== 0) return { kind: \"busy\" };",
+      "file": "host/omo-bridge/provider-retry.ts",
+      "line": 66,
+      "operator": "equality-flip",
+      "before": "\t\tif (!gate.can_admit || gate.turn_epoch !== epoch || pi.session.listAdmittedDeliveries().pending.length !== 0) return { kind: \"busy\" };",
+      "after": "\t\tif (!gate.can_admit || gate.turn_epoch === epoch || pi.session.listAdmittedDeliveries().pending.length !== 0) return { kind: \"busy\" };",
+      "killedBy": "provider retry admits the due failed run it reads from the session lifecycle, once (sync reads): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 140
+    }
+  ],
+  "survivors": []
+}

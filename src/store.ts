@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import type { ConversationInfo, DecisionAnswerRequest, NotificationMode, ReplyNotification } from "./protocol.ts";
 import type { NativeTurnStats } from "./turn-stats.ts";
+import type { PromptCache } from "./cache-warm.ts";
 import { SecurityRuntimeError, securityDecision, type AllowedValue, type HeldState, type SecurityApprover, type MessageSecurityHoldRecord as SecurityHoldRecord, type SecurityIntent, type SecurityReceipt, type ArtifactSecurityHold, type ArtifactReviewReceipt, type ArtifactReleaseReceipt, type ArtifactReadBinding, type ArtifactReviewSummary } from "./security-allow.ts";
 import { CollaborationStoreError, collaborationDigest, agentRequestTerminal, agentRequestRetryable, AGENT_REQUEST_FINAL_SQL, AGENT_REQUEST_OPEN_SQL, COLLABORATION_DEFINITE_REFUSALS, collaborationNever, collaborationStageDecision, type CollaborationBinding, type AgentCancelReceipt, type CollaborationGate, type CollaborationTarget, type AgentRequestInput, type AgentRequest, type AgentActivation, type AgentReceipt, type AgentDelivery, type AgentResultInput, type AgentResult, type AgentArtifact, type AgentArtifactStage, type AgentStageInput, type ArtifactGrant, type CollaborationPermissionOutcome, type CollaborationIntent } from "./agent/collaboration-types.ts";
 import { findPrivate, normalizeTerm, PUBLIC_ACCOUNT } from "./security/terms.ts";
@@ -517,6 +518,15 @@ export function releasedMainCard(decision: Pick<Decision, "workId" | "method" | 
 		(decision.bindingState === "expired" || decision.bindingState === "closed");
 }
 
+/** Bug 847: an open card of a work: the engine's request behind it, whether a person answered it, and when it last changed (ms). */
+export interface OpenWorkCard {
+	readonly binding: DecisionBinding;
+	readonly status: "pending" | "needs_review";
+	readonly reason: string | null;
+	readonly answered: boolean;
+	readonly changedAt: number;
+}
+
 /** Bug 591: the card's recheck asked its owner for a replacement and the gateway refused the owner's report. */
 export const REPLACEMENT_REJECTED = "replacement_rejected";
 
@@ -587,8 +597,11 @@ const HISTORY_SEARCH_PAGE = 200;
 /**
  * A question whose wait ended in the work's session by timeout, with no user answer submitted. It stays answerable
  * (resume) while the work runs, but the work has gone on without it, so it does not hold back the work's completion.
+ * Bug 846: neither does one held for review, after a new instruction or a recheck that brought nothing. A recheck on its way does.
  */
-const expiredUnansweredQuestion = "(status = 'pending' AND submission_id IS NULL AND permission = 0 AND binding_state = 'expired')";
+const expiredUnansweredQuestion = "(status IN ('pending','needs_review') AND submission_id IS NULL AND permission = 0 AND binding_state = 'expired')";
+/** Bug 847: a card the work waits on: its wait is live, its answer is not confirmed (bug 427), or it holds back the work's completion. */
+const awaitedDecision = `(status IN ('pending','needs_review') AND (binding_state = 'live' OR submission_id IS NOT NULL OR (required = 1 AND NOT ${expiredUnansweredQuestion})))`;
 
 function toDecision(row: DecisionRow): Decision {
 	return { ...row, permission: row.permission === 1, required: row.required === 1,
@@ -637,9 +650,10 @@ export function replacementQuestionPayload(payload: Record<string, unknown>): Re
 /**
  * Closed bindings whose question still takes an answer, delivered to the owner as a follow-up command. Bug 127:
  * async_wait_closed (a waitForAnswer false question whose native wait ended) and recheck_incomplete (a recheck turn
- * ended without a replacement; the question stands as asked). A permission is never resumed (submitDecision, info).
+ * ended without a replacement; the question stands as asked). Bug 849: a refused recheck result leaves it standing too.
+ * A permission is never resumed (submitDecision, info).
  */
-export const RESUMABLE_CLOSED: ReadonlySet<string> = new Set(["report_only", "main_released", INSTRUCTION_RELEASED, "async_wait_closed", "recheck_incomplete"]);
+export const RESUMABLE_CLOSED: ReadonlySet<string> = new Set(["report_only", "main_released", INSTRUCTION_RELEASED, "async_wait_closed", "recheck_incomplete", REPLACEMENT_REJECTED]);
 
 /**
  * Bug 511: an answer the gateway stored but never sent anywhere (no live binding when it came, e.g. while a generation
@@ -813,6 +827,7 @@ export class Store {
 		if (!columns.some((c) => c.name === "session_started_at")) this.db.exec("ALTER TABLE conversations ADD COLUMN session_started_at TEXT");
 		if (!columns.some((c) => c.name === "handoff")) this.db.exec("ALTER TABLE conversations ADD COLUMN handoff TEXT");
 		if (!columns.some((c) => c.name === "thinking_level")) this.db.exec("ALTER TABLE conversations ADD COLUMN thinking_level TEXT");
+		if (!columns.some((c) => c.name === "prompt_cache")) this.db.exec("ALTER TABLE conversations ADD COLUMN prompt_cache TEXT");
 		if (!columns.some((c) => c.name === "agent_id")) this.db.exec("ALTER TABLE conversations ADD COLUMN agent_id TEXT");
 		if (!columns.some((c) => c.name === "hidden")) this.db.exec("ALTER TABLE conversations ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0");
 		if (columns.some((c) => c.name === "persona_id")) {
@@ -3235,8 +3250,18 @@ export class Store {
 	/** Points the conversation at a fresh omo session file; the old file stays on disk. */
 	rotateThread(convId: string, threadId: string, startedAt: string, handoff: string | null, thinkingLevel: string | null): void {
 		this.db
-			.query("UPDATE conversations SET thread_id = ?, omo_cursor = NULL, session_started_at = ?, handoff = ?, thinking_level = ? WHERE id = ?")
+			.query("UPDATE conversations SET thread_id = ?, omo_cursor = NULL, prompt_cache = NULL, session_started_at = ?, handoff = ?, thinking_level = ? WHERE id = ?")
 			.run(threadId, startedAt, handoff, thinkingLevel, convId);
+	}
+
+	/** Work 0f5a41be: the prompt cache of the conversation's current session; null when its last answer failed or none is known. */
+	getPromptCache(convId: string): PromptCache | null {
+		const row = this.db.query<{ prompt_cache: string | null }, [string]>("SELECT prompt_cache FROM conversations WHERE id = ?").get(convId);
+		return row?.prompt_cache ? JSON.parse(row.prompt_cache) as PromptCache : null;
+	}
+
+	setPromptCache(convId: string, cache: PromptCache | null): void {
+		this.db.query("UPDATE conversations SET prompt_cache = ? WHERE id = ?").run(cache && JSON.stringify(cache), convId);
 	}
 
 	/** Timestamp of the conversation's latest event, or null when it has none. */
@@ -4037,9 +4062,10 @@ export class Store {
 	 * unless `expectedSeq` is still the latest command and the work is unfinished, not waiting_input and has no unresolved
 	 * decision. In the same transaction every pending/sending/unknown command becomes rejected with the reason as its error,
 	 * so it is never re-sent and a later instruct is not refused. The change is an observation, not a terminal report:
-	 * it does not wake main, and a report on a newer command still sets the final state.
+	 * it does not wake main, and a report on a newer command still sets the final state. With [tell], main also gets that text as an alert,
+	 * stored with the close, so a stop of the gateway between them cannot lose it.
 	 */
-	closeByReconcile(workId: string, expectedSeq: number, status: "failed" | "cancelled", reason: string, evidence: Record<string, unknown>): WorkItem | null {
+	closeByReconcile(workId: string, expectedSeq: number, status: "failed" | "cancelled", reason: string, evidence: Record<string, unknown>, tell?: string): WorkItem | null {
 		return this.db.transaction(() => {
 			const work = this.getWork(workId);
 			if (!work || terminalWork(work.status) || work.status === "waiting_input") return null;
@@ -4056,6 +4082,8 @@ export class Store {
 			});
 			this.db.query("UPDATE work_items SET status = ?, status_reason = ?, updated_at = ? WHERE id = ?")
 				.run(status, reason, observation.receivedAt, workId);
+			if (tell) this.recordWatchAlert(workId, { sourceKey: `reconcile:told:${reason}:${latest.id}`, commandSeq: expectedSeq, summary: tell,
+				details: { source: "watcher", verdict: "closed", reason } });
 			return this.getWork(workId);
 		}).immediate();
 	}
@@ -4087,20 +4115,31 @@ export class Store {
 	}
 
 	/**
-	 * Bug 427: decisions of one work that need a person now: unanswered (pending) or answered but not confirmed (needs_review).
-	 * A submitted decision was answered and waits for the engine's receipt; nobody can act on it.
+	 * Bug 427: decisions of one work that need a person now: unanswered, or answered but not confirmed. A submitted decision
+	 * was answered and waits for the engine's receipt; nobody can act on it. Bug 847: a card the work does not wait on stays in
+	 * the inbox only.
 	 */
 	awaitingWorkDecisions(workId: string): number {
-		return this.db.query<{ n: number }, [string]>("SELECT COUNT(*) AS n FROM decisions WHERE work_id = ? AND status IN ('pending','needs_review')").get(workId)?.n ?? 0;
+		return this.db.query<{ n: number }, [string]>(`SELECT COUNT(*) AS n FROM decisions WHERE work_id = ? AND ${awaitedDecision}`).get(workId)?.n ?? 0;
 	}
 
-	/** Bug 649: when a question or permission of one work last ended (ms): its answer reached the work, or its card was deleted or closed. */
+	/** Bug 847: every card of the work a person can still act on, with the facts that say whether the work still waits for it (src/work-watch.ts cardWait). */
+	openWorkCards(workId: string): OpenWorkCard[] {
+		return this.db.query<Omit<OpenWorkCard, "answered" | "changedAt"> & { answered: number; changedAt: string }, [string]>(`SELECT binding_state AS binding, status, reason,
+			submission_id IS NOT NULL AS answered, updated_at AS changedAt FROM decisions WHERE work_id = ? AND status IN ('pending','needs_review')`)
+			.all(workId).map((row) => ({ ...row, answered: row.answered === 1, changedAt: Date.parse(row.changedAt) }));
+	}
+
+	/**
+	 * Bug 649: when a question or permission of one work last ended (ms): its answer reached the work, or its card was deleted or closed,
+	 * or (bug 847) it is a question that timed out unanswered, which the work no longer waits on.
+	 */
 	workDecisionEndedAt(workId: string): number | null {
-		const at = this.db.query<{ at: string | null }, [string]>("SELECT MAX(at) AS at FROM (SELECT MAX(updated_at) AS at FROM decisions WHERE work_id = ?1 AND status = 'delivered' UNION ALL SELECT MAX(updated_at) FROM decisions WHERE work_id = ?1 AND status = 'closed')").get(workId)?.at;
+		const at = this.db.query<{ at: string | null }, [string]>(`SELECT MAX(at) AS at FROM (SELECT MAX(updated_at) AS at FROM decisions WHERE work_id = ?1 AND status = 'delivered' UNION ALL SELECT MAX(updated_at) FROM decisions WHERE work_id = ?1 AND status = 'closed' UNION ALL SELECT MAX(updated_at) FROM decisions WHERE work_id = ?1 AND ${expiredUnansweredQuestion})`).get(workId)?.at;
 		return at ? Date.parse(at) : null;
 	}
 
-	/** The decisions that hold back a work's completion: required, unresolved, not an expired unanswered question (bug 428). */
+	/** The decisions that hold back a work's completion: required, unresolved, not an expired unanswered question (bugs 428, 846). */
 	requiredWorkDecisionIds(workId: string): string[] {
 		return this.db.query<{ id: string }, [string]>(`SELECT id FROM decisions WHERE work_id = ? AND required = 1 AND ${unresolvedDecisions} AND NOT ${expiredUnansweredQuestion} ORDER BY id`)
 			.all(workId).map((row) => row.id);
@@ -4109,12 +4148,13 @@ export class Store {
 	/**
 	 * A runtime alert (watcher or scheduled native error): an unreported update, recorded once per source key. It never
 	 * changes the work's status, command receipts or decisions, so a work that runs again is judged again from its signals.
+	 * Its kind is "failed" unless the caller names another one (a check that main booked is no failure).
 	 */
-	recordWatchAlert(workId: string, alert: Pick<WorkUpdate, "sourceKey" | "commandSeq" | "summary" | "details">): WorkUpdate | null {
+	recordWatchAlert(workId: string, alert: Pick<WorkUpdate, "sourceKey" | "commandSeq" | "summary" | "details"> & { readonly kind?: WorkUpdateKind }): WorkUpdate | null {
 		return this.db.transaction(() => {
 			if (!this.getWork(workId)) throw new WorkStoreError("work_not_found", [workId]);
 			if (this.db.query("SELECT 1 FROM work_updates WHERE work_id = ? AND source_key = ?").get(workId, alert.sourceKey)) return null;
-			const update: WorkUpdate = { ...alert, kind: "failed", id: crypto.randomUUID(), workId, receivedAt: new Date().toISOString(), notifiedSessionPath: null, reportedEventSeq: null };
+			const update: WorkUpdate = { kind: "failed", ...alert, id: crypto.randomUUID(), workId, receivedAt: new Date().toISOString(), notifiedSessionPath: null, reportedEventSeq: null };
 			this.db.query("INSERT INTO work_updates (id, work_id, source_key, kind, command_seq, summary, details, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
 				.run(update.id, workId, update.sourceKey, update.kind, update.commandSeq, update.summary, JSON.stringify(update.details), update.receivedAt);
 			return update;
@@ -4598,7 +4638,7 @@ export class Store {
 	/** The caller supplies a cursor only while consuming entries in session order, never from live HTTP. */
 	recordWorkUpdate(workId: string, report: WorkReport, cursor?: string): WorkUpdate {
 		const result = this.db.transaction(() => {
-			const work = this.getWork(workId);
+			let work = this.getWork(workId);
 			if (!work) throw new WorkStoreError("work_not_found", [workId]);
 			const row = this.db.query<Omit<WorkUpdate, "details"> & { details: string }, [string, string]>(`SELECT ${updateColumns} FROM work_updates WHERE work_id = ? AND source_key = ?`).get(workId, report.sourceKey);
 			if (row) {
@@ -4627,7 +4667,9 @@ export class Store {
 				throw new WorkStoreError("invalid_replacement_details", [workId]);
 			}
 			// Bug 401: closing a consumed dialog card is not a question, so any report kind may carry it.
-			if (command && replacing && (report.kind === "question" || (report.details as Record<string, unknown>).answer_consumed !== undefined)) {
+			// Bug 845: nor is closing a question that is no longer needed, whatever kind the report has.
+			const unneeded = replacing && (report.details as Record<string, unknown>).no_longer_needed !== undefined;
+			if (command && replacing && (report.kind === "question" || unneeded || (report.details as Record<string, unknown>).answer_consumed !== undefined)) {
 				try {
 					this.replaceDecisionFromReport({
 						scope: `work:${workId}`, sourceSessionPath: work.sessionPath,
@@ -4643,10 +4685,14 @@ export class Store {
 			// A report can prove the answer command's receipt even if its prompt ACK was lost.
 			// Reconcile before inspecting required decisions, inside this same transaction.
 			this.reconcileWorkDecisionReceipts(workId);
+			// Bug 845: the cards that changed above can have ended the wait for input; the row read before them would write it back.
+			work = this.getWork(workId)!;
 			const accepted = command && this.getWorkCommand(command.id)?.delivery === "accepted";
 			let status = work.status;
+			// Bug 845: a report that only closes a question asks nothing: the work goes on, or waits for the answer of another required one.
+			const goesOn: WorkStatus = unneeded && this.requiredWorkDecisionIds(workId).length > 0 ? "waiting_input" : "running";
 			const states: Record<WorkUpdateKind, WorkStatus | null> = {
-				progress: "running", waiting: "waiting", question: "waiting_input", completed: "completed", failed: "failed", cancelled: "cancelled", observation: null,
+				progress: goesOn, waiting: "waiting", question: unneeded ? goesOn : "waiting_input", completed: "completed", failed: "failed", cancelled: "cancelled", observation: null,
 			};
 			// Bug 767: a finished instruction answers no question, so the work still waits for the answer of a required one.
 			const nextStatus = instructionDone(report) && this.requiredWorkDecisionIds(workId).length > 0 ? "waiting_input" : states[report.kind];
@@ -4690,7 +4736,7 @@ export class Store {
 
 	/**
 	 * Closes the questions a work leaves open when it ends. Completed has passed the required guard: only optional and expired-unanswered
-	 * leftovers can close. Failure/cancellation closes all leftovers. Observed unknown never closes any.
+	 * leftovers (also those held for review, bug 846) can close. Failure/cancellation closes all leftovers. Observed unknown never closes any.
 	 */
 	private closeWorkDecisions(workId: string, status: WorkStatus, at: string): void {
 		this.db.query(`UPDATE decisions SET status = 'closed', binding_state = 'closed', reason = ?, revision = revision + 1, updated_at = ?
@@ -4698,12 +4744,15 @@ export class Store {
 			.run(`work_${status}`, at, workId, status);
 	}
 
-	/** Bug 591: inside recordWorkUpdate. Only the card this work's recheck command (its own command id) asked about, while it waits for the result. */
+	/**
+	 * Bug 591: inside recordWorkUpdate. Only the card this work's recheck command (its own command id) asked about, while that is the
+	 * card's latest operation. Bug 849: also after the 30 s the card shows as submitted, since a work often takes longer to answer.
+	 */
 	private noteReplacementRejected(commandId: string, report: WorkReport, error: DecisionStoreError): void {
 		const details = report.details as Record<string, unknown>;
 		const old = this.getDecision(String(details.replaces_decision_id));
 		const operation = old ? this.latestDecisionOperation(old.id) : null;
-		if (!old || old.status !== "submitted" || operation?.data.commandId !== commandId ||
+		if (!old || !["submitted", "needs_review"].includes(old.status) || old.reason === REPLACEMENT_REJECTED || operation?.data.commandId !== commandId ||
 			!["recheck", "request_permission"].includes(operation.data.request.mode)) return;
 		this.transitionDecision(old.id, old.revision, { status: "needs_review", reason: REPLACEMENT_REJECTED });
 		this.appendEvent(old.ownerConv, "decision.replacement_rejected", { scope: old.scope, reportId: report.sourceKey, oldId: old.id, code: error.code });
@@ -5231,6 +5280,7 @@ export class Store {
 					? decision.permission
 						? "Recheck the current execution and obtain a NEW native permission request. Do not reuse an old approval. Report kind=question with details.replaces_decision_id, details.submission_id and the actual new replacement_decision_id. ACK alone does not answer the old decision."
 						: "Recheck the current question without resending an earlier answer. Report kind=question with details as a JSON object naming replaces_decision_id, submission_id and either replacement:{method,payload,required} or the replacement_decision_id of a newer question already asked. Do not complete work while required decisions are unresolved." +
+							(gitGuardCard(decision) ? "" : ` If the answer is no longer needed, report details {replaces_decision_id, submission_id, no_longer_needed:"why"} and no replacement${knownWork ? ", as kind=progress, or kind=completed when the instruction is done" : ""}. This closes the card.`) +
 							(consumableDialog(decision)
 								? " If this card was an extension dialog (such as the git security guard card) that already returned this answer to your tool call, no replacement exists: report with details {replaces_decision_id, submission_id, answer_consumed:true} and no replacement, as kind=progress, or kind=completed when the work is done. This closes the card."
 								: "")
@@ -5416,21 +5466,28 @@ export class Store {
 			// Bug 401: an extension dialog (the git guard card) answered live already handed its answer to the tool call, so
 			// it has no replacement. The owning work session (checked above: operation scope, command and session path)
 			// closes it. A native question or a permission never takes this path.
-			if (details.answer_consumed !== undefined) {
-				const replay = this.db.query<{ data: string }, [string, string]>(
-					`SELECT data FROM events WHERE type = 'decision.answer_consumed' AND json_extract(data, '$.scope') = ? AND ${EVENT_REF} = ?`,
-				).get(report.scope, report.reportId);
+			// Bug 845: the asker also closes a question whose answer it no longer needs, and says why. A permission and a git guard card
+			// belong to the tool call that waits on them, so no report closes them this way.
+			const unneeded = details.no_longer_needed !== undefined;
+			if (unneeded || details.answer_consumed !== undefined) {
+				const type = unneeded ? "decision.no_longer_needed" : "decision.answer_consumed";
+				const replay = this.eventsOf(old.ownerConv, [type], 0).map((event) => event.data as { reportId: string; details: unknown })
+					.find((saved) => saved.reportId === report.reportId);
 				if (replay) {
-					const saved = JSON.parse(replay.data) as { oldId: string; details: unknown };
-					if (saved.oldId !== old.id || !isDeepStrictEqual(saved.details, details)) throw new DecisionStoreError("source_conflict", old);
+					if (!isDeepStrictEqual(replay.details, details)) throw new DecisionStoreError("source_conflict", old);
 					return old;
 				}
-				if (details.answer_consumed !== true || details.replacement !== undefined || details.replacement_decision_id !== undefined ||
-					!consumableDialog(old)) throw new DecisionStoreError("invalid_decision", old);
+				const closable = unneeded
+					? typeof details.no_longer_needed === "string" && /[^\s\p{C}]/u.test(details.no_longer_needed) &&
+						details.answer_consumed === undefined && !old.permission && !gitGuardCard(old)
+					: details.answer_consumed === true && consumableDialog(old);
+				if (!closable || details.replacement !== undefined || details.replacement_decision_id !== undefined) throw new DecisionStoreError("invalid_decision", old);
 				if (old.status === "closed" || old.status === "delivered") throw new DecisionStoreError("decision_conflict", old);
-				this.db.query("UPDATE decisions SET status = 'closed', binding_state = 'closed', reason = 'dialog_answer_consumed', revision = revision + 1, updated_at = ? WHERE id = ?")
-					.run(new Date().toISOString(), old.id);
-				this.appendEvent(old.ownerConv, "decision.answer_consumed", { scope: report.scope, reportId: report.reportId, oldId: old.id, details });
+				const now = new Date().toISOString();
+				this.db.query("UPDATE decisions SET status = 'closed', binding_state = 'closed', reason = ?, revision = revision + 1, updated_at = ? WHERE id = ?")
+					.run(unneeded ? "no_longer_needed" : "dialog_answer_consumed", now, old.id);
+				this.appendEvent(old.ownerConv, type, { scope: report.scope, reportId: report.reportId, oldId: old.id, details });
+				this.endInputWait(old.workId, "decision_closed", now);
 				return this.getDecision(old.id)!;
 			}
 			if (old.status === "closed" || old.status === "delivered") throw new DecisionStoreError("decision_conflict", old);
@@ -5567,7 +5624,7 @@ export class Store {
 			const payload = {
 				decision_id: old.id, decision_operation: "report_refused",
 				report_id: (entry.data as { report_id?: unknown }).report_id, code: error.code,
-				instructions: "This note is from the gateway, not the user's answer. The gateway refused this question report, so the card is still open and unchanged. Do not send the same report again. If the question still matters, report once more with the submission_id of the latest recheck of this card and either replacement:{method,payload,required} or the replacement_decision_id of a question asked after that recheck.",
+				instructions: "This note is from the gateway, not the user's answer. The gateway refused this question report, so the card is still open and unchanged. Do not send the same report again. If the question still matters, report once more with the submission_id of the latest recheck of this card and either replacement:{method,payload,required} or the replacement_decision_id of a question asked after that recheck. If its answer is no longer needed, send no_longer_needed:\"why\" instead of a replacement.",
 			};
 			return this.acceptMainUser(conv, {
 				text: `ZGW_DECISION_COMMAND ${JSON.stringify(payload)}`,
@@ -5801,6 +5858,9 @@ export class Store {
 			}
 			this.db.query("UPDATE decisions SET binding_state = ?, deadline_at = ?, status = ?, reason = ?, revision = ?, updated_at = ? WHERE id = ?")
 				.run(next.bindingState, next.deadlineAt, next.status, next.reason, next.revision, next.updatedAt, id);
+			// Bug 847: the asker was told that nobody answered. After a lost link or a restart (closed, unknown) it was not, so the work keeps
+			// waiting for input (bug 671).
+			if (binding.state === "expired") this.endInputWait(d.workId, "decision_expired", next.updatedAt);
 			return next;
 		}).immediate();
 	}
@@ -5913,13 +5973,14 @@ export class Store {
 	}
 
 	/**
-	 * The work's last open question ended, so it is no longer waiting for input: the answer reached it, or (bug 649) the card was
-	 * deleted or closed. Only the work's next report or command set its status otherwise, and a stopped work sends none.
+	 * The last question the work waited on ended, so it is no longer waiting for input: the answer reached it, (bug 649) the card was
+	 * deleted or closed, or (bug 847) its wait timed out. An answer or a recheck on its way still holds it. Only the work's next report or
+	 * command set its status otherwise, and a stopped work sends none.
 	 */
 	private endInputWait(workId: string | null, reason: string, now: string): void {
 		if (workId === null) return;
 		this.db.query(`UPDATE work_items SET status = 'running', status_reason = ?, updated_at = ?
-			WHERE id = ? AND status = 'waiting_input' AND NOT EXISTS (SELECT 1 FROM decisions WHERE work_id = ? AND ${unresolvedDecisions})`)
+			WHERE id = ? AND status = 'waiting_input' AND NOT EXISTS (SELECT 1 FROM decisions WHERE work_id = ? AND (status = 'submitted' OR ${awaitedDecision}))`)
 			.run(reason, now, workId, workId);
 	}
 

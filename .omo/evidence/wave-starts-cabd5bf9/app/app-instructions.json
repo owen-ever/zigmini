@@ -1,0 +1,143 @@
+{
+ "sdk": 33,
+ "warmSeconds": 4,
+ "secondsPerMeasure": 8,
+ "verdict": {
+  "before": {
+   "median": 1340.2,
+   "range": [
+    1163.5,
+    1396.7
+   ]
+  },
+  "after": {
+   "median": 1311.25,
+   "range": [
+    1185.1,
+    1344.4
+   ]
+  },
+  "pass": true
+ },
+ "rows": [
+  {
+   "build": "before",
+   "round": 0,
+   "millionInstructionsPerSecond": 1617,
+   "cpuPercent": 30.3,
+   "framesPerSecond": 24.3
+  },
+  {
+   "build": "before",
+   "round": 1,
+   "millionInstructionsPerSecond": 1391,
+   "cpuPercent": 33.5,
+   "framesPerSecond": 24.4
+  },
+  {
+   "build": "after",
+   "round": 1,
+   "millionInstructionsPerSecond": 1288.9,
+   "cpuPercent": 32.2,
+   "framesPerSecond": 24.4
+  },
+  {
+   "build": "after",
+   "round": 2,
+   "millionInstructionsPerSecond": 1319.2,
+   "cpuPercent": 34.5,
+   "framesPerSecond": 24.3
+  },
+  {
+   "build": "before",
+   "round": 2,
+   "millionInstructionsPerSecond": 1396.7,
+   "cpuPercent": 34.8,
+   "framesPerSecond": 24.3
+  },
+  {
+   "build": "before",
+   "round": 3,
+   "millionInstructionsPerSecond": 1360.9,
+   "cpuPercent": 35.5,
+   "framesPerSecond": 24.4
+  },
+  {
+   "build": "after",
+   "round": 3,
+   "millionInstructionsPerSecond": 1266.9,
+   "cpuPercent": 33.5,
+   "framesPerSecond": 24.4
+  },
+  {
+   "build": "after",
+   "round": 4,
+   "millionInstructionsPerSecond": 1303.5,
+   "cpuPercent": 35.2,
+   "framesPerSecond": 24.2
+  },
+  {
+   "build": "before",
+   "round": 4,
+   "millionInstructionsPerSecond": 1308,
+   "cpuPercent": 35.4,
+   "framesPerSecond": 24.4
+  },
+  {
+   "build": "before",
+   "round": 5,
+   "millionInstructionsPerSecond": 1299.9,
+   "cpuPercent": 35.5,
+   "framesPerSecond": 24.3
+  },
+  {
+   "build": "after",
+   "round": 5,
+   "millionInstructionsPerSecond": 1331.9,
+   "cpuPercent": 35.4,
+   "framesPerSecond": 24.3
+  },
+  {
+   "build": "after",
+   "round": 6,
+   "millionInstructionsPerSecond": 1319,
+   "cpuPercent": 35.1,
+   "framesPerSecond": 24.2
+  },
+  {
+   "build": "before",
+   "round": 6,
+   "millionInstructionsPerSecond": 1327.7,
+   "cpuPercent": 35.2,
+   "framesPerSecond": 24.3
+  },
+  {
+   "build": "before",
+   "round": 7,
+   "millionInstructionsPerSecond": 1163.5,
+   "cpuPercent": 25.6,
+   "framesPerSecond": 24.1
+  },
+  {
+   "build": "after",
+   "round": 7,
+   "millionInstructionsPerSecond": 1185.1,
+   "cpuPercent": 26.5,
+   "framesPerSecond": 24.2
+  },
+  {
+   "build": "after",
+   "round": 8,
+   "millionInstructionsPerSecond": 1344.4,
+   "cpuPercent": 35.4,
+   "framesPerSecond": 24.4
+  },
+  {
+   "build": "before",
+   "round": 8,
+   "millionInstructionsPerSecond": 1352.7,
+   "cpuPercent": 35.6,
+   "framesPerSecond": 24.4
+  }
+ ]
+}

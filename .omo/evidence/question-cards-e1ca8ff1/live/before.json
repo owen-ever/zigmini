@@ -1,0 +1,146 @@
+{
+	"passed": false,
+	"failure": null,
+	"checks": [
+		{
+			"name": "848a",
+			"pass": false,
+			"seen": {
+				"askedMs": 15000,
+				"inboxDeadlineAfterMs": 15000,
+				"chatDeadlineAfterMs": 5000
+			}
+		},
+		{
+			"name": "848b",
+			"pass": false,
+			"seen": {
+				"gatewayLimitMs": 5000,
+				"cardDeadlineAfterMs": 15000,
+				"endedAfterMs": 5001,
+				"status": "pending",
+				"bindingState": "expired",
+				"reason": "timeout",
+				"allowedActions": [
+					"resume",
+					"recheck"
+				]
+			}
+		},
+		{
+			"name": "847 before the new instruction",
+			"pass": false,
+			"seen": {
+				"web": "waiting_input",
+				"stored": "waiting",
+				"card": {
+					"status": "pending",
+					"bindingState": "expired",
+					"reason": "timeout",
+					"allowedActions": [
+						"resume",
+						"recheck"
+					]
+				}
+			}
+		},
+		{
+			"name": "846a",
+			"pass": false,
+			"seen": {
+				"report": {
+					"accepted": true,
+					"code": null,
+					"error": null
+				},
+				"card": {
+					"status": "needs_review",
+					"bindingState": "expired",
+					"reason": "context_changed",
+					"allowedActions": [
+						"recheck"
+					]
+				},
+				"stored": "waiting_input"
+			}
+		},
+		{
+			"name": "847",
+			"pass": false,
+			"seen": {
+				"web": "waiting_input",
+				"stored": "waiting_input"
+			}
+		},
+		{
+			"name": "849",
+			"pass": false,
+			"seen": {
+				"afterThirtySeconds": "recheck_incomplete",
+				"report": {
+					"accepted": false,
+					"code": "work_http_400",
+					"error": "invalid_decision"
+				},
+				"card": {
+					"status": "needs_review",
+					"bindingState": "expired",
+					"reason": "context_changed",
+					"allowedActions": [
+						"recheck"
+					]
+				}
+			}
+		},
+		{
+			"name": "845",
+			"pass": false,
+			"seen": {
+				"report": {
+					"accepted": true,
+					"code": null,
+					"error": null
+				},
+				"card": {
+					"status": "submitted",
+					"bindingState": "expired",
+					"reason": "recheck_requested",
+					"allowedActions": []
+				},
+				"inOpenList": true
+			}
+		},
+		{
+			"name": "846b",
+			"pass": false,
+			"seen": {
+				"afterThirtySeconds": "recheck_incomplete",
+				"report": {
+					"accepted": false,
+					"code": "work_http_409",
+					"error": "required_decisions_pending"
+				},
+				"stored": "waiting_input",
+				"card": {
+					"status": "needs_review",
+					"bindingState": "expired",
+					"reason": "recheck_incomplete",
+					"allowedActions": [
+						"resume",
+						"recheck"
+					]
+				}
+			}
+		}
+	],
+	"notes": [
+		{
+			"step": "clear the first card",
+			"did": "deleted from the inbox, because check 845 left it open"
+		}
+	],
+	"left": {
+		"processes": 0,
+		"folders": 0
+	}
+}

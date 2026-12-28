@@ -62,7 +62,7 @@ function taskStart(m: Modules, role: "main" | "work"): () => Promise<string> {
 	m.taskControl({
 		sessionKind: role === "main" ? "interactive" : "worker",
 		sessionContext: { zgw_role: role, zgw_conv: "fixture", zgw_work: "fixture" },
-		rpc: { handle() {}, emit() {} }, events: { on() { return () => {}; } },
+		rpc: { handle() {}, emit() {} }, events: { emit() {}, on() { return () => {}; } }, sendMessage() {},
 		on: (name, handler) => { handlers.set(name, handler); }, registerTool() {}, appendEntry() {},
 	});
 	return async () => {

@@ -1,18 +1,24 @@
 import { deepStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type * as DecisionsModule from "../../src/decisions.ts";
 import type { DecisionInfo } from "../../src/protocol.ts";
 import type * as StoreModule from "../../src/store.ts";
 import type * as WorkModule from "../../src/work.ts";
-import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import type { Guard, MutationOperator, MutationRegion } from "../fixtures/mutation.ts";
 
 // Bug 127 guard tests: a work's inbox question must stay answerable when its native wait ends without an answer
 // (waitForAnswer false, a generation drain or an owner release), when a recheck turn ends without a replacement, and a
 // recheck report whose details are not an object is refused instead of silently accepted. A permission never resumes.
 
-export interface Modules { readonly decisions: typeof DecisionsModule; readonly store: typeof StoreModule; readonly work: typeof WorkModule }
+// Bug 845: the asker closes a rechecked question it no longer needs.
+
+export interface Modules {
+	readonly decisions: typeof DecisionsModule; readonly store: typeof StoreModule; readonly work: typeof WorkModule;
+	/** The text of web/app.js. */
+	readonly app: string;
+}
 
 const QUESTIONS = [{ id: "install", header: "Install", question: "Install?", options: [{ label: "Yes" }, { label: "No" }] }];
 const ANSWER = { answers: { install: { selected: ["Yes"] } } };
@@ -80,14 +86,14 @@ type Setup = ReturnType<typeof setup>;
  * Bug 401: a work card answered live in an extension dialog (the git guard card), put into receipt review and rechecked.
  * `answered: false` leaves it unanswered; `live: false` answers it by a resumed follow-up command instead.
  */
-function rechecked(s: Setup, over: { method?: "select" | "question"; permission?: boolean; answered?: boolean; live?: boolean } = {}) {
+function rechecked(s: Setup, over: { method?: "select" | "question"; permission?: boolean; answered?: boolean; live?: boolean; gitGuard?: true } = {}) {
 	const requestId = crypto.randomUUID();
 	const question = over.method === "question";
 	const live = over.live !== false;
 	let decision = s.store.createDecision({
 		ownerConv: "main", scope: s.owner.scope, workId: s.work.id, sourceSessionPath: s.work.sessionPath, sourceRequestId: requestId,
 		sourceCommandSeq: s.work.latestCommandSeq, legacyActionId: null, method: over.method ?? "select", permission: over.permission ?? false,
-		required: true, payload: question ? { title: "Install", questions: QUESTIONS } : { title: "GIT_GUARD_BLOCKED commit", options: ["Proceed", "Stop"] },
+		required: true, payload: question ? { title: "Install", questions: QUESTIONS } : { title: "GIT_GUARD_BLOCKED commit", options: ["Proceed", "Stop"], ...(over.gitGuard ? { gitGuard: true } : {}) },
 		bindingState: live ? "live" : "expired", deadlineAt: null,
 	});
 	if (over.answered !== false) {
@@ -136,7 +142,173 @@ function consumedReport(s: Setup, card: ReturnType<typeof rechecked>, kind: "com
 	});
 }
 
+const WHY = "The login is already done";
+
+/** Runs `fn` as if `ms` had passed: the 30 s receipt time of a recheck is over without a wait. */
+function later(ms: number, fn: () => void): void {
+	const now = Date.now;
+	Date.now = () => now() + ms;
+	try { fn(); } finally { Date.now = now; }
+}
+
+/** The user rechecks a card and the work receives that command. */
+function recheckOf(s: Setup, id: string) {
+	const before = s.store["listWorkCommands"](s.work.id).length;
+	s.post(id, { mode: "recheck" });
+	const command = s.newCommands(before)[0]!;
+	s.store.setWorkCommandDelivery(command.id, "accepted", { disposition: "guard" });
+	return { id, command, submissionId: String((command.payload as Record<string, unknown>).submission_id) };
+}
+
+/** Bug 845: a work's required question whose wait ended without an answer, rechecked by the user. */
+function askedAgain(s: Setup, requestId = "r1") {
+	s.store.setWorkCommandDelivery(s.store["listWorkCommands"](s.work.id)[0]!.id, "accepted", { disposition: "guard" });
+	const question = s.ask(requestId, { detached: false, toolCallId: `call_${requestId}` });
+	s.resolved(requestId);
+	return recheckOf(s, question.id);
+}
+
+function unneeded(s: Setup, card: ReturnType<typeof recheckOf>, over: { kind?: "progress" | "question" | "completed"; commandSeq?: number; sourceKey?: string; details?: Record<string, unknown> } = {}) {
+	return s.store.recordWorkUpdate(s.work.id, {
+		sourceKey: over.sourceKey ?? crypto.randomUUID(), kind: over.kind ?? "progress", commandSeq: over.commandSeq ?? card.command.seq, summary: "Not needed any more",
+		details: { replaces_decision_id: card.id, submission_id: card.submissionId, no_longer_needed: WHY, ...over.details },
+	});
+}
+
+const workState = (s: Setup) => { const work = s.store.getWork(s.work.id)!; return [work.status, work.statusReason]; };
+const waitForInput = (s: Setup) => s.store.observeWork(s.work.id, "waiting_input", "required_decisions_pending");
+const instruct = (s: Setup) => s.store.addWorkCommand(s.work.id, { kind: "instruct", requestKey: crypto.randomUUID(), sourceSessionPath: s.store.getConversation("main")!.threadId!, payload: { instructions: "Next step" } });
+
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "bug-845-a-question-no-longer-needed-closes-with-its-reason-before-and-after-30-seconds", run: (m) => within(m, (s) => {
+		const closedCards: { id: string; why: string }[] = [];
+		for (const [requestId, late, why] of [["r1", false, WHY], ["r2", true, "The branch was deleted"]] as const) {
+			const card = askedAgain(s, requestId);
+			closedCards.push({ id: card.id, why });
+			if (late) {
+				later(31_000, () => s.service.refresh());
+				deepStrictEqual(statusOf(s, card.id), ["needs_review", "recheck_incomplete"]);
+			}
+			const update = unneeded(s, card, { details: { no_longer_needed: why } });
+			const closed = s.store.getDecision(card.id)!;
+			deepStrictEqual([closed.status, closed.bindingState, closed.reason, closed.supersededBy], ["closed", "closed", "no_longer_needed", null]);
+			deepStrictEqual(s.store.eventsOf("main", ["decision.no_longer_needed"], 0).at(-1)!.data,
+				{ scope: s.owner.scope, reportId: update.sourceKey, oldId: card.id, details: update.details });
+			// The same report replays to the closed card and records nothing; another report on it comes too late.
+			const replay = (details: unknown) => s.store.replaceDecisionFromReport({ scope: s.owner.scope, sourceSessionPath: s.work.sessionPath,
+				reportId: update.sourceKey, commandId: card.command.id, details });
+			const events = s.store.newestSeq();
+			deepStrictEqual([replay(update.details).id, replay(update.details).revision, s.store.newestSeq()], [closed.id, closed.revision, events]);
+			throws(() => replay({ ...(update.details as object), no_longer_needed: "changed" }), { code: "source_conflict" });
+			throws(() => unneeded(s, card), { code: "decision_conflict" });
+			deepStrictEqual(statusOf(s, card.id), ["closed", "no_longer_needed"]);
+		}
+		// Each chat card shows its own asker's words, once.
+		s.service.refresh();
+		const shown = s.store.eventsOf("main", ["action.resolved"], 0).map((event) => event.data as { decisionId: string; answer: { kind: string; reason: string } });
+		strictEqual(shown.length, closedCards.length);
+		const { en, ko } = m.decisions.NO_LONGER_NEEDED;
+		for (const { id, why } of closedCards) {
+			const { kind, reason } = shown.find((data) => data.decisionId === id)!.answer;
+			deepStrictEqual([kind, [en, ko].some((text) => text.replace("{why}", why) === reason)], ["cancel", true], why);
+		}
+	}) },
+	{ name: "bug-845-the-wait-for-input-ends-with-the-last-required-question-and-stays-while-another-is-open", run: async (m) => {
+		for (const kind of ["progress", "question"] as const) await within(m, (s) => {
+			const card = askedAgain(s);
+			const other = s.ask("r2", { detached: false, toolCallId: "call_r2" });
+			waitForInput(s);
+			unneeded(s, card, { kind });
+			deepStrictEqual([statusOf(s, card.id)[0], workState(s)[0]], ["closed", "waiting_input"], kind);
+			s.resolved("r2");
+			unneeded(s, recheckOf(s, other.id), { kind });
+			strictEqual(workState(s)[0], "running", kind);
+		});
+		await within(m, (s) => {
+			const card = askedAgain(s);
+			const other = s.ask("r2", { detached: false, toolCallId: "call_r2" });
+			throws(() => unneeded(s, card, { kind: "completed" }), { code: "required_decisions_pending", ids: [other.id] });
+			strictEqual(workState(s)[0], "waiting_input");
+		});
+		await within(m, (s) => {
+			unneeded(s, askedAgain(s), { kind: "completed" });
+			strictEqual(workState(s)[0], "completed");
+		});
+	} },
+	// The report's own status rule does not apply to an older command or an observation, so only the closed card ends the wait there.
+	{ name: "bug-845-a-wait-for-input-that-ended-with-the-card-is-not-written-back", run: async (m) => {
+		await within(m, (s) => {
+			const card = askedAgain(s);
+			instruct(s);
+			waitForInput(s);
+			unneeded(s, card);
+			deepStrictEqual(workState(s), ["running", "decision_closed"]);
+		});
+		await within(m, (s) => {
+			const card = rechecked(s);
+			instruct(s);
+			waitForInput(s);
+			consumedReport(s, card);
+			deepStrictEqual(workState(s), ["running", "decision_closed"]);
+		});
+		await within(m, (s) => {
+			const question = s.ask("r1");
+			s.resolved("r1");
+			const before = s.store["listWorkCommands"](s.work.id).length;
+			resumedToWork(s, question.id);
+			waitForInput(s);
+			s.store.setWorkCommandDelivery(s.newCommands(before)[0]!.id, "accepted", { disposition: "guard" });
+			s.store.recordWorkUpdate(s.work.id, { sourceKey: "seen", kind: "observation", commandSeq: null, summary: "seen", details: {} });
+			deepStrictEqual([statusOf(s, question.id)[0], workState(s)[0]], ["delivered", "running"]);
+		});
+	} },
+	{ name: "bug-845-no-longer-needed-is-refused-without-a-visible-reason-or-together-with-another-result", run: (m) => within(m, (s) => {
+		const card = askedAgain(s);
+		for (const details of [{ no_longer_needed: "" }, { no_longer_needed: " \n\u200b" }, { no_longer_needed: true }, { no_longer_needed: null }, { no_longer_needed: { why: WHY } },
+			{ replacement: { method: "select", payload: { title: "Again", options: ["A"] } } }, { replacement_decision_id: card.id }, { answer_consumed: true }]) {
+			throws(() => unneeded(s, card, { details }), { code: "invalid_decision" }, JSON.stringify(details));
+			deepStrictEqual(statusOf(s, card.id), ["needs_review", "replacement_rejected"]);
+		}
+		unneeded(s, card);
+		deepStrictEqual(statusOf(s, card.id), ["closed", "no_longer_needed"]);
+	}) },
+	{ name: "bug-845-a-permission-and-a-git-guard-card-are-never-closed-as-no-longer-needed-and-their-recheck-does-not-offer-it", run: (m) => within(m, (s) => {
+		const offered = (command: { payload: unknown }) => String((command.payload as Record<string, unknown>).instructions).includes("no_longer_needed");
+		for (const over of [{ permission: true }, { gitGuard: true as const }]) {
+			const card = rechecked(s, over);
+			throws(() => unneeded(s, { id: card.decision.id, command: card.command, submissionId: card.submissionId }), { code: "invalid_decision" });
+			deepStrictEqual([statusOf(s, card.decision.id), offered(card.command)], [["needs_review", "replacement_rejected"], false]);
+		}
+		// Any other dialog card of the work may be closed so, like its questions.
+		const dialog = rechecked(s, { answered: false });
+		unneeded(s, { id: dialog.decision.id, command: dialog.command, submissionId: dialog.submissionId });
+		deepStrictEqual([statusOf(s, dialog.decision.id), offered(dialog.command), offered(askedAgain(s).command)], [["closed", "no_longer_needed"], true, true]);
+	}) },
+	{ name: "bug-845-only-the-asker-closes-the-card-on-its-own-recheck", run: (m) => within(m, (s) => {
+		const card = askedAgain(s);
+		const mainPath = s.store.getConversation("main")!.threadId!;
+		const other = s.store.createWork({ ownerConv: "main", title: "other", goal: "other", cwd: "/", sessionPath: `${s.work.sessionPath}.other`,
+			requestKey: crypto.randomUUID(), sourceSessionPath: mainPath, payload: { instructions: "other" } });
+		const details = { replaces_decision_id: card.id, submission_id: card.submissionId, no_longer_needed: WHY };
+		throws(() => s.store.recordWorkUpdate(other.work.id, { sourceKey: "other", kind: "progress", commandSeq: other.command.seq, summary: "other", details }), { code: "decision_conflict" });
+		throws(() => s.store.replaceDecisionFromReport({ scope: s.owner.scope, sourceSessionPath: other.work.sessionPath, reportId: "session", commandId: card.command.id, details }), { code: "decision_conflict" });
+		throws(() => unneeded(s, card, { commandSeq: 1 }), { code: "decision_conflict" });
+		deepStrictEqual(statusOf(s, card.id), ["submitted", "recheck_requested"]);
+		throws(() => unneeded(s, card, { details: { submission_id: crypto.randomUUID() } }), { code: "submission_conflict" });
+		deepStrictEqual([statusOf(s, card.id), s.store.eventsOf("main", ["decision.no_longer_needed"], 0)], [["needs_review", "replacement_rejected"], []]);
+	}) },
+	{ name: "bug-845-a-progress-report-that-only-names-the-card-is-an-ordinary-report", run: (m) => within(m, (s) => {
+		const card = askedAgain(s);
+		s.store.recordWorkUpdate(s.work.id, { sourceKey: "named", kind: "progress", commandSeq: card.command.seq, summary: "Checking", details: { replaces_decision_id: card.id } });
+		deepStrictEqual([statusOf(s, card.id)[0], workState(s)[0]], ["submitted", "running"]);
+	}) },
+	{ name: "bug-845-the-web-card-says-that-the-asker-no-longer-needs-the-answer", run: (m) => {
+		const start = m.app.indexOf("function cardStatus(");
+		const cardStatus = new Function("t", "isUnresolved", "inbox", "waitReason", `${m.app.slice(start, m.app.indexOf("\n}\n", start) + 2)}; return cardStatus;`)(
+			(key: string) => key, () => false, { online: true }, () => "waiting") as (decision: unknown, p: unknown, busy: boolean, review: boolean) => string;
+		const shown = (reason: string) => cardStatus({ status: "closed", reason, supersededBy: null }, {}, false, false);
+		deepStrictEqual([shown("no_longer_needed"), shown("work_failed")], ["decision.noLongerNeeded", "decision.closed"]);
+	} },
 	{ name: "bug-401-a-work-closes-its-answered-dialog-card-with-answer-consumed-and-then-completes", run: (m) => within(m, (s) => {
 		const card = rechecked(s);
 		const update = consumedReport(s, card);
@@ -500,8 +672,15 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/decisions.ts", anchor: "(decision.bindingState === \"closed\" && RESUMABLE_CLOSED.has(decision.reason", lines: 1 },
 	{ file: "src/store.ts", anchor: "if (d.bindingState === \"expired\" || (d.bindingState === \"closed\" && RESUMABLE_CLOSED.has(d.reason", lines: 1 },
 	{ file: "src/store.ts", anchor: "if (cancelled || d.permission || d.bindingState === \"live\") throw", lines: 1 },
-	{ file: "src/store.ts", anchor: "const replacing = object(report.details) && typeof report.details.replaces_decision_id", lines: 6 },
-	{ file: "src/store.ts", anchor: "if (details.answer_consumed !== undefined) {", lines: 18 },
+	{ file: "src/store.ts", anchor: "const replacing = object(report.details) && typeof report.details.replaces_decision_id", lines: 9 },
+	{ file: "src/store.ts", anchor: "const unneeded = details.no_longer_needed !== undefined;", lines: 25 },
+	// Bug 845: the status after a closed card, the recheck's instructions, and what the chat card and the web card say.
+	{ file: "src/store.ts", anchor: "// Bug 845: the cards that changed above can have ended the wait for input", lines: 9 },
+	{ file: "src/decisions.ts", anchor: "export const NO_LONGER_NEEDED: Text =", lines: 1 },
+	{ file: "src/store.ts", anchor: "(gitGuardCard(decision) ? \"\" : ` If the answer is no longer needed", lines: 1 },
+	{ file: "src/decisions.ts", anchor: "private whyUnneeded(decision: Decision): string {" },
+	{ file: "src/decisions.ts", anchor: "decision.reason === \"no_longer_needed\" ? say(", lines: 1 },
+	{ file: "web/app.js", anchor: "decision.reason === \"no_longer_needed\") return t(", lines: 1 },
 	{ file: "src/store.ts", anchor: "function consumableDialog(" },
 	{ file: "src/work.ts", anchor: "export function workUiEvent(" },
 	// Bug 426: the engine's dialog receipt; bug 343: the session lifecycle wait.
@@ -515,9 +694,15 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/decisions.ts", anchor: "? { kind: \"cancel\", reason: decision.reason === \"git_guard_cleared\"", lines: 1 },
 ];
 
+/** What the shared operators do not reach: the status judged from the work row read before the cards changed. */
+export const EXTRA_OPERATORS: readonly MutationOperator[] = [
+	{ name: "reread-removal", pattern: /work = this\.getWork\(workId\)!;/g, replace: () => "" },
+];
+
 /** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
-export const load = async (src: string, _root: string): Promise<Modules> => ({
+export const load = async (src: string, root: string): Promise<Modules> => ({
 	decisions: await import(join(src, "decisions.ts")) as Modules["decisions"],
 	store: await import(join(src, "store.ts")) as Modules["store"],
 	work: await import(join(src, "work.ts")) as Modules["work"],
+	app: readFileSync(join(root, "web/app.js"), "utf8"),
 });

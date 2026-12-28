@@ -97,6 +97,8 @@
     { "repo": "senpi", "name": "oauth-error-copies" },
     { "repo": "senpi", "name": "question-idle-sweep" },
     { "repo": "senpi", "name": "text-is-no-path" },
-    { "repo": "senpi", "name": "chatgpt-retired-models" }
+    { "repo": "senpi", "name": "chatgpt-retired-models" },
+    { "repo": "senpi", "name": "monitor-own-stop" },
+    { "repo": "senpi", "name": "parked-transcript" }
   ]
 }

@@ -1,0 +1,198 @@
+{
+  "seed": 1525983379,
+  "candidates": [
+    "host/omo-check/source/senpi/parked-transcript.patch#statement-dropped#0#+\trequests.set(senpiSessionId, hashes);",
+    "host/omo-check/source/senpi/parked-transcript.patch#statement-dropped#0#+\trequests.delete(senpiSessionId);",
+    "host/omo-check/source/senpi/parked-transcript.patch#equality-flip#0#+\treturn Array.isArray(content) && content.length > 0 && content.every((block) => block.type === \"tool_result\");",
+    "host/omo-check/source/senpi/parked-transcript.patch#logical-flip#0#+\treturn Array.isArray(content) && content.length > 0 && content.every((block) => block.type === \"tool_result\");",
+    "host/omo-check/source/senpi/parked-transcript.patch#logical-flip#1#+\treturn Array.isArray(content) && content.length > 0 && content.every((block) => block.type === \"tool_result\");",
+    "host/omo-check/source/senpi/parked-transcript.patch#any-block#0#+\treturn Array.isArray(content) && content.length > 0 && content.every((block) => block.type === \"tool_result\");",
+    "host/omo-check/source/senpi/parked-transcript.patch#empty-row#0#+\treturn Array.isArray(content) && content.length > 0 && content.every((block) => block.type === \"tool_result\");",
+    "host/omo-check/source/senpi/parked-transcript.patch#equality-flip#0#+\t\t\t(message) => message.type === \"user\" && message.parent_tool_use_id === null && !closesToolCalls(message),",
+    "host/omo-check/source/senpi/parked-transcript.patch#equality-flip#1#+\t\t\t(message) => message.type === \"user\" && message.parent_tool_use_id === null && !closesToolCalls(message),",
+    "host/omo-check/source/senpi/parked-transcript.patch#logical-flip#0#+\t\t\t(message) => message.type === \"user\" && message.parent_tool_use_id === null && !closesToolCalls(message),",
+    "host/omo-check/source/senpi/parked-transcript.patch#logical-flip#1#+\t\t\t(message) => message.type === \"user\" && message.parent_tool_use_id === null && !closesToolCalls(message),",
+    "host/omo-check/source/senpi/parked-transcript.patch#negation-removal#0#+\t\t\t(message) => message.type === \"user\" && message.parent_tool_use_id === null && !closesToolCalls(message),",
+    "host/omo-check/source/senpi/parked-transcript.patch#negation-removal#0#+\treturn !messages",
+    "host/omo-check/source/senpi/parked-transcript.patch#equality-flip#0#+\t\t.some((message) => message.type === \"assistant\" && message.parent_tool_use_id === null);",
+    "host/omo-check/source/senpi/parked-transcript.patch#equality-flip#1#+\t\t.some((message) => message.type === \"assistant\" && message.parent_tool_use_id === null);",
+    "host/omo-check/source/senpi/parked-transcript.patch#logical-flip#0#+\t\t.some((message) => message.type === \"assistant\" && message.parent_tool_use_id === null);",
+    "host/omo-check/source/senpi/parked-transcript.patch#statement-dropped#0#+\t\t\trememberRequest(entry.senpiSessionId, hashes);",
+    "host/omo-check/source/senpi/parked-transcript.patch#request-shortened#0#+\t\tconst hashes = requestHashes(sessionId);",
+    "host/omo-check/source/senpi/parked-transcript.patch#negation-removal#0#+\t\tif (!hashes) return;"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/source/senpi/parked-transcript.patch#statement-dropped#0#+\trequests.delete(senpiSessionId);",
+      "file": "host/omo-check/source/senpi/parked-transcript.patch",
+      "line": 51,
+      "operator": "statement-dropped",
+      "killedBy": "the lane forgets what a session sent when the session ends: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 3410
+    },
+    {
+      "id": "host/omo-check/source/senpi/parked-transcript.patch#statement-dropped#0#+\trequests.set(senpiSessionId, hashes);",
+      "file": "host/omo-check/source/senpi/parked-transcript.patch",
+      "line": 37,
+      "operator": "statement-dropped",
+      "killedBy": "a session whose last turn ended with a tool goes on in its Claude Code conversation after it was parked: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3345
+    },
+    {
+      "id": "host/omo-check/source/senpi/parked-transcript.patch#logical-flip#0#+\t\t\t(message) => message.type === \"user\" && message.parent_tool_use_id === null && !closesToolCalls(message),",
+      "file": "host/omo-check/source/senpi/parked-transcript.patch",
+      "line": 77,
+      "operator": "logical-flip",
+      "killedBy": "a session whose last turn ended with a tool goes on in its Claude Code conversation after it was parked: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2984
+    },
+    {
+      "id": "host/omo-check/source/senpi/parked-transcript.patch#equality-flip#0#+\treturn Array.isArray(content) && content.length > 0 && content.every((block) => block.type === \"tool_result\");",
+      "file": "host/omo-check/source/senpi/parked-transcript.patch",
+      "line": 65,
+      "operator": "equality-flip",
+      "killedBy": "a session whose last turn ended with a tool goes on in its Claude Code conversation after it was parked: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2996
+    },
+    {
+      "id": "host/omo-check/source/senpi/parked-transcript.patch#logical-flip#1#+\t\t\t(message) => message.type === \"user\" && message.parent_tool_use_id === null && !closesToolCalls(message),",
+      "file": "host/omo-check/source/senpi/parked-transcript.patch",
+      "line": 77,
+      "operator": "logical-flip",
+      "killedBy": "a session whose last turn ended with a tool goes on in its Claude Code conversation after it was parked: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3079
+    },
+    {
+      "id": "host/omo-check/source/senpi/parked-transcript.patch#equality-flip#1#+\t\t\t(message) => message.type === \"user\" && message.parent_tool_use_id === null && !closesToolCalls(message),",
+      "file": "host/omo-check/source/senpi/parked-transcript.patch",
+      "line": 77,
+      "operator": "equality-flip",
+      "killedBy": "a message Claude Code has and the session has no answer to is not sent twice, after a text: the session went on with fork/toolset_changed",
+      "verdict": "killed",
+      "ms": 3565
+    },
+    {
+      "id": "host/omo-check/source/senpi/parked-transcript.patch#equality-flip#0#+\t\t.some((message) => message.type === \"assistant\" && message.parent_tool_use_id === null);",
+      "file": "host/omo-check/source/senpi/parked-transcript.patch",
+      "line": 87,
+      "operator": "equality-flip",
+      "killedBy": "a session whose last turn ended with a tool goes on in its Claude Code conversation after it was parked: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3113
+    },
+    {
+      "id": "host/omo-check/source/senpi/parked-transcript.patch#logical-flip#0#+\t\t.some((message) => message.type === \"assistant\" && message.parent_tool_use_id === null);",
+      "file": "host/omo-check/source/senpi/parked-transcript.patch",
+      "line": 87,
+      "operator": "logical-flip",
+      "killedBy": "a session whose last turn ended with a tool goes on in its Claude Code conversation after it was parked: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3075
+    },
+    {
+      "id": "host/omo-check/source/senpi/parked-transcript.patch#logical-flip#1#+\treturn Array.isArray(content) && content.length > 0 && content.every((block) => block.type === \"tool_result\");",
+      "file": "host/omo-check/source/senpi/parked-transcript.patch",
+      "line": 65,
+      "operator": "logical-flip",
+      "killedBy": "a message Claude Code has and the session has no answer to is not sent twice, after a text: the session went on with fork/toolset_changed",
+      "verdict": "killed",
+      "ms": 3482
+    },
+    {
+      "id": "host/omo-check/source/senpi/parked-transcript.patch#equality-flip#0#+\t\t\t(message) => message.type === \"user\" && message.parent_tool_use_id === null && !closesToolCalls(message),",
+      "file": "host/omo-check/source/senpi/parked-transcript.patch",
+      "line": 77,
+      "operator": "equality-flip",
+      "killedBy": "a message Claude Code has and the session has no answer to is not sent twice, after a text: the session went on with fork/toolset_changed",
+      "verdict": "killed",
+      "ms": 3487
+    },
+    {
+      "id": "host/omo-check/source/senpi/parked-transcript.patch#empty-row#0#+\treturn Array.isArray(content) && content.length > 0 && content.every((block) => block.type === \"tool_result\");",
+      "file": "host/omo-check/source/senpi/parked-transcript.patch",
+      "line": 65,
+      "operator": "empty-row",
+      "killedBy": "an empty message counts as a message: the session went on with fork/toolset_changed",
+      "verdict": "killed",
+      "ms": 3732
+    },
+    {
+      "id": "host/omo-check/source/senpi/parked-transcript.patch#logical-flip#0#+\treturn Array.isArray(content) && content.length > 0 && content.every((block) => block.type === \"tool_result\");",
+      "file": "host/omo-check/source/senpi/parked-transcript.patch",
+      "line": 65,
+      "operator": "logical-flip",
+      "killedBy": "a message Claude Code has and the session has no answer to is not sent twice, after a text: the session went on with fork/toolset_changed",
+      "verdict": "killed",
+      "ms": 3473
+    },
+    {
+      "id": "host/omo-check/source/senpi/parked-transcript.patch#negation-removal#0#+\t\tif (!hashes) return;",
+      "file": "host/omo-check/source/senpi/parked-transcript.patch",
+      "line": 125,
+      "operator": "negation-removal",
+      "killedBy": "a session whose last turn ended with a tool goes on in its Claude Code conversation after it was parked: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3095
+    },
+    {
+      "id": "host/omo-check/source/senpi/parked-transcript.patch#negation-removal#0#+\treturn !messages",
+      "file": "host/omo-check/source/senpi/parked-transcript.patch",
+      "line": 85,
+      "operator": "negation-removal",
+      "killedBy": "a session whose last turn ended with a tool goes on in its Claude Code conversation after it was parked: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3119
+    },
+    {
+      "id": "host/omo-check/source/senpi/parked-transcript.patch#equality-flip#1#+\t\t.some((message) => message.type === \"assistant\" && message.parent_tool_use_id === null);",
+      "file": "host/omo-check/source/senpi/parked-transcript.patch",
+      "line": 87,
+      "operator": "equality-flip",
+      "killedBy": "a conversation in which Claude Code went on after the tool is not taken up: the session went on with fork/toolset_changed",
+      "verdict": "killed",
+      "ms": 4406
+    },
+    {
+      "id": "host/omo-check/source/senpi/parked-transcript.patch#request-shortened#0#+\t\tconst hashes = requestHashes(sessionId);",
+      "file": "host/omo-check/source/senpi/parked-transcript.patch",
+      "line": 124,
+      "operator": "request-shortened",
+      "killedBy": "a session whose last turn ended with a tool goes on in its Claude Code conversation after it was parked: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3175
+    },
+    {
+      "id": "host/omo-check/source/senpi/parked-transcript.patch#statement-dropped#0#+\t\t\trememberRequest(entry.senpiSessionId, hashes);",
+      "file": "host/omo-check/source/senpi/parked-transcript.patch",
+      "line": 145,
+      "operator": "statement-dropped",
+      "killedBy": "a session whose last turn ended with a tool goes on in its Claude Code conversation after it was parked: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2982
+    },
+    {
+      "id": "host/omo-check/source/senpi/parked-transcript.patch#any-block#0#+\treturn Array.isArray(content) && content.length > 0 && content.every((block) => block.type === \"tool_result\");",
+      "file": "host/omo-check/source/senpi/parked-transcript.patch",
+      "line": 65,
+      "operator": "any-block",
+      "killedBy": "a message that came together with a tool's result counts as a message: the session went on with fork/toolset_changed",
+      "verdict": "killed",
+      "ms": 3664
+    },
+    {
+      "id": "host/omo-check/source/senpi/parked-transcript.patch#negation-removal#0#+\t\t\t(message) => message.type === \"user\" && message.parent_tool_use_id === null && !closesToolCalls(message),",
+      "file": "host/omo-check/source/senpi/parked-transcript.patch",
+      "line": 77,
+      "operator": "negation-removal",
+      "killedBy": "a session whose last turn ended with a tool goes on in its Claude Code conversation after it was parked: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2978
+    }
+  ],
+  "survivors": []
+}

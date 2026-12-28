@@ -1,0 +1,7161 @@
+{
+  "base": "c0f4b0a717ca9e1e77925c28b83e0623aab5bc4b",
+  "changed": {
+    ".omo/evidence/block-copy-08397c67/app/app-result.json": [
+      [
+        1,
+        67
+      ]
+    ],
+    ".omo/evidence/block-copy-08397c67/app/appqa.ts": [
+      [
+        1,
+        153
+      ]
+    ],
+    ".omo/evidence/block-copy-08397c67/report.md": [
+      [
+        1,
+        60
+      ]
+    ],
+    ".omo/evidence/block-copy-08397c67/web/qa.ts": [
+      [
+        1,
+        293
+      ]
+    ],
+    ".omo/evidence/block-copy-08397c67/web/web-result.json": [
+      [
+        1,
+        471
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/after-fix.txt": [
+      [
+        1,
+        12
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/before-fix.txt": [
+      [
+        1,
+        15
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/day/day.ts": [
+      [
+        1,
+        77
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/day/result.md": [
+      [
+        1,
+        45
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/design.md": [
+      [
+        1,
+        93
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/engine-own-stop-guards.txt": [
+      [
+        1,
+        31
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/goal-key/README.md": [
+      [
+        1,
+        16
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/goal-key/cases.ts": [
+      [
+        1,
+        411
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/goal-key/day.json": [
+      [
+        1,
+        1
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/goal-key/results.jsonl": [
+      [
+        1,
+        67
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/goal-key/run.sh": [
+      [
+        1,
+        10
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T123802.456Z-mutation-select.json": [
+      [
+        1,
+        6987
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T123805.958Z-access-restart-seed101171115.json": [
+      [
+        1,
+        232
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T124545.698Z-agent-isolation-t18-seed1337063123.json": [
+      [
+        1,
+        306
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T124559.054Z-agent-isolation-t23-seed1094684399.json": [
+      [
+        1,
+        186
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T124607.640Z-android-release-signing-seed51705261.json": [
+      [
+        1,
+        101
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T124845.312Z-blockcopy-web-seed404468978.json": [
+      [
+        1,
+        190
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T124848.855Z-bridge-async-session-reads-seed1421350610.json": [
+      [
+        1,
+        145
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T124851.928Z-bridge-plist-sync-seed1501773154.json": [
+      [
+        1,
+        232
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T124906.904Z-cache-warm-seed1784203148.json": [
+      [
+        1,
+        274
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T124907.109Z-chat-overflow-web-seed46357214.json": [
+      [
+        1,
+        101
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T124910.501Z-cli-access-seed968493976.json": [
+      [
+        1,
+        232
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T124914.602Z-cli-doctor-seed932358639.json": [
+      [
+        1,
+        232
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T124919.180Z-cli-launchd-seed1768172630.json": [
+      [
+        1,
+        234
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T124921.604Z-dialog-deadline-seed1384523343.json": [
+      [
+        1,
+        88
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T124953.725Z-forced-takeover-seed1948777888.json": [
+      [
+        1,
+        191
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T124957.830Z-git-guard-commands-seed406515595.json": [
+      [
+        1,
+        187
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125003.816Z-git-guard-recheck-seed241342476.json": [
+      [
+        1,
+        191
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125006.991Z-git-guard-seed646979816.json": [
+      [
+        1,
+        125
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125009.098Z-host-in-code-seed454795692.json": [
+      [
+        1,
+        187
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125302.953Z-hub-text-seed822386024.json": [
+      [
+        1,
+        99
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125321.847Z-main-waits-seed648432783.json": [
+      [
+        1,
+        274
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125324.796Z-merge-notice-decision-seed152486477.json": [
+      [
+        1,
+        143
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125358.069Z-message-line-seed556333126.json": [
+      [
+        1,
+        195
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125425.579Z-mutation-runner-child-seed1509632369.json": [
+      [
+        1,
+        60
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125443.386Z-mutation-runner-tree-seed483401262.json": [
+      [
+        1,
+        38
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125500.476Z-mutation-runner-supervisor-seed182732288.json": [
+      [
+        1,
+        60
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125507.280Z-mutation-runner-control-seed1149036860.json": [
+      [
+        1,
+        60
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125525.607Z-mutation-runner-script-slot-seed1008865169.json": [
+      [
+        1,
+        38
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125529.845Z-mutation-runner-timing-seed1464718908.json": [
+      [
+        1,
+        60
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125546.060Z-mutation-runner-script-run-seed87783836.json": [
+      [
+        1,
+        38
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125651.640Z-onboarding-server-seed1310115250.json": [
+      [
+        1,
+        301
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125657.786Z-open-card-waits-seed1053249987.json": [
+      [
+        1,
+        186
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125703.253Z-port-follow-seed848474638.json": [
+      [
+        1,
+        273
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125710.522Z-private-git-scope-seed694233979.json": [
+      [
+        1,
+        153
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125745.003Z-private-strings-seed244365126.json": [
+      [
+        1,
+        246
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125747.984Z-profile-prompt-seed4960958.json": [
+      [
+        1,
+        198
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125758.688Z-reconcile-stall-seed1346991445.json": [
+      [
+        1,
+        234
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125802.183Z-reconcile-store-seed1269635602.json": [
+      [
+        1,
+        189
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125821.740Z-release-pack-seed2022844684.json": [
+      [
+        1,
+        193
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125833.188Z-report-refused-once-seed201282460.json": [
+      [
+        1,
+        187
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125837.666Z-rotation-hold-seed1982289891.json": [
+      [
+        1,
+        190
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125840.556Z-runtime-generations-seed447051900.json": [
+      [
+        1,
+        275
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125848.787Z-scan-cache-seed573103055.json": [
+      [
+        1,
+        208
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125850.532Z-scan-memory-binary-seed249570874.json": [
+      [
+        1,
+        153
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125854.027Z-scan-memory-pass-seed1894906666.json": [
+      [
+        1,
+        98
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125856.778Z-schema-guard-seed1546178011.json": [
+      [
+        1,
+        193
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125858.639Z-secret-scan-seed1500183299.json": [
+      [
+        1,
+        235
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125904.368Z-security-baseline-seed1574923552.json": [
+      [
+        1,
+        246
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125915.843Z-security-scan-cli-seed58497414.json": [
+      [
+        1,
+        376
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125918.918Z-service-watch-seed967811701.json": [
+      [
+        1,
+        232
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125921.370Z-settings-text-seed357931564.json": [
+      [
+        1,
+        99
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125925.912Z-setup-wizard-seed1921149447.json": [
+      [
+        1,
+        273
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125928.850Z-supervisor-seed1357746208.json": [
+      [
+        1,
+        185
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125931.823Z-test-server-address-seed714632841.json": [
+      [
+        1,
+        119
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T125939.002Z-update-cleanup-seed891501388.json": [
+      [
+        1,
+        187
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T130102.590Z-update-handoff-health-seed927082244.json": [
+      [
+        1,
+        143
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T130105.381Z-update-handoff-seed1978844297.json": [
+      [
+        1,
+        275
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T130116.637Z-updater-rerun-seed663291399.json": [
+      [
+        1,
+        110
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T130120.855Z-voice-install-seed685389806.json": [
+      [
+        1,
+        190
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T130124.604Z-windows-doctor-seed77216551.json": [
+      [
+        1,
+        185
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T130126.824Z-windows-install-seed929098197.json": [
+      [
+        1,
+        185
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T130130.465Z-windows-restore-seed1190040621.json": [
+      [
+        1,
+        185
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T130134.278Z-windows-services-seed1068003982.json": [
+      [
+        1,
+        185
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T130139.854Z-work-bounds-seed1409744020.json": [
+      [
+        1,
+        231
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T130143.565Z-work-broken-card-seed65591035.json": [
+      [
+        1,
+        167
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T130149.097Z-work-check-seed1821958086.json": [
+      [
+        1,
+        234
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T130308.583Z-work-instruction-done-seed294849462.json": [
+      [
+        1,
+        1457
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T130316.379Z-work-model-seed834063068.json": [
+      [
+        1,
+        282
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T130324.080Z-work-question-handoff-seed588140432.json": [
+      [
+        1,
+        187
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T130326.833Z-work-question-release-seed834290722.json": [
+      [
+        1,
+        143
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T130347.276Z-work-recovery-seed563528110.json": [
+      [
+        1,
+        189
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T130352.451Z-work-retitle-seed867465465.json": [
+      [
+        1,
+        231
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T130358.865Z-work-watch-admission-seed796798178.json": [
+      [
+        1,
+        186
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T130410.152Z-work-watch-holes-seed1735836158.json": [
+      [
+        1,
+        186
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T130443.733Z-work-watch-merge-wait-seed51179117.json": [
+      [
+        1,
+        186
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T130454.456Z-work-watch-retest-seed1589916478.json": [
+      [
+        1,
+        188
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T130457.640Z-work-watch-stall-seed150502893.json": [
+      [
+        1,
+        186
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/2026-12-28T130509.946Z-work-watch-verdict-seed845408210.json": [
+      [
+        1,
+        188
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/README.md": [
+      [
+        1,
+        9007199254740991
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/engine-source-monitor-own-stop-seed607191007.json": [
+      [
+        1,
+        70
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/engine-source-monitor-own-stop-seed857230325.json": [
+      [
+        1,
+        70
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/engine-source-parked-transcript-seed1525983379.json": [
+      [
+        1,
+        198
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/engine-source-parked-transcript-seed755960661.json": [
+      [
+        1,
+        63
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/mutation/engine-source-parked-transcript-seed901926786.json": [
+      [
+        1,
+        63
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/parked-cache.md": [
+      [
+        1,
+        93
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/stall-audit.md": [
+      [
+        1,
+        183
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/turn-end-wait.txt": [
+      [
+        1,
+        33
+      ]
+    ],
+    ".omo/evidence/main-watch-0f5a41be/zgw-work-check-tool.json": [
+      [
+        1,
+        38
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-28T075925.061Z-mutation-select.json": [
+      [
+        1,
+        1384
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-28T075940.621Z-blockcopy-web-seed1980685264.json": [
+      [
+        1,
+        190
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-28T075940.740Z-chat-overflow-web-seed927169241.json": [
+      [
+        1,
+        101
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-28T080409.590Z-blockcopy-web-seed2094996844.json": [
+      [
+        1,
+        410
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-28T082634.203Z-git-guard-recheck-seed156928399.json": [
+      [
+        1,
+        510
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-28T082708.891Z-report-refused-once-seed141422243.json": [
+      [
+        1,
+        506
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-28T082733.559Z-work-question-handoff-seed1694047903.json": [
+      [
+        1,
+        506
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-28T090422.737Z-mutation-select.json": [
+      [
+        1,
+        2686
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-28T091148.764Z-agent-isolation-t23-seed169627834.json": [
+      [
+        1,
+        186
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-28T091258.083Z-dialog-deadline-seed774598147.json": [
+      [
+        1,
+        88
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-28T091303.298Z-git-guard-recheck-seed1466667972.json": [
+      [
+        1,
+        191
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-28T091308.927Z-hub-text-seed1796966278.json": [
+      [
+        1,
+        99
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-28T091311.707Z-merge-notice-decision-seed1074065438.json": [
+      [
+        1,
+        143
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-28T091317.405Z-open-card-waits-seed962108809.json": [
+      [
+        1,
+        186
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-28T091320.778Z-reconcile-store-seed1611948904.json": [
+      [
+        1,
+        178
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-28T091334.069Z-report-refused-once-seed272486187.json": [
+      [
+        1,
+        187
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-28T091342.716Z-work-question-handoff-seed267291261.json": [
+      [
+        1,
+        187
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-28T091345.573Z-work-question-release-seed1546508854.json": [
+      [
+        1,
+        143
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-28T091350.684Z-work-watch-admission-seed1007265324.json": [
+      [
+        1,
+        186
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-28T091400.281Z-work-watch-retest-seed1710197430.json": [
+      [
+        1,
+        188
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-28T091410.123Z-work-watch-verdict-seed1991918059.json": [
+      [
+        1,
+        186
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-28T091414.171Z-mutation-select.json": [
+      [
+        1,
+        1548
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-28T091935.390Z-agent-isolation-t23-seed579447128.json": [
+      [
+        1,
+        186
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-28T092112.298Z-message-line-seed2118116565.json": [
+      [
+        1,
+        194
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-28T092121.664Z-update-cleanup-seed104886387.json": [
+      [
+        1,
+        190
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-28T092201.791Z-update-cleanup-seed931035474.json": [
+      [
+        1,
+        675
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-28T093617.142Z-update-cleanup-seed450626615.json": [
+      [
+        1,
+        1270
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-28T101920.491Z-update-cleanup-seed701885560.json": [
+      [
+        1,
+        1210
+      ]
+    ],
+    ".omo/evidence/mutation/android-accounts-20261228-172136-seed21121905009.txt": [
+      [
+        1,
+        84
+      ]
+    ],
+    ".omo/evidence/mutation/android-agent-conversation-20261228-172136-seed22490087802.txt": [
+      [
+        1,
+        25
+      ]
+    ],
+    ".omo/evidence/mutation/android-agent-profile-20261228-172136-seed22664495635.txt": [
+      [
+        1,
+        28
+      ]
+    ],
+    ".omo/evidence/mutation/android-agent-tool-permissions-20261228-172136-seed22811289552.txt": [
+      [
+        1,
+        194
+      ]
+    ],
+    ".omo/evidence/mutation/android-agent-warning-notice-20261228-172136-seed23545869761.txt": [
+      [
+        1,
+        19
+      ]
+    ],
+    ".omo/evidence/mutation/android-app-update-20261228-172136-seed23694356302.txt": [
+      [
+        1,
+        33
+      ]
+    ],
+    ".omo/evidence/mutation/android-auto-copy-20261228-172136-seed23785396261.txt": [
+      [
+        1,
+        21
+      ]
+    ],
+    ".omo/evidence/mutation/android-chat-order-20261228-172136-seed30281806472.txt": [
+      [
+        1,
+        11
+      ]
+    ],
+    ".omo/evidence/mutation/android-copy-blocks-20261228-172136-seed30363316097.txt": [
+      [
+        1,
+        19
+      ]
+    ],
+    ".omo/evidence/mutation/android-copy-blocks-20261228-183201-seed345187653.txt": [
+      [
+        1,
+        65
+      ]
+    ],
+    ".omo/evidence/mutation/android-copy-notice-20261228-172136-seed30465033888.txt": [
+      [
+        1,
+        9
+      ]
+    ],
+    ".omo/evidence/mutation/android-diagrams-20261228-172136-seed30522249222.txt": [
+      [
+        1,
+        82
+      ]
+    ],
+    ".omo/evidence/mutation/android-enroll-approval-20261228-172136-seed31792403264.txt": [
+      [
+        1,
+        36
+      ]
+    ],
+    ".omo/evidence/mutation/android-enrollment-20261228-172136-seed31874669889.txt": [
+      [
+        1,
+        97
+      ]
+    ],
+    ".omo/evidence/mutation/android-error-notice-20261228-172136-seed32023389806.txt": [
+      [
+        1,
+        13
+      ]
+    ],
+    ".omo/evidence/mutation/android-force-session-20261228-172136-seed32082755639.txt": [
+      [
+        1,
+        160
+      ]
+    ],
+    ".omo/evidence/mutation/android-gateway-failure-http-decisions-20261228-172136-seed32223127222.txt": [
+      [
+        1,
+        6
+      ]
+    ],
+    ".omo/evidence/mutation/android-gateway-failure-http-outcomes-20261228-172136-seed32223127222.txt": [
+      [
+        1,
+        2
+      ]
+    ],
+    ".omo/evidence/mutation/android-gateway-failure-transport-decisions-20261228-172136-seed32223127222.txt": [
+      [
+        1,
+        5
+      ]
+    ],
+    ".omo/evidence/mutation/android-gateway-failure-transport-outcomes-20261228-172136-seed32223127222.txt": [
+      [
+        1,
+        2
+      ]
+    ],
+    ".omo/evidence/mutation/android-gateway-failure-transport-priority-20261228-172136-seed32223127222.txt": [
+      [
+        1,
+        3
+      ]
+    ],
+    ".omo/evidence/mutation/android-gateway-update-20261228-172136-seed32306228806.txt": [
+      [
+        1,
+        49
+      ]
+    ],
+    ".omo/evidence/mutation/android-header-layout-20261228-172136-seed33578044473.txt": [
+      [
+        1,
+        18
+      ]
+    ],
+    ".omo/evidence/mutation/android-heavy-slot-20261228-172136-seed34983254890.txt": [
+      [
+        1,
+        9
+      ]
+    ],
+    ".omo/evidence/mutation/android-heavy-slot-text-20261228-172136-seed34785565390.txt": [
+      [
+        1,
+        37
+      ]
+    ],
+    ".omo/evidence/mutation/android-host-path-20261228-172136-seed35374954224.txt": [
+      [
+        1,
+        9
+      ]
+    ],
+    ".omo/evidence/mutation/android-inbox-rules-20261228-172136-seed35701388391.txt": [
+      [
+        1,
+        13
+      ]
+    ],
+    ".omo/evidence/mutation/android-link-text-20261228-172136-seed35754196099.txt": [
+      [
+        1,
+        63
+      ]
+    ],
+    ".omo/evidence/mutation/android-manual-20261228-172136-seed38014789309.txt": [
+      [
+        1,
+        9007199254740991
+      ]
+    ],
+    ".omo/evidence/mutation/android-memo-layout-20261228-172136-seed38140388975.txt": [
+      [
+        1,
+        11
+      ]
+    ],
+    ".omo/evidence/mutation/android-notification-settings-20261228-172136-seed38283246600.txt": [
+      [
+        1,
+        34
+      ]
+    ],
+    ".omo/evidence/mutation/android-notify-routing-20261228-172136-seed38385478267.txt": [
+      [
+        1,
+        61
+      ]
+    ],
+    ".omo/evidence/mutation/android-outbox-20261228-172136-seed38514453059.txt": [
+      [
+        1,
+        101
+      ]
+    ],
+    ".omo/evidence/mutation/android-pairing-status-20261228-172136-seed38636828642.txt": [
+      [
+        1,
+        20
+      ]
+    ],
+    ".omo/evidence/mutation/android-particle-white-20261228-172137-seed38696991851.txt": [
+      [
+        1,
+        15
+      ]
+    ],
+    ".omo/evidence/mutation/android-personal-values-20261228-172137-seed43513384978.txt": [
+      [
+        1,
+        3
+      ]
+    ],
+    ".omo/evidence/mutation/android-pinned-client-20261228-172137-seed44065136520.txt": [
+      [
+        1,
+        25
+      ]
+    ],
+    ".omo/evidence/mutation/android-profile-look-20261228-172137-seed45745318396.txt": [
+      [
+        1,
+        2
+      ]
+    ],
+    ".omo/evidence/mutation/android-question-input-20261228-172137-seed45780648854.txt": [
+      [
+        1,
+        16
+      ]
+    ],
+    ".omo/evidence/mutation/android-question-markdown-20261228-172137-seed53466152566.txt": [
+      [
+        1,
+        4
+      ]
+    ],
+    ".omo/evidence/mutation/android-reference-swipe-20261228-172137-seed55182288608.txt": [
+      [
+        1,
+        18
+      ]
+    ],
+    ".omo/evidence/mutation/android-security-holds-20261228-172137-seed55490582775.txt": [
+      [
+        1,
+        35
+      ]
+    ],
+    ".omo/evidence/mutation/android-security-settings-20261228-172137-seed55750175025.txt": [
+      [
+        1,
+        52
+      ]
+    ],
+    ".omo/evidence/mutation/android-send-mode-20261228-172137-seed55999856734.txt": [
+      [
+        1,
+        26
+      ]
+    ],
+    ".omo/evidence/mutation/android-send-mode-waves-20261228-172137-seed56217903234.txt": [
+      [
+        1,
+        30
+      ]
+    ],
+    ".omo/evidence/mutation/android-source-context-20261228-172137-seed56917582609.txt": [
+      [
+        1,
+        25
+      ]
+    ],
+    ".omo/evidence/mutation/android-status-gateways-20261228-172137-seed57054075193.txt": [
+      [
+        1,
+        11
+      ]
+    ],
+    ".omo/evidence/mutation/android-stream-frames-20261228-172137-seed57108627359.txt": [
+      [
+        1,
+        21
+      ]
+    ],
+    ".omo/evidence/mutation/android-turn-stats-20261228-172137-seed57180466276.txt": [
+      [
+        1,
+        75
+      ]
+    ],
+    ".omo/evidence/mutation/android-voice-availability-20261228-172137-seed57303666943.txt": [
+      [
+        1,
+        20
+      ]
+    ],
+    ".omo/evidence/mutation/android-voice-install-20261228-172137-seed57371719651.txt": [
+      [
+        1,
+        40
+      ]
+    ],
+    ".omo/evidence/mutation/android-web-address-20261228-172137-seed35922345224.txt": [
+      [
+        1,
+        36
+      ]
+    ],
+    ".omo/evidence/mutation/android-work-model-assigned-20261228-172137-seed57464224526.txt": [
+      [
+        1,
+        8
+      ]
+    ],
+    ".omo/evidence/mutation/android-work-model-children-20261228-172137-seed57506970776.txt": [
+      [
+        1,
+        7
+      ]
+    ],
+    ".omo/evidence/mutation/android-work-model-current-20261228-172137-seed57527974734.txt": [
+      [
+        1,
+        4
+      ]
+    ],
+    ".omo/evidence/mutation/android-work-model-stopped-20261228-172137-seed57494919901.txt": [
+      [
+        1,
+        4
+      ]
+    ],
+    ".omo/evidence/mutation/android-work-model-stopped-word-20261228-172137-seed57555269568.txt": [
+      [
+        1,
+        4
+      ]
+    ],
+    ".omo/evidence/mutation/android-work-status-layout-20261228-172137-seed57597008193.txt": [
+      [
+        1,
+        51
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/README.md": [
+      [
+        1,
+        74
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/check-first.txt": [
+      [
+        1,
+        22
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/check.sh": [
+      [
+        1,
+        11
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/mutation-ports.sh": [
+      [
+        1,
+        9
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/mutation.sh": [
+      [
+        1,
+        8
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/mutation/2026-12-28T085000.224Z-port-follow-seed32703783.json": [
+      [
+        1,
+        813
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/mutation/2026-12-28T085005.494Z-mutation-select.json": [
+      [
+        1,
+        1711
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/mutation/2026-12-28T085010.280Z-access-restart-seed1413477411.json": [
+      [
+        1,
+        232
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/mutation/2026-12-28T085013.969Z-bridge-plist-sync-seed899844365.json": [
+      [
+        1,
+        232
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/mutation/2026-12-28T085018.145Z-cli-access-seed861925002.json": [
+      [
+        1,
+        232
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/mutation/2026-12-28T085023.168Z-cli-doctor-seed1267831244.json": [
+      [
+        1,
+        232
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/mutation/2026-12-28T085028.840Z-cli-launchd-seed753377322.json": [
+      [
+        1,
+        234
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/mutation/2026-12-28T085137.840Z-onboarding-server-seed990689941.json": [
+      [
+        1,
+        303
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/mutation/2026-12-28T085144.238Z-port-follow-seed1685110256.json": [
+      [
+        1,
+        273
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/mutation/2026-12-28T085147.529Z-runtime-generations-seed834337948.json": [
+      [
+        1,
+        275
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/mutation/2026-12-28T085150.415Z-schema-guard-seed837902660.json": [
+      [
+        1,
+        193
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/mutation/2026-12-28T085153.830Z-service-watch-seed1650258158.json": [
+      [
+        1,
+        232
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/mutation/2026-12-28T085156.519Z-settings-text-seed1814196556.json": [
+      [
+        1,
+        99
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/mutation/2026-12-28T085201.554Z-setup-wizard-seed518713009.json": [
+      [
+        1,
+        273
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/mutation/2026-12-28T085204.702Z-supervisor-seed324465249.json": [
+      [
+        1,
+        185
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/mutation/2026-12-28T085242.492Z-update-handoff-health-seed1775982065.json": [
+      [
+        1,
+        143
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/mutation/2026-12-28T085245.927Z-update-handoff-seed965841942.json": [
+      [
+        1,
+        275
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/mutation/2026-12-28T085255.236Z-updater-rerun-seed835128931.json": [
+      [
+        1,
+        110
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/mutation/2026-12-28T085300.559Z-voice-install-seed129441056.json": [
+      [
+        1,
+        190
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/mutation/2026-12-28T085304.817Z-windows-doctor-seed246429485.json": [
+      [
+        1,
+        185
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/mutation/2026-12-28T085307.612Z-windows-install-seed796455741.json": [
+      [
+        1,
+        185
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/mutation/2026-12-28T085331.648Z-windows-restore-seed1300555610.json": [
+      [
+        1,
+        185
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/mutation/2026-12-28T085335.770Z-windows-services-seed141190098.json": [
+      [
+        1,
+        185
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/mutation/2026-12-28T090417.693Z-port-follow-seed598444645.json": [
+      [
+        1,
+        801
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/real-mac-before-fix-update.json": [
+      [
+        1,
+        125
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/real-mac-before-fix.json": [
+      [
+        1,
+        25
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/real-mac-before-fix.txt": [
+      [
+        1,
+        32
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/real-mac-edited-update.json": [
+      [
+        1,
+        130
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/real-mac-edited.json": [
+      [
+        1,
+        25
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/real-mac-edited.txt": [
+      [
+        1,
+        33
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/real-mac-plain-update.json": [
+      [
+        1,
+        125
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/real-mac-plain.json": [
+      [
+        1,
+        25
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/real-mac-plain.txt": [
+      [
+        1,
+        32
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/real-mac.sh": [
+      [
+        1,
+        34
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/real-mac.ts": [
+      [
+        1,
+        132
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/recheck.sh": [
+      [
+        1,
+        10
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/red-before-fix.txt": [
+      [
+        1,
+        336
+      ]
+    ],
+    ".omo/evidence/ports-841-842-2174bf4f/typecheck.txt": [
+      [
+        1,
+        4
+      ]
+    ],
+    ".omo/evidence/question-cards-e1ca8ff1/README.md": [
+      [
+        1,
+        58
+      ]
+    ],
+    ".omo/evidence/question-cards-e1ca8ff1/agent-tool-web.txt": [
+      [
+        1,
+        5
+      ]
+    ],
+    ".omo/evidence/question-cards-e1ca8ff1/deadline.md": [
+      [
+        1,
+        51
+      ]
+    ],
+    ".omo/evidence/question-cards-e1ca8ff1/live/README.md": [
+      [
+        1,
+        47
+      ]
+    ],
+    ".omo/evidence/question-cards-e1ca8ff1/live/after.json": [
+      [
+        1,
+        138
+      ]
+    ],
+    ".omo/evidence/question-cards-e1ca8ff1/live/ask-extension.ts": [
+      [
+        1,
+        28
+      ]
+    ],
+    ".omo/evidence/question-cards-e1ca8ff1/live/before.json": [
+      [
+        1,
+        146
+      ]
+    ],
+    ".omo/evidence/question-cards-e1ca8ff1/live/model.ts": [
+      [
+        1,
+        92
+      ]
+    ],
+    ".omo/evidence/question-cards-e1ca8ff1/live/run.ts": [
+      [
+        1,
+        291
+      ]
+    ],
+    ".omo/evidence/question-cards-e1ca8ff1/recheck.md": [
+      [
+        1,
+        49
+      ]
+    ],
+    ".omo/evidence/question-cards-e1ca8ff1/waits.md": [
+      [
+        1,
+        51
+      ]
+    ],
+    ".omo/evidence/scan-832-081cb495/corpus.py": [
+      [
+        1,
+        24
+      ]
+    ],
+    ".omo/evidence/scan-832-081cb495/corpus.ts": [
+      [
+        1,
+        71
+      ]
+    ],
+    ".omo/evidence/scan-832-081cb495/mutation-final.txt": [
+      [
+        1,
+        100
+      ]
+    ],
+    ".omo/evidence/scan-832-081cb495/mutation-gate.txt": [
+      [
+        1,
+        304
+      ]
+    ],
+    ".omo/evidence/scan-832-081cb495/red.txt": [
+      [
+        1,
+        67
+      ]
+    ],
+    ".omo/evidence/scan-832-081cb495/result.md": [
+      [
+        1,
+        56
+      ]
+    ],
+    ".omo/evidence/update-cleanup-3733c3bb/contract.md": [
+      [
+        1,
+        66
+      ]
+    ],
+    ".omo/evidence/update-cleanup-3733c3bb/design.md": [
+      [
+        1,
+        89
+      ]
+    ],
+    ".omo/evidence/update-cleanup-3733c3bb/judgement.md": [
+      [
+        1,
+        51
+      ]
+    ],
+    ".omo/evidence/update-cleanup-3733c3bb/mutation.md": [
+      [
+        1,
+        14
+      ]
+    ],
+    ".omo/evidence/wave-starts-cabd5bf9/app/WaveStageActivity.kt": [
+      [
+        1,
+        53
+      ]
+    ],
+    ".omo/evidence/wave-starts-cabd5bf9/app/app-instructions.json": [
+      [
+        1,
+        143
+      ]
+    ],
+    ".omo/evidence/wave-starts-cabd5bf9/app/app-measure.json": [
+      [
+        1,
+        112
+      ]
+    ],
+    ".omo/evidence/wave-starts-cabd5bf9/app/build-stages.sh": [
+      [
+        1,
+        20
+      ]
+    ],
+    ".omo/evidence/wave-starts-cabd5bf9/app/emulator.sh": [
+      [
+        1,
+        47
+      ]
+    ],
+    ".omo/evidence/wave-starts-cabd5bf9/app/measure-app.ts": [
+      [
+        1,
+        60
+      ]
+    ],
+    ".omo/evidence/wave-starts-cabd5bf9/app/measure-instructions.ts": [
+      [
+        1,
+        43
+      ]
+    ],
+    ".omo/evidence/wave-starts-cabd5bf9/app/run-app.sh": [
+      [
+        1,
+        12
+      ]
+    ],
+    ".omo/evidence/wave-starts-cabd5bf9/app/run-checks.sh": [
+      [
+        1,
+        11
+      ]
+    ],
+    ".omo/evidence/wave-starts-cabd5bf9/design.md": [
+      [
+        1,
+        87
+      ]
+    ],
+    ".omo/evidence/wave-starts-cabd5bf9/mutation/2026-12-28T120231.609Z-mutation-select.json": [
+      [
+        1,
+        1236
+      ]
+    ],
+    ".omo/evidence/wave-starts-cabd5bf9/mutation/2026-12-28T120232.925Z-chat-overflow-web-seed1943926856.json": [
+      [
+        1,
+        101
+      ]
+    ],
+    ".omo/evidence/wave-starts-cabd5bf9/mutation/2026-12-28T120235.278Z-conn-lost-web-seed2146295666.json": [
+      [
+        1,
+        143
+      ]
+    ],
+    ".omo/evidence/wave-starts-cabd5bf9/mutation/2026-12-28T120236.544Z-head-avatar-web-seed817761078.json": [
+      [
+        1,
+        132
+      ]
+    ],
+    ".omo/evidence/wave-starts-cabd5bf9/mutation/2026-12-28T120239.702Z-sendmode-web-seed1111799628.json": [
+      [
+        1,
+        275
+      ]
+    ],
+    ".omo/evidence/wave-starts-cabd5bf9/mutation/2026-12-28T122151.736Z-sendmode-web-seed650825547.json": [
+      [
+        1,
+        1410
+      ]
+    ],
+    ".omo/evidence/wave-starts-cabd5bf9/mutation/2026-12-28T122822.765Z-sendmode-web-seed1123202392.json": [
+      [
+        1,
+        1408
+      ]
+    ],
+    ".omo/evidence/wave-starts-cabd5bf9/mutation/android-send-mode-waves-20261228-212721-seed293500909466.txt": [
+      [
+        1,
+        107
+      ]
+    ],
+    ".omo/evidence/wave-starts-cabd5bf9/web/check.ts": [
+      [
+        1,
+        51
+      ]
+    ],
+    ".omo/evidence/wave-starts-cabd5bf9/web/chrome.ts": [
+      [
+        1,
+        27
+      ]
+    ],
+    ".omo/evidence/wave-starts-cabd5bf9/web/cpu.json": [
+      [
+        1,
+        116
+      ]
+    ],
+    ".omo/evidence/wave-starts-cabd5bf9/web/guards-before.txt": [
+      [
+        1,
+        43
+      ]
+    ],
+    ".omo/evidence/wave-starts-cabd5bf9/web/measure.ts": [
+      [
+        1,
+        82
+      ]
+    ],
+    ".omo/evidence/wave-starts-cabd5bf9/web/pages.ts": [
+      [
+        1,
+        39
+      ]
+    ],
+    ".omo/evidence/wave-starts-cabd5bf9/web/plan.json": [
+      [
+        1,
+        1
+      ]
+    ],
+    ".omo/evidence/wave-starts-cabd5bf9/web/run-web.sh": [
+      [
+        1,
+        19
+      ]
+    ],
+    ".omo/evidence/wave-starts-cabd5bf9/web/shots/check.json": [
+      [
+        1,
+        206
+      ]
+    ],
+    "CHANGELOG.md": [
+      [
+        7,
+        57
+      ]
+    ],
+    "android/DESIGN.md": [
+      [
+        249,
+        257
+      ],
+      [
+        376,
+        379
+      ]
+    ],
+    "android/app/src/main/kotlin/dev/zigmini/app/ui/CopyButton.kt": [
+      [
+        1,
+        117
+      ]
+    ],
+    "android/app/src/main/kotlin/dev/zigmini/app/ui/Diagrams.kt": [
+      [
+        164,
+        165
+      ]
+    ],
+    "android/app/src/main/kotlin/dev/zigmini/app/ui/Markdown.kt": [
+      [
+        18,
+        23
+      ],
+      [
+        27,
+        27
+      ],
+      [
+        34,
+        35
+      ],
+      [
+        37,
+        37
+      ],
+      [
+        39,
+        39
+      ],
+      [
+        70,
+        76
+      ],
+      [
+        92,
+        112
+      ]
+    ],
+    "android/app/src/main/kotlin/dev/zigmini/app/ui/SendModeWaves.kt": [
+      [
+        39,
+        39
+      ],
+      [
+        44,
+        44
+      ],
+      [
+        100,
+        110
+      ],
+      [
+        226,
+        242
+      ],
+      [
+        334,
+        334
+      ],
+      [
+        357,
+        357
+      ]
+    ],
+    "android/app/src/main/kotlin/dev/zigmini/app/ui/SendModes.kt": [
+      [
+        91,
+        91
+      ],
+      [
+        291,
+        292
+      ],
+      [
+        300,
+        300
+      ],
+      [
+        304,
+        304
+      ],
+      [
+        314,
+        315
+      ],
+      [
+        319,
+        319
+      ],
+      [
+        322,
+        322
+      ],
+      [
+        325,
+        325
+      ],
+      [
+        332,
+        333
+      ]
+    ],
+    "android/app/src/main/kotlin/dev/zigmini/app/ui/Tables.kt": [
+      [
+        36,
+        39
+      ],
+      [
+        47,
+        47
+      ],
+      [
+        49,
+        49
+      ],
+      [
+        51,
+        52
+      ],
+      [
+        53,
+        53
+      ],
+      [
+        57,
+        68
+      ],
+      [
+        74,
+        80
+      ]
+    ],
+    "android/app/src/main/kotlin/dev/zigmini/app/ui/WorkStatus.kt": [
+      [
+        2,
+        3
+      ],
+      [
+        9,
+        10
+      ],
+      [
+        54,
+        55
+      ],
+      [
+        55,
+        56
+      ],
+      [
+        688,
+        691
+      ]
+    ],
+    "android/app/src/test/kotlin/dev/zigmini/app/AgentToolPermissionMutationTest.kt": [
+      [
+        169,
+        170
+      ]
+    ],
+    "android/app/src/test/kotlin/dev/zigmini/app/AnswerCopyTest.kt": [
+      [
+        1,
+        202
+      ]
+    ],
+    "android/app/src/test/kotlin/dev/zigmini/app/CopyBlocksGuardTest.kt": [
+      [
+        1,
+        120
+      ]
+    ],
+    "android/app/src/test/kotlin/dev/zigmini/app/CopyBlocksMutationTest.kt": [
+      [
+        1,
+        55
+      ]
+    ],
+    "android/app/src/test/kotlin/dev/zigmini/app/SendModeWaveGuardTest.kt": [
+      [
+        21,
+        21
+      ],
+      [
+        29,
+        29
+      ],
+      [
+        41,
+        41
+      ],
+      [
+        234,
+        268
+      ],
+      [
+        284,
+        284
+      ],
+      [
+        287,
+        287
+      ],
+      [
+        290,
+        290
+      ],
+      [
+        311,
+        311
+      ],
+      [
+        423,
+        438
+      ]
+    ],
+    "android/core/src/main/kotlin/dev/zigmini/core/strings/AppStrings.kt": [
+      [
+        142,
+        145
+      ]
+    ],
+    "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt": [
+      [
+        164,
+        164
+      ]
+    ],
+    "docs/manual.ko.md": [
+      [
+        307,
+        308
+      ],
+      [
+        335,
+        335
+      ],
+      [
+        430,
+        430
+      ],
+      [
+        433,
+        433
+      ],
+      [
+        436,
+        436
+      ],
+      [
+        590,
+        594
+      ],
+      [
+        928,
+        928
+      ],
+      [
+        1012,
+        1013
+      ]
+    ],
+    "docs/manual.md": [
+      [
+        311,
+        312
+      ],
+      [
+        339,
+        339
+      ],
+      [
+        434,
+        434
+      ],
+      [
+        437,
+        437
+      ],
+      [
+        440,
+        440
+      ],
+      [
+        594,
+        598
+      ],
+      [
+        932,
+        932
+      ],
+      [
+        1016,
+        1017
+      ]
+    ],
+    "docs/operator.ko.md": [
+      [
+        235,
+        235
+      ],
+      [
+        482,
+        483
+      ],
+      [
+        671,
+        671
+      ]
+    ],
+    "docs/operator.md": [
+      [
+        212,
+        212
+      ],
+      [
+        459,
+        460
+      ],
+      [
+        647,
+        647
+      ]
+    ],
+    "docs/patch-notes-next.md": [
+      [
+        319,
+        319
+      ],
+      [
+        322,
+        322
+      ],
+      [
+        324,
+        324
+      ],
+      [
+        365,
+        372
+      ],
+      [
+        377,
+        387
+      ],
+      [
+        1831,
+        1832
+      ],
+      [
+        1885,
+        1886
+      ],
+      [
+        1916,
+        1917
+      ],
+      [
+        3167,
+        3167
+      ],
+      [
+        3278,
+        3300
+      ],
+      [
+        3305,
+        3305
+      ],
+      [
+        3308,
+        3315
+      ],
+      [
+        3324,
+        3330
+      ],
+      [
+        3337,
+        3337
+      ],
+      [
+        3343,
+        3348
+      ],
+      [
+        3354,
+        3355
+      ],
+      [
+        3361,
+        3361
+      ],
+      [
+        3368,
+        3369
+      ],
+      [
+        3376,
+        3377
+      ],
+      [
+        3383,
+        3383
+      ],
+      [
+        3389,
+        3392
+      ],
+      [
+        3399,
+        3401
+      ],
+      [
+        3407,
+        3407
+      ],
+      [
+        3416,
+        3416
+      ],
+      [
+        3418,
+        3419
+      ],
+      [
+        3425,
+        3426
+      ],
+      [
+        3432,
+        3432
+      ],
+      [
+        3440,
+        3441
+      ],
+      [
+        3446,
+        3447
+      ],
+      [
+        3558,
+        3690
+      ],
+      [
+        4313,
+        4319
+      ],
+      [
+        5570,
+        5652
+      ]
+    ],
+    "docs/security-check.md": [
+      [
+        11,
+        13
+      ],
+      [
+        17,
+        17
+      ],
+      [
+        126,
+        126
+      ]
+    ],
+    "docs/setup.ko.md": [
+      [
+        240,
+        240
+      ]
+    ],
+    "docs/setup.md": [
+      [
+        241,
+        241
+      ]
+    ],
+    "docs/task-routing-design.md": [
+      [
+        181,
+        181
+      ]
+    ],
+    "docs/work-watcher-design.md": [
+      [
+        23,
+        23
+      ],
+      [
+        66,
+        66
+      ],
+      [
+        72,
+        73
+      ],
+      [
+        94,
+        94
+      ],
+      [
+        122,
+        122
+      ],
+      [
+        134,
+        136
+      ],
+      [
+        139,
+        140
+      ],
+      [
+        144,
+        146
+      ],
+      [
+        151,
+        161
+      ],
+      [
+        215,
+        234
+      ],
+      [
+        245,
+        247
+      ],
+      [
+        249,
+        249
+      ],
+      [
+        260,
+        260
+      ],
+      [
+        284,
+        285
+      ]
+    ],
+    "host/omo-bridge/cache-warm.ts": [
+      [
+        1,
+        170
+      ]
+    ],
+    "host/omo-bridge/continuity-control.ts": [
+      [
+        2,
+        2
+      ],
+      [
+        125,
+        127
+      ],
+      [
+        129,
+        130
+      ],
+      [
+        138,
+        138
+      ],
+      [
+        143,
+        147
+      ],
+      [
+        322,
+        323
+      ]
+    ],
+    "host/omo-bridge/main-waits.ts": [
+      [
+        1,
+        141
+      ]
+    ],
+    "host/omo-bridge/task-control.ts": [
+      [
+        5,
+        5
+      ],
+      [
+        15,
+        15
+      ],
+      [
+        19,
+        19
+      ],
+      [
+        26,
+        26
+      ],
+      [
+        38,
+        38
+      ],
+      [
+        43,
+        43
+      ],
+      [
+        56,
+        57
+      ],
+      [
+        61,
+        61
+      ],
+      [
+        68,
+        75
+      ],
+      [
+        257,
+        257
+      ],
+      [
+        261,
+        265
+      ],
+      [
+        277,
+        278
+      ],
+      [
+        280,
+        280
+      ],
+      [
+        321,
+        321
+      ],
+      [
+        404,
+        404
+      ],
+      [
+        408,
+        408
+      ]
+    ],
+    "host/omo-check/patches/omo-5.1.188-gateway-port.manifest.json": [
+      [
+        3,
+        4
+      ],
+      [
+        10,
+        11
+      ],
+      [
+        13,
+        14
+      ]
+    ],
+    "host/omo-check/source/README.md": [
+      [
+        131,
+        132
+      ]
+    ],
+    "host/omo-check/source/senpi/monitor-own-stop.patch": [
+      [
+        1,
+        106
+      ]
+    ],
+    "host/omo-check/source/senpi/parked-transcript.patch": [
+      [
+        1,
+        148
+      ]
+    ],
+    "host/omo-check/source/series.json": [
+      [
+        100,
+        102
+      ]
+    ],
+    "scripts/secret-scan.ts": [
+      [
+        12,
+        12
+      ],
+      [
+        129,
+        134
+      ]
+    ],
+    "src/approvals.ts": [
+      [
+        43,
+        44
+      ],
+      [
+        48,
+        48
+      ],
+      [
+        51,
+        51
+      ]
+    ],
+    "src/cache-warm.ts": [
+      [
+        1,
+        64
+      ]
+    ],
+    "src/cli/launchd.ts": [
+      [
+        4,
+        5
+      ],
+      [
+        10,
+        10
+      ],
+      [
+        245,
+        303
+      ],
+      [
+        305,
+        307
+      ],
+      [
+        547,
+        547
+      ],
+      [
+        559,
+        560
+      ],
+      [
+        581,
+        586
+      ],
+      [
+        682,
+        682
+      ],
+      [
+        684,
+        684
+      ],
+      [
+        687,
+        688
+      ],
+      [
+        691,
+        691
+      ],
+      [
+        697,
+        699
+      ],
+      [
+        707,
+        707
+      ],
+      [
+        815,
+        816
+      ],
+      [
+        840,
+        841
+      ],
+      [
+        844,
+        844
+      ]
+    ],
+    "src/cli/messages.ts": [
+      [
+        151,
+        153
+      ]
+    ],
+    "src/decisions.ts": [
+      [
+        80,
+        82
+      ],
+      [
+        834,
+        840
+      ],
+      [
+        936,
+        936
+      ]
+    ],
+    "src/engine/index.ts": [
+      [
+        5,
+        5
+      ]
+    ],
+    "src/engine/sdk.ts": [
+      [
+        5,
+        6
+      ],
+      [
+        9,
+        14
+      ]
+    ],
+    "src/hub.ts": [
+      [
+        4,
+        5
+      ],
+      [
+        16,
+        18
+      ],
+      [
+        141,
+        147
+      ],
+      [
+        150,
+        151
+      ],
+      [
+        309,
+        310
+      ],
+      [
+        694,
+        695
+      ],
+      [
+        697,
+        697
+      ],
+      [
+        734,
+        739
+      ],
+      [
+        957,
+        959
+      ],
+      [
+        1558,
+        1558
+      ],
+      [
+        2054,
+        2055
+      ],
+      [
+        2353,
+        2364
+      ],
+      [
+        2397,
+        2398
+      ],
+      [
+        2418,
+        2482
+      ],
+      [
+        2507,
+        2515
+      ],
+      [
+        2521,
+        2523
+      ],
+      [
+        2557,
+        2645
+      ],
+      [
+        2880,
+        2880
+      ],
+      [
+        3229,
+        3229
+      ],
+      [
+        3757,
+        3797
+      ],
+      [
+        4626,
+        4631
+      ],
+      [
+        4642,
+        4642
+      ],
+      [
+        4660,
+        4663
+      ],
+      [
+        4672,
+        4678
+      ],
+      [
+        4731,
+        4731
+      ],
+      [
+        4754,
+        4754
+      ],
+      [
+        4764,
+        4764
+      ],
+      [
+        4827,
+        4827
+      ],
+      [
+        4839,
+        4839
+      ],
+      [
+        4841,
+        4842
+      ],
+      [
+        4849,
+        4850
+      ],
+      [
+        4863,
+        4864
+      ],
+      [
+        4887,
+        4888
+      ],
+      [
+        4995,
+        5001
+      ],
+      [
+        5018,
+        5018
+      ],
+      [
+        5028,
+        5028
+      ],
+      [
+        5937,
+        5940
+      ],
+      [
+        5942,
+        5942
+      ],
+      [
+        5963,
+        5963
+      ]
+    ],
+    "src/main-goal-setting.ts": [
+      [
+        4,
+        8
+      ],
+      [
+        11,
+        11
+      ]
+    ],
+    "src/main-waits.ts": [
+      [
+        1,
+        53
+      ]
+    ],
+    "src/main.ts": [
+      [
+        88,
+        88
+      ],
+      [
+        91,
+        92
+      ],
+      [
+        95,
+        95
+      ],
+      [
+        101,
+        101
+      ],
+      [
+        118,
+        119
+      ],
+      [
+        342,
+        342
+      ],
+      [
+        344,
+        344
+      ],
+      [
+        358,
+        365
+      ],
+      [
+        378,
+        383
+      ],
+      [
+        395,
+        397
+      ],
+      [
+        417,
+        431
+      ],
+      [
+        493,
+        493
+      ],
+      [
+        589,
+        593
+      ],
+      [
+        1249,
+        1253
+      ],
+      [
+        1674,
+        1674
+      ]
+    ],
+    "src/omo/generations.ts": [
+      [
+        3,
+        3
+      ],
+      [
+        80,
+        81
+      ]
+    ],
+    "src/reply-notifications.ts": [
+      [
+        1,
+        1
+      ],
+      [
+        15,
+        15
+      ],
+      [
+        29,
+        30
+      ],
+      [
+        55,
+        56
+      ],
+      [
+        80,
+        83
+      ]
+    ],
+    "src/runtime/slots.ts": [
+      [
+        8,
+        10
+      ],
+      [
+        109,
+        138
+      ]
+    ],
+    "src/security/code-pieces.ts": [
+      [
+        1,
+        147
+      ]
+    ],
+    "src/security/git-guard.ts": [
+      [
+        9,
+        9
+      ],
+      [
+        608,
+        612
+      ],
+      [
+        697,
+        697
+      ],
+      [
+        883,
+        883
+      ],
+      [
+        895,
+        895
+      ],
+      [
+        898,
+        898
+      ],
+      [
+        906,
+        906
+      ],
+      [
+        937,
+        938
+      ],
+      [
+        951,
+        951
+      ],
+      [
+        981,
+        983
+      ],
+      [
+        1055,
+        1055
+      ],
+      [
+        1058,
+        1058
+      ],
+      [
+        1062,
+        1065
+      ],
+      [
+        1068,
+        1068
+      ],
+      [
+        1070,
+        1070
+      ],
+      [
+        1080,
+        1081
+      ]
+    ],
+    "src/security/repo-scan.ts": [
+      [
+        18,
+        18
+      ],
+      [
+        165,
+        170
+      ],
+      [
+        173,
+        174
+      ],
+      [
+        177,
+        177
+      ],
+      [
+        191,
+        191
+      ],
+      [
+        199,
+        199
+      ],
+      [
+        201,
+        203
+      ],
+      [
+        369,
+        370
+      ],
+      [
+        398,
+        398
+      ],
+      [
+        402,
+        403
+      ],
+      [
+        406,
+        406
+      ]
+    ],
+    "src/security/secret-rules.ts": [
+      [
+        89,
+        91
+      ],
+      [
+        99,
+        99
+      ]
+    ],
+    "src/security/secret-scan.allow.json": [
+      [
+        86,
+        86
+      ]
+    ],
+    "src/store.ts": [
+      [
+        15,
+        15
+      ],
+      [
+        521,
+        529
+      ],
+      [
+        600,
+        600
+      ],
+      [
+        602,
+        604
+      ],
+      [
+        653,
+        654
+      ],
+      [
+        656,
+        656
+      ],
+      [
+        830,
+        830
+      ],
+      [
+        3253,
+        3253
+      ],
+      [
+        3257,
+        3266
+      ],
+      [
+        4065,
+        4066
+      ],
+      [
+        4068,
+        4068
+      ],
+      [
+        4085,
+        4086
+      ],
+      [
+        4118,
+        4120
+      ],
+      [
+        4123,
+        4123
+      ],
+      [
+        4126,
+        4136
+      ],
+      [
+        4138,
+        4138
+      ],
+      [
+        4142,
+        4142
+      ],
+      [
+        4151,
+        4151
+      ],
+      [
+        4153,
+        4153
+      ],
+      [
+        4157,
+        4157
+      ],
+      [
+        4641,
+        4641
+      ],
+      [
+        4670,
+        4672
+      ],
+      [
+        4688,
+        4689
+      ],
+      [
+        4692,
+        4693
+      ],
+      [
+        4695,
+        4695
+      ],
+      [
+        4739,
+        4739
+      ],
+      [
+        4747,
+        4750
+      ],
+      [
+        4755,
+        4755
+      ],
+      [
+        5283,
+        5283
+      ],
+      [
+        5469,
+        5475
+      ],
+      [
+        5477,
+        5477
+      ],
+      [
+        5480,
+        5484
+      ],
+      [
+        5486,
+        5490
+      ],
+      [
+        5627,
+        5627
+      ],
+      [
+        5861,
+        5863
+      ],
+      [
+        5976,
+        5978
+      ],
+      [
+        5983,
+        5983
+      ]
+    ],
+    "src/supervisor/commands.ts": [
+      [
+        3,
+        3
+      ],
+      [
+        181,
+        181
+      ],
+      [
+        183,
+        183
+      ],
+      [
+        202,
+        203
+      ],
+      [
+        213,
+        213
+      ],
+      [
+        275,
+        276
+      ],
+      [
+        278,
+        278
+      ],
+      [
+        447,
+        468
+      ]
+    ],
+    "src/supervisor/services.ts": [
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        5
+      ],
+      [
+        16,
+        17
+      ],
+      [
+        20,
+        20
+      ],
+      [
+        24,
+        24
+      ],
+      [
+        27,
+        27
+      ],
+      [
+        31,
+        33
+      ]
+    ],
+    "src/update/cleanup-items.ts": [
+      [
+        1,
+        45
+      ]
+    ],
+    "src/update/cleanup-look.ts": [
+      [
+        1,
+        20
+      ]
+    ],
+    "src/update/cleanup.ts": [
+      [
+        1,
+        200
+      ]
+    ],
+    "src/update/cli.ts": [
+      [
+        3,
+        3
+      ],
+      [
+        250,
+        251
+      ]
+    ],
+    "src/update/handoff-system.ts": [
+      [
+        3,
+        4
+      ],
+      [
+        9,
+        10
+      ],
+      [
+        39,
+        39
+      ],
+      [
+        160,
+        164
+      ],
+      [
+        172,
+        172
+      ],
+      [
+        176,
+        176
+      ],
+      [
+        182,
+        183
+      ],
+      [
+        220,
+        234
+      ],
+      [
+        236,
+        246
+      ],
+      [
+        250,
+        262
+      ],
+      [
+        300,
+        300
+      ],
+      [
+        314,
+        314
+      ]
+    ],
+    "src/update/handoff.ts": [
+      [
+        57,
+        59
+      ],
+      [
+        61,
+        62
+      ],
+      [
+        118,
+        119
+      ],
+      [
+        189,
+        189
+      ],
+      [
+        194,
+        195
+      ]
+    ],
+    "src/work-check.ts": [
+      [
+        1,
+        266
+      ]
+    ],
+    "src/work-watch.ts": [
+      [
+        3,
+        3
+      ],
+      [
+        10,
+        10
+      ],
+      [
+        20,
+        20
+      ],
+      [
+        100,
+        101
+      ],
+      [
+        104,
+        105
+      ],
+      [
+        155,
+        159
+      ],
+      [
+        190,
+        190
+      ],
+      [
+        253,
+        257
+      ],
+      [
+        265,
+        265
+      ],
+      [
+        347,
+        351
+      ],
+      [
+        397,
+        397
+      ],
+      [
+        399,
+        399
+      ],
+      [
+        404,
+        410
+      ],
+      [
+        417,
+        417
+      ],
+      [
+        422,
+        428
+      ],
+      [
+        463,
+        465
+      ],
+      [
+        520,
+        542
+      ],
+      [
+        578,
+        582
+      ],
+      [
+        623,
+        623
+      ],
+      [
+        628,
+        629
+      ],
+      [
+        632,
+        632
+      ],
+      [
+        641,
+        642
+      ],
+      [
+        644,
+        647
+      ],
+      [
+        653,
+        677
+      ],
+      [
+        682,
+        684
+      ],
+      [
+        688,
+        688
+      ],
+      [
+        692,
+        692
+      ],
+      [
+        697,
+        697
+      ],
+      [
+        710,
+        717
+      ],
+      [
+        728,
+        728
+      ],
+      [
+        747,
+        747
+      ],
+      [
+        774,
+        789
+      ],
+      [
+        833,
+        845
+      ],
+      [
+        857,
+        857
+      ],
+      [
+        890,
+        891
+      ],
+      [
+        906,
+        907
+      ],
+      [
+        910,
+        913
+      ],
+      [
+        924,
+        930
+      ],
+      [
+        942,
+        948
+      ],
+      [
+        951,
+        951
+      ],
+      [
+        957,
+        957
+      ],
+      [
+        963,
+        964
+      ],
+      [
+        970,
+        974
+      ],
+      [
+        976,
+        978
+      ],
+      [
+        982,
+        982
+      ],
+      [
+        1009,
+        1013
+      ],
+      [
+        1025,
+        1025
+      ],
+      [
+        1028,
+        1028
+      ],
+      [
+        1095,
+        1101
+      ],
+      [
+        1195,
+        1196
+      ],
+      [
+        1269,
+        1270
+      ],
+      [
+        1347,
+        1347
+      ],
+      [
+        1352,
+        1352
+      ],
+      [
+        1365,
+        1365
+      ],
+      [
+        1368,
+        1368
+      ],
+      [
+        1375,
+        1375
+      ],
+      [
+        1377,
+        1377
+      ],
+      [
+        1379,
+        1381
+      ],
+      [
+        1465,
+        1467
+      ],
+      [
+        1472,
+        1475
+      ],
+      [
+        1484,
+        1487
+      ],
+      [
+        1492,
+        1495
+      ],
+      [
+        1552,
+        1552
+      ],
+      [
+        1554,
+        1554
+      ],
+      [
+        1559,
+        1559
+      ],
+      [
+        1561,
+        1561
+      ],
+      [
+        1567,
+        1567
+      ],
+      [
+        1570,
+        1570
+      ],
+      [
+        1572,
+        1577
+      ],
+      [
+        1580,
+        1582
+      ],
+      [
+        1584,
+        1585
+      ],
+      [
+        1603,
+        1603
+      ],
+      [
+        1613,
+        1614
+      ],
+      [
+        1621,
+        1621
+      ],
+      [
+        1624,
+        1624
+      ],
+      [
+        1630,
+        1633
+      ],
+      [
+        1677,
+        1680
+      ],
+      [
+        1683,
+        1683
+      ],
+      [
+        1685,
+        1685
+      ],
+      [
+        1687,
+        1687
+      ],
+      [
+        1735,
+        1739
+      ]
+    ],
+    "src/work.ts": [
+      [
+        17,
+        17
+      ],
+      [
+        31,
+        31
+      ],
+      [
+        161,
+        161
+      ],
+      [
+        166,
+        167
+      ],
+      [
+        233,
+        236
+      ],
+      [
+        301,
+        301
+      ],
+      [
+        562,
+        562
+      ],
+      [
+        567,
+        571
+      ],
+      [
+        576,
+        576
+      ],
+      [
+        613,
+        613
+      ],
+      [
+        847,
+        850
+      ],
+      [
+        2167,
+        2169
+      ]
+    ],
+    "test/contract/cache-warm.contract.test.ts": [
+      [
+        1,
+        173
+      ]
+    ],
+    "test/contract/main-goal-waits.contract.test.ts": [
+      [
+        1,
+        172
+      ]
+    ],
+    "test/contract/update-background.harness.ts": [
+      [
+        228,
+        228
+      ],
+      [
+        230,
+        230
+      ]
+    ],
+    "test/contract/update-cleanup.contract.test.ts": [
+      [
+        1,
+        186
+      ]
+    ],
+    "test/e2e/main-watch.test.ts": [
+      [
+        1,
+        212
+      ]
+    ],
+    "test/engine-source/monitor-own-stop.guards.ts": [
+      [
+        1,
+        340
+      ]
+    ],
+    "test/engine-source/monitor-own-stop.test.ts": [
+      [
+        1,
+        19
+      ]
+    ],
+    "test/engine-source/parked-transcript.guards.ts": [
+      [
+        1,
+        316
+      ]
+    ],
+    "test/engine-source/parked-transcript.test.ts": [
+      [
+        1,
+        18
+      ]
+    ],
+    "test/fixtures/agent-collaboration-fixture-tool.ts": [
+      [
+        22,
+        22
+      ]
+    ],
+    "test/fixtures/cache-warm-model.ts": [
+      [
+        1,
+        56
+      ]
+    ],
+    "test/fixtures/main-watch-model.ts": [
+      [
+        1,
+        181
+      ]
+    ],
+    "test/fixtures/main-watch-rig.ts": [
+      [
+        1,
+        132
+      ]
+    ],
+    "test/fixtures/update-cleanup-model.ts": [
+      [
+        1,
+        89
+      ]
+    ],
+    "test/fixtures/watch-short-gateway.ts": [
+      [
+        15,
+        20
+      ]
+    ],
+    "test/fixtures/windows-guards.ts": [
+      [
+        6,
+        6
+      ],
+      [
+        16,
+        16
+      ],
+      [
+        19,
+        19
+      ]
+    ],
+    "test/mutation/agent-maintenance.test.ts": [
+      [
+        12,
+        12
+      ]
+    ],
+    "test/mutation/blockcopy-web.test.ts": [
+      [
+        1,
+        52
+      ]
+    ],
+    "test/mutation/cache-warm.test.ts": [
+      [
+        1,
+        40
+      ]
+    ],
+    "test/mutation/dialog-deadline.test.ts": [
+      [
+        1,
+        40
+      ]
+    ],
+    "test/mutation/engine-source-monitor-own-stop.test.ts": [
+      [
+        1,
+        52
+      ]
+    ],
+    "test/mutation/engine-source-parked-transcript.test.ts": [
+      [
+        1,
+        52
+      ]
+    ],
+    "test/mutation/host-in-code.test.ts": [
+      [
+        1,
+        41
+      ]
+    ],
+    "test/mutation/main-waits.test.ts": [
+      [
+        1,
+        40
+      ]
+    ],
+    "test/mutation/open-card-waits.test.ts": [
+      [
+        1,
+        55
+      ]
+    ],
+    "test/mutation/port-follow.test.ts": [
+      [
+        1,
+        43
+      ]
+    ],
+    "test/mutation/reconcile-store.test.ts": [
+      [
+        18,
+        18
+      ]
+    ],
+    "test/mutation/update-cleanup.test.ts": [
+      [
+        1,
+        40
+      ]
+    ],
+    "test/mutation/work-check.test.ts": [
+      [
+        1,
+        52
+      ]
+    ],
+    "test/mutation/work-question-handoff.test.ts": [
+      [
+        5,
+        5
+      ],
+      [
+        10,
+        10
+      ],
+      [
+        18,
+        18
+      ]
+    ],
+    "test/mutation/work-watch-holes.test.ts": [
+      [
+        1,
+        43
+      ]
+    ],
+    "test/unit/access-restart.guards.ts": [
+      [
+        10,
+        10
+      ],
+      [
+        243,
+        244
+      ]
+    ],
+    "test/unit/agent-request-rules.test.ts": [
+      [
+        40,
+        40
+      ],
+      [
+        78,
+        78
+      ]
+    ],
+    "test/unit/autocopy-web.test.ts": [
+      [
+        2,
+        3
+      ],
+      [
+        81,
+        101
+      ]
+    ],
+    "test/unit/blockcopy-web.guards.ts": [
+      [
+        1,
+        200
+      ]
+    ],
+    "test/unit/blockcopy-web.test.ts": [
+      [
+        1,
+        16
+      ]
+    ],
+    "test/unit/bridge-async-session-reads.guards.ts": [
+      [
+        37,
+        37
+      ]
+    ],
+    "test/unit/bridge-plist-sync.guards.ts": [
+      [
+        6,
+        6
+      ],
+      [
+        110,
+        111
+      ]
+    ],
+    "test/unit/cache-warm.guards.ts": [
+      [
+        1,
+        841
+      ]
+    ],
+    "test/unit/cache-warm.test.ts": [
+      [
+        1,
+        6
+      ]
+    ],
+    "test/unit/cli-launchd.guards.ts": [
+      [
+        9,
+        9
+      ],
+      [
+        854,
+        858
+      ]
+    ],
+    "test/unit/decisions-web.test.ts": [
+      [
+        173,
+        173
+      ]
+    ],
+    "test/unit/dialog-deadline.guards.ts": [
+      [
+        1,
+        223
+      ]
+    ],
+    "test/unit/dialog-deadline.test.ts": [
+      [
+        1,
+        10
+      ]
+    ],
+    "test/unit/engine-revision.test.ts": [
+      [
+        36,
+        36
+      ],
+      [
+        62,
+        64
+      ],
+      [
+        70,
+        70
+      ]
+    ],
+    "test/unit/git-guard-commands.guards.ts": [
+      [
+        311,
+        356
+      ],
+      [
+        380,
+        393
+      ]
+    ],
+    "test/unit/git-guard-commands.test.ts": [
+      [
+        5,
+        6
+      ],
+      [
+        82,
+        100
+      ]
+    ],
+    "test/unit/git-guard-recheck.guards.ts": [
+      [
+        92,
+        98
+      ],
+      [
+        100,
+        100
+      ],
+      [
+        112,
+        122
+      ],
+      [
+        299,
+        358
+      ]
+    ],
+    "test/unit/git-guard.guards.ts": [
+      [
+        602,
+        602
+      ],
+      [
+        603,
+        604
+      ]
+    ],
+    "test/unit/git-guard.test.ts": [
+      [
+        95,
+        113
+      ]
+    ],
+    "test/unit/host-in-code.guards.ts": [
+      [
+        1,
+        173
+      ]
+    ],
+    "test/unit/host-in-code.test.ts": [
+      [
+        1,
+        6
+      ]
+    ],
+    "test/unit/hub.test.ts": [
+      [
+        1766,
+        1792
+      ]
+    ],
+    "test/unit/main-goal-setting.test.ts": [
+      [
+        9,
+        9
+      ],
+      [
+        28,
+        28
+      ],
+      [
+        58,
+        58
+      ],
+      [
+        63,
+        64
+      ]
+    ],
+    "test/unit/main-waits.guards.ts": [
+      [
+        1,
+        779
+      ]
+    ],
+    "test/unit/main-waits.test.ts": [
+      [
+        1,
+        6
+      ]
+    ],
+    "test/unit/merge-notice-decision.guards.ts": [
+      [
+        1,
+        1
+      ],
+      [
+        147,
+        147
+      ],
+      [
+        153,
+        154
+      ],
+      [
+        155,
+        156
+      ]
+    ],
+    "test/unit/mutation-runner.guards.ts": [
+      [
+        60,
+        60
+      ]
+    ],
+    "test/unit/open-card-waits.guards.ts": [
+      [
+        1,
+        284
+      ]
+    ],
+    "test/unit/open-card-waits.test.ts": [
+      [
+        1,
+        7
+      ]
+    ],
+    "test/unit/port-follow.guards.ts": [
+      [
+        1,
+        433
+      ]
+    ],
+    "test/unit/port-follow.test.ts": [
+      [
+        1,
+        6
+      ]
+    ],
+    "test/unit/profile-prompt.guards.ts": [
+      [
+        65,
+        65
+      ]
+    ],
+    "test/unit/profile-prompt.test.ts": [
+      [
+        73,
+        73
+      ]
+    ],
+    "test/unit/question-card-markdown-web.test.ts": [
+      [
+        17,
+        20
+      ]
+    ],
+    "test/unit/reconcile-stall.guards.ts": [
+      [
+        32,
+        32
+      ],
+      [
+        257,
+        275
+      ]
+    ],
+    "test/unit/reconcile-store.guards.ts": [
+      [
+        70,
+        71
+      ],
+      [
+        105,
+        111
+      ]
+    ],
+    "test/unit/report-refused-once.guards.ts": [
+      [
+        421,
+        433
+      ]
+    ],
+    "test/unit/rotation-hold.guards.ts": [
+      [
+        132,
+        134
+      ],
+      [
+        149,
+        150
+      ]
+    ],
+    "test/unit/runtime-generations.guards.ts": [
+      [
+        859,
+        859
+      ]
+    ],
+    "test/unit/scan-cache.guards.ts": [
+      [
+        119,
+        119
+      ]
+    ],
+    "test/unit/secret-scan.guards.ts": [
+      [
+        2,
+        3
+      ],
+      [
+        198,
+        211
+      ]
+    ],
+    "test/unit/sendmode-web.guards.ts": [
+      [
+        17,
+        17
+      ],
+      [
+        186,
+        211
+      ],
+      [
+        214,
+        214
+      ],
+      [
+        225,
+        225
+      ],
+      [
+        597,
+        597
+      ],
+      [
+        601,
+        601
+      ],
+      [
+        619,
+        620
+      ],
+      [
+        684,
+        729
+      ],
+      [
+        744,
+        744
+      ],
+      [
+        753,
+        754
+      ],
+      [
+        767,
+        770
+      ]
+    ],
+    "test/unit/supervisor.guards.ts": [
+      [
+        584,
+        585
+      ],
+      [
+        587,
+        589
+      ],
+      [
+        591,
+        591
+      ],
+      [
+        655,
+        655
+      ]
+    ],
+    "test/unit/update-cleanup.guards.ts": [
+      [
+        1,
+        558
+      ]
+    ],
+    "test/unit/update-cleanup.test.ts": [
+      [
+        1,
+        7
+      ]
+    ],
+    "test/unit/update-handoff-health.guards.ts": [
+      [
+        9,
+        10
+      ],
+      [
+        160,
+        164
+      ]
+    ],
+    "test/unit/update-handoff.guards.ts": [
+      [
+        69,
+        70
+      ],
+      [
+        72,
+        73
+      ],
+      [
+        146,
+        146
+      ],
+      [
+        254,
+        270
+      ],
+      [
+        486,
+        487
+      ]
+    ],
+    "test/unit/windows-services.guards.ts": [
+      [
+        12,
+        13
+      ],
+      [
+        597,
+        597
+      ]
+    ],
+    "test/unit/work-bounds.guards.ts": [
+      [
+        87,
+        87
+      ],
+      [
+        93,
+        93
+      ],
+      [
+        164,
+        165
+      ]
+    ],
+    "test/unit/work-broken-card.guards.ts": [
+      [
+        281,
+        281
+      ]
+    ],
+    "test/unit/work-check.guards.ts": [
+      [
+        1,
+        364
+      ]
+    ],
+    "test/unit/work-check.test.ts": [
+      [
+        1,
+        50
+      ]
+    ],
+    "test/unit/work-instruction-done.guards.ts": [
+      [
+        38,
+        38
+      ],
+      [
+        51,
+        51
+      ],
+      [
+        53,
+        54
+      ],
+      [
+        614,
+        636
+      ]
+    ],
+    "test/unit/work-question-handoff.guards.ts": [
+      [
+        2,
+        2
+      ],
+      [
+        9,
+        9
+      ],
+      [
+        15,
+        21
+      ],
+      [
+        89,
+        89
+      ],
+      [
+        96,
+        96
+      ],
+      [
+        145,
+        181
+      ],
+      [
+        183,
+        311
+      ],
+      [
+        675,
+        683
+      ],
+      [
+        697,
+        701
+      ],
+      [
+        703,
+        703
+      ],
+      [
+        707,
+        707
+      ]
+    ],
+    "test/unit/work-question-handoff.test.ts": [
+      [
+        2,
+        3
+      ],
+      [
+        9,
+        10
+      ],
+      [
+        12,
+        12
+      ]
+    ],
+    "test/unit/work-recovery.guards.ts": [
+      [
+        268,
+        268
+      ],
+      [
+        272,
+        273
+      ]
+    ],
+    "test/unit/work-retitle.guards.ts": [
+      [
+        21,
+        21
+      ]
+    ],
+    "test/unit/work-watch-admission.guards.ts": [
+      [
+        210,
+        217
+      ]
+    ],
+    "test/unit/work-watch-holes.guards.ts": [
+      [
+        1,
+        494
+      ]
+    ],
+    "test/unit/work-watch-holes.test.ts": [
+      [
+        1,
+        6
+      ]
+    ],
+    "test/unit/work-watch-merge-wait.guards.ts": [
+      [
+        289,
+        289
+      ]
+    ],
+    "test/unit/work-watch-retest.guards.ts": [
+      [
+        3,
+        3
+      ],
+      [
+        85,
+        85
+      ],
+      [
+        97,
+        97
+      ],
+      [
+        102,
+        104
+      ],
+      [
+        108,
+        109
+      ]
+    ],
+    "test/unit/work-watch-stall.guards.ts": [
+      [
+        38,
+        39
+      ],
+      [
+        55,
+        55
+      ],
+      [
+        287,
+        295
+      ],
+      [
+        324,
+        335
+      ],
+      [
+        441,
+        441
+      ],
+      [
+        448,
+        448
+      ]
+    ],
+    "test/unit/work-watch-verdict.guards.ts": [
+      [
+        379,
+        379
+      ],
+      [
+        381,
+        384
+      ],
+      [
+        387,
+        388
+      ],
+      [
+        533,
+        535
+      ],
+      [
+        758,
+        758
+      ]
+    ],
+    "test/unit/work.test.ts": [
+      [
+        681,
+        681
+      ],
+      [
+        1891,
+        1891
+      ],
+      [
+        1927,
+        1927
+      ],
+      [
+        1936,
+        1936
+      ],
+      [
+        1985,
+        1985
+      ],
+      [
+        2047,
+        2047
+      ],
+      [
+        2541,
+        2541
+      ]
+    ],
+    "web/DESIGN.md": [
+      [
+        304,
+        309
+      ],
+      [
+        376,
+        395
+      ]
+    ],
+    "web/app.js": [
+      [
+        9,
+        9
+      ],
+      [
+        547,
+        547
+      ],
+      [
+        810,
+        810
+      ],
+      [
+        812,
+        812
+      ],
+      [
+        819,
+        832
+      ],
+      [
+        858,
+        858
+      ],
+      [
+        1058,
+        1058
+      ],
+      [
+        1530,
+        1530
+      ],
+      [
+        1548,
+        1548
+      ]
+    ],
+    "web/autocopy.d.ts": [
+      [
+        10,
+        10
+      ]
+    ],
+    "web/autocopy.js": [
+      [
+        49,
+        52
+      ],
+      [
+        73,
+        73
+      ]
+    ],
+    "web/blockcopy.d.ts": [
+      [
+        1,
+        7
+      ]
+    ],
+    "web/blockcopy.js": [
+      [
+        1,
+        75
+      ]
+    ],
+    "web/diagram.d.ts": [
+      [
+        65,
+        65
+      ],
+      [
+        70,
+        70
+      ]
+    ],
+    "web/i18n/blockcopy.js": [
+      [
+        1,
+        5
+      ]
+    ],
+    "web/i18n/main.js": [
+      [
+        323,
+        323
+      ],
+      [
+        530,
+        531
+      ]
+    ],
+    "web/index.html": [
+      [
+        302,
+        302
+      ]
+    ],
+    "web/sendmode.d.ts": [
+      [
+        25,
+        25
+      ]
+    ],
+    "web/sendmode.js": [
+      [
+        76,
+        76
+      ],
+      [
+        78,
+        78
+      ],
+      [
+        80,
+        80
+      ],
+      [
+        96,
+        96
+      ],
+      [
+        161,
+        162
+      ]
+    ],
+    "web/sendwaves.d.ts": [
+      [
+        1,
+        5
+      ]
+    ],
+    "web/sendwaves.js": [
+      [
+        2,
+        4
+      ],
+      [
+        40,
+        49
+      ],
+      [
+        70,
+        74
+      ],
+      [
+        76,
+        77
+      ],
+      [
+        84,
+        89
+      ]
+    ],
+    "web/style.css": [
+      [
+        168,
+        187
+      ],
+      [
+        440,
+        440
+      ],
+      [
+        519,
+        519
+      ]
+    ]
+  },
+  "files": 529,
+  "selected": [
+    {
+      "name": "access-restart.test.ts",
+      "reasons": [
+        "lines src/cli/launchd.ts:829-855,246-250,253-256,295-300,273-283,286-289,547-557,562-594,675-709",
+        "lines src/runtime/slots.ts:110-112,115-117,129-132,135-137",
+        "lines src/supervisor/commands.ts:457-467,448-451,190-225,267-293",
+        "lines src/update/handoff-system.ts:161-163,220-234,235-259,260-263",
+        "test code test/unit/access-restart.guards.ts"
+      ]
+    },
+    {
+      "name": "agent-android.test.ts",
+      "reasons": [
+        "target host/omo-check/source/series.json"
+      ]
+    },
+    {
+      "name": "agent-collaboration-admission.test.ts",
+      "reasons": [
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-cancel.test.ts",
+      "reasons": [
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-f3.test.ts",
+      "reasons": [
+        "target src/hub.ts",
+        "target src/store.ts",
+        "target web/app.js"
+      ]
+    },
+    {
+      "name": "agent-collaboration-f4.test.ts",
+      "reasons": [
+        "target src/hub.ts",
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-final-reply.test.ts",
+      "reasons": [
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-gaps-counterexample.test.ts",
+      "reasons": [
+        "target src/hub.ts",
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-gaps-engine.test.ts",
+      "reasons": [
+        "target src/decisions.ts",
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-gaps-http.test.ts",
+      "reasons": [
+        "target src/hub.ts",
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-gaps-race.test.ts",
+      "reasons": [
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-gaps-restart.test.ts",
+      "reasons": [
+        "target src/hub.ts",
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-lineage.test.ts",
+      "reasons": [
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-notice.test.ts",
+      "reasons": [
+        "target src/hub.ts",
+        "target web/app.js"
+      ]
+    },
+    {
+      "name": "agent-collaboration-questions.test.ts",
+      "reasons": [
+        "target src/decisions.ts",
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-read.test.ts",
+      "reasons": [
+        "target src/decisions.ts",
+        "target src/hub.ts",
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-recovery.test.ts",
+      "reasons": [
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-results.test.ts",
+      "reasons": [
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-stop.test.ts",
+      "reasons": [
+        "target src/hub.ts",
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-store.test.ts",
+      "reasons": [
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-terminal.test.ts",
+      "reasons": [
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-tool-permission.test.ts",
+      "reasons": [
+        "target src/decisions.ts",
+        "target src/hub.ts",
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-isolation-t18.test.ts",
+      "reasons": [
+        "lines src/work-watch.ts:949-967,1360-1370,632-651,688-719,521-523,908-911,1023-1036,1360-1370,1616-1628,1572"
+      ]
+    },
+    {
+      "name": "agent-isolation-t23.test.ts",
+      "reasons": [
+        "target src/decisions.ts",
+        "target src/hub.ts",
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-maintenance.test.ts",
+      "reasons": [
+        "test code test/mutation/agent-maintenance.test.ts"
+      ]
+    },
+    {
+      "name": "android-release-signing.test.ts",
+      "reasons": [
+        "target host/omo-check/source/series.json"
+      ]
+    },
+    {
+      "name": "attachment-api-b.test.ts",
+      "reasons": [
+        "target src/hub.ts"
+      ]
+    },
+    {
+      "name": "attachment-api.test.ts",
+      "reasons": [
+        "target src/hub.ts"
+      ]
+    },
+    {
+      "name": "attachment-engine.test.ts",
+      "reasons": [
+        "target host/omo-check/source/series.json"
+      ]
+    },
+    {
+      "name": "attachment-lifecycle.test.ts",
+      "reasons": [
+        "target src/hub.ts"
+      ]
+    },
+    {
+      "name": "attachment-pdf-budget.test.ts",
+      "reasons": [
+        "target host/omo-check/source/series.json"
+      ]
+    },
+    {
+      "name": "attachment-read-ocr.test.ts",
+      "reasons": [
+        "target src/hub.ts"
+      ]
+    },
+    {
+      "name": "blockcopy-web.test.ts",
+      "reasons": [
+        "lines web/app.js:823-827,829-831",
+        "lines web/blockcopy.js:18-46,49-75",
+        "test code test/mutation/blockcopy-web.test.ts",
+        "test code test/unit/blockcopy-web.guards.ts"
+      ]
+    },
+    {
+      "name": "bridge-async-session-reads.test.ts",
+      "reasons": [
+        "lines host/omo-bridge/continuity-control.ts:130-144,147-160",
+        "test code test/unit/bridge-async-session-reads.guards.ts"
+      ]
+    },
+    {
+      "name": "bridge-plist-sync.test.ts",
+      "reasons": [
+        "lines src/cli/launchd.ts:815-822,829-855,246-250,253-256,295-300,273-283,286-289,547-557,562-594,675-709",
+        "lines src/runtime/slots.ts:110-112,115-117,129-132,135-137",
+        "lines src/supervisor/commands.ts:457-467,448-451,190-225,267-293",
+        "lines src/update/handoff-system.ts:161-163,220-234,235-259,260-263",
+        "test code test/unit/bridge-plist-sync.guards.ts"
+      ]
+    },
+    {
+      "name": "cache-warm.test.ts",
+      "reasons": [
+        "lines host/omo-bridge/cache-warm.ts:38-47,70-74,75-79,80-84,100-104,105-109,110-115,116-121,123,124-139,91-94,140-145,147-149,151-169",
+        "lines host/omo-bridge/task-control.ts:264",
+        "lines src/cache-warm.ts:34-36,40-45,48-50,54-58,62-64",
+        "lines src/hub.ts:1558,2558-2577,2579-2583,2586-2593,2596-2620,2622-2632,2634-2637,2639-2644,4626-4630,4753-4754,4763-4764,4661-4663,4674-4678,4731,4850",
+        "lines src/reply-notifications.ts:80-83",
+        "test code test/mutation/cache-warm.test.ts",
+        "test code test/unit/cache-warm.guards.ts"
+      ]
+    },
+    {
+      "name": "chat-overflow-web.test.ts",
+      "reasons": [
+        "target web/style.css"
+      ]
+    },
+    {
+      "name": "cli-access.test.ts",
+      "reasons": [
+        "lines src/cli/launchd.ts:547-557,562-594,675-709,246-250,253-256,295-300,273-283,286-289",
+        "lines src/runtime/slots.ts:110-112,115-117,129-132,135-137",
+        "lines src/supervisor/commands.ts:457-467,448-451,190-225,267-293",
+        "lines src/update/handoff-system.ts:161-163,220-234,235-259,260-263"
+      ]
+    },
+    {
+      "name": "cli-doctor.test.ts",
+      "reasons": [
+        "lines src/cli/launchd.ts:547-557,562-594,675-709,246-250,253-256,295-300,273-283,286-289",
+        "lines src/runtime/slots.ts:110-112,115-117,129-132,135-137",
+        "lines src/supervisor/commands.ts:190-225,267-293,457-467,448-451",
+        "lines src/update/handoff-system.ts:161-163,220-234,235-259,260-263"
+      ]
+    },
+    {
+      "name": "cli-launchd.test.ts",
+      "reasons": [
+        "lines src/cli/launchd.ts:547-557,562-594,675-709,246-250,253-256,295-300,273-283,286-289",
+        "lines src/runtime/slots.ts:110-112,115-117,129-132,135-137",
+        "lines src/supervisor/commands.ts:457-467,448-451,190-225,267-293",
+        "lines src/update/handoff-system.ts:161-163,220-234,235-259,260-263",
+        "test code test/unit/cli-launchd.guards.ts"
+      ]
+    },
+    {
+      "name": "conn-lost-web.test.ts",
+      "reasons": [
+        "lines web/sendmode.js:78-163",
+        "lines web/sendwaves.js:46-48,74-90"
+      ]
+    },
+    {
+      "name": "dialog-deadline.test.ts",
+      "reasons": [
+        "lines src/approvals.ts:44-54",
+        "lines src/hub.ts:4997-5001,5017-5018,5028",
+        "test code test/mutation/dialog-deadline.test.ts",
+        "test code test/unit/dialog-deadline.guards.ts"
+      ]
+    },
+    {
+      "name": "doctor-active-slot.test.ts",
+      "reasons": [
+        "lines src/cli/launchd.ts:547-557,562-594,675-709,246-250,253-256,295-300,273-283,286-289",
+        "lines src/runtime/slots.ts:110-112,115-117,129-132,135-137",
+        "lines src/supervisor/commands.ts:457-467,448-451,190-225,267-293",
+        "lines src/update/handoff-system.ts:161-163,220-234,235-259,260-263"
+      ]
+    },
+    {
+      "name": "engine-source-monitor-own-stop.test.ts",
+      "reasons": [
+        "target host/omo-check/source/senpi/monitor-own-stop.patch",
+        "test code test/mutation/engine-source-monitor-own-stop.test.ts",
+        "test code test/engine-source/monitor-own-stop.guards.ts"
+      ]
+    },
+    {
+      "name": "engine-source-parked-transcript.test.ts",
+      "reasons": [
+        "target host/omo-check/source/senpi/parked-transcript.patch",
+        "test code test/mutation/engine-source-parked-transcript.test.ts",
+        "test code test/engine-source/parked-transcript.guards.ts"
+      ]
+    },
+    {
+      "name": "forced-takeover.test.ts",
+      "reasons": [
+        "lines host/omo-bridge/continuity-control.ts:291-346"
+      ]
+    },
+    {
+      "name": "git-guard-commands.test.ts",
+      "reasons": [
+        "lines src/security/git-guard.ts:616-707,897-952",
+        "test code test/unit/git-guard-commands.guards.ts"
+      ]
+    },
+    {
+      "name": "git-guard-recheck.test.ts",
+      "reasons": [
+        "lines src/store.ts:4751-4759",
+        "test code test/unit/git-guard-recheck.guards.ts"
+      ]
+    },
+    {
+      "name": "git-guard.test.ts",
+      "reasons": [
+        "lines src/security/git-guard.ts:1057-1079,616-707,897-952",
+        "test code test/unit/git-guard.guards.ts"
+      ]
+    },
+    {
+      "name": "head-avatar-web.test.ts",
+      "reasons": [
+        "lines web/sendmode.js:78-163",
+        "lines web/sendwaves.js:46-48,74-90"
+      ]
+    },
+    {
+      "name": "host-in-code.test.ts",
+      "reasons": [
+        "lines src/security/code-pieces.ts:127-147,10-16,19-105",
+        "lines src/security/git-guard.ts:1057-1079,616-707,897-952",
+        "lines src/security/repo-scan.ts:202,191,402-407",
+        "test code test/mutation/host-in-code.test.ts",
+        "test code test/unit/host-in-code.guards.ts"
+      ]
+    },
+    {
+      "name": "host-selector.test.ts",
+      "reasons": [
+        "target host/omo-check/source/series.json"
+      ]
+    },
+    {
+      "name": "hub-collaboration-closed.test.ts",
+      "reasons": [
+        "target src/hub.ts"
+      ]
+    },
+    {
+      "name": "hub-text.test.ts",
+      "reasons": [
+        "lines src/approvals.ts:49-51"
+      ]
+    },
+    {
+      "name": "main-waits.test.ts",
+      "reasons": [
+        "lines host/omo-bridge/main-waits.ts:64-66,68-72,74-76,77-83,89-96,97-105,112-117,118-122,123-130,133-140",
+        "lines host/omo-bridge/task-control.ts:263",
+        "lines src/hub.ts:2055,2419-2429,2432-2438,2441-2468,2474-2481,5942,4642",
+        "lines src/main-waits.ts:40-53",
+        "lines src/work-watch.ts:1580-1582,1603,1736-1738",
+        "lines src/work.ts:167,570",
+        "test code test/mutation/main-waits.test.ts",
+        "test code test/unit/main-waits.guards.ts"
+      ]
+    },
+    {
+      "name": "merge-notice-decision.test.ts",
+      "reasons": [
+        "test code test/unit/merge-notice-decision.guards.ts"
+      ]
+    },
+    {
+      "name": "message-line.test.ts",
+      "reasons": [
+        "lines src/hub.ts:2880-2885"
+      ]
+    },
+    {
+      "name": "mutation-runner.test.ts",
+      "reasons": [
+        "test code test/unit/mutation-runner.guards.ts"
+      ]
+    },
+    {
+      "name": "onboarding-server.test.ts",
+      "reasons": [
+        "lines src/cli/launchd.ts:547-557,562-594,675-709,246-250,253-256,295-300,273-283,286-289",
+        "lines src/runtime/slots.ts:110-112,115-117,129-132,135-137",
+        "lines src/supervisor/commands.ts:457-467,448-451,190-225,267-293",
+        "lines src/update/handoff-system.ts:161-163,220-234,235-259,260-263"
+      ]
+    },
+    {
+      "name": "open-card-waits.test.ts",
+      "reasons": [
+        "lines src/store.ts:602,604,4122-4124,4137-4140,5863,5980-5985,4137-4140,5980-5985",
+        "lines src/work-watch.ts:907,913,1026-1028,1352,1367-1368,1681-1691",
+        "test code test/mutation/open-card-waits.test.ts",
+        "test code test/unit/open-card-waits.guards.ts"
+      ]
+    },
+    {
+      "name": "port-follow.test.ts",
+      "reasons": [
+        "lines src/cli/launchd.ts:246-250,253-256,295-300,273-283,286-289,547-557,562-594,675-709",
+        "lines src/runtime/slots.ts:110-112,115-117,129-132,135-137",
+        "lines src/supervisor/commands.ts:457-467,448-451,190-225,267-293",
+        "lines src/update/handoff-system.ts:161-163,220-234,235-259,260-263",
+        "test code test/mutation/port-follow.test.ts",
+        "test code test/unit/port-follow.guards.ts"
+      ]
+    },
+    {
+      "name": "private-dex.test.ts",
+      "reasons": [
+        "target host/omo-check/source/series.json",
+        "target src/security/repo-scan.ts"
+      ]
+    },
+    {
+      "name": "private-git-scope.test.ts",
+      "reasons": [
+        "target src/security/git-guard.ts",
+        "target src/security/repo-scan.ts"
+      ]
+    },
+    {
+      "name": "private-image.test.ts",
+      "reasons": [
+        "target host/omo-check/source/series.json",
+        "target src/security/repo-scan.ts"
+      ]
+    },
+    {
+      "name": "private-strings.test.ts",
+      "reasons": [
+        "lines src/security/repo-scan.ts:169-205,371-411"
+      ]
+    },
+    {
+      "name": "profile-prompt.test.ts",
+      "reasons": [
+        "test code test/unit/profile-prompt.guards.ts"
+      ]
+    },
+    {
+      "name": "reconcile-stall.test.ts",
+      "reasons": [
+        "lines src/work.ts:2169",
+        "test code test/unit/reconcile-stall.guards.ts"
+      ]
+    },
+    {
+      "name": "reconcile-store.test.ts",
+      "reasons": [
+        "lines src/store.ts:4068-4089,4122-4124",
+        "test code test/mutation/reconcile-store.test.ts",
+        "test code test/unit/reconcile-store.guards.ts"
+      ]
+    },
+    {
+      "name": "release-pack.test.ts",
+      "reasons": [
+        "lines src/security/repo-scan.ts:371-411"
+      ]
+    },
+    {
+      "name": "report-refused-once.test.ts",
+      "reasons": [
+        "lines src/store.ts:5619-5635",
+        "test code test/unit/report-refused-once.guards.ts"
+      ]
+    },
+    {
+      "name": "rotation-hold.test.ts",
+      "reasons": [
+        "lines src/work-watch.ts:1560-1566",
+        "test code test/unit/rotation-hold.guards.ts"
+      ]
+    },
+    {
+      "name": "runtime-generations.test.ts",
+      "reasons": [
+        "lines src/runtime/slots.ts:120-126",
+        "test code test/unit/runtime-generations.guards.ts"
+      ]
+    },
+    {
+      "name": "scan-cache.test.ts",
+      "reasons": [
+        "target src/security/repo-scan.ts"
+      ]
+    },
+    {
+      "name": "scan-memory.test.ts",
+      "reasons": [
+        "target src/security/git-guard.ts",
+        "target src/security/repo-scan.ts"
+      ]
+    },
+    {
+      "name": "schema-guard.test.ts",
+      "reasons": [
+        "lines src/cli/launchd.ts:547-557,562-594,675-709,246-250,253-256,295-300,273-283,286-289",
+        "lines src/runtime/slots.ts:110-112,115-117,129-132,135-137",
+        "lines src/supervisor/commands.ts:457-467,448-451,190-225,267-293",
+        "lines src/update/handoff-system.ts:161-163,220-234,235-259,260-263"
+      ]
+    },
+    {
+      "name": "secret-scan.test.ts",
+      "reasons": [
+        "lines src/security/secret-rules.ts:90-104",
+        "test code test/unit/secret-scan.guards.ts"
+      ]
+    },
+    {
+      "name": "security-baseline.test.ts",
+      "reasons": [
+        "lines src/security/repo-scan.ts:371-411"
+      ]
+    },
+    {
+      "name": "security-scan-cli.test.ts",
+      "reasons": [
+        "lines src/security/repo-scan.ts:371-411"
+      ]
+    },
+    {
+      "name": "sendmode-web.test.ts",
+      "reasons": [
+        "lines web/sendmode.js:78-163",
+        "lines web/sendwaves.js:46-48,74-90",
+        "test code test/unit/sendmode-web.guards.ts"
+      ]
+    },
+    {
+      "name": "service-watch.test.ts",
+      "reasons": [
+        "lines src/cli/launchd.ts:547-557,562-594,675-709,246-250,253-256,295-300,273-283,286-289",
+        "lines src/runtime/slots.ts:110-112,115-117,129-132,135-137",
+        "lines src/supervisor/commands.ts:190-225,267-293,457-467,448-451",
+        "lines src/update/cli.ts:212-256",
+        "lines src/update/handoff-system.ts:161-163,220-234,235-259,260-263"
+      ]
+    },
+    {
+      "name": "settings-text.test.ts",
+      "reasons": [
+        "lines src/cli/launchd.ts:547-557,562-594,675-709,246-250,253-256,295-300,273-283,286-289",
+        "lines src/runtime/slots.ts:110-112,115-117,129-132,135-137",
+        "lines src/supervisor/commands.ts:457-467,448-451,190-225,267-293",
+        "lines src/update/handoff-system.ts:161-163,220-234,235-259,260-263"
+      ]
+    },
+    {
+      "name": "setup-wizard.test.ts",
+      "reasons": [
+        "lines src/cli/launchd.ts:547-557,562-594,675-709,246-250,253-256,295-300,273-283,286-289",
+        "lines src/runtime/slots.ts:110-112,115-117,129-132,135-137",
+        "lines src/supervisor/commands.ts:457-467,448-451,190-225,267-293",
+        "lines src/update/handoff-system.ts:161-163,220-234,235-259,260-263"
+      ]
+    },
+    {
+      "name": "supervisor.test.ts",
+      "reasons": [
+        "lines src/supervisor/services.ts:14-22,24-34",
+        "test code test/unit/supervisor.guards.ts"
+      ]
+    },
+    {
+      "name": "test-server-address.test.ts",
+      "reasons": [
+        "target host/omo-check/source/series.json"
+      ]
+    },
+    {
+      "name": "update-cleanup.test.ts",
+      "reasons": [
+        "lines src/hub.ts:3758-3765,3768-3777,3780-3796,2398,4827",
+        "lines src/update/cleanup-look.ts:16-20",
+        "lines src/update/cleanup.ts:58-61,63-65,71-76,78-114,137-149,161-176,179-190,193-196,198-200",
+        "test code test/mutation/update-cleanup.test.ts",
+        "test code test/unit/update-cleanup.guards.ts"
+      ]
+    },
+    {
+      "name": "update-handoff-health.test.ts",
+      "reasons": [
+        "lines src/cli/launchd.ts:246-250,253-256,295-300,273-283,286-289,547-557,562-594,675-709",
+        "lines src/runtime/slots.ts:110-112,115-117,129-132,135-137",
+        "lines src/supervisor/commands.ts:457-467,448-451,190-225,267-293",
+        "lines src/update/handoff-system.ts:181-199,161-163,220-234,235-259,260-263",
+        "test code test/unit/update-handoff-health.guards.ts"
+      ]
+    },
+    {
+      "name": "update-handoff.test.ts",
+      "reasons": [
+        "lines src/update/handoff.ts:170-282",
+        "test code test/unit/update-handoff.guards.ts"
+      ]
+    },
+    {
+      "name": "updater-rerun.test.ts",
+      "reasons": [
+        "lines src/cli/launchd.ts:547-557,562-594,675-709,246-250,253-256,295-300,273-283,286-289",
+        "lines src/runtime/slots.ts:110-112,115-117,129-132,135-137",
+        "lines src/supervisor/commands.ts:190-225,267-293,457-467,448-451",
+        "lines src/update/handoff-system.ts:161-163,220-234,235-259,260-263"
+      ]
+    },
+    {
+      "name": "voice-install.test.ts",
+      "reasons": [
+        "lines src/cli/launchd.ts:547-557,562-594,675-709,246-250,253-256,295-300,273-283,286-289",
+        "lines src/runtime/slots.ts:110-112,115-117,129-132,135-137",
+        "lines src/supervisor/commands.ts:457-467,448-451,190-225,267-293",
+        "lines src/update/handoff-system.ts:161-163,220-234,235-259,260-263"
+      ]
+    },
+    {
+      "name": "windows-doctor.test.ts",
+      "reasons": [
+        "lines src/cli/launchd.ts:246-250,253-256,295-300,273-283,286-289,547-557,562-594,675-709",
+        "lines src/runtime/slots.ts:110-112,115-117,129-132,135-137",
+        "lines src/supervisor/commands.ts:190-225,267-293,457-467,448-451",
+        "lines src/update/handoff-system.ts:161-163,220-234,235-259,260-263"
+      ]
+    },
+    {
+      "name": "windows-install.test.ts",
+      "reasons": [
+        "lines src/update/handoff.ts:119-124"
+      ]
+    },
+    {
+      "name": "windows-restore.test.ts",
+      "reasons": [
+        "lines src/cli/launchd.ts:246-250,253-256,295-300,273-283,286-289,547-557,562-594,675-709",
+        "lines src/runtime/slots.ts:110-112,115-117,129-132,135-137",
+        "lines src/supervisor/commands.ts:190-225,267-293,457-467,448-451",
+        "lines src/update/handoff-system.ts:161-163,220-234,235-259,260-263"
+      ]
+    },
+    {
+      "name": "windows-services.test.ts",
+      "reasons": [
+        "lines src/cli/launchd.ts:246-250,253-256,295-300,273-283,286-289,547-557,562-594,675-709",
+        "lines src/runtime/slots.ts:110-112,115-117,129-132,135-137",
+        "lines src/supervisor/commands.ts:190-225,267-293,457-467,448-451",
+        "lines src/update/handoff-system.ts:161-163,220-234,235-259,260-263",
+        "test code test/unit/windows-services.guards.ts"
+      ]
+    },
+    {
+      "name": "work-bounds.test.ts",
+      "reasons": [
+        "lines src/main-goal-setting.ts:11-15",
+        "lines src/work-watch.ts:949-952",
+        "test code test/unit/work-bounds.guards.ts"
+      ]
+    },
+    {
+      "name": "work-broken-card.test.ts",
+      "reasons": [
+        "lines src/work-watch.ts:1574-1579",
+        "test code test/unit/work-broken-card.guards.ts"
+      ]
+    },
+    {
+      "name": "work-check.test.ts",
+      "reasons": [
+        "lines src/store.ts:4157",
+        "lines src/work-check.ts:42-57,60-71,74-77,80-87,145-266",
+        "lines src/work.ts:847-850,613",
+        "test code test/mutation/work-check.test.ts",
+        "test code test/unit/work-check.guards.ts"
+      ]
+    },
+    {
+      "name": "work-instruction-done.test.ts",
+      "reasons": [
+        "lines host/omo-bridge/task-control.ts:404",
+        "lines src/hub.ts:2514,2507-2514,2523",
+        "lines src/work-watch.ts:891,632-651,688-719,521-523,908-911,1023-1036,1360-1370,1616-1628,1572",
+        "lines src/work.ts:562",
+        "test code test/unit/work-instruction-done.guards.ts"
+      ]
+    },
+    {
+      "name": "work-model.test.ts",
+      "reasons": [
+        "lines src/work-watch.ts:1345-1350"
+      ]
+    },
+    {
+      "name": "work-question-handoff.test.ts",
+      "reasons": [
+        "lines src/decisions.ts:81,835-839,936",
+        "lines src/store.ts:4664-4672,5471-5495,4688-4696,5283",
+        "lines web/app.js:1058",
+        "test code test/mutation/work-question-handoff.test.ts",
+        "test code test/unit/work-question-handoff.guards.ts"
+      ]
+    },
+    {
+      "name": "work-question-release.test.ts",
+      "reasons": [
+        "lines src/store.ts:656"
+      ]
+    },
+    {
+      "name": "work-recovery.test.ts",
+      "reasons": [
+        "test code test/unit/work-recovery.guards.ts"
+      ]
+    },
+    {
+      "name": "work-retitle.test.ts",
+      "reasons": [
+        "lines host/omo-bridge/task-control.ts:404",
+        "lines src/work.ts:562",
+        "test code test/unit/work-retitle.guards.ts"
+      ]
+    },
+    {
+      "name": "work-watch-admission.test.ts",
+      "reasons": [
+        "lines src/store.ts:4137-4140,5980-5985",
+        "lines src/work-watch.ts:1488-1496,907,913,1026-1028,1352,1367-1368,1681-1691",
+        "test code test/unit/work-watch-admission.guards.ts"
+      ]
+    },
+    {
+      "name": "work-watch-holes.test.ts",
+      "reasons": [
+        "lines src/store.ts:4127-4131,4137-4140,5980-5985",
+        "lines src/work-watch.ts:1196,579-581,664-669,675-677,781-790,710-717,646,835-845,533-541,521-523,1467,1559,1630-1632,928-929,945,972,976,1012,1381,1681-1691,1621,907,913,1026-1028,1352,1367-1368,1681-1691",
+        "test code test/mutation/work-watch-holes.test.ts",
+        "test code test/unit/work-watch-holes.guards.ts"
+      ]
+    },
+    {
+      "name": "work-watch-merge-wait.test.ts",
+      "reasons": [
+        "lines src/work-watch.ts:772-775,1573,1621,632-651,688-719,521-523,908-911,1023-1036,1360-1370,1616-1628,1572",
+        "test code test/unit/work-watch-merge-wait.guards.ts"
+      ]
+    },
+    {
+      "name": "work-watch-retest.test.ts",
+      "reasons": [
+        "lines src/store.ts:4127-4131,4137-4140,5980-5985",
+        "lines src/work-watch.ts:1006-1009,1377-1382,1196,579-581,664-669,675-677,781-790,710-717,646,835-845,533-541,521-523,1467,1559,1630-1632,928-929,945,972,976,1012,1381,1681-1691,1621,907,913,1026-1028,1352,1367-1368,1681-1691",
+        "test code test/unit/work-watch-retest.guards.ts"
+      ]
+    },
+    {
+      "name": "work-watch-stall.test.ts",
+      "reasons": [
+        "lines src/work-watch.ts:632-651,688-719,521-523,908-911,1023-1036,1360-1370,1616-1628,1572",
+        "test code test/unit/work-watch-stall.guards.ts"
+      ]
+    },
+    {
+      "name": "work-watch-verdict.test.ts",
+      "reasons": [
+        "lines src/store.ts:4137-4140,5980-5985",
+        "lines src/work-watch.ts:907,913,1026-1028,1352,1367-1368,1681-1691",
+        "test code test/unit/work-watch-verdict.guards.ts"
+      ]
+    }
+  ],
+  "outside": [
+    {
+      "name": "accounts-attention.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:1048-1051,1073-1080,1082-1088,4285-4291,4246-4248,2079,4608,4804"
+      ]
+    },
+    {
+      "name": "accounts-web.test.ts",
+      "reasons": [
+        "no change in src/main.ts:983,1169-1173,761-768"
+      ]
+    },
+    {
+      "name": "agent-compaction.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:5920-5922,5852-5923,4244,2905-2909",
+        "no change in src/reply-notifications.ts:76-77,84"
+      ]
+    },
+    {
+      "name": "agent-draft-reopen.test.ts",
+      "reasons": [
+        "no change in web/app.js:6576,6582,94-96,99-102,105-108,111-126,128-141,147-151,154-161,3871,4004-4006,3876-3879,3882-3886,3889-3893,3900-3904,3953-3957,3912-3946,3988-4001,3370-3375,3490-3492,2419"
+      ]
+    },
+    {
+      "name": "agent-history.test.ts",
+      "reasons": [
+        "no change in src/store.ts:3776,3777,3775,3788-3789"
+      ]
+    },
+    {
+      "name": "agent-isolation-f1-rows.test.ts",
+      "reasons": [
+        "no change in src/store.ts:1603,1939"
+      ]
+    },
+    {
+      "name": "agent-isolation-t02.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:235-259",
+        "no change in src/hub.ts:5688-5695,6078,6084,6092,6312-6316,6318,6320",
+        "no change in src/store.ts:4915-4935"
+      ]
+    },
+    {
+      "name": "agent-isolation-t03.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:235-259",
+        "no change in src/hub.ts:6431-6437",
+        "no change in src/store.ts:4915-4935"
+      ]
+    },
+    {
+      "name": "agent-isolation-t05.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:4544-4547,624-626,4550-4564,634-639,4639-4641"
+      ]
+    },
+    {
+      "name": "agent-isolation-t09.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:1946-1950,1952-1955,926-930,932-936,1957-1962,1968-1976,5676,5771,1810,1816,1785,5852-5923,4244,2905-2909",
+        "no change in src/reply-notifications.ts:76-77,84"
+      ]
+    },
+    {
+      "name": "agent-isolation-t10.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:235-259",
+        "no change in src/hub.ts:5688-5695,6078,6084,6092,6312-6316,6318,6320",
+        "no change in src/store.ts:4915-4935"
+      ]
+    },
+    {
+      "name": "agent-isolation-t11.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:5659,5721"
+      ]
+    },
+    {
+      "name": "agent-isolation-t16.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:235-259",
+        "no change in src/hub.ts:6278-6284,6292-6296,5698,5789-5790,3113-3117,2941,5791,2947-2949,5688-5695,6078,6084,6092,6312-6316,6318,6320",
+        "no change in src/store.ts:4915-4935"
+      ]
+    },
+    {
+      "name": "agent-isolation-t24.test.ts",
+      "reasons": [
+        "no change in src/store.ts:2672-2673,2675-2676,2693,2714-2715,2730"
+      ]
+    },
+    {
+      "name": "agent-isolation-t26.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:624-626"
+      ]
+    },
+    {
+      "name": "agent-lock.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:5440-5442,2919,5448-5451"
+      ]
+    },
+    {
+      "name": "agent-migration.test.ts",
+      "reasons": [
+        "no change in src/store.ts:833-846,3627-3638"
+      ]
+    },
+    {
+      "name": "agent-model-web.test.ts",
+      "reasons": [
+        "no change in web/app.js:2011-2016,2276,2280,2348,2373,2382,2389,2379,2275,1932-1934,2351,2278-2279,2293,2295,2308,2381-2383,2388,94-96,99-102,105-108,111-126,128-141,147-151,154-161,3871,4004-4006,3876-3879,3882-3886,3889-3893,3900-3904,3953-3957,3912-3946,3988-4001,3370-3375,3490-3492,2419"
+      ]
+    },
+    {
+      "name": "agent-session.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:5681,1542-1544,1815,898,1776,1921,1753-1754,1884,5926-5930,5916,5913-5915,5918-5919,1747-1748,1818-1822,1743-1744,1908,1856-1873,1880-1884,2023-2024,1921-1924,5653,900,5852-5923,4244,2905-2909",
+        "no change in src/reply-notifications.ts:76-77,84"
+      ]
+    },
+    {
+      "name": "agent-skill-sdk-readiness.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:634-639,4639-4641"
+      ]
+    },
+    {
+      "name": "agent-store-columns.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:1677-1682",
+        "no change in src/store.ts:831-832,3614-3621,3627-3638,3640-3642"
+      ]
+    },
+    {
+      "name": "agent-tool-application.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:235-259",
+        "no change in src/store.ts:4915-4935"
+      ]
+    },
+    {
+      "name": "agent-tool-blocked-web.test.ts",
+      "reasons": [
+        "no change in web/app.js:7961,8024-8029,94-96,99-102,105-108,111-126,128-141,147-151,154-161,3871,4004-4006,3876-3879,3882-3886,3889-3893,3900-3904,3953-3957,3912-3946,3988-4001,3370-3375,3490-3492,2419"
+      ]
+    },
+    {
+      "name": "agent-tool-continuation-action.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:6247-6249,5714",
+        "no change in src/store.ts:4860-4882"
+      ]
+    },
+    {
+      "name": "agent-tool-copy.test.ts",
+      "reasons": [
+        "no change in android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt:217-223,243-288"
+      ]
+    },
+    {
+      "name": "agent-tool-edit.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:235-259",
+        "no change in src/store.ts:4904-4909,4915-4935"
+      ]
+    },
+    {
+      "name": "agent-tool-migration.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:235-259",
+        "no change in src/store.ts:4888-4901,4915-4935"
+      ]
+    },
+    {
+      "name": "agent-tool-permissions-ledger.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:235-259",
+        "no change in src/store.ts:4915-4935"
+      ]
+    },
+    {
+      "name": "agent-tool-request.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:235-259",
+        "no change in src/store.ts:4915-4935"
+      ]
+    },
+    {
+      "name": "agent-tool-resume.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:249-253"
+      ]
+    },
+    {
+      "name": "agent-web.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:642-644"
+      ]
+    },
+    {
+      "name": "app-download.test.ts",
+      "reasons": [
+        "no change in web/app.js:5722-5741,5743-5755,5778-5782,5785-5789,5794-5803,5806-5824,94-96,99-102,105-108,111-126,128-141,147-151,154-161,3871,4004-4006,3876-3879,3882-3886,3889-3893,3900-3904,3953-3957,3912-3946,3988-4001,3370-3375,3490-3492,2419"
+      ]
+    },
+    {
+      "name": "blocked-main-question.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:382-387,396",
+        "no change in src/store.ts:539-541,5169,5343-5370"
+      ]
+    },
+    {
+      "name": "chat-labels-web.test.ts",
+      "reasons": [
+        "no change in web/app.js:780-791,763-770,884-899,94-96,99-102,105-108,111-126,128-141,147-151,154-161,3871,4004-4006,3876-3879,3882-3886,3889-3893,3900-3904,3953-3957,3912-3946,3988-4001,3370-3375,3490-3492,2419"
+      ]
+    },
+    {
+      "name": "cli-pair.test.ts",
+      "reasons": [
+        "no change in web/app.js:5722-5741,5743-5755,5778-5782,5785-5789,5794-5803,5806-5824,94-96,99-102,105-108,111-126,128-141,147-151,154-161,3871,4004-4006,3876-3879,3882-3886,3889-3893,3900-3904,3953-3957,3912-3946,3988-4001,3370-3375,3490-3492,2419"
+      ]
+    },
+    {
+      "name": "cli-setup.test.ts",
+      "reasons": [
+        "no change in web/app.js:5722-5741,5743-5755,5778-5782,5785-5789,5794-5803,5806-5824,94-96,99-102,105-108,111-126,128-141,147-151,154-161,3871,4004-4006,3876-3879,3882-3886,3889-3893,3900-3904,3953-3957,3912-3946,3988-4001,3370-3375,3490-3492,2419"
+      ]
+    },
+    {
+      "name": "compaction-deadlock.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:4057-4058,3209,4053,4198-4199,4209-4213,4215,2926-2927,3008,3062-3071,3183-3191,4809,3219-3222,3080-3104"
+      ]
+    },
+    {
+      "name": "compaction-failure-log.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:199-215,222-243,3147-3154,1787,4807,4057-4058,3209,4053,4198-4199,4209-4213,4215,2926-2927,3008,3062-3071,3183-3191,4809,3219-3222,3080-3104"
+      ]
+    },
+    {
+      "name": "compaction-notices.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:4781,4790",
+        "no change in src/work-watch.ts:1324,1311,1147-1148,1204,1137"
+      ]
+    },
+    {
+      "name": "compaction-original-input.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:5838,4077-4082,4089,3167-3173,3925,1470,3156-3165,4816",
+        "no change in src/work.ts:341-346,1369"
+      ]
+    },
+    {
+      "name": "consent.test.ts",
+      "reasons": [
+        "no change in web/app.js:5722-5741,5743-5755,5778-5782,5785-5789,5794-5803,5806-5824,94-96,99-102,105-108,111-126,128-141,147-151,154-161,3871,4004-4006,3876-3879,3882-3886,3889-3893,3900-3904,3953-3957,3912-3946,3988-4001,3370-3375,3490-3492,2419"
+      ]
+    },
+    {
+      "name": "decision-recheck-answer.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:628-631,537-539,888-889,893-898,396",
+        "no change in src/store.ts:662-665,5244-5245,5251-5255,5940-5942,5876-5879,5695-5699"
+      ]
+    },
+    {
+      "name": "decision-reconcile.test.ts",
+      "reasons": [
+        "no change in src/store.ts:5686-5693,5746-5751,6049-6052",
+        "no change in src/work.ts:1932-1950"
+      ]
+    },
+    {
+      "name": "decision-rotation.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:872-874",
+        "no change in src/store.ts:516-519,5166"
+      ]
+    },
+    {
+      "name": "decision-turn-end.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:847-849,842-844,886,889,890,947,1003,1014,899-903",
+        "no change in src/hub.ts:4824,4853",
+        "no change in src/main.ts:618-620",
+        "no change in src/store.ts:3409-3411,5128-5132",
+        "no change in src/work.ts:1908,1906"
+      ]
+    },
+    {
+      "name": "device-list-refresh.test.ts",
+      "reasons": [
+        "no change in src/store.ts:849-852,3893-3902,3853-3857,3860-3871,3905-3913,3916-3923"
+      ]
+    },
+    {
+      "name": "dialog-reopen.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:5198-5206,5209-5212",
+        "no change in src/work-watch.ts:1413-1422,847-852"
+      ]
+    },
+    {
+      "name": "empty-main-model.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:5802-5803,5805,5815,5808,5701,5820,5822,5823-5824"
+      ]
+    },
+    {
+      "name": "engine-5148-compaction.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:4781,4790",
+        "no change in src/work-watch.ts:1324,1311,1147-1148,1204,1137"
+      ]
+    },
+    {
+      "name": "engine-compaction-preservation.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:4781,4790",
+        "no change in src/work-watch.ts:1324,1311,1147-1148,1204,1137"
+      ]
+    },
+    {
+      "name": "enroll-web-page.test.ts",
+      "reasons": [
+        "no change in web/app.js:2906-2908,2910-2915,2921-2929,2936-2952,2955-2969,2971-2981,2984-2995,2997-3002,3005-3007,5479-5504,5506-5532,5710-5713,5716-5719,5722-5741,94-96,99-102,105-108,111-126,128-141,147-151,154-161,3871,4004-4006,3876-3879,3882-3886,3889-3893,3900-3904,3953-3957,3912-3946,3988-4001,3370-3375,3490-3492,2419"
+      ]
+    },
+    {
+      "name": "enroll.test.ts",
+      "reasons": [
+        "no change in src/store.ts:849-852,3893-3902,3853-3857,3860-3871,3905-3913,3916-3923"
+      ]
+    },
+    {
+      "name": "event-key-lookups.test.ts",
+      "reasons": [
+        "no change in src/store.ts:743-746,785,1533,3814-3815"
+      ]
+    },
+    {
+      "name": "event-type-index.test.ts",
+      "reasons": [
+        "no change in src/store.ts:736,739-740,950-951,953-954,901-913,942-947,3952-3954,4632-4634,5686-5693,5746-5751,6049-6052",
+        "no change in src/work.ts:1932-1950"
+      ]
+    },
+    {
+      "name": "forced-rotation.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:798-805",
+        "no change in src/hub.ts:2836-2842,2924-2925,2994-2995,3421-3435,3452-3454,3467-3474,3501-3511,399-406",
+        "no change in src/store.ts:3703-3707,3710-3715"
+      ]
+    },
+    {
+      "name": "gateway-hosts.test.ts",
+      "reasons": [
+        "no change in web/app.js:5722-5741,5743-5755,5778-5782,5785-5789,5794-5803,5806-5824,94-96,99-102,105-108,111-126,128-141,147-151,154-161,3871,4004-4006,3876-3879,3882-3886,3889-3893,3900-3904,3953-3957,3912-3946,3988-4001,3370-3375,3490-3492,2419"
+      ]
+    },
+    {
+      "name": "generation-recovery.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:2136-2139,2144",
+        "no change in src/omo/generations.ts:317-324,326-329,160-162,462-472,331-333,453-455,508-515,26-33,390-398"
+      ]
+    },
+    {
+      "name": "generation-snapshot-load.test.ts",
+      "reasons": [
+        "no change in src/security/repo-scan.ts:25"
+      ]
+    },
+    {
+      "name": "git-guard-allow.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:4977,5017,5044-5046,4273-4279",
+        "no change in src/store.ts:3157-3178"
+      ]
+    },
+    {
+      "name": "git-guard-approval.test.ts",
+      "reasons": [
+        "no change in src/security/git-guard.ts:258-261,281"
+      ]
+    },
+    {
+      "name": "git-guard-held.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:322-324,551-576,578-582,774-776",
+        "no change in src/hub.ts:810-820,1672-1675,4147,4261-4270,4386,4986-4993",
+        "no change in src/security/git-guard.ts:328-330,336,342-349,356-365,366-369,560-562,565-577,583-585,588-598,1214-1218,1220-1223,1226-1229,1236-1240,1247-1258",
+        "no change in src/store.ts:500-503,506-509,516-519,5213,5219,5520,5660-5670"
+      ]
+    },
+    {
+      "name": "git-guard-turn-end.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:744-748,757-760,680,687-693,699-705",
+        "no change in src/hub.ts:4915-4917,5061",
+        "no change in src/store.ts:492-494"
+      ]
+    },
+    {
+      "name": "heavy-input-notice.test.ts",
+      "reasons": [
+        "no change in src/work.ts:368-379,1049-1063,1066-1073"
+      ]
+    },
+    {
+      "name": "heavy-order.test.ts",
+      "reasons": [
+        "no change in host/omo-bridge/task-control.ts:370",
+        "no change in src/work.ts:775-786,675-678,575"
+      ]
+    },
+    {
+      "name": "heavy-slots-web.test.ts",
+      "reasons": [
+        "no change in web/app.js:3825-3861,6245-6249,6279-6284,6293-6296,6321-6329,94-96,99-102,105-108,111-126,128-141,147-151,154-161,3871,4004-4006,3876-3879,3882-3886,3889-3893,3900-3904,3953-3957,3912-3946,3988-4001,3370-3375,3490-3492,2419"
+      ]
+    },
+    {
+      "name": "inbox-chat-question.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:503-508"
+      ]
+    },
+    {
+      "name": "main-question-release.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:476-477,489,589-596,332,382-387,396",
+        "no change in src/store.ts:641-648,5924,539-541,5169,5343-5370"
+      ]
+    },
+    {
+      "name": "manual-compact.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:2184,2207,2198,4521-4524,4471-4518,3188,4535,4783,4795",
+        "no change in src/store.ts:3690"
+      ]
+    },
+    {
+      "name": "manual-layout.test.ts",
+      "reasons": [
+        "no change in web/style.css:809"
+      ]
+    },
+    {
+      "name": "misc-text.test.ts",
+      "reasons": [
+        "no change in src/store.ts:6075"
+      ]
+    },
+    {
+      "name": "notification-server.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:2126",
+        "no change in src/reply-notifications.ts:45,71,79,84,111,118",
+        "no change in src/store.ts:3825,4796",
+        "no change in src/work.ts:525,1982,1991"
+      ]
+    },
+    {
+      "name": "open-agent-records.test.ts",
+      "reasons": [
+        "no change in src/store.ts:1222-1227,1214-1219,2208-2228,3060-3063,3774-3792,3733-3751,718,4215-4218,4221-4228,4231-4234,4190-4193,4196-4199,4615-4625,3970-3977,4010-4013"
+      ]
+    },
+    {
+      "name": "open-records.test.ts",
+      "reasons": [
+        "no change in src/store.ts:3733-3751,718,4215-4218,4221-4228,4231-4234,4190-4193,4196-4199,4615-4625,3970-3977,4010-4013"
+      ]
+    },
+    {
+      "name": "outbox-web.test.ts",
+      "reasons": [
+        "no change in web/app.js:608,674-681,683-704,710-722,1789,2471,2479,94-96,99-102,105-108,111-126,128-141,147-151,154-161,3871,4004-4006,3876-3879,3882-3886,3889-3893,3900-3904,3953-3957,3912-3946,3988-4001,3370-3375,3490-3492,2419"
+      ]
+    },
+    {
+      "name": "owner-guard.test.ts",
+      "reasons": [
+        "no change in web/app.js:5630-5636,5642-5643,5652-5653,5810,94-96,99-102,105-108,111-126,128-141,147-151,154-161,3871,4004-4006,3876-3879,3882-3886,3889-3893,3900-3904,3953-3957,3912-3946,3988-4001,3370-3375,3490-3492,2419"
+      ]
+    },
+    {
+      "name": "pending-main-users.test.ts",
+      "reasons": [
+        "no change in src/store.ts:3754-3759"
+      ]
+    },
+    {
+      "name": "phone-reminders.test.ts",
+      "reasons": [
+        "no change in src/store.ts:3214-3216,3218-3220,3223-3228"
+      ]
+    },
+    {
+      "name": "provider-retry.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:4362,4902,4904,4657",
+        "no change in src/work-watch.ts:968,981"
+      ]
+    },
+    {
+      "name": "question-card-markdown-web.test.ts",
+      "reasons": [
+        "no change in web/app.js:834-839,847-853,842-844,1142,1161,4687,4748-4749,4753,5096,94-96,99-102,105-108,111-126,128-141,147-151,154-161,3871,4004-4006,3876-3879,3882-3886,3889-3893,3900-3904,3953-3957,3912-3946,3988-4001,3370-3375,3490-3492,2419"
+      ]
+    },
+    {
+      "name": "question-deadlock.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:385-386",
+        "no change in src/store.ts:461-464,540,5155-5158,5358,5855-5858"
+      ]
+    },
+    {
+      "name": "question-input-split-web.test.ts",
+      "reasons": [
+        "no change in web/app.js:4605-4610,4612-4625,1008,1172,1180-1181,1187-1190,4694,4702-4705,4717-4722,94-96,99-102,105-108,111-126,128-141,147-151,154-161,3871,4004-4006,3876-3879,3882-3886,3889-3893,3900-3904,3953-3957,3912-3946,3988-4001,3370-3375,3490-3492,2419"
+      ]
+    },
+    {
+      "name": "question-multiline-web.test.ts",
+      "reasons": [
+        "no change in web/app.js:1166-1168,1193-1196,1202-1207,1219-1223,1232,1236-1239,4358-4361,4672-4681,4690,4717,4725-4734,4605-4610,4612-4625,1008,1172,1180-1181,1187-1190,4694,4702-4705,4717-4722,94-96,99-102,105-108,111-126,128-141,147-151,154-161,3871,4004-4006,3876-3879,3882-3886,3889-3893,3900-3904,3953-3957,3912-3946,3988-4001,3370-3375,3490-3492,2419"
+      ]
+    },
+    {
+      "name": "question-rebind.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:618-634",
+        "no change in src/store.ts:5873-5890"
+      ]
+    },
+    {
+      "name": "reconcile-work.test.ts",
+      "reasons": [
+        "no change in src/work.ts:1610-1612,1907-1910,1897-1901,2177,1379,1415-1426,2045-2046,118-125,126-130"
+      ]
+    },
+    {
+      "name": "replacement-question-ids.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:382-387,396",
+        "no change in src/store.ts:619-635,5523,539-541,5169,5343-5370"
+      ]
+    },
+    {
+      "name": "rotation-ownership.test.ts",
+      "reasons": [
+        "no change in host/omo-bridge/continuity-control.ts:162-177,260-265",
+        "no change in src/hub.ts:3461-3464,3452-3454,3380-3383,3798-3810,3501-3511"
+      ]
+    },
+    {
+      "name": "rotation-recovery.test.ts",
+      "reasons": [
+        "no change in host/omo-bridge/continuity-control.ts:255,162-177,260-265",
+        "no change in src/hub.ts:3193-3196,3199-3205,3326,3303,3310,3316,3461-3464,3452-3454,3380-3383,3798-3810,3501-3511"
+      ]
+    },
+    {
+      "name": "rotation-retry.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:3439-3450"
+      ]
+    },
+    {
+      "name": "scheduled-runs.test.ts",
+      "reasons": [
+        "no change in src/cli/launchd.ts:897-900",
+        "no change in src/cli/messages.ts:227",
+        "no change in src/decisions.ts:265-282,369,991-994,307-309",
+        "no change in src/store.ts:355-361,4287,4300,4322-4328,4341-4348,4372-4379,4391-4415,4423,4461-4464,4943-4951,4953-4955,4963-4966,4973-5002,5004-5037,6041",
+        "no change in src/work.ts:761-762,763-774,574"
+      ]
+    },
+    {
+      "name": "security-check.test.ts",
+      "reasons": [
+        "no change in src/store.ts:3100-3117,3119-3142,3180-3192"
+      ]
+    },
+    {
+      "name": "send-mode-message.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:5434-5438,2157,2241,2164,2249,2172,2187,2201,2256,2271,3923,5423"
+      ]
+    },
+    {
+      "name": "session-entries.test.ts",
+      "reasons": [
+        "no change in src/work.ts:741-745,1432-1441,1448-1463,1470-1482,1489-1512,2103-2106"
+      ]
+    },
+    {
+      "name": "settings-i18n-web.test.ts",
+      "reasons": [
+        "no change in web/app.js:94-96,99-102,105-108,111-126,128-141,147-151,154-161,3871,4004-4006,3876-3879,3882-3886,3889-3893,3900-3904,3953-3957,3912-3946,3988-4001,3370-3375,3490-3492,2419"
+      ]
+    },
+    {
+      "name": "settings-refusal.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:4297-4310,4313-4315,4775"
+      ]
+    },
+    {
+      "name": "skill-context.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:4070,4073,4082,4135,4181,4211-4212"
+      ]
+    },
+    {
+      "name": "slash-ime.test.ts",
+      "reasons": [
+        "no change in web/app.js:3186,3188,3214,3230,3231,3233,94-96,99-102,105-108,111-126,128-141,147-151,154-161,3871,4004-4006,3876-3879,3882-3886,3889-3893,3900-3904,3953-3957,3912-3946,3988-4001,3370-3375,3490-3492,2419"
+      ]
+    },
+    {
+      "name": "stale-report.test.ts",
+      "reasons": [
+        "no change in src/work.ts:275-285"
+      ]
+    },
+    {
+      "name": "sub-task-rules.test.ts",
+      "reasons": [
+        "no change in host/omo-bridge/task-control.ts:248-254,298-299"
+      ]
+    },
+    {
+      "name": "text-receipts.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:2161-2162,2165,2174-2175,2179-2180,2192,2204-2205,2227-2228",
+        "no change in src/store.ts:3688"
+      ]
+    },
+    {
+      "name": "thinking-scope.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:3001,2999-3002,5682-5683,5712,3245-3251",
+        "no change in src/work.ts:1319,1314-1332,1354-1355,799"
+      ]
+    },
+    {
+      "name": "turn-stats.test.ts",
+      "reasons": [
+        "no change in src/store.ts:3660-3678"
+      ]
+    },
+    {
+      "name": "update-parked-work.test.ts",
+      "reasons": [
+        "no change in src/work.ts:961-964,971-978,1737,1927,1973,985-990,1889-1891"
+      ]
+    },
+    {
+      "name": "voice-mic-web.test.ts",
+      "reasons": [
+        "no change in web/app.js:2065,3665-3674,3708-3734,3737-3749,3702-3704,94-96,99-102,105-108,111-126,128-141,147-151,154-161,3871,4004-4006,3876-3879,3882-3886,3889-3893,3900-3904,3953-3957,3912-3946,3988-4001,3370-3375,3490-3492,2419"
+      ]
+    },
+    {
+      "name": "windows-phone.test.ts",
+      "reasons": [
+        "no change in web/app.js:5722-5741,5743-5755,5778-5782,5785-5789,5794-5803,5806-5824,94-96,99-102,105-108,111-126,128-141,147-151,154-161,3871,4004-4006,3876-3879,3882-3886,3889-3893,3900-3904,3953-3957,3912-3946,3988-4001,3370-3375,3490-3492,2419"
+      ]
+    },
+    {
+      "name": "windows-security.test.ts",
+      "reasons": [
+        "no change in src/security/git-guard.ts:273-279,287-304,366-369,315,336,158-163,826-828,859-861,1018-1037,1153-1157,1310-1312,1300-1307,1388-1397,1061,1435-1438,1478-1482,1404-1408"
+      ]
+    },
+    {
+      "name": "windows-setup.test.ts",
+      "reasons": [
+        "no change in web/app.js:5722-5741,5743-5755,5778-5782,5785-5789,5794-5803,5806-5824,94-96,99-102,105-108,111-126,128-141,147-151,154-161,3871,4004-4006,3876-3879,3882-3886,3889-3893,3900-3904,3953-3957,3912-3946,3988-4001,3370-3375,3490-3492,2419"
+      ]
+    },
+    {
+      "name": "windows-unsupported.test.ts",
+      "reasons": [
+        "no change in src/cli/launchd.ts:897-900",
+        "no change in src/cli/messages.ts:227"
+      ]
+    },
+    {
+      "name": "windows-update.test.ts",
+      "reasons": [
+        "no change in src/update/handoff.ts:95-97"
+      ]
+    },
+    {
+      "name": "work-admission-resend.test.ts",
+      "reasons": [
+        "no change in src/work.ts:1129,1610-1616,1622-1632,1634-1637,1686-1688,2034"
+      ]
+    },
+    {
+      "name": "work-ended-hold.test.ts",
+      "reasons": [
+        "no change in src/work.ts:90-93,875,1117,107-111,1153-1157,1164-1165,1647-1648,1879,1215-1219,1225-1231,1246-1265,1749,1881,95-98,1975-1979,1238-1243"
+      ]
+    },
+    {
+      "name": "work-failed-card.test.ts",
+      "reasons": [
+        "no change in src/store.ts:4542,4704"
+      ]
+    },
+    {
+      "name": "work-mode.test.ts",
+      "reasons": [
+        "no change in host/omo-bridge/task-control.ts:84-94",
+        "no change in src/work.ts:687-695,790-797,802,1143-1144,573,1514-1517"
+      ]
+    },
+    {
+      "name": "work-notice.test.ts",
+      "reasons": [
+        "no change in src/work.ts:317-327"
+      ]
+    },
+    {
+      "name": "work-reconnect.test.ts",
+      "reasons": [
+        "no change in src/work.ts:1966,1969,264,1722-1727"
+      ]
+    },
+    {
+      "name": "work-refused-resend.test.ts",
+      "reasons": [
+        "no change in src/store.ts:4556",
+        "no change in src/work-watch.ts:870-875",
+        "no change in src/work.ts:71-73,78-80,1112-1114,1192-1195,1271-1275,1281-1294,1296-1300,1303-1307,1851,2179,2184-2188"
+      ]
+    },
+    {
+      "name": "work-watch-compaction-log.test.ts",
+      "reasons": [
+        "no change in src/work-watch.ts:1325,1317,1254-1265,1104,302,818-821,992-994,1147-1148,1204,1309-1310,1315-1322,1326"
+      ]
+    },
+    {
+      "name": "work-watch-interrupt.test.ts",
+      "reasons": [
+        "no change in src/work-watch.ts:1052-1058"
+      ]
+    }
+  ],
+  "unwatched": 304,
+  "unknown": [],
+  "pathOnly": [
+    "agent-android.test.ts",
+    "android-release-signing.test.ts",
+    "attachment-engine.test.ts",
+    "attachment-pdf-budget.test.ts",
+    "host-selector.test.ts",
+    "private-dex.test.ts",
+    "private-image.test.ts",
+    "test-server-address.test.ts"
+  ],
+  "anchors": {
+    "checked": 5004,
+    "missing": [],
+    "asked": [
+      {
+        "name": "agent-android.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 1,
+        "failure": null
+      },
+      {
+        "name": "agent-collaboration-artifacts.test.ts",
+        "reasons": [
+          "it also looks for texts of its own"
+        ],
+        "candidates": 12,
+        "failure": null
+      },
+      {
+        "name": "agent-collaboration-baseline.test.ts",
+        "reasons": [
+          "test/unit/agent-collaboration-baseline.guards.ts:76 anchor without a file",
+          "test/unit/agent-collaboration-baseline.guards.ts:77 anchor without a file",
+          "test/unit/agent-collaboration-baseline.guards.ts:78 anchor without a file",
+          "test/unit/agent-collaboration-baseline.guards.ts:79 anchor without a file",
+          "test/unit/agent-collaboration-baseline.guards.ts:80 anchor without a file",
+          "test/unit/agent-collaboration-baseline.guards.ts:81 anchor without a file",
+          "test/unit/agent-collaboration-baseline.guards.ts:82 anchor without a file",
+          "test/unit/agent-collaboration-baseline.guards.ts:83 anchor without a file"
+        ],
+        "candidates": 8,
+        "failure": null
+      },
+      {
+        "name": "agent-collaboration-copy.test.ts",
+        "reasons": [
+          "test/mutation/agent-collaboration-copy.test.ts:12 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:13 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:14 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:15 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:16 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:17 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:18 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:19 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:20 anchor without a file"
+        ],
+        "candidates": 9,
+        "failure": null
+      },
+      {
+        "name": "agent-collaboration-f3.test.ts",
+        "reasons": [
+          "it makes its mutants itself"
+        ],
+        "candidates": 15,
+        "failure": null
+      },
+      {
+        "name": "agent-collaboration-f4.test.ts",
+        "reasons": [
+          "it makes its mutants itself"
+        ],
+        "candidates": 9,
+        "failure": null
+      },
+      {
+        "name": "agent-collaboration-final-reply.test.ts",
+        "reasons": [
+          "it makes its mutants itself"
+        ],
+        "candidates": 12,
+        "failure": null
+      },
+      {
+        "name": "agent-collaboration-gaps-restart.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 8,
+        "failure": null
+      },
+      {
+        "name": "agent-collaboration-lineage.test.ts",
+        "reasons": [
+          "test/mutation/agent-collaboration-lineage.test.ts:14 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:15 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:16 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:17 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:18 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:19 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:20 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:21 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:22 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:23 anchor without a file"
+        ],
+        "candidates": 4,
+        "failure": null
+      },
+      {
+        "name": "agent-collaboration-mutable-core.test.ts",
+        "reasons": [
+          "test/mutation/agent-collaboration-mutable-core.test.ts:12 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:13 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:14 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:15 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:16 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:17 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:18 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:19 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:20 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:21 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:22 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:23 anchor without a file"
+        ],
+        "candidates": 3,
+        "failure": null
+      },
+      {
+        "name": "agent-collaboration-store.test.ts",
+        "reasons": [
+          "test/mutation/agent-collaboration-store.test.ts:29 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:31 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:33 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:35 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:37 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:39 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:41 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:43 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:45 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:47 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:49 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:51 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:53 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:55 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:57 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:59 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:61 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:63 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:65 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:67 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:69 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:71 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:73 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:75 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:77 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:79 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:81 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:83 anchor without a file"
+        ],
+        "candidates": 18,
+        "failure": null
+      },
+      {
+        "name": "agent-collaboration-terminal.test.ts",
+        "reasons": [
+          "it makes its mutants itself"
+        ],
+        "candidates": 10,
+        "failure": null
+      },
+      {
+        "name": "agent-collaboration-tool-permission.test.ts",
+        "reasons": [
+          "it makes its mutants itself"
+        ],
+        "candidates": 15,
+        "failure": null
+      },
+      {
+        "name": "android-build-lock-cleanup.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 6,
+        "failure": null
+      },
+      {
+        "name": "android-build-lock.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 23,
+        "failure": null
+      },
+      {
+        "name": "android-docker-preflight.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 15,
+        "failure": null
+      },
+      {
+        "name": "android-mutation-evidence.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 16,
+        "failure": null
+      },
+      {
+        "name": "android-release-signing.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 79,
+        "failure": null
+      },
+      {
+        "name": "attachment-admission.test.ts",
+        "reasons": [
+          "it makes its mutants itself"
+        ],
+        "candidates": 4,
+        "failure": null
+      },
+      {
+        "name": "attachment-api-b.test.ts",
+        "reasons": [
+          "it makes its mutants itself"
+        ],
+        "candidates": 16,
+        "failure": null
+      },
+      {
+        "name": "attachment-api.test.ts",
+        "reasons": [
+          "it makes its mutants itself"
+        ],
+        "candidates": 17,
+        "failure": null
+      },
+      {
+        "name": "attachment-candidate.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 8,
+        "failure": null
+      },
+      {
+        "name": "attachment-contract.test.ts",
+        "reasons": [
+          "it also looks for texts of its own"
+        ],
+        "candidates": 2,
+        "failure": null
+      },
+      {
+        "name": "attachment-engine.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 13,
+        "failure": null
+      },
+      {
+        "name": "attachment-lifecycle.test.ts",
+        "reasons": [
+          "it makes its mutants itself"
+        ],
+        "candidates": 19,
+        "failure": null
+      },
+      {
+        "name": "attachment-pdf-budget.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 10,
+        "failure": null
+      },
+      {
+        "name": "attachment-protocol.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 9,
+        "failure": null
+      },
+      {
+        "name": "attachment-read-ocr.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 14,
+        "failure": null
+      },
+      {
+        "name": "chat-overflow-web.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 24,
+        "failure": null
+      },
+      {
+        "name": "ci-workflow.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 47,
+        "failure": null
+      },
+      {
+        "name": "deploy-script.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 22,
+        "failure": null
+      },
+      {
+        "name": "diagram-web.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 4,
+        "failure": null
+      },
+      {
+        "name": "docker-image-check.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 41,
+        "failure": null
+      },
+      {
+        "name": "docker-timeout.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 7,
+        "failure": null
+      },
+      {
+        "name": "document-package.test.ts",
+        "reasons": [
+          "it also looks for texts of its own"
+        ],
+        "candidates": 7,
+        "failure": null
+      },
+      {
+        "name": "document-prepare.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 6,
+        "failure": null
+      },
+      {
+        "name": "document-reader.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 15,
+        "failure": null
+      },
+      {
+        "name": "engine-5151-memory-receipts.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 11,
+        "failure": null
+      },
+      {
+        "name": "engine-source-agent-isolation-t17.test.ts",
+        "reasons": [
+          "test/engine-source/agent-isolation-t17.guards.ts:657 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:658 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:659 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:660 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:661 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:662 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:663 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:664 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:665 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:666 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:667 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:668 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:669 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:670 anchor without a file"
+        ],
+        "candidates": 73,
+        "failure": null
+      },
+      {
+        "name": "engine-source-agent-isolation-t19.test.ts",
+        "reasons": [
+          "test/engine-source/agent-isolation-t19.guards.ts:305 anchor without a file",
+          "test/engine-source/agent-isolation-t19.guards.ts:306 anchor without a file",
+          "test/engine-source/agent-isolation-t19.guards.ts:307 anchor without a file",
+          "test/engine-source/agent-isolation-t19.guards.ts:308 anchor without a file",
+          "test/engine-source/agent-isolation-t19.guards.ts:309 anchor without a file",
+          "test/engine-source/agent-isolation-t19.guards.ts:310 anchor without a file",
+          "test/engine-source/agent-isolation-t19.guards.ts:311 anchor without a file",
+          "test/engine-source/agent-isolation-t19.guards.ts:312 anchor without a file",
+          "test/engine-source/agent-isolation-t19.guards.ts:313 anchor without a file",
+          "test/engine-source/agent-isolation-t19.guards.ts:314 anchor without a file"
+        ],
+        "candidates": 26,
+        "failure": null
+      },
+      {
+        "name": "engine-source-command-keeper.test.ts",
+        "reasons": [
+          "test/engine-source/restart-contract.guards.ts:615 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:616 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:617 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:618 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:619 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:620 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:621 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:622 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:623 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:624 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:625 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:626 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:627 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:628 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:629 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:630 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:631 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:632 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:633 anchor without a file"
+        ],
+        "candidates": 50,
+        "failure": null
+      },
+      {
+        "name": "engine-source-evidence-keep-records.test.ts",
+        "reasons": [
+          "test/engine-source/evidence-keep-records.guards.ts:438 anchor",
+          "test/engine-source/evidence-keep-records.guards.ts:438 anchor",
+          "test/engine-source/evidence-keep-records.guards.ts:438 anchor",
+          "test/engine-source/evidence-keep-records.guards.ts:438 anchor",
+          "test/engine-source/evidence-keep-records.guards.ts:438 anchor",
+          "test/engine-source/evidence-keep-records.guards.ts:438 anchor",
+          "test/engine-source/evidence-keep-records.guards.ts:438 anchor",
+          "test/engine-source/evidence-keep-records.guards.ts:438 anchor",
+          "test/engine-source/evidence-keep-records.guards.ts:438 anchor",
+          "test/engine-source/evidence-keep-records.guards.ts:438 anchor"
+        ],
+        "candidates": 2,
+        "failure": null
+      },
+      {
+        "name": "engine-source-omo-agent-isolation-t19.test.ts",
+        "reasons": [
+          "test/engine-source/omo-agent-isolation-t19.guards.ts:141 anchor without a file",
+          "test/engine-source/omo-agent-isolation-t19.guards.ts:142 anchor without a file",
+          "test/engine-source/omo-agent-isolation-t19.guards.ts:143 anchor without a file",
+          "test/engine-source/omo-agent-isolation-t19.guards.ts:144 anchor without a file",
+          "test/engine-source/omo-agent-isolation-t19.guards.ts:145 anchor without a file",
+          "test/engine-source/omo-agent-isolation-t19.guards.ts:146 anchor without a file"
+        ],
+        "candidates": 8,
+        "failure": null
+      },
+      {
+        "name": "engine-source-omo-task-send-lane.test.ts",
+        "reasons": [
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor"
+        ],
+        "candidates": 39,
+        "failure": null
+      },
+      {
+        "name": "engine-source-one-binding.test.ts",
+        "reasons": [
+          "test/engine-source/restart-contract.guards.ts:615 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:616 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:617 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:618 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:619 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:620 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:621 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:622 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:623 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:624 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:625 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:626 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:627 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:628 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:629 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:630 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:631 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:632 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:633 anchor without a file"
+        ],
+        "candidates": 5,
+        "failure": null
+      },
+      {
+        "name": "engine-source-parked-transcript.test.ts",
+        "reasons": [
+          "test/engine-source/parked-transcript.guards.ts:302 anchor without a file",
+          "test/engine-source/parked-transcript.guards.ts:303 anchor without a file",
+          "test/engine-source/parked-transcript.guards.ts:304 anchor without a file",
+          "test/engine-source/parked-transcript.guards.ts:305 anchor without a file",
+          "test/engine-source/parked-transcript.guards.ts:306 anchor without a file",
+          "test/engine-source/parked-transcript.guards.ts:307 anchor without a file",
+          "test/engine-source/parked-transcript.guards.ts:308 anchor without a file",
+          "test/engine-source/parked-transcript.guards.ts:309 anchor without a file"
+        ],
+        "candidates": 19,
+        "failure": null
+      },
+      {
+        "name": "engine-source-person-stop-kept.test.ts",
+        "reasons": [
+          "test/engine-source/restart-contract.guards.ts:615 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:616 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:617 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:618 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:619 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:620 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:621 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:622 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:623 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:624 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:625 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:626 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:627 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:628 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:629 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:630 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:631 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:632 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:633 anchor without a file"
+        ],
+        "candidates": 7,
+        "failure": null
+      },
+      {
+        "name": "engine-source-question-idle-sweep.test.ts",
+        "reasons": [
+          "test/engine-source/question-idle-sweep.guards.ts:253 anchor without a file",
+          "test/engine-source/question-idle-sweep.guards.ts:254 anchor without a file"
+        ],
+        "candidates": 4,
+        "failure": null
+      },
+      {
+        "name": "engine-source-required-question-safe-point.test.ts",
+        "reasons": [
+          "test/engine-source/required-question-safe-point.guards.ts:633 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:634 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:635 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:636 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:637 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:638 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:639 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:640 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:641 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:642 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:643 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:644 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:645 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:646 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:647 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:648 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:649 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:650 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:651 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:652 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:653 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:654 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:655 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:656 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:657 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:658 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:659 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:660 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:661 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:662 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:663 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:664 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:665 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:666 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:667 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:668 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:669 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:670 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:671 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:672 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:673 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:674 anchor without a file"
+        ],
+        "candidates": 1,
+        "failure": null
+      },
+      {
+        "name": "engine-source-restart-contract.test.ts",
+        "reasons": [
+          "test/engine-source/restart-contract.guards.ts:615 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:616 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:617 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:618 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:619 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:620 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:621 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:622 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:623 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:624 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:625 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:626 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:627 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:628 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:629 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:630 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:631 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:632 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:633 anchor without a file"
+        ],
+        "candidates": 1,
+        "failure": null
+      },
+      {
+        "name": "engine-source-rpc-login.test.ts",
+        "reasons": [
+          "test/engine-source/rpc-login.guards.ts:170 anchor without a file",
+          "test/engine-source/rpc-login.guards.ts:171 anchor without a file",
+          "test/engine-source/rpc-login.guards.ts:172 anchor without a file",
+          "test/engine-source/rpc-login.guards.ts:173 anchor without a file",
+          "test/engine-source/rpc-login.guards.ts:174 anchor without a file",
+          "test/engine-source/rpc-login.guards.ts:175 anchor without a file",
+          "test/engine-source/rpc-login.guards.ts:176 anchor without a file",
+          "test/engine-source/rpc-login.guards.ts:177 anchor without a file"
+        ],
+        "candidates": 1,
+        "failure": null
+      },
+      {
+        "name": "engine-source-session-held-reopen.test.ts",
+        "reasons": [
+          "test/engine-source/session-held-reopen.guards.ts:171 anchor without a file",
+          "test/engine-source/session-held-reopen.guards.ts:172 anchor without a file",
+          "test/engine-source/session-held-reopen.guards.ts:173 anchor without a file",
+          "test/engine-source/session-held-reopen.guards.ts:174 anchor without a file",
+          "test/engine-source/session-held-reopen.guards.ts:175 anchor without a file",
+          "test/engine-source/session-held-reopen.guards.ts:176 anchor without a file"
+        ],
+        "candidates": 3,
+        "failure": null
+      },
+      {
+        "name": "engine-source-update-background.test.ts",
+        "reasons": [
+          "test/engine-source/restart-contract.guards.ts:615 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:616 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:617 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:618 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:619 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:620 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:621 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:622 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:623 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:624 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:625 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:626 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:627 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:628 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:629 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:630 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:631 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:632 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:633 anchor without a file"
+        ],
+        "candidates": 80,
+        "failure": null
+      },
+      {
+        "name": "harness-mcp-isolation.test.ts",
+        "reasons": [
+          "it makes its mutants itself"
+        ],
+        "candidates": 4,
+        "failure": null
+      },
+      {
+        "name": "harness-stop.test.ts",
+        "reasons": [
+          "it makes its mutants itself"
+        ],
+        "candidates": 6,
+        "failure": null
+      },
+      {
+        "name": "heavy-turn.test.ts",
+        "reasons": [
+          "test/unit/heavy-turn.guards.ts:17 anchor",
+          "test/unit/heavy-turn.guards.ts:17 anchor",
+          "test/unit/heavy-turn.guards.ts:17 anchor",
+          "test/unit/heavy-turn.guards.ts:17 anchor",
+          "test/unit/heavy-turn.guards.ts:17 anchor"
+        ],
+        "candidates": 69,
+        "failure": null
+      },
+      {
+        "name": "heavy-use.test.ts",
+        "reasons": [
+          "test/unit/heavy-use.guards.ts:21 anchor"
+        ],
+        "candidates": 123,
+        "failure": null
+      },
+      {
+        "name": "host-selector.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 10,
+        "failure": null
+      },
+      {
+        "name": "hub-collaboration-closed.test.ts",
+        "reasons": [
+          "it makes its mutants itself"
+        ],
+        "candidates": 5,
+        "failure": null
+      },
+      {
+        "name": "mutation-select.test.ts",
+        "reasons": [
+          "test/unit/mutation-select.guards.ts:43 anchor"
+        ],
+        "candidates": 519,
+        "failure": null
+      },
+      {
+        "name": "onboarding-bootstrap.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 15,
+        "failure": null
+      },
+      {
+        "name": "private-dex.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 24,
+        "failure": null
+      },
+      {
+        "name": "private-git-scope.test.ts",
+        "reasons": [
+          "it makes its mutants itself"
+        ],
+        "candidates": 13,
+        "failure": null
+      },
+      {
+        "name": "private-image.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 23,
+        "failure": null
+      },
+      {
+        "name": "scan-cache.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 18,
+        "failure": null
+      },
+      {
+        "name": "scan-memory.test.ts",
+        "reasons": [
+          "it makes its mutants itself"
+        ],
+        "candidates": 21,
+        "failure": null
+      },
+      {
+        "name": "security-baseline.test.ts",
+        "reasons": [
+          "test/unit/security-scan-cli.guards.ts:14 anchor"
+        ],
+        "candidates": 165,
+        "failure": null
+      },
+      {
+        "name": "security-scan-cli.test.ts",
+        "reasons": [
+          "test/unit/security-scan-cli.guards.ts:14 anchor"
+        ],
+        "candidates": 289,
+        "failure": null
+      },
+      {
+        "name": "test-server-address.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 372,
+        "failure": null
+      },
+      {
+        "name": "voice-host.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 35,
+        "failure": null
+      }
+    ],
+    "unread": []
+  }
+}

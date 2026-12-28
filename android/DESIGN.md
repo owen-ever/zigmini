@@ -373,7 +373,10 @@ Approved exception (work 270511de, the approved moving glass): the water inside 
 screen. Three layers slide sideways by exactly one period of their surface (118, 86 and 142dp in 5.17, 3.83 and 6.67 s;
 the middle one against the others) and ride up and down (2.6, 2.2 and 1.9dp in 5.17, 4.17 and 6.17 s). A fourth, brighter
 layer (104dp, 4.33 s) fades in while the pill is pressed (60 ms in, 260 ms out), and the press lifts the water by 6dp and
-stretches it by 22% (90 ms, back in 640 ms on the settle curve). One clock per pill moves the water and the ring
+stretches it by 22% (90 ms, back in 640 ms on the settle curve). Each opening starts the water of the two pills at two
+places, by the rule of the web page (`waveStarts`): the upper pill's anywhere in a minute, the lower pill's 40 to 69 steps
+of 1/24 s further, so every slide and every ride of a layer is at least a quarter of its round apart. The start is added
+to the clock's time for the water only (`waterNanos`); it asks for no frame. One clock per pill moves the water and the ring
 (`rememberWaveClock`). It updates `WAVE_RATE` = 24 times a second, as the approved mockup does, and sleeps between two
 updates, so it asks for one frame for each update and a lower rate costs less. The due times stay on a grid of whole
 steps (`waveGridNs`): the next update is due one step after the last due time, not one step after the last frame, so 24

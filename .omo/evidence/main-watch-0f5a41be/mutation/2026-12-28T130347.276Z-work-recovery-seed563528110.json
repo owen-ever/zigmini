@@ -1,0 +1,189 @@
+{
+  "target": "bugs 655 and 674 work recovery after a reconnect (src/work.ts, src/work-recovery.ts)",
+  "seed": 563528110,
+  "candidates": 71,
+  "excluded": {
+    "src/work.ts#relational-flip#0#if (attempt < (this.appliedAttempts.get(workId) ?? 0)) return false;": "every attempt has its own number and asks once, so the two sides are never equal",
+    "src/work.ts#statement-deletion#0#this.rechecks.delete(workId);": "the map then keeps the handle of a timer that already ran; its only readers pass it to clearTimeout, which ignores it"
+  },
+  "ms": 20271,
+  "results": [
+    {
+      "id": "src/work.ts#statement-deletion#0#this.generation++;",
+      "file": "src/work.ts",
+      "line": 1926,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.generation++;",
+      "after": "",
+      "killedBy": "one work at a time: a recheck waits for the read before it, and a queued one ends with its connection: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1452
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#if (!this.ready || generation !== this.generation) return;#copy4",
+      "file": "src/work.ts",
+      "line": 1582,
+      "operator": "equality-flip",
+      "before": "\t\tif (!this.ready || generation !== this.generation) return;",
+      "after": "\t\tif (!this.ready || generation === this.generation) return;",
+      "killedBy": "a healthy engine: each stopped work gets one stall alert at 10 minutes: stall alerts at minute 11.0 (after the stall time), work 1 read first, errors: none",
+      "verdict": "killed",
+      "ms": 165
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#const settled = (work: WorkItem) => TERMINAL_WORK.has(work.status) && this.store.unsettledWorkCommands(work.id).length === 0;",
+      "file": "src/work.ts",
+      "line": 1966,
+      "operator": "equality-flip",
+      "before": "\t\tconst settled = (work: WorkItem) => TERMINAL_WORK.has(work.status) && this.store.unsettledWorkCommands(work.id).length === 0;",
+      "after": "\t\tconst settled = (work: WorkItem) => TERMINAL_WORK.has(work.status) && this.store.unsettledWorkCommands(work.id).length !== 0;",
+      "killedBy": "a recovery whose connection was replaced touches nothing of the new one: only the new recovery looks for the last reply of the work that ended",
+      "verdict": "killed",
+      "ms": 1537
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if (work && !TERMINAL_WORK.has(work.status)) void this.recover(workId, generation, Math.min(delayMs * 2, RECHECK_MAX_MS));",
+      "file": "src/work.ts",
+      "line": 1628,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (work && !TERMINAL_WORK.has(work.status)) void this.recover(workId, generation, Math.min(delayMs * 2, RECHECK_MAX_MS));",
+      "after": "\t\t\tif (work || !TERMINAL_WORK.has(work.status)) void this.recover(workId, generation, Math.min(delayMs * 2, RECHECK_MAX_MS));",
+      "killedBy": "the rechecks stop when the work ends: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1375
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if (!this.ready || generation !== this.generation) return;#copy2",
+      "file": "src/work.ts",
+      "line": 1968,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!this.ready || generation !== this.generation) return;",
+      "after": "\t\t\tif (!this.ready && generation !== this.generation) return;",
+      "killedBy": "a recovery whose connection was replaced touches nothing of the new one: the new recovery still waits for work 2",
+      "verdict": "killed",
+      "ms": 1515
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#if (generation === this.generation) {",
+      "file": "src/work.ts",
+      "line": 1589,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (generation === this.generation) {",
+      "after": "\t\t\tif (generation !== this.generation) {",
+      "killedBy": "get_state of work 2 is refused: work 1 gets one stall alert at 10 minutes, and the unread work 2 none, because reconcile asked main about the refusal: stall alerts at minute 180.0 (three hours later), work 1 read first, errors: Error: get_state: busy",
+      "verdict": "killed",
+      "ms": 679
+    },
+    {
+      "id": "src/work.ts#literal-swap#0#for (const command of this.store.unsettledWorkCommands(work.id)) if (command.delivery === \"sending\") this.store.setWorkCommandDelivery(command.id, \"unknown\", { error: \"gateway_restarted\" });",
+      "file": "src/work.ts",
+      "line": 1963,
+      "operator": "literal-swap",
+      "before": "\t\t\t\tfor (const command of this.store.unsettledWorkCommands(work.id)) if (command.delivery === \"sending\") this.store.setWorkCommandDelivery(command.id, \"unknown\", { error: \"gateway_restarted\" });",
+      "after": "\t\t\t\tfor (const command of this.store.unsettledWorkCommands(work.id)) if (command.delivery === \"sending\") this.store.setWorkCommandDelivery(command.id, \"live\", { error: \"gateway_restarted\" });",
+      "killedBy": "a command that was being sent when the gateway went away is unknown, and a delivered one stays delivered: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1486
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#if (newest !== opening && newest?.promise === opening.promise) return;",
+      "file": "src/work.ts",
+      "line": 1395,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (newest !== opening && newest?.promise === opening.promise) return;",
+      "after": "\t\t\tif (newest === opening && newest?.promise === opening.promise) return;",
+      "killedBy": "open_session of work 2 is refused for now: it is sent again after a delay that doubles from 30 seconds to 10 minutes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1318
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#if (!this.applies(work.id, attempt)) throw new Error(\"stale_open_session\");",
+      "file": "src/work.ts",
+      "line": 1362,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!this.applies(work.id, attempt)) throw new Error(\"stale_open_session\");",
+      "after": "\t\t\tif (this.applies(work.id, attempt)) throw new Error(\"stale_open_session\");",
+      "killedBy": "a healthy engine: each stopped work gets one stall alert at 10 minutes: stall alerts at minute 11.0 (after the stall time), work 1 read first, errors: Error: stale_open_session; Error: stale_open_session",
+      "verdict": "killed",
+      "ms": 165
+    },
+    {
+      "id": "src/work-recovery.ts#statement-deletion#0#return started;",
+      "file": "src/work-recovery.ts",
+      "line": 55,
+      "operator": "statement-deletion",
+      "before": "\treturn started;",
+      "after": "",
+      "killedBy": "the order: main, then the works, then the watcher; it ends when main's recovery ended: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1946
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#if (!this.applies(work.id, attempt)) throw new Error(\"stale_open_session\");",
+      "file": "src/work.ts",
+      "line": 1362,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!this.applies(work.id, attempt)) throw new Error(\"stale_open_session\");",
+      "after": "",
+      "killedBy": "the first answered open binds the work: a second one neither binds again nor brings a closed session back: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1620
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#if (work && !TERMINAL_WORK.has(work.status)) void this.recover(workId, generation, Math.min(delayMs * 2, RECHECK_MAX_MS));",
+      "file": "src/work.ts",
+      "line": 1628,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (work && !TERMINAL_WORK.has(work.status)) void this.recover(workId, generation, Math.min(delayMs * 2, RECHECK_MAX_MS));",
+      "after": "\t\t\tif (work && TERMINAL_WORK.has(work.status)) void this.recover(workId, generation, Math.min(delayMs * 2, RECHECK_MAX_MS));",
+      "killedBy": "get_state of work 2 never answers until minute 20, then only a later attempt is answered: work 2 is judged too: stall alerts at minute 80.0 (an hour after the engine recovered), work 1 read first, errors: Error: omo_unanswered: work de36a192-e78e-454c-a8a2-2093f9219dfd",
+      "verdict": "killed",
+      "ms": 822
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#if (!entries || !this.current(workId, binding) || !this.applies(workId, attempt)) return;",
+      "file": "src/work.ts",
+      "line": 1685,
+      "operator": "negation-removal",
+      "before": "\t\tif (!entries || !this.current(workId, binding) || !this.applies(workId, attempt)) return;",
+      "after": "\t\tif (entries || !this.current(workId, binding) || !this.applies(workId, attempt)) return;",
+      "killedBy": "a healthy engine: each stopped work gets one stall alert at 10 minutes: stall alerts at minute 11.0 (after the stall time), work 1 read first, errors: none",
+      "verdict": "killed",
+      "ms": 161
+    },
+    {
+      "id": "src/work.ts#boolean-flip#0#return true;",
+      "file": "src/work.ts",
+      "line": 1406,
+      "operator": "boolean-flip",
+      "before": "\t\treturn true;",
+      "after": "\t\treturn false;",
+      "killedBy": "a healthy engine: each stopped work gets one stall alert at 10 minutes: stall alerts at minute 11.0 (after the stall time), work 1 read first, errors: Error: stale_open_session; Error: stale_open_session",
+      "verdict": "killed",
+      "ms": 158
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#for (const command of this.store.unsettledWorkCommands(work.id)) if (command.delivery === \"sending\") this.store.setWorkCommandDelivery(command.id, \"unknown\", { error: \"gateway_restarted\" });",
+      "file": "src/work.ts",
+      "line": 1963,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tfor (const command of this.store.unsettledWorkCommands(work.id)) if (command.delivery === \"sending\") this.store.setWorkCommandDelivery(command.id, \"unknown\", { error: \"gateway_restarted\" });",
+      "after": "\t\t\t\tfor (const command of this.store.unsettledWorkCommands(work.id)) if (command.delivery !== \"sending\") this.store.setWorkCommandDelivery(command.id, \"unknown\", { error: \"gateway_restarted\" });",
+      "killedBy": "a command that was being sent when the gateway went away is unknown, and a delivered one stays delivered: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1482
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if (!entries || !this.current(workId, binding) || !this.applies(workId, attempt)) return;",
+      "file": "src/work.ts",
+      "line": 1685,
+      "operator": "logical-flip",
+      "before": "\t\tif (!entries || !this.current(workId, binding) || !this.applies(workId, attempt)) return;",
+      "after": "\t\tif (!entries && !this.current(workId, binding) || !this.applies(workId, attempt)) return;",
+      "killedBy": "a state read answered after its session closed changes nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1565
+    }
+  ],
+  "survivors": []
+}

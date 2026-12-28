@@ -67,7 +67,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		t.store.transitionDecision(delivered.id, delivered.revision, { status: "delivered", reason: "dialog_receipt" });
 		card("optional", { required: false });
 		card("expired-question", { method: "question", expired: true });
-		strictEqual(t.store.awaitingWorkDecisions(id), 4);
+		// Bug 847: the work does not wait on the expired question.
+		strictEqual(t.store.awaitingWorkDecisions(id), 3);
 		strictEqual(t.store.unresolvedWorkDecisions(id), 5);
 		deepStrictEqual(t.store.requiredWorkDecisionIds(id), [pending.id, submitted.id, review.id].sort());
 	}) },
@@ -100,6 +101,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([work?.status, work?.statusReason], ["failed", "reconcile_session_closed"]);
 		deepStrictEqual(t.store["listWorkCommands"](id).map((c) => c.delivery), ["accepted"]);
 		deepStrictEqual(t.store["listWorkUpdates"](id)[0]?.details, { status: "failed", previousStatus: "submitted", previousReason: null, evidence: { binding: "closed" }, settledCommandIds: [] });
+	}) },
+	{ name: "a-close-with-words-for-main-stores-one-update-that-wakes-main-beside-the-observation", run: (m) => withRig(m, (t) => {
+		const id = t.start();
+		t.store.closeByReconcile(id, 1, "failed", "reconcile_stalled", EVIDENCE, "closed for standing still");
+		deepStrictEqual(t.store.unreportedWorkUpdates("main").map(({ kind, commandSeq, summary, details }) => ({ kind, commandSeq, summary, details })),
+			[{ kind: "failed", commandSeq: 1, summary: "closed for standing still", details: { source: "watcher", verdict: "closed", reason: "reconcile_stalled" } }]);
+		strictEqual(t.store["listWorkUpdates"](id).length, 2);
 	}) },
 	{ name: "each-unsettled-delivery-alone-is-settled", run: (m) => withRig(m, (t) => {
 		for (const delivery of UNSETTLED) {

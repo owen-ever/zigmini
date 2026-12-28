@@ -1,6 +1,8 @@
 import { scopedActionId, type DialogAnswer, type DialogGate, type DialogMethod, type DialogRequest, type DialogResolution } from "./approvals.ts";
 import { GIT_GUARD_CLEARED, PERMISSION_WITHDRAWN, type DecisionOwner, type DecisionService } from "./decisions.ts";
 import { judgeMainQuestion, openWorkQuestions } from "./main-question-guard.ts";
+import { MAIN_WAITS_HEARD_MS, MAIN_WAITS_RPC, MAIN_WAITS_WANTED } from "./main-waits.ts";
+import { CACHE_WARM_RPC, cacheWarmPlan, hiddenAfter, PROMPT_CACHE_EVENT, promptCacheReport } from "./cache-warm.ts";
 import type { SttProvider } from "./adapters/voice/stt.ts";
 import { blockingCompaction, COMPACTION_FAILURE_KINDS, compactionOutcome, goesAgain, OmoCommandError, type CompactionFailureKind, type OmoEvent, type OmoStatus } from "./omo/client.ts";
 import { GenerationUnavailableError, type OmoRpc, sessionPathRetryMs } from "./omo/generations.ts";
@@ -11,7 +13,9 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { mediaFile } from "./media.ts";
 import { defaultSessionFile, sessionFileIn, storedSessionFile } from "./session-path.ts";
-import { DecisionStoreError, heldGuard, releasedWorkQuestion, instructionDone, type Decision, type DecisionSubmission, type LedgerEntry, type LedgerEntryInput, type LedgerState, type MainInput, type MainInputSource, type Store, type StoredEvent } from "./store.ts";
+import { CLEANUP_MESSAGE, type UpdateCleanup } from "./update/cleanup.ts";
+import { CLEANUP_LOOK, type CleanupLook } from "./update/cleanup-look.ts";
+import { DecisionStoreError, heldGuard, releasedWorkQuestion, instructionDone, type Decision, type DecisionSubmission, type LedgerEntry, type LedgerEntryInput, type LedgerState, type MainInput, type MainInputSource, type Store, type StoredEvent, type WorkUpdate } from "./store.ts";
 import { type TranscriptLog, toRecord } from "./transcript.ts";
 import { MaintenanceError, nativeMaintenanceBlocker } from "./maintenance.ts";
 import { isVersionCommand, VERSION_COMMAND } from "./version.ts";
@@ -134,8 +138,17 @@ export interface HubOptions {
 	gitGuardAllow?: (values: GuardAllow["values"], actionId: string) => void;
 	/** Improvement 592 (src/agent/lock.ts): refuse new messages to agent conversations and their manual new session. */
 	agentsLocked?: boolean;
+	/** Work 0f5a41be: keeps main's prompt cache while a work of the conversation runs; absent, it is not kept. */
+	cacheWarm?: {
+		running(convId: string): boolean;
+		/** Replaces the lifetime the engine told. */
+		readonly lifetimeMs?: number;
+		setTimeout?(callback: () => void, ms: number): ReturnType<typeof setTimeout>;
+	};
 	/** Improvement 700: whose path rules decide what a session file is; this computer's when absent. */
 	platform?: string;
+	/** Work 3733c3bb: the cleanup notice after an update, asked after each turn of main while an item waits. */
+	cleanup?: Pick<UpdateCleanup, "waiting" | "turnEnded">;
 }
 
 /** Anthropic rejects images over 5 MB; bigger attachments reach the agent as a file path only. */
@@ -293,6 +306,8 @@ export const SUMMARY_CHECK_MS = 1_000;
 export const FRESH_SESSION_COMPACTION_FAILURES = 2;
 /** Usage leak 6: the most unreported updates one work notification carries; matches zgw_work_list's page. */
 const WORK_WAKE_UPDATES = 20;
+/** Work 0f5a41be: the details one work notification carries, in characters. Main then acts on the reports without asking for them first. */
+const WORK_WAKE_DETAILS = 40_000;
 
 /** Bug 72: one condition that now holds a conversation's session rotation. */
 export interface RotationBlocker {
@@ -676,10 +691,10 @@ interface ConvRuntime {
 	/** Bug 718: `performance.now()` when the last summary ended; the wait for an engine answer counts from there. */
 	summaryEndedAt: number;
 	/**
-	 * Bug 718: the work notice whose turn the engine is starting. A message that reaches engine 5.1.79 in that moment is not queued: it waits
-	 * until the whole turn ended, and a later message, queued into the running turn, is read before it.
+	 * Bug 718: the notice (of a work or of an update) whose turn the engine is starting. A message that reaches engine 5.1.79 in that moment
+	 * is not queued: it waits until the whole turn ended, and a later message, queued into the running turn, is read before it.
 	 */
-	wakeStarting: StoredEvent | null;
+	wakeStarting: object | null;
 	/** Bug 718: the prompts written to this session that the engine has not answered. */
 	unanswered: Set<StoredEvent>;
 	/** Bug 718: a queued input was not resumed because an older one is unanswered. */
@@ -716,6 +731,12 @@ interface ConvRuntime {
 	documentResolver?: boolean;
 	waking: Promise<void> | null;
 	wake: WorkWake | null;
+	/** Work 0f5a41be: a cache keep-alive is on its way to the engine; its turn did not start yet. */
+	warming: boolean;
+	/** Work 0f5a41be: the turn that runs is a keep-alive: nothing of it is shown. */
+	hidden: boolean;
+	/** Work 0f5a41be: the bridge holds main's goal since the last keep-alive. */
+	warmHold: boolean;
 	notified: Set<string>;
 	rotationDone: Promise<void> | null;
 	finishRotation: (() => void) | null;
@@ -933,6 +954,9 @@ export class Hub {
 	private readonly collaborationGeneration = crypto.randomUUID();
 	private readonly collaborationIncarnations = new Map<string, string>();
 	private readonly runtime = new Map<string, ConvRuntime>();
+	/** Work 0f5a41be: how many works will wake a conversation by themselves, and whether its open session still has to hear it. */
+	private readonly mainWaits = new Map<string, { works: number; pending: boolean; sending: boolean; failure: string | null; readonly heard: (() => void)[] }>();
+	private warmTimer: ReturnType<typeof setTimeout> | undefined;
 	private reconnectProviderRetry = false;
 	private mainProviderRetryStopped = false;
 	private readonly providerRetries = new ProviderRetryQueue((_conv, at) => {
@@ -1531,7 +1555,7 @@ export class Hub {
 	activity(conv: string): ConversationActivity {
 		const runtime = this.rt(conv);
 		const works = this.store.openWorks(conv);
-		const main = runtime.running;
+		const main = runtime.running && !runtime.hidden;
 		const runningWorks = works.filter((work) => work.status === "running").length;
 		const state = this.omoStatus !== "ready" || this.maintenanceId !== null || this.activityRecovering ||
 			(this.hasUnfinishedTurn(conv) && runtime.sessionId === null)
@@ -2027,6 +2051,8 @@ export class Hub {
 			for (const owner of this.uiOwners.values()) this.decisions?.release(owner);
 			this.uiOwners.clear();
 			this.uiSessionScopes.clear();
+			// The works are judged again after the reconnect, and that number goes to the sessions attached then.
+			this.mainWaits.clear();
 			for (const [conv, rt] of this.runtime) {
 				rt.sessionId = null;
 				this.endAnswerWaits(conv);
@@ -2324,6 +2350,18 @@ export class Hub {
 		finally { release(); }
 	}
 
+	/**
+	 * Bug 666: the recovery of the works after a reconnect. While a session is being replaced admitWorkRequest refuses it, and nothing would
+	 * run it again before the next reconnect, so every work would stay unwatched. It waits for the end of the replacement instead.
+	 */
+	async admitWorkRecovery(operation: () => Promise<Response>): Promise<Response> {
+		for (;;) {
+			const replacing = [...this.runtime.values()].flatMap((rt) => rt.rotating && rt.rotationDone ? [rt.rotationDone] : []);
+			if (replacing.length === 0) return this.admitWorkRequest(operation);
+			await Promise.all(replacing);
+		}
+	}
+
 	private reserveAdmission(): (() => void) | null {
 		if (this.maintenanceId) return null;
 		if ([...this.runtime.values()].some((rt) => rt.rotating)) return null;
@@ -2356,6 +2394,8 @@ export class Hub {
 		if (this.lines.has(convId)) return Promise.resolve();
 		if (rt.waking) return rt.waking;
 		if (rt.wake) return Promise.resolve();
+		// Work 3733c3bb: the turn of the cleanup notice is starting; its end asks again.
+		if (rt.wakeStarting) return Promise.resolve();
 		if (!this.store.unreportedWorkUpdates(convId).some((update) => !rt.notified.has(update.id))) return Promise.resolve();
 		const generation = this.generation;
 		const flight = this.injectWorkUpdates(convId, generation).catch((error) => {
@@ -2373,6 +2413,71 @@ export class Hub {
 		});
 		rt.waking = flight;
 		return flight;
+	}
+
+	/** Work 0f5a41be: the number of works for which the gateway will wake this conversation by itself (WorkWatcher). Its session's goal rests meanwhile. */
+	setMainWaits(convId: string, works: number): void {
+		const waits = this.mainWaits.get(convId);
+		// A registered agent starts no works, and its session has no such part.
+		if (!waits && this.store.getConversation(convId)?.agentId) return;
+		if (!waits) this.mainWaits.set(convId, { works, pending: true, sending: false, failure: null, heard: [] });
+		else if (waits.works !== works) {
+			waits.works = works;
+			waits.pending = true;
+		}
+		void this.sendMainWaits(convId);
+	}
+
+	/** Work 0f5a41be: the session opened, was attached again or asks after a reload (one conversation), or the goal switch changed (all): the bridge reads both again. */
+	resendMainWaits(convId?: string): void {
+		for (const [id, waits] of this.mainWaits) {
+			if (convId !== undefined && id !== convId) continue;
+			waits.pending = true;
+			void this.sendMainWaits(id);
+		}
+	}
+
+	/** Sends the latest number once. A failure stays pending until the next evaluation of the works and never reaches a turn. */
+	private async sendMainWaits(convId: string): Promise<void> {
+		const waits = this.mainWaits.get(convId);
+		if (!waits || waits.sending) return;
+		waits.sending = true;
+		try {
+			while (waits.pending && this.mainWaits.get(convId) === waits) {
+				const rt = this.runtime.get(convId);
+				// The report that ended the last wait goes first, so main gets one turn from it and not one from the goal too.
+				if (waits.works === 0 && rt?.waking) {
+					await rt.waking;
+					continue;
+				}
+				if (!rt?.sessionId) return;
+				waits.pending = false;
+				await this.requireOmo().command("extension_request", { sessionId: rt.sessionId, name: MAIN_WAITS_RPC, data: { works: waits.works } });
+				waits.failure = null;
+			}
+		} catch (error) {
+			waits.pending = true;
+			// Tried again at every evaluation, so the same failure is logged once.
+			const failure = errorMessage(error);
+			if (this.mainWaits.get(convId) === waits && waits.failure !== failure) console.error(`main waits send failed (${convId}): ${failure}`);
+			waits.failure = failure;
+		} finally {
+			waits.sending = false;
+			for (const done of waits.heard.splice(0)) done();
+		}
+	}
+
+	/**
+	 * Work 0f5a41be: resolves when the sends under way have ended, after `limitMs` at the latest. Main has just handed a work something, and
+	 * its turn can end as soon as the tool answers: the goal would go on before the session hears of the work.
+	 */
+	async mainWaitsHeard(limitMs = MAIN_WAITS_HEARD_MS): Promise<void> {
+		const sends = [...this.mainWaits.values()].filter(({ sending }) => sending).map(({ heard }) => new Promise<void>((resolve) => { heard.push(resolve); }));
+		if (sends.length === 0) return;
+		const limit = Promise.withResolvers<void>();
+		const timer = setTimeout(limit.resolve, limitMs);
+		await Promise.race([Promise.all(sends), limit.promise]);
+		clearTimeout(timer);
 	}
 
 	private async injectWorkUpdates(convId: string, generation: number): Promise<void> {
@@ -2399,14 +2504,23 @@ export class Hub {
 		const wake: WorkWake = { input, release: released.resolve };
 		rt.wake = wake;
 		for (const update of updates) rt.notified.add(update.id);
+		let room = WORK_WAKE_DETAILS;
+		const carried = updates.map((update) => {
+			const size = JSON.stringify(update.details ?? null).length;
+			const fits = size <= room;
+			if (fits) room -= size;
+			return { id: update.id, work_id: update.workId, title: this.store.getWork(update.workId)?.title, kind: update.kind, command_seq: update.commandSeq,
+				received_at: update.receivedAt, summary: update.summary, ...(fits ? { details: update.details } : { details_left_out: true }),
+				...(instructionDone(update) ? { instruction_done: true } : {}) };
+		});
 		const receipt = this.requireOmo().command("send_custom_message", {
 			sessionId, customType: "zgw.work_update", display: false, triggerTurn: true, deliverAs: "followUp",
 			details: source.input_ref,
 			content: JSON.stringify({
 				...source.input_ref, handoff, works: this.workSummary(convId),
-				updates: updates.map((update) => ({ id: update.id, work_id: update.workId, kind: update.kind, summary: update.summary,
-					...(instructionDone(update) ? { instruction_done: true } : {}) })),
-				instruction: "Read the latest unreported updates with zgw_work_list filter unreported, then publish the result with zgw_work_publish. Do not repeat the published text." +
+				updates: carried,
+				instruction: "These are the whole reports, so do not read them again. Publish the result of all of them with one zgw_work_publish call. Do not repeat the published text." +
+					(carried.some((update) => "details_left_out" in update) ? " An update with details_left_out was too long for this message: read it with zgw_work_list filter unreported." : "") +
 					// Bug 767: such a work stays open until main goes on with it or closes it.
 					(updates.some(instructionDone) ? " An update with instruction_done finished its instruction only: that work is still open and waits. " +
 						"Send its next instruction with zgw_work_send, or close it with zgw_work_close when its goal is met." : ""),
@@ -2438,6 +2552,95 @@ export class Hub {
 			clearTimeout(timer);
 			this.endWakeStart(convId, input);
 		}
+	}
+
+	/** Work 0f5a41be: wakes each main whose prompt cache is about to end while a work runs, and arms one timer for the next one. */
+	refreshCacheWarm(): void {
+		clearTimeout(this.warmTimer);
+		this.warmTimer = undefined;
+		if (!this.options.cacheWarm) return;
+		const now = this.now();
+		let next = Infinity;
+		for (const conv of this.store.listConversations()) {
+			if (conv.agentId) continue;
+			const plan = this.cachePlan(conv.id);
+			if (plan && plan.dueAt <= now) void this.warmCache(conv);
+			else if (plan) next = Math.min(next, plan.dueAt);
+			if (this.rt(conv.id).warmHold && !this.options.cacheWarm.running(conv.id)) void this.releaseWarmHold(conv.id);
+		}
+		if (next === Infinity) return;
+		const schedule = this.options.cacheWarm.setTimeout;
+		const wake = () => this.refreshCacheWarm();
+		const timer = schedule ? schedule(wake, next - now) : setTimeout(wake, next - now);
+		timer.unref?.();
+		this.warmTimer = timer;
+	}
+
+	private cachePlan(convId: string): ReturnType<typeof cacheWarmPlan> {
+		const cache = this.store.getPromptCache(convId);
+		const plan = cacheWarmPlan(cache, this.now(), this.options.cacheWarm?.lifetimeMs ?? cache?.lifetimeMs);
+		return plan && this.options.cacheWarm?.running(convId) ? plan : null;
+	}
+
+	/** Main runs, is about to run, or must not run now. */
+	private cacheWarmBlocked(convId: string): boolean {
+		const rt = this.rt(convId);
+		return this.omoStatus !== "ready" || this.maintenanceId !== null || rt.rotating || this.takeovers.has(convId) || this.closeUncertain(convId) ||
+			this.lines.has(convId) || rt.running || rt.admitting > 0 || rt.waking !== null || rt.wake !== null || rt.wakeStarting !== null || rt.summary !== null ||
+			this.settling.has(convId) || this.hasUnfinishedTurn(convId) || this.providerRetries.at(convId) !== null ||
+			// A report that waits for main is the wake.
+			this.store.unreportedWorkUpdates(convId).some((update) => !rt.notified.has(update.id));
+	}
+
+	/** One hidden turn, so main reads its whole conversation once more before the provider forgets it. A failure is not tried again before main's next answer. */
+	private async warmCache(conv: ConversationInfo): Promise<void> {
+		const rt = this.rt(conv.id);
+		if (rt.warming || rt.opening || this.cacheWarmBlocked(conv.id)) return;
+		const generation = this.generation;
+		let started = false;
+		rt.warming = true;
+		try {
+			// The engine unloads an idle session, so this can take a while: everything is looked at again.
+			const { sessionId } = await this.ensureSession(conv);
+			const cache = this.store.getPromptCache(conv.id);
+			const plan = this.cachePlan(conv.id);
+			if (!cache || !plan || plan.dueAt > this.now() || generation !== this.generation || this.cacheWarmBlocked(conv.id)) return;
+			this.store.setPromptCache(conv.id, { ...cache, tried: true, hidden: true });
+			const answer = await this.requireOmo().command<{ outcome?: unknown }>("extension_request", { sessionId, name: CACHE_WARM_RPC, data: { endsAt: plan.endsAt } });
+			started = answer.outcome === "started";
+			if (started) rt.warmHold = true;
+		} catch (error) {
+			console.error(`cache keep-alive failed (${conv.id}): ${errorMessage(error)}`);
+		} finally {
+			if (!started) {
+				rt.warming = false;
+				if (!rt.hidden) this.storeHidden(conv.id, false);
+			}
+		}
+	}
+
+	private async releaseWarmHold(convId: string): Promise<void> {
+		const rt = this.rt(convId);
+		if (!rt.sessionId || rt.running || rt.warming) return;
+		rt.warmHold = false;
+		try {
+			await this.requireOmo().command("extension_request", { sessionId: rt.sessionId, name: CACHE_WARM_RPC, data: { release: true } });
+		} catch (error) {
+			rt.warmHold = true;
+			console.error(`cache keep-alive release failed (${convId}): ${errorMessage(error)}`);
+		}
+	}
+
+	private storeHidden(convId: string, hidden: boolean): void {
+		const cache = this.store.getPromptCache(convId);
+		if (cache && cache.hidden !== hidden) this.store.setPromptCache(convId, { ...cache, hidden });
+	}
+
+	private hideTurn(convId: string, hidden: boolean): void {
+		this.rt(convId).hidden = hidden;
+		// The provider's refusal of a keep-alive is not tried again.
+		if (convId === "main") this.mainProviderRetryStopped = hidden;
+		this.storeHidden(convId, hidden);
 	}
 
 	private workInputAcknowledged(input: StoredEvent): boolean {
@@ -2674,7 +2877,7 @@ export class Hub {
 	}
 
 	/** Bug 718: the turn of this notice runs or will not start, so the engine queues or starts a message at once again. */
-	private endWakeStart(convId: string, notice: StoredEvent | null): void {
+	private endWakeStart(convId: string, notice: object | null): void {
 		const rt = this.rt(convId);
 		if (notice === null || rt.wakeStarting !== notice) return; // A notice is released before its session is replaced, and ends here too.
 		rt.wakeStarting = null;
@@ -3023,6 +3226,7 @@ export class Hub {
 		rt.itemText = "";
 		rt.statsTurnId = null;
 		rt.statsMessageIndex = 0;
+		rt.hidden = rt.warmHold = false;
 		rt.notified.clear();
 		const to = sessionFileIn(this.options.sessionDir, `zgw-${convId}-${fileStamp(this.now())}-${crypto.randomUUID().slice(0, 8)}.jsonl`, this.options.platform);
 		this.store.rotateThread(convId, to, new Date(this.now()).toISOString(), retirement.handoff, this.retiredThinkingLevel(convId, retirement));
@@ -3548,6 +3752,47 @@ export class Hub {
 		});
 		if (this.store.getSessionMeta(convId).handoff === memo) this.store.setHandoff(convId, null);
 		this.emit(convId, "notice", { kind: "session-force-continued", level: "info", message: say(HUB_TEXT.forceContinued) });
+	}
+
+	/** Work 3733c3bb: the cleanup notice waits for a turn of main. The ledger is read first: it tells whether the turn has a finished answer. */
+	private async mainTurnEnded(owner: boolean, sessionId: string): Promise<void> {
+		const cleanup = this.options.cleanup;
+		if (!cleanup?.waiting()) return;
+		const ledger = await this.currentLedger("main", sessionId, this.generation);
+		if (!ledger) return;
+		const last = this.store.ledgerPath(ledger.sessionPath, ledger.leafId, (entry) => entry.type === "message");
+		await cleanup.turnEnded(owner && turnFinished(last?.entries ?? []));
+	}
+
+	/** What main's open session says about its extension and its memories; null while no session can answer. */
+	async cleanupLook(): Promise<CleanupLook | null> {
+		const sessionId = this.rt("main").sessionId;
+		if (this.omoStatus !== "ready" || sessionId === null) return null;
+		try {
+			return await this.requireOmo().command<CleanupLook>("extension_request", { sessionId, name: CLEANUP_LOOK });
+		} catch (error) {
+			console.error(`update cleanup look: ${errorMessage(error)}`);
+			return null;
+		}
+	}
+
+	/** Starts a turn of main with the hidden cleanup notice; false when main is busy. `sending` runs right before the notice leaves. */
+	async sendCleanup(notificationId: string, content: string, sending: () => void): Promise<boolean> {
+		const rt = this.rt("main");
+		if (this.omoStatus !== "ready" || this.maintenanceId || rt.sessionId === null || rt.rotating || this.takeovers.has("main") ||
+			this.closeUncertain("main") || this.rotationHeldFor("main", true)) return false;
+		sending();
+		const notice = { notificationId };
+		rt.wakeStarting = notice;
+		try {
+			await this.requireOmo().command("send_custom_message", {
+				sessionId: rt.sessionId, customType: CLEANUP_MESSAGE, display: false, triggerTurn: true, deliverAs: "followUp",
+				details: { notification_id: notificationId }, content,
+			});
+		} finally {
+			this.endWakeStart("main", notice);
+		}
+		return true;
 	}
 
 	private rotationEligible(conv: ConversationInfo): boolean {
@@ -4378,7 +4623,12 @@ export class Hub {
 				if (conv === "main") this.observeMainProviderRetry(sessionId, providerRetry(event.lifecycle));
 				return;
 			case "extension_event": {
-				if (event.name === TURN_STARTED_EVENT) {
+				if (event.name === PROMPT_CACHE_EVENT) {
+					const report = promptCacheReport(event.data);
+					if (!report) return;
+					this.store.setPromptCache(conv, report.cache && { ...report.cache, hidden: rt.hidden });
+					this.refreshCacheWarm();
+				} else if (event.name === TURN_STARTED_EVENT) {
 					rt.statsTurnId = nativeTurnStarted(event.data);
 					rt.statsMessageIndex = 0;
 				} else if (event.name === TURN_STATS_EVENT && rt.durableId) {
@@ -4389,7 +4639,7 @@ export class Hub {
 				} else if (event.name === AGENT_WARNING_EVENT) {
 					const notice = agentWarningNotice(event.data);
 					if (notice) this.emit(conv, "notice", notice);
-				}
+				} else if (event.name === MAIN_WAITS_WANTED) this.resendMainWaits(conv);
 				return;
 			}
 			case "entry_appended": {
@@ -4407,6 +4657,10 @@ export class Hub {
 					this.mainProviderRetryStopped = false;
 					this.providerRetries.clear(conv);
 				}
+				// The engine's own retry inside a turn starts it again.
+				this.hideTurn(conv, rt.warming || (rt.running && rt.hidden));
+				rt.warming = false;
+				if (!rt.hidden) rt.warmHold = false;
 				rt.run++;
 				rt.running = true;
 				this.endWakeStart(conv, rt.wakeStarting);
@@ -4415,8 +4669,13 @@ export class Hub {
 				if (this.engineStartedLockedAgentTurn(conv)) void this.stopLockedAgentTurn(conv, sessionId);
 				return;
 			case "message_start": {
-				const message = event.message as { role?: string } | undefined;
-				if (message?.role === "assistant") {
+				const message = event.message as { role?: string; customType?: string } | undefined;
+				const hidden = hiddenAfter(rt.hidden, message);
+				if (hidden !== rt.hidden) {
+					this.hideTurn(conv, hidden);
+					this.publishActivity(conv);
+				}
+				if (message?.role === "assistant" && !hidden) {
 					rt.itemId = this.nextId("m");
 					rt.itemText = "";
 				}
@@ -4469,7 +4728,7 @@ export class Hub {
 					this.startMainTurn(conv);
 					return;
 				}
-				if (message?.role !== "assistant") return;
+				if (message?.role !== "assistant" || rt.hidden) return;
 				rt.statsMessageIndex++;
 				const itemId = rt.itemId ?? this.nextId("m");
 				const content = typeof message.content === "string" ? [{ type: "text", text: message.content }] : message.content ?? [];
@@ -4492,6 +4751,7 @@ export class Hub {
 				return this.options.replies ? this.syncLedger(conv) : undefined;
 			}
 			case "tool_execution_start":
+				if (rt.hidden) return;
 				this.emit(conv, "progress.update", {
 					itemId: event.toolCallId,
 					kind: event.toolName,
@@ -4501,6 +4761,7 @@ export class Hub {
 				if (ASK_TOOL.test(String(event.toolName))) this.watchAsk(conv, String(event.toolCallId), event.args);
 				return;
 			case "tool_execution_end": {
+				if (rt.hidden) return;
 				this.unwatchAsk(String(event.toolCallId));
 				const result = event.result as { content?: ContentPart[] } | undefined;
 				const output = (result?.content ?? []).filter((c) => c.type === "text").map((c) => c.text ?? "").join("\n");
@@ -4563,6 +4824,7 @@ export class Hub {
 				const turnEndSeq = this.store.newestSeq();
 				const settledTurn = this.store.mainTurn(conv);
 				const source = settledTurn?.source;
+				const ownerTurn = this.store.mainConsumedSource(conv)?.origin === "user";
 				// Todo 23 F9: this settle ends only the sessions of inputs it consumed; an input bound meanwhile (its prompt queued behind this run,
 				// even when it joined this turn) is not consumed yet and keeps its session for its own run.
 				const consumedInputs = () => new Set((this.store.mainTurn(conv)?.inputs ?? []).filter(input => this.store.mainInputConsumed(input))
@@ -4574,14 +4836,18 @@ export class Hub {
 						state.isStreaming !== false || state.pendingMessageCount !== 0) return;
 				}
 				this.collaboration?.retire(conv, consumedInputs());
+				const hidden = rt.hidden;
 				rt.running = false;
+				rt.hidden = false;
+				this.storeHidden(conv, false);
 				rt.statsTurnId = null;
 				rt.statsMessageIndex = 0;
 				this.publishActivity(conv);
 				this.unwatchConversation(conv);
 				this.dialogs.cancelScope(owner.scope, say(HUB_TEXT.turnEnded));
 				this.toolMigrationIdle(conv);
-				if (this.decisions) {
+				// A keep-alive answers nothing, so its end decides nothing about main's open questions.
+				if (this.decisions && !hidden) {
 					const settledPath = this.store.getConversation(conv)?.threadId;
 					void this.reconcileDecisionMain(conv)
 						.then(() => { if (this.store.getConversation(conv)?.threadId === settledPath) this.decisions?.settled(owner.scope, turnEndSeq); })
@@ -4594,6 +4860,8 @@ export class Hub {
 					else this.settling.delete(conv);
 					void this.dispatchCollaboration(conv);
 					void this.driveTakeover(conv);
+					if (conv === "main") void this.mainTurnEnded(ownerTurn, sessionId)
+						.catch((error) => console.error(`update cleanup: ${errorMessage(error)}`));
 				});
 				return conv === "main" && this.modelPending
 					? Promise.all([settled, this.refreshPendingModel()]).then(() => undefined)
@@ -4616,6 +4884,8 @@ export class Hub {
 				rt.statsTurnId = null;
 				rt.statsMessageIndex = 0;
 				rt.running = false;
+				rt.hidden = rt.warmHold = false;
+				this.storeHidden(conv, false);
 				this.publishActivity(conv);
 				rt.run++;
 				rt.wake?.release?.();
@@ -4722,6 +4992,13 @@ export class Hub {
 			return;
 		}
 		if (this.dialogs.getExact(actionId) || this.questions.has(actionId)) return;
+		// Bug 848: the asker's timeout ends the wait. A request sent again (lost link, restart) still names its first timeout
+		// while the engine's clock runs on, so it keeps the deadline of its first card.
+		let deadlineAt: number | undefined;
+		if (typeof event.timeout === "number" && event.timeout > 0) {
+			const first = this.store.getDecisionBySource({ scope: owner.scope, sourceSessionPath: owner.sessionPath, sourceRequestId: requestId });
+			deadlineAt = first?.deadlineAt ?? Date.now() + event.timeout;
+		}
 		const request = this.dialogs.open(
 			{
 				actionId,
@@ -4738,6 +5015,7 @@ export class Hub {
 			},
 			// A git security card's "allow and proceed" belongs to this card only; the gate accepts only its own options.
 			(resolution) => this.onDialogResolved(owner, requestId, resolution, method === "select" ? allow : null),
+			deadlineAt,
 		);
 		const decision = this.decisions?.observe(owner, {
 			actionId: request.actionId, sourceRequestId: requestId, method: request.method,
@@ -4747,7 +5025,7 @@ export class Hub {
 				...(event.nativePermission ? { nativePermission: event.nativePermission } : {}),
 				...(typeof event.toolCallId === "string" ? { toolCallId: event.toolCallId } : {}),
 				...(guardCard ? { gitGuard: true } : {}) },
-			deadlineAt: typeof event.timeout === "number" ? Date.now() + event.timeout : request.deadlineAt,
+			deadlineAt: request.deadlineAt,
 		});
 		if (decision) this.linkCollaborationQuestion(owner.conv, decision.id);
 		this.emit(owner.conv, "action.request", decision ? { ...request, decisionId: decision.id } : request);
@@ -5656,7 +5934,12 @@ export class Hub {
 					}
 				}
 				this.syncScopedQuestions(owner, data.state?.pendingQuestions ?? []);
+				if (data.state?.isStreaming !== true) {
+					rt.hidden = false;
+					this.storeHidden(conv.id, false);
+				}
 				this.publishActivity(conv.id);
+				this.resendMainWaits(conv.id);
 				return { sessionId: data.sessionId, streaming: data.state?.isStreaming === true };
 			})
 			.finally(() => {
@@ -5677,7 +5960,7 @@ export class Hub {
 			rt = {
 				sessionId: null, summary: null, summaryEndedAt: 0, wakeStarting: null, unanswered: new Set(), resumeHeld: false, lineWait: null, stopMessages: new Set(), opening: null, running: false, run: 0, rotating: false, admitting: 0, clientInputIdentity: false, originalInputProtection: false, atomicQueuedResume: false, responseInterrupt: false, durableId: null,
 				modelOrigin: { source: "unknown", dedicated: null },
-				waking: null, wake: null, notified: new Set(), promptAdmissions: new Set(), stopAdmissions: new Set(),
+				waking: null, wake: null, warming: false, hidden: this.store.getPromptCache(conv)?.hidden ?? false, warmHold: false, notified: new Set(), promptAdmissions: new Set(), stopAdmissions: new Set(),
 				itemId: null, itemText: "", statsTurnId: null, statsMessageIndex: 0,
 				rotationDone: null, finishRotation: null,
 			};
