@@ -14,7 +14,10 @@ const css = readFileSync(join(ROOT, "web/style.css"), "utf8");
 for (const guard of GUARDS) test(`question card markdown guard: ${guard.name}`, () => guard.run({ app, decisions, i18n, strings: mainStrings }));
 
 test("question-card text reaches the page only through the sanitizing chat renderer, never as raw HTML", () => {
-	expect(appFunction(app, "renderMarkdown")).toContain("renderDiagramMarkdown(el, text, marked, DOMPurify);");
+	const render = appFunction(app, "renderMarkdown");
+	expect(render).toStartWith("function renderMarkdown(el, text, markdown = marked) {");
+	expect(render).toContain("renderDiagramMarkdown(el, text, markdown, DOMPurify);");
+	expect(appFunction(app, "cardMarkdown")).toContain("renderMarkdown(el, text);");
 	for (const name of ["cardMarkdown", "detailBlock", "questionHead", "renderAnswerFields", "renderSavedChoices", "renderLegacyBody", "renderCardBody", "renderInboxItem"]) {
 		const body = appFunction(app, name);
 		expect(body, name).not.toMatch(/innerHTML|insertAdjacentHTML|outerHTML/);

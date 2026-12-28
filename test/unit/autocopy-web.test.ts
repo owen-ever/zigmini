@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { autoCopyText, copySelectionText } from "../../web/autocopy.js";
+import { autoCopyText, copySelectionText, setupAutoCopy } from "../../web/autocopy.js";
+import { t } from "../../web/i18n.js";
 
 type FakeNode = Element & { parentElement: FakeNode | null };
 
@@ -75,6 +76,27 @@ test("selections in the composer, a card textarea or editable content are never 
 	expect(autoCopyText(selection("카드 답변", messages), within(messages), cardTextarea)).toBeNull();
 	expect(autoCopyText(selection("카드 답변", textNode(cardTextarea)), within(messages), body)).toBeNull();
 	expect(autoCopyText(selection("편집 가능", textNode(editable)), within(messages), body)).toBeNull();
+});
+
+test("the notice that the setup returns says in the page's toast whether a copy worked", () => {
+	const classes = new Set<string>();
+	const toast = {
+		className: "", textContent: "", hidden: false, setAttribute() {},
+		classList: { toggle: (name: string, on: boolean) => { if (on) classes.add(name); else classes.delete(name); } },
+	};
+	const page = globalThis as { document?: unknown };
+	const before = page.document;
+	page.document = { createElement: () => toast, body: { append() {} }, addEventListener() {} };
+	try {
+		const show = setupAutoCopy(messages as unknown as HTMLElement);
+		expect(toast.hidden).toBe(true);
+		show(false);
+		expect([toast.textContent, toast.hidden, classes.has("error")]).toEqual([t("autocopy.failed"), false, true]);
+		show(true);
+		expect([toast.textContent, toast.hidden, classes.has("error")]).toEqual([t("autocopy.copied"), false, false]);
+	} finally {
+		page.document = before;
+	}
 });
 
 test("copying uses the Clipboard API, falls back to the selection copy, and reports a failure", async () => {

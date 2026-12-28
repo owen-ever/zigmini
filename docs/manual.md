@@ -308,6 +308,8 @@ In the phone app the open memo takes the whole chat area and hides the chat inpu
 
 Select text in the message list with the mouse and it's copied right away. A short "Copied" notice appears. Text selected inside the input box isn't auto copied.
 
+Code blocks and quotes in messages have a **Copy** button that copies only that block. Code comes without its backtick lines and language name, and a quote comes without the `>` in front of its lines. A quote inside a quote has no button of its own. Copy the outer quote and you get both. The buttons stay hidden while an answer is being written and appear when it ends.
+
 ### 2.4 Last sent strip
 
 A line under the header shows the last message you sent in this conversation. Image and reference counts show too. Click the line to expand the full text. Click again to collapse it.

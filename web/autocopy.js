@@ -46,7 +46,10 @@ export async function copySelectionText(text, { clipboard, execCopy }) {
 	}
 }
 
-/** Copies every finished mouse selection in [messages] and shows a short toast saying whether it worked. */
+/**
+ * Copies every finished mouse selection in [messages] and shows a short toast saying whether it worked. Returns the function
+ * that shows the toast, so the copy buttons of the messages (web/blockcopy.js) say it in the same words and place.
+ */
 export function setupAutoCopy(messages) {
 	const toast = document.createElement("div");
 	toast.className = "copy-toast";
@@ -67,4 +70,5 @@ export function setupAutoCopy(messages) {
 		if (text === null) return;
 		show(await copySelectionText(text, { clipboard: navigator.clipboard, execCopy: () => document.execCommand("copy") }));
 	});
+	return show;
 }
