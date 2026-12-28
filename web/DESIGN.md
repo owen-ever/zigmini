@@ -95,9 +95,17 @@ connection's snapshot or while disconnected the drawing dims and the caption say
 640px and below (sidebar hidden) the head Zig switches the screen to this region alone, scaled to the
 width; its own Zig button, Esc or browser Back return to the chat. Desktop Zig click focuses the region.
 
+The connection line is in the profile block, so a page of 640px and below does not show it. When the connection breaks
+there, the same words get a line of their own at the top of the screen (`#conn-lost`, improvement 827): 28px high, 13px text
+in the error ink on #111214, a 1px `--danger` rule under it. The line covers nothing: `--lost` is its height, and the page and
+every layer that fills the screen (the settings dialogs, the tour's drawer) begin under it. A new layer of that kind does
+the same. The line goes when the page is connected again, and the messages scroll by its height both times, so the text
+being read stays where it is on the screen. A page that connects for the first time has no line, and neither has the open
+inbox, which says it is disconnected itself. Wider pages show the sidebar's line alone. A screen reader reads the line once
+per lost connection.
+
 ## 6. Motion and interaction
-Existing Zig liveness motion is unchanged: connected idle cycle 2000ms,
-busy cycle 1000ms, transform-only, with reduced-motion handling.
+The head Zig stands still, also while the gateway is connected and while Zig works (user, 2026-12-26, bug 814).
 Approved exception (user, 2026-10-03): the 작업 상태 drawing may move for real events only — a
 packet travels a link (0.9s) and the chip frame pulses when that item's state/time changes, and the hub
 ring turns slowly while anything runs. Added 2026-10-04 (user): the hub shoots a small glowing dot along
@@ -316,3 +324,46 @@ A row counts its references instead of quoting them. No motion. The rows come ba
 the order they were written: each has a copy in this browser (`zgw.outbox.<id>`) until the gateway confirms it or it is removed. A page that knows it is offline still
 keeps the draft in the composer.
 Verification: test/unit/outbox-web.test.ts (guards doubling as mutation watchers in test/mutation/outbox-web.test.ts).
+
+## 15. Phone connection in the settings (work 56d17a48)
+Brief. The home Wi-Fi connection is encrypted, and the settings say what that changes, where the user already looks. Nothing
+new to press. Left out on purpose: a badge that says encrypted, a dialog for a phone that has to enroll again, and any button
+on such a row besides the one it has.
+Device enrollment: under a version 2 QR code a second `enroll-message` (`#enroll-note`) quotes the fixed sentence an older app
+answers and says what to do; it stays while the line above it reports a copy. A token the gateway refuses because the
+encrypted connection is not open has its own error line, which points at External access.
+Registered devices: the row of a phone enrolled before the encrypted connection takes the needs-attention outline of an
+account card (the `--warn` hairline) and a further 12px `--warn` line that wraps (`device-reenroll`): the words Enroll again
+and the reason. While any row has it, one muted `enroll-message` above the list (`#device-reenroll`) says what to do.
+External access: the line shows the address of the gateway's answer. A problem of the encrypted connection is its own
+`enroll-message error` line under it (`#access-problem`), in the gateway's own sentence. Under the form a muted line says what Home Wi-Fi only does
+(`#access-note`); it shows while that method is in the field and describes the field to a screen reader.
+Download the app: the QR code of a GitHub release has its own line (the phone's own camera opens it, and the phone needs the
+internet). A release that is missing, is another file or cannot be checked has its own error line and keeps Create.
+Allowing a new phone (contract 6). Brief: a phone that scanned the QR code of the encrypted connection only asks; somebody at
+the computer answers. Primary action: Allow, the one green `btn ok`; Deny is the `btn danger` beside it, as on the approval
+cards of the chat. Priorities: 1) the number to compare, 2) which phone, 3) the two answers. Left out on purpose: a dialog over
+the page, a sound, a lock after wrong answers, and a focus that jumps to the request.
+In the settings the request takes the place of the QR code (`#enroll-requests`, one `enroll-request` card each: the look of
+a `device-row` with the `--warn` hairline). Name and model are `device-name` and `device-sub`; the time left is 12px muted
+with tabular digits; the number is 44px/800 in `--warn` with 0.2em spacing, the largest thing in the card; one 13px line is
+the question, the wait after Allow, or in the error colour why an answer was not taken; the two buttons are centred. While a
+request shows, the QR code, the Create button and the line of the area are hidden; a QR code that no phone has used comes
+back afterwards. After Deny, after a request that is over, and when the phone is enrolled, Create is back with a line that
+says which. Several requests are several cards.
+Above the chat (`#device-requests`) the same request is a `device-request` row, for a user who has the settings closed: who
+asks, the number, the question, and that the request ends 10 minutes after the scan; after Allow only that it waits for the
+phone. At 640px and below the two buttons go under the text.
+The buttons are off while an answer is on its way. A request keeps its node while it is drawn again, so a button keeps the
+keyboard focus. When its button goes off, the focus stays on the request (`tabindex="-1"`, the #a3acff ring); when the request
+goes, it moves to Create, else to the title of the settings, and above the chat to the message field. A new request never
+takes the focus; a screen reader hears it once from `#device-request-alert` (`role="alert"`, the number digit by digit).
+Buttons are 44px high on phones. The buttons read Allow / 허용 and Deny / 거절 on every surface, because the phone names the
+button of the computer. The request screen a browser showed before the app existed (web/boot.js) is gone with its styles.
+At 640px and below the settings take the width of the screen and no more (an English device row made the card wider before).
+No new tokens and no motion. Texts: `enroll.*` (web/i18n/enroll.js), `appDownload.*` (web/i18n/app-download.js), and
+`settings.access.*`, `device.request`, `device.requestEnds`, `device.allow` (web/i18n/main.js).
+Verification: test/unit/enroll-web.test.ts, app-download-web.test.ts and enroll-page-web.test.ts (guards doubling as mutation
+watchers in test/mutation/enroll-web.test.ts, app-download-web.test.ts and enroll-web-page.test.ts). Looked at with
+test/fixtures/enroll-web-server.ts at 1280 and 390 wide, English and Korean, on the chat page and in `/setup`; the page has one
+palette.

@@ -1,8 +1,8 @@
 diff --git a/packages/coding-agent/src/core/agent-session.ts b/packages/coding-agent/src/core/agent-session.ts
-index 0b87562..4cc9180 100644
+index ff208dcb..e760d378 100644
 --- a/packages/coding-agent/src/core/agent-session.ts
 +++ b/packages/coding-agent/src/core/agent-session.ts
-@@ -8893,6 +8893,8 @@ export class AgentSession {
+@@ -8906,6 +8906,8 @@ export class AgentSession {
  			if (consumedNextTurnMessages && consumedNextTurnMessages.length > 0) {
  				this._pendingNextTurnMessages = [...consumedNextTurnMessages, ...this._pendingNextTurnMessages];
  			}
@@ -11,7 +11,7 @@ index 0b87562..4cc9180 100644
  			preflightResult?.(false);
  			throw error;
  		} finally {
-@@ -11570,7 +11572,10 @@ export class AgentSession {
+@@ -11592,7 +11594,10 @@ export class AgentSession {
  		if (queueEpoch !== this.queueEpoch) return { disposition: "stale_epoch" };
  		if (!this._queuedInputOrder.some((input) => input.clientInputId === clientInputId))
  			return { disposition: "not_queued" };

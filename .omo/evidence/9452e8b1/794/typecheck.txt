@@ -1,0 +1,3 @@
+$ test: bun run typecheck
+헤비슬롯 대기: test 3번째 (사용 중 1/4, 정상, 예상 시작 14:35)
+$ tsc --noEmit

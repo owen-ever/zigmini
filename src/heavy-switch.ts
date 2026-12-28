@@ -1,5 +1,7 @@
 import { existsSync, renameSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import { FOLDER_IO, whileBusy } from "./runtime/move-folder.ts";
+import { REPLACE_RETRY_MS } from "./runtime/replace-file.ts";
 import { readVoiceSetting, writeVoiceSetting } from "./voice-setting.ts";
 
 /**
@@ -28,7 +30,9 @@ export function createSwitchedOff(slotsDir: string): void {
 	const temp = `${slotsDir}.${process.pid}.tmp`;
 	writeVoiceSetting(heavySwitchFile(temp), false);
 	try {
-		renameSync(temp, slotsDir);
+		whileBusy(() => {
+			if (!existsSync(slotsDir)) renameSync(temp, slotsDir);
+		}, FOLDER_IO, process.platform, REPLACE_RETRY_MS);
 	} catch (error) {
 		if (!existsSync(slotsDir)) throw error;
 	} finally {

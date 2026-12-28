@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { realpathSync } from "node:fs";
 import { join } from "node:path";
+import { engineOmo } from "../../src/engine/build-id.ts";
 import { OmoClient, type OmoEvent } from "../../src/omo/client.ts";
 import { type SlotRecord, writeRegistry } from "../../src/runtime/slots.ts";
 import { omoUnderTest } from "../fixtures/contract-engine.ts";
@@ -9,7 +10,7 @@ import { freePort, startHarness, within } from "./harness.ts";
 // Two updates one after the other, with real bridges and engines on one home. The second one hands over from an engine that itself
 // took over, and that engine is senpi 2026.12.23-4, which ignores a bare SIGUSR1 (the bridge-drain engine patch). In each update an idle
 // main session moves at once, a work in the middle of a turn moves at its next step (bug 704), and the old engine then exits by itself.
-// ZGW_STORE_OLD_ENGINE, the folder of a 5.1.79 engine, adds the update that leaves that engine.
+// ZGW_STORE_OLD_ENGINE, the folder of an engine users can come from, adds the update that leaves that engine.
 const OLD = process.env.ZGW_STORE_OLD_ENGINE;
 
 type Session = { readonly sessionId: string };
@@ -92,8 +93,8 @@ async function chain(engines: readonly string[]): Promise<void> {
 			// The engine's own state records follow the last message.
 			const lastRole = async () => (await to.entries(reopened.sessionId)).map((entry) => (entry as { message?: { role?: string } }).message?.role).filter(Boolean).at(-1);
 			// The step that ran when the update came is in the session, and nothing after it: the gateway, which is not here, asks for the rest.
-			// An engine of 5.1.79 before revision 24 finishes the turn first.
-			expect(await lastRole()).toBe(engines[index] === omoUnderTest() ? "toolResult" : "assistant");
+			// An engine of 5.1.79 finishes the turn first.
+			expect(await lastRole()).toBe(engineOmo(join(engines[index]!, "../../..")) === "5.1.79" ? "assistant" : "toolResult");
 			await to.turn(reopened.sessionId, "go on");
 			expect(await lastRole()).toBe("assistant");
 			from.omo.stop();
@@ -111,5 +112,5 @@ async function chain(engines: readonly string[]): Promise<void> {
 }
 
 test("two updates in a row: each old engine hands its sessions over and exits", () => chain([omoUnderTest(), omoUnderTest(), omoUnderTest()]), 300_000);
-test.if(Boolean(OLD))("an update that leaves engine 5.1.79, and the next one", () =>
+test.if(Boolean(OLD))("an update that leaves the engine of ZGW_STORE_OLD_ENGINE, and the next one", () =>
 	chain([join(realpathSync(OLD!), "node_modules", ".bin", "omo"), omoUnderTest(), omoUnderTest()]), 300_000);

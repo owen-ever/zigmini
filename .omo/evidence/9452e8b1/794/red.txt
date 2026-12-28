@@ -1,0 +1,405 @@
+$ test: bun test ./test/unit/decision-turn-end.test.ts ./test/unit/scratch-794-get.test.ts
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+bun test v1.4.2 (744846f84)
+
+test/unit/decision-turn-end.test.ts:
+omo history read {"conv":"main","kind":"full","entries":0}
+244 | 	...LATE.map(([place, kinds]): Guard<Modules> => ({
+245 | 		name: `${place}: an answer sent after the turn-end signal waits for its receipt and is delivered by it (${kinds.join(", ")})`,
+246 | 		run: (m) => withRig(m, place, async (t) => {
+247 | 			const cards = kinds.map((kind) => ({ kind, card: t.ask(kind) }));
+248 | 			await t.endTurn(() => { for (const { kind, card } of cards) t.reply(card, kind); });
+249 | 			deepStrictEqual(cards.map(({ kind, card }) => [kind, t.state(card)[0]]), kinds.map((kind) => [kind, "submitted"]));
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    [
+      'question',
++     'needs_review'
+-     'submitted'
+    ]
+  ]
+
+ generatedMessage: true,
+     actual: [
+  [ "question", "needs_review" ]
+],
+   expected: [
+  [ "question", "submitted" ]
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:249:4
+      at withRig (~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:227:9)
+(fail) bug 794: main: an answer sent after the turn-end signal waits for its receipt and is delivered by it (question) [51.45ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+244 | 	...LATE.map(([place, kinds]): Guard<Modules> => ({
+245 | 		name: `${place}: an answer sent after the turn-end signal waits for its receipt and is delivered by it (${kinds.join(", ")})`,
+246 | 		run: (m) => withRig(m, place, async (t) => {
+247 | 			const cards = kinds.map((kind) => ({ kind, card: t.ask(kind) }));
+248 | 			await t.endTurn(() => { for (const { kind, card } of cards) t.reply(card, kind); });
+249 | 			deepStrictEqual(cards.map(({ kind, card }) => [kind, t.state(card)[0]]), kinds.map((kind) => [kind, "submitted"]));
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    [
+      'question',
++     'needs_review'
+-     'submitted'
+    ],
+    [
+      'select',
++     'needs_review'
+-     'submitted'
+    ],
+    [
+      'confirm',
++     'needs_review'
+-     'submitted'
+    ],
+    [
+      'input',
++     'needs_review'
+-     'submitted'
+    ],
+    [
+      'editor',
++     'needs_review'
+-     'submitted'
+    ],
+    [
+      'permission',
++     'needs_review'
+-     'submitted'
+    ]
+  ]
+
+ generatedMessage: true,
+     actual: [
+  [ "question", "needs_review" ], [ "select", "needs_review" ], [ "confirm", "needs_review" ], [ "input", "needs_review" ], [ "editor", "needs_review" ], [ "permission", "needs_review" ]
+],
+   expected: [
+  [ "question", "submitted" ], [ "select", "submitted" ], [ "confirm", "submitted" ], [
+    "input", "submitted"
+  ], [ "editor", "submitted" ], [ "permission", "submitted" ]
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:249:4
+      at withRig (~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:227:9)
+(fail) bug 794: main-delegated: an answer sent after the turn-end signal waits for its receipt and is delivered by it (question, select, confirm, input, editor, permission) [40.12ms]
+244 | 	...LATE.map(([place, kinds]): Guard<Modules> => ({
+245 | 		name: `${place}: an answer sent after the turn-end signal waits for its receipt and is delivered by it (${kinds.join(", ")})`,
+246 | 		run: (m) => withRig(m, place, async (t) => {
+247 | 			const cards = kinds.map((kind) => ({ kind, card: t.ask(kind) }));
+248 | 			await t.endTurn(() => { for (const { kind, card } of cards) t.reply(card, kind); });
+249 | 			deepStrictEqual(cards.map(({ kind, card }) => [kind, t.state(card)[0]]), kinds.map((kind) => [kind, "submitted"]));
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    [
+      'question',
++     'needs_review'
+-     'submitted'
+    ],
+    [
+      'select',
++     'needs_review'
+-     'submitted'
+    ],
+    [
+      'confirm',
++     'needs_review'
+-     'submitted'
+    ],
+    [
+      'input',
++     'needs_review'
+-     'submitted'
+    ],
+    [
+      'editor',
++     'needs_review'
+-     'submitted'
+    ],
+    [
+      'permission',
++     'needs_review'
+-     'submitted'
+    ]
+  ]
+
+ generatedMessage: true,
+     actual: [
+  [ "question", "needs_review" ], [ "select", "needs_review" ], [ "confirm", "needs_review" ], [ "input", "needs_review" ], [ "editor", "needs_review" ], [ "permission", "needs_review" ]
+],
+   expected: [
+  [ "question", "submitted" ], [ "select", "submitted" ], [ "confirm", "submitted" ], [
+    "input", "submitted"
+  ], [ "editor", "submitted" ], [ "permission", "submitted" ]
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:249:4
+      at withRig (~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:227:9)
+(fail) bug 794: work: an answer sent after the turn-end signal waits for its receipt and is delivered by it (question, select, confirm, input, editor, permission) [32.08ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 794: main: an answer sent before the turn ended goes into review when no receipt came (question) [18.43ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 794: main-delegated: an answer sent before the turn ended goes into review when no receipt came (question, select, confirm, input, editor, permission) [26.12ms]
+(pass) bug 794: work: an answer sent before the turn ended goes into review when no receipt came (question, select, confirm, input, editor, permission) [25.14ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+264 | 		name: `${place}: one turn end judges the answer sent just before it and not the one sent just after`,
+265 | 		run: (m) => withRig(m, place, async (t) => {
+266 | 			const before = t.ask("question"), after = t.ask("question");
+267 | 			t.reply(before, "question");
+268 | 			await t.endTurn(() => t.reply(after, "question"));
+269 | 			deepStrictEqual([t.state(before), t.state(after)[0]], [REVIEW, "submitted"]);
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    [
+      'needs_review',
+      'receipt_unknown'
+    ],
++   'needs_review'
+-   'submitted'
+  ]
+
+ generatedMessage: true,
+     actual: [
+  [ "needs_review", "receipt_unknown" ], "needs_review"
+],
+   expected: [
+  [ "needs_review", "receipt_unknown" ], "submitted"
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:269:4
+      at withRig (~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:227:9)
+(fail) bug 794: main: one turn end judges the answer sent just before it and not the one sent just after [19.77ms]
+264 | 		name: `${place}: one turn end judges the answer sent just before it and not the one sent just after`,
+265 | 		run: (m) => withRig(m, place, async (t) => {
+266 | 			const before = t.ask("question"), after = t.ask("question");
+267 | 			t.reply(before, "question");
+268 | 			await t.endTurn(() => t.reply(after, "question"));
+269 | 			deepStrictEqual([t.state(before), t.state(after)[0]], [REVIEW, "submitted"]);
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    [
+      'needs_review',
+      'receipt_unknown'
+    ],
++   'needs_review'
+-   'submitted'
+  ]
+
+ generatedMessage: true,
+     actual: [
+  [ "needs_review", "receipt_unknown" ], "needs_review"
+],
+   expected: [
+  [ "needs_review", "receipt_unknown" ], "submitted"
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:269:4
+      at withRig (~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:227:9)
+(fail) bug 794: work: one turn end judges the answer sent just before it and not the one sent just after [21.05ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+272 | 	...(["main", "work"] as const).map((place): Guard<Modules> => ({
+273 | 		name: `${place}: a late answer that gets no receipt goes into review at the end of the next turn`,
+274 | 		run: (m) => withRig(m, place, async (t) => {
+275 | 			const card = t.ask("question");
+276 | 			await t.endTurn(() => t.reply(card, "question"));
+277 | 			strictEqual(t.state(card)[0], "submitted");
+         ^
+AssertionError: Expected values to be strictly equal:
++ actual - expected
+
++ 'needs_review'
+- 'submitted'
+
+ generatedMessage: true,
+     actual: "needs_review",
+   expected: "submitted",
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:277:4
+      at withRig (~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:227:9)
+(fail) bug 794: main: a late answer that gets no receipt goes into review at the end of the next turn [18.44ms]
+272 | 	...(["main", "work"] as const).map((place): Guard<Modules> => ({
+273 | 		name: `${place}: a late answer that gets no receipt goes into review at the end of the next turn`,
+274 | 		run: (m) => withRig(m, place, async (t) => {
+275 | 			const card = t.ask("question");
+276 | 			await t.endTurn(() => t.reply(card, "question"));
+277 | 			strictEqual(t.state(card)[0], "submitted");
+         ^
+AssertionError: Expected values to be strictly equal:
++ actual - expected
+
++ 'needs_review'
+- 'submitted'
+
+ generatedMessage: true,
+     actual: "needs_review",
+   expected: "submitted",
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:277:4
+      at withRig (~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:227:9)
+(fail) bug 794: work: a late answer that gets no receipt goes into review at the end of the next turn [18.37ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+284 | 		name: `${place}: a late answer that gets no receipt goes into review when the receipt time is over`,
+285 | 		run: (m) => withRig(m, place, async (t) => {
+286 | 			const card = t.ask("question");
+287 | 			await t.endTurn(() => t.reply(card, "question"));
+288 | 			later(RECEIPT_MS - LIMIT_MS * 5, () => t.decisions.refresh());
+289 | 			strictEqual(t.state(card)[0], "submitted");
+         ^
+AssertionError: Expected values to be strictly equal:
++ actual - expected
+
++ 'needs_review'
+- 'submitted'
+
+ generatedMessage: true,
+     actual: "needs_review",
+   expected: "submitted",
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:289:4
+      at withRig (~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:227:9)
+(fail) bug 794: main: a late answer that gets no receipt goes into review when the receipt time is over [17.07ms]
+284 | 		name: `${place}: a late answer that gets no receipt goes into review when the receipt time is over`,
+285 | 		run: (m) => withRig(m, place, async (t) => {
+286 | 			const card = t.ask("question");
+287 | 			await t.endTurn(() => t.reply(card, "question"));
+288 | 			later(RECEIPT_MS - LIMIT_MS * 5, () => t.decisions.refresh());
+289 | 			strictEqual(t.state(card)[0], "submitted");
+         ^
+AssertionError: Expected values to be strictly equal:
++ actual - expected
+
++ 'needs_review'
+- 'submitted'
+
+ generatedMessage: true,
+     actual: "needs_review",
+   expected: "submitted",
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:289:4
+      at withRig (~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:227:9)
+(fail) bug 794: work: a late answer that gets no receipt goes into review when the receipt time is over [20.11ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+294 | 	...(["main", "work"] as const).map((place): Guard<Modules> => ({
+295 | 		name: `${place}: a recheck sent after the turn-end signal is judged by the next turn end, not by this one`,
+296 | 		run: (m) => withRig(m, place, async (t) => {
+297 | 			const card = await reviewed(t, place);
+298 | 			await t.endTurn(() => t.recheck(card.id));
+299 | 			deepStrictEqual(t.state(card), ["submitted", "recheck_requested"]);
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'needs_review',
++   'recheck_incomplete'
+-   'submitted',
+-   'recheck_requested'
+  ]
+
+ generatedMessage: true,
+     actual: [ "needs_review", "recheck_incomplete" ],
+   expected: [ "submitted", "recheck_requested" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:299:4
+      at withRig (~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:227:9)
+(fail) bug 794: main: a recheck sent after the turn-end signal is judged by the next turn end, not by this one [23.98ms]
+294 | 	...(["main", "work"] as const).map((place): Guard<Modules> => ({
+295 | 		name: `${place}: a recheck sent after the turn-end signal is judged by the next turn end, not by this one`,
+296 | 		run: (m) => withRig(m, place, async (t) => {
+297 | 			const card = await reviewed(t, place);
+298 | 			await t.endTurn(() => t.recheck(card.id));
+299 | 			deepStrictEqual(t.state(card), ["submitted", "recheck_requested"]);
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'needs_review',
++   'recheck_incomplete'
+-   'submitted',
+-   'recheck_requested'
+  ]
+
+ generatedMessage: true,
+     actual: [ "needs_review", "recheck_incomplete" ],
+   expected: [ "submitted", "recheck_requested" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:299:4
+      at withRig (~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:227:9)
+(fail) bug 794: work: a recheck sent after the turn-end signal is judged by the next turn end, not by this one [22.88ms]
+(pass) bug 794: work: a recheck of a live answer sent and received before the turn ended is incomplete [22.56ms]
+(pass) bug 794: an answer stored without an operation record is judged by any turn end of its session [20.11ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 794: main: a dialog of a turn the user started takes no answer after the turn-end signal [22.70ms]
+
+test/unit/scratch-794-get.test.ts:
+SCRATCH_GET place=work read=failed answered=needs_review/receipt_unknown told=pending>submitted>needs_review errors=1
+(pass) GET work read fails [20.28ms]
+SCRATCH_GET place=work read=ok answered=submitted/null told=pending>submitted errors=0
+(pass) GET work read succeeds [22.23ms]
+SCRATCH_GET place=main read=failed answered=needs_review/receipt_unknown told=pending>submitted>needs_review errors=1
+(pass) GET main read fails [18.52ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+SCRATCH_GET place=main read=ok answered=submitted/null told=pending>submitted errors=0
+(pass) GET main read succeeds [18.46ms]
+
+ 10 pass
+ 11 fail
+Ran 21 tests across 2 files. [534.00ms]
+
+[exit 1]

@@ -1,0 +1,46 @@
+Content of engine file ff94bf8b (old) and e3ee04b5 (new), packages inside included. Masked: the version name and hashes. NAMES ONLY: equal after masking.
+
+FILES old 7273 new 7273
+NAMES ONLY ZIGMINI-MODIFIED.md
+NAMES ONLY bun.lock
+  lines old 535 new 535, other lines 5
+  at 21
+  -       "size": 24330961,
+  +       "size": 24330964,
+  at 18
+  -       "size": 733850,
+  +       "size": 733849,
+  at 20
+  -       "size": 1000009,
+  +       "size": 1000008,
+  at 18
+  -       "size": 363890,
+  +       "size": 363889,
+  at 20
+  -       "size": 9499954,
+  +       "size": 9499952,
+NAMES ONLY package.json
+NAMES ONLY packs/code-yeongyu-senpi-2026.12.23-4.zigmini.0.0.1-beta-78c1514602da.tgz:package.json -> packs/code-yeongyu-senpi-2026.12.23-4.zigmini.0.0.2-beta-075bc2495e7c.tgz:package.json
+NAMES ONLY packs/code-yeongyu-senpi-2026.12.23-4.zigmini.0.0.1-beta-78c1514602da.tgz:ZIGMINI-MODIFIED.md -> packs/code-yeongyu-senpi-2026.12.23-4.zigmini.0.0.2-beta-075bc2495e7c.tgz:ZIGMINI-MODIFIED.md
+NAMES ONLY packs/code-yeongyu-senpi-codemode-2026.12.23-4.zigmini.0.0.1-beta-d10fba83c4cb.tgz:package.json -> packs/code-yeongyu-senpi-codemode-2026.12.23-4.zigmini.0.0.2-beta-f98a0bffb314.tgz:package.json
+NAMES ONLY packs/code-yeongyu-senpi-codemode-2026.12.23-4.zigmini.0.0.1-beta-d10fba83c4cb.tgz:ZIGMINI-MODIFIED.md -> packs/code-yeongyu-senpi-codemode-2026.12.23-4.zigmini.0.0.2-beta-f98a0bffb314.tgz:ZIGMINI-MODIFIED.md
+NAMES ONLY packs/earendil-works-pi-agent-core-2026.12.23-4.zigmini.0.0.1-beta-a4b67526e9d0.tgz:package.json -> packs/earendil-works-pi-agent-core-2026.12.23-4.zigmini.0.0.2-beta-5b980c894d74.tgz:package.json
+NAMES ONLY packs/earendil-works-pi-agent-core-2026.12.23-4.zigmini.0.0.1-beta-a4b67526e9d0.tgz:ZIGMINI-MODIFIED.md -> packs/earendil-works-pi-agent-core-2026.12.23-4.zigmini.0.0.2-beta-5b980c894d74.tgz:ZIGMINI-MODIFIED.md
+NAMES ONLY packs/earendil-works-pi-ai-2026.12.23-4.zigmini.0.0.1-beta-3d8a59f2d21b.tgz:package.json -> packs/earendil-works-pi-ai-2026.12.23-4.zigmini.0.0.2-beta-adf7a7c1b777.tgz:package.json
+NAMES ONLY packs/earendil-works-pi-ai-2026.12.23-4.zigmini.0.0.1-beta-3d8a59f2d21b.tgz:ZIGMINI-MODIFIED.md -> packs/earendil-works-pi-ai-2026.12.23-4.zigmini.0.0.2-beta-adf7a7c1b777.tgz:ZIGMINI-MODIFIED.md
+NAMES ONLY packs/earendil-works-pi-pty-2026.12.23-4.zigmini.0.0.1-beta-1829a801aefe.tgz:package.json -> packs/earendil-works-pi-pty-2026.12.23-4.zigmini.0.0.2-beta-13706447d334.tgz:package.json
+NAMES ONLY packs/earendil-works-pi-pty-2026.12.23-4.zigmini.0.0.1-beta-1829a801aefe.tgz:ZIGMINI-MODIFIED.md -> packs/earendil-works-pi-pty-2026.12.23-4.zigmini.0.0.2-beta-13706447d334.tgz:ZIGMINI-MODIFIED.md
+NAMES ONLY packs/earendil-works-pi-realm-registry-2026.12.23-4.zigmini.0.0.1-beta-126bb5dbcb60.tgz:package.json -> packs/earendil-works-pi-realm-registry-2026.12.23-4.zigmini.0.0.2-beta-76bce90f7647.tgz:package.json
+NAMES ONLY packs/earendil-works-pi-realm-registry-2026.12.23-4.zigmini.0.0.1-beta-126bb5dbcb60.tgz:ZIGMINI-MODIFIED.md -> packs/earendil-works-pi-realm-registry-2026.12.23-4.zigmini.0.0.2-beta-76bce90f7647.tgz:ZIGMINI-MODIFIED.md
+NAMES ONLY packs/earendil-works-pi-telemetry-2026.12.23-4.zigmini.0.0.1-beta-915092afb1b8.tgz:package.json -> packs/earendil-works-pi-telemetry-2026.12.23-4.zigmini.0.0.2-beta-8690cd36612c.tgz:package.json
+NAMES ONLY packs/earendil-works-pi-telemetry-2026.12.23-4.zigmini.0.0.1-beta-915092afb1b8.tgz:ZIGMINI-MODIFIED.md -> packs/earendil-works-pi-telemetry-2026.12.23-4.zigmini.0.0.2-beta-8690cd36612c.tgz:ZIGMINI-MODIFIED.md
+NAMES ONLY packs/earendil-works-pi-tui-2026.12.23-4.zigmini.0.0.1-beta-5de03fbfbc05.tgz:package.json -> packs/earendil-works-pi-tui-2026.12.23-4.zigmini.0.0.2-beta-38e246a4b189.tgz:package.json
+NAMES ONLY packs/earendil-works-pi-tui-2026.12.23-4.zigmini.0.0.1-beta-5de03fbfbc05.tgz:ZIGMINI-MODIFIED.md -> packs/earendil-works-pi-tui-2026.12.23-4.zigmini.0.0.2-beta-38e246a4b189.tgz:ZIGMINI-MODIFIED.md
+NAMES ONLY packs/omo-ai-5.1.188-zigmini.0.0.1-beta-affa48f31209.tgz:package.json -> packs/omo-ai-5.1.188-zigmini.0.0.2-beta-b5c7de930502.tgz:package.json
+NAMES ONLY packs/omo-ai-5.1.188-zigmini.0.0.1-beta-affa48f31209.tgz:ZIGMINI-MODIFIED.md -> packs/omo-ai-5.1.188-zigmini.0.0.2-beta-b5c7de930502.tgz:ZIGMINI-MODIFIED.md
+IDENTICAL 7251 (under another hash in the name: 7244)
+ONLY VERSION NAMES AND HASHES DIFFER 21
+CONTENT DIFFERS 1
+engine.json | engine.json
+VERSION NAMES 0.0.1-beta -> 0.0.2-beta
+HASHES 18, with more than one new value 0, new ones with more than one old value 0

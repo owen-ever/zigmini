@@ -7,7 +7,7 @@ import {
 const busy = (rev: number, works = 1): ConversationActivity => ({ main: false, works, state: "busy", rev });
 const idle = (rev: number): ConversationActivity => ({ main: false, works: 0, state: "idle", rev });
 
-test("a snapshot drives the avatar and only a strictly newer same-conversation event changes it", () => {
+test("a snapshot sets the activity and only a strictly newer same-conversation event changes it", () => {
 	const activity = createActivity();
 	const generation = beginGeneration(activity);
 	expect(applyActivitySnapshot(activity, generation, { conversations: [], activity: { main: busy(7) } })).toBe(true);

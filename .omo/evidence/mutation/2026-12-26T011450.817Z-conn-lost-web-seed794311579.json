@@ -1,0 +1,255 @@
+{
+  "target": "the notice of a lost connection (web/app.js, web/style.css)",
+  "seed": 794311579,
+  "count": 500,
+  "candidates": 22,
+  "excluded": {},
+  "ms": 3113,
+  "results": [
+    {
+      "id": "web/app.js#state-swap#0#connState = \"waiting\";",
+      "file": "web/app.js",
+      "line": 2458,
+      "operator": "state-swap",
+      "before": "\t\tconnState = \"waiting\";",
+      "after": "\t\tconnState = \"connected\";",
+      "killedBy": "C02 a broken connection is told with the sidebar's own words, and the notice goes when the page is connected again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "web/style.css#room-drop#0#.app.tour-drawer .sidebar { display: flex; position: fixed; top: var(--lost, 0px); left: 0; z-index: 9400; width: min(320px, 85vw); max-height: 60dvh; border-right: 1px solid var(--border); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); }",
+      "file": "web/style.css",
+      "line": 1266,
+      "operator": "room-drop",
+      "before": "\t.app.tour-drawer .sidebar { display: flex; position: fixed; top: var(--lost, 0px); left: 0; z-index: 9400; width: min(320px, 85vw); max-height: 60dvh; border-right: 1px solid var(--border); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); }",
+      "after": "\t.app.tour-drawer .sidebar { display: flex; position: fixed; top: 0; left: 0; z-index: 9400; width: min(320px, 85vw); max-height: 60dvh; border-right: 1px solid var(--border); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); }",
+      "killedBy": "C07 the notice covers nothing: the page gives way by its height, and every layer that fills the screen begins under it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 111
+    },
+    {
+      "id": "web/style.css#told-condition-drop#0#body:not([data-tour-step=\"profile\"]) .app:not(.inbox-open):has(> .conn-lost:not(:empty)) { --lost: 28px; }",
+      "file": "web/style.css",
+      "line": 305,
+      "operator": "told-condition-drop",
+      "before": "\tbody:not([data-tour-step=\"profile\"]) .app:not(.inbox-open):has(> .conn-lost:not(:empty)) { --lost: 28px; }",
+      "after": "\tbody:not([data-tour-step=\"profile\"]) .app:not(.inbox-open) { --lost: 28px; }",
+      "killedBy": "C05 the notice is drawn, and gets its line, exactly where nothing else tells the connection: neither the sidebar's line nor the open inbox: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 111
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (els.connLost.textContent === lost) return;",
+      "file": "web/app.js",
+      "line": 2405,
+      "operator": "equality-flip",
+      "before": "\tif (els.connLost.textContent === lost) return;",
+      "after": "\tif (els.connLost.textContent !== lost) return;",
+      "killedBy": "C02 a broken connection is told with the sidebar's own words, and the notice goes when the page is connected again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "web/style.css#room-drop#0#.app { display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr) 360px; grid-template-rows: minmax(0, 1fr); height: 100vh; height: 100dvh; padding-top: var(--lost, 0px); overflow: hidden; }",
+      "file": "web/style.css",
+      "line": 44,
+      "operator": "room-drop",
+      "before": ".app { display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr) 360px; grid-template-rows: minmax(0, 1fr); height: 100vh; height: 100dvh; padding-top: var(--lost, 0px); overflow: hidden; }",
+      "after": ".app { display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr) 360px; grid-template-rows: minmax(0, 1fr); height: 100vh; height: 100dvh; padding-top: 0; overflow: hidden; }",
+      "killedBy": "C07 the notice covers nothing: the page gives way by its height, and every layer that fills the screen begins under it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 111
+    },
+    {
+      "id": "web/app.js#equality-flip#0#const lost = connState === \"waiting\" ? els.conn.textContent : \"\";",
+      "file": "web/app.js",
+      "line": 2403,
+      "operator": "equality-flip",
+      "before": "\tconst lost = connState === \"waiting\" ? els.conn.textContent : \"\";",
+      "after": "\tconst lost = connState !== \"waiting\" ? els.conn.textContent : \"\";",
+      "killedBy": "C01 a page that connects for the first time tells no lost connection, neither before nor after it is connected: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "web/style.css#display-flip#0#body:not([data-tour-step=\"profile\"]) .app:not(.inbox-open) .conn-lost { display: block; }",
+      "file": "web/style.css",
+      "line": 304,
+      "operator": "display-flip",
+      "before": "\tbody:not([data-tour-step=\"profile\"]) .app:not(.inbox-open) .conn-lost { display: block; }",
+      "after": "\tbody:not([data-tour-step=\"profile\"]) .app:not(.inbox-open) .conn-lost { display: none; }",
+      "killedBy": "C05 the notice is drawn, and gets its line, exactly where nothing else tells the connection: neither the sidebar's line nor the open inbox: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "web/style.css#room-drop#0#.settings { position: fixed; inset: var(--lost, 0px) 0 0; z-index: 30; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, 0.55); }",
+      "file": "web/style.css",
+      "line": 626,
+      "operator": "room-drop",
+      "before": ".settings { position: fixed; inset: var(--lost, 0px) 0 0; z-index: 30; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, 0.55); }",
+      "after": ".settings { position: fixed; inset: 0 0 0; z-index: 30; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, 0.55); }",
+      "killedBy": "C07 the notice covers nothing: the page gives way by its height, and every layer that fills the screen begins under it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 111
+    },
+    {
+      "id": "web/app.js#state-swap#0#let connState = \"connecting\";",
+      "file": "web/app.js",
+      "line": 2398,
+      "operator": "state-swap",
+      "before": "let connState = \"connecting\";",
+      "after": "let connState = \"waiting\";",
+      "killedBy": "C01 a page that connects for the first time tells no lost connection, neither before nor after it is connected: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "web/app.js#state-swap#0#connState = \"connected\";",
+      "file": "web/app.js",
+      "line": 2424,
+      "operator": "state-swap",
+      "before": "\t\tconnState = \"connected\";",
+      "after": "\t\tconnState = \"waiting\";",
+      "killedBy": "C01 a page that connects for the first time tells no lost connection, neither before nor after it is connected: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "web/style.css#width-shift#0#@media (max-width: 640px) {",
+      "file": "web/style.css",
+      "line": 303,
+      "operator": "width-shift",
+      "before": "@media (max-width: 640px) {",
+      "after": "@media (max-width: 641px) {",
+      "killedBy": "C05 the notice is drawn, and gets its line, exactly where nothing else tells the connection: neither the sidebar's line nor the open inbox: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 108
+    },
+    {
+      "id": "web/app.js#scroll-sign#0#els.messages.scrollTop = at + els.messages.getBoundingClientRect().top - top;",
+      "file": "web/app.js",
+      "line": 2409,
+      "operator": "scroll-sign",
+      "before": "\tels.messages.scrollTop = at + els.messages.getBoundingClientRect().top - top;",
+      "after": "\tels.messages.scrollTop = at - els.messages.getBoundingClientRect().top - top;",
+      "killedBy": "C08 the text being read stays where it is on the screen when the notice comes and when it goes: the notice comes, 0px down",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "web/style.css#room-drop#0#.settings-card { width: 100%; height: calc(100dvh - var(--lost, 0px)); max-height: none; border: 0; border-radius: 0; }",
+      "file": "web/style.css",
+      "line": 792,
+      "operator": "room-drop",
+      "before": "\t.settings-card { width: 100%; height: calc(100dvh - var(--lost, 0px)); max-height: none; border: 0; border-radius: 0; }",
+      "after": "\t.settings-card { width: 100%; height: calc(100dvh - 0); max-height: none; border: 0; border-radius: 0; }",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 111
+    },
+    {
+      "id": "web/app.js#state-swap#0#const lost = connState === \"waiting\" ? els.conn.textContent : \"\";",
+      "file": "web/app.js",
+      "line": 2403,
+      "operator": "state-swap",
+      "before": "\tconst lost = connState === \"waiting\" ? els.conn.textContent : \"\";",
+      "after": "\tconst lost = connState === \"connected\" ? els.conn.textContent : \"\";",
+      "killedBy": "C01 a page that connects for the first time tells no lost connection, neither before nor after it is connected: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "web/style.css#room-drop#0#.conn-lost { display: none; position: fixed; top: 0; left: 0; right: 0; height: var(--lost, 0px); overflow: hidden; background: #111214; box-shadow: inset 0 -1px var(--danger); color: #f38b8d; font-size: 13px; line-height: 28px; text-align: center; }",
+      "file": "web/style.css",
+      "line": 302,
+      "operator": "room-drop",
+      "before": ".conn-lost { display: none; position: fixed; top: 0; left: 0; right: 0; height: var(--lost, 0px); overflow: hidden; background: #111214; box-shadow: inset 0 -1px var(--danger); color: #f38b8d; font-size: 13px; line-height: 28px; text-align: center; }",
+      "after": ".conn-lost { display: none; position: fixed; top: 0; left: 0; right: 0; height: 0; overflow: hidden; background: #111214; box-shadow: inset 0 -1px var(--danger); color: #f38b8d; font-size: 13px; line-height: 28px; text-align: center; }",
+      "killedBy": "C07 the notice covers nothing: the page gives way by its height, and every layer that fills the screen begins under it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 112
+    },
+    {
+      "id": "web/style.css#display-flip#0#.conn-lost { display: none; position: fixed; top: 0; left: 0; right: 0; height: var(--lost, 0px); overflow: hidden; background: #111214; box-shadow: inset 0 -1px var(--danger); color: #f38b8d; font-size: 13px; line-height: 28px; text-align: center; }",
+      "file": "web/style.css",
+      "line": 302,
+      "operator": "display-flip",
+      "before": ".conn-lost { display: none; position: fixed; top: 0; left: 0; right: 0; height: var(--lost, 0px); overflow: hidden; background: #111214; box-shadow: inset 0 -1px var(--danger); color: #f38b8d; font-size: 13px; line-height: 28px; text-align: center; }",
+      "after": ".conn-lost { display: block; position: fixed; top: 0; left: 0; right: 0; height: var(--lost, 0px); overflow: hidden; background: #111214; box-shadow: inset 0 -1px var(--danger); color: #f38b8d; font-size: 13px; line-height: 28px; text-align: center; }",
+      "killedBy": "C05 the notice is drawn, and gets its line, exactly where nothing else tells the connection: neither the sidebar's line nor the open inbox: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 112
+    },
+    {
+      "id": "web/style.css#exception-drop#0#body:not([data-tour-step=\"profile\"]) .app:not(.inbox-open) .conn-lost { display: block; }",
+      "file": "web/style.css",
+      "line": 304,
+      "operator": "exception-drop",
+      "before": "\tbody:not([data-tour-step=\"profile\"]) .app:not(.inbox-open) .conn-lost { display: block; }",
+      "after": "\tbody .app:not(.inbox-open) .conn-lost { display: block; }",
+      "killedBy": "C05 the notice is drawn, and gets its line, exactly where nothing else tells the connection: neither the sidebar's line nor the open inbox: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "web/style.css#exception-drop#0#body:not([data-tour-step=\"profile\"]) .app:not(.inbox-open):has(> .conn-lost:not(:empty)) { --lost: 28px; }",
+      "file": "web/style.css",
+      "line": 305,
+      "operator": "exception-drop",
+      "before": "\tbody:not([data-tour-step=\"profile\"]) .app:not(.inbox-open):has(> .conn-lost:not(:empty)) { --lost: 28px; }",
+      "after": "\tbody .app:not(.inbox-open):has(> .conn-lost:not(:empty)) { --lost: 28px; }",
+      "killedBy": "C05 the notice is drawn, and gets its line, exactly where nothing else tells the connection: neither the sidebar's line nor the open inbox: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 109
+    },
+    {
+      "id": "web/style.css#exception-drop#1#body:not([data-tour-step=\"profile\"]) .app:not(.inbox-open) .conn-lost { display: block; }",
+      "file": "web/style.css",
+      "line": 304,
+      "operator": "exception-drop",
+      "before": "\tbody:not([data-tour-step=\"profile\"]) .app:not(.inbox-open) .conn-lost { display: block; }",
+      "after": "\tbody:not([data-tour-step=\"profile\"]) .app .conn-lost { display: block; }",
+      "killedBy": "C05 the notice is drawn, and gets its line, exactly where nothing else tells the connection: neither the sidebar's line nor the open inbox: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "web/app.js#render-drop#0#renderConn();#copy2",
+      "file": "web/app.js",
+      "line": 2461,
+      "operator": "render-drop",
+      "before": "\t\trenderConn();",
+      "after": "",
+      "killedBy": "C02 a broken connection is told with the sidebar's own words, and the notice goes when the page is connected again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "web/app.js#render-drop#0#renderConn();",
+      "file": "web/app.js",
+      "line": 2425,
+      "operator": "render-drop",
+      "before": "\t\trenderConn();",
+      "after": "",
+      "killedBy": "C01 a page that connects for the first time tells no lost connection, neither before nor after it is connected: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "web/style.css#exception-drop#1#body:not([data-tour-step=\"profile\"]) .app:not(.inbox-open):has(> .conn-lost:not(:empty)) { --lost: 28px; }",
+      "file": "web/style.css",
+      "line": 305,
+      "operator": "exception-drop",
+      "before": "\tbody:not([data-tour-step=\"profile\"]) .app:not(.inbox-open):has(> .conn-lost:not(:empty)) { --lost: 28px; }",
+      "after": "\tbody:not([data-tour-step=\"profile\"]) .app:has(> .conn-lost:not(:empty)) { --lost: 28px; }",
+      "killedBy": "C05 the notice is drawn, and gets its line, exactly where nothing else tells the connection: neither the sidebar's line nor the open inbox: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 109
+    }
+  ],
+  "survivors": [
+    "web/style.css#room-drop#0#.settings-card { width: 100%; height: calc(100dvh - var(--lost, 0px)); max-height: none; border: 0; border-radius: 0; }"
+  ]
+}

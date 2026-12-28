@@ -1,0 +1,74 @@
+test/contract/text-is-no-path on the earlier engine file 47db5ff7.
+
+free KiB 148535852
+fseventsd KiB 9824
+$ bun host/heavy-slot.ts run test --clean-env -- env "ZGW_OMO_BIN=<user cache>/zgw-contract-engine/5.1.188-13cab28fa848021e/omo/0.0.1-beta/node_modules/.bin/omo" bun test ./test/contract/text-is-no-path.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/text-is-no-path.contract.test.ts:
+52 | test("bash runs with quoted Korean text of any length before its first slash", async () => {
+53 | 	const { first, last } = proving(realpathSync(h.workDir), "가");
+54 | 	const lengths = [last, last + 1, 317, 400, 511, 2 * first - 1, 2 * first];
+55 | 	const answers = await shell("korean", Object.fromEntries(lengths.map((length) => [`${length} letters`, `'printf %s "' + "가".repeat(${length}) + '/x" | wc -c'`])));
+56 | 	expect(Object.fromEntries(Object.entries(answers).map(([name, answer]) => [name, refusal(answer)])))
+57 | 		.toEqual(Object.fromEntries(lengths.map((length) => [`${length} letters`, String(3 * length + 2)])));
+        ^
+error: expect(received).toEqual(expected)
+
+  {
+    "313 letters": "941",
+-   "314 letters": "944",
+-   "317 letters": "953",
+-   "400 letters": "1202",
+-   "511 letters": "1535",
++   "314 letters": "the lookup failed with ENAMETOOLONG. Nothing was run.",
++   "317 letters": "the lookup failed with ENAMETOOLONG. Nothing was run.",
++   "400 letters": "the lookup failed with ENAMETOOLONG. Nothing was run.",
++   "511 letters": "the lookup failed with ENAMETOOLONG. Nothing was run.",
+    "512 letters": "1538",
+  }
+
+- Expected  - 4
++ Received  + 4
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-engine-85c26181/test/contract/text-is-no-path.contract.test.ts:57:4)
+(fail) bash runs with quoted Korean text of any length before its first slash [457.67ms]
+(pass) bash runs with 31, 35 and 63 quoted test files [145.00ms]
+66 | 
+67 | test("a work report with quoted Korean text reaches its tool", async () => {
+68 | 	const report = (summary: string) => ({ kind: "progress", command_seq: 1, summary, details: {} });
+69 | 	// The engine stops a model that repeats one letter.
+70 | 	const text = Array.from({ length: 400 }, (_, index) => String.fromCodePoint(0xac00 + index * 27)).join("");
+71 | 	expect(refusal(await call("report", "zgw_work_report", report(`'${text}/x'`)))).toContain("report_command_not_received");
+                                                                                      ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "report_command_not_received"
+Received: "the lookup failed with ENAMETOOLONG. Nothing was run."
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-engine-85c26181/test/contract/text-is-no-path.contract.test.ts:71:82)
+(fail) a work report with quoted Korean text reaches its tool [27.55ms]
+75 | 	const rests = { short: `"a.txt"`, "400 letters": `"가".repeat(400)`, "400 letters and a file": `"가".repeat(400) + "/a.txt"`, "2000 names": `"ab/".repeat(2000) + "x"` };
+76 | 	// The start is in hex, because the engine checks the code of the cell, too.
+77 | 	const answers = await shell("moved", Object.fromEntries(Object.entries({ home: `~/.t3/${MOVED}`, link: "gone" }).flatMap(([from, start]) => Object.entries(rests).map(([name, rest]) =>
+78 | 		[`${from}, ${name}`, `Buffer.from("${Buffer.from(`cat ${start}/`).toString("hex")}", "hex") + ${rest}`]))));
+79 | 	expect(Object.keys(answers)).toHaveLength(8);
+80 | 	for (const [name, answer] of Object.entries(answers)) expect(refusal(answer), name).toContain(`This folder moved to ${now}. Use ${join(now, MOVED)}/${name.endsWith("short") ? "a.txt." : "<long>"}`);
+                                                                                          ^
+error: link, 400 letters
+
+Expected to contain: "This folder moved to <temp>/zgw-contract-1hEgoP/home/.omo/desktop. Use <temp>/zgw-contract-1hEgoP/home/.omo/desktop/worktrees/app/w1/<long>"
+Received: "the lookup failed with ENAMETOOLONG. Nothing was run."
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-engine-85c26181/test/contract/text-is-no-path.contract.test.ts:80:86)
+(fail) a path in the moved folder is refused with its new location, short and long [117.35ms]
+
+ 1 pass
+ 3 fail
+ 10 expect() calls
+Ran 4 tests across 1 file. [4.62s]
+error: script "heavy" exited with code 1
+EXIT 1
+free KiB 148534856
+fseventsd KiB 12368
+

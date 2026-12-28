@@ -8,6 +8,7 @@ import { Store } from "../../src/store.ts";
 import { context, fakeSystem } from "./cli-launchd.guards.ts";
 import { doctorSystem, GUARDS } from "./cli-doctor.guards.ts";
 import { MAC_PRELOAD, macToolsDir } from "./mac-platform.ts";
+import { storeDeviceStatus } from "../fixtures/device-status.ts";
 
 const modules = { doctor, launchd };
 const dirs: string[] = [];
@@ -38,8 +39,8 @@ test("the real doctor deps read the heavy slot folder of the runtime home and cr
 test("the store counts only approved devices and stored user turns", () => {
 	const store = new Store(tempDir());
 	const add = (id: string, status: "pending" | "approved" | "denied") => {
-		store.createDevice({ id, name: id, secretHash: "h", code: "1234" });
-		store.setDeviceStatus(id, status);
+		store.addDevice({ id, name: id, model: null, secretHash: "h", code: "1234", encrypted: false, replaces: null, now: Date.now() });
+		storeDeviceStatus(store, id, status);
 	};
 	expect(store.doctorCounts()).toEqual({ approved: 0, turns: 0 });
 	add("a", "approved");

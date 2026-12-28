@@ -1,0 +1,23 @@
+Texts that place a mutation region and stand in the source more than once (work 9452e8b1, 2026-12-25, tree 42d3807ca).
+region() in test/fixtures/mutation.ts takes the first place without a word. Read from the test files as text: 2599 texts, 18 of them found twice or more.
+Only the first one below was checked: it had moved to other code. It is fixed in this work. The others were not checked one by one.
+
+test file | source file | places | text
+test/unit/work-recovery.guards.ts | src/work.ts | 1222,1939 | await answered(this.omo.command("list_sessions"
+test/mutation/agent-collaboration-admission.test.ts | host/omo-bridge/agent-collaboration.ts | 231,263 | record(entry.message) && entry.message.clientInputId
+test/mutation/agent-collaboration-gaps-http.test.ts | src/hub.ts | 1100,4597 | const current = () => this.omoStatus === "ready"
+test/mutation/provider-retry.test.ts | src/hub.ts | 4366,4592 | this.mainProviderRetryStopped = false;
+test/mutation/empty-main-model.test.ts | src/hub.ts | 5476,5599 | name: "zgw.set_model", data: wanted });
+test/unit/sendmode-web.guards.ts | web/app.js | 690,1481 | if (mode) body.querySelector(".msg-head").append(sendModes.tag(mode));
+test/unit/agent-model-web.guards.ts | web/app.js | 2330,2344,2373,2378 | if (load !== modelLoad || conv !== state.current) return;
+test/unit/main-question-guard.guards.ts | src/main-question-guard.ts | 65,85 | export function workQuestions
+test/unit/work-recovery.guards.ts | src/work-recovery.ts | 39,48 | try {
+test/unit/agent-tool-names.guards.ts | web/decisions.js | 906,914 | export function toolMigrationOutcome
+test/unit/engine-compaction-preservation.guards.ts | host/omo-check/patches/omo-5.1.35-compaction-idle.patch | 22,27,34 | +                blocking: options.blocking,
+test/unit/agent-control.guards.ts | host/omo-bridge/agent-control.ts | 1411,1429 | return blocked(WRITE_DOTDOT_REASON)
+test/unit/attachment-compose.machine.ts | web/attachments.js | 122,126 | return t(key) === key ?
+test/unit/generation-snapshot-load.guards.ts | src/security/terms.ts | 3,6 | from "./secret-rules.ts"
+test/unit/generation-recovery.guards.ts | src/omo/generations.ts | 26,299 | command<T = unknown>(type: string, params
+test/unit/agent-api.guards.ts | src/agent/api.ts | 36,74,83 | if (!object(value) || typeof value.source
+test/unit/agent-tool-web.guards.ts | web/decisions.js | 951,960 | export function toolGrantOutcome
+test/unit/agent-tool-web.guards.ts | web/agents.js | 1638,1737 | export function grantState

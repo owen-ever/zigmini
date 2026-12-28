@@ -80,7 +80,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/engine/install.ts", anchor: 'verifyHashes(stock, manifest, "originalSha256");', lines: 1 },
 	{ file: "src/engine/install.ts", anchor: 'verifyHashes(partial, manifest, "patchedSha256");', lines: 1 },
 	{ file: "src/engine/install.ts", anchor: "for (const patch of manifest.patches)", lines: 1 },
-	{ file: "src/engine/install.ts", anchor: "const target = engineBuildId(version, manifest.revision);", lines: 1 },
+	{ file: "src/engine/install.ts", anchor: "const target = engineBuildId(version, manifest);", lines: 1 },
 ];
 export const MUTATION_OPERATORS: readonly MutationOperator[] = [
 	{ name: "hash-check-deletion", pattern: /verifyHashes\((?:stock|partial), manifest, "(?:originalSha256|patchedSha256)"\);/g, replace: () => "void 0;" },

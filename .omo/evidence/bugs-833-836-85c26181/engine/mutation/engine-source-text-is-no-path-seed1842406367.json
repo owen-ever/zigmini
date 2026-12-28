@@ -1,0 +1,79 @@
+{
+  "seed": 1842406367,
+  "candidates": [
+    "host/omo-check/source/senpi/text-is-no-path.patch#statement-dropped#0#+\t\t\tif (isClosed(error)) throw error;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#wrong-half#0#+\t\tif (await tooLong(join(parent, name.slice(0, middle)), ask)) high = middle;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#half-kept#0#+\t\telse low = middle + 1;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#logical-flip#0#+\treturn (await tooLong(join(parent, start), ask)) && !(await tooLong(equallyLong(parent, start), ask));",
+    "host/omo-check/source/senpi/text-is-no-path.patch#negation-removal#0#+\treturn (await tooLong(join(parent, start), ask)) && !(await tooLong(equallyLong(parent, start), ask));",
+    "host/omo-check/source/senpi/text-is-no-path.patch#always-a-folder#0#+\t\t({ directory }) => directory,",
+    "host/omo-check/source/senpi/text-is-no-path.patch#negation-removal#0#+\t\t\tif (!isAbsent(error)) throw error;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#statement-dropped#0#+\t\t\tif (!isAbsent(error)) throw error;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#boolean-flip#0#+\t\t\treturn false;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#boolean-flip#0#+\t\t\t() => true,",
+    "host/omo-check/source/senpi/text-is-no-path.patch#boolean-flip#0#+\t\t\t() => false,",
+    "host/omo-check/source/senpi/text-is-no-path.patch#half-kept#0#+\t\tif (seen) low = middle + 1;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#equality-flip#0#+\t\t\tif (!(isClosed(error) || isTooLong(error)) || dir === dirname(dir)) throw error;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#logical-flip#0#+\t\t\tif (!(isClosed(error) || isTooLong(error)) || dir === dirname(dir)) throw error;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#logical-flip#1#+\t\t\tif (!(isClosed(error) || isTooLong(error)) || dir === dirname(dir)) throw error;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#negation-removal#0#+\t\t\tif (!(isClosed(error) || isTooLong(error)) || dir === dirname(dir)) throw error;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#equality-flip#0#+\tif (first !== path) return first;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#negation-removal#0#+\tif (!(await isFolder(parent, ask))) return parent;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#part-undecided#0#+\tif (!(await isFolder(parent, ask))) return parent;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#part-undecided#0#+\treturn (await isImpossibleName(await ask(\"canonical\", parent), basename(path), ask)) ? parent : undefined;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#equality-flip#0#+\t\tif (part === undefined) throw error;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#names-dropped#0#+\t\treturn join(await placeOf(part, ask), relative(part, path));",
+    "host/omo-check/source/senpi/text-is-no-path.patch#equality-flip#0#+\t\tif (closed === undefined) throw error;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#names-dropped#0#+\t\treturn join(await ask(\"canonical\", closed), relative(closed, path));",
+    "host/omo-check/source/senpi/text-is-no-path.patch#negation-removal#0#+\t\tif (!isTooLong(error)) throw error;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#statement-dropped#0#+\t\tawait location(file, ask);",
+    "host/omo-check/source/senpi/text-is-no-path.patch#equality-flip#0#+\t\treturn absent === undefined || absent === file ? undefined : { value: undefined, absent };",
+    "host/omo-check/source/senpi/text-is-no-path.patch#equality-flip#1#+\t\treturn absent === undefined || absent === file ? undefined : { value: undefined, absent };",
+    "host/omo-check/source/senpi/text-is-no-path.patch#logical-flip#0#+\t\treturn absent === undefined || absent === file ? undefined : { value: undefined, absent };",
+    "host/omo-check/source/senpi/text-is-no-path.patch#nul-kept#0#+\t\t\tconst path = untilNul(text);",
+    "host/omo-check/source/senpi/text-is-no-path.patch#boolean-flip#0#+\t\texists: (path) => pathExists(untilNul(path), ask).catch(() => false),",
+    "host/omo-check/source/senpi/text-is-no-path.patch#nul-kept#0#+\t\texists: (path) => pathExists(untilNul(path), ask).catch(() => false),",
+    "host/omo-check/source/senpi/text-is-no-path.patch#equality-flip#0#+\t\tif (read !== undefined && \"absent\" in read) {",
+    "host/omo-check/source/senpi/text-is-no-path.patch#logical-flip#0#+\t\tif (read !== undefined && \"absent\" in read) {",
+    "host/omo-check/source/senpi/text-is-no-path.patch#statement-dropped#0#+\t\t\tdir = read.absent;"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#negation-removal#0#+\t\tif (!isTooLong(error)) throw error;",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 221,
+      "operator": "negation-removal",
+      "killedBy": "a long prompt between two apostrophes is allowed, whatever its language and lines, for task and workflow: task",
+      "verdict": "killed",
+      "ms": 1176
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#statement-dropped#0#+\t\tawait location(file, ask);",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 223,
+      "operator": "statement-dropped",
+      "killedBy": "a path that could be there but is too long, or whose breadcrumb is, stays refused below an existing folder: n",
+      "verdict": "killed",
+      "ms": 1574
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#negation-removal#0#+\t\t\tif (!isAbsent(error)) throw error;",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 82,
+      "operator": "negation-removal",
+      "killedBy": "a too long path in the moved folder is refused with its new location: by itself, through links and with ..: one name behind a link to a folder that is gone",
+      "verdict": "killed",
+      "ms": 1326
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#boolean-flip#0#+\t\t\t() => true,",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 110,
+      "operator": "boolean-flip",
+      "killedBy": "a too long path in the moved folder is refused with its new location: by itself, through links and with ..: ~/.t3/worktrees/app/w1",
+      "verdict": "killed",
+      "ms": 1222
+    }
+  ],
+  "survivors": []
+}

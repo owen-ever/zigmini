@@ -1,9 +1,13 @@
+import { homedir } from "node:os";
+import { fileURLToPath } from "node:url";
 import { runtimePaths } from "./runtime/paths.ts";
+import { isWindows } from "./runtime/platform.ts";
 
 export interface GatewayConfig {
 	port: number;
 	host: string;
 	lanPort: number;
+	lanTlsPort: number;
 	lanHost: string;
 	dataDir: string;
 	webDir: string;
@@ -51,18 +55,21 @@ function timeZoneSetting(): string {
 	return env("ZGW_TIMEZONE", Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
 }
 
-export function loadConfig(): GatewayConfig {
+export function loadConfig(platform: string = process.platform): GatewayConfig {
 	const paths = runtimePaths();
 	return {
 		port: paths.ports.web,
 		host: env("ZGW_HOST", "127.0.0.1"),
 		lanPort: Number(env("ZGW_LAN_PORT", "0")),
+		lanTlsPort: paths.ports.appTls,
 		lanHost: env("ZGW_LAN_HOST", "0.0.0.0"),
 		dataDir: paths.data,
-		webDir: env("ZGW_WEB_DIR", new URL("../web", import.meta.url).pathname),
+		// Improvement 700: a URL pathname keeps percent escapes (a non-ASCII or spaced folder) and a leading slash before a Windows drive.
+		webDir: env("ZGW_WEB_DIR", fileURLToPath(new URL("../web", import.meta.url))),
 		omoUrl: env("ZGW_OMO_URL", `ws://127.0.0.1:${paths.ports.bridge}`),
 		omoTokenFile: paths.omoTokenFile,
-		omoCwd: env("ZGW_OMO_CWD", process.env.HOME ?? "/"),
+		// Windows sets no HOME by default, and "/" there is only the root of the current drive; a Mac keeps "/".
+		omoCwd: env("ZGW_OMO_CWD", process.env.HOME ?? (isWindows(platform) ? homedir() : "/")),
 		omoSessionDir: paths.sessions,
 		omoPermissionPreset: env("ZGW_OMO_PERMISSION_PRESET", "read-only"),
 		sttProvider: env("ZGW_STT_PROVIDER", "openai-compatible"),

@@ -350,7 +350,7 @@ test("a received recheck without replacement returns to review and remains requi
 	expect(submitted.status).toBe("submitted");
 	const input = h.mainInputs[0]!;
 	h.store.reconcileMainDecisionHistory("main", "/sessions/main.jsonl", [(input.data as { text: string }).text]);
-	h.service.settled("conv:main");
+	h.service.settled("conv:main", h.store.newestSeq());
 	expect(h.service.get(decision.id)).toMatchObject({
 		status: "needs_review", reason: "recheck_incomplete", required: true, supersededBy: null,
 	});

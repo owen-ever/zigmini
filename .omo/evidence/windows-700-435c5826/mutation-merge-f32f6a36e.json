@@ -1,0 +1,78 @@
+{
+ "what": "mutants of the lines both branches changed, and of the source lines dev brought, in the merged tree",
+ "where": "Mac",
+ "dev": "f32f6a36e",
+ "branch": "790538704",
+ "parts": [
+  {
+   "suite": "decision-recheck-answer",
+   "part": 1,
+   "seed": 1549463229,
+   "killed": 6,
+   "mutants": 6
+  },
+  {
+   "suite": "decision-turn-end",
+   "part": 1,
+   "seed": 756461406,
+   "killed": 19,
+   "mutants": 19
+  },
+  {
+   "suite": "forced-rotation",
+   "part": 1,
+   "seed": 1718667243,
+   "killed": 3,
+   "mutants": 3
+  },
+  {
+   "suite": "rotation-hold",
+   "part": 1,
+   "seed": 853615984,
+   "killed": 1,
+   "mutants": 1
+  },
+  {
+   "suite": "rotation-ownership",
+   "part": 1,
+   "seed": 123225015,
+   "killed": 6,
+   "mutants": 6
+  },
+  {
+   "suite": "update-helper",
+   "part": 1,
+   "seed": 1019828037,
+   "killed": 2,
+   "mutants": 2
+  },
+  {
+   "suite": "usage-command",
+   "part": 1,
+   "seed": 815027863,
+   "killed": 27,
+   "mutants": 27
+  },
+  {
+   "suite": "work-admission-resend",
+   "part": 1,
+   "seed": 766461254,
+   "killed": 6,
+   "mutants": 6
+  },
+  {
+   "suite": "work-watch-admission",
+   "part": 1,
+   "seed": 1213228612,
+   "killed": 25,
+   "mutants": 25
+  }
+ ],
+ "anchors": {
+  "checked": 4612,
+  "missing": 0
+ },
+ "notRun": {
+  "agent-isolation-t16": "stops when a chosen list of mutants leaves one of its sample groups empty; its two lines in src/hub.ts are unchanged since 886a23063 and passed 112/112 in mutation-mac-20261224.json"
+ }
+}

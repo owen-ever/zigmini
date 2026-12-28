@@ -1,0 +1,679 @@
+$ bun run heavy test --clean-env -- bun test test/unit/cli-ports.test.ts test/unit/cli-launchd.test.ts test/unit/windows-services.test.ts test/unit/cli-setup.test.ts test/unit/access-restart.test.ts
+before: 2026-12-26 21:55:21 disk-free-GiB=136.6 fseventsd-MB=15.6
+$ bun host/heavy-slot.ts run test --clean-env -- bun test test/unit/cli-ports.test.ts test/unit/cli-launchd.test.ts test/unit/windows-services.test.ts test/unit/cli-setup.test.ts test/unit/access-restart.test.ts
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+bun test v1.4.2 (744846f84)
+
+test/unit/access-restart.test.ts:
+53 | const config = (home: string) => join(home, "config.env");
+54 | const read = (path: string) => readFileSync(path, "utf8");
+55 | 
+56 | export const GUARDS: readonly Guard<Modules>[] = [
+57 | 	{ name: "the app port to turn on is the configured one when it is a port, else the install default", run: ({ access }) => {
+58 | 		for (const port of [1, CONFIGURED, 65535]) strictEqual(access.appPortToOpen({ app: port }), port);
+                                                                     ^
+TypeError: access.appPortToOpen is not a function. (In 'access.appPortToOpen({ app: port })', 'access.appPortToOpen' is undefined)
+      at run (~/Developer/zigmini-gateway-wt/lane-cli-b4c3e1ea/test/unit/access-restart.guards.ts:58:65)
+(fail) guard (unmutated): the app port to turn on is the configured one when it is a port, else the install default [0.13ms]
+(pass) guard (unmutated): with the app port off a choice writes the app port into config.env, saves the address on that port, answers 202 and restarts once [2.94ms]
+72 | 		deepStrictEqual(await shown.json(), { access: { choice: "lan", url: `https://<test address>:${APP_PORT + 1}` }, invalid: false, appPort: 0, problem: null });
+73 | 	}) },
+74 | 	{ name: "the address uses the port config.env already names, and a domain is saved without a ping while the port is off", run: ({ access, launchd }) => withHome(async (home) => {
+75 | 		writeFileSync(config(home), `ZGW_LAN_PORT=${CONFIGURED}\n`);
+76 | 		// As src/main.ts asks for it: the file may be newer than the environment this gateway started with.
+77 | 		const run = offDeps(home, { defaultAppPort: access.appPortToOpen(launchd.systemContext({ HOME: home, ZIGMINI_HOME: home, ZGW_LAN_PORT: String(APP_PORT) }).paths.ports) });
+                                                          ^
+TypeError: access.appPortToOpen is not a function. (In 'access.appPortToOpen(launchd.systemContext({ HOME: home, ZIGMINI_HOME: home, ZGW_LAN_PORT: String(APP_PORT) }).paths.ports)', 'access.appPortToOpen' is undefined)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-cli-b4c3e1ea/test/unit/access-restart.guards.ts:77:54)
+      at withHome (~/Developer/zigmini-gateway-wt/lane-cli-b4c3e1ea/test/unit/access-restart.guards.ts:28:9)
+(fail) guard (unmutated): the address uses the port config.env already names, and a domain is saved without a ping while the port is off [0.46ms]
+(pass) guard (unmutated): with the app port on a choice is saved with 200 (a domain only after its ping), config.env is not written and nothing restarts [0.62ms]
+(pass) guard (unmutated): a refused request while the port is off writes nothing and restarts nothing [0.78ms]
+(pass) guard (unmutated): a restart that cannot start answers 500 with the reason and keeps the saved choice for the next start [0.39ms]
+(pass) guard (unmutated): the restarter job is a one-shot run of launchd.ts restart-gateway with the service environment and its own log [0.21ms]
+(pass) guard (unmutated): the gateway starts the restarter only when its own plist belongs to this package; an old run is booted out first [0.98ms]
+(pass) guard (unmutated): the restarter job rewrites the gateway plist with the app port first, then boots the gateway out and in, and leaves the bridge alone [0.55ms]
+(pass) guard (unmutated): bug 706: a finished restart takes the restarter's registration away, so the next login restarts nothing; a failed one keeps it [0.19ms]
+(pass) guard (unmutated): Windows: the-restarter-restarts-the-gateway-alone-with-the-settings-read-again [10.84ms]
+(pass) guard (unmutated): Windows: the-jobs-run-once-beside-the-services-and-never-bring-a-supervisor-up [0.36ms]
+(pass) guard (unmutated): Windows: while the firewall is off the web asks nobody, and a choice turns the app port on as on a Mac [2.25ms]
+(pass) guard (unmutated): Windows: the web answers while the approval window is open, says what the answer led to, and asks again only on request [2.63ms]
+(pass) guard (unmutated): Windows: a change of the method opens the port of the new one only after the firewall lets it through [1.77ms]
+(pass) guard (unmutated): Windows: a network that Windows treats as public is named, and the app port still opens [1.16ms]
+
+test/unit/cli-launchd.test.ts:
+(pass) guard (unmutated): the-gateway-plist-is-exactly-the-keepalive-agent-of-this-package [0.08ms]
+(pass) guard (unmutated): config-env-merges-over-the-defaults-and-its-path-replaces-the-default-path [0.08ms]
+(pass) guard (unmutated): a-malformed-config-env-line-is-reported-by-number-without-its-value [0.15ms]
+(pass) guard (unmutated): bun-install-root-comes-from-the-global-package-path-then-bun-install-then-the-binary [0.01ms]
+(pass) guard (unmutated): ports-must-be-whole-numbers-from-1-to-65535 [1.16ms]
+(pass) guard (unmutated): protected-folders-and-only-they-are-refused [0.23ms]
+(pass) guard (unmutated): an-old-format-or-unreadable-plist-is-refused-and-left-untouched [0.50ms]
+(pass) guard (unmutated): start-registers-the-bridge-then-the-gateway-and-waits-for-omo-ready [0.31ms]
+(pass) guard (unmutated): a-second-start-kickstarts-an-unchanged-agent-and-reloads-a-changed-one [0.17ms]
+(pass) guard (unmutated): a-second-start-stops-at-a-failed-kickstart-with-exit-1 [0.10ms]
+(pass) guard (unmutated): bootstrap-is-retried-up-to-ten-times [0.13ms]
+(pass) guard (unmutated): start-gives-up-after-exactly-600-seconds-without-omo-ready-and-reports-progress-every-30-seconds [0.35ms]
+(pass) guard (unmutated): bug-104-start-waits-past-120-seconds-for-a-gateway-that-is-ready-at-300-seconds [0.36ms]
+(pass) guard (unmutated): start-reports-a-bridge-that-has-been-disconnected-for-exactly-10-seconds [0.15ms]
+(pass) guard (unmutated): bug-104-the-readiness-wait-is-600-seconds-and-one-health-request-may-take-15-seconds
+(pass) guard (unmutated): bad-ports-and-a-bad-config-env-stop-start-and-restart-before-launchctl [0.14ms]
+(pass) guard (unmutated): stop-boots-out-both-agents-and-waits-for-their-processes [0.24ms]
+(pass) guard (unmutated): stop-kills-after-exactly-15-seconds-and-reports-a-process-alive-2-seconds-after-sigkill [0.36ms]
+(pass) guard (unmutated): stop-boots-out-a-loaded-agent-whose-plist-was-deleted [0.17ms]
+(pass) guard (unmutated): stop-also-waits-for-the-descendants-found-before-bootout [0.18ms]
+(pass) guard (unmutated): stop-and-uninstall-sigterm-the-detached-rpc-host-tree-that-bootout-leaves-behind [0.20ms]
+(pass) guard (unmutated): stop-sigkills-a-tree-process-that-ignores-sigterm-after-exactly-15-seconds [0.15ms]
+(pass) guard (unmutated): stop-never-signals-a-foreign-process-or-a-reused-pid-and-reports-both [0.08ms]
+(pass) guard (unmutated): 704 stop ends the command keepers, which no bridge tree holds, also when no agent runs [0.16ms]
+(pass) guard (unmutated): own-process-means-a-command-inside-the-package-or-zigmini-home [0.03ms]
+(pass) guard (unmutated): uninstall-removes-all-five-own-plists-and-nothing-else [0.23ms]
+(pass) guard (unmutated): improvement-77-the-slot-registry-decides-which-bridge-agent-start-restart-status-and-stop-use [0.62ms]
+(pass) guard (unmutated): restart-kickstarts-with-kill-only-the-named-agent [0.25ms]
+690 | 		const env = { HOME: "/u", ZIGMINI_HOME: home, ZGW_PORT: "18180", ZGW_STT_PORT: "18183", PATH: "/shell" };
+691 | 		const ports = () => launchd.systemContext(env).paths.ports;
+692 | 		deepStrictEqual([launchd.systemContext(env).env, ports().web], [env, 18180]);
+693 | 		write("ZGW_PORT=18700\nZGW_LAN_PORT=18701\nPATH=/service\nZIGMINI_LAUNCHD_PREFIX=com.zigmini.qa-838\n");
+694 | 		const ctx = launchd.systemContext(env);
+695 | 		deepStrictEqual([ctx.paths.ports.web, ctx.paths.ports.app, ctx.paths.ports.appTls, ctx.paths.ports.stt, ctx.paths.launchdPrefix], [18700, 18701, 18702, 18183, "com.zigmini.qa-838"]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   18180,
++   8701,
++   8702,
+-   18700,
+-   18701,
+-   18702,
+    18183,
++   'com.zigmini'
+-   'com.zigmini.qa-838'
+  ]
+
+ generatedMessage: true,
+     actual: [ 18180, 8701, 8702, 18183, "com.zigmini" ],
+   expected: [ 18700, 18701, 18702, 18183, "com.zigmini.qa-838" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-cli-b4c3e1ea/test/unit/cli-launchd.guards.ts:695:3
+      at withConfig (~/Developer/zigmini-gateway-wt/lane-cli-b4c3e1ea/test/unit/cli-launchd.guards.ts:182:9)
+(fail) guard (unmutated): 838 the context of a command follows config.env, stays at the home whose file it read, and goes on past a broken line [2.58ms]
+718 | 		const restart = (deps: LaunchdModule.LaunchdDeps, ctx: Ctx) => launchd.restartCommand(deps, ctx, undefined, "darwin");
+719 | 		for (const [text, code, name] of [["ZGW_PORT=abc\n", 2, "ZGW_PORT"], ["ZGW_LAN_PORT=70000\n", 2, "ZGW_LAN_PORT"], ["ZGW_PORT=18700\nbroken\n", 1, "config.env 2"]] as const) {
+720 | 			write(text);
+721 | 			for (const command of [start, restart]) {
+722 | 				const refused = await run(command);
+723 | 				deepStrictEqual([refused.code, refused.said.includes(name), refused.touched], [code, true, 0], `${text} ${refused.said}`);
+          ^
+AssertionError: ZGW_PORT=abc
+ 
++ actual - expected
+
+  [
+-   2,
+-   true,
+    0,
++   false,
++   8
+  ]
+
+ generatedMessage: false,
+     actual: [ 0, false, 8 ],
+   expected: [ 2, true, 0 ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-cli-b4c3e1ea/test/unit/cli-launchd.guards.ts:723:5
+      at withConfig (~/Developer/zigmini-gateway-wt/lane-cli-b4c3e1ea/test/unit/cli-launchd.guards.ts:182:9)
+(fail) guard (unmutated): 838 a bad port or a broken line of config.env stops start and restart by name, and neither stop nor status [0.53ms]
+743 | 		write("ZGW_PORT=18700\nZGW_OLD=1\n");
+744 | 		await run("start");
+745 | 		deepStrictEqual(await run(undefined), { calls: [`kickstart -k ${job("bridge")}`, `kickstart -k ${job("gateway")}`], writes: [] });
+746 | 
+747 | 		write("ZGW_PORT=18800\nZGW_NEW=2\n");
+748 | 		deepStrictEqual(await run(undefined), { calls: [...again("bridge", BRIDGE_PLIST), ...again("gateway", GATEWAY_PLIST)], writes: [BRIDGE_PLIST, GATEWAY_PLIST] });
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    calls: [
++     'kickstart -k gui/501/com.zigmini.qa-9.bridge',
++     'kickstart -k gui/501/com.zigmini.qa-9.gateway'
+-     'bootout gui/501/com.zigmini.qa-9.bridge',
+-     'bootstrap gui/501 /u/Library/LaunchAgents/com.zigmini.qa-9.bridge.plist',
+-     'bootout gui/501/com.zigmini.qa-9.gateway',
+-     'bootstrap gui/501 /u/Library/LaunchAgents/com.zigmini.qa-9.gateway.plist'
+    ],
++   writes: []
+-   writes: [
+-     '/u/Library/LaunchAgents/com.zigmini.qa-9.bridge.plist',
+-     '/u/Library/LaunchAgents/com.zigmini.qa-9.gateway.plist'
+-   ]
+  }
+
+ generatedMessage: true,
+     actual: {
+  calls: [ "kickstart -k gui/501/com.zigmini.qa-9.bridge", "kickstart -k gui/501/com.zigmini.qa-9.gateway" ],
+  writes: [],
+},
+   expected: {
+  calls: [ "bootout gui/501/com.zigmini.qa-9.bridge", "bootstrap gui/501 /u/Library/LaunchAgents/com.zigmini.qa-9.bridge.plist",
+    "bootout gui/501/com.zigmini.qa-9.gateway", "bootstrap gui/501 /u/Library/LaunchAgents/com.zigmini.qa-9.gateway.plist"
+  ],
+  writes: [ "/u/Library/LaunchAgents/com.zigmini.qa-9.bridge.plist", "/u/Library/LaunchAgents/com.zigmini.qa-9.gateway.plist" ],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-cli-b4c3e1ea/test/unit/cli-launchd.guards.ts:748:3
+      at withConfig (~/Developer/zigmini-gateway-wt/lane-cli-b4c3e1ea/test/unit/cli-launchd.guards.ts:182:9)
+(fail) guard (unmutated): 840 restart registers a service again when config.env changed, waits on the port it then has, and only kickstarts it otherwise [0.71ms]
+(pass) guard (unmutated): status-shows-each-agent-and-health-and-is-0-only-when-all-are-up [0.21ms]
+(pass) guard (unmutated): the-cli-dispatches-only-the-service-commands-and-rejects-extra-arguments [0.32ms]
+(pass) guard (unmutated): pair-asks-the-web-port-for-a-token-and-fails-with-the-connection-hint-when-no-gateway-listens [1.63ms]
+(pass) guard (unmutated): start-stop-and-restart-end-with-1-and-change-nothing-while-another-install-holds-the-gateway [0.22ms]
+(pass) guard (unmutated): Windows: start-brings-the-supervisor-up-and-leaves-running-services-alone [0.79ms]
+(pass) guard (unmutated): Windows: start-starts-a-stopped-service-and-reports-a-supervisor-that-never-answers [0.40ms]
+(pass) guard (unmutated): Windows: a-slow-first-engine-start-is-no-reason-to-advise-a-new-install-before-a-minute [0.29ms]
+(pass) guard (unmutated): Windows: stop-ends-every-service-also-those-of-a-dead-supervisor-and-keeps-the-sign-in-start [0.26ms]
+(pass) guard (unmutated): Windows: restart-asks-for-the-named-services-and-needs-a-running-supervisor [0.35ms]
+399 | 				const ctx = { ...w.ctx, paths: { ...w.ctx.paths, ports: { ...w.ctx.paths.ports, web: webPort } } };
+400 | 				const code = await m.launchd.restartCommand({ ...w.deps, readText: (path) => path === CONFIG ? now : null }, ctx, target, "win32");
+401 | 				const specs = w.requests.map((request) => request.action === "restart" ? [request.name, request.spec?.env.ZGW_X] : [request.action]);
+402 | 				return { code, specs, requests: w.requests, menu: w.account.files.get(MENU_ENTRY), err: w.err.join("") };
+403 | 			};
+404 | 			deepStrictEqual((await restart("", "ZGW_X=1\n")).specs, [["bridge", "1"], ["gateway", "1"]]);
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    [
+      'bridge',
++     undefined
+-     '1'
+    ],
+    [
+      'gateway',
++     undefined
+-     '1'
+    ]
+  ]
+
+ generatedMessage: true,
+     actual: [
+  [ "bridge", undefined ], [ "gateway", undefined ]
+],
+   expected: [
+  [ "bridge", "1" ], [ "gateway", "1" ]
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-cli-b4c3e1ea/test/unit/windows-services.guards.ts:404:4
+      at ~/Developer/zigmini-gateway-wt/lane-cli-b4c3e1ea/test/fixtures/windows-guards.ts:21:15
+(fail) guard (unmutated): Windows: 840-restart-hands-a-changed-service-its-new-settings-and-leaves-the-other-alone [0.30ms]
+(pass) guard (unmutated): Windows: status-needs-both-services-and-the-health [0.19ms]
+(pass) guard (unmutated): Windows: the-jobs-run-once-beside-the-services-and-never-bring-a-supervisor-up [0.14ms]
+(pass) guard (unmutated): Windows: the-restarter-restarts-the-gateway-alone-with-the-settings-read-again [0.10ms]
+(pass) bug 104: the real health calls of start/status, migrate-run and the update helper wait for a gateway that answers after 5.5 seconds [11009.76ms]
+(pass) the generated plists pass plutil and launchd reads KeepAlive SuccessfulExit false, RunAtLoad and the throttle [47.57ms]
+(pass) the real plist reader refuses an old-format plist from install.sh and leaves its bytes unchanged [11.65ms]
+(pass) the real plist reader reads a missing file as missing [0.55ms]
+(pass) the real plist reader reads a broken plist as unreadable [4.56ms]
+(pass) the system context resolves the package root, bun and the runtime paths from the environment [0.08ms]
+(pass) the health probe reads omo and voice and treats a closed port as no answer [1.50ms]
+(pass) the real command probe reads a live command line and the real signal ignores a process that is gone [3.85ms]
+(pass) the real children probe lists the direct children of a process [27.64ms]
+(pass) the CLI binary rejects an unknown service argument with exit code 2 and the help [115.82ms]
+
+test/unit/cli-setup.test.ts:
+(pass) guard (unmutated): the platform check accepts only arm64 macOS with Bun 1.4 or newer [0.16ms]
+(pass) guard (unmutated): Intel and Linux stop with exit code 2 before anything is written [2.38ms]
+(pass) guard (unmutated): setup arguments parse the documented options and reject the rest with a reason [0.16ms]
+(pass) guard (unmutated): the interactive --engine-only language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose [7.87ms]
+(pass) guard (unmutated): the launchd PATH puts Bun first and drops empty, package, personal OMO, missing and repeated folders [0.08ms]
+(pass) guard (unmutated): config.env merging sets only the given keys and keeps every other line [0.04ms]
+(pass) guard (unmutated): a first setup builds the home, a 0600 token, config.env, voice off, then starts the services [3.41ms]
+298 | 				const { paths } = setup.systemSetupDeps("0.0.0-test", box.deps.env.HOME === undefined ? {} : { HOME: box.deps.env.HOME, ZIGMINI_HOME: box.home });
+299 | 				return { code: await setup.runSetup({ ...BASE, access: "lan" }, { ...box.deps, paths }), saved: readFileSync(config, "utf8"), out: box.out.join("") };
+300 | 			};
+301 | 			const kept = await run("ZGW_PORT=18700\nZGW_LAN_PORT=18701\nZGW_LAN_TLS_PORT=18710\n");
+302 | 			strictEqual(kept.code, 0, box.err.join(""));
+303 | 			ok(kept.saved.startsWith("ZGW_PORT=18700\nZGW_LAN_PORT=18701\nZGW_LAN_TLS_PORT=18710\n"), kept.saved);
+         ^
+AssertionError: ZGW_PORT=18700
+ZGW_LAN_PORT=8701
+ZGW_LAN_TLS_PORT=18710
+ZGW_OMO_PERMISSION_PRESET=full-access
+PATH=$TMPDIR/zgw-cli-setup-hG60Eh/bun/bin:$TMPDIR/zgw-cli-setup-hG60Eh/bin1:$TMPDIR/zgw-cli-setup-hG60Eh/bin2
+ZGW_LAN_HOST=0.0.0.0
+
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-cli-b4c3e1ea/test/unit/cli-setup.guards.ts:303:4
+      at withSandbox (~/Developer/zigmini-gateway-wt/lane-cli-b4c3e1ea/test/unit/cli-setup.guards.ts:138:9)
+      at ~/Developer/zigmini-gateway-wt/lane-cli-b4c3e1ea/test/unit/cli-setup.guards.ts:292:9
+(fail) guard (unmutated): 838 setup keeps the ports of config.env, names them, and stops before the engine at one that is no port [2.89ms]
+(pass) guard (unmutated): an access choice that cannot be resolved stops before config.env and the services [2.03ms]
+(pass) guard (unmutated): a second setup leaves every file as it was and keeps operator keys and an existing PATH [3.10ms]
+(pass) guard (unmutated): setup forces the fixed full-access preset and replaces another value [2.28ms]
+(pass) guard (unmutated): an existing voice setting and token are kept; group-readable secrets are tightened [2.27ms]
+(pass) guard (unmutated): a declined or failed engine install, a bad config.env and a failed start all stop with a non-zero code [8.99ms]
+(pass) guard (unmutated): setup ends with web settings guidance instead of terminal QR art, except after a failed start or engine-only [5.86ms]
+(pass) guard (unmutated): --engine-only runs only the engine step and does not write the home or start services [2.13ms]
+(pass) guard (unmutated): interactive --engine-only asks for the engine license in the terminal; y accepts, anything else declines [3.67ms]
+(pass) guard (unmutated): the browser setup asks nothing in the terminal [5.08ms]
+(pass) guard (unmutated): the removed --notion-token-file option stops setup with exit code 2 and its reason before anything is written or started [6.55ms]
+(pass) guard (unmutated): a home with a leftover notion-token file and old Notion and schedule lines in config.env sets up without reading, changing or printing them [4.91ms]
+(pass) guard (unmutated): with no provider setup points to the gateway /setup page for the agent folder and prints no account count or terminal login [4.58ms]
+(pass) guard (unmutated): a rerun without --agent-dir keeps the dedicated folder from config.env for the label, the provider count and the hint [4.93ms]
+(pass) guard (unmutated): the login hint never throws and uses the pinned launcher path or the ZGW_OMO_BIN of the given environment [0.09ms]
+(pass) guard (unmutated): bug 758: the login command is exactly what the login hint shows between the backticks, in both languages [0.10ms]
+(pass) guard (unmutated): provider counting reads only object entries of auth.json and health reports it for npm installs only [1.03ms]
+(pass) guard (unmutated): an npm install that declines the full-access consent exits 3, creates no home and starts no service [1.99ms]
+(pass) guard (unmutated): bug 441: on a terminal, an Enter or leftover text typed before the license question does not answer it; the line typed after it does [0.29ms]
+(pass) guard (unmutated): bug 441: piped input keeps every line in order, a last line without a newline, and answers null after the end [0.06ms]
+(pass) guard (unmutated): bug 441: a Korean answer split inside one character across two reads is read whole [0.05ms]
+(pass) guard (unmutated): Windows: platform check: Windows x64 passes, Windows ARM has its own sentence, Intel Mac and Linux keep today's [0.12ms]
+(pass) guard (unmutated): Windows: a Windows PC without Git Bash is told what to install before setup changes anything [0.72ms]
+(pass) guard (unmutated): Windows: service PATH on Windows splits on ';' and compares folders without case; the Mac keeps ':' and exact names [0.09ms]
+(pass) guard (unmutated): Windows: a Windows terminal says what the engine install is doing; a Mac's output stays as it was [3.84ms]
+(pass) guard (unmutated): Windows: setup asks for a new --access choice once the services run, does not wait for the answer, and asks nothing while the firewall is off [10.71ms]
+(pass) zigmini setup with a bad option exits 2 through the real CLI entry [35.19ms]
+(pass) the injected x64 platform prints the refusal and exit code 2 [0.97ms]
+(pass) the web page starts without a sign-in notice in its header [0.68ms]
+(pass) setup writes nothing to the user's shared agent folder or auth.json [2.63ms]
+
+test/unit/cli-ports.test.ts:
+113 | 
+114 | // The commands read plists with the real plutil, which only a Mac has.
+115 | for (const [name, ask] of Object.entries(CASES)) test.if(process.platform === "darwin")(`bug 838: ${name} asks the port of config.env, not the one of the terminal`, async () => {
+116 | 	const at = place();
+117 | 	await ask(at);
+118 | 	expect(at.decoy.asked).toEqual([]);
+                              ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "/api/health",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-cli-b4c3e1ea/test/unit/cli-ports.test.ts:118:25)
+(fail) bug 838: start asks the port of config.env, not the one of the terminal [319.93ms]
+113 | 
+114 | // The commands read plists with the real plutil, which only a Mac has.
+115 | for (const [name, ask] of Object.entries(CASES)) test.if(process.platform === "darwin")(`bug 838: ${name} asks the port of config.env, not the one of the terminal`, async () => {
+116 | 	const at = place();
+117 | 	await ask(at);
+118 | 	expect(at.decoy.asked).toEqual([]);
+                              ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "/api/health",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-cli-b4c3e1ea/test/unit/cli-ports.test.ts:118:25)
+(fail) bug 838: restart asks the port of config.env, not the one of the terminal [199.54ms]
+113 | 
+114 | // The commands read plists with the real plutil, which only a Mac has.
+115 | for (const [name, ask] of Object.entries(CASES)) test.if(process.platform === "darwin")(`bug 838: ${name} asks the port of config.env, not the one of the terminal`, async () => {
+116 | 	const at = place();
+117 | 	await ask(at);
+118 | 	expect(at.decoy.asked).toEqual([]);
+                              ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "/api/health",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-cli-b4c3e1ea/test/unit/cli-ports.test.ts:118:25)
+(fail) bug 838: status asks the port of config.env, not the one of the terminal [95.72ms]
+113 | 
+114 | // The commands read plists with the real plutil, which only a Mac has.
+115 | for (const [name, ask] of Object.entries(CASES)) test.if(process.platform === "darwin")(`bug 838: ${name} asks the port of config.env, not the one of the terminal`, async () => {
+116 | 	const at = place();
+117 | 	await ask(at);
+118 | 	expect(at.decoy.asked).toEqual([]);
+                              ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "/api/health",
++   "/api/update/status",
++   "/api/doctor",
++   "/api/housekeeping",
++ ]
+
+- Expected  - 1
++ Received  + 6
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-cli-b4c3e1ea/test/unit/cli-ports.test.ts:118:25)
+(fail) bug 838: doctor asks the port of config.env, not the one of the terminal [135.08ms]
+113 | 
+114 | // The commands read plists with the real plutil, which only a Mac has.
+115 | for (const [name, ask] of Object.entries(CASES)) test.if(process.platform === "darwin")(`bug 838: ${name} asks the port of config.env, not the one of the terminal`, async () => {
+116 | 	const at = place();
+117 | 	await ask(at);
+118 | 	expect(at.decoy.asked).toEqual([]);
+                              ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "/api/enroll/tokens",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-cli-b4c3e1ea/test/unit/cli-ports.test.ts:118:25)
+(fail) bug 838: pair asks the port of config.env, not the one of the terminal [41.18ms]
+113 | 
+114 | // The commands read plists with the real plutil, which only a Mac has.
+115 | for (const [name, ask] of Object.entries(CASES)) test.if(process.platform === "darwin")(`bug 838: ${name} asks the port of config.env, not the one of the terminal`, async () => {
+116 | 	const at = place();
+117 | 	await ask(at);
+118 | 	expect(at.decoy.asked).toEqual([]);
+                              ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "/api/update",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-cli-b4c3e1ea/test/unit/cli-ports.test.ts:118:25)
+(fail) bug 838: update asks the port of config.env, not the one of the terminal [41.68ms]
+113 | 
+114 | // The commands read plists with the real plutil, which only a Mac has.
+115 | for (const [name, ask] of Object.entries(CASES)) test.if(process.platform === "darwin")(`bug 838: ${name} asks the port of config.env, not the one of the terminal`, async () => {
+116 | 	const at = place();
+117 | 	await ask(at);
+118 | 	expect(at.decoy.asked).toEqual([]);
+                              ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "/api/health",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-cli-b4c3e1ea/test/unit/cli-ports.test.ts:118:25)
+(fail) bug 838: rotate-main asks the port of config.env, not the one of the terminal [40.33ms]
+114 | // The commands read plists with the real plutil, which only a Mac has.
+115 | for (const [name, ask] of Object.entries(CASES)) test.if(process.platform === "darwin")(`bug 838: ${name} asks the port of config.env, not the one of the terminal`, async () => {
+116 | 	const at = place();
+117 | 	await ask(at);
+118 | 	expect(at.decoy.asked).toEqual([]);
+119 | 	expect(at.service.asked).not.toEqual([]);
+                                    ^
+error: expect(received).not.toEqual(expected)
+
+Expected: not []
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-cli-b4c3e1ea/test/unit/cli-ports.test.ts:119:31)
+(fail) bug 838: _rotate-main-run asks the port of config.env, not the one of the terminal [39.52ms]
+113 | 
+114 | // The commands read plists with the real plutil, which only a Mac has.
+115 | for (const [name, ask] of Object.entries(CASES)) test.if(process.platform === "darwin")(`bug 838: ${name} asks the port of config.env, not the one of the terminal`, async () => {
+116 | 	const at = place();
+117 | 	await ask(at);
+118 | 	expect(at.decoy.asked).toEqual([]);
+                              ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "/api/settings/security-check/baseline/revision",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-cli-b4c3e1ea/test/unit/cli-ports.test.ts:118:25)
+(fail) bug 838: scan asks the port of config.env, not the one of the terminal [94.56ms]
+113 | 
+114 | // The commands read plists with the real plutil, which only a Mac has.
+115 | for (const [name, ask] of Object.entries(CASES)) test.if(process.platform === "darwin")(`bug 838: ${name} asks the port of config.env, not the one of the terminal`, async () => {
+116 | 	const at = place();
+117 | 	await ask(at);
+118 | 	expect(at.decoy.asked).toEqual([]);
+                              ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "/api/settings/security-check/baseline",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-cli-b4c3e1ea/test/unit/cli-ports.test.ts:118:25)
+(fail) bug 838: security asks the port of config.env, not the one of the terminal [59.36ms]
+ 98 | 		const out: string[] = [];
+ 99 | 		const code = await runSetup({ nonInteractive: true, acceptLicense: true, engineOnly: false }, { ...systemSetupDeps("0.0.0-test", at.env),
+100 | 			platform: { platform: "darwin", arch: "arm64", bunVersion: Bun.version }, installEngine: async () => "engine", prompt: async () => null, out: (text) => { out.push(text); }, err: (text) => { out.push(text); },
+101 | 			start: () => launchd.startCommand({ ...fakeSystem().deps, health: launchd.systemDeps().health }, launchd.systemContext(at.env), "darwin") });
+102 | 		expect(code, out.join("")).toBe(0);
+103 | 		expect(out.join("")).toContain(`127.0.0.1:${at.service.port}`);
+                             ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "127.0.0.1:52532"
+Received: "Install home: $TMPDIR/zgw-cli-ports-v4lpMi/home\nInstall rules file: $TMPDIR/zgw-cli-ports-v4lpMi/home/rules.md (empty)\nEngine: engine installed and smoke-tested.\nAgent directory: $TMPDIR/zgw-cli-ports-v4lpMi/user/.omo/agent (shared)\n\n========================================\nSign in to a model account in the gateway web page: http://127.0.0.1:52533/setup\n========================================\n\nVoice: off (change in web or app settings)\nSetup complete.\n  Web: http://127.0.0.1:52533\n  Status: zigmini status\n  Stop: zigmini stop\nTo use the phone app, first configure external access: `zigmini setup --access <tailscale|lan|domain>`.\nOpen http://127.0.0.1:52533 and choose '설정' (Settings). Press '생성' (Create) under '앱 내려받기' (Download the app) and scan the QR to get the app. Then press '생성' (Create) under '기기 등록' (Device enrollment) and scan that QR in the app.\n"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-cli-b4c3e1ea/test/unit/cli-ports.test.ts:103:24)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/lane-cli-b4c3e1ea/test/unit/cli-ports.test.ts:117:8)
+(fail) bug 838: setup asks the port of config.env, not the one of the terminal [7.00ms]
+113 | 
+114 | // The commands read plists with the real plutil, which only a Mac has.
+115 | for (const [name, ask] of Object.entries(CASES)) test.if(process.platform === "darwin")(`bug 838: ${name} asks the port of config.env, not the one of the terminal`, async () => {
+116 | 	const at = place();
+117 | 	await ask(at);
+118 | 	expect(at.decoy.asked).toEqual([]);
+                              ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "/api/health",
++   "/api/update/status",
++ ]
+
+- Expected  - 1
++ Received  + 4
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-cli-b4c3e1ea/test/unit/cli-ports.test.ts:118:25)
+(fail) bug 838: _update-helper asks the port of config.env, not the one of the terminal [2.57ms]
+113 | 
+114 | // The commands read plists with the real plutil, which only a Mac has.
+115 | for (const [name, ask] of Object.entries(CASES)) test.if(process.platform === "darwin")(`bug 838: ${name} asks the port of config.env, not the one of the terminal`, async () => {
+116 | 	const at = place();
+117 | 	await ask(at);
+118 | 	expect(at.decoy.asked).toEqual([]);
+                              ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "/api/health",
++   "/api/update/status",
++ ]
+
+- Expected  - 1
++ Received  + 4
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-cli-b4c3e1ea/test/unit/cli-ports.test.ts:118:25)
+(fail) bug 838: _update-handoff asks the port of config.env, not the one of the terminal [3.24ms]
+118 | 	expect(at.decoy.asked).toEqual([]);
+119 | 	expect(at.service.asked).not.toEqual([]);
+120 | }, 30_000);
+121 | 
+122 | test("bug 838: every command of the list that asks the web port has a case above", () => {
+123 | 	expect(Object.keys(CASES).sort()).toEqual([...main.COMMANDS].filter(([, { webPort }]) => webPort).map(([name]) => name).sort());
+                                                     ^
+TypeError: Spread syntax requires ...iterable not be null or undefined
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-cli-b4c3e1ea/test/unit/cli-ports.test.ts:123:48)
+(fail) bug 838: every command of the list that asks the web port has a case above [0.10ms]
+
+test/unit/windows-services.test.ts:
+(pass) windows services: the-command-files-name-bun-and-the-package-from-their-own-folder-and-survive-their-removal [0.22ms]
+(pass) windows services: the-command-is-written-anew-and-its-folder-leads-the-path-through-values-not-script-text [0.13ms]
+(pass) windows services: the-sign-in-program-is-built-once-and-again-only-for-another-settings-shape [0.14ms]
+(pass) windows services: the-removal-tries-every-step-and-reports-the-ones-that-failed [0.10ms]
+(pass) windows services: start-brings-the-supervisor-up-and-leaves-running-services-alone [0.22ms]
+(pass) windows services: start-restarts-only-what-the-settings-changed-and-the-app-port-is-not-the-bridges-concern [0.34ms]
+(pass) windows services: start-starts-a-stopped-service-and-reports-a-supervisor-that-never-answers [0.18ms]
+(pass) windows services: a-slow-first-engine-start-is-no-reason-to-advise-a-new-install-before-a-minute [0.13ms]
+(pass) windows services: a-refused-account-setting-is-said-and-the-services-still-start [0.16ms]
+(pass) windows services: stop-ends-every-service-also-those-of-a-dead-supervisor-and-keeps-the-sign-in-start [0.06ms]
+(pass) windows services: stop-ends-the-command-keepers-also-without-a-supervisor-and-names-one-that-stays [0.15ms]
+(pass) windows services: uninstall-takes-the-account-back-but-not-while-a-service-still-runs [0.21ms]
+(pass) windows services: uninstall-asks-an-administrator-only-for-a-firewall-rule-that-is-there-and-a-refusal-is-no-failure [0.17ms]
+(pass) windows services: restart-asks-for-the-named-services-and-needs-a-running-supervisor [0.13ms]
+399 | 				const ctx = { ...w.ctx, paths: { ...w.ctx.paths, ports: { ...w.ctx.paths.ports, web: webPort } } };
+400 | 				const code = await m.launchd.restartCommand({ ...w.deps, readText: (path) => path === CONFIG ? now : null }, ctx, target, "win32");
+401 | 				const specs = w.requests.map((request) => request.action === "restart" ? [request.name, request.spec?.env.ZGW_X] : [request.action]);
+402 | 				return { code, specs, requests: w.requests, menu: w.account.files.get(MENU_ENTRY), err: w.err.join("") };
+403 | 			};
+404 | 			deepStrictEqual((await restart("", "ZGW_X=1\n")).specs, [["bridge", "1"], ["gateway", "1"]]);
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    [
+      'bridge',
++     undefined
+-     '1'
+    ],
+    [
+      'gateway',
++     undefined
+-     '1'
+    ]
+  ]
+
+ generatedMessage: true,
+     actual: [
+  [ "bridge", undefined ], [ "gateway", undefined ]
+],
+   expected: [
+  [ "bridge", "1" ], [ "gateway", "1" ]
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-cli-b4c3e1ea/test/unit/windows-services.guards.ts:404:4
+(fail) windows services: 840-restart-hands-a-changed-service-its-new-settings-and-leaves-the-other-alone [0.23ms]
+423 | 			// It reads the file again at every sign-in, so a copy would bring a line back that was taken out since.
+424 | 			const w = world(m, { config: "ZGW_PORT=18700\nZGW_LAN_PORT=18701\nZIGMINI_HOME=C:\\other\n" });
+425 | 			const ctx = { ...w.ctx, paths: { ...w.ctx.paths, ports: { ...w.ctx.paths.ports, web: 18700, app: 18701, stt: 18783 } } };
+426 | 			strictEqual(await m.commands.loginStep(w.deps, ctx), 0);
+427 | 			const { env } = JSON.parse(w.account.files.get(`${FOLDER}\\zigmini-login.json`)!) as Account.LoginSettings;
+428 | 			deepStrictEqual([env.ZGW_PORT, env.ZGW_LAN_PORT, env.ZGW_STT_PORT, env.ZIGMINI_HOME], [undefined, undefined, "18783", HOME]);
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   '18700',
++   '18701',
+-   undefined,
+-   undefined,
+    '18783',
+    'C:\\Users\\u\\.zigmini'
+  ]
+
+ generatedMessage: true,
+     actual: [ "18700", "18701", "18783", "C:\\Users\\u\\.zigmini" ],
+   expected: [ undefined, undefined, "18783",
+  "C:\\Users\\u\\.zigmini"
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-cli-b4c3e1ea/test/unit/windows-services.guards.ts:428:4
+(fail) windows services: 838-the-sign-in-start-keeps-the-shells-settings-and-none-of-config-env [0.15ms]
+(pass) windows services: status-needs-both-services-and-the-health [0.06ms]
+(pass) windows services: status-tells-services-that-run-without-their-supervisor-from-stopped-ones [0.13ms]
+(pass) windows services: the-jobs-run-once-beside-the-services-and-never-bring-a-supervisor-up [0.12ms]
+(pass) windows services: bug-835-the-supervisor-or-the-saved-services-tell-whether-the-update-helper-runs [0.42ms]
+(pass) windows services: the-restarter-restarts-the-gateway-alone-with-the-settings-read-again [0.08ms]
+(pass) windows services: a-slot-bridge-replaces-a-stopped-one-of-its-name-and-goes-away-without-the-other [0.19ms]
+(pass) windows services: the-update-helper-starts-a-dead-supervisor-and-hands-its-services-to-the-new-version [0.25ms]
+(pass) windows services: a-refusal-of-the-supervisor-is-an-error-and-a-dead-address-is-no-supervisor [0.25ms]
+(pass) windows services: a-service-gets-the-systems-variables-but-no-session-settings [0.07ms]
+(pass) windows services: the-install-root-of-bun-is-read-from-a-windows-path-only-on-windows [0.03ms]
+(pass) windows services: the sign-in program runs the saved command with its settings and writes to its log [7.96ms]
+
+23 tests failed:
+(fail) guard (unmutated): the app port to turn on is the configured one when it is a port, else the install default [0.13ms]
+(fail) guard (unmutated): the address uses the port config.env already names, and a domain is saved without a ping while the port is off [0.46ms]
+(fail) guard (unmutated): 838 the context of a command follows config.env, stays at the home whose file it read, and goes on past a broken line [2.58ms]
+(fail) guard (unmutated): 838 a bad port or a broken line of config.env stops start and restart by name, and neither stop nor status [0.53ms]
+(fail) guard (unmutated): 840 restart registers a service again when config.env changed, waits on the port it then has, and only kickstarts it otherwise [0.71ms]
+(fail) guard (unmutated): Windows: 840-restart-hands-a-changed-service-its-new-settings-and-leaves-the-other-alone [0.30ms]
+(fail) guard (unmutated): 838 setup keeps the ports of config.env, names them, and stops before the engine at one that is no port [2.89ms]
+(fail) bug 838: start asks the port of config.env, not the one of the terminal [319.93ms]
+(fail) bug 838: restart asks the port of config.env, not the one of the terminal [199.54ms]
+(fail) bug 838: status asks the port of config.env, not the one of the terminal [95.72ms]
+(fail) bug 838: doctor asks the port of config.env, not the one of the terminal [135.08ms]
+(fail) bug 838: pair asks the port of config.env, not the one of the terminal [41.18ms]
+(fail) bug 838: update asks the port of config.env, not the one of the terminal [41.68ms]
+(fail) bug 838: rotate-main asks the port of config.env, not the one of the terminal [40.33ms]
+(fail) bug 838: _rotate-main-run asks the port of config.env, not the one of the terminal [39.52ms]
+(fail) bug 838: scan asks the port of config.env, not the one of the terminal [94.56ms]
+(fail) bug 838: security asks the port of config.env, not the one of the terminal [59.36ms]
+(fail) bug 838: setup asks the port of config.env, not the one of the terminal [7.00ms]
+(fail) bug 838: _update-helper asks the port of config.env, not the one of the terminal [2.57ms]
+(fail) bug 838: _update-handoff asks the port of config.env, not the one of the terminal [3.24ms]
+(fail) bug 838: every command of the list that asks the web port has a case above [0.10ms]
+(fail) windows services: 840-restart-hands-a-changed-service-its-new-settings-and-leaves-the-other-alone [0.23ms]
+(fail) windows services: 838-the-sign-in-start-keeps-the-shells-settings-and-none-of-config-env [0.15ms]
+
+ 125 pass
+ 23 fail
+ 67 expect() calls
+Ran 148 tests across 5 files. [12.53s]
+error: script "heavy" exited with code 1
+exit: 1
+after: 2026-12-26 21:55:39 disk-free-GiB=136.4 fseventsd-MB=15.6

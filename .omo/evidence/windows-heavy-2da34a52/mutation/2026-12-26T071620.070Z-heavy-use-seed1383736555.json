@@ -1,0 +1,56 @@
+{
+  "seed": 1383736555,
+  "candidates": 123,
+  "excluded": {
+    "src/heavy-use.ts#relational-flip#0#return held >= HOLD_LIMIT_MS || held % (HOLD_MS + DRAIN_MS) >= HOLD_MS;": "`>=` and `>` differ only at held === HOLD_LIMIT_MS (60 min), where the second half already answers true: 60 min % 25 min is 10 min, which is HOLD_MS. The guard of the decided values fails when one of the three changes.",
+    "src/runtime/tree-use.ts#statement-deletion#0#if (status !== 0) throw new Error(`host_statistics64_failed:${status}`);": "availableBytes takes no argument: the host port, the flavor, the buffer and its length are fixed in openDarwin and valid on every macOS, so the kernel answers 0 for each call a test or a user can make, and the line has nothing to act on."
+  },
+  "ms": 614,
+  "results": [
+    {
+      "id": "src/runtime/tree-use.ts#statement-deletion#0#this.closeWindow(now, this.reader.startedCpuMs?.() ?? last.cpuMs, Math.max(CPU_WINDOW_MS, now - this.window.at));",
+      "file": "src/runtime/tree-use.ts",
+      "line": 224,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.closeWindow(now, this.reader.startedCpuMs?.() ?? last.cpuMs, Math.max(CPU_WINDOW_MS, now - this.window.at));",
+      "after": "",
+      "killedBy": "a peak between two readings counts, and a run shorter than one reading is known from its end: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/runtime/tree-use.ts#statement-deletion#0#if (isWindows(platform)) return windows ??= windowsReader(windowsKernel());",
+      "file": "src/runtime/tree-use.ts",
+      "line": 138,
+      "operator": "statement-deletion",
+      "before": "\tif (isWindows(platform)) return windows ??= windowsReader(windowsKernel());",
+      "after": "",
+      "killedBy": "a system without a kernel reader has none: expect(received).toThrow(expected)",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/runtime/tree-use.ts#statement-deletion#0#this.closeWindow(now, this.reader.startedCpuMs?.() ?? cpuMs, now - this.window.at);",
+      "file": "src/runtime/tree-use.ts",
+      "line": 215,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.closeWindow(now, this.reader.startedCpuMs?.() ?? cpuMs, now - this.window.at);",
+      "after": "",
+      "killedBy": "CPU is the busiest second, not the average and not a moment: expect(received).toBe(expected)",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/runtime/tree-use.ts#number-shift#0#this.window = { at: startedAt, cpuMs: reader.startedCpuMs?.() ?? 0 };",
+      "file": "src/runtime/tree-use.ts",
+      "line": 191,
+      "operator": "number-shift",
+      "before": "\t\tthis.window = { at: startedAt, cpuMs: reader.startedCpuMs?.() ?? 0 };",
+      "after": "\t\tthis.window = { at: startedAt, cpuMs: reader.startedCpuMs?.() ?? 1 };",
+      "killedBy": "CPU is the busiest second, not the average and not a moment: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 54
+    }
+  ],
+  "survivors": []
+}

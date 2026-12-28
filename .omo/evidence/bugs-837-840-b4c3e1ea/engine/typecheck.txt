@@ -1,0 +1,5 @@
+free KiB 142212044, fseventsd KiB 13312
+$ bun host/heavy-slot.ts run test --clean-env -- bun run typecheck
+$ tsc --noEmit
+EXIT 0
+free KiB 142414828, fseventsd KiB 13936

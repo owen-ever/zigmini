@@ -1,5 +1,6 @@
 import { deepStrictEqual, strictEqual } from "node:assert/strict";
 import { join } from "node:path";
+import type * as I18nModule from "../../web/i18n.js";
 import { registerStrings, subjectName, type UiLanguage } from "../../web/i18n.js";
 import mainStrings from "../../web/i18n/main.js";
 import tourStrings from "../../web/i18n/tour.js";
@@ -14,7 +15,8 @@ import { dblclick, type FakeEl, FakeEvent, press, tourPage, typeText } from "../
 // shade and bubble geometry, the step label and the Korean subject particle.
 // They take the module as a parameter so the mutation run can execute them against a mutated copy.
 
-export type Modules = typeof WebModule;
+/** The tour, with the i18n module it draws from. */
+export type Modules = typeof WebModule & { readonly i18n: typeof I18nModule };
 
 // The page registers web/i18n/main.js (app.js does); the 헤비슬롯 step takes its sentence from that dictionary.
 registerStrings(mainStrings);
@@ -35,7 +37,7 @@ class FakeStorage {
 }
 
 /** The installed controller on the fixture page, with the readers the keyboard guards need. */
-export function runTour(m: Modules, options: { phone?: boolean; locked?: boolean; disabledInput?: boolean } = {}) {
+export function runTour(m: typeof WebModule, options: { phone?: boolean; locked?: boolean; disabledInput?: boolean } = {}) {
 	const page = tourPage(options);
 	if (options.disabledInput) page.input.disabled = true;
 	const tour = m.installTour(page.doc as unknown as Document, page.win as unknown as Window & typeof globalThis, page.storage);
@@ -113,6 +115,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(having("drawer"), [["sidebar", true], ["profile", true]]);
 		deepStrictEqual(having("or"), [["sendModes", "#composer"], ["workStatus", "#toggle-status"]]);
 		deepStrictEqual(having("needs"), AGENT_STEPS.map((id) => [id, "#toggle-agents:not([data-tour-text])"]));
+		deepStrictEqual(having("macOnly"), [["aside", true]]);
 		deepStrictEqual(having("opens"), [["agentCreate", "agents"], ["accounts", "settings"], ["heavySlots", "settings"], ["scheduledRuns", "settings"], ["manual", "settings"]]);
 		deepStrictEqual(having("within"), [["agentCreate", "#agents-body"]]);
 		deepStrictEqual(having("hit"), [["sidebar", "#conv-list li, #agent-list li[data-conv]"]]);
@@ -539,6 +542,21 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "the step label counts from one", run: (m) => {
 		deepStrictEqual([m.stepLabel(0, 12), m.stepLabel(11, 12), m.stepLabel(1, 3)], ["1/12", "12/12", "2/3"]);
 	} },
+	{ name: "improvement 700: on a Windows PC the tour leaves out the Aside step and counts without it", run: (m) => {
+		m.i18n.setWindows(true);
+		try {
+			const run = runTour(m);
+			const seen: string[] = [];
+			while (run.tour.active() && seen.length <= ALL_STEPS.length) {
+				seen.push(`${run.at()} ${run.count()}`);
+				run.goOn();
+			}
+			const shipped = ALL_STEPS.filter((id) => id !== "aside");
+			deepStrictEqual(seen, shipped.map((id, i) => `${id} ${i + 1}/${shipped.length}`));
+		} finally {
+			m.i18n.setWindows(false);
+		}
+	} },
 	{ name: "improvement 592: while agents are locked the tour leaves out its steps about agents and counts without them, on an open gateway it holds them, and a lock the page hears of late changes the count on the step shown", run: (m) => {
 		const walk = (locked: boolean) => {
 			const run = runTour(m, { locked });
@@ -788,5 +806,5 @@ export const load = async (_src: string, root: string): Promise<Modules> => {
 	const i18n = await import(join(root, "i18n.js"));
 	i18n.registerStrings(mainStrings);
 	i18n.setLanguage("ko");
-	return await import(join(root, "tour.js")) as Modules;
+	return { ...await import(join(root, "tour.js")), i18n } as Modules;
 };

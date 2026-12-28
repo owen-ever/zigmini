@@ -8,8 +8,9 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir, userInfo } from "node:os";
 import { basename, join, relative } from "node:path";
-import { ARTIFACT_LICENSES, checkArtifact, ENGINE_NAME, MODIFIED_NOTICE, sha256, unpackArtifact } from "../src/engine/artifact.ts";
+import { ARTIFACT_LICENSES, checkArtifact, MODIFIED_NOTICE, sha256, unpackArtifact } from "../src/engine/artifact.ts";
 import { type ArtifactSource, download } from "../src/engine/artifact-install.ts";
+import { ENGINE_NAME } from "../src/engine/build-id.ts";
 import { type EnginePin, enginePin } from "./package-shape.ts";
 import { defaultExec, EVIDENCE_DIR, type Exec, PACK_DIR } from "./release-publish.ts";
 

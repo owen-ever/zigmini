@@ -1,0 +1,411 @@
+[exit 1]
+bun test v1.4.2 (744846f84)
+
+test/unit/work-admission-resend.test.ts:
+173 | 
+174 | export const GUARDS: readonly Guard<Modules>[] = [
+175 | 	...PASSING.map((refusal) => guard(`${named(refusal)}: the session opens again, so both commands go once and in order without anything else happening`, refusal, async (t) => {
+176 | 		t.refuse(null);
+177 | 		await t.until(1_800);
+178 | 		deepStrictEqual({ tries: t.tries(), deliveries: t.deliveries(), prompts: t.prompts }, { tries: [0, 30], deliveries: ["accepted", "accepted"], prompts: t.ids });
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    deliveries: [
++     'pending',
++     'pending'
+-     'accepted',
+-     'accepted'
+    ],
++   prompts: [],
+-   prompts: [
+-     '83216c6a-df7f-49f1-a0c5-fceb1192b5ab',
+-     '64cbca3a-9728-42e2-b86a-b4f3c9d6569b'
+-   ],
+    tries: [
+      0,
+-     30
+    ]
+  }
+
+ generatedMessage: true,
+     actual: {
+  tries: [ 0 ],
+  deliveries: [ "pending", "pending" ],
+  prompts: [],
+},
+   expected: {
+  tries: [ 0, 30 ],
+  deliveries: [ "accepted", "accepted" ],
+  prompts: [ "83216c6a-df7f-49f1-a0c5-fceb1192b5ab", "64cbca3a-9728-42e2-b86a-b4f3c9d6569b" ],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/bugs-791-794-800-9452e8b1/test/unit/work-admission-resend.guards.ts:178:3
+      at ~/Developer/zigmini-gateway-wt/bugs-791-794-800-9452e8b1/test/unit/work-admission-resend.guards.ts:166:9
+(fail) bug 791, a refused open is tried again: host_memory_pressure: the session opens again, so both commands go once and in order without anything else happening [36.96ms]
+173 | 
+174 | export const GUARDS: readonly Guard<Modules>[] = [
+175 | 	...PASSING.map((refusal) => guard(`${named(refusal)}: the session opens again, so both commands go once and in order without anything else happening`, refusal, async (t) => {
+176 | 		t.refuse(null);
+177 | 		await t.until(1_800);
+178 | 		deepStrictEqual({ tries: t.tries(), deliveries: t.deliveries(), prompts: t.prompts }, { tries: [0, 30], deliveries: ["accepted", "accepted"], prompts: t.ids });
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    deliveries: [
++     'pending',
++     'pending'
+-     'accepted',
+-     'accepted'
+    ],
++   prompts: [],
+-   prompts: [
+-     '4e6ca8e8-a358-46ed-bd09-086b02f1ff0a',
+-     'f8a30b85-1227-40ba-88f4-9ee91a72d23b'
+-   ],
+    tries: [
+      0,
+-     30
+    ]
+  }
+
+ generatedMessage: true,
+     actual: {
+  tries: [ 0 ],
+  deliveries: [ "pending", "pending" ],
+  prompts: [],
+},
+   expected: {
+  tries: [ 0, 30 ],
+  deliveries: [ "accepted", "accepted" ],
+  prompts: [ "4e6ca8e8-a358-46ed-bd09-086b02f1ff0a", "f8a30b85-1227-40ba-88f4-9ee91a72d23b" ],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/bugs-791-794-800-9452e8b1/test/unit/work-admission-resend.guards.ts:178:3
+      at ~/Developer/zigmini-gateway-wt/bugs-791-794-800-9452e8b1/test/unit/work-admission-resend.guards.ts:166:9
+(fail) bug 791, a refused open is tried again: session_closing: the session opens again, so both commands go once and in order without anything else happening [27.75ms]
+173 | 
+174 | export const GUARDS: readonly Guard<Modules>[] = [
+175 | 	...PASSING.map((refusal) => guard(`${named(refusal)}: the session opens again, so both commands go once and in order without anything else happening`, refusal, async (t) => {
+176 | 		t.refuse(null);
+177 | 		await t.until(1_800);
+178 | 		deepStrictEqual({ tries: t.tries(), deliveries: t.deliveries(), prompts: t.prompts }, { tries: [0, 30], deliveries: ["accepted", "accepted"], prompts: t.ids });
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    deliveries: [
++     'pending',
++     'pending'
+-     'accepted',
+-     'accepted'
+    ],
++   prompts: [],
+-   prompts: [
+-     'b042b687-47c8-4f1e-9b36-e1f22f40953f',
+-     '67456e30-8979-425e-984c-c75ee1e1c25a'
+-   ],
+    tries: [
+      0,
+-     30
+    ]
+  }
+
+ generatedMessage: true,
+     actual: {
+  tries: [ 0 ],
+  deliveries: [ "pending", "pending" ],
+  prompts: [],
+},
+   expected: {
+  tries: [ 0, 30 ],
+  deliveries: [ "accepted", "accepted" ],
+  prompts: [ "b042b687-47c8-4f1e-9b36-e1f22f40953f", "67456e30-8979-425e-984c-c75ee1e1c25a" ],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/bugs-791-794-800-9452e8b1/test/unit/work-admission-resend.guards.ts:178:3
+      at ~/Developer/zigmini-gateway-wt/bugs-791-794-800-9452e8b1/test/unit/work-admission-resend.guards.ts:166:9
+(fail) bug 791, a refused open is tried again: busy with retry_after_ms: the session opens again, so both commands go once and in order without anything else happening [12.55ms]
+177 | 		await t.until(1_800);
+178 | 		deepStrictEqual({ tries: t.tries(), deliveries: t.deliveries(), prompts: t.prompts }, { tries: [0, 30], deliveries: ["accepted", "accepted"], prompts: t.ids });
+179 | 	})),
+180 | 	guard("the delay doubles from 30 seconds to 10 minutes while the engine goes on refusing", MEMORY, async (t) => {
+181 | 		await t.until(2_200);
+182 | 		deepStrictEqual(t.tries(), [0, 30, 90, 210, 450, 930, 1_530, 2_130]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    0,
+-   30,
+-   90,
+-   210,
+-   450,
+-   930,
+-   1530,
+-   2130
+  ]
+
+ generatedMessage: true,
+     actual: [ 0 ],
+   expected: [ 0, 30, 90, 210, 450, 930, 1530, 2130 ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/bugs-791-794-800-9452e8b1/test/unit/work-admission-resend.guards.ts:182:3
+      at ~/Developer/zigmini-gateway-wt/bugs-791-794-800-9452e8b1/test/unit/work-admission-resend.guards.ts:166:9
+(fail) bug 791, a refused open is tried again: the delay doubles from 30 seconds to 10 minutes while the engine goes on refusing [12.15ms]
+183 | 	}),
+184 | 	guard("a new command that is refused while a try waits does not start the delay again", MEMORY, async (t) => {
+185 | 		await t.until(100);
+186 | 		await t.send();
+187 | 		await t.until(1_000);
+188 | 		deepStrictEqual(t.tries(), [0, 30, 90, 100, 210, 450, 930]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    0,
+-   30,
+-   90,
+    100,
+-   210,
+-   450,
+-   930
+  ]
+
+ generatedMessage: true,
+     actual: [ 0, 100 ],
+   expected: [ 0, 30, 90, 100, 210, 450, 930 ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/bugs-791-794-800-9452e8b1/test/unit/work-admission-resend.guards.ts:188:3
+      at ~/Developer/zigmini-gateway-wt/bugs-791-794-800-9452e8b1/test/unit/work-admission-resend.guards.ts:166:9
+(fail) bug 791, a refused open is tried again: a new command that is refused while a try waits does not start the delay again [12.48ms]
+187 | 		await t.until(1_000);
+188 | 		deepStrictEqual(t.tries(), [0, 30, 90, 100, 210, 450, 930]);
+189 | 	}),
+190 | 	guard("a time the engine asked for is kept: no try comes earlier, not the first one and not a later one", { code: "busy", data: { retry_after_ms: 1_200_000 } }, async (t) => {
+191 | 		await t.until(3_000);
+192 | 		deepStrictEqual(t.tries(), [0, 1_200, 2_400]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    0,
+-   1200,
+-   2400
+  ]
+
+ generatedMessage: true,
+     actual: [ 0 ],
+   expected: [ 0, 1200, 2400 ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/bugs-791-794-800-9452e8b1/test/unit/work-admission-resend.guards.ts:192:3
+      at ~/Developer/zigmini-gateway-wt/bugs-791-794-800-9452e8b1/test/unit/work-admission-resend.guards.ts:166:9
+(fail) bug 791, a refused open is tried again: a time the engine asked for is kept: no try comes earlier, not the first one and not a later one [12.09ms]
+191 | 		await t.until(3_000);
+192 | 		deepStrictEqual(t.tries(), [0, 1_200, 2_400]);
+193 | 	}),
+194 | 	guard("a time the engine asked for that is longer than 30 seconds is the first delay, and it doubles", { code: "busy", data: { retry_after_ms: 120_000 } }, async (t) => {
+195 | 		await t.until(1_000);
+196 | 		deepStrictEqual(t.tries(), [0, 120, 360, 840]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    0,
+-   120,
+-   360,
+-   840
+  ]
+
+ generatedMessage: true,
+     actual: [ 0 ],
+   expected: [ 0, 120, 360, 840 ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/bugs-791-794-800-9452e8b1/test/unit/work-admission-resend.guards.ts:196:3
+      at ~/Developer/zigmini-gateway-wt/bugs-791-794-800-9452e8b1/test/unit/work-admission-resend.guards.ts:166:9
+(fail) bug 791, a refused open is tried again: a time the engine asked for that is longer than 30 seconds is the first delay, and it doubles [12.70ms]
+4633 | 					return new WorkStoreError("required_decisions_pending", required);
+4634 | 				}
+4635 | 			}
+4636 | 			if (accepted && report.kind === "completed" && current) {
+4637 | 				const unresolved = this.unsettledWorkCommands(workId);
+4638 | 				if (unresolved.length > 0) return new WorkStoreError("unresolved_work_commands", unresolved.map((c) => c.id));
+                                             ^
+error: unresolved_work_commands
+  ids: [ "d3bb8f79-d142-42e2-b511-0170c154a324" ],
+ code: "unresolved_work_commands"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/bugs-791-794-800-9452e8b1/src/store.ts:4638:39)
+      at transaction (bun:sqlite:400:27)
+      at recordWorkUpdate (~/Developer/zigmini-gateway-wt/bugs-791-794-800-9452e8b1/src/store.ts:4647:6)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/bugs-791-794-800-9452e8b1/test/unit/work-admission-resend.guards.ts:200:11)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/bugs-791-794-800-9452e8b1/test/unit/work-admission-resend.guards.ts:166:9)
+(fail) bug 791, a refused open is tried again: an ended work is not tried again; reopened by a new command that is refused too, it is [13.16ms]
+207 | 	guard("commands that went out by another try are not sent again", MEMORY, async (t) => {
+208 | 		await t.until(35);
+209 | 		t.refuse(null);
+210 | 		await t.dispatch();
+211 | 		await t.until(1_800);
+212 | 		deepStrictEqual({ tries: t.tries(), prompts: t.prompts, deliveries: t.deliveries() }, { tries: [0, 30, 35], prompts: t.ids, deliveries: ["accepted", "accepted"] });
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+... Skipped lines
+
+  {
+    deliveries: [
+      'accepted',
+      'accepted'
+    ],
+...
+      0,
+-     30,
+      35
+    ]
+  }
+
+ generatedMessage: true,
+     actual: {
+  tries: [ 0, 35 ],
+  prompts: [ "280dcea2-d0da-44f6-b243-eeca42b76b17", "4d35d1c0-1fe3-48b4-8934-1c731f912ca6" ],
+  deliveries: [ "accepted", "accepted" ],
+},
+   expected: {
+  tries: [ 0, 30, 35 ],
+  prompts: [ "280dcea2-d0da-44f6-b243-eeca42b76b17", "4d35d1c0-1fe3-48b4-8934-1c731f912ca6" ],
+  deliveries: [ "accepted", "accepted" ],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/bugs-791-794-800-9452e8b1/test/unit/work-admission-resend.guards.ts:212:3
+      at ~/Developer/zigmini-gateway-wt/bugs-791-794-800-9452e8b1/test/unit/work-admission-resend.guards.ts:166:9
+(fail) bug 791, a refused open is tried again: commands that went out by another try are not sent again [15.25ms]
+219 | 		await t.leave();
+220 | 		t.refuse(MEMORY);
+221 | 		await t.until(20);
+222 | 		await t.send();
+223 | 		await t.until(60);
+224 | 		deepStrictEqual(t.tries(), [0, 10, 20, 50]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    0,
+    10,
+    20,
+-   50
+  ]
+
+ generatedMessage: true,
+     actual: [ 0, 10, 20 ],
+   expected: [ 0, 10, 20, 50 ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/bugs-791-794-800-9452e8b1/test/unit/work-admission-resend.guards.ts:224:3
+      at ~/Developer/zigmini-gateway-wt/bugs-791-794-800-9452e8b1/test/unit/work-admission-resend.guards.ts:166:9
+(fail) bug 791, a refused open is tried again: after a good read ended the wait, a new refusal is tried again after 30 seconds [17.32ms]
+228 | 		// The try at 30 gets no answer, so another one waits for 120 when the answer comes.
+229 | 		await t.until(70);
+230 | 		t.refuse(FOR_GOOD);
+231 | 		await t.release(FOR_GOOD);
+232 | 		await t.until(130);
+233 | 		deepStrictEqual(t.tries(), [0, 30, 70]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    0,
+-   30,
+-   70
+  ]
+
+ generatedMessage: true,
+     actual: [ 0 ],
+   expected: [ 0, 30, 70 ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/bugs-791-794-800-9452e8b1/test/unit/work-admission-resend.guards.ts:233:3
+      at ~/Developer/zigmini-gateway-wt/bugs-791-794-800-9452e8b1/test/unit/work-admission-resend.guards.ts:166:9
+(fail) bug 791, a refused open is tried again: after a late refusal for good ended the wait, a new refusal that can pass is tried again after 30 seconds [14.38ms]
+236 | 		await t.until(170);
+237 | 		deepStrictEqual(t.tries(), [0, 30, 70, 130, 160]);
+238 | 	}),
+239 | 	guard("the card and main over the whole story: stopped while the tries fail, one notice after ten minutes, normal when a try succeeds", MEMORY, async (t) => {
+240 | 		await t.until(599);
+241 | 		deepStrictEqual([t.card(), t.told(), t.tries()], ["unresponsive/command_admission_failed", [], [0, 30, 90, 210, 450]]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    'unresponsive/command_admission_failed',
+    [],
+    [
+      0,
+-     30,
+-     90,
+-     210,
+-     450
+    ]
+  ]
+
+ generatedMessage: true,
+     actual: [ "unresponsive/command_admission_failed", [], [ 0 ] ],
+   expected: [ "unresponsive/command_admission_failed",
+  [], [ 0, 30, 90, 210, 450 ]
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/bugs-791-794-800-9452e8b1/test/unit/work-admission-resend.guards.ts:241:3
+      at ~/Developer/zigmini-gateway-wt/bugs-791-794-800-9452e8b1/test/unit/work-admission-resend.guards.ts:166:9
+(fail) bug 791, a refused open is tried again: the card and main over the whole story: stopped while the tries fail, one notice after ten minutes, normal when a try succeeds [13.62ms]
+(pass) bug 791, kept: host_memory_pressure: the next dispatch opens the session and sends both [14.71ms]
+(pass) bug 791, kept: session_closing: the next dispatch opens the session and sends both [14.20ms]
+(pass) bug 791, kept: busy with retry_after_ms: the next dispatch opens the session and sends both [15.41ms]
+(pass) bug 791, kept: a refusal for good is not tried again by time [14.89ms]
+(pass) bug 791, kept: a disconnect ends the tries, and a refusal that arrives after it starts none [14.63ms]
+(pass) bug 791, kept: a stopped router tries nothing [15.31ms]
+
+ 6 pass
+ 12 fail
+Ran 18 tests across 1 file. [316.00ms]

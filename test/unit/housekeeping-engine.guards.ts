@@ -262,6 +262,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(await m.trash.moveToTrash(bad, "db-backup", t.value), { ok: false, method: "trash", error: "path_rejected" }, bad);
 			deepStrictEqual(t.runs, []);
 		}
+		// Improvement 700: a Windows path takes the Windows branch (windows-update.guards.ts watches the rest of it).
+		deepStrictEqual(await m.trash.moveToTrash("C:\\a", "db-backup", tools().value, "win32"), { ok: true, method: "trash" });
 		deepStrictEqual(await m.trash.moveToTrash("/a/..b", "x", tools({ bins: [m.trash.TRASH_BIN] }).value), { ok: true, method: "trash" });
 		deepStrictEqual(await m.trash.moveToTrash("/a", "x", tools({ bins: [m.trash.TRASH_BIN], code: 1, stderr: "nope" }).value), { ok: false, method: "trash", error: "trash_exit_1: nope" });
 		deepStrictEqual(await m.trash.moveToTrash("/a", "x", tools({ bins: [m.trash.TRASH_BIN], code: 2 }).value), { ok: false, method: "trash", error: "trash_exit_2" });

@@ -1,0 +1,342 @@
+{
+ "what": "mutants of the merge of work 56d17a48 (b216395ed, then dev 321c70b58) into feat/windows-700",
+ "where": "Mac, heavy slot",
+ "first_run": {
+  "tree": "c2f417a66",
+  "each_changed_line": {
+   "killed": 410,
+   "mutants": 410,
+   "parts": [
+    {
+     "suite": "access-restart",
+     "part": 1,
+     "seed": 289247212,
+     "killed": 28,
+     "mutants": 28
+    },
+    {
+     "suite": "cli-access",
+     "part": 1,
+     "seed": 799433896,
+     "killed": 26,
+     "mutants": 26
+    },
+    {
+     "suite": "cli-access",
+     "part": 2,
+     "seed": 2004143255,
+     "killed": 25,
+     "mutants": 25
+    },
+    {
+     "suite": "cli-access",
+     "part": 3,
+     "seed": 1629192152,
+     "killed": 26,
+     "mutants": 26
+    },
+    {
+     "suite": "cli-access",
+     "part": 4,
+     "seed": 1193038536,
+     "killed": 27,
+     "mutants": 27
+    },
+    {
+     "suite": "cli-access",
+     "part": 5,
+     "seed": 1684803688,
+     "killed": 16,
+     "mutants": 16
+    },
+    {
+     "suite": "cli-setup",
+     "part": 1,
+     "seed": 2054331229,
+     "killed": 4,
+     "mutants": 4
+    },
+    {
+     "suite": "enroll-web-page",
+     "part": 1,
+     "seed": 306295488,
+     "killed": 2,
+     "mutants": 2
+    },
+    {
+     "suite": "gateway-hosts",
+     "part": 1,
+     "seed": 1815508628,
+     "killed": 11,
+     "mutants": 11
+    },
+    {
+     "suite": "phone-ports",
+     "part": 1,
+     "seed": 1463561986,
+     "killed": 28,
+     "mutants": 28
+    },
+    {
+     "suite": "phone-ports",
+     "part": 2,
+     "seed": 1518285567,
+     "killed": 3,
+     "mutants": 3
+    },
+    {
+     "suite": "windows-doctor",
+     "part": 1,
+     "seed": 1860452092,
+     "killed": 26,
+     "mutants": 26
+    },
+    {
+     "suite": "windows-doctor",
+     "part": 2,
+     "seed": 1322844684,
+     "killed": 26,
+     "mutants": 26
+    },
+    {
+     "suite": "windows-doctor",
+     "part": 3,
+     "seed": 66819608,
+     "killed": 6,
+     "mutants": 6
+    },
+    {
+     "suite": "windows-phone",
+     "part": 1,
+     "seed": 445349979,
+     "killed": 26,
+     "mutants": 26
+    },
+    {
+     "suite": "windows-phone",
+     "part": 2,
+     "seed": 1599907441,
+     "killed": 25,
+     "mutants": 25
+    },
+    {
+     "suite": "windows-phone",
+     "part": 3,
+     "seed": 1243341200,
+     "killed": 25,
+     "mutants": 25
+    },
+    {
+     "suite": "windows-phone",
+     "part": 4,
+     "seed": 530819196,
+     "killed": 26,
+     "mutants": 26
+    },
+    {
+     "suite": "windows-phone",
+     "part": 5,
+     "seed": 490583334,
+     "killed": 25,
+     "mutants": 25
+    },
+    {
+     "suite": "windows-phone",
+     "part": 6,
+     "seed": 854486366,
+     "killed": 25,
+     "mutants": 25
+    },
+    {
+     "suite": "windows-phone",
+     "part": 7,
+     "seed": 747528361,
+     "killed": 4,
+     "mutants": 4
+    }
+   ]
+  },
+  "random_sample": {
+   "files": 57,
+   "passed": 50,
+   "failed": [
+    "accounts-api.test.ts seed=1880380870",
+    "agent-collaboration-gaps-counterexample.test.ts seed=1411149652",
+    "agent-collaboration-gaps-engine.test.ts seed=1650530892",
+    "agent-collaboration-gaps-restart.test.ts seed=3914848476",
+    "enroll-web-page.test.ts seed=1204267964",
+    "enroll.test.ts seed=2018398757",
+    "setup-wizard.test.ts seed=2104825000"
+   ],
+   "seeds": [
+    "251582197",
+    "1880380870",
+    "253384032",
+    "1760315970",
+    "1516815472",
+    "2024316459",
+    "211618088",
+    "164315381",
+    "435867790",
+    "1333631178",
+    "1371398579",
+    "1439148808",
+    "356356872",
+    "1388099639",
+    "1390752560",
+    "322737172",
+    "1204267964",
+    "1737392582",
+    "2018398757",
+    "746524943",
+    "708168183",
+    "14210533",
+    "1828148976",
+    "1379534926",
+    "1520249602",
+    "84180354",
+    "344543386",
+    "828478577",
+    "808697323",
+    "2128212892",
+    "2104825000",
+    "1512530278",
+    "1496991823",
+    "1918245295",
+    "1397512682",
+    "1973458116",
+    "445796102"
+   ]
+  }
+ },
+ "second_run": {
+  "tree": "c2f417a66 with dev 321c70b58 and the new guard of enroll-page-web",
+  "each_line_the_other_side_brought": [
+   {
+    "suite": "enroll-web-page",
+    "part": 1,
+    "seed": 580868237,
+    "killed": 10,
+    "mutants": 10
+   },
+   {
+    "suite": "access-restart",
+    "part": 1,
+    "seed": 853345635,
+    "killed": 6,
+    "mutants": 6
+   },
+   {
+    "suite": "app-download",
+    "part": 1,
+    "seed": 599992285,
+    "killed": 3,
+    "mutants": 3
+   },
+   {
+    "suite": "cli-launchd",
+    "part": 1,
+    "seed": 393139066,
+    "killed": 18,
+    "mutants": 18
+   },
+   {
+    "suite": "cli-pair",
+    "part": 1,
+    "seed": 1316954097,
+    "killed": 3,
+    "mutants": 3
+   },
+   {
+    "suite": "cli-setup",
+    "part": 1,
+    "seed": 2084222078,
+    "killed": 24,
+    "mutants": 24
+   },
+   {
+    "suite": "windows-phone",
+    "part": 1,
+    "seed": 1469049422,
+    "killed": 25,
+    "mutants": 26,
+    "survived": [
+     {
+      "file": "web/app.js",
+      "line": 5671,
+      "operator": "equality-flip",
+      "before": "accessEls.problem.hidden = problem === null;",
+      "after": "accessEls.problem.hidden = problem !== null;"
+     }
+    ]
+   },
+   {
+    "suite": "windows-phone",
+    "part": 2,
+    "seed": 1975198023,
+    "killed": 2,
+    "mutants": 2
+   }
+  ],
+  "files_that_failed_before": {
+   "run": [
+    "MUTATION_RUN files=7 passed=7 failed=0 timedOut=0 notRun=0 seconds=374"
+   ],
+   "results": [
+    "MUTATION_RESULT seed=1680557635 mutants=136 survived=0",
+    "MUTATION_RESULT {\"seed\":1056355233,\"controls\":1,\"mutants\":3,\"kills\":3,\"survivors\":0}",
+    "MUTATION_RESULT {\"seed\":1142828684,\"controls\":1,\"mutants\":6,\"kills\":6,\"survivors\":0,\"watchers\":5,\"newCases\":7}",
+    "MUTATION_RESULT {\"seed\":2370955630,\"control\":0,\"kills\":4,\"survivors\":0,\"watchers\":4,\"newCases\":4}",
+    "MUTATION_RESULT seed=2079034669 killed=16/16 ms=2521",
+    "MUTATION_RESULT seed=704465560 killed=16/16 ms=6500",
+    "MUTATION_RESULT seed=1400858147 killed=24/24"
+   ],
+   "seeds": [
+    "1680557635",
+    "1056355233",
+    "1142828684",
+    "2370955630",
+    "2079034669",
+    "704465560",
+    "1400858147"
+   ]
+  },
+  "anchors": {
+   "checked": 4705,
+   "missing": 0
+  }
+ },
+ "last_run": {
+  "tree": "the same with the new check of windows-phone",
+  "parts": [
+   {
+    "suite": "windows-phone",
+    "part": 1,
+    "seed": 146220599,
+    "killed": 26,
+    "mutants": 26
+   },
+   {
+    "suite": "windows-phone",
+    "part": 2,
+    "seed": 1600318984,
+    "killed": 2,
+    "mutants": 2
+   },
+   {
+    "suite": "enroll",
+    "part": 0,
+    "seed": 1270905613,
+    "killed": 1,
+    "mutants": 1
+   },
+   {
+    "suite": "setup-wizard",
+    "part": 0,
+    "seed": 719982736,
+    "killed": 3,
+    "mutants": 3
+   }
+  ]
+ }
+}

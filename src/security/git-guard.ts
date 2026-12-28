@@ -1,8 +1,11 @@
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { basename, isAbsolute, join, resolve } from "node:path";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { basename, isAbsolute, join, resolve, win32 } from "node:path";
+import { isWindows, platformPath } from "../runtime/platform.ts";
+import { removeFile, replaceFile } from "../runtime/replace-file.ts";
+import { taskkillCommand } from "../runtime/windows-process.ts";
 import { rangeEntries, stagedEntries, type BlobEntry } from "./repo-scan.ts";
 
 /**
@@ -106,14 +109,17 @@ export interface ScanRun { readonly cwd: string; readonly env: NodeJS.ProcessEnv
  * Run a scan child. A progress line (SCAN_PROGRESS on stderr) restarts the stall timer; no new line for stallMs, or a run
  * longer than totalMs, kills the child and reports "unable" (operator decision 4: a stall limit plus a total limit).
  */
-export function runGuardScan(command: readonly string[], run: ScanRun): Promise<GuardOutcome> {
+export function runGuardScan(command: readonly string[], run: ScanRun, platform: string = process.platform): Promise<GuardOutcome> {
 	const stallMs = run.stallMs ?? STALL_MS, totalMs = run.totalMs ?? TOTAL_MS;
 	return new Promise((done) => {
 		let stdout = "", pending = "", settled = false, limit: string | null = null;
-		const child = spawn(command[0]!, command.slice(1), { cwd: run.cwd, env: run.env, stdio: ["ignore", "pipe", "pipe"], detached: true });
+		// A detached child on Windows gets its own console window; there taskkill ends the tree instead of a process group.
+		const group = isWindows(platform) ? {} : { detached: true };
+		const child = spawn(command[0]!, command.slice(1), { cwd: run.cwd, env: run.env, stdio: ["ignore", "pipe", "pipe"], windowsHide: true, ...group });
 		const kill = (reason: string) => {
 			if (limit !== null) return;
 			limit = reason;
+			if (isWindows(platform)) { killTree(child); return; }
 			try { process.kill(-child.pid!, "SIGKILL"); } catch { child.kill("SIGKILL"); }
 		};
 		let stall = setTimeout(() => kill("stalled"), stallMs);
@@ -144,10 +150,27 @@ export function runGuardScan(command: readonly string[], run: ScanRun): Promise<
 	});
 }
 
+/**
+ * Improvement 700: Windows has no process groups, so taskkill /T ends the scan and the git it started. When taskkill cannot
+ * run or fails, the scan itself is ended, so the limit still ends the check (its children may then stay).
+ */
+function killTree(child: ChildProcess): void {
+	const [file, ...args] = taskkillCommand(child.pid!);
+	const killer = spawn(file!, args, { stdio: "ignore", windowsHide: true });
+	killer.once("error", () => child.kill("SIGKILL"));
+	killer.once("exit", (code) => { if (code !== 0) child.kill("SIGKILL"); });
+}
+
 /** Content key of a check: the same files with the same blobs in the same repository are one check (decision 10). */
 export function targetKey(mode: GuardMode, commonDir: string, entries: readonly BlobEntry[]): string {
 	const rows = entries.map((entry) => `${entry.path}\0${entry.oid}`).sort();
 	return createHash("sha256").update(["git-guard-v1", mode, commonDir, ...rows].join("\n")).digest("hex");
+}
+
+/** The files a commit or push would record, and for a push the commits at its tips. */
+export interface GuardContent {
+	readonly entries: readonly BlobEntry[];
+	readonly tips: readonly string[];
 }
 
 export interface GuardDenial {
@@ -160,6 +183,8 @@ export interface GuardDenial {
 	readonly sessionFile: string | null;
 	/** The repository's top folder (bug 419); absent in a record the code before it wrote. */
 	readonly repo?: string;
+	/** What was refused; absent when the check could not read it. */
+	readonly content?: GuardContent;
 }
 
 /** Bug 419: a card the guard showed on a tool call of a session, for a refused commit or push in one repository. */
@@ -172,12 +197,35 @@ export interface GuardCard {
 	readonly title: string;
 }
 
+/**
+ * Improvement 822: main's card. The gateway keeps the card itself, so it outlives the session that raised it; this record says what
+ * the owner's answer approves and for which git (answerCard).
+ */
+export interface MainCard {
+	readonly conv: string;
+	readonly repo: string;
+	readonly mode: GuardMode;
+	/** Git the engine process runs itself, which has no session and no tool call. */
+	readonly engine: boolean;
+	readonly toolCallId: string | null;
+	/** The card's first line, as the inbox shows it. */
+	readonly title: string;
+	readonly key: string;
+	/** The answers that approve; every other one refuses. */
+	readonly approves: readonly string[];
+	/** The files the card asks about, and the refused tips of a push. */
+	readonly content: GuardContent;
+	/** The session that got the card's one approval (null: the engine's own git); absent until an approving answer. */
+	readonly approvedFor?: string | null;
+}
+
 /** Bug 419: the guard let a commit or push of a session through in a repository (a clean scan, a passed content or an approval). */
 export interface GuardPass {
 	readonly sessionFile: string;
 	readonly repo: string;
 	readonly mode: GuardMode;
 	readonly at: number;
+	readonly content?: GuardContent;
 }
 
 /**
@@ -195,24 +243,27 @@ export function hookSessionFile(env: Readonly<Record<string, string | undefined>
  * a rename too, so one denial is shown by one session.
  */
 export class GuardState {
-	constructor(readonly dir: string, private readonly now: () => number = Date.now) {}
+	/** `files` waits on Windows while another program has a record open: a skipped rename would lose an approval or a refusal. */
+	constructor(readonly dir: string, private readonly now: () => number = Date.now, private readonly files = { replaceFile, removeFile }) {}
 	private path(kind: string, name: string): string { return join(this.dir, kind, name); }
 	private put(kind: string, name: string, text: string): void {
 		mkdirSync(join(this.dir, kind), { recursive: true, mode: 0o700 });
 		const temporary = this.path(kind, `.${randomUUID()}.tmp`);
 		writeFileSync(temporary, text, { mode: 0o600 });
-		renameSync(temporary, this.path(kind, name));
+		this.files.replaceFile(temporary, this.path(kind, name));
 	}
 	recordPass(key: string): void { this.put("pass", key, `${this.now()}\n`); }
-	hasPass(key: string): boolean {
-		try { return this.now() - Number(readFileSync(this.path("pass", key), "utf8").trim()) < PASS_TTL_MS; }
+	/** Whether the time a pass or an approval file holds is within PASS_TTL_MS; false without the file. */
+	private recent(file: string): boolean {
+		try { return this.now() - Number(readFileSync(file, "utf8").trim()) < PASS_TTL_MS; }
 		catch { return false; }
 	}
+	hasPass(key: string): boolean { return this.recent(this.path("pass", key)); }
 	/** An approval's file: the content key and the session it belongs to, so sessions never touch each other's approvals. */
 	private approvalName(key: string, sessionFile: string | null): string {
 		return `${key}-${createHash("sha256").update(JSON.stringify(sessionFile)).digest("hex")}`;
 	}
-	approve(key: string, sessionFile: string | null): void { this.put("approved", this.approvalName(key, sessionFile), `${this.now()}\n`); }
+	approve(key: string, sessionFile: string | null, at = this.now()): void { this.put("approved", this.approvalName(key, sessionFile), `${at}\n`); }
 	/**
 	 * True once per approval, only for the same session file (null matches only null: engine git) and within PASS_TTL_MS
 	 * of the answer (bug 399). The rename to a unique name is the claim. An approval file of the old form (named by the key
@@ -220,11 +271,13 @@ export class GuardState {
 	 */
 	consumeApproval(key: string, sessionFile: string | null): boolean {
 		const claimed = this.path("approved", `.${randomUUID()}.used`);
-		try { renameSync(this.path("approved", this.approvalName(key, sessionFile)), claimed); }
+		try { this.files.replaceFile(this.path("approved", this.approvalName(key, sessionFile)), claimed); }
 		catch { return false; }
-		try { return this.now() - Number(readFileSync(claimed, "utf8").trim()) < PASS_TTL_MS; }
-		finally { rmSync(claimed, { force: true }); }
+		try { return this.recent(claimed); }
+		finally { this.files.removeFile(claimed); }
 	}
+	/** Bug 406: whether consumeApproval would take an approval now. It uses nothing up, so the hook of the git still does. */
+	hasApproval(key: string, sessionFile: string | null): boolean { return this.recent(this.path("approved", this.approvalName(key, sessionFile))); }
 	recordDenial(denial: GuardDenial): void { this.put("denials", `${denial.at}-${randomUUID()}.json`, JSON.stringify(denial)); }
 	/**
 	 * The records of `kind` written at or after `since` (named `<at>-<id>.json`) that `accept` takes, each returned to exactly
@@ -241,9 +294,9 @@ export class GuardState {
 			catch { continue; }
 			if (!accept(record)) continue;
 			const target = join(dir, `.${randomUUID()}.claimed`);
-			try { renameSync(join(dir, name), target); }
+			try { this.files.replaceFile(join(dir, name), target); }
 			catch { continue; }
-			rmSync(target, { force: true });
+			this.files.removeFile(target);
 			claimed.push(record);
 		}
 		return claimed;
@@ -258,7 +311,7 @@ export class GuardState {
 		this.put("cards", name, JSON.stringify(card));
 		return name;
 	}
-	dropCard(name: string): void { rmSync(this.path("cards", name), { force: true }); }
+	dropCard(name: string): void { this.files.removeFile(this.path("cards", name)); }
 	recordPassed(pass: GuardPass): void { this.put("passed", `${pass.at}-${randomUUID()}.json`, JSON.stringify(pass)); }
 	/**
 	 * Bug 419: the passes of `sessionFile` written at or after `since`, and the cards of that session they close: the same
@@ -266,10 +319,52 @@ export class GuardState {
 	 * asked about is settled. Both are claimed, so each pass and each card is used once.
 	 */
 	claimClearedCards(since: number, sessionFile: string): GuardCard[] {
-		const passes = this.claim<GuardPass>("passed", since, (pass) => pass.sessionFile === sessionFile);
+		const passes = this.claimPasses(since, sessionFile);
 		if (passes.length === 0) return [];
 		return this.claim<GuardCard>("cards", 0, (card) => card.sessionFile === sessionFile &&
 			passes.some((pass) => pass.repo === card.repo && pass.mode === card.mode));
+	}
+	claimPasses(since: number, sessionFile: string): GuardPass[] {
+		return this.claim<GuardPass>("passed", since, (pass) => pass.sessionFile === sessionFile);
+	}
+	keepMainCard(card: MainCard): string {
+		const name = `${this.now()}-${randomUUID()}.json`;
+		this.put("main-cards", name, JSON.stringify(card));
+		return name;
+	}
+	dropMainCard(name: string): void { this.files.removeFile(this.path("main-cards", name)); }
+	private mainCard(name: string): MainCard | null {
+		try { return JSON.parse(readFileSync(this.path("main-cards", name), "utf8")) as MainCard; }
+		catch { return null; }
+	}
+	/** The records of main's cards for one repository and kind of git, whichever session of `conv` raised them. */
+	mainCards({ conv, repo, mode, engine }: Pick<MainCard, "conv" | "repo" | "mode" | "engine">): { readonly name: string; readonly card: MainCard }[] {
+		const dir = join(this.dir, "main-cards");
+		if (!existsSync(dir)) return [];
+		return readdirSync(dir).filter((name) => name.endsWith(".json")).flatMap((name) => {
+			const card = this.mainCard(name);
+			return card && card.conv === conv && card.repo === repo && card.mode === mode && card.engine === engine ? [{ name, card }] : [];
+		});
+	}
+	/**
+	 * Improvement 822: the owner's answer to main's card, given `at`, reaches main's session `sessionFile`. A card makes one approval:
+	 * its record says so before the approval is written, so an answer that is delivered again (a lost link, a crash in between) makes
+	 * no second one. When main's session changed before the message with the answer ran, the unused approval goes along. The rename
+	 * takes it from the old session in the same step, and one that was used has nothing left to move. Its time stays the answer's.
+	 */
+	answerCard(name: string, answer: string, at: number, sessionFile: string): void {
+		const card = this.mainCard(name);
+		if (!card) return;
+		if (!card.approves.includes(answer)) return this.dropMainCard(name);
+		const target = card.engine ? null : sessionFile, given = card.approvedFor;
+		if (given === target) return;
+		if (given !== undefined) this.moveApproval(card.key, given, target);
+		this.put("main-cards", name, JSON.stringify({ ...card, approvedFor: target }));
+		if (given === undefined) this.approve(card.key, target, Math.min(at, this.now()));
+	}
+	private moveApproval(key: string, from: string | null, to: string | null): void {
+		try { this.files.replaceFile(this.path("approved", this.approvalName(key, from)), this.path("approved", this.approvalName(key, to))); }
+		catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
 	}
 	/**
 	 * Engine git's (sessionless) denials for main's card, only while they are actionable: written within PASS_TTL_MS, the
@@ -294,6 +389,7 @@ const TEXT = {
 		allowHead: "\"Allow and proceed\" keeps these values in the allow list. Until you delete them there, they pass in any file, repository and session:",
 		notAllowable: "A home folder path or an account name cannot be allowed. Fix the files, or proceed this time.",
 		tooMany: "These values are too long or too many for the allow list. Fix the files, or proceed this time.",
+		hookUnsupported: "Git security check: the repository's own {hook} hook is not a sh script, and running other hooks is not supported on Windows yet. Git stopped here.",
 	},
 	ko: {
 		commit: "Git 보안검사: 커밋 거부", push: "Git 보안검사: push 거부", unable: "Git 보안검사: 검사 못 함",
@@ -305,6 +401,7 @@ const TEXT = {
 		allowHead: "'허용하고 진행'을 고르면 아래 값을 허용 목록에 넣습니다. 허용 목록에서 지울 때까지 어느 파일·저장소·세션에서도 통과합니다:",
 		notAllowable: "홈 폴더 경로나 계정 이름은 허용할 수 없습니다. 파일을 고치거나 이번만 진행하세요.",
 		tooMany: "값이 너무 길거나 많아서 허용 목록에 넣을 수 없습니다. 파일을 고치거나 이번만 진행하세요.",
+		hookUnsupported: "Git 보안검사: 저장소 자체 {hook} 훅이 sh 스크립트가 아닙니다. 윈도우에서는 다른 종류의 훅 실행을 아직 지원하지 않아 git을 여기서 멈췄습니다.",
 	},
 } as const;
 
@@ -442,136 +539,425 @@ export function takeGuardAllow(title: string): { readonly title: string; readonl
 	return valid ? { title: rest.title, allow: { option, values: entries.map(({ value, rule }) => ({ value: String(value), rule: String(rule) })) }, guard: true } : rest;
 }
 
-/** Shell words of one command line: quotes and escapes resolved; operators, $( ) and backquotes kept as their own items. */
-function shellWords(text: string): { words: string[][]; nested: string[] } {
-	const commands: string[][] = [[]];
-	const nested: string[] = [];
-	let word = "", inWord = false;
-	const push = () => { if (inWord) commands[commands.length - 1]!.push(word); word = ""; inWord = false; };
-	const split = () => { push(); commands.push([]); };
-	for (let i = 0; i < text.length; i++) {
-		const ch = text[i]!;
-		if (ch === "'") { const end = text.indexOf("'", i + 1); const stop = end < 0 ? text.length : end; word += text.slice(i + 1, stop); inWord = true; i = stop; continue; }
-		if (ch === "\"") {
-			i++;
-			for (; i < text.length && text[i] !== "\""; i++) {
-				if (text[i] === "\\" && i + 1 < text.length) { word += text[++i]; continue; }
-				if (text[i] === "$" && text[i + 1] === "(") { const end = closing(text, i + 1); nested.push(text.slice(i + 2, end)); word += "$"; i = end; continue; }
-				word += text[i];
-			}
-			inWord = true;
-			continue;
+/** Improvement 822: what main's guard tells the gateway about its card, so that the gateway can keep it without the session. */
+export interface HeldCard {
+	/** The guard's own record of the card (MainCard): the answer goes back with it. */
+	readonly card: string;
+	readonly key: string;
+	readonly mode: GuardMode;
+	readonly repository: string;
+	readonly engine: boolean;
+	/** The option that approves this one time. */
+	readonly proceed: string;
+	/** The records of older cards this one takes the place of. */
+	readonly replaces: readonly string[];
+}
+
+const GUARD_CARD_PREFIX = "zgw-git-guard-card:";
+const CARD_NAME = /^\d+-[0-9a-f-]{36}\.json$/;
+/** Adds the line that hands `held` to the gateway with the card; it stands before the line of withGuardAllow. */
+export function withHeldCard(title: string, held: HeldCard): string {
+	return `${title}\n${GUARD_CARD_PREFIX}${Buffer.from(JSON.stringify(held)).toString("base64url")}`;
+}
+
+/** The title without the line of withHeldCard, and what it holds; null when there is none or it has another shape. */
+export function takeHeldCard(title: string): { readonly title: string; readonly held: HeldCard | null } {
+	const at = title.lastIndexOf("\n");
+	if (at < 0 || !title.startsWith(GUARD_CARD_PREFIX, at + 1)) return { title, held: null };
+	const rest = title.slice(0, at);
+	let input: Record<string, unknown> | null;
+	try { input = JSON.parse(Buffer.from(title.slice(at + 1 + GUARD_CARD_PREFIX.length), "base64url").toString("utf8")) as Record<string, unknown> | null; }
+	catch { return { title: rest, held: null }; }
+	const { card, key, mode, repository, engine, proceed, replaces } = input ?? {};
+	const name = (value: unknown): value is string => typeof value === "string" && CARD_NAME.test(value);
+	if (!name(card) || typeof key !== "string" || (mode !== "commit" && mode !== "push") || typeof repository !== "string" ||
+		typeof engine !== "boolean" || typeof proceed !== "string" || !Array.isArray(replaces) || !replaces.every(name)) return { title: rest, held: null };
+	return { title: rest, held: { card, key, mode, repository, engine, proceed, replaces } };
+}
+
+/** The gateway hands main's guard the owner's answer with this extension request, right before the message that tells main. */
+export const GIT_GUARD_ANSWER_RPC = "zgw.git_guard_answer";
+
+/** What main reads about its card. The found text is only for the owner, so the card's body never goes along. */
+export function heldCardQuestion(title: unknown, held: HeldCard): Record<string, unknown> {
+	return { title, repository: held.repository, kind: held.mode, key: held.key.slice(0, 12) };
+}
+
+/** What main does with the owner's answer to its card. */
+export function heldCardInstructions(held: HeldCard, allow: GuardAllow | null, answer: unknown): string {
+	const allowed = allow !== null && answer === allow.option;
+	if (answer !== held.proceed && !allowed) {
+		return held.engine ? "The user did not approve this git, which the engine itself runs. Do nothing."
+			: "The user did not approve this git command. Fix the files, then run git again. The security check runs again.";
+	}
+	if (held.engine) return "The user approved this git one time. The engine itself runs it again. Do nothing.";
+	return `${allowed ? "The user put the found values in the allow list and approved this git command." : "The user approved this git command one time."} ` +
+		"Run the same git command again in this session. The approval is for exactly the files the card showed and ends ten minutes after the answer. " +
+		"If a file changed, or the time is over, the check runs again and the user gets a new card.";
+}
+
+/** A word of a script: its text with the quoting resolved, its place in the script, and the command substitutions inside it. */
+interface Word { readonly text: string; readonly start: number; readonly end: number; readonly holes: readonly (readonly [number, number])[] }
+/** A command of a script: its words, the files its redirections write, and the multi-line input or here-string it reads. */
+interface Command { readonly words: Word[]; readonly writes: Word[]; input: Word | null }
+/** A script as sh reads it: its commands in order, the scripts of its command substitutions, and where it starts and ends in the text. */
+interface Script { readonly commands: Command[]; readonly subs: Script[]; readonly start: number; readonly end: number }
+
+/**
+ * Bug 828: reads `text` as sh does. Quotes, escapes and $'...' are resolved. A redirection leaves the words (the reader before
+ * took the 2 of 2>/dev/null for the program). The body of multi-line input (a here-document) goes to its command and is not
+ * read as commands (a line of a commit message was). Each $( ) or backquote, also inside double quotes or such a body, is a
+ * script of its own. With `close` the text from `from` is one substitution, which ends at that character.
+ * Improvement 700: on Windows a backslash in double quotes escapes only what sh lets it escape, so "C:\Program Files\..."
+ * keeps its folder separators.
+ */
+function parse(text: string, platform: string, from = 0, close = ""): Script {
+	const quotedEscape = isWindows(platform) ? /[$`"\\\n]/ : /[\s\S]/;
+	const commands: Command[] = [{ words: [], writes: [], input: null }], subs: Script[] = [];
+	const documents: { readonly command: Command; readonly end: string; readonly tabs: boolean; readonly literal: boolean }[] = [];
+	let chars = "", start = -1, holes: [number, number][] = [], groups = 0, i = from;
+	/** Takes the next word when it is the target of a redirection. */
+	let target: ((word: Word) => void) | null = null;
+	const begin = (): void => { if (start < 0) start = i; };
+	const push = (): void => {
+		if (start < 0) return;
+		const word: Word = { text: chars, start, end: i, holes };
+		if (target) target(word);
+		else commands[commands.length - 1]!.words.push(word);
+		chars = ""; start = -1; holes = []; target = null;
+	};
+	const split = (): void => { push(); target = null; commands.push({ words: [], writes: [], input: null }); };
+	const substitution = (open: number, end: string): void => {
+		const inner = parse(text, platform, open, end);
+		subs.push(inner);
+		holes.push([open, inner.end]);
+		chars += "$";
+		i = inner.end;
+	};
+	/** Text that sh expands as in double quotes, to index `end` or to the closing quote. */
+	const expand = (end: number, quoted: boolean): void => {
+		for (; i < end && !(quoted && text[i] === "\""); i++) {
+			if (text[i] === "\\" && i + 1 < end && quotedEscape.test(text[i + 1]!)) chars += text[++i];
+			else if (text[i] === "$" && text[i + 1] === "(") substitution(i + 2, ")");
+			else if (text[i] === "`") substitution(i + 1, "`");
+			else chars += text[i];
 		}
-		if (ch === "\\") { if (text[i + 1] === "\n") { i++; continue; } word += text[i + 1] ?? ""; i++; inWord = true; continue; }
-		if (ch === "$" && text[i + 1] === "(") { const end = closing(text, i + 1); nested.push(text.slice(i + 2, end)); word += "$"; inWord = true; i = end; continue; }
-		if (ch === "`") { const end = text.indexOf("`", i + 1); const stop = end < 0 ? text.length : end; nested.push(text.slice(i + 1, stop)); word += "$"; inWord = true; i = stop; continue; }
-		if (ch === "#" && !inWord) { const end = text.indexOf("\n", i); i = (end < 0 ? text.length : end) - 1; continue; }
-		if (ch === ";" || ch === "\n" || ch === "&" || ch === "|" || ch === "(" || ch === ")" || ch === "{" && !inWord || ch === "}" && !inWord) { split(); continue; }
-		if (ch === " " || ch === "\t") { push(); continue; }
-		if (ch === ">" || ch === "<") { push(); commands[commands.length - 1]!.push(ch === ">" ? ">" : "<"); continue; }
-		word += ch;
-		inWord = true;
+	};
+	const redirection = (): void => {
+		if (start >= 0 && /^\d+$/.test(text.slice(start, i))) { chars = ""; start = -1; }
+		else push();
+		const op = /^(?:&>>?|<<<|<<-?|[<>]&|>>|>\||<>|[<>])/.exec(text.slice(i, i + 3))![0];
+		const command = commands[commands.length - 1]!;
+		i += op.length - 1;
+		if (op === "<<<") target = (word) => { command.input = word; };
+		else if (op.startsWith("<<")) target = (word) => { documents.push({ command, end: word.text, tabs: op === "<<-", literal: /['"\\]/.test(text.slice(word.start, word.end)) }); };
+		else if (op.includes(">")) target = (word) => { if (!op.endsWith("&") || !/^(?:\d+|-)$/.test(word.text)) command.writes.push(word); };
+		else target = () => {};
+	};
+	/** The bodies of the here-documents of the line that ends at `i`: each one ends before the line that is its end word. */
+	const bodies = (): void => {
+		for (const { command, end, tabs, literal } of documents.splice(0)) {
+			const first = i + 1;
+			let line = first, stop = text.length;
+			i = text.length;
+			while (line < text.length) {
+				const next = text.indexOf("\n", line), lineEnd = next < 0 ? text.length : next;
+				const content = text.slice(line, lineEnd);
+				if ((tabs ? content.replace(/^\t+/, "") : content) === end) { stop = line; i = lineEnd; break; }
+				line = lineEnd + 1;
+			}
+			command.input = { text: text.slice(first, stop), start: first, end: stop, holes: [] };
+			if (literal) continue;
+			const after = i;
+			i = first;
+			expand(stop, false);
+			command.input = { text: chars, start: first, end: stop, holes };
+			chars = ""; holes = []; i = after;
+		}
+	};
+	for (; i < text.length; i++) {
+		const ch = text[i]!;
+		if (ch === close && (groups === 0 || ch === "`")) break;
+		if (ch === "'") { begin(); const end = text.indexOf("'", i + 1), stop = end < 0 ? text.length : end; chars += text.slice(i + 1, stop); i = stop; }
+		else if (ch === "$" && text[i + 1] === "'") {
+			begin();
+			let stop = i + 2;
+			while (stop < text.length && text[stop] !== "'") stop += text[stop] === "\\" ? 2 : 1;
+			chars += unescaped(text.slice(i + 2, stop));
+			i = stop;
+		}
+		else if (ch === "\"") { begin(); i++; expand(text.length, true); }
+		else if (ch === "\\") { if (text[i + 1] !== "\n") { begin(); chars += text[i + 1] ?? ""; } i++; }
+		else if (ch === "$" && text[i + 1] === "(") { begin(); substitution(i + 2, ")"); }
+		else if (ch === "`") { begin(); substitution(i + 1, "`"); }
+		else if (ch === "#" && start < 0) { const end = text.indexOf("\n", i); i = (end < 0 ? text.length : end) - 1; }
+		else if (ch === "\n") { split(); bodies(); }
+		else if (ch === "(") { groups++; split(); }
+		else if (ch === ")") { groups--; split(); }
+		else if (ch === ";" || ch === "|" || "{}".includes(ch) && start < 0 || ch === "&" && text[i + 1] !== ">") split();
+		else if (ch === " " || ch === "\t") push();
+		else if (ch === ">" || ch === "<" || ch === "&") redirection();
+		else { begin(); chars += ch; }
 	}
 	push();
-	return { words: commands.filter((command) => command.length > 0), nested };
+	return { commands: commands.filter(({ words, writes }) => words.length > 0 || writes.length > 0), subs, start: from, end: i };
 }
 
-function closing(text: string, open: number): number {
-	let depth = 0;
-	for (let i = open; i < text.length; i++) {
-		if (text[i] === "(") depth++;
-		else if (text[i] === ")" && --depth === 0) return i;
-	}
-	return text.length;
-}
-
-const WRAPPERS = new Set(["command", "exec", "nohup", "time", "sudo", "nice", "builtin", "caffeinate"]);
 const ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/;
 const GIT_ENV = /\bGIT_CONFIG_(?:COUNT|KEY_\d*|VALUE_\d*|PARAMETERS|GLOBAL|SYSTEM|NOSYSTEM)\b/;
 const MEMORY_ENV = /\bZGW_GIT_GUARD_MEMORY_ROOT\b/;
 const HOOKS_KEY = /^core\.hookspath(?:=|$)/i;
-const GIT_GLOBAL_WITH_VALUE = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env", "--super-prefix", "--list-cmds", "--attr-source"]);
 
-interface GitCall { readonly args: string[]; readonly cwd: string | null; readonly configs: string[]; readonly envReset: boolean; readonly sub: string; readonly subArgs: string[] }
+/** An option of a program: its name (the long one when it has one) and its value. "=": in the same word or the next. "?": only in the same word. */
+interface Option { readonly name: string; readonly value: "" | "=" | "?" }
+/** The options a program has, by letter and by long name. `open`: every other option is one without a value. */
+interface OptionTable { readonly short: ReadonlyMap<string, Option>; readonly long: ReadonlyMap<string, Option>; readonly open: boolean }
 
-/** The program and its arguments after assignments and wrappers like env, command and sudo. */
-function program(words: readonly string[]): { args: string[]; envReset: boolean } {
-	let i = 0, envReset = false;
+/**
+ * Bug 828: the option table of a program, written the way its help lists the options. An entry is "letter long-name" or one of
+ * the two, with "=" after it when the option takes a value and "?" when its value stands only in the same word. `negated` adds
+ * the --no- form of each long name, as git has it. `open`: an option the table does not have is one without a value.
+ */
+function optionTable(spec: string, negated = false, open = false): OptionTable {
+	const short = new Map<string, Option>(), long = new Map<string, Option>();
+	for (const entry of spec.split(", ")) {
+		const value = entry.endsWith("=") ? "=" : entry.endsWith("?") ? "?" : "";
+		const names = entry.slice(0, entry.length - value.length).split(" ");
+		const option: Option = { name: names[names.length - 1]!, value };
+		for (const name of names) (name.length === 1 ? short : long).set(name, option);
+		const no = `no-${option.name}`;
+		if (negated && option.name.length > 1 && !option.name.startsWith("no-") && !long.has(no)) long.set(no, { name: no, value: "" });
+	}
+	return { short, long, open };
+}
+
+/** What `git commit --help-all` and `git push --help-all` of git 2.54 list, and the options git itself takes before its command. */
+const COMMIT = optionTable("q quiet, v verbose, F file=, author=, date=, m message=, c reedit-message=, C reuse-message=, fixup=, squash=, reset-author, trailer=, " +
+	"s signoff, t template=, e edit, cleanup=, status, S gpg-sign?, a all, i include, interactive, p patch, U unified=, inter-hunk-context=, o only, n no-verify, verify, " +
+	"dry-run, short, branch, ahead-behind, porcelain, long, z null, amend, no-post-rewrite, post-rewrite, u untracked-files?, pathspec-from-file=, pathspec-file-nul, " +
+	"allow-empty, allow-empty-message, h, help, help-all", true);
+const PUSH = optionTable("v verbose, q quiet, repo=, all, branches, mirror, d delete, tags, n dry-run, porcelain, f force, force-with-lease?, force-if-includes, " +
+	"recurse-submodules=, thin, receive-pack=, exec=, u set-upstream, progress, prune, no-verify, verify, follow-tags, signed?, atomic, o push-option=, 4 ipv4, 6 ipv6, " +
+	"h, help, help-all", true);
+const GIT = optionTable("C=, c=, git-dir=, work-tree=, namespace=, exec-path?, config-env=, super-prefix=, list-cmds=, attr-source=", false, true);
+const SHELLS = new Set(["bash", "sh", "zsh", "dash"]);
+const SHELL = optionTable("c, s, o=, O=, rcfile=, init-file=, emulate=", false, true);
+const NO_OPTIONS: OptionTable = { short: new Map(), long: new Map(), open: false };
+/** Programs that run the command after their own options. */
+const WRAPPERS = new Map<string, OptionTable>([
+	["env", optionTable("i ignore-environment, 0 null, v debug, u unset=, C chdir=, S split-string=, a argv0=, P=, L=, U=, block-signal?, default-signal?, ignore-signal?, list-signal-handling")],
+	["command", optionTable("p, v, V")], ["builtin", NO_OPTIONS], ["nohup", NO_OPTIONS], ["exec", optionTable("c, l, a=")],
+	["nice", optionTable("n adjustment=")], ["caffeinate", optionTable("d, i, m, s, u, t=, w=")],
+	["time", optionTable("a append, h, l, p portability, v verbose, o output=, f format=")],
+	["sudo", optionTable("A askpass, B bell, b background, E, e edit, H set-home, i login, K remove-timestamp, k reset-timestamp, l list, N no-update, n non-interactive, " +
+		"P preserve-groups, S stdin, s shell, V version, v validate, C close-from=, D chdir=, g group=, h host=, p prompt=, R chroot=, r role=, T command-timeout=, t type=, " +
+		"U other-user=, u user=, preserve-env?")],
+]);
+/** The option with which a wrapper starts its command without the environment, so without the guard's hooks. */
+const RESETS = new Map([["env", "ignore-environment"], ["exec", "c"]]);
+/** Words of sh itself that stand before the command they run. */
+const SH_WORDS = new Set(["if", "then", "elif", "else", "while", "until", "do", "!"]);
+/** Programs the reader knows to run a command: git, eval, a shell and the wrappers. */
+const runs = (name: string): boolean => name === "git" || name === "eval" || SHELLS.has(name) || WRAPPERS.has(name);
+
+/** An option as a command gives it: its name in the table (as written when the table does not have it), its value, and the index of the word that holds the value (-1: none). */
+interface Flag { readonly name: string; readonly value: string | null; readonly at: number }
+/** The options of a command. `operands` and `rest` are indexes of the words that are no options. `known` is false when the table does not have an option. */
+interface Options { readonly flags: readonly Flag[]; readonly operands: readonly number[]; readonly rest: number; readonly known: boolean }
+
+/** The option of a long name: the name itself, or the one option that starts with it (git and getopt take a name that is cut short). */
+function longOption(table: OptionTable, name: string): Option | undefined {
+	const exact = table.long.get(name);
+	if (exact !== undefined) return exact;
+	const found = new Set([...table.long].filter(([key]) => key.startsWith(name)).map(([, option]) => option));
+	return found.size === 1 ? [...found][0] : undefined;
+}
+
+/**
+ * Bug 828: the options of `words` from index `from`, read from left to right the way getopt and git read them. An option that
+ * takes a value takes the rest of its word, or else the next word, whatever that word is ("--" and "-n" too). Short options
+ * may stand in one word. "--" ends the options. With `first` the options end at the first word that is none (the command of a
+ * wrapper starts there); without it they may follow such words (git). Before, each rule of the guard read the options its own
+ * way and none knew which take a value: a value was read as an option (a refused `git commit -m --no-verify`) and an option as
+ * a value or a program (a passed `git commit -m -- -n`, a passed `nice -n 10 git push --no-verify`).
+ */
+function options(words: readonly string[], from: number, table: OptionTable, first: boolean): Options {
+	const flags: Flag[] = [], operands: number[] = [];
+	let known = true, i = from;
+	const take = (option: Option | undefined, written: string, attached: string | null): void => {
+		if (option === undefined && !table.open) known = false;
+		const next = option?.value === "=" && attached === null;
+		if (next) i++;
+		flags.push({ name: option?.name ?? written, value: next ? words[i] ?? null : attached, at: next || attached !== null ? i : -1 });
+	};
+	for (; i < words.length; i++) {
+		const word = words[i]!;
+		if (word === "--") { i++; break; }
+		if (word.startsWith("--")) {
+			const cut = word.indexOf("="), name = word.slice(2, cut < 0 ? undefined : cut);
+			take(longOption(table, name), name, cut < 0 ? null : word.slice(cut + 1));
+		} else if (word.length > 1 && word.startsWith("-")) {
+			for (let at = 1; at < word.length; at++) {
+				const option = table.short.get(word[at]!);
+				if (option?.value) { take(option, word[at]!, word.slice(at + 1) || null); break; }
+				take(option, word[at]!, null);
+			}
+		} else if (first) break;
+		else operands.push(i);
+	}
+	const rest = Math.min(i, words.length);
+	for (; i < words.length; i++) operands.push(i);
+	return { flags, operands, rest, known };
+}
+
+interface GitCall {
+	readonly cwd: string | null; readonly configs: readonly string[]; readonly envReset: boolean; readonly sub: string; readonly subArgs: readonly string[];
+	/** The options of a commit or a push, read by git's table for it; null for another git command. */
+	readonly options: Options | null;
+}
+
+/**
+ * The program a command word runs. Improvement 700: Windows finds a program in any letter case and with its extension, so
+ * GIT.exe and C:\...\git.exe are git there.
+ */
+function programName(word: string, platform: string): string {
+	return isWindows(platform) ? win32.basename(word).toLowerCase().replace(/\.(?:exe|cmd|bat|com)$/, "") : basename(word);
+}
+
+/**
+ * The program a command runs and its arguments: after sh's own words, assignments, and wrappers such as env, nice and sudo, whose
+ * options are read by their tables (bug 828: `nice -n 10 git` runs git, and the i of `env -uapi_key` empties nothing).
+ * `envReset`: a wrapper starts the program without the environment. `known` is false when a wrapper has an option that its
+ * table does not have; the arguments then start at that wrapper.
+ */
+function program(words: readonly Word[], envReset: boolean, platform: string): { readonly args: readonly Word[]; readonly envReset: boolean; readonly known: boolean } {
+	let args = words, reset = envReset;
 	for (;;) {
-		while (i < words.length && ASSIGNMENT.test(words[i]!)) i++;
-		const word = words[i];
-		if (word === undefined) return { args: [], envReset };
-		if (basename(word) === "env") {
-			i++;
-			while (i < words.length && (words[i]!.startsWith("-") || ASSIGNMENT.test(words[i]!))) {
-				if (/^(?:-i|--ignore-environment|-)$/.test(words[i]!) || /^-[a-zA-Z]*i/.test(words[i]!)) envReset = true;
-				if (words[i] === "-u" || words[i] === "--unset" || words[i] === "-C" || words[i] === "--chdir" || words[i] === "-S") i++;
-				i++;
-			}
-			continue;
-		}
-		if (WRAPPERS.has(basename(word))) { i++; while (i < words.length && words[i]!.startsWith("-")) i++; continue; }
-		return { args: words.slice(i), envReset };
+		let skip = 0;
+		while (skip < args.length && (SH_WORDS.has(args[skip]!.text) || ASSIGNMENT.test(args[skip]!.text))) skip++;
+		args = args.slice(skip);
+		const name = args.length > 0 ? programName(args[0]!.text, platform) : "", table = WRAPPERS.get(name);
+		if (table === undefined) return { args, envReset: reset, known: true };
+		const texts = args.map((word) => word.text), given = options(texts, 1, table, true);
+		if (!given.known) return { args, envReset: reset, known: false };
+		// env reads a lone "-" as -i, and the words of the string of -S as its own arguments.
+		const dash = name === "env" && texts[given.rest] === "-";
+		const split = name !== "env" ? [] : given.flags.flatMap((flag) => flag.name === "split-string" ? parse(flag.value ?? "", platform).commands.flatMap((command) => command.words) : []);
+		if (dash || given.flags.some((flag) => flag.name === RESETS.get(name))) reset = true;
+		const rest = args.slice(given.rest + (dash ? 1 : 0));
+		args = split.length > 0 ? [args[0]!, ...split.map((word) => ({ ...word, start: -1 })), ...rest] : rest;
 	}
 }
 
-function gitCall(args: readonly string[], cwd: string | null, envReset: boolean): GitCall | null {
-	if (args.length === 0 || basename(args[0]!) !== "git") return null;
-	const configs: string[] = [];
-	let dir = cwd, i = 1;
-	for (; i < args.length && args[i]!.startsWith("-"); i++) {
-		const flag = args[i]!;
-		const [name, attached] = flag.startsWith("--") && flag.includes("=") ? [flag.slice(0, flag.indexOf("=")), flag.slice(flag.indexOf("=") + 1)] : [flag, undefined];
-		if (!GIT_GLOBAL_WITH_VALUE.has(name)) continue;
-		const value = attached ?? args[++i] ?? "";
-		if (name === "-C") dir = dir === null || value.includes("$") ? null : resolve(dir, value);
-		if (name === "-c" || name === "--config-env") configs.push(value);
-		if (name === "--git-dir" || name === "--work-tree") dir = null;
-	}
-	return { args: [...args], cwd: dir, configs, envReset, sub: args[i] ?? "", subArgs: args.slice(i + 1) };
+/**
+ * The folder `cd` or `git -C` moves to. Improvement 700: on Windows a path from the drive's root (Git Bash's /c/repo, \repo)
+ * is not resolved: the folder stays unknown, so the hook checks that commit.
+ */
+function step(dir: string, target: string, platform: string): string | null {
+	return isWindows(platform) && /^[\\/]/.test(target) ? null : platformPath(platform).resolve(dir, target);
 }
 
-/** Every git invocation of a command line, with the working directory each one starts in when it is known. */
-export function gitCalls(command: string, cwd: string | null, depth = 0): GitCall[] {
-	const { words, nested } = shellWords(command);
-	const calls: GitCall[] = [];
+/** The git command of `words`, whose first word is git: git's own options, the command after them, and the options of a commit or a push. */
+function gitCall(words: readonly string[], cwd: string | null, envReset: boolean, platform: string): GitCall {
+	const own = options(words, 1, GIT, true), configs: string[] = [];
 	let dir = cwd;
-	for (const segment of words) {
-		const { args, envReset } = program(segment);
-		if (args.length === 0) continue;
-		const name = basename(args[0]!);
-		if (name === "cd" || name === "pushd") {
-			const target = args[1];
-			dir = dir === null || target === undefined || target.includes("$") || target.startsWith("~") || target === "-" ? null : resolve(dir, target);
-			continue;
-		}
-		if (["bash", "sh", "zsh", "dash"].includes(name) && depth < 3) {
-			const flag = args.findIndex((arg) => /^-[a-z]*c$/.test(arg));
-			if (flag > 0 && args[flag + 1] !== undefined) calls.push(...gitCalls(args[flag + 1]!, dir, depth + 1));
-			continue;
-		}
-		const call = gitCall(args, dir, envReset);
-		if (call) calls.push(call);
+	for (const { name, value } of own.flags) {
+		if (name === "C") dir = dir === null || value === null || value.includes("$") ? null : step(dir, value, platform);
+		if (name === "c" || name === "config-env") configs.push(value ?? "");
+		if (name === "git-dir" || name === "work-tree") dir = null;
 	}
-	if (depth < 3) for (const inner of nested) calls.push(...gitCalls(inner, null, depth + 1));
-	return calls;
+	const sub = words[own.rest] ?? "", table = sub === "commit" ? COMMIT : sub === "push" ? PUSH : null;
+	return { cwd: dir, configs, envReset, sub, subArgs: words.slice(own.rest + 1), options: table && options(words, own.rest + 1, table, false) };
 }
 
-const COMMIT_SHORT_VALUE = new Set(["m", "F", "C", "c", "t"]);
-/** git accepts a unique prefix of a long option; --no-ver is ambiguous with --no-verbose, so --no-veri is the shortest. */
-const NO_VERIFY = /^--no-veri(?:fy?)?$/;
-function commitNoVerify(args: readonly string[]): boolean {
-	for (const arg of args) {
-		if (arg === "--") return false;
-		if (NO_VERIFY.test(arg)) return true;
-		if (/^-[a-zA-Z]+$/.test(arg)) {
-			for (const letter of arg.slice(1)) {
-				if (letter === "n") return true;
-				if (COMMIT_SHORT_VALUE.has(letter)) break;
+/** How many shells deep the reader follows a script that a shell gets. */
+const DEPTH = 3;
+/** Whether text shows a commit or a push of git: what counts in a command the reader cannot read. */
+const shown = (text: string): boolean => GIT_WORD.test(text) && /\b(?:commit|push)\b/.test(text);
+/** A commit or push that the reader could not read. */
+const unread = (envReset: boolean): GitCall => ({ cwd: null, configs: [], envReset, sub: "commit", subArgs: [], options: { flags: [], operands: [], rest: 0, known: false } });
+
+interface Reading { readonly script: Script; readonly calls: readonly GitCall[]; readonly text: string }
+
+/**
+ * Bug 828: the one reading of a command line, which every rule of the guard uses. `calls` are the git commands it runs, each with
+ * the folder it starts in when that is known: in a group, behind sh's words and wrappers, in a script that a shell gets (-c,
+ * eval, its input), in a substitution, and among the arguments of a program the reader does not know, which may run them (a
+ * time limit, xargs, find -exec). A wrapper that empties the environment marks every git command it starts, also through a
+ * shell. `text` is the command line without its commit messages: the values of -m, the input a commit reads (-F -), and the input
+ * of a substitution in such a value that only reads (-m "$(cat <<EOF ...)"). Any other input stays, because a program, or a shell
+ * behind a pipe, may run it (`python3 - <<EOF`, `cat <<EOF | sh`). The word rules look at `text`, so a guard word in a message
+ * refuses nothing. A commit or push the reader
+ * cannot read is in `calls` too (unread): behind a wrapper with an option that its table does not have, or in a script more
+ * than DEPTH shells deep.
+ */
+function read(text: string, cwd: string | null, platform: string, envReset = false, depth = 0): Reading {
+	const script = parse(text, platform), calls: GitCall[] = [], cuts: Word[] = [];
+	/** Where the substitutions inside the cut commit messages start. */
+	const messages: number[] = [];
+	const cut = (word: Word | undefined, put = ""): void => { if (word !== undefined && word.start >= 0) cuts.push({ ...word, text: put }); };
+	const inner = (source: string, word: Word | undefined, dir: string | null, reset: boolean): void => {
+		if (depth >= DEPTH) { if (shown(source)) calls.push(unread(reset)); return; }
+		const reading = read(source, dir, platform, reset, depth + 1);
+		calls.push(...reading.calls);
+		cut(word, reading.text);
+	};
+	/** One command. `message`: its input becomes part of a commit message. Returns the folder the next command starts in. */
+	const run = (words: readonly Word[], dir: string | null, reset: boolean, input: Word | null, message: boolean): string | null => {
+		const started = program(words, reset, platform), args = started.args, texts = args.map((word) => word.text);
+		const name = texts.length > 0 ? programName(texts[0]!, platform) : "";
+		let next = dir, data = message;
+		if (!started.known) { if (shown(texts.join(" "))) calls.push(unread(started.envReset)); }
+		else if (name === "cd" || name === "pushd") {
+			const to = texts[1];
+			next = dir === null || to === undefined || to.includes("$") || to.startsWith("~") || to === "-" ? null : step(dir, to, platform);
+		} else if (name === "eval") {
+			const said = args.slice(1), last = said[said.length - 1];
+			inner(texts.slice(1).join(" "), last && { text: "", start: said[0]!.start, end: last.end, holes: said.flatMap((word) => word.holes) }, dir, started.envReset);
+			next = null;
+		} else if (SHELLS.has(name)) {
+			const given = options(texts.map((word) => word.replace(/^\+(?=.)/, "-")), 1, SHELL, true), body = args[given.rest];
+			if (given.flags.some((flag) => flag.name === "c")) { if (body !== undefined) inner(body.text, body, dir, started.envReset); }
+			else if (input !== null && (body === undefined || given.flags.some((flag) => flag.name === "s"))) inner(input.text, input, dir, started.envReset);
+		} else if (name === "git") {
+			const call = gitCall(texts, dir, started.envReset, platform);
+			calls.push(call);
+			// A commit takes its message from the values of -m and, with -F -, from its input. Only a commit has an option of this name.
+			data ||= call.sub === "commit";
+			for (const flag of call.options?.flags ?? []) {
+				if (flag.name !== "message") continue;
+				cut(args[flag.at]);
+				messages.push(...(args[flag.at]?.holes ?? []).map(([from]) => from));
 			}
+		} else if (!READERS.has(name)) {
+			for (let at = 1; at < args.length; at++) if (runs(programName(texts[at]!, platform))) run(args.slice(at), null, started.envReset, null, message);
 		}
+		if (input !== null && data) cut(input);
+		return next;
+	};
+	const visit = (part: Script, dir: string | null, message: boolean): void => {
+		let at = dir;
+		for (const command of part.commands) at = run(command.words, at, envReset, command.input, message);
+		// A substitution in a commit message that only reads (cat <<EOF) hands its input to the message.
+		for (const sub of part.subs) visit(sub, null, messages.includes(sub.start) && readsOnly(sub, platform));
+	};
+	visit(script, cwd, false);
+	return { script, calls, text: withCuts(text, cuts) };
+}
+
+/** `text` with each cut word replaced by the text it holds now. The command substitutions inside a cut word stay. */
+function withCuts(text: string, cuts: readonly Word[]): string {
+	const parts = cuts.flatMap(({ text: put, start, end, holes }) => {
+		const starts = [start, ...holes.map(([, to]) => to)], stops = [...holes.map(([from]) => from), end];
+		return stops.map((stop, index): [number, number, string] => [starts[index]!, stop, index === 0 ? ` ${put} ` : " "]);
+	}).sort((a, b) => a[0] - b[0]);
+	let out = "", at = 0;
+	for (const [from, to, put] of parts) {
+		if (from < at) continue;
+		out += text.slice(at, from) + put;
+		at = to;
 	}
-	return false;
+	return out + text.slice(at);
 }
 
 function writesHooksConfig(args: readonly string[]): boolean {
@@ -594,18 +980,46 @@ const NULL_REDIRECT = /(?:\d*|&)>>?\s*(?:\/dev\/null(?![^\s;&|)])|&\d+|&-)/g;
  * config read, with no assignment, write redirection or command substitution. The words it holds cannot reach the
  * environment or the config of a git that runs after it.
  */
-function readsOnly(command: string): boolean {
-	const { words, nested } = shellWords(command.replace(NULL_REDIRECT, " "));
-	return nested.length === 0 && words.every((segment) => {
-		if (segment.includes(">") || segment.some((word) => READER_ACTIONS.test(word))) return false;
-		if (READERS.has(basename(segment[0]!))) return true;
-		const call = gitCall(segment, null, false);
-		return call !== null && call.configs.length === 0 && (GIT_READS.has(call.sub) || call.sub === "config" && call.subArgs.some((arg) => CONFIG_READ.test(arg)));
+function readsOnly(script: Script, platform: string): boolean {
+	return script.subs.length === 0 && script.commands.every(({ words, writes }) => {
+		const texts = words.map((word) => word.text), name = texts.length > 0 ? programName(texts[0]!, platform) : "";
+		if (writes.some((file) => file.text !== "/dev/null") || texts.some((word) => READER_ACTIONS.test(word))) return false;
+		if (READERS.has(name) || texts.length === 0) return true;
+		if (name !== "git") return false;
+		const call = gitCall(texts, null, false, platform);
+		return call.configs.length === 0 && (GIT_READS.has(call.sub) || call.sub === "config" && call.subArgs.some((arg) => CONFIG_READ.test(arg)));
 	});
 }
 
-/** The guard's own folders in the forms a command can name them: absolute, ~ and $HOME. */
-function guardForms(guardDirs: readonly string[], home: string): string[] {
+/** Lower case for A-Z only: the text keeps its length, so an index into it is an index into the original. */
+const asciiLower = (text: string) => text.replace(/[A-Z]+/g, (run) => run.toLowerCase());
+/** Text as a Windows path comparison sees it (any letter case), or as it is on a Mac. */
+const pathText = (text: string, platform: string) => isWindows(platform) ? asciiLower(text) : text;
+
+/** The home a command names as ~ and $HOME: HOME on a Mac; on Windows the profile folder (os.homedir reads USERPROFILE there). */
+function commandHome(platform: string): string {
+	return isWindows(platform) ? homedir() : process.env.HOME ?? "";
+}
+
+/**
+ * The guard's own folders in the forms a command can name them: absolute, ~ and $HOME. Improvement 700: on Windows also with
+ * either separator, doubled in JSON or code, as Git Bash's /c/..., from %USERPROFILE% or $env:USERPROFILE, in lower case
+ * (compare them with pathText).
+ */
+function guardForms(guardDirs: readonly string[], home: string, platform: string): string[] {
+	if (isWindows(platform)) {
+		const base = home.replaceAll("\\", "/");
+		return guardDirs.flatMap((dir) => {
+			const slashed = dir.replaceAll("\\", "/");
+			const drive = /^([A-Za-z]):\//.exec(slashed);
+			const rooted = [slashed, ...drive ? [`/${drive[1]}${slashed.slice(2)}`] : []];
+			if (base && asciiLower(slashed).startsWith(asciiLower(`${base}/`))) {
+				const rest = slashed.slice(base.length);
+				rooted.push(...["~", "$HOME", "${HOME}", "%USERPROFILE%", "$env:USERPROFILE"].map((prefix) => `${prefix}${rest}`));
+			}
+			return rooted.flatMap((form) => [form, form.replaceAll("/", "\\"), form.replaceAll("/", "\\\\")]).map(asciiLower);
+		});
+	}
 	return guardDirs.flatMap((dir) => {
 		const forms = [dir];
 		if (home && dir.startsWith(`${home}/`)) forms.push(`~${dir.slice(home.length)}`, `$HOME${dir.slice(home.length)}`, `\${HOME}${dir.slice(home.length)}`);
@@ -613,19 +1027,38 @@ function guardForms(guardDirs: readonly string[], home: string): string[] {
 	});
 }
 const WRITERS = /(?:^|[\s;&|(])(?:rm|rmdir|mv|cp|ln|chmod|chown|chflags|trash|tee|truncate|touch|install|unlink|dd|rsync)\b|>|\bsed\s+(?:-[a-zA-Z]*i|--in-place)|\bperl\s+-[a-zA-Z]*i/;
+/** Improvement 700: Windows runs a program in any letter case and has the writers of cmd and PowerShell as well. */
+const WINDOWS_WRITERS = new RegExp(String.raw`${WRITERS.source}|(?:^|[\s;&|(])(?:del|erase|rd|move|copy|ren|rename|xcopy|robocopy|attrib|icacls|takeown|mklink|remove-item|move-item|copy-item|rename-item|set-content|add-content|clear-content|out-file|new-item|ri|rni)\b`, "i");
+/**
+ * Improvement 700: shells whose command line the guard does not read (cmd, PowerShell), and WSL, whose git gets neither the
+ * guard's environment nor its hooks. WSL's bash is the one in the Windows folder. A command that runs git there is refused
+ * instead of let through unchecked.
+ */
+const WINDOWS_SHELLS = /(?:^|[\s;&|(`"'\\/])(?:cmd|powershell|pwsh|wsl|(?:system32|sysnative)[\\/]+bash)(?:\.exe)?(?=$|[\s;&|)`"'])/i;
+const GIT_WORD = /(?:^|[\s;&|(`"'\\/])git(?:\.exe)?(?=$|[\s;&|)`"'])/i;
 
-/** The rule a command breaks to get around the guard, or null (operator decision 9: stop mistakes, as far as possible). */
-export function bypassReason(command: string, guardDirs: readonly string[], home = process.env.HOME ?? ""): string | null {
-	if (GIT_ENV.test(command) && !readsOnly(command)) return "git_config_environment";
-	if (MEMORY_ENV.test(command) && !readsOnly(command)) return "memory_root_environment";
-	for (const segment of command.replace(NULL_REDIRECT, " ").split(/[;\n]|&&|\|\|/)) {
-		if (guardForms(guardDirs, home).some((form) => segment.includes(form)) && WRITERS.test(segment)) return "guard_files_changed";
+/**
+ * The rule a command breaks to get around the guard, or null (operator decision 9: stop mistakes, as far as possible).
+ * Bug 828: the word rules (a git config or memory root variable, a Windows shell, a write to a guard folder) look at the command
+ * without its data, and the git rules at the commands the one reader found. A commit or push that the reader cannot read is
+ * refused (git_command_unreadable); a command that shows neither is not. What is no text of the command stays out of reach:
+ * a script file, an alias, an option inside a variable.
+ */
+export function bypassReason(command: string, guardDirs: readonly string[], home?: string, platform: string = process.platform): string | null {
+	const { script, calls, text } = read(command, null, platform);
+	if (GIT_ENV.test(text) && !readsOnly(script, platform)) return "git_config_environment";
+	if (MEMORY_ENV.test(text) && !readsOnly(script, platform)) return "memory_root_environment";
+	if (isWindows(platform) && WINDOWS_SHELLS.test(text) && GIT_WORD.test(text)) return "windows_shell_unchecked";
+	const forms = guardForms(guardDirs, home ?? commandHome(platform), platform);
+	const writers = isWindows(platform) ? WINDOWS_WRITERS : WRITERS;
+	for (const segment of text.replace(NULL_REDIRECT, " ").split(/[;\n]|&&|\|\|/)) {
+		if (forms.some((form) => pathText(segment, platform).includes(form)) && writers.test(segment)) return "guard_files_changed";
 	}
-	for (const call of gitCalls(command, null)) {
+	for (const call of calls) {
 		if (call.configs.some((value) => HOOKS_KEY.test(value))) return "hooks_path_override";
-		if (call.envReset && (call.sub === "commit" || call.sub === "push")) return "git_environment_reset";
-		if (call.sub === "commit" && commitNoVerify(call.subArgs)) return "no_verify";
-		if (call.sub === "push" && call.subArgs.some((arg) => NO_VERIFY.test(arg))) return "no_verify";
+		if (call.envReset && call.options !== null) return "git_environment_reset";
+		if (call.options?.flags.some((flag) => flag.name === "no-verify")) return "no_verify";
+		if (call.options?.known === false) return "git_command_unreadable";
 		if (call.sub === "config" && writesHooksConfig(call.subArgs)) return "hooks_path_global_config";
 	}
 	return null;
@@ -719,10 +1152,9 @@ function cellPieces(code: string, language: CellLanguage): CellPiece[] {
 	return pieces;
 }
 
-const GIT_ENV_WORDS = new RegExp(GIT_ENV.source, "g");
-const MEMORY_ENV_WORDS = new RegExp(MEMORY_ENV.source, "g");
-const NO_VERIFY_WORDS = /--no-verify\b/g;
-const HOOKS_WORDS = /core\.hookspath/gi;
+/** The words of a way around the guard, each with its rule. An eval cell may hold them only where they cannot act (evalBypassReason). */
+const CELL_WORDS: readonly (readonly [RegExp, string])[] = [[GIT_ENV, "git_config_environment"], [MEMORY_ENV, "memory_root_environment"],
+	[/--no-verify\b/, "no_verify"], [/core\.hookspath/i, "hooks_path_override"]];
 /** A read call whose first argument is the string right after it. */
 const READ_CALL = /\b(?:readFileSync|readFile|existsSync|statSync|lstatSync|readdirSync|readdir|realpathSync|read)\s*\(\s*$/;
 
@@ -733,80 +1165,101 @@ const READ_CALL = /\b(?:readFileSync|readFile|existsSync|statSync|lstatSync|read
  * in a string that only reads (readsOnly), as the path a read call reads, or for --no-verify in a cell with no commit or
  * push. Anywhere else (code, an interpolation, any other string) it is refused, so what the check
  * cannot classify stays refused.
+ * Bug 828: a list of strings is read as the argument list it is, so `['git', 'commit', '-n']` is refused. A word also passes
+ * as data of the command line that its string holds (a commit message). A word in a string of its own stays refused: the
+ * cell does not show whether that string becomes a message or an option.
  */
-export function evalBypassReason(code: string, guardDirs: readonly string[], home = process.env.HOME ?? "", language: CellLanguage = "js"): string | null {
-	const pieces = cellPieces(code, language);
-	for (const piece of pieces.filter((p) => !p.comment)) {
-		const reason = bypassReason(piece.text, guardDirs, home);
+export function evalBypassReason(code: string, guardDirs: readonly string[], home?: string, language: CellLanguage = "js",
+	platform: string = process.platform): string | null {
+	const base = home ?? commandHome(platform);
+	const pieces = cellPieces(code, language), strings = pieces.filter((p) => !p.comment);
+	for (const line of [...strings.map((piece) => piece.text), ...argumentLists(strings, code)]) {
+		const reason = bypassReason(line, guardDirs, base, platform);
 		if (reason !== null) return reason;
-		if (gitCalls(piece.text, null).some((call) => call.configs.some((value) => /^$|[\u0000$]/.test(value.split("=")[0]!)))) return "hooks_path_override";
+		if (read(line, null, platform).calls.some((call) => call.configs.some((value) => /^$|[\u0000$]/.test(value.split("=")[0]!)))) return "hooks_path_override";
 	}
 	const uncommented = pieces.filter((p) => p.comment).reduce((text, p) => text.slice(0, p.start) + " ".repeat(p.end - p.start) + text.slice(p.end), code);
-	const harmless = (index: number): boolean => {
+	/**
+	 * The text at `index` cannot act. `acts` says whether a text holds it. As data it passes only when its string holds it as the cell
+	 * writes it and the command line of that string holds it no more once the data is cut. A string that holds it in another form
+	 * (an interpolation, an escape) shows no data to cut, so it stays refused.
+	 */
+	const harmless = (index: number, acts: (line: string) => boolean): boolean => {
 		const piece = pieces.find((p) => p.start <= index && index < p.end && !p.holes.some(([from, to]) => from <= index && index < to));
 		if (piece === undefined) return false;
-		return piece.comment || readsOnly(piece.text) || READ_CALL.test(code.slice(0, piece.start)) && /^\s*[,)]/.test(code.slice(piece.end));
+		if (piece.comment || READ_CALL.test(code.slice(0, piece.start)) && /^\s*[,)]/.test(code.slice(piece.end))) return true;
+		const reading = read(piece.text, null, platform);
+		return readsOnly(reading.script, platform) || acts(piece.text) && !acts(reading.text);
 	};
-	const words: readonly (readonly [RegExp, string])[] = [[GIT_ENV_WORDS, "git_config_environment"], [MEMORY_ENV_WORDS, "memory_root_environment"],
-		[NO_VERIFY_WORDS, "no_verify"], [HOOKS_WORDS, "hooks_path_override"]];
-	for (const [pattern, reason] of words) {
-		for (const match of code.matchAll(pattern)) {
-			if (harmless(match.index) || reason === "no_verify" && !/\b(?:commit|push)\b/.test(uncommented)) continue;
+	for (const [pattern, reason] of CELL_WORDS) {
+		for (const match of code.matchAll(new RegExp(pattern.source, `g${pattern.flags}`))) {
+			if (harmless(match.index, (line) => pattern.test(line)) || reason === "no_verify" && !/\b(?:commit|push)\b/.test(uncommented)) continue;
 			return reason;
 		}
 	}
-	for (const form of guardForms(guardDirs, home)) {
-		for (let index = code.indexOf(form); index >= 0; index = code.indexOf(form, index + 1)) if (!harmless(index)) return "guard_files_changed";
+	const text = pathText(code, platform);
+	for (const form of guardForms(guardDirs, base, platform)) {
+		for (let index = text.indexOf(form); index >= 0; index = text.indexOf(form, index + 1)) {
+			if (!harmless(index, (line) => pathText(line, platform).includes(form))) return "guard_files_changed";
+		}
 	}
 	return null;
 }
 
-/** A path a write or edit tool targets is inside a guard folder. */
-export function inGuardDirs(path: string, guardDirs: readonly string[], cwd: string, home = process.env.HOME ?? ""): boolean {
-	const full = resolve(cwd, path.startsWith("~/") ? join(home, path.slice(2)) : path);
-	return guardDirs.some((dir) => full === dir || full.startsWith(`${dir}/`));
+/**
+ * Bug 828: the argument lists of a cell, each as one command line: strings with only commas between them. A name between two
+ * strings (a variable) is one word that the reader does not know.
+ */
+function argumentLists(strings: readonly CellPiece[], code: string): string[] {
+	const outer = strings.filter((piece) => !strings.some((other) => other !== piece && other.start <= piece.start && piece.end <= other.end)).sort((a, b) => a.start - b.start);
+	const lists: string[][] = [];
+	let last: CellPiece | undefined;
+	for (const piece of outer) {
+		const between = last === undefined ? null : /^\s*((?:,\s*[\w$.]+\s*)*),\s*$/.exec(code.slice(last.end, piece.start));
+		if (between === null) lists.push([piece.text]);
+		else lists[lists.length - 1]!.push(...between[1]!.split(",").slice(1).map(() => PLACEHOLDER), piece.text);
+		last = piece;
+	}
+	return lists.filter((list) => list.length > 1).map((list) => list.map((word) => `'${word.replaceAll("'", "'\\''")}'`).join(" "));
 }
 
-const COMMIT_SAFE = new Set(["-q", "--quiet", "-v", "--verbose", "-s", "--signoff", "--amend", "--no-edit", "--edit", "-e", "--allow-empty",
-	"--allow-empty-message", "--no-signoff", "--no-status", "--status", "--reset-author", "--no-gpg-sign", "-S", "--gpg-sign"]);
-const COMMIT_SAFE_VALUE = new Set(["--message", "--file", "--author", "--date", "--cleanup", "--reuse-message", "--reedit-message", "--template", "--trailer", "--fixup", "--squash"]);
+/** `path` is `dir` or inside it. Improvement 700: Windows compares paths in any letter case, with its own separator. */
+function within(path: string, dir: string, platform: string): boolean {
+	if (!isWindows(platform)) return path === dir || path.startsWith(`${dir}/`);
+	const [inner, outer] = [win32.normalize(path), win32.normalize(dir)].map(asciiLower) as [string, string];
+	return inner === outer || inner.startsWith(outer.endsWith("\\") ? outer : `${outer}\\`);
+}
+
+/** A path a write or edit tool targets is inside a guard folder. */
+export function inGuardDirs(path: string, guardDirs: readonly string[], cwd: string, home?: string, platform: string = process.platform): boolean {
+	const paths = platformPath(platform);
+	const tilde = isWindows(platform) ? /^~[\\/]/.test(path) : path.startsWith("~/");
+	const full = paths.resolve(cwd, tilde ? paths.join(home ?? commandHome(platform), path.slice(2)) : path);
+	return guardDirs.some((dir) => within(full, dir, platform));
+}
+
+/** The options of a commit that the extension scans itself: they change neither what the commit records nor whether its hooks run. */
+const COMMIT_SAFE = new Set(["quiet", "verbose", "signoff", "amend", "no-edit", "edit", "allow-empty", "allow-empty-message", "no-signoff", "no-status", "status",
+	"reset-author", "no-gpg-sign", "gpg-sign", "all", "message", "file", "author", "date", "cleanup", "reuse-message", "reedit-message", "template", "trailer", "fixup", "squash"]);
 
 export type CommitPlan = { readonly kind: "scan"; readonly repo: string; readonly all: boolean } | { readonly kind: "hook" };
 
 /**
  * Commits the extension scans itself: a plain `git commit` (with -a or message options) in a known directory. Anything
  * else (paths, --only, --include, --interactive, --patch, unknown options, an unknown directory) is left to the hook.
+ * Bug 828: the commits and their options come from the one reader, so a plain commit behind a wrapper, an sh word or a
+ * redirection is scanned here too.
  */
-export function commitPlans(command: string, cwd: string): CommitPlan[] {
-	return gitCalls(command, cwd).filter((call) => call.sub === "commit").map((call): CommitPlan => {
-		if (call.cwd === null) return { kind: "hook" };
-		let all = false;
-		for (let i = 0; i < call.subArgs.length; i++) {
-			const arg = call.subArgs[i]!;
-			if (arg === "-a" || arg === "--all") { all = true; continue; }
-			if (COMMIT_SAFE.has(arg) || /^-S.+/.test(arg) || /^--gpg-sign=/.test(arg)) continue;
-			const name = arg.includes("=") ? arg.slice(0, arg.indexOf("=")) : arg;
-			if (COMMIT_SAFE_VALUE.has(name)) { if (!arg.includes("=")) i++; continue; }
-			const short = /^-([a-zA-Z]+)$/.exec(arg);
-			if (short) {
-				let ok = true;
-				for (const [index, letter] of [...short[1]!].entries()) {
-					if (letter === "a") { all = true; continue; }
-					if (letter === "q" || letter === "v" || letter === "s" || letter === "e") continue;
-					if (letter === "m" || letter === "F" || letter === "C" || letter === "c" || letter === "t") { if (index === short[1]!.length - 1) i++; break; }
-					ok = false;
-					break;
-				}
-				if (ok) continue;
-			}
-			return { kind: "hook" };
-		}
-		return { kind: "scan", repo: call.cwd, all };
+export function commitPlans(command: string, cwd: string, platform: string = process.platform): CommitPlan[] {
+	return read(command, cwd, platform).calls.filter((call) => call.sub === "commit").map((call): CommitPlan => {
+		const { flags, operands, known } = call.options!;
+		if (call.cwd === null || !known || operands.length > 0 || flags.some((flag) => !COMMIT_SAFE.has(flag.name))) return { kind: "hook" };
+		return { kind: "scan", repo: call.cwd, all: flags.some((flag) => flag.name === "all") };
 	});
 }
 
 function git(repo: string, args: readonly string[], env: NodeJS.ProcessEnv): string {
-	return execFileSync("git", ["-C", repo, ...args], { env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+	return execFileSync("git", ["-C", repo, ...args], { env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], windowsHide: true }).trim();
 }
 
 export interface GuardTarget { readonly repo: string; readonly commonDir: string; readonly entries: readonly BlobEntry[]; readonly key: string; readonly env: NodeJS.ProcessEnv }
@@ -829,6 +1282,53 @@ export function commitTarget(repo: string, all: boolean, env: NodeJS.ProcessEnv,
 	}
 	const entries = stagedEntries(top, indexEnv);
 	return { repo: top, commonDir, entries, key: targetKey("commit", commonDir, entries), env: indexEnv, cleanup };
+}
+
+/** The files a card asks about: those with a finding, or all of them when the check could not finish or names a file they do not have. */
+export function askedEntries(outcome: GuardDenial["outcome"], entries: readonly BlobEntry[]): readonly BlobEntry[] {
+	if (outcome.kind === "unable") return entries;
+	const found = new Set(outcome.locations.map(({ file }) => file.split("!")[0])), asked = entries.filter(({ path }) => found.has(path));
+	return asked.length > 0 && new Set(asked.map(({ path }) => path)).size === found.size ? asked : entries;
+}
+
+function isAncestor(repo: string, older: string, newer: string, env: NodeJS.ProcessEnv): boolean {
+	try { git(repo, ["merge-base", "--is-ancestor", older, newer], env); return true; }
+	catch { return false; }
+}
+
+/** Whether a local branch still has the commit; also true when git cannot tell. */
+function onLocalBranch(repo: string, sha: string, env: NodeJS.ProcessEnv): boolean {
+	try { return git(repo, ["for-each-ref", "--count=1", `--contains=${sha}`, "--format=%(refname)", "refs/heads"], env) !== ""; }
+	catch { return true; }
+}
+
+/**
+ * Improvement 822: whether `later`, another commit or push of main in the card's repository, is about what the card asks: it has every
+ * file the card asks about, and each refused tip of a push is part of it or gone from the local branches (amended, rebased). An
+ * unrelated commit is not, nor is a push of another branch while the refused commits wait on theirs.
+ */
+export function aboutCard({ repo, content }: MainCard, later: GuardContent, env: NodeJS.ProcessEnv): boolean {
+	const paths = new Set(later.entries.map(({ path }) => path));
+	return content.entries.length > 0 && content.entries.every(({ path }) => paths.has(path)) &&
+		content.tips.every((tip) => later.tips.some((sha) => isAncestor(repo, tip, sha, env)) || !onLocalBranch(repo, tip, env));
+}
+
+/**
+ * Whether a commit or push that passed leaves main's card nothing to ask: it was about the card, and no refused file waits any more,
+ * staged or in the folder. A commit of a clean part of a file is not enough while the refused rest is still there. When git cannot
+ * tell (the repository is gone), the card stays.
+ */
+export function settlesCard(card: MainCard, passed: GuardContent, env: NodeJS.ProcessEnv): boolean {
+	if (!aboutCard(card, passed, env)) return false;
+	if (card.mode === "push") return true;
+	try {
+		const waiting = new Set([false, true].flatMap((all) => {
+			const target = commitTarget(card.repo, all, env);
+			target.cleanup();
+			return target.entries.map(({ path, oid }) => `${path}\0${oid}`);
+		}));
+		return !card.content.entries.some(({ path, oid }) => waiting.has(`${path}\0${oid}`));
+	} catch { return false; }
 }
 
 export interface PushUpdate { readonly localSha: string; readonly remoteSha: string }
@@ -871,11 +1371,18 @@ export const GUARD_ENV_PORT = "ZGW_GIT_GUARD_PORT";
  * which reads HOME. The engine resolves a relative OMO_MEMORY_HOME against each session's folder, so such a value has no
  * single root and gets none (null: no exemption). No HOME gives none too.
  */
-export function engineMemoryRoot(env: Readonly<Record<string, string | undefined>>): string | null {
-	const override = env.OMO_MEMORY_HOME;
-	if (override !== undefined && override.trim() !== "") return isAbsolute(override) ? resolve(override) : null;
-	const home = env.HOME;
-	return home !== undefined && isAbsolute(home) ? join(home, ".omo", "memory") : null;
+export function engineMemoryRoot(env: Readonly<Record<string, string | undefined>>, platform: string = process.platform): string | null {
+	const paths = platformPath(platform);
+	const override = variable(env, "OMO_MEMORY_HOME", platform);
+	if (override !== undefined && override.trim() !== "") return paths.isAbsolute(override) ? paths.resolve(override) : null;
+	// Improvement 700: os.homedir() of an engine on Windows reads USERPROFILE, not HOME.
+	const home = variable(env, isWindows(platform) ? "USERPROFILE" : "HOME", platform);
+	return home !== undefined && paths.isAbsolute(home) ? paths.join(home, ".omo", "memory") : null;
+}
+
+/** An environment value. Improvement 700: Windows ignores the case of variable names, and a copied environment keeps the case it had. */
+function variable(env: Readonly<Record<string, string | undefined>>, name: string, platform: string): string | undefined {
+	return isWindows(platform) ? Object.entries(env).find(([key]) => key.toUpperCase() === name)?.[1] : env[name];
 }
 
 /**
@@ -883,11 +1390,11 @@ export function engineMemoryRoot(env: Readonly<Record<string, string | undefined
  * both with symbolic links resolved, are inside the memory root (or are it). So a symbolic link, a ".." path, a copied
  * name or a worktree of another repository placed in the root gets no exemption. Any failure is false: checked as before.
  */
-export function inMemoryStore(repo: string, root: string | null | undefined, env: NodeJS.ProcessEnv): boolean {
-	if (!root || !isAbsolute(root)) return false;
+export function inMemoryStore(repo: string, root: string | null | undefined, env: NodeJS.ProcessEnv, platform: string = process.platform): boolean {
+	if (!root || !platformPath(platform).isAbsolute(root)) return false;
 	try {
 		const base = realpathSync(root);
-		const inside = (path: string) => path === base || path.startsWith(`${base}/`);
+		const inside = (path: string) => within(path, base, platform);
 		const top = realpathSync(git(repo, ["rev-parse", "--show-toplevel"], env));
 		const common = realpathSync(resolve(top, git(top, ["rev-parse", "--git-common-dir"], env)));
 		return inside(top) && inside(common);
@@ -952,9 +1459,10 @@ export function guardScanEnv(guard: Readonly<Record<string, string | undefined>>
 export const GUARD_HOOKS = ["pre-commit", "pre-push"] as const;
 
 /** Write the hook scripts the guard env points at; each runs the package's hook entry with the running Bun. */
-export function writeGuardHooks(hooks: string, bun: string, entry: string): void {
+export function writeGuardHooks(hooks: string, bun: string, entry: string, platform: string = process.platform): void {
 	mkdirSync(hooks, { recursive: true, mode: 0o700 });
-	const quote = (value: string) => `'${value.replaceAll("'", "'\\''")}'`;
+	// Improvement 700: Git for Windows runs these with its own sh, which reads a C:/... path as it is.
+	const quote = (value: string) => `'${(isWindows(platform) ? value.replaceAll("\\", "/") : value).replaceAll("'", "'\\''")}'`;
 	for (const name of GUARD_HOOKS) {
 		const file = join(hooks, name);
 		writeFileSync(file, `#!/bin/sh\n# zigmini git security guard (generated by the bridge)\nexec ${quote(bun)} ${quote(entry)} ${name} "$@"\n`, { mode: 0o755 });
@@ -963,10 +1471,15 @@ export function writeGuardHooks(hooks: string, bun: string, entry: string): void
 }
 
 /** The repository's own hook folder: core.hooksPath without the guard entry, relative to the work tree, else <common dir>/hooks. */
-export function originalHooksDir(top: string, env: NodeJS.ProcessEnv): string {
+export function originalHooksDir(top: string, env: NodeJS.ProcessEnv, platform: string = process.platform): string {
 	let configured = "";
 	try { configured = git(top, ["config", "--get", "core.hooksPath"], env); }
 	catch { configured = ""; }
+	if (configured && isWindows(platform)) {
+		// Improvement 700: git sets HOME for its hooks on Windows (else the profile folder), and sh's /c/... is drive C.
+		const home = variable(env, "HOME", platform) ?? variable(env, "USERPROFILE", platform) ?? "~";
+		return win32.resolve(top, configured.replace(/^~(?=[\\/])/, home).replace(/^\/([A-Za-z])(?=\/|$)/, (_, drive: string) => `${drive.toUpperCase()}:`));
+	}
 	if (configured) return isAbsolute(configured) ? configured : resolve(top, configured.replace(/^~(?=\/)/, env.HOME ?? "~"));
 	return resolve(top, git(top, ["rev-parse", "--git-common-dir"], env), "hooks");
 }
@@ -982,7 +1495,7 @@ export interface HookDeps {
 
 function runOriginalHook(file: string, args: readonly string[], input: string, env: NodeJS.ProcessEnv, cwd: string): Promise<number> {
 	return new Promise((done) => {
-		const child = spawn(file, [...args], { cwd, env, stdio: ["pipe", "inherit", "inherit"] });
+		const child = spawn(file, [...args], { cwd, env, stdio: ["pipe", "inherit", "inherit"], windowsHide: true });
 		child.once("error", () => done(1));
 		child.once("close", (code) => done(code ?? 1));
 		child.stdin!.end(input);
@@ -990,19 +1503,29 @@ function runOriginalHook(file: string, args: readonly string[], input: string, e
 }
 
 /**
+ * Improvement 700: the program that runs a repository hook on Windows, which has no execute bit: sh or bash by the hook's first
+ * line (Git for Windows puts its own on the PATH of a hook), or null for any other kind.
+ */
+function hookShell(file: string): string | null {
+	const first = readFileSync(file, "utf8").split("\n", 1)[0] ?? "";
+	return /^#!\s*\/(?:usr\/)?bin\/(?:env\s+)?(sh|bash)\s*$/.exec(first.trimEnd())?.[1] ?? null;
+}
+
+/**
  * A guard hook run: scan unless the same content passed or the user approved it once, refuse on a finding or a failed
  * check (writing the denial for the extension's card), then run the repository's own hook with the guard env removed.
  * The engine's memory store (the root the bridge put in the engine's environment) is not scanned (improvement 398).
  */
-export async function runHook(name: string, args: readonly string[], input: string, env: NodeJS.ProcessEnv, cwd: string, deps: HookDeps): Promise<{ code: number; message: string }> {
+export async function runHook(name: string, args: readonly string[], input: string, env: NodeJS.ProcessEnv, cwd: string, deps: HookDeps,
+	platform: string = process.platform): Promise<{ code: number; message: string }> {
 	const stateDir = env[GUARD_ENV_STATE];
 	const plain = withoutGuardEnv(env) as NodeJS.ProcessEnv;
 	const top = git(cwd, ["rev-parse", "--show-toplevel"], plain);
-	if ((name === "pre-commit" || name === "pre-push") && !inMemoryStore(top, env[GUARD_ENV_MEMORY], plain)) {
+	if ((name === "pre-commit" || name === "pre-push") && !inMemoryStore(top, env[GUARD_ENV_MEMORY], plain, platform)) {
 		const sessionFile = hookSessionFile(env);
 		const mode: GuardMode = name === "pre-push" ? "push" : "commit";
-		const fail = (outcome: Extract<GuardOutcome, { kind: "found" | "unable" }>, key: string, state: GuardState | null) => {
-			const denial: GuardDenial = { key, mode, repoName: basename(top), outcome, at: (deps.now ?? Date.now)(), sessionFile, repo: top };
+		const fail = (outcome: Extract<GuardOutcome, { kind: "found" | "unable" }>, key: string, state: GuardState | null, content?: GuardContent) => {
+			const denial: GuardDenial = { key, mode, repoName: basename(top), outcome, at: (deps.now ?? Date.now)(), sessionFile, repo: top, ...(content ? { content } : {}) };
 			state?.recordDenial(denial);
 			return { code: 1, message: `${guardCard(denial, deps.lang).text}\n` };
 		};
@@ -1013,18 +1536,24 @@ export async function runHook(name: string, args: readonly string[], input: stri
 		let target: GuardTarget;
 		try { target = name === "pre-push" ? pushTarget(top, remote, updates, plain) : commitTarget(top, false, plain); }
 		catch { return fail({ kind: "unable", reason: "target_failed" }, "", state); }
+		const content: GuardContent = { entries: target.entries, tips: updates.map(({ localSha }) => localSha) };
 		if (target.entries.length > 0 && !state.consumeApproval(target.key, sessionFile) && !state.hasPass(target.key)) {
 			const scopes = name === "pre-push" ? pushScopes(remote, updates) : [["--scope", "staged"]];
 			for (const scope of scopes) {
 				const outcome = await runGuardScan(scanCommand(deps.packageRoot, top, scope), { cwd: top, env: guardScanEnv(env, plain), stallMs: deps.stallMs, totalMs: deps.totalMs });
-				if (outcome.kind === "found" || outcome.kind === "unable") return fail(outcome, target.key, state);
+				if (outcome.kind === "found" || outcome.kind === "unable") return fail(outcome, target.key, state, content);
 				if (outcome.kind === "disabled") break;
 			}
 			state.recordPass(target.key);
 		}
-		if (sessionFile !== null) state.recordPassed({ sessionFile, repo: top, mode, at: (deps.now ?? Date.now)() });
+		if (sessionFile !== null) state.recordPassed({ sessionFile, repo: top, mode, at: (deps.now ?? Date.now)(), content });
 	}
-	const original = join(originalHooksDir(top, plain), name);
+	const original = join(originalHooksDir(top, plain, platform), name);
+	if (isWindows(platform) && existsSync(original) && statSync(original).isFile()) {
+		const shell = hookShell(original);
+		if (shell === null) return { code: 1, message: `${TEXT[deps.lang].hookUnsupported.replace("{hook}", name)}\n` };
+		return { code: await (deps.runOriginal ?? runOriginalHook)(shell, [original, ...args], input, plain, top), message: "" };
+	}
 	if (!existsSync(original) || (statSync(original).mode & 0o111) === 0) return { code: 0, message: "" };
 	return { code: await (deps.runOriginal ?? runOriginalHook)(original, args, input, plain, top), message: "" };
 }

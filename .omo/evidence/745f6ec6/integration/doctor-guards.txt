@@ -1,0 +1,29 @@
+The last version of the doctor guards on the integration tree (013434e1a), work 745f6ec6, 2026-12-25 KST, 60 mutants per run.
+It was missing there: the lane finished it after its patch had been taken over. The survivor is the mutant this version was written for.
+
+===== before, seed 2101155327
+MUTATION_SEED seed=2101155327 slice=none sample=60 candidates=177 excluded=0
+MUTANT {"file":"src/cli/doctor.ts","line":388,"operator":"statement-deletion","before":"return null;","after":"","killedBy":null}
+MUTATION_RESULT seed=2101155327 killed=59/60 ms=11707
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [12.04s]
+
+===== after, the same seed
+MUTATION_SEED seed=2101155327 slice=none sample=60 candidates=177 excluded=0
+MUTATION_RESULT seed=2101155327 killed=60/60 ms=11398
+ 1 pass
+ 0 fail
+Ran 1 test across 1 file. [11.70s]
+
+===== after, a fresh seed
+MUTATION_SEED seed=899270385 slice=none sample=60 candidates=177 excluded=0
+MUTATION_RESULT seed=899270385 killed=60/60 ms=11283
+ 1 pass
+ 0 fail
+Ran 1 test across 1 file. [11.57s]
+
+===== unit tests after
+ 49 pass
+ 0 fail
+Ran 49 tests across 1 file. [819.00ms]

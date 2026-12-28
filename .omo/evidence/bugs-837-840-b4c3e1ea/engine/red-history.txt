@@ -1,0 +1,32 @@
+The new test in a clone at 837fc98ac whose origin/dev is c25676d6e: it reports the reused number.
+
+HEAD 837fc98ac, origin/dev c25676d6e, merge base c25676d6e
+bun test v1.4.2 (744846f84)
+
+test/unit/engine-revision.test.ts:
+54 | 	expect(manifests.map(([name]) => name)).toContain("omo-5.1.188-gateway-port.manifest.json");
+55 | 	for (const [name, manifest] of manifests) expect(revisionProblem(manifest), name).toBeNull();
+56 | });
+57 |
+58 | test("bug 839: no engine of this tree has the number of an engine in dev with other content", () => {
+59 | 	expect(numbers.reusedNumbers(numbers.devManifests(ROOT), numbers.treeManifests(ROOT))).toEqual([]);
+                                                                                             ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "omo-5.1.188-gateway-port.manifest.json: the engine (version 0.0.1-beta, revision 2, sha256 ff94bf8b18d9fae7b7aca608d0f2afb49db4ef0aa34f3979c3581e641fc69a1c) has a number of another engine that is already in dev (version 0.0.1-beta, revision 2, sha256 47db5ff7053ac15aae222e70905f984b95508cdad56f098c83e7dec723f71620). Raise the version and the revision, and build it again ("Versions" in the readme of host/omo-check/source).",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (<temp>/clone/test/unit/engine-revision.test.ts:59:89)
+(fail) bug 839: no engine of this tree has the number of an engine in dev with other content [133.16ms]
+
+ 0 pass
+ 16 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [153.00ms]
+EXIT 1

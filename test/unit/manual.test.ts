@@ -50,7 +50,7 @@ test("the npm package ships both manuals", () => {
 test("the gateway routes /api/manual before the app-port-only and native paths, for both ports", () => {
 	const main = read("src/main.ts");
 	const route = main.indexOf("if (url.pathname === MANUAL_PATH) return serveManual(req, url);");
-	expect(route).toBeGreaterThan(main.indexOf("const gate = appPortGate(store, req.headers);"));
+	expect(route).toBeGreaterThan(main.indexOf("const gate = appPortGate(store, req.headers, encrypted);"));
 	expect(route).toBeLessThan(main.indexOf("const nativeRoute ="));
 });
 

@@ -1,0 +1,9 @@
+#!/bin/zsh
+cd <scratch>/base
+echo "### new tests on the unchanged code"
+bun test ./test/unit/session-env.test.ts ./test/unit/temp-folders-left.test.ts; a=$?
+echo "### EXIT new tests $a"
+echo "### the three real files, held app port, no clean-env, unchanged code"
+bun <scratch>/held.ts bun test ./test/contract/accounts-attention-gateway.contract.test.ts ./test/contract/accounts-partial-block.contract.test.ts ./test/unit/attachment-api.test.ts; b=$?
+echo "### EXIT real files $b"
+exit $(( a + b ))

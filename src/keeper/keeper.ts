@@ -1,5 +1,6 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import type { Socket } from "node:net";
+import type { HeldCommand } from "../runtime/windows-command.ts";
 import { decoder, encode, type Exit, type Reply, type Request, type StartOptions } from "./protocol.ts";
 
 /**
@@ -23,18 +24,30 @@ export interface KeeperDeps {
 	readonly open: (options: StartOptions) => PtySession;
 	/** The keeper has no command and no connection left. */
 	readonly onIdle: () => void;
+	/** Bug 833, Windows only: holds the programs of a command that is about to start, so a stop reaches those without a console too. */
+	readonly hold?: () => HeldCommand;
 	readonly after?: (ms: number, run: () => void) => () => void;
 }
 
 export const ORPHAN_MS = 15 * 60_000;
 /** A stopped command gets this long after SIGTERM. */
 export const STOP_GRACE_MS = 5000;
+/**
+ * On Windows a stop closes the console; the programs of the command get this long to clean up and leave, a heavy command to write how it
+ * ended. The engine sends SIGKILL 5 seconds after its SIGTERM.
+ */
+export const LEAVE_MS = 2000;
 /** Output kept for the next attach; the engine's own buffer holds one million characters. */
 export const KEPT_BYTES = 2_000_000;
 
 interface Kept {
 	readonly token: string;
 	readonly session: PtySession;
+	readonly held: HeldCommand | undefined;
+	/** A stop of the held programs; null while the command may still end by itself. */
+	ending: Promise<void> | null;
+	/** Resolves when `exit` is set. */
+	readonly over: ReturnType<typeof Promise.withResolvers<void>>;
 	readonly output: Uint8Array[];
 	bytes: number;
 	size: { readonly cols: number; readonly rows: number };
@@ -98,23 +111,41 @@ export class CommandKeeper {
 
 	private start(socket: Socket, options: StartOptions): Kept | undefined {
 		const session = this.deps.open(options);
-		const command: Kept = { token: randomBytes(32).toString("hex"), session, output: [], bytes: 0, size: { cols: options.cols, rows: options.rows }, exit: null, client: socket, disarm: () => {} };
+		const held = this.deps.hold?.();
+		const command: Kept = { token: randomBytes(32).toString("hex"), session, held, ending: null, over: Promise.withResolvers(), output: [], bytes: 0, size: { cols: options.cols, rows: options.rows }, exit: null, client: socket, disarm: () => {} };
 		session.onData((chunk) => {
 			if (command.client !== null) this.send(command.client, { data: Buffer.from(chunk).toString("base64") });
 			this.keep(command, chunk);
 		});
 		try {
 			session.start();
+			// In the same step as the start: what the command starts from here on is held as well.
+			held?.take(session.pid!);
 		} catch (error) {
+			void held?.end(0);
 			return this.refuse(socket, error instanceof Error ? error.message : String(error));
 		}
 		this.commands.set(command.token, command);
 		this.send(socket, greeting(command));
 		void session.waitExit().then((exit) => {
-			command.exit = exit;
-			if (command.client !== null) this.send(command.client, { exit });
+			const over = () => {
+				command.exit = exit;
+				if (command.client !== null) this.send(command.client, { exit });
+				command.over.resolve();
+			};
+			// The time limit ends the shell inside the terminal, without a kill() from here.
+			if (exit.timedOut === true) command.ending = held?.end(LEAVE_MS) ?? null;
+			if (command.ending !== null) return void command.ending.then(over);
+			held?.release();
+			over();
 		});
 		return command;
+	}
+
+	/** Every signal ends a Windows command: there it closes the console. */
+	private kill(command: Kept, signal: string): void {
+		command.session.kill(signal);
+		command.ending = command.held?.end(signal === "SIGKILL" ? 0 : LEAVE_MS) ?? null;
 	}
 
 	private attach(socket: Socket, token: unknown): Kept | undefined {
@@ -141,7 +172,7 @@ export class CommandKeeper {
 			command.size = { cols: request.cols, rows: request.rows };
 			command.session.resize(request.cols, request.rows);
 		}
-		else if (request.op === "kill") command.session.kill(request.signal);
+		else if (request.op === "kill") this.kill(command, request.signal);
 	}
 
 	private keep(command: Kept, chunk: Uint8Array): void {
@@ -163,9 +194,9 @@ export class CommandKeeper {
 	/** Resolves when the command is gone. */
 	private async end(command: Kept): Promise<void> {
 		if (command.exit !== null) return;
-		command.session.kill("SIGTERM");
-		const disarm = this.after(STOP_GRACE_MS, () => { command.session.kill("SIGKILL"); });
-		await command.session.waitExit();
+		this.kill(command, "SIGTERM");
+		const disarm = this.after(STOP_GRACE_MS, () => this.kill(command, "SIGKILL"));
+		await command.over.promise;
 		disarm();
 	}
 

@@ -1,6 +1,7 @@
-import { lstatSync, readlinkSync } from "node:fs";
+import { lstatSync } from "node:fs";
 import { tmpdir, userInfo } from "node:os";
 import { isAbsolute, join, resolve, sep } from "node:path";
+import { readEngineLink } from "../../runtime/engine-link.ts";
 import type { InstallKind } from "../../runtime/install-kind.ts";
 import { say, type Text } from "../../server-text.ts";
 import type { ActResult, Candidate, Collector, Verdict } from "../types.ts";
@@ -131,17 +132,9 @@ export function parseLaunchctlPid(text: string): number | null {
 export type Run = (argv: readonly string[]) => Promise<{ code: number; out: string }>;
 
 async function spawnRun(argv: readonly string[]): Promise<{ code: number; out: string }> {
-	const child = Bun.spawn([...argv], { stdin: "ignore", stdout: "pipe", stderr: "ignore" });
+	const child = Bun.spawn([...argv], { stdin: "ignore", stdout: "pipe", stderr: "ignore", windowsHide: true });
 	const out = await new Response(child.stdout).text();
 	return { code: await child.exited, out };
-}
-
-function systemReadlink(path: string): string | null {
-	try {
-		return readlinkSync(path);
-	} catch {
-		return null;
-	}
 }
 
 /** Real process access: ps and launchctl as argument arrays (no shell), lstat for temp folders, SIGTERM only. */
@@ -155,7 +148,7 @@ export function systemOrphanDeps(options: {
 	selfPid?: number;
 }): OrphanDeps {
 	const run = options.run ?? spawnRun;
-	const readlink = options.readlink ?? systemReadlink;
+	const readlink = options.readlink ?? ((path: string) => readEngineLink(path));
 	const omo = join(options.home, "omo");
 	const processes = async (): Promise<OrphanProcess[] | null> => {
 		try {

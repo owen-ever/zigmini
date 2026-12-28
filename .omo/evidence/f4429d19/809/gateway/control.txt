@@ -1,0 +1,12 @@
+$ bun test control.test.ts   (scratch copy of the first case: turn_max_runtime_ms 0, no limitPassed(); pinned engine)
+bun test v1.4.2 (744846f84)
+
+../../../../../private/tmp/zgw809-f4429d19/gateway/control.test.ts:
+QUESTION_PAST_LIMIT {"status":"pending","bindingState":"live","reason":null,"allowedActions":["answer"],"deadlineStops":[],"questionResult":null}
+(pass) a required work question that waited past turn_max_runtime_ms still takes its answer, and the same turn goes on with it [933.61ms]
+
+ 1 pass
+ 0 fail
+ 14 expect() calls
+Ran 1 test across 1 file. [6.28s]
+EXIT 0

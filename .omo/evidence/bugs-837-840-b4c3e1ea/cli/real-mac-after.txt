@@ -1,0 +1,132 @@
+$ bun ~/Developer/zigmini-gateway-wt/lane-cli-b4c3e1ea/.omo/evidence/bugs-837-840-b4c3e1ea/cli/real-mac.ts ~/Developer/zigmini-gateway-wt/lane-cli-b4c3e1ea $TMPDIR/C/zgw-contract-engine/5.1.188-ab02782724346bb0/omo/0.0.1-beta/node_modules/.bin/omo ~/Documents/zigmini-output/records-b4c3e1ea/cli
+before: 2026-12-26 22:18:31 disk-free-GiB=138.1 fseventsd-MB=12.3
+== config.env has ZGW_PORT=18800 and the other ports; the terminal names 18890
+
+$ zigmini start
+    등록됨: dev.zgwtest.b4c3e1ea.cli.bridge (<temp>/u/Library/LaunchAgents/dev.zgwtest.b4c3e1ea.cli.bridge.plist)
+    등록됨: dev.zgwtest.b4c3e1ea.cli.gateway (<temp>/u/Library/LaunchAgents/dev.zgwtest.b4c3e1ea.cli.gateway.plist)
+    Waiting for the gateway (up to 600s): http://127.0.0.1:18800/api/health
+    Ready: http://127.0.0.1:18800
+  exit 0 after 4.1 s; asked on the terminal's port 18890: nothing
+  gateway: pid 32009, plist ZGW_PORT=18800 ZGW_OMO_PORT=18801 ZGW_LAN_PORT=- ZGW_APPROVAL_TIMEOUT_MS=-
+  bridge: pid 32006, plist ZGW_PORT=18800 ZGW_OMO_PORT=18801 ZGW_LAN_PORT=- ZGW_APPROVAL_TIMEOUT_MS=-
+  health: 18800 omo=ready; 18810 no answer
+
+$ zigmini status
+    권한 동의: 검사 안 함(checkout 실행)
+    dev.zgwtest.b4c3e1ea.cli.gateway: 실행 중 (pid 32009)
+    dev.zgwtest.b4c3e1ea.cli.bridge: 실행 중 (pid 32006)
+    health: HTTP 200, omo=ready, voice=on
+  exit 0 after 0.1 s; asked on the terminal's port 18890: nothing
+
+$ zigmini doctor
+    zigmini 상태
+      [정상] dev.zgwtest.b4c3e1ea.cli.gateway  pid 32009
+      [정상] dev.zgwtest.b4c3e1ea.cli.bridge  pid 32006
+      [정상] 브리지 포트  127.0.0.1:18801
+      [정상] 게이트웨이  HTTP 200
+      [정상] 엔진 연결
+      [이상] STT  http://127.0.0.1:18802/health 응답 없음
+      [이상] TTS  http://127.0.0.1:18803/health 응답 없음
+      [정상] 새 버전 확인  최신 버전 사용 중 (3.2.0-beta)
+      [정보] 게이트웨이 통계  승인된 기기 0, 대화 턴 0, 제공자 0
+      [경고] 모델 계정  로그인한 모델 계정이 없습니다. 게이트웨이 웹 화면 http://127.0.0.1:18800/setup 에서 로그인하세요. 터미널 대안: 모델 계정에 로그인하세요: 터미널에서 `env OMO_CODING_AGENT_DIR=<temp>/agent SENPI_CODING_AGENT_DIR=<temp>/agent /opt/homebrew/Cellar/bun/1.4.2/bin/bun $TMPDIR/C/zgw-contract-engine/5.1.188-ab02782724346bb0/omo/0.0.1-beta/node_modules/.bin/omo`를 실행한 뒤 `/login`을 입력합니다.
+      [경고] 엔진 버전  고정 없음, 전역 ?, npm 최신 5.1.164
+      [정보] 엔진 RPC 호스트 데몬  없음
+      [정보] thread gateway 스키마  저장소 ?, 엔진 지원 ?
+      [정상] 디스크 여유  138.1GB
+      [정보] 정리 후보 (회수)  0개
+      [정보] 정리 후보 (상태 정리)  0개
+      [꺼짐(설정)] 외부 접속  고르지 않음(앱 포트 꺼짐)
+      [정상] 실행 세대 슬롯  남은 슬롯 없음
+      [꺼짐(설정)] 권한 동의  checkout 실행
+    
+    이상: STT, TTS
+  exit 1 after 0.1 s; asked on the terminal's port 18890: nothing
+
+== nothing changed: restart keeps the plists
+
+$ zigmini restart
+    재시작함: dev.zgwtest.b4c3e1ea.cli.bridge
+    재시작함: dev.zgwtest.b4c3e1ea.cli.gateway
+    Waiting for the gateway (up to 600s): http://127.0.0.1:18800/api/health
+    Ready: http://127.0.0.1:18800
+  exit 0 after 8.2 s; asked on the terminal's port 18890: nothing
+  gateway: pid 32112, plist ZGW_PORT=18800 ZGW_OMO_PORT=18801 ZGW_LAN_PORT=- ZGW_APPROVAL_TIMEOUT_MS=-
+  bridge: pid 32109, plist ZGW_PORT=18800 ZGW_OMO_PORT=18801 ZGW_LAN_PORT=- ZGW_APPROVAL_TIMEOUT_MS=-
+  health: 18800 omo=ready; 18810 no answer
+  plists rewritten: no
+
+== ZGW_PORT=18810 in config.env, then restart
+
+$ zigmini restart
+    재시작함: dev.zgwtest.b4c3e1ea.cli.bridge
+    재시작함: dev.zgwtest.b4c3e1ea.cli.gateway
+    Waiting for the gateway (up to 600s): http://127.0.0.1:18810/api/health
+    Ready: http://127.0.0.1:18810
+  exit 0 after 2.2 s; asked on the terminal's port 18890: nothing
+  gateway: pid 32165, plist ZGW_PORT=18810 ZGW_OMO_PORT=18801 ZGW_LAN_PORT=- ZGW_APPROVAL_TIMEOUT_MS=-
+  bridge: pid 32155, plist ZGW_PORT=18810 ZGW_OMO_PORT=18801 ZGW_LAN_PORT=- ZGW_APPROVAL_TIMEOUT_MS=-
+  health: 18800 no answer; 18810 omo=ready
+
+== ZGW_APPROVAL_TIMEOUT_MS=123456 in config.env, then restart gateway: the bridge keeps its pid
+
+$ zigmini restart gateway
+    재시작함: dev.zgwtest.b4c3e1ea.cli.gateway
+    Waiting for the gateway (up to 600s): http://127.0.0.1:18810/api/health
+    Ready: http://127.0.0.1:18810
+  exit 0 after 1.6 s; asked on the terminal's port 18890: nothing
+  gateway: pid 32204, plist ZGW_PORT=18810 ZGW_OMO_PORT=18801 ZGW_LAN_PORT=- ZGW_APPROVAL_TIMEOUT_MS=123456
+  bridge: pid 32155, plist ZGW_PORT=18810 ZGW_OMO_PORT=18801 ZGW_LAN_PORT=- ZGW_APPROVAL_TIMEOUT_MS=-
+  health: 18800 no answer; 18810 omo=ready
+
+== a broken line and a port that is none: restart refuses, status and stop still work
+
+$ zigmini restart
+    config.env 11번째 줄이 KEY=VALUE 형식이 아닙니다
+  exit 1 after 0.0 s; asked on the terminal's port 18890: nothing
+
+$ zigmini status
+    권한 동의: 검사 안 함(checkout 실행)
+    dev.zgwtest.b4c3e1ea.cli.gateway: 실행 중 (pid 32204)
+    dev.zgwtest.b4c3e1ea.cli.bridge: 실행 중 (pid 32155)
+    health: HTTP 200, omo=ready, voice=on
+  exit 0 after 0.0 s; asked on the terminal's port 18890: nothing
+
+$ zigmini restart
+    ZGW_PORT 값이 1~65535 사이의 정수가 아닙니다.
+  exit 2 after 0.0 s; asked on the terminal's port 18890: nothing
+  gateway: pid 32204, plist ZGW_PORT=18810 ZGW_OMO_PORT=18801 ZGW_LAN_PORT=- ZGW_APPROVAL_TIMEOUT_MS=123456
+  bridge: pid 32155, plist ZGW_PORT=18810 ZGW_OMO_PORT=18801 ZGW_LAN_PORT=- ZGW_APPROVAL_TIMEOUT_MS=-
+  health: 18800 no answer; 18810 omo=ready
+
+$ zigmini stop
+    중지됨: dev.zgwtest.b4c3e1ea.cli.gateway
+    중지됨: dev.zgwtest.b4c3e1ea.cli.watch
+    중지됨: dev.zgwtest.b4c3e1ea.cli.bridge
+  exit 0 after 0.1 s; asked on the terminal's port 18890: nothing
+  gateway: pid -, plist ZGW_PORT=18810 ZGW_OMO_PORT=18801 ZGW_LAN_PORT=- ZGW_APPROVAL_TIMEOUT_MS=123456
+  bridge: pid -, plist ZGW_PORT=18810 ZGW_OMO_PORT=18801 ZGW_LAN_PORT=- ZGW_APPROVAL_TIMEOUT_MS=-
+  health: 18800 no answer; 18810 no answer
+
+== clean up
+
+$ zigmini stop --uninstall
+    삭제됨: <temp>/u/Library/LaunchAgents/dev.zgwtest.b4c3e1ea.cli.gateway.plist
+    삭제됨: <temp>/u/Library/LaunchAgents/dev.zgwtest.b4c3e1ea.cli.watch.plist
+    삭제됨: <temp>/u/Library/LaunchAgents/dev.zgwtest.b4c3e1ea.cli.bridge.plist
+  exit 0 after 0.1 s; asked on the terminal's port 18890: nothing
+  jobs left: 0; plists left: 0; processes left: none
+  sessions: 0 files, conversation, usage or database files: none
+  data: 4 files, conversation, usage or database files: gateway.sqlite, gateway.sqlite-shm, transcripts/.backfilled-v1
+  moved to ~/Documents/zigmini-output/records-b4c3e1ea/cli/zgwt-cli-aAVDlo-data
+  agent: 8262 files, conversation, usage or database files: runtime/a1acb22a6a4cc65c-53cbb2624c92/examples/extensions/chatgpt-subscription-usage/README.md, runtime/a1acb22a6a4cc65c-53cbb2624c92/examples/extensions/chatgpt-subscription-usage/codex-usage.ts, runtime/a1acb22a6a4cc65c-53cbb2624c92/examples/extensions/chatgpt-subscription-usage/index.ts, runtime/a1acb22a6a4cc65c-53cbb2624c92/docs/usage.md, runtime/a1acb22a6a4cc65c-53cbb2624c92/node_modules/openai/resources/audio/transcriptions.mjs, runtime/a1acb22a6a4cc65c-53cbb2624c92/node_modules/openai/resources/audio/transcriptions.js, runtime/a1acb22a6a4cc65c-53cbb2624c92/node_modules/openai/resources/beta/realtime/transcription-sessions.mjs, runtime/a1acb22a6a4cc65c-53cbb2624c92/node_modules/openai/resources/beta/realtime/transcription-sessions.js, runtime/a1acb22a6a4cc65c-53cbb2624c92/node_modules/@earendil-works/pi-ai/dist/api/chatgpt-usage-limit.js, runtime/a1acb22a6a4cc65c-53cbb2624c92/node_modules/@earendil-works/pi-ai/dist/utils/transcript.js, runtime/a1acb22a6a4cc65c-53cbb2624c92/node_modules/@earendil-works/pi-agent-core/dist/harness/utils/usage.js, runtime/a1acb22a6a4cc65c-53cbb2624c92/node_modules/@earendil-works/pi-agent-core/dist/harness/runtime/transcript.js, runtime/a1acb22a6a4cc65c-53cbb2624c92/dist/bundle/chunks/history-transcript-JKXUFVM3.js
+  moved to ~/Documents/zigmini-output/records-b4c3e1ea/cli/zgwt-cli-aAVDlo-agent
+  temporary folder left: false
+  com.zigmini.* jobs and pids unchanged: true
+-	0	com.zigmini.updater
+-	0	com.zigmini.watch
+60715	0	com.zigmini.bridge-b
+60822	143	com.zigmini.gateway
+exit: 0
+after: 2026-12-26 22:18:48 disk-free-GiB=138.1 fseventsd-MB=12.3

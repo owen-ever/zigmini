@@ -1,0 +1,93 @@
+Updates from the published gateways to the engine 0.0.1-beta and back, work 745f6ec6, 2026-12-25 KST.
+
+Each case ran in an isolated home with its own ports and launchd labels, with the gateway from npm, the real engines and the fake model.
+The packages were made from the working tree that became 448d35f45 and e904c07be: 3.2.1-qa.1, and 3.2.1-qa.2 whose gateway cannot start.
+The engine file came from this Mac (ZIGMINI_ENGINE_ARTIFACT, sha256 9130616c6fa1...). Nothing was uploaded.
+The steps are those of scripts/fresh-install-check.ts; a scratch copy of it chose the start version and gave the engine file.
+
+3.2.0-beta (5.1.188-zgw)     -> 0.0.1-beta: updated; the old engine stays as the previous one.
+3.2.0-beta, broken package  -> back on 3.2.0-beta and 5.1.188-zgw; the gateway answers again.
+3.1.0-beta (5.1.79-zgw.24)  -> 0.0.1-beta: updated; the old engine stays as the previous one.
+3.1.0-beta, broken package  -> the shared store was already raised; its copy was put back, 3.1.0-beta and 5.1.79-zgw.24 run and answer.
+
+The step "doctor" fails in both updates with one item, install.list: bun.lock lists zigmini twice. The gateway came from npm and was then
+installed from a .tgz file, which leaves both lines (known, src/update/install-list.ts, bug 513). An update from npm was not run here,
+because the package is not published. The run show-3.2.0-beta repeats the first update and reads what doctor and /version say instead: the engine and
+the OMO version below it apart, no notice of an update, no warning for the global OMO 5.1.188 (bug 790), a warning for 5.1.189.
+That the rollbacks could not repair the install list is put down to the same lines, not proven.
+
+===== update-3.2.0-beta, run 20261225034352, 2026-12-25T03:43:52.684Z to 2026-12-25T03:44:39.100Z
+pass preflight 166ms 홈 ~/Developer/zq/zigmini-qa-32-20261225034352/home, BUN_INSTALL ~/Developer/zq/zigmini-qa-32-20261225034352/home/.bun, 포트 18640-18645, 라벨 com.zigmini.qa-32.20261225034352.*
+pass fake-model 26ms 가짜 모델 127.0.0.1:18645 (pid 57786), 에이전트 폴더 ~/Developer/zq/zigmini-qa-32-20261225034352/home/.omo/agent
+pass bun-install 3320ms Bun을 ~/Developer/zq/zigmini-qa-32-20261225034352/home/.bun/bin/bun에 설치, ~/.zshrc가 없어 설치 안내서 설치 5의 printf로 PATH 설정
+pass new-terminal 12ms bun 1.5.0 (~/Developer/zq/zigmini-qa-32-20261225034352/home/.bun/bin/bun), node·npm 없음
+pass service-bun 6ms 서비스 Bun /opt/homebrew/Cellar/bun/1.4.2/bin/bun (bun 1.4.2, 운영 업데이터 plist의 프로그램과 같은 파일)
+pass install-baseline 448ms zigmini 3.2.0-beta 설치(zigmini@3.2.0-beta)
+pass setup 13366ms setup 종료 코드 0, Engine: 5.1.188-zgw installed and smoke-tested., 라벨 com.zigmini.qa-32.20261225034352.bridge, com.zigmini.qa-32.20261225034352.gateway, com.zigmini.qa-32.20261225034352.watch (plist HOME=임시 홈, 프로그램=서비스 Bun)
+pass baseline-ready 72ms omo=ready, 게이트웨이 3.2.0-beta, zigmini --version 3.2.0-beta
+pass baseline-engine 0ms omo/current -> 5.1.188-zgw; folders 5.1.188-zgw, LICENSE-ACCEPTED.json, current
+pass update 21534ms 3.2.0-beta → 3.2.1-qa.1, 답한 질문 없음, 결과 {"ok":true,"rolledBack":false,"omo":"ready","message":"Updated to 3.2.1-qa.1","from":"3.2.0-beta","to":"3.2.1-qa.1","logPath":"~/Developer/zq/zigmini-qa-32-20261225034352/home/.zigmini/update/update-umy2g546c.log","finishedAt":"2026-12-25T03:44:30.545Z"}, omo=ready, 게이트웨이 3.2.1-qa.1, zigmini --version 3.2.1-qa.1, ZGW_LAN_PORT 보존
+pass new-engine 0ms omo/current -> 0.0.1-beta, engine.json {"id":"0.0.1-beta","upstream":{"omo":"5.1.188","senpi":"2026.12.23-4"},"packages":{"omo":"5.1.188-zigmini.0.0.1-beta","senpi":"2026.12.23-4.zigmini.0.0.1-beta"}}, previous 5.1.188-zgw; folders 0.0.1-beta, 5.1.188-zgw, LICENSE-ACCEPTED.json, current
+fail doctor 2171ms doctor 이상 (종료 코드 1): {"id":"install.list","label":"설치 목록","status":"bad","detail":"bun.lock에 zigmini가 2번 있습니다. `zigmini doctor --fix`로 정리합니다"}
+pass cleanup 5290ms 정리 확인: 라벨·plist·프로세스·포트·폴더 0 (동작 8개)
+
+===== rollback-3.2.0-beta, run 20261225034439, 2026-12-25T03:44:39.353Z to 2026-12-25T03:47:21.493Z
+pass preflight 167ms 홈 ~/Developer/zq/zigmini-qa-32-20261225034439/home, BUN_INSTALL ~/Developer/zq/zigmini-qa-32-20261225034439/home/.bun, 포트 18640-18645, 라벨 com.zigmini.qa-32.20261225034439.*
+pass fake-model 28ms 가짜 모델 127.0.0.1:18645 (pid 58746), 에이전트 폴더 ~/Developer/zq/zigmini-qa-32-20261225034439/home/.omo/agent
+pass bun-install 3345ms Bun을 ~/Developer/zq/zigmini-qa-32-20261225034439/home/.bun/bin/bun에 설치, ~/.zshrc가 없어 설치 안내서 설치 5의 printf로 PATH 설정
+pass new-terminal 20ms bun 1.5.0 (~/Developer/zq/zigmini-qa-32-20261225034439/home/.bun/bin/bun), node·npm 없음
+pass service-bun 9ms 서비스 Bun /opt/homebrew/Cellar/bun/1.4.2/bin/bun (bun 1.4.2, 운영 업데이터 plist의 프로그램과 같은 파일)
+pass install-baseline 461ms zigmini 3.2.0-beta 설치(zigmini@3.2.0-beta)
+pass setup 13608ms setup 종료 코드 0, Engine: 5.1.188-zgw installed and smoke-tested., 라벨 com.zigmini.qa-32.20261225034439.watch, com.zigmini.qa-32.20261225034439.gateway, com.zigmini.qa-32.20261225034439.bridge (plist HOME=임시 홈, 프로그램=서비스 Bun)
+pass baseline-ready 53ms omo=ready, 게이트웨이 3.2.0-beta, zigmini --version 3.2.0-beta
+pass baseline-engine 0ms omo/current -> 5.1.188-zgw; folders 5.1.188-zgw, LICENSE-ACCEPTED.json, current
+pass failing-update 139752ms exit 1, {"ok":false,"rolledBack":true,"omo":"ready","message":"Update failed: The gateway was not ready on the new version. Rolled back to 3.2.0-beta. Records made after the pre-update backup (conversations and so on) may be lost. The install list is tangled (bun.lock lists zigmini 2 times) and could not be repaired (   at bun.lock:8:9 | Saved lockfile). When the Mac is online, run `zigmini doctor --fix`. If this version is a development build from a .tgz file, install that file again with `bun add -g <file>`.","from":"3.2.0-beta","to":"3.2.1-qa.2","logPath":"~/Developer/zq/zigmini-qa-32-20261225034439/home/.zigmini/update/update-umy2g64ec.log","finishedAt":"2026-12-25T03:47:16.779Z"}; folders 0.0.1-beta, 5.1.188-zgw, LICENSE-ACCEPTED.json, current
+pass back-on-baseline 113ms omo=ready, 게이트웨이 3.2.0-beta, zigmini --version 3.2.0-beta, omo/current -> 5.1.188-zgw
+pass answers-again 19ms /usage 응답 53자: Account usage
+pass cleanup 4561ms 정리 확인: 라벨·plist·프로세스·포트·폴더 0 (동작 6개)
+
+===== update-3.1.0-beta, run 20261225034721, 2026-12-25T03:47:21.774Z to 2026-12-25T03:48:17.437Z
+pass preflight 184ms 홈 ~/Developer/zq/zigmini-qa-32-20261225034721/home, BUN_INSTALL ~/Developer/zq/zigmini-qa-32-20261225034721/home/.bun, 포트 18640-18645, 라벨 com.zigmini.qa-32.20261225034721.*
+pass fake-model 29ms 가짜 모델 127.0.0.1:18645 (pid 61624), 에이전트 폴더 ~/Developer/zq/zigmini-qa-32-20261225034721/home/.omo/agent
+pass bun-install 3596ms Bun을 ~/Developer/zq/zigmini-qa-32-20261225034721/home/.bun/bin/bun에 설치, ~/.zshrc가 없어 설치 안내서 설치 5의 printf로 PATH 설정
+pass new-terminal 14ms bun 1.5.0 (~/Developer/zq/zigmini-qa-32-20261225034721/home/.bun/bin/bun), node·npm 없음
+pass service-bun 7ms 서비스 Bun /opt/homebrew/Cellar/bun/1.4.2/bin/bun (bun 1.4.2, 운영 업데이터 plist의 프로그램과 같은 파일)
+pass install-baseline 445ms zigmini 3.1.0-beta 설치(zigmini@3.1.0-beta)
+pass setup 18360ms setup 종료 코드 0, Engine: 5.1.79-zgw.24 installed and smoke-tested., 라벨 com.zigmini.qa-32.20261225034721.bridge, com.zigmini.qa-32.20261225034721.gateway, com.zigmini.qa-32.20261225034721.watch (plist HOME=임시 홈, 프로그램=서비스 Bun)
+pass baseline-ready 55ms omo=ready, 게이트웨이 3.1.0-beta, zigmini --version 3.1.0-beta
+pass baseline-engine 0ms omo/current -> 5.1.79-zgw.24; folders 5.1.79, 5.1.79-zgw.24, LICENSE-ACCEPTED.json, current
+pass update 23718ms 3.1.0-beta → 3.2.1-qa.1, 답한 질문 없음, 결과 {"ok":true,"rolledBack":false,"omo":"ready","message":"Updated to 3.2.1-qa.1","from":"3.1.0-beta","to":"3.2.1-qa.1","logPath":"~/Developer/zq/zigmini-qa-32-20261225034721/home/.zigmini/update/update-umy2g9pjp.log","finishedAt":"2026-12-25T03:48:06.859Z"}, omo=ready, 게이트웨이 3.2.1-qa.1, zigmini --version 3.2.1-qa.1, ZGW_LAN_PORT 보존
+pass new-engine 0ms omo/current -> 0.0.1-beta, engine.json {"id":"0.0.1-beta","upstream":{"omo":"5.1.188","senpi":"2026.12.23-4"},"packages":{"omo":"5.1.188-zigmini.0.0.1-beta","senpi":"2026.12.23-4.zigmini.0.0.1-beta"}}, previous 5.1.79-zgw.24; folders 0.0.1-beta, 5.1.79, 5.1.79-zgw.24, LICENSE-ACCEPTED.json, current
+fail doctor 2114ms doctor 이상 (종료 코드 1): {"id":"install.list","label":"설치 목록","status":"bad","detail":"bun.lock에 zigmini가 2번 있습니다. `zigmini doctor --fix`로 정리합니다"}
+pass cleanup 7137ms 정리 확인: 라벨·plist·프로세스·포트·폴더 0 (동작 8개)
+
+===== rollback-3.1.0-beta, run 20261225034817, 2026-12-25T03:48:17.700Z to 2026-12-25T03:51:09.686Z
+pass preflight 162ms 홈 ~/Developer/zq/zigmini-qa-32-20261225034817/home, BUN_INSTALL ~/Developer/zq/zigmini-qa-32-20261225034817/home/.bun, 포트 18640-18645, 라벨 com.zigmini.qa-32.20261225034817.*
+pass fake-model 27ms 가짜 모델 127.0.0.1:18645 (pid 63082), 에이전트 폴더 ~/Developer/zq/zigmini-qa-32-20261225034817/home/.omo/agent
+pass bun-install 3238ms Bun을 ~/Developer/zq/zigmini-qa-32-20261225034817/home/.bun/bin/bun에 설치, ~/.zshrc가 없어 설치 안내서 설치 5의 printf로 PATH 설정
+pass new-terminal 22ms bun 1.5.0 (~/Developer/zq/zigmini-qa-32-20261225034817/home/.bun/bin/bun), node·npm 없음
+pass service-bun 9ms 서비스 Bun /opt/homebrew/Cellar/bun/1.4.2/bin/bun (bun 1.4.2, 운영 업데이터 plist의 프로그램과 같은 파일)
+pass install-baseline 476ms zigmini 3.1.0-beta 설치(zigmini@3.1.0-beta)
+pass setup 17085ms setup 종료 코드 0, Engine: 5.1.79-zgw.24 installed and smoke-tested., 라벨 com.zigmini.qa-32.20261225034817.gateway, com.zigmini.qa-32.20261225034817.watch, com.zigmini.qa-32.20261225034817.bridge (plist HOME=임시 홈, 프로그램=서비스 Bun)
+pass baseline-ready 54ms omo=ready, 게이트웨이 3.1.0-beta, zigmini --version 3.1.0-beta
+pass baseline-engine 0ms omo/current -> 5.1.79-zgw.24; folders 5.1.79, 5.1.79-zgw.24, LICENSE-ACCEPTED.json, current
+pass failing-update 144782ms exit 1, {"ok":false,"rolledBack":true,"omo":"ready","message":"Update failed: The gateway was not ready on the new version. The new engine had already raised the shared store, so all engines were stopped and the copy from before the update was put back. Turns that were running were cut off, and messages between sessions after 2026-12-25T03:48:53.561Z are gone. The conversations themselves stay. Rolled back to 3.1.0-beta. Records made after the pre-update backup (conversations and so on) may be lost. The install list is tangled (bun.lock lists zigmini 2 times) and could not be repaired (   at bun.lock:8:9 | Saved lockfile). When the Mac is online, run `zigmini doctor --fix`. If this version is a development build from a .tgz file, install that file again with `bun add -g <file>`.","from":"3.1.0-beta","to":"3.2.1-qa.2","logPath":"~/Developer/zq/zigmini-qa-32-20261225034817/home/.zigmini/update/update-umy2gavgu.log","finishedAt":"2026-12-25T03:51:02.743Z"}; folders 0.0.1-beta, 5.1.79, 5.1.79-zgw.24, LICENSE-ACCEPTED.json, current
+pass back-on-baseline 153ms omo=ready, 게이트웨이 3.1.0-beta, zigmini --version 3.1.0-beta, omo/current -> 5.1.79-zgw.24
+pass answers-again 10ms /usage 응답 53자: Account usage
+pass cleanup 5964ms 정리 확인: 라벨·plist·프로세스·포트·폴더 0 (동작 6개)
+
+===== show-3.2.0-beta, run 20261225035129, 2026-12-25T03:51:29.089Z to 2026-12-25T03:52:17.975Z
+pass preflight 175ms 홈 ~/Developer/zq/zigmini-qa-32-20261225035129/home, BUN_INSTALL ~/Developer/zq/zigmini-qa-32-20261225035129/home/.bun, 포트 18640-18645, 라벨 com.zigmini.qa-32.20261225035129.*
+pass fake-model 29ms 가짜 모델 127.0.0.1:18645 (pid 67565), 에이전트 폴더 ~/Developer/zq/zigmini-qa-32-20261225035129/home/.omo/agent
+pass bun-install 3811ms Bun을 ~/Developer/zq/zigmini-qa-32-20261225035129/home/.bun/bin/bun에 설치, ~/.zshrc가 없어 설치 안내서 설치 5의 printf로 PATH 설정
+pass new-terminal 19ms bun 1.5.0 (~/Developer/zq/zigmini-qa-32-20261225035129/home/.bun/bin/bun), node·npm 없음
+pass service-bun 8ms 서비스 Bun /opt/homebrew/Cellar/bun/1.4.2/bin/bun (bun 1.4.2, 운영 업데이터 plist의 프로그램과 같은 파일)
+pass install-baseline 496ms zigmini 3.2.0-beta 설치(zigmini@3.2.0-beta)
+pass setup 13636ms setup 종료 코드 0, Engine: 5.1.188-zgw installed and smoke-tested., 라벨 com.zigmini.qa-32.20261225035129.bridge, com.zigmini.qa-32.20261225035129.watch, com.zigmini.qa-32.20261225035129.gateway (plist HOME=임시 홈, 프로그램=서비스 Bun)
+pass baseline-ready 56ms omo=ready, 게이트웨이 3.2.0-beta, zigmini --version 3.2.0-beta
+pass baseline-engine 0ms omo/current -> 5.1.188-zgw; folders 5.1.188-zgw, LICENSE-ACCEPTED.json, current
+pass update 21554ms 3.2.0-beta → 3.2.1-qa.1, 답한 질문 없음, 결과 {"ok":true,"rolledBack":false,"omo":"ready","message":"Updated to 3.2.1-qa.1","from":"3.2.0-beta","to":"3.2.1-qa.1","logPath":"~/Developer/zq/zigmini-qa-32-20261225035129/home/.zigmini/update/update-umy2gewye.log","finishedAt":"2026-12-25T03:52:07.894Z"}, omo=ready, 게이트웨이 3.2.1-qa.1, zigmini --version 3.2.1-qa.1, ZGW_LAN_PORT 보존
+pass new-engine 0ms omo/current -> 0.0.1-beta, engine.json {"id":"0.0.1-beta","upstream":{"omo":"5.1.188","senpi":"2026.12.23-4"},"packages":{"omo":"5.1.188-zigmini.0.0.1-beta","senpi":"2026.12.23-4.zigmini.0.0.1-beta"}}, previous 5.1.188-zgw; folders 0.0.1-beta, 5.1.188-zgw, LICENSE-ACCEPTED.json, current
+pass doctor-engine 3768ms {"global":"5.1.188","engineLine":"고정 0.0.1-beta (OMO 5.1.188), 전역 5.1.188, npm 최신 5.1.164","warning":null,"bad":["install.list"]} | {"global":"5.1.189","engineLine":"고정 0.0.1-beta (OMO 5.1.188), 전역 5.1.189, npm 최신 5.1.164","warning":"[경고] 전역 OMO 5.1.189가 게이트웨이 엔진 고정 버전 5.1.188보다 새 버전입니다. 같은 에이전트 폴더를 쓰면 공유 스키마를 올려 게이트웨이 브리지가 멈출 수 있습니다","bad":["install.list"]}
+pass version-answer 18ms Version information / · Gateway: 3.2.1-qa.1 (Build commit unknown) / · Engine: 0.0.1-beta, based on OMO 5.1.188 (senpi 2026.12.23-4.zigmini.0.0.1-beta) · Repository-pinned engine 0.0.1-beta / OMO 5.1.188 / senpi 2026.12.23-4 / · Latest engine: 5.1.164 (npm omo-ai)
+pass cleanup 5311ms 정리 확인: 라벨·plist·프로세스·포트·폴더 0 (동작 8개)

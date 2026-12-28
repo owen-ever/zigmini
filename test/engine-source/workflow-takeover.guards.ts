@@ -1,5 +1,5 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
-import { mkdtempSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { patchedSource, patchFile } from "../fixtures/engine-source.ts";
@@ -55,21 +55,8 @@ export interface Modules {
 }
 interface Pi { readonly handlers: readonly { readonly event: string; readonly handler: Fn }[]; on(event: string, handler: Fn): void }
 
-/**
- * The installed links of the clone's omo-senpi lead to the workspace packages of the unmodified checkout, so its runtime would
- * run on an unpatched senpi-task. Without them it finds the clone's own packages in packages/node_modules.
- */
-function useOwnPackages(tree: string): void {
-	const links = join(tree, "packages/omo-senpi/node_modules");
-	const installed = realpathSync(links);
-	rmSync(links);
-	mkdirSync(links);
-	for (const name of readdirSync(installed)) if (name !== "@oh-my-opencode") symlinkSync(join(installed, name), join(links, name));
-}
-
 export async function load(src: string, root: string, options: { readonly without?: boolean } = {}): Promise<Modules> {
 	const { tree } = await patchedSource(src, root, "omo", NAME, options);
-	useOwnPackages(tree);
 	const from = async (path: string, name: string): Promise<Fn> => {
 		const value = (await import(join(tree, path)) as Loose)[name];
 		if (typeof value !== "function") throw new Error(`engine_source_export_missing:${name}`);

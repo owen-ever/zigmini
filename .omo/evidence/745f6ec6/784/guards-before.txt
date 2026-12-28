@@ -1,0 +1,149 @@
+# command: bun run heavy test --clean-env -- sh -c 'export TMPDIR=$(mktemp -d /tmp/zgw-test-784-XXXXXX); echo "TMP $TMPDIR"; export ZIGMINI_HOME=$TMPDIR/home ZGW_HOME=$TMPDIR/home; bun test ./test/engine-source/init-deep-advisor.test.ts'
+# before.txt: free_kb=154385816 fseventsd_rss_kb=12128
+# after.txt: free_kb=154386200 fseventsd_rss_kb=12112
+# exit: 1
+$ bun host/heavy-slot.ts run test --clean-env -- sh -c "export TMPDIR=\$(mktemp -d /tmp/zgw-test-784-XXXXXX); echo \"TMP \$TMPDIR\"; export ZIGMINI_HOME=\$TMPDIR/home ZGW_HOME=\$TMPDIR/home; bun test ./test/engine-source/init-deep-advisor.test.ts"
+TMP /tmp/zgw-test-784-oIVppe
+bun test v1.4.2 (744846f84)
+
+test/engine-source/init-deep-advisor.test.ts:
+(pass) engine source init-deep-advisor: a work gets the advisor's card as main does, and a sub-task of either kind gets none [87.45ms]
+(pass) engine source init-deep-advisor: 429 the advisor never proposes in a task, DAG or member child session [14.52ms]
+(pass) engine source init-deep-advisor: 430 an explicit init-deep read marks the HEAD as handled, so the advisor shows no card for it [122.49ms]
+(pass) engine source init-deep-advisor: 430 the advisor's Run now turn after an explicit run of the same HEAD is refused, in both message forms [195.91ms]
+(pass) engine source init-deep-advisor: 430 an advisor run that started first may read the skill again, and an explicit run is never refused [108.73ms]
+283 | 		strictEqual(sent.length, 1);
+284 | 		strictEqual(sent[0]!.content, RUN_BUILTIN);
+285 | 		await s.turn(person("run init-deep"));
+286 | 		strictEqual(await s.read(w.skill), undefined);
+287 | 		await s.enter({ role: "custom", ...sent[0] } as Message);
+288 | 		ok((await s.read(w.skill))?.reason?.includes("Do not start init-deep again"));
+        ^
+AssertionError: undefined == true
+ generatedMessage: true,
+     actual: undefined,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-784-745f6ec6/test/engine-source/init-deep-advisor.guards.ts:288:3
+      at within (~/Developer/zigmini-gateway-wt/lane-784-745f6ec6/test/engine-source/init-deep-advisor.guards.ts:210:14)
+(fail) engine source init-deep-advisor: 784 the Run now the advisor sends is refused when it joins the turn of the explicit run [120.08ms]
+291 | 		const s = w.session();
+292 | 		w.propose();
+293 | 		await s.turn(person("fix a typo"));
+294 | 		await s.enter(runNow());
+295 | 		strictEqual(await s.read(w.skill), undefined);
+296 | 		strictEqual(w.record()?.lastRunSource, "advisor");
+        ^
+AssertionError: Expected values to be strictly equal:
++ actual - expected
+
++ 'explicit'
+- 'advisor'
+
+ generatedMessage: true,
+     actual: "explicit",
+   expected: "advisor",
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-784-745f6ec6/test/engine-source/init-deep-advisor.guards.ts:296:3
+      at within (~/Developer/zigmini-gateway-wt/lane-784-745f6ec6/test/engine-source/init-deep-advisor.guards.ts:210:14)
+(fail) engine source init-deep-advisor: 784 a Run now that joins a turn runs init-deep where it never ran, as the advisor's run [53.55ms]
+300 | 		w.propose();
+301 | 		await s.turn(person("run init-deep"));
+302 | 		strictEqual(await s.read(w.skill), undefined);
+303 | 		const refused = async (when: string) => strictEqual((await s.read(w.skill))?.block, true, when);
+304 | 		await s.enter(runNow(), ...NOTICES);
+305 | 		await refused("notices taken from the queue together with it");
+              ^
+AssertionError: notices taken from the queue together with it
++ actual - expected
+
++ undefined
+- true
+
+ generatedMessage: false,
+     actual: undefined,
+   expected: true,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-784-745f6ec6/test/engine-source/init-deep-advisor.guards.ts:305:9
+      at within (~/Developer/zigmini-gateway-wt/lane-784-745f6ec6/test/engine-source/init-deep-advisor.guards.ts:210:14)
+(fail) engine source init-deep-advisor: 784 a notice, a compaction or a retry between Run now and the read does not end the advisor's request [80.29ms]
+320 | 		strictEqual(await s.read(w.skill), undefined);
+321 | 		for (const request of [person("run init-deep again"), delivery("run init-deep again"), kept("run init-deep again")]) {
+322 | 			const kind = request.customType ?? request.role;
+323 | 			// One at a time: each queued message has its own answer.
+324 | 			await s.enter(runNow());
+325 | 			strictEqual((await s.read(w.skill))?.block, true, kind);
+         ^
+AssertionError: user
++ actual - expected
+
++ undefined
+- true
+
+ generatedMessage: false,
+     actual: undefined,
+   expected: true,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-784-745f6ec6/test/engine-source/init-deep-advisor.guards.ts:325:4
+      at within (~/Developer/zigmini-gateway-wt/lane-784-745f6ec6/test/engine-source/init-deep-advisor.guards.ts:210:14)
+(fail) engine source init-deep-advisor: 784 the last request counts: a later message of a person or of the gateway ends the advisor's, an earlier one does not [79.17ms]
+(pass) engine source init-deep-advisor: 430 a read in another session waits while a run holds the repository, then takes that run's result for the same HEAD [84.23ms]
+(pass) engine source init-deep-advisor: 430 a holder keeps the run over a normal or retried end and hands it to one waiting read when it fails, is aborted or closes [149.64ms]
+(pass) engine source init-deep-advisor: 430 two waiting reads of one session share the claim it takes after the holder [101.03ms]
+(pass) engine source init-deep-advisor: 430 a waiting read stops at its time limit or when its turn aborts, and never starts a run [167.41ms]
+(pass) engine source init-deep-advisor: 430 a claim of a dead process, of a closed session of this process or a broken claim is taken at once; a live process keeps it [186.77ms]
+(pass) engine source init-deep-advisor: 430 a read at another HEAD, in another working tree, or after the result was written runs instead of taking a result that is not its own [195.52ms]
+(pass) engine source init-deep-advisor: 430 the holding session reads again during its run and gets its own result after the run [135.10ms]
+(pass) engine source init-deep-advisor: 430 a read hands over at once when a holder that started before this session already wrote the result [81.69ms]
+(pass) engine source init-deep-advisor: 430 removing a claim that is already gone is no error, and a claim with another token stays [14.38ms]
+(pass) engine source init-deep-advisor: 430 an unreadable claim fails the read with its file error instead of spinning [41.74ms]
+(pass) engine source init-deep-advisor: the advisor still arms at the first real prompt of a top-level or forked session, once per session [13.64ms]
+(pass) engine source init-deep-advisor: every before_agent_start handler of the advisor is preview-safe [13.56ms]
+(pass) engine source init-deep-advisor: a read of another file or by another tool takes no claim and writes no record [13.56ms]
+(pass) engine source init-deep-advisor: the patch changes only the advisor's own files [0.02ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: a work gets the advisor's card as main does, and a sub-task of either kind gets none [24.12ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: 429 the advisor never proposes in a task, DAG or member child session [13.94ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: 430 an explicit init-deep read marks the HEAD as handled, so the advisor shows no card for it [23.03ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: 430 the advisor's Run now turn after an explicit run of the same HEAD is refused, in both message forms [23.97ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: 430 an advisor run that started first may read the skill again, and an explicit run is never refused [22.98ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: 784 the Run now the advisor sends is refused when it joins the turn of the explicit run [54.93ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: 784 a Run now that joins a turn runs init-deep where it never ran, as the advisor's run [23.47ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: 784 a notice, a compaction or a retry between Run now and the read does not end the advisor's request [23.78ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: 784 the last request counts: a later message of a person or of the gateway ends the advisor's, an earlier one does not [23.77ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: 430 a read in another session waits while a run holds the repository, then takes that run's result for the same HEAD [22.28ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: 430 a holder keeps the run over a normal or retried end and hands it to one waiting read when it fails, is aborted or closes [22.85ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: 430 two waiting reads of one session share the claim it takes after the holder [13.61ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: 430 a waiting read stops at its time limit or when its turn aborts, and never starts a run [13.55ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: 430 a claim of a dead process, of a closed session of this process or a broken claim is taken at once; a live process keeps it [14.99ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: 430 a read at another HEAD, in another working tree, or after the result was written runs instead of taking a result that is not its own [39.74ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: 430 the holding session reads again during its run and gets its own result after the run [22.69ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: 430 a read hands over at once when a holder that started before this session already wrote the result [22.44ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: 430 removing a claim that is already gone is no error, and a claim with another token stays [13.51ms]
+(pass) engine source init-deep-advisor, engine without the patch fails: 430 an unreadable claim fails the read with its file error instead of spinning [14.12ms]
+(pass) engine source init-deep-advisor, engine without the patch also holds: the advisor still arms at the first real prompt of a top-level or forked session, once per session [13.31ms]
+(pass) engine source init-deep-advisor, engine without the patch also holds: every before_agent_start handler of the advisor is preview-safe [13.93ms]
+(pass) engine source init-deep-advisor, engine without the patch also holds: a read of another file or by another tool takes no claim and writes no record [13.64ms]
+
+4 tests failed:
+(fail) engine source init-deep-advisor: 784 the Run now the advisor sends is refused when it joins the turn of the explicit run [120.08ms]
+(fail) engine source init-deep-advisor: 784 a Run now that joins a turn runs init-deep where it never ran, as the advisor's run [53.55ms]
+(fail) engine source init-deep-advisor: 784 a notice, a compaction or a retry between Run now and the read does not end the advisor's request [80.29ms]
+(fail) engine source init-deep-advisor: 784 the last request counts: a later message of a person or of the gateway ends the advisor's, an earlier one does not [79.17ms]
+
+ 41 pass
+ 4 fail
+ 19 expect() calls
+Ran 45 tests across 1 file. [3.29s]
+error: script "heavy" exited with code 1

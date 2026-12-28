@@ -30,7 +30,7 @@ Install zigmini (the npm package "zigmini", an AI agent gateway) on this Mac.
 
 ## Requirements
 
-- A Mac with Apple Silicon (M chip) and macOS. Intel Macs, Linux and Windows are not supported.
+- A Mac with Apple Silicon (M chip) and macOS. Intel Macs and Linux are not supported. For a Windows PC, see the [Windows setup guide](setup-windows.md).
 - [Bun](https://bun.sh) 1.4.0 or later. Bun is the only thing the installation needs. Node.js and npm are not necessary.
 - A model account for the agent (for example a Claude or ChatGPT subscription). You sign in to it on the gateway's web page during setup. You don't need a global `omo` command; `zigmini setup` installs the engine it uses inside `~/.zigmini`.
 - (Optional) An Android phone. The gateway serves the app itself.
@@ -265,7 +265,7 @@ If the new version supports a zero-downtime switch, you can update while work is
 5. The previous generation usually ends within seconds or a few minutes, and after 15 minutes at the latest. A step that takes more than 10 minutes is cut, and so is an eval cell that still runs 2 minutes after the turn. The work is told what was cut and goes on. A tool permission card without an answer closes, and the work asks again in a new card. When the switch is complete, a one-line notice appears in the main chat.
 6. While the previous generation is being cleaned up, the gateway does not accept the next update.
 
-This needs engine `5.1.79-zgw.24` or later on the version you update from. The one update that starts on an older engine still waits for each turn to end, up to 6 hours if there is enough memory, otherwise up to 1 hour.
+This needs engine `5.1.79-zgw.24` or later on the version you update from. Engines with their own version, from `0.0.3-beta` on, are newer than every engine with `zgw` in its name. The one update that starts on an older engine still waits for each turn to end, up to 6 hours if there is enough memory, otherwise up to 1 hour.
 
 An update to a version that does not support the zero-downtime switch restarts the bridge and the gateway together, as before. In that case the update does not start while a turn is in progress. If it is acceptable to cut the turn, add `--force`.
 
@@ -295,7 +295,7 @@ Publishing a release doesn't change your Mac or phone. The Mac keeps its install
 | `zigmini --version` | Prints the installed version |
 | `zigmini --help` | Prints the help |
 
-When you send `/usage` in the chat, the gateway replies at once with one line per signed-in model account of the agent folder's `auth.json`, and it asks each provider's usage API itself. A Claude account signed in through the Claude CLI has no token in `auth.json`, so the gateway reads the token the Claude CLI keeps for that account: the macOS Keychain item of the account's config folder, or its `.credentials.json` on other systems. The gateway only reads the token and never refreshes it; an expired token shows "Token expired". If a provider answers HTTP 429, the line keeps the last usage the gateway saw for that account, with "Limit reached (HTTP 429)" beside it; only when there is no earlier value does it say the lookup failed.
+When you send `/usage` in the chat, the gateway replies at once with one line per signed-in model account of the agent folder's `auth.json`, and it asks each provider's usage API itself. A Claude account signed in through the Claude CLI has no token in `auth.json`, so the gateway reads the token the Claude CLI keeps for that account: the macOS Keychain item of the account's config folder, or its `.credentials.json` on other systems. The gateway only reads the token and never refreshes it. When a token has expired, the gateway asks the engine to renew it. The Claude CLI renews the token of a Claude CLI account, and the engine renews the others; no model request is sent. So an account you don't use, or one that hit its limit, still shows what's left. If the renewal fails, the line says why. For a sign-in that has ended, it tells you to sign in again. If a provider answers HTTP 429, the line keeps the last usage the gateway saw for that account, with "Limit reached (HTTP 429)" beside it; only when there is no earlier value does it say the lookup failed.
 Send `/compact` in a gateway chat to summarize the conversation right away. Text after it, like `/compact focus on decisions`, becomes extra instructions for the summary. It's refused with a short notice, and not queued, while an answer, another summary, a model retry or a session replacement is running, or while the engine is disconnected.
 
 ## Agent rules

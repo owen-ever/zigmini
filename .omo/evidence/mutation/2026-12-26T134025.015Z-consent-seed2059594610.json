@@ -1,0 +1,188 @@
+{
+  "target": "consent gate",
+  "seed": 2059594610,
+  "count": 16,
+  "candidates": 99,
+  "excluded": {
+    "src/consent/consent.ts#statement-deletion#0#return null;#copy2": "readRecord's catch return (consent.ts:77): without it `text` stays undefined and parseRecord(undefined) runs JSON.parse(undefined), which throws a SyntaxError that parseRecord's own catch turns into null, the same result for every read error."
+  },
+  "results": [
+    {
+      "id": "src/consent/consent.ts#logical-flip#0#return command !== undefined && GATED_COMMANDS.includes(command) ? startRefusal(home, kind, notice) : null;",
+      "file": "src/consent/consent.ts",
+      "line": 175,
+      "operator": "logical-flip",
+      "before": "\treturn command !== undefined && GATED_COMMANDS.includes(command) ? startRefusal(home, kind, notice) : null;",
+      "after": "\treturn command !== undefined || GATED_COMMANDS.includes(command) ? startRefusal(home, kind, notice) : null;",
+      "killedBy": "the start gate refuses an npm install without a valid record and never reads the notice for a checkout: status",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "src/runtime/install-kind.ts#statement-deletion#0#return dir === global || dir.startsWith(global + sep) || dir.startsWith(snapshots + sep) ? \"npm\" : \"checkout\";",
+      "file": "src/runtime/install-kind.ts",
+      "line": 31,
+      "operator": "statement-deletion",
+      "before": "\treturn dir === global || dir.startsWith(global + sep) || dir.startsWith(snapshots + sep) ? \"npm\" : \"checkout\";",
+      "after": "",
+      "killedBy": "an npm install is detected through a symlinked Bun folder on either side, so the consent gate cannot be bypassed: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 112
+    },
+    {
+      "id": "src/consent/consent.ts#equality-flip#0#if (typeof noticeVersion !== \"number\" || !Number.isInteger(noticeVersion)) return null;",
+      "file": "src/consent/consent.ts",
+      "line": 72,
+      "operator": "equality-flip",
+      "before": "\tif (typeof noticeVersion !== \"number\" || !Number.isInteger(noticeVersion)) return null;",
+      "after": "\tif (typeof noticeVersion === \"number\" || !Number.isInteger(noticeVersion)) return null;",
+      "killedBy": "a consent record round-trips with 0600, creates a missing home, and malformed records read as none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 95
+    },
+    {
+      "id": "src/consent/consent.ts#equality-flip#0#if (state.kind === \"stale\") return `권한 동의: 만료(동의한 안내문 버전 ${state.record.noticeVersion}, 지금 안내문 버전 ${current.version}). \\`zigmini consent\\`를 실행하세요`;",
+      "file": "src/consent/consent.ts",
+      "line": 183,
+      "operator": "equality-flip",
+      "before": "\tif (state.kind === \"stale\") return `권한 동의: 만료(동의한 안내문 버전 ${state.record.noticeVersion}, 지금 안내문 버전 ${current.version}). \\`zigmini consent\\`를 실행하세요`;",
+      "after": "\tif (state.kind !== \"stale\") return `권한 동의: 만료(동의한 안내문 버전 ${state.record.noticeVersion}, 지금 안내문 버전 ${current.version}). \\`zigmini consent\\`를 실행하세요`;",
+      "killedBy": "the status line shows the consent as checkout, given, stale or missing: undefined is not an object (evaluating 'state.record.noticeVersion')",
+      "verdict": "killed",
+      "ms": 95
+    },
+    {
+      "id": "src/consent/consent.ts#statement-deletion#0#if (kind === \"checkout\") return null;",
+      "file": "src/consent/consent.ts",
+      "line": 167,
+      "operator": "statement-deletion",
+      "before": "\tif (kind === \"checkout\") return null;",
+      "after": "",
+      "killedBy": "the start gate refuses an npm install without a valid record and never reads the notice for a checkout: notice_must_not_load",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "src/consent/consent.ts#statement-deletion#0#return true;#copy4",
+      "file": "src/consent/consent.ts",
+      "line": 223,
+      "operator": "statement-deletion",
+      "before": "\treturn true;",
+      "after": "",
+      "killedBy": "npm setup records 동의 with 0600 then continues, and a later setup with a valid record does not ask again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 107
+    },
+    {
+      "id": "src/consent/consent.ts#statement-deletion#0#if (kind === \"checkout\") return \"권한 동의: 검사 안 함(checkout 실행)\";",
+      "file": "src/consent/consent.ts",
+      "line": 179,
+      "operator": "statement-deletion",
+      "before": "\tif (kind === \"checkout\") return \"권한 동의: 검사 안 함(checkout 실행)\";",
+      "after": "",
+      "killedBy": "the status line shows the consent as checkout, given, stale or missing: notice_must_not_load",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "src/consent/consent.ts#boolean-flip#0#if (!existsSync(prev)) return false;",
+      "file": "src/consent/consent.ts",
+      "line": 143,
+      "operator": "boolean-flip",
+      "before": "\tif (!existsSync(prev)) return false;",
+      "after": "\tif (!existsSync(prev)) return true;",
+      "killedBy": "pending consent is promoted with the old record kept, restored on failure, and nothing happens without one: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 107
+    },
+    {
+      "id": "src/consent/consent.ts#statement-deletion#0#return consentState(readConsent(home), current).kind === \"valid\" ? null : gateMessage(current.version);",
+      "file": "src/consent/consent.ts",
+      "line": 169,
+      "operator": "statement-deletion",
+      "before": "\treturn consentState(readConsent(home), current).kind === \"valid\" ? null : gateMessage(current.version);",
+      "after": "",
+      "killedBy": "the start gate refuses an npm install without a valid record and never reads the notice for a checkout: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "src/consent/consent.ts#return-change#0#return null;#copy2",
+      "file": "src/consent/consent.ts",
+      "line": 82,
+      "operator": "return-change",
+      "before": "\t\treturn null;",
+      "after": "\t\treturn \"context_changed\";",
+      "killedBy": "a consent record round-trips with 0600, creates a missing home, and malformed records read as none: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "src/consent/consent.ts#equality-flip#0#if (kind === \"checkout\") return \"권한 동의: 검사 안 함(checkout 실행)\";",
+      "file": "src/consent/consent.ts",
+      "line": 179,
+      "operator": "equality-flip",
+      "before": "\tif (kind === \"checkout\") return \"권한 동의: 검사 안 함(checkout 실행)\";",
+      "after": "\tif (kind !== \"checkout\") return \"권한 동의: 검사 안 함(checkout 실행)\";",
+      "killedBy": "the status line shows the consent as checkout, given, stale or missing: notice_must_not_load",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "src/consent/consent.ts#statement-deletion#0#return answer !== null && answer.normalize(\"NFC\") === CONSENT_WORD;",
+      "file": "src/consent/consent.ts",
+      "line": 191,
+      "operator": "statement-deletion",
+      "before": "\treturn answer !== null && answer.normalize(\"NFC\") === CONSENT_WORD;",
+      "after": "",
+      "killedBy": "only the exact word 동의 accepts; Enter, other words, spaces and EOF decline: 동의",
+      "verdict": "killed",
+      "ms": 93
+    },
+    {
+      "id": "src/runtime/install-kind.ts#logical-flip#0#return dir === global || dir.startsWith(global + sep) || dir.startsWith(snapshots + sep) ? \"npm\" : \"checkout\";",
+      "file": "src/runtime/install-kind.ts",
+      "line": 31,
+      "operator": "logical-flip",
+      "before": "\treturn dir === global || dir.startsWith(global + sep) || dir.startsWith(snapshots + sep) ? \"npm\" : \"checkout\";",
+      "after": "\treturn dir === global && dir.startsWith(global + sep) || dir.startsWith(snapshots + sep) ? \"npm\" : \"checkout\";",
+      "killedBy": "an npm install is detected through a symlinked Bun folder on either side, so the consent gate cannot be bypassed: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 107
+    },
+    {
+      "id": "src/consent/consent.ts#return-change#0#return null;",
+      "file": "src/consent/consent.ts",
+      "line": 66,
+      "operator": "return-change",
+      "before": "\t\treturn null;",
+      "after": "\t\treturn \"context_changed\";",
+      "killedBy": "a consent record round-trips with 0600, creates a missing home, and malformed records read as none: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "src/consent/consent.ts#boolean-flip#0#return true;#copy3",
+      "file": "src/consent/consent.ts",
+      "line": 217,
+      "operator": "boolean-flip",
+      "before": "\t\treturn true;",
+      "after": "\t\treturn false;",
+      "killedBy": "npm setup records 동의 with 0600 then continues, and a later setup with a valid record does not ask again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 101
+    },
+    {
+      "id": "src/consent/consent.ts#negation-removal#0#if (!await askConsent(notice, io)) return false;",
+      "file": "src/consent/consent.ts",
+      "line": 220,
+      "operator": "negation-removal",
+      "before": "\tif (!await askConsent(notice, io)) return false;",
+      "after": "\tif (await askConsent(notice, io)) return false;",
+      "killedBy": "npm setup that is declined exits 3 before creating the home, installing or starting anything: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 97
+    }
+  ],
+  "survivors": []
+}

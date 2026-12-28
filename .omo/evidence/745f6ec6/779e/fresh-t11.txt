@@ -1,0 +1,35 @@
+$ bun host/heavy-slot.ts run mutation --clean-env -- env "ZGW_MUTATION_SEED=1259617624" bun run test:mutation "engine-source-agent-isolation-t11"
+$ bun scripts/mutation-run.ts "engine-source-agent-isolation-t11"
+MUTATION_RUN contract engine <cache>/zgw-contract-engine/5.1.188-716bc10b85929ea8/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/engine-source-agent-isolation-t11.test.ts:
+MUTATION_CONTROL ms=1190 limit=60000 base=60000
+MUTATION_SEED seed=1259617624 sample=5 candidates=40
+MUTANT {"id":"host/omo-check/source/omo/agent-isolation-t11.patch#negation-removal#0#+        !agentSession &&","file":"host/omo-check/source/omo/agent-isolation-t11.patch","line":216,"operator":"negation-removal","killedBy":"t11 an agent session gets no onboarding tour and its history scan finds none of the operator's sessions: {\"message\":{\"customType\":\"omo-onboarding:context\",\"display\":false,\"content\":\"Answer fully; greet in their language; offer a one-line tour. On request/acceptance: Follow the built-in `onboarding` skill.\"}}","verdict":"killed","ms":1268}
+(pass) engine source agent-isolation-t11 sentinel 1/5 kills a seeded mutant of the agent-isolation-t11 patch [1304.84ms]
+MUTANT {"id":"host/omo-check/source/omo/agent-isolation-t11.patch#recorded-reused#0#+      recorded: agentIdentity === undefined || previous?.identity === resolved.id ? previous : undefined,","file":"host/omo-check/source/omo/agent-isolation-t11.patch","line":116,"operator":"recorded-reused","killedBy":"t11 an agent session binds its own identity in its trusted root, whatever memory.agent says, and never reuses the operator's binding: operator's binding recorded, auto identity","verdict":"killed","ms":1262}
+(pass) engine source agent-isolation-t11 sentinel 2/5 kills a seeded mutant of the agent-isolation-t11 patch [1297.23ms]
+MUTANT {"id":"host/omo-check/source/omo/agent-isolation-t11.patch#equality-flip#3#+  return agent !== undefined && agent.trim() !== \"\" && root !== undefined && resolve(root) === root ? { agent, root } : null","file":"host/omo-check/source/omo/agent-isolation-t11.patch","line":80,"operator":"equality-flip","killedBy":"t11 an agent session's memory environment is its trusted root and identity; without a trusted root it gets none: Expected values to be strictly deep-equal:","verdict":"killed","ms":1248}
+(pass) engine source agent-isolation-t11 sentinel 3/5 kills a seeded mutant of the agent-isolation-t11 patch [1285.78ms]
+MUTANT {"id":"host/omo-check/source/omo/agent-isolation-t11.patch#reservation-kept#0#+  runtime.store.evaluate = async () => null","file":"host/omo-check/source/omo/agent-isolation-t11.patch","line":182,"operator":"reservation-kept","killedBy":"t11 an agent's memory reserves, launches and reconciles no reflection run, starts no facts run and has no dream session: Expected values to be strictly deep-equal:","verdict":"killed","ms":1500}
+(pass) engine source agent-isolation-t11 sentinel 4/5 kills a seeded mutant of the agent-isolation-t11 patch [1540.43ms]
+MUTANT {"id":"host/omo-check/source/omo/agent-isolation-t11.patch#tour-kept#0#+        !agentSession &&","file":"host/omo-check/source/omo/agent-isolation-t11.patch","line":216,"operator":"tour-kept","killedBy":"t11 an agent session gets no onboarding tour and its history scan finds none of the operator's sessions: {\"message\":{\"customType\":\"omo-onboarding:context\",\"display\":false,\"content\":\"Answer fully; greet in their language; offer a one-line tour. On request/acceptance: Follow the built-in `onboarding` skill.\"}}","verdict":"killed","ms":1422}
+(pass) engine source agent-isolation-t11 sentinel 5/5 kills a seeded mutant of the agent-isolation-t11 patch [1487.46ms]
+MUTATION_RESULT seed=1259617624 killed=5/5
+
+ 5 pass
+ 0 fail
+ 5 expect() calls
+Ran 5 tests across 1 file. [8.39s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=9
+
+exit=0
+--- resources before/after
+[exit 0]
+2026-12-25 11:22:38
+free_kb=155285348
+fseventsd_rss_kb=10496
+2026-12-25 11:22:47
+free_kb=155275740
+fseventsd_rss_kb=10512

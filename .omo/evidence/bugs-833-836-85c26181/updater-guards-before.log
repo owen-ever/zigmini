@@ -1,0 +1,42 @@
+New guards on the unchanged code (dev 6d8b9190b), two runs: seven files, then cli-doctor alone.
+AssertionError: Expected values to be strictly equal:
+(fail) guard (unmutated): bug-835-two-checks-while-the-update-helper-is-asked-clean-once-and-an-update-frees-the-next-check [3.64ms]
+AssertionError: Expected values to be strictly deep-equal:
+(fail) update-helper guard: bug-835-a-helper-that-still-runs-or-cannot-be-asked-refuses-the-request-before-the-lookup-and-leaves-the-record-of-the-last-update [2.15ms]
+AssertionError: Expected values to be strictly deep-equal:
+(fail) update-helper guard: bug-835-a-helper-that-starts-during-the-target-lookup-refuses-the-request-before-the-db-copy [1.83ms]
+AssertionError: Expected values to be strictly equal:
+(fail) update-helper guard: bug-835-two-requests-at-once-with-a-slow-answer-about-the-helper-start-one-update [1.35ms]
+TypeError: m.state.updateUnfinished is not a function. (In 'm.state.updateUnfinished(home, async () => job, at)', 'm.state.updateUnfinished' is undefined)
+(fail) update-helper guard: bug-835-an-update-is-unfinished-until-it-has-a-result-and-its-helper-has-ended [0.53ms]
+AssertionError: Expected values to be strictly deep-equal:
+(fail) update text guard: the-update-api-answers-carry-english-or-korean-messages-and-the-same-codes [1.39ms]
+(pass) accounts api guard: phone: a phone-safe provider starts; a provider without a phone-safe method is mac_only_method; the phone never answers a select [6.60ms]
+AssertionError: Expected values to be strictly deep-equal:
+(fail) accounts api guard: phone: the gateway answers the method select with the phone-safe option, cancels a login without one, and waits while busy [0.34ms]
+AssertionError: Expected values to be strictly deep-equal:
+(fail) accounts api guard: phone: an extra phone method table (tests' fake provider) is used for start and select [0.21ms]
+TypeError: m.service.accountsBusy is not a function. (In 'm.service.accountsBusy({ maintenance: () => !1, updating: () => !1, draining: () => !1, helper: async () => {
+(fail) accounts service guard: resume: the pick deferred under the helper of an update runs at the first minute tick after that helper ended, and a tick with nothing deferred asks nobody [2.24ms]
+TypeError: busy is not a function. (In 'busy(free)', 'busy' is undefined)
+(fail) accounts service guard: holds: maintenance, an update without a result, a draining engine and a helper that is not known to have ended hold the accounts [0.16ms]
+TypeError: m.service.accountsBusy is not a function. (In 'm.service.accountsBusy({ maintenance: () => !1, updating: () => !1, draining: () => !1, helper: async () => {
+TypeError: m.service.accountsBusy is not a function. (In 'm.service.accountsBusy({ maintenance: () => !1, updating: () => !1, draining: () => !1, helper: async () => {
+TypeError: launchd.updaterJob is not a function. (In 'launchd.updaterJob(installed(launchd, { loaded }).deps, context(), "npm", "darwin")', 'launchd.updaterJob' is undefined)
+(fail) guard (unmutated): bug 835: the update helper runs while its job has a process; only launchd's own word makes it stopped [0.56ms]
+AssertionError: null
+(fail) guard (unmutated): bug 835: a new update never boots out a helper that has a process [0.60ms]
+AssertionError: Expected values to be strictly equal:
+(fail) guard (unmutated): bug 835: while the update has no result the watch also waits when launchd gives no answer about the helper [0.56ms]
+TypeError: m.launchd.updaterJob is not a function. (In 'm.launchd.updaterJob({ ...w.deps, windows: async (ctx) => ({ ...await w.deps.windows(ctx), ...over }) }, w.ctx, "npm", "win32")', 'm.launchd.updaterJob' is undefined)
+(fail) guard (unmutated): Windows: bug-835-the-supervisor-or-the-saved-services-tell-whether-the-update-helper-runs [7.63ms]
+TypeError: m.launchd.updaterJob is not a function. (In 'm.launchd.updaterJob({ ...w.deps, windows: async (ctx) => ({ ...await w.deps.windows(ctx), ...over }) }, w.ctx, "npm", "win32")', 'm.launchd.updaterJob' is undefined)
+(fail) windows services: bug-835-the-supervisor-or-the-saved-services-tell-whether-the-update-helper-runs [0.08ms]
+ 1 pass
+ 16 fail
+Ran 17 tests across 8 files. [81.00ms]
+AssertionError: Expected values to be strictly deep-equal:
+(fail) guard (unmutated): bug-835-stale-slots-stay-until-the-update-helper-has-ended [6.00ms]
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [44.00ms]

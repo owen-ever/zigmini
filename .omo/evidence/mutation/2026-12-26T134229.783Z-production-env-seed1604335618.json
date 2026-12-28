@@ -1,0 +1,119 @@
+{
+  "target": "bug 606 test/fixtures/production-env.ts",
+  "seed": 1604335618,
+  "count": 16,
+  "candidates": 10,
+  "results": [
+    {
+      "id": "test/fixtures/production-env.ts#logical-flip#0#for (const key of HOMES) if (env[key] && !installed.includes(env[key])) clean[key] = env[key];",
+      "file": "test/fixtures/production-env.ts",
+      "line": 47,
+      "operator": "logical-flip",
+      "before": "\tfor (const key of HOMES) if (env[key] && !installed.includes(env[key])) clean[key] = env[key];",
+      "after": "\tfor (const key of HOMES) if (env[key] || !installed.includes(env[key])) clean[key] = env[key];",
+      "killedBy": "only the basic variables and the listed inputs stay: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "test/fixtures/production-env.ts#cleaning-deletion#0#for (const key of HOMES) if (env[key] && !installed.includes(env[key])) clean[key] = env[key];",
+      "file": "test/fixtures/production-env.ts",
+      "line": 47,
+      "operator": "cleaning-deletion",
+      "before": "\tfor (const key of HOMES) if (env[key] && !installed.includes(env[key])) clean[key] = env[key];",
+      "after": "",
+      "killedBy": "an isolated zigmini home stays, an installed or empty one does not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "test/fixtures/production-env.ts#cleaning-deletion#0#for (const key of Object.keys(env)) if (!(key in clean)) delete env[key];",
+      "file": "test/fixtures/production-env.ts",
+      "line": 55,
+      "operator": "cleaning-deletion",
+      "before": "\tfor (const key of Object.keys(env)) if (!(key in clean)) delete env[key];",
+      "after": "",
+      "killedBy": "the test process itself is cleaned in place: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "test/fixtures/production-env.ts#negation-removal#0#for (const key of Object.keys(env)) if (!(key in clean)) delete env[key];",
+      "file": "test/fixtures/production-env.ts",
+      "line": 55,
+      "operator": "negation-removal",
+      "before": "\tfor (const key of Object.keys(env)) if (!(key in clean)) delete env[key];",
+      "after": "\tfor (const key of Object.keys(env)) if ((key in clean)) delete env[key];",
+      "killedBy": "the test process itself is cleaned in place: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "test/fixtures/production-env.ts#statement-deletion#0#return clean;",
+      "file": "test/fixtures/production-env.ts",
+      "line": 48,
+      "operator": "statement-deletion",
+      "before": "\treturn clean;",
+      "after": "",
+      "killedBy": "only the basic variables and the listed inputs stay: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "test/fixtures/production-env.ts#cleaning-deletion#0#Object.assign(env, clean);",
+      "file": "test/fixtures/production-env.ts",
+      "line": 56,
+      "operator": "cleaning-deletion",
+      "before": "\tObject.assign(env, clean);",
+      "after": "",
+      "killedBy": "the test process itself is cleaned in place: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "test/fixtures/production-env.ts#statement-deletion#0#if (env.ZGW_TAILSCALE_ROOT) return { ...env };",
+      "file": "test/fixtures/production-env.ts",
+      "line": 43,
+      "operator": "statement-deletion",
+      "before": "\tif (env.ZGW_TAILSCALE_ROOT) return { ...env };",
+      "after": "",
+      "killedBy": "the child of a test keeps what the test gave it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "test/fixtures/production-env.ts#negation-removal#0#for (const key of HOMES) if (env[key] && !installed.includes(env[key])) clean[key] = env[key];",
+      "file": "test/fixtures/production-env.ts",
+      "line": 47,
+      "operator": "negation-removal",
+      "before": "\tfor (const key of HOMES) if (env[key] && !installed.includes(env[key])) clean[key] = env[key];",
+      "after": "\tfor (const key of HOMES) if (env[key] && installed.includes(env[key])) clean[key] = env[key];",
+      "killedBy": "an isolated zigmini home stays, an installed or empty one does not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "test/fixtures/production-env.ts#cleaning-deletion#0#for (const key of TEST_INPUTS) if (env[key] !== undefined) clean[key] = env[key];",
+      "file": "test/fixtures/production-env.ts",
+      "line": 45,
+      "operator": "cleaning-deletion",
+      "before": "\tfor (const key of TEST_INPUTS) if (env[key] !== undefined) clean[key] = env[key];",
+      "after": "",
+      "killedBy": "only the basic variables and the listed inputs stay: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "test/fixtures/production-env.ts#equality-flip#0#for (const key of TEST_INPUTS) if (env[key] !== undefined) clean[key] = env[key];",
+      "file": "test/fixtures/production-env.ts",
+      "line": 45,
+      "operator": "equality-flip",
+      "before": "\tfor (const key of TEST_INPUTS) if (env[key] !== undefined) clean[key] = env[key];",
+      "after": "\tfor (const key of TEST_INPUTS) if (env[key] === undefined) clean[key] = env[key];",
+      "killedBy": "only the basic variables and the listed inputs stay: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 70
+    }
+  ],
+  "survivors": []
+}

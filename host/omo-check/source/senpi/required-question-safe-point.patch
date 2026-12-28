@@ -1,5 +1,5 @@
 diff --git a/packages/coding-agent/src/core/extensions/builtin/ask-user/registry.ts b/packages/coding-agent/src/core/extensions/builtin/ask-user/registry.ts
-index 13b38dbb..b626242b 100644
+index 13b38dbb..aed8fff4 100644
 --- a/packages/coding-agent/src/core/extensions/builtin/ask-user/registry.ts
 +++ b/packages/coding-agent/src/core/extensions/builtin/ask-user/registry.ts
 @@ -27,6 +27,7 @@ export interface PendingQuestionEntry {
@@ -10,11 +10,11 @@ index 13b38dbb..b626242b 100644
  
  /** A terminal request awaiting a live runner is no longer a pending question. */
  export function queueQuestionOutcome(sessionId: string, outcome: QueuedOutcome): void {
-@@ -48,16 +49,27 @@ export function getPendingQuestions(sessionId: string): readonly PendingQuestion
+@@ -48,6 +49,13 @@ export function getPendingQuestions(sessionId: string): readonly PendingQuestion
  export function hasBlockingQuestion(sessionId: string): boolean {
  	return getPendingQuestions(sessionId).some((entry) => entry.request.waitForAnswer);
  }
-+/** zigmini bug 511: calls `listener` when the session starts or stops waiting on blocking questions. One listener per session. */
++/** zigmini bugs 511, 809: calls `listener` after every blocking question that opens or settles. One listener per session. */
 +export function onBlockingQuestionChange(sessionId: string, listener: () => void): () => void {
 +	blockingListeners.set(sessionId, listener);
 +	return () => {
@@ -24,51 +24,58 @@ index 13b38dbb..b626242b 100644
  export function registerPendingQuestion(sessionId: string, entry: PendingQuestionEntry): () => void {
  	let entries = sessions.get(sessionId);
  	if (!entries) {
- 		entries = new Map();
+@@ -55,9 +63,11 @@ export function registerPendingQuestion(sessionId: string, entry: PendingQuestio
  		sessions.set(sessionId, entries);
  	}
-+	const wasBlocked = hasBlockingQuestion(sessionId);
  	entries.set(entry.request.requestId, entry);
-+	if (wasBlocked !== hasBlockingQuestion(sessionId)) blockingListeners.get(sessionId)?.();
++	if (entry.request.waitForAnswer) blockingListeners.get(sessionId)?.();
  	return () => {
  		if (entries.get(entry.request.requestId) !== entry) return;
-+		const wasBlocked = hasBlockingQuestion(sessionId);
  		entries.delete(entry.request.requestId);
  		if (entries.size === 0) sessions.delete(sessionId);
-+		if (wasBlocked !== hasBlockingQuestion(sessionId)) blockingListeners.get(sessionId)?.();
++		if (entry.request.waitForAnswer) blockingListeners.get(sessionId)?.();
  	};
  }
 diff --git a/packages/coding-agent/src/core/turn-deadline.ts b/packages/coding-agent/src/core/turn-deadline.ts
-index c5eb9119..ce030ceb 100644
+index c5eb9119..87265cda 100644
 --- a/packages/coding-agent/src/core/turn-deadline.ts
 +++ b/packages/coding-agent/src/core/turn-deadline.ts
-@@ -2,6 +2,8 @@
+@@ -2,6 +2,12 @@
  // progress, and the absolute cap on one turn's runtime. One implementation for every
  // surface - TUI, RPC, and host sessions all run through AgentSession.
  
-+import { hasBlockingQuestion, onBlockingQuestionChange } from "./extensions/builtin/ask-user/registry.ts";
++import {
++	getPendingQuestions,
++	hasBlockingQuestion,
++	onBlockingQuestionChange,
++} from "./extensions/builtin/ask-user/registry.ts";
 +
  export const TURN_DEADLINE_ENTRY_TYPE = "deadline-stop";
  
  export interface TurnDeadlineSettings {
-@@ -106,6 +108,8 @@ export type TurnDeadlineWarning =
+@@ -106,6 +112,10 @@ export type TurnDeadlineWarning =
  	| "turn_deadline_failed";
  
  export interface DeadlineSessionOwner {
 +	/** zigmini bug 511: names the session whose blocking questions pause the inactivity lease. */
 +	readonly sessionId: string;
++	/** zigmini bug 809: the open tool calls of the run tell its own questions from those asked again after a restart. */
++	readonly agent: { readonly state: { readonly pendingToolCalls: ReadonlySet<string> } };
  	_recordDeadlineStop(deadline: TurnDeadline): void;
  	/** End the turn through the normal system abort (tools see the abort signal); resolves once the session is idle. */
  	abortTurnForDeadline(): Promise<void>;
-@@ -151,6 +155,7 @@ export class AgentDeadlineTracker {
+@@ -150,7 +160,10 @@ export class AgentDeadlineTracker {
+ 	private maxRuntimeTimer: ReturnType<typeof setTimeout> | undefined;
  	private deadlineValue: TurnDeadline | undefined;
  	private unsettledValue = false;
++	/** Moves forward by every wait on a question of the run, so the time since then is the time worked (zigmini bug 809). */
  	private startedAtMs = 0;
++	private waitingSinceMs: number | undefined;
 +	private stopWatchingQuestions: (() => void) | undefined;
  	private readonly session: DeadlineSessionOwner;
  	private readonly settings: () => TurnDeadlineSettings;
  	private readonly now: () => number;
-@@ -171,24 +176,29 @@ export class AgentDeadlineTracker {
+@@ -171,24 +184,59 @@ export class AgentDeadlineTracker {
  	}
  
  	arm(): void {
@@ -79,11 +86,42 @@ index c5eb9119..ce030ceb 100644
  		this.startedAtMs = this.now();
 -		const { inactivityMs, maxRuntimeMs } = this.settings();
 -		if (inactivityMs > 0) this.inactivityTimer = setTimeout(() => this.fire("inactivity"), inactivityMs);
+-		if (maxRuntimeMs > 0) this.maxRuntimeTimer = setTimeout(() => this.fire("max_runtime"), maxRuntimeMs);
++		this.waitingSinceMs = undefined;
 +		// zigmini bug 511: a blocking question pauses the lease, and its settlement starts a full new one.
-+		this.stopWatchingQuestions = onBlockingQuestionChange(this.session.sessionId, () => this.renew());
++		this.stopWatchingQuestions = onBlockingQuestionChange(this.session.sessionId, () => {
++			this.renew();
++			this.followOwnQuestions();
++		});
 +		this.renew();
++		this.startMaxRuntimeTimer();
++	}
++
++	/**
++	 * zigmini bug 809: the max-runtime cap counts working time, so it stands still while the run waits on a required
++	 * question of its own. One asked again after a restart waits without a run: a turn beside it works and keeps counting.
++	 */
++	private followOwnQuestions(): void {
++		if (this.deadlineValue !== undefined) return;
++		const calls = this.session.agent.state.pendingToolCalls;
++		const waits = getPendingQuestions(this.session.sessionId).some(
++			({ request }) => request.waitForAnswer && calls.has(request.requestId),
++		);
++		if (waits === (this.waitingSinceMs !== undefined)) return;
++		if (this.waitingSinceMs === undefined) {
++			this.waitingSinceMs = this.now();
++			clearTimeout(this.maxRuntimeTimer);
++		} else {
++			this.startedAtMs += this.now() - this.waitingSinceMs;
++			this.waitingSinceMs = undefined;
++			this.startMaxRuntimeTimer();
++		}
++	}
++
++	private startMaxRuntimeTimer(): void {
 +		const { maxRuntimeMs } = this.settings();
- 		if (maxRuntimeMs > 0) this.maxRuntimeTimer = setTimeout(() => this.fire("max_runtime"), maxRuntimeMs);
++		const leftMs = maxRuntimeMs - (this.now() - this.startedAtMs);
++		if (maxRuntimeMs > 0) this.maxRuntimeTimer = setTimeout(() => this.fire("max_runtime"), leftMs);
  	}
  
  	renew(): void {
@@ -103,11 +141,11 @@ index c5eb9119..ce030ceb 100644
  		this.clearTimers();
  		this.startedAtMs = 0;
  	}
-@@ -228,6 +238,8 @@ export class AgentDeadlineTracker {
+@@ -228,6 +276,8 @@ export class AgentDeadlineTracker {
  		const { inactivityMs, maxRuntimeMs } = this.settings();
  		const limitMs = kind === "inactivity" ? inactivityMs : maxRuntimeMs;
  		if (limitMs <= 0) return;
-+		// zigmini bug 511: waiting for a person is not a stalled turn. The max-runtime cap still ends it.
++		// zigmini bug 511: waiting for a person is not a stalled turn.
 +		if (kind === "inactivity" && hasBlockingQuestion(this.session.sessionId)) return;
  		// A provider retry in flight is the engine recovering the turn: it renews the inactivity lease.
  		// The max-runtime cap is absolute and applies through retries.
@@ -236,7 +274,7 @@ index 09b5fd52..b15dd153 100644
  	const aborting = (async () => {
  		await entry?.runtime?.session.abortForHostShutdown();
 diff --git a/packages/coding-agent/src/modes/rpc/session-router-occupancy.ts b/packages/coding-agent/src/modes/rpc/session-router-occupancy.ts
-index f6afcc1..fceee95 100644
+index f6afcc10..fceee959 100644
 --- a/packages/coding-agent/src/modes/rpc/session-router-occupancy.ts
 +++ b/packages/coding-agent/src/modes/rpc/session-router-occupancy.ts
 @@ -1,9 +1,11 @@
@@ -319,14 +357,15 @@ index f6afcc1..fceee95 100644
  	// handover record, whether the park came from the handoff drain or the idle sweep, so the
  	// successor reopens it. Recorded only after the claim wins, and only when the teardown parks
 diff --git a/packages/coding-agent/test/suite/regressions/3227-turn-deadline-tracker.test.ts b/packages/coding-agent/test/suite/regressions/3227-turn-deadline-tracker.test.ts
-index 27cf8b59..158befe4 100644
+index 27cf8b59..b0cc0085 100644
 --- a/packages/coding-agent/test/suite/regressions/3227-turn-deadline-tracker.test.ts
 +++ b/packages/coding-agent/test/suite/regressions/3227-turn-deadline-tracker.test.ts
-@@ -23,6 +23,7 @@ interface FakeOwner extends DeadlineSessionOwner {
+@@ -23,6 +23,8 @@ interface FakeOwner extends DeadlineSessionOwner {
  function fakeOwner(): FakeOwner {
  	let settle: () => void = () => {};
  	const owner: FakeOwner = {
 +		sessionId: "deadline-session",
++		agent: { state: { pendingToolCalls: new Set() } },
  		isRetryInFlight: false,
  		isIdle: false,
  		stops: [],

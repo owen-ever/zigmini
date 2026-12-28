@@ -310,6 +310,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual((await client.post("/api/setup/language", { lang: "ko" })).status, 409);
 		});
 	}) },
+	{ name: "improvement 700: only a Windows setup tells its page so", run: async (m) => withBox(async (box) => {
+		for (const windows of [undefined, false, true]) {
+			const { page } = bare(m, box, { consent: null, licenseNeeded: false, windows });
+			await closing(page, async () => {
+				const client = await openPage(page.url);
+				const state = await json(client.post("/api/setup/language", { lang: "en" }));
+				strictEqual("windows" in state ? state.windows : "absent", windows === true ? true : "absent");
+			});
+		}
+	}) },
 	{ name: "a failed install shows its error and can be tried again; a refused license or consent ends the page", run: async (m) => withBox(async (box) => {
 		let attempts = 0;
 		const { page, installSettled } = bare(m, box, { consent: null, licenseNeeded: false, install: async () => {

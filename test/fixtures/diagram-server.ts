@@ -13,7 +13,7 @@ export function requireDiagramEngine(): string {
 	const version = omoAi.pinnedVersion();
 	const manifest = manifestOf(version);
 	if (!binary || !manifest ||
-		!realpathSync(binary).endsWith(`/${engineBuildId(version, manifest.revision)}/node_modules/omo-ai/bin/omo.js`) ||
+		!realpathSync(binary).endsWith(`/${engineBuildId(version, manifest)}/node_modules/omo-ai/bin/omo.js`) ||
 		installedVersions().omo !== version) throw new Error("diagram_delivery_requires_explicit_immutable_pinned_engine");
 	return binary;
 }

@@ -1,0 +1,141 @@
+{
+  "target": "windows-unsupported",
+  "seed": 1179555696,
+  "count": 12,
+  "results": [
+    {
+      "id": "src/cli/main.ts#heavy-refused-on-windows#0#[\"migrate\", \"migrate\"], [\"migrate-run\", \"migrate\"],",
+      "file": "src/cli/main.ts",
+      "line": 56,
+      "operator": "heavy-refused-on-windows",
+      "before": "\t[\"migrate\", \"migrate\"], [\"migrate-run\", \"migrate\"],",
+      "after": "\t[\"migrate\", \"migrate\"], [\"heavy\", \"migrate\"], [\"migrate-run\", \"migrate\"],",
+      "killedBy": "a-command-that-runs-here-goes-on-with-its-arguments-and-no-refusal: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 198
+    },
+    {
+      "id": "src/cli/main.ts#return-change#0#return null;",
+      "file": "src/cli/main.ts",
+      "line": 100,
+      "operator": "return-change",
+      "before": "\treturn null;",
+      "after": "\treturn \"context_changed\";",
+      "killedBy": "a-command-that-runs-here-goes-on-with-its-arguments-and-no-refusal: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 196
+    },
+    {
+      "id": "src/cli/main.ts#statement-deletion#0#return null;",
+      "file": "src/cli/main.ts",
+      "line": 100,
+      "operator": "statement-deletion",
+      "before": "\treturn null;",
+      "after": "",
+      "killedBy": "a-command-that-runs-here-goes-on-with-its-arguments-and-no-refusal: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 194
+    },
+    {
+      "id": "src/schedule/script-runner.ts#equality-flip#0#if (unsupported !== null) return { kind: \"failed\", reason: say(unsupported) };",
+      "file": "src/schedule/script-runner.ts",
+      "line": 110,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (unsupported !== null) return { kind: \"failed\", reason: say(unsupported) };",
+      "after": "\t\t\tif (unsupported === null) return { kind: \"failed\", reason: say(unsupported) };",
+      "killedBy": "windows-saved-script-schedule-fails-with-the-sentence: {\"kind\":\"failed\",\"reason\":\"script_spawn:SPAWNED\"}",
+      "verdict": "killed",
+      "ms": 282
+    },
+    {
+      "id": "src/cli/main.ts#statement-deletion#0#return feature === undefined ? null : unsupportedFeature(feature, platform);",
+      "file": "src/cli/main.ts",
+      "line": 62,
+      "operator": "statement-deletion",
+      "before": "\treturn feature === undefined ? null : unsupportedFeature(feature, platform);",
+      "after": "",
+      "killedBy": "windows-cli-refuses-each-left-out-command-in-the-saved-language-before-the-system-is-built: undefined is not an object (evaluating 'refused[resolveLanguage(ctx.paths.home, ctx.env)]')",
+      "verdict": "killed",
+      "ms": 181
+    },
+    {
+      "id": "src/voice/install.ts#statement-deletion#0#if (unsupported !== null) throw new VoiceInstallError(\"unsupported_platform\", say(unsupported));",
+      "file": "src/voice/install.ts",
+      "line": 285,
+      "operator": "statement-deletion",
+      "before": "\tif (unsupported !== null) throw new VoiceInstallError(\"unsupported_platform\", say(unsupported));",
+      "after": "",
+      "killedBy": "windows-voice-install-is-refused-before-any-step: The validation function is expected to return \"true\". Received false",
+      "verdict": "killed",
+      "ms": 268
+    },
+    {
+      "id": "src/schedule/api.ts#equality-flip#0#if (noScripts !== null) return { ok: false, code: \"script_unsupported\", message: say(noScripts) };",
+      "file": "src/schedule/api.ts",
+      "line": 79,
+      "operator": "equality-flip",
+      "before": "\tif (noScripts !== null) return { ok: false, code: \"script_unsupported\", message: say(noScripts) };",
+      "after": "\tif (noScripts === null) return { ok: false, code: \"script_unsupported\", message: say(noScripts) };",
+      "killedBy": "windows-script-schedule-is-refused-and-a-written-instruction-is-not: {\"ok\":true,\"value\":{\"name\":\"n\",\"rule\":{\"kind\":\"daily\",\"time\":\"09:00\"},\"contentKind\":\"script\",\"content\":\"echo hi\",\"cwd\":\"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-tmp-EjO1Zd/zgw-win-unsup-7alhez\",\"scriptTimeoutS\":60,\"workLimitMin\":120,\"enabled\":true}}",
+      "verdict": "killed",
+      "ms": 293
+    },
+    {
+      "id": "src/schedule/api.ts#statement-deletion#0#if (noScripts !== null) return { ok: false, code: \"script_unsupported\", message: say(noScripts) };",
+      "file": "src/schedule/api.ts",
+      "line": 79,
+      "operator": "statement-deletion",
+      "before": "\tif (noScripts !== null) return { ok: false, code: \"script_unsupported\", message: say(noScripts) };",
+      "after": "",
+      "killedBy": "windows-script-schedule-is-refused-and-a-written-instruction-is-not: {\"ok\":true,\"value\":{\"name\":\"n\",\"rule\":{\"kind\":\"daily\",\"time\":\"09:00\"},\"contentKind\":\"script\",\"content\":\"echo hi\",\"cwd\":\"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-tmp-5yV6pk/zgw-win-unsup-xcUcsI\",\"scriptTimeoutS\":60,\"workLimitMin\":120,\"enabled\":true}}",
+      "verdict": "killed",
+      "ms": 291
+    },
+    {
+      "id": "src/schedule/api.ts#boolean-flip#0#if (noScripts !== null) return { ok: false, code: \"script_unsupported\", message: say(noScripts) };",
+      "file": "src/schedule/api.ts",
+      "line": 79,
+      "operator": "boolean-flip",
+      "before": "\tif (noScripts !== null) return { ok: false, code: \"script_unsupported\", message: say(noScripts) };",
+      "after": "\tif (noScripts !== null) return { ok: true, code: \"script_unsupported\", message: say(noScripts) };",
+      "killedBy": "windows-script-schedule-is-refused-and-a-written-instruction-is-not: {\"ok\":true,\"code\":\"script_unsupported\",\"message\":\"Scheduled scripts are not supported on Windows yet. A written instruction works.\"}",
+      "verdict": "killed",
+      "ms": 270
+    },
+    {
+      "id": "src/cli/main.ts#equality-flip#0#return feature === undefined ? null : unsupportedFeature(feature, platform);",
+      "file": "src/cli/main.ts",
+      "line": 62,
+      "operator": "equality-flip",
+      "before": "\treturn feature === undefined ? null : unsupportedFeature(feature, platform);",
+      "after": "\treturn feature !== undefined ? null : unsupportedFeature(feature, platform);",
+      "killedBy": "windows-cli-refuses-each-left-out-command-in-the-saved-language-before-the-system-is-built: reached:system",
+      "verdict": "killed",
+      "ms": 191
+    },
+    {
+      "id": "src/cli/main.ts#equality-flip#0#const feature = command === undefined ? undefined : WINDOWS_LEFT_OUT.get(command);",
+      "file": "src/cli/main.ts",
+      "line": 61,
+      "operator": "equality-flip",
+      "before": "\tconst feature = command === undefined ? undefined : WINDOWS_LEFT_OUT.get(command);",
+      "after": "\tconst feature = command !== undefined ? undefined : WINDOWS_LEFT_OUT.get(command);",
+      "killedBy": "windows-cli-refuses-each-left-out-command-in-the-saved-language-before-the-system-is-built: reached:system",
+      "verdict": "killed",
+      "ms": 271
+    },
+    {
+      "id": "src/cli/main.ts#statement-deletion#0#return 2;",
+      "file": "src/cli/main.ts",
+      "line": 97,
+      "operator": "statement-deletion",
+      "before": "\t\treturn 2;",
+      "after": "",
+      "killedBy": "windows-cli-refuses-each-left-out-command-in-the-saved-language-before-the-system-is-built: reached:system",
+      "verdict": "killed",
+      "ms": 257
+    }
+  ],
+  "survivors": [],
+  "excluded": {}
+}

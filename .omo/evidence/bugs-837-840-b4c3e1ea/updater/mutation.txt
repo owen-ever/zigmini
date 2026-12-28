@@ -1,0 +1,133 @@
+$ bun host/heavy-slot.ts run mutation --clean-env -- env "TMPDIR=~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/.updater-837.9vAJ1f" "ZIGMINI_HOME=~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/.updater-837.9vAJ1f/isolated" "ZGW_HOME=~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/.updater-837.9vAJ1f/isolated" "ZGW_MUTATION_EVIDENCE_DIR=~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/.omo/evidence/bugs-837-840-b4c3e1ea/updater" sh -c "bun scripts/mutation-run.ts --list && bun scripts/mutation-run.ts"
+헤비슬롯 대기: mutation 8번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 0/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 5번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 5번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 0/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+MUTATION_SELECT base=2cf61d5c9fb7151ac552d7277f31bbbf5db1c01c changed=14 files=514 selected=2 outside=9 unwatched=503 unknown=0 pathOnly=8
+MUTATION_SELECTED update-helper.test.ts <- lines src/update/request.ts:213-221,223-225,228-232,195-210,235-296; lines src/update/state.ts:133,135-139,103-118; test code test/unit/update-helper.guards.ts
+MUTATION_SELECTED update-text.test.ts <- test code test/unit/update-text.guards.ts
+MUTATION_NOT_SELECTED accounts-web.test.ts <- no change in src/main.ts:939,1125-1129,717-724
+MUTATION_NOT_SELECTED decision-turn-end.test.ts <- no change in src/main.ts:574-576
+MUTATION_NOT_SELECTED engine-revision.test.ts <- no change in src/update/request.ts:143-144
+MUTATION_NOT_SELECTED gc.test.ts <- no change in src/update/state.ts:154-156
+MUTATION_NOT_SELECTED housekeeping-auto-clean.test.ts <- no change in src/update/state.ts:154-156
+MUTATION_NOT_SELECTED settings-text.test.ts <- no change in src/update/state.ts:154-156
+MUTATION_NOT_SELECTED update-check.test.ts <- no change in src/update/request.ts:71-75,122-127; no change in src/update/state.ts:45-47
+MUTATION_NOT_SELECTED update-handoff-health.test.ts <- no change in src/update/request.ts:71-75,122-127; no change in src/update/state.ts:45-47
+MUTATION_NOT_SELECTED update-handoff.test.ts <- no change in src/update/request.ts:71-75,122-127; no change in src/update/state.ts:45-47
+MUTATION_NOT_SELECTED_OTHER count=503 <- no file they watch changed
+MUTATION_TARGETS_UNKNOWN count=0 files=
+MUTATION_TARGETS_BY_PATH count=8 files=agent-android.test.ts,android-release-signing.test.ts,attachment-engine.test.ts,attachment-pdf-budget.test.ts,host-selector.test.ts,private-dex.test.ts,private-image.test.ts,test-server-address.test.ts
+MUTATION_ANCHORS checked=4832 missing=0 asked=69 unread=0
+MUTATION_ANCHORS_ASKED agent-android.test.ts=1,agent-collaboration-artifacts.test.ts=12,agent-collaboration-baseline.test.ts=8,agent-collaboration-copy.test.ts=9,agent-collaboration-f3.test.ts=15,agent-collaboration-f4.test.ts=9,agent-collaboration-final-reply.test.ts=12,agent-collaboration-gaps-restart.test.ts=8,agent-collaboration-lineage.test.ts=4,agent-collaboration-mutable-core.test.ts=3,agent-collaboration-store.test.ts=18,agent-collaboration-terminal.test.ts=10,agent-collaboration-tool-permission.test.ts=15,android-build-lock-cleanup.test.ts=6,android-build-lock.test.ts=23,android-docker-preflight.test.ts=15,android-mutation-evidence.test.ts=16,android-release-signing.test.ts=79,attachment-admission.test.ts=4,attachment-api-b.test.ts=16,attachment-api.test.ts=17,attachment-candidate.test.ts=8,attachment-contract.test.ts=2,attachment-engine.test.ts=13,attachment-lifecycle.test.ts=19,attachment-pdf-budget.test.ts=10,attachment-protocol.test.ts=9,attachment-read-ocr.test.ts=14,chat-overflow-web.test.ts=24,ci-workflow.test.ts=47,deploy-script.test.ts=22,diagram-web.test.ts=4,docker-image-check.test.ts=41,docker-timeout.test.ts=7,document-package.test.ts=7,document-prepare.test.ts=6,document-reader.test.ts=15,engine-5151-memory-receipts.test.ts=11,engine-source-agent-isolation-t17.test.ts=73,engine-source-agent-isolation-t19.test.ts=26,engine-source-command-keeper.test.ts=50,engine-source-evidence-keep-records.test.ts=2,engine-source-omo-agent-isolation-t19.test.ts=8,engine-source-omo-task-send-lane.test.ts=39,engine-source-one-binding.test.ts=5,engine-source-person-stop-kept.test.ts=7,engine-source-question-idle-sweep.test.ts=4,engine-source-required-question-safe-point.test.ts=1,engine-source-restart-contract.test.ts=1,engine-source-rpc-login.test.ts=1,engine-source-session-held-reopen.test.ts=3,engine-source-update-background.test.ts=80,harness-mcp-isolation.test.ts=4,harness-stop.test.ts=6,heavy-turn.test.ts=69,heavy-use.test.ts=123,host-selector.test.ts=10,hub-collaboration-closed.test.ts=5,mutation-select.test.ts=519,onboarding-bootstrap.test.ts=15,private-dex.test.ts=24,private-git-scope.test.ts=13,private-image.test.ts=23,scan-cache.test.ts=18,scan-memory.test.ts=21,security-baseline.test.ts=165,security-scan-cli.test.ts=289,test-server-address.test.ts=360,voice-host.test.ts=35
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/.omo/evidence/bugs-837-840-b4c3e1ea/updater/2026-12-26T131909.727Z-mutation-select.json
+MUTATION_SELECT base=2cf61d5c9fb7151ac552d7277f31bbbf5db1c01c changed=15 files=514 selected=2 outside=9 unwatched=503 unknown=0 pathOnly=8
+MUTATION_SELECTED update-helper.test.ts <- lines src/update/request.ts:213-221,223-225,228-232,195-210,235-296; lines src/update/state.ts:133,135-139,103-118; test code test/unit/update-helper.guards.ts
+MUTATION_SELECTED update-text.test.ts <- test code test/unit/update-text.guards.ts
+MUTATION_NOT_SELECTED accounts-web.test.ts <- no change in src/main.ts:939,1125-1129,717-724
+MUTATION_NOT_SELECTED decision-turn-end.test.ts <- no change in src/main.ts:574-576
+MUTATION_NOT_SELECTED engine-revision.test.ts <- no change in src/update/request.ts:143-144
+MUTATION_NOT_SELECTED gc.test.ts <- no change in src/update/state.ts:154-156
+MUTATION_NOT_SELECTED housekeeping-auto-clean.test.ts <- no change in src/update/state.ts:154-156
+MUTATION_NOT_SELECTED settings-text.test.ts <- no change in src/update/state.ts:154-156
+MUTATION_NOT_SELECTED update-check.test.ts <- no change in src/update/request.ts:71-75,122-127; no change in src/update/state.ts:45-47
+MUTATION_NOT_SELECTED update-handoff-health.test.ts <- no change in src/update/request.ts:71-75,122-127; no change in src/update/state.ts:45-47
+MUTATION_NOT_SELECTED update-handoff.test.ts <- no change in src/update/request.ts:71-75,122-127; no change in src/update/state.ts:45-47
+MUTATION_NOT_SELECTED_OTHER count=503 <- no file they watch changed
+MUTATION_TARGETS_UNKNOWN count=0 files=
+MUTATION_TARGETS_BY_PATH count=8 files=agent-android.test.ts,android-release-signing.test.ts,attachment-engine.test.ts,attachment-pdf-budget.test.ts,host-selector.test.ts,private-dex.test.ts,private-image.test.ts,test-server-address.test.ts
+MUTATION_ANCHORS checked=4832 missing=0 asked=69 unread=0
+MUTATION_ANCHORS_ASKED agent-android.test.ts=1,agent-collaboration-artifacts.test.ts=12,agent-collaboration-baseline.test.ts=8,agent-collaboration-copy.test.ts=9,agent-collaboration-f3.test.ts=15,agent-collaboration-f4.test.ts=9,agent-collaboration-final-reply.test.ts=12,agent-collaboration-gaps-restart.test.ts=8,agent-collaboration-lineage.test.ts=4,agent-collaboration-mutable-core.test.ts=3,agent-collaboration-store.test.ts=18,agent-collaboration-terminal.test.ts=10,agent-collaboration-tool-permission.test.ts=15,android-build-lock-cleanup.test.ts=6,android-build-lock.test.ts=23,android-docker-preflight.test.ts=15,android-mutation-evidence.test.ts=16,android-release-signing.test.ts=79,attachment-admission.test.ts=4,attachment-api-b.test.ts=16,attachment-api.test.ts=17,attachment-candidate.test.ts=8,attachment-contract.test.ts=2,attachment-engine.test.ts=13,attachment-lifecycle.test.ts=19,attachment-pdf-budget.test.ts=10,attachment-protocol.test.ts=9,attachment-read-ocr.test.ts=14,chat-overflow-web.test.ts=24,ci-workflow.test.ts=47,deploy-script.test.ts=22,diagram-web.test.ts=4,docker-image-check.test.ts=41,docker-timeout.test.ts=7,document-package.test.ts=7,document-prepare.test.ts=6,document-reader.test.ts=15,engine-5151-memory-receipts.test.ts=11,engine-source-agent-isolation-t17.test.ts=73,engine-source-agent-isolation-t19.test.ts=26,engine-source-command-keeper.test.ts=50,engine-source-evidence-keep-records.test.ts=2,engine-source-omo-agent-isolation-t19.test.ts=8,engine-source-omo-task-send-lane.test.ts=39,engine-source-one-binding.test.ts=5,engine-source-person-stop-kept.test.ts=7,engine-source-question-idle-sweep.test.ts=4,engine-source-required-question-safe-point.test.ts=1,engine-source-restart-contract.test.ts=1,engine-source-rpc-login.test.ts=1,engine-source-session-held-reopen.test.ts=3,engine-source-update-background.test.ts=80,harness-mcp-isolation.test.ts=4,harness-stop.test.ts=6,heavy-turn.test.ts=69,heavy-use.test.ts=123,host-selector.test.ts=10,hub-collaboration-closed.test.ts=5,mutation-select.test.ts=519,onboarding-bootstrap.test.ts=15,private-dex.test.ts=24,private-git-scope.test.ts=13,private-image.test.ts=23,scan-cache.test.ts=18,scan-memory.test.ts=21,security-baseline.test.ts=165,security-scan-cli.test.ts=289,test-server-address.test.ts=360,voice-host.test.ts=35
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/.omo/evidence/bugs-837-840-b4c3e1ea/updater/2026-12-26T131913.143Z-mutation-select.json
+MUTATION_RUN contract engine $TMPDIR/C/zgw-contract-engine/5.1.188-ab02782724346bb0/omo/0.0.1-beta/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/update-helper.test.ts:
+MUTATION_SEED seed=1073171999 sample=20 candidates=405 excluded=4
+484 | 	const key = limitKey(spec);
+485 | 	calibrated.delete(key);
+486 | 	const fixed = Number(process.env.ZGW_MUTATION_MUTANT_MS) > 0;
+487 | 	const baseMs = mutantLimitMs(spec);
+488 | 	const control = await run({ ...mutant, id: `control-${mutant.file}`, after: mutant.before });
+489 | 	if (control.killedBy !== null) throw new Error(`mutation_control_killed: ${control.killedBy}`);
+                                                ^
+error: mutation_control_killed: bug-837-vacuum-into-preserves-an-existing-copy-on-a-clock-collision: Expected values to be strictly equal:
+      at runControl (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/fixtures/mutation.ts:489:43)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/mutation/update-helper.test.ts:30:8)
+(fail) Todo 23 guard tests kill a seeded sample of code mutants of the update pre-check, helper and rollback [209.43ms]
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [229.00ms]
+MUTATION_FILE_FAILED file=update-helper.test.ts seed=1073171999
+bun test v1.4.2 (744846f84)
+
+test/mutation/update-text.test.ts:
+MUTATION_SEED seed=1881253097 sample=8 candidates=30 excluded=0
+MUTATION_CONTROL ms=70 limit=10000 base=10000
+MUTANT {"file":"src/update/check.ts","line":84,"operator":"boolean-flip","before":"if (!res.ok) return { ok: false, error: say(REGISTRY_HTTP, { status: res.status }) };","after":"if (!res.ok) return { ok: true, error: say(REGISTRY_HTTP, { status: res.status }) };","killedBy":"the-registry-lookup-errors-are-english-or-korean: Expected values to be strictly equal:"}
+MUTANT {"file":"src/update/check.ts","line":91,"operator":"statement-deletion","before":"return { ok: false, error: error instanceof Error ? error.message : String(error) };","after":"","killedBy":"the-registry-lookup-errors-are-english-or-korean: undefined is not an object (evaluating 'result.ok')"}
+MUTANT {"file":"src/update/check.ts","line":87,"operator":"statement-deletion","before":"if (typeof latest !== \"string\" || parseVersion(latest) === null) return { ok: false, error: say(NO_LATEST) };","after":"","killedBy":"the-registry-lookup-errors-are-english-or-korean: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/update/check.ts","line":87,"operator":"logical-flip","before":"if (typeof latest !== \"string\" || parseVersion(latest) === null) return { ok: false, error: say(NO_LATEST) };","after":"if (typeof latest !== \"string\" && parseVersion(latest) === null) return { ok: false, error: say(NO_LATEST) };","killedBy":"the-registry-lookup-errors-are-english-or-korean: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/update/strategy.ts","line":62,"operator":"equality-flip","before":"if (error !== null) return say(RESTART_FAILED, { target, error });","after":"if (error === null) return say(RESTART_FAILED, { target, error });","killedBy":"the-restart-strategy-failure-and-the-handoff-failures-follow-the-language: Expected values to be strictly equal:"}
+MUTANT {"file":"src/update/request.ts","line":72,"operator":"statement-deletion","before":"if (titles.length === 0) return null;","after":"","killedBy":"the-waiting-questions-refusal-counts-in-the-language: Expected values to be strictly equal:"}
+MUTANT {"file":"src/update/check.ts","line":90,"operator":"equality-flip","before":"if (error instanceof Error && (error.name === \"TimeoutError\" || error.name === \"AbortError\")) return { ok: false, error: say(TIMED_OUT, { seconds: timeoutMs / 1000 }) };","after":"if (error instanceof Error && (error.name === \"TimeoutError\" || error.name !== \"AbortError\")) return { ok: false, error: say(TIMED_OUT, { seconds: timeoutMs / 1000 }) };","killedBy":"the-registry-lookup-errors-are-english-or-korean: Expected values to be strictly equal:"}
+MUTANT {"file":"src/update/request.ts","line":124,"operator":"return-change","before":"if (found === null) return null;","after":"if (found === null) return \"context_changed\";","killedBy":"the-pre-check-refusals-are-english-or-korean-and-keep-their-codes: Expected values to be strictly equal:"}
+MUTATION_RESULT seed=1881253097 killed=8/8 ms=1062
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/.omo/evidence/bugs-837-840-b4c3e1ea/updater/2026-12-26T131914.613Z-update-text-seed1881253097.json
+(pass) the update text guard tests kill a seeded sample of code mutants of the update texts and the saved language [1067.19ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [1092.00ms]
+MUTATION_RUN files=2 passed=1 failed=1 timedOut=0 notRun=0 seconds=1
+error: script "heavy" exited with code 1

@@ -1,0 +1,432 @@
+$ bun test test/unit/cli-ports.test.ts test/unit/supervisor.test.ts test/unit/cli-setup.test.ts
+before: 2026-12-26 22:17:10 disk-free-GiB=135.8 fseventsd-MB=9.8
+bun test v1.4.2 (744846f84)
+
+test/unit/cli-setup.test.ts:
+(pass) guard (unmutated): the platform check accepts only arm64 macOS with Bun 1.4 or newer [0.14ms]
+(pass) guard (unmutated): Intel and Linux stop with exit code 2 before anything is written [2.55ms]
+(pass) guard (unmutated): setup arguments parse the documented options and reject the rest with a reason [0.14ms]
+(pass) guard (unmutated): the interactive --engine-only language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose [8.45ms]
+(pass) guard (unmutated): the launchd PATH puts Bun first and drops empty, package, personal OMO, missing and repeated folders [0.08ms]
+(pass) guard (unmutated): config.env merging sets only the given keys and keeps every other line [0.08ms]
+(pass) guard (unmutated): a first setup builds the home, a 0600 token, config.env, voice off, then starts the services [3.49ms]
+298 | 				const { paths } = setup.systemSetupDeps("0.0.0-test", box.deps.env.HOME === undefined ? {} : { HOME: box.deps.env.HOME, ZIGMINI_HOME: box.home });
+299 | 				return { code: await setup.runSetup({ ...BASE, access: "lan" }, { ...box.deps, paths }), saved: readFileSync(config, "utf8"), out: box.out.join("") };
+300 | 			};
+301 | 			const kept = await run("ZGW_PORT=18700\nZGW_LAN_PORT=18701\nZGW_LAN_TLS_PORT=18710\n");
+302 | 			strictEqual(kept.code, 0, box.err.join(""));
+303 | 			ok(kept.saved.startsWith("ZGW_PORT=18700\nZGW_LAN_PORT=18701\nZGW_LAN_TLS_PORT=18710\n"), kept.saved);
+         ^
+AssertionError: ZGW_PORT=18700
+ZGW_LAN_PORT=8701
+ZGW_LAN_TLS_PORT=18710
+ZGW_OMO_PERMISSION_PRESET=full-access
+PATH=$TMPDIR/zgw-cli-setup-2GkTmo/bun/bin:$TMPDIR/zgw-cli-setup-2GkTmo/bin1:$TMPDIR/zgw-cli-setup-2GkTmo/bin2
+ZGW_LAN_HOST=0.0.0.0
+
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at <base 2cf61d5c9>/test/unit/cli-setup.guards.ts:303:4
+      at withSandbox (<base 2cf61d5c9>/test/unit/cli-setup.guards.ts:138:9)
+      at <base 2cf61d5c9>/test/unit/cli-setup.guards.ts:292:9
+(fail) guard (unmutated): 838 setup keeps the ports of config.env, names them, and stops before the engine at one that is no port [4.56ms]
+(pass) guard (unmutated): an access choice that cannot be resolved stops before config.env and the services [2.20ms]
+(pass) guard (unmutated): a second setup leaves every file as it was and keeps operator keys and an existing PATH [3.41ms]
+(pass) guard (unmutated): setup forces the fixed full-access preset and replaces another value [2.51ms]
+(pass) guard (unmutated): an existing voice setting and token are kept; group-readable secrets are tightened [2.43ms]
+(pass) guard (unmutated): a declined or failed engine install, a bad config.env and a failed start all stop with a non-zero code [9.80ms]
+(pass) guard (unmutated): setup ends with web settings guidance instead of terminal QR art, except after a failed start or engine-only [6.29ms]
+(pass) guard (unmutated): --engine-only runs only the engine step and does not write the home or start services [2.33ms]
+(pass) guard (unmutated): interactive --engine-only asks for the engine license in the terminal; y accepts, anything else declines [4.04ms]
+(pass) guard (unmutated): the browser setup asks nothing in the terminal [5.57ms]
+(pass) guard (unmutated): the removed --notion-token-file option stops setup with exit code 2 and its reason before anything is written or started [6.86ms]
+(pass) guard (unmutated): a home with a leftover notion-token file and old Notion and schedule lines in config.env sets up without reading, changing or printing them [5.22ms]
+(pass) guard (unmutated): with no provider setup points to the gateway /setup page for the agent folder and prints no account count or terminal login [4.84ms]
+(pass) guard (unmutated): a rerun without --agent-dir keeps the dedicated folder from config.env for the label, the provider count and the hint [5.61ms]
+(pass) guard (unmutated): the login hint never throws and uses the pinned launcher path or the ZGW_OMO_BIN of the given environment [0.11ms]
+(pass) guard (unmutated): bug 758: the login command is exactly what the login hint shows between the backticks, in both languages [0.12ms]
+(pass) guard (unmutated): provider counting reads only object entries of auth.json and health reports it for npm installs only [1.12ms]
+(pass) guard (unmutated): an npm install that declines the full-access consent exits 3, creates no home and starts no service [2.19ms]
+(pass) guard (unmutated): bug 441: on a terminal, an Enter or leftover text typed before the license question does not answer it; the line typed after it does [0.34ms]
+(pass) guard (unmutated): bug 441: piped input keeps every line in order, a last line without a newline, and answers null after the end [0.06ms]
+(pass) guard (unmutated): bug 441: a Korean answer split inside one character across two reads is read whole [0.05ms]
+(pass) guard (unmutated): Windows: platform check: Windows x64 passes, Windows ARM has its own sentence, Intel Mac and Linux keep today's [0.14ms]
+(pass) guard (unmutated): Windows: a Windows PC without Git Bash is told what to install before setup changes anything [0.83ms]
+(pass) guard (unmutated): Windows: service PATH on Windows splits on ';' and compares folders without case; the Mac keeps ':' and exact names [0.09ms]
+(pass) guard (unmutated): Windows: a Windows terminal says what the engine install is doing; a Mac's output stays as it was [3.99ms]
+(pass) guard (unmutated): Windows: setup asks for a new --access choice once the services run, does not wait for the answer, and asks nothing while the firewall is off [14.64ms]
+(pass) zigmini setup with a bad option exits 2 through the real CLI entry [114.42ms]
+(pass) the injected x64 platform prints the refusal and exit code 2 [0.86ms]
+(pass) the web page starts without a sign-in notice in its header [0.82ms]
+(pass) setup writes nothing to the user's shared agent folder or auth.json [2.66ms]
+
+test/unit/cli-ports.test.ts:
+113 | 
+114 | // The commands read plists with the real plutil, which only a Mac has.
+115 | for (const [name, ask] of Object.entries(CASES)) test.if(process.platform === "darwin")(`bug 838: ${name} asks the port of config.env, not the one of the terminal`, async () => {
+116 | 	const at = place();
+117 | 	await ask(at);
+118 | 	expect(at.decoy.asked).toEqual([]);
+                              ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "/api/health",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (<base 2cf61d5c9>/test/unit/cli-ports.test.ts:118:25)
+(fail) bug 838: start asks the port of config.env, not the one of the terminal [284.58ms]
+113 | 
+114 | // The commands read plists with the real plutil, which only a Mac has.
+115 | for (const [name, ask] of Object.entries(CASES)) test.if(process.platform === "darwin")(`bug 838: ${name} asks the port of config.env, not the one of the terminal`, async () => {
+116 | 	const at = place();
+117 | 	await ask(at);
+118 | 	expect(at.decoy.asked).toEqual([]);
+                              ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "/api/health",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (<base 2cf61d5c9>/test/unit/cli-ports.test.ts:118:25)
+(fail) bug 838: restart asks the port of config.env, not the one of the terminal [188.33ms]
+113 | 
+114 | // The commands read plists with the real plutil, which only a Mac has.
+115 | for (const [name, ask] of Object.entries(CASES)) test.if(process.platform === "darwin")(`bug 838: ${name} asks the port of config.env, not the one of the terminal`, async () => {
+116 | 	const at = place();
+117 | 	await ask(at);
+118 | 	expect(at.decoy.asked).toEqual([]);
+                              ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "/api/health",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (<base 2cf61d5c9>/test/unit/cli-ports.test.ts:118:25)
+(fail) bug 838: status asks the port of config.env, not the one of the terminal [102.82ms]
+113 | 
+114 | // The commands read plists with the real plutil, which only a Mac has.
+115 | for (const [name, ask] of Object.entries(CASES)) test.if(process.platform === "darwin")(`bug 838: ${name} asks the port of config.env, not the one of the terminal`, async () => {
+116 | 	const at = place();
+117 | 	await ask(at);
+118 | 	expect(at.decoy.asked).toEqual([]);
+                              ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "/api/health",
++   "/api/update/status",
++   "/api/doctor",
++   "/api/housekeeping",
++ ]
+
+- Expected  - 1
++ Received  + 6
+
+      at <anonymous> (<base 2cf61d5c9>/test/unit/cli-ports.test.ts:118:25)
+(fail) bug 838: doctor asks the port of config.env, not the one of the terminal [158.56ms]
+113 | 
+114 | // The commands read plists with the real plutil, which only a Mac has.
+115 | for (const [name, ask] of Object.entries(CASES)) test.if(process.platform === "darwin")(`bug 838: ${name} asks the port of config.env, not the one of the terminal`, async () => {
+116 | 	const at = place();
+117 | 	await ask(at);
+118 | 	expect(at.decoy.asked).toEqual([]);
+                              ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "/api/enroll/tokens",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (<base 2cf61d5c9>/test/unit/cli-ports.test.ts:118:25)
+(fail) bug 838: pair asks the port of config.env, not the one of the terminal [45.38ms]
+113 | 
+114 | // The commands read plists with the real plutil, which only a Mac has.
+115 | for (const [name, ask] of Object.entries(CASES)) test.if(process.platform === "darwin")(`bug 838: ${name} asks the port of config.env, not the one of the terminal`, async () => {
+116 | 	const at = place();
+117 | 	await ask(at);
+118 | 	expect(at.decoy.asked).toEqual([]);
+                              ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "/api/update",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (<base 2cf61d5c9>/test/unit/cli-ports.test.ts:118:25)
+(fail) bug 838: update asks the port of config.env, not the one of the terminal [48.32ms]
+113 | 
+114 | // The commands read plists with the real plutil, which only a Mac has.
+115 | for (const [name, ask] of Object.entries(CASES)) test.if(process.platform === "darwin")(`bug 838: ${name} asks the port of config.env, not the one of the terminal`, async () => {
+116 | 	const at = place();
+117 | 	await ask(at);
+118 | 	expect(at.decoy.asked).toEqual([]);
+                              ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "/api/health",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (<base 2cf61d5c9>/test/unit/cli-ports.test.ts:118:25)
+(fail) bug 838: rotate-main asks the port of config.env, not the one of the terminal [48.31ms]
+113 | 
+114 | // The commands read plists with the real plutil, which only a Mac has.
+115 | for (const [name, ask] of Object.entries(CASES)) test.if(process.platform === "darwin")(`bug 838: ${name} asks the port of config.env, not the one of the terminal`, async () => {
+116 | 	const at = place();
+117 | 	await ask(at);
+118 | 	expect(at.decoy.asked).toEqual([]);
+                              ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "/api/health",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (<base 2cf61d5c9>/test/unit/cli-ports.test.ts:118:25)
+(fail) bug 838: _rotate-main-run asks the port of config.env, not the one of the terminal [46.24ms]
+113 | 
+114 | // The commands read plists with the real plutil, which only a Mac has.
+115 | for (const [name, ask] of Object.entries(CASES)) test.if(process.platform === "darwin")(`bug 838: ${name} asks the port of config.env, not the one of the terminal`, async () => {
+116 | 	const at = place();
+117 | 	await ask(at);
+118 | 	expect(at.decoy.asked).toEqual([]);
+                              ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "/api/settings/security-check/baseline/revision",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (<base 2cf61d5c9>/test/unit/cli-ports.test.ts:118:25)
+(fail) bug 838: scan asks the port of config.env, not the one of the terminal [105.95ms]
+113 | 
+114 | // The commands read plists with the real plutil, which only a Mac has.
+115 | for (const [name, ask] of Object.entries(CASES)) test.if(process.platform === "darwin")(`bug 838: ${name} asks the port of config.env, not the one of the terminal`, async () => {
+116 | 	const at = place();
+117 | 	await ask(at);
+118 | 	expect(at.decoy.asked).toEqual([]);
+                              ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "/api/settings/security-check/baseline",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (<base 2cf61d5c9>/test/unit/cli-ports.test.ts:118:25)
+(fail) bug 838: security asks the port of config.env, not the one of the terminal [47.51ms]
+ 98 | 		const out: string[] = [];
+ 99 | 		const code = await runSetup({ nonInteractive: true, acceptLicense: true, engineOnly: false }, { ...systemSetupDeps("0.0.0-test", at.env),
+100 | 			platform: { platform: "darwin", arch: "arm64", bunVersion: Bun.version }, installEngine: async () => "engine", prompt: async () => null, out: (text) => { out.push(text); }, err: (text) => { out.push(text); },
+101 | 			start: () => launchd.startCommand({ ...fakeSystem().deps, health: launchd.systemDeps().health }, launchd.systemContext(at.env), "darwin") });
+102 | 		expect(code, out.join("")).toBe(0);
+103 | 		expect(out.join("")).toContain(`127.0.0.1:${at.service.port}`);
+                             ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "127.0.0.1:58969"
+Received: "Install home: $TMPDIR/zgw-cli-ports-h7Jbqi/home\nInstall rules file: $TMPDIR/zgw-cli-ports-h7Jbqi/home/rules.md (empty)\nEngine: engine installed and smoke-tested.\nAgent directory: $TMPDIR/zgw-cli-ports-h7Jbqi/user/.omo/agent (shared)\n\n========================================\nSign in to a model account in the gateway web page: http://127.0.0.1:58970/setup\n========================================\n\nVoice: off (change in web or app settings)\nSetup complete.\n  Web: http://127.0.0.1:58970\n  Status: zigmini status\n  Stop: zigmini stop\nTo use the phone app, first configure external access: `zigmini setup --access <tailscale|lan|domain>`.\nOpen http://127.0.0.1:58970 and choose '설정' (Settings). Press '생성' (Create) under '앱 내려받기' (Download the app) and scan the QR to get the app. Then press '생성' (Create) under '기기 등록' (Device enrollment) and scan that QR in the app.\n"
+
+      at <anonymous> (<base 2cf61d5c9>/test/unit/cli-ports.test.ts:103:24)
+      at async <anonymous> (<base 2cf61d5c9>/test/unit/cli-ports.test.ts:117:8)
+(fail) bug 838: setup asks the port of config.env, not the one of the terminal [4.26ms]
+113 | 
+114 | // The commands read plists with the real plutil, which only a Mac has.
+115 | for (const [name, ask] of Object.entries(CASES)) test.if(process.platform === "darwin")(`bug 838: ${name} asks the port of config.env, not the one of the terminal`, async () => {
+116 | 	const at = place();
+117 | 	await ask(at);
+118 | 	expect(at.decoy.asked).toEqual([]);
+                              ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "/api/health",
++   "/api/update/status",
++ ]
+
+- Expected  - 1
++ Received  + 4
+
+      at <anonymous> (<base 2cf61d5c9>/test/unit/cli-ports.test.ts:118:25)
+(fail) bug 838: _update-helper asks the port of config.env, not the one of the terminal [1.59ms]
+113 | 
+114 | // The commands read plists with the real plutil, which only a Mac has.
+115 | for (const [name, ask] of Object.entries(CASES)) test.if(process.platform === "darwin")(`bug 838: ${name} asks the port of config.env, not the one of the terminal`, async () => {
+116 | 	const at = place();
+117 | 	await ask(at);
+118 | 	expect(at.decoy.asked).toEqual([]);
+                              ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "/api/health",
++   "/api/update/status",
++ ]
+
+- Expected  - 1
++ Received  + 4
+
+      at <anonymous> (<base 2cf61d5c9>/test/unit/cli-ports.test.ts:118:25)
+(fail) bug 838: _update-handoff asks the port of config.env, not the one of the terminal [1.88ms]
+123 | 	const at = place();
+124 | 	mkdirSync(join(at.home, "secrets"));
+125 | 	writeFileSync(join(at.home, "secrets", "omo-ws-token"), "stand-in\n");
+126 | 	writeFileSync(join(at.home, "config.env"), "ZGW_OMO_PORT=18703\n");
+127 | 	const ctx = launchd.systemContext({ ...at.env, ZGW_OMO_PORT: "18990" });
+128 | 	expect(systemHandoffDeps(launchd.systemDeps(), ctx, {} as SystemHandoffOptions).legacyPort).toBe(18703);
+                                                                                                   ^
+error: expect(received).toBe(expected)
+
+Expected: 18703
+Received: 18990
+
+      at <anonymous> (<base 2cf61d5c9>/test/unit/cli-ports.test.ts:128:94)
+(fail) bug 838: the slot record that the first update of a Mac writes has the bridge port of config.env [1.40ms]
+127 | 	const ctx = launchd.systemContext({ ...at.env, ZGW_OMO_PORT: "18990" });
+128 | 	expect(systemHandoffDeps(launchd.systemDeps(), ctx, {} as SystemHandoffOptions).legacyPort).toBe(18703);
+129 | });
+130 | 
+131 | test("bug 838: every command of the list that asks the web port has a case above", () => {
+132 | 	expect(Object.keys(CASES).sort()).toEqual([...main.COMMANDS].filter(([, { webPort }]) => webPort).map(([name]) => name).sort());
+                                                     ^
+TypeError: Spread syntax requires ...iterable not be null or undefined
+      at <anonymous> (<base 2cf61d5c9>/test/unit/cli-ports.test.ts:132:48)
+(fail) bug 838: every command of the list that asks the web port has a case above [0.08ms]
+
+test/unit/supervisor.test.ts:
+(pass) supervisor: an-empty-record-starts-the-bridge-then-the-gateway-and-saves-both [0.39ms]
+(pass) supervisor: bridge-exit-0-stays-down-and-exit-1-starts-again-10-seconds-after-its-last-start [0.39ms]
+(pass) supervisor: a-one-shot-service-never-starts-again-and-runs-once-more-only-when-ended [0.37ms]
+(pass) supervisor: restarting-the-gateway-leaves-both-bridges-and-the-updater-running [0.33ms]
+(pass) supervisor: restart-starts-the-new-gateway-only-after-the-old-one-ended [0.15ms]
+(pass) supervisor: a-new-supervisor-takes-over-running-services-and-starts-nothing [0.23ms]
+(pass) supervisor: a-one-shot-job-that-was-cut-off-runs-again-and-one-that-ended-does-not [0.10ms]
+(pass) supervisor: adopting-ends-what-a-dead-supervisor-left-and-starts-nothing [0.21ms]
+(pass) supervisor: a-saved-pid-that-now-belongs-to-another-program-is-never-ended [0.12ms]
+(pass) supervisor: a-service-it-started-itself-stops-also-while-its-start-time-is-unknown [0.09ms]
+(pass) supervisor: removing-the-old-bridge-leaves-the-new-bridge-running-and-drops-its-record [0.18ms]
+(pass) supervisor: a-stopped-service-keeps-its-record-and-stays-stopped-for-the-next-supervisor [0.17ms]
+(pass) supervisor: stop-all-ends-the-gateway-first-and-forces-what-is-left-after-STOP_WAIT_MS [0.18ms]
+(pass) supervisor: stop-all-stops-a-service-that-waits-for-its-next-start-and-a-normal-end-is-not-logged-as-a-leftover [0.10ms]
+(pass) supervisor: a-service-that-runs-takes-no-second-start-and-the-status-names-the-one-shot-runs [0.10ms]
+(pass) supervisor: a-restarted-service-is-kept-running-again-and-a-removed-one-never-comes-back [0.21ms]
+(pass) supervisor: a-service-added-while-it-runs-is-saved-with-its-pid-and-start-time [0.06ms]
+(pass) supervisor: only-the-named-windows-process-takes-an-end-request-and-ends-after-its-answer [102.49ms]
+(pass) supervisor: a-service-that-ends-lets-the-answers-under-way-leave-first-but-waits-for-none-forever [0.24ms]
+(pass) supervisor: stop-forces-at-once-where-a-normal-end-cannot-be-asked [0.19ms]
+(pass) supervisor: stop-cancels-a-pending-restart [0.17ms]
+(pass) supervisor: detach-leaves-every-service-running-and-watches-nothing [0.17ms]
+(pass) supervisor: a-second-supervisor-sees-the-live-one-and-leaves-its-lock [0.12ms]
+(pass) supervisor: a-spec-must-run-in-the-zigmini-home-with-a-plain-name [0.22ms]
+(pass) supervisor: windows-environment-has-one-path-with-bun-first-and-a-mac-keeps-the-plist-environment [0.29ms]
+(pass) supervisor: a-new-home-runs-its-bridge-from-a-copy-as-slot-a-and-a-slot-record-is-followed-as-it-is [7.12ms]
+564 | 					writeFileSync(join(home, "config.env"), text);
+565 | 					const ctx = { ...m.launchd.systemContext({ ZIGMINI_HOME: home, ...given }), packageRoot: pkg };
+566 | 					const [bridge] = m.services.firstServices(ctx, m.launchd.parseConfigEnv(text), {}, new Date(0), "win32");
+567 | 					return [JSON.parse(readFileSync(ctx.paths.slotsFile, "utf8")).slots[0].port, bridge!.env.ZGW_OMO_PORT];
+568 | 				};
+569 | 				deepStrictEqual(first("18703", { ZGW_OMO_PORT: "18990" }), [18703, "18703"]);
+          ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   18990,
++   '18990'
+-   18703,
+-   '18703'
+  ]
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (<base 2cf61d5c9>/test/unit/supervisor.guards.ts:569:5)
+(fail) supervisor: 838-the-first-slot-record-and-services-have-the-bridge-port-of-config-env-and-a-record-keeps-its-own [4.22ms]
+(pass) supervisor: a-forced-end-falls-back-to-the-process-itself-where-taskkill-is-refused-and-the-start-time-needs-no-wmi [0.10ms]
+zigmini supervisor: 593 | 		run: async (m) => {
+594 | 			const seen: Control.ControlRequest[] = [];
+595 | 			const server = m.control.serveControl("t0ken", HOME, async (request) => {
+596 | 				seen.push(request);
+597 | 				if (request.action === "stop") throw new m.core.SupervisorError("not_found", request.name);
+598 | 				if (request.action === "stopAll") throw new Error("a fault of the supervisor");
+                                                      ^
+error: a fault of the supervisor
+      at <anonymous> (<base 2cf61d5c9>/test/unit/supervisor.guards.ts:598:49)
+      at <anonymous> (<base 2cf61d5c9>/src/supervisor/control.ts:81:52)
+
+(pass) supervisor: control-takes-only-versioned-requests-with-the-token [2.33ms]
+(pass) supervisor: the trial run starts the bridge then the gateway, refuses a second copy, and Ctrl+C stops everything [94.67ms]
+(pass) supervisor: restarting the gateway keeps the bridges and the updater, and removing the bridge leaves bridge-b answering [134.66ms]
+(pass) supervisor: a supervisor killed by force leaves its services running and the next one takes them over without new starts [2160.47ms]
+(pass) supervisor: a handover and a closed session end only the supervisor; the services run on [2314.85ms]
+
+17 tests failed:
+(fail) guard (unmutated): 838 setup keeps the ports of config.env, names them, and stops before the engine at one that is no port [4.56ms]
+(fail) bug 838: start asks the port of config.env, not the one of the terminal [284.58ms]
+(fail) bug 838: restart asks the port of config.env, not the one of the terminal [188.33ms]
+(fail) bug 838: status asks the port of config.env, not the one of the terminal [102.82ms]
+(fail) bug 838: doctor asks the port of config.env, not the one of the terminal [158.56ms]
+(fail) bug 838: pair asks the port of config.env, not the one of the terminal [45.38ms]
+(fail) bug 838: update asks the port of config.env, not the one of the terminal [48.32ms]
+(fail) bug 838: rotate-main asks the port of config.env, not the one of the terminal [48.31ms]
+(fail) bug 838: _rotate-main-run asks the port of config.env, not the one of the terminal [46.24ms]
+(fail) bug 838: scan asks the port of config.env, not the one of the terminal [105.95ms]
+(fail) bug 838: security asks the port of config.env, not the one of the terminal [47.51ms]
+(fail) bug 838: setup asks the port of config.env, not the one of the terminal [4.26ms]
+(fail) bug 838: _update-helper asks the port of config.env, not the one of the terminal [1.59ms]
+(fail) bug 838: _update-handoff asks the port of config.env, not the one of the terminal [1.88ms]
+(fail) bug 838: the slot record that the first update of a Mac writes has the bridge port of config.env [1.40ms]
+(fail) bug 838: every command of the list that asks the web port has a case above [0.08ms]
+(fail) supervisor: 838-the-first-slot-record-and-services-have-the-bridge-port-of-config-env-and-a-record-keeps-its-own [4.22ms]
+
+ 68 pass
+ 17 fail
+ 58 expect() calls
+Ran 85 tests across 3 files. [6.20s]
+exit: 1
+after: 2026-12-26 22:17:16 disk-free-GiB=135.8 fseventsd-MB=9.8

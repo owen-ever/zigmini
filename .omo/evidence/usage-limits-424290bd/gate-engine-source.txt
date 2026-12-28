@@ -1,0 +1,207 @@
+bun run test:engine-source on 4e062162e, 2026-12-25 14:28 to 14:34 KST, exit code 0.
+100 test files, 1974 pass, 0 fail.
+
+TEST_SPLIT temp /tmp/zgw-test-hjiexg
+Ran 22 tests across 1 file. [1.95s]
+TEST_SPLIT alone file=test/engine-source/account-hold-recheck.test.ts exit=0
+Ran 46 tests across 1 file. [3.78s]
+TEST_SPLIT alone file=test/engine-source/agent-isolation-t02.test.ts exit=0
+Ran 26 tests across 1 file. [4.18s]
+TEST_SPLIT alone file=test/engine-source/agent-isolation-t03.test.ts exit=0
+Ran 31 tests across 1 file. [3.39s]
+TEST_SPLIT alone file=test/engine-source/agent-isolation-t05.test.ts exit=0
+Ran 15 tests across 1 file. [2.88s]
+TEST_SPLIT alone file=test/engine-source/agent-isolation-t07.test.ts exit=0
+Ran 54 tests across 1 file. [1.58s]
+TEST_SPLIT alone file=test/engine-source/agent-isolation-t08.test.ts exit=0
+Ran 41 tests across 1 file. [2.22s]
+TEST_SPLIT alone file=test/engine-source/agent-isolation-t09.test.ts exit=0
+Ran 11 tests across 1 file. [1.87s]
+TEST_SPLIT alone file=test/engine-source/agent-isolation-t10.test.ts exit=0
+Ran 21 tests across 1 file. [2.43s]
+TEST_SPLIT alone file=test/engine-source/agent-isolation-t11.test.ts exit=0
+Ran 22 tests across 1 file. [2.21s]
+TEST_SPLIT alone file=test/engine-source/agent-isolation-t12.test.ts exit=0
+Ran 20 tests across 1 file. [1.78s]
+TEST_SPLIT alone file=test/engine-source/agent-isolation-t13.test.ts exit=0
+Ran 53 tests across 1 file. [1370.00ms]
+TEST_SPLIT alone file=test/engine-source/agent-isolation-t14.test.ts exit=0
+Ran 23 tests across 1 file. [1.51s]
+TEST_SPLIT alone file=test/engine-source/agent-isolation-t16.test.ts exit=0
+Ran 49 tests across 1 file. [2.46s]
+TEST_SPLIT alone file=test/engine-source/agent-isolation-t17.test.ts exit=0
+Ran 31 tests across 1 file. [1.99s]
+TEST_SPLIT alone file=test/engine-source/agent-isolation-t18.test.ts exit=0
+Ran 22 tests across 1 file. [5.14s]
+TEST_SPLIT alone file=test/engine-source/agent-isolation-t19.test.ts exit=0
+Ran 47 tests across 1 file. [5.82s]
+TEST_SPLIT alone file=test/engine-source/agent-tool-authority.test.ts exit=0
+Ran 9 tests across 1 file. [2.33s]
+TEST_SPLIT alone file=test/engine-source/bridge-drain.test.ts exit=0
+Ran 32 tests across 1 file. [1.56s]
+TEST_SPLIT alone file=test/engine-source/chatgpt-usage-method.test.ts exit=0
+Ran 49 tests across 1 file. [2.29s]
+TEST_SPLIT alone file=test/engine-source/child-cut-twice.test.ts exit=0
+Ran 26 tests across 1 file. [3.41s]
+TEST_SPLIT alone file=test/engine-source/claude-login-renewal.test.ts exit=0
+Ran 45 tests across 1 file. [5.54s]
+TEST_SPLIT alone file=test/engine-source/command-keeper.test.ts exit=0
+Ran 21 tests across 1 file. [1.60s]
+TEST_SPLIT alone file=test/engine-source/compaction-long-context.test.ts exit=0
+Ran 10 tests across 1 file. [1395.00ms]
+TEST_SPLIT alone file=test/engine-source/compaction-original-payload.test.ts exit=0
+Ran 14 tests across 1 file. [1436.00ms]
+TEST_SPLIT alone file=test/engine-source/compaction-original-reopen.test.ts exit=0
+Ran 30 tests across 1 file. [1.66s]
+TEST_SPLIT alone file=test/engine-source/compaction-original.test.ts exit=0
+Ran 47 tests across 1 file. [2.58s]
+TEST_SPLIT alone file=test/engine-source/compaction-port.test.ts exit=0
+Ran 83 tests across 1 file. [3.65s]
+TEST_SPLIT alone file=test/engine-source/compaction-recovery.test.ts exit=0
+Ran 9 tests across 1 file. [1.61s]
+TEST_SPLIT alone file=test/engine-source/compile-cache-env.test.ts exit=0
+Ran 18 tests across 1 file. [3.82s]
+TEST_SPLIT alone file=test/engine-source/ended-work-hold.test.ts exit=0
+Ran 37 tests across 1 file. [5.27s]
+TEST_SPLIT alone file=test/engine-source/evidence-keep-records.test.ts exit=0
+Ran 21 tests across 1 file. [4.06s]
+TEST_SPLIT alone file=test/engine-source/extra-usage-release.test.ts exit=0
+Ran 19 tests across 1 file. [3.47s]
+TEST_SPLIT alone file=test/engine-source/fallback-restore.test.ts exit=0
+Ran 5 tests across 1 file. [1484.00ms]
+TEST_SPLIT alone file=test/engine-source/fallback-revert-policy.test.ts exit=0
+Ran 6 tests across 1 file. [2.94s]
+TEST_SPLIT alone file=test/engine-source/find-unsearched.test.ts exit=0
+Ran 8 tests across 1 file. [1.87s]
+TEST_SPLIT alone file=test/engine-source/first-turn-plan.test.ts exit=0
+Ran 11 tests across 1 file. [1.92s]
+TEST_SPLIT alone file=test/engine-source/git-guard-env.test.ts exit=0
+Ran 11 tests across 1 file. [2.66s]
+TEST_SPLIT alone file=test/engine-source/git-master-original.test.ts exit=0
+Ran 6 tests across 1 file. [3.89s]
+TEST_SPLIT alone file=test/engine-source/held-queued-input.test.ts exit=0
+Ran 45 tests across 1 file. [8.30s]
+TEST_SPLIT alone file=test/engine-source/init-deep-advisor.test.ts exit=0
+Ran 5 tests across 1 file. [2.86s]
+TEST_SPLIT alone file=test/engine-source/listen-startup-notice.test.ts exit=0
+Ran 9 tests across 1 file. [1.52s]
+TEST_SPLIT alone file=test/engine-source/memory-receipts.test.ts exit=0
+Ran 8 tests across 1 file. [5.79s]
+TEST_SPLIT alone file=test/engine-source/monitor-session-env.test.ts exit=0
+Ran 18 tests across 1 file. [2.01s]
+TEST_SPLIT alone file=test/engine-source/monitor-wake-pause.test.ts exit=0
+Ran 12 tests across 1 file. [2.24s]
+TEST_SPLIT alone file=test/engine-source/oauth-error-copies.test.ts exit=0
+Ran 12 tests across 1 file. [3.74s]
+TEST_SPLIT alone file=test/engine-source/omo-agent-isolation-t10.test.ts exit=0
+Ran 17 tests across 1 file. [6.52s]
+TEST_SPLIT alone file=test/engine-source/omo-agent-isolation-t14.test.ts exit=0
+Ran 15 tests across 1 file. [2.53s]
+TEST_SPLIT alone file=test/engine-source/omo-agent-isolation-t15.test.ts exit=0
+Ran 22 tests across 1 file. [2.80s]
+TEST_SPLIT alone file=test/engine-source/omo-agent-isolation-t16.test.ts exit=0
+Ran 5 tests across 1 file. [2.59s]
+TEST_SPLIT alone file=test/engine-source/omo-agent-isolation-t18.test.ts exit=0
+Ran 11 tests across 1 file. [2.47s]
+TEST_SPLIT alone file=test/engine-source/omo-agent-isolation-t19.test.ts exit=0
+Ran 7 tests across 1 file. [2.74s]
+TEST_SPLIT alone file=test/engine-source/omo-review-policy.test.ts exit=0
+Ran 13 tests across 1 file. [3.23s]
+TEST_SPLIT alone file=test/engine-source/omo-run-resume-repeat.test.ts exit=0
+Ran 8 tests across 1 file. [3.01s]
+TEST_SPLIT alone file=test/engine-source/omo-stop-session-work.test.ts exit=0
+Ran 31 tests across 1 file. [2.40s]
+TEST_SPLIT alone file=test/engine-source/omo-task-send-lane.test.ts exit=0
+Ran 15 tests across 1 file. [3.27s]
+TEST_SPLIT alone file=test/engine-source/one-binding.test.ts exit=0
+Ran 6 tests across 1 file. [2.72s]
+TEST_SPLIT alone file=test/engine-source/original-input.test.ts exit=0
+Ran 28 tests across 1 file. [4.20s]
+TEST_SPLIT alone file=test/engine-source/owner-message-first.test.ts exit=0
+Ran 11 tests across 1 file. [3.76s]
+TEST_SPLIT alone file=test/engine-source/person-stop-kept.test.ts exit=0
+Ran 13 tests across 1 file. [2.58s]
+TEST_SPLIT alone file=test/engine-source/provider-failover.test.ts exit=0
+Ran 56 tests across 1 file. [3.53s]
+TEST_SPLIT alone file=test/engine-source/provider-port.test.ts exit=0
+Ran 33 tests across 1 file. [6.88s]
+TEST_SPLIT alone file=test/engine-source/question-chat-input.test.ts exit=0
+Ran 30 tests across 1 file. [3.08s]
+TEST_SPLIT alone file=test/engine-source/refusal-narrow.test.ts exit=0
+Ran 33 tests across 1 file. [2.76s]
+TEST_SPLIT alone file=test/engine-source/required-question-safe-point.test.ts exit=0
+Ran 39 tests across 1 file. [3.21s]
+TEST_SPLIT alone file=test/engine-source/restart-contract.test.ts exit=0
+Ran 13 tests across 1 file. [2.72s]
+TEST_SPLIT alone file=test/engine-source/resume-release-barrier.test.ts exit=0
+Ran 12 tests across 1 file. [5.92s]
+TEST_SPLIT alone file=test/engine-source/resume-while-starting.test.ts exit=0
+Ran 13 tests across 1 file. [1477.00ms]
+TEST_SPLIT alone file=test/engine-source/review-policy.test.ts exit=0
+Ran 18 tests across 1 file. [3.61s]
+TEST_SPLIT alone file=test/engine-source/rpc-login.test.ts exit=0
+Ran 53 tests across 1 file. [4.83s]
+TEST_SPLIT alone file=test/engine-source/rpc-port.test.ts exit=0
+Ran 21 tests across 1 file. [3.17s]
+TEST_SPLIT alone file=test/engine-source/run-resume-repeat.test.ts exit=0
+Ran 24 tests across 1 file. [7.84s]
+TEST_SPLIT alone file=test/engine-source/saved-token-renewal.test.ts exit=0
+Ran 13 tests across 1 file. [3.53s]
+TEST_SPLIT alone file=test/engine-source/session-held-reopen.test.ts exit=0
+Ran 4 tests across 1 file. [4.00s]
+TEST_SPLIT alone file=test/engine-source/settle-order.test.ts exit=0
+Ran 8 tests across 1 file. [3.78s]
+TEST_SPLIT alone file=test/engine-source/slow-command-delivery.test.ts exit=0
+Ran 14 tests across 1 file. [3.08s]
+TEST_SPLIT alone file=test/engine-source/slow-command-reminder.test.ts exit=0
+Ran 5 tests across 1 file. [8.94s]
+TEST_SPLIT alone file=test/engine-source/source-clone.test.ts exit=0
+Ran 9 tests across 1 file. [3.48s]
+TEST_SPLIT alone file=test/engine-source/state-dir-removal.test.ts exit=0
+Ran 8 tests across 1 file. [1.87s]
+TEST_SPLIT alone file=test/engine-source/summary-cut-off.test.ts exit=0
+Ran 3 tests across 1 file. [1323.00ms]
+TEST_SPLIT alone file=test/engine-source/summary-fallback-login.test.ts exit=0
+Ran 11 tests across 1 file. [1152.00ms]
+TEST_SPLIT alone file=test/engine-source/task-send-lane.test.ts exit=0
+Ran 24 tests across 1 file. [2.71s]
+TEST_SPLIT alone file=test/engine-source/thinking-scope.test.ts exit=0
+Ran 4 tests across 1 file. [1.57s]
+TEST_SPLIT alone file=test/engine-source/trim-copies-entries.test.ts exit=0
+Ran 39 tests across 1 file. [43.28s]
+TEST_SPLIT alone file=test/engine-source/update-background.test.ts exit=0
+Ran 8 tests across 1 file. [2.51s]
+TEST_SPLIT alone file=test/engine-source/upstream-category-models.test.ts exit=0
+Ran 1 test across 1 file. [4.15s]
+TEST_SPLIT alone file=test/engine-source/upstream-chatgpt-models.test.ts exit=0
+Ran 3 tests across 1 file. [693.00ms]
+TEST_SPLIT alone file=test/engine-source/upstream-child-engine.test.ts exit=0
+Ran 4 tests across 1 file. [1.52s]
+TEST_SPLIT alone file=test/engine-source/upstream-cli-login-url.test.ts exit=0
+Ran 6 tests across 1 file. [677.00ms]
+TEST_SPLIT alone file=test/engine-source/upstream-detached-child-answer.test.ts exit=0
+Ran 3 tests across 1 file. [1.61s]
+TEST_SPLIT alone file=test/engine-source/upstream-fallback-login.test.ts exit=0
+Ran 2 tests across 1 file. [719.00ms]
+TEST_SPLIT alone file=test/engine-source/upstream-kind-names.test.ts exit=0
+Ran 5 tests across 1 file. [869.00ms]
+TEST_SPLIT alone file=test/engine-source/upstream-opus-5-6.test.ts exit=0
+Ran 2 tests across 1 file. [918.00ms]
+TEST_SPLIT alone file=test/engine-source/upstream-runtime-compat.test.ts exit=0
+Ran 1 test across 1 file. [27.00ms]
+TEST_SPLIT alone file=test/engine-source/upstream-settings-refusal.test.ts exit=0
+Ran 3 tests across 1 file. [938.00ms]
+TEST_SPLIT alone file=test/engine-source/upstream-sonnet-5-6.test.ts exit=0
+Ran 2 tests across 1 file. [1293.00ms]
+TEST_SPLIT alone file=test/engine-source/upstream-stalled-hooks.test.ts exit=0
+Ran 1 test across 1 file. [25.00ms]
+TEST_SPLIT alone file=test/engine-source/upstream-store-schema.test.ts exit=0
+Ran 6 tests across 1 file. [1.89s]
+TEST_SPLIT alone file=test/engine-source/upstream-table-model-missing.test.ts exit=0
+Ran 18 tests across 1 file. [5.90s]
+TEST_SPLIT alone file=test/engine-source/upstream-workflow-restart.test.ts exit=0
+Ran 60 tests across 1 file. [2.50s]
+TEST_SPLIT alone file=test/engine-source/workflow-takeover.test.ts exit=0
+TEST_SPLIT parked files=0 left out of this run; run them with: bun run test:parked
+TEST_SPLIT result shared=0 alone=100 failed=none
+TEST_SPLIT temp removed

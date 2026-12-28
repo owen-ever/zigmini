@@ -1,6 +1,7 @@
 package dev.zigmini.app
 
 import dev.zigmini.core.GatewayException
+import dev.zigmini.core.isPinMismatch
 import java.net.ConnectException
 import java.net.NoRouteToHostException
 import java.net.ProtocolException
@@ -12,7 +13,7 @@ sealed interface GatewayFailure {
     data class Http(val status: Int) : GatewayFailure
 
     enum class Reason : GatewayFailure {
-        Offline, Address, Route, Refused, Timeout, Secure, Rejected, InvalidReply, Handshake, Disconnected
+        Offline, Address, Route, Refused, Timeout, Secure, OtherComputer, Rejected, InvalidReply, Handshake, Disconnected
     }
 }
 
@@ -24,6 +25,8 @@ internal fun gatewayHttpFailure(status: Int): GatewayFailure = when (status) {
 
 internal fun gatewayTransportFailure(error: Throwable, online: Boolean): GatewayFailure = when {
     error is GatewayException -> gatewayHttpFailure(error.status)
+    // Before the network check: a computer did answer.
+    isPinMismatch(error) -> GatewayFailure.Reason.OtherComputer
     !online -> GatewayFailure.Reason.Offline
     else -> when (error) {
         is UnknownHostException -> GatewayFailure.Reason.Address

@@ -249,11 +249,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		expect(["docker", "com.docker.cli", "podman", "container", "bun", "docker-notes"].map(outside)).toEqual([true, true, true, true, false, false]);
 	} },
 	{ name: "a system without a kernel reader has none", run: ({ tree: t }) => {
-		expect([t.processReader("linux"), t.processReader("win32"), t.processReader("darwin") === t.processReader("darwin")]).toEqual([null, null, true]);
+		expect(t.processReader("linux")).toBeNull();
+		// Each system opens only its own kernel; test/unit/windows-heavy.guards.ts shows the one of Windows.
+		if (process.platform === "darwin") expect(t.processReader("darwin") === t.processReader("darwin")).toBe(true);
+		if (process.platform !== "win32") expect(() => t.processReader("win32")).toThrow(/kernel32/);
 	} },
 	{ name: "the kernel of this Mac answers for a real child, for a pid that is gone and for the free memory", run: async ({ tree: t }) => {
+		if (process.platform !== "darwin") return;
 		const reader = t.processReader();
-		if (process.platform !== "darwin") return expect(reader).toBeNull();
 		if (reader === null) throw new Error("no kernel reader on macOS");
 		const child = Bun.spawn(["/bin/sleep", "30"], { stdin: "ignore", stdout: "ignore", stderr: "ignore", detached: true });
 		try {

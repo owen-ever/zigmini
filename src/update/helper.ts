@@ -1,4 +1,4 @@
-import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, readlinkSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { PREV_FILE, promotePending, restorePrev } from "../consent/consent.ts";
 import { type Phase, PREV_ENGINE_FILE, readState, STALE_MS, type UpdateRequest, type UpdateResult, updateDir, writeState } from "./state.ts";
@@ -7,6 +7,7 @@ import { readUiLanguage } from "../ui-language.ts";
 import { HANDOFF_STRATEGY, type RestartTarget, type ServedFailure, type UntouchedFailure, type UpdateStrategy } from "./strategy.ts";
 import { keepRecords, replaceDatabase } from "./keep-records.ts";
 import { judgeInstallList, PROBLEM_TEXT, problemValues, readInstallList, registrySpec, repairInstallList } from "./install-list.ts";
+import { readEngineLink, setEngineLink } from "../runtime/engine-link.ts";
 
 /**
  * `zigmini _update-helper` (plan Todo 23), the one-shot launchd job the gateway starts. It runs outside the gateway
@@ -38,6 +39,10 @@ const LIST_REPAIRED: Text = { en: "The install list was tangled ({problem}) and 
 const LIST_TANGLED: Text = {
 	en: "The install list is tangled ({problem}) and could not be repaired ({detail}). When the Mac is online, run `zigmini doctor --fix`. If this version is a development build from a .tgz file, install that file again with `bun add -g <file>`.",
 	ko: "설치 목록이 꼬여 있고({problem}) 정리하지 못했습니다({detail}). 맥이 인터넷에 연결된 때 `zigmini doctor --fix`를 실행하세요. 이 버전이 .tgz 파일로 설치한 개발판이면 `bun add -g <파일>`로 그 파일을 다시 설치하세요.",
+	windows: {
+		en: "The install list is tangled ({problem}) and could not be repaired ({detail}). When the PC is online, run `zigmini doctor --fix`. If this version is a development build from a .tgz file, install that file again with `bun add -g <file>`.",
+		ko: "설치 목록이 꼬여 있고({problem}) 정리하지 못했습니다({detail}). PC가 인터넷에 연결된 때 `zigmini doctor --fix`를 실행하세요. 이 버전이 .tgz 파일로 설치한 개발판이면 `bun add -g <파일>`로 그 파일을 다시 설치하세요.",
+	},
 };
 const STEP_FAILED: Text = { en: "{what} failed: {detail}", ko: "{what} 실패: {detail}" };
 const SAVE_FAILED: Text = { en: "Saving the current version failed: {detail}", ko: "지금 버전 저장 실패: {detail}" };
@@ -112,24 +117,8 @@ export function installedVersion(packageRoot: string): string | null {
 	}
 }
 
-export function engineLink(omoCurrent: string): string | null {
-	try {
-		return readlinkSync(omoCurrent);
-	} catch {
-		return null;
-	}
-}
-
-/** Points omo/current at `target` with a temp link and a rename, so the link is never missing. */
-export function setEngineLink(omoCurrent: string, target: string): void {
-	const temp = join(omoCurrent, "..", `.current-${crypto.randomUUID()}`);
-	try {
-		symlinkSync(target, temp);
-		renameSync(temp, omoCurrent);
-	} finally {
-		rmSync(temp, { force: true });
-	}
-}
+// The engine link lives in src/runtime/engine-link.ts (a junction on Windows); the update-helper guards read it by this name.
+export { readEngineLink as engineLink } from "../runtime/engine-link.ts";
 
 /** The DB file as it was at the backup. */
 export function restoreDatabase(backup: string, dataDir: string): void {
@@ -209,7 +198,7 @@ export async function runHelper(request: UpdateRequest, deps: HelperDeps): Promi
 				log(`$ bun pm pack -> ${out.code}`);
 				if (out.code !== 0 || !existsSync(prevTgz)) throw new StepError(say(SAVE_FAILED, { detail: tail(out.stderr || out.stdout) }));
 			});
-		writeFileSync(join(dir, PREV_ENGINE_FILE), `${engineLink(deps.omoCurrent) ?? ""}\n`);
+		writeFileSync(join(dir, PREV_ENGINE_FILE), `${readEngineLink(deps.omoCurrent) ?? ""}\n`);
 	} catch (error) {
 		return finish({ ok: false, rolledBack: false, omo: null, message: say(NOT_STARTED, { error: (error as Error).message }) });
 	}
@@ -306,7 +295,7 @@ function rollbackAttempt(ctx: RollbackSteps, problems: string[]) {
 
 function restoreEngineLink(deps: HelperDeps): void {
 	const prev = readFileSync(join(updateDir(deps.home), PREV_ENGINE_FILE), "utf8").trim();
-	if (prev !== "" && engineLink(deps.omoCurrent) !== prev) setEngineLink(deps.omoCurrent, prev);
+	if (prev !== "" && readEngineLink(deps.omoCurrent) !== prev) setEngineLink(deps.omoCurrent, prev);
 }
 
 /** Improvement 77: the running gateway was not restarted, so only the package, the engine link and the consent go back. */

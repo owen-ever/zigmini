@@ -13,6 +13,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	"export function hashSyncExclusion", "export function replacePreparedHashFile", "export async function syncHashes",
 ].map((anchor): MutationRegion => ({ file: "src/cli/scan.ts", anchor })).concat([
 	{ file: "src/security/baseline.ts", anchor: "export function resolveBaselineSource" },
+	{ file: "src/security/baseline.ts", anchor: "function privateFile(" },
 	{ file: "src/security/baseline.ts", anchor: "export function readBaseline" },
 	{ file: "src/security/revision-probe.ts", anchor: "export function classifyRevision" },
 	{ file: "src/security/revision-probe.ts", anchor: "export function probeRevision" },

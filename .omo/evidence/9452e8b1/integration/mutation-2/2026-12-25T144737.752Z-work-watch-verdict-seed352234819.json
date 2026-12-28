@@ -1,0 +1,186 @@
+{
+  "target": "bugs 646 to 652 and 654 work watcher verdicts (src/work-watch.ts, src/store.ts, src/work.ts)",
+  "seed": 352234819,
+  "candidates": 80,
+  "excluded": {},
+  "ms": 12615,
+  "results": [
+    {
+      "id": "src/work-watch.ts#logical-flip#1#const reply = entries.filter((entry) => record(entry) && entry.type === \"message\" && record(entry.message) && entry.message.role === \"assistant\").at(-1);",
+      "file": "src/work-watch.ts",
+      "line": 1084,
+      "operator": "logical-flip",
+      "before": "\t\tconst reply = entries.filter((entry) => record(entry) && entry.type === \"message\" && record(entry.message) && entry.message.role === \"assistant\").at(-1);",
+      "after": "\t\tconst reply = entries.filter((entry) => record(entry) && entry.type === \"message\" || record(entry.message) && entry.message.role === \"assistant\").at(-1);",
+      "killedBy": "bug 654: a work that only failed again while the gateway was away stays the same breakdown: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 877
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#0#const stall = stallJudge(input, config, active === true ? \"lifecycle\" : active === false && standing?.kind === \"progress\" ? \"progress\" : \"none\");",
+      "file": "src/work-watch.ts",
+      "line": 872,
+      "operator": "logical-flip",
+      "before": "\tconst stall = stallJudge(input, config, active === true ? \"lifecycle\" : active === false && standing?.kind === \"progress\" ? \"progress\" : \"none\");",
+      "after": "\tconst stall = stallJudge(input, config, active === true ? \"lifecycle\" : active === false || standing?.kind === \"progress\" ? \"progress\" : \"none\");",
+      "killedBy": "bug 648: a notice that was not confirmed stops the status request, so main is told instead, once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 598
+    },
+    {
+      "id": "src/work-watch.ts#boolean-flip#1#const stall = stallJudge(input, config, active === true ? \"lifecycle\" : active === false && standing?.kind === \"progress\" ? \"progress\" : \"none\");",
+      "file": "src/work-watch.ts",
+      "line": 872,
+      "operator": "boolean-flip",
+      "before": "\tconst stall = stallJudge(input, config, active === true ? \"lifecycle\" : active === false && standing?.kind === \"progress\" ? \"progress\" : \"none\");",
+      "after": "\tconst stall = stallJudge(input, config, active === true ? \"lifecycle\" : active === true && standing?.kind === \"progress\" ? \"progress\" : \"none\");",
+      "killedBy": "bug 651 pair: once the background command ends, the ten minutes count from its end: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 976
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#this.endError(workId, live);",
+      "file": "src/work-watch.ts",
+      "line": 1086,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.endError(workId, live);",
+      "after": "",
+      "killedBy": "bug 654 pair: a work that replied while the gateway was away is no longer broken by the old error: broken/model_error",
+      "verdict": "killed",
+      "ms": 1005
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#return message.stopReason !== \"aborted\" && (message.stopReason === \"error\" || typeof message.errorMessage === \"string\");",
+      "file": "src/work-watch.ts",
+      "line": 474,
+      "operator": "statement-deletion",
+      "before": "\treturn message.stopReason !== \"aborted\" && (message.stopReason === \"error\" || typeof message.errorMessage === \"string\");",
+      "after": "",
+      "killedBy": "bug 652: notices and no-report instructions to a broken work tell main nothing new: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 861
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#0#const reply = entries.filter((entry) => record(entry) && entry.type === \"message\" && record(entry.message) && entry.message.role === \"assistant\").at(-1);",
+      "file": "src/work-watch.ts",
+      "line": 1084,
+      "operator": "logical-flip",
+      "before": "\t\tconst reply = entries.filter((entry) => record(entry) && entry.type === \"message\" && record(entry.message) && entry.message.role === \"assistant\").at(-1);",
+      "after": "\t\tconst reply = entries.filter((entry) => record(entry) || entry.type === \"message\" && record(entry.message) && entry.message.role === \"assistant\").at(-1);",
+      "killedBy": "bug 654 pair: a work that replied while the gateway was away is no longer broken by the old error: broken/model_error",
+      "verdict": "killed",
+      "ms": 1076
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#const standing = latestReport?.kind === \"question\" ? undefined : latestReport;",
+      "file": "src/work-watch.ts",
+      "line": 870,
+      "operator": "equality-flip",
+      "before": "\tconst standing = latestReport?.kind === \"question\" ? undefined : latestReport;",
+      "after": "\tconst standing = latestReport?.kind !== \"question\" ? undefined : latestReport;",
+      "killedBy": "bug 649: a deleted question no longer holds the work: it is asked ten minutes later, then broken: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 661
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#2#return message.stopReason !== \"aborted\" && (message.stopReason === \"error\" || typeof message.errorMessage === \"string\");",
+      "file": "src/work-watch.ts",
+      "line": 474,
+      "operator": "equality-flip",
+      "before": "\treturn message.stopReason !== \"aborted\" && (message.stopReason === \"error\" || typeof message.errorMessage === \"string\");",
+      "after": "\treturn message.stopReason !== \"aborted\" && (message.stopReason === \"error\" || typeof message.errorMessage !== \"string\");",
+      "killedBy": "bug 646: a background command goes on with its next step after a heavy one ended: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 282
+    },
+    {
+      "id": "src/work-watch.ts#relational-flip#0#if ((live.children?.active ?? 0) > 0) return true;",
+      "file": "src/work-watch.ts",
+      "line": 513,
+      "operator": "relational-flip",
+      "before": "\tif ((live.children?.active ?? 0) > 0) return true;",
+      "after": "\tif ((live.children?.active ?? 0) >= 0) return true;",
+      "killedBy": "bug 646 pair: the heavy command ended and nothing else runs, so main is told ten minutes after the end: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 299
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#if (slot?.state === \"ended\") {",
+      "file": "src/work-watch.ts",
+      "line": 605,
+      "operator": "equality-flip",
+      "before": "\tif (slot?.state === \"ended\") {",
+      "after": "\tif (slot?.state !== \"ended\") {",
+      "killedBy": "bug 646 pair: the heavy command ended and nothing else runs, so main is told ten minutes after the end: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 324
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#const unresponsiveAt = Math.max(quietFrom + allowed, slot !== null && slot.state !== \"ended\" ? slot.until : -Infinity);",
+      "file": "src/work-watch.ts",
+      "line": 780,
+      "operator": "equality-flip",
+      "before": "\t\tconst unresponsiveAt = Math.max(quietFrom + allowed, slot !== null && slot.state !== \"ended\" ? slot.until : -Infinity);",
+      "after": "\t\tconst unresponsiveAt = Math.max(quietFrom + allowed, slot === null && slot.state !== \"ended\" ? slot.until : -Infinity);",
+      "killedBy": "bug 647: a heavy command that just ended inside a long quiet tool call is no breakdown: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 421
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#2#const stall = stallJudge(input, config, active === true ? \"lifecycle\" : active === false && standing?.kind === \"progress\" ? \"progress\" : \"none\");",
+      "file": "src/work-watch.ts",
+      "line": 872,
+      "operator": "equality-flip",
+      "before": "\tconst stall = stallJudge(input, config, active === true ? \"lifecycle\" : active === false && standing?.kind === \"progress\" ? \"progress\" : \"none\");",
+      "after": "\tconst stall = stallJudge(input, config, active === true ? \"lifecycle\" : active === false && standing?.kind !== \"progress\" ? \"progress\" : \"none\");",
+      "killedBy": "bug 648: a notice that was not confirmed stops the status request, so main is told instead, once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 592
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#if (owes === \"lifecycle\") {",
+      "file": "src/work-watch.ts",
+      "line": 601,
+      "operator": "equality-flip",
+      "before": "\tif (owes === \"lifecycle\") {",
+      "after": "\tif (owes !== \"lifecycle\") {",
+      "killedBy": "bug 646: a sub-task goes on after its heavy command ended, so nothing tells main the work stopped: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 232
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#if (details.source === ERROR_SOURCE) {",
+      "file": "src/work-watch.ts",
+      "line": 975,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (details.source === ERROR_SOURCE) {",
+      "after": "\t\t\t\tif (details.source !== ERROR_SOURCE) {",
+      "killedBy": "bug 654: a model error stays one breakdown over a gateway restart and an engine reconnect: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 884
+    },
+    {
+      "id": "src/work-watch.ts#boolean-flip#0#const stall = stallJudge(input, config, active === true ? \"lifecycle\" : active === false && standing?.kind === \"progress\" ? \"progress\" : \"none\");",
+      "file": "src/work-watch.ts",
+      "line": 872,
+      "operator": "boolean-flip",
+      "before": "\tconst stall = stallJudge(input, config, active === true ? \"lifecycle\" : active === false && standing?.kind === \"progress\" ? \"progress\" : \"none\");",
+      "after": "\tconst stall = stallJudge(input, config, active === false ? \"lifecycle\" : active === false && standing?.kind === \"progress\" ? \"progress\" : \"none\");",
+      "killedBy": "bug 646: a background command goes on with its next step after a heavy one ended: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 282
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.options.onEntriesRead?.(workId, entries);",
+      "file": "src/work.ts",
+      "line": 1729,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.options.onEntriesRead?.(workId, entries);",
+      "after": "",
+      "killedBy": "bug 654 pair: a work that replied while the gateway was away is no longer broken by the old error: broken/model_error",
+      "verdict": "killed",
+      "ms": 926
+    }
+  ],
+  "survivors": []
+}

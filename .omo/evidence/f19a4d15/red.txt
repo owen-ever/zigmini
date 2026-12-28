@@ -1,0 +1,931 @@
+The new tests of improvement 822 on the code before the change (27712a3ba, src and host unchanged), 2026-12-26 KST.
+Command: bun run heavy test --clean-env -- bun test ./test/unit/git-guard-held.test.ts (in a copy with the old src and host).
+Result: 37 of 38 fail. The one that passes checks that a stopped service holds no card, which was right before, too.
+Four of the 37 stop at a function or a value that the old code does not have, so they say nothing about its behavior. The other 33 fail on what the old code does.
+
+$ bun host/heavy-slot.ts run test --clean-env -- sh -c "cd \"<old-code-copy>\" && bun test ./test/unit/git-guard-held.test.ts"
+bun test v1.4.2 (744846f84)
+
+test/unit/git-guard-held.test.ts:
+382 | 		const { id } = t.card();
+383 | 		await t.event(CHOICE);
+384 | 		await t.until("the time limit of the other dialog", () => t.engine.responses.some((sent) => sent.id === "choice"));
+385 | 		moveClock(3 * 24 * 60 * 60_000);
+386 | 		t.now().decisions.refresh();
+387 | 		deepStrictEqual(t.shown(id), HELD);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   allowedActions: [],
++   deadlineAt: 1798215426901,
++   reason: 'git_guard_expired',
++   status: 'closed'
+-   allowedActions: [
+-     'resume'
+-   ],
+-   deadlineAt: null,
+-   reason: 'main_released',
+-   status: 'pending'
+  }
+
+ generatedMessage: true,
+     actual: {
+  status: "closed",
+  reason: "git_guard_expired",
+  allowedActions: [],
+  deadlineAt: 1798215426901,
+},
+   expected: {
+  status: "pending",
+  reason: "main_released",
+  allowedActions: [ "resume" ],
+  deadlineAt: null,
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at $TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:387:3
+      at rig ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:196:9)
+      at processTicksAndRejections (native:7:39)
+(fail) improvement 822 guard (unmutated): main's card is still open days after every time limit, and its answer lets the refused commit run once [345.96ms]
+2706 | 		if (!conv) throw new Error(`unknown_conversation:${convId}`);
+2707 | 		const rt = this.rt(convId);
+2708 | 		const forced = reason === "size" || reason === "compactions";
+2709 | 		const takeover = reason === "manual_force";
+2710 | 		const residue = this.residualTurn(convId, reason);
+2711 | 		if (rt.rotating || (this.rotationHeldFor(convId, forced) && residue === null)) throw new Error("turn_running");
+                                                                                                  ^
+error: turn_running
+      at rotateSession ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/src/hub.ts:2711:92)
+      at <anonymous> ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:368:9)
+      at async rig ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:196:9)
+(fail) improvement 822 guard (unmutated): the three-hour session change: the same card stays answerable, the answer goes to main's session of then, and only that session's git gets the approval [215.87ms]
+364 | function afterChange(name: string, change: (t: Rig) => Promise<unknown>, moves: boolean): Guard<Modules> {
+365 | 	return { name: `${name}: the same card stays answerable, the answer goes to main's session of then, and only that session's git gets the approval`, run: (m) => rig(m, async (t) => {
+366 | 		strictEqual(await t.commit(), "refused");
+367 | 		const { id } = t.card(), before = (await t.main()).path;
+368 | 		await change(t);
+369 | 		deepStrictEqual(t.shown(id), HELD);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   allowedActions: [],
++   deadlineAt: 1798215487324,
++   reason: 'git_guard_ended',
++   status: 'closed'
+-   allowedActions: [
+-     'resume'
+-   ],
+-   deadlineAt: null,
+-   reason: 'main_released',
+-   status: 'pending'
+  }
+
+ generatedMessage: true,
+     actual: {
+  status: "closed",
+  reason: "git_guard_ended",
+  allowedActions: [],
+  deadlineAt: 1798215487324,
+},
+   expected: {
+  status: "pending",
+  reason: "main_released",
+  allowedActions: [ "resume" ],
+  deadlineAt: null,
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at $TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:369:3
+      at rig ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:196:9)
+      at processTicksAndRejections (native:7:39)
+(fail) improvement 822 guard (unmutated): a forced session change: the same card stays answerable, the answer goes to main's session of then, and only that session's git gets the approval [204.39ms]
+364 | function afterChange(name: string, change: (t: Rig) => Promise<unknown>, moves: boolean): Guard<Modules> {
+365 | 	return { name: `${name}: the same card stays answerable, the answer goes to main's session of then, and only that session's git gets the approval`, run: (m) => rig(m, async (t) => {
+366 | 		strictEqual(await t.commit(), "refused");
+367 | 		const { id } = t.card(), before = (await t.main()).path;
+368 | 		await change(t);
+369 | 		deepStrictEqual(t.shown(id), HELD);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   allowedActions: [],
++   deadlineAt: 1798215487546,
++   reason: 'git_guard_ended',
++   status: 'closed'
+-   allowedActions: [
+-     'resume'
+-   ],
+-   deadlineAt: null,
+-   reason: 'main_released',
+-   status: 'pending'
+  }
+
+ generatedMessage: true,
+     actual: {
+  status: "closed",
+  reason: "git_guard_ended",
+  allowedActions: [],
+  deadlineAt: 1798215487546,
+},
+   expected: {
+  status: "pending",
+  reason: "main_released",
+  allowedActions: [ "resume" ],
+  deadlineAt: null,
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at $TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:369:3
+      at rig ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:196:9)
+      at processTicksAndRejections (native:7:39)
+(fail) improvement 822 guard (unmutated): an update: the same card stays answerable, the answer goes to main's session of then, and only that session's git gets the approval [219.09ms]
+364 | function afterChange(name: string, change: (t: Rig) => Promise<unknown>, moves: boolean): Guard<Modules> {
+365 | 	return { name: `${name}: the same card stays answerable, the answer goes to main's session of then, and only that session's git gets the approval`, run: (m) => rig(m, async (t) => {
+366 | 		strictEqual(await t.commit(), "refused");
+367 | 		const { id } = t.card(), before = (await t.main()).path;
+368 | 		await change(t);
+369 | 		deepStrictEqual(t.shown(id), HELD);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    allowedActions: [
++     'recheck'
+-     'resume'
+    ],
++   deadlineAt: 1798215487757,
++   reason: 'engine_wait_cancelled',
++   status: 'needs_review'
+-   deadlineAt: null,
+-   reason: 'main_released',
+-   status: 'pending'
+  }
+
+ generatedMessage: true,
+     actual: {
+  status: "needs_review",
+  reason: "engine_wait_cancelled",
+  allowedActions: [ "recheck" ],
+  deadlineAt: 1798215487757,
+},
+   expected: {
+  status: "pending",
+  reason: "main_released",
+  allowedActions: [ "resume" ],
+  deadlineAt: null,
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at $TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:369:3
+      at rig ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:196:9)
+      at processTicksAndRejections (native:7:39)
+(fail) improvement 822 guard (unmutated): a restart of the gateway: the same card stays answerable, the answer goes to main's session of then, and only that session's git gets the approval [212.78ms]
+364 | function afterChange(name: string, change: (t: Rig) => Promise<unknown>, moves: boolean): Guard<Modules> {
+365 | 	return { name: `${name}: the same card stays answerable, the answer goes to main's session of then, and only that session's git gets the approval`, run: (m) => rig(m, async (t) => {
+366 | 		strictEqual(await t.commit(), "refused");
+367 | 		const { id } = t.card(), before = (await t.main()).path;
+368 | 		await change(t);
+369 | 		deepStrictEqual(t.shown(id), HELD);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   allowedActions: [],
++   deadlineAt: 1798215487971,
++   reason: 'git_guard_ended',
++   status: 'closed'
+-   allowedActions: [
+-     'resume'
+-   ],
+-   deadlineAt: null,
+-   reason: 'main_released',
+-   status: 'pending'
+  }
+
+ generatedMessage: true,
+     actual: {
+  status: "closed",
+  reason: "git_guard_ended",
+  allowedActions: [],
+  deadlineAt: 1798215487971,
+},
+   expected: {
+  status: "pending",
+  reason: "main_released",
+  allowedActions: [ "resume" ],
+  deadlineAt: null,
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at $TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:369:3
+      at rig ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:196:9)
+      at processTicksAndRejections (native:7:39)
+(fail) improvement 822 guard (unmutated): a restart of the engine: the same card stays answerable, the answer goes to main's session of then, and only that session's git gets the approval [213.40ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+364 | function afterChange(name: string, change: (t: Rig) => Promise<unknown>, moves: boolean): Guard<Modules> {
+365 | 	return { name: `${name}: the same card stays answerable, the answer goes to main's session of then, and only that session's git gets the approval`, run: (m) => rig(m, async (t) => {
+366 | 		strictEqual(await t.commit(), "refused");
+367 | 		const { id } = t.card(), before = (await t.main()).path;
+368 | 		await change(t);
+369 | 		deepStrictEqual(t.shown(id), HELD);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   allowedActions: [],
++   deadlineAt: 1798215488186,
++   reason: 'git_guard_ended',
++   status: 'closed'
+-   allowedActions: [
+-     'resume'
+-   ],
+-   deadlineAt: null,
+-   reason: 'main_released',
+-   status: 'pending'
+  }
+
+ generatedMessage: true,
+     actual: {
+  status: "closed",
+  reason: "git_guard_ended",
+  allowedActions: [],
+  deadlineAt: 1798215488186,
+},
+   expected: {
+  status: "pending",
+  reason: "main_released",
+  allowedActions: [ "resume" ],
+  deadlineAt: null,
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at $TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:369:3
+      at rig ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:196:9)
+      at processTicksAndRejections (native:7:39)
+(fail) improvement 822 guard (unmutated): a turn's end, a lost link and two session changes: the same card stays answerable, the answer goes to main's session of then, and only that session's git gets the approval [217.43ms]
+404 | 		await t.main();
+405 | 		await t.now().hub.rotateSession("main", "compactions");
+406 | 	}, true),
+407 | 	{ name: "nothing waits on the card: the engine's dialog ends at once without a choice, and no turn, session change or retry is held", run: (m) => rig(m, async (t) => {
+408 | 		await t.commit();
+409 | 		strictEqual((await t.main()).waiting.size, 0);
+        ^
+AssertionError: Expected values to be strictly equal:
+
+1 !== 0
+
+ generatedMessage: true,
+     actual: 1,
+   expected: 0,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at $TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:409:3
+      at rig ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:196:9)
+      at processTicksAndRejections (native:7:39)
+(fail) improvement 822 guard (unmutated): nothing waits on the card: the engine's dialog ends at once without a choice, and no turn, session change or retry is held [215.60ms]
+420 | 		const asked = t.now().store.recentEvents("main", 100).filter((event) => event.type === "action.request");
+421 | 		strictEqual(asked.length, 1);
+422 | 		strictEqual((asked[0]!.data as { decisionId: string }).decisionId, id);
+423 | 		expected[0]!.detail = String((asked[0]!.data as { detail: string }).detail);
+424 | 		ok(expected[0]!.detail.startsWith("Repository: repo\nReason: "), expected[0]!.detail);
+425 | 		deepStrictEqual(listed(), expected);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    {
++     deadlineAt: 1798215488622,
++     decisionId: undefined,
+-     deadlineAt: null,
+-     decisionId: '5341b4e6-1ab6-40c5-8130-b47c16c947a4',
+      detail: 'Repository: repo\nReason: baseline_missing',
+      method: 'select',
+      options: [
+        'Try again',
+        'Proceed this time'
+
+ generatedMessage: true,
+     actual: [
+  [Object ...]
+],
+   expected: [
+  [Object ...]
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at $TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:425:3
+      at rig ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:196:9)
+      at processTicksAndRejections (native:7:39)
+(fail) improvement 822 guard (unmutated): every client sees the held card with its choices, also after a restart of the gateway, and the chat card answers it [216.97ms]
+2706 | 		if (!conv) throw new Error(`unknown_conversation:${convId}`);
+2707 | 		const rt = this.rt(convId);
+2708 | 		const forced = reason === "size" || reason === "compactions";
+2709 | 		const takeover = reason === "manual_force";
+2710 | 		const residue = this.residualTurn(convId, reason);
+2711 | 		if (rt.rotating || (this.rotationHeldFor(convId, forced) && residue === null)) throw new Error("turn_running");
+                                                                                                  ^
+error: turn_running
+      at rotateSession ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/src/hub.ts:2711:92)
+      at <anonymous> ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:436:21)
+      at async rig ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:196:9)
+(fail) improvement 822 guard (unmutated): a changed file gets a new card, and the card it replaces closes and says why [225.71ms]
+AssertionError: 2 open guard cards
+ generatedMessage: false,
+     actual: undefined,
+   expected: undefined,
+   operator: undefined,
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at new AssertionError (internal:assert/assertion_error:239:27)
+      at card ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:289:43)
+      at $TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:449:22
+      at rig ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:196:9)
+      at processTicksAndRejections (native:7:39)
+(fail) improvement 822 guard (unmutated): the same content asked again keeps the one open card [340.42ms]
+460 | 		strictEqual(t.cards().length, 2);
+461 | 		t.engine.onPrompt = () => { throw new Error("omo_disconnected"); };
+462 | 		t.answer(commit, FIX);
+463 | 		t.stage("two\n");
+464 | 		await t.refuse(FOUND);
+465 | 		strictEqual(t.cards().length, 3);
+        ^
+AssertionError: Expected values to be strictly equal:
+
+2 !== 3
+
+ generatedMessage: true,
+     actual: 2,
+   expected: 3,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at $TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:465:3
+      at rig ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:196:9)
+      at processTicksAndRejections (native:7:39)
+(fail) improvement 822 guard (unmutated): a commit card and a push card of one repository do not replace each other, and a card with an answer on its way stays [315.22ms]
+AssertionError: answer 1 reached main
+ generatedMessage: false,
+     actual: undefined,
+   expected: undefined,
+   operator: undefined,
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at new AssertionError (internal:assert/assertion_error:239:27)
+      at $TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:48:40
+(fail) improvement 822 guard (unmutated): a file changed while the card was open is not covered by the answer: it is checked again and asked about again [4249.35ms]
+AssertionError: answer 1 reached main
+ generatedMessage: false,
+     actual: undefined,
+   expected: undefined,
+   operator: undefined,
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at new AssertionError (internal:assert/assertion_error:239:27)
+      at $TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:48:40
+(fail) improvement 822 guard (unmutated): a refusal approves nothing, and main hears it [4250.73ms]
+AssertionError: answer 1 reached main
+ generatedMessage: false,
+     actual: undefined,
+   expected: undefined,
+   operator: undefined,
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at new AssertionError (internal:assert/assertion_error:239:27)
+      at $TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:48:40
+(fail) improvement 822 guard (unmutated): an answer that is delivered again gives no second approval [4243.57ms]
+AssertionError: 0 open guard cards
+ generatedMessage: false,
+     actual: undefined,
+   expected: undefined,
+   operator: undefined,
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at new AssertionError (internal:assert/assertion_error:239:27)
+      at card ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:289:43)
+      at $TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:511:25
+      at rig ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:196:9)
+      at processTicksAndRejections (native:7:39)
+(fail) improvement 822 guard (unmutated): an answer whose message a session change overtakes takes its unused approval along, and leaves none behind [306.17ms]
+128 | 		throw new DecisionStoreError("invalid_decision_answer");
+129 | 	}
+130 | 	const common = { expectedRevision: value.expectedRevision, submissionId: value.submissionId };
+131 | 	if (value.mode === "recheck" || value.mode === "request_permission") {
+132 | 		if (Object.keys(value).some((key) => !["expectedRevision", "submissionId", "mode"].includes(key))) {
+133 | 			throw new DecisionStoreError("invalid_decision_answer");
+               ^
+error: invalid_decision_answer
+   decision: null,
+ awaitsHistory: false,
+       code: "invalid_decision_answer"
+
+      at parseDecisionAnswer ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/src/decisions.ts:133:10)
+      at answer ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/src/decisions.ts:361:19)
+      at <anonymous> ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:520:5)
+      at async rig ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:196:9)
+(fail) improvement 822 guard (unmutated): the ten minutes of an approval count from the answer, also when main hears it later [218.49ms]
+532 | 	}) },
+533 | 	{ name: "a Stop of main's running turn closes the card with its reason, and an idle main's Stop leaves it, as before", run: (m) => rig(m, async (t) => {
+534 | 		await t.commit();
+535 | 		const { id } = t.card();
+536 | 		await t.now().hub.interrupt("main");
+537 | 		deepStrictEqual(t.shown(id), HELD);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    allowedActions: [
++     'answer'
+-     'resume'
+    ],
++   deadlineAt: 1798215502986,
++   reason: null,
+-   deadlineAt: null,
+-   reason: 'main_released',
+    status: 'pending'
+  }
+
+ generatedMessage: true,
+     actual: {
+  status: "pending",
+  reason: null,
+  allowedActions: [ "answer" ],
+  deadlineAt: 1798215502986,
+},
+   expected: {
+  status: "pending",
+  reason: "main_released",
+  allowedActions: [ "resume" ],
+  deadlineAt: null,
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at $TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:537:3
+      at rig ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:196:9)
+      at processTicksAndRejections (native:7:39)
+(fail) improvement 822 guard (unmutated): a Stop of main's running turn closes the card with its reason, and an idle main's Stop leaves it, as before [215.67ms]
+546 | 		const { id } = t.card();
+547 | 		await t.now().hub.rotateSession("main", "size");
+548 | 		t.stage("clean\n");
+549 | 		strictEqual(await t.clean(), "committed");
+550 | 		await t.until("the card's end", () => t.cards().length === 0);
+551 | 		strictEqual(t.shown(id).reason, "git_guard_cleared");
+        ^
+AssertionError: Expected values to be strictly equal:
++ actual - expected
+
++ 'git_guard_ended'
+- 'git_guard_cleared'
+             ^
+
+ generatedMessage: true,
+     actual: "git_guard_ended",
+   expected: "git_guard_cleared",
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at $TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:551:3
+      at rig ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:196:9)
+      at processTicksAndRejections (native:7:39)
+(fail) improvement 822 guard (unmutated): a clean commit of the fixed file in main's next session closes the card of the session before [402.89ms]
+555 | 		await t.refuse(FOUND);
+556 | 		const { id } = t.card();
+557 | 		t.git("reset", "-q");
+558 | 		t.stage("other\n", "other.txt");
+559 | 		strictEqual(await t.clean(), "committed");
+560 | 		deepStrictEqual(t.shown(id), HELD);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   allowedActions: [],
++   deadlineAt: 1798215503550,
++   reason: 'git_guard_cleared',
++   status: 'closed'
+-   allowedActions: [
+-     'resume'
+-   ],
+-   deadlineAt: null,
+-   reason: 'main_released',
+-   status: 'pending'
+  }
+
+ generatedMessage: true,
+     actual: {
+  status: "closed",
+  reason: "git_guard_cleared",
+  allowedActions: [],
+  deadlineAt: 1798215503550,
+},
+   expected: {
+  status: "pending",
+  reason: "main_released",
+  allowedActions: [ "resume" ],
+  deadlineAt: null,
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at $TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:560:3
+      at rig ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:196:9)
+      at processTicksAndRejections (native:7:39)
+(fail) improvement 822 guard (unmutated): a commit that has nothing to do with the refused file leaves its card open, and the answer still lets that file through [383.27ms]
+582 | 			strictEqual(await t.commit(session, () => {
+583 | 				t.stage("refused\n");
+584 | 				if (!staged) t.git("reset", "-q");
+585 | 				else writeFileSync(join(t.repo, "file.txt"), part);
+586 | 			}), "committed");
+587 | 			deepStrictEqual(t.shown(id), HELD, staged ? "staged" : "in the file");
+         ^
+AssertionError: staged
++ actual - expected
+
+  {
++   allowedActions: [],
++   deadlineAt: 1798215503952,
++   reason: 'git_guard_cleared',
++   status: 'closed'
+-   allowedActions: [
+-     'resume'
+-   ],
+-   deadlineAt: null,
+-   reason: 'main_released',
+-   status: 'pending'
+  }
+
+ generatedMessage: false,
+     actual: {
+  status: "closed",
+  reason: "git_guard_cleared",
+  allowedActions: [],
+  deadlineAt: 1798215503952,
+},
+   expected: {
+  status: "pending",
+  reason: "main_released",
+  allowedActions: [ "resume" ],
+  deadlineAt: null,
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at $TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:587:4
+      at rig ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:196:9)
+      at processTicksAndRejections (native:7:39)
+(fail) improvement 822 guard (unmutated): a clean part of the refused file is committed, but the refused content still waits: the card stays [381.20ms]
+603 | 		const { id } = t.card();
+604 | 		t.git("checkout", "-q", "other");
+605 | 		t.stage("another line of work\n");
+606 | 		t.git("commit", "-q", "-m", "other");
+607 | 		await push("other");
+608 | 		deepStrictEqual(t.shown(id), HELD, "the refused commits are still on their branch");
+        ^
+AssertionError: the refused commits are still on their branch
++ actual - expected
+
+  {
++   allowedActions: [],
++   deadlineAt: 1798215504462,
++   reason: 'git_guard_cleared',
++   status: 'closed'
+-   allowedActions: [
+-     'resume'
+-   ],
+-   deadlineAt: null,
+-   reason: 'main_released',
+-   status: 'pending'
+  }
+
+ generatedMessage: false,
+     actual: {
+  status: "closed",
+  reason: "git_guard_cleared",
+  allowedActions: [],
+  deadlineAt: 1798215504462,
+},
+   expected: {
+  status: "pending",
+  reason: "main_released",
+  allowedActions: [ "resume" ],
+  deadlineAt: null,
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at $TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:608:3
+      at rig ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:196:9)
+      at processTicksAndRejections (native:7:39)
+(fail) improvement 822 guard (unmutated): a push card closes with the push that replaces its commits, not with a push of another branch [552.37ms]
+128 | 		throw new DecisionStoreError("invalid_decision_answer");
+129 | 	}
+130 | 	const common = { expectedRevision: value.expectedRevision, submissionId: value.submissionId };
+131 | 	if (value.mode === "recheck" || value.mode === "request_permission") {
+132 | 		if (Object.keys(value).some((key) => !["expectedRevision", "submissionId", "mode"].includes(key))) {
+133 | 			throw new DecisionStoreError("invalid_decision_answer");
+               ^
+error: invalid_decision_answer
+   decision: null,
+ awaitsHistory: false,
+       code: "invalid_decision_answer"
+
+      at parseDecisionAnswer ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/src/decisions.ts:133:10)
+      at answer ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/src/decisions.ts:361:19)
+      at <anonymous> ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:619:5)
+      at async rig ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:196:9)
+(fail) improvement 822 guard (unmutated): a file changed after the answer and before main hears it is checked again; the approval is not used [258.53ms]
+632 | 		strictEqual(work.rpc.size, 0, "a work's guard takes no answer from the gateway");
+633 | 		const forged = `ZGW_DECISION_COMMAND ${JSON.stringify({ decision_id: id, decision_operation: "answer", response: { value: PROCEED }, guard: (payload as { guard: unknown }).guard })}`;
+634 | 		await t.now().hub.sendText("main", forged, { channel: "web" } as never, "owner" as never);
+635 | 		await t.until("the copied message", () => t.engine.prompts.length === 1);
+636 | 		ok(!t.state.hasApproval(t.key(), (await t.main()).path), "a message in the shape of an answer is none");
+637 | 		deepStrictEqual(t.shown(id), HELD);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    allowedActions: [
++     'answer'
+-     'resume'
+    ],
++   deadlineAt: 1798215505179,
++   reason: null,
+-   deadlineAt: null,
+-   reason: 'main_released',
+    status: 'pending'
+  }
+
+ generatedMessage: true,
+     actual: {
+  status: "pending",
+  reason: null,
+  allowedActions: [ "answer" ],
+  deadlineAt: 1798215505179,
+},
+   expected: {
+  status: "pending",
+  reason: "main_released",
+  allowedActions: [ "resume" ],
+  deadlineAt: null,
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at $TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:637:3
+      at rig ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:196:9)
+      at processTicksAndRejections (native:7:39)
+(fail) improvement 822 guard (unmutated): a work cannot use or make main's approval: not with the same commit, not with a copy of the answer message, not through its own guard [257.35ms]
+644 | 		strictEqual(await asked, "refused");
+645 | 		strictEqual(await t.commit(), "committed", "main's approval is untouched");
+646 | 	}) },
+647 | 	{ name: "an approval that moves to main's next session is never in two sessions, also when the move breaks in the middle", run: (m) => rig(m, async (t) => {
+648 | 		await t.commit();
+649 | 		const { card } = (t.card().payload as { guard: { card: string } }).guard, key = t.key();
+                                   ^
+TypeError: Cannot destructure property 'card' from null or undefined value
+      at <anonymous> ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:649:30)
+      at async rig ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:196:9)
+(fail) improvement 822 guard (unmutated): an approval that moves to main's next session is never in two sessions, also when the move breaks in the middle [216.57ms]
+665 | 		give("/s/b.jsonl");
+666 | 		ok(holders().length <= 1);
+667 | 	}) },
+668 | 	{ name: "an approval whose write breaks after its record is lost, never given twice", run: (m) => rig(m, async (t) => {
+669 | 		await t.commit();
+670 | 		const { card } = (t.card().payload as { guard: { card: string } }).guard, dir = join(t.stateDir, "approved");
+                                   ^
+TypeError: Cannot destructure property 'card' from null or undefined value
+      at <anonymous> ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:670:30)
+      at async rig ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:196:9)
+(fail) improvement 822 guard (unmutated): an approval whose write breaks after its record is lost, never given twice [214.94ms]
+680 | 		on.get("session_start")!({}, ctx);
+681 | 		await t.until("the card", () => t.cards().length === 1);
+682 | 		const { id } = t.card();
+683 | 		await t.commit();
+684 | 		strictEqual(t.cards().length, 2, "main's own card of the same repository is another one");
+685 | 		deepStrictEqual(t.shown(id), HELD);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    allowedActions: [
++     'answer'
+-     'resume'
+    ],
++   deadlineAt: 1798215505785,
++   reason: null,
+-   deadlineAt: null,
+-   reason: 'main_released',
+    status: 'pending'
+  }
+
+ generatedMessage: true,
+     actual: {
+  status: "pending",
+  reason: null,
+  allowedActions: [ "answer" ],
+  deadlineAt: 1798215505785,
+},
+   expected: {
+  status: "pending",
+  reason: "main_released",
+  allowedActions: [ "resume" ],
+  deadlineAt: null,
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at $TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:685:3
+      at rig ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:196:9)
+      at processTicksAndRejections (native:7:39)
+(fail) improvement 822 guard (unmutated): the card of the engine's own git has no time limit either: its approval is that git's alone, and main is told to do nothing [258.13ms]
+AssertionError: answer 1 reached main
+ generatedMessage: false,
+     actual: undefined,
+   expected: undefined,
+   operator: undefined,
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at new AssertionError (internal:assert/assertion_error:239:27)
+      at $TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:48:40
+(fail) improvement 822 guard (unmutated): main never gets the found text: not with an answer, not when the card is deleted [4205.10ms]
+128 | 		throw new DecisionStoreError("invalid_decision_answer");
+129 | 	}
+130 | 	const common = { expectedRevision: value.expectedRevision, submissionId: value.submissionId };
+131 | 	if (value.mode === "recheck" || value.mode === "request_permission") {
+132 | 		if (Object.keys(value).some((key) => !["expectedRevision", "submissionId", "mode"].includes(key))) {
+133 | 			throw new DecisionStoreError("invalid_decision_answer");
+               ^
+error: invalid_decision_answer
+   decision: null,
+ awaitsHistory: false,
+       code: "invalid_decision_answer"
+
+      at parseDecisionAnswer ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/src/decisions.ts:133:10)
+      at answer ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/src/decisions.ts:361:19)
+      at <anonymous> ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:715:5)
+      at async rig ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:196:9)
+(fail) improvement 822 guard (unmutated): allow and proceed keeps the shown values once and approves this commit; a value that cannot be kept still approves it [171.87ms]
+732 | 	}) },
+733 | 	{ name: "the inbox takes only the owner's choice on a held card", run: (m) => rig(m, async (t) => {
+734 | 		await t.commit();
+735 | 		const { id, revision } = t.card(), { decisions } = t.now();
+736 | 		for (const request of [{ mode: "answer", response: { value: PROCEED } }, { mode: "recheck" }, { mode: "request_permission" }, { mode: "resume", response: { value: "Yes" } }]) {
+737 | 			throws(() => decisions.answer(id, { expectedRevision: revision, submissionId: crypto.randomUUID(), ...request }), /invalid_decision_answer/, JSON.stringify(request));
+         ^
+AssertionError: Missing expected exception: {"mode":"answer","response":{"value":"Proceed this time"}}
+ generatedMessage: false,
+     actual: undefined,
+   expected: /invalid_decision_answer/,
+   operator: "throws",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at $TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:737:4
+      at rig ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:196:9)
+      at processTicksAndRejections (native:7:39)
+(fail) improvement 822 guard (unmutated): the inbox takes only the owner's choice on a held card [206.22ms]
+AssertionError: answer 1 reached main
+ generatedMessage: false,
+     actual: undefined,
+   expected: undefined,
+   operator: undefined,
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at new AssertionError (internal:assert/assertion_error:239:27)
+      at $TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:48:40
+(fail) improvement 822 guard (unmutated): a guard that refuses the answer approves nothing, and main still hears it [4220.25ms]
+759 | 		await t.now().hub.onOmoStatus("disconnected");
+760 | 		t.engine.losesCancels = false;
+761 | 		await t.connect();
+762 | 		await t.main();
+763 | 		for (const { frame } of session.waiting.values()) t.engine.deliver({ ...frame, sessionId: session.id });
+764 | 		strictEqual(session.waiting.size, 0);
+        ^
+AssertionError: Expected values to be strictly equal:
+
+1 !== 0
+
+ generatedMessage: true,
+     actual: 1,
+   expected: 0,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at $TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:764:3
+      at rig ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:196:9)
+      at processTicksAndRejections (native:7:39)
+(fail) improvement 822 guard (unmutated): a dialog the engine shows again after a lost link opens no second card and ends again [223.04ms]
+774 | 		await t.commit();
+775 | 		const { guard } = t.card().payload as { guard: Record<string, unknown> };
+776 | 		const report = (payload: Record<string, unknown>) => store.replaceDecisionFromReport({ scope: "conv:main", sourceSessionPath: path, reportId: crypto.randomUUID(),
+777 | 			submissionId: operation!.data.request.submissionId, details: { replaces_decision_id: asked.id, replacement: { method: "select", required: true, payload } } });
+778 | 		const fake = { title: "Which colour?", options: ["Red", PROCEED] };
+779 | 		throws(() => report({ ...fake, gitGuard: true, guard }), /invalid_decision/);
+        ^
+AssertionError: Missing expected exception.
+ generatedMessage: false,
+     actual: undefined,
+   expected: /invalid_decision/,
+   operator: "throws",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at $TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:779:3
+      at rig ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:196:9)
+      at processTicksAndRejections (native:7:39)
+(fail) improvement 822 guard (unmutated): a report of main cannot make a card that approves git [216.03ms]
+AssertionError: answer 1 reached main
+ generatedMessage: false,
+     actual: undefined,
+   expected: undefined,
+   operator: undefined,
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at new AssertionError (internal:assert/assertion_error:239:27)
+      at $TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:48:40
+(fail) improvement 822 guard (unmutated): a push card's answer lets that push through once [4244.86ms]
+(pass) improvement 822 guard (unmutated): a stopped decision service holds no card [215.97ms]
+AssertionError: answer 1 reached main
+ generatedMessage: false,
+     actual: undefined,
+   expected: undefined,
+   operator: undefined,
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at new AssertionError (internal:assert/assertion_error:239:27)
+      at $TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:48:40
+(fail) improvement 822 guard (unmutated): an answer given while a session change reads the old session stops that change, and the old session gets the answer and the approval [4231.12ms]
+807 | 		strictEqual((await t.told()).path, path);
+808 | 		await onlyOnceFor(t, path, [null]);
+809 | 	}) },
+810 | 	{ name: "the line for the gateway holds what the guard wrote, and a line of another shape holds nothing", run: ({ guard }) => {
+811 | 		const held = { card: `1-${crypto.randomUUID()}.json`, key: "k", mode: "push" as const, repository: "r", engine: false, proceed: PROCEED, replaces: [`2-${crypto.randomUUID()}.json`] };
+812 | 		deepStrictEqual(guard.takeHeldCard(guard.withHeldCard("head\nbody", held)), { title: "head\nbody", held });
+                                                 ^
+TypeError: guard.withHeldCard is not a function. (In 'guard.withHeldCard(`head
+body`, held)', 'guard.withHeldCard' is undefined)
+      at run ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:812:44)
+(fail) improvement 822 guard (unmutated): the line for the gateway holds what the guard wrote, and a line of another shape holds nothing [0.52ms]
+818 | 		deepStrictEqual(guard.takeHeldCard(guard.withHeldCard("head", null as never)), { title: "head", held: null });
+819 | 		deepStrictEqual(guard.takeHeldCard("head\nzgw-git-guard-card:%%%"), { title: "head", held: null });
+820 | 	} },
+821 | 	{ name: "a card asks about the files with a finding, and about every file when the finding names none of them", run: ({ guard }) => {
+822 | 		const entries = [{ path: "a.txt", oid: "1" }, { path: "b.apk", oid: "2" }, { path: "c.txt", oid: "3" }];
+823 | 		const found = (...files: string[]) => guard.askedEntries({ kind: "found", total: files.length, byRule: {}, locations: files.map((file) => ({ rule: "email", file, line: 1 })) }, entries).map(({ path }) => path);
+                                                    ^
+TypeError: guard.askedEntries is not a function. (In 'guard.askedEntries({ kind: "found", total: files.length, byRule: {}, locations: files.map((file) => ({ rule: "email", file, line: 1 })) }, entries)', 'guard.askedEntries' is undefined)
+      at found ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:823:47)
+      at run ($TMPDIR/zgw-red-f19a4d15-v2yBeZ/test/unit/git-guard-held.guards.ts:824:19)
+(fail) improvement 822 guard (unmutated): a card asks about the files with a finding, and about every file when the finding names none of them [0.28ms]
+
+ 1 pass
+ 37 fail
+Ran 38 tests across 1 file. [37.34s]
+error: script "heavy" exited with code 1

@@ -74,8 +74,8 @@ val AccountsStrings: Map<String, Pair<String, String>> = mapOf(
         ),
 
     "accounts.error.key_needs_secure_link" to (
-        "API keys need Tailscale or an https address; enter it on the Mac on a home Wi-Fi link" to
-            "API 키는 Tailscale이나 https 주소로 연결했을 때만 받습니다. 집 Wi-Fi 연결이면 맥에서 입력하세요"
+        "API keys are accepted from a phone over Tailscale or your own domain. With Home Wi-Fi only, enter the key on the Mac." to
+            "API 키는 폰이 Tailscale이나 자기 도메인으로 연결했을 때만 받습니다. 집 Wi-Fi만을 쓰면 맥에서 입력하세요."
         ),
     "accounts.error.mac_only_method" to ("This method needs the Mac" to "이 방식은 맥에서 해야 합니다"),
     "accounts.error.device_code_unsupported" to ("Device code sign-in is planned" to "기기 코드 로그인은 지원할 예정입니다"),

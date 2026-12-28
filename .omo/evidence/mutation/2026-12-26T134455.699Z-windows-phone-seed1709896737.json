@@ -1,0 +1,185 @@
+{
+  "target": "windows-phone",
+  "seed": 1709896737,
+  "count": 16,
+  "results": [
+    {
+      "id": "src/cli/setup.ts#equality-flip#1#if (options.access !== undefined && deps.firewall !== undefined) {",
+      "file": "src/cli/setup.ts",
+      "line": 468,
+      "operator": "equality-flip",
+      "before": "\tif (options.access !== undefined && deps.firewall !== undefined) {",
+      "after": "\tif (options.access !== undefined && deps.firewall === undefined) {",
+      "killedBy": "setup asks for a new --access choice once the services run, does not wait for the answer, and asks nothing while the firewall is off: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 115
+    },
+    {
+      "id": "src/phone-ports.ts#logical-flip#0#const held = (port: PhonePort) => wanted[port] && this[port] === null && mayOpen?.(port) === false;",
+      "file": "src/phone-ports.ts",
+      "line": 86,
+      "operator": "logical-flip",
+      "before": "\t\tconst held = (port: PhonePort) => wanted[port] && this[port] === null && mayOpen?.(port) === false;",
+      "after": "\t\tconst held = (port: PhonePort) => wanted[port] || this[port] === null && mayOpen?.(port) === false;",
+      "killedBy": "while the firewall is off the web asks nobody, and a choice turns the app port on as on a Mac: the firewall was turned on later",
+      "verdict": "killed",
+      "ms": 123
+    },
+    {
+      "id": "src/cli/firewall.ts#logical-flip#0#if (compared.has(key) || await startOf(ask.pid, deps) === ask.started) {",
+      "file": "src/cli/firewall.ts",
+      "line": 166,
+      "operator": "logical-flip",
+      "before": "\t\tif (compared.has(key) || await startOf(ask.pid, deps) === ask.started) {",
+      "after": "\t\tif (compared.has(key) && await startOf(ask.pid, deps) === ask.started) {",
+      "killedBy": "one approval window at a time, and the note of one that is gone holds nobody back: 503 tuesday",
+      "verdict": "killed",
+      "ms": 108
+    },
+    {
+      "id": "src/cli/firewall.ts#equality-flip#0#io.err(`${message(lang, gate === \"public\" ? \"firewallPublic\" : \"firewallSkipped\")}\\n`);",
+      "file": "src/cli/firewall.ts",
+      "line": 258,
+      "operator": "equality-flip",
+      "before": "\tio.err(`${message(lang, gate === \"public\" ? \"firewallPublic\" : \"firewallSkipped\")}\\n`);",
+      "after": "\tio.err(`${message(lang, gate !== \"public\" ? \"firewallPublic\" : \"firewallSkipped\")}\\n`);",
+      "killedBy": "pair asks before it makes the QR code, waits for the answer and the app port, and makes none after a no: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 149
+    },
+    {
+      "id": "src/cli/firewall.ts#statement-deletion#0#if (!isWindows(deps.platform)) return false;",
+      "file": "src/cli/firewall.ts",
+      "line": 106,
+      "operator": "statement-deletion",
+      "before": "\tif (!isWindows(deps.platform)) return false;",
+      "after": "",
+      "killedBy": "the firewall is read in numbers, without administrator rights, and a Mac is asked nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 107
+    },
+    {
+      "id": "web/app.js#equality-flip#0#sleep: () => new Promise((resolve) => setTimeout(resolve, 2 * ACCESS_POLL_MS)), gone: () => wait !== approvalWait,",
+      "file": "web/app.js",
+      "line": 5782,
+      "operator": "equality-flip",
+      "before": "\t\tsleep: () => new Promise((resolve) => setTimeout(resolve, 2 * ACCESS_POLL_MS)), gone: () => wait !== approvalWait,",
+      "after": "\t\tsleep: () => new Promise((resolve) => setTimeout(resolve, 2 * ACCESS_POLL_MS)), gone: () => wait === approvalWait,",
+      "killedBy": "the page says that Windows asks until the answer comes, names what it led to, and offers to ask again after a no: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 129
+    },
+    {
+      "id": "src/enroll.ts#equality-flip#0#if (name !== undefined) return name;",
+      "file": "src/enroll.ts",
+      "line": 82,
+      "operator": "equality-flip",
+      "before": "\t\tif (name !== undefined) return name;",
+      "after": "\t\tif (name === undefined) return name;",
+      "killedBy": "the default route's interface is the one with the lowest metric, read from numbers only: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 106
+    },
+    {
+      "id": "web/access-firewall.js#logical-flip#2#return { text, problem: chosen && state !== \"asking\", canAsk: chosen && state === \"needed\", waiting: state === \"asking\", held: chosen && held };",
+      "file": "web/access-firewall.js",
+      "line": 12,
+      "operator": "logical-flip",
+      "before": "\treturn { text, problem: chosen && state !== \"asking\", canAsk: chosen && state === \"needed\", waiting: state === \"asking\", held: chosen && held };",
+      "after": "\treturn { text, problem: chosen && state !== \"asking\", canAsk: chosen && state === \"needed\", waiting: state === \"asking\", held: chosen || held };",
+      "killedBy": "the page asks again only for a saved choice, and waits for an answer through a restart of the gateway: before the first choice, and while the app port is off, it only explains",
+      "verdict": "killed",
+      "ms": 127
+    },
+    {
+      "id": "src/enroll.ts#statement-deletion#0#if (!isWindows(platform)) return /^\\s*interface: (\\S+)$/m.exec(route())?.[1] ?? null;",
+      "file": "src/enroll.ts",
+      "line": 76,
+      "operator": "statement-deletion",
+      "before": "\tif (!isWindows(platform)) return /^\\s*interface: (\\S+)$/m.exec(route())?.[1] ?? null;",
+      "after": "",
+      "killedBy": "a Mac still reads the interface name from route get default: mac_must_not_list_interfaces",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "src/cli/pair.ts#statement-deletion#0#if (!answer?.access || !(answer.appPort > 0) || answer.firewall === undefined || (answer.access.choice !== \"lan\" && !answer.firewall.held)) return true;",
+      "file": "src/cli/pair.ts",
+      "line": 274,
+      "operator": "statement-deletion",
+      "before": "\tif (!answer?.access || !(answer.appPort > 0) || answer.firewall === undefined || (answer.access.choice !== \"lan\" && !answer.firewall.held)) return true;",
+      "after": "",
+      "killedBy": "pair asks before it makes the QR code, waits for the answer and the app port, and makes none after a no: undefined is not an object (evaluating 'answer.firewall.ports')",
+      "verdict": "killed",
+      "ms": 163
+    },
+    {
+      "id": "src/cli/firewall.ts#statement-deletion#0#if (gate === null) return true;",
+      "file": "src/cli/firewall.ts",
+      "line": 257,
+      "operator": "statement-deletion",
+      "before": "\tif (gate === null) return true;",
+      "after": "",
+      "killedBy": "pair asks before it makes the QR code, waits for the answer and the app port, and makes none after a no: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 136
+    },
+    {
+      "id": "src/cli/firewall.ts#negation-removal#0#return !(await firewallRuleExists(deps));",
+      "file": "src/cli/firewall.ts",
+      "line": 114,
+      "operator": "negation-removal",
+      "before": "\treturn !(await firewallRuleExists(deps));",
+      "after": "\treturn (await firewallRuleExists(deps));",
+      "killedBy": "uninstall removes the rule, asks nobody when there is none, waits without a limit, and reports a declined prompt: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 114
+    },
+    {
+      "id": "src/cli/firewall.ts#negation-removal#0#if (!held() || await askOpen(deps)) {",
+      "file": "src/cli/firewall.ts",
+      "line": 226,
+      "operator": "negation-removal",
+      "before": "\t\tif (!held() || await askOpen(deps)) {",
+      "after": "\t\tif (held() || await askOpen(deps)) {",
+      "killedBy": "a gateway opens a held port right after a yes, whoever asked, and looks again every minute in case the firewall changed: no port is held",
+      "verdict": "killed",
+      "ms": 109
+    },
+    {
+      "id": "src/cli/firewall.ts#equality-flip#0#const inTheWay = view !== null && view.on !== 0;",
+      "file": "src/cli/firewall.ts",
+      "line": 210,
+      "operator": "equality-flip",
+      "before": "\tconst inTheWay = view !== null && view.on !== 0;",
+      "after": "\tconst inTheWay = view === null && view.on !== 0;",
+      "killedBy": "the firewall is read in numbers, without administrator rights, and a Mac is asked nothing: null is not an object (evaluating 'view.on')",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "src/cli/firewall.ts#equality-flip#1#return { gate: choice === \"lan\" && inTheWay && view.rule !== null && (view.on & ~view.rule.networks) !== 0 ? \"public\" : null, allowed };",
+      "file": "src/cli/firewall.ts",
+      "line": 214,
+      "operator": "equality-flip",
+      "before": "\treturn { gate: choice === \"lan\" && inTheWay && view.rule !== null && (view.on & ~view.rule.networks) !== 0 ? \"public\" : null, allowed };",
+      "after": "\treturn { gate: choice === \"lan\" && inTheWay && view.rule === null && (view.on & ~view.rule.networks) !== 0 ? \"public\" : null, allowed };",
+      "killedBy": "a phone is kept out only by a firewall that is on: without the rule, or on a network the rule leaves out: [4,{\"ports\":[18701],\"networks\":3},[18701]]",
+      "verdict": "killed",
+      "ms": 109
+    },
+    {
+      "id": "src/cli/firewall.ts#return-change#0#if ((error as NodeJS.ErrnoException).code === \"ENOENT\") return null;",
+      "file": "src/cli/firewall.ts",
+      "line": 151,
+      "operator": "return-change",
+      "before": "\t\tif ((error as NodeJS.ErrnoException).code === \"ENOENT\") return null;",
+      "after": "\t\tif ((error as NodeJS.ErrnoException).code === \"ENOENT\") return \"context_changed\";",
+      "killedBy": "the firewall is read in numbers, without administrator rights, and a Mac is asked nothing: not a pid: undefined",
+      "verdict": "killed",
+      "ms": 107
+    }
+  ],
+  "survivors": [],
+  "excluded": {}
+}

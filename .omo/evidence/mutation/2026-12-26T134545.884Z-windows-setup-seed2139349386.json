@@ -1,0 +1,185 @@
+{
+  "target": "windows-setup",
+  "seed": 2139349386,
+  "count": 16,
+  "results": [
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return folders.join(path.delimiter);",
+      "file": "src/cli/setup.ts",
+      "line": 161,
+      "operator": "statement-deletion",
+      "before": "\treturn folders.join(path.delimiter);",
+      "after": "",
+      "killedBy": "service PATH on Windows splits on ';' and compares folders without case; the Mac keeps ':' and exact names: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 103
+    },
+    {
+      "id": "src/consent/consent.ts#statement-deletion#0#return `권한 동의가 없습니다(안내문 버전 ${version}). 맥 터미널에서 \\`zigmini setup\\`(브라우저 설치 화면이 열립니다) 또는 \\`zigmini consent\\`를 실행하세요`;",
+      "file": "src/consent/consent.ts",
+      "line": 159,
+      "operator": "statement-deletion",
+      "before": "\treturn `권한 동의가 없습니다(안내문 버전 ${version}). 맥 터미널에서 \\`zigmini setup\\`(브라우저 설치 화면이 열립니다) 또는 \\`zigmini consent\\`를 실행하세요`;",
+      "after": "",
+      "killedBy": "the start gate names a Windows terminal on Windows and keeps the Mac sentence elsewhere: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (dir === \"\" || key(dir).includes(`${path.sep}node_modules${path.sep}`) || key(dir) === omo || key(dir).startsWith(`${omo}${path.sep}`)) continue;",
+      "file": "src/cli/setup.ts",
+      "line": 157,
+      "operator": "equality-flip",
+      "before": "\t\tif (dir === \"\" || key(dir).includes(`${path.sep}node_modules${path.sep}`) || key(dir) === omo || key(dir).startsWith(`${omo}${path.sep}`)) continue;",
+      "after": "\t\tif (dir !== \"\" || key(dir).includes(`${path.sep}node_modules${path.sep}`) || key(dir) === omo || key(dir).startsWith(`${omo}${path.sep}`)) continue;",
+      "killedBy": "service PATH on Windows splits on ';' and compares folders without case; the Mac keeps ':' and exact names: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 103
+    },
+    {
+      "id": "src/cli/setup.ts#boolean-flip#0#const opened = options.noOpen === true ? true : await deps.openUrl(url);",
+      "file": "src/cli/setup.ts",
+      "line": 356,
+      "operator": "boolean-flip",
+      "before": "\tconst opened = options.noOpen === true ? true : await deps.openUrl(url);",
+      "after": "\tconst opened = options.noOpen === false ? true : await deps.openUrl(url);",
+      "killedBy": "a ready home starts and opens the gateway page, on Windows as on a Mac: --no-open prints the address and nothing about a failed open",
+      "verdict": "killed",
+      "ms": 117
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return message(lang, isWindows(platform.platform) ? \"platformWindows\" : \"platform\", { platform: platform.platform, arch: platform.arch });",
+      "file": "src/cli/setup.ts",
+      "line": 142,
+      "operator": "statement-deletion",
+      "before": "\t\treturn message(lang, isWindows(platform.platform) ? \"platformWindows\" : \"platform\", { platform: platform.platform, arch: platform.arch });",
+      "after": "",
+      "killedBy": "platform check: Windows x64 passes, Windows ARM has its own sentence, Intel Mac and Linux keep today's: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 100
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (folders.some((folder) => key(folder) === key(dir)) || !isDir(dir)) continue;",
+      "file": "src/cli/setup.ts",
+      "line": 158,
+      "operator": "equality-flip",
+      "before": "\t\tif (folders.some((folder) => key(folder) === key(dir)) || !isDir(dir)) continue;",
+      "after": "\t\tif (folders.some((folder) => key(folder) !== key(dir)) || !isDir(dir)) continue;",
+      "killedBy": "service PATH on Windows splits on ';' and compares folders without case; the Mac keeps ':' and exact names: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 103
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#if (!bunAtLeast(platform.bunVersion)) return message(lang, \"bunVersion\", { min: MIN_BUN.join(\".\"), version: platform.bunVersion });",
+      "file": "src/cli/setup.ts",
+      "line": 144,
+      "operator": "statement-deletion",
+      "before": "\tif (!bunAtLeast(platform.bunVersion)) return message(lang, \"bunVersion\", { min: MIN_BUN.join(\".\"), version: platform.bunVersion });",
+      "after": "",
+      "killedBy": "platform check: Windows x64 passes, Windows ARM has its own sentence, Intel Mac and Linux keep today's: undefined == true",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "src/cli/setup.ts#windows-check#0#if (!opened || Boolean(deps.env.SSH_CONNECTION)) deps.out(message(lang, isWindows(deps.platform.platform) ? \"pageRemoteWindows\" : \"pageRemote\", { port }));",
+      "file": "src/cli/setup.ts",
+      "line": 357,
+      "operator": "windows-check",
+      "before": "\tif (!opened || Boolean(deps.env.SSH_CONNECTION)) deps.out(message(lang, isWindows(deps.platform.platform) ? \"pageRemoteWindows\" : \"pageRemote\", { port }));",
+      "after": "\tif (!opened || Boolean(deps.env.SSH_CONNECTION)) deps.out(message(lang, !isWindows(deps.platform.platform) ? \"pageRemoteWindows\" : \"pageRemote\", { port }));",
+      "killedBy": "a ready home starts and opens the gateway page, on Windows as on a Mac: win32",
+      "verdict": "killed",
+      "ms": 119
+    },
+    {
+      "id": "src/cli/setup.ts#boolean-flip#0#return false;",
+      "file": "src/cli/setup.ts",
+      "line": 546,
+      "operator": "boolean-flip",
+      "before": "\t\treturn false;",
+      "after": "\t\treturn true;",
+      "killedBy": "the pinned engine is ready through a Windows junction and its script, on a Mac through the raw link and .bin/omo: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return isWindows(platform) ? [\"rundll32\", \"url.dll,FileProtocolHandler\", url] : [\"open\", url];",
+      "file": "src/cli/setup.ts",
+      "line": 166,
+      "operator": "statement-deletion",
+      "before": "\treturn isWindows(platform) ? [\"rundll32\", \"url.dll,FileProtocolHandler\", url] : [\"open\", url];",
+      "after": "",
+      "killedBy": "the browser opens with rundll32 on Windows and open elsewhere: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#1#if (dir === \"\" || key(dir).includes(`${path.sep}node_modules${path.sep}`) || key(dir) === omo || key(dir).startsWith(`${omo}${path.sep}`)) continue;",
+      "file": "src/cli/setup.ts",
+      "line": 157,
+      "operator": "equality-flip",
+      "before": "\t\tif (dir === \"\" || key(dir).includes(`${path.sep}node_modules${path.sep}`) || key(dir) === omo || key(dir).startsWith(`${omo}${path.sep}`)) continue;",
+      "after": "\t\tif (dir === \"\" || key(dir).includes(`${path.sep}node_modules${path.sep}`) || key(dir) !== omo || key(dir).startsWith(`${omo}${path.sep}`)) continue;",
+      "killedBy": "service PATH on Windows splits on ';' and compares folders without case; the Mac keeps ':' and exact names: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 106
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#return readEngineLink(current, platform) === engineBuildId(version, manifestOf(version)) && existsSync(engineExecutable(current, platform));",
+      "file": "src/cli/setup.ts",
+      "line": 544,
+      "operator": "equality-flip",
+      "before": "\t\treturn readEngineLink(current, platform) === engineBuildId(version, manifestOf(version)) && existsSync(engineExecutable(current, platform));",
+      "after": "\t\treturn readEngineLink(current, platform) !== engineBuildId(version, manifestOf(version)) && existsSync(engineExecutable(current, platform));",
+      "killedBy": "the pinned engine is ready through a Windows junction and its script, on a Mac through the raw link and .bin/omo: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "src/consent/consent.ts#windows-check#0#return parseNotice(JSON.parse(readFileSync(file ?? (isWindows(platform) ? WINDOWS_NOTICE_FILE : NOTICE_FILE), \"utf8\")));",
+      "file": "src/consent/consent.ts",
+      "line": 55,
+      "operator": "windows-check",
+      "before": "\treturn parseNotice(JSON.parse(readFileSync(file ?? (isWindows(platform) ? WINDOWS_NOTICE_FILE : NOTICE_FILE), \"utf8\")));",
+      "after": "\treturn parseNotice(JSON.parse(readFileSync(file ?? (!isWindows(platform) ? WINDOWS_NOTICE_FILE : NOTICE_FILE), \"utf8\")));",
+      "killedBy": "windows loads its own notice, every other platform the Mac notice: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 100
+    },
+    {
+      "id": "src/consent/consent.ts#statement-deletion#0#return parseNotice(JSON.parse(readFileSync(file ?? (isWindows(platform) ? WINDOWS_NOTICE_FILE : NOTICE_FILE), \"utf8\")));",
+      "file": "src/consent/consent.ts",
+      "line": 55,
+      "operator": "statement-deletion",
+      "before": "\treturn parseNotice(JSON.parse(readFileSync(file ?? (isWindows(platform) ? WINDOWS_NOTICE_FILE : NOTICE_FILE), \"utf8\")));",
+      "after": "",
+      "killedBy": "windows loads its own notice, every other platform the Mac notice: undefined is not an object (evaluating 'windows.version')",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#const opened = options.noOpen === true ? true : await deps.openUrl(url);",
+      "file": "src/cli/setup.ts",
+      "line": 356,
+      "operator": "equality-flip",
+      "before": "\tconst opened = options.noOpen === true ? true : await deps.openUrl(url);",
+      "after": "\tconst opened = options.noOpen !== true ? true : await deps.openUrl(url);",
+      "killedBy": "a ready home starts and opens the gateway page, on Windows as on a Mac: win32",
+      "verdict": "killed",
+      "ms": 119
+    },
+    {
+      "id": "src/cli/setup.ts#windows-check#0#return message(lang, isWindows(platform.platform) ? \"platformWindows\" : \"platform\", { platform: platform.platform, arch: platform.arch });",
+      "file": "src/cli/setup.ts",
+      "line": 142,
+      "operator": "windows-check",
+      "before": "\t\treturn message(lang, isWindows(platform.platform) ? \"platformWindows\" : \"platform\", { platform: platform.platform, arch: platform.arch });",
+      "after": "\t\treturn message(lang, !isWindows(platform.platform) ? \"platformWindows\" : \"platform\", { platform: platform.platform, arch: platform.arch });",
+      "killedBy": "platform check: Windows x64 passes, Windows ARM has its own sentence, Intel Mac and Linux keep today's: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 101
+    }
+  ],
+  "survivors": [],
+  "excluded": {}
+}

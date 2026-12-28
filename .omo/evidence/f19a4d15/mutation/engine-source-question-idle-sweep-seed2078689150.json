@@ -1,0 +1,48 @@
+{
+  "seed": 2078689150,
+  "candidates": [
+    "host/omo-check/source/senpi/question-idle-sweep.patch#equality-flip#0#+\t\tconst waitsForAnswer = session !== undefined && hasBlockingQuestion(session.sessionId);",
+    "host/omo-check/source/senpi/question-idle-sweep.patch#logical-flip#0#+\t\tconst waitsForAnswer = session !== undefined && hasBlockingQuestion(session.sessionId);",
+    "host/omo-check/source/senpi/question-idle-sweep.patch#logical-flip#0#+\t\tif (entry.worker?.busy || session?.isSessionBusy || waitsForAnswer) {",
+    "host/omo-check/source/senpi/question-idle-sweep.patch#logical-flip#1#+\t\tif (entry.worker?.busy || session?.isSessionBusy || waitsForAnswer) {"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/source/senpi/question-idle-sweep.patch#logical-flip#0#+\t\tconst waitsForAnswer = session !== undefined && hasBlockingQuestion(session.sessionId);",
+      "file": "host/omo-check/source/senpi/question-idle-sweep.patch",
+      "line": 17,
+      "operator": "logical-flip",
+      "killedBy": "a waiting required question keeps its session past the idle window, and the window counts from the settlement: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 3061
+    },
+    {
+      "id": "host/omo-check/source/senpi/question-idle-sweep.patch#logical-flip#0#+\t\tif (entry.worker?.busy || session?.isSessionBusy || waitsForAnswer) {",
+      "file": "host/omo-check/source/senpi/question-idle-sweep.patch",
+      "line": 18,
+      "operator": "logical-flip",
+      "killedBy": "a busy session stays and its window starts again once it is idle: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 3154
+    },
+    {
+      "id": "host/omo-check/source/senpi/question-idle-sweep.patch#logical-flip#1#+\t\tif (entry.worker?.busy || session?.isSessionBusy || waitsForAnswer) {",
+      "file": "host/omo-check/source/senpi/question-idle-sweep.patch",
+      "line": 18,
+      "operator": "logical-flip",
+      "killedBy": "a waiting required question keeps its session past the idle window, and the window counts from the settlement: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 2864
+    },
+    {
+      "id": "host/omo-check/source/senpi/question-idle-sweep.patch#equality-flip#0#+\t\tconst waitsForAnswer = session !== undefined && hasBlockingQuestion(session.sessionId);",
+      "file": "host/omo-check/source/senpi/question-idle-sweep.patch",
+      "line": 17,
+      "operator": "equality-flip",
+      "killedBy": "a waiting required question keeps its session past the idle window, and the window counts from the settlement: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 2876
+    }
+  ],
+  "survivors": []
+}

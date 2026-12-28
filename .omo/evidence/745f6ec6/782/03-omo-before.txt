@@ -1,0 +1,114 @@
+$ bun run heavy test --clean-env -- sh -c 'export TMPDIR=/tmp/zgw-782-YaMfEl; mkdir -p "~/Documents/zigmini-output/tmp/745f6ec6/logs-782/junit-before"; bun test/fixtures/engine-source-checkout.ts || exit 9; bad=0; for f in source-clone.test.ts omo-review-policy.test.ts agent-isolation-t11.test.ts omo-agent-isolation-t15.test.ts omo-stop-session-work.test.ts omo-agent-isolation-t18.test.ts workflow-takeover.test.ts child-cut-twice.test.ts upstream-table-model-missing.test.ts omo-task-send-lane.test.ts upstream-child-engine.test.ts omo-agent-isolation-t14.test.ts upstream-category-models.test.ts omo-agent-isolation-t19.test.ts init-deep-advisor.test.ts omo-run-resume-repeat.test.ts evidence-keep-records.test.ts upstream-detached-child-answer.test.ts omo-agent-isolation-t10.test.ts upstream-workflow-restart.test.ts upstream-kind-names.test.ts memory-receipts.test.ts omo-agent-isolation-t16.test.ts agent-isolation-t19.test.ts git-master-original.test.ts; do bun test --reporter=junit --reporter-outfile="~/Documents/zigmini-output/tmp/745f6ec6/logs-782/junit-before/$f.xml" ./test/engine-source/$f; c=$?; echo "FILE $f exit=$c"; [ $c -eq 0 ] || bad=1; done; exit $bad'
+
+AssertionError: 198 of 712 lead elsewhere, such as
+(fail) engine source clone: every workspace package that a package of a senpi clone can import is the one of the clone [2249.18ms]
+AssertionError: .: .bin
+(fail) engine source clone: every installed package of a senpi clone is a link to the one of the checkout [103.67ms]
+AssertionError: 1921 of 6963 lead elsewhere, such as
+(fail) engine source clone: every workspace package that a package of a omo clone can import is the one of the clone [2921.13ms]
+AssertionError: .: .bin
+(fail) engine source clone: every installed package of a omo clone is a link to the one of the checkout [230.56ms]
+AssertionError: false == true
+(fail) engine source clone: omo-senpi of a clone runs the senpi-task of the clone [321.56ms]
+ 0 pass
+ 5 fail
+Ran 5 tests across 1 file. [5.84s]
+FILE source-clone.test.ts exit=1
+ 7 pass
+ 0 fail
+Ran 7 tests across 1 file. [2.59s]
+FILE omo-review-policy.test.ts exit=0
+ 19 pass
+ 0 fail
+Ran 19 tests across 1 file. [1.93s]
+FILE agent-isolation-t11.test.ts exit=0
+ 15 pass
+ 0 fail
+Ran 15 tests across 1 file. [1.56s]
+FILE omo-agent-isolation-t15.test.ts exit=0
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [1499.00ms]
+FILE omo-stop-session-work.test.ts exit=0
+ 5 pass
+ 0 fail
+Ran 5 tests across 1 file. [1482.00ms]
+FILE omo-agent-isolation-t18.test.ts exit=0
+ 60 pass
+ 0 fail
+Ran 60 tests across 1 file. [2.59s]
+FILE workflow-takeover.test.ts exit=0
+ 49 pass
+ 0 fail
+Ran 49 tests across 1 file. [2.47s]
+FILE child-cut-twice.test.ts exit=0
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [3.09s]
+FILE upstream-table-model-missing.test.ts exit=0
+ 31 pass
+ 0 fail
+Ran 31 tests across 1 file. [2.32s]
+FILE omo-task-send-lane.test.ts exit=0
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [1163.00ms]
+FILE upstream-child-engine.test.ts exit=0
+ 17 pass
+ 0 fail
+Ran 17 tests across 1 file. [1005.00ms]
+FILE omo-agent-isolation-t14.test.ts exit=0
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [2.11s]
+FILE upstream-category-models.test.ts exit=0
+ 11 pass
+ 0 fail
+Ran 11 tests across 1 file. [3.75s]
+FILE omo-agent-isolation-t19.test.ts exit=0
+ 37 pass
+ 0 fail
+Ran 37 tests across 1 file. [3.32s]
+FILE init-deep-advisor.test.ts exit=0
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [1376.00ms]
+FILE omo-run-resume-repeat.test.ts exit=0
+ 37 pass
+ 0 fail
+Ran 37 tests across 1 file. [3.57s]
+FILE evidence-keep-records.test.ts exit=0
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [1138.00ms]
+FILE upstream-detached-child-answer.test.ts exit=0
+ 12 pass
+ 0 fail
+Ran 12 tests across 1 file. [1.75s]
+FILE omo-agent-isolation-t10.test.ts exit=0
+ 18 pass
+ 0 fail
+Ran 18 tests across 1 file. [6.53s]
+FILE upstream-workflow-restart.test.ts exit=0
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [671.00ms]
+FILE upstream-kind-names.test.ts exit=0
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [933.00ms]
+FILE memory-receipts.test.ts exit=0
+ 22 pass
+ 0 fail
+Ran 22 tests across 1 file. [1350.00ms]
+FILE omo-agent-isolation-t16.test.ts exit=0
+ 22 pass
+ 0 fail
+Ran 22 tests across 1 file. [3.94s]
+FILE agent-isolation-t19.test.ts exit=0
+ 11 pass
+ 0 fail
+Ran 11 tests across 1 file. [1.71s]
+FILE git-master-original.test.ts exit=0
+
+exit 1

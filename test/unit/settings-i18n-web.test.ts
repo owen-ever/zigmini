@@ -15,11 +15,12 @@ import { appFunction, GUARDS } from "./settings-i18n-web.guards.ts";
 const ROOT = join(import.meta.dir, "../..");
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
 const app = read("web/app.js");
+const boot = read("web/boot.js");
 const html = read("web/index.html");
 const css = read("web/style.css");
 const HANGUL = /[\uAC00-\uD7A3]/;
 
-for (const guard of GUARDS) test(`settings i18n guard: ${guard.name}`, () => guard.run({ app, i18n, strings: mainStrings }));
+for (const guard of GUARDS) test(`settings i18n guard: ${guard.name}`, () => guard.run({ app, boot, i18n, strings: mainStrings }));
 
 const SWITCHES = [
 	{ id: "toggle-security", on: "true", title: "settings.security.message.title", summary: "settings.security.message.summary", detail: "settings.security.message.detail" },

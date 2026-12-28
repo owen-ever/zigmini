@@ -2,6 +2,7 @@ package dev.zigmini.app
 
 import dev.zigmini.core.ServedApp
 import dev.zigmini.core.isApkLinkPath
+import dev.zigmini.core.isApkReleaseUrl
 import dev.zigmini.core.isServedApp
 import dev.zigmini.core.offersAppUpdate
 import dev.zigmini.core.servedAppOf
@@ -20,9 +21,10 @@ internal class AppUpdateRule(
     val parse: (JsonObject) -> ServedApp?,
     val offers: (Int, ServedApp?) -> Boolean,
     val isLink: (String) -> Boolean,
+    val isRelease: (String) -> Boolean,
 )
 
-internal val shippedAppUpdate = AppUpdateRule(::isServedApp, ::servedAppOf, ::offersAppUpdate, ::isApkLinkPath)
+internal val shippedAppUpdate = AppUpdateRule(::isServedApp, ::servedAppOf, ::offersAppUpdate, ::isApkLinkPath, ::isApkReleaseUrl)
 
 private val SHA = "0123456789abcdef".repeat(4)
 private val NAME_64 = "9" + "a".repeat(63)
@@ -80,15 +82,27 @@ internal fun guardLinkPath(rule: AppUpdateRule) {
     for (path in refused) assertFalse(path, rule.isLink(path))
 }
 
+/** Mutation guard 5: a release url is the APK of one GitHub release over https, nothing else. */
+internal fun guardReleaseUrl(rule: AppUpdateRule) {
+    val url = "https://github.com/owner/repo.name/releases/download/v3.3.0-beta/zigmini.apk"
+    assertTrue(rule.isRelease(url))
+    val refused = listOf(
+        url.replace("https", "http"), url.replace("github.com", "github.com.example.com"), url.replace("github.com", "github.com@example.com"),
+        url.replace("github.com", "example.com"), url.replace("zigmini.apk", "other.apk"), "$url?x=1", url.replace("/owner", ""), "",
+    )
+    for (text in refused) assertFalse(text, rule.isRelease(text))
+}
+
 internal fun appUpdateGuards(rule: AppUpdateRule) {
     guardServedAppFields(rule)
     guardVersionAnswer(rule)
     guardOffer(rule)
     guardLinkPath(rule)
+    guardReleaseUrl(rule)
 }
 
 private const val APP_UPDATE_TARGET = "dev.zigmini.core.AppUpdateKt"
-private val APP_UPDATE_TARGETS = setOf("isServedApp", "servedAppOf", "offersAppUpdate", "isApkLinkPath")
+private val APP_UPDATE_TARGETS = setOf("isServedApp", "servedAppOf", "offersAppUpdate", "isApkLinkPath", "isApkReleaseUrl")
 
 private fun isAppUpdateTarget(name: String) = APP_UPDATE_TARGETS.any { name == it || name.startsWith("$it$") }
 
@@ -131,6 +145,7 @@ internal fun appUpdateRuleOf(bytes: ByteArray): AppUpdateRule {
         { callStatic(m("servedAppOf"), it) as ServedApp? },
         { code, served -> callStatic(m("offersAppUpdate"), code, served) as Boolean },
         { callStatic(m("isApkLinkPath"), it) as Boolean },
+        { callStatic(m("isApkReleaseUrl"), it) as Boolean },
     )
 }
 
@@ -142,6 +157,8 @@ class AppUpdateGuardTest {
     @Test fun theNoticeShowsOnlyForAHigherVersionCode() = guardOffer(shippedAppUpdate)
 
     @Test fun aDownloadLinkIsTheApkPathWithOneToken() = guardLinkPath(shippedAppUpdate)
+
+    @Test fun aReleaseUrlIsTheApkOfOneGitHubRelease() = guardReleaseUrl(shippedAppUpdate)
 
     @Test fun theUnmutatedClassLoadedApartPassesEveryGuard() = appUpdateGuards(appUpdateRuleOf(AppUpdateMutator.original))
 }

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { renameSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
+import { replaceFile } from "../runtime/replace-file.ts";
 
 /**
  * How the bridge asks its engine to hand its sessions over to the next generation. senpi 2026.12.23-4 drains on SIGUSR1 only when a
@@ -17,5 +18,5 @@ export function drainRequestFile(socket: string): string {
 export function requestDrain(file: string): void {
 	const partial = `${file}.${process.pid}`;
 	writeFileSync(partial, JSON.stringify({ sender: { pid: process.pid, kind: "handoff" }, reason: "gateway_update", at: new Date().toISOString(), nonce: randomUUID() }), { mode: 0o600 });
-	renameSync(partial, file);
+	replaceFile(partial, file);
 }

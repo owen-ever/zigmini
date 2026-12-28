@@ -1,0 +1,234 @@
+{
+  "target": "plan todo 10 zigmini setup (src/cli/setup.ts, src/model-accounts.ts)",
+  "seed": 1489427056,
+  "slice": null,
+  "count": 20,
+  "candidates": 185,
+  "excluded": {
+    "src/model-accounts.ts#statement-deletion#0#return 0;": "providerCount's catch branch: without it auth stays undefined, and the next line returns the same 0 for a non-object"
+  },
+  "ms": 13967,
+  "results": [
+    {
+      "id": "src/model-accounts.ts#number-shift#0#if (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "file": "src/model-accounts.ts",
+      "line": 20,
+      "operator": "number-shift",
+      "before": "\tif (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "after": "\tif (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 1;",
+      "killedBy": "provider counting reads only object entries of auth.json and health reports it for npm installs only: [1,2]",
+      "verdict": "killed",
+      "ms": 165
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return code;",
+      "file": "src/cli/setup.ts",
+      "line": 331,
+      "operator": "statement-deletion",
+      "before": "\t\treturn code;",
+      "after": "",
+      "killedBy": "setup ends with web settings guidance instead of terminal QR art, except after a failed start or engine-only: false == true",
+      "verdict": "killed",
+      "ms": 157
+    },
+    {
+      "id": "src/cli/setup.ts#boolean-flip#0#const ports = phonePorts({ appPort: app, access, encryptedPhone: false, platform: deps.platform.platform });",
+      "file": "src/cli/setup.ts",
+      "line": 470,
+      "operator": "boolean-flip",
+      "before": "\t\tconst ports = phonePorts({ appPort: app, access, encryptedPhone: false, platform: deps.platform.platform });",
+      "after": "\t\tconst ports = phonePorts({ appPort: app, access, encryptedPhone: true, platform: deps.platform.platform });",
+      "killedBy": "Windows: setup asks for a new --access choice once the services run, does not wait for the answer, and asks nothing while the firewall is off: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 189
+    },
+    {
+      "id": "src/cli/setup.ts#boolean-flip#0#let ended = false;",
+      "file": "src/cli/setup.ts",
+      "line": 496,
+      "operator": "boolean-flip",
+      "before": "\tlet ended = false;",
+      "after": "\tlet ended = true;",
+      "killedBy": "bug 441: on a terminal, an Enter or leftover text typed before the license question does not answer it; the line typed after it does: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 190
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#partial = partial.slice(newline + 1);",
+      "file": "src/cli/setup.ts",
+      "line": 511,
+      "operator": "number-shift",
+      "before": "\t\t\t\tpartial = partial.slice(newline + 1);",
+      "after": "\t\t\t\tpartial = partial.slice(newline + 2);",
+      "killedBy": "bug 441: piped input keeps every line in order, a last line without a newline, and answers null after the end: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 184
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (port !== null) {",
+      "file": "src/cli/setup.ts",
+      "line": 317,
+      "operator": "equality-flip",
+      "before": "\tif (port !== null) {",
+      "after": "\tif (port === null) {",
+      "killedBy": "the interactive --engine-only language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 111
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#1#return major > min[0] || (major === min[0] && minor >= min[1]);",
+      "file": "src/cli/setup.ts",
+      "line": 137,
+      "operator": "number-shift",
+      "before": "\treturn major > min[0] || (major === min[0] && minor >= min[1]);",
+      "after": "\treturn major > min[0] || (major === min[1] && minor >= min[1]);",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#if (!options.nonInteractive && !options.engineOnly) return await browserSetup(options, deps);",
+      "file": "src/cli/setup.ts",
+      "line": 321,
+      "operator": "logical-flip",
+      "before": "\tif (!options.nonInteractive && !options.engineOnly) return await browserSetup(options, deps);",
+      "after": "\tif (!options.nonInteractive || !options.engineOnly) return await browserSetup(options, deps);",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10082
+    },
+    {
+      "id": "src/cli/setup.ts#relational-flip#0#return major > min[0] || (major === min[0] && minor >= min[1]);",
+      "file": "src/cli/setup.ts",
+      "line": 137,
+      "operator": "relational-flip",
+      "before": "\treturn major > min[0] || (major === min[0] && minor >= min[1]);",
+      "after": "\treturn major >= min[0] || (major === min[0] && minor >= min[1]);",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: 1.3.9",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (key !== undefined) deps.out(message(lang, key));",
+      "file": "src/cli/setup.ts",
+      "line": 248,
+      "operator": "equality-flip",
+      "before": "\t\tif (key !== undefined) deps.out(message(lang, key));",
+      "after": "\t\tif (key === undefined) deps.out(message(lang, key));",
+      "killedBy": "the interactive --engine-only language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 107
+    },
+    {
+      "id": "src/cli/setup.ts#negation-removal#0#if (!trimmed.includes(\"=\") || !(key in updates)) return line;",
+      "file": "src/cli/setup.ts",
+      "line": 176,
+      "operator": "negation-removal",
+      "before": "\t\tif (!trimmed.includes(\"=\") || !(key in updates)) return line;",
+      "after": "\t\tif (trimmed.includes(\"=\") || !(key in updates)) return line;",
+      "killedBy": "config.env merging sets only the given keys and keeps every other line: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 107
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#1#if (!options.nonInteractive && options.engineOnly && options.lang === undefined) {",
+      "file": "src/cli/setup.ts",
+      "line": 299,
+      "operator": "logical-flip",
+      "before": "\tif (!options.nonInteractive && options.engineOnly && options.lang === undefined) {",
+      "after": "\tif (!options.nonInteractive && options.engineOnly || options.lang === undefined) {",
+      "killedBy": "interactive --engine-only asks for the engine license in the terminal; y accepts, anything else declines: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 145
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return message(lang, \"loginHint\", { command: loginCommand(agent, home, bunPath, env) });",
+      "file": "src/cli/setup.ts",
+      "line": 204,
+      "operator": "statement-deletion",
+      "before": "\treturn message(lang, \"loginHint\", { command: loginCommand(agent, home, bunPath, env) });",
+      "after": "",
+      "killedBy": "the login hint never throws and uses the pinned launcher path or the ZGW_OMO_BIN of the given environment: undefined is not an object (evaluating 'hint.includes')",
+      "verdict": "killed",
+      "ms": 163
+    },
+    {
+      "id": "src/cli/setup.ts#negation-removal#0#if (!existsSync(paths.omoTokenFile)) writeSecret(paths.omoTokenFile, deps.randomToken());",
+      "file": "src/cli/setup.ts",
+      "line": 348,
+      "operator": "negation-removal",
+      "before": "\tif (!existsSync(paths.omoTokenFile)) writeSecret(paths.omoTokenFile, deps.randomToken());",
+      "after": "\tif (existsSync(paths.omoTokenFile)) writeSecret(paths.omoTokenFile, deps.randomToken());",
+      "killedBy": "a first setup builds the home, a 0600 token, config.env, voice off, then starts the services: ENOENT: no such file or directory, chmod '/tmp/zgw-mutant-run-TFVDna/zgw-cli-setup-m69lcO/home/secrets/omo-ws-token'",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (answer.trim() === \"2\" || answer.trim() === \"ko\") { lang = \"ko\"; break; }",
+      "file": "src/cli/setup.ts",
+      "line": 304,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (answer.trim() === \"2\" || answer.trim() === \"ko\") { lang = \"ko\"; break; }",
+      "after": "\t\t\tif (answer.trim() !== \"2\" || answer.trim() === \"ko\") { lang = \"ko\"; break; }",
+      "killedBy": "the interactive --engine-only language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "src/model-accounts.ts#statement-deletion#0#return Object.values(auth).filter((entry) => typeof entry === \"object\" && entry !== null).length;",
+      "file": "src/model-accounts.ts",
+      "line": 21,
+      "operator": "statement-deletion",
+      "before": "\treturn Object.values(auth).filter((entry) => typeof entry === \"object\" && entry !== null).length;",
+      "after": "",
+      "killedBy": "provider counting reads only object entries of auth.json and health reports it for npm installs only: {}",
+      "verdict": "killed",
+      "ms": 161
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#lines.length = 0;",
+      "file": "src/cli/setup.ts",
+      "line": 527,
+      "operator": "number-shift",
+      "before": "\t\t\tlines.length = 0;",
+      "after": "\t\t\tlines.length = 1;",
+      "killedBy": "bug 441: on a terminal, an Enter or leftover text typed before the license question does not answer it; the line typed after it does: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 164
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#const minor = Number(match[2]);",
+      "file": "src/cli/setup.ts",
+      "line": 136,
+      "operator": "number-shift",
+      "before": "\tconst minor = Number(match[2]);",
+      "after": "\tconst minor = Number(match[3]);",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#return answer?.trim().toLowerCase() === \"y\";",
+      "file": "src/cli/setup.ts",
+      "line": 242,
+      "operator": "equality-flip",
+      "before": "\t\treturn answer?.trim().toLowerCase() === \"y\";",
+      "after": "\t\treturn answer?.trim().toLowerCase() !== \"y\";",
+      "killedBy": "interactive --engine-only asks for the engine license in the terminal; y accepts, anything else declines: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 134
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#1#if (dir === \"\" || key(dir).includes(`${path.sep}node_modules${path.sep}`) || key(dir) === omo || key(dir).startsWith(`${omo}${path.sep}`)) continue;",
+      "file": "src/cli/setup.ts",
+      "line": 157,
+      "operator": "equality-flip",
+      "before": "\t\tif (dir === \"\" || key(dir).includes(`${path.sep}node_modules${path.sep}`) || key(dir) === omo || key(dir).startsWith(`${omo}${path.sep}`)) continue;",
+      "after": "\t\tif (dir === \"\" || key(dir).includes(`${path.sep}node_modules${path.sep}`) || key(dir) !== omo || key(dir).startsWith(`${omo}${path.sep}`)) continue;",
+      "killedBy": "the launchd PATH puts Bun first and drops empty, package, personal OMO, missing and repeated folders: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 102
+    }
+  ],
+  "survivors": []
+}

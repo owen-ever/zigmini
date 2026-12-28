@@ -1,0 +1,347 @@
+$ bun run heavy test -- zsh <scratch>/red.sh
+before 21:55:08 free_GiB=136 fseventsd_MB=14
+$ bun host/heavy-slot.ts run test -- zsh "<scratch>/red.sh"
+### new tests on the unchanged code
+bun test v1.4.2 (744846f84)
+
+test/unit/session-env.test.ts:
+45 | 		process.stdout.write(await new Response(Bun.spawn([process.execPath, script], { stdout: "pipe", ...options }).stdout).text());
+46 | 	process.stdout.write(execFileSync(process.execPath, [script]));
+47 | });
+48 | `);
+49 | 		const inputs = Object.keys(INPUTS);
+50 | 		expect(await seenBy(dir, [process.execPath, "test", join(dir, "probe.test.ts")])).toEqual([inputs, inputs, inputs, inputs]);
+                                                                                         ^
+error: expect(received).toEqual(expected)
+
+  [
+    [
++     "SENPI_RPC_INTERNAL_KEY_STDIN",
++     "ZGW_LAN_HOST",
++     "GIT_CONFIG_COUNT",
++     "XPC_SERVICE_NAME",
++     "ZGW_NAME_NOBODY_LISTED",
++     "SENPI_NAME_NOBODY_LISTED",
++     "ZGW_LAN_PORT",
+      "ZGW_STORE_OLD_ENGINE",
+      "ZGW_ENGINE_SOURCE",
+      "ZGW_MUTATION_SEED",
+      "ZGW_TEST_EVIDENCE_DIR",
+    ],
+    [
++     "SENPI_RPC_INTERNAL_KEY_STDIN",
++     "ZGW_LAN_HOST",
++     "GIT_CONFIG_COUNT",
++     "XPC_SERVICE_NAME",
++     "ZGW_NAME_NOBODY_LISTED",
++     "SENPI_NAME_NOBODY_LISTED",
++     "ZGW_LAN_PORT",
+      "ZGW_STORE_OLD_ENGINE",
+      "ZGW_ENGINE_SOURCE",
+      "ZGW_MUTATION_SEED",
+      "ZGW_TEST_EVIDENCE_DIR",
+    ],
+    [
++     "SENPI_RPC_INTERNAL_KEY_STDIN",
++     "ZGW_LAN_HOST",
++     "GIT_CONFIG_COUNT",
++     "XPC_SERVICE_NAME",
++     "ZGW_NAME_NOBODY_LISTED",
++     "SENPI_NAME_NOBODY_LISTED",
++     "ZGW_LAN_PORT",
+      "ZGW_STORE_OLD_ENGINE",
+      "ZGW_ENGINE_SOURCE",
+      "ZGW_MUTATION_SEED",
+      "ZGW_TEST_EVIDENCE_DIR",
+    ],
+    [
++     "SENPI_RPC_INTERNAL_KEY_STDIN",
++     "ZGW_LAN_HOST",
++     "GIT_CONFIG_COUNT",
++     "XPC_SERVICE_NAME",
++     "ZGW_NAME_NOBODY_LISTED",
++     "SENPI_NAME_NOBODY_LISTED",
++     "ZGW_LAN_PORT",
+      "ZGW_STORE_OLD_ENGINE",
+      "ZGW_ENGINE_SOURCE",
+      "ZGW_MUTATION_SEED",
+      "ZGW_TEST_EVIDENCE_DIR",
+    ],
+  ]
+
+- Expected  - 0
++ Received  + 28
+
+      at <anonymous> (/private<scratch>/base/test/unit/session-env.test.ts:50:85)
+(fail) bug 606: a test run and the children it starts get the test inputs and nothing else of the work session [81.40ms]
+56 | test("bug 606: a script that starts engines through the contract harness without the test preload is clean as well", async () => {
+57 | 	const dir = mkdtempSync(join(tmpdir(), "zgw-session-env-"));
+58 | 	try {
+59 | 		const script = join(dir, "script.ts");
+60 | 		writeFileSync(script, `import ${JSON.stringify(join(ROOT, "test/contract/harness.ts"))};\n${PRINT}\n`);
+61 | 		expect(await seenBy(dir, [process.execPath, script])).toEqual([Object.keys(INPUTS)]);
+                                                             ^
+error: expect(received).toEqual(expected)
+
+  [
+    [
++     "SENPI_RPC_INTERNAL_KEY_STDIN",
++     "ZGW_LAN_HOST",
++     "GIT_CONFIG_COUNT",
++     "XPC_SERVICE_NAME",
++     "ZGW_NAME_NOBODY_LISTED",
++     "SENPI_NAME_NOBODY_LISTED",
++     "ZGW_LAN_PORT",
+      "ZGW_STORE_OLD_ENGINE",
+      "ZGW_ENGINE_SOURCE",
+      "ZGW_MUTATION_SEED",
+      "ZGW_TEST_EVIDENCE_DIR",
+    ],
+  ]
+
+- Expected  - 0
++ Received  + 7
+
+      at <anonymous> (/private<scratch>/base/test/unit/session-env.test.ts:61:57)
+(fail) bug 606: a script that starts engines through the contract harness without the test preload is clean as well [38.94ms]
+
+test/unit/temp-folders-left.test.ts:
+32 | 	test(`bug 537: a ${broken ? "failing" : "passing"} run of a file leaves nothing in the temp folder`, async () => {
+33 | 		const dir = mkdtempSync(join(tmpdir(), "zgw-temp-left-"));
+34 | 		try {
+35 | 			writeFileSync(join(dir, "break.ts"), BREAK);
+36 | 			const runs = await Promise.all(FILES.map(async (name) => [name, await leftBy(dir, name, broken)] as const));
+37 | 			expect(Object.fromEntries(runs)).toEqual(Object.fromEntries(FILES.map((name) => [name, { failed: broken, left: [] }])));
+                                         ^
+error: expect(received).toEqual(expected)
+
+  {
+    "engine-image-replay": {
+      "failed": false,
+-     "left": [],
++     "left": [
++       "zgw-image-replay-*",
++       "zgw-image-replay-*",
++       "zgw-image-replay-*",
++       "zgw-image-replay-*",
++       "zgw-image-replay-*",
++     ],
+    },
+    "engine-phantom-attach": {
+      "failed": false,
+-     "left": [],
++     "left": [
++       "zgw-phantom-attach-*",
++       "zgw-phantom-attach-*",
++       "zgw-phantom-attach-*",
++       "zgw-phantom-attach-*",
++       "zgw-phantom-attach-*",
++     ],
+    },
+    "engine-question-capability": {
+      "failed": false,
+-     "left": [],
++     "left": [
++       "zgw-question-capability-*",
++       "zgw-question-capability-*",
++       "zgw-question-capability-*",
++       "zgw-question-capability-*",
++       "zgw-question-capability-*",
++       "zgw-question-capability-*",
++       "zgw-question-capability-*",
++     ],
+    },
+    "update-text": {
+      "failed": false,
+-     "left": [],
++     "left": [
++       "zgw-update-text-test-*",
++       "zgw-update-text-test-*",
++     ],
+    },
+  }
+
+- Expected  - 4
++ Received  + 27
+
+      at <anonymous> (/private<scratch>/base/test/unit/temp-folders-left.test.ts:37:37)
+(fail) bug 537: a passing run of a file leaves nothing in the temp folder [200.06ms]
+32 | 	test(`bug 537: a ${broken ? "failing" : "passing"} run of a file leaves nothing in the temp folder`, async () => {
+33 | 		const dir = mkdtempSync(join(tmpdir(), "zgw-temp-left-"));
+34 | 		try {
+35 | 			writeFileSync(join(dir, "break.ts"), BREAK);
+36 | 			const runs = await Promise.all(FILES.map(async (name) => [name, await leftBy(dir, name, broken)] as const));
+37 | 			expect(Object.fromEntries(runs)).toEqual(Object.fromEntries(FILES.map((name) => [name, { failed: broken, left: [] }])));
+                                         ^
+error: expect(received).toEqual(expected)
+
+  {
+    "engine-image-replay": {
+      "failed": true,
+-     "left": [],
++     "left": [
++       "zgw-image-replay-*",
++       "zgw-image-replay-*",
++       "zgw-image-replay-*",
++       "zgw-image-replay-*",
++       "zgw-image-replay-*",
++     ],
+    },
+    "engine-phantom-attach": {
+      "failed": true,
+-     "left": [],
++     "left": [
++       "zgw-phantom-attach-*",
++       "zgw-phantom-attach-*",
++       "zgw-phantom-attach-*",
++       "zgw-phantom-attach-*",
++       "zgw-phantom-attach-*",
++     ],
+    },
+    "engine-question-capability": {
+      "failed": true,
+-     "left": [],
++     "left": [
++       "zgw-question-capability-*",
++       "zgw-question-capability-*",
++       "zgw-question-capability-*",
++       "zgw-question-capability-*",
++       "zgw-question-capability-*",
++       "zgw-question-capability-*",
++       "zgw-question-capability-*",
++     ],
+    },
+    "update-text": {
+      "failed": true,
+-     "left": [],
++     "left": [
++       "zgw-update-text-test-*",
++     ],
+    },
+  }
+
+- Expected  - 4
++ Received  + 26
+
+      at <anonymous> (/private<scratch>/base/test/unit/temp-folders-left.test.ts:37:37)
+(fail) bug 537: a failing run of a file leaves nothing in the temp folder [69.03ms]
+
+ 0 pass
+ 4 fail
+ 14 expect() calls
+Ran 4 tests across 2 files. [420.00ms]
+### EXIT new tests 1
+### the three real files, held app port, no clean-env, unchanged code
+HELD_PORT open, 8701=false key_stdin=1 clean_env=no
+bun test v1.4.2 (744846f84)
+
+test/contract/accounts-attention-gateway.contract.test.ts:
+193 | 		const errors = results.flatMap((result) => (result.status === "rejected" ? [result.reason] : []));
+194 | 		if (errors.length === 1) throw errors[0];
+195 | 		if (errors.length > 1) throw new AggregateError(errors, `${label} pipe drains failed`);
+196 | 	});
+197 | 	void drained.then(
+198 | 		() => ready.reject(new Error(`${label} exited before ready. output:\n${seen.slice(-2000)}`)),
+                               ^
+error: attention gateway exited before ready. output:
+84 | 	sync(mayOpen = this.deps.mayOpen): void {
+85 | 		const wanted = this.deps.wanted();
+86 | 		const held = (port: PhonePort) => wanted[port] && this[port] === null && mayOpen?.(port) === false;
+87 | 		this.held = (["plain", "encrypted"] as const).filter(held);
+88 | 		if (!wanted.plain) this.closePlain();
+89 | 		else if (!this.held.includes("plain")) this.plain ??= this.deps.openPlain();
+                                                                       ^
+error: Failed to start server. Is port 52366 in use?
+ syscall: "listen",
+   errno: 0,
+    code: "EADDRINUSE"
+
+      at sync (/private<scratch>/base/src/phone-ports.ts:89:67)
+      at openPhonePorts (/private<scratch>/base/src/main.ts:969:36)
+      at openAllowedPorts (/private<scratch>/base/src/main.ts:1527:18)
+      at /private<scratch>/base/src/main.ts:1531:32
+
+Bun v1.4.2 (macOS arm64)
+
+      at <anonymous> (/private<scratch>/base/test/contract/harness.ts:198:26)
+(fail) (unnamed) [2315.04ms]
+
+test/contract/accounts-partial-block.contract.test.ts:
+193 | 		const errors = results.flatMap((result) => (result.status === "rejected" ? [result.reason] : []));
+194 | 		if (errors.length === 1) throw errors[0];
+195 | 		if (errors.length > 1) throw new AggregateError(errors, `${label} pipe drains failed`);
+196 | 	});
+197 | 	void drained.then(
+198 | 		() => ready.reject(new Error(`${label} exited before ready. output:\n${seen.slice(-2000)}`)),
+                               ^
+error: partial block gateway exited before ready. output:
+84 | 	sync(mayOpen = this.deps.mayOpen): void {
+85 | 		const wanted = this.deps.wanted();
+86 | 		const held = (port: PhonePort) => wanted[port] && this[port] === null && mayOpen?.(port) === false;
+87 | 		this.held = (["plain", "encrypted"] as const).filter(held);
+88 | 		if (!wanted.plain) this.closePlain();
+89 | 		else if (!this.held.includes("plain")) this.plain ??= this.deps.openPlain();
+                                                                       ^
+error: Failed to start server. Is port 52366 in use?
+ syscall: "listen",
+   errno: 0,
+    code: "EADDRINUSE"
+
+      at sync (/private<scratch>/base/src/phone-ports.ts:89:67)
+      at openPhonePorts (/private<scratch>/base/src/main.ts:969:36)
+      at openAllowedPorts (/private<scratch>/base/src/main.ts:1527:18)
+      at /private<scratch>/base/src/main.ts:1531:32
+
+Bun v1.4.2 (macOS arm64)
+
+      at <anonymous> (/private<scratch>/base/test/contract/harness.ts:198:26)
+(fail) (unnamed) [2200.61ms]
+
+test/unit/attachment-api.test.ts:
+(pass) real WS hello reports the host-file capability only when declared and available [9884.18ms]
+(pass) Q01 fresh browser context bootstraps the selector cookie on the first POST [53.67ms]
+(pass) bootstrap refuses foreign host, foreign origin, null origin and a missing custom header [12.56ms]
+(pass) mutations after bootstrap require the selector cookie and an unregistered cookie is refused [14.11ms]
+(pass) GET status accepts same-origin Referer with no Origin and refuses absent both [12.73ms]
+(pass) a present foreign or null Origin is never rescued by a same-origin Referer [12.35ms]
+(pass) download navigation needs no custom header and sends the exact inert original [13.06ms]
+(pass) status and download reveal nothing to another principal or device [13.07ms]
+(pass) Q02 an approved device selects by device and enrollment revision while a replaced credential is denied [11.47ms]
+(pass) Q07 the same operation returns the original receipt and never rereads a changed source [12.64ms]
+(pass) attachment.updated goes to the owning principal with the draft and no host name [13.01ms]
+(pass) discard needs the expected revision and is refused after binding [14.83ms]
+(pass) prepare is owner only and returns the same receipt for the same operation [13.48ms]
+(pass) Q10 a read linearized before revoke delivers and a later read is refused with 410 [15.95ms]
+(pass) Q10 late read-release loses to a revoke that commits first and publishes nothing [14.72ms]
+(pass) a newer activation discards a stale in-flight read [13.93ms]
+(pass) forged identity, wrong secret, reused nonce, shared bearer alone and Origin are refused [13.76ms]
+(pass) an input that was not consumed cannot authorize a read [13.50ms]
+(pass) a binding from another recipient epoch cannot read [13.57ms]
+(pass) an agent session cannot use the main conversation grant [13.29ms]
+(pass) a real WebSocket upgrade from the web origin mints the selector cookie and a foreign origin gets none [13.03ms]
+(pass) a registered cookie from a foreign origin or host gets no socket identity [11.12ms]
+(pass) the selector registry keeps a bounded number of browser contexts [20.42ms]
+(pass) accepted-message dispatch sends document input only for native-document attachments [16.41ms]
+(pass) a host without a registered resolver is not a proven native route [12.83ms]
+(pass) the capability of the active session model decides the route [12.29ms]
+(pass) only a managed main or agent session registers the document resolver and an unbound one gets no bytes [11.50ms]
+(pass) the snapshot capability needs both the client declaration and an available service [11.27ms]
+(pass) the managed reader registers for main and agent only and asks no second permission [12.87ms]
+(pass) a retired binding and a caller-supplied recipient or path get nothing [14.90ms]
+(pass) a read from another conversation holds no grant [14.76ms]
+(pass) R5-T6 full range has no cursor and foreign or tampered cursors are refused [30.56ms]
+(pass) R5-T6-01 a tampered prepared representation never reaches the model [14.77ms]
+(pass) a corrupted original fails closed for a read [15.00ms]
+(pass) export reads only a bound selected attachment and an operation key is idempotent [13.66ms]
+
+2 tests failed:
+(fail) (unnamed) [2315.04ms]
+(fail) (unnamed) [2200.61ms]
+
+ 35 pass
+ 2 fail
+ 3 expect() calls
+Ran 37 tests across 3 files. [16.76s]
+### EXIT real files 1
+EXIT 2
+after 21:55:26 free_GiB=136 fseventsd_MB=15

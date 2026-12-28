@@ -1,0 +1,358 @@
+{
+  "seed": 1364678542,
+  "candidates": [
+    "host/omo-check/source/senpi/text-is-no-path.patch#statement-dropped#0#+\t\t\tif (isClosed(error)) throw error;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#wrong-half#0#+\t\tif (await tooLong(join(parent, name.slice(0, middle)), ask)) high = middle;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#half-kept#0#+\t\telse low = middle + 1;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#logical-flip#0#+\treturn (await tooLong(join(parent, start), ask)) && !(await tooLong(equallyLong(parent, start), ask));",
+    "host/omo-check/source/senpi/text-is-no-path.patch#negation-removal#0#+\treturn (await tooLong(join(parent, start), ask)) && !(await tooLong(equallyLong(parent, start), ask));",
+    "host/omo-check/source/senpi/text-is-no-path.patch#always-a-folder#0#+\t\t({ directory }) => directory,",
+    "host/omo-check/source/senpi/text-is-no-path.patch#negation-removal#0#+\t\t\tif (!isAbsent(error)) throw error;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#statement-dropped#0#+\t\t\tif (!isAbsent(error)) throw error;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#boolean-flip#0#+\t\t\treturn false;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#boolean-flip#0#+\t\t\t() => true,",
+    "host/omo-check/source/senpi/text-is-no-path.patch#boolean-flip#0#+\t\t\t() => false,",
+    "host/omo-check/source/senpi/text-is-no-path.patch#half-kept#0#+\t\tif (seen) low = middle + 1;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#equality-flip#0#+\t\t\tif (!(isClosed(error) || isTooLong(error)) || dir === dirname(dir)) throw error;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#logical-flip#0#+\t\t\tif (!(isClosed(error) || isTooLong(error)) || dir === dirname(dir)) throw error;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#logical-flip#1#+\t\t\tif (!(isClosed(error) || isTooLong(error)) || dir === dirname(dir)) throw error;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#negation-removal#0#+\t\t\tif (!(isClosed(error) || isTooLong(error)) || dir === dirname(dir)) throw error;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#equality-flip#0#+\tif (first !== path) return first;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#negation-removal#0#+\tif (!(await isFolder(parent, ask))) return parent;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#part-undecided#0#+\tif (!(await isFolder(parent, ask))) return parent;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#part-undecided#0#+\treturn (await isImpossibleName(await ask(\"canonical\", parent), basename(path), ask)) ? parent : undefined;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#equality-flip#0#+\t\tif (part === undefined) throw error;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#names-dropped#0#+\t\treturn join(await placeOf(part, ask), relative(part, path));",
+    "host/omo-check/source/senpi/text-is-no-path.patch#equality-flip#0#+\t\tif (closed === undefined) throw error;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#names-dropped#0#+\t\treturn join(await ask(\"canonical\", closed), relative(closed, path));",
+    "host/omo-check/source/senpi/text-is-no-path.patch#negation-removal#0#+\t\tif (!isTooLong(error)) throw error;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#statement-dropped#0#+\t\tawait location(file, ask);",
+    "host/omo-check/source/senpi/text-is-no-path.patch#equality-flip#0#+\t\treturn absent === undefined || absent === file ? undefined : { value: undefined, absent };",
+    "host/omo-check/source/senpi/text-is-no-path.patch#equality-flip#1#+\t\treturn absent === undefined || absent === file ? undefined : { value: undefined, absent };",
+    "host/omo-check/source/senpi/text-is-no-path.patch#logical-flip#0#+\t\treturn absent === undefined || absent === file ? undefined : { value: undefined, absent };",
+    "host/omo-check/source/senpi/text-is-no-path.patch#nul-kept#0#+\t\t\tconst path = untilNul(text);",
+    "host/omo-check/source/senpi/text-is-no-path.patch#boolean-flip#0#+\t\texists: (path) => pathExists(untilNul(path), ask).catch(() => false),",
+    "host/omo-check/source/senpi/text-is-no-path.patch#nul-kept#0#+\t\texists: (path) => pathExists(untilNul(path), ask).catch(() => false),",
+    "host/omo-check/source/senpi/text-is-no-path.patch#equality-flip#0#+\t\tif (read !== undefined && \"absent\" in read) {",
+    "host/omo-check/source/senpi/text-is-no-path.patch#logical-flip#0#+\t\tif (read !== undefined && \"absent\" in read) {",
+    "host/omo-check/source/senpi/text-is-no-path.patch#statement-dropped#0#+\t\t\tdir = read.absent;"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#equality-flip#0#+\t\treturn absent === undefined || absent === file ? undefined : { value: undefined, absent };",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 225,
+      "operator": "equality-flip",
+      "killedBy": "a long text is allowed below a missing folder, an existing one and a file, as many names or as one: names below a missing folder",
+      "verdict": "killed",
+      "ms": 4480
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#half-kept#0#+\t\tif (seen) low = middle + 1;",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 113,
+      "operator": "half-kept",
+      "killedBy": "a long text is allowed below a missing folder, an existing one and a file, as many names or as one: a name and more below a folder",
+      "verdict": "killed",
+      "ms": 1179
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#equality-flip#0#+\t\t\tif (!(isClosed(error) || isTooLong(error)) || dir === dirname(dir)) throw error;",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 166,
+      "operator": "equality-flip",
+      "killedBy": "a long text below a folder another user closed is judged as a short path there is: by the folder's place and all names: ab/x",
+      "verdict": "killed",
+      "ms": 1544
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#nul-kept#0#+\t\t\tconst path = untilNul(text);",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 256,
+      "operator": "nul-kept",
+      "killedBy": "a NUL ends the path: the text before it decides: inside",
+      "verdict": "killed",
+      "ms": 1465
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#part-undecided#0#+\tif (!(await isFolder(parent, ask))) return parent;",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 181,
+      "operator": "part-undecided",
+      "killedBy": "a long text is allowed below a missing folder, an existing one and a file, as many names or as one: one name below a file",
+      "verdict": "killed",
+      "ms": 1196
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#equality-flip#0#+\tif (first !== path) return first;",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 179,
+      "operator": "equality-flip",
+      "killedBy": "a long prompt between two apostrophes is allowed, whatever its language and lines, for task and workflow: task",
+      "verdict": "killed",
+      "ms": 1139
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#logical-flip#0#+\t\tif (read !== undefined && \"absent\" in read) {",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 287,
+      "operator": "logical-flip",
+      "killedBy": "a long prompt between two apostrophes is allowed, whatever its language and lines, for task and workflow: task",
+      "verdict": "killed",
+      "ms": 1150
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#wrong-half#0#+\t\tif (await tooLong(join(parent, name.slice(0, middle)), ask)) high = middle;",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 69,
+      "operator": "wrong-half",
+      "killedBy": "a long text is allowed below a missing folder, an existing one and a file, as many names or as one: a name and more below a folder",
+      "verdict": "killed",
+      "ms": 1183
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#boolean-flip#0#+\t\t\t() => false,",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 111,
+      "operator": "boolean-flip",
+      "killedBy": "a long prompt between two apostrophes is allowed, whatever its language and lines, for task and workflow: task",
+      "verdict": "killed",
+      "ms": 1156
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#logical-flip#1#+\t\t\tif (!(isClosed(error) || isTooLong(error)) || dir === dirname(dir)) throw error;",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 166,
+      "operator": "logical-flip",
+      "killedBy": "a folder that does not answer for another reason leaves the question open: x",
+      "verdict": "killed",
+      "ms": 1707
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#logical-flip#0#+\t\treturn absent === undefined || absent === file ? undefined : { value: undefined, absent };",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 225,
+      "operator": "logical-flip",
+      "killedBy": "timeout: no verdict in 60000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 60036
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#part-undecided#0#+\treturn (await isImpossibleName(await ask(\"canonical\", parent), basename(path), ask)) ? parent : undefined;",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 182,
+      "operator": "part-undecided",
+      "killedBy": "a long text is allowed below a missing folder, an existing one and a file, as many names or as one: a name and more below a folder",
+      "verdict": "killed",
+      "ms": 1253
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#logical-flip#0#+\t\t\tif (!(isClosed(error) || isTooLong(error)) || dir === dirname(dir)) throw error;",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 166,
+      "operator": "logical-flip",
+      "killedBy": "a long text below a folder another user closed is judged as a short path there is: by the folder's place and all names: ab/x",
+      "verdict": "killed",
+      "ms": 1563
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#nul-kept#0#+\t\texists: (path) => pathExists(untilNul(path), ask).catch(() => false),",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 265,
+      "operator": "nul-kept",
+      "killedBy": "a NUL ends the path: the text before it decides: a read of a file that exists",
+      "verdict": "killed",
+      "ms": 1480
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#statement-dropped#0#+\t\tawait location(file, ask);",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 223,
+      "operator": "statement-dropped",
+      "killedBy": "a path that could be there but is too long, or whose breadcrumb is, stays refused below an existing folder: n",
+      "verdict": "killed",
+      "ms": 1559
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#names-dropped#0#+\t\treturn join(await ask(\"canonical\", closed), relative(closed, path));",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 209,
+      "operator": "names-dropped",
+      "killedBy": "a long text below a folder another user closed is judged as a short path there is: by the folder's place and all names: ab/x",
+      "verdict": "killed",
+      "ms": 1559
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#equality-flip#0#+\t\tif (closed === undefined) throw error;",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 208,
+      "operator": "equality-flip",
+      "killedBy": "a long text below a folder another user closed is judged as a short path there is: by the folder's place and all names: ab/x",
+      "verdict": "killed",
+      "ms": 1567
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#negation-removal#0#+\treturn (await tooLong(join(parent, start), ask)) && !(await tooLong(equallyLong(parent, start), ask));",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 74,
+      "operator": "negation-removal",
+      "killedBy": "a long text is allowed below a missing folder, an existing one and a file, as many names or as one: a name and more below a folder",
+      "verdict": "killed",
+      "ms": 1176
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#negation-removal#0#+\t\t\tif (!isAbsent(error)) throw error;",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 82,
+      "operator": "negation-removal",
+      "killedBy": "a too long path in the moved folder is refused with its new location: by itself, through links and with ..: one name behind a link to a folder that is gone",
+      "verdict": "killed",
+      "ms": 1302
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#always-a-folder#0#+\t\t({ directory }) => directory,",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 80,
+      "operator": "always-a-folder",
+      "killedBy": "a long text is allowed below a missing folder, an existing one and a file, as many names or as one: one name below a file",
+      "verdict": "killed",
+      "ms": 1201
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#boolean-flip#0#+\t\t\treturn false;",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 83,
+      "operator": "boolean-flip",
+      "killedBy": "a too long path in the moved folder is refused with its new location: by itself, through links and with ..: one name behind a link to a folder that is gone",
+      "verdict": "killed",
+      "ms": 1311
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#half-kept#0#+\t\telse low = middle + 1;",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 70,
+      "operator": "half-kept",
+      "killedBy": "the shortest start that is too long decides, also when no longer one fits into the path (bug 836): 271 letters",
+      "verdict": "killed",
+      "ms": 1409
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#equality-flip#0#+\t\tif (read !== undefined && \"absent\" in read) {",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 287,
+      "operator": "equality-flip",
+      "killedBy": "a long prompt between two apostrophes is allowed, whatever its language and lines, for task and workflow: task",
+      "verdict": "killed",
+      "ms": 1255
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#logical-flip#0#+\treturn (await tooLong(join(parent, start), ask)) && !(await tooLong(equallyLong(parent, start), ask));",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 74,
+      "operator": "logical-flip",
+      "killedBy": "a path that could be there but is too long, or whose breadcrumb is, stays refused below an existing folder: nnnnnnnnnnnnnnnnnnnn",
+      "verdict": "killed",
+      "ms": 1692
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#equality-flip#0#+\t\tif (part === undefined) throw error;",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 198,
+      "operator": "equality-flip",
+      "killedBy": "a long prompt between two apostrophes is allowed, whatever its language and lines, for task and workflow: task",
+      "verdict": "killed",
+      "ms": 1153
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#negation-removal#0#+\t\tif (!isTooLong(error)) throw error;",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 221,
+      "operator": "negation-removal",
+      "killedBy": "a long prompt between two apostrophes is allowed, whatever its language and lines, for task and workflow: task",
+      "verdict": "killed",
+      "ms": 1159
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#negation-removal#0#+\t\t\tif (!(isClosed(error) || isTooLong(error)) || dir === dirname(dir)) throw error;",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 166,
+      "operator": "negation-removal",
+      "killedBy": "a long text below a folder another user closed is judged as a short path there is: by the folder's place and all names: ab/x",
+      "verdict": "killed",
+      "ms": 1557
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#statement-dropped#0#+\t\t\tif (isClosed(error)) throw error;",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 40,
+      "operator": "statement-dropped",
+      "killedBy": "a long text below a folder another user closed is judged as a short path there is: by the folder's place and all names: bbbbbbbbbb",
+      "verdict": "killed",
+      "ms": 1625
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#boolean-flip#0#+\t\t\t() => true,",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 110,
+      "operator": "boolean-flip",
+      "killedBy": "a too long path in the moved folder is refused with its new location: by itself, through links and with ..: ~/.t3/worktrees/app/w1",
+      "verdict": "killed",
+      "ms": 1248
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#negation-removal#0#+\tif (!(await isFolder(parent, ask))) return parent;",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 181,
+      "operator": "negation-removal",
+      "killedBy": "a long text is allowed below a missing folder, an existing one and a file, as many names or as one: one name below a file",
+      "verdict": "killed",
+      "ms": 1211
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#boolean-flip#0#+\t\texists: (path) => pathExists(untilNul(path), ask).catch(() => false),",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 265,
+      "operator": "boolean-flip",
+      "killedBy": "a loop of links and a folder the user locked stay refused, with short and long text below: a read",
+      "verdict": "killed",
+      "ms": 1710
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#statement-dropped#0#+\t\t\tif (!isAbsent(error)) throw error;",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 82,
+      "operator": "statement-dropped",
+      "killedBy": "a folder that does not answer for another reason leaves the question open: nnnnnnnnnnnnnnnnnnnn",
+      "verdict": "killed",
+      "ms": 1768
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#equality-flip#1#+\t\treturn absent === undefined || absent === file ? undefined : { value: undefined, absent };",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 225,
+      "operator": "equality-flip",
+      "killedBy": "a long text is allowed below a missing folder, an existing one and a file, as many names or as one: names below a missing folder",
+      "verdict": "killed",
+      "ms": 4460
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#names-dropped#0#+\t\treturn join(await placeOf(part, ask), relative(part, path));",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 199,
+      "operator": "names-dropped",
+      "killedBy": "a too long path in the moved folder is refused with its new location: by itself, through links and with ..: ~/.t3/worktrees/app/w1",
+      "verdict": "killed",
+      "ms": 1201
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#statement-dropped#0#+\t\t\tdir = read.absent;",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 289,
+      "operator": "statement-dropped",
+      "killedBy": "a long text is allowed below a missing folder, an existing one and a file, as many names or as one: names below a missing folder",
+      "verdict": "killed",
+      "ms": 4471
+    }
+  ],
+  "survivors": []
+}

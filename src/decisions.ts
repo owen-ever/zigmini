@@ -8,7 +8,7 @@ import type { OmoEvent } from "./omo/client.ts";
 import { say, type Text } from "./server-text.ts";
 import { brokenCardRef, WORK_BROKEN_CLOSED } from "./work-broken-card.ts";
 import type { ActionAnswerData, ArtifactReviewInfo, DecisionAnswerRequest, DecisionInfo, DecisionsPageData, DecisionUpdatedData } from "./protocol.ts";
-import { blockedMainQuestion, blockedQuestion, DecisionStoreError, gitGuardCard, INSTRUCTION_RELEASED, releasedMainCard, releasedWorkQuestion, REPLACEMENT_REJECTED, RESUMABLE_CLOSED, Store, type Decision, type DecisionMethod, type DecisionSubmission, type StoredEvent } from "./store.ts";
+import { blockedMainQuestion, blockedQuestion, DecisionStoreError, gitGuardCard, heldGuard, INSTRUCTION_RELEASED, markedGuardCard, releasedMainCard, releasedWorkQuestion, REPLACEMENT_REJECTED, RESUMABLE_CLOSED, Store, type Decision, type DecisionMethod, type DecisionSubmission, type HeldGuard, type StoredEvent } from "./store.ts";
 
 export interface DecisionOwner {
 	readonly conv: string;
@@ -84,6 +84,24 @@ export const GIT_GUARD_CLEARED: Text = { en: "Closed: the work ran git again and
 export const GIT_GUARD_EXPIRED: Text = {
 	en: "Closed: no answer came in time, so the git command stayed blocked. Run it again to get a new card",
 	ko: "제한 시간 안에 답이 없어 git 명령은 막힌 채 끝났습니다. 다시 실행하면 새 카드가 뜹니다",
+};
+
+/** Bug 812: chat card footer of a git guard card closed because its guard stopped waiting: after a Stop, or when its session or engine ended. */
+export const GIT_GUARD_ENDED: Text = {
+	en: "Closed before an answer came: the task was stopped, or its session was replaced or restarted. The git command stayed blocked. Run it again to get a new card",
+	ko: "답이 오기 전에 작업이 중단됐거나 세션이 바뀌거나 다시 시작돼 닫았습니다. git 명령은 막힌 채로 남았습니다. 다시 실행하면 새 카드가 뜹니다",
+};
+
+/** Bug 812: chat card footer of a git guard card whose answer the engine refused or never took. */
+export const GIT_GUARD_UNSENT: Text = {
+	en: "Closed: your answer did not arrive, because the git check no longer waited for it. The git command stayed blocked. Run it again to get a new card",
+	ko: "답이 전달되지 않아 닫았습니다. git 검사가 더는 답을 기다리지 않았습니다. git 명령은 막힌 채로 남았습니다. 다시 실행하면 새 카드가 뜹니다",
+};
+
+/** Improvement 822: chat card footer of main's git guard card when main ran git again with changed files. */
+export const GIT_GUARD_REPLACED: Text = {
+	en: "Closed: git was run again with changed files, and a new card asks about them",
+	ko: "파일이 바뀐 뒤 git을 다시 실행해서 닫았습니다. 바뀐 내용은 새 카드가 묻습니다",
 };
 
 /** Bug 704: chat card footer of a permission card whose session moved to another engine; the tool call it asked for never ran. */
@@ -298,8 +316,8 @@ export class DecisionService {
 		if (unresolved(decision) && !["completed", "failed", "cancelled"].includes(work?.status ?? "") &&
 			decision.status !== "submitted") {
 			const context = this.store.decisionContextReason(decision);
-			if (brokenCardRef(decision)) {
-				// Bug 597: the gateway asked this, so no session can recheck or replace it; only the operator's answer goes.
+			if (brokenCardRef(decision) || heldGuard(decision)) {
+				// Bug 597, improvement 822: the gateway keeps this card, so no session can recheck or replace it; only the operator's answer goes.
 				allowedActions = context || decision.submissionId !== null ? [] : ["resume"];
 			} else if (context || decision.submissionId !== null || decision.bindingState === "unknown") {
 				allowedActions = ["recheck"];
@@ -522,6 +540,45 @@ export class DecisionService {
 	}
 
 	/**
+	 * Improvement 822: main's git security card, kept by the gateway from the moment the guard raises it. No session, engine or time
+	 * limit ends it; its answer goes to main's session of then as a new message, like a question main released. The same card again
+	 * opens nothing, and a card about changed files closes the ones it takes the place of. True when the gateway has the card, so the
+	 * caller ends the engine's wait; `opened` gets a card that is new in the inbox.
+	 */
+	holdGuardCard(owner: DecisionOwner, card: { readonly actionId: string; readonly sourceRequestId: string; readonly payload: Record<string, unknown> & { readonly guard: HeldGuard } },
+		opened: (decision: Decision) => void): boolean {
+		if (this.stopped) return false;
+		const source = { scope: owner.scope, sourceSessionPath: owner.sessionPath, sourceRequestId: card.sourceRequestId }, { guard } = card.payload;
+		if (this.store.getDecisionBySource(source)) return true;
+		const open = this.store.openDecisions(owner.scope).filter((decision) => decision.submissionId === null).flatMap((decision) => {
+			const held = heldGuard(decision);
+			return held ? [{ decision, held }] : [];
+		});
+		const shown = (payload: unknown) => record(payload) ? [payload.title, payload.detail, payload.options] : [];
+		if (open.some(({ decision, held }) => held.key === guard.key && held.engine === guard.engine && isDeepStrictEqual(shown(decision.payload), shown(card.payload)))) return true;
+		const sourceEventSeq = this.store.lastSeq(owner.conv, "message.user");
+		const sourceReferences = decisionContext(this.store, owner.conv, card.payload, sourceEventSeq);
+		const { id } = this.store.createDecision({
+			...source, ownerConv: owner.conv, legacyActionId: card.actionId, method: "select",
+			payload: { ...card.payload, sourceEventSeq, ...(sourceReferences.length > 0 ? { sourceReferences } : {}) },
+			bindingState: "closed", reason: "main_released",
+		});
+		for (const { decision, held } of open) {
+			if (guard.replaces.includes(held.card)) this.store.transitionDecision(decision.id, decision.revision, { status: "closed", reason: "git_guard_replaced" });
+		}
+		this.refresh();
+		opened(this.required(id));
+		return true;
+	}
+
+	/** The owner stopped main, so its open git security cards close; an answer on its way keeps its card. */
+	stopGuardCards(scope: string): void {
+		if (this.stopped) return;
+		for (const decision of this.store.openDecisions(scope)) if (heldGuard(decision) && decision.submissionId === null) this.endGuardCard(decision);
+		this.refresh();
+	}
+
+	/**
 	 * User rule 2026-10-19: main never pauses on a question. A live main question without an idle deadline (its native
 	 * tool waits) stays open in the inbox without that wait, and its answer reaches main later as a follow-up command.
 	 * True when the caller must now end the native wait. A work question still pauses only its own work.
@@ -617,10 +674,31 @@ export class DecisionService {
 			const decision = this.store.getDecisionBySource({ scope: owner.scope, sourceSessionPath: owner.sessionPath, sourceRequestId: receipt.uiRequestId });
 			if (!decision || decision.method === "question" || decision.permission || decision.answerRoute !== "live_response" ||
 				decision.submissionId === null || decision.submissionId !== receipt.answerId ||
-				!(decision.status === "submitted" || (decision.status === "needs_review" && decision.reason === "receipt_unknown"))) continue;
+				!(decision.status === "submitted" || (decision.status === "needs_review" && (decision.reason === "receipt_unknown" || markedGuardCard(decision))))) continue;
 			this.store.transitionDecision(decision.id, decision.revision, { status: "delivered", reason: "dialog_receipt" });
 		}
 		this.refresh();
+	}
+
+	/** Bug 812: the engine refused this answer of a guard card, so nobody waited for it: the card closes and says that it did not arrive. */
+	dialogAnswerRefused(owner: DecisionOwner, requestId: string, submissionId: string): void {
+		if (this.stopped) return;
+		const decision = this.store.getDecisionBySource({ scope: owner.scope, sourceSessionPath: owner.sessionPath, sourceRequestId: requestId });
+		if (!decision || !unresolved(decision) || !markedGuardCard(decision) || decision.submissionId !== submissionId) return;
+		this.endGuardCard(decision);
+		this.refresh();
+	}
+
+	/**
+	 * Bug 812: the engine raised a guard dialog again whose stored answer it never took (the link was lost on the way). The
+	 * guard still waits on the same request, so the same answer goes again; the owner is not asked twice.
+	 */
+	resendGuardAnswer(id: string): void {
+		const decision = this.required(id);
+		if (this.stopped || !unresolved(decision) || !markedGuardCard(decision) || decision.submissionId === null) return;
+		try { if (this.ports.sendLive(decision)) return; }
+		catch (error) { this.error(error); }
+		this.review(id, "receipt_unknown");
 	}
 
 	/** Only an owning source/request answered event with the persisted full answer is receipt. */
@@ -653,12 +731,18 @@ export class DecisionService {
 		this.refresh();
 	}
 
-	dialogEnded(owner: DecisionOwner, requestId: string, by: "user" | "timeout" | "cancelled"): void {
+	/** `engineTold`: the cancel went to the engine. A lost link ends only the gateway's dialog, and the engine may still wait. */
+	dialogEnded(owner: DecisionOwner, requestId: string, by: "user" | "timeout" | "cancelled", engineTold = false): void {
 		if (this.stopped || by === "user") return; // A gateway write is not a native or tool receipt.
 		const decision = this.store.getDecisionBySource({
 			scope: owner.scope, sourceSessionPath: owner.sessionPath, sourceRequestId: requestId,
 		});
 		if (!decision || !unresolved(decision)) return;
+		// Bug 812: the engine was told, so the guard waits no more and nobody can answer its card.
+		if (by === "cancelled" && engineTold && markedGuardCard(decision) && decision.submissionId === null) {
+			this.endGuardCard(decision);
+			return this.refresh();
+		}
 		this.store.setDecisionBinding(decision.id, decision.revision, {
 			state: by === "timeout" ? "expired" : "unknown",
 			reason: by === "timeout" ? "timeout" : "engine_wait_cancelled",
@@ -667,10 +751,16 @@ export class DecisionService {
 		this.refresh();
 	}
 
+	private endGuardCard(decision: Decision): Decision {
+		const ended = this.store.setDecisionBinding(decision.id, decision.revision, { state: "closed", reason: "engine_wait_closed" });
+		return this.store.transitionDecision(ended.id, ended.revision, { status: "closed", reason: decision.submissionId === null ? "git_guard_ended" : "git_guard_unsent" });
+	}
+
 	/**
 	 * Bug 419: the git guard closes its cards whose refused git the same session later ran again with a passing check (it
 	 * fixed the files, or the check works again). A card is the session's unanswered select of that tool call and title;
-	 * an answer on its way (submitted) keeps its receipt path. Returns the closed cards; the caller ends their open dialogs.
+	 * an answer on its way (submitted) keeps its receipt path. Main's card may be from an earlier session of main (improvement 822).
+	 * Returns the closed cards; the caller ends their open dialogs.
 	 */
 	guardCardsCleared(owner: DecisionOwner, value: unknown): Decision[] {
 		if (this.stopped) return [];
@@ -678,7 +768,7 @@ export class DecisionService {
 		const closed: Decision[] = [];
 		for (const decision of this.store.openDecisions(owner.scope)) {
 			const payload = record(decision.payload) ? decision.payload : {};
-			if (decision.sourceSessionPath !== owner.sessionPath || decision.method !== "select" || decision.permission ||
+			if ((decision.sourceSessionPath !== owner.sessionPath && !heldGuard(decision)) || decision.method !== "select" || decision.permission ||
 				!unresolved(decision) || decision.status === "submitted" ||
 				!cards.some((card) => card.toolCallId === payload.toolCallId && card.title === payload.title)) continue;
 			closed.push(this.store.transitionDecision(decision.id, decision.revision, { status: "closed", reason: "git_guard_cleared" }));
@@ -738,11 +828,17 @@ export class DecisionService {
 		this.store.transitionDecision(id, decision.revision, { status: "needs_review", reason });
 	}
 
-	settled(scope: string): void {
-		this.refresh(scope);
+	/** Bugs 794 and 802: a turn end or a failed read judges only what was sent before it began, when `seq` was the newest event. */
+	private sentBy(decision: Decision, seq: number): boolean {
+		return (this.store.lastDecisionSend(decision.id)?.seq ?? 0) <= seq;
 	}
 
-	refresh(settledScope?: string): void {
+	/** Bug 794: `seq` is the newest event when the turn-end signal came. The session is read in between, and an answer sent meanwhile is not that turn's. */
+	settled(scope: string, seq: number): void {
+		this.refresh({ scope, seq });
+	}
+
+	refresh(settled?: { readonly scope: string; readonly seq: number }): void {
 		if (this.stopped || this.refreshing) return;
 		this.refreshing = true;
 		try {
@@ -777,10 +873,11 @@ export class DecisionService {
 				}
 				if (decision.status === "submitted") {
 					const operation = this.store.latestDecisionOperation(decision.id);
-					const started = Date.parse(operation?.ts ?? decision.updatedAt);
+					const started = Date.parse(this.store.lastDecisionSend(decision.id)?.ts ?? decision.updatedAt);
 					// A recheck that sent the stored answer (bug 511) waits for that answer's receipt, not for a new question.
 					const resent = decision.reason === "recheck_resend" || (decision.commandId !== null && operation?.data.commandId === decision.commandId);
-					const control = operation && ["recheck", "request_permission"].includes(operation.data.request.mode) && !resent;
+					const control = operation && ["recheck", "request_permission"].includes(operation.data.request.mode) && !resent && decision.reason !== "reissue_resend";
+					const settledScope = settled && this.sentBy(decision, settled.seq) ? settled.scope : undefined;
 					// Bug 511: a work command not sent yet (its session cannot open now, e.g. a draining generation holds it) is not
 					// late: the card keeps waiting and says why, and the command goes when the session opens again.
 					const command = operation?.data.commandId ? this.store.getWorkCommand(operation.data.commandId) : null;
@@ -824,7 +921,8 @@ export class DecisionService {
 								? decision.submissionId !== null && answer.cancelled !== true ? { ...answer, kind, reason: dismissed } : { kind: "cancel", reason: dismissed }
 								: decision.status === "closed"
 									? { kind: "cancel", reason: decision.reason === "git_guard_cleared" ? say(GIT_GUARD_CLEARED) : decision.reason === "git_guard_expired" ? say(GIT_GUARD_EXPIRED)
-										: decision.reason === "engine_wait_closed" ? say(PERMISSION_WITHDRAWN)
+										: decision.reason === "git_guard_ended" ? say(GIT_GUARD_ENDED) : decision.reason === "git_guard_unsent" ? say(GIT_GUARD_UNSENT)
+										: decision.reason === "git_guard_replaced" ? say(GIT_GUARD_REPLACED) : decision.reason === "engine_wait_closed" ? say(PERMISSION_WITHDRAWN)
 										: Object.hasOwn(WORK_BROKEN_CLOSED, decision.reason ?? "") ? say(WORK_BROKEN_CLOSED[decision.reason ?? ""]!) : decision.reason, supersededBy: decision.supersededBy }
 									: { ...answer, kind },
 						});
@@ -835,8 +933,7 @@ export class DecisionService {
 				const times: number[] = [];
 				if (unresolved(decision) && decision.bindingState === "live" && decision.deadlineAt !== null) times.push(decision.deadlineAt);
 				if (!securityDecision(decision) && !collaborationStageDecision(decision) && decision.status === "submitted") {
-					const operation = this.store.latestDecisionOperation(decision.id);
-					times.push(Date.parse(operation?.ts ?? decision.updatedAt) + this.receiptMs);
+					times.push(Date.parse(this.store.lastDecisionSend(decision.id)?.ts ?? decision.updatedAt) + this.receiptMs);
 				}
 				const at = times.length ? Math.min(...times) : null;
 				const alarm = this.alarms.get(decision.id);
@@ -891,6 +988,8 @@ export class DecisionService {
 				const decision = this.required(id);
 				if (!securityDecision(decision) && !collaborationStageDecision(decision) && unresolved(decision)) {
 					let timer: ReturnType<typeof setTimeout> | undefined;
+					// Bug 802: taken before the wait, so the failure of this read does not judge an answer sent meanwhile.
+					const readSeq = this.store.newestSeq();
 					try {
 						await Promise.race([
 							this.ports.reconcile(decision),
@@ -900,7 +999,8 @@ export class DecisionService {
 						]);
 					} catch (error) {
 						this.error(error);
-						if (this.required(id).status === "submitted") this.review(id, "receipt_unknown");
+						const current = this.required(id);
+						if (current.status === "submitted" && this.sentBy(current, readSeq)) this.review(id, "receipt_unknown");
 					} finally {
 						clearTimeout(timer);
 					}

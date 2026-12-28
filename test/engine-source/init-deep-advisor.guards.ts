@@ -13,6 +13,7 @@ import { advisorGit, populateAdvisorRepo } from "../unit/engine-5179-advisor-rep
 // session waits for the running claim and takes its AGENTS.md result for the same HEAD; a holder that fails, is aborted,
 // closes or dies hands the claim to one waiting read. Engine 5.1.188 proposes at the first real prompt of an interactive
 // session (not at session start) and words its Run now message differently; the claim and the child check move there.
+// Bug 784: the claim takes a request for the advisor's by the message the agent answers, not by who started the turn.
 const NAME = "init-deep-advisor";
 const DIR = "packages/omo-senpi/src/components/init-deep-advisor";
 const COMPONENT = `${DIR}/component.ts`;
@@ -20,7 +21,6 @@ const STATE = `${DIR}/state.ts`;
 const CONSTANTS = `${DIR}/constants.ts`;
 const RUNTIME = `${DIR}/runtime.ts`;
 const ELIGIBILITY = `${DIR}/eligibility.ts`;
-const SKILL_REFERENCE = "packages/omo-senpi/src/components/bundled-skills/skill-reference.ts";
 
 type Handler = (event: Record<string, unknown>, ctx: Record<string, unknown>) => unknown;
 interface Pi {
@@ -46,9 +46,12 @@ interface StateModule {
 	readLastProposedHead(stateDir: string, repoHash: string): string | null;
 	releaseRunClaim?(path: string, token: unknown): void;
 }
-interface ConstantsModule {
-	initDeepRunPrompt?(reference: string): string;
-	isInitDeepRunPrompt?(prompt: string): boolean;
+interface RuntimeModule {
+	runAdvisorAfterPreflight(
+		pi: { sendMessage(message: Record<string, unknown>): void; appendEntry(): void },
+		ctx: { readonly ui: { select(): Promise<string> } },
+		preflight: { readonly root: string; readonly stateDir: string },
+	): Promise<void>;
 }
 interface EligibilityModule {
 	computeEligibility(root: string, head: string, lastProposedHead: string | null, cooldownUntil: number): unknown;
@@ -57,21 +60,19 @@ type Refusal = { block?: boolean; reason?: string } | undefined;
 export interface Modules {
 	readonly component: ComponentModule;
 	readonly state: StateModule;
-	readonly constants: ConstantsModule;
+	readonly runtime: RuntimeModule;
 	readonly eligibility: EligibilityModule;
-	readonly read: (path: string) => string;
 	readonly targets: readonly string[];
 }
 
 export async function load(src: string, root: string, options: { readonly without?: boolean } = {}): Promise<Modules> {
 	const source = await patchedSource(src, root, "omo", NAME, options);
-	const modules = await importPlaced(source, [COMPONENT, STATE, CONSTANTS, ELIGIBILITY]);
+	const modules = await importPlaced(source, [COMPONENT, STATE, RUNTIME, ELIGIBILITY]);
 	return {
 		component: modules[COMPONENT] as unknown as ComponentModule,
 		state: modules[STATE] as unknown as StateModule,
-		constants: modules[CONSTANTS] as unknown as ConstantsModule,
+		runtime: modules[RUNTIME] as unknown as RuntimeModule,
 		eligibility: modules[ELIGIBILITY] as unknown as EligibilityModule,
-		read: source.read,
 		targets: source.targets,
 	};
 }
@@ -80,6 +81,17 @@ export async function load(src: string, root: string, options: { readonly withou
 const RUN_BUILTIN = "Read the built-in `init-deep` skill with the read tool and follow it.";
 const runAtPath = (skills: string) => `Read ${skills}/init-deep/SKILL.md with the read tool and follow it.`;
 const STOP = { messages: [{ role: "assistant", stopReason: "stop" }] };
+
+// The messages a session gets, in the shape senpi gives them to its extensions.
+type Message = { readonly role: string; readonly content: string; readonly customType?: string };
+const custom = (customType: string, content: string): Message => ({ role: "custom", customType, content });
+const runNow = (content = RUN_BUILTIN) => custom("omo-init-deep-advisor:run", content);
+const person = (content: string): Message => ({ role: "user", content });
+const delivery = (content: string) => custom("session_control_delivery", content);
+/** What a person wrote while the session was stopped. */
+const kept = (content: string) => custom("held-input", content);
+/** What the engine and its extensions add by themselves: they ask for nothing new. */
+const NOTICES = ["senpi-terminal:notification", "senpi-monitor:notification", "senpi.todo-first-turn", "compaction.post-compact-restoration"].map((type) => custom(type, "A background command finished."));
 
 /** A repository without AGENTS.md whose src/ folder is big enough for a coverage-gap proposal, and an advisor state dir. */
 function world(m: Modules) {
@@ -140,19 +152,29 @@ function world(m: Modules) {
 			}
 			return asked;
 		};
-		const turn = (trigger: string, prompt: string, preview = false) => {
-			for (const handler of handlers.get("before_agent_start") ?? []) handler({ type: "before_agent_start", trigger, prompt, ...(preview ? { preview } : {}) }, {});
+		const fire = async (name: string, event: Record<string, unknown>) => {
+			for (const handler of handlers.get(name) ?? []) await handler({ type: name, ...event }, {});
 		};
+		/** Messages that enter the conversation of a running turn: the engine asks no before_agent_start handler. */
+		const enter = async (...messages: readonly Message[]) => {
+			for (const message of messages) { await fire("message_start", { message }); await fire("message_end", { message }); }
+		};
+		/** A turn of its own: before_agent_start for the message that starts it, then the message itself. */
+		const turn = async (message: Message) => {
+			const trigger = message.role === "user" ? "prompt" : message.customType === "session_control_delivery" ? "delivery" : "extension";
+			await fire("before_agent_start", { trigger, prompt: message.content });
+			await fire("agent_start", {});
+			await enter(message);
+		};
+		/** The engine builds the next system prompt ahead: no message follows. */
+		const preview = () => fire("before_agent_start", { trigger: "prompt", prompt: "", preview: true });
 		const read = async (path: string, extra: { signal?: AbortSignal; onWait?: (status: string) => void; toolName?: string } = {}) => {
 			let result: unknown;
 			const ctx = { cwd, signal: extra.signal, updateToolHookStatus: extra.onWait, ...(over.id === undefined ? {} : { sessionManager }) };
 			for (const handler of handlers.get("tool_call") ?? []) result ??= await handler({ type: "tool_call", toolName: extra.toolName ?? "read", input: { path } }, ctx);
 			return result as Refusal;
 		};
-		const fire = async (name: string, event: Record<string, unknown>) => {
-			for (const handler of handlers.get(name) ?? []) await handler({ type: name, ...event }, {});
-		};
-		return { previewSafe, cards, firstPrompt, turn, read, end: (event: Record<string, unknown> = STOP) => fire("agent_end", event), shutdown: () => fire("session_shutdown", { reason: "quit" }) };
+		return { previewSafe, cards, firstPrompt, turn, enter, preview, fire, read, end: (event: Record<string, unknown> = STOP) => fire("agent_end", event), shutdown: () => fire("session_shutdown", { reason: "quit" }) };
 	};
 	type Session = ReturnType<typeof session>;
 	/** A read that must start waiting: `waiting` settles at its first status update; `done` is the read's result. */
@@ -179,7 +201,7 @@ function world(m: Modules) {
 	const cardFor = (head: string) => m.eligibility.computeEligibility(repo, head, m.state.readLastProposedHead(stateDir, key), 0);
 	const skills = join(dir, "skills");
 	const skill = join(skills, "init-deep", "SKILL.md");
-	return { dir, repo, commit, session, waitingRead, propose, cardFor, record, proposalPath, lock, lockPath, writeLock, finish, skills, skill, git,
+	return { dir, repo, stateDir, commit, session, waitingRead, propose, cardFor, record, proposalPath, lock, lockPath, writeLock, finish, skills, skill, git,
 		clean: () => rmSync(dir, { recursive: true, force: true }) };
 }
 
@@ -219,38 +241,96 @@ export const PATCH_GUARDS: readonly Guard<Modules>[] = [
 		writeFileSync(join(w.repo, "src", "f9.js"), "export const v9 = 9;\n");
 		w.commit("more");
 		notStrictEqual(w.cardFor(w.git("rev-parse", "HEAD")), null);
-		s.turn("extension", RUN_BUILTIN);
+		await s.turn(runNow());
 		strictEqual(await s.read(w.skill), undefined, "an explicit run of an older HEAD does not refuse the advisor's run of a new one");
 	}) },
 	{ name: "430 the advisor's Run now turn after an explicit run of the same HEAD is refused, in both message forms", run: (m) => within(m, async (w) => {
 		const s = w.session();
 		w.propose();
 		const proposedAt = w.record()?.lastProposedAt;
-		s.turn("delivery", "ZGW_WORK_COMMAND run init-deep");
+		await s.turn(delivery("ZGW_WORK_COMMAND run init-deep"));
 		strictEqual(await s.read(w.skill), undefined);
 		strictEqual(w.record()?.lastProposedAt, proposedAt, "a run keeps the time of the proposal it follows");
 		for (const run of [RUN_BUILTIN, runAtPath(w.skills)]) {
-			s.turn("extension", run);
-			s.turn("prompt", "", true);
+			await s.turn(runNow(run));
+			await s.preview();
 			const refused = await s.read(w.skill);
 			strictEqual(refused?.block, true, run);
 			ok(refused?.reason?.includes("Do not start init-deep again"));
 		}
 		for (const other of ["Read the init-deep skill at /x/init-deep/SKILL.md first.", "Please read /x/init-deep/SKILL.md with the read tool and follow it.",
 			"Read the built-in `other` skill with the read tool and follow it."]) {
-			s.turn("extension", other);
+			await s.turn(person("run init-deep again"));
+			await s.turn(custom("another-extension", other));
 			strictEqual(await s.read(w.skill), undefined, other);
 		}
 	}) },
 	{ name: "430 an advisor run that started first may read the skill again, and an explicit run is never refused", run: (m) => within(m, async (w) => {
 		const s = w.session();
 		w.propose();
-		s.turn("extension", RUN_BUILTIN);
+		await s.turn(runNow());
 		strictEqual(await s.read(w.skill), undefined);
 		strictEqual(w.record()?.lastRunSource, "advisor");
 		strictEqual(await s.read(w.skill), undefined);
-		s.turn("prompt", "run init-deep");
+		await s.turn(person("run init-deep"));
 		strictEqual(await s.read(w.skill), undefined);
+		strictEqual(w.record()?.lastRunSource, "explicit");
+	}) },
+	{ name: "784 the Run now the advisor sends is refused when it joins the turn of the explicit run", run: (m) => within(m, async (w) => {
+		const s = w.session();
+		const sent: Record<string, unknown>[] = [];
+		await m.runtime.runAdvisorAfterPreflight({ sendMessage: (message) => sent.push(message), appendEntry() {} }, { ui: { select: async () => "Run now" } }, { root: w.repo, stateDir: w.stateDir });
+		strictEqual(sent.length, 1);
+		strictEqual(sent[0]!.content, RUN_BUILTIN);
+		await s.turn(person("run init-deep"));
+		strictEqual(await s.read(w.skill), undefined);
+		await s.enter({ role: "custom", ...sent[0] } as Message);
+		ok((await s.read(w.skill))?.reason?.includes("Do not start init-deep again"));
+	}) },
+	{ name: "784 a Run now that joins a turn runs init-deep where it never ran, as the advisor's run", run: (m) => within(m, async (w) => {
+		const s = w.session();
+		w.propose();
+		await s.turn(person("fix a typo"));
+		await s.enter(runNow());
+		strictEqual(await s.read(w.skill), undefined);
+		strictEqual(w.record()?.lastRunSource, "advisor");
+	}) },
+	{ name: "784 a notice, a compaction or a retry between Run now and the read does not end the advisor's request", run: (m) => within(m, async (w) => {
+		const s = w.session();
+		w.propose();
+		await s.turn(person("run init-deep"));
+		strictEqual(await s.read(w.skill), undefined);
+		const refused = async (when: string) => strictEqual((await s.read(w.skill))?.block, true, when);
+		await s.enter(runNow(), ...NOTICES);
+		await refused("notices taken from the queue together with it");
+		await s.enter({ role: "assistant", content: "" }, { role: "toolResult", content: "" });
+		await refused("after a step of the answer");
+		for (const notice of NOTICES) { await s.turn(notice); await refused(`a turn of ${notice.customType}`); }
+		await s.fire("session_before_compact", {});
+		await s.fire("session_compact", {});
+		await refused("a compaction");
+		await s.end({ willRetry: true, messages: [{ role: "assistant", stopReason: "error" }] });
+		await s.fire("agent_start", {});
+		await refused("a retry, which sends no message again");
+	}) },
+	{ name: "784 the last request counts: a later message of a person or of the gateway ends the advisor's, an earlier one does not", run: (m) => within(m, async (w) => {
+		const s = w.session();
+		w.propose();
+		await s.turn(person("run init-deep"));
+		strictEqual(await s.read(w.skill), undefined);
+		for (const request of [person("run init-deep again"), delivery("run init-deep again"), kept("run init-deep again")]) {
+			const kind = request.customType ?? request.role;
+			// One at a time: each queued message has its own answer.
+			await s.enter(runNow());
+			strictEqual((await s.read(w.skill))?.block, true, kind);
+			await s.enter(request);
+			strictEqual(await s.read(w.skill), undefined, kind);
+			// All at once: one answer to every queued message.
+			await s.enter(request, runNow());
+			strictEqual((await s.read(w.skill))?.block, true, `${kind} before Run now`);
+			await s.enter(runNow(), request);
+			strictEqual(await s.read(w.skill), undefined, `${kind} after Run now`);
+		}
 		strictEqual(w.record()?.lastRunSource, "explicit");
 	}) },
 	{ name: "430 a read in another session waits while a run holds the repository, then takes that run's result for the same HEAD", run: (m) => within(m, async (w) => {
@@ -334,6 +414,7 @@ export const PATCH_GUARDS: readonly Guard<Modules>[] = [
 		await take({ pid: dead, token: "gone", session: "gone", startedAt: Date.now() }, "after-dead-process");
 		await take({ pid: process.pid, token: "closed-session", session: "closed", startedAt: Date.now() }, "after-closed-session");
 		await take("{", "after-broken-claim");
+		await take({ token: "no-process", session: "unknown", startedAt: Date.now() }, "after-claim-without-process");
 		w.writeLock({ pid: process.ppid, token: "other-process", session: "other", startedAt: Date.now() });
 		ok((await owned("E").read(w.skill))?.reason?.includes("init-deep is still running"));
 		const holder = owned("F");
@@ -421,11 +502,12 @@ export const KEPT_GUARDS: readonly Guard<Modules>[] = [
 		ok(previewSafe.length > 0);
 		deepStrictEqual(previewSafe, previewSafe.map(() => true));
 	}) },
-	{ name: "a read of another file or by another tool takes no claim and writes no record", run: (m) => within(m, async (w) => {
+	{ name: "a read of another file or by another tool takes no claim and writes no record, and the end of such a turn is no error", run: (m) => within(m, async (w) => {
 		const s = w.session({ id: "S" });
 		strictEqual(await s.read(join(w.skills, "other", "SKILL.md")), undefined);
 		strictEqual(await s.read(join(w.skills, "init-deep", "README.md")), undefined);
 		strictEqual(await s.read(w.skill, { toolName: "write" }), undefined);
+		await s.end();
 		strictEqual(w.record(), null);
 		strictEqual(w.lock(), null);
 	}) },
@@ -435,18 +517,7 @@ export const BEHAVIOR_GUARDS: readonly Guard<Modules>[] = [...PATCH_GUARDS, ...K
 
 export const GUARDS: readonly Guard<Modules>[] = [
 	...BEHAVIOR_GUARDS,
-	{
-		name: "the advisor's Run now message and the claim's matcher come from one builder, and the label is still the engine's",
-		run({ constants, read, targets }) {
-			deepStrictEqual(targets, [COMPONENT, CONSTANTS, RUNTIME, STATE]);
-			strictEqual(constants.initDeepRunPrompt?.("the built-in `init-deep` skill"), RUN_BUILTIN);
-			strictEqual(constants.isInitDeepRunPrompt?.(RUN_BUILTIN), true);
-			strictEqual(constants.isInitDeepRunPrompt?.(runAtPath("/skills")), true);
-			strictEqual(constants.isInitDeepRunPrompt?.("Read the built-in `other` skill with the read tool and follow it."), false);
-			ok(read(RUNTIME).includes('content: initDeepRunPrompt(bundledSkillReference(pi)("init-deep")),'));
-			ok(read(SKILL_REFERENCE).includes(": `the built-in \\`${name}\\` skill`"));
-		},
-	},
+	{ name: "the patch changes only the advisor's own files", run: ({ targets }) => deepStrictEqual(targets, [COMPONENT, CONSTANTS, RUNTIME, STATE]) },
 ];
 
 const PATCH = patchFile("omo", NAME);
@@ -459,7 +530,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: PATCH, anchor: "+function finishedRun(" },
 	{ file: PATCH, anchor: "+function runClaimIsStale(" },
 	{ file: PATCH, anchor: "+export const INIT_DEEP_SKILL_PATH =", lines: 1 },
-	{ file: PATCH, anchor: "+export function isInitDeepRunPrompt(" },
+	{ file: PATCH, anchor: "+function isOwnerRequest(" },
+	{ file: PATCH, anchor: "+        customType: RUN_MESSAGE_TYPE,", lines: 1 },
 	{ file: PATCH, anchor: "+export function writeInitDeepRun(" },
 	{ file: PATCH, anchor: "+export function tryTakeRunClaim(" },
 	{ file: PATCH, anchor: "+export function readRunClaim(" },
@@ -472,13 +544,18 @@ export const MUTATION_OPERATORS: readonly MutationOperator[] = [
 	swap("child-check-dropped", "if (isTaskChildSession(pi, eventCtx)) return", "if (false) return"),
 	swap("role-check-dropped", "if (readSessionRole(pi) !== undefined) return true", "if (false) return true"),
 	swap("spawned-check-dropped", "header[\"spawnedBy\"] !== undefined", "false"),
-	swap("advisor-turn-ignored", "rawPayload[\"trigger\"] === \"extension\" &&", "false &&"),
-	swap("preview-counted", " || rawPayload[\"preview\"] === true", ""),
+	swap("run-now-ignored", "message[\"customType\"] === RUN_MESSAGE_TYPE) advisorRequest = true", "message[\"customType\"] === RUN_MESSAGE_TYPE) advisorRequest = false"),
+	swap("message-seen-at-turn-start-only", "pi.on(\"message_start\", (rawPayload", "pi.on(\"before_agent_start\", (rawPayload"),
+	swap("request-never-ends", "else if (isOwnerRequest(message)) advisorRequest = false", "else if (false) advisorRequest = false"),
+	swap("any-message-ends-it", "else if (isOwnerRequest(message)) advisorRequest = false", "else advisorRequest = false"),
+	swap("person-unheard", "if (message[\"role\"] === \"user\") return true", "if (false) return true"),
+	swap("delivery-unheard", "message[\"customType\"] === SESSION_CONTROL_DELIVERY_TYPE || ", ""),
+	swap("kept-input-unheard", " || message[\"customType\"] === \"held-input\"", ""),
+	swap("sent-as-another-type", "customType: RUN_MESSAGE_TYPE,", "customType: \"omo-init-deep-advisor:proposed\","),
 	swap("skill-path-loosened", "init-deep[\\\\/]SKILL\\.md$", "SKILL\\.md$"),
-	swap("builtin-label-unmatched", "reference === BUILTIN_SKILL_LABEL || ", ""),
 	swap("head-unchecked", "record.lastRunHead === head &&", "true &&"),
 	swap("proposal-time-ignored", "record.lastRunAt >= record.lastProposedAt", "record.lastRunAt < record.lastProposedAt"),
-	swap("source-swapped", "advisorTurn ? \"advisor\" : \"explicit\"", "\"explicit\""),
+	swap("source-swapped", "advisorRequest ? \"advisor\" : \"explicit\"", "\"explicit\""),
 	swap("proposal-head-not-written", "lastProposedHead: head,", "lastProposedHead: null,"),
 	swap("proposal-time-overwritten", "lastProposedAt: proposedAt || at,", "lastProposedAt: at,"),
 	swap("claim-not-exclusive", "linkSync(tmp, path)", "writeFileSync(path, JSON.stringify(claim))"),

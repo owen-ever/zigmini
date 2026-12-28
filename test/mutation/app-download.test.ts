@@ -11,7 +11,10 @@ import { MUTATION_REGIONS } from "../unit/app-download.guards.ts";
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/app-download.guards.ts") };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	'src/app-download.ts#statement-deletion#0#return { error: "apk_release_unreachable" };':
+		"the return in the catch of find: `assets` is assigned by the last step of the try, so it is still undefined there, and the check right after the catch gives the same answer",
+};
 const ROOT = join(import.meta.dir, "../..");
 
 async function runDownloadMutant(mutant: Mutant): Promise<MutantResult> {

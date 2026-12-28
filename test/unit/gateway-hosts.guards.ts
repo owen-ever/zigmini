@@ -6,6 +6,8 @@ import type * as Targets from "../../src/agent/aside-targets.ts";
 import type * as Access from "../../src/cli/access.ts";
 import type * as Hosts from "../../src/gateway-hosts.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { borrowed } from "../fixtures/windows-guards.ts";
+import * as windowsPhone from "./windows-phone.guards.ts";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 // Mutation guards for agent isolation todo 20 (V20-1): the Host check the gateway listeners and the owner APIs share
@@ -24,6 +26,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: FILE, anchor: "export function gatewayPortList(" },
 	{ file: "src/cli/access.ts", anchor: "const TAILSCALE_LOCATIONS = ", lines: 1 },
 	{ file: "src/cli/access.ts", anchor: "function tailscaleBin(" },
+	{ file: "src/cli/access.ts", anchor: "export function endHelper(" },
 	{ file: "src/cli/access.ts", anchor: "export async function systemTailscaleAsync(" },
 ];
 export async function load(_src: string, root: string): Promise<Modules> {
@@ -42,7 +45,7 @@ function withHome<T>(access: string | null, run: (home: string) => T): T {
 	}
 }
 
-const PORTS = { web: 8700, app: 8701, bridge: 18990, stt: 8787, tts: 23245 };
+const PORTS = { web: 8700, app: 8701, appTls: 8702, bridge: 18990, stt: 8787, tts: 23245 };
 const running = (name: string) => JSON.stringify({ BackendState: "Running", Self: { DNSName: `${name}.`, TailscaleIPs: [] } });
 const rand = () => crypto.randomUUID().slice(0, 6);
 
@@ -110,14 +113,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(m.targets.isProtectedUrl("http://192.0.2.5:8701/", guard.agentTargets(PORTS)), true);
 		});
 	} },
-	{ name: "V2-7 every gateway-owned port (web, app, both bridge slots, speech, voice) is protected on every local name, on http and https", run: async (m) => {
-		const ports = [8700, 8701, 18989, 18990, 18991, 8787, 23245];
+	{ name: "V2-7 every gateway-owned port (web, both app ports, both bridge slots, speech, voice) is protected on every local name, on http and https", run: async (m) => {
+		const ports = [8700, 8701, 8702, 18989, 18990, 18991, 8787, 23245];
 		deepStrictEqual(m.gatewayPortList(PORTS), ports);
 		await inHome(null, async (home) => {
 			const targets = new m.GatewayHostGuard({ listenerHosts: [], home, interfaces: NETWORK, hostname: () => "box.example" }, 60_000, () => 0).agentTargets(PORTS);
 			for (const port of ports) for (const scheme of ["http", "https"]) for (const host of ["127.0.0.1", "192.0.2.5", "box.example"])
 				strictEqual(m.targets.isProtectedUrl(`${scheme}://${host}:${port}/`, targets), true, `${scheme} ${host} ${port}`);
-			strictEqual(m.targets.isProtectedUrl("http://127.0.0.1:8702/", targets), false);
+			strictEqual(m.targets.isProtectedUrl("http://127.0.0.1:8703/", targets), false);
 		});
 	} },
 	{ name: "V2-5 a malformed Tailscale DNS name names nothing, and a refresh that throws (even synchronously) leaves no name and does not reject", run: async (m) => {
@@ -169,6 +172,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(performance.now() - started < 5_000, "the limit stops the wrapper's child too");
 		strictEqual(m.tailscaleName(hung), null);
 		strictEqual(process.env.PATH, path);
+	} },
+	{ name: "a helper past its limit is ended with its tree on Windows, and one that has ended is left alone, because its number may be another program's", run: ({ access }) => {
+		// Numbers no process can have, so a mutant that signals them reaches nothing.
+		const ended: number[] = [];
+		const end = (pid: number) => { ended.push(pid); };
+		access.endHelper({ pid: 2 ** 30, exitCode: null }, "win32", end);
+		access.endHelper({ pid: 2 ** 30 + 1, exitCode: 0 }, "win32", end);
+		deepStrictEqual(ended, [2 ** 30]);
 	} },
 	{ name: "V20-1 Tailscale: the running node's DNS name is a machine name; no CLI, a failed run or no name names nothing; a failed refresh clears it", run: async (m) => {
 		const name = ["box", crypto.randomUUID().slice(0, 6), "ts", "net"].join(".");
@@ -264,4 +275,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const refused = m.forbiddenHost();
 		deepStrictEqual([refused.status, await refused.json()], [403, { error: "forbidden_host" }]);
 	} },
+	...borrowed(windowsPhone, ({ access }: Modules) => ({ access }),
+		"Tailscale is found on PATH or in Program Files on Windows, and a test root keeps the lookup inside"),
 ];

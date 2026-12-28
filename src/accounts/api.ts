@@ -34,11 +34,20 @@ const REFUSALS: Readonly<Record<string, Text>> = {
 	device_code_unsupported: {
 		en: "This sign-in needs a device code, which only the terminal on the Mac can finish for now. The gateway web page on the Mac shows how, under Settings > Model accounts.",
 		ko: "이 로그인은 기기 코드가 필요해서 지금은 맥의 터미널에서만 끝낼 수 있습니다. 방법은 맥의 게이트웨이 웹 화면에서 설정 > 모델 계정에 나옵니다.",
+		windows: {
+			en: "This sign-in needs a device code, which only the terminal on the PC can finish for now. The gateway web page on the PC shows how, under Settings > Model accounts.",
+			ko: "이 로그인은 기기 코드가 필요해서 지금은 PC의 터미널에서만 끝낼 수 있습니다. 방법은 PC의 게이트웨이 웹 화면에서 설정 > 모델 계정에 나옵니다.",
+		},
 	},
-	mac_only_method: { en: "This sign-in method needs the gateway web page on the Mac", ko: "이 로그인 방식은 맥의 게이트웨이 웹 화면에서만 됩니다" },
+	mac_only_method: { en: "This sign-in method needs the gateway web page on the Mac", ko: "이 로그인 방식은 맥의 게이트웨이 웹 화면에서만 됩니다",
+		windows: { en: "This sign-in method needs the gateway web page on the PC", ko: "이 로그인 방식은 PC의 게이트웨이 웹 화면에서만 됩니다" } },
 	key_needs_secure_link: {
-		en: "API keys need Tailscale or an https address; enter the key on the Mac on a home Wi-Fi link",
-		ko: "API 키는 Tailscale이나 https 주소로 연결했을 때만 받습니다. 집 Wi-Fi 연결이면 맥에서 입력하세요",
+		en: "API keys are accepted from a phone over Tailscale or your own domain. With Home Wi-Fi only, enter the key on the Mac.",
+		ko: "API 키는 폰이 Tailscale이나 자기 도메인으로 연결했을 때만 받습니다. 집 Wi-Fi만을 쓰면 맥에서 입력하세요.",
+		windows: {
+			en: "API keys are accepted from a phone over Tailscale or your own domain. With Home Wi-Fi only, enter the key on the PC.",
+			ko: "API 키는 폰이 Tailscale이나 자기 도메인으로 연결했을 때만 받습니다. 집 Wi-Fi만을 쓰면 PC에서 입력하세요.",
+		},
 	},
 };
 
@@ -49,12 +58,12 @@ export interface AccountsApiDeps {
 	readonly service: AccountsApiService;
 	/** The Mac-only rule for the trusted listener (src/owner-guard.ts macOnly). */
 	readonly macOnly: (req: Request) => Promise<Response | null>;
-	/** The app listener's device check (src/enroll.ts appPortGate). */
-	readonly appGate: (headers: Headers) => { readonly device: { readonly id: string } } | { readonly status: number; readonly error: string };
+	/** The device check of the app port the request came through (src/enroll.ts appPortGate). */
+	readonly appGate: (headers: Headers, encrypted: boolean) => { readonly device: { readonly id: string } } | { readonly status: number; readonly error: string };
 	/** The saved app access (src/cli/access.ts readAccess), read per request. */
 	readonly access: () => AccessRecord | null | "invalid";
 	/** The accounts service's busy reason (maintenance, update, handoff): reads then never reopen the accounts session. */
-	readonly busy: () => string | null;
+	readonly busy: () => Promise<string | null>;
 	readonly ready: () => boolean;
 	/** gateway.log: a failed status read (follow-up 20: the status route is the read that keeps the notice current). */
 	readonly log: (line: string) => void;
@@ -79,7 +88,7 @@ export function accountsRoute(path: string): boolean {
 	return within(path, ACCOUNTS_PATH) || within(path, APP_ACCOUNTS_PATH);
 }
 
-/** Plan D6: a phone sends a key only over Tailscale or an https domain, never over a plain home Wi-Fi link (src/cli/access.ts). */
+/** Plan D6: a phone sends a key only over Tailscale or an https domain, never with home Wi-Fi, encrypted or not (src/cli/access.ts). */
 function secureLink(access: AccessRecord | null | "invalid"): boolean {
 	if (access === null || access === "invalid") return false;
 	return access.choice === "tailscale" || (access.choice === "domain" && access.url.startsWith("https://"));
@@ -197,13 +206,13 @@ export class AccountsApi {
 	};
 
 	/** The response for an accounts route, or null for any other path. The trusted listener is the Mac's; the other one the app's. */
-	async handle(req: Request, url: URL, trusted: boolean): Promise<Response | null> {
+	async handle(req: Request, url: URL, trusted: boolean, encrypted = false): Promise<Response | null> {
 		const path = url.pathname;
 		if (!accountsRoute(path)) return null;
 		try {
 			let owner = MAC;
 			if (!trusted) {
-				const gate = this.deps.appGate(req.headers);
+				const gate = this.deps.appGate(req.headers, encrypted);
 				if ("error" in gate) return reply({ error: gate.error }, gate.status);
 				owner = { surface: "device", deviceId: gate.device.id };
 			}
@@ -243,10 +252,12 @@ export class AccountsApi {
 	}
 
 	private fresh(): Promise<AccountsStatus | null> {
-		if (this.reading !== null) return this.reading;
-		if (!this.stale || this.deps.busy() !== null || !this.deps.ready()) return Promise.resolve(this.known);
-		this.reading = this.read().finally(() => { this.reading = null; });
+		this.reading ??= this.refresh().finally(() => { this.reading = null; });
 		return this.reading;
+	}
+
+	private async refresh(): Promise<AccountsStatus | null> {
+		return !this.stale || await this.deps.busy() !== null || !this.deps.ready() ? this.known : await this.read();
 	}
 
 	private async read(): Promise<AccountsStatus> {
@@ -263,12 +274,15 @@ export class AccountsApi {
 
 	private async statusView(): Promise<AccountsStatus> {
 		const status = await this.fresh();
-		if (status === null) throw this.deps.busy() !== null ? new AccountsError("accounts_busy", 409, this.deps.busy()!) : new AccountsError("engine_not_ready", 503);
+		if (status === null) {
+			const busy = await this.deps.busy();
+			throw busy !== null ? new AccountsError("accounts_busy", 409, busy) : new AccountsError("engine_not_ready", 503);
+		}
 		return { ready: status.ready, unsupported: status.unsupported, providers: status.providers.map(({ id, name, state }) => ({ id, name, state })) };
 	}
 
 	private async listing(owner: LoginOwner, phone: boolean): Promise<unknown> {
-		const busy = this.deps.busy();
+		const busy = await this.deps.busy();
 		if (busy !== null) throw new AccountsError("accounts_busy", 409, busy);
 		const rows: unknown[] = [];
 		for (const provider of await this.deps.service.providers()) {
@@ -340,9 +354,12 @@ export class AccountsApi {
 	 * are busy the select waits.
 	 */
 	private async phoneView(owner: LoginOwner): Promise<LoginView | null> {
+		const selecting = () => this.deps.service.view(owner)?.prompt?.method === "select";
+		const busy = selecting() && await this.deps.busy() !== null;
+		// Read after the wait: the login may have moved on or ended meanwhile.
 		const view = this.deps.service.view(owner);
 		const prompt = view?.prompt;
-		if (view === null || prompt?.method !== "select" || this.deps.busy() !== null) return view;
+		if (view === null || prompt?.method !== "select" || busy) return view;
 		const pick = (this.phoneMethods[view.provider] ?? []).find((label) => prompt.options?.includes(label) === true);
 		try {
 			if (pick === undefined) await this.deps.service.cancelLogin(owner);

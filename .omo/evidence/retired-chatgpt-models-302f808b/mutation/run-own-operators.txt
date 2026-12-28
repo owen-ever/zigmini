@@ -1,0 +1,64 @@
+$ bun host/heavy-slot.ts run mutation --clean-env -- sh "<temp>/mut2.sh"
+헤비슬롯 대기: mutation 6번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 5번째 (사용 중 1/4, 정상, 빈 메모리 5.4 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 빈 메모리 5.4 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 빈 메모리 5.4 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 빈 메모리 5.4 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 빈 메모리 5.4 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 빈 메모리 5.4 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 빈 메모리 5.4 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 빈 메모리 5.4 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 빈 메모리 5.4 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 빈 메모리 5.4 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 빈 메모리 5.4 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 1번째 (사용 중 1/4, 정상, 빈 메모리 5.4 GiB 필요, 예상 없음)
+$ bun scripts/mutation-run.ts engine-source-chatgpt-retired-models
+MUTATION_RUN contract engine <cache>/zgw-contract-engine/5.1.188-6d2f5fef398fbdb6/omo/0.0.3-beta/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/engine-source-chatgpt-retired-models.test.ts:
+MUTATION_CONTROL ms=1159 limit=60000 base=60000
+MUTATION_SEED seed=444147895 sample=6 candidates=6
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-retired-models.patch#retired-search-model#0","file":"host/omo-check/source/senpi/chatgpt-retired-models.patch","line":40,"operator":"retired-search-model","killedBy":"a web search with a ChatGPT token of its own and no model asks one that is there: gpt-5.5","verdict":"killed","ms":1288}
+(pass) engine source chatgpt-retired-models sentinel 1/6 kills a seeded mutant of the list and the search model [1325.32ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-retired-models.patch#another-one-gone#0","file":"host/omo-check/source/senpi/chatgpt-retired-models.patch","line":14,"operator":"another-one-gone","killedBy":"a web search with a ChatGPT token of its own and no model asks one that is there: gpt-6.2-sol","verdict":"killed","ms":1326}
+(pass) engine source chatgpt-retired-models sentinel 2/6 kills a seeded mutant of the list and the search model [1364.54ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-retired-models.patch#settings-ignored#0","file":"host/omo-check/source/senpi/chatgpt-retired-models.patch","line":40,"operator":"settings-ignored","killedBy":"a web search asks the model its settings name: Expected values to be strictly equal:","verdict":"killed","ms":1328}
+(pass) engine source chatgpt-retired-models sentinel 3/6 kills a seeded mutant of the list and the search model [1364.33ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-retired-models.patch#search-model-of-another#0","file":"host/omo-check/source/senpi/chatgpt-retired-models.patch","line":40,"operator":"search-model-of-another","killedBy":"a web search with a ChatGPT token of its own and no model asks one that is there: claude-opus-5-6","verdict":"killed","ms":1354}
+(pass) engine source chatgpt-retired-models sentinel 4/6 kills a seeded mutant of the list and the search model [1391.26ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-retired-models.patch#spark-back#0","file":"host/omo-check/source/senpi/chatgpt-retired-models.patch","line":14,"operator":"spark-back","killedBy":"a ChatGPT subscription does not offer a model that OpenAI ended, with the server's list joined in: Expected values to be strictly deep-equal:","verdict":"killed","ms":1347}
+(pass) engine source chatgpt-retired-models sentinel 5/6 kills a seeded mutant of the list and the search model [1384.14ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-retired-models.patch#gpt-5.5-back#0","file":"host/omo-check/source/senpi/chatgpt-retired-models.patch","line":14,"operator":"gpt-5.5-back","killedBy":"a ChatGPT subscription does not offer a model that OpenAI ended, with the server's list joined in: Expected values to be strictly deep-equal:","verdict":"killed","ms":1347}
+(pass) engine source chatgpt-retired-models sentinel 6/6 kills a seeded mutant of the list and the search model [1383.56ms]
+MUTATION_RESULT seed=444147895 killed=6/6
+
+ 6 pass
+ 0 fail
+ 6 expect() calls
+Ran 6 tests across 1 file. [9.76s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=10
+$ bun scripts/mutation-run.ts engine-source-chatgpt-retired-models
+MUTATION_RUN contract engine <cache>/zgw-contract-engine/5.1.188-6d2f5fef398fbdb6/omo/0.0.3-beta/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/engine-source-chatgpt-retired-models.test.ts:
+MUTATION_CONTROL ms=1043 limit=60000 base=60000
+MUTATION_SEED seed=749803864 sample=4 candidates=6
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-retired-models.patch#gpt-5.5-back#0","file":"host/omo-check/source/senpi/chatgpt-retired-models.patch","line":14,"operator":"gpt-5.5-back","killedBy":"a ChatGPT subscription does not offer a model that OpenAI ended, with the server's list joined in: Expected values to be strictly deep-equal:","verdict":"killed","ms":1324}
+(pass) engine source chatgpt-retired-models sentinel 1/4 kills a seeded mutant of the list and the search model [1361.93ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-retired-models.patch#spark-back#0","file":"host/omo-check/source/senpi/chatgpt-retired-models.patch","line":14,"operator":"spark-back","killedBy":"a ChatGPT subscription does not offer a model that OpenAI ended, with the server's list joined in: Expected values to be strictly deep-equal:","verdict":"killed","ms":1332}
+(pass) engine source chatgpt-retired-models sentinel 2/4 kills a seeded mutant of the list and the search model [1368.96ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-retired-models.patch#retired-search-model#0","file":"host/omo-check/source/senpi/chatgpt-retired-models.patch","line":40,"operator":"retired-search-model","killedBy":"a web search with a ChatGPT token of its own and no model asks one that is there: gpt-5.5","verdict":"killed","ms":1300}
+(pass) engine source chatgpt-retired-models sentinel 3/4 kills a seeded mutant of the list and the search model [1336.48ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-retired-models.patch#another-one-gone#0","file":"host/omo-check/source/senpi/chatgpt-retired-models.patch","line":14,"operator":"another-one-gone","killedBy":"a web search with a ChatGPT token of its own and no model asks one that is there: gpt-6.2-sol","verdict":"killed","ms":1333}
+(pass) engine source chatgpt-retired-models sentinel 4/4 kills a seeded mutant of the list and the search model [1369.83ms]
+MUTATION_RESULT seed=749803864 killed=4/4
+
+ 4 pass
+ 0 fail
+ 4 expect() calls
+Ran 4 tests across 1 file. [6.79s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=7
+$ tsc --noEmit
+sweep 0 sample 0 typecheck 0

@@ -8,6 +8,7 @@ const STRINGS = [
 	// The settings section
 	["accounts.title", "Model accounts", "모델 계정"],
 	["accounts.intro", "Sign in so zigmini can answer. Accounts are stored in the engine's agent folder on this Mac.", "zigmini가 답하려면 모델 계정에 로그인해야 합니다. 계정은 이 맥의 엔진 에이전트 폴더에 저장됩니다."],
+	["accounts.intro@windows", "Sign in so zigmini can answer. Accounts are stored in the engine's agent folder on this PC.", "zigmini가 답하려면 모델 계정에 로그인해야 합니다. 계정은 이 PC의 엔진 에이전트 폴더에 저장됩니다."],
 	["accounts.loading", "Reading the accounts…", "계정을 읽는 중…"],
 	["accounts.retry", "Retry", "다시 시도"],
 	["accounts.details", "Details", "자세히"],
@@ -26,8 +27,11 @@ const STRINGS = [
 	// Bug 758: the help under a terminal-only sign-in; the gateway gives the command, since setup installs no global omo
 	["accounts.terminal.steps", "Open the Terminal app on this Mac, paste the command below and press Return. When the screen opens, type /login and choose the account. If it shows a code, enter that code in your browser.",
 		"이 맥에서 터미널 앱을 열고, 아래 명령을 붙여 넣은 뒤 Return 키를 누르세요. 화면이 열리면 /login을 입력하고 로그인할 계정을 고르세요. 화면에 코드가 나오면 브라우저에 넣으세요."],
+	["accounts.terminal.steps@windows", "Open PowerShell on this PC, paste the command below and press Enter. When the screen opens, type /login and choose the account. If it shows a code, enter that code in your browser.",
+		"이 PC에서 PowerShell을 열고, 아래 명령을 붙여 넣은 뒤 Enter 키를 누르세요. 화면이 열리면 /login을 입력하고 로그인할 계정을 고르세요. 화면에 코드가 나오면 브라우저에 넣으세요."],
 	["accounts.terminal.copy", "Copy the command", "명령 복사"],
 	["accounts.terminal.copied", "Copied. Paste it into the Terminal app.", "복사했습니다. 터미널 앱에 붙여 넣으세요."],
+	["accounts.terminal.copied@windows", "Copied. Paste it into PowerShell.", "복사했습니다. PowerShell에 붙여 넣으세요."],
 	["accounts.terminal.copyFailed", "Could not copy. Select the command and copy it yourself.", "복사하지 못했습니다. 명령을 직접 선택해 복사하세요."],
 	["accounts.terminal.key", "You can also use this account without the terminal: press Enter API key. An API key can be billed separately from a subscription.",
 		"터미널 없이 API 키로도 쓸 수 있습니다. API 키 입력을 누르세요. API 키 요금은 구독과 따로 나올 수 있습니다."],
@@ -83,6 +87,8 @@ const STRINGS = [
 	// Helper lines under the engine's prompts, for Claude and ChatGPT only
 	["accounts.helper.claude.select", "Browser login finishes in this Mac's browser. Copy code login shows a code on the Claude page, which you paste here.",
 		"Browser login은 이 맥의 브라우저에서 끝납니다. Copy code login은 Claude 페이지에 나오는 코드를 여기에 붙여 넣는 방식입니다."],
+	["accounts.helper.claude.select@windows", "Browser login finishes in this PC's browser. Copy code login shows a code on the Claude page, which you paste here.",
+		"Browser login은 이 PC의 브라우저에서 끝납니다. Copy code login은 Claude 페이지에 나오는 코드를 여기에 붙여 넣는 방식입니다."],
 	["accounts.helper.claude.paste", "Sign in on the Claude page, then paste the code it shows.", "Claude 페이지에서 로그인한 뒤 화면에 나온 코드를 붙여 넣으세요."],
 	["accounts.helper.claude.name", "Type a name for the new account, or leave it empty to take the suggested name.", "새 계정의 이름을 입력하세요. 비워 두면 제안된 이름을 씁니다."],
 	["accounts.helper.chatgpt.select", "Continue with ChatGPT signs in through the browser. Device code login only works in the terminal for now.",
@@ -103,8 +109,11 @@ const STRINGS = [
 	["accounts.error.engine_error", "The engine reported an error: {message}", "엔진이 오류를 알렸습니다: {message}"],
 	// A page opened through a remote address, and an engine without the sign-in commands
 	["accounts.frontHost", "Sign in on the Mac or in the phone app", "맥이나 폰 앱에서 로그인하세요"],
+	["accounts.frontHost@windows", "Sign in on the PC or in the phone app", "PC나 폰 앱에서 로그인하세요"],
 	["accounts.frontHost.tip", "This page is open through a remote address. Sign-in, keys and account changes are accepted only in the gateway web page on the Mac itself (http://127.0.0.1) or in the phone app, so that nothing on the way can read them.",
 		"이 화면은 원격 주소로 열려 있습니다. 로그인, 키 입력, 계정 변경은 맥 자체의 게이트웨이 웹 화면(http://127.0.0.1)이나 폰 앱에서만 받습니다. 중간 경로에서 읽히지 않게 하기 위해서입니다."],
+	["accounts.frontHost.tip@windows", "This page is open through a remote address. Sign-in, keys and account changes are accepted only in the gateway web page on the PC itself (http://127.0.0.1) or in the phone app, so that nothing on the way can read them.",
+		"이 화면은 원격 주소로 열려 있습니다. 로그인, 키 입력, 계정 변경은 PC 자체의 게이트웨이 웹 화면(http://127.0.0.1)이나 폰 앱에서만 받습니다. 중간 경로에서 읽히지 않게 하기 위해서입니다."],
 	["accounts.unsupported", "The installed engine cannot sign in from this page.", "설치된 엔진은 이 화면에서 로그인할 수 없습니다."],
 	["accounts.unsupported.hint", "Update zigmini to get an engine that can. Until then, you can sign in with the terminal.",
 		"zigmini를 업데이트하면 이 화면에서 로그인할 수 있는 엔진이 설치됩니다. 그때까지는 터미널로 로그인할 수 있습니다."],

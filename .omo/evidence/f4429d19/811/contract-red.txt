@@ -1,0 +1,42 @@
+bun test ./test/contract/question-idle-sweep.contract.test.ts on the pinned engine 0.0.1-beta (OMO 5.1.188), without the patch.
+It fails because the idle sweep cancelled the question that was asked again.
+
+bun test v1.4.2 (744846f84)
+
+test/contract/question-idle-sweep.contract.test.ts:
+required question asked again on the second generation
+idle window passed: the sweep parked the later session
+IDLE_SWEEP_EVENTS [{"type":"turn_end"},{"type":"entry_appended"},{"type":"extension_ui_request","method":"setStatus"},{"type":"extension_event"},{"type":"extension_event"},{"type":"agent_end"},{"type":"entry_appended"},{"type":"extension_ui_request","method":"setStatus"},{"type":"extension_event"},{"type":"agent_settled"},{"type":"agent_idle"},{"type":"entry_appended"},{"type":"session_lifecycle"},{"type":"entry_appended"},{"type":"session_lifecycle"},{"type":"question_resolved","outcome":"cancelled"},{"type":"extension_ui_request","method":"setStatus"},{"type":"extension_ui_request","method":"setWidget"},{"type":"extension_ui_request","method":"setStatus"},{"type":"extension_ui_request","method":"setWidget"},{"type":"extension_ui_request","method":"setStatus"},{"type":"extension_ui_request","method":"setStatus"},{"type":"extension_ui_request","method":"setWidget"},{"type":"extension_ui_request","method":"setStatus"},{"type":"extension_ui_request","method":"setWidget"},{"type":"extension_ui_request","method":"setStatus"},{"type":"extension_ui_request","method":"setStatus"},{"type":"session_parked","reason":"idle"},{"type":"extension_ui_request","method":"setStatus"},{"type":"extension_ui_request","method":"setWidget"},{"type":"extension_ui_request","method":"setStatus"},{"type":"extension_ui_request","method":"setWidget"},{"type":"extension_ui_request","method":"setStatus"},{"type":"extension_ui_request","method":"setStatus"},{"type":"extension_ui_request","method":"setWidget"},{"type":"extension_ui_request","method":"setStatus"},{"type":"extension_ui_request","method":"setWidget"},{"type":"extension_ui_request","method":"setStatus"},{"type":"extension_ui_request","method":"setStatus"},{"type":"session_parked","reason":"idle"}]
+86 | 		await r.command("prompt", { sessionId: later, message: "hello" });
+87 | 		await wait("turn of the later session", (e) => e.type === "agent_idle" && e.sessionId === later, beforeReopen);
+88 | 		expect(await wait("later session parked by the idle sweep", ended(later), beforeReopen)).toMatchObject({ type: "session_parked", reason: "idle" });
+89 | 		console.log("idle window passed: the sweep parked the later session");
+90 | 		const lost = events.slice(beforeReopen).filter((e) => ended(sessionId)(e) || resolved(sessionId)(e));
+91 | 		expect(lost.map(({ type, outcome, reason }) => ({ type, outcome, reason }))).toEqual([]);
+                                                                                    ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   {
++     "outcome": "cancelled",
++     "reason": undefined,
++     "type": "question_resolved",
++   },
++   {
++     "outcome": undefined,
++     "reason": "idle",
++     "type": "session_parked",
++   },
++ ]
+
+- Expected  - 1
++ Received  + 12
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-idle-811/test/contract/question-idle-sweep.contract.test.ts:91:80)
+(fail) a required question asked again after a handoff outlives the idle window and still takes its answer [12625.93ms]
+
+ 0 pass
+ 1 fail
+ 6 expect() calls
+Ran 1 test across 1 file. [12.65s]

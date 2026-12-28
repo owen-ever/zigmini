@@ -1,0 +1,121 @@
+{
+  "target": "bug 406 approval check before a commit (src/security/git-guard.ts recent, hasApproval; host/omo-bridge/git-guard.ts approvedForHook)",
+  "seed": 1119972701,
+  "count": 500,
+  "candidates": 10,
+  "excluded": {},
+  "ms": 14938,
+  "results": [
+    {
+      "id": "host/omo-bridge/git-guard.ts#equality-flip#0#if (target.entries.length === 0 || state.hasPass(target.key) || approvedForHook(target.key, ctx)) continue;",
+      "file": "host/omo-bridge/git-guard.ts",
+      "line": 168,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (target.entries.length === 0 || state.hasPass(target.key) || approvedForHook(target.key, ctx)) continue;",
+      "after": "\t\t\t\tif (target.entries.length !== 0 || state.hasPass(target.key) || approvedForHook(target.key, ctx)) continue;",
+      "killedBy": "main's approved commit reaches git without a second card, git's hook uses the approval up, and the next one asks again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 346
+    },
+    {
+      "id": "host/omo-bridge/git-guard.ts#logical-flip#0#return isMain && sessionFile !== undefined && process.env[GUARD_ENV_STATE] === dirs.state && state.hasApproval(key, sessionFile);",
+      "file": "host/omo-bridge/git-guard.ts",
+      "line": 142,
+      "operator": "logical-flip",
+      "before": "\t\treturn isMain && sessionFile !== undefined && process.env[GUARD_ENV_STATE] === dirs.state && state.hasApproval(key, sessionFile);",
+      "after": "\t\treturn isMain || sessionFile !== undefined && process.env[GUARD_ENV_STATE] === dirs.state && state.hasApproval(key, sessionFile);",
+      "killedBy": "main's approved commit reaches git without a second card, git's hook uses the approval up, and the next one asks again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 233
+    },
+    {
+      "id": "src/security/git-guard.ts#boolean-flip#0#catch { return false; }",
+      "file": "src/security/git-guard.ts",
+      "line": 210,
+      "operator": "boolean-flip",
+      "before": "\t\tcatch { return false; }",
+      "after": "\t\tcatch { return true; }",
+      "killedBy": "main's approved commit reaches git without a second card, git's hook uses the approval up, and the next one asks again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 384
+    },
+    {
+      "id": "host/omo-bridge/git-guard.ts#logical-flip#2#return isMain && sessionFile !== undefined && process.env[GUARD_ENV_STATE] === dirs.state && state.hasApproval(key, sessionFile);",
+      "file": "host/omo-bridge/git-guard.ts",
+      "line": 142,
+      "operator": "logical-flip",
+      "before": "\t\treturn isMain && sessionFile !== undefined && process.env[GUARD_ENV_STATE] === dirs.state && state.hasApproval(key, sessionFile);",
+      "after": "\t\treturn isMain && sessionFile !== undefined && process.env[GUARD_ENV_STATE] === dirs.state || state.hasApproval(key, sessionFile);",
+      "killedBy": "main's approved commit reaches git without a second card, git's hook uses the approval up, and the next one asks again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 288
+    },
+    {
+      "id": "host/omo-bridge/git-guard.ts#equality-flip#1#return isMain && sessionFile !== undefined && process.env[GUARD_ENV_STATE] === dirs.state && state.hasApproval(key, sessionFile);",
+      "file": "host/omo-bridge/git-guard.ts",
+      "line": 142,
+      "operator": "equality-flip",
+      "before": "\t\treturn isMain && sessionFile !== undefined && process.env[GUARD_ENV_STATE] === dirs.state && state.hasApproval(key, sessionFile);",
+      "after": "\t\treturn isMain && sessionFile !== undefined && process.env[GUARD_ENV_STATE] !== dirs.state && state.hasApproval(key, sessionFile);",
+      "killedBy": "main's approved commit reaches git without a second card, git's hook uses the approval up, and the next one asks again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 799
+    },
+    {
+      "id": "host/omo-bridge/git-guard.ts#logical-flip#0#if (target.entries.length === 0 || state.hasPass(target.key) || approvedForHook(target.key, ctx)) continue;",
+      "file": "host/omo-bridge/git-guard.ts",
+      "line": 168,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (target.entries.length === 0 || state.hasPass(target.key) || approvedForHook(target.key, ctx)) continue;",
+      "after": "\t\t\t\tif (target.entries.length === 0 && state.hasPass(target.key) || approvedForHook(target.key, ctx)) continue;",
+      "killedBy": "content that already passed, and a commit with nothing staged, reach git without a check as before: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 3269
+    },
+    {
+      "id": "host/omo-bridge/git-guard.ts#statement-deletion#0#return isMain && sessionFile !== undefined && process.env[GUARD_ENV_STATE] === dirs.state && state.hasApproval(key, sessionFile);",
+      "file": "host/omo-bridge/git-guard.ts",
+      "line": 142,
+      "operator": "statement-deletion",
+      "before": "\t\treturn isMain && sessionFile !== undefined && process.env[GUARD_ENV_STATE] === dirs.state && state.hasApproval(key, sessionFile);",
+      "after": "",
+      "killedBy": "main's approved commit reaches git without a second card, git's hook uses the approval up, and the next one asks again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 906
+    },
+    {
+      "id": "host/omo-bridge/git-guard.ts#logical-flip#1#if (target.entries.length === 0 || state.hasPass(target.key) || approvedForHook(target.key, ctx)) continue;",
+      "file": "host/omo-bridge/git-guard.ts",
+      "line": 168,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (target.entries.length === 0 || state.hasPass(target.key) || approvedForHook(target.key, ctx)) continue;",
+      "after": "\t\t\t\tif (target.entries.length === 0 || state.hasPass(target.key) && approvedForHook(target.key, ctx)) continue;",
+      "killedBy": "main's approved commit reaches git without a second card, git's hook uses the approval up, and the next one asks again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1107
+    },
+    {
+      "id": "host/omo-bridge/git-guard.ts#logical-flip#1#return isMain && sessionFile !== undefined && process.env[GUARD_ENV_STATE] === dirs.state && state.hasApproval(key, sessionFile);",
+      "file": "host/omo-bridge/git-guard.ts",
+      "line": 142,
+      "operator": "logical-flip",
+      "before": "\t\treturn isMain && sessionFile !== undefined && process.env[GUARD_ENV_STATE] === dirs.state && state.hasApproval(key, sessionFile);",
+      "after": "\t\treturn isMain && sessionFile !== undefined || process.env[GUARD_ENV_STATE] === dirs.state && state.hasApproval(key, sessionFile);",
+      "killedBy": "main's approved commit reaches git without a second card, git's hook uses the approval up, and the next one asks again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 346
+    },
+    {
+      "id": "host/omo-bridge/git-guard.ts#equality-flip#0#return isMain && sessionFile !== undefined && process.env[GUARD_ENV_STATE] === dirs.state && state.hasApproval(key, sessionFile);",
+      "file": "host/omo-bridge/git-guard.ts",
+      "line": 142,
+      "operator": "equality-flip",
+      "before": "\t\treturn isMain && sessionFile !== undefined && process.env[GUARD_ENV_STATE] === dirs.state && state.hasApproval(key, sessionFile);",
+      "after": "\t\treturn isMain && sessionFile === undefined && process.env[GUARD_ENV_STATE] === dirs.state && state.hasApproval(key, sessionFile);",
+      "killedBy": "main's approved commit reaches git without a second card, git's hook uses the approval up, and the next one asks again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 753
+    }
+  ],
+  "survivors": []
+}

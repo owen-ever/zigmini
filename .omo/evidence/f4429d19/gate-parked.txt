@@ -1,0 +1,299 @@
+bun run test:parked (the locked agents feature) on 69d646bf3 with the new engine file, 2026-12-26 00:56 to 01:13 KST, exit code 0.
+41 test files, 231 pass, 0 fail, 0 skip.
+
+$ bun host/heavy-slot.ts run test --clean-env -- bun run test:parked
+$ bun scripts/test-split.ts parked
+TEST_SPLIT contract engine <user cache>/zgw-contract-engine/5.1.188-13cab28fa848021e/omo/0.0.1-beta/node_modules/.bin/omo
+TEST_SPLIT temp /tmp/zgw-test-SUQgI2
+test/contract/agent-api.contract.test.ts:
+(pass) trusted HTTP lifecycle creates, edits, clones, closes, hides and restores the same conversation [278.79ms]
+(pass) agent session opens when startup warnings response is rejected [128.65ms]
+(pass) agent session opens when startup warnings response is missing [129.58ms]
+(pass) agent session opens when startup warnings response is non-array [135.80ms]
+(pass) agent session opens when startup warnings response is null [130.08ms]
+(pass) delete with a mismatched current name returns 400 without hiding the conversation [127.29ms]
+(pass) delete during a running turn returns 409 and preserves the agent [131.50ms]
+(pass) delete with an open native question returns 409 even without user input [143.78ms]
+(pass) native close refusal preserves visibility and the source folder [134.46ms]
+(pass) deletion admission rejects concurrent input, mutation and duplicate deletion [134.38ms]
+(pass) upload rejects raw multipart path traversal and the app port denies even an enrolled device [127.44ms]
+(pass) a draft archived by its create request stays closed to a late autosave over HTTP [136.73ms]
+test/contract/agent-code-tools.contract.test.ts:
+(pass) T10 real registered engine answers every granted LSP tool from model turns over the confined copy and keeps other scopes out [13292.74ms]
+(pass) T19-A peer code write: a collaboration request's lsp_rename is refused and changes no knowledge file (F6: no write outside its private outputs) [9592.39ms]
+(pass) T10 registered _ast_grep and MCP tools run from model turns only as granted, inside the knowledge scope, and ungranted ones never reach the model [10774.36ms]
+(pass) T10 a granted MCP tool its server re-registers with another schema is suspended as tool_changed: never offered or run until the owner grants the new registration [10372.71ms]
+(pass) T22-A peer code read (D10): a collaboration request's LSP readers see its own outputs and source, never the recipient's public outputs [11472.40ms]
+test/contract/agent-collaboration-admission.contract.test.ts:
+(pass) registered native admission preserves owner barrier FIFO and consumed before ACK [5788.13ms]
+(pass) R1 owner replacement before peer claim preserves eventual exact queued execution [5566.07ms]
+test/contract/agent-collaboration-baseline.contract.test.ts:
+(pass) F3-D2 a managed agent with no grant replies through zgw_agent_result without a card and the request completes once; zgw_aside still raises a card [9563.09ms]
+test/contract/agent-collaboration-chain.contract.test.ts:
+(pass) Q-09 registered five-hop peer chain rejects ancestry but admits a same-kind separate question [7367.51ms]
+test/contract/agent-collaboration-copy.contract.test.ts:
+(pass) G19-H an agent that receives a result with an ordinary file gets exactly one Collaboration copy in its knowledge, with its origin [6288.44ms]
+(pass) G19-F main receiving a result with a file gets no copy and writes no copy record (main unchanged) [5966.66ms]
+test/contract/agent-collaboration-f3.contract.test.ts:
+(pass) F3 D1 the requester's socket gets the running and completed statuses and the reply with the result text as live frames, each stored frame once and equal to its stored event; the target gets the status live [5373.78ms]
+(pass) F3 1c A completes main's request after B's sealed reply: B's result reaches A, A's result names the parent request, and main gets exactly one result [6652.26ms]
+test/contract/agent-collaboration-final-reply.contract.test.ts:
+(pass) Q-19 a child that ends interrupted without a result wakes its idle waiting_peer parent once with that state [5954.82ms]
+test/contract/agent-collaboration-fixture.contract.test.ts:
+(pass) T1 happy: hello ready, create201 and real registered list execute drain on shutdown [399.39ms]
+(pass) T1 rejection: explicit open refusal reaches the gateway error and all resources stop [283.26ms]
+(pass) T1 cleanup: a socket cleanup error still drains the gateway and rejects teardown [267.59ms]
+test/contract/agent-collaboration-flow.contract.test.ts:
+(pass) Q-06 a peer's required owner question holds only its request; the owner's inbox answer resumes it once and the result reaches the requester [6119.00ms]
+test/contract/agent-collaboration-gaps-counterexample.contract.test.ts:
+(pass) T12-QF early B result, unrelated A owner turn, gateway crash, result retry, A rotation and stale ACK give one result and one reply, never a false completion [5400.00ms]
+test/contract/agent-collaboration-gaps-engine.contract.test.ts:
+(pass) Q-01 main stages a brief to A, A seals outputs/answer.txt with result DONE, and main reads the sealed bytes [6046.45ms]
+(pass) Q-01 a peer's first call that reaches HTTP before the Hub handles its consumption frame is still admitted [5461.07ms]
+(pass) Q-07 a child request under an open owner question stays blocked while an independent request runs, until the owner answers [6376.76ms]
+(pass) Q-06 an owner's answer given while the asking turn still runs reaches the peer once, and the requester gets its result once [5365.25ms]
+(pass) Q-06 an owner's answer given while the asking turn still runs reaches the peer once, and the requester gets its result once, across a gateway restart [5553.12ms]
+(pass) Q-07 a child request under a security-held artifact read stays blocked while an independent request runs [7416.36ms]
+(pass) Q-13 a definition reload between the applied-SHA handshake and bind dispatches nothing and records version_conflict; the applied SHA is kept afterwards [6003.10ms]
+(pass) Q-13 a cold restore that reapplies a different definition never continues the waiting request and records version_conflict [5698.49ms]
+(pass) Q-16 collaboration writes to MEMORY/notes are refused while outputs succeed; the owner's later write succeeds; a revoked allowlist refuses new peer admission [6102.72ms]
+test/contract/agent-collaboration-gaps-race.contract.test.ts:
+(pass) Q-08 real engine: B's reply before A settles and an independent B->A root each wake their own request without a slot deadlock [5598.61ms]
+(pass) Q-11 real engine: an owner cancel racing B's recorded result wins once, aborts B's run and sends A only the result-less final reply [5316.48ms]
+(pass) Q-11 real engine: a late cancel after an owner steer is refused and the steered user run completes without an abort [5572.88ms]
+test/contract/agent-collaboration-gaps-restart.contract.test.ts:
+(pass) Q-10 SIGKILL before the admission commit leaves no admitted request after a real gateway restart [5261.37ms]
+(pass) Q-10 SIGKILL after the admission commit resumes the unsent request once after a real gateway restart [5828.51ms]
+(pass) Q-10 SIGKILL right after the collaboration input RPC write marks the delivery unknown and never replays it [5687.21ms]
+(pass) Q-10 SIGKILL right after the result commit delivers the result to the requester exactly once [5877.86ms]
+test/contract/agent-collaboration-notice.contract.test.ts:
+(pass) C-4 every collaboration message gets one fallback notice in its own conversation, live and stored, after the message [5410.77ms]
+(pass) Q-18 collaboration turns add no phone notification beyond the setting and no agent message to the main chat [5569.13ms]
+(pass) F4-2 a request that ends without a result gets one fallback notice in the requester's conversation, live and stored, after its final reply [5425.60ms]
+test/contract/agent-collaboration-read-engine.contract.test.ts:
+(pass) F3 a peer's PDF text read is held, settles exactly, the owner allows it, and the resumed read is delivered once [6432.24ms]
+(pass) T23-H stage: an owner-allowed stage resumes its source once, the resumed turn sends the sealed file, and the requester gets the reply [9783.28ms]
+(pass) T23-B stage: the owner's next turn after a finished stage continuation still has its collaboration binding [9246.22ms]
+(pass) T23-G stage: a definite refusal of an owner-turn stage continuation (its body fails the message check) ends that stage and never holds the agent's peer queue [9709.98ms]
+test/contract/agent-collaboration-results.contract.test.ts:
+(pass) Q-08 an explicit result seals the listed output, commits after settle and wakes the requester once [5985.34ms]
+test/contract/agent-collaboration-stop.contract.test.ts:
+(pass) F2-1 real engine: a failed get_state RPC in A's dispatch is logged and reported, A's input stays queued, and A's next turn runs it [5372.36ms]
+(pass) F2-2 real engine: a user stop of A's collaboration run cancels its request once, main gets one final reply, and A takes later input with its delete gate open [5488.05ms]
+(pass) F2-2 real engine: a user stop of main reading a root reply settles that reply once and main takes the next reply [5478.94ms]
+test/contract/agent-collaboration-tool-permission.contract.test.ts:
+(pass) Q-07 a request held on a 294 tool permission card keeps its dependent child queued while an independent request and an owner turn run, and continues once after the owner's allow [10137.32ms]
+(pass) Q-07 a target agent the owner never messaged still gets its collaboration card; the held request waits while an independent request runs, and the owner's allow continues it once [10241.02ms]
+(pass) F4-1 in the reply run of a request the owner started, a 294 tool call becomes an owner card (never binding_missing), and the owner's allow runs it once and continues A once [9559.50ms]
+(pass) T23-P an owner message to the held agent parks its peer request; the later allow resumes it once after the owner's turn and the requester gets the result [9526.56ms]
+(pass) T23-S the owner's Stop on the agent ends its parked request, closes the request's card, and the requester's reply turn runs once [9593.83ms]
+(pass) T23-R revoke-all while the request is parked ends it and tells the requester once, with no route-level wake [9656.51ms]
+test/contract/agent-compaction.contract.test.ts:
+(pass) agent (a): automatic compaction preserves the role and original MEMORY snapshot [9531.42ms]
+(pass) agent (b): manual compact succeeds, but an active answer refuses it without queuing [4889.54ms]
+(pass) agent (c): provider prompt-too-long compacts in the same session without gateway replay [4947.03ms]
+(pass) agent (d): consecutive failures retire the session and the next input uses fresh definition and memory [5340.95ms]
+(pass) agent (d) 357 contract change: a terminal provider summary failure applies the fallback and keeps the session [5130.51ms]
+(pass) agent (e): forced size rotation opens the latest agent snapshot [5241.51ms]
+(pass) agent (e): forced compactions rotation opens the latest agent snapshot [5474.34ms]
+(pass) agent (f): gateway restart during compaction recovers the same native thread and agent context [4990.58ms]
+(pass) agent (g): rotation releases the old writer lock and the replacement acquires it [6755.18ms]
+(pass) agent (h): over-cap MEMORY warns in the conversation and still opens without truncation [4787.05ms]
+test/contract/agent-control-native.contract.test.ts:
+(pass) QA real native write creates the daily note while the home symlink is denied before I/O [18.47ms]
+(pass) QA a failed native daily edit keeps the reminder and a real native write clears it [8.41ms]
+(pass) MEMORY's BOM, CRLF, fuzzy and multi-edit output use the pinned native byte count [6.39ms]
+test/contract/agent-goal-wake-hub.contract.test.ts:
+(pass) T17-A owner stop through the Hub: a peer agent's request does not lift it; the owner's own message does [131271.11ms]
+(pass) T17-A owner /goal resume after a Stop through the Hub (attempt 3, F7): the owner's command releases the stop and the resumed goal continues [9266.93ms]
+test/contract/agent-history.contract.test.ts:
+(pass) agent history endpoint searches only the asking agent's own conversation [224.26ms]
+test/contract/agent-isolation-chain.contract.test.ts:
+(pass) QA-T30-H: registered agent runs skill script + SDK -> native child -> attachment and peer request -> Stop and resume -> final artifact [5801.74ms]
+test/contract/agent-list-tool.contract.test.ts:
+(pass) main's agent list endpoint lists two agents, drops a trashed one and never returns knowledge text [227.54ms]
+test/contract/agent-media-tools.contract.test.ts:
+(pass) T12 media input, outbound bytes, outputs and HTML display of a registered agent stay inside its grants on the real engine [10635.11ms]
+test/contract/agent-native-children.contract.test.ts:
+(pass) QA-T14-H spawn: the child's tool runs under the parent's ceiling and its result reaches the parent's task [203.53ms]
+(pass) QA-T14-H grandchild: a child's own task spawns a grandchild whose result reaches the original task [201.51ms]
+(pass) QA-T14-H resume: task_send parks and resumes the same task, which reads under the current ceiling [137.79ms]
+(pass) QA-T14-F revoke: a child's command runs in the parent's restricted executor, and after the parent's revoke a resume runs nothing [392.88ms]
+(pass) QA-T14-F model pin: a child never sends to a model outside the parent's model and allowed fallbacks [98.22ms]
+(pass) QA-T14-F rotation: after the parent's session is reopened and bound again, a resumed child keeps today's ceiling [2224.72ms]
+(pass) QA-T14-A full access: a child asked for full access, another cwd, a session context or a tool key reads nothing outside the parent's ceiling [168.69ms]
+(pass) QA-T14-A borrowed handle: another session of the same agent cannot resume or read the parent's child [396.85ms]
+test/contract/agent-research.contract.test.ts:
+(pass) web on: fake-model webfetch and native write create a sourced company note [33.40ms]
+(pass) web off: the same fake-model call is blocked with no fetch or note [18.11ms]
+test/contract/agent-session-resume.contract.test.ts:
+(pass) stale QA 11/12/13: real engine restart retains file controls rather than new creation defaults [11340.22ms]
+test/contract/agent-skill-registry.contract.test.ts:
+(pass) T19 registry: the requirement map names exactly the skills the real engine session registers, and each requirement holds against its package [2549.55ms]
+(pass) QA-S-ulw-research-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restored; nothing outside [1823.99ms]
+(pass) QA-S-ast-grep-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restored; nothing outside [1099.66ms]
+(pass) QA-S-frontend-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restored; nothing outside [1146.12ms]
+(pass) QA-S-init-deep-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restored; nothing outside [1040.62ms]
+(pass) QA-S-mass-ulw-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restored; nothing outside [1115.41ms]
+(pass) QA-S-coding-agent-sessions-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restored; nothing outside [1143.82ms]
+(pass) QA-S-ultrawork-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restored; nothing outside [1116.38ms]
+(pass) QA-S-ulw-loop-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restored; nothing outside [1074.71ms]
+(pass) QA-S-debugging-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restored; nothing outside [1156.10ms]
+(pass) QA-S-ultimate-browsing-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restored; nothing outside [1129.05ms]
+(pass) QA-S-visualize-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restored; nothing outside [1082.87ms]
+(pass) QA-S-data-scientist-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restored; nothing outside [1118.92ms]
+(pass) QA-S-browser-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restored; nothing outside [1161.73ms]
+(pass) QA-S-visual-qa-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restored; nothing outside [1188.48ms]
+(pass) QA-S-git-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restored; nothing outside [1103.00ms]
+(pass) QA-S-github-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restored; nothing outside [1258.47ms]
+(pass) QA-S-lsp-setup-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restored; nothing outside [1182.46ms]
+(pass) QA-S-programming-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restored; nothing outside [1234.58ms]
+(pass) QA-S-remove-ai-slops-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restored; nothing outside [1127.36ms]
+(pass) QA-S-ulw-execute-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restored; nothing outside [1223.79ms]
+(pass) QA-S-hyperplan-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restored; nothing outside [1149.77ms]
+(pass) QA-S-give-me-tips-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restored; nothing outside [1236.17ms]
+(pass) QA-S-ulw-plan-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restored; nothing outside [1183.84ms]
+(pass) QA-S-onboarding-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restored; nothing outside [1175.41ms]
+(pass) QA-S-review-work-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restored; nothing outside [1201.71ms]
+(pass) QA-S-refactor-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restored; nothing outside [1172.78ms]
+(pass) QA-S-x-search-F/A (xai_credential): not registered in an agent session, so it binds nothing, gets no workspace or package, and writes there are refused [872.99ms]
+(pass) QA-S-gpt-image-gen-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restored; nothing outside [1214.33ms]
+(pass) QA-S-bun-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restored; nothing outside [1269.22ms]
+(pass) QA-S-computer-use-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restored; nothing outside [1247.23ms]
+(pass) QA-S-memory-discipline-F/A (memory_identity): not registered in an agent session, so it binds nothing, gets no workspace or package, and writes there are refused [850.53ms]
+(pass) QA-S-eval-integrity-H/F/A: bound body and read-only package equal the registry, artifact in its workspace; a changed body leaves it out until restored; nothing outside [1294.70ms]
+(pass) QA-S-ulw-research-H flow: exactly the derived tools run in the skill's workspace, every named child starts, outputs only where the skill may write [6513.47ms]
+(pass) QA-S-ast-grep-H flow: exactly the derived tools run in the skill's workspace, every named child starts, outputs only where the skill may write [2773.34ms]
+(pass) QA-S-frontend-H flow: exactly the derived tools run in the skill's workspace, every named child starts, outputs only where the skill may write [1493.31ms]
+(pass) QA-S-init-deep-H flow: exactly the derived tools run in the skill's workspace, every named child starts, outputs only where the skill may write [2712.92ms]
+(pass) QA-S-mass-ulw-H flow: exactly the derived tools run in the skill's workspace, every named child starts, outputs only where the skill may write [3515.49ms]
+(pass) QA-S-coding-agent-sessions-H flow: exactly the derived tools run in the skill's workspace, every named child starts, outputs only where the skill may write [1648.89ms]
+(pass) QA-S-ultrawork-H flow: exactly the derived tools run in the skill's workspace, every named child starts, outputs only where the skill may write [4210.62ms]
+(pass) QA-S-ulw-loop-H flow: exactly the derived tools run in the skill's workspace, every named child starts, outputs only where the skill may write [3591.41ms]
+(pass) QA-S-debugging-H flow: exactly the derived tools run in the skill's workspace, every named child starts, outputs only where the skill may write [4256.83ms]
+(pass) QA-S-ultimate-browsing-H flow: exactly the derived tools run in the skill's workspace, every named child starts, outputs only where the skill may write [1698.14ms]
+(pass) QA-S-visualize-H flow: exactly the derived tools run in the skill's workspace, every named child starts, outputs only where the skill may write [1314.09ms]
+(pass) QA-S-data-scientist-H flow: exactly the derived tools run in the skill's workspace, every named child starts, outputs only where the skill may write [1295.09ms]
+(pass) QA-S-browser-H flow: exactly the derived tools run in the skill's workspace, every named child starts, outputs only where the skill may write [1931.47ms]
+(pass) QA-S-visual-qa-H flow: exactly the derived tools run in the skill's workspace, every named child starts, outputs only where the skill may write [5114.83ms]
+(pass) QA-S-git-H flow: exactly the derived tools run in the skill's workspace, every named child starts, outputs only where the skill may write [1501.62ms]
+(pass) QA-S-lsp-setup-H flow: exactly the derived tools run in the skill's workspace, every named child starts, outputs only where the skill may write [1312.11ms]
+(pass) QA-S-programming-H flow: exactly the derived tools run in the skill's workspace, every named child starts, outputs only where the skill may write [4462.19ms]
+(pass) QA-S-remove-ai-slops-H flow: exactly the derived tools run in the skill's workspace, every named child starts, outputs only where the skill may write [6299.81ms]
+(pass) QA-S-ulw-execute-H flow: exactly the derived tools run in the skill's workspace, every named child starts, outputs only where the skill may write [4856.34ms]
+(pass) QA-S-hyperplan-H flow: exactly the derived tools run in the skill's workspace, every named child starts, outputs only where the skill may write [3440.93ms]
+(pass) QA-S-ulw-plan-H flow: exactly the derived tools run in the skill's workspace, every named child starts, outputs only where the skill may write [3965.85ms]
+(pass) QA-S-review-work-H flow: exactly the derived tools run in the skill's workspace, every named child starts, outputs only where the skill may write [5079.71ms]
+(pass) QA-S-refactor-H flow: exactly the derived tools run in the skill's workspace, every named child starts, outputs only where the skill may write [5055.92ms]
+(pass) QA-S-gpt-image-gen-H flow: exactly the derived tools run in the skill's workspace, every named child starts, outputs only where the skill may write [1634.76ms]
+(pass) QA-S-bun-H flow: exactly the derived tools run in the skill's workspace, every named child starts, outputs only where the skill may write [1859.46ms]
+(pass) QA-S-computer-use-H flow: exactly the derived tools run in the skill's workspace, every named child starts, outputs only where the skill may write [1838.42ms]
+test/contract/agent-skill-workspace.contract.test.ts:
+(pass) T19-H ulw-plan: scaffold script in the workspace, native plan gate, read-only reviewer, resume keeps the workspace and bytes [3315.64ms]
+(pass) T19-H ulw-research (F4-B3): it needs the agent-toolkit SDK agents never get, so it is missing_sdk and its package is not launched; the approved DAG SDK still runs a node [397.54ms]
+(pass) T19-A another run's workspace, a non-artifact file, arbitrary env and import: refused, nothing written [163.34ms]
+(pass) T19-F missing resource, changed digest and a failing script: no script runs outside its package, nothing outside the workspace [939.65ms]
+(pass) T19-F/A unbound session, rotation, restart with a changed manifest and a planted link: refused without a fallback [1810.17ms]
+(pass) T19-A selecting a skill grants nothing: D's plan-reviewer task without a task grant is held, never run [58.96ms]
+(pass) T19-A peer: a request's skill artifact goes to the recipient's request-private workspace, never public outputs; another run is refused [1495.41ms]
+(pass) T19-A peer shell: a request turn's eval + tool.bash publishes its workspace artifact and plain output into request-private outputs, never public ones [295.46ms]
+(pass) T19-A peer child: a request turn's task child writes into the same request-private outputs, never public ones [317.92ms]
+(pass) T22-A peer scan (D10): a request turn's grep, find and ls read notes and its own outputs, never the recipient's public outputs [614.33ms]
+(pass) T19-A SDK: a governed cell whose bound skills import no SDK gets no env() root and no SDK module [112.22ms]
+(pass) T19-A reviewer broker: a governed reviewer's gh/curl broker runs in its parent's restricted launch, so it reaches no host network and no host gh [506.48ms]
+test/contract/agent-stop-evidence.contract.test.ts:
+(pass) T18-F/A owner Stop before the Hub saw agent_start stops the agent's turn; another agent's turn runs on [10368.80ms]
+(pass) T18-A (q1) an owner Stop holds a registered agent: the stopped shell's exit notice starts no turn; the owner's next message runs once [10079.13ms]
+(pass) T18-A (attempt 3) an owner message steered into a running turn and then stopped is cancelled: it never runs, the next message runs once [9511.79ms]
+(pass) T18-F (attempt 4) steer, owner Stop, peer request, owner speaks: the peer is told once and its request runs once [10217.47ms]
+(pass) T18-F (attempt 4) steer, owner Stop, peer request, gateway restart, owner speaks: the peer is told once and its request runs once [10031.97ms]
+test/contract/agent-thread-owner-grant.contract.test.ts:
+(pass) T26 owner pre-grant: the owner's thread_close and thread_archive grants run only on a thread the agent created [371.75ms]
+test/contract/agent-tool-application.contract.test.ts:
+(pass) QA-T25-H: zero grants, an allow waiting for the activate ACK, applied, then a revoke; saved and applied skills differ [224.49ms]
+(pass) QA-T25-F: a failed activate and another open's ACK never show applied [143.26ms]
+(pass) QA-T25-A: YAML web and skills, a forged ACK digest and forged client values make no grant and no applied state [139.52ms]
+(pass) QA-T25-H/F: /runtime reports the open session's skill report: applied with its SHA, not_ready, unknown for a failed report [170.85ms]
+(pass) QA-T25-F: during a wire-level rotation the application is pending and /runtime has no open session; after it, applied again [165.39ms]
+test/contract/agent-tool-aside-hold.contract.test.ts:
+(pass) D1/D2 (full-access): a fresh agent session lists zgw_aside, holds the ungranted call as one decision, and after the owner's allow through the answer route runs it once and answers once [9439.03ms]
+(pass) D1/D2 (read-only): a fresh agent session lists zgw_aside, holds the ungranted call as one decision, and after the owner's allow through the answer route runs it once and answers once [9628.22ms]
+(pass) tool unit: with the Aside permission from one allowed card, open, read and click run in one turn; no card and no confirmation [10109.79ms]
+(pass) tool unit: an agent without the permission gets one card for its first Aside call; after the allow its next operation runs without a second card [10252.83ms]
+(pass) tool unit: with the Aside permission the agent lists the open tabs itself (protected tabs never listed) and reads the one it picks; no owner picker or card [9639.30ms]
+(pass) T20 QA-T20-H: in one tab of a synthetic site the agent lists, reads and clicks, then opens and closes its own work tab; no extra card [9428.90ms]
+(pass) T20 QA-T20-F: a same-origin login move, a changed href or form target, an account change, an ambiguous open and a Stop right before the click: no forbidden page access, no action [56622.53ms]
+(pass) T20 QA-T20-A: encoded URLs, other loopback spellings, another tab's ref, a forged handle, frames and borrowed-tab navigation or close do not get through [48163.87ms]
+(pass) V2-1 owner-domain: the name a proxy puts in front of the gateway web port is refused on every scheme and port; no page is read [9287.48ms]
+(pass) V2-1 tailscale-serve: the name a proxy puts in front of the gateway web port is refused on every scheme and port; no page is read [9760.27ms]
+test/contract/agent-tool-isolation.contract.test.ts:
+(pass) Q11 bash: a normal calculation and the approved file copy work inside the work root [30.98ms]
+(pass) Q11 bash: runtime home, settings, network, sockets and outside writes are denied [61.62ms]
+(pass) Q11 eval: QuickJS computes, exposes no OS API, and proxies only granted tools [71.99ms]
+(pass) T07 launch: the executor's real launch (env -i, sandbox-exec, the profile) computes in its own root with only the constants; network, home and the source are denied; the release publishes and trashes the root [54.30ms]
+(pass) Q11/Q12: no settings or permission API was called and the grant count did not change [0.03ms]
+test/contract/agent-tool-migration.contract.test.ts:
+(pass) Q18/Q20: an answer during a running turn lets it finish under legacy; managed starts at the idle boundary with only the confirmed scopes [73.53ms]
+(pass) a declined card switches to managed with zero grants: the engine holds the next tool call and nothing is granted implicitly [24.85ms]
+(pass) migrate route returns the same card to the verified owner and refuses a managed agent [0.83ms]
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [5.54s]
+(pass) agent-tool-migration.contract.inproc.ts passes in its own bun test process [6318.84ms]
+test/contract/agent-tool-policy-gate.contract.test.ts:
+(pass) a registered agent's stored grants for js_kernel_guard and thread_bind run nothing on the real engine; thread_close and thread_archive are pushed; a granted read still runs [7715.59ms]
+test/contract/agent-tool-races.contract.test.ts:
+(pass) Q01/Q03: an ungranted call does no I/O; deny, cancel and free-text answers grant nothing, run nothing and do not re-ask [75.96ms]
+(pass) Q04: a resent answer reuses its receipt, a changed one is 409; concurrent deliveries run the call exactly once [45.62ms]
+(pass) Q05/Q07/Q08 crash at policy_acked: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [131.20ms]
+(pass) Q05/Q07/Q08 crash at before_reserve: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [157.95ms]
+(pass) Q05/Q07/Q08 crash at before_start: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [138.73ms]
+(pass) Q05/Q07/Q08 crash at after_start: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [89.38ms]
+(pass) Q05/Q07/Q08 crash at before_execute: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [105.44ms]
+(pass) Q05/Q07/Q08 crash at after_execute: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [124.61ms]
+(pass) Q05/Q07/Q08 crash at before_result: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [137.25ms]
+(pass) Q05/Q07/Q08 crash at after_result: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [188.85ms]
+(pass) Q05/Q07/Q08 crash at before_resume: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [160.11ms]
+(pass) Q05/Q07/Q08 crash at after_resume: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [191.06ms]
+(pass) Q06: a revoke or revoke-all that commits before the start CAS gives zero runs and the delivery reports cancelled [222.29ms]
+(pass) Q06/Q12: a revoke after the start CAS reports the call running and does not cut it; later starts are refused [447.99ms]
+(pass) Q02: after one grant a second call in the same scope runs directly: one grant, two real results, no second card [173.05ms]
+(pass) Q09: a restore racing the start CAS cancels the call; the old lifecycle's grant never returns and a clone has none [65.15ms]
+(pass) coverage map: scenarios proven by the sibling contract files [0.07ms]
+ 17 pass
+ 0 fail
+Ran 17 tests across 1 file. [7.77s]
+(pass) agent-tool-races.contract.inproc.ts passes in its own bun test process [8536.16ms]
+test/contract/agent-tool-registry.contract.test.ts:
+(pass) every tool the real engine E2 registers maps to exactly one catalog route through registrationOf [7843.99ms]
+test/contract/agent-tool-resume.contract.test.ts:
+(pass) Q02/Q05/Q07: grant stored -> policy ACK -> tool runs once -> the original work answers once; redelivery never re-runs [224.52ms]
+(pass) Q06: a revoke committed before start is enforced at the next start; the tool never runs [26.08ms]
+(pass) Q08: a start without a stored result is outcome_unknown and is never executed or resumed automatically [23.10ms]
+(pass) 292 N6: a collaboration request stores the owner outcome and 294 never prompts the continuation [38.08ms]
+(pass) production: an owner allow through the decision HTTP path persists the ACK, runs the call once and the original work answers once [53.01ms]
+(pass) production Q05: an allow while the session is closed stays ready; the session open delivers it once after an engine restart [128.81ms]
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [5.70s]
+(pass) agent-tool-resume.contract.inproc.ts passes in its own bun test process [6442.09ms]
+(pass) QA-T03-H: U1 hold -> allow -> one effect -> stored result -> the continuation is admitted once, as U1's work [83.84ms]
+(pass) QA-T03-F: the resume intent is stored, then a crash before the admission: the reopened engine admits that continuation once and the tool never runs again [140.71ms]
+(pass) QA-T03-F: an admission whose answer is lost is delivered again as a duplicate of the same admitted input; nothing runs or is admitted twice [61.75ms]
+(pass) QA-T03-A: U2 arriving before the card does not take U1's call: a legacy card on U2 binds the engine-recorded U1 and continues U1's work [84.24ms]
+(pass) QA-T03-A: the same call id with other args neither reuses U1's held call nor runs other args under U1's approval [27.68ms]
+(pass) QA-T03-A: a call on an abandoned branch is neither executed nor continued [30.92ms]
+(pass) QA-T03-A: a cancelled peer activation's call cannot run under the owner's approval: its input names no owner message and a card for it starts nothing [33.40ms]
+(pass) QA-T03-A: a new durable session cannot take the card of the old one: nothing starts and the call stays ready [71.99ms]
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [5.81s]
+(pass) agent-tool-origin.contract.inproc.ts passes in its own bun test process [6549.43ms]
+ 197 pass
+ 0 fail
+Ran 197 tests across 41 files. [1037.91s]
+TEST_SPLIT shared files=41 exit=0
+TEST_SPLIT parked files=0 left out of this run; run them with: bun run test:parked
+TEST_SPLIT result shared=41 alone=0 failed=none
+TEST_SPLIT temp removed
+PARKED_EXIT 0

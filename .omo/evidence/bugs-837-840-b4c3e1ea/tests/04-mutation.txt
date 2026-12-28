@@ -1,0 +1,233 @@
+$ bun run heavy mutation --clean-env -- bun run test:mutation
+before 21:59:48 free_GiB=136 fseventsd_MB=15
+$ bun host/heavy-slot.ts run mutation --clean-env -- bun run test:mutation
+헤비슬롯 대기: mutation 4번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/3, 정상, 빈 메모리 5.3 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/3, 정상, 빈 메모리 5.3 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/3, 정상, 빈 메모리 5.3 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/3, 정상, 빈 메모리 5.3 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 2/3, 정상, 빈 메모리 5.3 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/3, 정상, 빈 메모리 5.3 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/3, 정상, 빈 메모리 5.3 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/3, 정상, 빈 메모리 5.3 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/3, 정상, 빈 메모리 5.3 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 2/3, 정상, 빈 메모리 5.3 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 2/3, 정상, 빈 메모리 5.3 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 2/3, 정상, 빈 메모리 5.3 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 2/3, 정상, 빈 메모리 5.3 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 2/3, 정상, 빈 메모리 5.3 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 2/3, 정상, 빈 메모리 5.3 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 1/3, 정상, 빈 메모리 5.3 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 1/3, 정상, 빈 메모리 5.3 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 1/3, 정상, 빈 메모리 5.3 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 1/3, 정상, 빈 메모리 5.3 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 1/3, 정상, 빈 메모리 5.3 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 1/3, 정상, 빈 메모리 5.3 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 1/3, 정상, 빈 메모리 5.3 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 1/3, 정상, 빈 메모리 5.3 GiB 필요, 예상 없음)
+$ bun scripts/mutation-run.ts
+MUTATION_SELECT base=2cf61d5c9fb7151ac552d7277f31bbbf5db1c01c changed=31 files=516 selected=8 outside=1 unwatched=507 unknown=1 pathOnly=8
+MUTATION_SELECTED engine-image-replay.test.ts <- test code test/unit/engine-image-replay.guards.ts
+MUTATION_SELECTED engine-phantom-attach.test.ts <- test code test/unit/engine-phantom-attach.guards.ts
+MUTATION_SELECTED engine-question-capability.test.ts <- test code test/unit/engine-question-capability.guards.ts
+MUTATION_SELECTED harness-mcp-isolation.test.ts <- target test/contract/harness.ts; test code test/contract/harness.ts
+MUTATION_SELECTED harness-stop.test.ts <- target test/contract/harness.ts; test code test/contract/harness.ts
+MUTATION_SELECTED production-env.test.ts <- lines test/fixtures/production-env.ts:42-49,52-57; test code test/mutation/production-env.test.ts; test code test/unit/production-env.guards.ts
+MUTATION_SELECTED temp-folders-left.test.ts <- test code test/mutation/temp-folders-left.test.ts; test code test/unit/temp-folders-left.guards.ts; targets unknown (test/unit/temp-folders-left.guards.ts:56 file)
+MUTATION_SELECTED windows-testbase.test.ts <- test code test/unit/windows-testbase.guards.ts
+MUTATION_NOT_SELECTED accounts-rpc.test.ts <- no change in test/contract/harness.ts:139-148
+MUTATION_NOT_SELECTED_OTHER count=507 <- no file they watch changed
+MUTATION_TARGETS_UNKNOWN count=1 files=temp-folders-left.test.ts
+MUTATION_TARGETS_BY_PATH count=8 files=agent-android.test.ts,android-release-signing.test.ts,attachment-engine.test.ts,attachment-pdf-budget.test.ts,host-selector.test.ts,private-dex.test.ts,private-image.test.ts,test-server-address.test.ts
+MUTATION_ANCHORS checked=4829 missing=0 asked=70 unread=0
+MUTATION_ANCHORS_ASKED agent-android.test.ts=1,agent-collaboration-artifacts.test.ts=12,agent-collaboration-baseline.test.ts=8,agent-collaboration-copy.test.ts=9,agent-collaboration-f3.test.ts=15,agent-collaboration-f4.test.ts=9,agent-collaboration-final-reply.test.ts=12,agent-collaboration-gaps-restart.test.ts=8,agent-collaboration-lineage.test.ts=4,agent-collaboration-mutable-core.test.ts=3,agent-collaboration-store.test.ts=18,agent-collaboration-terminal.test.ts=10,agent-collaboration-tool-permission.test.ts=15,android-build-lock-cleanup.test.ts=6,android-build-lock.test.ts=23,android-docker-preflight.test.ts=15,android-mutation-evidence.test.ts=16,android-release-signing.test.ts=79,attachment-admission.test.ts=4,attachment-api-b.test.ts=16,attachment-api.test.ts=17,attachment-candidate.test.ts=8,attachment-contract.test.ts=2,attachment-engine.test.ts=13,attachment-lifecycle.test.ts=19,attachment-pdf-budget.test.ts=10,attachment-protocol.test.ts=9,attachment-read-ocr.test.ts=14,chat-overflow-web.test.ts=24,ci-workflow.test.ts=47,deploy-script.test.ts=22,diagram-web.test.ts=4,docker-image-check.test.ts=41,docker-timeout.test.ts=7,document-package.test.ts=7,document-prepare.test.ts=6,document-reader.test.ts=15,engine-5151-memory-receipts.test.ts=11,engine-source-agent-isolation-t17.test.ts=73,engine-source-agent-isolation-t19.test.ts=26,engine-source-command-keeper.test.ts=50,engine-source-evidence-keep-records.test.ts=2,engine-source-omo-agent-isolation-t19.test.ts=8,engine-source-omo-task-send-lane.test.ts=39,engine-source-one-binding.test.ts=5,engine-source-person-stop-kept.test.ts=7,engine-source-question-idle-sweep.test.ts=4,engine-source-required-question-safe-point.test.ts=1,engine-source-restart-contract.test.ts=1,engine-source-rpc-login.test.ts=1,engine-source-session-held-reopen.test.ts=3,engine-source-update-background.test.ts=80,harness-mcp-isolation.test.ts=4,harness-stop.test.ts=6,heavy-turn.test.ts=69,heavy-use.test.ts=123,host-selector.test.ts=10,hub-collaboration-closed.test.ts=5,mutation-select.test.ts=519,onboarding-bootstrap.test.ts=15,private-dex.test.ts=24,private-git-scope.test.ts=13,private-image.test.ts=23,scan-cache.test.ts=18,scan-memory.test.ts=21,security-baseline.test.ts=165,security-scan-cli.test.ts=289,temp-folders-left.test.ts=9,test-server-address.test.ts=362,voice-host.test.ts=35
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/lane-tests-b4c3e1ea/.omo/evidence/mutation/2026-12-26T130355.688Z-mutation-select.json
+MUTATION_RUN contract engine <user-C>/zgw-contract-engine/5.1.188-ab02782724346bb0/omo/0.0.1-beta/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/engine-image-replay.test.ts:
+MUTATION_CONTROL ms=284 limit=10000 base=10000
+MUTATION_SEED seed=1483516968 sample=3 candidates=3
+MUTANT {"id":"host/omo-check/patches/omo-5.1.35-image-replay.patch#equality-flip#0#+            replacement = [{ type: \"text\", text: origin.kind === \"tool\" ? coldSeedImageText.answered(origin) : coldSeedImageText.userAnswered }];","file":"host/omo-check/patches/omo-5.1.35-image-replay.patch","line":42,"operator":"equality-flip","before":"+            replacement = [{ type: \"text\", text: origin.kind === \"tool\" ? coldSeedImageText.answered(origin) : coldSeedImageText.userAnswered }];","after":"+            replacement = [{ type: \"text\", text: origin.kind !== \"tool\" ? coldSeedImageText.answered(origin) : coldSeedImageText.userAnswered }];","killedBy":"an answered user upload is not re-sent to the model: Expected values to be strictly equal:","verdict":"killed","ms":279}
+MUTANT {"id":"host/omo-check/patches/omo-5.1.35-image-replay.patch#equality-flip#0#+        else if (occurrence.answered && shownEarlier === undefined) {","file":"host/omo-check/patches/omo-5.1.35-image-replay.patch","line":41,"operator":"equality-flip","before":"+        else if (occurrence.answered && shownEarlier === undefined) {","after":"+        else if (occurrence.answered && shownEarlier !== undefined) {","killedBy":"an answered user upload is not re-sent to the model: Expected values to be strictly equal:","verdict":"killed","ms":374}
+MUTANT {"id":"host/omo-check/patches/omo-5.1.35-image-replay.patch#logical-flip#0#+        else if (occurrence.answered && shownEarlier === undefined) {","file":"host/omo-check/patches/omo-5.1.35-image-replay.patch","line":41,"operator":"logical-flip","before":"+        else if (occurrence.answered && shownEarlier === undefined) {","after":"+        else if (occurrence.answered || shownEarlier === undefined) {","killedBy":"the upload of the turn in progress stays attached during that turn's tool calls: Expected values to be strictly equal:","verdict":"killed","ms":182}
+MUTATION_RESULT seed=1483516968 killed=3/3
+(pass) engine image replay guards kill a fresh seeded sample of patch mutants [1561.06ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [1.58s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/engine-phantom-attach.test.ts:
+MUTATION_CONTROL ms=64 limit=10000 base=10000
+MUTATION_SEED seed=623610192 sample=10 candidates=14
+MUTANT {"id":"host/omo-check/patches/omo-5.1.35-phantom-attach.patch#logical-flip#0#+        if (this.draining || this.registry.peek(sessionId)?.retainOnDisconnect !== true)","file":"host/omo-check/patches/omo-5.1.35-phantom-attach.patch","line":17,"operator":"logical-flip","before":"+        if (this.draining || this.registry.peek(sessionId)?.retainOnDisconnect !== true)","after":"+        if (this.draining && this.registry.peek(sessionId)?.retainOnDisconnect !== true)","killedBy":"a draining host or a non-retained entry keeps the attachment: Expected values to be strictly equal:","verdict":"killed","ms":60}
+MUTANT {"id":"host/omo-check/patches/omo-5.1.35-phantom-attach.patch#equality-flip#0#+        if (this.draining || this.registry.peek(sessionId)?.retainOnDisconnect !== true)","file":"host/omo-check/patches/omo-5.1.35-phantom-attach.patch","line":17,"operator":"equality-flip","before":"+        if (this.draining || this.registry.peek(sessionId)?.retainOnDisconnect !== true)","after":"+        if (this.draining || this.registry.peek(sessionId)?.retainOnDisconnect === true)","killedBy":"the reopen's attachment is released as a detach: the retained entry stays open at zero attachments: Expected values to be strictly equal:","verdict":"killed","ms":58}
+MUTANT {"id":"host/omo-check/patches/omo-5.1.35-phantom-attach.patch#boolean-flip#1#+        return this.open(parkedOpenCommand(entry), undefined, { reply: false, defaults: false, releaseUnowned: true });","file":"host/omo-check/patches/omo-5.1.35-phantom-attach.patch","line":9,"operator":"boolean-flip","before":"+        return this.open(parkedOpenCommand(entry), undefined, { reply: false, defaults: false, releaseUnowned: true });","after":"+        return this.open(parkedOpenCommand(entry), undefined, { reply: false, defaults: true, releaseUnowned: true });","killedBy":"a successor's parked reopen opens with no owner and no reply, and asks to release its unowned attachment: Expected values to be strictly deep-equal:","verdict":"killed","ms":60}
+MUTANT {"id":"host/omo-check/patches/omo-5.1.35-phantom-attach.patch#boolean-flip#0#+        return this.open(parkedOpenCommand(entry), undefined, { reply: false, defaults: false, releaseUnowned: true });","file":"host/omo-check/patches/omo-5.1.35-phantom-attach.patch","line":9,"operator":"boolean-flip","before":"+        return this.open(parkedOpenCommand(entry), undefined, { reply: false, defaults: false, releaseUnowned: true });","after":"+        return this.open(parkedOpenCommand(entry), undefined, { reply: true, defaults: false, releaseUnowned: true });","killedBy":"a successor's parked reopen opens with no owner and no reply, and asks to release its unowned attachment: Expected values to be strictly deep-equal:","verdict":"killed","ms":68}
+MUTANT {"id":"host/omo-check/patches/omo-5.1.35-phantom-attach.patch#equality-flip#0#+        return this.tryClaimClose(sessionId, { drainAttachments: false, detach: true }) !== undefined;","file":"host/omo-check/patches/omo-5.1.35-phantom-attach.patch","line":19,"operator":"equality-flip","before":"+        return this.tryClaimClose(sessionId, { drainAttachments: false, detach: true }) !== undefined;","after":"+        return this.tryClaimClose(sessionId, { drainAttachments: false, detach: true }) === undefined;","killedBy":"the reopen's attachment is released as a detach: the retained entry stays open at zero attachments: Expected values to be strictly equal:","verdict":"killed","ms":60}
+MUTANT {"id":"host/omo-check/patches/omo-5.1.35-phantom-attach.patch#equality-flip#1#+            if (owner === undefined && options?.releaseUnowned === true)","file":"host/omo-check/patches/omo-5.1.35-phantom-attach.patch","line":27,"operator":"equality-flip","before":"+            if (owner === undefined && options?.releaseUnowned === true)","after":"+            if (owner === undefined && options?.releaseUnowned !== true)","killedBy":"only an owner-less open that asks for it releases; a connection's open keeps its attachment: Expected values to be strictly deep-equal:","verdict":"killed","ms":80}
+MUTANT {"id":"host/omo-check/patches/omo-5.1.35-phantom-attach.patch#logical-flip#0#+            if (owner === undefined && options?.releaseUnowned === true)","file":"host/omo-check/patches/omo-5.1.35-phantom-attach.patch","line":27,"operator":"logical-flip","before":"+            if (owner === undefined && options?.releaseUnowned === true)","after":"+            if (owner === undefined || options?.releaseUnowned === true)","killedBy":"only an owner-less open that asks for it releases; a connection's open keeps its attachment: Expected values to be strictly deep-equal:","verdict":"killed","ms":59}
+MUTANT {"id":"host/omo-check/patches/omo-5.1.35-phantom-attach.patch#boolean-flip#0#+        if (this.draining || this.registry.peek(sessionId)?.retainOnDisconnect !== true)","file":"host/omo-check/patches/omo-5.1.35-phantom-attach.patch","line":17,"operator":"boolean-flip","before":"+        if (this.draining || this.registry.peek(sessionId)?.retainOnDisconnect !== true)","after":"+        if (this.draining || this.registry.peek(sessionId)?.retainOnDisconnect !== false)","killedBy":"the reopen's attachment is released as a detach: the retained entry stays open at zero attachments: Expected values to be strictly equal:","verdict":"killed","ms":97}
+MUTANT {"id":"host/omo-check/patches/omo-5.1.35-phantom-attach.patch#boolean-flip#0#+        return this.tryClaimClose(sessionId, { drainAttachments: false, detach: true }) !== undefined;","file":"host/omo-check/patches/omo-5.1.35-phantom-attach.patch","line":19,"operator":"boolean-flip","before":"+        return this.tryClaimClose(sessionId, { drainAttachments: false, detach: true }) !== undefined;","after":"+        return this.tryClaimClose(sessionId, { drainAttachments: true, detach: true }) !== undefined;","killedBy":"the reopen's attachment is released as a detach: the retained entry stays open at zero attachments: Expected values to be strictly deep-equal:","verdict":"killed","ms":64}
+MUTANT {"id":"host/omo-check/patches/omo-5.1.35-phantom-attach.patch#boolean-flip#2#+        return this.open(parkedOpenCommand(entry), undefined, { reply: false, defaults: false, releaseUnowned: true });","file":"host/omo-check/patches/omo-5.1.35-phantom-attach.patch","line":9,"operator":"boolean-flip","before":"+        return this.open(parkedOpenCommand(entry), undefined, { reply: false, defaults: false, releaseUnowned: true });","after":"+        return this.open(parkedOpenCommand(entry), undefined, { reply: false, defaults: false, releaseUnowned: false });","killedBy":"a successor's parked reopen opens with no owner and no reply, and asks to release its unowned attachment: Expected values to be strictly deep-equal:","verdict":"killed","ms":62}
+MUTATION_RESULT seed=623610192 killed=10/10
+(pass) engine phantom attach guards kill a fresh seeded sample of patch mutants [1441.33ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [1462.00ms]
+bun test v1.4.2 (744846f84)
+
+test/mutation/engine-question-capability.test.ts:
+MUTATION_CONTROL ms=79 limit=10000 base=10000
+MUTATION_SEED seed=1563383502 sample=10 candidates=14
+MUTANT {"id":"host/omo-check/patches/omo-5.1.35-question-capability.patch#boolean-flip#0#+        let attached = false;","file":"host/omo-check/patches/omo-5.1.35-question-capability.patch","line":39,"operator":"boolean-flip","before":"+        let attached = false;","after":"+        let attached = true;","killedBy":"with no connection attached (a handoff reopen), a live host connection that advertised question decides: Expected values to be strictly equal:","verdict":"killed","ms":77}
+MUTANT {"id":"host/omo-check/patches/omo-5.1.35-question-capability.patch#logical-flip#0#+        question: (request, opts) => clientCapabilities?.includes(QUESTION_CAPABILITY) || options.clientInfo?.sessionHasCapability?.(QUESTION_CAPABILITY)","file":"host/omo-check/patches/omo-5.1.35-question-capability.patch","line":10,"operator":"logical-flip","before":"+        question: (request, opts) => clientCapabilities?.includes(QUESTION_CAPABILITY) || options.clientInfo?.sessionHasCapability?.(QUESTION_CAPABILITY)","after":"+        question: (request, opts) => clientCapabilities?.includes(QUESTION_CAPABILITY) && options.clientInfo?.sessionHasCapability?.(QUESTION_CAPABILITY)","killedBy":"the binding's question asks the session's connections when its own capabilities lack question: Expected values to be strictly equal:","verdict":"killed","ms":80}
+MUTANT {"id":"host/omo-check/patches/omo-5.1.35-question-capability.patch#logical-flip#0#+            if (!this.releasedConnections.has(connection) && this.writer.hasRegisteredConnectionCapabilities(connection) && capabilities.includes(capability))","file":"host/omo-check/patches/omo-5.1.35-question-capability.patch","line":50,"operator":"logical-flip","before":"+            if (!this.releasedConnections.has(connection) && this.writer.hasRegisteredConnectionCapabilities(connection) && capabilities.includes(capability))","after":"+            if (!this.releasedConnections.has(connection) || this.writer.hasRegisteredConnectionCapabilities(connection) && capabilities.includes(capability))","killedBy":"with no connection attached (a handoff reopen), a live host connection that advertised question decides: Expected values to be strictly equal:","verdict":"killed","ms":61}
+MUTANT {"id":"host/omo-check/patches/omo-5.1.35-question-capability.patch#boolean-flip#0#+        return false;","file":"host/omo-check/patches/omo-5.1.35-question-capability.patch","line":52,"operator":"boolean-flip","before":"+        return false;","after":"+        return true;","killedBy":"with no connection attached (a handoff reopen), a live host connection that advertised question decides: Expected values to be strictly equal:","verdict":"killed","ms":60}
+MUTANT {"id":"host/omo-check/patches/omo-5.1.35-question-capability.patch#boolean-flip#0#+    const comment = await ui.input(\"Anything else? (optional)\", undefined, opts && { ...opts, required: false });","file":"host/omo-check/patches/omo-5.1.35-question-capability.patch","line":23,"operator":"boolean-flip","before":"+    const comment = await ui.input(\"Anything else? (optional)\", undefined, opts && { ...opts, required: false });","after":"+    const comment = await ui.input(\"Anything else? (optional)\", undefined, opts && { ...opts, required: true });","killedBy":"a degraded question never marks the optional 'Anything else?' input required: Expected values to be strictly deep-equal:","verdict":"killed","ms":66}
+MUTANT {"id":"host/omo-check/patches/omo-5.1.35-question-capability.patch#boolean-flip#0#+                return true;#copy2","file":"host/omo-check/patches/omo-5.1.35-question-capability.patch","line":51,"operator":"boolean-flip","before":"+                return true;","after":"+                return false;","killedBy":"with no connection attached (a handoff reopen), a live host connection that advertised question decides: Expected values to be strictly equal:","verdict":"killed","ms":62}
+MUTANT {"id":"host/omo-check/patches/omo-5.1.35-question-capability.patch#logical-flip#1#+            if (!this.releasedConnections.has(connection) && this.writer.hasRegisteredConnectionCapabilities(connection) && capabilities.includes(capability))","file":"host/omo-check/patches/omo-5.1.35-question-capability.patch","line":50,"operator":"logical-flip","before":"+            if (!this.releasedConnections.has(connection) && this.writer.hasRegisteredConnectionCapabilities(connection) && capabilities.includes(capability))","after":"+            if (!this.releasedConnections.has(connection) && this.writer.hasRegisteredConnectionCapabilities(connection) || capabilities.includes(capability))","killedBy":"with no connection attached (a handoff reopen), a live host connection that advertised question decides: Expected values to be strictly equal:","verdict":"killed","ms":258}
+MUTANT {"id":"host/omo-check/patches/omo-5.1.35-question-capability.patch#boolean-flip#0#+            return false;","file":"host/omo-check/patches/omo-5.1.35-question-capability.patch","line":48,"operator":"boolean-flip","before":"+            return false;","after":"+            return true;","killedBy":"attached connections decide: one without question is not overruled by another host connection: Expected values to be strictly equal:","verdict":"killed","ms":239}
+MUTANT {"id":"host/omo-check/patches/omo-5.1.35-question-capability.patch#negation-removal#0#+            if (!this.releasedConnections.has(connection) && this.writer.hasRegisteredConnectionCapabilities(connection) && capabilities.includes(capability))","file":"host/omo-check/patches/omo-5.1.35-question-capability.patch","line":50,"operator":"negation-removal","before":"+            if (!this.releasedConnections.has(connection) && this.writer.hasRegisteredConnectionCapabilities(connection) && capabilities.includes(capability))","after":"+            if (this.releasedConnections.has(connection) && this.writer.hasRegisteredConnectionCapabilities(connection) && capabilities.includes(capability))","killedBy":"with no connection attached (a handoff reopen), a live host connection that advertised question decides: Expected values to be strictly equal:","verdict":"killed","ms":348}
+MUTANT {"id":"host/omo-check/patches/omo-5.1.35-question-capability.patch#boolean-flip#0#+                return true;","file":"host/omo-check/patches/omo-5.1.35-question-capability.patch","line":45,"operator":"boolean-flip","before":"+                return true;","after":"+                return false;","killedBy":"an attached connection that advertised question makes the session ask structured questions: Expected values to be strictly equal:","verdict":"killed","ms":220}
+MUTATION_RESULT seed=1563383502 killed=10/10
+(pass) engine question capability guards kill a fresh seeded sample of patch mutants [2477.22ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [2.50s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/harness-mcp-isolation.test.ts:
+MUTATION_SEED seed=1046229487 sample=4 candidates=4 excluded=0 omo=<user-C>/zgw-contract-engine/5.1.188-ab02782724346bb0/omo/0.0.1-beta/node_modules/.bin/omo
+MUTANT {"file":"test/contract/harness.ts","line":261,"operator":"statement-deletion","before":"disabledBuiltinExtensions: [\"mcp\"],","after":"","killedBy":"mcp-isolation guard: error: expect(received).toEqual(expected)"}
+MUTANT {"file":"test/contract/harness.ts","line":261,"operator":"literal-swap","before":"disabledBuiltinExtensions: [\"mcp\"],","after":"disabledBuiltinExtensions: [\"mcp-servers\"],","killedBy":"mcp-isolation guard: error: expect(received).toEqual(expected)"}
+MUTANT {"file":"test/contract/harness.ts","line":261,"operator":"array-empty","before":"disabledBuiltinExtensions: [\"mcp\"],","after":"disabledBuiltinExtensions: [],","killedBy":"mcp-isolation guard: error: expect(received).toEqual(expected)"}
+MUTANT {"file":"test/contract/harness.ts","line":261,"operator":"key-rename","before":"disabledBuiltinExtensions: [\"mcp\"],","after":"disabledExtensions: [\"mcp\"],","killedBy":"mcp-isolation guard: error: expect(received).toEqual(expected)"}
+MUTATION_RESULT seed=1046229487 killed=4/4 ms=22568
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/lane-tests-b4c3e1ea/.omo/evidence/mutation/2026-12-26T130424.100Z-harness-mcp-isolation-seed1046229487.json
+(pass) bug 63 guard kills a seeded sample of mutants of the contract harness MCP switch [22569.13ms]
+
+ 1 pass
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [22.59s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/harness-stop.test.ts:
+MUTATION_SEED seed=1197422481 sample=4 candidates=6 excluded=0 omo=<user-C>/zgw-contract-engine/5.1.188-ab02782724346bb0/omo/0.0.1-beta/node_modules/.bin/omo
+MUTANT {"file":"test/contract/harness.ts","line":421,"operator":"statement-deletion","before":"if (errors.length === 0 && existsSync(root)) errors.push(new Error(`contract harness folder left behind: ${basename(root)}`));","after":"if (errors.length === 0 && existsSync(root)) void (new Error(`contract harness folder left behind: ${basename(root)}`));","killedBy":"harness-cleanup guard: (fail) contract harness cleanup > stop fails when the harness folder is still there afterwards [5021.49ms]"}
+MUTANT {"file":"test/contract/harness.ts","line":401,"operator":"statement-deletion","before":"await Promise.all(drained);","after":"","killedBy":"harness-cleanup guard: error: expect(received).toBe(expected)"}
+MUTANT {"file":"test/contract/harness.ts","line":371,"operator":"signal-swap","before":"const how = options.q03 ? [\"--stop\"] : options.engineEndsItself ? [\"--wait\", \"30\"] : [\"--kill\"];","after":"const how = options.q03 ? [\"--stop\"] : options.engineEndsItself ? [\"--wait\", \"30\"] : [\"--stop\"];","killedBy":"harness-cleanup guard: error: expect(received).toContain(expected)"}
+MUTANT {"file":"test/contract/harness.ts","line":387,"operator":"error-dropped","before":".catch((error: unknown) => { errors.push(error); }));","after":".catch((error: unknown) => {  }));","killedBy":"harness-cleanup guard: error: expect(received).toBeInstanceOf(expected)"}
+MUTATION_RESULT seed=1197422481 killed=4/4 ms=81024
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/lane-tests-b4c3e1ea/.omo/evidence/mutation/2026-12-26T130545.213Z-harness-stop-seed1197422481.json
+(pass) improvement 517 guards kill a seeded sample of mutants of how the contract harness ends its engine [81025.67ms]
+
+ 1 pass
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [81.05s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/production-env.test.ts:
+MUTATION_SEED seed=335446960 sample=10 candidates=10 excluded=0
+MUTATION_CONTROL ms=74 limit=10000 base=10000
+MUTANT {"file":"test/fixtures/production-env.ts","line":43,"operator":"statement-deletion","before":"if (env.ZGW_TAILSCALE_ROOT) return { ...env };","after":"","killedBy":"the child of a test keeps what the test gave it: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"test/fixtures/production-env.ts","line":47,"operator":"cleaning-deletion","before":"for (const key of HOMES) if (env[key] && !installed.includes(env[key])) clean[key] = env[key];","after":"","killedBy":"an isolated zigmini home stays, an installed or empty one does not: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"test/fixtures/production-env.ts","line":48,"operator":"statement-deletion","before":"return clean;","after":"","killedBy":"only the basic variables and the listed inputs stay: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"test/fixtures/production-env.ts","line":47,"operator":"logical-flip","before":"for (const key of HOMES) if (env[key] && !installed.includes(env[key])) clean[key] = env[key];","after":"for (const key of HOMES) if (env[key] || !installed.includes(env[key])) clean[key] = env[key];","killedBy":"only the basic variables and the listed inputs stay: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"test/fixtures/production-env.ts","line":56,"operator":"cleaning-deletion","before":"Object.assign(env, clean);","after":"","killedBy":"the test process itself is cleaned in place: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"test/fixtures/production-env.ts","line":45,"operator":"equality-flip","before":"for (const key of TEST_INPUTS) if (env[key] !== undefined) clean[key] = env[key];","after":"for (const key of TEST_INPUTS) if (env[key] === undefined) clean[key] = env[key];","killedBy":"only the basic variables and the listed inputs stay: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"test/fixtures/production-env.ts","line":47,"operator":"negation-removal","before":"for (const key of HOMES) if (env[key] && !installed.includes(env[key])) clean[key] = env[key];","after":"for (const key of HOMES) if (env[key] && installed.includes(env[key])) clean[key] = env[key];","killedBy":"an isolated zigmini home stays, an installed or empty one does not: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"test/fixtures/production-env.ts","line":55,"operator":"negation-removal","before":"for (const key of Object.keys(env)) if (!(key in clean)) delete env[key];","after":"for (const key of Object.keys(env)) if ((key in clean)) delete env[key];","killedBy":"the test process itself is cleaned in place: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"test/fixtures/production-env.ts","line":55,"operator":"cleaning-deletion","before":"for (const key of Object.keys(env)) if (!(key in clean)) delete env[key];","after":"","killedBy":"the test process itself is cleaned in place: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"test/fixtures/production-env.ts","line":45,"operator":"cleaning-deletion","before":"for (const key of TEST_INPUTS) if (env[key] !== undefined) clean[key] = env[key];","after":"","killedBy":"only the basic variables and the listed inputs stay: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=335446960 killed=10/10
+(pass) bug 606 guard tests kill a seeded sample of code mutants of the test environment [1586.95ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [1.63s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/temp-folders-left.test.ts:
+MUTATION_SEED seed=1095751160 sample=9 candidates=9 excluded=0
+MUTATION_CONTROL ms=63 limit=10000 base=10000
+MUTANT {"file":"test/unit/engine-image-replay.guards.ts","line":74,"operator":"removal-deletion","before":"rmSync(dir, { recursive: true, force: true });","after":"","killedBy":"engine-image-replay: a load leaves no temp folder: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"test/unit/engine-phantom-attach.guards.ts","line":89,"operator":"removal-deletion","before":"rmSync(dir, { recursive: true, force: true });","after":"","killedBy":"engine-phantom-attach: a load leaves no temp folder: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"test/unit/engine-question-capability.guards.ts","line":112,"operator":"removal-deletion","before":"rmSync(dir, { recursive: true, force: true });","after":"","killedBy":"engine-question-capability: a load leaves no temp folder: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"test/unit/engine-image-replay.guards.ts","line":74,"operator":"boolean-flip","before":"rmSync(dir, { recursive: true, force: true });","after":"rmSync(dir, { recursive: false, force: true });","killedBy":"engine-image-replay: a load leaves no temp folder: Path is a directory: rm returned EISDIR (is a directory) /tmp/zgw-mutant-run-U7Gevv/zgw-loader-left-AivNQN/zgw-image-replay-F2TM5K"}
+MUTANT {"file":"test/unit/engine-phantom-attach.guards.ts","line":89,"operator":"boolean-flip","before":"rmSync(dir, { recursive: true, force: true });","after":"rmSync(dir, { recursive: true, force: false });","killedBy":null}
+MUTANT {"file":"test/unit/engine-question-capability.guards.ts","line":112,"operator":"boolean-flip","before":"rmSync(dir, { recursive: true, force: true });","after":"rmSync(dir, { recursive: true, force: false });","killedBy":null}
+MUTANT {"file":"test/unit/engine-phantom-attach.guards.ts","line":89,"operator":"boolean-flip","before":"rmSync(dir, { recursive: true, force: true });","after":"rmSync(dir, { recursive: false, force: true });","killedBy":"engine-phantom-attach: a load leaves no temp folder: Path is a directory: rm returned EISDIR (is a directory) /tmp/zgw-mutant-run-U7Gevv/zgw-loader-left-m4Sb3H/zgw-phantom-attach-pZPvUu"}
+MUTANT {"file":"test/unit/engine-image-replay.guards.ts","line":74,"operator":"boolean-flip","before":"rmSync(dir, { recursive: true, force: true });","after":"rmSync(dir, { recursive: true, force: false });","killedBy":null}
+MUTANT {"file":"test/unit/engine-question-capability.guards.ts","line":112,"operator":"boolean-flip","before":"rmSync(dir, { recursive: true, force: true });","after":"rmSync(dir, { recursive: false, force: true });","killedBy":"engine-question-capability: a load leaves no temp folder: Path is a directory: rm returned EISDIR (is a directory) /tmp/zgw-mutant-run-U7Gevv/zgw-loader-left-lFj9u8/zgw-question-capability-JCZCKD"}
+MUTATION_RESULT seed=1095751160 killed=6/9
+29 | 	const dir = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(import.meta.dir, "../../.omo/evidence/mutation");
+30 | 	mkdirSync(dir, { recursive: true });
+31 | 	writeFileSync(join(dir, `${new Date().toISOString().replaceAll(":", "")}-temp-folders-left-seed${seed}.json`),
+32 | 		`${JSON.stringify({ target: "bug 537 load() of three engine guards files", seed, count, candidates: candidates.length, results, survivors }, null, 2)}\n`);
+33 | 	console.log(`MUTATION_RESULT seed=${seed} killed=${results.length - survivors.length}/${results.length}`);
+34 | 	expect(survivors).toEqual([]);
+                        ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "test/unit/engine-phantom-attach.guards.ts#boolean-flip#1#rmSync(dir, { recursive: true, force: true });",
++   "test/unit/engine-question-capability.guards.ts#boolean-flip#1#rmSync(dir, { recursive: true, force: true });",
++   "test/unit/engine-image-replay.guards.ts#boolean-flip#1#rmSync(dir, { recursive: true, force: true });",
++ ]
+
+- Expected  - 1
++ Received  + 5
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-tests-b4c3e1ea/test/mutation/temp-folders-left.test.ts:34:20)
+(fail) bug 537 guard tests kill the mutants that keep a loader's temp folder [1066.98ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [1090.00ms]
+MUTATION_FILE_FAILED file=temp-folders-left.test.ts seed=1095751160
+bun test v1.4.2 (744846f84)
+
+test/mutation/windows-testbase.test.ts:
+MUTATION_SEED seed=1681200352 sample=16 candidates=60 excluded=0
+MUTATION_CONTROL ms=97 limit=10000 base=10000
+MUTANT {"line":32,"operator":"logical-flip","before":"if (typeof value !== \"object\" || value === null || Array.isArray(value)) throw new Error(\"windows_list_invalid:not_object\");","after":"if (typeof value !== \"object\" || value === null && Array.isArray(value)) throw new Error(\"windows_list_invalid:not_object\");","verdict":"killed","killedBy":"a list must name files and give every exclusion a reason: []"}
+MUTANT {"line":33,"operator":"statement-deletion","before":"return isWindows(platform) ? [tmpdir()] : [tmpdir(), \"/private/tmp\"];","after":"","verdict":"killed","killedBy":"on Windows the default root is the os temp folder only; on the Mac /private/tmp is one too: The input did not match the regular expression /^Error: owned_temp_outside_temp_roots:/. Input:"}
+MUTANT {"line":32,"operator":"equality-flip","before":"if (typeof value !== \"object\" || value === null || Array.isArray(value)) throw new Error(\"windows_list_invalid:not_object\");","after":"if (typeof value === \"object\" || value === null || Array.isArray(value)) throw new Error(\"windows_list_invalid:not_object\");","verdict":"killed","killedBy":"the list expands patterns, keeps exact files, drops excluded ones and reports a missing exact file: windows_list_invalid:not_object"}
+MUTANT {"line":32,"operator":"logical-flip","before":"if (typeof value !== \"object\" || value === null || Array.isArray(value)) throw new Error(\"windows_list_invalid:not_object\");","after":"if (typeof value !== \"object\" && value === null || Array.isArray(value)) throw new Error(\"windows_list_invalid:not_object\");","verdict":"killed","killedBy":"a list must name files and give every exclusion a reason: null"}
+MUTANT {"line":35,"operator":"negation-removal","before":"if (!Array.isArray(exclude)) throw new Error(\"windows_list_invalid:exclude\");","after":"if (Array.isArray(exclude)) throw new Error(\"windows_list_invalid:exclude\");","verdict":"killed","killedBy":"the list expands patterns, keeps exact files, drops excluded ones and reports a missing exact file: windows_list_invalid:exclude"}
+MUTANT {"line":88,"operator":"equality-flip","before":"if (counts.tests === 0) return fail(\"no_tests\");","after":"if (counts.tests !== 0) return fail(\"no_tests\");","verdict":"killed","killedBy":"a file passes only with exit 0, a readable report, tests and no failures; a timeout wins: Expected values to be strictly equal:"}
+MUTANT {"line":85,"operator":"equality-flip","before":"if (counts === null) return fail(\"no_report\");","after":"if (counts !== null) return fail(\"no_report\");","verdict":"killed","killedBy":"a file passes only with exit 0, a readable report, tests and no failures; a timeout wins: Expected values to be strictly equal:"}
+MUTANT {"line":73,"operator":"return-change","before":"if (tests === undefined || failures === undefined || [tests, failures, errors].some(Number.isNaN)) return null;","after":"if (tests === undefined || failures === undefined || [tests, failures, errors].some(Number.isNaN)) return \"context_changed\";","verdict":"killed","killedBy":"a file passes only with exit 0, a readable report, tests and no failures; a timeout wins: Expected values to be strictly equal:"}
+MUTANT {"line":32,"operator":"equality-flip","before":"if (typeof value !== \"object\" || value === null || Array.isArray(value)) throw new Error(\"windows_list_invalid:not_object\");","after":"if (typeof value !== \"object\" || value !== null || Array.isArray(value)) throw new Error(\"windows_list_invalid:not_object\");","verdict":"killed","killedBy":"the list expands patterns, keeps exact files, drops excluded ones and reports a missing exact file: windows_list_invalid:not_object"}
+MUTANT {"line":34,"operator":"negation-removal","before":"if (!Array.isArray(files) || files.length === 0 || !files.every((file) => typeof file === \"string\" && file !== \"\")) throw new Error(\"windows_list_invalid:files\");","after":"if (Array.isArray(files) || files.length === 0 || !files.every((file) => typeof file === \"string\" && file !== \"\")) throw new Error(\"windows_list_invalid:files\");","verdict":"killed","killedBy":"the list expands patterns, keeps exact files, drops excluded ones and reports a missing exact file: windows_list_invalid:files"}
+MUTANT {"line":34,"operator":"logical-flip","before":"if (!Array.isArray(files) || files.length === 0 || !files.every((file) => typeof file === \"string\" && file !== \"\")) throw new Error(\"windows_list_invalid:files\");","after":"if (!Array.isArray(files) || files.length === 0 && !files.every((file) => typeof file === \"string\" && file !== \"\")) throw new Error(\"windows_list_invalid:files\");","verdict":"killed","killedBy":"a list must name files and give every exclusion a reason: Missing expected exception: {\"files\":[]}"}
+MUTANT {"line":81,"operator":"equality-flip","before":"const counts = report === null ? null : junitCounts(report);","after":"const counts = report !== null ? null : junitCounts(report);","verdict":"killed","killedBy":"a file passes only with exit 0, a readable report, tests and no failures; a timeout wins: Expected values to be strictly equal:"}
+MUTANT {"line":34,"operator":"logical-flip","before":"if (!Array.isArray(files) || files.length === 0 || !files.every((file) => typeof file === \"string\" && file !== \"\")) throw new Error(\"windows_list_invalid:files\");","after":"if (!Array.isArray(files) || files.length === 0 || !files.every((file) => typeof file === \"string\" || file !== \"\")) throw new Error(\"windows_list_invalid:files\");","verdict":"killed","killedBy":"a list must name files and give every exclusion a reason: Missing expected exception: {\"files\":[1]}"}
+MUTANT {"line":34,"operator":"equality-flip","before":"if (!Array.isArray(files) || files.length === 0 || !files.every((file) => typeof file === \"string\" && file !== \"\")) throw new Error(\"windows_list_invalid:files\");","after":"if (!Array.isArray(files) || files.length === 0 || !files.every((file) => typeof file === \"string\" && file === \"\")) throw new Error(\"windows_list_invalid:files\");","verdict":"killed","killedBy":"the list expands patterns, keeps exact files, drops excluded ones and reports a missing exact file: windows_list_invalid:files"}
+MUTANT {"line":74,"operator":"statement-deletion","before":"return { tests, failures, errors };","after":"","verdict":"killed","killedBy":"a file passes only with exit 0, a readable report, tests and no failures; a timeout wins: undefined is not an object (evaluating 'counts.failures')"}
+MUTANT {"line":34,"operator":"logical-flip","before":"if (!Array.isArray(files) || files.length === 0 || !files.every((file) => typeof file === \"string\" && file !== \"\")) throw new Error(\"windows_list_invalid:files\");","after":"if (!Array.isArray(files) && files.length === 0 || !files.every((file) => typeof file === \"string\" && file !== \"\")) throw new Error(\"windows_list_invalid:files\");","verdict":"killed","killedBy":"a list must name files and give every exclusion a reason: Missing expected exception: {\"files\":[]}"}
+MUTATION_RESULT seed=1681200352 killed=16/16
+(pass) improvement 700 Windows test base guards kill a fresh seeded sample [2607.91ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [2.66s]
+MUTATION_RUN files=8 passed=7 failed=1 timedOut=0 notRun=0 seconds=116
+error: script "test:mutation" exited with code 1
+error: script "heavy" exited with code 1
+EXIT 1
+after 22:05:51 free_GiB=135 fseventsd_MB=13

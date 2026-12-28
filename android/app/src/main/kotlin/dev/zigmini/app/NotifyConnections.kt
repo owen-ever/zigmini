@@ -3,6 +3,7 @@ package dev.zigmini.app
 import android.graphics.Bitmap
 import android.util.Log
 import dev.zigmini.core.Envelope
+import dev.zigmini.core.GatewayApi
 import dev.zigmini.core.GatewayEntry
 import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.connectionLine
@@ -14,8 +15,11 @@ import java.util.concurrent.Executor
 
 /** A gateway the connection service keeps a notify connection to: its saved entry and its device credential. */
 internal class GatewayTarget(val entry: GatewayEntry, val credential: String) {
-    /** Changes when the connection must be opened again: another address, credential or cookie mode. */
-    val key: String get() = "${entry.baseUrl}\n$credential\n${entry.legacyCookie}"
+    /** Changes when the connection must be opened again: another address, credential, cookie mode or fingerprint. */
+    val key: String get() = "${entry.baseUrl}\n$credential\n${entry.legacyCookie}\n${entry.pin}"
+
+    fun api(userAgent: String) =
+        GatewayApi(entry.baseUrl, { credential }, userAgent, legacyCookie = { entry.legacyCookie }, pin = entry.pin)
 
     override fun toString() = "GatewayTarget(${entry.gatewayId})"
 }

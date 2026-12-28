@@ -1,0 +1,232 @@
+{
+  "target": "web onboarding todo 12 app port restart (src/cli/access.ts handleAccessApi, src/cli/launchd.ts restarter)",
+  "seed": 467568214,
+  "slice": null,
+  "count": 20,
+  "candidates": 72,
+  "excluded": {},
+  "ms": 3256,
+  "results": [
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#if (typeof config === \"number\") return config;",
+      "file": "src/cli/launchd.ts",
+      "line": 766,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof config === \"number\") return config;",
+      "after": "",
+      "killedBy": "the restarter job rewrites the gateway plist with the app port first, then boots the gateway out and in, and leaves the bridge alone: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#if (name === \"watch\" && loaded && deps.readText(path) === plist) return null;",
+      "file": "src/cli/launchd.ts",
+      "line": 669,
+      "operator": "equality-flip",
+      "before": "\tif (name === \"watch\" && loaded && deps.readText(path) === plist) return null;",
+      "after": "\tif (name !== \"watch\" && loaded && deps.readText(path) === plist) return null;",
+      "killedBy": "the gateway starts the restarter only when its own plist belongs to this package; an old run is booted out first: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 107
+    },
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#return 0;",
+      "file": "src/cli/launchd.ts",
+      "line": 788,
+      "operator": "statement-deletion",
+      "before": "\treturn 0;",
+      "after": "",
+      "killedBy": "the restarter job rewrites the gateway plist with the app port first, then boots the gateway out and in, and leaves the bridge alone: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "src/cli/access.ts#logical-flip#0#return Number.isInteger(app) && app >= 1 && app <= 65535 ? app : DEFAULT_PORTS.app;",
+      "file": "src/cli/access.ts",
+      "line": 127,
+      "operator": "logical-flip",
+      "before": "\treturn Number.isInteger(app) && app >= 1 && app <= 65535 ? app : DEFAULT_PORTS.app;",
+      "after": "\treturn Number.isInteger(app) || app >= 1 && app <= 65535 ? app : DEFAULT_PORTS.app;",
+      "killedBy": "the app port to turn on is the configured one when it is a port, else the install default: 0",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#config = text === null ? {} : parseConfigEnv(text);",
+      "file": "src/cli/launchd.ts",
+      "line": 655,
+      "operator": "equality-flip",
+      "before": "\t\tconfig = text === null ? {} : parseConfigEnv(text);",
+      "after": "\t\tconfig = text !== null ? {} : parseConfigEnv(text);",
+      "killedBy": "the gateway starts the restarter only when its own plist belongs to this package; an old run is booted out first: false == true",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#0#const saved = body?.ask === true ? readAccess(deps.home) : null;",
+      "file": "src/cli/access.ts",
+      "line": 275,
+      "operator": "equality-flip",
+      "before": "\tconst saved = body?.ask === true ? readAccess(deps.home) : null;",
+      "after": "\tconst saved = body?.ask !== true ? readAccess(deps.home) : null;",
+      "killedBy": "the address uses the port config.env already names, and a domain is saved without a ping while the port is off: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#return Number.isInteger(app) && app >= 1 && app <= 65535 ? app : DEFAULT_PORTS.app;",
+      "file": "src/cli/access.ts",
+      "line": 127,
+      "operator": "statement-deletion",
+      "before": "\treturn Number.isInteger(app) && app >= 1 && app <= 65535 ? app : DEFAULT_PORTS.app;",
+      "after": "",
+      "killedBy": "the app port to turn on is the configured one when it is a port, else the install default: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/cli/access.ts#relational-flip#1#return Number.isInteger(app) && app >= 1 && app <= 65535 ? app : DEFAULT_PORTS.app;",
+      "file": "src/cli/access.ts",
+      "line": 127,
+      "operator": "relational-flip",
+      "before": "\treturn Number.isInteger(app) && app >= 1 && app <= 65535 ? app : DEFAULT_PORTS.app;",
+      "after": "\treturn Number.isInteger(app) && app >= 1 && app < 65535 ? app : DEFAULT_PORTS.app;",
+      "killedBy": "the app port to turn on is the configured one when it is a port, else the install default: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#1#return Response.json({ access: access === null ? null : shown(access, deps), invalid: saved === \"invalid\", appPort: deps.appPort, ...opened });",
+      "file": "src/cli/access.ts",
+      "line": 270,
+      "operator": "equality-flip",
+      "before": "\t\treturn Response.json({ access: access === null ? null : shown(access, deps), invalid: saved === \"invalid\", appPort: deps.appPort, ...opened });",
+      "after": "\t\treturn Response.json({ access: access === null ? null : shown(access, deps), invalid: saved !== \"invalid\", appPort: deps.appPort, ...opened });",
+      "killedBy": "with the app port off a choice writes the app port into config.env, saves the address on that port, answers 202 and restarts once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 100
+    },
+    {
+      "id": "src/cli/access.ts#negation-removal#0#if (!isAccessChoice(body?.choice)) return Response.json({ error: \"bad_choice\", message: message(lang, \"apiChoice\", { choices: ACCESS_CHOICES.join(\", \") }) }, { status: 400 });",
+      "file": "src/cli/access.ts",
+      "line": 277,
+      "operator": "negation-removal",
+      "before": "\tif (!isAccessChoice(body?.choice)) return Response.json({ error: \"bad_choice\", message: message(lang, \"apiChoice\", { choices: ACCESS_CHOICES.join(\", \") }) }, { status: 400 });",
+      "after": "\tif (isAccessChoice(body?.choice)) return Response.json({ error: \"bad_choice\", message: message(lang, \"apiChoice\", { choices: ACCESS_CHOICES.join(\", \") }) }, { status: 400 });",
+      "killedBy": "with the app port off a choice writes the app port into config.env, saves the address on that port, answers 202 and restarts once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#0#if (req.method === \"GET\") {",
+      "file": "src/cli/access.ts",
+      "line": 266,
+      "operator": "equality-flip",
+      "before": "\tif (req.method === \"GET\") {",
+      "after": "\tif (req.method !== \"GET\") {",
+      "killedBy": "with the app port off a choice writes the app port into config.env, saves the address on that port, answers 202 and restarts once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#return error?.replaceAll(`${ctx.userHome}/`, \"~/\") ?? null;",
+      "file": "src/cli/launchd.ts",
+      "line": 737,
+      "operator": "statement-deletion",
+      "before": "\treturn error?.replaceAll(`${ctx.userHome}/`, \"~/\") ?? null;",
+      "after": "",
+      "killedBy": "the gateway starts the restarter only when its own plist belongs to this package; an old run is booted out first: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 103
+    },
+    {
+      "id": "src/cli/launchd.ts#number-shift#0#if (heldElsewhere(deps, ctx, [\"gateway\"])) return 1;",
+      "file": "src/cli/launchd.ts",
+      "line": 774,
+      "operator": "number-shift",
+      "before": "\tif (heldElsewhere(deps, ctx, [\"gateway\"])) return 1;",
+      "after": "\tif (heldElsewhere(deps, ctx, [\"gateway\"])) return 2;",
+      "killedBy": "the restarter job rewrites the gateway plist with the app port first, then boots the gateway out and in, and leaves the bridge alone: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 106
+    },
+    {
+      "id": "src/cli/access.ts#number-shift#0#const opened = deps.appPort > 0 ? await openPorts(saved, deps.appPort, lang, deps) : await openPorts(null, deps.defaultAppPort, lang, deps);",
+      "file": "src/cli/access.ts",
+      "line": 269,
+      "operator": "number-shift",
+      "before": "\t\tconst opened = deps.appPort > 0 ? await openPorts(saved, deps.appPort, lang, deps) : await openPorts(null, deps.defaultAppPort, lang, deps);",
+      "after": "\t\tconst opened = deps.appPort > 1 ? await openPorts(saved, deps.appPort, lang, deps) : await openPorts(null, deps.defaultAppPort, lang, deps);",
+      "killedBy": "GET looks at the ports of the open app port, also of port 1, and at those a choice would open while it is off: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "src/cli/access.ts#logical-flip#0#if (saved !== null && saved !== \"invalid\") return await applyAccess(saved, lang, deps, platform);",
+      "file": "src/cli/access.ts",
+      "line": 276,
+      "operator": "logical-flip",
+      "before": "\tif (saved !== null && saved !== \"invalid\") return await applyAccess(saved, lang, deps, platform);",
+      "after": "\tif (saved !== null || saved !== \"invalid\") return await applyAccess(saved, lang, deps, platform);",
+      "killedBy": "with the app port off a choice writes the app port into config.env, saves the address on that port, answers 202 and restarts once: wanted is not an Object. (evaluating '\"url\" in wanted')",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/cli/access.ts#number-shift#1#return Number.isInteger(app) && app >= 1 && app <= 65535 ? app : DEFAULT_PORTS.app;",
+      "file": "src/cli/access.ts",
+      "line": 127,
+      "operator": "number-shift",
+      "before": "\treturn Number.isInteger(app) && app >= 1 && app <= 65535 ? app : DEFAULT_PORTS.app;",
+      "after": "\treturn Number.isInteger(app) && app >= 1 && app <= 65536 ? app : DEFAULT_PORTS.app;",
+      "killedBy": "the app port to turn on is the configured one when it is a port, else the install default: 65536",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#if (error !== null) deps.err(`${error}\\n`);",
+      "file": "src/cli/launchd.ts",
+      "line": 769,
+      "operator": "equality-flip",
+      "before": "\t\tif (error !== null) deps.err(`${error}\\n`);",
+      "after": "\t\tif (error === null) deps.err(`${error}\\n`);",
+      "killedBy": "Windows: the-restarter-restarts-the-gateway-alone-with-the-settings-read-again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 130
+    },
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#return error === null ? 0 : 1;",
+      "file": "src/cli/launchd.ts",
+      "line": 770,
+      "operator": "statement-deletion",
+      "before": "\t\treturn error === null ? 0 : 1;",
+      "after": "",
+      "killedBy": "Windows: the-restarter-restarts-the-gateway-alone-with-the-settings-read-again: reached:readAgent",
+      "verdict": "killed",
+      "ms": 131
+    },
+    {
+      "id": "src/cli/access.ts#relational-flip#0#const opened = deps.appPort > 0 ? await openPorts(saved, deps.appPort, lang, deps) : await openPorts(null, deps.defaultAppPort, lang, deps);",
+      "file": "src/cli/access.ts",
+      "line": 269,
+      "operator": "relational-flip",
+      "before": "\t\tconst opened = deps.appPort > 0 ? await openPorts(saved, deps.appPort, lang, deps) : await openPorts(null, deps.defaultAppPort, lang, deps);",
+      "after": "\t\tconst opened = deps.appPort >= 0 ? await openPorts(saved, deps.appPort, lang, deps) : await openPorts(null, deps.defaultAppPort, lang, deps);",
+      "killedBy": "GET looks at the ports of the open app port, also of port 1, and at those a choice would open while it is off: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 100
+    },
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#if (name === \"updater\" && pid !== null) return message(resolveLanguage(ctx.paths.home, ctx.env, deps.readText), \"updaterRunning\", { pid });",
+      "file": "src/cli/launchd.ts",
+      "line": 666,
+      "operator": "statement-deletion",
+      "before": "\tif (name === \"updater\" && pid !== null) return message(resolveLanguage(ctx.paths.home, ctx.env, deps.readText), \"updaterRunning\", { pid });",
+      "after": "",
+      "killedBy": "an update helper that still has a process is not booted out by a new one: undefined == true",
+      "verdict": "killed",
+      "ms": 111
+    }
+  ],
+  "survivors": []
+}

@@ -49,7 +49,7 @@ class GatewayUnreachableScreenTest {
         val path = chain.request().url.encodedPath
         val (code, body) = when {
             path == "/api/device/status" && chain.request().url.host == "office.example" ->
-                200 to """{"state":"pending","code":"654321"}"""
+                200 to """{"state":"pending"}"""
             path == "/api/device/status" -> 200 to """{"state":"approved"}"""
             path == "/ws" -> handshakes.get() to "fixture"
             else -> 404 to ""
@@ -132,7 +132,7 @@ class GatewayUnreachableScreenTest {
 
         rule.onNodeWithTag("status-gateway-${alternate.gatewayId}").performClick()
 
-        rule.onNodeWithText("654321").assertIsDisplayed()
+        rule.onNodeWithTag("scan").assertIsDisplayed()
         rule.onNodeWithTag("gateway-unreachable-retry").assertDoesNotExist()
     }
 }

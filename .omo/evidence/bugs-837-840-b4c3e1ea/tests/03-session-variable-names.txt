@@ -1,0 +1,73 @@
+Names only, never values. Session: the shell of this work's agent. 'before' = a child of a test on base 2cf61d5c9, 'after' = with this change (measured with one probe test each, bun test without --clean-env).
+
+group | name | before | after
+zigmini | ZGW_GIT_GUARD_BASE_COUNT | reached | no
+zigmini | ZGW_GIT_GUARD_MEMORY_ROOT | reached | no
+zigmini | ZGW_GIT_GUARD_PACKAGE | reached | no
+zigmini | ZGW_GIT_GUARD_PORT | reached | no
+zigmini | ZGW_GIT_GUARD_STATE | reached | no
+zigmini | ZGW_HEAVY_SLOTS_DIR | reached | no
+engine | OMO_AGENT_TOOLKIT_SDK_ROOT | reached | no
+engine | OMO_BIN | reached | no
+engine | OMO_CODING_AGENT_DIR | reached | no
+engine | OMO_DAG_SDK_ROOT | reached | no
+engine | OMO_GOOGLE_PER_USER_QUOTA_USER_AGENT | reached | no
+engine | OMO_NATIVE | reached | no
+engine | OMO_REINSTALL_COMMAND | reached | no
+engine | OMO_SDK_ROOT | reached | no
+engine | PI_CODING_AGENT | reached | no
+engine | PI_GOAL_STORE_FILE | reached | no
+engine | PI_MODEL | reached | no
+engine | PI_PROMPT_CACHE_SAFE_WAIT_SECONDS | reached | no
+engine | PI_PROVIDER | reached | no
+engine | PI_REASONING_LEVEL | reached | no
+engine | PI_SESSION_CWD | reached | no
+engine | PI_SESSION_FILE | reached | no
+engine | PI_SESSION_ID | reached | no
+engine | SENPI_BIN | reached | no
+engine | SENPI_CODING_AGENT_DIR | reached | no
+engine | SENPI_KILL_GUARD_AGENT_PID | reached | no
+engine | SENPI_KILL_GUARD_BASH_ENV | reached | no
+engine | SENPI_KILL_GUARD_EXEC | reached | no
+engine | SENPI_KILL_GUARD_EXEC_ENTRY | reached | no
+engine | SENPI_KILL_GUARD_PROTECTED | reached | no
+engine | SENPI_KILL_GUARD_USER_BASH_ENV | reached | no
+engine | SENPI_KILL_GUARD_USER_PROMPT_COMMAND | reached | no
+engine | SENPI_RPC_CLIENT_CAPABILITIES | reached | no
+engine | SENPI_RPC_HOST_DAEMON_DIR | reached | no
+engine | SENPI_RPC_HOST_GENERATION | reached | no
+engine | SENPI_RPC_HOST_INSTANCE_ID | reached | no
+engine | SENPI_RPC_ORIGIN_HOST_INSTANCE | reached | no
+engine | SENPI_RPC_SESSION_IDLE_EVICTION_MS | reached | no
+engine | SENPI_RUNTIME | reached | no
+engine | SENPI_TOOL_RESULT_HANDLER_TIMEOUT_MS | reached | no
+git | GIT_CONFIG_COUNT | reached | no
+git | GIT_CONFIG_KEY_0 | reached | no
+git | GIT_CONFIG_VALUE_0 | reached | no
+git | GIT_EDITOR | reached | no
+git | GIT_PAGER | reached | no
+git | GIT_TERMINAL_PROMPT | reached | no
+launchd | (none in this session) | - | -
+other | AI_AGENT | reached | no
+other | BASH_ENV | reached | no
+other | CLAUDE_AGENT_SDK_VERSION | reached | no
+other | COLORTERM | reached | no
+other | GH_PAGER | reached | no
+other | HOME | reached | reached
+other | LOGNAME | reached | reached
+other | NODE_COMPILE_CACHE | reached | set by the test preload itself
+other | NO_COLOR | reached | no
+other | NoDefaultCurrentDirectoryInExePath | reached | no
+other | PAGER | reached | no
+other | PATH | reached | reached
+other | PROMPT_COMMAND | reached | no
+other | PWD | reached | no
+other | PYTHONPYCACHEPREFIX | reached | no
+other | SHELL | reached | reached
+other | SHLVL | reached | no
+other | TERM | reached | no
+other | TMPDIR | reached | reached
+other | USER | reached | reached
+other | _ | reached | no
+
+All names a test child has after the change: HOME LANG LOGNAME NODE_COMPILE_CACHE PATH SHELL TMPDIR USER ZGW_PORT ZGW_TAILSCALE_ROOT ZGW_TEST_COMPILE_CACHE ZGW_TRASH_BIN

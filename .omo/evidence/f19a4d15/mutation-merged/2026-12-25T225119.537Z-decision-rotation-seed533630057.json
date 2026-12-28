@@ -1,0 +1,187 @@
+{
+  "target": "bug 739 cards of main after a session replacement",
+  "seed": 533630057,
+  "count": 16,
+  "candidates": 31,
+  "excluded": {},
+  "ms": 9258,
+  "results": [
+    {
+      "id": "src/decisions.ts#logical-flip#0#if (context === null && decision.status === \"needs_review\" && decision.reason === \"owner_unknown\" &&",
+      "file": "src/decisions.ts",
+      "line": 862,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (context === null && decision.status === \"needs_review\" && decision.reason === \"owner_unknown\" &&",
+      "after": "\t\t\t\tif (context === null || decision.status === \"needs_review\" && decision.reason === \"owner_unknown\" &&",
+      "killedBy": "main's required question takes its answer in the new session after a replacement: age: turn_running",
+      "verdict": "killed",
+      "ms": 188
+    },
+    {
+      "id": "src/store.ts#logical-flip#1#return decision.workId === null && !decision.permission && (!gitGuardCard(decision) || heldGuard(decision) !== null) &&",
+      "file": "src/store.ts",
+      "line": 516,
+      "operator": "logical-flip",
+      "before": "\treturn decision.workId === null && !decision.permission && (!gitGuardCard(decision) || heldGuard(decision) !== null) &&",
+      "after": "\treturn decision.workId === null && !decision.permission || (!gitGuardCard(decision) || heldGuard(decision) !== null) &&",
+      "killedBy": "a permission card held as owner_unknown stays as it is: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 366
+    },
+    {
+      "id": "src/store.ts#equality-flip#1#(decision.bindingState === \"expired\" || decision.bindingState === \"closed\");",
+      "file": "src/store.ts",
+      "line": 517,
+      "operator": "equality-flip",
+      "before": "\t\t(decision.bindingState === \"expired\" || decision.bindingState === \"closed\");",
+      "after": "\t\t(decision.bindingState === \"expired\" || decision.bindingState !== \"closed\");",
+      "killedBy": "main's required question takes its answer in the new session after a replacement: size: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 164
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#return decision.workId === null && !decision.permission && (!gitGuardCard(decision) || heldGuard(decision) !== null) &&",
+      "file": "src/store.ts",
+      "line": 516,
+      "operator": "logical-flip",
+      "before": "\treturn decision.workId === null && !decision.permission && (!gitGuardCard(decision) || heldGuard(decision) !== null) &&",
+      "after": "\treturn decision.workId === null || !decision.permission && (!gitGuardCard(decision) || heldGuard(decision) !== null) &&",
+      "killedBy": "a permission card of the replaced session takes no answer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 334
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#2#if (context === null && decision.status === \"needs_review\" && decision.reason === \"owner_unknown\" &&",
+      "file": "src/decisions.ts",
+      "line": 862,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (context === null && decision.status === \"needs_review\" && decision.reason === \"owner_unknown\" &&",
+      "after": "\t\t\t\tif (context === null && decision.status === \"needs_review\" && decision.reason === \"owner_unknown\" ||",
+      "killedBy": "a timed out question held as owner_unknown takes its answer again and stays expired: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 322
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#(decision.bindingState === \"expired\" || decision.bindingState === \"closed\");",
+      "file": "src/store.ts",
+      "line": 517,
+      "operator": "logical-flip",
+      "before": "\t\t(decision.bindingState === \"expired\" || decision.bindingState === \"closed\");",
+      "after": "\t\t(decision.bindingState === \"expired\" && decision.bindingState === \"closed\");",
+      "killedBy": "main's required question takes its answer in the new session after a replacement: size: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 162
+    },
+    {
+      "id": "src/store.ts#negation-removal#1#if (!decision.sourceSessionPath || (decision.sourceSessionPath !== current && !releasedMainCard(decision))) return \"owner_unknown\";",
+      "file": "src/store.ts",
+      "line": 5117,
+      "operator": "negation-removal",
+      "before": "\t\tif (!decision.sourceSessionPath || (decision.sourceSessionPath !== current && !releasedMainCard(decision))) return \"owner_unknown\";",
+      "after": "\t\tif (!decision.sourceSessionPath || (decision.sourceSessionPath !== current && releasedMainCard(decision))) return \"owner_unknown\";",
+      "killedBy": "main's required question takes its answer in the new session after a replacement: size: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 165
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#2#if (context === null && decision.status === \"needs_review\" && decision.reason === \"owner_unknown\" &&",
+      "file": "src/decisions.ts",
+      "line": 862,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (context === null && decision.status === \"needs_review\" && decision.reason === \"owner_unknown\" &&",
+      "after": "\t\t\t\tif (context === null && decision.status === \"needs_review\" && decision.reason !== \"owner_unknown\" &&",
+      "killedBy": "a question an earlier version held as owner_unknown takes its answer again, in the inbox only: no matching prompt",
+      "verdict": "killed",
+      "ms": 2356
+    },
+    {
+      "id": "src/decisions.ts#literal-swap#0#decision.submissionId === null && decision.bindingState === \"closed\" && releasedMainCard(decision)) {",
+      "file": "src/decisions.ts",
+      "line": 863,
+      "operator": "literal-swap",
+      "before": "\t\t\t\t\tdecision.submissionId === null && decision.bindingState === \"closed\" && releasedMainCard(decision)) {",
+      "after": "\t\t\t\t\tdecision.submissionId === null && decision.bindingState === \"pending\" && releasedMainCard(decision)) {",
+      "killedBy": "a question an earlier version held as owner_unknown takes its answer again, in the inbox only: no matching prompt",
+      "verdict": "killed",
+      "ms": 2358
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#1#if (context === null && decision.status === \"needs_review\" && decision.reason === \"owner_unknown\" &&",
+      "file": "src/decisions.ts",
+      "line": 862,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (context === null && decision.status === \"needs_review\" && decision.reason === \"owner_unknown\" &&",
+      "after": "\t\t\t\tif (context === null && decision.status === \"needs_review\" || decision.reason === \"owner_unknown\" &&",
+      "killedBy": "a timed out question held as owner_unknown takes its answer again and stays expired: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 326
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#1#decision.submissionId === null && decision.bindingState === \"closed\" && releasedMainCard(decision)) {",
+      "file": "src/decisions.ts",
+      "line": 863,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tdecision.submissionId === null && decision.bindingState === \"closed\" && releasedMainCard(decision)) {",
+      "after": "\t\t\t\t\tdecision.submissionId === null && decision.bindingState === \"closed\" || releasedMainCard(decision)) {",
+      "killedBy": "a timed out question held as owner_unknown takes its answer again and stays expired: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 324
+    },
+    {
+      "id": "src/store.ts#negation-removal#0#return decision.workId === null && !decision.permission && (!gitGuardCard(decision) || heldGuard(decision) !== null) &&",
+      "file": "src/store.ts",
+      "line": 516,
+      "operator": "negation-removal",
+      "before": "\treturn decision.workId === null && !decision.permission && (!gitGuardCard(decision) || heldGuard(decision) !== null) &&",
+      "after": "\treturn decision.workId === null && decision.permission && (!gitGuardCard(decision) || heldGuard(decision) !== null) &&",
+      "killedBy": "main's required question takes its answer in the new session after a replacement: size: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 164
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#if (!decision.sourceSessionPath || (decision.sourceSessionPath !== current && !releasedMainCard(decision))) return \"owner_unknown\";",
+      "file": "src/store.ts",
+      "line": 5117,
+      "operator": "logical-flip",
+      "before": "\t\tif (!decision.sourceSessionPath || (decision.sourceSessionPath !== current && !releasedMainCard(decision))) return \"owner_unknown\";",
+      "after": "\t\tif (!decision.sourceSessionPath && (decision.sourceSessionPath !== current && !releasedMainCard(decision))) return \"owner_unknown\";",
+      "killedBy": "a permission card of the replaced session takes no answer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 345
+    },
+    {
+      "id": "src/store.ts#negation-removal#1#return decision.workId === null && !decision.permission && (!gitGuardCard(decision) || heldGuard(decision) !== null) &&",
+      "file": "src/store.ts",
+      "line": 516,
+      "operator": "negation-removal",
+      "before": "\treturn decision.workId === null && !decision.permission && (!gitGuardCard(decision) || heldGuard(decision) !== null) &&",
+      "after": "\treturn decision.workId === null && !decision.permission && (gitGuardCard(decision) || heldGuard(decision) !== null) &&",
+      "killedBy": "main's required question takes its answer in the new session after a replacement: size: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 164
+    },
+    {
+      "id": "src/store.ts#literal-swap#0#(decision.bindingState === \"expired\" || decision.bindingState === \"closed\");",
+      "file": "src/store.ts",
+      "line": 517,
+      "operator": "literal-swap",
+      "before": "\t\t(decision.bindingState === \"expired\" || decision.bindingState === \"closed\");",
+      "after": "\t\t(decision.bindingState === \"expired\" || decision.bindingState === \"pending\");",
+      "killedBy": "main's required question takes its answer in the new session after a replacement: size: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 165
+    },
+    {
+      "id": "src/store.ts#negation-removal#0#if (!decision.sourceSessionPath || (decision.sourceSessionPath !== current && !releasedMainCard(decision))) return \"owner_unknown\";",
+      "file": "src/store.ts",
+      "line": 5117,
+      "operator": "negation-removal",
+      "before": "\t\tif (!decision.sourceSessionPath || (decision.sourceSessionPath !== current && !releasedMainCard(decision))) return \"owner_unknown\";",
+      "after": "\t\tif (decision.sourceSessionPath || (decision.sourceSessionPath !== current && !releasedMainCard(decision))) return \"owner_unknown\";",
+      "killedBy": "main's required question takes its answer in the new session after a replacement: size: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 161
+    }
+  ],
+  "survivors": []
+}

@@ -1,7 +1,10 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import type { InstallKind } from "../runtime/install-kind.ts";
+import { isWindows } from "../runtime/platform.ts";
+import { message } from "../cli/messages.ts";
+import { replaceFile } from "../runtime/replace-file.ts";
 
 /**
  * The full-access permission notice and the consent record (plan Todo 38). An npm install does nothing and starts
@@ -15,6 +18,8 @@ export const CONSENT_FILE = "consent.json";
 export const PENDING_FILE = "consent.pending.json";
 export const PREV_FILE = "consent.prev.json";
 export const NOTICE_FILE = join(import.meta.dir, "../../assets/permission-notice.json");
+/** Improvement 700: Windows has its own notice, so the Mac notice (and every Mac consent record) never changes for it. */
+export const WINDOWS_NOTICE_FILE = join(import.meta.dir, "../../assets/permission-notice.windows.json");
 export const CONSENT_QUESTION = "동의하려면 '동의'를 입력하세요. 다른 입력이나 Enter는 동의 안 함입니다: ";
 export const DECLINED_MESSAGE = "동의하지 않아 아무것도 설치하지 않았습니다. 게이트웨이를 쓸 수 없습니다.";
 
@@ -46,8 +51,8 @@ export function parseNotice(value: unknown): PermissionNotice {
 	return { version, text };
 }
 
-export function loadNotice(file: string = NOTICE_FILE): PermissionNotice {
-	return parseNotice(JSON.parse(readFileSync(file, "utf8")));
+export function loadNotice(file?: string, platform: string = process.platform): PermissionNotice {
+	return parseNotice(JSON.parse(readFileSync(file ?? (isWindows(platform) ? WINDOWS_NOTICE_FILE : NOTICE_FILE), "utf8")));
 }
 
 export function noticeSha256(text: string): string {
@@ -84,7 +89,7 @@ function writeRecord(path: string, text: string): void {
 	const tmp = `${path}.tmp`;
 	writeFileSync(tmp, text, { mode: 0o600 });
 	chmodSync(tmp, 0o600);
-	renameSync(tmp, path);
+	replaceFile(tmp, path);
 }
 
 function recordText(record: ConsentRecord): string {
@@ -127,7 +132,7 @@ export function promotePending(home: string): boolean {
 	const current = join(home, CONSENT_FILE);
 	const before = readRecord(current);
 	writeRecord(join(home, PREV_FILE), before === null ? "null\n" : recordText(before));
-	renameSync(pending, current);
+	replaceFile(pending, current);
 	return true;
 }
 
@@ -149,7 +154,8 @@ export function consentState(record: ConsentRecord | null, notice: PermissionNot
 }
 
 /** Web onboarding todo 6: `zigmini setup` now opens the setup page in the Mac's browser; `zigmini consent` stays the terminal way. */
-export function gateMessage(version: number): string {
+export function gateMessage(version: number, platform: string = process.platform): string {
+	if (isWindows(platform)) return message("ko", "consentGateWindows", { version });
 	return `권한 동의가 없습니다(안내문 버전 ${version}). 맥 터미널에서 \`zigmini setup\`(브라우저 설치 화면이 열립니다) 또는 \`zigmini consent\`를 실행하세요`;
 }
 

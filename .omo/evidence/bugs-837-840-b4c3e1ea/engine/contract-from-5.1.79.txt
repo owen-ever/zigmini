@@ -1,0 +1,16 @@
+Old engine: 5.1.79-zgw.24. New engine: file e3ee04b5 as 0.0.2-beta.
+
+free KiB 142432292, fseventsd KiB 13472
+$ bun host/heavy-slot.ts run omo-check --clean-env -- env "ZGW_STORE_OLD_ENGINE=<user cache>/zgw-contract-engine/5.1.79-8344ce97d17b2dd6/omo/5.1.79-zgw.24" "ZGW_STORE_NEW_ENGINE=<temp>/home/.zigmini/omo/0.0.2-beta" "ZGW_OMO_BIN=<temp>/home/.zigmini/omo/0.0.2-beta/node_modules/.bin/omo" bun test ./test/contract/engine-handoff-chain.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/engine-handoff-chain.contract.test.ts:
+(pass) two updates in a row: each old engine hands its sessions over and exits [12038.74ms]
+(pass) an update that leaves the engine of ZGW_STORE_OLD_ENGINE, and the next one [17109.77ms]
+
+ 2 pass
+ 0 fail
+ 32 expect() calls
+Ran 2 tests across 1 file. [29.17s]
+EXIT 0
+free KiB 142362708, fseventsd KiB 10080

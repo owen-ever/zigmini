@@ -37,7 +37,8 @@ export const MUTATION_REGIONS: Readonly<Record<string, readonly MutationRegion[]
 	handoff: [region("private handOff("), region("private async completeLogin("), region("private async giveModels("), region("private async enginePick("),
 		region("private loginHoldsSession("), region("private runDeferredPick("), region("private async release(")],
 	pick: [region("private async offers("), region("function modelOf("), region("function parseModel(")],
-	resume: [region("resume(): void {")],
+	resume: [region("async resume(")],
+	holds: [region("export async function accountsBusy("), region("private async refuseBusy(")],
 };
 
 const DIR = join(tmpdir(), "zgw-accounts-guards", "run", "accounts");
@@ -63,6 +64,10 @@ interface Rig {
 	/** Every status the service read, as its onStatus listener got it (follow-up 20). */
 	readonly statuses: unknown[];
 	busy: string | null;
+	/** Stands in for `busy` when a guard needs the gateway's own rule (accountsBusy). */
+	hold?: () => Promise<string | null>;
+	/** How often the service asked for the busy reason. */
+	asked: number;
 	saved: string | null;
 	types(): string[];
 	emit(type: string, fields?: Record<string, unknown>): boolean;
@@ -87,7 +92,7 @@ function rig(m: Modules, options: { settings?: Map<string, string> } = {}): Rig 
 	replies.set("verify_api_key", () => ({ ok: true }));
 	replies.set("list_sessions", () => ({ sessions: [] }));
 	const r: Rig = {
-		calls, replies, logs: [], settings: options.settings ?? new Map(), timers: [], changes: 0, accountsChanged: 0, statuses: [], busy: null, saved: null,
+		calls, replies, logs: [], settings: options.settings ?? new Map(), timers: [], changes: 0, accountsChanged: 0, statuses: [], busy: null, asked: 0, saved: null,
 		svc: undefined as never,
 		types: () => calls.map((call) => call.type),
 		emit: (type, fields = {}) => r.svc.onEvent({ type, sessionId: current, ...fields }),
@@ -103,7 +108,7 @@ function rig(m: Modules, options: { settings?: Map<string, string> } = {}): Rig 
 	(r as { svc: Rig["svc"] }).svc = new m.service.AccountsService({
 		rpc, dir: DIR,
 		settings: { get: (key) => r.settings.get(key) ?? null, set: (key, value) => { r.settings.set(key, value); }, delete: (key) => { r.settings.delete(key); } },
-		busy: () => r.busy,
+		busy: async () => { r.asked += 1; return r.hold === undefined ? r.busy : r.hold(); },
 		log: (line) => { r.logs.push(line); },
 		sanitize: (text) => text.replaceAll(SECRET_KEY, "[redacted]"),
 		schedule: (ms, run) => {
@@ -1206,7 +1211,52 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const idle = deferredRig(m);
 			idle.svc.resume();
 			for (let i = 0; i < 4; i++) await settle();
-			deepStrictEqual(idle.calls, []);
+			deepStrictEqual([idle.calls, idle.asked], [[], 0]);
+		},
+	},
+	{
+		name: "resume: the pick deferred under the helper of an update runs at the first minute tick after that helper ended, and a tick with nothing deferred asks nobody",
+		async run(m) {
+			const r = deferredRig(m);
+			r.replies.set("open_session", () => ({ sessionId: "acc-1", state: { model: { provider: "zgw-fake-oauth", id: "fake-auth-1" } } }));
+			let questions = 0, job: "running" | "stopped" = "running";
+			r.hold = () => m.service.accountsBusy({ maintenance: () => false, updating: () => false, draining: () => false, helper: async () => { questions += 1; return job; } });
+			const minuteTick = async () => {
+				void r.svc.resume();
+				for (let i = 0; i < 6; i++) await settle();
+			};
+			await minuteTick();
+			strictEqual(questions, 0);
+			r.svc.onEvent({ type: "auth_accounts_changed", provider: "zgw-fake-key" });
+			for (let i = 0; i < 4; i++) await settle();
+			await minuteTick();
+			deepStrictEqual([r.calls, questions], [[], 2]);
+			job = "stopped";
+			await minuteTick();
+			deepStrictEqual(params(r, "extension_request").map((p) => [p.sessionId, p.data]), [["m1", { provider: "zgw-fake-oauth", modelId: "fake-auth-1" }]]);
+			const asked = questions;
+			for (let minute = 0; minute < 3; minute++) await minuteTick();
+			deepStrictEqual([questions, params(r, "extension_request").length], [asked, 1]);
+		},
+	},
+	{
+		name: "holds: maintenance, an update without a result, a draining engine and a helper that is not known to have ended hold the accounts",
+		async run(m) {
+			const no = () => false, yes = () => true;
+			const free = { maintenance: no, updating: no, draining: no, helper: async () => "stopped" as const };
+			const busy = m.service.accountsBusy;
+			strictEqual(await busy(free), null);
+			const unasked = { ...free, helper: async () => { throw new Error("asked for nothing"); } };
+			deepStrictEqual([await busy({ ...unasked, maintenance: yes, updating: yes, draining: yes }), await busy({ ...unasked, updating: yes, draining: yes }), await busy({ ...unasked, draining: yes })],
+				["maintenance", "update", "handoff"]);
+			deepStrictEqual([await busy({ ...free, helper: async () => "running" }), await busy({ ...free, helper: async () => "unknown" })], ["handoff", "handoff"]);
+			// An update is accepted while the helper of the last one is asked.
+			let accepted = false;
+			strictEqual(await busy({ ...free, updating: () => accepted, helper: async () => { accepted = true; return "stopped"; } }), "update");
+			const r = rig(m);
+			r.busy = "handoff";
+			await r.svc.pin(MAC, "zgw-fake-key", "default").then(() => ok(false, "pinned during a handoff"), (error: { detail?: string }) => strictEqual(error.detail, "handoff"));
+			deepStrictEqual([r.calls, r.logs], [[], []]);
 		},
 	},
 	{

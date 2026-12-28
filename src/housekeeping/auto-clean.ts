@@ -1,5 +1,6 @@
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import { replaceFile } from "../runtime/replace-file.ts";
 import { DAY_MS } from "./collectors/shared.ts";
 import type { CleanResult } from "./engine.ts";
 
@@ -80,7 +81,7 @@ export function writeAutoClean(file: string, setting: AutoCleanSetting): void {
 	mkdirSync(dirname(file), { recursive: true });
 	const tmp = `${file}.tmp`;
 	writeFileSync(tmp, `${JSON.stringify(setting, null, 2)}\n`, { mode: 0o600 });
-	renameSync(tmp, file);
+	replaceFile(tmp, file);
 }
 
 export function nextRunAt(setting: AutoCleanSetting): number | null {
@@ -132,8 +133,8 @@ export interface AutoCleanDeps {
 	/** `<data>/auto-clean.json` (runtimePaths().autoCleanFile). */
 	readonly file: string;
 	readonly now: () => number;
-	/** True while an update helper works (src/update/state.ts updateRunning). */
-	readonly updateRunning: () => boolean;
+	/** True until the update helper has ended (src/update/state.ts updateUnfinished). */
+	readonly updateRunning: () => Promise<boolean>;
 	/** The engine clean of AUTO_CLEAN_COLLECTOR only, actor "auto". */
 	readonly clean: () => Promise<CleanResult>;
 	readonly log: (line: string) => void;
@@ -146,6 +147,20 @@ export interface AutoClean {
 
 export function createAutoClean(deps: AutoCleanDeps): AutoClean {
 	let running = false;
+	const run = async (now: number): Promise<AutoCleanTick> => {
+		try {
+			const result = await deps.clean();
+			deps.log(`auto-clean: ${result.cleaned.length} cleaned, ${result.failed.length} failed, ${result.kept.length} kept`);
+			return "ran";
+		} catch (error) {
+			deps.log(`auto-clean failed: ${error instanceof Error ? error.message : String(error)}`);
+			return "failed";
+		} finally {
+			// Saved whatever the run did, so a failing run waits a period instead of repeating at every check. The file is
+			// read again because the operator may have changed the setting while the run went on.
+			writeAutoClean(deps.file, { ...readAutoClean(deps.file), lastRunAt: new Date(now).toISOString() });
+		}
+	};
 	const bad = (error: AutoCleanError) => Response.json({ error, min: AUTO_CLEAN_MIN_DAYS, max: AUTO_CLEAN_MAX_DAYS }, { status: 400 });
 	return {
 		async tick() {
@@ -154,19 +169,10 @@ export function createAutoClean(deps: AutoCleanDeps): AutoClean {
 			if (next === null) return "off";
 			const now = deps.now();
 			if (now < next) return "not_due";
-			if (deps.updateRunning()) return "update_running";
 			running = true;
 			try {
-				const result = await deps.clean();
-				deps.log(`auto-clean: ${result.cleaned.length} cleaned, ${result.failed.length} failed, ${result.kept.length} kept`);
-				return "ran";
-			} catch (error) {
-				deps.log(`auto-clean failed: ${error instanceof Error ? error.message : String(error)}`);
-				return "failed";
+				return await deps.updateRunning() ? "update_running" : await run(now);
 			} finally {
-				// Saved whatever the run did, so a failing run waits a period instead of repeating at every check. The file is
-				// read again because the operator may have changed the setting while the run went on.
-				writeAutoClean(deps.file, { ...readAutoClean(deps.file), lastRunAt: new Date(now).toISOString() });
 				running = false;
 			}
 		},

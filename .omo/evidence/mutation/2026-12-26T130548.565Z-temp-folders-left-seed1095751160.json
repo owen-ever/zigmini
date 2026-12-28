@@ -1,0 +1,112 @@
+{
+  "target": "bug 537 load() of three engine guards files",
+  "seed": 1095751160,
+  "count": 16,
+  "candidates": 9,
+  "results": [
+    {
+      "id": "test/unit/engine-image-replay.guards.ts#removal-deletion#0#rmSync(dir, { recursive: true, force: true });",
+      "file": "test/unit/engine-image-replay.guards.ts",
+      "line": 74,
+      "operator": "removal-deletion",
+      "before": "\t\trmSync(dir, { recursive: true, force: true });",
+      "after": "\t\t",
+      "killedBy": "engine-image-replay: a load leaves no temp folder: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "test/unit/engine-phantom-attach.guards.ts#removal-deletion#0#rmSync(dir, { recursive: true, force: true });",
+      "file": "test/unit/engine-phantom-attach.guards.ts",
+      "line": 89,
+      "operator": "removal-deletion",
+      "before": "\t\trmSync(dir, { recursive: true, force: true });",
+      "after": "\t\t",
+      "killedBy": "engine-phantom-attach: a load leaves no temp folder: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "test/unit/engine-question-capability.guards.ts#removal-deletion#0#rmSync(dir, { recursive: true, force: true });",
+      "file": "test/unit/engine-question-capability.guards.ts",
+      "line": 112,
+      "operator": "removal-deletion",
+      "before": "\t\trmSync(dir, { recursive: true, force: true });",
+      "after": "\t\t",
+      "killedBy": "engine-question-capability: a load leaves no temp folder: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "test/unit/engine-image-replay.guards.ts#boolean-flip#0#rmSync(dir, { recursive: true, force: true });",
+      "file": "test/unit/engine-image-replay.guards.ts",
+      "line": 74,
+      "operator": "boolean-flip",
+      "before": "\t\trmSync(dir, { recursive: true, force: true });",
+      "after": "\t\trmSync(dir, { recursive: false, force: true });",
+      "killedBy": "engine-image-replay: a load leaves no temp folder: Path is a directory: rm returned EISDIR (is a directory) /tmp/zgw-mutant-run-U7Gevv/zgw-loader-left-AivNQN/zgw-image-replay-F2TM5K",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "test/unit/engine-phantom-attach.guards.ts#boolean-flip#1#rmSync(dir, { recursive: true, force: true });",
+      "file": "test/unit/engine-phantom-attach.guards.ts",
+      "line": 89,
+      "operator": "boolean-flip",
+      "before": "\t\trmSync(dir, { recursive: true, force: true });",
+      "after": "\t\trmSync(dir, { recursive: true, force: false });",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 61
+    },
+    {
+      "id": "test/unit/engine-question-capability.guards.ts#boolean-flip#1#rmSync(dir, { recursive: true, force: true });",
+      "file": "test/unit/engine-question-capability.guards.ts",
+      "line": 112,
+      "operator": "boolean-flip",
+      "before": "\t\trmSync(dir, { recursive: true, force: true });",
+      "after": "\t\trmSync(dir, { recursive: true, force: false });",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 59
+    },
+    {
+      "id": "test/unit/engine-phantom-attach.guards.ts#boolean-flip#0#rmSync(dir, { recursive: true, force: true });",
+      "file": "test/unit/engine-phantom-attach.guards.ts",
+      "line": 89,
+      "operator": "boolean-flip",
+      "before": "\t\trmSync(dir, { recursive: true, force: true });",
+      "after": "\t\trmSync(dir, { recursive: false, force: true });",
+      "killedBy": "engine-phantom-attach: a load leaves no temp folder: Path is a directory: rm returned EISDIR (is a directory) /tmp/zgw-mutant-run-U7Gevv/zgw-loader-left-m4Sb3H/zgw-phantom-attach-pZPvUu",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "test/unit/engine-image-replay.guards.ts#boolean-flip#1#rmSync(dir, { recursive: true, force: true });",
+      "file": "test/unit/engine-image-replay.guards.ts",
+      "line": 74,
+      "operator": "boolean-flip",
+      "before": "\t\trmSync(dir, { recursive: true, force: true });",
+      "after": "\t\trmSync(dir, { recursive: true, force: false });",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 65
+    },
+    {
+      "id": "test/unit/engine-question-capability.guards.ts#boolean-flip#0#rmSync(dir, { recursive: true, force: true });",
+      "file": "test/unit/engine-question-capability.guards.ts",
+      "line": 112,
+      "operator": "boolean-flip",
+      "before": "\t\trmSync(dir, { recursive: true, force: true });",
+      "after": "\t\trmSync(dir, { recursive: false, force: true });",
+      "killedBy": "engine-question-capability: a load leaves no temp folder: Path is a directory: rm returned EISDIR (is a directory) /tmp/zgw-mutant-run-U7Gevv/zgw-loader-left-lFj9u8/zgw-question-capability-JCZCKD",
+      "verdict": "killed",
+      "ms": 62
+    }
+  ],
+  "survivors": [
+    "test/unit/engine-phantom-attach.guards.ts#boolean-flip#1#rmSync(dir, { recursive: true, force: true });",
+    "test/unit/engine-question-capability.guards.ts#boolean-flip#1#rmSync(dir, { recursive: true, force: true });",
+    "test/unit/engine-image-replay.guards.ts#boolean-flip#1#rmSync(dir, { recursive: true, force: true });"
+  ]
+}

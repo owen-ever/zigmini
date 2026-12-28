@@ -1,0 +1,20 @@
+Bug 812 on the code of dev c3ef7cfdb with the real engine 0.0.1-beta (sha256 3f0c1b969bb9...), 2026-12-25 22:30 KST.
+The contract test waits until main's turn is over (activity idle) and then reads the card. First state: the card when it opened.
+Second state: the same card after the turn. The card's dialog ended with "The task finished."; the command line of the run:
+$ bun run heavy test --clean-env -- bun test ./test/contract/git-guard.contract.test.ts
+
+bun test v1.4.2 (744846f84)
+test/contract/git-guard.contract.test.ts:
+BUG812 [{"status":"pending","reason":null,"bindingState":"live","allowedActions":["answer"]},{"status":"needs_review","reason":"engine_wait_cancelled","bindingState":"unknown","allowedActions":["recheck"]}] [{"actionId":"conv:main::caf19153-900a-42b8-8c91-c21797654786","answer":{"kind":"cancel","reason":"The task finished."},"by":"cancelled"}]
+error: expect(received).toEqual(expected)
+  [
+-   "answer",
++   "recheck",
+  ]
+- Expected  - 1
++ Received  + 1
+(fail) real gateway: a main commit with a baseline value is refused with an inbox card; proceed passes once; a clean commit runs [6257.88ms]
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [6.29s]
+error: script "heavy" exited with code 1

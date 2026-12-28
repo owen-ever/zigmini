@@ -1,0 +1,538 @@
+$ bun host/heavy-slot.ts run test --clean-env -- env "TMPDIR=~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/.updater-837.9vAJ1f" "ZIGMINI_HOME=~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/.updater-837.9vAJ1f/isolated" "ZGW_HOME=~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/.updater-837.9vAJ1f/isolated" bun test ./test/unit/update-helper.test.ts ./test/unit/update-text.test.ts
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+bun test v1.4.2 (744846f84)
+
+test/unit/update-helper.test.ts:
+(pass) update-helper guard: precheck-passes-a-plain-update-and-reports-what-changed [0.54ms]
+(pass) update-helper guard: precheck-refuses-checkout-running-and-same-version-in-that-order [0.06ms]
+(pass) update-helper guard: a-busy-gateway-answers-409-unless-forced [0.04ms]
+(pass) update-helper guard: a-new-notice-needs-a-matching-pending-consent-and-the-app-is-sent-to-the-mac [0.07ms]
+(pass) update-helper guard: an-engine-change-that-raises-the-shared-schema-needs-confirmation [0.05ms]
+(pass) update-helper guard: a-store-newer-than-the-target-engine-is-refused-first-and-force-or-confirm-cannot-bypass-it [0.13ms]
+(pass) update-helper guard: a-forced-incompatible-request-answers-409-before-backup-request-file-or-helper [0.96ms]
+(pass) update-helper guard: an-installer-schema-refusal-is-an-untouched-rollback-without-stop-start-or-db-restore [6.24ms]
+(pass) update-helper guard: the-update-body-defaults-to-latest-and-rejects-wrong-types [0.04ms]
+(pass) update-helper guard: an-accepted-request-backs-up-writes-the-request-and-starts-the-helper [1.14ms]
+393 | 			deepStrictEqual(noBackup.launched, []);
+394 | 			strictEqual(existsSync(join(home, "update", "request.json")), false);
+395 | 			const gone = await m.request.requestUpdate({}, "web", apiDeps(m, home, { resolve: async () => { throw new m.target.TargetError("레지스트리 HTTP 500"); } }).deps);
+396 | 			deepStrictEqual(gone, { status: 502, body: { ok: false, code: "target_unavailable", message: "레지스트리 HTTP 500" } });
+397 | 			const broken = await m.request.requestUpdate({}, "web", apiDeps(m, home, { launch: async () => "launchctl 5" }).deps);
+398 | 			deepStrictEqual(broken, { status: 500, body: { ok: false, code: "helper_failed", message: "업데이트 도우미를 시작하지 못했습니다: launchctl 5" } });
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    body: {
+      code: 'helper_failed',
++     message: 'launchctl 5',
+-     message: '업데이트 도우미를 시작하지 못했습니다: launchctl 5',
+      ok: false
+    },
+    status: 500
+  }
+
+ generatedMessage: true,
+     actual: {
+  status: 500,
+  body: [Object ...],
+},
+   expected: {
+  status: 500,
+  body: [Object ...],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-helper.guards.ts:398:4
+      at inLanguage (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-text.guards.ts:32:9)
+(fail) update-helper guard: a-refused-request-and-a-failed-launch-leave-no-update [4.26ms]
+433 | 			const blocked = failure.endsWith(".json");
+434 | 			if (blocked) mkdirSync(join(dir, `${failure}.tmp`));
+435 | 			const answer = await m.request.requestUpdate({}, "web", deps);
+436 | 			strictEqual(answer.status, 500);
+437 | 			strictEqual(launched.length, blocked || failure === "snapshot" ? 0 : 1);
+438 | 			if (launched.length) deepStrictEqual(answer.body, { ok: false, code: "helper_failed", message: "업데이트 도우미를 시작하지 못했습니다: offline" });
+                              ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    code: 'helper_failed',
++   message: 'offline',
+-   message: '업데이트 도우미를 시작하지 못했습니다: offline',
+    ok: false
+  }
+
+ generatedMessage: true,
+     actual: {
+  ok: false,
+  code: "helper_failed",
+  message: "offline",
+},
+   expected: {
+  ok: false,
+  code: "helper_failed",
+  message: "업데이트 도우미를 시작하지 못했습니다: offline",
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-helper.guards.ts:438:25
+      at withHome (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-helper.guards.ts:231:9)
+      at inLanguage (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-text.guards.ts:32:9)
+(fail) update-helper guard: bug-837-restore-the-exact-records-after-launch [1.62ms]
+422 | 					writeFileSync(path, "partial");
+423 | 					if (failure === "snapshot") throw new Error("disk full");
+424 | 				},
+425 | 				launch: async () => {
+426 | 					launched.push(1);
+427 | 					if (failure === "throw") throw new Error("offline");
+                                              ^
+error: offline
+      at launch (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-helper.guards.ts:427:41)
+      at requestUpdate (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/src/update/request.ts:216:28)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-helper.guards.ts:435:35)
+      at async withHome (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-helper.guards.ts:231:9)
+      at async inLanguage (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-text.guards.ts:32:9)
+(fail) update-helper guard: bug-837-restore-the-exact-records-after-throw [1.32ms]
+436 | 			strictEqual(answer.status, 500);
+437 | 			strictEqual(launched.length, blocked || failure === "snapshot" ? 0 : 1);
+438 | 			if (launched.length) deepStrictEqual(answer.body, { ok: false, code: "helper_failed", message: "업데이트 도우미를 시작하지 못했습니다: offline" });
+439 | 			if (blocked) rmSync(join(dir, `${failure}.tmp`), { recursive: true });
+440 | 			deepStrictEqual(records(), before);
+441 | 			deepStrictEqual(readdirSync(deps.backups), ["preupdate-old.sqlite"]);
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'preupdate-2026-10-15T120000-000Z.sqlite',
+    'preupdate-old.sqlite'
+  ]
+
+ generatedMessage: true,
+     actual: [ "preupdate-2026-10-15T120000-000Z.sqlite", "preupdate-old.sqlite" ],
+   expected: [ "preupdate-old.sqlite" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-helper.guards.ts:441:4
+      at withHome (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-helper.guards.ts:231:9)
+      at inLanguage (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-text.guards.ts:32:9)
+(fail) update-helper guard: bug-837-restore-the-exact-records-after-snapshot [1.22ms]
+ 97 | 
+ 98 | /** Temp file + rename, so a reader never sees half a file. */
+ 99 | export function writeJson(path: string, value: unknown): void {
+100 | 	mkdirSync(join(path, ".."), { recursive: true });
+101 | 	const tmp = `${path}.tmp`;
+102 | 	writeFileSync(tmp, `${JSON.stringify(value, null, 2)}\n`, { mode: 0o600 });
+       ^
+EISDIR: illegal operation on a directory, open '~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/.updater-837.9vAJ1f/zgw-update-guard-EljvTf/update/request.json.tmp'
+    path: "~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/.updater-837.9vAJ1f/zgw-update-guard-EljvTf/update/request.json.tmp",
+ syscall: "open",
+   errno: -21,
+    code: "EISDIR"
+
+      at writeJson (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/src/update/state.ts:102:2)
+      at queueRequest (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/src/update/request.ts:252:2)
+      at async requestUpdate (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/src/update/request.ts:210:19)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-helper.guards.ts:435:35)
+      at async withHome (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-helper.guards.ts:231:9)
+      at async inLanguage (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-text.guards.ts:32:9)
+(fail) update-helper guard: bug-837-restore-the-exact-records-after-request.json [1.14ms]
+ 97 | 
+ 98 | /** Temp file + rename, so a reader never sees half a file. */
+ 99 | export function writeJson(path: string, value: unknown): void {
+100 | 	mkdirSync(join(path, ".."), { recursive: true });
+101 | 	const tmp = `${path}.tmp`;
+102 | 	writeFileSync(tmp, `${JSON.stringify(value, null, 2)}\n`, { mode: 0o600 });
+       ^
+EISDIR: illegal operation on a directory, open '~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/.updater-837.9vAJ1f/zgw-update-guard-I4dDWA/update/state.json.tmp'
+    path: "~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/.updater-837.9vAJ1f/zgw-update-guard-I4dDWA/update/state.json.tmp",
+ syscall: "open",
+   errno: -21,
+    code: "EISDIR"
+
+      at writeJson (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/src/update/state.ts:102:2)
+      at writeState (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/src/update/state.ts:123:2)
+      at queueRequest (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/src/update/request.ts:253:2)
+      at async requestUpdate (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/src/update/request.ts:210:19)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-helper.guards.ts:435:35)
+      at async withHome (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-helper.guards.ts:231:9)
+      at async inLanguage (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-text.guards.ts:32:9)
+(fail) update-helper guard: bug-837-restore-the-exact-records-after-state.json [1.25ms]
+433 | 			const blocked = failure.endsWith(".json");
+434 | 			if (blocked) mkdirSync(join(dir, `${failure}.tmp`));
+435 | 			const answer = await m.request.requestUpdate({}, "web", deps);
+436 | 			strictEqual(answer.status, 500);
+437 | 			strictEqual(launched.length, blocked || failure === "snapshot" ? 0 : 1);
+438 | 			if (launched.length) deepStrictEqual(answer.body, { ok: false, code: "helper_failed", message: "업데이트 도우미를 시작하지 못했습니다: offline" });
+                              ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    code: 'helper_failed',
++   message: 'offline',
+-   message: '업데이트 도우미를 시작하지 못했습니다: offline',
+    ok: false
+  }
+
+ generatedMessage: true,
+     actual: {
+  ok: false,
+  code: "helper_failed",
+  message: "offline",
+},
+   expected: {
+  ok: false,
+  code: "helper_failed",
+  message: "업데이트 도우미를 시작하지 못했습니다: offline",
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-helper.guards.ts:438:25
+      at withHome (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-helper.guards.ts:231:9)
+      at inLanguage (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-text.guards.ts:32:9)
+(fail) update-helper guard: bug-837-restore-the-exact-records-after-leftover [1.34ms]
+474 | 		await Promise.race([checking.promise, pending]);
+475 | 		const checkingAnswer = await ask();
+476 | 		stopped.resolve("stopped");
+477 | 		strictEqual((await pending).status, 500);
+478 | 		watcher.tick();
+479 | 		deepStrictEqual([visible, events], [null, ["update.result"]]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   {
++     at: '2026-10-15T12:00:00.000Z',
++     from: '1.0.0',
++     id: 'umv9hl6o0',
++     phase: 'queued',
++     result: null,
++     to: '1.0.1'
++   },
+-   null,
+    [
+      'update.result',
++     'update.progress',
++     'update.progress'
+    ]
+  ]
+
+ generatedMessage: true,
+     actual: [
+  [Object ...], [ "update.result", "update.progress", "update.progress" ]
+],
+   expected: [ null, [ "update.result" ] ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-helper.guards.ts:479:3
+      at withHome (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-helper.guards.ts:231:9)
+      at inLanguage (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-text.guards.ts:32:9)
+(fail) update-helper guard: bug-837-a-withdrawn-queue-is-never-announced-and-a-retry-is [2.07ms]
+499 | 				},
+500 | 			});
+501 | 			const answer = await m.request.requestUpdate({}, "web", deps);
+502 | 			const saved = savedRequest(m, home)!;
+503 | 			const state = m.state.readState(home)!;
+504 | 			deepStrictEqual([saved.id, state.phase, state.result, readFileSync(snapshots[0]!, "utf8")],
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    'umv9hl6o0',
++   'done',
++   {
++     finishedAt: '2026-10-15T12:00:00.000Z',
++     from: '1.0.0',
++     logPath: '',
++     message: '업데이트 도우미를 시작하지 못했습니다: response lost',
++     ok: false,
++     omo: null,
++     rolledBack: false,
++     to: '1.0.1'
++   },
+-   'queued',
+-   null,
+    'copy'
+  ]
+
+ generatedMessage: true,
+     actual: [ "umv9hl6o0", "done", [Object ...], "copy" ],
+   expected: [ "umv9hl6o0", "queued", null, "copy" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-helper.guards.ts:504:4
+      at withHome (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-helper.guards.ts:231:9)
+      at inLanguage (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-text.guards.ts:32:9)
+(fail) update-helper guard: bug-837-keep-the-handoff-after-a-lost-reply-running [1.44ms]
+499 | 				},
+500 | 			});
+501 | 			const answer = await m.request.requestUpdate({}, "web", deps);
+502 | 			const saved = savedRequest(m, home)!;
+503 | 			const state = m.state.readState(home)!;
+504 | 			deepStrictEqual([saved.id, state.phase, state.result, readFileSync(snapshots[0]!, "utf8")],
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    'umv9hl6o0',
++   'done',
++   {
++     finishedAt: '2026-10-15T12:00:00.000Z',
++     from: '1.0.0',
++     logPath: '',
++     message: '업데이트 도우미를 시작하지 못했습니다: response lost',
++     ok: false,
++     omo: null,
++     rolledBack: false,
++     to: '1.0.1'
++   },
+-   'queued',
+-   null,
+    'copy'
+  ]
+
+ generatedMessage: true,
+     actual: [ "umv9hl6o0", "done", [Object ...], "copy" ],
+   expected: [ "umv9hl6o0", "queued", null, "copy" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-helper.guards.ts:504:4
+      at withHome (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-helper.guards.ts:231:9)
+      at inLanguage (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-text.guards.ts:32:9)
+(fail) update-helper guard: bug-837-keep-the-handoff-after-a-lost-reply-unknown [1.39ms]
+499 | 				},
+500 | 			});
+501 | 			const answer = await m.request.requestUpdate({}, "web", deps);
+502 | 			const saved = savedRequest(m, home)!;
+503 | 			const state = m.state.readState(home)!;
+504 | 			deepStrictEqual([saved.id, state.phase, state.result, readFileSync(snapshots[0]!, "utf8")],
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    'umv9hl6o0',
++   'done',
++   {
++     finishedAt: '2026-10-15T12:00:00.000Z',
++     from: '1.0.0',
++     logPath: '',
++     message: '업데이트 도우미를 시작하지 못했습니다: response lost',
++     ok: false,
++     omo: null,
++     rolledBack: false,
++     to: '1.0.1'
++   },
+-   'pack',
+-   null,
+    'copy'
+  ]
+
+ generatedMessage: true,
+     actual: [ "umv9hl6o0", "done", [Object ...], "copy" ],
+   expected: [ "umv9hl6o0", "pack", null, "copy" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-helper.guards.ts:504:4
+      at withHome (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-helper.guards.ts:231:9)
+      at inLanguage (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-text.guards.ts:32:9)
+(fail) update-helper guard: bug-837-keep-the-handoff-after-a-lost-reply-pack [1.93ms]
+499 | 				},
+500 | 			});
+501 | 			const answer = await m.request.requestUpdate({}, "web", deps);
+502 | 			const saved = savedRequest(m, home)!;
+503 | 			const state = m.state.readState(home)!;
+504 | 			deepStrictEqual([saved.id, state.phase, state.result, readFileSync(snapshots[0]!, "utf8")],
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    'umv9hl6o0',
+    'done',
+    {
++     finishedAt: '2026-10-15T12:00:00.000Z',
++     from: '1.0.0',
+-     finishedAt: '2026-10-15T11:00:00.000Z',
+-     from: '0.9.0',
+      logPath: '',
++     message: '업데이트 도우미를 시작하지 못했습니다: response lost',
++     ok: false,
++     omo: null,
+-     message: 'done',
+-     ok: true,
+-     omo: 'ready',
+      rolledBack: false,
++     to: '1.0.1'
+-     to: '1.0.0'
+    },
+    'copy'
+  ]
+
+ generatedMessage: true,
+     actual: [ "umv9hl6o0", "done", [Object ...], "copy" ],
+   expected: [ "umv9hl6o0", "done", [Object ...], "copy" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-helper.guards.ts:504:4
+      at withHome (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-helper.guards.ts:231:9)
+      at inLanguage (~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-text.guards.ts:32:9)
+(fail) update-helper guard: bug-837-keep-the-handoff-after-a-lost-reply-done [1.82ms]
+(pass) update-helper guard: consent-for-an-update-is-written-pending-only-for-the-exact-word-and-version [0.53ms]
+(pass) update-helper guard: a-successful-update-installs-restarts-waits-ready-and-keeps-the-prev-tarball [2.42ms]
+(pass) update-helper guard: a-new-version-that-never-gets-ready-is-rolled-back-with-db-package-and-engine [3.51ms]
+(pass) update-helper guard: a-failed-update-to-an-engine-with-a-version-of-its-own-goes-back-to-the-old-engine-folder [6.41ms]
+(pass) update-helper guard: bug-706-a-request-that-runs-again-or-days-late-is-rolled-back-without-putting-its-old-db-backup-back [37.43ms]
+(pass) update-helper guard: improvement-107-limit-the-default-ready-wait-outlasts-a-new-version-that-is-ready-after-150-seconds [2.39ms]
+(pass) update-helper guard: consent-is-promoted-before-the-engine-and-restored-on-rollback [9.41ms]
+(pass) update-helper guard: the-engine-step-runs-only-for-an-engine-change-and-its-failure-rolls-back [5.01ms]
+(pass) update-helper guard: install-version-mismatch-and-restart-failure-roll-back [6.85ms]
+(pass) update-helper guard: a-failed-pack-stops-before-any-change [1.86ms]
+(pass) update-helper guard: a-pack-that-writes-no-tarball-stops-and-a-failed-restart-of-the-old-version-is-not-a-rollback [6.97ms]
+(pass) update-helper guard: a-rollback-onto-an-old-engine-says-to-update-again-when-the-schema-is-too-new [5.87ms]
+(pass) update-helper guard: the-rollback-waits-until-the-old-bridge-is-ready-again [5.24ms]
+(pass) update-helper guard: state-runs-until-a-result-or-staleness-and-parses-strictly [0.07ms]
+(pass) update-helper guard: the-watcher-publishes-each-phase-once-and-a-recent-result-once [0.09ms]
+(pass) update-helper guard: the-target-needs-zigmini-a-version-and-a-notice-and-reads-the-engine-pin [0.29ms]
+(pass) update-helper guard: the-engine-revision-is-read-only-for-a-target-that-has-an-engine-pin [0.07ms]
+(pass) update-helper guard: resolveTarget-uses-the-local-source-or-a-verified-registry-download [0.87ms]
+(pass) update-helper guard: a-handoff-that-stopped-the-bridge-to-put-the-engine-store-back-says-so-and-one-that-did-not-says-nothing-was-restarted [4.77ms]
+(pass) update-helper guard: improvement-77-a-handoff-that-failed-before-any-restart-only-reinstalls-the-old-package [2.40ms]
+(pass) update-helper guard: bug-704-when-main-failed-on-the-new-engine-only-the-gateway-goes-back-and-its-records-stay [80.97ms]
+(pass) update-helper guard: bug-704-an-update-that-waits-for-main-still-counts-as-running-after-twenty-minutes [2.23ms]
+(pass) update-helper guard: improvement-77-an-untouched-failure-whose-reinstall-fails-is-not-a-rollback [2.22ms]
+(pass) update-helper guard: bug-513-a-reinstall-that-leaves-another-version-installed-is-reported-and-is-not-a-rollback [2.52ms]
+(pass) update-helper guard: bug-513-a-rolled-back-registry-install-comes-back-from-the-registry-and-the-same-update-then-installs [4.52ms]
+(pass) update-helper guard: bug-513-a-tangled-list-is-repaired-before-the-install-and-the-result-says-so [2.85ms]
+(pass) update-helper guard: bug-513-offline-the-list-is-only-checked-the-failure-reported-and-the-tarball-is-the-fallback [5.49ms]
+(pass) update-helper guard: bug-513-the-install-list-is-read-from-the-raw-lock-and-judged [0.77ms]
+(pass) update-helper guard: bug-513-the-repair-installs-the-installed-version-from-the-same-registry-and-checks-the-result [0.95ms]
+(pass) update-helper guard: improvement-77-the-result-is-recorded-before-the-old-generation-drain-and-the-helper-waits-for-it [2.26ms]
+(pass) update-helper guard: improvement-77-the-strategy-gets-the-request [2.06ms]
+(pass) update-helper guard: improvement-77-a-busy-gateway-is-no-refusal-when-the-target-offers-the-handoff [0.05ms]
+(pass) update-helper guard: improvement-77-an-update-is-refused-while-the-previous-handoff-drains [0.28ms]
+(pass) update-helper guard: waiting-questions-refuse-the-update-with-409-even-forced-and-start-nothing [0.26ms]
+(pass) update-helper guard: no-waiting-question-starts-the-update-and-answering-the-last-one-unblocks-it [0.96ms]
+(pass) update-helper guard: bug-800-a-second-request-while-the-first-resolves-is-refused-without-resolving-backing-up-or-launching [0.98ms]
+(pass) update-helper guard: bug-800-a-request-for-another-version-during-the-first-is-refused-and-the-first-version-is-installed [1.02ms]
+(pass) update-helper guard: bug-800-a-first-request-that-ended-before-queued-or-at-launch-does-not-block-the-next [8.37ms]
+(pass) update-helper guard: bug-835-a-helper-that-still-runs-or-cannot-be-asked-refuses-the-request-before-the-lookup-and-leaves-the-record-of-the-last-update [2.17ms]
+(pass) update-helper guard: bug-835-a-helper-that-starts-during-the-target-lookup-refuses-the-request-before-the-db-copy [1.14ms]
+(pass) update-helper guard: bug-835-two-requests-at-once-with-a-slow-answer-about-the-helper-start-one-update [0.93ms]
+(pass) update-helper guard: bug-835-an-update-is-unfinished-until-it-has-a-result-and-its-helper-has-ended [0.76ms]
+(pass) update-helper guard: bug-800-a-request-that-resolves-for-one-gateway-home-does-not-block-another [1.72ms]
+(pass) the helper keeps the running package with the real `bun pm pack` on a PATH without node or npm [16.01ms]
+(pass) the updater job is one-shot (no KeepAlive) and runs this package's helper command; the services keep KeepAlive [0.37ms]
+(pass) launchUpdater boots out a previous run, writes the plist and bootstraps it [0.44ms]
+(pass) zigmini update asks for the new notice in the terminal, records it, retries and follows the helper to the result [0.43ms]
+(pass) zigmini update exits 3 on a declined notice, 1 on busy without --force, and 1 when the gateway is down [0.11ms]
+(pass) zigmini update stops on waiting questions, names them and points to the inbox without --force advice [0.05ms]
+(pass) web and CLI show the launch failure without waiting for a result [0.07ms]
+(pass) a failed update result makes zigmini update exit 1 [0.05ms]
+(pass) the web update texts follow the gateway's answers [0.11ms]
+(pass) the engine pin carries the shared schema the pinned engine writes [0.06ms]
+
+test/unit/update-text.test.ts:
+(pass) update text guard: update-progress-labels-follow-the-language-and-the-terminal-labels-stay-korean [0.12ms]
+(pass) update text guard: the-helper-follows-the-language-saved-in-its-home-each-time-a-text-is-made [0.38ms]
+(pass) update text guard: the-pre-check-refusals-are-english-or-korean-and-keep-their-codes [0.17ms]
+(pass) update text guard: the-schema-confirmation-lines-and-the-incompatible-store-refusal-follow-the-language [0.09ms]
+(pass) update text guard: the-waiting-questions-refusal-counts-in-the-language [0.04ms]
+(pass) update text guard: the-update-api-answers-carry-english-or-korean-messages-and-the-same-codes [0.51ms]
+220 | 	} },
+221 | 	{ name: "a-helper-that-cannot-start-answers-in-the-language-without-a-result", run: async (m) => {
+222 | 		const home = temp();
+223 | 		try {
+224 | 			const body = (await m.request.requestUpdate({}, "web", apiDeps(m, home, { launch: async () => "launchd said no" }))).body as { code: string; message: string };
+225 | 			deepStrictEqual(body, { ok: false, code: "helper_failed", message: "Could not start the update helper: launchd said no" });
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    code: 'helper_failed',
++   message: 'launchd said no',
+-   message: 'Could not start the update helper: launchd said no',
+    ok: false
+  }
+
+ generatedMessage: true,
+     actual: {
+  ok: false,
+  code: "helper_failed",
+  message: "launchd said no",
+},
+   expected: {
+  ok: false,
+  code: "helper_failed",
+  message: "Could not start the update helper: launchd said no",
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/test/unit/update-text.guards.ts:225:4
+(fail) update text guard: a-helper-that-cannot-start-answers-in-the-language-without-a-result [0.82ms]
+(pass) update text guard: the-target-errors-are-english-or-korean [0.12ms]
+(pass) update text guard: the-registry-lookup-errors-are-english-or-korean [0.24ms]
+(pass) update text guard: the-restart-strategy-failure-and-the-handoff-failures-follow-the-language [0.37ms]
+(pass) the update helper writes its result text in the language saved in its install home [1.36ms]
+(pass) the update helper reports a failed restart, a rollback and the lost records in both languages [4.65ms]
+(pass) the handoff command follows the language saved in the install home before it reads anything else [0.39ms]
+(pass) a handoff generation that cannot be reached reports the slot in both languages [104.50ms]
+(pass) the handoff failure and wrap-up texts are English or Korean [0.72ms]
+
+13 tests failed:
+(fail) update-helper guard: a-refused-request-and-a-failed-launch-leave-no-update [4.26ms]
+(fail) update-helper guard: bug-837-restore-the-exact-records-after-launch [1.62ms]
+(fail) update-helper guard: bug-837-restore-the-exact-records-after-throw [1.32ms]
+(fail) update-helper guard: bug-837-restore-the-exact-records-after-snapshot [1.22ms]
+(fail) update-helper guard: bug-837-restore-the-exact-records-after-request.json [1.14ms]
+(fail) update-helper guard: bug-837-restore-the-exact-records-after-state.json [1.25ms]
+(fail) update-helper guard: bug-837-restore-the-exact-records-after-leftover [1.34ms]
+(fail) update-helper guard: bug-837-a-withdrawn-queue-is-never-announced-and-a-retry-is [2.07ms]
+(fail) update-helper guard: bug-837-keep-the-handoff-after-a-lost-reply-running [1.44ms]
+(fail) update-helper guard: bug-837-keep-the-handoff-after-a-lost-reply-unknown [1.39ms]
+(fail) update-helper guard: bug-837-keep-the-handoff-after-a-lost-reply-pack [1.93ms]
+(fail) update-helper guard: bug-837-keep-the-handoff-after-a-lost-reply-done [1.82ms]
+(fail) update text guard: a-helper-that-cannot-start-answers-in-the-language-without-a-result [0.82ms]
+
+ 77 pass
+ 13 fail
+ 68 expect() calls
+Ran 90 tests across 2 files. [418.00ms]
+error: script "heavy" exited with code 1

@@ -1,0 +1,92 @@
+{
+	"groups": {
+		"MISSED": {
+			"total": 24,
+			"wrong": 0,
+			"cases": []
+		},
+		"FALSE_STOPS": {
+			"total": 9,
+			"wrong": 0,
+			"cases": []
+		},
+		"LIMITS": {
+			"total": 5,
+			"wrong": 0,
+			"cases": []
+		},
+		"CONTROLS": {
+			"total": 11,
+			"wrong": 0,
+			"cases": []
+		},
+		"WRAPPERS": {
+			"total": 12,
+			"wrong": 0,
+			"cases": []
+		},
+		"SHELL_WORDS": {
+			"total": 21,
+			"wrong": 0,
+			"cases": []
+		},
+		"INPUTS": {
+			"total": 20,
+			"wrong": 0,
+			"cases": []
+		},
+		"QUOTES": {
+			"total": 11,
+			"wrong": 0,
+			"cases": []
+		},
+		"OPTIONS": {
+			"total": 21,
+			"wrong": 0,
+			"cases": []
+		},
+		"UNKNOWN_PROGRAMS": {
+			"total": 7,
+			"wrong": 0,
+			"cases": []
+		},
+		"INNER_SCRIPTS": {
+			"total": 12,
+			"wrong": 0,
+			"cases": []
+		},
+		"UNREADABLE": {
+			"total": 6,
+			"wrong": 0,
+			"cases": []
+		}
+	},
+	"cells": {
+		"total": 15,
+		"wrong": 0,
+		"cases": []
+	},
+	"plans": {
+		"total": 23,
+		"wrong": 0,
+		"cases": []
+	},
+	"totals": {
+		"commands": {
+			"total": 159,
+			"wrong": 0
+		},
+		"cells": {
+			"total": 15,
+			"wrong": 0
+		},
+		"plans": {
+			"total": 23,
+			"wrong": 0
+		},
+		"all": {
+			"total": 197,
+			"wrong": 0
+		}
+	}
+}

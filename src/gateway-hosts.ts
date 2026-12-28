@@ -4,6 +4,7 @@ import { isIP } from "node:net";
 import { join } from "node:path";
 import { anyPortOrigin } from "./agent/aside-targets.ts";
 import { parseTailscale, type TailscaleRun } from "./cli/access.ts";
+import type { RuntimePorts } from "./runtime/paths.ts";
 
 /**
  * Agent isolation todo 20 (verifier V20-1, operator decision 2026-12-01): the Host header check every gateway listener and the owner APIs
@@ -91,11 +92,11 @@ export function gatewayHostNames(sources: MachineHostSources): GatewayHostNames 
 	return { machine, front };
 }
 
-export interface GatewayPorts { readonly web: number; readonly app: number; readonly bridge: number; readonly stt: number; readonly tts: number }
+export type GatewayPorts = RuntimePorts;
 
-/** The ports the gateway serves (runtimePaths().ports): web, app, the bridge slots, speech and voice. */
+/** The ports the gateway serves (runtimePaths().ports): web, both app ports, the bridge slots, speech and voice. */
 export function gatewayPortList(ports: GatewayPorts): number[] {
-	return [ports.web, ports.app, ports.bridge - 1, ports.bridge, ports.bridge + 1, ports.stt, ports.tts];
+	return [ports.web, ports.app, ports.appTls, ports.bridge - 1, ports.bridge, ports.bridge + 1, ports.stt, ports.tts];
 }
 
 /** The listeners' Host check, refreshed at most every `ttlMs` so a new Wi-Fi address or a new access.json applies without a restart. */

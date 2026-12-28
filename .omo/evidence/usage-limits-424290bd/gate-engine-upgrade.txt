@@ -1,0 +1,39 @@
+The store and hand-over tests from the engine of 3.1.0-beta (5.1.79-zgw.24) to the pinned engine 0.0.1-beta (sha256 3f0c1b969bb9...), on 4e062162e, 2026-12-25 14:29 KST.
+
+$ bun host/heavy-slot.ts run test --clean-env --limit "30" -- env "ZGW_STORE_OLD_ENGINE=<user cache>/zgw-contract-engine/5.1.79-8344ce97d17b2dd6/omo/5.1.79-zgw.24" "ZGW_STORE_NEW_ENGINE=<user cache>/zgw-contract-engine/5.1.188-52dc99323b2588f5/omo/0.0.1-beta" "ZGW_OMO_BIN=<user cache>/zgw-contract-engine/5.1.188-52dc99323b2588f5/omo/0.0.1-beta/node_modules/.bin/omo" bun test ./test/contract/engine-handoff-chain.contract.test.ts ./test/contract/engine-store-raise.contract.test.ts ./test/contract/engine-store-raise-works.contract.test.ts ./test/contract/engine-store-rollback.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/engine-handoff-chain.contract.test.ts:
+(pass) two updates in a row: each old engine hands its sessions over and exits [14706.38ms]
+(pass) an update that leaves engine 5.1.79, and the next one [25578.57ms]
+
+test/contract/engine-store-raise.contract.test.ts:
+(pass) a conversation compacted by the old engine opens in the new one with its bytes unchanged and its summary in the next request [17018.68ms]
+STORE_ROWS {"bindings":1,"causal_edges":1,"causal_roots":1,"completion_arms":0,"deliveries":3,"extension_objects":50,"extension_registrations":0,"extension_schema":0,"gateway_meta":2,"intake_commands":0,"intake_marks":0,"outbox":1,"outbox_cursors":0,"rate_buckets":2,"receipts":3,"session_meta":2,"session_wait":0,"thread_creations":1,"toolkit_replay_receipts":0,"wake_counts":0,"woken_sessions":0}
+(pass) raising a schema 14 store to 22 keeps every row of every old table [15201.31ms]
+STORE_ROWS {"bindings":1,"causal_edges":1,"causal_roots":1,"completion_arms":0,"deliveries":3,"extension_objects":50,"extension_registrations":0,"extension_schema":0,"gateway_meta":2,"intake_commands":0,"intake_marks":0,"outbox":1,"outbox_cursors":0,"rate_buckets":2,"receipts":3,"session_meta":2,"session_wait":0,"thread_creations":1,"toolkit_replay_receipts":0,"wake_counts":0,"woken_sessions":0}
+(pass) a raise that was cut at step 15 after it moved the deliveries goes on to 22 at the next open and keeps the rows [13985.01ms]
+STORE_ROWS {"bindings":1,"causal_edges":1,"causal_roots":1,"completion_arms":0,"deliveries":3,"extension_objects":50,"extension_registrations":0,"extension_schema":0,"gateway_meta":2,"intake_commands":0,"intake_marks":0,"outbox":1,"outbox_cursors":0,"rate_buckets":2,"receipts":3,"session_meta":2,"session_wait":0,"thread_creations":1,"toolkit_replay_receipts":0,"wake_counts":0,"woken_sessions":0}
+(pass) a raise that was cut at step 16, right after the deliveries moved goes on to 22 at the next open and keeps the rows [15508.29ms]
+STORE_ROWS {"bindings":1,"causal_edges":1,"causal_roots":1,"completion_arms":0,"deliveries":3,"extension_objects":50,"extension_registrations":0,"extension_schema":0,"gateway_meta":2,"intake_commands":0,"intake_marks":0,"outbox":1,"outbox_cursors":0,"rate_buckets":2,"receipts":3,"session_meta":2,"session_wait":0,"thread_creations":1,"toolkit_replay_receipts":0,"wake_counts":0,"woken_sessions":0}
+(pass) a raise that was cut at step 20, with the receipt trigger of step 19 in place goes on to 22 at the next open and keeps the rows [14804.81ms]
+(pass) an old session whose store is still open gets an error from its thread tools after the raise, leaves nothing behind and still runs turns [9834.93ms]
+(pass) a message of the user reaches an old session on the raised store and is answered, at rest and in a running turn, also after its store closed [11167.02ms]
+(pass) an old session whose store closed after the raise names the schema in its thread tools and still runs turns [9503.83ms]
+
+test/contract/engine-store-raise-works.contract.test.ts:
+(pass) on the raised store the old engine's main still gets messages, and its works still get instructions and report [22033.56ms]
+
+test/contract/engine-store-rollback.contract.test.ts:
+STORE 공유 저장소 사본을 만들었습니다: 2026-12-25T053210-332Z (스키마 14, 새 엔진 지원 22)
+STORE_SCHEMA before=14 raised=22
+STORE 설정 파일을 업데이트 전으로 되돌려 놓았습니다: <user temp>/T/zgw-contract-oVS1mf/home/.omo/omo.json
+STORE 공유 저장소 사본을 되돌려 놓았습니다: 2026-12-25T053210-332Z (스키마 14)
+STORE_NOTE The new engine had already raised the shared store, so all engines were stopped and the copy from before the update was put back. Turns that were running were cut off, and messages between sessions after 2026-12-25T05:32:10.339Z are gone. The conversations themselves stay
+SESSION_ADDED []; lines after the turn ["session","model_change","thinking_level_change","pi-rules.scan","omo-model-profile:unavailable","senpi-memory.session-binding","senpi-task.usage","omo-memory:projection-pin","omo-memory:accepted-turns","session-lifecycle","environment-context","user","senpi.todo-first-turn","omo-onboarding:context","assistant","senpi.hooks.stop-state","omo-claim-receipt:verdict","session-lifecycle"], then ["session-lifecycle","pi-rules.scan","senpi-memory.session-binding","session-lifecycle","session-lifecycle","pi-rules.scan","senpi-memory.session-binding","session-lifecycle"], while the engines stopped []
+(pass) an update that fails after the new engine raised the store goes back to an old engine that works [22207.82ms]
+
+ 12 pass
+ 0 fail
+ 279 expect() calls
+Ran 12 tests across 4 files. [191.61s]

@@ -35,45 +35,64 @@ index 558ccd8f..d069f01f 100644
  			this.session.extensionRunner,
  			{
 diff --git a/packages/coding-agent/src/core/agent-session.ts b/packages/coding-agent/src/core/agent-session.ts
-index 33b4a7b5..53abebac 100644
+index 33b4a7b5..f53e8550 100644
 --- a/packages/coding-agent/src/core/agent-session.ts
 +++ b/packages/coding-agent/src/core/agent-session.ts
-@@ -549,7 +549,7 @@ import {
+@@ -282,7 +282,8 @@ import {
+ import { TOOL_CALL_WORK_SETTLE_MS, type ToolCallWork } from "./extensions/tool-call-work.ts";
+ import { isSignInAgainError } from "./extensions/builtin/anthropic-subscription/sign-in-again.ts";
+ import { askUserAnswerDisplayText } from "./extensions/builtin/ask-user/format.ts";
+-import { hasBlockingQuestion } from "./extensions/builtin/ask-user/registry.ts";
++import { getPendingQuestions, hasBlockingQuestion } from "./extensions/builtin/ask-user/registry.ts";
++import { interruptRequiredQuestionsForHostShutdown } from "./extensions/builtin/ask-user/resume.ts";
+ import { getPromptCachePrewarmUsage } from "./extensions/builtin/cache-keepalive/prewarm-entry.ts";
+ import {
+ 	type ModelUsabilityAdmission,
+@@ -549,7 +550,7 @@ import {
  	type RunHoldOwner,
  	RunHolds,
  } from "./run-holds.ts";
 -import { HOST_DRAIN_HOLD_KEY, restartHoldData, restartRelease } from "./host-restart-continuation.ts";
-+import { gatewayAskedToContinue, HOST_DRAIN_HOLD_KEY, restartHoldData, restartRelease } from "./host-restart-continuation.ts";
++import { GATEWAY_CONTINUATION_SOURCE, gatewayAskedToContinue, HOST_DRAIN_HOLD_KEY, restartHoldData, restartRelease } from "./host-restart-continuation.ts";
  import { startRunResumeTurn } from "./run-resume-turn.ts";
  import { SecurityNoticeSnapshot } from "./security-notices.ts";
  import { isSessionBusySnapshot, type SessionActivitySnapshot, WakeSourceTracker } from "./session-activity.ts";
-@@ -1901,6 +1901,25 @@ function sameItems(a: readonly string[], b: readonly string[]): boolean {
+@@ -1901,6 +1902,34 @@ function sameItems(a: readonly string[], b: readonly string[]): boolean {
  	return left.length === right.length && left.every((id, index) => id === right[index]);
  }
  
 +/** zigmini update-background: how long a move to another engine waits for one step (an answer, a compaction, a tool), then for eval cells. */
 +const STEP_HANDOFF_WAIT_MS = Number(process.env.SENPI_STEP_HANDOFF_WAIT_MS) || 600_000;
 +const STEP_HANDOFF_CELL_WAIT_MS = Number(process.env.SENPI_STEP_HANDOFF_CELL_WAIT_MS) || 120_000;
-+/** How a turn ended for the move: at a step boundary, with `cut` stopped after the wait, or with `unstarted` calls that waited for a permission. */
++/**
++ * How a turn ended for the move: at a step boundary, with `cut` stopped after the wait, or with `unstarted` calls that waited for a
++ * permission. `asks`: the next engine asks a required question again; with nothing else named, the turn only waited for its answer.
++ */
 +interface StepHandoffEnd {
 +	readonly cut?: string;
 +	readonly unstarted?: string;
++	readonly asks?: boolean;
 +}
 +/** The next engine delivers this after it opened a session whose turn ended for the move. */
-+function stepHandoffNotice({ cut, unstarted }: StepHandoffEnd): string {
++function stepHandoffNotice({ cut, unstarted, asks }: StepHandoffEnd): string {
 +	const what =
 +		unstarted !== undefined
 +			? `The engine was updated while a permission request of your turn was open. These tool calls had not started and did nothing: ${unstarted}. The request is withdrawn. Make each call again if you still need it; the user is then asked again.`
 +			: cut === undefined
-+				? "The engine was updated between two steps of your turn. Everything up to the last tool result is above."
++				? asks
++					? "The engine was updated while your turn waited for the answer to a required question."
++					: "The engine was updated between two steps of your turn. Everything up to the last tool result is above."
 +				: `The engine was updated during a step of your turn, and ${cut} was cut after a wait of ${Math.round(STEP_HANDOFF_WAIT_MS / 60_000)} minutes. Check what it already did before you repeat it.`;
-+	return `<system-reminder>${what} Variables of earlier eval cells are gone; build again what you need. Go on with the work from here, do not repeat finished steps, and do not answer this notice.</system-reminder>`;
++	const open = asks
++		? " Your required question is open again: it is neither answered nor refused, whatever its tool result says, and the answer comes later as a message. Do not ask it again. Until then do only work that does not depend on the answer; if there is none, end your turn."
++		: "";
++	return `<system-reminder>${what} Variables of earlier eval cells are gone; build again what you need. Go on with the work from here, do not repeat finished steps, and do not answer this notice.${open}</system-reminder>`;
 +}
 +
  export class AgentSession {
  	readonly agent: Agent;
  	readonly sessionManager: SessionManager;
-@@ -1989,6 +2008,16 @@ export class AgentSession {
+@@ -1989,6 +2018,16 @@ export class AgentSession {
  	private _handOver = { reopenedDrained: false, inputRestored: false, ran: false };
  	/** Set by `holdAutomaticTurns`: this process drains the session for a successor. A reopened hold record never sets it. */
  	private _drainingHere = false;
@@ -90,7 +109,7 @@ index 33b4a7b5..53abebac 100644
  	private readonly _engineTurnHold: EngineTurnHold;
  	/** Consecutive policy refusals on one model (senpi#8003); two for different inputs mean the history is refused. */
  	private readonly _policyRefusals = new PolicyRefusalStreak();
-@@ -3167,6 +3196,7 @@ export class AgentSession {
+@@ -3167,6 +3206,7 @@ export class AgentSession {
  		this.agent.afterToolFreeze = carryPreflightFacts;
  		this.agent.beforeToolCall = async ({ toolCall, args, assistantMessage }, signal) => {
  			this._toolExecutionDepth++;
@@ -98,7 +117,7 @@ index 33b4a7b5..53abebac 100644
  			this._toolCallIssuers.set(toolCall.id, assistantMessage);
  			try {
  				const result = await this.preflightToolCall(toolCall, args, { signal });
-@@ -3179,6 +3209,8 @@ export class AgentSession {
+@@ -3179,6 +3219,8 @@ export class AgentSession {
  				this._toolExecutionDepth--;
  				this._toolCallIssuers.delete(toolCall.id);
  				throw err;
@@ -107,7 +126,7 @@ index 33b4a7b5..53abebac 100644
  			}
  		};
  
-@@ -3960,6 +3992,16 @@ export class AgentSession {
+@@ -3960,6 +4002,16 @@ export class AgentSession {
  			const extensionContinue = await this._dispatchTurnEndBoundary(turn.message, turn.toolResults);
  			const previousDecision = await previousFinishTurn?.(turn, signal);
  			if (previousDecision?.action === "end") return previousDecision;
@@ -124,7 +143,7 @@ index 33b4a7b5..53abebac 100644
  			if (extensionContinue || previousDecision?.action === "continue") return { action: "continue" };
  			return undefined;
  		};
-@@ -4638,11 +4680,17 @@ export class AgentSession {
+@@ -4638,11 +4690,17 @@ export class AgentSession {
  			this._extensionRunner.createContext(),
  			signal,
  			{
@@ -146,7 +165,7 @@ index 33b4a7b5..53abebac 100644
  			},
  			this._toolContextDisposers,
  		);
-@@ -5136,6 +5184,7 @@ export class AgentSession {
+@@ -5136,6 +5194,7 @@ export class AgentSession {
  			throw new Error("The previous run was interrupted. Human input or Resume is required before another turn.");
  		deferredTurnClaim?.resolve("started");
  		this._beginAgentRun();
@@ -154,7 +173,7 @@ index 33b4a7b5..53abebac 100644
  		try {
  			onTurnAdmitted?.();
  			// A new turn admitted: arm the inactivity lease and the hard max-runtime cap.
-@@ -5157,6 +5206,7 @@ export class AgentSession {
+@@ -5157,6 +5216,7 @@ export class AgentSession {
  			this.agent.abortServerSideFallback =
  				this.settingsManager.getAbortServerSideFallback() && this._retryFallback.hasConfiguredChain();
  			if (!this.agent.state.isStreaming) this._flushModelSwitchMarkers();
@@ -162,7 +181,17 @@ index 33b4a7b5..53abebac 100644
  			await this.agent.prompt(messages);
  			// AgentSession's subscriber intentionally queues event work instead of
  			// blocking Agent core. Wait for this run's queued recovery decision
-@@ -9668,6 +9718,11 @@ export class AgentSession {
+@@ -8237,6 +8297,9 @@ export class AgentSession {
+ 		if (!handOver.inputRestored || !handOver.reopenedDrained || handOver.ran || this._drainingHere) return;
+ 		handOver.ran = true;
+ 		if (this.isStreaming || this.pendingMessageCount === 0) return;
++		// zigmini bug 810: the notice of the move is starting a turn right now, and that turn takes this input into its first request.
++		const starting = this._engineTurnHold.releasing ? this._engineTurnHold.messages() : [];
++		if (starting.some(({ source }) => source === GATEWAY_CONTINUATION_SOURCE)) return;
+ 		const drainHold = this._engineTurnHold.getHold(HOST_DRAIN_HOLD_KEY) !== undefined;
+ 		// The held input is a person's: here it releases the drain hold exactly as it would have on arrival.
+ 		if (drainHold) this._engineTurnHold.release([HOST_DRAIN_HOLD_KEY], "input");
+@@ -9668,6 +9731,11 @@ export class AgentSession {
  			if (admission === "unknown") throw new CustodyViolation(ticket);
  			return;
  		}
@@ -174,7 +203,7 @@ index 33b4a7b5..53abebac 100644
  		// A re-send of a queued ticket must not replace the payload that queued message will write (senpi#4106).
  		const queuedCarrier = ticket === undefined ? undefined : this._queuedTicketCarrier(ticket);
  		// A carrier restored after a restart has no watcher; its custody payload still records the batch's items.
-@@ -9705,6 +9760,11 @@ export class AgentSession {
+@@ -9705,6 +9773,11 @@ export class AgentSession {
  					};
  		try {
  			const startsTurn = options?.triggerTurn === true && !this.isStreaming;
@@ -186,7 +215,7 @@ index 33b4a7b5..53abebac 100644
  			if (startsTurn) this._pendingCustomTurnHeaders++;
  			try {
  				await this.sessionManager.persistHeaderNow();
-@@ -10046,6 +10106,8 @@ export class AgentSession {
+@@ -10046,6 +10119,8 @@ export class AgentSession {
  						} else if (!releasedWake) this._noteHeldWake(appMessage, options.ticket);
  						return;
  					}
@@ -195,7 +224,7 @@ index 33b4a7b5..53abebac 100644
  					if (releasedWake && !releasedWake()) {
  						// The refused release still lives in the hold ledger. Its synthetic carrier must not
  						// remain queued for replay independently of that ledger after a restart.
-@@ -10597,13 +10659,104 @@ export class AgentSession {
+@@ -10597,13 +10672,113 @@ export class AgentSession {
  		this._engineTurnHold.addHold("unattended", { key: HOST_DRAIN_HOLD_KEY });
  	}
  
@@ -203,7 +232,8 @@ index 33b4a7b5..53abebac 100644
 +	 * zigmini update-background: this session goes to another engine as soon as its running step is recorded. The host asks on
 +	 * every pass until the session has left. A foreground eval cell detaches at the first call, as for steering, so a long
 +	 * command does not hold the step. A step that lasts longer than STEP_HANDOFF_WAIT_MS is cut, and the next engine names what
-+	 * was cut. Automatic turns are held from the first call on, and input a person sends meanwhile goes along to the next engine.
++	 * was cut. A required question that waits then is not cut work: it is recorded as interrupted, so the next engine asks the same
++	 * call again (bug 810). Automatic turns are held from the first call on, and input a person sends meanwhile goes along to the next engine.
 +	 */
 +	requestStepHandoff(): void {
 +		if (this._stepHandoffAskedAt === undefined) {
@@ -218,12 +248,17 @@ index 33b4a7b5..53abebac 100644
 +		} else if (overdue && this._stepHandoffEnded === undefined) {
 +			const pending = this.agent.state.pendingToolCalls;
 +			const calls = (this._findLastAssistantMessage()?.content ?? []).filter((part) => part.type === "toolCall");
-+			const running = calls.filter((call) => pending.has(call.id));
++			const questions = getPendingQuestions(this.sessionId).filter(({ request }) => request.waitForAnswer);
++			const isQuestion = (id: string) => questions.some(({ request }) => request.requestId === id);
++			const running = calls.filter((call) => pending.has(call.id) && !isQuestion(call.id));
 +			const [first] = running;
++			const asks = questions.length > 0;
++			// No await between this and the abort: an answer is settled before both, or it is refused.
++			interruptRequiredQuestionsForHostShutdown(this.sessionManager);
 +			const names = (parts: readonly { readonly name: string }[]) => parts.map((part) => part.name).join(", ");
 +			// A message's calls are all prepared before the first one runs, so while one waits for its permission none after it has started.
 +			if (this._toolPreflights > 0 && first !== undefined)
-+				this._stepHandoffEnded = { unstarted: names(calls.slice(calls.indexOf(first))) };
++				this._stepHandoffEnded = { unstarted: names(calls.slice(calls.indexOf(first))), asks };
 +			else
 +				this._stepHandoffEnded = {
 +					cut:
@@ -231,7 +266,10 @@ index 33b4a7b5..53abebac 100644
 +							? `the running tool call (${names(running)})`
 +							: this.isCompacting
 +								? "a compaction"
-+								: "the answer you were writing",
++								: [...pending].some(isQuestion)
++									? undefined
++									: "the answer you were writing",
++					asks,
 +				};
 +			this.abortForHostShutdown().catch((error: unknown) =>
 +				this._sessionLogger.warn("step_handoff_cut_failed", { error: String(error) }),
@@ -301,6 +339,29 @@ index 33b4a7b5..53abebac 100644
  		this._restartContinued = true;
  		const release = restartRelease(this._engineTurnHold.holds, () => this.sessionManager.getBranchStructure());
  		if (release === undefined) return;
+diff --git a/packages/coding-agent/src/core/engine-turn-hold-notices.ts b/packages/coding-agent/src/core/engine-turn-hold-notices.ts
+index baf3dbc5..7fb4940f 100644
+--- a/packages/coding-agent/src/core/engine-turn-hold-notices.ts
++++ b/packages/coding-agent/src/core/engine-turn-hold-notices.ts
+@@ -1,5 +1,6 @@
+ import type { CustomMessage } from "./messages.ts";
+ import { isSessionControlDeliveryDetails, SESSION_CONTROL_DELIVERY_TYPE } from "./extensions/session-control-types.ts";
++import { GATEWAY_CONTINUATION_SOURCE } from "./host-restart-continuation.ts";
+ import type { SessionEntry } from "./session-manager.ts";
+ 
+ /**
+@@ -150,7 +151,10 @@ export class EngineTurnHoldNotices {
+ 	}
+ 
+ 	messages(): Array<{ source: string; noticeIds: readonly string[]; message: CustomMessage }> {
+-		return Object.entries(this.wakes).flatMap(([source, wake]) => {
++		// zigmini bug 810: each held wake starts a turn of its own, so the notice of a move goes first: it says what the move cut.
++		const isMove = ([source]: readonly [string, HeldWake]) => Number(source === GATEWAY_CONTINUATION_SOURCE);
++		const wakes = Object.entries(this.wakes).sort((left, right) => isMove(right) - isMove(left));
++		return wakes.flatMap(([source, wake]) => {
+ 			const items = [...wake.items].map(([noticeId, message]) => ({
+ 				source,
+ 				noticeIds: [noticeId, ...duplicatesOf(wake, noticeId)],
 diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/restore-digest.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/restore-digest.ts
 index 6b1534db..cdfeaf00 100644
 --- a/packages/coding-agent/src/core/extensions/builtin/terminal/restore-digest.ts
@@ -330,10 +391,18 @@ index 6b1534db..cdfeaf00 100644
  	return `${session.id} "${session.command}" still running (${pid}output not captured)`;
  }
 diff --git a/packages/coding-agent/src/core/host-restart-continuation.ts b/packages/coding-agent/src/core/host-restart-continuation.ts
-index 0eb50011..bbd82902 100644
+index 0eb50011..274f43d6 100644
 --- a/packages/coding-agent/src/core/host-restart-continuation.ts
 +++ b/packages/coding-agent/src/core/host-restart-continuation.ts
-@@ -24,7 +24,7 @@ const GATEWAY_CONTINUATION_SOURCE = "zgw:engine-handoff";
+@@ -17,14 +17,14 @@ import { STOP_RESUME_CUSTOM_TYPE } from "./stop-resume-directive.ts";
+ export const HOST_DRAIN_HOLD_KEY = "host-drain";
+ const INTERRUPTED_RUN_HOLD_KEY = "interrupted-run";
+ /** zigmini restart-contract: the message the gateway leaves with a session it moves, so that its cut run goes on there. */
+-const GATEWAY_CONTINUATION_SOURCE = "zgw:engine-handoff";
++export const GATEWAY_CONTINUATION_SOURCE = "zgw:engine-handoff";
+ 
+ /**
+  * zigmini restart-contract: the one condition under which a run a restart cut goes on without a new input. The engine
   * never decides that itself (senpi#7020, senpi#8501): the run waits under the interrupted-run hold until the gateway
   * resumes it, sends input, or has left its message, still held here, when it moved the session to another generation.
   */

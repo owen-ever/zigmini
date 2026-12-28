@@ -6,7 +6,7 @@ import { MUTATION_REGIONS } from "../unit/settings-i18n-web.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
 
-const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/settings-i18n-web.guards.ts"), copy: ["web/app.js", "web/i18n.js", "web/i18n/main.js"] };
+const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/settings-i18n-web.guards.ts"), copy: ["web/app.js", "web/boot.js", "web/i18n.js", "web/i18n/main.js"] };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {};

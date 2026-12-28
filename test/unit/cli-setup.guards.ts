@@ -7,6 +7,9 @@ import type * as AccountsModule from "../../src/model-accounts.ts";
 import type * as SetupModule from "../../src/cli/setup.ts";
 import { runtimePaths } from "../../src/runtime/paths.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { borrowed } from "../fixtures/windows-guards.ts";
+import * as windowsPhone from "./windows-phone.guards.ts";
+import * as windowsSetup from "./windows-setup.guards.ts";
 import type { PingResult, TailscaleRun } from "../../src/cli/access.ts";
 import { acceptEngineLicense, ENGINE_PHASES, engineLicenseAccepted } from "../../src/engine/install.ts";
 import { startOnboarding } from "../../src/cli/onboarding-server.ts";
@@ -281,8 +284,29 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(box.calls.start, 1);
 			ok(box.out.join("").includes("제공자 1개"));
 			ok(box.out.join("").includes(`에이전트 폴더: ${box.agent} (전용)`));
-			ok(box.out.join("").includes("외부 접속: lan http://192.168.1.20:8701"));
+			ok(box.out.join("").includes("외부 접속: lan https://192.168.1.20:8702"));
 			deepStrictEqual(box.calls.prompts, []);
+		});
+	} },
+	{ name: "838 setup keeps the ports of config.env, names them, and stops before the engine at one that is no port", run: async ({ setup }) => {
+		await withSandbox({}, async (box) => {
+			mkdirSync(box.home, { recursive: true });
+			const config = join(box.home, "config.env");
+			const run = async (ports: string) => {
+				writeFileSync(config, ports);
+				box.out.length = 0;
+				const { paths } = setup.systemSetupDeps("0.0.0-test", box.deps.env.HOME === undefined ? {} : { HOME: box.deps.env.HOME, ZIGMINI_HOME: box.home });
+				return { code: await setup.runSetup({ ...BASE, access: "lan" }, { ...box.deps, paths }), saved: readFileSync(config, "utf8"), out: box.out.join("") };
+			};
+			const kept = await run("ZGW_PORT=18700\nZGW_LAN_PORT=18701\nZGW_LAN_TLS_PORT=18710\n");
+			strictEqual(kept.code, 0, box.err.join(""));
+			ok(kept.saved.startsWith("ZGW_PORT=18700\nZGW_LAN_PORT=18701\nZGW_LAN_TLS_PORT=18710\n"), kept.saved);
+			ok(kept.out.includes("https://192.168.1.20:18710") && kept.out.includes("127.0.0.1:18700") && !/(?<!1)870[012]/.test(kept.out), kept.out);
+			const engines = box.calls.engine.length;
+			for (const name of ["ZGW_LAN_PORT", "ZGW_PORT"]) {
+				const bad = await run(`${name}=abc\n`);
+				deepStrictEqual([bad.code, bad.saved, box.err.at(-1)?.includes(name), box.calls.engine.length], [1, `${name}=abc\n`, true, engines], name);
+			}
 		});
 	} },
 	{ name: "an access choice that cannot be resolved stops before config.env and the services", run: async ({ setup }) => {
@@ -520,8 +544,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			["/a", "/h", { ZGW_OMO_BIN: "/cand/omo" }, "env OMO_CODING_AGENT_DIR=/a SENPI_CODING_AGENT_DIR=/a /b/bun /cand/omo"],
 			["/a b", "/h i", {}, "env OMO_CODING_AGENT_DIR='/a b' SENPI_CODING_AGENT_DIR='/a b' /b/bun '/h i/omo/current/node_modules/.bin/omo'"],
 		] as const;
+		// PowerShell: no env program, and a quote inside a literal is doubled.
+		const windows = setup.loginCommand("C:\\Users\\O'Neil\\.omo\\agent", "/h", "C:\\b\\bun.exe", {}, "win32").replaceAll("\\omo\\", "/omo/").replaceAll("\\h/", "/h/");
+		strictEqual(windows.replace(/\/h[\\/].*$/, ""), "$env:OMO_CODING_AGENT_DIR='C:\\Users\\O''Neil\\.omo\\agent'; $env:SENPI_CODING_AGENT_DIR='C:\\Users\\O''Neil\\.omo\\agent'; & 'C:\\b\\bun.exe' '");
+		ok(/[\\/]omo[\\/]current[\\/]node_modules[\\/]omo-ai[\\/]bin[\\/]omo\.js'$/.test(windows), windows);
+		ok(setup.loginCommand("a", "/h", "b", { ZGW_OMO_BIN: "C:\\cand\\omo.js" }, "win32").endsWith("& 'b' 'C:\\cand\\omo.js'"));
 		for (const [agent, home, env, want] of cases) {
-			strictEqual(setup.loginCommand(agent, home, "/b/bun", env), want);
+			strictEqual(setup.loginCommand(agent, home, "/b/bun", env, "darwin"), want);
 			for (const lang of ["en", "ko"] as const) {
 				const hint = setup.loginHint(agent, home, "/b/bun", env, lang);
 				deepStrictEqual([hint.split("`")[1], hint], [want, message(lang, "loginHint", { command: want })], lang);
@@ -593,6 +622,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await input.send(bytes.slice(4));
 		strictEqual(await answer, "동의");
 	} },
+	...borrowed(windowsSetup, ({ setup }: Modules) => ({ setup }),
+		"platform check: Windows x64 passes, Windows ARM has its own sentence, Intel Mac and Linux keep today's",
+		"a Windows PC without Git Bash is told what to install before setup changes anything",
+		"service PATH on Windows splits on ';' and compares folders without case; the Mac keeps ':' and exact names",
+		"a Windows terminal says what the engine install is doing; a Mac's output stays as it was"),
+	...borrowed(windowsPhone, ({ setup }: Modules) => ({ setup }),
+		"setup asks for a new --access choice once the services run, does not wait for the answer, and asks nothing while the firewall is off"),
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [

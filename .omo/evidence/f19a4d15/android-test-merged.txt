@@ -1,0 +1,10 @@
+bun run heavy android --clean-env -- ./android/build.sh test on the merged tree df93880a1 (improvement 822 with dev 321c70b58 and work 65d7c4fd), 2026-12-26 KST. BUILD SUCCESSFUL in 6m 24s
+Tests printed as passed: 251; failed: 0.
+
+> Task :core:compileKotlin
+> Task :app:compileDebugKotlin
+> Task :core:test
+> Task :app:assembleDebug
+> Task :app:testDebugUnitTest
+BUILD SUCCESSFUL in 6m 24s
+53 actionable tasks: 15 executed, 38 up-to-date

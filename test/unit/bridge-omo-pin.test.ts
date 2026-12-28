@@ -3,6 +3,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { isolatedBridgeEnvironment, within } from "../contract/harness.ts";
+import { withoutProductionInstall } from "../fixtures/production-env.ts";
 
 const BRIDGE = new URL("../../host/omo-bridge/bridge.ts", import.meta.url).pathname;
 
@@ -16,7 +17,8 @@ test("bridge without a pinned omo stops with the cause and never runs the omo on
 		chmodSync(join(pathBin, "omo"), 0o700);
 		const proc = Bun.spawn([process.execPath, BRIDGE], {
 			// Bug 309: the slot identity of the installed gateway that launched this session must not reach the test bridge.
-			env: { ...isolatedBridgeEnvironment({ ...process.env, ZGW_RUNTIME_SLOT: "b", ZGW_RUNTIME_ENGINE: "production-engine" }), HOME: home, ZGW_HOME: home, ZIGMINI_HOME: home, ZGW_OMO_BIN: "",
+			env: { ...isolatedBridgeEnvironment(withoutProductionInstall({ ...process.env, ZGW_TAILSCALE_ROOT: undefined, ZGW_RUNTIME_SLOT: "b", ZGW_RUNTIME_ENGINE: "production-engine" })),
+				HOME: home, ZGW_HOME: home, ZIGMINI_HOME: home, ZGW_OMO_BIN: "",
 				ZGW_OMO_AGENT_DIR: join(home, "agent"), ZGW_OMO_PORT: "0", PATH: `${pathBin}:${process.env.PATH}` },
 			stdin: "ignore", stdout: "pipe", stderr: "pipe",
 		});

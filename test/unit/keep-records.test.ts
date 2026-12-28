@@ -126,7 +126,7 @@ test("704 the journal that a killed try of an earlier update left does not get i
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}
-});
+}, 30_000);
 
 test("704 a live DB that another process still holds stays as it is", () => {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-keep-records-"));

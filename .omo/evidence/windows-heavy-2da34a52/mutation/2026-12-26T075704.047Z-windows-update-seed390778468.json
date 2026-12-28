@@ -1,0 +1,185 @@
+{
+  "target": "windows-update",
+  "seed": 390778468,
+  "count": 16,
+  "results": [
+    {
+      "id": "src/housekeeping/trash.ts#statement-deletion#0#return fake === null ? moved(tools, powershellCommand(RECYCLE), { ZGW_TRASH_PATH: path }) : moved(tools, fake);",
+      "file": "src/housekeeping/trash.ts",
+      "line": 94,
+      "operator": "statement-deletion",
+      "before": "\treturn fake === null ? moved(tools, powershellCommand(RECYCLE), { ZGW_TRASH_PATH: path }) : moved(tools, fake);",
+      "after": "",
+      "killedBy": "the-recycle-bin-gets-the-path-through-the-environment-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/engine/omo-ai.ts#statement-deletion#0#return new RegExp(`(?:^|[\\\\s\"])${root}\\\\\\\\([^\\\\\\\\\"]+)\\\\\\\\${script}`, \"i\").exec(command.replaceAll(\"/\", \"\\\\\"))?.[1] ?? null;",
+      "file": "src/engine/omo-ai.ts",
+      "line": 53,
+      "operator": "statement-deletion",
+      "before": "\treturn new RegExp(`(?:^|[\\\\s\"])${root}\\\\\\\\([^\\\\\\\\\"]+)\\\\\\\\${script}`, \"i\").exec(command.replaceAll(\"/\", \"\\\\\"))?.[1] ?? null;",
+      "after": "",
+      "killedBy": "a-windows-engine-host-is-known-by-the-engine-folder-in-its-command-line: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/engine/omo-ai.ts#statement-deletion#0#if (!/\\s--mode rpc(?=\\s|$)/.test(command)) return null;",
+      "file": "src/engine/omo-ai.ts",
+      "line": 50,
+      "operator": "statement-deletion",
+      "before": "\tif (!/\\s--mode rpc(?=\\s|$)/.test(command)) return null;",
+      "after": "",
+      "killedBy": "a-windows-engine-host-is-known-by-the-engine-folder-in-its-command-line: \"C:\\Bun\\bun.exe\" \"C:\\Users\\u v\\.zigmini\\omo\\5.1-zgw\\node_modules\\omo-ai\\bin\\omo.js\" --version --listen unix://C:\\s.sock",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/runtime/resource-sample.ts#statement-deletion#0#if (processes.length === 0) throw new ResourceParseError(\"windows_processes\");",
+      "file": "src/runtime/resource-sample.ts",
+      "line": 203,
+      "operator": "statement-deletion",
+      "before": "\tif (processes.length === 0) throw new ResourceParseError(\"windows_processes\");",
+      "after": "",
+      "killedBy": "unreadable-swap-counts-as-none-and-an-empty-process-list-is-an-error: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 84
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#equality-flip#0#return version === null ? [] : [{ pid: Number(row[1]), ppid: Number(row[2]), rssKb: Number(row[3]), etime: etimeOf(Number(row[4])), command, version }];",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 257,
+      "operator": "equality-flip",
+      "before": "\t\treturn version === null ? [] : [{ pid: Number(row[1]), ppid: Number(row[2]), rssKb: Number(row[3]), etime: etimeOf(Number(row[4])), command, version }];",
+      "after": "\t\treturn version !== null ? [] : [{ pid: Number(row[1]), ppid: Number(row[2]), rssKb: Number(row[3]), etime: etimeOf(Number(row[4])), command, version }];",
+      "killedBy": "windows-lists-old-engine-hosts-and-never-marks-one-to-be-stopped: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/update/handoff.ts#windows-branch#0#return isWindows(platform) ? ENGINE_TERMINATE_MS + 30_000 : TERMINATE_WAIT_MS;",
+      "file": "src/update/handoff.ts",
+      "line": 91,
+      "operator": "windows-branch",
+      "before": "\treturn isWindows(platform) ? ENGINE_TERMINATE_MS + 30_000 : TERMINATE_WAIT_MS;",
+      "after": "\treturn !isWindows(platform) ? ENGINE_TERMINATE_MS + 30_000 : TERMINATE_WAIT_MS;",
+      "killedBy": "the-update-waits-longer-than-the-windows-deadline-and-as-before-on-a-mac: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/housekeeping/trash.ts#windows-branch#0#if (isWindows(platform)) return recycle(path, tools);",
+      "file": "src/housekeeping/trash.ts",
+      "line": 99,
+      "operator": "windows-branch",
+      "before": "\tif (isWindows(platform)) return recycle(path, tools);",
+      "after": "\tif (!isWindows(platform)) return recycle(path, tools);",
+      "killedBy": "the-recycle-bin-gets-the-path-through-the-environment-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#equality-flip#0#decision.verdict === \"current-version\" || decision.verdict === \"current-unknown\" ? decision : { ...decision, verdict: \"report-only\" });",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 266,
+      "operator": "equality-flip",
+      "before": "\t\tdecision.verdict === \"current-version\" || decision.verdict === \"current-unknown\" ? decision : { ...decision, verdict: \"report-only\" });",
+      "after": "\t\tdecision.verdict !== \"current-version\" || decision.verdict === \"current-unknown\" ? decision : { ...decision, verdict: \"report-only\" });",
+      "killedBy": "windows-lists-old-engine-hosts-and-never-marks-one-to-be-stopped: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/engine/windows-stop.ts#statement-deletion#0#this.io.endTree(this.host.pid);",
+      "file": "src/engine/windows-stop.ts",
+      "line": 149,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.io.endTree(this.host.pid);",
+      "after": "",
+      "killedBy": "only-an-engine-still-alive-after-the-deadline-is-ended-with-its-tree-and-once: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/housekeeping/trash.ts#equality-flip#0#return fake === null ? moved(tools, powershellCommand(RECYCLE), { ZGW_TRASH_PATH: path }) : moved(tools, fake);",
+      "file": "src/housekeeping/trash.ts",
+      "line": 94,
+      "operator": "equality-flip",
+      "before": "\treturn fake === null ? moved(tools, powershellCommand(RECYCLE), { ZGW_TRASH_PATH: path }) : moved(tools, fake);",
+      "after": "\treturn fake !== null ? moved(tools, powershellCommand(RECYCLE), { ZGW_TRASH_PATH: path }) : moved(tools, fake);",
+      "killedBy": "the-recycle-bin-gets-the-path-through-the-environment-only: null is not an object (evaluating 'argv[0]')",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/engine/windows-stop.ts#equality-flip#0#for (const name of readdirSync(dir)) if (name !== keep) removeDrainFolder(join(dir, name), log);",
+      "file": "src/engine/windows-stop.ts",
+      "line": 56,
+      "operator": "equality-flip",
+      "before": "\tfor (const name of readdirSync(dir)) if (name !== keep) removeDrainFolder(join(dir, name), log);",
+      "after": "\tfor (const name of readdirSync(dir)) if (name === keep) removeDrainFolder(join(dir, name), log);",
+      "killedBy": "an-ended-generation-loses-its-folder-and-the-other-slot-and-the-running-one-keep-theirs: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/runtime/resource-sample.ts#equality-flip#0#newTreeRss: newPid === null ? null : treeRss(newPid, processes),",
+      "file": "src/runtime/resource-sample.ts",
+      "line": 212,
+      "operator": "equality-flip",
+      "before": "\t\tnewTreeRss: newPid === null ? null : treeRss(newPid, processes),",
+      "after": "\t\tnewTreeRss: newPid !== null ? null : treeRss(newPid, processes),",
+      "killedBy": "windows-memory-comes-from-the-os-and-one-powershell-call-measures-both-trees: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#statement-deletion#0#return groupUnits(hosts.map((host): Daemon => ({ ...host, role: pids.has(host.ppid) ? \"child\" : \"host\" })));",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 260,
+      "operator": "statement-deletion",
+      "before": "\treturn groupUnits(hosts.map((host): Daemon => ({ ...host, role: pids.has(host.ppid) ? \"child\" : \"host\" })));",
+      "after": "",
+      "killedBy": "windows-lists-old-engine-hosts-and-never-marks-one-to-be-stopped: undefined is not an object (evaluating 'units.map')",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/update/handoff.ts#statement-deletion#0#return isWindows(platform) ? ENGINE_TERMINATE_MS + 30_000 : TERMINATE_WAIT_MS;",
+      "file": "src/update/handoff.ts",
+      "line": 91,
+      "operator": "statement-deletion",
+      "before": "\treturn isWindows(platform) ? ENGINE_TERMINATE_MS + 30_000 : TERMINATE_WAIT_MS;",
+      "after": "",
+      "killedBy": "the-update-waits-longer-than-the-windows-deadline-and-as-before-on-a-mac: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/housekeeping/trash.ts#boolean-flip#0#if (!windowsPathAccepted(path)) return { ok: false, method: \"trash\", error: \"path_rejected\" };",
+      "file": "src/housekeeping/trash.ts",
+      "line": 92,
+      "operator": "boolean-flip",
+      "before": "\tif (!windowsPathAccepted(path)) return { ok: false, method: \"trash\", error: \"path_rejected\" };",
+      "after": "\tif (!windowsPathAccepted(path)) return { ok: true, method: \"trash\", error: \"path_rejected\" };",
+      "killedBy": "windows-rejects-paths-that-do-not-name-one-place-on-a-local-drive: old.sqlite",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/engine/windows-stop.ts#equality-flip#0#if (this.host.exitCode !== null) return;",
+      "file": "src/engine/windows-stop.ts",
+      "line": 147,
+      "operator": "equality-flip",
+      "before": "\t\tif (this.host.exitCode !== null) return;",
+      "after": "\t\tif (this.host.exitCode === null) return;",
+      "killedBy": "terminate-aborts-every-open-session-over-the-early-connection-and-lets-the-engine-end-by-itself: false == true",
+      "verdict": "killed",
+      "ms": 81
+    }
+  ],
+  "survivors": [],
+  "excluded": {}
+}

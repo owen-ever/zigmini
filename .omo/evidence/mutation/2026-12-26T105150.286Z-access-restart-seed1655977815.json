@@ -1,0 +1,232 @@
+{
+  "target": "web onboarding todo 12 app port restart (src/cli/access.ts handleAccessApi, src/cli/launchd.ts restarter)",
+  "seed": 1655977815,
+  "slice": null,
+  "count": 20,
+  "candidates": 72,
+  "excluded": {},
+  "ms": 3433,
+  "results": [
+    {
+      "id": "src/cli/access.ts#boolean-flip#0#const saved = body?.ask === true ? readAccess(deps.home) : null;",
+      "file": "src/cli/access.ts",
+      "line": 292,
+      "operator": "boolean-flip",
+      "before": "\tconst saved = body?.ask === true ? readAccess(deps.home) : null;",
+      "after": "\tconst saved = body?.ask === false ? readAccess(deps.home) : null;",
+      "killedBy": "Windows: the web answers while the approval window is open, says what the answer led to, and asks again only on request: Windows showed no window",
+      "verdict": "killed",
+      "ms": 140
+    },
+    {
+      "id": "src/cli/launchd.ts#return-change#0#if (name === \"watch\" && loaded && deps.readText(path) === plist) return null;",
+      "file": "src/cli/launchd.ts",
+      "line": 656,
+      "operator": "return-change",
+      "before": "\tif (name === \"watch\" && loaded && deps.readText(path) === plist) return null;",
+      "after": "\tif (name === \"watch\" && loaded && deps.readText(path) === plist) return \"context_changed\";",
+      "killedBy": "the gateway starts the restarter only when its own plist belongs to this package; an old run is booted out first: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 107
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#if (name === \"updater\" && pid !== null) return message(resolveLanguage(ctx.paths.home, ctx.env, deps.readText), \"updaterRunning\", { pid });",
+      "file": "src/cli/launchd.ts",
+      "line": 653,
+      "operator": "equality-flip",
+      "before": "\tif (name === \"updater\" && pid !== null) return message(resolveLanguage(ctx.paths.home, ctx.env, deps.readText), \"updaterRunning\", { pid });",
+      "after": "\tif (name !== \"updater\" && pid !== null) return message(resolveLanguage(ctx.paths.home, ctx.env, deps.readText), \"updaterRunning\", { pid });",
+      "killedBy": "the gateway starts the restarter only when its own plist belongs to this package; an old run is booted out first: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 109
+    },
+    {
+      "id": "src/cli/access.ts#number-shift#0#return Number.isInteger(port) && port >= 1 && port <= 65535 ? port : fallback;",
+      "file": "src/cli/access.ts",
+      "line": 128,
+      "operator": "number-shift",
+      "before": "\treturn Number.isInteger(port) && port >= 1 && port <= 65535 ? port : fallback;",
+      "after": "\treturn Number.isInteger(port) && port >= 2 && port <= 65535 ? port : fallback;",
+      "killedBy": "the app port to turn on is ZGW_LAN_PORT from config.env when it names a port, else the install default: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#if (foreignOrigin(req.headers, deps.webPort)) return Response.json({ error: \"forbidden_origin\" }, { status: 403 });",
+      "file": "src/cli/access.ts",
+      "line": 290,
+      "operator": "statement-deletion",
+      "before": "\tif (foreignOrigin(req.headers, deps.webPort)) return Response.json({ error: \"forbidden_origin\" }, { status: 403 });",
+      "after": "",
+      "killedBy": "a refused request while the port is off writes nothing and restarts nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#return error === null ? 0 : 1;",
+      "file": "src/cli/launchd.ts",
+      "line": 757,
+      "operator": "statement-deletion",
+      "before": "\t\treturn error === null ? 0 : 1;",
+      "after": "",
+      "killedBy": "Windows: the-restarter-restarts-the-gateway-alone-with-the-settings-read-again: reached:readAgent",
+      "verdict": "killed",
+      "ms": 135
+    },
+    {
+      "id": "src/cli/access.ts#number-shift#1#return Number.isInteger(port) && port >= 1 && port <= 65535 ? port : fallback;",
+      "file": "src/cli/access.ts",
+      "line": 128,
+      "operator": "number-shift",
+      "before": "\treturn Number.isInteger(port) && port >= 1 && port <= 65535 ? port : fallback;",
+      "after": "\treturn Number.isInteger(port) && port >= 1 && port <= 65536 ? port : fallback;",
+      "killedBy": "the app port to turn on is ZGW_LAN_PORT from config.env when it names a port, else the install default: 65536",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#if (elsewhere !== null) return elsewhere;",
+      "file": "src/cli/launchd.ts",
+      "line": 650,
+      "operator": "equality-flip",
+      "before": "\tif (elsewhere !== null) return elsewhere;",
+      "after": "\tif (elsewhere === null) return elsewhere;",
+      "killedBy": "the gateway starts the restarter only when its own plist belongs to this package; an old run is booted out first: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 108
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#return error === null ? 0 : 1;",
+      "file": "src/cli/launchd.ts",
+      "line": 757,
+      "operator": "equality-flip",
+      "before": "\t\treturn error === null ? 0 : 1;",
+      "after": "\t\treturn error !== null ? 0 : 1;",
+      "killedBy": "Windows: the-restarter-restarts-the-gateway-alone-with-the-settings-read-again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 135
+    },
+    {
+      "id": "src/cli/launchd.ts#number-shift#0#return booted.code === 0 ? null : booted.stderr.trim() || `launchctl 종료 코드 ${booted.code}`;",
+      "file": "src/cli/launchd.ts",
+      "line": 662,
+      "operator": "number-shift",
+      "before": "\treturn booted.code === 0 ? null : booted.stderr.trim() || `launchctl 종료 코드 ${booted.code}`;",
+      "after": "\treturn booted.code === 1 ? null : booted.stderr.trim() || `launchctl 종료 코드 ${booted.code}`;",
+      "killedBy": "the gateway starts the restarter only when its own plist belongs to this package; an old run is booted out first: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 108
+    },
+    {
+      "id": "src/cli/launchd.ts#logical-flip#0#if (name === \"watch\" && loaded && deps.readText(path) === plist) return null;",
+      "file": "src/cli/launchd.ts",
+      "line": 656,
+      "operator": "logical-flip",
+      "before": "\tif (name === \"watch\" && loaded && deps.readText(path) === plist) return null;",
+      "after": "\tif (name === \"watch\" || loaded && deps.readText(path) === plist) return null;",
+      "killedBy": "the gateway starts the restarter only when its own plist belongs to this package; an old run is booted out first: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 107
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#0#if (req.method !== \"POST\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "file": "src/cli/access.ts",
+      "line": 289,
+      "operator": "equality-flip",
+      "before": "\tif (req.method !== \"POST\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "after": "\tif (req.method === \"POST\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "killedBy": "with the app port off a choice writes the app port into config.env, saves the address on that port, answers 202 and restarts once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/cli/access.ts#relational-flip#0#return Number.isInteger(port) && port >= 1 && port <= 65535 ? port : fallback;",
+      "file": "src/cli/access.ts",
+      "line": 128,
+      "operator": "relational-flip",
+      "before": "\treturn Number.isInteger(port) && port >= 1 && port <= 65535 ? port : fallback;",
+      "after": "\treturn Number.isInteger(port) && port > 1 && port <= 65535 ? port : fallback;",
+      "killedBy": "the app port to turn on is ZGW_LAN_PORT from config.env when it names a port, else the install default: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#config = text === null ? {} : parseConfigEnv(text);",
+      "file": "src/cli/launchd.ts",
+      "line": 642,
+      "operator": "equality-flip",
+      "before": "\t\tconfig = text === null ? {} : parseConfigEnv(text);",
+      "after": "\t\tconfig = text !== null ? {} : parseConfigEnv(text);",
+      "killedBy": "the gateway starts the restarter only when its own plist belongs to this package; an old run is booted out first: false == true",
+      "verdict": "killed",
+      "ms": 108
+    },
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#if (elsewhere !== null) return elsewhere;",
+      "file": "src/cli/launchd.ts",
+      "line": 650,
+      "operator": "statement-deletion",
+      "before": "\tif (elsewhere !== null) return elsewhere;",
+      "after": "",
+      "killedBy": "the gateway starts the restarter only when its own plist belongs to this package; an old run is booted out first: undefined == true",
+      "verdict": "killed",
+      "ms": 106
+    },
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#if (ownership(deps.readAgent(path), ctx, name) === \"foreign\") return `${LEGACY_REFUSAL} (${path})`;",
+      "file": "src/cli/launchd.ts",
+      "line": 648,
+      "operator": "statement-deletion",
+      "before": "\tif (ownership(deps.readAgent(path), ctx, name) === \"foreign\") return `${LEGACY_REFUSAL} (${path})`;",
+      "after": "",
+      "killedBy": "the gateway starts the restarter only when its own plist belongs to this package; an old run is booted out first: null",
+      "verdict": "killed",
+      "ms": 109
+    },
+    {
+      "id": "src/cli/launchd.ts#number-shift#0#if (refused.length > 0) return refuse(deps, refused);",
+      "file": "src/cli/launchd.ts",
+      "line": 760,
+      "operator": "number-shift",
+      "before": "\tif (refused.length > 0) return refuse(deps, refused);",
+      "after": "\tif (refused.length > 1) return refuse(deps, refused);",
+      "killedBy": "the restarter job rewrites the gateway plist with the app port first, then boots the gateway out and in, and leaves the bridge alone: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 108
+    },
+    {
+      "id": "src/cli/access.ts#logical-flip#0#return Number.isInteger(port) && port >= 1 && port <= 65535 ? port : fallback;",
+      "file": "src/cli/access.ts",
+      "line": 128,
+      "operator": "logical-flip",
+      "before": "\treturn Number.isInteger(port) && port >= 1 && port <= 65535 ? port : fallback;",
+      "after": "\treturn Number.isInteger(port) || port >= 1 && port <= 65535 ? port : fallback;",
+      "killedBy": "the app port to turn on is ZGW_LAN_PORT from config.env when it names a port, else the install default: 0",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#0#return Response.json({ access: access === null ? null : shown(access, deps), invalid: saved === \"invalid\", appPort: deps.appPort, ...opened });",
+      "file": "src/cli/access.ts",
+      "line": 287,
+      "operator": "equality-flip",
+      "before": "\t\treturn Response.json({ access: access === null ? null : shown(access, deps), invalid: saved === \"invalid\", appPort: deps.appPort, ...opened });",
+      "after": "\t\treturn Response.json({ access: access !== null ? null : shown(access, deps), invalid: saved === \"invalid\", appPort: deps.appPort, ...opened });",
+      "killedBy": "with the app port off a choice writes the app port into config.env, saves the address on that port, answers 202 and restarts once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 106
+    },
+    {
+      "id": "src/cli/launchd.ts#number-shift#0#return 1;",
+      "file": "src/cli/launchd.ts",
+      "line": 770,
+      "operator": "number-shift",
+      "before": "\t\treturn 1;",
+      "after": "\t\treturn 2;",
+      "killedBy": "the restarter job rewrites the gateway plist with the app port first, then boots the gateway out and in, and leaves the bridge alone: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 107
+    }
+  ],
+  "survivors": []
+}

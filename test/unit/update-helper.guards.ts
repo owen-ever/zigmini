@@ -1,7 +1,7 @@
 import { Database } from "bun:sqlite";
-import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, ok, rejects, strictEqual } from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as ConsentModule from "../../src/consent/consent.ts";
@@ -14,6 +14,7 @@ import type * as TextModule from "../../src/server-text.ts";
 import type * as TargetModule from "../../src/update/target.ts";
 import { koreanGuards } from "./update-text.guards.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { setEngineLink } from "../../src/runtime/engine-link.ts";
 
 // Mutation guard tests for plan Todo 23 (update pre-check, helper, rollback, state events, target reading). They take
 // the modules as parameters so the mutation run can execute them against a mutated copy of src/. node:assert keeps a
@@ -204,13 +205,43 @@ function apiDeps(m: Modules, home: string, over: Partial<RequestModule.UpdateApi
 	const launched: number[] = [];
 	const deps: RequestModule.UpdateApiDeps = {
 		kind: "npm", home, backups: join(home, "data", "backups"), current: { version: "1.0.0", engineOmo: "5.1.30" },
-		resolve: async () => TARGET, busy: () => false, questions: () => [], consent: () => m.consent.readConsent(home), pending: () => m.consent.readPending(home),
+		resolve: async () => TARGET, busy: () => false, questions: () => [], helper: async () => "stopped", consent: () => m.consent.readConsent(home), pending: () => m.consent.readPending(home),
 		store: () => ({ state: "ok", version: 7 }), globalEngine: () => null,
 		snapshot: (path) => { snapshots.push(path); writeFileSync(path, "copy"); },
 		launch: async () => { launched.push(1); return null; },
 		now: () => new Date("2026-10-15T12:00:00.000Z"), ...over,
 	};
 	return { deps, snapshots, launched };
+}
+
+/** The record of an update that succeeded; its helper may still end the old engine. */
+function finishedUpdate(m: Modules, home: string): StateModule.UpdateState {
+	const at = "2026-10-15T11:00:00.000Z";
+	const done: StateModule.UpdateState = { id: "u-last", from: "0.9.0", to: "1.0.0", phase: "done", at,
+		result: { ok: true, from: "0.9.0", to: "1.0.0", rolledBack: false, logPath: "", message: "done", omo: "ready", finishedAt: at } };
+	m.state.writeState(home, done);
+	return done;
+}
+
+/** A home with the current notice agreed to, so a plain request is accepted. */
+async function withHome(m: Modules, fn: (home: string) => Promise<void>): Promise<void> {
+	const home = temp();
+	try {
+		m.consent.writeConsent(home, record(NOTICE_1));
+		await fn(home);
+	} finally {
+		rmSync(home, { recursive: true, force: true });
+	}
+}
+
+/** A target lookup that stays open until the guard releases it: the time a first request spends resolving. */
+function heldResolve() {
+	const held = Promise.withResolvers<TargetInfo>();
+	return { resolve: () => held.promise, release: held.resolve };
+}
+
+function savedRequest(m: Modules, home: string): StateModule.UpdateRequest | null {
+	return m.state.parseRequest(JSON.parse(readFileSync(join(home, "update", "request.json"), "utf8")));
 }
 
 const KO_GUARDS: readonly Guard<Modules>[] = [
@@ -342,7 +373,7 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 			rmSync(home, { recursive: true, force: true });
 		}
 	} },
-	{ name: "a-refused-request-changes-nothing-and-a-failed-launch-is-recorded", run: async (m) => {
+	{ name: "a-refused-request-and-a-failed-launch-leave-no-update", run: async (m) => {
 		const home = temp();
 		try {
 			m.consent.writeConsent(home, record(NOTICE_1));
@@ -364,14 +395,166 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 			const gone = await m.request.requestUpdate({}, "web", apiDeps(m, home, { resolve: async () => { throw new m.target.TargetError("레지스트리 HTTP 500"); } }).deps);
 			deepStrictEqual(gone, { status: 502, body: { ok: false, code: "target_unavailable", message: "레지스트리 HTTP 500" } });
 			const broken = await m.request.requestUpdate({}, "web", apiDeps(m, home, { launch: async () => "launchctl 5" }).deps);
-			deepStrictEqual(broken, { status: 500, body: { ok: false, code: "helper_failed", message: "launchctl 5" } });
+			deepStrictEqual(broken, { status: 500, body: { ok: false, code: "helper_failed", message: "업데이트 도우미를 시작하지 못했습니다: launchctl 5" } });
 			const state = m.state.readState(home);
-			deepStrictEqual([state?.result?.ok, state?.result?.rolledBack], [false, false]);
+			strictEqual(state, null);
+			deepStrictEqual(readdirSync(join(home, "update")), []);
+			deepStrictEqual(readdirSync(busy.deps.backups), []);
 			strictEqual(m.state.updateRunning(state, Date.parse("2026-10-15T12:00:00.000Z")), false);
 		} finally {
 			rmSync(home, { recursive: true, force: true });
 		}
 	} },
+	...["launch", "throw", "snapshot", "request.json", "state.json", "leftover", "previous-mac", "previous-pc"].map((failure): Guard<Modules> => ({
+		name: `bug-837-restore-the-exact-records-after-${failure}`,
+		run: (m) => withHome(m, async (home) => {
+			const dir = m.state.updateDir(home);
+			const last = finishedUpdate(m, home);
+			const state = join(dir, "state.json");
+			const request = join(dir, "request.json");
+			writeFileSync(request, ` {"id":"${last.id}", "extra":42}\r\n`);
+			if (failure === "leftover") rmSync(state);
+			else writeFileSync(state, `\t${JSON.stringify(last)}\r\n`);
+			const records = () => readdirSync(dir).sort().map((file) => [file, readFileSync(join(dir, file))]);
+			const before = records();
+			const previous = failure.startsWith("previous");
+			let job: StateModule.HelperJob = "stopped";
+			const { deps, launched } = apiDeps(m, home, {
+				helper: async () => job,
+				snapshot: (path) => {
+					writeFileSync(path, "partial");
+					if (failure === "snapshot") throw new Error("disk full");
+				},
+				launch: async () => {
+					launched.push(1);
+					if (failure === "throw") throw new Error("offline");
+					if (previous) {
+						job = "running";
+						return failure === "previous-pc" ? "supervisor_request_409_already_running" : "이전 업데이트의 도우미가 아직 돌고 있어(pid 42) 그대로 두었습니다";
+					}
+					return "offline";
+				},
+			});
+			mkdirSync(deps.backups, { recursive: true });
+			writeFileSync(join(deps.backups, "preupdate-old.sqlite"), "keep");
+			const blocked = failure.endsWith(".json");
+			if (blocked) mkdirSync(join(dir, `${failure}.tmp`));
+			const answer = await m.request.requestUpdate({}, "web", deps);
+			strictEqual(answer.status, previous ? 409 : 500);
+			strictEqual(launched.length, blocked || failure === "snapshot" ? 0 : 1);
+			if (previous) deepStrictEqual(answer.body, { ok: false, code: "in_progress", message: m.text.say(m.request.DRAINING_MESSAGE) });
+			else if (launched.length) deepStrictEqual(answer.body, { ok: false, code: "helper_failed", message: "업데이트 도우미를 시작하지 못했습니다: offline" });
+			if (blocked) rmSync(join(dir, `${failure}.tmp`), { recursive: true });
+			deepStrictEqual(records(), before);
+			deepStrictEqual(readdirSync(deps.backups), ["preupdate-old.sqlite"]);
+			strictEqual(readFileSync(join(deps.backups, "preupdate-old.sqlite"), "utf8"), "keep");
+		}),
+	})),
+	{ name: "bug-837-the-records-come-back-although-the-copy-cannot-be-removed", run: (m) => withHome(m, async (home) => {
+		finishedUpdate(m, home);
+		const dir = m.state.updateDir(home);
+		writeFileSync(join(dir, "request.json"), "{\"id\":\"before\"}");
+		const records = () => readdirSync(dir).sort().map((file) => [file, readFileSync(join(dir, file), "utf8")]);
+		const before = records();
+		const { deps } = apiDeps(m, home, { snapshot: (path) => { mkdirSync(path); }, launch: async () => "offline" });
+		await rejects(m.request.requestUpdate({}, "web", deps));
+		deepStrictEqual(records(), before);
+	}) },
+	{ name: "bug-837-a-record-that-cannot-be-read-is-left-alone-and-not-taken-for-missing", run: (m) => withHome(m, async (home) => {
+		finishedUpdate(m, home);
+		const state = join(m.state.updateDir(home), "state.json");
+		const bytes = readFileSync(state);
+		chmodSync(state, 0);
+		try {
+			const { deps, launched } = apiDeps(m, home, { launch: async () => "offline" });
+			strictEqual((await m.request.requestUpdate({}, "web", deps)).status, 500);
+			deepStrictEqual([launched, readdirSync(deps.backups), readdirSync(m.state.updateDir(home))], [[], [], ["state.json"]]);
+		} finally {
+			chmodSync(state, 0o600);
+		}
+		deepStrictEqual(readFileSync(state), bytes);
+	}) },
+	{ name: "bug-837-vacuum-into-preserves-an-existing-copy-on-a-clock-collision", run: (m) => withHome(m, async (home) => {
+		const db = new Database(":memory:");
+		try {
+			db.exec("CREATE TABLE marker AS SELECT 42 AS value");
+			const { deps } = apiDeps(m, home, { snapshot: (path) => { db.query("VACUUM INTO ?").run(path); } });
+			strictEqual((await m.request.requestUpdate({}, "web", deps)).status, 202);
+			const { backup } = savedRequest(m, home)!;
+			const bytes = readFileSync(backup);
+			ok(bytes.length > 0);
+			finishedUpdate(m, home);
+			strictEqual((await m.request.requestUpdate({}, "web", deps)).status, 500);
+			deepStrictEqual(readFileSync(backup), bytes);
+		} finally {
+			db.close();
+		}
+	}) },
+	{ name: "bug-837-a-withdrawn-queue-is-never-announced-and-a-retry-is", run: (m) => withHome(m, async (home) => {
+		const last = finishedUpdate(m, home);
+		const now = () => Date.parse(last.at);
+		const events: string[] = [];
+		const read = () => m.state.readState(home, "client");
+		const watcher = new m.state.UpdateWatcher({ read, now, startedAt: now(), publish: (e) => events.push(e.type) });
+		watcher.tick();
+		const entered = Promise.withResolvers<void>();
+		const release = Promise.withResolvers<string>();
+		const checking = Promise.withResolvers<void>();
+		const stopped = Promise.withResolvers<StateModule.HelperJob>();
+		let launching = false;
+		const first = apiDeps(m, home, {
+			launch: () => { launching = true; entered.resolve(); return release.promise; },
+			helper: async () => {
+				if (!launching) return "stopped";
+				checking.resolve();
+				return stopped.promise;
+			},
+		});
+		const retry = apiDeps(m, home, { now: () => new Date("2026-10-15T13:00:00.000Z") });
+		const ask = () => m.request.requestUpdate({}, "cli", retry.deps);
+		const refused = { status: 409, body: { ok: false, code: "in_progress", message: "업데이트가 이미 진행 중입니다" } };
+		const pending = m.request.requestUpdate({}, "web", first.deps);
+		await Promise.race([entered.promise, pending]);
+		watcher.tick();
+		const visible = read();
+		const during = await ask();
+		release.resolve("offline");
+		await Promise.race([checking.promise, pending]);
+		const checkingAnswer = await ask();
+		stopped.resolve("stopped");
+		strictEqual((await pending).status, 500);
+		watcher.tick();
+		deepStrictEqual([visible, events], [null, ["update.result"]]);
+		deepStrictEqual([during, checkingAnswer, retry.snapshots], [refused, refused, []]);
+		strictEqual((await ask()).status, 202);
+		watcher.tick();
+		watcher.tick();
+		deepStrictEqual(events, ["update.result", "update.progress"]);
+	}) },
+	...["running", "unknown", "pack", "done"].map((signal): Guard<Modules> => ({
+		name: `bug-837-keep-the-handoff-after-a-lost-reply-${signal}`,
+		run: (m) => withHome(m, async (home) => {
+			const last = finishedUpdate(m, home);
+			let job: StateModule.HelperJob = "stopped";
+			const { deps, snapshots } = apiDeps(m, home, {
+				helper: async () => job,
+				launch: async () => {
+					const queued = m.state.readState(home)!;
+					if (signal === "running" || signal === "unknown") job = signal;
+					else if (signal === "pack") m.state.writeState(home, { ...queued, phase: "pack" });
+					else m.state.writeState(home, { ...queued, phase: "done", result: last.result });
+					return "response lost";
+				},
+			});
+			const answer = await m.request.requestUpdate({}, "web", deps);
+			const saved = savedRequest(m, home)!;
+			const state = m.state.readState(home)!;
+			deepStrictEqual([saved.id, state.phase, state.result, readFileSync(snapshots[0]!, "utf8")],
+				[state.id, job === "stopped" ? signal : "queued", signal === "done" ? last.result : null, "copy"]);
+			if (signal === "unknown") deepStrictEqual(answer, { status: 500, body: { ok: false, code: "helper_failed", message: "업데이트 도우미를 시작하지 못했습니다: response lost" } });
+			else deepStrictEqual(answer, { status: 202, body: { ok: true, id: saved.id, from: saved.from, to: saved.to } });
+		}),
+	})),
 	{ name: "consent-for-an-update-is-written-pending-only-for-the-exact-word-and-version", run: async (m) => {
 		const home = temp();
 		try {
@@ -419,6 +602,20 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 			ok(result.message.includes("5초 안에 준비되지 않았습니다"));
 			strictEqual(m.state.readState(b.home)?.result?.rolledBack, true);
 		});
+	} },
+	{ name: "a-failed-update-to-an-engine-with-a-version-of-its-own-goes-back-to-the-old-engine-folder", run: async (m) => {
+		for (const old of ["5.1.188-zgw", "5.1.79-zgw.24"]) {
+			await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" }, broken: ["1.0.1"], newEngine: "0.0.1-beta" }, async (b) => {
+				const current = join(b.home, "omo", "current");
+				setEngineLink(current, old);
+				const restart = b.deps.restart, seen: (string | null)[] = [];
+				const result = await m.helper.runHelper(request({ engineChanged: true }, b.home), { ...b.deps, restart: async (target) => {
+					seen.push(m.helper.engineLink(current));
+					return await restart(target);
+				} });
+				deepStrictEqual([result.ok, result.rolledBack, seen[0], m.helper.engineLink(current)], [false, true, "0.0.1-beta", old]);
+			});
+		}
 	} },
 	{ name: "bug-706-a-request-that-runs-again-or-days-late-is-rolled-back-without-putting-its-old-db-backup-back", run: async (m) => {
 		const asked = Date.parse(request().requestedAt);
@@ -634,6 +831,7 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 		const pkg = JSON.stringify({ name: "zigmini", version: "1.0.1", zigmini: { permissionNotice: { version: 2, sha256: "x", text: "t" } } });
 		const pin = '{"omo":"5.1.48","threadSchema":10}';
 		deepStrictEqual(m.target.parseTarget(pkg, pin, "s", '{"revision":2}').engine, { omo: "5.1.48", threadSchema: 10, revision: 2 });
+		deepStrictEqual(m.target.parseTarget(pkg, pin, "s", '{"version":"0.0.1-beta","revision":2}').engine, { omo: "5.1.48", threadSchema: 10, version: "0.0.1-beta", revision: 2 });
 		strictEqual(m.target.parseTarget(pkg, null, "s", '{"revision":2}').engine, null);
 		deepStrictEqual(m.target.parseTarget(pkg, pin, "s", null).engine, { omo: "5.1.48", threadSchema: 10 });
 		let thrown: unknown = null;
@@ -798,6 +996,17 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(result.ok, false);
 			strictEqual(result.rolledBack, false);
 			ok(result.message.includes("zigmini doctor"));
+		});
+	} },
+	{ name: "bug-513-a-reinstall-that-leaves-another-version-installed-is-reported-and-is-not-a-rollback", run: async (m) => {
+		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" } }, async (b) => {
+			const deps = { ...b.deps, strategy: { name: "handoff", run: async () => {
+				writeFileSync(join(m.state.updateDir(b.home), "prev-1.0.0.tgz"), "9.9.9");
+				return { untouched: true as const, message: "unhealthy" };
+			} } };
+			const result = await m.helper.runHelper(request({}, b.home), deps);
+			deepStrictEqual([result.ok, result.rolledBack, b.installed], [false, false, "9.9.9"]);
+			ok(result.message.includes("설치된 버전이 9.9.9입니다(기대 1.0.0)"), result.message);
 		});
 	} },
 	{ name: "bug-513-a-rolled-back-registry-install-comes-back-from-the-registry-and-the-same-update-then-installs", run: async (m) => {
@@ -991,6 +1200,123 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 			rmSync(home, { recursive: true, force: true });
 		}
 	} },
+	{ name: "bug-800-a-second-request-while-the-first-resolves-is-refused-without-resolving-backing-up-or-launching", run: async (m) => {
+		await withHome(m, async (home) => {
+			const held = heldResolve();
+			const first = apiDeps(m, home, { resolve: held.resolve });
+			const pending = m.request.requestUpdate({ version: "1.0.1" }, "web", first.deps);
+			let lookups = 0;
+			const second = apiDeps(m, home, { resolve: async () => { lookups++; return TARGET; } });
+			const refused = await m.request.requestUpdate({ version: "1.0.1" }, "cli", second.deps);
+			deepStrictEqual(refused, { status: 409, body: { ok: false, code: "in_progress", message: "업데이트가 이미 진행 중입니다" } });
+			deepStrictEqual([lookups, second.snapshots.length, second.launched.length, m.state.readState(home), existsSync(join(home, "update", "request.json"))], [0, 0, 0, null, false]);
+			held.release(TARGET);
+			const answer = await pending;
+			strictEqual(answer.status, 202);
+			const id = (answer.body as { id: string }).id;
+			deepStrictEqual([savedRequest(m, home)?.id, savedRequest(m, home)?.origin, m.state.readState(home)?.id, first.launched.length], [id, "web", id, 1]);
+		});
+	} },
+	{ name: "bug-800-a-request-for-another-version-during-the-first-is-refused-and-the-first-version-is-installed", run: async (m) => {
+		await withHome(m, async (home) => {
+			const held = heldResolve();
+			const pending = m.request.requestUpdate({ version: "1.0.1" }, "web", apiDeps(m, home, { resolve: held.resolve }).deps);
+			const other = apiDeps(m, home, { resolve: async () => ({ ...TARGET, version: "1.0.2", source: "zigmini@1.0.2" }) });
+			const refused = await m.request.requestUpdate({ version: "1.0.2" }, "app", { ...other.deps, consent: () => record(NOTICE_1), now: () => new Date("2026-10-15T12:00:01.000Z") });
+			held.release(TARGET);
+			strictEqual((await pending).status, 202);
+			strictEqual(refused.status, 409);
+			deepStrictEqual([savedRequest(m, home)?.to, savedRequest(m, home)?.source, m.state.readState(home)?.to, other.launched.length], ["1.0.1", "zigmini@1.0.1", "1.0.1", 0]);
+		});
+	} },
+	{ name: "bug-800-a-first-request-that-ended-before-queued-or-at-launch-does-not-block-the-next", run: async (m) => {
+		const endings: readonly (readonly [string, Partial<RequestModule.UpdateApiDeps>, number])[] = [
+			["target_unavailable", { resolve: async () => { throw new Error("offline"); } }, 502],
+			["same_version", { resolve: async () => ({ ...TARGET, version: "1.0.0" }) }, 409],
+			["busy", { busy: () => true }, 409],
+			["consent_required", { resolve: async () => ({ ...TARGET, notice: NOTICE_2 }) }, 409],
+			["schema_confirm", { resolve: async () => ({ ...TARGET, engine: { omo: "5.1.40", threadSchema: 8 } }) }, 409],
+			["schema_incompatible", { store: () => ({ state: "ok", version: 10 }) }, 409],
+			["backup_failed", { snapshot: () => { throw new Error("disk full"); } }, 500],
+			["helper_failed", { launch: async () => "launchctl 5" }, 500],
+		];
+		for (const [code, over, status] of endings) {
+			await withHome(m, async (home) => {
+				const ended = await m.request.requestUpdate({ version: "1.0.1" }, "web", apiDeps(m, home, over).deps);
+				deepStrictEqual([ended.status, (ended.body as { code: string }).code], [status, code]);
+				const next = apiDeps(m, home);
+				const answer = await m.request.requestUpdate({ version: "1.0.1" }, "web", next.deps);
+				deepStrictEqual([answer.status, next.launched.length], [202, 1], code);
+			});
+		}
+	} },
+	{ name: "bug-835-a-helper-that-still-runs-or-cannot-be-asked-refuses-the-request-before-the-lookup-and-leaves-the-record-of-the-last-update", run: async (m) => {
+		for (const [job, message] of [["running", m.request.DRAINING_MESSAGE], ["unknown", m.request.HELPER_UNKNOWN]] as const) {
+			await withHome(m, async (home) => {
+				const last = finishedUpdate(m, home);
+				const { deps, snapshots, launched } = apiDeps(m, home, { helper: async () => job, resolve: async () => { throw new Error("no lookup while the helper runs"); } });
+				deepStrictEqual(await m.request.requestUpdate({ version: "1.0.1", force: true }, "web", deps),
+					{ status: 409, body: { ok: false, code: "in_progress", message: m.text.say(message) } });
+				deepStrictEqual([m.state.readState(home), existsSync(join(home, "update", "request.json")), snapshots.length, launched.length], [last, false, 0, 0]);
+				// Once the helper has ended the same request is accepted.
+				strictEqual((await m.request.requestUpdate({ version: "1.0.1" }, "web", apiDeps(m, home).deps)).status, 202);
+			});
+		}
+	} },
+	{ name: "bug-835-a-helper-that-starts-during-the-target-lookup-refuses-the-request-before-the-db-copy", run: async (m) => {
+		for (const job of ["running", "unknown"] as const) {
+			await withHome(m, async (home) => {
+				const last = finishedUpdate(m, home);
+				let now: StateModule.HelperJob = "stopped";
+				const { deps, snapshots, launched } = apiDeps(m, home, { helper: async () => now, resolve: async () => { now = job; return TARGET; } });
+				const answer = await m.request.requestUpdate({ version: "1.0.1" }, "web", deps);
+				deepStrictEqual([answer.status, (answer.body as { code: string }).code], [409, "in_progress"]);
+				deepStrictEqual([m.state.readState(home), existsSync(join(home, "update", "request.json")), snapshots.length, launched.length], [last, false, 0, 0]);
+			});
+		}
+	} },
+	{ name: "bug-835-two-requests-at-once-with-a-slow-answer-about-the-helper-start-one-update", run: async (m) => {
+		await withHome(m, async (home) => {
+			const answers = [Promise.withResolvers<StateModule.HelperJob>(), Promise.withResolvers<StateModule.HelperJob>()];
+			const askedAgain = Promise.withResolvers<void>();
+			let asked = 0;
+			const first = apiDeps(m, home, { helper: () => {
+				if (asked === 1) askedAgain.resolve();
+				return answers[asked++]!.promise;
+			} });
+			const second = apiDeps(m, home);
+			const refused = { status: 409, body: { ok: false, code: "in_progress", message: "업데이트가 이미 진행 중입니다" } };
+			const pending = m.request.requestUpdate({ version: "1.0.1" }, "web", first.deps);
+			deepStrictEqual(await m.request.requestUpdate({ version: "1.0.1" }, "cli", second.deps), refused);
+			answers[0]!.resolve("stopped");
+			await Promise.race([askedAgain.promise, pending]);
+			strictEqual(asked, 2);
+			deepStrictEqual(await m.request.requestUpdate({ version: "1.0.1" }, "cli", second.deps), refused);
+			answers[1]!.resolve("stopped");
+			strictEqual((await pending).status, 202);
+			deepStrictEqual([first.launched.length, first.snapshots.length, second.launched.length, second.snapshots.length], [1, 1, 0, 0]);
+		});
+	} },
+	{ name: "bug-835-an-update-is-unfinished-until-it-has-a-result-and-its-helper-has-ended", run: async (m) => {
+		await withHome(m, async (home) => {
+			const at = Date.parse("2026-10-15T11:00:00.000Z");
+			const unfinished = (job: StateModule.HelperJob) => m.state.updateUnfinished(home, async () => job, at);
+			deepStrictEqual([await unfinished("stopped"), await unfinished("running"), await unfinished("unknown")], [false, true, true]);
+			const last = finishedUpdate(m, home);
+			deepStrictEqual([await unfinished("stopped"), await unfinished("running"), await unfinished("unknown")], [false, true, true]);
+			m.state.writeState(home, { ...last, phase: "install", result: null });
+			strictEqual(await unfinished("stopped"), true);
+		});
+	} },
+	{ name: "bug-800-a-request-that-resolves-for-one-gateway-home-does-not-block-another", run: async (m) => {
+		await withHome(m, (home) => withHome(m, async (otherHome) => {
+			const held = heldResolve();
+			const pending = m.request.requestUpdate({ version: "1.0.1" }, "web", apiDeps(m, home, { resolve: held.resolve }).deps);
+			const answer = await m.request.requestUpdate({ version: "1.0.1" }, "web", apiDeps(m, otherHome).deps);
+			held.release(TARGET);
+			deepStrictEqual([answer.status, (await pending).status], [202, 202]);
+		}));
+	} },
 ];
 
 export const GUARDS = koreanGuards(KO_GUARDS);
@@ -1002,7 +1328,15 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/update/request.ts", anchor: "export function precheck(" },
 	{ file: "src/update/request.ts", anchor: "export function questionRefusal(" },
 	{ file: "src/update/request.ts", anchor: "export function parseUpdateBody(" },
+	{ file: "src/update/state.ts", anchor: "export const launching = new Set", lines: 1 },
+	{ file: "src/update/state.ts", anchor: "export function readState(" },
+	{ file: "src/update/state.ts", anchor: "export function writeRecord(" },
+	{ file: "src/update/request.ts", anchor: "function undoRecord(" },
+	{ file: "src/update/request.ts", anchor: "function detail(" },
+	{ file: "src/update/request.ts", anchor: "function previousHelper(" },
 	{ file: "src/update/request.ts", anchor: "export async function requestUpdate(" },
+	{ file: "src/update/request.ts", anchor: "function helperRefusal(" },
+	{ file: "src/update/request.ts", anchor: "async function queueRequest(" },
 	{ file: "src/update/request.ts", anchor: "export async function acceptUpdateConsent(" },
 	{ file: "src/update/helper.ts", anchor: "export const READY_WAIT_MS", lines: 1 },
 	{ file: "src/update/helper.ts", anchor: "export async function runHelper(" },
@@ -1018,6 +1352,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/update/install-list.ts", anchor: "export function judgeInstallList(" },
 	{ file: "src/update/install-list.ts", anchor: "export async function repairInstallList(" },
 	{ file: "src/update/state.ts", anchor: "export function updateRunning(" },
+	{ file: "src/update/state.ts", anchor: "export async function updateUnfinished(" },
 	{ file: "src/update/state.ts", anchor: "export function parseState(" },
 	{ file: "src/update/state.ts", anchor: "export function parseRequest(" },
 	{ file: "src/update/state.ts", anchor: "export class UpdateWatcher" },

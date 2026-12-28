@@ -51,7 +51,7 @@ interface Rig { readonly calls: { clean: number }; readonly logs: string[]; cloc
 function rig(m: Modules, file: string, start = NOW) {
 	const state: Rig = { calls: { clean: 0 }, logs: [], clock: start, running: false, result: async () => NO_RESULT };
 	const make = () => m.autoClean.createAutoClean({
-		file, now: () => state.clock, updateRunning: () => state.running,
+		file, now: () => state.clock, updateRunning: async () => state.running,
 		clean: () => { state.calls.clean++; return state.result(); },
 		log: (line) => { state.logs.push(line); },
 	});
@@ -139,6 +139,20 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(await auto.tick(), "ran");
 		strictEqual(state.calls.clean, 2);
 		ok(state.logs.every((line) => line === "auto-clean: 0 cleaned, 0 failed, 0 kept"), state.logs.join("|"));
+	}) },
+	{ name: "bug-835-two-checks-while-the-update-helper-is-asked-clean-once-and-an-update-frees-the-next-check", run: (m) => withTemp(async (file) => {
+		m.autoClean.writeAutoClean(file, { enabled: true, days: 1, since: iso(NOW), lastRunAt: null });
+		let cleans = 0, answer = Promise.withResolvers<boolean>();
+		const auto = m.autoClean.createAutoClean({ file, now: () => NOW + DAY, updateRunning: () => answer.promise, clean: async () => { cleans++; return NO_RESULT; }, log: () => {} });
+		const first = auto.tick();
+		strictEqual(await auto.tick(), "busy");
+		answer.resolve(true);
+		strictEqual(await first, "update_running");
+		strictEqual(cleans, 0);
+		answer = Promise.withResolvers();
+		answer.resolve(false);
+		strictEqual(await auto.tick(), "ran");
+		strictEqual(cleans, 1);
 	}) },
 	{ name: "a-run-still-going-makes-a-second-check-wait-and-a-failing-run-waits-a-period-too", run: (m) => withTemp(async (file) => {
 		const { state, make } = rig(m, file, NOW + DAY);

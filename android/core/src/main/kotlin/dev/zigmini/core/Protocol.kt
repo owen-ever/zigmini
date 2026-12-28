@@ -263,25 +263,18 @@ internal fun JsonObject.bool(key: String): Boolean? = (this[key] as? JsonPrimiti
 
 internal fun JsonObject.obj(key: String): JsonObject = this[key] as? JsonObject ?: JsonObject(emptyMap())
 
-/** `GET /api/device/status` and `POST /api/device/request` bodies. */
+/** The `GET /api/device/status` body. */
 data class PairingStatus(
     val state: String,
-    val code: String? = null,
-    val name: String? = null,
-    val msLeft: Long? = null,
-    val attemptsLeft: Int? = null,
-    val locked: Boolean = false,
     val error: String? = null,
+    /** This phone was enrolled over the unencrypted home Wi-Fi port, which the next zigmini version closes. */
+    val reenroll: Boolean = false,
 ) {
     companion object {
         fun from(o: JsonObject) = PairingStatus(
             state = o.str("state") ?: "none",
-            code = o.str("code"),
-            name = o.str("name"),
-            msLeft = o.long("msLeft"),
-            attemptsLeft = o.int("attemptsLeft"),
-            locked = o.bool("locked") ?: false,
             error = o.str("error"),
+            reenroll = o.bool("reenroll") ?: false,
         )
     }
 }
@@ -309,13 +302,6 @@ fun voiceEnabledOf(httpStatus: Int, body: String): Boolean? {
     val enabled = json["enabled"] as? JsonPrimitive ?: return null
     return if (enabled.isString) null else enabled.booleanOrNull
 }
-
-/** A pairing request's answer plus the `zgw_device` cookie value (`<id>.<secret>`) it set, if any. */
-data class PairingResult(val status: PairingStatus, val credential: String?, val httpStatus: Int)
-
-private val DEVICE_COOKIE_VALUE = Regex("^$DEVICE_COOKIE=([0-9a-f]{16}\\.[0-9a-f]{64})(;|$)")
-
-fun parseDeviceCookie(setCookie: String): String? = DEVICE_COOKIE_VALUE.find(setCookie.trim())?.groupValues?.get(1)
 
 fun deviceIdOf(credential: String): String = credential.substringBefore('.')
 

@@ -1,0 +1,50 @@
+The real app on emulators against an isolated real gateway, bridge and engine (fake model). Script: qa.ts in this folder.
+App: the debug APK of the final source, built by the last Android run. No phone of the operator was used.
+
+2026-12-26 04:59 to 05:05 KST, exit 0 on Android 8 (API 26) and Android 13 (API 33):
+=== Android api 26 04:59:07
+STEP emulator {"android":"8.0.0"}
+STEP new phone: denied {}
+STEP new phone: used QR code {}
+STEP new phone: cancelled on the phone {}
+STEP new phone: gateway restarted while waiting {}
+STEP new phone: allowed, chat {}
+STEP new phone: image {"pixels":533484}
+STEP new phone: connected again {}
+STEP new phone: another computer on the address, then the right one {"connections":4,"handshakes":0,"bytes":0}
+STEP phone enrolled before: cancel keeps the connection {}
+STEP phone enrolled before: works, is told to enroll again, the old registration goes {}
+STEP 3.2.0-beta app: reads no enrollment text on this Android (bug 824) {}
+LOG {"knownSecrets":12,"longNames":102,"leaked":0,"longLines":["zgw.recovery_receipt {\"v\":N,\"gatewayId\":\"<id>\",\"pid\":N,\"connectionGeneration\":N,\"seq\ ...
+APP_QA_PASSED api=26 steps=12
+QA_EXIT 26 0
+=== Android api 33 05:01:21
+STEP emulator {"android":"13"}
+STEP new phone: denied {}
+STEP new phone: used QR code {}
+STEP new phone: cancelled on the phone {}
+STEP new phone: gateway restarted while waiting {}
+STEP new phone: allowed, chat {}
+STEP new phone: image {"pixels":533484}
+STEP new phone: connected again {}
+STEP new phone: another computer on the address, then the right one {"connections":4,"handshakes":0,"bytes":0}
+STEP phone enrolled before: cancel keeps the connection {}
+STEP phone enrolled before: works, is told to enroll again, the old registration goes {}
+STEP 3.2.0-beta app: enrolled before, still works {}
+STEP 3.2.0-beta app: version 2 QR code {}
+LOG {"knownSecrets":14,"longNames":133,"leaked":0,"longLines":["zgw.recovery_receipt {\"v\":N,\"gatewayId\":\"<id>\",\"pid\":N,\"connectionGeneration\":N,\"seq\ ...
+APP_QA_PASSED api=33 steps=13
+QA_EXIT 33 0
+ALL_ANDROID 0
+
+"bytes" is what another computer on the same address received from the app: it saw four connections, no finished handshake and no request.
+An earlier run at 04:25 KST failed on Android 8 at the first step; that was bug 824, which the released 3.2.0-beta app has too.
+
+The web page of a real gateway, opened in a tab of the Aside browser, 04:18 KST: Allow in the row above the chat, Deny in the settings.
+WEB_SEEN {"before":["A new phone asks to connect: Phone One · QA · number 2215 · Does the phone show the same number? Press Allow only if it does. The request ends 10 minutes after the scan.\nAllow\nDeny","A new phone asks to connect: Phone Two · QA · number 9538 · Does the phone show the same number? Press Allow only if it does. The request ends 10 minutes after the scan.\nAllow\nDeny"],"allowed":"A new phone asks to connect: Phone One · QA · number 2215 · Allowed. Waiting for the phone to connect.","cardText":"Phone Two\nQA\n9:59 remaining\n9538\n\nDoes the phone show the same number? Press Allow only if it does.\n\nAllow\nDeny","rowsLeft":1}
+WEB_STEP the row above the chat and the card in the settings show the numbers of the phones
+WEB_STEP the allowed phone got its credential and connects; the denied one got none
+WEB_OK
+QA_EXIT web 0
+
+Not checked: a real phone, the QR camera (the enrollment text was pasted), a real reverse proxy on another device, Windows.

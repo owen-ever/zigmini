@@ -116,12 +116,8 @@ class ChatStateTest {
     }
 
     @Test
-    fun deviceCookieIsReadOnlyFromAWellFormedSetCookie() {
-        val value = "0123456789abcdef." + "a".repeat(64)
-        assertEquals(value, parseDeviceCookie("zgw_device=$value; Path=/; HttpOnly; SameSite=Strict; Max-Age=34560000"))
-        assertNull(parseDeviceCookie("zgw_device=short.secret; Path=/"))
-        assertNull(parseDeviceCookie("other=$value"))
-        assertEquals("0123456789abcdef", deviceIdOf(value))
+    fun theDeviceIdIsTheFirstPartOfTheCredential() {
+        assertEquals("0123456789abcdef", deviceIdOf("0123456789abcdef." + "a".repeat(64)))
     }
 
     @Test

@@ -1,0 +1,362 @@
+diff --git a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/account-command.ts b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/account-command.ts
+index 8d5b806..b4c8717 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/account-command.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/account-command.ts
+@@ -16,7 +16,7 @@ import { linkedSignInOwner } from "../../../linked-sign-in.ts";
+ import { fillSubscriptionUsage } from "../../../subscription-limits/usage-poller.ts";
+ import { join } from "node:path";
+ import { type AccountSlot, type AnthropicSubscriptionCredential, emptyCredential, listAccounts } from "./accounts.ts";
+-import { selectAccount } from "./affinity.ts";
++import { clearExpiredBlocks, selectAccount } from "./affinity.ts";
+ import {
+ 	type AnthropicSubscriptionProviderSettings,
+ 	loadAnthropicSubscriptionProviderSettingsFromDisk,
+@@ -151,7 +151,8 @@ async function showAccounts(
+ 	let affinityError: string | undefined;
+ 	if (accounts.length > 0) {
+ 		try {
+-			affinityPick = selectAccount(accounts, {
++			// zigmini bug 797: picked from the blocks that still hold, as a turn picks.
++			affinityPick = selectAccount(clearExpiredBlocks(accounts), {
+ 				sessionId: ctx.sessionManager.getSessionId(),
+ 				pinnedAccount: pinned,
+ 				...(pinned === undefined ? {} : { pinSource: pinSource === "CLI" ? ("cli" as const) : pinSource }),
+diff --git a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/account-management.ts b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/account-management.ts
+index e08cf4b..d7f34f4 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/account-management.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/account-management.ts
+@@ -10,6 +10,7 @@ import {
+ 	listAccounts,
+ 	pinAccount,
+ } from "./accounts.ts";
++import { isLimitLiftedEarly } from "./affinity.ts";
+ import { forgetSessionBlocksFor } from "./failover.ts";
+ import { ANTHROPIC_SUBSCRIPTION_PROVIDER_ID } from "./provider-id.ts";
+ 
+@@ -27,13 +28,14 @@ export type ProviderAccountSummary = {
+ };
+ 
+ export function timedBlock(
+-	account: Pick<AccountSlot, "blockedUntil" | "blockReason">,
++	account: Pick<AccountSlot, "name" | "blockedAt" | "blockedUntil" | "blockReason">,
+ 	now: number,
+ ): Pick<ProviderAccountSummary, "blocked" | "blockedReason" | "blockedUntil"> {
+ 	const { blockedUntil, blockReason } = account;
+ 	// Like the generic listing: a disabled account never lifts on its own and has no end time.
+ 	if (blockReason === "account_disabled") return { blocked: true, blockedReason: "disabled" };
+-	if (blockedUntil === undefined || blockedUntil <= now) return { blocked: false };
++	// zigmini bug 797: a turn already uses an account whose newer usage lifted its limit, so no list calls it blocked.
++	if (blockedUntil === undefined || blockedUntil <= now || isLimitLiftedEarly(account, now)) return { blocked: false };
+ 	const blockedReason = blockReason === "auth_error" || blockReason === "rate_limit" ? blockReason : undefined;
+ 	return { blocked: true, ...(blockedReason === undefined ? {} : { blockedReason }), blockedUntil };
+ }
+diff --git a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/claude-cli-linked-login.ts b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/claude-cli-linked-login.ts
+index 3c31f07..c53a232 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/claude-cli-linked-login.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/claude-cli-linked-login.ts
+@@ -6,8 +6,9 @@ import { buildClaudeCliEnvironment } from "./claude-cli-environment.ts";
+ import type { ClaudeCliKeychainRead } from "./claude-cli-keychain.ts";
+ import { OwnerLoginRefreshTimeout, refreshOwnerLogin } from "./claude-cli-owner-refresh.ts";
+ import { ClaudeCliTokenSourceLeak, verifyClaudeCliInitialization } from "./claude-cli-token-source.ts";
++import { defaultExecutableDeps, resolveClaudeCodeExecutable } from "./executable.ts";
+ import { sdkFailure } from "./long-context-retry.ts";
+-import type { Options, SdkQuery } from "./sdk-boundary.ts";
++import { getSdkBoundary, loadClaudeAgentSdk, type Options, type SDKUserMessage, type SdkQuery } from "./sdk-boundary.ts";
+ 
+ const LINKED_SIGN_IN_REQUIRED_ERROR =
+ 	"authentication_failed: claude_sign_in_required: The Claude sign-in Dori shares on this computer has expired. " +
+@@ -173,6 +174,63 @@ async function prepareOwnerLogin(dir: OwnerAccountDir, run: OwnerRun, linked: bo
+ 	}
+ }
+ 
++/** A conversation that says nothing: the claude CLI starts, answers control requests, and gets no turn. */
++async function* silence(signal: AbortSignal): AsyncGenerator<SDKUserMessage> {
++	if (!signal.aborted)
++		await new Promise<void>((resolve) => signal.addEventListener("abort", () => resolve(), { once: true }));
++}
++
++/**
++ * zigmini bug 796: renews an account's expired login without a turn, for a usage look at an account no turn runs on. The
++ * claude CLI is asked for its plan usage; before that request it renews an expired login in its own store, and no model
++ * is asked. Same lock and deadline as a turn's refresh. What came of it is in the login's store: the CLI may have saved
++ * the login before a later step failed. The wait is never cut short by the look: a CLI stopped between the renewal and
++ * the save would lose the login.
++ */
++export async function renewClaudeLogin(accountDir: string): Promise<void> {
++	await loadClaudeAgentSdk();
++	const environment = activeBoundary.env();
++	const dir: OwnerAccountDir = { spellings: [accountDir], resolved: accountDir };
++	await refreshOwnerLogin({
++		ownerAccountDir: accountDir,
++		read: () => readOwnerLogin(dir),
++		refresh: async (signal) => {
++			const abortController = new AbortController();
++			const abort = (): void => abortController.abort(signal.reason);
++			signal.addEventListener("abort", abort);
++			const query = getSdkBoundary().query({
++				prompt: silence(abortController.signal),
++				options: {
++					pathToClaudeCodeExecutable: resolveClaudeCodeExecutable({
++						...defaultExecutableDeps(),
++						env: (name) => environment[name],
++					}),
++					abortController,
++					cwd: accountDir,
++					env: {
++						...buildClaudeCliEnvironment(environment, { configDir: accountDir }),
++						ENABLE_CLAUDEAI_MCP_SERVERS: "false",
++					},
++					persistSession: false,
++					settingSources: [],
++					strictMcpConfig: true,
++					systemPrompt: "",
++					tools: [],
++				},
++			});
++			try {
++				await query.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET?.({ skipBehaviors: true });
++			} finally {
++				signal.removeEventListener("abort", abort);
++				query.close();
++				abort();
++			}
++		},
++		timeoutMs: activeBoundary.ownerRefreshTimeoutMs,
++		wait: activeBoundary.sleep,
++	});
++}
++
+ function loginDigest(dir: OwnerAccountDir, login: OwnerLogin): string {
+ 	const digest = createHash("sha256").update(`claude-cli\0${dir.resolved}\0${login.kind}`);
+ 	if (login.kind === "token") digest.update(login.accessToken);
+diff --git a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/sdk-boundary.ts b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/sdk-boundary.ts
+index 807c82c..62c21bb 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/sdk-boundary.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/sdk-boundary.ts
+@@ -34,6 +34,8 @@ export type SdkQueryHandle = AsyncIterable<SDKMessage> & {
+ 	setModel?: (model?: string) => Promise<void>;
+ 	close(): void;
+ 	initializationResult?: () => Promise<unknown>;
++	/** zigmini bug 796: asks the claude CLI for its plan usage; no model is asked. */
++	usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET?: (options: { skipBehaviors: boolean }) => Promise<unknown>;
+ };
+ export type SdkQuery = (input: SdkQueryInput) => SdkQueryHandle;
+ 
+diff --git a/packages/coding-agent/src/core/subscription-limits/limit-store.ts b/packages/coding-agent/src/core/subscription-limits/limit-store.ts
+index 99cb619..d6f4ab4 100644
+--- a/packages/coding-agent/src/core/subscription-limits/limit-store.ts
++++ b/packages/coding-agent/src/core/subscription-limits/limit-store.ts
+@@ -10,7 +10,7 @@ import type { LimitWindow } from "./limit-windows.ts";
+ import { claudeWindowsFromHeaders, codexWindowsFromHeaders, isAccountWindow } from "./limit-windows.ts";
+ 
+ /** The `error` of an account whose claude CLI access token is past its expiry: no newer reading, not a wrong one. */
+-export const TOKEN_EXPIRED = "access token expired; renews on this account's next turn";
++export const TOKEN_EXPIRED = "access token expired and could not be renewed; the next check tries again";
+ 
+ /**
+  * zigmini bug 763: the `error` of an account signed in with "Continue with ChatGPT". ChatGPT gives that sign-in no usage, so it
+diff --git a/packages/coding-agent/src/core/subscription-limits/usage-accounts.ts b/packages/coding-agent/src/core/subscription-limits/usage-accounts.ts
+index 8a57189..ba0b2df 100644
+--- a/packages/coding-agent/src/core/subscription-limits/usage-accounts.ts
++++ b/packages/coding-agent/src/core/subscription-limits/usage-accounts.ts
+@@ -4,8 +4,8 @@
+  * single login). The token is read only when a poll is actually due. A Claude account polls with its
+  * `CLAUDE_CODE_OAUTH_TOKEN` env token, or, for a claude CLI account, with the access token the CLI keeps in its
+  * own store (its credential file, or its Keychain item on macOS, senpi#6361), read as it stands: senpi never refreshes
+- * a Claude token (senpi#4436), so an expired one waits for the CLI's next turn. Tokens never leave this module's
+- * callers: they go into one request header and nowhere else.
++ * a Claude token (senpi#4436); an expired one is renewed by the CLI itself, asked to by `renewClaudeLogin` (zigmini bug
++ * 796). Tokens never leave this module's callers: they go into one request header and nowhere else.
+  */
+ import { createHash } from "node:crypto";
+ import type { Credential, CredentialStore } from "@earendil-works/pi-ai";
+@@ -34,7 +34,7 @@ import type { UsageProvider } from "./usage-endpoints.ts";
+ /**
+  * `undefined`: nothing usable to ask with right now (an expired ChatGPT token a turn will renew). `keychainUnreadable`:
+  * the Keychain item could not be read, and trying again can raise the same macOS access prompt. `tokenExpired`: a claude
+- * CLI login whose access token is past its expiry; the claude CLI renews it on the account's next turn.
++ * CLI login whose access token is past its expiry and which the claude CLI did not renew just now.
+  */
+ export type AccessResult =
+ 	| { readonly access: string }
+@@ -56,6 +56,8 @@ export interface PollAccount {
+ 	/** zigmini bug 763: signed in with "Continue with ChatGPT", which gets no usage: `access` answers LIMITS_NOT_SHARED. */
+ 	readonly limitsNotShared?: true;
+ 	access(signal: AbortSignal): Promise<AccessResult>;
++	/** zigmini bug 796: has an expired login renewed where it is kept, so that `access` can answer a token. */
++	renew?(): Promise<void>;
+ }
+ 
+ export interface AccountSources {
+@@ -66,6 +68,11 @@ export interface AccountSources {
+ 	readonly agentDir?: string;
+ 	/** Reads the Keychain item the claude CLI keeps for a config dir on macOS; without it, only its file is read. */
+ 	readonly readClaudeCliKeychain?: (configDir: string, now: number) => Promise<ClaudeCliKeychainRead | undefined>;
++	/**
++	 * zigmini bug 796: has the claude CLI renew the expired login of an account dir in its own store. An account no turn runs on,
++	 * such as one held by a usage limit, would otherwise never be read again. Never rejects: the store tells what came of it.
++	 */
++	readonly renewClaudeLogin?: (accountDir: string) => Promise<void>;
+ }
+ 
+ export const SIGN_IN_NEEDED = "auth stale - run /login";
+@@ -111,6 +118,7 @@ function claudeAccounts(stored: Credential | undefined, sources: AccountSources)
+ 					if (keychain?.kind === "stale") return { tokenExpired: true };
+ 					return keychain?.kind === "unreadable" ? { keychainUnreadable: true } : undefined;
+ 				},
++				renew: async () => sources.renewClaudeLogin?.(accountDir),
+ 			},
+ 		];
+ 	});
+diff --git a/packages/coding-agent/src/core/subscription-limits/usage-poller.ts b/packages/coding-agent/src/core/subscription-limits/usage-poller.ts
+index 2d52831..9197085 100644
+--- a/packages/coding-agent/src/core/subscription-limits/usage-poller.ts
++++ b/packages/coding-agent/src/core/subscription-limits/usage-poller.ts
+@@ -10,6 +10,7 @@ import { randomUUID } from "node:crypto";
+ import { join } from "node:path";
+ import { AuthStorage } from "../auth-storage.ts";
+ import { readClaudeCliKeychainToken } from "../extensions/builtin/anthropic-subscription/claude-cli-keychain.ts";
++import { renewClaudeLogin } from "../extensions/builtin/anthropic-subscription/claude-cli-linked-login.ts";
+ import { type SubscriptionLimitStore, subscriptionLimits, TOKEN_EXPIRED } from "./limit-store.ts";
+ import { listPollAccounts, type PollAccount, SIGN_IN_NEEDED } from "./usage-accounts.ts";
+ import {
+@@ -47,6 +48,8 @@ const MAX_BACKOFF_MS = 60 * 60_000;
+ const FILL_MIN_AGE_MS = 10_000;
+ /** How long an account list waits for that look. */
+ const FILL_WAIT_MS = 3_000;
++/** zigmini bug 796: how long an RPC client's look may take; one that renews a Claude login starts the claude CLI. */
++const LOOK_WAIT_MS = 20_000;
+ /** Intervals to wait before asking again about a login only `/login` can fix. */
+ const SIGNED_OUT_INTERVALS = 5;
+ 
+@@ -185,7 +188,12 @@ export class UsagePoller {
+ 	async #read(account: PollAccount, previous: CachedReading | undefined, signal: AbortSignal): Promise<CachedReading> {
+ 		const interval = POLL_INTERVAL_MS[account.provider];
+ 		const now = this.#deps.now();
+-		const credential = await account.access(signal);
++		let credential = await account.access(signal);
++		// zigmini bug 796: an account no turn runs on, such as one a usage limit holds, has its login renewed by nobody else.
++		if (credential !== undefined && "tokenExpired" in credential && account.renew !== undefined) {
++			await account.renew();
++			credential = await account.access(signal);
++		}
+ 		if (credential === undefined || "keychainUnreadable" in credential || "tokenExpired" in credential) {
+ 			// Nothing to ask with yet: keep what is known and look again next interval, or, so that polls do not keep
+ 			// raising a macOS Keychain prompt, after the longest backoff.
+@@ -306,13 +314,13 @@ export async function refreshSubscriptionUsage(provider: string): Promise<UsageR
+ 
+ /**
+  * Has this process's poller look now at `provider`'s accounts with nothing current to show, for a person's account list.
+- * Answers whether every look is over; false once `FILL_WAIT_MS` has passed or while a sibling process is asking.
++ * Answers whether every look is over; false once `waitMs` has passed or while a sibling process is asking.
+  */
+-export async function fillSubscriptionUsage(provider: UsageProvider): Promise<boolean> {
++export async function fillSubscriptionUsage(provider: UsageProvider, waitMs: number = FILL_WAIT_MS): Promise<boolean> {
+ 	if (running === undefined) return true;
+ 	let timer: ReturnType<typeof setTimeout> | undefined;
+ 	const late = new Promise<boolean>((resolve) => {
+-		timer = setTimeout(() => resolve(false), FILL_WAIT_MS);
++		timer = setTimeout(() => resolve(false), waitMs);
+ 	});
+ 	try {
+ 		return await Promise.race([running.fill(provider), late]);
+@@ -321,6 +329,11 @@ export async function fillSubscriptionUsage(provider: UsageProvider): Promise<bo
+ 	}
+ }
+ 
++/** zigmini bug 796: the look of `get_subscription_limits { look }`, over before the snapshot is answered. */
++export async function lookAtSubscriptionUsage(provider: UsageProvider): Promise<void> {
++	await fillSubscriptionUsage(provider, LOOK_WAIT_MS);
++}
++
+ /**
+  * Starts the process's poller once (interactive and RPC modes; never print mode or `--offline`). The timer
+  * is unref'd, so it never holds the process open; `report` receives a pass that failed as a whole.
+@@ -336,6 +349,10 @@ export function startSubscriptionUsagePolling(options: {
+ 		now: Date.now,
+ 		agentDir: options.agentDir,
+ 		readClaudeCliKeychain: readClaudeCliKeychainToken,
++		renewClaudeLogin: (accountDir: string) =>
++			renewClaudeLogin(accountDir).catch((error: unknown) => {
++				options.report(`senpi subscription limits: renewing a Claude login failed: ${String(error)}`);
++			}),
+ 	};
+ 	const poller = new UsagePoller({
+ 		store: subscriptionLimits,
+diff --git a/packages/coding-agent/src/modes/rpc/connection-handler.ts b/packages/coding-agent/src/modes/rpc/connection-handler.ts
+index 501dea4..9bb42b1 100644
+--- a/packages/coding-agent/src/modes/rpc/connection-handler.ts
++++ b/packages/coding-agent/src/modes/rpc/connection-handler.ts
+@@ -95,6 +95,7 @@ import { setSessionArchived } from "../../core/session-archived.ts";
+ import { parseSessionSettled, setSessionSettled, settledFields } from "../../core/session-settled.ts";
+ import { carryRecovery } from "../../core/session-recovery-identity.ts";
+ import { subscriptionLimits } from "../../core/subscription-limits/limit-store.ts";
++import { lookAtSubscriptionUsage } from "../../core/subscription-limits/usage-poller.ts";
+ import { storedKeyHint, verifyApiKey } from "../../core/verify-api-key.ts";
+ import { type Theme, theme } from "../interactive/theme/theme.ts";
+ import {
+@@ -2614,6 +2615,7 @@ export function createRpcConnectionHandler(
+ 			// =================================================================
+ 
+ 			case "get_subscription_limits": {
++				if (command.look !== undefined) await lookAtSubscriptionUsage(command.look);
+ 				return success(id, "get_subscription_limits", { accounts: subscriptionLimits.snapshot() });
+ 			}
+ 
+diff --git a/packages/coding-agent/src/modes/rpc/method-classes-schema-host.ts b/packages/coding-agent/src/modes/rpc/method-classes-schema-host.ts
+index 632402e..f29f700 100644
+--- a/packages/coding-agent/src/modes/rpc/method-classes-schema-host.ts
++++ b/packages/coding-agent/src/modes/rpc/method-classes-schema-host.ts
+@@ -159,7 +159,10 @@ export const HOST_RECORD_SCHEMAS = {
+ 	detach_connection: command("detach_connection", {}),
+ 	find_session: command("find_session", { durableSessionId: Id }),
+ 	retire_session: command("retire_session", { durableSessionId: Id }),
+-	get_subscription_limits: command("get_subscription_limits", { observe: OptBool }),
++	get_subscription_limits: command("get_subscription_limits", {
++		observe: OptBool,
++		look: Opt(literals("anthropic-subscription", "chatgpt-subscription")),
++	}),
+ 	list_sessions: command("list_sessions", { include_workers: OptBool, observe: OptBool }),
+ 	list_session_spawns: command("list_session_spawns", { sessionId: Id, watch: OptBool }),
+ 	subscribe_sessions: command("subscribe_sessions", {
+diff --git a/packages/coding-agent/src/modes/rpc/rpc-host-command-types.ts b/packages/coding-agent/src/modes/rpc/rpc-host-command-types.ts
+index e964846..d4fdf01 100644
+--- a/packages/coding-agent/src/modes/rpc/rpc-host-command-types.ts
++++ b/packages/coding-agent/src/modes/rpc/rpc-host-command-types.ts
+@@ -282,6 +282,11 @@ type RpcCommandBody =
+ 			id?: string;
+ 			/** Every subscription account's latest limit windows (senpi#3370); capability `subscription_limits`. */
+ 			type: "get_subscription_limits";
++			/**
++			 * zigmini bug 796: first looks at this provider's accounts that have nothing current to show, as `/claude-account` does,
++			 * and answers when the looks are over.
++			 */
++			look?: "anthropic-subscription" | "chatgpt-subscription";
+ 			/** An observing read, as on `get_protocol_info`. */
+ 			observe?: boolean;
+ 	  }
+diff --git a/packages/coding-agent/src/modes/rpc/session-router-host-reads.ts b/packages/coding-agent/src/modes/rpc/session-router-host-reads.ts
+index ced0160..807d6d7 100644
+--- a/packages/coding-agent/src/modes/rpc/session-router-host-reads.ts
++++ b/packages/coding-agent/src/modes/rpc/session-router-host-reads.ts
+@@ -2,6 +2,7 @@ import { VERSION } from "../../config.ts";
+ import { readSessionRetirements, RetirementFault } from "../../core/session-retirement.ts";
+ import { sharedPathIdentityResolver } from "../../core/extensions/builtin/permission-system/path-identity-host.ts";
+ import { subscriptionLimits } from "../../core/subscription-limits/limit-store.ts";
++import { lookAtSubscriptionUsage } from "../../core/subscription-limits/usage-poller.ts";
+ import { HAND_SELECTION_CAPABILITY } from "./custom-capability.ts";
+ import { multiSessionHostCapabilities } from "./host-capabilities.ts";
+ import { advertisedCompactCapabilities } from "./compact-negotiation.ts";
+@@ -58,9 +59,10 @@ function connectionIdentity(connectionId: string | undefined): { connectionId?:
+ 	return connectionId === undefined ? {} : { connectionId };
+ }
+ 
+-export function answerSubscriptionLimits(
++export async function answerSubscriptionLimits(
+ 	command: Extract<RpcCommand, { type: "get_subscription_limits" }>,
+-): RpcResponse {
++): Promise<RpcResponse> {
++	if (command.look !== undefined) await lookAtSubscriptionUsage(command.look);
+ 	return {
+ 		id: command.id,
+ 		type: "response",

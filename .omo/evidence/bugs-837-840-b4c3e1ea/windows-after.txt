@@ -1,0 +1,71 @@
+13:30:40 OLD zigmini setup: exit 0 {"askedDecoy":["GET /api/health"],"says":["127.0.0.1:18709","127.0.0.1:18701"]}
+13:30:55 OLD installed {"version":"3.2.0-beta.8370","engine":{"id":"0.0.1-beta","artifact":"47db5ff7","folders":["0.0.1-beta","current","LICENSE-ACCEPTED.json"]}}
+13:30:55 OLD zigmini start: exit 0 {"askedDecoy":["GET /api/health"],"says":["127.0.0.1:18709"],"last":"Waiting for the gateway (up to 600s): http://127.0.0.1:18709/api/health | Ready: http://127.0.0.1:18709"}
+13:30:55 OLD zigmini status: exit 0 {"askedDecoy":["GET /api/health"],"says":[],"last":"bridge: running (pid 2744) | health: HTTP 200, omo=ready, voice=off"}
+13:31:02 OLD zigmini doctor: exit 1 {"askedDecoy":["GET /api/health","GET /api/update/status","GET /api/doctor","GET /api/housekeeping"],"says":["127.0.0.1:18703"],"last":" | 이상: 외부 접속"}
+13:31:02 OLD a phone is enrolled {"token":200,"exchange":200,"credential":true}
+13:31:02 OLD the enrolled phone is let in {"status":200}
+13:31:16 OLD quoted Korean text in bash (836) {"100 letters":"ran: 302","300 letters":"ran: 902","320 letters":"ran: 962","400 letters":"ran: 1202","511 letters":"ran: 1535","600 letters":"ran: 1802","5000 letters":"ran: 15002","20000 letters":"not refused, the shell says: /usr/bin/bash: -c: line 1: unexpected EOF while looking for matching `\"'\n\nCommand exited with code 2","33000 letters":"REFUSED: the lookup failed with ENAMETOOLONG. Nothing was run","40000 letters":"REFUSED: the lookup failed with ENAMETOOLONG. Nothing was run","60000 letters":"REFUSED: the lookup failed with ENAMETOOLONG. Nothing was run","31 files":"ran: 31","35 files":"ran: 35","63 files":"ran: 63"}
+13:31:40 OLD zigmini setup again: exit 0 (838) {"askedDecoy":["GET /api/health"],"says":["127.0.0.1:18709","127.0.0.1:18731"],"appPort":"18731","wanted":18701}
+13:31:41 OLD zigmini start: exit 0 {"askedDecoy":["GET /api/health"],"says":["127.0.0.1:18709"],"last":"Waiting for the gateway (up to 600s): http://127.0.0.1:18709/api/health | Ready: http://127.0.0.1:18709"}
+13:31:41 OLD config.env says 18720 (840) {"gateway":{"pid":5776,"savedPort":"18700"},"bridge":{"pid":2744,"savedPort":"18700"},"answers":{"18700":true,"18720":false}}
+13:31:47 OLD zigmini restart: exit 0 {"askedDecoy":["GET /api/health"],"says":["127.0.0.1:18709"],"last":"Waiting for the gateway (up to 600s): http://127.0.0.1:18709/api/health | Ready: http://127.0.0.1:18709"}
+13:31:47 OLD after zigmini restart (840) {"gateway":{"pid":10644,"savedPort":"18700"},"bridge":{"pid":2020,"savedPort":"18700"},"answers":{"18700":true,"18720":false}}
+13:31:47 OLD zigmini start: exit 0 {"askedDecoy":["GET /api/health"],"says":["127.0.0.1:18709"],"last":"Waiting for the gateway (up to 600s): http://127.0.0.1:18709/api/health | Ready: http://127.0.0.1:18709"}
+13:31:48 OLD the helper cannot start: broken line in config.env (837) {"status":500,"ok":false,"code":"helper_failed","message":"config.env 8번째 줄이 KEY=VALUE 형식이 아닙니다","sameBytes":[false,false],"copiesAdded":1,"files":["request.json","state.json"]}
+13:31:54 OLD zigmini doctor: exit 1 {"askedDecoy":["GET /api/health","GET /api/update/status","GET /api/doctor","GET /api/housekeeping"],"says":["127.0.0.1:18703"],"last":" | 이상: 외부 접속"}
+13:31:54 OLD doctor with a broken line goes on (838) {"lines":23}
+13:31:54 OLD zigmini restart: exit 1 {"askedDecoy":[],"says":[],"last":"config.env 8번째 줄이 KEY=VALUE 형식이 아닙니다"}
+13:31:54 OLD restart with a broken line refuses (838) {"exit":1,"stillAnswers":true}
+13:31:55 OLD the helper cannot start: the supervisor is gone (837) {"status":500,"ok":false,"code":"helper_failed","message":"zigmini is not running. Run `zigmini start` first.","sameBytes":[false,false],"copiesAdded":1,"files":["request.json","state.json"]}
+13:31:56 OLD zigmini start: exit 0 {"askedDecoy":["GET /api/health"],"says":["127.0.0.1:18709"],"last":"Waiting for the gateway (up to 600s): http://127.0.0.1:18709/api/health | Ready: http://127.0.0.1:18709"}
+13:31:56 OLD copies added in all (837) 2
+13:32:04 OLD zigmini start: exit 0 {"askedDecoy":["GET /api/health"],"says":["127.0.0.1:18709"],"last":"Waiting for the gateway (up to 600s): http://127.0.0.1:18709/api/health | Ready: http://127.0.0.1:18709"}
+13:33:32 UPDATE exit 0 {"askedDecoy":[]}
+13:32:10 before {"version":"3.2.0-beta.8370","engine":{"id":"0.0.1-beta","artifact":"47db5ff7053ac15aae222e70905f984b95508cdad56f098c83e7dec723f71620"},"kept":{"conversations":{"main":{"events":27,"last":27,"hash":"33be2c12a5c413aa"}},"sessionFiles":21,"accounts":{"signedIn":"3ddc6a152b0fc846","size":2750},"devices":{"count":1,"hash":"87b7edfa5a55c9c3"},"access":"33dd184d4d7f1901","profile":"72ecaee84650bc37","model":"cca0beb23f973d5f","config.env":"d62e6db87b8cb5e2","access.json":"12ddae0fab9a29be","language":"33f757f68831dace","consent.json":"b75f0c008829e610","rules.md":"46434aa5c86eb892"}}
+13:32:10 running {"omo":"ready","busy":false,"sessions":[1],"works":{"rev":4,"items":[{"kind":"session","id":"main","conv":"main","title":"main","state":"idle","updatedAt":"2026-12-26T13:32:09.178Z"}],"slots":[null,null,null,null,null,null],"queued":0}}
+13:32:12 asked {"status":202,"ok":true,"id":"umy4gl37h","from":"3.2.0-beta.8370","to":"3.2.0-beta.8372"}
+13:33:14 result {"ok":true,"rolledBack":false,"omo":"ready","message":"Updated to 3.2.0-beta.8372","from":"3.2.0-beta.8370","to":"3.2.0-beta.8372","logPath":"~\\.zigmini\\update\\update-umy4gl37h.log","finishedAt":"2026-12-26T13:33:14.661Z"}
+13:33:16 zigmini restart gateway {"exit":0,"last":"Ready: http://127.0.0.1:18700"}
+13:33:16 left in the saved services {"updateSource":true,"engineFile":true}
+13:33:32 after {"version":"3.2.0-beta.8372","engine":{"id":"0.0.2-beta","artifact":"e3ee04b544602013b452184730d883cc616a3a1d0c790620484f0ff65a596730"},"kept":{"conversations":{"main":{"events":28,"last":28,"hash":"9a107a160e9a74d5"}},"sessionFiles":21,"accounts":{"signedIn":"3ddc6a152b0fc846","size":2750},"devices":{"count":1,"hash":"87b7edfa5a55c9c3"},"access":"33dd184d4d7f1901","profile":"72ecaee84650bc37","model":"cca0beb23f973d5f","config.env":"d62e6db87b8cb5e2","access.json":"12ddae0fab9a29be","language":"33f757f68831dace","consent.json":"b75f0c008829e610","rules.md":"46434aa5c86eb892"}}
+13:33:32 changed ["conversations"]
+13:33:32 running {"omo":"ready","busy":false,"sessions":[1],"works":{"rev":3,"items":[{"kind":"session","id":"main","conv":"main","title":"main","state":"idle","updatedAt":"2026-12-26T13:33:30.854Z"}],"slots":[null,null,null,null,null,null],"queued":0}}
+13:33:32 NEW installed {"version":"3.2.0-beta.8372","engine":{"id":"0.0.2-beta","artifact":"e3ee04b5","folders":["0.0.1-beta","0.0.2-beta","current","LICENSE-ACCEPTED.json"]}}
+13:33:33 NEW after the update the background command goes on {"ticks":378,"unbroken":true,"samePids":true}
+13:33:33 NEW the enrolled phone is let in {"status":200}
+13:33:36 NEW quoted Korean text in bash (836) {"100 letters":"ran: 302","300 letters":"ran: 902","320 letters":"ran: 962","400 letters":"ran: 1202","511 letters":"ran: 1535","600 letters":"ran: 1802","5000 letters":"ran: 15002","20000 letters":"not refused, the shell says: /usr/bin/bash: -c: line 1: unexpected EOF while looking for matching `\"'\n\nCommand exited with code 2","33000 letters":"not refused, the shell says: Native PTY session handle is missing write()","40000 letters":"not refused, the shell says: Native PTY session handle is missing write()","60000 letters":"not refused, the shell says: Native PTY session handle is missing write()","31 files":"ran: 31","35 files":"ran: 35","63 files":"ran: 63"}
+13:33:44 NEW zigmini start: exit 0 {"askedDecoy":[],"says":["127.0.0.1:18700"],"last":"Waiting for the gateway (up to 600s): http://127.0.0.1:18700/api/health | Ready: http://127.0.0.1:18700"}
+13:33:45 NEW zigmini status: exit 0 {"askedDecoy":[],"says":[],"last":"bridge-b: running (pid 9684) | health: HTTP 200, omo=ready, voice=off"}
+13:33:59 NEW zigmini doctor: exit 1 {"askedDecoy":[],"says":["127.0.0.1:18704"],"last":" | 이상: 외부 접속"}
+13:33:59 NEW zigmini update: exit 1 {"askedDecoy":[],"says":[],"last":"Already on 3.2.0-beta.8372"}
+13:34:00 NEW zigmini pair: exit 0 {"askedDecoy":[],"says":[],"last":"Access URL: https://zgw-test.example.com | Scan with the zigmini phone app. If it expires, run `zigmini pair` for a new QR."}
+13:34:00 NEW zigmini rotate-main: exit 0 {"askedDecoy":[],"says":[],"last":"Started in the background (new session). Result: <e2e>\\user\\.zigmini\\logs\\rotate-main.log"}
+13:34:32 NEW zigmini setup again: exit 0 (838) {"askedDecoy":[],"says":["127.0.0.1:18700","127.0.0.1:18701"],"appPort":"18701","wanted":18701}
+13:34:33 NEW zigmini start: exit 0 {"askedDecoy":[],"says":["127.0.0.1:18700"],"last":"Waiting for the gateway (up to 600s): http://127.0.0.1:18700/api/health | Ready: http://127.0.0.1:18700"}
+13:34:43 NEW zigmini restart gateway: exit 0 {"askedDecoy":[],"says":["127.0.0.1:18720"],"last":"Waiting for the gateway (up to 600s): http://127.0.0.1:18720/api/health | Ready: http://127.0.0.1:18720"}
+13:34:43 NEW restart gateway alone (840) {"gateway":{"pid":6916,"savedPort":"18720"},"bridge":{"pid":10120,"savedPort":"18700"},"answers":{"18700":false,"18720":true},"sameBridge":true,"menu":["127.0.0.1:18720"]}
+13:34:44 NEW after restart gateway the background command goes on {"ticks":39,"unbroken":true,"samePids":true}
+13:34:50 NEW zigmini restart gateway: exit 0 {"askedDecoy":[],"says":["127.0.0.1:18700"],"last":"Waiting for the gateway (up to 600s): http://127.0.0.1:18700/api/health | Ready: http://127.0.0.1:18700"}
+13:34:50 NEW and back (840) {"gateway":{"pid":12688,"savedPort":"18700"},"bridge":{"pid":10120,"savedPort":"18700"},"answers":{"18700":true,"18720":false},"sameBridge":true,"menu":["127.0.0.1:18700"]}
+13:34:52 NEW zigmini restart gateway: exit 0 {"askedDecoy":[],"says":["127.0.0.1:18700"],"last":"Waiting for the gateway (up to 600s): http://127.0.0.1:18700/api/health | Ready: http://127.0.0.1:18700"}
+13:34:52 NEW restart gateway without a change {"newGateway":true,"sameBridge":true}
+13:34:52 NEW the helper cannot start: broken line in config.env (837) {"status":500,"ok":false,"code":"helper_failed","message":"Could not start the update helper: config.env 8번째 줄이 KEY=VALUE 형식이 아닙니다","sameBytes":[true,true],"copiesAdded":0,"files":["prev-3.2.0-beta.8370.tgz","prev-engine","request.json","state.json"]}
+13:35:08 NEW zigmini doctor: exit 1 {"askedDecoy":[],"says":["127.0.0.1:18704"],"last":" | 이상: 외부 접속"}
+13:35:08 NEW doctor with a broken line goes on (838) {"lines":26}
+13:35:08 NEW zigmini restart: exit 1 {"askedDecoy":[],"says":[],"last":"config.env 8번째 줄이 KEY=VALUE 형식이 아닙니다"}
+13:35:08 NEW restart with a broken line refuses (838) {"exit":1,"stillAnswers":true}
+13:35:08 NEW the helper cannot start: the supervisor is gone (837) {"status":500,"ok":false,"code":"helper_failed","message":"Could not start the update helper: zigmini is not running. Run `zigmini start` first.","sameBytes":[true,true],"copiesAdded":0,"files":["prev-3.2.0-beta.8370.tgz","prev-engine","request.json","state.json"]}
+13:35:09 NEW zigmini start: exit 0 {"askedDecoy":[],"says":["127.0.0.1:18700"],"last":"Waiting for the gateway (up to 600s): http://127.0.0.1:18700/api/health | Ready: http://127.0.0.1:18700"}
+13:35:09 NEW copies added in all (837) 0
+13:35:25 NEW the same request works once the cause is gone (837) {"status":202,"result":{"ok":true,"message":"Updated to 3.2.0-beta.8373"}}
+13:35:44 NEW config.env says 18720 (840) {"gateway":{"pid":1108,"savedPort":"18700"},"bridge":{"pid":12868,"savedPort":"18700"},"answers":{"18700":true,"18720":false}}
+13:35:57 NEW zigmini restart: exit 0 {"askedDecoy":[],"says":["127.0.0.1:18720"],"last":"Waiting for the gateway (up to 600s): http://127.0.0.1:18720/api/health | Ready: http://127.0.0.1:18720"}
+13:35:57 NEW after zigmini restart (840) {"gateway":{"pid":10556,"savedPort":"18720"},"bridge":{"pid":13348,"savedPort":"18720"},"answers":{"18700":false,"18720":true}}
+13:36:10 NEW zigmini start: exit 0 {"askedDecoy":[],"says":["127.0.0.1:18700"],"last":"Waiting for the gateway (up to 600s): http://127.0.0.1:18700/api/health | Ready: http://127.0.0.1:18700"}
+13:36:23 NEW zigmini stop: exit 0 {"askedDecoy":[],"says":[],"last":"Stopped: command-keeper | Stopped: command-keeper"}
+13:36:23 NEW stop {"commandsLeft":0}
+13:36:24 END zigmini stop --uninstall: exit 0 {"askedDecoy":[],"says":[],"last":"Removed from this Windows account: the start at sign-in, the Start menu entry, the zigmini command and its PATH entry."}
+13:36:25 processes that were not there before [{"pid":12872,"parent":1288,"name":"conhost.exe"}]
+13:36:25 E2E DONE 
+EXIT 0

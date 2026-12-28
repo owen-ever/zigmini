@@ -19,9 +19,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
@@ -37,14 +35,12 @@ import dev.zigmini.core.commandInsertText
 import dev.zigmini.core.filterCommands
 import dev.zigmini.core.resolveImageUrl
 import dev.zigmini.core.slashQuery
-import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.roundToInt
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import kotlin.math.sin
 import dev.zigmini.app.BuildConfig
+import dev.zigmini.app.EnrollWait
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
@@ -174,6 +170,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import dev.zigmini.core.CardGate
 import dev.zigmini.core.DecisionAnswerRequest
@@ -218,6 +215,7 @@ class AppActions(
     val addGateway: (String, String) -> Unit = { _, _ -> },
     /** Opens the camera QR scanner; the scanned enrollment text goes to the model. */
     val scanQr: () -> Unit = {},
+    val cancelEnrollment: () -> Unit = {},
     val selectGateway: (String) -> Unit = {},
     val removeGateway: (String) -> Unit = {},
     /** Shows the connection screen (gateway list) over the chat, or the chat again. */
@@ -346,7 +344,7 @@ fun ZigApp(state: UiState, actions: AppActions) {
         Box(Modifier.fillMaxSize().background(Zig.bg).safeDrawingPadding()) {
             when (state.screen) {
                 Screen.Loading -> Text(sx("screens.loading"), color = Zig.muted, modifier = Modifier.align(Alignment.Center))
-                Screen.Pairing -> PairingScreen(state, actions)
+                Screen.Pairing -> if (state.enrollWait != null) EnrollWaitScreen(state.enrollWait, actions.cancelEnrollment) else PairingScreen(state, actions)
                 Screen.Chat, Screen.Unreachable -> ChatSurface(state, actions)
             }
         }
@@ -365,7 +363,9 @@ private fun ChatSurface(state: UiState, actions: AppActions) {
     val openVersion = remember { { versionOpen = true } }
     var wasOpen by remember { mutableStateOf(state.inboxOpen) }
     val failure = state.gatewayFailure
-    if (failure != null && !state.gatewaysOpen) {
+    if (state.enrollWait != null) {
+        EnrollWaitScreen(state.enrollWait, actions.cancelEnrollment)
+    } else if (failure != null && !state.gatewaysOpen) {
         UnreachableGateway(state, actions, failure)
     } else if (versionOpen && failure == null) {
         BackHandler { versionOpen = false }
@@ -489,18 +489,44 @@ private fun VersionCard(gatewayVersion: String?) {
     }
 }
 
+/** The only thing on the screen while the computer has not answered; Cancel and Back lead to the screen from before the scan. */
+@Composable
+private fun EnrollWaitScreen(wait: EnrollWait, cancel: () -> Unit) {
+    BackHandler(onBack = cancel)
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp).testTag("enroll-wait"),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(sx("screens.pair.approveHint"), color = Zig.text, fontSize = 15.sp, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(16.dp))
+        Text(wait.code, color = Zig.warn, fontSize = 44.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 8.sp, modifier = Modifier.testTag("code"))
+        wait.msLeft?.let { Text(sx("screens.pair.timeLeft", "minutes" to ((it + 59_999) / 60_000).toString()), color = Zig.muted, fontSize = 13.sp) }
+        wait.message?.let {
+            Spacer(Modifier.height(8.dp))
+            Text(it, color = Zig.text, fontSize = 15.sp, textAlign = TextAlign.Center, modifier = Modifier.testTag("enroll-wait-message"))
+        }
+        Spacer(Modifier.height(24.dp))
+        PillButton(sx("screens.cancel"), Zig.neutral, modifier = Modifier.testTag("enroll-cancel"), onClick = cancel)
+    }
+}
+
 @Composable
 fun PairingScreen(state: UiState, actions: AppActions) {
     var server by rememberSaveable(state.serverUrl) { mutableStateOf(state.serverUrl) }
     var token by rememberSaveable { mutableStateOf("") }
     var removing by rememberSaveable { mutableStateOf<String?>(null) }
-    val pairing = state.pairing
     val manualLang = manualLangOf(LocalUiLanguage.current)
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        // At the top, where the wait was: how an enrollment ended must be visible without scrolling.
+        state.pairingMessage?.let {
+            Text(it, color = Zig.text, fontSize = 15.sp, textAlign = TextAlign.Center, modifier = Modifier.testTag("pairing-message"))
+            Spacer(Modifier.height(16.dp))
+        }
         Box(Modifier.size(56.dp).clip(RoundedCornerShape(18.dp)).background(Zig.accent), contentAlignment = Alignment.Center) {
             Text("Z", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
         }
@@ -561,16 +587,6 @@ fun PairingScreen(state: UiState, actions: AppActions) {
             enabled = !state.busy && token.isNotBlank() && (server.isNotBlank() || token.trim().startsWith("zigmini://")),
             modifier = Modifier.fillMaxWidth().testTag("enroll"),
         ) { actions.addGateway(server, token) }
-        if (pairing?.state == "pending") {
-            Spacer(Modifier.height(16.dp))
-            Text(sx("screens.pair.approveHint"), color = Zig.muted, fontSize = 15.sp)
-            Spacer(Modifier.height(16.dp))
-            Text(pairing.code.orEmpty(), color = Zig.warn, fontSize = 44.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 8.sp, modifier = Modifier.testTag("code"))
-            pairing.msLeft?.let { Text(sx("screens.pair.timeLeft", "seconds" to ((it + 999) / 1000).toString(), "name" to pairing.name.orEmpty()), color = Zig.muted, fontSize = 13.sp) }
-        } else state.pairingMessage?.let {
-            Spacer(Modifier.height(16.dp))
-            Text(it, color = Zig.muted, fontSize = 15.sp)
-        }
         if (state.gatewaysOpen) {
             Spacer(Modifier.height(16.dp))
             VersionCard(state.gatewayVersion)
@@ -798,6 +814,7 @@ fun ChatScreen(
             }
             SendModePills(shownModes, sendMode, Modifier.align(Alignment.BottomEnd), backdrop)
         }
+        if (state.reenroll) ReenrollBar({ actions.setGatewaysOpen(true) }, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         state.versionNotice?.let {
             VersionNoticeBar(it, actions.dismissVersionNotice, state.updateBusy, actions.updateGateway, Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 waiting = state.confirmationBadge, openInbox = { actions.setInboxOpen(true) })
@@ -946,13 +963,7 @@ private fun ChatHeader(state: UiState, actions: AppActions, inboxButton: FocusRe
         Modifier.fillMaxWidth().background(Zig.bg).padding(horizontal = 12.dp, vertical = 8.dp),
         lead = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                // Zig works whenever the gateway says this conversation is busy: its own turn or a delegated worker. The 중단 button
-                // in the composer still follows the chat's own running turn only.
-                BouncingAvatar(
-                    live = state.connection == GatewaySocket.State.OPEN,
-                    busy = state.activity?.state == ActivityState.Busy,
-                    statusOpen = state.statusOpen,
-                ) { actions.setStatusOpen(!state.statusOpen) }
+                HeadAvatar(state.statusOpen) { actions.setStatusOpen(!state.statusOpen) }
                 Text(
                     status,
                     color = Color.White,
@@ -1154,56 +1165,14 @@ private fun ModelPicker(info: ModelInfo, switching: Boolean, pick: (ModelChoice)
     }
 }
 
-private const val AVATAR_COLUMN_DP = 36f
-private const val FACE_DP = 30f
-internal const val SWAY_DP = (AVATAR_COLUMN_DP - FACE_DP) / 2
-private const val HOP_DP = 8f
-/** One full sway (edge to edge and back) while the gateway is connected and Zig is idle. */
-internal const val IDLE_CYCLE_MS = 2000
-/** Half the idle cycle: twice as fast while Zig is working on a turn. */
-internal const val BUSY_CYCLE_MS = IDLE_CYCLE_MS / 2
-
-/**
- * RunCat-style liveness: stays inside the message-avatar column below it (same 12dp row padding, [AVATAR_COLUMN_DP] wide),
- * swaying edge to edge (±[SWAY_DP]) with a small hop on each half swing while [live] (gateway connected): one sway per
- * [IDLE_CYCLE_MS], one per [BUSY_CYCLE_MS] while [busy] (Zig is working on a turn).
- *
- * The phase advances per frame at the speed in effect, so a busy change applies at once and keeps the mascot where it
- * is. An InfiniteTransition cannot do this: it re-reads its animation spec only when the initial/target values change,
- * so a spec built from [busy] stays at whatever speed the first frame had.
- */
+/** The mascot, still in the middle of the message-avatar column below it (same 12dp row padding, 36dp wide). */
 @Composable
-private fun BouncingAvatar(live: Boolean, busy: Boolean, statusOpen: Boolean = false, onToggleStatus: () -> Unit = {}) {
-    var phase by remember { mutableFloatStateOf(0f) }
-    val cycleMs by rememberUpdatedState(if (busy) BUSY_CYCLE_MS else IDLE_CYCLE_MS)
-    LaunchedEffect(live) {
-        if (!live) {
-            phase = 0f
-            return@LaunchedEffect
-        }
-        val durationScale = coroutineContext[MotionDurationScale]
-        var last = withInfiniteAnimationFrameNanos { it }
-        while (true) {
-            withInfiniteAnimationFrameNanos { now ->
-                val scale = durationScale?.scaleFactor ?: 1f
-                phase = if (scale == 0f) 0f else (phase + (now - last) / 1_000_000f / cycleMs / scale) % 1f
-                last = now
-            }
-        }
-    }
+private fun HeadAvatar(statusOpen: Boolean, onToggleStatus: () -> Unit) {
     val profile = LocalProfile.current
-    Box(Modifier.width(AVATAR_COLUMN_DP.dp)) {
-        val face = Modifier
-                .offset {
-                    IntOffset(
-                        (SWAY_DP + SWAY_DP * sin(2 * PI * phase).toFloat()).dp.roundToPx(),
-                        (-HOP_DP * abs(sin(4 * PI * phase)).toFloat()).dp.roundToPx(),
-                    )
-                }
-                .testTag("head-avatar")
-        AgentAvatar(profile.agentAvatar, profile.agentName, face, size = FACE_DP.toInt())
-        // A tap switches between the chat and the work status screen like a tab. A sibling over the column, so the moving
-        // face keeps its own semantics and the motion is unchanged.
+    Box(Modifier.width(36.dp), contentAlignment = Alignment.TopCenter) {
+        AgentAvatar(profile.agentAvatar, profile.agentName, Modifier.testTag("head-avatar"), size = 30)
+        // A tap switches between the chat and the work status screen like a tab. A sibling over the column, so the face keeps
+        // its own semantics.
         val toggleLabel = if (statusOpen) sx("screens.toChat") else sx("screens.toStatus")
         Box(
             Modifier.matchParentSize()
@@ -2764,6 +2733,15 @@ internal fun VersionNoticeBar(
                 TextButton(onClick = openInbox, modifier = Modifier.testTag("version-update-open-inbox")) { Text(sx("screens.update.openInbox")) }
             }
         }
+    }
+}
+
+/** This phone still uses the unencrypted home Wi-Fi port. No close button: the line stays until the phone is enrolled again. */
+@Composable
+private fun ReenrollBar(open: () -> Unit, modifier: Modifier) {
+    Row(modifier.fillMaxWidth().testTag("reenroll"), verticalAlignment = Alignment.CenterVertically) {
+        Text(sx("screens.reenroll"), color = Zig.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+        TextButton(onClick = open, modifier = Modifier.testTag("reenroll-open")) { Text(sx("screens.reenroll.button")) }
     }
 }
 

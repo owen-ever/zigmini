@@ -1,0 +1,143 @@
+{
+  "target": "the microphone asked for only after voice is known to be on (web/app.js, web/voice.js)",
+  "seed": 1218306608,
+  "count": 12,
+  "candidates": 52,
+  "excluded": {},
+  "ms": 1048,
+  "results": [
+    {
+      "id": "web/app.js#statement-drop#0#renderVoiceToggle();",
+      "file": "web/app.js",
+      "line": 3699,
+      "operator": "statement-drop",
+      "before": "\trenderVoiceToggle();",
+      "after": "",
+      "killedBy": "V04 a failed read on a reconnect does not turn voice back on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "web/app.js#negation-removal#0#if (!slash.el.hidden) renderSlashMenu();",
+      "file": "web/app.js",
+      "line": 3730,
+      "operator": "negation-removal",
+      "before": "\t\tif (!slash.el.hidden) renderSlashMenu();",
+      "after": "\t\tif (slash.el.hidden) renderSlashMenu();",
+      "killedBy": "V02 with voice on the page asks once, after it has read the setting, and clap detection runs: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "web/app.js#statement-drop#0#renderClapToggle();",
+      "file": "web/app.js",
+      "line": 3653,
+      "operator": "statement-drop",
+      "before": "\t\t\trenderClapToggle();",
+      "after": "",
+      "killedBy": "V02 with voice on the page asks once, after it has read the setting, and clap detection runs: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "web/app.js#statement-drop#0#await applyVoiceSetting(voiceEnabledFrom(body));",
+      "file": "web/app.js",
+      "line": 3732,
+      "operator": "statement-drop",
+      "before": "\tawait applyVoiceSetting(voiceEnabledFrom(body));",
+      "after": "",
+      "killedBy": "V01 with voice off the page never asks for the microphone and says nothing about it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "web/app.js#statement-drop#0#renderSlashMenu();",
+      "file": "web/app.js",
+      "line": 3705,
+      "operator": "statement-drop",
+      "before": "\trenderSlashMenu();",
+      "after": "",
+      "killedBy": "V05 the voice button turns everything on and off as before: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "web/app.js#statement-drop#0#tts.enabled = restorePlan(localStorage, micAvailable).tts;",
+      "file": "web/app.js",
+      "line": 3707,
+      "operator": "statement-drop",
+      "before": "\t\ttts.enabled = restorePlan(localStorage, micAvailable).tts;",
+      "after": "",
+      "killedBy": "V05 the voice button turns everything on and off as before: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "web/app.js#statement-drop#0#voiceButton.setAttribute(\"data-tip\", sentenceOf(voice.unsupported) ?? t(\"head.voice.tip\"));",
+      "file": "web/app.js",
+      "line": 3688,
+      "operator": "statement-drop",
+      "before": "\tvoiceButton.setAttribute(\"data-tip\", sentenceOf(voice.unsupported) ?? t(\"head.voice.tip\"));",
+      "after": "",
+      "killedBy": "V11 a gateway that cannot run voice gets a disabled toggle with the sentence; a failed read keeps it, and an answer without the sentence opens the toggle with no reload: before the first answer",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#voice.known = true;",
+      "file": "web/app.js",
+      "line": 3696,
+      "operator": "boolean-flip",
+      "before": "\tvoice.known = true;",
+      "after": "\tvoice.known = false;",
+      "killedBy": "V01 with voice off the page never asks for the microphone and says nothing about it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "web/app.js#statement-drop#0#await stopClap();",
+      "file": "web/app.js",
+      "line": 3716,
+      "operator": "statement-drop",
+      "before": "\tawait stopClap();",
+      "after": "",
+      "killedBy": "V05 the voice button turns everything on and off as before: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "web/app.js#statement-drop#0#voice.unsupported = voiceUnsupportedFrom(body);",
+      "file": "web/app.js",
+      "line": 3728,
+      "operator": "statement-drop",
+      "before": "\t\tvoice.unsupported = voiceUnsupportedFrom(body);",
+      "after": "",
+      "killedBy": "V11 a gateway that cannot run voice gets a disabled toggle with the sentence; a failed read keeps it, and an answer without the sentence opens the toggle with no reload: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/app.js#boolean-flip#1#const voice = { enabled: true, known: false, busy: false, reads: 0, install: null, unsupported: null };",
+      "file": "web/app.js",
+      "line": 2049,
+      "operator": "boolean-flip",
+      "before": "const voice = { enabled: true, known: false, busy: false, reads: 0, install: null, unsupported: null };",
+      "after": "const voice = { enabled: true, known: true, busy: false, reads: 0, install: null, unsupported: null };",
+      "killedBy": "V02 with voice on the page asks once, after it has read the setting, and clap detection runs: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (read !== voice.reads) return;",
+      "file": "web/app.js",
+      "line": 3724,
+      "operator": "equality-flip",
+      "before": "\tif (read !== voice.reads) return;",
+      "after": "\tif (read === voice.reads) return;",
+      "killedBy": "V01 with voice off the page never asks for the microphone and says nothing about it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 37
+    }
+  ],
+  "survivors": []
+}

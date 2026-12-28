@@ -1,0 +1,141 @@
+{
+  "target": "windows-start",
+  "seed": 971220659,
+  "count": 4000,
+  "results": [
+    {
+      "id": "src/version.ts#logical-flip#0#install = match[1].split(\"/\").pop() || null;",
+      "file": "src/version.ts",
+      "line": 53,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tinstall = match[1].split(\"/\").pop() || null;",
+      "after": "\t\t\t\tinstall = match[1].split(\"/\").pop() && null;",
+      "killedBy": "version-reads-the-install-from-a-windows-plugin-path-only-on-windows: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 189
+    },
+    {
+      "id": "src/runtime/generations.ts#equality-flip#0#cpSync(from, join(partial, entry), { recursive: true, filter: (source) => !path.relative(packageRoot, source).split(path.sep).some((part) => part === \"node_modules\" || part === \"__pycache__\") });",
+      "file": "src/runtime/generations.ts",
+      "line": 66,
+      "operator": "equality-flip",
+      "before": "\t\t\tcpSync(from, join(partial, entry), { recursive: true, filter: (source) => !path.relative(packageRoot, source).split(path.sep).some((part) => part === \"node_modules\" || part === \"__pycache__\") });",
+      "after": "\t\t\tcpSync(from, join(partial, entry), { recursive: true, filter: (source) => !path.relative(packageRoot, source).split(path.sep).some((part) => part !== \"node_modules\" || part === \"__pycache__\") });",
+      "killedBy": "snapshot-leaves-out-node-modules-with-either-path-rule: ENOENT: no such file or directory, open '/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-tmp-rqSOA5/zgw-win-start-zYXaVr/gens-darwin/.0.0.0-258b73907b3c-ae6645b6-8f1c-41ac-bb3a-52db81e51b92/.complete'",
+      "verdict": "killed",
+      "ms": 192
+    },
+    {
+      "id": "src/runtime/generations.ts#snapshot-slash-split#0#cpSync(from, join(partial, entry), { recursive: true, filter: (source) => !path.relative(packageRoot, source).split(path.sep).some((part) => part === \"node_modules\" || part === \"__pycache__\") });",
+      "file": "src/runtime/generations.ts",
+      "line": 66,
+      "operator": "snapshot-slash-split",
+      "before": "\t\t\tcpSync(from, join(partial, entry), { recursive: true, filter: (source) => !path.relative(packageRoot, source).split(path.sep).some((part) => part === \"node_modules\" || part === \"__pycache__\") });",
+      "after": "\t\t\tcpSync(from, join(partial, entry), { recursive: true, filter: (source) => !path.relative(packageRoot, source).split(\"/\").some((part) => part === \"node_modules\" || part === \"__pycache__\") });",
+      "killedBy": "snapshot-leaves-out-node-modules-with-either-path-rule: win32",
+      "verdict": "killed",
+      "ms": 190
+    },
+    {
+      "id": "src/runtime/generations.ts#boolean-flip#0#cpSync(from, join(partial, entry), { recursive: true, filter: (source) => !path.relative(packageRoot, source).split(path.sep).some((part) => part === \"node_modules\" || part === \"__pycache__\") });",
+      "file": "src/runtime/generations.ts",
+      "line": 66,
+      "operator": "boolean-flip",
+      "before": "\t\t\tcpSync(from, join(partial, entry), { recursive: true, filter: (source) => !path.relative(packageRoot, source).split(path.sep).some((part) => part === \"node_modules\" || part === \"__pycache__\") });",
+      "after": "\t\t\tcpSync(from, join(partial, entry), { recursive: false, filter: (source) => !path.relative(packageRoot, source).split(path.sep).some((part) => part === \"node_modules\" || part === \"__pycache__\") });",
+      "killedBy": "snapshot-leaves-out-node-modules-with-either-path-rule: Path is a directory: cp returned EISDIR (/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-tmp-u93yYo/zgw-win-start-41yVOv/pkg/src is a directory (not copied)) /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-tmp-u93yYo/zgw-win-start-41yVOv/pkg/src",
+      "verdict": "killed",
+      "ms": 185
+    },
+    {
+      "id": "src/agent/file-core.ts#statement-deletion#0#return loaded ??= openNative();",
+      "file": "src/agent/file-core.ts",
+      "line": 43,
+      "operator": "statement-deletion",
+      "before": "\treturn loaded ??= openNative();",
+      "after": "",
+      "killedBy": "agent-files-on-windows-fail-at-first-use-with-the-platform-error: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 176
+    },
+    {
+      "id": "src/maintenance.ts#logical-flip#0#typeof row.sessionPath !== \"string\" ||",
+      "file": "src/maintenance.ts",
+      "line": 169,
+      "operator": "logical-flip",
+      "before": "\t\t\ttypeof row.sessionPath !== \"string\" ||",
+      "after": "\t\t\ttypeof row.sessionPath !== \"string\" &&",
+      "killedBy": "maintenance-accepts-a-windows-session-path-only-on-windows: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 192
+    },
+    {
+      "id": "src/version.ts#equality-flip#0#const match = typeof path === \"string\" ? PLUGIN.exec(isWindows(platform) ? path.replaceAll(\"\\\\\", \"/\") : path) : null;",
+      "file": "src/version.ts",
+      "line": 51,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst match = typeof path === \"string\" ? PLUGIN.exec(isWindows(platform) ? path.replaceAll(\"\\\\\", \"/\") : path) : null;",
+      "after": "\t\t\tconst match = typeof path !== \"string\" ? PLUGIN.exec(isWindows(platform) ? path.replaceAll(\"\\\\\", \"/\") : path) : null;",
+      "killedBy": "version-reads-the-install-from-a-windows-plugin-path-only-on-windows: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 191
+    },
+    {
+      "id": "src/config.ts#web-dir-pathname#0#webDir: env(\"ZGW_WEB_DIR\", fileURLToPath(new URL(\"../web\", import.meta.url))),",
+      "file": "src/config.ts",
+      "line": 64,
+      "operator": "web-dir-pathname",
+      "before": "\t\twebDir: env(\"ZGW_WEB_DIR\", fileURLToPath(new URL(\"../web\", import.meta.url))),",
+      "after": "\t\twebDir: env(\"ZGW_WEB_DIR\", new URL(\"../web\", import.meta.url).pathname),",
+      "killedBy": "the-web-folder-is-found-in-a-folder-with-a-space-and-a-non-english-name: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 183
+    },
+    {
+      "id": "src/runtime/generations.ts#equality-flip#1#cpSync(from, join(partial, entry), { recursive: true, filter: (source) => !path.relative(packageRoot, source).split(path.sep).some((part) => part === \"node_modules\" || part === \"__pycache__\") });",
+      "file": "src/runtime/generations.ts",
+      "line": 66,
+      "operator": "equality-flip",
+      "before": "\t\t\tcpSync(from, join(partial, entry), { recursive: true, filter: (source) => !path.relative(packageRoot, source).split(path.sep).some((part) => part === \"node_modules\" || part === \"__pycache__\") });",
+      "after": "\t\t\tcpSync(from, join(partial, entry), { recursive: true, filter: (source) => !path.relative(packageRoot, source).split(path.sep).some((part) => part === \"node_modules\" || part !== \"__pycache__\") });",
+      "killedBy": "snapshot-leaves-out-node-modules-with-either-path-rule: ENOENT: no such file or directory, open '/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-tmp-BUr8t5/zgw-win-start-rnrneE/gens-darwin/.0.0.0-258b73907b3c-22ad74b1-308f-4638-a3bb-48d212b6f06b/.complete'",
+      "verdict": "killed",
+      "ms": 185
+    },
+    {
+      "id": "src/runtime/generations.ts#negation-removal#0#cpSync(from, join(partial, entry), { recursive: true, filter: (source) => !path.relative(packageRoot, source).split(path.sep).some((part) => part === \"node_modules\" || part === \"__pycache__\") });",
+      "file": "src/runtime/generations.ts",
+      "line": 66,
+      "operator": "negation-removal",
+      "before": "\t\t\tcpSync(from, join(partial, entry), { recursive: true, filter: (source) => !path.relative(packageRoot, source).split(path.sep).some((part) => part === \"node_modules\" || part === \"__pycache__\") });",
+      "after": "\t\t\tcpSync(from, join(partial, entry), { recursive: true, filter: (source) => path.relative(packageRoot, source).split(path.sep).some((part) => part === \"node_modules\" || part === \"__pycache__\") });",
+      "killedBy": "snapshot-leaves-out-node-modules-with-either-path-rule: ENOENT: no such file or directory, open '/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-tmp-7VEEaG/zgw-win-start-j26hgw/gens-darwin/.0.0.0-258b73907b3c-7a0ee725-487f-46a0-89a4-c98376957540/.complete'",
+      "verdict": "killed",
+      "ms": 184
+    },
+    {
+      "id": "src/maintenance.ts#equality-flip#0#typeof row.sessionPath !== \"string\" ||",
+      "file": "src/maintenance.ts",
+      "line": 169,
+      "operator": "equality-flip",
+      "before": "\t\t\ttypeof row.sessionPath !== \"string\" ||",
+      "after": "\t\t\ttypeof row.sessionPath === \"string\" ||",
+      "killedBy": "maintenance-accepts-a-windows-session-path-only-on-windows: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 183
+    },
+    {
+      "id": "src/runtime/generations.ts#logical-flip#0#cpSync(from, join(partial, entry), { recursive: true, filter: (source) => !path.relative(packageRoot, source).split(path.sep).some((part) => part === \"node_modules\" || part === \"__pycache__\") });",
+      "file": "src/runtime/generations.ts",
+      "line": 66,
+      "operator": "logical-flip",
+      "before": "\t\t\tcpSync(from, join(partial, entry), { recursive: true, filter: (source) => !path.relative(packageRoot, source).split(path.sep).some((part) => part === \"node_modules\" || part === \"__pycache__\") });",
+      "after": "\t\t\tcpSync(from, join(partial, entry), { recursive: true, filter: (source) => !path.relative(packageRoot, source).split(path.sep).some((part) => part === \"node_modules\" && part === \"__pycache__\") });",
+      "killedBy": "snapshot-leaves-out-node-modules-with-either-path-rule: darwin",
+      "verdict": "killed",
+      "ms": 187
+    }
+  ],
+  "survivors": [],
+  "excluded": {}
+}

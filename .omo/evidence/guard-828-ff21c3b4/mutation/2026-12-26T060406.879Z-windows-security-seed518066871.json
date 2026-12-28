@@ -1,0 +1,143 @@
+{
+  "target": "windows-security",
+  "seed": 518066871,
+  "count": 12,
+  "results": [
+    {
+      "id": "src/security/git-guard.ts#logical-flip#0#if (override !== undefined && override.trim() !== \"\") return paths.isAbsolute(override) ? paths.resolve(override) : null;",
+      "file": "src/security/git-guard.ts",
+      "line": 1377,
+      "operator": "logical-flip",
+      "before": "\tif (override !== undefined && override.trim() !== \"\") return paths.isAbsolute(override) ? paths.resolve(override) : null;",
+      "after": "\tif (override !== undefined || override.trim() !== \"\") return paths.isAbsolute(override) ? paths.resolve(override) : null;",
+      "killedBy": "the-windows-engine-memory-root-comes-from-the-profile-folder-and-a-mac-root-from-home: undefined is not an object (evaluating 'override.trim')",
+      "verdict": "killed",
+      "ms": 147
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#return inner === outer || inner.startsWith(outer.endsWith(\"\\\\\") ? outer : `${outer}\\\\`);",
+      "file": "src/security/git-guard.ts",
+      "line": 1230,
+      "operator": "statement-deletion",
+      "before": "\treturn inner === outer || inner.startsWith(outer.endsWith(\"\\\\\") ? outer : `${outer}\\\\`);",
+      "after": "",
+      "killedBy": "a-windows-write-path-is-compared-in-any-case-and-separator-and-a-mac-path-as-before: C:\\Users\\x\\.zigmini\\git-guard\\hooks\\pre-commit",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#if (shell === null) return { code: 1, message: `${TEXT[deps.lang].hookUnsupported.replace(\"{hook}\", name)}\\n` };",
+      "file": "src/security/git-guard.ts",
+      "line": 1554,
+      "operator": "statement-deletion",
+      "before": "\t\tif (shell === null) return { code: 1, message: `${TEXT[deps.lang].hookUnsupported.replace(\"{hook}\", name)}\\n` };",
+      "after": "",
+      "killedBy": "a-windows-repository-hook-runs-through-its-sh-and-another-kind-is-refused-with-a-message: The \"file\" argument must be of type string. Received null",
+      "verdict": "killed",
+      "ms": 313
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#0#if (base && asciiLower(slashed).startsWith(asciiLower(`${base}/`))) {",
+      "file": "src/security/git-guard.ts",
+      "line": 1016,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (base && asciiLower(slashed).startsWith(asciiLower(`${base}/`))) {",
+      "after": "\t\t\tif (base || asciiLower(slashed).startsWith(asciiLower(`${base}/`))) {",
+      "killedBy": "the-guard-folders-are-protected-in-every-windows-form-and-a-mac-keeps-its-forms: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/security/terms.ts#statement-deletion#0#return [...posix.filter((match) => !inside(match)), ...windows.filter(personal)].sort((a, b) => a.index - b.index);",
+      "file": "src/security/terms.ts",
+      "line": 57,
+      "operator": "statement-deletion",
+      "before": "\treturn [...posix.filter((match) => !inside(match)), ...windows.filter(personal)].sort((a, b) => a.index - b.index);",
+      "after": "",
+      "killedBy": "windows-home-paths-are-found-in-every-form-and-a-mac-finds-what-it-found-before: undefined is not an object (evaluating 'homePathMatches(text, platform).map')",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#this.files.removeFile(target);",
+      "file": "src/security/git-guard.ts",
+      "line": 299,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.files.removeFile(target);",
+      "after": "",
+      "killedBy": "a-guard-record-that-another-program-holds-for-a-moment-is-moved-used-once-and-removed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 381
+    },
+    {
+      "id": "src/security/terms.ts#statement-deletion#0#return text.replace(new RegExp(`(?:${drive[1]}:${WINDOWS_SEPARATOR}|/${drive[1]}/)${rest}(?!${WINDOWS_PATH_PART})`, \"gi\"), \"~\");",
+      "file": "src/security/terms.ts",
+      "line": 73,
+      "operator": "statement-deletion",
+      "before": "\treturn text.replace(new RegExp(`(?:${drive[1]}:${WINDOWS_SEPARATOR}|/${drive[1]}/)${rest}(?!${WINDOWS_PATH_PART})`, \"gi\"), \"~\");",
+      "after": "",
+      "killedBy": "a-windows-home-becomes-tilde-in-every-form-and-a-mac-home-as-before: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/security/git-guard.ts#negation-removal#0#if (!accept(record)) continue;",
+      "file": "src/security/git-guard.ts",
+      "line": 295,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!accept(record)) continue;",
+      "after": "\t\t\tif (accept(record)) continue;",
+      "killedBy": "a-guard-record-that-another-program-holds-for-a-moment-is-moved-used-once-and-removed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 385
+    },
+    {
+      "id": "src/security/baseline.ts#statement-deletion#0#return isWindows(platform) || (entry.mode & 0o7777) === 0o600 && entry.uid === process.getuid?.();",
+      "file": "src/security/baseline.ts",
+      "line": 134,
+      "operator": "statement-deletion",
+      "before": "\treturn isWindows(platform) || (entry.mode & 0o7777) === 0o600 && entry.uid === process.getuid?.();",
+      "after": "",
+      "killedBy": "a-windows-baseline-needs-a-regular-file-not-a-posix-mode-and-a-mac-keeps-0600: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#1#if (override !== undefined && override.trim() !== \"\") return paths.isAbsolute(override) ? paths.resolve(override) : null;",
+      "file": "src/security/git-guard.ts",
+      "line": 1377,
+      "operator": "equality-flip",
+      "before": "\tif (override !== undefined && override.trim() !== \"\") return paths.isAbsolute(override) ? paths.resolve(override) : null;",
+      "after": "\tif (override !== undefined && override.trim() === \"\") return paths.isAbsolute(override) ? paths.resolve(override) : null;",
+      "killedBy": "the-windows-engine-memory-root-comes-from-the-profile-folder-and-a-mac-root-from-home: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#return isWindows(platform) ? Object.entries(env).find(([key]) => key.toUpperCase() === name)?.[1] : env[name];",
+      "file": "src/security/git-guard.ts",
+      "line": 1385,
+      "operator": "equality-flip",
+      "before": "\treturn isWindows(platform) ? Object.entries(env).find(([key]) => key.toUpperCase() === name)?.[1] : env[name];",
+      "after": "\treturn isWindows(platform) ? Object.entries(env).find(([key]) => key.toUpperCase() !== name)?.[1] : env[name];",
+      "killedBy": "the-windows-engine-memory-root-comes-from-the-profile-folder-and-a-mac-root-from-home: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#0#return home !== undefined && paths.isAbsolute(home) ? paths.join(home, \".omo\", \"memory\") : null;",
+      "file": "src/security/git-guard.ts",
+      "line": 1380,
+      "operator": "logical-flip",
+      "before": "\treturn home !== undefined && paths.isAbsolute(home) ? paths.join(home, \".omo\", \"memory\") : null;",
+      "after": "\treturn home !== undefined || paths.isAbsolute(home) ? paths.join(home, \".omo\", \"memory\") : null;",
+      "killedBy": "the-windows-engine-memory-root-comes-from-the-profile-folder-and-a-mac-root-from-home: The \"path\" property must be of type string, got undefined",
+      "verdict": "killed",
+      "ms": 66
+    }
+  ],
+  "survivors": [],
+  "excluded": {
+    "src/security/git-guard.ts#boolean-flip#0#const killer = spawn(file!, args, { stdio: \"ignore\", windowsHide: true });": "windowsHide only keeps a console window from showing on Windows; the program that runs, its exit code and what follows are the same, and a Mac ignores the option"
+  }
+}

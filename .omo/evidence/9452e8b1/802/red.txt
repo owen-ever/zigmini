@@ -1,0 +1,656 @@
+$ test: bun test ./test/unit/decision-turn-end.test.ts
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 95 MiB 필요, 예상 없음)
+bun test v1.4.2 (744846f84)
+
+test/unit/decision-turn-end.test.ts:
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 794 and 802: main: an answer sent after the turn-end signal waits for its receipt and is delivered by it (question) [35.39ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 794 and 802: main-delegated: an answer sent after the turn-end signal waits for its receipt and is delivered by it (question, select, confirm, input, editor, permission) [26.10ms]
+(pass) bugs 794 and 802: work: an answer sent after the turn-end signal waits for its receipt and is delivered by it (question, select, confirm, input, editor, permission) [30.77ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 794 and 802: main: an answer sent before the turn ended goes into review when no receipt came (question) [17.66ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 794 and 802: main-delegated: an answer sent before the turn ended goes into review when no receipt came (question, select, confirm, input, editor, permission) [23.77ms]
+(pass) bugs 794 and 802: work: an answer sent before the turn ended goes into review when no receipt came (question, select, confirm, input, editor, permission) [26.09ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 794 and 802: main: one turn end judges the answer sent just before it and not the one sent just after [17.48ms]
+(pass) bugs 794 and 802: work: one turn end judges the answer sent just before it and not the one sent just after [19.61ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 794 and 802: main: a late answer that gets no receipt goes into review at the end of the next turn [20.47ms]
+(pass) bugs 794 and 802: work: a late answer that gets no receipt goes into review at the end of the next turn [22.94ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 794 and 802: main: a late answer that gets no receipt goes into review when the receipt time is over [23.11ms]
+(pass) bugs 794 and 802: work: a late answer that gets no receipt goes into review when the receipt time is over [20.91ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 794 and 802: main: a recheck sent after the turn-end signal is judged by the next turn end, not by this one [23.54ms]
+(pass) bugs 794 and 802: work: a recheck sent after the turn-end signal is judged by the next turn end, not by this one [19.23ms]
+(pass) bugs 794 and 802: work: a recheck of a live answer sent and received before the turn ended is incomplete [19.09ms]
+(pass) bugs 794 and 802: an answer stored without an operation record is judged by any turn end of its session [15.77ms]
+360 | 	}) },
+361 | 	...(["main", "work"] as const).flatMap((place) => (["refused", "expired"] as const).flatMap((how): Guard<Modules>[] => [
+362 | 		{ name: `802 ${place}: an answer sent while a GET reads the session is not judged when that read is ${how}`, run: (m) => withRig(m, place, async (t) => {
+363 | 			const cards = KINDS.map((kind) => ({ kind, card: t.ask(kind) }));
+364 | 			const shown = await t.failedGet(cards.map(({ card }) => card), how, () => { for (const { kind, card } of cards) t.reply(card, kind); });
+365 | 			deepStrictEqual(shown.map(([status], index) => [KINDS[index], status]), KINDS.map((kind) => [kind, "submitted"]));
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    [
+      'question',
++     'needs_review'
+-     'submitted'
+    ],
+    [
+      'select',
++     'needs_review'
+-     'submitted'
+    ],
+    [
+      'confirm',
++     'needs_review'
+-     'submitted'
+    ],
+    [
+      'input',
++     'needs_review'
+-     'submitted'
+    ],
+    [
+      'editor',
++     'needs_review'
+-     'submitted'
+    ],
+    [
+      'permission',
++     'needs_review'
+-     'submitted'
+    ]
+  ]
+
+ generatedMessage: true,
+     actual: [
+  [ "question", "needs_review" ], [ "select", "needs_review" ], [ "confirm", "needs_review" ], [ "input", "needs_review" ], [ "editor", "needs_review" ], [ "permission", "needs_review" ]
+],
+   expected: [
+  [ "question", "submitted" ], [ "select", "submitted" ], [ "confirm", "submitted" ], [
+    "input", "submitted"
+  ], [ "editor", "submitted" ], [ "permission", "submitted" ]
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:365:4
+      at withRig (~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:266:9)
+(fail) bugs 794 and 802: 802 main: an answer sent while a GET reads the session is not judged when that read is refused [27.68ms]
+(pass) bugs 794 and 802: 802 main: an answer sent before a GET goes into review when its read is refused; a card without an answer stays open [31.50ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+360 | 	}) },
+361 | 	...(["main", "work"] as const).flatMap((place) => (["refused", "expired"] as const).flatMap((how): Guard<Modules>[] => [
+362 | 		{ name: `802 ${place}: an answer sent while a GET reads the session is not judged when that read is ${how}`, run: (m) => withRig(m, place, async (t) => {
+363 | 			const cards = KINDS.map((kind) => ({ kind, card: t.ask(kind) }));
+364 | 			const shown = await t.failedGet(cards.map(({ card }) => card), how, () => { for (const { kind, card } of cards) t.reply(card, kind); });
+365 | 			deepStrictEqual(shown.map(([status], index) => [KINDS[index], status]), KINDS.map((kind) => [kind, "submitted"]));
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    [
+      'question',
++     'needs_review'
+-     'submitted'
+    ],
+    [
+      'select',
++     'needs_review'
+-     'submitted'
+    ],
+    [
+      'confirm',
++     'needs_review'
+-     'submitted'
+    ],
+    [
+      'input',
++     'needs_review'
+-     'submitted'
+    ],
+    [
+      'editor',
++     'needs_review'
+-     'submitted'
+    ],
+    [
+      'permission',
++     'needs_review'
+-     'submitted'
+    ]
+  ]
+
+ generatedMessage: true,
+     actual: [
+  [ "question", "needs_review" ], [ "select", "needs_review" ], [ "confirm", "needs_review" ], [ "input", "needs_review" ], [ "editor", "needs_review" ], [ "permission", "needs_review" ]
+],
+   expected: [
+  [ "question", "submitted" ], [ "select", "submitted" ], [ "confirm", "submitted" ], [
+    "input", "submitted"
+  ], [ "editor", "submitted" ], [ "permission", "submitted" ]
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:365:4
+      at withRig (~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:266:9)
+(fail) bugs 794 and 802: 802 main: an answer sent while a GET reads the session is not judged when that read is expired [25.86ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 794 and 802: 802 main: an answer sent before a GET goes into review when its read is expired; a card without an answer stays open [25.63ms]
+360 | 	}) },
+361 | 	...(["main", "work"] as const).flatMap((place) => (["refused", "expired"] as const).flatMap((how): Guard<Modules>[] => [
+362 | 		{ name: `802 ${place}: an answer sent while a GET reads the session is not judged when that read is ${how}`, run: (m) => withRig(m, place, async (t) => {
+363 | 			const cards = KINDS.map((kind) => ({ kind, card: t.ask(kind) }));
+364 | 			const shown = await t.failedGet(cards.map(({ card }) => card), how, () => { for (const { kind, card } of cards) t.reply(card, kind); });
+365 | 			deepStrictEqual(shown.map(([status], index) => [KINDS[index], status]), KINDS.map((kind) => [kind, "submitted"]));
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    [
+      'question',
++     'needs_review'
+-     'submitted'
+    ],
+    [
+      'select',
++     'needs_review'
+-     'submitted'
+    ],
+    [
+      'confirm',
++     'needs_review'
+-     'submitted'
+    ],
+    [
+      'input',
++     'needs_review'
+-     'submitted'
+    ],
+    [
+      'editor',
++     'needs_review'
+-     'submitted'
+    ],
+    [
+      'permission',
++     'needs_review'
+-     'submitted'
+    ]
+  ]
+
+ generatedMessage: true,
+     actual: [
+  [ "question", "needs_review" ], [ "select", "needs_review" ], [ "confirm", "needs_review" ], [ "input", "needs_review" ], [ "editor", "needs_review" ], [ "permission", "needs_review" ]
+],
+   expected: [
+  [ "question", "submitted" ], [ "select", "submitted" ], [ "confirm", "submitted" ], [
+    "input", "submitted"
+  ], [ "editor", "submitted" ], [ "permission", "submitted" ]
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:365:4
+      at withRig (~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:266:9)
+(fail) bugs 794 and 802: 802 work: an answer sent while a GET reads the session is not judged when that read is refused [25.07ms]
+(pass) bugs 794 and 802: 802 work: an answer sent before a GET goes into review when its read is refused; a card without an answer stays open [32.39ms]
+360 | 	}) },
+361 | 	...(["main", "work"] as const).flatMap((place) => (["refused", "expired"] as const).flatMap((how): Guard<Modules>[] => [
+362 | 		{ name: `802 ${place}: an answer sent while a GET reads the session is not judged when that read is ${how}`, run: (m) => withRig(m, place, async (t) => {
+363 | 			const cards = KINDS.map((kind) => ({ kind, card: t.ask(kind) }));
+364 | 			const shown = await t.failedGet(cards.map(({ card }) => card), how, () => { for (const { kind, card } of cards) t.reply(card, kind); });
+365 | 			deepStrictEqual(shown.map(([status], index) => [KINDS[index], status]), KINDS.map((kind) => [kind, "submitted"]));
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    [
+      'question',
++     'needs_review'
+-     'submitted'
+    ],
+    [
+      'select',
++     'needs_review'
+-     'submitted'
+    ],
+    [
+      'confirm',
++     'needs_review'
+-     'submitted'
+    ],
+    [
+      'input',
++     'needs_review'
+-     'submitted'
+    ],
+    [
+      'editor',
++     'needs_review'
+-     'submitted'
+    ],
+    [
+      'permission',
++     'needs_review'
+-     'submitted'
+    ]
+  ]
+
+ generatedMessage: true,
+     actual: [
+  [ "question", "needs_review" ], [ "select", "needs_review" ], [ "confirm", "needs_review" ], [ "input", "needs_review" ], [ "editor", "needs_review" ], [ "permission", "needs_review" ]
+],
+   expected: [
+  [ "question", "submitted" ], [ "select", "submitted" ], [ "confirm", "submitted" ], [
+    "input", "submitted"
+  ], [ "editor", "submitted" ], [ "permission", "submitted" ]
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:365:4
+      at withRig (~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:266:9)
+(fail) bugs 794 and 802: 802 work: an answer sent while a GET reads the session is not judged when that read is expired [26.06ms]
+(pass) bugs 794 and 802: 802 work: an answer sent before a GET goes into review when its read is expired; a card without an answer stays open [29.24ms]
+375 | 	])),
+376 | 	...(["main", "work"] as const).map((place): Guard<Modules> => ({
+377 | 		name: `802 ${place}: an answer sent during a failed GET that gets no receipt goes into review when the receipt time is over`,
+378 | 		run: (m) => withRig(m, place, async (t) => {
+379 | 			const card = t.ask("question");
+380 | 			deepStrictEqual((await t.failedGet([card], "refused", () => t.reply(card, "question")))[0]![0], "submitted");
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
++ 'needs_review'
+- 'submitted'
+
+ generatedMessage: true,
+     actual: "needs_review",
+   expected: "submitted",
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:380:4
+      at withRig (~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:266:9)
+(fail) bugs 794 and 802: 802 main: an answer sent during a failed GET that gets no receipt goes into review when the receipt time is over [15.85ms]
+375 | 	])),
+376 | 	...(["main", "work"] as const).map((place): Guard<Modules> => ({
+377 | 		name: `802 ${place}: an answer sent during a failed GET that gets no receipt goes into review when the receipt time is over`,
+378 | 		run: (m) => withRig(m, place, async (t) => {
+379 | 			const card = t.ask("question");
+380 | 			deepStrictEqual((await t.failedGet([card], "refused", () => t.reply(card, "question")))[0]![0], "submitted");
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
++ 'needs_review'
+- 'submitted'
+
+ generatedMessage: true,
+     actual: "needs_review",
+   expected: "submitted",
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:380:4
+      at withRig (~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:266:9)
+(fail) bugs 794 and 802: 802 work: an answer sent during a failed GET that gets no receipt goes into review when the receipt time is over [18.70ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(node:61635) TimeoutOverflowWarning: 2201822223968 does not fit into a 32-bit signed integer.
+Timeout duration was set to 1.
+(Use `bun --trace-warnings ...` to show where the warning was created)
+(node:61635) TimeoutOverflowWarning: 2201822223967 does not fit into a 32-bit signed integer.
+Timeout duration was set to 1.
+(node:61635) TimeoutOverflowWarning: 2201822223964 does not fit into a 32-bit signed integer.
+Timeout duration was set to 1.
+(node:61635) TimeoutOverflowWarning: 2201822223964 does not fit into a 32-bit signed integer.
+Timeout duration was set to 1.
+389 | 	...(["main", "work"] as const).map((place): Guard<Modules> => ({
+390 | 		name: `${place}: a stored answer sent to the question asked again after the turn-end signal waits for its receipt, then the next turn end judges it`,
+391 | 		run: (m) => withRig(m, place, async (t) => {
+392 | 			const cards = [await stored(t, place, "one"), await stored(t, place, "two")] as const;
+393 | 			await t.endTurn(() => { reissued(t, place, cards[0], "one"); reissued(t, place, cards[1], "two"); });
+394 | 			deepStrictEqual(cards.map((card) => t.state(card)), [["submitted", "reissue_resend"], ["submitted", "reissue_resend"]]);
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    [
++     'needs_review',
++     'receipt_unknown'
+-     'submitted',
+-     'reissue_resend'
+    ],
+    [
++     'needs_review',
++     'receipt_unknown'
+-     'submitted',
+-     'reissue_resend'
+    ]
+  ]
+
+ generatedMessage: true,
+     actual: [
+  [ "needs_review", "receipt_unknown" ], [ "needs_review", "receipt_unknown" ]
+],
+   expected: [
+  [ "submitted", "reissue_resend" ], [ "submitted", "reissue_resend" ]
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:394:4
+      at withRig (~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:266:9)
+(fail) bugs 794 and 802: main: a stored answer sent to the question asked again after the turn-end signal waits for its receipt, then the next turn end judges it [22.60ms]
+389 | 	...(["main", "work"] as const).map((place): Guard<Modules> => ({
+390 | 		name: `${place}: a stored answer sent to the question asked again after the turn-end signal waits for its receipt, then the next turn end judges it`,
+391 | 		run: (m) => withRig(m, place, async (t) => {
+392 | 			const cards = [await stored(t, place, "one"), await stored(t, place, "two")] as const;
+393 | 			await t.endTurn(() => { reissued(t, place, cards[0], "one"); reissued(t, place, cards[1], "two"); });
+394 | 			deepStrictEqual(cards.map((card) => t.state(card)), [["submitted", "reissue_resend"], ["submitted", "reissue_resend"]]);
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    [
++     'needs_review',
++     'receipt_unknown'
+-     'submitted',
+-     'reissue_resend'
+    ],
+    [
++     'needs_review',
++     'receipt_unknown'
+-     'submitted',
+-     'reissue_resend'
+    ]
+  ]
+
+ generatedMessage: true,
+     actual: [
+  [ "needs_review", "receipt_unknown" ], [ "needs_review", "receipt_unknown" ]
+],
+   expected: [
+  [ "submitted", "reissue_resend" ], [ "submitted", "reissue_resend" ]
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:394:4
+      at withRig (~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:266:9)
+      at processTicksAndRejections (native:7:39)
+(fail) bugs 794 and 802: work: a stored answer sent to the question asked again after the turn-end signal waits for its receipt, then the next turn end judges it [26.33ms]
+(node:61635) TimeoutOverflowWarning: 2201822223920 does not fit into a 32-bit signed integer.
+Timeout duration was set to 1.
+(node:61635) TimeoutOverflowWarning: 2201822133919 does not fit into a 32-bit signed integer.
+Timeout duration was set to 1.
+402 | 	...(["main", "work"] as const).map((place): Guard<Modules> => ({
+403 | 		name: `${place}: the receipt time of a stored answer starts when it goes out, however old the answer is`,
+404 | 		run: (m) => withRig(m, place, async (t) => {
+405 | 			const card = await stored(t, place, "one"), sent = Date.parse(t.store.latestDecisionOperation(card.id)!.ts) + RECEIPT_MS * 3;
+406 | 			at(sent, () => reissued(t, place, card, "one"));
+407 | 			deepStrictEqual(t.state(card), ["submitted", "reissue_resend"]);
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'needs_review',
++   'receipt_unknown'
+-   'submitted',
+-   'reissue_resend'
+  ]
+
+ generatedMessage: true,
+     actual: [ "needs_review", "receipt_unknown" ],
+   expected: [ "submitted", "reissue_resend" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:407:4
+      at withRig (~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:266:9)
+      at processTicksAndRejections (native:7:39)
+(fail) bugs 794 and 802: main: the receipt time of a stored answer starts when it goes out, however old the answer is [18.81ms]
+402 | 	...(["main", "work"] as const).map((place): Guard<Modules> => ({
+403 | 		name: `${place}: the receipt time of a stored answer starts when it goes out, however old the answer is`,
+404 | 		run: (m) => withRig(m, place, async (t) => {
+405 | 			const card = await stored(t, place, "one"), sent = Date.parse(t.store.latestDecisionOperation(card.id)!.ts) + RECEIPT_MS * 3;
+406 | 			at(sent, () => reissued(t, place, card, "one"));
+407 | 			deepStrictEqual(t.state(card), ["submitted", "reissue_resend"]);
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'needs_review',
++   'receipt_unknown'
+-   'submitted',
+-   'reissue_resend'
+  ]
+
+ generatedMessage: true,
+     actual: [ "needs_review", "receipt_unknown" ],
+   expected: [ "submitted", "reissue_resend" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:407:4
+      at withRig (~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:266:9)
+      at processTicksAndRejections (native:7:39)
+(fail) bugs 794 and 802: work: the receipt time of a stored answer starts when it goes out, however old the answer is [19.00ms]
+(node:61635) TimeoutOverflowWarning: 2201822223883 does not fit into a 32-bit signed integer.
+Timeout duration was set to 1.
+(node:61635) TimeoutOverflowWarning: 2201822223881 does not fit into a 32-bit signed integer.
+Timeout duration was set to 1.
+414 | 	})),
+415 | 	...(["main", "work"] as const).map((place): Guard<Modules> => ({
+416 | 		name: `802 ${place}: a stored answer sent to the question asked again while a GET reads the session is not judged by that read`,
+417 | 		run: (m) => withRig(m, place, async (t) => {
+418 | 			const card = await stored(t, place, "one");
+419 | 			deepStrictEqual(await t.failedGet([card], "refused", () => reissued(t, place, card, "one")), [["submitted", "reissue_resend"]]);
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    [
++     'needs_review',
++     'receipt_unknown'
+-     'submitted',
+-     'reissue_resend'
+    ]
+  ]
+
+ generatedMessage: true,
+     actual: [
+  [ "needs_review", "receipt_unknown" ]
+],
+   expected: [
+  [ "submitted", "reissue_resend" ]
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:419:4
+      at withRig (~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:266:9)
+      at processTicksAndRejections (native:7:39)
+(fail) bugs 794 and 802: 802 main: a stored answer sent to the question asked again while a GET reads the session is not judged by that read [17.74ms]
+414 | 	})),
+415 | 	...(["main", "work"] as const).map((place): Guard<Modules> => ({
+416 | 		name: `802 ${place}: a stored answer sent to the question asked again while a GET reads the session is not judged by that read`,
+417 | 		run: (m) => withRig(m, place, async (t) => {
+418 | 			const card = await stored(t, place, "one");
+419 | 			deepStrictEqual(await t.failedGet([card], "refused", () => reissued(t, place, card, "one")), [["submitted", "reissue_resend"]]);
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    [
++     'needs_review',
++     'receipt_unknown'
+-     'submitted',
+-     'reissue_resend'
+    ]
+  ]
+
+ generatedMessage: true,
+     actual: [
+  [ "needs_review", "receipt_unknown" ]
+],
+   expected: [
+  [ "submitted", "reissue_resend" ]
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:419:4
+      at withRig (~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:266:9)
+      at processTicksAndRejections (native:7:39)
+(fail) bugs 794 and 802: 802 work: a stored answer sent to the question asked again while a GET reads the session is not judged by that read [21.68ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(node:61635) TimeoutOverflowWarning: 2201822223843 does not fit into a 32-bit signed integer.
+Timeout duration was set to 1.
+(pass) bugs 794 and 802: main: a recheck that sends the stored answer after the turn-end signal is dated by that recheck [18.70ms]
+(pass) bugs 794 and 802: work: a recheck that sends the stored answer after the turn-end signal is dated by that recheck [18.87ms]
+443 | 		t.raise("question", required("work", "one"));
+444 | 		opening.release();
+445 | 		await t.when(() => t.state(card)[1] === "reissue_resend", "question asked again");
+446 | 		t.begin();
+447 | 		await t.endTurn();
+448 | 		deepStrictEqual(t.state(card), REVIEW);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    'needs_review',
++   'recheck_incomplete'
+-   'receipt_unknown'
+  ]
+
+ generatedMessage: true,
+     actual: [ "needs_review", "recheck_incomplete" ],
+   expected: [ "needs_review", "receipt_unknown" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:448:3
+      at withRig (~/Developer/zigmini-gateway-wt/lane-794-9452e8b1/test/unit/decision-turn-end.guards.ts:266:9)
+      at processTicksAndRejections (native:7:39)
+(fail) bugs 794 and 802: work: a stored answer whose recheck command was still waiting when the question came back is judged as an answer, not as a recheck [20.50ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 794 and 802: main: a dialog of a turn the user started takes no answer after the turn-end signal [19.96ms]
+
+13 tests failed:
+(fail) bugs 794 and 802: 802 main: an answer sent while a GET reads the session is not judged when that read is refused [27.68ms]
+(fail) bugs 794 and 802: 802 main: an answer sent while a GET reads the session is not judged when that read is expired [25.86ms]
+(fail) bugs 794 and 802: 802 work: an answer sent while a GET reads the session is not judged when that read is refused [25.07ms]
+(fail) bugs 794 and 802: 802 work: an answer sent while a GET reads the session is not judged when that read is expired [26.06ms]
+(fail) bugs 794 and 802: 802 main: an answer sent during a failed GET that gets no receipt goes into review when the receipt time is over [15.85ms]
+(fail) bugs 794 and 802: 802 work: an answer sent during a failed GET that gets no receipt goes into review when the receipt time is over [18.70ms]
+(fail) bugs 794 and 802: main: a stored answer sent to the question asked again after the turn-end signal waits for its receipt, then the next turn end judges it [22.60ms]
+(fail) bugs 794 and 802: work: a stored answer sent to the question asked again after the turn-end signal waits for its receipt, then the next turn end judges it [26.33ms]
+(fail) bugs 794 and 802: main: the receipt time of a stored answer starts when it goes out, however old the answer is [18.81ms]
+(fail) bugs 794 and 802: work: the receipt time of a stored answer starts when it goes out, however old the answer is [19.00ms]
+(fail) bugs 794 and 802: 802 main: a stored answer sent to the question asked again while a GET reads the session is not judged by that read [17.74ms]
+(fail) bugs 794 and 802: 802 work: a stored answer sent to the question asked again while a GET reads the session is not judged by that read [21.68ms]
+(fail) bugs 794 and 802: work: a stored answer whose recheck command was still waiting when the question came back is judged as an answer, not as a recheck [20.50ms]
+
+ 23 pass
+ 13 fail
+Ran 36 tests across 1 file. [866.00ms]
+
+[exit 1]

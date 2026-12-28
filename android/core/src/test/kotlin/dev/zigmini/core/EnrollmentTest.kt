@@ -97,6 +97,14 @@ class EnrollmentTest {
     }
 
     @Test
+    fun aListSavedBeforeFingerprintsLoadsAndANewOneKeepsThem() {
+        val saved = """{"entries":[{"gatewayId":"a","baseUrl":"http://192.168.0.7:8701","addedAt":1,"name":"Zig"}],"active":"a"}"""
+        assertEquals(GatewayList(listOf(GatewayEntry("a", "http://192.168.0.7:8701", 1, name = "Zig")), "a"), GatewayList.decode(saved))
+        val pinned = GatewayList().with(GatewayEntry("a", "https://192.168.0.7:8702", 1, pin = "A".repeat(43)))
+        assertEquals("A".repeat(43), GatewayList.decode(pinned.encode()).activeEntry?.pin)
+    }
+
+    @Test
     fun aMovedGatewayTakesItsRealIdOnceItAnswers() {
         val old = legacyGatewayEntry("http://192.168.0.7:8701/", hasCredential = true, now = 5)!!
         assertEquals(GatewayEntry(provisionalGatewayId("http://192.168.0.7:8701"), "http://192.168.0.7:8701", 5, legacyCookie = true), old)
@@ -160,6 +168,9 @@ class EnrollmentTest {
         assertNull(req.cookie)
         assertEquals("zigmini-android/test", req.agent)
         assertEquals("""{"token":"$token","deviceName":"지그미니 앱 · Pixel","model":"Pixel"}""", req.body)
+        replies += 200 to """{"deviceId":"d1","credential":"d1.s","gatewayId":"$id"}"""
+        api.exchange(token, "n", "m", "old.s")
+        assertEquals("""{"token":"$token","deviceName":"n","model":"m","replaces":"old.s"}""", seen.last().body)
         replies += 410 to """{"error":"token_used"}"""
         val used = assertFailsWith<GatewayException> { api.exchange(token, "n", "m") }
         assertEquals(410 to "token_used", used.status to used.error)

@@ -1,0 +1,37 @@
+$ bun host/heavy-slot.ts run mutation --clean-env -- env "ZGW_MUTATION_SEED=857270221" "ZGW_MUTATION_ID=logical-flip.*target.id.*undefined. .\$" bun run test:mutation "engine-source-agent-isolation-t13"
+$ bun scripts/mutation-run.ts "engine-source-agent-isolation-t13"
+MUTATION_RUN contract engine <cache>/zgw-contract-engine/5.1.188-716bc10b85929ea8/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/engine-source-agent-isolation-t13.test.ts:
+MUTATION_ID_FILTER pattern=logical-flip.*target.id.*undefined. .$ kept=1 of=47
+27 | const results: Omit<MutantResult, "before" | "after">[] = [];
+28 | 
+29 | beforeAll(async () => {
+30 | 	expect(Object.keys(EQUIVALENT).filter((id) => !all.some((mutant) => mutant.id === id))).toEqual([]);
+31 | 	const first = sample[0];
+32 | 	if (!first || sample.length < SENTINELS) throw new Error("engine_source_agent_isolation_t13_mutation_sample_incomplete");
+                                                         ^
+error: engine_source_agent_isolation_t13_mutation_sample_incomplete
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-779e-745f6ec6/test/mutation/engine-source-agent-isolation-t13.test.ts:32:53)
+(fail) (unnamed) [0.20ms]
+MUTATION_RESULT seed=857270221 killed=0/0
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [141.00ms]
+MUTATION_FILE_FAILED file=engine-source-agent-isolation-t13.test.ts seed=unknown
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=0
+error: script "test:mutation" exited with code 1
+error: script "heavy" exited with code 1
+
+exit=1
+--- resources before/after
+[exit 0]
+2026-12-25 11:22:37
+free_kb=155285488
+fseventsd_rss_kb=10496
+2026-12-25 11:22:38
+free_kb=155285372
+fseventsd_rss_kb=10496

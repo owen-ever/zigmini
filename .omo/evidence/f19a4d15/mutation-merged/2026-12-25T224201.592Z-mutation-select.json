@@ -1,0 +1,3508 @@
+{
+  "base": "321c70b582a9aa1790af328b16f30b0dacb549ee",
+  "changed": {
+    ".omo/evidence/bugs-814-815-65d7c4fd/avatar-desktop-after.png": [
+      [
+        1,
+        9007199254740991
+      ]
+    ],
+    ".omo/evidence/bugs-814-815-65d7c4fd/avatar-desktop-before.png": [
+      [
+        1,
+        9007199254740991
+      ]
+    ],
+    ".omo/evidence/bugs-814-815-65d7c4fd/avatar-phone-after.png": [
+      [
+        1,
+        9007199254740991
+      ]
+    ],
+    ".omo/evidence/bugs-814-815-65d7c4fd/avatar-phone-before.png": [
+      [
+        1,
+        9007199254740991
+      ]
+    ],
+    ".omo/evidence/bugs-814-815-65d7c4fd/mic-voice-off-after.png": [
+      [
+        1,
+        9007199254740991
+      ]
+    ],
+    ".omo/evidence/bugs-814-815-65d7c4fd/mic-voice-off-before.png": [
+      [
+        1,
+        9007199254740991
+      ]
+    ],
+    ".omo/evidence/bugs-814-815-65d7c4fd/report.md": [
+      [
+        1,
+        92
+      ]
+    ],
+    ".omo/evidence/bugs-814-815-65d7c4fd/screen-check-mic.json": [
+      [
+        1,
+        152
+      ]
+    ],
+    ".omo/evidence/bugs-814-815-65d7c4fd/screen-check.json": [
+      [
+        1,
+        368
+      ]
+    ],
+    ".omo/evidence/f19a4d15/android-test.txt": [
+      [
+        1,
+        15
+      ]
+    ],
+    ".omo/evidence/f19a4d15/changed-812-expectations.md": [
+      [
+        1,
+        36
+      ]
+    ],
+    ".omo/evidence/f19a4d15/contract-green.txt": [
+      [
+        1,
+        27
+      ]
+    ],
+    ".omo/evidence/f19a4d15/mutation.md": [
+      [
+        1,
+        22
+      ]
+    ],
+    ".omo/evidence/f19a4d15/mutation/2026-12-25T173357.315Z-mutation-select.json": [
+      [
+        1,
+        3773
+      ]
+    ],
+    ".omo/evidence/f19a4d15/mutation/2026-12-25T174557.111Z-agent-isolation-t23-seed2087105039.json": [
+      [
+        1,
+        186
+      ]
+    ],
+    ".omo/evidence/f19a4d15/mutation/2026-12-25T174605.252Z-android-release-signing-seed254198780.json": [
+      [
+        1,
+        101
+      ]
+    ],
+    ".omo/evidence/f19a4d15/mutation/2026-12-25T174854.340Z-decision-rotation-seed1291005648.json": [
+      [
+        1,
+        187
+      ]
+    ],
+    ".omo/evidence/f19a4d15/mutation/2026-12-25T175321.731Z-git-guard-allow-seed1801460626.json": [
+      [
+        1,
+        121
+      ]
+    ],
+    ".omo/evidence/f19a4d15/mutation/2026-12-25T175332.367Z-git-guard-approval-seed1340357280.json": [
+      [
+        1,
+        121
+      ]
+    ],
+    ".omo/evidence/f19a4d15/mutation/2026-12-25T175545.223Z-git-guard-held-seed942129224.json": [
+      [
+        1,
+        123
+      ]
+    ],
+    ".omo/evidence/f19a4d15/mutation/2026-12-25T175550.816Z-git-guard-recheck-seed643876015.json": [
+      [
+        1,
+        191
+      ]
+    ],
+    ".omo/evidence/f19a4d15/mutation/2026-12-25T175614.254Z-git-guard-turn-end-seed1316453361.json": [
+      [
+        1,
+        121
+      ]
+    ],
+    ".omo/evidence/f19a4d15/mutation/2026-12-25T175617.169Z-git-guard-seed1686375178.json": [
+      [
+        1,
+        128
+      ]
+    ],
+    ".omo/evidence/f19a4d15/mutation/2026-12-25T175919.557Z-test-server-address-seed1664442189.json": [
+      [
+        1,
+        119
+      ]
+    ],
+    ".omo/evidence/f19a4d15/mutation/2026-12-25T175923.138Z-work-broken-card-seed162637831.json": [
+      [
+        1,
+        167
+      ]
+    ],
+    ".omo/evidence/f19a4d15/mutation/2026-12-25T175929.166Z-work-question-handoff-seed252764106.json": [
+      [
+        1,
+        187
+      ]
+    ],
+    ".omo/evidence/f19a4d15/mutation/2026-12-25T194404.639Z-git-guard-held-seed942129224.json": [
+      [
+        1,
+        99
+      ]
+    ],
+    ".omo/evidence/f19a4d15/mutation/2026-12-25T194921.607Z-git-guard-held-seed378894658.json": [
+      [
+        1,
+        344
+      ]
+    ],
+    ".omo/evidence/f19a4d15/mutation/2026-12-25T195635.635Z-git-guard-held-seed378894658.json": [
+      [
+        1,
+        330
+      ]
+    ],
+    ".omo/evidence/f19a4d15/mutation/2026-12-25T200214.803Z-git-guard-held-seed378894658.json": [
+      [
+        1,
+        335
+      ]
+    ],
+    ".omo/evidence/f19a4d15/mutation/2026-12-25T200947.853Z-git-guard-held-seed378894658.json": [
+      [
+        1,
+        456
+      ]
+    ],
+    ".omo/evidence/f19a4d15/mutation/2026-12-25T211039.882Z-git-guard-held-seed68166677.json": [
+      [
+        1,
+        121
+      ]
+    ],
+    ".omo/evidence/f19a4d15/mutation/2026-12-25T211518.991Z-git-guard-held-seed68166677.json": [
+      [
+        1,
+        321
+      ]
+    ],
+    ".omo/evidence/f19a4d15/mutation/2026-12-25T212029.787Z-git-guard-held-seed68166677.json": [
+      [
+        1,
+        319
+      ]
+    ],
+    ".omo/evidence/f19a4d15/mutation/2026-12-25T212614.680Z-git-guard-held-seed68166677.json": [
+      [
+        1,
+        319
+      ]
+    ],
+    ".omo/evidence/f19a4d15/mutation/2026-12-25T213101.299Z-git-guard-held-seed68166677.json": [
+      [
+        1,
+        321
+      ]
+    ],
+    ".omo/evidence/f19a4d15/mutation/2026-12-25T213332.447Z-git-guard-held-seed68166677.json": [
+      [
+        1,
+        33
+      ]
+    ],
+    ".omo/evidence/f19a4d15/mutation/engine-source-held-queued-input-seed479731368.json": [
+      [
+        1,
+        56
+      ]
+    ],
+    ".omo/evidence/f19a4d15/mutation/engine-source-owner-message-first-seed331093729.json": [
+      [
+        1,
+        97
+      ]
+    ],
+    ".omo/evidence/f19a4d15/mutation/engine-source-question-idle-sweep-seed2078689150.json": [
+      [
+        1,
+        48
+      ]
+    ],
+    ".omo/evidence/f19a4d15/mutation/engine-source-refusal-narrow-seed895539017.json": [
+      [
+        1,
+        60
+      ]
+    ],
+    ".omo/evidence/f19a4d15/mutation/engine-source-required-question-safe-point-seed925328257.json": [
+      [
+        1,
+        463
+      ]
+    ],
+    ".omo/evidence/f19a4d15/mutation/engine-source-resume-while-starting-seed807883921.json": [
+      [
+        1,
+        53
+      ]
+    ],
+    ".omo/evidence/f19a4d15/mutation/engine-source-text-is-no-path-seed1288159940.json": [
+      [
+        1,
+        75
+      ]
+    ],
+    ".omo/evidence/f19a4d15/mutation/engine-source-update-background-seed1723650185.json": [
+      [
+        1,
+        115
+      ]
+    ],
+    ".omo/evidence/f19a4d15/mutation/private-dex-seed3850899297.json": [
+      [
+        1,
+        141
+      ]
+    ],
+    ".omo/evidence/f19a4d15/mutation/private-image-seed635035437.json": [
+      [
+        1,
+        141
+      ]
+    ],
+    ".omo/evidence/f19a4d15/mutation/task-14-mutation-seed595034365.json": [
+      [
+        1,
+        74
+      ]
+    ],
+    ".omo/evidence/f19a4d15/red.txt": [
+      [
+        1,
+        931
+      ]
+    ],
+    ".omo/evidence/f19a4d15/screen-qa.md": [
+      [
+        1,
+        19
+      ]
+    ],
+    ".omo/evidence/f19a4d15/typecheck.txt": [
+      [
+        1,
+        4
+      ]
+    ],
+    ".omo/evidence/f19a4d15/unit-green.txt": [
+      [
+        1,
+        64
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-25T161404.300Z-mutation-select.json": [
+      [
+        1,
+        1225
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-25T161418.435Z-agent-model-web-seed163462728.json": [
+      [
+        1,
+        164
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-25T161450.214Z-command21-header-seed1670320523.json": [
+      [
+        1,
+        178
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-25T161450.334Z-chat-overflow-web-seed1183750194.json": [
+      [
+        1,
+        101
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-25T161451.888Z-head-avatar-web-seed139103363.json": [
+      [
+        1,
+        134
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-25T161453.768Z-voice-mic-web-seed1662451583.json": [
+      [
+        1,
+        143
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-25T161454.954Z-voice-web-seed451545732.json": [
+      [
+        1,
+        187
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-25T161829.646Z-head-avatar-web-seed1120849882.json": [
+      [
+        1,
+        132
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-25T161835.037Z-voice-mic-web-seed325308641.json": [
+      [
+        1,
+        484
+      ]
+    ],
+    ".omo/evidence/mutation/2026-12-25T161836.689Z-voice-web-seed614861453.json": [
+      [
+        1,
+        275
+      ]
+    ],
+    "CHANGELOG.md": [
+      [
+        7,
+        12
+      ],
+      [
+        54,
+        56
+      ],
+      [
+        63,
+        69
+      ]
+    ],
+    "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt": [
+      [
+        162,
+        162
+      ]
+    ],
+    "docs/manual.ko.md": [
+      [
+        429,
+        429
+      ],
+      [
+        675,
+        675
+      ]
+    ],
+    "docs/manual.md": [
+      [
+        433,
+        433
+      ],
+      [
+        679,
+        679
+      ]
+    ],
+    "docs/operator.ko.md": [
+      [
+        118,
+        118
+      ]
+    ],
+    "docs/operator.md": [
+      [
+        105,
+        105
+      ]
+    ],
+    "docs/patch-notes-next.md": [
+      [
+        370,
+        370
+      ],
+      [
+        372,
+        373
+      ],
+      [
+        376,
+        376
+      ],
+      [
+        3373,
+        3393
+      ],
+      [
+        3408,
+        3408
+      ],
+      [
+        3437,
+        3464
+      ],
+      [
+        3476,
+        3485
+      ]
+    ],
+    "host/omo-bridge/git-guard.ts": [
+      [
+        7,
+        8
+      ],
+      [
+        29,
+        29
+      ],
+      [
+        30,
+        31
+      ],
+      [
+        71,
+        71
+      ],
+      [
+        97,
+        114
+      ],
+      [
+        116,
+        120
+      ],
+      [
+        124,
+        126
+      ],
+      [
+        128,
+        136
+      ],
+      [
+        139,
+        149
+      ],
+      [
+        175,
+        175
+      ],
+      [
+        188,
+        188
+      ],
+      [
+        203,
+        203
+      ],
+      [
+        222,
+        227
+      ],
+      [
+        229,
+        229
+      ],
+      [
+        232,
+        232
+      ]
+    ],
+    "src/approvals.ts": [
+      [
+        19,
+        20
+      ],
+      [
+        81,
+        82
+      ]
+    ],
+    "src/decisions.ts": [
+      [
+        11,
+        11
+      ],
+      [
+        101,
+        106
+      ],
+      [
+        319,
+        320
+      ],
+      [
+        542,
+        580
+      ],
+      [
+        753,
+        754
+      ],
+      [
+        762,
+        763
+      ],
+      [
+        771,
+        771
+      ],
+      [
+        925,
+        925
+      ]
+    ],
+    "src/engine/provider-retry.ts": [
+      [
+        41,
+        41
+      ],
+      [
+        45,
+        45
+      ]
+    ],
+    "src/hub.ts": [
+      [
+        2,
+        2
+      ],
+      [
+        13,
+        13
+      ],
+      [
+        53,
+        54
+      ],
+      [
+        56,
+        56
+      ],
+      [
+        130,
+        131
+      ],
+      [
+        783,
+        797
+      ],
+      [
+        1641,
+        1643
+      ],
+      [
+        1645,
+        1647
+      ],
+      [
+        2076,
+        2076
+      ],
+      [
+        2083,
+        2083
+      ],
+      [
+        2721,
+        2722
+      ],
+      [
+        2797,
+        2798
+      ],
+      [
+        3894,
+        3894
+      ],
+      [
+        4004,
+        4027
+      ],
+      [
+        4133,
+        4133
+      ],
+      [
+        4574,
+        4574
+      ],
+      [
+        4622,
+        4623
+      ],
+      [
+        4637,
+        4639
+      ],
+      [
+        4644,
+        4644
+      ],
+      [
+        4703,
+        4704
+      ],
+      [
+        4706,
+        4706
+      ],
+      [
+        4708,
+        4715
+      ],
+      [
+        4729,
+        4729
+      ],
+      [
+        4759,
+        4759
+      ],
+      [
+        4927,
+        4928
+      ],
+      [
+        4978,
+        4979
+      ],
+      [
+        5018,
+        5018
+      ],
+      [
+        5416,
+        5416
+      ],
+      [
+        5561,
+        5562
+      ]
+    ],
+    "src/security/git-guard.ts": [
+      [
+        153,
+        158
+      ],
+      [
+        169,
+        170
+      ],
+      [
+        183,
+        204
+      ],
+      [
+        211,
+        211
+      ],
+      [
+        248,
+        248
+      ],
+      [
+        304,
+        304
+      ],
+      [
+        309,
+        350
+      ],
+      [
+        522,
+        578
+      ],
+      [
+        968,
+        1014
+      ],
+      [
+        1185,
+        1186
+      ],
+      [
+        1197,
+        1197
+      ],
+      [
+        1202,
+        1202
+      ],
+      [
+        1207,
+        1207
+      ]
+    ],
+    "src/store.ts": [
+      [
+        18,
+        18
+      ],
+      [
+        410,
+        411
+      ],
+      [
+        495,
+        509
+      ],
+      [
+        512,
+        513
+      ],
+      [
+        516,
+        516
+      ],
+      [
+        5162,
+        5164
+      ],
+      [
+        5170,
+        5171
+      ],
+      [
+        5238,
+        5238
+      ],
+      [
+        5244,
+        5244
+      ],
+      [
+        5461,
+        5463
+      ],
+      [
+        5602,
+        5614
+      ],
+      [
+        5753,
+        5753
+      ],
+      [
+        5957,
+        5957
+      ]
+    ],
+    "test/contract/git-guard-idle-main.contract.test.ts": [
+      [
+        6,
+        6
+      ],
+      [
+        11,
+        15
+      ],
+      [
+        26,
+        27
+      ],
+      [
+        38,
+        41
+      ],
+      [
+        78,
+        78
+      ],
+      [
+        81,
+        82
+      ],
+      [
+        98,
+        98
+      ],
+      [
+        105,
+        105
+      ],
+      [
+        123,
+        123
+      ],
+      [
+        126,
+        130
+      ],
+      [
+        135,
+        144
+      ],
+      [
+        147,
+        147
+      ],
+      [
+        152,
+        152
+      ],
+      [
+        154,
+        156
+      ],
+      [
+        159,
+        160
+      ],
+      [
+        168,
+        168
+      ],
+      [
+        170,
+        170
+      ],
+      [
+        172,
+        178
+      ],
+      [
+        180,
+        180
+      ],
+      [
+        183,
+        184
+      ],
+      [
+        188,
+        200
+      ]
+    ],
+    "test/contract/git-guard.contract.test.ts": [
+      [
+        61,
+        61
+      ],
+      [
+        89,
+        89
+      ],
+      [
+        94,
+        95
+      ],
+      [
+        101,
+        101
+      ],
+      [
+        147,
+        148
+      ]
+    ],
+    "test/fixtures/agent-collaboration-web-qa.ts": [
+      [
+        114,
+        114
+      ],
+      [
+        330,
+        330
+      ]
+    ],
+    "test/fixtures/git-guard-model.ts": [
+      [
+        9,
+        10
+      ],
+      [
+        126,
+        130
+      ]
+    ],
+    "test/mutation/git-guard-held.test.ts": [
+      [
+        1,
+        42
+      ]
+    ],
+    "test/mutation/git-guard-turn-end.test.ts": [
+      [
+        37,
+        37
+      ]
+    ],
+    "test/mutation/head-avatar-web.test.ts": [
+      [
+        1,
+        47
+      ]
+    ],
+    "test/mutation/voice-mic-web.test.ts": [
+      [
+        1,
+        47
+      ]
+    ],
+    "test/unit/activity-web.test.ts": [
+      [
+        10,
+        10
+      ]
+    ],
+    "test/unit/agent-lock-web.test.ts": [
+      [
+        245,
+        245
+      ]
+    ],
+    "test/unit/agent-model-web.guards.ts": [
+      [
+        65,
+        65
+      ]
+    ],
+    "test/unit/decision-rotation.guards.ts": [
+      [
+        249,
+        250
+      ],
+      [
+        251,
+        251
+      ]
+    ],
+    "test/unit/git-guard-allow.guards.ts": [
+      [
+        25,
+        26
+      ]
+    ],
+    "test/unit/git-guard-approval.guards.ts": [
+      [
+        42,
+        43
+      ],
+      [
+        45,
+        45
+      ],
+      [
+        65,
+        66
+      ],
+      [
+        68,
+        68
+      ],
+      [
+        73,
+        73
+      ],
+      [
+        76,
+        83
+      ],
+      [
+        89,
+        89
+      ],
+      [
+        95,
+        95
+      ],
+      [
+        103,
+        104
+      ]
+    ],
+    "test/unit/git-guard-held.guards.ts": [
+      [
+        1,
+        1024
+      ]
+    ],
+    "test/unit/git-guard-held.test.ts": [
+      [
+        1,
+        8
+      ]
+    ],
+    "test/unit/git-guard-recheck.guards.ts": [
+      [
+        368,
+        368
+      ]
+    ],
+    "test/unit/git-guard-turn-end.guards.ts": [
+      [
+        1,
+        1
+      ],
+      [
+        9,
+        12
+      ],
+      [
+        23,
+        24
+      ],
+      [
+        25,
+        26
+      ],
+      [
+        30,
+        31
+      ],
+      [
+        32,
+        33
+      ],
+      [
+        64,
+        64
+      ],
+      [
+        67,
+        68
+      ],
+      [
+        77,
+        77
+      ],
+      [
+        85,
+        85
+      ],
+      [
+        91,
+        93
+      ],
+      [
+        100,
+        101
+      ],
+      [
+        107,
+        108
+      ],
+      [
+        121,
+        134
+      ],
+      [
+        142,
+        146
+      ],
+      [
+        151,
+        156
+      ],
+      [
+        158,
+        163
+      ],
+      [
+        164,
+        165
+      ],
+      [
+        171,
+        171
+      ],
+      [
+        180,
+        180
+      ],
+      [
+        189,
+        190
+      ],
+      [
+        200,
+        200
+      ],
+      [
+        222,
+        224
+      ],
+      [
+        226,
+        227
+      ],
+      [
+        228,
+        228
+      ],
+      [
+        230,
+        230
+      ],
+      [
+        232,
+        232
+      ],
+      [
+        233,
+        234
+      ],
+      [
+        234,
+        235
+      ],
+      [
+        236,
+        236
+      ],
+      [
+        238,
+        240
+      ],
+      [
+        242,
+        243
+      ],
+      [
+        245,
+        246
+      ],
+      [
+        249,
+        252
+      ],
+      [
+        254,
+        259
+      ],
+      [
+        261,
+        262
+      ],
+      [
+        266,
+        266
+      ],
+      [
+        269,
+        269
+      ],
+      [
+        275,
+        275
+      ],
+      [
+        279,
+        279
+      ],
+      [
+        297,
+        297
+      ],
+      [
+        305,
+        305
+      ],
+      [
+        308,
+        316
+      ],
+      [
+        318,
+        330
+      ],
+      [
+        341,
+        341
+      ],
+      [
+        344,
+        344
+      ],
+      [
+        346,
+        346
+      ],
+      [
+        349,
+        349
+      ],
+      [
+        352,
+        352
+      ],
+      [
+        355,
+        358
+      ],
+      [
+        361,
+        361
+      ],
+      [
+        365,
+        367
+      ],
+      [
+        369,
+        369
+      ],
+      [
+        371,
+        371
+      ],
+      [
+        375,
+        375
+      ],
+      [
+        382,
+        385
+      ],
+      [
+        388,
+        388
+      ],
+      [
+        391,
+        392
+      ],
+      [
+        394,
+        394
+      ],
+      [
+        405,
+        406
+      ]
+    ],
+    "test/unit/git-guard.guards.ts": [
+      [
+        603,
+        603
+      ]
+    ],
+    "test/unit/git-guard.test.ts": [
+      [
+        235,
+        235
+      ],
+      [
+        244,
+        244
+      ],
+      [
+        255,
+        255
+      ],
+      [
+        398,
+        398
+      ],
+      [
+        403,
+        418
+      ],
+      [
+        473,
+        473
+      ],
+      [
+        482,
+        484
+      ],
+      [
+        486,
+        487
+      ]
+    ],
+    "test/unit/head-avatar-web.guards.ts": [
+      [
+        1,
+        141
+      ]
+    ],
+    "test/unit/head-avatar-web.test.ts": [
+      [
+        1,
+        8
+      ]
+    ],
+    "test/unit/voice-mic-web.guards.ts": [
+      [
+        1,
+        215
+      ]
+    ],
+    "test/unit/voice-mic-web.test.ts": [
+      [
+        1,
+        8
+      ]
+    ],
+    "test/unit/voice-web.guards.ts": [
+      [
+        17,
+        17
+      ],
+      [
+        20,
+        21
+      ],
+      [
+        23,
+        24
+      ],
+      [
+        30,
+        33
+      ]
+    ],
+    "test/unit/voice-web.test.ts": [
+      [
+        30,
+        31
+      ],
+      [
+        34,
+        34
+      ],
+      [
+        37,
+        37
+      ],
+      [
+        47,
+        50
+      ],
+      [
+        165,
+        165
+      ]
+    ],
+    "test/unit/work-broken-card.guards.ts": [
+      [
+        289,
+        290
+      ]
+    ],
+    "web/DESIGN.md": [
+      [
+        99,
+        99
+      ]
+    ],
+    "web/app.js": [
+      [
+        175,
+        176
+      ],
+      [
+        198,
+        199
+      ],
+      [
+        1035,
+        1035
+      ],
+      [
+        1705,
+        1705
+      ],
+      [
+        1882,
+        1882
+      ],
+      [
+        2040,
+        2041
+      ],
+      [
+        2412,
+        2412
+      ],
+      [
+        2448,
+        2448
+      ],
+      [
+        3623,
+        3623
+      ],
+      [
+        3633,
+        3634
+      ],
+      [
+        3645,
+        3645
+      ],
+      [
+        3647,
+        3647
+      ],
+      [
+        3649,
+        3650
+      ],
+      [
+        3654,
+        3658
+      ]
+    ],
+    "web/i18n/main.js": [
+      [
+        322,
+        322
+      ]
+    ],
+    "web/style.css": [
+      [
+        97,
+        98
+      ],
+      [
+        100,
+        101
+      ]
+    ],
+    "web/voice.d.ts": [
+      [
+        16,
+        17
+      ]
+    ],
+    "web/voice.js": [
+      [
+        28,
+        28
+      ],
+      [
+        30,
+        30
+      ],
+      [
+        33,
+        33
+      ],
+      [
+        37,
+        37
+      ],
+      [
+        39,
+        39
+      ]
+    ]
+  },
+  "files": 495,
+  "selected": [
+    {
+      "name": "agent-collaboration-admission.test.ts",
+      "reasons": [
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-cancel.test.ts",
+      "reasons": [
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-f3.test.ts",
+      "reasons": [
+        "target src/hub.ts",
+        "target src/store.ts",
+        "target web/app.js"
+      ]
+    },
+    {
+      "name": "agent-collaboration-f4.test.ts",
+      "reasons": [
+        "target src/hub.ts",
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-final-reply.test.ts",
+      "reasons": [
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-gaps-counterexample.test.ts",
+      "reasons": [
+        "target src/hub.ts",
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-gaps-engine.test.ts",
+      "reasons": [
+        "target src/decisions.ts",
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-gaps-http.test.ts",
+      "reasons": [
+        "target src/hub.ts",
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-gaps-race.test.ts",
+      "reasons": [
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-gaps-restart.test.ts",
+      "reasons": [
+        "target src/hub.ts",
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-lineage.test.ts",
+      "reasons": [
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-notice.test.ts",
+      "reasons": [
+        "target src/hub.ts",
+        "target web/app.js"
+      ]
+    },
+    {
+      "name": "agent-collaboration-questions.test.ts",
+      "reasons": [
+        "target src/decisions.ts",
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-read.test.ts",
+      "reasons": [
+        "target src/decisions.ts",
+        "target src/hub.ts",
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-recovery.test.ts",
+      "reasons": [
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-results.test.ts",
+      "reasons": [
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-stop.test.ts",
+      "reasons": [
+        "target src/hub.ts",
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-store.test.ts",
+      "reasons": [
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-terminal.test.ts",
+      "reasons": [
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-collaboration-tool-permission.test.ts",
+      "reasons": [
+        "target src/decisions.ts",
+        "target src/hub.ts",
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-isolation-t23.test.ts",
+      "reasons": [
+        "target src/decisions.ts",
+        "target src/hub.ts",
+        "target src/store.ts"
+      ]
+    },
+    {
+      "name": "agent-model-web.test.ts",
+      "reasons": [
+        "test code test/unit/agent-model-web.guards.ts"
+      ]
+    },
+    {
+      "name": "attachment-api-b.test.ts",
+      "reasons": [
+        "target src/hub.ts"
+      ]
+    },
+    {
+      "name": "attachment-api.test.ts",
+      "reasons": [
+        "target src/hub.ts"
+      ]
+    },
+    {
+      "name": "attachment-lifecycle.test.ts",
+      "reasons": [
+        "target src/hub.ts"
+      ]
+    },
+    {
+      "name": "attachment-read-ocr.test.ts",
+      "reasons": [
+        "target src/hub.ts"
+      ]
+    },
+    {
+      "name": "chat-overflow-web.test.ts",
+      "reasons": [
+        "target web/style.css"
+      ]
+    },
+    {
+      "name": "compaction-deadlock.test.ts",
+      "reasons": [
+        "lines src/hub.ts:2798"
+      ]
+    },
+    {
+      "name": "compaction-failure-log.test.ts",
+      "reasons": [
+        "lines src/hub.ts:2798"
+      ]
+    },
+    {
+      "name": "decision-rotation.test.ts",
+      "reasons": [
+        "lines src/store.ts:515-518",
+        "test code test/unit/decision-rotation.guards.ts"
+      ]
+    },
+    {
+      "name": "git-guard-allow.test.ts",
+      "reasons": [
+        "lines src/hub.ts:4758-4760,4020-4026",
+        "test code test/unit/git-guard-allow.guards.ts"
+      ]
+    },
+    {
+      "name": "git-guard-approval.test.ts",
+      "reasons": [
+        "test code test/unit/git-guard-approval.guards.ts"
+      ]
+    },
+    {
+      "name": "git-guard-held.test.ts",
+      "reasons": [
+        "lines host/omo-bridge/git-guard.ts:104-113,124-127,143-148,224-227",
+        "lines src/decisions.ts:319-321,548-573,575-579,771-773",
+        "lines src/hub.ts:786-796,1645-1648,3894,4008-4017,4133,4708-4715",
+        "lines src/security/git-guard.ts:309-311,317,323-330,337-346,347-350,539-541,544-556,562-564,567-577,969-973,975-978,981-984,991-995,1002-1013",
+        "lines src/store.ts:499-502,505-508,515-518,5164,5170,5463,5603-5613",
+        "test code test/mutation/git-guard-held.test.ts",
+        "test code test/unit/git-guard-held.guards.ts"
+      ]
+    },
+    {
+      "name": "git-guard-recheck.test.ts",
+      "reasons": [
+        "lines src/store.ts:5171-5174",
+        "test code test/unit/git-guard-recheck.guards.ts"
+      ]
+    },
+    {
+      "name": "git-guard-turn-end.test.ts",
+      "reasons": [
+        "lines src/decisions.ts:754-757",
+        "lines src/engine/provider-retry.ts:45",
+        "lines src/hub.ts:4637-4639",
+        "test code test/mutation/git-guard-turn-end.test.ts",
+        "test code test/unit/git-guard-turn-end.guards.ts"
+      ]
+    },
+    {
+      "name": "git-guard.test.ts",
+      "reasons": [
+        "lines src/security/git-guard.ts:248,303-308",
+        "test code test/unit/git-guard.guards.ts"
+      ]
+    },
+    {
+      "name": "head-avatar-web.test.ts",
+      "reasons": [
+        "lines web/app.js:1700-1706,1880-1882,2410-2412,2446-2448",
+        "test code test/mutation/head-avatar-web.test.ts",
+        "test code test/unit/head-avatar-web.guards.ts"
+      ]
+    },
+    {
+      "name": "hub-collaboration-closed.test.ts",
+      "reasons": [
+        "target src/hub.ts"
+      ]
+    },
+    {
+      "name": "voice-mic-web.test.ts",
+      "reasons": [
+        "lines web/app.js:2041,3624-3633,3646-3672",
+        "lines web/voice.js:29-31,34-41",
+        "test code test/mutation/voice-mic-web.test.ts",
+        "test code test/unit/voice-mic-web.guards.ts"
+      ]
+    },
+    {
+      "name": "voice-web.test.ts",
+      "reasons": [
+        "lines web/voice.js:29-31,34-41",
+        "test code test/unit/voice-web.guards.ts"
+      ]
+    },
+    {
+      "name": "work-broken-card.test.ts",
+      "reasons": [
+        "lines src/decisions.ts:319-321",
+        "lines src/store.ts:5164",
+        "test code test/unit/work-broken-card.guards.ts"
+      ]
+    },
+    {
+      "name": "work-question-handoff.test.ts",
+      "reasons": [
+        "lines src/decisions.ts:765-778"
+      ]
+    }
+  ],
+  "outside": [
+    {
+      "name": "accounts-attention.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:1021-1024,1046-1053,1055-1061,4032-4038,3993-3995,2046,4355,4535"
+      ]
+    },
+    {
+      "name": "agent-compaction.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:5633-5635,5565-5636,3991,2695-2699"
+      ]
+    },
+    {
+      "name": "agent-draft-reopen.test.ts",
+      "reasons": [
+        "no change in web/app.js:6474,6480,91-93,96-99,102-105,108-119,121-134,140-144,147-154,3800,3933-3935,3805-3808,3811-3815,3818-3822,3829-3833,3882-3886,3841-3875,3917-3930,3329-3334,3449-3451,2394-2396"
+      ]
+    },
+    {
+      "name": "agent-history.test.ts",
+      "reasons": [
+        "no change in src/store.ts:3751,3752,3750,3763-3764"
+      ]
+    },
+    {
+      "name": "agent-isolation-f1-rows.test.ts",
+      "reasons": [
+        "no change in src/store.ts:1588,1924"
+      ]
+    },
+    {
+      "name": "agent-isolation-t02.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:232-256",
+        "no change in src/hub.ts:5401-5408,5786,5792,5800,6020-6024,6026,6028",
+        "no change in src/store.ts:4866-4886"
+      ]
+    },
+    {
+      "name": "agent-isolation-t03.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:232-256",
+        "no change in src/hub.ts:6139-6145",
+        "no change in src/store.ts:4866-4886"
+      ]
+    },
+    {
+      "name": "agent-isolation-t05.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:4291-4294,606-608,4297-4311,616-621,4381-4383"
+      ]
+    },
+    {
+      "name": "agent-isolation-t09.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:1915-1919,1921-1924,902-906,908-912,1926-1931,1937-1945,5389,5484,1783,1789,1758,5565-5636,3991,2695-2699"
+      ]
+    },
+    {
+      "name": "agent-isolation-t10.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:232-256",
+        "no change in src/hub.ts:5401-5408,5786,5792,5800,6020-6024,6026,6028",
+        "no change in src/store.ts:4866-4886"
+      ]
+    },
+    {
+      "name": "agent-isolation-t11.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:5372,5434"
+      ]
+    },
+    {
+      "name": "agent-isolation-t16.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:232-256",
+        "no change in src/hub.ts:5986-5992,6000-6004,5411,5502-5503,2903-2906,2731,5504,2737-2739,5401-5408,5786,5792,5800,6020-6024,6026,6028",
+        "no change in src/store.ts:4866-4886"
+      ]
+    },
+    {
+      "name": "agent-isolation-t18.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:4100,4156-4163,4166-4169,4175-4180,4142-4153,4207",
+        "no change in src/store.ts:4655-4656"
+      ]
+    },
+    {
+      "name": "agent-isolation-t24.test.ts",
+      "reasons": [
+        "no change in src/store.ts:2657-2658,2660-2661,2678,2699-2700,2715"
+      ]
+    },
+    {
+      "name": "agent-isolation-t26.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:606-608"
+      ]
+    },
+    {
+      "name": "agent-lock.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:5153-5155,2709,5161-5164"
+      ]
+    },
+    {
+      "name": "agent-migration.test.ts",
+      "reasons": [
+        "no change in src/store.ts:818-831,3602-3613"
+      ]
+    },
+    {
+      "name": "agent-session.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:5394,1515-1517,1788,874,1749,1890,1726-1727,1857,5639-5643,5629,5626-5628,5631-5632,1720-1721,1791-1795,1716-1717,1881,1829-1846,1853-1857,1992-1993,1890-1893,5366,876,5565-5636,3991,2695-2699"
+      ]
+    },
+    {
+      "name": "agent-skill-sdk-readiness.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:616-621,4381-4383"
+      ]
+    },
+    {
+      "name": "agent-store-columns.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:1650-1655",
+        "no change in src/store.ts:816-817,3589-3596,3602-3613,3615-3617"
+      ]
+    },
+    {
+      "name": "agent-tool-application.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:232-256",
+        "no change in src/store.ts:4866-4886"
+      ]
+    },
+    {
+      "name": "agent-tool-blocked-web.test.ts",
+      "reasons": [
+        "no change in web/app.js:7859,7922-7927,91-93,96-99,102-105,108-119,121-134,140-144,147-154,3800,3933-3935,3805-3808,3811-3815,3818-3822,3829-3833,3882-3886,3841-3875,3917-3930,3329-3334,3449-3451,2394-2396"
+      ]
+    },
+    {
+      "name": "agent-tool-continuation-action.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:5955-5957,5427",
+        "no change in src/store.ts:4811-4833"
+      ]
+    },
+    {
+      "name": "agent-tool-copy.test.ts",
+      "reasons": [
+        "no change in android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt:216-222,242-287"
+      ]
+    },
+    {
+      "name": "agent-tool-edit.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:232-256",
+        "no change in src/store.ts:4855-4860,4866-4886"
+      ]
+    },
+    {
+      "name": "agent-tool-migration.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:232-256",
+        "no change in src/store.ts:4839-4852,4866-4886"
+      ]
+    },
+    {
+      "name": "agent-tool-permissions-ledger.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:232-256",
+        "no change in src/store.ts:4866-4886"
+      ]
+    },
+    {
+      "name": "agent-tool-request.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:232-256",
+        "no change in src/store.ts:4866-4886"
+      ]
+    },
+    {
+      "name": "agent-tool-resume.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:246-250"
+      ]
+    },
+    {
+      "name": "agent-web.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:624-626"
+      ]
+    },
+    {
+      "name": "blocked-main-question.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:379-384,393",
+        "no change in src/store.ts:529-531,5120,5293-5320"
+      ]
+    },
+    {
+      "name": "bridge-async-session-reads.test.ts",
+      "reasons": [
+        "no change in host/omo-bridge/git-guard.ts:74-95",
+        "no change in src/decisions.ts:232-256",
+        "no change in src/hub.ts:5401-5408,5786,5792,5800,6020-6024,6026,6028",
+        "no change in src/store.ts:4866-4886"
+      ]
+    },
+    {
+      "name": "chat-labels-web.test.ts",
+      "reasons": [
+        "no change in web/app.js:772-783,755-762,862-877,91-93,96-99,102-105,108-119,121-134,140-144,147-154,3800,3933-3935,3805-3808,3811-3815,3818-3822,3829-3833,3882-3886,3841-3875,3917-3930,3329-3334,3449-3451,2394-2396"
+      ]
+    },
+    {
+      "name": "compaction-notices.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:4512,4521"
+      ]
+    },
+    {
+      "name": "compaction-original-input.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:5551,3824-3829,3836,2956-2962,3672,1443,2945-2954,4547"
+      ]
+    },
+    {
+      "name": "decision-recheck-answer.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:625-628,534-536,878-879,883-888,393",
+        "no change in src/store.ts:648-651,5195-5196,5202-5206,5880-5882,5816-5819,5638-5642"
+      ]
+    },
+    {
+      "name": "decision-reconcile.test.ts",
+      "reasons": [
+        "no change in src/store.ts:5629-5636,5689-5694,5988-5991"
+      ]
+    },
+    {
+      "name": "decision-turn-end.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:837-839,832-834,876,879,880,936,992,1003,889-893",
+        "no change in src/hub.ts:4555,4579",
+        "no change in src/store.ts:3384-3386,5079-5083"
+      ]
+    },
+    {
+      "name": "device-list-refresh.test.ts",
+      "reasons": [
+        "no change in src/store.ts:834-837,3868-3877,3828-3832,3835-3846,3880-3888,3891-3898"
+      ]
+    },
+    {
+      "name": "dialog-reopen.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:4912-4920,4923-4926"
+      ]
+    },
+    {
+      "name": "empty-main-model.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:5515-5516,5518,5528,5521,5414,5533,5535,5536-5537"
+      ]
+    },
+    {
+      "name": "engine-5148-compaction.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:4512,4521"
+      ]
+    },
+    {
+      "name": "engine-compaction-preservation.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:4512,4521"
+      ]
+    },
+    {
+      "name": "enroll-web-page.test.ts",
+      "reasons": [
+        "no change in web/app.js:2872-2874,2876-2881,2887-2895,2902-2918,2921-2935,2937-2947,2950-2961,2963-2968,2971-2973,5408-5433,5435-5461,5639-5642,5645-5648,5651-5666,91-93,96-99,102-105,108-119,121-134,140-144,147-154,3800,3933-3935,3805-3808,3811-3815,3818-3822,3829-3833,3882-3886,3841-3875,3917-3930,3329-3334,3449-3451,2394-2396"
+      ]
+    },
+    {
+      "name": "enroll.test.ts",
+      "reasons": [
+        "no change in src/store.ts:834-837,3868-3877,3828-3832,3835-3846,3880-3888,3891-3898"
+      ]
+    },
+    {
+      "name": "event-key-lookups.test.ts",
+      "reasons": [
+        "no change in src/store.ts:729-732,771,1518,3789-3790"
+      ]
+    },
+    {
+      "name": "event-type-index.test.ts",
+      "reasons": [
+        "no change in src/store.ts:722,725-726,935-936,938-939,886-898,927-932,3927-3929,4592-4594,5629-5636,5689-5694,5988-5991"
+      ]
+    },
+    {
+      "name": "forced-rotation.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:795-802",
+        "no change in src/hub.ts:2626-2632,2714-2715,2784-2785,3209-3223,3240-3242,3255-3262,3289-3299,381-388",
+        "no change in src/store.ts:3678-3682,3685-3690"
+      ]
+    },
+    {
+      "name": "forced-takeover.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:236-239,3307-3323,3412-3419,3421-3444,3447-3459,557-561,3489-3511,3518-3543,3326-3355,3362-3385,549-555"
+      ]
+    },
+    {
+      "name": "generation-recovery.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:2103-2106,2111"
+      ]
+    },
+    {
+      "name": "heavy-slots-web.test.ts",
+      "reasons": [
+        "no change in web/app.js:3754-3790,6143-6147,6177-6182,6191-6194,6219-6227,91-93,96-99,102-105,108-119,121-134,140-144,147-154,3800,3933-3935,3805-3808,3811-3815,3818-3822,3829-3833,3882-3886,3841-3875,3917-3930,3329-3334,3449-3451,2394-2396"
+      ]
+    },
+    {
+      "name": "hub-text.test.ts",
+      "reasons": [
+        "no change in src/approvals.ts:48-50",
+        "no change in src/hub.ts:3560-3567,4268-4271,5945-5948,4512,4521"
+      ]
+    },
+    {
+      "name": "inbox-chat-question.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:500-505"
+      ]
+    },
+    {
+      "name": "main-question-release.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:473-474,486,586-593,329,379-384,393",
+        "no change in src/store.ts:628-635,5864,529-531,5120,5293-5320"
+      ]
+    },
+    {
+      "name": "manual-compact.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:2151,2174,2165,4268-4271,4218-4265,2977,4282,4514,4526",
+        "no change in src/store.ts:3665"
+      ]
+    },
+    {
+      "name": "manual-layout.test.ts",
+      "reasons": [
+        "no change in web/style.css:774"
+      ]
+    },
+    {
+      "name": "merge-notice-decision.test.ts",
+      "reasons": [
+        "no change in src/store.ts:537-539,5111-5114,4614"
+      ]
+    },
+    {
+      "name": "message-line.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:3616-3622,3629-3661,3681-3706,3709-3719,3722-3732,3738-3744,3747-3760,3762-3769,3936-3942,2596-2608,3929,3947-3955,3803,4511,3912-3913,3838,5553,2610-2612,2570,2602-2603,3920,2629-2630,2654-2659,2662-2667,2670-2675,3663-3665,2349,2411,2432,4404,4096",
+        "no change in src/store.ts:3693-3697,3700-3702"
+      ]
+    },
+    {
+      "name": "misc-text.test.ts",
+      "reasons": [
+        "no change in src/store.ts:6014"
+      ]
+    },
+    {
+      "name": "notification-server.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:2093",
+        "no change in src/store.ts:3800,4747"
+      ]
+    },
+    {
+      "name": "open-agent-records.test.ts",
+      "reasons": [
+        "no change in src/store.ts:1207-1212,1199-1204,2193-2213,3045-3048,3749-3767,3708-3726,704,4175-4178,4181-4188,4191-4194,4150-4153,4156-4159,4575-4585,3945-3952,3985-3988"
+      ]
+    },
+    {
+      "name": "open-records.test.ts",
+      "reasons": [
+        "no change in src/store.ts:3708-3726,704,4175-4178,4181-4188,4191-4194,4150-4153,4156-4159,4575-4585,3945-3952,3985-3988"
+      ]
+    },
+    {
+      "name": "outbox-web.test.ts",
+      "reasons": [
+        "no change in web/app.js:600,666-673,675-696,702-714,1766,2437,2445,91-93,96-99,102-105,108-119,121-134,140-144,147-154,3800,3933-3935,3805-3808,3811-3815,3818-3822,3829-3833,3882-3886,3841-3875,3917-3930,3329-3334,3449-3451,2394-2396"
+      ]
+    },
+    {
+      "name": "owner-guard.test.ts",
+      "reasons": [
+        "no change in web/app.js:5559-5565,5571-5572,5581-5582,5709,91-93,96-99,102-105,108-119,121-134,140-144,147-154,3800,3933-3935,3805-3808,3811-3815,3818-3822,3829-3833,3882-3886,3841-3875,3917-3930,3329-3334,3449-3451,2394-2396"
+      ]
+    },
+    {
+      "name": "pending-main-users.test.ts",
+      "reasons": [
+        "no change in src/store.ts:3729-3734"
+      ]
+    },
+    {
+      "name": "phone-reminders.test.ts",
+      "reasons": [
+        "no change in src/store.ts:3199-3201,3203-3205,3208-3213"
+      ]
+    },
+    {
+      "name": "provider-retry.test.ts",
+      "reasons": [
+        "no change in src/engine/provider-retry.ts:25,33,43-44,74,108,83,111,117",
+        "no change in src/hub.ts:4109,4624,4626,4399"
+      ]
+    },
+    {
+      "name": "question-card-markdown-web.test.ts",
+      "reasons": [
+        "no change in web/app.js:812-817,825-831,820-822,1119,1138,4616,4677-4678,4682,5025,91-93,96-99,102-105,108-119,121-134,140-144,147-154,3800,3933-3935,3805-3808,3811-3815,3818-3822,3829-3833,3882-3886,3841-3875,3917-3930,3329-3334,3449-3451,2394-2396"
+      ]
+    },
+    {
+      "name": "question-deadlock.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:382-383",
+        "no change in src/store.ts:460-463,530,5106-5109,5308,5798-5801"
+      ]
+    },
+    {
+      "name": "question-input-split-web.test.ts",
+      "reasons": [
+        "no change in web/app.js:4534-4539,4541-4554,986,1149,1157-1158,1164-1167,4623,4631-4634,4646-4651,91-93,96-99,102-105,108-119,121-134,140-144,147-154,3800,3933-3935,3805-3808,3811-3815,3818-3822,3829-3833,3882-3886,3841-3875,3917-3930,3329-3334,3449-3451,2394-2396"
+      ]
+    },
+    {
+      "name": "question-multiline-web.test.ts",
+      "reasons": [
+        "no change in web/app.js:1143-1145,1170-1173,1179-1184,1196-1200,1209,1213-1216,4287-4290,4601-4610,4619,4646,4654-4663,4534-4539,4541-4554,986,1149,1157-1158,1164-1167,4623,4631-4634,4646-4651,91-93,96-99,102-105,108-119,121-134,140-144,147-154,3800,3933-3935,3805-3808,3811-3815,3818-3822,3829-3833,3882-3886,3841-3875,3917-3930,3329-3334,3449-3451,2394-2396"
+      ]
+    },
+    {
+      "name": "question-rebind.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:615-631",
+        "no change in src/store.ts:5813-5830"
+      ]
+    },
+    {
+      "name": "reconcile-store.test.ts",
+      "reasons": [
+        "no change in src/store.ts:4042-4061,4093-4095,4104-4107"
+      ]
+    },
+    {
+      "name": "replacement-question-ids.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:379-384,393",
+        "no change in src/store.ts:606-622,5466,529-531,5120,5293-5320"
+      ]
+    },
+    {
+      "name": "report-refused-once.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:1471-1479",
+        "no change in src/store.ts:5531,5547-5556,5562-5578"
+      ]
+    },
+    {
+      "name": "rotation-hold.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:3141-3144,3159-3161,3168-3171,3174-3184,3187-3200",
+        "no change in src/store.ts:4016-4033"
+      ]
+    },
+    {
+      "name": "rotation-ownership.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:3249-3252,3240-3242,3168-3171,3545-3557,3289-3299"
+      ]
+    },
+    {
+      "name": "rotation-recovery.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:2982-2985,2988-2994,3114,3091,3098,3104,3249-3252,3240-3242,3168-3171,3545-3557,3289-3299"
+      ]
+    },
+    {
+      "name": "rotation-retry.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:3227-3238"
+      ]
+    },
+    {
+      "name": "scheduled-runs.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:262-279,366,980-983,304-306",
+        "no change in src/store.ts:354-360,4247,4260,4282-4288,4301-4308,4332-4339,4351-4375,4383,4421-4424,4894-4902,4904-4906,4914-4917,4924-4953,4955-4988,5980"
+      ]
+    },
+    {
+      "name": "security-baseline.test.ts",
+      "reasons": [
+        "no change in src/store.ts:2976-2985,2995-3013,3015-3026,3028-3042"
+      ]
+    },
+    {
+      "name": "security-check.test.ts",
+      "reasons": [
+        "no change in src/store.ts:3085-3102,3104-3127,3165-3177"
+      ]
+    },
+    {
+      "name": "security-scan-cli.test.ts",
+      "reasons": [
+        "no change in src/store.ts:2976-2985,2995-3013,3015-3026,3028-3042"
+      ]
+    },
+    {
+      "name": "send-mode-message.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:5147-5151,2124,2208,2131,2216,2139,2154,2168,2223,2238,3670,5136"
+      ]
+    },
+    {
+      "name": "sendmode-web.test.ts",
+      "reasons": [
+        "no change in web/app.js:2533-2535,2542-2554,3028-3031,2499-2501,2664,3165-3171,1477,685,1494,2815,2522,91-93,96-99,102-105,108-119,121-134,140-144,147-154,3800,3933-3935,3805-3808,3811-3815,3818-3822,3829-3833,3882-3886,3841-3875,3917-3930,3329-3334,3449-3451,2394-2396,3145,3147,3173,3189,3190,3192"
+      ]
+    },
+    {
+      "name": "settings-i18n-web.test.ts",
+      "reasons": [
+        "no change in web/app.js:91-93,96-99,102-105,108-119,121-134,140-144,147-154,3800,3933-3935,3805-3808,3811-3815,3818-3822,3829-3833,3882-3886,3841-3875,3917-3930,3329-3334,3449-3451,2394-2396"
+      ]
+    },
+    {
+      "name": "settings-refusal.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:4044-4057,4060-4062,4506"
+      ]
+    },
+    {
+      "name": "skill-context.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:3817,3820,3829,3882,3928,3958-3959"
+      ]
+    },
+    {
+      "name": "slash-ime.test.ts",
+      "reasons": [
+        "no change in web/app.js:3145,3147,3173,3189,3190,3192,91-93,96-99,102-105,108-119,121-134,140-144,147-154,3800,3933-3935,3805-3808,3811-3815,3818-3822,3829-3833,3882-3886,3841-3875,3917-3930,3329-3334,3449-3451,2394-2396"
+      ]
+    },
+    {
+      "name": "text-receipts.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:2128-2129,2132,2141-2142,2146-2147,2159,2171-2172,2194-2195",
+        "no change in src/store.ts:3663"
+      ]
+    },
+    {
+      "name": "thinking-scope.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:2791,2789-2792,5395-5396,5425,3033-3039"
+      ]
+    },
+    {
+      "name": "turn-stats.test.ts",
+      "reasons": [
+        "no change in src/store.ts:3635-3653"
+      ]
+    },
+    {
+      "name": "web-i18n-c.test.ts",
+      "reasons": [
+        "no change in web/voice.js:61-63,71-79,88-92"
+      ]
+    },
+    {
+      "name": "work-failed-card.test.ts",
+      "reasons": [
+        "no change in src/store.ts:4502,4658"
+      ]
+    },
+    {
+      "name": "work-instruction-done.test.ts",
+      "reasons": [
+        "no change in src/hub.ts:2401,2404",
+        "no change in src/store.ts:545-547,4067-4082,4227-4229,4500-4502,4563-4566,4558-4560,4652,4680,4695-4699"
+      ]
+    },
+    {
+      "name": "work-mode.test.ts",
+      "reasons": [
+        "no change in host/omo-bridge/git-guard.ts:43-54"
+      ]
+    },
+    {
+      "name": "work-model.test.ts",
+      "reasons": [
+        "no change in src/store.ts:3970-3978,3985-3988"
+      ]
+    },
+    {
+      "name": "work-question-release.test.ts",
+      "reasons": [
+        "no change in src/decisions.ts:600-607,473",
+        "no change in src/store.ts:523-526,5109,642"
+      ]
+    },
+    {
+      "name": "work-refused-resend.test.ts",
+      "reasons": [
+        "no change in src/store.ts:4516"
+      ]
+    },
+    {
+      "name": "work-retitle.test.ts",
+      "reasons": [
+        "no change in src/store.ts:3912-3915"
+      ]
+    },
+    {
+      "name": "work-watch-admission.test.ts",
+      "reasons": [
+        "no change in src/store.ts:4098-4101,5910,5978,5919-5924"
+      ]
+    },
+    {
+      "name": "work-watch-retest.test.ts",
+      "reasons": [
+        "no change in src/store.ts:5190,4098-4101,5910,5978,5919-5924"
+      ]
+    },
+    {
+      "name": "work-watch-verdict.test.ts",
+      "reasons": [
+        "no change in src/store.ts:4098-4101,5910,5978,5919-5924"
+      ]
+    }
+  ],
+  "unwatched": 350,
+  "unknown": [],
+  "pathOnly": [
+    "agent-android.test.ts",
+    "android-release-signing.test.ts",
+    "attachment-engine.test.ts",
+    "attachment-pdf-budget.test.ts",
+    "host-selector.test.ts",
+    "private-dex.test.ts",
+    "private-image.test.ts",
+    "test-server-address.test.ts"
+  ],
+  "anchors": {
+    "checked": 4575,
+    "missing": [],
+    "asked": [
+      {
+        "name": "agent-android.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 1,
+        "failure": null
+      },
+      {
+        "name": "agent-collaboration-artifacts.test.ts",
+        "reasons": [
+          "it also looks for texts of its own"
+        ],
+        "candidates": 12,
+        "failure": null
+      },
+      {
+        "name": "agent-collaboration-baseline.test.ts",
+        "reasons": [
+          "test/unit/agent-collaboration-baseline.guards.ts:76 anchor without a file",
+          "test/unit/agent-collaboration-baseline.guards.ts:77 anchor without a file",
+          "test/unit/agent-collaboration-baseline.guards.ts:78 anchor without a file",
+          "test/unit/agent-collaboration-baseline.guards.ts:79 anchor without a file",
+          "test/unit/agent-collaboration-baseline.guards.ts:80 anchor without a file",
+          "test/unit/agent-collaboration-baseline.guards.ts:81 anchor without a file",
+          "test/unit/agent-collaboration-baseline.guards.ts:82 anchor without a file",
+          "test/unit/agent-collaboration-baseline.guards.ts:83 anchor without a file"
+        ],
+        "candidates": 8,
+        "failure": null
+      },
+      {
+        "name": "agent-collaboration-copy.test.ts",
+        "reasons": [
+          "test/mutation/agent-collaboration-copy.test.ts:12 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:13 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:14 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:15 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:16 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:17 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:18 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:19 anchor without a file",
+          "test/mutation/agent-collaboration-copy.test.ts:20 anchor without a file"
+        ],
+        "candidates": 9,
+        "failure": null
+      },
+      {
+        "name": "agent-collaboration-f3.test.ts",
+        "reasons": [
+          "it makes its mutants itself"
+        ],
+        "candidates": 15,
+        "failure": null
+      },
+      {
+        "name": "agent-collaboration-f4.test.ts",
+        "reasons": [
+          "it makes its mutants itself"
+        ],
+        "candidates": 9,
+        "failure": null
+      },
+      {
+        "name": "agent-collaboration-final-reply.test.ts",
+        "reasons": [
+          "it makes its mutants itself"
+        ],
+        "candidates": 12,
+        "failure": null
+      },
+      {
+        "name": "agent-collaboration-gaps-restart.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 8,
+        "failure": null
+      },
+      {
+        "name": "agent-collaboration-lineage.test.ts",
+        "reasons": [
+          "test/mutation/agent-collaboration-lineage.test.ts:14 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:15 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:16 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:17 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:18 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:19 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:20 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:21 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:22 anchor without a file",
+          "test/mutation/agent-collaboration-lineage.test.ts:23 anchor without a file"
+        ],
+        "candidates": 4,
+        "failure": null
+      },
+      {
+        "name": "agent-collaboration-mutable-core.test.ts",
+        "reasons": [
+          "test/mutation/agent-collaboration-mutable-core.test.ts:12 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:13 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:14 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:15 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:16 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:17 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:18 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:19 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:20 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:21 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:22 anchor without a file",
+          "test/mutation/agent-collaboration-mutable-core.test.ts:23 anchor without a file"
+        ],
+        "candidates": 3,
+        "failure": null
+      },
+      {
+        "name": "agent-collaboration-store.test.ts",
+        "reasons": [
+          "test/mutation/agent-collaboration-store.test.ts:29 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:31 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:33 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:35 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:37 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:39 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:41 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:43 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:45 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:47 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:49 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:51 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:53 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:55 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:57 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:59 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:61 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:63 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:65 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:67 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:69 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:71 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:73 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:75 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:77 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:79 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:81 anchor without a file",
+          "test/mutation/agent-collaboration-store.test.ts:83 anchor without a file"
+        ],
+        "candidates": 18,
+        "failure": null
+      },
+      {
+        "name": "agent-collaboration-terminal.test.ts",
+        "reasons": [
+          "it makes its mutants itself"
+        ],
+        "candidates": 10,
+        "failure": null
+      },
+      {
+        "name": "agent-collaboration-tool-permission.test.ts",
+        "reasons": [
+          "it makes its mutants itself"
+        ],
+        "candidates": 15,
+        "failure": null
+      },
+      {
+        "name": "android-build-lock-cleanup.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 6,
+        "failure": null
+      },
+      {
+        "name": "android-build-lock.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 23,
+        "failure": null
+      },
+      {
+        "name": "android-docker-preflight.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 15,
+        "failure": null
+      },
+      {
+        "name": "android-mutation-evidence.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 16,
+        "failure": null
+      },
+      {
+        "name": "android-release-signing.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 79,
+        "failure": null
+      },
+      {
+        "name": "attachment-admission.test.ts",
+        "reasons": [
+          "it makes its mutants itself"
+        ],
+        "candidates": 4,
+        "failure": null
+      },
+      {
+        "name": "attachment-api-b.test.ts",
+        "reasons": [
+          "it makes its mutants itself"
+        ],
+        "candidates": 16,
+        "failure": null
+      },
+      {
+        "name": "attachment-api.test.ts",
+        "reasons": [
+          "it makes its mutants itself"
+        ],
+        "candidates": 17,
+        "failure": null
+      },
+      {
+        "name": "attachment-candidate.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 8,
+        "failure": null
+      },
+      {
+        "name": "attachment-contract.test.ts",
+        "reasons": [
+          "it also looks for texts of its own"
+        ],
+        "candidates": 2,
+        "failure": null
+      },
+      {
+        "name": "attachment-engine.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 13,
+        "failure": null
+      },
+      {
+        "name": "attachment-lifecycle.test.ts",
+        "reasons": [
+          "it makes its mutants itself"
+        ],
+        "candidates": 19,
+        "failure": null
+      },
+      {
+        "name": "attachment-pdf-budget.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 10,
+        "failure": null
+      },
+      {
+        "name": "attachment-protocol.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 9,
+        "failure": null
+      },
+      {
+        "name": "attachment-read-ocr.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 14,
+        "failure": null
+      },
+      {
+        "name": "chat-overflow-web.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 24,
+        "failure": null
+      },
+      {
+        "name": "ci-workflow.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 47,
+        "failure": null
+      },
+      {
+        "name": "deploy-script.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 22,
+        "failure": null
+      },
+      {
+        "name": "diagram-web.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 4,
+        "failure": null
+      },
+      {
+        "name": "docker-image-check.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 41,
+        "failure": null
+      },
+      {
+        "name": "docker-timeout.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 7,
+        "failure": null
+      },
+      {
+        "name": "document-package.test.ts",
+        "reasons": [
+          "it also looks for texts of its own"
+        ],
+        "candidates": 7,
+        "failure": null
+      },
+      {
+        "name": "document-prepare.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 6,
+        "failure": null
+      },
+      {
+        "name": "document-reader.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 15,
+        "failure": null
+      },
+      {
+        "name": "engine-5151-memory-receipts.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 11,
+        "failure": null
+      },
+      {
+        "name": "engine-source-agent-isolation-t17.test.ts",
+        "reasons": [
+          "test/engine-source/agent-isolation-t17.guards.ts:657 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:658 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:659 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:660 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:661 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:662 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:663 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:664 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:665 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:666 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:667 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:668 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:669 anchor without a file",
+          "test/engine-source/agent-isolation-t17.guards.ts:670 anchor without a file"
+        ],
+        "candidates": 73,
+        "failure": null
+      },
+      {
+        "name": "engine-source-agent-isolation-t19.test.ts",
+        "reasons": [
+          "test/engine-source/agent-isolation-t19.guards.ts:305 anchor without a file",
+          "test/engine-source/agent-isolation-t19.guards.ts:306 anchor without a file",
+          "test/engine-source/agent-isolation-t19.guards.ts:307 anchor without a file",
+          "test/engine-source/agent-isolation-t19.guards.ts:308 anchor without a file",
+          "test/engine-source/agent-isolation-t19.guards.ts:309 anchor without a file",
+          "test/engine-source/agent-isolation-t19.guards.ts:310 anchor without a file",
+          "test/engine-source/agent-isolation-t19.guards.ts:311 anchor without a file",
+          "test/engine-source/agent-isolation-t19.guards.ts:312 anchor without a file",
+          "test/engine-source/agent-isolation-t19.guards.ts:313 anchor without a file",
+          "test/engine-source/agent-isolation-t19.guards.ts:314 anchor without a file"
+        ],
+        "candidates": 26,
+        "failure": null
+      },
+      {
+        "name": "engine-source-command-keeper.test.ts",
+        "reasons": [
+          "test/engine-source/restart-contract.guards.ts:615 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:616 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:617 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:618 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:619 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:620 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:621 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:622 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:623 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:624 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:625 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:626 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:627 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:628 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:629 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:630 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:631 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:632 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:633 anchor without a file"
+        ],
+        "candidates": 50,
+        "failure": null
+      },
+      {
+        "name": "engine-source-evidence-keep-records.test.ts",
+        "reasons": [
+          "test/engine-source/evidence-keep-records.guards.ts:438 anchor",
+          "test/engine-source/evidence-keep-records.guards.ts:438 anchor",
+          "test/engine-source/evidence-keep-records.guards.ts:438 anchor",
+          "test/engine-source/evidence-keep-records.guards.ts:438 anchor",
+          "test/engine-source/evidence-keep-records.guards.ts:438 anchor",
+          "test/engine-source/evidence-keep-records.guards.ts:438 anchor",
+          "test/engine-source/evidence-keep-records.guards.ts:438 anchor",
+          "test/engine-source/evidence-keep-records.guards.ts:438 anchor",
+          "test/engine-source/evidence-keep-records.guards.ts:438 anchor",
+          "test/engine-source/evidence-keep-records.guards.ts:438 anchor"
+        ],
+        "candidates": 2,
+        "failure": null
+      },
+      {
+        "name": "engine-source-omo-agent-isolation-t19.test.ts",
+        "reasons": [
+          "test/engine-source/omo-agent-isolation-t19.guards.ts:141 anchor without a file",
+          "test/engine-source/omo-agent-isolation-t19.guards.ts:142 anchor without a file",
+          "test/engine-source/omo-agent-isolation-t19.guards.ts:143 anchor without a file",
+          "test/engine-source/omo-agent-isolation-t19.guards.ts:144 anchor without a file",
+          "test/engine-source/omo-agent-isolation-t19.guards.ts:145 anchor without a file",
+          "test/engine-source/omo-agent-isolation-t19.guards.ts:146 anchor without a file"
+        ],
+        "candidates": 8,
+        "failure": null
+      },
+      {
+        "name": "engine-source-omo-task-send-lane.test.ts",
+        "reasons": [
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor",
+          "test/engine-source/omo-task-send-lane.guards.ts:303 anchor"
+        ],
+        "candidates": 39,
+        "failure": null
+      },
+      {
+        "name": "engine-source-one-binding.test.ts",
+        "reasons": [
+          "test/engine-source/restart-contract.guards.ts:615 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:616 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:617 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:618 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:619 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:620 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:621 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:622 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:623 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:624 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:625 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:626 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:627 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:628 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:629 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:630 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:631 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:632 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:633 anchor without a file"
+        ],
+        "candidates": 5,
+        "failure": null
+      },
+      {
+        "name": "engine-source-person-stop-kept.test.ts",
+        "reasons": [
+          "test/engine-source/restart-contract.guards.ts:615 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:616 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:617 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:618 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:619 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:620 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:621 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:622 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:623 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:624 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:625 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:626 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:627 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:628 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:629 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:630 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:631 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:632 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:633 anchor without a file"
+        ],
+        "candidates": 7,
+        "failure": null
+      },
+      {
+        "name": "engine-source-question-idle-sweep.test.ts",
+        "reasons": [
+          "test/engine-source/question-idle-sweep.guards.ts:253 anchor without a file",
+          "test/engine-source/question-idle-sweep.guards.ts:254 anchor without a file"
+        ],
+        "candidates": 4,
+        "failure": null
+      },
+      {
+        "name": "engine-source-required-question-safe-point.test.ts",
+        "reasons": [
+          "test/engine-source/required-question-safe-point.guards.ts:633 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:634 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:635 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:636 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:637 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:638 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:639 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:640 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:641 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:642 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:643 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:644 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:645 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:646 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:647 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:648 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:649 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:650 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:651 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:652 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:653 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:654 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:655 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:656 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:657 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:658 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:659 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:660 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:661 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:662 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:663 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:664 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:665 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:666 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:667 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:668 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:669 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:670 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:671 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:672 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:673 anchor without a file",
+          "test/engine-source/required-question-safe-point.guards.ts:674 anchor without a file"
+        ],
+        "candidates": 1,
+        "failure": null
+      },
+      {
+        "name": "engine-source-restart-contract.test.ts",
+        "reasons": [
+          "test/engine-source/restart-contract.guards.ts:615 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:616 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:617 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:618 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:619 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:620 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:621 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:622 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:623 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:624 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:625 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:626 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:627 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:628 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:629 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:630 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:631 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:632 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:633 anchor without a file"
+        ],
+        "candidates": 1,
+        "failure": null
+      },
+      {
+        "name": "engine-source-rpc-login.test.ts",
+        "reasons": [
+          "test/engine-source/rpc-login.guards.ts:170 anchor without a file",
+          "test/engine-source/rpc-login.guards.ts:171 anchor without a file",
+          "test/engine-source/rpc-login.guards.ts:172 anchor without a file",
+          "test/engine-source/rpc-login.guards.ts:173 anchor without a file",
+          "test/engine-source/rpc-login.guards.ts:174 anchor without a file",
+          "test/engine-source/rpc-login.guards.ts:175 anchor without a file",
+          "test/engine-source/rpc-login.guards.ts:176 anchor without a file",
+          "test/engine-source/rpc-login.guards.ts:177 anchor without a file"
+        ],
+        "candidates": 1,
+        "failure": null
+      },
+      {
+        "name": "engine-source-session-held-reopen.test.ts",
+        "reasons": [
+          "test/engine-source/session-held-reopen.guards.ts:171 anchor without a file",
+          "test/engine-source/session-held-reopen.guards.ts:172 anchor without a file",
+          "test/engine-source/session-held-reopen.guards.ts:173 anchor without a file",
+          "test/engine-source/session-held-reopen.guards.ts:174 anchor without a file",
+          "test/engine-source/session-held-reopen.guards.ts:175 anchor without a file",
+          "test/engine-source/session-held-reopen.guards.ts:176 anchor without a file"
+        ],
+        "candidates": 3,
+        "failure": null
+      },
+      {
+        "name": "engine-source-update-background.test.ts",
+        "reasons": [
+          "test/engine-source/restart-contract.guards.ts:615 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:616 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:617 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:618 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:619 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:620 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:621 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:622 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:623 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:624 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:625 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:626 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:627 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:628 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:629 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:630 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:631 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:632 anchor without a file",
+          "test/engine-source/restart-contract.guards.ts:633 anchor without a file"
+        ],
+        "candidates": 80,
+        "failure": null
+      },
+      {
+        "name": "harness-mcp-isolation.test.ts",
+        "reasons": [
+          "it makes its mutants itself"
+        ],
+        "candidates": 4,
+        "failure": null
+      },
+      {
+        "name": "harness-stop.test.ts",
+        "reasons": [
+          "it makes its mutants itself"
+        ],
+        "candidates": 6,
+        "failure": null
+      },
+      {
+        "name": "heavy-turn.test.ts",
+        "reasons": [
+          "test/unit/heavy-turn.guards.ts:17 anchor",
+          "test/unit/heavy-turn.guards.ts:17 anchor",
+          "test/unit/heavy-turn.guards.ts:17 anchor",
+          "test/unit/heavy-turn.guards.ts:17 anchor",
+          "test/unit/heavy-turn.guards.ts:17 anchor"
+        ],
+        "candidates": 69,
+        "failure": null
+      },
+      {
+        "name": "heavy-use.test.ts",
+        "reasons": [
+          "test/unit/heavy-use.guards.ts:21 anchor"
+        ],
+        "candidates": 122,
+        "failure": null
+      },
+      {
+        "name": "host-selector.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 10,
+        "failure": null
+      },
+      {
+        "name": "hub-collaboration-closed.test.ts",
+        "reasons": [
+          "it makes its mutants itself"
+        ],
+        "candidates": 5,
+        "failure": null
+      },
+      {
+        "name": "mutation-select.test.ts",
+        "reasons": [
+          "test/unit/mutation-select.guards.ts:43 anchor"
+        ],
+        "candidates": 519,
+        "failure": null
+      },
+      {
+        "name": "onboarding-bootstrap.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 15,
+        "failure": null
+      },
+      {
+        "name": "private-dex.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 24,
+        "failure": null
+      },
+      {
+        "name": "private-git-scope.test.ts",
+        "reasons": [
+          "it makes its mutants itself"
+        ],
+        "candidates": 13,
+        "failure": null
+      },
+      {
+        "name": "private-image.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 23,
+        "failure": null
+      },
+      {
+        "name": "scan-cache.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 18,
+        "failure": null
+      },
+      {
+        "name": "scan-memory.test.ts",
+        "reasons": [
+          "it makes its mutants itself"
+        ],
+        "candidates": 21,
+        "failure": null
+      },
+      {
+        "name": "security-baseline.test.ts",
+        "reasons": [
+          "test/unit/security-scan-cli.guards.ts:14 anchor"
+        ],
+        "candidates": 165,
+        "failure": null
+      },
+      {
+        "name": "security-scan-cli.test.ts",
+        "reasons": [
+          "test/unit/security-scan-cli.guards.ts:14 anchor"
+        ],
+        "candidates": 290,
+        "failure": null
+      },
+      {
+        "name": "test-server-address.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 352,
+        "failure": null
+      },
+      {
+        "name": "voice-host.test.ts",
+        "reasons": [
+          "no anchor"
+        ],
+        "candidates": 35,
+        "failure": null
+      }
+    ],
+    "unread": []
+  },
+  "outcomes": [
+    {
+      "file": "agent-collaboration-admission.test.ts",
+      "outcome": "passed",
+      "seed": "273408734"
+    },
+    {
+      "file": "agent-collaboration-cancel.test.ts",
+      "outcome": "passed",
+      "seed": "373158380"
+    },
+    {
+      "file": "agent-collaboration-f3.test.ts",
+      "outcome": "passed",
+      "seed": "unknown"
+    },
+    {
+      "file": "agent-collaboration-f4.test.ts",
+      "outcome": "passed",
+      "seed": "unknown"
+    },
+    {
+      "file": "agent-collaboration-final-reply.test.ts",
+      "outcome": "passed",
+      "seed": "unknown"
+    },
+    {
+      "file": "agent-collaboration-gaps-counterexample.test.ts",
+      "outcome": "passed",
+      "seed": "4042439667"
+    },
+    {
+      "file": "agent-collaboration-gaps-engine.test.ts",
+      "outcome": "passed",
+      "seed": "3677443337"
+    },
+    {
+      "file": "agent-collaboration-gaps-http.test.ts",
+      "outcome": "passed",
+      "seed": "4081791263"
+    },
+    {
+      "file": "agent-collaboration-gaps-race.test.ts",
+      "outcome": "passed",
+      "seed": "4081815375"
+    },
+    {
+      "file": "agent-collaboration-gaps-restart.test.ts",
+      "outcome": "passed",
+      "seed": "1676890324"
+    },
+    {
+      "file": "agent-collaboration-lineage.test.ts",
+      "outcome": "passed",
+      "seed": "125625158"
+    },
+    {
+      "file": "agent-collaboration-notice.test.ts",
+      "outcome": "passed",
+      "seed": "626603703"
+    },
+    {
+      "file": "agent-collaboration-questions.test.ts",
+      "outcome": "passed",
+      "seed": "2519577592"
+    },
+    {
+      "file": "agent-collaboration-read.test.ts",
+      "outcome": "passed",
+      "seed": "3837126574"
+    },
+    {
+      "file": "agent-collaboration-recovery.test.ts",
+      "outcome": "passed",
+      "seed": "2297588540"
+    },
+    {
+      "file": "agent-collaboration-results.test.ts",
+      "outcome": "passed",
+      "seed": "3869119672"
+    },
+    {
+      "file": "agent-collaboration-stop.test.ts",
+      "outcome": "passed",
+      "seed": "3652846973"
+    },
+    {
+      "file": "agent-collaboration-store.test.ts",
+      "outcome": "passed",
+      "seed": "unknown"
+    },
+    {
+      "file": "agent-collaboration-terminal.test.ts",
+      "outcome": "passed",
+      "seed": "unknown"
+    },
+    {
+      "file": "agent-collaboration-tool-permission.test.ts",
+      "outcome": "passed",
+      "seed": "unknown"
+    },
+    {
+      "file": "agent-isolation-t23.test.ts",
+      "outcome": "passed",
+      "seed": "1960429297"
+    },
+    {
+      "file": "agent-model-web.test.ts",
+      "outcome": "passed",
+      "seed": "unknown"
+    },
+    {
+      "file": "attachment-api-b.test.ts",
+      "outcome": "passed",
+      "seed": "unknown"
+    },
+    {
+      "file": "attachment-api.test.ts",
+      "outcome": "passed",
+      "seed": "unknown"
+    },
+    {
+      "file": "attachment-lifecycle.test.ts",
+      "outcome": "passed",
+      "seed": "unknown"
+    },
+    {
+      "file": "attachment-read-ocr.test.ts",
+      "outcome": "passed",
+      "seed": "unknown"
+    },
+    {
+      "file": "chat-overflow-web.test.ts",
+      "outcome": "passed",
+      "seed": "915732162"
+    },
+    {
+      "file": "compaction-deadlock.test.ts",
+      "outcome": "passed",
+      "seed": "328152461"
+    },
+    {
+      "file": "compaction-failure-log.test.ts",
+      "outcome": "passed",
+      "seed": "846393159"
+    },
+    {
+      "file": "decision-rotation.test.ts",
+      "outcome": "passed",
+      "seed": "533630057"
+    },
+    {
+      "file": "git-guard-allow.test.ts",
+      "outcome": "passed",
+      "seed": "1100736098"
+    },
+    {
+      "file": "git-guard-approval.test.ts",
+      "outcome": "passed",
+      "seed": "1298350473"
+    },
+    {
+      "file": "git-guard-held.test.ts",
+      "outcome": "passed",
+      "seed": "784761119"
+    },
+    {
+      "file": "git-guard-recheck.test.ts",
+      "outcome": "passed",
+      "seed": "1608816720"
+    },
+    {
+      "file": "git-guard-turn-end.test.ts",
+      "outcome": "passed",
+      "seed": "1082819278"
+    },
+    {
+      "file": "git-guard.test.ts",
+      "outcome": "passed",
+      "seed": "2097742898"
+    },
+    {
+      "file": "head-avatar-web.test.ts",
+      "outcome": "passed",
+      "seed": "1183456729"
+    },
+    {
+      "file": "hub-collaboration-closed.test.ts",
+      "outcome": "passed",
+      "seed": "unknown"
+    },
+    {
+      "file": "voice-mic-web.test.ts",
+      "outcome": "passed",
+      "seed": "2107793865"
+    },
+    {
+      "file": "voice-web.test.ts",
+      "outcome": "passed",
+      "seed": "1516714341"
+    },
+    {
+      "file": "work-broken-card.test.ts",
+      "outcome": "passed",
+      "seed": "892340235"
+    },
+    {
+      "file": "work-question-handoff.test.ts",
+      "outcome": "passed",
+      "seed": "1305492365"
+    }
+  ]
+}

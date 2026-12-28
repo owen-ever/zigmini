@@ -41,7 +41,7 @@ html, body { margin: 0; height: 100%; background: var(--bg-chat); color: var(--t
 body { word-break: keep-all; overflow-wrap: anywhere; overflow: hidden; }
 button { font: inherit; color: inherit; cursor: pointer; }
 /* The sidebar: 312px (240 + the former 72px rail) widened by 200px for the 작업 상태 drawing (2026-10-04). */
-.app { display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr) 360px; grid-template-rows: minmax(0, 1fr); height: 100vh; height: 100dvh; overflow: hidden; }
+.app { display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr) 360px; grid-template-rows: minmax(0, 1fr); height: 100vh; height: 100dvh; padding-top: var(--lost, 0px); overflow: hidden; }
 .app.dev-hidden { grid-template-columns: var(--side-w) minmax(0, 1fr); }
 .app.dev-hidden .dev { display: none; }
 .sidebar { background: var(--bg-side); display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -94,24 +94,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .update-notice[hidden] { display: none; }
 .chat-head { min-height: 48px; flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--border); font-weight: 700; }
 .hash { color: var(--muted); font-size: 22px; font-weight: 400; }
-/* RunCat-style liveness: the face stays inside the 36px message-avatar column below it (same 16px left padding),
-   swaying edge to edge (±3px) and hopping once per half swing.
-   Connected: 1s to the right side and back, 1s to the left side and back; while Zig works on a turn, twice as fast. */
+/* The face stands still in the middle of the 36px message-avatar column below it (same 16px left padding). It used to hop
+   while the gateway was connected, and a browser then drew every frame of a fast screen (bug 814). */
 .head-track { width: 36px; flex: none; display: flex; }
 .head-avatar { width: 30px; height: 30px; transform: translateX(3px); }
-.head-avatar.live { animation: zig-bounce 2s linear infinite; }
-.head-avatar.live.busy { animation-duration: 1s; }
-@keyframes zig-bounce {
-  0%, 100% { transform: translate(3px, 0); animation-timing-function: ease-out; }
-  12.5% { transform: translate(5px, -8px); animation-timing-function: ease-in; }
-  25% { transform: translate(6px, 0); animation-timing-function: ease-out; }
-  37.5% { transform: translate(5px, -8px); animation-timing-function: ease-in; }
-  50% { transform: translate(3px, 0); animation-timing-function: ease-out; }
-  62.5% { transform: translate(1px, -8px); animation-timing-function: ease-in; }
-  75% { transform: translate(0, 0); animation-timing-function: ease-out; }
-  87.5% { transform: translate(1px, -8px); animation-timing-function: ease-in; }
-}
-@media (prefers-reduced-motion: reduce) { .head-avatar.live { animation: none; } }
 .chat-sub { color: var(--muted); font-weight: 400; font-size: 12px; font-family: ui-monospace, monospace; flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-actions { margin-left: auto; min-width: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .text-btn { background: var(--bg-input); border: 0; border-radius: 4px; padding: 4px 10px; font-size: 13px; color: var(--text); }
@@ -309,6 +295,15 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .copy-toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 40; padding: 6px 14px; border-radius: 6px; background: #111214; border: 1px solid var(--ok); color: var(--text); font-size: 13px; pointer-events: none; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4); }
 .copy-toast.error { border-color: var(--danger); color: #f38b8d; }
 .copy-toast[hidden] { display: none; }
+/* A lost connection (improvement 827), only on a page that tells it nowhere else: not beside the sidebar's connection line (the
+   tour's profile step shows it on a phone too) and not beside the open inbox. It has a line of its own at the top, --lost high:
+   everything that fills the screen begins under it. It stays on the page while it is empty, so a screen reader reads the text
+   when it comes. */
+.conn-lost { display: none; position: fixed; top: 0; left: 0; right: 0; height: var(--lost, 0px); overflow: hidden; background: #111214; box-shadow: inset 0 -1px var(--danger); color: #f38b8d; font-size: 13px; line-height: 28px; text-align: center; }
+@media (max-width: 640px) {
+	body:not([data-tour-step="profile"]) .app:not(.inbox-open) .conn-lost { display: block; }
+	body:not([data-tour-step="profile"]) .app:not(.inbox-open):has(> .conn-lost:not(:empty)) { --lost: 28px; }
+}
 /* A failed work id copy shows the id: the toast takes input so the id can be selected by hand. */
 .ws-id-toast.error { pointer-events: auto; user-select: text; -webkit-user-select: text; max-width: calc(100vw - 24px); overflow-wrap: anywhere; }
 .composer { position: relative; display: flex; gap: 8px; margin: 0 16px 20px; background: var(--bg-input); border-radius: 8px; padding: 8px; align-items: flex-end; }
@@ -346,20 +341,22 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .no-mic #mic, .no-mic #toggle-wake, .no-mic #toggle-clap { display: none; }
 /* Improvement 71: with the gateway's voice setting off the four voice controls disappear; #toggle-voice stays to turn it back on. */
 .voice-off #mic, .voice-off #toggle-wake, .voice-off #toggle-clap, .voice-off #toggle-tts { display: none; }
+/* Improvement 700: the voice toggle of a gateway that cannot run voice (web/voice.js mountVoiceBlock). The toggle and its info icon
+   are one item of the header, so a wrap never parts them. The disabled toggle looks like the disabled buttons of the settings. The
+   icon opens a note with the gateway's sentence, drawn as the page tooltip's bubble (.zgw-tip) at a fixed place, so it moves nothing. */
+.voice-gate { display: flex; gap: 4px; }
+.voice-gate .info-tip { align-self: center; }
+.voice-gate .text-btn:disabled, .voice-gate .text-btn:disabled:hover { background: var(--bg-input); opacity: 0.5; cursor: default; }
 .device-requests:empty { display: none; }
 .last-sent { flex: none; padding: 4px 16px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: default; }
 .last-sent::before { content: attr(data-label); }
 .last-sent.open { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 30vh; overflow-y: auto; }
-.device-request { display: flex; align-items: center; gap: 8px; padding: 8px 16px; background: #3a2f12; border-bottom: 1px solid var(--warn); font-size: 14px; }
-.device-request span { flex: 1; }
+/* A phone that asks to connect (work 56d17a48), above the chat. The text takes the width that is left; on a narrow page the
+   two answers go under it. */
+.device-request { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px; background: #3a2f12; border-bottom: 1px solid var(--warn); font-size: 14px; line-height: 1.4; }
+.device-request > span { flex: 1 1 240px; min-width: 0; }
 .device-request b { color: var(--warn); font-size: 16px; letter-spacing: 0.1em; }
-.pairing { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; background: var(--bg-chat); }
-.pairing-card { max-width: 360px; text-align: center; }
-.pairing-logo { width: 56px; height: 56px; margin: 0 auto 16px; border-radius: 18px; background: var(--accent); display: grid; place-items: center; font-weight: 800; font-size: 24px; }
-.pairing-card h1 { font-size: 20px; margin: 0 0 8px; }
-.pairing-msg { color: var(--muted); line-height: 1.5; }
-.pairing-code { margin: 20px 0; font-size: 44px; font-weight: 800; letter-spacing: 0.2em; color: var(--warn); }
-.pairing-btn { padding: 10px 20px; font-size: 15px; }
+.device-request:focus-visible, .enroll-request:focus-visible { outline: 2px solid #a3acff; outline-offset: -2px; }
 .stop { border: 0; border-radius: 6px; padding: 6px 12px; background: var(--danger); color: #fff; font-size: 13px; font-weight: 600; }
 .mic.recording { background: var(--danger); }
 .mic.busy { background: var(--warn); color: #111; }
@@ -632,7 +629,7 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .btn:focus-visible, .text-btn:focus-visible, .icon-btn:focus-visible, .link-btn:focus-visible, .inbox-title:focus-visible, .settings-title:focus-visible, .approval-input:focus-visible { outline: 2px solid #a3acff; outline-offset: 2px; }
 
 /* 설정 (plan Todo 15): a modal card over the chat; full screen at 640px and below. 기기 등록 shows the QR or 새로 만들기, never both. */
-.settings { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, 0.55); }
+.settings { position: fixed; inset: var(--lost, 0px) 0 0; z-index: 30; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, 0.55); }
 .settings[hidden] { display: none; }
 .settings-card { width: min(100%, 440px); max-height: 100%; display: flex; flex-direction: column; min-height: 0; background: var(--bg-side); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); }
 .settings-head { height: 48px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 10px 0 16px; border-bottom: 1px solid var(--border); }
@@ -665,6 +662,17 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .enroll-message.error { color: #f38b8d; }
 .enroll-actions { display: flex; justify-content: center; min-height: 0; }
 .enroll-actions:empty { display: none; }
+/* The same request in the place of the QR code: a card in the device-row look with the needs-attention outline. The number is
+   what the user compares with the phone, so it is the largest thing in the card, in the colour the number has above the chat. */
+.enroll-requests { display: flex; flex-direction: column; gap: 8px; }
+.enroll-requests:empty { display: none; }
+.enroll-request { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; background: var(--bg-card); border: 1px solid var(--warn); border-radius: 6px; }
+.enroll-request-head { display: flex; align-items: flex-start; gap: 8px; }
+.enroll-request-left { flex: none; font-size: 12px; line-height: 1.5; color: var(--muted); font-variant-numeric: tabular-nums; }
+.enroll-request-code { text-align: center; font-size: 44px; font-weight: 800; line-height: 1.1; letter-spacing: 0.2em; text-indent: 0.2em; color: var(--warn); font-variant-numeric: tabular-nums; }
+.enroll-request .enroll-message:not(.error) { color: var(--text); }
+.enroll-request .update-buttons { justify-content: center; margin-top: 0; }
+.enroll-request .update-buttons[hidden] { display: none; }
 .access-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .access-input { flex: 1 1 140px; min-width: 0; padding: 6px 8px; font: inherit; font-size: 13px; color: var(--text); background: var(--bg-input); border: 1px solid var(--border); border-radius: 6px; }
 .access-input[hidden] { display: none; }
@@ -676,6 +684,10 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .device-name { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .device-sub { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .device-revoke { flex: none; }
+/* A phone enrolled before the encrypted connection (work 56d17a48): its row takes the needs-attention outline of an account
+   card, and the reason is a further line that wraps. */
+.device-row.reenroll { border-color: var(--warn); }
+.device-reenroll { white-space: normal; color: var(--warn); }
 .device-empty { font-size: 13px; color: var(--muted); text-align: center; padding: 16px 8px; }
 /* Model accounts (web onboarding todo 7). A provider is one card in the device-row look (same padding, #4e5058 hairline, 6px
    radius); its accounts, a key field, a running sign-in and a removal confirmation stack inside it, 8px apart. The existing
@@ -780,10 +792,14 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .manual-status.error { color: #f38b8d; }
 .manual-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px; }
 @media (max-width: 640px) {
-	.settings { padding: 0; }
-	.settings-card { width: 100%; height: 100dvh; max-height: none; border: 0; border-radius: 0; }
+	/* The column takes the width of the screen and no more: a row whose text does not wrap (an English device row) made the
+	   card wider than a phone, and cut its right edge off. */
+	.settings { padding: 0; grid-template-columns: minmax(0, 1fr); }
+	.settings-card { width: 100%; height: calc(100dvh - var(--lost, 0px)); max-height: none; border: 0; border-radius: 0; }
 	.device-revoke { min-height: 44px; }
 	#accounts .text-btn, #accounts .update-run, #enroll .text-btn, #app-download .text-btn, .setup-foot .text-btn, .setup-foot .update-run { min-height: 44px; }
+	#enroll .btn, .device-request .btn { min-height: 44px; }
+	.device-request > span { flex-basis: 100%; }
 	#scheduled-runs-settings .text-btn, #scheduled-runs-settings .update-run, #scheduled-runs-settings .gc-all, #scheduled-runs-settings .access-input, .schedule-head { min-height: 44px; }
 	.gc-auto .access-input, .gc-auto .text-btn { min-height: 44px; }
 }
@@ -1207,6 +1223,7 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .switch:disabled { opacity: 0.5; cursor: default; }
 .info-tip { flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 1px solid #4e5058; border-radius: 50%; background: none; color: var(--muted); font: 700 11px/1 ui-monospace, monospace; cursor: help; }
 .info-tip:hover { color: var(--text); border-color: var(--text); }
+.info-tip[hidden] { display: none; }
 .switch:focus-visible, .info-tip:focus-visible { outline: 2px solid #a3acff; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
 	.switch, .switch::before { transition: none; }
@@ -1218,6 +1235,8 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 	.switch::after, .info-tip::after { content: ""; position: absolute; inset: -12px -4px; }
 	.info-tip { position: relative; }
 	.info-tip::after { inset: -13px; }
+	/* In the header the next button is 8px away, so the icon's hit area ends there; on the other side it lies over the disabled toggle. */
+	.voice-gate .info-tip::after { inset: -10px -8px -10px -13px; }
 }
 .security-card .security-value { white-space: pre-wrap; overflow-wrap: anywhere; }
 
@@ -1253,7 +1272,7 @@ a.tour-link { display: flex; align-items: center; text-decoration: none; }
 body[data-tip-quiet] .zgw-tip { display: none; }
 @media (max-width: 640px) {
 	.tour-bubble .text-btn { min-height: 44px; }
-	.app.tour-drawer .sidebar { display: flex; position: fixed; top: 0; left: 0; z-index: 9400; width: min(320px, 85vw); max-height: 60dvh; border-right: 1px solid var(--border); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); }
+	.app.tour-drawer .sidebar { display: flex; position: fixed; top: var(--lost, 0px); left: 0; z-index: 9400; width: min(320px, 85vw); max-height: 60dvh; border-right: 1px solid var(--border); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); }
 	.app.tour-drawer .work-status, .app.tour-drawer .sidebar-foot { display: none; }
 	body[data-tour-step="profile"] .app.tour-drawer .sidebar-foot { display: grid; }
 }

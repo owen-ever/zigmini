@@ -1,0 +1,109 @@
+After mutation-1.txt, 2026-12-26 04:49 to 05:06 KST, each run with new seeds. The product code did not change; only guards were added.
+
+Missed in these runs and what was done:
+- pair.ts "if (!asking) return null" with another value: equivalent. Nothing reads the value after the answer. Listed with this reason in
+  test/mutation/cli-pair.test.ts. The mutant that deletes the line, so that the polling goes on, is still watched.
+- pair.ts exit code of a successful "pair --apk": another suite watched it; cli-pair.guards.ts now does too.
+- enroll.ts state name in the first answer to a phone: enroll.guards.ts now compares it.
+The last two runs try every mutant of these two files and miss none.
+
+Three rounds with samples:
+=== mutation round 1
+  access-restart: seed=1197627182 killed=20/20 ms=3489
+  accounts-api: seed=783822991 mutants=136 survived=0
+  app-download-web: seed=485479700 killed=16/16 ms=1535
+  app-download: seed=1394586244 killed=16/16 ms=1425
+  cli-access: seed=1138331671 killed=20/20 ms=3582
+  MISSED cli-pair: {"file":"src/cli/pair.ts","line":212,"operator":"return-change","before":"if (!asking) return null;","after":"if (!asking) return \"context_changed\";","killedBy":null}
+  cli-pair: seed=1515796154 killed=15/16 ms=12280
+  device-list-refresh: seed=933973374 killed=8/8 ms=1857
+  enroll-approval: seed=1230858441 killed=16/16 ms=1988
+  enroll-web-page: seed=1631897399 killed=12/12 ms=1275
+  enroll-web: seed=1997094806 killed=16/16 ms=1969
+  enroll: seed=1477391241 killed=16/16 ms=6701
+  phone-ports: seed=454659825 killed=16/16 ms=2023
+  setup-wizard: seed=412353062 killed=24/24
+  MUTATION_RUN files=13 passed=12 failed=1 timedOut=0 notRun=0 seconds=66
+  STEP_EXIT 1
+=== mutation round 2
+  access-restart: seed=1845943056 killed=20/20 ms=3447
+  accounts-api: seed=944041188 mutants=136 survived=0
+  app-download-web: seed=814491111 killed=16/16 ms=1558
+  app-download: seed=1891499266 killed=16/16 ms=1447
+  cli-access: seed=668154093 killed=20/20 ms=3744
+  cli-pair: seed=1099230341 killed=16/16 ms=12051
+  device-list-refresh: seed=1628744392 killed=8/8 ms=1800
+  enroll-approval: seed=1999934357 killed=16/16 ms=2093
+  enroll-web-page: seed=446233645 killed=12/12 ms=1260
+  enroll-web: seed=596697213 killed=16/16 ms=1772
+  enroll: seed=92074607 killed=16/16 ms=5697
+  phone-ports: seed=287543289 killed=16/16 ms=1996
+  setup-wizard: seed=956767240 killed=24/24
+  MUTATION_RUN files=13 passed=13 failed=0 timedOut=0 notRun=0 seconds=65
+  STEP_EXIT 0
+=== mutation round 3
+  access-restart: seed=960352926 killed=20/20 ms=3432
+  accounts-api: seed=2109511966 mutants=136 survived=0
+  app-download-web: seed=1045978131 killed=16/16 ms=1528
+  app-download: seed=1207990298 killed=16/16 ms=1428
+  cli-access: seed=1174132512 killed=20/20 ms=3720
+  cli-pair: seed=669323262 killed=16/16 ms=22078
+  device-list-refresh: seed=1037246440 killed=8/8 ms=1790
+  enroll-approval: seed=1598876909 killed=16/16 ms=1949
+  enroll-web-page: seed=1669953602 killed=12/12 ms=1264
+  enroll-web: seed=506252020 killed=16/16 ms=1874
+  enroll: seed=2003103873 killed=16/16 ms=5658
+  phone-ports: seed=639003502 killed=16/16 ms=1997
+  setup-wizard: seed=1867261047 killed=24/24
+  MUTATION_RUN files=13 passed=13 failed=0 timedOut=0 notRun=0 seconds=75
+  STEP_EXIT 0
+
+Nearly every mutant of the changed gateway and web code:
+=== up to 150 mutants per file: cli-pair.test.ts
+  MISSED cli-pair: {"file":"src/cli/pair.ts","line":255,"operator":"number-shift","before":"return 0;","after":"return 1;","killedBy":null}
+  MISSED cli-pair: {"file":"src/cli/pair.ts","line":255,"operator":"statement-deletion","before":"return 0;","after":"","killedBy":null}
+  cli-pair: seed=1627574733 killed=113/115 ms=64852
+  MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=65
+  STEP_EXIT 1
+=== up to 90 mutants per file: app-download.test.ts
+  app-download: seed=317288896 killed=90/90 ms=7533
+  MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=8
+  STEP_EXIT 0
+=== up to 300 mutants per file: enroll-web-page.test.ts setup-wizard.test.ts enroll-web.test.ts app-download-web.test.ts enroll.test.ts enroll-approval.test.ts phone-ports.test.ts cli-access.test.ts device-list-refresh.t
+  access-restart: seed=506368347 killed=74/74 ms=12506
+  app-download-web: seed=256411461 killed=40/40 ms=3550
+  cli-access: seed=1107446715 killed=147/147 ms=23675
+  device-list-refresh: seed=1522193463 killed=8/8 ms=1838
+  enroll-approval: seed=2135942571 killed=35/35 ms=4150
+  enroll-web-page: seed=1586697620 killed=41/41 ms=3911
+  enroll-web: seed=1200341226 killed=131/131 ms=23407
+  MISSED enroll: {"file":"src/enroll.ts","line":182,"operator":"literal-swap","before":"return Response.json({ state: \"pending\", ...opened, gatewayId: deps.gatewayId }, { status: 202 });","after":"return Response.json({ state: \"needs_review\", ...opened, gatewayId: deps.gatewayId }, { status: 202 });","killedBy":null}
+  enroll: seed=841599327 killed=209/210 ms=77433
+  phone-ports: seed=893359258 killed=51/51 ms=5900
+  setup-wizard: seed=1138112390 killed=27/27
+  MUTATION_RUN files=10 passed=9 failed=1 timedOut=0 notRun=0 seconds=164
+  STEP_EXIT 1
+=== up to 24 mutants per file: accounts-api.test.ts
+  accounts-api: seed=1086600702 mutants=136 survived=0
+  MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=20
+  STEP_EXIT 0
+
+Final guards:
+=== type check
+  STEP_EXIT 0
+=== unit
+  STEP_EXIT 0
+=== every mutant of pair.ts
+  cli-pair: seed=1649644254 killed=115/115 ms=64629
+  MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=65
+  STEP_EXIT 0
+=== every mutant of enroll.ts
+  enroll: seed=1562184762 killed=210/210 ms=76951
+  MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=78
+  STEP_EXIT 0
+=== every mutation file finds its code
+  MUTATION_SELECT base=518724703ed3893040247e43a6c4d6f301cea302 changed=146 files=492 selected=54 outside=79 unwatched=359 unknown=0 pathOnly=8
+  STEP_EXIT 0
+
+Android, EnrollmentMutationTest with every mutant, on the source with bug 824 fixed:
+seed=201192894590 mutants=280 excluded=76 candidates=204 skip=0 chosen=204 killed 204 missed 0

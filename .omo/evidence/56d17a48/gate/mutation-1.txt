@@ -1,0 +1,163 @@
+bun run test:mutation on the lines changed since 219da41d6, 2026-12-26 04:10 to 04:20 KST, exit 1: 50 of 53 files passed, 3 files missed one mutant each.
+Every mutation file still finds its code (MUTATION_SELECT unknown=0, no MUTATION_ANCHOR_MISSING).
+
+Missed mutants, all on lines of this work. The product code was right; the guards did not look:
+MUTANT routing survived line=200 boolean-flip: async handle(req: Request, url: URL, trusted: boolean, encrypted = true): Promise<Response | null> {
+MUTANT {"file":"web/app.js","line":2894,"operator":"logical-flip","before":"const held = node.contains(document.activeElement) && document.activeElement !== node;","after":"const held = node.contains(document.activeElement) || document.activeElement !== node;","killedBy":null}
+MUTANT {"id":"src/cli/pair.ts#statement-deletion#0#if (error instanceof PairError && error.detail !== undefined) return error.detail;","file":"src/cli/pair.ts","line":104,"operator":"statement-deletion","before":"\tif (error instanceof PairError && error.detail !== undefined) return error.detail;","after":"","killedBy":null,"verdict":"survived","ms":184}
+
+The guards added for them: the port kind reaches the device check (accounts-api.guards.ts), the keyboard focus after every step
+(enroll-page-web.guards.ts), the gateway's own words about a closed port (setup-wizard.guards.ts). The runs after that are in mutation-2.txt.
+
+MUTATION_SELECT base=219da41d6da1a5da9de09d6d41ee42da651d4638 changed=134 files=492 selected=53 outside=79 unwatched=360 unknown=0 pathOnly=8
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-13cab28fa848021e/omo/0.0.1-beta/node_modules/.bin/omo
+MUTATION_RUN files=53 passed=50 failed=3 timedOut=0 notRun=0 seconds=613
+
+Results by file:
+access-restart
+  MUTATION_SEED seed=2001506443 slice=none sample=20 candidates=74 excluded=0
+  MUTATION_RESULT seed=2001506443 killed=20/20 ms=3095
+accounts-api
+  MUTATION_SEED seed=948147392
+  (fail) accounts api routing guards kill every seeded mutant of their region [3033.19ms]
+  MUTATION_RESULT seed=948147392 mutants=136 survived=1
+agent-collaboration-admission
+  MUTATION_SEED seed=99670971
+agent-collaboration-cancel
+  MUTATION_SEED seed=1462911805
+agent-collaboration-f3
+  MUTATION_SEED {"seed":1936405534,"candidates":15,"sampled":["flush-never-scheduled","inbox-header-raw-conv","target-status-stored","close-keeps-outbox","target-status-not-sent","status-not-queued","ta
+agent-collaboration-f4
+  MUTATION_SEED {"seed":2788914312,"candidates":9,"sampled":["root-reply-ignores-request","final-reply-not-recorded","final-reply-unmapped","half-bound-peer-allowed","final-reply-reason-unchecked","wake
+agent-collaboration-final-reply
+  MUTATION_SEED {"seed":3345993540,"candidates":12,"sampled":["cancel-tree-replies-early","missing-no-reply","cancel-tree-no-reply","claim-blocks-cancelled-reply","settled-cancel-no-reply","reply-to-fin
+agent-collaboration-gaps-counterexample
+  MUTATION_SEED seed=2554724293
+  T12_MUTATION_RESULT {"seed":2554724293,"controls":1,"mutants":3,"kills":3,"survivors":0}
+agent-collaboration-gaps-engine
+  MUTATION_SEED seed=2736636717
+agent-collaboration-gaps-http
+  MUTATION_SEED seed=1598232678
+agent-collaboration-gaps-race
+  MUTATION_SEED seed=993956084
+agent-collaboration-gaps-restart
+  MUTATION_SEED seed=3459997461
+agent-collaboration-lineage
+  MUTATION_SEED seed=3986548148
+agent-collaboration-notice
+  MUTATION_SEED seed=3511071902
+  MUTATION_SEED seed=3011288964
+  MUTATION_SEED seed=193909078
+  MUTATION_SEED seed=2535368541
+  MUTATION_SEED seed=4051776079
+agent-collaboration-questions
+  MUTATION_SEED seed=684548533
+agent-collaboration-read
+  MUTATION_SEED seed=617543220
+agent-collaboration-recovery
+  MUTATION_SEED seed=1384358398
+agent-collaboration-results
+  MUTATION_SEED seed=2822944691
+agent-collaboration-stop
+  MUTATION_SEED seed=3706237871
+agent-collaboration-store
+  MUTATION_SEED {"seed":2462208883,"candidates":18,"sampled":42,"mandatoryCaps":2,"mandatoryRepairs":28,"excluded":[]}
+agent-collaboration-terminal
+  MUTATION_SEED {"seed":1120063458,"candidates":10,"sampled":["retryable-includes-completed","commit-old-list","retry-old-states","migration-skipped","final-adds-unresolved","final-drops-interrupted","d
+agent-collaboration-tool-permission
+  MUTATION_SEED {"seed":964982919,"candidates":15,"sampled":["route-accepts-half-named-call","store-trusts-signed-activation","hub-dispatches-before-settle","check-accepts-native-permission","store-trus
+agent-isolation-t23
+  MUTATION_SEED seed=1497145690 sample=16 candidates=239 excluded=0
+  MUTATION_RESULT seed=1497145690 killed=16/16 ms=17159
+app-download-web
+  MUTATION_SEED seed=1452329808 sample=16 candidates=40 excluded=0
+  MUTATION_RESULT seed=1452329808 killed=16/16 ms=1585
+app-download
+  MUTATION_SEED seed=528845071 sample=16 candidates=159 excluded=0
+  MUTATION_RESULT seed=528845071 killed=16/16 ms=1488
+bridge-plist-sync
+  MUTATION_SEED seed=2072693265 slice=none sample=19 candidates=19 excluded=0
+  MUTATION_RESULT seed=2072693265 killed=19/19 ms=2979
+chat-overflow-web
+  MUTATION_SEED seed=894474815 sample=10 candidates=24 excluded=0
+  MUTATION_RESULT seed=894474815 killed=10/10 ms=19
+cli-access
+  MUTATION_SEED seed=840573509 slice=none sample=20 candidates=147 excluded=0
+  MUTATION_RESULT seed=840573509 killed=20/20 ms=3667
+cli-doctor
+  MUTATION_SEED seed=297691124 slice=none sample=20 candidates=177 excluded=0
+  MUTATION_RESULT seed=297691124 killed=20/20 ms=4239
+cli-launchd
+  MUTATION_SEED seed=1674326969 slice=none sample=20 candidates=270 excluded=0
+  MUTATION_RESULT seed=1674326969 killed=20/20 ms=4765
+cli-pair
+  MUTATION_SEED seed=115926800 sample=16 candidates=116 excluded=0
+  MUTATION_RESULT seed=115926800 killed=16/16 ms=2240
+cli-setup
+  MUTATION_SEED seed=665735028 slice=none sample=20 candidates=175 excluded=1
+  MUTATION_RESULT seed=665735028 killed=20/20 ms=13837
+device-list-refresh
+  MUTATION_SEED seed=1361103418 sample=8 candidates=8
+  MUTATION_RESULT seed=1361103418 killed=8/8 ms=1834
+doctor-active-slot
+  MUTATION_SEED seed=1038131094 sample=5 candidates=5
+  MUTATION_RESULT seed=1038131094 killed=5/5
+enroll-approval
+  MUTATION_SEED seed=12203114 sample=16 candidates=35 excluded=0
+  MUTATION_RESULT seed=12203114 killed=16/16 ms=2026
+enroll-web-page
+  MUTATION_SEED seed=1025813217 sample=12 candidates=41 excluded=0
+  MUTATION_RESULT seed=1025813217 killed=11/12 ms=1291
+  (fail) the phone connection guard tests kill a seeded sample of code mutants of what web/app.js draws in the settings [1490.53ms]
+enroll-web
+  MUTATION_SEED seed=1459814839 sample=16 candidates=131 excluded=0
+  MUTATION_RESULT seed=1459814839 killed=16/16 ms=1947
+enroll
+  MUTATION_SEED seed=1302702218 sample=16 candidates=210 excluded=2
+  MUTATION_RESULT seed=1302702218 killed=16/16 ms=6306
+fresh-install-check
+  MUTATION_SEED seed=400205303 sample=20 candidates=258 excluded=0
+  MUTATION_RESULT seed=400205303 killed=20/20 ms=2117
+fresh-install-page
+  MUTATION_SEED seed=2100521004 sample=27 candidates=27 excluded=0
+  MUTATION_RESULT seed=2100521004 killed=27/27 ms=2483
+gateway-hosts
+  MUTATION_SEED seed=478733416 sample=20 candidates=76 excluded=1
+  MUTATION_RESULT seed=478733416 killed=20/20 ms=8487
+onboarding-server
+  MUTATION_SEED bundle=onboarding-server seed=21942947 sample=24 candidates=193 excluded=1
+  MUTATION_RESULT bundle=onboarding-server seed=21942947 killed=24/24 ms=6929
+phone-ports
+  MUTATION_SEED seed=217054570 sample=16 candidates=51 excluded=5
+  MUTATION_RESULT seed=217054570 killed=16/16 ms=2187
+private-dex
+  MUTATION_SEED seed=4086806149 sample=12 candidates=26 excluded=0
+  MUTATION_RESULT seed=4086806149 killed=12/12
+private-image
+  MUTATION_SEED seed=3686650723 sample=12 candidates=23 excluded=0
+  MUTATION_RESULT seed=3686650723 killed=12/12
+runtime-paths
+  MUTATION_SEED seed=419763273 sample=20 candidates=29 excluded=0
+  MUTATION_RESULT seed=419763273 killed=20/20 ms=2629
+schema-guard
+  MUTATION_SEED seed=1002604186 sample=16 candidates=159 excluded=5
+  MUTATION_RESULT seed=1002604186 killed=16/16 ms=3205
+service-watch
+  MUTATION_SEED seed=1847068728 slice=none sample=20 candidates=132 excluded=0
+  MUTATION_RESULT seed=1847068728 killed=20/20 ms=3707
+settings-text
+  MUTATION_SEED seed=266686660 sample=8 candidates=29 excluded=0
+  MUTATION_RESULT seed=266686660 killed=8/8 ms=3304
+setup-wizard
+  MUTATION_SEED seed=864379862 sample=24 candidates=27
+  MUTATION_RESULT seed=864379862 killed=23/24
+  (fail) setup wizard watches kill fresh seeded language, login, QR and readiness mutants [5532.42ms]
+update-handoff-health
+  MUTATION_SEED seed=1157395961 sample=12 candidates=24 excluded=0
+  MUTATION_RESULT seed=1157395961 killed=12/12 ms=24092
+updater-rerun
+  MUTATION_SEED seed=1160552831 sample=7 candidates=7 excluded=0
+  MUTATION_RESULT seed=1160552831 killed=7/7 ms=6264
+voice-install
+  MUTATION_SEED seed=1281484872 slice=none sample=16 candidates=148 excluded=2
+  MUTATION_RESULT seed=1281484872 killed=16/16 ms=5350

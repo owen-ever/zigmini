@@ -1,13 +1,18 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { type Env, type RuntimePaths, type RuntimeSlot, runtimePaths, slotSuffix } from "../runtime/paths.ts";
+import { type Env, type RuntimePaths, type RuntimeSlot, runtimeHome, runtimePaths, slotSuffix } from "../runtime/paths.ts";
 import { parseRegistry, type SlotRecord, type SlotRegistry } from "../runtime/slots.ts";
 import { engine } from "../engine/index.ts";
 import { bunInstallDir, type GuardResult, guardMode, guardStart } from "../engine/schema-guard.ts";
 import { agentDir } from "../model-accounts.ts";
 import { keeperDir } from "../keeper/protocol.ts";
 import { message, resolveLanguage } from "./messages.ts";
+import type { InstallKind } from "../runtime/install-kind.ts";
+import { isWindows } from "../runtime/platform.ts";
+import { childEnv } from "../runtime/windows-process.ts";
+import type { WindowsDeps } from "../supervisor/commands.ts";
+import type { HelperJob } from "../update/state.ts";
 
 /**
  * launchd agents for a host install (plan Todo 9): the plist generator and `zigmini start/stop/restart/status`.
@@ -69,9 +74,14 @@ export interface LaunchdDeps {
 	readonly err: (text: string) => void;
 	/** Bug 73 guard before the bridge starts; `env` is the process environment overlaid with config.env. */
 	readonly schemaGuard?: (env: Env, paths: RuntimePaths) => GuardResult;
+	/** Windows only (improvement 700): the supervisor and the account settings, which stand in for launchctl and the plists. */
+	readonly windows?: (ctx: LaunchdContext) => Promise<WindowsDeps>;
 }
 
 export class ConfigEnvError extends Error {}
+
+/** Improvement 700: every command that would call launchctl goes here on Windows instead. Loaded there only, because src/supervisor/ imports this file. */
+const windowsCommands = () => import("../supervisor/commands.ts");
 
 export function agentLabel(prefix: string, name: ServiceName): string {
 	return `${prefix}.${name}`;
@@ -118,29 +128,37 @@ export function plistPath(userHome: string, label: string): string {
 }
 
 /** Bun's install root: the folder above install/global when this package is a global install, else BUN_INSTALL, else the bun binary's grandparent. */
-export function bunInstallRoot(packageRoot: string, bunPath: string, env: Env): string {
-	const global = /^(.+)\/install\/global\/node_modules\/zigmini$/.exec(packageRoot);
+export function bunInstallRoot(packageRoot: string, bunPath: string, env: Env, platform: string = process.platform): string {
+	const global = (isWindows(platform) ? /^(.+)[\\/]install[\\/]global[\\/]node_modules[\\/]zigmini$/ : /^(.+)\/install\/global\/node_modules\/zigmini$/).exec(packageRoot);
 	if (global) return global[1]!;
 	return env.BUN_INSTALL || dirname(dirname(bunPath));
 }
 
-/** `KEY=VALUE` lines; blank lines and `#` comments are skipped. A bad line throws with its number only (values may be secrets). */
-export function parseConfigEnv(text: string): Record<string, string> {
-	const result: Record<string, string> = {};
+/** `KEY=VALUE` lines; blank lines and `#` comments are skipped. `broken` is the number of the first line that is neither. */
+export function readConfigEnv(text: string): { readonly values: Record<string, string>; readonly broken: number | null } {
+	const values: Record<string, string> = {};
+	let broken: number | null = null;
 	const lines = text.split("\n");
 	for (let i = 0; i < lines.length; i++) {
 		const line = lines[i]!.trim();
 		if (line === "" || line.startsWith("#")) continue;
 		const at = line.indexOf("=");
 		const key = line.slice(0, at);
-		if (at < 1 || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) throw new ConfigEnvError(`config.env ${i + 1}번째 줄이 KEY=VALUE 형식이 아닙니다`);
-		result[key] = line.slice(at + 1);
+		if (at < 1 || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) broken ??= i + 1;
+		else values[key] = line.slice(at + 1);
 	}
-	return result;
+	return { values, broken };
+}
+
+/** The settings of config.env. A bad line throws with its number only (values may be secrets). */
+export function parseConfigEnv(text: string): Record<string, string> {
+	const { values, broken } = readConfigEnv(text);
+	if (broken !== null) throw new ConfigEnvError(`config.env ${broken}번째 줄이 KEY=VALUE 형식이 아닙니다`);
+	return values;
 }
 
 export function badPort(paths: RuntimePaths): string | null {
-	const names = { web: "ZGW_PORT", app: "ZGW_LAN_PORT", bridge: "ZGW_OMO_PORT", stt: "ZGW_STT_PORT", tts: "ZGW_TTS_PORT" } as const;
+	const names = { web: "ZGW_PORT", app: "ZGW_LAN_PORT", appTls: "ZGW_LAN_TLS_PORT", bridge: "ZGW_OMO_PORT", stt: "ZGW_STT_PORT", tts: "ZGW_TTS_PORT" } as const;
 	for (const [key, name] of Object.entries(names) as [keyof typeof names, string][]) {
 		const port = paths.ports[key];
 		if (!Number.isInteger(port) || port < 1 || port > 65535) return name;
@@ -162,6 +180,7 @@ export function serviceEnvironment(ctx: LaunchdContext, config: Readonly<Record<
 	};
 	// The app (LAN) port stays off unless it was asked for; setup (Todo 10/27) writes it to config.env.
 	if (ctx.env.ZGW_LAN_PORT) env.ZGW_LAN_PORT = String(paths.ports.app);
+	if (ctx.env.ZGW_LAN_TLS_PORT) env.ZGW_LAN_TLS_PORT = String(paths.ports.appTls);
 	return { ...env, ...config };
 }
 
@@ -304,17 +323,23 @@ export function ownership(existing: ExistingAgent, ctx: LaunchdContext, name: Se
 	return existing.args.some((arg) => arg.startsWith(`${ctx.packageRoot}/`) || (voice !== null && arg.startsWith(voice))) ? "ours" : "foreign";
 }
 
-/** `path` is the plist launchd registered the job from; null when the job is not loaded or its print has no such line. */
-interface AgentState { readonly loaded: boolean; readonly pid: number | null; readonly lastExit: string | null; readonly path: string | null }
+/** launchctl's exit code for a job launchd does not have. Any other failure (112: no such user domain) says nothing about the job. */
+const NO_SUCH_JOB = 113;
+
+/**
+ * `path` is the plist launchd registered the job from; null when the job is not loaded or its print has no such line. `known`:
+ * launchd answered, with the job or with the word that it has none.
+ */
+interface AgentState { readonly loaded: boolean; readonly known: boolean; readonly pid: number | null; readonly lastExit: string | null; readonly path: string | null }
 
 export function agentState(deps: LaunchdDeps, ctx: LaunchdContext, label: string): AgentState {
 	const printed = deps.launchctl(["print", `gui/${ctx.uid}/${label}`]);
-	if (printed.code !== 0) return { loaded: false, pid: null, lastExit: null, path: null };
+	if (printed.code !== 0) return { loaded: false, known: printed.code === NO_SUCH_JOB, pid: null, lastExit: null, path: null };
 	const pid = /^\s*pid = (\d+)$/m.exec(printed.stdout);
 	const lastExit = /^\s*last exit code = (.+)$/m.exec(printed.stdout);
 	// One tab: the job's own entry. Inner blocks (endpoints, spawn type) indent theirs further.
 	const path = /^\tpath = (.+)$/m.exec(printed.stdout);
-	return { loaded: true, pid: pid ? Number(pid[1]) : null, lastExit: lastExit ? lastExit[1]!.trim() : null, path: path ? path[1]!.trim() : null };
+	return { loaded: true, known: true, pid: pid ? Number(pid[1]) : null, lastExit: lastExit ? lastExit[1]!.trim() : null, path: path ? path[1]!.trim() : null };
 }
 
 /**
@@ -387,13 +412,15 @@ export function healthUrl(ctx: LaunchdContext): string {
 	return `http://127.0.0.1:${ctx.paths.ports.web}/api/health`;
 }
 
-export async function waitReady(deps: LaunchdDeps, ctx: LaunchdContext): Promise<boolean> {
+export async function waitReady(deps: LaunchdDeps, ctx: LaunchdContext, platform: string = process.platform): Promise<boolean> {
 	const lang = resolveLanguage(ctx.paths.home, ctx.env, deps.readText);
 	const started = deps.now();
 	const deadline = started + HEALTH_WAIT_MS;
 	let report = started + PROGRESS_EVERY_MS;
 	let diagnose = started + DIAGNOSTIC_EVERY_MS;
 	let disconnectedSince: number | null = null;
+	// The first engine start on Windows waits for the virus scanner, so a repair is advised only after the bridge's own limit.
+	const repairAfter = isWindows(platform) ? 60_000 : DIAGNOSTIC_EVERY_MS;
 	for (;;) {
 		const health = await deps.health(healthUrl(ctx));
 		if (health?.omo === "ready") return true;
@@ -403,10 +430,12 @@ export async function waitReady(deps: LaunchdDeps, ctx: LaunchdContext): Promise
 		else disconnectedSince = null;
 		if (now >= diagnose) {
 			if (health === null) {
-				const state = agentState(deps, ctx, agentLabel(ctx.paths.launchdPrefix, "gateway"));
-				deps.out(message(lang, "launchState", { state: message(lang, state.pid !== null ? "running" : state.loaded ? "stopped" : "unloaded"), pid: state.pid ?? "-", exit: state.lastExit ?? "?" }));
+				if (!isWindows(platform)) {
+					const state = agentState(deps, ctx, agentLabel(ctx.paths.launchdPrefix, "gateway"));
+					deps.out(message(lang, "launchState", { state: message(lang, state.pid !== null ? "running" : state.loaded ? "stopped" : "unloaded"), pid: state.pid ?? "-", exit: state.lastExit ?? "?" }));
+				}
 				deps.out(message(lang, "logLine", { service: "gateway", line: lastLogLine(deps, join(ctx.paths.logs, "gateway.log"), lang) }));
-			} else if (disconnectedSince !== null && now - disconnectedSince >= DIAGNOSTIC_EVERY_MS) {
+			} else if (disconnectedSince !== null && now - disconnectedSince >= repairAfter) {
 				const bridge = bridgeAgents(deps, ctx)[0];
 				const file = `bridge${bridge?.record ? slotSuffix(bridge.record.slot) : ""}.log`;
 				deps.out(message(lang, "logLine", { service: "bridge", line: lastLogLine(deps, join(ctx.paths.logs, file), lang) }));
@@ -427,10 +456,10 @@ function lastLogLine(deps: LaunchdDeps, path: string, lang: import("./messages.t
 	return text ? text.slice(text.lastIndexOf("\n") + 1) : message(lang, "noLog");
 }
 
-async function finishReady(deps: LaunchdDeps, ctx: LaunchdContext): Promise<number> {
+async function finishReady(deps: LaunchdDeps, ctx: LaunchdContext, platform: string = process.platform): Promise<number> {
 	const lang = resolveLanguage(ctx.paths.home, ctx.env, deps.readText);
 	deps.out(message(lang, "readyWait", { seconds: HEALTH_WAIT_MS / 1000, url: healthUrl(ctx) }));
-	if (await waitReady(deps, ctx)) {
+	if (await waitReady(deps, ctx, platform)) {
 		deps.out(message(lang, "readyDone", { port: ctx.paths.ports.web }));
 		return 0;
 	}
@@ -452,9 +481,37 @@ export function schemaRefused(deps: LaunchdDeps, ctx: LaunchdContext): number {
 	return 1;
 }
 
-export async function startCommand(deps: LaunchdDeps, ctx: LaunchdContext): Promise<number> {
+/**
+ * Brings one agent to `spec`: launchd reads a plist only at bootstrap, so a changed one is written and registered again. An
+ * unchanged agent that is loaded is only kickstarted, with `kill` also while it runs.
+ */
+async function applyAgent(deps: LaunchdDeps, ctx: LaunchdContext, spec: AgentSpec, kill: boolean): Promise<CommandOutput & { readonly kicked: boolean }> {
+	const path = plistPath(ctx.userHome, spec.label);
+	const target = `gui/${ctx.uid}/${spec.label}`;
+	const text = plistXml(spec);
+	const changed = deps.readText(path) !== text;
+	const { loaded } = agentState(deps, ctx, spec.label);
+	if (loaded && !changed) return { ...deps.launchctl(["kickstart", ...(kill ? ["-k"] : []), target]), kicked: true };
+	if (loaded) deps.launchctl(["bootout", target]);
+	if (changed) deps.writeText(path, text);
+	return { ...await bootstrap(deps, ctx, path), kicked: false };
+}
+
+const runSpec = (deps: Pick<LaunchdDeps, "readText">, ctx: LaunchdContext, name: (typeof RUN_SERVICES)[number], config: Readonly<Record<string, string>>) =>
+	name === "bridge" ? bridgeSpec(deps, ctx, config) : agentSpec(ctx, name, config);
+
+export async function startCommand(deps: LaunchdDeps, ctx: LaunchdContext, platform: string = process.platform): Promise<number> {
 	const config = prepare(deps, ctx);
 	if (typeof config === "number") return config;
+	if (isWindows(platform)) {
+		const guard = deps.schemaGuard?.({ ...ctx.env, ...config }, ctx.paths);
+		reportSchema(deps, guard);
+		deps.mkdir(ctx.paths.logs);
+		const code = await (await windowsCommands()).startServices(deps, ctx, config);
+		if (code !== 0) return code;
+		// A refused bridge ends by itself with exit 0 (the same guard runs in it), so the supervisor leaves it off.
+		return guard?.refuse ? schemaRefused(deps, ctx) : await finishReady(deps, ctx, platform);
+	}
 	const refused = foreignAgents(deps, ctx, RUN_SERVICES);
 	if (refused.length > 0) return refuse(deps, refused);
 	if (heldElsewhere(deps, ctx, RUN_SERVICES)) return 1;
@@ -463,28 +520,13 @@ export async function startCommand(deps: LaunchdDeps, ctx: LaunchdContext): Prom
 	deps.mkdir(ctx.paths.logs);
 	deps.mkdir(join(ctx.userHome, "Library", "LaunchAgents"));
 	for (const name of servicesToStart(guard)) {
-		const spec = name === "bridge" ? bridgeSpec(deps, ctx, config) : agentSpec(ctx, name, config);
-		const path = plistPath(ctx.userHome, spec.label);
-		const text = plistXml(spec);
-		const changed = deps.readText(path) !== text;
-		const state = agentState(deps, ctx, spec.label);
-		if (state.loaded && !changed) {
-			const kicked = deps.launchctl(["kickstart", `gui/${ctx.uid}/${spec.label}`]);
-			if (kicked.code !== 0) {
-				deps.err(`${spec.label} 시작 실패: ${kicked.stderr.trim()}\n`);
-				return 1;
-			}
-			deps.out(`실행 중: ${spec.label}\n`);
-			continue;
-		}
-		if (state.loaded) deps.launchctl(["bootout", `gui/${ctx.uid}/${spec.label}`]);
-		if (changed) deps.writeText(path, text);
-		const booted = await bootstrap(deps, ctx, path);
-		if (booted.code !== 0) {
-			deps.err(`${spec.label} 등록 실패: ${booted.stderr.trim()}\n`);
+		const spec = runSpec(deps, ctx, name, config);
+		const { code, stderr, kicked } = await applyAgent(deps, ctx, spec, false);
+		if (code !== 0) {
+			deps.err(`${spec.label} ${kicked ? "시작" : "등록"} 실패: ${stderr.trim()}\n`);
 			return 1;
 		}
-		deps.out(`등록됨: ${spec.label} (${path})\n`);
+		deps.out(kicked ? `실행 중: ${spec.label}\n` : `등록됨: ${spec.label} (${plistPath(ctx.userHome, spec.label)})\n`);
 	}
 	return guard?.refuse ? schemaRefused(deps, ctx) : await finishReady(deps, ctx);
 }
@@ -524,7 +566,8 @@ async function waitGone(deps: LaunchdDeps, targets: readonly StopTarget[], ms: n
 	return left;
 }
 
-export async function stopCommand(deps: LaunchdDeps, ctx: LaunchdContext, uninstall: boolean): Promise<number> {
+export async function stopCommand(deps: LaunchdDeps, ctx: LaunchdContext, uninstall: boolean, platform: string = process.platform): Promise<number> {
+	if (isWindows(platform)) return await (await windowsCommands()).stopServices(deps, ctx, uninstall);
 	// The watch goes right after the gateway: a gateway that has just started registers the watch (ensureWatchAgent), so a watch
 	// booted out before it could come back and undo the stop. Its 10-second second look keeps it from acting in between.
 	const names: readonly ServiceName[] = uninstall ? OWNED_SERVICES : ["gateway", "watch", "bridge"];
@@ -566,33 +609,37 @@ export async function stopCommand(deps: LaunchdDeps, ctx: LaunchdContext, uninst
 	return 0;
 }
 
-export async function restartCommand(deps: LaunchdDeps, ctx: LaunchdContext, target: string | undefined): Promise<number> {
+/** Bug 840: with config.env read again, as `start` does, because the manual tells the user to edit the file and then restart. */
+export async function restartCommand(deps: LaunchdDeps, ctx: LaunchdContext, target: string | undefined, platform: string = process.platform): Promise<number> {
 	if (target !== undefined && target !== "gateway" && target !== "bridge") {
 		deps.err(`알 수 없는 대상: ${target} (gateway 또는 bridge)\n`);
 		return 2;
 	}
 	const config = prepare(deps, ctx);
 	if (typeof config === "number") return config;
-	const names: readonly ServiceName[] = target === "gateway" || target === "bridge" ? [target] : RUN_SERVICES;
+	const names: readonly (typeof RUN_SERVICES)[number][] = target === "gateway" || target === "bridge" ? [target] : RUN_SERVICES;
+	if (isWindows(platform)) {
+		const code = await (await windowsCommands()).restartServices(deps, ctx, names, config);
+		return code === 0 ? await finishReady(deps, ctx, platform) : code;
+	}
 	const refused = foreignAgents(deps, ctx, names);
 	if (refused.length > 0) return refuse(deps, refused);
-	const labels = names.map((name) => serviceLabels(deps, ctx, name)[0]!);
-	const missing = labels.find((label) => deps.readAgent(plistPath(ctx.userHome, label)).kind === "missing");
+	const specs = names.map((name) => runSpec(deps, ctx, name, config));
+	const missing = specs.map((spec) => spec.label).find((label) => deps.readAgent(plistPath(ctx.userHome, label)).kind === "missing");
 	if (missing !== undefined) {
 		deps.err(`${missing} 가 등록되어 있지 않습니다. 먼저 \`zigmini start\`를 하세요.\n`);
 		return 1;
 	}
 	if (heldElsewhere(deps, ctx, names)) return 1;
-	for (const label of labels) {
-		const result = agentState(deps, ctx, label).loaded
-			? deps.launchctl(["kickstart", "-k", `gui/${ctx.uid}/${label}`])
-			: await bootstrap(deps, ctx, plistPath(ctx.userHome, label));
-		if (result.code !== 0) {
-			deps.err(`${label} 재시작 실패: ${result.stderr.trim()}\n`);
+	for (const spec of specs) {
+		const { code, stderr } = await applyAgent(deps, ctx, spec, true);
+		if (code !== 0) {
+			deps.err(`${spec.label} 재시작 실패: ${stderr.trim()}\n`);
 			return 1;
 		}
-		deps.out(`재시작함: ${label}\n`);
+		deps.out(`재시작함: ${spec.label}\n`);
 	}
+	if (target === "gateway") syncBridgePlist(deps, ctx, config);
 	return await finishReady(deps, ctx);
 }
 
@@ -614,7 +661,9 @@ async function launchOneShot(deps: LaunchdDeps, ctx: LaunchdContext, name: "upda
 	if (ownership(deps.readAgent(path), ctx, name) === "foreign") return `${LEGACY_REFUSAL} (${path})`;
 	const elsewhere = registeredElsewhere(deps, ctx, [spec.label]);
 	if (elsewhere !== null) return elsewhere;
-	const { loaded } = agentState(deps, ctx, spec.label);
+	const { loaded, pid } = agentState(deps, ctx, spec.label);
+	// Bug 835: a bootout would end the helper that still waits for the old engine, and that engine's deadline with it.
+	if (name === "updater" && pid !== null) return message(resolveLanguage(ctx.paths.home, ctx.env, deps.readText), "updaterRunning", { pid });
 	const plist = plistXml(spec);
 	// A current watch stays: it runs again by itself, and it may be the process that is bringing this very gateway back.
 	if (name === "watch" && loaded && deps.readText(path) === plist) return null;
@@ -626,9 +675,39 @@ async function launchOneShot(deps: LaunchdDeps, ctx: LaunchdContext, name: "upda
 	return booted.code === 0 ? null : booted.stderr.trim() || `launchctl 종료 코드 ${booted.code}`;
 }
 
-export async function launchUpdater(deps: LaunchdDeps, ctx: LaunchdContext): Promise<string | null> {
+/** The Windows counterpart of launchOneShot: the supervisor runs the job once, beside the services. */
+async function windowsJob(deps: LaunchdDeps, ctx: LaunchdContext, name: "updater" | "restarter",
+	specOf: (ctx: LaunchdContext, config: Readonly<Record<string, string>>) => AgentSpec): Promise<string | null> {
+	const text = deps.readText(join(ctx.paths.home, "config.env"));
+	let config: Record<string, string>;
+	try {
+		config = text === null ? {} : parseConfigEnv(text);
+	} catch (error) {
+		return (error as ConfigEnvError).message;
+	}
+	return await (await windowsCommands()).runJob(deps, ctx, name, specOf(ctx, config), config);
+}
+
+export async function launchUpdater(deps: LaunchdDeps, ctx: LaunchdContext, platform: string = process.platform): Promise<string | null> {
+	if (isWindows(platform)) return await windowsJob(deps, ctx, "updater", updaterSpec);
 	return registeredElsewhere(deps, ctx, RUN_SERVICES.flatMap((name) => serviceLabels(deps, ctx, name)))
 		?? await launchOneShot(deps, ctx, "updater", updaterSpec);
+}
+
+/**
+ * Bug 835: whether the update helper has a process, asked of what runs it, because state.json has the result while the helper still
+ * waits for the old engine. Only a clear answer is `stopped`. A checkout has no helper, and a container no launchctl to ask.
+ */
+export async function updaterJob(deps: LaunchdDeps, ctx: LaunchdContext, kind: InstallKind, platform: string = process.platform): Promise<HelperJob> {
+	if (kind !== "npm") return "stopped";
+	try {
+		if (isWindows(platform)) return await (await windowsCommands()).jobState(deps, ctx, "updater");
+		const { known, pid } = agentState(deps, ctx, agentLabel(ctx.paths.launchdPrefix, "updater"));
+		if (pid !== null) return "running";
+		return known ? "stopped" : "unknown";
+	} catch {
+		return "unknown";
+	}
 }
 
 /**
@@ -648,7 +727,8 @@ export async function ensureWatchAgent(deps: LaunchdDeps, ctx: LaunchdContext, p
  * Web onboarding todo 12: the gateway asks for its own restart after the web turned the app port on in config.env. Only a
  * gateway that this package's launchd agent runs may do so; a test or checkout gateway never touches another install's agents.
  */
-export async function launchGatewayRestart(deps: LaunchdDeps, ctx: LaunchdContext): Promise<string | null> {
+export async function launchGatewayRestart(deps: LaunchdDeps, ctx: LaunchdContext, platform: string = process.platform): Promise<string | null> {
+	if (isWindows(platform)) return await windowsJob(deps, ctx, "restarter", restarterSpec);
 	const gateway = plistPath(ctx.userHome, agentLabel(ctx.paths.launchdPrefix, "gateway"));
 	const error = ownership(deps.readAgent(gateway), ctx, "gateway") !== "ours"
 		? message(resolveLanguage(ctx.paths.home, ctx.env, deps.readText), "restartNoAgent", { path: gateway })
@@ -681,9 +761,14 @@ function syncBridgePlist(deps: LaunchdDeps, ctx: LaunchdContext, config: Readonl
  * then the gateway alone is booted out and in. The bridge agent is not reloaded, so its OMO work keeps running; its plist gets
  * the same app-port keys (syncBridgePlist) so a later `zigmini start` does not reload it either.
  */
-export async function restartGatewayJob(deps: LaunchdDeps, ctx: LaunchdContext): Promise<number> {
+export async function restartGatewayJob(deps: LaunchdDeps, ctx: LaunchdContext, platform: string = process.platform): Promise<number> {
 	const config = prepare(deps, ctx);
 	if (typeof config === "number") return config;
+	if (isWindows(platform)) {
+		const error = await (await windowsCommands()).restartGateway(deps, ctx, config);
+		if (error !== null) deps.err(`${error}\n`);
+		return error === null ? 0 : 1;
+	}
 	const refused = foreignAgents(deps, ctx, ["gateway"]);
 	if (refused.length > 0) return refuse(deps, refused);
 	if (heldElsewhere(deps, ctx, ["gateway"])) return 1;
@@ -703,7 +788,8 @@ export async function restartGatewayJob(deps: LaunchdDeps, ctx: LaunchdContext):
 	return 0;
 }
 
-export async function statusCommand(deps: LaunchdDeps, ctx: LaunchdContext): Promise<number> {
+export async function statusCommand(deps: LaunchdDeps, ctx: LaunchdContext, platform: string = process.platform): Promise<number> {
+	if (isWindows(platform)) return await reportHealth(deps, ctx, await (await windowsCommands()).reportServices(deps, ctx));
 	let healthy = true;
 	for (const name of ["gateway", "bridge"] as const) {
 		const label = serviceLabels(deps, ctx, name)[0]!;
@@ -719,6 +805,10 @@ export async function statusCommand(deps: LaunchdDeps, ctx: LaunchdContext): Pro
 		else deps.out(`${label}: 멈춤${state.lastExit === null ? "" : ` (마지막 종료 코드 ${state.lastExit})`}\n`);
 		if (state.pid === null) healthy = false;
 	}
+	return await reportHealth(deps, ctx, healthy);
+}
+
+async function reportHealth(deps: LaunchdDeps, ctx: LaunchdContext, healthy: boolean): Promise<number> {
 	const health = await deps.health(healthUrl(ctx));
 	if (health === null) {
 		deps.out(`health: 응답 없음 (${healthUrl(ctx)})\n`);
@@ -729,16 +819,22 @@ export async function statusCommand(deps: LaunchdDeps, ctx: LaunchdContext): Pro
 }
 
 function run(command: readonly string[]): CommandOutput {
-	const result = Bun.spawnSync([...command], { stdout: "pipe", stderr: "pipe" });
+	const result = Bun.spawnSync([...command], { stdout: "pipe", stderr: "pipe", windowsHide: true });
 	return { code: result.exitCode, stdout: result.stdout.toString(), stderr: result.stderr.toString() };
 }
 
-export function systemDeps(): LaunchdDeps {
+/**
+ * Improvement 700: on Windows no launchctl, plutil, ps or pgrep exists. The gateway still hands these deps to code it does
+ * not guard itself (the voice agents), so launchctl fails there, no plist is found and no process is seen; `windows` has what
+ * the commands use instead.
+ */
+export function systemDeps(platform: string = process.platform, exec: typeof run = run): LaunchdDeps {
+	const windows = isWindows(platform);
 	return {
-		launchctl: (args) => run(["launchctl", ...args]),
+		launchctl: (args) => windows ? { code: 1, stdout: "", stderr: "launchctl is a Mac program" } : exec(["launchctl", ...args]),
 		readAgent: (plist) => {
-			if (!existsSync(plist)) return { kind: "missing" };
-			const out = run(["plutil", "-extract", "ProgramArguments", "json", "-o", "-", plist]);
+			if (windows || !existsSync(plist)) return { kind: "missing" };
+			const out = exec(["plutil", "-extract", "ProgramArguments", "json", "-o", "-", plist]);
 			if (out.code !== 0) return { kind: "present", args: null };
 			const args: unknown = JSON.parse(out.stdout);
 			return { kind: "present", args: Array.isArray(args) && args.every((arg) => typeof arg === "string") ? args : null };
@@ -756,10 +852,11 @@ export function systemDeps(): LaunchdDeps {
 				return null;
 			}
 		},
-		children: (pid) => run(["pgrep", "-P", String(pid)]).stdout.split("\n").filter((line) => /^\d+$/.test(line)).map(Number),
-		running: (part) => run(["ps", "-axww", "-o", "pid=,command="]).stdout.split("\n").filter((line) => line.includes(part)).map((line) => Number.parseInt(line, 10)),
+		children: (pid) => windows ? [] : exec(["pgrep", "-P", String(pid)]).stdout.split("\n").filter((line) => /^\d+$/.test(line)).map(Number),
+		running: (part) => windows ? [] : exec(["ps", "-axww", "-o", "pid=,command="]).stdout.split("\n").filter((line) => line.includes(part)).map((line) => Number.parseInt(line, 10)),
 		command: (pid) => {
-			const out = run(["ps", "-ww", "-o", "command=", "-p", String(pid)]);
+			if (windows) return null;
+			const out = exec(["ps", "-ww", "-o", "command=", "-p", String(pid)]);
 			return out.code === 0 && out.stdout.trim() !== "" ? out.stdout.trim() : null;
 		},
 		signal: (pid, signal) => {
@@ -783,16 +880,28 @@ export function systemDeps(): LaunchdDeps {
 		err: (text) => { process.stderr.write(text); },
 		schemaGuard: (env, paths) => guardStart({ agentDir: agentDir(env), run: paths.run, mode: guardMode(env),
 			supported: () => engine.supportedThreadSchema(paths.home), override: Boolean(env.ZGW_OMO_BIN), bunInstall: bunInstallDir(env), now: () => new Date() }),
+		...(windows ? { windows: async (ctx) => (await windowsCommands()).systemWindowsDeps(ctx) } : {}),
 	};
 }
 
-export function systemContext(env: Env = process.env): LaunchdContext {
+/**
+ * What a command works with. Bug 838: config.env wins over the environment, as in serviceEnvironment, so a command asks the ports the
+ * services have, whichever terminal it runs in. Every command and the gateway take their paths and ports from here alone.
+ * - The home is found first, so a home in the file cannot lead away from the one whose file this is.
+ * - `userHome` stays the caller's: its LaunchAgents folder is where launchd looks, whatever HOME the services get.
+ * - PATH is the services' one, because what a command starts or looks up here is for them. launchctl and git come from the process itself.
+ * - A broken line is left out: `stop`, `status` and `doctor` must still work, and prepare() refuses the file for `start` and `restart`.
+ */
+export function systemContext(given: Env = process.env): LaunchdContext {
+	const home = runtimeHome(given);
+	const file = join(home, "config.env");
+	const env = existsSync(file) ? childEnv(given, { ...readConfigEnv(readFileSync(file, "utf8")).values, ZIGMINI_HOME: home }) : given;
 	return {
 		packageRoot: join(import.meta.dir, "../.."),
 		bunPath: process.execPath,
 		paths: runtimePaths(env),
 		env,
-		userHome: env.HOME || homedir(),
+		userHome: given.HOME || homedir(),
 		uid: process.getuid?.() ?? 501,
 	};
 }

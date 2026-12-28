@@ -1,0 +1,116 @@
+{
+	"model": "gpt-5.4",
+	"newMain": {
+		"read": {
+			"status": 200,
+			"current": "chatgpt-subscription/gpt-5.4",
+			"options": 27,
+			"offered": false
+		},
+		"shown": [
+			{
+				"type": "message.user",
+				"text": "hello"
+			},
+			{
+				"type": "input.receipt"
+			},
+			{
+				"type": "main.input"
+			},
+			{
+				"type": "activity.updated"
+			},
+			{
+				"type": "work.status"
+			},
+			{
+				"type": "main.input.consumed"
+			},
+			{
+				"type": "turn.started"
+			},
+			{
+				"type": "error",
+				"message": "Unable to connect. Is the computer able to access the url?"
+			}
+		],
+		"change": {
+			"status": 200,
+			"current": "fake/fake-1",
+			"options": 27,
+			"offered": false
+		},
+		"after": {
+			"status": 200,
+			"current": "fake/fake-1",
+			"options": 27,
+			"offered": false
+		},
+		"log": []
+	},
+	"mainWithHistory": {
+		"read": {
+			"status": 200,
+			"current": "fake/fake-1",
+			"options": 27,
+			"offered": false
+		},
+		"shown": [
+			{
+				"type": "message.user",
+				"text": "hello"
+			},
+			{
+				"type": "input.receipt"
+			},
+			{
+				"type": "main.input"
+			},
+			{
+				"type": "activity.updated"
+			},
+			{
+				"type": "work.status"
+			},
+			{
+				"type": "main.input.consumed"
+			},
+			{
+				"type": "turn.started"
+			},
+			{
+				"type": "message.delta"
+			},
+			{
+				"type": "message.delta"
+			},
+			{
+				"type": "message.final",
+				"text": "Hello from the fake model. Done."
+			},
+			{
+				"type": "message.stats"
+			},
+			{
+				"type": "activity.updated"
+			},
+			{
+				"type": "turn.completed"
+			}
+		],
+		"change": {
+			"status": 200,
+			"current": "fake/fake-1",
+			"options": 27,
+			"offered": false
+		},
+		"after": {
+			"status": 200,
+			"current": "fake/fake-1",
+			"options": 27,
+			"offered": false
+		},
+		"log": []
+	}
+}

@@ -1,0 +1,110 @@
+{
+  "target": "bug 706 a finished update request is not run again (src/update/cli.ts helperCommand)",
+  "seed": 1751532124,
+  "count": 20,
+  "candidates": 9,
+  "excluded": {},
+  "ms": 10418,
+  "results": [
+    {
+      "id": "src/update/cli.ts#statement-deletion#0#return 0;",
+      "file": "src/update/cli.ts",
+      "line": 272,
+      "operator": "statement-deletion",
+      "before": "\t\treturn 0;",
+      "after": "",
+      "killedBy": "an update that finished is not installed again at the next logins: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 357
+    },
+    {
+      "id": "src/update/cli.ts#statement-deletion#0#return result.ok ? 0 : EXIT_FAILED;",
+      "file": "src/update/cli.ts",
+      "line": 281,
+      "operator": "statement-deletion",
+      "before": "\treturn result.ok ? 0 : EXIT_FAILED;",
+      "after": "",
+      "killedBy": "an update that finished is not installed again at the next logins: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 349
+    },
+    {
+      "id": "src/update/cli.ts#equality-flip#0#if (error !== null) launchd.err(`${error}\\n`);",
+      "file": "src/update/cli.ts",
+      "line": 279,
+      "operator": "equality-flip",
+      "before": "\t\tif (error !== null) launchd.err(`${error}\\n`);",
+      "after": "\t\tif (error === null) launchd.err(`${error}\\n`);",
+      "killedBy": "on Windows a finished update puts the new version's supervisor in place, and says so when it doesn't come up: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2524
+    },
+    {
+      "id": "src/update/cli.ts#statement-deletion#0#return EXIT_USAGE;",
+      "file": "src/update/cli.ts",
+      "line": 267,
+      "operator": "statement-deletion",
+      "before": "\t\treturn EXIT_USAGE;",
+      "after": "",
+      "killedBy": "without a readable request the helper changes nothing and answers a usage error: null is not an object (evaluating 'request.id')",
+      "verdict": "killed",
+      "ms": 2798
+    },
+    {
+      "id": "src/update/cli.ts#logical-flip#0#if (result.ok && isWindows(platform)) {",
+      "file": "src/update/cli.ts",
+      "line": 276,
+      "operator": "logical-flip",
+      "before": "\tif (result.ok && isWindows(platform)) {",
+      "after": "\tif (result.ok || isWindows(platform)) {",
+      "killedBy": "an update that finished is not installed again at the next logins: windows_dependencies_missing",
+      "verdict": "killed",
+      "ms": 350
+    },
+    {
+      "id": "src/update/cli.ts#equality-flip#0#if (request === null) {",
+      "file": "src/update/cli.ts",
+      "line": 265,
+      "operator": "equality-flip",
+      "before": "\tif (request === null) {",
+      "after": "\tif (request !== null) {",
+      "killedBy": "an update that finished is not installed again at the next logins: 업데이트 요청 파일이 없거나 올바르지 않습니다: /tmp/zgw-mutant-run-NACceu/zgw-updater-rerun-yWuwky/home/update/request.json",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/update/cli.ts#equality-flip#0#if (last?.id === request.id && last.result !== null) {",
+      "file": "src/update/cli.ts",
+      "line": 270,
+      "operator": "equality-flip",
+      "before": "\tif (last?.id === request.id && last.result !== null) {",
+      "after": "\tif (last?.id !== request.id && last.result !== null) {",
+      "killedBy": "an update that finished is not installed again at the next logins: null is not an object (evaluating 'last.result')",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/update/cli.ts#logical-flip#0#if (last?.id === request.id && last.result !== null) {",
+      "file": "src/update/cli.ts",
+      "line": 270,
+      "operator": "logical-flip",
+      "before": "\tif (last?.id === request.id && last.result !== null) {",
+      "after": "\tif (last?.id === request.id || last.result !== null) {",
+      "killedBy": "an update that finished is not installed again at the next logins: null is not an object (evaluating 'last.result')",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/update/cli.ts#equality-flip#1#if (last?.id === request.id && last.result !== null) {",
+      "file": "src/update/cli.ts",
+      "line": 270,
+      "operator": "equality-flip",
+      "before": "\tif (last?.id === request.id && last.result !== null) {",
+      "after": "\tif (last?.id === request.id && last.result === null) {",
+      "killedBy": "an update that finished is not installed again at the next logins: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 383
+    }
+  ],
+  "survivors": []
+}

@@ -3,9 +3,10 @@
  * Builds the gateway's engine from the upstream source and the patches of series.json into one artifact file
  * (src/engine/artifact.ts describes it). Nothing is published or uploaded.
  *
- *   bun host/omo-check/source/build.ts --revision <n> --out <folder> --node <node> --npm <npm> --bun <bun 1.5.0>
+ *   bun host/omo-check/source/build.ts --version <x.y.z-beta> --out <folder> --node <node> --npm <npm> --bun <bun 1.5.0>
  *     [--senpi <checkout>] [--omo <checkout>] [--downloads <folder>] [--series <folder>]
  *
+ * --version        the engine's own version (src/engine/build-id.ts). A published one is never built again with other content.
  * --senpi, --omo   local checkouts at the commits of series.json; they are only read. Without them the tags are fetched.
  * --downloads      a folder that may already hold the files of inputs.json, under any name; the sha256 finds them.
  * --series         another folder with series.json and the patches (default: this one).
@@ -19,11 +20,11 @@ import { basename, dirname, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { applyPatch } from "../../../src/engine/apply-patch.ts";
 import { assertInstalled } from "../../../src/engine/artifact-install.ts";
-import { engineBuildId, engineRevision } from "../../../src/engine/build-id.ts";
+import { engineBuild, engineBuildId, engineFile, type EngineVersions, engineVersions } from "../../../src/engine/build-id.ts";
 import {
-	BUNDLED_NOTICE, checkArtifact, clientProblems, type EngineInfo, type EngineVersions, engineVersions, installManifest, LEFT_OUT,
+	BUNDLED_NOTICE, checkArtifact, clientProblems, type EngineInfo, installManifest, LEFT_OUT,
 	MODIFIED_NOTICE, NATIVE_FILES, NATIVE_TARGETS, OMO_PACKAGE, type PackRecord, packFile, type PatchRecord, PTY_PACKAGE, readPack, SECRET_TARGETS,
-	ENGINE_NAME, SENPI_PACKAGE, SENPI_PACKS, seriesHash, sha256, type SourceRef, sourceSchema, STORE_WORKER, tarGz, workerSchema,
+	SENPI_PACKAGE, SENPI_PACKS, seriesHash, sha256, type SourceRef, sourceSchema, STORE_WORKER, tarGz, workerSchema,
 } from "../../../src/engine/artifact.ts";
 
 export type Repo = "senpi" | "omo";
@@ -47,6 +48,7 @@ interface Inputs {
 	readonly senpi: string;
 	readonly bun: string;
 	readonly nodeMajor: number;
+	readonly packagesUntil: string;
 	readonly downloads: Readonly<Record<"senpi" | "pty" | "keychain", Download>>;
 }
 export interface SeriesPatch { readonly repo: Repo; readonly name: string; readonly text: string }
@@ -57,7 +59,7 @@ export interface Series {
 	readonly patches: readonly SeriesPatch[];
 }
 export interface BuildOptions {
-	readonly revision: number;
+	readonly version: string;
 	readonly out: string;
 	readonly node: string;
 	readonly npm: string;
@@ -141,7 +143,7 @@ export async function withBuildFolder<T>(run: (folder: string) => Promise<T>, fo
 
 /** `root` and everything below it, also children that lead a process group of their own (senpi's build makes such children). */
 function family(root: number): number[] {
-	const rows = Bun.spawnSync(["/bin/ps", "-axo", "pid=,ppid="]).stdout.toString().trim().split("\n").map((row) => row.trim().split(/\s+/).map(Number));
+	const rows = Bun.spawnSync(["/bin/ps", "-axo", "pid=,ppid="], { windowsHide: true }).stdout.toString().trim().split("\n").map((row) => row.trim().split(/\s+/).map(Number));
 	const found = [root];
 	for (const pid of found) for (const [child, parent] of rows) if (parent === pid) found.push(child!);
 	return found;
@@ -158,7 +160,7 @@ export class Steps {
 		const log = join(this.logs, `${String(++this.count).padStart(2, "0")}-${name}`);
 		console.log(`ENGINE_BUILD_STEP ${name}`);
 		// Files, not pipes: a pipe would stay open as long as any grandchild holds it.
-		const child = Bun.spawn([...command], { cwd, env: { ...this.env }, stdin: "ignore", stdout: Bun.file(`${log}.out`), stderr: Bun.file(`${log}.err`), detached: true });
+		const child = Bun.spawn([...command], { cwd, env: { ...this.env }, stdin: "ignore", stdout: Bun.file(`${log}.out`), stderr: Bun.file(`${log}.err`), detached: true, windowsHide: true });
 		let ended: string | null = null;
 		const stop = (reason: string) => {
 			ended ??= reason;
@@ -484,6 +486,15 @@ export async function toolVersions(steps: Steps, folder: string, wanted: Pick<In
 	return tools;
 }
 
+/**
+ * Writes the lock file of the packages from npm as they were at `until`. Without the date a build takes what npm has at that minute:
+ * the second build of one source got a fast-deep-equal that was published after the first (bug 839).
+ */
+export function lockCommand(until: string, now = Date.now()): string[] {
+	const age = Math.ceil((now - Date.parse(until)) / 1000);
+	return [process.execPath, "install", "--lockfile-only", "--ignore-scripts", `--minimum-release-age=${age}`];
+}
+
 async function buildIn(work: Work, options: BuildOptions, series: Series, inputs: Inputs): Promise<{ readonly file: string; readonly info: EngineInfo }> {
 	const { folder, steps, signal } = work;
 	const tools = await toolVersions(steps, folder, inputs);
@@ -491,7 +502,7 @@ async function buildIn(work: Work, options: BuildOptions, series: Series, inputs
 
 	const senpi = await buildSenpi(work, series, options.senpi);
 	const omo = await buildOmo(work, series, options.omo);
-	const versions = engineVersions(series, options.revision);
+	const versions = engineVersions(series, options);
 	const notice = modifiedNotice(series, versions, { senpi: senpi.changed, omo: omo.changed });
 	const source = (repo: Repo, path: string) => readFileSync(join(folder, repo, path), "utf8");
 	const texts = { senpi: source("senpi", "LICENSE"), senpiNotice: source("senpi", "NOTICE.md"), omo: source("omo", "LICENSE.md"), omoNotices: source("omo", "THIRD-PARTY-NOTICES.md") };
@@ -526,10 +537,10 @@ async function buildIn(work: Work, options: BuildOptions, series: Series, inputs
 	};
 	for (const [path, content] of Object.entries(written)) writeFileSync(join(artifact, path), content);
 	// The Bun that runs this script writes the lock file: the gateway's own version installs it later, not the build's 1.5.0.
-	await steps.run("lock", [process.execPath, "install", "--lockfile-only", "--ignore-scripts"], artifact, 10 * MINUTE);
+	await steps.run("lock", lockCommand(inputs.packagesUntil), artifact, 10 * MINUTE);
 	const patches: PatchRecord[] = series.patches.map((patch) => ({ repo: patch.repo, name: patch.name, sha256: sha256(patch.text) }));
 	const info: EngineInfo = {
-		format: 1, id: engineBuildId(series.omo, options.revision), revision: options.revision, upstream: { omo: series.omo, senpi: series.senpi }, packages: versions,
+		format: 1, id: engineBuildId(series.omo, options), version: options.version, upstream: { omo: series.omo, senpi: series.senpi }, packages: versions,
 		sources: series.sources, patches: { sha256: seriesHash(patches), list: patches }, threadSchema: schema, packs,
 		files: Object.fromEntries([...Object.keys(written), "bun.lock"].sort().map((path) => [path, sha256(readFileSync(join(artifact, path)))])),
 		leftOut: LEFT_OUT, builtWith: { ...tools, lockBun: Bun.version },
@@ -539,7 +550,7 @@ async function buildIn(work: Work, options: BuildOptions, series: Series, inputs
 	await checkArtifact(artifact, { home: userInfo().homedir, user: userInfo().username });
 
 	const files = new Map([...packs.map((pack) => pack.file), ...Object.keys(info.files), "engine.json"].map((path) => [path, readFileSync(join(artifact, path))] as const));
-	const file = join(options.out, `${ENGINE_NAME}-${info.id}.tar.gz`);
+	const file = join(options.out, engineFile(info.id));
 	writeFileSync(`${file}.partial`, tarGz(files));
 	renameSync(`${file}.partial`, file);
 	return { file, info };
@@ -547,7 +558,7 @@ async function buildIn(work: Work, options: BuildOptions, series: Series, inputs
 
 /** Builds the artifact into `options.out`. */
 export async function buildEngine(options: BuildOptions, signal: AbortSignal): Promise<{ readonly file: string; readonly info: EngineInfo }> {
-	engineRevision(options.revision);
+	engineBuild(options);
 	const series = readSeries(options.series ?? import.meta.dir);
 	const inputs = readJson<Inputs>(join(import.meta.dir, "inputs.json"));
 	if (inputs.omo !== series.omo || inputs.senpi !== series.senpi) throw new Error("engine_inputs_of_another_release");
@@ -564,19 +575,20 @@ export async function buildEngine(options: BuildOptions, signal: AbortSignal): P
 if (import.meta.main) {
 	const { values } = parseArgs({
 		args: Bun.argv.slice(2),
-		options: Object.fromEntries(["revision", "out", "node", "npm", "bun", "senpi", "omo", "downloads", "series"].map((name) => [name, { type: "string" as const }])),
+		options: Object.fromEntries(["version", "out", "node", "npm", "bun", "senpi", "omo", "downloads", "series"].map((name) => [name, { type: "string" as const }])),
 	});
 	const text = (name: string): string | undefined => typeof values[name] === "string" ? values[name] : undefined;
 	const path = (name: string): string | undefined => text(name) === undefined ? undefined : resolve(text(name)!);
-	const required = (name: string): string => {
-		const value = path(name);
+	const given = (name: string): string => {
+		const value = text(name);
 		if (value === undefined) throw new Error(`engine_build_argument_missing:--${name}`);
 		return value;
 	};
+	const required = (name: string): string => resolve(given(name));
 	const stop = new AbortController();
 	for (const name of ["SIGINT", "SIGTERM", "SIGHUP"] as const) process.on(name, () => stop.abort(new Error(`engine_build_stopped:${name}`)));
 	const { file, info } = await buildEngine({
-		revision: Number(text("revision")), out: required("out"), node: required("node"), npm: required("npm"), bun: required("bun"),
+		version: given("version"), out: required("out"), node: required("node"), npm: required("npm"), bun: required("bun"),
 		senpi: path("senpi"), omo: path("omo"), downloads: path("downloads"), series: path("series"),
 	}, stop.signal);
 	const bytes = readFileSync(file);

@@ -1,5 +1,5 @@
 import { deepStrictEqual, strictEqual } from "node:assert/strict";
-import { copyFileSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
@@ -65,8 +65,12 @@ export const load = async (src: string, root: string): Promise<Modules> => {
 		return readFileSync(join(fixtures, "cold-seed-images.pristine.js"), "utf8");
 	});
 	const dir = mkdtempSync(join(tmpdir(), "zgw-image-replay-"));
-	writeFileSync(join(dir, "cold-seed-images.js"), changes.get(FILE) ?? "");
-	copyFileSync(join(fixtures, "content-blocks.js"), join(dir, "content-blocks.js"));
-	const module = await import(join(dir, "cold-seed-images.js"));
-	return { replay: module.replayHistoryImages };
+	try {
+		writeFileSync(join(dir, "cold-seed-images.js"), changes.get(FILE) ?? "");
+		copyFileSync(join(fixtures, "content-blocks.js"), join(dir, "content-blocks.js"));
+		const module = await import(join(dir, "cold-seed-images.js"));
+		return { replay: module.replayHistoryImages };
+	} finally {
+		rmSync(dir, { recursive: true });
+	}
 };

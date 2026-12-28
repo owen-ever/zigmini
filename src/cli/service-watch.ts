@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { readGuardState } from "../engine/schema-guard.ts";
 import { SERVICE_NAMES, SERVICE_WATCH_NOTICE, say } from "../server-text.ts";
 import { parseState, STATE_FILE, updateDir, updateRunning } from "../update/state.ts";
-import { agentLabel, agentState, bootstrap, type LaunchdContext, type LaunchdDeps, ownership, plistPath, RUN_SERVICES, serviceLabels } from "./launchd.ts";
+import { agentState, bootstrap, type LaunchdContext, type LaunchdDeps, ownership, plistPath, RUN_SERVICES, serviceLabels, updaterJob } from "./launchd.ts";
 
 /**
  * The service watch: launchd runs it every minute (watchSpec) and it registers the gateway or the bridge again when launchd
@@ -38,10 +38,13 @@ function readRecord(deps: Pick<LaunchdDeps, "readText">, run: string): WatchReco
 	return typeof value?.attempts === "number" ? value as WatchRecord : null;
 }
 
-/** state.json alone keeps saying "running" for 20 minutes after a helper died, so its launchd job must have a process too. */
-function updating(deps: LaunchdDeps, ctx: LaunchdContext): boolean {
+/**
+ * state.json alone keeps saying "running" for 20 minutes after a helper died, so its job must run too. The job alone is not enough
+ * either: after the result it only waits for the old engine, for hours at worst, and a lost gateway must come back meanwhile.
+ */
+async function updating(deps: LaunchdDeps, ctx: LaunchdContext): Promise<boolean> {
 	const state = parseState(parseText(deps.readText(join(updateDir(ctx.paths.home), STATE_FILE))));
-	return updateRunning(state, deps.now()) && agentState(deps, ctx, agentLabel(ctx.paths.launchdPrefix, "updater")).pid !== null;
+	return updateRunning(state, deps.now()) && await updaterJob(deps, ctx, "npm", "darwin") !== "stopped";
 }
 
 function lostServices(deps: LaunchdDeps, ctx: LaunchdContext) {
@@ -67,7 +70,7 @@ export async function watchServices(deps: LaunchdDeps, ctx: LaunchdContext): Pro
 	}
 	if (before?.gaveUp) return 1;
 	await deps.sleep(RECHECK_MS);
-	if (updating(deps, ctx)) return 0;
+	if (await updating(deps, ctx)) return 0;
 	const lost = lostServices(deps, ctx);
 	if (lost.length === 0) return 0;
 	const services = lost.map(({ name }) => name);

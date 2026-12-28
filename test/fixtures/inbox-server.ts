@@ -10,13 +10,14 @@ import { enrollDevice } from "./enroll-device.ts";
 import { frontendProxy, type FrontendProxy } from "./frontend-proxy.ts";
 import { seedInbox } from "./seed-inbox.ts";
 import { testTrashEnv } from "./owned-temp.ts";
+import { withoutProductionInstall } from "./production-env.ts";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
 
 export function inboxGatewayInheritedEnvironment(
 	inherited: Readonly<Record<string, string | undefined>>, q03: boolean,
 ): Record<string, string | undefined> {
-	return q03 ? isolatedQ03Environment(inherited) : isolatedBridgeEnvironment(inherited);
+	return q03 ? isolatedQ03Environment(inherited) : isolatedBridgeEnvironment(withoutProductionInstall(inherited));
 }
 
 export interface InboxSocket {

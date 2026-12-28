@@ -1,0 +1,22 @@
+{
+  "target": "improvement 514 src/heavy-switch.ts",
+  "seed": 1775584620,
+  "count": 2000,
+  "candidates": 21,
+  "excluded": {},
+  "ms": 95,
+  "results": [
+    {
+      "id": "src/heavy-switch.ts#negation-removal#0#if (!existsSync(slotsDir)) renameSync(temp, slotsDir);",
+      "file": "src/heavy-switch.ts",
+      "line": 34,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!existsSync(slotsDir)) renameSync(temp, slotsDir);",
+      "after": "\t\t\tif (existsSync(slotsDir)) renameSync(temp, slotsDir);",
+      "killedBy": "improvement 741: a folder made for the history is switched off from the start, and an existing one stays as it is: ENOENT: no such file or directory, scandir '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-tmp-td7C4s/zgw-heavy-switch-RKFMqy/heavy-slots'",
+      "verdict": "killed",
+      "ms": 47
+    }
+  ],
+  "survivors": []
+}

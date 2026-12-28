@@ -1,0 +1,23 @@
+RELEASE_GATE candidate 3.2.0-beta.8374 sha256 82ece4c0a4c8, baseline 3.2.0-beta (latest 3.2.0-beta, 건너뜀 없음)
+GATE update RUN_ID 20261226133319 RESULT ~/Documents/zigmini-output/tmp/b4c3e1ea/out/mac-gate-update.json
+정리 명령(중단되었을 때): bun scripts/fresh-install-check.ts --cleanup 20261226133319
+STEP preflight pass 239ms 홈 ~/Developer/zq/zigmini-qa-32-20261226133319/home, BUN_INSTALL ~/Developer/zq/zigmini-qa-32-20261226133319/home/.bun, 포트 18640-18648, 라벨 com.zigmini.qa-32.20261226133319.*
+STEP fake-model pass 34ms 가짜 모델 127.0.0.1:18645 (pid 47483), 에이전트 폴더 ~/Developer/zq/zigmini-qa-32-20261226133319/home/.omo/agent
+STEP readme-1-bun-install pass 3973ms Bun을 ~/Developer/zq/zigmini-qa-32-20261226133319/home/.bun/bin/bun에 설치, ~/.zshrc가 없어 설치 안내서 설치 5의 printf로 PATH 설정
+STEP readme-2-new-terminal pass 26ms bun 1.5.0 (~/Developer/zq/zigmini-qa-32-20261226133319/home/.bun/bin/bun), node·npm 없음
+STEP service-bun pass 10ms 서비스 Bun /opt/homebrew/Cellar/bun/1.4.2/bin/bun (bun 1.4.2, 운영 업데이터 plist의 프로그램과 같은 파일)
+STEP install-baseline pass 631ms zigmini 3.2.0-beta 설치(zigmini@3.2.0-beta)
+STEP readme-4-setup pass 14261ms setup 종료 코드 0, Engine: 5.1.188-zgw installed and smoke-tested., 라벨 com.zigmini.qa-32.20261226133319.watch, com.zigmini.qa-32.20261226133319.bridge, com.zigmini.qa-32.20261226133319.gateway (plist HOME=임시 홈, 프로그램=서비스 Bun)
+STEP baseline-ready pass 50ms omo=ready, 게이트웨이 3.2.0-beta, zigmini --version 3.2.0-beta
+STEP update-to-candidate pass 21556ms 3.2.0-beta → 3.2.0-beta.8374, 답한 질문 없음, 결과 {"ok":true,"rolledBack":false,"omo":"ready","message":"Updated to 3.2.0-beta.8374","from":"3.2.0-beta","to":"3.2.0-beta.8374","logPath":"~/Developer/zq/zigmini-qa-32-20261226133319/home/.zigmini/update/update-umy4gn1ed.log","finishedAt":"2026-12-26T13:33:59.120Z"}, omo=ready, 게이트웨이 3.2.0-beta.8374, zigmini --version 3.2.0-beta.8374, ZGW_LAN_PORT 보존, engine { "format": 1, "id": "0.0.2-beta", "version": "0.0.2-beta", "upstream": { "omo": "5.1.188", "senpi": "2026.12.23-4" }, "packages": { "omo": "5.1.188-zigmini.0.0, artifact { "artifact": "<redacted e3ee len=64>", "engineJson": "<redacted e8d4 len=64>" } , folders LICENSE-ACCEPTED.json current 0.0.2-beta 5.1.188-zgw
+  cleanup: bootout com.zigmini.qa-32.20261226133319.updater -> 0
+  cleanup: bootout com.zigmini.qa-32.20261226133319.watch -> 0
+  cleanup: bootout com.zigmini.qa-32.20261226133319.bridge -> 0
+  cleanup: bootout com.zigmini.qa-32.20261226133319.bridge-b -> 0
+  cleanup: bootout com.zigmini.qa-32.20261226133319.gateway -> 0
+  cleanup: kill -TERM 47955
+  cleanup: records 7 -> ~/Developer/zq/records/zigmini-qa-32-20261226133319-1798292041341
+  cleanup: delete ~/Developer/zq/zigmini-qa-32-20261226133319
+STEP cleanup pass 5987ms 정리 확인: 라벨·plist·프로세스·포트·폴더 0 (동작 8개)
+GATE update RESULT_OK true passed=10 failed=0
+RELEASE_GATE ok=true ~/Documents/zigmini-output/tmp/b4c3e1ea/out/mac-gate.json

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { enumerateMutants, type GuardSpec, RELATIONAL_FLIP, runControl, runMutant, sampleMutants, overBudget } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS } from "../unit/engine-revision.guards.ts";
 
-const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/engine-revision.guards.ts") };
+const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/engine-revision.guards.ts"), copy: ["src", "test/fixtures/engine-number.ts"] };
 
 test("engine revision guards kill a fresh seeded sample of naming and comparison mutants", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);

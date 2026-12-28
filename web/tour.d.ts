@@ -13,6 +13,7 @@ export interface TourStep {
 	readonly target: string;
 	readonly or?: string;
 	readonly needs?: string;
+	readonly macOnly?: boolean;
 	readonly advance: TourAdvance;
 	readonly next?: boolean;
 	readonly hit?: string;

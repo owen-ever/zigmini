@@ -1,0 +1,118 @@
+{
+  "seed": 513478738,
+  "candidates": [
+    "test/fixtures/engine-source.ts#negation-removal#0#if (!existsSync(installed)) return;",
+    "test/fixtures/engine-source.ts#scope-not-opened#0#for (const name of readdirSync(installed).flatMap((entry) => entry.startsWith(\"@\") ? readdirSync(join(installed, entry)).map((part) => join(entry, part)) : [entry])) {",
+    "test/fixtures/engine-source.ts#scope-lost#0#for (const name of readdirSync(installed).flatMap((entry) => entry.startsWith(\"@\") ? readdirSync(join(installed, entry)).map((part) => join(entry, part)) : [entry])) {",
+    "test/fixtures/engine-source.ts#copy-of-a-file-dependency#0#const path = declared[name]?.startsWith(\"file:\") ? join(folder, declared[name].slice(5)) : relative(realpathSync(base), realpathSync(join(installed, name)));",
+    "test/fixtures/engine-source.ts#boolean-flip#0#mkdirSync(dirname(join(own, name)), { recursive: true });",
+    "test/fixtures/engine-source.ts#links-left-out#0#mkdirSync(dirname(join(own, name)), { recursive: true });",
+    "test/fixtures/engine-source.ts#base-tree-swap#0#symlinkSync(join(path.includes(\"node_modules\") ? base : tree, path), join(own, name));",
+    "test/fixtures/engine-source.ts#all-from-the-checkout#0#symlinkSync(join(path.includes(\"node_modules\") ? base : tree, path), join(own, name));",
+    "test/fixtures/engine-source.ts#links-left-out#0#symlinkSync(join(path.includes(\"node_modules\") ? base : tree, path), join(own, name));",
+    "test/fixtures/engine-source.ts#links-left-out#0#linkInstalled(base, tree, path);",
+    "test/fixtures/engine-source.ts#links-left-out#0#linkInstalled(base, tree, \".\");"
+  ],
+  "results": [
+    {
+      "id": "test/fixtures/engine-source.ts#scope-lost#0#for (const name of readdirSync(installed).flatMap((entry) => entry.startsWith(\"@\") ? readdirSync(join(installed, entry)).map((part) => join(entry, part)) : [entry])) {",
+      "file": "test/fixtures/engine-source.ts",
+      "line": 68,
+      "operator": "scope-lost",
+      "killedBy": "every workspace package that a package of a senpi clone can import is the one of the clone: ENOENT: no such file or directory, lstat '<user cache>/zgw-engine-source/7f6a33912829-c51872786ef6/senpi/packages/senpi-codemode/node_modules/helper-string-parser'",
+      "verdict": "killed",
+      "ms": 2150
+    },
+    {
+      "id": "test/fixtures/engine-source.ts#links-left-out#0#symlinkSync(join(path.includes(\"node_modules\") ? base : tree, path), join(own, name));",
+      "file": "test/fixtures/engine-source.ts",
+      "line": 71,
+      "operator": "links-left-out",
+      "killedBy": "every workspace package that a package of a senpi clone can import is the one of the clone: 324 of 712 lead elsewhere, such as",
+      "verdict": "killed",
+      "ms": 772
+    },
+    {
+      "id": "test/fixtures/engine-source.ts#copy-of-a-file-dependency#0#const path = declared[name]?.startsWith(\"file:\") ? join(folder, declared[name].slice(5)) : relative(realpathSync(base), realpathSync(join(installed, name)));",
+      "file": "test/fixtures/engine-source.ts",
+      "line": 69,
+      "operator": "copy-of-a-file-dependency",
+      "killedBy": "every workspace package that a package of a omo clone can import is the one of the clone: 2 of 6963 lead elsewhere, such as",
+      "verdict": "killed",
+      "ms": 5439
+    },
+    {
+      "id": "test/fixtures/engine-source.ts#links-left-out#0#mkdirSync(dirname(join(own, name)), { recursive: true });",
+      "file": "test/fixtures/engine-source.ts",
+      "line": 70,
+      "operator": "links-left-out",
+      "killedBy": "every workspace package that a package of a senpi clone can import is the one of the clone: ENOENT: no such file or directory, symlink '<user cache>/zgw-engine-source/7f6a33912829-c51872786ef6/senpi/packages/coding-agent/node_modules/es-module-lexer' -> '/private/tmp/zgw-mutant-run-NOffhr/zgw-engine-source-42810-vZ1lHu/packages/coding-agent/node_modules/es-module-lexer'",
+      "verdict": "killed",
+      "ms": 1343
+    },
+    {
+      "id": "test/fixtures/engine-source.ts#base-tree-swap#0#symlinkSync(join(path.includes(\"node_modules\") ? base : tree, path), join(own, name));",
+      "file": "test/fixtures/engine-source.ts",
+      "line": 71,
+      "operator": "base-tree-swap",
+      "killedBy": "every workspace package that a package of a senpi clone can import is the one of the clone: 504 of 712 lead elsewhere, such as",
+      "verdict": "killed",
+      "ms": 776
+    },
+    {
+      "id": "test/fixtures/engine-source.ts#all-from-the-checkout#0#symlinkSync(join(path.includes(\"node_modules\") ? base : tree, path), join(own, name));",
+      "file": "test/fixtures/engine-source.ts",
+      "line": 71,
+      "operator": "all-from-the-checkout",
+      "killedBy": "every workspace package that a package of a senpi clone can import is the one of the clone: 504 of 712 lead elsewhere, such as",
+      "verdict": "killed",
+      "ms": 833
+    },
+    {
+      "id": "test/fixtures/engine-source.ts#links-left-out#0#linkInstalled(base, tree, path);",
+      "file": "test/fixtures/engine-source.ts",
+      "line": 90,
+      "operator": "links-left-out",
+      "killedBy": "every installed package of a senpi clone is a link to the one of the checkout: packages/coding-agent",
+      "verdict": "killed",
+      "ms": 989
+    },
+    {
+      "id": "test/fixtures/engine-source.ts#links-left-out#0#linkInstalled(base, tree, \".\");",
+      "file": "test/fixtures/engine-source.ts",
+      "line": 97,
+      "operator": "links-left-out",
+      "killedBy": "every workspace package that a package of a senpi clone can import is the one of the clone: 401 of 712 lead elsewhere, such as",
+      "verdict": "killed",
+      "ms": 6301
+    },
+    {
+      "id": "test/fixtures/engine-source.ts#negation-removal#0#if (!existsSync(installed)) return;",
+      "file": "test/fixtures/engine-source.ts",
+      "line": 65,
+      "operator": "negation-removal",
+      "killedBy": "every workspace package that a package of a senpi clone can import is the one of the clone: ENOENT: no such file or directory, scandir '<user cache>/zgw-engine-source/7f6a33912829-c51872786ef6/senpi/packages/evals/node_modules'",
+      "verdict": "killed",
+      "ms": 334
+    },
+    {
+      "id": "test/fixtures/engine-source.ts#boolean-flip#0#mkdirSync(dirname(join(own, name)), { recursive: true });",
+      "file": "test/fixtures/engine-source.ts",
+      "line": 70,
+      "operator": "boolean-flip",
+      "killedBy": "every workspace package that a package of a senpi clone can import is the one of the clone: EEXIST: file already exists, mkdir '/private/tmp/zgw-mutant-run-NOffhr/zgw-engine-source-42879-isdSfh/packages/senpi-codemode/node_modules'",
+      "verdict": "killed",
+      "ms": 160
+    },
+    {
+      "id": "test/fixtures/engine-source.ts#scope-not-opened#0#for (const name of readdirSync(installed).flatMap((entry) => entry.startsWith(\"@\") ? readdirSync(join(installed, entry)).map((part) => join(entry, part)) : [entry])) {",
+      "file": "test/fixtures/engine-source.ts",
+      "line": 68,
+      "operator": "scope-not-opened",
+      "killedBy": "every workspace package that a package of a senpi clone can import is the one of the clone: 324 of 712 lead elsewhere, such as",
+      "verdict": "killed",
+      "ms": 721
+    }
+  ],
+  "survivors": []
+}

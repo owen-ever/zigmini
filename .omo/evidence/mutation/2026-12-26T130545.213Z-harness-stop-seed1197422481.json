@@ -1,0 +1,48 @@
+{
+  "target": "improvement 517: how the contract harness ends its engine (test/contract/harness.ts)",
+  "omo": "<user-C>/zgw-contract-engine/5.1.188-ab02782724346bb0/omo/0.0.1-beta/node_modules/.bin/omo",
+  "seed": 1197422481,
+  "count": 4,
+  "candidates": 6,
+  "excluded": {},
+  "ms": 81024,
+  "results": [
+    {
+      "id": "test/contract/harness.ts#statement-deletion#0#if (errors.length === 0 && existsSync(root)) errors.push(new Error(`contract harness folder left behind: ${basename(root)}`));",
+      "file": "test/contract/harness.ts",
+      "line": 421,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (errors.length === 0 && existsSync(root)) errors.push(new Error(`contract harness folder left behind: ${basename(root)}`));",
+      "after": "\t\t\tif (errors.length === 0 && existsSync(root)) void (new Error(`contract harness folder left behind: ${basename(root)}`));",
+      "killedBy": "harness-cleanup guard: (fail) contract harness cleanup > stop fails when the harness folder is still there afterwards [5021.49ms]"
+    },
+    {
+      "id": "test/contract/harness.ts#statement-deletion#0#await Promise.all(drained);",
+      "file": "test/contract/harness.ts",
+      "line": 401,
+      "operator": "statement-deletion",
+      "before": "\t\t\tawait Promise.all(drained);",
+      "after": "\t\t\t",
+      "killedBy": "harness-cleanup guard: error: expect(received).toBe(expected)"
+    },
+    {
+      "id": "test/contract/harness.ts#signal-swap#0#const how = options.q03 ? [\"--stop\"] : options.engineEndsItself ? [\"--wait\", \"30\"] : [\"--kill\"];",
+      "file": "test/contract/harness.ts",
+      "line": 371,
+      "operator": "signal-swap",
+      "before": "\t\t\tconst how = options.q03 ? [\"--stop\"] : options.engineEndsItself ? [\"--wait\", \"30\"] : [\"--kill\"];",
+      "after": "\t\t\tconst how = options.q03 ? [\"--stop\"] : options.engineEndsItself ? [\"--wait\", \"30\"] : [\"--stop\"];",
+      "killedBy": "harness-cleanup guard: error: expect(received).toContain(expected)"
+    },
+    {
+      "id": "test/contract/harness.ts#error-dropped#0#.catch((error: unknown) => { errors.push(error); }));",
+      "file": "test/contract/harness.ts",
+      "line": 387,
+      "operator": "error-dropped",
+      "before": "\t\t\t\t.catch((error: unknown) => { errors.push(error); }));",
+      "after": "\t\t\t\t.catch((error: unknown) => {  }));",
+      "killedBy": "harness-cleanup guard: error: expect(received).toBeInstanceOf(expected)"
+    }
+  ],
+  "survivors": []
+}

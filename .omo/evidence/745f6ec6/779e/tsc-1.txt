@@ -1,0 +1,12 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun run typecheck
+$ tsc --noEmit
+
+exit=0
+--- resources before/after
+[exit 0]
+2026-12-25 11:21:17
+free_kb=155390604
+fseventsd_rss_kb=11072
+2026-12-25 11:21:18
+free_kb=155402680
+fseventsd_rss_kb=10208

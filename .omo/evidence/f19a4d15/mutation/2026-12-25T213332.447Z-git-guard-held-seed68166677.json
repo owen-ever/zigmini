@@ -1,0 +1,33 @@
+{
+  "target": "improvement 822 main's guard card (src/security/git-guard.ts, host/omo-bridge/git-guard.ts, src/store.ts, src/decisions.ts, src/hub.ts)",
+  "seed": 68166677,
+  "count": 10,
+  "candidates": 199,
+  "excluded": {},
+  "ms": 48033,
+  "results": [
+    {
+      "id": "src/decisions.ts#statement-deletion#0#if (this.store.getDecisionBySource(source)) return true;",
+      "file": "src/decisions.ts",
+      "line": 552,
+      "operator": "statement-deletion",
+      "before": "\t\tif (this.store.getDecisionBySource(source)) return true;",
+      "after": "",
+      "killedBy": "a dialog the engine shows again after a lost link opens no second card and ends again: that wait ends, too",
+      "verdict": "killed",
+      "ms": 14533
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (!(error instanceof OmoCommandError)) throw error;",
+      "file": "src/hub.ts",
+      "line": 4014,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!(error instanceof OmoCommandError)) throw error;",
+      "after": "",
+      "killedBy": "a link lost while the answer goes to the guard holds main's message back, and both go after the next connection: main hears nothing without the approval",
+      "verdict": "killed",
+      "ms": 16576
+    }
+  ],
+  "survivors": []
+}

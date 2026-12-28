@@ -1,7 +1,7 @@
 import { AssertionError, deepStrictEqual, ok, rejects, strictEqual, throws } from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdtempSync, realpathSync, writeFileSync } from "node:fs";
-import { connect } from "node:net";
+import { connect, createServer, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -284,6 +284,21 @@ export const PATCH_GUARDS: readonly Guard<Modules>[] = [
 		},
 	},
 	{
+		name: "a child keeps an executor of its own, and a parent that is neither managed nor has one gives it none",
+		run(m) {
+			const e = engine(m);
+			const own: Executor = { prepare: async () => launchIn("/own", () => undefined) };
+			const equipped = manager();
+			executors().set(equipped, own);
+			strictEqual(e.inheritAgentAuthority(equipped, governedParent(e, ["bash"]).parent.id), true);
+			strictEqual(executors().get(equipped), own);
+			const unmanaged = manager();
+			e.registerExternalPermissionAuthority(unmanaged, policy(e, ["bash"]));
+			e.registerAgentLineage(unmanaged, { models: () => [MODEL], skillBinding: () => undefined });
+			strictEqual(executors().get(childOf(e, unmanaged)), undefined);
+		},
+	},
+	{
 		name: "nothing is inherited from an ungoverned, unknown or own parent, in a loop, or by a session with another managed identity",
 		run(m) {
 			const e = engine(m);
@@ -355,6 +370,11 @@ export const PATCH_GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(await both(at("/k/a.secret")), { allow: false, reason: "own_rule" });
 			deepStrictEqual(await bare(at("/k/a")), { allow: true });
 			strictEqual(bare.entryExclusionBelow?.("/k", "find"), undefined);
+			// A rule is an extension's code: an answer that is no exact allow and names no reason is a plain refusal.
+			for (const answer of [{ allow: false }, { allow: "yes", reason: 7 }, null]) {
+				e.agentInheritedFilesystemPolicy(parent, async () => answer as FsDecision);
+				deepStrictEqual(await bare(at("/k/a")), { allow: false, reason: "agent_path_denied" }, JSON.stringify(answer));
+			}
 			e.agentInheritedFilesystemPolicy(parent, async () => { throw new Error("rule_broken"); });
 			deepStrictEqual(await bare(at("/k/a")), NO_FILE_RULE);
 			release();
@@ -437,6 +457,44 @@ export const PATCH_GUARDS: readonly Guard<Modules>[] = [
 		},
 	},
 	{
+		name: "a child takes only an allow or a deny from a parent in another process; a held call, no answer or an unknown failure refuses the start",
+		async run(m) {
+			const e = engine(m);
+			// The parent's side of the wire, raw: an engine of another version may answer what this one never sends.
+			const answers: Loose[] = [{ result: { action: "hold", reason: "no_grant" } }, { result: null }, { error: "boom" }, { result: { action: "allow" } }];
+			const snapshot = { state: "policy", policy: { revision: 1, grants: [{ toolName: "read" }], missing: "hold" }, required: null, owner: null, models: [], skills: null, prunes: false };
+			const peers: Socket[] = [];
+			const server = createServer((peer) => {
+				peers.push(peer);
+				let buffer = "";
+				peer.on("data", (chunk) => {
+					buffer += chunk.toString();
+					for (let at = buffer.indexOf("\n"); at >= 0; at = buffer.indexOf("\n")) {
+						const message = JSON.parse(buffer.slice(0, at)) as Loose;
+						buffer = buffer.slice(at + 1);
+						peer.write(`${JSON.stringify(message.t === "hello" ? { t: "state", snapshot } : { t: "answer", id: message.id, ...answers.shift() })}\n`);
+					}
+				});
+			});
+			const socket = join(temp("z14-"), "s");
+			await new Promise<void>((done) => server.listen(socket, done));
+			try {
+				const child = remoteManager("t14-other-engine");
+				await e.connectAgentChildAuthority(child, JSON.stringify({ v: 1, socket, token: "t", parent: "t14-other-engine", task: "t" }));
+				const decisions: unknown[] = [];
+				for (const id of ["held", "none", "failed", "allowed"]) {
+					await e.agentConfirmStart(child, call("read", id));
+					decisions.push(e.checkExternalToolStart(child, call("read", id)));
+				}
+				const invalid = { action: "deny", reason: "agent_authority_invalid_decision" };
+				deepStrictEqual(decisions, [invalid, invalid, { action: "deny", reason: "agent_parent_unreachable" }, { action: "allow" }]);
+			} finally {
+				for (const peer of peers) peer.destroy();
+				server.close();
+			}
+		},
+	},
+	{
 		name: "an MCP call whose owner is an object of the child's process still reaches the parent, by its operation",
 		async run(m) {
 			const e = engine(m);
@@ -501,6 +559,7 @@ export const PATCH_GUARDS: readonly Guard<Modules>[] = [
 			await rejects(connectWith(parent.id, "not json"), /agent_child_authority_invalid/);
 			for (const field of ["v", "socket", "token", "parent"])
 				await rejects(connectWith(parent.id, JSON.stringify({ ...spec, [field]: undefined })), /agent_child_authority_invalid/, field);
+			for (const socket of ["", "a\0b"]) await rejects(connectWith(parent.id, JSON.stringify({ ...spec, socket })), /agent_child_authority_invalid/, JSON.stringify(socket));
 			await rejects(connectWith("someone-else", other.context), /agent_child_authority_parent_mismatch/);
 			await rejects(connectWith(parent.id, transfer.context), /agent_child_authority_unconfirmed/);
 			await rejects(connectWith(parent.id, JSON.stringify({ ...spec, token: "f".repeat(48) })), /agent_child_authority_unconfirmed/);
@@ -546,14 +605,16 @@ export const PATCH_GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(await raw.next(), { t: "answer", id: 10, error: "agent_transfer_ask_invalid" });
 			raw.send({ t: "ask", id: 11, kind: "release", launch: 99 });
 			deepStrictEqual(await raw.next(), { t: "answer", id: 11, error: "agent_exec_launch_unknown" });
+			raw.send({ t: "ask", id: 12, kind: "prepare", exec: 7 });
+			deepStrictEqual(await raw.next(), { t: "answer", id: 12, error: "agent_exec_restricted_unavailable" });
 			deepStrictEqual(prepared, []);
 			e.agentAuthorityChanged();
 			owners().set(parent, OWNER);
 			e.agentAuthorityChanged();
 			const changed = await raw.next() as { t: string; snapshot: Loose };
 			deepStrictEqual([changed.t, changed.snapshot.owner], ["state", OWNER]);
-			raw.send({ t: "ask", id: 12, kind: "prepare", exec: "bash" });
-			strictEqual((await raw.next()).id, 12);
+			raw.send({ t: "ask", id: 13, kind: "prepare", exec: "bash" });
+			strictEqual((await raw.next()).id, 13);
 			raw.socket.destroy();
 			deepStrictEqual(await within(released.promise, "the release of the launch"), { exitCode: null });
 			const late = await rawChannel((await e.openAgentChildTransfer(parent.id, "wire-3")).context);

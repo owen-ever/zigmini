@@ -1,12 +1,15 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import type * as GuardModule from "../../src/security/git-guard.ts";
 import type * as ScanModule from "../../src/cli/scan.ts";
 import type * as RepoScanModule from "../../src/security/repo-scan.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { borrowed } from "../fixtures/windows-guards.ts";
+import * as commands from "./git-guard-commands.guards.ts";
+import * as windowsSecurity from "./windows-security.guards.ts";
 
 // Mutation guard tests of the git security guard (work 4e1eada5): the ways around the guard, the commits the extension
 // scans itself, the scan result classification, the session git environment, push input, the shared state and the card.
@@ -318,6 +321,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(state.claimDenials(now + 1, "/s/a.jsonl"), []);
 			deepStrictEqual(state.claimDenials(now, "/s/a.jsonl"), [denial]);
 			deepStrictEqual(state.claimDenials(0, "/s/a.jsonl"), []);
+			deepStrictEqual(readdirSync(join(dir, "denials")), [], "a claimed record leaves no file");
 		} finally { rmSync(dir, { recursive: true, force: true }); }
 	} },
 	// Bug 399: a denial belongs to the session whose git made it (PI_SESSION_FILE of the hook), or to none (engine git).
@@ -578,11 +582,20 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(typeof scan.parseScanArgs(argv, "/r"), "string", argv.join(" "));
 		}
 	} },
+	...borrowed(windowsSecurity, ({ guard }: Modules) => ({ guard }),
+		"git-in-cmd-powershell-or-wsl-is-refused-on-windows-and-a-mac-does-not-change",
+		"the-guard-folders-are-protected-in-every-windows-form-and-a-mac-keeps-its-forms",
+		"a-windows-write-path-is-compared-in-any-case-and-separator-and-a-mac-path-as-before",
+		"a-windows-commit-folder-is-resolved-by-windows-rules-and-a-root-path-is-left-to-the-hook",
+		"the-windows-engine-memory-root-comes-from-the-profile-folder-and-a-mac-root-from-home"),
+	// Bug 828: the commands of the bug and the forms the one reader knows. They need only the guard module.
+	...commands.GUARDS,
 ];
 
+// Bug 828: commitNoVerify is gone. The one reader does its work (options and the functions around it), and
+// test/mutation/git-guard-commands.test.ts watches the reader with every guard of this file.
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/security/git-guard.ts", anchor: "export function classifyScan(", lines: 13 },
-	{ file: "src/security/git-guard.ts", anchor: "function commitNoVerify(" },
 	{ file: "src/security/git-guard.ts", anchor: "function writesHooksConfig(" },
 	{ file: "src/security/git-guard.ts", anchor: "export function bypassReason(" },
 	{ file: "src/security/git-guard.ts", anchor: "export function evalBypassReason(" },
@@ -600,7 +613,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/security/git-guard.ts", anchor: "export function pushScopes(" },
 	{ file: "src/security/git-guard.ts", anchor: "\thasPass(key: string): boolean {" },
 	{ file: "src/security/git-guard.ts", anchor: "\tprivate approvalName(" },
-	{ file: "src/security/git-guard.ts", anchor: "\tapprove(key: string, sessionFile: string | null): void {", lines: 1 },
+	{ file: "src/security/git-guard.ts", anchor: "\tapprove(key: string, sessionFile: string | null, at = this.now()): void {", lines: 1 },
 	{ file: "src/security/git-guard.ts", anchor: "\tconsumeApproval(key: string, sessionFile: string | null): boolean {" },
 	{ file: "src/security/git-guard.ts", anchor: "\tclaimDenials(since: number, sessionFile: string | null): GuardDenial[] {" },
 	// Bugs 419 and 381: the shared claim, the cards a pass closes, and the scan's own failure reason.

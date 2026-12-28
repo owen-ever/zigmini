@@ -1,0 +1,99 @@
+{
+  "target": "improvement 822 main's guard card (src/security/git-guard.ts, host/omo-bridge/git-guard.ts, src/store.ts, src/decisions.ts, src/hub.ts)",
+  "seed": 942129224,
+  "count": 10,
+  "candidates": 203,
+  "excluded": {},
+  "ms": 85578,
+  "results": [
+    {
+      "id": "src/store.ts#negation-removal#0#return decision.workId === null && !decision.permission && (!gitGuardCard(decision) || heldGuard(decision) !== null) &&",
+      "file": "src/store.ts",
+      "line": 510,
+      "operator": "negation-removal",
+      "before": "\treturn decision.workId === null && !decision.permission && (!gitGuardCard(decision) || heldGuard(decision) !== null) &&",
+      "after": "\treturn decision.workId === null && decision.permission && (!gitGuardCard(decision) || heldGuard(decision) !== null) &&",
+      "killedBy": "the three-hour session change: the same card stays answerable, the answer goes to main's session of then, and only that session's git gets the approval: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1083
+    },
+    {
+      "id": "src/store.ts#negation-removal#1#return decision.workId === null && !decision.permission && (!gitGuardCard(decision) || heldGuard(decision) !== null) &&",
+      "file": "src/store.ts",
+      "line": 510,
+      "operator": "negation-removal",
+      "before": "\treturn decision.workId === null && !decision.permission && (!gitGuardCard(decision) || heldGuard(decision) !== null) &&",
+      "after": "\treturn decision.workId === null && !decision.permission && (gitGuardCard(decision) || heldGuard(decision) !== null) &&",
+      "killedBy": "an answer goes to main's session of then only for a card of main itself that nobody waits on, never for a permission or a guard card the gateway does not keep: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 16114
+    },
+    {
+      "id": "src/store.ts#logical-flip#1#return decision.workId === null && !decision.permission && (!gitGuardCard(decision) || heldGuard(decision) !== null) &&",
+      "file": "src/store.ts",
+      "line": 510,
+      "operator": "logical-flip",
+      "before": "\treturn decision.workId === null && !decision.permission && (!gitGuardCard(decision) || heldGuard(decision) !== null) &&",
+      "after": "\treturn decision.workId === null && !decision.permission || (!gitGuardCard(decision) || heldGuard(decision) !== null) &&",
+      "killedBy": "an answer goes to main's session of then only for a card of main itself that nobody waits on, never for a permission or a guard card the gateway does not keep: {\"over\":{\"permission\":true},\"bindingState\":\"closed\"}",
+      "verdict": "killed",
+      "ms": 16045
+    },
+    {
+      "id": "src/store.ts#logical-flip#3#return decision.workId === null && !decision.permission && (!gitGuardCard(decision) || heldGuard(decision) !== null) &&",
+      "file": "src/store.ts",
+      "line": 510,
+      "operator": "logical-flip",
+      "before": "\treturn decision.workId === null && !decision.permission && (!gitGuardCard(decision) || heldGuard(decision) !== null) &&",
+      "after": "\treturn decision.workId === null && !decision.permission && (!gitGuardCard(decision) || heldGuard(decision) !== null) ||",
+      "killedBy": "an answer goes to main's session of then only for a card of main itself that nobody waits on, never for a permission or a guard card the gateway does not keep: {\"over\":{\"workId\":\"w\"},\"bindingState\":\"closed\"}",
+      "verdict": "killed",
+      "ms": 16147
+    },
+    {
+      "id": "src/store.ts#equality-flip#1#return decision.workId === null && !decision.permission && (!gitGuardCard(decision) || heldGuard(decision) !== null) &&",
+      "file": "src/store.ts",
+      "line": 510,
+      "operator": "equality-flip",
+      "before": "\treturn decision.workId === null && !decision.permission && (!gitGuardCard(decision) || heldGuard(decision) !== null) &&",
+      "after": "\treturn decision.workId === null && !decision.permission && (!gitGuardCard(decision) || heldGuard(decision) === null) &&",
+      "killedBy": "the three-hour session change: the same card stays answerable, the answer goes to main's session of then, and only that session's git gets the approval: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1083
+    },
+    {
+      "id": "src/store.ts#logical-flip#2#return decision.workId === null && !decision.permission && (!gitGuardCard(decision) || heldGuard(decision) !== null) &&",
+      "file": "src/store.ts",
+      "line": 510,
+      "operator": "logical-flip",
+      "before": "\treturn decision.workId === null && !decision.permission && (!gitGuardCard(decision) || heldGuard(decision) !== null) &&",
+      "after": "\treturn decision.workId === null && !decision.permission && (!gitGuardCard(decision) && heldGuard(decision) !== null) &&",
+      "killedBy": "the three-hour session change: the same card stays answerable, the answer goes to main's session of then, and only that session's git gets the approval: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1087
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#return decision.workId === null && !decision.permission && (!gitGuardCard(decision) || heldGuard(decision) !== null) &&",
+      "file": "src/store.ts",
+      "line": 510,
+      "operator": "equality-flip",
+      "before": "\treturn decision.workId === null && !decision.permission && (!gitGuardCard(decision) || heldGuard(decision) !== null) &&",
+      "after": "\treturn decision.workId !== null && !decision.permission && (!gitGuardCard(decision) || heldGuard(decision) !== null) &&",
+      "killedBy": "the three-hour session change: the same card stays answerable, the answer goes to main's session of then, and only that session's git gets the approval: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1083
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#return decision.workId === null && !decision.permission && (!gitGuardCard(decision) || heldGuard(decision) !== null) &&",
+      "file": "src/store.ts",
+      "line": 510,
+      "operator": "logical-flip",
+      "before": "\treturn decision.workId === null && !decision.permission && (!gitGuardCard(decision) || heldGuard(decision) !== null) &&",
+      "after": "\treturn decision.workId === null || !decision.permission && (!gitGuardCard(decision) || heldGuard(decision) !== null) &&",
+      "killedBy": "an answer goes to main's session of then only for a card of main itself that nobody waits on, never for a permission or a guard card the gateway does not keep: {\"over\":{\"permission\":true},\"bindingState\":\"closed\"}",
+      "verdict": "killed",
+      "ms": 15905
+    }
+  ],
+  "survivors": []
+}

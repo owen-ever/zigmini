@@ -48,7 +48,7 @@ internal fun UnreachableGateway(state: UiState, actions: AppActions, failure: Ga
             I18n.t(ScreensStrings, "screens.retry", language), Zig.accent,
             modifier = Modifier.testTag("gateway-unreachable-retry"), onClick = actions.refresh,
         )
-        if (failure == GatewayFailure.Reason.Rejected) {
+        if (failure == GatewayFailure.Reason.Rejected || failure == GatewayFailure.Reason.OtherComputer) {
             PillButton(I18n.t(GatewayFailureStrings, "gateway.failure.enrollAgain", language), Zig.neutral) {
                 actions.setGatewaysOpen(true)
             }

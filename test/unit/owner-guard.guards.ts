@@ -123,14 +123,14 @@ function webPage(app: string, answer: Answer) {
 	const $ = (id: string) => els.get(id) ?? els.set(id, new El()).get(id)!;
 	const messages: [string, boolean][] = [];
 	const updateFlow = { latest: "99.0.0", force: false, confirmSchema: false, onGo: null as null | (() => Promise<unknown>) };
-	const accessEls = { form: new El(), choice: Object.assign(new El(), { value: "lan" }), domain: new El(), save: new El(), message: new El() };
+	const accessEls = { form: new El(), choice: Object.assign(new El(), { value: "lan" }), domain: new El(), save: new El(), message: new El(), ask: new El() };
 	const context: Record<string, unknown> = {
 		fetch, $, t: (key: string) => key, updateFlow, updateStep, UPDATE_PATH, UPDATE_CONSENT_PATH, AGENT_TOOL_CLIENT_PATH, AGENT_TOOL_CLIENT_HEADER,
 		interpretClientIssue, ownerHeaders, clientExpired, agentToolClient: null, agentToolClientPromise: null, agentToolClientRefused: false,
-		accessEls, showAccessMessage: (text: string, error: boolean) => { messages.push([text, error]); }, loadAccess: async () => {},
+		accessEls, showAccessMessage: (text: string, error: boolean) => { messages.push([text, error]); }, loadAccess: async () => {}, firewallView: () => null,
 	};
-	const names = ["ensureAgentToolClient", "macOwnerFetch", "askUpdate", "showUpdateProgress", "requestUpdate"];
-	const start = app.indexOf("accessEls.form.onsubmit = async (ev) => {");
+	const names = ["ensureAgentToolClient", "macOwnerFetch", "askUpdate", "showUpdateProgress", "requestUpdate", "submitAccess"];
+	const start = app.indexOf("accessEls.form.onsubmit = (ev) => {");
 	if (start < 0) throw new Error("access_submit_missing");
 	const submit = app.slice(start, app.indexOf("\n};", start) + 3);
 	const source = `${names.map((name) => appFunction(app, name)).join("\n")}\n${submit}\nreturn {${names.join(",")}};`;

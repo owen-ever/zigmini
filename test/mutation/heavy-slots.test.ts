@@ -12,7 +12,7 @@ test("improvement 371 guards kill a bounded seeded sample of heavy slot boundary
 	const candidates = enumerateMutants(MUTATION_REGIONS, [RELATIONAL_FLIP]).filter(({ operator, before }) =>
 		(operator === "relational-flip" && before.includes("chars.length > 80")) ||
 		(operator === "equality-flip" && /flag === "--"|v !== 1|time\.toISOString\(\) !== startedAt|info\?\.kind === kind|key === this\.key/.test(before)) ||
-		(operator === "negation-removal" && /!alive\(pid\)|!waiting\.has\(exclusive\)/.test(before)) ||
+		(operator === "negation-removal" && /!alive\(pid, path\)|!waiting\.has\(exclusive\)/.test(before)) ||
 		(operator === "logical-flip" && before.includes("|| a.pid - b.pid")) ||
 		// Bug 558: the root session in the header and in the sixth key of a record.
 		(operator === "equality-flip" && /keys !== 5|keys === 6|root === null|value\.type !== "session"|value !== ""|basename\(value\) === value|session !== null/.test(before)) ||

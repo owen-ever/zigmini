@@ -5,8 +5,9 @@
 // fingerprint, or a record that is missing, unreadable or damaged, gives an empty record: every object is read and checked.
 // Only clean objects enter the record. An object with a finding is never recorded, so it is checked again on every run.
 import { createHash, randomUUID } from "node:crypto";
-import { mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
+import { replaceFile } from "../runtime/replace-file.ts";
 import type { PrivateSet } from "./terms.ts";
 
 export const SCAN_CACHE_FORMAT = "zigmini-scan-clean 1";
@@ -102,7 +103,7 @@ export function saveCleanRecord(file: string, fingerprint: string, keys: Readonl
 		mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
 		writeFileSync(temporary, text, { flag: "wx", mode: 0o600 });
 		written = true;
-		renameSync(temporary, file);
+		replaceFile(temporary, file);
 		return null;
 	} catch (error) {
 		if (written) unlinkSync(temporary);

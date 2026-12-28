@@ -8,8 +8,8 @@ Source patches survive a new bundle layout, are checked by the engine's own type
 |---|---|
 | `series.json` | the engine release (tag and commit of senpi and omo) and the patches in the order they are applied |
 | `senpi/*.patch`, `omo/*.patch` | one patch per change, against the source with every earlier patch of the list |
-| `inputs.json` | the build's other inputs with their sha256: native files, the signed keychain helper, the Bun version |
-| `build.ts` | builds the engine file the installer takes (`zigmini-engine-<version>-zgw.<revision>.tar.gz`) |
+| `inputs.json` | the build's other inputs with their sha256: native files, the signed keychain helper, the Bun version, and `packagesUntil`: the lock file takes no npm package published after that date |
+| `build.ts` | builds the engine file the installer takes (`zigmini-engine-<engine version>.tar.gz`) |
 | `export.ts` | writes a patch from a checkout: index = the state before the patch, working tree = the state after it |
 
 ## Change a patch
@@ -20,24 +20,42 @@ Source patches survive a new bundle layout, are checked by the engine's own type
 3. Give the change a guard file in `test/engine-source/`: each entry of `PATCH_GUARDS` fails on the engine without the patch, `KEPT_GUARDS`
    hold on both. A guard runs the engine's code; it does not search its text. Mutation tests are in `test/mutation/engine-source-*`.
    Leave upstream's own tests alone: they are not in the built engine, and every changed file is work at the next engine version.
-4. `bun run heavy test -- bun run test:engine-source`, then build with the next revision. A published revision is never built again with
-   other content.
+4. `bun run heavy test -- bun run test:engine-source`, then build with the next engine version and revision (below).
 
 The guards run on clones of the unmodified checkout in the user's cache folder (`ZGW_ENGINE_SOURCE` names another one). Every guard file
 runs alone, because it loads whole engines.
 
+## Versions
+
+The engine has a semantic version of its own (operator decision, 2026-12-25): a bug fix raises PATCH, a feature raises MINOR, and no number
+follows `beta`. The first one to be published is `0.0.3-beta`: `0.0.1-beta` was built four times with one number (bug 839), `0.0.2-beta`
+still had two retired models (bug 843), and both are only in trial installations. The engines before them were called `<OMO version>-zgw`
+and keep those names. `src/engine/build-id.ts` makes every name from it. The OMO and senpi releases below are in `upstream` of
+`engine.json`, and the packages inside keep upstream's numbers in front (`5.1.188-zigmini.0.0.1-beta`), because the engine compares those itself.
+
+The manifest keeps its file name with the OMO version and has the engine's `version`. Beside it stands a `revision` that no engine of the same
+OMO version had before: gateways up to 3.2.0-beta read only that number, and without a new one they do not install the engine. `REVISIONS` in
+`test/unit/engine-revision.test.ts` lists them.
+
+One number is one file. Every change of an engine that reached dev raises the version and the revision, before a release too: an update
+compares only the numbers, so an installation with the same number keeps its old engine and reports success. On a branch a new number may
+be built as often as needed until dev has it. The test `bug 839: no engine of this tree has the number of an engine in dev with other
+content` in `test/unit/engine-revision.test.ts` compares the manifests with those at the merge base with `origin/dev` and fails otherwise.
+
 ## Build
 
 ```sh
-bun run heavy build -- bun host/omo-check/source/build.ts --revision <n> --out <folder> --node <node 24 or later> --npm <npm> --bun <bun of inputs.json>
+bun run heavy build -- bun host/omo-check/source/build.ts --version <x.y.z-beta> --out <folder> --node <node 24 or later> --npm <npm> --bun <bun of inputs.json>
 ```
 
 The build uses the fixed folder `/private/tmp/zigmini-engine-build`: the bundler writes the source path into the result, so a home folder
 would end up on every user's computer. It stops when the result holds a home path or the user name, when a licence text is missing, when
 `plugin/runtime/bunshin-ts/sdk.js` (which may not be passed on) is still there, or when a trial install does not start. Building uploads
-nothing. The addresses of the finished file are in the manifest of the release (`../patches/omo-<version>-gateway-port.manifest.json`):
+nothing. The addresses of the finished file are in the manifest of the release (`../patches/omo-<OMO version>-gateway-port.manifest.json`):
 the npm package `zigmini-engine` first, then a GitHub release. `scripts/engine-pack.ts` makes the npm package and checks both addresses; nothing is
 uploaded without the operator's permission.
+`packagesUntil` in `inputs.json` keeps the packages from npm the same in every build. Move it only to take newer ones on purpose, and compare
+the `bun.lock` of both files then.
 The packages inside carry a hash of their content in the file name, because Bun caches a local package by its path alone: a second build
 of the same version would otherwise install the first one.
 
@@ -55,6 +73,7 @@ ZGW_STORE_OLD_ENGINE=<engine folder of 5.1.79> ZGW_STORE_NEW_ENGINE=<engine fold
   bun run heavy test -- bun test ./test/contract/engine-handoff-chain.contract.test.ts
 ```
 
+`engine-handoff-chain` also takes an engine of 5.1.188 as the old one, such as `0.0.1-beta`; the other three raise the store of 5.1.79.
 An engine folder is the one that holds `node_modules/.bin/omo`. `bun test/fixtures/contract-engine.ts` builds the engine a checkout pins and
 prints its path, so a checkout of the release before gives the old one.
 
@@ -73,7 +92,7 @@ prints its path, so a checkout of the release before gives the old one.
 | provider-port | one view of the accounts, a final request hook, final refusals, and no old picture shown as a new one on the flat path (bug 150) |
 | review-policy | a reviewer's research commands are checked by the permission rules |
 | rpc-port | input ids, resuming a queued input, named permission dialogs, questions that wait without a time limit and survive a restart (bugs 32, 69, 151) |
-| required-question-safe-point | an update may take over a session that only waits for an answer; the question is asked again (bug 511) |
+| required-question-safe-point | an update may take over a session that only waits for an answer; the question is asked again (bug 511). The wait of a turn on its own required question is no stall and doesn't count towards the turn's maximum runtime of six hours; the answer goes on with what was left (bug 809) |
 | session-held-reopen | a successor waits for the other gateway slot to let a session go (bug 562) |
 | rpc-login | signing in again and cancelling a sign-in from the gateway's screen (bugs 617, 618) |
 | question-chat-input | only an answer on the card ends a question; a chat message or another session does not |
@@ -103,7 +122,13 @@ prints its path, so a checkout of the release before gives the old one.
 | chatgpt-usage-method | an account signed in with "Continue with ChatGPT" is not asked for its usage, which ChatGPT refuses to that sign-in, and `/gpt-account` says where to see the limit instead of asking for a new sign-in. A reading carries a hash of its account, so another account in the same slot does not show it (bug 763) |
 | monitor-session-env | a command watch, also one that comes back after an update or a restart, gets the session values bash gives (PI_SESSION_FILE and the other PI_* values), from the same place, so its session can cancel its heavy command and the git guard knows whose git it is (bug 771) |
 | ended-work-hold | `interrupt { background: "hold" }` holds a session and does nothing else: its queue, background commands and watches stay, and its sub tasks pause. The gateway sends it when the turn of a work's end report is over; before, an active goal, a watch or a sub task started further turns (bug 768) |
-| update-background | an update takes a running session along at its next step and the next engine goes on with it, one session (main) can go first, and handles name their host (bug 704) |
+| claude-login-renewal | the usage look has the Claude CLI renew an expired login of an account no turn runs on, by asking it for its plan usage only: no model request, under the lock a turn's renewal takes. Before, such an account's limits stayed unread, and a limit the person had reset kept it blocked (bug 796). `get_subscription_limits { look }` looks before it answers. The account lists no longer call an account blocked whose newer usage lifted the limit (bug 797) |
+| oauth-error-copies | a refused token renewal is known as one in the bundled engine, too. The bundle has a copy of the sign-in error classes in the chunk of every provider's sign-in flow, so `instanceof` missed the error: the request failed instead of going on with the next account, and the dead refresh token stayed (bug 801) |
+| saved-token-renewal | the usage look renews an expired token that the engine keeps in `auth.json`, with the exchange and the lock of a request: of a ChatGPT account (older sign-in) before it reads the limits, and with `look` also of a provider the engine doesn't poll, such as xAI and Kimi. `signInNeeded` names the accounts whose renewal the provider refused (bug 799) |
+| question-idle-sweep | a session whose required question was asked again after an update or a restart is not swept as idle while the question waits; before, the sweep closed the session after 30 minutes and cancelled the question (bug 811) |
+| text-is-no-path | long text in a tool call no longer refuses the call. The engine checks every path a call names against the folders the OmO desktop moved, and two apostrophes in a prompt make one "path" of the text between them. What is too long to look up is judged by its first part that cannot be looked up, and a NUL ends a path (bug 813). Whether a name can exist is judged by its shortest start that is too long, found with a binary search; halving the name jumped over it for 317 to 511 Korean letters before the first slash (bug 836). A loop of links, a locked folder of the user and a lookup that does not end refuse as before |
+| chatgpt-retired-models | the ChatGPT subscription no longer lists gpt-5.5 and gpt-5.3-codex-spark, which OpenAI ended for that sign-in (bug 843). The engine only adds the server's list to the one it is built with, so a model leaves the screen only when it leaves the built-in list. A web search with a ChatGPT token asks the subscription's default model instead of gpt-5.5. With an OpenAI API key gpt-5.5 stays. The patch changes the committed list and its checksums; the script that writes them (`generate-models.ts`) is not part of the build. |
+| update-background | an update takes a running session along at its next step and the next engine goes on with it, one session (main) can go first, and handles name their host (bug 704). A required question that waits while the update cuts the step is asked again by the next engine, and the notice of the move, which says so, is the first thing its model reads (bug 810) |
 | trim-copies-entries | a compaction gives the entries it keeps new parents in copies; before, a read that ran at the same time answered with the new parent, and the gateway stored it (bug 755) |
 | refusal-narrow | after a provider refuses a request, the conversation forgets only what was added after the last accepted one, with a notice in its place; a second refusal in a row takes out the whole turn, as upstream does at once (operator decision, 2026-12-24) |
 | first-turn-plan | the first work request of a session opens with the todo list on every model, as in 5.1.79; the engine left it out for GPT |
@@ -111,7 +136,7 @@ prints its path, so a checkout of the release before gives the old one.
 | **omo** | |
 | evidence-keep-records | the removal of 30-day-old evidence skips folders with files in git, conversation or token records, and folders it cannot check |
 | memory-receipts | agreement receipts do not count as memory size (bug 300) |
-| init-deep-advisor | no init-deep proposal in child sessions, one run per repository (bugs 429, 430) |
+| init-deep-advisor | no init-deep proposal in child sessions, one run per repository (bugs 429, 430, 784) |
 | review-policy | loads the permission rules for reviewer children |
 | git-master-original | the git skill without the attribution block and prefix (bug 569) |
 | agent-isolation-t10, t11, t14, t15, t16, t18, t19 | the OMO side of the rules of registered agents |

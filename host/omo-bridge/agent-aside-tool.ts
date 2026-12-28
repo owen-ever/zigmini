@@ -87,7 +87,7 @@ export function parseAsideAccount(stdout: string): string | null {
 
 export async function asideAccount(bin: string, exists: (path: string) => boolean = existsSync): Promise<string | null> {
 	if (!exists(bin)) return null;
-	const child = Bun.spawn([bin, "account", "status"], { stdin: "ignore", stdout: "pipe", stderr: "ignore", timeout: 10_000 });
+	const child = Bun.spawn([bin, "account", "status"], { stdin: "ignore", stdout: "pipe", stderr: "ignore", timeout: 10_000, windowsHide: true });
 	const [stdout, code] = await Promise.all([new Response(child.stdout).text(), child.exited]);
 	return code === 0 ? parseAsideAccount(stdout) : null;
 }

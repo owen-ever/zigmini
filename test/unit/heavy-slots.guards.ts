@@ -50,7 +50,7 @@ export const GUARDS: readonly Guard<Module>[] = [
 	{ name: "formats the display command after env options and assignments", run: ({ slotInfo }) => {
 		const now = new Date(START);
 		deepStrictEqual(slotInfo("test", ["env", "-i", "-u", "TOKEN", "--", "A=secret", "bun", "/var/qa-base/a", "/var/qa-base/b"],
-			{ HOME: "/var/qa-base", PI_SESSION_FILE: "/run/sessions/work.jsonl" }, now),
+			{ HOME: "/var/qa-base", USERPROFILE: "/var/qa-base", PI_SESSION_FILE: "/run/sessions/work.jsonl" }, now),
 		{ v: 1, kind: "test", command: "bun ~/a ~/b", startedAt: START, session: "work.jsonl" });
 		strictEqual(slotInfo("test", ["VAR=secret", "bun", "-u", "keep"], { PI_SESSION_FILE: "" }, now).command, "bun -u keep");
 		strictEqual(slotInfo("test", ["env", "bun"], {}, now).session, null);

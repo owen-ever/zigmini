@@ -30,6 +30,11 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
     "screens.gatewayVersion" to ("Gateway version" to "게이트웨이 버전"),
     "screens.unknown" to ("Unknown" to "알 수 없음"),
 
+    "screens.reenroll" to (
+        "Enroll this phone again. The next zigmini version stops accepting its old, unencrypted connection." to
+            "이 폰을 다시 등록하세요. 다음 zigmini 버전부터는 암호화하지 않는 예전 연결을 받지 않습니다."
+        ),
+    "screens.reenroll.button" to ("Enroll again" to "다시 등록"),
     "screens.pair.title" to ("Enroll this device" to "이 기기를 등록해야 합니다"),
     "screens.pair.gateways" to ("Gateways" to "게이트웨이"),
     "screens.pair.active" to ("In use · {url}" to "사용 중 · {url}"),
@@ -44,10 +49,10 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
     "screens.pair.token" to ("Paste the enrollment text" to "등록 글 붙여 넣기"),
     "screens.pair.enroll" to ("Enroll" to "등록"),
     "screens.pair.approveHint" to (
-        "Approve the request on the Zigmini web screen of the Mac within 30 seconds. Make sure the number is the same." to
-            "맥의 웹 지그미니 화면에 뜬 요청을 30초 안에 승인해 주세요. 같은 번호인지 확인하세요."
+        "Look at the computer. If it shows the same number, press Allow there." to
+            "컴퓨터 화면을 보세요. 같은 번호가 보이면 컴퓨터에서 허용을 누르세요."
         ),
-    "screens.pair.timeLeft" to ("About {seconds} s left · {name}" to "남은 시간 약 {seconds}초 · {name}"),
+    "screens.pair.timeLeft" to ("About {minutes} min left" to "남은 시간 약 {minutes}분"),
     "screens.pair.manual" to ("Manual" to "매뉴얼"),
     "screens.pair.allowedValues" to ("Security allowed values" to "보안 허용 값"),
 
@@ -152,6 +157,9 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
     "screens.reason.command_pending" to ("A follow-up instruction is on its way" to "후속 지시를 보내는 중입니다"),
     "screens.reason.owner_unavailable" to ("The work session cannot take it yet" to "작업 세션이 아직 받을 수 없습니다"),
     "screens.reason.git_guard_expired" to ("No answer came in time, so the git command stayed blocked. Run it again to get a new card" to "제한 시간 안에 답이 없어 git 명령은 막힌 채 끝났습니다. 다시 실행하면 새 카드가 뜹니다"),
+    "screens.reason.git_guard_ended" to ("Closed before an answer came: the task was stopped, or its session was replaced or restarted. The git command stayed blocked. Run it again to get a new card" to "답이 오기 전에 작업이 중단됐거나 세션이 바뀌거나 다시 시작돼 닫았습니다. git 명령은 막힌 채로 남았습니다. 다시 실행하면 새 카드가 뜹니다"),
+    "screens.reason.git_guard_unsent" to ("Closed: your answer did not arrive, because the git check no longer waited for it. The git command stayed blocked. Run it again to get a new card" to "답이 전달되지 않아 닫았습니다. git 검사가 더는 답을 기다리지 않았습니다. git 명령은 막힌 채로 남았습니다. 다시 실행하면 새 카드가 뜹니다"),
+    "screens.reason.git_guard_replaced" to ("Closed: git was run again with changed files, and a new card asks about them" to "파일이 바뀐 뒤 git을 다시 실행해서 닫았습니다. 바뀐 내용은 새 카드가 묻습니다"),
     "screens.reason.replacement_rejected" to ("The gateway refused the recheck result the work sent" to "작업이 보낸 재확인 결과를 게이트웨이가 받지 않았습니다"),
     // How the owner answered a tool card (the store closes it with tool_grant_<outcome>): the web's decisions.tool.outcome.* words.
     "screens.reason.tool_grant_allowed" to ("Tool access allowed" to "도구 권한을 허용했습니다"),

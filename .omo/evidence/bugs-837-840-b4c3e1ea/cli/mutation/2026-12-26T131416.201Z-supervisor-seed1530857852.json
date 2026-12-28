@@ -1,0 +1,185 @@
+{
+  "target": "supervisor",
+  "seed": 1530857852,
+  "count": 16,
+  "results": [
+    {
+      "id": "src/supervisor/core.ts#equality-flip#0#if (!strings(spec.args) || spec.args.length === 0) throw new SupervisorError(\"bad_spec\", \"args\");",
+      "file": "src/supervisor/core.ts",
+      "line": 77,
+      "operator": "equality-flip",
+      "before": "\tif (!strings(spec.args) || spec.args.length === 0) throw new SupervisorError(\"bad_spec\", \"args\");",
+      "after": "\tif (!strings(spec.args) || spec.args.length !== 0) throw new SupervisorError(\"bad_spec\", \"args\");",
+      "killedBy": "a-spec-must-run-in-the-zigmini-home-with-a-plain-name: bad_spec: args",
+      "verdict": "killed",
+      "ms": 195
+    },
+    {
+      "id": "src/supervisor/core.ts#logical-flip#0#if (asked && await endsWithin(proc, STOP_WAIT_MS)) return;",
+      "file": "src/supervisor/core.ts",
+      "line": 303,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (asked && await endsWithin(proc, STOP_WAIT_MS)) return;",
+      "after": "\t\t\tif (asked || await endsWithin(proc, STOP_WAIT_MS)) return;",
+      "killedBy": "restart-starts-the-new-gateway-only-after-the-old-one-ended: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/supervisor/services.ts#literal-swap#0#const version = installedVersion(ctx.packageRoot) ?? \"unknown\";",
+      "file": "src/supervisor/services.ts",
+      "line": 27,
+      "operator": "literal-swap",
+      "before": "\tconst version = installedVersion(ctx.packageRoot) ?? \"unknown\";",
+      "after": "\tconst version = installedVersion(ctx.packageRoot) ?? \"live\";",
+      "killedBy": "a-new-home-runs-its-bridge-from-a-copy-as-slot-a-and-a-slot-record-is-followed-as-it-is: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 195
+    },
+    {
+      "id": "src/supervisor/core.ts#boolean-flip#0#slot.ending = true;#copy2",
+      "file": "src/supervisor/core.ts",
+      "line": 413,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\tslot.ending = true;",
+      "after": "\t\t\t\tslot.ending = false;",
+      "killedBy": "adopting-ends-what-a-dead-supervisor-left-and-starts-nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "src/supervisor/core.ts#negation-removal#0#if (!await endsWithin(proc, KILL_WAIT_MS)) deps.log(`${name} pid ${proc.pid} still runs ${KILL_WAIT_MS / 1000} s after the forced end`);",
+      "file": "src/supervisor/core.ts",
+      "line": 313,
+      "operator": "negation-removal",
+      "before": "\t\tif (!await endsWithin(proc, KILL_WAIT_MS)) deps.log(`${name} pid ${proc.pid} still runs ${KILL_WAIT_MS / 1000} s after the forced end`);",
+      "after": "\t\tif (await endsWithin(proc, KILL_WAIT_MS)) deps.log(`${name} pid ${proc.pid} still runs ${KILL_WAIT_MS / 1000} s after the forced end`);",
+      "killedBy": "stop-forces-at-once-where-a-normal-end-cannot-be-asked: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 191
+    },
+    {
+      "id": "src/runtime/windows-process.ts#equality-flip#1#if (code !== 0 && code !== TASKKILL_NOT_FOUND) kill(pid);",
+      "file": "src/runtime/windows-process.ts",
+      "line": 68,
+      "operator": "equality-flip",
+      "before": "\tif (code !== 0 && code !== TASKKILL_NOT_FOUND) kill(pid);",
+      "after": "\tif (code !== 0 && code === TASKKILL_NOT_FOUND) kill(pid);",
+      "killedBy": "a-forced-end-falls-back-to-the-process-itself-where-taskkill-is-refused-and-the-start-time-needs-no-wmi: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 199
+    },
+    {
+      "id": "src/supervisor/core.ts#statement-deletion#0#return true;",
+      "file": "src/supervisor/core.ts",
+      "line": 336,
+      "operator": "statement-deletion",
+      "before": "\t\treturn true;",
+      "after": "",
+      "killedBy": "a-new-supervisor-takes-over-running-services-and-starts-nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/supervisor/core.ts#boolean-flip#0#resolve(true);",
+      "file": "src/supervisor/core.ts",
+      "line": 290,
+      "operator": "boolean-flip",
+      "before": "\t\t\tresolve(true);",
+      "after": "\t\t\tresolve(false);",
+      "killedBy": "stop-all-stops-a-service-that-waits-for-its-next-start-and-a-normal-end-is-not-logged-as-a-leftover: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 84
+    },
+    {
+      "id": "src/supervisor/control.ts#boolean-flip#0#if (body?.version !== SUPERVISOR_PROTOCOL) return Response.json({ ok: false, error: \"protocol_version\", version: SUPERVISOR_PROTOCOL }, { status: 409 });",
+      "file": "src/supervisor/control.ts",
+      "line": 79,
+      "operator": "boolean-flip",
+      "before": "\t\t\tif (body?.version !== SUPERVISOR_PROTOCOL) return Response.json({ ok: false, error: \"protocol_version\", version: SUPERVISOR_PROTOCOL }, { status: 409 });",
+      "after": "\t\t\tif (body?.version !== SUPERVISOR_PROTOCOL) return Response.json({ ok: true, error: \"protocol_version\", version: SUPERVISOR_PROTOCOL }, { status: 409 });",
+      "killedBy": "control-takes-only-versioned-requests-with-the-token: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 201
+    },
+    {
+      "id": "src/supervisor/core.ts#statement-deletion#0#if (!deps.alive(ref.pid)) return resolve({ code: null, signal: null });",
+      "file": "src/supervisor/core.ts",
+      "line": 273,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tif (!deps.alive(ref.pid)) return resolve({ code: null, signal: null });",
+      "after": "",
+      "killedBy": "a-new-supervisor-takes-over-running-services-and-starts-nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/supervisor/core.ts#equality-flip#1#const running = (slot: Slot | undefined) => slot !== undefined && (slot.proc !== null || slot.state === \"waiting\");",
+      "file": "src/supervisor/core.ts",
+      "line": 319,
+      "operator": "equality-flip",
+      "before": "\tconst running = (slot: Slot | undefined) => slot !== undefined && (slot.proc !== null || slot.state === \"waiting\");",
+      "after": "\tconst running = (slot: Slot | undefined) => slot !== undefined && (slot.proc === null || slot.state === \"waiting\");",
+      "killedBy": "bridge-exit-0-stays-down-and-exit-1-starts-again-10-seconds-after-its-last-start: already_running: bridge",
+      "verdict": "killed",
+      "ms": 84
+    },
+    {
+      "id": "src/supervisor/core.ts#equality-flip#0#store.write([...slots.values()].map((slot) => ({ spec: slot.spec, process: slot.proc === null ? null : { pid: slot.proc.pid, started: slot.proc.started },",
+      "file": "src/supervisor/core.ts",
+      "line": 201,
+      "operator": "equality-flip",
+      "before": "\t\tstore.write([...slots.values()].map((slot) => ({ spec: slot.spec, process: slot.proc === null ? null : { pid: slot.proc.pid, started: slot.proc.started },",
+      "after": "\t\tstore.write([...slots.values()].map((slot) => ({ spec: slot.spec, process: slot.proc !== null ? null : { pid: slot.proc.pid, started: slot.proc.started },",
+      "killedBy": "an-empty-record-starts-the-bridge-then-the-gateway-and-saves-both: null is not an object (evaluating 'slot.proc.pid')",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/runtime/shutdown-request.ts#logical-flip#0#if (service.name === \"bridge\" || service.name === \"bridge-b\") return `http://127.0.0.1:${service.env.ZGW_OMO_PORT}/internal/generation`;",
+      "file": "src/runtime/shutdown-request.ts",
+      "line": 39,
+      "operator": "logical-flip",
+      "before": "\tif (service.name === \"bridge\" || service.name === \"bridge-b\") return `http://127.0.0.1:${service.env.ZGW_OMO_PORT}/internal/generation`;",
+      "after": "\tif (service.name === \"bridge\" && service.name === \"bridge-b\") return `http://127.0.0.1:${service.env.ZGW_OMO_PORT}/internal/generation`;",
+      "killedBy": "only-the-named-windows-process-takes-an-end-request-and-ends-after-its-answer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 195
+    },
+    {
+      "id": "src/supervisor/core.ts#boolean-flip#1#const fresh = (spec: ServiceSpec, previous?: Slot): Slot => ({ spec, proc: null, state: \"waiting\", stopped: false, ending: false,",
+      "file": "src/supervisor/core.ts",
+      "line": 316,
+      "operator": "boolean-flip",
+      "before": "\tconst fresh = (spec: ServiceSpec, previous?: Slot): Slot => ({ spec, proc: null, state: \"waiting\", stopped: false, ending: false,",
+      "after": "\tconst fresh = (spec: ServiceSpec, previous?: Slot): Slot => ({ spec, proc: null, state: \"waiting\", stopped: false, ending: true,",
+      "killedBy": "bridge-exit-0-stays-down-and-exit-1-starts-again-10-seconds-after-its-last-start: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/supervisor/control.ts#statement-deletion#0#if (request.method !== \"POST\" || new URL(request.url).pathname !== \"/request\") return new Response(null, { status: 404 });",
+      "file": "src/supervisor/control.ts",
+      "line": 77,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (request.method !== \"POST\" || new URL(request.url).pathname !== \"/request\") return new Response(null, { status: 404 });",
+      "after": "",
+      "killedBy": "control-takes-only-versioned-requests-with-the-token: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 196
+    },
+    {
+      "id": "src/supervisor/core.ts#statement-deletion#0#if (!isWindows(platform)) return { ...spec, env: agent.env };",
+      "file": "src/supervisor/core.ts",
+      "line": 128,
+      "operator": "statement-deletion",
+      "before": "\tif (!isWindows(platform)) return { ...spec, env: agent.env };",
+      "after": "",
+      "killedBy": "windows-environment-has-one-path-with-bun-first-and-a-mac-keeps-the-plist-environment: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 194
+    }
+  ],
+  "survivors": [],
+  "excluded": {}
+}

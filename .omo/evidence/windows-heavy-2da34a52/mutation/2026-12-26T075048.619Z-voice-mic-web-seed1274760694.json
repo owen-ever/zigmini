@@ -1,0 +1,176 @@
+{
+  "target": "the microphone asked for only after voice is known to be on (web/app.js, web/voice.js)",
+  "seed": 1274760694,
+  "count": 12,
+  "candidates": 52,
+  "excluded": {},
+  "ms": 1377,
+  "results": [
+    {
+      "id": "web/voice.js#equality-flip#0#return sentenceOf(body?.unsupported) === null ? null : body.unsupported;",
+      "file": "web/voice.js",
+      "line": 37,
+      "operator": "equality-flip",
+      "before": "\treturn sentenceOf(body?.unsupported) === null ? null : body.unsupported;",
+      "after": "\treturn sentenceOf(body?.unsupported) !== null ? null : body.unsupported;",
+      "killedBy": "V11 a gateway that cannot run voice gets a disabled toggle with the sentence; a failed read keeps it, and an answer without the sentence opens the toggle with no reload: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/voice.js#statement-deletion#0#return null;",
+      "file": "web/voice.js",
+      "line": 49,
+      "operator": "statement-deletion",
+      "before": "\t\treturn null;",
+      "after": "",
+      "killedBy": "V11 a gateway that cannot run voice gets a disabled toggle with the sentence; a failed read keeps it, and an answer without the sentence opens the toggle with no reload: offline",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/app.js#negation-removal#0#if (!slash.el.hidden) renderSlashMenu();",
+      "file": "web/app.js",
+      "line": 3730,
+      "operator": "negation-removal",
+      "before": "\t\tif (!slash.el.hidden) renderSlashMenu();",
+      "after": "\t\tif (slash.el.hidden) renderSlashMenu();",
+      "killedBy": "V02 with voice on the page asks once, after it has read the setting, and clap detection runs: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "web/app.js#statement-drop#0#voice.unsupported = voiceUnsupportedFrom(body);",
+      "file": "web/app.js",
+      "line": 3728,
+      "operator": "statement-drop",
+      "before": "\t\tvoice.unsupported = voiceUnsupportedFrom(body);",
+      "after": "",
+      "killedBy": "V11 a gateway that cannot run voice gets a disabled toggle with the sentence; a failed read keeps it, and an answer without the sentence opens the toggle with no reload: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/app.js#statement-drop#0#if (!slash.el.hidden) renderSlashMenu();",
+      "file": "web/app.js",
+      "line": 3730,
+      "operator": "statement-drop",
+      "before": "\t\tif (!slash.el.hidden) renderSlashMenu();",
+      "after": "",
+      "killedBy": "V12 the sentence is applied at once also when the answer says nothing about on or off; an open slash menu is drawn again with each answer and a closed one is left alone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (read !== voice.reads) return;",
+      "file": "web/app.js",
+      "line": 3724,
+      "operator": "equality-flip",
+      "before": "\tif (read !== voice.reads) return;",
+      "after": "\tif (read === voice.reads) return;",
+      "killedBy": "V01 with voice off the page never asks for the microphone and says nothing about it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "web/app.js#statement-drop#0#renderVoiceToggle();",
+      "file": "web/app.js",
+      "line": 3699,
+      "operator": "statement-drop",
+      "before": "\trenderVoiceToggle();",
+      "after": "",
+      "killedBy": "V04 a failed read on a reconnect does not turn voice back on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (body !== null) {",
+      "file": "web/app.js",
+      "line": 3727,
+      "operator": "equality-flip",
+      "before": "\tif (body !== null) {",
+      "after": "\tif (body === null) {",
+      "killedBy": "V11 a gateway that cannot run voice gets a disabled toggle with the sentence; a failed read keeps it, and an answer without the sentence opens the toggle with no reload: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/app.js#statement-drop#0#renderVoiceToggle();#copy2",
+      "file": "web/app.js",
+      "line": 3729,
+      "operator": "statement-drop",
+      "before": "\t\trenderVoiceToggle();",
+      "after": "",
+      "killedBy": "V12 the sentence is applied at once also when the answer says nothing about on or off; an open slash menu is drawn again with each answer and a closed one is left alone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "web/voice.js#statement-deletion#0#return res.ok ? await res.json() : null;",
+      "file": "web/voice.js",
+      "line": 47,
+      "operator": "statement-deletion",
+      "before": "\t\treturn res.ok ? await res.json() : null;",
+      "after": "",
+      "killedBy": "V01 with voice off the page never asks for the microphone and says nothing about it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "web/voice.js#return-change#0#return null;",
+      "file": "web/voice.js",
+      "line": 49,
+      "operator": "return-change",
+      "before": "\t\treturn null;",
+      "after": "\t\treturn \"context_changed\";",
+      "killedBy": "V11 a gateway that cannot run voice gets a disabled toggle with the sentence; a failed read keeps it, and an answer without the sentence opens the toggle with no reload: offline",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/app.js#statement-drop#0#voiceBlock.render(voice.unsupported);",
+      "file": "web/app.js",
+      "line": 3686,
+      "operator": "statement-drop",
+      "before": "\tvoiceBlock.render(voice.unsupported);",
+      "after": "",
+      "killedBy": "V11 a gateway that cannot run voice gets a disabled toggle with the sentence; a failed read keeps it, and an answer without the sentence opens the toggle with no reload: before the first answer",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "web/app.js#statement-drop#0#voiceButton.setAttribute(\"data-tip\", sentenceOf(voice.unsupported) ?? t(\"head.voice.tip\"));",
+      "file": "web/app.js",
+      "line": 3688,
+      "operator": "statement-drop",
+      "before": "\tvoiceButton.setAttribute(\"data-tip\", sentenceOf(voice.unsupported) ?? t(\"head.voice.tip\"));",
+      "after": "",
+      "killedBy": "V11 a gateway that cannot run voice gets a disabled toggle with the sentence; a failed read keeps it, and an answer without the sentence opens the toggle with no reload: before the first answer",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/app.js#statement-drop#0#await applyVoiceSetting(voiceEnabledFrom(body));",
+      "file": "web/app.js",
+      "line": 3732,
+      "operator": "statement-drop",
+      "before": "\tawait applyVoiceSetting(voiceEnabledFrom(body));",
+      "after": "",
+      "killedBy": "V01 with voice off the page never asks for the microphone and says nothing about it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "web/voice.js#statement-deletion#0#return sentenceOf(body?.unsupported) === null ? null : body.unsupported;",
+      "file": "web/voice.js",
+      "line": 37,
+      "operator": "statement-deletion",
+      "before": "\treturn sentenceOf(body?.unsupported) === null ? null : body.unsupported;",
+      "after": "",
+      "killedBy": "V11 a gateway that cannot run voice gets a disabled toggle with the sentence; a failed read keeps it, and an answer without the sentence opens the toggle with no reload: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    }
+  ],
+  "survivors": []
+}

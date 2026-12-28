@@ -1,0 +1,81 @@
+Bug 784 on the built engine 0.0.1-beta (sha256 9130616c6fa1...), 2026-12-25 KST. Exit code 0.
+On 5.1.188-zgw.1 the case 'answered during the turn of the explicit run' failed 3 of 3 times.
+
+$ bun host/heavy-slot.ts run test --clean-env --limit "30" -- sh "~/Documents/zigmini-output/tmp/745f6ec6/tools/int-784.sh"
+TMP /tmp/zgw-int-745-NRWpwr
+CONTRACT_ENGINE <user cache>/zgw-contract-engine/5.1.188-c06c5db10b2b765c/omo/0.0.1-beta/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/contract/init-deep-work.contract.test.ts:
+INIT_DEEP_WORK_E2E {"first":"explicit","answered":"during","card":{"status":"delivered","reason":"dialog_receipt"},"child":"child-done","followUp":"ZGW_INIT_DEEP_WORK_DONE blocked accepted","cards":["Init-deep"]}
+INIT_DEEP_WORK_E2E cleanup=gateway,bridge,native,fake-model,temp-repo
+(pass) real gateway: Run now answered during the turn of the explicit run joins that turn and is refused [7289.95ms]
+
+ 1 pass
+ 3 filtered out
+ 0 fail
+ 7 expect() calls
+Ran 1 test across 1 file. [7.32s]
+RUN during 1 exit=0
+bun test v1.4.2 (744846f84)
+
+test/contract/init-deep-work.contract.test.ts:
+INIT_DEEP_WORK_E2E {"first":"explicit","answered":"during","card":{"status":"delivered","reason":"dialog_receipt"},"child":"child-done","followUp":"ZGW_INIT_DEEP_WORK_DONE blocked accepted","cards":["Init-deep"]}
+INIT_DEEP_WORK_E2E cleanup=gateway,bridge,native,fake-model,temp-repo
+(pass) real gateway: Run now answered during the turn of the explicit run joins that turn and is refused [7082.70ms]
+
+ 1 pass
+ 3 filtered out
+ 0 fail
+ 7 expect() calls
+Ran 1 test across 1 file. [7.11s]
+RUN during 2 exit=0
+bun test v1.4.2 (744846f84)
+
+test/contract/init-deep-work.contract.test.ts:
+INIT_DEEP_WORK_E2E {"first":"explicit","answered":"during","card":{"status":"delivered","reason":"dialog_receipt"},"child":"child-done","followUp":"ZGW_INIT_DEEP_WORK_DONE blocked accepted","cards":["Init-deep"]}
+INIT_DEEP_WORK_E2E cleanup=gateway,bridge,native,fake-model,temp-repo
+(pass) real gateway: Run now answered during the turn of the explicit run joins that turn and is refused [6989.37ms]
+
+ 1 pass
+ 3 filtered out
+ 0 fail
+ 7 expect() calls
+Ran 1 test across 1 file. [7.02s]
+RUN during 3 exit=0
+bun test v1.4.2 (744846f84)
+
+test/contract/init-deep-work.contract.test.ts:
+INIT_DEEP_WORK_E2E {"first":"explicit","answered":"after","card":{"status":"delivered","reason":"dialog_receipt"},"child":"child-done","followUp":"ZGW_INIT_DEEP_WORK_DONE blocked accepted","cards":["Init-deep"]}
+INIT_DEEP_WORK_E2E cleanup=gateway,bridge,native,fake-model,temp-repo
+(pass) real gateway: a work's Init-deep card is delivered, a child shows none, and Run now after the explicit run is refused [6926.33ms]
+INIT_DEEP_WORK_E2E {"first":"explicit","answered":"during","card":{"status":"delivered","reason":"dialog_receipt"},"child":"child-done","followUp":"ZGW_INIT_DEEP_WORK_DONE blocked accepted","cards":["Init-deep"]}
+INIT_DEEP_WORK_E2E cleanup=gateway,bridge,native,fake-model,temp-repo
+(pass) real gateway: Run now answered during the turn of the explicit run joins that turn and is refused [6680.64ms]
+INIT_DEEP_WORK_E2E {"first":"none","answered":"during","card":{"status":"delivered","reason":"dialog_receipt"},"child":"no-run","followUp":"ZGW_INIT_DEEP_WORK_DONE ran accepted","cards":["Init-deep"]}
+INIT_DEEP_WORK_E2E cleanup=gateway,bridge,native,fake-model,temp-repo
+(pass) real gateway: Run now runs init-deep in a work that never ran it, answered during its turn [5285.10ms]
+INIT_DEEP_WORK_E2E {"first":"none","answered":"after","card":{"status":"delivered","reason":"dialog_receipt"},"child":"no-run","followUp":"ZGW_INIT_DEEP_WORK_DONE ran accepted","cards":["Init-deep"]}
+INIT_DEEP_WORK_E2E cleanup=gateway,bridge,native,fake-model,temp-repo
+(pass) real gateway: Run now runs init-deep in a work that never ran it, answered after its turn [5349.62ms]
+
+ 4 pass
+ 0 fail
+ 28 expect() calls
+Ran 4 tests across 1 file. [24.27s]
+FILE init-deep-work exit=0
+bun test v1.4.2 (744846f84)
+
+test/contract/init-deep-run-claim.contract.test.ts:
+INIT_DEEP_RUN_CLAIM_E2E {"holder":"hold","late":"handover"}
+INIT_DEEP_RUN_CLAIM_E2E cleanup=gateway,bridge,native,fake-model,temp-repo
+(pass) real gateway: an explicit init-deep run that starts while another explicit run holds the repository waits and takes its result [8130.35ms]
+INIT_DEEP_RUN_CLAIM_E2E {"holder":"idle","late":"handover"}
+INIT_DEEP_RUN_CLAIM_E2E cleanup=gateway,bridge,native,fake-model,temp-repo
+(pass) real gateway: an explicit init-deep run that starts while the advisor's Run now run holds the repository waits and takes its result [7883.57ms]
+
+ 2 pass
+ 0 fail
+ 3 expect() calls
+Ran 2 tests across 1 file. [16.04s]
+FILE init-deep-run-claim exit=0

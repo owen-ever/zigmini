@@ -1,0 +1,16 @@
+$ bun run heavy mutation --clean-env -- sh -c 'export ZGW_MUTATION_EVIDENCE_DIR="~/Documents/zigmini-output/tmp/745f6ec6/logs-782/mutation"; bun run test:mutation engine-source-source-clone.test.ts'
+
+MUTATION_RUN contract engine <user cache>/zgw-contract-engine/5.1.188-716bc10b85929ea8/omo/5.1.188-zgw/node_modules/.bin/omo
+MUTATION_CONTROL ms=6286 limit=62860 base=60000
+MUTATION_SEED seed=780419224 sample=4 candidates=11
+MUTANT {"id":"test/fixtures/engine-source.ts#base-tree-swap#0#symlinkSync(join(path.includes(\"node_modules\") ? base : tree, path), join(own, name));","file":"test/fixtures/engine-source.ts","line":71,"operator":"base-tree-swap","killedBy":"every workspace package that a package of a senpi clone can import is the one of the clone: 504 of 712 lead elsewhere, such as","verdict":"killed","ms":3083}
+MUTANT {"id":"test/fixtures/engine-source.ts#links-left-out#0#mkdirSync(dirname(join(own, name)), { recursive: true });","file":"test/fixtures/engine-source.ts","line":70,"operator":"links-left-out","killedBy":"every workspace package that a package of a senpi clone can import is the one of the clone: ENOENT: no such file or directory, symlink '<user cache>/zgw-engine-source/7f6a33912829-c51872786ef6/senpi/packages/coding-agent/node_modules/es-module-lexer' -> '/private/tmp/zgw-mutant-run-I0tx8Q/zgw-engine-source-42181-GqJKBY/packages/coding-agent/node_modules/es-module-lexer'","verdict":"killed","ms":455}
+MUTANT {"id":"test/fixtures/engine-source.ts#scope-not-opened#0#for (const name of readdirSync(installed).flatMap((entry) => entry.startsWith(\"@\") ? readdirSync(join(installed, entry)).map((part) => join(entry, part)) : [entry])) {","file":"test/fixtures/engine-source.ts","line":68,"operator":"scope-not-opened","killedBy":"every workspace package that a package of a senpi clone can import is the one of the clone: 324 of 712 lead elsewhere, such as","verdict":"killed","ms":857}
+MUTANT {"id":"test/fixtures/engine-source.ts#scope-lost#0#for (const name of readdirSync(installed).flatMap((entry) => entry.startsWith(\"@\") ? readdirSync(join(installed, entry)).map((part) => join(entry, part)) : [entry])) {","file":"test/fixtures/engine-source.ts","line":68,"operator":"scope-lost","killedBy":"every workspace package that a package of a senpi clone can import is the one of the clone: ENOENT: no such file or directory, lstat '<user cache>/zgw-engine-source/7f6a33912829-c51872786ef6/senpi/packages/senpi-codemode/node_modules/helper-string-parser'","verdict":"killed","ms":471}
+MUTATION_RESULT seed=780419224 killed=4/4
+ 4 pass
+ 0 fail
+Ran 4 tests across 1 file. [11.48s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=12
+
+exit 0

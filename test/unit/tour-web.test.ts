@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import * as i18n from "../../web/i18n.js";
 import { setLanguage } from "../../web/i18n.js";
 import mainStrings from "../../web/i18n/main.js";
 import tourStrings from "../../web/i18n/tour.js";
@@ -21,7 +22,7 @@ const css = read("web/style.css");
 
 afterEach(() => setLanguage("en"));
 
-for (const guard of GUARDS) test(`tour-web guard: ${guard.name}`, () => guard.run(web));
+for (const guard of GUARDS) test(`tour-web guard: ${guard.name}`, () => guard.run({ ...web, i18n }));
 
 test("every target of a step, and its stand-in, is an element of index.html, except + 에이전트, which app.js draws into the agents dialog, and every line a step shows exists in both languages", () => {
 	for (const step of web.TOUR_STEPS) {

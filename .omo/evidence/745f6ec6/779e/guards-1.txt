@@ -1,0 +1,168 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun test "./test/engine-source/agent-isolation-t11.test.ts" "./test/engine-source/agent-isolation-t13.test.ts" "./test/engine-source/agent-isolation-t14.test.ts" "./test/engine-source/agent-isolation-t17.test.ts"
+bun test v1.4.2 (744846f84)
+
+test/engine-source/agent-isolation-t11.test.ts:
+(pass) engine source agent-isolation-t11: t11 an agent session's memory environment is its trusted root and identity; without a trusted root it gets none [116.66ms]
+(pass) engine source agent-isolation-t11: t11 an agent session without a trusted root registers no memory at all [0.17ms]
+(pass) engine source agent-isolation-t11: t11 an agent session binds its own identity in its trusted root, whatever memory.agent says, and never reuses the operator's binding [1.13ms]
+(pass) engine source agent-isolation-t11: t11 an agent's memory reserves, launches and reconciles no reflection run, starts no facts run and has no dream session [0.43ms]
+(pass) engine source agent-isolation-t11: t11 an agent session gets no onboarding tour and its history scan finds none of the operator's sessions [12.83ms]
+(pass) engine source agent-isolation-t11: t11 a main session binds the operator's configured identity and keeps its own recorded binding [0.31ms]
+(pass) engine source agent-isolation-t11: t11 a main session bound to another identity keeps that one under an automatic identity, and binds nothing when another is configured [0.24ms]
+(pass) engine source agent-isolation-t11: t11 a main session's memory still reserves, launches and reconciles reflection runs, starts facts runs and has a dream session [0.21ms]
+(pass) engine source agent-isolation-t11: t11 a main session gets the onboarding tour, and its history scan finds the operator's session [7.09ms]
+(pass) engine source agent-isolation-t11: t11 a main session with memory turned off registers nothing and reports no agent skip [0.06ms]
+(pass) engine source agent-isolation-t11: the patch changes the memory component, binder, runtime wiring and onboarding component only
+(pass) engine source agent-isolation-t11, engine without the patch fails: t11 an agent session's memory environment is its trusted root and identity; without a trusted root it gets none [0.28ms]
+(pass) engine source agent-isolation-t11, engine without the patch fails: t11 an agent session without a trusted root registers no memory at all [0.69ms]
+(pass) engine source agent-isolation-t11, engine without the patch fails: t11 an agent session binds its own identity in its trusted root, whatever memory.agent says, and never reuses the operator's binding [0.45ms]
+(pass) engine source agent-isolation-t11, engine without the patch fails: t11 an agent's memory reserves, launches and reconciles no reflection run, starts no facts run and has no dream session [0.49ms]
+(pass) engine source agent-isolation-t11, engine without the patch fails: t11 an agent session gets no onboarding tour and its history scan finds none of the operator's sessions [1.48ms]
+(pass) engine source agent-isolation-t11, engine without the patch also holds: t11 a main session binds the operator's configured identity and keeps its own recorded binding [0.20ms]
+(pass) engine source agent-isolation-t11, engine without the patch also holds: t11 a main session bound to another identity keeps that one under an automatic identity, and binds nothing when another is configured [0.19ms]
+(pass) engine source agent-isolation-t11, engine without the patch also holds: t11 a main session's memory still reserves, launches and reconciles reflection runs, starts facts runs and has a dream session [0.13ms]
+(pass) engine source agent-isolation-t11, engine without the patch also holds: t11 a main session gets the onboarding tour, and its history scan finds the operator's session [11.33ms]
+(pass) engine source agent-isolation-t11, engine without the patch also holds: t11 a main session with memory turned off registers nothing and reports no agent skip [0.01ms]
+
+test/engine-source/agent-isolation-t13.test.ts:
+(pass) engine source agent-isolation-t13: an ordinary session has no owner; a managed one has none until the host activates a binding, and loses it at the next install [67.30ms]
+(pass) engine source agent-isolation-t13: a restore waits for the host's activate; an abort before or during the wait rejects and leaves no waiter [0.38ms]
+(pass) engine source agent-isolation-t13: a handle belongs to the owner, manager and runtime that started it; another binding, generation, manager or runtime never uses it [0.12ms]
+(pass) engine source agent-isolation-t13: a restore or resume starts a watch only when the current authority allows monitor now; pending, a held call or no grant refuse [0.15ms]
+(pass) engine source agent-isolation-t13: an rpc target of a managed session is its own session, its children or a session a grant names; never all, a task, a remote or another session [0.14ms]
+(pass) engine source agent-isolation-t13: a managed session watches a file only when its filesystem policy lets it read the canonical path; no policy, a refusal or a fault refuse [0.12ms]
+(pass) engine source agent-isolation-t13: kill_bash of a managed session stops only its current owner's handles, all or one; an ordinary session's kill all stops every handle [0.53ms]
+(pass) engine source agent-isolation-t13: a managed session without an activated policy still refuses every tool start, and an ordinary session has no external authority [0.01ms]
+(pass) engine source agent-isolation-t13: the patch changes the fourteen files of the old patch's source; the session notes the owner at install, activate and runtime build [0.20ms]
+(pass) engine source agent-isolation-t13: a PTY command starts only with an active owner and is recorded before its go-line; every handle tool refuses a handle it does not own first [0.04ms]
+(pass) engine source agent-isolation-t13: the monitor tool re-arms only owned watches, judges a file path and an rpc target before it registers, and records every new watch [0.02ms]
+(pass) engine source agent-isolation-t13: every restore handler is governed, the session's shutdown aborts a waiting restore, and a user input resumes only owned watches [0.02ms]
+(pass) engine source agent-isolation-t13, engine without the patch fails: an ordinary session has no owner; a managed one has none until the host activates a binding, and loses it at the next install [0.07ms]
+(pass) engine source agent-isolation-t13, engine without the patch fails: a restore waits for the host's activate; an abort before or during the wait rejects and leaves no waiter [0.04ms]
+(pass) engine source agent-isolation-t13, engine without the patch fails: a handle belongs to the owner, manager and runtime that started it; another binding, generation, manager or runtime never uses it
+(pass) engine source agent-isolation-t13, engine without the patch fails: a restore or resume starts a watch only when the current authority allows monitor now; pending, a held call or no grant refuse
+(pass) engine source agent-isolation-t13, engine without the patch fails: an rpc target of a managed session is its own session, its children or a session a grant names; never all, a task, a remote or another session
+(pass) engine source agent-isolation-t13, engine without the patch fails: a managed session watches a file only when its filesystem policy lets it read the canonical path; no policy, a refusal or a fault refuse
+(pass) engine source agent-isolation-t13, engine without the patch fails: kill_bash of a managed session stops only its current owner's handles, all or one; an ordinary session's kill all stops every handle
+(pass) engine source agent-isolation-t13, engine without the patch also holds: a managed session without an activated policy still refuses every tool start, and an ordinary session has no external authority [0.05ms]
+
+test/engine-source/agent-isolation-t14.test.ts:
+(pass) engine source agent-isolation-t14: the checks of todos 7, 9 and 13 ask a child's live parent: its models before every provider request, its terminal owner and its executor [4.22ms]
+(pass) engine source agent-isolation-t14: a child asks its parent's current authority; a grant revoked after the spawn is revoked for it and its own child, and a held call is refused [0.19ms]
+(pass) engine source agent-isolation-t14: a child's resources, launches and terminal owner are its live parent's; once the parent is gone it starts nothing and launches nothing [0.23ms]
+(pass) engine source agent-isolation-t14: a managed parent without an executor gives its child none to run a command with [0.04ms]
+(pass) engine source agent-isolation-t14: a child keeps an executor of its own, and a parent that is neither managed nor has one gives it none [0.04ms]
+(pass) engine source agent-isolation-t14: nothing is inherited from an ungoverned, unknown or own parent, in a loop, or by a session with another managed identity [0.08ms]
+(pass) engine source agent-isolation-t14: a child sends only to its root parent's current model and allowed fallbacks; any other session is not fenced by it [0.11ms]
+(pass) engine source agent-isolation-t14: a child's file tools also ask the parent's file rule and allow nothing once the parent is gone; another session keeps its own rule object [0.35ms]
+(pass) engine source agent-isolation-t14: a folder walk of a child leaves out what its parent's rule or its own prunes; across processes a pruning parent leaves out every entry [0.69ms]
+(pass) engine source agent-isolation-t14: a task's prepended skills must be bound by the governed parent's applied manifest, from the bound file and with the bound bytes [0.66ms]
+(pass) engine source agent-isolation-t14: a child in another process holds the parent's current policy, gets every change, and the parent's live answer decides each start [0.74ms]
+(pass) engine source agent-isolation-t14: a child takes only an allow or a deny from a parent in another process; a held call, no answer or an unknown failure refuses the start [0.65ms]
+(pass) engine source agent-isolation-t14: an MCP call whose owner is an object of the child's process still reaches the parent, by its operation [0.37ms]
+(pass) engine source agent-isolation-t14: across processes the child's launches, file rule, models, terminal owner and skills are the parent's [0.76ms]
+(pass) engine source agent-isolation-t14: the parent's end stops the child; an invalid, foreign, reused, forged or unconfirmed channel never opens one [2.44ms]
+(pass) engine source agent-isolation-t14: on the wire only a hello with the token opens a channel; the parent answers asks only, sends a changed snapshot once, and releases a launch when the child goes [0.90ms]
+(pass) engine source agent-isolation-t14: a launch the parent finishes preparing after the child's channel closed is released, never handed out [0.28ms]
+(pass) engine source agent-isolation-t14: a snapshot the child cannot read, and a parent replaced by another session of its id, leave the child with nothing [0.49ms]
+(pass) engine source agent-isolation-t14: a child's named resources and refusals are those of its parent's real policy, in the same process and across processes [0.31ms]
+(pass) engine source agent-isolation-t14: a channel folder that cannot be made fails the transfer, no parent gives none, and a child that already holds the same identity takes the channel [0.48ms]
+(pass) engine source agent-isolation-t14: across processes a parent without a file rule, or whose rule throws, allows its child no file; the rule counts from when it is there [0.25ms]
+(pass) engine source agent-isolation-t14: when another session takes the parent's id, the next ask releases the child's launch without an exit code [0.22ms]
+(pass) engine source agent-isolation-t14: a denied start stays denied after a later grant; only the newest 256 answers are kept [3.33ms]
+(pass) engine source agent-isolation-t14: a change and a start reach through a child that is itself the child of a parent in another process [0.45ms]
+(pass) engine source agent-isolation-t14: a session no authority governs is asked nothing, and a governed one without a parent holds a call for consent [0.04ms]
+(pass) engine source agent-isolation-t14: every session is created with its parent's authority and a managed marker in its file, and leaves the lineage when it ends [0.13ms]
+(pass) engine source agent-isolation-t14: a tool start asks a parent in another process before it is decided, and a skill expands only under the parent's current manifest [0.07ms]
+(pass) engine source agent-isolation-t14: a host takes the parent's channel before a child's services exist, and a session's file tools use the inherited rule [0.02ms]
+(pass) engine source agent-isolation-t14, engine without the patch fails: the checks of todos 7, 9 and 13 ask a child's live parent: its models before every provider request, its terminal owner and its executor [0.07ms]
+(pass) engine source agent-isolation-t14, engine without the patch fails: a child asks its parent's current authority; a grant revoked after the spawn is revoked for it and its own child, and a held call is refused [0.02ms]
+(pass) engine source agent-isolation-t14, engine without the patch fails: a child's resources, launches and terminal owner are its live parent's; once the parent is gone it starts nothing and launches nothing [0.01ms]
+(pass) engine source agent-isolation-t14, engine without the patch fails: a managed parent without an executor gives its child none to run a command with
+(pass) engine source agent-isolation-t14, engine without the patch fails: a child keeps an executor of its own, and a parent that is neither managed nor has one gives it none
+(pass) engine source agent-isolation-t14, engine without the patch fails: nothing is inherited from an ungoverned, unknown or own parent, in a loop, or by a session with another managed identity
+(pass) engine source agent-isolation-t14, engine without the patch fails: a child sends only to its root parent's current model and allowed fallbacks; any other session is not fenced by it
+(pass) engine source agent-isolation-t14, engine without the patch fails: a child's file tools also ask the parent's file rule and allow nothing once the parent is gone; another session keeps its own rule object
+(pass) engine source agent-isolation-t14, engine without the patch fails: a folder walk of a child leaves out what its parent's rule or its own prunes; across processes a pruning parent leaves out every entry
+(pass) engine source agent-isolation-t14, engine without the patch fails: a task's prepended skills must be bound by the governed parent's applied manifest, from the bound file and with the bound bytes
+(pass) engine source agent-isolation-t14, engine without the patch fails: a child in another process holds the parent's current policy, gets every change, and the parent's live answer decides each start
+(pass) engine source agent-isolation-t14, engine without the patch fails: a child takes only an allow or a deny from a parent in another process; a held call, no answer or an unknown failure refuses the start [0.02ms]
+(pass) engine source agent-isolation-t14, engine without the patch fails: an MCP call whose owner is an object of the child's process still reaches the parent, by its operation
+(pass) engine source agent-isolation-t14, engine without the patch fails: across processes the child's launches, file rule, models, terminal owner and skills are the parent's [0.02ms]
+(pass) engine source agent-isolation-t14, engine without the patch fails: the parent's end stops the child; an invalid, foreign, reused, forged or unconfirmed channel never opens one
+(pass) engine source agent-isolation-t14, engine without the patch fails: on the wire only a hello with the token opens a channel; the parent answers asks only, sends a changed snapshot once, and releases a launch when the child goes
+(pass) engine source agent-isolation-t14, engine without the patch fails: a launch the parent finishes preparing after the child's channel closed is released, never handed out [0.01ms]
+(pass) engine source agent-isolation-t14, engine without the patch fails: a snapshot the child cannot read, and a parent replaced by another session of its id, leave the child with nothing
+(pass) engine source agent-isolation-t14, engine without the patch fails: a child's named resources and refusals are those of its parent's real policy, in the same process and across processes
+(pass) engine source agent-isolation-t14, engine without the patch fails: a channel folder that cannot be made fails the transfer, no parent gives none, and a child that already holds the same identity takes the channel
+(pass) engine source agent-isolation-t14, engine without the patch fails: across processes a parent without a file rule, or whose rule throws, allows its child no file; the rule counts from when it is there
+(pass) engine source agent-isolation-t14, engine without the patch fails: when another session takes the parent's id, the next ask releases the child's launch without an exit code
+(pass) engine source agent-isolation-t14, engine without the patch fails: a denied start stays denied after a later grant; only the newest 256 answers are kept
+(pass) engine source agent-isolation-t14, engine without the patch fails: a change and a start reach through a child that is itself the child of a parent in another process
+(pass) engine source agent-isolation-t14, engine without the patch also holds: a session no authority governs is asked nothing, and a governed one without a parent holds a call for consent [0.13ms]
+
+test/engine-source/agent-isolation-t17.test.ts:
+(pass) engine source agent-isolation-t17: a governed wake waits while the policy is pending, needs the grant of the tool that set it up, and refuses a retired authority [0.76ms]
+(pass) engine source agent-isolation-t17: a tick of the owner's own loop needs no grant, only an applied policy that is still in place [0.17ms]
+(pass) engine source agent-isolation-t17: a user stop refuses every wake until the owner's release, also after a compaction; a deadline stop until the next user message; an unreadable session refuses [0.28ms]
+(pass) engine source agent-isolation-t17: the markers are the stops and audits since the last release [0.07ms]
+(pass) engine source agent-isolation-t17: goal turns count the distinct turns of the same goal and blocker since the release, the running turn included [0.13ms]
+(pass) engine source agent-isolation-t17: blocked is refused while a channel is live, then before three goal turns, and allowed from three on [0.04ms]
+(pass) engine source agent-isolation-t17: only an input with the gateway's receipt of a person is the owner speaking, never an extension's [0.04ms]
+(pass) engine source agent-isolation-t17: every authority registration and retirement calls each listener once, and an ended subscription hears nothing [0.05ms]
+(pass) engine source agent-isolation-t17: a governed goal continuation is sent only under the create_goal grant; refused, it is recorded and the goal is left as it is [24.23ms]
+(pass) engine source agent-isolation-t17: a message an extension writes under a marker's name is no marker: it neither stops nor releases a wake, nor counts as an audit [2.65ms]
+(pass) engine source agent-isolation-t17: a user abort or a person's full stop holds a governed session's wakes; a system abort and the agent's own stop do not [1.71ms]
+(pass) engine source agent-isolation-t17: the owner's message or command releases the stop once; a peer's, a rejected, an extension's or an unknown input does not [1.83ms]
+(pass) engine source agent-isolation-t17: update_goal blocked of a registered agent is refused beside a pending scheduled prompt and before the third goal turn of the blocker [7.04ms]
+(pass) engine source agent-isolation-t17: a scheduled prompt waits for the policy without spinning on its own folder writes, and fires once at the bind [13.89ms]
+(pass) engine source agent-isolation-t17: a change of the schedule folder after the bind gets a pass of its own, also when an earlier change came while the policy was pending [5.47ms]
+(pass) engine source agent-isolation-t17: a scheduled prompt without its grant or after a user stop runs nothing and is recorded as refused [6.72ms]
+(pass) engine source agent-isolation-t17: a loop tick names who set its wake: the agent's schedule_wakeup, the keepalive, nobody (fixed, first) or unknown (a dynamic crash remnant) [0.93ms]
+(pass) engine source agent-isolation-t17: the loop extension runs the agent's wake only under the schedule_wakeup grant and the owner's tick under any applied policy, and holds both until the bind [3.42ms]
+(pass) engine source agent-isolation-t17: a dynamic loop's crash remnant, whose setter is unknown, runs only under the schedule_wakeup grant [0.86ms]
+(pass) engine source agent-isolation-t17: in a real session an abort holds the wakes, and only a command with the owner's receipt releases them [72.88ms]
+(pass) engine source agent-isolation-t17: an ungoverned session's goal continuation is sent, and its user abort leaves no marker [2.23ms]
+(pass) engine source agent-isolation-t17: an ungoverned session may block its goal in the first turn [2.96ms]
+(pass) engine source agent-isolation-t17: an ungoverned session's scheduled prompt fires at the start [2.69ms]
+(pass) engine source agent-isolation-t17: an ungoverned session's crash remnant of a dynamic loop runs [0.49ms]
+(pass) engine source agent-isolation-t17: a prompt, a steer and a follow-up pass the receipt's origin on, and only a governed session hears of a command [0.21ms]
+(pass) engine source agent-isolation-t17, engine without the patch fails: a governed wake waits while the policy is pending, needs the grant of the tool that set it up, and refuses a retired authority [0.17ms]
+(pass) engine source agent-isolation-t17, engine without the patch fails: a tick of the owner's own loop needs no grant, only an applied policy that is still in place [0.15ms]
+(pass) engine source agent-isolation-t17, engine without the patch fails: a user stop refuses every wake until the owner's release, also after a compaction; a deadline stop until the next user message; an unreadable session refuses [0.09ms]
+(pass) engine source agent-isolation-t17, engine without the patch fails: the markers are the stops and audits since the last release [0.01ms]
+(pass) engine source agent-isolation-t17, engine without the patch fails: goal turns count the distinct turns of the same goal and blocker since the release, the running turn included
+(pass) engine source agent-isolation-t17, engine without the patch fails: blocked is refused while a channel is live, then before three goal turns, and allowed from three on
+(pass) engine source agent-isolation-t17, engine without the patch fails: only an input with the gateway's receipt of a person is the owner speaking, never an extension's
+(pass) engine source agent-isolation-t17, engine without the patch fails: every authority registration and retirement calls each listener once, and an ended subscription hears nothing
+(pass) engine source agent-isolation-t17, engine without the patch fails: a governed goal continuation is sent only under the create_goal grant; refused, it is recorded and the goal is left as it is [3.44ms]
+(pass) engine source agent-isolation-t17, engine without the patch fails: a message an extension writes under a marker's name is no marker: it neither stops nor releases a wake, nor counts as an audit [2.85ms]
+(pass) engine source agent-isolation-t17, engine without the patch fails: a user abort or a person's full stop holds a governed session's wakes; a system abort and the agent's own stop do not [1.30ms]
+(pass) engine source agent-isolation-t17, engine without the patch fails: the owner's message or command releases the stop once; a peer's, a rejected, an extension's or an unknown input does not [0.84ms]
+(pass) engine source agent-isolation-t17, engine without the patch fails: update_goal blocked of a registered agent is refused beside a pending scheduled prompt and before the third goal turn of the blocker [3.89ms]
+(pass) engine source agent-isolation-t17, engine without the patch fails: a scheduled prompt waits for the policy without spinning on its own folder writes, and fires once at the bind [6.70ms]
+(pass) engine source agent-isolation-t17, engine without the patch fails: a change of the schedule folder after the bind gets a pass of its own, also when an earlier change came while the policy was pending [3.25ms]
+(pass) engine source agent-isolation-t17, engine without the patch fails: a scheduled prompt without its grant or after a user stop runs nothing and is recorded as refused [2.62ms]
+(pass) engine source agent-isolation-t17, engine without the patch fails: a loop tick names who set its wake: the agent's schedule_wakeup, the keepalive, nobody (fixed, first) or unknown (a dynamic crash remnant) [0.37ms]
+(pass) engine source agent-isolation-t17, engine without the patch fails: the loop extension runs the agent's wake only under the schedule_wakeup grant and the owner's tick under any applied policy, and holds both until the bind [1.52ms]
+(pass) engine source agent-isolation-t17, engine without the patch fails: a dynamic loop's crash remnant, whose setter is unknown, runs only under the schedule_wakeup grant [0.04ms]
+(pass) engine source agent-isolation-t17, engine without the patch fails: in a real session an abort holds the wakes, and only a command with the owner's receipt releases them [43.56ms]
+(pass) engine source agent-isolation-t17, engine without the patch also holds: an ungoverned session's goal continuation is sent, and its user abort leaves no marker [2.31ms]
+(pass) engine source agent-isolation-t17, engine without the patch also holds: an ungoverned session may block its goal in the first turn [2.99ms]
+(pass) engine source agent-isolation-t17, engine without the patch also holds: an ungoverned session's scheduled prompt fires at the start [2.71ms]
+(pass) engine source agent-isolation-t17, engine without the patch also holds: an ungoverned session's crash remnant of a dynamic loop runs [0.51ms]
+
+ 143 pass
+ 0 fail
+ 56 expect() calls
+Ran 143 tests across 4 files. [3.06s]
+
+exit=0
+--- resources before/after
+[exit 0]
+2026-12-25 11:21:13
+free_kb=155469980
+fseventsd_rss_kb=11056
+2026-12-25 11:21:17
+free_kb=155390608
+fseventsd_rss_kb=11072

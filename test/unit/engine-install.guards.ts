@@ -420,7 +420,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const { files, patches } = f.manifest;
 			deepStrictEqual(read(f.manifest), f.manifest);
 			const built = read({ revision: 4, artifact })!;
-			deepStrictEqual([built.revision, built.artifact], [4, artifact]);
+			deepStrictEqual([built.version, built.revision, built.artifact], [undefined, 4, artifact]);
+			const own = read({ version: "0.0.1-beta", revision: 2, artifact })!;
+			deepStrictEqual([own.version, own.revision, own.artifact], ["0.0.1-beta", 2, artifact]);
+			for (const kind of [{ artifact }, f.manifest]) throws(() => read({ ...kind, version: "0.0.1-beta.2", revision: 2 }), /^Error: engine_own_version_invalid$/);
 			for (const more of [{ files }, { patches }, f.manifest]) throws(() => read({ artifact, ...more }), /^Error: engine_manifest_two_kinds$/);
 			for (const none of [{ revision: 4 }, { ...f.manifest, files: [] }, { ...f.manifest, patches: [] }]) throws(() => read(none), /^Error: engine_manifest_empty$/);
 			throws(() => m.verifyHashes(f.stock, built, "patchedSha256"), /^Error: engine_manifest_not_patches$/);
@@ -492,6 +495,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/engine/apply-patch.ts", anchor: "if (source[cursor++] !==", lines: 1 },
 	{ file: "src/engine/apply-patch.ts", anchor: "if (removed !== oldCount", lines: 1 },
 	{ file: "src/engine/install.ts", anchor: "export function engineVersion" },
+	{ file: "src/engine/install.ts", anchor: "const build = engineBuild(value);", lines: 1 },
 	{ file: "src/engine/install.ts", anchor: "if (value.artifact !== undefined) {" },
 	{ file: "src/engine/install.ts", anchor: "if (!value.files?.length", lines: 1 },
 	{ file: "src/engine/install.ts", anchor: "export function verifyHashes" },

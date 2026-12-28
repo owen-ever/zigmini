@@ -1,0 +1,463 @@
+{
+  "seed": 1443479036,
+  "candidates": [
+    "host/omo-check/source/senpi/required-question-safe-point.patch#equality-flip#0#+\t\tif (blockingListeners.get(sessionId) === listener) blockingListeners.delete(sessionId);",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#question-not-told#0#+\tif (entry.request.waitForAnswer) blockingListeners.get(sessionId)?.();",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#optional-question-told#0#+\tif (entry.request.waitForAnswer) blockingListeners.get(sessionId)?.();",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#question-not-told#0#+\t\tif (entry.request.waitForAnswer) blockingListeners.get(sessionId)?.();",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#optional-question-told#0#+\t\tif (entry.request.waitForAnswer) blockingListeners.get(sessionId)?.();",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#statement-dropped#0#+\t\tthis.renew();",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#statement-dropped#0#+\t\tthis.waitingSinceMs = undefined;",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#statement-dropped#0#+\t\t\tthis.renew();",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#statement-dropped#0#+\t\t\tthis.followOwnQuestions();",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#statement-dropped#0#+\t\tthis.startMaxRuntimeTimer();",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#equality-flip#0#+\t\tif (this.deadlineValue !== undefined) return;",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#check-dropped#0#+\t\tif (this.deadlineValue !== undefined) return;",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#logical-flip#0#+\t\t\t({ request }) => request.waitForAnswer && calls.has(request.requestId),",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#optional-question-waits#0#+\t\t\t({ request }) => request.waitForAnswer && calls.has(request.requestId),",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#equality-flip#0#+\t\tif (waits === (this.waitingSinceMs !== undefined)) return;",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#equality-flip#1#+\t\tif (waits === (this.waitingSinceMs !== undefined)) return;",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#check-dropped#0#+\t\tif (waits === (this.waitingSinceMs !== undefined)) return;",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#equality-flip#0#+\t\tif (this.waitingSinceMs === undefined) {",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#statement-dropped#0#+\t\t\tthis.waitingSinceMs = this.now();",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#statement-dropped#0#+\t\t\tclearTimeout(this.maxRuntimeTimer);",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#statement-dropped#0#+\t\t\tthis.startedAtMs += this.now() - this.waitingSinceMs;",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#statement-dropped#0#+\t\t\tthis.waitingSinceMs = undefined;",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#statement-dropped#0#+\t\t\tthis.startMaxRuntimeTimer();",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#worked-time-forgotten#0#+\t\tconst leftMs = maxRuntimeMs - (this.now() - this.startedAtMs);",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#relational-flip#0#+\t\tif (maxRuntimeMs > 0) this.maxRuntimeTimer = setTimeout(() => this.fire(\"max_runtime\"), leftMs);",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#limit-check-dropped#0#+\t\tif (maxRuntimeMs > 0) this.maxRuntimeTimer = setTimeout(() => this.fire(\"max_runtime\"), leftMs);",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#logical-flip#0#+\t\tif (inactivityMs <= 0 || hasBlockingQuestion(this.session.sessionId)) return;",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#relational-flip#0#+\t\tif (inactivityMs <= 0 || hasBlockingQuestion(this.session.sessionId)) return;",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#check-dropped#0#+\t\tif (inactivityMs <= 0 || hasBlockingQuestion(this.session.sessionId)) return;",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#statement-dropped#0#+\t\tthis.stopWatchingQuestions?.();",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#equality-flip#0#+\t\tif (kind === \"inactivity\" && hasBlockingQuestion(this.session.sessionId)) return;",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#logical-flip#0#+\t\tif (kind === \"inactivity\" && hasBlockingQuestion(this.session.sessionId)) return;",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#check-dropped#0#+\t\tif (kind === \"inactivity\" && hasBlockingQuestion(this.session.sessionId)) return;",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#relational-flip#0#+\tif (verdicts.questionWaits.size > 0) return refuse(\"host_busy\");",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#check-dropped#0#+\tif (verdicts.questionWaits.size > 0) return refuse(\"host_busy\");",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#equality-flip#0#+\t\tif (activity === \"busy\") continue;",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#equality-flip#0#+\t\tif (activity === \"question\") {",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#literal-swap#0#+\t\tif (activity === \"question\") {",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#equality-flip#0#+\t\t\tif (sessionPath === undefined || removed) continue;",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#logical-flip#0#+\t\t\tif (sessionPath === undefined || removed) continue;",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#equality-flip#0#+\treturn drainActivity(entry, sessionId, unreadable) !== \"idle\";",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#equality-flip#0#+\t\tif (entry.worker?.handoffBusy === true) return \"busy\";",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#boolean-flip#0#+\t\tif (entry.worker?.handoffBusy === true) return \"busy\";",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#check-dropped#0#+\t\tif (entry.worker?.handoffBusy === true) return \"busy\";",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#literal-swap#0#+\t\treturn waitsOnlyOnRequiredQuestions(session, snapshot) ? \"question\" : \"busy\";",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#equality-flip#0#+\t\t\t.filter(({ request, pending }) => request.waitForAnswer && pending.state === \"pending\")",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#logical-flip#0#+\t\t\t.filter(({ request, pending }) => request.waitForAnswer && pending.state === \"pending\")",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#literal-swap#0#+\t\t\t.filter(({ request, pending }) => request.waitForAnswer && pending.state === \"pending\")",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#logical-flip#0#+\tif (snapshot.isBashRunning || snapshot.isCompacting || snapshot.hasSessionWork) return false;",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#logical-flip#1#+\tif (snapshot.isBashRunning || snapshot.isCompacting || snapshot.hasSessionWork) return false;",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#boolean-flip#0#+\tif (snapshot.isBashRunning || snapshot.isCompacting || snapshot.hasSessionWork) return false;",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#check-dropped#0#+\tif (snapshot.isBashRunning || snapshot.isCompacting || snapshot.hasSessionWork) return false;",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#boolean-flip#0#+\tif (session.agent.hasQueuedMessages()) return false;",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#check-dropped#0#+\tif (session.agent.hasQueuedMessages()) return false;",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#logical-flip#0#+\treturn calls.size > 0 && [...calls].every((id) => required.has(id));",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#relational-flip#0#+\treturn calls.size > 0 && [...calls].every((id) => required.has(id));",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#any-question-call-parks#0#+\treturn calls.size > 0 && [...calls].every((id) => required.has(id));",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#logical-flip#0#+\t\tif (verdicts.questionWaits.has(sessionId) && !stillWaitsOnQuestion(host, sessionId)) continue;",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#negation-removal#0#+\t\tif (verdicts.questionWaits.has(sessionId) && !stillWaitsOnQuestion(host, sessionId)) continue;",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#equality-flip#0#+\tif (entry === undefined || drainRequestInFlight(host, sessionId)) return false;",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#logical-flip#0#+\tif (entry === undefined || drainRequestInFlight(host, sessionId)) return false;",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#boolean-flip#0#+\tif (entry === undefined || drainRequestInFlight(host, sessionId)) return false;",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#check-dropped#0#+\tif (entry === undefined || drainRequestInFlight(host, sessionId)) return false;",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#equality-flip#0#+\tif (entry === undefined || drainActivity(entry, sessionId, () => {}) !== \"question\")",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#equality-flip#1#+\tif (entry === undefined || drainActivity(entry, sessionId, () => {}) !== \"question\")",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#logical-flip#0#+\tif (entry === undefined || drainActivity(entry, sessionId, () => {}) !== \"question\")",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#literal-swap#0#+\tif (entry === undefined || drainActivity(entry, sessionId, () => {}) !== \"question\")",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#logical-flip#0#+\treturn host.activeRequests.has(sessionId) || (host.bindings.get(sessionId)?.openPreflights?.().length ?? 0) > 0;",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#relational-flip#0#+\treturn host.activeRequests.has(sessionId) || (host.bindings.get(sessionId)?.openPreflights?.().length ?? 0) > 0;",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#equality-flip#0#+\treturn drainActivity(entry, sessionId, () => {}) === \"question\";",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#literal-swap#0#+\treturn drainActivity(entry, sessionId, () => {}) === \"question\";",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#equality-flip#0#+\t\treason === \"handoff_parked\" &&",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#logical-flip#0#+\t\treason === \"handoff_parked\" &&",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#equality-flip#0#+\t\tsession !== undefined &&",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#logical-flip#0#+\t\tsession !== undefined &&",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#statement-dropped#0#+\t\tinterruptRequiredQuestionsForHostShutdown(session.sessionManager);",
+    "host/omo-check/source/senpi/required-question-safe-point.patch#statement-dropped#0#+\t\tawait abortForHostShutdownWithin(sessionId, retained);"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#equality-flip#0#+\t\tif (blockingListeners.get(sessionId) === listener) blockingListeners.delete(sessionId);",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 21,
+      "operator": "equality-flip",
+      "killedBy": "a turn that starts while a question waits has no lease; an ended turn no longer follows questions and leaves the next one alone: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 2452
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#optional-question-told#0#+\tif (entry.request.waitForAnswer) blockingListeners.get(sessionId)?.();",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 31,
+      "operator": "optional-question-told",
+      "killedBy": "an optional question and another session's question do not change the lease: Values have same structure but are not reference-equal:",
+      "verdict": "killed",
+      "ms": 2591
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#optional-question-told#0#+\t\tif (entry.request.waitForAnswer) blockingListeners.get(sessionId)?.();",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 36,
+      "operator": "optional-question-told",
+      "killedBy": "an optional question and another session's question do not change the lease: Values have same structure but are not reference-equal:",
+      "verdict": "killed",
+      "ms": 2598
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#statement-dropped#0#+\t\tthis.renew();",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 96,
+      "operator": "statement-dropped",
+      "killedBy": "a required wait pauses the inactivity lease, and the last settlement starts a full new one: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 2472
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#statement-dropped#0#+\t\tthis.waitingSinceMs = undefined;",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 90,
+      "operator": "statement-dropped",
+      "killedBy": "a turn that ended while its question waited leaves nothing of that wait to the next turn: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2759
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#statement-dropped#0#+\t\t\tthis.renew();",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 93,
+      "operator": "statement-dropped",
+      "killedBy": "a required wait pauses the inactivity lease, and the last settlement starts a full new one: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 2447
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#statement-dropped#0#+\t\t\tthis.followOwnQuestions();",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 94,
+      "operator": "statement-dropped",
+      "killedBy": "the wait on a required question does not count: the max runtime goes on after the answer with exactly what was left: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2644
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#statement-dropped#0#+\t\tthis.startMaxRuntimeTimer();",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 97,
+      "operator": "statement-dropped",
+      "killedBy": "a question asked again after a restart does not stop the max runtime of a later turn, and a question of that turn beside it does: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2606
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#check-dropped#0#+\t\tif (this.deadlineValue !== undefined) return;",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 105,
+      "operator": "check-dropped",
+      "killedBy": "a turn that its deadline stopped or that ended starts no max runtime again when a question settles: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2663
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#logical-flip#0#+\t\t\t({ request }) => request.waitForAnswer && calls.has(request.requestId),",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 108,
+      "operator": "logical-flip",
+      "killedBy": "a question asked again after a restart does not stop the max runtime of a later turn, and a question of that turn beside it does: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2596
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#check-dropped#0#+\t\tif (waits === (this.waitingSinceMs !== undefined)) return;",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 110,
+      "operator": "check-dropped",
+      "killedBy": "with two required questions open the max runtime goes on after the last answer only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2628
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#equality-flip#0#+\t\tif (this.waitingSinceMs === undefined) {",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 111,
+      "operator": "equality-flip",
+      "killedBy": "the wait on a required question does not count: the max runtime goes on after the answer with exactly what was left: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2670
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#statement-dropped#0#+\t\t\tthis.waitingSinceMs = this.now();",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 112,
+      "operator": "statement-dropped",
+      "killedBy": "the wait on a required question does not count: the max runtime goes on after the answer with exactly what was left: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2633
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#statement-dropped#0#+\t\t\tclearTimeout(this.maxRuntimeTimer);",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 113,
+      "operator": "statement-dropped",
+      "killedBy": "the wait on a required question does not count: the max runtime goes on after the answer with exactly what was left: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2581
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#statement-dropped#0#+\t\t\tthis.startedAtMs += this.now() - this.waitingSinceMs;",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 115,
+      "operator": "statement-dropped",
+      "killedBy": "the wait on a required question does not count: the max runtime goes on after the answer with exactly what was left: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2603
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#statement-dropped#0#+\t\t\tthis.waitingSinceMs = undefined;",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 116,
+      "operator": "statement-dropped",
+      "killedBy": "asking again and again does not lift the max runtime: the work between the waits adds up: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2693
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#statement-dropped#0#+\t\t\tthis.startMaxRuntimeTimer();",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 117,
+      "operator": "statement-dropped",
+      "killedBy": "the wait on a required question does not count: the max runtime goes on after the answer with exactly what was left: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2595
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#worked-time-forgotten#0#+\t\tconst leftMs = maxRuntimeMs - (this.now() - this.startedAtMs);",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 123,
+      "operator": "worked-time-forgotten",
+      "killedBy": "the wait on a required question does not count: the max runtime goes on after the answer with exactly what was left: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2604
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#relational-flip#0#+\t\tif (maxRuntimeMs > 0) this.maxRuntimeTimer = setTimeout(() => this.fire(\"max_runtime\"), leftMs);",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 124,
+      "operator": "relational-flip",
+      "killedBy": "a max runtime of 0 never starts a timer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2796
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#relational-flip#0#+\t\tif (inactivityMs <= 0 || hasBlockingQuestion(this.session.sessionId)) return;",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 134,
+      "operator": "relational-flip",
+      "killedBy": "the wait on a required question does not count: the max runtime goes on after the answer with exactly what was left: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2895
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#statement-dropped#0#+\t\tthis.stopWatchingQuestions?.();",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 139,
+      "operator": "statement-dropped",
+      "killedBy": "a turn that starts while a question waits has no lease; an ended turn no longer follows questions and leaves the next one alone: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 2544
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#equality-flip#0#+\t\tif (kind === \"inactivity\" && hasBlockingQuestion(this.session.sessionId)) return;",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 149,
+      "operator": "equality-flip",
+      "killedBy": "a required wait pauses the inactivity lease, and the last settlement starts a full new one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2568
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#relational-flip#0#+\tif (verdicts.questionWaits.size > 0) return refuse(\"host_busy\");",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 162,
+      "operator": "relational-flip",
+      "killedBy": "a drain asked for only if the host is idle is refused while a question waits, and an idle host is not busy: Expected \"actual\" to be strictly unequal to:",
+      "verdict": "killed",
+      "ms": 2843
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#equality-flip#0#+\t\tif (activity === \"busy\") continue;",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 198,
+      "operator": "equality-flip",
+      "killedBy": "a drain parks a run that waits on required questions only, and every other work still holds it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2569
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#equality-flip#0#+\t\tif (activity === \"question\") {",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 200,
+      "operator": "equality-flip",
+      "killedBy": "a drain parks a run that waits on required questions only, and every other work still holds it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2548
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#logical-flip#0#+\t\t\tif (sessionPath === undefined || removed) continue;",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 202,
+      "operator": "logical-flip",
+      "killedBy": "a drain parks a run that waits on required questions only, and every other work still holds it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2573
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#equality-flip#0#+\treturn drainActivity(entry, sessionId, unreadable) !== \"idle\";",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 220,
+      "operator": "equality-flip",
+      "killedBy": "a run beside an optional question or a settled one is work, and late input still counts a question wait as a running turn: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 2766
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#equality-flip#0#+\t\tif (entry.worker?.handoffBusy === true) return \"busy\";",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 236,
+      "operator": "equality-flip",
+      "killedBy": "a drain parks a run that waits on required questions only, and every other work still holds it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2551
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#literal-swap#0#+\t\treturn waitsOnlyOnRequiredQuestions(session, snapshot) ? \"question\" : \"busy\";",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 238,
+      "operator": "literal-swap",
+      "killedBy": "a drain parks a run that waits on required questions only, and every other work still holds it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2649
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#literal-swap#0#+\t\t\t.filter(({ request, pending }) => request.waitForAnswer && pending.state === \"pending\")",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 250,
+      "operator": "literal-swap",
+      "killedBy": "a drain parks a run that waits on required questions only, and every other work still holds it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2868
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#check-dropped#0#+\tif (snapshot.isBashRunning || snapshot.isCompacting || snapshot.hasSessionWork) return false;",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 254,
+      "operator": "check-dropped",
+      "killedBy": "a drain parks a run that waits on required questions only, and every other work still holds it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2635
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#check-dropped#0#+\tif (session.agent.hasQueuedMessages()) return false;",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 255,
+      "operator": "check-dropped",
+      "killedBy": "a drain parks a run that waits on required questions only, and every other work still holds it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2545
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#logical-flip#0#+\treturn calls.size > 0 && [...calls].every((id) => required.has(id));",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 257,
+      "operator": "logical-flip",
+      "killedBy": "a drain parks a run that waits on required questions only, and every other work still holds it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2611
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#negation-removal#0#+\t\tif (verdicts.questionWaits.has(sessionId) && !stillWaitsOnQuestion(host, sessionId)) continue;",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 309,
+      "operator": "negation-removal",
+      "killedBy": "a handoff records the waiting question before it ends the run, and ends the run before it closes the session: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 2651
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#boolean-flip#0#+\tif (entry === undefined || drainRequestInFlight(host, sessionId)) return false;",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 322,
+      "operator": "boolean-flip",
+      "killedBy": "input that arrives while the drain holds the automatic turns keeps the session until a later pass: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 2698
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#literal-swap#0#+\tif (entry === undefined || drainActivity(entry, sessionId, () => {}) !== \"question\")",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 332,
+      "operator": "literal-swap",
+      "killedBy": "a handoff records the waiting question before it ends the run, and ends the run before it closes the session: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 2668
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#logical-flip#0#+\treturn host.activeRequests.has(sessionId) || (host.bindings.get(sessionId)?.openPreflights?.().length ?? 0) > 0;",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 334,
+      "operator": "logical-flip",
+      "killedBy": "a new prompt whose preflight is still open keeps the session until a later pass: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 2592
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#literal-swap#0#+\treturn drainActivity(entry, sessionId, () => {}) === \"question\";",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 323,
+      "operator": "literal-swap",
+      "killedBy": "a handoff records the waiting question before it ends the run, and ends the run before it closes the session: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 2572
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#equality-flip#0#+\t\treason === \"handoff_parked\" &&",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 349,
+      "operator": "equality-flip",
+      "killedBy": "a handoff records the waiting question before it ends the run, and ends the run before it closes the session: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2839
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#logical-flip#0#+\t\tsession !== undefined &&",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 350,
+      "operator": "logical-flip",
+      "killedBy": "an idle session without a question parks as before: nothing is recorded and no run is ended: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2710
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#statement-dropped#0#+\t\tinterruptRequiredQuestionsForHostShutdown(session.sessionManager);",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 353,
+      "operator": "statement-dropped",
+      "killedBy": "a handoff records the waiting question before it ends the run, and ends the run before it closes the session: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2633
+    },
+    {
+      "id": "host/omo-check/source/senpi/required-question-safe-point.patch#statement-dropped#0#+\t\tawait abortForHostShutdownWithin(sessionId, retained);",
+      "file": "host/omo-check/source/senpi/required-question-safe-point.patch",
+      "line": 354,
+      "operator": "statement-dropped",
+      "killedBy": "a handoff records the waiting question before it ends the run, and ends the run before it closes the session: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2650
+    }
+  ],
+  "survivors": []
+}

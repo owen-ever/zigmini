@@ -168,7 +168,7 @@ const SHIPPED_TEXT = readFileSync(join(import.meta.dir, "../../host/omo-check/pa
 
 // The pinned engine as an artifact zigmini builds itself: a tiny artifact of test/fixtures/engine-artifact-install.ts, no network.
 const ADDRESS = "https://example.com/engine.tar.gz";
-const artifactManifest = (artifact: EngineArtifact): PatchManifest => ({ revision: artifact.info.revision, patchRoot: "", patches: [], files: [], artifact: artifact.source() });
+const artifactManifest = (artifact: EngineArtifact): PatchManifest => ({ version: artifact.info.version, revision: artifact.info.revision, patchRoot: "", patches: [], files: [], artifact: artifact.source() });
 const turn = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 export const GUARDS: readonly Guard<Modules>[] = [
@@ -187,6 +187,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.engine.contractEngineReady(c.dir, "1.0.0", artifactManifest(engineArtifact({ revision: 2, note: "other" }))), false);
 		writeFileSync(join(tree, "engine.json"), "{}");
 		strictEqual(m.engine.contractEngineReady(c.dir, "1.0.0", manifest), false);
+	}) },
+	{ name: "artifact: an engine with a version of its own is found in the folder of that version", run: (m) => withCache(async (c) => {
+		const artifact = engineArtifact({ version: "0.0.1-beta" });
+		const manifest = artifactManifest(artifact);
+		await m.engine.ensureContractEngine(c.dir, "1.0.0", manifest, (omoDir) => prebuilt(omoDir, artifact), turn);
+		strictEqual(existsSync(join(c.dir, "omo/0.0.1-beta/engine.json")), true);
+		strictEqual(m.engine.contractEngineReady(c.dir, "1.0.0", manifest), true);
+		const manifestText = JSON.stringify({ version: "0.0.1-beta", revision: 2 });
+		strictEqual(m.engine.contractEngineOmo({ ZGW_CONTRACT_ENGINE_CACHE: "/c" }, { version: "1.2.3", manifestText }, () => true),
+			`/c/1.2.3-${sha(manifestText).slice(0, 16)}/omo/0.0.1-beta/node_modules/.bin/omo`);
 	}) },
 	{ name: "artifact: a tree without its receipt or without engine.json is not the artifact", run: (m) => withCache(async (c) => {
 		const artifact = engineArtifact({ revision: 2 });
@@ -215,7 +225,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const kept = join(c.root, "zgw-engine-artifact", `${source.sha256}.tar.gz`);
 		strictEqual(m.engine.keptArtifact(source, c.root), kept);
 		strictEqual(m.engine.keptArtifact(source), join(m.engine.defaultCacheRoot(), "zgw-engine-artifact", `${source.sha256}.tar.gz`));
-		const base = { version: "1.0.0", revision: 2, omoDir: join(c.root, "omo") };
+		const base = { version: "1.0.0", build: { revision: 2 }, omoDir: join(c.root, "omo") };
 		const asked = async (env: Record<string, string>) => {
 			const requests: unknown[] = [];
 			await m.engine.installContractArtifact({ ...base, source }, env, async (request) => { requests.push(request); }, c.root);
@@ -229,9 +239,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "artifact: the kept build is installed; without any file one error names the build command, and other failures keep their own", run: (m) => withCache(async (c) => {
 		const artifact = engineArtifact({ revision: 2 });
 		const source = artifact.source();
-		const request = { version: "1.0.0", revision: 2, omoDir: join(c.root, "omo"), source };
+		const request = { version: "1.0.0", build: { revision: 2 }, omoDir: join(c.root, "omo"), source };
 		const install: Parameters<typeof m.engine.installContractArtifact>[2] = (asked) => installArtifact(asked, { run: fakeRun, relocate: relocateSymlinks, executable: candidateExecutable });
-		const missing = /^Error: contract_engine_artifact_missing: .*bun host\/omo-check\/source\/build\.ts --revision 2 /;
+		const missing = /^Error: contract_engine_artifact_missing: .*bun host\/omo-check\/source\/build\.ts --version <x\.y\.z-beta> /;
+		await rejects(m.engine.installContractArtifact({ ...request, build: { version: "0.0.1-beta", revision: 2 } }, {}, install, c.root), / --version 0\.0\.1-beta /);
 		await rejects(m.engine.installContractArtifact(request, {}, install, c.root), missing);
 		await rejects(m.engine.installContractArtifact(request, { ZIGMINI_ENGINE_ARTIFACT: join(c.root, "gone") }, install, c.root), missing);
 		await rejects(m.engine.installContractArtifact(request, {}, async () => { throw new Error("engine_version_mismatch"); }, c.root), /^Error: engine_version_mismatch$/);

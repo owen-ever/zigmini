@@ -1,6 +1,7 @@
 import { ClapDetector } from "./clap.js";
 import { hostFileRequest, mountHostFiles, replaceAttachmentQuery, sentDocumentBlock, validDocument, visibleOwnerText } from "./attachments.js";
 import { renderDiagramMarkdown } from "./diagram.js";
+import { firewallView, untilAnswered } from "./access-firewall.js";
 import { setupMemo } from "./memo.js";
 import { setupAutoCopy } from "./autocopy.js";
 import { setupWorkIdCopy } from "./workid.js";
@@ -33,7 +34,7 @@ import {
 import { agentIconUrl, editAgentIcon, readAgentIcon, writeAgentIcon } from "./agent-icon.js";
 import { hasTextSelection, panelShortcut } from "./shortcuts.js";
 import { decisionCommand, lastSentLabel, lastSentTooltip, nextLastSent } from "./lastsent.js";
-import { installTooltips } from "./tooltip.js";
+import { installTooltips, placeTip } from "./tooltip.js";
 import { placeRow, unseenEvents } from "./chatorder.js";
 import { createOutbox } from "./outbox.js";
 import { createTurnStats } from "./turn-stats.js";
@@ -46,10 +47,11 @@ import {
 } from "./reference.js";
 import { encodeWav, isCancelWord, isTripleHey, matchWake } from "./wake.js";
 import {
-	CLAP_KEY, fetchVoiceEnabled, installStatusWith, needsVoice, optionStatusLine, restorePlan, TTS_KEY, visibleCommands, VOICE_DISABLED_LINE,
-	VOICE_INSTALL_PATH, VOICE_OFF_CLASS, VOICE_SETTING_PATH, voiceEnabledFrom, voiceInstallView, voiceSettingRequest, voiceToggleView,
+	CLAP_KEY, fetchVoiceSetting, installStatusWith, mountVoiceBlock, needsVoice, optionStatusLine, refusalText, restorePlan, supportedCommands, TTS_KEY, unsupportedReply,
+	visibleCommands, VOICE_DISABLED_LINE, VOICE_INSTALL_PATH, VOICE_OFF_CLASS, VOICE_SETTING_PATH, voiceEnabledFrom, voiceInstallView, voiceSettingRequest, voiceToggleView,
+	voiceUnsupportedFrom,
 } from "./voice.js";
-import { createEnrollment, NO_DEVICES_LINE, REVOKE_ARMED_LABEL, REVOKE_LABEL } from "./enroll.js";
+import { createEnrollment, NO_DEVICES_LINE, openRequest, reenrollNotice, REVOKE_ARMED_LABEL, REVOKE_LABEL } from "./enroll.js";
 import { canUpdate, checkFailedLine, noticeLine, parseNotice, progressLine, questionGate, resultLine, UPDATE_CHECK_PATH, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, UPDATE_STATUS_PATH, updateStep, updateView } from "./update.js";
 import { mountAccounts } from "./accounts.js";
 import { mountSetup } from "./onboarding.js";
@@ -74,7 +76,7 @@ import { manualFailureText, manualLinkAnchor, manualLinkLang, manualUrl, otherLa
 import { canRestoreHeld, completeDetail, createAllowedValues, createSecurityBaseline, createSecurityInbox, repoAllowed, repoScopeBlock } from "./security-inbox.js";
 import { lockedErrorLine, lockedFailure, lockedPanel, lockedRow, selectableWhileLocked } from "./agent-lock.js";
 import { forceCard, forceStatus, rotationHeld } from "./force-session.js";
-import { getLanguage, isUiLanguage, onLanguageChange, registerStrings, setLanguage, t, UI_LANGUAGES } from "./i18n.js";
+import { getLanguage, isUiLanguage, onLanguageChange, registerStrings, sentenceOf, setLanguage, setWindows, t, UI_LANGUAGES } from "./i18n.js";
 import mainStrings from "./i18n/main.js";
 import { autoStartWanted, installTour } from "./tour.js";
 
@@ -107,14 +109,18 @@ function applyUiLanguage(body) {
 /** The page waits for this before its first render (first = true), so every label is drawn once in the right language. */
 async function readUiLanguage(first = false) {
 	let language = getLanguage();
+	let redraw = first;
 	try {
 		const res = await fetch(UI_LANGUAGE_PATH, { cache: "no-store", signal: AbortSignal.timeout(5000) });
 		const body = res.ok ? await res.json() : null;
-		if (isUiLanguage(body?.language)) language = body.language;
+		if (isUiLanguage(body?.language)) {
+			language = body.language;
+			redraw = setWindows(body.windows === true) || redraw;
+		}
 	} catch (error) {
 		console.warn("language load:", error);
 	}
-	if (first || language !== getLanguage()) setLanguage(language);
+	if (redraw || language !== getLanguage()) setLanguage(language);
 	renderLanguageSelect();
 }
 
@@ -172,8 +178,8 @@ const state = {
 const agentState = { list: [], loaded: false, writes: 0, locked: false };
 // Listeners of "지금 적용" requests that wait for their rotation and the new session's agent.applied (agent-ux todo 21).
 const applyWaits = new Set();
-// Work activity the gateway reports per conversation (snapshot + activity.updated). It drives the avatar only;
-// state.running stays the sole input of #interrupt, and history pages never write here.
+// Work activity the gateway reports per conversation (snapshot + activity.updated). It drives the engine line and the agent
+// group; state.running stays the sole input of #interrupt, and history pages never write here.
 const activity = createActivity();
 const turnStats = createTurnStats();
 const HISTORY_PAGE = 100;
@@ -194,11 +200,6 @@ function out(node) {
 
 function renderInterrupt() {
 	$("interrupt").hidden = !state.running.has(state.current);
-}
-
-function renderActivity() {
-	$("head-avatar").classList.toggle("busy", isBusy(activity, state.current));
-	renderOmo();
 }
 
 // The profile nickname names the user's messages, the profile and the 작업 상태 user card; double-click the profile to edit.
@@ -537,6 +538,7 @@ const els = {
 	mic: $("mic"),
 	omo: $("omo-status"),
 	conn: $("conn-status"),
+	connLost: $("conn-lost"),
 	devLog: $("dev-log"),
 };
 // Before the first snapshot draws the region, so a remembered fold applies without motion.
@@ -1035,6 +1037,9 @@ function cardStatus(decision, p, busy, review) {
 		if (decision.reason === "user_cancelled") return t("decision.userCancelled");
 		if (decision.reason === "user_dismissed") return t("decision.userDismissed");
 		if (decision.reason === "git_guard_expired") return t("decision.gitGuardExpired");
+		if (decision.reason === "git_guard_ended") return t("decision.gitGuardEnded");
+		if (decision.reason === "git_guard_unsent") return t("decision.gitGuardUnsent");
+		if (decision.reason === "git_guard_replaced") return t("decision.gitGuardReplaced");
 		return t(decision.supersededBy ? "decision.superseded" : "decision.closed");
 	}
 	if (!inbox.online) return t("decision.offline.answer");
@@ -1704,7 +1709,7 @@ function selectConversation(requested, resume = false) {
 	renderConversations();
 	renderAgentProfile();
 	renderInterrupt();
-	renderActivity();
+	renderOmo();
 	renderSessionTransition();
 	if (canResume) {
 		sendHistory({ conv: id, after: hist.newest });
@@ -1881,7 +1886,7 @@ function onServerEvent(e, generation, statusGeneration) {
 			return;
 		case "activity.updated":
 			if (applyActivityEvent(activity, generation, e.conv, e.data)) {
-				if (e.conv === state.current) renderActivity();
+				if (e.conv === state.current) renderOmo();
 				renderAgentGroup();
 			}
 			return;
@@ -1997,12 +2002,7 @@ function onServerEvent(e, generation, statusGeneration) {
 			applyUiLanguage(e.data);
 			return;
 		case "device.list":
-			renderDeviceRequests(e.data);
 			enrollment.setDevices(e.data);
-			return;
-		case "device.pairing":
-			deviceBannerState.pairing = e.data;
-			renderDeviceRequests();
 			return;
 		case "conversation.thread": {
 			const conv = state.conversations.find((c) => c.id === e.conv);
@@ -2044,7 +2044,9 @@ function onServerEvent(e, generation, statusGeneration) {
 }
 
 // Improvement 71: the gateway's voice setting. Off hides and stops the voice features; the block after clap applies it.
-const voice = { enabled: true, busy: false, reads: 0, install: null };
+// `enabled` starts as on, so the buttons don't jump; `known` says that the gateway has told the setting (bug 815).
+// `unsupported` is the sentence of a gateway that cannot run voice, from its setting answer, or null (improvement 700).
+const voice = { enabled: true, known: false, busy: false, reads: 0, install: null, unsupported: null };
 const tts = {
 	enabled: localStorage.getItem(TTS_KEY) === "1",
 	queue: Promise.resolve(),
@@ -2399,6 +2401,14 @@ let connState = "connecting";
 
 function renderConn() {
 	els.conn.textContent = t(`conn.${connState}`);
+	// Improvement 827: a phone-wide page hides the sidebar with this line, so a lost connection gets a line of its own there (.conn-lost).
+	const lost = connState === "waiting" ? els.conn.textContent : "";
+	// Each write is read out again, and every try that fails comes here.
+	if (els.connLost.textContent === lost) return;
+	// That line moves the top of the messages. They scroll by as much, so the text being read stays where it is on the screen.
+	const at = els.messages.scrollTop, top = els.messages.getBoundingClientRect().top;
+	els.connLost.textContent = lost;
+	els.messages.scrollTop = at + els.messages.getBoundingClientRect().top - top;
 }
 renderConn();
 
@@ -2415,8 +2425,7 @@ function connect() {
 		historyRequests.length = 0;
 		connState = "connected";
 		renderConn();
-		$("head-avatar").classList.add("live");
-		renderActivity();
+		renderOmo();
 		inbox.online = true;
 		void securityInbox.connect();
 		void allowedValues.connect();
@@ -2434,6 +2443,8 @@ function connect() {
 		void readFormal();
 		void notificationSettings.connect();
 		void readVoiceInstall();
+		// Improvement 700: the list says what this gateway cannot run, so open settings read it again from a gateway that came back.
+		if (settings.open) void scheduledRuns.reload();
 		// Also after an update restarted the gateway: the new version and the update result show without a reload.
 		loadUpdateStatus();
 	};
@@ -2452,8 +2463,7 @@ function connect() {
 		outbox.disconnect();
 		documents.disconnect();
 		renderConn();
-		$("head-avatar").classList.remove("live");
-		renderActivity();
+		renderOmo();
 		state.sessionTransitions.clear();
 		// A forced change's frames are live only: one missed while disconnected would leave its status line up for good.
 		state.sessionForces.clear();
@@ -2863,55 +2873,128 @@ for (const zone of [els.messages, els.composer]) {
 }
 
 const deviceBanner = $("device-requests");
+const requestAlert = $("device-request-alert");
 
 async function deviceAction(id, path, method) {
 	const res = await fetch(`/api/devices/${id}${path}`, { method });
 	if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? String(res.status));
 }
 
-const deviceBannerState = { devices: [], pairing: null };
-const DEVICE_STATUSES = ["pending", "approved", "denied"];
+const DEVICE_STATUSES = ["approved", "denied"];
 
-function renderDeviceRequests(devices = deviceBannerState.devices) {
-	deviceBannerState.devices = devices;
-	deviceBanner.replaceChildren();
-	const pairing = deviceBannerState.pairing;
-	if (pairing?.locked) {
-		const row = document.createElement("div");
-		row.className = "device-request";
-		const text = document.createElement("span");
-		text.textContent = t("device.locked", { count: pairing.failures });
-		const unlock = document.createElement("button");
-		unlock.className = "btn ok";
-		unlock.textContent = t("device.unlock");
-		unlock.onclick = () => deviceAction("unlock", "", "POST").catch((err) => systemLine(t("device.unlockFailed", { error: err.message }), true));
-		row.append(text, unlock);
-		deviceBanner.append(row);
+// Contract 6 (work 56d17a48): a phone that scanned a QR code on the encrypted connection waits until somebody at the computer
+// allows it. Its request shows in the place of the QR code (the settings) and as a row above the chat, for a user who has
+// the settings closed. web/enroll.js holds the requests and their answers; the functions here only draw them.
+
+/** Writes a text only when it changed, so a line a screen reader follows is said once though it is drawn every second. */
+function setText(node, text) {
+	if (node.textContent !== text) node.textContent = text;
+}
+
+function requestButton(kind, action) {
+	const button = make("button", `btn ${kind}`);
+	button.type = "button";
+	button.dataset.action = action;
+	return button;
+}
+
+/**
+ * The two answers of a request: off while an answer is on its way, gone once the phone is allowed. When the keyboard focus
+ * is on one of them at that moment it stays with the request, so the next key does not go to the page behind.
+ */
+function drawAnswers(node, request) {
+	const [allow, deny] = node.querySelectorAll("button");
+	const held = node.contains(document.activeElement) && document.activeElement !== node;
+	setText(allow, t("device.allow"));
+	setText(deny, t("common.deny"));
+	allow.disabled = deny.disabled = request.busy;
+	allow.hidden = deny.hidden = request.allowed;
+	if (held && (request.busy || request.allowed)) node.focus();
+}
+
+/**
+ * One node for each request in `container`. The node of a request that stays is kept, so its buttons keep their place and
+ * the keyboard focus while the settings draw the time again every second. When the request that held the focus is gone, the
+ * focus goes to `next()`; the focus of a user who is somewhere else is never touched.
+ */
+function drawRequests(container, requests, create, update, next) {
+	const focused = container.contains(document.activeElement) ? document.activeElement.closest("[data-request-id]") : null;
+	for (const node of [...container.children]) {
+		if (!requests.some((request) => request.id === node.dataset.requestId)) node.remove();
 	}
-	for (const d of devices.filter((x) => x.status === "pending")) {
-		const row = document.createElement("div");
-		row.className = "device-request";
-		const text = document.createElement("span");
-		text.textContent = t("device.request", { name: d.name });
-		const code = document.createElement("b");
-		code.textContent = d.code;
-		text.append(code, t("device.autoDeny"));
-		const button = (label, cls, path) => {
-			const b = document.createElement("button");
-			b.className = `btn ${cls}`;
-			b.textContent = label;
-			b.onclick = () => deviceAction(d.id, path, "POST").catch((err) => systemLine(t("device.actionFailed", { action: label, error: err.message }), true));
-			return b;
-		};
-		row.append(text, button(t("common.approve"), "ok", "/approve"), button(t("common.deny"), "danger", "/deny"));
-		deviceBanner.append(row);
+	for (const request of requests) {
+		let node = [...container.children].find((child) => child.dataset.requestId === request.id);
+		if (!node) {
+			node = create(request);
+			node.dataset.requestId = request.id;
+			node.tabIndex = -1;
+			container.append(node);
+		}
+		update(node, request);
 	}
+	if (focused !== null && !focused.isConnected) next().focus();
+}
+
+/** A phone that asks to connect, in the place of the QR code: who it is, the number to compare with the phone, and the two answers. */
+function requestCard(request) {
+	const card = make("div", "enroll-request");
+	card.setAttribute("role", "listitem");
+	const head = make("div", "enroll-request-head");
+	const main = make("div", "device-main");
+	main.append(make("span", "device-name"), make("span", "device-sub"));
+	head.append(main, make("span", "enroll-request-left"));
+	const line = make("p", "enroll-message");
+	line.setAttribute("role", "status");
+	const buttons = make("div", "update-buttons");
+	buttons.append(requestButton("ok", "approve"), requestButton("danger", "deny"));
+	for (const button of buttons.children) button.onclick = () => void enrollment.answer(request.id, button.dataset.action);
+	card.append(head, make("div", "enroll-request-code"), line, buttons);
+	return card;
+}
+
+function updateRequestCard(card, request) {
+	setText(card.querySelector(".device-name"), request.name);
+	setText(card.querySelector(".device-sub"), request.model);
+	setText(card.querySelector(".enroll-request-left"), request.left);
+	setText(card.querySelector(".enroll-request-code"), request.code);
+	const line = card.querySelector(".enroll-message");
+	setText(line, request.line);
+	line.classList.toggle("error", request.error);
+	drawAnswers(card, request);
+	card.querySelector(".update-buttons").hidden = request.allowed;
+}
+
+/** The same request above the chat. A request that is over leaves the page, so the chat says it. */
+function requestRow(request) {
+	const row = make("div", "device-request");
+	const text = make("span");
+	text.append(make("span", "device-request-lead"), make("b"), make("span", "device-request-line"));
+	row.append(text, requestButton("ok", "approve"), requestButton("danger", "deny"));
+	for (const button of row.querySelectorAll("button")) {
+		button.onclick = () => enrollment.answer(request.id, button.dataset.action).then((over) => {
+			if (over !== null) systemLine(over, true);
+		});
+	}
+	return row;
+}
+
+function updateRequestRow(row, request) {
+	setText(row.querySelector(".device-request-lead"), t("device.request", { name: request.name, model: request.model }));
+	setText(row.querySelector("b"), request.code);
+	setText(row.querySelector(".device-request-line"), request.allowed ? ` · ${request.line}` : ` · ${request.line} ${t("device.requestEnds")}`);
+	drawAnswers(row, request);
+}
+
+/** Without a list it draws what the enrollment holds now, for a new language. */
+function renderDeviceRequests(requests = enrollment.view().requests) {
+	drawRequests(deviceBanner, requests, requestRow, updateRequestRow, () => els.input);
 }
 
 async function listDevicesCommand(deleteIndex) {
 	const res = await fetch("/api/devices");
 	if (!res.ok) throw new Error(res.status === 403 ? t("device.macOnly") : String(res.status));
-	const devices = await res.json();
+	// The list is of the registered devices; a phone that asks to connect is answered in its own place.
+	const devices = (await res.json()).filter((device) => !openRequest(device));
 	if (deleteIndex !== undefined) {
 		const target = devices[deleteIndex - 1];
 		if (!target) throw new Error(t("device.missing", { index: deleteIndex }));
@@ -2926,6 +3009,13 @@ async function listDevicesCommand(deleteIndex) {
 }
 
 async function applyOptionCommand(command) {
+	// Improvement 700: a gateway that cannot run voice answers with its sentence; "voice is off" would read as a hint to turn it on.
+	const unsupported = unsupportedReply(command, voice.unsupported);
+	if (unsupported !== null) {
+		systemLine(unsupported);
+		scrollToBottom();
+		return;
+	}
 	if (needsVoice(command) && !voice.enabled) {
 		systemLine(VOICE_DISABLED_LINE);
 		scrollToBottom();
@@ -2944,7 +3034,7 @@ async function applyOptionCommand(command) {
 	if (command.kind === "set" && command.option === "tts" && tts.enabled !== command.value) ttsButton.onclick();
 	if (command.kind === "set" && command.option === "wake" && Boolean(wake.vad) !== command.value) await wakeButton.onclick();
 	if (command.kind === "set" && command.option === "clap" && Boolean(clap.ctx) !== command.value) await clapButton.onclick();
-	systemLine(optionStatusLine(voice.enabled, { tts: tts.enabled, wake: Boolean(wake.vad), clap: Boolean(clap.ctx) }));
+	systemLine(sentenceOf(voice.unsupported) ?? optionStatusLine(voice.enabled, { tts: tts.enabled, wake: Boolean(wake.vad), clap: Boolean(clap.ctx) }));
 	scrollToBottom();
 }
 
@@ -3008,7 +3098,7 @@ function renderSlashMenu() {
 	const query = slashQuery(els.input.value);
 	if (query === null) return closeSlashMenu();
 	loadSlashCommands();
-	slash.items = filterCommands([...(slash.omo ?? []), ...visibleCommands(WEB_COMMANDS, voice.enabled)], query);
+	slash.items = filterCommands([...(slash.omo ?? []), ...supportedCommands(visibleCommands(WEB_COMMANDS, voice.enabled), voice.unsupported)], query);
 	slash.index = Math.min(slash.index, Math.max(0, slash.items.length - 1));
 	const rows = slash.items.map((c, i) => {
 		const row = document.createElement("div");
@@ -3555,7 +3645,7 @@ renderClapToggle();
 const micAvailable = Boolean(navigator.mediaDevices?.getUserMedia);
 if (!micAvailable) els.app.classList.add("no-mic");
 
-/** The boot auto-start, run again when voice turns on: the user's stored choice and a mic. */
+/** Starts clap detection once the gateway has said that voice is on: the user's stored choice and a mic. */
 function autoStartClap() {
 	if (!restorePlan(localStorage, micAvailable).clap) return;
 	startClap()
@@ -3566,25 +3656,52 @@ function autoStartClap() {
 		})
 		.catch((err) => systemLine(t("voice.clapEnableFailed", { error: err instanceof Error ? err.message : err }), true));
 }
-autoStartClap();
 
 // ---- Improvement 71: the gateway's voice setting (one on/off for the STT, TTS and mlx-serve servers) ----
 const voiceButton = $("toggle-voice");
+// Improvement 700: on a gateway that cannot run voice the toggle is disabled and the info button beside it opens a note with the
+// gateway's sentence (web/voice.js mountVoiceBlock). The note stands under the header's last row, so it covers no header button
+// however the header wraps, and placeTip keeps it on the screen.
+const voiceNote = $("voice-unsupported");
+const voiceBlock = mountVoiceBlock({
+	doc: document, toggle: voiceButton, why: $("voice-why"), note: voiceNote,
+	place: () => {
+		const at = $("voice-why").getBoundingClientRect();
+		voiceNote.style.left = "0px";
+		voiceNote.style.top = "0px";
+		const spot = placeTip({ left: at.left, right: at.right, top: at.top, bottom: voiceButton.closest(".chat-head").getBoundingClientRect().bottom },
+			voiceNote.getBoundingClientRect(), { width: window.innerWidth, height: window.innerHeight });
+		voiceNote.style.left = `${Math.round(spot.left)}px`;
+		voiceNote.style.top = `${Math.round(spot.top)}px`;
+	},
+});
+// The place was worked out for the old size of the window.
+window.addEventListener("resize", () => voiceBlock.close());
 
 function renderVoiceToggle() {
 	const view = voiceToggleView(voice.enabled);
 	voiceButton.textContent = view.text;
 	voiceButton.setAttribute("aria-pressed", String(view.pressed));
 	voiceButton.classList.toggle("on", view.pressed);
+	voiceBlock.render(voice.unsupported);
+	// The tip says how to turn voice on, so where that cannot be done it is the gateway's sentence.
+	voiceButton.setAttribute("data-tip", sentenceOf(voice.unsupported) ?? t("head.voice.tip"));
 }
 
-/** Off: the four controls disappear, anything running stops, the stored choices stay. On: the boot logic restores them. */
+/** Off: the four controls disappear, anything running stops, the stored choices stay. On: they are restored. Null (not read) changes nothing. */
 async function applyVoiceSetting(enabled) {
+	if (enabled === null) return;
 	const changed = voice.enabled !== enabled;
+	const first = !voice.known;
+	voice.known = true;
 	voice.enabled = enabled;
 	els.app.classList.toggle(VOICE_OFF_CLASS, !enabled);
 	renderVoiceToggle();
-	if (!changed) return;
+	if (!changed) {
+		// Voice is on from the start of the page. Clap detection the user has already started by hand keeps its microphone.
+		if (first && !clap.ctx) autoStartClap();
+		return;
+	}
 	renderSlashMenu();
 	if (enabled) {
 		tts.enabled = restorePlan(localStorage, micAvailable).tts;
@@ -3603,8 +3720,16 @@ async function applyVoiceSetting(enabled) {
 /** GET on connect and on every reconnect; a result older than a later event, PUT or read is dropped. */
 async function readVoiceSetting() {
 	const read = ++voice.reads;
-	const enabled = await fetchVoiceEnabled(fetch);
-	if (read === voice.reads) await applyVoiceSetting(enabled);
+	const body = await fetchVoiceSetting(fetch);
+	if (read !== voice.reads) return;
+	// Improvement 700: only an answer says whether this gateway can run voice. A failed read keeps what the last answer said; an
+	// answer without the sentence (the gateway was updated) opens the toggle, the typed commands and the slash menu again.
+	if (body !== null) {
+		voice.unsupported = voiceUnsupportedFrom(body);
+		renderVoiceToggle();
+		if (!slash.el.hidden) renderSlashMenu();
+	}
+	await applyVoiceSetting(voiceEnabledFrom(body));
 }
 
 /** PUT from the header toggle or /voice on|off; the response applies the value (the voice.updated event repeats it). */
@@ -3614,7 +3739,8 @@ async function setVoiceEnabled(enabled) {
 	try {
 		const res = await fetch(VOICE_SETTING_PATH, voiceSettingRequest(enabled));
 		const body = await res.json().catch(() => ({}));
-		if (!res.ok) throw new Error(body.error ?? String(res.status));
+		// A refusal with the gateway's own sentence (voice_unsupported, improvement 700) is reported with that sentence.
+		if (!res.ok) throw new Error(refusalText(res.status, body));
 		voice.reads += 1;
 		await applyVoiceSetting(voiceEnabledFrom(body));
 	} catch (err) {
@@ -5332,7 +5458,7 @@ renderInboxStatus();
 // (web/enroll.js) never contains it, and this renderer writes only the view's texts and the SVG into the DOM. The 등록 글 복사
 // button (bug 760) hands the QR's text to the clipboard, not to the page.
 const settings = { el: $("settings"), toggle: $("toggle-settings"), close: $("settings-close"), title: $("settings-title"), open: false, returnFocus: null };
-const enrollEls = { qr: $("enroll-qr"), left: $("enroll-left"), message: $("enroll-message"), renew: $("enroll-renew"), copy: $("enroll-copy"), devices: $("device-list") };
+const enrollEls = { requests: $("enroll-requests"), qr: $("enroll-qr"), left: $("enroll-left"), message: $("enroll-message"), note: $("enroll-note"), renew: $("enroll-renew"), copy: $("enroll-copy"), reenroll: $("device-reenroll"), devices: $("device-list") };
 
 function deviceRow(row, armedId) {
 	const li = document.createElement("li");
@@ -5347,6 +5473,10 @@ function deviceRow(row, armedId) {
 	sub.className = "device-sub";
 	sub.textContent = `${row.model} · ${row.lastSeen}${row.approved ? "" : ` · ${row.status}`}`;
 	main.append(name, sub);
+	if (row.reenroll !== null) {
+		li.classList.add("reenroll");
+		main.append(make("span", "device-sub device-reenroll", row.reenroll));
+	}
 	const revoke = document.createElement("button");
 	revoke.type = "button";
 	revoke.className = `text-btn device-revoke${armedId === row.id ? " armed" : ""}`;
@@ -5358,14 +5488,23 @@ function deviceRow(row, armedId) {
 }
 
 function renderEnrollment(view, svg, rows, armedId) {
+	renderDeviceRequests(view.requests);
 	enrollEls.qr.replaceChildren();
 	if (view.qr && svg) enrollEls.qr.append(new DOMParser().parseFromString(svg, "image/svg+xml").documentElement);
 	enrollEls.qr.hidden = !view.qr;
 	enrollEls.left.textContent = view.countdown ?? "";
 	enrollEls.message.textContent = view.message;
+	enrollEls.message.hidden = view.message === "";
 	enrollEls.message.classList.toggle("error", view.error);
+	enrollEls.note.textContent = view.note ?? "";
+	enrollEls.note.hidden = view.note === null;
 	enrollEls.renew.hidden = !view.renew;
 	enrollEls.copy.hidden = !view.qr;
+	// After the Create button is drawn: it takes the keyboard focus of a request that is gone.
+	drawRequests(enrollEls.requests, view.requests, requestCard, updateRequestCard, () => view.renew ? enrollEls.renew : settings.title);
+	const notice = reenrollNotice(rows);
+	enrollEls.reenroll.textContent = notice ?? "";
+	enrollEls.reenroll.hidden = notice === null;
 	if (rows.length === 0) {
 		const empty = document.createElement("li");
 		empty.className = "device-empty";
@@ -5530,6 +5669,9 @@ const copyText = (text) => copyWorkId(text, { clipboard: navigator.clipboard, ex
 
 const enrollment = createEnrollment({
 	fetch: (path, init) => fetch(path, init),
+	// The gateway takes Allow and Deny only on the computer itself (src/owner-guard.ts), so they carry this page's owner proof.
+	ownerFetch: (path, init) => macOwnerFetch((owner) => fetch(path, { ...init, headers: owner })),
+	announce: (text) => { requestAlert.textContent = text; },
 	copy: copyText,
 	now: Date.now,
 	qrcode: globalThis.qrcode,
@@ -5540,7 +5682,7 @@ const enrollment = createEnrollment({
 
 // 외부 접속 (plan Todo 27): pick again while the gateway runs. The server resolves and checks the address. Web onboarding
 // todo 12: while the app port is off, a choice turns it on; the server answers 202 {restarting:true} and restarts the gateway alone.
-const accessEls = { current: $("access-current"), form: $("access-form"), choice: $("access-choice"), domain: $("access-domain"), save: $("access-save"), message: $("access-message"), body: null };
+const accessEls = { current: $("access-current"), problem: $("access-problem"), form: $("access-form"), choice: $("access-choice"), domain: $("access-domain"), save: $("access-save"), note: $("access-note"), message: $("access-message"), ask: $("access-ask"), body: null };
 const ACCESS_CHOICES = ["lan", "tailscale", "domain"];
 
 function showAccessMessage(text, error) {
@@ -5554,17 +5696,32 @@ function setPhoneAddress(address) {
 	appDownload.setAddress(address);
 }
 
+/** What follows from the method in the field alone: the domain box, and the line that says what Home Wi-Fi only does. */
+function renderAccessChoice() {
+	accessEls.domain.hidden = accessEls.choice.value !== "domain";
+	accessEls.note.hidden = accessEls.choice.value !== "lan";
+}
+
 /** The last GET /api/access answer, drawn again in a new language. */
 function renderAccess(body) {
-	accessEls.body = body;
 	const off = !(body.appPort > 0);
-	setPhoneAddress(off || body.invalid ? null : body.access?.url ?? "");
+	const wall = firewallView(body);
+	setPhoneAddress(off || wall?.held || body.invalid ? null : body.access?.url ?? "");
 	const choice = body.access && ACCESS_CHOICES.includes(body.access.choice) ? t(body.access.choice === "lan" ? "settings.access.homeWifi" : `settings.access.${body.access.choice}`) : body.access?.choice;
-	accessEls.current.textContent = off
-		? t("settings.access.portOff")
-		: body.access ? t("settings.access.current", { choice, url: body.access.url }) : body.invalid ? t("settings.access.invalid") : t("settings.access.unset");
+	const before = firewallView(accessEls.body);
+	accessEls.body = body;
+	accessEls.ask.hidden = !wall?.canAsk;
+	if (wall) showAccessMessage(wall.text, wall.problem);
+	else if (before) showAccessMessage("", false);
+	accessEls.current.textContent = off ? t("settings.access.portOff")
+		: body.access ? t(wall?.held ? "settings.access.held" : "settings.access.current", { choice, url: body.access.url }) : body.invalid ? t("settings.access.invalid") : t("settings.access.unset");
+	// Contract 1 (work 56d17a48): the gateway keeps running when it cannot open the encrypted connection, and says why in a
+	// whole sentence of the user's language, which is shown as it is.
+	const problem = body.problem ?? null;
+	accessEls.problem.textContent = problem ?? "";
+	accessEls.problem.hidden = problem === null;
 	if (body.access) accessEls.choice.value = body.access.choice;
-	accessEls.domain.hidden = accessEls.choice.value !== "domain";
+	renderAccessChoice();
 }
 
 async function loadAccess() {
@@ -5578,6 +5735,7 @@ async function loadAccess() {
 		return;
 	}
 	renderAccess(body);
+	if (firewallView(body)?.waiting) void followApproval();
 }
 
 // The 60 s the plan allows the restart, checked once a second. The old process can still answer at first, so the wait ends
@@ -5601,11 +5759,36 @@ async function waitAppPortOn() {
 	return false;
 }
 
-accessEls.choice.onchange = () => { accessEls.domain.hidden = accessEls.choice.value !== "domain"; };
-accessEls.form.onsubmit = async (ev) => {
-	ev.preventDefault();
-	const payload = { choice: accessEls.choice.value, ...(accessEls.choice.value === "domain" ? { domain: accessEls.domain.value.trim() } : {}) };
-	accessEls.save.disabled = true;
+async function appPortOpens() {
+	showAccessMessage(t("settings.access.restarting"), false);
+	if (!(await waitAppPortOn())) showAccessMessage(t("settings.access.restartSlow", { seconds: ACCESS_RESTART_MS / 1000 }), true);
+	else accessSettled();
+}
+
+/** After a change was drawn: says that it is done, or waits for the answer to the Windows approval window. */
+function accessSettled() {
+	const wall = firewallView(accessEls.body);
+	if (!wall) showAccessMessage(t("settings.access.changed"), false);
+	else if (wall.waiting) void followApproval();
+}
+
+let approvalWait = 0;
+
+/** Improvement 700: shows what the answer to the Windows approval window led to. After a yes the gateway opens the port when it is asked. */
+async function followApproval() {
+	const wait = ++approvalWait;
+	const body = await untilAnswered({
+		read: async () => await (await fetch("/api/access", { cache: "no-store" })).json(),
+		sleep: () => new Promise((resolve) => setTimeout(resolve, 2 * ACCESS_POLL_MS)), gone: () => wait !== approvalWait,
+	});
+	if (body === null) return;
+	renderAccess(body);
+	accessSettled();
+}
+
+accessEls.choice.onchange = renderAccessChoice;
+async function submitAccess(payload) {
+	accessEls.save.disabled = accessEls.ask.disabled = true;
 	showAccessMessage(t("settings.access.checking"), false);
 	try {
 		const res = await macOwnerFetch((owner) => fetch("/api/access", { method: "POST", headers: { "content-type": "application/json", ...owner }, body: JSON.stringify(payload) }));
@@ -5614,20 +5797,21 @@ accessEls.form.onsubmit = async (ev) => {
 			showAccessMessage(body.message ?? t("settings.access.failedHttp", { status: res.status }), true);
 			return;
 		}
-		if (res.status === 202 && body.restarting === true) {
-			showAccessMessage(t("settings.access.restarting"), false);
-			if (!(await waitAppPortOn())) {
-				showAccessMessage(t("settings.access.restartSlow", { seconds: ACCESS_RESTART_MS / 1000 }), true);
-				return;
-			}
-		} else await loadAccess();
-		showAccessMessage(t("settings.access.changed"), false);
+		if (res.status === 202 && body.restarting === true) return await appPortOpens();
+		await loadAccess();
+		if (!firewallView(accessEls.body)) showAccessMessage(t("settings.access.changed"), false);
 	} catch (err) {
 		showAccessMessage(t("settings.access.failed", { error: err.message }), true);
 	} finally {
-		accessEls.save.disabled = false;
+		accessEls.save.disabled = accessEls.ask.disabled = false;
 	}
+}
+
+accessEls.form.onsubmit = (ev) => {
+	ev.preventDefault();
+	return submitAccess({ choice: accessEls.choice.value, ...(accessEls.choice.value === "domain" ? { domain: accessEls.domain.value.trim() } : {}) });
 };
+accessEls.ask.onclick = () => submitAccess({ ask: true });
 
 // Web onboarding todo 7 (plan web-onboarding-login): the "Model accounts" section and the setup steps of
 // /setup. The chat header shows no sign-in notice: a fixed notice there took space while chat still worked (work c9818246);
@@ -5643,7 +5827,7 @@ const accountsPanel = mountAccounts({
 const setup = mountSetup({
 	pathname: location.pathname, navigate: (path) => location.assign(path), open: () => openSettings(), settings: settings.el, title: settings.title,
 	intro: $("setup-intro"), foot: $("setup-foot"), count: $("setup-count"), back: $("setup-back"), skip: $("setup-skip"), next: $("setup-next"), doneLine: $("setup-done-line"),
-	section: (id) => $(id), access: [$("access-title").parentElement, accessEls.current, accessEls.form, accessEls.message],
+	section: (id) => $(id), access: [$("access-title").parentElement, accessEls.current, accessEls.problem, accessEls.form, accessEls.note, accessEls.message, accessEls.ask],
 });
 
 // Improvement 477: the "Scheduled runs" settings section (web/schedules.js). Reading the list needs a trusted page only; the
@@ -8698,7 +8882,9 @@ function rerenderLanguage() {
 	renderAllowedValues();
 	renderSecurityBaseline();
 	renderUpdate(updateStatus);
-	if (accessEls.body) renderAccess(accessEls.body);
+	// The gateway wrote the firewall's sentence, so it is read again in the new language.
+	if (accessEls.body?.firewall) void loadAccess();
+	else if (accessEls.body) renderAccess(accessEls.body);
 	if (settings.open) {
 		enrollment.paint();
 		appDownload.paint();

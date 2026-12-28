@@ -1,0 +1,25 @@
+Bug 813 on the engine files as they are installed, 2026-12-26 KST. Both files are 0.0.1-beta.
+before: sha256 3f0c1b969bb957b6579d64cad969c3b6d81ce7fe2debdb1c0016318631efbb9d (the pin of dev c3ef7cfdb)
+fixed:  sha256 47db5ff7053ac15aae222e70905f984b95508cdad56f098c83e7dec723f71620, 39469311 bytes (built from 8951d1526 by work f4429d19)
+The prompt has two apostrophes and about 6000 bytes with slashes between them. Each line: result | call | start ... end of the tool result.
+For the check only, the manifest named the new file; that change is not committed.
+
+CONTRACT_ENGINE <user cache>/zgw-contract-engine/5.1.188-13cab28fa848021e/omo/0.0.1-beta/node_modules/.bin/omo
+== engine before (sha256 3f0c1b969bb9)
+as expected | task with a long prompt and two apostrophes: the sub task did not start | Could not check whether <temp>/work/t stop. Read src/red/amb ... ier79.ts and note what valley-1027 does there. It is in a folder that moved: the lookup failed with ENAMETOOLONG. Nothing was run.
+as expected | workflow whose node has such a prompt: the sub task did not start | Could not check whether <temp>/work/SUBRULES_CHILD long-flow ... s and note what valley-1027 does there. It's all. is in a folder that moved: the lookup failed with ENAMETOOLONG. Nothing was run.
+as expected | bash that writes into the moved folder | This folder moved to <temp>/home/.omo/desktop. Use <temp>/ho ... .omo/desktop. Use <temp>/home/.omo/desktop/worktrees/app/w1.
+as expected | write into the moved folder | This folder moved to <temp>/home/.omo/desktop. Use <temp>/ho ... esktop. Use <temp>/home/.omo/desktop/worktrees/app/w1/a.txt.
+as expected | task whose prompt names the moved folder | This folder moved to <temp>/home/.omo/desktop. Use <temp>/ho ... esktop. Use <temp>/home/.omo/desktop/worktrees/app/w1/a.txt.
+as expected | task whose prompt names a path in the moved folder that is too long | This folder moved to <temp>/home/.omo/desktop. Use <temp>/ho ... rbor6596/violet6613/canyon6630/silver6647/summit6664/maple6681/island6698/birch6715/blue6732/river6749/amber6766/meadow6783/a.txt.
+BUG813_BUNDLED ok (before)
+== engine with bug 813 fixed (sha256 47db5ff7053a)
+as expected | task with a long prompt and two apostrophes: the sub task started | Fixture sub-task answered. [task_id: st_01a2add4 - continue  ... Fixture sub-task answered. [task_id: st_01a2add4 - continue with task_send(to="st_01a2add4", message="...")]
+as expected | workflow whose node has such a prompt: the sub task started | RAN {"text":"Started dag run dag_729f5f3e-b1fa-44d8-a335-6bd ... \": prompt is missing the TASK: marker from the mass-ulw node prompt contract (TASK/DELIVERABLE/SCOPE/VERIFY/STOP WHEN) | node \"o
+as expected | bash that writes into the moved folder | This folder moved to <temp>/home/.omo/desktop. Use <temp>/ho ... .omo/desktop. Use <temp>/home/.omo/desktop/worktrees/app/w1.
+as expected | write into the moved folder | This folder moved to <temp>/home/.omo/desktop. Use <temp>/ho ... esktop. Use <temp>/home/.omo/desktop/worktrees/app/w1/a.txt.
+as expected | task whose prompt names the moved folder | This folder moved to <temp>/home/.omo/desktop. Use <temp>/ho ... esktop. Use <temp>/home/.omo/desktop/worktrees/app/w1/a.txt.
+as expected | task whose prompt names a path in the moved folder that is too long | This folder moved to <temp>/home/.omo/desktop. Use <temp>/ho ... rbor6596/violet6613/canyon6630/silver6647/summit6664/maple6681/island6698/birch6715/blue6732/river6749/amber6766/meadow6783/a.txt.
+BUG813_BUNDLED ok (fixed)
+BEFORE_EXIT 0 FIXED_EXIT 0
+EXIT 0

@@ -1,0 +1,10 @@
+#!/bin/zsh
+# contract.sh <folder>...: the same contract group in each folder, with the engine given as the documented input ZGW_OMO_BIN
+s=0
+for d in "$@"; do
+  cd "$d"
+  export ZGW_OMO_BIN=$(bun -e 'const m = await import(process.cwd() + "/test/fixtures/contract-engine.ts"); console.log("ENGINE=" + await m.buildContractEngine())' | sed -n 's/^ENGINE=//p')
+  echo "### group in $(basename $d), engine input set: $([ -x "$ZGW_OMO_BIN" ] && echo yes || echo no), session variables: $(env | grep -cE '^(SENPI|OMO|PI|ZGW_GIT)_')"
+  bun test ./test/contract/harness-isolation.contract.test.ts ./test/contract/harness-gateway-address.contract.test.ts ./test/contract/agent-collaboration-managed-call.test.ts ./test/contract/agent-collaboration-extension.contract.test.ts ./test/contract/engine-rpc-auth.contract.test.ts ./test/contract/gateway-host.contract.test.ts ./test/contract/accounts-api.contract.test.ts ./test/contract/engine-drain-folder.contract.test.ts ./test/contract/startup-generations.contract.test.ts ./test/contract/git-guard-idle-main.contract.test.ts; r=$?; echo "### EXIT group $(basename $d) $r"; s=$((s + r))
+done
+exit $s

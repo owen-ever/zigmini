@@ -1,0 +1,37 @@
+bun test v1.4.2 (744846f84)
+
+test/engine-source/text-is-no-path.test.ts:
+(pass) engine source patch text-is-no-path > a long prompt between two apostrophes is allowed, whatever its language and lines, for task and workflow [42.18ms]
+(pass) engine source patch text-is-no-path > a long text is allowed below a missing folder, an existing one and a file, as many names or as one [31.41ms]
+(pass) engine source patch text-is-no-path > a text below a file that lies as deep as a path can go is allowed [12.22ms]
+(pass) engine source patch text-is-no-path > a missing breadcrumb whose path is too long is no failure below a folder that does not exist [18.03ms]
+(pass) engine source patch text-is-no-path > a too long path in the moved folder is refused with its new location: by itself, through links and with .. [78.81ms]
+(pass) engine source patch text-is-no-path > a NUL ends the path: the text before it decides [3.27ms]
+(pass) engine source patch text-is-no-path > a text of 10000 names takes few lookups [97.40ms]
+(pass) engine source patch text-is-no-path > a long text below a folder another user closed is judged as a short path there is: by the folder's place and all names [135.94ms]
+(pass) engine source patch text-is-no-path > a path that could be there but is too long, or whose breadcrumb is, stays refused below an existing folder [7.33ms]
+(pass) engine source patch text-is-no-path > a loop of links and a folder the user locked stay refused, with short and long text below [18.39ms]
+(pass) engine source patch text-is-no-path > a folder that does not answer for another reason leaves the question open [5.70ms]
+(pass) engine source patch text-is-no-path > a descriptor of another process stays refused (macOS) [1.86ms]
+(pass) engine source patch text-is-no-path > a lookup that does not end refuses the call after the 2 seconds of a call [2182.62ms]
+(pass) engine source patch text-is-no-path > short text stays allowed: below a file, with odd characters, with a name no file system holds [4.26ms]
+(pass) engine source patch text-is-no-path > a short path in the moved folder stays refused with its new location, also below a name no file system holds [4.31ms]
+(pass) the engine without text-is-no-path > fails: a long prompt between two apostrophes is allowed, whatever its language and lines, for task and workflow [10.05ms]
+(pass) the engine without text-is-no-path > fails: a long text is allowed below a missing folder, an existing one and a file, as many names or as one [11.97ms]
+(pass) the engine without text-is-no-path > fails: a text below a file that lies as deep as a path can go is allowed [5.88ms]
+(pass) the engine without text-is-no-path > fails: a missing breadcrumb whose path is too long is no failure below a folder that does not exist [15.82ms]
+(pass) the engine without text-is-no-path > fails: a too long path in the moved folder is refused with its new location: by itself, through links and with .. [12.14ms]
+(pass) the engine without text-is-no-path > fails: a NUL ends the path: the text before it decides [1.66ms]
+(pass) the engine without text-is-no-path > fails: a text of 10000 names takes few lookups [43.52ms]
+(pass) the engine without text-is-no-path > fails: a long text below a folder another user closed is judged as a short path there is: by the folder's place and all names [6.82ms]
+(pass) the engine without text-is-no-path > also holds: a path that could be there but is too long, or whose breadcrumb is, stays refused below an existing folder [6.00ms]
+(pass) the engine without text-is-no-path > also holds: a loop of links and a folder the user locked stay refused, with short and long text below [6.56ms]
+(pass) the engine without text-is-no-path > also holds: a folder that does not answer for another reason leaves the question open [6.37ms]
+(pass) the engine without text-is-no-path > also holds: a descriptor of another process stays refused (macOS) [1.67ms]
+(pass) the engine without text-is-no-path > also holds: a lookup that does not end refuses the call after the 2 seconds of a call [2185.11ms]
+(pass) the engine without text-is-no-path > also holds: short text stays allowed: below a file, with odd characters, with a name no file system holds [3.85ms]
+(pass) the engine without text-is-no-path > also holds: a short path in the moved folder stays refused with its new location, also below a name no file system holds [4.56ms]
+
+ 30 pass
+ 0 fail
+Ran 30 tests across 1 file. [6.57s]

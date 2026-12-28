@@ -1,0 +1,22 @@
+== the unmodified engine
+200 quoted x 150 bytes, prose                          30599 B     50.4 ms allowed
+200 quoted x 150 bytes, below an existing folder       30599 B     46.5 ms allowed
+200 quoted x 150 bytes, a slash every 3 bytes          30599 B    289.1 ms allowed
+200 quoted x 1500 bytes, prose                        300599 B     34.5 ms REFUSED failed with ENAMETOOLONG
+200 quoted x 1500 bytes, a slash every 3 bytes        300599 B    145.8 ms REFUSED failed with ENAMETOOLONG
+1 quoted x 30000 bytes, prose                          30002 B      6.8 ms REFUSED failed with ENAMETOOLONG
+1 quoted x 30000 bytes, a slash every 3 bytes          30002 B     43.0 ms REFUSED failed with ENAMETOOLONG
+1 quoted x 30000 bytes, a slash every 2 bytes          30002 B     61.6 ms REFUSED failed with ENAMETOOLONG
+1 quoted x 900 bytes with 100 times ..                   902 B    141.2 ms allowed
+1 quoted x 30000 bytes with 3333 times ..              30002 B     12.2 ms REFUSED failed with ENAMETOOLONG
+== the engine with text-is-no-path
+200 quoted x 150 bytes, prose                          30599 B     63.1 ms allowed
+200 quoted x 150 bytes, below an existing folder       30599 B     45.2 ms allowed
+200 quoted x 150 bytes, a slash every 3 bytes          30599 B    376.4 ms allowed
+200 quoted x 1500 bytes, prose                        300599 B    119.8 ms allowed
+200 quoted x 1500 bytes, a slash every 3 bytes        300599 B    240.1 ms allowed
+1 quoted x 30000 bytes, prose                          30002 B     13.1 ms allowed
+1 quoted x 30000 bytes, a slash every 3 bytes          30002 B     62.0 ms allowed
+1 quoted x 30000 bytes, a slash every 2 bytes          30002 B     80.0 ms allowed
+1 quoted x 900 bytes with 100 times ..                   902 B    132.4 ms allowed
+1 quoted x 30000 bytes with 3333 times ..              30002 B   2001.2 ms REFUSED did not finish

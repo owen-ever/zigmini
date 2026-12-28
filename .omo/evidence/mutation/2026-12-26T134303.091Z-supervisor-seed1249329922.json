@@ -1,0 +1,185 @@
+{
+  "target": "supervisor",
+  "seed": 1249329922,
+  "count": 16,
+  "results": [
+    {
+      "id": "src/supervisor/core.ts#equality-flip#0#const same = async (ref: ProcessRef) => ref.started !== \"\" && deps.alive(ref.pid) && await deps.processStart(ref.pid) === ref.started;",
+      "file": "src/supervisor/core.ts",
+      "line": 287,
+      "operator": "equality-flip",
+      "before": "\tconst same = async (ref: ProcessRef) => ref.started !== \"\" && deps.alive(ref.pid) && await deps.processStart(ref.pid) === ref.started;",
+      "after": "\tconst same = async (ref: ProcessRef) => ref.started === \"\" && deps.alive(ref.pid) && await deps.processStart(ref.pid) === ref.started;",
+      "killedBy": "a-new-supervisor-takes-over-running-services-and-starts-nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/supervisor/control.ts#equality-flip#0#if (body?.version !== SUPERVISOR_PROTOCOL) return Response.json({ ok: false, error: \"protocol_version\", version: SUPERVISOR_PROTOCOL }, { status: 409 });",
+      "file": "src/supervisor/control.ts",
+      "line": 79,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (body?.version !== SUPERVISOR_PROTOCOL) return Response.json({ ok: false, error: \"protocol_version\", version: SUPERVISOR_PROTOCOL }, { status: 409 });",
+      "after": "\t\t\tif (body?.version === SUPERVISOR_PROTOCOL) return Response.json({ ok: false, error: \"protocol_version\", version: SUPERVISOR_PROTOCOL }, { status: 409 });",
+      "killedBy": "bug-837-a-one-shot-service-that-cannot-start-is-an-error-for-the-caller: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/supervisor/core.ts#negation-removal#0#if (!await endsWithin(proc, KILL_WAIT_MS)) deps.log(`${name} pid ${proc.pid} still runs ${KILL_WAIT_MS / 1000} s after the forced end`);",
+      "file": "src/supervisor/core.ts",
+      "line": 316,
+      "operator": "negation-removal",
+      "before": "\t\tif (!await endsWithin(proc, KILL_WAIT_MS)) deps.log(`${name} pid ${proc.pid} still runs ${KILL_WAIT_MS / 1000} s after the forced end`);",
+      "after": "\t\tif (await endsWithin(proc, KILL_WAIT_MS)) deps.log(`${name} pid ${proc.pid} still runs ${KILL_WAIT_MS / 1000} s after the forced end`);",
+      "killedBy": "stop-forces-at-once-where-a-normal-end-cannot-be-asked: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 190
+    },
+    {
+      "id": "src/supervisor/core.ts#equality-flip#0#if (slot.proc === null) slot.state = \"stopped\";#copy2",
+      "file": "src/supervisor/core.ts",
+      "line": 420,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (slot.proc === null) slot.state = \"stopped\";",
+      "after": "\t\t\t\tif (slot.proc !== null) slot.state = \"stopped\";",
+      "killedBy": "stop-all-stops-a-service-that-waits-for-its-next-start-and-a-normal-end-is-not-logged-as-a-leftover: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/supervisor/core.ts#logical-flip#1#else if (slot.spec.oneShot || (status.code === 0 && status.signal === null)) {",
+      "file": "src/supervisor/core.ts",
+      "line": 227,
+      "operator": "logical-flip",
+      "before": "\t\telse if (slot.spec.oneShot || (status.code === 0 && status.signal === null)) {",
+      "after": "\t\telse if (slot.spec.oneShot || (status.code === 0 || status.signal === null)) {",
+      "killedBy": "bridge-exit-0-stays-down-and-exit-1-starts-again-10-seconds-after-its-last-start: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/runtime/shutdown-request.ts#equality-flip#0#if (service.name === \"bridge\" || service.name === \"bridge-b\") return `http://127.0.0.1:${service.env.ZGW_OMO_PORT}/internal/generation`;",
+      "file": "src/runtime/shutdown-request.ts",
+      "line": 39,
+      "operator": "equality-flip",
+      "before": "\tif (service.name === \"bridge\" || service.name === \"bridge-b\") return `http://127.0.0.1:${service.env.ZGW_OMO_PORT}/internal/generation`;",
+      "after": "\tif (service.name !== \"bridge\" || service.name === \"bridge-b\") return `http://127.0.0.1:${service.env.ZGW_OMO_PORT}/internal/generation`;",
+      "killedBy": "only-the-named-windows-process-takes-an-end-request-and-ends-after-its-answer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 187
+    },
+    {
+      "id": "src/supervisor/core.ts#statement-deletion#0#if (files.create(path, `${pid}\\n`)) return { kind: \"owner\", tookOver: null };",
+      "file": "src/supervisor/core.ts",
+      "line": 103,
+      "operator": "statement-deletion",
+      "before": "\t\tif (files.create(path, `${pid}\\n`)) return { kind: \"owner\", tookOver: null };",
+      "after": "",
+      "killedBy": "a-second-supervisor-sees-the-live-one-and-leaves-its-lock: supervisor_lock_busy",
+      "verdict": "killed",
+      "ms": 188
+    },
+    {
+      "id": "src/supervisor/services.ts#literal-swap#0#const version = installedVersion(ctx.packageRoot) ?? \"unknown\";",
+      "file": "src/supervisor/services.ts",
+      "line": 27,
+      "operator": "literal-swap",
+      "before": "\tconst version = installedVersion(ctx.packageRoot) ?? \"unknown\";",
+      "after": "\tconst version = installedVersion(ctx.packageRoot) ?? \"live\";",
+      "killedBy": "a-new-home-runs-its-bridge-from-a-copy-as-slot-a-and-a-slot-record-is-followed-as-it-is: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 193
+    },
+    {
+      "id": "src/supervisor/core.ts#boolean-flip#0#return { name: spec.name, args: spec.args, workingDirectory: spec.workingDirectory, env: env as Record<string, string>, log: spec.log, ...(spec.oneShot ? { oneShot: true } : {}) };",
+      "file": "src/supervisor/core.ts",
+      "line": 83,
+      "operator": "boolean-flip",
+      "before": "\treturn { name: spec.name, args: spec.args, workingDirectory: spec.workingDirectory, env: env as Record<string, string>, log: spec.log, ...(spec.oneShot ? { oneShot: true } : {}) };",
+      "after": "\treturn { name: spec.name, args: spec.args, workingDirectory: spec.workingDirectory, env: env as Record<string, string>, log: spec.log, ...(spec.oneShot ? { oneShot: false } : {}) };",
+      "killedBy": "a-spec-must-run-in-the-zigmini-home-with-a-plain-name: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 190
+    },
+    {
+      "id": "src/supervisor/core.ts#statement-deletion#0#return { name: spec.name, args: spec.args, workingDirectory: spec.workingDirectory, env: env as Record<string, string>, log: spec.log, ...(spec.oneShot ? { oneShot: true } : {}) };",
+      "file": "src/supervisor/core.ts",
+      "line": 83,
+      "operator": "statement-deletion",
+      "before": "\treturn { name: spec.name, args: spec.args, workingDirectory: spec.workingDirectory, env: env as Record<string, string>, log: spec.log, ...(spec.oneShot ? { oneShot: true } : {}) };",
+      "after": "",
+      "killedBy": "bug-837-a-one-shot-service-that-cannot-start-is-an-error-for-the-caller: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/runtime/shutdown-request.ts#equality-flip#1#if (service.name === \"bridge\" || service.name === \"bridge-b\") return `http://127.0.0.1:${service.env.ZGW_OMO_PORT}/internal/generation`;",
+      "file": "src/runtime/shutdown-request.ts",
+      "line": 39,
+      "operator": "equality-flip",
+      "before": "\tif (service.name === \"bridge\" || service.name === \"bridge-b\") return `http://127.0.0.1:${service.env.ZGW_OMO_PORT}/internal/generation`;",
+      "after": "\tif (service.name === \"bridge\" || service.name !== \"bridge-b\") return `http://127.0.0.1:${service.env.ZGW_OMO_PORT}/internal/generation`;",
+      "killedBy": "only-the-named-windows-process-takes-an-end-request-and-ends-after-its-answer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 189
+    },
+    {
+      "id": "src/supervisor/core.ts#equality-flip#0#if (slot.proc === proc) save();",
+      "file": "src/supervisor/core.ts",
+      "line": 266,
+      "operator": "equality-flip",
+      "before": "\t\tif (slot.proc === proc) save();",
+      "after": "\t\tif (slot.proc !== proc) save();",
+      "killedBy": "a-restarted-service-is-kept-running-again-and-a-removed-one-never-comes-back: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/supervisor/core.ts#negation-removal#0#if (!deps.alive(ref.pid)) return resolve({ code: null, signal: null });",
+      "file": "src/supervisor/core.ts",
+      "line": 276,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (!deps.alive(ref.pid)) return resolve({ code: null, signal: null });",
+      "after": "\t\t\t\tif (deps.alive(ref.pid)) return resolve({ code: null, signal: null });",
+      "killedBy": "a-new-supervisor-takes-over-running-services-and-starts-nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/supervisor/core.ts#logical-flip#0#if (typeof spec !== \"object\" || spec === null) throw new SupervisorError(\"bad_spec\", \"not an object\");",
+      "file": "src/supervisor/core.ts",
+      "line": 75,
+      "operator": "logical-flip",
+      "before": "\tif (typeof spec !== \"object\" || spec === null) throw new SupervisorError(\"bad_spec\", \"not an object\");",
+      "after": "\tif (typeof spec !== \"object\" && spec === null) throw new SupervisorError(\"bad_spec\", \"not an object\");",
+      "killedBy": "a-spec-must-run-in-the-zigmini-home-with-a-plain-name: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 189
+    },
+    {
+      "id": "src/supervisor/core.ts#logical-flip#0#if (spec.oneShot !== undefined && typeof spec.oneShot !== \"boolean\") throw new SupervisorError(\"bad_spec\", \"oneShot\");",
+      "file": "src/supervisor/core.ts",
+      "line": 82,
+      "operator": "logical-flip",
+      "before": "\tif (spec.oneShot !== undefined && typeof spec.oneShot !== \"boolean\") throw new SupervisorError(\"bad_spec\", \"oneShot\");",
+      "after": "\tif (spec.oneShot !== undefined || typeof spec.oneShot !== \"boolean\") throw new SupervisorError(\"bad_spec\", \"oneShot\");",
+      "killedBy": "bug-837-a-one-shot-service-that-cannot-start-is-an-error-for-the-caller: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/supervisor/core.ts#equality-flip#0#const running = (slot: Slot | undefined) => slot !== undefined && (slot.proc !== null || slot.state === \"waiting\");",
+      "file": "src/supervisor/core.ts",
+      "line": 322,
+      "operator": "equality-flip",
+      "before": "\tconst running = (slot: Slot | undefined) => slot !== undefined && (slot.proc !== null || slot.state === \"waiting\");",
+      "after": "\tconst running = (slot: Slot | undefined) => slot === undefined && (slot.proc !== null || slot.state === \"waiting\");",
+      "killedBy": "a-one-shot-service-never-starts-again-and-runs-once-more-only-when-ended: undefined is not an object (evaluating 'slot.proc')",
+      "verdict": "killed",
+      "ms": 71
+    }
+  ],
+  "survivors": [],
+  "excluded": {}
+}

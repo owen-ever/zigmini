@@ -1,0 +1,75 @@
+{
+  "seed": 1530548307,
+  "candidates": [
+    "host/omo-check/source/senpi/text-is-no-path.patch#statement-dropped#0#+\t\t\tif (isClosed(error)) throw error;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#always-a-folder#0#+\t\t({ directory }) => directory,",
+    "host/omo-check/source/senpi/text-is-no-path.patch#negation-removal#0#+\t\t\tif (!isAbsent(error)) throw error;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#statement-dropped#0#+\t\t\tif (!isAbsent(error)) throw error;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#boolean-flip#0#+\t\t\treturn false;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#boolean-flip#0#+\t\t\t() => true,",
+    "host/omo-check/source/senpi/text-is-no-path.patch#boolean-flip#0#+\t\t\t() => false,",
+    "host/omo-check/source/senpi/text-is-no-path.patch#half-kept#0#+\t\tif (seen) low = middle + 1;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#equality-flip#0#+\t\t\tif (!(isClosed(error) || isTooLong(error)) || dir === dirname(dir)) throw error;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#logical-flip#0#+\t\t\tif (!(isClosed(error) || isTooLong(error)) || dir === dirname(dir)) throw error;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#logical-flip#1#+\t\t\tif (!(isClosed(error) || isTooLong(error)) || dir === dirname(dir)) throw error;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#negation-removal#0#+\t\t\tif (!(isClosed(error) || isTooLong(error)) || dir === dirname(dir)) throw error;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#equality-flip#0#+\tif (first !== path) return first;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#negation-removal#0#+\tif (!(await isFolder(parent, ask))) return parent;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#part-undecided#0#+\tif (!(await isFolder(parent, ask))) return parent;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#part-undecided#0#+\treturn (await isImpossibleName(await ask(\"canonical\", parent), basename(path), ask)) ? parent : undefined;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#equality-flip#0#+\t\tif (part === undefined) throw error;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#names-dropped#0#+\t\treturn join(await placeOf(part, ask), relative(part, path));",
+    "host/omo-check/source/senpi/text-is-no-path.patch#equality-flip#0#+\t\tif (closed === undefined) throw error;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#names-dropped#0#+\t\treturn join(await ask(\"canonical\", closed), relative(closed, path));",
+    "host/omo-check/source/senpi/text-is-no-path.patch#negation-removal#0#+\t\tif (!isTooLong(error)) throw error;",
+    "host/omo-check/source/senpi/text-is-no-path.patch#statement-dropped#0#+\t\tawait location(file, ask);",
+    "host/omo-check/source/senpi/text-is-no-path.patch#equality-flip#0#+\t\treturn absent === undefined || absent === file ? undefined : { value: undefined, absent };",
+    "host/omo-check/source/senpi/text-is-no-path.patch#equality-flip#1#+\t\treturn absent === undefined || absent === file ? undefined : { value: undefined, absent };",
+    "host/omo-check/source/senpi/text-is-no-path.patch#logical-flip#0#+\t\treturn absent === undefined || absent === file ? undefined : { value: undefined, absent };",
+    "host/omo-check/source/senpi/text-is-no-path.patch#nul-kept#0#+\t\t\tconst path = untilNul(text);",
+    "host/omo-check/source/senpi/text-is-no-path.patch#boolean-flip#0#+\t\texists: (path) => pathExists(untilNul(path), ask).catch(() => false),",
+    "host/omo-check/source/senpi/text-is-no-path.patch#nul-kept#0#+\t\texists: (path) => pathExists(untilNul(path), ask).catch(() => false),",
+    "host/omo-check/source/senpi/text-is-no-path.patch#equality-flip#0#+\t\tif (read !== undefined && \"absent\" in read) {",
+    "host/omo-check/source/senpi/text-is-no-path.patch#logical-flip#0#+\t\tif (read !== undefined && \"absent\" in read) {",
+    "host/omo-check/source/senpi/text-is-no-path.patch#statement-dropped#0#+\t\t\tdir = read.absent;"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#nul-kept#0#+\t\t\tconst path = untilNul(text);",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 243,
+      "operator": "nul-kept",
+      "killedBy": "a NUL ends the path: the text before it decides: inside",
+      "verdict": "killed",
+      "ms": 1498
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#equality-flip#0#+\t\treturn absent === undefined || absent === file ? undefined : { value: undefined, absent };",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 212,
+      "operator": "equality-flip",
+      "killedBy": "a long text is allowed below a missing folder, an existing one and a file, as many names or as one: names below a missing folder",
+      "verdict": "killed",
+      "ms": 4273
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#boolean-flip#0#+\t\texists: (path) => pathExists(untilNul(path), ask).catch(() => false),",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 252,
+      "operator": "boolean-flip",
+      "killedBy": "a loop of links and a folder the user locked stay refused, with short and long text below: a read",
+      "verdict": "killed",
+      "ms": 1376
+    },
+    {
+      "id": "host/omo-check/source/senpi/text-is-no-path.patch#statement-dropped#0#+\t\t\tif (isClosed(error)) throw error;",
+      "file": "host/omo-check/source/senpi/text-is-no-path.patch",
+      "line": 40,
+      "operator": "statement-dropped",
+      "killedBy": "a long text below a folder another user closed is judged as a short path there is: by the folder's place and all names: bbbbbbbbbb",
+      "verdict": "killed",
+      "ms": 1285
+    }
+  ],
+  "survivors": []
+}

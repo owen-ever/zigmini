@@ -391,6 +391,30 @@ export const Q1_GUARDS: readonly Guard<Modules>[] = [
 		await peer.control?.settle();
 		strictEqual(peer.control?.identity(), null);
 	} },
+	{ name: "T23-A2 F9 a bind, a consumed input or a revoke while settle reads the session decides the binding; the settled run no longer does", run: async (m) => {
+		const bindOwner = (f: ReturnType<typeof bridgeFixture>, inputId: string) => f.handlers.get("zgw.agent_collaboration_bind")?.({ ...f.bind,
+			identity: { ...f.bind.identity, activationId: null, inputId }, binding: { ...f.bind.binding, activationId: null, inputId }, requestId: null, rootId: null, inputEvidence: "client_entry" });
+		// The binding is a late one of an input that already ran, so the settle would revoke it; `during` runs before its read answers.
+		const settledWith = async (during: (f: ReturnType<typeof bridgeFixture>) => unknown) => {
+			const f = bridgeFixture(m.extension), read = Promise.withResolvers<unknown[]>();
+			const rows = [{ id: "user-ran", parentId: null, type: "message", message: { role: "user", clientInputId: "owner-ran" } },
+				{ id: "call-ran", parentId: "user-ran", type: "message", message: { role: "assistant", content: [{ type: "toolCall", id: "call", name: "zgw_agent_request" }] } }];
+			const reads: unknown[] = [read.promise];
+			Object.assign(f.native.sessionManager, { getLeafId: () => "call-ran", getEntries: () => reads.shift() ?? rows });
+			bindOwner(f, "owner-ran");
+			const settle = f.control?.settle();
+			strictEqual(reads.length, 0);
+			await during(f);
+			read.resolve(rows);
+			await settle;
+			const identity = f.control?.identity();
+			return identity && [identity.inputId, identity.consumed];
+		};
+		strictEqual(await settledWith(() => {}), null);
+		deepStrictEqual(await settledWith(f => bindOwner(f, "owner-next")), ["owner-next", false]);
+		deepStrictEqual(await settledWith(f => f.call()), ["owner-ran", true]);
+		strictEqual(await settledWith(f => f.handlers.get("zgw.agent_collaboration_revoke")?.({})), null);
+	} },
 	{ name: "T23-A2 F4 Stop after an allow queued for the parked request rejects that continuation and ends the request once", run: m => withWorld(m, async (w) => {
 		const card = w.card();
 		w.settle();

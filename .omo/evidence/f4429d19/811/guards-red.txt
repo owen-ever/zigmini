@@ -1,0 +1,126 @@
+Every guard of test/engine-source/question-idle-sweep.guards.ts on the engine source without the patch (scratch runner, bun test).
+The 5 PATCH_GUARDS fail, the 6 KEPT_GUARDS hold.
+
+bun test v1.4.2 (744846f84)
+
+/private/tmp/zgw809-f4429d19/lane-811/guards-red.test.ts:
+107 | export const PATCH_GUARDS: readonly Guard<Modules>[] = [
+108 | 	{
+109 | 		name: "a waiting required question keeps its session past the idle window, and the window counts from the settlement",
+110 | 		run: onHost(async (h) => {
+111 | 			const settle = h.ask();
+112 | 			strictEqual(await h.keptAfter(WINDOW), true);
+         ^
+AssertionError: Expected values to be strictly equal:
+
+false !== true
+
+ generatedMessage: true,
+     actual: false,
+   expected: true,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-idle-811/test/engine-source/question-idle-sweep.guards.ts:112:4
+      at ~/Developer/zigmini-gateway-wt/lane-idle-811/test/engine-source/question-idle-sweep.guards.ts:96:14
+      at processTicksAndRejections (native:7:39)
+(fail) without the patch: a waiting required question keeps its session past the idle window, and the window counts from the settlement [616.56ms]
+119 | 	{
+120 | 		name: "memory pressure halves the window, but does not take a waiting question",
+121 | 		run: onHost(async (h) => {
+122 | 			h.router.setMemoryPressure(true);
+123 | 			const settle = h.ask();
+124 | 			strictEqual(await h.keptAfter(WINDOW), true);
+         ^
+AssertionError: Expected values to be strictly equal:
+
+false !== true
+
+ generatedMessage: true,
+     actual: false,
+   expected: true,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-idle-811/test/engine-source/question-idle-sweep.guards.ts:124:4
+      at ~/Developer/zigmini-gateway-wt/lane-idle-811/test/engine-source/question-idle-sweep.guards.ts:96:14
+      at processTicksAndRejections (native:7:39)
+(fail) without the patch: memory pressure halves the window, but does not take a waiting question [5.56ms]
+130 | 	{
+131 | 		name: "a session whose client went away stays while its question waits, and goes at the first sweep after the settlement",
+132 | 		run: onHost(async (h) => {
+133 | 			const settle = h.ask();
+134 | 			h.detach();
+135 | 			strictEqual(await h.keptAfter(GRACE), true);
+         ^
+AssertionError: Expected values to be strictly equal:
+
+false !== true
+
+ generatedMessage: true,
+     actual: false,
+   expected: true,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-idle-811/test/engine-source/question-idle-sweep.guards.ts:135:4
+      at ~/Developer/zigmini-gateway-wt/lane-idle-811/test/engine-source/question-idle-sweep.guards.ts:96:14
+      at processTicksAndRejections (native:7:39)
+(fail) without the patch: a session whose client went away stays while its question waits, and goes at the first sweep after the settlement [4.88ms]
+140 | 	},
+141 | 	{
+142 | 		name: "a drain still parks a session that the sweep kept, and records its question as interrupted first",
+143 | 		run: onHost(async (h) => {
+144 | 			h.ask();
+145 | 			strictEqual(await h.keptAfter(WINDOW), true);
+         ^
+AssertionError: Expected values to be strictly equal:
+
+false !== true
+
+ generatedMessage: true,
+     actual: false,
+   expected: true,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-idle-811/test/engine-source/question-idle-sweep.guards.ts:145:4
+      at ~/Developer/zigmini-gateway-wt/lane-idle-811/test/engine-source/question-idle-sweep.guards.ts:96:14
+      at processTicksAndRejections (native:7:39)
+(fail) without the patch: a drain still parks a session that the sweep kept, and records its question as interrupted first [4.54ms]
+166 | 			// The first engine stops, the second one asks again.
+167 | 			interrupt();
+168 | 			await within("the end of the run", session.abortForHostShutdown());
+169 | 			await askAgain();
+170 | 			deepStrictEqual([asked.map(({ id }) => id), session.isSessionBusy], [["call-1"], false]);
+171 | 			strictEqual(swept(m, entry()), false);
+         ^
+AssertionError: Expected values to be strictly equal:
+
+true !== false
+
+ generatedMessage: true,
+     actual: true,
+   expected: false,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-idle-811/test/engine-source/question-idle-sweep.guards.ts:171:4
+      at ~/Developer/zigmini-gateway-wt/lane-idle-811/test/fixtures/engine-source-connection.ts:186:14
+      at processTicksAndRejections (native:7:39)
+(fail) without the patch: a real session that was asked again waits without a run: the sweep keeps it, a handoff parks it, the next engine asks again, and the answer lets it go [66.74ms]
+(pass) without the patch: a session without a question goes after the window, not before [6.08ms]
+(pass) without the patch: a session without a question goes after half the window under memory pressure [5.10ms]
+(pass) without the patch: a detached session without a question goes after the grace, not before [4.67ms]
+(pass) without the patch: an optional question, a settled one and one of another session do not keep a session [14.46ms]
+(pass) without the patch: a busy session stays and its window starts again once it is idle [4.82ms]
+(pass) without the patch: a session in a worker of its own, which has no runtime here, stays while it is busy and goes when it is idle [0.03ms]
+
+ 6 pass
+ 5 fail
+Ran 11 tests across 1 file. [1158.00ms]

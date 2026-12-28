@@ -1,12 +1,14 @@
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { localize, message } from "../cli/messages.ts";
 import { CONSENT_WORD, type ConsentRecord, noticeSha256, type PermissionNotice, writePending } from "../consent/consent.ts";
 import { SCHEMA_INCOMPATIBLE, storeIncompatibility, type StoreReading, updateSchemaNotice } from "../engine/schema-guard.ts";
 import type { InstallKind } from "../runtime/install-kind.ts";
-import { type Origin, REQUEST_FILE, type UpdateRequest, readState, updateDir, updateRunning, writeJson, writeState } from "./state.ts";
+import { removeFile } from "../runtime/replace-file.ts";
+import { type HelperJob, type Origin, REQUEST_FILE, STATE_FILE, type UpdateRequest, launching, readState, updateDir, updateRunning, writeJson, writeRecord, writeState } from "./state.ts";
 import { TargetError, type TargetInfo } from "./target.ts";
 import { engineBuildId } from "../engine/build-id.ts";
-import { say, type Text } from "../server-text.ts";
+import { say, serverLanguage, type Text } from "../server-text.ts";
 
 /**
  * POST /api/update and POST /api/update/consent in the gateway (plan Todo 23). The pre-check refuses with 409 and a
@@ -15,12 +17,23 @@ import { say, type Text } from "../server-text.ts";
  */
 
 export const BUSY_MESSAGE: Text = { en: "Running turns will be cut off", ko: "진행 중인 턴이 끊깁니다" };
-export const CONSENT_ON_MAC_MESSAGE: Text = { en: "You must agree to the new permission notice on the Mac", ko: "맥에서 새 권한 안내에 동의해야 합니다" };
+export const CONSENT_ON_MAC_MESSAGE: Text = { en: "You must agree to the new permission notice on the Mac", ko: "맥에서 새 권한 안내에 동의해야 합니다",
+	windows: { en: "You must agree to the new permission notice on the PC", ko: "PC에서 새 권한 안내에 동의해야 합니다" } };
+export const CONSENT_ONLY_ON_MAC_MESSAGE: Text = { en: "Permission consent is only accepted on the Mac", ko: "권한 동의는 맥에서만 받습니다",
+	windows: { en: "Permission consent is only accepted on the PC", ko: "권한 동의는 PC에서만 받습니다" } };
 export const ROLLBACK_SCHEMA_WARNING: Text = { en: "If you roll back, the old engine may not be able to read the shared folder", ko: "되돌리면 옛 엔진이 공유 폴더를 읽지 못할 수 있습니다" };
 export const UNKNOWN_SCHEMA_LINE: Text = { en: "Cannot tell which shared schema version the new engine upgrades to.", ko: "새 엔진이 공유 스키마를 몇으로 올리는지 알 수 없습니다." };
 export const CHECKOUT_MESSAGE: Text = { en: "This installation (checkout) is deployed from the repository. Updates only work for npm installations", ko: "이 설치(checkout)는 저장소에서 배포합니다. 업데이트는 npm 설치에서만 씁니다" };
 
-export const DRAINING_MESSAGE: Text = { en: "The previous update is still cleaning up the old generation. Try again after the cleanup finishes", ko: "이전 업데이트가 아직 이전 세대를 정리하고 있습니다. 정리가 끝난 뒤 다시 하세요" };
+/** The limits are STEP_DRAIN_WAIT_MS (src/update/handoff.ts) and LONG_OVERLAP_MS (src/runtime/overlap-policy.ts). A helper that runs again after a restart ends at once (bug 706). */
+export const DRAINING_MESSAGE: Text = {
+	en: "The previous update is still cleaning up, so nothing was changed. This usually takes less than a minute. If work is still running in the old engine, it can take up to 15 minutes, or up to 6 hours with an older engine. Try again when it's done. If it never finishes, restart the computer, then update again.",
+	ko: "이전 업데이트가 아직 뒷정리를 하고 있어 아무것도 바꾸지 않았습니다. 보통 1분 안에 끝납니다. 옛 엔진에서 작업이 돌고 있으면 최대 15분, 더 오래된 엔진이면 최대 6시간까지 걸립니다. 끝난 뒤 다시 업데이트해 주세요. 계속 끝나지 않으면 컴퓨터를 다시 시작한 뒤 업데이트해 주세요.",
+};
+export const HELPER_UNKNOWN: Text = {
+	en: "Could not check whether the previous update is still cleaning up, so nothing was changed. Try again in a minute. If you keep seeing this, restart the computer, then update again.",
+	ko: "이전 업데이트의 뒷정리가 끝났는지 확인하지 못해 아무것도 바꾸지 않았습니다. 1분 뒤 다시 해 주세요. 이 안내가 계속 나오면 컴퓨터를 다시 시작한 뒤 업데이트해 주세요.",
+};
 
 const PENDING_QUESTIONS: Text = { en: "{count} question(s) are waiting for an answer. Answer them in the Inbox first. You can update after that.", ko: "답을 기다리는 질문이 {count}개 있습니다. 확인함에서 먼저 답해 주세요. 답한 뒤 업데이트할 수 있습니다." };
 const SCHEMA_UNREADABLE: Text = { en: "Engine {omo} of {version} (supports {supported}) cannot read the shared folder schema {store}, so the update was not applied. A version that supports schema {store} is required", ko: "공유 폴더 스키마 {store}를 {version}의 엔진 {omo}(지원 {supported})이 읽지 못해 업데이트하지 않았습니다. 스키마 {store}를 지원하는 버전이 필요합니다" };
@@ -63,10 +76,18 @@ export function questionRefusal(titles: readonly string[]): Refusal | null {
 
 export type Precheck = { readonly ok: true; readonly noticeChanged: boolean; readonly engineChanged: boolean } | Refusal;
 
+/** What runs now: the gateway's version and the names of the engine it pins. */
+export interface CurrentVersions {
+	readonly version: string;
+	readonly engineOmo: string | null;
+	readonly engineVersion?: string;
+	readonly engineRevision?: number;
+}
+
 export interface PrecheckInput {
 	readonly kind: InstallKind;
 	readonly origin: Origin;
-	readonly current: { readonly version: string; readonly engineOmo: string | null; readonly engineRevision?: number };
+	readonly current: CurrentVersions;
 	readonly target: TargetInfo;
 	readonly consent: ConsentRecord | null;
 	readonly pending: ConsentRecord | null;
@@ -118,8 +139,9 @@ export function precheck(input: PrecheckInput): Precheck {
 	if (noticeChanged && !pendingMatches(input.pending, notice)) {
 		return refuse("consent_required", say(CONSENT_REQUIRED, { version: notice.version }), { notice });
 	}
-	const engineChanged = input.target.engine !== null && (input.current.engineOmo === null ||
-		engineBuildId(input.target.engine.omo, input.target.engine.revision) !== engineBuildId(input.current.engineOmo, input.current.engineRevision));
+	const { engineOmo, engineVersion, engineRevision } = input.current;
+	const engineChanged = input.target.engine !== null && (engineOmo === null ||
+		engineBuildId(input.target.engine.omo, input.target.engine) !== engineBuildId(engineOmo, { version: engineVersion, revision: engineRevision }));
 	const lines = engineChanged && !input.confirmSchema ? schemaLines(input.target, input.store, input.globalEngine) : null;
 	if (lines !== null) return refuse("schema_confirm", say(ROLLBACK_SCHEMA_WARNING), { lines });
 	return { ok: true, noticeChanged, engineChanged };
@@ -140,13 +162,15 @@ export interface UpdateApiDeps {
 	readonly kind: InstallKind;
 	readonly home: string;
 	readonly backups: string;
-	readonly current: { readonly version: string; readonly engineOmo: string | null; readonly engineRevision?: number };
+	readonly current: CurrentVersions;
 	readonly resolve: (version: string) => Promise<TargetInfo>;
 	readonly busy: () => boolean;
 	/** Titles of the inbox questions that wait for the user ([questionRefusal]). */
 	readonly questions: () => readonly string[];
 	/** Improvement 77: the previous handoff still drains its old generation (its helper job must not be replaced). */
 	readonly draining?: () => boolean;
+	/** Bug 835: the helper job itself, because the link to the old engine can be gone while the helper still runs. */
+	readonly helper: () => Promise<HelperJob>;
 	readonly consent: () => ConsentRecord | null;
 	readonly pending: () => ConsentRecord | null;
 	readonly store: () => StoreReading;
@@ -164,42 +188,110 @@ function stamp(now: Date): string {
 	return now.toISOString().replaceAll(":", "").replace(".", "-");
 }
 
+function helperRefusal(job: HelperJob): ApiAnswer | null {
+	return job === "stopped" ? null : { status: 409, body: refuse("in_progress", say(job === "running" ? DRAINING_MESSAGE : HELPER_UNKNOWN)) };
+}
+
 export async function requestUpdate(raw: unknown, origin: Origin, deps: UpdateApiDeps): Promise<ApiAnswer> {
 	const body = parseUpdateBody(raw);
 	if (body === null) return { status: 400, body: { ok: false, code: "bad_request", message: say(BAD_UPDATE_BODY) } };
 	if (deps.kind !== "npm") return { status: 409, body: refuse("not_updatable", say(CHECKOUT_MESSAGE)) };
-	if (updateRunning(readState(deps.home), deps.now().getTime())) return { status: 409, body: refuse("in_progress", say(IN_PROGRESS)) };
+	if (launching.has(deps.home) || updateRunning(readState(deps.home), deps.now().getTime())) return { status: 409, body: refuse("in_progress", say(IN_PROGRESS)) };
 	if (deps.draining?.() === true) return { status: 409, body: refuse("in_progress", say(DRAINING_MESSAGE)) };
 	const waiting = questionRefusal(deps.questions());
 	if (waiting !== null) return { status: 409, body: waiting };
+	// Bug 800: hold the home from the first job query through launch and any rollback.
+	launching.add(deps.home);
+	try {
+		return await queueRequest(body, origin, deps);
+	} finally {
+		launching.delete(deps.home);
+	}
+}
+
+/** Preserve unknown fields, whitespace and even a record that cannot be parsed. */
+function undoRecord(path: string): () => void {
+	try {
+		const bytes = readFileSync(path);
+		return () => writeRecord(path, bytes);
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+		return () => removeFile(path);
+	}
+}
+
+function detail(error: unknown): string {
+	return error instanceof Error ? error.message : String(error);
+}
+
+/** These two refusals happen before dispatch. The job that refused us is not the one we asked to start. */
+function previousHelper(error: string): boolean {
+	if (error === "supervisor_request_409_already_running") return true;
+	const pid = error.match(/\d+/)?.[0];
+	return pid !== undefined && (["en", "ko"] as const).some((lang) => error === message(lang, "updaterRunning", { pid }));
+}
+
+/** Nothing yields between the second job check and writing both files. */
+async function queueRequest(body: UpdateBody, origin: Origin, deps: UpdateApiDeps): Promise<ApiAnswer> {
+	const cleaning = helperRefusal(await deps.helper());
+	if (cleaning !== null) return cleaning;
 	let target: TargetInfo;
 	try {
 		target = await deps.resolve(body.version);
 	} catch (error) {
-		const message = error instanceof TargetError ? error.message : say(TARGET_CHECK_FAILED, { error: error instanceof Error ? error.message : String(error) });
+		const message = error instanceof TargetError ? error.message : say(TARGET_CHECK_FAILED, { error: detail(error) });
 		return { status: 502, body: { ok: false, code: "target_unavailable", message } };
 	}
+	const started = helperRefusal(await deps.helper());
+	if (started !== null) return started;
 	const check = precheck({ kind: deps.kind, origin, current: deps.current, target, consent: deps.consent(), pending: deps.pending(), busy: deps.busy(),
 		force: body.force, confirmSchema: body.confirmSchema, running: false, store: deps.store(), globalEngine: deps.globalEngine() });
 	if (!check.ok) return { status: 409, body: check };
 	const now = deps.now();
 	const id = `u${now.getTime().toString(36)}`;
-	mkdirSync(deps.backups, { recursive: true });
 	const backup = join(deps.backups, `preupdate-${stamp(now)}.sqlite`);
-	try {
-		deps.snapshot(backup);
-	} catch (error) {
-		return { status: 500, body: { ok: false, code: "backup_failed", message: say(BACKUP_FAILED, { error: error instanceof Error ? error.message : String(error) }) } };
-	}
 	const request: UpdateRequest = { id, from: deps.current.version, to: target.version, source: target.source, noticeChanged: check.noticeChanged,
 		engineChanged: check.engineChanged, backup, origin, requestedAt: now.toISOString() };
-	writeJson(join(updateDir(deps.home), REQUEST_FILE), request);
-	writeState(deps.home, { id, from: request.from, to: request.to, phase: "queued", at: now.toISOString(), result: null });
-	const failed = await deps.launch();
+	const undo: (() => void)[] = [];
+	// Last made, first undone: the records are back before a copy that cannot be removed (Windows, a program that reads it) ends this.
+	const withdraw = () => { for (const restore of undo.reverse()) restore(); };
+	try {
+		mkdirSync(deps.backups, { recursive: true });
+		// Only this gateway makes these copies. VACUUM INTO needs an absent path, even for an empty file.
+		if (existsSync(backup)) throw new Error("preupdate backup already exists");
+		undo.push(() => removeFile(backup));
+		deps.snapshot(backup);
+		const path = join(updateDir(deps.home), REQUEST_FILE);
+		const restoreRequest = undoRecord(path);
+		const restoreState = undoRecord(join(updateDir(deps.home), STATE_FILE));
+		writeJson(path, request);
+		undo.push(restoreRequest);
+		writeState(deps.home, { id, from: request.from, to: request.to, phase: "queued", at: request.requestedAt, result: null });
+		undo.push(restoreState);
+	} catch (error) {
+		withdraw();
+		return { status: 500, body: { ok: false, code: "backup_failed", message: say(BACKUP_FAILED, { error: detail(error) }) } };
+	}
+	let failed: string | null;
+	try {
+		failed = await deps.launch();
+	} catch (error) {
+		failed = detail(error);
+	}
 	if (failed !== null) {
-		writeState(deps.home, { id, from: request.from, to: request.to, phase: "done", at: now.toISOString(), result: { ok: false, from: request.from, to: request.to,
-			rolledBack: false, logPath: "", message: say(HELPER_START_FAILED, { error: failed }), omo: null, finishedAt: now.toISOString() } });
-		return { status: 500, body: { ok: false, code: "helper_failed", message: failed } };
+		// A supervisor reply can time out after spawn. Read the file *after* asking: even a helper that
+		// already exited owns its progress and result. An unknown job is not proof that it stopped.
+		const job = await deps.helper();
+		const state = readState(deps.home);
+		const queued = state?.id === id && state.phase === "queued";
+		if (queued && previousHelper(failed)) {
+			withdraw();
+			return { status: 409, body: refuse("in_progress", say(DRAINING_MESSAGE)) };
+		}
+		if (queued && job === "stopped") withdraw();
+		if (state?.id !== id || (queued && job !== "running")) {
+			return { status: 500, body: { ok: false, code: "helper_failed", message: say(HELPER_START_FAILED, { error: localize(failed, serverLanguage()) }) } };
+		}
 	}
 	return { status: 202, body: { ok: true, id, from: request.from, to: request.to } };
 }

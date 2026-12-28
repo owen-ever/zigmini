@@ -1,0 +1,234 @@
+{
+  "target": "plan todo 10 zigmini setup (src/cli/setup.ts, src/model-accounts.ts)",
+  "seed": 490884030,
+  "slice": null,
+  "count": 20,
+  "candidates": 185,
+  "excluded": {
+    "src/model-accounts.ts#statement-deletion#0#return 0;": "providerCount's catch branch: without it auth stays undefined, and the next line returns the same 0 for a non-object"
+  },
+  "ms": 3416,
+  "results": [
+    {
+      "id": "src/cli/setup.ts#negation-removal#0#if (!match) return false;",
+      "file": "src/cli/setup.ts",
+      "line": 134,
+      "operator": "negation-removal",
+      "before": "\tif (!match) return false;",
+      "after": "\tif (match) return false;",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (options.lang !== undefined && !isLanguage(options.lang)) return message(lang, \"badLanguage\");",
+      "file": "src/cli/setup.ts",
+      "line": 121,
+      "operator": "equality-flip",
+      "before": "\tif (options.lang !== undefined && !isLanguage(options.lang)) return message(lang, \"badLanguage\");",
+      "after": "\tif (options.lang === undefined && !isLanguage(options.lang)) return message(lang, \"badLanguage\");",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "src/cli/setup.ts#boolean-flip#0#if (!existsSync(paths.voiceSettingFile)) writeVoiceSetting(paths.voiceSettingFile, false);",
+      "file": "src/cli/setup.ts",
+      "line": 457,
+      "operator": "boolean-flip",
+      "before": "\tif (!existsSync(paths.voiceSettingFile)) writeVoiceSetting(paths.voiceSettingFile, false);",
+      "after": "\tif (!existsSync(paths.voiceSettingFile)) writeVoiceSetting(paths.voiceSettingFile, true);",
+      "killedBy": "a first setup builds the home, a 0600 token, config.env, voice off, then starts the services: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return started;",
+      "file": "src/cli/setup.ts",
+      "line": 463,
+      "operator": "statement-deletion",
+      "before": "\t\treturn started;",
+      "after": "",
+      "killedBy": "a declined or failed engine install, a bad config.env and a failed start all stop with a non-zero code: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 120
+    },
+    {
+      "id": "src/model-accounts.ts#equality-flip#1#if (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "file": "src/model-accounts.ts",
+      "line": 20,
+      "operator": "equality-flip",
+      "before": "\tif (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "after": "\tif (typeof auth !== \"object\" || auth !== null || Array.isArray(auth)) return 0;",
+      "killedBy": "provider counting reads only object entries of auth.json and health reports it for npm installs only: Object.values requires that input parameter not be null or undefined",
+      "verdict": "killed",
+      "ms": 151
+    },
+    {
+      "id": "src/model-accounts.ts#equality-flip#0#return kind === \"npm\" ? { providers: providerCount(dir) } : {};",
+      "file": "src/model-accounts.ts",
+      "line": 40,
+      "operator": "equality-flip",
+      "before": "\treturn kind === \"npm\" ? { providers: providerCount(dir) } : {};",
+      "after": "\treturn kind !== \"npm\" ? { providers: providerCount(dir) } : {};",
+      "killedBy": "provider counting reads only object entries of auth.json and health reports it for npm installs only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 165
+    },
+    {
+      "id": "src/cli/setup.ts#negation-removal#1#if (!trimmed.includes(\"=\") || !(key in updates)) return line;",
+      "file": "src/cli/setup.ts",
+      "line": 176,
+      "operator": "negation-removal",
+      "before": "\t\tif (!trimmed.includes(\"=\") || !(key in updates)) return line;",
+      "after": "\t\tif (!trimmed.includes(\"=\") || (key in updates)) return line;",
+      "killedBy": "config.env merging sets only the given keys and keeps every other line: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#if (\"error\" in domain) return domain.error;",
+      "file": "src/cli/setup.ts",
+      "line": 127,
+      "operator": "statement-deletion",
+      "before": "\t\tif (\"error\" in domain) return domain.error;",
+      "after": "",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: --access domain --domain http://x.example",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "src/cli/setup.ts#boolean-flip#0#partial += decoder.decode(chunk, { stream: true });",
+      "file": "src/cli/setup.ts",
+      "line": 507,
+      "operator": "boolean-flip",
+      "before": "\t\t\tpartial += decoder.decode(chunk, { stream: true });",
+      "after": "\t\t\tpartial += decoder.decode(chunk, { stream: false });",
+      "killedBy": "bug 441: a Korean answer split inside one character across two reads is read whole: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 173
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return major > min[0] || (major === min[0] && minor >= min[1]);",
+      "file": "src/cli/setup.ts",
+      "line": 137,
+      "operator": "statement-deletion",
+      "before": "\treturn major > min[0] || (major === min[0] && minor >= min[1]);",
+      "after": "",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 95
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#1#if (value === undefined || value === \"\" || value.startsWith(\"--\")) return message(lang, \"missingValue\", { flag });",
+      "file": "src/cli/setup.ts",
+      "line": 116,
+      "operator": "logical-flip",
+      "before": "\t\tif (value === undefined || value === \"\" || value.startsWith(\"--\")) return message(lang, \"missingValue\", { flag });",
+      "after": "\t\tif (value === undefined || value === \"\" && value.startsWith(\"--\")) return message(lang, \"missingValue\", { flag });",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: --agent-dir --accept-license",
+      "verdict": "killed",
+      "ms": 93
+    },
+    {
+      "id": "src/cli/setup.ts#negation-removal#0#if (!bunAtLeast(platform.bunVersion)) return message(lang, \"bunVersion\", { min: MIN_BUN.join(\".\"), version: platform.bunVersion });",
+      "file": "src/cli/setup.ts",
+      "line": 144,
+      "operator": "negation-removal",
+      "before": "\tif (!bunAtLeast(platform.bunVersion)) return message(lang, \"bunVersion\", { min: MIN_BUN.join(\".\"), version: platform.bunVersion });",
+      "after": "\tif (bunAtLeast(platform.bunVersion)) return message(lang, \"bunVersion\", { min: MIN_BUN.join(\".\"), version: platform.bunVersion });",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 93
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (options.access !== undefined && !(ACCESS_CHOICES as readonly unknown[]).includes(options.access)) return message(lang, \"badAccess\", { choices: ACCESS_CHOICES.join(\", \") });",
+      "file": "src/cli/setup.ts",
+      "line": 122,
+      "operator": "equality-flip",
+      "before": "\tif (options.access !== undefined && !(ACCESS_CHOICES as readonly unknown[]).includes(options.access)) return message(lang, \"badAccess\", { choices: ACCESS_CHOICES.join(\", \") });",
+      "after": "\tif (options.access === undefined && !(ACCESS_CHOICES as readonly unknown[]).includes(options.access)) return message(lang, \"badAccess\", { choices: ACCESS_CHOICES.join(\", \") });",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 95
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return message(lang, isWindows(platform.platform) ? \"platformWindows\" : \"platform\", { platform: platform.platform, arch: platform.arch });",
+      "file": "src/cli/setup.ts",
+      "line": 142,
+      "operator": "statement-deletion",
+      "before": "\t\treturn message(lang, isWindows(platform.platform) ? \"platformWindows\" : \"platform\", { platform: platform.platform, arch: platform.arch });",
+      "after": "",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: undefined == true",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return answer?.trim().toLowerCase() === \"y\";",
+      "file": "src/cli/setup.ts",
+      "line": 242,
+      "operator": "statement-deletion",
+      "before": "\t\treturn answer?.trim().toLowerCase() === \"y\";",
+      "after": "",
+      "killedBy": "interactive --engine-only asks for the engine license in the terminal; y accepts, anything else declines: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 126
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (isWindows(platform.platform) && platform.gitBash === null) return message(lang, \"gitBashMissing\");",
+      "file": "src/cli/setup.ts",
+      "line": 145,
+      "operator": "equality-flip",
+      "before": "\tif (isWindows(platform.platform) && platform.gitBash === null) return message(lang, \"gitBashMissing\");",
+      "after": "\tif (isWindows(platform.platform) && platform.gitBash !== null) return message(lang, \"gitBashMissing\");",
+      "killedBy": "Windows: platform check: Windows x64 passes, Windows ARM has its own sentence, Intel Mac and Linux keep today's: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 155
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#const minor = Number(match[2]);",
+      "file": "src/cli/setup.ts",
+      "line": 136,
+      "operator": "number-shift",
+      "before": "\tconst minor = Number(match[2]);",
+      "after": "\tconst minor = Number(match[3]);",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#if (answer.trim() === \"1\" || answer.trim() === \"en\") { lang = \"en\"; break; }",
+      "file": "src/cli/setup.ts",
+      "line": 303,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (answer.trim() === \"1\" || answer.trim() === \"en\") { lang = \"en\"; break; }",
+      "after": "\t\t\tif (answer.trim() === \"1\" && answer.trim() === \"en\") { lang = \"en\"; break; }",
+      "killedBy": "the interactive --engine-only language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose:  en ",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#if (options.lang !== undefined && !isLanguage(options.lang)) return message(lang, \"badLanguage\");",
+      "file": "src/cli/setup.ts",
+      "line": 121,
+      "operator": "logical-flip",
+      "before": "\tif (options.lang !== undefined && !isLanguage(options.lang)) return message(lang, \"badLanguage\");",
+      "after": "\tif (options.lang !== undefined || !isLanguage(options.lang)) return message(lang, \"badLanguage\");",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return null;",
+      "file": "src/cli/setup.ts",
+      "line": 146,
+      "operator": "statement-deletion",
+      "before": "\treturn null;",
+      "after": "",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 96
+    }
+  ],
+  "survivors": []
+}

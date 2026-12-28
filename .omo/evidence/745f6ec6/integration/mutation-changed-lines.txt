@@ -1,0 +1,110 @@
+The mutants of the changed lines, work 745f6ec6, 2026-12-25 KST, on e904c07be with fresh seeds. Exit code 0.
+Command: bun run heavy mutation --clean-env -- env ZGW_MUTATION_EVIDENCE_DIR=<this folder>/mutation bun run test:mutation
+34 files, 453 of 453 mutants killed. Every anchor of all mutation tests is still in the code (missing=0).
+
+MUTATION_SELECT base=a1718378375c4fb2a027b880ebd47977503699bc changed=169 files=479 selected=34 outside=14 unwatched=431 unknown=0 pathOnly=8
+MUTATION_SELECTED access-restart.test.ts <- lines src/cli/doctor.ts:160-241,384-390,428-431; lines src/engine/install.ts:482-503
+MUTATION_SELECTED agent-isolation-t23.test.ts <- test code test/unit/agent-isolation-t23.guards.ts
+MUTATION_SELECTED bridge-plist-sync.test.ts <- lines src/cli/doctor.ts:160-241,384-390,428-431; lines src/engine/install.ts:482-503
+MUTATION_SELECTED cli-access.test.ts <- lines src/cli/doctor.ts:160-241,384-390,428-431; lines src/engine/install.ts:482-503
+MUTATION_SELECTED cli-doctor.test.ts <- lines src/cli/doctor.ts:160-241,384-390,428-431; test code test/unit/cli-doctor.guards.ts
+MUTATION_SELECTED cli-migrate.test.ts <- lines src/cli/migrate.ts:244-253; test code test/unit/cli-migrate.guards.ts
+MUTATION_SELECTED commands-text.test.ts <- lines src/version.ts:132-157; test code test/unit/commands-text.guards.ts
+MUTATION_SELECTED contract-engine.test.ts <- lines test/fixtures/contract-engine.ts:67-76,160-179,125-138; test code test/unit/contract-engine.guards.ts
+MUTATION_SELECTED doctor-active-slot.test.ts <- lines src/cli/doctor.ts:160-241,384-390,428-431
+MUTATION_SELECTED engine-adapter.test.ts <- lines src/engine/omo-ai.ts:21-23
+MUTATION_SELECTED engine-artifact-install.test.ts <- lines src/engine/artifact-install.ts:227-237; test code test/unit/engine-artifact-install.guards.ts
+MUTATION_SELECTED engine-build.test.ts <- lines src/engine/artifact.ts:292-315; test code test/unit/engine-build.guards.ts
+MUTATION_SELECTED engine-compaction-package.test.ts <- lines src/engine/install.ts:114; test code test/unit/engine-compaction-package.guards.ts
+MUTATION_SELECTED engine-install.test.ts <- lines src/engine/install.ts:76,77-80; test code test/unit/engine-install.guards.ts
+MUTATION_SELECTED engine-pack.test.ts <- lines scripts/package-shape.ts:98-104; test code test/unit/engine-pack.guards.ts
+MUTATION_SELECTED engine-revision.test.ts <- lines src/engine/build-id.ts:35-39,42-46,58-65,68-70,76-83; lines src/update/request.ts:130-131; test code test/unit/engine-revision.guards.ts
+MUTATION_SELECTED engine-source-agent-isolation-t11.test.ts <- test code test/engine-source/agent-isolation-t11.guards.ts
+MUTATION_SELECTED engine-source-agent-isolation-t13.test.ts <- test code test/mutation/engine-source-agent-isolation-t13.test.ts
+MUTATION_SELECTED engine-source-agent-isolation-t14.test.ts <- test code test/mutation/engine-source-agent-isolation-t14.test.ts; test code test/engine-source/agent-isolation-t14.guards.ts
+MUTATION_SELECTED engine-source-agent-isolation-t17.test.ts <- test code test/engine-source/agent-isolation-t17.guards.ts
+MUTATION_SELECTED engine-source-init-deep-advisor.test.ts <- target host/omo-check/source/omo/init-deep-advisor.patch; test code test/mutation/engine-source-init-deep-advisor.test.ts; test code test/engine-source/init-deep-advisor.guards.ts
+MUTATION_SELECTED engine-source-source-clone.test.ts <- lines test/fixtures/engine-source.ts:63-73,90,97; test code test/mutation/engine-source-source-clone.test.ts; test code test/engine-source/source-clone.guards.ts
+MUTATION_SELECTED engine-source-workflow-takeover.test.ts <- test code test/engine-source/workflow-takeover.guards.ts
+MUTATION_SELECTED gc.test.ts <- test code test/unit/gc.guards.ts
+MUTATION_SELECTED harness-mcp-isolation.test.ts <- target test/contract/harness.ts; test code test/contract/harness.ts
+MUTATION_SELECTED harness-stop.test.ts <- target test/contract/harness.ts; test code test/contract/harness.ts
+MUTATION_SELECTED omo-check-engine.test.ts <- test code test/unit/omo-check-engine.guards.ts
+MUTATION_SELECTED onboarding-server.test.ts <- lines src/cli/doctor.ts:160-241,384-390,428-431; lines src/engine/install.ts:482-503
+MUTATION_SELECTED settings-text.test.ts <- lines src/cli/doctor.ts:160-241,384-390,428-431
+MUTATION_SELECTED setup-wizard.test.ts <- lines src/cli/doctor.ts:160-241,384-390,428-431; lines src/engine/install.ts:482-503
+MUTATION_SELECTED update-helper.test.ts <- lines src/update/request.ts:116-135; lines src/update/target.ts:57-84; test code test/unit/update-helper.guards.ts
+MUTATION_SELECTED version.test.ts <- lines src/version.ts:172-200,132-157; test code test/unit/version.guards.ts
+MUTATION_SELECTED voice-install.test.ts <- lines src/cli/doctor.ts:160-241,384-390,428-431
+MUTATION_SELECTED work-watch-retest.test.ts <- test code test/unit/work-watch-retest.guards.ts
+MUTATION_ANCHORS checked=4376 missing=0 asked=68 unread=0
+MUTATION_RUN contract engine <user cache>/zgw-contract-engine/5.1.188-c06c5db10b2b765c/omo/0.0.1-beta/node_modules/.bin/omo
+MUTATION_SEED seed=793813253 slice=none sample=20 candidates=72 excluded=0
+MUTATION_RESULT seed=793813253 killed=20/20 ms=2862
+MUTATION_SEED seed=1381536700 sample=16 candidates=239 excluded=0
+MUTATION_RESULT seed=1381536700 killed=16/16 ms=14510
+MUTATION_SEED seed=1732178015 slice=none sample=19 candidates=19 excluded=0
+MUTATION_RESULT seed=1732178015 killed=19/19 ms=2414
+MUTATION_SEED seed=1043631454 slice=none sample=20 candidates=130 excluded=0
+MUTATION_RESULT seed=1043631454 killed=20/20 ms=2884
+MUTATION_SEED seed=64505605 slice=none sample=20 candidates=177 excluded=0
+MUTATION_RESULT seed=64505605 killed=20/20 ms=3890
+MUTATION_SEED seed=1793614991 slice=none sample=20 candidates=220 excluded=0
+MUTATION_RESULT seed=1793614991 killed=20/20 ms=5451
+MUTATION_SEED seed=2080813188 sample=8 candidates=20 excluded=0
+MUTATION_RESULT seed=2080813188 killed=8/8 ms=1052
+MUTATION_SEED seed=912598310 sample=24 candidates=103 excluded=1
+MUTATION_RESULT seed=912598310 killed=24/24 ms=26226
+MUTATION_SEED seed=1040436043 sample=5 candidates=5
+MUTATION_RESULT seed=1040436043 killed=5/5
+MUTATION_SEED seed=135365964 sample=16 candidates=104 excluded=0
+MUTATION_RESULT seed=135365964 killed=16/16 ms=1787 peakRssKb=71200
+MUTATION_SEED seed=606751030 sample=16 candidates=71 excluded=0
+MUTATION_RESULT seed=606751030 killed=16/16 ms=7325
+MUTATION_SEED seed=213353634 sample=8 candidates=140
+MUTATION_RESULT seed=213353634 killed=8/8
+MUTATION_SEED seed=502886358 sample=7 candidates=7
+MUTATION_RESULT seed=502886358 killed=7/7
+MUTATION_SEED seed=1681567240 sample=16 candidates=83
+MUTATION_RESULT seed=1681567240 killed=16/16
+MUTATION_SEED seed=2095639877 sample=16 candidates=29 excluded=0
+MUTATION_RESULT seed=2095639877 killed=16/16 ms=5329
+MUTATION_SEED seed=331698582 sample=20 candidates=27
+MUTATION_RESULT seed=331698582 killed=20/20
+MUTATION_SEED seed=1311415015 sample=5 candidates=40
+MUTATION_RESULT seed=1311415015 killed=5/5
+MUTATION_SEED seed=217868070 sample=4 candidates=46 excluded=2
+MUTATION_RESULT seed=217868070 killed=4/4
+MUTATION_SEED seed=278046558 sample=8 candidates=105 excluded=1
+MUTATION_RESULT seed=278046558 killed=8/8
+MUTATION_SEED seed=1363931742 sample=6 candidates=73
+MUTATION_RESULT seed=1363931742 killed=6/6
+MUTATION_SEED seed=92194132 sample=9 candidates=133
+MUTATION_RESULT seed=92194132 killed=9/9
+MUTATION_SEED seed=984801601 sample=4 candidates=11
+MUTATION_RESULT seed=984801601 killed=4/4
+MUTATION_SEED seed=195940758 sample=9 candidates=53
+MUTATION_RESULT seed=195940758 killed=9/9
+MUTATION_SEED seed=1106905034 sample=20 candidates=187 excluded=1
+MUTATION_RESULT seed=1106905034 killed=20/20 ms=2698
+MUTATION_SEED seed=1028957924 sample=4 candidates=4 excluded=0 omo=<user cache>/zgw-contract-engine/5.1.188-c06c5db10b2b765c/omo/0.0.1-beta/node_modules/.bin/omo
+MUTATION_RESULT seed=1028957924 killed=4/4 ms=18042
+MUTATION_SEED seed=597271208 sample=4 candidates=6 excluded=0 omo=<user cache>/zgw-contract-engine/5.1.188-c06c5db10b2b765c/omo/0.0.1-beta/node_modules/.bin/omo
+MUTATION_RESULT seed=597271208 killed=4/4 ms=78580
+MUTATION_SEED seed=652113443 sample=7 candidates=7 excluded=1
+MUTATION_RESULT seed=652113443 killed=7/7 ms=4017
+MUTATION_SEED bundle=onboarding-server seed=1339158309 sample=24 candidates=193 excluded=1
+MUTATION_RESULT bundle=onboarding-server seed=1339158309 killed=24/24 ms=5362
+MUTATION_SEED seed=1865724540 sample=8 candidates=29 excluded=0
+MUTATION_RESULT seed=1865724540 killed=8/8 ms=2176
+MUTATION_SEED seed=558487855 sample=24 candidates=24
+MUTATION_RESULT seed=558487855 killed=24/24
+MUTATION_SEED seed=1188185169 sample=20 candidates=366 excluded=2
+MUTATION_RESULT seed=1188185169 killed=20/20 ms=3491
+MUTATION_SEED seed=617723473 sample=14 candidates=14 excluded=0
+MUTATION_RESULT seed=617723473 killed=14/14 ms=1740
+MUTATION_SEED seed=904303254 slice=none sample=16 candidates=148 excluded=2
+MUTATION_RESULT seed=904303254 killed=16/16 ms=4118
+MUTATION_SEED seed=724567725 sample=16 candidates=34 excluded=1
+MUTATION_RESULT seed=724567725 killed=16/16 ms=9129
+MUTATION_RUN files=34 passed=34 failed=0 timedOut=0 notRun=0 seconds=323

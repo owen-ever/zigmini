@@ -34,7 +34,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "host/omo-bridge/agent-control.ts", anchor: "if (prior && prior.incarnation === undefined && live(prior.pid))", lines: 1 },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: "if (this.fd !== undefined && this.current(this.fd)) unlinkSync(this.path);", lines: 1 },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: "const claimLock = (): boolean =>", lines: 1 },
-	{ file: "src/agent/file-core.ts", anchor: "if (native.flock(fd, LOCK_EX | LOCK_NB) === 0) return true;", lines: 3 },
+	{ file: "src/agent/file-core.ts", anchor: "if (native().flock(fd, LOCK_EX | LOCK_NB) === 0) return true;", lines: 3 },
 	{ file: "src/agent/file-core.ts", anchor: "if (!lockDescriptor(fd)) { closeSync(fd); return null; }", lines: 1 },
 	{ file: "src/agent/file-core.ts", anchor: "if (named && identity(held, named)) return fd;", lines: 1 },
 	{ file: "src/agent/file-core.ts", anchor: "if (taken !== -1) { closeSync(taken); throw", lines: 1 },

@@ -8,11 +8,18 @@ import * as protocol from "../../src/keeper/protocol.ts";
 import { GUARDS } from "./command-keeper.guards.ts";
 
 // The mutation guards also run here against the real code as regression tests; the mutant run is test/mutation only.
-for (const guard of GUARDS) test(guard.name, () => guard.run({ client, keeper, protocol }));
+const onMac = process.platform === "win32" ? test.skip : test;
+/** Windows has a named pipe instead of a socket file: it has no path limit, no folder and no file mode. */
+const MAC_HOST = new Set([
+	"704 a socket path that is too long for a Mac is refused before a keeper starts",
+	"704 the socket is the user's own, in a folder of the installation",
+]);
+for (const guard of GUARDS) (MAC_HOST.has(guard.name) ? onMac : test)(guard.name, () => guard.run({ client, keeper, protocol }));
 
 const ROOT = join(import.meta.dir, "../..");
 
-test("704 a running keeper needs neither the package nor the engine folder it came from, and only its user can open its socket", async () => {
+// Needs sh, ps, umask and a socket file; windows-keeper.test.ts runs a real keeper on Windows.
+onMac("704 a running keeper needs neither the package nor the engine folder it came from, and only its user can open its socket", async () => {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-keeper-"));
 	try {
 		// A generation snapshot and an engine folder that the cleanup removes while the command runs.

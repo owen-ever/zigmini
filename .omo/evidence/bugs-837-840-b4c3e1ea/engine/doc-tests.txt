@@ -1,0 +1,21 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/doc-links.test.ts:
+(pass) doc links (Todo 31) > every relative link in README, AGENTS.md, docs, host and android resolves [317.05ms]
+(pass) doc links (Todo 31) > a link to a heading that does not exist is reported [3.04ms]
+(pass) doc links (Todo 31) > duplicate headings get GitHub's -1 suffix [0.02ms]
+(pass) doc links (Todo 31) > every `zigmini <command>` in the public README and setup guides exists in `zigmini --help` [121.82ms]
+
+test/unit/doc-tests.test.ts:
+(pass) the scan finds names, the docs folder and file lists, and skips comments [0.10ms]
+(pass) the documentation test list names existing tests, and each untested entry matches a tracked file [18.27ms]
+(pass) the folders outside the full test are really outside it, and their commands use scripts that exist [18.50ms]
+(pass) every full-test file that reads the whole tree or a folder outside the full test is a listed reader or an exception [86.19ms]
+(pass) every code file that names repository documentation is a listed test, read through one, or a listed exception [357.21ms]
+(pass) every exception still holds: readers are imported by a listed test, and each listed name is still there [415.67ms]
+
+ 10 pass
+ 0 fail
+ 132 expect() calls
+Ran 10 tests across 2 files. [1365.00ms]
+EXIT 0

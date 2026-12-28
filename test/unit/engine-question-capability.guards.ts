@@ -1,5 +1,5 @@
 import { deepStrictEqual, strictEqual } from "node:assert/strict";
-import { copyFileSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
@@ -98,13 +98,17 @@ export const load = async (src: string, root: string): Promise<Modules> => {
 	const asksStructured = new Function("clientCapabilities", "options", "QUESTION_CAPABILITY", `return Boolean(${condition});`) as
 		(caps: string[] | undefined, options: object, capability: string) => boolean;
 	const dir = mkdtempSync(join(tmpdir(), "zgw-question-capability-"));
-	writeFileSync(join(dir, "connection-question-bridge.js"), text("connection-question-bridge.js"));
-	copyFileSync(join(fixtures, "extension-ui-response.js"), join(dir, "extension-ui-response.js"));
-	const bridge = await import(join(dir, "connection-question-bridge.js"));
-	return {
-		advertises: (r, sessionId, capability) => holder.sessionAdvertises.call(r, sessionId, capability),
-		asksStructured: (caps, options) => asksStructured(caps, options, "question"),
-		degrade: bridge.degradeQuestion,
-		routerText,
-	};
+	try {
+		writeFileSync(join(dir, "connection-question-bridge.js"), text("connection-question-bridge.js"));
+		copyFileSync(join(fixtures, "extension-ui-response.js"), join(dir, "extension-ui-response.js"));
+		const bridge = await import(join(dir, "connection-question-bridge.js"));
+		return {
+			advertises: (r, sessionId, capability) => holder.sessionAdvertises.call(r, sessionId, capability),
+			asksStructured: (caps, options) => asksStructured(caps, options, "question"),
+			degrade: bridge.degradeQuestion,
+			routerText,
+		};
+	} finally {
+		rmSync(dir, { recursive: true });
+	}
 };

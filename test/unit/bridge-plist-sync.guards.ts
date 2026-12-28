@@ -2,6 +2,8 @@ import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { join } from "node:path";
 import type * as LaunchdModule from "../../src/cli/launchd.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { borrowed } from "../fixtures/windows-guards.ts";
+import * as windowsServices from "./windows-services.guards.ts";
 import { APP_PORT } from "./cli-access.guards.ts";
 import { BRIDGE_PLIST, checked, context, fakeSystem, GATEWAY_PLIST, legacyPlist, QA_ENV } from "./cli-launchd.guards.ts";
 
@@ -101,6 +103,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(refused !== null && refused.includes("(~/Library/LaunchAgents/com.zigmini.qa-9.restarter.plist)"), String(refused));
 		ok(!refused.includes("/u/"), refused);
 	} },
+	...borrowed(windowsServices, ({ launchd }: Modules) => ({ launchd }),
+		"the-restarter-restarts-the-gateway-alone-with-the-settings-read-again",
+		"the-jobs-run-once-beside-the-services-and-never-bring-a-supervisor-up"),
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [

@@ -9,7 +9,10 @@ import { MUTATION_REGIONS } from "../unit/cli-launchd.guards.ts";
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/cli-launchd.guards.ts") };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	"src/cli/launchd.ts#number-shift#0#uid: process.getuid?.() ?? 501,":
+		"getuid is missing on Windows only, and the uid is read only for launchctl targets, which no command builds there (systemDeps refuses launchctl)",
+};
 
 test("plan todo 9 guard tests kill a seeded sample of code mutants of the launchd agents and service commands", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);

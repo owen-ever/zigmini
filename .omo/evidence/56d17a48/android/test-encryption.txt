@@ -1,0 +1,10 @@
+# ./android/build.sh test (:core:test :app:testDebugUnitTest :app:assembleDebug) on the tree of the encryption commit, exit 0.
+
+core/build/test-results/test tests=252 skipped=1 failures=0 errors=0
+app/build/test-results/testDebugUnitTest tests=937 skipped=10 failures=0 errors=0
+name="dev.zigmini.app.AppUpdateGuardTest" tests="6" skipped="0" failures="0"
+name="dev.zigmini.app.EnrollmentGuardTest" tests="9" skipped="0" failures="0"
+name="dev.zigmini.app.PinnedClientGuardTest" tests="5" skipped="0" failures="0"
+name="dev.zigmini.app.PinnedGatewayTest" tests="14" skipped="0" failures="0"
+
+BUILD SUCCESSFUL in 6m 6s

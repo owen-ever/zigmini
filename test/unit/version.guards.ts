@@ -1,5 +1,5 @@
-import { ok } from "node:assert/strict";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { deepStrictEqual, ok } from "node:assert/strict";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -64,6 +64,24 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const text = await report();
 		ok(text.includes("Build commit guard-commit"), text);
 		ok(text.includes("Update available: 5.1.30-zgw → 5.1.31"), text);
+	} },
+	{ name: "an-engine-with-a-version-of-its-own-is-compared-by-the-omo-release-below-it", run: ({ version }) => {
+		const omo = mkdtempSync(join(tmpdir(), "zgw-version-engine-"));
+		try {
+			const running = (folder: string) => version.omoRuntime({ engineVersion: "2026.12.23-4.zigmini.0.0.1-beta",
+				launch_profile: { core: { extensions: [`${join(omo, folder)}/node_modules/omo-ai/plugin`] } } });
+			const report = (folder: string, latest: string) => version.formatVersionReport({ gateway: { version: "3.3.0-beta", build: null }, omo: running(folder), omoStatus: "ready",
+				pin: { version: "0.0.1-beta", omo: "5.1.188", senpi: "2026.12.23-4" }, latest: { version: latest } }).split("\n").slice(2);
+			mkdirSync(join(omo, "0.0.1-beta"));
+			writeFileSync(join(omo, "0.0.1-beta/engine.json"), JSON.stringify({ upstream: { omo: "5.1.188" } }));
+			const engine = "· Engine: 0.0.1-beta, based on OMO 5.1.188 (senpi 2026.12.23-4.zigmini.0.0.1-beta) · Repository-pinned engine 0.0.1-beta / OMO 5.1.188 / senpi 2026.12.23-4";
+			deepStrictEqual(report("0.0.1-beta", "5.1.188"), [engine, "· Latest engine: 5.1.188 (npm omo-ai)"]);
+			deepStrictEqual(report("0.0.1-beta", "5.1.189").slice(1), ["· Latest engine: 5.1.189 (npm omo-ai)", "Update available: 5.1.188 → 5.1.189 (will not update automatically)"]);
+			// An engine that does not tell its OMO release gives no notice, and neither does the pin in its place.
+			deepStrictEqual(report("0.0.2-beta", "5.1.189").slice(1), ["· Latest engine: 5.1.189 (npm omo-ai)"]);
+		} finally {
+			rmSync(omo, { recursive: true });
+		}
 	} },
 	{ name: "npm-install-reports-the-packaged-commit", run: async ({ version }) => {
 		const text = await version.createVersionReport({

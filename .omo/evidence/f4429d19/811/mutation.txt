@@ -1,0 +1,21 @@
+bun test ./test/mutation/engine-source-question-idle-sweep.test.ts
+
+bun test v1.4.2 (744846f84)
+
+test/mutation/engine-source-question-idle-sweep.test.ts:
+MUTATION_CONTROL ms=2944 limit=120000 base=120000
+MUTATION_SEED seed=723803064 sample=4 candidates=4
+MUTANT {"id":"host/omo-check/source/senpi/question-idle-sweep.patch#equality-flip#0#+\t\tconst waitsForAnswer = session !== undefined && hasBlockingQuestion(session.sessionId);","file":"host/omo-check/source/senpi/question-idle-sweep.patch","line":17,"operator":"equality-flip","killedBy":"a waiting required question keeps its session past the idle window, and the window counts from the settlement: Expected values to be strictly equal:","verdict":"killed","ms":2614}
+(pass) engine source question-idle-sweep sentinel 1/4 kills equality-flip [2653.10ms]
+MUTANT {"id":"host/omo-check/source/senpi/question-idle-sweep.patch#logical-flip#0#+\t\tif (entry.worker?.busy || session?.isSessionBusy || waitsForAnswer) {","file":"host/omo-check/source/senpi/question-idle-sweep.patch","line":18,"operator":"logical-flip","killedBy":"a busy session stays and its window starts again once it is idle: Expected values to be strictly equal:","verdict":"killed","ms":2722}
+(pass) engine source question-idle-sweep sentinel 2/4 kills logical-flip [2758.19ms]
+MUTANT {"id":"host/omo-check/source/senpi/question-idle-sweep.patch#logical-flip#0#+\t\tconst waitsForAnswer = session !== undefined && hasBlockingQuestion(session.sessionId);","file":"host/omo-check/source/senpi/question-idle-sweep.patch","line":17,"operator":"logical-flip","killedBy":"a waiting required question keeps its session past the idle window, and the window counts from the settlement: Expected values to be strictly equal:","verdict":"killed","ms":2658}
+(pass) engine source question-idle-sweep sentinel 3/4 kills logical-flip [2695.93ms]
+MUTANT {"id":"host/omo-check/source/senpi/question-idle-sweep.patch#logical-flip#1#+\t\tif (entry.worker?.busy || session?.isSessionBusy || waitsForAnswer) {","file":"host/omo-check/source/senpi/question-idle-sweep.patch","line":18,"operator":"logical-flip","killedBy":"a waiting required question keeps its session past the idle window, and the window counts from the settlement: Expected values to be strictly equal:","verdict":"killed","ms":2619}
+(pass) engine source question-idle-sweep sentinel 4/4 kills logical-flip [2656.75ms]
+MUTATION_RESULT seed=723803064 killed=4/4
+
+ 4 pass
+ 0 fail
+ 4 expect() calls
+Ran 4 tests across 1 file. [14.74s]

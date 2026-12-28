@@ -87,7 +87,7 @@ class GatewayUnreachableTest {
 
     @Test fun retryImmediatelyUsesTheSavedEnrollment() {
         var failed = true
-        val model = model(statusBody = """{"state":"pending","code":"123456"}""") {
+        val model = model(statusBody = """{"state":"pending"}""") {
             if (failed) throw SocketTimeoutException()
         }
         verifyUnavailable(model, GatewayFailure.Reason.Timeout)
@@ -96,7 +96,6 @@ class GatewayUnreachableTest {
         model.retryGateway()
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertEquals("123456", model.ui.value.pairing?.code)
         assertEquals(Screen.Pairing, model.ui.value.screen)
         assertEquals(null, model.ui.value.gatewayFailure)
         assertEquals(token, store.secrets(primary.gatewayId).load())
@@ -104,7 +103,7 @@ class GatewayUnreachableTest {
 
     @Test fun backgroundRetryClearsFailureWhenTheGatewayReturns() {
         var failed = true
-        val model = model(statusBody = """{"state":"pending","code":"123456"}""") {
+        val model = model(statusBody = """{"state":"pending"}""") {
             if (failed) throw NoRouteToHostException()
         }
         verifyUnavailable(model, GatewayFailure.Reason.Route)
@@ -112,7 +111,6 @@ class GatewayUnreachableTest {
         failed = false
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2))
 
-        assertEquals("123456", model.ui.value.pairing?.code)
         assertEquals(Screen.Pairing, model.ui.value.screen)
         assertEquals(null, model.ui.value.gatewayFailure)
     }

@@ -1,12 +1,15 @@
-import { readFileSync, readlinkSync, statfsSync } from "node:fs";
+import { existsSync, readFileSync, statfsSync } from "node:fs";
 import { createConnection } from "node:net";
-import { relative, resolve, sep } from "node:path";
+import { join, relative, resolve, sep } from "node:path";
 import { consentState, loadNotice, readConsent } from "../consent/consent.ts";
+import { engineOmo } from "../engine/build-id.ts";
 import { OMO_REGISTRY_URL, engine } from "../engine/index.ts";
 import { bunInstallDir, checkSchema, globalEngineVersion, globalEngineWarning, readStoreSchema, SCHEMA_TOO_NEW, type SchemaCheck } from "../engine/schema-guard.ts";
 import { HOUSEKEEPING_PATH } from "../housekeeping/api.ts";
 import { agentDir } from "../model-accounts.ts";
+import { findGitBash } from "../engine/git-bash.ts";
 import { type InstallKind } from "../runtime/install-kind.ts";
+import { isWindows } from "../runtime/platform.ts";
 import { readCapacity } from "../heavy-capacity.ts";
 import { heavySlotsDir, isAlive, readHeavySlots, slotsInUse } from "../heavy-slots.ts";
 import { heavySlotsEnabled } from "../heavy-switch.ts";
@@ -17,15 +20,18 @@ import { parseUpdateStatus, UPDATE_STATUS_PATH, type UpdateStatus } from "../upd
 import { runCommand } from "../update/cli.ts";
 import { clearStaleSlots } from "../update/handoff.ts";
 import { type SlotControl, slotControl } from "../update/handoff-system.ts";
-import type { SlotRegistry } from "../runtime/slots.ts";
+import { activeRecord, type SlotRegistry } from "../runtime/slots.ts";
 import { type InstallList, judgeInstallList, PROBLEM_TEXT, problemValues, readInstallList, type Repair, repairInstallList } from "../update/install-list.ts";
-import { readState, updateRunning } from "../update/state.ts";
+import { updateUnfinished } from "../update/state.ts";
 import { textIn } from "../server-text.ts";
+import { readEngineLink } from "../runtime/engine-link.ts";
 import { unknownRuleIds } from "./rules.ts";
-import { accessItem, pingAccess, readAccess } from "./access.ts";
+import type { SavedAccess } from "../phone-ports.ts";
+import { phoneAccessItem, readAccess } from "./access.ts";
+import { type FirewallDeps, systemFirewallDeps } from "./firewall.ts";
 import { message } from "./messages.ts";
 import { loginHint, setupPageUrl } from "./setup.ts";
-import { agentState, bootstrap, bridgeAgents, bunInstallRoot, healthUrl, type LaunchdContext, type LaunchdDeps, ownership, plistPath, serviceLabels, waitReady } from "./launchd.ts";
+import { agentState, bootstrap, bridgeAgents, bunInstallRoot, healthUrl, type LaunchdContext, type LaunchdDeps, ownership, plistPath, serviceLabels, updaterJob, waitReady } from "./launchd.ts";
 
 /**
  * `zigmini doctor` (plan Todo 11): the checks of doctor.sh on a host install. Every system access comes in through
@@ -34,7 +40,10 @@ import { agentState, bootstrap, bridgeAgents, bunInstallRoot, healthUrl, type La
  * repairs a tangled global install list with the update helper's repair (the installed version again from the same
  * registry, no version change) and removes runtime slots an interrupted update left behind whose engine is gone. A version
  * change, a restart for the list, a DB restore, `bun remove -g` and engine or generation folders stay with the operator.
+ * Improvement 700: on Windows the items and repairs that would need launchd come from src/cli/doctor-windows.ts.
  */
+
+const windowsDoctor = () => import("./doctor-windows.ts");
 
 export type Status = "ok" | "bad" | "warn" | "off" | "info";
 export const MIN_FREE_BYTES = 5 * 1024 ** 3;
@@ -46,6 +55,16 @@ export interface DoctorItem { readonly id: string; readonly label: string; reado
 export interface DoctorCounts { readonly devices: { readonly approved: number }; readonly conversations: { readonly turns: number }; readonly providers: number }
 export interface ConsentView { readonly state: "valid" | "stale" | "missing" | "skipped"; readonly version: number | null; readonly noticeVersion: number | null }
 
+/** What only the Windows doctor reads. */
+export interface WindowsChecks {
+	readonly gitBash: () => string | null;
+	readonly firewall: FirewallDeps;
+	/** How the phone connects. */
+	readonly access: () => SavedAccess;
+	/** What the active bridge says of its engine; null when it does not answer. */
+	readonly bridgeEngine: () => Promise<"running" | "exited" | null>;
+}
+
 export interface DoctorDeps extends LaunchdDeps {
 	readonly portOpen: (port: number) => Promise<boolean>;
 	/** Ids in rules.md that the package rules lack; defaults to reading <home>/rules.md and the package file. */
@@ -54,6 +73,8 @@ export interface DoctorDeps extends LaunchdDeps {
 	readonly doctorApi: (url: string) => Promise<DoctorCounts | null>;
 	/** Version folder name `omo/current` points at, or null. */
 	readonly pinnedEngine: () => string | null;
+	/** The OMO release that engine is based on: what the global OMO and npm's latest are compared with. */
+	readonly pinnedOmo: () => string | null;
 	readonly globalEngine: () => string | null;
 	readonly latestEngine: () => Promise<string | null>;
 	/** One line per RPC host daemon (listing only); null when the listing failed. */
@@ -79,6 +100,7 @@ export interface DoctorDeps extends LaunchdDeps {
 	readonly staleSlots?: () => Promise<readonly string[] | null>;
 	/** Removes those slots and returns them; null when an update runs (its new slot may still be starting). */
 	readonly clearStaleSlots?: () => Promise<readonly string[] | null>;
+	readonly windowsChecks?: WindowsChecks;
 }
 
 export const VOICE_NOT_INSTALLED = "음성 설정은 켜짐인데 음성이 설치되어 있지 않습니다. 웹 설정에서 '음성 설치'를 누르세요";
@@ -154,11 +176,11 @@ export function heavySlotsItem(dir: string, now: number): DoctorItem | null {
 	return { id: "heavy-slots", label: "헤비슬롯", status: "ok", detail: `${used}/${capacity.total}${word === null ? "" : ` (${word})`}` };
 }
 
-export async function collect(deps: DoctorDeps, ctx: LaunchdContext): Promise<DoctorReport> {
-	const items: DoctorItem[] = [];
-	for (const name of SERVICES) items.push(launchdItem(deps, ctx, name));
+export async function collect(deps: DoctorDeps, ctx: LaunchdContext, platform: string = process.platform): Promise<DoctorReport> {
+	const windows = isWindows(platform) ? await (await windowsDoctor()).inspectWindows(deps, ctx) : null;
+	const items: DoctorItem[] = windows === null ? SERVICES.map((name) => launchdItem(deps, ctx, name)) : [...windows.services];
 	// Bug 735: the active slot's bridge listens on the port of its record, not on the configured one.
-	const bridgePort = bridgeAgents(deps, ctx)[0]?.record?.port ?? ctx.paths.ports.bridge;
+	const bridgePort = windows?.bridgePort ?? bridgeAgents(deps, ctx)[0]?.record?.port ?? ctx.paths.ports.bridge;
 	const bridgeOpen = await deps.portOpen(bridgePort);
 	items.push({ id: "bridge.port", label: "브리지 포트", status: bridgeOpen ? "ok" : "bad", detail: bridgeOpen ? `127.0.0.1:${bridgePort}` : `127.0.0.1:${bridgePort} 닫힘` });
 
@@ -169,11 +191,12 @@ export async function collect(deps: DoctorDeps, ctx: LaunchdContext): Promise<Do
 	} else {
 		items.push({ id: "gateway.health", label: "게이트웨이", status: health.status === 200 ? "ok" : "bad", detail: `HTTP ${health.status}` });
 		items.push({ id: "gateway.omo", label: "엔진 연결", status: health.omo === "ready" ? "ok" : "bad", detail: health.omo === "ready" ? "" : `omo=${health.omo ?? "?"}` });
-		items.push(...await voiceItems(deps, ctx, health.voice));
+		// Windows has no voice agents.
+		items.push(...windows === null ? await voiceItems(deps, ctx, health.voice) : await windows.engine(health.omo, bridgeOpen));
 		if (deps.updateStatus !== undefined) items.push(updateItem(await deps.updateStatus(`http://127.0.0.1:${ctx.paths.ports.web}${UPDATE_STATUS_PATH}`)));
 	}
 	const voiceInstall = deps.voiceInstall?.() ?? null;
-	if (voiceInstall !== null && voiceInstall.on && !voiceInstall.installed) {
+	if (windows === null && voiceInstall !== null && voiceInstall.on && !voiceInstall.installed) {
 		items.push({ id: "voice.install", label: "음성 설치", status: "warn", detail: VOICE_NOT_INSTALLED });
 	}
 	const counts = health === null ? null : await deps.doctorApi(`http://127.0.0.1:${ctx.paths.ports.web}/api/doctor`);
@@ -184,20 +207,22 @@ export async function collect(deps: DoctorDeps, ctx: LaunchdContext): Promise<Do
 	}
 	// Web onboarding todo 6 (G20): login happens on the gateway web page; the pinned-engine command stays as the terminal alternative.
 	if (counts !== null && counts.providers === 0) {
-		items.push({ id: "accounts", label: "모델 계정", status: "warn", detail: message("ko", "accountsMissing",
+		items.push({ id: "accounts", label: "모델 계정", status: "warn", detail: message("ko", windows === null ? "accountsMissing" : "setupLogin",
 			{ url: setupPageUrl(ctx.paths.ports.web), hint: loginHint(agentDir(ctx.env), ctx.paths.home, ctx.bunPath, ctx.env, "ko") }) });
 	}
 
 	const pinned = deps.pinnedEngine();
+	const pinnedOmo = deps.pinnedOmo();
 	const global = deps.globalEngine();
 	const latest = await deps.latestEngine();
 	items.push({ id: "omo.version", label: "엔진 버전", status: pinned === null ? "warn" : "info",
-		detail: `고정 ${pinned ?? "없음"}, 전역 ${global ?? "?"}, npm 최신 ${latest ?? "확인 실패"}` });
-	const globalWarning = pinned === null ? null : globalEngineWarning(global, pinned);
+		detail: `고정 ${pinned ?? "없음"}${pinnedOmo === null || pinnedOmo === pinned ? "" : ` (OMO ${pinnedOmo})`}, 전역 ${global ?? "?"}, npm 최신 ${latest ?? "확인 실패"}` });
+	// Bug 790: the folder name 5.1.188-zgw reads as a prerelease of 5.1.188, so the same global OMO looked newer.
+	const globalWarning = pinnedOmo === null ? null : globalEngineWarning(global, pinnedOmo);
 	if (globalWarning !== null) items.push({ id: "omo.global", label: "전역 OMO", status: "warn", detail: globalWarning });
 
 	const rpc = deps.rpcDaemons();
-	items.push({ id: "omo.rpc", label: "엔진 RPC 호스트 데몬", status: rpc === null ? "warn" : "info", detail: rpc === null ? "확인 실패" : rpc.length === 0 ? "없음" : `${rpc.length}개 (나열만)` });
+	items.push({ id: "omo.rpc", label: "엔진 RPC 호스트 데몬", status: rpc === null ? "warn" : "info", detail: rpc === null ? windows?.hostsUnknown ?? "확인 실패" : rpc.length === 0 ? "없음" : `${rpc.length}개 (나열만)` });
 
 	const schema = deps.schema();
 	items.push({ id: "schema", label: "thread gateway 스키마", status: schema.state === "too_new" ? "warn" : schema.state === "ok" ? "ok" : "info",
@@ -225,6 +250,8 @@ export async function collect(deps: DoctorDeps, ctx: LaunchdContext): Promise<Do
 	const unknownIds = (deps.unknownRuleIds ?? (() => unknownRuleIds(ctx.paths.home)))();
 	if (unknownIds.length > 0) items.push({ id: "rules.mapping", label: "규칙 매핑", status: "warn",
 		detail: `rules.md가 공통 규칙에 없는 ID를 가리킵니다(${unknownIds.join(", ")}). 신규 규칙으로 붙습니다. \`zigmini rules check\`로 확인하세요` });
+
+	if (windows !== null) items.push(...windows.account);
 
 	const consent = deps.consent();
 	items.push({ id: "consent", label: "권한 동의", status: consent.state === "valid" ? "ok" : consent.state === "skipped" ? "off" : "bad",
@@ -287,24 +314,27 @@ async function tidy(deps: DoctorDeps, report: DoctorReport, note: (text: string)
 	if (status("runtime.slots") === "warn" && deps.clearStaleSlots !== undefined) {
 		acted = true;
 		const cleared = await deps.clearStaleSlots();
-		if (cleared === null) deps.err("업데이트가 진행 중이라 슬롯을 정리하지 않았습니다.\n");
+		if (cleared === null) deps.err("업데이트가 진행 중이거나 끝났는지 확인하지 못해 슬롯을 정리하지 않았습니다.\n");
 		else note(`슬롯 정리: ${cleared.length === 0 ? "없음" : cleared.join(", ")}\n`);
 	}
 	return acted;
 }
 
-export async function doctorCommand(argv: readonly string[], deps: DoctorDeps, ctx: LaunchdContext): Promise<number> {
+export async function doctorCommand(argv: readonly string[], deps: DoctorDeps, ctx: LaunchdContext, platform: string = process.platform): Promise<number> {
 	const json = argv.includes("--json");
 	const fix = argv.includes("--fix");
 	if (argv.some((arg) => arg !== "--json" && arg !== "--fix")) {
 		deps.err(`잘못된 인자: ${argv.join(" ")}\n사용법: zigmini doctor [--json] [--fix]\n`);
 		return 2;
 	}
-	let report = await collect(deps, ctx);
+	let report = await collect(deps, ctx, platform);
 	let fixed: DoctorReport["fix"];
 	const note = json ? deps.err : deps.out;
 	const tidied = fix && await tidy(deps, report, note);
-	if (fix && (!report.ok || tidied)) {
+	if (fix && isWindows(platform)) {
+		const done = await (await windowsDoctor()).fixWindows(deps, ctx, report, tidied, note);
+		if (done !== null) report = { ...await collect(deps, ctx, platform), fix: done };
+	} else if (fix && (!report.ok || tidied)) {
 		const targets = fixTargets(report);
 		const failed: Service[] = [];
 		for (const name of targets) if (!await fixOne(deps, ctx, name, note)) failed.push(name);
@@ -367,14 +397,18 @@ function readSlots(control: SlotControl): SlotRegistry | null | undefined {
 	}
 }
 
-export function systemDoctorDeps(base: LaunchdDeps, ctx: LaunchdContext, kind: InstallKind): DoctorDeps {
+export function systemDoctorDeps(base: LaunchdDeps, ctx: LaunchdContext, kind: InstallKind, platform: string = process.platform): DoctorDeps {
 	// The slot bridges answer their generation status only with the bridge token.
 	const slots = (): SlotControl | null => {
 		try {
-			return slotControl(base, ctx, readFileSync(ctx.paths.omoTokenFile, "utf8").trim());
+			return slotControl(base, ctx, readFileSync(ctx.paths.omoTokenFile, "utf8").trim(), platform);
 		} catch {
 			return null;
 		}
+	};
+	const pinnedEngine = (): string | null => {
+		const target = readEngineLink(ctx.paths.omoCurrent);
+		return target === null ? null : engineFolder(ctx.paths.omo, target);
 	};
 	// One doctor scan per run serves both role counts.
 	let scanned: Promise<{ reconcile: number; gc: number } | null> | null = null;
@@ -412,12 +446,10 @@ export function systemDoctorDeps(base: LaunchdDeps, ctx: LaunchdContext, kind: I
 		},
 		gcCandidates: async () => (await housekeeping())?.gc ?? null,
 		reconcileCandidates: async () => (await housekeeping())?.reconcile ?? null,
-		pinnedEngine: () => {
-			try {
-				return engineFolder(ctx.paths.omo, readlinkSync(ctx.paths.omoCurrent));
-			} catch {
-				return null;
-			}
+		pinnedEngine,
+		pinnedOmo: () => {
+			const folder = pinnedEngine();
+			return folder === null ? null : engineOmo(join(ctx.paths.omo, folder));
 		},
 		globalEngine: () => globalEngineVersion(bunInstallDir(ctx.env)),
 		latestEngine: async () => {
@@ -429,7 +461,7 @@ export function systemDoctorDeps(base: LaunchdDeps, ctx: LaunchdContext, kind: I
 			}
 		},
 		rpcDaemons: () => {
-			const run = Bun.spawnSync([ctx.bunPath, `${ctx.packageRoot}/host/omo-bridge/rpc-host-gc.ts`, "list"], { stdout: "pipe", stderr: "ignore", env: { ...ctx.env } as Record<string, string> });
+			const run = Bun.spawnSync([ctx.bunPath, `${ctx.packageRoot}/host/omo-bridge/rpc-host-gc.ts`, "list"], { stdout: "pipe", stderr: "ignore", env: { ...ctx.env } as Record<string, string>, windowsHide: true });
 			if (run.exitCode !== 0) return null;
 			const lines = run.stdout.toString().split("\n").map((line) => line.trim()).filter((line) => line !== "");
 			return lines.length === 1 && lines[0] === "없음" ? [] : lines;
@@ -451,12 +483,22 @@ export function systemDoctorDeps(base: LaunchdDeps, ctx: LaunchdContext, kind: I
 				return null;
 			}
 		},
-		access: () => accessItem(readAccess(ctx.paths.home), (url) => pingAccess((target, init) => fetch(target, init), url)),
+		access: () => phoneAccessItem(ctx.paths.home, ctx.paths.ports.appTls),
 		heavySlots: () => heavySlotsItem(heavySlotsDir(ctx.env), Date.now()),
+		...isWindows(platform) ? { windowsChecks: {
+			gitBash: () => findGitBash(ctx.env, existsSync) ?? null,
+			firewall: systemFirewallDeps(ctx.paths.run, platform),
+			access: () => readAccess(ctx.paths.home),
+			bridgeEngine: async () => {
+				const control = slots();
+				const registry = control === null ? null : readSlots(control);
+				return control === null || !registry ? null : (await control.generation(activeRecord(registry), "status"))?.omo ?? null;
+			},
+		} } : {},
 		...kind === "npm" ? {
 			installList: () => readInstallList(ctx.packageRoot),
 			repairInstallList: (list: InstallList) => repairInstallList(ctx.packageRoot, list, { bunPath: ctx.bunPath,
-				bunInstall: bunInstallRoot(ctx.packageRoot, ctx.bunPath, ctx.env), registry: ctx.env.ZIGMINI_REGISTRY_URL || null, run: runCommand }),
+				bunInstall: bunInstallRoot(ctx.packageRoot, ctx.bunPath, ctx.env, platform), registry: ctx.env.ZIGMINI_REGISTRY_URL || null, run: runCommand }),
 		} : {},
 		staleSlots: async () => {
 			const control = slots();
@@ -469,7 +511,7 @@ export function systemDoctorDeps(base: LaunchdDeps, ctx: LaunchdContext, kind: I
 			return stale;
 		},
 		clearStaleSlots: async () => {
-			if (updateRunning(readState(ctx.paths.home), Date.now())) return null;
+			if (await updateUnfinished(ctx.paths.home, () => updaterJob(base, ctx, kind, platform), Date.now())) return null;
 			const control = slots();
 			const registry = control === null ? null : readSlots(control);
 			if (control === null || !registry) return [];

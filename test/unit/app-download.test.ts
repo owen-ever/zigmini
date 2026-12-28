@@ -56,8 +56,7 @@ beforeAll(async () => {
 	writeFileSync(join(home, "secrets", "omo-ws-token"), "download-test-token\n");
 	const db = new store.Store(data);
 	const cred = devices.newDeviceCredentials();
-	db.createDevice({ id: cred.id, name: devices.APP_DEVICE_NAME, secretHash: devices.hashSecret(cred.secret), code: cred.code });
-	db.setDeviceStatus(cred.id, "approved");
+	db.addDevice({ id: cred.id, name: devices.APP_DEVICE_NAME, model: null, secretHash: devices.hashSecret(cred.secret), code: cred.code, encrypted: false, replaces: null, now: Date.now() });
 	credential = `${cred.id}.${cred.secret}`;
 	db.close();
 	const port = freePort();

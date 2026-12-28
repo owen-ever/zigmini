@@ -177,6 +177,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(errors, [`${m.message(lang, apk ? "apkFailed" : "pairFailed", { reason: m.message(lang, "accessGuidance") })}\n`]);
 		}
 	} },
+	{ name: "pair says in the gateway's own words why the encrypted port is closed", run: async ({ pair, messages: m }) => {
+		for (const lang of ["en", "ko"] as const) {
+			const errors: string[] = [];
+			const reason = "port 8702 is in use";
+			strictEqual(await pair.pairCommand({ lang, fetch: async () => ({ status: 503, json: async () => ({ error: "encrypted_port_unavailable", message: reason }) }), webPort: 8700, now: () => 0, out: () => { throw new Error("unexpected_qr"); }, err: (text) => { errors.push(text); } }), 1);
+			deepStrictEqual(errors, [`${m.message(lang, "pairFailed", { reason })}\n`]);
+		}
+	} },
 	{ name: "Wi-Fi guidance appears only for a LAN choice without a private address", run: async ({ access, messages: m }) => {
 		await withSandbox({ lanIp: null }, (box) => {
 			deepStrictEqual(access.resolveAccess("lan", undefined, 8701, box.deps, "en"), { ok: false, message: m.message("en", "lanMissing") });

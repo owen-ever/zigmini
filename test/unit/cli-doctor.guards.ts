@@ -3,9 +3,11 @@ import type * as DoctorModule from "../../src/cli/doctor.ts";
 import type * as LaunchdModule from "../../src/cli/launchd.ts";
 import type { InstallList } from "../../src/update/install-list.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { borrowed } from "../fixtures/windows-guards.ts";
+import * as windowsDoctor from "./windows-doctor.guards.ts";
 import { BRIDGE_PLIST, context, fakeSystem, GATEWAY_PLIST, legacyPlist, READY } from "./cli-launchd.guards.ts";
 import { join } from "node:path";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { claim } from "../../src/heavy-slot.ts";
 
@@ -43,6 +45,7 @@ export function doctorSystem(launchd: Modules["launchd"], options: DoctorOptions
 		probe: async (url) => { probes.push(url); return true; },
 		doctorApi: async () => ({ devices: { approved: 2 }, conversations: { turns: 7 }, providers: 1 }),
 		pinnedEngine: () => "5.1.30",
+		pinnedOmo: () => "5.1.30",
 		globalEngine: () => "5.1.30",
 		latestEngine: async () => "5.1.30",
 		rpcDaemons: () => [],
@@ -160,7 +163,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(report.ok, true);
 	} },
 	{ name: "omo-versions-warn-when-nothing-is-pinned-or-the-global-omo-is-newer", run: async (modules) => {
-		const unpinned = await collectWith(modules, { deps: { pinnedEngine: () => null, latestEngine: async () => null } });
+		const unpinned = await collectWith(modules, { deps: { pinnedEngine: () => null, pinnedOmo: () => null, latestEngine: async () => null } });
 		strictEqual(status(unpinned.report, "omo.version"), "warn");
 		strictEqual(detail(unpinned.report, "omo.version"), "고정 없음, 전역 5.1.30, npm 최신 확인 실패");
 		strictEqual(status(unpinned.report, "omo.global"), undefined);
@@ -173,6 +176,66 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const unknownGlobal = await collectWith(modules, { deps: { globalEngine: () => null } });
 		strictEqual(detail(unknownGlobal.report, "omo.version"), "고정 5.1.30, 전역 ?, npm 최신 5.1.30");
 	} },
+	{ name: "bug-835-stale-slots-stay-until-the-update-helper-has-ended", run: async (modules) => {
+		const home = mkdtempSync(join(tmpdir(), "zgw-doctor-slots-"));
+		try {
+			const ctx = context({ HOME: home, ZIGMINI_HOME: home, ZIGMINI_LAUNCHD_PREFIX: "com.zigmini.qa-9" });
+			const updater = "com.zigmini.qa-9.updater", bridge = "com.zigmini.qa-9.bridge";
+			// The port of a bridge that has ended: nothing listens there.
+			const gone = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => new Response() });
+			const port = gone.port!;
+			await gone.stop(true);
+			const slot = (name: string, state: string) => ({ slot: name, state, port, version: "3.1.0", snapshot: null, engine: null, since: "2026-12-23T00:00:00.000Z" });
+			const left = { schema: 1, slots: [slot("a", "draining"), slot("b", "active")] };
+			const saved = () => JSON.parse(readFileSync(ctx.paths.slotsFile, "utf8")) as unknown;
+			const clear = (loaded: Record<string, number | null>, kind: "npm" | "checkout" = "npm", code?: number) => {
+				const fake = fakeSystem({ loaded: { [bridge]: null, ...loaded } });
+				const deps = code === undefined ? fake.deps : { ...fake.deps, launchctl: () => ({ code, stdout: "", stderr: "" }) };
+				return modules.doctor.systemDoctorDeps(deps, ctx, kind, "darwin").clearStaleSlots!().then((cleared) => [cleared, fake.loaded.has(bridge)]);
+			};
+			deepStrictEqual(await clear({}), [[], true], "no bridge token");
+			for (const folder of ["run", "secrets", "update"]) mkdirSync(join(home, folder), { recursive: true });
+			writeFileSync(ctx.paths.omoTokenFile, "stand-in\n");
+			deepStrictEqual(await clear({}), [[], true], "no slot list");
+			writeFileSync(ctx.paths.slotsFile, JSON.stringify(left));
+			deepStrictEqual(await clear({ [updater]: 55 }), [null, true]);
+			deepStrictEqual(await clear({}, "npm", 112), [null, true]);
+			const state = join(home, "update", "state.json");
+			writeFileSync(state, JSON.stringify({ id: "u1", from: "1", to: "2", phase: "install", at: new Date().toISOString(), result: null }));
+			deepStrictEqual(await clear({ [updater]: null }), [null, true]);
+			rmSync(state);
+			deepStrictEqual(saved(), left);
+			deepStrictEqual(await clear({ [updater]: null }), [["a"], false]);
+			deepStrictEqual(saved(), { schema: 1, slots: [slot("b", "active")] });
+		} finally {
+			rmSync(home, { recursive: true, force: true });
+		}
+	} },
+	{ name: "without-an-engine-link-no-engine-and-no-omo-is-pinned", run: (modules) => {
+		const home = "/nonexistent-zgw-doctor-home";
+		const deps = modules.doctor.systemDoctorDeps(fakeSystem().deps, context({ HOME: home, ZIGMINI_HOME: home }), "checkout");
+		deepStrictEqual([deps.pinnedEngine(), deps.pinnedOmo()], [null, null]);
+	} },
+	...([["5.1.188-zgw", "5.1.188", "5.1.189"], ["5.1.79-zgw.24", "5.1.79", "5.1.188"], ["0.0.1-beta", "5.1.188", "5.1.189"]] as const).map(([folder, omo, newer]): Guard<Modules> => ({
+		name: `bug-790-a-global-omo-is-newer-only-than-an-engine-of-an-older-omo-${folder}`, run: async (modules) => {
+			const home = mkdtempSync(join(tmpdir(), "zgw-doctor-global-"));
+			try {
+				const global = join(home, "bun/install/global/node_modules/omo-ai");
+				for (const path of [global, join(home, "omo", folder)]) mkdirSync(path, { recursive: true });
+				symlinkSync(folder, join(home, "omo/current"));
+				if (folder === "0.0.1-beta") writeFileSync(join(home, "omo", folder, "engine.json"), JSON.stringify({ upstream: { omo } }));
+				const { pinnedEngine, pinnedOmo, globalEngine } = modules.doctor.systemDoctorDeps(fakeSystem().deps, context({ HOME: home, ZIGMINI_HOME: home, BUN_INSTALL: join(home, "bun") }), "checkout");
+				for (const [version, warned] of [[omo, undefined], [newer, "warn"]]) {
+					writeFileSync(join(global, "package.json"), JSON.stringify({ version }));
+					const { report } = await collectWith(modules, { deps: { pinnedEngine, pinnedOmo, globalEngine } });
+					strictEqual(status(report, "omo.global"), warned, `${folder} with global ${version}`);
+					strictEqual(detail(report, "omo.version"), `고정 ${folder} (OMO ${omo}), 전역 ${version}, npm 최신 5.1.30`);
+				}
+			} finally {
+				rmSync(home, { recursive: true });
+			}
+		},
+	})),
 	{ name: "the-schema-item-warns-only-for-a-too-new-store-and-never-makes-the-report-bad", run: async (modules) => {
 		const tooNew = await collectWith(modules, { deps: { schema: () => ({ state: "too_new", store: 8, supported: 7, globalVersion: "5.2.0", message: "스키마가 새롭습니다" }) } });
 		strictEqual(status(tooNew.report, "schema"), "warn");
@@ -423,7 +486,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(stale.fake.stdout.includes("[정상] 실행 세대 슬롯  남은 슬롯 없음"), stale.fake.stdout);
 		const busy = doctorSystem(modules.launchd, { deps: { staleSlots: async () => ["a(starting)"], clearStaleSlots: async () => null } });
 		strictEqual(await modules.doctor.doctorCommand(["--fix"], busy.deps, context()), 0);
-		ok(busy.fake.stderr.includes("업데이트가 진행 중이라 슬롯을 정리하지 않았습니다.\n"), busy.fake.stderr);
+		ok(busy.fake.stderr.includes("업데이트가 진행 중이거나 끝났는지 확인하지 못해 슬롯을 정리하지 않았습니다.\n"), busy.fake.stderr);
 		const plain = doctorSystem(modules.launchd, { deps: { staleSlots: async () => ["a(starting)"], clearStaleSlots: async () => { throw new Error("must not clear without --fix"); } } });
 		strictEqual(await modules.doctor.doctorCommand([], plain.deps, context()), 0);
 		const none = doctorSystem(modules.launchd, { deps: { staleSlots: async () => [], clearStaleSlots: async () => { throw new Error("must not clear without a stale slot"); } } });
@@ -433,6 +496,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(status(unreadable.report, "runtime.slots"), undefined);
 	} },
 	...heavySlotGuards(),
+	...borrowed(windowsDoctor, ({ doctor, launchd }: Modules) => ({ doctor, launchd }),
+		"a-healthy-pc-shows-the-mac-items-that-apply-and-its-own-and-nothing-of-launchd-or-voice",
+		"a-dead-supervisor-is-bad-and-its-services-are-unknown-not-down",
+		"a-pc-without-a-model-account-is-sent-to-the-web-page-and-to-no-terminal-command",
+		"a-gateway-without-its-engine-restarts-the-bridge-only-when-the-bridges-engine-is-gone",
+		"fix-restarts-the-broken-service-alone-and-a-healthy-pc-not-at-all"),
 ];
 
 const SLOTS_NOW = Date.parse("2026-12-22T00:00:00.000Z");
@@ -533,8 +602,11 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/doctor.ts", anchor: "function count(" },
 	{ file: "src/cli/doctor.ts", anchor: "export function parseCounts(" },
 	{ file: "src/cli/doctor.ts", anchor: "export function engineFolder(" },
+	{ file: "src/cli/doctor.ts", anchor: "const pinnedEngine = ()" },
+	{ file: "src/cli/doctor.ts", anchor: "pinnedOmo: () => {" },
 	{ file: "src/cli/doctor.ts", anchor: "export function installListItem(" },
 	{ file: "src/cli/doctor.ts", anchor: "async function tidy(" },
+	{ file: "src/cli/doctor.ts", anchor: "clearStaleSlots: async () => {" },
 	// Improvement 514 todo 16: the reason words moved to the list the CLI wait line shares.
 	{ file: "src/heavy-words.ts", anchor: "function isReason" },
 	{ file: "src/heavy-words.ts", anchor: "export function reasonWord" },

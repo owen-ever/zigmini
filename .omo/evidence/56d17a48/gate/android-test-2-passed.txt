@@ -1,0 +1,103 @@
+Second run, 02:59 to 03:06 KST, exit 0, on exactly the Android source of the commit b216395ed: core 252 tests (1 skipped), app 950 tests (10 skipped),
+no failure. The app was built first in a build of its own, then "./android/build.sh test" ran.
+
+=== compile 02:59:30
+> Task :core:compileKotlin
+> Task :app:compileDebugKotlin
+BUILD SUCCESSFUL in 2m 25s
+=== test 03:01:57
+> Task :core:compileKotlin UP-TO-DATE
+> Task :core:processTestResources
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :core:compileTestKotlin
+> Task :app:compileDebugUnitTestKotlin
+> Task :core:compileTestJava NO-SOURCE
+> Task :core:testClasses
+> Task :core:test
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest
+> Task :app:packageDebugUnitTestForUnitTest
+> Task :app:processDebugUnitTestManifest
+> Task :app:generateDebugUnitTestConfig
+> Task :app:compileDebugUnitTestKotlin
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+> Task :app:testDebugUnitTest
+BUILD SUCCESSFUL in 4m 9s
+TEST_EXIT 0 03:06:08
+ANDROID_TEST2_EXIT 0
+
+Memory every 5 s: container total and file cache in MB, then the processes above 40 MB.
+02:59:35 total=493 cache=6 9290 GradleDaemon;166 ;
+02:59:40 total=774 cache=13 8492 GradleDaemon;164 ;
+02:59:45 total=954 cache=19 9628 GradleDaemon;164 ;
+02:59:51 total=1211 cache=24 3834 GradleDaemon;164 ;
+02:59:56 total=1497 cache=32 9982 GradleDaemon;165 ;
+03:00:02 total=1802 cache=344 1267 GradleDaemon;165 ;
+03:00:07 total=2024 cache=374 1458 GradleDaemon;165 ;
+03:00:12 total=2055 cache=374 1489 GradleDaemon;165 ;
+03:00:18 total=2101 cache=377 1531 GradleDaemon;165 ;
+03:00:23 total=2152 cache=381 1579 GradleDaemon;165 ;
+03:00:29 total=2206 cache=383 1632 GradleDaemon;165 ;
+03:00:34 total=2233 cache=389 1647 GradleDaemon;167 ;
+03:00:40 total=2389 cache=396 1801 GradleDaemon;167 ;
+03:00:45 total=2620 cache=411 2025 GradleDaemon;167 ;
+03:00:51 total=2676 cache=413 2086 GradleDaemon;167 ;
+03:00:56 total=2661 cache=428 2058 GradleDaemon;167 ;
+03:01:01 total=2669 cache=431 2067 GradleDaemon;167 ;
+03:01:07 total=2660 cache=432 2058 GradleDaemon;167 ;
+03:01:12 total=2662 cache=433 2060 GradleDaemon;167 ;
+03:01:18 total=2672 cache=433 2071 GradleDaemon;167 ;
+03:01:23 total=2678 cache=433 2075 GradleDaemon;167 ;
+03:01:29 total=2686 cache=433 2083 GradleDaemon;167 ;
+03:01:34 total=2691 cache=433 2087 GradleDaemon;167 ;
+03:01:39 total=2690 cache=433 2086 GradleDaemon;168 ;
+03:01:45 total=2731 cache=457 2077 GradleDaemon;169 ;
+03:01:50 total=2730 cache=457 2076 GradleDaemon;169 ;
+03:01:56 total=2786 cache=492 2090 GradleDaemon;175 ;
+03:02:01 total=394 cache=0 259 GradleDaemon;167 ;
+03:02:07 total=621 cache=0 487 GradleDaemon;165 ;
+03:02:12 total=727 cache=1 594 GradleDaemon;162 ;
+03:02:18 total=945 cache=2 1820 GradleDaemon;164 ;
+03:02:23 total=1158 cache=21 1007 GradleDaemon;164 ;
+03:02:29 total=1286 cache=28 1139 GradleDaemon;164 ;
+03:02:34 total=1381 cache=31 1238 GradleDaemon;164 ;
+03:02:39 total=1419 cache=31 1278 GradleDaemon;165 ;
+03:02:45 total=1449 cache=31 1306 GradleDaemon;165 ;
+03:02:50 total=1472 cache=31 1327 GradleDaemon;167 ;
+03:02:56 total=1496 cache=31 1351 GradleDaemon;167 ;
+03:03:01 total=1551 cache=31 1403 GradleDaemon;171 ;
+03:03:06 total=1582 cache=31 1434 GradleDaemon;171 ;
+03:03:12 total=1828 cache=34 1505 GradleDaemon;172 ;126 worker.org.gradle.process.internal.worker.GradleWorkerMain;
+03:03:17 total=1840 cache=38 1576 GradleDaemon;184 ;
+03:03:23 total=1905 cache=39 1645 GradleDaemon;184 ;
+03:03:28 total=1941 cache=39 1684 GradleDaemon;184 ;
+03:03:33 total=1979 cache=39 1719 GradleDaemon;184 ;
+03:03:39 total=2015 cache=39 1756 GradleDaemon;184 ;
+03:03:44 total=2051 cache=39 1791 GradleDaemon;184 ;
+03:03:49 total=2093 cache=39 1832 GradleDaemon;184 ;
+03:03:55 total=2127 cache=39 1867 GradleDaemon;184 ;
+03:04:00 total=2336 cache=48 1866 GradleDaemon;192 worker.org.gradle.process.internal.worker.GradleWorkerMain;184 ;
+03:04:06 total=2962 cache=374 1845 GradleDaemon;492 worker.org.gradle.process.internal.worker.GradleWorkerMain;168 ;
+03:04:11 total=3033 cache=198 1845 GradleDaemon;746 worker.org.gradle.process.internal.worker.GradleWorkerMain;168 ;
+03:04:17 total=3067 cache=155 1845 GradleDaemon;826 worker.org.gradle.process.internal.worker.GradleWorkerMain;168 ;
+03:04:22 total=3078 cache=89 1845 GradleDaemon;903 worker.org.gradle.process.internal.worker.GradleWorkerMain;168 ;
+03:04:28 total=3111 cache=72 1845 GradleDaemon;957 worker.org.gradle.process.internal.worker.GradleWorkerMain;163 ;
+03:04:33 total=3136 cache=78 1844 GradleDaemon;974 worker.org.gradle.process.internal.worker.GradleWorkerMain;162 ;
+03:04:38 total=3263 cache=57 1844 GradleDaemon;1123 worker.org.gradle.process.internal.worker.GradleWorkerMain;162 ;
+03:04:44 total=3249 cache=30 1823 GradleDaemon;1172 worker.org.gradle.process.internal.worker.GradleWorkerMain;128 ;
+03:04:49 total=3270 cache=38 1823 GradleDaemon;1186 worker.org.gradle.process.internal.worker.GradleWorkerMain;128 ;
+03:04:55 total=3296 cache=43 1823 GradleDaemon;1204 worker.org.gradle.process.internal.worker.GradleWorkerMain;128 ;
+03:05:00 total=3261 cache=45 1824 GradleDaemon;1171 worker.org.gradle.process.internal.worker.GradleWorkerMain;128 ;
+03:05:06 total=3328 cache=63 1668 GradleDaemon;1313 worker.org.gradle.process.internal.worker.GradleWorkerMain;127 ;59 keytool;
+03:05:11 total=3285 cache=65 1645 GradleDaemon;1319 worker.org.gradle.process.internal.worker.GradleWorkerMain;127 ;
+03:05:17 total=3335 cache=66 1645 GradleDaemon;1324 worker.org.gradle.process.internal.worker.GradleWorkerMain;127 ;73 keytool;
+03:05:22 total=3351 cache=67 1574 GradleDaemon;1454 worker.org.gradle.process.internal.worker.GradleWorkerMain;127 ;
+03:05:28 total=3341 cache=69 1525 worker.org.gradle.process.internal.worker.GradleWorkerMain;1473 GradleDaemon;127 ;
+03:05:33 total=3345 cache=70 1542 worker.org.gradle.process.internal.worker.GradleWorkerMain;1447 GradleDaemon;127 ;
+03:05:39 total=3315 cache=71 1538 worker.org.gradle.process.internal.worker.GradleWorkerMain;1426 GradleDaemon;127 ;
+03:05:44 total=3327 cache=73 1545 worker.org.gradle.process.internal.worker.GradleWorkerMain;1426 GradleDaemon;127 ;
+03:05:49 total=3340 cache=76 1556 worker.org.gradle.process.internal.worker.GradleWorkerMain;1426 GradleDaemon;127 ;
+03:05:55 total=3365 cache=78 1556 worker.org.gradle.process.internal.worker.GradleWorkerMain;1445 GradleDaemon;127 ;
+03:06:00 total=3341 cache=77 1562 worker.org.gradle.process.internal.worker.GradleWorkerMain;1435 GradleDaemon;127 ;
+03:06:06 total=3343 cache=81 1568 worker.org.gradle.process.internal.worker.GradleWorkerMain;1435 GradleDaemon;127 ;

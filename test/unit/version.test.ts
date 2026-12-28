@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createVersionReport, formatVersionReport, isNewer, isVersionCommand, LatestOmoLookup, omoRuntime, type VersionFacts } from "../../src/version.ts";
 import compat from "../../src/engine/compat.json";
+import { manifestOf } from "../../src/engine/install.ts";
 import * as versionModule from "../../src/version.ts";
 import { GUARDS } from "./version.guards.ts";
 
@@ -43,10 +44,10 @@ describe("/version command", () => {
 	});
 
 	test("reads the running omo install and engine from get_protocol_info", () => {
-		expect(omoRuntime(PROTOCOL)).toEqual({ install: "5.1.10-zgw", engine: "2026.10.1-3" });
+		expect(omoRuntime(PROTOCOL)).toEqual({ install: "5.1.10-zgw", omo: "5.1.10", engine: "2026.10.1-3" });
 		expect(omoRuntime({ serverVersion: "2026.9.27", launch_profile: { core: { extensions: ["/x/model-control.ts"] } } }))
-			.toEqual({ install: null, engine: "2026.9.27" });
-		expect(omoRuntime(null)).toEqual({ install: null, engine: null });
+			.toEqual({ install: null, omo: null, engine: "2026.9.27" });
+		expect(omoRuntime(null)).toEqual({ install: null, omo: null, engine: null });
 	});
 
 	test("compares major.minor.patch, ignoring install suffixes", () => {
@@ -60,7 +61,7 @@ describe("/version command", () => {
 describe("version report", () => {
 	const facts: VersionFacts = {
 		gateway: { version: "0.7.0-beta.5", build: "9db5e86ca184" },
-		omo: { install: "5.1.10-zgw", engine: "2026.10.1-3" },
+		omo: { install: "5.1.10-zgw", omo: "5.1.10", engine: "2026.10.1-3" },
 		omoStatus: "ready",
 		pin: { omo: "5.1.10", senpi: "2026.10.1-3" },
 		latest: { version: "5.1.13" },
@@ -121,7 +122,8 @@ describe("version report", () => {
 			protocolInfo: () => null,
 			latest: { get: async () => ({ version: compat.omo }) } as LatestOmoLookup,
 		});
-		expect(await report()).toContain(`Repository-pinned engine ${compat.omo} / senpi ${compat.senpi}`);
+		const own = manifestOf(compat.omo)?.version;
+		expect(await report()).toContain(`Repository-pinned engine ${own === undefined ? "" : `${own} / OMO `}${compat.omo} / senpi ${compat.senpi}`);
 	});
 
 	test("reports an unavailable pin without throwing", async () => {
@@ -181,7 +183,8 @@ describe("latest omo lookup", () => {
 });
 
 // Bug 111: an npm install shows the packaged build commit; the guards double as mutation guards (test/mutation/version.test.ts).
-for (const guard of GUARDS.filter((g) => ["npm-install-reports-the-packaged-commit", "the env build commit wins over the packaged one", "a packaged value that is not a commit SHA is not shown"].includes(g.name))) {
+for (const guard of GUARDS.filter((g) => ["npm-install-reports-the-packaged-commit", "the env build commit wins over the packaged one", "a packaged value that is not a commit SHA is not shown",
+	"an-engine-with-a-version-of-its-own-is-compared-by-the-omo-release-below-it"].includes(g.name))) {
 	test(`guard (unmutated): ${guard.name}`, async () => {
 		await guard.run({ version: versionModule, compat: JSON.parse(await Bun.file(new URL("../../src/engine/compat.json", import.meta.url)).text()) });
 	});

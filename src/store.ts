@@ -15,6 +15,7 @@ import type { NativeTurnStats } from "./turn-stats.ts";
 import { SecurityRuntimeError, securityDecision, type AllowedValue, type HeldState, type SecurityApprover, type MessageSecurityHoldRecord as SecurityHoldRecord, type SecurityIntent, type SecurityReceipt, type ArtifactSecurityHold, type ArtifactReviewReceipt, type ArtifactReleaseReceipt, type ArtifactReadBinding, type ArtifactReviewSummary } from "./security-allow.ts";
 import { CollaborationStoreError, collaborationDigest, agentRequestTerminal, agentRequestRetryable, AGENT_REQUEST_FINAL_SQL, AGENT_REQUEST_OPEN_SQL, COLLABORATION_DEFINITE_REFUSALS, collaborationNever, collaborationStageDecision, type CollaborationBinding, type AgentCancelReceipt, type CollaborationGate, type CollaborationTarget, type AgentRequestInput, type AgentRequest, type AgentActivation, type AgentReceipt, type AgentDelivery, type AgentResultInput, type AgentResult, type AgentArtifact, type AgentArtifactStage, type AgentStageInput, type ArtifactGrant, type CollaborationPermissionOutcome, type CollaborationIntent } from "./agent/collaboration-types.ts";
 import { findPrivate, normalizeTerm, PUBLIC_ACCOUNT } from "./security/terms.ts";
+import { heldCardInstructions, heldCardQuestion, type GuardAllow, type HeldCard } from "./security/git-guard.ts";
 import { E_REF, EVENT_REF } from "./event-ref.ts";
 import { testCrashPoint } from "./test-crash.ts";
 import { asksNoReport, isGatewayNotice } from "./merge/notice.ts";
@@ -189,9 +190,13 @@ export interface DeviceRecord {
 	lastSeen: string | null;
 	/** Set only for devices enrolled with a QR token (plan Todo 14); devices paired with a 4-digit code have null. */
 	model: string | null;
+	/** Enrolled on the encrypted port; its credential counts only there. */
+	encrypted: boolean;
+	/** The earlier registration of the same phone, kept until the phone uses this one. */
+	replaces: string | null;
 }
 
-export type EnrollResult = "enrolled" | "unknown" | "used" | "expired";
+export type EnrollRefusal = "unknown" | "used" | "expired";
 
 interface DeviceRow {
 	id: string;
@@ -202,10 +207,12 @@ interface DeviceRow {
 	created_at: string;
 	last_seen: string | null;
 	model: string | null;
+	encrypted: number;
+	replaces: string | null;
 }
 
 function toDevice(r: DeviceRow): DeviceRecord {
-	return { id: r.id, name: r.name, secretHash: r.secret_hash, code: r.code, status: r.status, createdAt: r.created_at, lastSeen: r.last_seen, model: r.model };
+	return { id: r.id, name: r.name, secretHash: r.secret_hash, code: r.code, status: r.status, createdAt: r.created_at, lastSeen: r.last_seen, model: r.model, encrypted: r.encrypted === 1, replaces: r.replaces };
 }
 
 export type WorkStatus = "submitted" | "running" | "waiting" | "waiting_input" | "completed" | "failed" | "cancelled" | "unknown";
@@ -400,6 +407,8 @@ export interface DecisionRequest {
 	readonly payload: unknown;
 	readonly bindingState: DecisionBinding;
 	readonly deadlineAt?: number | null;
+	/** Why a card is stored without a live wait (`closed`): `report_only` unless main released it. */
+	readonly reason?: "main_released";
 }
 
 export interface DecisionSubmission {
@@ -478,12 +487,33 @@ export function gitGuardCard(decision: Pick<Decision, "method" | "permission" | 
 		(decision.payload.gitGuard === true || typeof decision.payload.toolCallId === "string");
 }
 
+/** Bug 812: a card the git guard itself raised. gitGuardCard also takes a card from before the guard's mark, which only looks like one. */
+export function markedGuardCard(decision: Pick<Decision, "method" | "permission" | "payload">): boolean {
+	return gitGuardCard(decision) && object(decision.payload) && decision.payload.gitGuard === true;
+}
+
+/** Improvement 822: main's git guard card as the gateway keeps it: what its guard said about it, and the values it offers to allow. */
+export interface HeldGuard extends HeldCard { readonly allow: GuardAllow | null }
+
+/** What the gateway keeps of main's git guard card; null for a work's card and every other decision. */
+export function heldGuard(decision: Pick<Decision, "workId" | "method" | "permission" | "payload">): HeldGuard | null {
+	return decision.workId === null && markedGuardCard(decision) && object(decision.payload) && object(decision.payload.guard)
+		? decision.payload.guard as unknown as HeldGuard : null;
+}
+
+/** The question a follow-up command to the owner's session names; main's git guard card goes without the found text. */
+function commandQuestion(decision: Decision): unknown {
+	const held = heldGuard(decision);
+	return held && object(decision.payload) ? heldCardQuestion(decision.payload.title, held) : decision.payload;
+}
+
 /**
  * Bug 739: a card of main that no session waits on any more. Its answer goes to main as a new message, so main's current session
- * takes it, whichever session asked. A permission and a git guard card belong to a tool call of the session that asked.
+ * takes it, whichever session asked. A permission belongs to a tool call of the session that asked, and so does a git guard card
+ * the gateway does not keep itself (heldGuard).
  */
 export function releasedMainCard(decision: Pick<Decision, "workId" | "method" | "permission" | "payload" | "bindingState">): boolean {
-	return decision.workId === null && !decision.permission && !gitGuardCard(decision) &&
+	return decision.workId === null && !decision.permission && (!gitGuardCard(decision) || heldGuard(decision) !== null) &&
 		(decision.bindingState === "expired" || decision.bindingState === "closed");
 }
 
@@ -721,10 +751,6 @@ export class Store {
 				key TEXT PRIMARY KEY,
 				value TEXT NOT NULL
 			);
-			CREATE TABLE IF NOT EXISTS pairing_guard (
-				id INTEGER PRIMARY KEY CHECK (id = 1),
-				failures INTEGER NOT NULL
-			);
 			CREATE TABLE IF NOT EXISTS reminders (
 				id TEXT PRIMARY KEY,
 				fire_at INTEGER NOT NULL,
@@ -807,6 +833,10 @@ export class Store {
 		if (!memoColumns.some((c) => c.name === "images")) this.db.exec("ALTER TABLE memo ADD COLUMN images TEXT NOT NULL DEFAULT '[]'");
 		const deviceColumns = this.db.query<{ name: string }, []>("PRAGMA table_info(devices)").all();
 		if (!deviceColumns.some((c) => c.name === "model")) this.db.exec("ALTER TABLE devices ADD COLUMN model TEXT");
+		if (!deviceColumns.some((c) => c.name === "encrypted")) this.db.exec("ALTER TABLE devices ADD COLUMN encrypted INTEGER NOT NULL DEFAULT 0");
+		if (!deviceColumns.some((c) => c.name === "replaces")) this.db.exec("ALTER TABLE devices ADD COLUMN replaces TEXT");
+		// 4-digit requests an earlier version left unanswered; open requests now live in memory (src/enroll-approval.ts).
+		this.db.exec("DELETE FROM devices WHERE status = 'pending'");
 		this.db.exec(`
 			CREATE TABLE IF NOT EXISTS enroll_tokens (
 				id TEXT PRIMARY KEY,
@@ -817,6 +847,8 @@ export class Store {
 				created_by TEXT NOT NULL
 			);
 		`);
+		const tokenColumns = this.db.query<{ name: string }, []>("PRAGMA table_info(enroll_tokens)").all();
+		if (!tokenColumns.some((c) => c.name === "encrypted")) this.db.exec("ALTER TABLE enroll_tokens ADD COLUMN encrypted INTEGER NOT NULL DEFAULT 0");
 		// Keep the work schema upgrade all-or-nothing on existing databases.
 		try {
 			this.db.transaction(() => {
@@ -902,6 +934,9 @@ export class Store {
 						WHERE type = 'decision.operation';
 					CREATE INDEX IF NOT EXISTS decision_operation_decision ON events(json_extract(data, '$.decisionId'), seq)
 						WHERE type = 'decision.operation';
+					-- Bug 794: every refresh asks when a card's answer last went out, so that reads the card's own newest record only.
+					CREATE INDEX IF NOT EXISTS decision_sent ON events(json_extract(data, '$.decisionId'), seq)
+						WHERE type IN ('decision.operation','decision.rebound');
 				`);
 				this.backfillDecisions();
 			}).immediate();
@@ -3345,6 +3380,11 @@ export class Store {
 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
 	}
 
+	/** The newest event of all conversations; 0 when there is none. */
+	newestSeq(): number {
+		return this.db.query<{ seq: number | null }, []>("SELECT MAX(seq) AS seq FROM events").get()?.seq ?? 0;
+	}
+
 	getEvent(seq: number): StoredEvent | null {
 		const row = this.db.query<Omit<StoredEvent, "data"> & { data: string }, [number]>("SELECT * FROM events WHERE seq = ?").get(seq);
 		return row ? { ...row, data: JSON.parse(row.data) } : null;
@@ -3784,13 +3824,25 @@ export class Store {
 		return next;
 	}
 
-	createDevice(device: { id: string; name: string; secretHash: string; code: string }): DeviceRecord {
+	/** One approved device. `replaces`: the earlier registration of the same phone, which stays until `finishReplacement`. */
+	addDevice(device: { id: string; name: string; model: string | null; secretHash: string; code: string; encrypted: boolean; replaces: string | null; now: number }): void {
 		this.db
-			.query("INSERT INTO devices (id, name, secret_hash, code, status, created_at) VALUES (?, ?, ?, ?, 'pending', ?)")
-			.run(device.id, device.name, device.secretHash, device.code, new Date().toISOString());
-		const created = this.getDevice(device.id);
-		if (!created) throw new Error(`device_create_failed:${device.id}`);
-		return created;
+			.query("INSERT INTO devices (id, name, secret_hash, code, status, created_at, model, encrypted, replaces) VALUES (?, ?, ?, ?, 'approved', ?, ?, ?, ?)")
+			.run(device.id, device.name, device.secretHash, device.code, new Date(device.now).toISOString(), device.model, Number(device.encrypted), device.replaces);
+	}
+
+	/** The phone used this registration, so its earlier ones go: also one that was replaced before it was ever used. Returns the removed ids. */
+	finishReplacement(device: Pick<DeviceRecord, "id" | "replaces">): string[] {
+		return this.db.transaction(() => {
+			const removed: string[] = [];
+			for (let earlier = device.replaces; earlier !== null;) {
+				const next: string | null = this.getDevice(earlier)?.replaces ?? null;
+				if (this.deleteDevice(earlier)) removed.push(earlier);
+				earlier = next;
+			}
+			this.db.query("UPDATE devices SET replaces = NULL WHERE id = ?").run(device.id);
+			return removed;
+		})();
 	}
 
 	getDevice(id: string): DeviceRecord | null {
@@ -3808,52 +3860,39 @@ export class Store {
 		return this.db.query<DeviceRow, []>("SELECT * FROM devices ORDER BY created_at").all().map(toDevice);
 	}
 
-	getPairingFailures(): number {
-		return this.db.query<{ failures: number }, []>("SELECT failures FROM pairing_guard WHERE id = 1").get()?.failures ?? 0;
-	}
-
-	addPairingFailure(): void {
-		this.db.query("INSERT INTO pairing_guard (id, failures) VALUES (1, 1) ON CONFLICT(id) DO UPDATE SET failures = failures + 1").run();
-	}
-
-	resetPairingFailures(): void {
-		this.db.query("DELETE FROM pairing_guard").run();
-	}
-
-	setDeviceStatus(id: string, status: DeviceStatus): boolean {
-		return this.db.query("UPDATE devices SET status = ? WHERE id = ?").run(status, id).changes > 0;
-	}
-
 	deleteDevice(id: string): boolean {
 		return this.db.query("DELETE FROM devices WHERE id = ?").run(id).changes > 0;
 	}
 
 	/** Stores only the token's hash. Tokens that ended a day ago are dropped here; nothing else reads them. */
-	createEnrollToken(token: { id: string; tokenHash: string; createdBy: string; now: number; ttlMs: number }): string {
+	createEnrollToken(token: { id: string; tokenHash: string; createdBy: string; now: number; ttlMs: number; encrypted: boolean }): string {
 		const expiresAt = new Date(token.now + token.ttlMs).toISOString();
 		this.db.transaction(() => {
 			this.db.query("DELETE FROM enroll_tokens WHERE expires_at < ?").run(new Date(token.now - 24 * 60 * 60 * 1000).toISOString());
 			this.db
-				.query("INSERT INTO enroll_tokens (id, token_hash, created_at, expires_at, used_at, created_by) VALUES (?, ?, ?, ?, NULL, ?)")
-				.run(token.id, token.tokenHash, new Date(token.now).toISOString(), expiresAt, token.createdBy);
+				.query("INSERT INTO enroll_tokens (id, token_hash, created_at, expires_at, used_at, created_by, encrypted) VALUES (?, ?, ?, ?, NULL, ?, ?)")
+				.run(token.id, token.tokenHash, new Date(token.now).toISOString(), expiresAt, token.createdBy, Number(token.encrypted));
 		})();
 		return expiresAt;
 	}
 
+	/** Uses the token up. One of the other port kind is unknown and stays unused. */
+	consumeEnrollToken(tokenHash: string, now: number, encrypted: boolean): { readonly id: string } | EnrollRefusal {
+		const row = this.db
+			.query<{ id: string; expires_at: string; used_at: string | null }, [string, number]>("SELECT id, expires_at, used_at FROM enroll_tokens WHERE token_hash = ? AND encrypted = ?")
+			.get(tokenHash, Number(encrypted));
+		if (!row) return "unknown";
+		if (row.used_at !== null) return "used";
+		if (Date.parse(row.expires_at) <= now) return "expired";
+		return this.db.query("UPDATE enroll_tokens SET used_at = ? WHERE id = ? AND used_at IS NULL").run(new Date(now).toISOString(), row.id).changes === 1 ? { id: row.id } : "used";
+	}
+
 	/** Consumes the token and creates the approved device in one transaction, so a token enrolls at most one device. */
-	enrollDevice(tokenHash: string, now: number, device: { id: string; name: string; model: string; secretHash: string; code: string }): EnrollResult {
-		return this.db.transaction((): EnrollResult => {
-			const row = this.db
-				.query<{ id: string; expires_at: string; used_at: string | null }, [string]>("SELECT id, expires_at, used_at FROM enroll_tokens WHERE token_hash = ?")
-				.get(tokenHash);
-			if (!row) return "unknown";
-			if (row.used_at !== null) return "used";
-			if (Date.parse(row.expires_at) <= now) return "expired";
-			const at = new Date(now).toISOString();
-			if (this.db.query("UPDATE enroll_tokens SET used_at = ? WHERE id = ? AND used_at IS NULL").run(at, row.id).changes !== 1) return "used";
-			this.db
-				.query("INSERT INTO devices (id, name, secret_hash, code, status, created_at, model) VALUES (?, ?, ?, ?, 'approved', ?, ?)")
-				.run(device.id, device.name, device.secretHash, device.code, at, device.model);
+	enrollDevice(tokenHash: string, device: Parameters<Store["addDevice"]>[0]): "enrolled" | EnrollRefusal {
+		return this.db.transaction(() => {
+			const token = this.consumeEnrollToken(tokenHash, device.now, device.encrypted);
+			if (typeof token === "string") return token;
+			this.addDevice(device);
 			return "enrolled";
 		})();
 	}
@@ -5036,6 +5075,13 @@ export class Store {
 		return row ? { ...row, data: JSON.parse(row.data) as DecisionOperation } : null;
 	}
 
+	/** Bug 794: when this decision's answer or recheck last went out. A question asked again gets its stored answer without a new operation. */
+	lastDecisionSend(id: string): Pick<StoredEvent, "seq" | "ts"> | null {
+		return this.db.query<Pick<StoredEvent, "seq" | "ts">, [string]>(
+			"SELECT seq, ts FROM events WHERE type IN ('decision.operation','decision.rebound') AND json_extract(data, '$.decisionId') = ? ORDER BY seq DESC LIMIT 1",
+		).get(id);
+	}
+
 	latestDecisionOperation(id: string): DecisionOperationEvent | null {
 		const row = this.db.query<Omit<StoredEvent, "data"> & { data: string }, [string]>(
 			"SELECT * FROM events WHERE type = 'decision.operation' AND json_extract(data, '$.decisionId') = ? ORDER BY seq DESC LIMIT 1",
@@ -5113,15 +5159,16 @@ export class Store {
 				return { decision, operation: null, fresh: false };
 			}
 			if (this.toolPermissions.isToolPurpose(id)) throw new DecisionStoreError("tool_grant_response_required", decision);
-			// Bug 597: nothing can replace the gateway's broken-work card, so it takes only the operator's answer (by resume).
-			if (brokenCardRef(decision) && request.mode !== "resume") throw new DecisionStoreError("invalid_decision_answer", decision);
+			const held = heldGuard(decision);
+			// Bug 597, improvement 822: nothing can replace a card the gateway keeps itself, so it takes only the operator's answer (by resume).
+			if ((brokenCardRef(decision) || held) && request.mode !== "resume") throw new DecisionStoreError("invalid_decision_answer", decision);
 			if (decision.revision !== request.expectedRevision || decision.status === "closed" || decision.status === "delivered") {
 				throw new DecisionStoreError("decision_conflict", decision);
 			}
 			const contextReason = this.decisionContextReason(decision);
 			if (contextReason?.startsWith("work_")) throw new DecisionStoreError("decision_conflict", decision);
-			const guardCard = gitGuardCard(decision);
-			// Bug 591: a git guard card takes a choice only live, from the git tool call that waits on it. A resume or an answer with
+			const guardCard = gitGuardCard(decision) && !held;
+			// Bug 591: any other git guard card takes a choice only live, from the git tool call that waits on it. A resume or an answer with
 			// no waiting call would hand "proceed" to a session that has nothing to approve with it.
 			if (guardCard && (request.mode === "resume" ||
 				(request.mode === "answer" && liveBinding === undefined))) throw new DecisionStoreError("invalid_decision_answer", decision);
@@ -5188,12 +5235,13 @@ export class Store {
 								? " If this card was an extension dialog (such as the git security guard card) that already returned this answer to your tool call, no replacement exists: report with details {replaces_decision_id, submission_id, answer_consumed:true} and no replacement, as kind=progress, or kind=completed when the work is done. This closes the card."
 								: "")
 					: brokenCardRef(decision) ? WORK_BROKEN_ANSWER_INSTRUCTIONS
+					: held ? heldCardInstructions(held, held.allow, object(decision.answer) ? decision.answer.value : null)
 					: "Receive this explicit answer to the original question in the current context. Report the actual work outcome through the existing work report path.";
 				const payload = {
 					decision_id: decision.id, decision_operation: operation,
 					decision_revision: resend ? decision.submissionRevision : request.expectedRevision,
 					submission_id: resend ? decision.submissionId : request.submissionId,
-					method: decision.method, question: decision.payload, instructions,
+					method: decision.method, question: commandQuestion(decision), instructions,
 					...(resend ? { response: decision.answer } : !control && "response" in request ? { response: request.response } : {}),
 				};
 				if (knownWork && work) {
@@ -5410,7 +5458,9 @@ export class Store {
 				const next = details.replacement;
 				if (details.replacement_decision_id !== undefined || !object(next) || !object(next.payload) ||
 					!["select", "confirm", "input", "editor", "question"].includes(String(next.method)) ||
-					(next.required !== undefined && typeof next.required !== "boolean") || next.payload.permission === true) {
+					(next.required !== undefined && typeof next.required !== "boolean") || next.payload.permission === true ||
+					// Improvement 822: only the git guard raises its cards; a session's report must not make one that approves git.
+					next.payload.gitGuard !== undefined || next.payload.guard !== undefined) {
 					throw new DecisionStoreError("invalid_decision", old);
 				}
 				const nextPayload = next.method === "question" ? replacementQuestionPayload(next.payload) : next.payload;
@@ -5547,6 +5597,19 @@ export class Store {
 			}
 			this.reconcileDecisionReceipts();
 		}).immediate();
+	}
+
+	/** Improvement 822: the owner's answer to main's git guard card that the stored message `messageSeq` carries; null for any other message. */
+	guardCardAnswer(messageSeq: number): { readonly actionId: string; readonly allow: GuardAllow | null; readonly answer: { readonly card: string; readonly answer: string; readonly at: number } } | null {
+		const message = this.getEvent(messageSeq)?.data;
+		const decision = object(message) && typeof message.decision_id === "string" ? this.getDecision(message.decision_id) : null;
+		const held = decision && heldGuard(decision);
+		if (!held || decision.commandId !== `main:${messageSeq}`) return null;
+		// A card the owner deleted has a message, too, but no answer.
+		const value = object(decision.answer) ? decision.answer.value : null;
+		if (typeof value !== "string") return null;
+		return { actionId: decision.legacyActionId ?? decision.id, allow: held.allow?.option === value ? held.allow : null,
+			answer: { card: held.card, answer: value, at: Date.parse(this.decisionOperation(decision.submissionId!)!.ts) } };
 	}
 
 	decisionOperationReceived(operation: DecisionOperationEvent): boolean {
@@ -5687,7 +5750,7 @@ export class Store {
 				bindingState: request.bindingState, deadlineAt: request.deadlineAt ?? null,
 				status: request.bindingState === "unknown" ? "needs_review" : "pending",
 				submissionId: null, submissionRevision: null, submissionMode: null, answer: null, commandId: null, answerRoute: null,
-				supersededBy: null, reason: request.bindingState === "unknown" ? "binding_unknown" : request.bindingState === "closed" ? "report_only" : null,
+				supersededBy: null, reason: request.bindingState === "unknown" ? "binding_unknown" : request.bindingState === "closed" ? request.reason ?? "report_only" : null,
 				createdAt: now, updatedAt: now };
 			this.insertDecision(decision);
 			return decision;
@@ -5891,7 +5954,7 @@ export class Store {
 					route = "follow_up_command";
 					const payload = {
 						decision_id: d.id, decision_operation: "cancel", decision_revision: d.revision,
-						method: d.method, question: d.payload,
+						method: d.method, question: commandQuestion(d),
 						instructions: "The user deleted this question from the confirmation inbox without answering. Treat it as cancelled: do not wait for an answer and do not invent one. Continue without it if you can, otherwise stop, and report the actual outcome through the existing report path.",
 					};
 					if (work) {

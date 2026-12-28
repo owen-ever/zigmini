@@ -232,7 +232,7 @@ function extension(role: "main" | "work", answer: string | undefined, sessionFil
 	const asked: string[] = [];
 	const entries: Record<string, unknown>[] = [];
 	let onAsk: (title: string) => void = () => {};
-	const sent: string[] = [];
+	const rpc = new Map<string, (data: unknown) => unknown>();
 	const previous = { ZIGMINI_HOME: process.env.ZIGMINI_HOME, ZGW_HOME: process.env.ZGW_HOME };
 	process.env.ZIGMINI_HOME = home;
 	process.env.ZGW_HOME = home;
@@ -241,8 +241,7 @@ function extension(role: "main" | "work", answer: string | undefined, sessionFil
 		sessionContext: role === "main" ? { zgw_role: "main", zgw_conv: "main" } : { zgw_role: "work", zgw_work: "w1" },
 		on: (name: string, handler: Handler) => { handlers.set(name, handler); },
 		appendEntry: (customType: string, data: unknown) => { entries.push({ id: `e${entries.length}`, type: "custom", customType, data }); },
-		rpc: { emit: () => {} },
-		sendMessage: (message: { content: string }) => { sent.push(message.content); },
+		rpc: { emit: () => {}, handle: (name: string, handler: (data: unknown) => unknown) => { rpc.set(name, handler); } },
 	} as never);
 	Object.assign(process.env, previous);
 	for (const [key, value] of Object.entries(previous)) if (value === undefined) delete process.env[key];
@@ -253,7 +252,7 @@ function extension(role: "main" | "work", answer: string | undefined, sessionFil
 		const timer = setTimeout(() => fail(new Error("no card within the wait")), ms);
 		onAsk = (title) => { clearTimeout(timer); onAsk = () => {}; done(title); };
 	});
-	return { handlers, asked, sent, entries, ctx, nextAsk };
+	return { handlers, asked, rpc, entries, ctx, nextAsk };
 }
 
 function leakRepo(): string {
@@ -396,17 +395,27 @@ test("work 5e22b96e: a value allowed on one file's card passes in another file a
 	} finally { store.close(); }
 }, 120_000);
 
-test("main is refused at once; its card answer arrives later as a follow-up message", async () => {
+test("main is refused at once; the answer the gateway brings later approves the commit once, for main's session", async () => {
 	const dir = repo(false);
 	writeFileSync(join(dir, "leak.txt"), `${TERM}\n`);
 	plainGit(dir, "add", "leak.txt");
 	await withBaseEnv(async () => {
-		const main = extension("main", "Proceed this time", "/s/main-t4.jsonl");
-		const blocked = await main.handlers.get("tool_call")!({ toolName: "bash", toolCallId: "t4", input: { command: "git commit -m leak" } }, main.ctx(dir)) as { block: boolean; reason: string };
-		expect(blocked.block).toBe(true);
-		expect(blocked.reason).toContain("The user answers in the inbox card");
-		await new Promise((done) => setImmediate(done));
-		expect(main.sent[0]).toContain("The user approved this one time");
+		// The gateway keeps the card and ends the dialog without a choice.
+		const main = extension("main", undefined, "/s/main-t4.jsonl");
+		new guard.GuardState(state).claimDenials(0, null);
+		main.handlers.get("session_start")!({}, main.ctx(dir));
+		try {
+			const blocked = await main.handlers.get("tool_call")!({ toolName: "bash", toolCallId: "t4", input: { command: "git commit -m leak" } }, main.ctx(dir)) as { block: boolean; reason: string };
+			expect(blocked.block).toBe(true);
+			expect(blocked.reason).toContain("The user answers in the inbox card");
+			const { held } = guard.takeHeldCard(guard.takeGuardAllow(main.asked[0]!).title);
+			expect(held).toMatchObject({ mode: "commit", engine: false, proceed: "Proceed this time", replaces: [] });
+			const commit = (sessionFile: string) => run(dir, ["commit", "-q", "-m", "approved"], guarded({ PI_SESSION_FILE: sessionFile })).status;
+			expect(commit("/s/main-t4.jsonl")).not.toBe(0);
+			main.rpc.get(guard.GIT_GUARD_ANSWER_RPC)!({ card: held!.card, answer: "Proceed this time", at: Date.now() });
+			expect(commit("/s/other.jsonl")).not.toBe(0);
+			expect(commit("/s/main-t4.jsonl")).toBe(0);
+		} finally { main.handlers.get("session_shutdown")!({}, main.ctx(dir)); }
 	});
 }, 60_000);
 
@@ -461,7 +470,7 @@ test("main shows engine git's sessionless denial without a tool call, and its pr
 	const dir = leakRepo();
 	const shared = new guard.GuardState(state);
 	shared.claimDenials(0, null);
-	const main = extension("main", "Proceed this time", "/s/main.jsonl");
+	const main = extension("main", undefined, "/s/main.jsonl");
 	const ctx = main.ctx(dir);
 	await main.handlers.get("session_start")!({}, ctx);
 	try {
@@ -470,10 +479,11 @@ test("main shows engine git's sessionless denial without a tool call, and its pr
 		const title = await card;
 		expect(title.split("\n")[0]).toBe("Git security check: commit refused");
 		expect(title).toContain(`Repository: ${dir.split("/").pop()}`);
-		await new Promise((done) => setImmediate(done));
+		const { held } = guard.takeHeldCard(guard.takeGuardAllow(title).title);
+		expect(held?.engine).toBe(true);
+		main.rpc.get(guard.GIT_GUARD_ANSWER_RPC)!({ card: held!.card, answer: "Proceed this time", at: Date.now() });
 		expect(run(dir, ["commit", "-q", "-m", "main"], guarded({ PI_SESSION_FILE: "/s/main.jsonl" })).status).not.toBe(0);
 		expect(run(dir, ["commit", "-q", "-m", "engine again"], guarded()).status).toBe(0);
-		expect(main.sent).toEqual([]);
 	} finally { await main.handlers.get("session_shutdown")!({}, ctx); }
 }, 60_000);
 

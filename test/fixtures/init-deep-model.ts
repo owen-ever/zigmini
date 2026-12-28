@@ -1,8 +1,10 @@
 import { appendFileSync, existsSync } from "node:fs";
 
-// Deterministic provider for the init-deep work contract test (bugs 426, 429, 430). Main's "ZGW_INIT_DEEP_WORK <repo> <skill>"
-// starts a work in <repo> whose instructions are "ZGW_INIT_DEEP_RUN <repo> <skill>". The work reads the init-deep skill (an
-// explicit run), then runs one isolated child task (a scan chunk in a copy of the repository) and ends its turn. The
+// Deterministic provider for the init-deep work contract test (bugs 426, 429, 430, 784). Main's "ZGW_INIT_DEEP_WORK <repo> <skill>
+// <explicit|none> <go>" starts a work in <repo> whose instructions are "ZGW_INIT_DEEP_RUN" with the same words. The work of an
+// "explicit" one reads the init-deep skill (an explicit run). The model holds the next reply until the <go> file exists, after its
+// first words: the engine sends no event of a new model step before its answer starts. Then an "explicit" work runs one isolated
+// child task (a scan chunk in a copy of the repository), and both kinds end their turn. The
 // advisor's "Run now" message ("Read the built-in `init-deep` skill ... and follow it.") makes the work read the skill again,
 // report kind=completed and answer "ZGW_INIT_DEEP_WORK_DONE <blocked|ran> <accepted|refused ...>".
 // Bug 430 run claim (init-deep-run-claim.contract.test.ts): main's "ZGW_INIT_DEEP_START <HOLD|IDLE|LATE> <args>" starts a
@@ -35,7 +37,8 @@ async function held(go: string): Promise<void> {
 	while (!existsSync(go)) await Bun.sleep(50);
 }
 
-async function reply(messages: Message[]): Promise<string> {
+/** `send` gives out the start of a reply that is held; the rest is returned. */
+async function reply(messages: Message[], send: (part: string) => void): Promise<string> {
 	const users = messages.filter((message) => message.role === "user").map(text);
 	const last = users.at(-1) ?? "";
 	const result = (id: string) => messages.find((message) => message.role === "tool" && message.tool_call_id === id);
@@ -67,7 +70,7 @@ async function reply(messages: Message[]): Promise<string> {
 		return say(`ZGW_INIT_DEEP_${claim[1]}_DONE`);
 	}
 	// The message names no path (engine 5.1.188): a real model has it from its list of skills, this one from its instructions.
-	const work = /^ZGW_INIT_DEEP_RUN (\S+) (\S+)$/.exec(command?.payload.instructions ?? "");
+	const work = /^ZGW_INIT_DEEP_RUN (\S+) (\S+) (explicit|none) (\S+)$/.exec(command?.payload.instructions ?? "");
 	if (work && command && RUN.test(last)) {
 		if (!result("idr2")) return call("idr2", "read", { path: work[2] });
 		const blocked = /Do not start init-deep again/.test(text(result("idr2")));
@@ -77,10 +80,16 @@ async function reply(messages: Message[]): Promise<string> {
 		return say(`ZGW_INIT_DEEP_WORK_DONE ${blocked ? "blocked" : "ran"} ${accepted ? "accepted" : `refused ${text(result("idrep")).slice(0, 300)}`}`);
 	}
 	if (work && last.includes("ZGW_WORK_COMMAND ")) {
-		if (!result("idr1")) return call("idr1", "read", { path: work[2] });
+		const explicit = work[3] === "explicit";
+		if (explicit && !result("idr1")) return call("idr1", "read", { path: work[2] });
+		if (!existsSync(work[4]!)) {
+			send(chunk({ role: "assistant", content: "Working. " }, null));
+			await held(work[4]!);
+		}
+		if (!explicit) return say("ZGW_INIT_DEEP_FIRST_DONE no-run");
 		if (!result("idc")) return call("idc", "task", { subagent_type: "explore", run_in_background: false, isolated: true,
 			name: "scan-c1", prompt: "ZGW_INIT_DEEP_CHILD", description: "Scan chunk c1", task_summary: "Scan chunk c1 of the fixture repository" });
-		return say(`ZGW_INIT_DEEP_EXPLICIT_DONE ${text(result("idc")).includes("ZGW_INIT_DEEP_CHILD_DONE") ? "child-done" : `child-failed ${text(result("idc")).slice(0, 300)}`}`);
+		return say(`ZGW_INIT_DEEP_FIRST_DONE ${text(result("idc")).includes("ZGW_INIT_DEEP_CHILD_DONE") ? "child-done" : `child-failed ${text(result("idc")).slice(0, 300)}`}`);
 	}
 	const begin = /ZGW_INIT_DEEP_START (HOLD|IDLE|LATE) (\S+) (.+)$/m.exec(last);
 	if (begin) {
@@ -89,10 +98,10 @@ async function reply(messages: Message[]): Promise<string> {
 			instructions: `ZGW_INIT_DEEP_${begin[1]} ${begin[2]} ${begin[3]}` });
 		return say(`ZGW_INIT_DEEP_${begin[1]}_STARTED`);
 	}
-	const start = /ZGW_INIT_DEEP_WORK (\S+) (\S+)/.exec(last);
+	const start = /ZGW_INIT_DEEP_WORK (\S+) (\S+) (\S+) (\S+)/.exec(last);
 	if (start) {
 		if (!result("id_start")) return call("id_start", "zgw_work_start", { title: "init-deep-work", goal: "run init-deep", cwd: start[1],
-			instructions: `ZGW_INIT_DEEP_RUN ${start[1]} ${start[2]}` });
+			instructions: `ZGW_INIT_DEEP_RUN ${start.slice(1, 5).join(" ")}` });
 		return say("ZGW_INIT_DEEP_WORK_STARTED");
 	}
 	return say("ok");
@@ -105,7 +114,14 @@ Bun.serve({
 		const body = await req.json() as { messages?: Message[] };
 		const messages = body.messages ?? [];
 		if (logPath) appendFileSync(logPath, `${JSON.stringify({ at: Date.now(), count: messages.length, roles: messages.map((m) => m.role) })}\n`);
-		return new Response(await reply(messages) + usage + "data: [DONE]\n\n", { headers: { "content-type": "text/event-stream" } });
+		const encoder = new TextEncoder();
+		return new Response(new ReadableStream({
+			async start(controller) {
+				const send = (part: string) => controller.enqueue(encoder.encode(part));
+				send(await reply(messages, send) + usage + "data: [DONE]\n\n");
+				controller.close();
+			},
+		}), { headers: { "content-type": "text/event-stream" } });
 	},
 });
 console.log(`fake model listening on ${port}`);

@@ -13,6 +13,10 @@ const EQUIVALENT: Record<string, string> = {
 	"src/update/helper.ts#boolean-flip#0#return await untouchedRollback(request, deps, { failure: { untouched: true, message }, ...steps });":
 		"Bugs 299, 513: untouchedRollback reads only failure.message; untouched is the type tag of UntouchedFailure (src/update/strategy.ts:31) and no code on this path reads its value, so true and false give the same rollback and result",
 	"src/update/target.ts#statement-deletion#0#if (text === null) return null;": "without the line JSON.parse(null) parses the string \"null\" to null, reading .omo of null throws inside the try, and the catch returns null: the same result",
+	"src/update/install-list.ts#statement-deletion#0#return null;":
+		"the catch of the global package.json read: without the line spec stays undefined (the read threw before assigning it), and the next line returns null for a spec that is no string: the same result",
+	"src/update/helper.ts#boolean-flip#0#let fromRegistry = false;":
+		"fromRegistry is read only in reinstall, which runs only after the pack step passed, and that step assigns it first; a pack step that throws returns before reinstall: the initial value is never read",
 };
 
 test("Todo 23 guard tests kill a seeded sample of code mutants of the update pre-check, helper and rollback", async () => {

@@ -1,0 +1,118 @@
+{
+ "what": "mutants of the lines both branches changed, and of the source lines dev brought, in the merged tree",
+ "where": "Mac",
+ "dev": "d51dde65f",
+ "branch": "f6249ac84",
+ "parts": [
+  {
+   "suite": "forced-rotation",
+   "part": 1,
+   "seed": 1380446091,
+   "killed": 3,
+   "mutants": 3
+  },
+  {
+   "suite": "git-guard",
+   "part": 1,
+   "seed": 988134850,
+   "killed": 24,
+   "mutants": 24
+  },
+  {
+   "suite": "git-guard",
+   "part": 2,
+   "seed": 528242843,
+   "killed": 8,
+   "mutants": 8
+  },
+  {
+   "suite": "git-guard-approval",
+   "part": 1,
+   "seed": 261418494,
+   "killed": 9,
+   "mutants": 9
+  },
+  {
+   "suite": "git-guard-turn-end",
+   "part": 1,
+   "seed": 1323540986,
+   "killed": 26,
+   "mutants": 26
+  },
+  {
+   "suite": "git-guard-turn-end",
+   "part": 2,
+   "seed": 920902645,
+   "killed": 24,
+   "mutants": 24
+  },
+  {
+   "suite": "git-guard-turn-end",
+   "part": 3,
+   "seed": 881234811,
+   "killed": 25,
+   "mutants": 25
+  },
+  {
+   "suite": "git-guard-turn-end",
+   "part": 4,
+   "seed": 46202225,
+   "killed": 4,
+   "mutants": 4
+  },
+  {
+   "suite": "rotation-hold",
+   "part": 1,
+   "seed": 1186142332,
+   "killed": 1,
+   "mutants": 1
+  },
+  {
+   "suite": "rotation-ownership",
+   "part": 1,
+   "seed": 460686762,
+   "killed": 6,
+   "mutants": 6
+  },
+  {
+   "suite": "settings-i18n-web",
+   "part": 1,
+   "seed": 2052951230,
+   "killed": 5,
+   "mutants": 5
+  },
+  {
+   "suite": "windows-phone",
+   "part": 1,
+   "seed": 515978665,
+   "killed": 22,
+   "mutants": 22
+  },
+  {
+   "suite": "windows-security",
+   "part": 1,
+   "seed": 2073758265,
+   "killed": 25,
+   "mutants": 25
+  },
+  {
+   "suite": "windows-security",
+   "part": 2,
+   "seed": 1436400229,
+   "killed": 8,
+   "mutants": 8
+  },
+  {
+   "suite": "work-question-handoff",
+   "part": 1,
+   "seed": 425810883,
+   "killed": 9,
+   "mutants": 9
+  }
+ ],
+ "anchors": {
+  "checked": 4649,
+  "missing": 0
+ },
+ "unit": "type check, and 59 unit test files: 998 passed, 0 failed, 1 skipped (Windows only)"
+}

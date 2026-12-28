@@ -3,9 +3,9 @@ import { createHash, randomUUID } from "node:crypto";
 import { existsSync, lstatSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ENGINE_NAME, engineVersions } from "../src/engine/artifact.ts";
+import { SUPPORTED_PLATFORMS } from "../src/runtime/platform.ts";
 import { type ArtifactSource, artifactSource } from "../src/engine/artifact-install.ts";
-import { engineBuildId } from "../src/engine/build-id.ts";
+import { type EngineBuild, engineBuildId, engineFile, engineRelease, type EngineVersions } from "../src/engine/build-id.ts";
 import { manifestOf } from "../src/engine/install.ts";
 
 /** Package shape rules for the public `zigmini` npm package (plan npm-distribution, Todo 4). Nothing here publishes. */
@@ -99,9 +99,9 @@ export interface EnginePin {
 export function enginePin(root: string): EnginePin | null {
 	const { omo } = JSON.parse(readFileSync(join(root, "src/engine/compat.json"), "utf8")) as { omo: string };
 	const manifest = JSON.parse(readFileSync(join(root, ENGINE_PATCH_DIR, `omo-${omo}-gateway-port.manifest.json`), "utf8")) as
-		{ readonly revision: number; readonly upstream: { readonly omo: string; readonly senpi: string }; readonly artifact?: unknown };
+		EngineBuild & { readonly upstream: EngineVersions; readonly artifact?: unknown };
 	if (manifest.artifact === undefined) return null;
-	return { version: engineVersions(manifest.upstream, manifest.revision).omo, file: `${ENGINE_NAME}-${engineBuildId(omo, manifest.revision)}.tar.gz`, source: artifactSource(manifest.artifact) };
+	return { version: engineRelease(manifest.upstream, manifest), file: engineFile(engineBuildId(omo, manifest)), source: artifactSource(manifest.artifact) };
 }
 
 /** Package paths the installer needs to build the pinned engine: its manifest and every patch the manifest lists. */
@@ -271,8 +271,11 @@ export function findManifestViolations(pkg: Record<string, unknown>): string[] {
 	const bin = pkg.bin as Record<string, string> | undefined;
 	if (bin?.zigmini !== "bin/zigmini") problems.push("bin.zigmini must be bin/zigmini");
 	if (pkg.license !== "Apache-2.0") problems.push("license must be Apache-2.0");
-	if (JSON.stringify(pkg.os) !== '["darwin"]') problems.push("os must be [darwin]");
-	if (JSON.stringify(pkg.cpu) !== '["arm64"]') problems.push("cpu must be [arm64]");
+	// npm checks `os` and `cpu` one by one, so a Windows ARM PC or an Intel Mac can still install; setup refuses those.
+	for (const [field, values] of [["os", SUPPORTED_PLATFORMS.map((entry) => entry.platform)], ["cpu", SUPPORTED_PLATFORMS.map((entry) => entry.arch)]] as const) {
+		const expected = [...new Set(values)];
+		if (JSON.stringify(pkg[field]) !== JSON.stringify(expected)) problems.push(`${field} must be [${expected.join(", ")}]`);
+	}
 	if ((pkg.engines as Record<string, string> | undefined)?.bun !== ">=1.4.0") problems.push("engines.bun must be >=1.4.0");
 	if (!Array.isArray(pkg.files) || pkg.files.length === 0) problems.push("files allow list is required");
 	const scripts = (pkg.scripts ?? {}) as Record<string, string>;

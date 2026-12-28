@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
 import { AGENTS_LOCKED, agentFeatureLocked, agentRouteLocked, agentsLockedResponse } from "./agent/lock.ts";
 import { forbiddenHost, GatewayHostGuard } from "./gateway-hosts.ts";
 import { httpAnswers } from "./http-answers.ts";
-import { ACCESS_PATH, handleAccessApi, pingAccess, readAccess, systemTailscale, systemTailscaleAsync } from "./cli/access.ts";
+import { ACCESS_PATH, appPortToOpen, encryptedPortProblem, handleAccessApi, pingAccess, readAccess, systemTailscale, systemTailscaleAsync } from "./cli/access.ts";
 import { AttachmentApi, snapshotCapabilities } from "./attachments/api.ts";
 import type { NativeDocumentBuild } from "./attachments/document-reader.ts";
 import { ManagedBindings } from "./attachments/managed-binding.ts";
@@ -13,6 +13,7 @@ import { SendModeError } from "./message-references.ts";
 import { tmpdir } from "node:os";
 import { join, normalize } from "node:path";
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
+import { type AppIdentity, appIdentity } from "./app-tls.ts";
 import { createSttProvider } from "./adapters/voice/stt.ts";
 import { createTtsProvider, speakableText, splitForTts } from "./adapters/voice/tts.ts";
 import { handleHeld, handleSecurityAllowedValues, handleSecurityBaseline, handleSecurityCheckSetting, MessageGuard, SECURITY_BASELINE_PATH, SECURITY_CHECK_PATH, SECURITY_HELD_PATH, SECURITY_ALLOWED_PATH, SecurityCheckError, defaultChecker, ruleKind } from "./security-check.ts";
@@ -21,7 +22,7 @@ import { handleRepoSecurityCheckSetting, REPO_SECURITY_CHECK_PATH } from "./repo
 import { handleMainGoalSetting, MAIN_GOAL_PATH } from "./main-goal-setting.ts";
 import { handleHeavySlotsSetting, HEAVY_SLOTS_PATH } from "./heavy-switch.ts";
 import { handleUiLanguage, readUiLanguage, UI_LANGUAGE_EVENT, UI_LANGUAGE_PATH } from "./ui-language.ts";
-import { say, setServerLanguage } from "./server-text.ts";
+import { say, serverLanguage, setServerLanguage } from "./server-text.ts";
 import { macOnly } from "./owner-guard.ts";
 import { SecurityBaseline } from "./security-baseline.ts";
 import { handleVoiceInstall, handleVoiceSetting, routeVoiceApi, VOICE_INSTALL_PATH, VOICE_SETTING_PATH, voiceGate, voiceUpdated } from "./voice-api.ts";
@@ -32,7 +33,8 @@ import { DialogGate } from "./approvals.ts";
 import { DecisionService } from "./decisions.ts";
 import { OmoCheckScheduler } from "./omo-check.ts";
 import { OmoCheckNotifications } from "./omo-check-notifications.ts";
-import { MAX_PAIRING_ATTEMPTS, pairingMsLeft, publicDevice } from "./devices.ts";
+import { identifyRequestDevice, type PublicDevice, publicDevice } from "./devices.ts";
+import { EnrollRequests, type OpenRequest } from "./enroll-approval.ts";
 import { AgentToolClients, access as agentToolAccess, agentToolHttp, agentToolRoute, permissionOutcome as agentToolPermissionOutcome, type AgentToolRequestContext, type PolicyUpdatedData } from "./agent/tool-permissions.ts";
 import { CollaborationStoreError } from "./agent/collaboration-types.ts";
 import { createAgentToolDeliverer, enginePolicy } from "./agent/tool-delivery.ts";
@@ -43,17 +45,21 @@ import {
 	createEnrollToken,
 	ENROLL_EXCHANGE_PATH,
 	ENROLL_PING_PATH,
+	ENROLL_REQUEST_PATH,
 	ENROLL_TOKENS_PATH,
+	enrollRequestState,
 	exchangeEnrollToken,
 	EXCHANGE_LIMIT,
 	EXCHANGE_WINDOW_MS,
 	GATEWAY_INFO_PATH,
 	gatewayId,
+	type PhoneAccess,
 	RateLimiter,
 	SYSTEM_NETWORK,
 } from "./enroll.ts";
 import { CHAT_TOPIC, showsThinking, THINKING_TOPIC, topicOf } from "./client-topics.ts";
-import { APK_DIR, APK_PATH, APP_DOWNLOAD_LINK_PATH, APP_VERSION_PATH, ApkSource, appVersion, createDownloadLink, DownloadLinks, serveApk } from "./app-download.ts";
+import { APK_DIR, APK_PATH, APP_DOWNLOAD_LINK_PATH, APP_VERSION_PATH, ApkSource, appVersion, createDownloadLink, DownloadLinks, githubRepository, GithubRelease, serveApk } from "./app-download.ts";
+import { choseHomeWifi, encryptedUrl, enrollsEncrypted, PhoneListeners, type PhonePort, phonePorts, portNumbers, type SavedAccess } from "./phone-ports.ts";
 import { loadConfig } from "./config.ts";
 import { memoUpdatedData, parseMemoPatch } from "./memo-images.ts";
 import { fixAgentName, readProfile, saveProfile } from "./profile.ts";
@@ -87,20 +93,24 @@ import { watchConfigFromEnv, WorkWatcher } from "./work-watch.ts";
 import { recoverWorks } from "./work-recovery.ts";
 import { MaintenanceController, maintenanceAuth } from "./maintenance.ts";
 import { createVersionReport, LatestOmoLookup } from "./version.ts";
-import { createUsageReport } from "./usage.ts";
+import { createUsageReport, type EngineLook } from "./usage.ts";
 import { agentDir, healthProviders, providerCount } from "./model-accounts.ts";
 import { installKind } from "./runtime/install-kind.ts";
 import { type RuntimeSlot, runtimeHome, runtimePaths, runtimeSlot, slotSuffix } from "./runtime/paths.ts";
-import { AccountsService } from "./accounts/service.ts";
+import { lookAtFirewall, systemFirewallDeps, watchPhonePorts } from "./cli/firewall.ts";
+import { insideFolder, isWindows, unsupportedFeature } from "./runtime/platform.ts";
+import { answersLeft, shutdownAnswer } from "./runtime/shutdown-request.ts";
+import { accountsBusy, AccountsService } from "./accounts/service.ts";
 import { AccountsApi } from "./accounts/api.ts";
 import { bunInstallDir, globalEngineVersion, healthOmo, pendingNotice, readGuardState, readStoreSchema, SCHEMA_TOO_NEW } from "./engine/schema-guard.ts";
 import { loadNotice, readConsent, readPending, startRefusal } from "./consent/consent.ts";
 import { engine } from "./engine/index.ts";
 import { manifestOf } from "./engine/install.ts";
-import { ensureWatchAgent, launchGatewayRestart, launchUpdater, systemContext, systemDeps } from "./cli/launchd.ts";
+import { message } from "./cli/messages.ts";
+import { ensureWatchAgent, launchGatewayRestart, launchUpdater, systemContext, systemDeps, updaterJob } from "./cli/launchd.ts";
 import { takeWatchNotice } from "./cli/service-watch.ts";
-import { acceptUpdateConsent, requestUpdate, type UpdateApiDeps } from "./update/request.ts";
-import { phaseLabel, readState, UPDATE_CONSENT_PATH, UPDATE_RESULT, UPDATE_PATH, UPDATE_STATE_PATH, updateDir, updateRunning, UpdateWatcher } from "./update/state.ts";
+import { acceptUpdateConsent, CONSENT_ONLY_ON_MAC_MESSAGE, requestUpdate, type UpdateApiDeps } from "./update/request.ts";
+import { phaseLabel, readState, UPDATE_CONSENT_PATH, UPDATE_RESULT, UPDATE_PATH, UPDATE_STATE_PATH, updateDir, updateRunning, updateUnfinished, UpdateWatcher } from "./update/state.ts";
 import { resolveTarget, tarEntry } from "./update/target.ts";
 import { registryUrl, UPDATE_CHECK_PATH, UPDATE_STATUS_PATH, UpdateChecker, versionAvailableEnvelope } from "./update/check.ts";
 import { MANUAL_PATH, serveManual } from "./manual.ts";
@@ -165,24 +175,28 @@ const housekeepingApi = { housekeeping, kind: gcRoots.kind, audit: housekeepingA
 function housekeepingScan(trigger: "start" | "update_end" | "work_event" | "daemon_look"): void {
 	void housekeeping.scan(trigger).catch((error) => console.error(`housekeeping ${trigger}:`, error));
 }
+const updateHelper = () => updaterJob(systemDeps(), systemContext(), gcRoots.kind);
 // Improvement 683: the scheduled clean of Cleanup's leftover update files (off unless the operator turns it on in Cleanup).
 const autoClean = createAutoClean({
 	file: runtime.autoCleanFile, now: Date.now,
-	updateRunning: () => updateRunning(readState(runtime.home), Date.now()),
+	updateRunning: () => updateUnfinished(runtime.home, updateHelper, Date.now()),
 	clean: () => housekeeping.clean({ collectors: [AUTO_CLEAN_COLLECTOR] }, "auto"),
 	log: (line) => console.log(line),
 });
 const GATEWAY_ID = gatewayId(store);
 fixAgentName(store);
-const GATEWAY_VERSION = (JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }).version;
+const PACKAGE = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string; repository: { url: string } };
+const GATEWAY_VERSION = PACKAGE.version;
 const securityBaseline = new SecurityBaseline(store, { secrets: runtime.secrets, gatewayVersion: GATEWAY_VERSION });
 // Improvement 250: formal verification switches; installs run in the gateway process and report through this event.
 const formalVerification = new FormalVerification(runtime.formalVerificationFile, runtime.formalToolsDir, defaultFormalDeps(), (state) => publish({
 	v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: "formal-verification.updated", data: state,
 }));
 const exchangeLimiter = new RateLimiter(EXCHANGE_LIMIT, EXCHANGE_WINDOW_MS);
+const enrollRequests = new EnrollRequests({ now: Date.now, schedule: (run, ms) => { setTimeout(run, ms); }, changed: publishDevices });
 const apkSource = new ApkSource(APK_DIR);
 const downloadLinks = new DownloadLinks(Date.now);
+const githubRelease = new GithubRelease(githubRepository(PACKAGE.repository.url));
 const profileIcon = new ProfileIcon(config.dataDir);
 const fullProfile = () => ({ ...readProfile(store), agentIcon: profileIcon.version() });
 const transcript = new TranscriptLog(config.transcriptDir, config.timeZone);
@@ -202,7 +216,7 @@ const tts = createTtsProvider(config.ttsProvider, {
 // Docker run keeps the host voice scripts and the setting-only rule.
 const npmInstall = installKind() === "npm";
 const voiceFiles = voiceLayout(runtimePaths().voice);
-const voiceSetting = new VoiceSetting(config.voiceSettingFile, npmInstall ? () => voiceInstalled(voiceFiles) : null);
+const voiceSetting = new VoiceSetting(config.voiceSettingFile, unsupportedFeature("voice") !== null ? () => false : npmInstall ? () => voiceInstalled(voiceFiles) : null);
 async function syncVoiceAgents(enabled: boolean): Promise<readonly string[]> {
 	if (!npmInstall) return [];
 	const errors = await applyVoiceAgents(systemDeps(), systemContext(), voiceFiles, enabled);
@@ -210,7 +224,7 @@ async function syncVoiceAgents(enabled: boolean): Promise<readonly string[]> {
 	return errors;
 }
 const packageRoot = join(import.meta.dir, "..");
-const voiceInstaller = npmInstall
+const voiceInstaller = npmInstall && unsupportedFeature("voice") === null
 	? new VoiceInstaller({ packageRoot, layout: voiceFiles, lock: readUvLock(packageRoot) }, systemInstallDeps(join(runtimePaths().logs, "voice-install.log"), {
 		progress: (progress) => publish(voiceInstallProgress(progress)),
 		voiceOn: () => readVoiceSetting(config.voiceSettingFile),
@@ -220,15 +234,17 @@ const voiceInstaller = npmInstall
 const updateChecker = new UpdateChecker({
 	current: GATEWAY_VERSION, kind: installKind(), url: registryUrl(), publish: (data) => publish(versionAvailableEnvelope(data)),
 });
+const pinnedEngine = manifestOf(engine.pinnedVersion());
 const updateApi: UpdateApiDeps = {
 	kind: installKind(),
 	home: runtime.home,
 	backups: runtime.backups,
-	current: { version: GATEWAY_VERSION, engineOmo: engine.pinnedVersion(), engineRevision: manifestOf(engine.pinnedVersion())?.revision ?? 1 },
+	current: { version: GATEWAY_VERSION, engineOmo: engine.pinnedVersion(), engineVersion: pinnedEngine?.version, engineRevision: pinnedEngine?.revision },
 	resolve: (version) => resolveTarget(version, { env: process.env, fetch, readEntry: tarEntry, dir: updateDir(runtime.home) }),
 	busy: () => hub.busy(),
 	questions: () => store.waitingDecisionTitles(),
 	draining: () => omo.slots().some((view) => !view.active && view.status === "ready"),
+	helper: updateHelper,
 	consent: () => readConsent(runtime.home),
 	pending: () => readPending(runtime.home),
 	store: () => readStoreSchema(agentDir()),
@@ -313,7 +329,10 @@ const hub = new Hub(
 			latest: new LatestOmoLookup(),
 			build: process.env.ZGW_BUILD_SHA,
 		}),
-		usageReport: createUsageReport({ dir: agentDir(), inContainer: existsSync("/.dockerenv") }),
+		usageReport: createUsageReport({
+			dir: agentDir(), inContainer: existsSync("/.dockerenv"),
+			engineLook: (provider) => omo.command<EngineLook>("get_subscription_limits", { look: provider }),
+		}),
 		guard: messageGuard,
 		documents: attachmentService,
 		agentTools: { bindings: agentToolBindings, ready: (convId) => { void agentToolDeliverer.deliverReady(convId).then(logAgentToolDelivery, logAgentToolFailure); } },
@@ -448,13 +467,13 @@ const omo = new GenerationRouter(startup.endpoints, startup.active, {
 });
 // Web onboarding todo 2: model accounts and sign-in on a dedicated engine session (src/accounts/service.ts).
 let accountsChecker: ReturnType<typeof defaultChecker> | undefined;
-const accountsBusy = () => hub.maintenanceOwner() !== null ? "maintenance" : updateRunning(readState(runtime.home), Date.now()) ? "update"
-	: updateApi.draining?.() === true ? "handoff" : null;
+const accountsHeld = () => accountsBusy({ maintenance: () => hub.maintenanceOwner() !== null, updating: () => updateRunning(readState(runtime.home), Date.now()),
+	draining: () => updateApi.draining?.() === true, helper: updateHelper });
 const accounts = new AccountsService({
 	rpc: omo,
 	dir: join(runtime.run, `accounts${slotSuffix(runtime.slot)}`),
 	settings: { get: (key) => store.getSetting(key), set: (key, value) => store.setSetting(key, value), delete: (key) => store.deleteSetting(key) },
-	busy: accountsBusy,
+	busy: accountsHeld,
 	onChange: () => accountsApi.invalidate(),
 	// Todo 16: the engine announces no key set (connection-handler.js login_api_key), so an account change this gateway made reads the
 	// status again; it follows a user operation, so it may open the accounts session (follow-up 20).
@@ -479,9 +498,9 @@ hub.attachAccounts({ status: () => accounts.statusIfOpen() });
 const accountsApi = new AccountsApi({
 	service: accounts,
 	macOnly: (req) => macOnly(req, true, agentToolClients),
-	appGate: (headers) => appPortGate(store, headers),
+	appGate: (headers, encrypted) => appPortGate(store, headers, encrypted),
 	access: () => readAccess(runtimeHome()),
-	busy: accountsBusy,
+	busy: accountsHeld,
 	ready: () => omo.currentStatus === "ready",
 	log: (line) => console.log(line),
 	// Loaded on use: only the terminal help of a sign-in needs the setup code.
@@ -552,8 +571,8 @@ const work = new WorkRouter(store, omo, {
 		decisions.refresh();
 	},
 	mainLedger: (conv, sessionId) => hub.mainLedger(conv, sessionId),
-	onSettled(owner) {
-		decisions.settled(owner.scope);
+	onSettled(owner, seq) {
+		decisions.settled(owner.scope, seq);
 	},
 	// Bug 636: every watcher hook comes from the watcher itself, so the state read after a Stop receipt (onLifecycle) reaches it.
 	...watcherHooks,
@@ -626,10 +645,10 @@ const agentToolClients = new AgentToolClients({
 const requestContexts = new WeakMap<Request, AgentToolRequestContext>();
 decisions.useToolPrincipal((req) => agentToolClients.principal(req, requestContexts.get(req) ?? { trusted: false, device: null }));
 decisions.useScheduleChanged(() => publishScheduledRuns({ type: "scheduled-runs.updated", conv: "*" }));
-async function agentToolOwnerHttp(req: Request, trusted: boolean): Promise<Response> {
+async function agentToolOwnerHttp(req: Request, trusted: boolean, encrypted: boolean): Promise<Response> {
 	let device: DeviceRecord | null = null;
 	if (!trusted) {
-		const gate = appPortGate(store, req.headers);
+		const gate = appPortGate(store, req.headers, encrypted);
 		if ("error" in gate) return Response.json({ error: gate.error }, { status: gate.status });
 		device = gate.device;
 	}
@@ -675,7 +694,7 @@ const maintenance = new MaintenanceController(hub, () => omo.slots().find((view)
 		return new Response();
 	});
 	// Todo 15: a hold released without an engine restart (omo-check accept) brings no engine ready; run a deferred model pick now.
-	accounts.resume();
+	void accounts.resume();
 });
 
 const WEB_SOURCE: Source = { channel: "web", adapter: "web-1" };
@@ -781,9 +800,7 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 			}
 			ws.send(envelope("state.snapshot", { ...snapshot, workStatus: workStatus.refresh(), ...snapshotCapabilities(msg.data, documentSelector !== null) }));
 			if (ws.data.trusted) {
-				expirePairing();
-				ws.send(envelope("device.list", store.listDevices().map(publicDevice)));
-				ws.send(envelope("device.pairing", pairingInfo()));
+				ws.send(envelope("device.list", deviceList()));
 			}
 			if (ws.data.deviceId) for (const r of reminders.pending(Date.now())) ws.send(envelope("reminder", r));
 			return;
@@ -926,61 +943,90 @@ async function serveStatic(pathname: string): Promise<Response> {
 	return (await file.exists()) ? new Response(file, { headers: { "cache-control": "no-cache" } }) : new Response("not found", { status: 404 });
 }
 
-function pairingInfo(): { failures: number; max: number; locked: boolean } {
-	const failures = store.getPairingFailures();
-	return { failures, max: MAX_PAIRING_ATTEMPTS, locked: failures >= MAX_PAIRING_ATTEMPTS };
+const homeWifi = () => choseHomeWifi(readAccess(runtime.home));
+const encryptedEnrollment = () => enrollsEncrypted(readAccess(runtime.home));
+
+/** The registered devices and the phones that wait to be allowed. */
+function deviceList(): (PublicDevice | OpenRequest)[] {
+	const chosen = homeWifi();
+	return [...enrollRequests.list(), ...store.listDevices().map((device) => publicDevice(device, chosen))];
+}
+
+/** A phone that waits to be allowed asks on the encrypted port, so a change of the method must not close it meanwhile. */
+const encryptedPhone = () => enrollRequests.list().length > 0 || store.listDevices().some((device) => device.encrypted && device.status === "approved");
+const portsWanted = (access: SavedAccess, appPort: number) => phonePorts({ appPort, access, platform: process.platform, encryptedPhone: encryptedPhone() });
+const phonePortNumber = (port: PhonePort) => port === "plain" ? config.lanPort : config.lanTlsPort;
+/** While the app port is off, the encrypted port is the one the gateway will have after the restart, so config.env as it is now decides. */
+const tlsPort = (appPort: number) => config.lanPort > 0 ? config.lanTlsPort : runtimePaths({ ...systemContext().env, ZGW_LAN_PORT: String(appPort) }).ports.appTls;
+/** The numbers of the ports phones use with a method, for the rule of the Windows firewall. */
+const phoneNumbers = (access: SavedAccess, appPort: number) => portNumbers(portsWanted(access, appPort), appPort, tlsPort(appPort));
+
+/**
+ * Opens and closes the phone ports as wanted; the text of why the encrypted one is closed although it is wanted, or null. On Windows
+ * `allowed`, from a look at the firewall just now, names the ports that may open; without a look none does.
+ */
+function openPhonePorts(allowed?: readonly number[]): string | null {
+	if (allowed === undefined) phones.sync();
+	else phones.sync((port) => allowed.includes(phonePortNumber(port)));
+	return phones.problem === null ? null : encryptedPortProblem(phones.problem, config.lanTlsPort, serverLanguage());
+}
+
+/** The address of the QR codes. Home Wi-Fi has no way without the encrypted port: a closed one is a problem, never a plain address. */
+async function phoneAccess(): Promise<PhoneAccess> {
+	const plain = accessUrl(runtime.home, config.lanPort);
+	/** Improvement 700: a phone cannot reach a port that waits for the Windows firewall, so there is no QR code for it. */
+	const held = (port: PhonePort) => phones.held.includes(port) ? message(serverLanguage(), "firewallNeeded", { port: phonePortNumber(port) }) : null;
+	if (!encryptedEnrollment()) return { url: plain, pin: null, problem: held("plain") };
+	if (plain === null || config.lanPort <= 0) return { url: null, pin: null, problem: null };
+	const problem = await openAllowedPorts() ?? held("encrypted");
+	return { url: encryptedUrl(plain, config.lanTlsPort), pin: phonePin, problem };
 }
 
 function publishDevices(): void {
-	trustedServer.publish(TRUSTED_TOPIC, envelope("device.list", store.listDevices().map(publicDevice)));
-	trustedServer.publish(TRUSTED_TOPIC, envelope("device.pairing", pairingInfo()));
+	phones.sync();
+	trustedServer.publish(TRUSTED_TOPIC, envelope("device.list", deviceList()));
 }
 
-/** Requests not approved within PAIRING_TIMEOUT_MS are denied and count as failed attempts. */
-function expirePairing(): void {
-	const now = Date.now();
-	const expired = store.listDevices().filter((d) => d.status === "pending" && pairingMsLeft(d, now) === 0);
-	for (const d of expired) {
-		store.setDeviceStatus(d.id, "denied");
-		store.addPairingFailure();
-	}
-	if (expired.length > 0) publishDevices();
-}
-
-
-function deviceAdmin(req: Request, url: URL): Response {
-	if (url.pathname === "/api/devices" && req.method === "GET") return Response.json(store.listDevices().map(publicDevice));
-	if (url.pathname === "/api/devices/unlock" && req.method === "POST") {
-		store.resetPairingFailures();
-		publishDevices();
-		return Response.json({ ok: true });
-	}
+async function deviceAdmin(req: Request, url: URL): Promise<Response> {
+	if (url.pathname === "/api/devices" && req.method === "GET") return Response.json(deviceList());
 	const m = /^\/api\/devices\/([0-9a-f]{16})(?:\/(approve|deny))?$/.exec(url.pathname);
 	if (!m) return Response.json({ error: "not_found" }, { status: 404 });
 	const id = m[1] as string;
-	const action = m[2];
-	let changed: boolean;
-	expirePairing();
-	if (action && req.method === "POST") {
-		const wasPending = store.getDevice(id)?.status === "pending";
-		if (action === "approve" && !wasPending) return Response.json({ error: "request_expired" }, { status: 409 });
-		changed = store.setDeviceStatus(id, action === "approve" ? "approved" : "denied");
-		if (action === "approve") store.resetPairingFailures();
-		else if (wasPending) store.addPairingFailure();
+	if (req.method !== (m[2] === undefined ? "DELETE" : "POST")) return Response.json({ error: "method_not_allowed" }, { status: 405 });
+	if (m[2] !== undefined) {
+		// A new phone is allowed at the computer itself, not from a page another device shows.
+		const denied = await macOnly(req, true, agentToolClients);
+		if (denied) return denied;
+		return enrollRequests.answer(id, m[2] === "approve") ? Response.json({ ok: true }) : Response.json({ error: "request_ended" }, { status: 409 });
 	}
-	else if (!action && req.method === "DELETE") changed = store.deleteDevice(id);
-	else return Response.json({ error: "method_not_allowed" }, { status: 405 });
-	if (!changed) return Response.json({ error: "unknown_device" }, { status: 404 });
-	if (action !== "approve") for (const ws of deviceSockets.get(id) ?? []) ws.close(4401, "device revoked");
-	publishDevices();
-	return Response.json({ ok: true });
+	return removeDevice(id) ? Response.json({ ok: true }) : Response.json({ error: "unknown_device" }, { status: 404 });
 }
 
-async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promise<Response | undefined> {
+function removeDevice(id: string): boolean {
+	if (!store.deleteDevice(id)) return false;
+	closeDevice(id);
+	publishDevices();
+	return true;
+}
+
+/** The first request with a new credential proves that the phone has it; only then does its earlier registration go. */
+function finishReplacement(device: DeviceRecord | null): void {
+	if (device === null || device.replaces === null) return;
+	for (const id of store.finishReplacement(device)) closeDevice(id);
+	publishDevices();
+}
+
+function closeDevice(id: string): void {
+	for (const ws of deviceSockets.get(id) ?? []) ws.close(4401, "device revoked");
+}
+
+/** `encrypted`: the request came through the encrypted app port. */
+async function handle(req: Request, srv: Server<Conn>, trusted: boolean, encrypted = false): Promise<Response | undefined> {
 	const url = new URL(req.url);
-	if (agentToolRoute(url.pathname)) return agentToolOwnerHttp(req, trusted);
+	if (encrypted) finishReplacement(identifyRequestDevice(store, req.headers));
+	if (agentToolRoute(url.pathname)) return agentToolOwnerHttp(req, trusted, encrypted);
 	if (agentsLocked && agentRouteLocked(url.pathname)) return agentsLockedResponse();
-	const accountsResponse = await accountsApi.handle(req, url, trusted);
+	const accountsResponse = await accountsApi.handle(req, url, trusted, encrypted);
 	if (accountsResponse !== null) return accountsResponse;
 	if (url.pathname === "/api/agents" || url.pathname.startsWith("/api/agents/")) {
 		return agentApi.handle(req, trusted);
@@ -1026,7 +1072,7 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		try {
 			const root = realpathSync(join(runtimeHome(), "agents"));
 			const file = realpathSync(join(root, id, "agent.md"));
-			if (!file.startsWith(`${root}/${id}/`)) return Response.json({ error: "agent_path_outside_root" }, { status: 400 });
+			if (!insideFolder(join(root, id), file)) return Response.json({ error: "agent_path_outside_root" }, { status: 400 });
 			const agent = parseAgentDefinition(readFileSync(file, "utf8"));
 			const defaultsPath = join(root, "defaults.md");
 			if (existsSync(defaultsPath) && realpathSync(defaultsPath) !== defaultsPath) return Response.json({ error: "agent_defaults_symlink" }, { status: 400 });
@@ -1048,18 +1094,23 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		if (url.pathname === ENROLL_TOKENS_PATH) {
 			return createEnrollToken(req, {
 				store, now: Date.now, gatewayId: GATEWAY_ID, agentName: () => readProfile(store).agentName,
-				accessUrl: () => accessUrl(runtimeHome(), config.lanPort),
+				access: phoneAccess,
 			});
 		}
 		if (url.pathname.startsWith("/api/devices")) return deviceAdmin(req, url);
 		if (url.pathname === ACCESS_PATH) {
 			const denied = req.method === "POST" ? await macOnly(req, trusted, agentToolClients) : null;
 			if (denied) return denied;
+			// PowerShell tells what the Windows firewall does; on a busy PC that can outlast Bun's 10 s idle limit.
+			if (isWindows()) srv.timeout(req, 60);
 			return handleAccessApi(req, {
-				home: runtimeHome(), webPort: config.port, appPort: config.lanPort, defaultAppPort: runtime.ports.app, network: SYSTEM_NETWORK, tailscale: systemTailscale,
+				home: runtimeHome(), webPort: config.port, appPort: config.lanPort, defaultAppPort: appPortToOpen(systemContext().paths.ports), network: SYSTEM_NETWORK, tailscale: systemTailscale,
 				ping: (target) => pingAccess((u, init) => fetch(u, init), target),
+				tlsPort,
+				openPorts: openPhonePorts,
 				// Web onboarding todo 12: the app port was turned on in config.env; only this gateway restarts (a one-shot launchd job).
 				restart: () => launchGatewayRestart(systemDeps(), systemContext()),
+				...(isWindows() ? { firewall: { deps: firewall, ports: phoneNumbers, held: () => phones.held.length > 0, appPortOpen: () => phones.isOpen("plain") } } : {}),
 			});
 		}
 		// Housekeeping (and the /api/gc adapters): web-port only; cleaning acts only on what the user picked.
@@ -1068,7 +1119,8 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		const autoCleanResponse = await autoClean.handle(req);
 		if (autoCleanResponse !== null) return autoCleanResponse;
 		if (url.pathname === APP_DOWNLOAD_LINK_PATH) {
-			return createDownloadLink(req, { source: apkSource, links: downloadLinks, baseUrl: () => accessUrl(runtimeHome(), config.lanPort), requireUrl: true });
+			return createDownloadLink(req, { source: apkSource, links: downloadLinks, baseUrl: () => accessUrl(runtimeHome(), config.lanPort), requireUrl: true,
+				release: encryptedEnrollment() ? githubRelease : null });
 		}
 		if (url.pathname === "/api/notify" && req.method === "POST") {
 			const body = (await req.json().catch(() => null)) as { title?: unknown; note?: unknown } | null;
@@ -1076,23 +1128,28 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 			return Response.json(reminders.notify(body.title.trim(), typeof body.note === "string" ? body.note : "", Date.now()));
 		}
 	} else {
-		// The app port serves only the Android app: no web UI and no browsers. Only these three paths need no device credential;
+		// The app port serves only the Android app: no web UI and no browsers. Only these four paths need no device credential;
 		// the APK download (a link token instead) is the one a browser may fetch.
 		if (url.pathname === APK_PATH) return serveApk(req, url, { source: apkSource, links: downloadLinks });
 		if (url.pathname === ENROLL_PING_PATH && req.method === "GET") return Response.json({ ok: true });
 		if (url.pathname === ENROLL_EXCHANGE_PATH) {
-			return exchangeEnrollToken(req, srv.requestIP(req)?.address ?? "unknown", { store, limiter: exchangeLimiter, now: Date.now, gatewayId: GATEWAY_ID, onEnrolled: publishDevices });
+			return exchangeEnrollToken(req, srv.requestIP(req)?.address ?? "unknown", { store, limiter: exchangeLimiter, now: Date.now, gatewayId: GATEWAY_ID, encrypted,
+				onEnrolled: publishDevices, approval: encrypted ? enrollRequests : null });
 		}
-		const gate = appPortGate(store, req.headers);
+		if (encrypted && url.pathname === ENROLL_REQUEST_PATH) {
+			return enrollRequestState(req, { store, approval: enrollRequests, now: Date.now, gatewayId: GATEWAY_ID, onEnrolled: publishDevices, removeDevice });
+		}
+		const gate = appPortGate(store, req.headers, encrypted);
 		if ("error" in gate) return Response.json({ error: gate.error }, { status: gate.status });
 		if (url.pathname.startsWith("/api/devices")) return Response.json({ error: "forbidden" }, { status: 403 });
 		// Apps from before QR enrollment poll this until they see `approved`.
-		if (url.pathname === "/api/device/status") return Response.json({ state: "approved" });
+		if (url.pathname === "/api/device/status") return Response.json({ state: "approved", reenroll: publicDevice(gate.device, homeWifi()).reenroll });
 		if (url.pathname === GATEWAY_INFO_PATH && req.method === "GET") {
 			return Response.json({ gatewayId: GATEWAY_ID, agentName: readProfile(store).agentName, agentIcon: profileIcon.version(), version: GATEWAY_VERSION });
 		}
 		if (url.pathname === APP_DOWNLOAD_LINK_PATH) {
-			return createDownloadLink(req, { source: apkSource, links: downloadLinks, baseUrl: () => accessUrl(runtimeHome(), config.lanPort), requireUrl: false });
+			return createDownloadLink(req, { source: apkSource, links: downloadLinks, baseUrl: () => accessUrl(runtimeHome(), config.lanPort), requireUrl: false,
+				release: encrypted ? githubRelease : null });
 		}
 		if (url.pathname !== "/ws" && !url.pathname.startsWith("/api/")) return new Response("not found", { status: 404 });
 		deviceId = gate.device.id;
@@ -1187,17 +1244,18 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		const denied = body?.confirmSchema === true ? await macOnly(req, trusted, agentToolClients) : null;
 		if (denied) return denied;
 		const answer = await requestUpdate(body, trusted ? (body?.origin === "cli" ? "cli" : "web") : "app", updateApi);
+		if (answer.status === 500) void accounts.resume();
 		return Response.json(answer.body, { status: answer.status });
 	}
 	if (url.pathname === UPDATE_CONSENT_PATH && req.method === "POST") {
-		if (!trusted) return Response.json({ ok: false, code: "forbidden", message: say({ en: "Permission consent is only accepted on the Mac", ko: "권한 동의는 맥에서만 받습니다" }) }, { status: 403 });
+		if (!trusted) return Response.json({ ok: false, code: "forbidden", message: say(CONSENT_ONLY_ON_MAC_MESSAGE) }, { status: 403 });
 		const denied = await macOnly(req, trusted, agentToolClients);
 		if (denied) return denied;
 		const answer = await acceptUpdateConsent(await req.json().catch(() => null), updateApi);
 		return Response.json(answer.body, { status: answer.status });
 	}
 	if (url.pathname === UPDATE_STATE_PATH && req.method === "GET") {
-		const state = readState(runtime.home);
+		const state = readState(runtime.home, "client");
 		return Response.json(state === null ? null : { ...state, label: phaseLabel(state.phase) });
 	}
 	requestContexts.set(req, { trusted, device });
@@ -1218,6 +1276,8 @@ async function runtimeApi(req: Request, trusted: boolean): Promise<Response> {
 	if (denied) return denied;
 	if (req.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
 	const body = await req.json().catch(() => null) as { action?: unknown } | null;
+	const ending = shutdownAnswer(body, () => void answersLeft(() => trustedServer.pendingRequests + phones.pendingRequests).then(() => shutdown(0)));
+	if (ending !== null) return ending;
 	if (body?.action === "reload") {
 		let registry;
 		try {
@@ -1231,12 +1291,12 @@ async function runtimeApi(req: Request, trusted: boolean): Promise<Response> {
 			await accounts.quiesce("handoff");
 			await omo.promote(activeRecord(registry).slot);
 		} catch (error) {
-			accounts.resume();
+			void accounts.resume();
 			return Response.json({ error: error instanceof Error ? error.message : String(error), ...runtimeView() }, { status: 409 });
 		}
 		for (const view of omo.slots()) if (!registry.slots.some((record) => record.slot === view.slot)) omo.removeSlot(view.slot);
 		// Todo 15: a promote to an already ready generation reports no new engine ready; resume() waits while the old one still drains.
-		accounts.resume();
+		void accounts.resume();
 	} else if (body?.action === "move-main") return Response.json({ main: mainMover.poll(), ...runtimeView() });
 	else if (body?.action === "notice") {
 		const message = (body as { message?: unknown }).message;
@@ -1443,12 +1503,34 @@ const hostGuard = new GatewayHostGuard({ listenerHosts: [config.host, config.lan
 // The Tailscale name (Tailscale Serve in front of the web port, docs/operator.md) is read before listening and every minute after.
 await hostGuard.refreshTailscale(systemTailscaleAsync);
 setInterval(() => void hostGuard.refreshTailscale(systemTailscaleAsync), 60_000).unref();
+const firewall = systemFirewallDeps(runtime.run);
 const trustedServer = Bun.serve<Conn>({ port: config.port, hostname: config.host,
 	...httpAnswers<Conn>((req, srv) => hostGuard.allows(req.headers.get("host")) ? handle(req, srv, true) : forbiddenHost()), websocket });
-const lanServer = config.lanPort
-	? Bun.serve<Conn>({ port: config.lanPort, hostname: config.lanHost,
-		...httpAnswers<Conn>((req, srv) => hostGuard.allows(req.headers.get("host")) ? handle(req, srv, false) : forbiddenHost()), websocket })
-	: null;
+const servePhones = (port: number, identity: AppIdentity | null) => Bun.serve<Conn>({ port, hostname: config.lanHost,
+	...(identity === null ? {} : { tls: { key: identity.key, cert: identity.cert } }),
+	...httpAnswers<Conn>((req, srv) => hostGuard.allows(req.headers.get("host")) ? handle(req, srv, false, identity !== null) : forbiddenHost()), websocket });
+/** The fingerprint of the certificate the encrypted port shows. */
+let phonePin: string | null = null;
+const phones = new PhoneListeners({
+	wanted: () => portsWanted(readAccess(runtime.home), config.lanPort),
+	mayOpen: () => !isWindows(),
+	openPlain: () => servePhones(config.lanPort, null),
+	openEncrypted: () => {
+		const identity = appIdentity(runtime.secrets);
+		const server = servePhones(config.lanTlsPort, identity);
+		phonePin = identity.pin;
+		console.log(`phone ports: encrypted port ${config.lanTlsPort} is open`);
+		return server;
+	},
+});
+/** The same, with a look at the Windows firewall when a port is held closed. */
+async function openAllowedPorts(): Promise<string | null> {
+	const problem = openPhonePorts();
+	if (phones.held.length === 0) return problem;
+	return openPhonePorts((await lookAtFirewall(phoneNumbers(readAccess(runtime.home), config.lanPort), firewall)).allowed);
+}
+const phonePortProblem = await openAllowedPorts();
+if (phonePortProblem !== null) console.error(`phone ports: ${phonePortProblem}`);
 
 publish = (e) => {
 	const sensitiveHeld = e.type === "security-check.held";
@@ -1457,7 +1539,7 @@ publish = (e) => {
 	const text = JSON.stringify(e);
 	const topic = topicOf(e.type);
 	trustedServer.publish(topic, text);
-	lanServer?.publish(topic, text);
+	phones.publish(topic, text);
 	// A decision change can change a work's 입력 대기 state (its open decisions, or its status after a delivered answer).
 	if (e.type === "activity.updated" || e.type === "conversation.created" || e.type === "decision.updated") workStatus.schedule();
 	if (e.type === "decision.updated") {
@@ -1473,13 +1555,13 @@ voiceSetting.start((enabled) => {
 });
 void syncVoiceAgents(voiceSetting.enabled());
 updateChecker.start();
-const updateWatcher = new UpdateWatcher({ read: () => readState(runtime.home), publish: (e) => {
+const updateWatcher = new UpdateWatcher({ read: () => readState(runtime.home, "client"), publish: (e) => {
 	publish(e);
 	// The update result is announced by the gateway the update left running: housekeeping's update_end trigger.
 	if (e.type === UPDATE_RESULT) {
 		housekeepingScan("update_end");
 		// Todo 15: an update that ended without restarting this gateway (rolled back, NOT_RESTARTED) brings no engine ready.
-		accounts.resume();
+		void accounts.resume();
 	}
 }, now: Date.now, startedAt: Date.now() });
 const updateTick = setInterval(() => updateWatcher.tick(), 1000);
@@ -1503,11 +1585,14 @@ function tickServiceWatch(): void {
 	reminders.notify(notice.title, notice.note, Date.now());
 }
 function tickMinute(): void {
+	// An encrypted port another program held at the start is tried again: enrolled phones have no other way in.
+	phones.sync();
 	tickSchemaNotice();
 	tickServiceWatch();
 	omoCheckNotifications.tick();
 	for (const conv of omoCheckNotifications.dueReportOwners()) void hub.notifyWorkUpdates(conv);
 	void scheduledRuns.tick(Date.now());
+	void accounts.resume();
 	// Improvement 683: checked at start and every minute; it runs only when its period has passed.
 	void autoClean.tick().catch((error) => console.error("auto-clean:", error));
 }
@@ -1515,8 +1600,10 @@ const minuteTick = setInterval(tickMinute, config.reminderTickMs);
 tickMinute();
 void ensureWatchAgent(systemDeps(), systemContext()).then((error) => { if (error !== null) console.error(`service watch: ${error}`); });
 console.log(
-	`zigmini-gateway listening on http://${config.host}:${config.port}${lanServer ? ` and device-login LAN http://${config.lanHost}:${config.lanPort}` : ""} (omo ${config.omoUrl})`,
+	`zigmini-gateway listening on http://${config.host}:${config.port}${config.lanPort > 0 ? ` and phones on ${config.lanHost} (${phones.open().join(", ")})` : ""} (omo ${config.omoUrl})`,
 );
+if (phones.held.length > 0) console.log(`phone ports: ${phones.held.map(phonePortNumber).join(", ")} stays closed until an administrator allows it in the Windows firewall`);
+if (isWindows()) void watchPhonePorts(() => phones.held.length > 0, openAllowedPorts, firewall);
 housekeepingScan("start");
 
 let shuttingDown = false;
@@ -1542,7 +1629,7 @@ function finishShutdown(code: number): void {
 	work.stop();
 	omo.stop();
 	trustedServer.stop();
-	lanServer?.stop();
+	phones.stop();
 	store.close();
 	process.exit(code);
 }

@@ -1,5 +1,6 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import type * as WebModule from "../../web/app-download.js";
+import strings from "../../web/i18n/app-download.js";
 import qrcode from "../../web/vendor/qrcode.js";
 import { qrSvg } from "../../web/qr-slot.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
@@ -14,6 +15,10 @@ export type Modules = typeof WebModule;
 const T0 = Date.parse("2026-10-15T12:00:00.000Z");
 const TOKEN = "Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig";
 export const LINK = `http://192.0.2.10:18401/app/zigmini.apk?t=${TOKEN}`;
+/** Contract 8 (work 56d17a48): with home Wi-Fi the QR code carries the GitHub release of the app's own version. */
+const RELEASE = "https://github.com/example/zigmini/releases/download/v0.7.0-beta.15/zigmini.apk";
+/** The Korean text of a dictionary key, as the page shows it. */
+const ko = (key: string): string => strings.ko[key]!;
 const GOOD = { url: LINK, path: `/app/zigmini.apk?t=${TOKEN}`, expiresAt: "2026-10-15T12:10:00.000Z", versionCode: 7, versionName: "0.7.0-beta.15" };
 const NONE = { qr: false, version: null, countdown: null, renew: false, error: false };
 const IDLE = { ...NONE, renew: true, message: "생성을 누르면 내려받기 QR 코드가 나옵니다. QR 코드는 10분 동안 보입니다." };
@@ -135,9 +140,39 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await h.controller(m, false).renew();
 		strictEqual(h.last.view.message, m.errorLine("qr_unavailable"));
 	} },
+	{ name: "the GitHub release of the app's own version is taken as a link in one form alone, and no other address there", run: (m) => {
+		deepStrictEqual(m.parseDownloadLink({ ...GOOD, url: RELEASE }), { text: RELEASE, expiresAt: T0 + 600_000, versionName: "0.7.0-beta.15" });
+		const bad = [RELEASE.replace("https", "http"), RELEASE.replace("github.com", "github.com.example.net"), RELEASE.replace("github.com", "www.github.com"), `${RELEASE}?t=1`, `${RELEASE}#x`,
+			RELEASE.replace("zigmini.apk", "other.apk"), RELEASE.replace("/v0.7.0-beta.15/", "/v0.7.0-beta.14/"), RELEASE.replace("/v0.7.0", "/0.7.0"), RELEASE.replace("releases/download", "releases/latest/download"),
+			RELEASE.replace("/example/zigmini/", "/example/zigmini/extra/"), RELEASE.replace("/example/", "/"), "https://github.com/example/zigmini/raw/main/zigmini.apk", `https://example.com/?u=${RELEASE}`, ` ${RELEASE}`, `${RELEASE}\n`];
+		for (const url of bad) strictEqual(m.parseDownloadLink({ ...GOOD, url }), null, url);
+		// The release is the one of the version the answer names.
+		strictEqual(m.parseDownloadLink({ ...GOOD, url: RELEASE, versionName: "0.7.0-beta.16" }), null);
+	} },
+	{ name: "the QR code of a GitHub release has its own line under it, and a link on the gateway keeps the line it had", run: async (m) => {
+		const made = (text: string) => ({ status: "ready", error: "", made: { text, expiresAt: T0 + 600_000, versionName: "0.7.0-beta.15" }, svg: "<svg/>", left: 599 } as const);
+		const release = { ...live("9:59"), message: ko("appDownload.releaseHint") };
+		deepStrictEqual([m.downloadView(made(RELEASE)), m.downloadView(made(LINK))], [release, live("9:59")]);
+		const h = new Harness();
+		h.answer = () => json(200, { ...GOOD, url: RELEASE });
+		await h.controller(m).renew();
+		deepStrictEqual(h.last, { view: { ...release, countdown: "남은 시간: 10:00" }, svg: qrSvg(qrcode, RELEASE) });
+	} },
+	{ name: "a release that is missing, is another file or cannot be checked shows its own reason and keeps the Create button", run: async (m) => {
+		const reasons = [["apk_release_missing", "appDownload.releaseMissing"], ["apk_release_differs", "appDownload.releaseDiffers"], ["apk_release_unreachable", "appDownload.releaseUnreachable"]] as const;
+		for (const [error, key] of reasons) {
+			strictEqual(m.errorLine(error), ko(key));
+			const h = new Harness();
+			h.answer = () => json(503, { error });
+			await h.controller(m).renew();
+			deepStrictEqual(h.last, { view: { ...NONE, renew: true, error: true, message: ko(key) }, svg: null }, error);
+		}
+		strictEqual(new Set(reasons.map(([, key]) => ko(key))).size, 3);
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "web/app-download.js", anchor: "function releaseVersion(" },
 	{ file: "web/app-download.js", anchor: "export function parseDownloadLink(" },
 	{ file: "web/app-download.js", anchor: "export function errorLine(" },
 	{ file: "web/app-download.js", anchor: "export function downloadView(" },

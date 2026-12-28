@@ -1,0 +1,26 @@
+Content of engine file 47db5ff7 (old) and ff94bf8b (new). Hashes and the names made from them count as equal.
+
+ff94bf8b18d9fae7b7aca608d0f2afb49db4ef0aa34f3979c3581e641fc69a1c  <user cache>/zgw-engine-artifact/ff94bf8b18d9fae7b7aca608d0f2afb49db4ef0aa34f3979c3581e641fc69a1c.tar.gz
+      15
+FILES old 7273 new 7273
+IDENTICAL 7238
+OTHER old 35 new 35
+ONLY HASHES AND NAMES DIFFER 31
+CONTENT DIFFERS old engine.json 11993 | code-yeongyu-senpi-2026.12.23-4.zigmini.0.0.1-beta.tgz:package/dist/bundle/chunks/chunk-HASH.js 4415107 | code-yeongyu-senpi-2026.12.23-4.zigmini.0.0.1-beta.tgz:package/dist/bundle/chunks/session-worker.js 21176767 | code-yeongyu-senpi-2026.12.23-4.zigmini.0.0.1-beta.tgz:package/dist/bundle/runtime-manifest.json 1654
+CONTENT DIFFERS new engine.json 11993 | code-yeongyu-senpi-2026.12.23-4.zigmini.0.0.1-beta.tgz:package/dist/bundle/chunks/chunk-HASH.js 4415172 | code-yeongyu-senpi-2026.12.23-4.zigmini.0.0.1-beta.tgz:package/dist/bundle/chunks/session-worker.js 21176835 | code-yeongyu-senpi-2026.12.23-4.zigmini.0.0.1-beta.tgz:package/dist/bundle/runtime-manifest.json 1654
+== engine.json at 9457 
+- i-2026.12.23-4.zigmini.0.0.1-beta-H.tgz",
+      "size": 24331902,
+      "sha256": "S 
++ i-2026.12.23-4.zigmini.0.0.1-beta-H.tgz",
+      "size": 24330961,
+      "sha256": "S
+== code-yeongyu-senpi-2026.12.23-4.zigmini.0.0.1-beta.tgz:package/dist/bundle/chunks/chunk-HASH.js at 2233365 
+- ame)/2))}`;async function isImpossibleName(parent,name,ask){for(let length=name.length;length>0;length=Math.floor(length/2)){let start=name.slice(0,length);if(!await tooLong(join47(parent,start),ask))return!1;if(!await tooLong(equallyLong(parent,start),ask))return!0}return!1}var isFolder=(path1 
++ ame)/2))}`;async function isImpossibleName(parent,name,ask){let low=0,high=name.length;for(;low<high;){let middle=Math.floor((low+high)/2);await tooLong(join47(parent,name.slice(0,middle)),ask)?high=middle:low=middle+1}let start=name.slice(0,low);return await tooLong(join47(parent,start),ask)&&!await tooLong(equallyLong(parent,start),ask)}var isFolder=(path1
+== code-yeongyu-senpi-2026.12.23-4.zigmini.0.0.1-beta.tgz:package/dist/bundle/chunks/session-worker.js at 13895778 
+- de:path";async function isImpossibleName(parent,name2,ask2){for(let length=name2.length;length>0;length=Math.floor(length/2)){let start3=name2.slice(0,length);if(!await tooLong(join141(parent,start3),ask2))return!1;if(!await tooLong(equallyLong(parent,start3),ask2))return!0}return!1}async function firs 
++ de:path";async function isImpossibleName(parent,name2,ask2){let low=0,high=name2.length;for(;low<high;){let middle=Math.floor((low+high)/2);await tooLong(join141(parent,name2.slice(0,middle)),ask2)?high=middle:low=middle+1}let start3=name2.slice(0,low);return await tooLong(join141(parent,start3),ask2)&&!await tooLong(equallyLong(parent,start3),ask2)}async function firs
+== code-yeongyu-senpi-2026.12.23-4.zigmini.0.0.1-beta.tgz:package/dist/bundle/runtime-manifest.json at 12 
+- {"buildId":"720a021788e959b6","externals":["@ear 
++ {"buildId":"a1acb22a6a4cc65c","externals":["@ear

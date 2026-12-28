@@ -10,7 +10,8 @@ import type { AccountsStatus } from "./accounts/types.ts";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { mediaFile } from "./media.ts";
-import { DecisionStoreError, releasedWorkQuestion, instructionDone, type Decision, type DecisionSubmission, type LedgerEntry, type LedgerEntryInput, type LedgerState, type MainInput, type MainInputSource, type Store, type StoredEvent } from "./store.ts";
+import { defaultSessionFile, sessionFileIn, storedSessionFile } from "./session-path.ts";
+import { DecisionStoreError, heldGuard, releasedWorkQuestion, instructionDone, type Decision, type DecisionSubmission, type LedgerEntry, type LedgerEntryInput, type LedgerState, type MainInput, type MainInputSource, type Store, type StoredEvent } from "./store.ts";
 import { type TranscriptLog, toRecord } from "./transcript.ts";
 import { MaintenanceError, nativeMaintenanceBlocker } from "./maintenance.ts";
 import { isVersionCommand, VERSION_COMMAND } from "./version.ts";
@@ -53,7 +54,7 @@ import { idleProviderRetry, PROVIDER_RETRY_RPC, ProviderRetryQueue, providerRetr
 import { testCrashPoint } from "./test-crash.ts";
 import { ownedStopReceipt } from "./work-watch.ts";
 import { stopSession as stopEngineSession } from "./engine/owned-execution.ts";
-import { takeGuardAllow, type GuardAllow } from "./security/git-guard.ts";
+import { GIT_GUARD_ANSWER_RPC, takeGuardAllow, takeHeldCard, type GuardAllow } from "./security/git-guard.ts";
 
 /** Bug 718: the engine did not answer in time what the message line asked it. */
 class EngineAnswerTimeout extends Error {}
@@ -127,11 +128,14 @@ export interface HubOptions {
 	agentTools?: { readonly bindings: AgentToolBindings; readonly ready?: (convId: string) => void };
 	/**
 	 * The user picked "allow and proceed" on a git security card: keep its values in the allow list for the repository check.
-	 * Runs before the answer goes to the engine, so the retried git already reads them.
+	 * Runs before the answer goes to the engine, so the retried git already reads them. Main's answer can be sent again (improvement
+	 * 822), so keeping the same values twice must change nothing.
 	 */
 	gitGuardAllow?: (values: GuardAllow["values"], actionId: string) => void;
 	/** Improvement 592 (src/agent/lock.ts): refuse new messages to agent conversations and their manual new session. */
 	agentsLocked?: boolean;
+	/** Improvement 700: whose path rules decide what a session file is; this computer's when absent. */
+	platform?: string;
 }
 
 /** Anthropic rejects images over 5 MB; bigger attachments reach the agent as a file path only. */
@@ -777,6 +781,21 @@ interface QuestionCard {
 	questions: QuestionItem[];
 	createdAt: number;
 	deadlineAt: number | null;
+}
+
+/** The card of a decision the gateway keeps open without an engine's wait on it. */
+type ReleasedCard = Omit<QuestionCard, "method"> & { decisionId: string; method: "question" | "select" };
+
+function releasedCard(d: Decision): ReleasedCard {
+	const payload = d.payload as { title?: unknown; detail?: unknown; options?: unknown; questions?: unknown };
+	return {
+		actionId: d.legacyActionId ?? scopedActionId(d.scope, d.sourceRequestId), scope: d.scope, conv: d.ownerConv,
+		targetSessionPath: d.sourceSessionPath!, sourceRequestId: d.sourceRequestId, legacyActionId: d.sourceRequestId,
+		method: d.method === "select" ? "select" : "question", permission: false, title: typeof payload.title === "string" ? payload.title : "",
+		detail: typeof payload.detail === "string" ? payload.detail : "", options: Array.isArray(payload.options) ? payload.options as string[] : [],
+		questions: Array.isArray(payload.questions) ? payload.questions as QuestionItem[] : [],
+		createdAt: Date.parse(d.createdAt), deadlineAt: null, decisionId: d.id,
+	};
 }
 
 export interface ScopedUiOwner {
@@ -1622,22 +1641,13 @@ export class Hub {
 	}
 
 	/**
-	 * Main questions kept open without their native wait, and work questions released for a newer instruction (bug 236),
-	 * still wait for the user: their cards (and so the device question notifications) come from the stored decisions,
-	 * which outlive a gateway restart.
+	 * Main questions kept open without their native wait, main's git security cards (improvement 822) and work questions released for
+	 * a newer instruction (bug 236) still wait for the user: their cards (and so the device question notifications) come from the
+	 * stored decisions, which outlive a gateway restart.
 	 */
-	private releasedMainCards(): (QuestionCard & { decisionId: string })[] {
-		return this.store.openDecisions().filter((d) => d.method === "question" && d.status === "pending" && d.sourceSessionPath !== null &&
-			((d.workId === null && d.bindingState === "closed" && d.reason === "main_released") || releasedWorkQuestion(d))).map((d) => {
-			const payload = d.payload as { title?: unknown; questions?: unknown };
-			return {
-				actionId: d.legacyActionId ?? scopedActionId(d.scope, d.sourceRequestId), scope: d.scope, conv: d.ownerConv,
-				targetSessionPath: d.sourceSessionPath!, sourceRequestId: d.sourceRequestId, legacyActionId: d.sourceRequestId,
-				method: "question", permission: false, title: typeof payload.title === "string" ? payload.title : "", detail: "", options: [],
-				questions: Array.isArray(payload.questions) ? payload.questions as QuestionItem[] : [],
-				createdAt: Date.parse(d.createdAt), deadlineAt: null, decisionId: d.id,
-			};
-		});
+	private releasedMainCards(): ReleasedCard[] {
+		return this.store.openDecisions().filter((d) => (d.method === "question" || heldGuard(d) !== null) && d.status === "pending" && d.sourceSessionPath !== null &&
+			((d.workId === null && d.bindingState === "closed" && d.reason === "main_released") || releasedWorkQuestion(d))).map(releasedCard);
 	}
 
 	snapshot(): Record<string, unknown> {
@@ -1876,10 +1886,14 @@ export class Hub {
 		}
 	}
 
+	/** The conversation's stored session file, or null when it has none (a new conversation, or a legacy thread id). */
+	private sessionFile(conv: Pick<ConversationInfo, "threadId">): string | null {
+		return storedSessionFile(conv.threadId, this.options.platform);
+	}
+
 	/** I2: an unopened conversation's origin from its persisted session's last applied record, or the next new file's definition. */
 	private persistedOrigin(conv: ConversationInfo, definitionModel: unknown): ModelOrigin {
-		const sessionPath = conv.threadId?.startsWith("/") ? conv.threadId
-			: `${this.options.sessionDir.replace(/\/$/, "")}/zgw-${conv.id}.jsonl`;
+		const sessionPath = this.sessionFile(conv) ?? defaultSessionFile(this.options.sessionDir, conv.id, this.options.platform);
 		if (!existsSync(sessionPath)) return modelOrigin(definitionModel);
 		const applied = this.store.latestEvent(conv.id, "agent.applied", this.store.lastSeq(conv.id, "session.rotated"))?.data;
 		return recordedOrigin(applied, definitionModel);
@@ -2894,8 +2908,9 @@ export class Hub {
 
 	/** Todo 16 (F15): whether the conversation is a managed agent's whose current file exists but has no identity record of the gateway. */
 	private unrecordedAgentFile(conv: ConversationInfo): boolean {
-		if (!this.managedAgent(conv) || !conv.threadId?.startsWith("/") || !existsSync(conv.threadId)) return false;
-		return this.store.getLedger(conv.id)?.sessionPath !== conv.threadId;
+		const file = this.sessionFile(conv);
+		if (!this.managedAgent(conv) || file === null || !existsSync(file)) return false;
+		return this.store.getLedger(conv.id)?.sessionPath !== file;
 	}
 
 	/**
@@ -3009,7 +3024,7 @@ export class Hub {
 		rt.statsTurnId = null;
 		rt.statsMessageIndex = 0;
 		rt.notified.clear();
-		const to = `${this.options.sessionDir.replace(/\/$/, "")}/zgw-${convId}-${fileStamp(this.now())}-${crypto.randomUUID().slice(0, 8)}.jsonl`;
+		const to = sessionFileIn(this.options.sessionDir, `zgw-${convId}-${fileStamp(this.now())}-${crypto.randomUUID().slice(0, 8)}.jsonl`, this.options.platform);
 		this.store.rotateThread(convId, to, new Date(this.now()).toISOString(), retirement.handoff, this.retiredThinkingLevel(convId, retirement));
 		this.emit(convId, "conversation.thread", { threadId: to });
 		this.emit(convId, "session.rotated", { reason: retirement.reason, from: retirement.from, to });
@@ -3180,7 +3195,7 @@ export class Hub {
 	rotationStatus(): Record<string, RotationStatus> {
 		const status: Record<string, RotationStatus> = {};
 		for (const conv of this.store.listConversations()) {
-			if (!conv.threadId?.startsWith("/")) continue;
+			if (this.sessionFile(conv) === null) continue;
 			const blockers = this.rotationHolds(conv.id);
 			const held = blockers.length > 0 ? this.rotationHeld.get(conv.id) : undefined;
 			const recovery = this.closeRecoveries.get(conv.id);
@@ -3196,7 +3211,7 @@ export class Hub {
 		if (this.maintenanceId) return;
 		if (this.omoStatus !== "ready") return;
 		for (const conv of this.store.listConversations()) {
-			if (conv.threadId?.startsWith("/")) this.trackRotationHold(conv.id, this.rotationHolds(conv.id), this.now());
+			if (this.sessionFile(conv) !== null) this.trackRotationHold(conv.id, this.rotationHolds(conv.id), this.now());
 			// A scheduled forced new session replaces this session anyway; another rotation first would only rotate twice.
 			if (this.takeovers.has(conv.id)) continue;
 			let forced: ForcedRotationReason | null = null;
@@ -3246,8 +3261,8 @@ export class Hub {
 
 	/** Bug 72 proposal 4: the user-confirmed limit this conversation's session reached, if any. */
 	private forcedRotationReason(conv: ConversationInfo): ForcedRotationReason | null {
-		const path = conv.threadId;
-		if (!path?.startsWith("/")) return null;
+		const path = this.sessionFile(conv);
+		if (path === null) return null;
 		if (sessionFileSize(path) >= (this.options.rotation?.forceMaxBytes ?? FORCE_ROTATE_MAX_BYTES)) return "size";
 		// A session's first compaction summarizes from scratch; each later one updates the previous summary.
 		const updates = this.store.completedCompactions(conv.id, this.store.lastSeq(conv.id, "session.rotated")) - 1;
@@ -3536,7 +3551,7 @@ export class Hub {
 	}
 
 	private rotationEligible(conv: ConversationInfo): boolean {
-		if (!conv.threadId?.startsWith("/") || this.closeUncertain(conv.id) || this.rotationHeldFor(conv.id, false)) return false;
+		if (this.sessionFile(conv) === null || this.closeUncertain(conv.id) || this.rotationHeldFor(conv.id, false)) return false;
 		const started = Date.parse(this.store.getSessionMeta(conv.id).startedAt ?? conv.createdAt);
 		const used = this.store.lastSeq(conv.id, "message.user") > this.store.lastSeq(conv.id, "session.rotated");
 		if (!used) return false;
@@ -3884,6 +3899,7 @@ export class Hub {
 				// The owner's own input lifts the Stop, a native command included (todo 17 F6/F7: the owner's command releases it the same way); its
 				// human original-input receipt is what makes it the owner's. Peer, artifact-read and recovery prompts carry none.
 				if (originalReceipt !== null && conv.agentId) await this.within(this.liftOwnerStop(convId, sessionId, reference), deadline);
+				if (messageSeq !== undefined) await this.within(this.tellGuard(convId, sessionId, messageSeq), deadline);
 				// Bug 714: the waits above can outlast the session (an update closes the old engine's main and the number changes).
 				// Nothing is recorded or sent for a session that is no longer this conversation's: the message stays undispatched,
 				// and recovery sends it once to the session that takes over.
@@ -3994,6 +4010,30 @@ export class Hub {
 	}
 
 	/**
+	 * Improvement 822: a message that carries the owner's answer to main's git security card goes to its session's guard first, so main
+	 * finds the approval when it runs git again, and only this session has it. A guard that refuses gives none: the check asks again.
+	 */
+	private async tellGuard(convId: string, sessionId: string, messageSeq: number): Promise<void> {
+		const given = this.store.guardCardAnswer(messageSeq);
+		if (!given) return;
+		if (given.allow) this.keepAllowed(convId, given.allow.values, given.actionId);
+		try { await this.requireOmo().command("extension_request", { sessionId, name: GIT_GUARD_ANSWER_RPC, data: given.answer }); }
+		catch (error) {
+			if (!(error instanceof OmoCommandError)) throw error;
+			console.error(`git guard answer (${convId}): ${errorMessage(error)}`);
+		}
+	}
+
+	/** "Allow and proceed" on a git security card. The values are the user's findings: a failure's log names its kind only. */
+	private keepAllowed(conv: string, values: GuardAllow["values"], actionId: string): void {
+		try { this.options.gitGuardAllow?.(values, actionId); }
+		catch (error) {
+			console.error(`git guard allow ${actionId}: ${error instanceof Error ? error.name : "failed"}`);
+			this.emit(conv, "notice", { message: say(HUB_TEXT.gitGuardAllowFailed), level: "error" });
+		}
+	}
+
+	/**
 	 * Web onboarding todo 8: the engine's turn error for a Claude account that must sign in again (anthropic-subscription
 	 * sign-in-again.js) ends with a terminal command; the chat shows where to sign in instead, with the re-login action.
 	 */
@@ -4098,6 +4138,7 @@ export class Hub {
 			if (agent) await this.stopSession(convId, rt.sessionId, "owner");
 		} else await this.stopSession(convId, rt.sessionId, "owner");
 		this.dialogs.cancelScope(this.conversationScope(convId), say(HUB_TEXT.userStopped));
+		this.decisions?.stopGuardCards(this.conversationScope(convId));
 	}
 
 	/**
@@ -4518,6 +4559,8 @@ export class Hub {
 				return;
 			}
 			case "agent_settled": {
+				// Bug 794: taken before any wait, so an answer sent while the session is read is not judged by this turn's end.
+				const turnEndSeq = this.store.newestSeq();
 				const settledTurn = this.store.mainTurn(conv);
 				const source = settledTurn?.source;
 				// Todo 23 F9: this settle ends only the sessions of inputs it consumed; an input bound meanwhile (its prompt queued behind this run,
@@ -4541,7 +4584,7 @@ export class Hub {
 				if (this.decisions) {
 					const settledPath = this.store.getConversation(conv)?.threadId;
 					void this.reconcileDecisionMain(conv)
-						.then(() => { if (this.store.getConversation(conv)?.threadId === settledPath) this.decisions?.settled(owner.scope); })
+						.then(() => { if (this.store.getConversation(conv)?.threadId === settledPath) this.decisions?.settled(owner.scope, turnEndSeq); })
 						.catch((error) => console.error("main decision reconciliation:", error));
 				}
 				this.settling.set(conv, (this.settling.get(conv) ?? 0) + 1);
@@ -4600,7 +4643,8 @@ export class Hub {
 				this.store.pendingMainUsers("main").length > 0 ||
 				this.openQuestionCards("main", this.conversationScope("main")).size > 0 ||
 				this.dialogs.listScope(this.conversationScope("main")).length > 0 ||
-				this.ownedOpenDecisions("main").some(decision => decision.scope === this.conversationScope("main"));
+				// Bug 812: main's git security card belongs to no running call, so it does not hold the retry.
+				this.ownedOpenDecisions("main").some(decision => decision.scope === this.conversationScope("main") && !heldGuard(decision));
 			if (blocked()) return;
 			const rpc = this.requireOmo();
 			const state = await rpc.command<unknown>("get_state", { sessionId });
@@ -4663,9 +4707,20 @@ export class Hub {
 		const { title: rawTitle, allow, guard } = takeGuardAllow(typeof event.title === "string" ? event.title : "");
 		const permission = method === "select" && (event.nativePermission === undefined
 			? rawTitle.startsWith(PERMISSION_PREFIX) : event.nativePermission !== null);
-		const [firstLine, ...rest] = rawTitle.split("\n");
+		const guardCard = method === "select" && guard && !permission;
+		const { title: cardTitle, held } = takeHeldCard(rawTitle);
+		const [firstLine, ...rest] = cardTitle.split("\n");
 		const detailParts = [rest.join("\n").trim(), typeof event.message === "string" ? event.message : "", typeof event.prefill === "string" ? event.prefill : ""];
+		const options = Array.isArray(event.options) ? (event.options as unknown[]).map(String) : [];
 		const actionId = scopedActionId(owner.scope, requestId);
+		if (guardCard && held && this.decisions && owner.scope === this.conversationScope(owner.conv)) {
+			// Improvement 822: the gateway keeps main's card, so the engine's wait ends as main's own questions do (releaseMainWait).
+			const kept = this.decisions.holdGuardCard(owner, { actionId, sourceRequestId: requestId, payload: { title: firstLine ?? "", detail: detailParts.filter(Boolean).join("\n\n"), options,
+				...(typeof event.toolCallId === "string" ? { toolCallId: event.toolCallId } : {}), gitGuard: true, guard: { ...held, allow } } },
+			(decision) => this.emit(owner.conv, "action.request", releasedCard(decision)));
+			if (kept) this.omo?.send({ type: "extension_ui_response", id: requestId, sessionId: owner.sessionId, cancelled: true });
+			return;
+		}
 		if (this.dialogs.getExact(actionId) || this.questions.has(actionId)) return;
 		const request = this.dialogs.open(
 			{
@@ -4679,7 +4734,7 @@ export class Hub {
 				permission,
 				title: permission ? say(HUB_TEXT.permissionTitle, { tool: firstLine?.slice(PERMISSION_PREFIX.length).trim() ?? "" }) : (firstLine ?? ""),
 				detail: detailParts.filter(Boolean).join("\n\n"),
-				options: Array.isArray(event.options) ? (event.options as unknown[]).map(String) : [],
+				options,
 			},
 			// A git security card's "allow and proceed" belongs to this card only; the gate accepts only its own options.
 			(resolution) => this.onDialogResolved(owner, requestId, resolution, method === "select" ? allow : null),
@@ -4691,11 +4746,12 @@ export class Hub {
 			payload: { title: request.title, detail: request.detail, options: request.options,
 				...(event.nativePermission ? { nativePermission: event.nativePermission } : {}),
 				...(typeof event.toolCallId === "string" ? { toolCallId: event.toolCallId } : {}),
-				...(method === "select" && guard && !permission ? { gitGuard: true } : {}) },
+				...(guardCard ? { gitGuard: true } : {}) },
 			deadlineAt: typeof event.timeout === "number" ? Date.now() + event.timeout : request.deadlineAt,
 		});
 		if (decision) this.linkCollaborationQuestion(owner.conv, decision.id);
 		this.emit(owner.conv, "action.request", decision ? { ...request, decisionId: decision.id } : request);
+		if (decision) this.decisions?.resendGuardAnswer(decision.id);
 	}
 
 	/**
@@ -4704,17 +4760,12 @@ export class Hub {
 	 * the dialog's receipt, for every extension. A timeout or cancel needs no receipt.
 	 */
 	private onDialogResolved(owner: ScopedUiOwner, sourceRequestId: string, resolution: DialogResolution, allow: GuardAllow | null = null): void {
-		this.decisions?.dialogEnded(owner, sourceRequestId, resolution.by);
-		if (allow !== null && resolution.by === "user" && resolution.answer.kind === "value" && resolution.answer.value === allow.option) {
-			try { this.options.gitGuardAllow?.(allow.values, resolution.actionId); }
-			catch (error) {
-				// The values are the user's findings: the log names the failure kind only.
-				console.error(`git guard allow ${sourceRequestId}: ${error instanceof Error ? error.name : "failed"}`);
-				this.emit(owner.conv, "notice", { message: say(HUB_TEXT.gitGuardAllowFailed), level: "error" });
-			}
-		}
 		const current = this.currentScopedUiOwner(owner.scope, owner.sessionPath);
 		const omo = this.omo;
+		this.decisions?.dialogEnded(owner, sourceRequestId, resolution.by, current !== null && omo !== null);
+		if (allow !== null && resolution.by === "user" && resolution.answer.kind === "value" && resolution.answer.value === allow.option) {
+			this.keepAllowed(owner.conv, allow.values, resolution.actionId);
+		}
 		if (current && omo) {
 			const a = resolution.answer;
 			const answer = a.kind === "value" ? { value: a.value } : a.kind === "confirm" ? { confirmed: a.confirmed } : { cancelled: true };
@@ -4726,7 +4777,11 @@ export class Hub {
 					...(submissionId === null ? {} : { answerId: submissionId }) })
 					.then(() => {
 						if (submissionId !== null) this.decisions?.dialogAnswersReceived(current, [{ uiRequestId: sourceRequestId, answerId: submissionId }]);
-					}, (error) => console.error(`dialog answer ${sourceRequestId}: ${errorMessage(error)}`));
+					}, (error) => {
+						console.error(`dialog answer ${sourceRequestId}: ${errorMessage(error)}`);
+						// Any other error (a lost link) proves nothing: the next open reads the engine's receipts and waiting dialogs.
+						if (submissionId !== null && error instanceof OmoCommandError) this.decisions?.dialogAnswerRefused(owner, sourceRequestId, submissionId);
+					});
 			}
 		}
 		this.emit(owner.conv, "action.resolved", resolution);
@@ -4947,8 +5002,9 @@ export class Hub {
 	}
 
 	private ownerForConversation(conv: string, sessionId: string): ScopedUiOwner | null {
-		const sessionPath = this.store.getConversation(conv)?.threadId;
-		if (!sessionPath?.startsWith("/")) return null;
+		const info = this.store.getConversation(conv);
+		const sessionPath = info ? this.sessionFile(info) : null;
+		if (sessionPath === null) return null;
 		return { conv, scope: this.conversationScope(conv), sessionId, sessionPath };
 	}
 
@@ -5309,8 +5365,8 @@ export class Hub {
 	}
 
 	private openSession(conv: ConversationInfo) {
-		const storedPath = conv.threadId?.startsWith("/") ? conv.threadId : null;
-		const sessionPath = storedPath ?? `${this.options.sessionDir.replace(/\/$/, "")}/zgw-${conv.id}.jsonl`;
+		const storedPath = this.sessionFile(conv);
+		const sessionPath = storedPath ?? defaultSessionFile(this.options.sessionDir, conv.id, this.options.platform);
 		let agent: MergedAgentDefinition | undefined;
 		let cwd = this.options.cwd;
 		// Agent isolation todo 11: the engine's memory store of a registered agent is its own folder beside its knowledge, never the

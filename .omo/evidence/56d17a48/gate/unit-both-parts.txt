@@ -1,0 +1,78 @@
+Type check and unit tests on two trees, 2026-12-26 03:02 to 03:21 KST: P1 = encryption alone, P2 = encryption and approval.
+The one failure is the place of these two copies: the test makes a folder inside the repository and expects "not a temporary folder",
+and both copies lay in the temporary folder. The full test, on the same source in a normal place, passes it.
+
+=== P1 type check
+STEP_EXIT 0
+=== P1 unit
+TEST_SPLIT contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-13cab28fa848021e/omo/0.0.1-beta/node_modules/.bin/omo
+TEST_SPLIT temp /tmp/zgw-test-7vHnpQ
+TEST_SPLIT document reader exit=0
+(fail) improvement 517 owned processes guard: nothing is signalled for a folder that is not a fixture root in a temp folder [589.08ms]
+(fail) improvement 517 owned processes guard: nothing is signalled for a folder that is not a fixture root in a temp folder [589.08ms]
+ 8598 pass
+ 1 fail
+Ran 8599 tests across 481 files. [448.54s]
+TEST_SPLIT shared files=481 exit=1
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [3.74s]
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+ 35 pass
+ 0 fail
+Ran 35 tests across 1 file. [10.23s]
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+ 12 pass
+ 0 fail
+Ran 12 tests across 1 file. [750.00ms]
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+ 30 pass
+ 0 fail
+Ran 30 tests across 1 file. [41.56s]
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [57.35s]
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT parked files=0 left out of this run; run them with: bun run test:parked
+TEST_SPLIT result shared=481 alone=5 failed=shared
+TEST_SPLIT temp removed
+STEP_EXIT 1
+=== P2 type check
+STEP_EXIT 0
+=== P2 unit
+TEST_SPLIT contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-13cab28fa848021e/omo/0.0.1-beta/node_modules/.bin/omo
+TEST_SPLIT temp /tmp/zgw-test-xVNePx
+TEST_SPLIT document reader exit=0
+(fail) improvement 517 owned processes guard: nothing is signalled for a folder that is not a fixture root in a temp folder [586.18ms]
+(fail) improvement 517 owned processes guard: nothing is signalled for a folder that is not a fixture root in a temp folder [586.18ms]
+ 8633 pass
+ 1 fail
+Ran 8634 tests across 482 files. [441.88s]
+TEST_SPLIT shared files=482 exit=1
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [3.56s]
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+ 35 pass
+ 0 fail
+Ran 35 tests across 1 file. [11.54s]
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+ 12 pass
+ 0 fail
+Ran 12 tests across 1 file. [857.00ms]
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+ 30 pass
+ 0 fail
+Ran 30 tests across 1 file. [44.41s]
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [55.92s]
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT parked files=0 left out of this run; run them with: bun run test:parked
+TEST_SPLIT result shared=482 alone=5 failed=shared
+TEST_SPLIT temp removed
+STEP_EXIT 1
+CHECKS_EXIT 1
+CHECKS_COMMAND_EXIT 1

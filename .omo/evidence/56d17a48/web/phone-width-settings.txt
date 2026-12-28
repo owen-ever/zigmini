@@ -1,0 +1,20 @@
+Work 56d17a48, web lane: the settings were wider than a phone in English (found while looking at the new views).
+
+How it was measured: the page in a frame of 390x844 in an Aside tab, served by test/fixtures/enroll-web-server.ts with the
+language "en" and two registered devices. The width of `#settings .settings-card`, and the right edge of the device rows.
+
+Before (the web/ folder of origin/dev f32f6a36e, served by the same fixture):
+  INFO lang "en"
+  INFO widths {"inner":390,"card":426,"rows":[410,410]}
+  The card is 426px wide on a 390px screen: its right edge, with the close button, is cut off.
+  In Korean the same page fits (card 390, rows end at 374): the Korean texts of a device row are shorter.
+
+Cause (seen in the measurement of each section's smallest width: #enroll 426): the column of the settings overlay takes
+the smallest width of its content, and an English device row does not wrap ("Model unknown · No connection history" beside
+"Revoke registration").
+
+After (this work tree, `.settings { grid-template-columns: minmax(0, 1fr); }` at 640px and below):
+  English, 390:  INFO widths {"inner":390,"card":390,"wide":0}
+  Korean, 390:   INFO widths {"inner":390,"card":390,"wide":0}
+  English, 1280: INFO widths {"inner":1280,"card":440,"wide":0}
+  "wide" counts the elements of the settings whose right edge is beyond the screen.

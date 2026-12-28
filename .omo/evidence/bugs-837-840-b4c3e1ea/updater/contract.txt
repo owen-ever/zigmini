@@ -1,0 +1,216 @@
+$ bun host/heavy-slot.ts run test --clean-env -- env "TMPDIR=~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/.updater-837.9vAJ1f" "ZIGMINI_HOME=~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/.updater-837.9vAJ1f/isolated" "ZGW_HOME=~/Developer/zigmini-gateway-wt/lane-updater-b4c3e1ea/.updater-837.9vAJ1f/isolated" "TMPDIR=/private/tmp/zgw-b4c3e1ea.qzY9Nk" "ZGW_TEST_EVIDENCE_DIR=~/Documents/zigmini-output/records-b4c3e1ea/updater" sh -c "bun test ./test/contract/update-background.contract.test.ts ./test/contract/update-command-keeper.contract.test.ts ./test/contract/update-step-handoff.contract.test.ts ./test/contract/schema-update-handoff.contract.test.ts && bun test ./test/contract/update-restart-continuity.contract.test.ts"
+헤비슬롯 대기: test 7번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 6번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 6번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 6번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 예상 시작 22:18)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+bun test v1.4.2 (744846f84)
+
+test/contract/update-background.contract.test.ts:
+BG704_ENV {"HOME":"/private/tmp/zgw-b4c3e1ea.qzY9Nk/zgw-contract-B2I91s/home","ZIGMINI_HOME":"/private/tmp/zgw-b4c3e1ea.qzY9Nk/zgw-contract-B2I91s/gateway-home","prefix":"zgw-test-704","ports":[60000,60001,60003],"launchctl":"/bin/launchctl","zigmini":"~/.zigmini/generations/3.2.0-beta-ac634faf016d/bin/zigmini"}
+BG704 T+8186ms main: {"state":"moved"}
+BG704 T+8187ms slot a drains
+BG704 T+9194ms update promoted
+BG704_EVIDENCE {"waited":0,"cellEnded":"yes","moved":"yes","result":"promoted","alone":"yes","cell":"yes","command":"yes","done":"ended\n","cut":0,"state":"running","notices":["{\"type\":\"custom_message\",\"customType\":\"senpi-terminal:notification\",\"content\":\"<system-reminder>Background terminal session bash_1 finished: completed (exit code 0).</system-reminder>\",\"display\":false,\"details\":{\"ticketId\":\"ae523fe2-c162-4134-b7b6-d68cafcc4664\"},\"id\":\"01c87e58\",\"parentId\":\"696deea1\",\"timestamp\":\"2026-12-26T13:20:40.296Z\"}"]}
+(pass) background work of an ended turn survives an update, and the work goes on by itself [12498.62ms]
+BG704_ENV {"HOME":"/private/tmp/zgw-b4c3e1ea.qzY9Nk/zgw-contract-E85FYk/home","ZIGMINI_HOME":"/private/tmp/zgw-b4c3e1ea.qzY9Nk/zgw-contract-E85FYk/gateway-home","prefix":"zgw-test-704","ports":[60036,60037,60039],"launchctl":"/bin/launchctl","zigmini":"~/.zigmini/generations/3.2.0-beta-ac634faf016d/bin/zigmini"}
+BG704 T+4138ms main: {"state":"moved"}
+BG704 T+4139ms slot a drains
+BG704 T+5162ms update promoted
+(pass) a turn that the overlap deadline ends goes on on the new engine, told what was cut [7978.42ms]
+BG704_ENV {"HOME":"/private/tmp/zgw-b4c3e1ea.qzY9Nk/zgw-contract-r6JYkK/home","ZIGMINI_HOME":"/private/tmp/zgw-b4c3e1ea.qzY9Nk/zgw-contract-r6JYkK/gateway-home","prefix":"zgw-test-704","ports":[60062,60063,60065],"launchctl":"/bin/launchctl","zigmini":"~/.zigmini/generations/3.2.0-beta-ac634faf016d/bin/zigmini"}
+BG704 T+4839ms main: {"state":"moved"}
+BG704 T+4840ms slot a drains
+BG704 T+5660ms update promoted
+(pass) a work that only watches opens on the new engine at once, and its watch starts again and wakes it [11187.05ms]
+
+test/contract/update-command-keeper.contract.test.ts:
+BG704_ENV {"HOME":"/private/tmp/zgw-b4c3e1ea.qzY9Nk/zgw-contract-RZCNey/home","ZIGMINI_HOME":"/private/tmp/zgw-b4c3e1ea.qzY9Nk/zgw-contract-RZCNey/gateway-home","prefix":"zgw-test-704","ports":[60099,60100,60102],"launchctl":"/bin/launchctl","zigmini":"~/.zigmini/generations/3.2.0-beta-ac634faf016d/bin/zigmini"}
+BG704 T+4776ms main: {"state":"moved"}
+BG704 T+4776ms slot a drains
+BG704 T+5599ms update promoted
+BG704 T+8295ms main: {"state":"moved"}
+BG704 T+8295ms slot b drains
+BG704 T+9116ms update promoted
+(pass) a command goes on through two updates in a row, and the work's kill_bash ends it on the third engine [13002.86ms]
+BG704_ENV {"HOME":"/private/tmp/zgw-b4c3e1ea.qzY9Nk/zgw-contract-XVTRct/home","ZIGMINI_HOME":"/private/tmp/zgw-b4c3e1ea.qzY9Nk/zgw-contract-XVTRct/gateway-home","prefix":"zgw-test-704","ports":[60137,60138,60140],"launchctl":"/bin/launchctl","zigmini":"~/.zigmini/generations/3.2.0-beta-ac634faf016d/bin/zigmini"}
+BG704 T+4805ms main: {"state":"moved"}
+BG704 T+4806ms slot a drains
+BG704 T+5625ms update promoted
+(pass) the operator's Stop on the new engine ends a command that the old engine started [8706.01ms]
+BG704_ENV {"HOME":"/private/tmp/zgw-b4c3e1ea.qzY9Nk/zgw-contract-3lo1Tp/home","ZIGMINI_HOME":"/private/tmp/zgw-b4c3e1ea.qzY9Nk/zgw-contract-3lo1Tp/gateway-home","prefix":"zgw-test-704","ports":[60165,60166,60168],"launchctl":"/bin/launchctl","zigmini":"~/.zigmini/generations/3.2.0-beta-ac634faf016d/bin/zigmini"}
+BG704 T+5195ms main: {"state":"moved"}
+BG704 T+5196ms slot a drains
+BG704 T+6017ms update promoted
+(pass) right after an update `bash_1` is still the command, and the watch beside it can be ended, too [9533.68ms]
+BG704_ENV {"HOME":"/private/tmp/zgw-b4c3e1ea.qzY9Nk/zgw-contract-fwP8Et/home","ZIGMINI_HOME":"/private/tmp/zgw-b4c3e1ea.qzY9Nk/zgw-contract-fwP8Et/gateway-home","prefix":"zgw-test-704","ports":[60195,60196,60198],"launchctl":"/bin/launchctl","zigmini":"~/.zigmini/generations/3.2.0-beta-ac634faf016d/bin/zigmini"}
+(pass) the end of the bridge ends the command and its keeper [6305.22ms]
+
+test/contract/update-step-handoff.contract.test.ts:
+BG704_ENV {"HOME":"/private/tmp/zgw-b4c3e1ea.qzY9Nk/zgw-contract-TO4SuP/home","ZIGMINI_HOME":"/private/tmp/zgw-b4c3e1ea.qzY9Nk/zgw-contract-TO4SuP/gateway-home","prefix":"zgw-test-704","ports":[60207,60208,60210],"launchctl":"/bin/launchctl","zigmini":"~/.zigmini/generations/3.2.0-beta-ac634faf016d/bin/zigmini"}
+BG704 T+6226ms main: {"state":"moved"}
+BG704 T+6227ms slot a drains
+BG704 T+8983ms update promoted
+BG704 T+8983ms {"moment":"while the answer is written","step":6,"at":5,"moved":"yes","movedMs":2304,"went":"yes","wentMs":2756,"result":"promoted"}
+BG704 T+12115ms main: {"state":"moved"}
+BG704 T+12116ms slot b drains
+BG704 T+13040ms update promoted
+BG704 T+13140ms {"moment":"while a cell runs","step":11,"at":11,"moved":"yes","movedMs":501,"went":"yes","wentMs":1024,"result":"promoted"}
+BG704 T+15364ms main: {"state":"moved"}
+BG704 T+15364ms slot a drains
+BG704 T+15571ms update promoted
+BG704 T+16449ms {"moment":"between two steps","step":17,"at":13,"moved":"yes","movedMs":536,"went":"yes","wentMs":1085,"result":"promoted"}
+BG704 T+19918ms main: {"state":"moved"}
+BG704 T+19918ms slot b drains
+BG704 T+20328ms update promoted
+BG704 T+20863ms {"moment":"while the answer is written","step":19,"at":18,"moved":"yes","movedMs":765,"went":"yes","wentMs":945,"result":"promoted"}
+BG704 T+24233ms main: {"state":"moved"}
+BG704 T+24233ms slot a drains
+BG704 T+24440ms update promoted
+BG704 T+25330ms {"moment":"while a cell runs","step":24,"at":24,"moved":"yes","movedMs":495,"went":"yes","wentMs":1097,"result":"promoted"}
+BG704 T+27450ms main: {"state":"moved"}
+BG704 T+27451ms slot b drains
+BG704 T+27656ms update promoted
+BG704 T+28530ms {"moment":"between two steps","step":30,"at":26,"moved":"yes","movedMs":505,"went":"yes","wentMs":1079,"result":"promoted"}
+BG704_STEPS {"rounds":[{"moment":"while the answer is written","step":6,"at":5,"moved":"yes","movedMs":2304,"went":"yes","wentMs":2756,"result":"promoted"},{"moment":"while a cell runs","step":11,"at":11,"moved":"yes","movedMs":501,"went":"yes","wentMs":1024,"result":"promoted"},{"moment":"between two steps","step":17,"at":13,"moved":"yes","movedMs":536,"went":"yes","wentMs":1085,"result":"promoted"},{"moment":"while the answer is written","step":19,"at":18,"moved":"yes","movedMs":765,"went":"yes","wentMs":945,"result":"promoted"},{"moment":"while a cell runs","step":24,"at":24,"moved":"yes","movedMs":495,"went":"yes","wentMs":1097,"result":"promoted"},{"moment":"between two steps","step":30,"at":26,"moved":"yes","movedMs":505,"went":"yes","wentMs":1079,"result":"promoted"}],"done":"yes","count":100,"commands":1}
+(pass) a running turn moves at its next step on every one of six updates in a row, and every step runs exactly once [59830.84ms]
+BG704_ENV {"HOME":"/private/tmp/zgw-b4c3e1ea.qzY9Nk/zgw-contract-Jjr8UC/home","ZIGMINI_HOME":"/private/tmp/zgw-b4c3e1ea.qzY9Nk/zgw-contract-Jjr8UC/gateway-home","prefix":"zgw-test-704","ports":[60308,60309,60311],"launchctl":"/bin/launchctl","zigmini":"~/.zigmini/generations/3.2.0-beta-ac634faf016d/bin/zigmini"}
+BG704 T+5401ms main: {"state":"moved"}
+BG704 T+5402ms slot a drains
+BG704 T+7755ms update promoted
+(pass) main moves first in the middle of its own turn and goes on by itself; the work follows only after main answered [47275.17ms]
+BG704_ENV {"HOME":"/private/tmp/zgw-b4c3e1ea.qzY9Nk/zgw-contract-0sSjyR/home","ZIGMINI_HOME":"/private/tmp/zgw-b4c3e1ea.qzY9Nk/zgw-contract-0sSjyR/gateway-home","prefix":"zgw-test-704","ports":[60346,60347,60349],"launchctl":"/bin/launchctl","zigmini":"~/.zigmini/generations/3.2.0-beta-ac634faf016d/bin/zigmini"}
+BG704 T+4723ms main: {"state":"moved"}
+BG704 T+5238ms main: {"state":"moved"}
+BG704 T+5241ms update failure
+BG704_REFUSED {"drained":"no (the update ended without a drain: ZGW_HANDOFF FAILED {\"untouched\":false,\"message\":\"The main conversation did not work on the new version, so running work stayed on the old one: contract\",\"served\":true,\"engineKept\":true})","result":"failure","signals":["ZGW_HANDOFF FAILED {\"untouched\":false,\"message\":\"The main conversation did not work on the new version, so running work stayed on the old one: contract\",\"served\":true,\"engineKept\":true}"],"at":8,"resumes":0,"mainResumes":2}
+(pass) when main does not work on the new engine, the running work stays on the old one and main comes back [41345.68ms]
+BG704_ENV {"HOME":"/private/tmp/zgw-b4c3e1ea.qzY9Nk/zgw-contract-8EByCO/home","ZIGMINI_HOME":"/private/tmp/zgw-b4c3e1ea.qzY9Nk/zgw-contract-8EByCO/gateway-home","prefix":"zgw-test-704","ports":[60564,60565,60567],"launchctl":"/bin/launchctl","zigmini":"~/.zigmini/generations/3.2.0-beta-ac634faf016d/bin/zigmini"}
+BG704 T+6217ms main: {"state":"moved"}
+BG704 T+6217ms slot a drains
+BG704 T+10213ms update promoted
+BG704 T+15226ms main: {"state":"moved"}
+BG704 T+15227ms slot b drains
+BG704 T+19116ms update promoted
+(pass) a step longer than the limit is cut, and the work is told what was cut and goes on without repeating a step [22364.62ms]
+BG704_ENV {"HOME":"/private/tmp/zgw-b4c3e1ea.qzY9Nk/zgw-contract-V77pB9/home","ZIGMINI_HOME":"/private/tmp/zgw-b4c3e1ea.qzY9Nk/zgw-contract-V77pB9/gateway-home","prefix":"zgw-test-704","ports":[60610,60611,60613],"launchctl":"/bin/launchctl","zigmini":"~/.zigmini/generations/3.2.0-beta-ac634faf016d/bin/zigmini"}
+BG704 T+4139ms main: {"state":"moved"}
+BG704 T+4140ms slot a drains
+BG704 T+5368ms update promoted
+(pass) a work that waits for a tool permission moves only after the answer, and the tool runs once [8069.41ms]
+BG704_ENV {"HOME":"/private/tmp/zgw-b4c3e1ea.qzY9Nk/zgw-contract-i7Xccw/home","ZIGMINI_HOME":"/private/tmp/zgw-b4c3e1ea.qzY9Nk/zgw-contract-i7Xccw/gateway-home","prefix":"zgw-test-704","ports":[60640,60641,60643],"launchctl":"/bin/launchctl","zigmini":"~/.zigmini/generations/3.2.0-beta-ac634faf016d/bin/zigmini"}
+BG704 T+4152ms main: {"state":"moved"}
+BG704 T+4152ms slot a drains
+BG704 T+8245ms update promoted
+(pass) a permission card still open at the limit is replaced by one answerable card, and the tool runs once after the answer [11836.56ms]
+BG704_ENV {"HOME":"/private/tmp/zgw-b4c3e1ea.qzY9Nk/zgw-contract-lAtKEg/home","ZIGMINI_HOME":"/private/tmp/zgw-b4c3e1ea.qzY9Nk/zgw-contract-lAtKEg/gateway-home","prefix":"zgw-test-704","ports":[60690,60691,60693],"launchctl":"/bin/launchctl","zigmini":"~/.zigmini/generations/3.2.0-beta-ac634faf016d/bin/zigmini"}
+BG704 T+6557ms main: {"state":"moved"}
+BG704 T+6558ms slot a drains
+BG704 T+8902ms update promoted
+BG704_MESSAGE {"result":"promoted","asked":1,"answered":1,"mainResumes":1,"work":{"kind":"work","id":"2a0d8811-4877-4a81-8d98-35d1a058be54","conv":"main","title":"background","reported":0,"state":"cancelled","updatedAt":"2026-12-26T13:24:53.859Z","model":{"provider":"fake","id":"fake-1","thinkingLevel":"medium","at":"2026-12-26T13:24:53.110Z"}},"workResumes":0,"stoppedAt":2,"steps":2}
+(pass) a message to main during its move is answered exactly once, and a stopped work stays stopped [11673.08ms]
+BG704_ENV {"HOME":"/private/tmp/zgw-b4c3e1ea.qzY9Nk/zgw-contract-p3R705/home","ZIGMINI_HOME":"/private/tmp/zgw-b4c3e1ea.qzY9Nk/zgw-contract-p3R705/gateway-home","prefix":"zgw-test-704","ports":[60744,60745,60747],"launchctl":"/bin/launchctl","zigmini":"~/.zigmini/generations/3.2.0-beta-ac634faf016d/bin/zigmini"}
+BG704 T+6138ms main: {"state":"moved"}
+BG704 T+6139ms slot a drains
+BG704 T+8695ms update promoted
+(pass) messages to main before, at and after its release are each taken exactly once [11558.22ms]
+BG704_ENV {"HOME":"/private/tmp/zgw-b4c3e1ea.qzY9Nk/zgw-contract-UjMrqh/home","ZIGMINI_HOME":"/private/tmp/zgw-b4c3e1ea.qzY9Nk/zgw-contract-UjMrqh/gateway-home","prefix":"zgw-test-704","ports":[60777,60778,60780],"launchctl":"/bin/launchctl","zigmini":"~/.zigmini/generations/3.2.0-beta-ac634faf016d/bin/zigmini"}
+BG704 T+4366ms main: {"state":"moved"}
+BG704 T+4367ms slot a drains
+BG704 T+5394ms update promoted
+(pass) a main that is compacting before the update finishes the compaction, moves and answers [8889.25ms]
+BG704_ENV {"HOME":"/private/tmp/zgw-b4c3e1ea.qzY9Nk/zgw-contract-SIkF2O/home","ZIGMINI_HOME":"/private/tmp/zgw-b4c3e1ea.qzY9Nk/zgw-contract-SIkF2O/gateway-home","prefix":"zgw-test-704","ports":[60806,60807,60809],"launchctl":"/bin/launchctl","zigmini":"~/.zigmini/generations/3.2.0-beta-ac634faf016d/bin/zigmini"}
+BG704 T+6211ms main: {"state":"moved"}
+BG704 T+6212ms slot a drains
+BG704 T+7443ms update promoted
+(pass) a work whose turn is compacting when the update asks finishes the compaction and goes on without repeating a step [11132.41ms]
+BG704_ENV {"HOME":"/private/tmp/zgw-b4c3e1ea.qzY9Nk/zgw-contract-9IDr0d/home","ZIGMINI_HOME":"/private/tmp/zgw-b4c3e1ea.qzY9Nk/zgw-contract-9IDr0d/gateway-home","prefix":"zgw-test-704","ports":[60834,60835,60837],"launchctl":"/bin/launchctl","zigmini":"~/.zigmini/generations/3.2.0-beta-ac634faf016d/bin/zigmini"}
+BG704 T+7216ms main: {"state":"moved"}
+BG704 T+7217ms slot a drains
+BG704 T+8548ms update promoted
+(pass) every work that still answers on the old engine can report there while it drains [11172.11ms]
+
+test/contract/schema-update-handoff.contract.test.ts:
+(pass) schema update environment excludes inherited production and native ownership controls [0.10ms]
+(pass) schema update proof rejects ready-only and each missing behavioral assertion [0.05ms]
+(pass) durable registration proof reads the owned WAL copy and preserves its source bytes [13.21ms]
+(pass) durable registration proof refuses absent incarnation, stale host, wrong kind and non-owned agent [3.62ms]
+(pass) owned service manager refuses production labels and paths without launching them [0.95ms]
+(pass) PATH service command runs a fake HTTP provider and drains its real child without launchd [85.51ms]
+(pass) failed explicit package input writes a failure and removes its owned synthetic root [187.48ms]
+(skip) packaged beta7 live-old/schema10 update preserves real registered state and completes
+
+1 tests skipped:
+(skip) packaged beta7 live-old/schema10 update preserves real registered state and completes
+
+ 25 pass
+ 1 skip
+ 0 fail
+ 256 expect() calls
+Ran 26 tests across 4 files. [314.69s]
+bun test v1.4.2 (744846f84)
+
+test/contract/update-restart-continuity.contract.test.ts:
+(pass) bug 118: a restarted gateway waits out the previous OMO host's session claim instead of failing the turn [9125.73ms]
+(pass) an update's bridge and gateway restart keeps the conversation and finishes the interrupted work [7773.30ms]
+
+ 2 pass
+ 0 fail
+ 13 expect() calls
+Ran 2 tests across 1 file. [16.93s]

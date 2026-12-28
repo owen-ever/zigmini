@@ -22,7 +22,7 @@ export function dockerRunner(bin = "docker", timeoutMs = DOCKER_TIMEOUT_MS): Doc
 	return async (args) => {
 		let proc;
 		try {
-			proc = Bun.spawn([bin, ...args], { stdin: "ignore", stdout: "pipe", stderr: "pipe", detached: true });
+			proc = Bun.spawn([bin, ...args], { stdin: "ignore", stdout: "pipe", stderr: "pipe", detached: true, windowsHide: true });
 		} catch {
 			return null;
 		}

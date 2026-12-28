@@ -27,6 +27,8 @@ export const RUNTIME_SLOTS: readonly RuntimeSlot[] = ["a", "b"];
 export interface RuntimePorts {
 	readonly web: number;
 	readonly app: number;
+	/** The encrypted app port (src/phone-ports.ts); it is open only while the app port is on. */
+	readonly appTls: number;
 	readonly bridge: number;
 	readonly stt: number;
 	readonly tts: number;
@@ -106,6 +108,7 @@ export function runtimePaths(env: Env = process.env, exists: (path: string) => b
 	const omo = join(home, "omo");
 	const slot = runtimeSlot(env);
 	const suffix = slotSuffix(slot);
+	const app = port(env, "ZGW_LAN_PORT", DEFAULT_PORTS.app);
 	return {
 		home,
 		agents: join(home, "agents"),
@@ -138,7 +141,8 @@ export function runtimePaths(env: Env = process.env, exists: (path: string) => b
 		launchdPrefix: value(env, "ZIGMINI_LAUNCHD_PREFIX") ?? DEFAULT_LAUNCHD_PREFIX,
 		ports: {
 			web: port(env, "ZGW_PORT", DEFAULT_PORTS.web),
-			app: port(env, "ZGW_LAN_PORT", DEFAULT_PORTS.app),
+			app,
+			appTls: port(env, "ZGW_LAN_TLS_PORT", app + 1),
 			bridge: port(env, "ZGW_OMO_PORT", slotBridgePort(DEFAULT_PORTS.bridge, slot)),
 			stt: port(env, "ZGW_STT_PORT", DEFAULT_PORTS.stt),
 			tts: port(env, "ZGW_TTS_PORT", DEFAULT_PORTS.tts),

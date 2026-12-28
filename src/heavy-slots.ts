@@ -1,9 +1,14 @@
-import { closeSync, openSync, readdirSync, readFileSync, readSync } from "node:fs";
+import { closeSync, openSync, readdirSync, readFileSync, readSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
 import { runtimeHome, type Env } from "./runtime/paths.ts";
+import { isWindows } from "./runtime/platform.ts";
+import { startedAt, type WindowsKernel, windowsKernel } from "./runtime/windows-kernel.ts";
+import { tildeHome } from "./security/terms.ts";
 
 export const KINDS = ["android", "test", "mutation", "omo-check", "build"] as const;
 export type Kind = typeof KINDS[number];
+/** The owner of a slot; it is in the slot from the moment the slot exists. */
+export const PID_FILE = "pid";
 export const SLOT_INFO_FILE = "info.json";
 /** Work 567c0b80: the limit and deadline of the run that holds a slot, written beside info.json in the same claim. */
 export const SLOT_RUN_FILE = "run.json";
@@ -72,13 +77,31 @@ export function isKind(value: string): value is Kind {
 	return KINDS.some((kind) => kind === value);
 }
 
-export function isAlive(pid: number): boolean {
+/** Whether the process `pid` runs and, where the system can tell, is still the one that wrote `file`. */
+export type Alive = (pid: number, file?: string) => boolean;
+
+/** A clock set back a little between the start of a process and its file does not make the process a stranger. */
+const CLOCK_SLACK_MS = 5_000;
+
+/**
+ * Improvement 700: Windows gives the pid of an ended process to a new one within minutes, so the slot of a runner that was killed
+ * would look held for as long as that stranger runs. A process that started after the file was written did not write it, and
+ * neither did one this user may not read: the slot folder belongs to one user.
+ */
+export function pidReused(pid: number, file: string, kernel: Pick<WindowsKernel, "process"> = windowsKernel()): boolean {
+	const written = statSync(file, { throwIfNoEntry: false })?.mtimeMs;
+	if (written === undefined) return false;
+	const owner = kernel.process(pid);
+	return owner === null || startedAt(owner.start) > written + CLOCK_SLACK_MS;
+}
+
+export function isAlive(pid: number, file?: string, platform: string = process.platform, reused: (pid: number, file: string) => boolean = pidReused): boolean {
 	try {
 		process.kill(pid, 0);
-		return true;
 	} catch (error) {
-		return (error as NodeJS.ErrnoException).code === "EPERM";
+		if ((error as NodeJS.ErrnoException).code !== "EPERM") return false;
 	}
+	return file === undefined || !isWindows(platform) || !reused(pid, file);
 }
 
 function commandStart(argv: readonly string[]): number {
@@ -129,10 +152,16 @@ export function readSessionHeader(file: string): { id: string | null; root: stri
 	}
 }
 
+/** The home folder that commands and git name; Windows names it with either separator and in any letter case (tildeHome). */
+export function userHome(env: Env, platform: string = process.platform): string | undefined {
+	return isWindows(platform) ? env.USERPROFILE : env.HOME;
+}
+
 /** The command as every runner shows it: env words removed, the home folder as `~`, not cut (the estimate key reads it whole). */
-export function commandText(command: readonly string[], env: Env): string {
+export function commandText(command: readonly string[], env: Env, platform: string = process.platform): string {
 	const text = command.slice(commandStart(command)).join(" ");
-	return env.HOME ? text.replaceAll(env.HOME, () => "~") : text;
+	const home = userHome(env, platform);
+	return home ? tildeHome(text, home, platform) : text;
 }
 
 export function slotInfo(kind: Kind, command: readonly string[], env: Env, now: Date): SlotInfo {
@@ -167,11 +196,17 @@ function isLimit(value: unknown): value is number {
 
 export function slotOwner(path: string): number | null {
 	try {
-		const pid = Number(readFileSync(join(path, "pid"), "utf8").trim());
+		const pid = Number(readFileSync(join(path, PID_FILE), "utf8").trim());
 		return Number.isSafeInteger(pid) && pid > 0 ? pid : null;
 	} catch {
 		return null;
 	}
+}
+
+/** The owner of a slot while it runs. */
+export function liveOwner(path: string, alive: Alive): number | null {
+	const pid = slotOwner(path);
+	return pid !== null && alive(pid, join(path, PID_FILE)) ? pid : null;
 }
 
 function readInfo(path: string): SlotInfo | null {
@@ -318,7 +353,7 @@ function byStart(a: Omit<HeavyWait, "kind">, b: Omit<HeavyWait, "kind">): number
  * Reads live slots and the end records of the last END_KEEP_MS before `now` without reclaiming or removing anything,
  * including remnants from older host copies.
  */
-export function readHeavySlots(dir: string, alive: (pid: number) => boolean = isAlive, now: number = Date.now()): HeavySnapshot {
+export function readHeavySlots(dir: string, alive: Alive = isAlive, now: number = Date.now()): HeavySnapshot {
 	let names: string[];
 	try {
 		names = readdirSync(dir).sort();
@@ -343,15 +378,15 @@ export function readHeavySlots(dir: string, alive: (pid: number) => boolean = is
 		const marker = WAIT_MARKER.exec(name);
 		if (marker) {
 			const pid = Number(marker[1]);
-			if (!Number.isSafeInteger(pid) || !alive(pid)) continue;
+			if (!Number.isSafeInteger(pid) || !alive(pid, path)) continue;
 			const info = readInfo(path);
 			if (info) waiting.set(pid, { pid, kind: info.kind, ...infoFields(info) });
 			continue;
 		}
 		const match = /^(android|test|mutation|omo-check|build|total)-\d+$/.exec(name);
 		if (!match && name !== EXCLUSIVE_WAIT) continue;
-		const pid = slotOwner(path);
-		if (pid === null || !alive(pid)) continue;
+		const pid = liveOwner(path, alive);
+		if (pid === null) continue;
 		if (name === EXCLUSIVE_WAIT) {
 			exclusive = pid;
 			continue;

@@ -10,6 +10,11 @@ export interface EngineSocketOptions {
 	readonly agentDir: string;
 }
 
+/** The node_modules folder of the engine that `binary` starts. */
+function engineModules(binary: string): string {
+	return dirname(dirname(dirname(realpathSync(binary))));
+}
+
 /** A package.json, or null when the file is not there. A file that is there but cannot be read is an error. */
 function manifest(path: string): { readonly name?: unknown; readonly exports?: Record<string, unknown> } | null {
 	try {
@@ -38,9 +43,12 @@ export function engineAuthModule(binary: string, modules: string, legacy: string
 	return path;
 }
 
-/** Use the selected engine's key-record validation and challenge-response implementation. */
+/**
+ * Use the selected engine's key-record validation and challenge-response implementation. On Windows (improvement 700) it also turns
+ * the socket path into the host's named pipe, with the secret the host left in `<socket>.secret`.
+ */
 export async function connectEngineSocket(options: EngineSocketOptions): Promise<Socket> {
-	const modules = dirname(dirname(dirname(realpathSync(options.binary))));
+	const modules = engineModules(options.binary);
 	const authPath = join(modules, "@code-yeongyu/senpi/dist/modes/rpc/rpc-auth-client.js");
 	const selected = engineAuthModule(options.binary, modules, authPath);
 	if (selected !== null) {

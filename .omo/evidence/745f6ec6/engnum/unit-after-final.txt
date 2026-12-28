@@ -1,0 +1,33 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/commands.test.ts:
+(pass) parseOptionCommand turns short on/off phrases into option changes [0.18ms]
+(pass) parseOptionCommand leaves ordinary messages for the model [0.02ms]
+(pass) gateway command text guard: version-reply-names-the-engine-and-the-omo-below-it-in-both-languages [0.17ms]
+(pass) gateway command text guard: version-reply-and-command-description-follow-language [0.37ms]
+(pass) gateway command text guard: usage-reply-unavailable-text-and-command-description-follow-language [0.72ms]
+(pass) gateway command text guard: compact-command-description-follows-language [0.02ms]
+
+test/unit/version.test.ts:
+(pass) /version command > matches only the bare command [0.02ms]
+(pass) /version command > reads the running omo install and engine from get_protocol_info [0.08ms]
+(pass) /version command > compares major.minor.patch, ignoring install suffixes [0.01ms]
+(pass) version report > shows all three versions and an update line when npm is newer [0.02ms]
+(pass) version report > omits the update line when the running omo is current [0.02ms]
+(pass) version report > a registry failure or a disconnected omo keeps the other values [0.02ms]
+(pass) version report > reads package.json and compat.json and uses the handshake only while omo is ready [0.94ms]
+(pass) version report > loads the repository pin from src/engine/compat.json by default [0.20ms]
+(pass) version report > reports an unavailable pin without throwing [0.05ms]
+(pass) latest omo lookup > caches a success for the TTL and asks again after it [0.05ms]
+(pass) latest omo lookup > concurrent requests share one fetch [0.03ms]
+(pass) latest omo lookup > reports HTTP, body and network failures without caching them [0.07ms]
+(pass) latest omo lookup > a registry that does not answer times out [20.07ms]
+(pass) guard (unmutated): an-engine-with-a-version-of-its-own-is-compared-by-the-omo-release-below-it [0.74ms]
+(pass) guard (unmutated): npm-install-reports-the-packaged-commit [0.33ms]
+(pass) guard (unmutated): the env build commit wins over the packaged one [0.25ms]
+(pass) guard (unmutated): a packaged value that is not a commit SHA is not shown [0.32ms]
+
+ 23 pass
+ 0 fail
+ 51 expect() calls
+Ran 23 tests across 2 files. [42.00ms]

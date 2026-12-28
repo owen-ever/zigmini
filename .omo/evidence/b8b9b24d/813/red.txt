@@ -1,0 +1,54 @@
+RED a long prompt between two apostrophes is allowed, whatever its language and lines, for task and workflow
+    AssertionError: task
+    + actual - expected
+    
+    + 'Could not check whether <tmp>/zgw-text-is-no-path-CBedpZ/code/t stop. Read src/hub.ts and web/app.js, then go on with test/unit. Read src/hub.ts and web/app.js, then go on with test/unit. Read src/hub.ts and web/app.js, then go on with test/unit. Read src/hub.ts and web/app.js, then go on with test/unit. Read src/hub.ts and web/app.js, then go on with test/unit. Read src/hub.ts and web/app.js, then go on with test/unit. Read src/hub.ts and web/app.js, then go on with test/unit. Read src/hub.ts and web/app.js, then go on with test/unit. Read src/hub.ts and web/app.js, then go on with test/unit. Read src/hub.ts and
+RED a long text is allowed below a missing folder, an existing one and a file, as many names or as one
+    AssertionError: names below a missing folder
+    + actual - expected
+    
+    + 'Could not check whether <tmp>/zgw-text-is-no-path-4Qaznk/code/none/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ ... 
+    - undefined
+    
+RED a text below a file that lies as deep as a path can go is allowed
+    AssertionError: one name
+    + actual - expected
+    
+    + 'Could not check whether <tmp>/zgw-text-is-no-path-smcd3b/code/ddddddddddddddddddddddddddddddddddddddddddddddddd/ddd ... 
+    - undefined
+    
+RED a missing breadcrumb whose path is too long is no failure below a folder that does not exist
+    AssertionError: a path that just fits
+    + actual - expected
+    
+    + 'Could not check whether <tmp>/zgw-text-is-no-path-5Ji4QD/code/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ ... 
+    - undefined
+    
+RED a too long path in the moved folder is refused with its new location: by itself, through links and with ..
+    AssertionError: ~/.t3/worktrees/app/w1
+    + actual - expected
+    
+    + 'Could not check whether <tmp>/zgw-text-is-no-path-bDXM15/.t3/worktrees/app/w1/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab ... 
+    - 'This folder moved to <tmp>/zgw-text-is-no-path-bDXM15/.omo/desktop. Use <tmp>/zgw-text-is-no-path-bDXM15/.omo/desktop/worktrees/app/w1/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab ... 
+    
+RED a NUL ends the path: the text before it decides
+    AssertionError: inside
+    + actual - expected
+    
+    + 'Could not check whether <tmp>/zgw-text-is-no-path-M0qCj0/code/a/b\x00c is in a folder that moved: the lookup failed with ERR_INVALID_ARG_VALUE. Nothing was run.'
+    - undefined
+    
+RED a text of 10000 names takes few lookups
+    AssertionError: Expected values to be strictly equal:
+    + actual - expected
+    
+    + "Error: ENAMETOOLONG: name too long, open '<tmp>/zgw-text-is-no-path-eD4Okq/code/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/a ... 
+    - undefined
+    
+RED a long text below a folder another user closed is judged as a short path there is: by the folder's place and all names
+    AssertionError: ab/ab/ab/a
+    + actual - expected
+    
+    + 'Error: EACCES'
+    - undefined
+    

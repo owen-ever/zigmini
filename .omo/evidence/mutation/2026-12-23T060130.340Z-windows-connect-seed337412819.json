@@ -1,0 +1,187 @@
+{
+  "target": "windows-connect",
+  "seed": 337412819,
+  "count": 16,
+  "results": [
+    {
+      "id": "src/engine/git-bash.ts#logical-flip#0#const besideGit = (read(env, \"PATH\") ?? \"\").split(\";\").filter((dir) => dir !== \"\" && exists(win32.join(dir, \"git.exe\")))",
+      "file": "src/engine/git-bash.ts",
+      "line": 30,
+      "operator": "logical-flip",
+      "before": "\tconst besideGit = (read(env, \"PATH\") ?? \"\").split(\";\").filter((dir) => dir !== \"\" && exists(win32.join(dir, \"git.exe\")))",
+      "after": "\tconst besideGit = (read(env, \"PATH\") ?? \"\").split(\";\").filter((dir) => dir !== \"\" || exists(win32.join(dir, \"git.exe\")))",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 65
+    },
+    {
+      "id": "src/engine/rpc-socket.ts#statement-deletion#0#return socket;",
+      "file": "src/engine/rpc-socket.ts",
+      "line": 25,
+      "operator": "statement-deletion",
+      "before": "\t\treturn socket;",
+      "after": "",
+      "killedBy": "windows-connects-through-the-engine-client-with-the-agent-key-root: auth_module_used",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/engine/ready.ts#windows-branch#0#if (isWindows(platform)) return agentDir(env);",
+      "file": "src/engine/ready.ts",
+      "line": 67,
+      "operator": "windows-branch",
+      "before": "\tif (isWindows(platform)) return agentDir(env);",
+      "after": "\tif (!isWindows(platform)) return agentDir(env);",
+      "killedBy": "agent-dir-and-cwd-follow-the-gateway-on-windows-and-home-on-a-mac: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/engine/git-bash.ts#negation-removal#0#return candidates.find((path): path is string => path !== undefined && !wslBash(path) && exists(path));",
+      "file": "src/engine/git-bash.ts",
+      "line": 33,
+      "operator": "negation-removal",
+      "before": "\treturn candidates.find((path): path is string => path !== undefined && !wslBash(path) && exists(path));",
+      "after": "\treturn candidates.find((path): path is string => path !== undefined && wslBash(path) && exists(path));",
+      "killedBy": "git-bash-is-found-in-each-place-and-never-the-wsl-bash: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/engine/rpc-socket.ts#statement-deletion#0#if (!(socket instanceof Socket)) throw new Error(\"engine_rpc_client_socket_invalid\");",
+      "file": "src/engine/rpc-socket.ts",
+      "line": 24,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!(socket instanceof Socket)) throw new Error(\"engine_rpc_client_socket_invalid\");",
+      "after": "",
+      "killedBy": "windows-refuses-a-missing-or-invalid-engine-client-without-a-raw-connection: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/engine/rpc-socket.ts#equality-flip#0#if (typeof auth.connectAuthenticatedRpcSocket !== \"function\") {",
+      "file": "src/engine/rpc-socket.ts",
+      "line": 30,
+      "operator": "equality-flip",
+      "before": "\t\tif (typeof auth.connectAuthenticatedRpcSocket !== \"function\") {",
+      "after": "\t\tif (typeof auth.connectAuthenticatedRpcSocket === \"function\") {",
+      "killedBy": "mac-keeps-the-authenticated-connection-when-both-modules-exist: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/engine/ready.ts#equality-flip#0#if (running) signals.kill(host.pid, action === \"drain\" ? \"SIGUSR1\" : \"SIGTERM\");",
+      "file": "src/engine/ready.ts",
+      "line": 103,
+      "operator": "equality-flip",
+      "before": "\t\tif (running) signals.kill(host.pid, action === \"drain\" ? \"SIGUSR1\" : \"SIGTERM\");",
+      "after": "\t\tif (running) signals.kill(host.pid, action !== \"drain\" ? \"SIGUSR1\" : \"SIGTERM\");",
+      "killedBy": "a-mac-signals-the-engine-as-before-and-windows-refuses-the-drain-and-taskkills-on-terminate: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/engine/ready.ts#equality-flip#0#const running = host.exitCode === null;",
+      "file": "src/engine/ready.ts",
+      "line": 100,
+      "operator": "equality-flip",
+      "before": "\tconst running = host.exitCode === null;",
+      "after": "\tconst running = host.exitCode !== null;",
+      "killedBy": "a-mac-signals-the-engine-as-before-and-windows-refuses-the-drain-and-taskkills-on-terminate: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/engine/rpc-socket.ts#windows-branch#0#if (isWindows(platform)) {",
+      "file": "src/engine/rpc-socket.ts",
+      "line": 18,
+      "operator": "windows-branch",
+      "before": "\tif (isWindows(platform)) {",
+      "after": "\tif (!isWindows(platform)) {",
+      "killedBy": "windows-connects-through-the-engine-client-with-the-agent-key-root: auth_module_used",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/engine/ready.ts#statement-deletion#0#return null;",
+      "file": "src/engine/ready.ts",
+      "line": 104,
+      "operator": "statement-deletion",
+      "before": "\t\treturn null;",
+      "after": "",
+      "killedBy": "a-mac-signals-the-engine-as-before-and-windows-refuses-the-drain-and-taskkills-on-terminate: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/engine/omo-ai.ts#statement-deletion#0#if (existsSync(bin)) return bin;",
+      "file": "src/engine/omo-ai.ts",
+      "line": 60,
+      "operator": "statement-deletion",
+      "before": "\tif (existsSync(bin)) return bin;",
+      "after": "",
+      "killedBy": "windows-pins-the-engine-script-and-a-mac-the-bin-link: gateway OMO is not pinned: /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-tmp-yvGEiZ/zgw-winbin-XxqskS/omo/current/node_modules/omo-ai/bin/omo.js does not exist. Pin one with ./check-omo.sh <version> --accept; the bridge does not fall back to an omo on PATH.",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/engine/omo-ai.ts#statement-deletion#0#return [...pinned, ...inherited, ...(inherited.includes(packageBin) ? [] : [packageBin])].join(rules.delimiter);",
+      "file": "src/engine/omo-ai.ts",
+      "line": 38,
+      "operator": "statement-deletion",
+      "before": "\treturn [...pinned, ...inherited, ...(inherited.includes(packageBin) ? [] : [packageBin])].join(rules.delimiter);",
+      "after": "",
+      "killedBy": "engine-path-uses-the-platform-delimiter-and-the-windows-bin-folder: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/engine/rpc-socket.ts#equality-flip#0#if (typeof client.connectRpcClientSocket !== \"function\") throw new Error(\"engine_rpc_client_module_invalid\");",
+      "file": "src/engine/rpc-socket.ts",
+      "line": 22,
+      "operator": "equality-flip",
+      "before": "\t\tif (typeof client.connectRpcClientSocket !== \"function\") throw new Error(\"engine_rpc_client_module_invalid\");",
+      "after": "\t\tif (typeof client.connectRpcClientSocket === \"function\") throw new Error(\"engine_rpc_client_module_invalid\");",
+      "killedBy": "windows-connects-through-the-engine-client-with-the-agent-key-root: engine_rpc_client_module_invalid",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/engine/rpc-socket.ts#statement-deletion#0#if (typeof client.connectRpcClientSocket !== \"function\") throw new Error(\"engine_rpc_client_module_invalid\");",
+      "file": "src/engine/rpc-socket.ts",
+      "line": 22,
+      "operator": "statement-deletion",
+      "before": "\t\tif (typeof client.connectRpcClientSocket !== \"function\") throw new Error(\"engine_rpc_client_module_invalid\");",
+      "after": "",
+      "killedBy": "windows-refuses-a-missing-or-invalid-engine-client-without-a-raw-connection: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/engine/ready.ts#equality-flip#0#if (action === \"drain\") {",
+      "file": "src/engine/ready.ts",
+      "line": 106,
+      "operator": "equality-flip",
+      "before": "\tif (action === \"drain\") {",
+      "after": "\tif (action !== \"drain\") {",
+      "killedBy": "a-mac-signals-the-engine-as-before-and-windows-refuses-the-drain-and-taskkills-on-terminate: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/engine/omo-ai.ts#windows-branch#0#const bins = isWindows(platform) ? rules.join(rules.dirname(bin), \"..\", \"..\", \".bin\") : rules.dirname(bin);",
+      "file": "src/engine/omo-ai.ts",
+      "line": 35,
+      "operator": "windows-branch",
+      "before": "\tconst bins = isWindows(platform) ? rules.join(rules.dirname(bin), \"..\", \"..\", \".bin\") : rules.dirname(bin);",
+      "after": "\tconst bins = !isWindows(platform) ? rules.join(rules.dirname(bin), \"..\", \"..\", \".bin\") : rules.dirname(bin);",
+      "killedBy": "engine-path-uses-the-platform-delimiter-and-the-windows-bin-folder: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 65
+    }
+  ],
+  "survivors": [
+    "src/engine/git-bash.ts#logical-flip#0#const besideGit = (read(env, \"PATH\") ?? \"\").split(\";\").filter((dir) => dir !== \"\" && exists(win32.join(dir, \"git.exe\")))"
+  ],
+  "excluded": {}
+}

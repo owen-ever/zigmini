@@ -1,0 +1,49 @@
+2026-12-25 14:25 KST. Every mutant of the patch oauth-error-copies: 16 of 16 killed.
+
+$ bun host/heavy-slot.ts run mutation --clean-env --limit "30" -- env "ZGW_MUTATION_SLICE=1/1" "ZGW_MUTATION_FILE_S=1200" "ZGW_MUTATION_EVIDENCE_DIR=$RUN/mutation-sweep-801" bun run test:mutation engine-source-oauth-error-copies
+$ bun scripts/mutation-run.ts engine-source-oauth-error-copies
+MUTATION_RUN contract engine <user cache>/zgw-contract-engine/5.1.188-c6c6e63e78e78398/omo/0.0.1-beta/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/engine-source-oauth-error-copies.test.ts:
+MUTATION_CONTROL ms=1519 limit=60000 base=60000
+MUTATION_SEED seed=113978017 sample=16 candidates=16
+MUTANT {"id":"host/omo-check/source/senpi/oauth-error-copies.patch#logical-flip#1#+\treturn typeof error === \"object\" && error !== null && Reflect.get(error, mark) === true;","file":"host/omo-check/source/senpi/oauth-error-copies.patch","line":35,"operator":"logical-flip","killedBy":"a fault of the client, another answer, or no error of the token address is no refused sign-in, and the refresh token stays: OAuthClientConfigurationError: OAuth refresh failed: invalid client configuration (invalid_client)","verdict":"killed","ms":1355}
+(pass) engine source oauth-error-copies sentinel 1/16 kills a seeded mutant of the marks [1402.35ms]
+MUTANT {"id":"host/omo-check/source/senpi/oauth-error-copies.patch#boolean-flip#0#+\treadonly [REAUTHORIZATION_REQUIRED] = true;","file":"host/omo-check/source/senpi/oauth-error-copies.patch","line":55,"operator":"boolean-flip","killedBy":"a refresh token the provider refused for good is removed from the store: Expected values to be strictly equal:","verdict":"killed","ms":1351}
+(pass) engine source oauth-error-copies sentinel 2/16 kills a seeded mutant of the marks [1393.98ms]
+MUTANT {"id":"host/omo-check/source/senpi/oauth-error-copies.patch#boolean-flip#0#+\t\tif (isOAuthTokenEndpointError(error)) return false;","file":"host/omo-check/source/senpi/oauth-error-copies.patch","line":86,"operator":"boolean-flip","killedBy":"a token address that answered is no network fault, whatever its text says: Expected values to be strictly deep-equal:","verdict":"killed","ms":1315}
+(pass) engine source oauth-error-copies sentinel 3/16 kills a seeded mutant of the marks [1353.83ms]
+MUTANT {"id":"host/omo-check/source/senpi/oauth-error-copies.patch#equality-flip#0#+\treturn typeof error === \"object\" && error !== null && Reflect.get(error, mark) === true;","file":"host/omo-check/source/senpi/oauth-error-copies.patch","line":35,"operator":"equality-flip","killedBy":"a renewal the provider refused goes on with the next account and marks this one as signed out: Expected values to be strictly deep-equal:","verdict":"killed","ms":1258}
+(pass) engine source oauth-error-copies sentinel 4/16 kills a seeded mutant of the marks [1297.60ms]
+MUTANT {"id":"host/omo-check/source/senpi/oauth-error-copies.patch#equality-flip#1#+\treturn typeof error === \"object\" && error !== null && Reflect.get(error, mark) === true;","file":"host/omo-check/source/senpi/oauth-error-copies.patch","line":35,"operator":"equality-flip","killedBy":"a renewal the provider refused goes on with the next account and marks this one as signed out: Expected values to be strictly deep-equal:","verdict":"killed","ms":1266}
+(pass) engine source oauth-error-copies sentinel 5/16 kills a seeded mutant of the marks [1304.88ms]
+MUTANT {"id":"host/omo-check/source/senpi/oauth-error-copies.patch#equality-flip#2#+\treturn typeof error === \"object\" && error !== null && Reflect.get(error, mark) === true;","file":"host/omo-check/source/senpi/oauth-error-copies.patch","line":35,"operator":"equality-flip","killedBy":"a renewal the provider refused goes on with the next account and marks this one as signed out: Expected values to be strictly deep-equal:","verdict":"killed","ms":1287}
+(pass) engine source oauth-error-copies sentinel 6/16 kills a seeded mutant of the marks [1327.69ms]
+MUTANT {"id":"host/omo-check/source/senpi/oauth-error-copies.patch#marks-swapped#0#+\treturn isMarked(error, TOKEN_ENDPOINT);","file":"host/omo-check/source/senpi/oauth-error-copies.patch","line":39,"operator":"marks-swapped","killedBy":"a renewal the provider refused goes on with the next account and marks this one as signed out: Expected values to be strictly deep-equal:","verdict":"killed","ms":1260}
+(pass) engine source oauth-error-copies sentinel 7/16 kills a seeded mutant of the marks [1299.36ms]
+MUTANT {"id":"host/omo-check/source/senpi/oauth-error-copies.patch#negation-removal#0#+\tif (!isOAuthTokenEndpointError(cause)) return undefined;","file":"host/omo-check/source/senpi/oauth-error-copies.patch","line":77,"operator":"negation-removal","killedBy":"a renewal the provider refused goes on with the next account and marks this one as signed out: Expected values to be strictly deep-equal:","verdict":"killed","ms":1297}
+(pass) engine source oauth-error-copies sentinel 8/16 kills a seeded mutant of the marks [1338.80ms]
+MUTANT {"id":"host/omo-check/source/senpi/oauth-error-copies.patch#guard-removed#0#+\tif (!isOAuthTokenEndpointError(cause)) return undefined;","file":"host/omo-check/source/senpi/oauth-error-copies.patch","line":77,"operator":"guard-removed","killedBy":"a fault of the client, another answer, or no error of the token address is no refused sign-in, and the refresh token stays: undefined is not an object (evaluating 'message.indexOf')","verdict":"killed","ms":1240}
+(pass) engine source oauth-error-copies sentinel 9/16 kills a seeded mutant of the marks [1277.99ms]
+MUTANT {"id":"host/omo-check/source/senpi/oauth-error-copies.patch#guard-removed#0#+\t\tif (isOAuthTokenEndpointError(error)) return false;","file":"host/omo-check/source/senpi/oauth-error-copies.patch","line":86,"operator":"guard-removed","killedBy":"a token address that answered is no network fault, whatever its text says: Expected values to be strictly deep-equal:","verdict":"killed","ms":1250}
+(pass) engine source oauth-error-copies sentinel 10/16 kills a seeded mutant of the marks [1290.03ms]
+MUTANT {"id":"host/omo-check/source/senpi/oauth-error-copies.patch#marks-swapped#0#+\treturn isMarked(error, REAUTHORIZATION_REQUIRED);","file":"host/omo-check/source/senpi/oauth-error-copies.patch","line":43,"operator":"marks-swapped","killedBy":"a fault of the client, another answer, or no error of the token address is no refused sign-in, and the refresh token stays: OAuthClientConfigurationError: OAuth refresh failed: invalid client configuration (invalid_client)","verdict":"killed","ms":1253}
+(pass) engine source oauth-error-copies sentinel 11/16 kills a seeded mutant of the marks [1294.82ms]
+MUTANT {"id":"host/omo-check/source/senpi/oauth-error-copies.patch#logical-flip#0#+\treturn typeof error === \"object\" && error !== null && Reflect.get(error, mark) === true;","file":"host/omo-check/source/senpi/oauth-error-copies.patch","line":35,"operator":"logical-flip","killedBy":"a fault of the client, another answer, or no error of the token address is no refused sign-in, and the refresh token stays: OAuthClientConfigurationError: OAuth refresh failed: invalid client configuration (invalid_client)","verdict":"killed","ms":1395}
+(pass) engine source oauth-error-copies sentinel 12/16 kills a seeded mutant of the marks [1431.55ms]
+MUTANT {"id":"host/omo-check/source/senpi/oauth-error-copies.patch#negation-removal#0#+\tif (!isOAuthReauthorizationRequiredError(failure)) return;","file":"host/omo-check/source/senpi/oauth-error-copies.patch","line":16,"operator":"negation-removal","killedBy":"a refresh token the provider refused for good is removed from the store: Expected values to be strictly equal:","verdict":"killed","ms":1525}
+(pass) engine source oauth-error-copies sentinel 13/16 kills a seeded mutant of the marks [1564.39ms]
+MUTANT {"id":"host/omo-check/source/senpi/oauth-error-copies.patch#boolean-flip#0#+\treadonly [TOKEN_ENDPOINT] = true;","file":"host/omo-check/source/senpi/oauth-error-copies.patch","line":47,"operator":"boolean-flip","killedBy":"a renewal the provider refused goes on with the next account and marks this one as signed out: Expected values to be strictly deep-equal:","verdict":"killed","ms":1262}
+(pass) engine source oauth-error-copies sentinel 14/16 kills a seeded mutant of the marks [1302.92ms]
+MUTANT {"id":"host/omo-check/source/senpi/oauth-error-copies.patch#boolean-flip#0#+\treturn typeof error === \"object\" && error !== null && Reflect.get(error, mark) === true;","file":"host/omo-check/source/senpi/oauth-error-copies.patch","line":35,"operator":"boolean-flip","killedBy":"a renewal the provider refused goes on with the next account and marks this one as signed out: Expected values to be strictly deep-equal:","verdict":"killed","ms":1614}
+(pass) engine source oauth-error-copies sentinel 15/16 kills a seeded mutant of the marks [1655.65ms]
+MUTANT {"id":"host/omo-check/source/senpi/oauth-error-copies.patch#guard-removed#0#+\tif (!isOAuthReauthorizationRequiredError(failure)) return;","file":"host/omo-check/source/senpi/oauth-error-copies.patch","line":16,"operator":"guard-removed","killedBy":"a fault of the client, another answer, or no error of the token address is no refused sign-in, and the refresh token stays: OAuthClientConfigurationError: OAuth refresh failed: invalid client configuration (invalid_client)","verdict":"killed","ms":1918}
+(pass) engine source oauth-error-copies sentinel 16/16 kills a seeded mutant of the marks [1960.12ms]
+MUTATION_RESULT seed=113978017 killed=16/16
+
+ 16 pass
+ 0 fail
+ 16 expect() calls
+Ran 16 tests across 1 file. [24.55s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=26

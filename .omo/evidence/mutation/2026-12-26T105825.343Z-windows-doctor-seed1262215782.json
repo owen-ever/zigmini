@@ -1,0 +1,185 @@
+{
+  "target": "windows-doctor",
+  "seed": 1262215782,
+  "count": 16,
+  "results": [
+    {
+      "id": "src/cli/doctor-windows.ts#equality-flip#0#if (view.supervisor === null) return { id, label, status: \"warn\", detail: say(\"doctorServiceUnknown\") };",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 36,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (view.supervisor === null) return { id, label, status: \"warn\", detail: say(\"doctorServiceUnknown\") };",
+      "after": "\t\t\t\tif (view.supervisor !== null) return { id, label, status: \"warn\", detail: say(\"doctorServiceUnknown\") };",
+      "killedBy": "a-healthy-pc-shows-the-mac-items-that-apply-and-its-own-and-nothing-of-launchd-or-voice: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 159
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#statement-deletion#0#if (view === null) return item(\"warn\", say(\"doctorFirewallUnread\"));",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 101,
+      "operator": "statement-deletion",
+      "before": "\tif (view === null) return item(\"warn\", say(\"doctorFirewallUnread\"));",
+      "after": "",
+      "killedBy": "every-windows-item-speaks-both-languages-without-a-word-about-a-mac: null is not an object (evaluating 'view.on')",
+      "verdict": "killed",
+      "ms": 159
+    },
+    {
+      "id": "src/cli/doctor.ts#no-heavy-slots-on-windows#0#heavySlots: () => heavySlotsItem(heavySlotsDir(ctx.env), Date.now()),",
+      "file": "src/cli/doctor.ts",
+      "line": 487,
+      "operator": "no-heavy-slots-on-windows",
+      "before": "\t\theavySlots: () => heavySlotsItem(heavySlotsDir(ctx.env), Date.now()),",
+      "after": "\t\theavySlots: () => isWindows(platform) ? null : heavySlotsItem(heavySlotsDir(ctx.env), Date.now()),",
+      "killedBy": "the-heavy-slots-item-is-on-the-pc-as-on-a-mac-beside-the-checks-of-windows: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 157
+    },
+    {
+      "id": "src/supervisor/commands.ts#statement-deletion#0#return { target, label, service: connection?.services.find((entry) => entry.name === label) };",
+      "file": "src/supervisor/commands.ts",
+      "line": 292,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn { target, label, service: connection?.services.find((entry) => entry.name === label) };",
+      "after": "",
+      "killedBy": "a-healthy-pc-shows-the-mac-items-that-apply-and-its-own-and-nothing-of-launchd-or-voice: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 158
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#equality-flip#0#const runs = await checks.bridgeEngine() === \"running\";",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 59,
+      "operator": "equality-flip",
+      "before": "\tconst runs = await checks.bridgeEngine() === \"running\";",
+      "after": "\tconst runs = await checks.bridgeEngine() !== \"running\";",
+      "killedBy": "a-gateway-without-its-engine-restarts-the-bridge-only-when-the-bridges-engine-is-gone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 160
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#boolean-flip#0#return portNumbers(phonePorts({ appPort: Number(env.ZGW_LAN_PORT), access, encryptedPhone: false, platform: \"win32\" }), app, appTls);",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 84,
+      "operator": "boolean-flip",
+      "before": "\t\treturn portNumbers(phonePorts({ appPort: Number(env.ZGW_LAN_PORT), access, encryptedPhone: false, platform: \"win32\" }), app, appTls);",
+      "after": "\t\treturn portNumbers(phonePorts({ appPort: Number(env.ZGW_LAN_PORT), access, encryptedPhone: true, platform: \"win32\" }), app, appTls);",
+      "killedBy": "git-bash-is-needed-and-the-firewall-counts-only-while-the-phone-connection-is-on: 4 3 8701 {\"choice\":\"tailscale\",\"url\":\"http://pc.example.com:8701\"}",
+      "verdict": "killed",
+      "ms": 164
+    },
+    {
+      "id": "src/cli/rotate-main.ts#throwing-stop-passes#0#return 1;",
+      "file": "src/cli/rotate-main.ts",
+      "line": 467,
+      "operator": "throwing-stop-passes",
+      "before": "\t\t\treturn 1;",
+      "after": "\t\t\treturn 0;",
+      "killedBy": "a-stop-that-throws-is-a-failed-stop-so-the-runner-turns-the-gateway-on-again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 166
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#equality-flip#1#const wrong = (id: string) => report.items.some((item) => item.id === id && item.status !== \"ok\");",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 143,
+      "operator": "equality-flip",
+      "before": "\tconst wrong = (id: string) => report.items.some((item) => item.id === id && item.status !== \"ok\");",
+      "after": "\tconst wrong = (id: string) => report.items.some((item) => item.id === id && item.status === \"ok\");",
+      "killedBy": "fix-restarts-the-broken-service-alone-and-a-healthy-pc-not-at-all: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 165
+    },
+    {
+      "id": "src/supervisor/account.ts#equality-flip#0#command: files.some((file) => file.found === null) ? \"missing\" : files.every((file) => file.found === file.wanted) ? \"ok\" : \"old\",",
+      "file": "src/supervisor/account.ts",
+      "line": 177,
+      "operator": "equality-flip",
+      "before": "\t\tcommand: files.some((file) => file.found === null) ? \"missing\" : files.every((file) => file.found === file.wanted) ? \"ok\" : \"old\",",
+      "after": "\t\tcommand: files.some((file) => file.found !== null) ? \"missing\" : files.every((file) => file.found === file.wanted) ? \"ok\" : \"old\",",
+      "killedBy": "a-healthy-pc-shows-the-mac-items-that-apply-and-its-own-and-nothing-of-launchd-or-voice: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 160
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#logical-flip#0#const wrong = (id: string) => report.items.some((item) => item.id === id && item.status !== \"ok\");",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 143,
+      "operator": "logical-flip",
+      "before": "\tconst wrong = (id: string) => report.items.some((item) => item.id === id && item.status !== \"ok\");",
+      "after": "\tconst wrong = (id: string) => report.items.some((item) => item.id === id || item.status !== \"ok\");",
+      "killedBy": "fix-restarts-the-broken-service-alone-and-a-healthy-pc-not-at-all: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 163
+    },
+    {
+      "id": "src/supervisor/account.ts#negation-removal#0#login: run === \"ok\" && !starts ? \"old\" : run,",
+      "file": "src/supervisor/account.ts",
+      "line": 179,
+      "operator": "negation-removal",
+      "before": "\t\tlogin: run === \"ok\" && !starts ? \"old\" : run,",
+      "after": "\t\tlogin: run === \"ok\" && starts ? \"old\" : run,",
+      "killedBy": "a-healthy-pc-shows-the-mac-items-that-apply-and-its-own-and-nothing-of-launchd-or-voice: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 159
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#statement-deletion#0#if (error instanceof ConfigEnvError) return [];",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 87,
+      "operator": "statement-deletion",
+      "before": "\t\tif (error instanceof ConfigEnvError) return [];",
+      "after": "",
+      "killedBy": "git-bash-is-needed-and-the-firewall-counts-only-while-the-phone-connection-is-on: config.env 1번째 줄이 KEY=VALUE 형식이 아닙니다",
+      "verdict": "killed",
+      "ms": 164
+    },
+    {
+      "id": "src/supervisor/commands.ts#boolean-flip#0#return true;",
+      "file": "src/supervisor/commands.ts",
+      "line": 353,
+      "operator": "boolean-flip",
+      "before": "\t\t\treturn true;",
+      "after": "\t\t\treturn false;",
+      "killedBy": "an-engine-is-left-while-its-pipe-answers-or-hangs-and-gone-when-it-refuses: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 168
+    },
+    {
+      "id": "src/cli/rotate-main.ts#negation-removal#0#if (!isWindows(platform)) return await run();",
+      "file": "src/cli/rotate-main.ts",
+      "line": 462,
+      "operator": "negation-removal",
+      "before": "\t\tif (!isWindows(platform)) return await run();",
+      "after": "\t\tif (isWindows(platform)) return await run();",
+      "killedBy": "a-stop-that-throws-is-a-failed-stop-so-the-runner-turns-the-gateway-on-again: supervisor_request_500_internal_error",
+      "verdict": "killed",
+      "ms": 169
+    },
+    {
+      "id": "src/supervisor/commands.ts#statement-deletion#0#if (!connection.services.some((service) => service.name === label)) throw new Error(text(\"doctorServiceMissing\"));",
+      "file": "src/supervisor/commands.ts",
+      "line": 326,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tif (!connection.services.some((service) => service.name === label)) throw new Error(text(\"doctorServiceMissing\"));",
+      "after": "",
+      "killedBy": "fix-names-a-service-it-could-not-restart-and-one-that-was-never-started: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 165
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#logical-flip#0#const has = (id: string, status: DoctorItem[\"status\"]) => report.items.some((item) => item.id === id && item.status === status);",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 133,
+      "operator": "logical-flip",
+      "before": "\tconst has = (id: string, status: DoctorItem[\"status\"]) => report.items.some((item) => item.id === id && item.status === status);",
+      "after": "\tconst has = (id: string, status: DoctorItem[\"status\"]) => report.items.some((item) => item.id === id || item.status === status);",
+      "killedBy": "a-dead-supervisor-is-bad-and-its-services-are-unknown-not-down: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 160
+    }
+  ],
+  "survivors": [],
+  "excluded": {}
+}

@@ -1,0 +1,21 @@
+Final Android source (bug 824 fixed, a new test process every 65 classes), 2026-12-26 04:52 to 04:59 KST, exit 0, from an empty build
+folder in one build: the conditions of the run that ended at the memory limit. core 252 tests (1 skipped), app 951 tests (10 skipped),
+no failure. OldestPhoneTest had failed on the code before the fix (04:49 KST) and named the two calls of bug 824.
+
+=== new test on the code before the fix 04:49:57
+OldestPhoneTest > everyJavaCallExistsOnTheOldestPhoneTheAppInstallsOn FAILED
+    java.lang.AssertionError at OldestPhoneTest.kt:86
+> Task :app:testDebugUnitTest FAILED
+BUILD FAILED in 1m 31s
+RED_EXIT 1
+=== all Android tests, empty build folder, one build 04:52:18
+BUILD SUCCESSFUL in 6m 47s
+TEST_EXIT 0 04:59:07
+
+Memory of the build container, limit 3584 MB, sampled every 5 s. File cache is not counted; the system frees it when it needs room.
+run                                                   most held by processes   largest test process
+dev 518724703 without this work, one build            3238 MB (90%)           1390 MB
+this work before the change, app built first          3169 MB                 1568 MB
+this work before the change, one build                over the limit, stopped
+final, one build, new process every 65 classes        3189 MB (89%)           1301 MB
+Test process of the final run, every 5 s: 210 328 605 679 735 843 870 895 944 978 1055 1102 1111 409 638 734 765 895 899 903 905 978 1005 1037 1214 1225 1223 1230 1240 1252 1255 1301

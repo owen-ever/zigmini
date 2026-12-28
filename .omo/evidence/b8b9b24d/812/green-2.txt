@@ -1,0 +1,423 @@
+$ bun host/heavy-slot.ts run mutation --clean-env -- perl -e "alarm shift; exec @ARGV" "1800" sh "/private/tmp/b812-DnIf5B/final.sh"
+헤비슬롯 대기: mutation 5번째 (사용 중 2/4, 정상, 예상 시작 02:04)
+헤비슬롯 대기: mutation 5번째 (사용 중 2/4, 정상, 빈 메모리 2.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 5번째 (사용 중 2/4, 정상, 빈 메모리 2.0 GiB 필요, 예상 없음)
+== unit
+bun test v1.4.2 (744846f84)
+
+test/unit/decision-rotation.test.ts:
+decision routing: 3345 | 		}
+3346 | 		return { entries: path.reverse(), anchored: false };
+3347 | 	}
+3348 | 
+3349 | 	lastSeq(conv: string, type: string): number {
+3350 | 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
+                        ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at lastSeq (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3350:18)
+      at mainTurn (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3363:26)
+      at notifyWorkUpdates (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:2336:29)
+      at walkLine (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:3656:46)
+
+(pass) bug 739: main's required question takes its answer in the new session after a replacement: size [26.92ms]
+decision routing: 3345 | 		}
+3346 | 		return { entries: path.reverse(), anchored: false };
+3347 | 	}
+3348 | 
+3349 | 	lastSeq(conv: string, type: string): number {
+3350 | 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
+                        ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at lastSeq (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3350:18)
+      at mainTurn (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3363:26)
+      at notifyWorkUpdates (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:2336:29)
+      at walkLine (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:3656:46)
+
+(pass) bug 739: main's required question takes its answer in the new session after a replacement: compactions [18.84ms]
+decision routing: 3345 | 		}
+3346 | 		return { entries: path.reverse(), anchored: false };
+3347 | 	}
+3348 | 
+3349 | 	lastSeq(conv: string, type: string): number {
+3350 | 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
+                        ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at lastSeq (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3350:18)
+      at mainTurn (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3363:26)
+      at notifyWorkUpdates (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:2336:29)
+      at walkLine (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:3656:46)
+
+(pass) bug 739: main's required question takes its answer in the new session after a replacement: age [18.86ms]
+decision routing: 3345 | 		}
+3346 | 		return { entries: path.reverse(), anchored: false };
+3347 | 	}
+3348 | 
+3349 | 	lastSeq(conv: string, type: string): number {
+3350 | 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
+                        ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at lastSeq (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3350:18)
+      at mainTurn (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3363:26)
+      at notifyWorkUpdates (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:2336:29)
+      at walkLine (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:3656:46)
+
+(pass) bug 739: main's required question takes its answer in the new session after a replacement: manual [16.92ms]
+decision routing: 3345 | 		}
+3346 | 		return { entries: path.reverse(), anchored: false };
+3347 | 	}
+3348 | 
+3349 | 	lastSeq(conv: string, type: string): number {
+3350 | 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
+                        ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at lastSeq (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3350:18)
+      at mainTurn (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3363:26)
+      at notifyWorkUpdates (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:2336:29)
+      at walkLine (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:3656:46)
+
+(pass) bug 739: main's required question takes its answer in the new session after a replacement: manual_force [16.76ms]
+decision routing: 3345 | 		}
+3346 | 		return { entries: path.reverse(), anchored: false };
+3347 | 	}
+3348 | 
+3349 | 	lastSeq(conv: string, type: string): number {
+3350 | 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
+                        ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at lastSeq (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3350:18)
+      at mainTurn (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3363:26)
+      at notifyWorkUpdates (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:2336:29)
+      at walkLine (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:3656:46)
+
+(pass) bug 739: main's required question takes its answer in the new session after a replacement: compaction_failed [16.59ms]
+decision routing: 3345 | 		}
+3346 | 		return { entries: path.reverse(), anchored: false };
+3347 | 	}
+3348 | 
+3349 | 	lastSeq(conv: string, type: string): number {
+3350 | 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
+                        ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at lastSeq (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3350:18)
+      at mainTurn (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3363:26)
+      at notifyWorkUpdates (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:2336:29)
+      at walkLine (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:3656:46)
+
+(pass) bug 739: main's required question takes its answer in the new session after a replacement: lost_close [18.57ms]
+decision routing: 3345 | 		}
+3346 | 		return { entries: path.reverse(), anchored: false };
+3347 | 	}
+3348 | 
+3349 | 	lastSeq(conv: string, type: string): number {
+3350 | 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
+                        ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at lastSeq (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3350:18)
+      at mainTurn (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3363:26)
+      at notifyWorkUpdates (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:2336:29)
+      at walkLine (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:3656:46)
+
+(pass) bug 739: a chat message as the first event after the replacement leaves the question answerable [16.73ms]
+decision routing: 3345 | 		}
+3346 | 		return { entries: path.reverse(), anchored: false };
+3347 | 	}
+3348 | 
+3349 | 	lastSeq(conv: string, type: string): number {
+3350 | 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
+                        ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at lastSeq (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3350:18)
+      at mainTurn (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3363:26)
+      at notifyWorkUpdates (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:2336:29)
+      at walkLine (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:3656:46)
+
+(pass) bug 739: a question main did not wait for takes its answer in the new session [17.55ms]
+decision routing: 3345 | 		}
+3346 | 		return { entries: path.reverse(), anchored: false };
+3347 | 	}
+3348 | 
+3349 | 	lastSeq(conv: string, type: string): number {
+3350 | 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
+                        ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at lastSeq (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3350:18)
+      at mainTurn (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3363:26)
+      at notifyWorkUpdates (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:2336:29)
+      at walkLine (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:3656:46)
+
+(pass) bug 739: a selection card of main takes its answer in the new session [14.68ms]
+decision routing: 3345 | 		}
+3346 | 		return { entries: path.reverse(), anchored: false };
+3347 | 	}
+3348 | 
+3349 | 	lastSeq(conv: string, type: string): number {
+3350 | 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
+                        ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at lastSeq (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3350:18)
+      at mainTurn (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3363:26)
+      at notifyWorkUpdates (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:2336:29)
+      at walkLine (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:3656:46)
+
+(pass) bug 739: a question an earlier version held as owner_unknown takes its answer again, in the inbox only [15.57ms]
+decision routing: 3345 | 		}
+3346 | 		return { entries: path.reverse(), anchored: false };
+3347 | 	}
+3348 | 
+3349 | 	lastSeq(conv: string, type: string): number {
+3350 | 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
+                        ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at lastSeq (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3350:18)
+      at mainTurn (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3363:26)
+      at notifyWorkUpdates (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:2336:29)
+      at walkLine (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:3656:46)
+
+(pass) bug 739: a timed out question held as owner_unknown takes its answer again and stays expired [15.52ms]
+(pass) bug 739: a permission card of the replaced session takes no answer [13.91ms]
+(pass) bug 739: a git guard card of the replaced session is closed and takes no answer [13.98ms]
+(pass) bug 739: a permission card held as owner_unknown stays as it is [14.11ms]
+(pass) bug 739: a git guard card held as owner_unknown stays as it is [13.73ms]
+(pass) bug 739: a question the engine may have answered held as owner_unknown stays as it is [13.63ms]
+(pass) bug 739: a question no session is recorded for held as owner_unknown stays as it is [13.93ms]
+(pass) bug 739: a question that already has an answer is not opened for a second one [14.57ms]
+(pass) bug 739: a question a session still waits on is not answerable from another session [13.87ms]
+
+test/unit/git-guard-turn-end.test.ts:
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): main's guard card stays answerable after its turn and later turns, and the answer reaches the waiting guard once [17.22ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): the card of the engine's own git (no tool call) stays answerable after the turn too [15.13ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): a turn end still cancels the permission and every other dialog of the turn, and their cards stay as before [18.61ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): a Stop of main ends the guard's wait and closes its card with the reason; other cards stay as before [16.63ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): a Stop does not close a card whose answer is on its way; its delivery is unknown [14.39ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): interrupting a work closes that work's guard card and leaves main's [14.74ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): a lost link keeps the card open; the reconnect opens idle main's session again and the raised dialog is answerable [17.68ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): an idle main with no guard card, or only a closed one, is not opened by a reconnect [15.97ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): after a reconnect a guard card the engine no longer waits on closes, and one it waits on stays [17.59ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): an engine that does not list its dialogs proves nothing about the card [16.15ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): a card whose time runs out after the turn closes as expired and the guard gets no approval [77.28ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): an open guard card does not hold main's provider retry [18.25ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): the retry a reconnect picks up again is not held by the guard card either [18.28ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): any other open dialog still holds the provider retry until it ends [531.02ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): an open decision whose dialog the turn end cancelled still holds the provider retry [37.92ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): a stopped decision service closes no card [22.17ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): an engine state with a dialog that is not the guard's offers no retry [20.23ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): a forced rotation closes the open guard card with its reason and leaves no dialog; an age rotation waits for it [18.84ms]
+dialog answer choice: extension_ui_response: unknown_extension_ui_request
+dialog answer guard: extension_ui_response: unknown_extension_ui_request
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): an answer the engine refuses closes the guard card and says that it did not arrive; another dialog's card stays [16.75ms]
+dialog answer guard: omo_disconnected
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): a refusal counts only for the card's own answer, while the card is open and the service runs [15.85ms]
+dialog answer guard: omo_disconnected
+dialog answer choice: omo_disconnected
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): an answer lost with the link goes again when the reconnect raises the guard's dialog, and only the guard's [19.51ms]
+dialog answer guard: omo_disconnected
+(pass) bug 812 guard (unmutated): a guard answer that cannot go again says that its delivery is unknown [16.00ms]
+dialog answer lost: omo_disconnected
+dialog answer taken: omo_disconnected
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): after a reconnect an answer no guard waits for closes its card as not arrived, and one the engine lists as taken is delivered [18.62ms]
+dialog answer guard: omo_disconnected
+dialog answer choice: omo_disconnected
+(pass) bug 812 guard (unmutated): a receipt after a lost link delivers a guard card, and leaves another dialog's card held for its lost owner as before [16.39ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): a receipt delivers another dialog's card held as unknown, as before [17.81ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+dialog answer guard: extension_ui_response: unknown_extension_ui_request
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): a session that ends while the answer is on its way keeps the card until the engine's word on that answer [31.48ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): an answer given while a rotation reads the session keeps that session, so its approval is not lost [15.74ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): a session the engine closed or an update moved closes its guard card with the same true reason [15.32ms]
+
+test/unit/git-guard-approval.test.ts:
+(pass) bug 406 guard (unmutated): main's approved commit reaches git without a second card, git's hook uses the approval up, and the next one asks again [861.94ms]
+(pass) bug 406 guard (unmutated): an answer that is not a proceed approves nothing [566.10ms]
+(pass) bug 406 guard (unmutated): a file changed after the card opened is asked about again, whether it changed before or after the answer [1062.30ms]
+(pass) bug 406 guard (unmutated): content that already passed, and a commit with nothing staged, reach git without a check as before [330.35ms]
+(pass) bug 406 guard (unmutated): only the same session's approval counts: not another session's, not engine git's [817.76ms]
+(pass) bug 406 guard (unmutated): an approval ten minutes old no longer counts [435.18ms]
+(pass) bug 406 guard (unmutated): where git would run without the guard's hook an approval does not open the check [434.95ms]
+(pass) bug 406 guard (unmutated): a work still asks inside its call, also with an unused approval of its session [338.96ms]
+(pass) bug 406 guard (unmutated): a push approval counts once for the commits its card showed; changed commits are refused [1936.86ms]
+
+ 57 pass
+ 0 fail
+Ran 57 tests across 3 files. [8.24s]
+STEP unit exit=0
+== mutation decision-rotation
+bun test v1.4.2 (744846f84)
+
+test/mutation/decision-rotation.test.ts:
+MUTATION_SEED seed=1303266739 sample=16 candidates=29 excluded=0
+MUTATION_CONTROL ms=858 limit=10000 base=10000
+MUTANT {"file":"src/store.ts","line":5076,"operator":"equality-flip","before":"if (!decision.sourceSessionPath || (decision.sourceSessionPath !== current && !releasedMainCard(decision))) return \"owner_unknown\";","after":"if (!decision.sourceSessionPath || (decision.sourceSessionPath === current && !releasedMainCard(decision))) return \"owner_unknown\";","killedBy":"main's required question takes its answer in the new session after a replacement: size: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":492,"operator":"logical-flip","before":"(decision.bindingState === \"expired\" || decision.bindingState === \"closed\");","after":"(decision.bindingState === \"expired\" && decision.bindingState === \"closed\");","killedBy":"main's required question takes its answer in the new session after a replacement: size: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":492,"operator":"equality-flip","before":"(decision.bindingState === \"expired\" || decision.bindingState === \"closed\");","after":"(decision.bindingState === \"expired\" || decision.bindingState !== \"closed\");","killedBy":"main's required question takes its answer in the new session after a replacement: size: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/decisions.ts","line":825,"operator":"logical-flip","before":"decision.submissionId === null && decision.bindingState === \"closed\" && releasedMainCard(decision)) {","after":"decision.submissionId === null || decision.bindingState === \"closed\" && releasedMainCard(decision)) {","killedBy":"a timed out question held as owner_unknown takes its answer again and stays expired: Expected values to be strictly equal:"}
+MUTANT {"file":"src/store.ts","line":491,"operator":"logical-flip","before":"return decision.workId === null && !decision.permission && !gitGuardCard(decision) &&","after":"return decision.workId === null && !decision.permission && !gitGuardCard(decision) ||","killedBy":"a permission card held as owner_unknown stays as it is: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":491,"operator":"logical-flip","before":"return decision.workId === null && !decision.permission && !gitGuardCard(decision) &&","after":"return decision.workId === null && !decision.permission || !gitGuardCard(decision) &&","killedBy":"a permission card held as owner_unknown stays as it is: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/decisions.ts","line":824,"operator":"logical-flip","before":"if (context === null && decision.status === \"needs_review\" && decision.reason === \"owner_unknown\" &&","after":"if (context === null && decision.status === \"needs_review\" && decision.reason === \"owner_unknown\" ||","killedBy":"a timed out question held as owner_unknown takes its answer again and stays expired: Expected values to be strictly equal:"}
+MUTANT {"file":"src/decisions.ts","line":824,"operator":"logical-flip","before":"if (context === null && decision.status === \"needs_review\" && decision.reason === \"owner_unknown\" &&","after":"if (context === null || decision.status === \"needs_review\" && decision.reason === \"owner_unknown\" &&","killedBy":"main's required question takes its answer in the new session after a replacement: age: turn_running"}
+MUTANT {"file":"src/decisions.ts","line":825,"operator":"logical-flip","before":"decision.submissionId === null && decision.bindingState === \"closed\" && releasedMainCard(decision)) {","after":"decision.submissionId === null && decision.bindingState === \"closed\" || releasedMainCard(decision)) {","killedBy":"a timed out question held as owner_unknown takes its answer again and stays expired: Expected values to be strictly equal:"}
+MUTANT {"file":"src/store.ts","line":492,"operator":"equality-flip","before":"(decision.bindingState === \"expired\" || decision.bindingState === \"closed\");","after":"(decision.bindingState !== \"expired\" || decision.bindingState === \"closed\");","killedBy":"a question main did not wait for takes its answer in the new session: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/decisions.ts","line":824,"operator":"logical-flip","before":"if (context === null && decision.status === \"needs_review\" && decision.reason === \"owner_unknown\" &&","after":"if (context === null && decision.status === \"needs_review\" || decision.reason === \"owner_unknown\" &&","killedBy":"a timed out question held as owner_unknown takes its answer again and stays expired: Expected values to be strictly equal:"}
+MUTANT {"file":"src/decisions.ts","line":825,"operator":"literal-swap","before":"decision.submissionId === null && decision.bindingState === \"closed\" && releasedMainCard(decision)) {","after":"decision.submissionId === null && decision.bindingState === \"pending\" && releasedMainCard(decision)) {","killedBy":"a question an earlier version held as owner_unknown takes its answer again, in the inbox only: no matching prompt"}
+MUTANT {"file":"src/store.ts","line":491,"operator":"negation-removal","before":"return decision.workId === null && !decision.permission && !gitGuardCard(decision) &&","after":"return decision.workId === null && !decision.permission && gitGuardCard(decision) &&","killedBy":"main's required question takes its answer in the new session after a replacement: size: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/decisions.ts","line":824,"operator":"equality-flip","before":"if (context === null && decision.status === \"needs_review\" && decision.reason === \"owner_unknown\" &&","after":"if (context === null && decision.status === \"needs_review\" && decision.reason !== \"owner_unknown\" &&","killedBy":"a question an earlier version held as owner_unknown takes its answer again, in the inbox only: no matching prompt"}
+MUTANT {"file":"src/decisions.ts","line":824,"operator":"equality-flip","before":"if (context === null && decision.status === \"needs_review\" && decision.reason === \"owner_unknown\" &&","after":"if (context !== null && decision.status === \"needs_review\" && decision.reason === \"owner_unknown\" &&","killedBy":"a question an earlier version held as owner_unknown takes its answer again, in the inbox only: no matching prompt"}
+MUTANT {"file":"src/store.ts","line":492,"operator":"literal-swap","before":"(decision.bindingState === \"expired\" || decision.bindingState === \"closed\");","after":"(decision.bindingState === \"expired\" || decision.bindingState === \"pending\");","killedBy":"main's required question takes its answer in the new session after a replacement: size: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=1303266739 killed=16/16 ms=15104
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/.omo/evidence/b8b9b24d/812/mutation/2026-12-25T150355.369Z-decision-rotation-seed1303266739.json
+(pass) bug 739 guard tests kill a seeded sample of code mutants of the cards main's replaced session left [15365.71ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [15.59s]
+STEP mutation decision-rotation exit=0
+== mutation git-guard-allow
+bun test v1.4.2 (744846f84)
+
+test/mutation/git-guard-allow.test.ts:
+MUTATION_SEED seed=1967237070 sample=10 candidates=14 excluded=0
+MUTATION_CONTROL ms=321 limit=10000 base=10000
+MUTANT {"file":"src/hub.ts","line":4725,"operator":"equality-flip","before":"if (allow !== null && resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {","after":"if (allow !== null && resolution.by !== \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {","killedBy":"the card shows no allow line and its allow answer keeps the values before the engine gets the answer: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/hub.ts","line":4725,"operator":"equality-flip","before":"if (allow !== null && resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {","after":"if (allow === null && resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {","killedBy":"the card shows no allow line and its allow answer keeps the values before the engine gets the answer: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/hub.ts","line":4725,"operator":"equality-flip","before":"if (allow !== null && resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {","after":"if (allow !== null && resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value !== allow.option) {","killedBy":"the card shows no allow line and its allow answer keeps the values before the engine gets the answer: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/hub.ts","line":4725,"operator":"equality-flip","before":"if (allow !== null && resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {","after":"if (allow !== null && resolution.by === \"user\" && resolution.answer.kind !== \"value\" && resolution.answer.value === allow.option) {","killedBy":"the card shows no allow line and its allow answer keeps the values before the engine gets the answer: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":3119,"operator":"logical-flip","before":"if (seen.has(value) || existing?.scopes?.includes(\"repo\")) continue;","after":"if (seen.has(value) && existing?.scopes?.includes(\"repo\")) continue;","killedBy":"the store keeps allowed values for messages and the repository, once each, in one revision: UNIQUE constraint failed: security_allowed_values.value"}
+MUTANT {"file":"src/store.ts","line":3118,"operator":"equality-flip","before":"const existing = current.values.find((entry) => entry.value === value);","after":"const existing = current.values.find((entry) => entry.value !== value);","killedBy":"the store keeps allowed values for messages and the repository, once each, in one revision: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/hub.ts","line":4673,"operator":"equality-flip","before":"const { title: rawTitle, allow, guard } = takeGuardAllow(typeof event.title === \"string\" ? event.title : \"\");","after":"const { title: rawTitle, allow, guard } = takeGuardAllow(typeof event.title !== \"string\" ? event.title : \"\");","killedBy":"the card shows no allow line and its allow answer keeps the values before the engine gets the answer: Expected values to be strictly equal:"}
+MUTANT {"file":"src/hub.ts","line":4725,"operator":"logical-flip","before":"if (allow !== null && resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {","after":"if (allow !== null && resolution.by === \"user\" || resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {","killedBy":"other answers, a cancel and a card without the option keep nothing: null is not an object (evaluating 'allow.option')"}
+MUTANT {"file":"src/hub.ts","line":4725,"operator":"logical-flip","before":"if (allow !== null && resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {","after":"if (allow !== null || resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {","killedBy":"other answers, a cancel and a card without the option keep nothing: null is not an object (evaluating 'allow.option')"}
+MUTANT {"file":"src/hub.ts","line":4725,"operator":"logical-flip","before":"if (allow !== null && resolution.by === \"user\" && resolution.answer.kind === \"value\" && resolution.answer.value === allow.option) {","after":"if (allow !== null && resolution.by === \"user\" && resolution.answer.kind === \"value\" || resolution.answer.value === allow.option) {","killedBy":"other answers, a cancel and a card without the option keep nothing: null is not an object (evaluating 'allow.option')"}
+MUTATION_RESULT seed=1967237070 killed=10/10 ms=3753
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/.omo/evidence/b8b9b24d/812/mutation/2026-12-25T150359.382Z-git-guard-allow-seed1967237070.json
+(pass) work 5e22b96e guards kill a fresh seeded sample of git security card allow mutants [3813.70ms]
+
+ 1 pass
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [3.92s]
+STEP mutation git-guard-allow exit=0
+== mutation git-guard
+bun test v1.4.2 (744846f84)
+
+test/mutation/git-guard.test.ts:
+MUTATION_SEED seed=136761421 sample=10 candidates=370 excluded=6
+MUTATION_CONTROL ms=414 limit=10000 base=10000
+MUTANT {"file":"src/security/git-guard.ts","line":674,"operator":"equality-flip","before":"if (code[i] === \"{\") depth++;","after":"if (code[i] !== \"{\") depth++;","killedBy":"bug-397-harmless-eval-cells-pass: print(f\"{{x}} {y}\")  # --no-verify for commit"}
+MUTANT {"file":"src/security/git-guard.ts","line":96,"operator":"equality-flip","before":"if (typeof counts?.total !== \"number\" || counts.total < 1) return { kind: \"unable\", reason: \"scan_report_invalid\" };","after":"if (typeof counts?.total === \"number\" || counts.total < 1) return { kind: \"unable\", reason: \"scan_report_invalid\" };","killedBy":"scan-exit-codes-map-to-outcomes: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/security/git-guard.ts","line":273,"operator":"equality-flip","before":"const passes = this.claim<GuardPass>(\"passed\", since, (pass) => pass.sessionFile === sessionFile);","after":"const passes = this.claim<GuardPass>(\"passed\", since, (pass) => pass.sessionFile !== sessionFile);","killedBy":"bug-419-a-pass-closes-the-cards-of-its-session-repository-and-kind-once: a pass before the call or of another session closes nothing"}
+MUTANT {"file":"src/security/git-guard.ts","line":76,"operator":"logical-flip","before":"natural((mark as Record<string, unknown>).line) && natural((mark as Record<string, unknown>).start) && natural((mark as Record<string, unknown>).end));","after":"natural((mark as Record<string, unknown>).line) && natural((mark as Record<string, unknown>).start) || natural((mark as Record<string, unknown>).end));","killedBy":"scan-reveal-rows-reach-the-card-in-their-own-shape-only: {\"first\":1,\"lines\":[],\"marks\":[{\"line\":1,\"start\":-1,\"end\":1}]}"}
+MUTANT {"file":"src/security/git-guard.ts","line":569,"operator":"statement-deletion","before":"if (arg === \"--\") return false;","after":"","killedBy":"ordinary-commands-pass: git commit -m x -- -n"}
+MUTANT {"file":"src/security/git-guard.ts","line":716,"operator":"equality-flip","before":"if (ch === \"{\") depth++;","after":"if (ch !== \"{\") depth++;","killedBy":"bug-397-harmless-eval-cells-pass: const W = `${process.env.HOME}/w`;"}
+MUTANT {"file":"src/security/git-guard.ts","line":330,"operator":"equality-flip","before":"if (locations.length === 0 || locations.some((l) => l.allowable !== true || !l.values?.length)) return null;","after":"if (locations.length !== 0 || locations.some((l) => l.allowable !== true || !l.values?.length)) return null;","killedBy":"card-shows-the-found-text-in-its-lines-and-hides-it-from-the-model: false == true"}
+MUTANT {"file":"src/cli/scan.ts","line":81,"operator":"equality-flip","before":"if (scope === \"range\" ? tip === undefined || (base === undefined) === (remote === undefined) : tip !== undefined || base !== undefined || remote !== undefined) {","after":"if (scope === \"range\" ? tip === undefined || (base === undefined) === (remote !== undefined) : tip !== undefined || base !== undefined || remote !== undefined) {","killedBy":"scan-guard-scopes-parse: false == true"}
+MUTANT {"file":"src/security/git-guard.ts","line":800,"operator":"logical-flip","before":"if (letter === \"m\" || letter === \"F\" || letter === \"C\" || letter === \"c\" || letter === \"t\") { if (index === short[1]!.length - 1) i++; break; }","after":"if (letter === \"m\" || letter === \"F\" || letter === \"C\" || letter === \"c\" && letter === \"t\") { if (index === short[1]!.length - 1) i++; break; }","killedBy":"commit-plans-scan-plain-commits-only: git commit -c HEAD"}
+MUTANT {"file":"src/security/git-guard.ts","line":635,"operator":"statement-deletion","before":"return null;","after":"","killedBy":"ordinary-commands-pass: git commit -am 'fix: x'"}
+MUTATION_RESULT seed=136761421 killed=10/10 ms=3284
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/.omo/evidence/b8b9b24d/812/mutation/2026-12-25T150403.015Z-git-guard-seed136761421.json
+(pass) the git guard guard tests kill a seeded sample of code mutants of the git security guard [3530.68ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [3.56s]
+STEP mutation git-guard exit=0
+== mutation work-question-handoff
+bun test v1.4.2 (744846f84)
+
+test/mutation/work-question-handoff.test.ts:
+MUTATION_SEED seed=282907571 sample=16 candidates=171 excluded=0
+MUTATION_CONTROL ms=619 limit=10000 base=10000
+MUTANT {"file":"src/store.ts","line":5393,"operator":"equality-flip","before":"if (old.status === \"closed\" || old.status === \"delivered\") throw new DecisionStoreError(\"decision_conflict\", old);","after":"if (old.status === \"closed\" || old.status !== \"delivered\") throw new DecisionStoreError(\"decision_conflict\", old);","killedBy":"a-replacement-report-does-not-replace-a-card-already-delivered-or-closed: Missing expected exception."}
+MUTANT {"file":"src/store.ts","line":4591,"operator":"logical-flip","before":"if (command && report.kind === \"question\" && !replacing && object(command.payload) &&","after":"if (command && report.kind === \"question\" && !replacing && object(command.payload) ||","killedBy":"bug-401-a-work-closes-its-answered-dialog-card-with-answer-consumed-and-then-completes: invalid_replacement_details"}
+MUTANT {"file":"src/store.ts","line":5385,"operator":"boolean-flip","before":"if (details.answer_consumed !== true || details.replacement !== undefined || details.replacement_decision_id !== undefined ||","after":"if (details.answer_consumed !== false || details.replacement !== undefined || details.replacement_decision_id !== undefined ||","killedBy":"bug-401-a-work-closes-its-answered-dialog-card-with-answer-consumed-and-then-completes: invalid_decision"}
+MUTANT {"file":"src/store.ts","line":5393,"operator":"equality-flip","before":"if (old.status === \"closed\" || old.status === \"delivered\") throw new DecisionStoreError(\"decision_conflict\", old);","after":"if (old.status !== \"closed\" || old.status === \"delivered\") throw new DecisionStoreError(\"decision_conflict\", old);","killedBy":"a-replacement-report-does-not-replace-a-card-already-delivered-or-closed: Missing expected exception."}
+MUTANT {"file":"src/decisions.ts","line":576,"operator":"logical-flip","before":"decision.reason === \"async_wait_closed\") &&","after":"decision.reason === \"async_wait_closed\") ||","killedBy":"a-closed-detached-question-reissued-with-other-questions-gets-a-new-decision: false == true"}
+MUTANT {"file":"src/work.ts","line":122,"operator":"logical-flip","before":"return lifecycle === \"waiting_human\" && !state.pendingQuestions?.length && !state.pendingDialogs?.length && liveWaits(state.lifecycle?.waitingOn);","after":"return lifecycle === \"waiting_human\" && !state.pendingQuestions?.length && !state.pendingDialogs?.length || liveWaits(state.lifecycle?.waitingOn);","killedBy":"bug-343-a-session-waits-only-for-its-children-or-background-work: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/decisions.ts","line":630,"operator":"equality-flip","before":"if (!decision || decision.method === \"question\" || decision.permission || decision.answerRoute !== \"live_response\" ||","after":"if (!decision || decision.method !== \"question\" || decision.permission || decision.answerRoute !== \"live_response\" ||","killedBy":"bug-426-the-engine-receipt-delivers-only-the-card-of-its-own-request-session-and-submission: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":468,"operator":"equality-flip","before":"return decision.workId !== null && decision.method === \"select\" && !decision.permission && decision.answerRoute === \"live_response\";","after":"return decision.workId !== null && decision.method === \"select\" && !decision.permission && decision.answerRoute !== \"live_response\";","killedBy":"bug-401-a-work-closes-its-answered-dialog-card-with-answer-consumed-and-then-completes: invalid_decision"}
+MUTANT {"file":"src/decisions.ts","line":673,"operator":"equality-flip","before":"const detached = !received && event.outcome !== \"timed_out\" && detachedQuestion(decision);","after":"const detached = !received && event.outcome === \"timed_out\" && detachedQuestion(decision);","killedBy":"a-detached-work-question-whose-wait-closes-stays-pending-and-takes-a-resume-answer: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":4590,"operator":"equality-flip","before":"const replacing = object(report.details) && typeof report.details.replaces_decision_id === \"string\";","after":"const replacing = object(report.details) && typeof report.details.replaces_decision_id !== \"string\";","killedBy":"bug-401-a-work-closes-its-answered-dialog-card-with-answer-consumed-and-then-completes: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work.ts","line":118,"operator":"logical-flip","before":"if (typeof lifecycle === \"string\" && LIFECYCLE_ACTIVE.has(lifecycle)) return true;","after":"if (typeof lifecycle === \"string\" || LIFECYCLE_ACTIVE.has(lifecycle)) return true;","killedBy":"bug-343-a-session-waits-only-for-its-children-or-background-work: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/decisions.ts","line":630,"operator":"literal-swap","before":"if (!decision || decision.method === \"question\" || decision.permission || decision.answerRoute !== \"live_response\" ||","after":"if (!decision || decision.method === \"select\" || decision.permission || decision.answerRoute !== \"live_response\" ||","killedBy":"bug-426-the-engine-receipt-delivers-only-the-card-of-its-own-request-session-and-submission: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/decisions.ts","line":740,"operator":"logical-flip","before":"!unresolved(decision) || decision.status === \"submitted\" ||","after":"!unresolved(decision) && decision.status === \"submitted\" ||","killedBy":"bug-419-a-pass-closes-only-the-unanswered-guard-card-of-its-call-and-title: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/decisions.ts","line":740,"operator":"logical-flip","before":"!unresolved(decision) || decision.status === \"submitted\" ||","after":"!unresolved(decision) || decision.status === \"submitted\" &&","killedBy":"bug-419-a-pass-closes-only-the-unanswered-guard-card-of-its-call-and-title: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/decisions.ts","line":632,"operator":"equality-flip","before":"!(decision.status === \"submitted\" || (decision.status === \"needs_review\" && (decision.reason === \"receipt_unknown\" || markedGuardCard(decision))))) continue;","after":"!(decision.status === \"submitted\" || (decision.status !== \"needs_review\" && (decision.reason === \"receipt_unknown\" || markedGuardCard(decision))))) continue;","killedBy":"bug-426-a-receipt-unknown-dialog-card-is-delivered-but-not-another-review-a-question-a-permission-or-a-resume: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/decisions.ts","line":70,"operator":"equality-flip","before":"return decision.method === \"question\" && !decision.permission && decision.submissionId === null &&","after":"return decision.method === \"question\" && !decision.permission && decision.submissionId !== null &&","killedBy":"a-detached-work-question-whose-wait-closes-stays-pending-and-takes-a-resume-answer: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=282907571 killed=16/16 ms=7581
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/.omo/evidence/b8b9b24d/812/mutation/2026-12-25T150410.919Z-work-question-handoff-seed282907571.json
+(pass) bug 127 guard tests kill a seeded sample of code mutants of the work question handoff [7871.97ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [7.98s]
+STEP mutation work-question-handoff exit=0
+EXIT_CODE=0

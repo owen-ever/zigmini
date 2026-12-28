@@ -371,7 +371,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(rechecking.status, "submitted");
 		const command = s.newCommands(before)[0]!;
 		s.store.setWorkCommandDelivery(command.id, "accepted", { disposition: "guard" });
-		s.service.settled(s.owner.scope);
+		s.service.settled(s.owner.scope, s.store.newestSeq());
 		const incomplete = s.store.getDecision(first.id)!;
 		deepStrictEqual([incomplete.status, incomplete.bindingState, incomplete.reason], ["needs_review", "closed", "recheck_incomplete"]);
 		deepStrictEqual(s.service.info(incomplete).allowedActions, ["resume", "recheck"]);

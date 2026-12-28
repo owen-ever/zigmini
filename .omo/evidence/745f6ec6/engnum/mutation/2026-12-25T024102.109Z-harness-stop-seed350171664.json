@@ -1,0 +1,48 @@
+{
+  "target": "improvement 517: how the contract harness ends its engine (test/contract/harness.ts)",
+  "omo": "<user cache>/zgw-contract-engine/5.1.188-716bc10b85929ea8/omo/5.1.188-zgw/node_modules/.bin/omo",
+  "seed": 350171664,
+  "count": 4,
+  "candidates": 6,
+  "excluded": {},
+  "ms": 67082,
+  "results": [
+    {
+      "id": "test/contract/harness.ts#error-dropped#0#.catch((error: unknown) => { errors.push(error); }));",
+      "file": "test/contract/harness.ts",
+      "line": 384,
+      "operator": "error-dropped",
+      "before": "\t\t\t\t.catch((error: unknown) => { errors.push(error); }));",
+      "after": "\t\t\t\t.catch((error: unknown) => {  }));",
+      "killedBy": "harness-cleanup guard: error: expect(received).toBeInstanceOf(expected)"
+    },
+    {
+      "id": "test/contract/harness.ts#equality-flip#0#if (errors.length === 0 && existsSync(root)) errors.push(new Error(`contract harness folder left behind: ${basename(root)}`));",
+      "file": "test/contract/harness.ts",
+      "line": 418,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (errors.length === 0 && existsSync(root)) errors.push(new Error(`contract harness folder left behind: ${basename(root)}`));",
+      "after": "\t\t\tif (errors.length !== 0 && existsSync(root)) errors.push(new Error(`contract harness folder left behind: ${basename(root)}`));",
+      "killedBy": "harness-cleanup guard: (fail) contract harness cleanup > stop fails when the harness folder is still there afterwards [2698.49ms]"
+    },
+    {
+      "id": "test/contract/harness.ts#statement-deletion#0#if (errors.length === 0 && existsSync(root)) errors.push(new Error(`contract harness folder left behind: ${basename(root)}`));",
+      "file": "test/contract/harness.ts",
+      "line": 418,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (errors.length === 0 && existsSync(root)) errors.push(new Error(`contract harness folder left behind: ${basename(root)}`));",
+      "after": "\t\t\tif (errors.length === 0 && existsSync(root)) void (new Error(`contract harness folder left behind: ${basename(root)}`));",
+      "killedBy": "harness-cleanup guard: (fail) contract harness cleanup > stop fails when the harness folder is still there afterwards [2691.47ms]"
+    },
+    {
+      "id": "test/contract/harness.ts#signal-swap#0#const how = options.q03 ? [\"--stop\"] : options.engineEndsItself ? [\"--wait\", \"30\"] : [\"--kill\"];",
+      "file": "test/contract/harness.ts",
+      "line": 368,
+      "operator": "signal-swap",
+      "before": "\t\t\tconst how = options.q03 ? [\"--stop\"] : options.engineEndsItself ? [\"--wait\", \"30\"] : [\"--kill\"];",
+      "after": "\t\t\tconst how = options.q03 ? [\"--stop\"] : options.engineEndsItself ? [\"--wait\", \"30\"] : [\"--stop\"];",
+      "killedBy": "harness-cleanup guard: error: expect(received).toContain(expected)"
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,135 @@
+{
+ "what": "mutants of the merge of dev 5c333916d into feat/windows-700 and of the fix of the guard's records",
+ "where": "Mac, heavy slot",
+ "first_run": [
+  {
+   "suite": "git-guard",
+   "part": 1,
+   "seed": 1054102644,
+   "killed": 0,
+   "mutants": 1,
+   "survived": [
+    {
+     "file": "src/security/git-guard.ts",
+     "line": 299,
+     "operator": "statement-deletion",
+     "before": "this.files.removeFile(target);",
+     "after": ""
+    }
+   ]
+  },
+  {
+   "suite": "replace-file",
+   "part": 1,
+   "seed": 2052077878,
+   "killed": 4,
+   "mutants": 4
+  },
+  {
+   "suite": "windows-install",
+   "part": 1,
+   "seed": 609236081,
+   "killed": 3,
+   "mutants": 3
+  },
+  {
+   "suite": "windows-security",
+   "part": 1,
+   "seed": 1319444695,
+   "killed": 1,
+   "mutants": 1
+  },
+  {
+   "suite": "git-guard",
+   "part": 1,
+   "seed": 1716315331,
+   "killed": 24,
+   "mutants": 24
+  },
+  {
+   "suite": "git-guard",
+   "part": 2,
+   "seed": 1313578354,
+   "killed": 8,
+   "mutants": 9,
+   "survived": [
+    {
+     "file": "src/security/git-guard.ts",
+     "line": 299,
+     "operator": "statement-deletion",
+     "before": "this.files.removeFile(target);",
+     "after": ""
+    }
+   ]
+  },
+  {
+   "suite": "replace-file",
+   "part": 1,
+   "seed": 1975837109,
+   "killed": 8,
+   "mutants": 8
+  },
+  {
+   "suite": "windows-install",
+   "part": 1,
+   "seed": 42597298,
+   "killed": 3,
+   "mutants": 3
+  },
+  {
+   "suite": "windows-security",
+   "part": 1,
+   "seed": 765845190,
+   "killed": 1,
+   "mutants": 2,
+   "survived": [
+    {
+     "file": "src/security/git-guard.ts",
+     "line": 367,
+     "operator": "equality-flip",
+     "before": "catch (error) { if ((error as NodeJS.ErrnoException).code !== \"ENOENT\") throw error; }",
+     "after": "catch (error) { if ((error as NodeJS.ErrnoException).code === \"ENOENT\") throw error; }"
+    }
+   ]
+  }
+ ],
+ "after_the_new_checks": [
+  {
+   "suite": "git-guard",
+   "part": 1,
+   "seed": 738337928,
+   "killed": 1,
+   "mutants": 1
+  },
+  {
+   "suite": "git-guard",
+   "part": 2,
+   "seed": 1703929938,
+   "killed": 9,
+   "mutants": 9
+  },
+  {
+   "suite": "windows-security",
+   "part": 1,
+   "seed": 1061366714,
+   "killed": 1,
+   "mutants": 1
+  },
+  {
+   "suite": "windows-security",
+   "part": 1,
+   "seed": 670010595,
+   "killed": 2,
+   "mutants": 2
+  }
+ ],
+ "anchors": {
+  "checked": 4752,
+  "missing": 0
+ },
+ "removed_exclusions": [
+  "finally { rmSync(claimed, { force: true }); }",
+  "rmSync(target, { force: true });"
+ ],
+ "unit": "type check, 52 unit test files: 944 passed, 0 failed, 1 skipped (Windows only)"
+}

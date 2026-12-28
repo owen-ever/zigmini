@@ -1,0 +1,55 @@
+{
+  "seed": 780419224,
+  "candidates": [
+    "test/fixtures/engine-source.ts#negation-removal#0#if (!existsSync(installed)) return;",
+    "test/fixtures/engine-source.ts#scope-not-opened#0#for (const name of readdirSync(installed).flatMap((entry) => entry.startsWith(\"@\") ? readdirSync(join(installed, entry)).map((part) => join(entry, part)) : [entry])) {",
+    "test/fixtures/engine-source.ts#scope-lost#0#for (const name of readdirSync(installed).flatMap((entry) => entry.startsWith(\"@\") ? readdirSync(join(installed, entry)).map((part) => join(entry, part)) : [entry])) {",
+    "test/fixtures/engine-source.ts#copy-of-a-file-dependency#0#const path = declared[name]?.startsWith(\"file:\") ? join(folder, declared[name].slice(5)) : relative(realpathSync(base), realpathSync(join(installed, name)));",
+    "test/fixtures/engine-source.ts#boolean-flip#0#mkdirSync(dirname(join(own, name)), { recursive: true });",
+    "test/fixtures/engine-source.ts#links-left-out#0#mkdirSync(dirname(join(own, name)), { recursive: true });",
+    "test/fixtures/engine-source.ts#base-tree-swap#0#symlinkSync(join(path.includes(\"node_modules\") ? base : tree, path), join(own, name));",
+    "test/fixtures/engine-source.ts#all-from-the-checkout#0#symlinkSync(join(path.includes(\"node_modules\") ? base : tree, path), join(own, name));",
+    "test/fixtures/engine-source.ts#links-left-out#0#symlinkSync(join(path.includes(\"node_modules\") ? base : tree, path), join(own, name));",
+    "test/fixtures/engine-source.ts#links-left-out#0#linkInstalled(base, tree, path);",
+    "test/fixtures/engine-source.ts#links-left-out#0#linkInstalled(base, tree, \".\");"
+  ],
+  "results": [
+    {
+      "id": "test/fixtures/engine-source.ts#base-tree-swap#0#symlinkSync(join(path.includes(\"node_modules\") ? base : tree, path), join(own, name));",
+      "file": "test/fixtures/engine-source.ts",
+      "line": 71,
+      "operator": "base-tree-swap",
+      "killedBy": "every workspace package that a package of a senpi clone can import is the one of the clone: 504 of 712 lead elsewhere, such as",
+      "verdict": "killed",
+      "ms": 3083
+    },
+    {
+      "id": "test/fixtures/engine-source.ts#links-left-out#0#mkdirSync(dirname(join(own, name)), { recursive: true });",
+      "file": "test/fixtures/engine-source.ts",
+      "line": 70,
+      "operator": "links-left-out",
+      "killedBy": "every workspace package that a package of a senpi clone can import is the one of the clone: ENOENT: no such file or directory, symlink '<user cache>/zgw-engine-source/7f6a33912829-c51872786ef6/senpi/packages/coding-agent/node_modules/es-module-lexer' -> '/private/tmp/zgw-mutant-run-I0tx8Q/zgw-engine-source-42181-GqJKBY/packages/coding-agent/node_modules/es-module-lexer'",
+      "verdict": "killed",
+      "ms": 455
+    },
+    {
+      "id": "test/fixtures/engine-source.ts#scope-not-opened#0#for (const name of readdirSync(installed).flatMap((entry) => entry.startsWith(\"@\") ? readdirSync(join(installed, entry)).map((part) => join(entry, part)) : [entry])) {",
+      "file": "test/fixtures/engine-source.ts",
+      "line": 68,
+      "operator": "scope-not-opened",
+      "killedBy": "every workspace package that a package of a senpi clone can import is the one of the clone: 324 of 712 lead elsewhere, such as",
+      "verdict": "killed",
+      "ms": 857
+    },
+    {
+      "id": "test/fixtures/engine-source.ts#scope-lost#0#for (const name of readdirSync(installed).flatMap((entry) => entry.startsWith(\"@\") ? readdirSync(join(installed, entry)).map((part) => join(entry, part)) : [entry])) {",
+      "file": "test/fixtures/engine-source.ts",
+      "line": 68,
+      "operator": "scope-lost",
+      "killedBy": "every workspace package that a package of a senpi clone can import is the one of the clone: ENOENT: no such file or directory, lstat '<user cache>/zgw-engine-source/7f6a33912829-c51872786ef6/senpi/packages/senpi-codemode/node_modules/helper-string-parser'",
+      "verdict": "killed",
+      "ms": 471
+    }
+  ],
+  "survivors": []
+}

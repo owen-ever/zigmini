@@ -8,6 +8,8 @@ import { SUMMARY_DAMAGED } from "./engine/original-input.ts";
 import type { ProviderRetryDisplay } from "./engine/provider-retry.ts";
 import type { WorkRouterOptions } from "./work.ts";
 import { SessionActivityReader } from "./engine/session-activity.ts";
+import { reconcileWorkId } from "./housekeeping/collectors/reconcile-work.ts";
+import type { ReconcileConfirmReason } from "./housekeeping/reconcile/work.ts";
 import { HEAVY_LIMIT_MS, heavyOwned, holderDeadline, readSessionHeader, type HeavyEnd, type HeavyHolder, type HeavySnapshot, type HeavyWait } from "./heavy-slots.ts";
 
 /**
@@ -92,6 +94,8 @@ export interface Verdict {
 	readonly action?: "request_status" | "wake_main";
 	/** Work 567c0b80: with action wake_main, the alert main gets (the basis: last record, heavy slot state, engine lifecycle). */
 	readonly alert?: string;
+	/** Bug 791: with action wake_main, the command whose session could not be opened; main gets one alert for it, for good. */
+	readonly stuck?: Pick<WorkCommand, "id" | "seq">;
 	/** Bug 765: the watcher asks the merge queue this now and judges again with the answer. */
 	readonly mergeRead?: MergeQuestion;
 	readonly evidence?: Readonly<Record<string, unknown>>;
@@ -143,6 +147,8 @@ export interface Live {
 	 * first end since the work's last record, so waits that start and end again with no record in between give that time only once.
 	 */
 	waitEndedAt: number | null;
+	/** Bug 791: the command whose session could not be opened, and when an evaluation on this connection first saw that; null when none. */
+	stuck: { readonly id: string; readonly at: number } | null;
 }
 
 /** One model the engine applied to running sub-tasks of a work, with how many of them run on it. */
@@ -171,7 +177,7 @@ export function runningChildModels(tasks: readonly unknown[]): ChildModel[] {
 }
 
 export function newLive(now: number): Live {
-	return { observedSince: now, lastActivityAt: now, lastStepAt: null, streaming: null, runStartedAt: null, runObserved: false, stoppedAt: null, openTools: new Map(), children: null, compactionTerminals: new Set(), lastError: null, compactionFailures: null, uncardedSeen: null, uncardedHuman: null, lifecycle: null, waitEndedAt: null };
+	return { observedSince: now, lastActivityAt: now, lastStepAt: null, streaming: null, runStartedAt: null, runObserved: false, stoppedAt: null, openTools: new Map(), children: null, compactionTerminals: new Set(), lastError: null, compactionFailures: null, uncardedSeen: null, uncardedHuman: null, lifecycle: null, waitEndedAt: null, stuck: null };
 }
 
 const OWNED_RUNNING = new Set(["running", "waiting_children", "waiting_background"]);
@@ -242,6 +248,8 @@ export interface JudgeInput {
 	readonly now: number;
 	/** Work 567c0b80: the facts the stall rules read; absent, they see no session record and no heavy slot run. */
 	readonly stall?: StallFacts;
+	/** Bug 791: main already knows of the command whose session could not be opened (WorkWatcher.told). */
+	readonly told?: boolean;
 }
 
 /** Work 567c0b80: the last activity in the work session file and the work's heavy slot runs (src/heavy-slots.ts heavyOwned). */
@@ -297,7 +305,21 @@ const NOTE_CANCEL_STOPPED: Text = { en: "The run stopped after the cancel comman
 const NOTE_CANCEL_STOP_FAILED: Text = { en: "The cancel could not stop {count} execution(s) of the work", ko: "취소가 작업의 실행 {count}개를 멈추지 못했습니다" };
 const NOTE_UNDELIVERED: Text = { en: "The command was not confirmed as received", ko: "명령 수신을 확인하지 못했습니다" };
 const NOTE_DELIVERY_CHECKING: Text = { en: "Confirming that the command was received", ko: "명령 수신을 확인하는 중입니다" };
-const NOTE_ADMISSION_FAILED: Text = { en: "The command could not be delivered to the work session", ko: "명령을 작업 세션에 전달하지 못했습니다" };
+const NOTE_ADMISSION_FAILED: Text = { en: "The command could not be delivered to the work session: {cause}", ko: "명령을 작업 세션에 전달하지 못했습니다: {cause}" };
+/** Bug 791: the engine's refusals of an open that pass by themselves, in words. Any other error is shown as it was stored. */
+const ADMISSION_CAUSES: Readonly<Record<string, Text>> = {
+	host_memory_pressure: { en: "the computer is short of memory", ko: "컴퓨터의 메모리가 부족합니다" },
+	session_closing: { en: "the session is closing", ko: "세션이 닫히는 중입니다" },
+};
+/** Bug 791: true for a refusal that passes and for one that does not, so it names what starts another try and promises no delivery. */
+const ADMISSION_ALERT: Text = {
+	en: "Work watcher: command {seq} could not be delivered to the work session ({cause}). It has been failing since {since} or earlier. " +
+		"The command is kept, and the later commands wait behind it. The gateway tries again by itself if the error is one that can pass. After any error it tries again on a new instruction or a cancel for this work, " +
+		"an engine reconnect or a gateway restart. The same error can come back. The stored work status was not changed. Check the cause, then send the work a new instruction or a cancel if it is still needed. Don't ask the operator about this notice.",
+	ko: "작업 감시자: 명령 {seq}을(를) 작업 세션에 전달하지 못했습니다({cause}). 늦어도 {since}부터 계속 실패하고 있습니다. " +
+		"이 명령은 지워지지 않았고, 뒤의 명령은 이 명령 뒤에서 기다립니다. 저절로 풀릴 수 있는 오류이면 게이트웨이가 스스로 다시 시도합니다. 어떤 오류든 이 작업에 새 지시나 취소를 보내거나, " +
+		"엔진이 다시 연결되거나, 게이트웨이가 다시 시작하면 다시 시도합니다. 그래도 같은 오류가 다시 날 수 있습니다. 저장된 작업 상태는 바꾸지 않았습니다. 원인을 확인하고, 아직 필요하면 작업에 새 지시나 취소를 보내세요. 이 알림 때문에 운영자에게 묻지는 마세요.",
+};
 const NOTE_AFTER_COMPACTION: Text = {
 	en: "The conversation is being summarized. The instruction goes to the work when the summary is done",
 	ko: "대화를 요약하는 중입니다. 요약이 끝나면 지시를 보냅니다",
@@ -331,6 +353,7 @@ export const RECONCILE_CONFIRM_SUMMARIES: Readonly<Record<string, Text>> = {
 		ko: `작업이 24시간 멈췄지만, 세션 기록만으로는 정리해도 되는지 분명하지 않습니다. ${CONFIRM_TAIL.ko}`,
 	},
 };
+const CONFIRM_REASONS = Object.keys(RECONCILE_CONFIRM_SUMMARIES) as ReconcileConfirmReason[];
 /**
  * Bug 720: the alert for one command the engine refused for good. Main can send it again itself, so it asks the operator nothing. Some
  * refusals (session_closing) do not prove that nothing ran, so main looks first.
@@ -420,6 +443,19 @@ export function isWatchAlert(update: WorkUpdate): boolean {
  */
 function judgedCommand(commands: readonly WorkCommand[]): WorkCommand | undefined {
 	return commands.filter((candidate) => !asksNoReport(candidate.payload)).at(-1);
+}
+
+/**
+ * Bug 791: the session of this command could not be opened, and the command still waits to be sent or is being sent again. A refusal
+ * during a summary is another wait (bug 720), and one whose receipt is unknown went out.
+ */
+function admissionFailed(command: WorkCommand): boolean {
+	return command.error !== null && command.error !== COMPACTION_RUNNING_REFUSAL && command.delivery !== "unknown";
+}
+
+/** Bug 791: names the stuck command, not the last record, whose time moves with every connection while the session has no file. */
+function stuckKey(workId: string, commandId: string): string {
+	return `watch:stall:${workId}:${commandId}`;
 }
 
 /**
@@ -609,6 +645,7 @@ function stallVerdict(input: JudgeInput, config: WatchConfig, reason: StallReaso
 		state: "unresponsive", ...(STOPPED.has(reason) ? { stopped: true } : {}), reason,
 		note: say(blocked ? NOTE_BLOCKED : STALL_NOTES[reason], { duration: quiet, report: shorten(workReports(input.updates).at(-1)?.summary ?? "-", 80) }),
 		since: record, next: now + STALL_RECHECK_MS, action: "wake_main",
+		...(unconfirmed && admissionFailed(unconfirmed) ? { stuck: unconfirmed } : {}),
 		alert: say(STALL_ALERT, { last: iso(record), quiet, why, slot: slot ? slotNote(slot) : say(SLOT_NONE), lifecycle }),
 		evidence: { signal: "stall", last_record_at: iso(record), record: input.stall?.recordAt != null ? "session_file" : "events", quiet_ms: now - record,
 			lifecycle: live.lifecycle?.state ?? null, children: live.children?.active ?? null, slot: slot ? slotEvidence(slot) : null,
@@ -706,10 +743,19 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 		const waiting: Verdict = { state: "waiting", reason: "compaction_running", note: say(NOTE_AFTER_COMPACTION), since: base, next: wakeAt };
 		return now >= wakeAt ? longWait(waiting, stallVerdict(input, config, "stall_compaction", lastRecord(live, input.stall?.recordAt), null, refused)) : waiting;
 	}
-	// Bug 282: an admission failure leaves the command pending with its error and nothing retries it, so it is not
-	// being sent; this holds with or without runtime evidence (right after a restart there is none).
-	if (command.delivery === "pending" && command.error !== null) {
-		return { state: "unknown", reason: "command_admission_failed", note: say(NOTE_ADMISSION_FAILED), since: base, next: Infinity };
+	// Bug 282: an admission failure leaves the command pending with its error, so it is not being sent; this holds with or without
+	// runtime evidence (right after a restart there is none). Bug 791: the later commands wait behind it, so theirs is the same failure.
+	const stuck = command.delivery === "pending" ? commands.find((one) => one.delivery === "pending" && admissionFailed(one)) : undefined;
+	if (stuck) {
+		// Main is told once when the failure lasts longer than a command has to be confirmed, the limit of every other command that waits
+		// (bugs 648, 676, 720). It counts from the first failure: a command that waited behind another one and fails now is no old failure.
+		const since = live.stuck?.id === stuck.id ? live.stuck.at : Infinity;
+		const wakeAt = input.told ? Infinity : since + config.reportResponseMs;
+		const cause = ADMISSION_CAUSES[stuck.error!] ? say(ADMISSION_CAUSES[stuck.error!]!) : shorten(stuck.error!, 80);
+		const failed: Verdict = { state: "unresponsive", stopped: true, reason: "command_admission_failed", note: say(NOTE_ADMISSION_FAILED, { cause }), since: base, next: wakeAt };
+		if (now < wakeAt) return failed;
+		return { ...failed, next: now + STALL_RECHECK_MS, action: "wake_main", stuck, alert: say(ADMISSION_ALERT, { seq: stuck.seq, cause, since: iso(since) }),
+			evidence: { signal: "command_admission_failed", command_seq: stuck.seq, error: stuck.error, since: iso(since) } };
 	}
 	// Without confirmed runtime evidence (no event, no reconciliation yet) the watcher shows the record and never acts.
 	if (live.streaming === null) return stored(input, "runtime_unknown");
@@ -1256,7 +1302,24 @@ export class WorkWatcher {
 			ready: this.ready,
 			now,
 			...(terminal ? {} : { stall: this.stallFacts(work) }),
+			told: this.told(work.id, commands),
 		}, this.config);
+	}
+
+	/** Bug 791: main got this watcher's alert for the stuck command, or reconcile asked main about a command that waits to be sent. */
+	private told(workId: string, commands: readonly WorkCommand[]): boolean {
+		const pending = commands.filter((command) => command.delivery === "pending");
+		const stuck = pending.find(admissionFailed);
+		const known = (key: string) => this.store.workUpdateBySource(workId, key) !== null;
+		return stuck !== undefined && (known(stuckKey(workId, stuck.id)) ||
+			pending.some(({ id }) => CONFIRM_REASONS.some((reason) => known(reconcileWorkId({ reason, commandId: id })))));
+	}
+
+	/** Bug 791: keeps when the stuck command first failed. Another try that fails too is the same failure. */
+	private seeStuck(workId: string, now: number): void {
+		const live = this.live(workId);
+		const stuck = this.store.unsettledWorkCommands(workId).find(admissionFailed);
+		if (stuck?.id !== live.stuck?.id) live.stuck = stuck ? { id: stuck.id, at: now } : null;
 	}
 
 	/** The updates a verdict reads: the reports on the judged command or a later one, the newest report, and the command's Stop receipt. */
@@ -1309,6 +1372,7 @@ export class WorkWatcher {
 		for (const conv of this.store.listConversations()) {
 			for (const work of this.store.openWorks(conv.id)) {
 				seen.add(work.id);
+				if (this.ready) this.seeStuck(work.id, now);
 				let verdict = this.verdict(work, now);
 				// Bug 72: a cancel confirmed stopped is stored as cancelled, so it stops holding main session rotation.
 				if (verdict.reason === "cancel_stopped" && this.store.closeStoppedCancel(work.id, work.latestCommandSeq)) {
@@ -1357,14 +1421,16 @@ export class WorkWatcher {
 
 	/**
 	 * Work 567c0b80: one alert per quiet period of a work, keyed by the time of its last session record, so a restart or a later
-	 * evaluation never wakes main again for the same stall. It wakes main like a broken alert; it opens no operator card.
+	 * evaluation never wakes main again for the same stall. It wakes main like a broken alert; it opens no operator card. Bug 791: the
+	 * alert for a command whose session could not be opened is keyed by that command.
 	 */
 	private wakeMain(work: WorkItem, verdict: Verdict): void {
-		const command = this.store.latestWorkCommand(work.id);
+		const command = verdict.stuck ?? this.store.latestWorkCommand(work.id);
 		if (!command) return;
 		const recorded = this.store.recordWatchAlert(work.id, {
 			// Bug 765: a long wait has its own key, so a stop later in the same quiet period still wakes main.
 			sourceKey: `watch:${verdict.state === "waiting" ? "wait" : "stall"}:${work.id}:${verdict.evidence?.last_record_at}`,
+			...(verdict.stuck ? { sourceKey: stuckKey(work.id, verdict.stuck.id) } : {}),
 			commandSeq: command.seq,
 			summary: verdict.alert ?? verdict.reason,
 			details: { source: "watcher", verdict: "stalled", reason: verdict.reason, judged_at: iso(this.clock()), evidence: verdict.evidence ?? null },

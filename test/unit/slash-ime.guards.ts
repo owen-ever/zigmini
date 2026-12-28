@@ -40,6 +40,8 @@ export interface Modules {
 	readonly recall: typeof Recall;
 	readonly sendmode: Pick<typeof SendMode, "enterMode">;
 	readonly visibleCommands: (commands: readonly Command[], enabled: boolean) => readonly Command[];
+	/** Improvement 700: renderSlashMenu also leaves out the voice setting where the gateway cannot run voice; here it always can. */
+	readonly supportedCommands: (commands: readonly Command[], unsupported: null) => readonly Command[];
 	readonly t: (key: string, vars?: Record<string, unknown>) => string;
 }
 
@@ -51,6 +53,7 @@ export const load = async (_src: string, root: string): Promise<Modules> => ({
 	recall: await import(join(root, "web/recall.js")),
 	sendmode: await import(join(root, "web/sendmode.js")),
 	visibleCommands: (await import(join(root, "web/voice.js"))).visibleCommands,
+	supportedCommands: (await import(join(root, "web/voice.js"))).supportedCommands,
 	t: (await import(join(root, "web/i18n.js"))).t,
 });
 
@@ -143,10 +146,10 @@ export function rig(m: Modules): Rig {
 	const modes: string[] = [], buttons: string[] = [];
 	const recall = { rec: m.recall.createRecall(), sent: [{ text: "earlier message" }] };
 	const context: Record<string, unknown> = {
-		slash, els: { input }, documents: picker.api, voice: { enabled: true }, recall, Event,
+		slash, els: { input }, documents: picker.api, voice: { enabled: true, unsupported: null }, recall, Event,
 		document: { createElement: (tag: string) => new FakeElement(tag) },
 		slashComposition: m.slash.slashComposition, slashQuery: m.slash.slashQuery, filterCommands: m.slash.filterCommands,
-		WEB_COMMANDS: m.slash.WEB_COMMANDS, SOURCE_LABELS: m.slash.SOURCE_LABELS, visibleCommands: m.visibleCommands, t: m.t,
+		WEB_COMMANDS: m.slash.WEB_COMMANDS, SOURCE_LABELS: m.slash.SOURCE_LABELS, visibleCommands: m.visibleCommands, supportedCommands: m.supportedCommands, t: m.t,
 		commandInsertText: (c: Command) => { picks.push(c.name); return m.slash.commandInsertText(c); },
 		loadSlashCommands: () => { counts.loads += 1; },
 		recallKey: m.recall.recallKey, resetRecall: m.recall.resetRecall,

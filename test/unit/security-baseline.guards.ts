@@ -19,7 +19,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/store.ts", anchor: "\tsetSecurityAllowScopes(" },
 	...[
 	"export function parseBaseline", "export function resolveBaselineSource",
-	"export function readBaseline", "export function writeBaselineAtomic",
+	"function privateFile(", "export function readBaseline", "export function writeBaselineAtomic",
 	].map((anchor) => ({ file: "src/security/baseline.ts", anchor })),
 ];
 

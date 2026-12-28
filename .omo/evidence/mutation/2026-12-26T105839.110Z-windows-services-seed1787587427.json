@@ -1,0 +1,185 @@
+{
+  "target": "windows-services",
+  "seed": 1787587427,
+  "count": 16,
+  "results": [
+    {
+      "id": "src/supervisor/account.ts#path-last#0#setting(io, install.home, PATH_SCRIPT, { ZGW_ACCOUNT_FOLDER: folder, ZGW_ACCOUNT_ADD: \"1\" });",
+      "file": "src/supervisor/account.ts",
+      "line": 101,
+      "operator": "path-last",
+      "before": "\tsetting(io, install.home, PATH_SCRIPT, { ZGW_ACCOUNT_FOLDER: folder, ZGW_ACCOUNT_ADD: \"1\" });",
+      "after": "\tsetting(io, install.home, PATH_SCRIPT, { ZGW_ACCOUNT_FOLDER: folder, ZGW_ACCOUNT_ADD: \"0\" });",
+      "killedBy": "the-command-is-written-anew-and-its-folder-leads-the-path-through-values-not-script-text: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 154
+    },
+    {
+      "id": "src/supervisor/account.ts#equality-flip#0#const current = io.exists(starter) && savedLogin(io.readText(file))?.version === LOGIN_VERSION;",
+      "file": "src/supervisor/account.ts",
+      "line": 134,
+      "operator": "equality-flip",
+      "before": "\tconst current = io.exists(starter) && savedLogin(io.readText(file))?.version === LOGIN_VERSION;",
+      "after": "\tconst current = io.exists(starter) && savedLogin(io.readText(file))?.version !== LOGIN_VERSION;",
+      "killedBy": "the-sign-in-program-is-built-once-and-again-only-for-another-settings-shape: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 156
+    },
+    {
+      "id": "src/supervisor/account.ts#equality-flip#0#if (unreadable !== undefined) throw new AccountError(say(LETTERS, { path: unreadable }));",
+      "file": "src/supervisor/account.ts",
+      "line": 55,
+      "operator": "equality-flip",
+      "before": "\tif (unreadable !== undefined) throw new AccountError(say(LETTERS, { path: unreadable }));",
+      "after": "\tif (unreadable === undefined) throw new AccountError(say(LETTERS, { path: unreadable }));",
+      "killedBy": "the-command-files-name-bun-and-the-package-from-their-own-folder-and-survive-their-removal: zigmini cannot make its command, because this path has letters that a Windows command file cannot hold: undefined. Install Bun and zigmini in their default folders.",
+      "verdict": "killed",
+      "ms": 156
+    },
+    {
+      "id": "src/supervisor/commands.ts#statement-deletion#0#if (found !== null && found.record.pid !== previous) return found;",
+      "file": "src/supervisor/commands.ts",
+      "line": 101,
+      "operator": "statement-deletion",
+      "before": "\t\tif (found !== null && found.record.pid !== previous) return found;",
+      "after": "",
+      "killedBy": "start-brings-the-supervisor-up-and-leaves-running-services-alone: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 155
+    },
+    {
+      "id": "src/supervisor/commands.ts#logical-flip#0#if (saved !== undefined && sameService(saved.spec, spec, config)) {",
+      "file": "src/supervisor/commands.ts",
+      "line": 205,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (saved !== undefined && sameService(saved.spec, spec, config)) {",
+      "after": "\t\t\tif (saved !== undefined || sameService(saved.spec, spec, config)) {",
+      "killedBy": "start-restarts-only-what-the-settings-changed-and-the-app-port-is-not-the-bridges-concern: ZGW_X=1",
+      "verdict": "killed",
+      "ms": 156
+    },
+    {
+      "id": "src/supervisor/commands.ts#negation-removal#0#const counts = (key: string) => (/^(ZGW|ZIGMINI)_/.test(key) || key in config) && (wanted.name === \"gateway\" || !APP_PORT_KEYS.has(key));",
+      "file": "src/supervisor/commands.ts",
+      "line": 123,
+      "operator": "negation-removal",
+      "before": "\tconst counts = (key: string) => (/^(ZGW|ZIGMINI)_/.test(key) || key in config) && (wanted.name === \"gateway\" || !APP_PORT_KEYS.has(key));",
+      "after": "\tconst counts = (key: string) => (/^(ZGW|ZIGMINI)_/.test(key) || key in config) && (wanted.name === \"gateway\" || APP_PORT_KEYS.has(key));",
+      "killedBy": "start-restarts-only-what-the-settings-changed-and-the-app-port-is-not-the-bridges-concern: ZGW_X=1",
+      "verdict": "killed",
+      "ms": 157
+    },
+    {
+      "id": "src/supervisor/commands.ts#negation-removal#0#if (!await removeFirewallRule(win.firewall)) deps.err(text(\"firewallLeft\", { rule: FIREWALL_RULE }));",
+      "file": "src/supervisor/commands.ts",
+      "line": 253,
+      "operator": "negation-removal",
+      "before": "\t\tif (!await removeFirewallRule(win.firewall)) deps.err(text(\"firewallLeft\", { rule: FIREWALL_RULE }));",
+      "after": "\t\tif (await removeFirewallRule(win.firewall)) deps.err(text(\"firewallLeft\", { rule: FIREWALL_RULE }));",
+      "killedBy": "uninstall-asks-an-administrator-only-for-a-firewall-rule-that-is-there-and-a-refusal-is-no-failure: The firewall rule was not removed. To remove it later, run this in PowerShell as administrator: netsh advfirewall firewall delete rule name=zigmini-phone",
+      "verdict": "killed",
+      "ms": 159
+    },
+    {
+      "id": "src/supervisor/commands.ts#equality-flip#0#if (connection === null) {",
+      "file": "src/supervisor/commands.ts",
+      "line": 192,
+      "operator": "equality-flip",
+      "before": "\tif (connection === null) {",
+      "after": "\tif (connection !== null) {",
+      "killedBy": "start-brings-the-supervisor-up-and-leaves-running-services-alone: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 158
+    },
+    {
+      "id": "src/supervisor/commands.ts#statement-deletion#0#if (left !== null && win.alive(left.pid)) return \"running\";",
+      "file": "src/supervisor/commands.ts",
+      "line": 420,
+      "operator": "statement-deletion",
+      "before": "\tif (left !== null && win.alive(left.pid)) return \"running\";",
+      "after": "",
+      "killedBy": "bug-835-the-supervisor-or-the-saved-services-tell-whether-the-update-helper-runs: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 159
+    },
+    {
+      "id": "src/supervisor/commands.ts#equality-flip#0#if (connection === null) return speaker(deps, ctx)(running ? \"notStarted\" : \"supervisorSilent\", { path: join(ctx.paths.logs, \"supervisor.log\") }).trim();",
+      "file": "src/supervisor/commands.ts",
+      "line": 398,
+      "operator": "equality-flip",
+      "before": "\t\tif (connection === null) return speaker(deps, ctx)(running ? \"notStarted\" : \"supervisorSilent\", { path: join(ctx.paths.logs, \"supervisor.log\") }).trim();",
+      "after": "\t\tif (connection !== null) return speaker(deps, ctx)(running ? \"notStarted\" : \"supervisorSilent\", { path: join(ctx.paths.logs, \"supervisor.log\") }).trim();",
+      "killedBy": "the-jobs-run-once-beside-the-services-and-never-bring-a-supervisor-up: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 160
+    },
+    {
+      "id": "src/supervisor/commands.ts#statement-deletion#0#return own(saved) === own(wanted);",
+      "file": "src/supervisor/commands.ts",
+      "line": 125,
+      "operator": "statement-deletion",
+      "before": "\treturn own(saved) === own(wanted);",
+      "after": "",
+      "killedBy": "start-brings-the-supervisor-up-and-leaves-running-services-alone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 156
+    },
+    {
+      "id": "src/supervisor/commands.ts#equality-flip#0#if (found !== null && found.record.pid !== previous) return found;",
+      "file": "src/supervisor/commands.ts",
+      "line": 101,
+      "operator": "equality-flip",
+      "before": "\t\tif (found !== null && found.record.pid !== previous) return found;",
+      "after": "\t\tif (found === null && found.record.pid !== previous) return found;",
+      "killedBy": "start-brings-the-supervisor-up-and-leaves-running-services-alone: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 156
+    },
+    {
+      "id": "src/supervisor/commands.ts#boolean-flip#0#return false;",
+      "file": "src/supervisor/commands.ts",
+      "line": 379,
+      "operator": "boolean-flip",
+      "before": "\t\t\treturn false;",
+      "after": "\t\t\treturn true;",
+      "killedBy": "status-tells-services-that-run-without-their-supervisor-from-stopped-ones: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 159
+    },
+    {
+      "id": "src/supervisor/commands.ts#equality-flip#0#if (ended.length === 0) deps.out(text(\"nothingRuns\"));",
+      "file": "src/supervisor/commands.ts",
+      "line": 240,
+      "operator": "equality-flip",
+      "before": "\t\tif (ended.length === 0) deps.out(text(\"nothingRuns\"));",
+      "after": "\t\tif (ended.length !== 0) deps.out(text(\"nothingRuns\"));",
+      "killedBy": "stop-ends-every-service-also-those-of-a-dead-supervisor-and-keeps-the-sign-in-start: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 158
+    },
+    {
+      "id": "src/supervisor/commands.ts#equality-flip#0#const counts = (key: string) => (/^(ZGW|ZIGMINI)_/.test(key) || key in config) && (wanted.name === \"gateway\" || !APP_PORT_KEYS.has(key));",
+      "file": "src/supervisor/commands.ts",
+      "line": 123,
+      "operator": "equality-flip",
+      "before": "\tconst counts = (key: string) => (/^(ZGW|ZIGMINI)_/.test(key) || key in config) && (wanted.name === \"gateway\" || !APP_PORT_KEYS.has(key));",
+      "after": "\tconst counts = (key: string) => (/^(ZGW|ZIGMINI)_/.test(key) || key in config) && (wanted.name !== \"gateway\" || !APP_PORT_KEYS.has(key));",
+      "killedBy": "start-restarts-only-what-the-settings-changed-and-the-app-port-is-not-the-bridges-concern: ZGW_LAN_PORT=9",
+      "verdict": "killed",
+      "ms": 157
+    },
+    {
+      "id": "src/supervisor/commands.ts#equality-flip#0#if (record === null || !win.alive(record.pid)) return null;",
+      "file": "src/supervisor/commands.ts",
+      "line": 85,
+      "operator": "equality-flip",
+      "before": "\tif (record === null || !win.alive(record.pid)) return null;",
+      "after": "\tif (record !== null || !win.alive(record.pid)) return null;",
+      "killedBy": "start-brings-the-supervisor-up-and-leaves-running-services-alone: null is not an object (evaluating 'record.pid')",
+      "verdict": "killed",
+      "ms": 154
+    }
+  ],
+  "survivors": [],
+  "excluded": {}
+}

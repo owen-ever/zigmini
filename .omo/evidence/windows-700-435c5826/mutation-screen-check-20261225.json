@@ -1,0 +1,510 @@
+{
+ "what": "mutants of the lines changed after the operator's screen check (improvement 700)",
+ "where": "Windows 10 x64, low-integrity Bun, one mutant in one process, unless a run names the Mac",
+ "base": "0f96710aa + uncommitted changes of this commit",
+ "runs": [
+  {
+   "run": 1,
+   "note": "14 survivors in windows-phone; tests made stricter, two code paths simplified",
+   "parts": [
+    {
+     "suite": "windows-phone",
+     "part": 1,
+     "exit": 1,
+     "survived": [
+      {
+       "file": "src/cli/firewall.ts",
+       "line": 148,
+       "operator": "return-change",
+       "before": "if ((error as NodeJS.ErrnoException).code === \"ENOENT\") return null;",
+       "after": "if ((error as NodeJS.ErrnoException).code === \"ENOENT\") return \"context_changed\";"
+      },
+      {
+       "file": "src/cli/firewall.ts",
+       "line": 158,
+       "operator": "statement-deletion",
+       "before": "if (!isWindows(deps.platform)) return false;",
+       "after": ""
+      }
+     ],
+     "seed": 901400199,
+     "killed": 23,
+     "mutants": 25
+    },
+    {
+     "suite": "windows-phone",
+     "part": 2,
+     "exit": 1,
+     "survived": [
+      {
+       "file": "src/cli/firewall.ts",
+       "line": 185,
+       "operator": "boolean-flip",
+       "before": "if (started === \"\") return rmSync(deps.askFile, { force: true });",
+       "after": "if (started === \"\") return rmSync(deps.askFile, { force: false });"
+      }
+     ],
+     "seed": 2099694964,
+     "killed": 23,
+     "mutants": 24
+    },
+    {
+     "suite": "windows-phone",
+     "part": 3,
+     "exit": 0,
+     "seed": 78969462,
+     "killed": 26,
+     "mutants": 26
+    },
+    {
+     "suite": "windows-phone",
+     "part": 4,
+     "exit": 1,
+     "survived": [
+      {
+       "file": "src/cli/access.ts",
+       "line": 253,
+       "operator": "equality-flip",
+       "before": "if (running && !(\"url\" in wanted) && resolved.record.choice === \"domain\") {",
+       "after": "if (running && !(\"url\" in wanted) && resolved.record.choice !== \"domain\") {"
+      },
+      {
+       "file": "src/cli/access.ts",
+       "line": 267,
+       "operator": "boolean-flip",
+       "before": "const item = await firewallItem(appPort, true, lang, deps);",
+       "after": "const item = await firewallItem(appPort, false, lang, deps);"
+      }
+     ],
+     "seed": 96308356,
+     "killed": 24,
+     "mutants": 26
+    },
+    {
+     "suite": "windows-phone",
+     "part": 5,
+     "exit": 1,
+     "survived": [
+      {
+       "file": "src/cli/pair.ts",
+       "line": 164,
+       "operator": "statement-deletion",
+       "before": "return null;",
+       "after": ""
+      },
+      {
+       "file": "src/cli/pair.ts",
+       "line": 164,
+       "operator": "return-change",
+       "before": "return null;",
+       "after": "return \"context_changed\";"
+      }
+     ],
+     "seed": 1163891501,
+     "killed": 23,
+     "mutants": 25
+    },
+    {
+     "suite": "windows-phone",
+     "part": 6,
+     "exit": 1,
+     "survived": [
+      {
+       "file": "web/app.js",
+       "line": 5648,
+       "operator": "statement-deletion",
+       "before": "if (res.status === 202 && body.restarting === true) return await appPortOpens();",
+       "after": ""
+      },
+      {
+       "file": "src/cli/pair.ts",
+       "line": 186,
+       "operator": "statement-deletion",
+       "before": "return false;",
+       "after": ""
+      },
+      {
+       "file": "web/app.js",
+       "line": 5616,
+       "operator": "boolean-flip",
+       "before": "showAccessMessage(t(\"settings.access.restarting\"), false);",
+       "after": "showAccessMessage(t(\"settings.access.restarting\"), true);"
+      },
+      {
+       "file": "web/app.js",
+       "line": 5634,
+       "operator": "boolean-flip",
+       "before": "else if (!firewallView(body)) showAccessMessage(t(\"settings.access.changed\"), false);",
+       "after": "else if (!firewallView(body)) showAccessMessage(t(\"settings.access.changed\"), true);"
+      },
+      {
+       "file": "web/app.js",
+       "line": 5648,
+       "operator": "boolean-flip",
+       "before": "if (res.status === 202 && body.restarting === true) return await appPortOpens();",
+       "after": "if (res.status === 202 && body.restarting === false) return await appPortOpens();"
+      },
+      {
+       "file": "web/app.js",
+       "line": 5639,
+       "operator": "boolean-flip",
+       "before": "accessEls.save.disabled = accessEls.ask.disabled = true;",
+       "after": "accessEls.save.disabled = accessEls.ask.disabled = false;"
+      },
+      {
+       "file": "web/app.js",
+       "line": 5648,
+       "operator": "equality-flip",
+       "before": "if (res.status === 202 && body.restarting === true) return await appPortOpens();",
+       "after": "if (res.status !== 202 && body.restarting === true) return await appPortOpens();"
+      }
+     ],
+     "seed": 1904162500,
+     "killed": 17,
+     "mutants": 24
+    },
+    {
+     "suite": "windows-phone",
+     "part": 7,
+     "exit": 0,
+     "seed": 1479841088,
+     "killed": 15,
+     "mutants": 15
+    },
+    {
+     "suite": "windows-doctor",
+     "part": 1,
+     "exit": 0,
+     "seed": 84860750,
+     "killed": 8,
+     "mutants": 8
+    },
+    {
+     "suite": "supervisor",
+     "part": 1,
+     "exit": 1,
+     "notRun": "the unmutated guard needs a symlink, which this account may not make; run on the Mac"
+    },
+    {
+     "suite": "windows-setup",
+     "part": 1,
+     "exit": 1,
+     "notRun": "the unmutated guard needs a symlink, which this account may not make; run on the Mac"
+    }
+   ]
+  },
+  {
+   "run": 2,
+   "note": "all changed lines of windows-phone again",
+   "parts": [
+    {
+     "suite": "windows-phone",
+     "part": 1,
+     "exit": 0,
+     "seed": 1591325660,
+     "killed": 25,
+     "mutants": 25
+    },
+    {
+     "suite": "windows-phone",
+     "part": 2,
+     "exit": 0,
+     "seed": 1079852347,
+     "killed": 26,
+     "mutants": 26
+    },
+    {
+     "suite": "windows-phone",
+     "part": 3,
+     "exit": 0,
+     "seed": 387822564,
+     "killed": 26,
+     "mutants": 26
+    },
+    {
+     "suite": "windows-phone",
+     "part": 4,
+     "exit": 0,
+     "seed": 1493275414,
+     "killed": 26,
+     "mutants": 26
+    },
+    {
+     "suite": "windows-phone",
+     "part": 5,
+     "exit": 0,
+     "seed": 920311995,
+     "killed": 26,
+     "mutants": 26
+    },
+    {
+     "suite": "windows-phone",
+     "part": 6,
+     "exit": 0,
+     "seed": 939512945,
+     "killed": 21,
+     "mutants": 21
+    },
+    {
+     "suite": "windows-phone",
+     "part": 7,
+     "exit": 0,
+     "seed": 1626494180,
+     "killed": 12,
+     "mutants": 12
+    }
+   ]
+  },
+  {
+   "run": 3,
+   "note": "src/cli/pair.ts after its last change",
+   "parts": [
+    {
+     "suite": "windows-phone",
+     "part": 1,
+     "exit": 0,
+     "seed": 445347331,
+     "killed": 22,
+     "mutants": 22
+    }
+   ]
+  },
+  {
+   "run": 4,
+   "note": "the lines of the public-network notice (command 52)",
+   "parts": [
+    {
+     "suite": "windows-phone",
+     "part": 1,
+     "exit": 0,
+     "seed": 1044063355,
+     "killed": 22,
+     "mutants": 22
+    }
+   ]
+  },
+  {
+   "run": 5,
+   "where": "Mac",
+   "note": "the suites that run on a Mac only; 5 survivors in Windows lines that these suites watch but did not check; they now borrow the windows-phone guards. All anchors found (4542, missing 0)",
+   "parts": [
+    {
+     "suite": "supervisor",
+     "part": 1,
+     "seed": 1484310157,
+     "killed": 1,
+     "mutants": 1
+    },
+    {
+     "suite": "windows-setup",
+     "part": 1,
+     "seed": 975607096,
+     "killed": 3,
+     "mutants": 3
+    },
+    {
+     "suite": "cli-setup",
+     "part": 1,
+     "survived": [
+      {
+       "file": "src/cli/setup.ts",
+       "line": 461,
+       "operator": "equality-flip",
+       "before": "if (options.access !== undefined && deps.firewall !== undefined) await firewallAskStep(paths.ports.app, deps.firewall, lang, deps);",
+       "after": "if (options.access === undefined && deps.firewall !== undefined) await firewallAskStep(paths.ports.app, deps.firewall, lang, deps);"
+      }
+     ],
+     "seed": 113233682,
+     "killed": 5,
+     "mutants": 6
+    },
+    {
+     "suite": "cli-access",
+     "part": 1,
+     "seed": 727108261,
+     "killed": 11,
+     "mutants": 11
+    },
+    {
+     "suite": "access-restart",
+     "part": 1,
+     "seed": 1672196689,
+     "killed": 11,
+     "mutants": 11
+    },
+    {
+     "suite": "cli-pair",
+     "part": 1,
+     "survived": [
+      {
+       "file": "src/cli/pair.ts",
+       "line": 191,
+       "operator": "statement-deletion",
+       "before": "if (!(await phoneMayConnect(deps, lang))) return 1;",
+       "after": ""
+      },
+      {
+       "file": "src/cli/pair.ts",
+       "line": 191,
+       "operator": "number-shift",
+       "before": "if (!(await phoneMayConnect(deps, lang))) return 1;",
+       "after": "if (!(await phoneMayConnect(deps, lang))) return 2;"
+      }
+     ],
+     "seed": 790902649,
+     "killed": 1,
+     "mutants": 3
+    },
+    {
+     "suite": "enroll",
+     "part": 1,
+     "seed": 1190417370,
+     "killed": 3,
+     "mutants": 3
+    },
+    {
+     "suite": "app-download",
+     "part": 1,
+     "survived": [
+      {
+       "file": "src/cli/pair.ts",
+       "line": 191,
+       "operator": "statement-deletion",
+       "before": "if (!(await phoneMayConnect(deps, lang))) return 1;",
+       "after": ""
+      },
+      {
+       "file": "src/cli/pair.ts",
+       "line": 191,
+       "operator": "number-shift",
+       "before": "if (!(await phoneMayConnect(deps, lang))) return 1;",
+       "after": "if (!(await phoneMayConnect(deps, lang))) return 2;"
+      }
+     ],
+     "seed": 1987794391,
+     "killed": 5,
+     "mutants": 7
+    },
+    {
+     "suite": "app-download-web",
+     "part": 1,
+     "seed": 129027074,
+     "killed": 1,
+     "mutants": 1
+    },
+    {
+     "suite": "qr-slot-web",
+     "part": 1,
+     "seed": 1305294737,
+     "killed": 4,
+     "mutants": 4
+    },
+    {
+     "suite": "ui-language",
+     "part": 1,
+     "seed": 1762979706,
+     "killed": 9,
+     "mutants": 9
+    },
+    {
+     "suite": "settings-i18n-web",
+     "part": 1,
+     "seed": 1558357712,
+     "killed": 8,
+     "mutants": 8
+    },
+    {
+     "suite": "server-text",
+     "part": 1,
+     "seed": 126123081,
+     "killed": 3,
+     "mutants": 3
+    },
+    {
+     "suite": "tour-web",
+     "part": 1,
+     "seed": 1785146736,
+     "killed": 8,
+     "mutants": 8
+    }
+   ]
+  },
+  {
+   "run": 6,
+   "where": "Mac",
+   "note": "final code: the three suites again, and all changed lines of windows-phone",
+   "parts": [
+    {
+     "suite": "cli-setup",
+     "part": 1,
+     "seed": 385373082,
+     "killed": 6,
+     "mutants": 6
+    },
+    {
+     "suite": "cli-pair",
+     "part": 1,
+     "seed": 7984625,
+     "killed": 3,
+     "mutants": 3
+    },
+    {
+     "suite": "app-download",
+     "part": 1,
+     "seed": 1594872699,
+     "killed": 7,
+     "mutants": 7
+    },
+    {
+     "suite": "windows-phone",
+     "part": 1,
+     "seed": 391161691,
+     "killed": 25,
+     "mutants": 25
+    },
+    {
+     "suite": "windows-phone",
+     "part": 2,
+     "seed": 1516604471,
+     "killed": 23,
+     "mutants": 23
+    },
+    {
+     "suite": "windows-phone",
+     "part": 3,
+     "seed": 1490014065,
+     "killed": 26,
+     "mutants": 26
+    },
+    {
+     "suite": "windows-phone",
+     "part": 4,
+     "seed": 1983900225,
+     "killed": 24,
+     "mutants": 24
+    },
+    {
+     "suite": "windows-phone",
+     "part": 5,
+     "seed": 2124742153,
+     "killed": 26,
+     "mutants": 26
+    },
+    {
+     "suite": "windows-phone",
+     "part": 6,
+     "seed": 505713363,
+     "killed": 26,
+     "mutants": 26
+    },
+    {
+     "suite": "windows-phone",
+     "part": 7,
+     "seed": 578928306,
+     "killed": 18,
+     "mutants": 18
+    }
+   ]
+  }
+ ]
+}

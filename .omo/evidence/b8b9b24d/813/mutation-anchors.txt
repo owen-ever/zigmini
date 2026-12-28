@@ -1,0 +1,14 @@
+MUTATION_SELECT base=c3ef7cfdb86c323437c1536380158a1bfbe94799 changed=13 files=483 selected=9 outside=0 unwatched=474 unknown=0 pathOnly=8
+MUTATION_SELECTED agent-android.test.ts <- target host/omo-check/source/series.json
+MUTATION_SELECTED android-release-signing.test.ts <- target host/omo-check/source/series.json
+MUTATION_SELECTED attachment-engine.test.ts <- target host/omo-check/source/series.json
+MUTATION_SELECTED attachment-pdf-budget.test.ts <- target host/omo-check/source/series.json
+MUTATION_SELECTED engine-source-text-is-no-path.test.ts <- target host/omo-check/source/senpi/text-is-no-path.patch; test code test/mutation/engine-source-text-is-no-path.test.ts; test code test/engine-source/text-is-no-path.guards.ts
+MUTATION_SELECTED host-selector.test.ts <- target host/omo-check/source/series.json
+MUTATION_SELECTED private-dex.test.ts <- target host/omo-check/source/series.json
+MUTATION_SELECTED private-image.test.ts <- target host/omo-check/source/series.json
+MUTATION_SELECTED test-server-address.test.ts <- target host/omo-check/source/series.json
+MUTATION_TARGETS_UNKNOWN count=0 files=
+MUTATION_ANCHORS checked=4422 missing=0 asked=68 unread=0
+EXIT 0
+The eight files besides engine-source-text-is-no-path are taken with every change of series.json. They run in the final check of the tree that builds the engine.

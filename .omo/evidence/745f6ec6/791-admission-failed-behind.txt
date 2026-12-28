@@ -1,0 +1,10 @@
+Bug 791, reproduced on dev a17183783 (work 745f6ec6, 2026-12-25). Not fixed in this work.
+
+A scratch copy of test/unit/work-watch-retest.guards.ts with two more cases, run once and removed. Both use the real Store and work watcher.
+The first command of a work goes back to "pending" with the error session_open_failed, as WorkRouter.transmit does after a failed open_session.
+The watcher then judges the work every 2 minutes for 60 minutes.
+
+command: bun run heavy test --clean-env -- bun test test/unit/scratch-791.test.ts -t probe
+PROBE alone ["unknown/command_admission_failed",[]]      the failed command is the last one
+PROBE behind ["running/command_sending",[]]              a new command waits behind it: [card state, notices to main]
+2 pass, 0 fail

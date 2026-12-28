@@ -172,25 +172,6 @@ function gitRepository(folder: string): { readonly git: (...args: string[]) => s
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
-	{ name: "the version names sort between the neighbouring upstream releases and by revision", run: ({ artifact }) => {
-		deepStrictEqual(artifact.engineVersions(UPSTREAM, 2), VERSIONS);
-		const [one, two] = [artifact.engineVersions(UPSTREAM, 1), artifact.engineVersions(UPSTREAM, 10)];
-		// 5.1.188-zgw.N is a prerelease name, so it sorts before 5.1.188 itself.
-		for (const [older, newer] of [["5.1.187", one.omo], [one.omo, artifact.engineVersions(UPSTREAM, 2).omo], [VERSIONS.omo, two.omo], [two.omo, "5.1.189"],
-			["2026.12.23-4", one.senpi], [one.senpi, two.senpi], [two.senpi, "2026.12.23-5"], [two.senpi, "2026.12.24-2"]] as const) {
-			strictEqual(Bun.semver.order(older, newer), -1, `${older} < ${newer}`);
-		}
-		deepStrictEqual(artifact.engineVersions({ omo: "5.2.0-beta.1", senpi: "2026.12.24" }, 1), { omo: "5.2.0-beta.1.zgw.1", senpi: "2026.12.24-1.zgw.1" });
-		throws(() => artifact.engineVersions(UPSTREAM, 0), /engine_revision_invalid/);
-	} },
-	{ name: "the version names pass the patterns that read them", run: ({ artifact }) => {
-		const { omo, senpi } = artifact.engineVersions(UPSTREAM, 3);
-		const line = /^omo\s+(\S+)\s+\(engine:\s*senpi\s+([^\s)]+)\)\s*$/.exec(`omo ${omo} (engine: senpi ${senpi})`); // src/engine/install.ts
-		deepStrictEqual([line?.[1], line?.[2]], [omo, senpi]);
-		// senpi engine-build-identity.ts CALVER orders hosts in a handover; omo engine-minimum.ts reads the same four numbers.
-		deepStrictEqual(/^(\d+)\.(\d+)\.(\d+)(?:-(\d+))?/.exec(senpi)?.slice(1), ["2026", "12", "23", "4"]);
-		ok(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(omo) && /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(senpi));
-	} },
 	{ name: "a listed patch without a file stops the build", run: ({ build }) => inTemp((folder) => {
 		const series = { ...UPSTREAM, sources: {}, patches: [{ repo: "senpi", name: "one" }, { repo: "omo", name: "two" }] };
 		writeTree(folder, { "series.json": json(series), "senpi/one.patch": "text" });
@@ -341,6 +322,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			["file_missing:packs/omo-ai-5.1.188-zgw.2-", { folder: (f) => rmSync(join(f, "packs", readdirSync(join(f, "packs")).find((name) => name.startsWith("omo-ai-5.1.188-zgw.2-"))!)) }],
 			["file_missing:bun.lock", { folder: (f) => rmSync(join(f, "bun.lock")) }],
 			["engine_id", { info: (i) => { i.id = "5.1.188-zgw"; } }],
+			["engine_id", { info: (i) => { i.version = "0.0.1-beta"; } }],
+			["engine_versions", { info: (i) => { i.version = i.id = "0.0.1-beta"; } }],
 			["engine_versions", { info: (i) => { i.packages = { ...VERSIONS, senpi: UPSTREAM.senpi }; } }],
 			["patch_series_hash", { info: (i) => { i.patches = { ...i.patches as object, sha256: "0" }; } }],
 			["left_out_list", { info: (i) => { i.leftOut = []; } }],
@@ -543,6 +526,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await rejects(build.toolVersions(steps, folder, { bun: "1.4.4", nodeMajor: 24 }), /engine_build_bun_version:1\.5\.0/);
 		await rejects(build.toolVersions(steps, folder, { bun: "1.5.0", nodeMajor: 25 }), /engine_build_node_version:v24\.1\.0/);
 	}) },
+	{ name: "the lock takes no package newer than the date of inputs.json, whenever the build runs", run: ({ build }) => {
+		const until = "2026-12-26T10:00:00Z", ageAt = (now: string) => build.lockCommand(until, Date.parse(now)).slice(1);
+		const command = (age: number) => ["install", "--lockfile-only", "--ignore-scripts", `--minimum-release-age=${age}`];
+		deepStrictEqual(ageAt("2026-12-27T10:00:00Z"), command(86_400));
+		// A part of a second counts as a whole one: rounded down it would let in a package published after the date.
+		deepStrictEqual(ageAt("2026-12-26T10:00:01.001Z"), command(2));
+	} },
 	{ name: "the steps see no variable of the caller", run: ({ build }) => {
 		const env = build.stepEnv("/w");
 		deepStrictEqual([env.HOME, env.TMPDIR, env.PATH], ["/w/home", "/w/tmp", "/w/bin:/usr/bin:/bin:/usr/sbin:/sbin"]);
@@ -553,7 +543,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 const ARTIFACT = "src/engine/artifact.ts";
 const BUILD = "host/omo-check/source/build.ts";
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: ARTIFACT, anchor: "export function engineVersions(" },
 	{ file: ARTIFACT, anchor: "export function packFile(" },
 	{ file: ARTIFACT, anchor: "function schemaOf(" },
 	{ file: ARTIFACT, anchor: "export function workerSchema(" },
@@ -573,6 +562,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: BUILD, anchor: "function isRunning(" },
 	{ file: BUILD, anchor: "export async function withBuildFolder<" },
 	{ file: BUILD, anchor: "export async function toolVersions(" },
+	{ file: BUILD, anchor: "export function lockCommand(" },
 	{ file: BUILD, anchor: "export function removeLeftOut(" },
 	{ file: BUILD, anchor: "export async function fetchSource(" },
 	{ file: BUILD, anchor: "export function finishSenpiPackage(" },
@@ -580,11 +570,12 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 ];
 export const MUTATION_OPERATORS: readonly MutationOperator[] = [
 	{ name: "pack-name-without-content", pattern: /-\$\{sha256\(content\)\.slice\(0, 12\)\}/g, replace: () => "" },
-	{ name: "suffix-test-lost", pattern: /\.includes\("-"\)/g, replace: () => '.includes("+")' },
 	{ name: "user-name-inside-words", pattern: /\(\?<!\[A-Za-z0-9\]\)|\(\?!\[A-Za-z0-9\]\)/g, replace: () => "" },
 	{ name: "binary-files-skipped", pattern: /^\t\tconst content = `\$\{raw\(path\)\}.*$/g, replace: (line) => `\t\tif (bytes.includes(0)) continue;${line}` },
 	{ name: "client-map-entry-allowed", pattern: /#bunshin-ts\\b\|/g, replace: () => "" },
 	{ name: "licence-mark-lost", pattern: /"LicenseRef-OmO-Device-Service-EULA"/g, replace: () => '"LicenseRef-Other"' },
 	{ name: "client-map-entry-kept", pattern: /delete pluginManifest\.imports\?\.\["#bunshin-ts"\];/g, replace: () => "" },
+	{ name: "packages-of-today", pattern: /, `--minimum-release-age=\$\{age\}`/g, replace: () => "" },
+	{ name: "age-rounded-down", pattern: /Math\.ceil/g, replace: () => "Math.floor" },
 	{ name: "siblings-not-pinned", pattern: /^\townDependencies\(manifest, versions\.senpi\);$/g, replace: () => "" },
 ];

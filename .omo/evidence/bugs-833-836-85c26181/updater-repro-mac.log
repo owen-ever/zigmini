@@ -1,0 +1,35 @@
+== before the fix (macOS, Bun 1.4.2)
+2026-12-26T10:00:49.958Z updater started (pid 26370)
+{"row":"1 connected","status":409,"code":"in_progress","message":"The previous update is still cleaning up the old generation. Try again after the cleanup finishes","state":"success kept","copiesAdded":0,"sameHelper":true}
+{"row":"2 still connecting","status":500,"code":"helper_failed","message":"supervisor_request_409_already_running","state":"failed: Could not start the update helper: supervisor_request_409_already_running","copiesAdded":1,"sameHelper":true}
+{"row":"3 link closed","status":500,"code":"helper_failed","message":"supervisor_request_409_already_running","state":"failed: Could not start the update helper: supervisor_request_409_already_running","copiesAdded":1,"sameHelper":true}
+{"row":"4 slot gone from the list","status":500,"code":"helper_failed","message":"supervisor_request_409_already_running","state":"failed: Could not start the update helper: supervisor_request_409_already_running","copiesAdded":1,"sameHelper":true}
+{"row":"5 mac, the helper runs","status":202,"code":"accepted","state":"new update","copiesAdded":1,"helperBefore":4242,"helperAfter":5002,"changes":["bootout gui/501/dev.zgwtest.w85c26181.repro.updater","bootstrap gui/501 TMP/Library/LaunchAgents/dev.zgwtest.w85c26181.repro.updater.plist"]}
+2026-12-26T10:00:50.015Z updater ended (code 0); not started again
+2026-12-26T10:00:50.033Z updater started (pid 26372)
+{"row":"6 after the helper ended","status":202,"code":"accepted","state":"new update","copiesAdded":1,"sameHelper":false}
+2026-12-26T10:00:50.092Z updater ended (code 0); not started again
+2026-12-26T10:00:50.102Z updater started (pid 26374)
+{"row":"7 the helper starts during the target lookup","status":500,"code":"helper_failed","message":"supervisor_request_409_already_running","state":"failed: Could not start the update helper: supervisor_request_409_already_running","copiesAdded":1,"sameHelper":false}
+{"row":"8 mac, a finished job is still loaded","status":202,"code":"accepted","state":"new update","copiesAdded":1,"helperBefore":null,"helperAfter":5002,"changes":["bootout gui/501/dev.zgwtest.w85c26181.repro.updater","bootstrap gui/501 TMP/Library/LaunchAgents/dev.zgwtest.w85c26181.repro.updater.plist"]}
+{"row":"9 mac, launchd gives no answer","status":202,"code":"accepted","state":"new update","copiesAdded":0,"helperBefore":5002,"helperAfter":5002,"changes":["bootstrap gui/501 TMP/Library/LaunchAgents/dev.zgwtest.w85c26181.repro.updater.plist"]}
+2026-12-26T10:00:50.162Z updater ended (code 0); not started again
+{"row":"10 the supervisor runs but does not answer","status":500,"code":"helper_failed","message":"zigmini가 켜져 있지 않습니다. 먼저 `zigmini start`를 실행하세요.","state":"failed: Could not start the update helper: zigmini가 켜져 있지 않습니다. 먼저 `zigmini start`를 실행하세요.","copiesAdded":1,"sameHelper":false}
+
+== after the fix
+2026-12-26T10:10:33.409Z updater started (pid 33323)
+{"row":"1 connected","status":409,"code":"in_progress","message":"The previous update is still cleaning up, so nothing was changed. This usually takes less than a minute. If work is still running in the old engine, it can take up to 15 minutes, or up to 6 hours with an older engine. Try again when it's done. If it never finishes, restart the computer, then update again.","state":"success kept","copiesAdded":0,"sameHelper":true}
+{"row":"2 still connecting","status":409,"code":"in_progress","message":"The previous update is still cleaning up, so nothing was changed. This usually takes less than a minute. If work is still running in the old engine, it can take up to 15 minutes, or up to 6 hours with an older engine. Try again when it's done. If it never finishes, restart the computer, then update again.","state":"success kept","copiesAdded":0,"sameHelper":true}
+{"row":"3 link closed","status":409,"code":"in_progress","message":"The previous update is still cleaning up, so nothing was changed. This usually takes less than a minute. If work is still running in the old engine, it can take up to 15 minutes, or up to 6 hours with an older engine. Try again when it's done. If it never finishes, restart the computer, then update again.","state":"success kept","copiesAdded":0,"sameHelper":true}
+{"row":"4 slot gone from the list","status":409,"code":"in_progress","message":"The previous update is still cleaning up, so nothing was changed. This usually takes less than a minute. If work is still running in the old engine, it can take up to 15 minutes, or up to 6 hours with an older engine. Try again when it's done. If it never finishes, restart the computer, then update again.","state":"success kept","copiesAdded":0,"sameHelper":true}
+{"row":"5 mac, the helper runs","status":409,"code":"in_progress","message":"The previous update is still cleaning up, so nothing was changed. This usually takes less than a minute. If work is still running in the old engine, it can take up to 15 minutes, or up to 6 hours with an older engine. Try again when it's done. If it never finishes, restart the computer, then update again.","state":"success kept","copiesAdded":0,"helperBefore":4242,"helperAfter":4242,"changes":[]}
+2026-12-26T10:10:33.466Z updater ended (code 0); not started again
+2026-12-26T10:10:33.482Z updater started (pid 33325)
+{"row":"6 after the helper ended","status":202,"code":"accepted","state":"new update","copiesAdded":1,"sameHelper":false}
+2026-12-26T10:10:33.541Z updater ended (code 0); not started again
+2026-12-26T10:10:33.549Z updater started (pid 33327)
+{"row":"7 the helper starts during the target lookup","status":409,"code":"in_progress","message":"The previous update is still cleaning up, so nothing was changed. This usually takes less than a minute. If work is still running in the old engine, it can take up to 15 minutes, or up to 6 hours with an older engine. Try again when it's done. If it never finishes, restart the computer, then update again.","state":"success kept","copiesAdded":0,"sameHelper":false}
+{"row":"8 mac, a finished job is still loaded","status":202,"code":"accepted","state":"new update","copiesAdded":1,"helperBefore":null,"helperAfter":5002,"changes":["bootout gui/501/dev.zgwtest.w85c26181.repro.updater","bootstrap gui/501 TMP/Library/LaunchAgents/dev.zgwtest.w85c26181.repro.updater.plist"]}
+{"row":"9 mac, launchd gives no answer","status":409,"code":"in_progress","message":"Could not check whether the previous update is still cleaning up, so nothing was changed. Try again in a minute. If you keep seeing this, restart the computer, then update again.","state":"success kept","copiesAdded":0,"helperBefore":5002,"helperAfter":5002,"changes":[]}
+2026-12-26T10:10:33.607Z updater ended (code 0); not started again
+{"row":"10 the supervisor runs but does not answer","status":409,"code":"in_progress","message":"Could not check whether the previous update is still cleaning up, so nothing was changed. Try again in a minute. If you keep seeing this, restart the computer, then update again.","state":"success kept","copiesAdded":0,"sameHelper":false}

@@ -1,0 +1,2 @@
+{"sha256":"e3ee04b544602013b452184730d883cc616a3a1d0c790620484f0ff65a596730","id":"0.0.2-beta","version":"0.0.2-beta","upstream":{"omo":"5.1.188","senpi":"2026.12.23-4"},"packages":{"omo":"5.1.188-zigmini.0.0.2-beta","senpi":"2026.12.23-4.zigmini.0.0.2-beta"},"patches":"16be14bd2eb42458ee7b530442da47f4361fcf43218f8ccc77435077e042d30b"}
+STARTED exit 0 omo 5.1.188-zigmini.0.0.2-beta (engine: senpi 2026.12.23-4.zigmini.0.0.2-beta)

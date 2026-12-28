@@ -1,0 +1,187 @@
+{
+  "target": "git security guard: the one reader of a command line (sh grammar, option tables, wrappers, git calls, data cuts, eval argument lists; bug 828)",
+  "seed": 1971543500,
+  "count": 16,
+  "candidates": 169,
+  "excluded": {},
+  "ms": 3275,
+  "results": [
+    {
+      "id": "src/security/git-guard.ts#logical-flip#1#else if (ch === \">\" || ch === \"<\" || ch === \"&\") redirection();",
+      "file": "src/security/git-guard.ts",
+      "line": 699,
+      "operator": "logical-flip",
+      "before": "\t\telse if (ch === \">\" || ch === \"<\" || ch === \"&\") redirection();",
+      "after": "\t\telse if (ch === \">\" || ch === \"<\" && ch === \"&\") redirection();",
+      "killedBy": "bug-828-commands-the-guard-missed-are-refused: cat > m <<'EOF'",
+      "verdict": "killed",
+      "ms": 290
+    },
+    {
+      "id": "src/security/git-guard.ts#negation-removal#0#} else if (!READERS.has(name)) {",
+      "file": "src/security/git-guard.ts",
+      "line": 932,
+      "operator": "negation-removal",
+      "before": "\t\t} else if (!READERS.has(name)) {",
+      "after": "\t\t} else if (READERS.has(name)) {",
+      "killedBy": "bug-828-commands-the-guard-missed-are-refused: env -i PATH=/usr/bin:/bin HOME=$HOME perl -e 'alarm shift; exec @ARGV' 15 git push -q origin dev",
+      "verdict": "killed",
+      "ms": 288
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#0#const cut = (word: Word | undefined, put = \"\"): void => { if (word !== undefined && word.start >= 0) cuts.push({ ...word, text: put }); };",
+      "file": "src/security/git-guard.ts",
+      "line": 898,
+      "operator": "logical-flip",
+      "before": "\tconst cut = (word: Word | undefined, put = \"\"): void => { if (word !== undefined && word.start >= 0) cuts.push({ ...word, text: put }); };",
+      "after": "\tconst cut = (word: Word | undefined, put = \"\"): void => { if (word !== undefined || word.start >= 0) cuts.push({ ...word, text: put }); };",
+      "killedBy": "bug-828-commit-and-push-options-are-read-as-git-reads-them: undefined is not an object (evaluating 'word.start')",
+      "verdict": "killed",
+      "ms": 288
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#else if (input !== null && (body === undefined || given.flags.some((flag) => flag.name === \"s\"))) inner(input.text, input, dir, started.envReset);",
+      "file": "src/security/git-guard.ts",
+      "line": 921,
+      "operator": "equality-flip",
+      "before": "\t\t\telse if (input !== null && (body === undefined || given.flags.some((flag) => flag.name === \"s\"))) inner(input.text, input, dir, started.envReset);",
+      "after": "\t\t\telse if (input === null && (body === undefined || given.flags.some((flag) => flag.name === \"s\"))) inner(input.text, input, dir, started.envReset);",
+      "killedBy": "bug-397-ways-around-the-guard-in-eval-cells-stay-refused: null is not an object (evaluating 'input.text')",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#3#else if (ch === \";\" || ch === \"|\" || \"{}\".includes(ch) && start < 0 || ch === \"&\" && text[i + 1] !== \">\") split();",
+      "file": "src/security/git-guard.ts",
+      "line": 697,
+      "operator": "logical-flip",
+      "before": "\t\telse if (ch === \";\" || ch === \"|\" || \"{}\".includes(ch) && start < 0 || ch === \"&\" && text[i + 1] !== \">\") split();",
+      "after": "\t\telse if (ch === \";\" || ch === \"|\" || \"{}\".includes(ch) && start < 0 && ch === \"&\" && text[i + 1] !== \">\") split();",
+      "killedBy": "bypass-commands-are-refused: null is not an object (evaluating '/^(?:&>>?|<<<|<<-?|[<>]&|>>|>\\||<>|[<>])/.exec(text.slice(i, i + 3))[0]')",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#2#next = dir === null || to === undefined || to.includes(\"$\") || to.startsWith(\"~\") || to === \"-\" ? null : step(dir, to, platform);",
+      "file": "src/security/git-guard.ts",
+      "line": 913,
+      "operator": "equality-flip",
+      "before": "\t\t\tnext = dir === null || to === undefined || to.includes(\"$\") || to.startsWith(\"~\") || to === \"-\" ? null : step(dir, to, platform);",
+      "after": "\t\t\tnext = dir === null || to === undefined || to.includes(\"$\") || to.startsWith(\"~\") || to !== \"-\" ? null : step(dir, to, platform);",
+      "killedBy": "commit-plans-scan-plain-commits-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#1#else if (text[i] === \"$\" && text[i + 1] === \"(\") substitution(i + 2, \")\");",
+      "file": "src/security/git-guard.ts",
+      "line": 641,
+      "operator": "equality-flip",
+      "before": "\t\t\telse if (text[i] === \"$\" && text[i + 1] === \"(\") substitution(i + 2, \")\");",
+      "after": "\t\t\telse if (text[i] === \"$\" && text[i + 1] !== \"(\") substitution(i + 2, \")\");",
+      "killedBy": "bug-828-multi-line-input-is-data-unless-a-shell-runs-it: cat <<EOF",
+      "verdict": "killed",
+      "ms": 284
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#0#else if (text[i] === \"$\" && text[i + 1] === \"(\") substitution(i + 2, \")\");",
+      "file": "src/security/git-guard.ts",
+      "line": 641,
+      "operator": "logical-flip",
+      "before": "\t\t\telse if (text[i] === \"$\" && text[i + 1] === \"(\") substitution(i + 2, \")\");",
+      "after": "\t\t\telse if (text[i] === \"$\" || text[i + 1] === \"(\") substitution(i + 2, \")\");",
+      "killedBy": "bug-828-quotes-make-one-word-and-substitutions-run: git commit -q -m \"cost: $5 (five)\" --no-verify",
+      "verdict": "killed",
+      "ms": 289
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#0#if (ch === close && (groups === 0 || ch === \"`\")) break;",
+      "file": "src/security/git-guard.ts",
+      "line": 680,
+      "operator": "logical-flip",
+      "before": "\t\tif (ch === close && (groups === 0 || ch === \"`\")) break;",
+      "after": "\t\tif (ch === close || (groups === 0 || ch === \"`\")) break;",
+      "killedBy": "bypass-commands-are-refused: git commit --no-verify -m x",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#0#else if (ch === \";\" || ch === \"|\" || \"{}\".includes(ch) && start < 0 || ch === \"&\" && text[i + 1] !== \">\") split();",
+      "file": "src/security/git-guard.ts",
+      "line": 697,
+      "operator": "logical-flip",
+      "before": "\t\telse if (ch === \";\" || ch === \"|\" || \"{}\".includes(ch) && start < 0 || ch === \"&\" && text[i + 1] !== \">\") split();",
+      "after": "\t\telse if (ch === \";\" && ch === \"|\" || \"{}\".includes(ch) && start < 0 || ch === \"&\" && text[i + 1] !== \">\") split();",
+      "killedBy": "bug-397-ways-around-the-guard-in-eval-cells-stay-refused: await Bun.$`grep core.hooksPath notes.txt | sh`",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#if (exact !== undefined) return exact;",
+      "file": "src/security/git-guard.ts",
+      "line": 771,
+      "operator": "statement-deletion",
+      "before": "\tif (exact !== undefined) return exact;",
+      "after": "",
+      "killedBy": "commit-plans-scan-plain-commits-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#else if (ch === \")\") { groups--; split(); }",
+      "file": "src/security/git-guard.ts",
+      "line": 696,
+      "operator": "equality-flip",
+      "before": "\t\telse if (ch === \")\") { groups--; split(); }",
+      "after": "\t\telse if (ch !== \")\") { groups--; split(); }",
+      "killedBy": "bypass-commands-are-refused: git commit --no-verify -m x",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#for (; i < end && !(quoted && text[i] === \"\\\"\"); i++) {",
+      "file": "src/security/git-guard.ts",
+      "line": 639,
+      "operator": "equality-flip",
+      "before": "\t\tfor (; i < end && !(quoted && text[i] === \"\\\"\"); i++) {",
+      "after": "\t\tfor (; i < end && !(quoted && text[i] !== \"\\\"\"); i++) {",
+      "killedBy": "bypass-commands-are-refused: bash -c \"git push --no-verify\"",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#return { flags, operands, rest, known };",
+      "file": "src/security/git-guard.ts",
+      "line": 810,
+      "operator": "statement-deletion",
+      "before": "\treturn { flags, operands, rest, known };",
+      "after": "",
+      "killedBy": "bypass-commands-are-refused: undefined is not an object (evaluating 'own.flags')",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#0#return { commands: commands.filter(({ words, writes }) => words.length > 0 || writes.length > 0), subs, start: from, end: i };",
+      "file": "src/security/git-guard.ts",
+      "line": 703,
+      "operator": "logical-flip",
+      "before": "\treturn { commands: commands.filter(({ words, writes }) => words.length > 0 || writes.length > 0), subs, start: from, end: i };",
+      "after": "\treturn { commands: commands.filter(({ words, writes }) => words.length > 0 && writes.length > 0), subs, start: from, end: i };",
+      "killedBy": "bypass-commands-are-refused: git commit --no-verify -m x",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#1#else if (ch === \"$\" && text[i + 1] === \"'\") {",
+      "file": "src/security/git-guard.ts",
+      "line": 682,
+      "operator": "equality-flip",
+      "before": "\t\telse if (ch === \"$\" && text[i + 1] === \"'\") {",
+      "after": "\t\telse if (ch === \"$\" && text[i + 1] !== \"'\") {",
+      "killedBy": "bypass-commands-are-refused: echo $(git commit --no-verify -m x)",
+      "verdict": "killed",
+      "ms": 66
+    }
+  ],
+  "survivors": []
+}

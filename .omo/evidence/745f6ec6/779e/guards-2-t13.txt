@@ -1,0 +1,39 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun test "./test/engine-source/agent-isolation-t13.test.ts"
+bun test v1.4.2 (744846f84)
+
+test/engine-source/agent-isolation-t13.test.ts:
+(pass) engine source agent-isolation-t13: an ordinary session has no owner; a managed one has none until the host activates a binding, and loses it at the next install [79.07ms]
+(pass) engine source agent-isolation-t13: a restore waits for the host's activate; an abort before or during the wait rejects and leaves no waiter [0.40ms]
+(pass) engine source agent-isolation-t13: a handle belongs to the owner, manager and runtime that started it; another binding, generation, manager or runtime never uses it [0.10ms]
+(pass) engine source agent-isolation-t13: a restore or resume starts a watch only when the current authority allows monitor now; pending, a held call or no grant refuse [0.18ms]
+(pass) engine source agent-isolation-t13: an rpc target of a managed session is its own session, its children or a session a grant names; never all, a task, a remote or another session [0.12ms]
+(pass) engine source agent-isolation-t13: a managed session watches a file only when its filesystem policy lets it read the canonical path; no policy, a refusal or a fault refuse [0.13ms]
+(pass) engine source agent-isolation-t13: kill_bash of a managed session stops only its current owner's handles, all or one; an ordinary session's kill all stops every handle [0.60ms]
+(pass) engine source agent-isolation-t13: a managed session without an activated policy still refuses every tool start, and an ordinary session has no external authority [0.02ms]
+(pass) engine source agent-isolation-t13: the patch changes the fourteen files of the old patch's source; the session notes the owner at install, activate and runtime build [0.20ms]
+(pass) engine source agent-isolation-t13: a PTY command starts only with an active owner and is recorded before its go-line; every handle tool refuses a handle it does not own first [0.04ms]
+(pass) engine source agent-isolation-t13: the monitor tool re-arms only owned watches, judges a file path and an rpc target before it registers, and records every new watch [0.03ms]
+(pass) engine source agent-isolation-t13: every restore handler is governed, the session's shutdown aborts a waiting restore, and a user input resumes only owned watches [0.02ms]
+(pass) engine source agent-isolation-t13, engine without the patch fails: an ordinary session has no owner; a managed one has none until the host activates a binding, and loses it at the next install [0.18ms]
+(pass) engine source agent-isolation-t13, engine without the patch fails: a restore waits for the host's activate; an abort before or during the wait rejects and leaves no waiter [0.05ms]
+(pass) engine source agent-isolation-t13, engine without the patch fails: a handle belongs to the owner, manager and runtime that started it; another binding, generation, manager or runtime never uses it [0.46ms]
+(pass) engine source agent-isolation-t13, engine without the patch fails: a restore or resume starts a watch only when the current authority allows monitor now; pending, a held call or no grant refuse [0.02ms]
+(pass) engine source agent-isolation-t13, engine without the patch fails: an rpc target of a managed session is its own session, its children or a session a grant names; never all, a task, a remote or another session
+(pass) engine source agent-isolation-t13, engine without the patch fails: a managed session watches a file only when its filesystem policy lets it read the canonical path; no policy, a refusal or a fault refuse [0.01ms]
+(pass) engine source agent-isolation-t13, engine without the patch fails: kill_bash of a managed session stops only its current owner's handles, all or one; an ordinary session's kill all stops every handle [0.02ms]
+(pass) engine source agent-isolation-t13, engine without the patch also holds: a managed session without an activated policy still refuses every tool start, and an ordinary session has no external authority [0.08ms]
+
+ 20 pass
+ 0 fail
+ 7 expect() calls
+Ran 20 tests across 1 file. [4.50s]
+
+exit=0
+--- resources before/after
+[exit 0]
+2026-12-25 11:36:09
+free_kb=154394436
+fseventsd_rss_kb=11616
+2026-12-25 11:41:17
+free_kb=154300916
+fseventsd_rss_kb=11616

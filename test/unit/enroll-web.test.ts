@@ -1,9 +1,10 @@
 import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { setLanguage } from "../../web/i18n.js";
 import * as enroll from "../../web/enroll.js";
+import enrollStrings from "../../web/i18n/enroll.js";
 import { GUARDS, PAYLOAD } from "./enroll-web.guards.ts";
 
 // The guards compare the Korean texts.
@@ -43,8 +44,9 @@ test("the page has the 설정 dialog with the 기기 등록 area: the 생성 but
 
 test("app.js drives the panel through web/enroll.js: start on open, stop on close, device.list pushes, 생성 button, revoke per row", () => {
 	const app = read("web/app.js");
-	expect(app).toContain('import { createEnrollment, NO_DEVICES_LINE, REVOKE_ARMED_LABEL, REVOKE_LABEL } from "./enroll.js";');
-	expect(app).toMatch(/case "device\.list":\n\t\t\trenderDeviceRequests\(e\.data\);\n\t\t\tenrollment\.setDevices\(e\.data\);/);
+	expect(app).toContain('import { createEnrollment, NO_DEVICES_LINE, openRequest, reenrollNotice, REVOKE_ARMED_LABEL, REVOKE_LABEL } from "./enroll.js";');
+	// The enrollment draws both the settings and the row above the chat from one list (work 56d17a48).
+	expect(app).toMatch(/case "device\.list":\n\t\t\tenrollment\.setDevices\(e\.data\);\n\t\t\treturn;/);
 	const open = app.slice(app.indexOf("function openSettings()"), app.indexOf("function closeSettings()"));
 	expect(open).toContain("void enrollment.start();");
 	const close = app.slice(app.indexOf("function closeSettings()"), app.indexOf('settings.el.addEventListener("keydown"'));
@@ -58,6 +60,23 @@ test("app.js drives the panel through web/enroll.js: start on open, stop on clos
 	expect(render).toContain('new DOMParser().parseFromString(svg, "image/svg+xml").documentElement');
 	expect(render).not.toContain("payload");
 	expect(render).not.toContain("token");
+});
+
+test("contract 6: the browser's own request screen, the unlock row and the lock event are gone from the page", () => {
+	const boot = read("web/boot.js");
+	for (const gone of ["/api/device/request", "/api/device/status", "pairing"]) expect(boot).not.toContain(gone);
+	expect(boot).toContain('await import("./app.js");');
+	expect(existsSync(join(ROOT, "web/i18n/boot.js"))).toBe(false);
+	const app = read("web/app.js");
+	for (const gone of ['case "device.pairing"', "deviceBannerState", '"unlock"']) expect(app).not.toContain(gone);
+	expect(read("web/style.css")).not.toContain(".pairing");
+});
+
+test("the note under a version 2 QR code quotes the answer of an older app word for word, in both languages", () => {
+	const own = read("android/core/src/main/kotlin/dev/zigmini/core/strings/AppStrings.kt").match(/"app\.notEnrollQr" to \("([^"]+)" to "([^"]+)"\)/);
+	expect(own).not.toBeNull();
+	expect(enrollStrings.en["enroll.olderApp"]).toContain(`"${own![1]}"`);
+	expect(enrollStrings.ko["enroll.olderApp"]).toContain(`"${own![2]}"`);
 });
 
 test("the enrollment payload the QR carries never appears in any text the view model or the terminal drawing produce", () => {

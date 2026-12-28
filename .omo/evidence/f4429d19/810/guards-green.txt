@@ -1,0 +1,71 @@
+From `bun run test:engine-source` on the final patch (exit 0, whole suite: 1987 pass, 0 fail); this is the section of the file.
+
+test/engine-source/update-background.test.ts:
+(pass) engine source update-background: a running session is asked once, leaves its cells and holds its automatic turns, and an idle one closes without a notice [0.31ms]
+(pass) engine source update-background: the run of a session that moves ends once a step with tool results is recorded, after the steering that already waits [0.22ms]
+(pass) engine source update-background: a foreground cell detaches for the move as it does for steering [0.16ms]
+(pass) engine source update-background: a turn that ended for the move is gone on with by exactly one notice [0.17ms]
+(pass) engine source update-background: a step is cut only after ten minutes, once, and the notice names what was cut [0.17ms]
+(pass) engine source update-background: a call that still waited for its permission is named as not run, with every call after it [0.07ms]
+(pass) engine source update-background: a cut records the required questions before it ends the turn, and the notice names them as open and not as cut [0.25ms]
+(pass) engine source update-background: a cut without a required question records nothing, and its notice is the one it was [0.04ms]
+(pass) engine source update-background: a required question beside a running tool is asked again by the next engine under its own call id, and the tool is not run again [225.37ms]
+(pass) engine source update-background: a question answered before the cut keeps its answer and is not asked again [67.13ms]
+(pass) engine source update-background: a required question beside a queued message is asked again, and the model reads the notice before or with the message [143.69ms]
+(pass) engine source update-background: a person's message waits only for a notice of the move that is starting its turn right now [0.16ms]
+(pass) engine source update-background: a session that closes starts no turn: the message stays in custody, and an itemized batch learns that it was refused [0.40ms]
+(pass) engine source update-background: a turn still being prepared when its session closes asks the model nothing [39.55ms]
+(pass) engine source update-background: a session waits two minutes for its cells, counted from the end of its turn [0.17ms]
+(pass) engine source update-background: an open that delivers a waiting message answers first, and the turn it starts asks the model after that [51.26ms]
+(pass) engine source update-background: two waiting messages do not make an open wait for the turn that waits for it [32.97ms]
+(pass) engine source update-background: a session the gateway opens before the new host does goes on with what the move left, a cut run too [110.36ms]
+(pass) engine source update-background: an idle session that moved has no notice: the drain's hold alone lets the gateway's open deliver what waited [34.73ms]
+senpi rpc session rpc-b77d0295-9222-3 teardown failed: TypeError: this.session.beginClose is not a function. (In 'this.session.beginClose()', 'this.session.beginClose' is undefined)
+senpi rpc session rpc-b77d0295-9222-1 teardown failed: TypeError: this.session.beginClose is not a function. (In 'this.session.beginClose()', 'this.session.beginClose' is undefined)
+senpi rpc session rpc-b77d0295-9222-2 teardown failed: TypeError: this.session.beginClose is not a function. (In 'this.session.beginClose()', 'this.session.beginClose' is undefined)
+(pass) engine source update-background: a drain asks every session, and one with a live cell stays [39.42ms]
+senpi rpc session rpc-b77d0295-9222-1 teardown failed: TypeError: this.session.beginClose is not a function. (In 'this.session.beginClose()', 'this.session.beginClose' is undefined)
+senpi rpc session rpc-b77d0295-9222-2 teardown failed: TypeError: this.session.beginClose is not a function. (In 'this.session.beginClose()', 'this.session.beginClose' is undefined)
+senpi rpc session rpc-b77d0295-9222-3 teardown failed: TypeError: this.session.beginClose is not a function. (In 'this.session.beginClose()', 'this.session.beginClose' is undefined)
+senpi rpc session rpc-b77d0295-9222-4 teardown failed: TypeError: this.session.beginClose is not a function. (In 'this.session.beginClose()', 'this.session.beginClose' is undefined)
+senpi rpc session rpc-b77d0295-9222-6 teardown failed: TypeError: this.session.beginClose is not a function. (In 'this.session.beginClose()', 'this.session.beginClose' is undefined)
+senpi rpc session rpc-b77d0295-9222-5 teardown failed: TypeError: this.session.beginClose is not a function. (In 'this.session.beginClose()', 'this.session.beginClose' is undefined)
+(pass) engine source update-background: one session leaves a serving host, which keeps the others and may open it again [40.83ms]
+(pass) engine source update-background: a session handle names its host [0.20ms]
+(pass) engine source update-background: a background command that ended with its engine wakes the session, and nothing to tell does not [0.18ms]
+(pass) engine source update-background: the gateway's open of a session a crash cut starts nothing and keeps its updates held [20.03ms]
+senpi rpc session rpc-b77d0295-9222-2 teardown failed: TypeError: this.session.beginClose is not a function. (In 'this.session.beginClose()', 'this.session.beginClose' is undefined)
+senpi rpc session rpc-b77d0295-9222-1 teardown failed: TypeError: this.session.beginClose is not a function. (In 'this.session.beginClose()', 'this.session.beginClose' is undefined)
+(pass) engine source update-background: a drain parks an idle session and leaves a running one until its turn ends [16.46ms]
+(pass) engine source update-background: the patch changes the files this list names [0.10ms]
+(pass) engine source update-background, engine without the patch fails: a running session is asked once, leaves its cells and holds its automatic turns, and an idle one closes without a notice [0.28ms]
+(pass) engine source update-background, engine without the patch fails: the run of a session that moves ends once a step with tool results is recorded, after the steering that already waits [0.91ms]
+(pass) engine source update-background, engine without the patch fails: a foreground cell detaches for the move as it does for steering [0.11ms]
+(pass) engine source update-background, engine without the patch fails: a turn that ended for the move is gone on with by exactly one notice [0.03ms]
+(pass) engine source update-background, engine without the patch fails: a step is cut only after ten minutes, once, and the notice names what was cut [0.01ms]
+(pass) engine source update-background, engine without the patch fails: a call that still waited for its permission is named as not run, with every call after it [0.01ms]
+(pass) engine source update-background, engine without the patch fails: a cut records the required questions before it ends the turn, and the notice names them as open and not as cut [0.01ms]
+(pass) engine source update-background, engine without the patch fails: a cut without a required question records nothing, and its notice is the one it was [0.03ms]
+(pass) engine source update-background, engine without the patch fails: a required question beside a running tool is asked again by the next engine under its own call id, and the tool is not run again [40.15ms]
+(pass) engine source update-background, engine without the patch fails: a question answered before the cut keeps its answer and is not asked again [13.51ms]
+(pass) engine source update-background, engine without the patch fails: a required question beside a queued message is asked again, and the model reads the notice before or with the message [10.95ms]
+(pass) engine source update-background, engine without the patch fails: a person's message waits only for a notice of the move that is starting its turn right now [0.30ms]
+(pass) engine source update-background, engine without the patch fails: a session that closes starts no turn: the message stays in custody, and an itemized batch learns that it was refused [0.41ms]
+(pass) engine source update-background, engine without the patch fails: a turn still being prepared when its session closes asks the model nothing [16.57ms]
+(pass) engine source update-background, engine without the patch fails: a session waits two minutes for its cells, counted from the end of its turn [0.05ms]
+(pass) engine source update-background, engine without the patch fails: an open that delivers a waiting message answers first, and the turn it starts asks the model after that [16.35ms]
+(pass) engine source update-background, engine without the patch fails: two waiting messages do not make an open wait for the turn that waits for it [13.80ms]
+(pass) engine source update-background, engine without the patch fails: a session the gateway opens before the new host does goes on with what the move left, a cut run too [20025.24ms]
+(pass) engine source update-background, engine without the patch fails: an idle session that moved has no notice: the drain's hold alone lets the gateway's open deliver what waited [20034.23ms]
+(pass) engine source update-background, engine without the patch fails: a drain asks every session, and one with a live cell stays [49.44ms]
+(pass) engine source update-background, engine without the patch fails: one session leaves a serving host, which keeps the others and may open it again [0.24ms]
+(pass) engine source update-background, engine without the patch fails: a session handle names its host [0.16ms]
+(pass) engine source update-background, engine without the patch fails: a background command that ended with its engine wakes the session, and nothing to tell does not [0.06ms]
+(pass) engine source update-background, engine without the patch also holds: the gateway's open of a session a crash cut starts nothing and keeps its updates held [24.67ms]
+(pass) engine source update-background, engine without the patch also holds: a drain parks an idle session and leaves a running one until its turn ends [16.52ms]
+
+ 51 pass
+ 0 fail
+ 23 expect() calls
+Ran 51 tests across 1 file. [43.26s]
+TEST_SPLIT alone file=test/engine-source/update-background.test.ts exit=0

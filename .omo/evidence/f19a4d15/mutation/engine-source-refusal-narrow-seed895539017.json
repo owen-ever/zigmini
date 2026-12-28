@@ -1,0 +1,60 @@
+{
+  "seed": 895539017,
+  "candidates": [
+    "host/omo-check/source/senpi/refusal-narrow.patch#always-the-whole-turn#0#+\t\t\tfor (let index = refusals.length > 1 ? refusal.turnStart : refusal.addedFrom; index <= refusal.at; index++) {",
+    "host/omo-check/source/senpi/refusal-narrow.patch#never-the-whole-turn#0#+\t\t\tfor (let index = refusals.length > 1 ? refusal.turnStart : refusal.addedFrom; index <= refusal.at; index++) {",
+    "host/omo-check/source/senpi/refusal-narrow.patch#equality-flip#0#+\t\telse if (message.role === \"compactionSummary\") addedFrom = index + 1;",
+    "host/omo-check/source/senpi/refusal-narrow.patch#equality-flip#0#+\t\t\t} else if (message.stopReason !== \"error\" && message.stopReason !== \"aborted\") {",
+    "host/omo-check/source/senpi/refusal-narrow.patch#equality-flip#1#+\t\t\t} else if (message.stopReason !== \"error\" && message.stopReason !== \"aborted\") {",
+    "host/omo-check/source/senpi/refusal-narrow.patch#logical-flip#0#+\t\t\t} else if (message.stopReason !== \"error\" && message.stopReason !== \"aborted\") {",
+    "host/omo-check/source/senpi/refusal-narrow.patch#accepted-response-left-out#0#+\t\t\t\taddedFrom = index + 1;",
+    "host/omo-check/source/senpi/refusal-narrow.patch#equality-flip#0#+\t\tif (caller !== undefined && cuts.has(caller)) cuts.set(index, \"omit\");",
+    "host/omo-check/source/senpi/refusal-narrow.patch#logical-flip#0#+\t\tif (caller !== undefined && cuts.has(caller)) cuts.set(index, \"omit\");",
+    "host/omo-check/source/senpi/refusal-narrow.patch#equality-flip#0#+\t\telse if (caller !== undefined && cuts.has(index)) cuts.set(index, \"empty\");",
+    "host/omo-check/source/senpi/refusal-narrow.patch#logical-flip#0#+\t\telse if (caller !== undefined && cuts.has(index)) cuts.set(index, \"empty\");",
+    "host/omo-check/source/senpi/refusal-narrow.patch#result-removed#0#+\t\telse if (caller !== undefined && cuts.has(index)) cuts.set(index, \"empty\");",
+    "host/omo-check/source/senpi/refusal-narrow.patch#one-notice-for-all-ranges#0#+\t\t\tif (isExchangeMessage(message)) closeRange();",
+    "host/omo-check/source/senpi/refusal-narrow.patch#details-kept#0#+\treturn { ...message, content: [{ type: \"text\", text }], details: undefined };",
+    "host/omo-check/source/senpi/refusal-narrow.patch#equality-flip#0#+\t\tedits.push(...batch.filter((edit) => edit.replacement !== null || turnOf.get(edit.targetId) !== refusedTurn));",
+    "host/omo-check/source/senpi/refusal-narrow.patch#equality-flip#1#+\t\tedits.push(...batch.filter((edit) => edit.replacement !== null || turnOf.get(edit.targetId) !== refusedTurn));",
+    "host/omo-check/source/senpi/refusal-narrow.patch#logical-flip#0#+\t\tedits.push(...batch.filter((edit) => edit.replacement !== null || turnOf.get(edit.targetId) !== refusedTurn));",
+    "host/omo-check/source/senpi/refusal-narrow.patch#equality-flip#0#+\tif (message.role === \"assistant\" && isClassifierRefusal(message as never))",
+    "host/omo-check/source/senpi/refusal-narrow.patch#logical-flip#0#+\tif (message.role === \"assistant\" && isClassifierRefusal(message as never))",
+    "host/omo-check/source/senpi/refusal-narrow.patch#boolean-flip#0#+\t\t\tthis.partial = false;",
+    "host/omo-check/source/senpi/refusal-narrow.patch#equality-flip#0#+\t\t} else if (turn.input !== this.lastInput || (turn.inputId !== undefined && turn.inputId === this.lastInputId)) {",
+    "host/omo-check/source/senpi/refusal-narrow.patch#equality-flip#1#+\t\t} else if (turn.input !== this.lastInput || (turn.inputId !== undefined && turn.inputId === this.lastInputId)) {",
+    "host/omo-check/source/senpi/refusal-narrow.patch#equality-flip#2#+\t\t} else if (turn.input !== this.lastInput || (turn.inputId !== undefined && turn.inputId === this.lastInputId)) {",
+    "host/omo-check/source/senpi/refusal-narrow.patch#logical-flip#0#+\t\t} else if (turn.input !== this.lastInput || (turn.inputId !== undefined && turn.inputId === this.lastInputId)) {",
+    "host/omo-check/source/senpi/refusal-narrow.patch#logical-flip#1#+\t\t} else if (turn.input !== this.lastInput || (turn.inputId !== undefined && turn.inputId === this.lastInputId)) {"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/source/senpi/refusal-narrow.patch#logical-flip#0#+\tif (message.role === \"assistant\" && isClassifierRefusal(message as never))",
+      "file": "host/omo-check/source/senpi/refusal-narrow.patch",
+      "line": 427,
+      "operator": "logical-flip",
+      "killedBy": "a second refusal after the session file is opened again is still the second: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2732
+    },
+    {
+      "id": "host/omo-check/source/senpi/refusal-narrow.patch#equality-flip#0#+\t\t\t} else if (message.stopReason !== \"error\" && message.stopReason !== \"aborted\") {",
+      "file": "host/omo-check/source/senpi/refusal-narrow.patch",
+      "line": 252,
+      "operator": "equality-flip",
+      "killedBy": "a first refusal leaves out only what was added after the last accepted response: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2660
+    },
+    {
+      "id": "host/omo-check/source/senpi/refusal-narrow.patch#equality-flip#0#+\t\telse if (message.role === \"compactionSummary\") addedFrom = index + 1;",
+      "file": "host/omo-check/source/senpi/refusal-narrow.patch",
+      "line": 244,
+      "operator": "equality-flip",
+      "killedBy": "a first refusal leaves out only what was added after the last accepted response: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2671
+    }
+  ],
+  "survivors": []
+}

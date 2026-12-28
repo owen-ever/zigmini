@@ -1,12 +1,13 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, win32 } from "node:path";
 import { parseNotice, type PermissionNotice } from "../consent/consent.ts";
 import type { Env } from "../runtime/paths.ts";
+import { isWindows } from "../runtime/platform.ts";
 import { say, type Text } from "../server-text.ts";
 import { parseVersion, registryUrl } from "./check.ts";
 import { HANDOFF_STRATEGY } from "./strategy.ts";
-import { engineRevision } from "../engine/build-id.ts";
+import { type EngineBuild, engineBuild } from "../engine/build-id.ts";
 
 /**
  * The version an update installs, read before anything changes (plan Todo 23): its permission notice (re-consent when
@@ -15,7 +16,7 @@ import { engineRevision } from "../engine/build-id.ts";
  * its sha512 integrity checked, or from ZIGMINI_UPDATE_SOURCE (a local tarball, tests only).
  */
 
-export interface EnginePinInfo { readonly omo: string; readonly revision?: number; readonly threadSchema: number | null }
+export interface EnginePinInfo extends EngineBuild { readonly omo: string; readonly threadSchema: number | null }
 
 export interface TargetInfo {
 	readonly version: string;
@@ -73,7 +74,7 @@ export function parseTarget(pkgText: string | null, compatText: string | null, s
 	let engine = parseEnginePin(compatText);
 	if (engine !== null && manifestText != null) {
 		try {
-			engine = { ...engine, revision: engineRevision(JSON.parse(manifestText).revision) };
+			engine = { ...engine, ...engineBuild(JSON.parse(manifestText)) };
 		} catch {
 			throw new TargetError(say(BAD_REVISION));
 		}
@@ -137,8 +138,8 @@ export async function resolveTarget(requested: string, deps: TargetDeps): Promis
 	return target;
 }
 
-/** Reads one entry with the system tar (macOS /usr/bin/tar); no node or npm needed. */
+/** Reads one entry with the system tar; no node or npm needed. Windows has one since 10 1803, and its full path keeps out Git's, which reads `C:` as a host. */
 export function tarEntry(tarball: string, entry: string): string | null {
-	const out = Bun.spawnSync(["/usr/bin/tar", "-xzOf", tarball, entry], { stdout: "pipe", stderr: "pipe" });
+	const out = Bun.spawnSync([isWindows() ? win32.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe") : "/usr/bin/tar", "-xzOf", tarball, entry], { stdout: "pipe", stderr: "pipe", windowsHide: true });
 	return out.exitCode === 0 ? out.stdout.toString() : null;
 }

@@ -62,7 +62,7 @@ export function wire(app: string, current = "agent-a") {
 	const context: Record<string, unknown> = Object.fromEntries([
 		"saveDocumentDraftView", "clearPendingReportSpeech", "clearReferences", "renderReferences", "resetSlashCommands",
 		"restoreDocumentDraftView", "renderAgentHeader", "renderConversations", "renderAgentProfile", "renderInterrupt",
-		"renderActivity", "renderSessionTransition", "clearMessages", "sendHistory", "devLog", "receiveAgentApplied",
+		"renderSessionTransition", "clearMessages", "sendHistory", "devLog", "receiveAgentApplied",
 		"renderAgentGroup", "trackSeq", "renderEvent", "renderOmo", "renderLanguageSelect", "renderConn", "renderTtsToggle",
 		"renderClapToggle", "setWakeStatus", "renderVoiceToggle", "renderVoiceInstall", "setMicState", "renderSendButton",
 		"updateScrollNav", "renderStatusToggle", "syncStatusFold", "renderWorkStatusAll", "renderTray", "renderDeviceRequests",

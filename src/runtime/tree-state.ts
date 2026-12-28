@@ -47,7 +47,7 @@ export function digest(root: string, path: string): string {
 export async function git(cwd: string, args: readonly string[], limitMs?: number): Promise<string> {
 	const child = Bun.spawn(["git", "--no-optional-locks", "-C", cwd, ...args], {
 		env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" }, stdin: "ignore", stdout: "pipe", stderr: "pipe",
-		...(limitMs === undefined ? {} : { timeout: limitMs, killSignal: "SIGKILL" as const }),
+		...(limitMs === undefined ? {} : { timeout: limitMs, killSignal: "SIGKILL" as const }), windowsHide: true,
 	});
 	const [code, out, err] = await Promise.all([child.exited, new Response(child.stdout).text(), new Response(child.stderr).text()]);
 	if (code !== 0) throw new Error(`tree_check_git_failed:${code}:${err.trim()}`);

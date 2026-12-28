@@ -96,9 +96,14 @@ test("the handoff command follows the language saved in the install home before 
 
 test("a handoff generation that cannot be reached reports the slot in both languages", async () => {
 	const record = { slot: "b", state: "starting", port: 1, version: "1.0.1", snapshot: null, engine: null, since: "" } as const;
-	expect(await handoffSystem.generationHealth(record, "t", temp(), "/", 50)).toBe("Could not connect to slot b");
-	setServerLanguage(() => "ko");
-	expect(await handoffSystem.generationHealth(record, "t", temp(), "/", 50)).toBe("슬롯 b에 연결하지 못했습니다");
+	const home = temp();
+	try {
+		expect(await handoffSystem.generationHealth(record, "t", home, "/", 50)).toBe("Could not connect to slot b");
+		setServerLanguage(() => "ko");
+		expect(await handoffSystem.generationHealth(record, "t", home, "/", 50)).toBe("슬롯 b에 연결하지 못했습니다");
+	} finally {
+		rmSync(home, { recursive: true, force: true });
+	}
 });
 
 test("the handoff failure and wrap-up texts are English or Korean", async () => {

@@ -18,7 +18,7 @@ zigmini has two surfaces.
 When the installation is done, the "Set up zigmini" page opens in the Mac's browser. Follow these steps and you're ready to go.
 
 1. **Sign in to a model account.** zigmini answers with this account. Press **Sign in** in the Claude or ChatGPT row. The steps for each kind of account are in [2.8 under "Model accounts"](#model-accounts). Once you're signed in, press **Next**. You can press **Skip for now**, but zigmini can't answer until you sign in.
-2. **Connect your phone (optional).** To use zigmini on your phone, too, choose how the phone connects, install the app and enroll the phone. A QR code shows only after you click **Create**. The steps are in [2.8 under "Device enrollment"](#device-enrollment). You can also do this later in Settings. Press **Next**.
+2. **Connect your phone (optional).** To use zigmini on your phone, too, choose how the phone connects, install the app and enroll the phone. A QR code shows only after you click **Create**. With **Home Wi-Fi only**, you then allow the phone on the computer. The steps are in [2.8 under "Device enrollment"](#device-enrollment). You can also do this later in Settings. Press **Next**.
 3. **Start chatting.** Press **Start chatting**. The chat opens and the guided tour begins. It shows you the main buttons one by one.
 4. **Send your first message.** Type a question or a job in the input box at the bottom and press **Send**. Example: "Will it rain this weekend?"
 5. **Hand over big jobs as works.** Once you type, two buttons show above Send. Use **Ultra send** for a job whose result has to be right. Use **Swarm send** for a big job with several parts. You'll find more in [2.2 under "Ultra send and Swarm send"](#ultra-send-and-swarm-send).
@@ -45,7 +45,7 @@ Here's where to find the things you'll look for most.
 
 The web screen has three parts.
 
-- Left sidebar: the default agent (main) conversation, the agent group with one conversation per agent, the work status area, your profile and the default agent profile. While an agent conversation is open, the profile shows that agent's name and icon instead. The "Engine" badge at the top shows the engine connection.
+- Left sidebar: the default agent (main) conversation, the agent group with one conversation per agent, the work status area, your profile and the default agent profile. While an agent conversation is open, the profile shows that agent's name and icon instead. The "Engine" badge at the top shows the engine connection. The line under your name shows the gateway connection. At phone width the sidebar is hidden, so a "Waiting to reconnect" line comes up at the top of the screen when the connection breaks, and it goes away once the page is connected again.
 - Center chat: the header, the message list and the input box.
 - Right panels: the inbox and the event panel open here. Settings opens as a window in the middle of the screen.
 
@@ -56,7 +56,7 @@ The header has these items.
 | Zig face button | Shows work status. At phone width it switches to the work status view. |
 | Model picker | Shows this conversation's model. A dedicated model has "(designated model)" beside the locked picker, so the designation stays visible even when a long name is shortened. In main, a change sets the global model. In an agent conversation without a designated model, a change applies to that conversation only, and **Follow global model** drops that conversation's own choice so it follows the global model again. A pending switch is shown separately and applies after compaction on the next message. |
 | New session | Starts a fresh agent session for this conversation. A confirmation comes first. The history on screen stays, and part of the recent conversation is handed to the new session. In an agent conversation whose definition changed, the button is highlighted and reads "Apply with new session". In main, when something holds the change, a "New session is held" card shows instead. It lists why it is held (for example "A turn is running" or "Subtasks are running"), when the change happens, what moves to the new session (part of the recent conversation, open works and decisions, an unfinished goal, unfinished todo items, subtasks that keep running) and what stops when the old session closes. Click Change anyway or Cancel. Change anyway schedules a forced change: a running turn finishes first, open confirmations or questions must close first, and the gateway waits up to 5 minutes for background work before it closes the old session. |
-| Voice on / Voice off | Turns the gateway's voice servers on or off. With voice off, the mic, wake word, clap detection and spoken answers are unavailable. |
+| Voice on / Voice off | Turns the gateway's voice servers on or off. With voice off, the mic, wake word, clap detection and spoken answers are unavailable. Voice doesn't work on a Windows PC yet: the button can't be pressed there, and the **i** beside it says why. |
 | Install voice | Shown only on an npm install without voice. It downloads and installs the voice servers. |
 | Clap detection on / Clap detection off | Two claps turn wake word listening on or off. |
 | Wake word off / Waiting for Hey Zig | When it hears "Hey Zig", it writes down what you say into the input box. |
@@ -430,9 +430,12 @@ The git security guard keeps private values from leaving with a commit or a push
 - What it covers: every `git commit` and `git push` that a gateway main or work session runs, in any repository, also git inside eval scripts. Git commands you type in your own terminal and other uploads such as npm publish are not checked.
 - What it leaves out (improvement 398): the engine's own memory store, where agents keep their memory notes. Its commits and pushes pass without a check, so the engine's automatic fact notes no longer stop on a card. The store is the folder the engine uses for memory: `OMO_MEMORY_HOME` when it is set, else `~/.omo/memory`. A repository counts as the store only when its real folder and its git folder are both inside that folder, after symbolic links are resolved. A link, a `..` path, a copied folder name or a worktree of another repository placed there is still checked. When the store's folder can't be worked out, the guard checks as before. Risk: memory stores have no remote today. If one later gets a remote, its push sends values out without a check. A setting for your own exception folders is planned separately.
 - What it scans: a commit checks the files it records. A push checks the files that each pushed commit changes, with the content of that commit, so a value added in one commit and removed in the next is still caught. Older history is not scanned. The same content is scanned only once.
-- When it refuses: on a finding, or when the check cannot finish (scan error, no security baseline, no progress for 60 seconds, or 15 minutes in total). Git does not run. Your inbox gets a card. For each finding it shows the file, line and rule, and the line with the lines around it, like a diff: the `+` line has the finding, and `^` marks the found text below it. A long line shows only the part around the found text. With many findings, the first five show their lines and the rest show their location and "N more". The found values appear only on the inbox and chat cards. The refusal reason the agent gets and the gateway log keep only the rules, locations and counts. Choose "Fix and try again", or "Proceed this time" to let that same content through once, for the same session and within 10 minutes. A work waits for your answer. Main does not wait: it is refused at once and gets a note when you answer. When a work cannot finish the check, main gets a report too. A "check failed" card names the scan's own reason (for example `baseline_probe_failed`). When the same session later runs git in that repository again and the check passes, the guard closes its earlier cards for that commit or push by itself, so you don't need to delete them. Git that the engine runs by itself (such as its memory commits) belongs to no session: its card comes to main's inbox, and "Proceed this time" there lets only that engine git through.
+- When it refuses: on a finding, or when the check cannot finish (scan error, no security baseline, no progress for 60 seconds, or 15 minutes in total). Git does not run. Your inbox gets a card. For each finding it shows the file, line and rule, and the line with the lines around it, like a diff: the `+` line has the finding, and `^` marks the found text below it. A long line shows only the part around the found text. With many findings, the first five show their lines and the rest show their location and "N more". The found values appear only on the inbox and chat cards. The refusal reason the agent gets and the gateway log keep only the rules, locations and counts. Choose "Fix and try again", or "Proceed this time" to let that same content through once, for that session only and within 10 minutes of your answer. A work waits for your answer. Main does not wait: it is refused at once, and it hears your answer in a message. Main's card has no time limit. You can answer it after main's turn, in main's next session, and after an update or a restart. The approval then belongs to the session main has at that time. If main runs git again with changed files, a new card asks about them and the old one closes. If you stop main while it's working, the card closes, says why, and git stays blocked. When a work cannot finish the check, main gets a report too. A "check failed" card names the scan's own reason (for example `baseline_probe_failed`). When the same work later runs git in that repository again and the check passes, the guard closes its earlier cards for that commit or push by itself, so you don't need to delete them. Main's card closes this way only when the files it asks about went through and the refused content is gone. An unrelated commit leaves it open. Git that the engine runs by itself (such as its memory commits) belongs to no session: its card comes to main's inbox, and "Proceed this time" there lets only that engine git through.
 - "Allow and proceed": the card shows the exact values it would keep in the allow list. This choice keeps them in the allow list (for messages and for the repository check) and lets this git run. Until you delete a value from the allow list, it passes in any file, repository and session. It works value by value: a rule that finds the value after a keyword, such as a password, allows only that value, so another value gets a card again. The choice is not offered when a home folder path or an account name is among the findings, or a value spans lines or is longer than 200 characters, or there are more than 20 values. You delete an allowed value under **Remembered exact values** in settings.
-- Ways around it are refused: `--no-verify`, `-c core.hooksPath=...`, changing `core.hooksPath` in the global, system or another config file, changing `GIT_CONFIG_*` variables, and changing the guard's own folder (`<home>/git-guard/`). Setting `core.hooksPath` for one repository stays allowed; the repository's own hooks still run after the guard.
+- Ways around it are refused: `--no-verify` and the short `-n` of a commit, `-c core.hooksPath=...`, changing `core.hooksPath` in the global, system or another config file, changing `GIT_CONFIG_*` variables, a commit or a push in an emptied environment (`env -i`, `exec -c`), also when a shell or another program stands in between, and changing the guard's own folder (`<home>/git-guard/`). Setting `core.hooksPath` for one repository stays allowed; the repository's own hooks still run after the guard.
+- How the guard reads a command (bug 828): it reads the command line from left to right, the way the shell and git read it. An option that takes a value takes the next word as its value. `git commit -m --no-verify` passes, because `--no-verify` is the message. `nice -n 10 git push --no-verify` is refused, because `10` is the value of `-n` and git is the program. The guard also reads the command behind `env`, `nice`, `sudo`, `time`, `xargs`, a time limit, `if`, `for`, `!`, `eval`, `bash -c` and a redirection such as `2>/dev/null`. It doesn't read a commit message or the body of multi-line input (a here-document) as a command, unless a shell runs that input as its script. A guard word in a commit message, such as `GIT_CONFIG_COUNT` or the guard's folder, no longer refuses the commit. That also holds for a message from multi-line input (`git commit -F - <<EOF`, or `-m "$(cat <<EOF ...)"`). Any other multi-line input is still checked for these words, because a program or a shell may run it (`python3 - <<EOF`, `cat <<EOF | sh`).
+- A commit or a push that the guard can't read is refused with the reason `git_command_unreadable`. This happens in three cases only. First, `git commit` or `git push` has an option that git doesn't have. Second, a wrapper such as `env` or `nice` has an option that the guard doesn't know, and a commit or a push follows. Third, a shell inside a shell is more than three levels deep and shows a commit or a push. The guard never gives this reason for a command without a commit or a push. If you get this refusal, write the command in a plain form.
+- What the guard can't see: it reads only the text of the command. It doesn't see the content of a script file, a git alias or an option held in a variable. It doesn't read as a command a script that another program gets as its input (for example `echo ... | sh` or `python3 - <<EOF`). It also doesn't see that a program it doesn't know empties the environment. When such text skips the hooks, the commit or push runs without the check. So write the git command itself in the command line.
 - When a message or inbox answer contains a detected value that is not allowed, the gateway holds it before sending it to the agent. The same security item appears in the inbox and chat. It shows the complete values to be remembered and their types.
 - **Send the original and remember the values** sends the original message and remembers the displayed exact values on this gateway. The same values do not prompt again. A different value still needs approval. Existing held messages do not send automatically.
 - **Cancel this transfer** stops only this transmission. It does not stop the existing work. If the held transmission is an inbox answer, the original question remains unanswered and its answer form stays available.
@@ -460,6 +463,7 @@ The update button is held, or asks for more, in these cases.
 | The permission notice changed | The new notice shows. Type the consent word 동의 in the field to go on. This works only in the web page on the Mac itself; a page opened through a remote address can't answer it. |
 | Shared data format change | The changes are shown and you confirm them, in the web page on the Mac itself. |
 | Stored data is newer than the target engine supports | The update stops before installation. The error names the stored and supported formats. Confirmation or forcing the update cannot bypass this refusal. |
+| The previous update is still cleaning up | The update doesn't start, a notice says why, and nothing changes. The cleanup usually takes less than a minute. If work is still running in the old engine, it can take up to 15 minutes, or up to 6 hours with an older engine. Update again when it's done. If it never finishes, restart the computer, then update. |
 | Work is running | The notice "Running turns will be cut off" may show. Click **Update anyway** to go on. If the new version can take over without cutting turns off, you aren't asked. |
 
 An update restarts the gateway and the bridge. Connections and running chats may drop for a moment. Progress shows below. When it's done, reload the page.
@@ -530,9 +534,9 @@ The section's first line says whether an account is ready. When an account needs
 Register a phone in this order.
 
 1. Pick how the phone connects under **External access**.
-2. Click **Create** under **Download the app**. Scan the QR with the phone camera and install the app.
+2. Click **Create** under **Download the app**. Scan the QR with the phone camera and install the app. With **Home Wi-Fi only**, the QR opens GitHub, so the phone needs an internet connection.
 3. Click **Create** under **Device enrollment**. In the zigmini app on the phone, tap **Enroll with a QR code** and scan this QR. Don't use the phone camera for this one.
-4. Click **Approve** on the Mac's web screen.
+4. With **Home Wi-Fi only**, allow the phone on the computer. Check that the number on the computer and the phone is the same, then click **Allow**.
 
 This section has these items.
 
@@ -544,7 +548,16 @@ This section has these items.
 - The **Registered devices** list shows each device's name, model and last connection.
 - To remove a device, click **Revoke registration**, then click again when it reads **Select again to revoke**.
 
-When a phone asks to register, a request line appears above the chat with the device name and a check number. Make sure it matches the number on the phone, then click **Approve**. If you don't know the request, click **Deny**. Without approval in 30 seconds it's denied. After 3 denials or timeouts, registration locks. Click **Unlock** then.
+**Allowing a new phone (Home Wi-Fi only).** After the phone scans the QR, a request shows in the settings where the QR was. The same request shows as a row above the chat. It has the device name, the model, a number and the time left.
+
+- Click **Allow** only if the phone shows the same number. Otherwise click **Deny**.
+- Only the computer that runs zigmini can answer.
+- After **Deny**, to register the phone after all, click **Create** and scan the new QR.
+- A request ends 10 minutes after the scan, and when the gateway restarts. Then click **Create** and scan the new QR.
+- Closing the settings or the page changes nothing. The request shows again when you open the page.
+- **Cancel** on the phone takes the request back.
+
+With Tailscale or your own domain, the phone connects without this step.
 
 #### External access
 
@@ -552,15 +565,23 @@ Pick how the phone reaches the gateway. Do this before you register a phone. You
 
 | Choice | Meaning |
 | --- | --- |
-| Home Wi-Fi only | Only on the same Wi-Fi. |
+| Home Wi-Fi only | Only on the same Wi-Fi. The connection is encrypted and the phone checks that it is your computer. A new phone connects only after you allow it on this computer. |
 | Tailscale | Install Tailscale on the Mac and the phone, logged in to the same account. |
 | Your own domain (https) | Enter your https address. |
 
 Then click **Change**. If the app port was off, this turns it on, and the gateway restarts for a few seconds. After a change, the QRs that were showing go away. Click **Create** for a QR with the new address.
 
+With **Home Wi-Fi only**, you set nothing extra. Keep these points in mind.
+
+- If the app says "This is not a Zigmini device enrollment QR code.", it is an older version. Update the app first, then scan the QR again.
+- If the computer cannot open the encrypted connection, no QR is made. This section shows why.
+- A phone that you registered before the connection was encrypted must be registered once more. The steps are in [4.2 Device registration](#42-device-registration).
+
 #### Download the app
 
 Click **Create** to show a QR for the Android app (APK) and the app version. Scan the QR with the phone camera, get the APK and install it. The phone must allow installs from unknown sources. The QR stays for 10 minutes, and you can use it more than once in that time. When it's gone, click **Create** again.
+
+With **Home Wi-Fi only**, the QR opens the app on GitHub. The computer and the phone need an internet connection. The computer offers the file only if it is the same as the app in this installation. If GitHub has no release of this version, the file differs or GitHub can't be reached, no QR is made and the screen says why.
 
 #### Notifications
 
@@ -602,6 +623,8 @@ In settings, the Scheduled runs section lists every schedule with its rule and i
 - **Run now** starts a real run right away. Its result shows up under Recent runs.
 - **Recent runs** shows the last 5 records. When a run started a work, **Copy work ID** copies that work's ID.
 
+On a Windows PC only Fixed text works for now. The form shows Script there, but you can't choose it, and a line below says why.
+
 Limits: up to 50 schedules, a name up to 80 characters, a fixed text up to 8000 characters, a script up to 16 KiB, a script time limit from 5 to 600 seconds and a work time limit from 10 to 1440 minutes. The defaults are 60 seconds for a script and 120 minutes for a work. When a work passes its limit, the gateway asks it to stop. At most 4 scripts run at the same time. A script's output can be up to 16 KiB. A script gets four variables about its run: `ZGW_SCHEDULE_ID`, `ZGW_SCHEDULE_NAME`, `ZGW_SCHEDULE_DUE_AT` and `ZGW_SCHEDULE_LAST_STARTED_AT`. The operator notes linked below explain them.
 
 This script asks for a work only when a file exists. Otherwise it prints nothing, and the run is skipped:
@@ -632,11 +655,11 @@ Voice settings live in the header buttons, not in the settings card. See the tab
 
 #### Heavy slots
 
-Heavy slots keep full tests, builds and mutation runs from loading the Mac all at once. An agent starts such a command with `zigmini heavy <kind> -- <command>`. The kinds are `test`, `build`, `mutation`, `android` and `omo-check`. The command takes a free slot or waits for one. A command in a heavy slot is stopped when it passes its time limit: 150 minutes for tests, 60 for builds, 90 for mutation runs and 30 for Android and OMO checks. Set another limit with `--limit <minutes>`.
+Heavy slots keep full tests, builds and mutation runs from loading the computer all at once. They work the same on a Mac and on a Windows PC. An agent starts such a command with `zigmini heavy <kind> -- <command>`. The kinds are `test`, `build`, `mutation`, `android` and `omo-check`. The command takes a free slot or waits for one. A command in a heavy slot is stopped when it passes its time limit: 150 minutes for tests, 60 for builds, 90 for mutation runs and 30 for Android and OMO checks. Set another limit with `--limit <minutes>`.
 
 Turn on Heavy slot auto-sizing in the settings to let the gateway decide how many slots there are. It's off on a new install, and on where heavy slots are already in use. With it off, `zigmini heavy` runs the command at once, without a slot.
 
-With it on, the gateway checks this Mac every 15 seconds and keeps the total between 1 and 8. The most it allows can be lower, depending on the Mac's cores and memory. Builds, Android and OMO checks each run one at a time. The gateway adds a slot slowly: only while the CPU is under 60 % busy, memory and swap look fine and a command is waiting. It removes one at once when the CPU is over 90 % busy, memory runs low or swap grows. Low disk space drops the total to 1, and under 15 GiB free no new command starts. A lower total never stops a running command. Cards show `Heavy slots <used>/<total> · <reason>`, for example `CPU busy` or `low disk space`.
+With it on, the gateway checks the computer every 15 seconds and keeps the total between 1 and 8. The most it allows can be lower, depending on the cores and the memory. Builds, Android and OMO checks each run one at a time. The gateway adds a slot slowly: only while the CPU is under 60 % busy, memory and swap look fine and a command is waiting. It removes one at once when the CPU is over 90 % busy, memory runs low or swap grows. Low disk space drops the total to 1, and under 15 GiB free no new command starts. A lower total never stops a running command. Cards show `Heavy slots <used>/<total> · <reason>`, for example `CPU busy` or `low disk space`.
 
 Waiting commands go in request order. A much shorter command (a quarter of the time or less) may go first. A long command is passed at most 4 times, though, and not at all once it has waited 60 minutes. A waiting card shows its position and `expected start HH:MM` with the basis, for example `(median of the last 5 runs)` or `(from 12 changed files)`. A running command shows `expected end HH:MM`. Without an estimate the card says `no estimate`.
 
@@ -644,7 +667,7 @@ The gateway measures and remembers how much memory and CPU each command uses. A 
 
 Want a work's heavy commands to go first? Tell main in the chat. There's no button or command for it. Main changes the order only when you ask, and the card then shows `operator priority`.
 
-When the files of a running command change (a new commit or an edited file), its card shows `input changed`. The command keeps running. An agent stops a command whose result it will throw away with `zigmini heavy cancel`. It can stop only the commands of its own work. In a terminal, you can stop any command by its number (PID).
+When the files of a running command change (a new commit or an edited file), its card shows `input changed`. The command keeps running. An agent stops a command whose result it will throw away with `zigmini heavy cancel`. It can stop only the commands of its own work. In a terminal, you can stop any command by its number (PID). On a Mac a stopped command gets up to 10 seconds to finish by itself. On Windows it ends at once, because Windows has no signal that asks for that.
 
 Mutation runs only in projects whose `test/mutation/` folder holds test code. A project with only `test/`, or an empty `test/mutation/`, runs a `mutation` request as `test`. Mutation runs use at most half of the heavy slots, so tests and builds still run beside them.
 
@@ -659,7 +682,7 @@ Voice features work only while the header button reads **Voice on**.
 - Wake word: when on, it waits for "Hey Zig". What you say next fills the input box and is sent after a few seconds. The send button counts down. Press Esc or edit the input to cancel the auto send. Saying "cancel" or "stop" works too. If you say only "Hey Zig", "Speak now" shows and it takes what you say next.
 - "Hey hey hey": stops the running work and waits for your next words.
 - "귀 닫아" (close your ears): say "Hey Zig, 귀 닫아", or type "귀 닫아" or `/closeears` in the input box and send it, to turn wake word listening off.
-- Clap detection: when on, two claps turn wake word listening on or off. It's on from the start, so the browser may ask you to allow the microphone. If you don't want it, click **Clap detection on** to turn it off.
+- Clap detection: when on, two claps turn wake word listening on or off. While voice is on, it's on from the start, so the browser may ask you to allow the microphone. While voice is off, the page doesn't ask for it. If you don't want clap detection, click **Clap detection on** to turn it off.
 
 ### 2.10 Viewing the manual
 
@@ -828,19 +851,27 @@ The connection screen manages registered gateways.
 
 First pick **External access** in web settings (2.8).
 
-1. Click **Create** under **Download the app** in web settings. Scan the QR with the phone camera and install the app.
+1. Click **Create** under **Download the app** in web settings. Scan the QR with the phone camera and install the app. With **Home Wi-Fi only**, the phone downloads the app from GitHub, so it needs an internet connection.
 2. Open the app. The first screen shows "Enroll this device".
 3. Click **Create** under **Device enrollment** in web settings. In the app, tap **Enroll with a QR code** and scan that QR.
-4. Approve the request on the Mac's web screen within 30 seconds. Check that the numbers on the phone and the Mac match.
 
 If the phone can't scan the QR, register with a text instead.
 
 1. Under **Device enrollment** in web settings, click **Create**, then **Copy the enrollment text** beside the QR.
 2. Send the text to your phone. Don't show it to anyone else: it can enroll a phone.
 3. On the app's first screen, put the text in the **Paste the enrollment text** field and tap **Enroll**. You can leave the address empty.
-4. Approve the request on the Mac, as in step 4 above.
 
 Like the QR, the text works once, for 10 minutes. In an older app, the field is called **Paste the enrollment token**.
+
+**Waiting for the computer (Home Wi-Fi only).** After the scan or the text, the app shows a number and the time left. Look at the computer. If it shows the same number, click **Allow** there. The chat then opens. **Cancel** or the Back button ends the waiting. A phone that is connected to a gateway stays connected to it. If the request is denied or ends, the app says so.
+
+**Register again after the update.** With **Home Wi-Fi only**, a phone registered before the connection was encrypted shows a notice with an **Enroll again** button. The web list marks it **Enroll again**.
+
+1. Update the app on the phone first.
+2. Click **Create** under **Device enrollment** in web settings.
+3. Scan the new QR with the app.
+
+The new registration replaces the old one. The old one is removed when the phone first uses the new one. The old connection keeps working for one more version only. With Tailscale or your own domain, you do nothing.
 
 ### 4.3 Inbox
 
@@ -873,7 +904,7 @@ Tap the Zig face to open it. With two or more registered gateways, a list shows 
 ### 4.5 Update and download
 
 - New gateway version: a notice bar shows. On an npm install it has an **Update** button that asks for confirmation. If inbox questions are waiting, the button is disabled and **Open the inbox** shows. ✕ hides the bar until the next connection.
-- New app version: tap **Download** in the **New app version** row to get the APK in the browser. The phone must allow installs from unknown sources.
+- New app version: tap **Download** in the **New app version** row to get the APK in the browser. The phone must allow installs from unknown sources. With **Home Wi-Fi only**, the app comes from GitHub, so the phone needs an internet connection.
 
 ### 4.6 Notifications
 
@@ -936,7 +967,7 @@ Each provider has at most one pinned account, so pinning one account unpins the 
 The limits are shown as help lines on the screen:
 
 - **Remove and order are on the Mac**.
-- API keys are accepted only when the phone connects through Tailscale or an https address. On a home Wi-Fi link, enter the key on the Mac.
+- API keys are accepted from a phone over Tailscale or your own domain. With **Home Wi-Fi only**, enter the key on the Mac.
 - Methods that need the Mac's browser show **This method needs the Mac**. Device code sign-in shows **Device code sign-in is planned**.
 
 A gateway that's older than the app has no accounts screen; the app then hides it.
@@ -985,7 +1016,9 @@ The conversation may keep going while a question waits. If you can't tell whethe
 | The update button is disabled. | Inbox questions are waiting. Click **Open the inbox** and answer them first. |
 | The gateway won't start and says consent is missing. | Run `zigmini consent` in the Mac terminal. |
 | The app can't connect. | Check **External access** in web settings. Without a choice, the phone can't connect. If the app shows "authentication refused, enroll again", register the phone again. |
-| Phone registration is locked. | Click **Unlock** on the request line in the web screen. |
+| The app says the computer is not the one the phone was enrolled with. | If you installed zigmini anew on that computer, register the phone again. |
+| The app says "This is not a Zigmini device enrollment QR code." | Update the app, then scan the QR again. |
+| The app says the enrollment request was denied or has ended. | Make a new QR code on the computer, scan it and click **Allow** on the computer. |
 | A Mac file shows **Mac access denied**. | macOS privacy protection is blocking the gateway from that location. Allow it yourself in System Settings > Privacy & Security, under Files and Folders or Full Disk Access. zigmini never changes System Settings. |
 
 ### 5.5 Aside browser, recommended
@@ -1024,7 +1057,7 @@ Main commands for the Mac terminal:
 - `zigmini restart [gateway|bridge]`: restarts.
 - `zigmini status`: shows status.
 - `zigmini doctor [--fix]`: checks everything.
-- `zigmini pair [--apk]`: shows the phone registration QR or the app download QR.
+- `zigmini pair [--apk]`: shows the phone registration QR or the app download QR. With **Home Wi-Fi only**, it then waits for the phone and asks you to allow it (y/N). Without a terminal to ask in, allow the phone on the web page.
 - `zigmini consent`: shows the permission notice and records consent.
 - `zigmini update [version]`: updates. With `--force` it updates even while an answer is running.
 - `zigmini scan [<repo>]`: checks a repository with the security baseline. Exit 0 clean, 1 findings, 2 error, 3 baseline missing, empty or out of date, 4 **Output check** is off.

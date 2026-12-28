@@ -1,0 +1,88 @@
+$ bun run heavy test --clean-env -- bun test ./test/contract/question-max-runtime.contract.test.ts   (pinned engine 5.1.188, build 0.0.1-beta)
+bun test v1.4.2 (744846f84)
+
+test/contract/question-max-runtime.contract.test.ts:
+QUESTION_PAST_LIMIT {"status":"needs_review","bindingState":"closed","reason":"engine_wait_closed","allowedActions":["recheck"],"deadlineStops":[{"kind":"max_runtime","limitMs":20000,"elapsedMs":20003,"at":1798203679932}],"questionResult":[{"type":"text","text":"Tool execution aborted"}]}
+119 | 
+120 | 	const waiting = await detail(decision.id);
+121 | 	console.log(`QUESTION_PAST_LIMIT ${JSON.stringify({ status: waiting.status, bindingState: waiting.bindingState, reason: waiting.reason,
+122 | 		allowedActions: waiting.allowedActions, deadlineStops: entriesOf(path).filter(deadlineStop).map((entry) => entry.data),
+123 | 		questionResult: entriesOf(path).find(resultOf(toolCallId))?.message?.content ?? null })}`);
+124 | 	expect(waiting).toMatchObject({ status: "pending", bindingState: "live", allowedActions: ["answer"] });
+                       ^
+error: expect(received).toMatchObject(expected)
+
+  {
+    "allowedActions": [
+-     "answer",
++     "recheck",
+    ],
+-   "bindingState": "live",
+-   "status": "pending",
++   "answer": null,
++   "answerRoute": null,
++   "bindingState": "closed",
++   "commandId": null,
++   "createdAt": "2026-12-25T13:00:59.962Z",
++   "deadlineAt": null,
++   "id": "bd2afd69-d804-4e52-a883-c3e5e0c61848",
++   "legacyActionId": "work:8aba56e6-34e9-439b-b319-895aae680e6f::b05e2ece-1116-44ff-8cd0-65ebaf19bd77",
++   "method": "question",
++   "ownerConv": "main",
++   "payload": {
++     "detail": "",
++     "options": [],
++     "questions": [
++       {
++         "header": "Install",
++         "id": "q1",
++         "multiSelect": false,
++         "options": [
++           {
++             "label": "Yes",
++           },
++           {
++             "label": "No",
++           },
++         ],
++         "question": "Install the fixture?",
++       },
++     ],
++     "title": "Install",
++     "toolCallId": "wq_15ff493714464f249429f6aa43871969",
++   },
++   "permission": false,
++   "reason": "engine_wait_closed",
++   "required": true,
++   "revision": 3,
++   "scope": "work:8aba56e6-34e9-439b-b319-895aae680e6f",
++   "sourceCommandSeq": 1,
++   "sourceRequestId": "b05e2ece-1116-44ff-8cd0-65ebaf19bd77",
++   "sourceSessionPath": "<tmp>/zgw-contract-xQdv29/gateway/omo-agent/sessions/zgw-work-f9466dce560802c0576a1198de6830795c2832d13961994eb938d40f0af8ba2b.jsonl",
++   "status": "needs_review",
++   "submissionId": null,
++   "submissionMode": null,
++   "submissionRevision": null,
++   "supersededBy": null,
++   "updatedAt": "2026-12-25T13:01:19.936Z",
++   "work": {
++     "id": "8aba56e6-34e9-439b-b319-895aae680e6f",
++     "status": "unknown",
++     "statusReason": "runtime_not_running",
++     "title": "past-limit",
++   },
++   "workId": "8aba56e6-34e9-439b-b319-895aae680e6f",
+  }
+
+- Expected  - 3
++ Received  + 54
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-gateway-809/test/contract/question-max-runtime.contract.test.ts:124:18)
+(fail) a required work question that waited past turn_max_runtime_ms still takes its answer, and the same turn goes on with it [20914.56ms]
+(pass) the limit still stops a turn that works on after its question was answered [20966.40ms]
+
+ 1 pass
+ 1 fail
+ 17 expect() calls
+Ran 2 tests across 1 file. [47.18s]
+EXIT 1

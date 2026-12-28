@@ -21,6 +21,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/store.ts", anchor: "CREATE INDEX IF NOT EXISTS events_type ON events", lines: 1 },
 	{ file: "src/store.ts", anchor: "CREATE INDEX IF NOT EXISTS events_conv_type ON events", lines: 2 },
 	{ file: "src/store.ts", anchor: "CREATE INDEX IF NOT EXISTS decision_operation_decision ON events", lines: 2 },
+	{ file: "src/store.ts", anchor: "CREATE INDEX IF NOT EXISTS decision_sent ON events", lines: 2 },
 	{ file: "src/store.ts", anchor: "CREATE INDEX IF NOT EXISTS work_items_open", lines: 13 },
 	{ file: "src/store.ts", anchor: "CREATE INDEX IF NOT EXISTS decisions_work_status", lines: 6 },
 	{ file: "src/store.ts", anchor: "\topenWorks(ownerConv: string)" },

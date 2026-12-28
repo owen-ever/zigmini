@@ -1,0 +1,3 @@
+Fresh clone of the unmodified checkout, final patches of this worktree: every senpi patch of series.json applied up to the end.
+tsgo --noEmit over packages/coding-agent (src and test): 58 errors, 0 of them in packages/coding-agent/src; the list is byte for byte the one of the series before this change.
+bun run typecheck of the worktree: exit 0.

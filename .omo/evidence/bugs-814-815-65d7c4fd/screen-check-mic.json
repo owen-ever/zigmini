@@ -1,0 +1,152 @@
+[
+ {
+  "mic": "before",
+  "name": "voice off, no microphone: nothing asked, no red line",
+  "asked": 1,
+  "red": [
+   "박수 감지를 켜지 못했습니다: Requested device not found"
+  ],
+  "voiceOff": true,
+  "clap": "false"
+ },
+ {
+  "check": "815 the old page shows the symptom (voice off, no microphone)",
+  "pass": true,
+  "detail": {
+   "asked": 1,
+   "red": [
+    "박수 감지를 켜지 못했습니다: Requested device not found"
+   ],
+   "voiceOff": true,
+   "clap": "false"
+  }
+ },
+ {
+  "mic": "before",
+  "name": "voice off, with a microphone: nothing asked",
+  "asked": 1,
+  "red": [],
+  "voiceOff": true,
+  "clap": "false"
+ },
+ {
+  "mic": "before",
+  "name": "setting unreadable, no microphone: nothing asked, no red line",
+  "asked": 1,
+  "red": [
+   "박수 감지를 켜지 못했습니다: Requested device not found"
+  ],
+  "voiceOff": false,
+  "clap": "false"
+ },
+ {
+  "check": "815 the old page shows the symptom (setting unreadable, no microphone)",
+  "pass": true,
+  "detail": {
+   "asked": 1,
+   "red": [
+    "박수 감지를 켜지 못했습니다: Requested device not found"
+   ],
+   "voiceOff": false,
+   "clap": "false"
+  }
+ },
+ {
+  "mic": "before",
+  "name": "voice on: asked once, clap detection runs",
+  "asked": 1,
+  "red": [],
+  "voiceOff": false,
+  "clap": "true"
+ },
+ {
+  "mic": "after",
+  "name": "voice off, no microphone: nothing asked, no red line",
+  "asked": 0,
+  "red": [],
+  "voiceOff": true,
+  "clap": "false"
+ },
+ {
+  "check": "815 voice off, no microphone: nothing asked, no red line",
+  "pass": true,
+  "detail": {
+   "asked": 0,
+   "red": [],
+   "voiceOff": true,
+   "clap": "false"
+  }
+ },
+ {
+  "mic": "after",
+  "name": "voice off, with a microphone: nothing asked",
+  "asked": 0,
+  "red": [],
+  "voiceOff": true,
+  "clap": "false"
+ },
+ {
+  "check": "815 voice off, with a microphone: nothing asked",
+  "pass": true,
+  "detail": {
+   "asked": 0,
+   "red": [],
+   "voiceOff": true,
+   "clap": "false"
+  }
+ },
+ {
+  "mic": "after",
+  "name": "setting unreadable, no microphone: nothing asked, no red line",
+  "asked": 0,
+  "red": [],
+  "voiceOff": false,
+  "clap": "false"
+ },
+ {
+  "check": "815 setting unreadable, no microphone: nothing asked, no red line",
+  "pass": true,
+  "detail": {
+   "asked": 0,
+   "red": [],
+   "voiceOff": false,
+   "clap": "false"
+  }
+ },
+ {
+  "mic": "after",
+  "name": "voice on: asked once, clap detection runs",
+  "asked": 1,
+  "red": [],
+  "voiceOff": false,
+  "clap": "true"
+ },
+ {
+  "check": "815 voice on: asked once, clap detection runs",
+  "pass": true,
+  "detail": {
+   "asked": 1,
+   "red": [],
+   "voiceOff": false,
+   "clap": "true"
+  }
+ },
+ {
+  "check": "815 the voice button turns clap detection on and off",
+  "pass": true,
+  "detail": {
+   "on": {
+    "asked": 1,
+    "red": [],
+    "voiceOff": false,
+    "clap": "true"
+   },
+   "off": {
+    "asked": 1,
+    "red": [],
+    "voiceOff": true,
+    "clap": "false"
+   }
+  }
+ }
+]

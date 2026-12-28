@@ -1,0 +1,46 @@
+{
+  "improvement": 393,
+  "id": "20261224233600",
+  "startedAt": "2026-12-24T23:36:00.915Z",
+  "candidate": {
+    "version": "3.2.0-beta",
+    "file": "zigmini-3.2.0-beta.tgz",
+    "sha256": "f65fc94c2f1fe155f48b0f213533553f47950ec9257f407171987b1cd36a539a",
+    "size": 18221263
+  },
+  "baseline": {
+    "version": "3.1.0-beta",
+    "latest": "3.1.0-beta",
+    "skipped": []
+  },
+  "scenarios": {
+    "fresh": {
+      "ok": false,
+      "result": "20261224233600-fresh.json"
+    },
+    "page": {
+      "ok": false,
+      "result": "20261224233600-page.json"
+    },
+    "update": {
+      "ok": false,
+      "result": "20261224233600-update.json"
+    }
+  },
+  "finishedAt": "2026-12-24T23:37:00.878Z",
+  "ok": false,
+  "problems": [
+    "fresh fake-model: 가짜 모델이 18645 포트에서 응답하지 않습니다",
+    "fresh readme-4-setup: blocked: fake-model",
+    "fresh candidate-ready: blocked: readme-4-setup",
+    "page page-fake-auth: 가짜 모델이 18645 포트에서 응답하지 않습니다",
+    "page page-consent-decline: blocked: page-fake-auth",
+    "page page-setup: blocked: page-consent-decline",
+    "page page-gateway-setup: blocked: page-setup",
+    "page page-sign-in: blocked: page-gateway-setup",
+    "update fake-model: 가짜 모델이 18645 포트에서 응답하지 않습니다",
+    "update readme-4-setup: blocked: fake-model",
+    "update baseline-ready: blocked: readme-4-setup",
+    "update update-to-candidate: blocked: baseline-ready"
+  ]
+}

@@ -1,0 +1,33 @@
+$ bun host/heavy-slot.ts run mutation --clean-env -- env "ZGW_MUTATION_SEED=2126153903" bun run test:mutation "engine-source-agent-isolation-t13"
+$ bun scripts/mutation-run.ts "engine-source-agent-isolation-t13"
+MUTATION_RUN contract engine <cache>/zgw-contract-engine/5.1.188-716bc10b85929ea8/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/engine-source-agent-isolation-t13.test.ts:
+MUTATION_CONTROL ms=714 limit=30000 base=30000
+MUTATION_SEED seed=2126153903 sample=4 candidates=46 excluded=2
+MUTANT {"id":"host/omo-check/source/senpi/agent-isolation-t13.patch#owner-field-dropped#0#+\ta.sessionIncarnation === b.sessionIncarnation &&","file":"host/omo-check/source/senpi/agent-isolation-t13.patch","line":118,"operator":"owner-field-dropped","killedBy":"a handle belongs to the owner, manager and runtime that started it; another binding, generation, manager or runtime never uses it: {\"sessionIncarnation\":\"inc-b\"}","verdict":"killed","ms":837}
+(pass) engine source agent-isolation-t13 sentinel 1/4 kills a seeded mutant of the terminal handle ownership [874.50ms]
+MUTANT {"id":"host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#0#+\tif (target.kind === \"id\" && target.id !== undefined) {","file":"host/omo-check/source/senpi/agent-isolation-t13.patch","line":197,"operator":"equality-flip","killedBy":"an rpc target of a managed session is its own session, its children or a session a grant names; never all, a task, a remote or another session: Expected values to be strictly deep-equal:","verdict":"killed","ms":830}
+(pass) engine source agent-isolation-t13 sentinel 2/4 kills a seeded mutant of the terminal handle ownership [866.24ms]
+MUTANT {"id":"host/omo-check/source/senpi/agent-isolation-t13.patch#logical-flip#2#+\treturn owner !== null && entry !== undefined && entry.handle === handle && sameOwner(entry.owner, owner);","file":"host/omo-check/source/senpi/agent-isolation-t13.patch","line":165,"operator":"logical-flip","killedBy":"a handle belongs to the owner, manager and runtime that started it; another binding, generation, manager or runtime never uses it: undefined is not an object (evaluating 'entry.owner')","verdict":"killed","ms":820}
+(pass) engine source agent-isolation-t13 sentinel 3/4 kills a seeded mutant of the terminal handle ownership [855.45ms]
+MUTANT {"id":"host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#0#+\tif (binding === undefined) {","file":"host/omo-check/source/senpi/agent-isolation-t13.patch","line":101,"operator":"equality-flip","killedBy":"an ordinary session has no owner; a managed one has none until the host activates a binding, and loses it at the next install: Expected values to be strictly deep-equal:","verdict":"killed","ms":845}
+(pass) engine source agent-isolation-t13 sentinel 4/4 kills a seeded mutant of the terminal handle ownership [879.78ms]
+MUTATION_RESULT seed=2126153903 killed=4/4
+
+ 4 pass
+ 0 fail
+ 4 expect() calls
+Ran 4 tests across 1 file. [4.50s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=5
+
+exit=0
+--- resources before/after
+[exit 0]
+2026-12-25 11:41:37
+free_kb=154233580
+fseventsd_rss_kb=11680
+2026-12-25 11:41:42
+free_kb=154229884
+fseventsd_rss_kb=11696

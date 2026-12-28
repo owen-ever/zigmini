@@ -1,0 +1,321 @@
+{
+  "target": "improvement 822 main's guard card (src/security/git-guard.ts, host/omo-bridge/git-guard.ts, src/store.ts, src/decisions.ts, src/hub.ts)",
+  "seed": 68166677,
+  "count": 10,
+  "candidates": 199,
+  "excluded": {},
+  "ms": 286120,
+  "results": [
+    {
+      "id": "src/hub.ts#logical-flip#3#return this.store.openDecisions().filter((d) => (d.method === \"question\" || heldGuard(d) !== null) && d.status === \"pending\" && d.sourceSessionPath !== null &&",
+      "file": "src/hub.ts",
+      "line": 1646,
+      "operator": "logical-flip",
+      "before": "\t\treturn this.store.openDecisions().filter((d) => (d.method === \"question\" || heldGuard(d) !== null) && d.status === \"pending\" && d.sourceSessionPath !== null &&",
+      "after": "\t\treturn this.store.openDecisions().filter((d) => (d.method === \"question\" || heldGuard(d) !== null) && d.status === \"pending\" && d.sourceSessionPath !== null ||",
+      "killedBy": "clients get the kept card and main's released questions, and no other open decision; an answer on its way asks nothing more: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 16016
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#0#const open = this.store.openDecisions(owner.scope).filter((decision) => decision.submissionId === null).flatMap((decision) => {",
+      "file": "src/decisions.ts",
+      "line": 553,
+      "operator": "equality-flip",
+      "before": "\t\tconst open = this.store.openDecisions(owner.scope).filter((decision) => decision.submissionId === null).flatMap((decision) => {",
+      "after": "\t\tconst open = this.store.openDecisions(owner.scope).filter((decision) => decision.submissionId !== null).flatMap((decision) => {",
+      "killedBy": "a changed file gets a new card, and the card it replaces closes and says why: 2 open guard cards",
+      "verdict": "killed",
+      "ms": 5672
+    },
+    {
+      "id": "src/hub.ts#literal-swap#0#method: d.method === \"select\" ? \"select\" : \"question\", permission: false, title: typeof payload.title === \"string\" ? payload.title : \"\",",
+      "file": "src/hub.ts",
+      "line": 791,
+      "operator": "literal-swap",
+      "before": "\t\tmethod: d.method === \"select\" ? \"select\" : \"question\", permission: false, title: typeof payload.title === \"string\" ? payload.title : \"\",",
+      "after": "\t\tmethod: d.method === \"select\" ? \"select\" : \"select\", permission: false, title: typeof payload.title === \"string\" ? payload.title : \"\",",
+      "killedBy": "clients get the kept card and main's released questions, and no other open decision; an answer on its way asks nothing more: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 16062
+    },
+    {
+      "id": "src/store.ts#equality-flip#1#next.payload.gitGuard !== undefined || next.payload.guard !== undefined) {",
+      "file": "src/store.ts",
+      "line": 5456,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tnext.payload.gitGuard !== undefined || next.payload.guard !== undefined) {",
+      "after": "\t\t\t\t\tnext.payload.gitGuard !== undefined || next.payload.guard === undefined) {",
+      "killedBy": "a report of main cannot make a card that approves git: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 14700
+    },
+    {
+      "id": "src/hub.ts#equality-flip#2#((d.workId === null && d.bindingState === \"closed\" && d.reason === \"main_released\") || releasedWorkQuestion(d))).map(releasedCard);",
+      "file": "src/hub.ts",
+      "line": 1647,
+      "operator": "equality-flip",
+      "before": "\t\t\t((d.workId === null && d.bindingState === \"closed\" && d.reason === \"main_released\") || releasedWorkQuestion(d))).map(releasedCard);",
+      "after": "\t\t\t((d.workId === null && d.bindingState === \"closed\" && d.reason !== \"main_released\") || releasedWorkQuestion(d))).map(releasedCard);",
+      "killedBy": "every client sees the held card with its choices, also after a restart of the gateway, and the chat card answers it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 5414
+    },
+    {
+      "id": "src/store.ts#negation-removal#0#const guardCard = gitGuardCard(decision) && !held;",
+      "file": "src/store.ts",
+      "line": 5163,
+      "operator": "negation-removal",
+      "before": "\t\t\tconst guardCard = gitGuardCard(decision) && !held;",
+      "after": "\t\t\tconst guardCard = gitGuardCard(decision) && held;",
+      "killedBy": "main's card is still open days after every time limit, and its answer lets the refused commit run once: invalid_decision_answer",
+      "verdict": "killed",
+      "ms": 411
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#if (!held || decision.commandId !== `main:${messageSeq}`) return null;",
+      "file": "src/store.ts",
+      "line": 5600,
+      "operator": "logical-flip",
+      "before": "\t\tif (!held || decision.commandId !== `main:${messageSeq}`) return null;",
+      "after": "\t\tif (!held && decision.commandId !== `main:${messageSeq}`) return null;",
+      "killedBy": "a work cannot use or make main's approval: not with the same commit, not with a copy of the answer message, not through its own guard: the copied message",
+      "verdict": "killed",
+      "ms": 15711
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#0#allowedActions = context || decision.submissionId !== null ? [] : [\"resume\"];",
+      "file": "src/decisions.ts",
+      "line": 321,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tallowedActions = context || decision.submissionId !== null ? [] : [\"resume\"];",
+      "after": "\t\t\t\tallowedActions = context && decision.submissionId !== null ? [] : [\"resume\"];",
+      "killedBy": "clients get the kept card and main's released questions, and no other open decision; an answer on its way asks nothing more: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 16026
+    },
+    {
+      "id": "src/hub.ts#equality-flip#3#return this.store.openDecisions().filter((d) => (d.method === \"question\" || heldGuard(d) !== null) && d.status === \"pending\" && d.sourceSessionPath !== null &&",
+      "file": "src/hub.ts",
+      "line": 1646,
+      "operator": "equality-flip",
+      "before": "\t\treturn this.store.openDecisions().filter((d) => (d.method === \"question\" || heldGuard(d) !== null) && d.status === \"pending\" && d.sourceSessionPath !== null &&",
+      "after": "\t\treturn this.store.openDecisions().filter((d) => (d.method === \"question\" || heldGuard(d) !== null) && d.status === \"pending\" && d.sourceSessionPath === null &&",
+      "killedBy": "every client sees the held card with its choices, also after a restart of the gateway, and the chat card answers it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 5445
+    },
+    {
+      "id": "src/hub.ts#logical-flip#1#if (guardCard && held && this.decisions && owner.scope === this.conversationScope(owner.conv)) {",
+      "file": "src/hub.ts",
+      "line": 4708,
+      "operator": "logical-flip",
+      "before": "\t\tif (guardCard && held && this.decisions && owner.scope === this.conversationScope(owner.conv)) {",
+      "after": "\t\tif (guardCard && held || this.decisions && owner.scope === this.conversationScope(owner.conv)) {",
+      "killedBy": "main's card is still open days after every time limit, and its answer lets the refused commit run once: undefined is not an object (evaluating 'guard.replaces.includes')",
+      "verdict": "killed",
+      "ms": 362
+    },
+    {
+      "id": "src/decisions.ts#statement-deletion#0#if (this.store.getDecisionBySource(source)) return true;",
+      "file": "src/decisions.ts",
+      "line": 552,
+      "operator": "statement-deletion",
+      "before": "\t\tif (this.store.getDecisionBySource(source)) return true;",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 16736
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (typeof value !== \"string\") return null;",
+      "file": "src/store.ts",
+      "line": 5603,
+      "operator": "statement-deletion",
+      "before": "\t\tif (typeof value !== \"string\") return null;",
+      "after": "",
+      "killedBy": "main never gets the found text: not with an answer, not when the card is deleted: answer 2 reached main",
+      "verdict": "killed",
+      "ms": 17346
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#((d.workId === null && d.bindingState === \"closed\" && d.reason === \"main_released\") || releasedWorkQuestion(d))).map(releasedCard);",
+      "file": "src/hub.ts",
+      "line": 1647,
+      "operator": "equality-flip",
+      "before": "\t\t\t((d.workId === null && d.bindingState === \"closed\" && d.reason === \"main_released\") || releasedWorkQuestion(d))).map(releasedCard);",
+      "after": "\t\t\t((d.workId !== null && d.bindingState === \"closed\" && d.reason === \"main_released\") || releasedWorkQuestion(d))).map(releasedCard);",
+      "killedBy": "every client sees the held card with its choices, also after a restart of the gateway, and the chat card answers it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 5448
+    },
+    {
+      "id": "src/store.ts#negation-removal#0#if (!held || decision.commandId !== `main:${messageSeq}`) return null;",
+      "file": "src/store.ts",
+      "line": 5600,
+      "operator": "negation-removal",
+      "before": "\t\tif (!held || decision.commandId !== `main:${messageSeq}`) return null;",
+      "after": "\t\tif (held || decision.commandId !== `main:${messageSeq}`) return null;",
+      "killedBy": "main's card is still open days after every time limit, and its answer lets the refused commit run once: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 721
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#0#!unresolved(decision) || decision.status === \"submitted\" ||",
+      "file": "src/decisions.ts",
+      "line": 772,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t!unresolved(decision) || decision.status === \"submitted\" ||",
+      "after": "\t\t\t\t!unresolved(decision) && decision.status === \"submitted\" ||",
+      "killedBy": "a pass closes only the unanswered guard cards of its call and title: the session's own, and the ones the gateway keeps: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 16510
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#0#!cards.some((card) => card.toolCallId === payload.toolCallId && card.title === payload.title)) continue;",
+      "file": "src/decisions.ts",
+      "line": 773,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t!cards.some((card) => card.toolCallId === payload.toolCallId && card.title === payload.title)) continue;",
+      "after": "\t\t\t\t!cards.some((card) => card.toolCallId !== payload.toolCallId && card.title === payload.title)) continue;",
+      "killedBy": "a clean commit of the fixed file in main's next session closes the card of the session before: the card's end",
+      "verdict": "killed",
+      "ms": 12878
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#if (!held || decision.commandId !== `main:${messageSeq}`) return null;",
+      "file": "src/store.ts",
+      "line": 5600,
+      "operator": "equality-flip",
+      "before": "\t\tif (!held || decision.commandId !== `main:${messageSeq}`) return null;",
+      "after": "\t\tif (!held || decision.commandId === `main:${messageSeq}`) return null;",
+      "killedBy": "main's card is still open days after every time limit, and its answer lets the refused commit run once: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 716
+    },
+    {
+      "id": "src/decisions.ts#boolean-flip#0#if (this.store.getDecisionBySource(source)) return true;",
+      "file": "src/decisions.ts",
+      "line": 552,
+      "operator": "boolean-flip",
+      "before": "\t\tif (this.store.getDecisionBySource(source)) return true;",
+      "after": "\t\tif (this.store.getDecisionBySource(source)) return false;",
+      "killedBy": "a dialog the engine shows again after a lost link opens no second card and ends again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 14351
+    },
+    {
+      "id": "src/decisions.ts#boolean-flip#0#return true;",
+      "file": "src/decisions.ts",
+      "line": 571,
+      "operator": "boolean-flip",
+      "before": "\t\treturn true;",
+      "after": "\t\treturn false;",
+      "killedBy": "nothing waits on the card: the engine's dialog ends at once without a choice, and no turn, session change or retry is held: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 5220
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#0#if (open.some(({ decision, held }) => held.key === guard.key && held.engine === guard.engine && isDeepStrictEqual(shown(decision.payload), shown(card.payload)))) return true;",
+      "file": "src/decisions.ts",
+      "line": 558,
+      "operator": "logical-flip",
+      "before": "\t\tif (open.some(({ decision, held }) => held.key === guard.key && held.engine === guard.engine && isDeepStrictEqual(shown(decision.payload), shown(card.payload)))) return true;",
+      "after": "\t\tif (open.some(({ decision, held }) => held.key === guard.key || held.engine === guard.engine && isDeepStrictEqual(shown(decision.payload), shown(card.payload)))) return true;",
+      "killedBy": "a changed file gets a new card, and the card it replaces closes and says why: false == true",
+      "verdict": "killed",
+      "ms": 5685
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (messageSeq !== undefined) await this.within(this.tellGuard(convId, sessionId, messageSeq), deadline);",
+      "file": "src/hub.ts",
+      "line": 3894,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (messageSeq !== undefined) await this.within(this.tellGuard(convId, sessionId, messageSeq), deadline);",
+      "after": "\t\t\t\tif (messageSeq === undefined) await this.within(this.tellGuard(convId, sessionId, messageSeq), deadline);",
+      "killedBy": "main's card is still open days after every time limit, and its answer lets the refused commit run once: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 717
+    },
+    {
+      "id": "src/decisions.ts#negation-removal#0#if ((decision.sourceSessionPath !== owner.sessionPath && !heldGuard(decision)) || decision.method !== \"select\" || decision.permission ||",
+      "file": "src/decisions.ts",
+      "line": 771,
+      "operator": "negation-removal",
+      "before": "\t\t\tif ((decision.sourceSessionPath !== owner.sessionPath && !heldGuard(decision)) || decision.method !== \"select\" || decision.permission ||",
+      "after": "\t\t\tif ((decision.sourceSessionPath !== owner.sessionPath && heldGuard(decision)) || decision.method !== \"select\" || decision.permission ||",
+      "killedBy": "a clean commit of the fixed file in main's next session closes the card of the session before: the card's end",
+      "verdict": "killed",
+      "ms": 12853
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#const decision = object(message) && typeof message.decision_id === \"string\" ? this.getDecision(message.decision_id) : null;",
+      "file": "src/store.ts",
+      "line": 5598,
+      "operator": "logical-flip",
+      "before": "\t\tconst decision = object(message) && typeof message.decision_id === \"string\" ? this.getDecision(message.decision_id) : null;",
+      "after": "\t\tconst decision = object(message) || typeof message.decision_id === \"string\" ? this.getDecision(message.decision_id) : null;",
+      "killedBy": "only the message that carries the owner's answer brings it to the guard: undefined is not an object (evaluating 'message.decision_id')",
+      "verdict": "killed",
+      "ms": 16316
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#return decision.workId === null && markedGuardCard(decision) && object(decision.payload) && object(decision.payload.guard)",
+      "file": "src/store.ts",
+      "line": 494,
+      "operator": "equality-flip",
+      "before": "\treturn decision.workId === null && markedGuardCard(decision) && object(decision.payload) && object(decision.payload.guard)",
+      "after": "\treturn decision.workId !== null && markedGuardCard(decision) && object(decision.payload) && object(decision.payload.guard)",
+      "killedBy": "main's card is still open days after every time limit, and its answer lets the refused commit run once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 415
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#0#!cards.some((card) => card.toolCallId === payload.toolCallId && card.title === payload.title)) continue;",
+      "file": "src/decisions.ts",
+      "line": 773,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t!cards.some((card) => card.toolCallId === payload.toolCallId && card.title === payload.title)) continue;",
+      "after": "\t\t\t\t!cards.some((card) => card.toolCallId === payload.toolCallId || card.title === payload.title)) continue;",
+      "killedBy": "a pass closes only the unanswered guard cards of its call and title: the session's own, and the ones the gateway keeps: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 16109
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#(decision.bindingState === \"expired\" || decision.bindingState === \"closed\");",
+      "file": "src/store.ts",
+      "line": 511,
+      "operator": "logical-flip",
+      "before": "\t\t(decision.bindingState === \"expired\" || decision.bindingState === \"closed\");",
+      "after": "\t\t(decision.bindingState === \"expired\" && decision.bindingState === \"closed\");",
+      "killedBy": "the three-hour session change: the same card stays answerable, the answer goes to main's session of then, and only that session's git gets the approval: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1078
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#return held && object(decision.payload) ? heldCardQuestion(decision.payload.title, held) : decision.payload;",
+      "file": "src/store.ts",
+      "line": 501,
+      "operator": "statement-deletion",
+      "before": "\treturn held && object(decision.payload) ? heldCardQuestion(decision.payload.title, held) : decision.payload;",
+      "after": "",
+      "killedBy": "main never gets the found text: not with an answer, not when the card is deleted: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 13045
+    },
+    {
+      "id": "src/hub.ts#logical-flip#2#return this.store.openDecisions().filter((d) => (d.method === \"question\" || heldGuard(d) !== null) && d.status === \"pending\" && d.sourceSessionPath !== null &&",
+      "file": "src/hub.ts",
+      "line": 1646,
+      "operator": "logical-flip",
+      "before": "\t\treturn this.store.openDecisions().filter((d) => (d.method === \"question\" || heldGuard(d) !== null) && d.status === \"pending\" && d.sourceSessionPath !== null &&",
+      "after": "\t\treturn this.store.openDecisions().filter((d) => (d.method === \"question\" || heldGuard(d) !== null) && d.status === \"pending\" || d.sourceSessionPath !== null &&",
+      "killedBy": "clients get the kept card and main's released questions, and no other open decision; an answer on its way asks nothing more: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 16010
+    }
+  ],
+  "survivors": [
+    "src/decisions.ts#statement-deletion#0#if (this.store.getDecisionBySource(source)) return true;"
+  ]
+}

@@ -1,0 +1,30 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun "~/Documents/zigmini-output/tmp/745f6ec6/logs-engnum/risk-probe.ts" "~/Developer/zigmini-gateway-wt/lane-engnum-745f6ec6" "~/Documents/zigmini-output/tmp/745f6ec6/logs-engnum/published" "<user cache>//zgw-engine-source/7f6a33912829-c51872786ef6"
+R1 isNewer(5.1.188, 0.0.1-beta): true
+R1 isNewer(5.1.188, 5.1.188-zgw): false
+R1 report: ["· Latest engine: 5.1.188 (npm omo-ai)","Update available: 0.0.1-beta → 5.1.188 (will not update automatically)"]
+R2 warning(global 5.1.188, 0.0.1-beta): true
+R2 warning(global 5.1.188, 5.1.188-zgw): true
+R2 warning(global 5.1.188, 5.1.188): false
+R3 v3.2.0-beta {"version":"0.0.1-beta"}: {"revision":1,"engineChanged":false}
+R3 v3.2.0-beta {"version":"0.0.1-beta","revision":1}: {"revision":1,"engineChanged":false}
+R3 v3.2.0-beta {"version":"0.0.1-beta","revision":2}: {"revision":2,"engineChanged":true}
+R3 v3.2.0-beta {"version":"0.0.1-beta","revision":"0.0.1-beta"}: "THROWS The target package's engine revision is not valid"
+R3 v3.1.0-beta {"version":"0.0.1-beta"}: {"revision":1,"engineChanged":true}
+R3 v3.1.0-beta {"version":"0.0.1-beta","revision":1}: {"revision":1,"engineChanged":true}
+R3 v3.1.0-beta {"version":"0.0.1-beta","revision":2}: {"revision":2,"engineChanged":true}
+R3 v3.1.0-beta {"version":"0.0.1-beta","revision":"0.0.1-beta"}: "THROWS The target package's engine revision is not valid"
+R4 manifestOf keeps: {"revision":2,"patchRoot":"","patches":[],"files":[],"artifact":{"sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","size":1,"urls":["npm:zigmini-engine@0.0.1-beta"]}}
+R4 folder name today: "5.1.188-zgw.2"
+R5 migrate reuses 0.0.1-beta of OMO 5.1.188: null
+R6 npm address accepted: ["npm:zigmini-engine@0.0.1-beta"]
+R7 cleaning, previous 5.1.188-zgw: ["/o/5.1.79-zgw.24"]
+R7 cleaning, previous 5.1.79-zgw.24: ["/o/5.1.188-zgw"]
+R7 cleaning, previous null: ["/o/5.1.79-zgw.24"]
+E1 ordinals: [[2026,12,23,4,0],[2026,12,23,4,0],[2026,12,23,4,0]]
+E1 own against zgw.1 / upstream / next day: [[0,null],[0,null],[-1,"the successor's engine 2026.12.23-4.zigmini.0.0.1-beta is older than the running host's 2026.12.24"]]
+E2 calver fields, keeps wake: [[2026,12,23,4],true]
+E3 zgw.1 session outdated beside ours, and the other way: [null,null]
+E4 sameVersion with itself / with another of ours / with zgw.1: [true,false,false]
+E5 RELEASE_VERSION (compiled omo only) zgw.1 / ours: [true,false]
+E6 semver order zgw.1<ours, ours<5.1.188, 0.0.2<0.0.10 behind the prefix: [-1,-1,1]
+P1 omo --version parsers: [["5.1.188-zigmini.0.0.1-beta","2026.12.23-4.zigmini.0.0.1-beta"],[],["5.1.188-zigmini.0.0.1-beta","2026.12.23-4.zigmini.0.0.1-beta"]]

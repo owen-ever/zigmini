@@ -1,6 +1,6 @@
 {
   "name": "zigmini",
-  "version": "3.2.0-beta",
+  "version": "3.3.0-beta",
   "type": "module",
   "bin": {
     "zigmini": "bin/zigmini"
@@ -49,10 +49,12 @@
     "bun": ">=1.4.0"
   },
   "os": [
-    "darwin"
+    "darwin",
+    "win32"
   ],
   "cpu": [
-    "arm64"
+    "arm64",
+    "x64"
   ],
   "scripts": {
     "start": "bun src/main.ts",

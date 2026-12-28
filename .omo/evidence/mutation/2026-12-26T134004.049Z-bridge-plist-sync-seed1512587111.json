@@ -1,0 +1,232 @@
+{
+  "target": "web onboarding todo 17 bridge plist sync (src/cli/launchd.ts syncBridgePlist, restartGatewayJob, launchGatewayRestart)",
+  "seed": 1512587111,
+  "slice": null,
+  "count": 20,
+  "candidates": 25,
+  "excluded": {},
+  "ms": 2923,
+  "results": [
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#return 1;",
+      "file": "src/cli/launchd.ts",
+      "line": 783,
+      "operator": "statement-deletion",
+      "before": "\t\treturn 1;",
+      "after": "",
+      "killedBy": "a refused restarter job exits 1 and writes no plist; a failed gateway bootstrap exits 1 with the bridge plist already current: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#if (isWindows(platform)) return await windowsJob(deps, ctx, \"restarter\", restarterSpec);",
+      "file": "src/cli/launchd.ts",
+      "line": 731,
+      "operator": "statement-deletion",
+      "before": "\tif (isWindows(platform)) return await windowsJob(deps, ctx, \"restarter\", restarterSpec);",
+      "after": "",
+      "killedBy": "Windows: the-jobs-run-once-beside-the-services-and-never-bring-a-supervisor-up: reached:readAgent",
+      "verdict": "killed",
+      "ms": 108
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#if (typeof config === \"number\") return config;",
+      "file": "src/cli/launchd.ts",
+      "line": 766,
+      "operator": "equality-flip",
+      "before": "\tif (typeof config === \"number\") return config;",
+      "after": "\tif (typeof config !== \"number\") return config;",
+      "killedBy": "after the web access change the restarter writes the bridge plist without reloading it, and a later start keeps the bridge: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/cli/launchd.ts#number-shift#1#return error === null ? 0 : 1;",
+      "file": "src/cli/launchd.ts",
+      "line": 770,
+      "operator": "number-shift",
+      "before": "\t\treturn error === null ? 0 : 1;",
+      "after": "\t\treturn error === null ? 0 : 2;",
+      "killedBy": "Windows: the-restarter-restarts-the-gateway-alone-with-the-settings-read-again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 107
+    },
+    {
+      "id": "src/cli/launchd.ts#number-shift#0#if (booted.code !== 0) {",
+      "file": "src/cli/launchd.ts",
+      "line": 781,
+      "operator": "number-shift",
+      "before": "\tif (booted.code !== 0) {",
+      "after": "\tif (booted.code !== 1) {",
+      "killedBy": "after the web access change the restarter writes the bridge plist without reloading it, and a later start keeps the bridge: com.zigmini.qa-9.gateway 재시작 실패: ",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#const error = ownership(deps.readAgent(gateway), ctx, \"gateway\") !== \"ours\"",
+      "file": "src/cli/launchd.ts",
+      "line": 733,
+      "operator": "equality-flip",
+      "before": "\tconst error = ownership(deps.readAgent(gateway), ctx, \"gateway\") !== \"ours\"",
+      "after": "\tconst error = ownership(deps.readAgent(gateway), ctx, \"gateway\") === \"ours\"",
+      "killedBy": "a gateway restart that cannot start names the plist with ~, never the home folder: null",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#if (heldElsewhere(deps, ctx, [\"gateway\"])) return 1;",
+      "file": "src/cli/launchd.ts",
+      "line": 774,
+      "operator": "statement-deletion",
+      "before": "\tif (heldElsewhere(deps, ctx, [\"gateway\"])) return 1;",
+      "after": "",
+      "killedBy": "a refused restarter job exits 1 and writes no plist; a failed gateway bootstrap exits 1 with the bridge plist already current: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/cli/launchd.ts#relational-flip#0#if (refused.length > 0) return refuse(deps, refused);",
+      "file": "src/cli/launchd.ts",
+      "line": 773,
+      "operator": "relational-flip",
+      "before": "\tif (refused.length > 0) return refuse(deps, refused);",
+      "after": "\tif (refused.length >= 0) return refuse(deps, refused);",
+      "killedBy": "after the web access change the restarter writes the bridge plist without reloading it, and a later start keeps the bridge: 이 맥은 옛 실행 방식입니다. `zigmini migrate`를 쓰세요",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/cli/launchd.ts#number-shift#0#return error === null ? 0 : 1;",
+      "file": "src/cli/launchd.ts",
+      "line": 770,
+      "operator": "number-shift",
+      "before": "\t\treturn error === null ? 0 : 1;",
+      "after": "\t\treturn error === null ? 1 : 1;",
+      "killedBy": "Windows: the-restarter-restarts-the-gateway-alone-with-the-settings-read-again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#if (current === null) return;",
+      "file": "src/cli/launchd.ts",
+      "line": 754,
+      "operator": "equality-flip",
+      "before": "\tif (current === null) return;",
+      "after": "\tif (current !== null) return;",
+      "killedBy": "after the web access change the restarter writes the bridge plist without reloading it, and a later start keeps the bridge: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#if (current !== text && current.replace(APP_PORT_ENTRY, \"\") === text.replace(APP_PORT_ENTRY, \"\")) deps.writeText(path, text);",
+      "file": "src/cli/launchd.ts",
+      "line": 756,
+      "operator": "equality-flip",
+      "before": "\tif (current !== text && current.replace(APP_PORT_ENTRY, \"\") === text.replace(APP_PORT_ENTRY, \"\")) deps.writeText(path, text);",
+      "after": "\tif (current === text && current.replace(APP_PORT_ENTRY, \"\") === text.replace(APP_PORT_ENTRY, \"\")) deps.writeText(path, text);",
+      "killedBy": "after the web access change the restarter writes the bridge plist without reloading it, and a later start keeps the bridge: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#1#if (current !== text && current.replace(APP_PORT_ENTRY, \"\") === text.replace(APP_PORT_ENTRY, \"\")) deps.writeText(path, text);",
+      "file": "src/cli/launchd.ts",
+      "line": 756,
+      "operator": "equality-flip",
+      "before": "\tif (current !== text && current.replace(APP_PORT_ENTRY, \"\") === text.replace(APP_PORT_ENTRY, \"\")) deps.writeText(path, text);",
+      "after": "\tif (current !== text && current.replace(APP_PORT_ENTRY, \"\") !== text.replace(APP_PORT_ENTRY, \"\")) deps.writeText(path, text);",
+      "killedBy": "after the web access change the restarter writes the bridge plist without reloading it, and a later start keeps the bridge: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#if (typeof config === \"number\") return config;",
+      "file": "src/cli/launchd.ts",
+      "line": 766,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof config === \"number\") return config;",
+      "after": "",
+      "killedBy": "a refused restarter job exits 1 and writes no plist; a failed gateway bootstrap exits 1 with the bridge plist already current: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#return 0;",
+      "file": "src/cli/launchd.ts",
+      "line": 788,
+      "operator": "statement-deletion",
+      "before": "\treturn 0;",
+      "after": "",
+      "killedBy": "after the web access change the restarter writes the bridge plist without reloading it, and a later start keeps the bridge: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#if (error !== null) deps.err(`${error}\\n`);",
+      "file": "src/cli/launchd.ts",
+      "line": 769,
+      "operator": "equality-flip",
+      "before": "\t\tif (error !== null) deps.err(`${error}\\n`);",
+      "after": "\t\tif (error === null) deps.err(`${error}\\n`);",
+      "killedBy": "Windows: the-restarter-restarts-the-gateway-alone-with-the-settings-read-again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "src/cli/launchd.ts#number-shift#0#if (heldElsewhere(deps, ctx, [\"gateway\"])) return 1;",
+      "file": "src/cli/launchd.ts",
+      "line": 774,
+      "operator": "number-shift",
+      "before": "\tif (heldElsewhere(deps, ctx, [\"gateway\"])) return 1;",
+      "after": "\tif (heldElsewhere(deps, ctx, [\"gateway\"])) return 2;",
+      "killedBy": "a refused restarter job exits 1 and writes no plist; a failed gateway bootstrap exits 1 with the bridge plist already current: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#return error === null ? 0 : 1;",
+      "file": "src/cli/launchd.ts",
+      "line": 770,
+      "operator": "equality-flip",
+      "before": "\t\treturn error === null ? 0 : 1;",
+      "after": "\t\treturn error !== null ? 0 : 1;",
+      "killedBy": "Windows: the-restarter-restarts-the-gateway-alone-with-the-settings-read-again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#if (booted.code !== 0) {",
+      "file": "src/cli/launchd.ts",
+      "line": 781,
+      "operator": "equality-flip",
+      "before": "\tif (booted.code !== 0) {",
+      "after": "\tif (booted.code === 0) {",
+      "killedBy": "after the web access change the restarter writes the bridge plist without reloading it, and a later start keeps the bridge: com.zigmini.qa-9.gateway 재시작 실패: ",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/cli/launchd.ts#number-shift#0#if (refused.length > 0) return refuse(deps, refused);",
+      "file": "src/cli/launchd.ts",
+      "line": 773,
+      "operator": "number-shift",
+      "before": "\tif (refused.length > 0) return refuse(deps, refused);",
+      "after": "\tif (refused.length > 1) return refuse(deps, refused);",
+      "killedBy": "a refused restarter job exits 1 and writes no plist; a failed gateway bootstrap exits 1 with the bridge plist already current: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#if (refused.length > 0) return refuse(deps, refused);",
+      "file": "src/cli/launchd.ts",
+      "line": 773,
+      "operator": "statement-deletion",
+      "before": "\tif (refused.length > 0) return refuse(deps, refused);",
+      "after": "",
+      "killedBy": "a refused restarter job exits 1 and writes no plist; a failed gateway bootstrap exits 1 with the bridge plist already current: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 77
+    }
+  ],
+  "survivors": []
+}

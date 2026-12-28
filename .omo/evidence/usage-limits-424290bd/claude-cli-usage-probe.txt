@@ -1,0 +1,69 @@
+2026-12-25 12:59 KST, claude CLI 2.1.355 of the engine 5.1.188-zgw.1, made-up logins, every address answered on this computer
+
+== keychain
+answer: {"rate_limits_available":true,"five_hour":0,"seven_day":3} (618 ms)
+  grant refresh_token, refresh token old
+POST platform.claude.com/v1/oauth/token [no token] -> 200
+GET api.anthropic.com/api/oauth/profile [new token] -> 200
+GET api.anthropic.com/api/oauth/profile [new token] -> 200
+POST api.anthropic.com/api/eval/sdk-zAZezfDKGoZuXXKe [new token] -> 404
+GET api.anthropic.com/api/claude_cli/bootstrap [new token] -> 404
+GET api.anthropic.com/api/claude_code_penguin_mode [new token] -> 404
+GET api.anthropic.com/api/claude_code_grove [new token] -> 404
+GET api.anthropic.com/v1/mcp_servers [new token] -> 404
+GET api.anthropic.com/api/oauth/organizations/00000000-0000-4000-8000-000000000002/referral/eligibility [new token] -> 404
+GET api.anthropic.com/api/oauth/usage [new token] -> 200
+stored login: access new, refresh new, expired false
+stand-in security tool: 13 calls (find-generic-password, add-generic-password); a credential file beside the Keychain item: false
+model requests: 0
+
+== file
+answer: {"rate_limits_available":true,"five_hour":0,"seven_day":3} (163 ms)
+GET api.anthropic.com/v1/mcp_servers [new token] -> 404
+POST api.anthropic.com/api/event_logging/v2/batch [new token] -> 404
+POST api.anthropic.com/api/event_logging/v2/batch [new token] -> 404
+  grant refresh_token, refresh token old
+POST platform.claude.com/v1/oauth/token [no token] -> 200
+GET api.anthropic.com/api/oauth/profile [new token] -> 200
+GET api.anthropic.com/api/oauth/profile [new token] -> 200
+POST api.anthropic.com/api/eval/sdk-zAZezfDKGoZuXXKe [new token] -> 404
+GET api.anthropic.com/api/claude_cli/bootstrap [new token] -> 404
+GET api.anthropic.com/v1/mcp_servers [new token] -> 404
+GET api.anthropic.com/api/oauth/organizations/00000000-0000-4000-8000-000000000002/referral/eligibility [new token] -> 404
+GET api.anthropic.com/api/claude_code_penguin_mode [new token] -> 404
+GET api.anthropic.com/api/claude_code_grove [new token] -> 404
+GET api.anthropic.com/api/oauth/usage [new token] -> 200
+stored login: access new, refresh new, expired false
+stand-in security tool: 14 calls (find-generic-password, add-generic-password); a credential file beside the Keychain item: false
+model requests: 0
+
+== file-without-profile
+answer: {"rate_limits_available":true,"five_hour":0,"seven_day":3} (186 ms)
+GET api.anthropic.com/v1/mcp_servers [new token] -> 404
+POST api.anthropic.com/api/event_logging/v2/batch [new token] -> 404
+POST api.anthropic.com/api/event_logging/v2/batch [new token] -> 404
+  grant refresh_token, refresh token old
+POST platform.claude.com/v1/oauth/token [no token] -> 200
+GET api.anthropic.com/api/oauth/profile [new token] -> 404
+GET api.anthropic.com/api/oauth/profile [new token] -> 404
+POST api.anthropic.com/api/eval/sdk-zAZezfDKGoZuXXKe [new token] -> 404
+GET api.anthropic.com/api/claude_cli/bootstrap [new token] -> 404
+GET api.anthropic.com/api/claude_code_penguin_mode [new token] -> 404
+GET api.anthropic.com/v1/mcp_servers [new token] -> 404
+GET api.anthropic.com/api/oauth/usage [new token] -> 200
+stored login: access new, refresh new, expired false
+stand-in security tool: 14 calls (find-generic-password, add-generic-password); a credential file beside the Keychain item: false
+model requests: 0
+
+== keychain-refused
+answer: {"rate_limits_available":false} (154 ms)
+GET api.anthropic.com/v1/mcp_servers [new token] -> 404
+POST api.anthropic.com/api/event_logging/v2/batch [new token] -> 404
+POST api.anthropic.com/api/event_logging/v2/batch [new token] -> 404
+  grant refresh_token, refresh token old
+POST platform.claude.com/v1/oauth/token [no token] -> 400
+GET api.anthropic.com/api/oauth/profile [old token] -> 200
+POST api.anthropic.com/api/eval/sdk-zAZezfDKGoZuXXKe [old token] -> 404
+stored login: access none, refresh none, expired true
+stand-in security tool: 13 calls (find-generic-password, add-generic-password); a credential file beside the Keychain item: false
+model requests: 0

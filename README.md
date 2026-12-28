@@ -8,7 +8,7 @@ English | [한국어](README.ko.md)
 
 ![zigmini, on the Mac web screen and on an Android phone: the work status board with Zig in the middle and work slots around it, next to the chat with Zig](docs/images/hero.png)
 
-zigmini: a personal AI agent gateway that runs on your own Mac. It connects an AI agent engine to a web screen on the Mac and to an Android app. The agent signs in with the model account you already have (for example a Claude or ChatGPT subscription) and works with the files and tools on that Mac. launchd starts the gateway when you log in to macOS. Docker is not necessary.
+zigmini: a personal AI agent gateway that runs on your own Mac. It connects an AI agent engine to a web screen on the Mac and to an Android app. The agent signs in with the model account you already have (for example a Claude or ChatGPT subscription) and works with the files and tools on that Mac. launchd starts the gateway when you log in to macOS. Docker is not necessary. It also runs on a Windows PC, without voice, file attachments and scheduled scripts for now: see the [Windows setup guide](docs/setup-windows.md).
 
 ## Why zigmini
 
@@ -23,7 +23,7 @@ zigmini: a personal AI agent gateway that runs on your own Mac. It connects an A
 ![Three Android app screens: an inbox question card that waits for an answer, the chat with the model list open, and a memo above the message box](docs/images/feature-phone.png)
 
 - Chat on the Mac's web screen or in the Android app. Both have the chat with Zig, the inbox (확인함) and the work status board.
-- The gateway serves the app itself. In the web settings, scan one QR code to download the app and another to register the phone.
+- The gateway serves the app itself. In the web settings, scan one QR code to download the app and another to register the phone. With home Wi-Fi only, the connection is encrypted, the phone checks that it is your computer, and the app download comes from GitHub. You allow each new phone on the computer.
 - One app can register several gateways. It gets the notifications of all of them, and notifications only vibrate.
 - Type `@` to attach a file from the Mac: HTML, Markdown, text or PDF. See [Files on this Mac](docs/manual.md#files-on-this-mac).
 
@@ -35,7 +35,7 @@ zigmini: a personal AI agent gateway that runs on your own Mac. It connects an A
 - When Zig or a work needs a decision, the question shows as a card in the chat and in the inbox, and the phone gets a notification. Answer in either place.
 - If a work breaks, the inbox gets a "Broken work" card. You choose to cancel it, send a new instruction or keep waiting.
 - [Scheduled runs](docs/manual.md#scheduled-runs) start a work at set times: once, every day or on chosen weekdays. A script can write the instruction, and a run with no script output starts nothing.
-- Agents run full tests, builds and mutation tests through `zigmini heavy`, so heavy commands wait their turn instead of loading the Mac all at once. With [Heavy slot auto-sizing](docs/manual.md#heavy-slots) on in the settings, the gateway sets how many run at once from this Mac's CPU, memory and disk.
+- Agents run full tests, builds and mutation tests through `zigmini heavy`, so heavy commands wait their turn instead of loading the computer all at once. With [Heavy slot auto-sizing](docs/manual.md#heavy-slots) on in the settings, the gateway sets how many run at once from the computer's CPU, memory and disk. It works on a Mac and on a Windows PC.
 
 ### 3. Built-in security checks
 
@@ -58,23 +58,27 @@ zigmini: a personal AI agent gateway that runs on your own Mac. It connects an A
 
 ![How zigmini's parts work: on the Mac, launchd starts the gateway and the bridge. The browser and the Android app connect to the gateway, the gateway to the bridge and the engine, and the engine to the model provider outside the Mac](docs/images/architecture.svg)
 
-- The **gateway** serves the web screen at http://127.0.0.1:8700 on the Mac and an app port (default 8701) for the phone.
+- The **gateway** serves the web screen at http://127.0.0.1:8700 on the Mac and an app port (default 8701) for the phone. With home Wi-Fi only, the phone uses an encrypted port (default 8702).
 - The **bridge** starts the engine and connects it to the gateway. The main conversation with Zig and each work run as separate engine sessions.
 - The **engine** is omo-ai (oh-my-openagent) with a few changes in its source. `zigmini setup` downloads the finished build, checks it and installs it on the Mac.
 - launchd starts the gateway and the bridge when you log in to macOS.
 
 ## Requirements
 
-- A Mac with Apple Silicon (M chip) and macOS. Intel Macs, Linux and Windows are not supported.
+- A Mac with Apple Silicon (M chip) and macOS, or an x64 PC with Windows 10 22H2 or Windows 11 (not tried on Windows 11 yet). Intel Macs, ARM PCs and Linux are not supported.
 - [Bun](https://bun.sh) 1.4.0 or later. Node.js and npm are not necessary.
+- On Windows, also [Git for Windows](https://git-scm.com/download/win).
 - A model account for the agent, for example a Claude or ChatGPT subscription.
 - (Optional) An Android phone for the app.
 
 ## Install
 
-> **Before you install:** the gateway runs the agent with the permission preset `full-access`. The agent does not ask for approval each time it uses a tool. Shell commands run without a sandbox, with the permissions of your macOS user account. Requests that a registered phone app sends also run with the same permissions. `zigmini setup` shows the full permission notice and installs only after you agree. Read the [Permission notice](docs/setup.md#permission-notice) first.
+> **Before you install:** the gateway runs the agent with the permission preset `full-access`. The agent does not ask for approval each time it uses a tool. Shell commands run without a sandbox, with the permissions of your macOS or Windows user account. Requests that a registered phone app sends also run with the same permissions. `zigmini setup` shows the full permission notice and installs only after you agree. Read the [Permission notice](docs/setup.md#permission-notice) first.
 
-The installation steps are in the setup guide: **[docs/setup.md](docs/setup.md)** ([한국어](docs/setup.ko.md)). It lists every step in order, so a person or an AI agent such as Claude Code can follow it.
+The installation steps are in the setup guides. They list every step in order, so a person or an AI agent such as Claude Code can follow them.
+
+- Mac: **[docs/setup.md](docs/setup.md)** ([한국어](docs/setup.ko.md))
+- Windows: **[docs/setup-windows.md](docs/setup-windows.md)** ([한국어](docs/setup-windows.ko.md))
 
 To let Claude Code on the Mac prepare the installation, paste this request:
 
@@ -83,9 +87,18 @@ Install zigmini (the npm package "zigmini") on this Mac. Follow this setup guide
 Do not run `zigmini setup` yourself, because I must give the permission consent. When the package is installed, tell me to run `zigmini setup` in Terminal.
 ```
 
+On a Windows PC, paste this request into the AI you use. A chat AI that can't run commands works too:
+
+```text
+Install zigmini (the npm package "zigmini", an AI agent gateway) on this Windows PC. Follow this setup guide step by step: https://raw.githubusercontent.com/owen-ever/zigmini/main/docs/setup-windows.md
+If you cannot run commands on this PC, tell me one command at a time. I will paste it into Windows PowerShell and send you the result.
+Do not run `zigmini setup` yourself, because I must give the permission consent. When everything before it is done, tell me to open a new PowerShell window and run `zigmini setup`.
+```
+
 ## Documentation
 
 - [Setup guide](docs/setup.md) ([한국어](docs/setup.ko.md)): installation, the phone, voice, the security check, updates, commands, troubleshooting and uninstallation.
+- [Windows setup guide](docs/setup-windows.md) ([한국어](docs/setup-windows.ko.md)): installation on a Windows PC, the phone, updates, troubleshooting and uninstallation.
 - User manual ([English](docs/manual.md), [한국어](docs/manual.ko.md)): every screen of the web and the app. It also opens from the "Manual" button at the top of the web settings dialog, and in the app from the "Manual" button on the connection screen that a short press on the header status tag opens.
 - [Security check](docs/security-check.md): the kinds of values that the security check finds.
 - [Operator guide](docs/operator.md) ([한국어](docs/operator.ko.md)): deployment, the bridge, the branch and release rules, and the tests, for the operators and developers of this repository.

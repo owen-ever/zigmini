@@ -1,0 +1,8 @@
+## 2cf61d5c9
+update helper started: yes; gateway restarted: yes
+the restarted gateway listens on: the old port
+the helper asked: the edited port
+## with the change
+update helper started: yes; gateway restarted: yes
+the restarted gateway listens on: the old port
+the helper asked: the edited port

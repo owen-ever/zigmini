@@ -33,16 +33,24 @@ private val JSON_TYPE = "application/json".toMediaType()
  * HTTP side of the gateway's app port. Calls block; run them off the main thread.
  * Every request carries the device credential as `Authorization: Bearer`; while [legacyCookie] is true it also carries
  * the `zgw_device` cookie, the only credential a gateway from before QR enrollment knows.
+ * With a [pin] every connection of [http] is encrypted and goes only to the computer with that fingerprint ([pinnedClient]).
  */
 class GatewayApi(
     baseUrl: String,
     private val credential: () -> String?,
     val userAgent: String,
-    val http: OkHttpClient = defaultHttpClient(),
+    http: OkHttpClient = defaultHttpClient(),
     private val imageUploadMaxBytes: Int = 10 * 1024 * 1024,
     private val legacyCookie: () -> Boolean = { false },
+    private val pin: String? = null,
 ) {
     val base: HttpUrl = baseUrl.trim().trimEnd('/').toHttpUrl()
+
+    /** The one client of this gateway: every request and socket to it must use this one, because it carries the [pin] check. */
+    val http: OkHttpClient = if (pin == null) http else {
+        require(base.isHttps) { "a fingerprint needs an https address" }
+        pinnedClient(http, pin)
+    }
 
     /** `GET /api/gateway`: the gateway's id and name, or null when the gateway is older than QR enrollment (404). */
     fun gateway(): GatewayInfo? = call(request("api/gateway").get()).use { res ->
@@ -60,18 +68,34 @@ class GatewayApi(
         res.body?.bytes()
     }
 
-    /** `POST /api/enroll/exchange`: trades a one-time enrollment [token] for this device's credential. Sends no credential. */
-    fun exchange(token: String, deviceName: String, model: String): EnrollResult {
-        val body = buildJsonObject { put("token", token); put("deviceName", deviceName); put("model", model) }
+    /**
+     * `POST /api/enroll/exchange`: trades a one-time enrollment [token] for this device's credential, or for a request that
+     * waits until the phone is allowed on the computer. Sends no credential except [replaces], the one this phone already
+     * has for the same gateway: the gateway then removes that registration.
+     */
+    fun exchange(token: String, deviceName: String, model: String, replaces: String? = null): EnrollAnswer {
+        val body = buildJsonObject {
+            put("token", token); put("deviceName", deviceName); put("model", model)
+            replaces?.let { put("replaces", it) }
+        }
         val req = Request.Builder().url(base.newBuilder().addPathSegments("api/enroll/exchange").build())
             .header("User-Agent", userAgent).post(body.toString().toRequestBody(JSON_TYPE))
-        return call(req).use { res ->
-            val json = body(res)
-            if (!res.isSuccessful) throw GatewayException(res.code, (json as? JsonObject)?.str("error") ?: "http_${res.code}")
-            runCatching { GatewayJson.decodeFromJsonElement(EnrollResult.serializer(), json) }.getOrNull()
-                ?.takeIf { isGatewayId(it.gatewayId) && it.credential.isNotBlank() } ?: throw GatewayException(res.code, "malformed_enrollment")
-        }
+        return call(req).use { res -> enrollAnswerOf(res.code, body(res)) }
     }
+
+    /** `GET /api/enroll/request`: whether the enrollment with this [claim] was allowed on the computer. */
+    fun enrollProgress(claim: String): EnrollProgress =
+        call(enrollRequest(claim).get()).use { res -> enrollProgressOf(res.code, body(res)) }
+
+    /** `DELETE /api/enroll/request`: takes the enrollment with this [claim] back; one that has ended already (410) needs nothing. */
+    fun withdrawEnrollment(claim: String) = call(enrollRequest(claim).delete()).use { res ->
+        if (!res.isSuccessful && res.code != 410) throw GatewayException(res.code, bodyJson(res).str("error") ?: "http_${res.code}")
+    }
+
+    /** The waiting phone has no credential yet: its claim stands in for one. */
+    private fun enrollRequest(claim: String): Request.Builder =
+        Request.Builder().url(base.newBuilder().addPathSegments("api/enroll/request").build())
+            .header("User-Agent", userAgent).header("Authorization", "Bearer $claim")
 
     /** `GET /api/app/version`: the app this gateway serves, or null when it serves none (or is older than APK serving). */
     fun appVersion(): ServedApp? = call(request("api/app/version").get()).use { res ->
@@ -89,20 +113,19 @@ class GatewayApi(
         (json as? JsonObject)?.let(::voiceInstallStatusOf) ?: throw GatewayException(res.code, "malformed_voice_install")
     }
 
-    /** `POST /api/app/download-link`: a 10-minute APK link on this gateway's own address, for the system browser. */
+    /**
+     * `POST /api/app/download-link`: the APK link for the system browser. It is a 10-minute link on this gateway's own address,
+     * but the browser does not know a pinned gateway's certificate, so there it is the release file on GitHub.
+     */
     fun appDownloadLink(): String = call(request("api/app/download-link").post(ByteArray(0).toRequestBody())).use { res ->
         val json = bodyJson(res)
         if (!res.isSuccessful) throw GatewayException(res.code, json.str("error") ?: "http_${res.code}")
-        val path = json.str("path")?.takeIf(::isApkLinkPath) ?: throw GatewayException(res.code, "malformed_download_link")
-        base.toString().trimEnd('/') + path
+        val link = if (pin != null) json.str("url")?.takeIf(::isApkReleaseUrl)
+        else json.str("path")?.takeIf(::isApkLinkPath)?.let { base.toString().trimEnd('/') + it }
+        link ?: throw GatewayException(res.code, "malformed_download_link")
     }
 
     fun status(): PairingStatus = call(request("api/device/status").get()).use { pairingStatusOf(it.code, it.body?.string().orEmpty()) }
-
-    fun requestPairing(): PairingResult = call(request("api/device/request").post(ByteArray(0).toRequestBody())).use { res ->
-        val credential = res.headers("Set-Cookie").firstNotNullOfOrNull(::parseDeviceCookie)
-        PairingResult(PairingStatus.from(bodyJson(res)), credential, res.code)
-    }
 
     fun memo(): Memo = GatewayJson.decodeFromJsonElement(Memo.serializer(), ok(request("api/memo").get()))
 
@@ -380,13 +403,19 @@ class GatewayApi(
         return withAuth(Request.Builder().url(url))
     }
 
+    /** The headers that carry this device's credential; empty without one. They go only to [base], through [http]. */
+    fun authHeaders(): Map<String, String> {
+        val value = credential() ?: return emptyMap()
+        return buildMap {
+            put("Authorization", "Bearer $value")
+            if (legacyCookie()) put("Cookie", "$DEVICE_COOKIE=$value")
+        }
+    }
+
     private fun withAuth(b: Request.Builder): Request.Builder {
         b.header("User-Agent", userAgent)
         b.header("X-Zigmini-Features", AGENT_TOOL_FEATURE)
-        credential()?.let {
-            b.header("Authorization", "Bearer $it")
-            if (legacyCookie()) b.header("Cookie", "$DEVICE_COOKIE=$it")
-        }
+        authHeaders().forEach { (name, value) -> b.header(name, value) }
         return b
     }
 

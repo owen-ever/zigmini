@@ -1,0 +1,368 @@
+[
+ {
+  "avatar": "before",
+  "size": "desktop",
+  "connected": {
+   "x": [
+    528,
+    534
+   ],
+   "y": [
+    0.56,
+    8.5
+   ],
+   "size": [
+    30,
+    30
+   ],
+   "animations": 1,
+   "classes": "head-avatar live"
+  },
+  "working": {
+   "x": [
+    528.21,
+    534
+   ],
+   "y": [
+    0.56,
+    8.48
+   ],
+   "size": [
+    30,
+    30
+   ],
+   "animations": 1,
+   "classes": "head-avatar live busy"
+  }
+ },
+ {
+  "check": "814 desktop: the old page moves (the measurement sees motion)",
+  "pass": true
+ },
+ {
+  "avatar": "after",
+  "size": "desktop",
+  "connected": {
+   "x": [
+    531,
+    531
+   ],
+   "y": [
+    8.5,
+    8.5
+   ],
+   "size": [
+    30,
+    30
+   ],
+   "animations": 0,
+   "classes": "head-avatar"
+  },
+  "working": {
+   "x": [
+    531,
+    531
+   ],
+   "y": [
+    8.5,
+    8.5
+   ],
+   "size": [
+    30,
+    30
+   ],
+   "animations": 0,
+   "classes": "head-avatar"
+  }
+ },
+ {
+  "check": "814 desktop: the avatar stands still while connected and while working",
+  "pass": true
+ },
+ {
+  "check": "814 desktop: same size and place as the resting avatar before",
+  "pass": true,
+  "detail": {
+   "before": {
+    "x": [
+     531,
+     531
+    ],
+    "y": [
+     8.5,
+     8.5
+    ],
+    "size": [
+     30,
+     30
+    ],
+    "animations": 0,
+    "classes": "head-avatar live"
+   },
+   "after": {
+    "x": [
+     531,
+     531
+    ],
+    "y": [
+     8.5,
+     8.5
+    ],
+    "size": [
+     30,
+     30
+    ],
+    "animations": 0,
+    "classes": "head-avatar"
+   }
+  }
+ },
+ {
+  "check": "814 desktop: a press on the avatar still opens the work status",
+  "pass": true
+ },
+ {
+  "avatar": "before",
+  "size": "phone",
+  "connected": {
+   "x": [
+    16.11,
+    21.89
+   ],
+   "y": [
+    33.5,
+    41.5
+   ],
+   "size": [
+    30,
+    30
+   ],
+   "animations": 1,
+   "classes": "head-avatar live"
+  },
+  "working": {
+   "x": [
+    16.22,
+    21.79
+   ],
+   "y": [
+    33.56,
+    41.48
+   ],
+   "size": [
+    30,
+    30
+   ],
+   "animations": 1,
+   "classes": "head-avatar live busy"
+  }
+ },
+ {
+  "check": "814 phone: the old page moves (the measurement sees motion)",
+  "pass": true
+ },
+ {
+  "avatar": "after",
+  "size": "phone",
+  "connected": {
+   "x": [
+    19,
+    19
+   ],
+   "y": [
+    41.5,
+    41.5
+   ],
+   "size": [
+    30,
+    30
+   ],
+   "animations": 0,
+   "classes": "head-avatar"
+  },
+  "working": {
+   "x": [
+    19,
+    19
+   ],
+   "y": [
+    41.5,
+    41.5
+   ],
+   "size": [
+    30,
+    30
+   ],
+   "animations": 0,
+   "classes": "head-avatar"
+  }
+ },
+ {
+  "check": "814 phone: the avatar stands still while connected and while working",
+  "pass": true
+ },
+ {
+  "check": "814 phone: same size and place as the resting avatar before",
+  "pass": true,
+  "detail": {
+   "before": {
+    "x": [
+     19,
+     19
+    ],
+    "y": [
+     41.5,
+     41.5
+    ],
+    "size": [
+     30,
+     30
+    ],
+    "animations": 0,
+    "classes": "head-avatar live"
+   },
+   "after": {
+    "x": [
+     19,
+     19
+    ],
+    "y": [
+     41.5,
+     41.5
+    ],
+    "size": [
+     30,
+     30
+    ],
+    "animations": 0,
+    "classes": "head-avatar"
+   }
+  }
+ },
+ {
+  "check": "814 phone: a press on the avatar still opens the work status",
+  "pass": true
+ },
+ {
+  "mic": "before",
+  "name": "voice off, no microphone: nothing asked, no red line",
+  "asked": 1,
+  "red": [],
+  "voiceOff": true,
+  "clap": "false"
+ },
+ {
+  "mic": "before",
+  "name": "voice off, with a microphone: nothing asked",
+  "asked": 1,
+  "red": [],
+  "voiceOff": true,
+  "clap": "false"
+ },
+ {
+  "mic": "before",
+  "name": "setting unreadable, no microphone: nothing asked, no red line",
+  "asked": 1,
+  "red": [],
+  "voiceOff": false,
+  "clap": "false"
+ },
+ {
+  "mic": "before",
+  "name": "voice on: asked once, clap detection runs",
+  "asked": 1,
+  "red": [],
+  "voiceOff": false,
+  "clap": "true"
+ },
+ {
+  "mic": "after",
+  "name": "voice off, no microphone: nothing asked, no red line",
+  "asked": 0,
+  "red": [],
+  "voiceOff": true,
+  "clap": "false"
+ },
+ {
+  "check": "815 voice off, no microphone: nothing asked, no red line",
+  "pass": true,
+  "detail": {
+   "asked": 0,
+   "red": [],
+   "voiceOff": true,
+   "clap": "false"
+  }
+ },
+ {
+  "mic": "after",
+  "name": "voice off, with a microphone: nothing asked",
+  "asked": 0,
+  "red": [],
+  "voiceOff": true,
+  "clap": "false"
+ },
+ {
+  "check": "815 voice off, with a microphone: nothing asked",
+  "pass": true,
+  "detail": {
+   "asked": 0,
+   "red": [],
+   "voiceOff": true,
+   "clap": "false"
+  }
+ },
+ {
+  "mic": "after",
+  "name": "setting unreadable, no microphone: nothing asked, no red line",
+  "asked": 0,
+  "red": [],
+  "voiceOff": false,
+  "clap": "false"
+ },
+ {
+  "check": "815 setting unreadable, no microphone: nothing asked, no red line",
+  "pass": true,
+  "detail": {
+   "asked": 0,
+   "red": [],
+   "voiceOff": false,
+   "clap": "false"
+  }
+ },
+ {
+  "mic": "after",
+  "name": "voice on: asked once, clap detection runs",
+  "asked": 1,
+  "red": [],
+  "voiceOff": false,
+  "clap": "true"
+ },
+ {
+  "check": "815 voice on: asked once, clap detection runs",
+  "pass": true,
+  "detail": {
+   "asked": 1,
+   "red": [],
+   "voiceOff": false,
+   "clap": "true"
+  }
+ },
+ {
+  "check": "815 the voice button turns clap detection on and off",
+  "pass": true,
+  "detail": {
+   "on": {
+    "asked": 1,
+    "red": [],
+    "voiceOff": false,
+    "clap": "true"
+   },
+   "off": {
+    "asked": 1,
+    "red": [],
+    "voiceOff": true,
+    "clap": "false"
+   }
+  }
+ }
+]

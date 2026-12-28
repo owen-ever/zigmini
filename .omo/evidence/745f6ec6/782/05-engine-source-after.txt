@@ -1,0 +1,393 @@
+$ bun run heavy test --clean-env -- sh -c 'export TMPDIR=/tmp/zgw-782-YaMfEl; mkdir -p "~/Documents/zigmini-output/tmp/745f6ec6/logs-782/junit-after2"; bun test/fixtures/engine-source-checkout.ts || exit 9; bad=0; for f in source-clone.test.ts omo-review-policy.test.ts agent-isolation-t11.test.ts omo-agent-isolation-t15.test.ts omo-stop-session-work.test.ts omo-agent-isolation-t18.test.ts workflow-takeover.test.ts child-cut-twice.test.ts upstream-table-model-missing.test.ts omo-task-send-lane.test.ts upstream-child-engine.test.ts omo-agent-isolation-t14.test.ts upstream-category-models.test.ts omo-agent-isolation-t19.test.ts init-deep-advisor.test.ts omo-run-resume-repeat.test.ts evidence-keep-records.test.ts upstream-detached-child-answer.test.ts omo-agent-isolation-t10.test.ts upstream-workflow-restart.test.ts upstream-kind-names.test.ts memory-receipts.test.ts omo-agent-isolation-t16.test.ts agent-isolation-t19.test.ts git-master-original.test.ts agent-isolation-t13.test.ts agent-isolation-t03.test.ts resume-release-barrier.test.ts session-held-reopen.test.ts compaction-original-payload.test.ts upstream-runtime-compat.test.ts state-dir-removal.test.ts rpc-login.test.ts find-unsearched.test.ts person-stop-kept.test.ts task-send-lane.test.ts provider-failover.test.ts original-input.test.ts compaction-original-reopen.test.ts run-resume-repeat.test.ts listen-startup-notice.test.ts required-question-safe-point.test.ts agent-isolation-t02.test.ts agent-isolation-t12.test.ts ended-work-hold.test.ts agent-isolation-t09.test.ts question-chat-input.test.ts upstream-cli-login-url.test.ts upstream-opus-5-6.test.ts upstream-fallback-login.test.ts upstream-sonnet-5-6.test.ts agent-isolation-t10.test.ts compile-cache-env.test.ts settle-order.test.ts compaction-recovery.test.ts upstream-stalled-hooks.test.ts agent-tool-authority.test.ts slow-command-reminder.test.ts compaction-original.test.ts agent-isolation-t18.test.ts agent-isolation-t08.test.ts compaction-long-context.test.ts restart-contract.test.ts chatgpt-usage-method.test.ts monitor-wake-pause.test.ts review-policy.test.ts upstream-chatgpt-models.test.ts first-turn-plan.test.ts agent-isolation-t14.test.ts fallback-revert-policy.test.ts upstream-store-schema.test.ts agent-isolation-t05.test.ts update-background.test.ts refusal-narrow.test.ts bridge-drain.test.ts one-binding.test.ts summary-fallback-login.test.ts extra-usage-release.test.ts slow-command-delivery.test.ts resume-while-starting.test.ts summary-cut-off.test.ts trim-copies-entries.test.ts thinking-scope.test.ts upstream-settings-refusal.test.ts monitor-session-env.test.ts compaction-port.test.ts agent-isolation-t17.test.ts agent-isolation-t07.test.ts account-hold-recheck.test.ts held-queued-input.test.ts command-keeper.test.ts rpc-port.test.ts owner-message-first.test.ts fallback-restore.test.ts provider-port.test.ts agent-isolation-t16.test.ts git-guard-env.test.ts; do bun test --reporter=junit --reporter-outfile="~/Documents/zigmini-output/tmp/745f6ec6/logs-782/junit-after2/$f.xml" ./test/engine-source/$f; c=$?; echo "FILE $f exit=$c"; [ $c -eq 0 ] || bad=1; done; node_modules/.bin/tsc --noEmit; c=$?; echo "TSC exit=$c"; [ $c -eq 0 ] || bad=1; exit $bad'
+
+ 5 pass
+ 0 fail
+Ran 5 tests across 1 file. [5.94s]
+FILE source-clone.test.ts exit=0
+ 7 pass
+ 0 fail
+Ran 7 tests across 1 file. [2.98s]
+FILE omo-review-policy.test.ts exit=0
+ 19 pass
+ 0 fail
+Ran 19 tests across 1 file. [2.33s]
+FILE agent-isolation-t11.test.ts exit=0
+ 15 pass
+ 0 fail
+Ran 15 tests across 1 file. [1.89s]
+FILE omo-agent-isolation-t15.test.ts exit=0
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [1.98s]
+FILE omo-stop-session-work.test.ts exit=0
+ 5 pass
+ 0 fail
+Ran 5 tests across 1 file. [1.64s]
+FILE omo-agent-isolation-t18.test.ts exit=0
+ 60 pass
+ 0 fail
+Ran 60 tests across 1 file. [2.56s]
+FILE workflow-takeover.test.ts exit=0
+ 49 pass
+ 0 fail
+Ran 49 tests across 1 file. [2.19s]
+FILE child-cut-twice.test.ts exit=0
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [2.65s]
+FILE upstream-table-model-missing.test.ts exit=0
+ 31 pass
+ 0 fail
+Ran 31 tests across 1 file. [1.92s]
+FILE omo-task-send-lane.test.ts exit=0
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [1230.00ms]
+FILE upstream-child-engine.test.ts exit=0
+ 17 pass
+ 0 fail
+Ran 17 tests across 1 file. [1189.00ms]
+FILE omo-agent-isolation-t14.test.ts exit=0
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [2.53s]
+FILE upstream-category-models.test.ts exit=0
+ 11 pass
+ 0 fail
+Ran 11 tests across 1 file. [4.59s]
+FILE omo-agent-isolation-t19.test.ts exit=0
+ 37 pass
+ 0 fail
+Ran 37 tests across 1 file. [3.79s]
+FILE init-deep-advisor.test.ts exit=0
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [1.61s]
+FILE omo-run-resume-repeat.test.ts exit=0
+ 37 pass
+ 0 fail
+Ran 37 tests across 1 file. [3.82s]
+FILE evidence-keep-records.test.ts exit=0
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [1284.00ms]
+FILE upstream-detached-child-answer.test.ts exit=0
+ 12 pass
+ 0 fail
+Ran 12 tests across 1 file. [2.25s]
+FILE omo-agent-isolation-t10.test.ts exit=0
+ 18 pass
+ 0 fail
+Ran 18 tests across 1 file. [7.07s]
+FILE upstream-workflow-restart.test.ts exit=0
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [905.00ms]
+FILE upstream-kind-names.test.ts exit=0
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [1031.00ms]
+FILE memory-receipts.test.ts exit=0
+ 22 pass
+ 0 fail
+Ran 22 tests across 1 file. [1.61s]
+FILE omo-agent-isolation-t16.test.ts exit=0
+ 22 pass
+ 0 fail
+Ran 22 tests across 1 file. [4.75s]
+FILE agent-isolation-t19.test.ts exit=0
+ 11 pass
+ 0 fail
+Ran 11 tests across 1 file. [2.20s]
+FILE git-master-original.test.ts exit=0
+ 20 pass
+ 0 fail
+Ran 20 tests across 1 file. [1.79s]
+FILE agent-isolation-t13.test.ts exit=0
+ 26 pass
+ 0 fail
+Ran 26 tests across 1 file. [3.49s]
+FILE agent-isolation-t03.test.ts exit=0
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [2.60s]
+FILE resume-release-barrier.test.ts exit=0
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [2.23s]
+FILE session-held-reopen.test.ts exit=0
+ 10 pass
+ 0 fail
+Ran 10 tests across 1 file. [1319.00ms]
+FILE compaction-original-payload.test.ts exit=0
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [1136.00ms]
+FILE upstream-runtime-compat.test.ts exit=0
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [1037.00ms]
+FILE state-dir-removal.test.ts exit=0
+ 18 pass
+ 0 fail
+Ran 18 tests across 1 file. [2.43s]
+FILE rpc-login.test.ts exit=0
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [1.99s]
+FILE find-unsearched.test.ts exit=0
+ 11 pass
+ 0 fail
+Ran 11 tests across 1 file. [2.52s]
+FILE person-stop-kept.test.ts exit=0
+ 11 pass
+ 0 fail
+Ran 11 tests across 1 file. [1343.00ms]
+FILE task-send-lane.test.ts exit=0
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [1373.00ms]
+FILE provider-failover.test.ts exit=0
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [1221.00ms]
+FILE original-input.test.ts exit=0
+ 14 pass
+ 0 fail
+Ran 14 tests across 1 file. [1401.00ms]
+FILE compaction-original-reopen.test.ts exit=0
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [2.03s]
+FILE run-resume-repeat.test.ts exit=0
+ 5 pass
+ 0 fail
+Ran 5 tests across 1 file. [1169.00ms]
+FILE listen-startup-notice.test.ts exit=0
+ 33 pass
+ 0 fail
+Ran 33 tests across 1 file. [2.25s]
+FILE required-question-safe-point.test.ts exit=0
+ 46 pass
+ 0 fail
+Ran 46 tests across 1 file. [3.93s]
+FILE agent-isolation-t02.test.ts exit=0
+ 22 pass
+ 0 fail
+Ran 22 tests across 1 file. [2.28s]
+FILE agent-isolation-t12.test.ts exit=0
+ 18 pass
+ 0 fail
+Ran 18 tests across 1 file. [2.81s]
+FILE ended-work-hold.test.ts exit=0
+ 41 pass
+ 0 fail
+Ran 41 tests across 1 file. [1.84s]
+FILE agent-isolation-t09.test.ts exit=0
+ 33 pass
+ 0 fail
+Ran 33 tests across 1 file. [3.15s]
+FILE question-chat-input.test.ts exit=0
+ 4 pass
+ 0 fail
+Ran 4 tests across 1 file. [1388.00ms]
+FILE upstream-cli-login-url.test.ts exit=0
+ 5 pass
+ 0 fail
+Ran 5 tests across 1 file. [457.00ms]
+FILE upstream-opus-5-6.test.ts exit=0
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [1172.00ms]
+FILE upstream-fallback-login.test.ts exit=0
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [576.00ms]
+FILE upstream-sonnet-5-6.test.ts exit=0
+ 11 pass
+ 0 fail
+Ran 11 tests across 1 file. [1193.00ms]
+FILE agent-isolation-t10.test.ts exit=0
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [1.77s]
+FILE compile-cache-env.test.ts exit=0
+ 4 pass
+ 0 fail
+Ran 4 tests across 1 file. [2.01s]
+FILE settle-order.test.ts exit=0
+ 83 pass
+ 0 fail
+Ran 83 tests across 1 file. [2.52s]
+FILE compaction-recovery.test.ts exit=0
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [1334.00ms]
+FILE upstream-stalled-hooks.test.ts exit=0
+ 47 pass
+ 0 fail
+Ran 47 tests across 1 file. [4.14s]
+FILE agent-tool-authority.test.ts exit=0
+ 14 pass
+ 0 fail
+Ran 14 tests across 1 file. [2.84s]
+FILE slow-command-reminder.test.ts exit=0
+ 30 pass
+ 0 fail
+Ran 30 tests across 1 file. [1.86s]
+FILE compaction-original.test.ts exit=0
+ 31 pass
+ 0 fail
+Ran 31 tests across 1 file. [1.64s]
+FILE agent-isolation-t18.test.ts exit=0
+ 54 pass
+ 0 fail
+Ran 54 tests across 1 file. [1339.00ms]
+FILE agent-isolation-t08.test.ts exit=0
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [1455.00ms]
+FILE compaction-long-context.test.ts exit=0
+ 39 pass
+ 0 fail
+Ran 39 tests across 1 file. [2.49s]
+FILE restart-contract.test.ts exit=0
+ 32 pass
+ 0 fail
+Ran 32 tests across 1 file. [1377.00ms]
+FILE chatgpt-usage-method.test.ts exit=0
+ 18 pass
+ 0 fail
+Ran 18 tests across 1 file. [1486.00ms]
+FILE monitor-wake-pause.test.ts exit=0
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [972.00ms]
+FILE review-policy.test.ts exit=0
+ 1 pass
+ 0 fail
+Ran 1 test across 1 file. [809.00ms]
+FILE upstream-chatgpt-models.test.ts exit=0
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [901.00ms]
+FILE first-turn-plan.test.ts exit=0
+ 49 pass
+ 0 fail
+Ran 49 tests across 1 file. [1101.00ms]
+FILE agent-isolation-t14.test.ts exit=0
+ 5 pass
+ 0 fail
+Ran 5 tests across 1 file. [951.00ms]
+FILE fallback-revert-policy.test.ts exit=0
+ 1 pass
+ 0 fail
+Ran 1 test across 1 file. [21.00ms]
+FILE upstream-store-schema.test.ts exit=0
+ 31 pass
+ 0 fail
+Ran 31 tests across 1 file. [2.42s]
+FILE agent-isolation-t05.test.ts exit=0
+ 39 pass
+ 0 fail
+Ran 39 tests across 1 file. [42.88s]
+FILE update-background.test.ts exit=0
+ 30 pass
+ 0 fail
+Ran 30 tests across 1 file. [2.35s]
+FILE refusal-narrow.test.ts exit=0
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [967.00ms]
+FILE bridge-drain.test.ts exit=0
+ 15 pass
+ 0 fail
+Ran 15 tests across 1 file. [1.96s]
+FILE one-binding.test.ts exit=0
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [1343.00ms]
+FILE summary-fallback-login.test.ts exit=0
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [1.94s]
+FILE extra-usage-release.test.ts exit=0
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [2.11s]
+FILE slow-command-delivery.test.ts exit=0
+ 12 pass
+ 0 fail
+Ran 12 tests across 1 file. [2.28s]
+FILE resume-while-starting.test.ts exit=0
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [1.51s]
+FILE summary-cut-off.test.ts exit=0
+ 4 pass
+ 0 fail
+Ran 4 tests across 1 file. [965.00ms]
+FILE trim-copies-entries.test.ts exit=0
+ 24 pass
+ 0 fail
+Ran 24 tests across 1 file. [2.21s]
+FILE thinking-scope.test.ts exit=0
+ 1 pass
+ 0 fail
+Ran 1 test across 1 file. [23.00ms]
+FILE upstream-settings-refusal.test.ts exit=0
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [4.49s]
+FILE monitor-session-env.test.ts exit=0
+ 47 pass
+ 0 fail
+Ran 47 tests across 1 file. [1207.00ms]
+FILE compaction-port.test.ts exit=0
+ 45 pass
+ 0 fail
+Ran 45 tests across 1 file. [2.13s]
+FILE agent-isolation-t17.test.ts exit=0
+ 15 pass
+ 0 fail
+Ran 15 tests across 1 file. [2.02s]
+FILE agent-isolation-t07.test.ts exit=0
+ 22 pass
+ 0 fail
+Ran 22 tests across 1 file. [2.21s]
+FILE account-hold-recheck.test.ts exit=0
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [2.09s]
+FILE held-queued-input.test.ts exit=0
+ 45 pass
+ 0 fail
+Ran 45 tests across 1 file. [5.14s]
+FILE command-keeper.test.ts exit=0
+ 53 pass
+ 0 fail
+Ran 53 tests across 1 file. [2.75s]
+FILE rpc-port.test.ts exit=0
+ 28 pass
+ 0 fail
+Ran 28 tests across 1 file. [3.70s]
+FILE owner-message-first.test.ts exit=0
+ 19 pass
+ 0 fail
+Ran 19 tests across 1 file. [3.19s]
+FILE fallback-restore.test.ts exit=0
+ 56 pass
+ 0 fail
+Ran 56 tests across 1 file. [2.80s]
+FILE provider-port.test.ts exit=0
+ 23 pass
+ 0 fail
+Ran 23 tests across 1 file. [3.26s]
+FILE agent-isolation-t16.test.ts exit=0
+ 11 pass
+ 0 fail
+Ran 11 tests across 1 file. [1251.00ms]
+FILE git-guard-env.test.ts exit=0
+TSC exit=0
+
+exit 0

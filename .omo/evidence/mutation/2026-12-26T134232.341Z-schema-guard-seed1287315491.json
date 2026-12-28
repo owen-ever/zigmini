@@ -1,0 +1,193 @@
+{
+  "target": "plan Todo 12 shared schema guard (src/engine/schema-guard.ts, src/cli/launchd.ts start path)",
+  "seed": 1287315491,
+  "count": 16,
+  "candidates": 159,
+  "excluded": {
+    "src/engine/schema-guard.ts#boolean-flip#1#rmSync(dir, { recursive: true, force: true });": "dir was just created by mkdtempSync and nothing else removes it, so force never changes the result",
+    "src/engine/schema-guard.ts#number-shift#0#const [coreA = \"\", preA] = a.split(\"-\", 2);": "split with limit 3 only adds a third element that the two-element destructuring never reads",
+    "src/engine/schema-guard.ts#number-shift#0#const [coreB = \"\", preB] = b.split(\"-\", 2);": "split with limit 3 only adds a third element that the two-element destructuring never reads",
+    "src/engine/schema-guard.ts#statement-deletion#0#if (preA === undefined) return 1;": "without it a release still returns 1: preB is then a string and undefined < string is false",
+    "src/engine/schema-guard.ts#relational-flip#0#return preA < preB ? -1 : 1;": "equal prereleases already returned 0 above, so < and <= agree on every value that reaches this line"
+  },
+  "ms": 2448,
+  "results": [
+    {
+      "id": "src/engine/schema-guard.ts#equality-flip#0#const check = refuse && supportError !== null ? { ...compared, message: say(ENGINE_UNKNOWN, { reason: supportError }) } : compared;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 218,
+      "operator": "equality-flip",
+      "before": "\tconst check = refuse && supportError !== null ? { ...compared, message: say(ENGINE_UNKNOWN, { reason: supportError }) } : compared;",
+      "after": "\tconst check = refuse && supportError === null ? { ...compared, message: say(ENGINE_UNKNOWN, { reason: supportError }) } : compared;",
+      "killedBy": "enforce mode refuses a too-new store and records why in run/schema-guard.json (0600): Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "src/engine/schema-guard.ts#statement-deletion#0#if (input.store.state !== \"ok\" || input.next <= input.store.version) return { confirm: false, lines: [] };",
+      "file": "src/engine/schema-guard.ts",
+      "line": 286,
+      "operator": "statement-deletion",
+      "before": "\tif (input.store.state !== \"ok\" || input.next <= input.store.version) return { confirm: false, lines: [] };",
+      "after": "",
+      "killedBy": "an update that raises the shared schema needs confirmation and says whether the other OMO follows: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "src/engine/schema-guard.ts#boolean-flip#0#rmSync(dir, { recursive: true, force: true });",
+      "file": "src/engine/schema-guard.ts",
+      "line": 129,
+      "operator": "boolean-flip",
+      "before": "\t\trmSync(dir, { recursive: true, force: true });",
+      "after": "\t\trmSync(dir, { recursive: false, force: true });",
+      "killedBy": "fixture stores at schema 6, 7 and 8 are read from a copy and the original is not changed: Path is a directory: rm returned EISDIR (is a directory) /tmp/zgw-mutant-run-Rw0ebq/zgw-thread-gateway-mvQq06",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/engine/schema-guard.ts#statement-deletion#0#if (!existsSync(store)) return { state: \"missing\" };",
+      "file": "src/engine/schema-guard.ts",
+      "line": 112,
+      "operator": "statement-deletion",
+      "before": "\tif (!existsSync(store)) return { state: \"missing\" };",
+      "after": "",
+      "killedBy": "fixture stores at schema 6, 7 and 8 are read from a copy and the original is not changed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 84
+    },
+    {
+      "id": "src/engine/schema-guard.ts#equality-flip#0#if (saved === null || saved.mode !== \"enforce\" || saved.slot !== attempt.slot || saved.engine !== attempt.engine) return null;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 251,
+      "operator": "equality-flip",
+      "before": "\tif (saved === null || saved.mode !== \"enforce\" || saved.slot !== attempt.slot || saved.engine !== attempt.engine) return null;",
+      "after": "\tif (saved !== null || saved.mode !== \"enforce\" || saved.slot !== attempt.slot || saved.engine !== attempt.engine) return null;",
+      "killedBy": "bug 724: enforce mode refuses an engine whose support cannot be read, and the record, health, notice and update name the cause: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "src/engine/schema-guard.ts#logical-flip#0#return store.version <= supported || (supported >= FLOOR_SCHEMA && store.floor !== undefined && store.floor <= supported);",
+      "file": "src/engine/schema-guard.ts",
+      "line": 178,
+      "operator": "logical-flip",
+      "before": "\treturn store.version <= supported || (supported >= FLOOR_SCHEMA && store.floor !== undefined && store.floor <= supported);",
+      "after": "\treturn store.version <= supported && (supported >= FLOOR_SCHEMA && store.floor !== undefined && store.floor <= supported);",
+      "killedBy": "check compares store and engine with the store-equals-engine boundary allowed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/engine/schema-guard.ts#equality-flip#1#if (saved === null || saved.mode !== \"enforce\" || saved.slot !== attempt.slot || saved.engine !== attempt.engine) return null;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 251,
+      "operator": "equality-flip",
+      "before": "\tif (saved === null || saved.mode !== \"enforce\" || saved.slot !== attempt.slot || saved.engine !== attempt.engine) return null;",
+      "after": "\tif (saved === null || saved.mode === \"enforce\" || saved.slot !== attempt.slot || saved.engine !== attempt.engine) return null;",
+      "killedBy": "bug 724: enforce mode refuses an engine whose support cannot be read, and the record, health, notice and update name the cause: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "src/engine/schema-guard.ts#number-shift#0#return /^[1-9]\\d*$/.test(String(row?.value)) ? Number(row?.value) : undefined;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 106,
+      "operator": "number-shift",
+      "before": "\treturn /^[1-9]\\d*$/.test(String(row?.value)) ? Number(row?.value) : undefined;",
+      "after": "\treturn /^[2-9]\\d*$/.test(String(row?.value)) ? Number(row?.value) : undefined;",
+      "killedBy": "the reader floor of a store is read by the engine's rule: only a plain positive integer in gateway_meta counts: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "src/engine/schema-guard.ts#logical-flip#1#if (saved === null || healthOmo(status, saved) !== SCHEMA_TOO_NEW || saved.at === sentAt) return null;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 267,
+      "operator": "logical-flip",
+      "before": "\tif (saved === null || healthOmo(status, saved) !== SCHEMA_TOO_NEW || saved.at === sentAt) return null;",
+      "after": "\tif (saved === null || healthOmo(status, saved) !== SCHEMA_TOO_NEW && saved.at === sentAt) return null;",
+      "killedBy": "bug 724: enforce mode refuses an engine whose support cannot be read, and the record, health, notice and update name the cause: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "src/engine/schema-guard.ts#statement-deletion#0#if (preA === preB) return 0;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 160,
+      "operator": "statement-deletion",
+      "before": "\tif (preA === preB) return 0;",
+      "after": "",
+      "killedBy": "versions compare by major, minor and patch, and a release beats its prerelease: 5.1.30 vs 5.1.30",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/engine/schema-guard.ts#equality-flip#0#if (supported === null) return { state: \"unknown\", store: version, supported, globalVersion, message: null };",
+      "file": "src/engine/schema-guard.ts",
+      "line": 195,
+      "operator": "equality-flip",
+      "before": "\tif (supported === null) return { state: \"unknown\", store: version, supported, globalVersion, message: null };",
+      "after": "\tif (supported !== null) return { state: \"unknown\", store: version, supported, globalVersion, message: null };",
+      "killedBy": "check compares store and engine with the store-equals-engine boundary allowed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/engine/schema-guard.ts#statement-deletion#0#return /^[1-9]\\d*$/.test(String(row?.value)) ? Number(row?.value) : undefined;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 106,
+      "operator": "statement-deletion",
+      "before": "\treturn /^[1-9]\\d*$/.test(String(row?.value)) ? Number(row?.value) : undefined;",
+      "after": "",
+      "killedBy": "the reader floor of a store is read by the engine's rule: only a plain positive integer in gateway_meta counts: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 108
+    },
+    {
+      "id": "src/engine/schema-guard.ts#number-shift#0#if (preA === undefined) return 1;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 161,
+      "operator": "number-shift",
+      "before": "\tif (preA === undefined) return 1;",
+      "after": "\tif (preA === undefined) return 2;",
+      "killedBy": "versions compare by major, minor and patch, and a release beats its prerelease: 5.1.30 vs 5.1.30-beta.1",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/engine/schema-guard.ts#equality-flip#0#if (diff !== 0) return Math.sign(diff);",
+      "file": "src/engine/schema-guard.ts",
+      "line": 158,
+      "operator": "equality-flip",
+      "before": "\t\tif (diff !== 0) return Math.sign(diff);",
+      "after": "\t\tif (diff === 0) return Math.sign(diff);",
+      "killedBy": "versions compare by major, minor and patch, and a release beats its prerelease: 5.1.31 vs 5.1.30",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/engine/schema-guard.ts#statement-deletion#0#return status !== \"ready\" && saved?.mode === \"enforce\" ? SCHEMA_TOO_NEW : status;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 262,
+      "operator": "statement-deletion",
+      "before": "\treturn status !== \"ready\" && saved?.mode === \"enforce\" ? SCHEMA_TOO_NEW : status;",
+      "after": "",
+      "killedBy": "bug 724: enforce mode refuses an engine whose support cannot be read, and the record, health, notice and update name the cause: the one refusal value every client knows",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "src/engine/schema-guard.ts#number-shift#0#return preA < preB ? -1 : 1;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 163,
+      "operator": "number-shift",
+      "before": "\treturn preA < preB ? -1 : 1;",
+      "after": "\treturn preA < preB ? -2 : 1;",
+      "killedBy": "versions compare by major, minor and patch, and a release beats its prerelease: 5.1.30-beta.1 vs 5.1.30-beta.2",
+      "verdict": "killed",
+      "ms": 85
+    }
+  ],
+  "survivors": []
+}

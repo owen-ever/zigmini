@@ -3,12 +3,12 @@ import { once } from "node:events";
 import { createConnection } from "node:net";
 import { join } from "node:path";
 import pin from "../../host/omo-check/patches/omo-5.1.188-gateway-port.manifest.json";
-import { engineVersions } from "../../src/engine/artifact.ts";
+import { engineVersions } from "../../src/engine/build-id.ts";
 import compatibility from "../../src/engine/compat.json";
 import { startHarness, within } from "./harness.ts";
 
 /** The engine we build says so in its own version. */
-const ENGINE = engineVersions(compatibility, pin.revision).senpi;
+const ENGINE = engineVersions(compatibility, pin).senpi;
 
 test("an enforcing engine authenticates the bridge and preserves first and next turns", async () => {
 	const h = await startHarness({ inheritedEnv: { ...process.env, SENPI_RPC_REQUIRE_TOKEN: "1" } });

@@ -3,11 +3,12 @@
  * outside dependencies from npm, check the result, then one rename. install.ts chooses this way by the kind of the manifest
  * and does everything after it (license, schema, smoke, the current link) as for a patched engine.
  */
-import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { moveFolder } from "../runtime/move-folder.ts";
 import { checkArtifact, type EngineInfo, installedProblems, readPack, sha256, unpackArtifact } from "./artifact.ts";
-import { engineBuildId } from "./build-id.ts";
+import { type EngineBuild, engineBuildId } from "./build-id.ts";
 
 /** A file path or a URL that is tried before the addresses of the manifest. Size and sha256 of the manifest hold for it too. */
 export const ARTIFACT_VARIABLE = "ZIGMINI_ENGINE_ARTIFACT";
@@ -15,7 +16,7 @@ export const ARTIFACT_VARIABLE = "ZIGMINI_ENGINE_ARTIFACT";
 export const ARTIFACT_RECEIPT = "zigmini-artifact.json";
 /** A download has no total limit, a slow line may take its time; it fails when nothing arrives for this long. */
 export const STALL_MS = 30_000;
-/** Where an address like npm:zigmini-engine@5.1.188-zgw.1 is read from, unless the request names a registry. */
+/** Where an address like npm:zigmini-engine@0.0.1-beta is read from, unless the request names a registry. */
 export const NPM_REGISTRY = "https://registry.npmjs.org";
 /** What the npm package may hold beside the engine file: its package.json, a readme and the license texts. */
 export const NPM_EXTRA_BYTES = 2 * 1024 * 1024;
@@ -27,7 +28,8 @@ export interface ArtifactSource { readonly sha256: string; readonly size: number
 export interface ArtifactRequest {
 	/** The upstream omo-ai version, as in the name of the manifest. */
 	readonly version: string;
-	readonly revision?: number;
+	/** The name fields of the manifest. */
+	readonly build?: EngineBuild;
 	readonly source: ArtifactSource;
 	readonly omoDir: string;
 	readonly registry?: string;
@@ -160,8 +162,20 @@ export async function download(file: string, { source, registry, signal, overrid
 const mismatch = (path: string) => new Error(`engine_hash_mismatch:${path}`);
 const bytesOf = (path: string) => existsSync(path) ? readFileSync(path) : null;
 
-/** One copy of every engine package, with the content of its pack. A stale copy in bun's cache would show here too. */
-export async function assertInstalled(folder: string, info: EngineInfo, signal?: AbortSignal): Promise<void> {
+/** The program of the engine. */
+const ENTRY = "node_modules/omo-ai/bin/omo.js";
+
+/**
+ * What ENTRY holds once the engine has run on a Mac: its first start swaps the first line, so that it also starts without node
+ * (prepareEntrypoint in omo-ai's bin/lib/bun-bin-shim.js). The engine changes no other byte and no other file of its packs.
+ */
+const startedEntry = (shipped: Uint8Array) => Buffer.from(Buffer.from(shipped).toString().replace(/^#!\/usr\/bin\/env node\n/, "#!/bin/sh\n"));
+
+/**
+ * One copy of every engine package, with the content of its pack. A stale copy in bun's cache would show here too.
+ * `hasRun`: the engine may have started from this folder, so its own change of ENTRY counts as the content of the pack (bug 850).
+ */
+export async function assertInstalled(folder: string, info: EngineInfo, signal?: AbortSignal, hasRun = false): Promise<void> {
 	const problems = installedProblems(folder, info.packages);
 	if (problems.length > 0) throw new Error(`engine_packages_invalid: ${problems.join("; ")}`);
 	for (const pack of info.packs) {
@@ -170,7 +184,9 @@ export async function assertInstalled(folder: string, info: EngineInfo, signal?:
 		if (bytes === null || sha256(bytes) !== pack.sha256) throw mismatch(pack.file);
 		for (const [path, content] of await readPack(bytes)) {
 			const installed = `node_modules/${pack.name}/${path}`;
-			if (!bytesOf(join(folder, installed))?.equals(content)) throw mismatch(installed);
+			const found = bytesOf(join(folder, installed));
+			if (found?.equals(content)) continue;
+			if (!hasRun || installed !== ENTRY || !found?.equals(startedEntry(content))) throw mismatch(installed);
 		}
 	}
 }
@@ -186,7 +202,7 @@ async function reuse(folder: string, { source, signal }: ArtifactRequest, tools:
 	if (engineJson === null) throw mismatch("engine.json");
 	if (bytesOf(join(folder, ARTIFACT_RECEIPT))?.toString() !== receiptText(source, engineJson)) throw mismatch(ARTIFACT_RECEIPT);
 	const info = JSON.parse(engineJson.toString()) as EngineInfo;
-	await assertInstalled(folder, info, signal);
+	await assertInstalled(folder, info, signal, true);
 	tools.executable(folder);
 	return info;
 }
@@ -209,13 +225,13 @@ async function installNew(target: string, id: string, request: ArtifactRequest, 
 			...(registry === undefined ? [] : ["--registry", registry])], folder, signal);
 		signal?.throwIfAborted();
 		await assertInstalled(folder, info, signal);
-		const version = await tools.run([process.execPath, join(folder, "node_modules/omo-ai/bin/omo.js"), "--version"], folder, signal);
+		const version = await tools.run([process.execPath, join(folder, ENTRY), "--version"], folder, signal);
 		signal?.throwIfAborted();
 		if (version.trim() !== `omo ${info.packages.omo} (engine: senpi ${info.packages.senpi})`) throw new Error("engine_version_mismatch");
 		tools.relocate(folder, folder);
 		tools.executable(folder);
 		writeFileSync(join(folder, ARTIFACT_RECEIPT), receiptText(source, readFileSync(join(folder, "engine.json"))));
-		renameSync(folder, target);
+		moveFolder(folder, target);
 		return info;
 	} finally {
 		rmSync(partial, { recursive: true });
@@ -224,7 +240,7 @@ async function installNew(target: string, id: string, request: ArtifactRequest, 
 
 /** The engine of the artifact in <omoDir>/<engineBuildId>, installed now or before. Returns its engine.json; `id` is the folder name. */
 export async function installArtifact(request: ArtifactRequest, tools: ArtifactTools): Promise<EngineInfo> {
-	const id = engineBuildId(request.version, request.revision);
+	const id = engineBuildId(request.version, request.build);
 	const target = join(request.omoDir, id);
 	if (existsSync(target)) return await reuse(target, request, tools);
 	try {

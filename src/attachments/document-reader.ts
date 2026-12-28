@@ -228,7 +228,7 @@ export async function readNativeDocument(build: NativeDocumentBuild,
 	const usage = dlopen("/usr/lib/libproc.dylib", { proc_pid_rusage: { args: [FFIType.i32, FFIType.i32, FFIType.ptr], returns: FFIType.i32 } });
 	const buffer = new Uint8Array(96), view = new DataView(buffer.buffer);
 	const child = Bun.spawn([build.executable, ...(operation === "document.ocr" ? ["--ocr"] : [])], { stdin: "pipe", stdout: "pipe", stderr: "pipe",
-		env: { HOME: build.privateHome, TMPDIR: build.privateHome, LANG: "en_US.UTF-8" } });
+		env: { HOME: build.privateHome, TMPDIR: build.privateHome, LANG: "en_US.UTF-8" }, windowsHide: true });
 	let failure: NativeDocumentError | undefined, peakRss = 0, rssSamples = 0, isolated = false, ocrRevision = 0;
 	const stop = (error: NativeDocumentError) => { failure ??= error; child.kill("SIGKILL"); };
 	const abort = () => stop(new NativeDocumentError("cancelled"));

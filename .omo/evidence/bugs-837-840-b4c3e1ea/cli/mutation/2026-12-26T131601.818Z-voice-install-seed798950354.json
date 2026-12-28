@@ -1,0 +1,190 @@
+{
+  "target": "Todo 26 voice on demand (src/voice/install.ts, src/voice/agents.ts, voice parts of launchd, voice-setting, voice-api, doctor)",
+  "seed": 798950354,
+  "count": 16,
+  "candidates": 152,
+  "excluded": {
+    "src/voice/install.ts#boolean-flip#1#rmSync(layout.download, { recursive: true, force: true });#copy2": "the last rmSync of installUv (install.ts:180) runs only after existsSync(unpacked) passed (install.ts:176), and unpacked is a path under layout.download; renameSync then moves only that descendant out, so layout.download always exists here and force (which only matters for a missing path) changes nothing",
+    "src/voice/install.ts#statement-deletion#0#return null;": "the catch of readInstalledMarker: without the statement `parsed` stays undefined, `(parsed ?? {})` gives no uv, and the shape check below returns the same null"
+  },
+  "ms": 4731,
+  "results": [
+    {
+      "id": "src/voice/agents.ts#equality-flip#0#const env: Record<string, string> = name === \"stt\"",
+      "file": "src/voice/agents.ts",
+      "line": 21,
+      "operator": "equality-flip",
+      "before": "\tconst env: Record<string, string> = name === \"stt\"",
+      "after": "\tconst env: Record<string, string> = name !== \"stt\"",
+      "killedBy": "the-voice-agents-run-the-installed-uv-with-the-voice-folder-paths-and-ports: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 222
+    },
+    {
+      "id": "src/voice/install.ts#equality-flip#0#if (message !== null) deps.progress({ state: \"running\", step: \"models\", index, total: INSTALL_STEPS.length, message });",
+      "file": "src/voice/install.ts",
+      "line": 266,
+      "operator": "equality-flip",
+      "before": "\t\tif (message !== null) deps.progress({ state: \"running\", step: \"models\", index, total: INSTALL_STEPS.length, message });",
+      "after": "\t\tif (message === null) deps.progress({ state: \"running\", step: \"models\", index, total: INSTALL_STEPS.length, message });",
+      "killedBy": "a-full-install-runs-every-step-in-order-and-writes-installed-json-last: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 142
+    },
+    {
+      "id": "src/voice-api.ts#statement-deletion#0#if (installer.status().installed) return Response.json({ error: \"already_installed\" }, { status: 409 });",
+      "file": "src/voice-api.ts",
+      "line": 75,
+      "operator": "statement-deletion",
+      "before": "\tif (installer.status().installed) return Response.json({ error: \"already_installed\" }, { status: 409 });",
+      "after": "",
+      "killedBy": "a-home-with-only-the-old-migrate-plan-can-install-voice-and-keeps-the-plan: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 257
+    },
+    {
+      "id": "src/voice/install.ts#return-change#0#return null;#copy2",
+      "file": "src/voice/install.ts",
+      "line": 259,
+      "operator": "return-change",
+      "before": "\treturn null;",
+      "after": "\treturn \"context_changed\";",
+      "killedBy": "model-lines-become-progress-messages-and-other-lines-are-ignored: {\"model\":\"a/b\",\"state\":\"other\"}",
+      "verdict": "killed",
+      "ms": 218
+    },
+    {
+      "id": "src/voice/install.ts#boolean-flip#0#return { installable: true, installed: this.installed(), estimateBytes: ESTIMATED_GB * 1024 ** 3, progress: this.last };",
+      "file": "src/voice/install.ts",
+      "line": 373,
+      "operator": "boolean-flip",
+      "before": "\t\treturn { installable: true, installed: this.installed(), estimateBytes: ESTIMATED_GB * 1024 ** 3, progress: this.last };",
+      "after": "\t\treturn { installable: false, installed: this.installed(), estimateBytes: ESTIMATED_GB * 1024 ** 3, progress: this.last };",
+      "killedBy": "the-installer-runs-one-install-at-a-time-and-keeps-the-last-progress: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 215
+    },
+    {
+      "id": "src/voice/install.ts#logical-flip#2#if (typeof uv !== \"string\" || typeof installedAt !== \"string\" || typeof stt !== \"string\" || typeof tts !== \"string\") return null;",
+      "file": "src/voice/install.ts",
+      "line": 187,
+      "operator": "logical-flip",
+      "before": "\tif (typeof uv !== \"string\" || typeof installedAt !== \"string\" || typeof stt !== \"string\" || typeof tts !== \"string\") return null;",
+      "after": "\tif (typeof uv !== \"string\" || typeof installedAt !== \"string\" || typeof stt !== \"string\" && typeof tts !== \"string\") return null;",
+      "killedBy": "voice-counts-as-installed-only-with-the-installer-marker-and-every-step-file: {\"uv\":\"1\",\"models\":{\"stt\":1,\"tts\":\"mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit\"},\"installedAt\":\"x\"}",
+      "verdict": "killed",
+      "ms": 237
+    },
+    {
+      "id": "src/voice/install.ts#statement-deletion#0#return { v: PROTOCOL_VERSION, id: `vi${now.getTime().toString(36)}`, ts: now.toISOString(), conv: \"*\", type: \"voice.install.progress\", data: progress };",
+      "file": "src/voice/install.ts",
+      "line": 314,
+      "operator": "statement-deletion",
+      "before": "\treturn { v: PROTOCOL_VERSION, id: `vi${now.getTime().toString(36)}`, ts: now.toISOString(), conv: \"*\", type: \"voice.install.progress\", data: progress };",
+      "after": "",
+      "killedBy": "model-lines-become-progress-messages-and-other-lines-are-ignored: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 212
+    },
+    {
+      "id": "src/cli/doctor.ts#logical-flip#2#if (windows === null && voiceInstall !== null && voiceInstall.on && !voiceInstall.installed) {",
+      "file": "src/cli/doctor.ts",
+      "line": 199,
+      "operator": "logical-flip",
+      "before": "\tif (windows === null && voiceInstall !== null && voiceInstall.on && !voiceInstall.installed) {",
+      "after": "\tif (windows === null && voiceInstall !== null && voiceInstall.on || !voiceInstall.installed) {",
+      "killedBy": "doctor-warns-only-when-voice-is-on-but-not-installed: {\"on\":true,\"installed\":true}",
+      "verdict": "killed",
+      "ms": 268
+    },
+    {
+      "id": "src/voice/install.ts#equality-flip#1#if (typeof uv !== \"string\" || typeof installedAt !== \"string\" || typeof stt !== \"string\" || typeof tts !== \"string\") return null;",
+      "file": "src/voice/install.ts",
+      "line": 187,
+      "operator": "equality-flip",
+      "before": "\tif (typeof uv !== \"string\" || typeof installedAt !== \"string\" || typeof stt !== \"string\" || typeof tts !== \"string\") return null;",
+      "after": "\tif (typeof uv !== \"string\" || typeof installedAt === \"string\" || typeof stt !== \"string\" || typeof tts !== \"string\") return null;",
+      "killedBy": "the-installer-runs-one-install-at-a-time-and-keeps-the-last-progress: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 221
+    },
+    {
+      "id": "src/voice/install.ts#logical-flip#1#if (existsSync(layout.installed) && readInstalledMarker(layout.installed) === null && !existsSync(layout.migratePlan)) {",
+      "file": "src/voice/install.ts",
+      "line": 304,
+      "operator": "logical-flip",
+      "before": "\tif (existsSync(layout.installed) && readInstalledMarker(layout.installed) === null && !existsSync(layout.migratePlan)) {",
+      "after": "\tif (existsSync(layout.installed) && readInstalledMarker(layout.installed) === null || !existsSync(layout.migratePlan)) {",
+      "killedBy": "a-full-install-runs-every-step-in-order-and-writes-installed-json-last: ENOENT: no such file or directory, rename '/tmp/zgw-mutant-run-djn7fD/zgw-voice-install-uM6qiS/home/voice/installed.json' -> '/tmp/zgw-mutant-run-djn7fD/zgw-voice-install-uM6qiS/home/voice/migrate-plan.json'",
+      "verdict": "killed",
+      "ms": 141
+    },
+    {
+      "id": "src/voice/install.ts#statement-deletion#0#this.deps.progress(progress);",
+      "file": "src/voice/install.ts",
+      "line": 381,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.deps.progress(progress);",
+      "after": "",
+      "killedBy": "the-installer-runs-one-install-at-a-time-and-keeps-the-last-progress: the gateway sees every progress entry",
+      "verdict": "killed",
+      "ms": 236
+    },
+    {
+      "id": "src/voice/install.ts#equality-flip#0#if (this.running !== null) return null;",
+      "file": "src/voice/install.ts",
+      "line": 378,
+      "operator": "equality-flip",
+      "before": "\t\tif (this.running !== null) return null;",
+      "after": "\t\tif (this.running === null) return null;",
+      "killedBy": "the-installer-runs-one-install-at-a-time-and-keeps-the-last-progress: false == true",
+      "verdict": "killed",
+      "ms": 211
+    },
+    {
+      "id": "src/voice/install.ts#boolean-flip#0#mkdirSync(layout.bin, { recursive: true });",
+      "file": "src/voice/install.ts",
+      "line": 226,
+      "operator": "boolean-flip",
+      "before": "\tmkdirSync(layout.bin, { recursive: true });",
+      "after": "\tmkdirSync(layout.bin, { recursive: false });",
+      "killedBy": "a-failed-step-restarts-at-that-step-and-keeps-the-finished-ones: EEXIST: file already exists, mkdir '/tmp/zgw-mutant-run-djn7fD/zgw-voice-install-BDvdaI/home/voice/bin'",
+      "verdict": "killed",
+      "ms": 197
+    },
+    {
+      "id": "src/voice-api.ts#statement-deletion#0#if (req.method !== \"POST\") return null;",
+      "file": "src/voice-api.ts",
+      "line": 72,
+      "operator": "statement-deletion",
+      "before": "\tif (req.method !== \"POST\") return null;",
+      "after": "",
+      "killedBy": "the-install-endpoint-starts-only-from-the-web-port-and-only-once: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 270
+    },
+    {
+      "id": "src/voice/install.ts#number-shift#1#if (!/^[0-9a-f]{64}$/.test(sha256) || url !== `${UV_URL_PREFIX}${version}/${asset}`) {",
+      "file": "src/voice/install.ts",
+      "line": 125,
+      "operator": "number-shift",
+      "before": "\tif (!/^[0-9a-f]{64}$/.test(sha256) || url !== `${UV_URL_PREFIX}${version}/${asset}`) {",
+      "after": "\tif (!/^[0-9a-f]{65}$/.test(sha256) || url !== `${UV_URL_PREFIX}${version}/${asset}`) {",
+      "killedBy": "the-uv-lock-must-be-a-pinned-github-uv-release: host/voice/uv.lock.json has an invalid format",
+      "verdict": "killed",
+      "ms": 209
+    },
+    {
+      "id": "src/voice/install.ts#number-shift#0#private last: InstallProgress = { state: \"idle\", step: null, index: 0, total: INSTALL_STEPS.length, message: \"\" };",
+      "file": "src/voice/install.ts",
+      "line": 363,
+      "operator": "number-shift",
+      "before": "\tprivate last: InstallProgress = { state: \"idle\", step: null, index: 0, total: INSTALL_STEPS.length, message: \"\" };",
+      "after": "\tprivate last: InstallProgress = { state: \"idle\", step: null, index: 1, total: INSTALL_STEPS.length, message: \"\" };",
+      "killedBy": "the-installer-runs-one-install-at-a-time-and-keeps-the-last-progress: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 212
+    }
+  ],
+  "survivors": []
+}

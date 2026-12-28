@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { moveFolder } from "./move-folder.ts";
+import { platformPath } from "./platform.ts";
 
 /**
  * Improvement 77: a generation snapshot is a copy of the installed package that one slot bridge runs from. `bun add -g`
@@ -48,21 +50,23 @@ function removeTree(path: string): void {
 	rmSync(path, { recursive: true, force: true });
 }
 
-export function createSnapshot(packageRoot: string, generationsDir: string, version: string): { readonly name: string; readonly dir: string } {
+export function createSnapshot(packageRoot: string, generationsDir: string, version: string, platform: string = process.platform): { readonly name: string; readonly dir: string } {
 	const name = snapshotName(version, snapshotDigest(packageRoot));
 	const dir = join(generationsDir, name);
 	if (isComplete(dir)) return { name, dir };
 	mkdirSync(generationsDir, { recursive: true, mode: 0o700 });
 	removeTree(dir);
 	const partial = join(generationsDir, `.${name}-${crypto.randomUUID()}`);
+	// Improvement 700: Windows relative paths use backslashes, so a split on "/" would copy node_modules into the snapshot.
+	const path = platformPath(platform);
 	try {
 		for (const entry of SNAPSHOT_ENTRIES) {
 			const from = join(packageRoot, entry);
 			if (!existsSync(from)) continue;
-			cpSync(from, join(partial, entry), { recursive: true, filter: (source) => !relative(packageRoot, source).split("/").some((part) => part === "node_modules" || part === "__pycache__") });
+			cpSync(from, join(partial, entry), { recursive: true, filter: (source) => !path.relative(packageRoot, source).split(path.sep).some((part) => part === "node_modules" || part === "__pycache__") });
 		}
 		writeFileSync(join(partial, COMPLETE_MARKER), `${version}\n`);
-		renameSync(partial, dir);
+		moveFolder(partial, dir, undefined, platform);
 	} finally {
 		removeTree(partial);
 	}

@@ -1,0 +1,143 @@
+{
+  "target": "windows-security",
+  "seed": 357941600,
+  "count": 12,
+  "results": [
+    {
+      "id": "src/security/git-guard.ts#logical-flip#0#if (isWindows(platform) && existsSync(original) && statSync(original).isFile()) {",
+      "file": "src/security/git-guard.ts",
+      "line": 1144,
+      "operator": "logical-flip",
+      "before": "\tif (isWindows(platform) && existsSync(original) && statSync(original).isFile()) {",
+      "after": "\tif (isWindows(platform) || existsSync(original) && statSync(original).isFile()) {",
+      "killedBy": "a-windows-repository-hook-runs-through-its-sh-and-another-kind-is-refused-with-a-message: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 150
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#return inner === outer || inner.startsWith(outer.endsWith(\"\\\\\") ? outer : `${outer}\\\\`);",
+      "file": "src/security/git-guard.ts",
+      "line": 852,
+      "operator": "equality-flip",
+      "before": "\treturn inner === outer || inner.startsWith(outer.endsWith(\"\\\\\") ? outer : `${outer}\\\\`);",
+      "after": "\treturn inner !== outer || inner.startsWith(outer.endsWith(\"\\\\\") ? outer : `${outer}\\\\`);",
+      "killedBy": "a-windows-write-path-is-compared-in-any-case-and-separator-and-a-mac-path-as-before: C:\\Users\\x\\.zigmini\\git-guard-other",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/security/terms.ts#negation-removal#0#if (!isWindows(platform)) return posix;",
+      "file": "src/security/terms.ts",
+      "line": 52,
+      "operator": "negation-removal",
+      "before": "\tif (!isWindows(platform)) return posix;",
+      "after": "\tif (isWindows(platform)) return posix;",
+      "killedBy": "windows-home-paths-are-found-in-every-form-and-a-mac-finds-what-it-found-before: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/security/terms.ts#statement-deletion#0#if (home.length <= 1) return text;",
+      "file": "src/security/terms.ts",
+      "line": 65,
+      "operator": "statement-deletion",
+      "before": "\tif (home.length <= 1) return text;",
+      "after": "",
+      "killedBy": "a-windows-home-becomes-tilde-in-every-form-and-a-mac-home-as-before: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#return isWindows(platform) ? Object.entries(env).find(([key]) => key.toUpperCase() === name)?.[1] : env[name];",
+      "file": "src/security/git-guard.ts",
+      "line": 978,
+      "operator": "statement-deletion",
+      "before": "\treturn isWindows(platform) ? Object.entries(env).find(([key]) => key.toUpperCase() === name)?.[1] : env[name];",
+      "after": "",
+      "killedBy": "the-windows-engine-memory-root-comes-from-the-profile-folder-and-a-mac-root-from-home: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#0#if (!isWindows(platform)) return path === dir || path.startsWith(`${dir}/`);",
+      "file": "src/security/git-guard.ts",
+      "line": 850,
+      "operator": "logical-flip",
+      "before": "\tif (!isWindows(platform)) return path === dir || path.startsWith(`${dir}/`);",
+      "after": "\tif (!isWindows(platform)) return path === dir && path.startsWith(`${dir}/`);",
+      "killedBy": "a-windows-write-path-is-compared-in-any-case-and-separator-and-a-mac-path-as-before: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/security/terms.ts#negation-removal#0#return [...posix.filter((match) => !inside(match)), ...windows.filter(personal)].sort((a, b) => a.index - b.index);",
+      "file": "src/security/terms.ts",
+      "line": 55,
+      "operator": "negation-removal",
+      "before": "\treturn [...posix.filter((match) => !inside(match)), ...windows.filter(personal)].sort((a, b) => a.index - b.index);",
+      "after": "\treturn [...posix.filter((match) => inside(match)), ...windows.filter(personal)].sort((a, b) => a.index - b.index);",
+      "killedBy": "windows-home-paths-are-found-in-every-form-and-a-mac-finds-what-it-found-before: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#0#return inner === outer || inner.startsWith(outer.endsWith(\"\\\\\") ? outer : `${outer}\\\\`);",
+      "file": "src/security/git-guard.ts",
+      "line": 852,
+      "operator": "logical-flip",
+      "before": "\treturn inner === outer || inner.startsWith(outer.endsWith(\"\\\\\") ? outer : `${outer}\\\\`);",
+      "after": "\treturn inner === outer && inner.startsWith(outer.endsWith(\"\\\\\") ? outer : `${outer}\\\\`);",
+      "killedBy": "a-windows-write-path-is-compared-in-any-case-and-separator-and-a-mac-path-as-before: C:\\Users\\x\\.zigmini\\git-guard\\hooks\\pre-commit",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#0#if (override !== undefined && override.trim() !== \"\") return paths.isAbsolute(override) ? paths.resolve(override) : null;",
+      "file": "src/security/git-guard.ts",
+      "line": 970,
+      "operator": "logical-flip",
+      "before": "\tif (override !== undefined && override.trim() !== \"\") return paths.isAbsolute(override) ? paths.resolve(override) : null;",
+      "after": "\tif (override !== undefined || override.trim() !== \"\") return paths.isAbsolute(override) ? paths.resolve(override) : null;",
+      "killedBy": "the-windows-engine-memory-root-comes-from-the-profile-folder-and-a-mac-root-from-home: undefined is not an object (evaluating 'override.trim')",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#0#return home !== undefined && paths.isAbsolute(home) ? paths.join(home, \".omo\", \"memory\") : null;",
+      "file": "src/security/git-guard.ts",
+      "line": 973,
+      "operator": "logical-flip",
+      "before": "\treturn home !== undefined && paths.isAbsolute(home) ? paths.join(home, \".omo\", \"memory\") : null;",
+      "after": "\treturn home !== undefined || paths.isAbsolute(home) ? paths.join(home, \".omo\", \"memory\") : null;",
+      "killedBy": "the-windows-engine-memory-root-comes-from-the-profile-folder-and-a-mac-root-from-home: The \"path\" property must be of type string, got undefined",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#0#if (base && asciiLower(slashed).startsWith(asciiLower(`${base}/`))) {",
+      "file": "src/security/git-guard.ts",
+      "line": 671,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (base && asciiLower(slashed).startsWith(asciiLower(`${base}/`))) {",
+      "after": "\t\t\tif (base || asciiLower(slashed).startsWith(asciiLower(`${base}/`))) {",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 3448
+    },
+    {
+      "id": "src/security/baseline.ts#statement-deletion#0#return isWindows(platform) || (entry.mode & 0o7777) === 0o600 && entry.uid === process.getuid?.();",
+      "file": "src/security/baseline.ts",
+      "line": 133,
+      "operator": "statement-deletion",
+      "before": "\treturn isWindows(platform) || (entry.mode & 0o7777) === 0o600 && entry.uid === process.getuid?.();",
+      "after": "",
+      "killedBy": "a-windows-baseline-needs-a-regular-file-not-a-posix-mode-and-a-mac-keeps-0600: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 64
+    }
+  ],
+  "survivors": [
+    "src/security/git-guard.ts#logical-flip#0#if (base && asciiLower(slashed).startsWith(asciiLower(`${base}/`))) {"
+  ],
+  "excluded": {}
+}

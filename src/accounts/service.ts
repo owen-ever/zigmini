@@ -10,6 +10,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import type { OmoEvent } from "../omo/client.ts";
 import { whileAttached } from "../omo/generations.ts";
+import type { HelperJob } from "../update/state.ts";
 import { CLAUDE_ACCOUNT_NAME_PROMPT_PREFIX, CLAUDE_LOGIN_METHODS, CLAUDE_PROVIDER, type ClaudeLoginMethod, PRIMARY_PROVIDERS } from "./engine-methods.ts";
 import {
 	AccountsError, type AccountRow, type AccountsStatus, type AuthProvider, type LoginAnswer, type LoginOwner, type LoginPhase,
@@ -29,6 +30,20 @@ const DIALOGS: ReadonlySet<unknown> = new Set(["select", "input", "confirm", "ed
 
 export type AccountsEvent = OmoEvent;
 
+export interface AccountsHolds {
+	readonly maintenance: () => boolean;
+	/** The update has no result yet (src/update/state.ts updateRunning). */
+	readonly updating: () => boolean;
+	readonly draining: () => boolean;
+	readonly helper: () => Promise<HelperJob>;
+}
+
+/** The `busy` reason of AccountsDeps. The holds are read again after the helper's answer, because one can start while it is asked. */
+export async function accountsBusy(holds: AccountsHolds): Promise<string | null> {
+	const held = () => holds.maintenance() ? "maintenance" : holds.updating() ? "update" : holds.draining() ? "handoff" : null;
+	return held() ?? (await holds.helper() === "stopped" ? held() : "handoff");
+}
+
 export interface AccountsRpc {
 	command<T = unknown>(type: string, params?: Record<string, unknown>): Promise<T>;
 }
@@ -39,7 +54,7 @@ export interface AccountsDeps {
 	readonly dir: string;
 	readonly settings: { get(key: string): string | null; set(key: string, value: string): void; delete(key: string): void };
 	/** A reason while bridge maintenance, an update or a generation handoff runs; account writes then answer 409 accounts_busy. */
-	readonly busy: () => string | null;
+	readonly busy: () => Promise<string | null>;
 	readonly log: (line: string) => void;
 	readonly sanitize: (text: string) => string | null;
 	/** Runs `run` after `ms`; returns a cancel. Injected so tests drive the login deadline with a fake clock. */
@@ -253,7 +268,7 @@ export class AccountsService {
 	 * same provider (connection-handler.js:942). A re-login always passes `slotId`: without it the engine adds an account.
 	 */
 	async startLogin(provider: string, options: LoginOwner & { readonly slotId?: string }): Promise<LoginView> {
-		this.refuseBusy();
+		await this.refuseBusy();
 		const owner: LoginOwner = { surface: options.surface, deviceId: options.deviceId };
 		this.users += 1;
 		try {
@@ -289,7 +304,7 @@ export class AccountsService {
 	}
 
 	async answer(owner: LoginOwner, dialogId: string, answer: LoginAnswer): Promise<LoginView> {
-		this.refuseBusy();
+		await this.refuseBusy();
 		const login = this.running();
 		const prompt = login?.prompt;
 		if (login === null || prompt === undefined || !sameOwner(login.owner, owner) || prompt.dialogId !== dialogId) throw new AccountsError("prompt_gone", 409);
@@ -382,10 +397,11 @@ export class AccountsService {
 	/**
 	 * Todo 15 (verifier v2c-1): a maintenance hold, an update or a generation handoff that ends without an engine restart brings no
 	 * engine ready, so the gateway calls this when it ends; the model pick that a login or the hold deferred runs now. While still
-	 * busy it stays deferred: the accounts session is never reopened during a hold.
+	 * busy it stays deferred: the accounts session is never reopened during a hold. Bug 835: nothing reports the end of the update
+	 * helper, so the gateway also calls this every minute, and without a deferred pick nothing is asked.
 	 */
-	resume(): void {
-		if (this.deps.busy() !== null) return;
+	async resume(): Promise<void> {
+		if (!this.pickDeferred || await this.deps.busy() !== null) return;
 		this.runDeferredPick();
 	}
 
@@ -461,7 +477,7 @@ export class AccountsService {
 
 	private async giveModels(): Promise<void> {
 		// Todo 15: during maintenance, an update or a handoff nothing is sent and the accounts session stays closed; resume() runs it.
-		const busy = this.deps.busy();
+		const busy = await this.deps.busy();
 		if (busy !== null) {
 			this.pickDeferred = true;
 			this.deps.log(`accounts model handoff deferred: accounts busy (${busy})`);
@@ -587,7 +603,7 @@ export class AccountsService {
 	}
 
 	private async change<T>(owner: LoginOwner, provider: string, action: string, run: (sessionId: string) => Promise<T>, secretInput = false): Promise<T> {
-		this.refuseBusy();
+		await this.refuseBusy();
 		try {
 			const result = await this.use(run, secretInput);
 			this.record(owner, provider, action, "ok");
@@ -611,7 +627,7 @@ export class AccountsService {
 		// An open while the last close still finalizes would join the closing session and leave it half closed.
 		await this.closing;
 		// Follow-up 20: the accounts session is never opened during maintenance, an update or a handoff; it would block the hold.
-		const busy = this.deps.busy();
+		const busy = await this.deps.busy();
 		if (busy !== null) throw new AccountsError("accounts_busy", 409, busy);
 		mkdirSync(this.deps.dir, { recursive: true });
 		const opened = await this.deps.rpc.command<{ sessionId: string; attached?: boolean; state?: { model?: unknown } }>("open_session", { cwd: this.deps.dir, sessionPath: join(this.deps.dir, "session.jsonl") });
@@ -728,8 +744,8 @@ export class AccountsService {
 		};
 	}
 
-	private refuseBusy(): void {
-		const reason = this.deps.busy();
+	private async refuseBusy(): Promise<void> {
+		const reason = await this.deps.busy();
 		if (reason !== null) throw new AccountsError("accounts_busy", 409, reason);
 	}
 

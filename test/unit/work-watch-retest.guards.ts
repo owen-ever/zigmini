@@ -320,6 +320,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		w.every(2, 60);
 		deepStrictEqual([w.state(work), w.alerts(work)], ["running/command_sending", []]);
 	}),
+	guard("bug 676 pair: a command behind one that is still to be sent, or being sent, only waits for it: neither blocks it for good", (w) => {
+		// Bug 779: a confirmed notice is no longer among the judged commands (bug 733), so only an unsettled one shows whether its receipt counts.
+		for (const delivery of ["pending", "sending"] as const) {
+			w.clock(0);
+			const work = w.work(`work-${delivery}`);
+			w.turn(work, "waiting_human");
+			w.clock(1);
+			w.store.setWorkCommandDelivery(w.send(work, NOTICE, "in flight"), delivery);
+			w.store.addWorkCommand(work.id, { kind: "instruct", requestKey: crypto.randomUUID(), sourceSessionPath: work.path, payload: { instructions: "next" } });
+			w.every(2, 60);
+			deepStrictEqual([w.state(work), w.alerts(work)], ["running/command_sending", []]);
+		}
+	}),
 ];
 
 const WATCH = "src/work-watch.ts";

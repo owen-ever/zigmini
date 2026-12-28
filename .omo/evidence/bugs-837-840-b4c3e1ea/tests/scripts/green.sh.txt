@@ -1,0 +1,10 @@
+#!/bin/zsh
+cd "~/Developer/zigmini-gateway-wt/lane-tests-b4c3e1ea"
+echo "### typecheck"; bun run typecheck; t=$?; echo "### EXIT typecheck $t"
+echo "### new and touched tests"
+bun test ./test/unit/session-env.test.ts ./test/unit/temp-folders-left.test.ts ./test/unit/production-env.test.ts ./test/unit/update-text.test.ts ./test/unit/engine-image-replay.test.ts ./test/unit/engine-phantom-attach.test.ts ./test/unit/engine-question-capability.test.ts ./test/unit/gateway-url.test.ts ./test/unit/bridge-omo-pin.test.ts ./test/unit/windows-testbase.test.ts ./test/unit/test-split.test.ts ./test/unit/isolated-home.test.ts ./test/unit/compile-cache.test.ts ./test/unit/attachment-live-q03-env.test.ts; a=$?
+echo "### EXIT new tests $a"
+echo "### the three real files, held app port, no clean-env, changed code"
+bun <scratch>/held.ts bun test ./test/contract/accounts-attention-gateway.contract.test.ts ./test/contract/accounts-partial-block.contract.test.ts ./test/unit/attachment-api.test.ts; b=$?
+echo "### EXIT real files $b"
+exit $(( t + a + b ))
