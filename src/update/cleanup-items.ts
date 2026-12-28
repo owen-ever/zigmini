@@ -15,6 +15,10 @@ export interface CleanupItem {
 	readonly find: readonly RegExp[];
 }
 
+const MONITOR = /감시|모니터|\bmonitor(?:s|ed|ing)?\b|\bwatch(?:es|er|ers|ed|ing|dogs?)?\b/i;
+/** The reason of a monitor (a time, a quiet record, a wake-up) or a word for setting it. */
+const REASON = /\d+\s*분|시각|기록이|멈추|멈춘|조용|깨우|깨움|깨어|남겨|약속|걸어|걸고|걸기|건다|겁니다|거는|띄우|띄운|\bmin(?:ute)?s?\b|\brecord|\bstall|\bquiet|\bsilent|\bwak(?:e|es|ing)\b|\bpromis|\bdeadline|\bset(?:s|ting)?\b|\barm(?:s|ed)?\b|\bstart|\bkeep|\bleav(?:e|es|ing)\b/i;
+
 export const CLEANUP_ITEMS: readonly CleanupItem[] = [
 	{
 		// The package's own rule 15 asked for the first habit until 2.5.0-beta (6c04e89b6, taken out in 0e1a4d323).
@@ -28,12 +32,14 @@ export const CLEANUP_ITEMS: readonly CleanupItem[] = [
 		keep: "Monitors on anything that is not a work, such as a pull request, a login, a pipeline or a file. " +
 			"Monitors that a work session sets for its own commands. " +
 			"Reading the last record of a work before you tell the user that it still runs.",
-		// A monitor, main or a work, and either the reason (a time, a quiet record, a wake-up) or a word for setting it.
 		// Nothing stops the old habit but this notice, so the words are rather too wide: main judges each sentence.
-		find: [
-			/감시|모니터|\bmonitor(?:s|ed|ing)?\b|\bwatch(?:es|er|ers|ed|ing|dogs?)?\b/i,
-			/작업|\bmain\b|\bworks?\b|zgw_work/i,
-			/\d+\s*분|시각|기록이|멈추|멈춘|조용|깨우|깨움|깨어|남겨|약속|걸어|걸고|걸기|건다|겁니다|거는|띄우|띄운|\bmin(?:ute)?s?\b|\brecord|\bstall|\bquiet|\bsilent|\bwak(?:e|es|ing)\b|\bpromis|\bdeadline|\bset(?:s|ting)?\b|\barm(?:s|ed)?\b|\bstart|\bkeep|\bleav(?:e|es|ing)\b/i,
-		],
+		find: [MONITOR, /작업|\bmain\b|\bworks?\b|zgw_work/i, REASON],
+	},
+	{
+		id: "goal-monitor",
+		now: "An open goal waits for running works by itself, and zigmini makes the wake-ups that keep the prompt cache.",
+		outdated: ["You keep a monitor running so that the goal feature wakes you less often, or so that the prompt cache stays warm."],
+		keep: "Everything else about goals, and monitors that you need for another reason.",
+		find: [MONITOR, /목표|캐시|\bgoals?\b|\bcache\b/i, REASON],
 	},
 ];
