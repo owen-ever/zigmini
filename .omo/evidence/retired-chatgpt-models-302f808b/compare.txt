@@ -1,0 +1,33 @@
+FILES 21773 21772
+DIFFERENT ZIGMINI-MODIFIED.md old 25879 new 26123
+DIFFERENT bun.lock old 57901 new 57901
+DIFFERENT engine.json old 18303 new 18471
+DIFFERENT node_modules/@code-yeongyu/senpi-codemode/ZIGMINI-MODIFIED.md old 25879 new 26123
+DIFFERENT node_modules/@code-yeongyu/senpi/.omo-engine-prepared old 26 new 
+DIFFERENT node_modules/@code-yeongyu/senpi/ZIGMINI-MODIFIED.md old 25879 new 26123
+DIFFERENT node_modules/@code-yeongyu/senpi/dist/bundle/chunks/chunk-<hash>.js old 4415556,1312151 new 4415564,1311156
+DIFFERENT node_modules/@code-yeongyu/senpi/dist/bundle/chunks/session-worker.js old 21180216 new 21179236
+DIFFERENT node_modules/@code-yeongyu/senpi/dist/bundle/runtime-manifest.json old 1654 new 1654
+DIFFERENT node_modules/@earendil-works/pi-agent-core/ZIGMINI-MODIFIED.md old 25879 new 26123
+DIFFERENT node_modules/@earendil-works/pi-ai/ZIGMINI-MODIFIED.md old 25879 new 26123
+DIFFERENT node_modules/@earendil-works/pi-ai/dist/providers/data/.manifest.json old 4039 new 4039
+DIFFERENT node_modules/@earendil-works/pi-ai/dist/providers/data/chatgpt-subscription.json old 20456 new 19330
+DIFFERENT node_modules/@earendil-works/pi-pty/ZIGMINI-MODIFIED.md old 25879 new 26123
+DIFFERENT node_modules/@earendil-works/pi-realm-registry/ZIGMINI-MODIFIED.md old 25879 new 26123
+DIFFERENT node_modules/@earendil-works/pi-telemetry/ZIGMINI-MODIFIED.md old 25879 new 26123
+DIFFERENT node_modules/@earendil-works/pi-tui/ZIGMINI-MODIFIED.md old 25879 new 26123
+DIFFERENT node_modules/omo-ai/ZIGMINI-MODIFIED.md old 25879 new 26123
+DIFFERENT packs/code-yeongyu-senpi-2026.12.23-4.zigmini.<version>-<hash>.tgz old 24330964 new 24329639
+DIFFERENT packs/code-yeongyu-senpi-codemode-2026.12.23-4.zigmini.<version>-<hash>.tgz old 962207 new 962253
+DIFFERENT packs/earendil-works-pi-agent-core-2026.12.23-4.zigmini.<version>-<hash>.tgz old 733849 new 733880
+DIFFERENT packs/earendil-works-pi-ai-2026.12.23-4.zigmini.<version>-<hash>.tgz old 1000008 new 999974
+DIFFERENT packs/earendil-works-pi-pty-2026.12.23-4.zigmini.<version>-<hash>.tgz old 2399280 new 2399328
+DIFFERENT packs/earendil-works-pi-realm-registry-2026.12.23-4.zigmini.<version>-<hash>.tgz old 9323 new 9369
+DIFFERENT packs/earendil-works-pi-telemetry-2026.12.23-4.zigmini.<version>-<hash>.tgz old 20555 new 20625
+DIFFERENT packs/earendil-works-pi-tui-2026.12.23-4.zigmini.<version>-<hash>.tgz old 363889 new 363919
+DIFFERENT packs/omo-ai-5.1.188-zigmini.<version>-<hash>.tgz old 9499952 new 9499993
+DIFFERENT zigmini-artifact.json old 169 new 169
+LISTS OF CHATGPT WITH gpt-5.5 old node_modules/@code-yeongyu/senpi/dist/bundle/chunks/chunk-<hash>.js node_modules/@code-yeongyu/senpi/dist/bundle/chunks/session-worker.js node_modules/@earendil-works/pi-ai/dist/providers/data/chatgpt-subscription.json
+LISTS OF CHATGPT WITH gpt-5.5 new none
+LISTS OF CHATGPT WITH gpt-5.3-codex-spark old node_modules/@code-yeongyu/senpi/dist/bundle/chunks/chunk-<hash>.js node_modules/@code-yeongyu/senpi/dist/bundle/chunks/session-worker.js node_modules/@earendil-works/pi-ai/dist/providers/data/chatgpt-subscription.json
+LISTS OF CHATGPT WITH gpt-5.3-codex-spark new none

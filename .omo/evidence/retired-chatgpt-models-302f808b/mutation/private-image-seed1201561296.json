@@ -1,0 +1,141 @@
+{
+  "seed": 1201561296,
+  "count": 12,
+  "candidates": 23,
+  "excluded": {},
+  "results": [
+    {
+      "id": "private-image-20",
+      "file": "src/security/image-text.ts",
+      "line": 98,
+      "operator": "semantic-change",
+      "before": "\t\tat = marker === JPEG_SCAN ? scanDataEnd(bytes, end) : end;",
+      "after": "at = end;",
+      "killedBy": "jpeg-scan-data-is-not-read-as-text: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "private-image-19",
+      "file": "src/security/image-text.ts",
+      "line": 88,
+      "operator": "semantic-change",
+      "before": "\t\t\tparts.push(bytes.subarray(at + 2));",
+      "after": "",
+      "killedBy": "jpeg-comment-app-segments-and-trailing-bytes-are-read: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "private-image-1",
+      "file": "src/security/repo-scan.ts",
+      "line": 385,
+      "operator": "semantic-change",
+      "before": "\tconst image = imageText(bytes);",
+      "after": "const image = null;",
+      "killedBy": "png-pixel-data-is-not-read-as-text: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "private-image-8",
+      "file": "src/security/image-text.ts",
+      "line": 38,
+      "operator": "semantic-change",
+      "before": "\t\tif (data[keywordEnd + 1] === 0) return [data];",
+      "after": "if (data[keywordEnd + 1] === 1) return [data];",
+      "killedBy": "png-compressed-international-text-chunk-is-read: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "private-image-16",
+      "file": "src/security/image-text.ts",
+      "line": 72,
+      "operator": "semantic-change",
+      "before": "\t\tif (next !== 0 && (next < 0xd0 || next > 0xd7)) return at;",
+      "after": "if (next < 0xd0 || next > 0xd7) return at;",
+      "killedBy": "jpeg-stuffed-and-restart-markers-stay-inside-scan-data: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "private-image-13",
+      "file": "src/security/image-text.ts",
+      "line": 57,
+      "operator": "semantic-change",
+      "before": "\t\tif (!PIXEL_CHUNKS.has(type)) {",
+      "after": "if (true) {",
+      "killedBy": "png-pixel-data-is-not-read-as-text: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "private-image-3",
+      "file": "src/security/image-text.ts",
+      "line": 11,
+      "operator": "semantic-change",
+      "before": "const PIXEL_CHUNKS: ReadonlySet<string> = new Set([\"IDAT\", \"fdAT\"]);",
+      "after": "const PIXEL_CHUNKS: ReadonlySet<string> = new Set([\"IDAT\"]);",
+      "killedBy": "png-animation-frame-data-is-not-read-as-text: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "private-image-5",
+      "file": "src/security/image-text.ts",
+      "line": 29,
+      "operator": "semantic-change",
+      "before": "\t\tif (keywordEnd < 0 || data[keywordEnd + 1] !== 0) return null;",
+      "after": "if (keywordEnd < 0) return null;",
+      "killedBy": "malformed-picture-is-read-whole: png zTXt with an unknown method: png zTXt with an unknown method",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "private-image-2",
+      "file": "src/security/image-text.ts",
+      "line": 8,
+      "operator": "semantic-change",
+      "before": "const GAP = 4;",
+      "after": "const GAP = 0;",
+      "killedBy": "parts-are-not-joined-into-one-value: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "private-image-0",
+      "file": "src/security/repo-scan.ts",
+      "line": 386,
+      "operator": "semantic-change",
+      "before": "\tif (image !== null) return scanBinary(file, image, set);",
+      "after": "if (image !== null) return scanBinary(file, bytes, set);",
+      "killedBy": "png-pixel-data-is-not-read-as-text: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "private-image-14",
+      "file": "src/security/image-text.ts",
+      "line": 59,
+      "operator": "semantic-change",
+      "before": "\t\t\tif (chunk === null) return null;",
+      "after": "if (chunk === null) return [];",
+      "killedBy": "malformed-picture-is-read-whole: png zTXt that does not inflate: png zTXt that does not inflate",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "private-image-10",
+      "file": "src/security/image-text.ts",
+      "line": 52,
+      "operator": "semantic-change",
+      "before": "\t\tif (!/^[A-Za-z]{4}$/.test(type) || end > bytes.length || (at === PNG_SIGNATURE.length) !== (type === \"IHDR\")) return null;",
+      "after": "if (end > bytes.length || (at === PNG_SIGNATURE.length) !== (type === \"IHDR\")) return null;",
+      "killedBy": "malformed-picture-is-read-whole: png chunk type not letters: png chunk type not letters",
+      "verdict": "killed",
+      "ms": 68
+    }
+  ],
+  "survivors": []
+}

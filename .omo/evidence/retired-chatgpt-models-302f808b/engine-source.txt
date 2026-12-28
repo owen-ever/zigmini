@@ -1,0 +1,427 @@
+test/engine-source/account-hold-recheck.test.ts:
+ 22 pass
+ 0 fail
+Ran 22 tests across 1 file. [3.97s]
+test/engine-source/agent-isolation-t02.test.ts:
+ 46 pass
+ 0 fail
+Ran 46 tests across 1 file. [3.64s]
+test/engine-source/agent-isolation-t03.test.ts:
+ 26 pass
+ 0 fail
+Ran 26 tests across 1 file. [3.75s]
+test/engine-source/agent-isolation-t05.test.ts:
+ 31 pass
+ 0 fail
+Ran 31 tests across 1 file. [2.86s]
+test/engine-source/agent-isolation-t07.test.ts:
+ 15 pass
+ 0 fail
+Ran 15 tests across 1 file. [2.30s]
+test/engine-source/agent-isolation-t08.test.ts:
+ 54 pass
+ 0 fail
+Ran 54 tests across 1 file. [1279.00ms]
+test/engine-source/agent-isolation-t09.test.ts:
+ 41 pass
+ 0 fail
+Ran 41 tests across 1 file. [1.73s]
+test/engine-source/agent-isolation-t10.test.ts:
+ 11 pass
+ 0 fail
+Ran 11 tests across 1 file. [1401.00ms]
+test/engine-source/agent-isolation-t11.test.ts:
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [1.99s]
+test/engine-source/agent-isolation-t12.test.ts:
+ 22 pass
+ 0 fail
+Ran 22 tests across 1 file. [1.78s]
+test/engine-source/agent-isolation-t13.test.ts:
+ 20 pass
+ 0 fail
+Ran 20 tests across 1 file. [1264.00ms]
+test/engine-source/agent-isolation-t14.test.ts:
+ 53 pass
+ 0 fail
+Ran 53 tests across 1 file. [1017.00ms]
+test/engine-source/agent-isolation-t16.test.ts:
+ 23 pass
+ 0 fail
+Ran 23 tests across 1 file. [1028.00ms]
+test/engine-source/agent-isolation-t17.test.ts:
+ 49 pass
+ 0 fail
+Ran 49 tests across 1 file. [1.86s]
+test/engine-source/agent-isolation-t18.test.ts:
+ 31 pass
+ 0 fail
+Ran 31 tests across 1 file. [1.56s]
+test/engine-source/agent-isolation-t19.test.ts:
+ 22 pass
+ 0 fail
+Ran 22 tests across 1 file. [3.60s]
+test/engine-source/agent-tool-authority.test.ts:
+ 47 pass
+ 0 fail
+Ran 47 tests across 1 file. [4.67s]
+test/engine-source/bridge-drain.test.ts:
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [1431.00ms]
+test/engine-source/chatgpt-retired-models.test.ts:
+(pass) engine source chatgpt-retired-models: a ChatGPT subscription does not offer a model that OpenAI ended, with the server's list joined in [361.59ms]
+(pass) engine source chatgpt-retired-models: a web search with the ChatGPT sign-in of the computer asks a model that is there [0.69ms]
+(pass) engine source chatgpt-retired-models: a web search with a ChatGPT token of its own and no model asks one that is there [0.04ms]
+(pass) engine source chatgpt-retired-models: every other model of the subscription is as upstream lists it [0.05ms]
+(pass) engine source chatgpt-retired-models: every other provider keeps its list, OpenAI with an API key its gpt-5.5 [1.50ms]
+(pass) engine source chatgpt-retired-models: a web search asks the model its settings name [0.04ms]
+(pass) engine source chatgpt-retired-models: the lists agree with their checksums [12.69ms]
+(pass) engine source chatgpt-retired-models, engine without the patch fails: a ChatGPT subscription does not offer a model that OpenAI ended, with the server's list joined in [0.99ms]
+(pass) engine source chatgpt-retired-models, engine without the patch fails: a web search with the ChatGPT sign-in of the computer asks a model that is there [0.22ms]
+(pass) engine source chatgpt-retired-models, engine without the patch fails: a web search with a ChatGPT token of its own and no model asks one that is there [0.03ms]
+(pass) engine source chatgpt-retired-models, engine without the patch also holds: every other model of the subscription is as upstream lists it [0.04ms]
+(pass) engine source chatgpt-retired-models, engine without the patch also holds: every other provider keeps its list, OpenAI with an API key its gpt-5.5 [1.38ms]
+(pass) engine source chatgpt-retired-models, engine without the patch also holds: a web search asks the model its settings name
+(pass) engine source chatgpt-retired-models, engine without the patch also holds: the lists agree with their checksums [10.25ms]
+ 14 pass
+ 0 fail
+Ran 14 tests across 1 file. [1441.00ms]
+TEST_SPLIT alone file=test/engine-source/chatgpt-retired-models.test.ts exit=0
+test/engine-source/chatgpt-usage-method.test.ts:
+ 32 pass
+ 0 fail
+Ran 32 tests across 1 file. [1.79s]
+test/engine-source/child-cut-twice.test.ts:
+ 49 pass
+ 0 fail
+Ran 49 tests across 1 file. [1.75s]
+test/engine-source/claude-login-renewal.test.ts:
+ 26 pass
+ 0 fail
+Ran 26 tests across 1 file. [2.67s]
+test/engine-source/command-keeper.test.ts:
+ 45 pass
+ 0 fail
+Ran 45 tests across 1 file. [5.04s]
+test/engine-source/compaction-long-context.test.ts:
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [1144.00ms]
+test/engine-source/compaction-original-payload.test.ts:
+ 10 pass
+ 0 fail
+Ran 10 tests across 1 file. [1227.00ms]
+test/engine-source/compaction-original-reopen.test.ts:
+ 14 pass
+ 0 fail
+Ran 14 tests across 1 file. [1191.00ms]
+test/engine-source/compaction-original.test.ts:
+ 30 pass
+ 0 fail
+Ran 30 tests across 1 file. [1226.00ms]
+test/engine-source/compaction-port.test.ts:
+ 47 pass
+ 0 fail
+Ran 47 tests across 1 file. [1118.00ms]
+test/engine-source/compaction-recovery.test.ts:
+ 83 pass
+ 0 fail
+Ran 83 tests across 1 file. [2.22s]
+test/engine-source/compile-cache-env.test.ts:
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [999.00ms]
+test/engine-source/ended-work-hold.test.ts:
+ 18 pass
+ 0 fail
+Ran 18 tests across 1 file. [2.28s]
+test/engine-source/evidence-keep-records.test.ts:
+ 37 pass
+ 0 fail
+Ran 37 tests across 1 file. [3.48s]
+test/engine-source/extra-usage-release.test.ts:
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [2.73s]
+test/engine-source/fallback-restore.test.ts:
+ 19 pass
+ 0 fail
+Ran 19 tests across 1 file. [1.99s]
+test/engine-source/fallback-revert-policy.test.ts:
+ 5 pass
+ 0 fail
+Ran 5 tests across 1 file. [1071.00ms]
+test/engine-source/find-unsearched.test.ts:
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [1376.00ms]
+test/engine-source/first-turn-plan.test.ts:
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [1153.00ms]
+test/engine-source/git-guard-env.test.ts:
+ 11 pass
+ 0 fail
+Ran 11 tests across 1 file. [998.00ms]
+test/engine-source/git-master-original.test.ts:
+ 11 pass
+ 0 fail
+Ran 11 tests across 1 file. [1481.00ms]
+test/engine-source/held-queued-input.test.ts:
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [2.51s]
+test/engine-source/init-deep-advisor.test.ts:
+ 45 pass
+ 0 fail
+Ran 45 tests across 1 file. [4.45s]
+test/engine-source/listen-startup-notice.test.ts:
+ 5 pass
+ 0 fail
+Ran 5 tests across 1 file. [1.64s]
+test/engine-source/memory-receipts.test.ts:
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [1144.00ms]
+test/engine-source/monitor-session-env.test.ts:
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [5.10s]
+test/engine-source/monitor-wake-pause.test.ts:
+ 18 pass
+ 0 fail
+Ran 18 tests across 1 file. [2.02s]
+test/engine-source/oauth-error-copies.test.ts:
+ 12 pass
+ 0 fail
+Ran 12 tests across 1 file. [1.89s]
+test/engine-source/omo-agent-isolation-t10.test.ts:
+ 12 pass
+ 0 fail
+Ran 12 tests across 1 file. [3.79s]
+test/engine-source/omo-agent-isolation-t14.test.ts:
+ 17 pass
+ 0 fail
+Ran 17 tests across 1 file. [3.89s]
+test/engine-source/omo-agent-isolation-t15.test.ts:
+ 15 pass
+ 0 fail
+Ran 15 tests across 1 file. [1498.00ms]
+test/engine-source/omo-agent-isolation-t16.test.ts:
+ 22 pass
+ 0 fail
+Ran 22 tests across 1 file. [1411.00ms]
+test/engine-source/omo-agent-isolation-t18.test.ts:
+ 5 pass
+ 0 fail
+Ran 5 tests across 1 file. [1.53s]
+test/engine-source/omo-agent-isolation-t19.test.ts:
+ 11 pass
+ 0 fail
+Ran 11 tests across 1 file. [1.93s]
+test/engine-source/omo-review-policy.test.ts:
+ 7 pass
+ 0 fail
+Ran 7 tests across 1 file. [1444.00ms]
+test/engine-source/omo-run-resume-repeat.test.ts:
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [1455.00ms]
+test/engine-source/omo-stop-session-work.test.ts:
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [1.60s]
+test/engine-source/omo-task-send-lane.test.ts:
+ 31 pass
+ 0 fail
+Ran 31 tests across 1 file. [1.61s]
+test/engine-source/one-binding.test.ts:
+ 15 pass
+ 0 fail
+Ran 15 tests across 1 file. [2.28s]
+test/engine-source/original-input.test.ts:
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [975.00ms]
+test/engine-source/owner-message-first.test.ts:
+ 28 pass
+ 0 fail
+Ran 28 tests across 1 file. [2.71s]
+test/engine-source/person-stop-kept.test.ts:
+ 11 pass
+ 0 fail
+Ran 11 tests across 1 file. [2.58s]
+test/engine-source/provider-failover.test.ts:
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [1144.00ms]
+test/engine-source/provider-port.test.ts:
+ 56 pass
+ 0 fail
+Ran 56 tests across 1 file. [2.88s]
+test/engine-source/question-chat-input.test.ts:
+ 33 pass
+ 0 fail
+Ran 33 tests across 1 file. [4.45s]
+test/engine-source/question-idle-sweep.test.ts:
+ 23 pass
+ 0 fail
+Ran 23 tests across 1 file. [2.66s]
+test/engine-source/refusal-narrow.test.ts:
+ 30 pass
+ 0 fail
+Ran 30 tests across 1 file. [2.57s]
+test/engine-source/required-question-safe-point.test.ts:
+ 51 pass
+ 0 fail
+Ran 51 tests across 1 file. [2.66s]
+test/engine-source/restart-contract.test.ts:
+ 39 pass
+ 0 fail
+Ran 39 tests across 1 file. [3.10s]
+test/engine-source/resume-release-barrier.test.ts:
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [2.15s]
+test/engine-source/resume-while-starting.test.ts:
+ 12 pass
+ 0 fail
+Ran 12 tests across 1 file. [2.34s]
+test/engine-source/review-policy.test.ts:
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [960.00ms]
+test/engine-source/rpc-login.test.ts:
+ 18 pass
+ 0 fail
+Ran 18 tests across 1 file. [2.26s]
+test/engine-source/rpc-port.test.ts:
+ 53 pass
+ 0 fail
+Ran 53 tests across 1 file. [2.80s]
+test/engine-source/run-resume-repeat.test.ts:
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [1.99s]
+test/engine-source/saved-token-renewal.test.ts:
+ 24 pass
+ 0 fail
+Ran 24 tests across 1 file. [3.69s]
+test/engine-source/session-held-reopen.test.ts:
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [1.99s]
+test/engine-source/settle-order.test.ts:
+ 4 pass
+ 0 fail
+Ran 4 tests across 1 file. [1.85s]
+test/engine-source/slow-command-delivery.test.ts:
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [2.05s]
+test/engine-source/slow-command-reminder.test.ts:
+ 14 pass
+ 0 fail
+Ran 14 tests across 1 file. [1.95s]
+test/engine-source/source-clone.test.ts:
+ 5 pass
+ 0 fail
+Ran 5 tests across 1 file. [6.44s]
+test/engine-source/state-dir-removal.test.ts:
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [3.52s]
+test/engine-source/summary-cut-off.test.ts:
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [2.98s]
+test/engine-source/summary-fallback-login.test.ts:
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [1124.00ms]
+test/engine-source/task-send-lane.test.ts:
+ 11 pass
+ 0 fail
+Ran 11 tests across 1 file. [958.00ms]
+test/engine-source/text-is-no-path.test.ts:
+ 46 pass
+ 0 fail
+Ran 46 tests across 1 file. [6.71s]
+test/engine-source/thinking-scope.test.ts:
+ 24 pass
+ 0 fail
+Ran 24 tests across 1 file. [4.84s]
+test/engine-source/trim-copies-entries.test.ts:
+ 4 pass
+ 0 fail
+Ran 4 tests across 1 file. [2.69s]
+test/engine-source/update-background.test.ts:
+ 51 pass
+ 0 fail
+Ran 51 tests across 1 file. [42.82s]
+test/engine-source/upstream-category-models.test.ts:
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [2.01s]
+test/engine-source/upstream-chatgpt-models.test.ts:
+ 1 pass
+ 0 fail
+Ran 1 test across 1 file. [3.17s]
+test/engine-source/upstream-child-engine.test.ts:
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [535.00ms]
+test/engine-source/upstream-cli-login-url.test.ts:
+ 4 pass
+ 0 fail
+Ran 4 tests across 1 file. [1378.00ms]
+test/engine-source/upstream-detached-child-answer.test.ts:
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [540.00ms]
+test/engine-source/upstream-fallback-login.test.ts:
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [1221.00ms]
+test/engine-source/upstream-kind-names.test.ts:
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [526.00ms]
+test/engine-source/upstream-opus-5-6.test.ts:
+ 5 pass
+ 0 fail
+Ran 5 tests across 1 file. [631.00ms]
+test/engine-source/upstream-runtime-compat.test.ts:
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [615.00ms]
+test/engine-source/upstream-settings-refusal.test.ts:
+ 1 pass
+ 0 fail
+Ran 1 test across 1 file. [20.00ms]
+test/engine-source/upstream-sonnet-5-6.test.ts:
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [506.00ms]
+test/engine-source/upstream-stalled-hooks.test.ts:
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [937.00ms]
+test/engine-source/upstream-store-schema.test.ts:
+ 1 pass
+ 0 fail
+Ran 1 test across 1 file. [18.00ms]
+test/engine-source/upstream-table-model-missing.test.ts:
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [1343.00ms]
+test/engine-source/upstream-workflow-restart.test.ts:
+ 18 pass
+ 0 fail
+Ran 18 tests across 1 file. [5.10s]
+test/engine-source/workflow-takeover.test.ts:
+ 60 pass
+ 0 fail
+Ran 60 tests across 1 file. [2.07s]

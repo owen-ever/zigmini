@@ -1,0 +1,95 @@
+$ bun host/heavy-slot.ts run test --clean-env -- sh "<temp>/quick.sh"
+$ tsc --noEmit
+bun test v1.4.2 (744846f84)
+
+test/unit/engine-revision.test.ts:
+(pass) engine revision mutation watch: absent revision keeps the published folder [0.06ms]
+(pass) engine revision mutation watch: revision one keeps the published folder
+(pass) engine revision mutation watch: later revisions get separate folders
+(pass) engine revision mutation watch: revision boundary rejects invalid manifest values [0.20ms]
+(pass) engine revision mutation watch: an engine with a version of its own is named by it alone, whatever OMO and revision it has [0.04ms]
+(pass) engine revision mutation watch: a version is three numbers, with at most a beta that has no number [0.06ms]
+(pass) engine revision mutation watch: the packages inside keep the upstream number in front and carry ours behind it [0.09ms]
+(pass) engine revision mutation watch: the OMO release below an engine is in its engine.json, and in the folder name of an engine without one [1.35ms]
+(pass) engine revision mutation watch: engine change compares version and normalized revision [0.15ms]
+(pass) engine revision mutation watch: bug 839: an engine that is in dev keeps its number for its content alone [0.16ms]
+(pass) engine revision mutation watch: bug 839: the engine in dev is the one where the branch left it, or HEAD without origin/dev [538.19ms]
+(pass) engine revision mutation watch: bug 839: git that gives no answer is an error, not an engine without a number [138.46ms]
+(pass) revision two builds beside revision one and verifies its own cached hashes [8.87ms]
+(pass) a manifest with a version carries a revision that no other engine of its OMO version has [1.91ms]
+(pass) bug 839: no engine of this tree has the number of an engine in dev with other content [130.69ms]
+(pass) the published gateways and the trial installations see the pinned 0.0.3-beta as another engine [0.65ms]
+(pass) target reads revision from its own packaged manifest, including old packages [0.42ms]
+
+test/unit/doc-links.test.ts:
+(pass) doc links (Todo 31) > every relative link in README, AGENTS.md, docs, host and android resolves [101.38ms]
+(pass) doc links (Todo 31) > a link to a heading that does not exist is reported [0.51ms]
+(pass) doc links (Todo 31) > duplicate headings get GitHub's -1 suffix [0.02ms]
+(pass) doc links (Todo 31) > every `zigmini <command>` in the public README and setup guides exists in `zigmini --help` [104.78ms]
+
+test/unit/doc-tests.test.ts:
+(pass) the scan finds names, the docs folder and file lists, and skips comments [0.12ms]
+(pass) the documentation test list names existing tests, and each untested entry matches a tracked file [17.65ms]
+(pass) the folders outside the full test are really outside it, and their commands use scripts that exist [16.61ms]
+(pass) every full-test file that reads the whole tree or a folder outside the full test is a listed reader or an exception [80.07ms]
+(pass) every code file that names repository documentation is a listed test, read through one, or a listed exception [341.44ms]
+(pass) every exception still holds: readers are imported by a listed test, and each listed name is still there [324.95ms]
+
+test/unit/manual.test.ts:
+(pass) manual guard: lang-query-picks-korean-by-default [0.03ms]
+(pass) manual guard: route-serves-the-chosen-file [0.79ms]
+(pass) manual guard: route-refuses-other-methods-and-languages [0.38ms]
+(pass) manual guard: route-missing-file-is-404-with-a-hint [0.23ms]
+(pass) manual guard: web-url-and-language-switch [0.02ms]
+(pass) manual guard: web-language-links-are-recognized [0.06ms]
+(pass) manual guard: web-section-links-are-recognized [0.02ms]
+(pass) manual guard: web-failure-lines-in-both-languages [0.07ms]
+(pass) both manuals exist where the route reads them and link each other on the first line [0.23ms]
+(pass) every link of a manual to one of its sections names exactly one heading, and both manuals link the same sections [0.74ms]
+(pass) every manual section the first-run tour links to is a heading of the manual in that language [0.28ms]
+(pass) the npm package ships both manuals [0.05ms]
+(pass) the gateway routes /api/manual before the app-port-only and native paths, for both ports [0.05ms]
+(pass) 설정 has the 매뉴얼 button and app.js renders the fetched Markdown with the chat renderer [0.52ms]
+(pass) the manual opens in the UI language, its texts come from web/i18n/manual.js, and a language change reloads an open manual [0.35ms]
+
+test/unit/package-shape.test.ts:
+(pass) package.json describes an installable public package [0.05ms]
+(pass) npm pack --dry-run of this repository has every required file and no forbidden one [1053.93ms]
+(pass) the packed file list ships the slot engine of src/ and not the repository copy in host/ [862.12ms]
+(pass) every file that `zigmini heavy` imports, directly or not, stays in src/ and is in the packed file list [833.26ms]
+(pass) a test file added to the files allow list makes the shape check fail [134.43ms]
+(pass) packDryRun fails loudly when npm cannot pack the directory [132.27ms]
+(pass) the shipped license files exist and name the right terms [0.16ms]
+(pass) the CLI answers --version with the package version and --help with the usage [0.12ms]
+(pass) the CLI refuses an unknown command with exit code 2 and no stdout [0.01ms]
+(pass) bin/zigmini --version prints the package.json version through Bun [378.35ms]
+(pass) bin/zigmini without Bun on PATH exits 127 with the install hint [63.09ms]
+(pass) package.json has no install-time script and bin/zigmini is executable [0.08ms]
+(pass) guard (unmutated): a complete small package has no violations and the limits are the plan's [0.06ms]
+(pass) guard (unmutated): each missing required file is reported by name [0.09ms]
+(pass) guard (unmutated): forbidden paths are reported and near-miss names are not [0.09ms]
+(pass) guard (unmutated): the size limit is inclusive and one byte over is reported [0.02ms]
+(pass) guard (unmutated): manifest fields that decide installability are checked one by one [0.07ms]
+(pass) guard (unmutated): the license must be exactly the SPDX id Apache-2.0, so npm and GitHub show an OSI license [0.04ms]
+(pass) guard (unmutated): install-time scripts are rejected [0.03ms]
+(pass) guard (unmutated): npm pack output is parsed and anything else is refused [0.11ms]
+(pass) guard (unmutated): a missing Bun stops with 127 and the install hint [65.69ms]
+(pass) guard (unmutated): an unsupported platform stops with 2 before Bun is looked for [644.86ms]
+(pass) guard (unmutated): the launcher runs src/cli/main.ts of its own package with the arguments, also through symlinks [396.55ms]
+
+test/unit/diagram-format.test.ts:
+(pass) the web parser limits are the schema limits [0.01ms]
+(pass) every valid shared case matches the schema and the web parser [1.29ms]
+(pass) the schema rejects every shared case whose reason is a shape rule [0.18ms]
+(pass) the shared cases hold every schema limit at its maximum and one past it [0.10ms]
+(pass) the per-request agent rule states the schema signature [0.13ms]
+(pass) the manuals show the schema limits and link the format source [1.17ms]
+
+test/unit/engine-artifact.test.ts:
+(pass) the pinned engine artifact meets every rule and belongs to the patch series [834.25ms]
+
+ 72 pass
+ 0 fail
+ 496 expect() calls
+Ran 72 tests across 7 files. [7.28s]
+typecheck 0 tests 0
