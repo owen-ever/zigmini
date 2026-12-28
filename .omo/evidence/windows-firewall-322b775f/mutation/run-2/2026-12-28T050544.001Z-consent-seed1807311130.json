@@ -1,0 +1,188 @@
+{
+  "target": "consent gate",
+  "seed": 1807311130,
+  "count": 16,
+  "candidates": 99,
+  "excluded": {
+    "src/consent/consent.ts#statement-deletion#0#return null;#copy2": "readRecord's catch return (consent.ts:77): without it `text` stays undefined and parseRecord(undefined) runs JSON.parse(undefined), which throws a SyntaxError that parseRecord's own catch turns into null, the same result for every read error."
+  },
+  "results": [
+    {
+      "id": "src/consent/consent.ts#boolean-flip#0#rmSync(join(home, CONSENT_FILE), { force: true });",
+      "file": "src/consent/consent.ts",
+      "line": 113,
+      "operator": "boolean-flip",
+      "before": "\trmSync(join(home, CONSENT_FILE), { force: true });",
+      "after": "\trmSync(join(home, CONSENT_FILE), { force: false });",
+      "killedBy": "a consent record round-trips with 0600, creates a missing home, and malformed records read as none: ENOENT: no such file or directory, lstat '/tmp/zgw-mutant-run-oKkf08/zgw-consent-mIDUW1/a/home/consent.json'",
+      "verdict": "killed",
+      "ms": 95
+    },
+    {
+      "id": "src/consent/consent.ts#statement-deletion#0#if (kind === \"checkout\") return null;",
+      "file": "src/consent/consent.ts",
+      "line": 167,
+      "operator": "statement-deletion",
+      "before": "\tif (kind === \"checkout\") return null;",
+      "after": "",
+      "killedBy": "the start gate refuses an npm install without a valid record and never reads the notice for a checkout: notice_must_not_load",
+      "verdict": "killed",
+      "ms": 95
+    },
+    {
+      "id": "src/consent/consent.ts#statement-deletion#0#return 0;",
+      "file": "src/consent/consent.ts",
+      "line": 236,
+      "operator": "statement-deletion",
+      "before": "\t\treturn 0;",
+      "after": "",
+      "killedBy": "zigmini consent records an accept, removes the record and stops on a decline, and refuses a checkout: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 117
+    },
+    {
+      "id": "src/consent/consent.ts#equality-flip#0#if (kind === \"checkout\") return \"권한 동의: 검사 안 함(checkout 실행)\";",
+      "file": "src/consent/consent.ts",
+      "line": 179,
+      "operator": "equality-flip",
+      "before": "\tif (kind === \"checkout\") return \"권한 동의: 검사 안 함(checkout 실행)\";",
+      "after": "\tif (kind !== \"checkout\") return \"권한 동의: 검사 안 함(checkout 실행)\";",
+      "killedBy": "the status line shows the consent as checkout, given, stale or missing: notice_must_not_load",
+      "verdict": "killed",
+      "ms": 100
+    },
+    {
+      "id": "src/consent/consent.ts#statement-deletion#0#if (typeof version !== \"number\" || !Number.isInteger(version) || version < 1) throw new Error(\"permission_notice_invalid\");",
+      "file": "src/consent/consent.ts",
+      "line": 49,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof version !== \"number\" || !Number.isInteger(version) || version < 1) throw new Error(\"permission_notice_invalid\");",
+      "after": "",
+      "killedBy": "the notice parser accepts a positive integer version and non-blank text only: Missing expected exception: {\"version\":0,\"text\":\"t\"}",
+      "verdict": "killed",
+      "ms": 93
+    },
+    {
+      "id": "src/consent/consent.ts#logical-flip#0#return command !== undefined && GATED_COMMANDS.includes(command) ? startRefusal(home, kind, notice) : null;",
+      "file": "src/consent/consent.ts",
+      "line": 175,
+      "operator": "logical-flip",
+      "before": "\treturn command !== undefined && GATED_COMMANDS.includes(command) ? startRefusal(home, kind, notice) : null;",
+      "after": "\treturn command !== undefined || GATED_COMMANDS.includes(command) ? startRefusal(home, kind, notice) : null;",
+      "killedBy": "the start gate refuses an npm install without a valid record and never reads the notice for a checkout: status",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "src/runtime/install-kind.ts#statement-deletion#0#return realpathSync(path);",
+      "file": "src/runtime/install-kind.ts",
+      "line": 16,
+      "operator": "statement-deletion",
+      "before": "\t\treturn realpathSync(path);",
+      "after": "",
+      "killedBy": "an npm install is detected through a symlinked Bun folder on either side, so the consent gate cannot be bypassed: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 124
+    },
+    {
+      "id": "src/consent/consent.ts#statement-deletion#0#return { noticeVersion, noticeSha256: sha, acceptedAt, zigminiVersion };",
+      "file": "src/consent/consent.ts",
+      "line": 74,
+      "operator": "statement-deletion",
+      "before": "\treturn { noticeVersion, noticeSha256: sha, acceptedAt, zigminiVersion };",
+      "after": "",
+      "killedBy": "a consent record round-trips with 0600, creates a missing home, and malformed records read as none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "src/consent/consent.ts#equality-flip#0#if (typeof version !== \"number\" || !Number.isInteger(version) || version < 1) throw new Error(\"permission_notice_invalid\");",
+      "file": "src/consent/consent.ts",
+      "line": 49,
+      "operator": "equality-flip",
+      "before": "\tif (typeof version !== \"number\" || !Number.isInteger(version) || version < 1) throw new Error(\"permission_notice_invalid\");",
+      "after": "\tif (typeof version === \"number\" || !Number.isInteger(version) || version < 1) throw new Error(\"permission_notice_invalid\");",
+      "killedBy": "the notice parser accepts a positive integer version and non-blank text only: permission_notice_invalid",
+      "verdict": "killed",
+      "ms": 95
+    },
+    {
+      "id": "src/consent/consent.ts#equality-flip#0#return record.noticeVersion === notice.version ? { kind: \"valid\", record } : { kind: \"stale\", record };",
+      "file": "src/consent/consent.ts",
+      "line": 153,
+      "operator": "equality-flip",
+      "before": "\treturn record.noticeVersion === notice.version ? { kind: \"valid\", record } : { kind: \"stale\", record };",
+      "after": "\treturn record.noticeVersion !== notice.version ? { kind: \"valid\", record } : { kind: \"stale\", record };",
+      "killedBy": "consent state: none is missing, the same notice version is valid, any other version is stale: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "src/consent/consent.ts#statement-deletion#0#if (kind === \"checkout\") return \"권한 동의: 검사 안 함(checkout 실행)\";",
+      "file": "src/consent/consent.ts",
+      "line": 179,
+      "operator": "statement-deletion",
+      "before": "\tif (kind === \"checkout\") return \"권한 동의: 검사 안 함(checkout 실행)\";",
+      "after": "",
+      "killedBy": "the status line shows the consent as checkout, given, stale or missing: notice_must_not_load",
+      "verdict": "killed",
+      "ms": 121
+    },
+    {
+      "id": "src/consent/consent.ts#logical-flip#0#return answer !== null && answer.normalize(\"NFC\") === CONSENT_WORD;",
+      "file": "src/consent/consent.ts",
+      "line": 191,
+      "operator": "logical-flip",
+      "before": "\treturn answer !== null && answer.normalize(\"NFC\") === CONSENT_WORD;",
+      "after": "\treturn answer !== null || answer.normalize(\"NFC\") === CONSENT_WORD;",
+      "killedBy": "only the exact word 동의 accepts; Enter, other words, spaces and EOF decline: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 101
+    },
+    {
+      "id": "src/consent/consent.ts#equality-flip#0#if (typeof value !== \"object\" || value === null) throw new Error(\"permission_notice_invalid\");",
+      "file": "src/consent/consent.ts",
+      "line": 47,
+      "operator": "equality-flip",
+      "before": "\tif (typeof value !== \"object\" || value === null) throw new Error(\"permission_notice_invalid\");",
+      "after": "\tif (typeof value === \"object\" || value === null) throw new Error(\"permission_notice_invalid\");",
+      "killedBy": "the notice parser accepts a positive integer version and non-blank text only: permission_notice_invalid",
+      "verdict": "killed",
+      "ms": 100
+    },
+    {
+      "id": "src/consent/consent.ts#return-change#0#if (typeof noticeVersion !== \"number\" || !Number.isInteger(noticeVersion)) return null;",
+      "file": "src/consent/consent.ts",
+      "line": 72,
+      "operator": "return-change",
+      "before": "\tif (typeof noticeVersion !== \"number\" || !Number.isInteger(noticeVersion)) return null;",
+      "after": "\tif (typeof noticeVersion !== \"number\" || !Number.isInteger(noticeVersion)) return \"context_changed\";",
+      "killedBy": "a consent record round-trips with 0600, creates a missing home, and malformed records read as none: null",
+      "verdict": "killed",
+      "ms": 114
+    },
+    {
+      "id": "src/consent/consent.ts#statement-deletion#0#if (readRecord(pending) === null) return false;",
+      "file": "src/consent/consent.ts",
+      "line": 131,
+      "operator": "statement-deletion",
+      "before": "\tif (readRecord(pending) === null) return false;",
+      "after": "",
+      "killedBy": "pending consent is promoted with the old record kept, restored on failure, and nothing happens without one: ENOENT: no such file or directory, rename '/tmp/zgw-mutant-run-oKkf08/zgw-consent-0Pksdn/home/consent.pending.json' -> '/tmp/zgw-mutant-run-oKkf08/zgw-consent-0Pksdn/home/consent.json'",
+      "verdict": "killed",
+      "ms": 115
+    },
+    {
+      "id": "src/consent/consent.ts#equality-flip#0#if (kind === \"checkout\") return null;",
+      "file": "src/consent/consent.ts",
+      "line": 167,
+      "operator": "equality-flip",
+      "before": "\tif (kind === \"checkout\") return null;",
+      "after": "\tif (kind !== \"checkout\") return null;",
+      "killedBy": "the start gate refuses an npm install without a valid record and never reads the notice for a checkout: notice_must_not_load",
+      "verdict": "killed",
+      "ms": 100
+    }
+  ],
+  "survivors": []
+}
