@@ -1,0 +1,42 @@
+The engine before and after an update from 3.2.0-beta to the published 3.3.0-beta, on a Mac in an isolated home (December 28, 2026, KST).
+The package is the one downloaded from npm (sha256 e920d1f3...4a18), and setup and the update downloaded the engines from npm by themselves.
+The pre-publish check (scripts/fresh-install-check.ts --release-gate) ran unchanged: fresh 9/0, page 11/0, update 10/0. A second program only read the engine
+link (omo/current), its engine.json and the running engines every 0.3 seconds, and wrote a line at each change. Reason: the check itself doesn't write down
+the engine after the update, and bug 839 was an update that reported success and kept the old engine.
+Result (last run): 5.1.188-zgw before the update; the link, engine.json and the running engine are 0.0.3-beta after it, and the old engine ends by itself.
+The first two runs are new installations of 3.3.0-beta. engine.json says "undefined" for 5.1.188-zgw because that engine has no version of its own.
+
+16:52:53 run 20261228075253 link=- engine.json=- running=[]
+16:52:59 run 20261228075253 link=- engine.json=- running=[.0.0.3-beta-install-r6E61J]
+16:53:01 run 20261228075253 link=- engine.json=- running=[]
+16:53:03 run 20261228075253 link=- engine.json=- running=[0.0.3-beta]
+16:53:09 run 20261228075253 link=- engine.json=- running=[]
+16:53:09 run 20261228075253 link=0.0.3-beta engine.json=0.0.3-beta running=[0.0.3-beta]
+16:53:13 run 20261228075253 link=0.0.3-beta engine.json=0.0.3-beta running=[]
+16:53:17 run 20261228075254 link=- engine.json=- running=[]
+16:53:23 run 20261228075254 link=- engine.json=- running=[.0.0.3-beta-install-HC0jDI]
+16:53:25 run 20261228075254 link=- engine.json=- running=[]
+16:53:27 run 20261228075254 link=- engine.json=- running=[0.0.3-beta]
+16:53:32 run 20261228075254 link=- engine.json=- running=[]
+16:53:33 run 20261228075254 link=0.0.3-beta engine.json=0.0.3-beta running=[0.0.3-beta]
+16:53:39 run 20261228075254 link=0.0.3-beta engine.json=0.0.3-beta running=[]
+16:53:43 run 20261228075255 link=- engine.json=- running=[]
+16:53:49 run 20261228075255 link=- engine.json=- running=[.5.1.188-zgw-install-wOjs1U]
+16:53:52 run 20261228075255 link=- engine.json=- running=[]
+16:53:54 run 20261228075255 link=- engine.json=- running=[5.1.188-zgw]
+16:53:57 run 20261228075255 link=- engine.json=- running=[.smoke-56vx7S,5.1.188-zgw]
+16:53:57 run 20261228075255 link=- engine.json=- running=[5.1.188-zgw]
+16:53:59 run 20261228075255 link=- engine.json=- running=[]
+16:54:00 run 20261228075255 link=5.1.188-zgw engine.json=undefined running=[]
+16:54:00 run 20261228075255 link=5.1.188-zgw engine.json=undefined running=[5.1.188-zgw]
+16:54:09 run 20261228075255 link=5.1.188-zgw engine.json=undefined running=[.0.0.3-beta-install-WCBwXH,5.1.188-zgw]
+16:54:10 run 20261228075255 link=5.1.188-zgw engine.json=undefined running=[5.1.188-zgw]
+16:54:12 run 20261228075255 link=5.1.188-zgw engine.json=undefined running=[0.0.3-beta,5.1.188-zgw]
+16:54:15 run 20261228075255 link=5.1.188-zgw engine.json=undefined running=[.smoke-s4Z6ji,0.0.3-beta,5.1.188-zgw]
+16:54:15 run 20261228075255 link=5.1.188-zgw engine.json=undefined running=[0.0.3-beta,5.1.188-zgw]
+16:54:17 run 20261228075255 link=5.1.188-zgw engine.json=undefined running=[5.1.188-zgw]
+16:54:18 run 20261228075255 link=0.0.3-beta engine.json=0.0.3-beta running=[5.1.188-zgw]
+16:54:18 run 20261228075255 link=0.0.3-beta engine.json=0.0.3-beta running=[0.0.3-beta,5.1.188-zgw]
+16:54:26 run 20261228075255 link=0.0.3-beta engine.json=0.0.3-beta running=[0.0.3-beta]
+16:54:26 run 20261228075255 link=0.0.3-beta engine.json=0.0.3-beta running=[]
+16:54:31 run 20261228075255 link=- engine.json=- running=[]
