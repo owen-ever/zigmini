@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Improvement 871 (work cabd5bf9): the water in **Ultra send** and **Swarm send** no longer moves in step. Why: both buttons used the same waves at the same moment, so they looked like one picture in two colours. Each time the buttons open, on the web page and in the app, each one now starts at another point of the same movement, at least 1.7 seconds apart. The shape, colour, speed and height of the waves are as before, and so is when they stop: with reduced motion, behind another window or tab, and when the buttons go away. No step for users.
 - Release evidence: 3.3.0-beta publish records (release pack `pack.json`, publish metadata `publish.json`, pre-publish fresh install 9/0, setup page 11/0 and 3.2.0-beta to 3.3.0-beta update 10/0), the same check with the package downloaded from npm, and the records of the engine package `zigmini-engine@0.0.3-beta` (work 3963134d). `engine-after-update.txt` shows that the update also changes the engine, from `5.1.188-zgw` to `0.0.3-beta`. Why: they show which packages were published and that they install and update in an isolated home. Docs only; no behavior change.
 
 ## 3.3.0-beta - 2026-12-28
