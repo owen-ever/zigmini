@@ -5,6 +5,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 ## Unreleased
 
 - Release evidence: 3.3.1-beta publish records (release pack `pack.json`, publish metadata `publish.json`, pre-publish fresh install 9/0, setup page 11/0 and 3.3.0-beta to 3.3.1-beta update 10/0), the same check with the package downloaded from npm, and the records of the engine package `zigmini-engine@0.0.4-beta` (work 675ab1bc). `engine-after-update.txt` shows that the update also changes the engine, from `0.0.3-beta` to `0.0.4-beta`. Why: they show which packages were published and that they install and update in an isolated home. Docs only; no behavior change.
+- Patch notes: recorded bug 875 (work 586d355f, docs only). Why: after the engine package is published, `scripts/release-publish.ts` waits about 20 minutes for the npm registry to show it, but all three engine releases took about 25.5 minutes. Each run ended with exit code 3 although the publish was done, and the check had to be run once more. Only the person or the work that releases sees this. Nothing changes for users.
 
 ## 3.3.1-beta - 2026-12-29
 
