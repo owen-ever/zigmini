@@ -254,12 +254,12 @@
 	.work-detail-body { margin-top: 4px; }
 	/* A pane stands right under the lines about the work, without a line between them. */
 	.work-pane { padding-top: 0; border-top: 0; }
-	/* Beside a part of the page's own the layer is a sheet over the screen below: it starts 68px down with round upper corners,
-	   the shade dims the rest of the screen, and its button is an x at the right end of the head. */
-	.work-detail[data-talk][data-picked] { inset: calc(var(--lost, 0px) + 68px) 0 0; padding-bottom: 20px; border-radius: 18px 18px 0 0; background: none; }
-	/* The shade lies under the sheet's ground, so the ground is a layer of its own too: both stand behind what the sheet shows. */
-	.work-detail[data-talk][data-picked]::before { content: ""; position: fixed; inset: calc(var(--lost, 0px) + 68px) 0 0; z-index: -1; border-radius: inherit; background: var(--page); }
-	.work-shade { display: block; position: fixed; inset: var(--lost, 0px) 0 0; z-index: -2; background: var(--shade); }
+	/* Beside a part of the page's own the layer is a sheet over the screen below, open or closing: it starts 68px down with round
+	   upper corners, and its button is an x at the right end of the head. What dims the rest of the screen is a shadow of the sheet's
+	   own, so both come and go as one picture; it is cut off where the line of a lost connection stands. */
+	.work-detail[data-talk] { --above: 68px; inset: calc(var(--lost, 0px) + var(--above)) 0 0; padding-bottom: 20px; border-radius: 18px 18px 0 0; box-shadow: 0 0 0 100vmax var(--shade); clip-path: inset(calc(-1 * var(--above)) 0 0); }
+	/* The part of the dimmed rest that a finger reaches: a press on it closes the sheet. */
+	.work-shade { display: block; position: fixed; inset: var(--lost, 0px) 0 auto; z-index: -1; height: var(--above); }
 	[data-talk] > .work-detail-head { min-height: 54px; padding-top: 10px; }
 	[data-talk] > .work-detail-head > .work-detail-close { order: 1; margin: 0; padding: 0; justify-items: end; }
 	[data-talk] > .work-detail-body { margin-top: 16px; }

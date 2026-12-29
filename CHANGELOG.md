@@ -12,6 +12,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
   - Read what the work does, write to it with up to four pictures, and answer its questions there. Your words come before main's instructions. Main isn't woken by them: it reads them on its next turn, and can't give the work a new instruction, close it or cancel it before that.
   - **Stop this answer** stops only what the work writes now. **Stop the whole work** cancels the work and asks first. A finished work answers and stays finished; **Reopen** gives it more to do.
   - The details have two tabs. **Info** holds the model, the work ID and the recent activity. **List** shows the to-do list the work keeps for itself, and changes when the work changes it.
+  - On a phone the details come up over the conversation as a sheet, and leave the same way.
   - A press on a finished slot no longer clears it. Use **Empty the slot** in the details. Failed and broken slots stay, as before.
   - This is on the web. The app comes later, and its slots work as before. There's nothing to set and nothing to move. The guided tour and the manual (2.7) tell about it.
 - New (improvement 901, work b77fbcf2): a line with the date stands between the messages of two days, on the web and in the app. Why: a message shows only its time, so after midnight "00:58" didn't say which day it was.

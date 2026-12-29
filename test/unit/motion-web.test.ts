@@ -66,3 +66,9 @@ test("nothing is left after a move: no part that glides asks the browser to keep
 	expect(gliding.filter((rule) => /will-change|backdrop-filter|animation/.test(rule.body)).map((rule) => rule.selector)).toEqual([]);
 	expect(flat.filter((rule) => /will-change/.test(rule.body) && !/\.send-mode|\.logo/.test(rule.selector)).map((rule) => rule.selector)).toEqual([]);
 });
+
+test("a layer keeps its shape while it leaves: no rule gives the detail of a work its place or its look only while a work is picked", () => {
+	// The pick is over from the first moment of the way out. A sheet that lost its rules there grew to the whole screen before it left.
+	expect(flat.filter((rule) => rule.selector.includes(".work-detail")).length).toBeGreaterThan(5);
+	expect(flat.filter((rule) => rule.selector.split(",").some((one) => /\.work-detail(?![\w-])/.test(one) && one.replace(/:not\([^)]*\)/g, "").includes("[data-picked]"))).map((rule) => rule.selector)).toEqual([]);
+});

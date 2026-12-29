@@ -237,7 +237,8 @@ What glides, and how (style.css: "Opening and closing", and the rules of the sid
 - The memo; the manual and the agents (the shade fades, the card rises 8px); the held new session (the dialog and its backdrop).
 - Every `<details>`, the last-sent line, and in the settings the cleanup log, the questions before a removal and the question
   of an update: their height opens and closes.
-- On a phone the detail of a work: it comes in from the right and leaves there. It keeps what it shows until it is gone
+- On a phone the detail of a work: it comes in from the right and leaves there. Beside its conversation it is a sheet, which fades
+  with the shade around it and rises 8px. It keeps what it shows until it is gone
   (`whenGone` of web/motion.js, the one script of this rule: a part that closes and then shows something else).
 
 What does not glide: a change of screens or of a pane of the settings, a new message, a toast, a tooltip, the tour, a notice

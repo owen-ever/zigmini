@@ -1510,11 +1510,14 @@ details:not([open])::details-content { block-size: 0; overflow-y: clip; pointer-
 	transition-duration: var(--move-close); transition-timing-function: var(--move-ease), var(--move-ease), var(--move-ease), var(--move-ease), step-start, ease;
 }
 :is(.inbox-dismiss[id], #gc-audit-list) { --gap: 14px; }
-/* On a phone the detail of a work is a layer (insight.css): it comes in from the right and leaves there. Leaving the Work
+/* On a phone the detail of a work is a layer (insight.css): alone, it comes in from the right and leaves there. Leaving the Work
    screen is a change of screens, which never glides. */
 @media (max-width: 640px) {
 	.work-detail { transition: transform var(--move-open) var(--move-ease), display var(--move-open) allow-discrete; @starting-style { transform: translateX(100%); } }
 	.work-detail:not([data-picked]) { transform: translateX(100%); transition-duration: var(--move-close); pointer-events: none; interactivity: inert; }
+	/* Beside a conversation it is a sheet over it: that fades, and rises into its place. */
+	.work-detail[data-talk] { transition: opacity var(--move-open) var(--move-ease), transform var(--move-open) var(--move-ease), display var(--move-open) allow-discrete; @starting-style { opacity: 0; transform: translateY(8px); } }
+	.work-detail[data-talk]:not([data-picked]) { opacity: 0; transform: translateY(8px); transition-duration: var(--move-close); }
 	.work-detail[hidden] { transition: none; }
 }
 
