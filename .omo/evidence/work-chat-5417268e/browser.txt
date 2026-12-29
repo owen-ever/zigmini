@@ -1,0 +1,78 @@
+# The view in a real browser (Aside, own background tabs) on a gateway with the real engine (0.0.4-beta) and a scripted model,
+# 2026-12-29 15:59 KST, on commit c458a8e5e. The page is test/fixtures/work-chat-page; "locked" is the shipped page.
+# 68 checks passed, 0 failed. Widths 1440x900 and 390x844, light and dark. The pictures are not in the repository.
+--- running work, wide
+OK   the page speaks Korean
+OK page is ready
+OK card on the board
+OK the conversation opens
+OK with the events on, the tool lines show
+OK layout wide dark, events on
+OK layout wide dark
+OK the picture waits in the composer
+OK the text shows as delivered
+OK the picture shows in the row
+OK layout wide light
+OK the work goes on with the message
+OK the answer is no longer being written
+OK   tab closed
+OK   the message reached the running work once 1
+OK   the stopped answer leaves the work waiting waiting
+--- question and whole stop, wide
+OK   the page speaks Korean
+OK page is ready
+OK card on the board
+OK the question card is in the conversation
+OK the work writes nothing while its question waits
+OK layout question
+OK the answered card leaves
+OK back to the chat
+OK card on the board
+OK the other work opens
+OK it asks first
+OK the work ends as cancelled and its slot can be emptied
+OK   tab closed
+OK   the answer reached the work
+OK   the stopped work is cancelled cancelled
+--- phone width
+OK   the page speaks Korean
+OK page is ready
+OK card on the board
+OK the conversation opens on a phone width
+OK layout narrow dark
+OK the answer comes
+OK layout narrow dark after an answer
+OK layout narrow light
+OK back to the chat on a phone width
+OK   tab closed
+OK   the message reached the resting work once 1
+--- ended work
+OK   the page speaks Korean
+OK page is ready
+OK card on the board
+OK the ended work opens and does not empty its slot
+OK the work's rows carry the product's name and the start of its id
+OK the work's rows carry the product's picture
+OK main's row keeps main's name and mark
+OK layout ended
+OK the ended work answers
+OK it is still ended
+OK reopened, it works again
+OK   tab closed
+OK   the reopened work runs running
+--- no folder, then an emptied slot
+OK   the page speaks Korean
+OK page is ready
+OK card on the board
+OK it says why nothing can be written
+OK there is no text field
+OK the slot is empty
+OK   tab closed
+--- locked
+OK   the page speaks Korean
+OK page is ready
+OK card on the board
+OK the slot is empty as before
+OK no trace of the view on the shipped page 0,0
+OK   tab closed
+RESULT failed=0
