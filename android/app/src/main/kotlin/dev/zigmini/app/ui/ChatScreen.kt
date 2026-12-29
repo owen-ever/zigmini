@@ -320,12 +320,11 @@ fun ChatScreen(state: UiState, actions: AppActions, railed: Boolean = false) {
             Box(Modifier.fillMaxSize().sendModeBackdrop(backdrop, Zig.bg)) {
                 MessageList(state.chat.items, state.outbox.entries.filter { it.conv == state.chat.conv }, state.hasOlder, state.serverUrl, actions, state.focusAction, state.inbox, state.security, online = state.connection == GatewaySocket.State.OPEN, referencesEnabled = !state.sendingImages, sentDocuments = state.sentDocuments, hostSupported = state.hostSupported, navLiftDp = sendModeStackDp(shownModes.size))
             }
-            if (state.memoOpen) {
-                BackHandler { actions.setMemoOpen(false) }
-                MemoPanel(state, actions, Modifier.matchParentSize())
-            }
-            if (menuOpen) {
-                SlashMenu(state, commands, active, onHighlight = { menu.index = it }, onPick = pick, retry = actions.loadCommands, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = MENU_GAP))
+            if (state.memoOpen) BackHandler { actions.setMemoOpen(false) }
+            Floating(state.memoOpen, Modifier.matchParentSize()) { MemoPanel(state, actions, Modifier.fillMaxSize()) }
+            val listed = lastWhile(menuOpen, commands)
+            Floating(menuOpen, Modifier.align(Alignment.BottomCenter).padding(bottom = MENU_GAP)) {
+                SlashMenu(state, listed, active, onHighlight = { menu.index = it }, onPick = pick, retry = actions.loadCommands, modifier = Modifier)
             }
             SendModePills(shownModes, sendMode, Modifier.align(Alignment.BottomEnd), backdrop)
         }
@@ -337,8 +336,12 @@ fun ChatScreen(state: UiState, actions: AppActions, railed: Boolean = false) {
             }
             hostFocus = it.hasFocus
         }.focusGroup()) {
-            if (state.hostDraft?.open == true) HostFileSheet(state, actions, hostEntries.getOrNull(hostActive)?.entryToken, hostPick,
-                close = { hostDismissed = true; actions.closeHostFiles() }, modifier = Modifier.onPreviewKeyEvent(onKey).floatAbove().padding(bottom = MENU_GAP))
+            val files = state.hostDraft?.open == true
+            val sheet = lastWhile(files, state)
+            Floating(files, Modifier.floatAbove().padding(bottom = MENU_GAP)) {
+                HostFileSheet(sheet, actions, hostEntries.getOrNull(hostActive)?.entryToken, hostPick,
+                    close = { hostDismissed = true; actions.closeHostFiles() }, modifier = Modifier.onPreviewKeyEvent(onKey))
+            }
             Composer(state, actions, draft, setDraft, onKey) { send(null) }
         }
     }
@@ -777,7 +780,7 @@ private fun MessageList(
     val readKey = items.lastOrNull { it is ChatItem.User }?.key
     val profile = LocalProfile.current
     val lang = LocalUiLanguage.current
-    LazyColumn(Modifier.fillMaxSize().nestedScroll(hand).testTag("messages"), state = list, contentPadding = PaddingValues(bottom = ROW_GAP)) {
+    LazyColumn(Modifier.fillMaxSize().keepsPlace(list) { follows }.nestedScroll(hand).testTag("messages"), state = list, contentPadding = PaddingValues(bottom = ROW_GAP)) {
         itemsIndexed(items, key = { _, item -> item.key }) { index, item ->
             val place = places.getOrNull(index)
             val follows = place?.follows == true

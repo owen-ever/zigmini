@@ -1,5 +1,7 @@
 // Work 52664c6d: the new app pressed by hand on an owned emulator, against an isolated gateway with the engine under test and a fake model.
-//   ZIGMINI_HOME=<scratch> ZGW_HOME=<scratch> ZGW_OMO_BIN=<test engine> bun phone-check.ts <new apk> <3.3.2-beta apk> <emulator.sh> <folder for pictures> [Android API of the emulator, 33]
+//   ZIGMINI_HOME=<scratch> ZGW_HOME=<scratch> ZGW_OMO_BIN=<test engine> bun phone-check.ts <new apk> <3.3.2-beta apk> <emulator.sh> <folder for pictures> [Android API of the emulator, 33] [costs[:states[:rounds]]] [apk to compare]
+// With "costs" it presses nothing of the list below and measures instead what the old and the new app cost, in turns (costs.json).
+// Its state "side" opens and closes the side column of the opened phone, with the new apk and with the one to compare in turns; "film" records what opens and closes.
 // Both apks are debug builds of the same key: a release is signed with another one, and Android refuses to install one over the other.
 // The two sizes stand for the closed and the opened foldable. What a press did is read from the gateway where the gateway keeps it.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -7,7 +9,7 @@ import { dirname, join } from "node:path";
 import { Store } from "../../../../src/store.ts";
 import { startInboxServer } from "../../../../test/fixtures/inbox-server.ts";
 
-const [apk, oldApk, emulator, out, API = "33"] = process.argv.slice(2) as [string, string, string, string, string?];
+const [apk, oldApk, emulator, out, API = "33", only, otherApk] = process.argv.slice(2) as [string, string, string, string, string?, string?, string?];
 if (!out) throw new Error("usage: phone-check.ts <new apk> <3.3.2-beta apk> <emulator.sh> <folder for pictures>");
 mkdirSync(out, { recursive: true });
 const ROOT = join(import.meta.dir, "../../../.."), PKG = "dev.zigmini.app";
@@ -153,6 +155,203 @@ async function send(text: string): Promise<void> {
 	await keyboardAway();
 }
 
+const DONE = new Error("measured");
+/**
+ * What the app costs: the processor time of its own process from /proc, over ten seconds of each state, and its memory. The old app, the
+ * new one and the new one with low-spec take turns on one phone. Debug builds are slower than released ones, so only the difference counts.
+ */
+async function costs(): Promise<void> {
+	const [, states, rounds] = only!.split(":"), wanted = (state: string) => !states || states.split(",").includes(state);
+	const SECONDS = 10, ROUNDS = Number(rounds ?? 2), rows: { round: number; app: string; state: string; cpuPercent: number; phonePercent: number; megabytes: number }[] = [];
+	await shell("settings put global animator_duration_scale 1; cmd uimode night yes");
+	await adb("root");
+	await adb("wait-for-device");
+	const spent = async () => {
+		const [own, all] = (await shell(`cat /proc/$(pidof ${PKG})/stat; head -1 /proc/stat`)).split("\n") as [string, string];
+		const mine = own.slice(own.lastIndexOf(")") + 2).split(" "), phone = all.trim().split(/\s+/).slice(1).map(Number);
+		return { own: Number(mine[11]) + Number(mine[12]), phone: phone.reduce((a, b) => a + b, 0) - phone[3]! - phone[4]!, at: performance.now() };
+	};
+	const sideButtons = new Map<string, Node>();
+	const measure = async (round: number, app: string, state: string, during: () => Promise<unknown> = () => Bun.sleep(SECONDS * 1000)) => {
+		await Bun.sleep(3000);
+		const from = await spent();
+		await during();
+		const to = await spent(), seconds = (to.at - from.at) / 1000;
+		const megabytes = Math.round(Number(/TOTAL PSS:\s+(\d+)/.exec(await shell(`dumpsys meminfo ${PKG}`))?.[1]) / 1024);
+		// A tick of /proc is a hundredth of a second.
+		rows.push({ round, app, state, cpuPercent: Math.round((to.own - from.own) / seconds * 10) / 10, phonePercent: Math.round((to.phone - from.phone) / seconds * 10) / 10, megabytes });
+		console.log(`COST ${JSON.stringify(rows.at(-1))}`);
+	};
+	const use = async (app: string) => {
+		await shell(`am force-stop ${PKG}`);
+		await adb("install", "-r", "-d", app === "old" ? oldApk : apk);
+		await start();
+		await until(`the chat of the ${app} app`, (nodes) => editors(nodes).length >= 1 && (app === "old" || named("딸깍")(nodes)), 60);
+		if (app === "old") return;
+		await press("더보기");
+		const lowSpec = (nodes: Node[]) => nodes.find((n) => n.said === "저사양 모드"), low = app === "new, low-spec";
+		if (await switchedOn(await until("the low-spec switch", lowSpec)) !== low) await tap(await until("the low-spec switch", lowSpec));
+		for (const end = Date.now() + 10_000; await switchedOn(await until("the low-spec switch", lowSpec)) !== low;) if (Date.now() > end) throw new Error("low-spec did not change");
+		await press("딸깍");
+		await until("the chat", (nodes) => editors(nodes).length >= 1);
+	};
+	await adb("install", oldApk);
+	await shell(`pm clear ${PKG}`);
+	await mayNotify();
+	await start();
+	await enroll();
+	await until("the message field of the old app", (nodes) => editors(nodes).length === 1, 60);
+	await use("new");
+	// Something to scroll: long texts of the user, each with the short answer of the fake model.
+	for (let i = 0; i < 6; i++) await send(`Text ${i} ${"to fill the chat with lines ".repeat(12).trim()}`);
+	const turns = async (body: (round: number, app: string) => Promise<void>) => {
+		for (let round = 1; round <= ROUNDS; round++) for (const app of ["old", "new", "new, low-spec"]) {
+			await use(app);
+			await keyboardAway();
+			await body(round, app);
+		}
+	};
+	if (["idle", "scrolling", "typing"].some(wanted)) await turns(async (round, app) => {
+		if (wanted("idle")) await measure(round, app, "idle");
+		if (round === 1) await shoot(`cost-${app}-idle`);
+		if (wanted("scrolling")) await measure(round, app, "scrolling", async () => { for (let i = 0; i < 6; i++) await shell("input swipe 540 700 540 1500 300; input swipe 540 1500 540 700 300"); });
+		if (!wanted("typing")) return;
+		await tap(await until("the message field", (nodes) => editors(nodes)[0]));
+		for (const end = Date.now() + 15_000; !(await keyboardUp());) if (Date.now() > end) throw new Error("the keyboard did not open"); else await Bun.sleep(200);
+		await shell("input text 'Put%sthe%sresults%sin%sa%stable'");
+		await until("the text in the field", (nodes) => editors(nodes).some((n) => n.text === "Put the results in a table"));
+		await measure(round, app, "typing");
+		if (round === 1) await shoot(`cost-${app}-typing`);
+		await shell(`input keyevent ${"67 ".repeat(30).trim()}`);
+		await keyboardAway();
+	});
+	const FOLD = "오른쪽 칸 접기", UNFOLD = "오른쪽 칸 펼치기";
+	/** The chat of the opened phone with [file] installed, at rest. */
+	const opened = async (file: string) => {
+		await shell(`am force-stop ${PKG}`);
+		await adb("install", "-r", "-d", file);
+		await size(OPENED);
+		await start();
+		await until("the side column", named(FOLD), 60);
+		await Bun.sleep(3000);
+	};
+	if (wanted("side")) {
+		// Ten times shut and open: the frames Android counts, how many came late, how long the slow ones took, and what it costs at rest afterwards.
+		const files = [["new", apk], ...(otherApk ? [["compared", otherApk]] : [])] as [string, string][];
+		for (let round = 1; round <= ROUNDS; round++) for (const [app, file] of files) {
+			await opened(file);
+			for (const name of [FOLD, UNFOLD]) { const button = await until(name, named(name)); sideButtons.set(name, button); await tap(button); }
+			await until("the column again", named(FOLD));
+			await shell(`dumpsys gfxinfo ${PKG} reset > /dev/null`);
+			const from = await spent();
+			await shell(`for i in 1 2 3 4 5 6 7 8 9 10; do ${[FOLD, UNFOLD].map((name) => { const b = sideButtons.get(name)!; return `input tap ${Math.round((b.left + b.right) / 2)} ${Math.round((b.top + b.bottom) / 2)}; sleep 0.5`; }).join("; ")}; done`);
+			const to = await spent(), text = await shell(`dumpsys gfxinfo ${PKG}`), number = (what: string) => Number(new RegExp(`${what}: (\\d+)`).exec(text)?.[1]);
+			const seen = { frames: number("Total frames rendered"), janky: number("Janky frames"), p50: number("50th percentile"), p90: number("90th percentile"), p99: number("99th percentile"), missedVsync: number("Number Missed Vsync"), slowUi: number("Number Slow UI thread"), cpuPercent: Math.round((to.own - from.own) / ((to.at - from.at) / 1000) * 10) / 10 };
+			await Bun.sleep(3000);
+			const rest = await spent();
+			await Bun.sleep(10_000);
+			const after = await spent();
+			console.log(`SIDE ${JSON.stringify({ round, app, ...seen, restPercent: Math.round((after.own - rest.own) / ((after.at - rest.at) / 1000) * 10) / 10 })}`);
+		}
+	}
+	if (wanted("film")) {
+		/** Records the screen while [body] runs. Android writes the end of the file when it is asked to stop. */
+		const film = async (name: string, body: () => Promise<void>) => {
+			const recording = shell("screenrecord --bit-rate 12000000 --time-limit 25 /sdcard/film.mp4").catch(() => "");
+			await Bun.sleep(1200);
+			await body();
+			await Bun.sleep(600);
+			await shell("pkill -INT screenrecord; true");
+			await recording;
+			await Bun.sleep(500);
+			await Bun.write(join(out, `film-${name}.mp4`), await run("adb", API, "exec-out", "cat", "/sdcard/film.mp4"));
+			console.log(`FILM ${name}`);
+		};
+		/** Taps and lets the move end. The places are read before the film, for reading the screen takes a second. */
+		const calm = async (n: Node) => { await tap(n); await Bun.sleep(700); };
+		const day = (light: boolean) => shell(`cmd uimode night ${light ? "no" : "yes"}`);
+		await opened(apk);
+		const fold = await until(FOLD, named(FOLD));
+		await tap(fold);
+		const unfold = await until(UNFOLD, named(UNFOLD));
+		await tap(unfold);
+		await until(FOLD, named(FOLD));
+		for (const light of [false, true]) {
+			await day(light);
+			await Bun.sleep(3000);
+			await film(`side-${light ? "light" : "dark"}`, async () => { for (let i = 0; i < 3; i++) { await calm(fold); await calm(unfold); } });
+		}
+		await film("side-turned-back", async () => { await shell(`for i in 1 2 3 4; do input tap ${Math.round((fold.left + fold.right) / 2)} ${Math.round((fold.top + fold.bottom) / 2)}; sleep 0.07; done`); await Bun.sleep(700); });
+		check("four presses on the way, one after another, leave the column open", named(FOLD)(await screen()) !== undefined);
+		type Find = (nodes: Node[]) => Node | undefined;
+		// FILMS names the parts to film, as in "clip,slash"; without it all of them are.
+		const films = process.env.FILMS?.split(",");
+		const BACK = "input keyevent 4";
+		/**
+		 * One thing that opens and closes, three times in each theme. What opens and what shuts it is a place on the screen, looked up before
+		 * the film, or a command of the shell. A part that can't be filmed fails its check, and the others go on.
+		 */
+		const both = async (name: string, open: Find | string, shut: Find | string, before: () => Promise<unknown> = async () => {}) => {
+			if (films && !films.includes(name)) return;
+			try {
+				const press = async (by: Find | string, what: string) => {
+					if (typeof by === "string") return by;
+					const n = await until(`${name}: ${what}`, by, 20);
+					return `input tap ${Math.round((n.left + n.right) / 2)} ${Math.round((n.top + n.bottom) / 2)}`;
+				};
+				for (const light of [false, true]) {
+					await day(light);
+					await Bun.sleep(3000);
+					await before();
+					const first = await press(open, "what opens it");
+					await shell(first);
+					await Bun.sleep(900);
+					const second = await press(shut, "what shuts it");
+					await shell(second);
+					await Bun.sleep(900);
+					await film(`${name}-${light ? "light" : "dark"}`, async () => { for (let i = 0; i < 3; i++) for (const command of [first, second]) { await shell(command); await Bun.sleep(700); } });
+				}
+			} catch (error) {
+				check(`${name} is filmed`, false, String(error));
+			}
+		};
+		const page = (item: string): Find => (nodes) => nodes.find((n) => (n.text === item || n.said.startsWith(item)) && n.top > 1900);
+		await shell(`am force-stop ${PKG}`);
+		await size(CLOSED);
+		await start();
+		await until("the chat of the phone", named("쪽지"), 60);
+		await both("memo", named("쪽지"), named("닫기"));
+		await both("clip", named("첨부와 참조"), BACK);
+		await both("slash", "input text '/'", "input keyevent 67", async () => {
+			if (await keyboardUp()) return;
+			await tap(await until("the message field", (nodes) => editors(nodes)[0]));
+			for (const end = Date.now() + 15_000; !(await keyboardUp());) if (Date.now() > end) throw new Error("the keyboard did not open"); else await Bun.sleep(200);
+		});
+		await keyboardAway();
+		await tap(await until("the inbox", page("확인함")));
+		await both("inbox-delete", named("확인함에서 삭제"), named("그대로 두기"), () => scrollTo("확인함에서 삭제"));
+		await tap(await until("the work page", page("작업")));
+		await both("work-detail", holds("Translate the user guide"), BACK);
+		await tap(await until("the More page", page("더보기")));
+		await tap(await until("the model accounts", holds("모델 계정")));
+		await both("accounts-others", holds("다른 제공자"), holds("다른 제공자"));
+		await shell(BACK);
+		await tap(await until("the chat", page("딸깍")));
+	}
+	if (wanted("works move")) {
+		// The drawing moves while the main agent answers: the fake model keeps this answer back until the gateway stops.
+		await fetch(`${server.harness.fakeModelUrl}/__control/hold/main-move`, { method: "POST" });
+		await send("FT_HOLD move");
+		await turns(async (round, app) => {
+			await tap(await until("the way to the work status", (nodes) => (app === "old" ? holds("작업 상태 보기")(nodes) : named("작업")(nodes))));
+			await until("the cards of the works", holds("Translate the user guide"));
+			await measure(round, app, "works move");
+			if (round === 1) await shoot(`cost-${app}-works`);
+		});
+	}
+	writeFileSync(join(out, "costs.json"), `${JSON.stringify({ seconds: SECONDS, rounds: ROUNDS, android: API, rows }, null, "\t")}\n`);
+}
+
 await run("start-adb").catch(() => undefined);
 const emu = Bun.spawn([emulator, "run", API], { stdin: "ignore", stdout: "ignore", stderr: "ignore" });
 // The emulator starts through LaunchServices, so it outlives this process: a run that is stopped halfway closes it as well.
@@ -171,6 +370,11 @@ try {
 	await size(CLOSED);
 	await shell("settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0; settings put system font_scale 1.0; svc power stayon true; input keyevent 82; logcat -c || true");
 	if (await shell(`pm list packages ${PKG}`) !== "") await adb("uninstall", PKG);
+
+	if (only?.startsWith("costs")) {
+		await costs();
+		throw DONE;
+	}
 
 	// 3.3.2-beta first, then the new app over it.
 	await adb("install", oldApk);
@@ -351,8 +555,8 @@ try {
 	const died = await shell(`logcat -d -b crash; logcat -d | grep -E 'ANR in ${PKG}' || true`);
 	check("the app never crashed and never hung", !died.includes(PKG), died.slice(0, 800));
 } catch (error) {
-	check("the run came to its end", false, error instanceof Error ? error.stack ?? error.message : String(error));
-	await shoot("failure-end").catch(() => undefined);
+	if (error !== DONE) check("the run came to its end", false, error instanceof Error ? error.stack ?? error.message : String(error));
+	if (error !== DONE) await shoot("failure-end").catch(() => undefined);
 } finally {
 	await close();
 	writeFileSync(join(out, "result.json"), `${JSON.stringify({ passed: checks.filter((entry) => entry.pass).length, failed: checks.filter((entry) => !entry.pass).length, checks }, null, "\t")}\n`);
