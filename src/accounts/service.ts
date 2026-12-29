@@ -147,11 +147,12 @@ export function needsAttention(accounts: readonly Row[]): boolean {
 }
 
 /**
- * G24: the accounts the engine can test, by provider: its test runs Claude Code itself, so it takes only an account whose sign-in Claude
- * Code holds. Improvement 903: this is the only place that says so; the web and the app draw their button from the listing's `canTest`.
+ * G24: the accounts the engine can test, by provider. The Claude test runs Claude Code itself, so it takes only an account whose sign-in
+ * Claude Code holds. Improvement 889: of ChatGPT the engine marks the accounts it takes, so an engine before 0.0.5-beta offers none.
+ * Improvement 903: this is the only place that says so; the web and the app draw their button from the listing's `canTest`.
  */
 function accountCanTest(provider: string, account: Row): boolean {
-	return provider === CLAUDE_PROVIDER && account.store === "claude-cli";
+	return provider === CLAUDE_PROVIDER ? account.store === "claude-cli" : account.testable === true;
 }
 
 /** The listing fields a surface may show; e-mail, organization, display name and check messages stay in the engine. */

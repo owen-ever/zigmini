@@ -81,6 +81,8 @@ export interface ConnectOptions {
 	readonly modelId?: string;
 	/** The stored accounts, as auth.json holds them. */
 	readonly auth?: Loose;
+	/** Keeps the accounts in auth.json of the agent folder and their health beside it, as the engine does; without it both stay out of the folder. */
+	readonly accountFiles?: boolean;
 	/** The file of a closed session to open again; a new session without it. */
 	readonly sessionFile?: string;
 }
@@ -94,10 +96,13 @@ export async function connect(m: Modules, options: ConnectOptions = {}) {
 	const faux = fn(m.ai, "registerFauxProvider")(options.modelId === undefined ? {} : { models: [{ id: options.modelId }] }) as Faux;
 	faux.setResponses([]);
 	const model = faux.getModel();
-	const authStorage = call(m.at("core/auth-storage.ts").AuthStorage, "inMemory", options.auth ?? {}) as object;
+	const AuthStorage = m.at("core/auth-storage.ts").AuthStorage;
+	if (options.accountFiles === true) writeFileSync(join(agentDir, "auth.json"), JSON.stringify(options.auth ?? {}), { mode: 0o600 });
+	const authStorage = (options.accountFiles === true ? call(AuthStorage, "create", join(agentDir, "auth.json")) : call(AuthStorage, "inMemory", options.auth ?? {})) as object;
 	await call(authStorage, "modify", model.provider, async () => ({ type: "api_key", key: "faux-key" }));
 	const modelRuntime = await call(m.at("core/model-runtime.ts").ModelRuntime, "create", {
-		credentials: authStorage, modelsPath: null, modelsStore: make(m.at("core/models-store.ts"), "InMemoryCodingAgentModelsStore"), allowModelNetwork: false }) as object;
+		credentials: authStorage, modelsPath: null, modelsStore: make(m.at("core/models-store.ts"), "InMemoryCodingAgentModelsStore"), allowModelNetwork: false,
+		...(options.accountFiles === true ? { agentDir } : {}) }) as object;
 	const modelRegistry = make(m.at("core/model-registry.ts"), "ModelRegistry", modelRuntime, authStorage);
 	call(modelRegistry, "registerProvider", model.provider, { baseUrl: "http://127.0.0.1:9", apiKey: "faux-key", api: faux.api, models: faux.models });
 	const settingsManager = call(m.at("core/settings-manager.ts").SettingsManager, "inMemory",
@@ -157,7 +162,7 @@ export async function connect(m: Modules, options: ConnectOptions = {}) {
 		return await answered;
 	};
 	return {
-		session, host, faux, records, next, send, authStorage, modelRuntime, settingsManager,
+		session, host, faux, records, next, send, authStorage, modelRuntime, settingsManager, agentDir,
 		data: async (command: Loose) => {
 			const response = await send(command);
 			ok(response.success === true, `refused: ${String(response.error)}`);

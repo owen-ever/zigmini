@@ -533,6 +533,28 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		// A part of a second counts as a whole one: rounded down it would let in a package published after the date.
 		deepStrictEqual(ageAt("2026-12-26T10:00:01.001Z"), command(2));
 	} },
+	{ name: "bug 906: a package from npm keeps its version when npm tags a newer one as latest", run: ({ build }) => inTemp(async (folder) => {
+		const until = "2026-12-26T10:00:00Z", time = { "1.3.0": "2025-02-22T00:00:00.000Z", "1.3.1": "2025-09-29T00:00:00.000Z", "1.3.2": "2026-12-28T00:00:00.000Z" };
+		let latest = "1.3.0";
+		const npm = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: (request) => Response.json({
+			name: "outside", "dist-tags": { latest }, time,
+			versions: Object.fromEntries(Object.keys(time).map((version) => [version, { name: "outside", version, dist: { tarball: `${new URL(request.url).origin}/outside-${version}.tgz`, integrity: `sha512-${Buffer.alloc(64, version).toString("base64")}` } }])),
+		}) });
+		/** A new folder with caches of its own, as each build has. */
+		const engine = (name: string) => {
+			const artifact = writeTree(join(folder, name), { "package.json": json({ dependencies: { outside: "^1.3.0" } }), ".npmrc": `registry=${npm.url}\n` });
+			mkdirSync(join(artifact, "logs"));
+			return { artifact, lock: join(artifact, "bun.lock"), steps: new build.Steps(build.stepEnv(artifact), join(artifact, "logs"), new AbortController().signal) };
+		};
+		try {
+			const before = engine("before"), next = engine("next");
+			await before.steps.run("lock", build.lockCommand(until), before.artifact, 30_000);
+			ok(readFileSync(before.lock, "utf8").includes("outside@1.3.0"));
+			latest = "1.3.2";
+			await build.lockPackages(next.steps, next.artifact, until, before.lock);
+			strictEqual(/outside@[\d.]+/.exec(readFileSync(next.lock, "utf8"))?.[0], "outside@1.3.0");
+		} finally { await npm.stop(true); }
+	}) },
 	{ name: "the steps see no variable of the caller", run: ({ build }) => {
 		const env = build.stepEnv("/w");
 		deepStrictEqual([env.HOME, env.TMPDIR, env.PATH], ["/w/home", "/w/tmp", "/w/bin:/usr/bin:/bin:/usr/sbin:/sbin"]);
@@ -563,6 +585,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: BUILD, anchor: "export async function withBuildFolder<" },
 	{ file: BUILD, anchor: "export async function toolVersions(" },
 	{ file: BUILD, anchor: "export function lockCommand(" },
+	{ file: BUILD, anchor: "export async function lockPackages(" },
 	{ file: BUILD, anchor: "export function removeLeftOut(" },
 	{ file: BUILD, anchor: "export async function fetchSource(" },
 	{ file: BUILD, anchor: "export function finishSenpiPackage(" },

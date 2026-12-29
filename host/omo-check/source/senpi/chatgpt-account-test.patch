@@ -1,0 +1,240 @@
+diff --git a/packages/coding-agent/docs/rpc.md b/packages/coding-agent/docs/rpc.md
+index 1d10c74..e51a4b7 100644
+--- a/packages/coding-agent/docs/rpc.md
++++ b/packages/coding-agent/docs/rpc.md
+@@ -612,7 +612,7 @@ optional block reason or expiry fields remain readable.
+ 
+ #### test_provider_account
+ 
+-Re-run the sign-in connection test on one Claude subscription account, for example to retry a failed `check`. Hosts that answer it advertise `provider_account_test` in `get_protocol_info`.
++Test one Claude or ChatGPT subscription account with one short request; on a Claude account it is the sign-in connection test again, for example to retry a failed `check`. Hosts that answer it advertise `provider_account_test` in `get_protocol_info`.
+ 
+ ```json
+ {"id": "t1", "type": "test_provider_account", "provider": "anthropic-subscription", "name": "work"}
+@@ -622,9 +622,11 @@ Re-run the sign-in connection test on one Claude subscription account, for examp
+ {"id": "t1", "type": "response", "command": "test_provider_account", "success": true, "data": {"check": {"model": "claude-opus-5-5", "outcome": "ok", "at": 1793000000000}}}
+ ```
+ 
+-The test is one "Reply with OK" turn pinned to that account with account fallback off, on the model the settings' default resolves for `anthropic-subscription` (the default model when the default provider is `anthropic-subscription`, else that provider's default model). The turn runs on that account even while it is blocked (the block is the question the test answers); no other account is tried or re-probed, and the test stores and clears no block, pin or order. Its result is stored as the account's `check` (the same field `get_provider_accounts` reports) and returned; like any turn, it also saves the account's profile when Claude Code reports a changed one. A failed turn answers `success: true` with `outcome: "failed"` and a short `reason` kind such as `auth_error`, `billing` or `timeout`. The command writes `auth.json` and spends one model turn, so like `account_pin` and `account_remove` it needs the session attached and is refused while another client holds it.
++On `anthropic-subscription` the test is one "Reply with OK" turn pinned to that account with account fallback off, on the model the settings' default resolves for `anthropic-subscription` (the default model when the default provider is `anthropic-subscription`, else that provider's default model). The turn runs on that account even while it is blocked (the block is the question the test answers); no other account is tried or re-probed, and the test stores and clears no block, pin or order. Its result is stored as the account's `check` (the same field `get_provider_accounts` reports) and returned; like any turn, it also saves the account's profile when Claude Code reports a changed one. A failed turn answers `success: true` with `outcome: "failed"` and a short `reason` kind such as `auth_error`, `billing` or `timeout`. The command writes `auth.json` and spends one model turn, so like `account_pin` and `account_remove` it needs the session attached and is refused while another client holds it.
+ 
+-Errors: `unsupported_provider` for any provider other than `anthropic-subscription`, `unknown_account` when no stored account has that name, `unsupported_account` for an account that is not a Claude CLI sign-in (an environment token account), and `needs_sign_in` for an account that must sign in again (`signIn: "needs_sign_in"` in `get_provider_accounts`); no turn runs for any of them.
++On `chatgpt-subscription` (zigmini) `get_provider_accounts` marks the accounts the test takes with `testable: true`. The test is one "Reply with OK" request sent the way a turn sends it, on that account only and also while it is blocked, with the lowest-priced model of the engine's list that no limit of the account binds. It is never sent a second time and ends after 60 seconds. It stores no `check` and writes no block, pin, order or usage reading; only a due token renewal is saved. A failed test has no `message`. Its `reason` is `needs_sign_in`, `auth_error`, `rate_limit`, `billing`, `entitlement` (the sign-in does not cover the plan's usage), `timeout`, `unavailable` (ChatGPT or the network failed) or `other`.
++
++Errors: `unsupported_provider` for any other provider, `unknown_account` when no stored account has that name, `unsupported_account` for an account that is not a Claude CLI sign-in (an environment token account) or not a ChatGPT sign-in, and, on `anthropic-subscription`, `needs_sign_in` for an account that must sign in again (`signIn: "needs_sign_in"` in `get_provider_accounts`); no turn runs for any of them.
+ 
+ ## Starting RPC Mode
+ 
+diff --git a/packages/coding-agent/src/core/credential-accounts.ts b/packages/coding-agent/src/core/credential-accounts.ts
+index bc63ad5..855fe71 100644
+--- a/packages/coding-agent/src/core/credential-accounts.ts
++++ b/packages/coding-agent/src/core/credential-accounts.ts
+@@ -111,6 +111,8 @@ export type CredentialAccountSummary = {
+ 	/** The sign-in connection test's last result. */
+ 	readonly check?: CredentialAccountCheck;
+ 	readonly signIn?: "signed_in" | "needs_sign_in";
++	/** zigmini (improvement 889): `test_provider_account` takes this ChatGPT account. */
++	readonly testable?: true;
+ 	readonly active?: boolean;
+ 	readonly paused?: true;
+ 	readonly usageUrl?: string;
+@@ -431,6 +433,7 @@ async function summarizeInStoredOrder(
+ 								? { planUsageEnabled: slot.planUsageEnabled }
+ 								: {}),
+ 							...(slot.signedOut === true ? { signedOut: true } : {}),
++							...(usable.has(slot.name) ? { testable: true as const } : {}),
+ 						}
+ 					: {}),
+ 				...(displayName === undefined ? {} : { displayName }),
+diff --git a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/claude-cli-account-test.ts b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/claude-cli-account-test.ts
+index d481a3f..50a0e08 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/claude-cli-account-test.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/claude-cli-account-test.ts
+@@ -1,10 +1,18 @@
+-import type { CredentialStore } from "@earendil-works/pi-ai";
++import { type CredentialStore, readProviderDiagnostic } from "@earendil-works/pi-ai";
+ import { getAgentDir } from "../../../../config.ts";
++import { raceWithAbortSignal } from "../../../../utils/abort.ts";
++import type { AuthStorage } from "../../../auth-storage.ts";
++import { accountCanServe, type CredentialAccountCheck, getCredentialAccounts } from "../../../credential-accounts.ts";
++import { classifyCredentialFailure } from "../../../credential-pool/classify.ts";
++import { rotationErrorFromEvent } from "../../../credential-pool/rotation-events.ts";
++import type { ModelRuntime } from "../../../model-runtime.ts";
+ import { SettingsManager } from "../../../settings-manager.ts";
+ import { ANTHROPIC_SUBSCRIPTION_PROVIDER_ID } from "./account-management.ts";
+ import type { AccountSlot, AnthropicSubscriptionCredential, ClaudeCliAccountCheck } from "./accounts.ts";
+ import { activeBoundary } from "./auth-lane-boundary.ts";
+ import {
++	CONNECTION_TEST_PROMPT,
++	CONNECTION_TEST_TIMEOUT_MS,
+ 	type ClaudeCliConnectionTestInput,
+ 	connectionTestModel,
+ 	type DefaultModelSelection,
+@@ -101,3 +109,68 @@ export async function testClaudeCliAccount(input: ClaudeCliAccountTestInput): Pr
+ 	});
+ 	return check;
+ }
++
++export const CHATGPT_SUBSCRIPTION_PROVIDER_ID = "chatgpt-subscription";
++
++export type ChatGptAccountTestInput = {
++	readonly storage: AuthStorage;
++	readonly runtime: Pick<ModelRuntime, "getModels" | "completeOnAccount">;
++	readonly name: string;
++};
++
++/**
++ * Why a ChatGPT test failed, in the reason kinds of the Claude test. `needs_sign_in`: the sign-in itself was refused, so no
++ * request can pass before a new one; `unavailable`: ChatGPT or the network failed, which says nothing about the account.
++ */
++function chatGptFailure(error: unknown): Pick<CredentialAccountCheck, "reason" | "status"> {
++	const status = readProviderDiagnostic(error)?.httpStatus;
++	const action = classifyCredentialFailure(error);
++	let reason = action.kind === "retry_same" ? "unavailable" : "other";
++	if (action.kind === "failover") {
++		const { block } = action;
++		if (block.reason === "auth_error" && block.refusedGrant) reason = "needs_sign_in";
++		else reason = block.reason === "account_disabled" ? "billing" : block.reason;
++	}
++	return { reason, ...(status === undefined ? {} : { status }) };
++}
++
++/**
++ * zigmini (improvement 889): the connection test of one ChatGPT account: one "Reply with OK" request through the code of a
++ * turn (`ModelRuntime.completeOnAccount`), on that account also while it is blocked, because the block is the question the
++ * test answers. It takes the model with the lowest price on the engine's list that no limit of this account binds. Unlike
++ * the Claude test it stores no `check`, and the provider's own words stay out of it: nothing but a due token renewal is
++ * written. An account that is signed out, or signed in without its plan's usage, gets its answer without a request.
++ */
++export async function testChatGptAccount(input: ChatGptAccountTestInput): Promise<CredentialAccountCheck> {
++	const accounts = await getCredentialAccounts(input.storage, CHATGPT_SUBSCRIPTION_PROVIDER_ID);
++	const account = accounts.find((candidate) => candidate.name === input.name);
++	if (account === undefined) throw new ProviderAccountTestError("unknown_account");
++	// A model without a price is one the engine knows nothing about, not a light one.
++	const models = input.runtime
++		.getModels(CHATGPT_SUBSCRIPTION_PROVIDER_ID)
++		.filter((model) => model.upstreamModelId === undefined && model.cost.output > 0)
++		.sort((a, b) => a.cost.output - b.cost.output);
++	const model = models.find((candidate) => accountCanServe(account, candidate.id, Date.now())) ?? models[0];
++	if (account.testable !== true || model === undefined) throw new ProviderAccountTestError("unsupported_account");
++
++	const finish = (failure?: Pick<CredentialAccountCheck, "reason" | "status">): CredentialAccountCheck => ({
++		model: model.id,
++		outcome: failure === undefined ? "ok" : "failed",
++		...failure,
++		at: Date.now(),
++	});
++	if (account.signedOut === true) return finish({ reason: "needs_sign_in" });
++	if (account.planUsageEnabled === false) return finish({ reason: "entitlement" });
++	const deadline = AbortSignal.timeout(CONNECTION_TEST_TIMEOUT_MS);
++	try {
++		const context = { messages: [{ role: "user" as const, content: CONNECTION_TEST_PROMPT, timestamp: Date.now() }] };
++		const answer = await raceWithAbortSignal(
++			input.runtime.completeOnAccount(model, input.name, context, deadline),
++			deadline,
++		);
++		if (answer.stopReason !== "error" && answer.stopReason !== "aborted") return finish();
++		throw rotationErrorFromEvent({ type: "error", reason: answer.stopReason, error: answer });
++	} catch (error) {
++		return finish(deadline.aborted ? { reason: "timeout" } : chatGptFailure(error));
++	}
++}
+diff --git a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/claude-cli-connection-test.ts b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/claude-cli-connection-test.ts
+index 77d9c4a..3c42018 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/claude-cli-connection-test.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/claude-cli-connection-test.ts
+@@ -10,8 +10,8 @@ import type { AnthropicSubscriptionProviderSettings } from "./settings.ts";
+ 
+ export type DefaultModelSelection = { readonly provider?: string; readonly model?: string };
+ 
+-const CONNECTION_TEST_PROMPT = "Reply with OK";
+-const CONNECTION_TEST_TIMEOUT_MS = 60_000;
++export const CONNECTION_TEST_PROMPT = "Reply with OK";
++export const CONNECTION_TEST_TIMEOUT_MS = 60_000;
+ /** auth.json keeps the redacted provider message for the UI; a proxy's HTML error page must not bloat it. */
+ export const STORED_CHECK_MESSAGE_MAX_CHARS = 2_000;
+ 
+diff --git a/packages/coding-agent/src/core/model-runtime.ts b/packages/coding-agent/src/core/model-runtime.ts
+index d07fcf5..e158865 100644
+--- a/packages/coding-agent/src/core/model-runtime.ts
++++ b/packages/coding-agent/src/core/model-runtime.ts
+@@ -1487,6 +1487,27 @@ export class ModelRuntime implements Models {
+ 		return this.streamSimple(model, context, options).result();
+ 	}
+ 
++	/**
++	 * zigmini (improvement 889): one request on one stored account, for its connection test. The code of a turn prepares and
++	 * sends it, so the token renewal, the address and the headers are those of a turn. The credential rotation around a turn is
++	 * left out: no other account takes over, nothing is sent a second time, and no block, usage reading or active account is
++	 * written.
++	 */
++	async completeOnAccount(
++		model: Model<Api>,
++		slotName: string,
++		context: Context,
++		signal: AbortSignal,
++	): Promise<AssistantMessage> {
++		// The WebSocket transport falls back to a second request over SSE, so the test starts on SSE.
++		const options: ModelsSimpleStreamOptions = { signal, maxRetries: 0, transport: "sse" };
++		const prepared = await this.prepareRequest(model, options, { slotName });
++		const stream = await this.providerSemaphores.bracket(prepared.model.provider, prepared.options.signal, () =>
++			prepared.provider.streamSimple(prepared.model, normalizeContext(context), prepared.options),
++		);
++		return stream.result();
++	}
++
+ 	streamDeferred(
+ 		model: Model<Api>,
+ 		handle: DeferredHandle,
+diff --git a/packages/coding-agent/src/modes/rpc/connection-handler.ts b/packages/coding-agent/src/modes/rpc/connection-handler.ts
+index 7e55b3f..3582767 100644
+--- a/packages/coding-agent/src/modes/rpc/connection-handler.ts
++++ b/packages/coding-agent/src/modes/rpc/connection-handler.ts
+@@ -65,7 +65,9 @@ import {
+ 	subscribeProviderAccountEvents,
+ } from "../../core/extensions/builtin/anthropic-subscription/account-events.ts";
+ import {
++	CHATGPT_SUBSCRIPTION_PROVIDER_ID,
+ 	ProviderAccountTestError,
++	testChatGptAccount,
+ 	testClaudeCliAccount,
+ } from "../../core/extensions/builtin/anthropic-subscription/claude-cli-account-test.ts";
+ import { takeClaudeCliLoginOutcome } from "../../core/extensions/builtin/anthropic-subscription/claude-cli-login-outcome.ts";
+@@ -2963,13 +2965,17 @@ export function createRpcConnectionHandler(
+ 
+ 			case "test_provider_account": {
+ 				try {
+-					const check = await testClaudeCliAccount({
+-						provider: command.provider,
+-						name: command.name,
+-						cwd: session.cwd,
+-						projectTrusted: await session.settingsManager.refreshProjectTrust(),
+-						store: session.modelRegistry.authStorage,
+-					});
++					const storage = session.modelRegistry.authStorage;
++					const check =
++						command.provider === CHATGPT_SUBSCRIPTION_PROVIDER_ID
++							? await testChatGptAccount({ storage, runtime: session.modelRuntime, name: command.name })
++							: await testClaudeCliAccount({
++									provider: command.provider,
++									name: command.name,
++									cwd: session.cwd,
++									projectTrusted: await session.settingsManager.refreshProjectTrust(),
++									store: storage,
++								});
+ 					return success(id, "test_provider_account", { check });
+ 				} catch (testError) {
+ 					if (testError instanceof ProviderAccountTestError)
+diff --git a/packages/coding-agent/src/modes/rpc/rpc-session-state-types.ts b/packages/coding-agent/src/modes/rpc/rpc-session-state-types.ts
+index 58c7ccb..2a67212 100644
+--- a/packages/coding-agent/src/modes/rpc/rpc-session-state-types.ts
++++ b/packages/coding-agent/src/modes/rpc/rpc-session-state-types.ts
+@@ -107,6 +107,8 @@ export interface RpcProviderAccount {
+ 	check?: { model: string; outcome: "ok" | "failed"; reason?: string; message?: string; status?: number; at: number };
+ 	/** `needs_sign_in`: the account must sign in again before it is used. */
+ 	signIn?: "signed_in" | "needs_sign_in";
++	/** zigmini (improvement 889): `test_provider_account` takes this ChatGPT account. */
++	testable?: true;
+ 	/** Actual session-local selection, not a prediction from account order or pin. */
+ 	active?: boolean;
+ 	/** SIWC usage pause; the internal probe cooldown is not a reset time. */
