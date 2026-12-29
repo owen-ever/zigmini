@@ -2,6 +2,7 @@ import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, win32 } from "node:path";
 import { APP_IDENTITY_FILE, AppIdentityError, readAppIdentity, trustOnly } from "../app-tls.ts";
 import { isPrivateIPv4, type Network } from "../enroll.ts";
+import { pageOrigin } from "../page-origin.ts";
 import { encryptedUrl, enrollsEncrypted, phoneUrl, type SavedAccess } from "../phone-ports.ts";
 import { DEFAULT_PORTS, type RuntimePorts } from "../runtime/paths.ts";
 import { insideFolder, isWindows } from "../runtime/platform.ts";
@@ -187,15 +188,10 @@ export async function phoneAccessItem(home: string, tlsPort: number, lang: Langu
 	}, lang);
 }
 
-/**
- * A page from another site open in the owner's browser could otherwise move the address the QR codes carry. Browsers
- * send Origin (or Referer) on these requests; the CLI and curl send neither and stay allowed.
- */
+/** The address the QR codes carry is changed only from the page on this computer itself; the CLI and curl name no page and stay allowed. */
 export function foreignOrigin(headers: Headers, webPort: number): boolean {
-	const source = headers.get("origin") ?? headers.get("referer");
-	if (source === null) return false;
-	const origin = URL.canParse(source) ? new URL(source).origin : null;
-	return origin !== `http://127.0.0.1:${webPort}` && origin !== `http://localhost:${webPort}`;
+	const origin = pageOrigin(headers);
+	return origin !== null && origin !== `http://127.0.0.1:${webPort}` && origin !== `http://localhost:${webPort}`;
 }
 
 export interface AccessApiDeps extends ResolveDeps {

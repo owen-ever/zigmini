@@ -4,9 +4,9 @@ const API = "src/attachments/api.ts", SERVICE = "src/attachments/service.ts", BI
 const relax = (file: string, anchor: string, token: string, guard: string): Rule => ({ file, anchor, token, guard, changes: ["false", `false && (${token})`] });
 // Split across two test files because each mutant is a full guard run and one file has a 300 s limit.
 export const rules: readonly Rule[] = [
-	{ file: API, anchor: "if (origin !== null) return", token: "this.d.webOrigins.includes(origin)", guard: "a present foreign or null Origin is never rescued by a same-origin Referer", changes: ["true", "!false"] },
-	{ file: API, anchor: 'if (kind === "bootstrap" || kind === "mutation") return false;', token: "return false", guard: "bootstrap refuses foreign host, foreign origin, null origin and a missing custom header", changes: ["return true", "return !false"] },
-	{ file: API, anchor: "return referer !== null &&", token: "this.d.webOrigins.includes(new URL(referer).origin)", guard: "GET status accepts same-origin Referer with no Origin and refuses absent both", changes: ["true", 'new URL(referer).origin !== ""'] },
+	{ file: API, anchor: 'return this.d.webOrigins.includes(pageOrigin(headers) ?? "")', token: 'this.d.webOrigins.includes(pageOrigin(headers) ?? "")', guard: "a present foreign or null Origin is never rescued by a same-origin Referer", changes: ["true", "!false"] },
+	{ file: API, anchor: 'if (!headers.has("origin") && (kind === "bootstrap" || kind === "mutation")) return false;', token: "return false", guard: "bootstrap refuses foreign host, foreign origin, null origin and a missing custom header", changes: ["return true", "return !false"] },
+	{ file: API, anchor: 'return this.d.webOrigins.includes(pageOrigin(headers) ?? "")', token: 'pageOrigin(headers) ?? ""', guard: "GET status accepts same-origin Referer with no Origin and refuses absent both", changes: ["pageOrigin(headers) ?? this.d.webOrigins[0]!", 'headers.get("origin") ?? ""'] },
 	relax(API, 'if (!hostAllowed(req.headers.get("host"), this.hosts))', '!hostAllowed(req.headers.get("host"), this.hosts)', "bootstrap refuses foreign host, foreign origin, null origin and a missing custom header"),
 	relax(API, 'if (kind !== "download" && req.headers.get(CUSTOM)', 'req.headers.get(CUSTOM) !== "1"', "GET status accepts same-origin Referer with no Origin and refuses absent both"),
 	relax(API, 'if (kind !== "bootstrap") return refuse("selector_cookie_required"', 'kind !== "bootstrap"', "mutations after bootstrap require the selector cookie and an unregistered cookie is refused"),
@@ -37,5 +37,6 @@ export const rules: readonly Rule[] = [
 	{ file: SERVICE, anchor: "sha(derived.prepared.text) !== ledger", token: "sha(derived.prepared.text) !== ledger || derived.prepared.representationSha256 !== ledger", guard: "late OCR is bound to the ledger digest and a swapped file is refused", changes: ["false", 'ledger === ""'] },
 	{ file: API, anchor: "...(hello.capabilities?.hostFileAttachments === 1 && available", token: "hello.capabilities?.hostFileAttachments === 1", guard: "the snapshot capability needs both the client declaration and an available service", changes: ["true", "hello.capabilities?.hostFileAttachments !== undefined"] },
 	{ file: API, anchor: "...(hello.capabilities?.hostFileAttachments === 1 && available", token: "&& available", guard: "the snapshot capability needs both the client declaration and an available service", changes: ["&& true", "&& !false"] },
+	{ file: "src/page-origin.ts", anchor: 'const page = headers.get("origin") ??', token: 'headers.get("origin") ?? headers.get("referer")', guard: "a present foreign or null Origin is never rescued by a same-origin Referer", changes: ['headers.get("referer") ?? headers.get("origin")', '(headers.get("referer") || headers.get("origin"))'] },
 ];
 
