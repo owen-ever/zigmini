@@ -1,51 +1,77 @@
 import { deepStrictEqual, strictEqual } from "node:assert/strict";
 import { join } from "node:path";
 import type * as RowsModule from "../../web/rows.js";
-import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import type { Guard, MutationOperator, MutationRegion } from "../fixtures/mutation.ts";
+import { FakeDocument, FakeEl } from "../fixtures/tour-dom.ts";
 
-// Work 52664c6d: how the rows of the transcript belong together (web/rows.js): the day above the first message of each day, and
-// one heading for the rows of one reply.
+// Work 52664c6d and improvement 901 (work b77fbcf2): how the rows of the transcript belong together (web/rows.js): the line with
+// the date above the first row of each day, and one heading for the rows of one reply.
 
 export type Modules = typeof RowsModule;
 
+/** An element that counts how often something was put into it: a row that is in its place must not be moved. */
+class El extends FakeEl {
+	moves = 0;
+	override insertBefore(node: FakeEl, before: FakeEl | null): void {
+		this.moves++;
+		super.insertBefore(node, before);
+	}
+}
+class Doc extends FakeDocument {
+	override createElement(tag: string): El { return new El(this, tag); }
+}
+
 type Kind = "mine" | "bot" | "thinking" | "progress" | "system";
-/** A row of the transcript: its class names, its data and the marks in its heading. */
-class Row {
-	readonly dataset: Record<string, string | undefined> = {};
-	readonly names: Set<string>;
-	/** What the heading carries, and how often a mark was put there. */
-	marks: string[] = [];
-	added = 0;
-	constructor(readonly kind: Kind, at?: string, answered = false) {
-		this.names = new Set({ mine: ["msg", "mine"], bot: ["msg"], thinking: ["msg", "thinking-only"], progress: ["progress"], system: ["system"] }[kind]);
-		if (at) this.dataset.at = at;
-		if (answered) this.dataset.answered = "";
+const CLASSES: Record<Kind, string> = { mine: "msg mine", bot: "msg", thinking: "msg thinking-only", progress: "progress", system: "system" };
+const doc = new Doc();
+/** A row of the transcript; only a message has a heading. */
+function row(kind: Kind, at?: string | Date, answered = false): El {
+	const el = doc.createElement("div");
+	el.className = CLASSES[kind];
+	if (at) el.dataset.at = typeof at === "string" ? at : at.toISOString();
+	if (answered) el.dataset.answered = "";
+	if (el.classList.contains("msg")) {
+		const head = doc.createElement("div");
+		head.className = "msg-head";
+		el.append(head);
 	}
-	readonly classList = {
-		contains: (name: string) => this.names.has(name),
-		toggle: (name: string, on: boolean) => { if (on) this.names.add(name); else this.names.delete(name); },
-	};
-	matches(selector: string) {
-		strictEqual(selector, ".msg:not(.mine)");
-		return this.names.has("msg") && !this.names.has("mine");
-	}
-	querySelector(selector: string): unknown {
-		if (selector === ".msg-head") return this.names.has("msg") ? this.head : null;
-		return this.head.querySelector(selector);
-	}
-	readonly head = {
-		querySelector: (selector: string) => {
-			strictEqual(selector, ".msg-state");
-			return this.marks.length > 0 ? { remove: () => { this.marks.pop(); } } : null;
-		},
-		append: (mark: string) => { this.marks.push(mark); this.added += 1; },
-	};
+	return el;
+}
+function listOf(...rows: El[]): El {
+	const list = doc.createElement("section");
+	list.append(...rows);
+	return list;
 }
 
 const said = (key: string) => key;
-const group = (m: Modules, rows: readonly Row[]) => m.groupReplies(rows as unknown as Iterable<Element>, () => "answered" as unknown as HTMLElement);
-const follows = (rows: readonly Row[]) => rows.map((row) => row.names.has("follow"));
-const answered = (rows: readonly Row[]) => rows.map((row) => row.marks.length);
+const days = (m: Modules, list: El, now: Date, rows: readonly FakeEl[] = list.querySelectorAll("[data-at]"), locale = "en-US") =>
+	m.drawDays(list as unknown as Element, rows as unknown as Iterable<HTMLElement>, now, locale, said);
+/** The list from top to bottom: a line as its text, a row as its number among `rows`. */
+const read = (list: El, rows: readonly El[]) => list.children.map((el) => el.classList.contains("day-line") ? el.textContent : rows.indexOf(el as El));
+const follows = (rows: readonly El[]) => rows.map((el) => el.classList.contains("follow"));
+const marks = (rows: readonly El[]) => rows.map((el) => el.querySelectorAll(".msg-state").length);
+/** Groups the rows and tells how many marks were made. */
+function group(m: Modules, rows: readonly El[]): number {
+	let made = 0;
+	m.groupReplies(rows as unknown as Iterable<Element>, () => {
+		made++;
+		return Object.assign(doc.createElement("span"), { className: "msg-state" }) as unknown as HTMLElement;
+	});
+	return made;
+}
+/** Runs a case as a device in another time zone. */
+function inZone(zone: string, run: () => void): void {
+	const before = process.env.TZ;
+	process.env.TZ = zone;
+	try {
+		run();
+	} finally {
+		if (before === undefined) delete process.env.TZ;
+		else process.env.TZ = before;
+	}
+}
+
+const DEC = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute);
 
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "R01 today and yesterday are named, another day has its weekday, and a day of another year has its year", run(m) {
@@ -53,54 +79,113 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const label = (at: Date) => m.dayLabel(at, now, "en-US", said);
 		deepStrictEqual([label(new Date(2026, 11, 29, 0, 1)), label(new Date(2026, 11, 28, 23, 59)), label(new Date(2026, 11, 27, 12)), label(new Date(2025, 11, 29, 12))],
 			["chat.today · December 29", "chat.yesterday · December 28", "Sunday, December 27", "Monday, December 29, 2025"]);
+		strictEqual(m.dayLabel(new Date(2026, 11, 27, 12), now, "ko-KR", said), "12월 27일 일요일");
 		// Yesterday of the first day of a month is a day of the month before.
 		strictEqual(m.dayLabel(new Date(2026, 10, 30, 12), new Date(2026, 11, 1, 12), "en-US", said), "chat.yesterday · November 30");
 	} },
-	{ name: "R02 only the first row of a day carries the day, and a row that stops being the first gives it up", run(m) {
-		const now = new Date(2026, 11, 29, 12);
-		const at = (day: number, hour: number) => new Row("bot", new Date(2026, 11, day, hour).toISOString());
-		const rows = [at(28, 9), at(28, 10), at(29, 8), at(29, 9)];
-		const mark = (list: readonly Row[]) => m.markDays(list as unknown as Iterable<HTMLElement>, now, "en-US", said);
-		mark(rows);
-		deepStrictEqual(rows.map((row) => row.dataset.day), ["chat.yesterday · December 28", undefined, "chat.today · December 29", undefined]);
-		const older = at(28, 7);
-		mark([older, ...rows]);
-		deepStrictEqual([older, ...rows].map((row) => row.dataset.day), ["chat.yesterday · December 28", undefined, undefined, "chat.today · December 29", undefined]);
-		strictEqual("day" in rows[0]!.dataset, false);
+	{ name: "R02 a line stands above the first row of each day, also over the end of a year, and a screen reader reads it as a heading", run(m) {
+		const rows = [row("bot", new Date(2026, 11, 31, 23, 58)), row("mine", new Date(2026, 11, 31, 23, 59)), row("mine", new Date(2027, 0, 1, 0, 0)), row("bot", new Date(2027, 0, 1, 0, 1))];
+		const list = listOf(...rows);
+		days(m, list, new Date(2027, 0, 2, 9));
+		deepStrictEqual(read(list, rows), ["Thursday, December 31, 2026", 0, 1, "chat.yesterday · January 1", 2, 3]);
+		deepStrictEqual(list.querySelectorAll(".day-line").map((line) => [line.getAttribute("role"), line.getAttribute("aria-level")]), [["heading", "3"], ["heading", "3"]]);
 	} },
-	{ name: "R03 the rows of one reply follow its first; the user's message, a line of the page and a new day each begin another", run(m) {
-		const later = new Row("bot");
-		later.dataset.day = "chat.today";
-		const rows = [new Row("bot"), new Row("progress"), new Row("bot"), new Row("mine"), new Row("bot"), new Row("bot"), new Row("system"), new Row("bot"), later, new Row("bot")];
+	{ name: "R06 older rows of the same day take its line up with them: one line for each day, and the same element", run(m) {
+		const rows = [row("bot", DEC(28, 9)), row("bot", DEC(29, 8))], list = listOf(...rows);
+		days(m, list, DEC(29, 12));
+		const before = list.querySelectorAll(".day-line");
+		const all = [row("bot", DEC(27, 9)), row("bot", DEC(28, 7)), ...rows];
+		list.insertBefore(all[1]!, list.children[0]!);
+		list.insertBefore(all[0]!, list.children[0]!);
+		days(m, list, DEC(29, 12));
+		deepStrictEqual(read(list, all), ["Sunday, December 27", 0, "chat.yesterday · December 28", 1, 2, "chat.today · December 29", 3]);
+		deepStrictEqual(list.querySelectorAll(".day-line").slice(1).map((line, at) => line === before[at]), [true, true]);
+	} },
+	{ name: "R07 after midnight Today reads Yesterday, and what is right is neither moved nor written again", run(m) {
+		const rows = [row("bot", DEC(28, 9)), row("bot", DEC(29, 23, 59))], list = listOf(...rows);
+		days(m, list, DEC(29, 23, 59));
+		const moves = list.moves;
+		days(m, list, DEC(29, 23, 59));
+		strictEqual(list.moves, moves);
+		days(m, list, DEC(30, 0));
+		deepStrictEqual([read(list, rows), list.moves], [["Monday, December 28", 0, "chat.yesterday · December 29", 1], moves]);
+	} },
+	{ name: "R08 the day is the one of the device's time zone", run(m) {
+		const times = ["2026-12-28T14:59:00.000Z", "2026-12-28T15:00:00.000Z", "2026-12-29T04:59:00.000Z", "2026-12-29T05:00:00.000Z"];
+		const lines = (): unknown[] => {
+			const rows = times.map((at) => row("bot", at)), list = listOf(...rows);
+			days(m, list, new Date("2026-12-29T06:00:00.000Z"));
+			return read(list, rows);
+		};
+		inZone("Asia/Seoul", () => deepStrictEqual(lines(), ["chat.yesterday · December 28", 0, "chat.today · December 29", 1, 2, 3]));
+		inZone("America/New_York", () => deepStrictEqual(lines(), ["chat.yesterday · December 28", 0, 1, 2, "chat.today · December 29", 3]));
+	} },
+	{ name: "R09 a row that stands lower than its time says brings no earlier day back, and a line without rows goes away", run(m) {
+		const rows = [row("bot", DEC(28, 9)), row("bot", DEC(29, 0, 1)), row("mine", DEC(28, 23, 50)), row("bot", DEC(29, 0, 2)), row("bot", "no time")], list = listOf(...rows);
+		days(m, list, DEC(29, 12));
+		deepStrictEqual(read(list, rows), ["chat.yesterday · December 28", 0, "chat.today · December 29", 1, 2, 3, 4]);
+		for (const gone of [rows[1]!, rows[3]!]) gone.remove();
+		days(m, list, DEC(29, 12));
+		deepStrictEqual(read(list, rows), ["chat.yesterday · December 28", 0, 2, 4]);
+	} },
+	{ name: "R10 rows come into their order around the lines, and a row in its place is not touched", run(m) {
+		const rows = [row("bot", DEC(28, 9)), row("bot", DEC(28, 10)), row("bot", DEC(29, 8)), row("bot", DEC(29, 9))], box = listOf(rows[0]!, rows[1]!, rows[2]!);
+		days(m, box, DEC(29, 12));
+		const moves = box.moves;
+		m.placeRows(box as unknown as Element, rows.slice(0, 3) as unknown as Element[]);
+		strictEqual(box.moves, moves);
+		m.placeRows(box as unknown as Element, rows as unknown as Element[]);
+		deepStrictEqual([read(box, rows), box.moves], [["chat.yesterday · December 28", 0, 1, "chat.today · December 29", 2, 3], moves + 1]);
+		deepStrictEqual(m.rowsOf(box as unknown as Element), rows);
+		const other = [rows[1]!, rows[0]!, rows[3]!, rows[2]!];
+		m.placeRows(box as unknown as Element, other as unknown as Element[]);
+		deepStrictEqual(m.rowsOf(box as unknown as Element), other);
+		deepStrictEqual([m.sameDay(DEC(28, 0).toISOString(), DEC(28, 23, 59).toISOString()), m.sameDay(DEC(28, 23, 59).toISOString(), DEC(29, 0).toISOString())], [true, false]);
+	} },
+	{ name: "R03 the rows of one reply follow its first; the user's message and a line of the page each begin another", run(m) {
+		const rows = [row("bot"), row("progress"), row("bot"), row("mine"), row("bot"), row("bot"), row("system"), row("bot"), row("bot")];
+		listOf(...rows);
 		group(m, rows);
-		deepStrictEqual(follows(rows), [false, true, true, false, false, true, false, false, false, true]);
+		deepStrictEqual(follows(rows), [false, true, true, false, false, true, false, false, true]);
+	} },
+	{ name: "R11 a new day begins a new reply, whether the lines are among the given rows or not, and also with a step or the thinking first", run(m) {
+		for (const first of ["bot", "progress", "thinking"] as const) for (const withLines of [true, false]) {
+			const rows = [row("bot", DEC(28, 23, 58)), row("bot", DEC(28, 23, 59)), row(first, DEC(29, 0, 1)), row("bot", DEC(29, 0, 2)), row("bot", DEC(29, 0, 3), true)], list = listOf(...rows);
+			days(m, list, DEC(29, 12));
+			group(m, withLines ? list.children as El[] : rows);
+			// A step carries no name: the first words behind it do.
+			deepStrictEqual([follows(rows), marks(rows)], [[false, true, false, first === "bot", true], [0, 0, first === "bot" ? 1 : 0, first === "bot" ? 0 : 1, 0]], `${first} ${withLines}`);
+		}
 	} },
 	{ name: "R04 a step before the first words hangs under no heading, and a row that shows only the thinking neither leads nor ends a reply", run(m) {
-		const rows = [new Row("mine"), new Row("progress"), new Row("thinking"), new Row("bot"), new Row("thinking"), new Row("bot")];
+		const rows = [row("mine"), row("progress"), row("thinking"), row("bot"), row("thinking"), row("bot")];
+		listOf(...rows);
 		group(m, rows);
 		deepStrictEqual(follows(rows), [false, false, false, false, false, true]);
 	} },
 	{ name: "R05 the first row's heading says once that the reply is answered, and the mark moves when rows come before it", run(m) {
-		const rows = [new Row("bot"), new Row("progress"), new Row("bot", undefined, true), new Row("mine"), new Row("bot")];
-		group(m, rows);
-		group(m, rows);
-		deepStrictEqual([answered(rows), rows[0]!.added], [[1, 0, 0, 0, 0], 1]);
+		const rows = [row("bot"), row("progress"), row("bot", undefined, true), row("mine"), row("bot")], list = listOf(...rows);
+		deepStrictEqual([group(m, rows), group(m, rows), marks(rows)], [1, 0, [1, 0, 0, 0, 0]]);
 		// An older page of the history brings the true first row of the same reply.
-		const older = new Row("bot");
-		group(m, [older, ...rows]);
-		deepStrictEqual([answered([older, ...rows]), follows([older, ...rows])], [[1, 0, 0, 0, 0, 0], [false, true, true, true, false, false]]);
+		const older = row("bot"), all = [older, ...rows];
+		list.insertBefore(older, rows[0]!);
+		group(m, all);
+		deepStrictEqual([marks(all), follows(all)], [[1, 0, 0, 0, 0, 0], [false, true, true, true, false, false]]);
 		// Without its answer the reply loses the mark.
 		delete rows[2]!.dataset.answered;
-		group(m, [older, ...rows]);
-		deepStrictEqual(answered([older, ...rows]), [0, 0, 0, 0, 0, 0]);
+		group(m, all);
+		deepStrictEqual(marks(all), [0, 0, 0, 0, 0, 0]);
 	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: "web/rows.js", anchor: "function dayOf(" },
-	{ file: "web/rows.js", anchor: "export function dayLabel(" },
-	{ file: "web/rows.js", anchor: "export function markDays(" },
-	{ file: "web/rows.js", anchor: "export function groupReplies(" },
+	"function dayOf(", "export function sameDay(", "export function dayLabel(", "export function drawDays(", "function dayLine(", "export function lineAbove(",
+	"export function rowsOf(", "export function placeRows(", "export function groupReplies(",
+].map((anchor) => ({ file: "web/rows.js", anchor }));
+
+export const EXTRA_OPERATORS: readonly MutationOperator[] = [
+	// A whole-line call or assignment is removed.
+	{ name: "statement-drop", pattern: /^\s*(?:[\w.]+ = .*|[\w.]+\(.*\)|if \([^{}]*\) [\w.]+(?:\(.*\)| = .*));$/g, replace: () => "" },
 ];
 
 export const load = async (_src: string, root: string): Promise<Modules> => await import(join(root, "web/rows.js")) as Modules;

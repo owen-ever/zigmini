@@ -82,6 +82,8 @@ Notice lines can also show up under the header.
 
 The ▲ button beside the message list jumps to your previous message. The ▼ button jumps to your next one. Double-click ▼ to jump to the bottom. An answer that is still coming doesn't move the list away from where you jumped or scrolled to. At the bottom, the list follows new text again.
 
+A thin line with the date in the middle stands above the first message of each day: "Today · December 30", "Yesterday · December 29", then "Monday, December 28", with the year when it isn't this year. The day is the one of your device's time zone. When you load older messages of the same day, the line moves up to the first of them. ▲ and ▼ stop at that line, and it isn't copied with a selection. A work's conversation has the same line.
+
 ### 2.2 Chat
 
 1. Type a message in the input box.

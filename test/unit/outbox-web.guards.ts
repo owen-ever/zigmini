@@ -6,6 +6,7 @@ import type * as Follow from "../../web/follow.js";
 import type * as LastSent from "../../web/lastsent.js";
 import type * as Outbox from "../../web/outbox.js";
 import type * as Reference from "../../web/reference.js";
+import type * as Rows from "../../web/rows.js";
 import type * as SendMode from "../../web/sendmode.js";
 import type { Guard, MutationOperator, MutationRegion } from "../fixtures/mutation.ts";
 import { FakeElement } from "./attachment-compose.machine.ts";
@@ -24,6 +25,7 @@ export interface Modules {
 	readonly follow: typeof Follow;
 	readonly lastsent: typeof LastSent;
 	readonly reference: typeof Reference;
+	readonly rows: typeof Rows;
 	readonly sendmode: typeof SendMode;
 	readonly t: (key: string, vars?: Record<string, unknown>) => string;
 }
@@ -38,6 +40,7 @@ export const load = async (_src: string, root: string): Promise<Modules> => {
 		follow: await import(join(root, "web/follow.js")),
 		lastsent: await import(join(root, "web/lastsent.js")),
 		reference: await import(join(root, "web/reference.js")),
+		rows: await import(join(root, "web/rows.js")),
 		sendmode: await import(join(root, "web/sendmode.js")),
 		t: i18n.t,
 	};
@@ -57,7 +60,9 @@ class El extends FakeElement {
 	readonly classList = { add() {}, remove() {}, toggle() {}, contains: () => false };
 	get parentNode(): FakeElement | null { return this.parent; }
 	get lastElementChild(): El | null { return (this.children.at(-1) as El | undefined) ?? null; }
+	get firstElementChild(): El | null { return (this.children[0] as El | undefined) ?? null; }
 	get previousElementSibling(): El | null { return (this.parent?.children[this.parent.children.indexOf(this) - 1] as El | undefined) ?? null; }
+	get nextElementSibling(): El | null { return (this.parent?.children[this.parent.children.indexOf(this) + 1] as El | undefined) ?? null; }
 	private touched(): void { this.changes += 1; if (this.watch) queueMicrotask(this.watch); }
 	insertBefore(node: El, before: El | null): void {
 		node.remove();
@@ -183,7 +188,7 @@ export function page(m: Modules, gateway = new Gateway(), storage = new FakeStor
 	const attach = { items: [] as { file: { name: string }; url: string }[], busy: false };
 	const refs = { state: m.reference.createReferences() }, scroll = m.follow.createFollow(messages as unknown as HTMLElement, 40);
 	const context: Record<string, unknown> = {
-		...m.outbox, ...m.chatorder, ...m.lastsent, ...m.reference, ...m.sendmode, t: m.t, $: () => new El("div"),
+		...m.outbox, ...m.chatorder, ...m.lastsent, ...m.reference, ...m.sendmode, placeRows: m.rows.placeRows, t: m.t, $: () => new El("div"),
 		// These two reach for the browser's own globals, and no case looks at them.
 		markReferenceable: () => {}, riseFrom: () => {},
 		state: { conversations: [], current: "main", pendingByConv: new Map(), liveItems: new Map(), running: new Set(), sessionTransitions: new Set(), sessionForces: new Map(), sendModes: false, ws: null },

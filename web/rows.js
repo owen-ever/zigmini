@@ -1,9 +1,17 @@
-// How the rows of the transcript belong together: the day above the first message of each day, and the rows of one reply under
-// one heading. Both are marks on the rows (data-day, the class "follow"), which style.css draws, so no element is added between
-// the rows that the history is placed by.
+// How the rows of the transcript belong together: the line with the date above the first row of each day, and the rows of one
+// reply under one heading. The line is an element of its own between the rows (style.css .day-line): a row can be hidden, and a
+// step is a box that the line has to stand outside of. It is no row, so whoever walks the rows of a box steps over it.
 
+const DAY_LINE = "day-line";
+
+/** The day in the time zone of this device, as a number that grows from day to day. */
 function dayOf(date) {
-	return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+	return date.getFullYear() * 10_000 + date.getMonth() * 100 + date.getDate();
+}
+
+/** Whether two times stand under the same line. */
+export function sameDay(one, other) {
+	return dayOf(new Date(one)) === dayOf(new Date(other));
 }
 
 /** "Today · December 29", "Yesterday · December 28", or the date with its weekday. */
@@ -15,37 +23,78 @@ export function dayLabel(at, now, locale, t) {
 	return near ? `${t(near)} · ${date}` : date;
 }
 
-/** Marks the first row of each day and takes the mark from every other; a row whose mark is right is left alone. */
-export function markDays(rows, now, locale, t) {
-	let last = null;
+/**
+ * Puts the line of each day above its first row, and takes away every other line in `list`. `rows` come in the order they stand
+ * in, each with its time (data-at). A day begins only after the days above it: a row that stands lower than its time says, such
+ * as a text that still waits to be sent, never brings an earlier day back. A line that is right is left alone.
+ */
+export function drawDays(list, rows, now, locale, t) {
+	const spare = new Map();
+	for (const line of list.querySelectorAll(`.${DAY_LINE}`)) spare.set(line.dataset.day, line);
+	let last = 0;
 	for (const row of rows) {
 		const at = new Date(row.dataset.at);
 		const day = dayOf(at);
-		const label = day === last ? undefined : dayLabel(at, now, locale, t);
+		if (!(day > last)) continue;
 		last = day;
-		if (row.dataset.day === label) continue;
-		if (label === undefined) delete row.dataset.day;
-		else row.dataset.day = label;
+		const line = spare.get(String(day)) ?? dayLine(list, day);
+		spare.delete(String(day));
+		const label = dayLabel(at, now, locale, t);
+		if (line.textContent !== label) line.textContent = label;
+		if (row.previousElementSibling !== line) row.parentElement.insertBefore(line, row);
+	}
+	for (const line of spare.values()) line.remove();
+}
+
+/** A heading, so that a screen reader reads the date and can go from day to day. */
+function dayLine(list, day) {
+	const line = list.ownerDocument.createElement("div");
+	line.className = DAY_LINE;
+	line.dataset.day = day;
+	line.setAttribute("role", "heading");
+	line.setAttribute("aria-level", "3");
+	return line;
+}
+
+/** The line of the day that begins with this row, or null. */
+export function lineAbove(row) {
+	const above = row.previousElementSibling;
+	return above?.classList.contains(DAY_LINE) ? above : null;
+}
+
+/** The rows of a box without the lines between them. */
+export function rowsOf(box) {
+	return [...box.children].filter((row) => !row.classList.contains(DAY_LINE));
+}
+
+/** Brings the rows of a box into the given order. A row that is in its place is not touched, and a line between two is no row. */
+export function placeRows(box, rows) {
+	let next = box.firstElementChild;
+	for (const row of rows) {
+		while (next?.classList.contains(DAY_LINE)) next = next.nextElementSibling;
+		if (next === row) next = row.nextElementSibling;
+		else box.insertBefore(row, next);
 	}
 }
 
 /**
  * One reply, one heading. The rows of an agent that follow each other (a notice, a step, the answer, a question) hang under
- * the name and time of the first; the own time of a later row shows on hover and focus. `answered` makes the mark that the
- * first row's heading carries once the reply has its answer (a row with data-answered). A row that shows only the thinking is
- * hidden without the event panel, so it never carries the heading of the others.
+ * the name and time of the first; the own time of a later row shows on hover and focus. A new day begins a new reply.
+ * `answered` makes the mark that the first row's heading carries once the reply has its answer (a row with data-answered). A row
+ * that shows only the thinking is hidden without the event panel, so it never carries the heading of the others.
  */
 export function groupReplies(rows, answered) {
 	const replies = [];
 	let reply = null;
 	for (const row of rows) {
+		if (lineAbove(row)) reply = null;
 		const spoken = row.matches(".msg:not(.mine)");
 		if (spoken && row.classList.contains("thinking-only")) continue;
 		if (!spoken && !row.classList.contains("progress")) {
 			reply = null;
 			continue;
 		}
-		const follows = reply !== null && row.dataset.day === undefined;
+		const follows = reply !== null;
 		row.classList.toggle("follow", follows);
 		if (spoken && !follows) replies.push(reply = { head: row.querySelector(".msg-head"), answered: false });
 		if (reply && row.dataset.answered !== undefined) reply.answered = true;

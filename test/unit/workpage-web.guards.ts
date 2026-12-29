@@ -46,21 +46,8 @@ type Answer = { readonly status: number; readonly body: unknown } | "down";
 export const good = (body: unknown): Answer => ({ status: 200, body });
 export const detailOf = (patch: object = {}) => ({ id: "any", createdAt: ago(74), lastActivityAt: ago(21), reason: null, activity: [], ...patch });
 
-/** The element of test/fixtures/tour-dom.ts with the one thing the detail uses beyond it. */
-class El extends FakeEl {
-	/** As in a browser: the node leaves the place it had and stands before [before]. */
-	insertBefore(node: FakeEl, before: FakeEl): void {
-		node.remove();
-		node.parent = this;
-		this.children.splice(this.children.indexOf(before), 0, node);
-	}
-}
-
 /** The page's document. A state's dot is of the drawing's kind (SVG), which this document makes like any other element. */
 class Page extends FakeDocument {
-	override createElement(tag: string): FakeEl {
-		return new El(this, tag);
-	}
 	createElementNS(_space: string, tag: string): FakeEl {
 		return this.createElement(tag);
 	}

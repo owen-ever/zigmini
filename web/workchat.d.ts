@@ -18,7 +18,7 @@ export type WorkChatDraw<E> = {
 	/** A line that is no message, such as the note that an answer was stopped. */
 	note(text: string, error: boolean): E;
 	/**
-	 * Marks the days and the replies (web/rows.js), as for the rows of the main chat. The rows come in the order they stand in, in parts:
+	 * Draws the days and marks the replies (web/rows.js), as for the rows of the main chat. The rows come in the order they stand in, in parts:
 	 * a reply never goes on from one part into the next.
 	 */
 	arrange(parts: readonly (readonly E[])[]): void;
@@ -65,6 +65,8 @@ export type WorkChatView<E = HTMLElement> = {
 	frame(frame: { readonly type: string; readonly conv?: string; readonly data?: any }): void;
 	/** The questions that wait may have changed. */
 	questions(): void;
+	/** The user comes back to the page, on another day perhaps. */
+	days(): void;
 	/** The page's language changed. */
 	language(): void;
 };

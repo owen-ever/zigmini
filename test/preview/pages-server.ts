@@ -3,6 +3,8 @@
 // Run: bun test/preview/pages-server.ts [port]   (127.0.0.1 only; default port 5192)
 // Address: /?lang=ko|en &theme=light|dark|system &lite=1 &work=normal|trouble|empty &usage=ok|empty|failed|signin|mixed|many|held|down|slow
 //   &detail=fail (the detail of a work cannot be read)
+//   &days=1 (a chat over three days with an older page, the conversation of a work over two, and a text that is sent keeps waiting)
+//   &days=latest (the same without the older page)
 //   &decisions=0 &draft=<text> &answering=1 &update=1 &accounts=none   The choices are read from the page's address, so two tabs can differ.
 import { join, normalize } from "node:path";
 import type { ServerWebSocket } from "bun";
@@ -147,6 +149,51 @@ function history(lang: Lang, first: string | null = null) {
 	];
 }
 
+/** The time of day so many days ago, on the clock of this Mac. */
+const day = (daysAgo: number, hour: number, minute: number) => { const at = new Date(); at.setDate(at.getDate() - daysAgo); at.setHours(hour, minute, 0, 0); return at.toISOString(); };
+
+/** A chat over three days: what the page gets first, and the older messages it asks for. Yesterday is in both. */
+function daysHistory(lang: Lang, older: boolean) {
+	let seq = older ? 0 : 10;
+	const event = (type: string, ts: string, data: object) => ({ v: 1, id: `d${seq}`, seq: ++seq, ts, conv: "main", type, data });
+	const mine = (ts: string, en: string, ko: string) => event("message.user", ts, { text: say(lang, en, ko) });
+	const answer = (ts: string, en: string, ko: string) => event("message.final", ts, { itemId: `a${seq}`, text: say(lang, en, ko) });
+	if (older) return [
+		mine(day(2, 21, 40), "Can you sort the travel photos this week?", "이번 주에 여행 사진을 정리해 줄 수 있어요?"),
+		answer(day(2, 21, 41), "Yes. I'll sort them by the day they were taken.", "네. 찍은 날짜별로 정리하겠습니다."),
+		mine(day(1, 8, 20), "Good morning! How far are the photos?", "좋은 아침이에요! 사진은 어디까지 됐어요?"),
+		answer(day(1, 8, 21), "Half of them are sorted. The rest will be done tonight.", "절반을 정리했습니다. 나머지는 오늘 밤에 끝납니다."),
+	];
+	return [
+		mine(day(1, 22, 30), "Send me the weekly report too.", "주간 보고서도 보내 줘요."),
+		event("message.precomment", day(1, 22, 30), { text: say(lang, "I'm collecting this week's notes.", "이번 주 메모를 모으고 있습니다.") }),
+		answer(day(1, 22, 34), "The report is ready:\n\n- Photos: half are sorted\n- Translation: done", "보고서를 만들었습니다.\n\n- 사진: 절반을 정리함\n- 번역: 끝남"),
+		mine(day(1, 23, 58), "Tell me when the photos are done.", "사진 정리가 끝나면 알려 줘요."),
+		event("progress.update", day(0, 0, 2), { itemId: "p1", kind: "read", status: "completed", summary: say(lang, "The dates of the last photos", "마지막 사진들의 날짜 확인") }),
+		answer(day(0, 0, 3), "All photos are sorted. There are 214 of them in 9 folders.", "사진을 모두 정리했습니다. 폴더 9개에 214장이 있습니다."),
+		mine(day(0, 0, 58), "Thank you. Good night!", "고마워요. 잘 자요!"),
+		answer(day(0, 0, 58), "Good night!", "안녕히 주무세요!"),
+	];
+}
+
+/** The conversation of a work over two days, as the gateway answers when the page opens it. */
+function workChatPage(lang: Lang, workId: string) {
+	const detail = workStatus(lang, "normal").slots.find((slot) => slot?.id === workId);
+	const answer = (id: string, at: string, en: string, ko: string, ends: boolean) => ({ id, at, type: "answer", itemId: id, text: say(lang, en, ko), ends });
+	return {
+		workId, before: null, live: null,
+		work: { id: workId, title: detail?.title ?? workId, state: "running", stateNote: null, ended: false, answering: false, canWrite: true, refusal: null, clearable: false, model: { provider: "anthropic-subscription", id: "opus-5-5", thinkingLevel: "high" }, updatedAt: iso(2) },
+		rows: [
+			{ id: "c1", at: day(1, 23, 40), type: "instruction", seq: 1, text: say(lang, "Sort the travel photos by the day they were taken.", "여행 사진을 찍은 날짜별로 정리하세요.") },
+			answer("e1", day(1, 23, 52), "The first five folders are done.", "폴더 5개를 끝냈습니다.", true),
+			{ id: "t1", at: day(0, 0, 1), type: "tool", itemId: "t1", name: "bash", summary: "ls photos", status: "completed", output: "214 files" },
+			answer("e2", day(0, 0, 2), "The other four are done as well.", "나머지 4개도 끝냈습니다.", true),
+			{ id: "c2", at: day(0, 0, 58), type: "user", seq: 2, text: say(lang, "Which folder is the largest?", "어느 폴더가 가장 커요?"), delivery: "sent" },
+			answer("e3", day(0, 0, 59), "The one of the second day, with 61 photos.", "둘째 날 폴더입니다. 61장이 있습니다.", true),
+		],
+	};
+}
+
 const accountsStatus = { ready: true, unsupported: false, providers: [{ id: "anthropic-subscription", name: "Claude", state: "needs_attention" }, { id: "chatgpt-subscription", name: "ChatGPT", state: "ok" }] };
 const on = { enabled: true };
 
@@ -218,14 +265,19 @@ const server = Bun.serve<Socket>({
 	},
 	websocket: {
 		message(socket: ServerWebSocket<Socket>, raw) {
-			const message = JSON.parse(String(raw)) as { readonly type?: string };
+			const message = JSON.parse(String(raw)) as { readonly type?: string; readonly before?: number; readonly data?: { readonly workId?: string } };
 			const { choices } = socket.data;
 			const lang: Lang = choices.get("lang") === "en" ? "en" : "ko";
 			if (message.type === "hello") {
 				socket.send(frame("state.snapshot", {
 					conversations: [{ id: "main", title: "main", threadId: "preview", createdAt: iso(4000) }], approvals: [], sessionTransitions: [], omo: "ready", stt: "off",
-					capabilities: { sendModes: 1, hostFileAttachments: 1 }, workStatus: workStatus(lang, choices.get("work") ?? "normal"), activity: { main: { main: choices.get("answering") === "1", works: 0, state: choices.get("answering") === "1" ? "busy" : "idle", rev: 1 } },
+					capabilities: { sendModes: 1, hostFileAttachments: 1 }, ...(choices.has("days") ? { workChat: true, capabilities: { sendModes: 1, textReceipts: 1 } } : {}), workStatus: workStatus(lang, choices.get("work") ?? "normal"), activity: { main: { main: choices.get("answering") === "1", works: 0, state: choices.get("answering") === "1" ? "busy" : "idle", rev: 1 } },
 				}, "*"));
+			} else if (message.type === "work.chat.open") {
+				socket.send(frame("work.chat.page", workChatPage(lang, message.data!.workId!), `work:${message.data!.workId}`));
+			} else if (message.type === "history.get" && choices.has("days")) {
+				const older = message.before !== undefined;
+				socket.send(frame("history", { conv: "main", mode: older ? "before" : "latest", events: daysHistory(lang, older), hasMore: !older && choices.get("days") === "1", reset: !older }));
 			} else if (message.type === "history.get") {
 				socket.send(frame("history", { conv: "main", events: history(lang, choices.get("first")), hasMore: false, reset: true }));
 				if (choices.get("answering") === "1") socket.send(frame("turn.started", {}));
