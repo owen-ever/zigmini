@@ -43,7 +43,7 @@ import { createFollow } from "./follow.js";
 import { mountMenu } from "./menu.js";
 import { createStrip, createTodo } from "./insight.js";
 import { mountLogo } from "./logo.js";
-import { groupReplies, markDays } from "./rows.js";
+import { drawDays, groupReplies, lineAbove, placeRows } from "./rows.js";
 import { createUsagePanel } from "./usage.js";
 import { createWorkPage } from "./workpage.js";
 import { applyLook, readLook, writeLite, writeTheme } from "./look.js";
@@ -219,15 +219,18 @@ let sinkSkip = null;
 // Bug 82: the seq of the event renderEvent is drawing (null when it has none), and whether out() places a streaming row.
 let renderSeq = null;
 let liveOut = false;
+// The time of that event. A line that only this page writes has none, and stands under the day of the row above it.
+let renderAt = null;
 
 function out(node) {
+	if (renderAt !== null) node.dataset.at ??= renderAt;
 	placeRow(sink ?? els.messages, node, renderSeq ?? (liveOut ? null : hist.newest));
 	if (!sink) arrangeRows();
 }
 
 /** The days and the replies of the transcript (web/rows.js). */
 function arrangeRows() {
-	markDays(els.messages.querySelectorAll(":scope > .msg[data-at]"), new Date(), uiLocale(), t);
+	drawDays(els.messages, els.messages.querySelectorAll(":scope > [data-at], :scope > .outbox > [data-at]"), new Date(), uiLocale(), t);
 	groupReplies(els.messages.children, answeredMark);
 }
 
@@ -738,7 +741,7 @@ function outboxRow({ id, data, at, state: delivery }) {
 	// Built outside the message list: a row that fails half drawn there would call the list's observer, and this, without end.
 	sink = make("div");
 	try {
-		body = messageRow({ who: nickname, bot: false, ts: at, tag: OUTBOX_TAGS[delivery] });
+		body = messageRow({ who: nickname, bot: false, ts: new Date(at).toISOString(), tag: OUTBOX_TAGS[delivery] });
 	} finally {
 		sink = null;
 	}
@@ -760,34 +763,46 @@ function outboxRow({ id, data, at, state: delivery }) {
 function renderOutbox() {
 	const { box, rows } = outboxView;
 	const entries = outbox.entries(state.current);
+	let changed = false;
 	for (const [id, row] of rows) {
 		if (entries.some((entry) => entry.id === id && entry.state === row.state)) continue;
 		row.el.remove();
 		rows.delete(id);
+		changed = true;
 	}
-	entries.forEach((entry, at) => {
-		if (!rows.has(entry.id)) rows.set(entry.id, { state: entry.state, el: outboxRow(entry) });
-		const { el } = rows.get(entry.id);
-		if (box.children[at] !== el) box.insertBefore(el, box.children[at] ?? null);
-	});
-	if (els.messages.lastElementChild !== box) els.messages.append(box);
+	for (const entry of entries) {
+		if (rows.has(entry.id)) continue;
+		rows.set(entry.id, { state: entry.state, el: outboxRow(entry) });
+		changed = true;
+	}
+	placeRows(box, entries.map((entry) => rows.get(entry.id).el));
+	if (els.messages.lastElementChild !== box) {
+		// An answer that is being written came in below the box.
+		els.messages.append(box);
+		changed = true;
+	}
+	if (changed) arrangeRows();
 	if (entries.length > 0 && scroll.pinned) scroll.toEnd();
 }
 // A new row, a cleared list and a conversation switch all change the list: the box follows as its last child, with the open
 // conversation's texts.
 new MutationObserver(renderOutbox).observe(els.messages, { childList: true });
 els.messages.append(outboxView.box);
+/** Where ▲ and ▼ stop: the user sees the date above a message that begins a day. */
+function rowTop(row) {
+	return (lineAbove(row) ?? row).offsetTop - 8;
+}
 nav.prev.onclick = () => {
 	const top = els.messages.scrollTop;
 	const target = myRows()
-		.filter((r) => r.offsetTop - 8 < top - SCROLL_EDGE_PX)
+		.filter((r) => rowTop(r) < top - SCROLL_EDGE_PX)
 		.at(-1);
-	scroll.moveTo(target ? target.offsetTop - 8 : 0);
+	scroll.moveTo(target ? rowTop(target) : 0);
 };
 nav.next.onclick = () => {
 	const top = els.messages.scrollTop;
-	const target = myRows().find((r) => r.offsetTop - 8 > top + SCROLL_EDGE_PX);
-	scroll.moveTo(target ? target.offsetTop - 8 : els.messages.scrollHeight);
+	const target = myRows().find((r) => rowTop(r) > top + SCROLL_EDGE_PX);
+	scroll.moveTo(target ? rowTop(target) : els.messages.scrollHeight);
 };
 nav.next.ondblclick = () => scroll.moveTo(els.messages.scrollHeight);
 
@@ -1565,6 +1580,7 @@ els.messages.addEventListener("click", (ev) => {
 
 function renderEvent(e, fromHistory = false) {
 	renderSeq = typeof e.seq === "number" ? e.seq : null;
+	renderAt = e.ts ?? null;
 	switch (e.type) {
 		case "message.user": {
 			if (decisionCommand(e)) break;
@@ -1691,6 +1707,7 @@ function renderEvent(e, fromHistory = false) {
 			break;
 	}
 	renderSeq = null;
+	renderAt = null;
 	if (!sink) scrollToBottom();
 }
 
@@ -9226,7 +9243,7 @@ const workChat = mountWorkChat(workChatHost, {
 		}),
 		note: (text, error) => caught(() => systemLine(text, error)),
 		arrange(parts) {
-			markDays(parts.flat().filter((row) => row.matches(".msg[data-at]")), new Date(), uiLocale(), t);
+			drawDays(workChatHost, parts.flat(), new Date(), uiLocale(), t);
 			for (const rows of parts) groupReplies(rows, answeredMark);
 		},
 	},
@@ -9239,6 +9256,12 @@ const workChat = mountWorkChat(workChatHost, {
 	upload: uploadImage, held: showHeldCard, clearSlot: dismissWorkSlot,
 	back: leaveWorkChat,
 	details: (id) => side.work.select(id),
+});
+// Whoever comes back to the page on another day reads "Yesterday" where "Today" stood, also before anything new comes.
+document.addEventListener("visibilitychange", () => {
+	if (document.hidden) return;
+	arrangeRows();
+	workChat.days();
 });
 // The cards of its questions follow their decisions as the cards of the message list do.
 const syncListCards = syncCard, drawInboxList = renderInboxList;

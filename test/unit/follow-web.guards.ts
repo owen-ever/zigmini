@@ -44,18 +44,18 @@ function between(source: string, start: string, end: string): string {
 
 interface Button { readonly disabled: boolean; readonly title: string; readonly unread: boolean; onclick(): void; ondblclick(): void }
 
-/** The page's own scroll lines and button handlers over a list with the user's rows at 108 and 508. `older` counts how often it asked for older rows. */
-function buttons(m: Modules) {
+/** The page's own scroll lines and button handlers over a list with the user's rows at 108 and 508. `older` counts how often it asked for older rows. `dayAt`: where the line of a day stands above the second one. */
+function buttons(m: Modules, dayAt?: number) {
 	let older = 0;
 	const { app } = m;
-	const list = Object.assign(new List(), { querySelectorAll: () => [{ offsetTop: 108 }, { offsetTop: 508 }] });
+	const list = Object.assign(new List(), { querySelectorAll: () => [{ offsetTop: 108 }, { offsetTop: 508, line: dayAt === undefined ? null : { offsetTop: dayAt } }] });
 	const control = () => { const node = { disabled: false, title: "", unread: false, classList: { toggle(_: string, on: boolean) { node.unread = on; } } }; return node; };
 	const nodes: Record<string, unknown> = { "nav-prev": control(), "nav-next": control() };
 	let resized = () => {};
-	const page = new Function("createFollow", "els", "$", "t", "loadOlder", "ResizeObserver", `${between(app, "const SCROLL_EDGE_PX", "// Bug 717: the texts")}
-${between(app, "nav.prev.onclick = ", "/** `icon`:")}
+	const page = new Function("createFollow", "els", "$", "t", "loadOlder", "lineAbove", "ResizeObserver", `${between(app, "const SCROLL_EDGE_PX", "// Bug 717: the texts")}
+${between(app, "function rowTop(", "/** `icon`:")}
 return { nav, piece: () => scrollToBottom(), own: () => scrollToBottom(true) };`)(
-		m.createFollow, { messages: list }, (id: string) => nodes[id], (key: string) => key, () => { older++; }, class { constructor(run: () => void) { resized = run; } observe() {} },
+		m.createFollow, { messages: list }, (id: string) => nodes[id], (key: string) => key, () => { older++; }, (row: { line?: unknown }) => row.line ?? null, class { constructor(run: () => void) { resized = run; } observe() {} },
 	) as { nav: { prev: Button; next: Button }; piece(): void; own(): void };
 	/** A piece of an answer: the list is longer, then the page asks whether to follow. */
 	return {
@@ -388,6 +388,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const goals = ([[100, "next"], [504, "prev"], [505, "prev"], [96, "next"], [95, "next"], [95, "prev"]] as const).map(([top, way]) => { list.step(top); nav[way].onclick(); return (list.asked.at(-1) as { top: number }).top; });
 		deepStrictEqual(goals, [500, 100, 500, 500, 100, 0]);
 	} },
+	{ name: "F26 improvement 901: a button stops at the line of the day above a message, so the date is in view, and goes on from there", run(m) {
+		const { list, nav } = buttons(m, 468);
+		const goals = ([[100, "next"], [600, "prev"], [460, "prev"], [460, "next"]] as const).map(([top, way]) => { list.step(top); nav[way].onclick(); return (list.asked.at(-1) as { top: number }).top; });
+		deepStrictEqual(goals, [460, 460, 100, 600]);
+	} },
 	{ name: "F22 bug 895: a window or a field that changes its height is not the user's hand, and the chat goes on following", run(m) {
 		const { list, piece, resize } = buttons(m);
 		for (const height of [500, 300, 400]) {
@@ -404,7 +409,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/app.js", anchor: "function updateScrollNav() {" },
 	{ file: "web/app.js", anchor: "function scrollToBottom(" },
 	{ file: "web/app.js", anchor: 'els.messages.addEventListener("scroll", () => {', lines: 8 },
-	{ file: "web/app.js", anchor: "nav.prev.onclick = () => {", lines: 13 },
+	{ file: "web/app.js", anchor: "function rowTop(row) {", lines: 16 },
 ];
 
 export const load = async (_src: string, root: string): Promise<Modules> => ({ ...await import(join(root, "web/follow.js")), app: readFileSync(join(root, "web/app.js"), "utf8") });

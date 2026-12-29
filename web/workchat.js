@@ -5,6 +5,7 @@
 // web/app.js takes it in on the Work screen, where the gateway offers it (src/work-chat-lock.ts).
 import { renderAgentAvatar } from "./profile.js";
 import { createFollow } from "./follow.js";
+import { placeRows, rowsOf, sameDay } from "./rows.js";
 import { createWorkChat } from "./workchat-state.js";
 
 const MAX_PICTURES = 4;
@@ -75,7 +76,7 @@ export function mountWorkChat(element, page) {
 	/** The questions of the work that wait, oldest first, as the page last said them. */
 	let asked = [];
 	let live = null;
-	/** Counts the rows that were drawn and taken away, and what it was, with whether an answer is being written, when the rows were last arranged. */
+	/** Counts the rows that were drawn and taken away, and what it was, with whether an answer is being written and the day, when the rows were last arranged. */
 	let drawings = 0, arranged = "";
 	/** Why a picture of a text did not upload, by the id of the text. */
 	const uploads = new Map();
@@ -240,13 +241,19 @@ export function mountWorkChat(element, page) {
 		return all.flatMap((row, at) => {
 			const before = all[at - 1];
 			const starts = row.type === "tool" || row.type === "question";
-			const goesOn = before?.type === "tool" || before?.type === "question" || (before?.type === "answer" && !before.ends);
+			const goesOn = (before?.type === "tool" || before?.type === "question" || (before?.type === "answer" && !before.ends)) && sameDay(before.at, row.at);
 			return !starts || goesOn ? [row] : [{ id: `${row.id}:head`, at: row.at, type: "head" }, row];
 		});
 	}
 
 	function drawRow(row) {
 		drawings++;
+		const el = rowOf(row);
+		el.dataset.at = row.at;
+		return el;
+	}
+
+	function rowOf(row) {
 		switch (row.type) {
 			case "user": return userRow(row);
 			case "instruction": return messageRow(draw.row({ who: page.names().main, bot: true, ts: row.at, tag: "workchat.tag.instruction" }), row.text);
@@ -276,15 +283,15 @@ export function mountWorkChat(element, page) {
 			drawings++;
 			gone?.(entry.item);
 		}
-		items.forEach((item, at) => {
+		placeRows(box, items.map((item) => {
 			let entry = known.get(key(item));
 			if (entry?.mark !== mark(item)) {
 				entry?.el.remove();
 				entry = { el: drawOne(item), mark: mark(item), item };
 				known.set(key(item), entry);
 			}
-			if (box.children[at] !== entry.el) box.insertBefore(entry.el, box.children[at] ?? null);
-		});
+			return entry.el;
+		}));
 	}
 
 	function drawLive(now) {
@@ -310,7 +317,7 @@ export function mountWorkChat(element, page) {
 	 * mark that the reply is answered, or the turning mark while the work is still writing it.
 	 */
 	function arrange(server, writing) {
-		const now = `${drawings} ${writing}`;
+		const now = `${drawings} ${writing} ${new Date(page.now()).toDateString()}`;
 		if (now === arranged) return;
 		arranged = now;
 		server.forEach((row, at) => {
@@ -325,13 +332,13 @@ export function mountWorkChat(element, page) {
 		// A reply goes to the answer that ended the turn. An instruction of main is no part of what the work wrote around it, though both stand
 		// on the same side.
 		const parts = [[]];
-		server.forEach(({ type, ends }, at) => {
-			const row = rowsBox.children[at];
+		server.forEach(({ id, type, ends }) => {
+			const row = rows.get(id).el;
 			if (type === "instruction") parts.push([row], []);
 			else parts.at(-1).push(row);
 			if (ends) parts.push([]);
 		});
-		parts.at(-1).push(...liveBox.children, ...localBox.children);
+		parts.at(-1).push(...rowsOf(liveBox), ...rowsOf(localBox));
 		draw.arrange(parts.filter((part) => part.length > 0));
 		if (!writing) return;
 		const last = parts.at(-1), own = last.findLastIndex((row) => row.querySelector(".wc-avatar") !== null && !row.classList.contains("follow"));
@@ -614,6 +621,8 @@ export function mountWorkChat(element, page) {
 			}
 		},
 		questions: () => render(true),
+		/** The user comes back to the page: "Today" may be yesterday by now. */
+		days: () => render(),
 		language() {
 			forgetDrawn();
 			label();

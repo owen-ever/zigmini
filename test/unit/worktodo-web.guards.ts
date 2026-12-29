@@ -55,7 +55,7 @@ class El extends FakeEl {
 		super.textContent = value;
 	}
 	/** As in a browser: the node leaves the place it had and stands before [before], or last. */
-	insertBefore(node: El, before: El | null): void {
+	override insertBefore(node: El, before: El | null): void {
 		(this.doc as Doc).moved.push(`insert ${node.className}`);
 		node.parent?.children.splice(node.parent.children.indexOf(node), 1);
 		node.parent = this;

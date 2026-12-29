@@ -103,6 +103,7 @@ export class FakeEl {
 		this.dataset = new Proxy({} as Record<string, string>, {
 			get: (_, name) => (typeof name === "string" ? this.attrs.get(`data-${kebab(name)}`) : undefined),
 			set: (_, name, value) => { if (typeof name === "string") this.attrs.set(`data-${kebab(name)}`, String(value)); return true; },
+			deleteProperty: (_, name) => { if (typeof name === "string") this.attrs.delete(`data-${kebab(name)}`); return true; },
 		});
 		const classes = () => (this.attrs.get("class") ?? "").split(/\s+/).filter(Boolean);
 		const write = (list: string[]) => this.attrs.set("class", list.join(" "));
@@ -132,6 +133,15 @@ export class FakeEl {
 	set textContent(value: string) { this.children.splice(0); this.text = value; }
 	get isConnected(): boolean { return this === this.doc.body || this.doc.body.contains(this); }
 	get ownerDocument(): FakeDocument { return this.doc; }
+	get parentElement(): this | null { return this.parent as this | null; }
+	get parentNode(): this | null { return this.parentElement; }
+	get firstElementChild(): this | null { return (this.children[0] as this | undefined) ?? null; }
+	get lastElementChild(): this | null { return (this.children.at(-1) as this | undefined) ?? null; }
+	get previousElementSibling(): this | null { return this.sibling(-1); }
+	get nextElementSibling(): this | null { return this.sibling(1); }
+	private sibling(step: number): this | null {
+		return (this.parent?.children[this.parent.children.indexOf(this) + step] as this | undefined) ?? null;
+	}
 
 	hasAttribute(name: string): boolean {
 		if (name === "hidden") return this.hidden;
@@ -161,6 +171,13 @@ export class FakeEl {
 			this.children.push(node);
 		}
 	}
+	insertBefore(node: FakeEl, before: FakeEl | null): void {
+		node.remove();
+		if (before === null) return this.append(node);
+		node.parent = this;
+		this.children.splice(this.children.indexOf(before), 0, node);
+	}
+	removeChild(node: FakeEl): void { node.remove(); }
 	replaceChildren(...nodes: FakeEl[]): void {
 		for (const child of this.children) child.parent = null;
 		this.children.splice(0);

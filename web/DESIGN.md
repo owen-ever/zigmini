@@ -113,6 +113,17 @@ beside it. The clip opens a menu: images, a file of this computer, a message to 
 starts (`--button-left`, `web/menu.js`), on a phone at the edge of the composer. The replies to one
 message are one group under one thin line; a step of the work is one row with an icon and its state in words.
 
+Day line (`.day-line`, `drawDays` in `web/rows.js`, improvement 901): above the first row of each day, in the main chat and in a work's
+conversation. The date stands in the middle, 12px/600 in `--ink-soft`, with a 1px `--line-strong` line at both sides and 14px above and
+10px below: "오늘 · 12월 30일", "어제 · 12월 29일", else the date with its weekday, and with its year when that is not this year. The day is
+the device's. Every row with a time can begin a day (`data-at`: a message, a notice, a step, a line of the gateway, a question, an answer
+that is being written, a text on its way); a line that only this page writes has no time and stands under the day above it. The line is an
+element of its own and no row: whoever walks the rows of a box goes through `rowsOf` or `placeRows`. A day begins only after the days
+above it, so a text that waits since yesterday brings no second "어제" under "오늘". No timer runs: the words are written again with every
+new row and when the page is looked at again. It is a level 3 heading for a screen reader, a selection leaves it out, and ▲▼ stop at
+the line above a message (`lineAbove`). Verification: test/unit/day-lines-web.test.ts and rows-web.test.ts (guards doubling as mutation
+watchers); `?days=1` of test/preview/pages-server.ts shows three days.
+
 A question before something is removed (`.inbox-dismiss`) is one part everywhere: its words on their own line, the answers beside each
 other under them, the one that removes filled in the danger colour. A list of values (`.security-allowed-item`) has the value with its
 note under it, and its buttons, or the lock of a value nobody can take out, at the right. The weekdays of a scheduled run are

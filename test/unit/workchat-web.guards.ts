@@ -79,15 +79,6 @@ class El extends FakeEl {
 		this.writes++;
 		super.textContent = value;
 	}
-	get parentElement(): El | null { return this.parent as El | null; }
-	get firstElementChild(): El | null { return (this.children[0] as El | undefined) ?? null; }
-	get lastElementChild(): El | null { return (this.children.at(-1) as El | undefined) ?? null; }
-	insertBefore(node: El, before: El | null): void {
-		node.remove();
-		if (before === null) return this.append(node);
-		node.parent = this;
-		this.children.splice(this.children.indexOf(before), 0, node);
-	}
 	after(node: El): void {
 		const siblings = (this.parent as El).children as El[];
 		(this.parent as El).insertBefore(node, siblings[siblings.indexOf(this) + 1] ?? null);
@@ -296,7 +287,7 @@ function world(m: Modules, language: Language = "en") {
  * A name of app.js that is missing here is undefined, so a case fails loudly when connect.js starts to use one.
  */
 /** The real connection of web/app.js: the section of the conversation, over the page's own chat functions and stand-ins for the rest of the page. */
-function connected(m: Modules, { phone = false } = {}) {
+function connected(m: Modules, { phone = false, clock = null as { now: number } | null } = {}) {
 	const app = m.web.get("app.js")!;
 	const doc = new Doc();
 	const el = (tag: string, className = ""): El => {
@@ -331,12 +322,16 @@ function connected(m: Modules, { phone = false } = {}) {
 	const status: { region: El; onTalk?: (id: string) => void } = { region: el("section", "work-status") };
 	const inbox = { state: { items: new Map<string, { id: string }>(), details: new Map<string, { id: string }>() } };
 	const applyWaits = new Set<(frame: unknown) => void>();
+	class Clock extends Date {
+		constructor(...given: [] | [string | number | Date]) { super(given.length === 0 ? Clock.now() : given[0]); }
+		static override now(): number { return clock?.now ?? Date.now(); }
+	}
 	const context: Record<string, unknown> = {
-		document: doc, window: { addEventListener: (type: string, fn: () => void) => void listeners.set(type, fn) }, history, CSS: { escape: (value: string) => value },
+		Date: Clock, arrangeRows: () => {}, document: doc, window: { addEventListener: (type: string, fn: () => void) => void listeners.set(type, fn) }, history, CSS: { escape: (value: string) => value },
 		matchMedia: () => ({ matches: phone }), PHONE: 640, pages,
 		mountWorkChat: m.view.mountWorkChat, workChatStrings: m.strings, mountWorkTodo: m.todo.mountWorkTodo, workTodoStrings: m.todoStrings, STATE_LABELS: m.workstatus.STATE_LABELS,
 		placeRow: m.chatorder.placeRow, renderAgentAvatar: m.profile.renderAgentAvatar, nicknameInitial: m.profile.nicknameInitial,
-		markDays: m.rows.markDays, groupReplies: m.rows.groupReplies, uiLocale: () => "en-US",
+		drawDays: m.rows.drawDays, groupReplies: m.rows.groupReplies, uiLocale: () => "en-US",
 		// The view asks which questions wait every time it draws, so this is also where a case hears of a draw.
 		sortedDecisions(state: Parameters<typeof m.decisions.sortedDecisions>[0]) {
 			const told = redrawn;
@@ -1039,7 +1034,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const rows = p.page.host.querySelectorAll(".msg, .progress").map((row) => [row.querySelector(".msg-name")?.textContent, row.classList.contains("follow"), row.querySelectorAll(".msg-state").length, row.querySelectorAll(".wc-busy").length]);
 		deepStrictEqual(rows, [["Zig", false, 0, 0], ["workchat.speaker", false, 1, 0], [undefined, true, 0, 0], ["workchat.speaker", true, 0, 0], ["Me", false, 0, 0], ["workchat.speaker", false, 0, 1]]);
 		// The rows of the page are of one day, and the answer that is being written now is of another.
-		deepStrictEqual(p.page.host.querySelectorAll(".msg").map((row) => row.dataset.day !== undefined), [true, false, false, false, true]);
+		deepStrictEqual(p.page.host.querySelectorAll(".msg").map((row) => m.rows.lineAbove(row as never) !== null), [true, false, false, false, true]);
 		deepStrictEqual(p.page.host.querySelectorAll(".msg-tag").map((tag) => tag.dataset.i18n), ["workchat.tag.instruction", "workchat.tag.direct"]);
 		// app.js does this over the whole page when the user changes main's name or picture (applyAgentName, applyAgentIcon).
 		const left = p.page.host.querySelectorAll(".msg").filter((row) => !row.classList.contains("mine"));
@@ -1070,6 +1065,33 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		p.doc.dispatch(picture, new FakeEvent("load"));
 		deepStrictEqual([Reflect.get(picture, "src"), p.scrolled.length], ["/api/media/p.png", 0]);
 		deepStrictEqual(p.registered, [m.strings, m.todoStrings]);
+	} },
+	{ name: "K08 improvement 901: a line with the date stands above the first row of each day of a work's conversation, whatever that row is, and midnight needs no timer", run(m) {
+		const DEC = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute).toISOString();
+		const clock = { now: Date.parse(DEC(28, 23, 59)) }, p = connected(m, { clock });
+		p.frame({ type: "state.snapshot", data: { workChat: true } });
+		p.press("a");
+		const step = (id: string, when: string) => ({ ...tool(0, "completed", "out"), id, itemId: id, at: when });
+		const rows = [{ ...answer("e1", 0, "one"), at: DEC(27, 23, 59) }, step("s1", DEC(28, 0, 1)), step("s2", DEC(28, 0, 2)), { ...answer("e2", 0, "two"), at: DEC(28, 0, 3) }];
+		const page = (before: string | null, list: unknown[]) => p.frame({ type: "work.chat.page", conv: "work:a", data: { workId: "a", before, live: null, work: workOf(), rows: list } });
+		page(null, rows);
+		/** The list from top to bottom: a line as its text, a row as its class and whether it goes on with the reply above it. */
+		const read = () => p.page.host.querySelectorAll(".day-line, .msg, .progress, .system").map((node) => node.classList.contains("day-line") ? node.textContent
+			: `${node.classList.contains("progress") ? "step" : node.classList.contains("system") ? "note" : node.classList.contains("wc-named") ? "name" : "text"}${node.classList.contains("follow") ? " +" : ""}`);
+		// The first step of the new day stands under the name of the work again.
+		const before = ["chat.yesterday · December 27", "text", "chat.today · December 28", "name", "step +", "step +", "text +"];
+		deepStrictEqual(read(), before);
+		clock.now = Date.parse(DEC(29, 0, 1));
+		p.doc.dispatch(p.doc.body, new FakeEvent("visibilitychange"));
+		const after = ["Sunday, December 27", "text", "chat.yesterday · December 28", "name", "step +", "step +", "text +"];
+		deepStrictEqual(read(), after);
+		// A line of the gateway, a text of the user and an answer that is being written can each be the first of the day.
+		const line = { ...note(0, "stopped"), id: "n", at: DEC(29, 0, 1) };
+		p.frame({ type: "work.chat.row", conv: "work:a", data: { row: line } });
+		deepStrictEqual(read(), [...after, "chat.today · December 29", "note"]);
+		clock.now = Date.parse(DEC(30, 0, 1));
+		p.frame({ type: "work.chat.delta", conv: "work:a", data: { itemId: "e9", delta: "ha" } });
+		deepStrictEqual(read().slice(-4), ["chat.yesterday · December 29", "note", "chat.today · December 30", "text"]);
 	} },
 	{ name: "K02 a press on a card opens the conversation on the Work screen, with the detail of the same work beside it", run(m) {
 		const p = connected(m);
@@ -1204,6 +1226,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 
 /** The lines of web/workchat.js that these guards watch: what stands where in the list, what is offered, and what a press does. */
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	"const clearSlot = pictured(", "function toolRow(", "function placed(", "function drawRow(", "function settle(", "function drawLive(", "function arrange(", "function render(",
+	"const clearSlot = pictured(", "function toolRow(", "function placed(", "function drawRow(", "function rowOf(", "function settle(", "function drawLive(", "function arrange(", "function render(",
 	"function stick(", "async function loadOlder(", 'scroller.addEventListener("scroll"', "function submit(", "async function stop(", "events() {", "open(workId) {",
 ].map((anchor) => ({ file: "web/workchat.js", anchor, ...(anchor.startsWith("const ") ? { lines: 13 } : {}) }));
