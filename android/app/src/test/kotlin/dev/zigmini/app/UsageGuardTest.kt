@@ -40,9 +40,11 @@ import org.objectweb.asm.ClassReader
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.AbstractInsnNode
 import org.objectweb.asm.tree.ClassNode
+import org.objectweb.asm.tree.IincInsnNode
 import org.objectweb.asm.tree.JumpInsnNode
 import org.objectweb.asm.tree.MethodInsnNode
 import org.objectweb.asm.tree.TypeInsnNode
+import org.objectweb.asm.tree.VarInsnNode
 
 /** The usage rules of `dev.zigmini.core.UsageKt`: the shipped functions or one code mutant of them. The numbers are those of the web page's guards (test/unit/usage-web.guards.ts). */
 internal class UsageRules(
@@ -106,7 +108,7 @@ internal fun guardUsageParse(rules: UsageRules) {
         """{"label":$label,"model":$model,"seconds":$seconds,"usedPercent":$used,"resetsAt":$resetsAt}"""
     val windows = listOf(
         "null", "\"x\"", window(label = "5"), window(used = "\"58\""), window(used = "1e999"), window(used = "null"),
-        window(used = "150"), window(used = "-3"), window(used = "0"), window(used = "41.6"),
+        window(used = "1.7976931348623157e308"), window(used = "150"), window(used = "-3"), window(used = "0"), window(used = "41.6"),
         window(model = "\"\""), window(model = "5"), window(model = "\"fable\""), window(seconds = "0"), window(seconds = "-5"), window(seconds = "\"600\""), window(seconds = "1"),
         window(resetsAt = "\"soon\""), window(resetsAt = "5"),
     )
@@ -117,7 +119,7 @@ internal fun guardUsageParse(rules: UsageRules) {
     assertEquals(USAGE_READ, read?.readAt)
     assertEquals(
         listOf(
-            whole.copy(usedPercent = 100), whole.copy(usedPercent = 0), whole.copy(usedPercent = 0), whole.copy(usedPercent = 42),
+            whole.copy(usedPercent = 100), whole.copy(usedPercent = 100), whole.copy(usedPercent = 0), whole.copy(usedPercent = 0), whole.copy(usedPercent = 42),
             whole, whole, whole.copy(model = "fable"), whole.copy(seconds = null), whole.copy(seconds = null), whole.copy(seconds = null), whole.copy(seconds = 1),
             whole.copy(resetsAt = null), whole.copy(resetsAt = null),
         ),
@@ -316,6 +318,13 @@ internal fun unseenByAnyInput(target: String, methods: (String) -> Boolean): Map
         return at
     }
     for (method in node.methods.filter { methods(it.name) }) {
+        /** Where the value of [insn] is read: at once, or after a stay in a variable that is read only there. */
+        fun testOf(insn: AbstractInsnNode): AbstractInsnNode? {
+            val store = readerOf(insn) as? VarInsnNode ?: return readerOf(insn)
+            if (store.opcode != Opcodes.ISTORE) return store
+            val uses = method.instructions.toArray().filter { (it is VarInsnNode && it.`var` == store.`var` && it !== store) || (it is IincInsnNode && it.`var` == store.`var`) }
+            return uses.singleOrNull()?.takeIf { it.opcode == Opcodes.ILOAD }?.let(::readerOf) ?: store
+        }
         val real = method.instructions.toArray().filter { it.opcode > Opcodes.NOP }
         fun exclude(insn: AbstractInsnNode, name: String, operator: String, reason: String) {
             val n = real.takeWhile { it !== insn }.count { it.opcode == insn.opcode }
@@ -324,7 +333,7 @@ internal fun unseenByAnyInput(target: String, methods: (String) -> Boolean): Map
         for ((i, insn) in real.withIndex()) {
             val reader = readerOf(insn)
             if (insn.opcode == Opcodes.ICONST_1) {
-                if (reader?.opcode == Opcodes.IFEQ || reader?.opcode == Opcodes.IFNE) exclude(insn, "ICONST_1", "1to2", "a true that is only tested against zero")
+                if (testOf(insn)?.opcode.let { it == Opcodes.IFEQ || it == Opcodes.IFNE }) exclude(insn, "ICONST_1", "1to2", "a true that is only tested against zero")
                 if (reader is MethodInsnNode && reader.owner == "java/lang/Boolean" && reader.name == "valueOf") {
                     exclude(insn, "ICONST_1", "1to2", "Boolean.valueOf only tests its argument against zero")
                 }
@@ -345,7 +354,8 @@ internal fun unseenByAnyInput(target: String, methods: (String) -> Boolean): Map
 
 internal object UsageMutator : CodeMutator(
     USAGE_TARGET, ::isUsageTarget,
-    nullReturns(USAGE_TARGET, ::isUsageTarget) + joinToStringLimits(USAGE_TARGET, ::isUsageTarget) + unseenByAnyInput(USAGE_TARGET, ::isUsageTarget),
+    nullReturns(USAGE_TARGET, ::isUsageTarget) + joinToStringLimits(USAGE_TARGET, ::isUsageTarget) + unseenByAnyInput(USAGE_TARGET, ::isUsageTarget) +
+        (Regex("usageSummaryOf@ICONST_0#2:.*") to "the first value of `used`: without an account that counts there is no summary, and with one either that account's week or the average sets it"),
 ) {
     /** [bytes] as `UsageKt` in its own loader, called through reflection. */
     @Suppress("UNCHECKED_CAST")
