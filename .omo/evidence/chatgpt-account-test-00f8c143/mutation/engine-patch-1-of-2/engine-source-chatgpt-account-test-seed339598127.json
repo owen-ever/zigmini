@@ -1,0 +1,238 @@
+{
+  "seed": 339598127,
+  "candidates": [
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#boolean-flip#0#+\t\t\t\t\t\t\t...(usable.has(slot.name) ? { testable: true as const } : {}),",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#equality-flip#0#+\tlet reason = action.kind === \"retry_same\" ? \"unavailable\" : \"other\";",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#another-reason#0#+\tlet reason = action.kind === \"retry_same\" ? \"unavailable\" : \"other\";",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#another-reason#1#+\tlet reason = action.kind === \"retry_same\" ? \"unavailable\" : \"other\";",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#equality-flip#0#+\tif (action.kind === \"failover\") {",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#equality-flip#0#+\t\tif (block.reason === \"auth_error\" && block.refusedGrant) reason = \"needs_sign_in\";",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#logical-flip#0#+\t\tif (block.reason === \"auth_error\" && block.refusedGrant) reason = \"needs_sign_in\";",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#another-reason#0#+\t\tif (block.reason === \"auth_error\" && block.refusedGrant) reason = \"needs_sign_in\";",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#equality-flip#0#+\t\telse reason = block.reason === \"account_disabled\" ? \"billing\" : block.reason;",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#another-reason#0#+\t\telse reason = block.reason === \"account_disabled\" ? \"billing\" : block.reason;",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#equality-flip#0#+\treturn { reason, ...(status === undefined ? {} : { status }) };",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#equality-flip#0#+\tif (account === undefined) throw new ProviderAccountTestError(\"unknown_account\");",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#equality-flip#0#+\t\t.filter((model) => model.upstreamModelId === undefined && model.cost.output > 0)",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#logical-flip#0#+\t\t.filter((model) => model.upstreamModelId === undefined && model.cost.output > 0)",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#unpriced-model#0#+\t\t.filter((model) => model.upstreamModelId === undefined && model.cost.output > 0)",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#heaviest-model#0#+\t\t.sort((a, b) => a.cost.output - b.cost.output);",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#limits-of-the-account-ignored#0#+\tconst model = models.find((candidate) => accountCanServe(account, candidate.id, Date.now())) ?? models[0];",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#equality-flip#0#+\tif (account.testable !== true || model === undefined) throw new ProviderAccountTestError(\"unsupported_account\");",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#equality-flip#1#+\tif (account.testable !== true || model === undefined) throw new ProviderAccountTestError(\"unsupported_account\");",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#logical-flip#0#+\tif (account.testable !== true || model === undefined) throw new ProviderAccountTestError(\"unsupported_account\");",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#boolean-flip#0#+\tif (account.testable !== true || model === undefined) throw new ProviderAccountTestError(\"unsupported_account\");",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#equality-flip#0#+\t\toutcome: failure === undefined ? \"ok\" : \"failed\",",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#another-reason#0#+\t\toutcome: failure === undefined ? \"ok\" : \"failed\",",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#another-reason#1#+\t\toutcome: failure === undefined ? \"ok\" : \"failed\",",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#equality-flip#0#+\tif (account.signedOut === true) return finish({ reason: \"needs_sign_in\" });",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#boolean-flip#0#+\tif (account.signedOut === true) return finish({ reason: \"needs_sign_in\" });",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#another-reason#0#+\tif (account.signedOut === true) return finish({ reason: \"needs_sign_in\" });",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#equality-flip#0#+\tif (account.planUsageEnabled === false) return finish({ reason: \"entitlement\" });",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#boolean-flip#0#+\tif (account.planUsageEnabled === false) return finish({ reason: \"entitlement\" });",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#another-reason#0#+\tif (account.planUsageEnabled === false) return finish({ reason: \"entitlement\" });",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#another-time-limit#0#+\tconst deadline = AbortSignal.timeout(CONNECTION_TEST_TIMEOUT_MS);",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#request-outlives-the-test#0#+\t\t\tinput.runtime.completeOnAccount(model, input.name, context, deadline),",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#without-time-limit#0#+\t\t\tdeadline,",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#equality-flip#0#+\t\tif (answer.stopReason !== \"error\" && answer.stopReason !== \"aborted\") return finish();",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#equality-flip#1#+\t\tif (answer.stopReason !== \"error\" && answer.stopReason !== \"aborted\") return finish();",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#logical-flip#0#+\t\tif (answer.stopReason !== \"error\" && answer.stopReason !== \"aborted\") return finish();",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#another-reason#0#+\t\treturn finish(deadline.aborted ? { reason: \"timeout\" } : chatGptFailure(error));",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#sent-again#0#+\t\tconst options: ModelsSimpleStreamOptions = { signal, maxRetries: 0, transport: \"sse\" };",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#socket-first#0#+\t\tconst options: ModelsSimpleStreamOptions = { signal, maxRetries: 0, transport: \"sse\" };",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#account-not-named#0#+\t\tconst prepared = await this.prepareRequest(model, options, { slotName });",
+    "host/omo-check/source/senpi/chatgpt-account-test.patch#equality-flip#0#+\t\t\t\t\t\tcommand.provider === CHATGPT_SUBSCRIPTION_PROVIDER_ID"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/source/senpi/chatgpt-account-test.patch#without-time-limit#0#+\t\t\tdeadline,",
+      "file": "host/omo-check/source/senpi/chatgpt-account-test.patch",
+      "line": 134,
+      "operator": "without-time-limit",
+      "killedBy": "timeout: no verdict in 60000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 60037
+    },
+    {
+      "id": "host/omo-check/source/senpi/chatgpt-account-test.patch#equality-flip#0#+\tif (account.signedOut === true) return finish({ reason: \"needs_sign_in\" });",
+      "file": "host/omo-check/source/senpi/chatgpt-account-test.patch",
+      "line": 127,
+      "operator": "equality-flip",
+      "killedBy": "one request goes out, on the chosen account and not on the pinned first one, and it is a turn's own request: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2730
+    },
+    {
+      "id": "host/omo-check/source/senpi/chatgpt-account-test.patch#equality-flip#0#+\t\t.filter((model) => model.upstreamModelId === undefined && model.cost.output > 0)",
+      "file": "host/omo-check/source/senpi/chatgpt-account-test.patch",
+      "line": 116,
+      "operator": "equality-flip",
+      "killedBy": "one request goes out, on the chosen account and not on the pinned first one, and it is a turn's own request: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2478
+    },
+    {
+      "id": "host/omo-check/source/senpi/chatgpt-account-test.patch#another-reason#0#+\t\treturn finish(deadline.aborted ? { reason: \"timeout\" } : chatGptFailure(error));",
+      "file": "host/omo-check/source/senpi/chatgpt-account-test.patch",
+      "line": 139,
+      "operator": "another-reason",
+      "killedBy": "a test ends at its time limit, also while a renewal hangs that hears no abort: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2735
+    },
+    {
+      "id": "host/omo-check/source/senpi/chatgpt-account-test.patch#another-reason#0#+\t\tif (block.reason === \"auth_error\" && block.refusedGrant) reason = \"needs_sign_in\";",
+      "file": "host/omo-check/source/senpi/chatgpt-account-test.patch",
+      "line": 96,
+      "operator": "another-reason",
+      "killedBy": "an account that has to sign in again says so without a model request, and nobody else is asked: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2651
+    },
+    {
+      "id": "host/omo-check/source/senpi/chatgpt-account-test.patch#logical-flip#0#+\t\tif (answer.stopReason !== \"error\" && answer.stopReason !== \"aborted\") return finish();",
+      "file": "host/omo-check/source/senpi/chatgpt-account-test.patch",
+      "line": 136,
+      "operator": "logical-flip",
+      "killedBy": "a blocked account is asked itself: its limit is the answer, no other account takes over, and its block stays as it was: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2560
+    },
+    {
+      "id": "host/omo-check/source/senpi/chatgpt-account-test.patch#equality-flip#0#+\tif (account.planUsageEnabled === false) return finish({ reason: \"entitlement\" });",
+      "file": "host/omo-check/source/senpi/chatgpt-account-test.patch",
+      "line": 128,
+      "operator": "equality-flip",
+      "killedBy": "one request goes out, on the chosen account and not on the pinned first one, and it is a turn's own request: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2525
+    },
+    {
+      "id": "host/omo-check/source/senpi/chatgpt-account-test.patch#boolean-flip#0#+\tif (account.testable !== true || model === undefined) throw new ProviderAccountTestError(\"unsupported_account\");",
+      "file": "host/omo-check/source/senpi/chatgpt-account-test.patch",
+      "line": 119,
+      "operator": "boolean-flip",
+      "killedBy": "one request goes out, on the chosen account and not on the pinned first one, and it is a turn's own request: refused: unsupported_account",
+      "verdict": "killed",
+      "ms": 2498
+    },
+    {
+      "id": "host/omo-check/source/senpi/chatgpt-account-test.patch#equality-flip#0#+\t\telse reason = block.reason === \"account_disabled\" ? \"billing\" : block.reason;",
+      "file": "host/omo-check/source/senpi/chatgpt-account-test.patch",
+      "line": 97,
+      "operator": "equality-flip",
+      "killedBy": "a blocked account is asked itself: its limit is the answer, no other account takes over, and its block stays as it was: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2655
+    },
+    {
+      "id": "host/omo-check/source/senpi/chatgpt-account-test.patch#equality-flip#1#+\tif (account.testable !== true || model === undefined) throw new ProviderAccountTestError(\"unsupported_account\");",
+      "file": "host/omo-check/source/senpi/chatgpt-account-test.patch",
+      "line": 119,
+      "operator": "equality-flip",
+      "killedBy": "one request goes out, on the chosen account and not on the pinned first one, and it is a turn's own request: refused: unsupported_account",
+      "verdict": "killed",
+      "ms": 2634
+    },
+    {
+      "id": "host/omo-check/source/senpi/chatgpt-account-test.patch#boolean-flip#0#+\t\t\t\t\t\t\t...(usable.has(slot.name) ? { testable: true as const } : {}),",
+      "file": "host/omo-check/source/senpi/chatgpt-account-test.patch",
+      "line": 45,
+      "operator": "boolean-flip",
+      "killedBy": "one request goes out, on the chosen account and not on the pinned first one, and it is a turn's own request: refused: unsupported_account",
+      "verdict": "killed",
+      "ms": 2769
+    },
+    {
+      "id": "host/omo-check/source/senpi/chatgpt-account-test.patch#another-reason#1#+\tlet reason = action.kind === \"retry_same\" ? \"unavailable\" : \"other\";",
+      "file": "host/omo-check/source/senpi/chatgpt-account-test.patch",
+      "line": 93,
+      "operator": "another-reason",
+      "killedBy": "each refusal and fault is one attempt with its own reason, and blocks nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2980
+    },
+    {
+      "id": "host/omo-check/source/senpi/chatgpt-account-test.patch#boolean-flip#0#+\tif (account.planUsageEnabled === false) return finish({ reason: \"entitlement\" });",
+      "file": "host/omo-check/source/senpi/chatgpt-account-test.patch",
+      "line": 128,
+      "operator": "boolean-flip",
+      "killedBy": "an account signed in with Continue with ChatGPT is tested at the address of its own turns: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3008
+    },
+    {
+      "id": "host/omo-check/source/senpi/chatgpt-account-test.patch#equality-flip#0#+\tlet reason = action.kind === \"retry_same\" ? \"unavailable\" : \"other\";",
+      "file": "host/omo-check/source/senpi/chatgpt-account-test.patch",
+      "line": 93,
+      "operator": "equality-flip",
+      "killedBy": "each refusal and fault is one attempt with its own reason, and blocks nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2814
+    },
+    {
+      "id": "host/omo-check/source/senpi/chatgpt-account-test.patch#equality-flip#1#+\t\tif (answer.stopReason !== \"error\" && answer.stopReason !== \"aborted\") return finish();",
+      "file": "host/omo-check/source/senpi/chatgpt-account-test.patch",
+      "line": 136,
+      "operator": "equality-flip",
+      "killedBy": "one request goes out, on the chosen account and not on the pinned first one, and it is a turn's own request: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2937
+    },
+    {
+      "id": "host/omo-check/source/senpi/chatgpt-account-test.patch#another-time-limit#0#+\tconst deadline = AbortSignal.timeout(CONNECTION_TEST_TIMEOUT_MS);",
+      "file": "host/omo-check/source/senpi/chatgpt-account-test.patch",
+      "line": 129,
+      "operator": "another-time-limit",
+      "killedBy": "a test ends at its time limit, also while a renewal hangs that hears no abort: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3008
+    },
+    {
+      "id": "host/omo-check/source/senpi/chatgpt-account-test.patch#equality-flip#0#+\t\tif (answer.stopReason !== \"error\" && answer.stopReason !== \"aborted\") return finish();",
+      "file": "host/omo-check/source/senpi/chatgpt-account-test.patch",
+      "line": 136,
+      "operator": "equality-flip",
+      "killedBy": "one request goes out, on the chosen account and not on the pinned first one, and it is a turn's own request: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2703
+    },
+    {
+      "id": "host/omo-check/source/senpi/chatgpt-account-test.patch#another-reason#0#+\t\telse reason = block.reason === \"account_disabled\" ? \"billing\" : block.reason;",
+      "file": "host/omo-check/source/senpi/chatgpt-account-test.patch",
+      "line": 97,
+      "operator": "another-reason",
+      "killedBy": "each refusal and fault is one attempt with its own reason, and blocks nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2771
+    },
+    {
+      "id": "host/omo-check/source/senpi/chatgpt-account-test.patch#another-reason#1#+\t\toutcome: failure === undefined ? \"ok\" : \"failed\",",
+      "file": "host/omo-check/source/senpi/chatgpt-account-test.patch",
+      "line": 123,
+      "operator": "another-reason",
+      "killedBy": "a blocked account is asked itself: its limit is the answer, no other account takes over, and its block stays as it was: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2769
+    },
+    {
+      "id": "host/omo-check/source/senpi/chatgpt-account-test.patch#unpriced-model#0#+\t\t.filter((model) => model.upstreamModelId === undefined && model.cost.output > 0)",
+      "file": "host/omo-check/source/senpi/chatgpt-account-test.patch",
+      "line": 116,
+      "operator": "unpriced-model",
+      "killedBy": "the lightest model of the list is taken: no faster twin of it, none without a price, and none that a limit of the account binds: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 3059
+    },
+    {
+      "id": "host/omo-check/source/senpi/chatgpt-account-test.patch#logical-flip#0#+\t\t.filter((model) => model.upstreamModelId === undefined && model.cost.output > 0)",
+      "file": "host/omo-check/source/senpi/chatgpt-account-test.patch",
+      "line": 116,
+      "operator": "logical-flip",
+      "killedBy": "the lightest model of the list is taken: no faster twin of it, none without a price, and none that a limit of the account binds: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 2995
+    }
+  ],
+  "survivors": []
+}
