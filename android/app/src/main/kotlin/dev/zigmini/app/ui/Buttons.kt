@@ -42,13 +42,19 @@ import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.inset
+import androidx.compose.ui.graphics.layer.CompositingStrategy
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 
@@ -272,6 +278,9 @@ internal fun Modifier.focusRing(color: Color, corner: Dp): Modifier = drawBehind
 /**
  * Draws [look] behind this element with corners of [corner]. It only draws: the element keeps its size and its place, in
  * the liquid material and in the low-spec one. The shadow lies outside the element, as the stylesheet's does.
+ *
+ * The liquid material is some twenty lines and shapes. It is painted once into a layer of its own, and a frame only lays that picture down:
+ * while the water of the send mode pills moves, the screen is drawn 24 times a second, and the lines of every button on it with it.
  */
 internal fun Modifier.zigGlass(look: ButtonLook, corner: Dp = ButtonCorner.Text): Modifier = drawWithCache {
     val unit = 1.dp.toPx()
@@ -282,7 +291,7 @@ internal fun Modifier.zigGlass(look: ButtonLook, corner: Dp = ButtonCorner.Text)
     val upperEdge = Path().apply { op(outline, lowered, PathOperation.Difference) }
     // The clear middle of the gloss keeps the colour of its top: a clear black would grey the way to it.
     val gloss = if (look.g1.alpha == 0f && look.g3.alpha == 0f) null else Brush.verticalGradient(0f to look.g1, GLOSS_CLEAR to look.g1.copy(alpha = 0f), 1f to look.g3)
-    onDrawBehind {
+    val material: DrawScope.() -> Unit = {
         if (look.drop.alpha > 0f) clipPath(outline, ClipOp.Difference) { fadingLines(look.drop, DROP_FADE, inward = false, radius, unit, DROP_DOWN_DP * unit) }
         drawPath(outline, look.fill)
         if (gloss != null) drawPath(outline, gloss)
@@ -294,6 +303,17 @@ internal fun Modifier.zigGlass(look: ButtonLook, corner: Dp = ButtonCorner.Text)
         }
         edgeLine(look.rim, 0.5f, radius, unit, 0f, unit)
     }
+    // The low-spec material is one fill and one line: a picture of it would save nothing.
+    if (gloss == null && look.drop.alpha == 0f && look.glow.alpha == 0f && look.top.alpha == 0f && look.sink.alpha == 0f) return@drawWithCache onDrawBehind(material)
+    // The picture reaches past the element as far as the shadow does.
+    val room = ceil((DROP_FADE.size + DROP_DOWN_DP) * unit)
+    val glass = size
+    val whole = IntSize(ceil(glass.width + 2 * room).toInt(), ceil(glass.height + 2 * room).toInt())
+    val picture = obtainGraphicsLayer()
+    picture.compositingStrategy = CompositingStrategy.Offscreen
+    picture.topLeft = IntOffset(-room.toInt(), -room.toInt())
+    picture.record(this, layoutDirection, whole) { inset(room, room, whole.width - room - glass.width, whole.height - room - glass.height, material) }
+    onDrawBehind { drawLayer(picture) }
 }
 
 /**
