@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Release evidence: 3.3.2-beta publish records (release pack `pack.json`, publish metadata `publish.json`, pre-publish fresh install 9/0, setup page 11/0 and 3.3.1-beta to 3.3.2-beta update 10/0) (work 508f70a2). `pages-update.json` holds one more update run (12/0) that asked the gateway the same things before and after the update: 3.3.1-beta answered requests that name another site, and 3.3.2-beta refused them on both ports. The gateway's own page and programs that name no page worked both times. Why: they show which package was published, that it installs and updates in an isolated home, and that the security fix is in it. Docs only; no behavior change.
 - Patch notes: recorded bug 885 (work 1c9e96f4, docs only). Why: the server that turns text into speech doesn't check who sent a request, and the check added in 3.3.2-beta covers the gateway only. It matters only when voice is on. The server listens on this computer only, and it doesn't read saved conversations, files or secrets. The operator decided to record it now and fix it later. Nothing changes for users.
 - Patch notes: recorded bug 884 (work b667cf2a, docs only). Why: `zigmini merge-check` asks for the full test again, about an hour, when only a file in `test/fixtures/` changed that nothing but mutation tests use. The full test doesn't run those tests. Bug 774 fixed this for files in `test/mutation/` and `test/engine-source/` only. How to fix it isn't decided yet. Nothing changes for users.
 
