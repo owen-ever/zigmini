@@ -1,4 +1,4 @@
-import { strictEqual } from "node:assert/strict";
+import { deepStrictEqual, strictEqual } from "node:assert/strict";
 import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
@@ -12,6 +12,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: FILE, anchor: "export function pageOrigin(" },
 	{ file: FILE, anchor: "function sameAddress(" },
 	{ file: FILE, anchor: "export function foreignPage(" },
+	{ file: FILE, anchor: "export function ownFramesOnly(" },
 ];
 export const load = async (_src: string, root: string): Promise<Modules> => await import(join(root, FILE));
 
@@ -69,11 +70,21 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		for (const method of ["GET", "HEAD"]) {
 			for (const site of ["cross-site", "same-site"]) {
 				check(m, false, method, { "sec-fetch-site": site, "sec-fetch-mode": "navigate", referer: `${OTHER}/page` });
+				check(m, false, method, { "sec-fetch-site": site, "sec-fetch-mode": "navigate", "sec-fetch-dest": "document" });
 				for (const mode of ["no-cors", "cors", "websocket"]) check(m, true, method, { "sec-fetch-site": site, "sec-fetch-mode": mode });
+				for (const dest of ["iframe", "frame", "object", "embed"]) check(m, true, method, { "sec-fetch-site": site, "sec-fetch-mode": "navigate", "sec-fetch-dest": dest });
 			}
 			for (const site of ["same-origin", "none"]) check(m, false, method, { "sec-fetch-site": site, "sec-fetch-mode": "no-cors" });
+			for (const dest of ["iframe", "object", "embed"]) check(m, false, method, { "sec-fetch-site": "same-origin", "sec-fetch-mode": "navigate", "sec-fetch-dest": dest });
 			check(m, false, method, { referer: `${OTHER}/page` });
 		}
+	} },
+	{ name: "an answer is shown only inside the gateway's own pages, and a policy it already has stays", run: async (m) => {
+		const plain = m.ownFramesOnly(new Response("text", { status: 404, headers: { "x-other": "1" } }));
+		deepStrictEqual([plain.status, await plain.text(), plain.headers.get("x-other"), plain.headers.get("content-security-policy"), plain.headers.get("x-frame-options")],
+			[404, "text", "1", "frame-ancestors 'self'", "SAMEORIGIN"]);
+		const image = m.ownFramesOnly(new Response("image", { headers: { "content-security-policy": "default-src 'none'; sandbox" } }));
+		strictEqual(image.headers.get("content-security-policy"), "default-src 'none'; sandbox, frame-ancestors 'self'");
 	} },
 	{ name: "the readers that narrower rules share: the site and the page's origin", run: (m) => {
 		for (const [site, other] of [["same-origin", false], ["none", true], ["same-site", true], ["cross-site", true]] as const) strictEqual(m.fromOtherSite(new Headers({ "sec-fetch-site": site })), other, site);

@@ -31,15 +31,29 @@ function sameAddress(page: string, headers: Headers): boolean {
 	});
 }
 
+/** Where a page of another site can show the gateway inside itself. */
+const FRAMES = new Set(["iframe", "frame", "object", "embed"]);
+
 /**
  * Whether a page that isn't the gateway's own sent the request. A browser names the page (Origin) on every web socket and on every request that can
  * change something. The app, the CLI, the bridge and the agent's tools are no browsers and name none, so they pass. A GET without Origin changes
- * nothing: from another site it passes only when it opens a page (a link to the gateway, the app download link), not when that site loads it.
+ * nothing: from another site it passes only when it opens a page (a link to the gateway, the app download link), not when that site loads it or
+ * shows it inside its own page.
  */
 export function foreignPage(req: Request): boolean {
 	const { headers } = req;
 	const otherSite = fromOtherSite(headers) && headers.get("sec-fetch-site") !== "none";
-	if ((req.method === "GET" || req.method === "HEAD") && !headers.has("origin")) return otherSite && headers.get("sec-fetch-mode") !== "navigate";
+	if ((req.method === "GET" || req.method === "HEAD") && !headers.has("origin")) {
+		return otherSite && (headers.get("sec-fetch-mode") !== "navigate" || FRAMES.has(headers.get("sec-fetch-dest") ?? ""));
+	}
 	const page = pageOrigin(headers);
 	return otherSite || (page !== null && !sameAddress(page, headers));
+}
+
+/** Tells the browser to show this answer only on its own or inside the gateway's own pages. */
+export function ownFramesOnly(answer: Response): Response {
+	// A second policy narrows an earlier one (stored images and files have their own) and never replaces it.
+	answer.headers.append("Content-Security-Policy", "frame-ancestors 'self'");
+	answer.headers.set("X-Frame-Options", "SAMEORIGIN");
+	return answer;
 }

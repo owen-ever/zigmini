@@ -8,10 +8,14 @@ import { call, type Gateway, load } from "./setup-page-route.guards.ts";
 
 export { load };
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: "src/main.ts", anchor: "hostGuard.refusal(req) ?? handle(req, srv, true)", lines: 1 },
-	{ file: "src/main.ts", anchor: "hostGuard.refusal(req) ?? handle(req, srv, false", lines: 1 },
+	{ file: "src/main.ts", anchor: "const entry = (trusted: boolean, encrypted = false)" },
+	{ file: "src/main.ts", anchor: "...entry(true), websocket", lines: 1 },
+	{ file: "src/main.ts", anchor: "...entry(false, identity !== null), websocket", lines: 1 },
 ];
-export const ENTRY_WITHOUT_CHECK: MutationOperator = { name: "entry-without-check", pattern: /hostGuard\.refusal\(req\) \?\? /g, replace: () => "" };
+export const ENTRY_OPERATORS: readonly MutationOperator[] = [
+	{ name: "entry-without-check", pattern: /hostGuard\.refusal\(req\) \?\? /g, replace: () => "" },
+	{ name: "answer-for-any-frame", pattern: /ownFramesOnly\(answer\)/g, replace: () => "answer" },
+];
 
 const FRONT = "front.example.net";
 const OTHER = "https://www.example.com";
@@ -50,6 +54,18 @@ export const GUARDS: readonly Guard<Gateway>[] = [
 		}
 		ok(g.log().includes("gateway host guard: refused, sent by a page of another site: POST /api/notify\n"), "the refusal is not in the log");
 		ok(!g.log().includes(MARK), "the log shows what the page sent");
+	} },
+	{ name: "every answer of both ports may be shown only inside the gateway's own pages, and another site's frame gets no page", run: async (g) => {
+		const frame = { "sec-fetch-mode": "navigate", "sec-fetch-dest": "iframe" };
+		for (const [port, headers, paths] of [[g.webPort, {}, ["/", "/setup", "/style.css", "/api/health", "/not-a-page"]], [g.appPort, phone(g), ["/", "/api/device/status"]], [g.appPort, {}, ["/"]]] as const) {
+			for (const path of paths) for (const site of ["none", "same-origin", "cross-site"]) {
+				const reply = await call(g, "GET", path, { port, headers: { ...headers, ...frame, "sec-fetch-site": site } });
+				deepStrictEqual([reply.headers["content-security-policy"], reply.headers["x-frame-options"]], ["frame-ancestors 'self'", "SAMEORIGIN"], `${path} ${site}`);
+				strictEqual(reply.status === 403 && (reply.json as { error?: string } | null)?.error === "forbidden_origin", site === "cross-site", `${path} ${site} answered ${reply.status}`);
+			}
+		}
+		const page = await call(g, "GET", "/", { headers: { "sec-fetch-site": "cross-site", "sec-fetch-mode": "navigate", "sec-fetch-dest": "document" } });
+		deepStrictEqual([page.status, page.headers["content-type"]], [200, "text/html;charset=utf-8"]);
 	} },
 	{ name: "the own page works at each address of the gateway: requests that change something and both web sockets", run: async (g) => {
 		for (const [host, origin] of [[`127.0.0.1:${g.webPort}`, `http://127.0.0.1:${g.webPort}`], [`localhost:${g.webPort}`, `http://localhost:${g.webPort}`], [FRONT, `https://${FRONT}`]] as const) {

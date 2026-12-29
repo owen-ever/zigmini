@@ -24,6 +24,7 @@ import { handleHeavySlotsSetting, HEAVY_SLOTS_PATH } from "./heavy-switch.ts";
 import { handleUiLanguage, readUiLanguage, UI_LANGUAGE_EVENT, UI_LANGUAGE_PATH } from "./ui-language.ts";
 import { say, serverLanguage, setServerLanguage } from "./server-text.ts";
 import { macOnly } from "./owner-guard.ts";
+import { ownFramesOnly } from "./page-origin.ts";
 import { SecurityBaseline } from "./security-baseline.ts";
 import { handleVoiceInstall, handleVoiceSetting, routeVoiceApi, VOICE_INSTALL_PATH, VOICE_SETTING_PATH, voiceGate, voiceUpdated } from "./voice-api.ts";
 import { readVoiceSetting, VoiceSetting } from "./voice-setting.ts";
@@ -1551,11 +1552,15 @@ const hostGuard = new GatewayHostGuard({ listenerHosts: [config.host, config.lan
 await hostGuard.refreshTailscale(systemTailscaleAsync);
 setInterval(() => void hostGuard.refreshTailscale(systemTailscaleAsync), 60_000).unref();
 const firewall = systemFirewallDeps(runtime.run);
-const trustedServer = Bun.serve<Conn>({ port: config.port, hostname: config.host,
-	...httpAnswers<Conn>((req, srv) => hostGuard.refusal(req) ?? handle(req, srv, true)), websocket });
+/** Both listeners: the check of the entry, then the path. No other site may show an answer inside its own page. */
+const entry = (trusted: boolean, encrypted = false) => httpAnswers<Conn>(async (req, srv) => {
+	const answer = hostGuard.refusal(req) ?? await handle(req, srv, trusted, encrypted);
+	return answer && ownFramesOnly(answer);
+});
+const trustedServer = Bun.serve<Conn>({ port: config.port, hostname: config.host, ...entry(true), websocket });
 const servePhones = (port: number, identity: AppIdentity | null) => Bun.serve<Conn>({ port, hostname: config.lanHost,
 	...(identity === null ? {} : { tls: { key: identity.key, cert: identity.cert } }),
-	...httpAnswers<Conn>((req, srv) => hostGuard.refusal(req) ?? handle(req, srv, false, identity !== null)), websocket });
+	...entry(false, identity !== null), websocket });
 /** The fingerprint of the certificate the encrypted port shows. */
 let phonePin: string | null = null;
 const phones = new PhoneListeners({

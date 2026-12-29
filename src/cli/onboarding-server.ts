@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 import { acceptConsent, CONSENT_WORD, type ConsentContext } from "../consent/consent.ts";
 import type { EnginePhase } from "../engine/install.ts";
 import { macOnly } from "../owner-guard.ts";
-import { fromOtherSite } from "../page-origin.ts";
+import { fromOtherSite, ownFramesOnly } from "../page-origin.ts";
 import { isLanguage, type Language, localize } from "./messages.ts";
 
 /**
@@ -262,7 +262,7 @@ export function startOnboarding(spec: OnboardingSpec): Onboarding | { readonly b
 		return refuse("not_found", 404);
 	};
 
-	const handle = async (req: Request): Promise<Response> => {
+	const answer = async (req: Request): Promise<Response> => {
 		// macOnly (todo 3) refuses a non-loopback Host and proxied requests; the page's owner proof follows for every request.
 		const mac = await macOnly(req, true, { ownerRefusal: () => null });
 		if (mac !== null) return mac;
@@ -286,6 +286,7 @@ export function startOnboarding(spec: OnboardingSpec): Onboarding | { readonly b
 		return new Response(Bun.file(join(PAGE_DIR, asset.file)), { headers: { ...NO_STORE, "Content-Type": asset.type } });
 	};
 
+	const handle = async (req: Request): Promise<Response> => ownFramesOnly(await answer(req));
 	const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: handle });
 	port = server.port ?? 0;
 	return {

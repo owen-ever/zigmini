@@ -6,6 +6,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 - Fix (security, work 9ceff6bb): the gateway answers a web page only when the page is its own. **Please update.** Why: the web port checked the name a request came in under, but not which page had sent it.
   - Requests and connections from a page of another site, or of another port on the same computer, are refused on the web port and on the app ports. The check stands in front of every path, so paths added later are covered too.
+  - Another site can't show the gateway or the setup page inside its own page any more.
   - There's nothing to set. The web page, the app, the `zigmini` commands and the agents work as before, and links to the gateway still open it.
   - If your own reverse proxy stands in front of the web page, it must pass on the address the browser used, in `Host` or in `X-Forwarded-Host`. Tailscale Serve works with no extra step.
 - Release evidence: 3.3.1-beta publish records (release pack `pack.json`, publish metadata `publish.json`, pre-publish fresh install 9/0, setup page 11/0 and 3.3.0-beta to 3.3.1-beta update 10/0), the same check with the package downloaded from npm, and the records of the engine package `zigmini-engine@0.0.4-beta` (work 675ab1bc). `engine-after-update.txt` shows that the update also changes the engine, from `0.0.3-beta` to `0.0.4-beta`. Why: they show which packages were published and that they install and update in an isolated home. Docs only; no behavior change.

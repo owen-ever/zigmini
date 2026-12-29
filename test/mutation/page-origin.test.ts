@@ -2,7 +2,7 @@ import { afterAll, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { enumerateMutants, type GuardSpec, type MutantResult, type MutationOperator, type MutationRegion, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
-import { ENTRY_WITHOUT_CHECK, MUTATION_REGIONS as ENTRY_REGIONS } from "../unit/page-origin-gateway.guards.ts";
+import { ENTRY_OPERATORS, MUTATION_REGIONS as ENTRY_REGIONS } from "../unit/page-origin-gateway.guards.ts";
 import { MUTATION_REGIONS as PAGE_REGIONS } from "../unit/page-origin.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run. Two sources: the page check
@@ -17,7 +17,7 @@ console.log(`MUTATION_SEED seed=${seed}`);
 const BUNDLES: readonly { readonly name: string; readonly regions: readonly MutationRegion[]; readonly operators: readonly MutationOperator[]; readonly count: number; readonly spec: GuardSpec }[] = [
 	{ name: "page", regions: PAGE_REGIONS, operators: [], count: 24, spec: { module: join(import.meta.dir, "../unit/page-origin.guards.ts"), copy: ["src"] } },
 	// A mutant of the entry starts a gateway (about 2 s) before its guards run.
-	{ name: "entry", regions: ENTRY_REGIONS, operators: [ENTRY_WITHOUT_CHECK], count: 6, spec: { module: join(import.meta.dir, "../unit/page-origin-gateway.guards.ts"), copy: ["src"], timeoutMs: 90_000 } },
+	{ name: "entry", regions: ENTRY_REGIONS, operators: ENTRY_OPERATORS, count: 8, spec: { module: join(import.meta.dir, "../unit/page-origin-gateway.guards.ts"), copy: ["src"], timeoutMs: 90_000 } },
 ];
 
 for (const { name, regions, operators, count, spec } of BUNDLES) test(`page origin guards kill a seeded sample of code mutants: ${name}`, async () => {
