@@ -1,5 +1,5 @@
 {
-	"passed": 27,
+	"passed": 28,
 	"failed": 0,
 	"checks": [
 		{
@@ -56,6 +56,10 @@
 		},
 		{
 			"name": "the detail has the title, the id and the reports of the API",
+			"pass": true
+		},
+		{
+			"name": "the button beside the id copies the whole id",
 			"pass": true
 		},
 		{

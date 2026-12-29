@@ -139,9 +139,13 @@ try {
 	const board = await run('fetch("/api/work-status").then((r) => r.json())');
 	check("the board of the gateway holds the failed work", JSON.stringify(board).includes(failedWork), JSON.stringify(board).slice(0, 600));
 	console.log("DETAIL_BEFORE " + JSON.stringify(await run('document.querySelector("#work-detail").innerText')).slice(0, 500));
-	await until("the detail", `document.querySelector("#work-detail .work-reports") && document.querySelector("#work-detail").textContent.includes(${JSON.stringify(failedWork)})`);
+	await until("the detail", `document.querySelector("#work-detail .work-reports") && document.querySelector("#work-detail .work-id")?.textContent.includes(${JSON.stringify(failedWork.slice(0, 8))})`);
 	const text = await run('document.querySelector("#work-detail").innerText');
-	check("the detail has the title, the id and the reports of the API", ["Translate the user guide", failedWork, ...work.activity.map((entry: any) => entry.summary)].every((part) => text.includes(part)), { text: text.slice(0, 600), work });
+	check("the detail has the title, the id and the reports of the API", ["Translate the user guide", failedWork.slice(0, 8), ...work.activity.map((entry: any) => entry.summary)].every((part) => text.includes(part)), { text: text.slice(0, 600), work });
+	// The detail shows the first eight characters of the id, and the button beside them gives all of it.
+	await run('window.__copied = null; Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text) => { window.__copied = text; } } }); document.querySelector("#work-detail .work-id button, #work-detail .work-copy").click()');
+	const copied = await until("the copied id", "window.__copied");
+	check("the button beside the id copies the whole id", copied === failedWork, { copied, failedWork });
 	check("no page error", (await run("window.__errors")).length === 0, await run("window.__errors"));
 
 	// Every page in both themes and both materials at three widths. Nothing may be wider than the page.

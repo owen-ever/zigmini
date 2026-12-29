@@ -13,7 +13,9 @@ const SPEC: GuardSpec = {
 };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	"web/style.css#width-shift#0#@media (max-width: 640px) {": "A page 641px wide always has the class rail (web/pages.js: not a phone and at most 900px), and the rules for .app.rail above it say the same.",
+};
 
 test("the lost connection's guards kill a seeded sample of code mutants of web/app.js and web/style.css", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
