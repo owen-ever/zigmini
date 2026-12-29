@@ -120,6 +120,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowToast
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -375,10 +376,11 @@ class ScreensTest {
     @Test
     fun chatImagesCanBeSavedToTheGallery() {
         val saved = mutableListOf<String>()
+        val end = CompletableDeferred<Boolean>()
         val photo = Bitmap.createBitmap(300, 200, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.GRAY) }.asImageBitmap()
         val loader = object : ImageLoader {
             override suspend fun load(url: String) = photo
-            override suspend fun save(url: String): Boolean { saved += url; return true }
+            override suspend fun save(url: String): Boolean { saved += url; return end.await() }
         }
         val answer = ChatState(omo = "ready").withHistory(
             listOf(env("message.final", """{"itemId":"m1","text":"![캐릭터](/api/media/zig.png)"}""")),
@@ -387,7 +389,10 @@ class ScreensTest {
         rule.setContent { ZigTheme { CompositionLocalProvider(LocalImageLoader provides loader) { ZigApp(state, AppActions()) } } }
         rule.waitForIdle()
         rule.onNodeWithTag("chat-image-save").performClick()
-        rule.waitForIdle()
+        rule.onNodeWithTag("chat-image-save").assertIsNotEnabled().assertTextEquals("…")
+        end.complete(true)
+        rule.onNodeWithTag("chat-image-save").assertIsEnabled()
+        assertEquals("Saved to Photos (Pictures/zigmini)", ShadowToast.getTextOfLatestToast())
         assertEquals(listOf("http://redacted75:8701/api/media/zig.png"), saved)
     }
 
