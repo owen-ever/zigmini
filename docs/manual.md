@@ -46,7 +46,7 @@ Here's where to find the things you'll look for most.
 
 The web screen has three parts.
 
-- Menu on the left: **Click** (the chat with the default agent), **Inbox**, **Work status** and **Settings**. One of them fills the middle of the screen at a time. Under the logo, a line shows the gateway connection. When the agent engine isn't ready, that line says so, too. Below the menu are your agents, your profile and the default agent's profile. While an agent conversation is open, the profile shows that agent's name and icon instead.
+- Menu on the left: **Chat** (the chat with the default agent), **Inbox**, **Work status** and **Settings**. One of them fills the middle of the screen at a time. Under the logo, a line shows the gateway connection. When the agent engine isn't ready, that line says so, too. Below the menu are your agents, your profile and the default agent's profile. While an agent conversation is open, the profile shows that agent's name and icon instead.
 - The screen in the middle: the chat has a header, the message list and the input box.
 - Side column on the right, next to the chat and the inbox: your AI subscription usage, the work status drawing, and **Items to check** with the questions that wait for you. **Fold** turns the column into a narrow strip with three numbers. Press one of them to open the column at that part. The usage number belongs to the account that the default agent's model uses. Point at it to see which account that is.
 
@@ -55,7 +55,7 @@ On a smaller window, or when you zoom in with the browser, the screen makes room
 - Below 1280 pixels the side column starts folded.
 - Below 1024 pixels an opened side column lies over the chat. Press **Fold** to see the whole chat again.
 - Up to 900 pixels the menu shows icons.
-- At phone width the menu is a bar at the bottom: **Click**, **Inbox**, **Work** and **More** (the settings). There is no side column, so the usage stands at the top of **Work**. When the connection breaks, a "Waiting to reconnect" line comes up at the top of the screen, and it goes away once the page is connected again.
+- At phone width the menu is a bar at the bottom: **Chat**, **Inbox**, **Work** and **More** (the settings). There is no side column, so the usage stands at the top of **Work**. When the connection breaks, a "Waiting to reconnect" line comes up at the top of the screen, and it goes away once the page is connected again.
 
 The header of the chat has these items.
 
@@ -885,7 +885,7 @@ On a phone, the four menus are at the bottom of the screen. On an unfolded phone
 
 | Menu | What it opens |
 | --- | --- |
-| Click | The chat with Zig. |
+| Chat | The chat with Zig. |
 | Inbox | The questions that wait for you. The menu shows how many. |
 | Work | The AI subscription usage and the work status screen. |
 | More | Gateway, Model accounts, Language and notifications, Security and verification, Spoken replies, Low-spec mode, Manual and App version. |

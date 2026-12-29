@@ -52,7 +52,7 @@ const STRINGS = [
 	// Work status region
 	["status.title", "Work status", "작업 상태"],
 	["nav.label", "Main menu", "주요 메뉴"],
-	["nav.chat", "Click", "딸깍"],
+	["nav.chat", "Chat", "딸깍"],
 	["nav.work", "Work status", "작업 현황"],
 	["nav.work.short", "Work", "작업"],
 	["nav.work.tip", "Every work of the default agent, large, with its details", "기본 에이전트가 맡긴 작업을 크게 보고 상세를 봅니다"],

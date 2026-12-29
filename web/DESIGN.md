@@ -32,7 +32,7 @@ still. The work status drawing moves as always (operator, 2026-12-29).
 
 ## 3. Layout
 Three columns, divided by lines: the menu (260px), the screen, and the side column (416px). `web/pages.js` shows one screen at a
-time: the chat (menu name 딸깍 / Click), the inbox, the work status and the settings. The menu row of the open screen carries
+time: the chat (menu name 딸깍 / Chat), the inbox, the work status and the settings. The menu row of the open screen carries
 `aria-current="page"`.
 - Menu: the logo, the connection line, the four screens, the registered agents (locked, "업데이트 예정"), then the user's card with
   the default agent's under it.

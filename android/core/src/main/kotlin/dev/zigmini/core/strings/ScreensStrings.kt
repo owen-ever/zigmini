@@ -74,7 +74,7 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
     "screens.toStatus" to ("Show the work status" to "작업 상태 보기"),
 
     // The four pages of the bar and the rail (work 52664c6d), in the web's nav.* words; the inbox keeps "screens.inbox".
-    "screens.page.chat" to ("Click" to "딸깍"),
+    "screens.page.chat" to ("Chat" to "딸깍"),
     "screens.page.work" to ("Work" to "작업"),
     "screens.page.more" to ("More" to "더보기"),
     // The list of the More page: its groups, its rows, and the lines that say the present state of a row.

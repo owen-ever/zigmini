@@ -5,7 +5,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 ## Unreleased
 
 - New (improvement 882, work 52664c6d): the web page has a new look. Why: the operator chose a new design with clear areas, a light and a dark screen, and one place for each thing.
-  - The menu on the left has four items: **Click** (the chat), **Inbox**, **Work status** and **Settings**. One of them fills the middle at a time. The settings are a screen with eight groups now, no longer a window with one long list. The voice switches moved from the chat's header into the settings.
+  - The menu on the left has four items: **Chat**, **Inbox**, **Work status** and **Settings**. One of them fills the middle at a time. The settings are a screen with eight groups now, no longer a window with one long list. The voice switches moved from the chat's header into the settings.
   - **Light or dark:** Settings > Display and language has **Light**, **Dark** and **Follow the device**. Follow the device is the default, so a computer with a light desktop shows the light screen after the update. Before, there was only the dark one.
   - **Low-spec mode**, at the same place, turns the see-through buttons and their waves into plain buttons, for a slow computer. It is off by default. Theme and low-spec mode belong to each browser.
   - **AI subscription usage** stands beside the chat: each Claude and ChatGPT account with its percentage, a bar, the time until the limit starts over, and a mark for an even pace. Before, only the `/usage` command showed it. The new `GET /api/usage` asks the providers at most once in 10 minutes.
@@ -13,7 +13,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
   - The side column folds into a strip with three numbers. Below 1024 pixels, or when you zoom in, it opens over the chat, so the chat keeps its width. On a phone the menu is a bar at the bottom.
   - The name at the top left is an animated logo now. It stands still in low-spec mode, with reduced motion, and while the page is covered.
   - The setup page of `zigmini setup` and the setup steps after it have the same look and one common list of steps.
-  - **The app** has the same look and the same light and dark theme. A bar at the bottom holds **Click** (the chat), **Inbox**, **Work** and **More**. On a wide or unfolded phone it stands at the left, and the usage and the work drawing stand beside the chat.
+  - **The app** has the same look and the same light and dark theme. A bar at the bottom holds **Chat**, **Inbox**, **Work** and **More**. On a wide or unfolded phone it stands at the left, and the usage and the work drawing stand beside the chat.
   - In the app, **More** holds what the connection screen and the chat's header held: the gateways, the model accounts, the language and the notifications, the checks, the manual, the version and the voice answers. The theme and the low-spec mode are there too. A tap on a work shows its details with its ID.
   - From Android 12 the app also starts in the theme you picked. On Android 11 and older the first moment follows the phone's own setting.
   - Nothing to do after the update. Everything the old page could do is still there; the manual says where.
