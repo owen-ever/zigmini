@@ -86,6 +86,7 @@ export function parseUsage(body: unknown): UsageData | null;
 export function usageLimits(data: UsageData): UsageLimit[];
 export function elapsed(window: Pick<UsageWindow, "resetsAt" | "seconds">, now: number): number | null;
 export function barOf(window: Pick<UsageWindow, "used" | "resetsAt" | "seconds">, side: UsageSide, now: number): { percent: number; pace: number | null };
+export function suggested(pace: number, side: UsageSide): number;
 export function untilParts(ms: number): [number, UntilUnit][];
 export function untilText(ms: number): string;
 export function usageSummary(data: UsageData | null, side: UsageSide, provider: UsageProvider | null): UsageSummary | null;

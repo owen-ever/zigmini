@@ -53,9 +53,11 @@ time: the chat (menu name 딸깍 / Chat), the inbox, the work status and the set
   place (6): what the column holds stands still and only its left edge moves.
 - The work screen has the one drawing and the one usage panel moved into it, never a copy. The detail of the chosen work takes the
   place of the side column, and the event log takes it beside the chat.
-- The first line of the usage always ends with the fold button, in every language. The title and the switch stand before it; the legend
-  of the even pace stands between them, and goes to the right end of the next line where the title leaves it no room. The app follows
-  the same rule (`headRoomOf`).
+- The first line of the usage always ends with the fold button, in every language. The title and the switch stand before it; the switch
+  goes under a title that leaves it no room, as with large text. The app follows the same rule (`switchBeside`).
+- The line across a usage bar is where an even use until the reset would stand now. It has no legend: a pointer on it, a press or the
+  keyboard's focus shows a tip with the suggested usage in percent. The line stays 2px wide; what a pointer finds is 24px (44px on a
+  phone) and stops before the next account's. The app takes a press on the whole bar (improvement 904).
 
 | Width | Menu | Side column |
 |---|---|---|

@@ -625,12 +625,16 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
 - **Subscription usage** (`ui/Usage.kt`, rules in core `Usage.kt`, the web page's `web/usage.js`): above the drawing on the
   Work page (padding 12dp / 18dp, rows at most 480dp wide) and in the side column (8 / 16 / 10dp, closer rows). Head:
   "AI 구독 사용량" (15sp / 21sp, ExtraBold), the switch 사용 / 남음 (two words of 12sp SemiBold in a 28dp frame on `deep`
-  with a `neutral` line and 9dp corners; the chosen word on `input` with 7dp corners) and the legend "균등 기준" beside a
-  2x12dp `pace` mark; the switch and the legend go under a title that leaves them no room. One row for each limit: its
+  with a `neutral` line and 9dp corners; the chosen word on `input` with 7dp corners), which goes under a title that leaves
+  it no room (`switchBeside`). The fold button ends the first line. One row for each limit: its
   name (12sp Bold) with the side that shows, and at its end "계정 N개 · 상세 보기 ›". Under it a place for each account
   of the provider, up to five in a line (14dp apart, 10dp from four accounts): the number on the provider's colour
   (`claude`, `chatgpt`; 16dp, 5dp corners), the percent (13sp ExtraBold), a 6dp bar on `track` with the 2x12dp `pace` mark
-  where an even use would stand, and the time to the reset ("4d 19h", 12sp Bold). An account without a value says why
+  where an even use would stand, and the time to the reset ("4d 19h", 12sp Bold). A press anywhere on a bar with a mark
+  opens a bubble with the suggested use in percent and a line on what it means (improvement 904): the send modes' bubble
+  (`pop`, 1dp `neutral` line, 6dp corners, 13sp / 19sp, at most 300dp wide) in a window of its own, 8dp under the bar, or
+  over it where the screen ends, at least 8dp from the sides, with a 6dp point at the mark. A press on it or beside it, a
+  swipe and Back close it. TalkBack finds the bar as a button with the same words. An account without a value says why
   ("읽지 못함", "한도 정보 없음") or has a 로그인 button that opens the model accounts; a value kept from an earlier
   read says its time. "상세 보기" shows the accounts of that provider in the place of the rows, divided by lines, each
   with every limit, when it resets and when it was read, under a 돌아가기 button. Words above the rows tell the other
@@ -639,7 +643,7 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   screen is started and the panel is composed: when it shows, on a new connection, and then at most every ten minutes.
   Tags: `usage-panel`, `usage-title`, `usage-side-used`, `usage-side-left`, `usage-limit`, `usage-cell`,
   `usage-details-<provider>`, `usage-details`, `usage-account`, `usage-window`, `usage-back`, `usage-signin`,
-  `usage-notice`, `usage-retry`, `usage-accounts`.
+  `usage-notice`, `usage-retry`, `usage-accounts`, `usage-bar`, `usage-pace-bubble`.
 - **Detail of a work** (`ui/WorkDetail.kt`, rules in core `WorkDetail.kt`, the web page's `web/workpage.js`; improvements 564
   and 373): a page over the Work page with a back arrow and "작업 상세" in its head, as a screen of More has them. One
   scroll with 18dp at the sides and 16dp between its parts, which lines divide: the state as a tag in its tone with
@@ -699,7 +703,7 @@ screen. What is open when it first shows stands there without a glide.
 | How | Part | Used for |
 |---|---|---|
 | Sideways, like a curtain: only the left edge moves; column and strip stay where they are and fade into each other only in the last third before the strip | `PageSide` | The side column of the unfolded phone |
-| Floats: fades in while it rises 12dp to its place | `Floating`, `Modifier.floats` | Memo panel, slash menu, Mac file sheet, the clip's menu, the detail of a work |
+| Floats: fades in while it rises 12dp to its place | `Floating`, `Modifier.floats` | Memo panel, slash menu, Mac file sheet, the clip's menu, the bubble of a usage bar, the detail of a work |
 | Unfolds in place: its height grows and what stands under it moves along | `Unfolding`, `Modifier.unfolds` | Other providers, key field, the conversation before a question, a long detail, the source of a diagram, the revoke confirmation of a document |
 | Takes the place of another: the height goes from the old one's to its own | `Swapping` | The accounts of one provider, the delete confirmation of an inbox item, a tool grant |
 
@@ -820,8 +824,8 @@ The side column folds as on the web (`ui/SideColumn.kt`). The button that folds 
 (`SideButton`), so they have one size: an 18dp icon alone on a glass of 44 by 40dp with 11dp corners, in a 44dp press. The fold
 button (`panel-right-close`, tag `side-fold`) always stands at the right end of the first line of the usage, in every language and
 at every size of the text, and in a row of its own above the drawing on a gateway without the usage. The button of the strip is
-at the same place: 14dp from the edge of the screen, 8dp from the top (`SIDE_TOP`). Title, switch, legend and button share the
-line while they fit; the legend goes to the right end of the next line first, then the switch to its left end (`headRoomOf`). The strip (tag `side-strip`, 10dp at the
+at the same place: 14dp from the edge of the screen, 8dp from the top (`SIDE_TOP`). Title, switch and button share the
+line while they fit; else the switch goes to the left end of the next line (`switchBeside`). The strip (tag `side-strip`, 10dp at the
 sides, 8dp above, 12dp between its parts) has the button that unfolds it (`panel-right-open`, tag `side-unfold`) and two numbers,
 each a 52dp tile on `deep` with 12dp corners: an 18dp icon, a 12sp SemiBold `muted` name and a 12sp Bold `strong` value. 사용량 (`side-usage`) is the
 weekly limit that the default agent's model draws on (core `usageSummaryOf`: the pinned account, else the one used last, else the

@@ -1,6 +1,8 @@
 package dev.zigmini.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,9 +34,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -45,10 +54,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.zigmini.app.HeadRoom
-import dev.zigmini.app.headRoomOf
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
+import dev.zigmini.app.switchBeside
 import dev.zigmini.core.Usage
 import dev.zigmini.core.UsageAccount
 import dev.zigmini.core.UsageBar
@@ -70,6 +85,7 @@ import dev.zigmini.core.usageGapOf
 import dev.zigmini.core.usageLimitName
 import dev.zigmini.core.usageLimits
 import dev.zigmini.core.usageNoticeOf
+import dev.zigmini.core.usagePaceText
 import dev.zigmini.core.usageTimeSaid
 import dev.zigmini.core.usageTimeText
 import dev.zigmini.core.usageUntilReset
@@ -77,6 +93,7 @@ import dev.zigmini.core.usageValueText
 import dev.zigmini.core.usageWindowName
 import kotlinx.coroutines.delay
 import kotlin.math.max
+import kotlin.math.roundToInt
 
 /*
  * The AI subscription usage (work 52664c6d): above the work status drawing, on the work page and in the side column of a
@@ -111,6 +128,9 @@ private const val ACCOUNTS_IN_LINE = 5
 /** The rows are no wider than this on a wide work page. */
 private val PANEL_MAX = 480.dp
 private val TOOLS_HEIGHT = 28.dp
+private val MARK_WIDTH = 2.dp
+/** How far the point of a bubble stands out of its card, and half of how wide it is there. */
+private val POINT_HEIGHT = 6.dp
 private val PAGE_PADDING = PaddingValues(horizontal = 18.dp, vertical = 12.dp)
 /** Above the first line of the side column and of its strip, so that the button of both stands at one height. */
 internal val SIDE_TOP = 8.dp
@@ -178,9 +198,9 @@ internal fun UsagePanel(
 }
 
 /**
- * The title, the switch of the side, the legend of the mark and in the side column [foldButton], which always stands at the right end
- * of the first line, whatever the language and the size of the text: the strip has its button at the same place. What has no room
- * beside the title goes to the next line, the legend first (Pages.kt headRoomOf).
+ * The title, the switch of the side and in the side column [foldButton], which always stands at the right end of the first line,
+ * whatever the language and the size of the text: the strip has its button at the same place. A switch that has no room beside
+ * the title goes under it (Pages.kt switchBeside).
  */
 @Composable
 private fun UsageHead(side: UsageSide, choose: (UsageSide) -> Unit, foldButton: (@Composable () -> Unit)?) {
@@ -191,10 +211,6 @@ private fun UsageHead(side: UsageSide, choose: (UsageSide) -> Unit, foldButton: 
                 modifier = Modifier.semantics { heading() }.testTag("usage-title"),
             )
             SideSwitch(side, choose)
-            Row(Modifier.testTag("usage-pace"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(Modifier.size(2.dp, 12.dp).background(Zig.pace, RoundedCornerShape(1.dp)))
-                Text(tr(UsageStrings, "usage.pace"), color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 1)
-            }
             foldButton?.invoke()
         },
         modifier = Modifier.fillMaxWidth(),
@@ -203,29 +219,18 @@ private fun UsageHead(side: UsageSide, choose: (UsageSide) -> Unit, foldButton: 
         val gap = 10.dp.roundToPx()
         val loose = Constraints(maxWidth = width)
         val switch = parts[1].measure(loose)
-        val pace = parts[2].measure(loose)
-        val fold = parts.getOrNull(3)?.measure(loose)
-        val taken = if (fold == null) 0 else fold.width + gap
-        val room = headRoomOf(width - taken, parts[0].maxIntrinsicWidth(Constraints.Infinity), switch.width, pace.width, gap)
-        val title = parts[0].measure(Constraints(maxWidth = (width - taken).coerceAtLeast(0)))
+        val fold = parts.getOrNull(2)?.measure(loose)
+        val end = if (fold == null) width else (width - fold.width - gap).coerceAtLeast(0)
+        val beside = switchBeside(end, parts[0].maxIntrinsicWidth(Constraints.Infinity), switch.width, gap)
+        val title = parts[0].measure(Constraints(maxWidth = end))
         // A title of more than one line grows down; the button and what stands beside it stay on the first one.
         val line = max(fold?.height ?: 0, TOOLS_HEIGHT.roundToPx())
         val first = max(line, title.height)
-        val below = if (room == HeadRoom.All) 0 else 4.dp.roundToPx()
-        val second = when (room) {
-            HeadRoom.All -> 0
-            HeadRoom.Switch -> pace.height
-            HeadRoom.None -> max(switch.height, pace.height)
-        }
-        layout(width, first + below + second) {
+        val under = first + 4.dp.roundToPx()
+        layout(width, if (beside) first else under + switch.height) {
             title.place(0, ((line - title.height) / 2).coerceAtLeast(0))
             fold?.place(width - fold.width, 0)
-            val end = width - taken
-            val paceAt = if (room == HeadRoom.All) end - pace.width else width - pace.width
-            val switchAt = if (room == HeadRoom.All) paceAt - gap - switch.width else end - switch.width
-            fun middle(height: Int, beside: Boolean) = if (beside) (line - height) / 2 else first + below + (second - height) / 2
-            switch.place(if (room == HeadRoom.None) 0 else switchAt, middle(switch.height, room != HeadRoom.None))
-            pace.place(paceAt, middle(pace.height, room == HeadRoom.All))
+            if (beside) switch.place(end - switch.width, (line - switch.height) / 2) else switch.place(0, under)
         }
     }
 }
@@ -316,8 +321,8 @@ private fun LimitRow(limit: UsageLimit, side: UsageSide, now: Long, compact: Boo
 
 /**
  * One account's place in a row: its number in the provider's colour, the percent, the bar and the time to the reset. TalkBack
- * hears one sentence instead of the picture (core usageCellSaid). An account that must sign in again has the button for it,
- * which stays a control of its own.
+ * hears one sentence instead of the picture (core usageCellSaid). The bar with its mark, and the button of an account that must
+ * sign in again, stay controls of their own.
  */
 @Composable
 private fun AccountCell(cell: UsageCell, side: UsageSide, now: Long, color: Color, actions: AppActions, modifier: Modifier) {
@@ -328,26 +333,29 @@ private fun AccountCell(cell: UsageCell, side: UsageSide, now: Long, color: Colo
     val bar = if (gap == null && window != null) usageBarOf(window, side, now) else null
     val said = usageCellSaid(cell, side, now, lang)
     Column(modifier) {
-        Column(Modifier.fillMaxWidth().testTag("usage-cell").clearAndSetSemantics { contentDescription = said }) {
-            Row(Modifier.heightIn(min = 19.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        Column(Modifier.fillMaxWidth().testTag("usage-cell").semantics { contentDescription = said }) {
+            Row(Modifier.heightIn(min = 19.dp).clearAndSetSemantics { }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 AccountNumber(account.number, color)
                 if (bar != null) Text("${bar.percent}%", color = Zig.strong, fontSize = 13.sp, lineHeight = 19.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
             }
-            UsageBarLine(bar, color)
+            UsageBarLine(bar, side, color)
             if (bar != null && window != null) {
                 val until = usageUntilReset(window, now)
                 val readAt = account.readAt
                 Text(
                     until?.let(::usageTimeText).orEmpty(), color = Zig.strong, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.clearAndSetSemantics { },
                 )
                 if (account.state == UsageState.Stale && readAt != null) {
-                    Text(tr(UsageStrings, "usage.asOf", "time" to stampOf(readAt, now, lang)), color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp)
+                    Text(
+                        tr(UsageStrings, "usage.asOf", "time" to stampOf(readAt, now, lang)), color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp,
+                        modifier = Modifier.clearAndSetSemantics { },
+                    )
                 }
             } else if (gap != UsageGap.SignIn) {
                 Text(
                     tr(UsageStrings, if (gap == UsageGap.Failed) "usage.state.failed" else "usage.state.none"),
-                    color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold,
+                    color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clearAndSetSemantics { },
                 )
             }
         }
@@ -381,14 +389,19 @@ private fun SignInButton(number: Int, onClick: () -> Unit) {
 
 /**
  * The bar: the track, on it what is used or left in the provider's [color], and across both the mark of an even pace. An
- * account without a value has the track alone.
+ * account without a value has the track alone. The mark is too thin to press, so a press anywhere on its bar opens the bubble
+ * that tells which use it suggests ([PaceBubble]); a bar without a mark takes no press.
  */
 @Composable
-private fun UsageBarLine(bar: UsageBar?, color: Color) {
+private fun UsageBarLine(bar: UsageBar?, side: UsageSide, color: Color) {
     val track = Zig.track
     val mark = Zig.pace
+    val suggested = bar?.pace
+    val words = suggested?.let { usagePaceText(it, side, LocalUiLanguage.current) }
+    var open by remember(words == null) { mutableStateOf(false) }
+    val press = if (words == null) Modifier else Modifier.pressable(4.dp) { open = true }.semantics { contentDescription = words }.testTag("usage-bar")
     Box(
-        Modifier.fillMaxWidth().height(12.dp).drawBehind {
+        Modifier.fillMaxWidth().height(12.dp).then(press).drawBehind {
             val top = 3.dp.toPx()
             val line = 6.dp.toPx()
             val round = CornerRadius(3.dp.toPx())
@@ -396,12 +409,82 @@ private fun UsageBarLine(bar: UsageBar?, color: Color) {
             if (bar == null) return@drawBehind
             if (bar.percent > 0) drawRoundRect(color, Offset(0f, top), Size(size.width * bar.percent / 100f, line), round)
             val pace = bar.pace ?: return@drawBehind
-            val wide = 2.dp.toPx()
-            val last = (size.width - wide).coerceAtLeast(0f)
-            val at = (size.width * pace.toFloat() / 100f - wide / 2).coerceIn(0f, last)
-            drawRoundRect(mark, Offset(at, 0f), Size(wide, size.height), CornerRadius(1.dp.toPx()))
+            val wide = MARK_WIDTH.toPx()
+            drawRoundRect(mark, Offset(markAt(pace, size.width, wide), 0f), Size(wide, size.height), CornerRadius(1.dp.toPx()))
         },
-    )
+    ) {
+        if (suggested != null && words != null) PaceBubble(open, words, suggested) { open = false }
+    }
+}
+
+/** The left edge of the line of a mark at [pace] percent, [wide] px wide, on a bar of [width] px: at 0 and 100 it stays whole. */
+internal fun markAt(pace: Double, width: Float, wide: Float): Float =
+    (width * pace.toFloat() / 100f - wide / 2).coerceIn(0f, (width - wide).coerceAtLeast(0f))
+
+/** Where a bubble stands in the window, how far from its left edge its point is, and whether it stands [above] what it points at. */
+internal data class BubblePlace(val at: IntOffset, val point: Int, val above: Boolean)
+
+/**
+ * The place of a bubble of [size] about the [mark] of [bar], all in px of the [window]: [gap] under the bar, or above it where the
+ * window ends too early. Its middle stands on the mark where it keeps [margin] to both sides of the window; its point always does.
+ */
+internal fun bubblePlace(bar: IntRect, mark: Int, size: IntSize, window: IntSize, gap: Int, margin: Int): BubblePlace {
+    val x = (mark - size.width / 2).coerceAtMost(window.width - margin - size.width).coerceAtLeast(margin)
+    val above = bar.bottom + gap + size.height > window.height && bar.top - gap - size.height >= 0
+    return BubblePlace(IntOffset(x, if (above) bar.top - gap - size.height else bar.bottom + gap), mark - x, above)
+}
+
+/**
+ * What the mark at [pace] suggests: [words] in the bubble of the send modes (ui/SendModes.kt), with a point that reaches the mark. Like
+ * the clip's menu it is a window of its own, so a press anywhere, a swipe or Back closes it and does nothing else.
+ */
+@Composable
+private fun PaceBubble(open: Boolean, words: String, pace: Double, close: () -> Unit) {
+    // Its window stays until it has glided shut, and lets the page have the keys at once.
+    val glide = rememberGlide(open)
+    if (!glide.there()) return
+    val density = LocalDensity.current
+    var place by remember { mutableStateOf<BubblePlace?>(null) }
+    val stand = remember(pace, density) {
+        object : PopupPositionProvider {
+            override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset = with(density) {
+                val wide = MARK_WIDTH.toPx()
+                val mark = anchorBounds.left + (markAt(pace, anchorBounds.width.toFloat(), wide) + wide / 2).roundToInt()
+                bubblePlace(anchorBounds, mark, popupContentSize, windowSize, gap = 2.dp.roundToPx(), margin = 8.dp.roundToPx()).also { place = it }.at
+            }
+        }
+    }
+    val ground = Zig.pop
+    val line = Zig.neutral
+    val press = remember { MutableInteractionSource() }
+    Popup(popupPositionProvider = stand, onDismissRequest = close, properties = PopupProperties(focusable = open)) {
+        Text(
+            words, color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp,
+            modifier = Modifier.floats(glide).widthIn(max = 300.dp).drawBehind { place?.let { drawBubble(it, ground, line) } }
+                .clickable(interactionSource = press, indication = null, onClick = close)
+                .padding(horizontal = 10.dp, vertical = 10.dp + POINT_HEIGHT).semantics { liveRegion = LiveRegionMode.Polite }.testTag("usage-pace-bubble"),
+        )
+    }
+}
+
+/** The card of a bubble with 6dp corners and a line around it. Over and under the card is room for its point, of which [place] uses one. */
+private fun DrawScope.drawBubble(place: BubblePlace, ground: Color, line: Color) {
+    val thin = 1.dp.toPx()
+    val half = thin / 2
+    val high = POINT_HEIGHT.toPx()
+    val corner = 6.dp.toPx()
+    val card = Rect(half, high, size.width - half, size.height - high)
+    val foot = place.point.toFloat().coerceIn(card.left + corner + high, card.right - corner - high)
+    val point = Path().apply {
+        val edge = if (place.above) card.bottom else card.top
+        moveTo(foot - high, edge)
+        lineTo(place.point.toFloat(), if (place.above) size.height - half else half)
+        lineTo(foot + high, edge)
+        close()
+    }
+    val outline = Path.combine(PathOperation.Union, Path().apply { addRoundRect(RoundRect(card, CornerRadius(corner))) }, point)
+    drawPath(outline, ground)
+    drawPath(outline, line, style = Stroke(thin))
 }
 
 /** The accounts of one provider with all their limits, in the place of the rows, under a way back to them. */
@@ -475,7 +558,7 @@ private fun WindowLine(window: UsageWindow, side: UsageSide, now: Long, color: C
             Text(usageWindowName(window, lang), color = Zig.text, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text(usageValueText(bar.percent, side, lang), color = Zig.strong, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
         }
-        UsageBarLine(bar, color)
+        UsageBarLine(bar, side, color)
         Text(reset, color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp)
     }
 }

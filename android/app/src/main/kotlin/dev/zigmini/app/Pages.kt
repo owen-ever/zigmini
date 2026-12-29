@@ -108,15 +108,9 @@ internal fun badgeText(count: Int): String? = when {
     else -> count.toString()
 }
 
-/** What stands beside the title of the usage: the switch and the legend, the switch alone, or neither. The rest goes under it. */
-enum class HeadRoom { All, Switch, None }
-
-/** [width] is what the fold button leaves of the line. The legend gives way first, for the switch is what the user presses. */
-fun headRoomOf(width: Int, title: Int, switch: Int, legend: Int, gap: Int): HeadRoom {
-    val free = width - title - gap
-    if (free >= switch + gap + legend) return HeadRoom.All
-    if (free >= switch) return HeadRoom.Switch
-    return HeadRoom.None
+/** Whether the switch of the usage has room beside its title, [gap] apart; it goes under the title else. [width] is what the fold button leaves of the line. */
+fun switchBeside(width: Int, title: Int, switch: Int, gap: Int): Boolean {
+    return width - title - gap >= switch
 }
 
 /** The accounts screen as closing leaves it: a sign-in that still runs stays (the user comes back to it from the browser), an ended one and a test go. */

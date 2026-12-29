@@ -116,6 +116,14 @@ class UsageApiTest {
         assertEquals("5시간", name(USAGE_SESSION, lang = UiLanguage.KO))
     }
 
+    /** The words are those of the tip on the web page (web/i18n/insight.js). */
+    @Test fun theMarkOfABarSaysTheSuggestedUseOfItsSide() {
+        assertEquals("Suggested usage 62%\nYou'd have used this by now at an even pace to the reset.", usagePaceText(62.0, UsageSide.Used))
+        assertEquals("Suggested left 38%\nYou'd have this left now at an even pace to the reset.", usagePaceText(38.0, UsageSide.Left))
+        assertEquals("추천 사용량 62%\n초기화까지 고르게 쓸 때, 지금까지의 양입니다.", usagePaceText(62.0, UsageSide.Used, UiLanguage.KO))
+        assertEquals("추천 남은 양 38%\n초기화까지 고르게 쓸 때, 지금 남아 있을 양입니다.", usagePaceText(38.0, UsageSide.Left, UiLanguage.KO))
+    }
+
     @Test fun talkBackHearsOneSentenceForACell() {
         val window = usageWin("7d", 58, 42.0)
         fun said(account: UsageAccount, window: UsageWindow?, side: UsageSide = UsageSide.Left, lang: UiLanguage = UiLanguage.EN) =

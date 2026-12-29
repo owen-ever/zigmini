@@ -416,7 +416,7 @@ Without a conversation open, the **Work status** screen shows the details of the
 The usage panel stands at the top of the side column (on a phone, at the top of **Work**). It has a row for each limit of your Claude and ChatGPT accounts, and in it a cell for each account: its number, a percentage, a bar and the time until the limit starts over.
 
 - **Used** and **Left** switch every number and every bar between what you have used and what is left.
-- The mark on a bar is the **even pace**: how much would be used by now if you used the same amount every hour. In the "Used" view, a bar that ends before the mark lasts until the limit starts over.
+- Point at the line across a bar to see the **suggested usage**: how much would be used by now if you used the same amount every hour until the limit starts over. On a phone's web page, press the line. In the app, press the bar. In the "Used" view, a bar that ends before the line lasts until the limit starts over.
 - Press **Details** at the end of a row to see all limits of those accounts.
 - An account that needs a new sign-in, or whose limits couldn't be read, says so in its cell. When a provider doesn't answer, the panel keeps the last values it saw and says how old they are.
 - The gateway asks the providers at most once every 10 minutes. So the panel can be a few minutes behind.
