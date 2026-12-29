@@ -1299,17 +1299,42 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		name: "test: the listing marks exactly the accounts a test accepts, for the phone as for the Mac",
 		async run(m) {
 			const r = rig(m);
-			const rows = [{ name: "cli", store: "claude-cli" }, { name: "out", store: "claude-cli", signIn: "needs_sign_in" }, { name: "file", store: "oauth" }, { name: "env", source: "env" }];
+			const rows = [{ name: "cli", store: "claude-cli" }, { name: "out", store: "claude-cli", signIn: "needs_sign_in" }, { name: "file", store: "oauth" }, { name: "env", source: "env" }, { name: "chat", testable: true }];
 			r.replies.set("get_provider_accounts", () => ({ accounts: rows }));
 			r.replies.set("test_provider_account", () => ({ check: { outcome: "failed", reason: "auth_error" } }));
-			for (const [provider, marked] of [["anthropic-subscription", ["cli", "out"]], ["chatgpt-subscription", []], ["zgw-fake-oauth", []]] as const) {
+			for (const [provider, marked] of [["anthropic-subscription", ["cli", "out"]], ["chatgpt-subscription", ["chat"]]] as const) {
 				deepStrictEqual((await r.svc.accounts(provider)).filter((row) => row.canTest).map((row) => row.name), marked, provider);
 				for (const { name } of rows) {
 					const answer = await r.svc.test(PHONE, provider, name).then(() => "tested", (error: { code: string }) => error.code);
 					strictEqual(answer, (marked as readonly string[]).includes(name) ? "tested" : "test_unsupported", `${provider} ${name}`);
 				}
 			}
-			deepStrictEqual(params(r, "test_provider_account").map((sent) => (sent as { name: string }).name), ["cli", "out"]);
+			deepStrictEqual(params(r, "test_provider_account").map((sent) => (sent as { name: string }).name), ["cli", "out", "chat"]);
+		},
+	},
+	{
+		// Improvement 889: which ChatGPT accounts can be tested is the engine's word, and an engine before 0.0.5-beta says nothing about it.
+		name: "test: a ChatGPT account is tested when the engine marks it, and an older engine that marks none is never asked",
+		async run(m) {
+			const r = rig(m);
+			const chatgpt = "chatgpt-subscription";
+			const check = { model: "gpt-x", outcome: "failed", reason: "rate_limit", status: 429, at: 1 };
+			r.replies.set("test_provider_account", () => ({ check }));
+			r.replies.set("get_provider_accounts", () => ({ accounts: [
+				{ name: "team-a", route: "legacy", testable: true }, { name: "out", route: "siwc", signedOut: true, testable: true }, { name: "key", unused: true },
+			] }));
+			deepStrictEqual(await r.svc.accounts(chatgpt), [
+				{ name: "team-a", pinned: false, canTest: true, route: "legacy" }, { name: "out", pinned: false, canTest: true, route: "siwc", signedOut: true }, { name: "key", pinned: false, canTest: false, unused: true },
+			]);
+			deepStrictEqual(await r.svc.test(MAC, chatgpt, "team-a"), check);
+			strictEqual(await code(r.svc.test(MAC, chatgpt, "key")), "409:test_unsupported");
+			// The engine marks ChatGPT accounts only, so a mark on a Claude account changes nothing.
+			r.replies.set("get_provider_accounts", () => ({ accounts: [{ name: "token", testable: true }] }));
+			strictEqual(await code(r.svc.test(MAC, "anthropic-subscription", "token")), "409:test_unsupported");
+			r.replies.set("get_provider_accounts", () => ({ accounts: [{ name: "team-a", route: "legacy" }] }));
+			deepStrictEqual((await r.svc.accounts(chatgpt)).map((row) => row.canTest), [false]);
+			strictEqual(await code(r.svc.test(MAC, chatgpt, "team-a")), "409:test_unsupported");
+			deepStrictEqual(params(r, "test_provider_account").map((sent) => { const { provider, name } = sent as { provider: string; name: string }; return [provider, name]; }), [[chatgpt, "team-a"]]);
 		},
 	},
 ];

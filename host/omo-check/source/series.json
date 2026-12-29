@@ -99,6 +99,7 @@
     { "repo": "senpi", "name": "text-is-no-path" },
     { "repo": "senpi", "name": "chatgpt-retired-models" },
     { "repo": "senpi", "name": "monitor-own-stop" },
-    { "repo": "senpi", "name": "parked-transcript" }
+    { "repo": "senpi", "name": "parked-transcript" },
+    { "repo": "senpi", "name": "chatgpt-account-test" }
   ]
 }

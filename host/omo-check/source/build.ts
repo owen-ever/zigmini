@@ -495,6 +495,16 @@ export function lockCommand(until: string, now = Date.now()): string[] {
 	return [process.execPath, "install", "--lockfile-only", "--ignore-scripts", `--minimum-release-age=${age}`];
 }
 
+/**
+ * Locks the packages of `artifact`, starting from the lock file of the engine before, so what comes from npm stays the same. The date
+ * alone doesn't keep it: bun takes the version npm tags as latest when it is old enough and the highest other one if not, and that tag
+ * moves (bug 906).
+ */
+export async function lockPackages(steps: Steps, artifact: string, until: string, before = join(import.meta.dir, "bun.lock")): Promise<void> {
+	cpSync(before, join(artifact, "bun.lock"));
+	await steps.run("lock", lockCommand(until), artifact, 10 * MINUTE);
+}
+
 async function buildIn(work: Work, options: BuildOptions, series: Series, inputs: Inputs): Promise<{ readonly file: string; readonly info: EngineInfo }> {
 	const { folder, steps, signal } = work;
 	const tools = await toolVersions(steps, folder, inputs);
@@ -537,7 +547,7 @@ async function buildIn(work: Work, options: BuildOptions, series: Series, inputs
 	};
 	for (const [path, content] of Object.entries(written)) writeFileSync(join(artifact, path), content);
 	// The Bun that runs this script writes the lock file: the gateway's own version installs it later, not the build's 1.5.0.
-	await steps.run("lock", lockCommand(inputs.packagesUntil), artifact, 10 * MINUTE);
+	await lockPackages(steps, artifact, inputs.packagesUntil);
 	const patches: PatchRecord[] = series.patches.map((patch) => ({ repo: patch.repo, name: patch.name, sha256: sha256(patch.text) }));
 	const info: EngineInfo = {
 		format: 1, id: engineBuildId(series.omo, options), version: options.version, upstream: { omo: series.omo, senpi: series.senpi }, packages: versions,
