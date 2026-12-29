@@ -4,10 +4,15 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -41,9 +46,11 @@ open class NotificationSettingsScreenTest {
     private val switched = mutableListOf<String>()
     private var retried = 0
     protected open val width = 390
+    private var state by mutableStateOf(UiState())
 
+    /** The notification choices are on the language screen of the More page (work 52664c6d). */
     private fun show(mode: NotificationMode, multiple: Boolean, saving: Boolean = false, loading: Boolean = false, error: String? = null, fontScale: Float = 1f) {
-        val state = UiState(screen = Screen.Chat, gatewaysOpen = true, activeGateway = a.gatewayId,
+        state = UiState(screen = Screen.Chat, page = AppPage.More, morePage = MorePage.Language, activeGateway = a.gatewayId,
             gateways = if (multiple) listOf(a, b) else listOf(a), connection = GatewaySocket.State.OPEN,
             notificationMode = mode, notificationsSaving = saving, notificationsLoading = loading, notificationsError = error)
         rule.setContent {
@@ -55,6 +62,8 @@ open class NotificationSettingsScreenTest {
     }
 
     private fun capture(mode: NotificationMode, multiple: Boolean, suffix: String = "") {
+        // The gateways to switch to are on the gateway screen of More.
+        state = state.copy(morePage = MorePage.Gateway)
         if (multiple) {
             rule.onNodeWithTag("gateway-${b.gatewayId}").assertExists()
             rule.onNodeWithTag("select-${b.gatewayId}").performScrollTo().performClick()
@@ -63,15 +72,19 @@ open class NotificationSettingsScreenTest {
             rule.onNodeWithTag("gateway-${a.gatewayId}").assertExists()
             rule.onNodeWithTag("select-${a.gatewayId}").assertDoesNotExist()
         }
+        // The list of More: the row of the language screen says the chosen notifications and stands above the manual.
+        state = state.copy(morePage = null)
+        val chosen = if (mode == NotificationMode.INBOX_ONLY) "Inbox notifications only" else "All reply notifications"
+        val row = rule.onNodeWithTag("more-language").performScrollTo().assert(hasText(chosen, substring = true)).fetchSemanticsNode()
+        val manual = rule.onNodeWithTag("gateways-manual").fetchSemanticsNode()
+        assertTrue("Language and notifications must precede Manual", row.positionInRoot.y + row.size.height <= manual.positionInRoot.y)
         rule.onNodeWithTag("gateways-manual").performScrollTo().assertIsDisplayed()
+        state = state.copy(morePage = MorePage.Language)
         rule.onNodeWithTag("notification-settings").performScrollTo()
         rule.onNodeWithTag("notification-settings").assertIsDisplayed()
         rule.onNodeWithText("Inbox notifications only").assertIsDisplayed()
         rule.onNodeWithText("All reply notifications").assertIsDisplayed()
         rule.onNodeWithTag("notification-${mode.wire}").assertIsSelected()
-        val settings = rule.onNodeWithTag("notification-settings").fetchSemanticsNode().boundsInRoot
-        val manual = rule.onNodeWithTag("gateways-manual").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        assertTrue("Notification choices must precede Manual", settings.bottom <= manual.top)
         rule.waitForIdle()
         val view = rule.activity.window.decorView
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
@@ -85,14 +98,14 @@ open class NotificationSettingsScreenTest {
     @Test fun allRepliesWithOneGateway() { show(NotificationMode.ALL_REPLIES, false); capture(NotificationMode.ALL_REPLIES, false) }
     @Test fun inboxModeWithMultipleGateways() { show(NotificationMode.INBOX_ONLY, true); capture(NotificationMode.INBOX_ONLY, true) }
     @Test fun allRepliesWithMultipleGateways() { show(NotificationMode.ALL_REPLIES, true); capture(NotificationMode.ALL_REPLIES, true) }
-    @Test fun enlargedFontKeepsBothChoicesAboveManual() {
+    @Test fun enlargedFontKeepsBothChoicesAndTheirRowAboveManual() {
         show(NotificationMode.ALL_REPLIES, true, fontScale = 1.5f)
         capture(NotificationMode.ALL_REPLIES, true, "-font150")
     }
     @Test fun workStatusHasNeitherNotificationChoice() {
-        val state = UiState(screen = Screen.Chat, statusOpen = true, activeGateway = a.gatewayId,
+        val work = UiState(screen = Screen.Chat, page = AppPage.Work, activeGateway = a.gatewayId,
             gateways = listOf(a, b), connection = GatewaySocket.State.OPEN, notificationMode = NotificationMode.ALL_REPLIES)
-        rule.setContent { ZigTheme { ZigApp(state, AppActions()) } }
+        rule.setContent { ZigTheme { ZigApp(work, AppActions()) } }
         rule.onNodeWithTag("notification-settings").assertDoesNotExist()
         rule.onNodeWithTag("notification-inbox-only").assertDoesNotExist()
         rule.onNodeWithTag("notification-all-replies").assertDoesNotExist()

@@ -7,6 +7,7 @@ package dev.zigmini.core.strings
  */
 val SettingsStrings: Map<String, Pair<String, String>> = mapOf(
     "settings.section.title" to ("Security and verification" to "보안과 검증"),
+    "settings.checks.title" to ("Checks" to "검사"),
     "settings.on" to ("On" to "켜짐"),
     "settings.off" to ("Off" to "꺼짐"),
     "settings.info" to ("About {name}" to "{name} 설명"),

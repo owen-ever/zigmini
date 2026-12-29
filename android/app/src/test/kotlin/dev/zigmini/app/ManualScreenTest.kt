@@ -44,8 +44,12 @@ class ManualScreenTest {
     private val opened = mutableListOf<ManualLang>()
     private var closed = 0
 
+    /** The list of the More page, or with a [manual] its manual screen, as AppModel.openManual leaves it. */
     private fun show(manual: ManualView? = null) {
-        val state = UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = ChatState(omo = "ready"), gatewaysOpen = true, manual = manual)
+        val state = UiState(
+            screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = ChatState(omo = "ready"),
+            page = AppPage.More, morePage = if (manual == null) null else MorePage.Manual, manual = manual,
+        )
         rule.setContent { ZigTheme { ZigApp(state, AppActions(openManual = { opened += it }, closeManual = { closed++ })) } }
     }
 
@@ -58,7 +62,7 @@ class ManualScreenTest {
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    @Test fun theConnectionScreenHasTheManualButtonThatAsksForTheUiLanguage() {
+    @Test fun theMorePageHasTheManualRowThatAsksForTheUiLanguage() {
         show()
         rule.onNodeWithTag("gateways-manual").performScrollTo().assertIsDisplayed().performClick()
         assertEquals(listOf(ManualLang.En), opened)
@@ -106,7 +110,7 @@ class ManualModelTest {
     private fun drainMain() = shadowOf(Looper.getMainLooper()).idle()
 
     private fun model(manual: suspend (ManualLang) -> ManualResult) = AppModel(app, AppModelTestHooks(
-        initialState = UiState(screen = Screen.Chat, gatewaysOpen = true),
+        initialState = UiState(screen = Screen.Chat, page = AppPage.More),
         decisions = { _, _ -> DecisionsPage() }, answerDecision = { _, _ -> null },
         manual = manual,
     ))
@@ -132,15 +136,17 @@ class ManualModelTest {
         assertNull(failed.ui.value.manual?.text)
     }
 
-    @Test fun closingTheManualOrTheConnectionScreenDropsIt() {
+    @Test fun closingTheManualOrLeavingItsScreenForTheListDropsIt() {
         val model = model { ManualResult.Loaded("# 설명서") }
         model.openManual(ManualLang.Ko)
         drainMain()
+        assertEquals("the manual is a screen of the More page", MorePage.Manual, model.ui.value.morePage)
         model.closeManual()
         assertNull(model.ui.value.manual)
+        assertNull("closing it shows the list of More", model.ui.value.morePage)
         model.openManual(ManualLang.Ko)
         drainMain()
-        model.setGatewaysOpen(false)
+        model.openMore(null)
         assertNull(model.ui.value.manual)
     }
 }

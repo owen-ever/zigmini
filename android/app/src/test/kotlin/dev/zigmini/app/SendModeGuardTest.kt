@@ -110,7 +110,7 @@ internal fun guardSessionChanges(rules: SendModeRules) {
     }
 }
 
-/** Mutation guard 9: every pill takes its 44dp and the 10dp under it over the message area. */
+/** Mutation guard 9: every pill takes its 46dp and the 8dp under it over the message area. */
 internal fun guardStack(stack: (Int) -> Int) {
     assertEquals(0, stack(0))
     assertEquals(54, stack(1))

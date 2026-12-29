@@ -11,12 +11,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Recomposer
+import androidx.compose.runtime.RecomposerInfo
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.drawBehind
@@ -65,9 +68,11 @@ import dev.zigmini.app.ui.LocalImageLoader
 import dev.zigmini.app.ui.SEND_MODE_CLOSE_MS
 import dev.zigmini.app.ui.SEND_MODE_OPEN_MS
 import dev.zigmini.app.ui.SendModeBackdrop
+import dev.zigmini.app.ui.SendModePills
+import dev.zigmini.app.ui.ThemeChoice
 import dev.zigmini.app.ui.WaveClock
-import dev.zigmini.app.ui.Zig
 import dev.zigmini.app.ui.ZigApp
+import dev.zigmini.app.ui.ZigColors
 import dev.zigmini.app.ui.ZigTheme
 import dev.zigmini.app.ui.pillShadeAlpha
 import dev.zigmini.app.ui.rememberSendModeBackdrop
@@ -130,11 +135,15 @@ class SendModeScreenTest {
         ByteArray(4), "image/jpeg", "$id.jpg",
     )
 
-    private fun show(actions: AppActions = AppActions(), fontScale: Float = 1f, loader: ImageLoader = ImageLoader { null }, state: () -> UiState) {
+    /** [keyboardOpen]: the short screen of a test is the room an open keyboard leaves, so the bar is not there. */
+    private fun show(
+        actions: AppActions = AppActions(), fontScale: Float = 1f, loader: ImageLoader = ImageLoader { null },
+        theme: ThemeChoice = ThemeChoice.System, lowSpec: Boolean = false, keyboardOpen: Boolean = false, state: () -> UiState,
+    ) {
         rule.setContent {
-            ZigTheme {
+            ZigTheme(theme, lowSpec) {
                 CompositionLocalProvider(LocalImageLoader provides loader, LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-                    ZigApp(state(), actions)
+                    ZigApp(state(), actions, keyboardOpen)
                 }
             }
         }
@@ -208,12 +217,12 @@ class SendModeScreenTest {
             val touch = rule.onNodeWithTag("send-mode-$mode").getUnclippedBoundsInRoot()
             val layer = rule.onNodeWithTag("send-mode-shade-$mode", useUnmergedTree = true).getUnclippedBoundsInRoot()
             val width = (touch.right - touch.left).value
-            // The pill is 44 dp high in the middle of its 48 dp touch height.
-            val top = touch.top.value + 2f
-            fun shade(x: Float, y: Float) = pillShadeAlpha(x, y, width, 44f, mode == "ultra")
+            // The pill is 46 dp high in the middle of its 48 dp touch height.
+            val top = touch.top.value + 1f
+            fun shade(x: Float, y: Float) = pillShadeAlpha(x, y, width, 46f, mode == "ultra")
             assertTrue("$mode has a shadow to hold", shade(width / 2, 50f) > 0.1f)
             val edges = listOf(
-                shade(layer.left.value - touch.left.value, 22f), shade(layer.right.value - touch.left.value, 22f),
+                shade(layer.left.value - touch.left.value, 23f), shade(layer.right.value - touch.left.value, 23f),
                 shade(width / 2, layer.top.value - top), shade(width / 2, layer.bottom.value - top),
             )
             assertTrue("$mode: the shadow is gone at the edges of its layer: $edges", edges.all { it < 1f / 255f })
@@ -391,12 +400,26 @@ class SendModeScreenTest {
 
     @Test
     @Config(qualifiers = "w390dp-h460dp-xxhdpi")
-    fun thePillsStayAboveTheComposerWithTheKeyboardUp() = verifyClearOfTheComposer("send-modes-keyboard", "고쳐 줘", reference = false)
+    fun thePillsStayAboveTheComposerWithTheKeyboardUp() = verifyClearOfTheComposer("send-modes-keyboard", "고쳐 줘", reference = false, keyboardOpen = true)
+
+    @Test
+    fun thePillsAreEquallyWideInBothLanguages() {
+        var lang by mutableStateOf(UiLanguage.EN)
+        show { base().copy(uiLanguage = lang) }
+        type("고쳐 줘")
+        for (next in UiLanguage.entries) {
+            lang = next
+            val (ultra, swarm) = listOf("ultra", "swarm").map { rule.onNodeWithTag("send-mode-$it").assertIsDisplayed().getBoundsInRoot() }
+            assertEquals("$next: left edges", ultra.left.value, swarm.left.value, 0.5f)
+            assertEquals("$next: right edges", ultra.right.value, swarm.right.value, 0.5f)
+        }
+    }
 
     @Test
     @Config(qualifiers = "w390dp-h460dp-xxhdpi")
     fun theScrollButtonsLeaveAShortScreenToThePillsAndComeBack() {
-        show { base().copy(attachments = listOf(photo())) }
+        // With a photo in the draft the message area has room for the pills or for the scroll buttons, and not for both.
+        show(keyboardOpen = true) { base().copy(attachments = listOf(photo())) }
         for (tag in listOf("nav-up", "nav-down")) rule.onNodeWithTag(tag).assertIsDisplayed()
         type("고쳐 줘")
         rule.onNodeWithTag("send-mode-ultra").assertIsDisplayed()
@@ -406,12 +429,14 @@ class SendModeScreenTest {
     }
 
     /** Both pills, each a 48dp target inside the screen, below the header and above every row of the composer block. */
-    private fun verifyClearOfTheComposer(shot: String, draft: String, fontScale: Float = 1f, lang: UiLanguage = UiLanguage.EN, reference: Boolean = true) {
+    private fun verifyClearOfTheComposer(
+        shot: String, draft: String, fontScale: Float = 1f, lang: UiLanguage = UiLanguage.EN, reference: Boolean = true, keyboardOpen: Boolean = false,
+    ) {
         val state = base().copy(
             uiLanguage = lang, attachments = listOf(photo()),
             referenceConv = "main", draftReferences = if (reference) listOf(asked.reference()!!) else emptyList(),
         )
-        show(fontScale = fontScale) { state }
+        show(fontScale = fontScale, keyboardOpen = keyboardOpen) { state }
         type(draft)
         val root = rule.onRoot().getBoundsInRoot()
         val header = rule.onNodeWithTag("connection-status").getBoundsInRoot()
@@ -441,7 +466,7 @@ class SendModeScreenTest {
     fun aMessageAreaTooShortForThePillsShowsNoneOverTheHeaderOrTheComposer() {
         val references = (1L..4L).map { MessageReference(it, "user", "참조한 메시지 $it") }
         val state = base().copy(referenceConv = "main", draftReferences = references, attachments = listOf(photo("p1"), photo("p2")))
-        show { state }
+        show(keyboardOpen = true) { state }
         type("고쳐 줘")
         rule.onNodeWithTag("send-mode-ultra").assertDoesNotExist()
         rule.onNodeWithTag("send-mode-swarm").assertDoesNotExist()
@@ -520,6 +545,101 @@ class SendModeScreenTest {
         rule.onNodeWithTag("send-mode-swarm").assertDoesNotExist()
     }
 
+    /** Both pills alone at the bottom end of the screen, as they stand over the message area, in the material [lowSpec] says. */
+    private fun showPills(modes: () -> List<SendMode>, lowSpec: () -> Boolean) {
+        rule.setContent {
+            ZigTheme(lowSpec = lowSpec()) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) { SendModePills(modes(), send = {}) } }
+        }
+    }
+
+    private fun pillBoxes() = listOf("ultra", "swarm").map { rule.onNodeWithTag("send-mode-$it").getUnclippedBoundsInRoot() }
+
+    /** A frame of a clock the test holds. A change reaches the composition only with one. */
+    private fun frame() {
+        Snapshot.sendApplyNotifications()
+        rule.mainClock.advanceTimeByFrame()
+    }
+
+    /**
+     * How many of the next [frames] frames ended with [screen] still waiting for another one: an animation or a clock
+     * that runs, or a change that is not shown yet.
+     */
+    private fun framesAskedFor(screen: RecomposerInfo, frames: Int): Int = (1..frames).count {
+        rule.mainClock.advanceTimeByFrame()
+        screen.hasPendingWork
+    }
+
+    @Test
+    fun theLowSpecPillsStandAtTheirRestFromTheirFirstFrameAndAskForNoFrame() {
+        var lowSpec by mutableStateOf(true)
+        var modes by mutableStateOf(emptyList<SendMode>())
+        rule.mainClock.autoAdvance = false
+        showPills({ modes }, { lowSpec })
+        frame()
+        val composed = Recomposer.runningRecomposers.value.associateWith { it.changeCount }
+        modes = listOf(SendMode.Ultra, SendMode.Swarm)
+        Snapshot.sendApplyNotifications()
+        rule.mainClock.advanceTimeUntil { listOf("ultra", "swarm").all { rule.onAllNodesWithTag("send-mode-$it").fetchSemanticsNodes().isNotEmpty() } }
+        // The recomposer of this screen is the one that just composed the pills; another test may have left one of its own behind.
+        val screen = Recomposer.runningRecomposers.value.single { it.changeCount > (composed[it] ?: -1L) }
+        // the first frame that has them: no way out of the send button, no drop that widens
+        val first = pillBoxes()
+        assertTrue("already at their full width: $first", first.all { it.right - it.left > 60.dp })
+        repeat(4) { frame() }
+        assertEquals("nothing asks for a frame: no water, no ring, no clock", 0, framesAskedFor(screen, 120))
+        assertEquals("they stand where they first stood", first, pillBoxes())
+        for (mode in listOf("ultra", "swarm")) rule.onAllNodesWithTag("send-mode-shade-$mode", useUnmergedTree = true).assertCountEquals(0)
+        // the same pills as glass, on the same clock: the water and the ring ask for their frames
+        lowSpec = false
+        frame()
+        assertTrue("the glass moves", framesAskedFor(screen, 120) > 0)
+        for (mode in listOf("ultra", "swarm")) rule.onAllNodesWithTag("send-mode-shade-$mode", useUnmergedTree = true).assertCountEquals(1)
+        // and they go as they came: at once
+        lowSpec = true
+        repeat(4) { frame() }
+        modes = emptyList()
+        frame()
+        rule.onNodeWithTag("send-mode-ultra").assertDoesNotExist()
+        rule.onNodeWithTag("send-mode-swarm").assertDoesNotExist()
+    }
+
+    @Test
+    fun aLowSpecPillHasTheSizeAndThePlaceOfTheGlassOne() {
+        var lowSpec by mutableStateOf(false)
+        showPills({ listOf(SendMode.Ultra, SendMode.Swarm) }, { lowSpec })
+        rule.waitForIdle()
+        val glass = pillBoxes()
+        lowSpec = true
+        rule.waitForIdle()
+        assertEquals(glass, pillBoxes())
+        // 46 dp pills in the middle of 48 dp touch rows, 8 dp apart: 6 dp between the rows, and one pill every 54 dp
+        val (upper, lower) = listOf("ultra", "swarm").map { rule.onNodeWithTag("send-mode-$it").fetchSemanticsNode() }
+        val row = with(rule.density) { 48.dp.roundToPx() }
+        assertEquals(row, upper.size.height)
+        assertEquals(row, lower.size.height)
+        assertEquals(with(rule.density) { 6.dp.toPx() }, lower.positionInRoot.y - (upper.positionInRoot.y + upper.size.height), 0.5f)
+        assertEquals(with(rule.density) { sendModeStackDp(1).dp.toPx() }, lower.positionInRoot.y - upper.positionInRoot.y, 0.5f)
+    }
+
+    @Test
+    fun aLowSpecPillIsTheSameNamedButtonAndSendsTheDraftWithItsMode() {
+        val sent = mutableListOf<Pair<String, SendMode>>()
+        show(AppActions(sendMode = { text, mode, onSent -> sent += text to mode; onSent() }), lowSpec = true) { base() }
+        type("고쳐 줘")
+        for (mode in listOf("ultra", "swarm")) {
+            rule.onNodeWithTag("send-mode-$mode").assertIsDisplayed()
+                .assertContentDescriptionEquals(label("screens.sendMode.$mode"))
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, label("screens.sendMode.$mode.help")))
+        }
+        rule.onNodeWithTag("send-mode-swarm").performTouchInput { longClick() }
+        rule.onNodeWithTag("send-mode-help").assertIsDisplayed().assertTextEquals(label("screens.sendMode.swarm.help"))
+        assertTrue("a long press sends nothing", sent.isEmpty())
+        shoot("send-modes-low-spec")
+        rule.onNodeWithTag("send-mode-ultra").performClick()
+        assertEquals(listOf("고쳐 줘" to SendMode.Ultra), sent)
+    }
+
     @Test
     fun withTheSystemsAnimationsOffThePillsOnlyAppear() {
         motionScale.scaleFactor = 0f
@@ -543,11 +663,12 @@ class SendModeScreenTest {
     @Test
     fun theRecordedMessageAreaCarriesThePageColourWhereNoMessageStands() {
         var backdrop: SendModeBackdrop? = null
+        val page = ZigColors.Dark.bg
         rule.setContent {
             val made = rememberSendModeBackdrop()
             backdrop = made
             Column {
-                Box(Modifier.size(40.dp).background(Color.Red).testTag("area")) { Box(Modifier.fillMaxSize().sendModeBackdrop(made, Zig.bg)) }
+                Box(Modifier.size(40.dp).background(Color.Red).testTag("area")) { Box(Modifier.fillMaxSize().sendModeBackdrop(made, page)) }
                 Box(Modifier.size(40.dp).background(Color.Green).drawBehind { made?.let { drawLayer(it.layer) } }.testTag("copy"))
             }
         }
@@ -563,8 +684,8 @@ class SendModeScreenTest {
         val lens = backdrop!!
         assertEquals("without a pill the area is not painted", Color.Red.toArgb(), colourAt("area"))
         rule.runOnUiThread { lens.users = 1 }
-        assertEquals("the recording is drawn in place on the page colour", Zig.bg.toArgb(), colourAt("area"))
-        assertEquals("the recording itself is opaque", Zig.bg.toArgb(), colourAt("copy"))
+        assertEquals("the recording is drawn in place on the page colour", page.toArgb(), colourAt("area"))
+        assertEquals("the recording itself is opaque", page.toArgb(), colourAt("copy"))
     }
 
     /** The clock of a pill as the pill itself makes it, on a screen whose lifecycle the test moves. */
@@ -638,7 +759,7 @@ class SendModeScreenTest {
         val light = Bitmap.createBitmap(840, 600, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.WHITE) }.asImageBitmap()
         val picture = ChatItem.Bot("b3", "2026-12-23T01:11:00.000Z", "![밝은 그림](/api/media/light.png)", false, sourceSeq = 3)
         val state = base(items = listOf(asked, answered, picture)).copy(serverUrl = "http://127.0.0.1:8701")
-        show(loader = ImageLoader { light }) { state }
+        show(loader = ImageLoader { light }, theme = ThemeChoice.Dark, keyboardOpen = true) { state }
         rule.waitForIdle()
         type("고쳐 줘")
         val image = rule.onNodeWithTag("chat-image").assertIsDisplayed().getBoundsInRoot()

@@ -9,7 +9,7 @@ import dev.zigmini.app.ui.SEND_MODE_OPEN_MS
 import dev.zigmini.app.ui.WAVES_ALPHA
 import dev.zigmini.app.ui.WAVE_LAYERS
 import dev.zigmini.app.ui.WaveLayer
-import dev.zigmini.app.ui.Zig
+import dev.zigmini.app.ui.ZigColors
 import dev.zigmini.app.ui.ZigSend
 import dev.zigmini.app.ui.coreAlphaAt
 import dev.zigmini.app.ui.coreInside
@@ -81,23 +81,23 @@ class SendModeLookTest {
      * the dense middle with its soft edge and its corners ([coreInside]), the water as the one group it is drawn as (every
      * layer, the fourth one too as while the pill is pressed, then the 80% and the soft edge), the glow of Swarm send, the
      * soft ring of Ultra send in each colour that turns past ([ringSoftAlpha]) and the highlight spot. The boxes are the
-     * 18 dp icon and the name beside it, as high as the largest text makes it (9 to
-     * 35 dp) and out to the pill's inset. It looks at a short and a long pill, at every position the layers can take
-     * ([waterAt]), over each message colour.
+     * 18 dp icon and the name beside it, as high as the largest text makes it (10 to
+     * 36 dp) and out to the pill's inset. It looks at a short and a long pill, at every position the layers can take
+     * ([waterAt]), over each message colour: white, black, and the page, the deeper block and the accent of both themes.
      */
     private fun worstContrast(ultra: Boolean): Float {
-        val height = 44f
-        val inset = 13f
+        val height = 46f
+        val inset = 14f
         val icon = 18f
         val gap = 10f
         val text = if (ultra) ZigSend.ultraText else ZigSend.swarmText
         val mat = if (ultra) ZigSend.ultraMat else ZigSend.swarmMat
         val core = if (ultra) ZigSend.ultraCore else ZigSend.swarmCore
-        val messages = listOf(Color.White, Color.Black, Zig.bg, Zig.deep, Zig.accent)
+        val messages = listOf(Color.White, Color.Black) + listOf(ZigColors.Light, ZigColors.Dark).flatMap { listOf(it.bg, it.deep.compositeOver(it.bg), it.accent) }
         var worst = Float.MAX_VALUE
         for (width in listOf(96f, 190f)) {
             val iconBox = places(inset, inset + icon, 2f) to places((height - icon) / 2, (height + icon) / 2, 1f)
-            val nameBox = places(inset + icon + gap, width - inset, 2f) to places(9f, 35f, 1f)
+            val nameBox = places(inset + icon + gap, width - inset, 2f) to places(10f, 36f, 1f)
             for ((columns, rows) in listOf(iconBox, nameBox)) for (x in columns) for (y in rows) {
                 val glass = mat[0].mix(mat[1], y / height)
                 val dense = core[0].mix(core[1], (y - CORE_INSET_Y_DP) / (height - 2 * CORE_INSET_Y_DP))
@@ -131,6 +131,15 @@ class SendModeLookTest {
         val swarm = worstContrast(ultra = false)
         assertTrue("Ultra at its worst moment: $ultra", ultra >= 4.5f)
         assertTrue("Swarm at its worst moment: $swarm", swarm >= 4.5f)
+    }
+
+    /** The low-spec pill is opaque: its label only has to read on its own fill, at rest and under a finger, in both themes. */
+    @Test
+    fun theLabelOfALowSpecPillKeepsFourPointFiveToOneOnItsFill() {
+        for (ultra in listOf(true, false)) for (dark in listOf(false, true)) for (pressed in listOf(false, true)) {
+            val found = contrast(ZigSend.plainText, ZigSend.plainFill(ultra, dark, pressed))
+            assertTrue("ultra=$ultra dark=$dark pressed=$pressed: $found", found >= 4.5f)
+        }
     }
 
     @Test

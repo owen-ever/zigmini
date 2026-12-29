@@ -1,0 +1,100 @@
+package dev.zigmini.app
+
+/*
+ * The pages of the app and the rules of its frame (work 52664c6d): what fills the screen, what stands beside a page at which
+ * width, and where Back leads. They are plain functions, so they are tested without a device.
+ *
+ * The rule functions are written without inline helpers or default arguments on purpose: PagesMutationTest mutates their
+ * bytecode, and such helpers compile to constants no input can observe.
+ */
+
+/** A page of the app, in the order of the bar and the rail. */
+enum class AppPage { Chat, Inbox, Work, More }
+
+/** A screen that opens from the list of the More page and leads back to it. */
+enum class MorePage { Gateway, Accounts, Language, Security, Manual, Version }
+
+/** A page, with the screen of More that is open on the More page; null is the list of More. */
+data class PagePlace(val page: AppPage, val more: MorePage?)
+
+/** What fills the screen once a gateway is enrolled. */
+enum class FrameScreen { EnrollWait, Unreachable, Pages }
+
+/** From this width the four pages stand in a rail at the left; below it they are a bar under the page. */
+const val RAIL_MIN_DP = 600
+
+/** From this width the side column stands beside the chat and the inbox: the rail, a chat of 360dp and the column, as the unfolded mockup has them. */
+const val SIDE_MIN_DP = 800
+
+/** The count badge shows a count up to this one, and this one with a plus above it. */
+const val BADGE_MAX = 99
+
+/**
+ * A wait for the computer covers everything. A gateway that cannot be reached shows its own screen, except under the gateway
+ * screen of More, where the phone is enrolled again.
+ */
+internal fun frameScreenOf(waiting: Boolean, failed: Boolean, page: AppPage, more: MorePage?): FrameScreen {
+    if (waiting) return FrameScreen.EnrollWait
+    if (!failed) return FrameScreen.Pages
+    if (page == AppPage.More && more == MorePage.Gateway) return FrameScreen.Pages
+    return FrameScreen.Unreachable
+}
+
+/** Whether the pages stand in the rail at the left. */
+internal fun railShown(widthDp: Int): Boolean = widthDp >= RAIL_MIN_DP
+
+/** Whether the bar stands under the page: on a width without the rail, and not while the keyboard is open, so the composer keeps its room. */
+internal fun barShown(widthDp: Int, keyboardOpen: Boolean): Boolean {
+    if (railShown(widthDp)) return false
+    return !keyboardOpen
+}
+
+/**
+ * Whether the side column (the usage and the work status drawing) stands beside the page: beside the chat and the inbox
+ * only. The work page has that drawing itself, so it is never drawn twice.
+ */
+internal fun sideColumnShown(widthDp: Int, page: AppPage): Boolean {
+    if (widthDp < SIDE_MIN_DP) return false
+    if (page == AppPage.Chat) return true
+    return page == AppPage.Inbox
+}
+
+/**
+ * Where Back leads from [page] with [more] open on the More page, or null where it leaves the app. A screen of More leads to
+ * the list of More, and every other page to the chat. While the gateway cannot be reached ([failed]) only its screen of More
+ * shows: Back leads from there to the chat page, which is the failure screen until the gateway answers again.
+ */
+internal fun backFrom(page: AppPage, more: MorePage?, failed: Boolean): PagePlace? = when {
+    page == AppPage.Chat -> null
+    page == AppPage.More && more != null && !failed -> PagePlace(AppPage.More, null)
+    else -> PagePlace(AppPage.Chat, more)
+}
+
+/**
+ * Whether Back closes the detail of a work: it covers the work page, so Back leads to that page before any other place. The
+ * detail stays open under another page, as a screen of More does, and Back leaves that page by [backFrom].
+ */
+internal fun backClosesDetail(page: AppPage, detailOpen: Boolean): Boolean {
+    if (page != AppPage.Work) return false
+    return detailOpen
+}
+
+/** The place with the gateway screen of More closed for the chat, as the connection screen closed. Any other place stays. */
+internal fun withoutGatewayScreen(page: AppPage, more: MorePage?): PagePlace =
+    if (page == AppPage.More && more == MorePage.Gateway) PagePlace(AppPage.Chat, null) else PagePlace(page, more)
+
+/**
+ * The place that is left when the connection of a gateway ends: its inbox and its work status close for the chat, and the
+ * screens of More that show its data (the accounts, the security lists, the manual) close for the list.
+ */
+internal fun withoutGatewayData(page: AppPage, more: MorePage?): PagePlace = PagePlace(
+    if (page == AppPage.Inbox || page == AppPage.Work) AppPage.Chat else page,
+    if (more == MorePage.Accounts || more == MorePage.Security || more == MorePage.Manual) null else more,
+)
+
+/** What the count badge of the inbox shows: nothing without a count, the count up to [BADGE_MAX], and "99+" above it. */
+internal fun badgeText(count: Int): String? = when {
+    count <= 0 -> null
+    count > BADGE_MAX -> "$BADGE_MAX+"
+    else -> count.toString()
+}

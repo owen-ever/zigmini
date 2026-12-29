@@ -7,14 +7,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,7 +29,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.heading
@@ -447,17 +446,28 @@ fun GatewayApi.saveAccountKey(provider: String, key: String, auth: Map<String, S
     return (json as? JsonObject)?.let { jsonText(it, "keyHint") }
 }
 
-@Composable
-internal fun AccountsEntry(accounts: AccountsState, open: () -> Unit) {
-    val notice = accountsNoticeKind(accounts.ready, accounts.engineUnsupported, accounts.attention)
-    PillButton(
-        tr(AccountsStrings, "accounts.title"), if (notice == null) Zig.neutral else Zig.accent,
-        modifier = Modifier.fillMaxWidth().testTag("settings-accounts"),
-        description = notice?.let { accountsNoticeText(it, accounts.attention, LocalUiLanguage.current) },
-        onClick = open,
-    )
+/** Whose dot stands before a provider's name: the two subscriptions have their own colour, as in the usage; any other has the grey of an icon. */
+enum class ProviderDot { Claude, ChatGpt, Other }
+
+/** The dot of the provider [id]. Written like the rule functions above: MorePagesMutationTest mutates its bytecode. */
+internal fun providerDot(id: String): ProviderDot {
+    if (id == "anthropic-subscription") return ProviderDot.Claude
+    if (id == "chatgpt-subscription") return ProviderDot.ChatGpt
+    return ProviderDot.Other
 }
 
+@Composable
+private fun providerDotColor(id: String): Color = when (providerDot(id)) {
+    ProviderDot.Claude -> Zig.claude
+    ProviderDot.ChatGpt -> Zig.chatgpt
+    ProviderDot.Other -> Zig.icon
+}
+
+/**
+ * The model accounts screen of More, under the head every such screen has: how the read stands, a section for each
+ * provider the phone signs in to, the row that unfolds the others, and what stays on the Mac. Lines divide them, as in the
+ * mockup; nothing here is a box around a provider.
+ */
 @Composable
 internal fun AccountsPanel(state: UiState, actions: AppActions) {
     val accounts = state.accounts
@@ -466,170 +476,176 @@ internal fun AccountsPanel(state: UiState, actions: AppActions) {
     val signingIn = accountLoginRunning(accounts.login)
     var othersOpen by rememberSaveable { mutableStateOf(false) }
     var keyFormFor by rememberSaveable { mutableStateOf<String?>(null) }
-    Column(Modifier.fillMaxSize().background(Zig.bg).testTag("accounts-screen")) {
-        Row(
-            Modifier.fillMaxWidth().padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                tr(AccountsStrings, "accounts.title"), color = Zig.text, fontSize = 20.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f).semantics { heading() },
-            )
-            PillButton(tr(AccountsStrings, "accounts.close"), Zig.neutral, modifier = Modifier.testTag("accounts-close"), onClick = actions.closeAccounts)
-        }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.deep))
-        Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                tr(AccountsStrings, "accounts.help.manage"), color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp,
-                modifier = Modifier.testTag("accounts-help-manage"),
-            )
-            Text(
-                tr(AccountsStrings, "accounts.help.pin"), color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp,
-                modifier = Modifier.testTag("accounts-help-pin"),
-            )
-            AccountsStatusLines(accounts, online, actions.reloadAccounts)
-            val listing = accounts.listing
-            if (listing != null && !accounts.engineUnsupported) {
-                val signIn = listing.providers.filter { accountOffer(it.authType, it.phoneSignIn, it.deviceCodeOnly, listing.keyAllowed) == AccountOffer.SIGN_IN }
-                val others = listing.providers.filter { accountOffer(it.authType, it.phoneSignIn, it.deviceCodeOnly, listing.keyAllowed) != AccountOffer.SIGN_IN }
-                for (provider in signIn) {
-                    SignInCard(provider, accounts.login?.takeIf { it.provider == provider.id }, usable, signingIn, actions)
-                }
-                if (others.isNotEmpty()) {
-                    PillButton(
-                        tr(AccountsStrings, "accounts.other", "count" to others.size.toString()), Zig.input,
-                        modifier = Modifier.fillMaxWidth().testTag("accounts-other-toggle").semantics {
-                            if (othersOpen) collapse { othersOpen = false; true } else expand { othersOpen = true; true }
-                        },
-                        trailing = { Text(if (othersOpen) "▲" else "▼", fontSize = 12.sp, modifier = Modifier.padding(start = 8.dp).clearAndSetSemantics {}) },
-                    ) { othersOpen = !othersOpen }
-                    if (othersOpen) {
-                        OtherProviders(others, listing.keyAllowed, usable, accounts.savedKey, keyFormFor, { keyFormFor = it }, actions)
-                    }
-                }
+    MorePageColumn("accounts-screen") {
+        AccountsStatusLines(accounts, online, actions.reloadAccounts)
+        val listing = accounts.listing
+        if (listing != null && !accounts.engineUnsupported) {
+            val signIn = listing.providers.filter { accountOffer(it.authType, it.phoneSignIn, it.deviceCodeOnly, listing.keyAllowed) == AccountOffer.SIGN_IN }
+            val others = listing.providers.filter { accountOffer(it.authType, it.phoneSignIn, it.deviceCodeOnly, listing.keyAllowed) != AccountOffer.SIGN_IN }
+            for (provider in signIn) {
+                ProviderSection(provider, accounts.login?.takeIf { it.provider == provider.id }, usable, signingIn, actions)
+                MoreLine()
             }
+            if (others.isNotEmpty()) {
+                OtherProvidersRow(others.size, othersOpen) { othersOpen = it }
+                if (othersOpen) OtherProviders(others, listing.keyAllowed, usable, accounts.savedKey, keyFormFor, { keyFormFor = it }, actions)
+                MoreLine()
+            }
+        }
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            MoreHint(tr(AccountsStrings, "accounts.help.pin"), Modifier.testTag("accounts-help-pin"))
+            MoreHint(tr(AccountsStrings, "accounts.help.manage"), Modifier.testTag("accounts-help-manage"))
         }
     }
 }
 
+/** How the read of the accounts stands, above the providers. It takes no room while all is well. */
 @Composable
 private fun AccountsStatusLines(accounts: AccountsState, online: Boolean, reload: () -> Unit) {
-    if (!online) {
-        Text(tr(AccountsStrings, "accounts.offline"), color = Zig.muted, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.testTag("accounts-offline"))
-    }
-    if (accounts.loading) {
-        Text(
-            tr(AccountsStrings, "accounts.loading"), color = Zig.muted, fontSize = 13.sp,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("accounts-loading"),
-        )
-    }
-    if (accounts.engineUnsupported) {
-        Text(tr(AccountsStrings, "accounts.unsupported"), color = Zig.warn, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.testTag("accounts-unsupported"))
-    }
-    accounts.readError?.let {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                it, color = Zig.errorText, fontSize = 13.sp, lineHeight = 19.sp,
-                modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }.testTag("accounts-read-error"),
-            )
-            PillButton(tr(AccountsStrings, "accounts.refresh"), Zig.input, enabled = online, modifier = Modifier.testTag("accounts-refresh"), onClick = reload)
+    if (online && !accounts.loading && !accounts.engineUnsupported && accounts.readError == null && accounts.error == null) return
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (!online) {
+            Text(tr(AccountsStrings, "accounts.offline"), color = Zig.muted, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.testTag("accounts-offline"))
         }
-    }
-    accounts.error?.let {
-        Text(
-            it, color = Zig.errorText, fontSize = 13.sp, lineHeight = 19.sp,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("accounts-error"),
-        )
+        if (accounts.loading) {
+            Text(
+                tr(AccountsStrings, "accounts.loading"), color = Zig.muted, fontSize = 13.sp, lineHeight = 19.sp,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("accounts-loading"),
+            )
+        }
+        if (accounts.engineUnsupported) {
+            Text(tr(AccountsStrings, "accounts.unsupported"), color = Zig.warnInk, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.testTag("accounts-unsupported"))
+        }
+        accounts.readError?.let {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    it, color = Zig.dangerInk, fontSize = 13.sp, lineHeight = 19.sp,
+                    modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }.testTag("accounts-read-error"),
+                )
+                PillButton(tr(AccountsStrings, "accounts.refresh"), ButtonKind.Plain, enabled = online, modifier = Modifier.testTag("accounts-refresh"), onClick = reload)
+            }
+        }
+        accounts.error?.let {
+            Text(
+                it, color = Zig.dangerInk, fontSize = 13.sp, lineHeight = 19.sp,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("accounts-error"),
+            )
+        }
     }
 }
 
+/** The row that unfolds the providers the phone does not sign in to: how many there are over what they offer, and an arrow that points down while they show. */
 @Composable
-private fun SignInCard(provider: AccountProvider, login: AccountLogin?, usable: Boolean, signingIn: Boolean, actions: AppActions) {
-    val label = PROVIDER_LABELS[provider.id] ?: provider.name
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Zig.card).padding(12.dp).testTag("account-provider-${provider.id}"),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+private fun OtherProvidersRow(count: Int, open: Boolean, setOpen: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).pressable(MORE_ROW_CORNER) { setOpen(!open) }
+            .semantics { if (open) collapse { setOpen(false); true } else expand { setOpen(true); true } }
+            .padding(vertical = 8.dp).testTag("accounts-other-toggle"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Column(Modifier.weight(1f)) {
-                Text(label, color = Zig.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
-                if (label != provider.name) Text(provider.name, color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp)
+        MoreRowText(tr(AccountsStrings, "accounts.other", "count" to count.toString()), tr(AccountsStrings, "accounts.other.hint"), null, Modifier.weight(1f))
+        Icon(if (open) ZigIcons.ChevronDown else ZigIcons.ChevronRight, contentDescription = null, tint = Zig.icon, modifier = Modifier.size(18.dp))
+    }
+}
+
+/**
+ * A provider the phone signs in to, as in the mockup: its dot and its name with its state, and Sign in or Add account at
+ * the end of that line (under it where the line has no room); then its accounts, divided by lines, and the sign-in that runs.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ProviderSection(provider: AccountProvider, login: AccountLogin?, usable: Boolean, signingIn: Boolean, actions: AppActions) {
+    val label = PROVIDER_LABELS[provider.id] ?: provider.name
+    val first = provider.accounts.isEmpty()
+    Column(Modifier.fillMaxWidth().testTag("account-provider-${provider.id}"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(
+                Modifier.align(Alignment.CenterVertically).heightIn(min = 44.dp).padding(end = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Box(Modifier.size(10.dp).clip(CircleShape).background(providerDotColor(provider.id)))
+                Column(Modifier.weight(1f, fill = false)) {
+                    Text(
+                        label, color = Zig.strong, fontSize = 17.sp, lineHeight = 22.sp, letterSpacing = (-0.3).sp, fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() },
+                    )
+                    if (label != provider.name) Text(provider.name, color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                ProviderStateChip(accountProviderState(provider), "account-state-${provider.id}")
             }
-            ProviderStateChip(accountProviderState(provider), "account-state-${provider.id}")
+            MoreLabelButton(
+                tr(AccountsStrings, if (first) "accounts.signIn" else "accounts.addAccount"), if (first) ButtonKind.Main else ButtonKind.Plain,
+                Modifier.align(Alignment.CenterVertically).testTag("account-sign-in-${provider.id}"), if (first) null else ZigIcons.Plus,
+                enabled = usable && !signingIn,
+            ) { actions.startAccountLogin(provider.id, null) }
         }
-        for (account in provider.accounts) {
-            AccountRow(provider.id, account, usable, actions.pinAccount) {
+        provider.accounts.forEachIndexed { index, account ->
+            if (index > 0) MoreLine()
+            AccountRow(provider.id, index + 1, account, usable, actions.pinAccount) {
                 PillButton(
-                    tr(AccountsStrings, "accounts.signInAgain"), if (account.needsSignIn) Zig.accent else Zig.input, enabled = usable && !signingIn,
+                    tr(AccountsStrings, "accounts.signInAgain"), if (account.needsSignIn) ButtonKind.Main else ButtonKind.Plain, enabled = usable && !signingIn,
                     modifier = Modifier.testTag("account-again-${provider.id}-${account.name}"),
                 ) { actions.startAccountLogin(provider.id, account.name) }
             }
         }
-        PillButton(
-            tr(AccountsStrings, if (provider.accounts.isEmpty()) "accounts.signIn" else "accounts.addAccount"),
-            if (provider.accounts.isEmpty()) Zig.accent else Zig.input, enabled = usable && !signingIn,
-            modifier = Modifier.testTag("account-sign-in-${provider.id}"),
-        ) { actions.startAccountLogin(provider.id, null) }
         if (login != null) LoginPanel(login, usable, actions)
     }
 }
 
 /**
- * One account: its name, its state and its pin, then its actions, which wrap on a narrow screen. [more] adds the provider's own
- * actions after pin (sign in again on a provider the phone signs in to).
+ * One account, as in the mockup: its number in the provider's order with what marks it (pinned, must sign in again), its
+ * name under them, then its actions, which wrap on a narrow screen. [more] puts the provider's own action before the pin
+ * (sign in again on a provider the phone signs in to).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AccountRow(provider: String, account: AccountEntry, usable: Boolean, pin: (String, String?) -> Unit, more: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().testTag("account-row-$provider-${account.name}"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Column(Modifier.weight(1f)) {
-                Text(account.name, color = Zig.text, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+private fun AccountRow(provider: String, number: Int, account: AccountEntry, usable: Boolean, pin: (String, String?) -> Unit, more: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp).testTag("account-row-$provider-${account.name}"), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    tr(AccountsStrings, if (account.needsSignIn) "accounts.state.attention" else "accounts.state.ok"),
-                    color = if (account.needsSignIn) Zig.warn else Zig.muted, fontSize = 12.sp,
+                    tr(AccountsStrings, "accounts.account", "number" to number.toString()), color = Zig.strong, fontSize = 15.sp, lineHeight = 21.sp,
+                    fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.CenterVertically),
                 )
+                if (account.pinned) {
+                    MoreChip(
+                        tr(AccountsStrings, "accounts.pinned"), Zig.accentWash, Zig.accentInk,
+                        Modifier.align(Alignment.CenterVertically).testTag("account-pinned-$provider-${account.name}"),
+                    )
+                }
+                if (account.needsSignIn) MoreChip(tr(AccountsStrings, "accounts.state.attention"), Zig.dangerWash, Zig.dangerInk, Modifier.align(Alignment.CenterVertically))
             }
-            if (account.pinned) StatusChip(tr(AccountsStrings, "accounts.pinned"), Zig.accent, "account-pinned-$provider-${account.name}")
+            Text(account.name, color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            more()
             if (account.canPin) {
                 PillButton(
-                    tr(AccountsStrings, if (account.pinned) "accounts.unpin" else "accounts.pin"), Zig.input, enabled = usable,
+                    tr(AccountsStrings, if (account.pinned) "accounts.unpin" else "accounts.pin"), ButtonKind.Plain, enabled = usable,
                     modifier = Modifier.testTag("account-pin-$provider-${account.name}"),
                 ) { pin(provider, accountPinName(account)) }
             }
-            more()
         }
     }
 }
 
+/** The state of a provider beside its name: signed in, an account to sign in again, or no account yet. */
 @Composable
 private fun ProviderStateChip(state: AccountProviderState, tag: String) {
     when (state) {
-        AccountProviderState.NONE -> OutlineTag(tr(AccountsStrings, "accounts.state.none"), modifier = Modifier.testTag(tag))
-        AccountProviderState.OK -> StatusChip(tr(AccountsStrings, "accounts.state.ok"), Zig.ok, tag)
-        AccountProviderState.ATTENTION -> StatusChip(tr(AccountsStrings, "accounts.state.attention"), Zig.warn, tag)
+        AccountProviderState.NONE -> MoreChip(tr(AccountsStrings, "accounts.state.none"), Zig.chip, Zig.text, Modifier.testTag(tag))
+        AccountProviderState.OK -> MoreChip(tr(AccountsStrings, "accounts.state.ok"), Zig.okWash, Zig.okInk, Modifier.testTag(tag))
+        AccountProviderState.ATTENTION -> MoreChip(tr(AccountsStrings, "accounts.state.attention"), Zig.dangerWash, Zig.dangerInk, Modifier.testTag(tag))
     }
-}
-
-@Composable
-private fun StatusChip(text: String, color: Color, tag: String) {
-    Text(
-        text, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-        modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(color).testTag(tag).padding(horizontal = 8.dp, vertical = 2.dp),
-    )
 }
 
 @Composable
 private fun LoginPanel(login: AccountLogin, usable: Boolean, actions: AppActions) {
     val step = accountLoginStep(login)
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(Zig.deep).padding(8.dp).testTag("account-login"),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Zig.card).padding(12.dp).testTag("account-login"),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         when (step) {
@@ -645,7 +661,7 @@ private fun LoginPanel(login: AccountLogin, usable: Boolean, actions: AppActions
                 )
                 if (login.url != null) {
                     PillButton(
-                        tr(AccountsStrings, "accounts.login.openPage"), Zig.accent,
+                        tr(AccountsStrings, "accounts.login.openPage"), ButtonKind.Main,
                         modifier = Modifier.fillMaxWidth().testTag("account-login-open"), onClick = actions.openAccountLoginPage,
                     )
                 }
@@ -654,15 +670,15 @@ private fun LoginPanel(login: AccountLogin, usable: Boolean, actions: AppActions
                 if (step == AccountLoginStep.PASTE && prompt != null) PasteForm(prompt, usable, actions.answerAccountLogin, actions.cancelAccountLogin)
             }
             AccountLoginStep.MAC_ONLY -> Text(
-                tr(AccountsStrings, "accounts.error.mac_only_method"), color = Zig.warn, fontSize = 13.sp, lineHeight = 19.sp,
+                tr(AccountsStrings, "accounts.error.mac_only_method"), color = Zig.warnInk, fontSize = 13.sp, lineHeight = 19.sp,
                 modifier = Modifier.testTag("account-login-mac-only"),
             )
             AccountLoginStep.DONE -> Text(
-                tr(AccountsStrings, "accounts.login.done"), color = Zig.ok, fontSize = 13.sp,
+                tr(AccountsStrings, "accounts.login.done"), color = Zig.okInk, fontSize = 13.sp,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("account-login-done"),
             )
             AccountLoginStep.FAILED -> Text(
-                accountErrorText(login.error, login.message, LocalUiLanguage.current), color = Zig.errorText, fontSize = 13.sp, lineHeight = 19.sp,
+                accountErrorText(login.error, login.message, LocalUiLanguage.current), color = Zig.dangerInk, fontSize = 13.sp, lineHeight = 19.sp,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("account-login-error"),
             )
         }
@@ -672,7 +688,7 @@ private fun LoginPanel(login: AccountLogin, usable: Boolean, actions: AppActions
 
 @Composable
 private fun CancelLoginButton(usable: Boolean, cancel: () -> Unit) {
-    PillButton(tr(AccountsStrings, "accounts.login.cancel"), Zig.neutral, enabled = usable, modifier = Modifier.testTag("account-login-cancel"), onClick = cancel)
+    PillButton(tr(AccountsStrings, "accounts.login.cancel"), ButtonKind.Plain, enabled = usable, modifier = Modifier.testTag("account-login-cancel"), onClick = cancel)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -691,11 +707,12 @@ private fun PasteForm(prompt: AccountPrompt, usable: Boolean, answer: (String) -
         singleLine = true,
         colors = fieldColors(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        shape = MoreFieldShape,
         modifier = Modifier.fillMaxWidth().testTag("account-login-field"),
     )
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         PillButton(
-            tr(AccountsStrings, "accounts.login.submit"), Zig.accent, enabled = usable && pasted.isNotBlank(),
+            tr(AccountsStrings, "accounts.login.submit"), ButtonKind.Main, enabled = usable && pasted.isNotBlank(),
             modifier = Modifier.testTag("account-login-submit"),
         ) {
             val value = pasted.trim()
@@ -719,41 +736,36 @@ private fun OtherProviders(
     val keys = providers.filter { it.authType == "api_key" }
     val signIns = providers.filter { it.authType != "api_key" }
     if (keys.isNotEmpty()) {
-        GroupHeader(tr(AccountsStrings, "accounts.other.keys"))
-        if (!keyAllowed) {
-            Text(
-                tr(AccountsStrings, "accounts.error.key_needs_secure_link"), color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp,
-                modifier = Modifier.testTag("accounts-help-key-link"),
-            )
-        }
-        for (provider in keys) {
-            KeyRow(provider, keyAllowed, usable, savedKey == provider.id, keyFormFor == provider.id, openKeyForm, actions.saveAccountKey)
+        Column(Modifier.fillMaxWidth()) {
+            MoreGroupTitle(tr(AccountsStrings, "accounts.other.keys"), Modifier.padding(bottom = 8.dp))
+            // The rule of the link stands above the rows it limits.
+            if (!keyAllowed) MoreHint(tr(AccountsStrings, "accounts.error.key_needs_secure_link"), Modifier.padding(bottom = 4.dp).testTag("accounts-help-key-link"))
+            keys.forEachIndexed { index, provider ->
+                if (index > 0) MoreLine()
+                KeyRow(provider, keyAllowed, usable, savedKey == provider.id, keyFormFor == provider.id, openKeyForm, actions.saveAccountKey)
+            }
         }
     }
     if (signIns.isNotEmpty()) {
-        GroupHeader(tr(AccountsStrings, "accounts.other.signIn"))
-        for (provider in signIns) {
-            val planned = accountOffer(provider.authType, provider.phoneSignIn, provider.deviceCodeOnly, keyAllowed) == AccountOffer.DEVICE_CODE_PLANNED
-            Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Zig.card).padding(horizontal = 12.dp, vertical = 8.dp)
-                    .testTag("account-other-${provider.id}"),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(provider.name, color = Zig.text, fontSize = 14.sp)
-                Text(
-                    tr(AccountsStrings, if (planned) "accounts.error.device_code_unsupported" else "accounts.error.mac_only_method"),
-                    color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.testTag("account-help-${provider.id}"),
-                )
-                // Signing in needs the Mac here, but an account signed in there (or in the terminal) is pinned from the phone too.
-                for (account in provider.accounts) AccountRow(provider.id, account, usable, actions.pinAccount) {}
-            }
+        MoreGroup(tr(AccountsStrings, "accounts.other.signIn")) {
+            for (provider in signIns) row { OtherSignInRow(provider, keyAllowed, usable, actions.pinAccount) }
         }
     }
 }
 
+/** A provider whose sign-in needs the Mac: its name over why, and its accounts, which the phone still pins. */
 @Composable
-private fun GroupHeader(text: String) {
-    Text(text, color = Zig.muted, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp).semantics { heading() })
+private fun OtherSignInRow(provider: AccountProvider, keyAllowed: Boolean, usable: Boolean, pin: (String, String?) -> Unit) {
+    val planned = accountOffer(provider.authType, provider.phoneSignIn, provider.deviceCodeOnly, keyAllowed) == AccountOffer.DEVICE_CODE_PLANNED
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("account-other-${provider.id}"), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        Text(provider.name, color = Zig.strong, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
+        MoreHint(
+            tr(AccountsStrings, if (planned) "accounts.error.device_code_unsupported" else "accounts.error.mac_only_method"),
+            Modifier.testTag("account-help-${provider.id}"),
+        )
+        // Signing in needs the Mac here, but an account signed in there (or in the terminal) is pinned from the phone too.
+        provider.accounts.forEachIndexed { index, account -> AccountRow(provider.id, index + 1, account, usable, pin) {} }
+    }
 }
 
 @Composable
@@ -772,28 +784,24 @@ private fun KeyRow(
         hint == null -> tr(AccountsStrings, "accounts.key.savedNoHint")
         else -> tr(AccountsStrings, "accounts.key.saved", "hint" to hint)
     }
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Zig.card).padding(horizontal = 12.dp, vertical = 8.dp)
-            .testTag("account-key-${provider.id}"),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Column(Modifier.weight(1f)) {
-                Text(provider.name, color = Zig.text, fontSize = 14.sp)
-                Text(state, color = Zig.muted, fontSize = 12.sp, modifier = Modifier.testTag("account-key-state-${provider.id}"))
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("account-key-${provider.id}"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(provider.name, color = Zig.strong, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
+                MoreHint(state, Modifier.testTag("account-key-state-${provider.id}"))
             }
             if (keyAllowed && !formOpen) {
                 PillButton(
-                    tr(AccountsStrings, if (provider.configured) "accounts.key.replace" else "accounts.key.enter"), Zig.input, enabled = usable,
+                    tr(AccountsStrings, if (provider.configured) "accounts.key.replace" else "accounts.key.enter"), ButtonKind.Plain, enabled = usable,
                     modifier = Modifier.testTag("account-key-open-${provider.id}"),
                 ) { openKeyForm(provider.id) }
             }
         }
         if (keyAllowed && formOpen) KeyForm(usable, close = { openKeyForm(null) }) { key -> saveKey(provider.id, key) }
         if (justSaved) {
-            Text(
-                tr(AccountsStrings, "accounts.key.justSaved"), color = Zig.ok, fontSize = 12.sp,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("account-key-saved"),
+            MoreHint(
+                tr(AccountsStrings, "accounts.key.justSaved"), Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("account-key-saved"),
+                Zig.okInk,
             )
         }
     }
@@ -811,16 +819,17 @@ private fun KeyForm(usable: Boolean, close: () -> Unit, save: (String) -> Unit) 
         colors = fieldColors(),
         visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        shape = MoreFieldShape,
         modifier = Modifier.fillMaxWidth().testTag("account-key-field"),
     )
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PillButton(tr(AccountsStrings, "accounts.key.save"), Zig.accent, enabled = usable && key.isNotBlank(), modifier = Modifier.testTag("account-key-save")) {
+        PillButton(tr(AccountsStrings, "accounts.key.save"), ButtonKind.Main, enabled = usable && key.isNotBlank(), modifier = Modifier.testTag("account-key-save")) {
             val value = key.trim()
             key = ""
             close()
             save(value)
         }
-        PillButton(tr(AccountsStrings, "accounts.key.cancel"), Zig.neutral, modifier = Modifier.testTag("account-key-cancel")) {
+        PillButton(tr(AccountsStrings, "accounts.key.cancel"), ButtonKind.Plain, modifier = Modifier.testTag("account-key-cancel")) {
             key = ""
             close()
         }

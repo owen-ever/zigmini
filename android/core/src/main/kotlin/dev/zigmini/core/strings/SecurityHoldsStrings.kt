@@ -28,7 +28,6 @@ val SecurityHoldsStrings: Map<String, Pair<String, String>> = mapOf(
     "sec.hide" to ("Hide" to "표시 숨기기"),
     "sec.offline.long" to ("The connection is lost. Check the status after reconnecting." to "연결이 끊겼습니다. 연결 후 상태를 확인하세요."),
     "sec.allowed.title" to ("Allowed security values" to "보안 허용 값"),
-    "sec.close" to ("Close" to "닫기"),
     "sec.allowed.note" to ("Allowed values are stored only on this gateway." to "허용 값은 이 게이트웨이에만 저장됩니다."),
     "sec.offline" to ("The connection is lost." to "연결이 끊겼습니다."),
     "sec.loading" to ("Loading…" to "불러오는 중…"),
@@ -45,5 +44,6 @@ val SecurityHoldsStrings: Map<String, Pair<String, String>> = mapOf(
     "sec.baseline.title" to ("Repository security baseline terms" to "저장소 보안 기준 용어"),
     "sec.baseline.note" to ("Add terms in the web settings. Deleting a term applies from the next repository check." to "용어 추가는 웹 설정에서 합니다. 용어 삭제는 다음 저장소 검사부터 적용됩니다."),
     "sec.baseline.empty" to ("No baseline terms registered." to "등록한 기준 용어가 없습니다."),
+    "sec.baseline.added" to ("Added {time}" to "추가 {time}"),
     "sec.baseline.consequence" to ("This term is deleted from the repository security baseline." to "이 용어를 저장소 보안 기준에서 삭제합니다."),
 )

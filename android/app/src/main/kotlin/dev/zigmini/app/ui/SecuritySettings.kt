@@ -1,19 +1,15 @@
 package dev.zigmini.app.ui
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -23,15 +19,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -210,45 +202,47 @@ fun GatewayApi.installFormal(toolId: String, auth: Map<String, String>): FormalS
             .post(ByteArray(0).toRequestBody(null)).build(),
     )
 
+/**
+ * The two checks of the security screen of More, as in the mockup: a group of switch rows, each with its info button after
+ * its name, and under them how a change stands (saving, or a failure with a way to read again).
+ */
 @Composable
 internal fun SecuritySettingsSection(state: UiState, actions: AppActions) {
     val settings = state.securitySettings
     val connected = state.connection == GatewaySocket.State.OPEN
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Zig.card).padding(12.dp).testTag("security-settings"),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(
-            tr(SettingsStrings, "settings.section.title"), color = Zig.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.semantics { heading() },
-        )
-        LanguageChoice(state.uiLanguage, connected, actions.setUiLanguage)
-        SettingSwitch(
-            title = tr(SettingsStrings, "settings.engineCheck.title"),
-            summary = tr(SettingsStrings, "settings.engineCheck.summary"),
-            detail = tr(SettingsStrings, "settings.engineCheck.detail"),
-            checked = settings.engineCheck == true,
-            enabled = switchUsable(connected, settings.engineCheck != null, SettingId.ENGINE in settings.saving),
-            tag = "setting-engine-check",
-        ) { actions.setSecuritySetting(SettingId.ENGINE, it) }
-        SettingSwitch(
-            title = tr(SettingsStrings, "settings.outputCheck.title"),
-            summary = tr(SettingsStrings, "settings.outputCheck.summary"),
-            detail = tr(SettingsStrings, "settings.outputCheck.detail"),
-            checked = settings.outputCheck == true,
-            enabled = switchUsable(connected, settings.outputCheck != null, SettingId.OUTPUT in settings.saving),
-            tag = "setting-output-check",
-        ) { actions.setSecuritySetting(SettingId.OUTPUT, it) }
-        if (FORMAL_SETTINGS_SHOWN) FormalSwitches(settings, connected, actions)
+    Column(Modifier.fillMaxWidth().testTag("security-settings"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        MoreGroup(tr(SettingsStrings, "settings.checks.title")) {
+            row {
+                SettingSwitch(
+                    title = tr(SettingsStrings, "settings.engineCheck.title"),
+                    summary = tr(SettingsStrings, "settings.engineCheck.summary"),
+                    detail = tr(SettingsStrings, "settings.engineCheck.detail"),
+                    checked = settings.engineCheck == true,
+                    enabled = switchUsable(connected, settings.engineCheck != null, SettingId.ENGINE in settings.saving),
+                    tag = "setting-engine-check",
+                ) { actions.setSecuritySetting(SettingId.ENGINE, it) }
+            }
+            row {
+                SettingSwitch(
+                    title = tr(SettingsStrings, "settings.outputCheck.title"),
+                    summary = tr(SettingsStrings, "settings.outputCheck.summary"),
+                    detail = tr(SettingsStrings, "settings.outputCheck.detail"),
+                    checked = settings.outputCheck == true,
+                    enabled = switchUsable(connected, settings.outputCheck != null, SettingId.OUTPUT in settings.saving),
+                    tag = "setting-output-check",
+                ) { actions.setSecuritySetting(SettingId.OUTPUT, it) }
+            }
+        }
+        if (FORMAL_SETTINGS_SHOWN) Box(Modifier.padding(top = 16.dp)) { FormalSwitches(settings, connected, actions) }
         when {
-            settings.saving.isNotEmpty() -> Text(tr(SettingsStrings, "settings.saving"), color = Zig.muted, fontSize = 12.sp)
+            settings.saving.isNotEmpty() -> MoreHint(tr(SettingsStrings, "settings.saving"))
             settings.error != null -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    settings.error, color = Zig.errorText, fontSize = 12.sp, lineHeight = 17.sp,
-                    modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }.testTag("security-settings-error"),
+                MoreHint(
+                    settings.error, Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }.testTag("security-settings-error"),
+                    Zig.dangerInk,
                 )
                 PillButton(
-                    tr(SettingsStrings, "settings.retry"), Zig.input, enabled = connected,
+                    tr(SettingsStrings, "settings.retry"), ButtonKind.Plain, enabled = connected,
                     modifier = Modifier.testTag("security-settings-retry"), onClick = actions.reloadSecuritySettings,
                 )
             }
@@ -264,83 +258,77 @@ internal fun SecuritySettingsSection(state: UiState, actions: AppActions) {
  */
 internal const val FORMAL_SETTINGS_SHOWN = false
 
-/** Bug 259: "Formal verification" is only a group title; each tool has its switch and, when not installed, an Install button. */
+/** Bug 259: "Formal verification" is only the name of a group; each tool has its switch and, when not installed, an Install button. */
 @Composable
 internal fun FormalSwitches(settings: SecuritySettingsState, connected: Boolean, actions: AppActions) {
     val formal = settings.formal
-    Text(
-        tr(SettingsStrings, "settings.formal.title"), color = Zig.text, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.fillMaxWidth().semantics { heading() }.testTag("setting-formal-group"),
-    )
-    if (formal == null) return
-    for (tool in formal.tools) {
-        val descriptionKey = "settings.formal.tool.${tool.id}"
-        val description = if (descriptionKey in SettingsStrings) tr(SettingsStrings, descriptionKey) else tool.description
-        val summaryKey = "settings.formal.toolSummary.${tool.id}"
-        val summary = if (summaryKey in SettingsStrings) tr(SettingsStrings, summaryKey) else description
-        val statusKey = "settings.formal.status.${tool.status}"
-        val status = if (statusKey in SettingsStrings) tr(SettingsStrings, statusKey) else tool.status
-        val failure = tool.error?.let { tr(SettingsStrings, "settings.formal.toolFailed", "error" to it) }
+    MoreGroup(tr(SettingsStrings, "settings.formal.title"), Modifier.testTag("setting-formal-group")) {
+        for (tool in formal?.tools.orEmpty()) row { FormalToolRow(tool, formal?.busy == true, settings.saving, connected, actions) }
+    }
+}
+
+/** One formal tool: its switch row, and under it the Install button or the line of a running install. [busy]: an install of any tool runs. */
+@Composable
+private fun FormalToolRow(tool: FormalTool, busy: Boolean, saving: Set<String>, connected: Boolean, actions: AppActions) {
+    val descriptionKey = "settings.formal.tool.${tool.id}"
+    val description = if (descriptionKey in SettingsStrings) tr(SettingsStrings, descriptionKey) else tool.description
+    val summaryKey = "settings.formal.toolSummary.${tool.id}"
+    val summary = if (summaryKey in SettingsStrings) tr(SettingsStrings, summaryKey) else description
+    val statusKey = "settings.formal.status.${tool.status}"
+    val status = if (statusKey in SettingsStrings) tr(SettingsStrings, statusKey) else tool.status
+    val failure = tool.error?.let { tr(SettingsStrings, "settings.formal.toolFailed", "error" to it) }
+    Column(Modifier.fillMaxWidth()) {
         SettingSwitch(
             title = tr(SettingsStrings, "settings.formal.toolTitle", "label" to tool.label, "status" to status),
             summary = failure ?: summary,
             detail = listOfNotNull(description.ifBlank { null }, failure).joinToString("\n\n"),
             checked = tool.enabled,
-            enabled = switchUsable(connected, !formal.busy, SettingId.tool(tool.id) in settings.saving),
+            enabled = switchUsable(connected, !busy, SettingId.tool(tool.id) in saving),
             tag = "setting-formal-tool-${tool.id}",
-            modifier = Modifier.padding(start = 16.dp),
-            summaryColor = if (failure != null) Zig.errorText else Zig.muted,
+            summaryColor = if (failure != null) Zig.dangerInk else Zig.muted,
         ) { actions.setFormal(tool.id, it) }
         when (formalInstallAction(tool.status)) {
             FormalInstallAction.INSTALL -> PillButton(
-                tr(SettingsStrings, "settings.formal.install"), Zig.input,
-                enabled = switchUsable(connected, !formal.busy, SettingId.install(tool.id) in settings.saving),
-                modifier = Modifier.padding(start = 16.dp).testTag("setting-formal-install-${tool.id}"),
+                tr(SettingsStrings, "settings.formal.install"), ButtonKind.Plain,
+                enabled = switchUsable(connected, !busy, SettingId.install(tool.id) in saving),
+                modifier = Modifier.testTag("setting-formal-install-${tool.id}"),
             ) { actions.installFormal(tool.id) }
-            FormalInstallAction.INSTALLING -> Text(
-                tr(SettingsStrings, "settings.formal.status.installing"), color = Zig.muted, fontSize = 12.sp,
-                modifier = Modifier.padding(start = 16.dp).semantics { liveRegion = LiveRegionMode.Polite }.testTag("setting-formal-installing-${tool.id}"),
+            FormalInstallAction.INSTALLING -> MoreHint(
+                tr(SettingsStrings, "settings.formal.status.installing"),
+                Modifier.padding(bottom = 11.dp).semantics { liveRegion = LiveRegionMode.Polite }.testTag("setting-formal-installing-${tool.id}"),
             )
             null -> Unit
         }
     }
 }
 
+/** The languages in the order of their rows, as in the mockup. */
+private val LANGUAGE_ROWS = listOf(UiLanguage.KO, UiLanguage.EN)
+
+/**
+ * The language of the screens, on the language screen of the More page (ui/More.kt): a row for each language, and under
+ * them what the choice changes, with the info button that says more.
+ */
 @Composable
-private fun LanguageChoice(current: UiLanguage, connected: Boolean, choose: (UiLanguage) -> Unit) {
-    Column(Modifier.fillMaxWidth().testTag("setting-language"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        SettingHeader(
-            tr(SettingsStrings, "settings.language.title"),
-            tr(SettingsStrings, "settings.language.summary"),
-            tr(SettingsStrings, "settings.language.detail"),
-            "setting-language",
-            Modifier.fillMaxWidth(),
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (lang in UiLanguage.entries) {
-                val chosen = lang == current
-                PillButton(
-                    tr(SettingsStrings, "settings.language.${lang.wire}"),
-                    if (chosen) Zig.accent else Zig.input,
-                    enabled = connected,
-                    modifier = Modifier.weight(1f).semantics { selected = chosen }.testTag("language-${lang.wire}"),
-                ) { if (!chosen) choose(lang) }
+internal fun LanguageChoice(current: UiLanguage, connected: Boolean, choose: (UiLanguage) -> Unit) {
+    val title = tr(SettingsStrings, "settings.language.title")
+    Column(Modifier.fillMaxWidth().testTag("setting-language"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        MoreGroup(title) {
+            for (lang in LANGUAGE_ROWS) row {
+                MoreChoiceRow(tr(SettingsStrings, "settings.language.${lang.wire}"), lang == current, "language-${lang.wire}", connected) { if (lang != current) choose(lang) }
             }
         }
-    }
-}
-
-@Composable
-private fun SettingHeader(title: String, summary: String, detail: String, tag: String, modifier: Modifier, summaryColor: androidx.compose.ui.graphics.Color = Zig.muted) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Column(Modifier.weight(1f)) {
-            Text(title, color = Zig.text, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold)
-            Text(summary, color = summaryColor, fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.testTag("$tag-summary"))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            MoreHint(tr(SettingsStrings, "settings.language.summary"), Modifier.weight(1f).testTag("setting-language-summary"))
+            InfoButton(title, tr(SettingsStrings, "settings.language.detail"), "setting-language", inLine = false)
         }
-        InfoButton(title, detail, tag)
     }
 }
 
+/**
+ * A switch on a row, as in the mockup: its name with its info button after it, what it does under them, and the switch at
+ * the end, which TalkBack names like the row.
+ */
 @Composable
 private fun SettingSwitch(
     title: String,
@@ -349,30 +337,39 @@ private fun SettingSwitch(
     checked: Boolean,
     enabled: Boolean,
     tag: String,
-    modifier: Modifier = Modifier,
-    summaryColor: androidx.compose.ui.graphics.Color = Zig.muted,
+    summaryColor: Color = Zig.muted,
     onChange: (Boolean) -> Unit,
 ) {
-    Row(modifier.fillMaxWidth().testTag(tag), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        SettingHeader(title, summary, detail, tag, Modifier.weight(1f), summaryColor)
-        Switch(
-            checked = checked,
-            onCheckedChange = onChange,
-            enabled = enabled,
-            colors = SwitchDefaults.colors(checkedTrackColor = Zig.accent, uncheckedTrackColor = Zig.input, uncheckedBorderColor = Zig.neutral),
-            modifier = Modifier.semantics { contentDescription = title }.testTag("$tag-switch"),
-        )
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 11.dp).testTag(tag),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, color = Zig.strong, fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f, fill = false))
+                InfoButton(title, detail, tag, inLine = true)
+            }
+            MoreHint(summary, Modifier.testTag("$tag-summary"), summaryColor)
+        }
+        ZigSwitch(checked, onChange, Modifier.semantics { contentDescription = title }.testTag("$tag-switch"), enabled)
     }
 }
 
+/**
+ * The info button of a setting: the mockup's 16dp icon in a press of 44dp, which opens what the setting does in a dialog.
+ * [inLine]: after a name it takes only the room of the icon, so the line under the name stands as close as in the mockup,
+ * and the press reaches past that room at every side.
+ */
 @Composable
-private fun InfoButton(title: String, detail: String, tag: String) {
+private fun InfoButton(title: String, detail: String, tag: String, inLine: Boolean) {
     var open by rememberSaveable { mutableStateOf(false) }
     val description = tr(SettingsStrings, "settings.info", "name" to title)
-    IconButton(onClick = { open = true }, modifier = Modifier.size(40.dp).semantics { contentDescription = description }.testTag("$tag-info")) {
-        Box(Modifier.size(22.dp).border(1.dp, Zig.muted, CircleShape).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
-            Text("i", color = Zig.muted, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-        }
+    Box(if (inLine) Modifier.size(width = 28.dp, height = 20.dp) else Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.requiredSize(44.dp).pressable(ButtonCorner.Tool) { open = true }.semantics { contentDescription = description }.testTag("$tag-info"),
+            contentAlignment = Alignment.Center,
+        ) { Icon(ZigIcons.Info, contentDescription = null, tint = Zig.icon, modifier = Modifier.size(16.dp)) }
     }
     if (open) {
         AlertDialog(

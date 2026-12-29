@@ -56,13 +56,6 @@ private fun cleanName(text: String?): String? {
     return if (name.length == 0) null else name
 }
 
-/** The first character (a whole code point) of [name], upper-cased, for a letter avatar; "" for a blank name. */
-fun avatarLetter(name: String): String {
-    val text = name.trim()
-    if (text.isEmpty()) return ""
-    return text.substring(0, text.offsetByCodePoints(0, 1)).uppercase()
-}
-
 /** The connection notification's title: the agent's name when the gateway gave one, else the app's name. */
 fun connectionTitle(agentName: String?, lang: UiLanguage): String =
     I18n.t(AgentProfileStrings, "profile.connectionTitle", lang, "name" to (cleanName(agentName) ?: I18n.t(AgentProfileStrings, "profile.appName", lang)))

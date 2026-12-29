@@ -113,6 +113,14 @@ class GatewayApi(
         (json as? JsonObject)?.let(::voiceInstallStatusOf) ?: throw GatewayException(res.code, "malformed_voice_install")
     }
 
+    /** `GET /api/usage`: the usage of the signed-in accounts, or null from a gateway older than it (404). [usageFailureOf] reads what it throws. */
+    fun usage(): Usage? = call(request("api/usage").get()).use { res ->
+        if (res.code == 404) return null
+        val json = body(res)
+        if (!res.isSuccessful) throw GatewayException(res.code, (json as? JsonObject)?.str("error") ?: "http_${res.code}")
+        usageOf(json) ?: throw GatewayException(res.code, "malformed_usage")
+    }
+
     /**
      * `POST /api/app/download-link`: the APK link for the system browser. It is a 10-minute link on this gateway's own address,
      * but the browser does not know a pinned gateway's certificate, so there it is the release file on GitHub.
@@ -179,6 +187,12 @@ class GatewayApi(
             if (!res.isSuccessful) throw GatewayException(res.code, (json as? JsonObject)?.str("error") ?: "http_${res.code}")
             workStatusOf(json) ?: throw GatewayException(res.code, "malformed_work_status")
         }
+    }
+
+    /** `GET /api/works/:id`: what the board does not show of one work. A work that is gone throws `work_not_found` (404). */
+    fun workDetail(id: String): WorkDetail {
+        val url = base.newBuilder().addPathSegments("api/works").addPathSegment(id).build()
+        return workDetailOf(ok(withAuth(Request.Builder().url(url)).get())) ?: throw GatewayException(200, "malformed_work_detail")
     }
 
     /**

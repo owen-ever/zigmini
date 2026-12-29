@@ -1071,8 +1071,8 @@ test("agent-ux todo 16: only source/ and outputs/ files can be deleted (into the
 	for (const key of ["agents.file.delete", "agents.file.delete.label", "agents.file.delete.confirm", "agents.file.deleted", "agents.file.restore", "agents.file.restore.label", "agents.file.restored", "agents.files.trash", "agents.files.trash.note", "agents.files.trash.empty", "agents.error.file_not_deletable", "agents.error.file_not_found", "agents.error.invalid_path"]) {
 		for (const language of ["ko", "en"] as const) expect(typeof agentStrings[language][key], `${language}:${key}`).toBe("string");
 	}
-	expect(agentStrings.ko["agents.file.delete.confirm"]).toBe("삭제한 파일은 30일 동안 '삭제한 파일'에서 되살릴 수 있습니다. 그 뒤에는 설정의 '정리'에서 휴지통으로 옮길 수 있습니다.");
-	expect(agentStrings.en["agents.file.delete.confirm"]).toBe("A deleted file can be restored from Deleted files for 30 days. After that, Settings › Cleanup can move it to the Trash.");
+	expect(agentStrings.ko["agents.file.delete.confirm"]).toBe("삭제한 파일은 30일 동안 '삭제한 파일'에서 되살릴 수 있습니다. 그 뒤에는 설정의 '업데이트와 정리'에서 휴지통으로 옮길 수 있습니다.");
+	expect(agentStrings.en["agents.file.delete.confirm"]).toBe("A deleted file can be restored from Deleted files for 30 days. After that, Settings › Update and cleanup can move it to the Trash.");
 	expect(agentStrings.ko["agents.files.trash"]).toBe("삭제한 파일 ({count})");
 	// app.js: a 삭제 text-btn danger on deletable rows only, the in-row confirmation (the inbox-dismiss box), the archive disclosure with 되살리기, both lists read again after each action, and no replace control anywhere.
 	const app = read("web/app.js");

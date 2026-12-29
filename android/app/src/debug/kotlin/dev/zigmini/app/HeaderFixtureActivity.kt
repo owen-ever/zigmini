@@ -17,7 +17,7 @@ import dev.zigmini.core.InboxState
 import dev.zigmini.core.ModelChoice
 import dev.zigmini.core.ModelInfo
 
-/** Debug-only real-app header stress fixture. No AppModel, network, credentials or persistent settings. */
+/** Debug-only real-app header stress fixture. No AppModel, network, credentials or persistent settings. The pages follow a tap as AppModel applies it. */
 class HeaderFixtureActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,9 +37,8 @@ class HeaderFixtureActivity : ComponentActivity() {
             ZigTheme {
                 ZigApp(state, AppActions(
                     setTts = { state = state.copy(ttsEnabled = it) },
-                    setInboxOpen = { state = state.copy(inboxOpen = it) },
-                    setGatewaysOpen = { state = state.copy(gatewaysOpen = it) },
-                    setStatusOpen = { state = state.copy(statusOpen = it) },
+                    openPage = { state = state.copy(page = it) },
+                    openMore = { state = state.copy(page = AppPage.More, morePage = it) },
                     setModel = { state = state.copy(models = state.models?.copy(current = it)) },
                 ))
             }

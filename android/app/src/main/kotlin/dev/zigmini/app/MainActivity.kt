@@ -1,6 +1,7 @@
 package dev.zigmini.app
 
 import android.Manifest
+import android.app.UiModeManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -15,14 +16,17 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import dev.zigmini.app.ui.AppActions
 import dev.zigmini.app.ui.LocalImageLoader
+import dev.zigmini.app.ui.ThemeChoice
 import dev.zigmini.app.ui.ZigApp
 import dev.zigmini.app.ui.ZigTheme
+import dev.zigmini.app.ui.nightModeOf
 import dev.zigmini.core.I18n
 import dev.zigmini.core.MEMO_MAX_IMAGES
 import dev.zigmini.core.strings.AppStrings
@@ -78,7 +82,8 @@ class MainActivity : ComponentActivity() {
             },
             selectGateway = model::selectGateway,
             removeGateway = model::removeGateway,
-            setGatewaysOpen = model::setGatewaysOpen,
+            openPage = model::openPage,
+            openMore = model::openMore,
             cancelEnrollment = model::cancelEnrollment,
             refresh = model::retryGateway,
             send = model::sendText,
@@ -117,6 +122,8 @@ class MainActivity : ComponentActivity() {
             removeMemoImage = model::removeMemoImage,
             loadCommands = model::loadCommands,
             setTts = model::setTts,
+            setThemeChoice = model::setThemeChoice,
+            setLowSpec = model::setLowSpec,
             setModel = { model.setModel(it) },
             setNotificationMode = model::setNotificationMode,
             reloadNotifications = { model.loadNotificationSettings() },
@@ -131,9 +138,12 @@ class MainActivity : ComponentActivity() {
             updateGateway = model::updateGateway,
             downloadApp = model::downloadApp,
             loadOlder = model::loadOlder,
-            setInboxOpen = model::setInboxOpen,
-            setStatusOpen = model::setStatusOpen,
             dismissWorkSlot = model::dismissWorkSlot,
+            readUsage = model::readUsage,
+            setUsageSide = model::setUsageSide,
+            openWorkDetail = model::openWorkDetail,
+            retryWorkDetail = model::retryWorkDetail,
+            openInboxAt = model::openInboxAt,
             openManual = model::openManual,
             closeManual = model::closeManual,
             submitDecision = model::submitDecision,
@@ -172,8 +182,9 @@ class MainActivity : ComponentActivity() {
             revokeToolGrant = model::revokeToolGrant,
         )
         setContent {
-            ZigTheme {
-                val state by model.ui.collectAsStateWithLifecycle()
+            val state by model.ui.collectAsStateWithLifecycle()
+            LaunchedEffect(state.themeChoice) { tellSystemTheme(state.themeChoice) }
+            ZigTheme(state.themeChoice, state.lowSpec) {
                 CompositionLocalProvider(LocalImageLoader provides model.images) { ZigApp(state, actions) }
             }
         }
@@ -184,6 +195,14 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         openTapped(intent)
+    }
+
+    /**
+     * Tells the system the theme the user picked, so the splash screen of the next start has its colour too. The activity
+     * keeps running (the manifest takes uiMode). Android 11 and older cannot be told: their start screen follows the device.
+     */
+    private fun tellSystemTheme(choice: ThemeChoice) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) getSystemService(UiModeManager::class.java).setApplicationNightMode(nightModeOf(choice))
     }
 
     private fun openTapped(intent: Intent?) {

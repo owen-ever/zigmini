@@ -15,6 +15,8 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onChildren
@@ -130,7 +132,7 @@ private const val ROTATE_FRAME = """{"type":"conversation.rotate","conv":"main"}
 private const val FORCE_FRAME = """{"type":"conversation.rotate","conv":"main","force":true}"""
 
 /**
- * New session on the chat screen (plan force-rotate-6f7ef2d9, command 2): the model menu's one entry, the plain confirm,
+ * New session on the chat screen (plan force-rotate-6f7ef2d9, command 2): its button in the chat's head, the plain confirm,
  * the held dialog and the status line of a forced change, rendered to build/screenshots/new-session-*.png and
  * force-session-status-*.png.
  */
@@ -235,16 +237,14 @@ class ForceSessionScreenTest {
     }
 
     @Test
-    fun theMenuEntryOpensTheHeldDialogAndItsConfirmButtonSendsTheForceFrame() {
+    fun theHeadsButtonOpensTheHeldDialogAndItsConfirmButtonSendsTheForceFrame() {
         val live = Live(chat())
         live.show()
-        rule.onNodeWithTag("new-session").assertDoesNotExist()
-        rule.onNodeWithTag("model-picker").performClick()
+        // New session stands in the head beside the model (work 52664c6d), no longer at the end of the model menu.
         rule.onNodeWithTag("new-session").assertIsDisplayed().assertTextEquals("새 세션")
         capture("new-session-entry-ko-390")
         rule.onNodeWithTag("new-session").performClick()
         assertEquals(listOf(PREVIEW_FRAME), live.frames)
-        rule.onNodeWithTag("new-session").assertDoesNotExist()
         assertEquals("until the gateway answers the dialog only waits", listOf("불러오는 중…"), dialogLines())
         rule.onNodeWithTag("new-session-confirm").assertDoesNotExist()
         rule.onNodeWithTag("new-session-cancel").assertIsDisplayed()
@@ -264,7 +264,6 @@ class ForceSessionScreenTest {
     fun aPreviewWithoutBlockersShowsThePlainConfirmAndItsButtonSendsThePlainRotate() {
         val live = Live(chat(busy = false))
         live.show()
-        rule.onNodeWithTag("model-picker").performClick()
         rule.onNodeWithTag("new-session").performClick()
         live.receive("conversation.force.preview", CLEAR)
         assertEquals(PLAIN_LINES, dialogLines())
@@ -281,7 +280,6 @@ class ForceSessionScreenTest {
     fun cancelClosesTheDialogAndSendsNoRotateFrame() {
         val live = Live(chat())
         live.show()
-        rule.onNodeWithTag("model-picker").performClick()
         rule.onNodeWithTag("new-session").performClick()
         live.receive("conversation.force.preview", SAMPLE)
         rule.onNodeWithTag("new-session-cancel").performClick()
@@ -293,7 +291,8 @@ class ForceSessionScreenTest {
     fun anUnavailablePreviewShowsOnlyItsReasonAndCancel() {
         var closed = 0
         show(chat(request = NewSessionRequest("main", ForcePreview(reason = "maintenance", blockers = listOf("main_turn")))), AppActions(closeNewSession = { closed++ }))
-        rule.onNodeWithText("새 세션").assertIsDisplayed()
+        // The title of the dialog; the button of the head behind it has the same words.
+        rule.onNode(hasText("새 세션") and !hasTestTag("new-session")).assertIsDisplayed()
         assertEquals(listOf("업데이트나 유지보수가 진행 중입니다. 잠시 뒤 다시 시도하세요."), dialogLines())
         rule.onNodeWithTag("new-session-confirm").assertDoesNotExist()
         capture("new-session-unavailable-ko-390")
@@ -305,21 +304,22 @@ class ForceSessionScreenTest {
     fun anAgentConversationConfirmsAtOnceAndSendsThePlainRotate() {
         val live = Live(chat(conv = "c-agent"))
         live.show()
-        rule.onNodeWithTag("model-picker").performClick()
-        rule.onAllNodesWithTag("model-option").assertCountEquals(2)
         rule.onNodeWithTag("new-session").assertIsDisplayed().assertTextEquals("새 세션").performClick()
         assertEquals("an agent conversation asks the gateway nothing", emptyList<String>(), live.frames)
         assertEquals(PLAIN_LINES, dialogLines())
         rule.onNodeWithTag("new-session-confirm").assertTextEquals("새 세션").performClick()
         assertEquals(listOf("""{"type":"conversation.rotate","conv":"c-agent"}"""), live.frames)
         rule.onNodeWithTag("new-session-text").assertDoesNotExist()
+        // The model menu lists the models only: New session went from its end to the head.
+        rule.onNodeWithTag("model-picker").performClick()
+        rule.onAllNodesWithTag("model-option").assertCountEquals(2)
+        rule.onAllNodesWithTag("new-session").assertCountEquals(1)
     }
 
     @Test
     fun theEntryAndTheHeldDialogFollowTheUiLanguage() {
         val live = Live(chat(lang = UiLanguage.EN))
         live.show()
-        rule.onNodeWithTag("model-picker").performClick()
         rule.onNodeWithTag("new-session").assertTextEquals("New session").performClick()
         live.receive("conversation.force.preview", SAMPLE)
         rule.onNodeWithText("New session is held").assertIsDisplayed()

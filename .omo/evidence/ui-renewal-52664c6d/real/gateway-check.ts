@@ -30,10 +30,14 @@ const proxy = await startProviderProxy(join(root, "proxy"), ["auth.openai.com", 
 	return Response.json({ plan_type: "plus", rate_limit: { allowed: true, primary_window: { used_percent: USED[name], limit_window_seconds: 604_800, reset_at: Math.round(Date.now() / 1000) + 90 * 3600 } } });
 });
 let failedWork = "";
+// The fixture tells only the engine where the accounts are and which proxy answers for the provider. The gateway reads the usage
+// itself, so it needs both; the folder is known once the engine's part stands, before the gateway starts.
+const gatewayEnv: Record<string, string> = { ...proxy.env };
 const server = await startInboxServer({
-	omoBin: process.env.ZGW_OMO_BIN, inheritedEnv: { ...process.env, ...proxy.env },
+	omoBin: process.env.ZGW_OMO_BIN, inheritedEnv: { ...process.env, ...proxy.env }, env: gatewayEnv,
 	agentFiles: { "auth.json": JSON.stringify({ fake: { type: "api_key", key: "canonical-key" }, [CHATGPT]: { type: "oauth", access: names[0]!.access, refresh: names[0]!.refresh, expires: names[0]!.expires, accounts: names } }) },
 	prepare: (harness, dataDir) => {
+		gatewayEnv.ZGW_OMO_AGENT_DIR = harness.agentDir;
 		const store = new Store(dataDir);
 		try {
 			for (const [key, title, kind] of [["done", "Sort the holiday photos", "completed"], ["failed", "Translate the user guide", "failed"]] as const) {
@@ -106,8 +110,12 @@ try {
 	check("low-spec has no blur and nothing that moves outside the work status", moving.blur === 0 && moving.running.length === 0, moving);
 
 	// The numbers on the screen are the gateway's.
+	// One account's sign-in has ended, so the gateway also asks the engine (at most 25 seconds). Until then the panel says that it reads.
+	const reading = await run('document.querySelector("#usage, .usage")?.innerText ?? null');
+	const read = await run('(async () => { const from = performance.now(); const answer = await fetch("/api/usage"); return { ms: Math.round(performance.now() - from), status: answer.status, body: await answer.json() }; })()');
+	console.log("USAGE_READ " + JSON.stringify({ ms: read.ms, status: read.status, reading, body: read.body }).slice(0, 900));
+	const api = read.body;
 	await until("the usage", 'document.querySelector(".usage-account .usage-percent")');
-	const api = await run('fetch("/api/usage").then((r) => r.json())');
 	check("the gateway read the invented accounts", JSON.stringify(api.accounts.map((a: any) => [a.provider, a.number, a.state, a.windows[0]?.usedPercent ?? null])) === JSON.stringify([["chatgpt", 1, "ok", 12], ["chatgpt", 2, "ok", 64], ["chatgpt", 3, "sign_in", null]]), api.accounts);
 	const shown = () => run('[...document.querySelectorAll(".usage-account")].map((e) => [Number(e.querySelector(".usage-number")?.textContent), e.querySelector(".usage-percent")?.textContent ?? null, e.querySelector(".usage-until")?.textContent ?? null, Boolean(e.querySelector(".usage-signin"))])');
 	const expected = (side: string) => api.accounts.map((a: any) => [a.number, a.windows[0] ? `${side === "used" ? a.windows[0].usedPercent : 100 - a.windows[0].usedPercent}%` : null]);
@@ -144,7 +152,7 @@ try {
 	check("every page fits its width", !checks.some((entry) => !entry.pass && entry.name.includes("wider")));
 	socket.close();
 } catch (error) {
-	check("the run came to its end", false, error instanceof Error ? error.message : String(error));
+	check("the run came to its end", false, error instanceof Error ? error.stack ?? error.message : String(error));
 } finally {
 	chrome.kill();
 	await chrome.exited;

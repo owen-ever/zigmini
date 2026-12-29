@@ -1,0 +1,216 @@
+package dev.zigmini.app
+
+import android.app.Application
+import android.os.Looper
+import androidx.lifecycle.ViewModelStore
+import dev.zigmini.core.ChatState
+import dev.zigmini.core.DecisionsPage
+import dev.zigmini.core.GatewayEntry
+import dev.zigmini.core.GatewayException
+import dev.zigmini.core.GatewayList
+import dev.zigmini.core.GatewaySocket
+import dev.zigmini.core.Usage
+import dev.zigmini.core.UsageAccount
+import dev.zigmini.core.UsageFailure
+import dev.zigmini.core.UsageProvider
+import dev.zigmini.core.UsageSide
+import dev.zigmini.core.UsageState
+import dev.zigmini.core.WorkDetail
+import dev.zigmini.core.parseEnvelope
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.io.IOException
+
+/** The model's side of the usage panel and of the detail of a work (work 52664c6d): when it reads, what it keeps, and what a gateway switch forgets. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class UsageWorkModelTest {
+    private val app: Application = RuntimeEnvironment.getApplication()
+    private val models = ViewModelStore()
+    private val a = GatewayEntry("a".repeat(32), "https://a.example", 1)
+    private val b = GatewayEntry("b".repeat(32), "https://b.example", 2)
+    private val store = GatewayStore(app, testKey).also { it.save(GatewayList(listOf(a, b), a.gatewayId)) }
+    private val http = OkHttpClient.Builder().addInterceptor { chain ->
+        val path = chain.request().url.encodedPath
+        Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+            .code(if (path == "/ws") 500 else 200).message("fixture")
+            .body((if (path == "/api/device/status") """{"state":"pending"}""" else "{}").toResponseBody("application/json".toMediaType())).build()
+    }.build()
+    private val usage = Usage(listOf(UsageAccount(UsageProvider.Claude, 1, "default", false, UsageState.Ok, emptyList(), null)), "2026-12-29T03:00:00.000Z")
+    private val detail = WorkDetail("2026-12-29T01:00:00.000Z", null, "the whole reason", emptyList())
+
+    private fun drain() = shadowOf(Looper.getMainLooper()).idle()
+
+    private fun model(usage: suspend () -> Usage? = { null }, workDetail: suspend (String) -> WorkDetail = { throw GatewayException(404, "http_404") }): AppModel =
+        AppModel(app, AppModelTestHooks(
+            initialState = UiState(serverUrl = a.baseUrl, activeGateway = a.gatewayId, gateways = listOf(a, b), screen = Screen.Chat,
+                connection = GatewaySocket.State.OPEN, chat = ChatState()),
+            decisions = { _, _ -> DecisionsPage() }, answerDecision = { _, _ -> null },
+            usage = usage, workDetail = workDetail,
+        ), store, http, Dispatchers.Unconfined).also { models.put("model", it) }
+
+    @After fun close() { models.clear(); http.dispatcher.executorService.shutdownNow(); http.connectionPool.evictAll() }
+
+    private fun work(id: String, state: String, minute: Int, reported: Int = 0) =
+        """{"kind":"work","id":"$id","conv":"main","title":"Work $id","state":"$state","updatedAt":"2026-12-29T02:%02d:00.000Z","reported":$reported}""".format(minute)
+
+    private fun snapshot(rev: Long, vararg list: String) = parseEnvelope(
+        """{"v":1,"id":"s","ts":"2026-12-29T02:00:00.000Z","conv":"*","type":"state.snapshot","data":{"conversations":[],"workStatus":{"rev":$rev,"items":[${list.joinToString(",")}]}}}""",
+    )!!
+
+    private fun frame(rev: Long, vararg list: String) = parseEnvelope(
+        """{"v":1,"id":"f","ts":"2026-12-29T02:00:00.000Z","conv":"*","type":"work.status","data":{"rev":$rev,"items":[${list.joinToString(",")}]}}""",
+    )!!
+
+    @Test fun theUsageIsReadWhenItsPanelIsSeenAndNotAgainWithinTenMinutes() {
+        var reads = 0
+        val model = model(usage = { reads++; usage })
+        model.readUsage(false); drain()
+        assertEquals(usage, model.ui.value.usage.usage)
+        assertEquals(true, model.ui.value.usage.supported)
+        assertFalse(model.ui.value.usage.loading)
+        model.readUsage(false); drain()
+        assertEquals("a second look within ten minutes asks nothing", 1, reads)
+        model.readUsage(true); drain()
+        assertEquals("Retry does not wait for the ten minutes", 2, reads)
+        model.onSocketState(GatewaySocket.State.CLOSED)
+        model.readUsage(true); drain()
+        assertEquals("nothing is asked without a connection", 2, reads)
+        assertEquals("the last values stay while the connection is lost", usage, model.ui.value.usage.usage)
+        model.onSocketState(GatewaySocket.State.OPEN); drain()
+        model.readUsage(false); drain()
+        assertEquals("a new connection is asked at the next look", 3, reads)
+    }
+
+    @Test fun aFailedReadKeepsTheLastValuesAndARefusalThatPassesIsAskedAgainAtTheNextLook() {
+        var answer: () -> Usage? = { usage }
+        var reads = 0
+        val model = model(usage = { reads++; answer() })
+        model.readUsage(false); drain()
+        answer = { throw IOException("fixture offline") }
+        model.readUsage(true); drain()
+        assertEquals(UsageFailure.Failed, model.ui.value.usage.failure)
+        assertEquals(usage, model.ui.value.usage.usage)
+        answer = { throw GatewayException(503, "maintenance_held") }
+        model.readUsage(true); drain()
+        assertEquals(UsageFailure.Held, model.ui.value.usage.failure)
+        answer = { usage }
+        model.readUsage(false); drain()
+        assertEquals(4, reads)
+        assertNull("a good answer clears the failure", model.ui.value.usage.failure)
+    }
+
+    @Test fun aGatewayWithoutTheUsageIsNotAskedAgainUntilItConnectsAgain() {
+        var reads = 0
+        val model = model(usage = { reads++; null })
+        model.readUsage(false); drain()
+        assertEquals(false, model.ui.value.usage.supported)
+        model.readUsage(true); drain()
+        assertEquals(1, reads)
+        model.onSocketState(GatewaySocket.State.CLOSED)
+        model.onSocketState(GatewaySocket.State.OPEN); drain()
+        assertNull("a new connection may have the usage", model.ui.value.usage.supported)
+        model.readUsage(false); drain()
+        assertEquals(2, reads)
+    }
+
+    @Test fun theChosenSideIsKeptOnThisDeviceThroughAGatewaySwitch() {
+        val model = model()
+        assertEquals(UsageSide.Left, model.ui.value.usageSide)
+        model.setUsageSide(UsageSide.Used)
+        assertEquals(UsageSide.Used, model.ui.value.usageSide)
+        model.selectGateway(b.gatewayId); drain()
+        assertEquals(b.gatewayId, model.ui.value.activeGateway)
+        assertEquals("the side belongs to the device, not to a gateway", UsageSide.Used, model.ui.value.usageSide)
+        assertNull("the usage of the other gateway is gone", model.ui.value.usage.usage)
+    }
+
+    @Test fun aPressOnACardOpensItsDetailOnTheWorkPageAndReadsIt() {
+        val asked = mutableListOf<String>()
+        val model = model(workDetail = { asked += it; detail })
+        model.handleEnvelope(snapshot(1, work("w1", "running", 5), work("w2", "failed", 6)))
+        model.openWorkDetail("gone"); drain()
+        assertNull("a work that is not on the board opens no detail", model.ui.value.workDetail)
+        model.openWorkDetail("w1"); drain()
+        assertEquals("the detail opens on the work page, also from the side column", AppPage.Work, model.ui.value.page)
+        assertEquals(listOf("w1"), asked)
+        assertEquals(detail, model.ui.value.workDetail?.detail)
+        assertEquals(false, model.ui.value.workDetail?.loading)
+        model.openWorkDetail(null)
+        assertNull(model.ui.value.workDetail)
+        assertEquals("closing the detail leaves the work page open", AppPage.Work, model.ui.value.page)
+    }
+
+    @Test fun aWorkThatMovedOnIsReadAgainAndTheAnswerOfAnOlderReadIsDropped() {
+        val answers = mutableListOf<CompletableDeferred<WorkDetail>>()
+        val model = model(workDetail = { CompletableDeferred<WorkDetail>().also { answers += it }.await() })
+        model.handleEnvelope(snapshot(1, work("w1", "running", 5)))
+        model.openWorkDetail("w1"); drain()
+        assertEquals(true, model.ui.value.workDetail?.loading)
+        model.handleEnvelope(frame(2, work("w1", "running", 5))); drain()
+        assertEquals("a frame that changes nothing of the work asks nothing", 1, answers.size)
+        model.handleEnvelope(frame(3, work("w1", "running", 6, reported = 1))); drain()
+        assertEquals("a work that reported is read again", 2, answers.size)
+        val newer = detail.copy(reason = "the newer reason")
+        answers[1].complete(newer); drain()
+        answers[0].complete(detail); drain()
+        assertEquals(newer, model.ui.value.workDetail?.detail)
+        assertEquals(false, model.ui.value.workDetail?.loading)
+    }
+
+    @Test fun aWorkThatLeftTheBoardClosesItsDetailAndALostConnectionKeepsItOpen() {
+        val model = model(workDetail = { detail })
+        model.handleEnvelope(snapshot(1, work("w1", "running", 5), work("w2", "failed", 6)))
+        model.openWorkDetail("w1"); drain()
+        model.onSocketState(GatewaySocket.State.CLOSED)
+        assertEquals("without a board the detail waits", "w1", model.ui.value.workDetail?.id)
+        model.onSocketState(GatewaySocket.State.OPEN); drain()
+        model.handleEnvelope(snapshot(1, work("w2", "failed", 6))); drain()
+        assertNull("the work is not on the new board", model.ui.value.workDetail)
+    }
+
+    @Test fun aFailedReadCanBeTriedAgainAndAnOlderGatewayIsNotAskedTwice() {
+        var answer: () -> WorkDetail = { throw IOException("fixture offline") }
+        var reads = 0
+        val model = model(workDetail = { reads++; answer() })
+        model.handleEnvelope(snapshot(1, work("w1", "running", 5), work("w2", "failed", 6)))
+        model.openWorkDetail("w1"); drain()
+        assertEquals(true, model.ui.value.workDetail?.failed)
+        assertEquals(true, model.ui.value.workDetail?.supported)
+        answer = { detail }
+        model.retryWorkDetail(); drain()
+        assertEquals(detail, model.ui.value.workDetail?.detail)
+        assertEquals(false, model.ui.value.workDetail?.failed)
+        answer = { throw GatewayException(404, "http_404") }
+        model.openWorkDetail("w2"); drain()
+        assertEquals("a gateway without the detail shows what the board knows", false, model.ui.value.workDetail?.supported)
+        assertEquals(false, model.ui.value.workDetail?.failed)
+        model.openWorkDetail("w1"); drain()
+        assertEquals("it is not asked for another work either", 3, reads)
+        assertEquals(false, model.ui.value.workDetail?.supported)
+    }
+
+    @Test fun theButtonOfADetailOpensTheInboxAtItsQuestion() {
+        val model = model()
+        model.openInboxAt("decision-7"); drain()
+        assertEquals(AppPage.Inbox, model.ui.value.page)
+        assertEquals("decision-7", model.ui.value.inboxFocus)
+        assertTrue(model.ui.value.workDetail == null)
+    }
+}

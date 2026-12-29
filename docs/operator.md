@@ -25,8 +25,7 @@ uses `{ "mode": "inbox-only" }` or `{ "mode": "all-replies" }`.
 The trusted web port and approved app clients can change it. A successful write
 publishes `notifications.updated`; clients refresh after reconnecting.
 Each gateway keeps its own value across restarts. There is no separate phone preference.
-In the app, short press the header status tag to open this settings screen.
-Both choices appear above Manual, not in work status.
+In the app, choose it in **More > Language and notifications**.
 A failed save keeps the last confirmed choice and shows Retry.
 
 ## Screen language

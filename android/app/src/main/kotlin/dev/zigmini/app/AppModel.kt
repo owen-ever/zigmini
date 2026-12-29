@@ -56,6 +56,16 @@ import dev.zigmini.core.snapshotActivity
 import dev.zigmini.core.snapshotWorkStatus
 import dev.zigmini.core.workStatusUpdate
 import dev.zigmini.core.WorkStatus
+import dev.zigmini.core.Usage
+import dev.zigmini.core.UsageFailure
+import dev.zigmini.core.UsageSide
+import dev.zigmini.core.WorkDetail
+import dev.zigmini.core.WorkMark
+import dev.zigmini.core.usageDue
+import dev.zigmini.core.usageFailureOf
+import dev.zigmini.core.usageSideOf
+import dev.zigmini.core.workDetailMissing
+import dev.zigmini.core.workMarkOf
 import dev.zigmini.core.speechTextForTurn
 import dev.zigmini.core.toDecisionResponse
 import dev.zigmini.core.view
@@ -134,6 +144,12 @@ import dev.zigmini.app.ui.FormalSettings
 import dev.zigmini.app.ui.OUTPUT_CHECK_PATH
 import dev.zigmini.app.ui.SecuritySettingsState
 import dev.zigmini.app.ui.SettingId
+import dev.zigmini.app.ui.ThemeChoice
+import dev.zigmini.app.ui.UsageView
+import dev.zigmini.app.ui.WorkDetailView
+import dev.zigmini.app.ui.afterAnswer
+import dev.zigmini.app.ui.afterFailure
+import dev.zigmini.app.ui.askedFor
 import dev.zigmini.app.ui.formalSettings
 import dev.zigmini.app.ui.formalSettingsOf
 import dev.zigmini.app.ui.newerFormal
@@ -143,6 +159,7 @@ import dev.zigmini.app.ui.saveSettingEnabled
 import dev.zigmini.app.ui.settingEnabled
 import dev.zigmini.app.ui.settingEnabledOf
 import dev.zigmini.app.ui.settingRefusalKey
+import dev.zigmini.app.ui.themeChoiceOf
 import dev.zigmini.app.ui.withEnabled
 import dev.zigmini.core.saveUiLanguage
 import dev.zigmini.core.uiLanguage
@@ -159,6 +176,7 @@ import dev.zigmini.core.MANUAL_MISSING_TEXT
 import dev.zigmini.core.ManualLang
 import dev.zigmini.core.ManualResult
 import dev.zigmini.core.ManualView
+import dev.zigmini.core.manualLangOf
 import dev.zigmini.core.Memo
 import dev.zigmini.core.ModelChoice
 import dev.zigmini.core.ModelInfo
@@ -300,7 +318,10 @@ data class UiState(
     val security: SecurityHolds = SecurityHolds(),
     val allowedValues: SecurityAllowedValues = SecurityAllowedValues(),
     val securityBaseline: SecurityBaseline = SecurityBaseline(),
-    val inboxOpen: Boolean = false,
+    /** The page that shows (work 52664c6d, Pages.kt): the bar and the rail choose it, and Back leaves it for the chat. */
+    val page: AppPage = AppPage.Chat,
+    /** The screen of the More page that is open; null is its list. It stays open while another page shows. */
+    val morePage: MorePage? = null,
     val inboxLoading: Boolean = false,
     val inboxError: String? = null,
     /** The chat card to bring into view after the inbox's 원문 보기. */
@@ -314,8 +335,6 @@ data class UiState(
     val activity: ConversationActivity? = null,
     /** The gateway's sessions and works on the current socket connection: null until its `state.snapshot`, and while offline. */
     val workStatus: WorkStatus? = null,
-    /** The work status screen is shown in place of the chat (the header's Zig toggles it). */
-    val statusOpen: Boolean = false,
     /** Accepted live main messages only; history and snapshots never increment this signal. */
     val userMessageSignal: Long = 0,
     /** The profile nickname the gateway keeps (`/api/profile`, `profile.updated`); null shows "나". */
@@ -333,17 +352,24 @@ data class UiState(
     /** The enrolled gateways and the active one's id (improvement 88). */
     val gateways: List<GatewayEntry> = emptyList(),
     val activeGateway: String? = null,
-    /** The connection screen (gateway list, add, remove, switch) is shown over the chat. */
-    val gatewaysOpen: Boolean = false,
     /** The active gateway's app when its version code is higher than this app's (plan Todo 20); null hides the notice. */
     val appUpdate: ServedApp? = null,
     val appDownloadBusy: Boolean = false,
-    /** The active gateway's voice install status (plan Todo 45), shown read only on the connection screen; null hides it. */
+    /** The active gateway's voice install status (plan Todo 45), shown read only on the gateway screen of More; null hides it. */
     val voiceInstall: VoiceInstallStatus? = null,
-    /** The user manual shown in place of the connection screen (its "매뉴얼" button); null shows the connection screen. */
+    /** The user manual, read for the manual screen of More; null while that screen is closed. */
     val manual: ManualView? = null,
     /** Plan web-onboarding-login todo 9: the active gateway's model accounts and this phone's sign-in (ui/AccountsSettings.kt). */
     val accounts: AccountsState = AccountsState(),
+    /** The look this device chose (work 52664c6d, ui/Look.kt): its theme, and the low-spec switch. A gateway switch keeps both. */
+    val themeChoice: ThemeChoice = ThemeChoice.System,
+    val lowSpec: Boolean = false,
+    /** The AI subscription usage of the active gateway (ui/Usage.kt). It is read only while its panel is seen. */
+    val usage: UsageView = UsageView(),
+    /** Whether the usage says what is used or what is left: a choice of this device, kept like [themeChoice]. */
+    val usageSide: UsageSide = UsageSide.Left,
+    /** The work whose detail covers the work page (ui/WorkDetail.kt); null shows the page. It stays open while another page shows. */
+    val workDetail: WorkDetailView? = null,
 ) {
     val references: List<MessageReference> get() = draftReferences.takeIf { referenceConv == chat.conv }.orEmpty()
     val hostDraft: HostDraft? get() = hostDrafts[chat.conv]
@@ -482,6 +508,10 @@ internal data class AppModelTestHooks(
     val saveAccountKey: suspend (String, String) -> String? = { _, _ -> error("accounts are not configured") },
     val pinAccount: suspend (String, String?) -> Unit = { _, _ -> error("accounts are not configured") },
     val openUrl: (String) -> Unit = {},
+    /** `GET /api/usage` as [GatewayApi.usage] answers it; the default is a gateway without it (404). */
+    val usage: suspend () -> Usage? = { null },
+    /** `GET /api/works/<id>` as [GatewayApi.workDetail] answers it; the default is a gateway without it (404). */
+    val workDetail: suspend (String) -> WorkDetail = { throw GatewayException(404, "http_404") },
 )
 
 class AppModel internal constructor(
@@ -564,6 +594,12 @@ class AppModel internal constructor(
     private var accountLoginWatch: Job? = null
     /** Counts this phone's own sign-in requests, so a read that started before one of them never overwrites its answer. */
     private var accountLoginRequests = 0
+    /** When the usage was last asked for; null makes the next look of its panel ask at once (core [usageDue]). */
+    private var usageAskedAt: Long? = null
+    private var usageLoad: Job? = null
+    /** The gateway in use has no `GET /api/works/<id>` (an older one): a detail shows what the board knows, and nothing is asked. */
+    private var workDetailsMissing = false
+    private var workDetailLoad: Job? = null
 
     init {
         if (testHooks == null) {
@@ -590,6 +626,10 @@ class AppModel internal constructor(
             uiLanguage = UiLanguage.fromWire(settings?.getString(GatewayStore.KEY_UI_LANGUAGE, null)) ?: UiLanguage.EN,
             gateways = list.entries,
             activeGateway = list.active,
+            // The device's own choices are read here, so the fresh state of a gateway switch has them too.
+            themeChoice = themeChoiceOf(prefs.getString(GatewayStore.KEY_THEME, null)),
+            lowSpec = prefs.getBoolean(GatewayStore.KEY_LOW_SPEC, false),
+            usageSide = usageSideOf(prefs.getString(KEY_USAGE_SIDE, null)),
         )
     }
 
@@ -769,7 +809,8 @@ class AppModel internal constructor(
 
     fun selectGateway(id: String) {
         val list = gateways.list()
-        if (list.active == id || list.entries.none { it.gatewayId == id }) return setGatewaysOpen(false)
+        // The gateway in use, picked again: its screen of More closes for the chat, as the connection screen did.
+        if (list.active == id || list.entries.none { it.gatewayId == id }) return _ui.update { it.at(withoutGatewayScreen(it.page, it.morePage)) }
         activate(list.select(id))
     }
 
@@ -787,8 +828,40 @@ class AppModel internal constructor(
         }
     }
 
-    fun setGatewaysOpen(open: Boolean) = _ui.update {
-        it.copy(gatewaysOpen = open && it.activeGateway != null, manual = null, allowedValues = it.allowedValues.copy(open = false))
+    private fun UiState.at(place: PagePlace) = copy(page = place.page, morePage = place.more)
+
+    /** The accounts screen as closing leaves it: a sign-in that still runs stays (the user comes back to it from the browser), an ended one goes. */
+    private fun AccountsState.closed() = copy(open = false, error = null, savedKey = null, login = login.takeIf(::accountLoginRunning))
+
+    /** [state] with the screen of More closed that is open: what that screen held open for itself (the accounts, the security lists, the manual) closes with it. */
+    private fun leftMoreScreen(state: UiState): UiState = state.copy(
+        morePage = null, manual = null, allowedValues = state.allowedValues.copy(open = false),
+        accounts = if (state.accounts.open) state.accounts.closed() else state.accounts,
+    )
+
+    /** Shows [page] (work 52664c6d): the bar and the rail, and Back, which leads to the chat. The inbox reads its list again when it opens. */
+    fun openPage(page: AppPage) {
+        _ui.update { it.copy(page = page) }
+        if (page == AppPage.Inbox && _ui.value.connection == GatewaySocket.State.OPEN) {
+            loadInbox(reset = true)
+            reloadSecurity()
+        }
+    }
+
+    /**
+     * Shows a screen of the More page, or its list for null. The screen that was open closes. The accounts, the security
+     * lists and the manual open through the functions that also read them; the gateway screen needs an enrolled gateway,
+     * as the connection screen did.
+     */
+    fun openMore(sub: MorePage?) {
+        when (sub) {
+            MorePage.Accounts -> openAccounts()
+            MorePage.Security -> openAllowedValues()
+            MorePage.Manual -> openManual(manualLangOf(_ui.value.uiLanguage))
+            MorePage.Gateway, MorePage.Language, MorePage.Version, null -> _ui.update {
+                if (sub == MorePage.Gateway && it.activeGateway == null) it else leftMoreScreen(it).copy(page = AppPage.More, morePage = sub)
+            }
+        }
     }
 
     /**
@@ -800,13 +873,17 @@ class AppModel internal constructor(
         if (list.entries.none { it.gatewayId == target.gatewayId }) return
         if (list.active != target.gatewayId) activate(list.select(target.gatewayId))
         val question = target.itemType == ITEM_QUESTION
-        _ui.update {
-            it.copy(gatewaysOpen = false, statusOpen = false, inboxFocus = if (question) target.itemId else null, accounts = it.accounts.copy(open = false))
-        }
-        setInboxOpen(question)
+        _ui.update { it.copy(inboxFocus = if (question) target.itemId else null) }
+        openPage(if (question) AppPage.Inbox else AppPage.Chat)
     }
 
     fun inboxFocusHandled() = _ui.update { it.copy(inboxFocus = null) }
+
+    /** Opens the inbox at the question [id] (a decision id), as a tapped notification does: the button of a work's detail, and the link of a chat card. */
+    fun openInboxAt(id: String) {
+        _ui.update { it.copy(inboxFocus = id) }
+        openPage(AppPage.Inbox)
+    }
 
     /** Saves [list] and switches to its active gateway with a fresh session and a fresh screen state. */
     private fun activate(list: GatewayList) {
@@ -886,8 +963,9 @@ class AppModel internal constructor(
                 throw e
             } catch (e: Exception) {
                 _ui.update {
-                    it.copy(screen = Screen.Unreachable, busy = false, gatewayFailure = transportFailure(e),
-                        gatewaysOpen = it.screen == Screen.Unreachable && it.gatewaysOpen)
+                    // A failure that is new closes the gateway screen of More, so the failure shows; one opened from the failure screen stays.
+                    (if (it.screen == Screen.Unreachable) it else it.at(withoutGatewayScreen(it.page, it.morePage)))
+                        .copy(screen = Screen.Unreachable, busy = false, gatewayFailure = transportFailure(e))
                 }
             }
             delay(POLL_MS)
@@ -969,19 +1047,24 @@ class AppModel internal constructor(
         commandsLoad?.cancel()
         accountsLoad?.cancel()
         accountLoginWatch?.cancel()
+        usageLoad?.cancel()
+        workDetailLoad?.cancel()
+        usageAskedAt = null
+        workDetailsMissing = false
         activitySnapshotSeen = false
         workStatusSnapshotSeen = false
         connectionGeneration++
         _ui.update {
-            it.copy(
+            // The gateway's own pages and screens close with its data. This runs for a switch, a removal and a refused device, never for a connection that is only lost.
+            it.at(withoutGatewayData(it.page, it.morePage)).copy(
                 hostSupported = false, hostDrafts = emptyMap(), sentDocuments = emptyMap(),
                 sendModes = false, sessionChanges = emptySet(),
-                inbox = InboxState(), inboxOpen = false, inboxLoading = false, inboxError = null, focusAction = null,
+                inbox = InboxState(), inboxLoading = false, inboxError = null, focusAction = null,
                 security = SecurityHolds(), allowedValues = SecurityAllowedValues(), securityBaseline = SecurityBaseline(),
                 commands = null, commandsLoading = false, commandsError = null, activity = null,
-                workStatus = null, statusOpen = false, manual = null, referenceConv = null, draftReferences = emptyList(),
+                workStatus = null, manual = null, referenceConv = null, draftReferences = emptyList(),
                 appUpdate = null, appDownloadBusy = false, voiceInstall = null, updateBusy = false, accounts = AccountsState(),
-                newSessionRequest = null, forceStatus = null,
+                newSessionRequest = null, forceStatus = null, usage = UsageView(), workDetail = null,
             )
         }
     }
@@ -1000,7 +1083,8 @@ class AppModel internal constructor(
             notificationGeneration++
         }
         _ui.update {
-            it.copy(
+            // A failure that is new closes the gateway screen of More, so the failure screen shows. Every other page stays as it is.
+            (if (failure != null && it.screen != Screen.Unreachable) it.at(withoutGatewayScreen(it.page, it.morePage)) else it).copy(
                 screen = when (state) {
                     GatewaySocket.State.OPEN -> if (it.screen == Screen.Unreachable) Screen.Chat else it.screen
                     GatewaySocket.State.CONNECTING -> it.screen
@@ -1012,7 +1096,6 @@ class AppModel internal constructor(
                     GatewaySocket.State.CLOSED, GatewaySocket.State.UNAUTHORIZED -> failure
                 },
                 busy = if (failure != null) false else it.busy,
-                gatewaysOpen = if (failure != null && it.screen != Screen.Unreachable) false else it.gatewaysOpen,
                 connection = state,
                 hostSupported = if (state == GatewaySocket.State.OPEN) it.hostSupported else false,
                 // Both belong to the connection that reported them; the next connection's snapshot carries the current ones.
@@ -1041,6 +1124,11 @@ class AppModel internal constructor(
         when (state) {
             GatewaySocket.State.OPEN -> {
                 clearErrorNotice()
+                // What the last connection said about the usage and the work details no longer holds: the usage is read at the
+                // next look of its panel, and a gateway that had neither may have them now.
+                usageAskedAt = null
+                workDetailsMissing = false
+                _ui.update { if (it.usage.supported == false) it.copy(usage = UsageView()) else it }
                 // A socket answer sent before the drop shows its outcome in the fresh inbox snapshot below.
                 _ui.update { it.copy(loadingOlder = false, inbox = it.inbox.dropSocketSubmissions()) }
                 val conv = _ui.value.chat.conv
@@ -1233,11 +1321,13 @@ class AppModel internal constructor(
             "work.status" -> e.workStatusUpdate()?.let { next ->
                 if (!workStatusSnapshotSeen) return
                 _ui.update { if (it.workStatus == null || next.rev > it.workStatus.rev) it.copy(workStatus = next) else it }
+                syncWorkDetail()
             }
             else -> {
                 if (!workStatusSnapshotSeen) e.snapshotWorkStatus()?.let { snapshot ->
                     workStatusSnapshotSeen = true
                     _ui.update { it.copy(workStatus = snapshot) }
+                    syncWorkDetail()
                 }
                 if (e.type == "state.snapshot" && !activitySnapshotSeen) {
                     e.snapshotActivity(_ui.value.chat.conv)?.let { snapshot ->
@@ -1407,13 +1497,11 @@ class AppModel internal constructor(
         return sent
     }
 
-    fun setStatusOpen(open: Boolean) = _ui.update { it.copy(statusOpen = open) }
-
-    /** The connection screen's "매뉴얼" button and the manual's language switch: loads [lang] from the active gateway. */
+    /** The manual row of the More page and the manual's language switch: opens the manual screen and loads [lang] from the active gateway. */
     fun openManual(lang: ManualLang) {
         val gateway = _ui.value.activeGateway
         val loading = ManualView(lang)
-        _ui.update { it.copy(manual = loading) }
+        _ui.update { leftMoreScreen(it).copy(page = AppPage.More, morePage = MorePage.Manual, manual = loading) }
         scope.launch {
             val view = try {
                 when (val result = if (testHooks != null) testHooks.manual(lang) else remote { manual(lang) }) {
@@ -1430,15 +1518,7 @@ class AppModel internal constructor(
         }
     }
 
-    fun closeManual() = _ui.update { it.copy(manual = null) }
-
-    fun setInboxOpen(open: Boolean) {
-        _ui.update { it.copy(inboxOpen = open) }
-        if (open && _ui.value.connection == GatewaySocket.State.OPEN) {
-            loadInbox(reset = true)
-            reloadSecurity()
-        }
-    }
+    fun closeManual() = _ui.update { it.copy(manual = null, morePage = it.morePage.takeUnless { open -> open == MorePage.Manual }) }
 
     fun reloadDecisions() = loadInbox(reset = true)
 
@@ -1607,7 +1687,7 @@ class AppModel internal constructor(
             _ui.update { it.copy(notice = tx("app.originalElsewhere", "conv" to decision.ownerConv)) }
             return
         }
-        _ui.update { it.copy(inboxOpen = false, focusAction = decision.originalActionId) }
+        _ui.update { it.copy(page = AppPage.Chat, focusAction = decision.originalActionId) }
         seekFocus()
     }
 
@@ -2290,12 +2370,14 @@ class AppModel internal constructor(
     fun hideSecurity(id: String) = updateSecurity { it.hide(id) }
 
     fun openAllowedValues() {
-        _ui.update { it.copy(allowedValues = it.allowedValues.copy(open = true), manual = null) }
+        _ui.update { leftMoreScreen(it).let { left -> left.copy(page = AppPage.More, morePage = MorePage.Security, allowedValues = left.allowedValues.copy(open = true)) } }
         reloadAllowedValues()
         reloadSecurityBaseline()
     }
 
-    fun closeAllowedValues() = _ui.update { it.copy(allowedValues = it.allowedValues.copy(open = false)) }
+    fun closeAllowedValues() = _ui.update {
+        it.copy(allowedValues = it.allowedValues.copy(open = false), morePage = it.morePage.takeUnless { open -> open == MorePage.Security })
+    }
 
     fun reloadSecurityBaseline() {
         if (_ui.value.connection != GatewaySocket.State.OPEN || _ui.value.securityBaseline.busy) return
@@ -2768,13 +2850,12 @@ class AppModel internal constructor(
         else I18n.t(AccountsStrings, "accounts.failed.read", _ui.value.uiLanguage, "detail" to describe(e))
 
     fun openAccounts() {
-        updateAccounts { it.copy(open = true) }
+        _ui.update { leftMoreScreen(it).let { left -> left.copy(page = AppPage.More, morePage = MorePage.Accounts, accounts = left.accounts.copy(open = true)) } }
         loadAccounts()
     }
 
-    /** Closing keeps a sign-in that still runs (the user comes back to it from the browser) and drops an ended one. */
-    fun closeAccounts() = updateAccounts {
-        it.copy(open = false, error = null, savedKey = null, login = it.login.takeIf(::accountLoginRunning))
+    fun closeAccounts() = _ui.update {
+        it.copy(accounts = it.accounts.closed(), morePage = it.morePage.takeUnless { open -> open == MorePage.Accounts })
     }
 
     /**
@@ -3096,6 +3177,7 @@ class AppModel internal constructor(
                 _ui.update { current ->
                     if (current.workStatus != null && reply.rev > current.workStatus.rev) current.copy(workStatus = reply) else current
                 }
+                syncWorkDetail()
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -3104,6 +3186,107 @@ class AppModel internal constructor(
                 dismissingWork.remove(id)
             }
         }
+    }
+
+    /**
+     * The usage panel is seen (ui/Usage.kt). The usage is read when a read is due ([usageDue]) and none runs, so a panel
+     * nobody looks at never asks. [now]: the last answer no longer holds (Retry), so the ten minutes do not count. A gateway
+     * without the usage (404) is not asked again on this connection.
+     */
+    fun readUsage(now: Boolean) {
+        if (_ui.value.connection != GatewaySocket.State.OPEN || _ui.value.usage.supported == false || usageLoad?.isActive == true) return
+        val at = System.currentTimeMillis()
+        if (!now && !usageDue(usageAskedAt, at)) return
+        usageAskedAt = at
+        val s = session
+        _ui.update { it.copy(usage = it.usage.copy(loading = true)) }
+        usageLoad = scope.launch {
+            val failure = try {
+                val answer = if (testHooks != null) testHooks.usage() else remote { usage() }
+                if (s === session) _ui.update { it.copy(usage = it.usage.afterAnswer(answer)) }
+                return@launch
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                usageFailureOf(e)
+            }
+            if (s !== session) return@launch
+            // A refusal that passes by itself is asked again at the next look of the panel, not after ten minutes.
+            if (failure == UsageFailure.Held) usageAskedAt = null
+            _ui.update { it.copy(usage = it.usage.afterFailure(failure)) }
+        }
+    }
+
+    /** Whether the usage says what is used or what is left. It is the same for every gateway, so it is kept like [setThemeChoice]. */
+    fun setUsageSide(side: UsageSide) {
+        prefs.edit().putString(KEY_USAGE_SIDE, side.wire).apply()
+        _ui.update { it.copy(usageSide = side) }
+    }
+
+    /**
+     * A press on a work's card: opens the detail of work [id] over the work page, also from the side column, whose drawing
+     * stands beside the chat. Null closes the detail, and a work that is not on the board opens none.
+     */
+    fun openWorkDetail(id: String?) {
+        val work = id?.let { wanted -> _ui.value.workStatus?.slots?.firstOrNull { it?.id == wanted } }
+        workDetailLoad?.cancel()
+        _ui.update { state ->
+            if (work == null) state.copy(workDetail = null)
+            else state.copy(page = AppPage.Work, workDetail = WorkDetailView(work.id, supported = !workDetailsMissing))
+        }
+        syncWorkDetail()
+    }
+
+    /**
+     * Keeps the open detail with the board: a work that left the board closes it, and a work that moved on since the last
+     * read ([workMarkOf]) is read again while the old answer stays on screen. Without a board (no connection) it waits.
+     */
+    private fun syncWorkDetail() {
+        val open = _ui.value.workDetail ?: return
+        val board = _ui.value.workStatus ?: return
+        val work = board.slots.firstOrNull { it?.id == open.id }
+        if (work == null) {
+            workDetailLoad?.cancel()
+            _ui.update { it.copy(workDetail = null) }
+            return
+        }
+        val mark = workMarkOf(work)
+        if (open.supported && open.mark != mark) readWorkDetail(mark)
+    }
+
+    private fun readWorkDetail(mark: WorkMark) {
+        workDetailLoad?.cancel()
+        val s = session
+        _ui.update { state -> state.copy(workDetail = state.workDetail?.takeIf { it.id == mark.id }?.askedFor(mark)) }
+        workDetailLoad = scope.launch {
+            val failure = try {
+                val answer = if (testHooks != null) testHooks.workDetail(mark.id) else remote { workDetail(mark.id) }
+                // An answer counts only while its mark is still the last one asked for.
+                if (s === session) _ui.update { state ->
+                    val open = state.workDetail
+                    if (open != null && open.mark == mark) state.copy(workDetail = open.afterAnswer(answer)) else state
+                }
+                return@launch
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                e
+            }
+            if (s !== session) return@launch
+            val missing = workDetailMissing(failure)
+            if (missing) workDetailsMissing = true
+            _ui.update { state ->
+                val open = state.workDetail
+                if (open != null && open.mark == mark) state.copy(workDetail = open.afterFailure(missing)) else state
+            }
+        }
+    }
+
+    /** Retry of a detail that could not be read: asks again for the work as the board has it now. */
+    fun retryWorkDetail() {
+        val open = _ui.value.workDetail ?: return
+        val work = _ui.value.workStatus?.slots?.firstOrNull { it?.id == open.id } ?: return
+        readWorkDetail(workMarkOf(work))
     }
 
     fun editMemo(text: String) {
@@ -3234,6 +3417,18 @@ class AppModel internal constructor(
         _ui.update { it.copy(ttsEnabled = enabled, speaking = false) }
     }
 
+    /** The theme of this device. It is the same for every gateway, so it is kept in the app's own preferences. */
+    fun setThemeChoice(choice: ThemeChoice) {
+        prefs.edit().putString(GatewayStore.KEY_THEME, choice.wire).apply()
+        _ui.update { it.copy(themeChoice = choice) }
+    }
+
+    /** The low-spec switch of this device, kept like [setThemeChoice]: plain buttons, and nothing that moves on its own. */
+    fun setLowSpec(on: Boolean) {
+        prefs.edit().putBoolean(GatewayStore.KEY_LOW_SPEC, on).apply()
+        _ui.update { it.copy(lowSpec = on) }
+    }
+
     private fun speakSummary(answer: String) {
         var stage = tx("app.action.speechSummary")
         io({ stage }) {
@@ -3292,6 +3487,9 @@ class AppModel internal constructor(
 
     private companion object {
         const val KEY_TTS = GatewayStore.KEY_TTS
+
+        /** The side of the usage this device shows: one value for every gateway, so it stays in the app's own preferences. */
+        const val KEY_USAGE_SIDE = "usage_side"
         const val POLL_MS = 2_000L
         const val HISTORY_PAGE = 100
 

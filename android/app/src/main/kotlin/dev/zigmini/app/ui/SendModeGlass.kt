@@ -67,11 +67,11 @@ internal fun rememberSendModeBackdrop(sdk: Int = Build.VERSION.SDK_INT): SendMod
 
 /**
  * Marks the message area that lies behind the pills: while a pill is present its drawing is kept in [backdrop], on the
- * [page] colour, which is the app's one page colour unless a caller stands on another. The area has no background of
- * its own (the screen paints it further out), and a recording without one is clear between the letters: a pill would
- * draw its bent copy over the untouched messages and show both.
+ * [page] colour the caller stands on (the page of the theme). The area has no background of its own (the screen paints
+ * it further out), and a recording without one is clear between the letters: a pill would draw its bent copy over the
+ * untouched messages and show both.
  */
-internal fun Modifier.sendModeBackdrop(backdrop: SendModeBackdrop?, page: Color = Zig.bg): Modifier = if (backdrop == null) this else this
+internal fun Modifier.sendModeBackdrop(backdrop: SendModeBackdrop?, page: Color): Modifier = if (backdrop == null) this else this
     .onGloballyPositioned { backdrop.area = it }
     .drawWithContent {
         if (backdrop.users > 0) {
@@ -141,7 +141,7 @@ private class LensPlace {
 /** The lens itself. Only [SendModeLens] reaches this object, so its Android 13 classes load on Android 13 and newer only. */
 @RequiresApi(LENS_SDK)
 private object LensEffect {
-    /** The web's `lensMap` (web/sendmode.js) with its displacement scale, in dp. */
+    /** The web's `lensMap` (web/sendmode.js) with its displacement scale, in dp. The lens follows the pill's corners ([SEND_MODE_CORNER_DP]). */
     private const val EDGE_DP = 6f
     private const val SCALE_DP = -46f
     /** The map's inner part is blurred by 5 px there; this half width gives the same soft step. */
@@ -159,12 +159,13 @@ private object LensEffect {
     private const val SHADER = """
         uniform shader content;
         uniform float2 size;
+        uniform float corner;
         uniform float edge;
         uniform float soft;
         uniform float scale;
         half4 main(float2 p) {
             float2 map = float2(1.0 - p.x / size.x, p.y / size.y);
-            float radius = size.y * 0.5 - edge;
+            float radius = max(min(corner, size.y * 0.5) - edge, 0.0);
             float2 q = abs(p - size * 0.5) - (size * 0.5 - edge - radius);
             float outside = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
             float inner = $INNER_PULL * (1.0 - smoothstep(-soft, soft, outside));
@@ -176,6 +177,7 @@ private object LensEffect {
     fun of(size: Size, density: Float): RenderEffect {
         val shader = RuntimeShader(SHADER).apply {
             setFloatUniform("size", size.width, size.height)
+            setFloatUniform("corner", SEND_MODE_CORNER_DP * density)
             setFloatUniform("edge", EDGE_DP * density)
             setFloatUniform("soft", SOFT_DP * density)
             setFloatUniform("scale", SCALE_DP * density)
