@@ -99,7 +99,9 @@ internal fun guardWaitingDays(rules: RowRules) {
     assertEquals("the same day and a later one", listOf(D, D + 1), rules.waiting(listOf(D - 1, D), listOf(D, D + 1)))
     assertEquals("an older text brings no day back", listOf(D, D, D + 2, D + 2), rules.waiting(listOf(D - 1, D), listOf(D - 3, D - 1, D + 2, D + 1)))
     assertEquals("the newest day counts, and a row without a time has none", listOf(D), rules.waiting(listOf(null, D, D - 1, null), listOf(D - 1)))
+    assertEquals("the only stored row counts", listOf(D), rules.waiting(listOf(D), listOf(D - 1)))
     assertEquals("no stored rows", listOf(D, D + 1), rules.waiting(emptyList(), listOf(D, D + 1)))
+    assertEquals("no day is too early to be the first", listOf(Int.MIN_VALUE), rules.waiting(emptyList(), listOf(Int.MIN_VALUE)))
     assertEquals("nothing waits", emptyList<Int>(), rules.waiting(listOf(D), emptyList()))
 }
 

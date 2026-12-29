@@ -1,0 +1,146 @@
+{
+  "target": "the day lines of the main chat (web/app.js)",
+  "seed": 1307930633,
+  "count": 12,
+  "candidates": 29,
+  "excluded": {},
+  "ms": 1638,
+  "results": [
+    {
+      "id": "web/app.js#negation-removal#0#if (!sink) arrangeRows();",
+      "file": "web/app.js",
+      "line": 228,
+      "operator": "negation-removal",
+      "before": "\tif (!sink) arrangeRows();",
+      "after": "\tif (sink) arrangeRows();",
+      "killedBy": "D02 older messages of the same day take its line up with them, and what the user reads stays where it is: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "web/app.js#statement-drop#0#rows.delete(id);",
+      "file": "web/app.js",
+      "line": 770,
+      "operator": "statement-drop",
+      "before": "\t\trows.delete(id);",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 76
+    },
+    {
+      "id": "web/app.js#statement-drop#0#placeRows(box, entries.map((entry) => rows.get(entry.id).el));",
+      "file": "web/app.js",
+      "line": 778,
+      "operator": "statement-drop",
+      "before": "\tplaceRows(box, entries.map((entry) => rows.get(entry.id).el));",
+      "after": "",
+      "killedBy": "D04 a text that waits to be sent begins a day like any other, and an old one brings no earlier day back: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "web/app.js#statement-drop#0#placeRow(sink ?? els.messages, node, renderSeq ?? (liveOut ? null : hist.newest));",
+      "file": "web/app.js",
+      "line": 227,
+      "operator": "statement-drop",
+      "before": "\tplaceRow(sink ?? els.messages, node, renderSeq ?? (liveOut ? null : hist.newest));",
+      "after": "",
+      "killedBy": "D01 whatever comes first on a day, its line stands right above it: the user's message",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#changed = true;#copy3",
+      "file": "web/app.js",
+      "line": 782,
+      "operator": "boolean-flip",
+      "before": "\t\tchanged = true;",
+      "after": "\t\tchanged = false;",
+      "killedBy": "D04 a text that waits to be sent begins a day like any other, and an old one brings no earlier day back: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "web/app.js#statement-drop#0#drawDays(els.messages, els.messages.querySelectorAll(\":scope > [data-at], :scope > .outbox > [data-at]\"), new Date(), uiLocale(), t);",
+      "file": "web/app.js",
+      "line": 233,
+      "operator": "statement-drop",
+      "before": "\tdrawDays(els.messages, els.messages.querySelectorAll(\":scope > [data-at], :scope > .outbox > [data-at]\"), new Date(), uiLocale(), t);",
+      "after": "",
+      "killedBy": "D01 whatever comes first on a day, its line stands right above it: the user's message",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/app.js#statement-drop#0#body = messageRow({ who: nickname, bot: false, ts: new Date(at).toISOString(), tag: OUTBOX_TAGS[delivery] });",
+      "file": "web/app.js",
+      "line": 744,
+      "operator": "statement-drop",
+      "before": "\t\tbody = messageRow({ who: nickname, bot: false, ts: new Date(at).toISOString(), tag: OUTBOX_TAGS[delivery] });",
+      "after": "",
+      "killedBy": "D04 a text that waits to be sent begins a day like any other, and an old one brings no earlier day back: undefined is not an object (evaluating 'parent.appendChild')",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (els.messages.lastElementChild !== box) {",
+      "file": "web/app.js",
+      "line": 779,
+      "operator": "equality-flip",
+      "before": "\tif (els.messages.lastElementChild !== box) {",
+      "after": "\tif (els.messages.lastElementChild === box) {",
+      "killedBy": "D04 a text that waits to be sent begins a day like any other, and an old one brings no earlier day back: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "web/app.js#statement-drop#0#if (renderAt !== null) node.dataset.at ??= renderAt;",
+      "file": "web/app.js",
+      "line": 226,
+      "operator": "statement-drop",
+      "before": "\tif (renderAt !== null) node.dataset.at ??= renderAt;",
+      "after": "",
+      "killedBy": "D01 whatever comes first on a day, its line stands right above it: a line of the gateway",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "web/app.js#statement-drop#0#if (entries.length > 0 && scroll.pinned) scroll.toEnd();",
+      "file": "web/app.js",
+      "line": 785,
+      "operator": "statement-drop",
+      "before": "\tif (entries.length > 0 && scroll.pinned) scroll.toEnd();",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 76
+    },
+    {
+      "id": "web/app.js#equality-flip#1#if (entries.some((entry) => entry.id === id && entry.state === row.state)) continue;",
+      "file": "web/app.js",
+      "line": 768,
+      "operator": "equality-flip",
+      "before": "\t\tif (entries.some((entry) => entry.id === id && entry.state === row.state)) continue;",
+      "after": "\t\tif (entries.some((entry) => entry.id === id && entry.state !== row.state)) continue;",
+      "killedBy": "D04 a text that waits to be sent begins a day like any other, and an old one brings no earlier day back: Expected \"actual\" to be reference-equal to \"expected\":",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "web/app.js#statement-drop#0#changed = true;#copy3",
+      "file": "web/app.js",
+      "line": 782,
+      "operator": "statement-drop",
+      "before": "\t\tchanged = true;",
+      "after": "",
+      "killedBy": "D04 a text that waits to be sent begins a day like any other, and an old one brings no earlier day back: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 68
+    }
+  ],
+  "survivors": [
+    "web/app.js#statement-drop#0#rows.delete(id);",
+    "web/app.js#statement-drop#0#if (entries.length > 0 && scroll.pinned) scroll.toEnd();"
+  ]
+}
