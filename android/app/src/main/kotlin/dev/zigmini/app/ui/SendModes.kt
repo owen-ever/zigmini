@@ -328,12 +328,14 @@ internal fun SendModePills(modes: List<SendMode>, send: (SendMode) -> Unit, modi
     }
 }
 
-private val PILL_NAME = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+/** The style of a pill's name, over the one around it: a text that gets a style of its own loses the font the user chose. */
+@Composable
+private fun pillNameStyle(): TextStyle = LocalTextStyle.current.merge(TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold))
 
 /** The width of the longer of the two names: both pills take it, so they are equally wide as in the mockup. */
 @Composable
 private fun pillNameWidth(): Dp {
-    val style = LocalTextStyle.current.merge(PILL_NAME)
+    val style = pillNameStyle()
     val names = SendMode.entries.map { tr(ScreensStrings, "screens.sendMode.${it.code}") }
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -437,7 +439,7 @@ private fun SendModePill(
                 ) {
                     Icon(if (ultra) UltraIcon else SwarmIcon, contentDescription = null, tint = ink, modifier = Modifier.size(ICON_DP.dp))
                     Text(
-                        name, color = ink, style = PILL_NAME, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                        name, color = ink, style = pillNameStyle(), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false).widthIn(min = nameWidth).graphicsLayer { alpha = pillLabel(way()) },
                     )
                 }
