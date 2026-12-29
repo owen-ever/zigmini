@@ -1,0 +1,210 @@
+{
+  "chrome": "Chrome/159.0.8154.113",
+  "seconds": 6,
+  "rounds": 3,
+  "load": "{ 2.05 2.65 3.32 }",
+  "table": [
+    {
+      "state": "typing without the logo",
+      "page": "before",
+      "cpuPercent": 23.1,
+      "millionInstructions": 240.5,
+      "range": [
+        240,
+        244.5
+      ],
+      "megabytes": 580,
+      "moving": 18,
+      "macPercent": [
+        9,
+        9,
+        8
+      ]
+    },
+    {
+      "state": "typing without the logo",
+      "page": "new",
+      "cpuPercent": 21.7,
+      "millionInstructions": 215.4,
+      "range": [
+        214.5,
+        216
+      ],
+      "megabytes": 600,
+      "moving": 18,
+      "macPercent": [
+        9,
+        8,
+        7
+      ]
+    },
+    {
+      "state": "typing without the logo",
+      "page": "new, light",
+      "cpuPercent": 20.6,
+      "millionInstructions": 201.7,
+      "range": [
+        200.9,
+        213.9
+      ],
+      "megabytes": 599,
+      "moving": 18,
+      "macPercent": [
+        8,
+        8,
+        7
+      ]
+    },
+    {
+      "state": "typing without the logo",
+      "page": "new, low-spec",
+      "cpuPercent": 1.2,
+      "millionInstructions": 7.1,
+      "range": [
+        6.9,
+        7.5
+      ],
+      "megabytes": 337,
+      "moving": 0,
+      "macPercent": [
+        5,
+        5,
+        5
+      ]
+    }
+  ],
+  "rows": [
+    {
+      "round": 1,
+      "page": "before",
+      "state": "typing without the logo",
+      "cpuPercent": 23.2,
+      "millionInstructions": 240.5,
+      "megabytes": 638,
+      "frames": 61,
+      "moving": 18,
+      "macPercent": 9
+    },
+    {
+      "round": 1,
+      "page": "new",
+      "state": "typing without the logo",
+      "cpuPercent": 20.4,
+      "millionInstructions": 214.5,
+      "megabytes": 662,
+      "frames": 61,
+      "moving": 18,
+      "macPercent": 9
+    },
+    {
+      "round": 1,
+      "page": "new, light",
+      "state": "typing without the logo",
+      "cpuPercent": 20.4,
+      "millionInstructions": 213.9,
+      "megabytes": 610,
+      "frames": 61,
+      "moving": 18,
+      "macPercent": 8
+    },
+    {
+      "round": 1,
+      "page": "new, low-spec",
+      "state": "typing without the logo",
+      "cpuPercent": 1.3,
+      "millionInstructions": 6.9,
+      "megabytes": 345,
+      "frames": 62,
+      "moving": 0,
+      "macPercent": 5
+    },
+    {
+      "round": 2,
+      "page": "before",
+      "state": "typing without the logo",
+      "cpuPercent": 23.1,
+      "millionInstructions": 240,
+      "megabytes": 580,
+      "frames": 61,
+      "moving": 18,
+      "macPercent": 9
+    },
+    {
+      "round": 2,
+      "page": "new",
+      "state": "typing without the logo",
+      "cpuPercent": 21.7,
+      "millionInstructions": 215.4,
+      "megabytes": 600,
+      "frames": 61,
+      "moving": 18,
+      "macPercent": 8
+    },
+    {
+      "round": 2,
+      "page": "new, light",
+      "state": "typing without the logo",
+      "cpuPercent": 20.8,
+      "millionInstructions": 200.9,
+      "megabytes": 598,
+      "frames": 61,
+      "moving": 18,
+      "macPercent": 8
+    },
+    {
+      "round": 2,
+      "page": "new, low-spec",
+      "state": "typing without the logo",
+      "cpuPercent": 1.2,
+      "millionInstructions": 7.1,
+      "megabytes": 333,
+      "frames": 62,
+      "moving": 0,
+      "macPercent": 5
+    },
+    {
+      "round": 3,
+      "page": "before",
+      "state": "typing without the logo",
+      "cpuPercent": 22.9,
+      "millionInstructions": 244.5,
+      "megabytes": 576,
+      "frames": 61,
+      "moving": 18,
+      "macPercent": 8
+    },
+    {
+      "round": 3,
+      "page": "new",
+      "state": "typing without the logo",
+      "cpuPercent": 21.8,
+      "millionInstructions": 216,
+      "megabytes": 599,
+      "frames": 61,
+      "moving": 18,
+      "macPercent": 7
+    },
+    {
+      "round": 3,
+      "page": "new, light",
+      "state": "typing without the logo",
+      "cpuPercent": 20.6,
+      "millionInstructions": 201.7,
+      "megabytes": 599,
+      "frames": 60,
+      "moving": 18,
+      "macPercent": 7
+    },
+    {
+      "round": 3,
+      "page": "new, low-spec",
+      "state": "typing without the logo",
+      "cpuPercent": 1.2,
+      "millionInstructions": 7.5,
+      "megabytes": 337,
+      "frames": 62,
+      "moving": 0,
+      "macPercent": 5
+    }
+  ]
+}

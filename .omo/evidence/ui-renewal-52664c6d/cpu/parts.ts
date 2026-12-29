@@ -8,7 +8,7 @@ const SCROLL = `(() => { const m = document.getElementById("messages"); const ro
 const HOLD = `(() => { for (const a of document.getAnimations()) if (a.effect.target.closest?.(".logo")) a.cancel(); })()`;
 export const STATES: Record<string, { readonly query: string; readonly js?: string }> = {
 	idle: { query: "work=empty" }, "idle without the logo": { query: "work=empty", js: HOLD }, covered: { query: "work=empty", js: COVER },
-	typing: { query: "work=empty", js: TYPE }, "works move": { query: "work=normal" }, scrolling: { query: "work=empty", js: SCROLL },
+	typing: { query: "work=empty", js: TYPE }, "typing without the logo": { query: "work=empty", js: `${HOLD};${TYPE}` }, "works move": { query: "work=normal" }, scrolling: { query: "work=empty", js: SCROLL },
 };
 
 /** Serves the web page of each copy with the same invented data. */
