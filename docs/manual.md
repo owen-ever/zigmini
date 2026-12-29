@@ -1051,7 +1051,7 @@ If you revoke a phone's registration on the Mac, that phone immediately loses li
 
 Open **More > Model accounts**. It shows the same accounts as the web. **Read again** shows when the accounts couldn't be read. When no account is signed in, "Model accounts" in **More** says **Sign in to a model account** under its name; when one needs a new sign-in it says **Sign in again: <names>**. The chat header shows no sign-in notice.
 
-On the phone you can view the accounts, sign in, sign in again, cancel your own sign-in, and pin or unpin an account.
+On the phone you can view the accounts, sign in, sign in again, cancel your own sign-in, pin or unpin an account, and test an account.
 
 To sign in to Claude on the phone:
 
@@ -1068,6 +1068,14 @@ Pin an account to make the engine use it first:
 3. To let the engine choose again, tap **Unpin**.
 
 Each provider has at most one pinned account, so pinning one account unpins the other. The pin is the same one the web and the terminal (`/claude-account pin`, `/gpt-account pin`, `/account <provider> pin`) set. An account that an environment variable defines has no pin button. If the engine refuses, the screen shows the engine's reason. For Claude and Cursor, a pinned account named in the engine settings wins over this pin.
+
+Test an account to see whether it answers:
+
+1. Find the account's row. The button is on the same accounts as on the web.
+2. Tap **Test (uses one short request)**. The engine sends one short request with that account, and this uses a little of its allowance. While the test runs, the row says **Testing…** and you can't press the other account buttons.
+3. Read the line under the buttons. "Test of <name>: ok" means that the account answered. After "failed" you see the reason, for example "failed · timeout" when no answer came within a minute. An account that says **Needs sign-in** can't be tested before you sign in again.
+
+A test runs only when you tap the button, for one account at a time. The result goes away when you leave the screen. With a gateway that can't test from the phone yet, the button isn't there.
 
 The limits are shown as help lines on the screen:
 

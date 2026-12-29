@@ -18,6 +18,9 @@ import dev.zigmini.app.ui.accountLoginRunning
 import dev.zigmini.app.ui.accountLoginStep
 import dev.zigmini.app.ui.accountOffer
 import dev.zigmini.app.ui.accountPinName
+import dev.zigmini.app.ui.AccountCheck
+import dev.zigmini.app.ui.accountCheckLine
+import dev.zigmini.app.ui.accountCheckOf
 import dev.zigmini.app.ui.accountProviderState
 import dev.zigmini.app.ui.accountsAttentionOf
 import dev.zigmini.app.ui.accountsListingOf
@@ -51,12 +54,14 @@ internal class AccountRules(
     val state: (AccountProvider) -> AccountProviderState,
     val errorKey: (String?) -> String,
     val pinName: (AccountEntry) -> String?,
+    val check: (JsonElement?) -> AccountCheck?,
+    val checkLine: (AccountCheck) -> String,
 )
 
 internal val shippedAccounts = AccountRules(
     ::accountsListingOf, ::accountsStatusOf, ::accountsAttentionOf, ::accountLoginOf, ::accountOffer, ::accountsNoticeKind,
     ::accountsNoticeText, ::accountLoginRunning, ::accountLoginStep, ::accountLoginAfter, ::accountProviderState, ::accountErrorKey,
-    ::accountPinName,
+    ::accountPinName, ::accountCheckOf, ::accountCheckLine,
 )
 
 private fun json(text: String): JsonElement = GatewayJson.parseToJsonElement(text)
@@ -108,6 +113,29 @@ internal fun guardAccountRows(rule: AccountRules) {
         listOf(AccountEntry("a", true, false, false, true), AccountEntry("b", false, true, true, true), AccountEntry("c", true, false, false, false)),
         accounts("""{"name":"a","signedOut":true},{"name":"b","pinned":true},{"name":"c","signIn":"needs_sign_in","source":"env"}"""),
     )
+}
+
+/** Improvement 903: only a boolean true of the gateway offers a test, on any kind of account; the app adds no rule of its own. */
+internal fun guardCanTest(rule: AccountRules) {
+    fun offered(row: String) =
+        providerRow("""{"id":"chatgpt-subscription","name":"P","authType":"oauth","configured":true,"accounts":[$row]}""", rule)?.accounts?.single()?.canTest
+    assertEquals(true, offered("""{"name":"a","canTest":true}"""))
+    assertEquals(true, offered("""{"name":"a","canTest":true,"store":"codex","signIn":"needs_sign_in","unused":true}"""))
+    assertEquals("a gateway older than the test", false, offered("""{"name":"a","store":"claude-cli"}"""))
+    for (value in listOf("false", "\"true\"", "1", "null", "[true]")) assertEquals(value, false, offered("""{"name":"a","canTest":$value}"""))
+}
+
+/** Improvement 903: the result needs its outcome, and reads as on the web: the outcome, then why it failed. */
+internal fun guardCheck(rule: AccountRules) {
+    assertEquals(AccountCheck("ok", null), rule.check(json("""{"ok":true,"check":{"model":"m","outcome":"ok","at":1}}""")))
+    assertEquals(AccountCheck("failed", "timeout"), rule.check(json("""{"ok":true,"check":{"outcome":"failed","reason":"timeout","status":408}}""")))
+    assertEquals(AccountCheck("failed", null), rule.check(json("""{"check":{"outcome":"failed","reason":7}}""")))
+    for (answer in listOf("""{"ok":true,"check":null}""", """{"ok":true}""", """{"check":{"reason":"timeout"}}""", """{"check":{"outcome":1}}""", """{"check":"ok"}""", "[]")) {
+        assertNull(answer, rule.check(json(answer)))
+    }
+    assertNull(rule.check(null))
+    assertEquals("ok", rule.checkLine(AccountCheck("ok", null)))
+    assertEquals("failed \u00b7 auth_error", rule.checkLine(AccountCheck("failed", "auth_error")))
 }
 
 /** Work d682191c: the pin button of a pinned account unpins (null clears the provider's pin); on any other account it pins that one. */
@@ -369,7 +397,7 @@ internal fun guardProviderState(rule: AccountRules) {
 
 internal val ACCOUNT_ERROR_CODES = listOf(
     "login_in_progress", "accounts_busy", "device_code_unsupported", "mac_only_method", "key_needs_secure_link", "key_rejected",
-    "prompt_gone", "deadline", "unsafe_url", "login_failed", "engine_error", "engine_disconnected", "gateway_restarted",
+    "test_unsupported", "prompt_gone", "deadline", "unsafe_url", "login_failed", "engine_error", "engine_disconnected", "gateway_restarted",
 )
 
 internal fun guardErrorKey(rule: AccountRules) {
@@ -397,6 +425,8 @@ internal fun guardAccounts(rule: AccountRules) {
     guardProviderState(rule)
     guardErrorKey(rule)
     guardPinName(rule)
+    guardCanTest(rule)
+    guardCheck(rule)
 }
 
 internal const val ACCOUNTS_TARGET = "dev.zigmini.app.ui.AccountsSettingsKt"
@@ -405,6 +435,7 @@ internal val ACCOUNT_METHODS = setOf(
     "jsonText", "jsonFlag", "displayName", "httpsAddress", "accountEntryOf", "accountNeedsSignIn", "accountCanPin", "accountProviderOf", "accountPromptOf",
     "accountLoginOf", "accountsListingOf", "accountsStatusOf", "accountsAttentionOf", "accountOffer", "accountsNoticeKind", "accountsNoticeText",
     "accountLoginRunning", "accountLoginStep", "accountLoginAfter", "accountProviderState", "accountErrorKey", "accountPinName",
+    "accountCheckOf", "accountCheckLine",
 )
 
 private fun isAccountMethod(name: String) = name in ACCOUNT_METHODS
@@ -450,6 +481,8 @@ internal object AccountsMutator : CodeMutator(ACCOUNTS_TARGET, ::isAccountMethod
             { provider -> call("accountProviderState", provider) as AccountProviderState },
             { code -> call("accountErrorKey", code) as String },
             { account -> call("accountPinName", account) as String? },
+            { data -> call("accountCheckOf", data) as AccountCheck? },
+            { check -> call("accountCheckLine", check) as String },
         )
     }
 }
@@ -484,6 +517,10 @@ class AccountsGuardTest {
     @Test fun aKnownCodeHasItsOwnLineAndAnythingElseTheGenericOne() = guardErrorKey(shippedAccounts)
 
     @Test fun thePinButtonUnpinsThePinnedAccountAndPinsAnyOther() = guardPinName(shippedAccounts)
+
+    @Test fun onlyTheGatewaysOwnMarkOffersATest() = guardCanTest(shippedAccounts)
+
+    @Test fun aTestResultNeedsItsOutcomeAndReadsAsOnTheWeb() = guardCheck(shippedAccounts)
 
     @Test fun theUnmutatedClassLoadedApartPassesEveryGuard() = guardAccounts(AccountsMutator.rules(AccountsMutator.original))
 }

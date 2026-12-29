@@ -130,7 +130,9 @@ import dev.zigmini.core.strings.AppStrings
 import dev.zigmini.core.strings.GatewayFailureStrings
 import dev.zigmini.core.strings.SettingsStrings
 import dev.zigmini.app.ui.AccountAttention
+import dev.zigmini.app.ui.AccountCheck
 import dev.zigmini.app.ui.AccountLogin
+import dev.zigmini.app.ui.AccountTest
 import dev.zigmini.app.ui.AccountsListing
 import dev.zigmini.app.ui.AccountsState
 import dev.zigmini.app.ui.AccountsStatus
@@ -146,6 +148,7 @@ import dev.zigmini.app.ui.cancelAccountLogin
 import dev.zigmini.app.ui.pinAccount
 import dev.zigmini.app.ui.saveAccountKey
 import dev.zigmini.app.ui.startAccountLogin
+import dev.zigmini.app.ui.testAccount
 import dev.zigmini.app.ui.ENGINE_CHECK_PATH
 import dev.zigmini.app.ui.FormalSettings
 import dev.zigmini.app.ui.OUTPUT_CHECK_PATH
@@ -524,6 +527,7 @@ internal data class AppModelTestHooks(
     val cancelAccountLogin: suspend () -> AccountLogin? = { error("accounts are not configured") },
     val saveAccountKey: suspend (String, String) -> String? = { _, _ -> error("accounts are not configured") },
     val pinAccount: suspend (String, String?) -> Unit = { _, _ -> error("accounts are not configured") },
+    val testAccount: suspend (String, String) -> AccountCheck = { _, _ -> error("accounts are not configured") },
     val openUrl: (String) -> Unit = {},
     /** `GET /api/usage` as [GatewayApi.usage] answers it; the default is a gateway without it (404). */
     val usage: suspend () -> Usage? = { null },
@@ -851,8 +855,8 @@ class AppModel internal constructor(
 
     private fun UiState.at(place: PagePlace) = copy(page = place.page, morePage = place.more)
 
-    /** The accounts screen as closing leaves it: a sign-in that still runs stays (the user comes back to it from the browser), an ended one goes. */
-    private fun AccountsState.closed() = copy(open = false, error = null, savedKey = null, login = login.takeIf(::accountLoginRunning))
+    /** The accounts screen as closing leaves it: a sign-in that still runs stays (the user comes back to it from the browser), an ended one and a test go. */
+    private fun AccountsState.closed() = copy(open = false, error = null, savedKey = null, test = null, login = login.takeIf(::accountLoginRunning))
 
     /** [state] with the screen of More closed that is open: what that screen held open for itself (the accounts, the security lists, the manual) closes with it. */
     private fun leftMoreScreen(state: UiState): UiState = state.copy(
@@ -3068,13 +3072,16 @@ class AppModel internal constructor(
         if (after?.phase == "done" && before?.phase != "done") loadAccounts()
     }
 
-    /** One request of this phone at a time: a sign-in start, an answer, a cancel, a key or a pin. A refusal leaves its reason, never what was sent. */
-    private fun accountRequest(call: suspend (Map<String, String>) -> (AccountsState) -> AccountsState, then: () -> Unit) {
+    /**
+     * One request of this phone at a time: a sign-in start, an answer, a cancel, a key, a pin or a [test]. A refusal leaves its
+     * reason, never what was sent: on the account for a test (nothing once the user left the screen), else at the head of the screen.
+     */
+    private fun accountRequest(call: suspend (Map<String, String>) -> (AccountsState) -> AccountsState, test: AccountTest? = null, then: () -> Unit) {
         val state = _ui.value
         if (state.connection != GatewaySocket.State.OPEN || state.accounts.busy) return
         val s = session
         val auth = languageAuth()
-        updateAccounts { it.copy(busy = true, error = null, savedKey = null) }
+        updateAccounts { it.copy(busy = true, error = null, savedKey = null, test = test) }
         scope.launch {
             try {
                 val change = call(auth)
@@ -3085,7 +3092,8 @@ class AppModel internal constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (s === session) updateAccounts { it.copy(error = accountFailure(e)) }
+                val reason = accountFailure(e)
+                if (s === session) updateAccounts { if (test == null) it.copy(error = reason) else it.copy(test = it.test?.copy(error = reason)) }
             } finally {
                 if (s === session) updateAccounts { it.copy(busy = false) }
             }
@@ -3146,6 +3154,13 @@ class AppModel internal constructor(
         val change: (AccountsState) -> AccountsState = { it }
         change
     }) { loadAccounts() }
+
+    /** Improvement 903: one short request with that account, only on the user's press. The listing is read again: a test can end or start the engine's block. */
+    fun testAccount(provider: String, name: String) = accountRequest({ auth ->
+        val check = if (testHooks != null) testHooks.testAccount(provider, name) else remote { testAccount(provider, name, auth) }
+        val change: (AccountsState) -> AccountsState = { it.copy(test = it.test?.copy(check = check)) }
+        change
+    }, AccountTest(provider, name)) { loadAccounts() }
 
     private fun applyAccountsAttention(attention: List<AccountAttention>) {
         if (attention == _ui.value.accounts.attention) return

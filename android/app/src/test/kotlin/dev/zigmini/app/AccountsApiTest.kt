@@ -8,6 +8,8 @@ import dev.zigmini.app.ui.answerAccountLogin
 import dev.zigmini.app.ui.appAccounts
 import dev.zigmini.app.ui.cancelAccountLogin
 import dev.zigmini.app.ui.pinAccount
+import dev.zigmini.app.ui.testAccount
+import dev.zigmini.app.ui.AccountCheck
 import dev.zigmini.app.ui.saveAccountKey
 import dev.zigmini.app.ui.startAccountLogin
 import dev.zigmini.core.GatewayApi
@@ -165,5 +167,26 @@ class AccountsApiTest {
         assertEquals(Triple(502, "http_502", null), Triple(proxy.status, proxy.error, proxy.detail))
         fake.busy = true
         assertEquals(409 to "accounts_busy", refusal { api.pinAccount(CLAUDE_ACCOUNTS, "work", fake.auth) })
+    }
+
+    /** Improvement 903: a test names the account; the outcome and its reason come back, and a refusal or an answer without a result is an error. */
+    @Test
+    fun aTestNamesTheAccountAndBringsBackItsOutcomeOrTheRefusal() {
+        fake.signedIn(CLAUDE_ACCOUNTS, "work")
+        fake.signedIn(CHATGPT_ACCOUNTS, "default")
+        fake.provider(CLAUDE_ACCOUNTS).tests["work"] = """{"model":"m","outcome":"ok","at":1}"""
+        fake.provider(CHATGPT_ACCOUNTS).tests["default"] = """{"model":"m","outcome":"failed","reason":"auth_error","status":401,"at":2}"""
+        assertEquals(listOf(true, true), api.appAccounts(fake.auth)?.providers?.take(2)?.map { it.accounts.single().canTest })
+        assertEquals(AccountCheck("ok", null), api.testAccount(CLAUDE_ACCOUNTS, "work", fake.auth))
+        assertEquals("POST /api/app/accounts/test", fake.seen.last().route)
+        assertEquals(json("""{"provider":"anthropic-subscription","name":"work"}"""), json(fake.seen.last().body))
+        assertEquals(AccountCheck("failed", "auth_error"), api.testAccount(CHATGPT_ACCOUNTS, "default", fake.auth))
+        assertTrue(fake.seen.all { it.auth == "Bearer device.fixture" })
+
+        assertEquals(409 to "test_unsupported", refusal { api.testAccount(CLAUDE_ACCOUNTS, "nobody", fake.auth) })
+        fake.provider(CLAUDE_ACCOUNTS).tests["work"] = "null"
+        assertEquals(200 to "malformed_account_test", refusal { api.testAccount(CLAUDE_ACCOUNTS, "work", fake.auth) })
+        fake.olderGatewayWithoutTest = true
+        assertEquals(listOf(false, false), api.appAccounts(fake.auth)?.providers?.take(2)?.map { it.accounts.single().canTest })
     }
 }

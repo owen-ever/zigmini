@@ -5,7 +5,9 @@ import android.content.Intent
 import android.os.Looper
 import androidx.lifecycle.ViewModelStore
 import dev.zigmini.app.ui.AccountAttention
+import dev.zigmini.app.ui.AccountCheck
 import dev.zigmini.app.ui.AccountEntry
+import dev.zigmini.app.ui.AccountTest
 import dev.zigmini.app.ui.AccountsNoticeKind
 import dev.zigmini.app.ui.AccountsState
 import dev.zigmini.app.ui.accountErrorText
@@ -321,6 +323,91 @@ class AccountsModelTest {
         assertEquals(accountErrorText("login_in_progress", null, UiLanguage.EN), model.accounts.error)
         pollOnce()
         assertEquals(0, loginReads())
+    }
+
+    private fun testsSent() = fake.count("POST /api/app/accounts/test")
+
+    /** Improvement 903: a press sends one request, no second one starts while it runs, and the outcome or the refusal stands on that account. */
+    @Test
+    fun aTestRunsOnceForAPressAndLeavesItsResultOnTheAccount() {
+        fake.signedIn(CLAUDE_ACCOUNTS, "work")
+        fake.signedIn(CHATGPT_ACCOUNTS, "default")
+        fake.provider(CLAUDE_ACCOUNTS).tests["work"] = """{"outcome":"ok"}"""
+        fake.provider(CHATGPT_ACCOUNTS).tests["default"] = """{"outcome":"failed","reason":"auth_error"}"""
+        val gate = CompletableDeferred<Unit>()
+        val pressed = mutableListOf<String>()
+        val real = hooks()
+        val model = connected(real.copy(testAccount = { provider, name ->
+            pressed += "$provider/$name"
+            gate.await()
+            real.testAccount(provider, name)
+        }))
+        model.openAccounts()
+        drain()
+        assertEquals("no account is tested without a press", emptyList<String>(), pressed)
+        val reads = fake.count("GET /api/app/accounts")
+        model.testAccount(CLAUDE_ACCOUNTS, "work")
+        model.testAccount(CLAUDE_ACCOUNTS, "work")
+        model.testAccount(CHATGPT_ACCOUNTS, "default")
+        drain()
+        assertTrue(model.accounts.busy)
+        assertEquals(AccountTest(CLAUDE_ACCOUNTS, "work"), model.accounts.test)
+        gate.complete(Unit)
+        drain()
+        assertEquals(listOf("$CLAUDE_ACCOUNTS/work"), pressed)
+        assertEquals(1, testsSent())
+        assertEquals(AccountTest(CLAUDE_ACCOUNTS, "work", AccountCheck("ok", null)), model.accounts.test)
+        assertFalse(model.accounts.busy)
+        assertEquals("a test can change what the engine says of the account", reads + 1, fake.count("GET /api/app/accounts"))
+
+        model.testAccount(CHATGPT_ACCOUNTS, "default")
+        drain()
+        assertEquals(AccountTest(CHATGPT_ACCOUNTS, "default", AccountCheck("failed", "auth_error")), model.accounts.test)
+
+        model.testAccount(CLAUDE_ACCOUNTS, "nobody")
+        drain()
+        assertEquals(AccountTest(CLAUDE_ACCOUNTS, "nobody", null, accountErrorText("test_unsupported", null, UiLanguage.EN)), model.accounts.test)
+        assertNull("the reason stands on the account, not at the head of the screen", model.accounts.error)
+        assertFalse(model.accounts.busy)
+        assertEquals(3, testsSent())
+    }
+
+    /** Improvement 903: a result belongs to the screen it was asked on; a late one shows nowhere, and the next request takes the old one away. */
+    @Test
+    fun leavingTheScreenDropsATestAndItsLateResult() {
+        fake.signedIn(CLAUDE_ACCOUNTS, "work")
+        fake.provider(CLAUDE_ACCOUNTS).tests["work"] = """{"outcome":"ok"}"""
+        var gate = CompletableDeferred<Unit>()
+        val real = hooks()
+        val model = connected(real.copy(testAccount = { provider, name ->
+            gate.await()
+            real.testAccount(provider, name)
+        }))
+        for (known in listOf("work", "nobody")) {
+            gate = CompletableDeferred()
+            model.openAccounts()
+            model.testAccount(CLAUDE_ACCOUNTS, known)
+            drain()
+            assertEquals(AccountTest(CLAUDE_ACCOUNTS, known), model.accounts.test)
+            model.closeAccounts()
+            assertNull(known, model.accounts.test)
+            gate.complete(Unit)
+            drain()
+            assertNull(known, model.accounts.test)
+            assertNull(known, model.accounts.error)
+            assertFalse(known, model.accounts.busy)
+        }
+        model.openAccounts()
+        model.testAccount(CLAUDE_ACCOUNTS, "work")
+        drain()
+        assertEquals(AccountCheck("ok", null), model.accounts.test?.check)
+        model.pinAccount(CLAUDE_ACCOUNTS, "work")
+        drain()
+        assertNull("the next request takes the old result away", model.accounts.test)
+        model.testAccount(CLAUDE_ACCOUNTS, "work")
+        drain()
+        model.closeAccounts()
+        assertNull("leaving clears a finished test", model.accounts.test)
     }
 
     @Test
