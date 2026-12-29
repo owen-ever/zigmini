@@ -801,9 +801,11 @@ that the keyboard is open, and the bar gives way to it.
 Navigation. `UiState.page` is the page that shows and `UiState.morePage` the screen of More that is open (`MorePage`:
 Gateway, Accounts, Language, Security, Manual, Version; null is the list). Back closes the detail of a
 work for the Work page (`backClosesDetail`), leaves a screen of More for its list and any other page for the chat; on the chat
-it is the system's (`backFrom`). `UiState.workDetail` is the work whose detail covers the Work page; like a screen of More it
-stays open while another page shows, and it closes when its work leaves the board. A page keeps its own state while another
-one shows: its scroll position, the chat's draft, the open screen of More. A tapped notification opens the inbox for a
+it is the system's (`backFrom`). Every way to another page (the bar, the rail, Back, a notification, a question's card, the
+detail of a work) closes the open screen of More, so More starts at its list the next time (`pageShown`, bug 902). An app that
+was only away, a phone that folds and a second press on More keep that screen. `UiState.workDetail` is the work whose detail
+covers the Work page; it stays open while another page shows, and it closes when its work leaves the board. A page keeps its
+own state while another one shows: its scroll position, the chat's draft. A tapped notification opens the inbox for a
 question and the chat otherwise. A wait for the computer and a gateway that cannot be reached take the whole screen as
 before; the failure screen gives way only to the gateway screen of More, where the phone is enrolled again
 (`frameScreenOf`). When the connection of a gateway ends (a switch, a removal, a refused device) its inbox and its work

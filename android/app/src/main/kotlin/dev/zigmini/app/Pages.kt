@@ -1,11 +1,15 @@
 package dev.zigmini.app
 
+import dev.zigmini.app.ui.AccountsState
+import dev.zigmini.app.ui.accountLoginRunning
+
 /*
  * The pages of the app and the rules of its frame (work 52664c6d): what fills the screen, what stands beside a page at which
  * width, and where Back leads. They are plain functions, so they are tested without a device.
  *
  * The rule functions are written without inline helpers or default arguments on purpose: PagesMutationTest mutates their
- * bytecode, and such helpers compile to constants no input can observe.
+ * bytecode, and such helpers compile to constants no input can observe. The last three change the state itself; they have a
+ * mutation test of their own (MoreFirstScreenMutationTest).
  */
 
 /** A page of the app, in the order of the bar and the rail. */
@@ -65,18 +69,19 @@ internal fun sideLookOf(widthDp: Int, page: AppPage, folded: Boolean): SideLook 
 
 /**
  * Where Back leads from [page] with [more] open on the More page, or null where it leaves the app. A screen of More leads to
- * the list of More, and every other page to the chat. While the gateway cannot be reached ([failed]) only its screen of More
- * shows: Back leads from there to the chat page, which is the failure screen until the gateway answers again.
+ * the list of More, and every other page to the chat, where no screen of More is open ([pageShown]). While the gateway cannot
+ * be reached ([failed]) only its screen of More shows: Back leads from there to the chat page, which is the failure screen
+ * until the gateway answers again.
  */
 internal fun backFrom(page: AppPage, more: MorePage?, failed: Boolean): PagePlace? = when {
     page == AppPage.Chat -> null
     page == AppPage.More && more != null && !failed -> PagePlace(AppPage.More, null)
-    else -> PagePlace(AppPage.Chat, more)
+    else -> PagePlace(AppPage.Chat, null)
 }
 
 /**
  * Whether Back closes the detail of a work: it covers the work page, so Back leads to that page before any other place. The
- * detail stays open under another page, as a screen of More does, and Back leaves that page by [backFrom].
+ * detail stays open under another page, and Back leaves that page by [backFrom].
  */
 internal fun backClosesDetail(page: AppPage, detailOpen: Boolean): Boolean {
     if (page != AppPage.Work) return false
@@ -112,4 +117,23 @@ fun headRoomOf(width: Int, title: Int, switch: Int, legend: Int, gap: Int): Head
     if (free >= switch + gap + legend) return HeadRoom.All
     if (free >= switch) return HeadRoom.Switch
     return HeadRoom.None
+}
+
+/** The accounts screen as closing leaves it: a sign-in that still runs stays (the user comes back to it from the browser), an ended one goes. */
+internal fun AccountsState.closed(): AccountsState = copy(open = false, error = null, savedKey = null, login = login.takeIf(::accountLoginRunning))
+
+/** [state] with the screen of More closed that is open: what that screen held open for itself (the accounts, the security lists, the manual) closes with it. */
+internal fun leftMoreScreen(state: UiState): UiState = state.copy(
+    morePage = null, manual = null, fontSample = null, allowedValues = state.allowedValues.copy(open = false),
+    accounts = if (state.accounts.open) state.accounts.closed() else state.accounts,
+)
+
+/**
+ * [state] with [page] shown. Every way to another page comes through here (the bar and the rail, Back, a notification, a
+ * question's card, the detail of a work), so the screen of More that was open closes and More starts at its list the next time
+ * (bug 902). More itself, pressed again, keeps its screen; an app that was only away changes no page and keeps it too.
+ */
+internal fun pageShown(state: UiState, page: AppPage): UiState {
+    if (page == AppPage.More) return state.copy(page = page)
+    return leftMoreScreen(state).copy(page = page)
 }

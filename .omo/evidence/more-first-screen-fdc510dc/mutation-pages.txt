@@ -1,0 +1,57 @@
+seed=1241734253232 mutants=56 excluded=0 chosen=56
+frameScreenOf@IFEQ#0:negate killed: AssertionError: waiting on Chat/null (failed=false) expected:<EnrollWait> but was:<Pages>
+frameScreenOf@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.FrameScreen
+frameScreenOf@IFNE#0:negate killed: AssertionError: a gateway that answers shows the pages on Chat/null expected:<Pages> but was:<Unreachable>
+frameScreenOf@ARETURN#1:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.FrameScreen
+frameScreenOf@ARETURN#2:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.FrameScreen
+frameScreenOf@ARETURN#3:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.FrameScreen
+railShown@SIPUSH#0:600to601 killed: AssertionError: the rail at 600dp
+railShown@SIPUSH#0:600to599 killed: AssertionError: no rail at 599dp
+railShown@IF_ICMPLT#0:negate killed: AssertionError: no rail at 320dp
+railShown@IF_ICMPLT#0:boundary killed: AssertionError: the rail at 600dp
+railShown@ICONST_1#0:1to2 killed: AssertionError: the rail at 600dp
+railShown@ICONST_1#0:1to0 killed: AssertionError: the rail at 600dp
+railShown@ICONST_0#0:0to1 killed: AssertionError: no rail at 320dp
+railShown@ICONST_0#0:0to-1 killed: AssertionError: no rail at 320dp
+barShown@IFEQ#0:negate killed: AssertionError: the bar at 320dp
+barShown@ICONST_0#0:0to1 killed: AssertionError: no bar beside the rail at 600dp
+barShown@ICONST_0#0:0to-1 killed: AssertionError: no bar beside the rail at 600dp
+barShown@IFNE#0:negate killed: AssertionError: the bar at 320dp
+barShown@ICONST_1#0:1to2 killed: AssertionError: the bar at 320dp
+barShown@ICONST_1#0:1to0 killed: AssertionError: the bar at 320dp
+barShown@ICONST_0#1:0to1 killed: AssertionError: an open keyboard hides the bar at 320dp
+barShown@ICONST_0#1:0to-1 killed: AssertionError: an open keyboard hides the bar at 320dp
+sideLookOf@SIPUSH#0:800to801 killed: AssertionError: beside the chat at 800dp expected:<Column> but was:<None>
+sideLookOf@SIPUSH#0:800to799 killed: AssertionError: nothing at the right at 799dp on Chat expected:<None> but was:<Column>
+sideLookOf@IF_ICMPGE#0:negate killed: AssertionError: nothing at the right at 390dp on Chat expected:<None> but was:<Column>
+sideLookOf@IF_ICMPGE#0:boundary killed: AssertionError: beside the chat at 800dp expected:<Column> but was:<None>
+sideLookOf@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.SideLook
+sideLookOf@ARETURN#1:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.SideLook
+sideLookOf@IFEQ#0:negate killed: AssertionError: beside the chat at 800dp expected:<Column> but was:<Strip>
+sideLookOf@ARETURN#2:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.SideLook
+sideLookOf@ARETURN#3:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.SideLook
+backFrom@IFNULL#0:negate killed: AssertionError: the list of More leads to the chat (failed=false) expected:<PagePlace(page=Chat, more=null)> but was:<PagePlace(page=More, more=null)>
+backFrom@IFNE#0:negate killed: AssertionError: Gateway leads to the list of More expected:<PagePlace(page=More, more=null)> but was:<PagePlace(page=Chat, more=null)>
+backFrom@ARETURN#0:returnNull killed: AssertionError: the inbox leads to the chat, where no screen of More is open expected:<PagePlace(page=Chat, more=null)> but was:<null>
+backClosesDetail@ICONST_0#0:0to1 killed: AssertionError: no detail is open on Chat
+backClosesDetail@ICONST_0#0:0to-1 killed: AssertionError: no detail is open on Chat
+withoutGatewayScreen@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.PagePlace
+withoutGatewayData@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.PagePlace
+badgeText@IFGT#0:negate killed: AssertionError: no count expected null, but was:<0>
+badgeText@IFGT#0:boundary killed: AssertionError: no count expected null, but was:<0>
+badgeText@BIPUSH#0:99to100 killed: ComparisonFailure: expected:<[99+]> but was:<[100]>
+badgeText@BIPUSH#0:99to98 killed: ComparisonFailure: expected:<99[]> but was:<99[+]>
+badgeText@IF_ICMPLE#0:negate killed: ComparisonFailure: expected:<[1]> but was:<[99+]>
+badgeText@IF_ICMPLE#0:boundary killed: ComparisonFailure: expected:<99[]> but was:<99[+]>
+badgeText@ARETURN#0:returnNull killed: AssertionError: expected:<1> but was:<null>
+headRoomOf@ISUB#0:toIADD killed: AssertionError: the switch alone expected:<[Switch, Switch]> but was:<[All, All]>
+headRoomOf@ISUB#1:toIADD killed: AssertionError: the switch alone expected:<[Switch, Switch]> but was:<[All, Switch]>
+headRoomOf@IADD#0:toISUB killed: AssertionError: the switch alone expected:<[Switch, Switch]> but was:<[All, Switch]>
+headRoomOf@IADD#1:toISUB killed: AssertionError: the switch alone expected:<[Switch, Switch]> but was:<[All, All]>
+headRoomOf@IF_ICMPLT#0:negate killed: AssertionError: all of it expected:<[All, All]> but was:<[Switch, Switch]>
+headRoomOf@IF_ICMPLT#0:boundary killed: AssertionError: all of it expected:<[All, All]> but was:<[Switch, All]>
+headRoomOf@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.HeadRoom
+headRoomOf@IF_ICMPLT#1:negate killed: AssertionError: the switch alone expected:<[Switch, Switch]> but was:<[None, None]>
+headRoomOf@IF_ICMPLT#1:boundary killed: AssertionError: the switch alone expected:<[Switch, Switch]> but was:<[Switch, None]>
+headRoomOf@ARETURN#1:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.HeadRoom
+headRoomOf@ARETURN#2:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.HeadRoom

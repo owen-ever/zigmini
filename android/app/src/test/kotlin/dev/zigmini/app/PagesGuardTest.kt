@@ -63,14 +63,14 @@ internal fun guardSideColumn(rule: PageRule) {
 internal fun guardBack(rule: PageRule) {
     for (failed in listOf(false, true)) for (more in MORE_PLACES) {
         assertNull("the chat leaves the app (failed=$failed, more=$more)", rule.back(AppPage.Chat, more, failed))
-        assertEquals("the inbox leads to the chat and the screen of More stays open", PagePlace(AppPage.Chat, more), rule.back(AppPage.Inbox, more, failed))
-        assertEquals("the work page leads to the chat and the screen of More stays open", PagePlace(AppPage.Chat, more), rule.back(AppPage.Work, more, failed))
+        assertEquals("the inbox leads to the chat, where no screen of More is open", PagePlace(AppPage.Chat, null), rule.back(AppPage.Inbox, more, failed))
+        assertEquals("the work page leads to the chat, where no screen of More is open", PagePlace(AppPage.Chat, null), rule.back(AppPage.Work, more, failed))
         assertEquals("the list of More leads to the chat (failed=$failed)", PagePlace(AppPage.Chat, null), rule.back(AppPage.More, null, failed))
     }
     for (more in MorePage.entries) {
         assertEquals("$more leads to the list of More", PagePlace(AppPage.More, null), rule.back(AppPage.More, more, false))
         // The gateway cannot be reached: only the gateway screen shows, and Back leads to the chat page, which is the failure screen.
-        assertEquals("$more leads to the chat page while the gateway cannot be reached", PagePlace(AppPage.Chat, more), rule.back(AppPage.More, more, true))
+        assertEquals("$more leads to the chat page while the gateway cannot be reached", PagePlace(AppPage.Chat, null), rule.back(AppPage.More, more, true))
     }
 }
 

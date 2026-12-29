@@ -273,8 +273,8 @@ private val BAR_BOTTOM = 14.dp
 
 /**
  * The frame of the four pages (work 52664c6d): the bar under the page on a phone, the rail at its left from 600dp, and from
- * 800dp the side column beside the chat and the inbox. A page keeps its own state (the scroll position, a draft, the screen
- * of More that is open) while another one shows, as the chat did under the inbox. Back closes the detail of a work for the
+ * 800dp the side column beside the chat and the inbox. A page keeps its own state (the scroll position, a draft) while another
+ * one shows, as the chat did under the inbox; only the screen of More that is open closes. Back closes the detail of a work for the
  * work page, leaves a screen of More for its list and any other page for the chat; on the chat it is the system's.
  */
 @Composable

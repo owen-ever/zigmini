@@ -327,7 +327,7 @@ data class UiState(
     val securityBaseline: SecurityBaseline = SecurityBaseline(),
     /** The page that shows (work 52664c6d, Pages.kt): the bar and the rail choose it, and Back leaves it for the chat. */
     val page: AppPage = AppPage.Chat,
-    /** The screen of the More page that is open; null is its list. It stays open while another page shows. */
+    /** The screen of the More page that is open; null is its list, and also what stands here while another page shows ([pageShown]). */
     val morePage: MorePage? = null,
     val inboxLoading: Boolean = false,
     val inboxError: String? = null,
@@ -851,18 +851,9 @@ class AppModel internal constructor(
 
     private fun UiState.at(place: PagePlace) = copy(page = place.page, morePage = place.more)
 
-    /** The accounts screen as closing leaves it: a sign-in that still runs stays (the user comes back to it from the browser), an ended one goes. */
-    private fun AccountsState.closed() = copy(open = false, error = null, savedKey = null, login = login.takeIf(::accountLoginRunning))
-
-    /** [state] with the screen of More closed that is open: what that screen held open for itself (the accounts, the security lists, the manual) closes with it. */
-    private fun leftMoreScreen(state: UiState): UiState = state.copy(
-        morePage = null, manual = null, fontSample = null, allowedValues = state.allowedValues.copy(open = false),
-        accounts = if (state.accounts.open) state.accounts.closed() else state.accounts,
-    )
-
     /** Shows [page] (work 52664c6d): the bar and the rail, and Back, which leads to the chat. The inbox reads its list again when it opens. */
     fun openPage(page: AppPage) {
-        _ui.update { it.copy(page = page) }
+        _ui.update { pageShown(it, page) }
         if (page == AppPage.Inbox && _ui.value.connection == GatewaySocket.State.OPEN) {
             loadInbox(reset = true)
             reloadSecurity()
@@ -1714,7 +1705,7 @@ class AppModel internal constructor(
             _ui.update { it.copy(notice = tx("app.originalElsewhere", "conv" to decision.ownerConv)) }
             return
         }
-        _ui.update { it.copy(page = AppPage.Chat, focusAction = decision.originalActionId) }
+        _ui.update { pageShown(it, AppPage.Chat).copy(focusAction = decision.originalActionId) }
         seekFocus()
     }
 
@@ -3364,7 +3355,7 @@ class AppModel internal constructor(
         workDetailLoad?.cancel()
         _ui.update { state ->
             if (work == null) state.copy(workDetail = null)
-            else state.copy(page = AppPage.Work, workDetail = WorkDetailView(work.id, supported = !workDetailsMissing))
+            else pageShown(state, AppPage.Work).copy(workDetail = WorkDetailView(work.id, supported = !workDetailsMissing))
         }
         syncWorkDetail()
     }
