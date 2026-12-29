@@ -2505,25 +2505,33 @@ export class Hub {
 		rt.wake = wake;
 		for (const update of updates) rt.notified.add(update.id);
 		let room = WORK_WAKE_DETAILS;
+		const works = this.workSummary(convId);
+		// Bug 879: a report that ends a work ends it only when no newer command came. Main took the kind of the report for the state of the work.
+		const notClosed = ({ kind, workId }: WorkUpdate) => {
+			const open = kind === "completed" || kind === "failed" || kind === "cancelled" ? works.find(({ id }) => id === workId) : undefined;
+			return open ? { not_closed: { status: open.status, latest_command_seq: open.latest_command_seq } } : {};
+		};
 		const carried = updates.map((update) => {
 			const size = JSON.stringify(update.details ?? null).length;
 			const fits = size <= room;
 			if (fits) room -= size;
 			return { id: update.id, work_id: update.workId, title: this.store.getWork(update.workId)?.title, kind: update.kind, command_seq: update.commandSeq,
 				received_at: update.receivedAt, summary: update.summary, ...(fits ? { details: update.details } : { details_left_out: true }),
-				...(instructionDone(update) ? { instruction_done: true } : {}) };
+				...(instructionDone(update) ? { instruction_done: true } : {}), ...notClosed(update) };
 		});
 		const receipt = this.requireOmo().command("send_custom_message", {
 			sessionId, customType: "zgw.work_update", display: false, triggerTurn: true, deliverAs: "followUp",
 			details: source.input_ref,
 			content: JSON.stringify({
-				...source.input_ref, handoff, works: this.workSummary(convId),
+				...source.input_ref, handoff, works,
 				updates: carried,
 				instruction: "These are the whole reports, so do not read them again. Publish the result of all of them with one zgw_work_publish call. Do not repeat the published text." +
 					(carried.some((update) => "details_left_out" in update) ? " An update with details_left_out was too long for this message: read it with zgw_work_list filter unreported." : "") +
 					// Bug 767: such a work stays open until main goes on with it or closes it.
 					(updates.some(instructionDone) ? " An update with instruction_done finished its instruction only: that work is still open and waits. " +
-						"Send its next instruction with zgw_work_send, or close it with zgw_work_close when its goal is met." : ""),
+						"Send its next instruction with zgw_work_send, or close it with zgw_work_close when its goal is met." : "") +
+					(carried.some((update) => "not_closed" in update) ? " An update with not_closed did not end its work: a newer command came after the one it answers. " +
+						"That work goes on, so do not say that it is finished." : ""),
 			}),
 		}).then(() => {
 			if (generation === this.generation && this.omoStatus === "ready") this.store.ackMainInput(input);
