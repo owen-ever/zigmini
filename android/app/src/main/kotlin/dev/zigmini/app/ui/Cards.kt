@@ -1,5 +1,6 @@
 package dev.zigmini.app.ui
 
+import android.os.Bundle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -25,6 +26,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -423,11 +425,40 @@ internal class AnswerDraft {
         "question" -> DecisionResponse.Answers(answers(req), comment.trim().ifEmpty { null })
         else -> null
     }
+
+    companion object {
+        /**
+         * Bug 891: Android builds the screen anew when the phone is folded, unfolded or turned, and a page or a message out of sight is
+         * dropped. What was picked and typed is kept meanwhile. [question] tells what was asked, so a changed question starts empty.
+         */
+        fun saver(question: Int) = Saver<AnswerDraft, Bundle>(
+            save = { draft ->
+                Bundle().apply {
+                    putInt("question", question)
+                    putString("value", draft.value)
+                    draft.confirmed?.let { putBoolean("confirmed", it) }
+                    putBundle("picked", Bundle().apply { draft.picked.forEach { (id, labels) -> putStringArrayList(id, ArrayList(labels)) } })
+                    putBundle("texts", Bundle().apply { draft.texts.forEach { (id, text) -> putString(id, text) } })
+                    putString("comment", draft.comment)
+                }
+            },
+            restore = { saved ->
+                if (saved.getInt("question") != question) null
+                else AnswerDraft().apply {
+                    value = saved.getString("value")
+                    if (saved.containsKey("confirmed")) confirmed = saved.getBoolean("confirmed")
+                    saved.getBundle("picked")?.let { all -> for (id in all.keySet()) picked[id] = all.getStringArrayList(id).orEmpty() }
+                    saved.getBundle("texts")?.let { all -> for (id in all.keySet()) texts[id] = all.getString(id).orEmpty() }
+                    comment = saved.getString("comment").orEmpty()
+                }
+            },
+        )
+    }
 }
 
 @Composable
 private fun QuestionForm(req: ActionRequest, answer: (ActionAnswer) -> Unit, enabled: Boolean) {
-    val draft = remember(req.actionId) { AnswerDraft() }
+    val draft = rememberSaveable(req.actionId, saver = AnswerDraft.saver(req.actionId.hashCode())) { AnswerDraft() }
     QuestionFields(req, draft, enabled)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         PillButton(sx("screens.send"), ButtonKind.Main, enabled = enabled) {
@@ -693,7 +724,8 @@ internal fun rememberAnswering(decision: DecisionInfo, inbox: InboxState, online
     val reference = inbox.references[decision.id]
     // A lost draft is not carried over: after a conflict or a changed question the form starts empty. An answer whose reply
     // was lost shows as picked again, so the retry is the very same request.
-    val draft = remember(decision.id, reference, decision.payload) { AnswerDraft().also { it.seed(inbox.uncertainRequest(decision.id)?.response) } }
+    val asked = listOf(decision.id, reference, decision.payload).hashCode()
+    val draft = rememberSaveable(asked, saver = AnswerDraft.saver(asked)) { AnswerDraft().also { it.seed(inbox.uncertainRequest(decision.id)?.response) } }
     return Answering(decision, req, inbox, online, draft)
 }
 

@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -145,6 +146,13 @@ internal fun InboxPanel(state: UiState, actions: AppActions) {
             if (index >= 0) list.scrollToItem(index)
             // A question already answered elsewhere is not in the current list: the inbox just stays at its top (bug 166).
             if (inboxFocusDone(index >= 0, online, inbox.loaded, state.inboxLoading, state.inboxError != null)) actions.inboxFocusHandled()
+        }
+        // The newest question stands first. By itself the list holds on to the card it shows, so one that came in above it stayed out of sight,
+        // also after another page. A list at its top stays at its top; who reads further down keeps the place.
+        val newest = state.security.sorted.firstOrNull()?.id ?: inbox.sorted.firstOrNull { !it.securityCheck }?.id
+        DisposableEffect(newest) {
+            if (list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0) list.requestScrollToItem(0)
+            onDispose { }
         }
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth().testTag("inbox-list"),
