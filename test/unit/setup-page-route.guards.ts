@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, w
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { Subprocess } from "bun";
+import { hashSecret, newDeviceCredentials } from "../../src/devices.ts";
 import type { ReminderPayload } from "../../src/schedule/reminders.ts";
 import { Store } from "../../src/store.ts";
 import { waitForLine, within } from "../contract/harness.ts";
@@ -37,6 +38,8 @@ export interface Gateway {
 	readonly appPort: number;
 	readonly log: () => string;
 	readonly phone: string;
+	/** A phone that enrolled again and hasn't used its new credential yet, so its earlier registration is still there. */
+	readonly renewed: { readonly credential: string; readonly earlier: string };
 	/** The id of the reminder row an old gateway planned and never sent (fired_at NULL, fire_at a minute before the start). */
 	readonly oldReminder: string;
 	/** Requests the stand-in schedule service (the old schedule.json's apiBase) has answered. */
@@ -89,7 +92,12 @@ export async function startGateway(main: string): Promise<Gateway> {
 	const fireAt = Date.now() - 60_000;
 	const oldReminder = `routine:old@${new Date(fireAt).toISOString()}`;
 	const planned: ReminderPayload = { id: oldReminder, title: "Old routine", start: new Date(fireAt).toISOString(), end: null, allDay: false, minutesBefore: 0, note: "" };
-	new Store(dataDir).close();
+	const store = new Store(dataDir);
+	const [earlier, latest] = [newDeviceCredentials(), newDeviceCredentials()];
+	for (const [device, replaces] of [[earlier, null], [latest, earlier.id]] as const) {
+		store.addDevice({ id: device.id, name: "Renewed phone", model: "Contract", secretHash: hashSecret(device.secret), code: device.code, encrypted: false, replaces, now: Date.now() });
+	}
+	store.close();
 	const db = new Database(join(dataDir, "gateway.sqlite"));
 	db.query("INSERT INTO reminders (id, fire_at, data, fired_at) VALUES (?, ?, ?, NULL)").run(oldReminder, fireAt, JSON.stringify(planned));
 	db.close();
@@ -135,7 +143,7 @@ export async function startGateway(main: string): Promise<Gateway> {
 	// The front name a proxy passes as Host (Tailscale Serve, the operator's domain) comes from access.json (src/gateway-hosts.ts).
 	writeFileSync(join(home, "access.json"), `${JSON.stringify({ choice: "domain", url: `https://${FRONT}` })}\n`);
 	return {
-		home, webPort, appPort, log: () => log, phone, oldReminder, standInRequests: () => standInRequests, oldFiles,
+		home, webPort, appPort, log: () => log, phone, renewed: { credential: `${latest.id}.${latest.secret}`, earlier: earlier.id }, oldReminder, standInRequests: () => standInRequests, oldFiles,
 		kill: async (signal) => {
 			proc.kill(signal);
 			return await within(proc.exited, `setup route gateway exit after ${signal}`, 30_000);

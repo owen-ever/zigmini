@@ -74,6 +74,12 @@ export const GUARDS: readonly Guard<Gateway>[] = [
 			for (const path of ["/ws", "/ws?role=notify"]) strictEqual(await opens(g.webPort, path, { host, origin }), true, `${path} from ${origin}`);
 		}
 	} },
+	{ name: "a request on the web port isn't taken for one of the encrypted app port, whose first use ends the phone's earlier registration", run: async (g) => {
+		const kept = async () => ((await call(g, "GET", "/api/devices")).json as { id: string }[]).some(({ id }) => id === g.renewed.earlier);
+		strictEqual(await kept(), true, "before the request");
+		strictEqual((await call(g, "GET", "/api/device/status", { headers: { authorization: `Bearer ${g.renewed.credential}` } })).status, 200);
+		strictEqual(await kept(), true, "after the request");
+	} },
 	{ name: "programs that name no page work: the command line on the web port, an approved phone on the app port", run: async (g) => {
 		strictEqual((await call(g, "POST", "/api/notify", { body: JSON.stringify({ title: "command line" }) })).status, 200);
 		strictEqual(await opens(g.webPort, "/ws", {}), true);
