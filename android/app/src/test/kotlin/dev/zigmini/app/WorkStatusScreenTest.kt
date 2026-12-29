@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -752,6 +753,29 @@ class WorkStatusScreenTest {
         rule.mainClock.advanceTimeByFrame()
         rule.onNodeWithTag("work-status-incoming").assertDoesNotExist()
         rule.onNodeWithTag("work-status-hub").assertIsDisplayed()
+    }
+
+    /** The drawing moves for as long as the main agent answers, so a frame that composes it anew costs all that time. */
+    @Test
+    fun theMovingPictureComposesNothingOnItsFrames() {
+        val work = WorkStatusItem(WorkItemKind.Work, "one", "main", "결제 점검 완료", WorkItemState.Completed, ago(1), reported = 10)
+        val main = work.copy(kind = WorkItemKind.Session, id = "main", state = WorkItemState.Running, reported = 0)
+        val running = work.copy(state = WorkItemState.Running, reported = 0)
+        val status = mutableStateOf<WorkStatus?>(WorkStatus(1, listOf(main)))
+        rule.mainClock.autoAdvance = false
+        rule.setContent { ZigTheme { ZigApp(UiState(screen = Screen.Chat, page = AppPage.Work, workStatus = status.value), AppActions()) } }
+        fun composed() = Recomposer.runningRecomposers.value.sumOf { it.changeCount }
+        val boards = listOf("only the main agent works" to status.value, "a work runs as well" to WorkStatus(2, listOf(main, running), listOf(running, null, null, null, null, null)))
+        for ((name, board) in boards) {
+            rule.runOnIdle { status.value = board }
+            // By then the figure has formed and no signal is on its way any more.
+            rule.mainClock.advanceTimeBy(4_000)
+            rule.waitForIdle()
+            val before = composed()
+            rule.mainClock.advanceTimeBy(1_000)
+            rule.waitForIdle()
+            assertEquals(name, before, composed())
+        }
     }
 
     @Test

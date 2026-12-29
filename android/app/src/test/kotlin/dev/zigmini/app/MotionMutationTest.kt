@@ -11,7 +11,7 @@ import kotlin.random.Random
 
 /**
  * Mutation run for the rules of what opens and closes (work 52664c6d), local only like [ChatOrderMutationTest]: each run picks
- * [MUTANTS] code mutants of `glideMillis` and `keptOffset` in `ui/Motion.kt` at random (ZGW_MUTATION_SEED replays a run;
+ * [MUTANTS] code mutants of the rules in `ui/Motion.kt` (`glideMillis` to `shadowFade`) at random (ZGW_MUTATION_SEED replays a run;
  * ZGW_MUTANTS=all runs every mutant) and runs the guards of [MotionGuardTest] against each one. A surviving mutant fails the
  * run; the log goes to build/mutation/motion.txt.
  */
@@ -52,6 +52,6 @@ class MotionMutationTest {
     }
 
     private companion object {
-        const val MUTANTS = 20
+        const val MUTANTS = 30
     }
 }

@@ -114,11 +114,18 @@ private const val CHIP_W = 116f
 internal const val CHIP_H = 96f
 private const val ROW_GAP = 116f
 private const val GAP_X = 14f
+
+/** The run a link keeps between the ring around Zig and a card on a phone of 390dp or more, and how much of its width a card gives for it. */
+private const val LINK_RUN = 16f
+private const val CHIP_GIVE = 8f
 internal const val HUB_R = 30f
 private const val MAX_DRAWING_W = 420f
 
 /** The dark ground reaches this far past the drawing. Its cards stand on the drawing's edges, and on a light page they looked cut off there. */
 private const val GROUND_INSET = 8f
+
+/** The page beside the panel. With the ground's inset it leaves the drawing 352dp on a phone of 390dp: room for 112dp cards and the links' run. */
+private const val PANEL_SIDE = 11f
 private val MAX_ROWS = (MAX_NODES + 1) / 2
 private val DRAWING_H = TOP + (MAX_ROWS - 1) * ROW_GAP + CHIP_H + 8f
 
@@ -199,7 +206,9 @@ internal class Geo(val width: Float, val chipW: Float, val cx: Float, val cy: Fl
 }
 
 internal fun geometry(width: Float, slots: List<WorkStatusItem?>, maxChipW: Float = CHIP_W): Geo {
-    val chipW = min(maxChipW, (width - 2 * GAP_X - 2 * (HUB_R + 8)) / 2)
+    // Where a full card would come too near the ring, it gives up to CHIP_GIVE of its width, so the links keep their run.
+    val lacks = CHIP_W + orbitRadius(HUB_R) + LINK_RUN - width / 2
+    val chipW = min(maxChipW - lacks.coerceIn(0f, CHIP_GIVE), (width - 2 * GAP_X - 2 * (HUB_R + 8)) / 2)
     val cx = width / 2
     val cy = TOP + (MAX_ROWS - 1) * ROW_GAP / 2 + CHIP_H / 2
     val empty = mutableListOf<Offset>()
@@ -375,13 +384,13 @@ internal fun WorkStatusPanel(
 
     Column(
         modifier.fillMaxWidth().background(Zig.bg).pointerInput(Unit) { detectTapGestures { nameKey = null } }
-            .padding(12.dp).testTag("work-status"),
+            .padding(horizontal = PANEL_SIDE.dp, vertical = 12.dp).testTag("work-status"),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 tr(WorkStatusUiStrings, "ws.title"), color = Zig.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f).padding(horizontal = 6.dp).semantics { heading() },
+                modifier = Modifier.weight(1f).padding(horizontal = 7.dp).semantics { heading() },
             )
         }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -427,7 +436,7 @@ internal fun WorkStatusPanel(
                         Modifier.size(width.dp, DRAWING_H.dp).semantics { contentDescription = profile.agentName },
                         icon = profile.agentAvatar,
                     )
-                    Diagram(geo, motion, main?.state == WorkItemState.Running, packets, reports.values.toList(), userSignals.values.toList())
+                    Diagram(geo, motion, packets, reports.values.toList(), userSignals.values.toList())
                     Publisher(Modifier.offset(((width - PUB_W) / 2).dp, 0.dp), userName)
                     for (point in geo.empty) {
                         Box(
@@ -545,12 +554,13 @@ private fun Links(geo: Geo, motion: HubMotion) {
 }
 
 @Composable
-private fun Diagram(staticGeo: Geo, motion: HubMotion, mainRunning: Boolean, packets: Map<String, Float>, reports: List<ReportSignal>, userSignals: List<Float>) {
-    val cycle = if (mainRunning || shotNodes(staticGeo).isNotEmpty()) {
-        val turn by rememberInfiniteTransition().animateFloat(0f, 1f, infiniteRepeatable(tween(12_000, easing = LinearEasing)))
-        turn
+private fun Diagram(staticGeo: Geo, motion: HubMotion, packets: Map<String, Float>, reports: List<ReportSignal>, userSignals: List<Float>) {
+    // Only the shots of running works ride on this clock, so it runs with them alone. It is read where they are drawn: a frame composes
+    // nothing. Before, it also ran while only the main agent worked, and all of this was composed and drawn anew on every frame for nothing.
+    val cycle = if (shotNodes(staticGeo).isNotEmpty()) {
+        rememberInfiniteTransition().animateFloat(0f, 1f, infiniteRepeatable(tween(12_000, easing = LinearEasing)))
     } else {
-        0f
+        null
     }
     val reportTag = when {
         reports.any { it.elapsed < 1000f } -> "work-status-incoming"
@@ -567,7 +577,7 @@ private fun Diagram(staticGeo: Geo, motion: HubMotion, mainRunning: Boolean, pac
         val orbit = orbitRadius(HUB_R)
         val hub = p(geo.cx, geo.cy)
         for (shot in shots) {
-            val phase = shot.phase((cycle * 5f) % 1f)
+            val phase = shot.phase(((cycle?.value ?: 0f) * 5f) % 1f)
             val node = shot.node
             if (phase < 0.55f) {
                 cometTail(phase / 0.55f, 12_000f / 5f * 0.55f, node.hue, 2.8f) { t -> node.at(t).let { p(it.x, it.y) } }

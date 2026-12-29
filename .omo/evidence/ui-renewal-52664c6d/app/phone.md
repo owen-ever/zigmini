@@ -47,6 +47,6 @@
 
 ## 다시 돌리는 방법
 
-1. `.omo/evidence/send-glass-270511de/emulator/`의 `prepare.py`와 `emulator.sh`에서 폴더와 포트를 바꿔 가상 폰을 만듭니다.
+1. 이 맥의 가상 폰은 `~/.zigmini-release/android-emulator/`의 것만 씁니다. `~/.zigmini-release/android-emulator/emulator.sh <작업 폴더> start-adb`를 먼저 실행하면 `<작업 폴더>/emulator.sh`가 생깁니다. 이 파일을 `phone-check.ts`에 줍니다. SDK를 다른 폴더로 복사하지 않습니다. 복사하면 맥이 새 프로그램으로 보고 로컬 네트워크 권한 창을 다시 띄울 수 있습니다. 자세한 것은 그 폴더의 `README.md`에 있습니다.
 2. 새 앱과 3.3.2-beta 앱을 `android/build.sh apk`로 빌드합니다. 배포용 앱과는 키가 달라 덮어 설치되지 않습니다.
 3. 임시 홈을 정하고 헤비슬롯에서 `phone-check.ts`를 돌립니다. 쓰는 법은 파일의 첫머리에 있습니다. 한 번에 4분에서 5분 걸립니다.

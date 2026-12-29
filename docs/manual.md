@@ -442,6 +442,8 @@ Press **Settings** in the menu. The list on the left has eight groups, and the c
 
 **Low-spec mode** turns the see-through buttons and their waves into plain buttons, and the logo stands still. Everything stays at its place and works the same. Turn it on when the computer is slow. The work status drawing keeps moving, because its movement tells you what the works do. Low-spec mode is off by default.
 
+Parts that open and close, such as the side column and the menus, glide into place. With low-spec mode, or when your computer asks for less motion, they change at once. In Safari and Firefox they always change at once.
+
 Both choices belong to this browser only. The phone app has its own.
 
 #### Language
@@ -948,7 +950,7 @@ On a phone, the four menus are at the bottom of the screen. On an unfolded phone
 - Tap a gateway's name to switch to it. The one in use shows "In use".
 - **Delete**, then **Confirm delete**, removes the gateway from the phone.
 
-Choose the theme in **More > Language and notifications**: **Light**, **Dark** or **Follow the device**. Turn on **Low-spec mode** in **More** to replace the moving waves and the glass look with plain buttons. Both choices belong to this phone only, and they stay when you switch gateways.
+Choose the theme in **More > Language and notifications**: **Light**, **Dark** or **Follow the device**. Turn on **Low-spec mode** in **More** to replace the moving waves and the glass look with plain buttons. Both choices belong to this phone only, and they stay when you switch gateways. Parts that open and close glide in the app too. They change at once with low-spec mode, or when Android's animations are off.
 
 ### 4.2 Device registration
 

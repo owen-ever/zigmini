@@ -49,6 +49,15 @@ internal fun glideMillis(opens: Boolean, plain: Boolean): Int {
     return 180
 }
 
+/**
+ * How much the side column covers what is under it when it is [shown] of its way open: all, but for the last third before the strip.
+ * The drawing in it is dark in both looks, and half faded on a light page it is a grey band.
+ */
+internal fun columnFade(shown: Float): Float = (3 * shown).coerceAtMost(1f)
+
+/** How much of its shadow something that [floats] has when it is [shown] of its way open: none before the last third. See [glidingShadow]. */
+internal fun shadowFade(shown: Float): Float = (3 * shown - 2).coerceAtLeast(0f)
+
 /** The way of something that opens or closes, for an animation that can turn back where it stands. */
 @Composable
 @ReadOnlyComposable
@@ -101,10 +110,14 @@ internal fun Modifier.floats(glide: Glide): Modifier = graphicsLayer {
     compositingStrategy = CompositingStrategy.ModulateAlpha
 }.leaving(!glide.open)
 
-/** The shadow of something that [floats]. Android draws a shadow whole while its layer is still faint, as a grey frame, so it comes and goes with [glide] by itself. */
+/**
+ * The shadow of something that [floats]. Android draws it under the whole of its layer, so while that is still faint the shadow shows
+ * through as a grey frame. It comes in the last third of the way, when there is hardly anything left to see through.
+ */
 internal fun Modifier.glidingShadow(glide: Glide, elevation: Dp, around: Shape): Modifier = graphicsLayer {
-    shadowElevation = elevation.toPx() * glide.shown
-    ambientShadowColor = Color.Black.copy(alpha = glide.shown)
+    val there = shadowFade(glide.shown)
+    shadowElevation = elevation.toPx() * there
+    ambientShadowColor = Color.Black.copy(alpha = there)
     spotShadowColor = ambientShadowColor
     shape = around
     clip = false

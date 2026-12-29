@@ -136,9 +136,6 @@ internal fun PageSide(look: SideLook, state: UiState, actions: AppActions) {
     }
 }
 
-/** How much the column covers what is under it when it is [shown] of its way open: all, but for the last third before the strip. */
-private fun columnFade(shown: Float): Float = (3 * shown).coerceAtMost(1f)
-
 @Composable
 private fun SideColumn(state: UiState, actions: AppActions, undo: FocusRequester, sought: SidePart?, found: () -> Unit, fold: () -> Unit) {
     val scroll = rememberScrollState()
