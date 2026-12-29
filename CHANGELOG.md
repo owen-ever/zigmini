@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Patch notes: recorded bug 885 (work 1c9e96f4, docs only). Why: the server that turns text into speech doesn't check who sent a request, and the check added in 3.3.2-beta covers the gateway only. It matters only when voice is on. The server listens on this computer only, and it doesn't read saved conversations, files or secrets. The operator decided to record it now and fix it later. Nothing changes for users.
+
 ## 3.3.2-beta - 2026-12-29
 
 Security release, Android versionCode 66, engine `0.0.4-beta` (unchanged). PATCH by semantic versioning: it holds one security fix and nothing new. 3.3.1-beta and every version before it are affected, on a Mac and on Windows. A page of another website that was open in the owner's browser could use the gateway like the gateway's own page, for example write to main. **Please update, even if your Chrome is up to date:** Chrome stops some of these requests, but not all of them. We don't know of any case in which this was misused, and we haven't searched for one. Release notes: [English](docs/releases/3.3.2-beta.md), [Korean](docs/releases/3.3.2-beta.ko.md).
