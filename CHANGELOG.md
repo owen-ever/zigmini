@@ -5,6 +5,13 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 ## Unreleased
 
 - Fix (bug 879, work 5417268e): main no longer takes a work for finished when the work's completed report came too late to close it. Such a report answers an older instruction while a newer one is already under way. The gateway kept the work open and told the work so, but main only saw "completed". Now the wake-up message marks that report, with the work's real state and its newest command number. Why: main could tell you that a work was done while it was still going on. The same goes for a late failed or cancelled report. Nothing to do on your side.
+
+## 3.3.2-beta - 2026-12-29
+
+Security release, Android versionCode 66, engine `0.0.4-beta` (unchanged). PATCH by semantic versioning: it holds one security fix and nothing new. 3.3.1-beta and every version before it are affected, on a Mac and on Windows. A page of another website that was open in the owner's browser could use the gateway like the gateway's own page, for example write to main. **Please update, even if your Chrome is up to date:** Chrome stops some of these requests, but not all of them. We don't know of any case in which this was misused, and we haven't searched for one. Release notes: [English](docs/releases/3.3.2-beta.md), [Korean](docs/releases/3.3.2-beta.ko.md).
+
+**Operator changes:** update the gateway, and there's nothing to set afterwards. If your own reverse proxy stands in front of the web page, check that it passes on the address the browser used (below). The app doesn't have to be installed again: only its version number changed.
+
 - Fix (security, work 9ceff6bb): the gateway answers a web page only when the page is its own. **Please update.** Why: the web port checked the name a request came in under, but not which page had sent it.
   - Requests and connections from a page of another site, or of another port on the same computer, are refused on the web port and on the app ports. The check stands in front of every path, so paths added later are covered too.
   - Another site can't show the gateway or the setup page inside its own page any more.
