@@ -356,8 +356,8 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   thing to answer. "다른 제공자 (N)" is a row with the line "API 키와 다른 로그인 방식" and a chevron that points down while the others
   show; they are two groups, API 키 and 다른 로그인 방식, with rows divided by lines. The two help lines stand at the end of the
   screen. Every limit is a visible 12sp muted help line, and the reason stands on each row without a phone method. A key field
-  is masked; a key and a pasted value use a plain `remember` (never saved state) and leave the field when sent. No dialog and
-  no animation.
+  is masked; a key and a pasted value use a plain `remember` (never saved state) and leave the field when sent. No dialog:
+  the providers and the key field unfold in place (section 6).
   Tags: `accounts-screen`, `accounts-close`, `accounts-help-manage`, `account-provider-<id>`, `account-state-<id>`,
   `account-row-<id>-<name>`, `account-again-<id>-<name>`, `account-sign-in-<id>`, `account-login`, `account-login-open`,
   `account-login-field`, `account-login-submit`, `account-login-cancel`, `accounts-other-toggle`, `accounts-help-key-link`,
@@ -672,6 +672,26 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   no visual pass is claimed before that run.
 
 ## 6. Motion
+
+### What opens and closes
+
+One rule for the app and the web page (`ui/Motion.kt`; web `--move-open`, `--move-close`): it glides open in 240 ms and shut in
+180 ms, both easing out. A second press turns it back from where it stands. What is on its way out takes no press and TalkBack does
+not read it. With the low-spec switch, and while Android's animations are off, everything changes at once. Frames are asked for only
+on the way: progress is read while things are measured and drawn, so a frame composes nothing, and a thing that is shut leaves the
+screen. What is open when it first shows stands there without a glide.
+
+| How | Part | Used for |
+|---|---|---|
+| Sideways, like a curtain: only the left edge moves; column and strip stay where they are and fade into each other only in the last third before the strip | `PageSide` | The side column of the unfolded phone |
+| Floats: fades in while it rises 12dp to its place | `Floating`, `Modifier.floats` | Memo panel, slash menu, Mac file sheet, the clip's menu, the detail of a work |
+| Unfolds in place: its height grows and what stands under it moves along | `Unfolding`, `Modifier.unfolds` | Other providers, key field, the conversation before a question, a long detail, the source of a diagram, the revoke confirmation of a document |
+| Takes the place of another: the height goes from the old one's to its own | `Swapping` | The accounts of one provider, the delete confirmation of an inbox item, a tool grant |
+
+The chat takes its new width once, when the press comes, and the column glides over it or over the free ground: its lines break one
+time instead of on every frame. A chat at its end stays there, and any other one keeps the words at its top (`Modifier.keepsPlace`).
+Pages that change, new messages and pictures that always move are no part of this rule. The model menu keeps the motion of
+Material's own menu, and a dialog that of Android's windows.
 
 ### Inline chat diagrams
 

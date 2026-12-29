@@ -434,7 +434,7 @@ internal fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue
                 ) {
                     if (state.preparingImages) Text("…", fontSize = 15.sp) else Icon(ZigIcons.Paperclip, contentDescription = null, modifier = Modifier.size(18.dp))
                 }
-                if (clipOpen) ClipMenu(state, actions, draft, onDraft) { clipOpen = false }
+                ClipMenu(clipOpen, state, actions, draft, onDraft) { clipOpen = false }
             }
             // The microphone is left out while the gateway's voice setting is off. While it records it is the stop button, and
             // while the recording is recognised it is switched off.
@@ -539,13 +539,16 @@ private class AboveClip(private val gap: Int) : PopupPositionProvider {
  * one; the photos keep the rule their button had.
  */
 @Composable
-private fun ClipMenu(state: UiState, actions: AppActions, draft: TextFieldValue, onDraft: (TextFieldValue) -> Unit, close: () -> Unit) {
+private fun ClipMenu(open: Boolean, state: UiState, actions: AppActions, draft: TextFieldValue, onDraft: (TextFieldValue) -> Unit, close: () -> Unit) {
+    // The window of the menu stays until it has glided shut, and lets the page have the keys at once.
+    val glide = rememberGlide(open)
+    if (!glide.there()) return
     val gap = with(LocalDensity.current) { TOOL_GAP.roundToPx() }
     val canAttach = !state.sendingImages && !state.preparingImages && state.hostDraft?.submission == null &&
         state.attachments.size + state.hostDraft?.documents.orEmpty().size < MAX_ATTACHMENTS
-    Popup(popupPositionProvider = remember(gap) { AboveClip(gap) }, onDismissRequest = close, properties = PopupProperties(focusable = true)) {
+    Popup(popupPositionProvider = remember(gap) { AboveClip(gap) }, onDismissRequest = close, properties = PopupProperties(focusable = open)) {
         Column(
-            Modifier.width(CLIP_MENU_WIDTH).shadow(6.dp, CLIP_MENU_SHAPE, clip = false).background(Zig.pop, CLIP_MENU_SHAPE).border(1.dp, Zig.neutral, CLIP_MENU_SHAPE)
+            Modifier.floats(glide).width(CLIP_MENU_WIDTH).glidingShadow(glide, 6.dp, CLIP_MENU_SHAPE).background(Zig.pop, CLIP_MENU_SHAPE).border(1.dp, Zig.neutral, CLIP_MENU_SHAPE)
                 .padding(6.dp).testTag("attach-menu"),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {

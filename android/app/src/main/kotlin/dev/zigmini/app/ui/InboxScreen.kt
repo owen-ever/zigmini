@@ -39,6 +39,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -294,11 +295,18 @@ private fun StateChip(chip: InboxChip) {
  * 삭제 asks once, inline. An answered or ended item only leaves the inbox; a question that still waits is cancelled to
  * its asker, so that confirmation says what may follow and has the danger line around it.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DismissControl(decision: DecisionInfo, busy: Boolean, online: Boolean, actions: AppActions) {
     if (!decision.canDismiss) return
     var confirming by remember(decision.id) { mutableStateOf(false) }
+    Swapping(confirming, opens = confirming) { asked ->
+        DismissControl(decision, busy, online, asked, actions) { confirming = it }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DismissControl(decision: DecisionInfo, busy: Boolean, online: Boolean, confirming: Boolean, actions: AppActions, confirm: (Boolean) -> Unit) {
     if (!confirming) {
         val dismissLabel = sx("screens.dismiss.label")
         PillButton(
@@ -306,7 +314,7 @@ private fun DismissControl(decision: DecisionInfo, busy: Boolean, online: Boolea
             ButtonKind.Plain,
             enabled = online && !busy,
             modifier = Modifier.semantics { contentDescription = dismissLabel }.testTag("decision-dismiss"),
-        ) { confirming = true }
+        ) { confirm(true) }
         return
     }
     val cancels = decision.dismissCancels
@@ -325,7 +333,7 @@ private fun DismissControl(decision: DecisionInfo, busy: Boolean, online: Boolea
                 enabled = online && !busy,
                 modifier = Modifier.testTag("decision-dismiss-yes"),
             ) { actions.dismissDecision(decision.id) }
-            PillButton(sx("screens.dismiss.keep"), ButtonKind.Plain, enabled = !busy, modifier = Modifier.testTag("decision-dismiss-no")) { confirming = false }
+            PillButton(sx("screens.dismiss.keep"), ButtonKind.Plain, enabled = !busy, modifier = Modifier.testTag("decision-dismiss-no")) { confirm(false) }
         }
     }
 }
@@ -409,15 +417,20 @@ private fun workLabel(d: DecisionInfo, lang: UiLanguage): String {
 internal fun SourceContext(messages: List<ContextMessage>) {
     if (messages.isEmpty()) return
     var expanded by rememberSaveable(messages.map { it.seq }) { mutableStateOf(false) }
-    CardLink(
-        sx("screens.context.toggle", "count" to messages.size.toString(), "action" to if (expanded) sx("screens.collapse") else sx("screens.context.show")),
-        Modifier.testTag("decision-context-toggle"),
-    ) { expanded = !expanded }
-    if (!expanded) return
-    for (m in messages) {
-        Column(Modifier.cardBlock().testTag("decision-context-${m.seq}"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(if (m.fromUser) sx("screens.me") else "main", color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp)
-            Text(m.text, color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp)
+    Column(Modifier.fillMaxWidth()) {
+        CardLink(
+            sx("screens.context.toggle", "count" to messages.size.toString(), "action" to if (expanded) sx("screens.collapse") else sx("screens.context.show")),
+            Modifier.testTag("decision-context-toggle"),
+        ) { expanded = !expanded }
+        Unfolding(expanded, gap = 9.dp) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                for (m in messages) {
+                    Column(Modifier.cardBlock().testTag("decision-context-${m.seq}"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(if (m.fromUser) sx("screens.me") else "main", color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp)
+                        Text(m.text, color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp)
+                    }
+                }
+            }
         }
     }
 }
@@ -427,10 +440,15 @@ internal fun SourceContext(messages: List<ContextMessage>) {
 private fun DetailText(detail: String, markdown: Boolean = false) {
     var expanded by rememberSaveable(detail) { mutableStateOf(false) }
     var clipped by remember(detail) { mutableStateOf(false) }
+    // It unfolds from the height of its first lines, and keeps all of them until it has folded back to those.
+    val glide = rememberGlide(expanded)
+    val lines = if (glide.there()) Int.MAX_VALUE else DETAIL_LINES
+    val short = remember(detail) { IntArray(1) }
+    val fold = Modifier.unfolds(glide) { if (lines == DETAIL_LINES || short[0] == 0) Int.MAX_VALUE else short[0] }.onSizeChanged { if (lines == DETAIL_LINES) short[0] = it.height }
     if (markdown) {
-        Box(Modifier.cardBlock()) {
-            QuestionMarkdown(detail, maxLines = if (expanded) Int.MAX_VALUE else DETAIL_LINES,
-                onTextLayout = { if (!expanded) clipped = it.hasVisualOverflow })
+        Box(fold.cardBlock()) {
+            QuestionMarkdown(detail, maxLines = lines,
+                onTextLayout = { if (lines == DETAIL_LINES) clipped = it.hasVisualOverflow })
         }
     } else Text(
         detail,
@@ -438,10 +456,10 @@ private fun DetailText(detail: String, markdown: Boolean = false) {
         fontFamily = FontFamily.Monospace,
         fontSize = 13.sp,
         lineHeight = 19.sp,
-        maxLines = if (expanded) Int.MAX_VALUE else DETAIL_LINES,
+        maxLines = lines,
         overflow = TextOverflow.Ellipsis,
-        onTextLayout = { if (!expanded) clipped = it.hasVisualOverflow },
-        modifier = Modifier.cardBlock(),
+        onTextLayout = { if (lines == DETAIL_LINES) clipped = it.hasVisualOverflow },
+        modifier = fold.cardBlock(),
     )
     if (clipped || expanded) {
         CardLink(if (expanded) sx("screens.collapse") else sx("screens.detail.showAll"), Modifier.testTag("decision-detail-toggle")) { expanded = !expanded }

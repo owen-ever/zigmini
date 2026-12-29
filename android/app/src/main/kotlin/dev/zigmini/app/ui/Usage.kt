@@ -173,8 +173,10 @@ internal fun UsagePanel(
             UsageHead(side, actions.setUsageSide, foldButton)
             if (notice != null) UsageNoticeLine(notice, usage, view.loading, now, actions)
             if (usage != null) {
-                if (details != null) UsageDetails(usage, details, side, now, actions) { picked = null }
-                else UsageRows(usage, side, now, compact, actions) { picked = it }
+                Swapping(details, opens = details != null) { provider ->
+                    if (provider != null) UsageDetails(usage, provider, side, now, actions) { picked = null }
+                    else UsageRows(usage, side, now, compact, actions) { picked = it }
+                }
             }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.line))
