@@ -199,9 +199,11 @@ function world(m: Modules, language: Language = "en") {
 				row.dataset.who = who;
 				if (tag) row.dataset.tag = tag;
 				// As the page draws an agent row: with the picture the user gave main.
-				const avatar = part(bot ? "avatar bot-avatar" : "avatar me-avatar"), body = part("msg-body");
+				const avatar = part(bot ? "avatar bot-avatar" : "avatar me-avatar"), body = part("msg-body"), head = part("msg-head");
 				if (bot) m.profile.renderAgentAvatar(avatar as never, "main's own.png");
-				row.append(avatar, part(bot ? "msg-name bot" : "msg-name"), body);
+				head.append(part(bot ? "msg-name bot" : "msg-name"));
+				body.append(head);
+				row.append(avatar, body);
 				return body;
 			},
 			text(body, value, streaming = false) {
@@ -246,7 +248,7 @@ function world(m: Modules, language: Language = "en") {
 		says: (name: string, params?: Readonly<Record<string, string | number>>) => (host.descendants() as El[]).some((node) => node.isShown() && node.text === text(name, params)),
 		/** The list from top to bottom: a chat row as who wrote it, under which tag, and what is in it; anything else as its own text. */
 		lines: (): string[] => (scroller.children[0]!.children as El[]).filter((box) => box.tag === "div").flatMap((box) => (box.children as El[]).map((item) => item.dataset.who === undefined
-			? item.textContent : `${item.dataset.who}${item.dataset.tag ? ` <${item.dataset.tag}>` : ""}: ${(item.querySelector(".msg-body")!.children as El[]).map((piece) => piece.textContent).join(" | ")}`)),
+			? item.textContent : `${item.dataset.who}${item.dataset.tag ? ` <${item.dataset.tag}>` : ""}: ${[...(item.querySelector(".msg-body")!.children as El[]).slice(1), ...item.querySelectorAll(".msg-head .wc-delivery")].map((piece) => piece!.textContent).join(" | ")}`)),
 		/** Resolves when the view has drawn again. */
 		drawn: () => new Promise<void>((resolve) => { redrawn.push(resolve); }),
 		page: (rows: WorkChatRow[], more: { before?: string | null; live?: { itemId: string; text: string } | null; work?: WorkChatWork } = {}, id = "a") =>
@@ -413,7 +415,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(w.shown(".system").map((line) => line.classList.contains("error")), [false, true, true, false], language);
 		}
 	} },
-	{ name: "N01 a work's own rows carry the name of the product and the start of the work's id, which tell them from main's rows", run(m) {
+	{ name: "R00 a work's own rows carry the name of the product and the start of the work's id, which tell them from main's rows", run(m) {
 		const id = "c87375b4-0000-4000-8000-000000000000";
 		for (const [language, name] of [["en", "zigmini (c87375b4)"], ["ko", "지그미니(c87375b4)"]] as const) {
 			const w = world(m, language);
@@ -429,6 +431,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		w.page(states.map((delivery, i) => user(i + 1, i + 1, delivery, delivery)));
 		deepStrictEqual(w.lines(), states.map((delivery) => `Me <workchat.tag.direct>: ${delivery} | ${w.text(`workchat.delivery.${delivery}`)}`));
 		strictEqual(new Set(states.map((delivery) => w.text(`workchat.delivery.${delivery}`))).size, states.length);
+		// It stands in the head of the row, beside the time.
+		deepStrictEqual(w.shown(".msg").map((row) => row.querySelectorAll(".msg-head .wc-delivery").length), states.map(() => 1));
 	} },
 	{ name: "R03 a row that comes again is drawn in its place, and what did not change stays the element it was", run(m) {
 		const w = world(m);
@@ -827,7 +831,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		p.doc.dispatch(picture, new FakeEvent("load"));
 		deepStrictEqual([Reflect.get(picture, "src"), p.scrolled.length], ["/api/media/p.png", 0]);
 		// The view's texts and its style sheet came with it.
-		deepStrictEqual([p.registered, p.doc.head.children.map((link) => Reflect.get(link, "href"))], [[m.strings], ["/workchat.css"]]);
+		deepStrictEqual([p.registered, p.doc.head.querySelectorAll("link").map((link) => Reflect.get(link, "href"))], [[m.strings], ["/workchat.css"]]);
 	} },
 	{ name: "K02 a press on a work card opens its conversation only where the gateway has the feature open; elsewhere the card does what it did", run(m) {
 		const p = connected(m);

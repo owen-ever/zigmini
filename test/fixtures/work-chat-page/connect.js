@@ -9,6 +9,9 @@ import { modelLabel, STATE_LABELS } from "./workstatus.js";
 // 1. The view's texts and its style sheet come with it.
 registerStrings(workChatStrings);
 document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/workchat.css" }));
+// Only on the page before the renewal: there a row brings its own sides, which the renewed page gives to the list. Not needed after it.
+document.head.append(Object.assign(document.createElement("style"), { textContent: `.workchat { --wc-side: 16px; --wc-gutter: 16px; --wc-gutter-narrow: 16px; --wc-indent: 52px; --wc-indent-narrow: 0px; }
+.workchat .msg { padding-inline: 0; } .workchat .system { padding-inline: 52px 0; }` }));
 
 // 2. The view fills one element. Here it lies over the chat column, which stays underneath as it is: its place in the list and its draft.
 const chatColumn = document.querySelector("main.chat");

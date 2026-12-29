@@ -36,10 +36,24 @@ export function mountWorkChat(element, page) {
 		if (node.textContent !== text) node.textContent = text;
 		return node;
 	};
+	/** A button with the page's own face: "glass", and with it "main" for the way on. */
 	const button = (className, press) => {
-		const node = part("button", `wc-btn ${className}`.trimEnd());
+		const node = part("button", `wc-btn glass ${className}`.trimEnd());
 		node.type = "button";
 		node.addEventListener("click", press);
+		return node;
+	};
+
+	/** An icon of the page (its web/icons.css). It never carries meaning alone. */
+	const icon = (name) => {
+		const node = part("i", "i");
+		node.setAttribute("style", `--i: var(--i-${name})`);
+		node.setAttribute("aria-hidden", "true");
+		return node;
+	};
+	/** Puts an icon and its words into a button. */
+	const pictured = (node, name, key) => {
+		node.append(icon(name), said(part("span", ""), key));
 		return node;
 	};
 
@@ -64,7 +78,7 @@ export function mountWorkChat(element, page) {
 	const model = part("dd", ""), idText = part("code", "wc-id");
 	const copy = said(said(button("wc-copy", () => page.copy(chat.view().work.id)), "workchat.id.copy"), "workchat.id.copyLabel", "aria-label");
 	const facts = part("dl", "wc-facts", part("div", "", said(part("dt", ""), "workchat.model"), model), part("div", "", said(part("dt", ""), "workchat.id"), part("dd", "", idText, copy)));
-	const stopWork = said(button("wc-danger", () => askStop(true)), "workchat.stopWork");
+	const stopWork = pictured(button("wc-danger", () => askStop(true)), "x", "workchat.stopWork");
 	const clearSlot = said(button("", async () => {
 		clearSlot.disabled = true;
 		try {
@@ -78,7 +92,7 @@ export function mountWorkChat(element, page) {
 	const stopQuestion = said(part("div", "wc-confirm", said(part("p", "wc-confirm-text"), "workchat.stopWork.ask"),
 		part("div", "wc-actions", keep, said(button("wc-danger", () => { void stop("work"); askStop(false); }), "workchat.stopWork"))), "workchat.stopWork", "aria-label");
 	stopQuestion.setAttribute("role", "group");
-	const head = part("header", "wc-head", said(button("", () => page.back()), "workchat.back"), part("div", "wc-heading", title, state, facts), part("div", "wc-controls", stopWork, clearSlot), stopQuestion);
+	const head = part("header", "wc-head", pictured(button("wc-back", () => page.back()), "chevron-left", "workchat.back"), part("div", "wc-heading", title, state, facts), part("div", "wc-controls", stopWork, clearSlot), stopQuestion);
 
 	const hint = part("p", "wc-hint");
 	const rowsBox = part("div", ""), liveBox = part("div", ""), questionsBox = part("div", "wc-questions"), localBox = part("div", "");
@@ -89,17 +103,17 @@ export function mountWorkChat(element, page) {
 	scroller.tabIndex = 0;
 	const jump = said(button("wc-jump", () => stick()), "workchat.new");
 
-	const stopAnswer = said(button("", () => void stop("answer")), "workchat.stopAnswer");
+	const stopAnswer = pictured(button("", () => void stop("answer")), "square", "workchat.stopAnswer");
 	const answering = part("div", "wc-answering", said(part("span", "wc-answering-text"), "workchat.answering"), stopAnswer);
-	const line = part("p", "wc-line");
+	const lineText = part("span", ""), line = part("p", "wc-line", icon("info"), lineText);
 	const tray = part("div", "wc-tray");
 	const input = said(said(part("textarea", "wc-input"), "workchat.composer.placeholder", "placeholder"), "workchat.composer.label", "aria-label");
 	input.rows = 1;
 	const file = part("input", "");
 	Object.assign(file, { type: "file", accept: "image/png,image/jpeg,image/gif,image/webp", multiple: true, hidden: true });
 	const reopen = said(button("", () => submit(true)), "workchat.reopen");
-	const composer = part("div", "wc-composer", input, file, said(button("", () => file.click()), "workchat.picture"),
-		part("div", "wc-sends", reopen, said(button("wc-primary", () => submit(false)), "workchat.send")));
+	const composer = part("div", "wc-composer", input, file, pictured(button("", () => file.click()), "image", "workchat.picture"),
+		part("div", "wc-sends", reopen, pictured(button("wc-primary main", () => submit(false)), "arrow-up", "workchat.send")));
 	const noticeLine = part("p", "wc-notice");
 	noticeLine.setAttribute("role", "status");
 	const foot = part("footer", "wc-foot", answering, line, tray, composer, noticeLine);
@@ -144,7 +158,7 @@ export function mountWorkChat(element, page) {
 		else if (!row.local && row.images?.length) body.append(draw.pictures(row.images));
 		if (row.text) draw.text(body, row.text);
 		if (row.delivery !== "failed") {
-			body.append(worded(part("div", "wc-delivery"), t(`workchat.delivery.${row.delivery}`)));
+			body.querySelector(".msg-head").append(worded(part("span", "wc-delivery"), t(`workchat.delivery.${row.delivery}`)));
 			return body.parentElement;
 		}
 		const again = worded(button("", () => {
@@ -258,7 +272,7 @@ export function mountWorkChat(element, page) {
 		stopAnswer.disabled = !offers.stopAnswer;
 		const why = offers.write ? (work.ended ? "workchat.ended" : null) : work?.refusal ? `workchat.readonly.${work.refusal}` : null;
 		line.hidden = why === null;
-		if (why) worded(line, t(why));
+		if (why) worded(lineText, t(why));
 		composer.hidden = tray.hidden = !offers.write;
 		reopen.hidden = !offers.reopen;
 		worded(noticeLine, notice);
