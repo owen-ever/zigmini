@@ -38,6 +38,7 @@ screen of the More page, and the low-spec switch stands in the list of that page
 | `deep` | `--bar` | `#2A2C35` 4.3% | `#000000` 12.2% | A block a step deeper than its ground: code and detail blocks, image placeholders, a table's header |
 | `chip` | `--chip` | `#2A2C35` 7.8% | `#FFFFFF` 10.2% | A chip on the page |
 | `bubble` | `--bubble` | `#2A2C35` 7.8% | `#FFFFFF` 12.2% | A message bubble on the page |
+| `bubbleLine` | `--bubble-line` | `#5538D1` 62% | `#9C86F5` 80% | The 1dp line around my message: 3.4:1 and 3.5:1 on the page, quieter than the words |
 | `track` | `--track` | `#2A2C35` 9% | `#FFFFFF` 12.2% | The track of a progress or usage bar |
 | `hover` | `--hover` | `#2A2C35` 7.1% | `#FFFFFF` 9% | The active row of a list menu, a selected diagram node |
 | `strong` | `--ink-strong` | `#1F2128` | `#F2F3F5` | Headings |
@@ -371,7 +372,7 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   29", "Yesterday · December 28", else the date with its weekday, and with its year when that is not this year. It is a
   heading for TalkBack. Tag: `day-line`.
 - **My message** (`MineRow`, `Bubble`): at the right, no name and no picture. Its references, photos and documents stand
-  above the bubble (`bubble`, 14dp corners, 16x11dp padding, at most 560dp wide). Under the bubble one line: the time, the
+  above the bubble (`bubble` with a 1dp `bubbleLine` inside its edge, 14dp corners, 16x11dp padding, at most 560dp wide). Under the bubble one line: the time, the
   tags (voice, send mode) and, for the newest one, "· Read". TalkBack hears the user's name with that line and finds the
   reference action there. Tags: `reference-message-<key>`, `reference-action-<seq>`, `read-<key>`.
 - **Reply** (`ReplyRow`): the rows of the agent that follow each other (a notice, an answer, a question card) are one reply
@@ -776,11 +777,14 @@ At 800dp the three stand as in the unfolded mockup: rail 76, chat 360, side colu
 itself and the More page needs none, so neither has a side column and the drawing is never on screen twice
 (`sideLookOf` says which of the column, the strip or nothing stands there).
 
-The side column folds as on the web (`ui/SideColumn.kt`). The fold button stands at the end of the head of the usage: the
-`panel-right-close` icon alone on a glass 28dp high in a 44dp press (tag `side-fold`); on a gateway without the usage it stands in
-a row of its own above the drawing. The strip (tag `side-strip`, 10dp at the sides, 20dp above, 12dp between its parts) has the
-button that unfolds it (`panel-right-open`, 40dp glass, 11dp corners, tag `side-unfold`) and two numbers, each a 52dp tile on
-`deep` with 12dp corners: an 18dp icon, a 12sp SemiBold `muted` name and a 12sp Bold `strong` value. 사용량 (`side-usage`) is the
+The side column folds as on the web (`ui/SideColumn.kt`). The button that folds it and the one that unfolds it are one part
+(`SideButton`), so they have one size: an 18dp icon alone on a glass of 44 by 40dp with 11dp corners, in a 44dp press. The fold
+button (`panel-right-close`, tag `side-fold`) always stands at the right end of the first line of the usage, in every language and
+at every size of the text, and in a row of its own above the drawing on a gateway without the usage. The button of the strip is
+at the same place: 14dp from the edge of the screen, 8dp from the top (`SIDE_TOP`). Title, switch, legend and button share the
+line while they fit; the legend goes to the right end of the next line first, then the switch to its left end (`headRoomOf`). The strip (tag `side-strip`, 10dp at the
+sides, 8dp above, 12dp between its parts) has the button that unfolds it (`panel-right-open`, tag `side-unfold`) and two numbers,
+each a 52dp tile on `deep` with 12dp corners: an 18dp icon, a 12sp SemiBold `muted` name and a 12sp Bold `strong` value. 사용량 (`side-usage`) is the
 weekly limit that the default agent's model draws on (core `usageSummaryOf`: the pinned account, else the one used last, else the
 average; "-" without one; no tile on a gateway without the usage) on the side that the usage shows. 작업 (`side-works`) is the number
 of works on the board. A number unfolds the column with its part on screen. The web's third number, the items to check, is left

@@ -33,3 +33,23 @@ test("only the two send buttons blur what is behind them, and only they, the log
 	expect(on(/animation: [^;]*infinite/).filter((selector) => !/\.send-mode|\.logo |\.ws-/.test(selector))).toEqual([]);
 	expect(theme).not.toMatch(/backdrop-filter|animation/);
 });
+
+test("the line around my message stands out from the page in both looks, and its words come first", () => {
+	type Colour = readonly [number, number, number, number];
+	const colour = (text: string): Colour => {
+		const hex = /^#([0-9a-f]{6})$/.exec(text);
+		if (hex) return [0, 2, 4].map((at) => parseInt(hex[1]!.slice(at, at + 2), 16)).concat(1) as unknown as Colour;
+		const [, r, g, b, a] = /^rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)$/.exec(text)!.map(Number);
+		return [r!, g!, b!, a!];
+	};
+	const token = (name: string, look: 0 | 1) => colour(new RegExp(`--${name}: light-dark\\((.+?), (#[0-9a-f]+|rgb\\(.+?\\))\\);`).exec(theme)![look + 1]!);
+	const over = (top: Colour, under: Colour): Colour => [0, 1, 2].map((i) => top[i]! * top[3] + under[i]! * (1 - top[3])).concat(1) as unknown as Colour;
+	const light = (c: Colour) => [0.2126, 0.7152, 0.0722].reduce((sum, weight, i) => sum + weight * (c[i]! / 255 <= 0.04045 ? c[i]! / 255 / 12.92 : ((c[i]! / 255 + 0.055) / 1.055) ** 2.4), 0);
+	const contrast = (a: Colour, b: Colour) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
+	for (const look of [0, 1] as const) {
+		const page = token("page", look), bubble = over(token("bubble", look), page), line = over(token("bubble-line", look), bubble);
+		expect(contrast(line, page)).toBeGreaterThanOrEqual(3);
+		expect(contrast(token("ink-strong", look), bubble)).toBeGreaterThan(2 * contrast(line, bubble));
+	}
+	expect(style).toMatch(/\.msg\.mine \.msg-text \{[^}]*border: 1px solid var\(--bubble-line\);/);
+});
