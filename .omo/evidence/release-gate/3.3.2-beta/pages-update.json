@@ -1,0 +1,137 @@
+{
+  "task": 32,
+  "id": "20261229041701",
+  "mode": "release-gate-update",
+  "startedAt": "2026-12-29T04:17:02.086Z",
+  "finishedAt": "2026-12-29T04:17:40.954Z",
+  "ok": true,
+  "summary": {
+    "ok": true,
+    "passed": 12,
+    "failed": 0,
+    "skipped": 0
+  },
+  "versions": {
+    "candidate": "3.3.2-beta",
+    "baseline": "3.3.1-beta"
+  },
+  "baseline": {
+    "version": "3.3.1-beta",
+    "latest": "3.3.1-beta",
+    "skipped": []
+  },
+  "isolation": {
+    "root": "~/.zigmini/qa/zigmini-qa-32-20261229041701",
+    "home": "~/.zigmini/qa/zigmini-qa-32-20261229041701/home",
+    "zigminiHome": "~/.zigmini/qa/zigmini-qa-32-20261229041701/home/.zigmini",
+    "bunInstall": "~/.zigmini/qa/zigmini-qa-32-20261229041701/home/.bun",
+    "serviceBun": "/opt/homebrew/Cellar/bun/1.4.2/bin/bun",
+    "agentDir": "~/.zigmini/qa/zigmini-qa-32-20261229041701/home/.omo/agent",
+    "launchdPrefix": "com.zigmini.qa-32.20261229041701",
+    "ports": {
+      "web": 18640,
+      "app": 18647,
+      "appTls": 18648,
+      "bridge": 18642,
+      "stt": 18643,
+      "tts": 18644,
+      "model": 18645
+    },
+    "note": "config.env에 HOME=<임시 홈>을 미리 넣어 launchd 서비스도 임시 홈(공유 에이전트 폴더 포함)을 씁니다"
+  },
+  "apk": null,
+  "tarballs": [
+    {
+      "version": "3.3.2-beta",
+      "sha256": "11ec9a7fb7f3d103a9ad99215648c48b7053fe944014cf02029dcae4dc9f69a1",
+      "size": 18424153
+    }
+  ],
+  "steps": [
+    {
+      "name": "preflight",
+      "status": "pass",
+      "ms": 257,
+      "detail": "홈 ~/.zigmini/qa/zigmini-qa-32-20261229041701/home, BUN_INSTALL ~/.zigmini/qa/zigmini-qa-32-20261229041701/home/.bun, 포트 18640-18648, 라벨 com.zigmini.qa-32.20261229041701.*"
+    },
+    {
+      "name": "fake-model",
+      "status": "pass",
+      "ms": 37,
+      "detail": "가짜 모델 127.0.0.1:18645 (pid 33731), 에이전트 폴더 ~/.zigmini/qa/zigmini-qa-32-20261229041701/home/.omo/agent"
+    },
+    {
+      "name": "readme-1-bun-install",
+      "status": "pass",
+      "ms": 4022,
+      "detail": "Bun을 ~/.zigmini/qa/zigmini-qa-32-20261229041701/home/.bun/bin/bun에 설치, ~/.zshrc가 없어 설치 안내서 설치 5의 printf로 PATH 설정"
+    },
+    {
+      "name": "readme-2-new-terminal",
+      "status": "pass",
+      "ms": 28,
+      "detail": "bun 1.5.0 (~/.zigmini/qa/zigmini-qa-32-20261229041701/home/.bun/bin/bun), node·npm 없음"
+    },
+    {
+      "name": "service-bun",
+      "status": "pass",
+      "ms": 9,
+      "detail": "서비스 Bun /opt/homebrew/Cellar/bun/1.4.2/bin/bun (bun 1.4.2, 운영 업데이터 plist의 프로그램과 같은 파일)"
+    },
+    {
+      "name": "install-baseline",
+      "status": "pass",
+      "ms": 659,
+      "detail": "zigmini 3.3.1-beta 설치(zigmini@3.3.1-beta)"
+    },
+    {
+      "name": "readme-4-setup",
+      "status": "pass",
+      "ms": 14056,
+      "detail": "setup 종료 코드 0, Engine: 0.0.4-beta installed and smoke-tested., 라벨 com.zigmini.qa-32.20261229041701.bridge, com.zigmini.qa-32.20261229041701.gateway, com.zigmini.qa-32.20261229041701.watch (plist HOME=임시 홈, 프로그램=서비스 Bun)"
+    },
+    {
+      "name": "baseline-ready",
+      "status": "pass",
+      "ms": 54,
+      "detail": "omo=ready, 게이트웨이 3.3.1-beta, zigmini --version 3.3.1-beta"
+    },
+    {
+      "name": "pages-before-update",
+      "status": "pass",
+      "ms": 6,
+      "detail": "own page opens: 200; other sites can't show the page inside theirs: false; own page 127.0.0.1 POST: 200; own page 127.0.0.1 /ws: open; own page 127.0.0.1 /ws?role=notify: open; own page localhost POST: 200; own page localhost /ws: open; own page localhost /ws?role=notify: open; program without a page POST: 200; program without a page /ws: open; other page https://www.example.com POST: 200; other page https://www.example.com /ws: open; other page https://www.example.com /ws?role=notify: open; other page http://127.0.0.1:18639 POST: 200; other page http://127.0.0.1:18639 /ws: open; other page http://127.0.0.1:18639 /ws?role=notify: open; other page null POST: 200; other page null /ws: open; other page null /ws?role=notify: open"
+    },
+    {
+      "name": "update-to-candidate",
+      "status": "pass",
+      "ms": 16544,
+      "detail": "3.3.1-beta → 3.3.2-beta, 답한 질문 없음, 결과 {\"ok\":true,\"rolledBack\":false,\"omo\":\"ready\",\"message\":\"Updated to 3.3.2-beta\",\"from\":\"3.3.1-beta\",\"to\":\"3.3.2-beta\",\"logPath\":\"~/.zigmini/qa/zigmini-qa-32-20261229041701/home/.zigmini/update/update-umy87377t.log\",\"finishedAt\":\"2026-12-29T04:17:36.946Z\"}, omo=ready, 게이트웨이 3.3.2-beta, zigmini --version 3.3.2-beta, ZGW_LAN_PORT 보존"
+    },
+    {
+      "name": "pages-after-update",
+      "status": "pass",
+      "ms": 7,
+      "detail": "own page opens: 200; other sites can't show the page inside theirs: true; own page 127.0.0.1 POST: 200; own page 127.0.0.1 /ws: open; own page 127.0.0.1 /ws?role=notify: open; own page localhost POST: 200; own page localhost /ws: open; own page localhost /ws?role=notify: open; program without a page POST: 200; program without a page /ws: open; other page https://www.example.com POST: 403 forbidden_origin; other page https://www.example.com /ws: refused; other page https://www.example.com /ws?role=notify: refused; other page https://www.example.com POST on the app port: 403 forbidden_origin; other page http://127.0.0.1:18639 POST: 403 forbidden_origin; other page http://127.0.0.1:18639 /ws: refused; other page http://127.0.0.1:18639 /ws?role=notify: refused; other page http://127.0.0.1:18639 POST on the app port: 403 forbidden_origin; other page null POST: 403 forbidden_origin; other page null /ws: refused; other page null /ws?role=notify: refused; other page null POST on the app port: 403 forbidden_origin"
+    },
+    {
+      "name": "cleanup",
+      "status": "pass",
+      "ms": 3188,
+      "detail": "정리 확인: 라벨·plist·프로세스·포트·폴더 0 (동작 7개)"
+    }
+  ],
+  "cleanup": {
+    "ok": true,
+    "actions": [
+      "bootout com.zigmini.qa-32.20261229041701.bridge -> 0",
+      "bootout com.zigmini.qa-32.20261229041701.gateway -> 0",
+      "bootout com.zigmini.qa-32.20261229041701.watch -> 0",
+      "bootout com.zigmini.qa-32.20261229041701.updater -> 0",
+      "bootout com.zigmini.qa-32.20261229041701.bridge-b -> 0",
+      "records 7 -> ~/.zigmini/qa/records/zigmini-qa-32-20261229041701-1798517857991",
+      "delete ~/.zigmini/qa/zigmini-qa-32-20261229041701"
+    ],
+    "problems": []
+  }
+}
