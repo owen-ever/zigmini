@@ -326,13 +326,14 @@ private val COMPOSER_SHAPE = RoundedCornerShape(18.dp)
 private val TOOL_SIZE = 44.dp
 private val TOOL_GAP = 8.dp
 
-/** The tools under the field, by where they stand: the memo and the clip at the start, the others at the end. */
+/** The tools under the field, by where they stand for the right hand: the memo and the clip at the start, the others at the end. */
 private enum class Tool { Memo, Clip, Mic, Stop, Send }
 
 /**
  * The input, the card of the mockup (work 52664c6d): what goes out with the words (the documents, the references, the
  * photos) above the field, then the field, then the tools: the memo with its word, the clip with its menu, and at the end
- * the microphone, 중단 while an answer is written, and send. [draft] is the chat's, so the slash menu can replace it;
+ * the microphone, 중단 while an answer is written, and send, or for the left hand the mirror image of that row (ui/Hand.kt).
+ * [draft] is the chat's, so the slash menu can replace it;
  * [onKey] sees hardware keys first while that menu is open. Send goes through [onSend], the chat's one send of the draft,
  * which Ultra send and Swarm send share.
  */
@@ -402,7 +403,7 @@ internal fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue
                 if (state.recording && state.voiceAvailable) PillButton(sx("screens.cancel"), ButtonKind.Plain, modifier = Modifier.testTag("ptt-cancel")) { actions.pttCancel() }
             }
         }
-        ComposerTools {
+        ComposerTools(state.hand) {
             val memoWord = sx("screens.memo.title")
             GlassButton(
                 ButtonKind.Plain, { actions.setMemoOpen(true) }, Modifier.layoutId(Tool.Memo).semantics { contentDescription = memoWord }.testTag("memo-open"),
@@ -473,12 +474,13 @@ private fun IconAndWord(icon: ImageVector, word: String) {
 }
 
 /**
- * The tools in one row, [TOOL_GAP] apart: the memo and the clip from the start, the microphone, 중단 and send at the end.
+ * The tools in one row, [TOOL_GAP] apart: the memo and the clip from the start, the microphone, 중단 and send at the end. For the
+ * left hand the row is its mirror image, so send stands at the start under that thumb.
  * All but the memo are 44dp presses; in a narrow width the memo loses its word ([IconAndWord]), so no tool leaves the card,
  * on the narrowest phone and with the largest text.
  */
 @Composable
-private fun ComposerTools(content: @Composable () -> Unit) {
+private fun ComposerTools(hand: Hand, content: @Composable () -> Unit) {
     Layout(content, Modifier.fillMaxWidth()) { measurables, constraints ->
         val gap = TOOL_GAP.roundToPx()
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
@@ -489,15 +491,16 @@ private fun ComposerTools(content: @Composable () -> Unit) {
         part(Tool.Memo)?.let { placed[Tool.Memo] = it.measure(loose.copy(maxWidth = room.coerceAtLeast(0))) }
         val height = maxOf(constraints.minHeight, placed.values.maxOfOrNull { it.height } ?: 0)
         layout(constraints.maxWidth, height) {
+            fun stand(button: Placeable, x: Int) = button.placeRelative(handX(hand, x, button.width, constraints.maxWidth), (height - button.height) / 2)
             var start = 0
             for (tool in listOf(Tool.Memo, Tool.Clip)) placed[tool]?.let {
-                it.placeRelative(start, (height - it.height) / 2)
+                stand(it, start)
                 start += it.width + gap
             }
             var end = constraints.maxWidth
             for (tool in listOf(Tool.Send, Tool.Stop, Tool.Mic)) placed[tool]?.let {
                 end -= it.width
-                it.placeRelative(end, (height - it.height) / 2)
+                stand(it, end)
                 end -= gap
             }
         }
@@ -507,10 +510,10 @@ private fun ComposerTools(content: @Composable () -> Unit) {
 private val CLIP_MENU_SHAPE = RoundedCornerShape(14.dp)
 private val CLIP_MENU_WIDTH = 280.dp
 
-/** Where the clip's menu stands: [gap] px above the clip with its left edge on the clip's, and inside the window. */
-private class AboveClip(private val gap: Int) : PopupPositionProvider {
+/** Where the clip's menu stands: [gap] px above the clip, from the edge of the clip that [clipMenuX] says, and inside the window. */
+private class AboveClip(private val gap: Int, private val hand: Hand) : PopupPositionProvider {
     override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
-        val x = anchorBounds.left.coerceAtMost(windowSize.width - popupContentSize.width).coerceAtLeast(0)
+        val x = clipMenuX(hand, anchorBounds.left, anchorBounds.right, popupContentSize.width, windowSize.width)
         return IntOffset(x, (anchorBounds.top - gap - popupContentSize.height).coerceAtLeast(0))
     }
 }
@@ -526,7 +529,7 @@ private fun ClipMenu(state: UiState, actions: AppActions, draft: TextFieldValue,
     val gap = with(LocalDensity.current) { TOOL_GAP.roundToPx() }
     val canAttach = !state.sendingImages && !state.preparingImages && state.hostDraft?.submission == null &&
         state.attachments.size + state.hostDraft?.documents.orEmpty().size < MAX_ATTACHMENTS
-    Popup(popupPositionProvider = remember(gap) { AboveClip(gap) }, onDismissRequest = close, properties = PopupProperties(focusable = true)) {
+    Popup(popupPositionProvider = remember(gap, state.hand) { AboveClip(gap, state.hand) }, onDismissRequest = close, properties = PopupProperties(focusable = true)) {
         Column(
             Modifier.width(CLIP_MENU_WIDTH).shadow(6.dp, CLIP_MENU_SHAPE, clip = false).background(Zig.pop, CLIP_MENU_SHAPE).border(1.dp, Zig.neutral, CLIP_MENU_SHAPE)
                 .padding(6.dp).testTag("attach-menu"),

@@ -1,9 +1,6 @@
 package dev.zigmini.app.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,8 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -44,7 +39,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -197,37 +191,11 @@ private fun UsageHead(side: UsageSide, choose: (UsageSide) -> Unit, foldButton: 
     }
 }
 
-/** Used or left: two words in one frame, the chosen one on the field colour. Every value and every bar turns with it. */
+/** Used or left. Every value and every bar turns with it. */
 @Composable
 private fun SideSwitch(side: UsageSide, choose: (UsageSide) -> Unit) {
-    val label = tr(UsageStrings, "usage.side")
-    val shape = RoundedCornerShape(9.dp)
-    Row(
-        Modifier.heightIn(min = TOOLS_HEIGHT).background(Zig.deep, shape).border(1.dp, Zig.neutral, shape).padding(3.dp)
-            .selectableGroup().semantics { contentDescription = label }.testTag("usage-side"),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        for (option in UsageSide.entries) SideWord(option, option == side) { if (option != side) choose(option) }
-    }
-}
-
-@Composable
-private fun SideWord(option: UsageSide, chosen: Boolean, onClick: () -> Unit) {
-    val source = remember { MutableInteractionSource() }
-    val focused by source.collectIsFocusedAsState()
-    val shape = RoundedCornerShape(7.dp)
-    val ground = if (chosen) Modifier.background(Zig.input, shape).border(1.dp, Zig.neutral, shape) else Modifier
-    Box(
-        Modifier.then(if (focused) Modifier.focusRing(Zig.focus, 7.dp) else Modifier).then(ground)
-            .selectable(selected = chosen, interactionSource = source, indication = null, role = Role.RadioButton, onClick = onClick)
-            .heightIn(min = 22.dp).padding(horizontal = 8.dp).testTag("usage-side-${option.wire}"),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            tr(UsageStrings, "usage.side.${option.wire}"), color = if (chosen) Zig.strong else Zig.muted,
-            fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-        )
-    }
+    val words = UsageSide.entries.map { SwitchWord(tr(UsageStrings, "usage.side.${it.wire}"), "usage-side-${it.wire}", it == side) { choose(it) } }
+    WordSwitch(tr(UsageStrings, "usage.side"), words, Modifier.testTag("usage-side"))
 }
 
 /** The words above the values, with what the user can do about them: read again, or open the model accounts to sign in. */

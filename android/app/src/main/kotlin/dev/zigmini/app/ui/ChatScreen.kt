@@ -318,7 +318,7 @@ fun ChatScreen(state: UiState, actions: AppActions, railed: Boolean = false) {
         ChatNotices(state, actions, bottom.appUpdate, Modifier.padding(start = 16.dp, end = 16.dp, top = if (railed) 12.dp else 0.dp))
         Box(Modifier.weight(1f).fillMaxWidth().onSizeChanged { chatHeight = it.height }) {
             Box(Modifier.fillMaxSize().sendModeBackdrop(backdrop, Zig.bg)) {
-                MessageList(state.chat.items, state.outbox.entries.filter { it.conv == state.chat.conv }, state.hasOlder, state.serverUrl, actions, state.focusAction, state.inbox, state.security, online = state.connection == GatewaySocket.State.OPEN, referencesEnabled = !state.sendingImages, sentDocuments = state.sentDocuments, hostSupported = state.hostSupported, navLiftDp = sendModeStackDp(shownModes.size))
+                MessageList(state.chat.items, state.outbox.entries.filter { it.conv == state.chat.conv }, state.hasOlder, state.serverUrl, actions, state.focusAction, state.inbox, state.security, online = state.connection == GatewaySocket.State.OPEN, referencesEnabled = !state.sendingImages, sentDocuments = state.sentDocuments, hostSupported = state.hostSupported, navLiftDp = sendModeStackDp(shownModes.size), corner = handCorner(state.hand))
             }
             if (state.memoOpen) {
                 BackHandler { actions.setMemoOpen(false) }
@@ -327,7 +327,7 @@ fun ChatScreen(state: UiState, actions: AppActions, railed: Boolean = false) {
             if (menuOpen) {
                 SlashMenu(state, commands, active, onHighlight = { menu.index = it }, onPick = pick, retry = actions.loadCommands, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = MENU_GAP))
             }
-            SendModePills(shownModes, sendMode, Modifier.align(Alignment.BottomEnd), backdrop)
+            SendModePills(shownModes, sendMode, Modifier.align(handCorner(state.hand)), backdrop, state.hand)
         }
         state.notice?.let { NoticeBar(it, state, actions.dismissNotice, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
         if (bottom.composer) Column(Modifier.onFocusChanged {
@@ -581,7 +581,7 @@ private val STEP_SHAPE = RoundedCornerShape(10.dp)
 /** From this width of the chat the agent's picture stands in the head of a reply. A phone shows none, as in the mockups. */
 private val PICTURE_MIN_WIDTH = 600.dp
 
-/** A scroll button is a round 44dp press at the lower right of the messages. */
+/** A scroll button is a round 44dp press in the lower corner of the messages on the side of the hand (ui/Hand.kt). */
 private val NAV_SIZE = 44.dp
 
 /** The ground under the glass of a scroll button: the field colour, dense enough that no word of the message under it shows through its arrow. */
@@ -706,6 +706,7 @@ private fun MessageList(
     sentDocuments: Map<String, dev.zigmini.core.SentDocumentState>,
     hostSupported: Boolean,
     navLiftDp: Int,
+    corner: Alignment,
 ) {
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -817,7 +818,7 @@ private fun MessageList(
     // Improvement 696: the two buttons move above the send mode pills that stand at this corner (240 ms as in the mockup; at
     // once with the system's animations off and in the low-spec look, where nothing moves).
     val navLift by animateFloatAsState(navLiftDp.toFloat(), if (LocalLowSpec.current) snap() else tween(240), label = "nav-lift")
-    Column(Modifier.align(Alignment.BottomEnd).liftedBy(navLiftDp) { navLift }.padding(end = 16.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.align(corner).liftedBy(navLiftDp) { navLift }.padding(start = 16.dp, end = 16.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         NavButton("▲", "up", canUp, onClick = {
             scope.launch {
                 val first = list.firstVisibleItemIndex

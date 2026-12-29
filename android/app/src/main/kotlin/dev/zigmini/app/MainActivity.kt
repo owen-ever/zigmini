@@ -129,6 +129,7 @@ class MainActivity : ComponentActivity() {
             setTts = model::setTts,
             setThemeChoice = model::setThemeChoice,
             setLowSpec = model::setLowSpec,
+            setHand = model::setHand,
             setModel = { model.setModel(it) },
             setNotificationMode = model::setNotificationMode,
             reloadNotifications = { model.loadNotificationSettings() },

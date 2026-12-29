@@ -156,6 +156,7 @@ private fun MoreList(state: UiState, actions: AppActions) {
                 row {
                     MoreSwitchRow(ZigIcons.Gauge, sx("screens.more.lowSpec"), sx("screens.more.lowSpec.hint"), state.lowSpec, "more-low-spec", actions.setLowSpec)
                 }
+                row { MoreHandRow(state.hand, actions.setHand) }
             }
             MoreGroup(sx("screens.more.help")) {
                 row {
@@ -251,6 +252,20 @@ private fun MoreSwitchRow(icon: ImageVector, title: String, line: String, checke
         MoreRowIcon(icon)
         MoreRowText(title, line, null, Modifier.weight(1f))
         ZigSwitch(checked, onChange, Modifier.semantics { contentDescription = title }.testTag(tag))
+    }
+}
+
+/** The row of the hand that holds the phone (ui/Hand.kt): under its name and what it does the two hands, each on its own side. */
+@Composable
+private fun MoreHandRow(hand: Hand, choose: (Hand) -> Unit) {
+    val title = sx("screens.more.hand")
+    val words = Hand.entries.map { SwitchWord(sx("screens.more.hand.${it.wire}"), "hand-${it.wire}", it == hand) { choose(it) } }
+    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        MoreRowIcon(ZigIcons.Hand)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            MoreRowText(title, sx("screens.more.hand.hint"), null, Modifier)
+            WordSwitch(title, words, Modifier.testTag("more-hand"), large = true)
+        }
     }
 }
 

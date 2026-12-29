@@ -95,6 +95,14 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
         "Turns the see-through buttons and their waves into plain buttons. Turn it on when the phone is slow." to
             "투명한 버튼과 물결을 끄고 단순한 버튼으로 바꿉니다. 폰이 느릴 때 켜세요."
         ),
+    // Improvement 900: the hand that holds the phone (app ui/Hand.kt).
+    "screens.more.hand" to ("Preferred hand" to "쓰는 손"),
+    "screens.more.hand.hint" to (
+        "With the left hand, these buttons in Chat change sides: Send, Ultra and Swarm send, Stop, Memo, attach and ▲▼." to
+            "왼손을 고르면 딸깍의 전송, 울트라·스웜 전송, 중단, 쪽지, 첨부, ▲▼ 버튼의 좌우 자리가 바뀝니다."
+        ),
+    "screens.more.hand.left" to ("Left hand" to "왼손"),
+    "screens.more.hand.right" to ("Right hand" to "오른손"),
     // The theme of this device, on the language screen of More, in the web's settings.theme.* words.
     "screens.theme.title" to ("Colour theme" to "화면 테마"),
     "screens.theme.system" to ("Follow the device" to "기기 설정 따르기"),

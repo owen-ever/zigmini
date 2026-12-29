@@ -1,6 +1,7 @@
 package dev.zigmini.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -14,8 +15,11 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,7 +47,10 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -395,5 +402,43 @@ internal fun ZigSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, mod
             ring.size(SWITCH_WIDTH, SWITCH_HEIGHT).clip(CircleShape).background(if (checked) Zig.accent else Zig.switchOff).padding(3.dp),
             contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
         ) { Box(Modifier.size(20.dp).clip(CircleShape).background(Zig.onFill)) }
+    }
+}
+
+/** A word of a [WordSwitch]. A press on the chosen one does nothing. */
+internal class SwitchWord(val text: String, val tag: String, val chosen: Boolean, val choose: () -> Unit)
+
+/**
+ * One of a few words in one frame, the chosen one on the field colour. TalkBack hears [name] with it. The small one, 28dp high, stands
+ * in a line of small text; the [large] one is a control of its own, a 44dp press with the text of a button.
+ */
+@Composable
+internal fun WordSwitch(name: String, words: List<SwitchWord>, modifier: Modifier = Modifier, large: Boolean = false) {
+    val shape = RoundedCornerShape(9.dp)
+    Row(
+        modifier.background(Zig.deep, shape).border(1.dp, Zig.neutral, shape).padding(3.dp)
+            .selectableGroup().semantics { contentDescription = name },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        for (word in words) SwitchWordButton(word, large)
+    }
+}
+
+@Composable
+private fun SwitchWordButton(word: SwitchWord, large: Boolean) {
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    val shape = RoundedCornerShape(7.dp)
+    val ground = if (word.chosen) Modifier.background(Zig.input, shape).border(1.dp, Zig.neutral, shape) else Modifier
+    Box(
+        Modifier.then(if (focused) Modifier.focusRing(Zig.focus, 7.dp) else Modifier).then(ground)
+            .selectable(selected = word.chosen, interactionSource = source, indication = null, role = Role.RadioButton) { if (!word.chosen) word.choose() }
+            .heightIn(min = if (large) TOUCH_MIN - 6.dp else 22.dp).padding(horizontal = if (large) 16.dp else 8.dp).testTag(word.tag),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            word.text, color = if (word.chosen) Zig.strong else Zig.muted,
+            fontSize = if (large) 13.sp else 12.sp, lineHeight = if (large) 19.sp else 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+        )
     }
 }

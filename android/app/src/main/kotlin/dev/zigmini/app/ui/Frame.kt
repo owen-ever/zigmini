@@ -159,6 +159,8 @@ class AppActions(
     /** The look of this device (ui/Look.kt): its theme and its low-spec switch. */
     val setThemeChoice: (ThemeChoice) -> Unit = {},
     val setLowSpec: (Boolean) -> Unit = {},
+    /** The hand that holds this device (ui/Hand.kt). */
+    val setHand: (Hand) -> Unit = {},
     val setModel: (ModelChoice) -> Unit = {},
     val setNotificationMode: (dev.zigmini.core.NotificationMode) -> Unit = {},
     val reloadNotifications: () -> Unit = {},
