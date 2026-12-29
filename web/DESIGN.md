@@ -51,6 +51,9 @@ time: the chat (menu name 딸깍 / Chat), the inbox, the work status and the set
   agent's model uses, and its tooltip names that account.
 - The work screen has the one drawing and the one usage panel moved into it, never a copy. The detail of the chosen work takes the
   place of the side column, and the event log takes it beside the chat.
+- The first line of the usage always ends with the fold button, in every language. The title and the switch stand before it; the legend
+  of the even pace stands between them, and goes to the right end of the next line where the title leaves it no room. The app follows
+  the same rule (`headRoomOf`).
 
 | Width | Menu | Side column |
 |---|---|---|

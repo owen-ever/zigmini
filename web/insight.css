@@ -15,16 +15,18 @@
 
 /* ---- AI subscription usage ---- */
 .usage { container: usage / inline-size; padding: 4px var(--pad) 10px; }
-.usage-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
-.usage-title { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 15px; font-weight: 800; line-height: 21px; letter-spacing: -0.3px; color: var(--ink-strong); outline-offset: 3px; }
-.usage-tools { flex: none; display: flex; align-items: center; gap: 10px; }
-.segments.usage-side { gap: 0; width: auto; min-height: 28px; border-radius: var(--r-control); }
+/* The fold button stands at the right end of the first line in every language: ::before keeps its room there. The switch stands beside
+   it while it fits, and the legend, which gives way first, goes to the right end of the next line. */
+.usage-head { --fold: 66px; position: relative; display: flow-root; text-align: right; }
+.usage-head::before { content: ""; float: right; width: calc(var(--fold) + 10px); height: 28px; }
+.usage-title { float: left; max-width: calc(100% - var(--fold) - 10px); margin: 0; font-size: 15px; font-weight: 800; line-height: 28px; text-align: left; letter-spacing: -0.3px; color: var(--ink-strong); outline-offset: 3px; }
+.segments.usage-side { display: inline-flex; gap: 0; width: auto; min-height: 28px; margin-left: 10px; border-radius: var(--r-control); vertical-align: top; }
 /* Each side keeps the width of its word: on a phone style.css shares a switch's width evenly, which would break the longer word. */
 .usage-side .segment { position: relative; flex: none; min-height: 22px; padding: 0 8px; border-radius: 7px; color: var(--ink-soft); font-weight: 600; line-height: 17px; white-space: nowrap; }
 .usage-side .segment[aria-checked="true"] { color: var(--ink-strong); font-weight: 600; }
-.usage-legend { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; line-height: 17px; color: var(--ink-soft); white-space: nowrap; }
+.usage-legend { display: inline-flex; align-items: center; gap: 6px; height: 28px; margin-left: 10px; vertical-align: top; font-size: 12px; line-height: 17px; color: var(--ink-soft); white-space: nowrap; }
 .usage-pace { flex: none; width: 2px; height: 12px; border-radius: 1px; background: var(--pace); }
-.usage-fold { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 0 9px; border-radius: var(--r-control); font-size: 12px; font-weight: 600; line-height: 17px; white-space: nowrap; }
+.usage-fold { position: absolute; top: 0; right: 0; display: inline-flex; align-items: center; justify-content: center; gap: 5px; width: var(--fold); min-height: 28px; padding: 0; border-radius: var(--r-control); font-size: 12px; font-weight: 600; line-height: 17px; white-space: nowrap; }
 .usage-fold > .i { color: var(--icon); }
 
 .usage-limits { display: flex; flex-direction: column; gap: 6px; margin-top: 9px; }
@@ -88,7 +90,7 @@
 	.usage-limits, .usage-details { margin-top: 4px; }
 	.usage-limits { gap: 4px; }
 	.usage-limit { gap: 1px; }
-	.usage-fold { justify-content: center; width: 28px; padding: 0; }
+	.usage-head { --fold: 28px; }
 	.usage-fold > span { display: none; }
 }
 
@@ -211,7 +213,8 @@
    layer over the screen with a back button. A small control keeps its look and gets a touch area of 44px around it. */
 @media (max-width: 640px) {
 	.usage { padding: 12px 18px; }
-	.usage-fold { display: none; }
+	.usage-head { --fold: -10px; }
+	.usage-fold, .usage-head::before { display: none; }
 	:is(.insight-link, .usage-side .segment, .usage-signin, .usage-act, .usage-back, .work-retry, .work-copy)::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 44px; translate: 0 -50%; }
 	.work-copy, .work-retry { position: relative; }
 	.usage-side .segment { min-width: 44px; justify-content: center; }

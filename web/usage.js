@@ -195,10 +195,8 @@ export function createUsagePanel({ section, storage, now, fetchUsage, openAccoun
 		const folder = button(doc, "glass usage-fold", "fold", fold);
 		folder.setAttribute("aria-label", t("usage.fold.label"));
 		folder.append(icon(doc, "panel-right-close", 15), el(doc, "span", "", t("usage.fold")));
-		// One group, so a title too long for the row sends the three controls to the next line together.
-		const tools = el(doc, "div", "usage-tools");
-		tools.append(sideSwitch(), legend, folder);
-		row.append(title, tools);
+		// The stylesheet keeps the end of the first line for the button; what has no room beside the title goes under it, the legend first.
+		row.append(title, sideSwitch(), legend, folder);
 		return row;
 	}
 
