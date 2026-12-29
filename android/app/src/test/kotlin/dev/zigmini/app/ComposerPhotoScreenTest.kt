@@ -98,6 +98,7 @@ class ComposerPhotoScreenTest {
         open(2)
         for (index in 0..1) {
             photo(index).press()
+            assertEquals("a press on the middle of photo $index", emptyList<String>(), removed)
             // Beside the ✕ at the top, and the three other corners.
             for ((x, y) in listOf(0.5f to 0.1f, 0.05f to 0.05f, 0.05f to 0.95f, 0.95f to 0.95f)) photo(index).press { percentOffset(x, y) }
         }
