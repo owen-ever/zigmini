@@ -54,13 +54,15 @@ function buttons(m: Modules) {
 	let resized = () => {};
 	const page = new Function("createFollow", "els", "$", "t", "loadOlder", "ResizeObserver", `${between(app, "const SCROLL_EDGE_PX", "// Bug 717: the texts")}
 ${between(app, "nav.prev.onclick = ", "/** `icon`:")}
-return { nav, piece: () => scrollToBottom() };`)(
+return { nav, piece: () => scrollToBottom(), own: () => scrollToBottom(true) };`)(
 		m.createFollow, { messages: list }, (id: string) => nodes[id], (key: string) => key, () => { older++; }, class { constructor(run: () => void) { resized = run; } observe() {} },
-	) as { nav: { prev: Button; next: Button }; piece(): void };
+	) as { nav: { prev: Button; next: Button }; piece(): void; own(): void };
 	/** A piece of an answer: the list is longer, then the page asks whether to follow. */
 	return {
 		list, nav: page.nav, older: () => older,
 		piece() { list.scrollHeight += 100; page.piece(); },
+		/** The user's own text is drawn. */
+		own() { list.scrollHeight += 100; page.own(); },
 		/** The list gets another height: it stops at its new end, the page hears of the height, and then of the step. */
 		resize(height: number) {
 			const at = list.scrollTop;
@@ -91,6 +93,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		// After the move the user's own scrolling decides again.
 		list.step(640);
 		strictEqual(follow.pinned, true);
+	} },
+	{ name: "F26 a move up by a single pixel lets go as well", run(m) {
+		const { list, follow } = start(m);
+		follow.moveTo(599);
+		deepStrictEqual([list.asked, follow.pinned], [[smooth(599)], false]);
 	} },
 	{ name: "F03 the last steps at the goal are still the move's; the first step that leaves it again is somebody else's and decides", run(m) {
 		const { list, follow } = start(m);
@@ -257,6 +264,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		older.list.scrollHeight += 200;
 		older.list.step(780);
 		strictEqual(older.follow.pinned, false);
+		// Let go 100 above the end. Shorter text brings the end near, and a step of less than a pixel is none.
+		const near = start(m);
+		near.list.step(500);
+		near.list.scrollHeight = 930;
+		near.list.step(500.5);
+		strictEqual(near.follow.pinned, false);
 		// Text that only grows, or stays as long, hides no step up.
 		const grown = start(m);
 		grown.list.scrollHeight += 200;
@@ -359,13 +372,21 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		piece();
 		strictEqual(list.scrollTop, 1300);
 	} },
+	{ name: "F25 a text the user sends takes the chat to its end from wherever it is read, and what comes next is followed", run(m) {
+		const { list, own, piece } = buttons(m);
+		list.step(100);
+		own();
+		strictEqual(list.scrollTop, 700);
+		piece();
+		strictEqual(list.scrollTop, 800);
+	} },
 	{ name: "F23 a button is off where it leads nowhere, and older rows are asked for near the start of the list alone", run(m) {
 		const { list, nav, older } = buttons(m);
 		const seen = [0, 4, 5, 399, 400, 595, 596, 600].map((top) => { const before = older(); list.step(top); return [nav.prev.disabled, nav.next.disabled, older() - before]; });
 		deepStrictEqual(seen, [[true, false, 1], [true, false, 1], [false, false, 1], [false, false, 1], [false, false, 0], [false, false, 0], [false, true, 0], [false, true, 0]]);
 		// The user's rows are at 100 and 500: a button goes past the one the list stands at.
-		const goals = ([[100, "next"], [504, "prev"], [505, "prev"], [96, "next"], [95, "next"]] as const).map(([top, way]) => { list.step(top); nav[way].onclick(); return (list.asked.at(-1) as { top: number }).top; });
-		deepStrictEqual(goals, [500, 100, 500, 500, 100]);
+		const goals = ([[100, "next"], [504, "prev"], [505, "prev"], [96, "next"], [95, "next"], [95, "prev"]] as const).map(([top, way]) => { list.step(top); nav[way].onclick(); return (list.asked.at(-1) as { top: number }).top; });
+		deepStrictEqual(goals, [500, 100, 500, 500, 100, 0]);
 	} },
 	{ name: "F22 bug 895: a window or a field that changes its height is not the user's hand, and the chat goes on following", run(m) {
 		const { list, piece, resize } = buttons(m);
@@ -378,6 +399,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "web/follow.js", anchor: "const ONE_SCROLL_MS = ", lines: 1 },
 	{ file: "web/follow.js", anchor: "export function createFollow(" },
 	{ file: "web/app.js", anchor: "function updateScrollNav() {" },
 	{ file: "web/app.js", anchor: "function scrollToBottom(" },

@@ -942,12 +942,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		to(end());
 		const at = end() - 3;
 		to(at);
+		// Nothing new came yet, and the way to the end is offered from the first new row on.
+		strictEqual(w.buttons("workchat.new").length, 0);
 		w.row(answer("n1", 40, "new"));
 		deepStrictEqual([w.scroller.scrollTop, w.buttons("workchat.new").length], [at, 1]);
 		to(end() - 41);
+		strictEqual(w.buttons("workchat.new").length, 1);
 		w.row(answer("n2", 41, "new"));
 		strictEqual(w.scroller.scrollTop, end() - ROW_PX - 41);
 		to(end() - 40);
+		strictEqual(w.buttons("workchat.new").length, 0);
 		w.row(answer("n3", 42, "new"));
 		deepStrictEqual([w.scroller.scrollTop, w.buttons("workchat.new").length], [w.scroller.scrollHeight, 0]);
 	} },

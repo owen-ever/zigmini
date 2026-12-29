@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, type GuardSpec, type MutantResult, runControl, runMutant, sampleMutants, overBudget } from "../fixtures/mutation.ts";
+import { enumerateMutants, type GuardSpec, type MutantResult, NUMBER_SHIFT, RELATIONAL_FLIP, runControl, runMutant, sampleMutants, overBudget } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS } from "../unit/follow-web.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
@@ -13,13 +13,24 @@ const SPEC: GuardSpec = {
 };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	"web/follow.js#relational-flip#0#move = { goal, up: way < 0, there: false };":
+		"A way of less than a pixel has returned on the line before, so here it is -1 or less, or 1 or more.",
+	"web/follow.js#number-shift#0#move = { goal, up: way < 0, there: false };":
+		"A way of less than a pixel has returned on the line before, so here it is -1 or less, or 1 or more.",
+	"web/follow.js#relational-flip#0#if (!move.there && (move.up ? off > 0 : off < 0)) return;":
+		"A step within a pixel of the goal has returned above, so `off` is -1 or less, or 1 or more, and both comparisons say the same.",
+	"web/follow.js#relational-flip#1#if (!move.there && (move.up ? off > 0 : off < 0)) return;":
+		"A step within a pixel of the goal has returned above, so `off` is -1 or less, or 1 or more, and both comparisons say the same.",
+	"web/follow.js#number-shift#1#if (!move.there && (move.up ? off > 0 : off < 0)) return;":
+		"A step within a pixel of the goal has returned above, so `off` is -1 or less, or 1 or more, and both comparisons say the same.",
+};
 
 test("the guards of web/follow.js kill a seeded sample of its code mutants", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
 	const count = Number(process.env.ZGW_MUTATION_COUNT ?? 12);
 	const budgetMs = 120_000;
-	const all = enumerateMutants(MUTATION_REGIONS);
+	const all = enumerateMutants(MUTATION_REGIONS, [RELATIONAL_FLIP, NUMBER_SHIFT]);
 	// An exclusion that matches no candidate is reported, not kept.
 	expect(Object.keys(EQUIVALENT).filter((id) => !all.some((mutant) => mutant.id === id))).toEqual([]);
 	const candidates = all.filter((mutant) => !(mutant.id in EQUIVALENT));
