@@ -25,6 +25,7 @@ class PagesMutationTest {
         fun guards(rule: PageRule) {
             guardRailAndBar(rule)
             guardSideColumn(rule)
+            guardHeadRoom(rule)
             guardBack(rule)
             guardFrameScreen(rule)
             guardGatewayPlaces(rule)
