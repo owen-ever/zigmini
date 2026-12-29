@@ -378,8 +378,8 @@ export const GUARDS: readonly Guard<Files>[] = [
 		deepStrictEqual([one("#consent-agree")!.disabled, ...["install-wait", "install-error", "start-wait", "start-error"].map((id) => one(`#${id}`)!.hidden)], [true, true, true, true, true]);
 		deepStrictEqual(["install-error", "start-error"].map((id) => one(`#${id}`)!.getAttribute("role")), ["alert", "alert"]);
 		deepStrictEqual([one("#steps")!.getAttribute("aria-labelledby"), one("#steps-next")!.getAttribute("aria-labelledby"), one("#install-progress")!.getAttribute("aria-labelledby")], ["group-install", "group-setup", "install-title"]);
-		// The look is the web app's: its names and icons first, then the page's own rules.
-		deepStrictEqual([root.querySelectorAll("link").map((link) => link.getAttribute("href")), root.querySelectorAll("script").map((script) => script.getAttribute("src"))], [["/theme.css", "/icons.css", "/logo.css", "/setup-steps.css", "/style.css"], ["/app.js", null]]);
+		// The look is the web app's: its font, its names and its icons first, then the page's own rules.
+		deepStrictEqual([root.querySelectorAll("link").map((link) => link.getAttribute("href")), root.querySelectorAll("script").map((script) => script.getAttribute("src"))], [["/vendor/pretendard-1.3.9/pretendardvariable.css", "/font.css", "/theme.css", "/icons.css", "/logo.css", "/setup-steps.css", "/style.css"], ["/app.js", null]]);
 		// The name stays as the page's heading, and the logo is drawn beside it.
 		deepStrictEqual([root.querySelector(".setup-brand h1")!.className, root.querySelector(".setup-brand")!.textContent], ["logo-name", "zigmini"]);
 		ok(files.html.includes('import { mountLogo } from "/logo.js";\nmountLogo(document.querySelector(".setup-brand"), { win: window });'));
@@ -391,7 +391,7 @@ export const GUARDS: readonly Guard<Files>[] = [
 		const defined = new Set([...`${files.theme}\n${files.icons}\n${css}`.matchAll(/(--[\w-]+)\s*:/g)].map((match) => match[1]!));
 		const used = [...new Set([...css.matchAll(/var\((--[\w-]+)/g)].map((match) => match[1]!))];
 		ok(used.includes("--page") && used.includes("--i-check"), used.join(" "));
-		// --font-ui is the font stylesheet's name when the page has one; the page names its own fallback after it.
+		// --font-ui comes from font.css, the one sheet that names a font.
 		deepStrictEqual(used.filter((name) => name !== "--font-ui" && !defined.has(name)), []);
 	} },
 ];

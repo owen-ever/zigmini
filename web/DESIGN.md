@@ -21,6 +21,15 @@ removal). Their classes are listed once in theme.css. A list to choose from (`se
 is not, so a press and a text field can be told apart. The edge of a button is an inner shadow: no state changes its size.
 Areas are divided by lines. A card stands only around one thing to answer or to set: a question, a group of settings.
 
+Font: all normal text uses `var(--font-ui)`, defined only in `font.css`: the default is Pretendard, then Noto Sans KR and the
+system fonts. No other sheet names a font, except `--mono` for code. The gateway serves Pretendard itself
+(`vendor/pretendard-1.3.9`, unmodified, with `font-display: swap`), so no outside font server is used and text is never invisible.
+A font file that the browser does not have yet loads after the app is up, so it does not share a slow line with the page's own
+files. A script behind the Pretendard link in `index.html` turns that link off in such a browser, and `fonts.js` (`appReady`)
+turns it on again; an uploaded font waits the same way. A browser that has the file (`localStorage` `zgw.fonts.default` for
+Pretendard, `zgw.fonts.inUse` for the user's font, each written only after the file has loaded) shows it from the first paint.
+Only `fonts.js` changes `--font-ui`, to put the user's font in front.
+
 Theme: Light, Dark or the device's (Settings, Display and language). `web/look.js` keeps the choice in this browser and marks
 the root with `data-theme`; `web/look-boot.js` does it before the first paint, so no page flashes in the other theme. Without a
 choice there is no mark and the page follows the device. A stylesheet never asks `prefers-color-scheme` by itself. The work status
@@ -448,3 +457,28 @@ also works on a plain-http address. The button's word is no part of a text selec
 (코드 복사 / Copy code, 인용 복사 / Copy quote).
 Only chat messages have the buttons. The question cards have none, since an answer option is a button itself and cannot hold
 another one, and the manual has none. No new tokens and no motion.
+
+## 17. Font in the settings (work 2818469f)
+Brief. The user picks the font of the web and of every app in the Display card of the settings (Display and language), as one
+`set-row` directly under Low-spec mode. Theme and low-spec mode belong to the browser; the font belongs to the gateway, and the
+summary of the row says so. Primary action: Use this font. Priorities: 1) which font is in use, 2) how the shown one looks, 3) the three buttons. Left out on
+purpose: a font size, a search, drag and drop, a font for one conversation, and a preview of the whole page.
+The list (`access-input`) has Pretendard (default) and the uploaded fonts; the one in use carries `· In use` in its name.
+Choosing an entry changes only the sample under the list: one paragraph with Korean, Latin letters and digits on `--page` with a
+1px `--line` edge and `--r-control` corners, at the size and in the ink of a chat message (15px/1.55), because that is where the
+font is read. `fonts.js` sets the sample's font, and its file loads only then. The page keeps its font until Use this
+font is pressed.
+The buttons are `text-btn`: Use this font (`primary`, the way on; off while the shown entry is in use), Upload a font (the file dialog for `.ttf` and
+`.otf`) and Delete (only for an uploaded font). Delete opens the `inbox-dismiss mode-cancel` box of the other deletes in the
+settings: what goes, Confirm deletion as `text-btn danger`, and Keep, which has the focus. Keep hands the focus back to Delete;
+after a delete it goes to the list.
+A `role="status"` line (`enroll-message`, with `.error` for a refusal) says what happens: checking the file, uploading, added
+and not in use yet, already in the list, in use, deleted, and one sentence for each refusal of the gateway. It is cleared when
+another font comes in use, so it never contradicts the list. A muted `update-note` under it gives the limits the gateway sent
+(file types, megabytes, number of fonts) and asks for fonts the user is allowed to use. A font's name comes from its file and is only ever written as
+text. All controls are off during a change. At 640px and below the buttons are 44px high.
+The rules of the row stand at the end of `font.css` under `#font-settings` and use only names of `theme.css`, so the row moves as
+one piece. No new tokens and no motion. Texts: `fonts.*` (web/i18n/fonts.js); the app and the manual use the same words.
+Verification: test/unit/fonts-web.test.ts (guards doubling as mutation watchers in test/mutation/fonts-web.test.ts). Looked at
+with an isolated gateway at 1440 and 390 wide, liquid and low-spec, light and dark, in English and Korean: upload, sample, use,
+back to the default, delete.

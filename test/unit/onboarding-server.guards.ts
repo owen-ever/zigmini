@@ -218,7 +218,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual([index.status, index.headers.get("content-type"), index.headers.get("cache-control")], [200, "text/html; charset=utf-8", "no-store"]);
 			// Whatever the page names, this server has it: a link to a file it does not serve would leave the first page without its look.
 			const named = [...(await index.text()).matchAll(/<(?:link|script)\b[^>]*\b(?:href|src)="([^"]+)"|\bfrom "([^"]+)"/g)].map((match) => (match[1] ?? match[2])!);
-			deepStrictEqual(named, ["/theme.css", "/icons.css", "/logo.css", "/setup-steps.css", "/style.css", "/app.js", "/logo.js"]);
+			deepStrictEqual(named, ["/vendor/pretendard-1.3.9/pretendardvariable.css", "/font.css", "/theme.css", "/icons.css", "/logo.css", "/setup-steps.css", "/style.css", "/app.js", "/logo.js"]);
 			// The logo's module names one more.
 			named.push(...[...readFileSync(join(WEB, "logo.js"), "utf8").matchAll(/^import .* from "\.(\/[^"]+)";$/gm)].map((match) => match[1]!));
 			strictEqual(named.at(-1), "/sendwaves.js");

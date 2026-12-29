@@ -8,7 +8,7 @@ import { isLanguage, type Language, localize } from "./messages.ts";
 
 /**
  * Plan web-onboarding-login todo 6: the setup page `zigmini setup` opens instead of asking in the terminal. It serves
- * web/onboarding-bootstrap/ on 127.0.0.1 with a free port (never the gateway's web port) and takes the language, the
+ * web/onboarding-bootstrap/ (and the default font of web/) on 127.0.0.1 with a free port (never the gateway's web port) and takes the language, the
  * permission consent (`동의`, the same record `zigmini consent` writes), the engine license and the engine install with
  * progress; the start step runs the rest of setup in the CLI. Nothing is written under the install home before the consent
  * (G1); the one-setup-at-a-time lock lives in the OS temp folder. Access: the opened URL carries a one-time token that is
@@ -21,6 +21,9 @@ export const SETUP_COOKIE = "zgw_setup";
 export const SETUP_HEADER = "x-zigmini-setup";
 const WEB_DIR = join(import.meta.dir, "../../web");
 const PAGE_DIR = join(WEB_DIR, "onboarding-bootstrap");
+/** The default font is the web page's own copy, under the same paths. */
+const FONT_CSS = "/vendor/pretendard-1.3.9/pretendardvariable.css";
+const FONT_FILE = "/vendor/pretendard-1.3.9/woff2/PretendardVariable.woff2";
 const ASSETS: Readonly<Record<string, { readonly file: string; readonly type: string }>> = {
 	"/": { file: join(PAGE_DIR, "index.html"), type: "text/html; charset=utf-8" },
 	"/app.js": { file: join(PAGE_DIR, "app.js"), type: "text/javascript; charset=utf-8" },
@@ -32,6 +35,9 @@ const ASSETS: Readonly<Record<string, { readonly file: string; readonly type: st
 	"/setup-steps.css": { file: join(WEB_DIR, "setup-steps.css"), type: "text/css; charset=utf-8" },
 	"/logo.js": { file: join(WEB_DIR, "logo.js"), type: "text/javascript; charset=utf-8" },
 	"/sendwaves.js": { file: join(WEB_DIR, "sendwaves.js"), type: "text/javascript; charset=utf-8" },
+	"/font.css": { file: join(WEB_DIR, "font.css"), type: "text/css; charset=utf-8" },
+	[FONT_CSS]: { file: join(WEB_DIR, FONT_CSS), type: "text/css; charset=utf-8" },
+	[FONT_FILE]: { file: join(WEB_DIR, FONT_FILE), type: "font/woff2" },
 };
 const NO_STORE = { "Cache-Control": "no-store" };
 

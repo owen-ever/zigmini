@@ -1,7 +1,7 @@
 /* The app's screens. Every colour, shape and size comes from theme.css, every icon from icons.css. */
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--page); color: var(--ink); }
-body { font-family: var(--font-ui, Pretendard, "Noto Sans KR", system-ui, sans-serif); font-size: 14px; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; overflow: hidden; }
+body { font-family: var(--font-ui); font-size: 14px; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; overflow: hidden; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: default; }
@@ -512,7 +512,7 @@ blockquote > .block-copy { float: right; margin: 4px 0 4px 8px; }
 .ev-time { color: var(--icon); }
 .ev-dir { color: var(--icon); }
 .ev-type { color: var(--ev-color, var(--ink-soft)); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ev-text { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: Pretendard, "Noto Sans KR", system-ui, sans-serif; font-size: 12px; }
+.ev-text { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-ui); font-size: 12px; }
 .ev-count { color: var(--ink-soft); }
 .ev-json { margin: 2px 0 6px 9px; padding: 8px; background: var(--pop); border-radius: 8px; color: var(--ink-soft); white-space: pre-wrap; word-break: break-all; max-height: 360px; overflow: auto; }
 .ev-chat { --ev-color: var(--accent-ink); }

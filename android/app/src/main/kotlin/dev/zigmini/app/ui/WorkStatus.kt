@@ -27,6 +27,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -65,7 +66,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.zigmini.core.WorkItemKind
@@ -629,10 +629,7 @@ private fun Chip(node: NodeGeo, chipW: Float, packet: Float?, now: Long, onClick
                     color = if (clearable(state)) Zig.muted else Zig.text,
                     fontSize = 14.sp,
                     lineHeight = 17.sp,
-                    style = androidx.compose.ui.text.TextStyle(
-                        lineBreak = LineBreak.Paragraph.copy(wordBreak = LineBreak.WordBreak.Phrase),
-                        localeList = androidx.compose.ui.text.intl.LocaleList("ko"),
-                    ),
+                    style = ZigProse.copy(fontFamily = LocalTextStyle.current.fontFamily),
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 2,
                     minLines = 2,

@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>zigmini gateway</title>
 <script type="module" src="/look-boot.js" blocking="render"></script>
+<!-- The script after the first link turns that link off in a browser that does not have the default font's file yet: it gets the file after the app (web/fonts.js appReady). -->
+<link rel="stylesheet" href="/vendor/pretendard-1.3.9/pretendardvariable.css"><script id="font-default-gate">{ const link = document.currentScript.previousElementSibling; link.disabled = localStorage.getItem("zgw.fonts.default") != link.getAttribute("href"); }</script>
+<link rel="stylesheet" href="/font.css">
 <link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="/icons.css">
 <link rel="stylesheet" href="/logo.css">
@@ -240,6 +243,30 @@
             </div>
             <span class="switch-state" id="toggle-lite-state" aria-hidden="true"></span>
             <button type="button" class="switch" id="toggle-lite" role="switch" aria-checked="false" aria-labelledby="toggle-lite-label toggle-lite-state" aria-describedby="toggle-lite-summary"></button>
+          </div>
+          <!-- The user's font: web/fonts.js fills the list, sets the font of the sample and writes the status line and the note. -->
+          <div class="set-row" id="font-settings">
+            <div class="set-text">
+              <div class="set-name"><label id="font-title" for="font-choice" data-i18n="fonts.title">Font</label></div>
+              <p class="switch-summary" id="font-summary" data-i18n="fonts.summary">Applies to the web UI and the app of this gateway. Code keeps its fixed-width font.</p>
+            </div>
+            <select class="access-input" id="font-choice" aria-describedby="font-summary font-note" disabled></select>
+            <div class="font-more">
+              <p class="font-sample" id="font-sample" data-i18n="fonts.sample"></p>
+              <div class="update-buttons">
+                <button type="button" class="text-btn primary" id="font-use" data-i18n="fonts.use" disabled>Use this font</button>
+                <button type="button" class="text-btn" id="font-upload" data-i18n="fonts.upload" disabled>Upload a font</button>
+                <button type="button" class="text-btn" id="font-delete" data-i18n="fonts.delete" hidden>Delete</button>
+              </div>
+              <input type="file" id="font-file" accept=".ttf,.otf" hidden>
+              <div class="inbox-dismiss mode-cancel" id="font-confirm" hidden>
+                <p class="inbox-dismiss-text" id="font-confirm-text"></p>
+                <button type="button" class="text-btn danger" id="font-delete-confirm" data-i18n="fonts.delete.confirm">Confirm deletion</button>
+                <button type="button" class="text-btn" id="font-delete-keep" data-i18n="common.keep">Keep</button>
+              </div>
+              <p class="enroll-message" id="font-status" role="status" aria-live="polite"></p>
+              <p class="update-note" id="font-note" hidden></p>
+            </div>
           </div>
         </div>
       </section>
