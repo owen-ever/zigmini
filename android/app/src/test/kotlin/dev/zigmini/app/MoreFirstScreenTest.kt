@@ -27,8 +27,6 @@ import dev.zigmini.core.parseEnvelope
 import kotlinx.coroutines.Dispatchers
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -240,18 +238,17 @@ class MoreFirstScreenModelTest {
             Triple("the way from a question to its card in the chat", AppPage.Chat) { model.openOriginal(question) },
             Triple("the detail of a work", AppPage.Work) { model.openWorkDetail("w1") },
         )
+        val stuck = mutableListOf<String>()
         for ((way, page, go) in ways) for (more in MorePage.entries) {
             open(more)
             go()
             drain()
-            assertEquals("$way, from $more", PagePlace(page, null), place)
-            val state = model.ui.value
-            assertFalse("$way, from $more: the accounts are closed", state.accounts.open)
-            assertFalse("$way, from $more: the security lists are closed", state.allowedValues.open)
-            assertNull("$way, from $more: the manual is closed", state.manual)
+            val left = model.ui.value
+            val closed = place == PagePlace(page, null) && !left.accounts.open && !left.allowedValues.open && left.manual == null
             model.openPage(AppPage.More)
-            assertEquals("More after $way, from $more", PagePlace(AppPage.More, null), place)
+            if (!closed || place != PagePlace(AppPage.More, null)) stuck += "$more by $way"
         }
+        assertEquals("the screens of More that stayed open", emptyList<String>(), stuck)
     }
 
     @Test

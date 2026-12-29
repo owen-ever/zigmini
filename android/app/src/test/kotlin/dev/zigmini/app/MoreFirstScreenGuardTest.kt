@@ -1,6 +1,8 @@
 package dev.zigmini.app
 
+import dev.zigmini.app.ui.AccountCheck
 import dev.zigmini.app.ui.AccountLogin
+import dev.zigmini.app.ui.AccountTest
 import dev.zigmini.app.ui.AccountsState
 import dev.zigmini.app.ui.FontSample
 import dev.zigmini.core.ManualLang
@@ -32,7 +34,10 @@ private fun login(phase: String) = AccountLogin("anthropic-subscription", phase,
 private fun held(more: MorePage?) = UiState(
     page = AppPage.More, morePage = more, nickname = "Nick", lowSpec = true, manual = ManualView(ManualLang.Ko, text = "# Manual"),
     fontSample = FontSample("font-1"), allowedValues = SecurityAllowedValues(open = true, revision = 4),
-    accounts = AccountsState(open = true, supported = true, ready = true, login = login("prompt"), error = "the last error", savedKey = "xai"),
+    accounts = AccountsState(
+        open = true, supported = true, ready = true, login = login("prompt"), error = "the last error", savedKey = "xai",
+        test = AccountTest("anthropic-subscription", "work", AccountCheck("ok", null)),
+    ),
 )
 
 /** Mutation guard 1: another page closes the open screen of More with everything it held, and changes nothing else. */
