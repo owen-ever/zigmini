@@ -136,7 +136,7 @@ Pretendard without one. `ui/Fonts.kt` is the one place that builds a font family
 styles. A text sets its size and weight and inherits the font; a `TextStyle` built from scratch takes `LocalTextStyle.current.fontFamily`. Never name
 a font in a screen, except `FontFamily.Monospace` and the sample of the Font choice.
 
-- Default: Pretendard 1.3.9 (`res/font/pretendard_variable.ttf`, unmodified; its licence is `assets/licenses/Pretendard-OFL.txt`).
+- Default: Pretendard 1.3.9 (`res/font/pretendard_variable.ttf`, unmodified; its licence is `assets/licenses/Pretendard-OFL.txt`). It lies uncompressed in the app file (`noCompress` in `app/build.gradle.kts`), so Android maps it instead of unpacking it into memory.
 - A letter that the picked font lacks comes from Pretendard, then from the phone's fonts. Android 8 and 9 have no way to
   name a second font, so there the phone's fonts fill in at once.
 - A variable font uses its own weight range; Android emboldens a font with one weight.

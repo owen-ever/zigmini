@@ -164,7 +164,7 @@ const DONE = new Error("measured");
  */
 async function costs(): Promise<void> {
 	const [, states, rounds] = only!.split(":"), wanted = (state: string) => !states || states.split(",").includes(state);
-	const SECONDS = 10, ROUNDS = Number(rounds ?? 2), rows: { round: number; app: string; state: string; cpuPercent: number; phonePercent: number; megabytes: number }[] = [];
+	const SECONDS = 10, ROUNDS = Number(rounds ?? 2), rows: { round: number; app: string; state: string; cpuPercent: number; phonePercent: number; megabytes: number; framesPerSecond: number; msPerFrame: number; threads: Record<string, number>; memory: Record<string, number> }[] = [];
 	await shell("settings put global animator_duration_scale 1; cmd uimode night yes");
 	await adb("root");
 	await adb("wait-for-device");
@@ -173,15 +173,31 @@ async function costs(): Promise<void> {
 		const mine = own.slice(own.lastIndexOf(")") + 2).split(" "), phone = all.trim().split(/\s+/).slice(1).map(Number);
 		return { own: Number(mine[11]) + Number(mine[12]), phone: phone.reduce((a, b) => a + b, 0) - phone[3]! - phone[4]!, at: performance.now() };
 	};
+	/** The processor time of the app's threads by name, in hundredths of a second: the one of the screen, the one that draws, and the rest. */
+	const threads = async () => {
+		const sums: Record<string, number> = { screen: 0, drawing: 0, others: 0 };
+		const pid = await shell(`pidof ${PKG}`);
+		for (const line of (await shell(`for t in /proc/${pid}/task/*; do echo "$(basename $t) $(cat $t/stat)"; done 2>/dev/null; true`)).split("\n")) {
+			const id = line.split(" ", 1)[0]!, name = /\((.*)\)/.exec(line)?.[1] ?? "", rest = line.slice(line.lastIndexOf(")") + 2).split(" ");
+			sums[id === pid ? "screen" : name === "RenderThread" ? "drawing" : "others"]! += (Number(rest[11]) || 0) + (Number(rest[12]) || 0);
+		}
+		return sums;
+	};
 	const sideButtons = new Map<string, Node>();
 	const measure = async (round: number, app: string, state: string, during: () => Promise<unknown> = () => Bun.sleep(SECONDS * 1000)) => {
 		await Bun.sleep(3000);
-		const from = await spent();
+		await shell(`dumpsys gfxinfo ${PKG} reset > /dev/null`);
+		const before = await threads(), from = await spent();
 		await during();
-		const to = await spent(), seconds = (to.at - from.at) / 1000;
-		const megabytes = Math.round(Number(/TOTAL PSS:\s+(\d+)/.exec(await shell(`dumpsys meminfo ${PKG}`))?.[1]) / 1024);
+		const to = await spent(), seconds = (to.at - from.at) / 1000, after = await threads();
+		const frames = Number(/Total frames rendered: (\d+)/.exec(await shell(`dumpsys gfxinfo ${PKG}`))?.[1] ?? 0);
+		const info = await shell(`dumpsys meminfo ${PKG}`), megabytes = Math.round(Number(/TOTAL PSS:\s+(\d+)/.exec(info)?.[1]) / 1024);
+		// The app summary of dumpsys: what the memory is made of, in megabytes.
+		const memory = Object.fromEntries([...info.matchAll(/^ +(Java Heap|Native Heap|Code|Stack|Graphics|Private Other|System):\s+(\d+)/gm)].map((m) => [m[1]!, Math.round(Number(m[2]) / 102.4) / 10]));
 		// A tick of /proc is a hundredth of a second.
-		rows.push({ round, app, state, cpuPercent: Math.round((to.own - from.own) / seconds * 10) / 10, phonePercent: Math.round((to.phone - from.phone) / seconds * 10) / 10, megabytes });
+		rows.push({ round, app, state, cpuPercent: Math.round((to.own - from.own) / seconds * 10) / 10, phonePercent: Math.round((to.phone - from.phone) / seconds * 10) / 10, megabytes,
+			framesPerSecond: Math.round(frames / seconds * 10) / 10, msPerFrame: frames ? Math.round((to.own - from.own) * 100 / frames) / 10 : 0,
+			threads: Object.fromEntries(Object.entries(after).map(([name, ticks]) => [name, Math.round((ticks - before[name]!) / seconds * 10) / 10])), memory });
 		console.log(`COST ${JSON.stringify(rows.at(-1))}`);
 	};
 	const use = async (app: string) => {
