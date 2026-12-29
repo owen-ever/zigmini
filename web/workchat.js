@@ -456,7 +456,7 @@ export function mountWorkChat(element, page) {
 		// emptied field. Without the focus the composition ends, with all that is seen in the field.
 		if (composing) {
 			input.blur();
-			input.focus();
+			input.focus({ preventScroll: true });
 		}
 		chat.setDraft({ text: input.value, reopen: again });
 		const message = chat.send();

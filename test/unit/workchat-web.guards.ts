@@ -529,11 +529,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			steps.push(`blur ${input.value}`);
 			w.fire(input, "compositionend");
 		});
-		Reflect.set(input, "focus", () => { steps.push(`focus ${input.value}`); });
+		Reflect.set(input, "focus", (how?: FocusOptions) => { steps.push(`focus ${input.value}${how?.preventScroll ? ", without a scroll" : ""}`); });
 		w.write("half a word");
 		w.fire(input, "compositionstart");
 		w.button("workchat.send").click();
-		deepStrictEqual([steps, (await w.fetches.next()).body, input.value], [["blur half a word", "focus half a word"], { id: "id-1", text: "half a word" }, ""]);
+		deepStrictEqual([steps, (await w.fetches.next()).body, input.value], [["blur half a word", "focus half a word, without a scroll"], { id: "id-1", text: "half a word" }, ""]);
 		// Nothing is composed any more, so the focus stays where it is.
 		w.write("a word");
 		w.button("workchat.send").click();
@@ -901,9 +901,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		w.said.questions = [{ id: "q1", at: at(3) }];
 		w.view.questions();
 		deepStrictEqual([steps(), w.lines().slice(1)], [[0, 1], [`${w.text("workchat.speaker", { id: "a" })}: `, "q1"]]);
-		// Any other step stays beside a card, and so does a question that has its answer.
+		// Any other step stays beside a card and goes on with the reply the card is part of, and so does a question that has its answer.
 		w.row(tool(4, "inProgress"));
-		deepStrictEqual(steps(), [1, 1]);
+		deepStrictEqual([steps(), w.lines().slice(2).map((line) => line.split(" ")[0])], [[1, 1], ["q1", "bash"]]);
 		w.row(ask("completed"));
 		deepStrictEqual(steps(), [2, 1]);
 	} },

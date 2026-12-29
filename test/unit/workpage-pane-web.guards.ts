@@ -418,6 +418,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const offered = () => [names(r.detail).includes("inbox"), r.detail.querySelectorAll(".work-problems").length];
 		r.page.update(waits);
 		deepStrictEqual(offered(), [true, 1]);
+		deepStrictEqual(r.detail.querySelector(".work-inbox")?.children[0]?.getAttribute("style"), "--i: var(--i-inbox); --i-size: 14px");
+		// One other work with a problem is enough for the list, and none leaves it out.
+		for (const [others, lists] of [[1, 1], [0, 0]] as const) {
+			r.page.update(state([row("w2", "broken", 21), ...others ? [row("w3", "failed", 7)] : [], row("w1", "running", 2)]));
+			strictEqual(r.detail.querySelectorAll(".work-problems").length, lists);
+		}
+		r.page.update(waits);
 		r.page.talk(own.talk);
 		deepStrictEqual(offered(), [false, 0]);
 		// A detail without the controls, as of a work whose conversation is not on screen, has both.
@@ -455,6 +462,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		own.said.events = [{ at: ago(2), text: "event 2" }];
 		r.page.talk(own.talk);
 		deepStrictEqual(lines(r.detail).slice(0, 2).map((line) => [line[0], line[1]]), [["ok", t("workpage.activity.progress")], ["rest", "event 2"]]);
+		// One event alone is enough to be newer than the last sign of progress.
+		own.said.events = [{ at: ago(1), text: "event 1" }];
+		r.page.select("w1");
+		strictEqual(await r.answer(good(detailOf({ createdAt: ago(30), lastActivityAt: ago(2) }))), true);
+		deepStrictEqual(lines(r.detail), [["ok", "event 1", minutes(1)], started]);
 		// A work that told nothing yet has its start, and a work without a sign of progress has no line for it.
 		own.said.events = [];
 		r.page.select("w3");
