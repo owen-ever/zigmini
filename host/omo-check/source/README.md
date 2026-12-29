@@ -28,8 +28,8 @@ runs alone, because it loads whole engines.
 
 ## Versions
 
-The engine has a semantic version of its own (operator decision, 2026-12-25): a bug fix raises PATCH, a feature raises MINOR, and no number
-follows `beta`. The first one to be published is `0.0.3-beta`: `0.0.1-beta` was built four times with one number (bug 839), `0.0.2-beta`
+The engine has a semantic version of its own (operator decision, 2026-12-25): a bug fix or an improvement of a feature that already exists
+raises PATCH, a new feature raises MINOR, and no number follows `beta`. The first one to be published is `0.0.3-beta`: `0.0.1-beta` was built four times with one number (bug 839), `0.0.2-beta`
 still had two retired models (bug 843), and both are only in trial installations. The engines before them were called `<OMO version>-zgw`
 and keep those names. `src/engine/build-id.ts` makes every name from it. The OMO and senpi releases below are in `upstream` of
 `engine.json`, and the packages inside keep upstream's numbers in front (`5.1.188-zigmini.0.0.1-beta`), because the engine compares those itself.

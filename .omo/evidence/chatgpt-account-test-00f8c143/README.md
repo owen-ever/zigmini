@@ -53,8 +53,22 @@
 - `1495-account-display-names`: 계정 목록을 글자 그대로 견주는데 새 칸 `testable`이 늘었습니다. 의도한 변화입니다.
 - `4600-gpt-account-unblock`: 옛 패치 `provider-port`가 부르는 `storage.list()`가 그 테스트의 가짜 저장소에 없습니다. 이번 변경과 관계없습니다.
 
+## 뮤테이션
+
+2026-12-30 05:30~05:33 KST, 패키지와 같은 코드(`5eeaf558b`)에서 새 시드 `339598127`로 돌렸습니다. 변이 55개를 모두 잡았고 살아남은 변이는 없습니다. 제외한 동등 변이도 없습니다.
+
+| 대상 | 변이 | 잡음 | 기록 |
+| --- | --- | --- | --- |
+| 엔진 패치 `chatgpt-account-test`의 더한 줄 | 41(만들 수 있는 것 모두, 두 조각) | 41 | `mutation/engine-patch-1-of-2/`, `mutation/engine-patch-2-of-2/` |
+| `lockPackages`, `lockCommand` | 4 | 4 | `mutation/engine-build/` |
+| `accountCanTest`와 `service.test` | 10(만들 수 있는 것 모두) | 10 | `mutation/can-test/` |
+
+- `lockPackages`는 처음에 만들 수 있는 변이가 0개였습니다. 기본 변이 규칙이 그 두 줄의 모양을 다루지 않았습니다. `test/unit/engine-build.guards.ts`에 줄을 지우는 규칙 2개를 더하고, 앞 엔진에 없던 꾸러미도 날짜 상한으로 잠기는지 보게 했습니다.
+- 다시 돌리기: `ZGW_MUTATION_SEED=339598127 ZGW_MUTATION_SLICE=1/2 bun run test:mutation engine-source-chatgpt-account-test`(둘째 조각은 `2/2`).
+- 같은 명령에서 `engine-build` 단위 테스트 35개, 문서를 읽는 테스트 38개, 형식 검사가 통과했습니다.
+- 엔진 파일과 제품 코드는 바꾸지 않았습니다.
+
 ## 하지 않은 것
 
 - 실제 ChatGPT 계정으로 누르기. 운영자가 테스트 패키지에서 봅니다.
-- 뮤테이션 테스트. main의 지시로 패키지를 올린 뒤, dev에 머지하기 전에 돌립니다. 대상은 엔진 패치의 줄 41개와 `accountCanTest`, `lockPackages`입니다.
 - 전체 테스트와 엔진 전체 테스트. 모두 합친 코드에서 한 번 돌립니다.
