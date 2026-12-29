@@ -80,13 +80,14 @@ function chat(m: Modules, now: Date) {
 	}
 	const messages = doc.createElement("section");
 	messages.append(Object.assign(doc.createElement("div"), { className: "outbox" }));
+	const scroll = { pinned: false, place(top: number) { messages.scrollTop = top; }, shift() {}, toEnd() { messages.scrollTop = messages.scrollHeight; } };
 	const noTimer = (): never => { throw new Error("the chat asked for a timer"); };
 	const context: Record<string, unknown> = {
 		...m.rows, ...m.chatorder, Date: Clock, document: doc, els: { messages }, setTimeout: noTimer, setInterval: noTimer,
 		state: { liveItems: new Map(), current: "main" }, hist: { newest: 0, oldest: 100, seen: new Set(), hasMore: false, loading: true },
 		resolvedSeen: new Map(), progressEls: new Map(), cardRequests: new Map(), inbox: {},
 		outbox: { entries: () => waiting }, outboxView: { box: messages.children[0], rows: new Map() }, OUTBOX_TAGS: {},
-		scroll: { pinned: false, place(top: number) { messages.scrollTop = top; }, shift() {} },
+		scroll,
 		uiLocale: () => "en-US", t: (key: string) => key, timeLabel: String, speaker: () => ({ name: "Zig" }), sentReferences: () => [],
 		visibleOwnerText: (data: { text: string }) => data.text,
 		renderMessage: (el: El, text: string) => { el.textContent = text; el.dataset.raw = text; },
@@ -102,7 +103,7 @@ function chat(m: Modules, now: Date) {
 	} }`)(scope) as { renderEvent(e: Event, fromHistory?: boolean): void; prependOlder(page: { hasMore: boolean; events: Event[] }): void; renderOutbox(): void; systemLine(text: string): void; arrangeRows(): void; myRows(): El[] };
 	const shown = (el: El): string => el.classList.contains("day-line") ? `[${el.textContent}]` : el.classList.contains("msg") ? el.querySelectorAll(".msg-text, .approval").map((part) => part.textContent).join("") : el.textContent;
 	return {
-		clock, messages, app, waiting,
+		clock, messages, app, waiting, scroll,
 		/** One event; then the page's observer of the list draws the waiting texts, as after every change of the list. */
 		event(e: Event): void {
 			app.renderEvent(e);
@@ -196,6 +197,25 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		other.waiting.pop();
 		other.app.renderOutbox();
 		deepStrictEqual(other.read(), []);
+	} },
+	{ name: "D07 a text that waits is the user's own row, is drawn anew when its state changes and goes alone, and a chat at its end goes on below a new line", run(m) {
+		const c = chat(m, DEC(29, 0, 5));
+		const waits = (id: string, text: string): Waiting => ({ id, data: { text }, at: DEC(29, 0, 5).getTime(), state: "sending" });
+		c.event(answer(10, DEC(28, 23, 50), "good night"));
+		c.scroll.pinned = true;
+		c.waiting.push(waits("a", "one"), waits("b", "two"), waits("c", "three"));
+		c.app.renderOutbox();
+		deepStrictEqual([c.read(), c.messages.scrollTop], [[YESTERDAY, "good night", TODAY, "one", "two", "three"], c.messages.scrollHeight]);
+		const drawn = ["one", "two", "three"].map(c.row);
+		deepStrictEqual(c.app.myRows(), drawn);
+		// Whoever reads further up is left there.
+		c.scroll.pinned = false;
+		c.messages.scrollTop = 5;
+		c.waiting.splice(1, 1);
+		c.waiting[0] = { ...c.waiting[0]!, state: "failed" };
+		c.app.renderOutbox();
+		deepStrictEqual([c.read(), c.messages.scrollTop], [[YESTERDAY, "good night", TODAY, "one", "three"], 5]);
+		deepStrictEqual([c.row("one") === drawn[0], c.row("one").classList.contains("undelivered"), c.row("three") === drawn[2]], [false, true, true]);
 	} },
 	{ name: "D05 a new day begins a new reply with the name and the time, and the thinking keeps its line when it turns into an answer", run(m) {
 		const c = chat(m, DEC(29, 0, 3));
