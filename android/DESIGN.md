@@ -509,6 +509,10 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   (`dangerInk` for offline and a failure, the failure with a Plain 다시 시도); the security checks have such a line of their
   own. An empty list says so in two quiet lines at the start of the list. 더 보기 is a full-width Plain button after the
   last item.
+  A list that stands at its top stays there when a question comes in or goes, so the newest one is seen; a list that was
+  scrolled keeps the place of the card it shows.
+- **An answer not sent yet** (`AnswerDraft` in ui/Cards.kt), what is picked and typed on a question, is kept while Android builds the
+  screen anew (a phone that folds, unfolds or turns), out of sight and on another page. A changed question starts empty.
 - **Inbox item**: a card. Head: who asks (the work, the main conversation or a conversation; one line with an ellipsis)
   and the state chip at the right. Then the question as 15sp Bold text, the detail (folded to 6 lines, 전체 보기 as a
   link), the conversation context (a link that opens one block for each message), the form or 원래 선택지, a lost answer,
@@ -777,7 +781,9 @@ stays through a restart and a fold of the phone; at first the column stands. Tal
 and expand, and a number as one sentence that says whose limit it is.
 
 The frame
-is inside `safeDrawingPadding()`; the bar keeps 14dp under it where the screen itself leaves less.
+is inside `safeDrawingPadding()`; the bar keeps 14dp under it where the screen itself leaves less. `MainActivity`
+draws the window under the system bars on every Android version, as Android 15 does by itself. Only so an older one tells the app
+that the keyboard is open, and the bar gives way to it.
 
 Navigation. `UiState.page` is the page that shows and `UiState.morePage` the screen of More that is open (`MorePage`:
 Gateway, Accounts, Language, Security, Manual, Version; null is the list). Back closes the detail of a

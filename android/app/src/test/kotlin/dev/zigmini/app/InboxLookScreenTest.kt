@@ -1,6 +1,9 @@
 package dev.zigmini.app
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -14,6 +17,7 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -21,10 +25,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
 import dev.zigmini.app.ui.AppActions
 import dev.zigmini.app.ui.ZigApp
 import dev.zigmini.app.ui.ZigTheme
+import dev.zigmini.core.DecisionCounters
 import dev.zigmini.core.DecisionResponse
+import dev.zigmini.core.DecisionsPage
 import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.InboxState
 import dev.zigmini.core.QuestionAnswer
@@ -62,6 +69,77 @@ class InboxLookScreenTest {
         rule.onNodeWithText("Delivering 0", substring = true).assertIsDisplayed()
         rule.onAllNodesWithTag("inbox-back").assertCountEquals(0)
         rule.onNodeWithTag("page-bar").assertIsDisplayed()
+    }
+
+    /** Questions by their number; a higher one is newer and stands higher in the list. */
+    private fun asked(vararg numbers: Int) = InboxState().snapshotRequested().withPage(
+        DecisionsPage(
+            numbers.map { questionDecision(splitRequest().copy(actionId = "a$it", title = "Question $it")).copy(id = "q$it", createdAt = "2026-12-29T08:0$it:00.000Z") },
+            DecisionCounters(pending = numbers.size, unresolved = numbers.size),
+        ),
+        reset = true,
+    )
+
+    @Test fun aQuestionThatComesWhileTheListStandsAtItsTopIsSeenAtOnceAndAfterAnotherPage() {
+        var inbox by mutableStateOf(asked(1, 2, 3))
+        var page by mutableStateOf(AppPage.Inbox)
+        rule.setContent {
+            ZigTheme { ZigApp(UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, page = page, inbox = inbox, uiLanguage = UiLanguage.EN), AppActions()) }
+        }
+        rule.onNodeWithText("Question 3").assertIsDisplayed()
+        // The answered one goes, and the next one comes a moment later: a permission, then the question it was for.
+        inbox = asked(1, 2)
+        rule.waitForIdle()
+        rule.onNodeWithText("Question 2").assertIsDisplayed()
+        inbox = asked(1, 2, 4)
+        rule.waitForIdle()
+        rule.onNodeWithText("Question 4").assertIsDisplayed()
+        page = AppPage.Work
+        rule.waitForIdle()
+        page = AppPage.Inbox
+        rule.waitForIdle()
+        rule.onNodeWithText("Question 4").assertIsDisplayed()
+        // Who reads further down keeps the place.
+        rule.onNodeWithTag("inbox-list").performScrollToNode(hasTestTag("decision-q1"))
+        val read = rule.onNodeWithTag("decision-q1").getBoundsInRoot().top
+        inbox = asked(1, 2, 4, 5)
+        rule.waitForIdle()
+        assertEquals(read, rule.onNodeWithTag("decision-q1").getBoundsInRoot().top)
+        rule.onNodeWithText("Question 5").assertDoesNotExist()
+    }
+
+    @Test fun anAnswerThatIsNotSentYetIsKeptWhenThePhoneUnfoldsAndOnAnotherPageButNotForAChangedQuestion() {
+        var inbox by mutableStateOf(asked(1))
+        var page by mutableStateOf(AppPage.Inbox)
+        val phone = StateRestorationTester(rule)
+        phone.setContent {
+            ZigTheme { ZigApp(UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, page = page, inbox = inbox, uiLanguage = UiLanguage.EN), AppActions()) }
+        }
+        fun choice() = rule.onAllNodesWithTag("answer-choice")[0].performScrollTo()
+        fun typed(tag: String, at: Int = 0) = rule.onAllNodesWithTag(tag)[at].performScrollTo().fetchSemanticsNode().config[SemanticsProperties.EditableText].text
+        choice().performClick()
+        rule.onAllNodesWithTag("question-text")[1].performScrollTo().performTextInput("the design team ")
+        rule.onNodeWithTag("answer-comment").performScrollTo().performTextInput("after lunch")
+        fun kept(after: String) {
+            choice().assertIsSelected()
+            assertEquals(after, listOf("", "the design team ", "after lunch"), listOf(typed("question-text"), typed("question-text", 1), typed("answer-comment")))
+        }
+        kept("before anything happens")
+        // Android builds the screen anew when the phone is folded, unfolded or turned.
+        phone.emulateSavedInstanceStateRestore()
+        kept("after the screen was built anew")
+        page = AppPage.Work
+        rule.waitForIdle()
+        page = AppPage.Inbox
+        rule.waitForIdle()
+        kept("after another page")
+        page = AppPage.Work
+        rule.waitForIdle()
+        inbox = questionInbox(questionDecision(splitRequest().copy(actionId = "a1", title = "Question 1, asked anew")).copy(id = "q1", revision = 2))
+        page = AppPage.Inbox
+        rule.waitForIdle()
+        choice().assertIsNotSelected()
+        assertEquals("a changed question starts empty", listOf("", "", ""), listOf(typed("question-text"), typed("question-text", 1), typed("answer-comment")))
     }
 
     @Test fun anItemHasItsStateChipAtTheEndOfItsHeadAndItsFactsAsAQuietList() {

@@ -233,17 +233,22 @@ function mounted(m: Modules, over: Partial<Page> = {}, covered = false, random?:
 }
 
 /** The composer's real send functions of app.js over a fake page; `frames` are the frames the socket took. */
-function composer(m: Modules, over: { draft?: string; commands?: readonly Command[] | null; images?: string[]; refs?: number[]; online?: boolean; documents?: string[]; agent?: string; supported?: boolean } = {}) {
+function composer(m: Modules, over: { draft?: string; commands?: readonly Command[] | null; images?: string[]; refs?: number[]; online?: boolean; documents?: string[]; agent?: string; supported?: boolean; composing?: boolean } = {}) {
 	const frames: { type: string; conv: string; data: Record<string, unknown> }[] = [];
 	const lines: string[] = [], shown = { errors: 0, scrolls: 0, cleared: 0 };
 	const loads: ((commands: readonly Command[] | null) => void)[] = [];
-	const input = { value: over.draft ?? "", style: { height: "" }, readOnly: false };
+	/** What the page did to the field's focus, with the text that stood in it then. A field that is left ends its composition. */
+	const focus: unknown[] = [];
+	const input = { value: over.draft ?? "", style: { height: "" }, readOnly: false,
+		blur() { documents.composing = false; focus.push(["blur", this.value]); },
+		focus(options?: unknown) { focus.push(["focus", this.value, options]); } };
 	const state = { current: "main", sessionTransitions: new Set<string>(), sendModes: over.supported ?? true };
 	const refs = { state: m.reference.createReferences() };
 	for (const seq of over.refs ?? []) m.reference.addReference(refs.state, "main", { seq, role: "assistant", text: "source", images: [] });
 	const slash = { omo: over.commands === undefined ? BOTH : over.commands, loading: null as Promise<void> | null, failed: false };
 	const items = (over.images ?? []).map((name) => ({ file: { name }, url: name }));
 	const draft = { conv: "main", items: (over.documents ?? []).map((id) => ({ id })), submission: null as null | Record<string, unknown>, notice: "" };
+	const documents = { current: () => draft, ready: () => true, render() {}, close() {}, refuseSend() {}, composing: over.composing ?? false };
 	const timers: (() => void)[] = [];
 	const autoSend = { timer: null as unknown, left: 0 };
 	const attach: Record<string, unknown> = { items, busy: false };
@@ -256,7 +261,7 @@ function composer(m: Modules, over: { draft?: string; commands?: readonly Comman
 		systemLine: (text: string, error = false) => { lines.push(text); if (error) shown.errors += 1; },
 		uploadImage: async (file: { name: string }) => `stored-${file.name}`,
 		setInterval: (tick: () => void) => { timers.push(tick); return timers.length; }, clearInterval: () => { shown.cleared += 1; },
-		documents: { current: () => draft, ready: () => true, render() {}, close() {}, refuseSend() {}, composing: false },
+		documents,
 		referencedDocuments: () => [],
 		loadSlashCommands: () => {
 			slash.loading ??= new Promise<void>((done) => { loads.push((commands) => { slash.omo = commands; slash.failed = commands === null; slash.loading = null; done(); }); });
@@ -265,11 +270,11 @@ function composer(m: Modules, over: { draft?: string; commands?: readonly Comman
 	};
 	const app = appFunctions<{
 		sendText: (mode?: Mode | null) => void; sendWithMode: (mode: Mode) => Promise<void>; sendDocumentComposition: (mode?: Mode | null) => Promise<void>; scheduleAutoSend: () => void;
-	}>(m.app, ["startsWorks", "sendText", "sendWithMode", "sendWithImages", "sendDocumentComposition", "transmitDocumentSubmission", "scheduleAutoSend", "cancelAutoSend", "renderSendButton"], context);
+	}>(m.app, ["startsWorks", "endComposition", "sendText", "sendWithMode", "sendWithImages", "sendDocumentComposition", "transmitDocumentSubmission", "scheduleAutoSend", "cancelAutoSend", "renderSendButton"], context);
 	const wiring = /^attach\.interceptSend = .*?^};$/ms.exec(m.app)?.[0];
 	if (!wiring) throw new Error("app_intercept_missing");
 	new Function("attach", "documents", "referencedDocuments", "sendDocumentComposition", wiring)(attach, context.documents, context.referencedDocuments, app.sendDocumentComposition);
-	return { ...app, frames, lines, shown, loads, input, state, refs, slash, draft, timers, autoSend };
+	return { ...app, frames, lines, shown, loads, input, focus, state, refs, slash, draft, timers, autoSend };
 }
 
 /** Lets the already settled promises of an upload or a command list run out; no clock is involved. */
@@ -415,6 +420,23 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const plain = composer(m, { draft: "글" });
 		plain.sendText();
 		deepStrictEqual(plain.frames.map((frame) => frame.data), [{ text: "글" }]);
+	} },
+	{ name: "S29 a press takes a text whose last syllable the keyboard still composes: the composition ends first, then the whole text goes out once (bug 890)", async run(m) {
+		for (const [mode, documents] of [[null, []], ["ultra", []], ["swarm", []], [null, ["d1"]], ["ultra", ["d1"]]] as const) {
+			const c = composer(m, { draft: "안녕하세요", composing: true, documents: [...documents] });
+			await (mode === null ? c.sendText() : c.sendWithMode(mode));
+			await settled();
+			deepStrictEqual(c.frames.map((frame) => [frame.data.text, frame.data.mode]), [["안녕하세요", mode ?? undefined]], `${mode} ${documents}`);
+			// A text with documents stays until the gateway took them (S14).
+			strictEqual(c.input.value, documents.length > 0 ? "안녕하세요" : "");
+			// The field had its text while the composition ended, and it has the focus again.
+			deepStrictEqual(c.focus.slice(0, 2), [["blur", "안녕하세요"], ["focus", "안녕하세요", { preventScroll: true }]]);
+			strictEqual(c.focus.length, 2);
+		}
+		// Without a composition the focus stays where it is.
+		const still = composer(m, { draft: "글" });
+		await still.sendWithMode("ultra");
+		deepStrictEqual([still.frames.length, still.focus], [1, []]);
 	} },
 	{ name: "S12 a mode the conversation does not offer is said and nothing is sent; a command keeps the plain path", async run(m) {
 		const c = composer(m, { draft: "글", commands: [ULTRA] });
@@ -760,6 +782,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/sendwaves.js", anchor: "export function mountWaves(" },
 	{ file: "web/app.js", anchor: "function startsWorks(" },
 	{ file: "web/app.js", anchor: "async function sendWithMode(" },
+	{ file: "web/app.js", anchor: "function endComposition(" },
 	{ file: "web/app.js", anchor: "blocked: () => !startsWorks() || !slash.el.hidden", lines: 4 },
 	{ file: "web/app.js", anchor: "if (attach.interceptSend?.(mode)) return;", lines: 3 },
 	{ file: "web/app.js", anchor: "const data = withMode(s.mode, inputData(", lines: 1 },

@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
 import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -27,8 +28,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -58,6 +59,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.core.view.allViews
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -176,6 +178,18 @@ class SendModeScreenTest {
 
     private fun type(text: String) = rule.onNodeWithTag("input").performTextInput(text)
 
+    /** What a keyboard does with a word it has not finished: the text stands in the field, underlined. The last syllable of a Korean text always does. */
+    private fun compose(text: String) {
+        rule.onNodeWithTag("input").performClick()
+        rule.waitForIdle()
+        rule.runOnUiThread {
+            val editor = rule.activity.window.decorView.allViews.first { it.onCheckIsTextEditor() }
+            checkNotNull(editor.onCreateInputConnection(EditorInfo())).setComposingText(text, 1)
+        }
+        rule.waitForIdle()
+        assertEquals(text, typed())
+    }
+
     private fun typed(): String = rule.onNodeWithTag("input").fetchSemanticsNode().config[SemanticsProperties.EditableText].text
 
     private fun textOf(frame: String): String = (parseEnvelope(frame)!!.obj["text"] as JsonPrimitive).content
@@ -252,6 +266,31 @@ class SendModeScreenTest {
         rule.onNodeWithTag("send-mode-swarm").performClick()
         rule.waitForIdle()
         assertEquals(listOf(sample to "ultra", sample to "ultra", "그냥 보내기" to null, "나눠서 해 줘" to "swarm"), frames.map { textOf(it) to modeOf(it) })
+    }
+
+    @Test
+    fun aTextTheKeyboardStillComposesGoesOutWithThePress() {
+        val sent = mutableListOf<Pair<String, SendMode?>>()
+        show(AppActions(send = { sent += it to null; true }, sendMode = { text, mode, done -> sent += text to mode; done() })) { base() }
+        for ((tag, mode) in listOf("send" to null, "send-mode-ultra" to SendMode.Ultra, "send-mode-swarm" to SendMode.Swarm)) {
+            compose("고쳐 줘")
+            rule.onNodeWithTag(tag).performClick()
+            rule.waitForIdle()
+            assertEquals("the press on $tag sends the text", "고쳐 줘" to mode, sent.lastOrNull())
+            assertEquals("the field is empty after $tag", "", typed())
+        }
+        assertEquals("each press sent once", 3, sent.size)
+    }
+
+    @Test
+    fun aTextTheKeyboardStillComposesGoesOutWithAPhoto() {
+        val sent = mutableListOf<String>()
+        show(AppActions(sendWithImages = { text, done -> sent += text; done() })) { base().copy(attachments = listOf(photo())) }
+        compose("고쳐 줘")
+        rule.onNodeWithTag("send-images").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("고쳐 줘"), sent)
+        assertEquals("", typed())
     }
 
     @Test

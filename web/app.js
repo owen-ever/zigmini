@@ -2637,9 +2637,21 @@ els.messages.addEventListener("click", (ev) => {
 	if (button) addReferenceFromRow(button.closest(".msg"));
 });
 
+/**
+ * Bug 890: a press sends the text as it stands in the field. The keyboard may still compose its last syllable, as it does with the end of
+ * every Korean text; leaving the field ends that, and the focus comes back at once, so a phone keeps its keyboard. The Enter key that ends
+ * a composition never comes here (the field's keydown).
+ */
+function endComposition() {
+	if (!documents.composing) return;
+	els.input.blur();
+	els.input.focus({ preventScroll: true });
+}
+
 /** Sends the draft; with a `mode` (web/sendmode.js) main starts a new work with it. */
 function sendText(mode = null) {
 	if (state.sessionTransitions.has(state.current)) return;
+	endComposition();
 	if (attach.interceptSend?.(mode)) return;
 	cancelAutoSend();
 	const text = els.input.value.trim();
@@ -2684,6 +2696,7 @@ function startsWorks() {
  * command take no mode and go the plain way.
  */
 async function sendWithMode(mode) {
+	endComposition();
 	const conv = state.current, draft = els.input.value;
 	if (!takesMode(draft)) return sendText();
 	slash.failed = false;
@@ -2743,7 +2756,6 @@ const documents = mountHostFiles({
 	retry: draft => void transmitDocumentSubmission(draft),
 });
 attach.interceptSend = (mode) => {
-	if (documents.composing) return true;
 	if (!documents.current().items.length && !documents.current().submission && !referencedDocuments().length) return false;
 	void sendDocumentComposition(mode);
 	return true;

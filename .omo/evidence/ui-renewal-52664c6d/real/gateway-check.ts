@@ -236,6 +236,24 @@ try {
 		console.log(`TOUR ${at}: ${steps.join(" ")}`);
 		check(`the tour runs to its end at ${at}`, wrong.length === 0 && over && steps.length >= 10 && steps.at(-1) === "manual", { wrong, end, sent, steps });
 	}
+	// Bug 890: a press sends what stands in the field while the keyboard still composes its last syllable, once, and leaves nothing behind.
+	await size(1440, 900);
+	await run('localStorage.removeItem("qa.tour"); localStorage.setItem("zgw.tour.done", "1")');
+	await open();
+	for (const [name, selector, text] of [["Send", "#send", "안녕하세요"], ["Ultra send", '.send-modes.open [data-mode="ultra"]', "안녕히 계세요"], ["Swarm send", '.send-modes.open [data-mode="swarm"]', "고맙습니다"]] as const) {
+		const mine = `[...document.querySelectorAll(".msg.mine")].filter((row) => [...row.querySelectorAll("*")].some((e) => e.children.length === 0 && e.textContent.trim() === ${JSON.stringify(text)})).length`;
+		await run('document.querySelector("#input").focus()');
+		await page("Input.imeSetComposition", { text, selectionStart: text.length, selectionEnd: text.length });
+		const composed = await run('document.querySelector("#input").value');
+		const [x, y] = await until(`${name} at rest`, `(() => { const box = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(), now = JSON.stringify([box.left, box.top, box.width]), still = window.__at === now && box.width > 20;
+			window.__at = now; return still ? [(box.left + box.right) / 2, (box.top + box.bottom) / 2] : null; })()`);
+		for (const type of ["mouseMoved", "mousePressed", "mouseReleased"]) await page("Input.dispatchMouseEvent", { type, x, y, button: type === "mouseMoved" ? "none" : "left", clickCount: type === "mouseMoved" ? 0 : 1 });
+		// The text shows once it is taken; then the page gets time for a second one, which must not come.
+		await run(`new Promise((ok) => { const end = performance.now() + 6000; const look = () => (${mine} > 0 || performance.now() > end) ? setTimeout(ok, 800) : setTimeout(look, 50); look(); })`);
+		const after = await run(`({ sent: ${mine}, left: document.querySelector("#input").value })`);
+		check(`${name} takes a Korean text whose last syllable is still composed`, composed === text && after.sent === 1 && after.left === "", { composed, ...after });
+		await run('document.querySelector("#input").blur(); document.querySelector("#input").value = ""; document.querySelector("#input").dispatchEvent(new Event("input", { bubbles: true }))');
+	}
 	check("every page fits its width", !checks.some((entry) => !entry.pass && entry.name.includes("wider")));
 	socket.close();
 } catch (error) {

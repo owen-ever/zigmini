@@ -586,6 +586,7 @@ test("the ordinary composer sends conversation text, never a decision answer", a
 		state: { sessionTransitions: new Set<string>(), current: "main" },
 		els: { input: { value: "  답변 아님: A  ", style: { height: "" } } },
 		attach: { items: [] },
+		documents: { composing: false },
 		refs: { state: createReferences() },
 		planSend,
 		withMode,
@@ -602,7 +603,7 @@ test("the ordinary composer sends conversation text, never a decision answer", a
 			return true;
 		},
 	};
-	const sendText = new Function(...Object.keys(context), `${await appHooks(["sendText"])}; return sendText;`)(...Object.values(context));
+	const sendText = new Function(...Object.keys(context), `${await appHooks(["endComposition", "sendText"])}; return sendText;`)(...Object.values(context));
 
 	// When: the composer submits.
 	sendText();

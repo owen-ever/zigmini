@@ -18,6 +18,7 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
@@ -72,6 +73,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // From Android 15 the system draws an app under its bars and tells it where the keyboard is. An older one shrinks the window instead
+        // and says nothing of the keyboard, so the menu stayed above it. This way every version tells, and ZigApp keeps the room (safeDrawing).
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         if (savedInstanceState == null) askNotificationsOnce()
         val actions = AppActions(
             addGateway = model::addGateway,

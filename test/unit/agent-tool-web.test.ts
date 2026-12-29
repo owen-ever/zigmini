@@ -630,9 +630,10 @@ test("every new key exists in both languages with natural polite Korean and natu
 		const keys = dictionaryKeys(file, prefix);
 		if (prefix === "toolGrant.") expect(keys.sort()).toEqual(["toolGrant.clientOffline", "toolGrant.clientUnavailable"]);
 		else expect(keys.length, prefix).toBeGreaterThan(10);
-		for (const key of keys) {
-			const ko = inLanguage("ko", () => t(key));
-			const en = inLanguage("en", () => t(key));
+		// Each change of the language redraws every page part that listens, so a language is read in one go.
+		const [korean, english] = (["ko", "en"] as const).map((lang) => inLanguage(lang, () => keys.map((key) => t(key)))) as [string[], string[]];
+		for (const [i, key] of keys.entries()) {
+			const ko = korean[i]!, en = english[i]!;
 			expect(ko, key).not.toBe(key);
 			expect(en, key).not.toBe(key);
 			expect(ko, key).not.toMatch(/[a-z]+_[a-z_]+/);

@@ -401,7 +401,7 @@ internal fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue
             if (sendsText(state)) ToolButton(ButtonKind.Main, ZigIcons.ArrowUp, sendName, "send", Modifier.layoutId(Tool.Send), onClick = onSend)
             else ToolButton(
                 ButtonKind.Main, ZigIcons.ArrowUp, if (state.sendingImages) sx("screens.photo.uploading") else sendName, "send-images", Modifier.layoutId(Tool.Send),
-                enabled = draft.composition == null && sendReady(state), onClick = onSend,
+                enabled = sendReady(state), onClick = onSend,
             )
         }
         if (!state.hostSupported) Text(hostLabel("Mac documents are not supported by this gateway. Phone images are available.",

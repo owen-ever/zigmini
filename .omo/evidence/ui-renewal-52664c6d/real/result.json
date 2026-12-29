@@ -1,5 +1,5 @@
 {
-	"passed": 24,
+	"passed": 27,
 	"failed": 0,
 	"checks": [
 		{
@@ -92,6 +92,18 @@
 		},
 		{
 			"name": "the tour runs to its end at 390 en dark low-spec",
+			"pass": true
+		},
+		{
+			"name": "Send takes a Korean text whose last syllable is still composed",
+			"pass": true
+		},
+		{
+			"name": "Ultra send takes a Korean text whose last syllable is still composed",
+			"pass": true
+		},
+		{
+			"name": "Swarm send takes a Korean text whose last syllable is still composed",
 			"pass": true
 		},
 		{
