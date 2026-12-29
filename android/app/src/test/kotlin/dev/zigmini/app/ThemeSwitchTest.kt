@@ -84,6 +84,7 @@ class ThemeSwitchTest {
         val bars = WindowCompat.getInsetsController(window, window.decorView)
         assertEquals("dark icons on a light status bar, light ones on a dark one", !colors.dark, bars.isAppearanceLightStatusBars)
         assertEquals("dark icons on a light navigation bar, light ones on a dark one", !colors.dark, bars.isAppearanceLightNavigationBars)
+        assertFalse("no veil of Android's over the page behind them: it keeps the colour of the look before", window.isNavigationBarContrastEnforced)
     }
 
     @Test
