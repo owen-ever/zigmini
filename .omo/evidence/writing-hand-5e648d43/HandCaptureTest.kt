@@ -21,9 +21,13 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import dev.zigmini.app.ui.AppActions
 import dev.zigmini.app.ui.ThemeChoice
+import dev.zigmini.app.ui.UsageView
 import dev.zigmini.app.ui.ZigApp
 import dev.zigmini.app.ui.ZigTheme
+import dev.zigmini.core.GatewayJson
 import dev.zigmini.core.UiLanguage
+import dev.zigmini.core.UsageSide
+import dev.zigmini.core.usageOf
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -32,6 +36,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import java.time.Instant
 
 /*
  * Evidence tool of work 5e648d43, not a test of the repository: it is copied into a build copy beside HandScreenTest.kt and draws the
@@ -49,8 +54,8 @@ abstract class HandCapture(private val device: String) {
 
     private class Look(val state: UiState, val font: Float, val turn: Int)
 
-    /** The page, and over it the window of the clip's menu where it is open. */
-    private fun shoot(name: String) {
+    /** The page, and over it the window of the clip's menu where it is open; with [around] just the place of these tags and 4dp around them. */
+    private fun shoot(name: String, around: List<String> = emptyList()) {
         rule.waitForIdle()
         val view = rule.activity.window.decorView
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
@@ -62,7 +67,14 @@ abstract class HandCapture(private val device: String) {
             canvas.translate(window.x.toFloat(), window.y.toFloat())
             menu.draw(canvas)
         }
-        out.resolve("$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val places = around.map { rule.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot }
+        val part = if (places.isEmpty()) bitmap else {
+            val room = (4 * rule.density.density).toInt()
+            val left = places.minOf { it.left }.toInt() - room
+            val top = places.minOf { it.top }.toInt() - room
+            Bitmap.createBitmap(bitmap, left, top, places.maxOf { it.right }.toInt() + room - left, places.maxOf { it.bottom }.toInt() + room - top)
+        }
+        out.resolve("$name.png").outputStream().use { part.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     private val tags = listOf(
@@ -110,6 +122,23 @@ abstract class HandCapture(private val device: String) {
             text.appendLine(bounds(name))
         }
         out.resolve("bounds-$device.txt").writeText(text.toString())
+    }
+
+    /** The switch over the usage shares its code with the two hands now. Only its own place is compared: the rows under it change with the time. */
+    @Test
+    fun theSwitchOverTheUsageForAPixelComparison() {
+        val at = Instant.now()
+        val read = usageOf(GatewayJson.parseToJsonElement("""{"readAt":"$at","accounts":[{"provider":"claude","number":1,"name":"a1","pinned":true,"state":"ok","readAt":"$at","windows":[{"label":"7d","model":null,"seconds":604800,"usedPercent":42,"resetsAt":"${at.plusSeconds(200_000)}"}]}]}"""))
+        val base = kept.started(null).copy(uiLanguage = UiLanguage.KO, page = AppPage.Work, usage = UsageView(supported = true, usage = read))
+        val states = listOf(ThemeChoice.Light, ThemeChoice.Dark).flatMap { theme -> UsageSide.entries.map { "${theme.wire}-${it.wire}" to base.copy(themeChoice = theme, usageSide = it) } }
+        // The words have the same tags at the same place in both codes; the tag of the frame moved from inside its 3dp of room to outside it.
+        val words = UsageSide.entries.map { "usage-side-${it.wire}" }
+        val text = StringBuilder()
+        draw(states, listOf(1f, 1.5f)) { name ->
+            shoot("px-$device-$name-usage", words)
+            for (word in words) text.appendLine("$name $word ${rule.onNodeWithTag(word).fetchSemanticsNode().boundsInRoot}")
+        }
+        out.resolve("bounds-$device-usage.txt").writeText(text.toString())
     }
 
     @Test
