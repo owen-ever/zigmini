@@ -947,7 +947,9 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: default; }
    left edge moves. The fold button and the unfold button therefore never travel.
    Nothing fades: the drawing in the body is dark in both themes, and half faded on a light page it is a grey band. The strip
    has the page's colour behind what it holds and is cut at an edge of its own (clip-path): that edge comes from the page's
-   right edge over the body while the column's edge comes from the left, and what the strip holds stands still. The cut is on
+   right edge over the body while the column's edge comes from the left, and what the strip holds stands still. It has 72px to go
+   and the column's edge 344, so it takes a quarter of the time: at the same pace, pieces of the strip stood beside the column
+   all the way. The cut is on
    the strip itself, because web/insight.js draws what it holds anew, and a new element would not glide.
    The folded box and the closed event log stand partly or wholly beyond the page's right edge. The frame cuts them off there
    and is no place to scroll (clip, not hidden): neither a script nor a selection dragged to the edge can bring them in. */
@@ -957,15 +959,16 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: default; }
 .insight-body > * + *:not(.work-status) { border-top: 1px solid var(--line); }
 .insight-strip { position: absolute; inset: 0 auto 0 0; z-index: 1; display: flex; width: calc(var(--strip-w) - 1px); background: var(--page); clip-path: inset(0); }
 .insight-strip > .strip { overflow-y: auto; overscroll-behavior: contain; }
-:is(.insight-body, .insight-strip) { transition: transform var(--move-open) var(--move-ease), clip-path var(--move-open) var(--move-ease); }
+:is(.insight-body, .insight-strip) { transition: transform var(--move-open) var(--move-ease), clip-path calc(var(--move-open) / 4) var(--move-ease); }
 .app.insight-folded .insight { transform: translateX(calc(var(--insight-open) - var(--strip-w))); }
 .app.insight-folded .insight-body { transform: translateX(calc(var(--strip-w) - var(--insight-open))); }
 .app:not(.insight-folded) .insight-strip { transform: translateX(calc(var(--insight-open) - var(--strip-w))); clip-path: inset(0 0 0 100%); }
 /* The one of the two that does not show takes no press and no key from its first moment, while its picture still leaves. The
    one that comes is whole and takes the focus at once: only the way out waits before it stops drawing what it holds
    (content-visibility, visibility), and visibility keeps the hidden one out of the keyboard's way in every browser. */
-.app.insight-folded .insight-body, .app:not(.insight-folded) .insight-strip { visibility: hidden; content-visibility: hidden; pointer-events: none; interactivity: inert; transition: transform var(--move-open) var(--move-ease), clip-path var(--move-open) var(--move-ease), content-visibility var(--move-open) allow-discrete, visibility var(--move-open); }
-.app.insight-folded :is(.insight, .insight-body, .insight-strip) { transition-duration: var(--move-close); }
+.app.insight-folded .insight-body, .app:not(.insight-folded) .insight-strip { visibility: hidden; content-visibility: hidden; pointer-events: none; interactivity: inert; transition: transform var(--move-open) var(--move-ease), clip-path calc(var(--move-open) / 4) var(--move-ease), content-visibility var(--move-open) allow-discrete, visibility var(--move-open); }
+.app.insight-folded :is(.insight, .insight-body) { transition-duration: var(--move-close); }
+.app.insight-folded .insight-strip { transition-duration: var(--move-close), calc(var(--move-close) / 4); }
 .app[data-page="inbox"] .todo { display: none; }
 .work-detail { overflow-y: auto; overscroll-behavior: contain; }
 .work-page-body { flex: 1; min-height: 0; overflow-y: auto; margin-top: 0; }

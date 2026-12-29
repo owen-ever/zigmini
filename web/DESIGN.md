@@ -227,7 +227,8 @@ What glides, and how (style.css: "Opening and closing", and the rules of the sid
   (`transform`), while its body and its strip move against it, so both stand still on the screen and only the column's left
   edge moves; the fold button and the unfold button never travel. Nothing of it fades, because the work status drawing is
   dark in both themes: the strip is a window with the page's colour that comes in from the page's right edge over the body,
-  and what it holds stands still. Below 1024px the same box glides over the chat, which keeps its width, and begins under
+  and what it holds stands still. That window opens and shuts in a quarter of the time: it has 72px to go and the column's
+  edge 344, and at one pace pieces of the strip stood beside the column all the way. Below 1024px the same box glides over the chat, which keeps its width, and begins under
   the line of a lost connection (5), as the event log does. Folded, the body is no part of what the page draws
   (`content-visibility`), so the drawing in it rests as it did while it had no box.
 - The event log: it glides in from the right over the column, and out again.

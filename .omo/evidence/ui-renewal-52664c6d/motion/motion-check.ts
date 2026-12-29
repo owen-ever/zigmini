@@ -197,6 +197,13 @@ try {
 		await run(UNFOLD);
 		say("side column: the column that comes takes the focus at once", await run(`${id("insight-body")}.contains(document.activeElement)`));
 		await run(`mv.end(); ${FOLD}; mv.end()`);
+		// The strip is gone, or whole, after a quarter of the way; before, pieces of it stood beside the column until the end.
+		for (const [word, press, ms, cut] of [["opens", UNFOLD, 62, "inset(0px 0px 0px 100%)"], ["closes", FOLD, 47, "inset(0px)"]] as const) {
+			await run(press);
+			const seen = await run(`(() => { for (const move of document.getAnimations()) if (move instanceof CSSTransition) { move.pause(); move.currentTime = ${ms}; } return { cut: getComputedStyle(${id("insight-strip")}).clipPath, edge: Math.round(${id("insight")}.getBoundingClientRect().left) }; })()`);
+			say(`side column: when it ${word}, no piece of the strip is left beside it after a quarter of the way`, seen.cut === cut && seen.edge > open.edge && seen.edge < folded.edge, seen);
+			await run("mv.end()");
+		}
 		const way = await walk(COLUMN);
 		say("side column: at rest it stands where it stood before it could glide", way.end.left === open.edge && way.end.width === 416, { left: way.end.left, width: way.end.width });
 	}
