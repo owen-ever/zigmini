@@ -1,5 +1,5 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, renameSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, relative } from "node:path";
 import type * as GcModule from "../../src/gc.ts";
@@ -19,10 +19,11 @@ const COLLECTORS = "src/housekeeping/collectors";
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: `${COLLECTORS}/shared.ts`, anchor: "export const DAY_MS", lines: 5 },
 	{ file: "src/agent/files.ts", anchor: "export function agentTrashTimestamp" },
-	...["export function inside", "function guarded", "export function linkTarget"].map((anchor) => ({ file: `${COLLECTORS}/shared.ts`, anchor })),
+	...["export function inside", "function guarded", "export function linkTarget", "export function asked"].map((anchor) => ({ file: `${COLLECTORS}/shared.ts`, anchor })),
 	{ file: `${COLLECTORS}/db-backup.ts`, anchor: "export function backupCandidates" },
 	{ file: `${COLLECTORS}/omo-version.ts`, anchor: "export async function omoCandidates" },
 	{ file: FILE, anchor: "pinnedOmo:", lines: 1 },
+	...["function unescaped", "export function openChildren", "openIn: async"].map((anchor) => ({ file: FILE, anchor })),
 	{ file: `${COLLECTORS}/update-file.ts`, anchor: "export function updateCandidates" },
 	{ file: `${COLLECTORS}/update-file.ts`, anchor: "function runningPackages" },
 	{ file: "src/update/state.ts", anchor: "export function updateRunning" },
@@ -38,27 +39,30 @@ const NOW = 1_800_000_000_000;
 const HOME = "/qa/home";
 export const ROOTS: GcRoots = { kind: "npm", home: HOME, backups: `${HOME}/data/backups`, omo: `${HOME}/omo`, update: `${HOME}/update`, tmp: `${HOME}/tmp`, agents: `${HOME}/agents` };
 
-export interface Fake extends GcDeps { readonly removed: string[]; readonly terminated: number[]; readonly sized: string[]; readonly calls: { commands: number } }
+/** How often each input was read; `list` and `readText` keep the paths. */
+export interface Calls { commands: number; openIn: number; rpcUnits: number; readonly list: string[]; readonly readText: string[] }
+export interface Fake extends GcDeps { readonly removed: string[]; readonly terminated: number[]; readonly sized: string[]; readonly calls: Calls }
 
 export function fakeDeps(world: {
 	dirs?: Record<string, GcEntry[]>; links?: Record<string, string>; texts?: Record<string, string>; commands?: readonly string[] | null;
-	open?: Record<string, boolean | null>; units?: readonly RpcUnit[] | null; failRemove?: string; pinned?: string;
+	/** Names of the folders a process holds open, or null when lsof failed. */
+	open?: readonly string[] | null; units?: readonly RpcUnit[] | null; failRemove?: string; pinned?: string;
 }): Fake {
 	const removed: string[] = [];
 	const terminated: number[] = [];
 	const sized: string[] = [];
-	const calls = { commands: 0 };
+	const calls: Calls = { commands: 0, openIn: 0, rpcUnits: 0, list: [], readText: [] };
 	return {
 		removed, terminated, sized, calls,
 		now: () => NOW,
 		pinnedOmo: world.pinned ?? "9.9.9",
-		list: (dir) => world.dirs?.[dir] ?? null,
+		list: (dir) => { calls.list.push(dir); return world.dirs?.[dir] ?? null; },
 		size: (path) => { sized.push(path); return 4096; },
 		readlink: (path) => world.links?.[path] ?? null,
-		readText: (path) => world.texts?.[path] ?? null,
+		readText: (path) => { calls.readText.push(path); return world.texts?.[path] ?? null; },
 		commands: () => { calls.commands++; return world.commands === undefined ? [] : world.commands; },
-		openBy: (path) => world.open?.[path] === undefined ? false : world.open[path]!,
-		rpcUnits: () => world.units === undefined ? [] : world.units,
+		openIn: () => { calls.openIn++; return world.open === null ? null : new Set(world.open); },
+		rpcUnits: () => { calls.rpcUnits++; return world.units === undefined ? [] : world.units; },
 		remove: (path) => { if (path === world.failRemove) throw new Error("busy"); removed.push(path); },
 		terminate: (pid) => { terminated.push(pid); },
 	};
@@ -264,18 +268,72 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "temp-dirs-old-unused-and-named-by-no-process", run: async (m) => {
 		const t = (name: string) => `${ROOTS.tmp}/${name}`;
 		const deps = fakeDeps({
-			dirs: { [ROOTS.tmp]: [dir("zgw-a", 8 * DAY), dir("zigmini-b", 8 * DAY), dir("zgw-open", 8 * DAY), dir("zgw-unknown", 8 * DAY),
+			dirs: { [ROOTS.tmp]: [dir("zgw-a", 8 * DAY), dir("zigmini-b", 8 * DAY), dir("zgw-open", 8 * DAY),
 				dir("zgw-named", 8 * DAY), dir("zgw-edge", 7 * DAY), dir("zgw-past", 7 * DAY + 1), dir("other-c", 90 * DAY), file("zgw-file", 90 * DAY)] },
-			open: { [t("zgw-open")]: true, [t("zgw-unknown")]: null },
+			open: ["zgw-open"],
 			commands: [`bun ${t("zgw-named")}/server.ts`],
 		});
 		const found = await m.tempCandidates(ROOTS, deps);
 		deepStrictEqual(targets(found), [t("zgw-a"), t("zgw-past"), t("zigmini-b")]);
 		strictEqual(found.find((c) => c.target === t("zgw-a"))!.ageMs, 8 * DAY);
+		strictEqual(deps.calls.openIn, 1, "one lsof run for every folder");
 		deepStrictEqual(await m.tempCandidates(ROOTS, fakeDeps({ dirs: { [ROOTS.tmp]: [dir("zgw-a", 8 * DAY)] }, commands: null })), []);
+		deepStrictEqual(await m.tempCandidates(ROOTS, fakeDeps({ dirs: { [ROOTS.tmp]: [dir("zgw-a", 8 * DAY)] }, open: null })), [], "a failed lsof never reads as not used");
 		const fresh = fakeDeps({ dirs: { [ROOTS.tmp]: [dir("zgw-new", DAY)] } });
 		deepStrictEqual(await m.tempCandidates(ROOTS, fresh), []);
-		strictEqual(fresh.calls.commands, 0, "no ps when no folder is old enough");
+		deepStrictEqual([fresh.calls.commands, fresh.calls.openIn], [0, 0], "no ps and no lsof when no folder is old enough");
+	} },
+	{ name: "bug896-each-rule-weighs-only-the-asked-target-and-keeps-its-ranking", run: async (m) => {
+		const t = (root: string, name: string) => `${root}/${name}`;
+		const trash = `${ROOTS.agents}/.trash`;
+		const deps = fakeDeps({ dirs: { [ROOTS.backups]: backups(13, (i) => (40 + i) * DAY), [ROOTS.update]: [file("a.log", 9 * DAY), file("b.log", 9 * DAY), file("prev-1.tgz", 9 * DAY), file("prev-2.tgz", 8 * DAY)],
+			[ROOTS.tmp]: [dir("zgw-a", 9 * DAY), dir("zgw-b", 9 * DAY)], [trash]: [dir("one", 40 * DAY), dir("two", 40 * DAY)] } });
+		deepStrictEqual(targets(m.backupCandidates(ROOTS, deps, t(ROOTS.backups, "predeploy-11.sqlite"))), [t(ROOTS.backups, "predeploy-11.sqlite")]);
+		deepStrictEqual(m.backupCandidates(ROOTS, deps, t(ROOTS.backups, "predeploy-09.sqlite")), [], "still one of the newest ten");
+		deepStrictEqual(targets(m.updateCandidates(ROOTS, deps, t(ROOTS.update, "b.log"))), [t(ROOTS.update, "b.log")]);
+		deepStrictEqual(m.updateCandidates(ROOTS, deps, t(ROOTS.update, "prev-2.tgz")), [], "still the newest saved package");
+		deepStrictEqual(targets(m.agentTrashCandidates(ROOTS, deps, t(trash, "two"))), [t(trash, "two")]);
+		deepStrictEqual(targets(await m.tempCandidates(ROOTS, deps, t(ROOTS.tmp, "zgw-b"))), [t(ROOTS.tmp, "zgw-b")]);
+		strictEqual(deps.calls.openIn, 1);
+		deepStrictEqual(await m.tempCandidates(ROOTS, deps, t(ROOTS.tmp, "zgw-gone")), []);
+		strictEqual(deps.calls.openIn, 1, "a folder that is gone needs no lsof");
+		const omo = (await omoWorld(m)).deps;
+		deepStrictEqual(targets(await m.omoCandidates(ROOTS, omo, undefined, t(ROOTS.omo, "5.0.1"))), [t(ROOTS.omo, "5.0.1")]);
+		deepStrictEqual(await m.omoCandidates(ROOTS, omo, undefined, t(ROOTS.omo, "5.1.19-zgw")), [], "still the previous engine");
+	} },
+	{ name: "bug896-lsof-names-become-the-direct-children-in-use", run: (m) => {
+		const names = (lines: readonly string[], dirs: readonly string[] = ["/var/T", "/private/var/T"]) => [...m.openChildren(lines.join("\n"), dirs)].sort();
+		// The child itself (a working directory) and anything below it count, under the given folder and under its real path.
+		deepStrictEqual(names(["p10", "fcwd", "n/private/var/T/zgw-a", "f3", "n/var/T/zgw-b/deep/held"]), ["zgw-a", "zgw-b"]);
+		deepStrictEqual(names(["n/private/var/T/zgw-ab/x"]), ["zgw-ab"], "a longer name says nothing about zgw-a");
+		deepStrictEqual(names(["n/var/T2/zgw-a/x", "n/x/var/T/zgw-a/x", "n/var/T", "nlocalhost:/var/T/zgw-a", "c/var/T/zgw-a", "/var/T/zgw-a", "n->0x1", ""]), []);
+		// lsof escapes the bytes it cannot print in its locale, control characters, and a backslash in every locale.
+		deepStrictEqual(names(["n/var/T/zgw-\\xed\\x95\\x9c\\xea\\xb8\\x80 a/held"]), ["zgw-한글 a"]);
+		deepStrictEqual(names(["n/var/T/zgw-한글/held"]), ["zgw-한글"]);
+		deepStrictEqual(names(["n/var/T/zgw-back\\\\x41\\tb/held"]), ["zgw-back\\x41\tb"], "an escaped backslash does not start another escape");
+		deepStrictEqual(names(["n/\\xed\\x95\\x9c/zgw-a/held"], ["/한"]), ["zgw-a"]);
+	} },
+	{ name: "bug896-one-lsof-run-answers-for-the-folder-and-a-failed-one-answers-nothing", run: async (m) => {
+		const root = mkdtempSync(join(tmpdir(), "zgw-gc-lsof-"));
+		const path = process.env.PATH;
+		try {
+			const bin = join(root, "bin"), real = join(root, "real"), link = join(root, "link");
+			for (const folder of [bin, real]) mkdirSync(folder);
+			symlinkSync(real, link);
+			const deps = m.systemGcDeps(join(import.meta.dir, "../.."), {}, fakeTrash(join(root, "Trash")));
+			// Given an lsof that prints one name under the folder's real path and one under the path the caller gives.
+			const lsof = (code: number) => writeFileSync(join(bin, "lsof"), `#!/bin/sh\nprintf '%s\\n' p1 'n${realpathSync(real)}/zgw-a/x' 'n${link}/zgw-b'\nexit ${code}\n`, { mode: 0o755 });
+			process.env.PATH = bin;
+			lsof(0);
+			deepStrictEqual([...(await deps.openIn(`${link}/`))!].sort(), ["zgw-a", "zgw-b"], "$TMPDIR ends in a slash");
+			strictEqual(await deps.openIn(join(root, "gone")), null, "a folder without a real path");
+			// When lsof fails, what it printed until then is no answer.
+			lsof(1);
+			strictEqual(await deps.openIn(link), null);
+		} finally {
+			process.env.PATH = path;
+			rmSync(root, { recursive: true, force: true });
+		}
 	} },
 	{ name: "daemons-only-stop-verdicts-with-pids", run: async (m) => {
 		const deps = fakeDeps({ units: [
@@ -420,7 +478,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const touched: string[] = [];
 			const watch = <A extends unknown[], R>(fn: (path: string, ...rest: A) => R) => (path: string, ...rest: A): R => { touched.push(path); return fn(path, ...rest); };
 			const deps: GcDeps = { ...real, list: watch(real.list), size: watch(real.size), readlink: watch(real.readlink), readText: watch(real.readText),
-				remove: watch(real.remove), commands: () => [], openBy: watch(() => false), rpcUnits: () => [], terminate: () => { throw new Error("no daemon here"); } };
+				remove: watch(real.remove), commands: () => [], openIn: watch(() => new Set<string>()), rpcUnits: () => [], terminate: () => { throw new Error("no daemon here"); } };
 			const result = await m.clean(roots, deps, { ids: [], kinds: ["db-backup", "omo-version", "temp-dir", "update-file"] });
 			deepStrictEqual(result.cleaned.map((c) => relative(home, c.target)).sort(), ["data/backups/b10.sqlite", "data/backups/b11.sqlite", "omo/5.0.1", "tmp/zgw-old",
 				"update/prev-1.0.0.tgz", "update/target-1.1.0.tgz"]);

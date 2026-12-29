@@ -1,5 +1,5 @@
-import { lstatSync, readdirSync, readFileSync, readlinkSync } from "node:fs";
-import { join, sep } from "node:path";
+import { lstatSync, readdirSync, readFileSync, readlinkSync, realpathSync } from "node:fs";
+import { join, resolve, sep } from "node:path";
 import type { InstallKind } from "./runtime/install-kind.ts";
 import { GC_COLLECTORS } from "./housekeeping/registry.ts";
 import { parseRpcUnits } from "./housekeeping/collectors/rpc-daemon.ts";
@@ -8,7 +8,8 @@ import { moveToTrash, type Trash } from "./housekeeping/trash.ts";
 
 /**
  * Improvement 66 (plan Todo 24): the gateway's resource cleanup (GC). `findCandidates` only reads and lists; `clean`
- * acts only on the candidates the user picked (by id or by kind) and finds them again right before it acts.
+ * acts only on the candidates the user picked (by id or by kind); each collector's act asks its rule again for that one
+ * item right before it moves or signals it, and an item the rule now keeps is reported failed with `kept:<why>`.
  *
  * Since housekeeping todo 3 each kind is a collector in src/housekeeping/collectors/ (rule, root check, act); this module
  * keeps the old /api/gc surface on top of those collectors and re-exports their rules. `report` never acts; automatic
@@ -58,7 +59,7 @@ export function parseSelection(body: unknown): GcSelection | null {
 	return { ids: ids as string[], kinds: kinds as GcKind[] };
 }
 
-/** Cleans only the picked candidates, as found now; an id that is no longer a candidate is reported missing. */
+/** Cleans only the picked candidates, as found now; an id that is not a candidate is reported missing. */
 export async function clean(roots: GcRoots, deps: GcDeps, selection: GcSelection): Promise<GcCleanResult> {
 	const candidates = await findCandidates(roots, deps);
 	const picked = candidates.filter((c) => selection.ids.includes(c.id) || selection.kinds.includes(c.kind));
@@ -92,6 +93,27 @@ async function output(command: string[], env?: Record<string, string>): Promise<
 	const child = Bun.spawn(command, { stdout: "pipe", stderr: "ignore", env, windowsHide: true });
 	const out = await new Response(child.stdout).text();
 	return { code: await child.exited, out };
+}
+
+/**
+ * An lsof name as the real path. lsof escapes a backslash and control characters in every locale, and every byte it cannot
+ * print in its own: launchd starts the gateway without a locale, so a Korean folder name comes out as `\xed\x95\x9c`.
+ * A UTF-8 locale would not be enough (invisible characters stay escaped), so the text is decoded instead.
+ */
+function unescaped(name: string): string {
+	return name.replace(/\\([\\bfnrt])|((?:\\x[0-9a-f]{2})+)/g, (_, char: string | undefined, bytes: string) =>
+		char === undefined ? Buffer.from(bytes.replaceAll("\\x", ""), "hex").toString() : JSON.parse(`"\\${char}"`) as string);
+}
+
+/** Names of the direct children of `dirs` (paths of one folder) in `lsof -Fn` output: the child itself or a path below it is open. */
+export function openChildren(lsof: string, dirs: readonly string[]): Set<string> {
+	const names = new Set<string>();
+	for (const line of lsof.split("\n")) {
+		if (!line.startsWith("n/")) continue;
+		const path = unescaped(line.slice(1));
+		for (const dir of dirs) if (path.startsWith(`${dir}/`)) names.add(path.slice(dir.length + 1).split("/")[0]!);
+	}
+	return names;
 }
 
 /**
@@ -133,11 +155,17 @@ export function systemGcDeps(packageRoot: string, rpcEnv: Record<string, string 
 			const ps = await output(["ps", "-axww", "-o", "command="]);
 			return ps.code === 0 ? ps.out.split("\n").filter((line) => line !== "") : null;
 		},
-		openBy: async (path) => {
-			// lsof exits 1 with no output when nothing holds a file under the folder.
-			const lsof = await output(["lsof", "-t", "+D", path]);
-			if (lsof.out.trim() !== "") return true;
-			return lsof.code === 1 ? false : null;
+		openIn: async (dir) => {
+			// lsof prints real paths (/private/var/...), while $TMPDIR is /var/... with a slash at the end.
+			let real: string;
+			try {
+				real = realpathSync(dir);
+			} catch {
+				return null;
+			}
+			// Every open file of every process in one run (0.1 s): `lsof +D` needs a run, and a walk of the whole folder, for each one.
+			const lsof = await output(["lsof", "-nP", "-Fn"]);
+			return lsof.code === 0 ? openChildren(lsof.out, [resolve(dir), real]) : null;
 		},
 		rpcUnits: async () => {
 			const env = Object.fromEntries(Object.entries(rpcEnv).filter((pair): pair is [string, string] => pair[1] !== undefined));

@@ -51,7 +51,14 @@ export const SERVICES = ["gateway", "bridge"] as const;
 export type Service = (typeof SERVICES)[number];
 const MARK: Readonly<Record<Status, string>> = { ok: "정상", bad: "이상", warn: "경고", off: "꺼짐(설정)", info: "정보" };
 
-export interface DoctorItem { readonly id: string; readonly label: string; readonly status: Status; readonly detail: string }
+export interface DoctorItem {
+	readonly id: string; readonly label: string; readonly status: Status; readonly detail: string;
+	/** The check behind this line gave no result, so render() must not say that all is well. */
+	readonly unchecked?: true;
+}
+/** Open candidates per housekeeping role, or why they are not known. */
+export type HousekeepingScan = { readonly reconcile: number; readonly gc: number } | { readonly unchecked: string };
+export const HOUSEKEEPING_LIMIT_MS = 60_000;
 export interface DoctorCounts { readonly devices: { readonly approved: number }; readonly conversations: { readonly turns: number }; readonly providers: number }
 export interface ConsentView { readonly state: "valid" | "stale" | "missing" | "skipped"; readonly version: number | null; readonly noticeVersion: number | null }
 
@@ -82,10 +89,8 @@ export interface DoctorDeps extends LaunchdDeps {
 	readonly schema: () => SchemaCheck;
 	readonly diskFree: (path: string) => number | null;
 	readonly consent: () => ConsentView;
-	/** Open candidates of the housekeeping gc role (회수); null when the gateway did not answer. */
-	readonly gcCandidates?: () => number | null | Promise<number | null>;
-	/** Open candidates of the housekeeping reconcile role (상태 정리); null when the gateway did not answer. */
-	readonly reconcileCandidates?: () => number | null | Promise<number | null>;
+	/** One scan of the running gateway serves both cleanup lines: gc (회수) and reconcile (상태 정리). */
+	readonly housekeeping?: () => HousekeepingScan | Promise<HousekeepingScan>;
 	/** npm install only (Todo 26): the raw voice setting and whether the voice install is complete (bug 679); null elsewhere. */
 	readonly voiceInstall?: () => { readonly on: boolean; readonly installed: boolean } | null;
 	/** GET /api/update/status of the running gateway; null when it did not answer. */
@@ -234,10 +239,15 @@ export async function collect(deps: DoctorDeps, ctx: LaunchdContext, platform: s
 	const heavySlots = deps.heavySlots?.() ?? null;
 	if (heavySlots !== null) items.push(heavySlots);
 
-	const gc = deps.gcCandidates === undefined ? null : await deps.gcCandidates();
-	if (gc !== null) items.push({ id: "gc", label: "정리 후보 (회수)", status: "info", detail: `${gc}개` });
-	const reconcile = deps.reconcileCandidates === undefined ? null : await deps.reconcileCandidates();
-	if (reconcile !== null) items.push({ id: "reconcile", label: "정리 후보 (상태 정리)", status: "info", detail: `${reconcile}개` });
+	// Bug 896: a scan without a result keeps both lines and says why; dropping them read as "nothing to clean".
+	const scan = deps.housekeeping === undefined ? null : await deps.housekeeping();
+	const found = scan === null || "unchecked" in scan ? null : scan;
+	if (scan !== null) {
+		for (const [id, label] of [["gc", "정리 후보 (회수)"], ["reconcile", "정리 후보 (상태 정리)"]] as const) {
+			items.push("unchecked" in scan ? { id, label, status: "warn", detail: `확인하지 못함: ${scan.unchecked}`, unchecked: true }
+				: { id, label, status: "info", detail: `${scan[id]}개` });
+		}
+	}
 
 	if (deps.access !== undefined) items.push(await deps.access());
 	if (deps.installList !== undefined) items.push(installListItem(deps.installList()));
@@ -259,7 +269,7 @@ export async function collect(deps: DoctorDeps, ctx: LaunchdContext, platform: s
 			? `만료(동의한 버전 ${consent.version}, 지금 ${consent.noticeVersion}). \`zigmini consent\`를 실행하세요` : "없음. `zigmini consent`를 실행하세요" });
 
 	return { ok: !items.some((item) => item.status === "bad"), items, consent, omo: { status: health?.omo ?? null, pinned, global, latest },
-		counts, rpcDaemons: rpc ?? [], gcCandidates: gc, reconcileCandidates: reconcile };
+		counts, rpcDaemons: rpc ?? [], gcCandidates: found?.gc ?? null, reconcileCandidates: found?.reconcile ?? null };
 }
 
 /** Only the broken launchd agents; consent and a too-new schema are not fixed by a restart. */
@@ -274,7 +284,10 @@ export function render(report: DoctorReport): string {
 	const lines = ["zigmini 상태"];
 	for (const item of report.items) lines.push(`  [${MARK[item.status]}] ${item.label}${item.detail === "" ? "" : `  ${item.detail}`}`);
 	for (const line of report.rpcDaemons) lines.push(`      RPC 데몬: ${line}`);
-	lines.push("", report.ok ? "모두 정상입니다." : `이상: ${report.items.filter((item) => item.status === "bad").map((item) => item.label).join(", ")}`);
+	const labels = (match: (item: DoctorItem) => boolean) => report.items.filter(match).map((item) => item.label).join(", ");
+	const unchecked = labels((item) => item.unchecked === true);
+	lines.push("", !report.ok ? `이상: ${labels((item) => item.status === "bad")}`
+		: unchecked !== "" ? `이상은 없지만 확인하지 못한 항목이 있습니다: ${unchecked}` : "모두 정상입니다.");
 	return `${lines.join("\n")}\n`;
 }
 
@@ -383,6 +396,13 @@ export function housekeepingCounts(body: unknown): { reconcile: number; gc: numb
 	return reconcile === null || gc === null ? null : { reconcile, gc };
 }
 
+/** Why a request for the cleanup counts gave none; an error status and a wrong shape are told apart by the caller. */
+export function uncheckedReason(error: unknown): string {
+	if (error instanceof DOMException && error.name === "TimeoutError") return `${HOUSEKEEPING_LIMIT_MS / 1000}초 안에 검사가 끝나지 않음`;
+	// SyntaxError: an answer arrived and is not JSON. Everything else is a connection that failed or broke.
+	return error instanceof SyntaxError ? "게이트웨이의 답을 읽지 못함" : "게이트웨이가 답하지 않음";
+}
+
 export function engineFolder(omoRoot: string, target: string): string | null {
 	const version = relative(omoRoot, resolve(omoRoot, target));
 	return version === "" || version.startsWith("..") || version.includes(sep) ? null : version;
@@ -410,16 +430,6 @@ export function systemDoctorDeps(base: LaunchdDeps, ctx: LaunchdContext, kind: I
 		const target = readEngineLink(ctx.paths.omoCurrent);
 		return target === null ? null : engineFolder(ctx.paths.omo, target);
 	};
-	// One doctor scan per run serves both role counts.
-	let scanned: Promise<{ reconcile: number; gc: number } | null> | null = null;
-	const housekeeping = () => scanned ??= (async () => {
-		try {
-			const url = `http://127.0.0.1:${ctx.paths.ports.web}${HOUSEKEEPING_PATH}?trigger=doctor`;
-			return housekeepingCounts(await (await fetch(url, { signal: AbortSignal.timeout(60_000) })).json());
-		} catch {
-			return null;
-		}
-	})();
 	return {
 		...base,
 		portOpen: canConnect,
@@ -444,8 +454,16 @@ export function systemDoctorDeps(base: LaunchdDeps, ctx: LaunchdContext, kind: I
 				return null;
 			}
 		},
-		gcCandidates: async () => (await housekeeping())?.gc ?? null,
-		reconcileCandidates: async () => (await housekeeping())?.reconcile ?? null,
+		housekeeping: async () => {
+			try {
+				const url = `http://127.0.0.1:${ctx.paths.ports.web}${HOUSEKEEPING_PATH}?trigger=doctor`;
+				const response = await fetch(url, { signal: AbortSignal.timeout(HOUSEKEEPING_LIMIT_MS) });
+				if (!response.ok) return { unchecked: `게이트웨이가 오류로 답함 (HTTP ${response.status})` };
+				return housekeepingCounts(await response.json()) ?? { unchecked: "게이트웨이의 답을 읽지 못함" };
+			} catch (error) {
+				return { unchecked: uncheckedReason(error) };
+			}
+		},
 		pinnedEngine,
 		pinnedOmo: () => {
 			const folder = pinnedEngine();

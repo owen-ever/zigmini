@@ -60,8 +60,8 @@ import { mountScheduledRuns } from "./schedules.js";
 import { createAppDownload } from "./app-download.js";
 import { setupNotificationSettings } from "./notifications.js";
 import {
-	AUDIT_LINES, auditView, AUTO_CLEAN_PATH, autoCleanDays, autoCleanErrorLine, autoCleanRequest, autoCleanView, cleanRequest, cleanResultLine, formatBytes, gcView,
-	HOUSEKEEPING_AUDIT_PATH, HOUSEKEEPING_CLEAN_PATH, HOUSEKEEPING_PATH, selectAllState, selectAllTarget,
+	AUDIT_LINES, auditView, AUTO_CLEAN_PATH, autoCleanDays, autoCleanErrorLine, autoCleanRequest, autoCleanView, cleanRequest, cleanResultLine, formatBytes, gcLoader, gcView,
+	HOUSEKEEPING_AUDIT_PATH, HOUSEKEEPING_CLEAN_PATH, selectAllState, selectAllTarget,
 } from "./gc.js";
 import {
 	advanceUpload, applyAgentApplied, freshListAnswer, reconcileAgents, applyAgentUpdate, APPLY_WAIT_MS, applyLine, applyNowShown, applyNowTarget, applyWatch, capabilities, clearField, cloneRequest, composeSource, createDraftSaver, createPreviewRequester, DEFAULTS_PATH, DRAFT_REOPEN_WAIT_MS, DELETE_HINT, deletableFile, deleteEnabled, deleteRequest, discardDraftRequest, downloadable, downloadPath, draftLoadRequest,
@@ -6005,17 +6005,7 @@ function renderGc(body) {
 	renderGcAudit();
 }
 
-async function loadGc() {
-	gcEls.clean.disabled = true;
-	let body = null;
-	try {
-		const res = await fetch(HOUSEKEEPING_PATH, { cache: "no-store" });
-		if (res.ok) body = await res.json();
-	} catch {
-		body = null;
-	}
-	renderGc(body);
-}
+const loadGc = gcLoader((path) => fetch(path, { cache: "no-store" }), renderGc);
 
 // 기록 보기: the last 20 audit lines, newest first. The button text follows the open state in the current language.
 function renderGcAudit() {

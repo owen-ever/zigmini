@@ -6,10 +6,10 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 // Mutation guard tests for web/gc.js: improvement 142 (the 정리 전체 선택 box), housekeeping todo 13 (the two roles
 // 상태 정리 / 회수, read-only rows and the 되돌릴 수 없음 badge) and improvement 683 (자동 정리: what the switch and the period show,
-// what is sent, and the line of a refused change). They take the module as a parameter so the mutation run can
+// what is sent, and the line of a refused change) and bug 896 (one list request under way, the checking line). They take the module as a parameter so the mutation run can
 // execute them against a mutated copy. The expected texts are Korean; load() sets the language.
 
-export type Modules = typeof WebModule;
+export type Modules = typeof WebModule & { setLanguage: (lang: "ko" | "en") => void };
 
 const DAY = 86_400_000;
 const GIB = 1024 ** 3;
@@ -89,6 +89,22 @@ const LAST_RUN = "2026-12-22T03:00:00.000Z";
 /** Stands in for dateTimeLabel of app.js: the date shows which time went into which half of the status. */
 const day = (iso: string) => iso.slice(0, 10);
 const controls = (enabled: boolean, choice: string, custom: string, status: string) => ({ error: false, enabled, choice, custom, status });
+
+type Page = { ok: boolean; json(): Promise<unknown> };
+
+/** A loader whose requests the guard ends itself, so "under way" is a state it holds and not a time. */
+function openLoader(m: Modules) {
+	const sent: string[] = [];
+	const drawn: unknown[] = [];
+	const open: { resolve(page: Page): void; reject(err: Error): void }[] = [];
+	const load = m.gcLoader((path) => {
+		sent.push(path);
+		return new Promise<Page>((resolve, reject) => open.push({ resolve, reject }));
+	}, (body) => drawn.push(body));
+	return { load, sent, drawn, open };
+}
+
+const page = (body: unknown, ok = true): Page => ({ ok, json: async () => body });
 
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "with no rows the 전체 선택 box is hidden and neither checked nor indeterminate", run: (m) => {
@@ -199,9 +215,51 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		for (const body of [null, "x", {}, { error: 7 }]) strictEqual(m.autoCleanErrorLine(body, "HTTP 500"), "자동 정리 설정을 저장하지 못했습니다: HTTP 500");
 		strictEqual(m.autoCleanErrorLine(null, "Failed to fetch"), "자동 정리 설정을 저장하지 못했습니다: Failed to fetch");
 	} },
+	{ name: "bug 896: calls while the list request is under way send nothing and end with its answer, after one checking line", run: async (m) => {
+		const { load, sent, drawn, open } = openLoader(m);
+		const calls = Array.from({ length: 6 }, () => load());
+		deepStrictEqual(sent, ["/api/housekeeping"]);
+		for (const call of calls) strictEqual(call, calls[0]);
+		deepStrictEqual(drawn, [m.GC_CHECKING]);
+		open[0]!.resolve(page(REPORT));
+		await Promise.all(calls);
+		deepStrictEqual(drawn, [m.GC_CHECKING, REPORT]);
+	} },
+	{ name: "bug 896: once a list request ended the next call sends a new one, and a request with no result draws the failure line", run: async (m) => {
+		const ends: [string, (request: ReturnType<typeof openLoader>["open"][number]) => void, unknown][] = [
+			["an answer", (request) => request.resolve(page(REPORT)), REPORT],
+			["a failed request", (request) => request.reject(new TypeError("Failed to fetch")), null],
+			["an answer that is not ok", (request) => request.resolve(page(REPORT, false)), null],
+			["an answer that is not JSON", (request) => request.resolve({ ok: true, json: () => Promise.reject(new SyntaxError("Unexpected token")) }), null],
+		];
+		for (const [what, end, body] of ends) {
+			const { load, sent, drawn, open } = openLoader(m);
+			const first = load();
+			end(open[0]!);
+			await first;
+			deepStrictEqual(drawn, [m.GC_CHECKING, body], what);
+			const second = load();
+			strictEqual(sent.length, 2, what);
+			deepStrictEqual(drawn, [m.GC_CHECKING, body, m.GC_CHECKING], what);
+			open[1]!.resolve(page(EMPTY_REPORT));
+			await second;
+			deepStrictEqual(drawn.at(-1), EMPTY_REPORT, what);
+		}
+		deepStrictEqual(m.gcView(null), { summary: "정리 후보를 읽지 못했습니다", groups: [], error: true });
+	} },
+	{ name: "bug 896: the waiting state reads as the checking line with no rows and no error, in the language of the page", run: (m) => {
+		deepStrictEqual(m.gcView(m.GC_CHECKING), { summary: "정리 후보를 확인하는 중입니다", groups: [], error: false });
+		m.setLanguage("en");
+		try {
+			deepStrictEqual(m.gcView(m.GC_CHECKING), { summary: "Checking for cleanup candidates", groups: [], error: false });
+		} finally {
+			m.setLanguage("ko");
+		}
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "web/gc.js", anchor: "export function gcLoader(" },
 	{ file: "web/gc.js", anchor: "export function reasonLabel(" },
 	{ file: "web/gc.js", anchor: "export function selectAllState(" },
 	{ file: "web/gc.js", anchor: "export function selectAllTarget(" },
@@ -220,5 +278,5 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 export const load = async (_src: string, root: string): Promise<Modules> => {
 	const i18n = await import(join(root, "i18n.js"));
 	i18n.setLanguage("ko");
-	return await import(join(root, "gc.js")) as Modules;
+	return { ...await import(join(root, "gc.js")), setLanguage: i18n.setLanguage } as Modules;
 };

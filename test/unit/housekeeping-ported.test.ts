@@ -5,6 +5,7 @@ import { bind, GC_COLLECTORS } from "../../src/housekeeping/registry.ts";
 import type { GcContext } from "../../src/housekeeping/collectors/shared.ts";
 import * as gc from "../../src/gc.ts";
 import type { GcEntry } from "../../src/gc.ts";
+import { agentFileTrashName } from "../../src/agent/files.ts";
 import { fakeDeps, ROOTS } from "./gc.guards.ts";
 
 // Todo 3 of the housekeeping plan: the six existing cleanup kinds run as collectors of the engine.
@@ -80,7 +81,7 @@ test("collectors find the same candidates as the base findCandidates for a fixtu
 	expect(fromCollectors).toEqual(base);
 });
 
-test("an operator clean re-judges: a backup that is no longer old enough is kept, a picked one goes to the trash", async () => {
+test("an operator clean re-judges: a backup that is no longer a candidate is kept by act, a picked one goes to the trash", async () => {
 	const deps = fakeDeps(world());
 	const { hk, lines } = engine(deps);
 	await hk.scan("web_open");
@@ -90,7 +91,8 @@ test("an operator clean re-judges: a backup that is no longer old enough is kept
 	expect(lines.filter((l) => l.actor === "operator").map((l) => [l.collector, l.method, l.ok])).toEqual([["db-backup", "trash", true]]);
 	const candidate = { id: `db-backup:${ROOTS.backups}/gone.sqlite`, collector: "db-backup", target: `${ROOTS.backups}/gone.sqlite`, reason: "", ageMs: null, bytes: null };
 	const backup = gcRegistry({ gc: { roots: ROOTS, deps } }).find((c) => c.name === "db-backup")!;
-	expect((await backup.judge(candidate)).kind).toBe("keep");
+	expect(await backup.act(candidate)).toEqual({ ok: false, method: "trash", error: "kept:no_longer_a_candidate" });
+	expect(deps.removed).toEqual([`${ROOTS.backups}/predeploy-11.sqlite`]);
 });
 
 test("a checkout lists DB backups only, and the trash method reported by remove reaches the audit", async () => {
@@ -114,7 +116,93 @@ test("an rpc daemon whose verdict changed before the act is kept and not signall
 	const deps = fakeDeps(world());
 	const daemon = gcRegistry({ gc: { roots: ROOTS, deps } }).find((c) => c.name === "rpc-daemon")!;
 	const [found] = await daemon.find();
-	const changed = gcRegistry({ gc: { roots: ROOTS, deps: fakeDeps(world([{ version: "5.1.10-zgw", verdict: "live-client", pids: [700], ageMs: DAY, rssKb: 2 }])) } }).find((c) => c.name === "rpc-daemon")!;
-	expect((await changed.judge(found!)).kind).toBe("keep");
+	for (const units of [[{ version: "5.1.10-zgw", verdict: "live-client", pids: [700], ageMs: DAY, rssKb: 2 }], [], null]) {
+		const now = fakeDeps(world(units));
+		const changed = gcRegistry({ gc: { roots: ROOTS, deps: now } }).find((c) => c.name === "rpc-daemon")!;
+		expect(await changed.act(found!)).toEqual({ ok: false, method: "sigterm", error: "kept:no_longer_a_candidate" });
+		expect(now.terminated).toEqual([]);
+	}
 	expect(deps.terminated).toEqual([]);
+});
+
+/** `n` candidates of each kind. */
+function crowd(n: number) {
+	const some = <T>(make: (i: number) => T) => Array.from({ length: n }, (_, i) => make(i));
+	const old = new Date(NOW - 40 * DAY).toISOString();
+	const drafts = `${ROOTS.agents}/.drafts`, deleted = `${ROOTS.agents}/.file-trash`;
+	return fakeDeps({
+		dirs: {
+			[ROOTS.backups]: backups(10 + n),
+			[ROOTS.update]: some((i) => file(`${i}.log`, 9 * DAY)),
+			[ROOTS.tmp]: some((i) => dir(`zgw-${i}`, 9 * DAY)),
+			[ROOTS.omo]: [dir("now", DAY), dir("before", 2 * DAY), ...some((i) => dir(`old-${i}`, 9 * DAY))],
+			[`${ROOTS.agents}/.trash`]: some((i) => dir(`entry-${i}`, 40 * DAY)),
+			[deleted]: [dir("aaaaaaaa", DAY)],
+			[`${deleted}/aaaaaaaa`]: some((i) => file(agentFileTrashName(`source/${i}.txt`, old), DAY)),
+			[drafts]: some((i) => file(`${i}.json`, DAY)),
+		},
+		links: { [`${ROOTS.omo}/current`]: "now" },
+		texts: Object.fromEntries(some((i) => [`${drafts}/${i}.json`, JSON.stringify({ updatedAt: old })])),
+		units: some((i) => ({ version: "5.1.10-zgw", verdict: "stop", pids: [700 + i], ageMs: DAY, rssKb: 2 })),
+	});
+}
+
+for (const collector of GC_COLLECTORS) test(`bug 896: a scan of ${collector.name} reads its inputs as often for 30 candidates as for 3`, async () => {
+	const scan = async (n: number) => {
+		const deps = crowd(n);
+		// Only find and judge: the automatic act of rpc-daemon asks again for each daemon it stops.
+		const hk = createHousekeeping({ collectors: [{ ...bind(collector, { roots: ROOTS, deps }), confirmation: "operator" }], audit: { append: () => {} }, now: () => NOW });
+		const [report] = await hk.scan("web_open");
+		expect(report!.items.map((item) => item.verdict.kind)).toEqual(Array.from({ length: n }, () => "act"));
+		return deps.calls;
+	};
+	const few = await scan(3), many = await scan(30);
+	const counts = ({ list, commands, openIn, rpcUnits }: typeof few) => ({ list: list.length, commands, openIn, rpcUnits });
+	expect(counts(many)).toEqual(counts(few));
+	if (collector.name === "agent-drafts") expect(many.readText).toEqual(Array.from({ length: 30 }, (_, i) => `${ROOTS.agents}/.drafts/${i}.json`));
+	else expect(many.readText).toEqual(few.readText);
+});
+
+/** An idle temp folder that a process opens once find has looked at it. */
+function openedLater() {
+	let looks = 0;
+	const deps = { ...fakeDeps(world()), openIn: () => new Set(++looks > 1 ? ["zgw-a"] : []) };
+	return { deps, bound: bind(GC_COLLECTORS.find((c) => c.name === "temp-dir")!, { roots: ROOTS, deps }) };
+}
+
+test("bug 896: a temp folder that a process opened after the scan is not moved by act", async () => {
+	const { deps, bound } = openedLater();
+	const [found] = await bound.find();
+	expect(await bound.act(found!)).toEqual({ ok: false, method: "trash", error: "kept:no_longer_a_candidate" });
+	expect(deps.removed).toEqual([]);
+});
+
+test("bug 896: a clean reports a temp folder opened after its list was built as kept and leaves it", async () => {
+	const { deps, bound } = openedLater();
+	const hk = createHousekeeping({ collectors: [bound], audit: { append: () => {} }, now: () => NOW });
+	const id = `temp-dir:${ROOTS.tmp}/zgw-a`;
+	expect(await hk.clean({ ids: [id] }, "operator")).toEqual({ cleaned: [], failed: [], kept: [{ id, why: "no_longer_a_candidate" }], missing: [] });
+	expect(deps.removed).toEqual([]);
+});
+
+/** An automatic scan whose daemon list answers `then` once find has read it. */
+async function daemonScan(then: Parameters<typeof world>[0]) {
+	const first = fakeDeps(world());
+	let looks = 0;
+	const deps = { ...first, rpcUnits: () => ++looks > 1 ? then! : first.rpcUnits() };
+	const lines: AuditLine[] = [];
+	const hk = createHousekeeping({ collectors: [bind(GC_COLLECTORS.find((c) => c.name === "rpc-daemon")!, { roots: ROOTS, deps })], audit: { append: (line) => void lines.push(line) }, now: () => NOW });
+	await hk.scan("start");
+	return { terminated: deps.terminated, audited: lines.map((l) => [l.id, l.ok, l.error]) };
+}
+
+test("bug 896: an automatic scan sends no signal when the daemon took a client or went away after find", async () => {
+	for (const then of [[{ version: "5.1.10-zgw", verdict: "live-client", pids: [700, 701], ageMs: DAY, rssKb: 2 }], []]) {
+		expect(await daemonScan(then)).toEqual({ terminated: [], audited: [["rpc-daemon:5.1.10-zgw:700", false, "kept:no_longer_a_candidate"]] });
+	}
+});
+
+test("bug 896: an automatic scan signals the pids the daemon has now, not the ones find recorded", async () => {
+	const then = [{ version: "5.1.10-zgw", verdict: "stuck", pids: [700, 702], ageMs: DAY, rssKb: 2 }];
+	expect(await daemonScan(then)).toEqual({ terminated: [700, 702], audited: [["rpc-daemon:5.1.10-zgw:700", true, undefined]] });
 });
