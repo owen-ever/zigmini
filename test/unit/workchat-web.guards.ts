@@ -693,6 +693,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			["/api/works/a/chat/stop", "POST", { id: "id-1", what: "answer" }, true, 0]);
 		w.button("workchat.stopWork").click();
 		deepStrictEqual([question().length, w.doc.activeElement === w.button("workchat.stopWork.keep"), w.says("workchat.stopWork.ask"), w.fetches.kept()], [1, true, true, 0]);
+		// As in every question before something is removed, the answer that does it is filled in the danger colour ("glass stop", web/theme.css).
+		deepStrictEqual((question()[0]!.querySelectorAll("button") as El[]).map((node) => node.className), ["wc-btn glass", "wc-btn glass stop"]);
 		// Enter on the choice that has the focus keeps the work.
 		press(w.doc, w.button("workchat.stopWork.keep"), "Enter");
 		deepStrictEqual([question().length, w.fetches.kept(), w.doc.activeElement === w.button("workchat.stopWork")], [0, 0, true]);

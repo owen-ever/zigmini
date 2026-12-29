@@ -35,7 +35,7 @@ export function mountWorkChat(element, page) {
 		if (node.textContent !== text) node.textContent = text;
 		return node;
 	};
-	/** A button with the page's own face: "glass", and with it "main" for the way on. */
+	/** A button with the page's own face: "glass", and with it "main" for the way on and "stop" for the answer that ends something. */
 	const button = (className, press) => {
 		const node = part("button", `${className.includes("wc-bare") || className.includes("wc-result") ? "" : "wc-btn glass "}${className}`.trimEnd());
 		node.type = "button";
@@ -102,12 +102,12 @@ export function mountWorkChat(element, page) {
 	// The harmless choice is first and takes the focus, as in the inbox's question before a delete.
 	const keep = said(button("", () => askStop(false)), "workchat.stopWork.keep");
 	const stopQuestion = said(part("div", "wc-confirm", said(part("p", "wc-confirm-text"), "workchat.stopWork.ask"),
-		part("div", "wc-actions", keep, said(button("wc-danger", () => { void stop("work"); askStop(false); }), "workchat.stopWork"))), "workchat.stopWork", "aria-label");
+		part("div", "wc-actions", keep, said(button("stop", () => { void stop("work"); askStop(false); }), "workchat.stopWork"))), "workchat.stopWork", "aria-label");
 	stopQuestion.setAttribute("role", "group");
 	// What ends a work stands with the facts of the work: the page puts this element into its detail. A page that draws the detail again
 	// finds the control that had the focus by its name.
 	const controls = part("div", "workchat wc-controls", stopWork, clearSlot, stopQuestion);
-	for (const [node, name] of [[stopWork, "stop-work"], [clearSlot, "clear-slot"], [keep, "stop-keep"], [stopQuestion.querySelector(".wc-danger"), "stop-yes"]]) node.dataset.focus = name;
+	for (const [node, name] of [[stopWork, "stop-work"], [clearSlot, "clear-slot"], [keep, "stop-keep"], [stopQuestion.querySelector(".stop"), "stop-yes"]]) node.dataset.focus = name;
 	const details = said(button("wc-bare wc-details", () => page.details(openId)), "workchat.details", "aria-label");
 	details.append(icon("info"));
 	const head = part("header", "wc-head", pictured(button("wc-bare wc-back", () => page.back()), "chevron-left", "workchat.back"), part("div", "wc-heading", title, state), details);
