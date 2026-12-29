@@ -4414,12 +4414,13 @@ $("security-baseline-remove").onclick = removeSecurityBaselineTerm;
 securityButton.onclick = () => setSecurityEnabled(!security.enabled);
 renderSecurityToggle();
 
-// ---- Todo 26: an npm install installs the voice servers on demand; the button is hidden everywhere else ----
+// ---- Todo 26: an npm install installs the voice servers on demand; the section is hidden everywhere else ----
 const voiceInstallButton = $("voice-install");
 
+// The whole section goes with the button: where voice is installed, or cannot be installed here, its words would offer nothing.
 function renderVoiceInstall() {
 	const view = voiceInstallView(voice.install);
-	voiceInstallButton.hidden = view.hidden;
+	$("voice-install-settings").hidden = view.hidden;
 	voiceInstallButton.textContent = view.text;
 	voiceInstallButton.disabled = view.disabled;
 }

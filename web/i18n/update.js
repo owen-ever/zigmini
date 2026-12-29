@@ -11,7 +11,7 @@ export default {
 		"update.lastCheckFailed": "The last check failed ({error}). Press Check now to try again.",
 		"update.checkFailed": "Could not check for updates ({error}). Press Check now to try again.",
 		"update.gatewayNoResponse": "no gateway response",
-		"update.questionsPending": "{count} question(s) are waiting for an answer. Answer them in Confirmed first. You can update after that.",
+		"update.questionsPending": "{count} question(s) are waiting for an answer. Answer them in the inbox first. You can update after that.",
 		"update.requestFailed": "Update request failed (HTTP {status})",
 		"update.started": "Update started: {from} → {to}",
 		"update.completed": "Update completed: {from} → {to}. Reload the page.",

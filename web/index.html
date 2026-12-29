@@ -343,7 +343,7 @@
           </div>
         </div>
       </section>
-      <section class="settings-section" id="voice-install-settings" data-pane="voice" aria-labelledby="voice-install-title">
+      <section class="settings-section" id="voice-install-settings" data-pane="voice" aria-labelledby="voice-install-title" hidden>
         <div class="section-label"><span id="voice-install-title" data-i18n="settings.voice.install">Voice install</span></div>
         <div class="set-card">
           <div class="set-row">
@@ -351,7 +351,7 @@
               <div class="set-name"><span data-i18n="settings.voice.servers">Voice servers</span></div>
               <p class="switch-summary" data-i18n="head.voiceInstall.tip"></p>
             </div>
-            <button type="button" class="update-run" id="voice-install" hidden>Install voice</button>
+            <button type="button" class="update-run" id="voice-install">Install voice</button>
           </div>
         </div>
       </section>
@@ -563,6 +563,7 @@
                       </select>
                       <form class="gc-auto-custom" id="gc-auto-custom" novalidate hidden>
                         <input class="access-input" id="gc-auto-custom-days" type="number" min="1" max="365" step="1" inputmode="numeric" autocomplete="off" aria-describedby="gc-auto-status" data-i18n-attr="placeholder:settings.gc.auto.days;aria-label:settings.gc.auto.days">
+                        <span class="gc-auto-unit" data-i18n="settings.gc.auto.days" aria-hidden="true">Days</span>
                         <button type="submit" class="text-btn" id="gc-auto-save" data-i18n="common.save">Save</button>
                       </form>
                     </div>
