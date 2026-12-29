@@ -16,6 +16,8 @@ export const URGENCY = ["broken", "failed", "unresponsive", "waiting_input", "ru
 /** The states that are a problem, in the order of their counts in the screen's head. */
 export const TROUBLE = ["failed", "broken", "unresponsive"];
 const TONES = { failed: "danger", broken: "danger", unresponsive: "warn", waiting_input: "warn", running: "ok" };
+/** The states of a work that is over. */
+const OVER = ["completed", "cancelled"];
 /** The legend under the drawing: the states that share one dot colour on the cards, by the first of them. */
 const LEGEND = [["running"], ["waiting_input", "unresponsive"], ["waiting"], ["failed", "broken"], ["completed"]];
 /** The dot of a report by its kind; an observation is the watcher saying that something is wrong. */
@@ -353,14 +355,19 @@ export function createWorkPage({ counts, notes, detail, fetchDetail, copyId, ope
 	const told = (report) => lineOf(report.at, Object.hasOwn(REPORT_TONES, report.kind) ? REPORT_TONES[report.kind] : "rest", report.summary);
 
 	/**
-	 * The recent activity beside a part of the page's own, newest first: the last sign of progress, then the reports of the work and
-	 * the events of the page by their time, and last the start of the work with the time of the clock.
+	 * The recent activity beside a part of the page's own, newest first: the reports of the work and the events of the page by their time, and
+	 * last the start of the work with the time of the clock. The last sign of progress is said of a work that is not over, and only while
+	 * nothing newer is there. The first line of such a work has the colour of a work that moves.
 	 */
 	function recent(row, body) {
-		const between = [...body.activity.map(told), ...own.events(row.id).map(({ at, text }) => lineOf(at, "rest", text))];
-		between.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
-		const first = body.lastActivityAt === null ? [] : [lineOf(body.lastActivityAt, "ok", t("workpage.activity.progress"))];
-		return [...first, ...between, lineOf(body.createdAt, "rest", t("workpage.activity.started"), stamp(body.createdAt, now()))];
+		const over = OVER.includes(row.state);
+		const lines = [...body.activity.map(told), ...own.events(row.id).map(({ at, text }) => lineOf(at, "rest", text))];
+		lines.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+		const sign = body.lastActivityAt;
+		if (!over && sign !== null && !(lines.length > 0 && Date.parse(lines[0].at) > Date.parse(sign))) lines.unshift(lineOf(sign, "ok", t("workpage.activity.progress")));
+		if (!over && lines[0]?.tone === "rest") lines[0].tone = "ok";
+		if (over) for (const line of lines) if (line.tone === "ok") line.tone = "rest";
+		return [...lines, lineOf(body.createdAt, "rest", t("workpage.activity.started"), stamp(body.createdAt, now()))];
 	}
 
 	function activity(row, about) {
@@ -425,7 +432,8 @@ export function createWorkPage({ counts, notes, detail, fetchDetail, copyId, ope
 		state.append(tag(tone, row.stateLabel), el(doc, "span", "work-when", row.when));
 		const box = el(doc, "div", "work-chosen");
 		box.append(state, el(doc, "h3", "work-title", row.title));
-		const reason = about?.body?.reason ?? row.note;
+		// Beside a part of the page's own the last report of a work that is over stands in the recent activity alone.
+		const reason = own !== null && OVER.includes(row.state) ? null : about?.body?.reason ?? row.note;
 		if (reason) {
 			const line = el(doc, "p", "work-reason", reason);
 			line.dataset.tone = tone;

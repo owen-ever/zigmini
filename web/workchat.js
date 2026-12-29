@@ -580,7 +580,7 @@ export function mountWorkChat(element, page) {
 				forgetDrawn();
 			}
 			openId = workId;
-			[pinned, unread, asking, notice] = [true, false, false, ""];
+			[pinned, asking, notice] = [true, false, ""];
 			page.send(chat.open(workId));
 			input.value = chat.draft().text;
 			drawTray();

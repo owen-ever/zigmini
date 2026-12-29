@@ -727,13 +727,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "H02 the slot of a finished work is emptied from the view, which says when that failed, and a work that runs offers its stop instead", async run(m) {
 		const w = world(m);
 		w.view.open("a");
+		deepStrictEqual([w.buttons("workchat.stopWork").length, w.says("workchat.loading"), w.says("workchat.empty")], [0, true, false]);
 		w.page([]);
+		deepStrictEqual([w.says("workchat.loading"), w.says("workchat.empty")], [false, true]);
 		deepStrictEqual([w.buttons("workchat.clearSlot").length, w.buttons("workchat.stopWork").length, w.buttons("workchat.stopAnswer").length], [0, 1, 0]);
 		// The work ends while the question about stopping it is open: there is nothing left to ask.
 		w.button("workchat.stopWork").click();
 		w.work({ state: "completed", ended: true, clearable: true });
 		w.button("workchat.clearSlot").click();
-		deepStrictEqual([w.cleared, w.buttons("workchat.stopWork").length, w.shown('[role="group"]').length], [["a"], 0, 0]);
+		deepStrictEqual([w.cleared, w.buttons("workchat.stopWork").length, w.shown('[role="group"]').length, w.button("workchat.clearSlot").disabled], [["a"], 0, 0, true]);
 		await Promise.resolve();
 		strictEqual(w.says("workchat.clearSlot.failed"), false);
 		w.said.clears = false;
@@ -754,6 +756,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(names(), [true, false, true, true]);
 		// What the work says on the way to its answer is set smaller, as in the main chat.
 		deepStrictEqual(w.shown(".msg").filter((row) => row.classList.contains("precomment")).map((row) => row.querySelector(".msg-body")!.children.at(-1)!.textContent), ["first I look", "one more look"]);
+		const small = () => w.shown(".msg").filter((row) => row.classList.contains("precomment")).map((row) => row.querySelector(".msg-body")!.children.at(-1)!.textContent);
 		// The turning mark stands with the name of the reply that is being written, and nowhere once it is done.
 		const busy = () => w.shown(".wc-busy").length;
 		strictEqual(busy(), 1);
@@ -761,7 +764,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		w.work({ answering: true });
 		strictEqual(w.arranged.length, times, "nothing changed, so nothing is arranged again");
 		w.work({ answering: false });
-		strictEqual(busy(), 0);
+		// Arranged once more it is the same.
+		deepStrictEqual([busy(), small()], [0, ["first I look", "one more look"]]);
 		// Behind a newer text of the user, and behind an answer that ended the turn, the work has written nothing yet.
 		w.work({ answering: true });
 		w.row(user(3, 8, "more"));
@@ -770,6 +774,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(busy(), 1);
 		w.row(ends("e5", 9, "half"));
 		strictEqual(busy(), 0);
+		// An answer that ended its turn is an answer, whatever comes behind it, and so is one that was cut off.
+		w.row(step("t3", 10));
+		w.row(answer("e6", 11, "cut o"));
+		w.row(note(12, "stopped"));
+		deepStrictEqual(small(), ["first I look", "one more look"]);
 	} },
 	{ name: "G04 a reply that starts with a step has its name above that step, and the name goes when the older rows show whose step it is", run(m) {
 		const w = world(m);
@@ -784,6 +793,25 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		w.row(answer("e0", 1, "first"));
 		deepStrictEqual(drawn().slice(0, 3), ["zigmini", "progress follows", "zigmini follows"]);
 		strictEqual(w.lines().filter((line) => line.includes("first")).length, 1);
+	} },
+	{ name: "O01 opened again, the view follows the end of its list, has no question open and offers no way to new rows before there are any", run(m) {
+		const w = world(m);
+		w.view.open("a");
+		w.page([instruction(1, 1), answer("e1", 2, "one")]);
+		deepStrictEqual([w.says("workchat.loading"), w.says("workchat.empty")], [false, false]);
+		w.button("workchat.stopWork").click();
+		strictEqual(w.shown('[role="group"]').length, 1);
+		w.view.open("a");
+		strictEqual(w.shown('[role="group"]').length, 0);
+		w.scroller.clientHeight = 400;
+		w.scroller.scrollHeight = 4000;
+		w.scroller.scrollTop = 1000;
+		w.fire(w.scroller, "scroll");
+		strictEqual(w.buttons("workchat.new").length, 0);
+		// The first words of an answer are something, though no row is there yet.
+		w.view.open("b");
+		w.page([], { live: { itemId: "e1", text: "half" } }, "b");
+		deepStrictEqual([w.says("workchat.empty"), w.says("workchat.loading")], [false, false]);
 	} },
 	{ name: "G02 what a tool gave stands short in its line, and a press shows all of it and hides it again", run(m) {
 		const w = world(m);
@@ -958,6 +986,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(["progress.bash", "ls", "out"].map((part) => line.includes(part)), [true, true, true], line);
 		ok(p.page.host.descendants().some((node) => node.text === m.workstatus.STATE_LABELS.running));
 		deepStrictEqual([p.messages.children.length, p.page.sink(), p.page.progress.size, p.scrolled.length], [0, null, 0, 0]);
+		// The answer that is being written is drawn as such, and only a step that still runs turns.
+		strictEqual(count(".msg-text.streaming"), 1);
+		const step = (second: number, status: "inProgress" | "completed") => p.frame({ type: "work.chat.row", conv: "work:a", data: { row: { ...tool(second, status, status === "completed" ? "out" : undefined), id: "later", itemId: "later" } } });
+		step(8, "inProgress");
+		const turning = () => p.page.host.querySelectorAll(".progress").map((step) => step.querySelectorAll(".wc-turning").length);
+		deepStrictEqual(turning(), [0, 1]);
+		step(8, "completed");
+		deepStrictEqual(turning(), [0, 0]);
 		// A picture of the work that has loaded scrolls nothing of the page.
 		const picture = p.page.host.querySelector(".msg-images img")!;
 		p.doc.dispatch(picture, new FakeEvent("load"));

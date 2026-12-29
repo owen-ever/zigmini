@@ -437,7 +437,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		// The page tells a new event by giving its part again: the detail draws at once.
 		own.said.events = [{ at: ago(1), text: "event 1" }];
 		r.page.talk(own.talk);
-		deepStrictEqual(lines(r.detail).map((line) => line[1]), [t("workpage.activity.progress"), "event 1", "report 12", "report 23", "report 26", t("workpage.activity.started")]);
+		// Something newer than the last sign of progress takes its place as the first line, in the colour of a work that moves.
+		deepStrictEqual(lines(r.detail).map((line) => [line[0], line[1]]), [["ok", "event 1"], ["danger", "report 12"], ["warn", "report 23"], ["rest", "report 26"], ["rest", t("workpage.activity.started")]]);
+		own.said.events = [{ at: ago(2), text: "event 2" }];
+		r.page.talk(own.talk);
+		deepStrictEqual(lines(r.detail).slice(0, 2).map((line) => [line[0], line[1]]), [["ok", t("workpage.activity.progress")], ["rest", "event 2"]]);
 		// A work that told nothing yet has its start, and a work without a sign of progress has no line for it.
 		own.said.events = [];
 		r.page.select("w3");
@@ -446,8 +450,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		r.page.select("w5");
 		strictEqual(await r.answer(good(detailOf({ createdAt: ago(30), lastActivityAt: ago(7) }))), true);
 		deepStrictEqual(lines(r.detail), [["ok", t("workpage.activity.progress"), minutes(7)], started]);
-		// Without the part: the reports alone, and the line that there are none.
+		// A work that is over makes no progress any more: no line for it, no colour, and its last report stands here and not under its title too.
+		own.said.events = [{ at: ago(9), text: "event 9" }];
+		r.page.select("w6");
+		strictEqual(await r.answer(good(detailOf({ createdAt: ago(30), lastActivityAt: ago(5), reason: "all done", activity: [{ at: ago(8), kind: "completed", summary: "all done" }] }))), true);
+		deepStrictEqual([lines(r.detail), texts(r.detail, ".work-reason")], [[["rest", "all done", minutes(8)], ["rest", "event 9", minutes(9)], started], []]);
+		// Without the part: the reports alone in their own colours, the reason, and the line that there are none.
 		r.page.talk(null);
+		deepStrictEqual([lines(r.detail).map((line) => line[0]), texts(r.detail, ".work-reason")], [["ok"], ["all done"]]);
+		r.page.select("w5");
+		strictEqual(await r.answer(good(detailOf({ createdAt: ago(30), lastActivityAt: ago(7) }))), true);
 		deepStrictEqual([lines(r.detail), texts(r.detail, ".work-quiet")], [[], [t("workpage.activity.empty")]]);
 	} },
 	{ name: "with a part of the page's own the detail of a picked work has the dimmed rest of the screen as its first child: pressing it closes the detail as the button does", run: (m) => {
@@ -514,6 +526,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/workpage.js", anchor: "if (own === null) copier.append(", lines: 2 },
 	{ file: "web/workpage.js", anchor: "id.append(words(own === null ? ", lines: 1 },
 	{ file: "web/workpage.js", anchor: "function recent(" },
+	{ file: "web/workpage.js", anchor: "const reason = own !== null", lines: 1 },
 	{ file: "web/workpage.js", anchor: "const lines = own === null ? ", lines: 1 },
 	{ file: "web/workpage.js", anchor: "const controls = own?.controls(", lines: 2 },
 	{ file: "web/workpage.js", anchor: "function shade(" },
