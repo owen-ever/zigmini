@@ -394,6 +394,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			["held", t("accounts.account.blocked", { reason: "auth_error" }), ["relogin", "pin", "up", "down", "remove"]],
 			["spare", t("accounts.account.unused"), ["relogin", "up", "remove"]],
 		]);
+		// The number counts from one in the provider's own order, and the mark is on the accounts that need the user: one to sign in to, one that is blocked.
+		deepStrictEqual(claude.querySelectorAll("[data-account]").map((item) => [one(item, ".account-number").textContent, item.getAttribute("data-state")]),
+			[["1", "needs_attention"], ["2", null], ["3", null], ["4", "needs_attention"], ["5", null]]);
 		const test = one(account(r.body, CLAUDE_PROVIDER, "work"), '[data-action="test"]');
 		// Plan G24: the button's own label says what a press costs (the dictionary text of accounts.test).
 		strictEqual(test.textContent, t("accounts.test"));
