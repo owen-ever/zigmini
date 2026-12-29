@@ -1,5 +1,5 @@
 {
-	"passed": 16,
+	"passed": 18,
 	"failed": 0,
 	"checks": [
 		{
@@ -60,6 +60,14 @@
 		},
 		{
 			"name": "no page error",
+			"pass": true
+		},
+		{
+			"name": "the head of the chat on a phone has room for each of its parts, and a notice for its button",
+			"pass": true
+		},
+		{
+			"name": "the settings on a phone are a plain list, with no row filled",
 			"pass": true
 		},
 		{

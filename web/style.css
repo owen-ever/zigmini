@@ -38,6 +38,7 @@ button:disabled { cursor: default; }
 .conn[data-state="waiting"] { background: var(--danger-wash); color: var(--danger-ink); }
 .conn[data-state="waiting"] .conn-dot { background: var(--danger); }
 .conn-text { flex: none; }
+.conn-text.short { display: none; }
 /* The engine speaks up only while it is not ready; its state is always in the tooltip and read out. */
 .badge { min-width: 0; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-soft); }
 .badge.ok { position: absolute; width: 1px; height: 1px; clip: rect(0 0 0 0); }
@@ -1469,16 +1470,20 @@ body[data-tip-quiet] .zgw-tip { display: none; }
 	.app .side-nav .nav-text.short { display: block; }
 	.app .side-nav .inbox-badge { position: absolute; top: 3px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; line-height: 18px; }
 	#toggle-settings > .i { --i: var(--i-menu) !important; }
-	/* The connection stands at the right end of the chat head. */
+	/* The connection stands over the right end of the chat head, which keeps this much room for it. */
+	.app { --conn-w: 78px; }
 	.app .conn { display: none; }
-	.app[data-page="chat"] .conn { display: flex; position: fixed; z-index: 2; top: calc(var(--lost, 0px) + 17px); right: 60px; padding: 6px 0; background: none; }
+	.app[data-page="chat"] .conn { display: flex; position: fixed; z-index: 2; top: calc(var(--lost, 0px) + 17px); right: 60px; justify-content: flex-end; width: var(--conn-w); padding: 6px 0; background: none; }
 	.app[data-page="chat"]:has(> .conn-lost:not(:empty)) .conn { display: none; }
-	.app .conn-text { display: block; max-width: 34vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ok-ink); }
+	.app .conn[data-state="connected"] .conn-text:not(.short) { display: none; }
+	.app .conn[data-state="connected"] .conn-text.short { display: block; }
+	.app .conn-text { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ok-ink); }
 	.app .badge { display: none; }
 	.chat { padding-top: 6px; }
 	.chat-head { margin: 0 16px; padding-bottom: 0; border-bottom: 0; min-height: 50px; }
 	.head-main { display: none; }
 	.head-tools { flex: 1; margin-left: 0; }
+	#rotate-session { margin-right: var(--conn-w); padding-inline: 4px; }
 	.head-more { position: static; margin-left: auto !important; min-width: 44px; justify-content: center; }
 	.head-more::after { display: none; }
 	.head-btn, .model-choice, .model-select { min-height: 44px; font-size: 13px; }
@@ -1486,7 +1491,9 @@ body[data-tip-quiet] .zgw-tip { display: none; }
 	.model-select { max-width: 34vw; }
 	.menu-item { min-height: 44px; }
 	.notices, .last-sent, .device-request { margin-inline: 16px; }
-	.notice .text-btn { min-height: 44px; margin: -6px 0; padding: 0 12px; font-size: 13px; }
+	/* The button stands inside the notice with room around it; a finger gets 44px. */
+	.notice .text-btn { position: relative; min-height: 32px; padding: 0 12px; font-size: 13px; }
+	.notice .text-btn::after { content: ""; position: absolute; inset: -6px 0; }
 	.notice:not([hidden]) ~ .notice:not([hidden]) { flex-basis: 100%; margin: 6px 0 0; padding: 6px 0 0; border-left: 0; border-top: 1px solid var(--warn-line); }
 	.messages { padding-inline: 18px; padding-bottom: 118px; }
 	.msg:not(.mine) .msg-text { margin-right: 48px; }
@@ -1534,7 +1541,7 @@ body[data-tip-quiet] .zgw-tip { display: none; }
 	.settings.pane-open .settings-nav, .settings:not(.pane-open):not(.onboarding) .settings-body, .settings:not(.pane-open) .settings-back { display: none; }
 	.settings.pane-open .settings-back { display: inline-grid; margin-left: -12px; }
 	.settings-nav { gap: 0; padding: 0 0 20px; }
-	.settings-nav .nav-item, .settings-nav .nav-item[aria-current="true"] { height: 60px; padding: 0 4px; border-radius: 0; background: none; box-shadow: none; color: var(--ink-strong); font-size: 15px; font-weight: 600; }
+	.settings-nav .nav-item, .app .settings .settings-nav .nav-item[aria-current="true"] { height: 60px; padding: 0 4px; border-radius: 0; background: none; box-shadow: none; color: var(--ink-strong); font-size: 15px; font-weight: 600; }
 	.settings-nav .nav-item + .nav-item { border-top: 1px solid var(--line); }
 	.settings-nav .nav-item > .i { --i-size: 20px; color: var(--ink); }
 	.settings-nav .nav-item::after { content: ""; width: 18px; height: 18px; background: var(--icon); mask: var(--i-chevron-right) center / contain no-repeat; }

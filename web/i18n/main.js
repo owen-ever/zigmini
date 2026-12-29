@@ -87,6 +87,7 @@ const STRINGS = [
 	// Connection and engine state
 	["conn.connecting", "Connecting", "연결 중"],
 	["conn.connected", "Gateway connected", "게이트웨이 연결됨"],
+	["conn.connected.short", "Connected", "연결됨"],
 	["conn.waiting", "Waiting to reconnect", "재연결 대기"],
 	["engine.checking", "Checking work status", "작업 상태 확인 중"],
 	["engine.ready", "Engine connected", "엔진 연결됨"],

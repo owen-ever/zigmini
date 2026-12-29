@@ -157,6 +157,38 @@ try {
 			writeFileSync(join(shots, `${name}-${width}-${theme}${lite === "1" ? "-low" : ""}.jpg`), Buffer.from((await page("Page.captureScreenshot", { format: "jpeg", quality: 82 })).data, "base64"));
 		}
 	}
+	// The head of the chat on a phone: the model, the new session, the connection and the menu stand beside each other, never over each other.
+	const crowded: unknown[] = [];
+	await run(`localStorage.setItem("zgw.theme", "light"); localStorage.setItem("zgw.lite", "0")`);
+	for (const language of ["en", "ko"]) {
+		await run(`fetch("/api/settings/language", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ language: "${language}" }) }).then((r) => r.status)`);
+		for (const width of [320, 360, 390, 430, 560, 640]) {
+			await size(width, 844);
+			await open();
+			await until(`the page in ${language}`, `document.documentElement.lang === "${language}" && document.querySelector("#conn").dataset.state === "connected"`);
+			const head = await run(`(() => {
+				const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom].map(Math.round); };
+				const words = [...document.querySelectorAll("#conn .conn-text")].filter((e) => e.getClientRects().length);
+				const notice = document.querySelector("#notices"), press = notice.querySelector(".notice:not([hidden]) .text-btn");
+				return { row: [".model-choice", "#rotate-session", "#conn", "#head-more"].map((s) => box(document.querySelector(s))), words: words.map((e) => e.textContent), cut: words.some((e) => e.scrollWidth > e.clientWidth), notice: press ? [box(notice), box(press)] : null };
+			})()`);
+			const over = head.row.some((box: number[], i: number) => i > 0 && box[0]! < head.row[i - 1][1]);
+			const tight = head.notice !== null && (head.notice[1][2] - head.notice[0][2] < 3 || head.notice[0][3] - head.notice[1][3] < 3);
+			if (over || tight || head.cut || head.words.length !== 1) crowded.push({ language, width, over, tight, ...head });
+			if (width === 390) writeFileSync(join(shots, `head-390-${language}.jpg`), Buffer.from((await page("Page.captureScreenshot", { format: "jpeg", quality: 90 })).data, "base64"));
+		}
+	}
+	check("the head of the chat on a phone has room for each of its parts, and a notice for its button", crowded.length === 0, crowded);
+	const painted: unknown[] = [];
+	for (const lite of ["0", "1"]) {
+		await size(390, 844);
+		await run(`localStorage.setItem("zgw.lite", "${lite}")`);
+		await open();
+		await press("#toggle-settings");
+		const row = await run('(() => { const s = getComputedStyle(document.querySelector(".settings-nav .nav-item[aria-current]")); return [s.backgroundColor, s.backgroundImage, s.boxShadow]; })()');
+		if (JSON.stringify(row) !== JSON.stringify(["rgba(0, 0, 0, 0)", "none", "none"])) painted.push({ lite, row });
+	}
+	check("the settings on a phone are a plain list, with no row filled", painted.length === 0, painted);
 	check("every page fits its width", !checks.some((entry) => !entry.pass && entry.name.includes("wider")));
 	socket.close();
 } catch (error) {
