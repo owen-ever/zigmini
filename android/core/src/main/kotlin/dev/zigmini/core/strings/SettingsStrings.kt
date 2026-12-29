@@ -1,7 +1,7 @@
 package dev.zigmini.core.strings
 
 /**
- * The app's security and verification settings and the language choice (app ui/SecuritySettings.kt): key to (English, Korean).
+ * The app's security and verification settings and the language choice (app ui/SecuritySettings.kt), and the font choice (ui/FontSettings.kt): key to (English, Korean).
  * `settings.formal.tool.<id>` holds the description of a known formal tool (shown in its info dialog); an unknown tool shows the gateway's own text.
  * `settings.formal.toolSummary.<id>` is the short summary under a known tool's switch; without it the description is the summary.
  */
@@ -22,6 +22,25 @@ val SettingsStrings: Map<String, Pair<String, String>> = mapOf(
         ),
     "settings.language.en" to ("English" to "English"),
     "settings.language.ko" to ("한국어" to "한국어"),
+
+    "settings.font.title" to ("Font" to "폰트"),
+    "settings.font.summary" to ("The font of the gateway's web screen and this app." to "게이트웨이 웹 화면과 이 앱의 폰트입니다."),
+    "settings.font.detail" to (
+        "The web screen and the app use one font setting on the gateway. Tap a font to see a sample. When you use a font, every " +
+            "connected screen changes to it. A letter that the font does not have shows in another font. Code keeps its own font." to
+            "웹 화면과 앱은 게이트웨이의 폰트 설정 하나를 함께 씁니다. 폰트를 누르면 견본이 보입니다. 폰트를 적용하면 연결된 모든 화면이 " +
+            "그 폰트로 바뀝니다. 폰트에 없는 글자는 다른 폰트로 보입니다. 코드는 코드용 폰트를 그대로 씁니다."
+        ),
+    "settings.font.default" to ("Pretendard (default)" to "Pretendard (기본)"),
+    "settings.font.inUse" to ("In use" to "사용 중"),
+    "settings.font.sample" to (
+        "The quick brown fox jumps over the lazy dog. 다람쥐 헌 쳇바퀴에 타고파. 0123456789" to
+            "다람쥐 헌 쳇바퀴에 타고파. The quick brown fox jumps over the lazy dog. 0123456789"
+        ),
+    "settings.font.use" to ("Use this font" to "이 폰트 쓰기"),
+    "settings.font.loading" to ("Loading the font…" to "폰트를 불러오는 중…"),
+    "settings.font.failed" to ("Could not show this font." to "이 폰트를 표시하지 못했습니다."),
+    "settings.font.web" to ("Add and delete fonts in the web settings on the computer." to "폰트 추가와 삭제는 컴퓨터의 웹 설정에서 합니다."),
 
     "settings.engineCheck.title" to ("Message check before the engine" to "엔진으로 가는 메시지 검사"),
     "settings.engineCheck.summary" to (

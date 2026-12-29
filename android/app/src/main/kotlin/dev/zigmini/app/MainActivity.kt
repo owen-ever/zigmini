@@ -15,12 +15,15 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import dev.zigmini.app.ui.AppActions
 import dev.zigmini.app.ui.LocalImageLoader
+import dev.zigmini.app.ui.PretendardFamily
 import dev.zigmini.app.ui.ZigApp
 import dev.zigmini.app.ui.ZigTheme
 import dev.zigmini.core.I18n
@@ -155,6 +158,8 @@ class MainActivity : ComponentActivity() {
             focusHandled = model::focusHandled,
             inboxFocusHandled = model::inboxFocusHandled,
             setUiLanguage = model::setUiLanguage,
+            sampleFont = model::sampleFont,
+            useFont = model::useFont,
             setSecuritySetting = model::setSecuritySetting,
             setFormal = model::setFormal,
             installFormal = model::installFormal,
@@ -172,8 +177,10 @@ class MainActivity : ComponentActivity() {
             revokeToolGrant = model::revokeToolGrant,
         )
         setContent {
-            ZigTheme {
-                val state by model.ui.collectAsStateWithLifecycle()
+            val state by model.ui.collectAsStateWithLifecycle()
+            // Derived, so only a font change builds the theme again, not every frame of an answer.
+            val font by remember { derivedStateOf { state.font?.family ?: PretendardFamily } }
+            ZigTheme(font) {
                 CompositionLocalProvider(LocalImageLoader provides model.images) { ZigApp(state, actions) }
             }
         }

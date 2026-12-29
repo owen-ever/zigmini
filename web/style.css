@@ -14,7 +14,7 @@
 	--danger: #da373c;
 	--border: #1f2023;
 	--side-w: 512px;
-	font-family: Pretendard, "Noto Sans KR", system-ui, sans-serif;
+	font-family: var(--font-ui);
 }
 * { box-sizing: border-box; }
 /* The document tray under the composer: wrapping chips in the chat's tokens (the @ menu itself is styled with the slash menu below). */
@@ -40,6 +40,8 @@ body[data-tour-step="input"] #input:focus-visible { outline: 2px solid var(--tex
 html, body { margin: 0; height: 100%; background: var(--bg-chat); color: var(--text); }
 body { word-break: keep-all; overflow-wrap: anywhere; overflow: hidden; }
 button { font: inherit; color: inherit; cursor: pointer; }
+/* Browsers give these their own font; an element selector, so a class that names a monospace font still wins. */
+input, select, textarea { font-family: inherit; }
 /* The sidebar: 312px (240 + the former 72px rail) widened by 200px for the 작업 상태 drawing (2026-10-04). */
 .app { display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr) 360px; grid-template-rows: minmax(0, 1fr); height: 100vh; height: 100dvh; padding-top: var(--lost, 0px); overflow: hidden; }
 .app.dev-hidden { grid-template-columns: var(--side-w) minmax(0, 1fr); }
@@ -392,7 +394,7 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .ev-time { color: #6d6f78; }
 .ev-dir { color: #6d6f78; }
 .ev-type { color: var(--ev-color, #b5bac1); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ev-text { color: #dbdee1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: Pretendard, "Noto Sans KR", system-ui, sans-serif; font-size: 12px; }
+.ev-text { color: #dbdee1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-ui); font-size: 12px; }
 .ev-count { color: #949ba4; }
 .ev-json { margin: 2px 0 6px 9px; padding: 8px; background: #111214; border-radius: 4px; color: #b5bac1; white-space: pre-wrap; word-break: break-all; max-height: 360px; overflow: auto; }
 .ev-chat { --ev-color: #a3acff; }
@@ -884,7 +886,7 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .ws-grid-on { fill: #f0b232; }
 .ws-pub-name { fill: #f0b232; font: 700 11px ui-monospace, monospace; letter-spacing: 0.06em; }
 .ws-pub-state { fill: var(--muted); font-size: 10.5px; }
-.ws-pub-name { font-family: Pretendard, "Noto Sans KR", system-ui, sans-serif; font-size: 13px; }
+.ws-pub-name { font-family: var(--font-ui); font-size: 13px; }
 .ws-hub-ring { fill: none; stroke: #6d6f78; stroke-width: 1; stroke-dasharray: 2 3; transform-box: fill-box; transform-origin: center; }
 .ws-hub.ws-live .ws-hub-ring { stroke: #a3acff; animation: ws-spin 12s linear infinite; }
 .ws-hub-core { fill: #12131f; stroke: #4e5058; }

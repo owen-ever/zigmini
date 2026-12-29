@@ -35,6 +35,7 @@ Here's where to find the things you'll look for most.
 | Give work at a set time | Settings > Scheduled runs | [2.8 Scheduled runs](#scheduled-runs) |
 | Set your nickname | Double-click your name at the bottom left | [2.8 Profile](#profile) |
 | Change the screen language | Settings > Language | [2.8 Language](#language) |
+| Change the font of the screen | Settings > Font | [2.8 Font](#font) |
 | Update zigmini | Settings > Update | [5.3 How to update](#53-how-to-update) |
 | See the tour again | Settings > Guided tour > Show the tour again | [2.8 Guided tour](#guided-tour) |
 | Open this manual | Web: Settings > Manual. App: short press the status tag at the top > Manual | [2.10 Viewing the manual](#210-viewing-the-manual) |
@@ -383,6 +384,22 @@ Open it with the header's **Settings** button. Close it with Esc, the × button,
 #### Language
 
 The Language selector picks the screen language for the whole gateway: English or 한국어. The default is English. The choice changes the web screen text, its tooltips and the app screen text, and the web and the app switch together. The manual opens in the selected language. Fixed messages from the gateway (chat notices and errors, update messages, `/version` and `/usage` replies, notification titles) also use it from the next message on; messages already in the chat keep their language. Agent replies and your own content aren't translated.
+
+#### Font
+
+The web and the app show their text in Pretendard. It comes with zigmini, so it also works without the internet. You can add your own font and use it instead. The choice applies to the web and to every phone of this gateway.
+
+1. Click **Upload a font** and choose a font file on the computer. zigmini accepts TrueType (`.ttf`) and OpenType (`.otf`) files up to 20 MB, and keeps up to 10 fonts.
+2. Look at the sample text. The new font isn't in use yet.
+3. Click **Use this font**.
+
+To look at another font, choose it in the list. To go back, choose **Pretendard (default)** and click **Use this font**. **Delete** removes a font you uploaded. zigmini asks once more, and **Confirm deletion** deletes it. If that font is in use, the default font comes back.
+
+- Letters that your font doesn't have come from Pretendard, and then from the fonts of the device. On Android 8 and 9 they come straight from the device.
+- Code keeps its fixed-width font.
+- In the app, open the gateway connection screen and use the font choice under the language choice. You can look at a font and use it there. You add and delete fonts on the web.
+- Your fonts and your choice stay after an update. They are kept on this computer only.
+- Upload only fonts that you're allowed to use.
 
 #### Guided tour
 
@@ -846,7 +863,7 @@ The app header shows the Zig face and a status tag on the left. The tag reads on
 | Action | What it does |
 | --- | --- |
 | Tap the Zig face | Switches between chat and the work status screen. |
-| Short press the status tag | Opens the gateway connection screen. It has the app version, the gateway version, the voice state, the notification choice, **Manual**, **Model accounts**, **Security and verification** (the language and the check switches) and **Security allowed values**. **Close** closes it. |
+| Short press the status tag | Opens the gateway connection screen. It has the app version, the gateway version, the voice state, the notification choice, **Manual**, **Model accounts**, **Security and verification** (the language, the font and the check switches) and **Security allowed values**. **Close** closes it. |
 | Long press the status tag | Opens the app version dialog. |
 
 The connection screen manages registered gateways.
