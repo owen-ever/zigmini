@@ -374,6 +374,7 @@
 | 879 | [작업을 닫지 못한 완료 보고를 main이 완료로 받음](#879-작업을-닫지-못한-완료-보고를-main이-완료로-받음) | 원인 확인, 수정은 미착수 | 미정 | 미배정 |
 | 880 | [main이 답을 쓰는 중에 새로 연 화면에는 답의 앞부분이 없음](#880-main이-답을-쓰는-중에-새로-연-화면에는-답의-앞부분이-없음) | 원인 확인, 수정은 미착수 | 미정 | 미배정 |
 | 881 | [새 버전 안내의 조사가 버전과 맞지 않음](#881-새-버전-안내의-조사가-버전과-맞지-않음) | 원인 확인, 수정은 미착수 | 미정 | 미배정 |
+| 884 | [뮤테이션 시험만 쓰는 픽스처가 바뀌어도 merge-check가 전체 시험을 요구함](#884-뮤테이션-시험만-쓰는-픽스처가-바뀌어도-merge-check가-전체-시험을-요구함) | 원인 확인, 수정은 미착수 | 미정 | 미배정 |
 | 885 | [음성 서버가 요청을 보낸 곳을 확인하지 않음](#885-음성-서버가-요청을-보낸-곳을-확인하지-않음) | 원인 확인, 수정은 미착수(지금은 기록만) | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
@@ -3436,6 +3437,23 @@
 - **영향 범위:** 한국어로 쓰는 사람이 보는 글만입니다. 업데이트는 그대로 됩니다.
 - **고칠 방향(제안):** 버전 뒤에 조사가 오지 않는 문장으로 바꿉니다. 예: "새 버전이 나왔습니다: {latest}". 같은 모양의 다른 문장도 함께 고칩니다. 앱의 시험 `VersionNoticeTest.kt:81`이 지금 문장을 그대로 기대하므로 그 시험도 함께 바꿉니다.
 - **근거:** 위 파일:행(dev `4ab7d8963` 기준).
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 원인 확인, 수정은 미착수.
+
+### 884. 뮤테이션 시험만 쓰는 픽스처가 바뀌어도 merge-check가 전체 시험을 요구함
+
+- **발견:** 2026-12-29 11:50 KST. 작업 9ceff6bb(다른 사이트에서 온 연결을 막는 보안 수정)가 dev 머지를 준비하다가 만났습니다.
+- **증상(확인됨, 실행):** 작업 9ceff6bb는 커밋 `129c63598`에서 전체 시험(`bun run test:all`)을 통과했습니다(main이 알린 사실). 그 뒤 `test/fixtures/attachments/api/mutation-rules.ts` 하나만 고쳤습니다(커밋 `dcce31964`). `zigmini merge-check`는 종료 코드 1(전체 시험을 다시 돌림)을 냅니다. 전체 시험은 이 파일을 쓰는 시험을 돌리지 않습니다. 형식 검사(`tsc`)만 이 파일을 읽습니다.
+- **원인(확인됨, 코드):** `outsideRun`은 바뀐 코드 파일이 모두 `test/doc-tests.json`의 `outsideFullTest.folders` 안에 있을 때만 종료 코드 5(출력한 명령만 돌림)로 갑니다(`src/merge/classify.ts:356`). 이 목록에는 `test/engine-source/`와 `test/mutation/`만 있습니다(`test/doc-tests.json:15-18`). 고친 파일은 `test/fixtures/` 아래에 있습니다. 그래서 어느 시험이 그 파일을 쓰는지 찾기 전에 `code` 판정이 됩니다.
+  - 이 파일을 쓰는 곳은 `test/mutation/attachment-api.test.ts:2`와 `test/mutation/attachment-api-b.test.ts:2` 두 곳뿐입니다.
+  - 버그 774의 수정이 다루지 않은 경우입니다. 그 수정의 시험은 어떤 시험도 쓰지 않는 픽스처만 봅니다(`test/unit/merge-check.guards.ts:276`).
+- **영향 범위:** 뮤테이션 시험의 규칙 파일만 고쳐도 전체 시험을 한 번 더 돌립니다. 한 번에 약 65분이 걸립니다(main이 알린 값, 이 기록 작업은 재지 않음). 필요한 시험을 빠뜨리지는 않습니다. 사용자가 보는 동작은 그대로입니다.
+  - `test/fixtures/`의 파일 510개 중 11개를 `test/mutation/`의 시험만 씁니다: `harness-mutation.ts`와 `attachments/` 아래의 `api/mutant.ts`, `api/mutation-rules.ts`, `api/mutation-run.ts`, `documents/mutant.ts`, `documents/pdf-budget-mutant.ts`, `documents/read-ocr-mutant.ts`, `documents/reader-mutant.ts`, `lifecycle/mutant.ts`, `lifecycle/mutation-run.ts`, `store/mutant.ts`.
+  - 다른 5개는 `test/engine-source/`와 `test/mutation/`의 시험만 씁니다: `engine-source-agent-session.ts`, `engine-source-connection.ts`, `engine-source-mirror.ts`, `engine-source-session.ts`, `engine-source-workflow-children.ts`. 전체 시험은 이 두 폴더를 돌리지 않으므로 이 파일들도 같은 판정을 받습니다.
+  - 세는 방법은 merge-check와 같습니다(`namesFile`의 이름 규칙, 도우미 파일을 거치는 경우 포함). 실행 중에 만드는 이름은 보이지 않습니다. 이 방법으로 쓰는 시험을 찾지 못한 파일이 199개 있습니다.
+- **고칠 방향:** 정하지 않음. 후보는 다음과 같습니다.
+  1. `test/fixtures/`의 파일도 쓰는 시험을 먼저 찾습니다. 그 시험이 모두 전체 시험 밖에 있을 때만 종료 코드 5를 냅니다. 종료 코드 5가 출력하는 명령에는 형식 검사가 이미 들어 있습니다(`test/doc-tests.json:14`). 쓰는 시험을 찾지 못한 파일은 지금처럼 종료 코드 1로 둡니다.
+  2. 뮤테이션 시험만 쓰는 파일을 `test/mutation/` 아래로 옮깁니다. 판정 코드는 그대로입니다. 새 규칙 파일을 다시 `test/fixtures/`에 만들면 같은 일이 생깁니다.
+- **근거:** 설치된 3.3.1-beta로 `zigmini merge-check --tested 129c63598 --branch dcce31964 --target origin/dev`를 다시 실행했습니다(2026-12-29 KST). 종료 코드는 1이고, `code` 목록에는 이 파일 하나만 있습니다. 행 번호와 파일 수는 dev `f593c8164` 기준입니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 원인 확인, 수정은 미착수.
 
 ### 885. 음성 서버가 요청을 보낸 곳을 확인하지 않음

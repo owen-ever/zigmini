@@ -5,6 +5,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 ## Unreleased
 
 - Patch notes: recorded bug 885 (work 1c9e96f4, docs only). Why: the server that turns text into speech doesn't check who sent a request, and the check added in 3.3.2-beta covers the gateway only. It matters only when voice is on. The server listens on this computer only, and it doesn't read saved conversations, files or secrets. The operator decided to record it now and fix it later. Nothing changes for users.
+- Patch notes: recorded bug 884 (work b667cf2a, docs only). Why: `zigmini merge-check` asks for the full test again, about an hour, when only a file in `test/fixtures/` changed that nothing but mutation tests use. The full test doesn't run those tests. Bug 774 fixed this for files in `test/mutation/` and `test/engine-source/` only. How to fix it isn't decided yet. Nothing changes for users.
 
 ## 3.3.2-beta - 2026-12-29
 
