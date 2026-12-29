@@ -330,10 +330,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		r.page.talk(own.talk);
 		const body = () => r.detail.children[1]!;
 		deepStrictEqual([parts(r.detail), body().children[1] === own.box, own.asked.includes("controls w2"), own.asked.some((line) => line !== "controls w2")],
-			[["work-chosen", "own-controls", "work-facts", "work-activity", "work-problems"], true, true, false]);
-		// The button of a waiting decision comes after them, and both stand above the facts.
+			[["work-chosen", "own-controls", "work-facts", "work-activity"], true, true, false]);
+		// A decision that waits puts nothing between them and the facts: its card is on screen.
 		r.page.update(state(trouble(), { decisions: [{ id: "d7", workId: "w2" }] }));
-		deepStrictEqual(parts(r.detail).slice(0, 4), ["work-chosen", "own-controls", "glass main work-inbox", "work-facts"]);
+		deepStrictEqual(parts(r.detail).slice(0, 3), ["work-chosen", "own-controls", "work-facts"]);
 		// As in a browser, a control that leaves the page loses the keyboard focus, and every draw takes the old body out of the page.
 		const redraw = r.detail.replaceChildren;
 		r.detail.replaceChildren = (...nodes: FakeEl[]) => {
@@ -412,6 +412,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		eight.page.update(state([row("12345678", "running", 1)]));
 		deepStrictEqual(eight.detail.querySelector(".work-id")?.children[0]?.textContent, "12345678");
 	} },
+	{ name: "beside the page's own controls the detail offers neither the way to the inbox nor the other works with a problem: what they lead to is on screen", run: (m) => {
+		const r = rig(m), own = talkOf(r);
+		const waits = state(trouble(), { decisions: [{ id: "d7", workId: "w2" }] });
+		const offered = () => [names(r.detail).includes("inbox"), r.detail.querySelectorAll(".work-problems").length];
+		r.page.update(waits);
+		deepStrictEqual(offered(), [true, 1]);
+		r.page.talk(own.talk);
+		deepStrictEqual(offered(), [false, 0]);
+		// A detail without the controls, as of a work whose conversation is not on screen, has both.
+		own.said.controls = null;
+		r.page.talk(own.talk);
+		deepStrictEqual(offered(), [true, 1]);
+	} },
 	{ name: "with a part of the page's own the recent activity is, newest first: the last sign of progress, the reports of the work and the events of the page by their time, and the start of the work", run: async (m) => {
 		const t = m.i18n.t, minutes = (count: number) => t("workstatus.time.minutes", { count });
 		const r = rig(m), own = talkOf(r, [{ at: ago(23), text: "event 23" }, { at: ago(4), text: "event 4" }]);
@@ -479,7 +492,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([classes(r.detail.children), closeIcons(r.detail)], [["work-shade", "work-detail-head", "work-detail-body"], [["i wide", "--i: var(--i-x); --i-size: 18px"], ["i phone", "--i: var(--i-x); --i-size: 20px"]]]);
 		const shade = r.detail.children[0]!;
 		// The shade is a place to press, not a control: a keyboard closes the detail with its button or with Escape.
-		deepStrictEqual([shade.tag, shade.getAttribute("aria-hidden"), shade.children.length, shade.dataset.focus, shade.hasAttribute("tabindex"), names(r.detail)], ["div", "true", 0, undefined, false, ["close", "title", "own:stop", "copy", "problem:w3", "problem:w5"]]);
+		deepStrictEqual([shade.tag, shade.getAttribute("aria-hidden"), shade.children.length, shade.dataset.focus, shade.hasAttribute("tabindex"), names(r.detail)], ["div", "true", 0, undefined, false, ["close", "title", "own:stop", "copy"]]);
 		// A board that changes draws a shade again, one and in its place.
 		r.page.update(state([...trouble(), row("w7", "running", 1)]));
 		deepStrictEqual(classes(r.detail.children), ["work-shade", "work-detail-head", "work-detail-body"]);
@@ -527,6 +540,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/workpage.js", anchor: "id.append(words(own === null ? ", lines: 1 },
 	{ file: "web/workpage.js", anchor: "function recent(" },
 	{ file: "web/workpage.js", anchor: "const reason = own !== null", lines: 1 },
+	{ file: "web/workpage.js", anchor: "const controls = own?.controls(row.id);", lines: 12 },
 	{ file: "web/workpage.js", anchor: "const lines = own === null ? ", lines: 1 },
 	{ file: "web/workpage.js", anchor: "const controls = own?.controls(", lines: 2 },
 	{ file: "web/workpage.js", anchor: "function shade(" },

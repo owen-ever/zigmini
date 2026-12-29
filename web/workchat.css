@@ -60,6 +60,7 @@
 	--wc-reach: 7px;
 	--wc-gap: 8px;
 	--wc-gap-small: 4px;
+	--wc-gap-icon: 6px;
 	--wc-gap-wide: 12px;
 	--wc-hairline: 1px;
 	--wc-ring: 2px;
@@ -101,14 +102,14 @@
 .wc-state-note { color: var(--wc-ink-soft); }
 /* The buttons that end the work stand in the page's detail of it, over its whole width. */
 .workchat.wc-controls { container: none; flex: none; align-self: stretch; gap: var(--wc-gap); background: none; }
-.workchat.wc-controls > .wc-btn { min-height: var(--wc-target-wide); font-weight: 700; }
+.workchat.wc-controls > .wc-btn { gap: var(--wc-gap); min-height: var(--wc-target-wide); font-weight: 700; }
 .wc-confirm { flex: 1 0 100%; display: flex; flex-direction: column; gap: var(--wc-gap); padding: var(--wc-gap-wide); border: var(--wc-hairline) solid var(--wc-line); border-radius: var(--wc-radius-box); background: var(--wc-well); }
 .wc-confirm-text { margin: 0; line-height: 1.4; }
 .wc-actions { display: flex; flex-wrap: wrap; gap: var(--wc-gap); }
 
 /* One box in every state: a button never changes its text or its size while it waits. Its face is the page's ("glass" in web/theme.css,
    which outweighs the plain box here), so the low-spec look comes with it. */
-.wc-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: var(--wc-gap-small); min-height: var(--wc-target); padding: 0 var(--wc-gap-wide); border: var(--wc-hairline) solid var(--wc-edge); border-radius: var(--wc-radius); background: var(--wc-control); color: var(--wc-ink); font: inherit; font-size: var(--wc-font); font-weight: 600; white-space: nowrap; cursor: pointer; }
+.wc-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: var(--wc-gap-icon); min-height: var(--wc-target); padding: 0 var(--wc-gap-wide); border: var(--wc-hairline) solid var(--wc-edge); border-radius: var(--wc-radius); background: var(--wc-control); color: var(--wc-ink); font: inherit; font-size: var(--wc-font-small); font-weight: 700; white-space: nowrap; cursor: pointer; }
 .wc-primary { border-color: var(--wc-primary); background: var(--wc-primary); color: var(--wc-on-primary); }
 .workchat .wc-danger:not(:disabled) { --rim: var(--wc-danger-line); border-color: var(--wc-tone-danger); color: var(--wc-tone-danger); }
 /* The icon says it, the words stay for a screen reader. */
@@ -167,10 +168,10 @@
 .wc-foot { flex: none; display: flex; flex-direction: column; gap: var(--wc-gap-wide); padding: var(--wc-gap-wide) var(--wc-side) var(--wc-pad-foot); font-size: var(--wc-font); }
 .wc-answering-text { flex: 1; min-width: 0; }
 .wc-answering .wc-btn { min-height: var(--wc-target-bar); padding: 0 var(--wc-gap); font-size: var(--wc-font-small); font-weight: 700; --i-size: var(--wc-icon-stop); }
-.wc-answering, .wc-line { padding: var(--wc-gap) var(--wc-gap-wide); border: var(--wc-hairline) solid var(--wc-line); border-radius: var(--wc-radius-box); background: var(--wc-bar); color: var(--wc-ink); }
+.wc-answering, .wc-line { font-size: var(--wc-font-small); padding: var(--wc-gap) var(--wc-gap-wide); border: var(--wc-hairline) solid var(--wc-line); border-radius: var(--wc-radius-box); background: var(--wc-bar); color: var(--wc-ink); }
 .wc-answering { display: flex; align-items: center; gap: var(--wc-gap); box-sizing: border-box; min-height: var(--wc-bar-height); padding-block: 0; padding-right: var(--wc-gap-small); }
 .wc-line, .wc-notice { margin: 0; line-height: 1.4; }
-.wc-line { display: flex; align-items: center; gap: var(--wc-gap); }
+.wc-line { display: flex; align-items: center; gap: var(--wc-gap); --i-size: var(--wc-icon-small); }
 .wc-notice { color: var(--wc-warn-ink); }
 .wc-notice:empty, .wc-tray:empty { display: none; }
 .wc-tray { display: flex; flex-wrap: wrap; gap: var(--wc-gap); }
@@ -196,7 +197,8 @@
 	.workchat .progress-output { order: 2; }
 	.wc-details { display: inline-grid; }
 	.wc-composer { gap: var(--wc-gap-small); padding: var(--wc-pad-composer-narrow); border-radius: var(--wc-radius-composer-narrow); }
-	.wc-composer .wc-btn { min-height: var(--wc-target-narrow); border-radius: var(--wc-radius-narrow); }
+	.wc-composer .wc-btn { min-height: var(--wc-target-narrow); border-radius: var(--wc-radius-narrow); font-size: var(--wc-font); }
+	.wc-answering, .wc-line { font-size: var(--wc-font); }
 	.wc-foot { --wc-input-min: var(--wc-input-narrow); --wc-bar-height: var(--wc-bar-narrow); --wc-target-bar: var(--wc-target-bar-narrow); padding-bottom: var(--wc-pad); }
 	/* A finger gets more than what is drawn. */
 	.wc-answering .wc-btn { position: relative; }

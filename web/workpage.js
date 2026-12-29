@@ -450,14 +450,15 @@ export function createWorkPage({ counts, notes, detail, fetchDetail, copyId, ope
 		// The page's own controls are one element that the page keeps: every draw puts it under the lines about the work again.
 		const controls = own?.controls(row.id);
 		if (controls) box.append(controls);
-		const waiting = shown.decisions.find((decision) => decision.workId === row.id);
+		// Beside the conversation the card of the question is on screen, and the other works are a step back.
+		const waiting = controls ? undefined : shown.decisions.find((decision) => decision.workId === row.id);
 		if (waiting) {
 			const handle = button(doc, "glass main work-inbox", "inbox", () => openInbox(waiting.id));
 			handle.append(icon(doc, "inbox", 14), el(doc, "span", "", t("workpage.inbox")));
 			box.append(handle);
 		}
 		box.append(facts(row, about), activity(row, about));
-		const others = otherProblems(rows, row.id);
+		const others = controls ? [] : otherProblems(rows, row.id);
 		if (others.length > 0) box.append(problems(others));
 		return box;
 	}
