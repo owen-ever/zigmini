@@ -1,0 +1,232 @@
+{
+  "target": "plan todo 27 setup external access (src/cli/access.ts, src/cli/setup.ts access steps)",
+  "seed": 1795451406,
+  "slice": null,
+  "count": 20,
+  "candidates": 131,
+  "excluded": {},
+  "ms": 3689,
+  "results": [
+    {
+      "id": "src/cli/access.ts#equality-flip#0#if (response.status !== 200) return { ok: false, detail: `HTTP ${response.status}` };",
+      "file": "src/cli/access.ts",
+      "line": 148,
+      "operator": "equality-flip",
+      "before": "\t\tif (response.status !== 200) return { ok: false, detail: `HTTP ${response.status}` };",
+      "after": "\t\tif (response.status === 200) return { ok: false, detail: `HTTP ${response.status}` };",
+      "killedBy": "the ping passes only for 200 with ok:true from <url>/api/enroll/ping and reports why otherwise: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 144
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#0#if (url.protocol !== \"https:\") return { error: message(lang, \"domainTls\") };",
+      "file": "src/cli/access.ts",
+      "line": 53,
+      "operator": "equality-flip",
+      "before": "\tif (url.protocol !== \"https:\") return { error: message(lang, \"domainTls\") };",
+      "after": "\tif (url.protocol === \"https:\") return { error: message(lang, \"domainTls\") };",
+      "killedBy": "a domain must be https://host[:port] with no path, query, fragment or user info: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 112
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#1#if (url.username !== \"\" || url.password !== \"\" || url.search !== \"\" || url.hash !== \"\" || url.pathname !== \"/\") {",
+      "file": "src/cli/access.ts",
+      "line": 54,
+      "operator": "equality-flip",
+      "before": "\tif (url.username !== \"\" || url.password !== \"\" || url.search !== \"\" || url.hash !== \"\" || url.pathname !== \"/\") {",
+      "after": "\tif (url.username !== \"\" || url.password === \"\" || url.search !== \"\" || url.hash !== \"\" || url.pathname !== \"/\") {",
+      "killedBy": "a domain must be https://host[:port] with no path, query, fragment or user info: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 125
+    },
+    {
+      "id": "src/cli/access.ts#number-shift#0#if (foreignOrigin(req.headers, deps.webPort)) return Response.json({ error: \"forbidden_origin\" }, { status: 403 });",
+      "file": "src/cli/access.ts",
+      "line": 272,
+      "operator": "number-shift",
+      "before": "\tif (foreignOrigin(req.headers, deps.webPort)) return Response.json({ error: \"forbidden_origin\" }, { status: 403 });",
+      "after": "\tif (foreignOrigin(req.headers, deps.webPort)) return Response.json({ error: \"forbidden_origin\" }, { status: 404 });",
+      "killedBy": "a change request from another origin is refused with 403 and writes nothing; own origin and no origin pass: {\"origin\":\"https://evil.example\"}",
+      "verdict": "killed",
+      "ms": 117
+    },
+    {
+      "id": "src/cli/access.ts#logical-flip#0#const ip = ips.find((value): value is string => typeof value === \"string\" && /^100\\.\\d+\\.\\d+\\.\\d+$/.test(value));",
+      "file": "src/cli/access.ts",
+      "line": 72,
+      "operator": "logical-flip",
+      "before": "\tconst ip = ips.find((value): value is string => typeof value === \"string\" && /^100\\.\\d+\\.\\d+\\.\\d+$/.test(value));",
+      "after": "\tconst ip = ips.find((value): value is string => typeof value === \"string\" || /^100\\.\\d+\\.\\d+\\.\\d+$/.test(value));",
+      "killedBy": "tailscale status gives the MagicDNS name, else the 100.x address, and refuses a stopped or unreadable status: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 106
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#2#return origin !== null && origin !== `http://127.0.0.1:${webPort}` && origin !== `http://localhost:${webPort}`;",
+      "file": "src/cli/access.ts",
+      "line": 194,
+      "operator": "equality-flip",
+      "before": "\treturn origin !== null && origin !== `http://127.0.0.1:${webPort}` && origin !== `http://localhost:${webPort}`;",
+      "after": "\treturn origin !== null && origin !== `http://127.0.0.1:${webPort}` && origin === `http://localhost:${webPort}`;",
+      "killedBy": "a change request from another origin is refused with 403 and writes nothing; own origin and no origin pass: {\"origin\":\"https://evil.example\"}",
+      "verdict": "killed",
+      "ms": 114
+    },
+    {
+      "id": "src/cli/access.ts#negation-removal#0#if (!existsSync(file)) return null;",
+      "file": "src/cli/access.ts",
+      "line": 105,
+      "operator": "negation-removal",
+      "before": "\tif (!existsSync(file)) return null;",
+      "after": "\tif (existsSync(file)) return null;",
+      "killedBy": "access.json is written only when it changes and a broken file reads as invalid: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "src/cli/setup.ts#negation-removal#0#if (!resolved.ok) {",
+      "file": "src/cli/setup.ts",
+      "line": 275,
+      "operator": "negation-removal",
+      "before": "\tif (!resolved.ok) {",
+      "after": "\tif (resolved.ok) {",
+      "killedBy": "setup --access writes access.json and the app port environment; an unresolved choice stops before config.env and start: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#return { error: message(lang, \"tailscaleJson\") };",
+      "file": "src/cli/access.ts",
+      "line": 65,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { error: message(lang, \"tailscaleJson\") };",
+      "after": "",
+      "killedBy": "tailscale status gives the MagicDNS name, else the 100.x address, and refuses a stopped or unreadable status: false == true",
+      "verdict": "killed",
+      "ms": 103
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#0#if (req.method !== \"POST\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "file": "src/cli/access.ts",
+      "line": 271,
+      "operator": "equality-flip",
+      "before": "\tif (req.method !== \"POST\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "after": "\tif (req.method === \"POST\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "killedBy": "the web API shows the choice, turns the app port on through a gateway restart while it is off, and saves a domain only after its ping passes: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 121
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#1#return Response.json({ access: access === null ? null : shown(access, deps), invalid: saved === \"invalid\", appPort: deps.appPort, ...opened });",
+      "file": "src/cli/access.ts",
+      "line": 269,
+      "operator": "equality-flip",
+      "before": "\t\treturn Response.json({ access: access === null ? null : shown(access, deps), invalid: saved === \"invalid\", appPort: deps.appPort, ...opened });",
+      "after": "\t\treturn Response.json({ access: access === null ? null : shown(access, deps), invalid: saved !== \"invalid\", appPort: deps.appPort, ...opened });",
+      "killedBy": "the web API shows the choice, turns the app port on through a gateway restart while it is off, and saves a domain only after its ping passes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 113
+    },
+    {
+      "id": "src/cli/access.ts#negation-removal#0#if (saved === null || saved === \"invalid\" || !enrollsEncrypted(saved)) return await accessItem(saved, (url) => pingAccess(fetch, url), lang);",
+      "file": "src/cli/access.ts",
+      "line": 179,
+      "operator": "negation-removal",
+      "before": "\tif (saved === null || saved === \"invalid\" || !enrollsEncrypted(saved)) return await accessItem(saved, (url) => pingAccess(fetch, url), lang);",
+      "after": "\tif (saved === null || saved === \"invalid\" || enrollsEncrypted(saved)) return await accessItem(saved, (url) => pingAccess(fetch, url), lang);",
+      "killedBy": "the doctor names the encrypted address with home Wi-Fi and says why this computer's identity cannot be used: lan http://127.0.0.1:8701",
+      "verdict": "killed",
+      "ms": 106
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#1#if (saved === null || saved === \"invalid\" || !enrollsEncrypted(saved)) return await accessItem(saved, (url) => pingAccess(fetch, url), lang);",
+      "file": "src/cli/access.ts",
+      "line": 179,
+      "operator": "equality-flip",
+      "before": "\tif (saved === null || saved === \"invalid\" || !enrollsEncrypted(saved)) return await accessItem(saved, (url) => pingAccess(fetch, url), lang);",
+      "after": "\tif (saved === null || saved !== \"invalid\" || !enrollsEncrypted(saved)) return await accessItem(saved, (url) => pingAccess(fetch, url), lang);",
+      "killedBy": "the doctor names the encrypted address with home Wi-Fi and says why this computer's identity cannot be used: lan http://127.0.0.1:8701",
+      "verdict": "killed",
+      "ms": 113
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#0#const host = name !== \"\" ? name : ip;",
+      "file": "src/cli/access.ts",
+      "line": 73,
+      "operator": "equality-flip",
+      "before": "\tconst host = name !== \"\" ? name : ip;",
+      "after": "\tconst host = name === \"\" ? name : ip;",
+      "killedBy": "tailscale status gives the MagicDNS name, else the 100.x address, and refuses a stopped or unreadable status: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#0#if (record === \"invalid\") return { id: \"access\", label, status: \"bad\", detail: message(lang, \"accessRead\", { file: ACCESS_FILE }) };",
+      "file": "src/cli/access.ts",
+      "line": 161,
+      "operator": "equality-flip",
+      "before": "\tif (record === \"invalid\") return { id: \"access\", label, status: \"bad\", detail: message(lang, \"accessRead\", { file: ACCESS_FILE }) };",
+      "after": "\tif (record !== \"invalid\") return { id: \"access\", label, status: \"bad\", detail: message(lang, \"accessRead\", { file: ACCESS_FILE }) };",
+      "killedBy": "the doctor item is off without a choice, bad for a broken file or a failed ping, ok otherwise: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#if (url.protocol !== \"https:\") return { error: message(lang, \"domainTls\") };",
+      "file": "src/cli/access.ts",
+      "line": 53,
+      "operator": "statement-deletion",
+      "before": "\tif (url.protocol !== \"https:\") return { error: message(lang, \"domainTls\") };",
+      "after": "",
+      "killedBy": "a domain must be https://host[:port] with no path, query, fragment or user info: http://example.com",
+      "verdict": "killed",
+      "ms": 111
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#0#if (host === undefined) return { error: message(lang, isWindows(platform) ? \"tailscaleHostWindows\" : \"tailscaleHost\") };",
+      "file": "src/cli/access.ts",
+      "line": 74,
+      "operator": "equality-flip",
+      "before": "\tif (host === undefined) return { error: message(lang, isWindows(platform) ? \"tailscaleHostWindows\" : \"tailscaleHost\") };",
+      "after": "\tif (host !== undefined) return { error: message(lang, isWindows(platform) ? \"tailscaleHostWindows\" : \"tailscaleHost\") };",
+      "killedBy": "tailscale status gives the MagicDNS name, else the 100.x address, and refuses a stopped or unreadable status: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 108
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#0#if (existsSync(file) && readFileSync(file, \"utf8\") === text) return;",
+      "file": "src/cli/access.ts",
+      "line": 118,
+      "operator": "equality-flip",
+      "before": "\tif (existsSync(file) && readFileSync(file, \"utf8\") === text) return;",
+      "after": "\tif (existsSync(file) && readFileSync(file, \"utf8\") !== text) return;",
+      "killedBy": "access.json is written only when it changes and a broken file reads as invalid: EACCES: permission denied, open '/tmp/zgw-mutant-run-JeAWD3/zgw-cli-access-Si84kH/access.json'",
+      "verdict": "killed",
+      "ms": 107
+    },
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#return { ZGW_LAN_PORT: String(appPort), ZGW_LAN_HOST: \"0.0.0.0\" };",
+      "file": "src/cli/access.ts",
+      "line": 123,
+      "operator": "statement-deletion",
+      "before": "\treturn { ZGW_LAN_PORT: String(appPort), ZGW_LAN_HOST: \"0.0.0.0\" };",
+      "after": "",
+      "killedBy": "home Wi-Fi uses the first external private IPv4 of the default-route interface: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "src/cli/access.ts#logical-flip#1#return isAccessChoice(choice) && typeof url === \"string\" && /^https?:\\/\\/\\S+$/.test(url) ? { choice, url } : \"invalid\";",
+      "file": "src/cli/access.ts",
+      "line": 108,
+      "operator": "logical-flip",
+      "before": "\t\treturn isAccessChoice(choice) && typeof url === \"string\" && /^https?:\\/\\/\\S+$/.test(url) ? { choice, url } : \"invalid\";",
+      "after": "\t\treturn isAccessChoice(choice) && typeof url === \"string\" || /^https?:\\/\\/\\S+$/.test(url) ? { choice, url } : \"invalid\";",
+      "killedBy": "access.json is written only when it changes and a broken file reads as invalid: {\"choice\":\"wifi\",\"url\":\"http://x\"}",
+      "verdict": "killed",
+      "ms": 107
+    }
+  ],
+  "survivors": []
+}

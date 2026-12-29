@@ -241,8 +241,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				strictEqual(existsSync(box.home), false, JSON.stringify(extra));
 			}
 			strictEqual((await client.get("/api/setup/state", { origin: `http://localhost:${page.port}`, "sec-fetch-site": "same-origin" })).status, 200);
-			strictEqual((await client.get("/", { "sec-fetch-site": "none" })).status, 200);
-			strictEqual((await client.get("/", { "sec-fetch-site": "cross-site" })).status, 403);
+			for (const [site, status] of [["none", 200], ["cross-site", 403]] as const) {
+				const shown = await client.get("/", { "sec-fetch-site": site });
+				deepStrictEqual([shown.status, shown.headers.get("content-security-policy"), shown.headers.get("x-frame-options")], [status, "frame-ancestors 'self'", "SAMEORIGIN"], site);
+			}
 			strictEqual((await client.post("/api/setup/consent", { answer: "동의" }, { origin: `http://127.0.0.1:${page.port}`, "sec-fetch-site": "same-origin" })).status, 200);
 			deepStrictEqual(readdirSync(box.home), ["consent.json"]);
 		});
