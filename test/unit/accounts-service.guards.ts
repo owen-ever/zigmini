@@ -33,7 +33,7 @@ export const MUTATION_REGIONS: Readonly<Record<string, readonly MutationRegion[]
 	status: [region("async status("), region("async statusIfOpen(")],
 	keys: [region("async setApiKey("), region("private async change<")],
 	view: [region("export function accountView("), region("async providers(")],
-	test: [region("async test(")],
+	test: [region("function accountCanTest("), region("async test(")],
 	handoff: [region("private handOff("), region("private async completeLogin("), region("private async giveModels("), region("private async enginePick("),
 		region("private loginHoldsSession("), region("private runDeferredPick("), region("private async release(")],
 	pick: [region("private async offers("), region("function modelOf("), region("function parseModel(")],
@@ -918,15 +918,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{
 		name: "view: account rows keep only non-identifying fields; providers come primary first without extension paths",
 		async run(m) {
-			deepStrictEqual(m.service.accountView({
+			deepStrictEqual(m.service.accountView("anthropic-subscription", {
 				name: "default", source: "login", pinned: true, blocked: true, blockedReason: "auth_error", signedOut: true, signIn: "needs_sign_in",
 				store: "claude-cli", unused: true, route: "siwc", email: "person@example.com", orgName: "Example Org", displayName: "person@example.com",
 				subscriptionType: "max", check: { outcome: "failed", message: "x" },
-			}), { name: "default", source: "login", pinned: true, blocked: true, blockedReason: "auth_error", signedOut: true, signIn: "needs_sign_in", store: "claude-cli", unused: true, route: "siwc" });
-			deepStrictEqual(m.service.accountView({ name: "k" }), { name: "k", pinned: false });
+			}), { name: "default", source: "login", pinned: true, canTest: true, blocked: true, blockedReason: "auth_error", signedOut: true, signIn: "needs_sign_in", store: "claude-cli", unused: true, route: "siwc" });
+			deepStrictEqual(m.service.accountView("anthropic-subscription", { name: "k" }), { name: "k", pinned: false, canTest: false });
 			const r = rig(m);
 			r.replies.set("get_provider_accounts", () => ({ accounts: [{ name: "a", email: "person@example.com", pinned: false, source: "env" }] }));
-			deepStrictEqual(await r.svc.accounts("anthropic-subscription"), [{ name: "a", pinned: false, source: "env" }]);
+			deepStrictEqual(await r.svc.accounts("anthropic-subscription"), [{ name: "a", pinned: false, canTest: false, source: "env" }]);
 			r.replies.set("get_auth_providers", () => ({ providers: [...ROWS, { id: "zgw-fake-key", name: "Fake Key", authType: "oauth", status: { configured: true }, keyHint: "a91" }] }));
 			deepStrictEqual(await r.svc.providers(), [
 				{ id: "anthropic-subscription", name: "Claude", authType: "oauth", configured: false },
@@ -1292,6 +1292,24 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			}
 			strictEqual(params(r, "test_provider_account").length, 1);
 			deepStrictEqual(lastLog(r), { surface: "mac", provider: "zgw-fake-oauth", action: "test", outcome: "test_unsupported" });
+		},
+	},
+	{
+		// Improvement 903: the web and the app draw their button from `canTest`, so it must say exactly what the test then does.
+		name: "test: the listing marks exactly the accounts a test accepts, for the phone as for the Mac",
+		async run(m) {
+			const r = rig(m);
+			const rows = [{ name: "cli", store: "claude-cli" }, { name: "out", store: "claude-cli", signIn: "needs_sign_in" }, { name: "file", store: "oauth" }, { name: "env", source: "env" }];
+			r.replies.set("get_provider_accounts", () => ({ accounts: rows }));
+			r.replies.set("test_provider_account", () => ({ check: { outcome: "failed", reason: "auth_error" } }));
+			for (const [provider, marked] of [["anthropic-subscription", ["cli", "out"]], ["chatgpt-subscription", []], ["zgw-fake-oauth", []]] as const) {
+				deepStrictEqual((await r.svc.accounts(provider)).filter((row) => row.canTest).map((row) => row.name), marked, provider);
+				for (const { name } of rows) {
+					const answer = await r.svc.test(PHONE, provider, name).then(() => "tested", (error: { code: string }) => error.code);
+					strictEqual(answer, (marked as readonly string[]).includes(name) ? "tested" : "test_unsupported", `${provider} ${name}`);
+				}
+			}
+			deepStrictEqual(params(r, "test_provider_account").map((sent) => (sent as { name: string }).name), ["cli", "out"]);
 		},
 	},
 ];

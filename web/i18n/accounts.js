@@ -104,7 +104,7 @@ const STRINGS = [
 	["accounts.error.prompt_gone", "This step has already ended.", "이 단계는 이미 끝났습니다."],
 	["accounts.error.invalid_answer", "The sign-in did not accept this answer.", "로그인 과정이 이 답을 받지 않았습니다."],
 	["accounts.error.key_rejected", "The provider rejected this key. Check it and enter it again.", "제공자가 이 키를 거절했습니다. 키를 확인한 뒤 다시 입력하세요."],
-	["accounts.error.test_unsupported", "Only Claude accounts can be tested.", "Claude 계정만 시험할 수 있습니다."],
+	["accounts.error.test_unsupported", "This account can't be tested.", "이 계정은 시험할 수 없습니다."],
 	["accounts.error.engine_not_ready", "The engine is not ready yet. Try again in a moment.", "엔진이 아직 준비되지 않았습니다. 잠시 뒤 다시 시도하세요."],
 	["accounts.error.engine_error", "The engine reported an error: {message}", "엔진이 오류를 알렸습니다: {message}"],
 	// A page opened through a remote address, and an engine without the sign-in commands

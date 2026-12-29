@@ -146,9 +146,17 @@ export function needsAttention(accounts: readonly Row[]): boolean {
 	return accounts.some(accountNeedsUser) && !accounts.some(accountServes);
 }
 
+/**
+ * G24: the accounts the engine can test, by provider: its test runs Claude Code itself, so it takes only an account whose sign-in Claude
+ * Code holds. Improvement 903: this is the only place that says so; the web and the app draw their button from the listing's `canTest`.
+ */
+function accountCanTest(provider: string, account: Row): boolean {
+	return provider === CLAUDE_PROVIDER && account.store === "claude-cli";
+}
+
 /** The listing fields a surface may show; e-mail, organization, display name and check messages stay in the engine. */
-export function accountView(row: Row): AccountRow {
-	const view: Record<string, unknown> = { name: String(row.name), pinned: row.pinned === true };
+export function accountView(provider: string, row: Row): AccountRow {
+	const view: Record<string, unknown> = { name: String(row.name), pinned: row.pinned === true, canTest: accountCanTest(provider, row) };
 	for (const key of ["source", "blockedReason", "signIn", "store", "route"]) if (typeof row[key] === "string") view[key] = row[key];
 	for (const key of ["blocked", "signedOut", "unused"]) if (typeof row[key] === "boolean") view[key] = row[key];
 	return view as unknown as AccountRow;
@@ -221,7 +229,7 @@ export class AccountsService {
 	}
 
 	async accounts(provider: string): Promise<AccountRow[]> {
-		return this.use(async (sessionId) => (await this.accountRows(sessionId, provider)).map(accountView));
+		return this.use(async (sessionId) => (await this.accountRows(sessionId, provider)).map((row) => accountView(provider, row)));
 	}
 
 	/** Plan G32: ready when one provider is configured and does not need the user (needsAttention). Opens the session when needed. */
@@ -361,11 +369,10 @@ export class AccountsService {
 		await this.change(owner, provider, "order", (sessionId) => this.deps.rpc.command("account_order", { sessionId, provider, names }));
 	}
 
-	/** G24: the engine tests Claude CLI accounts only, and the test spends one short request. */
+	/** G24: the test spends one short request of the account, so it runs only for an account the engine can test. */
 	async test(owner: LoginOwner, provider: string, name: string): Promise<unknown> {
 		return this.change(owner, provider, "test", async (sessionId) => {
-			if (provider !== CLAUDE_PROVIDER) throw new AccountsError("test_unsupported", 409);
-			if (!(await this.accountRows(sessionId, provider)).some((row) => row.name === name && row.store === "claude-cli")) throw new AccountsError("test_unsupported", 409);
+			if (!(await this.accountRows(sessionId, provider)).some((row) => row.name === name && accountCanTest(provider, row))) throw new AccountsError("test_unsupported", 409);
 			return (await this.deps.rpc.command<{ check?: unknown }>("test_provider_account", { sessionId, provider, name })).check;
 		});
 	}

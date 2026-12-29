@@ -255,9 +255,14 @@ test("phone: an approved phone reads and is limited; a lan link refuses keys; an
 	expect([macOnly.status, macOnly.json.error]).toEqual([409, "mac_only_method"]);
 	const device = await phone("phone device code", "POST", "/api/app/accounts/login", { provider: "xai" });
 	expect([device.status, device.json.error]).toEqual([409, "device_code_unsupported"]);
-	for (const name of ["remove", "order", "reset", "test", "logout"]) {
+	for (const name of ["remove", "order", "reset", "logout"]) {
 		expect((await phone("phone write", "POST", `/api/app/accounts/${name}`, { provider: FAKE_OAUTH_PROVIDER, name: "default" })).status).toBe(404);
 	}
+	// Improvement 903: the phone reaches the test too. The fake account is no Claude login, so the listing says it cannot be tested and
+	// the test is refused before the engine sends a request.
+	expect((accountNames(listing, FAKE_OAUTH_PROVIDER) as { name: string; canTest?: boolean }[]).map((row) => [row.name, row.canTest])).toEqual([["default", false]]);
+	const phoneTest = await phone("phone test", "POST", "/api/app/accounts/test", { provider: FAKE_OAUTH_PROVIDER, name: "default" });
+	expect([phoneTest.status, phoneTest.json]).toEqual([409, { ok: false, error: "test_unsupported" }]);
 	// Work d682191c: the phone pins and unpins through the engine's account_pin; the engine's own store (auth.json of the isolated agent
 	// dir) holds the pin, and the listing the phone reads back shows it. An unknown account fails with the engine's reason.
 	const storedPin = () => (JSON.parse(readFileSync(join(h.agentDir, "auth.json"), "utf8")) as Record<string, { pinned?: string }>)[FAKE_OAUTH_PROVIDER]?.pinned;
