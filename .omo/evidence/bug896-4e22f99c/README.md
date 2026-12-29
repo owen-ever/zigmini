@@ -57,3 +57,32 @@
 - 고치기 전의 값은 작업 350aeeff가 같은 방법으로 잰 값입니다: 폴더 44개에서 doctor 60.1초, 두 줄 빠짐. 폴더 20개에서 웹의 "정리" 30.6초.
 - "결과를 받지 못하는 경우"는 `lsof`를 멈춰 두는 껍데기와 게이트웨이 강제 종료로 만들었습니다.
 - 격리된 게이트웨이에는 launchd 서비스, 브리지, 엔진이 없어서 doctor의 마지막 줄은 "이상: ..."입니다. "이상은 없지만 확인하지 못한 항목이 있습니다: ..."는 단위 테스트(`the-last-line-names-unchecked-cleanup-lines-unless-something-is-bad`)로만 확인했습니다.
+
+## 뮤테이션 테스트
+
+`bun run heavy mutation --clean-env -- bun run test:mutation`(인자 없음, 바뀐 줄을 감시하는 시험 17개 파일, 새 무작위 시드). 기준 줄 5,060곳을 모두 찾았습니다.
+
+- **첫 실행(2026-12-30 00:22, 커밋 `4f360a45f`): 실패.** 16개 파일은 통과했고 `gc.test.ts`(시드 80495058)가 실패했습니다. 살아남은 변이가 아니라, 변이를 넣지 않은 기준 실행이 새 테스트 하나에서 실패했습니다. 그 테스트는 `process.env.PATH`를 바꿔 가짜 `lsof`를 쓰게 했는데, `bun test` 밖에서는 바꾼 값이 자식 프로세스에 전해지지 않습니다(작은 스크립트로 재현). `openIn`이 `lsof` 실행을 인자로 받게 고쳤습니다. 제품의 동작은 같습니다.
+- **두 번째 실행(2026-12-30 00:35): 통과.** 17개 파일 통과, 실패 0, 살아남은 변이 0. 자세한 기록은 `../mutation/2026-12-29T1535*`, `../mutation/2026-12-29T1536*`입니다(파일 이름의 시각은 UTC).
+
+| 시험 파일 | 시드 | 잡은 변이 |
+| --- | --- | --- |
+| `access-restart.test.ts` | 275841385 | 20/20 |
+| `agent-collaboration-f3.test.ts` | 645446912 | 모두(시험의 자체 형식) |
+| `agent-collaboration-notice.test.ts` | 2960534700 | 5/5 |
+| `bridge-plist-sync.test.ts` | 190826024 | 20/20 |
+| `cli-access.test.ts` | 497677792 | 20/20 |
+| `cli-doctor.test.ts` | 1989011783 | 20/20 |
+| `default-font-web.test.ts` | 1501720470 | 20/20 |
+| `doctor-active-slot.test.ts` | 1564399126 | 6/6 |
+| `gc-web.test.ts` | 1076727311 | 16/16 |
+| `gc.test.ts` | 29950686 | 20/20 |
+| `housekeeping-auto-clean.test.ts` | 1803627752 | 20/20 |
+| `housekeeping-collectors.test.ts` | 1589182195 | 20/20 |
+| `housekeeping-engine.test.ts` | 419168399 | 20/20 |
+| `onboarding-server.test.ts` | 634016046 | 24/24 |
+| `settings-text.test.ts` | 1491003462 | 8/8 |
+| `setup-wizard.test.ts` | 432196481 | 24/24 |
+| `voice-install.test.ts` | 1632313580 | 16/16 |
+
+새 테스트 25개 가운데 12개(48%)가 뮤테이션 감시 테스트입니다.

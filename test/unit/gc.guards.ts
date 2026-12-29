@@ -23,7 +23,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: `${COLLECTORS}/db-backup.ts`, anchor: "export function backupCandidates" },
 	{ file: `${COLLECTORS}/omo-version.ts`, anchor: "export async function omoCandidates" },
 	{ file: FILE, anchor: "pinnedOmo:", lines: 1 },
-	...["function unescaped", "export function openChildren", "openIn: async"].map((anchor) => ({ file: FILE, anchor })),
+	...["function unescaped", "export function openChildren", "export async function openIn("].map((anchor) => ({ file: FILE, anchor })),
 	{ file: `${COLLECTORS}/update-file.ts`, anchor: "export function updateCandidates" },
 	{ file: `${COLLECTORS}/update-file.ts`, anchor: "function runningPackages" },
 	{ file: "src/update/state.ts", anchor: "export function updateRunning" },
@@ -315,23 +315,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "bug896-one-lsof-run-answers-for-the-folder-and-a-failed-one-answers-nothing", run: async (m) => {
 		const root = mkdtempSync(join(tmpdir(), "zgw-gc-lsof-"));
-		const path = process.env.PATH;
 		try {
-			const bin = join(root, "bin"), real = join(root, "real"), link = join(root, "link");
-			for (const folder of [bin, real]) mkdirSync(folder);
+			const real = join(root, "real"), link = join(root, "link");
+			mkdirSync(real);
 			symlinkSync(real, link);
-			const deps = m.systemGcDeps(join(import.meta.dir, "../.."), {}, fakeTrash(join(root, "Trash")));
 			// Given an lsof that prints one name under the folder's real path and one under the path the caller gives.
-			const lsof = (code: number) => writeFileSync(join(bin, "lsof"), `#!/bin/sh\nprintf '%s\\n' p1 'n${realpathSync(real)}/zgw-a/x' 'n${link}/zgw-b'\nexit ${code}\n`, { mode: 0o755 });
-			process.env.PATH = bin;
-			lsof(0);
-			deepStrictEqual([...(await deps.openIn(`${link}/`))!].sort(), ["zgw-a", "zgw-b"], "$TMPDIR ends in a slash");
-			strictEqual(await deps.openIn(join(root, "gone")), null, "a folder without a real path");
+			let runs = 0;
+			const lsof = (code: number) => async () => { runs++; return { code, out: `p1\nn${realpathSync(real)}/zgw-a/x\nn${link}/zgw-b\n` }; };
+			deepStrictEqual([...(await m.openIn(`${link}/`, lsof(0)))!].sort(), ["zgw-a", "zgw-b"], "$TMPDIR ends in a slash");
+			strictEqual(runs, 1);
+			strictEqual(await m.openIn(join(root, "gone"), lsof(0)), null, "a folder without a real path");
 			// When lsof fails, what it printed until then is no answer.
-			lsof(1);
-			strictEqual(await deps.openIn(link), null);
+			strictEqual(await m.openIn(link, lsof(1)), null);
 		} finally {
-			process.env.PATH = path;
 			rmSync(root, { recursive: true, force: true });
 		}
 	} },

@@ -117,6 +117,22 @@ export function openChildren(lsof: string, dirs: readonly string[]): Set<string>
 }
 
 /**
+ * Names of the direct children of `dir` a process uses, or null when that cannot be told. `run` lists every open file of
+ * every process at once (0.1 s): `lsof +D` needs a run, and a walk of the whole folder, for each one.
+ */
+export async function openIn(dir: string, run = () => output(["lsof", "-nP", "-Fn"])): Promise<ReadonlySet<string> | null> {
+	// lsof prints real paths (/private/var/...), while $TMPDIR is /var/... with a slash at the end.
+	let real: string;
+	try {
+		real = realpathSync(dir);
+	} catch {
+		return null;
+	}
+	const lsof = await run();
+	return lsof.code === 0 ? openChildren(lsof.out, [resolve(dir), real]) : null;
+}
+
+/**
  * Real file system and process access. `rpcEnv` is the environment of the `rpc-host-gc.ts` child, so it reads the same
  * home as the caller; `packageRoot` is where host/omo-bridge/rpc-host-gc.ts is; `trash` moves a removed path away (tests
  * inject one that stays inside their temp root).
@@ -155,18 +171,7 @@ export function systemGcDeps(packageRoot: string, rpcEnv: Record<string, string 
 			const ps = await output(["ps", "-axww", "-o", "command="]);
 			return ps.code === 0 ? ps.out.split("\n").filter((line) => line !== "") : null;
 		},
-		openIn: async (dir) => {
-			// lsof prints real paths (/private/var/...), while $TMPDIR is /var/... with a slash at the end.
-			let real: string;
-			try {
-				real = realpathSync(dir);
-			} catch {
-				return null;
-			}
-			// Every open file of every process in one run (0.1 s): `lsof +D` needs a run, and a walk of the whole folder, for each one.
-			const lsof = await output(["lsof", "-nP", "-Fn"]);
-			return lsof.code === 0 ? openChildren(lsof.out, [resolve(dir), real]) : null;
-		},
+		openIn,
 		rpcUnits: async () => {
 			const env = Object.fromEntries(Object.entries(rpcEnv).filter((pair): pair is [string, string] => pair[1] !== undefined));
 			const run = await output([process.execPath, join(packageRoot, "host/omo-bridge/rpc-host-gc.ts"), "list", "--json"], env);
