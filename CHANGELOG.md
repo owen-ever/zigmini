@@ -4,6 +4,11 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Feature (improvement 886, work 358fa7a3): Zig can introduce zigmini. Ask "What are you?" or "What can zigmini do?" in the main conversation, and Zig answers with one sentence on what zigmini is for, its main features and where to open the manual. Ask about one feature, and Zig looks it up in the installed manual, and says so when the manual doesn't cover it. Why: someone who has just installed zigmini can ask what it does instead of looking for the manual, and the answer comes from the manual instead of a guess.
+  - The answer comes in the language chosen in Settings. A language change also reaches a conversation that is already open, from the next message.
+  - On a Windows PC, Zig says that voice, file attachments and scheduled scripts don't work there yet. Agents, which are paused in this version, aren't offered as something you can use. The manual now says that file attachments don't work on Windows yet; it named only the other two.
+  - Main's instructions carry one more line (about 105 tokens), which stays the same from message to message. Works and their subtasks carry nothing more. What Zig says is in `assets/agent/introduction.md` and `introduction.ko.md`, and Zig reads them only when someone asks.
+  - There's nothing to set and nothing to move. The one sentence is the one that opens "Why zigmini" in the README, and a test fails when the two differ.
 - Changed (improvement 876, work 2818469f): the web, the first setup page and the app now show their text in Pretendard, and the font comes with zigmini. Text may look a little wider or narrower than before. Why: the web already asked for Pretendard, but the file was missing, so only people who had installed the font themselves saw it. The app and the setup page used the system font. Now every device looks the same.
   - Nothing is downloaded from the internet for this. The browser loads the font once (about 2 MB) from your own gateway and keeps it. Until it's there, the text shows in a system font. Letters that Pretendard doesn't have still come from the system fonts, and code keeps its fixed-width font.
   - The files are the official ones of Pretendard 1.3.9, unchanged, under the SIL Open Font License 1.1. The license is next to the files and in `THIRD_PARTY_NOTICES.md`.
