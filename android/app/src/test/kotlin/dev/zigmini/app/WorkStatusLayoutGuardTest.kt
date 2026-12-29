@@ -37,6 +37,7 @@ internal typealias Layout = (Float, List<WorkStatusItem?>) -> Geo
 
 internal const val PHONE_W = 366f // a 390dp phone minus the screen's 12dp padding on each side
 internal const val NARROW_W = 296f // a 320dp phone
+internal const val GROUND_PHONE_W = 352f // a 390dp phone as it is drawn: 11dp of the page and 8dp of the dark ground on each side
 internal const val WIDE_W = 420f // the drawing's widest size (unfolded and tablets)
 internal const val MIN_CORRIDOR = 16f
 /** "Slightly" smaller cards: at most about 15% narrower than the previous 131dp at 390dp, so titles stay readable. */
@@ -60,7 +61,7 @@ private val titleWords = listOf("로그인", "화면", "결제", "웹훅", "점�
 
 /** One assembled condition: screen width and density, which slots hold works in which states, title lengths, orbit angle. */
 internal class Scene(val screenDp: Float, val density: Float, val slots: List<WorkStatusItem?>, val spin: Float) {
-    val drawingDp get() = minOf(screenDp - 24f, WIDE_W)
+    val drawingDp get() = minOf(screenDp - 38f, WIDE_W)
     override fun toString() = "screen=${screenDp}dp density=$density spin=$spin slots=" +
         slots.joinToString(",", "[", "]") { it?.let { w -> "${w.state}:${w.title.split(' ').size}w" } ?: "-" }
 }
@@ -88,6 +89,11 @@ internal fun guardCorridor(layout: Layout) {
     assertTrue("390dp empty slots keep the corridor", hubCorridor(layout(PHONE_W, List(6) { null })) >= MIN_CORRIDOR)
     assertTrue("390dp cards (${phone.chipW}dp) stay at least $MIN_PHONE_CARD dp", phone.chipW >= MIN_PHONE_CARD)
     assertEquals("wide screens keep the phone card size", phone.chipW, layout(WIDE_W, full).chipW, 0.01f)
+    assertEquals("a card with room beside the ring gives nothing", 116f, phone.chipW, 0.01f)
+    val drawn = layout(GROUND_PHONE_W, full)
+    assertTrue("390dp as drawn: links keep only ${hubCorridor(drawn)}dp past the ring", hubCorridor(drawn) >= MIN_CORRIDOR)
+    assertTrue("390dp as drawn: cards (${drawn.chipW}dp) stay at least $MIN_PHONE_CARD dp", drawn.chipW >= MIN_PHONE_CARD)
+    assertEquals("360dp as drawn: a card gives 8dp at most", 108f, layout(322f, full).chipW, 0.01f)
     assertEquals("320dp keeps its unchanged 96dp cards", 96f, layout(NARROW_W, full).chipW, 0.01f)
 }
 
@@ -126,7 +132,7 @@ internal fun guardSlots(layout: Layout, scenes: List<Pair<Float, List<WorkStatus
 /** The fixed guard scenes plus [extra] assembled ones: full, empty and alternating boards at the narrow, phone and wide widths. */
 internal fun guardScenes(random: Random, extra: Int): List<Pair<Float, List<WorkStatusItem?>>> {
     val boards = listOf(List(6) { work("f$it") }, List(6) { null }, List(6) { if (it % 3 == 0) work("a$it") else null })
-    val fixed = listOf(NARROW_W, PHONE_W, 393.5f, WIDE_W).flatMap { w -> boards.map { w to it } }
+    val fixed = listOf(NARROW_W, GROUND_PHONE_W, PHONE_W, 393.5f, WIDE_W).flatMap { w -> boards.map { w to it } }
     return fixed + List(extra) { k -> assembleScene(random, k, minScreen = 320f).let { it.drawingDp to it.slots } }
 }
 

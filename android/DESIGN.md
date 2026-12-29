@@ -586,7 +586,8 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   its ring spins while main is Running, and stays visible but still while idle, waiting, unknown or missing.
   Other conversation sessions are absent from the board, but a running one keeps the caption from reading "지금 하고 있는 작업이 없습니다".
   The hub has a dashed ring, and 6 fixed work slots in 3 left/right rows (`card`, 4dp, corner brackets in a per-work hue from
-  accentInk / warn / ok / accent / text of that palette) on curved links with hue ports on the hub. Cards are 96dp high with 116dp row spacing.
+  accentInk / warn / ok / accent / text of that palette) on curved links with hue ports on the hub. Cards are 96dp high with 116dp row spacing and
+116dp wide. Where that leaves a link less than 16dp of run beside the ring, a card gives up to 8dp of its width (112dp on a phone of 390dp).
   A card shows a 14sp title (up to 2 lines), an 11sp state word and relative time. A waiting work with `waitingFor: "children"`
   says "하위 작업 대기" on its card and in the caption; other waiting works say "대기 중". An unresponsive work with
   `stopped: true` (bug 765: nothing of it runs any more) says "멈춤" there and keeps the unresponsive `warn` color; other

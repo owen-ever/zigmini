@@ -1,0 +1,143 @@
+{
+  "target": "web/pages.js and web/menu.js",
+  "seed": 2006653318,
+  "count": 12,
+  "candidates": 58,
+  "excluded": {},
+  "ms": 1203,
+  "results": [
+    {
+      "id": "web/menu.js#negation-removal#1#if (!menu.contains(ev.target) && !button.contains(ev.target)) close();",
+      "file": "web/menu.js",
+      "line": 24,
+      "operator": "negation-removal",
+      "before": "\t\tif (!menu.contains(ev.target) && !button.contains(ev.target)) close();",
+      "after": "\t\tif (!menu.contains(ev.target) && button.contains(ev.target)) close();",
+      "killedBy": "M04 a press outside closes the menu and leaves the focus where the user put it; a press on the menu or its button does not count: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/menu.js#logical-flip#0#if (!menu.contains(ev.target) && !button.contains(ev.target)) close();",
+      "file": "web/menu.js",
+      "line": 24,
+      "operator": "logical-flip",
+      "before": "\t\tif (!menu.contains(ev.target) && !button.contains(ev.target)) close();",
+      "after": "\t\tif (!menu.contains(ev.target) || !button.contains(ev.target)) close();",
+      "killedBy": "M04 a press outside closes the menu and leaves the focus where the user put it; a press on the menu or its button does not count: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/menu.js#boolean-flip#0#menu.hidden = false;",
+      "file": "web/menu.js",
+      "line": 15,
+      "operator": "boolean-flip",
+      "before": "\t\tmenu.hidden = false;",
+      "after": "\t\tmenu.hidden = true;",
+      "killedBy": "M01 the button opens its menu on the first item and closes it again, and says which it is: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/menu.js#boolean-flip#0#if (ev.target.closest('[role=\"menuitem\"]')) close(true);",
+      "file": "web/menu.js",
+      "line": 30,
+      "operator": "boolean-flip",
+      "before": "\t\tif (ev.target.closest('[role=\"menuitem\"]')) close(true);",
+      "after": "\t\tif (ev.target.closest('[role=\"menuitem\"]')) close(false);",
+      "killedBy": "M03 a chosen item closes the menu and the button has the focus before the item's own handler runs, so a dialog it opens can give the focus back: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/menu.js#boolean-flip#0#menu.hidden = true;",
+      "file": "web/menu.js",
+      "line": 8,
+      "operator": "boolean-flip",
+      "before": "\t\tmenu.hidden = true;",
+      "after": "\t\tmenu.hidden = false;",
+      "killedBy": "M01 the button opens its menu on the first item and closes it again, and says which it is: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/menu.js#boolean-flip#0#button.setAttribute(\"aria-expanded\", \"true\");",
+      "file": "web/menu.js",
+      "line": 18,
+      "operator": "boolean-flip",
+      "before": "\t\tbutton.setAttribute(\"aria-expanded\", \"true\");",
+      "after": "\t\tbutton.setAttribute(\"aria-expanded\", \"false\");",
+      "killedBy": "M01 the button opens its menu on the first item and closes it again, and says which it is: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/pages.js#logical-flip#0#get beside() { return !layout.folded && !layout.over; },",
+      "file": "web/pages.js",
+      "line": 116,
+      "operator": "logical-flip",
+      "before": "\t\tget beside() { return !layout.folded && !layout.over; },",
+      "after": "\t\tget beside() { return !layout.folded || !layout.over; },",
+      "killedBy": "P07 folding the side column is kept in this browser and lays the page out at once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/pages.js#boolean-flip#0#export function layoutOf(width, { choice = null, peek = false, detail = false, events = false } = {}) {",
+      "file": "web/pages.js",
+      "line": 27,
+      "operator": "boolean-flip",
+      "before": "export function layoutOf(width, { choice = null, peek = false, detail = false, events = false } = {}) {",
+      "after": "export function layoutOf(width, { choice = null, peek = true, detail = false, events = false } = {}) {",
+      "killedBy": "P01 the side column folds by itself below 1280px and lies over the chat below 1024px, the menu narrows up to 900px and beside a whole column below 1280px, and a phone has neither: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/menu.js#boolean-flip#0#function close(focus = false) {",
+      "file": "web/menu.js",
+      "line": 6,
+      "operator": "boolean-flip",
+      "before": "\tfunction close(focus = false) {",
+      "after": "\tfunction close(focus = true) {",
+      "killedBy": "M02 the arrow keys walk through the items and around, Escape closes the menu alone and gives the button the focus, Tab closes it and moves on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/pages.js#logical-flip#3#return { folded, over, rail: !phone && (width <= RAIL || (width < WIDE && (detail || (!over && (events || !folded))))), phone };",
+      "file": "web/pages.js",
+      "line": 31,
+      "operator": "logical-flip",
+      "before": "\treturn { folded, over, rail: !phone && (width <= RAIL || (width < WIDE && (detail || (!over && (events || !folded))))), phone };",
+      "after": "\treturn { folded, over, rail: !phone && (width <= RAIL || (width < WIDE && (detail && (!over && (events || !folded))))), phone };",
+      "killedBy": "P01 the side column folds by itself below 1280px and lies over the chat below 1024px, the menu narrows up to 900px and beside a whole column below 1280px, and a phone has neither: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/menu.js#boolean-flip#0#doc.removeEventListener(\"pointerdown\", onPress, true);",
+      "file": "web/menu.js",
+      "line": 10,
+      "operator": "boolean-flip",
+      "before": "\t\tdoc.removeEventListener(\"pointerdown\", onPress, true);",
+      "after": "\t\tdoc.removeEventListener(\"pointerdown\", onPress, false);",
+      "killedBy": "M01 the button opens its menu on the first item and closes it again, and says which it is: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/pages.js#boolean-flip#0#let peek = false;",
+      "file": "web/pages.js",
+      "line": 42,
+      "operator": "boolean-flip",
+      "before": "\tlet peek = false;",
+      "after": "\tlet peek = true;",
+      "killedBy": "P08 where the column lies over the chat it is only looked at: another screen or a wider page ends that, and the choice for a wider page stays: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    }
+  ],
+  "survivors": []
+}
