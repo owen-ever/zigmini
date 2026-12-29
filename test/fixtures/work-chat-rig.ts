@@ -44,13 +44,23 @@ export async function bootWorkChat(options: HarnessOptions = {}) {
 	};
 	const launch = async () => {
 		const proc = Bun.spawn(["bun", "src/main.ts"], { cwd: ROOT, env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
-		await waitForLine(proc, /zigmini-gateway listening on/, "gateway", 60_000, (text) => logs.push(text)).ready;
-		const web = await connect();
-		await until("the engine is ready", () => web.events.some((e) => (e.type === "state.snapshot" && (e.data as { omo?: string }).omo === "ready") ||
-			(e.type === "omo.status" && (e.data as { status?: string }).status === "ready")), 60_000);
-		return { proc, web };
+		try {
+			await waitForLine(proc, /zigmini-gateway listening on/, "gateway", 60_000, (text) => logs.push(text)).ready;
+			const web = await connect();
+			await until("the engine is ready", () => web.events.some((e) => (e.type === "state.snapshot" && (e.data as { omo?: string }).omo === "ready") ||
+				(e.type === "omo.status" && (e.data as { status?: string }).status === "ready")), 60_000);
+			return { proc, web };
+		} catch (error) {
+			proc.kill("SIGKILL");
+			await proc.exited;
+			throw error;
+		}
 	};
-	let gateway = await launch();
+	// Whoever boots gets nothing to close when the gateway does not start, so what runs beside it ends here.
+	let gateway = await launch().catch(async (error: unknown) => {
+		await h.stop();
+		throw error;
+	});
 	const request = async (path: string, body?: unknown) => {
 		const response = await fetch(base + path, body === undefined ? {} : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 		const text = await response.text();
