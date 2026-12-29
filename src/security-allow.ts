@@ -38,6 +38,8 @@ export interface SecurityIntent {
 export type SecurityReceipt =
 	| { readonly kind: "message"; readonly conv: string; readonly messageSeq: number }
 	| { readonly kind: "answer"; readonly decisionId: string; readonly submissionId: string }
+	/** Work 5417268e: a message of the user to a work, by the request key of its command. */
+	| { readonly kind: "work_message"; readonly requestKey: string }
 	| ArtifactReviewReceipt | ArtifactReleaseReceipt;
 export interface MessageSecurityHoldRecord {
 	readonly state: HeldState;

@@ -380,6 +380,11 @@ export class WorkStatusFeed {
 		return id;
 	}
 
+	/** The projection of the last refresh. */
+	get board(): WorkStatusData {
+		return this.last;
+	}
+
 	/** The current projection, publishing it first when it differs from the last one. */
 	refresh(): WorkStatusData {
 		const snapshot = this.heavySource?.();

@@ -1,0 +1,25 @@
+# The tests with the real engine (0.0.4-beta) and a scripted model, 2026-12-29 14:42 KST, on the tree of the server commit.
+# bun test ./test/contract/work-chat-lock.contract.test.ts ./test/contract/work-chat.contract.test.ts ./test/contract/work-chat-update.contract.test.ts
+# The last two files run the opened feature: test:all leaves them out, bun run test:parked runs them.
+bun test v1.4.2 (744846f84)
+test/contract/work-chat-lock.contract.test.ts:
+(pass) a shipped gateway answers everything of the closed feature like something it does not know [339.08ms]
+test/contract/work-chat.contract.test.ts:
+(pass) a gateway restart loses neither the message, nor the note for main, nor sends anything twice [2125.16ms]
+(pass) a running work reads the message while its tool runs, once, and main hears of it on its next turn [2275.45ms]
+(pass) a waiting work answers and waits again [1280.98ms]
+(pass) a work that waits for an answer reads the message at once, and its question can still be answered [869.32ms]
+(pass) a completed work answers and stays completed since the same time [1285.64ms]
+(pass) a cancelled work answers and stays cancelled since the same time [1667.25ms]
+(pass) a message right behind the end of a work is answered [644.91ms]
+(pass) reopening gives an ended work a task that it reports on [777.16ms]
+(pass) the user's stop of an answer keeps the work waiting without waking main, and the next message goes on [1475.62ms]
+(pass) a screen gets the conversation of the work it shows and nothing of any other [1169.72ms]
+(pass) a work whose folder is gone can be read and not be written to [921.45ms]
+(pass) a page of another site can neither read, watch, write to nor stop a work [482.14ms]
+test/contract/work-chat-update.contract.test.ts:
+(pass) a message the user sends while the work moves to the new engine is read there once, and main reads its note once [13988.42ms]
+ 14 pass
+ 0 fail
+ 75 expect() calls
+Ran 14 tests across 3 files. [35.73s]

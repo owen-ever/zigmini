@@ -58,6 +58,8 @@ import { idleProviderRetry, PROVIDER_RETRY_RPC, ProviderRetryQueue, providerRetr
 import { testCrashPoint } from "./test-crash.ts";
 import { ownedStopReceipt } from "./work-watch.ts";
 import { stopSession as stopEngineSession } from "./engine/owned-execution.ts";
+import { redact } from "./redact.ts";
+import { USER_NOTES_PAGE, userNotesForMain, type UserNote } from "./work-user.ts";
 import { GIT_GUARD_ANSWER_RPC, takeGuardAllow, takeHeldCard, type GuardAllow } from "./security/git-guard.ts";
 
 /** Bug 718: the engine did not answer in time what the message line asked it. */
@@ -198,19 +200,9 @@ export const COMPACTION_ERROR_MAX_CHARS = 512;
  */
 export function sanitizeProviderError(text: unknown, checker: Pick<SecurityChecker, "runtimeOccurrences">): string | null {
 	if (typeof text !== "string") return null;
-	const withoutPrivateKeys = text.replace(/-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----[\s\S]*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY-----|$)/g, "[redacted]");
-	const flat = withoutPrivateKeys.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim();
+	const flat = text.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim();
 	if (!flat) return null;
-	const spans = checker.runtimeOccurrences([flat])
-		.map((found) => [found.start ?? 0, found.end ?? flat.length] as const).sort((a, b) => a[0] - b[0]);
-	let kept = "";
-	let at = 0;
-	for (const [start, end] of spans) {
-		if (end <= at) continue;
-		if (start >= at) kept += `${flat.slice(at, start)}[redacted]`;
-		at = end;
-	}
-	kept += flat.slice(at);
+	const kept = redact(flat, checker);
 	return kept.length > COMPACTION_ERROR_MAX_CHARS ? `${kept.slice(0, COMPACTION_ERROR_MAX_CHARS)}…` : kept;
 }
 
@@ -2369,6 +2361,22 @@ export class Hub {
 		return () => { this.admissions--; };
 	}
 
+	/**
+	 * Work 5417268e: what the user did in the works' own conversations and main has not read, for the input that goes out now. A note that an
+	 * input of this session already carries waits for that one. An input main never read ends with its turn, so its notes go with the next.
+	 */
+	private userNotesFor(convId: string): UserNote[] {
+		const path = this.store.getConversation(convId)?.threadId;
+		const inputs = (this.store.mainTurn(convId)?.inputs ?? []).map((input) => input.data as MainInput);
+		const carried = new Set(inputs.filter((input) => input.session_path === path).flatMap((input) => input.user_notes ?? []));
+		return this.store.unreadUserNotes(convId).filter(({ id }) => !carried.has(id)).slice(0, USER_NOTES_PAGE);
+	}
+
+	/** Work 5417268e: the stored pictures of a message to a work, as the engine takes them. */
+	pictures(names: readonly string[]): { type: "image"; data: string; mimeType: string }[] {
+		return this.attachments([...names]).images;
+	}
+
 	private workSummary(conv: string) {
 		return this.store.openWorks(conv)
 			.map((work) => ({
@@ -2498,7 +2506,8 @@ export class Hub {
 			origin: "work_update",
 			input_ref: { update_ids: updates.map((update) => update.id), notification_id: crypto.randomUUID() },
 		};
-		const input = this.emit(convId, "main.input", { ...source, session_path: sessionPath, handoff });
+		const notes = this.userNotesFor(convId);
+		const input = this.emit(convId, "main.input", { ...source, session_path: sessionPath, handoff, ...(notes.length > 0 ? { user_notes: notes.map(({ id }) => id) } : {}) });
 		if (!input) return;
 		const released = Promise.withResolvers<void>();
 		const wake: WorkWake = { input, release: released.resolve };
@@ -2524,7 +2533,7 @@ export class Hub {
 			details: source.input_ref,
 			content: JSON.stringify({
 				...source.input_ref, handoff, works,
-				updates: carried,
+				updates: carried, ...(notes.length > 0 ? { user_notes: userNotesForMain(notes) } : {}),
 				instruction: "These are the whole reports, so do not read them again. Publish the result of all of them with one zgw_work_publish call. Do not repeat the published text." +
 					(carried.some((update) => "details_left_out" in update) ? " An update with details_left_out was too long for this message: read it with zgw_work_list filter unreported." : "") +
 					// Bug 767: such a work stays open until main goes on with it or closes it.
@@ -4078,10 +4087,13 @@ export class Hub {
 			skillCommand = nativeCommand && rt.clientInputIdentity && startsWithSkillCommand(body);
 			if (generation !== this.generation || this.omoStatus !== "ready" || rt.sessionId !== sessionId) return;
 			if (admitted && this.store.mainUserDispatched(convId, reference)) return;
-			const handoff = (nativeCommand && !skillCommand) || authored ? null : this.store.getSessionMeta(convId).handoff;
+			const plain = (!nativeCommand || skillCommand) && !authored;
+			const handoff = plain ? this.store.getSessionMeta(convId).handoff : null;
+			const notes = plain ? this.userNotesFor(convId) : [];
 			const attached = attachmentSnapshot ?? this.attachments(images);
 			const text = [body, attached.note].filter(Boolean).join("\n\n");
-			const context = handoff ? quotedMemo(`${handoff}\n\nZGW_WORK_STATE ${JSON.stringify(this.workSummary(convId))}`) : null;
+			const context = [...(handoff ? [quotedMemo(`${handoff}\n\nZGW_WORK_STATE ${JSON.stringify(this.workSummary(convId))}`)] : []),
+				...(notes.length > 0 ? [`ZGW_WORK_USER_NOTES ${JSON.stringify(userNotesForMain(notes))}`] : [])].join("\n\n");
 			// Bug 357: only the accepted body is an original; peer, artifact and recovery prompts are not.
 			const original = !authored && originalText !== undefined && rt.clientInputIdentity && rt.originalInputProtection ? originalText : null;
 			const inputId = collaboration?.activation.inputId ?? (original !== null ? this.acceptedInputId(convId, reference) : null) ?? crypto.randomUUID();
@@ -4160,7 +4172,7 @@ export class Hub {
 				if (admitted && this.store.mainUserDispatched(convId, reference)) return;
 				input = this.emit(convId, "main.input", {
 					origin: "user", input_ref: { message_seq: reference },
-					session_path: this.store.getConversation(convId)?.threadId, handoff,
+					session_path: this.store.getConversation(convId)?.threadId, handoff, ...(notes.length > 0 ? { user_notes: notes.map(({ id }) => id) } : {}),
 					...(!nativeCommand || rt.clientInputIdentity ? {
 						input_id: inputId, wire_message: wire, native_identity: rt.clientInputIdentity,
 					} : {}),

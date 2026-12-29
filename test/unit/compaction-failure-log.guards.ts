@@ -6,7 +6,9 @@ import { type Modules as HubModules, withHub } from "./compaction-deadlock.guard
 export type Modules = HubModules & { readonly security: typeof import("../../src/security-check.ts") };
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: "src/hub.ts", anchor: "export function sanitizeProviderError(", lines: 17 },
+	{ file: "src/hub.ts", anchor: "export function sanitizeProviderError(" },
+	{ file: "src/redact.ts", anchor: "const clean = text.replace", lines: 2 },
+	{ file: "src/redact.ts", anchor: "let kept = \"\", at = 0;", lines: 10 },
 	{ file: "src/hub.ts", anchor: "export function compactionFailureLog(", lines: 22 },
 	{ file: "src/hub.ts", anchor: "private async logCompactionFailure(", lines: 8 },
 	{ file: "src/hub.ts", anchor: "for (const option of options) this.knownModels.add(", lines: 1 },

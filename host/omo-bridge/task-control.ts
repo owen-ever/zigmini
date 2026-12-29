@@ -17,6 +17,7 @@ import { nicknamePrompt, PROFILE_TIMEOUT_MS, readPromptProfile, type PromptProfi
 import { gatewayUrl } from "../../src/runtime/gateway-url.ts";
 import { appendSubTaskRules } from "../../src/sub-task-rules.ts";
 import { CLEANUP_LOOK, cleanupLook } from "../../src/update/cleanup-look.ts";
+import { workChatLocked } from "../../src/work-chat-lock.ts";
 import { parseWorkEnvelope } from "../../src/work-envelope.ts";
 
 // The pinned runtime supplies this SDK surface, just as it does for model-control.ts.
@@ -45,21 +46,24 @@ interface ExtensionApi {
 	appendEntry(customType: string, data: unknown): void;
 }
 const string = { type: "string", minLength: 1 };
+/** Work 5417268e: main's answer to the refusal unread_user_notes (src/work-user.ts), which only the open feature can give. */
+const readUserNote: Params = workChatLocked() ? {} : { read_user_note: { type: "integer", minimum: 1,
+	description: "Only after this call was refused with unread_user_notes: the number that refusal named, once you read the user's notes in it and still want this call." } };
 const properties: Record<string, { fields: Params; required: string[]; description: string }> = {
 	start: { fields: { title: string, goal: string, cwd: string, instructions: string,
 		mode: { type: "string", enum: ["ultra", "swarm", "none"], description: "Only when the operator's message came with a send mode ([전송 방식 <mode>: ...]): that mode, for the work it asks for; the work session then starts with the mode's skill. " +
 			"none: while such a message waits, this start is a different work. Omit it otherwise." } }, required: ["title", "goal", "cwd", "instructions"], description: "Accept independent work durably and return its ID immediately, not its completion. Use an absolute host cwd." },
 	send: { fields: { work_id: string, instructions: string, retry_command_id: string, supersedes_command_id: string,
-		no_report: { type: "boolean", description: "true when the instruction needs no answer, such as \"wait for a later instruction\". The work will not report on it, and the gateway keeps judging the earlier command's report. Not with retry_command_id." } },
+		no_report: { type: "boolean", description: "true when the instruction needs no answer, such as \"wait for a later instruction\". The work will not report on it, and the gateway keeps judging the earlier command's report. Not with retry_command_id." }, ...readUserNote },
 		required: ["work_id"], description: "Send a new instruction to an existing work. Or retry an existing pending command with retry_command_id and no instructions. Unknown delivery is never retried: explicitly supersede only after checking execution risk." },
 	list: { fields: { filter: { type: "string", enum: ["active", "unreported", "all"] }, cursor: string, limit: { type: "integer", minimum: 1, maximum: 50 } }, required: [],
 		description: "List this conversation's work without starting execution. active (default): unfinished works, up to 20 unreported updates and actionable decisions (the 10 oldest open ones, and while a question awaits a replacement the 10 newest it may name). unreported: only unreported updates and actionable decisions; a work update notification already carries the reports, so use it only for one it left out. all: every work as short rows, newest first, 20 per page; pass next_cursor as cursor for the next page. " +
 			"The watch of an unfinished work says what the gateway's watcher sees: its last record, verdict, next judgement and the check you booked." },
 	get: { fields: { work_id: string, before: string, limit: { type: "integer", minimum: 1, maximum: 100 }, include_observations: { type: "boolean" } }, required: ["work_id"],
 		description: "Read a work's latest commands and reports (20 by default). Status observations and the work's own engine notices, such as a background command's age, are excluded unless include_observations is true. Reconciles positive receipt evidence without replaying unknown instructions. Pass next_before as before for older reports." },
-	cancel: { fields: { work_id: string, reason: string, mode: { type: "string", enum: ["cooperative", "interrupt"] } }, required: ["work_id", "reason"], description: "Request cooperative cleanup (default), or interrupt the turn. Acceptance is not proof that children or external work stopped." },
+	cancel: { fields: { work_id: string, reason: string, mode: { type: "string", enum: ["cooperative", "interrupt"] }, ...readUserNote }, required: ["work_id", "reason"], description: "Request cooperative cleanup (default), or interrupt the turn. Acceptance is not proof that children or external work stopped." },
 	report: { fields: { kind: { type: "string", enum: ["progress", "waiting", "question", "completed", "failed", "cancelled"] }, scope: { type: "string", enum: ["instruction", "work"], description: "Required with kind completed, and only used there. instruction: this instruction is done and the work stays open for the next one. work: the goal of the whole work is met and the work is closed." }, command_seq: { type: "integer", minimum: 1 }, summary: string, details: {} }, required: ["kind", "command_seq", "summary", "details"], description: "Durably report on your own work, naming a received command_seq. The result includes your own decisions and their exact IDs for explicit replacement reports. When a ZGW_WORK_COMMAND recheck names an extension dialog card (such as the git security guard card) whose answer your tool call already received, details {replaces_decision_id, submission_id, answer_consumed:true} without a replacement closes that card. When a recheck asks about a question whose answer you no longer need, details {replaces_decision_id, submission_id, no_longer_needed:\"why\"} without a replacement closes it, as kind=progress, or kind=completed when the instruction is done. A completed report must cover that instruction and names its scope: instruction when the work stays open for the next one, work only when the goal of the whole work is met; cancelled must include actual cleanup evidence." },
-	close: { fields: { work_id: string, summary: string }, required: ["work_id", "summary"],
+	close: { fields: { work_id: string, summary: string, ...readUserNote }, required: ["work_id", "summary"],
 		description: "Close an existing work of this conversation as completed when its goal is met, for example after its report finished an instruction and nothing is left to send. " +
 			"summary is the outcome you verified. No instruction is sent and the work session is not woken. Refused while a required question of the work is open (required_decisions_pending) " +
 			"or the receipt of one of its commands is open (unresolved_work_commands), while the work still works or has not reported on its last instruction (work_still_running: wait for the report, or cancel it), " +

@@ -248,6 +248,8 @@ export interface JudgeInput {
 	readonly work: WorkItem;
 	readonly commands: readonly WorkCommand[];
 	readonly updates: readonly WorkUpdate[];
+	/** Work 5417268e: when the user stopped the answer of the work, while that stands (Store.standingAnswerStop). */
+	readonly answerStopped?: string | null;
 	/** Decisions of this work a person must act on now (pending, needs_review); an answered one waiting for its receipt is not (bug 427). */
 	readonly openDecisions: number;
 	/** Decisions are open and none of them is required: the run goes on without the answer, so they do not explain its quiet. */
@@ -381,6 +383,7 @@ export const COMMAND_REFUSED: Text = {
 	en: "The work session refused command {seq} ({error}), and the gateway won't send it again by itself. Check what the work has done, and if the command is still needed, send it to the work again.",
 	ko: "작업 세션이 명령 {seq}을(를) 거절했고({error}), 게이트웨이는 이 명령을 다시 보내지 않습니다. 작업이 어디까지 했는지 확인하고, 아직 필요한 명령이면 작업에 다시 보내 주세요.",
 };
+const NOTE_ANSWER_STOPPED: Text = { en: "The user stopped the answer", ko: "사용자가 답을 멈췄습니다" };
 const NOTE_REPORT: Text = { en: "Report: {summary}", ko: "보고: {summary}" };
 const NOTE_REQUEST_UNANSWERED: Text = { en: "The status report request got no response", ko: "상태 보고 요청에 응답이 없습니다" };
 const NOTE_REQUESTED: Text = { en: "Stopped without a report, so a status report was requested", ko: "보고 없이 멈춰 상태 보고를 요청했습니다" };
@@ -930,6 +933,10 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 		return { state: "running", reason: "active", since: base, next: Math.min(unresponsiveAt, hungAt) };
 	}
 
+	// A model error after the stop is news all the same: the user asked something and got no answer.
+	if (input.answerStopped && !(live.lastError && live.lastError.at > Date.parse(input.answerStopped))) {
+		return { state: "waiting", waitingFor: "instruction", reason: "answer_stopped", note: say(NOTE_ANSWER_STOPPED), since: Date.parse(input.answerStopped), next: Infinity };
+	}
 	// Stopped. Its start can never precede what this gateway connection has observed.
 	const stoppedAt = Math.max(live.stoppedAt ?? base, live.observedSince);
 	if (children > 0) {
@@ -1469,6 +1476,7 @@ export class WorkWatcher {
 			work,
 			commands,
 			updates: this.judgedUpdates(work.id, judgedCommand(commands)),
+			answerStopped: terminal ? null : this.store.standingAnswerStop(work.id),
 			openDecisions,
 			optionalOnly: openDecisions > 0 && this.store.requiredWorkDecisionIds(work.id).length === 0,
 			cards,

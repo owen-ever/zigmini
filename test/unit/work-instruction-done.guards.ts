@@ -28,7 +28,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/store.ts", anchor: "export function instructionDone(" },
 	{ file: "src/store.ts", anchor: "completeWork(workId: string, requestKey: string, summary: string): void {" },
 	{ file: "src/store.ts", anchor: "isScheduledWork(workId: string): boolean {" },
-	{ file: "src/store.ts", anchor: "const waits = isGatewayNotice(request.payload)", lines: 3 },
+	{ file: "src/store.ts", anchor: "const keeps = request.kind !== \"instruct\"", lines: 3 },
 	{ file: "src/store.ts", anchor: "standingWait(workId: string): WorkUpdate | null {" },
 	{ file: "src/store.ts", anchor: "private reportsOnLastAsked(workId: string)" },
 	{ file: "src/store.ts", anchor: "const nextStatus = instructionDone(report)", lines: 1 },
