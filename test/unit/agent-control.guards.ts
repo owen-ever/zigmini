@@ -38,7 +38,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "host/omo-bridge/agent-control.ts", anchor: "const added = [prompt, TOOL_REQUEST_RULES, selected, files, agentNamePrompt(agentName), agentNicknamePrompt(", lines: 1 },
 	{ file: "src/profile-prompt.ts", anchor: "export function agentNicknamePrompt" },
 	// 294 C6 / 293 J01: a managed (full-access) session asks the owner external_directory before refusing outside knowledge.
-	{ file: "host/omo-bridge/agent-control.ts", anchor: "const reason = pathDenial(lexical, write, false) ?? pathDenial(path, write);", lines: 2 },
+	{ file: "host/omo-bridge/agent-control.ts", anchor: "const reason = pathDenial(lexical, write, false) ?? (write && linkedFile(lexical)", lines: 3 },
 ];
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "tool allowlist is exact with web disabled and enabled", run: m => withAgent(m, async f => {
@@ -66,6 +66,18 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		for (const path of ["../outside.md", "../../other/knowledge/a", "x/escape.md", "x/new/escape.md", `${f.knowledge}-sibling/a`]) {
 			for (const name of ["read", "write", "edit"]) strictEqual(isBlocked(await f.call(f.api, name, { path, content: "BAD" })), true);
 		}
+	}) },
+	{ name: "a file with two names is written neither by one of them nor through a link to it, and the reason is the same", run: m => withAgent(m, async f => {
+		// Both names lie in outputs/, so the reason is the same whichever of them the system gives as the file's path (bug 893).
+		const at = (name: string) => join(f.knowledge, "outputs", name);
+		mkdirSync(join(f.knowledge, "outputs"), { recursive: true });
+		writeFileSync(at("one.txt"), "x");
+		linkSync(at("one.txt"), at("two.txt"));
+		symlinkSync(at("one.txt"), at("link.txt"));
+		for (const name of ["one.txt", "two.txt", "link.txt"]) {
+			deepStrictEqual(await f.api.emit("tool_call", { toolName: "write", toolCallId: name, input: { path: `outputs/${name}`, content: "y" } }), { block: true, reason: "agent_linked_file_read_only" }, name);
+		}
+		strictEqual(readFileSync(at("one.txt"), "utf8"), "x");
 	}) },
 	{ name: "source and lock files cannot be changed through direct paths or aliases", run: m => withAgent(m, async f => {
 		// Given: source and lock aliases inside the allowed root.
