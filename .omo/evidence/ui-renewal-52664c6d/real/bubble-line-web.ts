@@ -1,4 +1,4 @@
-// Work 52664c6d: one invented chat with three edges of the user's message: none, the product's violet one, and a grey one.
+// Work 52664c6d: one invented chat with three edges of the user's message: none, the product's own, and a grey one.
 //   bun bubble-line-web.ts <folder with web/ and test/preview/> <folder for the pictures>
 // It also says whether the line moved anything: the box of the bubble and of its words with the line and with the older style.
 import { writeFileSync } from "node:fs";
@@ -50,7 +50,7 @@ try {
 		await run('document.getElementById("older").remove()');
 		console.log(`BUBBLE ${width} ${theme} same-place=${withLine === without} bubbles=${JSON.parse(withLine).length}`);
 		await edge("transparent"); await shoot("now");
-		await edge(null); await shoot("violet");
+		await edge(null); await shoot("chosen");
 		await edge(GREY[theme]); await shoot("grey");
 		await edge(null);
 		// A text on its way stands at 72%: the row of a sent one with that mark.

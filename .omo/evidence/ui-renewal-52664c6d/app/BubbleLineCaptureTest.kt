@@ -29,7 +29,7 @@ import java.io.File
 
 /*
  * Evidence tool of work 52664c6d, not a test of the repository: it is copied into a build copy beside RenewalCaptureTest.kt and
- * draws one invented chat with three edges of my message: none, the product's violet one, and a grey one. To build/renewal.
+ * draws one invented chat with three edges of my message: none, the product's own, and a grey one. To build/renewal.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -57,7 +57,7 @@ class BubbleLineCaptureTest {
         edge.value = Color.Transparent
         shoot("now")
         edge.value = null
-        shoot("violet")
+        shoot("chosen")
         edge.value = if (theme == ThemeChoice.Dark) Color(0xFFFFFFFF).copy(alpha = 0.33f) else Color(0xFF1F2128).copy(alpha = 0.48f)
         shoot("grey")
         edge.value = null
