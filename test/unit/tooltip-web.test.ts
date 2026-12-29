@@ -59,7 +59,7 @@ test("only 새 세션, the microphone, 확인함, 이벤트, the two send modes 
 
 test("the 정리 list has no tooltip: no overflow mark, the full path stays as a title for aria-description", () => {
 	const app = read("web/app.js");
-	const row = app.slice(app.indexOf("function gcRow("), app.indexOf("async function loadGc("));
+	const row = app.slice(app.indexOf("function gcRow("), app.indexOf("const loadGc ="));
 	expect(app).not.toContain("tipOverflow");
 	expect(row).not.toContain("dataset.tip");
 	expect(row).toContain("name.title = row.title");

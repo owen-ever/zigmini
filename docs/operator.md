@@ -528,7 +528,7 @@ Housekeeping scans run on events, never on a timer:
 4. `zigmini doctor` runs.
 5. A work event happens: reconcile, and the turn of a finished work ends (`work-worktree`).
 
-Each run finds candidates without changing anything and then judges each one. GC never sends a chat notification; it only writes the audit file and the counts.
+Each run finds candidates without changing anything and then judges each one. A scan builds each list once, and one look at the open files (`lsof`) answers for all temp folders, however many there are. GC never sends a chat notification; it only writes the audit file and the counts.
 
 One exception, off by default: the automatic update-file clean (improvement 683). When the operator turns on "Clean leftover update files automatically" in Cleanup, the gateway checks at start and once a minute, and once per period (1, 7 or 30 days, or a custom 1 to 365 days) cleans the `update-file` candidates with the same rules and the same Trash move as an operator pick. Its audit lines show the actor `auto`. It does not start while an update runs; it runs at the first check after the update ends. The first run is one period after the switch was turned on, later runs one period after the last run. The switch, the period, the time it was turned on and the last run are kept in `<data>/auto-clean.json` (`ZGW_AUTO_CLEAN_FILE` in tests), so a restart keeps the period. The web reads and changes it through `GET` and `PUT /api/housekeeping/auto-clean` (web port only).
 
@@ -553,7 +553,7 @@ One exception, off by default: the automatic update-file clean (improvement 683)
 
 A checkout install (the Docker gateway) lists DB backups only. The engine folder, update file, temp folder, archived agent folder, deleted agent file, agent draft, process, worktree and Docker collectors run on npm installs.
 
-Three collectors act on their own: old RPC daemons and orphaned test processes (SIGTERM only), and the worktrees of finished works (`work-worktree`). Everything else waits for the operator to tick it in "Cleanup". Right before acting, the gateway checks each picked item again. If a rule now keeps a picked item, `POST /api/housekeeping/clean` returns it in a separate `kept` list (`{id, why}`), and the web screen counts it as "kept by a rule". Only the old alias `POST /api/gc/clean` reports such an item as failed with `kept:<why>`.
+Three collectors act on their own: old RPC daemons and orphaned test processes (SIGTERM only), and the worktrees of finished works (`work-worktree`). Everything else waits for the operator to tick it in "Cleanup". Right before an item is moved, or a process gets a signal, the gateway checks that one item again. If a rule now keeps a picked item, `POST /api/housekeeping/clean` returns it in a separate `kept` list (`{id, why}`), and the web screen counts it as "kept by a rule". Only the old alias `POST /api/gc/clean` reports such an item as failed with `kept:<why>`.
 
 Housekeeping never touches running or streaming works, open decisions, child tasks, processes that use a path, the current or previous engine, unmerged branches, uncommitted changes, `.omo/evidence`, `secrets` or the production DB. It never sends SIGKILL and never signals the current gateway, bridge or OMO process.
 
@@ -591,10 +591,16 @@ Every action and every failure adds one JSON line to `<home>/logs/housekeeping.j
 
 ### Web screen, API and doctor
 
-- **Web settings "Cleanup":** two groups with their counts, "Work state" and "Reclaim". Work state rows are read only. A row that needs a decision shows the note "Main will ask you to confirm", and a row the gateway closed shows "Closed from evidence". GC rows have checkboxes. "Select all" ticks only the rows you can pick. Information rows, such as the build cache size, are disabled. Docker image rows carry a "Cannot be undone" badge. "View log" shows the last 20 audit lines. "Clean the selected items" runs the cleanup.
+- **Web settings "Cleanup":** two groups with their counts, "Work state" and "Reclaim". Work state rows are read only. A row that needs a decision shows the note "Main will ask you to confirm", and a row the gateway closed shows "Closed from evidence". GC rows have checkboxes. "Select all" ticks only the rows you can pick. Information rows, such as the build cache size, are disabled. Docker image rows carry a "Cannot be undone" badge. "View log" shows the last 20 audit lines. "Clean the selected items" runs the cleanup. While the check runs, the section shows "Checking for cleanup candidates". Opening Settings again while it runs uses the same request. If no answer comes, it shows "Could not load cleanup candidates".
 - **API (web port only):** `GET /api/housekeeping` returns both roles and runs a scan; `?trigger=doctor` runs the doctor scan, and any other value gets 400 `bad_trigger`. `POST /api/housekeeping/clean` takes `{ids?, collectors?}`; an empty selection gets 400 `selection_required` and an unknown name gets 400 `unknown_collector`. A reconcile id comes back failed with `confirm_through_main`.
 - **Old API:** `GET /api/gc` and `POST /api/gc/clean` (`{ids, kinds}`) still work with their old shapes for one more released version. They cover the six old kinds only, and a call to `GET /api/gc` counts as opening "Cleanup". Move scripts to `/api/housekeeping` before then.
-- **`zigmini doctor`:** shows one cleanup-candidate count line per role (GC and reconcile). Both lines are information only.
+- **`zigmini doctor`:** always shows two cleanup-candidate lines, "정리 후보 (회수)" (GC) and "정리 후보 (상태 정리)" (reconcile). Doctor prints Korean, so its text is quoted here as it is. With a result, each line is information only and shows the count, such as `4개`. Without a result within 60 seconds, or without an answer, each line is a warning that says `확인하지 못함: <reason>`. The reason is one of these:
+  - `60초 안에 검사가 끝나지 않음`
+  - `게이트웨이가 답하지 않음`
+  - `게이트웨이가 오류로 답함 (HTTP 500)`, with the real status
+  - `게이트웨이의 답을 읽지 못함`
+
+  If nothing is wrong, the last line then names what was not checked: `이상은 없지만 확인하지 못한 항목이 있습니다: 정리 후보 (회수), 정리 후보 (상태 정리)`. The exit code does not change.
 
 ## Phone connection over the network (ports and identity)
 

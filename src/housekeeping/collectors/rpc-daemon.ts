@@ -3,7 +3,9 @@ import { type GcCandidate, gcCollector, type GcDeps, type RpcUnit } from "./shar
 
 /**
  * Old-version RPC host daemon that `rpc-host-gc.ts list --json` judges "stop" (rule of bug 62). The collector is auto:
- * engine.scan sends SIGTERM (never SIGKILL) as soon as the rule holds; the old src/gc.ts report() never signals.
+ * engine.scan sends SIGTERM (never SIGKILL) as soon as the rule holds; the old src/gc.ts report() never signals. Right
+ * before the signal the daemon list is read again: a daemon that took a client since, or ended, gets none, and one that
+ * still qualifies gets it on the pids of that fresh answer.
  * The running gateway also stops a daemon that hangs (`stuck`, SilentDaemons).
  */
 
@@ -73,4 +75,5 @@ export function parseRpcUnits(text: string): RpcUnit[] | null {
 	return units;
 }
 
+// Always the whole list: one process answers for every daemon, and the target names the pids, which change while the id stays.
 export const rpcDaemon = gcCollector({ kind: "rpc-daemon", npmOnly: true, root: null, candidates: (_roots, deps) => daemonCandidates(deps) });

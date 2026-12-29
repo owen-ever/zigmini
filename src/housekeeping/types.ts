@@ -15,8 +15,9 @@ export interface Collector<D> {
 	readonly auditKeeps?: boolean;
 	/** Read only. */
 	find(deps: D): Promise<Candidate[]>;
-	/** Safety rules; any unreadable input -> keep. */
+	/** Safety rules; any unreadable input -> keep. Runs right after `find`, once per candidate, so it must not build the list again. */
 	judge(c: Candidate, deps: D): Promise<Verdict>;
+	/** Answers ok:false with the error `kept:<why>` when the rule no longer holds for the item; a clean then reports it as kept. */
 	act(c: Candidate, deps: D): Promise<ActResult>;
 }
 
