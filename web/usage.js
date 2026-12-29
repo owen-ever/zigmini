@@ -79,6 +79,14 @@ export function barOf(window, side, now) {
 	return { percent: used ? window.used : 100 - window.used, pace: passed === null ? null : Math.round((used ? passed : 1 - passed) * 1000) / 10 };
 }
 
+/**
+ * The whole percent that the words of the mark say: the place [pace] where it stands. What is suggested as used and as left add up to
+ * 100, as the two values of a bar do.
+ */
+export function suggested(pace, side) {
+	return side === "used" ? Math.round(pace) : 100 - Math.round(100 - pace);
+}
+
 export function untilParts(ms) {
 	const minutes = Math.max(0, Math.floor(ms / 60_000));
 	const hours = Math.floor(minutes / 60);
@@ -189,28 +197,41 @@ export function createUsagePanel({ section, storage, now, fetchUsage, openAccoun
 		const row = el(doc, "div", "usage-head");
 		const title = heading(doc, "h2", "usage-title", t("usage.title"));
 		title.id = "usage-title";
-		const legend = el(doc, "span", "usage-legend");
-		legend.setAttribute("title", t("usage.pace.tip"));
-		legend.append(mute(el(doc, "i", "usage-pace")), el(doc, "span", "", t("usage.pace")));
 		const folder = button(doc, "glass usage-fold", "fold", fold);
 		folder.setAttribute("aria-label", t("usage.fold.label"));
 		folder.append(icon(doc, "panel-right-close", 15), el(doc, "span", "", t("usage.fold")));
-		// The stylesheet keeps the end of the first line for the button; what has no room beside the title goes under it, the legend first.
-		row.append(title, sideSwitch(), legend, folder);
+		// The stylesheet keeps the end of the first line for the button; a switch that has no room beside the title goes under it.
+		row.append(title, sideSwitch(), folder);
 		return row;
 	}
 
-	/** The bar of [shown], or with null the empty track of an account that has no value. */
-	function bar(shown) {
-		const track = mute(el(doc, "div", "usage-bar"));
-		if (shown === null) return track;
+	/**
+	 * What a pointer, a press or the keyboard finds of the mark at [pace]: a tip (web/tooltip.js) with the use it suggests, which a screen
+	 * reader hears after [whose] it is. The stylesheet makes it wider than the line and keeps it off the next account's.
+	 */
+	function paceMark(pace, focus, whose) {
+		const words = t(`usage.pace.${side}`, { percent: suggested(pace, side) });
+		const mark = el(doc, "button", "usage-mark");
+		mark.type = "button";
+		mark.dataset.focus = focus;
+		mark.setAttribute("style", `--at: ${pace}%`);
+		mark.setAttribute("aria-label", `${whose}: ${words}`);
+		mark.setAttribute("data-tip-keep", "");
+		mark.setAttribute("data-tip-press", "");
+		mark.setAttribute("data-tip", words);
+		return mark;
+	}
+
+	/** The bar of [shown] for the [window] of [account], which the mark calls [whose]. Without a known reset there is no mark. */
+	function bar(shown, account, window, whose) {
+		const track = el(doc, "div", "usage-bar");
 		const fill = el(doc, "span", "usage-fill");
 		fill.setAttribute("style", `width: ${shown.percent}%`);
 		track.append(fill);
 		if (shown.pace !== null) {
 			const mark = el(doc, "span", "usage-pace");
 			mark.setAttribute("style", `left: ${shown.pace}%`);
-			track.append(mark);
+			track.append(mark, paceMark(shown.pace, `pace:${account.provider}:${account.number}:${window.label}`, whose));
 		}
 		return track;
 	}
@@ -231,7 +252,7 @@ export function createUsagePanel({ section, storage, now, fetchUsage, openAccoun
 		const gap = gapOf(account, window);
 		if (gap !== null) {
 			const words = gap === "sign_in" ? signIn(account) : mute(el(doc, "span", "usage-word", t(gap === "failed" ? "usage.state.failed" : "usage.state.none")));
-			item.append(el(doc, "span", "sr-only", `${name}: ${t(`usage.note.${gap}`)}`), top, bar(null), words);
+			item.append(el(doc, "span", "sr-only", `${name}: ${t(`usage.note.${gap}`)}`), top, el(doc, "div", "usage-bar"), words);
 			return item;
 		}
 		const shown = barOf(window, side, now());
@@ -239,7 +260,7 @@ export function createUsagePanel({ section, storage, now, fetchUsage, openAccoun
 		const asOf = account.state === "stale" && account.readAt !== null ? t("usage.asOf", { time: stamp(account.readAt, now()) }) : null;
 		const said = [name, t(`usage.value.${side}`, { percent: shown.percent }), until === null ? null : t("usage.resets", { time: untilSaid(until) }), asOf];
 		top.append(el(doc, "span", "usage-percent", `${shown.percent}%`));
-		item.append(el(doc, "span", "sr-only", said.filter((part) => part !== null).join(", ")), top, bar(shown), mute(el(doc, "span", "usage-until", until === null ? "" : untilText(until))));
+		item.append(el(doc, "span", "sr-only", said.filter((part) => part !== null).join(", ")), top, bar(shown, account, window, name), mute(el(doc, "span", "usage-until", until === null ? "" : untilText(until))));
 		if (asOf !== null) item.append(mute(el(doc, "span", "usage-stale", asOf)));
 		return item;
 	}
@@ -264,13 +285,14 @@ export function createUsagePanel({ section, storage, now, fetchUsage, openAccoun
 		return block;
 	}
 
-	function windowRow(window) {
+	function windowRow(account, window) {
 		const shown = barOf(window, side, now());
+		const name = windowName(window);
 		const top = el(doc, "div", "usage-window-top");
-		top.append(el(doc, "span", "usage-window-name", windowName(window)), el(doc, "span", "usage-window-value", t(`usage.value.${side}`, { percent: shown.percent })));
+		top.append(el(doc, "span", "usage-window-name", name), el(doc, "span", "usage-window-value", t(`usage.value.${side}`, { percent: shown.percent })));
 		const reset = window.resetsAt === null ? t("usage.noReset") : t("usage.resetLine", { time: untilSaid(Date.parse(window.resetsAt) - now()), date: stamp(window.resetsAt, now()) });
 		const row = el(doc, "li", "usage-window");
-		row.append(top, bar(shown), el(doc, "span", "usage-window-reset", reset));
+		row.append(top, bar(shown, account, window, name), el(doc, "span", "usage-window-reset", reset));
 		return row;
 	}
 
@@ -287,7 +309,7 @@ export function createUsagePanel({ section, storage, now, fetchUsage, openAccoun
 		if (gap === "sign_in") item.append(signIn(account));
 		if (account.windows.length > 0) {
 			const list = el(doc, "ul", "usage-windows");
-			list.append(...account.windows.map(windowRow));
+			list.append(...account.windows.map((window) => windowRow(account, window)));
 			item.append(list);
 		}
 		if (account.state === "ok" && account.readAt !== null) item.append(el(doc, "span", "usage-read", t("usage.readAt", { time: stamp(account.readAt, now()) })));

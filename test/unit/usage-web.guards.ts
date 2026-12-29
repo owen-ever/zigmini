@@ -180,6 +180,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.usage.barOf({ used: 0, resetsAt: null, seconds: WEEK }, "left", NOW), { percent: 100, pace: null });
 		deepStrictEqual(m.usage.barOf({ used: 100, resetsAt: at(10), seconds: null }, "used", NOW), { percent: 100, pace: null });
 	} },
+	{ name: "the suggested use is the place of the mark in whole percent, and what is suggested as used and as left add up to 100", run: (m) => {
+		for (const [used, usedSaid, leftSaid] of [[62, 62, 38], [75, 75, 25], [31.4, 31, 69], [31.5, 32, 68], [0, 0, 100], [100, 100, 0], [0.4, 0, 100], [99.6, 100, 0]] as const) {
+			strictEqual(m.usage.suggested(used, "used"), usedSaid, `used ${used}`);
+			strictEqual(m.usage.suggested(Math.round((100 - used) * 10) / 10, "left"), leftSaid, `left of ${used}`);
+		}
+	} },
 	{ name: "the time to a reset is its two largest units, in a short form that is the same in every language", run: (m) => {
 		const minutes = (count: number) => count * 60_000;
 		deepStrictEqual(m.usage.untilParts(minutes(115 * 60)), [[4, "day"], [19, "hour"]]);
@@ -272,10 +278,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			{ number: "1", percent: "0%", fill: "width: 0%", pace: "left: 91.1%", until: "6d 9h" },
 			{ number: "2", percent: "35%", fill: "width: 35%", pace: "left: 99.4%", until: "6d 23h" },
 		]);
-		// A screen reader hears one sentence for a column instead of its picture.
+		// A screen reader hears one sentence for a column instead of its picture; the bar, which has no words, keeps the mark for it.
 		const first = r.section.querySelector(".usage-account")!;
 		strictEqual(first.querySelector(".sr-only")?.textContent, [t("usage.account", { number: 1 }), t("usage.value.left", { percent: 42 }), t("usage.resets", { time: spoken(m, 42 * HOUR) })].join(", "));
-		deepStrictEqual(first.children.filter((child) => !child.classList.contains("sr-only")).map((child) => child.getAttribute("aria-hidden")), ["true", "true", "true"]);
+		deepStrictEqual(first.children.filter((child) => !child.classList.contains("sr-only")).map((child) => child.getAttribute("aria-hidden")), ["true", null, "true"]);
+		deepStrictEqual([first.querySelector(".usage-bar")!.textContent, first.querySelectorAll(".usage-bar .usage-mark").length], ["", 1]);
 	} },
 	{ name: "the switch turns the percent, the bar and the mark and never the time, and the choice is remembered", run: async (m) => {
 		strictEqual(m.usage.SIDE_KEY, "zgw.usage.side");
@@ -313,6 +320,39 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const unknown = rig(m, [good(body())], { storage: remembered });
 		await unknown.panel.refresh();
 		strictEqual(columns(unknown.section, 0)[0]?.percent, "42%");
+	} },
+	{ name: "the head is the title, the switch and the fold button, without a word about the mark, and every mark has the suggested use of its side as its tip", run: async (m) => {
+		const r = rig(m, [good(body())]);
+		await r.panel.refresh();
+		deepStrictEqual(r.section.querySelector(".usage-head")!.children.map((part) => part.dataset.focus ?? part.getAttribute("role")), ["title", "radiogroup", "fold"]);
+		strictEqual(r.section.querySelector(".usage-head")!.querySelectorAll(".usage-pace").length, 0);
+		for (const [side, places] of [["left", [25, 75, 50]], ["used", [75, 25, 50]]] as const) {
+			named(r.section, `side:${side}`).click();
+			const cells = r.section.querySelectorAll(".usage-limit")[0]!.querySelectorAll(".usage-account");
+			deepStrictEqual(cells.map((cell) => cell.querySelectorAll(".usage-mark").map((mark) => mark.getAttribute("data-tip"))), places.map((percent) => [m.i18n.t(`usage.pace.${side}`, { percent })]), side);
+			// What a pointer finds lies around the line, and the name says whose suggestion it is with the same words as the tip.
+			deepStrictEqual(cells.map((cell) => [cell.querySelector(".usage-pace")!.getAttribute("style"), cell.querySelector(".usage-mark")!.getAttribute("style")]), places.map((percent) => [`left: ${percent}%`, `--at: ${percent}%`]), side);
+			deepStrictEqual(cells.map((cell) => cell.querySelector(".usage-mark")!.getAttribute("aria-label")), places.map((percent, i) => `${m.i18n.t("usage.account", { number: i + 1 })}: ${m.i18n.t(`usage.pace.${side}`, { percent })}`), side);
+		}
+		const marks = r.section.querySelectorAll(".usage-mark");
+		strictEqual(marks.length, 8);
+		strictEqual(new Set(marks.map((mark) => mark.dataset.focus)).size, 8);
+		for (const mark of marks) {
+			deepStrictEqual([mark.tag, mark.type, mark.hasAttribute("data-tip-keep"), mark.hasAttribute("data-tip-press")], ["button", "button", true, true]);
+			strictEqual([mark, ...mark.ancestors()].some((node) => node.getAttribute("aria-hidden") === "true"), false);
+		}
+		// The keyboard stays on its mark when the panel draws itself again.
+		named(r.section, "pace:claude:2:7d").focus();
+		r.panel.redraw();
+		strictEqual(r.doc.activeElement, named(r.section, "pace:claude:2:7d"));
+	} },
+	{ name: "a limit without a known reset, and an account without a value, have a bar with no mark and no tip", run: async (m) => {
+		const r = rig(m, [good({ accounts: [account("claude", 1, [win("7d", 40, null)]), account("claude", 2, [win("7d", 40, 84)]), account("claude", 3, [], { state: "failed" }), account("claude", 4, [], { state: "sign_in" })], readAt: READ })]);
+		await r.panel.refresh();
+		const marks = (root: FakeEl) => [".usage-bar", ".usage-pace", ".usage-mark"].map((part) => root.querySelectorAll(part).length);
+		deepStrictEqual(r.section.querySelectorAll(".usage-account").map(marks), [[1, 0, 0], [1, 1, 1], [1, 0, 0], [1, 0, 0]]);
+		named(r.section, "details:claude:").click();
+		deepStrictEqual(r.section.querySelectorAll(".usage-detail").map(marks), [[1, 0, 0], [1, 1, 1], [0, 0, 0], [0, 0, 0]]);
 	} },
 	{ name: "the arrow keys of the switch choose the other side and the keyboard focus goes with the choice", run: async (m) => {
 		const r = rig(m, [good(body())]);
@@ -487,6 +527,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(texts(first, ".usage-window-value"), [80, 42, 28].map((percent) => t("usage.value.left", { percent })));
 		deepStrictEqual(attrs(first, ".usage-fill", "style"), ["width: 80%", "width: 42%", "width: 28%"]);
 		deepStrictEqual(attrs(first, ".usage-pace", "style"), ["left: 40%", "left: 25%", "left: 25%"]);
+		// The marks work here as in the blocks, and each is called by its limit.
+		deepStrictEqual(attrs(first, ".usage-mark", "data-tip"), [40, 25, 25].map((percent) => t("usage.pace.left", { percent })));
+		deepStrictEqual(attrs(first, ".usage-mark", "aria-label"), [40, 25, 25].map((percent, i) => `${texts(first, ".usage-window-name")[i]}: ${t("usage.pace.left", { percent })}`));
 		deepStrictEqual(texts(first, ".usage-window-reset"), [
 			t("usage.resetLine", { time: spoken(m, 2 * HOUR), date: m.insight.stamp(at(2), NOW) }), t("usage.resetLine", { time: spoken(m, 42 * HOUR), date: m.insight.stamp(at(42), NOW) }),
 			t("usage.resetLine", { time: spoken(m, 42 * HOUR), date: m.insight.stamp(at(42), NOW) }),
@@ -621,12 +664,14 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/usage.js", anchor: "export function usageLimits(" },
 	{ file: "web/usage.js", anchor: "export function elapsed(" },
 	{ file: "web/usage.js", anchor: "export function barOf(" },
+	{ file: "web/usage.js", anchor: "export function suggested(" },
 	{ file: "web/usage.js", anchor: "export function untilParts(" },
 	{ file: "web/usage.js", anchor: "export function usageSummary(" },
 	{ file: "web/usage.js", anchor: "export function firstSignIn(" },
 	{ file: "web/usage.js", anchor: "function gapOf(" },
 	{ file: "web/usage.js", anchor: "function choose(" },
 	{ file: "web/usage.js", anchor: "function sideSwitch(" },
+	{ file: "web/usage.js", anchor: "function bar(" },
 	{ file: "web/usage.js", anchor: "async function read(" },
 	{ file: "web/usage.js", anchor: "function refresh(" },
 ];
