@@ -91,8 +91,8 @@ private fun usage() = usageOf(GatewayJson.parseToJsonElement("""{"readAt":"${ago
 ).joinToString(",") { (provider, number, used) -> """{"provider":"$provider","number":$number,"name":"a$number","pinned":${number == 1},"state":"${if (used.isEmpty()) "sign_in" else "ok"}","readAt":"${ago(2)}","windows":[${used.withIndex().joinToString(",") { (i, w) -> """{"label":"${if (i == 0) "7d" else "7d fable"}","model":${if (i == 0) "null" else "\"fable\""},"seconds":604800,"usedPercent":${w.first},"resetsAt":"${ahead(w.second)}"}""" }}]}""" }}]}"""))
 
 internal fun renewalState(lang: UiLanguage): UiState {
-    val home = GatewayEntry("a".repeat(32), "https://home.example", 1, name = "Zig")
-    val office = GatewayEntry("b".repeat(32), "https://office.example", 2, name = "Bari")
+    val home = GatewayEntry("a".repeat(32), "https://home.example", 1, name = tr(lang, "집", "Home"))
+    val office = GatewayEntry("b".repeat(32), "https://office.example", 2, name = tr(lang, "사무실", "Office"))
     val opus = ModelChoice("anthropic-subscription", "claude-opus", "Claude Opus")
     val entry = AccountEntry("one", needsSignIn = false, serves = true, pinned = true, canPin = true)
     fun provider(id: String, name: String, accounts: List<AccountEntry>) = AccountProvider(id, name, "oauth", accounts.isNotEmpty(), null, false, true, accounts)
