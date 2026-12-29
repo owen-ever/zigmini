@@ -6,6 +6,8 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { makeDex } from "../fixtures/private-dex.ts";
 import { makeZip } from "./private-strings.guards.ts";
 import { writeBaselineAtomic } from "../../src/security/baseline.ts";
+// The fixture repository has every file a package must have; test/unit/package-shape.guards.ts checks that list itself.
+import { REQUIRED_FILES as REQUIRED } from "../../scripts/package-shape.ts";
 
 // Mutation guard tests for scripts/release-pack.ts (npm distribution plan, Todo 28). They take the module as a parameter so
 // the mutation run can execute them against a mutated copy. Flow guards build a small git repository in a temp directory,
@@ -24,9 +26,6 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 const VERSION = "1.2.3-beta.4";
 const ROOT_PKG = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as Record<string, unknown>;
 const NOTICE = JSON.parse(readFileSync(join(ROOT, "assets/permission-notice.json"), "utf8")) as { version: number; text: string };
-const REQUIRED = ["bin/zigmini", "src/main.ts", "src/cli/main.ts", "web/index.html", "host/omo-bridge/bridge.ts", "LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md",
-	"host/omo-check/patches/LICENSE.md", "docs/manual.md", "docs/manual.ko.md",
-	"assets/agent/gateway-rules.md", "assets/agent/gateway-request-rules.md", "src/security/repo-scan.ts"];
 const APK_BYTES = makeZip([{ name: "classes.dex", data: makeDex({ strings: ["zgw-qa"] }) }]);
 const NOT_LOGGED_IN = { code: 1, stdout: "", stderr: "npm error code ENEEDAUTH\n" };
 const NAME_FREE = { code: 1, stdout: '{"error":{"code":"E404","summary":"Not Found"}}', stderr: "npm error code E404\n" };

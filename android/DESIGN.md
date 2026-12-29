@@ -62,7 +62,18 @@ the water moves over the dense part, so `SendModeLookTest` computes the label's 
 rules (glass, dense middle, every layer of water at every moment of the clock, glow, soft ring in each of its colours, highlight spot) over white, black,
 `bg`, `deep` and `accent`. It must stay at 4.5:1 or more.
 
-## 3. Typography (system font; `FontFamily.Monospace` for code, details and command names)
+## 3. Typography (Pretendard, or the font picked on the gateway; `FontFamily.Monospace` for code, details and command names)
+
+`ui/Fonts.kt` is the one place that builds a font family, and only `ZigTheme` gives it to the text styles. A text sets its
+size and weight and inherits the font; a `TextStyle` built from scratch takes `LocalTextStyle.current.fontFamily`. Never name
+a font in a screen, except `FontFamily.Monospace` and the font sample of the settings.
+
+- Default: Pretendard 1.3.9 (`res/font/pretendard_variable.ttf`, unmodified; its licence is `assets/licenses/Pretendard-OFL.txt`).
+- A letter that the picked font lacks comes from Pretendard, then from the phone's fonts. Android 8 and 9 have no way to
+  name a second font, so there the phone's fonts fill in at once.
+- A variable font uses its own weight range; Android emboldens a font with one weight.
+- Text never waits for a font: it stays in the font before it while a file loads, and a file that Android cannot open
+  leaves the default.
 
 | Role | Size | Weight | Line height |
 |---|---|---|---|
@@ -135,6 +146,14 @@ icon button 34dp, memo text field filling the chat area, chat image max width 28
   `account-row-<id>-<name>`, `account-again-<id>-<name>`, `account-sign-in-<id>`, `account-login`, `account-login-open`,
   `account-login-field`, `account-login-submit`, `account-login-cancel`, `accounts-other-toggle`, `accounts-help-key-link`,
   `account-key-<id>`, `account-key-open-<id>`, `account-key-field`, `account-key-save`, `account-help-<id>`.
+- **Font choice** (`ui/FontSettings.kt`, work 2818469f): directly under the language choice, in the same look: title, 12sp
+  muted summary, info button, then one full-width PillButton per font, "Pretendard (default)" first. The font in use is
+  `accent`, says "In use" as its description and is `selected` for a screen reader; the font being looked at is `neutral`;
+  the others are `input`. A tap picks nothing: it opens a `deep` 4dp box with a 15sp/22sp sample in that font, regular and
+  Bold, over an accent "Use this font" pill, which the font in use does not have. The box says when the font is loading, and
+  a font that cannot be shown has an `errorText` line and a "Try again" pill. A 12sp muted line says that fonts are added and deleted
+  in the web settings. Left out when the gateway has no fonts route. Tags: `setting-font`, `font-default`, `font-<id>`,
+  `font-sample`, `font-sample-text`, `font-use`, `font-loading`, `font-failed`, `font-retry`, `font-web-note`.
 - **CountBadge**: 12sp Bold white on `danger` circle, min 20dp; `99+` cap.
 - **Avatar**: 36dp circle, one-letter label; `ok` for the user, `accent` for zigmini.
 - **HeadAvatar**: the 30dp mascot in the middle of its 36dp column, see Motion.
@@ -317,7 +336,8 @@ nodes wrap at the smaller of 220dp and the visible diagram width minus its 24dp 
 and grow vertically with font scale. Edges use `muted`, 1dp strokes and 6dp arrowheads.
 Adjacent-level edges turn in the 48dp inter-level gap. Edges that skip levels use a reserved
 48dp right gutter, outside every node box, then enter from above the destination level.
-Title uses 15sp SemiBold. No animation, image engine, HTML, network or external fonts.
+Title uses 15sp SemiBold. No animation, image engine, HTML or network, and no font of its own: labels take the font of the
+app's other text.
 
 The diagram viewport alone owns horizontal scroll and, above 360dp content height, vertical
 scroll. The diagram column reserves 48dp at its end for the existing floating chat navigation,

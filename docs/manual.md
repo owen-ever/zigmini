@@ -35,6 +35,7 @@ Here's where to find the things you'll look for most.
 | Give work at a set time | Settings > Scheduled runs | [2.8 Scheduled runs](#scheduled-runs) |
 | Set your nickname | Double-click your name at the bottom left | [2.8 Profile](#profile) |
 | Change the screen language | Settings > Language | [2.8 Language](#language) |
+| Change the font of the screen | Settings > Font | [2.8 Font](#font) |
 | Update zigmini | Settings > Update | [5.3 How to update](#53-how-to-update) |
 | See the tour again | Settings > Guided tour > Show the tour again | [2.8 Guided tour](#guided-tour) |
 | Open this manual | Web: Settings > Manual. App: short press the status tag at the top > Manual | [2.10 Viewing the manual](#210-viewing-the-manual) |
@@ -260,6 +261,8 @@ You can send up to 4 images at once: PNG, JPEG, GIF or WebP. Images upload when 
 
 Type `@` at the start of the input box or after a space. There's no separate button for files. The **Files on this Mac** picker lists files on the Mac that runs the gateway. It never lists files on your browser's computer or on your phone. There's no extra folder or device to set up. An `@` inside a word, such as an email address, stays plain text, and so do `\@` and `@@`.
 
+On a Windows PC, file attachments don't work yet. You can tell Zig in words where the file is instead.
+
 The list works like the `/` command menu. `@` alone lists your home folder (`~`). Type a path to list a folder, for example `@Documents/`. The text after the last `/` keeps only the names that start with it. Pick a folder to add it to the path and list it. Pick a file to attach it. Names that start with `.` show only when you type the `.`. Links can't be selected.
 
 | Item | Limit |
@@ -383,6 +386,22 @@ Open it with the header's **Settings** button. Close it with Esc, the × button,
 #### Language
 
 The Language selector picks the screen language for the whole gateway: English or 한국어. The default is English. The choice changes the web screen text, its tooltips and the app screen text, and the web and the app switch together. The manual opens in the selected language. Fixed messages from the gateway (chat notices and errors, update messages, `/version` and `/usage` replies, notification titles) also use it from the next message on; messages already in the chat keep their language. Agent replies and your own content aren't translated.
+
+#### Font
+
+The web and the app show their text in Pretendard. It comes with zigmini, so it also works without the internet. You can add your own font and use it instead. The choice applies to the web and to every phone of this gateway.
+
+1. Click **Upload a font** and choose a font file on the computer. zigmini accepts TrueType (`.ttf`) and OpenType (`.otf`) files up to 20 MB, and keeps up to 10 fonts.
+2. Look at the sample text. The new font isn't in use yet.
+3. Click **Use this font**.
+
+To look at another font, choose it in the list. To go back, choose **Pretendard (default)** and click **Use this font**. **Delete** removes a font you uploaded. zigmini asks once more, and **Confirm deletion** deletes it. If that font is in use, the default font comes back.
+
+- Letters that your font doesn't have come from Pretendard, and then from the fonts of the device. On Android 8 and 9 they come straight from the device.
+- Code keeps its fixed-width font.
+- In the app, open the gateway connection screen and use the font choice under the language choice. You can look at a font and use it there. You add and delete fonts on the web.
+- Your fonts and your choice stay after an update. They are kept on this computer only.
+- Upload only fonts that you're allowed to use.
 
 #### Guided tour
 
@@ -695,6 +714,7 @@ Voice features work only while the header button reads **Voice on**.
 - Web: click the **Manual** button at the top of the settings dialog. The version in the selected screen language opens first. The language button ("English" or "한국어") or the link on the first line of the document switches to the other language. Esc, the close button (×) or a click outside the dialog closes it.
 - App: short press the header status tag (for example "Checking the work state") to open the gateway connection screen, then tap its **Manual** button. The language button ("English" or "한국어") switches to the other language. **Close** or Back returns to the connection screen.
 - When the gateway does not serve the manual, the notice "This gateway version has no manual." shows. Update the gateway to read it.
+- You can also ask in the chat. Ask "What are you?" or "What can zigmini do?", and Zig introduces zigmini in a few lines and tells you where to open the manual. Ask about a feature, such as "How do scheduled runs work?", and Zig looks it up in this manual. If the manual doesn't cover it, Zig says so. The answer comes in the language you chose in Settings.
 
 ### 2.11 Agents
 
@@ -845,7 +865,7 @@ The app header shows the Zig face and a status tag on the left. The tag reads on
 | Action | What it does |
 | --- | --- |
 | Tap the Zig face | Switches between chat and the work status screen. |
-| Short press the status tag | Opens the gateway connection screen. It has the app version, the gateway version, the voice state, the notification choice, **Manual**, **Model accounts**, **Security and verification** (the language and the check switches) and **Security allowed values**. **Close** closes it. |
+| Short press the status tag | Opens the gateway connection screen. It has the app version, the gateway version, the voice state, the notification choice, **Manual**, **Model accounts**, **Security and verification** (the language, the font and the check switches) and **Security allowed values**. **Close** closes it. |
 | Long press the status tag | Opens the app version dialog. |
 
 The connection screen manages registered gateways.

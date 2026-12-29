@@ -1,4 +1,4 @@
-:root { color-scheme: light dark; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif; }
+:root { color-scheme: light dark; font-family: var(--font-ui); }
 body { margin: 0; background: Canvas; color: CanvasText; }
 main { max-width: 42rem; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
 h1 { font-size: 1.5rem; margin: 0 0 1rem; }

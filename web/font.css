@@ -1,0 +1,11 @@
+/* The one place that names the normal font. Only web/fonts.js changes --font-ui, to put the user's font in front, so a
+   letter that font lacks still falls back to Pretendard and then to the system fonts. */
+:root {
+	--font-default: "Pretendard Variable", Pretendard, "Noto Sans KR", system-ui, sans-serif;
+	--font-ui: var(--font-default);
+}
+/* The "Font" settings section (web/fonts.js) keeps its own rules here, so it moves as one piece; web/fonts.js sets the sample's font. */
+#font-settings .font-sample { margin: 0; padding: 10px 12px; background: var(--bg-card); border: 1px solid #4e5058; border-radius: 6px; line-height: 1.5; }
+#font-settings .text-btn:disabled { opacity: 0.5; cursor: default; }
+#font-confirm[hidden] { display: none; }
+@media (max-width: 640px) { #font-settings .text-btn { min-height: 44px; } }

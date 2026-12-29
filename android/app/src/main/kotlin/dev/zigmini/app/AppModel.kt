@@ -59,6 +59,10 @@ import dev.zigmini.core.WorkStatus
 import dev.zigmini.core.speechTextForTurn
 import dev.zigmini.core.toDecisionResponse
 import dev.zigmini.core.view
+import dev.zigmini.app.ui.AppFont
+import dev.zigmini.app.ui.FontSample
+import dev.zigmini.app.ui.PretendardFamily
+import dev.zigmini.app.ui.openFontFamily
 import dev.zigmini.app.ui.HttpImageLoader
 import dev.zigmini.app.ui.ImageAccess
 import dev.zigmini.app.ui.ImageLoader
@@ -74,6 +78,9 @@ import dev.zigmini.core.newSessionFrame
 import dev.zigmini.core.newSessionStep
 import dev.zigmini.core.sessionForceOf
 import dev.zigmini.core.GatewayEntry
+import dev.zigmini.core.GatewayFont
+import dev.zigmini.core.GatewayFonts
+import dev.zigmini.core.gatewayFontsOf
 import dev.zigmini.core.GatewayList
 import dev.zigmini.core.ITEM_QUESTION
 import dev.zigmini.core.NotifyTarget
@@ -328,6 +335,12 @@ data class UiState(
     val agentAvatar: ImageBitmap? = null,
     /** The cached agent icons of the enrolled gateways by gateway id, for the gateway list. */
     val gatewayAvatars: Map<String, ImageBitmap> = emptyMap(),
+    /** The active gateway's fonts and pick; null while unknown and on an older gateway, and hides the font setting. */
+    val fonts: GatewayFonts? = null,
+    /** The picked font once it is on this phone; null shows the default font. */
+    val font: AppFont? = null,
+    /** The font chosen in the settings to look at, which is not picked yet. */
+    val fontSample: FontSample? = null,
     val referenceConv: String? = null,
     val draftReferences: List<MessageReference> = emptyList(),
     /** The enrolled gateways and the active one's id (improvement 88). */
@@ -443,6 +456,8 @@ internal data class AppModelTestHooks(
     /** `GET /api/settings/language`: null when unknown; and the `PUT` that saves one. */
     val uiLanguage: suspend () -> UiLanguage? = { null },
     val saveUiLanguage: suspend (UiLanguage) -> UiLanguage = { it },
+    /** `GET /api/settings/fonts` as [GatewayApi.fonts] answers it; the default is an older gateway without fonts. */
+    val fonts: suspend () -> GatewayFonts? = { null },
     /** `GET` of an `{enabled}` setting by path ([ENGINE_CHECK_PATH], [OUTPUT_CHECK_PATH]): null when unknown; and its `PUT`. */
     val settingEnabled: suspend (String) -> Boolean? = { null },
     val saveSettingEnabled: suspend (String, Boolean) -> Boolean = { _, enabled -> enabled },
@@ -584,7 +599,10 @@ class AppModel internal constructor(
     private fun gatewayState(list: GatewayList): UiState {
         val entry = list.activeEntry
         val settings = entry?.let { gateways.settings(it.gatewayId) }
+        val fonts = settings?.getString(GatewayStore.KEY_FONTS, null)?.let { text -> gatewayFontsOf(runCatching { GatewayJson.parseToJsonElement(text) }.getOrNull()) }
         return UiState(
+            fonts = fonts,
+            font = entry?.let { fonts?.current?.let { font -> keptFont(it.gatewayId, font) } },
             serverUrl = defaultServer(entry?.baseUrl),
             ttsEnabled = settings?.getBoolean(KEY_TTS, false) ?: false,
             uiLanguage = UiLanguage.fromWire(settings?.getString(GatewayStore.KEY_UI_LANGUAGE, null)) ?: UiLanguage.EN,
@@ -788,7 +806,7 @@ class AppModel internal constructor(
     }
 
     fun setGatewaysOpen(open: Boolean) = _ui.update {
-        it.copy(gatewaysOpen = open && it.activeGateway != null, manual = null, allowedValues = it.allowedValues.copy(open = false))
+        it.copy(gatewaysOpen = open && it.activeGateway != null, manual = null, fontSample = null, allowedValues = it.allowedValues.copy(open = false))
     }
 
     /**
@@ -823,6 +841,7 @@ class AppModel internal constructor(
         api = newApi(entry?.baseUrl.orEmpty(), session)
         shownIcon = null
         _ui.value = gatewayState(list).copy(screen = if (entry == null) Screen.Pairing else Screen.Loading).withSavedTexts()
+        wantedFont = _ui.value.font?.id
         refresh()
         loadGatewayAvatars()
     }
@@ -1056,6 +1075,7 @@ class AppModel internal constructor(
                 loadProfile()
                 loadVoiceSetting()
                 loadUiLanguage()
+                loadFonts()
                 loadSecuritySettings()
                 loadNotificationSettings()
                 loadVoiceInstall()
@@ -1175,6 +1195,10 @@ class AppModel internal constructor(
             "ui-language.updated" -> uiLanguageOf(e.data)?.let { lang ->
                 languageEvents++
                 applyUiLanguage(lang)
+            }
+            "fonts.updated" -> gatewayFontsOf(e.data)?.let { fonts ->
+                fontEvents++
+                applyFonts(fonts)
             }
             "notifications.updated" -> notificationModeOf(e.data)?.let { mode ->
                 notificationGeneration++
@@ -2612,6 +2636,105 @@ class AppModel internal constructor(
     private fun applyUiLanguage(lang: UiLanguage) {
         session.entry?.let { gateways.settings(it.gatewayId).edit().putString(GatewayStore.KEY_UI_LANGUAGE, lang.wire).apply() }
         _ui.update { it.copy(uiLanguage = lang) }
+    }
+
+    /** Counts `fonts.updated` frames and saves so a slower `GET /api/settings/fonts` never overwrites a newer pick. */
+    private var fontEvents = 0
+    /** The id of the font [UiState.font] shows or is loading; null for the default font. */
+    private var wantedFont: String? = _ui.value.font?.id
+    private var fontLoad: Job? = null
+    private var sampleLoad: Job? = null
+
+    private fun loadFonts() = scope.launch {
+        val before = fontEvents
+        val fonts = try {
+            if (testHooks != null) testHooks.fonts() else remote { fonts() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("AppModel", "could not read the fonts", e)
+            return@launch
+        }
+        if (before == fontEvents) applyFonts(fonts)
+    }
+
+    /** Shows the pick of [fonts] and keeps it, and only the files it names, for the next start; null is an older gateway without fonts. */
+    private fun applyFonts(fonts: GatewayFonts?) {
+        val ids = fonts?.fonts.orEmpty().map { it.id }.toSet()
+        session.entry?.gatewayId?.let { id ->
+            gateways.settings(id).edit().putString(GatewayStore.KEY_FONTS, fonts?.encode()).apply()
+            scope.launch { withContext(ioDispatcher) { gateways.fonts.keep(id, ids) } }
+        }
+        _ui.update { it.copy(fonts = fonts, fontSample = it.fontSample?.takeIf { sample -> fonts != null && (sample.id == null || sample.id in ids) }) }
+        val font = fonts?.current
+        if (font?.id == wantedFont) return
+        fontLoad?.cancel()
+        wantedFont = font?.id
+        if (font == null) {
+            _ui.update { it.copy(font = null) }
+            return
+        }
+        // Until the file is here the text stays in the font before it; a font this phone cannot show leaves the default.
+        fontLoad = scope.launch {
+            val shown = loadFont(font, fonts.limits.maxBytes)
+            if (shown == null) wantedFont = null
+            _ui.update { it.copy(font = shown) }
+        }
+    }
+
+    private fun keptFont(gatewayId: String, font: GatewayFont): AppFont? =
+        gateways.fonts.file(gatewayId, font.id)?.let { openFontFamily(getApplication(), it, font.weights) }?.let { AppFont(font.id, it) }
+
+    /** [font] from this phone, or from the gateway the first time; null when it cannot be loaded or opened. */
+    private suspend fun loadFont(font: GatewayFont, maxBytes: Long): AppFont? {
+        val gatewayId = session.entry?.gatewayId ?: return null
+        return try {
+            if (withContext(ioDispatcher) { gateways.fonts.file(gatewayId, font.id) } == null) {
+                val bytes = remote { fontFile(font.id, maxBytes) }
+                withContext(ioDispatcher) { gateways.fonts.write(gatewayId, font.id, bytes) }
+            }
+            withContext(ioDispatcher) { keptFont(gatewayId, font) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("AppModel", "could not load a font", e)
+            null
+        }
+    }
+
+    /** Shows font [id] (null: the default font) as a sample in the settings. It is not picked until [useFont]. */
+    fun sampleFont(id: String?) {
+        val fonts = _ui.value.fonts ?: return
+        sampleLoad?.cancel()
+        if (id == null) {
+            _ui.update { it.copy(fontSample = FontSample(null, PretendardFamily)) }
+            return
+        }
+        val font = fonts.fonts.firstOrNull { it.id == id } ?: return
+        _ui.update { it.copy(fontSample = FontSample(id)) }
+        sampleLoad = scope.launch {
+            val family = loadFont(font, fonts.limits.maxBytes)?.family
+            _ui.update { if (it.fontSample?.id == id) it.copy(fontSample = FontSample(id, family, failed = family == null)) else it }
+        }
+    }
+
+    /** Picks font [id] (null: the default font) for the gateway's web screen and every app. */
+    fun useFont(id: String?) {
+        val fonts = _ui.value.fonts ?: return
+        if (fonts.selected == id) return
+        val s = session
+        io({ tx("app.action.fontSave") }, refusals = "app.font") {
+            val before = fontEvents
+            val saved = remote { selectFont(id) }
+            if (s !== session) return@io
+            // An event during the save may be older or newer than this answer; the gateway knows the current pick.
+            if (before != fontEvents) {
+                loadFonts()
+                return@io
+            }
+            fontEvents++
+            applyFonts(saved)
+        }
     }
 
     /** A string of the app model in the UI language the gateway set. */

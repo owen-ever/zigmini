@@ -1,0 +1,239 @@
+{
+  "width": 1440,
+  "results": [
+    {
+      "name": "pretendard",
+      "first": {
+        "firstPaint": 60,
+        "chatText": 418,
+        "fonts": [
+          {
+            "name": "PretendardVariable.woff2",
+            "from": 139,
+            "to": 148,
+            "bytes": 2057988
+          }
+        ],
+        "chatBeforeFont": false,
+        "messageHeights": "font was there first",
+        "layoutShift": {
+          "count": 5,
+          "sum": 0.3164,
+          "last": 237
+        },
+        "shiftAfterChat": [],
+        "family": "\"Pretendard Variable\""
+      },
+      "reload": {
+        "firstPaint": 48,
+        "chatText": 120,
+        "fonts": [
+          {
+            "name": "PretendardVariable.woff2",
+            "from": 26,
+            "to": 26,
+            "bytes": 0
+          }
+        ],
+        "chatBeforeFont": false,
+        "messageHeights": "font was there first",
+        "layoutShift": {
+          "count": 4,
+          "sum": 0.3248,
+          "last": 128
+        },
+        "shiftAfterChat": [],
+        "family": "\"Pretendard Variable\""
+      },
+      "reopen": {
+        "firstPaint": 56,
+        "chatText": 392,
+        "fonts": [
+          {
+            "name": "PretendardVariable.woff2",
+            "from": 28,
+            "to": 30,
+            "bytes": 0
+          }
+        ],
+        "chatBeforeFont": false,
+        "messageHeights": "font was there first",
+        "layoutShift": {
+          "count": 5,
+          "sum": 0.3073,
+          "last": 213
+        },
+        "shiftAfterChat": [],
+        "family": "\"Pretendard Variable\""
+      }
+    },
+    {
+      "name": "nanum-2mb",
+      "first": {
+        "firstPaint": 56,
+        "chatText": 446,
+        "fonts": [
+          {
+            "name": "76f45ef4a6bcff344c837c95",
+            "from": 144,
+            "to": 152,
+            "bytes": 2055044
+          },
+          {
+            "name": "PretendardVariable.woff2",
+            "from": 176,
+            "to": 200,
+            "bytes": 2057988
+          }
+        ],
+        "chatBeforeFont": false,
+        "messageHeights": "font was there first",
+        "layoutShift": {
+          "count": 7,
+          "sum": 0.3559,
+          "last": 253
+        },
+        "shiftAfterChat": [],
+        "family": "zgw-font-76f45ef4a6bcff344c837c95a7dcc26e"
+      },
+      "reload": {
+        "firstPaint": 32,
+        "chatText": 103,
+        "fonts": [
+          {
+            "name": "PretendardVariable.woff2",
+            "from": 16,
+            "to": 16,
+            "bytes": 0
+          },
+          {
+            "name": "76f45ef4a6bcff344c837c95",
+            "from": 31,
+            "to": 31,
+            "bytes": 0
+          }
+        ],
+        "chatBeforeFont": false,
+        "messageHeights": "font was there first",
+        "layoutShift": {
+          "count": 3,
+          "sum": 0.3227,
+          "last": 105
+        },
+        "shiftAfterChat": [],
+        "family": "zgw-font-76f45ef4a6bcff344c837c95a7dcc26e"
+      },
+      "reopen": {
+        "firstPaint": 56,
+        "chatText": 386,
+        "fonts": [
+          {
+            "name": "PretendardVariable.woff2",
+            "from": 29,
+            "to": 30,
+            "bytes": 0
+          },
+          {
+            "name": "76f45ef4a6bcff344c837c95",
+            "from": 54,
+            "to": 56,
+            "bytes": 0
+          }
+        ],
+        "chatBeforeFont": false,
+        "messageHeights": "font was there first",
+        "layoutShift": {
+          "count": 4,
+          "sum": 0.3615,
+          "last": 208
+        },
+        "shiftAfterChat": [],
+        "family": "zgw-font-76f45ef4a6bcff344c837c95a7dcc26e"
+      }
+    },
+    {
+      "name": "noto-10mb",
+      "first": {
+        "firstPaint": 56,
+        "chatText": 431,
+        "fonts": [
+          {
+            "name": "194018e6b2b293a7964f037b",
+            "from": 132,
+            "to": 163,
+            "bytes": 10414888
+          },
+          {
+            "name": "PretendardVariable.woff2",
+            "from": 140,
+            "to": 148,
+            "bytes": 2057988
+          }
+        ],
+        "chatBeforeFont": false,
+        "messageHeights": "font was there first",
+        "layoutShift": {
+          "count": 5,
+          "sum": 0.3283,
+          "last": 251
+        },
+        "shiftAfterChat": [],
+        "family": "zgw-font-194018e6b2b293a7964f037b25c0249c"
+      },
+      "reload": {
+        "firstPaint": 32,
+        "chatText": 114,
+        "fonts": [
+          {
+            "name": "PretendardVariable.woff2",
+            "from": 19,
+            "to": 19,
+            "bytes": 0
+          },
+          {
+            "name": "194018e6b2b293a7964f037b",
+            "from": 30,
+            "to": 30,
+            "bytes": 0
+          }
+        ],
+        "chatBeforeFont": false,
+        "messageHeights": "font was there first",
+        "layoutShift": {
+          "count": 6,
+          "sum": 0.3857,
+          "last": 131
+        },
+        "shiftAfterChat": [],
+        "family": "zgw-font-194018e6b2b293a7964f037b25c0249c"
+      },
+      "reopen": {
+        "firstPaint": 56,
+        "chatText": 402,
+        "fonts": [
+          {
+            "name": "PretendardVariable.woff2",
+            "from": 31,
+            "to": 33,
+            "bytes": 0
+          },
+          {
+            "name": "194018e6b2b293a7964f037b",
+            "from": 53,
+            "to": 57,
+            "bytes": 0
+          }
+        ],
+        "chatBeforeFont": false,
+        "messageHeights": "font was there first",
+        "layoutShift": {
+          "count": 5,
+          "sum": 0.3137,
+          "last": 223
+        },
+        "shiftAfterChat": [],
+        "family": "zgw-font-194018e6b2b293a7964f037b25c0249c"
+      }
+    }
+  ]
+}
