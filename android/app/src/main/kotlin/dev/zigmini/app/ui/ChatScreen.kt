@@ -626,6 +626,24 @@ internal fun standsAtEnd(last: Int, count: Int, below: Int, slack: Int): Boolean
     return below <= slack
 }
 
+/** How far a list went from [fromRow] at [fromOffset] to [row] at [offset]: under 0 towards its start, 0 when it stood still. Written plainly, like [rowPlaces]. */
+internal fun listMoved(fromRow: Int, fromOffset: Int, row: Int, offset: Int): Int {
+    if (row != fromRow) return row - fromRow
+    return offset - fromOffset
+}
+
+/**
+ * Whether the chat follows its end after the user's hand [moved] the list, with [left] of the pull not used by it (under 0
+ * towards the end). Bug 895: the way up lets go at once. Near the end alone was not enough: a slow pull is still within the slack
+ * when the next piece of an answer comes, and was pulled back. The way down follows again as soon as it is [atEnd]. A list that
+ * stood still keeps what was decided. Written plainly, like [rowPlaces].
+ */
+internal fun followsAfterHand(follows: Boolean, moved: Int, left: Float, atEnd: Boolean): Boolean {
+    if (moved < 0) return false
+    if (atEnd && (moved > 0 || left < 0f)) return true
+    return follows
+}
+
 /** How near a day is to today: the day line says "Today" and "Yesterday" in words. */
 internal enum class DayNear { Today, Yesterday, Other }
 
@@ -710,9 +728,19 @@ private fun MessageList(
     }
     val hand = remember(list, slack) {
         object : NestedScrollConnection {
+            private var row = 0
+            private var offset = 0
+
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                row = list.firstVisibleItemIndex
+                offset = list.firstVisibleItemScrollOffset
+                return Offset.Zero
+            }
+
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                // A picture or a table inside a message scrolls sideways through here too.
-                if (consumed.y != 0f || available.y != 0f) follows = atEnd()
+                // Where the list itself went, not the finger: a diagram inside a message scrolls up and down through here too.
+                val moved = listMoved(row, offset, list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset)
+                follows = followsAfterHand(follows, moved, available.y, atEnd())
                 return Offset.Zero
             }
         }

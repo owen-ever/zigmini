@@ -4,6 +4,8 @@ import dev.zigmini.app.ui.DayNear
 import dev.zigmini.app.ui.RowPlace
 import dev.zigmini.app.ui.dayLabel
 import dev.zigmini.app.ui.dayNear
+import dev.zigmini.app.ui.followsAfterHand
+import dev.zigmini.app.ui.listMoved
 import dev.zigmini.app.ui.rowPlaces
 import dev.zigmini.app.ui.standsAtEnd
 import dev.zigmini.core.UiLanguage
@@ -17,9 +19,11 @@ internal class RowRules(
     val places: (days: List<Int?>, agent: List<Boolean>) -> List<RowPlace>,
     val near: (day: Int, today: Int) -> DayNear,
     val atEnd: (last: Int, count: Int, below: Int, slack: Int) -> Boolean,
+    val moved: (fromRow: Int, fromOffset: Int, row: Int, offset: Int) -> Int,
+    val afterHand: (follows: Boolean, moved: Int, left: Float, atEnd: Boolean) -> Boolean,
 )
 
-internal val shippedRowRules = RowRules(::rowPlaces, ::dayNear, ::standsAtEnd)
+internal val shippedRowRules = RowRules(::rowPlaces, ::dayNear, ::standsAtEnd, ::listMoved, ::followsAfterHand)
 
 /** A day, in days since 1970. */
 private const val D = 20_000
@@ -68,14 +72,36 @@ internal fun guardListEnd(rules: RowRules) {
     assertEquals("the only row, and no row", listOf(true, true), listOf(at(0, 0, count = 1), at(0, 0, count = 0)))
 }
 
+/** Mutation guard 5 (bug 895): the row decides which way a list went, and inside one row its offset. */
+internal fun guardListMoved(rules: RowRules) {
+    assertEquals("a list that stands still", listOf(0, 0), listOf(rules.moved(0, 0, 0, 0), rules.moved(3, 25, 3, 25)))
+    assertEquals("inside one row", listOf(-1, 1, -40), listOf(rules.moved(3, 25, 3, 24), rules.moved(3, 25, 3, 26), rules.moved(3, 40, 3, 0)))
+    assertEquals("into another row, whatever the offsets say", listOf(-1, 1, 2), listOf(rules.moved(3, 0, 2, 900), rules.moved(3, 900, 4, 0), rules.moved(3, 900, 5, 0)))
+}
+
+/** Mutation guard 6 (bug 895): the way up lets go also at the end, the way down follows again at the end only, and standing still decides nothing. */
+internal fun guardAfterHand(rules: RowRules) {
+    for (follows in listOf(true, false)) {
+        fun after(moved: Int, left: Float, atEnd: Boolean) = rules.afterHand(follows, moved, left, atEnd)
+        assertEquals("up, follows=$follows", listOf(false, false, false, false), listOf(after(-1, 0f, true), after(-300, 0f, false), after(-1, -5f, true), after(-1, 5f, true)))
+        assertEquals("down to the end, follows=$follows", listOf(true, true), listOf(after(1, 0f, true), after(300, -5f, true)))
+        assertEquals("down, but not to the end, follows=$follows", listOf(follows, follows), listOf(after(1, 0f, false), after(0, -5f, false)))
+        assertEquals("a pull against the end, follows=$follows", true, after(0, -0.5f, true))
+        assertEquals("nothing moved: a pull against the start, sideways, or inside a message, follows=$follows", listOf(follows, follows, follows), listOf(after(0, 5f, true), after(0, 0f, true), after(0, 0f, false)))
+        assertEquals("a pull that is no number, follows=$follows", follows, after(0, Float.NaN, true))
+    }
+}
+
 internal fun chatRowsGuards(rules: RowRules) {
     guardDayStarts(rules)
     guardReplies(rules)
     guardDayNear(rules)
     guardListEnd(rules)
+    guardListMoved(rules)
+    guardAfterHand(rules)
 }
 
-private val ROW_RULES = setOf("rowPlaces", "dayNear", "standsAtEnd")
+private val ROW_RULES = setOf("rowPlaces", "dayNear", "standsAtEnd", "listMoved", "followsAfterHand")
 
 internal object ChatRowsMutator : CodeMutator("dev.zigmini.app.ui.ChatScreenKt", { it in ROW_RULES }, emptyMap()) {
     /** [bytes] as `ChatScreenKt` in its own loader, called through reflection; [RowPlace] and [DayNear] come from the test class path. */
@@ -90,6 +116,8 @@ internal object ChatRowsMutator : CodeMutator("dev.zigmini.app.ui.ChatScreenKt",
         return RowRules(
             { days, agent -> call("rowPlaces", days, agent) as List<RowPlace> }, { day, today -> call("dayNear", day, today) as DayNear },
             { last, count, below, slack -> call("standsAtEnd", last, count, below, slack) as Boolean },
+            { fromRow, fromOffset, row, offset -> call("listMoved", fromRow, fromOffset, row, offset) as Int },
+            { follows, moved, left, atEnd -> call("followsAfterHand", follows, moved, left, atEnd) as Boolean },
         )
     }
 }
@@ -102,6 +130,10 @@ class ChatRowsGuardTest {
     @Test fun onlyTodayAndYesterdayHaveTheirWords() = guardDayNear(shippedRowRules)
 
     @Test fun aListIsAtItsEndWhenItsLastRowEndsWithinTheSlack() = guardListEnd(shippedRowRules)
+
+    @Test fun theRowAndThenItsOffsetSayWhichWayAListWent() = guardListMoved(shippedRowRules)
+
+    @Test fun theWayUpLetsGoAtOnceAndTheWayDownFollowsAgainAtTheEnd() = guardAfterHand(shippedRowRules)
 
     @Test fun theUnmutatedClassLoadedApartPassesEveryGuard() = chatRowsGuards(ChatRowsMutator.rules(ChatRowsMutator.original))
 

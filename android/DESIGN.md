@@ -435,8 +435,10 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
 - **DropdownMenu** (model picker): Material 3 defaults with 12sp Bold muted provider headers.
 - **Scroll buttons**: two round 44dp buttons, 6dp apart, 16dp from the right edge and 8dp above the composer, in the plain
   button material over a ground of `input` at 92%, so no word under it shows through; the low-spec look is opaque. Up holds the
-  list at the message while an answer comes, down to the end follows it again, and so does scrolling there or sending a text (bug
-  894, the web's rule: within 40dp of the end).
+  list at the message while an answer comes, down to the end follows it again, and so does sending a text (bug 894). The user's own
+  hand lets go on the first step up, however near the end is, and follows again on the way down within 40dp of the end (bug 895, the
+  web's rule). What counts is where the list went: a diagram that scrolls inside a message, a table pushed sideways, the keyboard
+  and a chat that got shorter decide nothing.
 - **Chat images**: the save mark is the download icon on a 34dp scrim in a 44dp press, named "Save to Photos".
 - **Mac documents** (`ui/HostDocuments.kt`): a chip on `card` with a 1dp `neutral` edge, 8dp corners and 8dp padding, in the
   composer and in a sent message.
