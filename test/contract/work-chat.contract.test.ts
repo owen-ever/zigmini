@@ -107,11 +107,14 @@ test("a work that waits for an answer reads the message at once, and its questio
 	await until("the turn is over", () => !screen.work().answering);
 	expect(rig.envelopes(id, 2)).toBe(1);
 	expect(screen.work().state).toBe("waiting_input");
+	// Counted before the answer: with it the work goes on, and its report of the end is one that main has to wake for.
+	const next = await rig.mainAfter(main);
+	expect([next.turns, notes(next.text).map(({ kind }) => kind)]).toEqual([1, ["message"]]);
 	const now = (await rig.request(`/api/decisions/${question.id}`)).body!;
 	const answer = await rig.request(`/api/decisions/${question.id}/answer`, { expectedRevision: now.revision, submissionId: crypto.randomUUID(), mode: now.allowedActions.includes("answer") ? "answer" : "resume",
 		response: { answers: { [now.payload.questions[0].id]: { selected: ["Yes"] } } } });
 	expect(answer.status).toBe(200);
-	expect((await rig.mainAfter(main)).turns).toBe(1);
+	await until("the work goes on with the answer", async () => await rig.state(id) === "completed");
 	await screen.close();
 }, 90_000);
 
@@ -189,6 +192,35 @@ test("a screen gets the conversation of the work it shows and nothing of any oth
 	// What the page draws holds no envelope and no text of the gateway's own.
 	expect(JSON.stringify(screen.rows())).not.toMatch(/ZGW_WORK_COMMAND|report_rule/);
 	await Promise.all([screen.close(), idle.close()]);
+}, 90_000);
+
+test("a screen gets the todo list of the work it shows, as the session keeps it, and every change of it", async () => {
+	const todo = (args: Record<string, unknown>) => `ZGW_TEST_TOOL ${JSON.stringify({ name: "todo", id: `t${crypto.randomUUID().slice(0, 8)}`, args })}`;
+	const [id, other] = [await rig.start("fixture:silent"), await rig.start("fixture:silent")];
+	await until("the first turns", () => rig.answers(id, SILENT) === 1 && rig.answers(other, SILENT) === 1);
+	const [screen, idle] = [await rig.connect(), await rig.connect()];
+	const lists = (from = screen) => from.events.filter((e) => e.type === "work.todo").map((e) => [e.conv, (e.data as { list: unknown }).list]);
+	const list = (...read: [string, string, string]) => ({ phases: [{ name: "Read", tasks: [{ text: "Open the file", status: read[0] }, { text: "Find the gap", status: read[1] }] }, { name: "Write", tasks: [{ text: "Fill it", status: read[2] }] }] });
+	const open = { type: "work.todo.open", data: { workId: id } }, conv = `work:${id}`;
+	screen.socket.send(JSON.stringify(open));
+	await until("the answer that there is none", () => lists().length === 1);
+	await rig.raw(other, todo({ op: "init", list: [{ phase: "Other", items: ["Not shown"] }] }));
+	await rig.raw(id, todo({ op: "init", list: [{ phase: "Read", items: ["Open the file", "Find the gap"] }, { phase: "Write", items: ["Fill it"] }] }));
+	await until("the list", () => lists().length === 2);
+	await rig.raw(id, todo({ op: "done", task: "Open the file" }));
+	await until("a task is done", () => lists().length === 3);
+	await rig.raw(id, todo({ op: "drop", task: "Fill it" }));
+	await until("a task is dropped", () => lists().length === 4);
+	expect(lists()).toEqual([[conv, null], [conv, list("in_progress", "pending", "pending")], [conv, list("completed", "in_progress", "pending")], [conv, list("completed", "in_progress", "abandoned")]]);
+	expect(lists(idle)).toEqual([]);
+	await screen.close();
+	await rig.restart();
+	const again = await rig.connect();
+	again.socket.send(JSON.stringify(open));
+	await until("the list after a restart", () => lists(again).length === 1);
+	expect(lists(again)).toEqual([[conv, list("completed", "in_progress", "abandoned")]]);
+	await again.close();
+	await idle.close();
 }, 90_000);
 
 test("a work whose folder is gone can be read and not be written to", async () => {

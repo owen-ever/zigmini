@@ -30,7 +30,11 @@
 | R8 | "작업 전체 멈추기"는 `cancel`(mode `interrupt`, `author: "user"`)이다. 작업은 "취소"가 된다 | `src/work.ts` |
 | R9 | 닫지 못한 완료, 실패, 취소 보고를 main에 보낼 때 `not_closed`와 까닭, 최신 번호를 함께 보낸다(버그 879) | `src/hub.ts` |
 | R10 | 작업 폴더가 없고 세션도 닫혔으면 보기만 된다. 서버가 까닭(`folder_missing`)을 준다 | `src/work-user.ts` |
-| R11 | 사용자 글도 보안검사(`MessageGuard`)를 지난다. 걸리면 지금의 보류 카드로 간다 | `src/work-user-api.ts` |
+| R11 | 사용자 글도 보안검사(`MessageGuard`)를 지난다. 걸리면 지금의 보류 카드로 간다 | `src/work-chat-api.ts` |
+| R12 | 작업의 글은 "지그미니(작업 ID 앞 8자)"라는 이름으로 보인다. main의 글은 main의 이름과 "main의 지시" 표시를 쓴다(운영자, 2026-12-29 오후) | `web/workchat.js` |
+| R13 | 할 일 목록은 작업 세션에 엔진이 남긴 가장 새 `senpi.todo-state`다. 단계, 할 일, 상태를 원래 글과 순서로 보여 주고 고치지 않는다. 할 일이 하나도 없으면 없다고 말한다 | `src/work-todo.ts` |
+| R14 | 할 일 목록은 화면에 연 작업만 읽는다. 처음에는 기록의 끝에서부터 찾고, 그 뒤에는 늘어난 부분만 읽는다. 바뀌면 보고 있는 화면에 보낸다 | `src/work-todo.ts` |
+| R15 | 대화와 할 일 목록은 잠금이 따로 있다. 하나만 열 수 있다 | `src/work-chat-lock.ts` |
 
 R2를 "상태를 바꿨다가 되돌리기"로 하지 않은 까닭: 답하는 도중에 게이트웨이가 다시 시작하면 되돌리는 단계가 빠질 수 있습니다. 처음부터 바꾸지 않으면 빠질 단계가 없습니다.
 
@@ -44,6 +48,7 @@ R2를 "상태를 바꿨다가 되돌리기"로 하지 않은 까닭: 답하는 �
   - `work.chat.row` `{ row }`
   - `work.chat.delta` `{ itemId, delta }`
   - `work.chat.work` `{ work }`
+- 할 일 목록: 클라이언트 → 서버 `{ type: "work.todo.open" | "work.todo.close", data: { workId } }`, 서버 → 연 소켓만 `{ type: "work.todo", conv: "work:<id>", data: { workId, list } }`. `list`는 `{ phases: [{ name, tasks: [{ text, status }] }] }` 또는 `null`이고 늘 전체다. `status`는 `pending`, `in_progress`, `completed`, `abandoned`다. 열려 있으면 `state.snapshot`에 `workTodo: true`가 있다
 - `GET /api/works/:id/chat?before=<cursor>` → `{ rows, before }` (오래된 쪽)
 - `POST /api/works/:id/chat/messages` `{ id, text, images?, reopen? }` → 200 `{ commandSeq, delivery }`, 409 `{ error: "folder_missing" }`, 422 보류
 - `POST /api/works/:id/chat/stop` `{ id, what: "answer" | "work" }` → 200 `{ stopped: true }`, 409 `{ error: "not_running" | "work_ended" }`

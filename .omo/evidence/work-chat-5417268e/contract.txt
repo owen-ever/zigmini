@@ -1,25 +1,27 @@
-# The tests with the real engine (0.0.4-beta) and a scripted model, 2026-12-29 14:42 KST, on the tree of the server commit.
-# bun test ./test/contract/work-chat-lock.contract.test.ts ./test/contract/work-chat.contract.test.ts ./test/contract/work-chat-update.contract.test.ts
-# The last two files run the opened feature: test:all leaves them out, bun run test:parked runs them.
+# The tests with the real engine (0.0.4-beta) and a scripted model, 2026-12-29 15:54 KST, on the tree of the commit that adds the todo list.
+# bun run heavy test --clean-env -- bun test ./test/contract/work-chat-lock.contract.test.ts ./test/contract/work-chat.contract.test.ts ./test/contract/work-chat-update.contract.test.ts
+# The last two files run the opened features: test:all leaves them out, bun run test:parked runs them.
+# This replaces an earlier run that was admitted to the heavy slot under the memory record of another command.
 bun test v1.4.2 (744846f84)
 test/contract/work-chat-lock.contract.test.ts:
-(pass) a shipped gateway answers everything of the closed feature like something it does not know [339.08ms]
+(pass) a shipped gateway answers everything of the closed feature like something it does not know [323.14ms]
 test/contract/work-chat.contract.test.ts:
-(pass) a gateway restart loses neither the message, nor the note for main, nor sends anything twice [2125.16ms]
-(pass) a running work reads the message while its tool runs, once, and main hears of it on its next turn [2275.45ms]
-(pass) a waiting work answers and waits again [1280.98ms]
-(pass) a work that waits for an answer reads the message at once, and its question can still be answered [869.32ms]
-(pass) a completed work answers and stays completed since the same time [1285.64ms]
-(pass) a cancelled work answers and stays cancelled since the same time [1667.25ms]
-(pass) a message right behind the end of a work is answered [644.91ms]
-(pass) reopening gives an ended work a task that it reports on [777.16ms]
-(pass) the user's stop of an answer keeps the work waiting without waking main, and the next message goes on [1475.62ms]
-(pass) a screen gets the conversation of the work it shows and nothing of any other [1169.72ms]
-(pass) a work whose folder is gone can be read and not be written to [921.45ms]
-(pass) a page of another site can neither read, watch, write to nor stop a work [482.14ms]
+(pass) a gateway restart loses neither the message, nor the note for main, nor sends anything twice [2058.46ms]
+(pass) a running work reads the message while its tool runs, once, and main hears of it on its next turn [2237.24ms]
+(pass) a waiting work answers and waits again [1372.82ms]
+(pass) a work that waits for an answer reads the message at once, and its question can still be answered [1113.93ms]
+(pass) a completed work answers and stays completed since the same time [1378.22ms]
+(pass) a cancelled work answers and stays cancelled since the same time [1603.54ms]
+(pass) a message right behind the end of a work is answered [581.19ms]
+(pass) reopening gives an ended work a task that it reports on [881.50ms]
+(pass) the user's stop of an answer keeps the work waiting without waking main, and the next message goes on [1537.50ms]
+(pass) a screen gets the conversation of the work it shows and nothing of any other [1071.43ms]
+(pass) a screen gets the todo list of the work it shows, as the session keeps it, and every change of it [2001.17ms]
+(pass) a work whose folder is gone can be read and not be written to [774.13ms]
+(pass) a page of another site can neither read, watch, write to nor stop a work [541.65ms]
 test/contract/work-chat-update.contract.test.ts:
-(pass) a message the user sends while the work moves to the new engine is read there once, and main reads its note once [13988.42ms]
- 14 pass
+(pass) a message the user sends while the work moves to the new engine is read there once, and main reads its note once [13620.05ms]
+ 15 pass
  0 fail
- 75 expect() calls
-Ran 14 tests across 3 files. [35.73s]
+ 81 expect() calls
+Ran 15 tests across 3 files. [37.10s]

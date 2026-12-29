@@ -22,22 +22,22 @@ test("a shipped gateway answers everything of the closed feature like something 
 		page.socket.send(JSON.stringify({ type: "hello", data: { client: "web-dev", version: "0.1.0" } }));
 		const { data } = await page.wait("snapshot", (event) => event.type === "state.snapshot");
 		expect((data as { workStatus: { items: { id: string }[] } }).workStatus.items.map(({ id }) => id)).toContain(work.id);
-		expect(JSON.stringify(data).toLowerCase()).not.toContain("workchat");
+		expect(JSON.stringify(data)).not.toMatch(/workchat|worktodo/i);
 		const answer = async (method: string, path: string) => {
 			const response = await fetch(`http://127.0.0.1:${port}${path}`, { method, ...(method === "POST" ? { headers: { "content-type": "application/json" }, body: JSON.stringify({ id: crypto.randomUUID(), text: "hi", what: "work" }) } : {}) });
 			return [response.status, response.headers.get("content-type"), await response.text()];
 		};
 		for (const [method, path] of [["GET", `/api/works/${work.id}/chat`], ["POST", `/api/works/${work.id}/chat/messages`], ["POST", `/api/works/${work.id}/chat/stop`],
-			["GET", "/workchat.js"], ["GET", "/WorkChat-State.js"], ["GET", "/workchat.css"], ["GET", "/i18n/workchat.js"]] as const) {
+			["GET", "/workchat.js"], ["GET", "/WorkChat-State.js"], ["GET", "/workchat.css"], ["GET", "/i18n/workchat.js"], ["GET", "/worktodo.js"], ["GET", "/worktodo.css"], ["GET", "/i18n/worktodo.js"]] as const) {
 			expect([path, await answer(method, path)]).toEqual([path, await answer(method, "/api/no-such-address")]);
 		}
 		for (const path of ["/", "/app.js", "/workstatus.js", "/style.css"]) {
 			const [status, , text] = await answer("GET", path);
-			expect([path, status, String(text).toLowerCase().includes("workchat")]).toEqual([path, 200, false]);
+			expect([path, status, /workchat|worktodo/i.test(String(text))]).toEqual([path, 200, false]);
 		}
 		// The gateway answers one socket's messages in order, so the page of the chat history ends the wait for an answer that must not come.
 		const from = page.events.length;
-		for (const type of ["work.chat.open", "work.chat.close", "no.such.message"]) page.socket.send(JSON.stringify({ type, data: { workId: work.id } }));
+		for (const type of ["work.chat.open", "work.chat.close", "work.todo.open", "work.todo.close", "no.such.message"]) page.socket.send(JSON.stringify({ type, data: { workId: work.id } }));
 		page.socket.send(JSON.stringify({ type: "history.get", conv: "main" }));
 		await page.wait("history", (event) => event.type.startsWith("history"), from);
 		expect(page.events.slice(from).filter((event) => event.conv?.startsWith("work:") || event.type === "error")).toEqual([]);

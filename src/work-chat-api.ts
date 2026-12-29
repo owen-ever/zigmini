@@ -5,6 +5,7 @@ import { SecurityCheckError, type MessageGuard, type SecurityChecker } from "./s
 import type { Store, WorkItem } from "./store.ts";
 import { deliveryShown, WorkChat, type WorkChatWork } from "./work-chat.ts";
 import type { WorkStatusFeed } from "./work-status.ts";
+import { type Screen, WorkScreens } from "./work-screens.ts";
 import type { WorkWatcher } from "./work-watch.ts";
 import { RoutingError, type WorkRouter } from "./work.ts";
 import { userMessageKey } from "./work-user.ts";
@@ -20,7 +21,6 @@ const MAX_PICTURES = 4;
 /** The user's own messages that are drawn from the store, for the ones the work has not read yet. */
 const MESSAGES = 50;
 
-interface Screen { send(text: string): unknown }
 interface Deps {
 	readonly store: Store;
 	readonly work: WorkRouter;
@@ -38,18 +38,14 @@ interface Deps {
 function record(value: unknown): value is Record<string, unknown> { return typeof value === "object" && value !== null && !Array.isArray(value); }
 
 export class WorkChatApi {
-	/** Which screens show which work. A work nobody looks at sends nothing. */
-	private readonly screens = new Map<string, Set<Screen>>();
+	private readonly screens = new WorkScreens();
 	private readonly chat: WorkChat;
 
 	constructor(private readonly d: Deps) {
 		this.chat = new WorkChat({
 			checker: d.checker, home: d.home, work: (id) => d.store.getWork(id), messages: (id) => d.store.userMessages(id, MESSAGES),
-			detail: (work) => this.detail(work), watched: (id) => this.screens.has(id),
-			publish: (id, type, data) => {
-				const text = d.envelope(type, data, `work:${id}`);
-				for (const screen of this.screens.get(id) ?? []) screen.send(text);
-			},
+			detail: (work) => this.detail(work), watched: (id) => this.screens.shown(id),
+			publish: (id, type, data) => this.screens.send(id, d.envelope(type, data, `work:${id}`)),
 		});
 	}
 
@@ -59,25 +55,22 @@ export class WorkChatApi {
 
 	/** A command or the state of a work changed; without an id, any work can have. */
 	changed(workId?: string): void {
-		for (const id of workId === undefined ? [...this.screens.keys()] : [workId]) this.chat.changed(id);
+		for (const id of workId === undefined ? this.screens.works() : [workId]) this.chat.changed(id);
 	}
 
 	/** Takes a socket message of this feature. The screen is entered first, so nothing that happens while the page is read is missed. */
 	message(screen: Screen, { type, data }: { readonly type: string; readonly data?: unknown }): boolean {
 		if (type !== "work.chat.open" && type !== "work.chat.close") return false;
 		const workId = record(data) && typeof data.workId === "string" ? data.workId : "";
-		this.leave(screen, workId);
+		this.screens.leave(screen, workId);
 		if (type === "work.chat.close" || !this.d.store.getWork(workId)) return true;
-		this.screens.set(workId, (this.screens.get(workId) ?? new Set()).add(screen));
+		this.screens.show(workId, screen);
 		screen.send(this.d.envelope("work.chat.page", this.chat.open(workId), `work:${workId}`));
 		return true;
 	}
 
-	/** The screen closed this work, or went away and with it all of them. */
-	leave(screen: Screen, workId?: string): void {
-		for (const [id, screens] of this.screens) {
-			if ((workId === undefined || id === workId) && screens.delete(screen) && screens.size === 0) this.screens.delete(id);
-		}
+	leave(screen: Screen): void {
+		this.screens.leave(screen);
 	}
 
 	/** Null: not an address of this feature. */

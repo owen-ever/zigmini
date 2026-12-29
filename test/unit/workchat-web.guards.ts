@@ -369,7 +369,7 @@ const OPEN_A = { type: "work.chat.open", data: { workId: "a" } }, CLOSE_A = { ty
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "L01 no file of web/ names the view except the files a closed gateway does not serve", run(m) {
 		const naming = [...m.web].filter(([, text]) => /workchat/i.test(text)).map(([path]) => path);
-		deepStrictEqual(naming.filter((path) => !m.lock.hiddenWorkChatFile(`/${path}`)), []);
+		deepStrictEqual(naming.filter((path) => !m.lock.hiddenWorkFile(`/${path}`)), []);
 		// The walk read the real folder: the page is there, and the view that names itself.
 		deepStrictEqual([["app.js", "index.html", "style.css"].filter((path) => !m.web.has(path)), naming.includes("workchat.js")], [[], true]);
 	} },
