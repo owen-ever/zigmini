@@ -1,0 +1,369 @@
+{
+  "target": "page check (src/page-origin.ts, the entry of src/main.ts)",
+  "seed": 320187385,
+  "excluded": {},
+  "bundles": {
+    "page": {
+      "candidates": 36,
+      "results": [
+        {
+          "id": "src/page-origin.ts#statement-deletion#0#return answer;",
+          "file": "src/page-origin.ts",
+          "line": 58,
+          "operator": "statement-deletion",
+          "before": "\treturn answer;",
+          "after": "",
+          "killedBy": "an answer is shown only inside the gateway's own pages, and a policy it already has stays: undefined is not an object (evaluating 'plain.status')",
+          "verdict": "killed",
+          "ms": 50
+        },
+        {
+          "id": "src/page-origin.ts#logical-flip#1#if ((req.method === \"GET\" || req.method === \"HEAD\") && !headers.has(\"origin\")) {",
+          "file": "src/page-origin.ts",
+          "line": 46,
+          "operator": "logical-flip",
+          "before": "\tif ((req.method === \"GET\" || req.method === \"HEAD\") && !headers.has(\"origin\")) {",
+          "after": "\tif ((req.method === \"GET\" || req.method === \"HEAD\") || !headers.has(\"origin\")) {",
+          "killedBy": "a page of another site is refused with every method, also when it is on another port, in a sealed frame or has no readable name: GET {\"host\":\"127.0.0.1:8700\",\"origin\":\"https://www.example.com\"}",
+          "verdict": "killed",
+          "ms": 46
+        },
+        {
+          "id": "src/page-origin.ts#statement-deletion#0#if (!URL.canParse(page)) return false;",
+          "file": "src/page-origin.ts",
+          "line": 25,
+          "operator": "statement-deletion",
+          "before": "\tif (!URL.canParse(page)) return false;",
+          "after": "",
+          "killedBy": "a page of another site is refused with every method, also when it is on another port, in a sealed frame or has no readable name: Invalid URL",
+          "verdict": "killed",
+          "ms": 48
+        },
+        {
+          "id": "src/page-origin.ts#statement-deletion#0#return otherSite && (headers.get(\"sec-fetch-mode\") !== \"navigate\" || FRAMES.has(headers.get(\"sec-fetch-dest\") ?? \"\"));",
+          "file": "src/page-origin.ts",
+          "line": 47,
+          "operator": "statement-deletion",
+          "before": "\t\treturn otherSite && (headers.get(\"sec-fetch-mode\") !== \"navigate\" || FRAMES.has(headers.get(\"sec-fetch-dest\") ?? \"\"));",
+          "after": "",
+          "killedBy": "a link from another site opens the gateway, but that site cannot load anything from it: GET {\"host\":\"127.0.0.1:8700\",\"sec-fetch-site\":\"cross-site\",\"sec-fetch-mode\":\"navigate\",\"referer\":\"https://www.example.com/page\"}",
+          "verdict": "killed",
+          "ms": 47
+        },
+        {
+          "id": "src/page-origin.ts#equality-flip#0#const otherSite = fromOtherSite(headers) && headers.get(\"sec-fetch-site\") !== \"none\";",
+          "file": "src/page-origin.ts",
+          "line": 45,
+          "operator": "equality-flip",
+          "before": "\tconst otherSite = fromOtherSite(headers) && headers.get(\"sec-fetch-site\") !== \"none\";",
+          "after": "\tconst otherSite = fromOtherSite(headers) && headers.get(\"sec-fetch-site\") === \"none\";",
+          "killedBy": "what the browser says about the site counts too, with or without Origin: GET {\"host\":\"127.0.0.1:8700\",\"origin\":\"http://127.0.0.1:8700\",\"sec-fetch-site\":\"cross-site\"}",
+          "verdict": "killed",
+          "ms": 46
+        },
+        {
+          "id": "src/page-origin.ts#statement-deletion#0#return site !== null && site !== \"same-origin\";",
+          "file": "src/page-origin.ts",
+          "line": 10,
+          "operator": "statement-deletion",
+          "before": "\treturn site !== null && site !== \"same-origin\";",
+          "after": "",
+          "killedBy": "a program that names no page passes with every method: GET {\"host\":\"127.0.0.1:8700\"}",
+          "verdict": "killed",
+          "ms": 46
+        },
+        {
+          "id": "src/page-origin.ts#negation-removal#0#return otherSite || (page !== null && !sameAddress(page, headers));",
+          "file": "src/page-origin.ts",
+          "line": 50,
+          "operator": "negation-removal",
+          "before": "\treturn otherSite || (page !== null && !sameAddress(page, headers));",
+          "after": "\treturn otherSite || (page !== null && sameAddress(page, headers));",
+          "killedBy": "the gateway's own page passes under each address it is open at: GET {\"host\":\"127.0.0.1:8700\",\"origin\":\"http://127.0.0.1:8700\"}",
+          "verdict": "killed",
+          "ms": 46
+        },
+        {
+          "id": "src/page-origin.ts#logical-flip#0#if (protocol !== \"https:\" && headers.get(\"x-forwarded-proto\") === \"https\") return false;",
+          "file": "src/page-origin.ts",
+          "line": 27,
+          "operator": "logical-flip",
+          "before": "\tif (protocol !== \"https:\" && headers.get(\"x-forwarded-proto\") === \"https\") return false;",
+          "after": "\tif (protocol !== \"https:\" || headers.get(\"x-forwarded-proto\") === \"https\") return false;",
+          "killedBy": "the gateway's own page passes under each address it is open at: GET {\"host\":\"127.0.0.1:8700\",\"origin\":\"http://127.0.0.1:8700\"}",
+          "verdict": "killed",
+          "ms": 46
+        },
+        {
+          "id": "src/page-origin.ts#logical-flip#0#return site !== null && site !== \"same-origin\";",
+          "file": "src/page-origin.ts",
+          "line": 10,
+          "operator": "logical-flip",
+          "before": "\treturn site !== null && site !== \"same-origin\";",
+          "after": "\treturn site !== null || site !== \"same-origin\";",
+          "killedBy": "a program that names no page passes with every method: GET {\"host\":\"127.0.0.1:8700\"}",
+          "verdict": "killed",
+          "ms": 47
+        },
+        {
+          "id": "src/page-origin.ts#equality-flip#0#return site !== null && site !== \"same-origin\";",
+          "file": "src/page-origin.ts",
+          "line": 10,
+          "operator": "equality-flip",
+          "before": "\treturn site !== null && site !== \"same-origin\";",
+          "after": "\treturn site === null && site !== \"same-origin\";",
+          "killedBy": "a program that names no page passes with every method: GET {\"host\":\"127.0.0.1:8700\"}",
+          "verdict": "killed",
+          "ms": 46
+        },
+        {
+          "id": "src/page-origin.ts#logical-flip#0#const otherSite = fromOtherSite(headers) && headers.get(\"sec-fetch-site\") !== \"none\";",
+          "file": "src/page-origin.ts",
+          "line": 45,
+          "operator": "logical-flip",
+          "before": "\tconst otherSite = fromOtherSite(headers) && headers.get(\"sec-fetch-site\") !== \"none\";",
+          "after": "\tconst otherSite = fromOtherSite(headers) || headers.get(\"sec-fetch-site\") !== \"none\";",
+          "killedBy": "a program that names no page passes with every method: GET {\"host\":\"127.0.0.1:8700\"}",
+          "verdict": "killed",
+          "ms": 46
+        },
+        {
+          "id": "src/page-origin.ts#statement-deletion#0#return URL.canParse(address) && new URL(address).host === host;",
+          "file": "src/page-origin.ts",
+          "line": 30,
+          "operator": "statement-deletion",
+          "before": "\t\treturn URL.canParse(address) && new URL(address).host === host;",
+          "after": "",
+          "killedBy": "the gateway's own page passes under each address it is open at: GET {\"host\":\"127.0.0.1:8700\",\"origin\":\"http://127.0.0.1:8700\"}",
+          "verdict": "killed",
+          "ms": 46
+        },
+        {
+          "id": "src/page-origin.ts#equality-flip#0#if (page === null) return null;",
+          "file": "src/page-origin.ts",
+          "line": 16,
+          "operator": "equality-flip",
+          "before": "\tif (page === null) return null;",
+          "after": "\tif (page !== null) return null;",
+          "killedBy": "a program that names no page passes with every method: POST {\"host\":\"127.0.0.1:8700\"}",
+          "verdict": "killed",
+          "ms": 46
+        },
+        {
+          "id": "src/page-origin.ts#equality-flip#0#if (protocol !== \"https:\" && headers.get(\"x-forwarded-proto\") === \"https\") return false;",
+          "file": "src/page-origin.ts",
+          "line": 27,
+          "operator": "equality-flip",
+          "before": "\tif (protocol !== \"https:\" && headers.get(\"x-forwarded-proto\") === \"https\") return false;",
+          "after": "\tif (protocol === \"https:\" && headers.get(\"x-forwarded-proto\") === \"https\") return false;",
+          "killedBy": "the own page passes behind a proxy that takes https, with and without a port of its own: GET {\"host\":\"gw.example.net\",\"origin\":\"https://gw.example.net\",\"x-forwarded-proto\":\"https\"}",
+          "verdict": "killed",
+          "ms": 46
+        },
+        {
+          "id": "src/page-origin.ts#statement-deletion#0#if (protocol !== \"https:\" && headers.get(\"x-forwarded-proto\") === \"https\") return false;",
+          "file": "src/page-origin.ts",
+          "line": 27,
+          "operator": "statement-deletion",
+          "before": "\tif (protocol !== \"https:\" && headers.get(\"x-forwarded-proto\") === \"https\") return false;",
+          "after": "",
+          "killedBy": "a page of another site is refused with every method, also when it is on another port, in a sealed frame or has no readable name: POST {\"host\":\"gw.example.net\",\"origin\":\"http://gw.example.net\",\"x-forwarded-proto\":\"https\"}",
+          "verdict": "killed",
+          "ms": 48
+        },
+        {
+          "id": "src/page-origin.ts#equality-flip#1#if (protocol !== \"https:\" && headers.get(\"x-forwarded-proto\") === \"https\") return false;",
+          "file": "src/page-origin.ts",
+          "line": 27,
+          "operator": "equality-flip",
+          "before": "\tif (protocol !== \"https:\" && headers.get(\"x-forwarded-proto\") === \"https\") return false;",
+          "after": "\tif (protocol !== \"https:\" && headers.get(\"x-forwarded-proto\") !== \"https\") return false;",
+          "killedBy": "the gateway's own page passes under each address it is open at: GET {\"host\":\"127.0.0.1:8700\",\"origin\":\"http://127.0.0.1:8700\"}",
+          "verdict": "killed",
+          "ms": 47
+        },
+        {
+          "id": "src/page-origin.ts#equality-flip#1#return site !== null && site !== \"same-origin\";",
+          "file": "src/page-origin.ts",
+          "line": 10,
+          "operator": "equality-flip",
+          "before": "\treturn site !== null && site !== \"same-origin\";",
+          "after": "\treturn site !== null && site === \"same-origin\";",
+          "killedBy": "the gateway's own page passes under each address it is open at: GET {\"host\":\"127.0.0.1:8700\",\"origin\":\"http://127.0.0.1:8700\",\"sec-fetch-site\":\"same-origin\"}",
+          "verdict": "killed",
+          "ms": 47
+        },
+        {
+          "id": "src/page-origin.ts#logical-flip#1#return otherSite && (headers.get(\"sec-fetch-mode\") !== \"navigate\" || FRAMES.has(headers.get(\"sec-fetch-dest\") ?? \"\"));",
+          "file": "src/page-origin.ts",
+          "line": 47,
+          "operator": "logical-flip",
+          "before": "\t\treturn otherSite && (headers.get(\"sec-fetch-mode\") !== \"navigate\" || FRAMES.has(headers.get(\"sec-fetch-dest\") ?? \"\"));",
+          "after": "\t\treturn otherSite && (headers.get(\"sec-fetch-mode\") !== \"navigate\" && FRAMES.has(headers.get(\"sec-fetch-dest\") ?? \"\"));",
+          "killedBy": "a link from another site opens the gateway, but that site cannot load anything from it: GET {\"host\":\"127.0.0.1:8700\",\"sec-fetch-site\":\"cross-site\",\"sec-fetch-mode\":\"no-cors\"}",
+          "verdict": "killed",
+          "ms": 47
+        },
+        {
+          "id": "src/page-origin.ts#negation-removal#0#if (!URL.canParse(page)) return false;",
+          "file": "src/page-origin.ts",
+          "line": 25,
+          "operator": "negation-removal",
+          "before": "\tif (!URL.canParse(page)) return false;",
+          "after": "\tif (URL.canParse(page)) return false;",
+          "killedBy": "the gateway's own page passes under each address it is open at: GET {\"host\":\"127.0.0.1:8700\",\"origin\":\"http://127.0.0.1:8700\"}",
+          "verdict": "killed",
+          "ms": 48
+        },
+        {
+          "id": "src/page-origin.ts#equality-flip#0#return otherSite || (page !== null && !sameAddress(page, headers));",
+          "file": "src/page-origin.ts",
+          "line": 50,
+          "operator": "equality-flip",
+          "before": "\treturn otherSite || (page !== null && !sameAddress(page, headers));",
+          "after": "\treturn otherSite || (page === null && !sameAddress(page, headers));",
+          "killedBy": "a program that names no page passes with every method: POST {\"host\":\"127.0.0.1:8700\"}",
+          "verdict": "killed",
+          "ms": 47
+        },
+        {
+          "id": "src/page-origin.ts#logical-flip#0#return otherSite || (page !== null && !sameAddress(page, headers));",
+          "file": "src/page-origin.ts",
+          "line": 50,
+          "operator": "logical-flip",
+          "before": "\treturn otherSite || (page !== null && !sameAddress(page, headers));",
+          "after": "\treturn otherSite && (page !== null && !sameAddress(page, headers));",
+          "killedBy": "a page of another site is refused with every method, also when it is on another port, in a sealed frame or has no readable name: GET {\"host\":\"127.0.0.1:8700\",\"origin\":\"https://www.example.com\"}",
+          "verdict": "killed",
+          "ms": 48
+        },
+        {
+          "id": "src/page-origin.ts#equality-flip#0#if ((req.method === \"GET\" || req.method === \"HEAD\") && !headers.has(\"origin\")) {",
+          "file": "src/page-origin.ts",
+          "line": 46,
+          "operator": "equality-flip",
+          "before": "\tif ((req.method === \"GET\" || req.method === \"HEAD\") && !headers.has(\"origin\")) {",
+          "after": "\tif ((req.method !== \"GET\" || req.method === \"HEAD\") && !headers.has(\"origin\")) {",
+          "killedBy": "what the browser says about the site counts too, with or without Origin: POST {\"host\":\"127.0.0.1:8700\",\"sec-fetch-site\":\"cross-site\",\"sec-fetch-mode\":\"navigate\"}",
+          "verdict": "killed",
+          "ms": 49
+        },
+        {
+          "id": "src/page-origin.ts#logical-flip#1#return otherSite || (page !== null && !sameAddress(page, headers));",
+          "file": "src/page-origin.ts",
+          "line": 50,
+          "operator": "logical-flip",
+          "before": "\treturn otherSite || (page !== null && !sameAddress(page, headers));",
+          "after": "\treturn otherSite || (page !== null || !sameAddress(page, headers));",
+          "killedBy": "a program that names no page passes with every method: POST {\"host\":\"127.0.0.1:8700\"}",
+          "verdict": "killed",
+          "ms": 46
+        },
+        {
+          "id": "src/page-origin.ts#boolean-flip#0#if (protocol !== \"https:\" && headers.get(\"x-forwarded-proto\") === \"https\") return false;",
+          "file": "src/page-origin.ts",
+          "line": 27,
+          "operator": "boolean-flip",
+          "before": "\tif (protocol !== \"https:\" && headers.get(\"x-forwarded-proto\") === \"https\") return false;",
+          "after": "\tif (protocol !== \"https:\" && headers.get(\"x-forwarded-proto\") === \"https\") return true;",
+          "killedBy": "a page of another site is refused with every method, also when it is on another port, in a sealed frame or has no readable name: POST {\"host\":\"gw.example.net\",\"origin\":\"http://gw.example.net\",\"x-forwarded-proto\":\"https\"}",
+          "verdict": "killed",
+          "ms": 47
+        }
+      ]
+    },
+    "entry": {
+      "candidates": 8,
+      "results": [
+        {
+          "id": "src/main.ts#equality-flip#0#...entry(false, identity !== null), websocket });",
+          "file": "src/main.ts",
+          "line": 1563,
+          "operator": "equality-flip",
+          "before": "\t...entry(false, identity !== null), websocket });",
+          "after": "\t...entry(false, identity === null), websocket });",
+          "killedBy": "load: enroll_exchange:401",
+          "verdict": "killed",
+          "ms": 155
+        },
+        {
+          "id": "src/main.ts#answer-for-any-frame#0#return answer && ownFramesOnly(answer);",
+          "file": "src/main.ts",
+          "line": 1558,
+          "operator": "answer-for-any-frame",
+          "before": "\treturn answer && ownFramesOnly(answer);",
+          "after": "\treturn answer && answer;",
+          "killedBy": "every answer of both ports may be shown only inside the gateway's own pages, and another site's frame gets no page: / none",
+          "verdict": "killed",
+          "ms": 521
+        },
+        {
+          "id": "src/main.ts#logical-flip#0#return answer && ownFramesOnly(answer);",
+          "file": "src/main.ts",
+          "line": 1558,
+          "operator": "logical-flip",
+          "before": "\treturn answer && ownFramesOnly(answer);",
+          "after": "\treturn answer || ownFramesOnly(answer);",
+          "killedBy": "every answer of both ports may be shown only inside the gateway's own pages, and another site's frame gets no page: / none",
+          "verdict": "killed",
+          "ms": 528
+        },
+        {
+          "id": "src/main.ts#boolean-flip#0#...entry(false, identity !== null), websocket });",
+          "file": "src/main.ts",
+          "line": 1563,
+          "operator": "boolean-flip",
+          "before": "\t...entry(false, identity !== null), websocket });",
+          "after": "\t...entry(true, identity !== null), websocket });",
+          "killedBy": "load: enroll_exchange:404",
+          "verdict": "killed",
+          "ms": 155
+        },
+        {
+          "id": "src/main.ts#boolean-flip#0#const entry = (trusted: boolean, encrypted = false) => httpAnswers<Conn>(async (req, srv) => {",
+          "file": "src/main.ts",
+          "line": 1556,
+          "operator": "boolean-flip",
+          "before": "const entry = (trusted: boolean, encrypted = false) => httpAnswers<Conn>(async (req, srv) => {",
+          "after": "const entry = (trusted: boolean, encrypted = true) => httpAnswers<Conn>(async (req, srv) => {",
+          "killedBy": "a request on the web port isn't taken for one of the encrypted app port, whose first use ends the phone's earlier registration: after the request",
+          "verdict": "killed",
+          "ms": 670
+        },
+        {
+          "id": "src/main.ts#statement-deletion#0#return answer && ownFramesOnly(answer);",
+          "file": "src/main.ts",
+          "line": 1558,
+          "operator": "statement-deletion",
+          "before": "\treturn answer && ownFramesOnly(answer);",
+          "after": "",
+          "killedBy": "load: JSON Parse error: Unexpected identifier \"Welcome\"",
+          "verdict": "killed",
+          "ms": 154
+        },
+        {
+          "id": "src/main.ts#boolean-flip#0#const trustedServer = Bun.serve<Conn>({ port: config.port, hostname: config.host, ...entry(true), websocket });",
+          "file": "src/main.ts",
+          "line": 1560,
+          "operator": "boolean-flip",
+          "before": "const trustedServer = Bun.serve<Conn>({ port: config.port, hostname: config.host, ...entry(true), websocket });",
+          "after": "const trustedServer = Bun.serve<Conn>({ port: config.port, hostname: config.host, ...entry(false), websocket });",
+          "killedBy": "load: enroll_token:401",
+          "verdict": "killed",
+          "ms": 155
+        },
+        {
+          "id": "src/main.ts#entry-without-check#0#const answer = hostGuard.refusal(req) ?? await handle(req, srv, trusted, encrypted);",
+          "file": "src/main.ts",
+          "line": 1557,
+          "operator": "entry-without-check",
+          "before": "\tconst answer = hostGuard.refusal(req) ?? await handle(req, srv, trusted, encrypted);",
+          "after": "\tconst answer = await handle(req, srv, trusted, encrypted);",
+          "killedBy": "both ports refuse every path to a page of another site, and the log names the path only: web POST /api/notify from https://www.example.com",
+          "verdict": "killed",
+          "ms": 163
+        }
+      ]
+    }
+  }
+}
