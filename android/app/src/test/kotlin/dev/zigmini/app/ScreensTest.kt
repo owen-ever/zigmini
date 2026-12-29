@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.height
 import dev.zigmini.app.ui.AppActions
 import dev.zigmini.app.ui.ImageLoader
 import dev.zigmini.app.ui.LocalImageLoader
+import dev.zigmini.app.ui.ThemeChoice
 import dev.zigmini.app.ui.ZigApp
 import dev.zigmini.app.ui.ZigProse
 import dev.zigmini.app.ui.ZigTheme
@@ -91,6 +92,9 @@ import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.InboxState
 import dev.zigmini.core.ModelChoice
 import dev.zigmini.core.ModelInfo
+import dev.zigmini.core.Outbox
+import dev.zigmini.core.OutboxEntry
+import dev.zigmini.core.OutboxState
 import dev.zigmini.core.QuestionAnswer
 import dev.zigmini.core.ServedApp
 import dev.zigmini.core.SlashCommand
@@ -102,6 +106,9 @@ import dev.zigmini.core.parseEnvelope
 import dev.zigmini.core.toJson
 import java.io.File
 import java.io.IOException
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlin.math.abs
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -309,6 +316,40 @@ class ScreensTest {
         rule.onAllNodesWithTag("day-line").assertCountEquals(1)
         rule.onAllNodesWithTag("bot-avatar", useUnmergedTree = true).assertCountEquals(0)
         shoot("chat-replies")
+    }
+
+    /** Improvement 901: the date stands in the middle of a line above the first row of each day, also when that row is a line of the gateway or a text that waits. */
+    @Test
+    fun aLineWithTheDateStandsAboveTheFirstRowOfEachDay() {
+        fun noon(day: Int) = LocalDate.of(2025, 12, day).atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant()
+        fun event(seq: Int, day: Int, type: String, data: String) =
+            parseEnvelope("""{"v":1,"id":"s$seq","seq":$seq,"ts":"${noon(day)}","conv":"main","type":"$type","data":$data}""")!!
+        fun waits(id: String, day: Int, text: String) = OutboxEntry(id, "main", text, emptyList(), emptyList(), null, noon(day).toEpochMilli(), OutboxState.Sending)
+        val state = UiState(
+            screen = Screen.Chat, connection = GatewaySocket.State.OPEN, uiLanguage = UiLanguage.KO,
+            chat = ChatState(omo = "ready", lang = UiLanguage.KO).withHistory(listOf(
+                event(1, 28, "message.user", """{"text":"사진을 정리해 줘요","trust":"owner"}"""),
+                event(2, 28, "message.final", """{"itemId":"b2","text":"네. 정리하겠습니다."}"""),
+                event(3, 29, "notice", """{"message":"작업을 중단했습니다.","level":"info"}"""),
+                event(4, 29, "message.final", """{"itemId":"b4","text":"사진을 모두 정리했습니다."}"""),
+            )),
+            outbox = Outbox(listOf(waits("o5", 27, "늦게 가는 글"), waits("o6", 30, "고마워요"))),
+        )
+        val theme = mutableStateOf(ThemeChoice.Light)
+        rule.setContent { ZigTheme(theme.value) { ZigApp(state, AppActions()) } }
+        val middle = rule.onRoot().getBoundsInRoot().right / 2
+        fun top(text: String) = rule.onNodeWithText(text).assertIsDisplayed().getBoundsInRoot().top
+        val lines = listOf("2025년 12월 28일 일요일", "2025년 12월 29일 월요일", "2025년 12월 30일 화요일")
+        rule.onAllNodesWithTag("day-line").assertCountEquals(lines.size)
+        val order = listOf(lines[0], "사진을 정리해 줘요", "네. 정리하겠습니다.", lines[1], "알림: 작업을 중단했습니다.", "사진을 모두 정리했습니다.", "늦게 가는 글", lines[2], "고마워요")
+        assertEquals(order, order.sortedBy { top(it) })
+        for (line in lines) {
+            val at = rule.onNodeWithText(line).getBoundsInRoot()
+            assertTrue("$line stands in the middle: $at", abs((at.left + at.right).value / 2 - middle.value) <= 1f)
+        }
+        shoot("chat-days-light")
+        theme.value = ThemeChoice.Dark
+        shoot("chat-days-dark")
     }
 
     @Test

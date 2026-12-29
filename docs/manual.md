@@ -1094,6 +1094,7 @@ A gateway that's older than the app has no accounts screen; the app then hides i
 - **Stop** shows only while the agent works, and stops the running work.
 - **Ultra send** and **Swarm send** show once you type text. Long press one to see what it does. See 2.2 for details.
 - Tap a web address in the chat to open it in the phone's browser.
+- A thin line with the date in the middle stands above the first message of each day, as on the web.
 
 ## 5. Common
 

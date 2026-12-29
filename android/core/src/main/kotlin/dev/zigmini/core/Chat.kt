@@ -59,7 +59,7 @@ sealed interface ChatItem {
      * the completed answer's statistics (improvement 183), shown apart from [text] and never part of it.
      */
     data class Bot(override val key: String, val ts: String, val text: String, val streaming: Boolean, val sourceSeq: Long? = null, val precomment: Boolean = false, val stats: TurnStats? = null) : ChatItem
-    data class System(override val key: String, val text: String, val error: Boolean) : ChatItem
+    data class System(override val key: String, val text: String, val error: Boolean, val ts: String? = null) : ChatItem
     data class Action(override val key: String, val ts: String, val request: ActionRequest, val resolved: String?) : ChatItem
     /** Improvement 165: a message held by the security check; [values] come from the gateway only, never from the engine. */
     data class Held(override val key: String, val source: String, val values: List<HeldValue>, val resolved: String?) : ChatItem
@@ -224,8 +224,8 @@ data class ChatState(
                 items = items.map { if (it is ChatItem.Bot && it.streaming) it.copy(streaming = false) else it },
                 orders = orders + items.filter { it.key !in orders }.associate { it.key to (e.seq ?: lastSeq) },
             )
-            "notice" -> add(ChatItem.System(key("n"), noticeText(d, lang), error = d.str("level") == "error"), e.seq)
-            "error" -> add(ChatItem.System(key("x"), I18n.t(ChatStrings, "chat.error", lang, "message" to d.str("message").orEmpty()), error = true), e.seq)
+            "notice" -> add(ChatItem.System(key("n"), noticeText(d, lang), error = d.str("level") == "error", ts = e.ts), e.seq)
+            "error" -> add(ChatItem.System(key("x"), I18n.t(ChatStrings, "chat.error", lang, "message" to d.str("message").orEmpty()), error = true, ts = e.ts), e.seq)
             else -> this
         }
     }

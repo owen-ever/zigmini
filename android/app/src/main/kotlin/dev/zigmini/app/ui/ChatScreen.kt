@@ -100,10 +100,13 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import dev.zigmini.app.AppPage
 import dev.zigmini.app.MorePage
 import dev.zigmini.app.NewSessionRequest
@@ -618,6 +621,27 @@ internal fun rowPlaces(days: List<Int?>, agent: List<Boolean>): List<RowPlace> {
 }
 
 /**
+ * The days of the texts that wait to be sent, under [stored] rows. A waiting text can be older than the row above it, and does
+ * not bring that day back: one day has one line. Written plainly for ChatRowsMutationTest, like [rowPlaces].
+ */
+internal fun waitingDays(stored: List<Int?>, waiting: List<Int>): List<Int> {
+    val days = ArrayList<Int>()
+    var newest = Int.MIN_VALUE
+    var i = 0
+    while (i < stored.size) {
+        newest = maxOf(newest, stored[i] ?: newest)
+        i++
+    }
+    i = 0
+    while (i < waiting.size) {
+        newest = maxOf(newest, waiting[i])
+        days.add(newest)
+        i++
+    }
+    return days
+}
+
+/**
  * Whether a list of [count] rows stands at its end: [last] is the last row in view, and it ends [below] pixels under the edge of
  * the screen, at most [slack]. Written plainly for ChatRowsMutationTest, like [rowPlaces].
  */
@@ -682,7 +706,8 @@ private fun rowDay(item: ChatItem, seen: HashMap<String, Int>, zone: ZoneId): In
         is ChatItem.User -> item.ts
         is ChatItem.Bot -> item.ts
         is ChatItem.Action -> item.ts
-        is ChatItem.System, is ChatItem.Held -> return null
+        is ChatItem.System -> item.ts ?: return null
+        is ChatItem.Held -> return null
     }
     return seen.getOrPut(ts) { runCatching { Instant.parse(ts).atZone(zone).toLocalDate().toEpochDay().toInt() }.getOrDefault(NO_DAY) }.takeIf { it != NO_DAY }
 }
@@ -770,8 +795,14 @@ private fun MessageList(
     val canDown by remember { derivedStateOf { list.canScrollForward } }
     val zone = remember { ZoneId.systemDefault() }
     val seenDays = remember(zone) { HashMap<String, Int>() }
-    val places = remember(items, zone) { rowPlaces(items.map { rowDay(it, seenDays, zone) }, items.map { it is ChatItem.Bot || it is ChatItem.Action }) }
-    val today = LocalDate.now(zone).toEpochDay().toInt()
+    val places = remember(items, outbox, zone) {
+        val stored = items.map { rowDay(it, seenDays, zone) }
+        val waits = waitingDays(stored, outbox.map { Instant.ofEpochMilli(it.createdAt).atZone(zone).toLocalDate().toEpochDay().toInt() })
+        rowPlaces(stored + waits, items.map { it is ChatItem.Bot || it is ChatItem.Action } + waits.map { false })
+    }
+    // Asked again with every new row and when the user comes back to the app: "Today" may be yesterday by then.
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val today = remember(items, outbox, zone, lifecycle) { LocalDate.now(zone).toEpochDay().toInt() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
     val pictures = maxWidth >= PICTURE_MIN_WIDTH
     val readKey = items.lastOrNull { it is ChatItem.User }?.key
@@ -812,7 +843,9 @@ private fun MessageList(
                 }
             }
         }
-        outboxRows(outbox, serverUrl, actions)
+        outboxRows(outbox, serverUrl, actions) { index ->
+            places.getOrNull(items.size + index)?.day?.let { day -> DayLine(remember(day, today, lang) { dayLabel(day, today, lang) }) }
+        }
     }
     // Improvement 696: the two buttons move above the send mode pills that stand at this corner (240 ms as in the mockup; at
     // once with the system's animations off and in the low-spec look, where nothing moves).
@@ -884,13 +917,20 @@ private fun NavButton(label: String, tag: String, enabled: Boolean, onClick: () 
     ) { Text(label, color = look.ink, fontSize = 13.sp, lineHeight = 19.sp) }
 }
 
-/** The line above the first message of a day. */
+/** The line above the first message of a day: the date in the middle of a thin line, as on the web. */
 @Composable
 private fun DayLine(label: String) {
-    Text(
-        label, color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.padding(start = PAGE_EDGE, end = PAGE_EDGE, top = ROW_GAP).semantics { heading() }.testTag("day-line"),
-    )
+    Row(
+        Modifier.fillMaxWidth().padding(start = PAGE_EDGE, end = PAGE_EDGE, top = ROW_GAP),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.weight(1f).height(1.dp).background(Zig.neutral))
+        Text(
+            label, color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() }.testTag("day-line"),
+        )
+        Box(Modifier.weight(1f).height(1.dp).background(Zig.neutral))
+    }
 }
 
 /**

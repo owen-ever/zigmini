@@ -2,9 +2,10 @@ package dev.zigmini.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -13,9 +14,14 @@ import dev.zigmini.core.OutboxEntry
 import dev.zigmini.core.OutboxState
 import dev.zigmini.core.strings.ScreensStrings
 
-/** Bug 717: the texts the gateway has not confirmed yet, after the stored messages and in the order they go out. */
-internal fun LazyListScope.outboxRows(entries: List<OutboxEntry>, serverUrl: String, actions: AppActions) {
-    items(entries, key = { "outbox:${it.id}" }) { OutboxRow(it, serverUrl, actions) }
+/** Bug 717: the texts the gateway has not confirmed yet, after the stored messages and in the order they go out. [above] draws what stands over the row at an index. */
+internal fun LazyListScope.outboxRows(entries: List<OutboxEntry>, serverUrl: String, actions: AppActions, above: @Composable (Int) -> Unit) {
+    itemsIndexed(entries, key = { _, entry -> "outbox:${entry.id}" }) { index, entry ->
+        Column {
+            above(index)
+            OutboxRow(entry, serverUrl, actions)
+        }
+    }
 }
 
 /**

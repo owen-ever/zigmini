@@ -8,6 +8,7 @@ import dev.zigmini.app.ui.followsAfterHand
 import dev.zigmini.app.ui.listMoved
 import dev.zigmini.app.ui.rowPlaces
 import dev.zigmini.app.ui.standsAtEnd
+import dev.zigmini.app.ui.waitingDays
 import dev.zigmini.core.UiLanguage
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -21,9 +22,10 @@ internal class RowRules(
     val atEnd: (last: Int, count: Int, below: Int, slack: Int) -> Boolean,
     val moved: (fromRow: Int, fromOffset: Int, row: Int, offset: Int) -> Int,
     val afterHand: (follows: Boolean, moved: Int, left: Float, atEnd: Boolean) -> Boolean,
+    val waiting: (stored: List<Int?>, waiting: List<Int>) -> List<Int>,
 )
 
-internal val shippedRowRules = RowRules(::rowPlaces, ::dayNear, ::standsAtEnd, ::listMoved, ::followsAfterHand)
+internal val shippedRowRules = RowRules(::rowPlaces, ::dayNear, ::standsAtEnd, ::listMoved, ::followsAfterHand, ::waitingDays)
 
 /** A day, in days since 1970. */
 private const val D = 20_000
@@ -92,6 +94,15 @@ internal fun guardAfterHand(rules: RowRules) {
     }
 }
 
+/** Mutation guard 7 (improvement 901): a text that waits begins a later day, and an older one stays under the newest day above it. */
+internal fun guardWaitingDays(rules: RowRules) {
+    assertEquals("the same day and a later one", listOf(D, D + 1), rules.waiting(listOf(D - 1, D), listOf(D, D + 1)))
+    assertEquals("an older text brings no day back", listOf(D, D, D + 2, D + 2), rules.waiting(listOf(D - 1, D), listOf(D - 3, D - 1, D + 2, D + 1)))
+    assertEquals("the newest day counts, and a row without a time has none", listOf(D), rules.waiting(listOf(null, D, D - 1, null), listOf(D - 1)))
+    assertEquals("no stored rows", listOf(D, D + 1), rules.waiting(emptyList(), listOf(D, D + 1)))
+    assertEquals("nothing waits", emptyList<Int>(), rules.waiting(listOf(D), emptyList()))
+}
+
 internal fun chatRowsGuards(rules: RowRules) {
     guardDayStarts(rules)
     guardReplies(rules)
@@ -99,9 +110,10 @@ internal fun chatRowsGuards(rules: RowRules) {
     guardListEnd(rules)
     guardListMoved(rules)
     guardAfterHand(rules)
+    guardWaitingDays(rules)
 }
 
-private val ROW_RULES = setOf("rowPlaces", "dayNear", "standsAtEnd", "listMoved", "followsAfterHand")
+private val ROW_RULES = setOf("rowPlaces", "dayNear", "standsAtEnd", "listMoved", "followsAfterHand", "waitingDays")
 
 internal object ChatRowsMutator : CodeMutator("dev.zigmini.app.ui.ChatScreenKt", { it in ROW_RULES }, emptyMap()) {
     /** [bytes] as `ChatScreenKt` in its own loader, called through reflection; [RowPlace] and [DayNear] come from the test class path. */
@@ -118,6 +130,7 @@ internal object ChatRowsMutator : CodeMutator("dev.zigmini.app.ui.ChatScreenKt",
             { last, count, below, slack -> call("standsAtEnd", last, count, below, slack) as Boolean },
             { fromRow, fromOffset, row, offset -> call("listMoved", fromRow, fromOffset, row, offset) as Int },
             { follows, moved, left, atEnd -> call("followsAfterHand", follows, moved, left, atEnd) as Boolean },
+            { stored, waiting -> call("waitingDays", stored, waiting) as List<Int> },
         )
     }
 }
@@ -134,6 +147,8 @@ class ChatRowsGuardTest {
     @Test fun theRowAndThenItsOffsetSayWhichWayAListWent() = guardListMoved(shippedRowRules)
 
     @Test fun theWayUpLetsGoAtOnceAndTheWayDownFollowsAgainAtTheEnd() = guardAfterHand(shippedRowRules)
+
+    @Test fun aTextThatWaitsBringsNoEarlierDayBack() = guardWaitingDays(shippedRowRules)
 
     @Test fun theUnmutatedClassLoadedApartPassesEveryGuard() = chatRowsGuards(ChatRowsMutator.rules(ChatRowsMutator.original))
 
