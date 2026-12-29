@@ -1,11 +1,9 @@
 import { expect, test } from "bun:test";
-import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { buildWorkTodoPage } from "../fixtures/work-todo-page/build.ts";
 import { cssRules } from "./sendmode-web.guards.ts";
 import { GUARDS, load } from "./worktodo-web.guards.ts";
 
-// Work 5417268e: the to-do list of a work and the page of its browser test. The cases are in worktodo-web.guards.ts.
+// Work 5417268e: the to-do list of a work. The cases are in worktodo-web.guards.ts.
 const ROOT = join(import.meta.dir, "../..");
 const modules = await load(join(ROOT, "src"), ROOT);
 
@@ -23,20 +21,4 @@ test("every colour of the list is a variable that the page has: the renewed page
 		.map((match) => ({ name: match[1]!, from: [...match[2]!.matchAll(/var\((--[\w-]+)/g)].map((found) => found[1]!) }));
 	expect(taken.length).toBeGreaterThan(0);
 	expect(taken.filter(({ from }) => !from.some((name) => page.has(name))).map(({ name }) => name)).toEqual([]);
-});
-
-test("the page of the browser test is web/ in a folder of its own, with one more page that shows the list alone", () => {
-	const alone = readFileSync(join(ROOT, "test/fixtures/work-todo-page/alone.html"), "utf8");
-	const dir = buildWorkTodoPage();
-	try {
-		expect(readFileSync(join(dir, "work-todo.html"), "utf8")).toBe(alone);
-		// Every file that page loads from the folder is there. theme.css is the renewed page's own to have or not.
-		const loaded = [...alone.matchAll(/(?:href|from)\s*=?\s*"\/([^"]+)"/g)].map((match) => match[1]!).filter((path) => path !== "theme.css");
-		expect(loaded.sort()).toEqual(["i18n.js", "i18n/worktodo.js", "style.css", "worktodo.css", "worktodo.js"]);
-		expect(loaded.filter((path) => !existsSync(join(dir, path)))).toEqual([]);
-		// web/ itself is as it was: the page of the list is in the copy only.
-		expect(existsSync(join(ROOT, "web/work-todo.html"))).toBe(false);
-	} finally {
-		rmSync(dir, { recursive: true, force: true });
-	}
 });

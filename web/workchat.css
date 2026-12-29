@@ -1,4 +1,4 @@
-/* The view of a work's own conversation (web/workchat.js). No shipped page loads this file while the feature is closed.
+/* The view of a work's own conversation (web/workchat.js).
    Every colour, size and shape of the view comes from the properties of the one block below. A colour is never a value here: it is a
    variable of the page. The renewed page's name (its web/theme.css) stands in front of today's: var(--new-name, var(--todays-name)).
    The pairs are chosen so that text reads at 4.5:1 or more on either page: the soft ink only on the surface and the well, never on a

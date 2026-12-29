@@ -22,7 +22,7 @@ When the installation is done, the "Set up zigmini" page opens in the Mac's brow
 3. **Start chatting.** Press **Start chatting**. The chat opens and the guided tour begins. It shows you the main buttons one by one.
 4. **Send your first message.** Type a question or a job in the input box at the bottom and press **Send**. Example: "Will it rain this weekend?"
 5. **Hand over big jobs as works.** Once you type, two buttons show beside the input box (on a phone, above Send). Use **Ultra send** for a job whose result has to be right. Use **Swarm send** for a big job with several parts. You'll find more in [2.2 under "Ultra send and Swarm send"](#ultra-send-and-swarm-send).
-6. **Watch the progress.** Each work shows as a slot in the work status drawing on the right. Press **Work status** in the menu to see it large, with the details of each work.
+6. **Watch the progress.** Each work shows as a slot in the work status drawing on the right. Press **Work status** in the menu to see it large. Press a slot to see that work's conversation and details.
 7. **Answer questions.** When zigmini needs an answer or your permission, a number shows on **Inbox** in the menu. Press it to answer.
 8. **Install the Aside browser (recommended).** If you want zigmini to open, read and click websites, it's a good idea to install Aside. The steps are in [5.5, "Aside browser, recommended"](#55-aside-browser-recommended).
 
@@ -374,14 +374,39 @@ For example, `claude-opus-5-5 · high` and under it `now claude-sonnet-5 · sub 
   - "Stopped": the work stopped without saying that it was done, and nothing of it runs now. The slot says when it stopped and what it last reported. The gateway tells main.
   - "Unresponsive": the work runs, but it hasn't left a record for a while. The slot says for how many minutes. If that goes on, the slot turns to "Broken".
 - Heavy command tag: agents run heavy commands (full tests, builds, mutation runs) in heavy slots through `zigmini heavy`, or `bun run heavy` in the gateway's own repository. When a work runs one, its slot shows a small tag with the kind, for example `test`. When main runs one, the tag shows under Zig. A filled tag means the command holds a slot. A dotted tag means it waits for one. Point at the tag's slot to see the slots, the command, when it started, the expected end or start and the queue position. See [Heavy slots](#heavy-slots). An install that doesn't use heavy slots never shows the tag.
-- Click a slot to see the work's details on the **Work status** screen: who does it and with which model, when it started, its last activity, its work ID and its newest reports. Below them are the other works with a problem. If the inbox holds a question about that work, **Handle it in the inbox** goes straight to it.
-- Click a **Completed** or **Cancelled** work's slot to clear it. With the keyboard, focus the slot and press Enter or Space. A **Broken** slot stays until the work moves on; answer its "Broken work" card in the inbox instead.
+- Click a slot to open that work's conversation on the **Work status** screen, with the work's details beside it. With the keyboard, focus the slot and press Enter or Space. See [Talk to a work directly](#talk-to-a-work-directly).
+- To clear a **Completed** or **Cancelled** work's slot, use **Empty the slot** in the work's details. A **Broken** slot stays until the work moves on; answer its "Broken work" card in the inbox instead.
 - A **Failed** slot stays too, so a failure can't vanish before someone deals with it. Ask Zig to cancel the work or to send it a new instruction. The slot then shows the work again, and you can clear it once it reads **Cancelled** or **Completed**.
 - Right-click a work's slot to copy its work ID.
 - The fold button in the side column hides and shows the drawing.
 - The gateway keeps the slots, so the web and the app show the same board.
 
-At phone width, press **Work** in the bar at the bottom. A work's details open over the screen; the arrow at the top left or the browser's Back closes them.
+At phone width, press **Work** in the bar at the bottom. Press a slot and the conversation fills the screen; the arrow at the top left or the browser's Back closes it.
+
+#### Talk to a work directly
+
+A work does what Zig gave it in a conversation of its own. You can read that conversation and write to the work yourself, without going through Zig.
+
+1. Click a slot in the work status drawing. The work's conversation opens in the middle.
+2. Read it. What Zig told the work is marked **Instruction from main**, and what you wrote is marked **Written directly**. The work's own rows are named "zigmini (the first eight characters of the work ID)". A tool line shows what came out in one line at its right; click it to see all of it.
+3. Write in **Write to this work** and press **Send**. **Picture** attaches up to four pictures.
+
+- When your message and Zig's instruction differ, the work follows yours. Zig reads what you wrote on its next turn. If the goal, the scope or the end time of the work changes, the work tells Zig right away.
+- Under your message you see how far it got, such as "Waiting for delivery" or "Delivered".
+- A question the work asked you also shows in the conversation. Answer it there or in the inbox.
+- **Stop this answer** stops only what the work is writing now. The work stays, and goes on when you write to it.
+- **Stop the whole work** is in the work's details. It asks once, and then the work is cancelled, with its background jobs and its sub tasks.
+- A finished work that you write to answers and stays finished. To give it more to do, write the message and press **Reopen**.
+- A work whose folder was deleted can only be read.
+
+The work's details have two tabs:
+
+- **Info**: **Stop the whole work** or **Empty the slot**, the owner, the model, when it started, the work ID with **Copy**, and the recent activity.
+- **List**: the to-do list the work keeps for itself. Each task reads "Done", "In progress", "To do" or "Dropped". When the work changes its list, the screen changes too. Some works have no list.
+
+At phone width, the button at the top right of the conversation opens the details.
+
+Without a conversation open, the **Work status** screen shows the details of the most urgent work at its right. If the inbox holds a question about that work, **Handle it in the inbox** goes straight to it. Other works with a problem are listed below.
 
 #### AI subscription usage
 
@@ -883,7 +908,8 @@ The collaboration tools themselves need no **Tool access request**; every other 
 | Esc | Guided tour | Ends the tour. In the nickname field, it closes the field without changing the name. |
 | Enter, Space | Last sent strip | Expands or collapses it. |
 | Delete, Backspace | Reference tag | Removes the reference. |
-| Enter, Space | Completed or cancelled work slot in work status | Clears the slot. |
+| Enter, Space | Work slot in work status | Opens the work's conversation. |
+| Esc | A work's conversation | Closes it and goes back to the work status drawing. |
 | Esc | Work status view (phone width) | Returns to chat. |
 | Esc | Inbox | Closes the inbox. |
 | Tab, Shift+Tab | Inbox | Focus cycles inside the inbox. |
@@ -1065,7 +1091,7 @@ A gateway that's older than the app has no accounts screen; the app then hides i
 
 ### 5.1 Giving work to Zig
 
-Tell Zig the work in chat. When Zig hands work out, a slot appears in the work status screen. When the work is completed or cancelled, tap or click the slot to clear it. A failed slot stays until the work moves on.
+Tell Zig the work in chat. When Zig hands work out, a slot appears in the work status screen. On the web, click the slot to talk to that work directly. When the work is completed or cancelled, clear its slot with **Empty the slot** in its details on the web, or by tapping it in the app. A failed slot stays until the work moves on.
 
 To start a work at set times on its own, see **Scheduled runs** under 2.8 Settings in this manual.
 

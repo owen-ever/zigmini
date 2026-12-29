@@ -39,7 +39,5 @@
 	{ "file": "test/contract/agent-tool-policy-gate.contract.test.ts", "reason": "registered agents are locked (improvement 592); tests only whether the engine keeps an agent's saved permissions" },
 	{ "file": "test/contract/agent-tool-races.contract.test.ts", "reason": "registered agents are locked (improvement 592); tests only refusals, double answers and races of agent tool permissions" },
 	{ "file": "test/contract/agent-tool-registry.contract.test.ts", "reason": "registered agents are locked (improvement 592); tests only whether every engine tool is in the agent tool catalog" },
-	{ "file": "test/contract/agent-tool-resume.contract.test.ts", "reason": "registered agents are locked (improvement 592); tests only delivery and resume of agent tool permissions" },
-	{ "file": "test/contract/work-chat.contract.test.ts", "reason": "talking to a work in its own conversation is closed (improvement 883); tests only the open feature on a gateway opened for tests" },
-	{ "file": "test/contract/work-chat-update.contract.test.ts", "reason": "talking to a work in its own conversation is closed (improvement 883); tests only a message of the user during an engine update" }
+	{ "file": "test/contract/agent-tool-resume.contract.test.ts", "reason": "registered agents are locked (improvement 592); tests only delivery and resume of agent tool permissions" }
 ]

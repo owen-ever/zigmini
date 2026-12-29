@@ -41,7 +41,7 @@ export const load = async (_src: string, root: string): Promise<Modules> => ({
 
 /** The files of the list itself. Every other file of web/ is a page that ships. */
 const OWN = ["worktodo.js", "worktodo.d.ts", "worktodo.css", "i18n/worktodo.js"];
-/** The pages a user loads today. None of them may show the list or name it while the feature is hidden. */
+/** The files of the page around the list. The texts of the list come from its own dictionary, never from them. */
 const SHIPPED = ["app.js", "index.html", "workpage.js", "style.css", "insight.css"];
 const NAMES = /work[-._]?todo/i;
 
@@ -135,9 +135,9 @@ const same = (now: readonly FakeEl[], before: readonly FakeEl[]): boolean => now
 const textsOf = (rows: readonly FakeEl[]): (string | undefined)[] => rows.map((row) => row.querySelector(".wt-text")?.textContent);
 
 export const GUARDS: readonly Guard<Modules>[] = [
-	{ name: "L01 no file of web/ but the list's own names it, and the pages that ship hold none of its words", run(m) {
-		const others = [...m.web].filter(([path]) => !OWN.includes(path));
-		deepStrictEqual(others.filter(([, text]) => NAMES.test(text)).map(([path]) => path), []);
+	{ name: "L01 the page names the list only where it takes it in, and the pages hold none of its words", run(m) {
+		const others = [...m.web].filter(([path]) => !OWN.includes(path) && !path.endsWith(".md"));
+		deepStrictEqual(others.filter(([, text]) => NAMES.test(text)).map(([path]) => path).sort(), ["app.js", "index.html"]);
 		// A text of the list in a page that ships would show the list there. One word is not the list's alone (the page has a "Done",
 		// a "List" and a "목록" of its own), so the texts of two words and more are looked for.
 		const words = Object.values(m.strings).flatMap((side) => Object.values(side)).flatMap((text) => text.split(/\{\w+\}/)).map((part) => part.trim()).filter((part) => part.includes(" "));

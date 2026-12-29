@@ -2,7 +2,7 @@
 // task in words. It fills the element it is given and owns nothing outside it. After `work.todo.open` the gateway sends the whole list,
 // and again after every change. What did not change keeps its element, so a reader keeps the place and a selection. A text of a work
 // is set as text: nothing that comes from the gateway is ever read as HTML.
-// The feature ships hidden and no shipped page loads this file. test/fixtures/work-todo-page shows how a page connects it.
+// web/app.js takes it in as the second tab of a work's detail, where the gateway offers it (src/work-chat-lock.ts).
 
 /** The states of a task in the gateway's contract. Each has its word in web/i18n/worktodo.js and its mark in web/worktodo.css. */
 const STATES = ["pending", "in_progress", "completed", "abandoned"];

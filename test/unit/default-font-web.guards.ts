@@ -98,7 +98,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		for (const page of PAGES) {
 			const links = [...read(m, page).matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map((match) => match[1]);
 			deepStrictEqual(links, ["/vendor/pretendard-1.3.9/pretendardvariable.css", "/font.css", "/theme.css", "/icons.css", "/logo.css", "/setup-steps.css", "/style.css",
-				...(page === "web/index.html" ? ["/insight.css"] : [])], page);
+				...(page === "web/index.html" ? ["/insight.css", "/workchat.css", "/worktodo.css"] : [])], page);
 		}
 	} },
 	{ name: "every face of the vendor sheet points at a file on disk and shows text while it loads", run: (m) => {

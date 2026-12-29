@@ -112,6 +112,15 @@ does it, the start, the last activity, the id with a copy button, the newest rep
 inbox holds a question about that work, "확인함에서 조치하기" goes to that question; a broken work's question is the gateway's own
 card, which names the work in its payload (`askedWork` in web/decisions.js).
 
+Conversation of a work (`web/workchat.js`, `web/workchat.css`): a press on a card of the drawing opens it in the place of the drawing, and
+the detail of the same work stands beside it. The head has the way back, the title and the state. Rows, tool lines, pictures and question
+cards are drawn by the functions of the main chat; the rows the work wrote carry "지그미니(작업 ID)" and the product's own picture, whatever
+picture main has. A reply goes to the answer that ended a turn. A tool line shows what came out in one line, a press all of it. Sizes and
+colours are the `--wc-` properties of one block, taken from the page's variables; the view follows its own width, not the page's. What ends
+a work ("작업 전체 멈추기", "칸 비우기") stands in the detail, whose second tab "목록" is the work's own to-do list (`web/worktodo.js`). On a
+phone the conversation has the whole screen, and the detail is a sheet over it. While the conversation shows, the drawing is hidden and
+stands still, and the detail leaves out the way to the inbox and the other works with a problem.
+
 The 작업 상태 region (`web/workstatus.js`, after the user's reference reel) is drawn in one place at
 a time: in the side column between the usage and the tickets, or on the work screen; nothing overlays or leaves it. A head
 row (title + one hide/show chevron button at the right: hiding takes the rest away in

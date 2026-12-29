@@ -1,4 +1,4 @@
-/* The to-do list of a work (web/worktodo.js). No shipped page loads this file while the feature is hidden.
+/* The to-do list of a work (web/worktodo.js).
    Every colour, size and shape of the list comes from the properties of the one block below. A colour is never a value here: it is a
    variable of the page. Where the renewed page (its web/theme.css) and today's page name a colour differently, the renewed name
    stands in front of today's: var(--new-name, var(--todays-name)). Text reads at 4.5:1 or more on either page, and a mark stands 3:1

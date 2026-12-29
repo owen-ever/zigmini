@@ -5,7 +5,7 @@ import { bootWorkChat, until, type WorkChatRig } from "../fixtures/work-chat-rig
 // Work 5417268e on the real engine, with the feature opened for tests (test/parked.json): in every state of a work a message of the user
 // arrives once, leaves the state as it has to be, and wakes main never.
 let rig: WorkChatRig;
-beforeAll(async () => { rig = await bootWorkChat({ open: true, modelInput: ["text", "image"] }); }, 120_000);
+beforeAll(async () => { rig = await bootWorkChat({ modelInput: ["text", "image"] }); }, 120_000);
 afterAll(async () => { await rig?.close(); }, 60_000);
 
 const SILENT = "ZGW_WORK_SILENT";

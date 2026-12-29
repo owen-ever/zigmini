@@ -2,8 +2,7 @@
 // the two stops. It fills the element it is given and owns nothing outside it. What a conversation holds and what may be offered now is
 // decided in web/workchat-state.js. A chat row, a tool line, a picture strip and a question card are drawn by the page's own functions,
 // which the page hands in: this file has no Markdown, card or upload code of its own, and a redesign only moves where it is mounted.
-// The feature ships closed and no shipped page loads this file (src/work-chat-lock.ts). test/fixtures/work-chat-page/connect.js shows how
-// a page connects it.
+// web/app.js takes it in on the Work screen, where the gateway offers it (src/work-chat-lock.ts).
 import { renderAgentAvatar } from "./profile.js";
 import { createWorkChat } from "./workchat-state.js";
 

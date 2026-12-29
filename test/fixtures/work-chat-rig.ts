@@ -5,9 +5,8 @@ import { connectSocket } from "../contract/question-notifications.harness.ts";
 import type { WorkChatRow, WorkChatWork } from "../../src/work-chat.ts";
 import { testTrashEnv } from "./owned-temp.ts";
 
-// Work 5417268e: the real gateway, bridge and engine on an isolated home with the fake model. `open` starts the gateway through the
-// test-only entry that opens the talk to a work; without it the shipped entry runs. `webDir`: another page, as test/fixtures/work-chat-page
-// builds it.
+// Work 5417268e: the real gateway, bridge and engine on an isolated home with the fake model. It is the
+// shipped entry with the shipped page.
 const ROOT = new URL("../..", import.meta.url).pathname;
 
 /** Polls a state of another process, bounded; the state itself is what ends the wait. */
@@ -22,7 +21,7 @@ export async function until<T>(label: string, read: () => T | Promise<T>, ms = 3
 interface Entry { readonly type: string; readonly message?: { readonly role: string; readonly content: string | { readonly type: string; readonly text?: string }[] } }
 const textOf = ({ message }: Entry): string => typeof message?.content === "string" ? message.content : (message?.content ?? []).map((part) => part.text ?? "").join("\n");
 
-export async function bootWorkChat({ open, webDir = join(ROOT, "web"), ...options }: HarnessOptions & { readonly open: boolean; readonly webDir?: string }) {
+export async function bootWorkChat(options: HarnessOptions = {}) {
 	const port = freePort(), lanPort = freePort();
 	const base = `http://127.0.0.1:${port}`;
 	const h = await startHarness({ workUrl: base, ...options });
@@ -31,8 +30,10 @@ export async function bootWorkChat({ open, webDir = join(ROOT, "web"), ...option
 	const env = {
 		...Object.fromEntries(Object.entries(isolatedBridgeEnvironment(process.env)).filter(([key]) => !/^(?:ZGW|ZIGMINI)_/.test(key))),
 		HOME: join(root, "home"), ZIGMINI_HOME: gatewayHome, ZGW_HOME: gatewayHome, ZGW_HOST: "127.0.0.1", ZGW_PORT: String(port), ZGW_LAN_HOST: "127.0.0.1", ZGW_LAN_PORT: String(lanPort),
-		ZGW_WEB_DIR: webDir, ZGW_MEDIA_DIR: mediaDir, ZGW_OMO_TOKEN_FILE: join(h.home, "secrets", "omo-ws-token"), ZGW_OMO_URL: h.url,
+		ZGW_WEB_DIR: join(ROOT, "web"), ZGW_MEDIA_DIR: mediaDir, ZGW_OMO_TOKEN_FILE: join(h.home, "secrets", "omo-ws-token"), ZGW_OMO_URL: h.url,
 		ZGW_OMO_CWD: h.workDir, ZGW_OMO_SESSION_DIR: h.sessionDir, ZGW_OMO_AGENT_DIR: h.agentDir, ZGW_OMO_PERMISSION_PRESET: "full-access",
+		// What the gateway would otherwise share with an installed one: the name of its launchd agents and Bun's global folder.
+		ZIGMINI_LAUNCHD_PREFIX: "com.zigmini.test-work-chat", BUN_INSTALL: join(root, "bun"),
 		ZGW_SESSION_SWEEP_MS: "600000", ZGW_REMINDER_TICK_MS: "600000", ZIGMINI_REGISTRY_URL: "http://127.0.0.1:9", ...testTrashEnv(join(root, "test-trash")),
 	};
 	const logs: string[] = [];
@@ -42,7 +43,7 @@ export async function bootWorkChat({ open, webDir = join(ROOT, "web"), ...option
 		return screen;
 	};
 	const launch = async () => {
-		const proc = Bun.spawn(["bun", ...(open ? ["test/fixtures/work-chat-open-gateway.ts"] : []), "src/main.ts"], { cwd: ROOT, env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+		const proc = Bun.spawn(["bun", "src/main.ts"], { cwd: ROOT, env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
 		await waitForLine(proc, /zigmini-gateway listening on/, "gateway", 60_000, (text) => logs.push(text)).ready;
 		const web = await connect();
 		await until("the engine is ready", () => web.events.some((e) => (e.type === "state.snapshot" && (e.data as { omo?: string }).omo === "ready") ||

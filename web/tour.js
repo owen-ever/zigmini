@@ -45,7 +45,8 @@ const AGENTS_OPEN = `#toggle-agents:not([${TOUR_TEXT_ATTR}])`;
  * target, with the settings' `pane`; `elsewhere`: the screen that holds it where the first shows none (a phone has the
  * profiles under the settings). `opens`: the layer the step needs open. `within`: where app.js draws a target
  * that index.html does not hold. `text`: the dictionary keys of the step's lines when it shows more than its own sentence
- * `tour.step.<id>`: the first is the sentence, the others stand under it. `site`: a web page the step links to, with the
+ * `tour.step.<id>`: the first is the sentence, the others stand under it. `also`: one more line under them, only while the
+ * page holds its `needs`. `site`: a web page the step links to, with the
  * dictionary key of the link. `link`: the manual section the step links to, as the anchor of that section in the English
  * and in the Korean manual.
  */
@@ -53,7 +54,7 @@ export const TOUR_STEPS = Object.freeze([
 	Object.freeze({ id: "input", screen: "chat", target: "#input", advance: "input", next: true }),
 	Object.freeze({ id: "aside", macOnly: true, screen: "chat", target: "#composer", advance: "next", text: Object.freeze(["tour.step.aside", "tour.step.aside.why", "tour.step.aside.optional"]), site: Object.freeze({ href: "https://aside.com/download", text: "tour.link.aside" }), link: Object.freeze({ en: "55-aside-browser-recommended", ko: "55-aside-브라우저-추천" }) }),
 	Object.freeze({ id: "sendModes", screen: "chat", target: ".send-modes.open .send-mode", or: "#composer", advance: "next", text: Object.freeze(["tour.step.sendModes", "tour.step.sendModes.ultra", "tour.step.sendModes.swarm", "tour.step.sendModes.plain"]), link: Object.freeze({ en: "ultra-send-and-swarm-send", ko: "울트라-전송과-스웜-전송" }) }),
-	Object.freeze({ id: "workStatus", screen: "chat", target: "#work-status", or: "#toggle-status", advance: "next" }),
+	Object.freeze({ id: "workStatus", screen: "chat", target: "#work-status", or: "#toggle-status", advance: "next", also: Object.freeze({ text: "tour.step.workStatus.talk", needs: "#work-status[data-talk]" }) }),
 	Object.freeze({ id: "sidebar", target: "#conv-list, #agent-group", hit: "#conv-list .nav-item, #agent-list li[data-conv]", advance: "click", next: true, needs: AGENTS_OPEN }),
 	Object.freeze({ id: "profile", screen: "chat", elsewhere: "settings", target: "#owner-profile", advance: "edit" }),
 	Object.freeze({ id: "newSession", screen: "chat", target: "#rotate-session", advance: "next" }),
@@ -411,7 +412,8 @@ export function installTour(doc, win, storage, open) {
 
 	/** The lines under the sentence, the web page link and the manual button of a step that has them; the block is hidden on any other step. */
 	const drawMore = () => {
-		const lines = lineKeys(step).slice(1).map((key) => {
+		const also = step.also && doc.querySelector(step.also.needs) ? [step.also.text] : [];
+		const lines = [...lineKeys(step).slice(1), ...also].map((key) => {
 			const line = doc.createElement("p");
 			line.textContent = t(key);
 			return line;

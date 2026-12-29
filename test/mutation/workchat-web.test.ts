@@ -9,7 +9,7 @@ import { MUTATION_REGIONS } from "../unit/workchat-web.guards.ts";
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/workchat-web.guards.ts"), copy: [
 	"web/workchat.js", "web/workchat-state.js", "web/workchat.css", "web/i18n/workchat.js", "web/app.js", "web/index.html", "web/theme.css", "web/style.css",
-	"web/chatorder.js", "web/decisions.js", "web/profile.js", "web/workid.js", "web/workstatus.js", "web/rows.js", "src/work-chat-lock.ts", "test/fixtures/work-chat-page/connect.js",
+	"web/chatorder.js", "web/decisions.js", "web/profile.js", "web/workid.js", "web/workstatus.js", "web/rows.js", "web/worktodo.js", "web/i18n/worktodo.js",
 ] };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */

@@ -8,7 +8,7 @@ import { type Entry, scenario, until } from "./update-background.harness.ts";
 const said = (entries: readonly Entry[], role: string, text: string) => entries.filter((entry) => entry.message?.role === role && JSON.stringify(entry.message.content).includes(text)).length;
 
 test("a message the user sends while the work moves to the new engine is read there once, and main reads its note once", () => scenario({
-	instructions: (probe) => `fixture:steps:${probe}`, foregroundSeconds: 600, gatewayEntry: "test/fixtures/work-chat-open-gateway.ts",
+	instructions: (probe) => `fixture:steps:${probe}`, foregroundSeconds: 600,
 }, async (s) => {
 	await until("the work is inside its turn", [s.probe], () => s.ticks("steps") >= 2 || undefined, 60_000);
 	const { id } = (await s.workItem())!;

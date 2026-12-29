@@ -727,6 +727,18 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		run.win.flush();
 		deepStrictEqual([run.at(), more().hidden, more().children.length, ids(run.cycle())], ["scheduledRuns", true, 0, ["text-btn tour-skip", "text-btn tour-next"]]);
 	} },
+	{ name: "a step says one more line only while the page has what the line is about: a press on a slot opens the conversation where the gateway offers it", run: (m) => {
+		deepStrictEqual(m.TOUR_STEPS.filter((step) => step.also !== undefined).map((step) => [step.id, step.also]), [["workStatus", { text: "tour.step.workStatus.talk", needs: "#work-status[data-talk]" }]]);
+		const run = runTour(m);
+		const more = () => run.query("#zgw-tour .tour-more")!;
+		run.to("workStatus");
+		deepStrictEqual([more().hidden, more().children.length], [true, 0]);
+		const open = runTour(m);
+		open.query("#work-status")!.setAttribute("data-talk", "");
+		open.to("workStatus");
+		const lines = open.query("#zgw-tour .tour-more")!.children.map((el) => el.textContent);
+		deepStrictEqual([open.query("#zgw-tour .tour-more")!.hidden, lines.length, UI_LANGS.some((code) => tourStrings[code]["tour.step.workStatus.talk"] === lines[0])], [false, 1, true]);
+	} },
 	{ name: "the manual link ends the tour before the page hears the click: the link still names the section, the tour is gone, the done flag is written and the settings section takes input again", run: (m) => {
 		const leave = (press: (run: ReturnType<typeof runTour>, link: FakeEl) => void) => {
 			const run = runTour(m);

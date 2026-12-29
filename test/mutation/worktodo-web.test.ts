@@ -5,9 +5,9 @@ import { enumerateMutants, type GuardSpec, type MutantResult, overBudget, runCon
 import { MUTATION_REGIONS } from "../unit/worktodo-web.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
-// The mutant tree holds the list's own files: the module, its texts and its style sheet. The module imports nothing.
+// The mutant tree holds the list's own files (the module, its texts and its style sheet) and the page that takes it in. The module imports nothing.
 
-const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/worktodo-web.guards.ts"), copy: ["web/worktodo.js", "web/worktodo.css", "web/i18n/worktodo.js"] };
+const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/worktodo-web.guards.ts"), copy: ["web/worktodo.js", "web/worktodo.css", "web/i18n/worktodo.js", "web/app.js", "web/index.html"] };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {};

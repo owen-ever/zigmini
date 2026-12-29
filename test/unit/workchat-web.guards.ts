@@ -1,7 +1,6 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type * as Lock from "../../src/work-chat-lock.ts";
 import type * as Chatorder from "../../web/chatorder.js";
 import type * as Decisions from "../../web/decisions.js";
 import type * as Profile from "../../web/profile.js";
@@ -11,6 +10,7 @@ import type { WorkChatHost, WorkChatView } from "../../web/workchat.js";
 import type { WorkChatDelivery, WorkChatRow, WorkChatWork } from "../../web/workchat-state.js";
 import type * as WorkId from "../../web/workid.js";
 import type * as WorkStatus from "../../web/workstatus.js";
+import type * as WorkTodo from "../../web/worktodo.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { FakeDocument, FakeEl, FakeEvent, press, typeText } from "../fixtures/tour-dom.ts";
 import { dictionaryProblems } from "./i18n-dictionaries.ts";
@@ -35,9 +35,8 @@ export interface Modules {
 	/** The text files of web/ by their path from it. */
 	readonly web: ReadonlyMap<string, string>;
 	readonly rows: typeof Rows;
-	readonly lock: typeof Lock;
-	/** The text of test/fixtures/work-chat-page/connect.js. */
-	readonly connect: string;
+	readonly todo: typeof WorkTodo;
+	readonly todoStrings: Readonly<Record<"en" | "ko", Readonly<Record<string, string>>>>;
 }
 
 const TEXT_FILE = /\.(?:js|ts|css|html|md|json|svg)$/;
@@ -50,7 +49,7 @@ function textFiles(dir: string, under = ""): [string, string][] {
 	});
 }
 
-export const load = async (src: string, root: string): Promise<Modules> => ({
+export const load = async (_src: string, root: string): Promise<Modules> => ({
 	view: await import(join(root, "web/workchat.js")),
 	strings: (await import(join(root, "web/i18n/workchat.js"))).default,
 	chatorder: await import(join(root, "web/chatorder.js")),
@@ -60,8 +59,8 @@ export const load = async (src: string, root: string): Promise<Modules> => ({
 	workstatus: await import(join(root, "web/workstatus.js")),
 	web: new Map(textFiles(join(root, "web"))),
 	rows: await import(join(root, "web/rows.js")),
-	lock: await import(join(src, "work-chat-lock.ts")),
-	connect: readFileSync(join(root, "test/fixtures/work-chat-page/connect.js"), "utf8"),
+	todo: await import(join(root, "web/worktodo.js")),
+	todoStrings: (await import(join(root, "web/i18n/worktodo.js")) as { readonly default: Modules["todoStrings"] }).default,
 });
 
 /** The element of test/fixtures/tour-dom.ts with what the view and the chat functions of app.js use beyond it. */
@@ -296,7 +295,7 @@ function world(m: Modules, language: Language = "en") {
  * web/app.js with connect.js behind them, as build.ts puts it together. The rest of the page is a stand-in that notes what is asked of it.
  * A name of app.js that is missing here is undefined, so a case fails loudly when connect.js starts to use one.
  */
-/** The connection of the test page: its section of the conversation, over the page's own chat functions and stand-ins for the rest of the page. */
+/** The real connection of web/app.js: the section of the conversation, over the page's own chat functions and stand-ins for the rest of the page. */
 function connected(m: Modules, { phone = false } = {}) {
 	const app = m.web.get("app.js")!;
 	const doc = new Doc();
@@ -313,7 +312,7 @@ function connected(m: Modules, { phone = false } = {}) {
 	const ids: Record<string, El> = { "work-page": workPage, "work-page-title": workTitle };
 	const sent: unknown[] = [], calls: string[] = [], drawings: boolean[] = [], cardDraws: string[] = [], scrolled: number[] = [], registered: unknown[] = [];
 	/** What the page offers to the detail of a work. */
-	const detail: { talk: { controls(id: string): El | null; events(id: string): unknown[] } | null; pane: unknown } = { talk: null, pane: null };
+	const detail: { talk: { controls(id: string): El | null; events(id: string): unknown[] } | null; pane: { label(): string; mount(host: El, workId: string): void; leave(): void } | null } = { talk: null, pane: null };
 	const fetches = mailbox<Call>();
 	let redrawn: (() => void)[] = [];
 	const listeners = new Map<string, () => void>();
@@ -327,7 +326,7 @@ function connected(m: Modules, { phone = false } = {}) {
 			listeners.get("popstate")?.();
 		},
 	};
-	const pages = { at: "chat" };
+	const pages = { at: "chat" }, languages: (() => void)[] = [], talks: boolean[] = [];
 	const board = { mode: "list", slots: [{ id: "a" }, null, { id: "b" }] as ({ id: string } | null)[] };
 	const status: { region: El; onTalk?: (id: string) => void } = { region: el("section", "work-status") };
 	const inbox = { state: { items: new Map<string, { id: string }>(), details: new Map<string, { id: string }>() } };
@@ -335,7 +334,7 @@ function connected(m: Modules, { phone = false } = {}) {
 	const context: Record<string, unknown> = {
 		document: doc, window: { addEventListener: (type: string, fn: () => void) => void listeners.set(type, fn) }, history, CSS: { escape: (value: string) => value },
 		matchMedia: () => ({ matches: phone }), PHONE: 640, pages,
-		mountWorkChat: m.view.mountWorkChat, workChatStrings: m.strings, mountWorkTodo: () => ({ frame() {}, language() {} }), workTodoStrings: "the texts of the list", STATE_LABELS: m.workstatus.STATE_LABELS,
+		mountWorkChat: m.view.mountWorkChat, workChatStrings: m.strings, mountWorkTodo: m.todo.mountWorkTodo, workTodoStrings: m.todoStrings, STATE_LABELS: m.workstatus.STATE_LABELS,
 		placeRow: m.chatorder.placeRow, renderAgentAvatar: m.profile.renderAgentAvatar, nicknameInitial: m.profile.nicknameInitial,
 		markDays: m.rows.markDays, groupReplies: m.rows.groupReplies, uiLocale: () => "en-US",
 		// The view asks which questions wait every time it draws, so this is also where a case hears of a draw.
@@ -350,12 +349,15 @@ function connected(m: Modules, { phone = false } = {}) {
 		els: { messages, app: appRoot }, hist: { newest: 7 }, inbox, applyWaits, $: (id: string) => ids[id],
 		side: { work: {
 			select: (id: string | null) => void calls.push(`select ${id}`),
-			talk: (part: typeof detail.talk) => { detail.talk = part; },
-			offer: (pane: unknown) => { detail.pane = pane; },
+			talk: (part: typeof detail.talk) => {
+				detail.talk = part;
+				talks.push(part !== null);
+			},
+			offer: (pane: typeof detail.pane) => { detail.pane = pane; },
 		} },
 		openWork: () => { calls.push("openWork"); pages.at = "work"; },
 		statusParts: status, boardView: () => board, renderWorkStatusAll: () => void drawings.push(status.onTalk !== undefined),
-		registerStrings: (dict: unknown) => void registered.push(dict), onLanguageChange: () => {},
+		registerStrings: (dict: unknown) => void registered.push(dict), onLanguageChange: (listen: () => void) => void languages.push(listen),
 		send: (frame: unknown) => {
 			sent.push(frame);
 			return true;
@@ -382,14 +384,14 @@ function connected(m: Modules, { phone = false } = {}) {
 	});
 	const own = [/^const progressEls = new Map\(\);$/m.exec(app)![0], ...app.match(/^const PROGRESS_\w+ = .*;$/gm)!];
 	const functions = ["make", "out", "messageRow", "textBlock", "renderProgress", "systemLine", "imageStrip", "answeredMark"].map((name) => appFunction(app, name));
-	const section = /^\/\/ ---- the conversation of a work [\s\S]*/m.exec(m.connect)![0];
+	const section = /^\/\/ ---- the conversation of a work [\s\S]*?(?=^renderSide\(\);$)/m.exec(app)![0];
 	const page = new Function("scope", `with (scope) { {
 		let sink = null, sinkSkip = null, renderSeq = null, liveOut = false;
 		${[...own, ...functions, section].join("\n")}
 		return { view: workChat, host: workChatHost, hide: hideWorkChat, sink: () => sink, progress: progressEls };
 	} }`)(scope) as { readonly view: WorkChatView<El>; readonly host: El; hide(): void; sink(): unknown; readonly progress: Map<unknown, unknown> };
 	return {
-		doc, messages, workPage, workTitle, app: appRoot, sent, calls, drawings, cardDraws, scrolled, registered, history, inbox, page, pages, detail, fetches, board,
+		doc, messages, workPage, workTitle, app: appRoot, sent, calls, drawings, cardDraws, scrolled, registered, history, inbox, page, pages, detail, fetches, board, languages, talks,
 		/** The status drawing is drawn again, as after every change of the board. */
 		statusDrawn: () => (context.renderWorkStatusAll as () => void)(),
 		/** Resolves when the view has drawn again. */
@@ -407,11 +409,9 @@ function connected(m: Modules, { phone = false } = {}) {
 const OPEN_A = { type: "work.chat.open", data: { workId: "a" } }, CLOSE_A = { type: "work.chat.close", data: { workId: "a" } };
 
 export const GUARDS: readonly Guard<Modules>[] = [
-	{ name: "L01 no file of web/ names the view except the files a closed gateway does not serve, and a page connected to such a gateway offers it nowhere", run(m) {
-		const naming = [...m.web].filter(([, text]) => /workchat/i.test(text)).map(([path]) => path);
-		deepStrictEqual(naming.filter((path) => !m.lock.hiddenWorkFile(`/${path}`)), []);
-		// The walk read the real folder: the page is there, and the view that names itself.
-		deepStrictEqual([["app.js", "index.html", "style.css"].filter((path) => !m.web.has(path)), naming.includes("workchat.js")], [[], true]);
+	{ name: "L01 the page names the view where it takes it in and nowhere else, and a gateway that has it closed offers it nowhere", run(m) {
+		const naming = [...m.web].filter(([path, text]) => /workchat/i.test(text) && !/^(i18n\/)?workchat|\.md$/.test(path)).map(([path]) => path).sort();
+		deepStrictEqual(naming, ["app.js", "index.html"]);
 		const p = connected(m);
 		p.frame({ type: "state.snapshot", data: {} });
 		p.press("a");
@@ -1044,7 +1044,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const picture = p.page.host.querySelector(".msg-images img")!;
 		p.doc.dispatch(picture, new FakeEvent("load"));
 		deepStrictEqual([Reflect.get(picture, "src"), p.scrolled.length], ["/api/media/p.png", 0]);
-		deepStrictEqual(p.registered, [m.strings, "the texts of the list"]);
+		deepStrictEqual(p.registered, [m.strings, m.todoStrings]);
 	} },
 	{ name: "K02 a press on a card opens the conversation on the Work screen, with the detail of the same work beside it", run(m) {
 		const p = connected(m);
@@ -1058,9 +1058,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		// The detail takes the controls and the events of the work on screen, and of no other work.
 		p.frame({ type: "work.chat.page", conv: "work:a", data: { workId: "a", before: null, live: null, work: workOf(), rows: [user(1, 1, "hi")] } });
 		deepStrictEqual([p.detail.talk!.controls("a") === p.page.view.controls, p.detail.talk!.controls("b"), p.detail.talk!.events("a").length, p.detail.talk!.events("b"), p.detail.pane !== null], [true, null, 1, [], true]);
+		// The conversation came after the detail was drawn: the detail is told, and again for every row, but not for each word of an answer.
+		const told = p.talks.length;
+		deepStrictEqual(p.talks, [true, true]);
+		p.frame({ type: "work.chat.delta", conv: "work:a", data: { itemId: "e1", delta: "ha" } });
+		strictEqual(p.talks.length, told);
+		p.frame({ type: "work.chat.row", conv: "work:a", data: { row: answer("e1", 2, "ha") } });
+		p.inboxDrawn();
+		strictEqual(p.talks.length, told + 2);
+		p.frame({ type: "work.chat.row", conv: "work:other", data: { row: answer("e1", 2, "ha") } });
+		strictEqual(p.talks.length, told + 2);
 		// Another card changes the work.
 		p.press("b");
-		deepStrictEqual([p.calls.slice(2), p.sent.slice(1)], [["select b"], [CLOSE_A, { type: "work.chat.open", data: { workId: "b" } }]]);
+		deepStrictEqual([p.calls.slice(3), p.sent.slice(1)], [["select b"], [CLOSE_A, { type: "work.chat.open", data: { workId: "b" } }]]);
 		// A gateway that has the feature closed takes everything away again with its first frame.
 		p.frame({ type: "state.snapshot", data: {} });
 		deepStrictEqual([p.detail, p.drawings.at(-1), p.status.region.hasAttribute("data-talk")], [{ talk: null, pane: null }, false, false]);
@@ -1144,6 +1154,26 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			p.statusDrawn();
 			deepStrictEqual([p.sent.length, p.drawings.length], [2, drawn + 1]);
 		}
+	} },
+	{ name: "K07 the to-do list of a work is the second tab of its detail: it asks the gateway when the tab opens and hears no more once it is left", run(m) {
+		const p = connected(m);
+		p.frame({ type: "state.snapshot", data: { workTodo: true } });
+		// One of the two may be open without the other.
+		deepStrictEqual([p.detail.talk, p.detail.pane!.label()], [null, "worktodo.tab"]);
+		const host = p.doc.createElement("div") as El;
+		p.detail.pane!.mount(host, "w1");
+		deepStrictEqual(p.sent, [{ type: "work.todo.open", data: { workId: "w1" } }]);
+		const todo = { type: "work.todo", conv: "work:w1", data: { workId: "w1", list: { phases: [{ name: "One", tasks: [{ text: "a task", status: "completed" }] }] } } };
+		p.frame(todo);
+		const states = () => host.querySelectorAll(".wt-state").map((state) => state.textContent);
+		deepStrictEqual(states(), ["worktodo.state.completed"]);
+		for (const listen of p.languages) listen();
+		deepStrictEqual(states(), ["worktodo.state.completed"]);
+		p.detail.pane!.leave();
+		deepStrictEqual(p.sent.slice(1), [{ type: "work.todo.close", data: { workId: "w1" } }]);
+		p.frame(todo);
+		for (const listen of p.languages) listen();
+		strictEqual(p.sent.length, 2);
 	} },
 ];
 

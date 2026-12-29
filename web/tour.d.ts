@@ -23,6 +23,7 @@ export interface TourStep {
 	readonly opens?: "agents";
 	readonly within?: string;
 	readonly text?: readonly string[];
+	readonly also?: { readonly text: string; readonly needs: string };
 	readonly site?: TourSite;
 	readonly link?: TourLink;
 }
