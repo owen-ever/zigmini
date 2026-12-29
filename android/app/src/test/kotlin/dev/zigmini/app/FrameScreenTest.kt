@@ -1,7 +1,12 @@
 package dev.zigmini.app
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -21,7 +26,11 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.roundToIntRect
 import dev.zigmini.app.ui.AppActions
 import dev.zigmini.app.ui.UsageView
 import dev.zigmini.app.ui.ZigApp
@@ -32,6 +41,7 @@ import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.InboxState
 import dev.zigmini.core.ModelChoice
 import dev.zigmini.core.ModelInfo
+import dev.zigmini.core.UiLanguage
 import dev.zigmini.core.Usage
 import dev.zigmini.core.UsageAccount
 import dev.zigmini.core.UsageProvider
@@ -42,12 +52,14 @@ import dev.zigmini.core.WorkItemState
 import dev.zigmini.core.WorkStatus
 import dev.zigmini.core.WorkStatusItem
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.math.abs
 
 /**
  * The frame of the four pages on screen (work 52664c6d, ui/Frame.kt): the bar of a phone, the rail of a wide screen and the
@@ -66,12 +78,16 @@ class FrameScreenTest {
         ),
     )
 
+    private val textSize = mutableFloatStateOf(1f)
+
     /** The item of each page, by the tag it keeps from the button it replaced. */
     private val items = mapOf(AppPage.Chat to "page-chat", AppPage.Inbox to "inbox-open", AppPage.Work to "status-toggle", AppPage.More to "page-more")
 
-    private fun show(keyboardOpen: Boolean = false) = rule.setContent {
+    private fun show(keyboardOpen: Boolean = false, lowSpec: Boolean = false) = rule.setContent {
         val actions = AppActions(openPage = { state.value = state.value.copy(page = it) }, setSideFolded = { state.value = state.value.copy(sideFolded = it) })
-        ZigTheme { ZigApp(state.value, actions, keyboardOpen) }
+        CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, textSize.floatValue)) {
+            ZigTheme(lowSpec = lowSpec) { ZigApp(state.value, actions, keyboardOpen) }
+        }
     }
 
     private fun open(page: AppPage) = rule.runOnIdle { state.value = state.value.copy(page = page) }
@@ -182,6 +198,71 @@ class FrameScreenTest {
         verifyFolded(wide)
         rule.onNodeWithTag("side-usage").assertDoesNotExist()
         rule.onNodeWithTag("side-works").assertContentDescriptionEquals("Works: 0")
+    }
+
+    /** What a button shows, in pixels: the width and the height of its glass, the length of the line around one round corner, and the width and the height of its icon. */
+    private fun shown(tag: String): List<Int> {
+        rule.waitForIdle()
+        val view = rule.activity.window.decorView
+        val picture = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }
+        val place = rule.onNodeWithTag(tag).fetchSemanticsNode().boundsInWindow.roundToIntRect()
+        fun differs(x: Int, y: Int, from: Int) = listOf(16, 8, 0).sumOf { abs((picture.getPixel(x, y) shr it and 255) - (from shr it and 255)) } > 12
+        fun boxOf(area: IntRect, from: Int): IntRect {
+            val points = (area.top until area.bottom).flatMap { y -> (area.left until area.right).filter { x -> differs(x, y, from) }.map { x -> IntOffset(x, y) } }
+            return IntRect(points.minOf { it.x }, points.minOf { it.y }, points.maxOf { it.x } + 1, points.maxOf { it.y } + 1)
+        }
+        val ground = picture.getPixel(place.left, place.top)
+        val glass = boxOf(place, ground)
+        val round = with(rule.density) { 12.dp.roundToPx() }
+        val corner = (glass.top until glass.top + round).sumOf { y -> (glass.left until glass.left + round).count { x -> differs(x, y, ground) } }
+        // Inside the line around the glass, which the round corners bring 3.2dp in.
+        val inner = glass.deflate(with(rule.density) { 5.dp.roundToPx() })
+        val icon = boxOf(inner, picture.getPixel(inner.left, inner.center.y))
+        return listOf(glass.width, glass.height, corner, icon.width, icon.height)
+    }
+
+    @Test
+    @Config(qualifiers = "w805dp-h967dp-xxhdpi")
+    fun theButtonsThatFoldAndUnfoldTheColumnAreOneSizeAndTheHeadStandsInOneLine() {
+        // The low-spec look is flat, so every pixel is the ground, the glass, its line or the icon.
+        state.value = state.value.copy(uiLanguage = UiLanguage.KO, usage = UsageView(supported = true, usage = Usage(emptyList(), null)))
+        show(lowSpec = true)
+        fun middle(tag: String) = rule.onNodeWithTag(tag).getBoundsInRoot().let { (it.top + it.bottom).value / 2 }
+        for (tag in listOf("usage-title", "usage-side")) assertEquals("$tag and the button share one line", middle("side-fold"), middle(tag), 0.5f)
+        val fold = shown("side-fold")
+        rule.onNodeWithTag("side-fold").performClick()
+        val unfold = shown("side-unfold")
+        assertEquals("the glass that unfolds the column, 44 by 40dp", listOf(132, 120), unfold.take(2))
+        assertEquals("the glass, its corners and the icon", unfold, fold)
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h967dp-xxhdpi")
+    fun theColumnFoldsAndUnfoldsAtOnePlaceInEveryLanguageAndAtEverySizeOfTheText() {
+        show()
+        fun at(tag: String) = rule.onNodeWithTag(tag).getBoundsInRoot()
+        val usage = UsageView(supported = true, usage = Usage(emptyList(), null))
+        for (shown in listOf(usage, UsageView(supported = false))) for (lang in UiLanguage.entries) for (size in listOf(1f, 1.3f, 1.5f)) {
+            val what = "$lang at $size${if (shown === usage) "" else " without the usage"}"
+            textSize.floatValue = size
+            state.value = state.value.copy(uiLanguage = lang, usage = shown, sideFolded = false)
+            rule.waitForIdle()
+            val fold = at("side-fold")
+            if (shown === usage) {
+                val (title, switch, pace) = listOf("usage-title", "usage-side", "usage-pace").map(::at)
+                assertTrue("$what: the title keeps clear of the button", title.right <= fold.left)
+                assertTrue("$what: the legend ends at the button or at the end of the rows", listOf(fold.left - 12.dp, 784.dp).any { abs((pace.right - it).value) < 0.7f })
+                if (switch.top < fold.bottom) assertTrue("$what: the switch stands between the two", switch.left >= title.right && switch.right <= fold.left)
+                // The tag of the switch is on its words, 3dp inside its frame.
+                else assertEquals("$what: the switch begins the next line", title.left.value + 3f, switch.left.value, 0.5f)
+            }
+            state.value = state.value.copy(sideFolded = true)
+            rule.waitForIdle()
+            val unfold = at("side-unfold")
+            for ((side, from, to) in listOf(Triple("left", unfold.left, fold.left), Triple("right", unfold.right, fold.right), Triple("top", unfold.top, fold.top))) {
+                assertEquals("$what: the $side of the button", from.value, to.value, 0.5f)
+            }
+        }
     }
 
     @Test

@@ -949,6 +949,14 @@ private fun ToolGrantManage(decisionId: String, proposal: ToolGrantProposal, onl
     val load = actions.toolGrant ?: return
     val revoke = actions.revokeToolGrant ?: return
     var open by remember(decisionId) { mutableStateOf(false) }
+    Swapping(open, opens = open) { shown ->
+        if (shown) ToolGrantSheet(decisionId, proposal, online, load, revoke)
+        else CardLink(sx("screens.tool.manage"), Modifier.testTag("tool-manage"), enabled = online) { open = true }
+    }
+}
+
+@Composable
+private fun ToolGrantSheet(decisionId: String, proposal: ToolGrantProposal, online: Boolean, load: suspend (String, ToolGrantProposal) -> ToolGrantLookup, revoke: suspend (String, String, String, Int) -> ToolGrantRevokeResult) {
     // null while loading and after a failed read: a grant the app could not read again is never shown as active, nor as absent.
     var lookup by remember(decisionId) { mutableStateOf<ToolGrantLookup?>(null) }
     var loaded by remember(decisionId) { mutableStateOf(false) }
@@ -958,10 +966,6 @@ private fun ToolGrantManage(decisionId: String, proposal: ToolGrantProposal, onl
     var reload by remember(decisionId) { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
     val lang = LocalUiLanguage.current
-    if (!open) {
-        CardLink(sx("screens.tool.manage"), Modifier.testTag("tool-manage"), enabled = online) { open = true }
-        return
-    }
     LaunchedEffect(decisionId, reload) {
         loaded = false
         lookup = null

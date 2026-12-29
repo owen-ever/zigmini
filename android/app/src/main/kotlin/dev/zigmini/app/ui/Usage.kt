@@ -4,8 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -37,6 +34,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -46,8 +44,11 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.zigmini.app.HeadRoom
+import dev.zigmini.app.headRoomOf
 import dev.zigmini.core.Usage
 import dev.zigmini.core.UsageAccount
 import dev.zigmini.core.UsageBar
@@ -75,6 +76,7 @@ import dev.zigmini.core.usageUntilReset
 import dev.zigmini.core.usageValueText
 import dev.zigmini.core.usageWindowName
 import kotlinx.coroutines.delay
+import kotlin.math.max
 
 /*
  * The AI subscription usage (work 52664c6d): above the work status drawing, on the work page and in the side column of a
@@ -110,7 +112,9 @@ private const val ACCOUNTS_IN_LINE = 5
 private val PANEL_MAX = 480.dp
 private val TOOLS_HEIGHT = 28.dp
 private val PAGE_PADDING = PaddingValues(horizontal = 18.dp, vertical = 12.dp)
-private val COLUMN_PADDING = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 10.dp)
+/** Above the first line of the side column and of its strip, so that the button of both stands at one height. */
+internal val SIDE_TOP = 8.dp
+private val COLUMN_PADDING = PaddingValues(start = 16.dp, top = SIDE_TOP, end = 16.dp, bottom = 10.dp)
 private val SMALL_PADDING = PaddingValues(horizontal = 8.dp, vertical = 3.dp)
 
 /** Whether the gateway in use has a panel to show: its values, or a word in their place. */
@@ -163,30 +167,65 @@ internal fun UsagePanel(
             UsageHead(side, actions.setUsageSide, foldButton)
             if (notice != null) UsageNoticeLine(notice, usage, view.loading, now, actions)
             if (usage != null) {
-                if (details != null) UsageDetails(usage, details, side, now, actions) { picked = null }
-                else UsageRows(usage, side, now, compact, actions) { picked = it }
+                Swapping(details, opens = details != null) { provider ->
+                    if (provider != null) UsageDetails(usage, provider, side, now, actions) { picked = null }
+                    else UsageRows(usage, side, now, compact, actions) { picked = it }
+                }
             }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.line))
     }
 }
 
-/** The title, the switch of the side, the legend of the mark and in the side column [foldButton]. All but the title go under a title that leaves them no room. */
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * The title, the switch of the side, the legend of the mark and in the side column [foldButton], which always stands at the right end
+ * of the first line, whatever the language and the size of the text: the strip has its button at the same place. What has no room
+ * beside the title goes to the next line, the legend first (Pages.kt headRoomOf).
+ */
 @Composable
 private fun UsageHead(side: UsageSide, choose: (UsageSide) -> Unit, foldButton: (@Composable () -> Unit)?) {
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            tr(UsageStrings, "usage.title"), color = Zig.strong, fontSize = 15.sp, lineHeight = 21.sp, letterSpacing = (-0.3).sp, fontWeight = FontWeight.ExtraBold,
-            modifier = Modifier.heightIn(min = TOOLS_HEIGHT).wrapContentHeight(Alignment.CenterVertically).padding(end = 10.dp).semantics { heading() }.testTag("usage-title"),
-        )
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Layout(
+        content = {
+            Text(
+                tr(UsageStrings, "usage.title"), color = Zig.strong, fontSize = 15.sp, lineHeight = 21.sp, letterSpacing = (-0.3).sp, fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.semantics { heading() }.testTag("usage-title"),
+            )
             SideSwitch(side, choose)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.testTag("usage-pace"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(Modifier.size(2.dp, 12.dp).background(Zig.pace, RoundedCornerShape(1.dp)))
                 Text(tr(UsageStrings, "usage.pace"), color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 1)
             }
             foldButton?.invoke()
+        },
+        modifier = Modifier.fillMaxWidth(),
+    ) { parts, constraints ->
+        val width = constraints.maxWidth
+        val gap = 10.dp.roundToPx()
+        val loose = Constraints(maxWidth = width)
+        val switch = parts[1].measure(loose)
+        val pace = parts[2].measure(loose)
+        val fold = parts.getOrNull(3)?.measure(loose)
+        val taken = if (fold == null) 0 else fold.width + gap
+        val room = headRoomOf(width - taken, parts[0].maxIntrinsicWidth(Constraints.Infinity), switch.width, pace.width, gap)
+        val title = parts[0].measure(Constraints(maxWidth = (width - taken).coerceAtLeast(0)))
+        // A title of more than one line grows down; the button and what stands beside it stay on the first one.
+        val line = max(fold?.height ?: 0, TOOLS_HEIGHT.roundToPx())
+        val first = max(line, title.height)
+        val below = if (room == HeadRoom.All) 0 else 4.dp.roundToPx()
+        val second = when (room) {
+            HeadRoom.All -> 0
+            HeadRoom.Switch -> pace.height
+            HeadRoom.None -> max(switch.height, pace.height)
+        }
+        layout(width, first + below + second) {
+            title.place(0, ((line - title.height) / 2).coerceAtLeast(0))
+            fold?.place(width - fold.width, 0)
+            val end = width - taken
+            val paceAt = if (room == HeadRoom.All) end - pace.width else width - pace.width
+            val switchAt = if (room == HeadRoom.All) paceAt - gap - switch.width else end - switch.width
+            fun middle(height: Int, beside: Boolean) = if (beside) (line - height) / 2 else first + below + (second - height) / 2
+            switch.place(if (room == HeadRoom.None) 0 else switchAt, middle(switch.height, room != HeadRoom.None))
+            pace.place(paceAt, middle(pace.height, room == HeadRoom.All))
         }
     }
 }

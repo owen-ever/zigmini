@@ -230,7 +230,7 @@ internal fun SentHostDocument(
                     description = hostLabel("Revoke ${document.name}", "${document.name} 회수"), modifier = Modifier.testTag("host-revoke-$id")) { confirming = true }
             }
         }
-        if (confirming && status == SENT_ACTIVE) Column(
+        Unfolding(confirming && status == SENT_ACTIVE) { Column(
             Modifier.fillMaxWidth().border(1.dp, Zig.dangerLine, DOCUMENT_SHAPE).padding(8.dp).testTag("host-revoke-confirm-$id"),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -242,7 +242,7 @@ internal fun SentHostDocument(
                 }
                 PillButton(hostLabel("Keep", "유지"), ButtonKind.Plain, modifier = Modifier.testTag("host-revoke-keep-$id")) { confirming = false }
             }
-        }
+        } }
     }
 }
 

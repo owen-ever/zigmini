@@ -18,6 +18,9 @@
 	--bar: light-dark(rgb(42 44 53 / 0.043), rgb(0 0 0 / 0.122));
 	--chip: light-dark(rgb(42 44 53 / 0.078), rgb(255 255 255 / 0.102));
 	--bubble: light-dark(rgb(42 44 53 / 0.078), rgb(255 255 255 / 0.122));
+	/* The line around my message, so that it stands out from the answers: the colours of the logo, a pale dark red on a light page and
+	   violet on a dark one. 3:1 on the page, quieter than its words. */
+	--bubble-line: light-dark(rgb(143 31 45 / 0.55), rgb(156 134 245 / 0.8));
 	--track: light-dark(rgb(42 44 53 / 0.09), rgb(255 255 255 / 0.122));
 	--hover: light-dark(rgb(42 44 53 / 0.071), rgb(255 255 255 / 0.09));
 	--press: light-dark(rgb(42 44 53 / 0.125), rgb(255 255 255 / 0.161));

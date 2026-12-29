@@ -102,3 +102,14 @@ internal fun badgeText(count: Int): String? = when {
     count > BADGE_MAX -> "$BADGE_MAX+"
     else -> count.toString()
 }
+
+/** What stands beside the title of the usage: the switch and the legend, the switch alone, or neither. The rest goes under it. */
+enum class HeadRoom { All, Switch, None }
+
+/** [width] is what the fold button leaves of the line. The legend gives way first, for the switch is what the user presses. */
+fun headRoomOf(width: Int, title: Int, switch: Int, legend: Int, gap: Int): HeadRoom {
+    val free = width - title - gap
+    if (free >= switch + gap + legend) return HeadRoom.All
+    if (free >= switch) return HeadRoom.Switch
+    return HeadRoom.None
+}

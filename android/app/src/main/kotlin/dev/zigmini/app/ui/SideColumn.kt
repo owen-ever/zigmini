@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -23,12 +25,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
@@ -36,8 +44,11 @@ import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import dev.zigmini.app.SideLook
 import dev.zigmini.app.UiState
 import dev.zigmini.core.GatewaySocket
@@ -61,35 +72,72 @@ private val COLUMN_WIDTH = 364.dp
 private val STRIP_WIDTH = 72.dp
 private val TILE_CORNER = 12.dp
 
-/** How much of its 44dp press the fold button lends to the room above and below the head of the usage, which is 28dp high. */
-private val FOLD_TRIM = 8.dp
-
 /**
  * The side of a page in its [look]. A number of the strip unfolds the column and puts its part on screen. The button that was
  * pressed is gone after a fold, so the keyboard's focus goes to the one that undoes it.
+ *
+ * It glides from one look to the other (ui/Motion.kt). The page beside it takes its new width at once, so the lines of the chat break
+ * one time and not on every frame. Column and strip stay where they are and only the left edge moves, like a curtain before the
+ * column: over the page when it closes, over the free ground when it opens. The one that comes lies on top, so a press
+ * reaches it at once. The two fade into each other only near the strip's end of the way: earlier, the pale strip showed as a grey
+ * band on the dark drawing. The two buttons stand at one place, so none jumps.
  */
 @Composable
 internal fun PageSide(look: SideLook, state: UiState, actions: AppActions) {
+    // Another page is no fold: the side is there, or it is not.
+    if (look == SideLook.None) return
+    val folded = look == SideLook.Strip
     val undo = remember { FocusRequester() }
+    val idle = remember { FocusRequester() }
     var turned by remember { mutableStateOf(false) }
     var sought by remember { mutableStateOf<SidePart?>(null) }
-    when (look) {
-        SideLook.None -> Unit
-        SideLook.Column -> SideColumn(state, actions, undo, sought, found = { sought = null }) {
-            turned = true
-            actions.setSideFolded(true)
-        }
-        SideLook.Strip -> SideStrip(state, actions, undo) { part ->
-            turned = true
-            sought = part
-            actions.setSideFolded(false)
-        }
+    val glide = rememberGlide(open = !folded)
+    val line = Zig.line
+    Layout(
+        content = {
+            Box(
+                Modifier.drawBehind { drawRect(line, Offset(-1.dp.toPx(), 0f), Size(1.dp.toPx(), size.height)) }.clipToBounds().background(Zig.bg).testTag("side"),
+                contentAlignment = Alignment.TopEnd,
+            ) {
+                if (glide.there()) {
+                    Box(
+                        Modifier.zIndex(if (folded) 0f else 1f).wrapContentWidth(Alignment.End, unbounded = true)
+                            .graphicsLayer { alpha = columnFade(glide.shown) }.background(Zig.bg).leaving(folded),
+                    ) {
+                        SideColumn(state, actions, if (folded) idle else undo, sought, found = { sought = null }) {
+                            turned = true
+                            actions.setSideFolded(true)
+                        }
+                    }
+                }
+                if (!glide.arrived()) {
+                    Box(
+                        Modifier.zIndex(if (folded) 1f else 0f).graphicsLayer { alpha = if (folded) 1f - columnFade(glide.shown) else 1f }.leaving(!folded),
+                    ) {
+                        SideStrip(state, actions, if (folded) undo else idle) { part ->
+                            turned = true
+                            sought = part
+                            actions.setSideFolded(false)
+                        }
+                    }
+                }
+            }
+        },
+        modifier = Modifier.fillMaxHeight(),
+    ) { parts, constraints ->
+        val shown = lerp(STRIP_WIDTH, COLUMN_WIDTH, glide.shown).roundToPx()
+        val taken = (if (folded) STRIP_WIDTH else COLUMN_WIDTH).roundToPx()
+        val side = parts.single().measure(Constraints.fixed(shown, constraints.maxHeight))
+        layout(taken, constraints.maxHeight) { side.place(taken - shown, 0) }
     }
     LaunchedEffect(look) {
-        if (turned && look != SideLook.None) undo.requestFocus()
+        if (turned) undo.requestFocus()
         turned = false
     }
 }
+
+/** How much the column covers what is under it when it is [shown] of its way open: all, but for the last third before the strip. */
+private fun columnFade(shown: Float): Float = (3 * shown).coerceAtMost(1f)
 
 @Composable
 private fun SideColumn(state: UiState, actions: AppActions, undo: FocusRequester, sought: SidePart?, found: () -> Unit, fold: () -> Unit) {
@@ -102,36 +150,36 @@ private fun SideColumn(state: UiState, actions: AppActions, undo: FocusRequester
         scroll.scrollTo(if (sought == SidePart.Work) top else 0)
         found()
     }
-    val button: @Composable () -> Unit = { FoldButton(Modifier.focusRequester(undo), fold) }
+    val button: @Composable () -> Unit = {
+        // The strip has its button in its middle. The one of the column moves the 2dp to that place, so a press opens and closes at one spot.
+        Box(Modifier.offset(x = 2.dp)) { SideButton(ZigIcons.PanelRightClose, tr(UsageStrings, "usage.fold.label"), "side-fold", undo, { collapse { fold(); true } }, fold) }
+    }
     Column(Modifier.width(COLUMN_WIDTH).fillMaxHeight().verticalScroll(scroll).testTag("side-column")) {
         Column(Modifier.fillMaxWidth().onSizeChanged { workTop = it.height }) {
             UsagePanel(state.usage, state.usageSide, state.connection == GatewaySocket.State.OPEN, actions, compact = true, foldButton = button)
             // A gateway without the usage has no head for the button.
             if (!usagePanelShown(state.usage)) {
-                Box(Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp, end = 16.dp), contentAlignment = Alignment.CenterEnd) { button() }
+                Box(Modifier.fillMaxWidth().padding(start = 16.dp, top = SIDE_TOP, end = 16.dp), contentAlignment = Alignment.CenterEnd) { button() }
             }
         }
         GatewayWorkStatus(state, actions)
     }
 }
 
-/** Folds the column: its icon alone, as on the web's column of this width. */
+/**
+ * The button that folds the column and the one that unfolds it: an icon alone on the glass. Both are this one, so they have one size
+ * and one shape and nothing seems to change but the arrow. [turn] tells TalkBack which of the two it is.
+ */
 @Composable
-private fun FoldButton(modifier: Modifier, fold: () -> Unit) {
-    val label = tr(UsageStrings, "usage.fold.label")
-    val low = Modifier.layout { measurable, constraints ->
-        val placeable = measurable.measure(constraints)
-        val trim = FOLD_TRIM.roundToPx()
-        layout(placeable.width, (placeable.height - 2 * trim).coerceAtLeast(0)) { placeable.place(0, -trim) }
-    }
+private fun SideButton(icon: ImageVector, label: String, tag: String, undo: FocusRequester, turn: SemanticsPropertyReceiver.() -> Unit, onClick: () -> Unit) {
     GlassButton(
-        ButtonKind.Plain, fold,
-        low.then(modifier).semantics {
+        ButtonKind.Plain, onClick,
+        Modifier.focusRequester(undo).semantics {
             contentDescription = label
-            collapse { fold(); true }
-        }.testTag("side-fold"),
-        padding = PaddingValues(0.dp), height = 28.dp,
-    ) { Icon(ZigIcons.PanelRightClose, contentDescription = null, tint = Zig.icon, modifier = Modifier.size(15.dp)) }
+            turn()
+        }.testTag(tag),
+        corner = 11.dp, padding = PaddingValues(0.dp), height = 40.dp,
+    ) { Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp)) }
 }
 
 /** The folded column: the button that unfolds it, and under it a number for each part. It draws no work status, so nothing of it moves. */
@@ -141,19 +189,11 @@ private fun SideStrip(state: UiState, actions: AppActions, undo: FocusRequester,
     // The number needs the usage like the panel does.
     rememberUsageLook(state.connection == GatewaySocket.State.OPEN, actions)
     Column(
-        Modifier.width(STRIP_WIDTH).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 20.dp).testTag("side-strip"),
+        Modifier.width(STRIP_WIDTH).fillMaxHeight().verticalScroll(rememberScrollState()).padding(start = 10.dp, top = SIDE_TOP, end = 10.dp, bottom = 20.dp).testTag("side-strip"),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        val label = tr(UsageStrings, "strip.unfold")
-        GlassButton(
-            ButtonKind.Plain, { unfold(null) },
-            Modifier.focusRequester(undo).semantics {
-                contentDescription = label
-                expand { unfold(null); true }
-            }.testTag("side-unfold"),
-            corner = 11.dp, padding = PaddingValues(0.dp), height = 40.dp,
-        ) { Icon(ZigIcons.PanelRightOpen, contentDescription = null, modifier = Modifier.size(18.dp)) }
+        SideButton(ZigIcons.PanelRightOpen, tr(UsageStrings, "strip.unfold"), "side-unfold", undo, { expand { unfold(null); true } }) { unfold(null) }
         if (usagePanelShown(state.usage)) {
             val summary = usageSummaryOf(state.usage.usage, usageProviderOf(state.models?.current?.provider), state.usageSide)
             StripTile(

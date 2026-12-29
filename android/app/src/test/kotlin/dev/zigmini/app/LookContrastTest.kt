@@ -88,10 +88,21 @@ class LookContrastTest {
     }
 
     @Test
+    fun theLineAroundMyMessageStandsOutFromThePageAndStaysQuieterThanItsWords() {
+        for ((theme, p) in palettes) {
+            // It is drawn over the bubble, whose colour goes to its outer edge.
+            val bubble = p.bubble.compositeOver(p.bg)
+            val line = p.bubbleLine.compositeOver(bubble)
+            assertReads("$theme: the line of a bubble on the page", 3f, line, p.bg)
+            assertTrue("$theme: the words come first", contrast(p.strong, bubble) > 2 * contrast(line, bubble))
+        }
+    }
+
+    @Test
     fun aSurfaceThatTintsKeepsItsAlpha() {
         for ((theme, p) in palettes) {
             val tints = mapOf(
-                "card" to p.card, "deep" to p.deep, "chip" to p.chip, "bubble" to p.bubble, "track" to p.track, "hover" to p.hover, "line" to p.line,
+                "card" to p.card, "deep" to p.deep, "chip" to p.chip, "bubble" to p.bubble, "bubbleLine" to p.bubbleLine, "track" to p.track, "hover" to p.hover, "line" to p.line,
                 "neutral" to p.neutral, "accentWash" to p.accentWash, "okWash" to p.okWash, "dangerWash" to p.dangerWash, "dangerLine" to p.dangerLine,
             )
             for ((name, colour) in tints) assertTrue("$theme: $name is see-through (${colour.alpha})", colour.alpha > 0f && colour.alpha < 1f)
