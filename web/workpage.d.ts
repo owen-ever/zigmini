@@ -38,11 +38,26 @@ export interface WorkPageState {
 	readonly decisions: readonly { readonly id: string; readonly workId: string | null }[];
 }
 
+/** One more part of a work that a page shows beside its facts, as the second tab of the detail. What it shows is the page's own. */
+export interface WorkPagePane {
+	/** The words on its tab, in the page's language. They are asked for each time the detail is drawn. */
+	label(): string;
+	/** Its tab was chosen: fills `host` for the work `workId`. The host goes on screen right after and stays that element until leave(). */
+	mount(host: HTMLElement, workId: string): void;
+	/** The part left the screen: the facts' tab was chosen, another work or none is on screen, nobody sees the detail, or the pane was taken away. */
+	leave(): void;
+}
+
 export interface WorkPage {
 	/** Draws the counts, the notes and the detail. The detail of a work is asked only while #work-detail is not hidden. */
 	update(state: WorkPageState): void;
 	/** Picks the work of the detail; null, or an id that is not on the board, gives the detail back to the most urgent work. */
 	select(id: string | null): void;
+	/**
+	 * Offers a pane beside the facts: the detail of a work then has two tabs in its head, the facts first and chosen. Null takes the
+	 * tabs away. A page offers the pane once it knows that it has one, which may be long after the detail was made.
+	 */
+	offer(pane: WorkPagePane | null): void;
 }
 
 export function createWorkPage(deps: WorkPageDeps): WorkPage;

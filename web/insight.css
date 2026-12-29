@@ -18,10 +18,11 @@
 .usage-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
 .usage-title { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 15px; font-weight: 800; line-height: 21px; letter-spacing: -0.3px; color: var(--ink-strong); outline-offset: 3px; }
 .usage-tools { flex: none; display: flex; align-items: center; gap: 10px; }
-.segments.usage-side { gap: 0; width: auto; min-height: 28px; border-radius: var(--r-control); }
+/* The small switch: the two sides of the usage, and the two tabs of a work's detail. */
+.segments:is(.usage-side, .work-tabs) { gap: 0; width: auto; min-height: 28px; border-radius: var(--r-control); }
 /* Each side keeps the width of its word: on a phone style.css shares a switch's width evenly, which would break the longer word. */
-.usage-side .segment { position: relative; flex: none; min-height: 22px; padding: 0 8px; border-radius: 7px; color: var(--ink-soft); font-weight: 600; line-height: 17px; white-space: nowrap; }
-.usage-side .segment[aria-checked="true"] { color: var(--ink-strong); font-weight: 600; }
+:is(.usage-side, .work-tabs) .segment { position: relative; flex: none; min-height: 22px; padding: 0 8px; border-radius: 7px; color: var(--ink-soft); font-weight: 600; line-height: 17px; white-space: nowrap; }
+:is(.usage-side, .work-tabs) .segment:is([aria-checked="true"], [aria-selected="true"]) { color: var(--ink-strong); font-weight: 600; }
 .usage-legend { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; line-height: 17px; color: var(--ink-soft); white-space: nowrap; }
 .usage-pace { flex: none; width: 2px; height: 12px; border-radius: 1px; background: var(--pace); }
 .usage-fold { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 0 9px; border-radius: var(--r-control); font-size: 12px; font-weight: 600; line-height: 17px; white-space: nowrap; }
@@ -152,10 +153,14 @@
 /* ---- The detail of a work ---- */
 .work-detail { padding: 24px var(--pad); }
 .work-detail-head { display: flex; align-items: center; gap: 8px; min-height: 20px; }
+/* With a pane the two tabs stand between the title and the close button. */
+.work-detail-head:has(> .work-tabs) { gap: 10px; }
 .work-detail-title { flex: 1; min-width: 0; margin: 0; font-size: 15px; font-weight: 800; line-height: 20px; letter-spacing: -0.3px; color: var(--ink-strong); outline-offset: 3px; }
 .work-detail-close { order: 1; margin: -6px -7px -6px 0; }
 .work-detail-close > .phone { display: none; }
 .work-detail-body { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; }
+/* The part of a pane's tab takes the keyboard focus as a whole: its ring stands off the words. */
+.work-detail-body:focus-visible { outline-offset: 6px; border-radius: var(--r-chip); }
 .work-chosen { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .work-state { display: flex; align-items: center; gap: 8px; }
 .work-when { font-size: 12px; line-height: 17px; color: var(--ink-soft); }
@@ -164,8 +169,8 @@
 .work-reason[data-tone="danger"] { color: var(--danger-ink); }
 .work-reason[data-tone="warn"] { color: var(--warn-ink); }
 .work-inbox { width: 100%; min-height: 40px; }
-/* A line divides the facts, the activity and the other problems from what stands above them. */
-.work-facts, .work-activity, .work-problems, .work-while { margin: 0; padding-top: 16px; border-top: 1px solid var(--line); }
+/* A line divides the facts, the activity, the other problems and a pane from what stands above them. */
+.work-facts, .work-activity, .work-problems, .work-while, .work-pane { margin: 0; padding-top: 16px; border-top: 1px solid var(--line); }
 .work-facts { display: flex; flex-direction: column; gap: 2px; }
 .work-fact { display: flex; align-items: baseline; gap: 12px; min-height: 28px; padding: 5.5px 0; font-size: 12px; line-height: 17px; }
 .work-fact > dt { flex: none; color: var(--ink-soft); }
@@ -212,7 +217,7 @@
 @media (max-width: 640px) {
 	.usage { padding: 12px 18px; }
 	.usage-fold { display: none; }
-	:is(.insight-link, .usage-side .segment, .usage-signin, .usage-act, .usage-back, .work-retry, .work-copy)::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 44px; translate: 0 -50%; }
+	:is(.insight-link, .usage-side .segment, .work-tabs .segment, .usage-signin, .usage-act, .usage-back, .work-retry, .work-copy)::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 44px; translate: 0 -50%; }
 	.work-copy, .work-retry { position: relative; }
 	.usage-side .segment { min-width: 44px; justify-content: center; }
 	.work-notes { padding: 14px 18px; }
@@ -224,5 +229,10 @@
 	.work-detail-close { order: 0; width: 44px; height: 44px; margin: 0 0 0 -12px; }
 	.work-detail-close > .wide { display: none; }
 	.work-detail-close > .phone { display: inline-block; }
+	/* The tabs grow to a finger's height. */
+	.segments.work-tabs { align-items: center; min-height: 44px; padding: 0 4px; border-radius: 13px; }
+	.work-tabs .segment { min-height: 36px; padding: 0 14px; border-radius: 10px; font-size: 13px; line-height: 19px; }
 	.work-detail-body { margin-top: 4px; }
+	/* A pane stands right under the lines about the work, without a line between them. */
+	.work-pane { padding-top: 0; border-top: 0; }
 }
