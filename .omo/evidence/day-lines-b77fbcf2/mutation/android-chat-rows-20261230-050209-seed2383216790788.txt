@@ -1,0 +1,75 @@
+seed=2383216790788 mutants=74 excluded=1 chosen=73
+excluded rowPlaces@ICONST_1#0:1to2: boolean starts stays true (only tested against zero)
+rowPlaces@ICONST_0#0:0to1 killed: AssertionError: the very first row follows nothing expected:<[false]> but was:<[true]>
+rowPlaces@ICONST_0#0:0to-1 killed: AssertionError: the very first row follows nothing expected:<[false]> but was:<[true]>
+rowPlaces@ICONST_0#1:0to1 killed: AssertionError: the first timed row starts its day expected:<[20000]> but was:<[]>
+rowPlaces@ICONST_0#1:0to-1 killed: IndexOutOfBoundsException: Index: -1, Size: 1
+rowPlaces@IF_ICMPGE#0:negate killed: AssertionError: the first timed row starts its day expected:<[20000]> but was:<[]>
+rowPlaces@IF_ICMPGE#0:boundary killed: IndexOutOfBoundsException: Index: 1, Size: 1
+rowPlaces@IFNULL#0:negate killed: AssertionError: the first timed row starts its day expected:<[20000]> but was:<[null]>
+rowPlaces@IFNONNULL#0:negate killed: NullPointerException: Cannot invoke "java.lang.Integer.intValue()" because "last" is null
+rowPlaces@IF_ICMPEQ#0:negate killed: AssertionError: a day starts once expected:<[20000, null, null]> but was:<[20000, 20000, 20000]>
+rowPlaces@ICONST_1#0:1to0 killed: AssertionError: the first timed row starts its day expected:<[20000]> but was:<[null]>
+rowPlaces@ICONST_0#2:0to1 killed: AssertionError: a day starts once expected:<[20000, null, null]> but was:<[20000, 20000, 20000]>
+rowPlaces@ICONST_0#2:0to-1 killed: AssertionError: a day starts once expected:<[20000, null, null]> but was:<[20000, 20000, 20000]>
+rowPlaces@IFNULL#1:negate killed: AssertionError: a day starts once expected:<[20000, null, null]> but was:<[20000, 20000, 20000]>
+rowPlaces@IFEQ#0:negate killed: AssertionError: the first timed row starts its day expected:<[20000]> but was:<[null]>
+rowPlaces@IFEQ#1:negate killed: AssertionError: the first row of a reply has the head and the later ones follow expected:<[false, false, true, true]> but was:<[false, false, false, false]>
+rowPlaces@IFEQ#2:negate killed: AssertionError: the first row of a reply has the head and the later ones follow expected:<[false, false, true, true]> but was:<[false, true, false, false]>
+rowPlaces@IFNE#0:negate killed: AssertionError: the first row of a reply has the head and the later ones follow expected:<[false, false, true, true]> but was:<[false, false, false, false]>
+rowPlaces@ICONST_1#1:1to2 killed: AssertionError: the first row of a reply has the head and the later ones follow expected:<[false, false, true, true]> but was:<[false, false, false, false]>
+rowPlaces@ICONST_1#1:1to0 killed: AssertionError: the first row of a reply has the head and the later ones follow expected:<[false, false, true, true]> but was:<[false, false, false, false]>
+rowPlaces@ICONST_0#3:0to1 killed: AssertionError: the first row of a reply has the head and the later ones follow expected:<[false, false, true, true]> but was:<[true, true, true, true]>
+rowPlaces@ICONST_0#3:0to-1 killed: AssertionError: the first row of a reply has the head and the later ones follow expected:<[false, false, true, true]> but was:<[true, true, true, true]>
+rowPlaces@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.collections.List<dev.zigmini.app.ui.RowPlace>
+waitingDays@LDC#2:-2147483648to-2147483647 killed: AssertionError: no day is too early to be the first expected:<[-2147483648]> but was:<[-2147483647]>
+waitingDays@LDC#2:-2147483648to2147483647 killed: AssertionError: the same day and a later one expected:<[20000, 20001]> but was:<[2147483647, 2147483647]>
+waitingDays@ICONST_0#0:0to1 SURVIVED
+waitingDays@ICONST_0#0:0to-1 killed: ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 2
+waitingDays@IF_ICMPGE#0:negate killed: AssertionError: an older text brings no day back expected:<[20000, 20000, 20002, 20002]> but was:<[19997, 19999, 20002, 20002]>
+waitingDays@IF_ICMPGE#0:boundary killed: ArrayIndexOutOfBoundsException: Index 2 out of bounds for length 2
+waitingDays@IFNULL#0:negate killed: AssertionError: an older text brings no day back expected:<[20000, 20000, 20002, 20002]> but was:<[19997, 19999, 20002, 20002]>
+waitingDays@INVOKESTATIC#2:tomin killed: AssertionError: an older text brings no day back expected:<[20000, 20000, 20002, 20002]> but was:<[19997, 19999, 20002, 20002]>
+waitingDays@ICONST_0#1:0to1 killed: AssertionError: the same day and a later one expected:<[20000, 20001]> but was:<[20001]>
+waitingDays@ICONST_0#1:0to-1 killed: ArrayIndexOutOfBoundsException: null
+waitingDays@IF_ICMPGE#1:negate killed: AssertionError: the same day and a later one expected:<[20000, 20001]> but was:<[]>
+waitingDays@IF_ICMPGE#1:boundary killed: ArrayIndexOutOfBoundsException: null
+waitingDays@INVOKESTATIC#3:tomin killed: AssertionError: the same day and a later one expected:<[20000, 20001]> but was:<[20000, 20000]>
+waitingDays@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.collections.List<kotlin.Int>
+standsAtEnd@ICONST_1#0:1to2 killed: AssertionError: a row before the last one is no end, whatever is under it expected:<[false, false]> but was:<[true, false]>
+standsAtEnd@ICONST_1#0:1to0 killed: AssertionError: the last row ends on the screen, at its edge, or a little under it expected:<[true, true, true, true]> but was:<[false, false, false, false]>
+standsAtEnd@ISUB#0:toIADD killed: AssertionError: the last row ends on the screen, at its edge, or a little under it expected:<[true, true, true, true]> but was:<[false, false, false, false]>
+standsAtEnd@IF_ICMPGE#0:negate killed: AssertionError: the last row ends on the screen, at its edge, or a little under it expected:<[true, true, true, true]> but was:<[false, false, false, false]>
+standsAtEnd@IF_ICMPGE#0:boundary killed: AssertionError: the last row ends on the screen, at its edge, or a little under it expected:<[true, true, true, true]> but was:<[false, false, false, false]>
+standsAtEnd@ICONST_0#0:0to1 killed: AssertionError: a row before the last one is no end, whatever is under it expected:<[false, false]> but was:<[true, true]>
+standsAtEnd@ICONST_0#0:0to-1 killed: AssertionError: a row before the last one is no end, whatever is under it expected:<[false, false]> but was:<[true, true]>
+standsAtEnd@IF_ICMPGT#0:negate killed: AssertionError: the last row ends on the screen, at its edge, or a little under it expected:<[true, true, true, true]> but was:<[false, false, false, false]>
+standsAtEnd@IF_ICMPGT#0:boundary killed: AssertionError: the last row ends on the screen, at its edge, or a little under it expected:<[true, true, true, true]> but was:<[true, true, true, false]>
+standsAtEnd@ICONST_1#1:1to2 killed: AssertionError: the last row ends on the screen, at its edge, or a little under it expected:<[true, true, true, true]> but was:<[false, false, false, false]>
+standsAtEnd@ICONST_1#1:1to0 killed: AssertionError: the last row ends on the screen, at its edge, or a little under it expected:<[true, true, true, true]> but was:<[false, false, false, false]>
+standsAtEnd@ICONST_0#1:0to1 killed: AssertionError: the last row goes on under the screen expected:<[false, false]> but was:<[true, true]>
+standsAtEnd@ICONST_0#1:0to-1 killed: AssertionError: the last row goes on under the screen expected:<[false, false]> but was:<[true, true]>
+listMoved@IF_ICMPEQ#0:negate killed: AssertionError: inside one row expected:<[-1, 1, -40]> but was:<[0, 0, 0]>
+listMoved@ISUB#0:toIADD killed: AssertionError: into another row, whatever the offsets say expected:<[-1, 1, 2]> but was:<[5, 7, 8]>
+listMoved@ISUB#1:toIADD killed: AssertionError: a list that stands still expected:<[0, 0]> but was:<[0, 50]>
+followsAfterHand@IFGE#0:negate killed: AssertionError: up, follows=true expected:<[false, false, false, false]> but was:<[true, true, true, true]>
+followsAfterHand@IFGE#0:boundary killed: AssertionError: down, but not to the end, follows=true expected:<[true, true]> but was:<[true, false]>
+followsAfterHand@ICONST_0#0:0to1 killed: AssertionError: up, follows=true expected:<[false, false, false, false]> but was:<[true, true, true, true]>
+followsAfterHand@ICONST_0#0:0to-1 killed: AssertionError: up, follows=true expected:<[false, false, false, false]> but was:<[true, true, true, true]>
+followsAfterHand@IFEQ#0:negate killed: AssertionError: down to the end, follows=false expected:<[true, true]> but was:<[false, false]>
+followsAfterHand@IFGT#0:negate killed: AssertionError: down to the end, follows=false expected:<[true, true]> but was:<[false, true]>
+followsAfterHand@IFGT#0:boundary killed: AssertionError: nothing moved: a pull against the start, sideways, or inside a message, follows=false expected:<[false, false, false]> but was:<[true, true, false]>
+followsAfterHand@FCONST_0#0:0.0to1.0 killed: AssertionError: nothing moved: a pull against the start, sideways, or inside a message, follows=false expected:<[false, false, false]> but was:<[false, true, false]>
+followsAfterHand@FCMPG#0:toFCMPL killed: AssertionError: a pull that is no number, follows=false expected:<false> but was:<true>
+followsAfterHand@IFGE#1:negate killed: AssertionError: a pull against the end, follows=false expected:<true> but was:<false>
+followsAfterHand@IFGE#1:boundary killed: AssertionError: nothing moved: a pull against the start, sideways, or inside a message, follows=false expected:<[false, false, false]> but was:<[false, true, false]>
+followsAfterHand@ICONST_1#0:1to2 killed: AssertionError: down to the end, follows=true expected:<[true, true]> but was:<[false, false]>
+followsAfterHand@ICONST_1#0:1to0 killed: AssertionError: down to the end, follows=true expected:<[true, true]> but was:<[false, false]>
+dayNear@IF_ICMPNE#0:negate killed: AssertionError: today=0 expected:<Today> but was:<Other>
+dayNear@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.ui.DayNear
+dayNear@ICONST_1#0:1to2 killed: AssertionError: today=0 expected:<Yesterday> but was:<Other>
+dayNear@ICONST_1#0:1to0 killed: AssertionError: today=0 expected:<Yesterday> but was:<Other>
+dayNear@ISUB#0:toIADD killed: AssertionError: today=0 expected:<Yesterday> but was:<Other>
+dayNear@IF_ICMPNE#1:negate killed: AssertionError: today=0 expected:<Yesterday> but was:<Other>
+dayNear@ARETURN#1:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.ui.DayNear
+dayNear@ARETURN#2:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.ui.DayNear

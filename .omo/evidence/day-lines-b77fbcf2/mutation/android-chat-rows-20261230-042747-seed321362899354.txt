@@ -1,0 +1,22 @@
+seed=321362899354 mutants=74 excluded=1 chosen=20
+excluded rowPlaces@ICONST_1#0:1to2: boolean starts stays true (only tested against zero)
+standsAtEnd@IF_ICMPGE#0:negate killed: AssertionError: the last row ends on the screen, at its edge, or a little under it expected:<[true, true, true, true]> but was:<[false, false, false, false]>
+dayNear@IF_ICMPNE#1:negate killed: AssertionError: today=0 expected:<Yesterday> but was:<Other>
+dayNear@ARETURN#1:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.ui.DayNear
+followsAfterHand@ICONST_0#0:0to1 killed: AssertionError: up, follows=true expected:<[false, false, false, false]> but was:<[true, true, true, true]>
+listMoved@ISUB#0:toIADD killed: AssertionError: into another row, whatever the offsets say expected:<[-1, 1, 2]> but was:<[5, 7, 8]>
+waitingDays@IF_ICMPGE#1:negate killed: AssertionError: the same day and a later one expected:<[20000, 20001]> but was:<[]>
+rowPlaces@ICONST_1#0:1to0 killed: AssertionError: the first timed row starts its day expected:<[20000]> but was:<[null]>
+followsAfterHand@IFGE#0:boundary killed: AssertionError: down, but not to the end, follows=true expected:<[true, true]> but was:<[true, false]>
+followsAfterHand@IFGE#1:negate killed: AssertionError: a pull against the end, follows=false expected:<true> but was:<false>
+standsAtEnd@ICONST_0#0:0to-1 killed: AssertionError: a row before the last one is no end, whatever is under it expected:<[false, false]> but was:<[true, true]>
+rowPlaces@ICONST_0#0:0to1 killed: AssertionError: the very first row follows nothing expected:<[false]> but was:<[true]>
+rowPlaces@ICONST_0#1:0to1 killed: AssertionError: the first timed row starts its day expected:<[20000]> but was:<[]>
+rowPlaces@ICONST_0#2:0to-1 killed: AssertionError: a day starts once expected:<[20000, null, null]> but was:<[20000, 20000, 20000]>
+rowPlaces@IF_ICMPGE#0:boundary killed: IndexOutOfBoundsException: Index: 1, Size: 1
+standsAtEnd@ICONST_0#1:0to1 killed: AssertionError: the last row goes on under the screen expected:<[false, false]> but was:<[true, true]>
+waitingDays@IFNULL#0:negate killed: AssertionError: an older text brings no day back expected:<[20000, 20000, 20002, 20002]> but was:<[19997, 19999, 20002, 20002]>
+waitingDays@IF_ICMPGE#0:boundary killed: ArrayIndexOutOfBoundsException: Index 2 out of bounds for length 2
+rowPlaces@ICONST_0#3:0to1 killed: AssertionError: the first row of a reply has the head and the later ones follow expected:<[false, false, true, true]> but was:<[true, true, true, true]>
+waitingDays@LDC#2:-2147483648to-2147483647 SURVIVED
+rowPlaces@ICONST_0#3:0to-1 killed: AssertionError: the first row of a reply has the head and the later ones follow expected:<[false, false, true, true]> but was:<[true, true, true, true]>
