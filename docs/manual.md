@@ -80,7 +80,7 @@ Notice lines can also show up under the header.
 - "Forced change scheduled": a forced change waits for the running turn to end.
 - "Forced change: waiting for background work (until {time})": the forced change waits for background work. At that time the gateway closes the old session anyway.
 
-The ▲ button beside the message list jumps to your previous message. The ▼ button jumps to your next one. Double-click ▼ to jump to the bottom.
+The ▲ button beside the message list jumps to your previous message. The ▼ button jumps to your next one. Double-click ▼ to jump to the bottom. An answer that is still coming doesn't move the list away from the message you jumped to. At the bottom, the list follows new text again.
 
 ### 2.2 Chat
 

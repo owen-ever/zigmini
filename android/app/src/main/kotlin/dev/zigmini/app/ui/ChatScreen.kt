@@ -76,6 +76,9 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
@@ -555,6 +558,8 @@ private val PAGE_EDGE = 18.dp
 
 /** Between two messages, and between a reply and the message before it. */
 private val ROW_GAP = 16.dp
+/** How far below the screen the end of the chat may stand and the chat still follows it, as in the web page. */
+private val FOLLOW_SLACK = 40.dp
 
 /** Between two rows of one reply. */
 private val FOLLOW_GAP = 10.dp
@@ -610,6 +615,15 @@ internal fun rowPlaces(days: List<Int?>, agent: List<Boolean>): List<RowPlace> {
         i++
     }
     return places
+}
+
+/**
+ * Whether a list of [count] rows stands at its end: [last] is the last row in view, and it ends [below] pixels under the edge of
+ * the screen, at most [slack]. Written plainly for ChatRowsMutationTest, like [rowPlaces].
+ */
+internal fun standsAtEnd(last: Int, count: Int, below: Int, slack: Int): Boolean {
+    if (last < count - 1) return false
+    return below <= slack
 }
 
 /** How near a day is to today: the day line says "Today" and "Yesterday" in words. */
@@ -684,10 +698,31 @@ private fun MessageList(
     var shownSize by rememberSaveable { mutableIntStateOf(-1) }
     var shownLength by rememberSaveable { mutableIntStateOf(-1) }
     val focusing by rememberUpdatedState(focusKey != null)
+    // Whether the chat follows its end: what comes new scrolls it down. Bug 894: this was guessed from the rows in view, so the next
+    // piece of an answer undid the button to the message before. Now the buttons, the user's own hand and a text the user sends
+    // decide, and what comes in changes nothing (the web's rule, web/follow.js).
+    var follows by rememberSaveable { mutableStateOf(true) }
+    var waiting by rememberSaveable { mutableIntStateOf(outbox.size) }
+    val slack = with(LocalDensity.current) { FOLLOW_SLACK.roundToPx() }
+    val atEnd = {
+        val last = list.layoutInfo.visibleItemsInfo.lastOrNull()
+        last == null || standsAtEnd(last.index, list.layoutInfo.totalItemsCount, last.offset + last.size - list.layoutInfo.viewportEndOffset, slack)
+    }
+    val hand = remember(list, slack) {
+        object : NestedScrollConnection {
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                // A picture or a table inside a message scrolls sideways through here too.
+                if (consumed.y != 0f || available.y != 0f) follows = atEnd()
+                return Offset.Zero
+            }
+        }
+    }
     LaunchedEffect(count, lastLength) {
+        // The user's own text, or fewer messages than before: another chat has begun.
+        if (outbox.size > waiting || count - outbox.size < shownSize - waiting) follows = true
+        waiting = outbox.size
         if (items.isEmpty() || focusing || (count == shownSize && lastLength == shownLength)) return@LaunchedEffect
-        val visible = list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
-        if (shownSize < 0 || visible >= count - 3 || visible < 0) list.toBottom(count)
+        if (shownSize < 0 || follows) list.toBottom(count)
         shownSize = count
         shownLength = lastLength
     }
@@ -695,6 +730,7 @@ private fun MessageList(
         val index = focusKey?.let { key -> items.indexOfFirst { it.key == key } } ?: -1
         if (index < 0) return@LaunchedEffect
         list.scrollToItem(index)
+        follows = atEnd()
         actions.focusHandled()
     }
     val shown = shownSize >= 0
@@ -713,7 +749,7 @@ private fun MessageList(
     val readKey = items.lastOrNull { it is ChatItem.User }?.key
     val profile = LocalProfile.current
     val lang = LocalUiLanguage.current
-    LazyColumn(Modifier.fillMaxSize().testTag("messages"), state = list, contentPadding = PaddingValues(bottom = ROW_GAP)) {
+    LazyColumn(Modifier.fillMaxSize().nestedScroll(hand).testTag("messages"), state = list, contentPadding = PaddingValues(bottom = ROW_GAP)) {
         itemsIndexed(items, key = { _, item -> item.key }) { index, item ->
             val place = places.getOrNull(index)
             val follows = place?.follows == true
@@ -759,6 +795,7 @@ private fun MessageList(
                 val first = list.firstVisibleItemIndex
                 val partly = list.firstVisibleItemScrollOffset > 0
                 val target = items.indices.lastOrNull { items[it] is ChatItem.User && (it < first || (it == first && partly)) }
+                follows = false
                 list.scrollToItem(target ?: 0)
             }
         })
@@ -767,8 +804,14 @@ private fun MessageList(
                 val first = list.firstVisibleItemIndex
                 val target = items.indices.firstOrNull { items[it] is ChatItem.User && it > first }
                 if (target != null) list.scrollToItem(target) else list.toBottom(count)
+                follows = target == null || atEnd()
             }
-        }, onDoubleClick = { scope.launch { list.toBottom(count) } })
+        }, onDoubleClick = {
+            scope.launch {
+                list.toBottom(count)
+                follows = true
+            }
+        })
     }
     }
 }
