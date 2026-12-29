@@ -1,0 +1,886 @@
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import type * as Lock from "../../src/work-chat-lock.ts";
+import type * as Chatorder from "../../web/chatorder.js";
+import type * as Decisions from "../../web/decisions.js";
+import type * as Profile from "../../web/profile.js";
+import type * as View from "../../web/workchat.js";
+import type { WorkChatHost, WorkChatView } from "../../web/workchat.js";
+import type { WorkChatDelivery, WorkChatRow, WorkChatWork } from "../../web/workchat-state.js";
+import type * as WorkId from "../../web/workid.js";
+import type * as WorkStatus from "../../web/workstatus.js";
+import type { Guard } from "../fixtures/mutation.ts";
+import { FakeDocument, FakeEl, FakeEvent, press, typeText } from "../fixtures/tour-dom.ts";
+import { dictionaryProblems } from "./i18n-dictionaries.ts";
+import { cssRules, cssValue } from "./sendmode-web.guards.ts";
+import { appFunction } from "./settings-i18n-web.guards.ts";
+
+// Work 5417268e: the view of a work's own conversation (web/workchat.js) and the page that connects it for a browser test
+// (test/fixtures/work-chat-page). The view runs over the small document of test/fixtures/tour-dom.ts with stand-ins for what a page hands
+// in. The connection runs the REAL chat functions of web/app.js with connect.js behind them. No text is pinned: every expected text is
+// read from web/i18n/workchat.js.
+
+type Language = "en" | "ko";
+
+export interface Modules {
+	readonly view: typeof View;
+	readonly strings: Readonly<Record<Language, Readonly<Record<string, string>>>>;
+	readonly lock: typeof Lock;
+	readonly chatorder: typeof Chatorder;
+	readonly decisions: typeof Decisions;
+	readonly profile: typeof Profile;
+	readonly workid: typeof WorkId;
+	readonly workstatus: typeof WorkStatus;
+	/** The text files of web/ by their path from it. */
+	readonly web: ReadonlyMap<string, string>;
+	/** The text of test/fixtures/work-chat-page/connect.js. */
+	readonly connect: string;
+}
+
+const TEXT_FILE = /\.(?:js|ts|css|html|md|json|svg)$/;
+
+function textFiles(dir: string, under = ""): [string, string][] {
+	return readdirSync(join(dir, under), { withFileTypes: true }).flatMap((entry): [string, string][] => {
+		const path = under ? `${under}/${entry.name}` : entry.name;
+		if (entry.isDirectory()) return textFiles(dir, path);
+		return TEXT_FILE.test(entry.name) ? [[path, readFileSync(join(dir, path), "utf8")]] : [];
+	});
+}
+
+export const load = async (src: string, root: string): Promise<Modules> => ({
+	view: await import(join(root, "web/workchat.js")),
+	strings: (await import(join(root, "web/i18n/workchat.js"))).default,
+	lock: await import(join(src, "work-chat-lock.ts")),
+	chatorder: await import(join(root, "web/chatorder.js")),
+	decisions: await import(join(root, "web/decisions.js")),
+	profile: await import(join(root, "web/profile.js")),
+	workid: await import(join(root, "web/workid.js")),
+	workstatus: await import(join(root, "web/workstatus.js")),
+	web: new Map(textFiles(join(root, "web"))),
+	connect: readFileSync(join(root, "test/fixtures/work-chat-page/connect.js"), "utf8"),
+});
+
+/** The element of test/fixtures/tour-dom.ts with what the view and the chat functions of app.js use beyond it. */
+class El extends FakeEl {
+	scrollTop = 0;
+	scrollHeight = 0;
+	clientHeight = 0;
+	/** How often the text was written: a status is read out again for every write. */
+	writes = 0;
+	constructor(...made: ConstructorParameters<typeof FakeEl>) {
+		super(...made);
+		Object.defineProperty(this.style, "setProperty", { value: (name: string, value: string) => void Reflect.set(this.style, name, value) });
+	}
+	override get textContent(): string { return super.textContent; }
+	override set textContent(value: string) {
+		this.writes++;
+		super.textContent = value;
+	}
+	get parentElement(): El | null { return this.parent as El | null; }
+	get firstElementChild(): El | null { return (this.children[0] as El | undefined) ?? null; }
+	get lastElementChild(): El | null { return (this.children.at(-1) as El | undefined) ?? null; }
+	insertBefore(node: El, before: El | null): void {
+		node.remove();
+		if (before === null) return this.append(node);
+		node.parent = this;
+		this.children.splice(this.children.indexOf(before), 0, node);
+	}
+	appendChild(node: El): El {
+		this.append(node);
+		return node;
+	}
+	replaceWith(node: El): void {
+		(this.parent as El).insertBefore(node, this);
+		this.remove();
+	}
+	/** As in a browser, the copy has what the element is and not who listens to it. */
+	cloneNode(): El {
+		const copy = this.doc.createElement(this.tag) as El;
+		for (const [name, value] of this.attrs) copy.attrs.set(name, value);
+		for (const [name, value] of Object.entries(this)) if (typeof value === "string" && name !== "tag" && name !== "text") Reflect.set(copy, name, value);
+		return copy;
+	}
+}
+
+class Doc extends FakeDocument {
+	readonly head = this.createElement("head");
+	override createElement(tag: string): El { return new El(this, tag); }
+}
+
+const at = (second: number) => new Date(Date.UTC(2026, 0, 1, 0, 0, second)).toISOString();
+const instruction = (seq: number, second: number, text = `instruction ${seq}`): WorkChatRow => ({ id: `command-${seq}`, at: at(second), type: "instruction", seq, text });
+const user = (seq: number, second: number, text: string, delivery: WorkChatDelivery = "sent", images?: string[]): WorkChatRow =>
+	({ id: `command-${seq}`, at: at(second), type: "user", seq, text, delivery, ...(images ? { images } : {}) });
+const answer = (itemId: string, second: number, text: string): WorkChatRow => ({ id: `entry-${itemId}`, at: at(second), type: "answer", itemId, text });
+const tool = (second: number, status: "inProgress" | "completed" | "failed", output?: string): WorkChatRow =>
+	({ id: "call-1", at: at(second), type: "tool", itemId: "call-1", name: "bash", summary: "ls", status, ...(output === undefined ? {} : { output }) });
+const note = (second: number, kind: "stopped" | "error" | "compacted", text?: string): WorkChatRow =>
+	({ id: `note-${second}`, at: at(second), type: "note", note: kind, ...(text === undefined ? {} : { text }) });
+const WORK = {
+	id: "a", title: "Fixture work", state: "running", stateNote: null, ended: false, answering: false, canWrite: true, refusal: null, clearable: false,
+	model: { provider: "provider", id: "model-1", thinkingLevel: "high" }, updatedAt: at(0),
+};
+const workOf = (change: Partial<WorkChatWork> = {}) => ({ ...WORK, ...change }) as WorkChatWork;
+const picture = (name: string, kind: string) => new File(["x"], name, { type: `image/${kind}` });
+const png = (name: string) => picture(name, "png");
+
+interface Call { readonly path: string; readonly init: RequestInit; readonly body: unknown; answer(status: number, body: unknown): void; lost(): void }
+interface Upload { readonly file: File; done(name: string): void; fail(reason: string): void }
+
+/** The page's fetch as a stand-in: a case takes each request and answers it, or lets it be lost. */
+const fetchInto = (calls: { put(call: Call): void }) => (path: string, init: RequestInit) => new Promise<Pick<Response, "status" | "json">>((resolve, reject) => calls.put({
+	path, init, body: typeof init.body === "string" ? JSON.parse(init.body) as unknown : undefined,
+	answer: (status, body) => resolve({ status, json: async () => body }),
+	lost: () => reject(new TypeError("no connection")),
+}));
+
+/** The calls of a stand-in, taken one by one: next() waits for the first call that no case took yet. */
+function mailbox<T extends object>() {
+	const kept: T[] = [], waiting: ((item: T) => void)[] = [];
+	return {
+		put(item: T): void {
+			const take = waiting.shift();
+			if (take) take(item);
+			else kept.push(item);
+		},
+		next: () => new Promise<T>((resolve) => {
+			const item = kept.shift();
+			if (item) resolve(item);
+			else waiting.push(resolve);
+		}),
+		kept: () => kept.length,
+	};
+}
+
+/** How much higher the list gets with each row the page draws, as it does in a browser. */
+const ROW_PX = 300;
+
+/** The view over a page of stand-ins that note what the view asks of them. */
+function world(m: Modules, language: Language = "en") {
+	const doc = new Doc();
+	const host = doc.createElement("section");
+	doc.body.append(host);
+	const sent: unknown[] = [], copied: string[] = [], held: unknown[] = [], cleared: string[] = [];
+	const fetches = mailbox<Call>(), uploads = mailbox<Upload>();
+	const said = { language, ids: 0, backs: 0, questions: [] as string[] };
+	let redrawn: (() => void)[] = [];
+	/** A text of the dictionary. A key that is not there fails the case, so the view can show no text the dictionary lacks. */
+	const text = (key: string, params: Readonly<Record<string, string | number>> = {}): string => {
+		const found = m.strings[said.language][key];
+		if (found === undefined) throw new Error(`no_text:${key}`);
+		return found.replace(/\{(\w+)\}/g, (_, name: string) => String(params[name]));
+	};
+	const part = (className: string, content = ""): El => {
+		const node = doc.createElement("div");
+		node.className = className;
+		node.textContent = content;
+		return node;
+	};
+	const high = (node: El): El => {
+		scroller.scrollHeight += ROW_PX;
+		return node;
+	};
+	const page: WorkChatHost<El> = {
+		t: text,
+		send: (frame) => {
+			sent.push(frame);
+			return true;
+		},
+		fetch: fetchInto(fetches),
+		id: () => `id-${++said.ids}`,
+		now: () => Date.UTC(2026, 0, 1, 0, 1),
+		names: () => ({ user: "Me", main: "Zig" }),
+		stateLabel: (state) => `state ${state}`,
+		modelLabel: (model) => model ? `${model.id} · ${model.thinkingLevel}` : "no model",
+		draw: {
+			row({ who, bot, tag, icon }) {
+				const row = high(part(bot ? "msg" : "msg mine"));
+				row.dataset.who = who;
+				if (tag) row.dataset.tag = tag;
+				if (icon) row.dataset.icon = icon;
+				const body = part("msg-body");
+				row.append(body);
+				return body;
+			},
+			text(body, value, streaming = false) {
+				const node = part(streaming ? "msg-text streaming" : "msg-text", value);
+				body.append(node);
+				return node;
+			},
+			retext(node, value) { node.textContent = value; },
+			pictures: (names) => part("msg-images", names.join(",")),
+			tool: ({ kind, status, summary, output }) => high(part("progress", `${kind} [${status}] ${summary}${output ? `\n${output}` : ""}`)),
+			note: (value, error) => high(part(error ? "system error" : "system", value)),
+		},
+		questions() {
+			const told = redrawn;
+			redrawn = [];
+			for (const tell of told) tell();
+			return said.questions;
+		},
+		question: (id) => high(part("approval", id)),
+		copy: (value) => { copied.push(value); },
+		upload: (file) => new Promise((resolve, reject) => uploads.put({ file, done: resolve, fail: (reason) => reject(new Error(reason)) })),
+		held: (card) => { held.push(card); },
+		clearSlot: (id) => { cleared.push(id); },
+		back: () => { said.backs++; },
+	};
+	const view = m.view.mountWorkChat<El>(host, page);
+	const scroller = host.querySelector('[role="log"]') as El;
+	const shown = (selector: string) => (host.querySelectorAll(selector) as El[]).filter((node) => node.isShown());
+	const buttons = (key: string) => shown("button").filter((node) => node.textContent === text(key));
+	const button = (key: string): El => {
+		const [found, ...more] = buttons(key);
+		if (!found || more.length > 0) throw new Error(`buttons:${key}:${buttons(key).length}`);
+		return found;
+	};
+	const input = () => host.querySelector("textarea") as El;
+	const fire = (target: FakeEl, type: string, more: Record<string, unknown> = {}) => doc.dispatch(target, Object.assign(new FakeEvent(type), more));
+	const key = (target: FakeEl, name: string, more: Record<string, unknown> = {}) => doc.dispatch(target, Object.assign(new FakeEvent("keydown", { key: name, shiftKey: more.shiftKey === true }), more));
+	const frame = (type: string, data: unknown, id: string) => view.frame({ type: `work.chat.${type}`, conv: `work:${id}`, data });
+	return {
+		doc, host, view, scroller, sent, copied, held, cleared, fetches, uploads, said, text, shown, buttons, button, input, fire, key,
+		/** Whether a part that is on screen says this text of the dictionary. */
+		says: (name: string, params?: Readonly<Record<string, string | number>>) => (host.descendants() as El[]).some((node) => node.isShown() && node.text === text(name, params)),
+		/** The list from top to bottom: a chat row as who wrote it, under which tag, and what is in it; anything else as its own text. */
+		lines: (): string[] => (scroller.children[0]!.children as El[]).filter((box) => box.tag === "div").flatMap((box) => (box.children as El[]).map((item) => item.dataset.who === undefined
+			? item.textContent : `${item.dataset.who}${item.dataset.tag ? ` <${item.dataset.tag}>` : ""}: ${(item.children[0]!.children as El[]).map((piece) => piece.textContent).join(" | ")}`)),
+		/** Resolves when the view has drawn again. */
+		drawn: () => new Promise<void>((resolve) => { redrawn.push(resolve); }),
+		page: (rows: WorkChatRow[], more: { before?: string | null; live?: { itemId: string; text: string } | null; work?: WorkChatWork } = {}, id = "a") =>
+			frame("page", { workId: id, rows, before: null, live: null, work: workOf({ id }), ...more }, id),
+		row: (row: WorkChatRow) => frame("row", { row }, "a"),
+		delta: (itemId: string, delta: string) => frame("delta", { itemId, delta }, "a"),
+		work: (change: Partial<WorkChatWork>, id = "a") => frame("work", { work: workOf({ id, ...change }) }, id),
+		write: (value: string) => typeText(doc, input(), value),
+		send: () => key(input(), "Enter"),
+		pick(files: File[]): void {
+			const field = host.querySelector("input") as El;
+			Reflect.set(field, "files", files);
+			fire(field, "change");
+		},
+		paste: (files: File[]) => fire(input(), "paste", { clipboardData: { files } }),
+		drop: (files: File[]) => fire(host, "drop", { dataTransfer: { files, types: ["Files"] } }),
+	};
+}
+
+/**
+ * The page of test/fixtures/work-chat-page: the REAL make, out, messageRow, textBlock, renderProgress, systemLine and imageStrip of
+ * web/app.js with connect.js behind them, as build.ts puts it together. The rest of the page is a stand-in that notes what is asked of it.
+ * A name of app.js that is missing here is undefined, so a case fails loudly when connect.js starts to use one.
+ */
+function connected(m: Modules) {
+	const app = m.web.get("app.js")!;
+	const doc = new Doc();
+	const el = (tag: string, className = ""): El => {
+		const node = doc.createElement(tag);
+		node.className = className;
+		return node;
+	};
+	const appRoot = el("div", "app"), chat = el("main", "chat"), messages = el("section", "messages"), graph = el("div"), statusToggle = el("button");
+	chat.append(messages, el("form", "composer"));
+	appRoot.append(chat, graph);
+	doc.body.append(appRoot);
+	const sent: unknown[] = [], dismissed: string[] = [], calls: string[] = [], cardDraws: string[] = [], scrolled: number[] = [], registered: unknown[] = [];
+	const fetches = mailbox<Call>();
+	let redrawn: (() => void)[] = [];
+	const listeners = new Map<string, () => void>();
+	const history = {
+		steps: [] as string[],
+		pushState() { this.steps.push("push"); },
+		replaceState() { this.steps.push("replace"); },
+		back() {
+			this.steps.push("back");
+			listeners.get("popstate")?.();
+		},
+	};
+	const inbox = { state: { items: new Map<string, { id: string }>(), details: new Map<string, { id: string }>() } };
+	const applyWaits = new Set<(frame: unknown) => void>();
+	const context: Record<string, unknown> = {
+		document: doc, window: { addEventListener: (type: string, fn: () => void) => void listeners.set(type, fn) }, history, CSS: { escape: (value: string) => value },
+		mountWorkChat: m.view.mountWorkChat, workChatStrings: m.strings, workIdOf: m.workid.workIdOf, modelLabel: m.workstatus.modelLabel, STATE_LABELS: m.workstatus.STATE_LABELS,
+		placeRow: m.chatorder.placeRow, renderAgentAvatar: m.profile.renderAgentAvatar, nicknameInitial: m.profile.nicknameInitial,
+		// The view asks which questions wait every time it draws, so this is also where a case hears of a draw.
+		sortedDecisions(state: Parameters<typeof m.decisions.sortedDecisions>[0]) {
+			const told = redrawn;
+			redrawn = [];
+			for (const tell of told) tell();
+			return m.decisions.sortedDecisions(state);
+		},
+		decisionById: m.decisions.decisionById, isArtifactReview: m.decisions.isArtifactReview,
+		t: (key: string) => key, nickname: "Me", agentName: "Zig", bubbleIconUrl: () => "icon.svg", timeLabel: (ts: string) => ts,
+		els: { messages, app: appRoot }, hist: { newest: 7 }, statusParts: { graph }, inbox, applyWaits, $: () => statusToggle,
+		registerStrings: (dict: unknown) => void registered.push(dict), onLanguageChange: () => {},
+		send: (frame: unknown) => {
+			sent.push(frame);
+			return true;
+		},
+		fetch: fetchInto(fetches),
+		renderMessage: (node: El, text: string) => { node.textContent = text; },
+		scrollToBottom: () => void scrolled.push(1),
+		renderCardBody: (card: El, decision: { id: string }) => {
+			card.dataset.decisionId = decision.id;
+			cardDraws.push(decision.id);
+		},
+		syncCard: (decision: { id: string }) => void calls.push(`syncCard ${decision.id}`),
+		renderInboxList: () => void calls.push("renderInboxList"),
+		setStatusOpen: (open: boolean, fromHistory: boolean) => void calls.push(`setStatusOpen ${open} ${fromHistory}`),
+		copyBlock: (text: string) => void calls.push(`copy ${text}`),
+		dismissWorkSlot: (id: string) => void calls.push(`slot ${id}`),
+		showHeldCard: (card: { id: string }) => void calls.push(`held ${card.id}`),
+		uploadImage: async (file: File) => {
+			calls.push(`upload ${file.name}`);
+			return `upload of ${file.name}`;
+		},
+	};
+	const scope = new Proxy(context, {
+		has: (own, name) => typeof name === "string" && (name in own || !(name in globalThis)),
+		get: (own, name) => typeof name === "string" ? own[name] : undefined,
+	});
+	const own = [/^const progressEls = new Map\(\);$/m.exec(app)![0], ...app.match(/^const PROGRESS_\w+ = .*;$/gm)!];
+	const functions = ["make", "out", "messageRow", "textBlock", "renderProgress", "systemLine", "imageStrip"].map((name) => appFunction(app, name));
+	const page = new Function("scope", `with (scope) { {
+		let sink = null, sinkSkip = null, renderSeq = null, liveOut = false;
+		${[...own, ...functions, m.connect.replace(/^import .*$/gm, "")].join("\n")}
+		return { view: workChat, host: workChatHost, sink: () => sink, progress: progressEls };
+	} }`)(scope) as { readonly view: WorkChatView; readonly host: El; sink(): unknown; readonly progress: Map<unknown, unknown> };
+	return {
+		doc, chat, messages, app: appRoot, sent, dismissed, calls, cardDraws, scrolled, registered, history, inbox, page, fetches,
+		/** Resolves when the view has drawn again. */
+		drawn: () => new Promise<void>((resolve) => { redrawn.push(resolve); }),
+		/** A frame of the socket, as onServerEvent of app.js hands it to everyone who waits for frames. */
+		frame(value: Record<string, unknown>): void { for (const wait of applyWaits) wait(value); },
+		/** A work card of the status drawing, with the press that empties the slot of a finished work. */
+		card(id: string): El {
+			const node = el("g", "ws-node");
+			node.setAttribute("data-key", `work:${id}`);
+			node.addEventListener("click", () => void dismissed.push(id));
+			graph.append(node);
+			return node;
+		},
+		inboxDrawn: () => (context.renderInboxList as () => void)(),
+		synced: (decision: { id: string }, except: unknown = null) => (context.syncCard as (decision: unknown, except: unknown) => void)(decision, except),
+	};
+}
+
+const OPEN_A = { type: "work.chat.open", data: { workId: "a" } }, CLOSE_A = { type: "work.chat.close", data: { workId: "a" } };
+
+export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "L01 no file of web/ names the view except the files a closed gateway does not serve", run(m) {
+		const naming = [...m.web].filter(([, text]) => /workchat/i.test(text)).map(([path]) => path);
+		deepStrictEqual(naming.filter((path) => !m.lock.hiddenWorkChatFile(`/${path}`)), []);
+		// The walk read the real folder: the page is there, and the view that names itself.
+		deepStrictEqual([["app.js", "index.html", "style.css"].filter((path) => !m.web.has(path)), naming.includes("workchat.js")], [[], true]);
+	} },
+	{ name: "T01 every text is there in English and Korean with the same placeholders, and none has a long dash", run(m) {
+		deepStrictEqual(dictionaryProblems(m.strings), []);
+		const names = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
+		for (const [key, english] of Object.entries(m.strings.en)) deepStrictEqual(names(m.strings.ko[key] ?? ""), names(english), key);
+		deepStrictEqual(Object.values(m.strings).flatMap((side) => Object.entries(side)).filter(([, text]) => /[\u2013\u2014]/.test(text)).map(([key]) => key), []);
+	} },
+	{ name: "F01 opening a work, another one, a new connection and closing send the frames of the contract", run(m) {
+		const w = world(m);
+		w.view.open("a");
+		w.view.open("b");
+		w.view.frame({ type: "state.snapshot", data: {} });
+		w.view.close();
+		w.view.close();
+		w.view.frame({ type: "state.snapshot", data: {} });
+		const openB = { type: "work.chat.open", data: { workId: "b" } };
+		deepStrictEqual(w.sent, [OPEN_A, CLOSE_A, openB, openB, { type: "work.chat.close", data: { workId: "b" } }]);
+	} },
+	{ name: "R01 every kind of row is drawn by the page's own function with its speaker and its tag, in the order of the conversation", run(m) {
+		for (const language of ["en", "ko"] as const) {
+			const w = world(m, language);
+			w.view.open("a");
+			w.said.questions = ["q1"];
+			w.page([instruction(1, 1, "do it"), user(2, 2, "wait", "waiting", ["p.png"]), answer("e1", 3, "done"), tool(4, "completed", "out"),
+				note(5, "stopped"), note(6, "error", "boom"), note(7, "error"), note(8, "compacted")], { live: { itemId: "e2", text: "half" } });
+			const work = w.text("workchat.speaker");
+			deepStrictEqual(w.lines(), [
+				"Zig <workchat.tag.instruction>: do it",
+				`Me <workchat.tag.direct>: p.png | wait | ${w.text("workchat.delivery.waiting")}`,
+				`${work}: done`,
+				"bash [completed] ls\nout",
+				w.text("workchat.note.stopped"), w.text("workchat.note.errorText", { text: "boom" }), w.text("workchat.note.error"), w.text("workchat.note.compacted"),
+				`${work}: half`,
+				"q1",
+			], language);
+			// The work's own rows carry a letter where main's rows carry its picture.
+			deepStrictEqual(w.shown(".msg").map((row) => row.dataset.icon), [undefined, undefined, [...work][0], [...work][0]], language);
+			deepStrictEqual(w.shown(".system").map((line) => line.classList.contains("error")), [false, true, true, false], language);
+		}
+	} },
+	{ name: "R02 a text of the user says how far it got, in every state of the contract", run(m) {
+		const w = world(m);
+		const states = ["waiting", "sent", "refused", "unknown"] as const;
+		w.view.open("a");
+		w.page(states.map((delivery, i) => user(i + 1, i + 1, delivery, delivery)));
+		deepStrictEqual(w.lines(), states.map((delivery) => `Me <workchat.tag.direct>: ${delivery} | ${w.text(`workchat.delivery.${delivery}`)}`));
+		strictEqual(new Set(states.map((delivery) => w.text(`workchat.delivery.${delivery}`))).size, states.length);
+	} },
+	{ name: "R03 a row that comes again is drawn in its place, and what did not change stays the element it was", run(m) {
+		const w = world(m);
+		const work = w.text("workchat.speaker");
+		w.view.open("a");
+		w.said.questions = ["q1"];
+		w.page([instruction(1, 1), tool(2, "inProgress"), answer("e1", 3, "done")]);
+		const before = [...w.shown(".msg"), ...w.shown(".approval")];
+		w.row(tool(2, "completed", "out"));
+		w.delta("e2", "ha");
+		w.delta("e2", "lf");
+		deepStrictEqual(w.lines(), ["Zig <workchat.tag.instruction>: instruction 1", "bash [completed] ls\nout", `${work}: done`, `${work}: half`, "q1"]);
+		const after = [...w.shown(".msg"), ...w.shown(".approval")];
+		deepStrictEqual([after.length, after[0] === before[0], after[1] === before[1], after[3] === before[2]], [4, true, true, true]);
+		// The answer that was being written gives way to its row.
+		w.row(answer("e2", 4, "half done"));
+		deepStrictEqual([w.lines().slice(-2), w.shown(".msg").length], [[`${work}: half done`, "q1"], 3]);
+	} },
+	{ name: "C01 a text goes to the work's message address under a new id, and its row follows what became of it", async run(m) {
+		const w = world(m);
+		const mine = (delivery: string) => `Me <workchat.tag.direct>: hello | ${w.text(`workchat.delivery.${delivery}`)}`;
+		w.view.open("a");
+		w.page([instruction(1, 1)]);
+		w.write("hello");
+		w.send();
+		const call = await w.fetches.next();
+		deepStrictEqual([call.path, call.init.method, call.body, w.input().value, w.lines().at(-1)], ["/api/works/a/chat/messages", "POST", { id: "id-1", text: "hello" }, "", mine("sending")]);
+		const told = w.drawn();
+		call.answer(200, { commandSeq: 2, delivery: "waiting" });
+		await told;
+		strictEqual(w.lines().at(-1), mine("waiting"));
+		w.row({ ...user(2, 2, "hello", "sent"), messageId: "id-1" } as WorkChatRow);
+		deepStrictEqual(w.lines(), ["Zig <workchat.tag.instruction>: instruction 1", mine("sent")]);
+	} },
+	{ name: "C02 Shift+Enter, the Enter that ends a composed syllable and an empty text send nothing", run(m) {
+		const w = world(m);
+		w.view.open("a");
+		w.page([]);
+		w.send();
+		w.write("hello");
+		const kept = [w.key(w.input(), "Enter", { shiftKey: true }), w.key(w.input(), "Enter", { isComposing: true }), w.key(w.input(), "Enter", { keyCode: 229 })];
+		deepStrictEqual([kept.map((event) => event.defaultPrevented), w.fetches.kept(), w.input().value], [[false, false, false], 0, "hello"]);
+		deepStrictEqual([w.send().defaultPrevented, w.fetches.kept()], [true, 1]);
+	} },
+	{ name: "C03 pictures are picked, pasted or dropped, four at most and of the page's kinds, and go by the names of their uploads", async run(m) {
+		const w = world(m);
+		w.view.open("a");
+		w.page([]);
+		w.pick([png("1.png")]);
+		w.paste([picture("2.gif", "gif")]);
+		// A drop only comes after a drag over the view that it took; a text that is pasted or dragged is left to the browser.
+		deepStrictEqual([["Files"], ["text/plain"]].map((types) => w.fire(w.host, "dragover", { dataTransfer: { types } }).defaultPrevented), [true, false]);
+		strictEqual(w.paste([]).defaultPrevented, false);
+		w.drop([picture("drawing.svg", "svg+xml"), new File(["x"], "notes.pdf", { type: "application/pdf" })]);
+		deepStrictEqual([w.shown("img").length, w.says("workchat.picture.types")], [2, true]);
+		w.drop([picture("3.jpg", "jpeg"), picture("4.webp", "webp"), png("5.png")]);
+		deepStrictEqual([w.shown("img").length, w.says("workchat.picture.max", { max: 4 }), w.says("workchat.picture.types")], [4, true, false]);
+		w.shown("button").find((node) => node.getAttribute("aria-label") === w.text("workchat.picture.remove"))!.click();
+		strictEqual(w.shown("img").length, 3);
+		w.send();
+		// The text on its way shows its pictures from their files, which have no names yet.
+		deepStrictEqual([w.shown("img").length, w.shown(".msg-images").length], [3, 0]);
+		const files: string[] = [];
+		for (const name of ["m1", "m2", "m3"]) {
+			const upload = await w.uploads.next();
+			files.push(upload.file.name);
+			upload.done(name);
+		}
+		deepStrictEqual([files, (await w.fetches.next()).body], [["2.gif", "3.jpg", "4.webp"], { id: "id-1", text: "", images: ["m1", "m2", "m3"] }]);
+	} },
+	{ name: "C04 a picture that does not upload fails its text with the reason, and sending again uploads only what is missing", async run(m) {
+		const w = world(m);
+		w.view.open("a");
+		w.page([]);
+		w.pick([png("1.png"), png("2.png")]);
+		w.send();
+		(await w.uploads.next()).done("m1");
+		const second = await w.uploads.next();
+		const told = w.drawn();
+		second.fail("too large");
+		await told;
+		deepStrictEqual([w.says("workchat.failed.picture", { error: "too large" }), w.fetches.kept()], [true, 0]);
+		w.button("workchat.retry").click();
+		const again = await w.uploads.next();
+		again.done("m2");
+		deepStrictEqual([again.file.name, (await w.fetches.next()).body], ["2.png", { id: "id-1", text: "", images: ["m1", "m2"] }]);
+	} },
+	{ name: "C05 a text the gateway did not take says why on its row, and is sent again under the same id or removed", async run(m) {
+		const w = world(m);
+		const outcomes = [
+			["network", (call: Call) => call.lost()],
+			["error", (call: Call) => call.answer(500, { error: "work_router_stopped" })],
+			["folder_missing", (call: Call) => call.answer(409, { error: "folder_missing" })],
+		] as const;
+		w.view.open("a");
+		w.page([]);
+		w.write("hello");
+		w.send();
+		for (const [failure, outcome] of outcomes) {
+			const call = await w.fetches.next();
+			const told = w.drawn();
+			outcome(call);
+			await told;
+			deepStrictEqual([call.body, w.says(`workchat.failed.${failure}`)], [{ id: "id-1", text: "hello" }, true], failure);
+			if (failure !== "folder_missing") w.button("workchat.retry").click();
+		}
+		w.button("workchat.remove").click();
+		deepStrictEqual([w.lines(), w.fetches.kept(), w.doc.activeElement === w.input()], [[], 0, true]);
+	} },
+	{ name: "C06 a text the security check holds is handed to the page's card and is not sent a second time from its row", async run(m) {
+		const w = world(m);
+		w.view.open("a");
+		w.page([]);
+		w.write("hello");
+		w.send();
+		const told = w.drawn();
+		(await w.fetches.next()).answer(422, { error: "security_check_held", message: "held", held: { id: "held-1" } });
+		await told;
+		deepStrictEqual([w.says("workchat.failed.held"), w.held, w.buttons("workchat.retry").length, w.buttons("workchat.remove").length], [true, [{ id: "held-1" }], 0, 1]);
+	} },
+	{ name: "C07 an ended work is told to stay ended, and only the separate reopen sends the text as a new task", async run(m) {
+		const w = world(m);
+		w.view.open("a");
+		w.page([], { work: workOf({ state: "completed", ended: true }) });
+		ok(w.says("workchat.ended"));
+		w.write("one more question");
+		w.send();
+		deepStrictEqual((await w.fetches.next()).body, { id: "id-1", text: "one more question" });
+		w.write("do this too");
+		w.button("workchat.reopen").click();
+		deepStrictEqual((await w.fetches.next()).body, { id: "id-2", text: "do this too", reopen: true });
+		// A work that still runs has neither the note nor the choice.
+		w.work({});
+		deepStrictEqual([w.says("workchat.ended"), w.buttons("workchat.reopen").length, w.buttons("workchat.send").length], [false, 0, 1]);
+	} },
+	{ name: "C08 a work that cannot be written to has no composer and one line that says why", run(m) {
+		const w = world(m);
+		w.view.open("a");
+		// Before the work is known there is nothing to write to and no reason to give yet.
+		deepStrictEqual([w.shown("textarea").length, w.says("workchat.loading")], [0, true]);
+		w.page([answer("e1", 1, "done")], { work: workOf({ state: "completed", ended: true, canWrite: false, refusal: "folder_missing" }) });
+		deepStrictEqual([w.shown("textarea").length, w.buttons("workchat.send").length, w.says("workchat.readonly.folder_missing"), w.says("workchat.loading")], [0, 0, true, false]);
+		w.drop([png("1.png")]);
+		strictEqual(w.shown("img").length, 0);
+	} },
+	{ name: "D01 a draft belongs to its work: its text and its pictures wait there while another work is open", run(m) {
+		const w = world(m);
+		w.view.open("a");
+		w.page([]);
+		w.write("for a");
+		w.pick([png("a.png")]);
+		w.view.open("b");
+		w.page([], {}, "b");
+		deepStrictEqual([w.input().value, w.shown("img").length], ["", 0]);
+		w.write("for b");
+		w.view.open("a");
+		w.page([]);
+		deepStrictEqual([w.input().value, w.shown("img").length], ["for a", 1]);
+	} },
+	{ name: "D02 the pictures of a text that did not go out stay shown from their files while another work is open, and are let go with the text", async run(m) {
+		const revoked: string[] = [], revoke = URL.revokeObjectURL;
+		URL.revokeObjectURL = (url) => void revoked.push(url);
+		try {
+			const w = world(m);
+			const sources = () => w.shown("img").map((img) => Reflect.get(img, "src") as string);
+			w.view.open("a");
+			w.page([]);
+			w.pick([png("1.png"), png("2.png")]);
+			const [first, second] = sources();
+			w.shown("button").find((node) => node.getAttribute("aria-label") === w.text("workchat.picture.remove"))!.click();
+			deepStrictEqual(revoked, [first]);
+			w.send();
+			const told = w.drawn();
+			(await w.uploads.next()).fail("too large");
+			await told;
+			w.view.open("b");
+			w.page([], {}, "b");
+			w.view.open("a");
+			w.page([]);
+			deepStrictEqual([sources(), revoked], [[second], [first]]);
+			w.button("workchat.remove").click();
+			deepStrictEqual(revoked, [first, second]);
+		} finally {
+			URL.revokeObjectURL = revoke;
+		}
+	} },
+	{ name: "S01 the answer is stopped at once, and the whole work only after a question whose harmless choice has the focus", async run(m) {
+		const w = world(m);
+		const question = () => w.shown('[role="group"]');
+		w.view.open("a");
+		w.page([], { work: workOf({ answering: true }) });
+		w.button("workchat.stopAnswer").click();
+		const answerStop = await w.fetches.next();
+		deepStrictEqual([answerStop.path, answerStop.init.method, answerStop.body, w.button("workchat.stopAnswer").disabled, question().length],
+			["/api/works/a/chat/stop", "POST", { id: "id-1", what: "answer" }, true, 0]);
+		w.button("workchat.stopWork").click();
+		deepStrictEqual([question().length, w.doc.activeElement === w.button("workchat.stopWork.keep"), w.says("workchat.stopWork.ask"), w.fetches.kept()], [1, true, true, 0]);
+		// Enter on the choice that has the focus keeps the work.
+		press(w.doc, w.button("workchat.stopWork.keep"), "Enter");
+		deepStrictEqual([question().length, w.fetches.kept(), w.doc.activeElement === w.button("workchat.stopWork")], [0, 0, true]);
+		w.button("workchat.stopWork").click();
+		(question()[0]!.querySelectorAll("button") as El[]).find((node) => node.textContent === w.text("workchat.stopWork"))!.click();
+		const workStop = await w.fetches.next();
+		deepStrictEqual([workStop.path, workStop.body, question().length, w.button("workchat.stopWork").disabled], ["/api/works/a/chat/stop", { id: "id-2", what: "work" }, 0, true]);
+	} },
+	{ name: "S02 Escape closes the open question first and leaves the view after that", run(m) {
+		const w = world(m);
+		w.view.open("a");
+		w.page([]);
+		w.button("workchat.stopWork").click();
+		deepStrictEqual([w.key(w.button("workchat.stopWork.keep"), "Escape").defaultPrevented, w.shown('[role="group"]').length, w.said.backs], [true, 0, 0]);
+		w.key(w.input(), "Escape");
+		w.button("workchat.back").click();
+		// An Escape that only ends a composed syllable is not a wish to leave.
+		w.key(w.input(), "Escape", { isComposing: true });
+		strictEqual(w.said.backs, 2);
+	} },
+	{ name: "S03 a stop that did not arrive is said and offered again, and one that had nothing to stop is not said", async run(m) {
+		const w = world(m);
+		w.view.open("a");
+		w.page([], { work: workOf({ answering: true }) });
+		for (const [outcome, said] of [[(call: Call) => call.lost(), true], [(call: Call) => call.answer(409, { error: "not_running" }), false]] as const) {
+			w.button("workchat.stopAnswer").click();
+			const told = w.drawn();
+			outcome(await w.fetches.next());
+			await told;
+			deepStrictEqual([w.says("workchat.stop.failed"), w.button("workchat.stopAnswer").disabled], [said, false]);
+		}
+	} },
+	{ name: "H01 the header names the work, its state with the note, its model and its id, whose button copies all of it", run(m) {
+		const w = world(m);
+		const id = "3737b255-a03f-45da-89c0-2c289697377a";
+		w.view.open(id);
+		const work = { title: "Write the weekly report", state: "waiting_input", stateNote: "needs an answer" };
+		w.page([], { work: workOf({ id, ...work }) }, id);
+		const title = w.shown("h2")[0]!, state = w.shown('[role="status"]')[0]!;
+		deepStrictEqual([title.textContent, w.doc.activeElement === title, state.textContent, state.getAttribute("data-tone")], ["Write the weekly report", true, "state waiting_inputneeds an answer", "warn"]);
+		ok((w.host.descendants() as El[]).some((node) => node.isShown() && node.text === "model-1 · high"));
+		w.button("workchat.id.copy").click();
+		deepStrictEqual(w.copied, [id]);
+		// A frame that changes nothing of the header writes nothing there, so the status is not read out again.
+		const written = () => [title, ...(state.children as El[])].map((node) => node.writes);
+		const before = written();
+		w.work(work, id);
+		deepStrictEqual(written(), before);
+		// A state without a tone of its own is drawn plain, and a work without a note has none.
+		w.work({ state: "completed", ended: true }, id);
+		deepStrictEqual([state.textContent, state.getAttribute("data-tone")], ["state completed", ""]);
+	} },
+	{ name: "H02 the slot of a finished work is emptied from the view, and a work that runs offers its stop instead", run(m) {
+		const w = world(m);
+		w.view.open("a");
+		w.page([]);
+		deepStrictEqual([w.buttons("workchat.clearSlot").length, w.buttons("workchat.stopWork").length, w.buttons("workchat.stopAnswer").length], [0, 1, 0]);
+		// The work ends while the question about stopping it is open: there is nothing left to ask.
+		w.button("workchat.stopWork").click();
+		w.work({ state: "completed", ended: true, clearable: true });
+		w.button("workchat.clearSlot").click();
+		deepStrictEqual([w.cleared, w.buttons("workchat.stopWork").length, w.shown('[role="group"]').length], [["a"], 0, 0]);
+	} },
+	{ name: "Q01 the questions of the work stand behind the conversation, keep their card while they wait and leave with their answer", run(m) {
+		const w = world(m);
+		w.view.open("a");
+		w.page([instruction(1, 1)]);
+		w.said.questions = ["q1", "q2"];
+		w.view.questions();
+		const cards = w.shown(".approval");
+		deepStrictEqual(w.lines(), ["Zig <workchat.tag.instruction>: instruction 1", "q1", "q2"]);
+		w.said.questions = ["q2"];
+		w.row(answer("e1", 2, "thanks"));
+		deepStrictEqual([w.lines().slice(1), w.shown(".approval")[0] === cards[1]], [[`${w.text("workchat.speaker")}: thanks`, "q2"], true]);
+		// Another work has its own questions.
+		w.said.questions = [];
+		w.view.open("b");
+		deepStrictEqual([w.shown(".approval").length, w.lines()], [0, []]);
+	} },
+	{ name: "P01 the list follows its end while it is read there, and otherwise stays and offers the way to the new rows", run(m) {
+		const w = world(m);
+		w.view.open("a");
+		w.scroller.clientHeight = 400;
+		w.page([instruction(1, 1), answer("e1", 2, "one")]);
+		w.row(answer("e2", 3, "two"));
+		deepStrictEqual([w.scroller.scrollTop, w.buttons("workchat.new").length], [w.scroller.scrollHeight, 0]);
+		// The user reads further up: a frame that brings no row is nothing new, and a new row leaves the list where it is.
+		w.scroller.scrollTop = 0;
+		w.fire(w.scroller, "scroll");
+		w.work({ answering: true });
+		strictEqual(w.buttons("workchat.new").length, 0);
+		w.row(answer("e3", 4, "three"));
+		deepStrictEqual([w.scroller.scrollTop, w.buttons("workchat.new").length], [0, 1]);
+		w.button("workchat.new").click();
+		deepStrictEqual([w.scroller.scrollTop, w.buttons("workchat.new").length], [w.scroller.scrollHeight, 0]);
+		// The user's own text brings the list back to its end.
+		w.scroller.scrollTop = 0;
+		w.fire(w.scroller, "scroll");
+		w.write("mine");
+		w.send();
+		strictEqual(w.scroller.scrollTop, w.scroller.scrollHeight);
+	} },
+	{ name: "P02 older rows are asked for near the start of the list and come in above what is being read", async run(m) {
+		const w = world(m);
+		const work = w.text("workchat.speaker");
+		w.view.open("a");
+		w.scroller.clientHeight = 400;
+		w.page([answer("e3", 3, "three"), answer("e4", 4, "four")], { before: "cursor 1" });
+		w.scroller.scrollTop = 100;
+		w.fire(w.scroller, "scroll");
+		w.fire(w.scroller, "scroll");
+		const call = await w.fetches.next();
+		deepStrictEqual([call.path, call.init.method, w.fetches.kept()], ["/api/works/a/chat?before=cursor%201", undefined, 0]);
+		const told = w.drawn();
+		call.answer(200, { rows: [answer("e1", 1, "one"), answer("e2", 2, "two")], before: null });
+		await told;
+		// Rows that came in above are not new ones below.
+		deepStrictEqual([w.lines(), w.scroller.scrollTop, w.buttons("workchat.new").length], [["one", "two", "three", "four"].map((text) => `${work}: ${text}`), 100 + 2 * ROW_PX, 0]);
+		// The conversation has no rows before these.
+		w.scroller.scrollTop = 0;
+		w.fire(w.scroller, "scroll");
+		strictEqual(w.fetches.kept(), 0);
+	} },
+	{ name: "P03 a list too short to scroll asks for older rows by itself, and a request that failed is not repeated by itself", async run(m) {
+		const w = world(m);
+		w.view.open("a");
+		w.scroller.clientHeight = 2000;
+		w.page([answer("e3", 3, "three")], { before: "c2" });
+		const first = await w.fetches.next();
+		let told = w.drawn();
+		first.answer(200, { rows: [answer("e2", 2, "two")], before: "c1" });
+		await told;
+		const second = await w.fetches.next();
+		told = w.drawn();
+		second.lost();
+		await told;
+		deepStrictEqual([first.path, second.path, w.fetches.kept()], ["/api/works/a/chat?before=c2", "/api/works/a/chat?before=c1", 0]);
+	} },
+	{ name: "N01 a change of the language writes every text of the view again", run(m) {
+		const w = world(m);
+		w.view.open("a");
+		w.said.questions = ["q1"];
+		w.page([user(1, 1, "hi", "sent"), note(2, "stopped")], { work: workOf({ answering: true }) });
+		w.said.language = "ko";
+		w.view.language();
+		deepStrictEqual(w.lines(), [`Me <workchat.tag.direct>: hi | ${m.strings.ko["workchat.delivery.sent"]}`, m.strings.ko["workchat.note.stopped"], "q1"]);
+		for (const key of ["workchat.back", "workchat.send", "workchat.picture", "workchat.stopAnswer", "workchat.stopWork", "workchat.id.copy"]) strictEqual(w.buttons(key).length, 1, key);
+		deepStrictEqual([w.input().getAttribute("placeholder"), w.scroller.getAttribute("aria-label")], [m.strings.ko["workchat.composer.placeholder"], m.strings.ko["workchat.log"]]);
+	} },
+	{ name: "V01 the style sheet writes no colour and no size of its own: each is a property of the view's one block, set from a variable of the page", run(m) {
+		const rules = cssRules(m.web.get("workchat.css")!);
+		const declarations = rules.flatMap((rule) => rule.body.split(";").map((declaration) => declaration.trim()).filter(Boolean));
+		const coloured = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix)\(|\b(?:white|black|red|green|blue|yellow|orange|purple|gr[ae]y|transparent|currentcolor)\b/i;
+		deepStrictEqual(declarations.filter((declaration) => coloured.test(declaration.slice(declaration.indexOf(":")))), []);
+		deepStrictEqual(declarations.filter((declaration) => /\dpx\b/.test(declaration) && !declaration.startsWith("--wc-")), []);
+		const block = rules.find((rule) => rule.at === "" && rule.selector === ".workchat" && rule.body.includes("--wc-"))!;
+		const own = new Set([...block.body.matchAll(/(--wc-[\w-]+)\s*:/g)].map((match) => match[1]!));
+		const page = new Set([...m.web].filter(([name]) => name.endsWith(".css") && name !== "workchat.css").flatMap(([, text]) => cssRules(text)).filter((rule) => rule.selector === ":root")
+			.flatMap((rule) => [...rule.body.matchAll(/(--[\w-]+)\s*:/g)].map((match) => match[1]!)));
+		// The renewed page's name stands in front of today's, and one of the two exists on either page. A size may end in a size instead.
+		const taken = [...block.body.matchAll(/--wc-[\w-]+\s*:\s*(var\([^;]*)/g)].map((match) => match[1]!);
+		deepStrictEqual([taken.length > 0, taken.filter((value) => !/, \d+px\)$/.test(value) && ![...value.matchAll(/var\((--[\w-]+)/g)].some((match) => page.has(match[1]!)))], [true, []]);
+		const used = rules.filter((rule) => rule !== block).flatMap((rule) => [...rule.body.matchAll(/var\((--[\w-]+)/g)].map((match) => match[1]!));
+		deepStrictEqual([used.length > 0, [...new Set(used)].filter((name) => !own.has(name))], [true, []]);
+	} },
+	{ name: "V02 the layout follows the width of the view, never of the page, and a part the view hid is not drawn", run(m) {
+		const rules = cssRules(m.web.get("workchat.css")!);
+		deepStrictEqual(rules.filter((rule) => rule.at.startsWith("@media") && rule.at.includes("width")).map((rule) => rule.selector), []);
+		ok(rules.some((rule) => /^@container workchat \(max-width: \d+px\)$/.test(rule.at)));
+		ok(rules.some((rule) => rule.at === "" && rule.selector === ".workchat" && cssValue(rule, "container") === "workchat / inline-size"));
+		// Many parts have a display of their own, which would show them again: the rule for hidden parts has the last word.
+		const last = rules.at(-1)!;
+		deepStrictEqual([last.at, last.selector, cssValue(last, "display")], ["", ".workchat[hidden], .workchat [hidden]", "none"]);
+	} },
+	{ name: "K01 the page's own chat functions draw a work's conversation without a trace on the message list", run(m) {
+		const p = connected(m);
+		const count = (selector: string) => p.page.host.querySelectorAll(selector).length;
+		p.frame({ type: "state.snapshot", data: { workChat: true } });
+		p.card("a").click();
+		p.frame({ type: "work.chat.page", conv: "work:a", data: { workId: "a", before: null, live: { itemId: "e2", text: "half" }, work: workOf(),
+			rows: [instruction(1, 1, "do it"), user(2, 2, "hi", "sent", ["p.png"]), answer("e1", 3, "done"), tool(4, "completed", "out"), note(5, "stopped"), note(6, "error", "boom")] } });
+		deepStrictEqual([count(".msg"), count(".msg.mine"), count(".msg-text"), count(".progress"), count(".system"), count(".system.error")], [4, 1, 4, 1, 2, 1]);
+		deepStrictEqual(p.page.host.querySelectorAll(".msg-name").map((name) => name.textContent), ["Zig", "Me", "workchat.speaker", "workchat.speaker"]);
+		deepStrictEqual(p.page.host.querySelectorAll(".msg-tag").map((tag) => tag.dataset.i18n), ["workchat.tag.instruction", "workchat.tag.direct"]);
+		const line = p.page.host.querySelector(".progress")!.textContent;
+		deepStrictEqual(["progress.bash", "ls", "out"].map((part) => line.includes(part)), [true, true, true], line);
+		// The state and the model are said in the words of the page's work cards.
+		deepStrictEqual(p.page.host.descendants().filter((node) => [m.workstatus.STATE_LABELS.running, m.workstatus.modelLabel({ ...WORK.model, at: at(0) })].includes(node.text)).length, 2);
+		deepStrictEqual([p.messages.children.length, p.page.sink(), p.page.progress.size, p.scrolled.length], [0, null, 0, 0]);
+		// A picture of the work that has loaded scrolls nothing of the page.
+		const picture = p.page.host.querySelector(".msg-images img")!;
+		p.doc.dispatch(picture, new FakeEvent("load"));
+		deepStrictEqual([Reflect.get(picture, "src"), p.scrolled.length], ["/api/media/p.png", 0]);
+		// The view's texts and its style sheet came with it.
+		deepStrictEqual([p.registered, p.doc.head.children.map((link) => Reflect.get(link, "href"))], [[m.strings], ["/workchat.css"]]);
+	} },
+	{ name: "K02 a press on a work card opens its conversation only where the gateway has the feature open; elsewhere the card does what it did", run(m) {
+		const p = connected(m);
+		const card = p.card("a");
+		card.click();
+		p.frame({ type: "state.snapshot", data: {} });
+		card.click();
+		deepStrictEqual([p.dismissed, p.sent, p.page.host.hidden, p.history.steps], [["a", "a"], [], true, []]);
+		p.frame({ type: "state.snapshot", data: { workChat: true } });
+		card.click();
+		deepStrictEqual([p.dismissed.length, p.sent, p.page.host.hidden, p.history.steps], [2, [OPEN_A], false, ["push"]]);
+		// The keyboard opens a card too, and a second card changes the work without a second step in the history.
+		press(p.doc, p.card("b"), "Enter");
+		deepStrictEqual([p.sent.slice(1), p.history.steps], [[CLOSE_A, { type: "work.chat.open", data: { workId: "b" } }], ["push"]]);
+		// The chat column is still in the page under the view, out of reach of the keyboard.
+		deepStrictEqual([p.messages.parent === p.chat, Reflect.get(p.messages, "inert"), Reflect.get(p.page.host, "inert")], [true, true, false]);
+	} },
+	{ name: "K03 Back, the browser's or the view's own, returns to the chat, and the phone's status screen gives its step to the view", run(m) {
+		const p = connected(m);
+		p.frame({ type: "state.snapshot", data: { workChat: true } });
+		p.app.classList.add("status-open");
+		p.card("a").click();
+		deepStrictEqual([p.history.steps, p.calls], [["replace"], ["setStatusOpen false true"]]);
+		p.page.host.querySelectorAll("button").find((node) => node.textContent === "workchat.back")!.click();
+		deepStrictEqual([p.history.steps, p.sent, p.page.host.hidden, Reflect.get(p.messages, "inert")], [["replace", "back"], [OPEN_A, CLOSE_A], true, false]);
+		// With the view closed, a step back is the page's own.
+		p.history.back();
+		strictEqual(p.sent.length, 2);
+	} },
+	{ name: "K04 the questions of the open work are the inbox's decisions of that work, and their cards follow them", run(m) {
+		const p = connected(m);
+		const cards = () => p.page.host.querySelectorAll(".approval").map((card) => card.dataset.decisionId);
+		const decisions = [{ id: "q2", workId: "a", createdAt: at(2) }, { id: "q1", workId: "a", createdAt: at(1) }, { id: "q3", workId: "b", createdAt: at(3) },
+			{ id: "q4", workId: "a", createdAt: at(4), security: { status: "pending" } }];
+		for (const decision of decisions) p.inbox.state.items.set(decision.id, decision);
+		p.frame({ type: "state.snapshot", data: { workChat: true } });
+		p.card("a").click();
+		p.frame({ type: "work.chat.page", conv: "work:a", data: { workId: "a", before: null, live: null, work: workOf(), rows: [] } });
+		// Oldest first, and neither another work's question nor a text the security check holds.
+		deepStrictEqual(cards(), ["q1", "q2"]);
+		// A decision that changed is drawn again on its card, except on the card the user is writing on.
+		const first = p.page.host.querySelector(".approval")!;
+		p.cardDraws.length = 0;
+		p.synced({ id: "q1" });
+		p.synced({ id: "q1" }, first);
+		p.synced({ id: "q9" });
+		deepStrictEqual([p.cardDraws, p.calls.filter((call) => call.startsWith("syncCard"))], [["q1"], ["syncCard q1", "syncCard q1", "syncCard q9"]]);
+		// The inbox list was drawn again: a decision that left it takes its card away, and the list itself was drawn as before.
+		p.inbox.state.items.delete("q1");
+		p.inboxDrawn();
+		deepStrictEqual([cards(), p.calls.includes("renderInboxList")], [["q2"], true]);
+	} },
+	{ name: "K05 the view's copy, slot, upload and held text reach the page's own functions, under an id the gateway takes", async run(m) {
+		const p = connected(m);
+		const button = (text: string) => p.page.host.querySelectorAll("button").find((node) => node.textContent === text)!;
+		p.frame({ type: "state.snapshot", data: { workChat: true } });
+		p.card("a").click();
+		p.frame({ type: "work.chat.page", conv: "work:a", data: { workId: "a", before: null, live: null, rows: [], work: workOf({ state: "completed", ended: true, clearable: true }) } });
+		button("workchat.id.copy").click();
+		button("workchat.clearSlot").click();
+		const field = p.page.host.querySelector("input")!;
+		Reflect.set(field, "files", [png("1.png")]);
+		p.doc.dispatch(field, new FakeEvent("change"));
+		button("workchat.send").click();
+		const call = await p.fetches.next();
+		const told = p.drawn();
+		call.answer(422, { error: "security_check_held", held: { id: "held-1" } });
+		await told;
+		const { id, ...body } = call.body as { id: string };
+		deepStrictEqual([/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id), body, p.calls],
+			[true, { text: "", images: ["upload of 1.png"] }, ["setStatusOpen false true", "copy a", "slot a", "upload 1.png", "held held-1"]]);
+	} },
+];

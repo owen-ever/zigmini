@@ -1,0 +1,465 @@
+// The view of one work's own conversation: a header, the rows of the conversation, the questions that wait for an answer, the composer and
+// the two stops. It fills the element it is given and owns nothing outside it. What a conversation holds and what may be offered now is
+// decided in web/workchat-state.js. A chat row, a tool line, a picture strip and a question card are drawn by the page's own functions,
+// which the page hands in: this file has no Markdown, card or upload code of its own, and a redesign only moves where it is mounted.
+// The feature ships closed and no shipped page loads this file (src/work-chat-lock.ts). test/fixtures/work-chat-page/connect.js shows how
+// a page connects it.
+import { createWorkChat } from "./workchat-state.js";
+
+const MAX_PICTURES = 4;
+const PICTURE_TYPES = /^image\/(png|jpeg|gif|webp)$/;
+/** As in the main chat: how near its end the list still follows new rows, and how near its start it asks for older ones. */
+const AT_END_PX = 40, NEAR_START_PX = 400;
+const REQUEST_MS = 30_000;
+/** The tone of the dot beside a state. A state that is not here has none. */
+const TONES = { running: "ok", waiting: "wait", waiting_input: "warn", unresponsive: "warn", broken: "danger", failed: "danger" };
+
+export function mountWorkChat(element, page) {
+	const doc = element.ownerDocument;
+	const { t, draw } = page;
+	const chat = createWorkChat({ id: page.id, now: page.now });
+	/** The parts whose text is the same for every work; label() writes them, again when the language changes. */
+	const fixed = [];
+	const part = (tag, className, ...children) => {
+		const node = doc.createElement(tag);
+		node.className = className;
+		node.append(...children);
+		return node;
+	};
+	const said = (node, key, attribute = null) => {
+		fixed.push({ node, key, attribute });
+		return node;
+	};
+	/** Writes a text only when it changed: a status is read out again for every write, and a selection in it is lost. */
+	const worded = (node, text) => {
+		if (node.textContent !== text) node.textContent = text;
+		return node;
+	};
+	const button = (className, press) => {
+		const node = part("button", `wc-btn ${className}`.trimEnd());
+		node.type = "button";
+		node.addEventListener("click", press);
+		return node;
+	};
+
+	let openId = null;
+	/** Whether the list follows its end, and whether rows came while it did not. */
+	let pinned = true, unread = false;
+	/** The question before the whole work is stopped is open. */
+	let asking = false;
+	/** What just went wrong, said in one line under the composer. */
+	let notice = "";
+	/** What is drawn, by row id and by question id, and the answer that is being written. */
+	const rows = new Map(), locals = new Map(), cards = new Map();
+	let live = null;
+	/** Why a picture of a text did not upload, by the id of the text. */
+	const uploads = new Map();
+
+	const title = part("h2", "wc-title");
+	title.tabIndex = -1;
+	const stateWord = part("span", "wc-state-word"), stateNote = part("span", "wc-state-note");
+	const state = part("p", "wc-state", part("span", "wc-dot"), stateWord, stateNote);
+	state.setAttribute("role", "status");
+	const model = part("dd", ""), idText = part("code", "wc-id");
+	const copy = said(said(button("wc-copy", () => page.copy(chat.view().work.id)), "workchat.id.copy"), "workchat.id.copyLabel", "aria-label");
+	const facts = part("dl", "wc-facts", part("div", "", said(part("dt", ""), "workchat.model"), model), part("div", "", said(part("dt", ""), "workchat.id"), part("dd", "", idText, copy)));
+	const stopWork = said(button("wc-danger", () => askStop(true)), "workchat.stopWork");
+	const clearSlot = said(button("", async () => {
+		clearSlot.disabled = true;
+		try {
+			await page.clearSlot(chat.view().work.id);
+		} finally {
+			clearSlot.disabled = false;
+		}
+	}), "workchat.clearSlot");
+	// The harmless choice is first and takes the focus, as in the inbox's question before a delete.
+	const keep = said(button("", () => askStop(false)), "workchat.stopWork.keep");
+	const stopQuestion = said(part("div", "wc-confirm", said(part("p", "wc-confirm-text"), "workchat.stopWork.ask"),
+		part("div", "wc-actions", keep, said(button("wc-danger", () => { void stop("work"); askStop(false); }), "workchat.stopWork"))), "workchat.stopWork", "aria-label");
+	stopQuestion.setAttribute("role", "group");
+	const head = part("header", "wc-head", said(button("", () => page.back()), "workchat.back"), part("div", "wc-heading", title, state, facts), part("div", "wc-controls", stopWork, clearSlot), stopQuestion);
+
+	const hint = part("p", "wc-hint");
+	const rowsBox = part("div", ""), liveBox = part("div", ""), questionsBox = part("div", "wc-questions"), localBox = part("div", "");
+	const list = part("div", "", hint, rowsBox, liveBox, questionsBox, localBox);
+	const scroller = said(part("div", "wc-scroll", list), "workchat.log", "aria-label");
+	scroller.setAttribute("role", "log");
+	// A list that scrolls is reached with the keyboard too.
+	scroller.tabIndex = 0;
+	const jump = said(button("wc-jump", () => stick()), "workchat.new");
+
+	const stopAnswer = said(button("", () => void stop("answer")), "workchat.stopAnswer");
+	const answering = part("div", "wc-answering", said(part("span", "wc-answering-text"), "workchat.answering"), stopAnswer);
+	const line = part("p", "wc-line");
+	const tray = part("div", "wc-tray");
+	const input = said(said(part("textarea", "wc-input"), "workchat.composer.placeholder", "placeholder"), "workchat.composer.label", "aria-label");
+	input.rows = 1;
+	const file = part("input", "");
+	Object.assign(file, { type: "file", accept: "image/png,image/jpeg,image/gif,image/webp", multiple: true, hidden: true });
+	const reopen = said(button("", () => submit(true)), "workchat.reopen");
+	const composer = part("div", "wc-composer", input, file, said(button("", () => file.click()), "workchat.picture"),
+		part("div", "wc-sends", reopen, said(button("wc-primary", () => submit(false)), "workchat.send")));
+	const noticeLine = part("p", "wc-notice");
+	noticeLine.setAttribute("role", "status");
+	const foot = part("footer", "wc-foot", answering, line, tray, composer, noticeLine);
+
+	function label() {
+		for (const { node, key, attribute } of fixed) {
+			if (attribute) node.setAttribute(attribute, t(key));
+			else node.textContent = t(key);
+		}
+	}
+
+	const fromEnd = () => scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
+
+	function stick() {
+		pinned = true;
+		unread = false;
+		scroller.scrollTop = scroller.scrollHeight;
+		jump.hidden = true;
+	}
+
+	const thumb = (picture) => Object.assign(part("img", ""), { src: picture.url, alt: t("workchat.picture.alt") });
+
+	const workRow = (at) => draw.row({ who: t("workchat.speaker"), bot: true, ts: at, icon: [...t("workchat.speaker")][0] });
+
+	function userRow(row) {
+		const body = draw.row({ who: page.names().user, bot: false, ts: row.at, tag: "workchat.tag.direct" });
+		// A text of this page has its pictures as files still; a row of the gateway has their names.
+		if (row.local && row.images.length > 0) body.append(part("div", "wc-pictures", ...row.images.map(thumb)));
+		else if (!row.local && row.images?.length) body.append(draw.pictures(row.images));
+		if (row.text) draw.text(body, row.text);
+		if (row.delivery !== "failed") {
+			body.append(worded(part("div", "wc-delivery"), t(`workchat.delivery.${row.delivery}`)));
+			return body.parentElement;
+		}
+		const again = worded(button("", () => {
+			uploads.delete(row.id);
+			void post(chat.retry(row.id));
+			leaveRow();
+		}), t("workchat.retry"));
+		const remove = worded(button("", () => {
+			uploads.delete(row.id);
+			chat.discard(row.id);
+			leaveRow();
+		}), t("workchat.remove"));
+		// A text the security check holds goes out from its card, so it is not sent a second time from here.
+		body.append(worded(part("p", "wc-failed"), uploads.get(row.id) ?? t(`workchat.failed.${row.failure}`)), part("div", "wc-row-actions", ...(row.failure === "held" ? [remove] : [again, remove])));
+		return body.parentElement;
+	}
+
+	/** The pressed button goes away with its row, so the focus returns to the text field. */
+	function leaveRow() {
+		render();
+		input.focus();
+	}
+
+	function messageRow(body, text) {
+		draw.text(body, text);
+		return body.parentElement;
+	}
+
+	function drawRow(row) {
+		switch (row.type) {
+			case "user": return userRow(row);
+			case "instruction": return messageRow(draw.row({ who: page.names().main, bot: true, ts: row.at, tag: "workchat.tag.instruction" }), row.text);
+			case "answer": return messageRow(workRow(row.at), row.text);
+			case "tool": return draw.tool({ kind: row.name, status: row.status, summary: row.summary, output: row.output });
+			case "note": return draw.note(row.note === "error" && row.text ? t("workchat.note.errorText", { text: row.text }) : t(`workchat.note.${row.note}`), row.note === "error");
+			default: throw new Error(`work_chat_row:${row.type}`);
+		}
+	}
+
+	/**
+	 * Brings a box to the given items with the fewest changes. An item whose mark is the same keeps its element, so nothing in it loses its
+	 * focus, its selection or its place. `gone` is told of an item that is no longer there.
+	 */
+	function settle(box, known, items, { key, mark, draw: drawOne, gone }) {
+		const keys = new Set(items.map(key));
+		for (const [id, entry] of known) {
+			if (keys.has(id)) continue;
+			entry.el.remove();
+			known.delete(id);
+			gone?.(entry.item);
+		}
+		items.forEach((item, at) => {
+			let entry = known.get(key(item));
+			if (entry?.mark !== mark(item)) {
+				entry?.el.remove();
+				entry = { el: drawOne(item), mark: mark(item), item };
+				known.set(key(item), entry);
+			}
+			if (box.children[at] !== entry.el) box.insertBefore(entry.el, box.children[at] ?? null);
+		});
+	}
+
+	function drawLive(now) {
+		if (now?.itemId !== live?.itemId) {
+			live?.row.remove();
+			live = null;
+			if (!now) return;
+			const body = workRow(new Date(page.now()).toISOString());
+			live = { itemId: now.itemId, row: body.parentElement, text: draw.text(body, now.text, true), shown: now.text };
+			liveBox.append(live.row);
+		} else if (now && now.text !== live.shown) {
+			draw.retext(live.text, now.text);
+			live.shown = now.text;
+		}
+	}
+
+	/** Draws what the state says. `arrived`: a frame of the gateway made the change, so a list that does not follow its end has something new. */
+	function render(arrived = false) {
+		const view = chat.view(), { work, offers } = view;
+		const height = scroller.scrollHeight;
+		worded(title, work?.title ?? "");
+		state.hidden = facts.hidden = work === null;
+		if (work) {
+			worded(stateWord, page.stateLabel(work.state));
+			worded(stateNote, work.stateNote ?? "");
+			state.setAttribute("data-tone", TONES[work.state] ?? "");
+			worded(model, page.modelLabel(work.model));
+			// The first part names a work in talk; the whole id is copied.
+			worded(idText, work.id.slice(0, 8)).title = work.id;
+		}
+		stopWork.hidden = work?.ended ?? true;
+		stopWork.disabled = !offers.stopWork;
+		clearSlot.hidden = !offers.clearSlot;
+		asking &&= offers.stopWork;
+		stopQuestion.hidden = !asking;
+
+		const quiet = work === null ? "workchat.loading" : view.rows.length === 0 && view.live === null ? "workchat.empty" : null;
+		hint.hidden = quiet === null;
+		if (quiet) worded(hint, t(quiet));
+		settle(rowsBox, rows, view.rows.filter((row) => !row.local), { key: (row) => row.id, mark: (row) => row, draw: drawRow });
+		drawLive(view.live);
+		settle(questionsBox, cards, openId === null ? [] : page.questions(openId), { key: (id) => id, mark: (id) => id, draw: (id) => page.question(id) });
+		settle(localBox, locals, view.rows.filter((row) => row.local), {
+			key: (row) => row.id, mark: (row) => `${row.delivery} ${row.failure} ${uploads.get(row.id) ?? ""}`, draw: drawRow,
+			// The text was taken or removed while its work is open: its pictures are not shown from their files again.
+			gone: (row) => row.images.forEach((picture) => URL.revokeObjectURL(picture.url)),
+		});
+
+		foot.hidden = work === null;
+		answering.hidden = !work?.answering;
+		stopAnswer.disabled = !offers.stopAnswer;
+		const why = offers.write ? (work.ended ? "workchat.ended" : null) : work?.refusal ? `workchat.readonly.${work.refusal}` : null;
+		line.hidden = why === null;
+		if (why) worded(line, t(why));
+		composer.hidden = tray.hidden = !offers.write;
+		reopen.hidden = !offers.reopen;
+		worded(noticeLine, notice);
+
+		if (pinned) stick();
+		else if (arrived && scroller.scrollHeight > height) unread = true;
+		jump.hidden = pinned || !unread;
+	}
+
+	/** Takes everything of a work off the list without a word to the state: its texts on their way stay what they are. */
+	function forgetDrawn() {
+		for (const known of [rows, locals, cards]) known.clear();
+		for (const box of [rowsBox, liveBox, questionsBox, localBox]) box.replaceChildren();
+		live = null;
+	}
+
+	function drawTray() {
+		tray.replaceChildren(...chat.draft().images.map((picture) => {
+			const remove = worded(button("", () => {
+				URL.revokeObjectURL(picture.url);
+				chat.setDraft({ images: chat.draft().images.filter((other) => other !== picture) });
+				drawTray();
+				input.focus();
+			}), "×");
+			remove.setAttribute("aria-label", t("workchat.picture.remove"));
+			return part("div", "wc-thumb", thumb(picture), remove);
+		}));
+	}
+
+	function addPictures(files) {
+		if (!chat.view().offers.write) return;
+		const pictures = [...files].filter((picture) => PICTURE_TYPES.test(picture.type));
+		const room = MAX_PICTURES - chat.draft().images.length;
+		notice = pictures.length < files.length ? t("workchat.picture.types") : pictures.length > room ? t("workchat.picture.max", { max: MAX_PICTURES }) : "";
+		chat.setDraft({ images: [...chat.draft().images, ...pictures.slice(0, room).map((picture) => ({ file: picture, url: URL.createObjectURL(picture) }))] });
+		drawTray();
+		render();
+		input.focus();
+	}
+
+	/** A request to the gateway. `status` is null when no answer came that can be read, a timeout included. */
+	async function call(path, body) {
+		try {
+			const answer = await page.fetch(path, {
+				cache: "no-store", signal: AbortSignal.timeout(REQUEST_MS),
+				...(body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {}),
+			});
+			return { status: answer.status, body: await answer.json() };
+		} catch {
+			return { status: null, body: null };
+		}
+	}
+
+	/** Uploads the pictures that have no name yet, posts the text and tells the state what became of it. */
+	async function post(message) {
+		const { id, workId, text, images, reopen: again } = message;
+		try {
+			for (const picture of images) picture.name ??= await page.upload(picture.file);
+		} catch (error) {
+			uploads.set(id, t("workchat.failed.picture", { error: error instanceof Error ? error.message : String(error) }));
+			chat.answered(id, null);
+			render();
+			return;
+		}
+		const { status, body } = await call(`/api/works/${encodeURIComponent(workId)}/chat/messages`,
+			{ id, text, ...(images.length > 0 ? { images: images.map((picture) => picture.name) } : {}), ...(again ? { reopen: true } : {}) });
+		chat.answered(id, status, body);
+		// The security check keeps the text: the page shows the card on which the user decides.
+		if (status === 422 && body?.held) page.held(body.held);
+		render();
+	}
+
+	/** `again`: the text goes to an ended work as a new task. Without it the work answers and stays ended. */
+	function submit(again) {
+		chat.setDraft({ text: input.value, reopen: again });
+		const message = chat.send();
+		if (!message) return;
+		input.value = "";
+		input.style.height = "";
+		notice = "";
+		pinned = true;
+		drawTray();
+		render();
+		void post(message);
+	}
+
+	async function stop(what) {
+		const workId = openId, request = chat.stop(what);
+		if (!request) return;
+		notice = "";
+		render();
+		const { status } = await call(`/api/works/${encodeURIComponent(workId)}/chat/stop`, request);
+		chat.stopAnswered(request.id, status);
+		// 409: there was nothing left to stop, which the next frame of the work shows.
+		if (openId === workId && status !== 200 && status !== 409) notice = t("workchat.stop.failed");
+		render();
+	}
+
+	function askStop(open) {
+		asking = open;
+		render();
+		// The stop button is dimmed once the stop is on its way, and a dimmed button takes no focus.
+		(asking ? keep : stopWork.disabled ? title : stopWork).focus();
+	}
+
+	async function loadOlder() {
+		const request = chat.older();
+		if (!request) return;
+		const { status, body } = await call(`/api/works/${encodeURIComponent(request.workId)}/chat?before=${encodeURIComponent(request.before)}`);
+		const height = scroller.scrollHeight, top = scroller.scrollTop;
+		chat.olderAnswered(request, status === 200 ? body : null);
+		render();
+		// The rows came in above: what is being read stays where it is on the screen.
+		if (!pinned) scroller.scrollTop = top + scroller.scrollHeight - height;
+		// A request that failed is not asked again by itself: the next scroll towards the start asks.
+		if (status === 200) fill();
+	}
+
+	/** Keeps asking for older rows while the list is too short to scroll. */
+	function fill() {
+		if (scroller.scrollHeight <= scroller.clientHeight + AT_END_PX) void loadOlder();
+	}
+
+	scroller.addEventListener("scroll", () => {
+		pinned = fromEnd() <= AT_END_PX;
+		if (pinned) unread = false;
+		jump.hidden = pinned || !unread;
+		if (scroller.scrollTop < NEAR_START_PX) void loadOlder();
+	});
+	// A picture that loads and a window that changes its size move the end of the list without a frame of the gateway.
+	const Resizes = doc.defaultView?.ResizeObserver;
+	if (Resizes) {
+		const resizes = new Resizes(() => { if (pinned) stick(); });
+		resizes.observe(scroller);
+		resizes.observe(list);
+	}
+	input.addEventListener("keydown", (event) => {
+		// The keys of the main chat: Enter sends, Shift+Enter is a new line, and the Enter that ends a syllable being composed sends nothing.
+		if (event.key !== "Enter" || event.shiftKey || event.isComposing || event.keyCode === 229) return;
+		event.preventDefault();
+		submit(false);
+	});
+	input.addEventListener("input", () => {
+		chat.setDraft({ text: input.value });
+		// The style sheet sets how high the field may grow.
+		input.style.height = "auto";
+		input.style.height = `${input.scrollHeight}px`;
+	});
+	input.addEventListener("paste", (event) => {
+		const files = [...(event.clipboardData?.files ?? [])];
+		if (files.length === 0) return;
+		event.preventDefault();
+		addPictures(files);
+	});
+	file.addEventListener("change", () => {
+		addPictures(file.files);
+		file.value = "";
+	});
+	element.addEventListener("dragover", (event) => {
+		if ([...event.dataTransfer.types].includes("Files")) event.preventDefault();
+	});
+	element.addEventListener("drop", (event) => {
+		if (event.dataTransfer.files.length === 0) return;
+		event.preventDefault();
+		addPictures(event.dataTransfer.files);
+	});
+	element.addEventListener("keydown", (event) => {
+		if (event.key !== "Escape" || event.isComposing) return;
+		event.preventDefault();
+		// The open question is the topmost thing, so Escape closes it first.
+		if (asking) askStop(false);
+		else page.back();
+	});
+
+	element.classList.add("workchat");
+	element.replaceChildren(head, part("div", "wc-body", scroller, jump), foot);
+	label();
+	render();
+
+	return {
+		open(workId) {
+			if (openId !== workId) {
+				if (openId !== null) page.send(chat.close());
+				forgetDrawn();
+			}
+			openId = workId;
+			[pinned, unread, asking, notice] = [true, false, false, ""];
+			page.send(chat.open(workId));
+			input.value = chat.draft().text;
+			drawTray();
+			render();
+			title.focus();
+		},
+		close() {
+			if (openId === null) return;
+			page.send(chat.close());
+			openId = null;
+			forgetDrawn();
+			render();
+		},
+		frame(frame) {
+			// The first frame of a connection: the gateway does not know yet which work this socket shows.
+			if (frame.type === "state.snapshot") {
+				if (openId !== null) page.send(chat.open(openId));
+			} else if (chat.accept(frame)) {
+				render(true);
+				fill();
+			}
+		},
+		questions: () => render(true),
+		language() {
+			forgetDrawn();
+			label();
+			drawTray();
+			render();
+		},
+	};
+}
