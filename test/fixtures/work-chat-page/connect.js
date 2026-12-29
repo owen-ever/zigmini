@@ -1,28 +1,31 @@
-// How a page connects the view of a work's own conversation (web/workchat.js). The view ships closed and no shipped page loads it, so this
-// text is not in web/: build.ts beside it adds it to the end of a copy of web/app.js. Every name that is not defined here is app.js's own.
-// A page that takes the view in does these four things in its own code.
-import { mountWorkChat } from "./workchat.js";
+// How a page connects the conversation of a work (web/workchat.js) and its to-do list (web/worktodo.js). Both ship closed and no shipped page
+// loads them, so this text is not in web/: build.ts beside it adds it to the end of a copy of web/app.js. Every name that is not defined
+// here is app.js's own. To open them, the section goes into app.js as it stands here, in front of renderSide().
 import workChatStrings from "./i18n/workchat.js";
-import { workIdOf } from "./workid.js";
-import { modelLabel, STATE_LABELS } from "./workstatus.js";
+import workTodoStrings from "./i18n/worktodo.js";
+import { STATE_LABELS } from "./workstatus.js";
+import { mountWorkChat } from "./workchat.js";
+import { mountWorkTodo } from "./worktodo.js";
 
-// 1. The view's texts and its style sheet come with it.
+for (const href of ["/workchat.css", "/worktodo.css"]) document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href }));
+Object.assign(statusParts, { onDismiss: (id) => pressCard(id, dismissWorkSlot), onOpen: (id) => pressCard(id, openWorkDetail) });
+const leaveWork = closeWork;
+closeWork = () => {
+	hideWorkChat();
+	leaveWork();
+};
+
+// ---- the conversation of a work (web/workchat.js) and its to-do list (web/worktodo.js) ----
+// Work 5417268e. The conversation stands on the Work screen in the place of the drawing, and the detail of the same work beside it, with
+// the list as its second tab. A gateway that has one of the two closed does not name it in the first frame, and the page is as without it.
 registerStrings(workChatStrings);
-document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/workchat.css" }));
-// Only on the page before the renewal: there a row brings its own sides, which the renewed page gives to the list. Not needed after it.
-document.head.append(Object.assign(document.createElement("style"), { textContent: `.workchat { --wc-side: 16px; --wc-gutter: 16px; --wc-gutter-narrow: 16px; --wc-indent: 52px; --wc-indent-narrow: 0px; }
-.workchat .msg { padding-inline: 0; } .workchat .system { padding-inline: 52px 0; }` }));
-
-// 2. The view fills one element. Here it lies over the chat column, which stays underneath as it is: its place in the list and its draft.
-const chatColumn = document.querySelector("main.chat");
-const workChatHost = make("section");
+registerStrings(workTodoStrings);
+let workChatOffered = false;
+const workChatHost = make("section", "page");
 workChatHost.hidden = true;
-workChatHost.style.cssText = "position: absolute; inset: 0; z-index: 20";
-chatColumn.style.position = "relative";
-chatColumn.append(workChatHost);
+$("work-page").after(workChatHost);
 
-// 3. The view draws no chat row itself: the page hands it the functions of its own chat. Those put a new row on the message list (out).
-// With `sink` set, as for a waiting text (outboxRow), the row lands in a spare box and the message list never sees it.
+/** What a chat function of this page draws, without the message list seeing it: with `sink` set, a row lands in a spare box. */
 function caught(draw) {
 	const box = sink = make("div");
 	try {
@@ -35,7 +38,6 @@ const workChat = mountWorkChat(workChatHost, {
 	t, send, fetch: (path, init) => fetch(path, init), id: () => crypto.randomUUID(), now: () => Date.now(),
 	names: () => ({ user: nickname, main: agentName }),
 	stateLabel: (state) => STATE_LABELS[state] ?? state,
-	modelLabel,
 	draw: {
 		row: (spec) => caught(() => messageRow(spec)),
 		text: textBlock,
@@ -52,18 +54,22 @@ const workChat = mountWorkChat(workChatHost, {
 			progressEls.delete(line);
 		}),
 		note: (text, error) => caught(() => systemLine(text, error)),
+		arrange(parts) {
+			markDays(parts.flat().filter((row) => row.matches(".msg[data-at]")), new Date(), uiLocale(), t);
+			for (const rows of parts) groupReplies(rows, answeredMark);
+		},
 	},
-	// The questions of a work are the decisions of the inbox that carry its id, drawn by the card code of the chat.
 	questions: (workId) => sortedDecisions(inbox.state).filter((decision) => decision.workId === workId && !decision.security && !isArtifactReview(decision)).map((decision) => decision.id).reverse(),
 	question(id) {
 		const card = make("div", "approval");
 		renderCardBody(card, decisionById(inbox.state, id));
 		return card;
 	},
-	copy: copyBlock, upload: uploadImage, held: showHeldCard, clearSlot: dismissWorkSlot, back: () => history.back(),
+	upload: uploadImage, held: showHeldCard, clearSlot: dismissWorkSlot,
+	back: () => (history.state?.workChat ? history.back() : hideWorkChat()),
+	details: (id) => side.work.select(id),
 });
-// The cards follow their decisions as the cards of the message list do: one is drawn again when its decision changes (syncCard), and
-// the view looks which questions there are whenever the inbox list does (renderInboxList).
+// The cards of its questions follow their decisions as the cards of the message list do.
 const syncListCards = syncCard, drawInboxList = renderInboxList;
 syncCard = (decision, except = null) => {
 	syncListCards(decision, except);
@@ -74,40 +80,68 @@ renderInboxList = () => {
 	drawInboxList();
 	workChat.questions();
 };
-onLanguageChange(() => workChat.language());
-// Every frame of the socket goes to the view, and applyWaits is the place of app.js that sees them all. The first frame of a connection
-// says whether this gateway has the feature open.
-let workChatOffered = false;
-applyWaits.add((frame) => {
-	if (frame.type === "state.snapshot") workChatOffered = frame.data.workChat === true;
-	workChat.frame(frame);
-});
+/** The work whose conversation shows, or null. */
+let workShown = null;
 
-// 4. A press on a work card opens its conversation. The capture step comes before the card's own press, which empties the slot of a
-// finished work: the view has its own button for that. Back, the browser's or the view's, returns to the chat.
-function showWorkChat(shown) {
-	workChatHost.hidden = !shown;
-	for (const part of chatColumn.children) part.inert = shown && part !== workChatHost;
+/** A press on a card opens the conversation of the work where the gateway offers it, and does what the card did before elsewhere. */
+function pressCard(id, otherwise) {
+	if (workChatOffered) openWorkChat(id);
+	else otherwise(id);
 }
-for (const type of ["click", "keydown"]) {
-	statusParts.graph.addEventListener(type, (event) => {
-		const id = workChatOffered && (type === "click" || event.key === "Enter" || event.key === " ") ? workIdOf(event.target) : null;
-		if (id === null) return;
-		event.preventDefault();
-		event.stopPropagation();
-		if (workChatHost.hidden) {
-			// The phone's status screen gives way, and its step in the history becomes the view's.
-			const replaces = els.app.classList.contains("status-open");
-			setStatusOpen(false, true);
-			history[replaces ? "replaceState" : "pushState"]({ workChat: true }, "");
-			showWorkChat(true);
-		}
-		workChat.open(id);
-	}, true);
+
+function openWorkChat(id) {
+	const phone = matchMedia(`(max-width: ${PHONE}px)`).matches;
+	if (pages.at !== "work") openWork();
+	// On a phone the conversation is a step of its own in the history, behind the one of the Work screen.
+	if (workChatHost.hidden && phone) history.pushState({ page: "work", workChat: true }, "");
+	workChatHost.hidden = false;
+	$("work-page").inert = true;
+	els.app.classList.add("work-talk");
+	workShown = id;
+	// Beside the conversation stands the detail of the same work. On a phone it is a layer, which the conversation has a button for.
+	if (!phone) side.work.select(id);
+	workChat.open(id);
 }
-window.addEventListener("popstate", () => {
+
+function hideWorkChat() {
 	if (workChatHost.hidden) return;
 	workChat.close();
-	showWorkChat(false);
-	$("toggle-status").focus();
+	workShown = null;
+	workChatHost.hidden = true;
+	$("work-page").inert = false;
+	els.app.classList.remove("work-talk");
+	if (pages.at === "work") $("work-page-title").focus();
+}
+window.addEventListener("popstate", () => { if (!history.state?.workChat) hideWorkChat(); });
+
+/** What the detail of a work shows of its conversation: only for the work whose conversation is on screen. */
+const workTalk = {
+	controls: (id) => (id === workShown ? workChat.controls : null),
+	events: (id) => (id === workShown ? workChat.events() : []),
+};
+let workTodo = null;
+const workTodoPane = {
+	label: () => t("worktodo.tab"),
+	mount(host, workId) {
+		workTodo = mountWorkTodo(host, { t, send });
+		workTodo.open(workId);
+	},
+	leave() {
+		workTodo.close();
+		workTodo = null;
+	},
+};
+onLanguageChange(() => {
+	workChat.language();
+	workTodo?.language();
+	labelWorkInfo();
+});
+applyWaits.add((frame) => {
+	if (frame.type === "state.snapshot") {
+		workChatOffered = frame.data.workChat === true;
+		side.work.talk(workChatOffered ? workTalk : null);
+		side.work.offer(frame.data.workTodo === true ? workTodoPane : null);
+	}
+	workChat.frame(frame);
+	workTodo?.frame(frame);
 });

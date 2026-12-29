@@ -17,6 +17,11 @@ export type WorkChatDraw<E> = {
 	tool(line: WorkChatToolLine): E;
 	/** A line that is no message, such as the note that an answer was stopped. */
 	note(text: string, error: boolean): E;
+	/**
+	 * Marks the days and the replies (web/rows.js), as for the rows of the main chat. The rows come in the order they stand in, in parts:
+	 * a reply never goes on from one part into the next.
+	 */
+	arrange(parts: readonly (readonly E[])[]): void;
 };
 /** Everything the view needs from the page. No function is called with a `this`. */
 export type WorkChatHost<E = HTMLElement> = {
@@ -32,15 +37,11 @@ export type WorkChatHost<E = HTMLElement> = {
 	names(): { readonly user: string; readonly main: string };
 	/** A state of a work in words, as the page's work cards say it. */
 	stateLabel(state: string): string;
-	/** A model with its thinking level, as the page's work cards say it. */
-	modelLabel(model: WorkChatWork["model"]): string;
 	readonly draw: WorkChatDraw<E>;
 	/** The ids of the questions of a work that wait for an answer, oldest first. */
 	questions(workId: string): readonly string[];
 	/** The card of a question. The page keeps it current; the view places it and takes it away. */
 	question(id: string): E;
-	/** Copies a text and tells the user whether it worked. */
-	copy(text: string): unknown;
 	/** Uploads a picture and resolves its name, or rejects with a sentence for the user. */
 	upload(file: File): Promise<string>;
 	/** The security check kept a text: the page shows the card on which the user decides. */
@@ -49,8 +50,14 @@ export type WorkChatHost<E = HTMLElement> = {
 	clearSlot(workId: string): unknown;
 	/** Leaves the view. */
 	back(): void;
+	/** Shows the detail of the work, on a width that has no room for it beside the conversation. */
+	details(workId: string): void;
 };
-export type WorkChatView = {
+export type WorkChatView<E = HTMLElement> = {
+	/** The buttons that end the work on screen or empty its slot. The page gives them their place, in its detail of the work. */
+	readonly controls: E;
+	/** What happened last in the conversation on screen, for the detail's list of recent activity. */
+	events(): readonly { readonly at: string; readonly text: string }[];
 	/** Shows a work. The element has to be on screen, because the title takes the focus. */
 	open(workId: string): void;
 	close(): void;
@@ -62,4 +69,4 @@ export type WorkChatView = {
 	language(): void;
 };
 /** Fills `element`, which needs a height of its own: the list scrolls inside it. */
-export function mountWorkChat<E = HTMLElement>(element: E, page: WorkChatHost<E>): WorkChatView;
+export function mountWorkChat<E = HTMLElement>(element: E, page: WorkChatHost<E>): WorkChatView<E>;

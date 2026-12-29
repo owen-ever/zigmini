@@ -223,11 +223,13 @@ function out(node) {
 /** The days and the replies of the transcript (web/rows.js). */
 function arrangeRows() {
 	markDays(els.messages.querySelectorAll(":scope > .msg[data-at]"), new Date(), uiLocale(), t);
-	groupReplies(els.messages.children, () => {
-		const mark = make("span", "msg-state", t("chat.answered"));
-		mark.dataset.i18n = "chat.answered";
-		return mark;
-	});
+	groupReplies(els.messages.children, answeredMark);
+}
+
+function answeredMark() {
+	const mark = make("span", "msg-state", t("chat.answered"));
+	mark.dataset.i18n = "chat.answered";
+	return mark;
 }
 
 function renderInterrupt() {

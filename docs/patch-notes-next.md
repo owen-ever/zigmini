@@ -5413,10 +5413,9 @@
 - **여는 자리:** `src/work-chat-lock.ts`입니다. 대화는 `WORK_CHAT_FEATURE_LOCKED`, 할 일 목록은 `WORK_TODO_FEATURE_LOCKED`이고, 하나만 따로 열 수 있습니다. 설정이나 환경 변수는 없습니다. 운영자가 따로 지시할 때만 엽니다.
 - **열 때 할 일:**
   1. 여는 것의 상수를 `false`로 바꿉니다.
-  2. 새 화면 "작업 현황"의 상세 칸에 `web/workchat.js`를 연결합니다. 연결하는 방법은 시험용 화면 `test/fixtures/work-chat-page/connect.js`가 보여 줍니다. 이 시험용 화면은 리뉴얼(개선 882) 전의 화면에 붙어 있습니다. 리뉴얼의 화면에는 `setStatusOpen`이 없으므로 카드를 누르는 자리와 뒤로 가는 자리를 새 화면에 맞게 다시 씁니다. 완료 카드를 누르면 칸이 비워지는 지금의 동작은 그때 상세의 "칸 비우기" 버튼으로 바뀝니다.
-  3. 대화의 머리에 있는 "작업 전체 멈추기", "칸 비우기", 모델, 작업 ID를 작업 상세의 "정보" 탭으로 옮깁니다. 시안 v2의 자리입니다. 연결 코드의 여백 스타일은 리뉴얼 전 화면에만 필요하므로 넣지 않습니다.
-  4. `test/parked.json`에서 `test/contract/work-chat.contract.test.ts`와 `test/contract/work-chat-update.contract.test.ts`를 빼서 전수 테스트에 넣습니다. 잠긴 상태를 보는 `test/contract/work-chat-lock.contract.test.ts`는 지웁니다.
-  5. 매뉴얼 두 언어판에 적습니다.
+  2. `test/fixtures/work-chat-page/connect.js`의 연결을 `web/app.js`의 `renderSide()` 앞에 넣고, `web/index.html`에 두 스타일 파일을 넣습니다. 대화는 "작업 현황" 화면의 가운데 칸에 열리고, 오른쪽에는 같은 작업의 상세가 "정보"와 "목록" 탭으로 보입니다(운영자가 확인한 시안 v2).
+  3. `test/parked.json`에서 `test/contract/work-chat.contract.test.ts`와 `test/contract/work-chat-update.contract.test.ts`를 빼서 전수 테스트에 넣습니다. 잠긴 상태를 보는 `test/contract/work-chat-lock.contract.test.ts`는 지웁니다.
+  4. 매뉴얼 두 언어판에 적습니다.
 - **정해진 동작:** 사용자의 글은 작업 명령으로 저장해 바로 전합니다. main은 깨지 않고 다음 차례에 읽습니다. 읽기 전에는 그 작업에 지시하거나 닫거나 취소하지 못합니다. 사용자의 글이 main의 지시보다 앞섭니다. 끝난 작업은 답만 하고 끝난 상태로 남습니다. 작업의 글은 "지그미니(작업 ID 앞 8자)"라는 이름과 제품의 기본 그림(`web/zigmini-profile.svg`)으로 보이고, main의 이름이나 그림을 바꿔도 따라 바뀌지 않습니다. 할 일 목록은 작업 세션의 원래 글과 순서 그대로이고, 보기만 할 수 있습니다. 규칙의 전문은 `.omo/plans/work-chat-5417268e.md`에 있습니다.
 - **알고 둔 한계(할 일 목록, 코드로 확인):** 세션 기록에서 가장 나중에 적힌 목록을 보여 줍니다. 그래서 작업의 대화를 앞으로 되돌리면 되돌리기 전의 목록이 보일 수 있습니다. 기록을 읽지 못하면 화면은 불러오는 중으로 남고, 작업의 상태가 다음에 바뀔 때 다시 읽습니다.
 - **남은 것:** 앱 화면, 문서 붙이기. 버그 880(main 채팅의 새 화면에 답의 앞부분이 없음)은 main 채팅의 문제라 여기서 고치지 않았습니다.
