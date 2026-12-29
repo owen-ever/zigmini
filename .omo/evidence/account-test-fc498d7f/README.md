@@ -47,8 +47,26 @@
 | `AccountsSettings.kt`의 규칙 | 1981138733985 | 40개 모두 잡음 |
 
 살아남은 5개는 감시 범위에 새로 넣은 폰 경로 표의 기존 줄입니다(폰 목록, 로그인, 키). 이번에 바꾼 줄은 아닙니다. 이 줄을 지키는 테스트가 다른 묶음에
-있어서 이 묶음에서는 잡히지 않았습니다. 폰 경로 표 전체를 지키는 테스트를 `bfa5caf28`에 더했습니다. **더한 뒤의 뮤테이션은 아직 돌리지 않았습니다.**
-dev에 머지하기 전에 같은 시드와 새 시드로 돌립니다.
+있어서 이 묶음에서는 잡히지 않았습니다. 폰 경로 표 전체를 지키는 테스트를 `bfa5caf28`에 더했습니다. 다시 돌린 결과는 아래에 있습니다.
+
+## 합친 코드에서 다시 확인 (`5eeaf558b`, 테스트 패키지의 코드)
+
+| 대상 | 시드 | 결과 | 기록 |
+| --- | --- | --- | --- |
+| `src/accounts/api.ts` (경로 표, listing, checkView) | 1064529779 | 후보 26개 모두 잡음 | `merged-mutation-api-seed1064529779.json` |
+| 같은 대상 | 277917944 | 후보 26개 모두 잡음 | `merged-mutation-api-seed277917944.json` |
+| `src/accounts/service.ts` (accountView, providers) | 277917944 | 8개 모두 잡음 | `merged-mutation-service-view-seed277917944.json` |
+| `web/accounts.js` | 277917944 | 30개 모두 잡음 | `merged-mutation-web-seed277917944.json` |
+| `AccountsSettings.kt`의 규칙 | 2711819197688 | 후보 195개 모두 잡음(동등 변이 45개는 뺌) | `merged-mutation-app-accounts-seed2711819197688.txt` |
+| `Pages.kt`의 화면을 떠나는 길, 합쳤을 때의 시험 | 2607634783808 | 22개 가운데 1개가 살아남음: `closed@45:keeps test` | `merged-mutation-app-leaving-before-seed2607634783808.txt` |
+| 같은 대상, 고친 시험 | 2714244213105 | 22개 모두 잡음 | `merged-mutation-app-leaving-after-seed2714244213105.txt` |
+
+- 처음 살아남은 API 변이 5개는 두 시드에서 모두 잡혔습니다. 잡은 것은 폰 경로 표 전체를 지키는 테스트입니다.
+- `accountCanTest`가 든 묶음(service의 `test`)은 작업 00f8c143이 돌립니다. 여기서는 돌리지 않았습니다.
+- 화면을 떠나면 시험 결과를 지우는 `test = null`은 합친 코드에 있습니다(`Pages.kt:117`). 동작은 `AccountsModelTest`가 지킵니다. 그런데 이 길의 뮤테이션
+  시험(`MoreFirstScreenGuardTest`)은 준비 상태에 시험 결과가 없어서, `test = null`을 빼는 변이를 잡지 못했습니다. 준비 상태에 시험 결과를 넣었습니다.
+  앱 코드는 바꾸지 않았습니다.
+- 고친 뒤 `MoreFirstScreen*`과 `Accounts*` 앱 테스트는 77개가 모두 통과했습니다(실패 0).
 
 ## 화면
 

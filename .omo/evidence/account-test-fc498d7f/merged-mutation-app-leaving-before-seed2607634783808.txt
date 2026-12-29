@@ -1,0 +1,23 @@
+seed=2607634783808 mutants=22 excluded=0 chosen=22
+closed@45:keeps open killed: AssertionError: Gateway closes for Chat expected:<UiState(serverUrl=, screen=Loading, gatewayFailure=null, pairingMessage=null, enrollWa
+closed@45:keeps login killed: AssertionError: a sign-in at 'done' expected:<AccountsState(open=false, supported=false, listing=null, ready=null, engineUnsupported=fal
+closed@45:keeps error killed: AssertionError: Gateway closes for Chat expected:<UiState(serverUrl=, screen=Loading, gatewayFailure=null, pairingMessage=null, enrollWa
+closed@45:keeps savedKey killed: AssertionError: Gateway closes for Chat expected:<UiState(serverUrl=, screen=Loading, gatewayFailure=null, pairingMessage=null, enrollWa
+closed@45:keeps test SURVIVED
+leftMoreScreen@14:keeps open killed: AssertionError: Gateway closes for Chat expected:<UiState(serverUrl=, screen=Loading, gatewayFailure=null, pairingMessage=null, enrollWa
+leftMoreScreen@26:without closed killed: AssertionError: Gateway closes for Chat expected:<UiState(serverUrl=, screen=Loading, gatewayFailure=null, pairingMessage=null, enrollWa
+leftMoreScreen@145:keeps allowedValues killed: AssertionError: Gateway closes for Chat expected:<UiState(serverUrl=, screen=Loading, gatewayFailure=null, pairingMessage=null, enrollWa
+leftMoreScreen@145:keeps morePage killed: AssertionError: Gateway closes for Chat expected:<UiState(serverUrl=, screen=Loading, gatewayFailure=null, pairingMessage=null, enrollWa
+leftMoreScreen@146:keeps fontSample killed: AssertionError: Gateway closes for Chat expected:<UiState(serverUrl=, screen=Loading, gatewayFailure=null, pairingMessage=null, enrollWa
+leftMoreScreen@146:keeps manual killed: AssertionError: Gateway closes for Chat expected:<UiState(serverUrl=, screen=Loading, gatewayFailure=null, pairingMessage=null, enrollWa
+leftMoreScreen@146:keeps accounts killed: AssertionError: Gateway closes for Chat expected:<UiState(serverUrl=, screen=Loading, gatewayFailure=null, pairingMessage=null, enrollWa
+pageShown@11:negate killed: AssertionError: Gateway closes for Chat expected:<UiState(serverUrl=, screen=Loading, gatewayFailure=null, pairingMessage=null, enrollWa
+pageShown@102:keeps page killed: AssertionError: More from Chat expected:<UiState(serverUrl=, screen=Loading, gatewayFailure=null, pairingMessage=null, enrollWait=null, 
+pageShown@111:without leftMoreScreen killed: AssertionError: Gateway closes for Chat expected:<UiState(serverUrl=, screen=Loading, gatewayFailure=null, pairingMessage=null, enrollWa
+pageShown@201:keeps page killed: AssertionError: Gateway closes for Chat expected:<UiState(serverUrl=, screen=Loading, gatewayFailure=null, pairingMessage=null, enrollWa
+closed@IFEQ#0:negate killed: AssertionError: Gateway closes for Chat expected:<UiState(serverUrl=, screen=Loading, gatewayFailure=null, pairingMessage=null, enrollWa
+closed@ARETURN#0:returnNull killed: NullPointerException: Parameter specified as non-null is null: method dev.zigmini.app.UiState.copy, parameter accounts
+leftMoreScreen@IFEQ#0:negate killed: AssertionError: Gateway closes for Chat expected:<UiState(serverUrl=, screen=Loading, gatewayFailure=null, pairingMessage=null, enrollWa
+leftMoreScreen@ARETURN#0:returnNull killed: NullPointerException: Cannot read field "serverUrl" because "<parameter1>" is null
+pageShown@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.UiState
+pageShown@ARETURN#1:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.UiState
