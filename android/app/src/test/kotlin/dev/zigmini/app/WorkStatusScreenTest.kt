@@ -438,6 +438,9 @@ class WorkStatusScreenTest {
             assertTrue("the drawing ($root) starts beside the rail ($rail)", root.left >= rail.right)
         }
         val drawing = rule.onNodeWithTag("work-status-diagram").fetchSemanticsNode().boundsInRoot
+        // The dark ground fills the panel. The cards on the drawing's edges keep 8dp to its end, so they never look cut off.
+        val ground = root.left.value * rule.density.density
+        assertTrue("the drawing at ${drawing.left} has 8dp of its ground from $ground", drawing.left - ground >= 8 * rule.density.density - 1f)
         val rows = rule.onAllNodesWithTag("work-status-item").fetchSemanticsNodes().map { it.boundsInRoot }
         assertEquals("legacy works fill only six fixed slots", 6, rows.size)
         for ((i, bounds) in rows.withIndex()) {

@@ -116,6 +116,9 @@ private const val ROW_GAP = 116f
 private const val GAP_X = 14f
 internal const val HUB_R = 30f
 private const val MAX_DRAWING_W = 420f
+
+/** The dark ground reaches this far past the drawing. Its cards stand on the drawing's edges, and on a light page they looked cut off there. */
+private const val GROUND_INSET = 8f
 private val MAX_ROWS = (MAX_NODES + 1) / 2
 private val DRAWING_H = TOP + (MAX_ROWS - 1) * ROW_GAP + CHIP_H + 8f
 
@@ -376,10 +379,13 @@ internal fun WorkStatusPanel(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(tr(WorkStatusUiStrings, "ws.title"), color = Zig.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).semantics { heading() })
+            Text(
+                tr(WorkStatusUiStrings, "ws.title"), color = Zig.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f).padding(horizontal = 6.dp).semantics { heading() },
+            )
         }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val width = min(maxWidth.value, MAX_DRAWING_W)
+            val width = min(maxWidth.value - 2 * GROUND_INSET, MAX_DRAWING_W)
             val geo = remember(width, slots) { geometry(width, slots) }
             LaunchedEffect(status) {
                 val next = status
@@ -412,7 +418,7 @@ internal fun WorkStatusPanel(
             }
             CompositionLocalProvider(LocalZig provides STATUS) {
                 Box(
-                    Modifier.align(Alignment.TopCenter).size(width.dp, DRAWING_H.dp).clip(RoundedCornerShape(8.dp)).background(Zig.deep)
+                    Modifier.align(Alignment.TopCenter).clip(RoundedCornerShape(8.dp)).background(Zig.deep).padding(GROUND_INSET.dp).size(width.dp, DRAWING_H.dp)
                         .alpha(if (status == null) 0.45f else 1f).testTag("work-status-diagram"),
                 ) {
                     Links(geo, motion)

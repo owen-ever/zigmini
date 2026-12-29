@@ -571,7 +571,7 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   height; the page around it scrolls. From 800dp the same drawing also stands in the side column beside the chat and the
   inbox, under the usage and in one scroll with it, never in two places at once.
   A "작업 상태" heading (no counters), then one drawing in the dark
-  `ZigColors.Status` palette in both themes (section 2), on its `deep`: a fixed user block (3x3 dot grid, warm bold "나", muted "사용자") above the ZIG
+  `ZigColors.Status` palette in both themes (section 2), on its `deep`, which reaches 8dp past it on every side: a fixed user block (3x3 dot grid, warm bold "나", muted "사용자") above the ZIG
   hub. The hub IS the main session; its fixed labels remain "ZIG" and "gateway". Main state is shown only by motion:
   its ring spins while main is Running, and stays visible but still while idle, waiting, unknown or missing.
   Other conversation sessions are absent from the board, but a running one keeps the caption from reading "지금 하고 있는 작업이 없습니다".
@@ -631,10 +631,10 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
 - Swipe a message from RIGHT to LEFT by at least 48dp, before the long-press timeout. The observer never consumes
   pointer input. Child-consumed gestures, long presses and vertical drags cancel reference recognition, so selection,
   auto-copy, table horizontal scroll and the chat's vertical scroll retain ownership.
-- Each eligible message also has a visible Plain `참조` PillButton in its header. Its accessible label includes the
-  role and preview. Gesture and button use the same action; both remain available offline and disabled during upload.
+- There is no visible reference button (improvement 33). TalkBack has the action `참조` on the line with the name of the
+  message, and the clip's menu says how to swipe. Gesture and action do the same; both work offline and are off during an upload.
 - Composer references appear above the text field as full-width outline tags, separated by 4dp: `Zig.card`,
-  1dp `Zig.neutral`, 4dp corners, 8dp inner padding, role/meta 12sp `Zig.muted`, preview 13sp `Zig.text`,
+  1dp `Zig.neutral`, 8dp corners, 8dp inner padding, 13sp `Zig.text`,
   one line with the role followed by an ellipsized preview, so four tags leave room for chat and the keyboard.
   Each has a Plain `제거` PillButton with a reference-specific accessible label.
   The composer tag list scrolls within a maximum 144dp height. Its count stays outside the scroll area,
@@ -647,7 +647,7 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   slash-prefixed drafts with references are ordinary text and do not open the local command picker.
   Offline/enqueue failure retains references and draft; successful client enqueue clears only the sent references.
   During image upload, add/remove are disabled and the conversation/references are snapshotted.
-- Hooks: `reference-message-<key>`, `reference-add-<seq>`, `reference-remove-<seq>`,
+- Hooks: `reference-message-<key>`, `reference-action-<seq>`, `reference-remove-<seq>`,
   `composer-reference-<seq>`, `sent-reference-<seq>`, `reference-count`.
 - Native Compose capture scenarios use the theme of the test device (light, unless a test asks for night) at 320x640dp and 390x844dp:
   long/multiple composer tags, sent snapshot tags and an offline retained draft. Parent runs and inspects captures;
