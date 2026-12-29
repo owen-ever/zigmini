@@ -239,6 +239,9 @@ What glides, and how (style.css: "Opening and closing", and the rules of the sid
 - The memo; the manual and the agents (the shade fades, the card rises 8px); the held new session (the dialog and its backdrop).
 - Every `<details>`, the last-sent line, and in the settings the cleanup log, the questions before a removal and the question
   of an update: their height opens and closes.
+- In the conversation of a work (workchat.css) the question before the whole work stops and all of what came out of a step: their
+  height opens and closes. They close with a class and keep their box, because the page draws the detail around the question again
+  and a change of screens hides both.
 - On a phone the detail of a work: it comes in from the right and leaves there. Beside its conversation it is a sheet, which fades
   with the shade around it and rises 8px. It keeps what it shows until it is gone
   (`whenGone` of web/motion.js, the one script of this rule: a part that closes and then shows something else).

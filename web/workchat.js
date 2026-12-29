@@ -101,7 +101,7 @@ export function mountWorkChat(element, page) {
 	}), "eraser", "workchat.clearSlot");
 	// The harmless choice is first and takes the focus, as in the inbox's question before a delete.
 	const keep = said(button("", () => askStop(false)), "workchat.stopWork.keep");
-	const stopQuestion = said(part("div", "wc-confirm", said(part("p", "wc-confirm-text"), "workchat.stopWork.ask"),
+	const stopQuestion = said(part("div", "wc-confirm closed", said(part("p", "wc-confirm-text"), "workchat.stopWork.ask"),
 		part("div", "wc-actions", keep, said(button("stop", () => { void stop("work"); askStop(false); }), "workchat.stopWork"))), "workchat.stopWork", "aria-label");
 	stopQuestion.setAttribute("role", "group");
 	// What ends a work stands with the facts of the work: the page puts this element into its detail. A page that draws the detail again
@@ -212,10 +212,10 @@ export function mountWorkChat(element, page) {
 		if (status === "inProgress") line.querySelector(".i")?.replaceWith(spinner());
 		if (!all) return line;
 		const [first, ...more] = output.trim().split("\n");
-		all.hidden = true;
+		all.classList.add("closed");
 		const result = worded(button("wc-result", () => {
-			all.hidden = !all.hidden;
-			result.setAttribute("aria-expanded", String(!all.hidden));
+			all.classList.toggle("closed");
+			result.setAttribute("aria-expanded", String(!all.classList.contains("closed")));
 		}), more.length > 0 ? t("workchat.tool.more", { first, count: (lines ?? more.length + 1) - 1 }) : first);
 		result.setAttribute("aria-expanded", "false");
 		line.insertBefore(result, all);
@@ -361,7 +361,7 @@ export function mountWorkChat(element, page) {
 		stopWork.disabled = !offers.stopWork;
 		clearSlot.hidden = !offers.clearSlot;
 		asking &&= offers.stopWork;
-		stopQuestion.hidden = !asking;
+		stopQuestion.classList.toggle("closed", !asking);
 
 		const quiet = work === null ? "workchat.loading" : view.rows.length === 0 && view.live === null ? "workchat.empty" : null;
 		hint.hidden = quiet === null;

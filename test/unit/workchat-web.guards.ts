@@ -244,7 +244,7 @@ function world(m: Modules, language: Language = "en") {
 	// The page puts the controls into its detail of the work, which stands beside the view.
 	const beside = doc.createElement("aside");
 	beside.append(view.controls);
-	const shown = (selector: string) => ([...host.querySelectorAll(selector), ...beside.querySelectorAll(selector)] as El[]).filter((node) => node.isShown());
+	const shown = (selector: string) => ([...host.querySelectorAll(selector), ...beside.querySelectorAll(selector)] as El[]).filter((node) => node.isShown() && node.closest(".closed") === null);
 	const buttons = (key: string) => shown("button").filter((node) => node.textContent === text(key));
 	const button = (key: string): El => {
 		const [found, ...more] = buttons(key);
@@ -1011,7 +1011,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const taken = [...block.body.matchAll(/--wc-[\w-]+\s*:\s*(var\([^;]*)/g)].map((match) => match[1]!);
 		deepStrictEqual([taken.length > 0, taken.filter((value) => !/, \d+px\)$/.test(value) && ![...value.matchAll(/var\((--[\w-]+)/g)].some((match) => page.has(match[1]!)))], [true, []]);
 		const used = rules.filter((rule) => rule !== block).flatMap((rule) => [...rule.body.matchAll(/var\((--[\w-]+)/g)].map((match) => match[1]!));
-		deepStrictEqual([used.length > 0, [...new Set(used)].filter((name) => !own.has(name))], [true, []]);
+		// The pace of opening and closing is no colour and no size: the page has one for all of its parts (web/DESIGN.md 6).
+		const pace = ["--move-open", "--move-close", "--move-ease"];
+		deepStrictEqual([used.length > 0, [...new Set(used)].filter((name) => !own.has(name) && !(pace.includes(name) && page.has(name)))], [true, []]);
 	} },
 	{ name: "V02 the layout follows the width of the view, never of the page, and a part the view hid is not drawn", run(m) {
 		const rules = cssRules(m.web.get("workchat.css")!);
@@ -1021,6 +1023,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		// Many parts have a display of their own, which would show them again: the rule for hidden parts has the last word.
 		const last = rules.at(-1)!;
 		deepStrictEqual([last.at, last.selector, cssValue(last, "display")], ["", ".workchat[hidden], .workchat [hidden]", "none"]);
+		// Two parts fold away and keep a box: closed, it takes no room, shows nothing and answers neither a press nor a key.
+		const folded = rules.filter((rule) => rule.selector.endsWith(".closed"));
+		deepStrictEqual(folded.map((rule) => [rule.selector, cssValue(rule, "display")]), [[".workchat :is(.wc-confirm, .progress-output).closed", ""], [".workchat .wc-confirm.closed", ""]]);
+		const both = rules.find((rule) => rule.selector === ".workchat :is(.wc-confirm, .progress-output)")!;
+		deepStrictEqual([cssValue(both, "min-block-size"), cssValue(both, "transition").startsWith("block-size var(--move-open)")], ["0", true]);
+		deepStrictEqual(["block-size", "padding-block", "border-block-width", "overflow", "visibility", "pointer-events", "interactivity"].map((property) => cssValue(folded[0]!, property)), ["0", "0", "0", "clip", "hidden", "none", "inert"]);
 	} },
 	{ name: "K01 the page's own chat functions draw a work's conversation, with its days and replies, and without a trace on the message list", run(m) {
 		const p = connected(m);

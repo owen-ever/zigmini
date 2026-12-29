@@ -13,7 +13,7 @@ for (const guard of GUARDS) test(`mutation surveillance: ${guard.name}`, () => g
 
 const rulesOf = (path: string) => readFileSync(join(ROOT, path), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 const theme = rulesOf("web/theme.css");
-const parts = ["web/style.css", "web/insight.css", "web/logo.css", "web/font.css", "web/icons.css", "web/setup-steps.css"].map(rulesOf).join("\n");
+const parts = ["web/style.css", "web/insight.css", "web/logo.css", "web/font.css", "web/icons.css", "web/setup-steps.css", "web/workchat.css", "web/worktodo.css"].map(rulesOf).join("\n");
 /** Every value a stylesheet gives to a name. */
 const given = (css: string, name: string) => [...css.matchAll(new RegExp(`(?<![\\w-])${name}\\s*:\\s*([^;{}]+)`, "g"))].map((found) => found[1]!.trim());
 /** The rules that hold only declarations: a selector and what it sets. */

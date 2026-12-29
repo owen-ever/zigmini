@@ -103,7 +103,7 @@
 /* The buttons that end the work stand in the page's detail of it, over its whole width. */
 .workchat.wc-controls { container: none; flex: none; align-self: stretch; gap: var(--wc-gap); background: none; }
 .workchat.wc-controls > .wc-btn { gap: var(--wc-gap); min-height: var(--wc-target-wide); font-weight: 700; }
-.wc-confirm { flex: 1 0 100%; display: flex; flex-direction: column; gap: var(--wc-gap); padding: var(--wc-gap-wide); border: var(--wc-hairline) solid var(--wc-line); border-radius: var(--wc-radius-box); background: var(--wc-well); }
+.wc-confirm { flex: none; display: flex; flex-direction: column; gap: var(--wc-gap); padding: var(--wc-gap-wide); border: var(--wc-hairline) solid var(--wc-line); border-radius: var(--wc-radius-box); background: var(--wc-well); }
 .wc-confirm-text { margin: 0; line-height: 1.4; }
 .wc-actions { display: flex; flex-wrap: wrap; gap: var(--wc-gap); }
 
@@ -142,9 +142,11 @@
 .wc-delivery::before { content: "·"; margin-right: var(--wc-gap); }
 .workchat .msg.mine .msg-tag { order: -1; background: var(--wc-mark); color: var(--wc-mark-ink); }
 .wc-busy { margin-left: auto; }
-/* Every step stays on screen: the page's own chat shows only the newest one without its event panel. */
+/* Every step stays on screen: the page's own chat shows only the newest one without its event panel. What a line sets apart from the one
+   above it is its own margin and no gap of the row: all of what came out takes its margin along when it folds away. */
 .app .workchat .wc-scroll .progress:not([hidden]) { display: flex; }
-.workchat .progress { margin: var(--wc-gap) 0 var(--wc-gap) var(--wc-indent); }
+.workchat .progress { row-gap: 0; margin: var(--wc-gap) 0 var(--wc-gap) var(--wc-indent); }
+.workchat .progress-output { margin-block-start: var(--wc-gap-small); }
 .workchat .progress.follow::before { left: calc(var(--wc-indent) * -1); }
 .workchat .progress > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* A name with nothing said yet: its first step follows at once. */
@@ -189,7 +191,7 @@
 	.wc-head { align-items: center; gap: var(--wc-gap-small); min-height: var(--wc-head-narrow); margin: 0; padding: var(--wc-gap-small) var(--wc-head-side-narrow); box-sizing: border-box; }
 	.wc-bare { min-width: var(--wc-target-narrow); min-height: var(--wc-target-narrow); }
 	/* What a step was about stands under its kind and what came out. */
-	.workchat .progress > span { order: 1; flex-basis: 100%; }
+	.workchat .progress > span { order: 1; flex-basis: 100%; margin-block-start: var(--wc-gap-small); }
 	.wc-result { margin-left: auto; }
 	.workchat .progress-output { order: 2; }
 	.wc-details { display: inline-grid; }
@@ -202,6 +204,22 @@
 	.wc-answering .wc-btn::after { content: ""; position: absolute; inset: calc(var(--wc-reach) * -1) 0; }
 	.wc-head, .wc-body, .wc-foot { --wc-side: var(--wc-side-narrow); --wc-gutter: var(--wc-gutter-narrow); --wc-indent: var(--wc-indent-narrow); }
 }
+
+/* Opening and closing (web/DESIGN.md 6): the question before the whole work stops, and all of what came out of a step. A class
+   closes both and not the hidden attribute, which takes the box away: a part without its box would glide in again each time the page comes
+   back to this screen, and the question each time the page draws the detail around it. Closed, a part takes no room and nothing of it is
+   drawn. */
+.workchat :is(.wc-confirm, .progress-output) {
+	/* A part in a column or a row of boxes never gets lower than its words by itself, so its height would jump over them. */
+	min-block-size: 0;
+	transition: block-size var(--move-open) var(--move-ease), margin-block-start var(--move-open) var(--move-ease), padding-block var(--move-open) var(--move-ease), border-block-width var(--move-open) var(--move-ease), opacity var(--move-open) var(--move-ease), overflow var(--move-open) step-end allow-discrete;
+}
+.workchat :is(.wc-confirm, .progress-output).closed {
+	block-size: 0; margin-block-start: 0; padding-block: 0; border-block-width: 0; overflow: clip; visibility: hidden; content-visibility: hidden; pointer-events: none; interactivity: inert;
+	transition: block-size var(--move-close) var(--move-ease), margin-block-start var(--move-close) var(--move-ease), padding-block var(--move-close) var(--move-ease), border-block-width var(--move-close) var(--move-ease), opacity var(--move-close) var(--move-ease), overflow var(--move-close) step-start allow-discrete, visibility var(--move-close), content-visibility var(--move-close) allow-discrete;
+}
+/* The question stands in a column: closed, it takes the gap above it along. */
+.workchat .wc-confirm.closed { margin-block-start: calc(-1 * var(--wc-gap)); opacity: 0; }
 
 /* Last, so that no rule above shows a part the view has hidden. */
 .workchat[hidden], .workchat [hidden] { display: none; }
