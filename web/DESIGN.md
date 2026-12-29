@@ -49,7 +49,8 @@ time: the chat (menu name 딸깍 / Chat), the inbox, the work status and the set
   the default agent's under it.
 - Side column, beside the chat and the inbox: the subscription usage, the work status drawing, and the tickets of what waits in
   the inbox. It folds to a strip of 72px with the three numbers. The usage number there is about the account that the default
-  agent's model uses, and its tooltip names that account.
+  agent's model uses, and its tooltip names that account. The chat takes its new width at once and the column glides to its
+  place (6): what the column holds stands still and only its left edge moves.
 - The work screen has the one drawing and the one usage panel moved into it, never a copy. The detail of the chosen work takes the
   place of the side column, and the event log takes it beside the chat.
 - The first line of the usage always ends with the fold button, in every language. The title and the switch stand before it; the legend
@@ -201,6 +202,70 @@ per lost connection.
 The head Zig stands still, also while the gateway is connected and while Zig works (user, 2026-12-26, bug 814).
 While a page rests only three things move: the logo, the two send buttons while they show (13), and the 작업 상태 drawing. Only the two
 send buttons blur what is behind them. test/unit/look-web.test.ts holds both rules.
+
+Opening and closing (operator, 2026-12-29; work 52664c6d). Every part that opens or closes takes one quiet pace: opening
+240ms, closing 180ms, both slowing down to their end (`cubic-bezier(0, 0, 0.58, 1)`). `web/theme.css` holds it once, as
+`--move-open`, `--move-close` and `--move-ease`. Both times are 0 there with the low-spec switch, with `prefers-reduced-motion`
+and in a browser that cannot keep a closing part out of reach (`interactivity`); then every part changes at once, as all did
+before. No part repeats these exceptions.
+- The state changes at once, as before: `hidden`, `open`, `aria-expanded`, a class, the keyboard focus. Only the picture
+  glides, so a second press turns a part back from where it stands.
+- A part that closes takes no press and no key from its first moment, and a screen reader passes it: its closed state sets
+  `pointer-events: none` and `interactivity: inert`. A part that opens is whole and takes the focus at once, so only the way
+  out may wait with `visibility` or `content-visibility`: on the way in either would leave the part out of reach for its first
+  moment.
+- A part moves only while it opens or closes. Afterwards nothing is drawn again: no running animation, no `will-change`, no
+  timer. Nothing blurs.
+- A part over the page glides on `transform` and `opacity`. A fold-out, whose room opens with it, glides on its height. A
+  width never glides: the page takes its final layout at once, so no text is laid out again on every frame.
+- A part fades as a whole: `opacity` stands on the part itself, so its edge and its shadow fade with it and never stand
+  there before it. Nothing fades over a picture of another tone: half way, a dark picture on a light page is a grey band.
+  Such a part slides, or is uncovered by an edge that moves (the side column). Look at every move in both themes.
+
+What glides, and how (style.css: "Opening and closing", and the rules of the side column, the event log and the last-sent line):
+- The side column. The chat has its final width at once. The column keeps the box of its whole width and that box moves
+  (`transform`), while its body and its strip move against it, so both stand still on the screen and only the column's left
+  edge moves; the fold button and the unfold button never travel. Nothing of it fades, because the work status drawing is
+  dark in both themes: the strip is a window with the page's colour that comes in from the page's right edge over the body,
+  and what it holds stands still. Below 1024px the same box glides over the chat, which keeps its width, and begins under
+  the line of a lost connection (5), as the event log does. Folded, the body is no part of what the page draws
+  (`content-visibility`), so the drawing in it rests as it did while it had no box.
+- The event log: it glides in from the right over the column, and out again.
+- The menus under a button (the head's "more", the clip), the slash menu and the @ file menu: they fade and come from the
+  side of their button (`--from`). The @ file menu closes at once, because its rows are taken out as it closes.
+- The memo; the manual and the agents (the shade fades, the card rises 8px); the held new session (the dialog and its backdrop).
+- Every `<details>`, the last-sent line, and in the settings the cleanup log, the questions before a removal and the question
+  of an update: their height opens and closes.
+- On a phone the detail of a work: it comes in from the right and leaves there. It keeps what it shows until it is gone
+  (`whenGone` of web/motion.js, the one script of this rule: a part that closes and then shows something else).
+
+What does not glide: a change of screens or of a pane of the settings, a new message, a toast, a tooltip, the tour, a notice
+or a line that follows a state (the trays of the composer, a QR code), a field that a choice of its form adds, a native
+`<select>` (the browser draws its list), and a part that is drawn anew as a whole when it opens or is taken out of the page
+when it closes (the inbox's delete question, the form and the recent runs of a scheduled run, the terminal help of an
+account, the accounts of one provider in the usage panel, the editor of the agent's icon). The work status fold (220ms),
+the send buttons and the scroll buttons keep the moves they had.
+
+A new part uses the rule like this. A part over the page that the `hidden` attribute closes joins the two lists of "Opening
+and closing" in style.css and says where it comes from; its script only sets `hidden`, as before:
+
+    :is(.menu, .slash-menu, .host-file-menu, .memo, .layer, .new-part) { … }  and the same list with [hidden]
+    .new-part { --from: translateY(8px); }
+
+A part with states of its own takes the three names, and makes its closed state unreachable in the same rule:
+
+    .new-part { transition: opacity var(--move-open) var(--move-ease), transform var(--move-open) var(--move-ease), display var(--move-open) allow-discrete; }
+    .new-part.closed { display: none; opacity: 0; transform: translateY(8px); transition-duration: var(--move-close); pointer-events: none; interactivity: inert; }
+    @starting-style { .new-part:not(.closed) { opacity: 0; transform: translateY(8px); } }
+
+A part that a change of screens hides as well does not close with `display`: it would glide in again when its screen comes
+back. It stays in the page and is taken out of what is drawn (`visibility`, `content-visibility`), as the event log is. A
+part that rests beyond the page's edge is cut off by the frame, which clips and cannot be scrolled (`.app`).
+
+Verification: test/unit/motion-web.test.ts (guards doubling as mutation watchers in test/mutation/motion-web.test.ts), and in
+a real browser .omo/evidence/ui-renewal-52664c6d/motion/motion-check.ts, which holds each move at its start, its middle and
+its end.
+
 The logo (`web/logo.js`, `web/logo.css`; approved by the operator 2026-12-29) is the name in glass letters at the top left, 138px wide:
 dark red on a light page over Swarm's water, violet on a dark page over Ultra's, the dot of the last i a yellow diamond in both. The
 water, its colours and its clock are those of web/sendwaves.js; every part is a finished picture, and only
@@ -302,7 +367,8 @@ text-colour focus outline. A native details/summary source foldout follows it,
 with a 44px minimum summary target and selectable complete fence source.
 The title and a native text list describe every directed edge for assistive
 technology; SVG connectors are inert and hidden from it. Disconnected nodes
-remain visible. No animation, network, remote fonts, new settings or exports.
+remain visible. No animation of its own (the source foldout opens and closes as every fold-out does, see 6), no network,
+remote fonts, new settings or exports.
 Source foldouts retain their local open state across streaming updates.
 Desktop/phone light/dark, enlarged text, source/copy and reference QA belong
 to the parent integration lane; local unit checks do not claim visual approval.
@@ -352,7 +418,8 @@ available: the card with only its reason. A plain request that the gateway holds
 `rotation_held`) keeps its error line in the chat and asks the gateway again; that answer can only open the card, it never
 repeats the plain question.
 Card: the page's one native `<dialog>` opened with showModal, so the browser keeps focus inside and Esc cancels; a click on
-the backdrop cancels too. The dialog is only a frame: the card inside is a `settings-card` (440px, 8px radius, the settings
+the backdrop cancels too. It opens and closes at the page's one pace (6). The dialog is only a frame: the card inside is a
+`settings-card` (440px, 8px radius, the settings
 shade as backdrop, full screen at 640px and below) and every colour is a page token, so the browser's light or dark dialog
 defaults never show. Title: New session is held. Body: the intro as an `update-note`, then four `settings-section` groups
 with the standard `section-label` titles (Why it is held, When, Moves to the new session, Stops when the old session closes)
@@ -515,7 +582,8 @@ another font comes in use, so it never contradicts the list. A muted `update-not
 (file types, megabytes, number of fonts) and asks for fonts the user is allowed to use. A font's name comes from its file and is only ever written as
 text. All controls are off during a change. At 640px and below the buttons are 44px high.
 The rules of the row stand at the end of `font.css` under `#font-settings` and use only names of `theme.css`, so the row moves as
-one piece. No new tokens and no motion. Texts: `fonts.*` (web/i18n/fonts.js); the app and the manual use the same words.
+one piece. No new tokens and no motion of its own: the box of the delete question opens and closes as every fold-out of the
+settings does (6). Texts: `fonts.*` (web/i18n/fonts.js); the app and the manual use the same words.
 Verification: test/unit/fonts-web.test.ts (guards doubling as mutation watchers in test/mutation/fonts-web.test.ts). Looked at
 with an isolated gateway at 1440 and 390 wide, liquid and low-spec, light and dark, in English and Korean: upload, sample, use,
 back to the default, delete.

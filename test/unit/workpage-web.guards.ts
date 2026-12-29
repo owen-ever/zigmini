@@ -551,6 +551,47 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		wide.page.select(null);
 		strictEqual(wide.doc.activeElement, card);
 	} },
+	{ name: "a layer that closes is closed at once and keeps what it shows until its picture is gone; the focus is back at once, and the next work is drawn after that", run: async (m) => {
+		/** The browser still draws [detail] on its way: one move of it is under way until the guard ends it. */
+		const moving = (detail: FakeEl) => {
+			const move = Promise.withResolvers<void>();
+			(detail as unknown as { getAnimations: () => object[] }).getAnimations = () => [{ transitionProperty: "transform", finished: move.promise }];
+			return move;
+		};
+		const r = rig(m, { layered: true });
+		const opener = r.doc.createElement("button");
+		r.doc.body.append(opener);
+		r.page.update(state(trouble()));
+		const title = () => texts(r.detail, ".work-title")[0];
+		opener.focus();
+		r.page.select("w5");
+		strictEqual(title(), "title w5");
+		const leaving = moving(r.detail);
+		named(r.detail, "close").click();
+		deepStrictEqual([r.detail.hasAttribute("data-picked"), title(), names(r.detail).includes("close"), r.doc.activeElement === opener], [false, "title w5", true, true]);
+		// The gateway's answer about the work comes while the layer leaves, and so does a change of the board: nothing is drawn over what it shows.
+		strictEqual(await r.answer(good(detailOf({ reason: "late" }))), false);
+		r.page.update(state(trouble()));
+		deepStrictEqual([title(), names(r.detail).includes("close")], ["title w5", true]);
+		const drawn = nextDraw(r.detail);
+		leaving.resolve();
+		strictEqual(await drawn, true);
+		deepStrictEqual([title(), names(r.detail).includes("close"), r.detail.hasAttribute("data-picked"), r.doc.activeElement === opener], ["title w2", false, false, true]);
+
+		// Another work picked inside the layer is no close: it shows at once, whatever the browser still draws.
+		r.page.select("w5");
+		moving(r.detail);
+		r.page.select("w3");
+		deepStrictEqual([title(), r.detail.hasAttribute("data-picked")], ["title w3", true]);
+
+		// Beside the drawing the detail is no layer and never leaves: the next work shows at once.
+		const wide = rig(m);
+		wide.page.update(state(trouble()));
+		wide.page.select("w5");
+		moving(wide.detail);
+		wide.page.select(null);
+		deepStrictEqual([texts(wide.detail, ".work-title")[0], wide.detail.hasAttribute("data-picked")], ["title w2", false]);
+	} },
 	{ name: "Escape gives a picked work's detail back and goes no further; without a picked work the key is left alone", run: (m) => {
 		const r = rig(m);
 		r.page.update(state(trouble()));
@@ -597,6 +638,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/workpage.js", anchor: "function ask(" },
 	{ file: "web/workpage.js", anchor: "function sync(" },
 	{ file: "web/workpage.js", anchor: "async function copy(" },
+	{ file: "web/workpage.js", anchor: "const redraw = () => {", lines: 3 },
 	{ file: "web/workpage.js", anchor: "function select(" },
 	{ file: "web/workpage.js", anchor: 'detail.addEventListener("keydown", (ev) => {' },
 ];

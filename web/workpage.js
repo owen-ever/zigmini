@@ -8,6 +8,7 @@
 // and its events among the recent activity. The facts then are the ones of that page's screen, and on a phone the detail is a sheet.
 import { onLanguageChange, t } from "./i18n.js";
 import { button, clockTime, daysAgo, el, focusOn, heading, icon, keepFocus, mute, record, stamp } from "./insight.js";
+import { whenGone } from "./motion.js";
 import { PHONE } from "./pages.js";
 import { relativeTime } from "./workstatus.js";
 
@@ -116,13 +117,17 @@ export function createWorkPage({ counts, notes, detail, fetchDetail, copyId, ope
 	let mounted = null;
 	/** What the page adds to the facts of a work (talk), or null: then the facts are what they were. */
 	let own = null;
+	/** As a layer that closed: true while its picture still leaves, so nothing is drawn over what it shows. */
+	let leaving = false;
 
 	const works = () => shown.view.slots.filter((row) => row !== null);
 	/** What tells that a work moved on, so its detail is asked again. */
 	const markOf = (row) => `${row.state}|${row.updatedAt}|${row.reported}`;
 	/** Under an hour "12 min ago" as the cards of the drawing say it, then the clock time, and the date on another day. */
 	const ago = (iso) => (now() - Date.parse(iso) < HOUR_MS ? relativeTime(iso, now()) : stamp(iso, now()));
-	const redraw = () => keepFocus(detail, drawDetail);
+	const redraw = () => {
+		if (!leaving) keepFocus(detail, drawDetail);
+	};
 	/** Whether nobody sees the detail: its column is hidden, or it is a layer over the screen and no work is picked. */
 	const unseen = () => detail.hidden || (picked === null && layered());
 	/** The answer about [row], or null while there is none of it. */
@@ -160,7 +165,16 @@ export function createWorkPage({ counts, notes, detail, fetchDetail, copyId, ope
 		const was = picked;
 		picked = id !== null && works().some((row) => row.id === id) ? id : null;
 		copied = null;
-		keepFocus(detail, drawDetail, picked === null ? undefined : "close");
+		// A layer that closes is closed at once and keeps what it shows while its picture leaves: the work it would show next, and
+		// an answer or a change of the board that comes meanwhile, are drawn after that.
+		leaving = layered() && was !== null && picked === null;
+		if (leaving) {
+			detail.removeAttribute("data-picked");
+			whenGone(detail, () => {
+				leaving = false;
+				redraw();
+			});
+		} else keepFocus(detail, drawDetail, picked === null ? undefined : "close");
 		if (!layered() || (was === null) === (picked === null)) return;
 		// As a layer over the screen the detail takes the focus when it opens and gives it back when it closes.
 		if (picked === null) returnTo?.focus?.();

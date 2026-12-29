@@ -7,7 +7,7 @@ import { MUTATION_REGIONS } from "../unit/workpage-web.guards.ts";
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
 // The mutant tree holds web/workpage.js and the files it imports (importClosure).
 
-const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/workpage-web.guards.ts"), copy: ["web/workpage.js"] };
+const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/workpage-web.guards.ts"), copy: ["web/workpage.js", "web/motion.js"] };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {};
