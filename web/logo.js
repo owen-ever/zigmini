@@ -5,7 +5,7 @@
 // and joins it to the page again for every step (measured 2026-12-29: a third fewer instructions, 134 MB less memory). The
 // stylesheet shows the liquid or the plain picture and stops the water, so the low-spec switch needs nothing from here; the
 // colours of the page are followed here.
-import { SURFACE, stopWhenCovered, water } from "./sendwaves.js";
+import { runWater, SURFACE, water } from "./sendwaves.js";
 
 /** The letters' own space: every picture has this box, so they lie on each other exactly. */
 const BOX = { x: 240, y: 112, width: 1545, height: 484 };
@@ -134,6 +134,6 @@ export function mountLogo(el, { win, random = Math.random }) {
 
 	device.addEventListener("change", draw);
 	new win.MutationObserver(draw).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
-	stopWhenCovered(art);
+	runWater(art);
 	draw();
 }
