@@ -1,5 +1,6 @@
 // Work 2818469f: the fonts in the Android app, on an owned emulator against an isolated real gateway (../rig.ts).
 //   bun appqa.ts <apk> <emulator.sh> <folder with the test fonts> <output folder> <api...>
+// QA_ONLY=narrow runs only the part on a narrow screen.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fonts, LAST, pick, remove, type Rig, startRig, upload } from "../rig.ts";
@@ -94,55 +95,62 @@ async function phone(api: string, rig: Rig): Promise<void> {
 		await tap(await until("the enroll button at rest", (nodes) => { const node = nodes.find((n) => ["등록", "Enroll"].includes(n.text) && n.enabled); const still = node !== undefined && node.y === seenAt; seenAt = node?.y ?? -1; return still && node; }));
 		const base = await lineWidth();
 		await shoot("chat-pretendard");
-		times[`api${api} cold start, Pretendard (ms)`] = await coldStart();
-		await lineWidth();
+		if (process.env.QA_ONLY !== "narrow") {
+			times[`api${api} cold start, Pretendard (ms)`] = await coldStart();
+			await lineWidth();
 
-		// The settings: sample first, then the pick.
-		const latin = await upload(rig.web, join(testFonts, "Lobster-Regular.ttf"));
-		const pen = await upload(rig.web, join(testFonts, "NanumPenScript-Regular.ttf"));
-		const tag = await until("the status tag", (nodes) => nodes.find((n) => ["엔진 끊김", "엔진 연결됨", "작업 상태 확인 중"].includes(n.text)));
-		await tap(tag);
-		await until("the gateway screen", (nodes) => named("QR로 등록", nodes));
-		await tap(await scrollTo("Lobster Regular"));
-		const use = await scrollTo("이 폰트 쓰기");
-		await shoot("settings-sample");
-		check(`api${api}: a sample does not pick the font`, (await fonts(rig.web)).selected === null);
-		await tap(use);
-		for (const end = Date.now() + 20_000; Date.now() < end && (await fonts(rig.web)).selected !== latin;) await Bun.sleep(200);
-		check(`api${api}: "Use this font" picks it on the gateway`, (await fonts(rig.web)).selected === latin, await fonts(rig.web));
-		await shoot("settings-latin");
-		await tap(await scrollTo("닫기"));
-		const latinWidth = await lineWidth();
-		check(`api${api}: the Latin font changes the chat`, latinWidth !== base, { base, latinWidth });
-		await shoot("chat-latin");
+			// The settings: sample first, then the pick.
+			const latin = await upload(rig.web, join(testFonts, "Lobster-Regular.ttf"));
+			const pen = await upload(rig.web, join(testFonts, "NanumPenScript-Regular.ttf"));
+			const tag = await until("the status tag", (nodes) => nodes.find((n) => ["엔진 끊김", "엔진 연결됨", "작업 상태 확인 중"].includes(n.text)));
+			await tap(tag);
+			await until("the gateway screen", (nodes) => named("QR로 등록", nodes));
+			await tap(await scrollTo("Lobster Regular"));
+			const use = await scrollTo("이 폰트 쓰기");
+			await shoot("settings-sample");
+			check(`api${api}: a sample does not pick the font`, (await fonts(rig.web)).selected === null);
+			await tap(use);
+			for (const end = Date.now() + 20_000; Date.now() < end && (await fonts(rig.web)).selected !== latin;) await Bun.sleep(200);
+			check(`api${api}: "Use this font" picks it on the gateway`, (await fonts(rig.web)).selected === latin, await fonts(rig.web));
+			await shoot("settings-latin");
+			await tap(await scrollTo("닫기"));
+			const latinWidth = await lineWidth();
+			check(`api${api}: the Latin font changes the chat`, latinWidth !== base, { base, latinWidth });
+			await shoot("chat-latin");
 
-		// The web picks: the open app follows by the event.
-		await pick(rig.web, pen);
-		const penWidth = await changed("the app follows a pick made on the web", latinWidth);
-		if (penWidth !== latinWidth) check(`api${api}: the app follows a pick made on the web`, true);
-		await shoot("chat-korean");
-		times[`api${api} cold start, uploaded font (ms)`] = await coldStart();
-		check(`api${api}: the picked font is there after a cold start`, await lineWidth() === penWidth, { penWidth });
-		await tap(await until("the way to the work status", (nodes) => named("작업 상태 보기", nodes)));
-		await until("the work status screen", (nodes) => !nodes.some((n) => n.text.includes(LAST)));
-		await shoot("work-status-korean");
-		await shell("input keyevent 4");
+			// The web picks: the open app follows by the event.
+			await pick(rig.web, pen);
+			const penWidth = await changed("the app follows a pick made on the web", latinWidth);
+			if (penWidth !== latinWidth) check(`api${api}: the app follows a pick made on the web`, true);
+			await shoot("chat-korean");
+			times[`api${api} cold start, uploaded font (ms)`] = await coldStart();
+			check(`api${api}: the picked font is there after a cold start`, await lineWidth() === penWidth, { penWidth });
+			await tap(await until("the way to the work status", (nodes) => named("작업 상태 보기", nodes)));
+			await until("the work status screen", (nodes) => !nodes.some((n) => n.text.includes(LAST)));
+			await shoot("work-status-korean");
+			await shell("input keyevent 4");
 
-		await shell(`am start -W -n ${PKG}/.MainActivity`);
-		await lineWidth();
-		await remove(rig.web, pen);
-		const back = await changed("Pretendard comes back when the font is deleted", penWidth);
-		check(`api${api}: Pretendard comes back when the font is deleted`, back === base, { base, back });
-		await remove(rig.web, latin);
+			await shell(`am start -W -n ${PKG}/.MainActivity`);
+			await lineWidth();
+			await remove(rig.web, pen);
+			const back = await changed("Pretendard comes back when the font is deleted", penWidth);
+			check(`api${api}: Pretendard comes back when the font is deleted`, back === base, { base, back });
+			await remove(rig.web, latin);
+		}
 
 		// 320 dp wide, larger letters, both languages: nothing leaves the screen.
 		for (const [language, scale] of [["ko", "1.3"], ["en", "1.3"], ["en", "1.0"]] as const) {
 			await fetch(`${rig.web}/api/settings/language`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ language }) });
 			await screenSize("720x1560", "360");
 			await shell(`settings put system font_scale ${scale}`);
-			const nodes = await until("the chat at 320 dp", (found) => found.some((n) => n.text.includes(LAST)) && found, 60);
-			check(`api${api}: 320 dp, ${language}, letters ${scale}: the chat stays on the screen`, nodes.every((n) => n.left >= 0 && n.right <= 720), nodes.filter((n) => n.right > 720));
+			// The chat is longer than this screen: its first part, then its end.
+			const first = await until("the chat at 320 dp", (found) => found.some((n) => n.text.includes("Font check") || n.text.includes(LAST)) && found, 60);
 			await shoot(`320dp-${language}-${scale}-chat`);
+			let last = first;
+			for (let i = 0; i < 10 && !last.some((n) => n.text.includes(LAST)); i++) { await shell("input swipe 300 900 300 450 300"); last = await screen(); }
+			check(`api${api}: 320 dp, ${language}, letters ${scale}: the end of the chat can be reached`, last.some((n) => n.text.includes(LAST)), last.map((n) => n.text).filter(Boolean));
+			check(`api${api}: 320 dp, ${language}, letters ${scale}: nothing leaves the screen`, [...first, ...last].every((n) => n.left >= 0 && n.right <= 720), [...first, ...last].filter((n) => n.right > 720));
+			await shoot(`320dp-${language}-${scale}-end`);
 		}
 		await fetch(`${rig.web}/api/settings/language`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ language: "ko" }) });
 		await shell("settings put system font_scale 1.0; wm size reset; wm density reset");

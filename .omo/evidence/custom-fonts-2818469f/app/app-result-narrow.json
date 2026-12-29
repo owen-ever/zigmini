@@ -1,0 +1,59 @@
+{
+  "emulators": [
+    "API 33",
+    "API 26"
+  ],
+  "passed": 12,
+  "failed": 0,
+  "times": {},
+  "checks": [
+    {
+      "name": "api33: 320 dp, ko, letters 1.3: the end of the chat can be reached",
+      "good": true
+    },
+    {
+      "name": "api33: 320 dp, ko, letters 1.3: nothing leaves the screen",
+      "good": true
+    },
+    {
+      "name": "api33: 320 dp, en, letters 1.3: the end of the chat can be reached",
+      "good": true
+    },
+    {
+      "name": "api33: 320 dp, en, letters 1.3: nothing leaves the screen",
+      "good": true
+    },
+    {
+      "name": "api33: 320 dp, en, letters 1.0: the end of the chat can be reached",
+      "good": true
+    },
+    {
+      "name": "api33: 320 dp, en, letters 1.0: nothing leaves the screen",
+      "good": true
+    },
+    {
+      "name": "api26: 320 dp, ko, letters 1.3: the end of the chat can be reached",
+      "good": true
+    },
+    {
+      "name": "api26: 320 dp, ko, letters 1.3: nothing leaves the screen",
+      "good": true
+    },
+    {
+      "name": "api26: 320 dp, en, letters 1.3: the end of the chat can be reached",
+      "good": true
+    },
+    {
+      "name": "api26: 320 dp, en, letters 1.3: nothing leaves the screen",
+      "good": true
+    },
+    {
+      "name": "api26: 320 dp, en, letters 1.0: the end of the chat can be reached",
+      "good": true
+    },
+    {
+      "name": "api26: 320 dp, en, letters 1.0: nothing leaves the screen",
+      "good": true
+    }
+  ]
+}
