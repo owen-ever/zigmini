@@ -171,7 +171,8 @@ button:disabled { cursor: default; }
 .msg-time, .msg-read { font-size: 12px; color: var(--ink-soft); }
 .msg-state { margin-left: auto; font-weight: 500; }
 .msg-tag { padding: 0 6px; border-radius: 6px; background: var(--chip); font-size: 12px; color: var(--ink); }
-.msg:not(.mine) > .avatar { position: absolute; left: 0; top: 7px; width: 22px; height: 22px; border-radius: 8px; background: var(--badge); color: var(--on-fill); font-size: 12px; }
+/* No top of its own: the first row of a day starts with the day (below), and the picture stands under it, beside the name. */
+.msg:not(.mine) > .avatar { position: absolute; left: 0; width: 22px; height: 22px; border-radius: 8px; background: var(--badge); color: var(--on-fill); font-size: 12px; }
 .msg:not(.mine) .msg-head { padding-left: 30px; }
 .msg:not(.mine) .msg-body > :not(.msg-head) { margin-left: 18px; }
 .msg:not(.mine) .msg-body::before { content: ""; position: absolute; left: 0; top: 30px; bottom: 0; width: 2px; background: var(--thread); }

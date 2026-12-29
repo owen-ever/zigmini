@@ -124,9 +124,18 @@ function decisions(lang: Lang, count: number) {
 	].slice(0, count);
 }
 
-function history(lang: Lang) {
+function history(lang: Lang, first: string | null = null) {
 	let seq = 0;
 	const event = (type: string, minutes: number, data: object) => ({ v: 1, id: `h${seq}`, seq: ++seq, ts: iso(minutes), conv: "main", type, data });
+	const answer = () => event("message.final", 4, { itemId: "a1", text: say(lang, "The files are sorted by the day they were taken.", "사진을 찍은 날짜별로 정리했습니다.") });
+	const step = () => event("progress.update", 4, { itemId: "p1", kind: "read", status: "completed", summary: say(lang, "Storage code and the check results", "첨부 저장 처리와 검증 결과") });
+	const kinds: Record<string, () => unknown[]> = {
+		answer: () => [answer()], notice: () => [event("message.precomment", 5, { text: say(lang, "I checked the code.", "코드를 확인했습니다.") }), answer()], step: () => [step(), answer()],
+		error: () => [event("error", 5, { message: "The model did not answer." }), answer()],
+		question: () => [event("action.request", 3, { actionId: "card-d1", decisionId: "d1", method: "question", title: say(lang, "File check results", "파일 첨부 검증 결과"), permission: false, questions: decisions(lang, 1)[0]!.payload.questions, createdAt: Date.now() - 180_000, deadlineAt: null })],
+		approval: () => [event("action.request", 3, { actionId: "card-p1", decisionId: "p1", method: "select", title: say(lang, "Permission: run a command", "권한 요청: 명령 실행"), detail: "ls", permission: true, options: ["Allow once", "Deny"], createdAt: Date.now() - 180_000, deadlineAt: null })],
+	};
+	if (first !== null) return kinds[first]!();
 	return [
 		event("message.user", 1500, { text: say(lang, "Good morning! What is running?", "좋은 아침이에요! 지금 뭐가 돌고 있어요?") }),
 		event("message.final", 1499, { itemId: "a0", text: say(lang, "Good morning! Two works are running:\n\n- Sorting the travel photos\n- The English translation\n\nI will tell you when they finish.", "좋은 아침이에요! 작업 두 개가 돌고 있어요.\n\n- 여행 사진 정리\n- 영어 문서 번역\n\n끝나면 알려 드릴게요.") }),
@@ -218,7 +227,7 @@ const server = Bun.serve<Socket>({
 					capabilities: { sendModes: 1, hostFileAttachments: 1 }, workStatus: workStatus(lang, choices.get("work") ?? "normal"), activity: { main: { main: choices.get("answering") === "1", works: 0, state: choices.get("answering") === "1" ? "busy" : "idle", rev: 1 } },
 				}, "*"));
 			} else if (message.type === "history.get") {
-				socket.send(frame("history", { conv: "main", events: history(lang), hasMore: false, reset: true }));
+				socket.send(frame("history", { conv: "main", events: history(lang, choices.get("first")), hasMore: false, reset: true }));
 				if (choices.get("answering") === "1") socket.send(frame("turn.started", {}));
 			}
 		},
