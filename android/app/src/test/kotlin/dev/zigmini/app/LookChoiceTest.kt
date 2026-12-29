@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.os.Looper
 import androidx.lifecycle.ViewModelStore
+import dev.zigmini.app.ui.Hand
 import dev.zigmini.app.ui.ThemeChoice
 import dev.zigmini.core.GatewayEntry
 import dev.zigmini.core.GatewayList
@@ -24,8 +25,8 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
- * The theme choice and the low-spec switch through the real [AppModel] (work 52664c6d): both belong to the device, so they
- * are kept beside the gateway list, are there after a restart and stay through a gateway switch.
+ * The theme choice and the low-spec switch (work 52664c6d) and the hand (improvement 900) through the real [AppModel]: they belong to
+ * the device, so they are kept beside the gateway list, are there after a restart and stay through a gateway switch.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -98,6 +99,23 @@ class LookChoiceTest {
             val own = store.settings(gateway.gatewayId)
             assertFalse("${gateway.name} keeps neither choice", own.contains(GatewayStore.KEY_THEME) || own.contains(GatewayStore.KEY_LOW_SPEC))
         }
+    }
+
+    @Test
+    fun theHandIsTheRightOneUntilItIsPickedAndIsKeptWithTheDevice() {
+        store.save(GatewayList(listOf(home, office), home.gatewayId))
+        val model = started()
+        assertEquals(Hand.Right, model.ui.value.hand)
+        model.setHand(Hand.Left)
+        assertEquals("it shows at once", Hand.Left, model.ui.value.hand)
+        model.selectGateway(office.gatewayId)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(office.gatewayId to Hand.Left, model.ui.value.let { it.activeGateway to it.hand })
+        for (gateway in listOf(home, office)) assertFalse("${gateway.name} does not keep it", store.settings(gateway.gatewayId).contains(GatewayStore.KEY_HAND))
+        val again = started()
+        assertEquals("it is there after a restart", Hand.Left, again.ui.value.hand)
+        again.setHand(Hand.Right)
+        assertEquals("the way back is kept too", Hand.Right, started().ui.value.hand)
     }
 
     @Test

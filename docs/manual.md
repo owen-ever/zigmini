@@ -37,6 +37,7 @@ Here's where to find the things you'll look for most.
 | Change the screen language | Settings > Display and language | [2.8 Language](#language) |
 | Switch between the light and the dark screen | Settings > Display and language | [2.8 Theme and low-spec mode](#theme-and-low-spec-mode) |
 | Change the font of the screen | Settings > Display and language | [2.8 Font](#font) |
+| Hold the phone in your left hand | App: More > Preferred hand | [4.12 Chat screen](#412-chat-screen) |
 | Update zigmini | Settings > Update and cleanup | [5.3 How to update](#53-how-to-update) |
 | See the tour again | Settings > Display and language > Show the tour again | [2.8 Guided tour](#guided-tour) |
 | Open this manual | Web: Settings > Manual. App: More > Manual | [2.10 Viewing the manual](#210-viewing-the-manual) |
@@ -936,7 +937,7 @@ On a phone, the four menus are at the bottom of the screen. On an unfolded phone
 | Chat | The chat with Zig. |
 | Inbox | The questions that wait for you. The menu shows how many. |
 | Work | The AI subscription usage and the work status screen. |
-| More | Gateway, Model accounts, Language and notifications, Security and verification, Spoken replies, Low-spec mode, Manual and App version. |
+| More | Gateway, Model accounts, Language and notifications, Security and verification, Spoken replies, Low-spec mode, Preferred hand, Manual and App version. |
 
 - The bottom menu hides while the keyboard is open.
 - On a wide screen, the usage and the work status show beside the chat and the inbox. Tap the fold button at the end of the usage's title row to turn that column into a narrow strip with two numbers, so the chat gets wider. Tap a number to open the column at that part. The app remembers your choice on this device.
@@ -1095,8 +1096,16 @@ A gateway that's older than the app has no accounts screen; the app then hides i
 - The arrow button sends the message.
 - **Stop** shows only while the agent works, and stops the running work.
 - **Ultra send** and **Swarm send** show once you type text. Long press one to see what it does. See 2.2 for details.
+- ▲ goes to your previous message and ▼ to the next one. Tap ▼ twice to go to the bottom.
 - Tap a web address in the chat to open it in the phone's browser.
 - A thin line with the date in the middle stands above the first message of each day, as on the web.
+
+If you hold the phone in your left hand, pick **Left hand** at **Preferred hand** in **More**. The buttons move at once.
+
+- The row under the input box becomes its mirror image. From the left it holds send, stop, the microphone, the clip and the memo. The clip's menu opens from the right edge of the clip.
+- **Ultra send**, **Swarm send** and the ▲▼ buttons show at the bottom left.
+- The text, the message bubbles and the other screens stay as they are.
+- The right hand is the default. Your choice belongs to this phone only, and it stays when you switch gateways. The web page has no such setting.
 
 ## 5. Common
 

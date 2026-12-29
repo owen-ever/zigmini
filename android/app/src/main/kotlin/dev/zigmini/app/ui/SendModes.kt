@@ -97,7 +97,8 @@ import kotlin.random.Random
 
 // Ultra send and Swarm send (improvement 696), after the approved web mockup (glass look; the pills come out while a draft
 // is typed): two pills over the bottom end of the message area, right above the composer block, and the tag a sent message
-// shows. The inside of a pill is the approved moving glass (work 270511de), from the bottom up: on Android 13 and newer
+// shows. For the left hand they stand at the other end, over the send button there (improvement 900, ui/Hand.kt).
+// The inside of a pill is the approved moving glass (work 270511de), from the bottom up: on Android 13 and newer
 // the messages behind it, bent at the rim (ui/SendModeGlass.kt); the glass, clear at the rim and dense behind the words;
 // the water (ui/SendModeWaves.kt, which also owns the pill's clock); then the ring or the glow, the highlight and the
 // thin line along the edge (on Ultra send under the ring). Each part that moves has a layer of its own, so a tick of the clock redraws nothing else.
@@ -117,13 +118,13 @@ private const val BOTTOM_DP = PILL_GAP_DP - (TOUCH_DP - PILL_DP) / 2
 private const val ICON_DP = 18
 /** The icon sits in the middle of the round drop that a pill starts as. */
 private const val PILL_INSET_DP = (PILL_DP - ICON_DP) / 2
-/** The right edge of the composer's card, as in the mockup: its 16dp screen margin. */
+/** The edge of the composer's card on the side of the send button, as in the mockup: its 16dp screen margin. */
 private const val END_DP = 16
 /** The mockup's `--from` and `--wait`: both pills leave the send button, the lower one first. */
 private const val RISE_SWARM_DP = 46
 private const val RISE_ULTRA_DP = 98
 private const val WAIT_ULTRA_MS = 45
-/** A pill starts as a drop of this scale and grows from its right edge. */
+/** A pill starts as a drop of this scale and grows from its edge over the send button. */
 private const val DROP_SCALE = 0.55f
 
 /** One pill's way out of the send button: a 420 ms rise, and the widening that starts 90 ms into it. The way back is faster. */
@@ -297,13 +298,14 @@ private val SwarmIcon = filledIcon(
 )
 
 /**
- * The pills of the [modes] offered now, Ultra above Swarm, at the bottom end of the message area. A pill that is no longer
+ * The pills of the [modes] offered now, Ultra above Swarm, in the lower corner of the message area on the side of the [hand], where the
+ * send button is. A pill that is no longer
  * offered stays while it moves back behind the send button and takes no tap on the way. [send] sends the draft with a
  * mode. A long press shows what a mode does, in a bubble above the pills; a tap on the bubble, the same long press again
  * or a send puts it away. [backdrop] is the message area behind the pills where the glass shows it (Android 13 and newer).
  */
 @Composable
-internal fun SendModePills(modes: List<SendMode>, send: (SendMode) -> Unit, modifier: Modifier = Modifier, backdrop: SendModeBackdrop? = null) {
+internal fun SendModePills(modes: List<SendMode>, send: (SendMode) -> Unit, modifier: Modifier = Modifier, backdrop: SendModeBackdrop? = null, hand: Hand = Hand.Right) {
     var help by remember { mutableStateOf<SendMode?>(null) }
     LaunchedEffect(modes.isEmpty()) { if (modes.isEmpty()) help = null }
     val toggleHelp = { mode: SendMode -> help = if (help == mode) null else mode }
@@ -311,17 +313,17 @@ internal fun SendModePills(modes: List<SendMode>, send: (SendMode) -> Unit, modi
     val (ultraStart, swarmStart) = remember(modes.isEmpty()) { waveStarts(Random) }
     val nameWidth = pillNameWidth()
     Column(
-        modifier.padding(start = 12.dp, end = END_DP.dp, bottom = BOTTOM_DP.dp).testTag("send-modes"),
-        horizontalAlignment = Alignment.End,
+        modifier.padding(start = (if (hand.left) END_DP else 12).dp, end = END_DP.dp, bottom = BOTTOM_DP.dp).testTag("send-modes"),
+        horizontalAlignment = if (hand.left) Alignment.Start else Alignment.End,
         verticalArrangement = Arrangement.spacedBy(ROW_GAP_DP.dp, Alignment.Bottom),
     ) {
         // Measured after the pills, so a short message area cuts the bubble and never the pills.
         help?.takeIf { it in modes }?.let { SendModeHelp(it, Modifier.weight(1f, fill = false)) { help = null } }
-        SendModePill(SendMode.Ultra, SendMode.Ultra in modes, RISE_ULTRA_DP, WAIT_ULTRA_MS, ultraStart, nameWidth, backdrop, { toggleHelp(SendMode.Ultra) }) {
+        SendModePill(SendMode.Ultra, SendMode.Ultra in modes, hand, RISE_ULTRA_DP, WAIT_ULTRA_MS, ultraStart, nameWidth, backdrop, { toggleHelp(SendMode.Ultra) }) {
             help = null
             send(SendMode.Ultra)
         }
-        SendModePill(SendMode.Swarm, SendMode.Swarm in modes, RISE_SWARM_DP, 0, swarmStart, nameWidth, backdrop, { toggleHelp(SendMode.Swarm) }) {
+        SendModePill(SendMode.Swarm, SendMode.Swarm in modes, hand, RISE_SWARM_DP, 0, swarmStart, nameWidth, backdrop, { toggleHelp(SendMode.Swarm) }) {
             help = null
             send(SendMode.Swarm)
         }
@@ -352,7 +354,7 @@ private fun pillNameWidth(): Dp {
  */
 @Composable
 private fun SendModePill(
-    mode: SendMode, offered: Boolean, riseDp: Int, waitMs: Int, waterStart: Long, nameWidth: Dp, backdrop: SendModeBackdrop?, onHelp: () -> Unit, onSend: () -> Unit,
+    mode: SendMode, offered: Boolean, hand: Hand, riseDp: Int, waitMs: Int, waterStart: Long, nameWidth: Dp, backdrop: SendModeBackdrop?, onHelp: () -> Unit, onSend: () -> Unit,
 ) {
     val plain = LocalLowSpec.current
     val shown = remember { Animatable(0f) }
@@ -398,7 +400,7 @@ private fun SendModePill(
                 scaleX = DROP_SCALE + (1f - DROP_SCALE) * rise
                 scaleY = scaleX
                 alpha = pillFade(way())
-                transformOrigin = TransformOrigin(1f, 0.5f)
+                transformOrigin = TransformOrigin(if (hand.left) 0f else 1f, 0.5f)
             }
             .combinedClickable(
                 interactionSource = touch, indication = if (plain) null else LocalIndication.current, enabled = offered, role = Role.Button,

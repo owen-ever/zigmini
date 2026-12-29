@@ -50,6 +50,7 @@ import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.InboxState
 import dev.zigmini.core.ManualView
 import dev.zigmini.core.NotificationMode
+import dev.zigmini.core.UiLanguage
 import dev.zigmini.core.VoiceInstallStatus
 import dev.zigmini.core.pendingQuestionsText
 import dev.zigmini.core.updateConfirmText
@@ -101,6 +102,10 @@ class MoreScreenTest {
         closeManual = { state = state.copy(morePage = null, manual = null) },
         setTts = { state = state.copy(ttsEnabled = it) },
         setLowSpec = { state = state.copy(lowSpec = it) },
+        setHand = {
+            calls += "hand:${it.wire}"
+            state = state.copy(hand = it)
+        },
         setThemeChoice = { state = state.copy(themeChoice = it) },
         selectGateway = { calls += "select:$it" },
         removeGateway = { calls += "remove:$it" },
@@ -184,6 +189,32 @@ class MoreScreenTest {
         state = state.copy(voiceAvailable = false)
         rule.onNodeWithTag("tts").assertDoesNotExist()
         rule.onNodeWithTag("more-low-spec").assertExists()
+    }
+
+    @Test
+    fun theHandIsOneOfTwoAndAPressMovesTheButtonsOfTheChatAtOnce() {
+        show { it.copy(uiLanguage = UiLanguage.KO) }
+        val choice = rule.onNodeWithTag("more-hand").performScrollTo().assertContentDescriptionEquals("쓰는 손").getUnclippedBoundsInRoot()
+        assertTrue("a finger has 44dp: $choice", (choice.bottom - choice.top).value >= 43.5f)
+        rule.onNodeWithTag("hand-right").assertTextEquals("오른손").assertIsSelected()
+        val left = rule.onNodeWithTag("hand-left").assertTextEquals("왼손").assertIsNotSelected()
+        assertTrue("each hand stands on its own side", left.getUnclippedBoundsInRoot().right <= rule.onNodeWithTag("hand-right").getUnclippedBoundsInRoot().left)
+        fun sendBeforeMemo(): Boolean {
+            state = state.copy(page = AppPage.Chat)
+            val before = rule.onNodeWithTag("send").getUnclippedBoundsInRoot().left < rule.onNodeWithTag("memo-open").getUnclippedBoundsInRoot().left
+            state = state.copy(page = AppPage.More)
+            return before
+        }
+        assertEquals(false, sendBeforeMemo())
+        rule.onNodeWithTag("hand-left").performScrollTo().performClick()
+        rule.onNodeWithTag("hand-left").assertIsSelected()
+        rule.onNodeWithTag("hand-right").assertIsNotSelected()
+        assertEquals(true, sendBeforeMemo())
+        // A press on the chosen hand changes nothing, and the other one leads back.
+        rule.onNodeWithTag("hand-left").performScrollTo().performClick()
+        rule.onNodeWithTag("hand-right").performClick().assertIsSelected()
+        assertEquals(false, sendBeforeMemo())
+        assertEquals(listOf("hand:left", "hand:right"), calls)
     }
 
     /** The real model behind the same controls: voice answers are kept with the gateway, the theme and the low-spec switch with the device. */

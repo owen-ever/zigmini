@@ -151,6 +151,7 @@ import dev.zigmini.app.ui.startAccountLogin
 import dev.zigmini.app.ui.testAccount
 import dev.zigmini.app.ui.ENGINE_CHECK_PATH
 import dev.zigmini.app.ui.FormalSettings
+import dev.zigmini.app.ui.Hand
 import dev.zigmini.app.ui.OUTPUT_CHECK_PATH
 import dev.zigmini.app.ui.SecuritySettingsState
 import dev.zigmini.app.ui.SettingId
@@ -162,6 +163,7 @@ import dev.zigmini.app.ui.afterFailure
 import dev.zigmini.app.ui.askedFor
 import dev.zigmini.app.ui.formalSettings
 import dev.zigmini.app.ui.formalSettingsOf
+import dev.zigmini.app.ui.handOf
 import dev.zigmini.app.ui.newerFormal
 import dev.zigmini.app.ui.installFormal
 import dev.zigmini.app.ui.saveFormal
@@ -380,6 +382,8 @@ data class UiState(
     /** The look this device chose (work 52664c6d, ui/Look.kt): its theme, and the low-spec switch. A gateway switch keeps both. */
     val themeChoice: ThemeChoice = ThemeChoice.System,
     val lowSpec: Boolean = false,
+    /** The hand that holds this device (improvement 900, ui/Hand.kt), kept like [themeChoice]. */
+    val hand: Hand = Hand.Right,
     /** The AI subscription usage of the active gateway (ui/Usage.kt). It is read only while its panel is seen. */
     val usage: UsageView = UsageView(),
     /** Whether the usage says what is used or what is left: a choice of this device, kept like [themeChoice]. */
@@ -653,6 +657,7 @@ class AppModel internal constructor(
             // The device's own choices are read here, so the fresh state of a gateway switch has them too.
             themeChoice = themeChoiceOf(prefs.getString(GatewayStore.KEY_THEME, null)),
             lowSpec = prefs.getBoolean(GatewayStore.KEY_LOW_SPEC, false),
+            hand = handOf(prefs.getString(GatewayStore.KEY_HAND, null)),
             usageSide = usageSideOf(prefs.getString(KEY_USAGE_SIDE, null)),
             sideFolded = prefs.getBoolean(KEY_SIDE_FOLDED, false),
         )
@@ -3565,6 +3570,12 @@ class AppModel internal constructor(
     fun setLowSpec(on: Boolean) {
         prefs.edit().putBoolean(GatewayStore.KEY_LOW_SPEC, on).apply()
         _ui.update { it.copy(lowSpec = on) }
+    }
+
+    /** The hand that holds this device, kept like [setThemeChoice]: the buttons of the chat stand on its side (ui/Hand.kt). */
+    fun setHand(hand: Hand) {
+        prefs.edit().putString(GatewayStore.KEY_HAND, hand.wire).apply()
+        _ui.update { it.copy(hand = hand) }
     }
 
     private fun speakSummary(answer: String) {

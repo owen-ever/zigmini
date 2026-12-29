@@ -27,7 +27,9 @@ The theme choice and the low-spec switch (section 5, Buttons) belong to the devi
 `AppModel.setThemeChoice` and `AppModel.setLowSpec` keep them in the app's own preferences (`GatewayStore.KEY_THEME` as
 `system`, `light` or `dark`, and `GatewayStore.KEY_LOW_SPEC`), `UiState.themeChoice` and `UiState.lowSpec` hold them, and
 a gateway switch keeps both. A stored word the app does not know reads as `System`. The theme is chosen on the language
-screen of the More page, and the low-spec switch stands in the list of that page (section 5, More list).
+screen of the More page, and the low-spec switch stands in the list of that page (section 5, More list). The hand that
+holds the phone (section 7, The two hands) is kept in the same way: `AppModel.setHand`, `GatewayStore.KEY_HAND` as `left` or
+`right`, `UiState.hand`.
 
 | Token | Web | Light | Dark | Usage |
 |---|---|---|---|---|
@@ -256,7 +258,9 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   list in three groups (연결 / 설정 / 도움) with 13sp ExtraBold muted group names. A row is at least 60dp: a 20dp icon,
   the 15sp SemiBold name on one line over a 12sp muted line that says the present state (for the accounts also a 12sp
   Bold `dangerInk` line that says who must sign in), and a chevron. The whole row is the press. Two rows are switches
-  instead (음성 답변, 저사양 모드). A 1dp `line` stands between the rows of a group. A screen of More (`SubPage`) has a
+  instead (음성 답변, 저사양 모드). The row of the hand (쓰는 손) holds a large `WordSwitch` under its two lines, 8dp below
+  them: 왼손 at the left and 오른손 at the right; its icon stands beside the name. Tags: `more-hand`, `hand-left`,
+  `hand-right`. A 1dp `line` stands between the rows of a group. A screen of More (`SubPage`) has a
   head of at least 56dp with a 44dp back arrow and its 19sp ExtraBold title on one line, a 1dp `line`, and the screen
   under it.
   A screen of More is one flat page made of the parts of `ui/More.kt`: `MorePageColumn` (one scroll, 18dp edges, 20dp between
@@ -297,6 +301,9 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   and `switchOff` while off, with a 20dp `onFill` knob, in a 44dp touch height. It says on or off like any switch
   (`Role.Switch`), jumps without sliding, fades to 50% while it cannot be used and shows the focus like a button. The
   setting switches of the security screen and the two switches of the More list use it.
+- **WordSwitch** (`name, words, modifier, large`): one of a few words in a frame on `deep` with a `neutral` line and 9dp corners;
+  the chosen word stands on `input` with 7dp corners. Each word is a radio button for TalkBack, which hears `name` with it. The
+  small one is 28dp high with 12sp words (사용 / 남음 over the usage), the `large` one 44dp with 13sp words (왼손 / 오른손).
 - **OutlineTag**: 11sp muted text in a 1dp neutral 4dp-rounded outline: the source of a slash menu entry (스킬 / 명령 / 템플릿).
 - **ChoiceTag**: a choice that can only be read: 13sp muted label and optional 12sp description in a 1dp `neutral` outline
   with 8dp corners and 8x2dp padding. Never a button; used for 원래 선택지.
@@ -424,8 +431,9 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   material. The microphone is the Stop material while it records and switched off while the recording is recognised; the
   three say their names to TalkBack. In a narrow width the memo button loses its word; every tool is a 44dp press. Tags:
   `input`, `memo-open`, `attach-open`, `ptt`, `ptt-cancel`, `interrupt`, `send`, `send-images`,
-  `composer-status`, `host-unsupported`.
-- **Clip menu** (`ClipMenu`): a panel that floats above the clip (`pop`, 1dp `neutral`, 14dp corners, 280dp wide). Rows of
+  `composer-status`, `host-unsupported`. For the left hand the row of the tools is its mirror image (section 7, The two hands).
+- **Clip menu** (`ClipMenu`): a panel that floats above the clip (`pop`, 1dp `neutral`, 14dp corners, 280dp wide). It begins at
+  the left edge of the clip, or for the left hand ends at its right edge, and stays inside the window. Rows of
   at least 44dp with an icon, a name and a short note: "Attach photos" (the photo picker; "Up to 4"), "Attach a Mac file"
   (opens the list that typing @ opens; switched off on a gateway without Mac files), "Refer to a message" (says "Swipe a
   message to the left."; a press only closes the menu), "Pick a skill or command" (puts the lone "/" in an empty draft, which
@@ -447,7 +455,8 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   download icon on the same 22dp scrim stands at the bottom start, away from the ✕; it is "…" while the photo is saved. A photo
   that is being uploaded or is not loaded has no such mark and saves nothing. Tag: `memo-image-save`.
 - **DropdownMenu** (model picker): Material 3 defaults with 12sp Bold muted provider headers.
-- **Scroll buttons**: two round 44dp buttons, 6dp apart, 16dp from the right edge and 8dp above the composer, in the plain
+- **Scroll buttons**: two round 44dp buttons, 6dp apart, 16dp from the right edge (for the left hand from the left edge) and 8dp
+  above the composer, in the plain
   button material over a ground of `input` at 92%, so no word under it shows through; the low-spec look is opaque. Up holds the
   list at the message while an answer comes, down to the end follows it again, and so does sending a text (bug 894). The user's own
   hand lets go on the first step up, however near the end is, and follows again on the way down within 40dp of the end (bug 895, the
@@ -458,7 +467,8 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   composer and in a sent message.
 - **Send mode pills** (`ui/SendModes.kt`, improvement 696, after the approved send button mockup): "Ultra send" above
   "Swarm send", right-aligned over the bottom end of the chat area, their right edge on the right edge of the composer's card
-  (16dp from the screen edge). Each is a 46dp-high pill with 12dp corners inside a
+  (16dp from the screen edge). For the left hand they and the bubble of a long press stand at the left edge of the card instead,
+  over the send button there. Each is a 46dp-high pill with 12dp corners inside a
   48dp touch row, 8dp apart as seen and 8dp above the composer's card: an 18dp icon (the mockup's bolt for Ultra, a
   centre with six points for Swarm), 10dp, the name at 13sp SemiBold on one line. A phone has no shortcuts, so the
   pills show none.
@@ -756,7 +766,7 @@ Simultaneous reports animate together. Initial snapshots, new work ids,
 sessions, unchanged or decreased sequences do not trigger reports. Disconnect clears the baseline and active reports.
 Approved exception (improvement 696, the approved send button mockup): the send mode pills move when they come and go.
 A pill rises from behind the send button (Swarm 46dp, Ultra 98dp and 45 ms later) while it grows from a drop of 0.55 at
-its right edge and fades in over its first 90 ms. 90 ms into the rise it widens from a 46dp drop to its full width,
+its right edge (for the left hand its left edge) and fades in over its first 90 ms. 90 ms into the rise it widens from a 46dp drop to its full width,
 and its name fades in from 230 ms. The rise and the widening take 420 ms each on the mockup's settle curve, which runs a
 little past the end and comes to rest. One progress drives all of a pill, so one that turns back never jumps; the way
 back takes 180 ms. The ring of Ultra send turns once in 7 s. The two scroll buttons move above the pills in 240 ms. All
@@ -854,6 +864,19 @@ shows none. The slash menu never pushes the composer: it is placed over the chat
 The send mode pills are an overlay at `Alignment.BottomEnd` of the chat area and take no height either. While they stand
 there the two scroll buttons sit one stack higher (54dp per pill). Where the chat area is too short for that (the keyboard is
 up) they are left out until the pills go.
+
+**The two hands** (improvement 900, `ui/Hand.kt`). What a thumb reaches for in the chat stands on the side of the hand that holds the
+phone. The right hand is the default and has the places above. For the left hand they are mirrored:
+
+- the tools under the field, from the left: send, stop, the microphone, the free room, the clip, the memo (`handX`);
+- the menu of the clip (`clipMenuX`);
+- the send mode pills with their bubble, and the scroll buttons, which stand at `Alignment.BottomStart` then (`handCorner`). The
+  scroll buttons go up above the pills as on the right. They may lie over the first letters of a line, as they lie over its last
+  ones on the right.
+
+Only places change. The words, the icons, the message bubbles, the photos that wait, the memo and every other page stay as they are,
+so this is not `LayoutDirection.Rtl`, which would turn those too. The rail of a wide screen stays at the left: the buttons keep 16dp
+to the edge of the chat, not of the screen.
 
 ## 8. Accessibility and testing hooks
 
