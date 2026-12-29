@@ -153,6 +153,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "an open tip goes on with the new element when its panel draws itself again, and goes away when that element is gone", run: (m) => {
 		const p = pressPage(m);
+		// Most changes of the page come while no tip shows.
+		p.changed();
+		strictEqual(p.shown(), null);
 		p.tap(p.first);
 		p.changed();
 		strictEqual(p.shown(), "tip of first");
@@ -168,10 +171,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		again.remove();
 		p.changed();
 		strictEqual(p.shown(), null);
-		// An element without a name has no successor.
+		// An element without a name keeps its tip while it is there, and has no successor.
 		p.second.removeAttribute("data-focus");
 		p.plain.removeAttribute("data-focus");
 		p.tap(p.second);
+		p.changed();
+		strictEqual(p.shown(), "tip of second");
 		p.second.remove();
 		p.changed();
 		strictEqual(p.shown(), null);
