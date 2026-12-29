@@ -115,10 +115,10 @@ test("the settings card has the 정리 area with the log, and app.js loads it on
 	expect(html).toMatch(/<button type="button" class="text-btn" id="gc-audit" aria-expanded="false" aria-controls="gc-audit-list" data-i18n="settings\.gc\.audit">[^<]+<\/button>/);
 	expect(html).toMatch(/<ul class="gc-audit" id="gc-audit-list" data-i18n-attr="aria-label:settings\.gc\.audit\.label" hidden><\/ul>/);
 	const app = await read("../../web/app.js");
-	const open = app.slice(app.indexOf("function openSettings()"), app.indexOf("function closeSettings()"));
+	const open = app.slice(app.indexOf("function openSettings("), app.indexOf("function closeSettings()"));
 	expect(open).toContain("gcEls.auditList.hidden = true;");
 	expect(open).toContain("void loadGc();");
-	const click = app.slice(app.indexOf("gcEls.clean.onclick"), app.indexOf("function openSettings()"));
+	const click = app.slice(app.indexOf("gcEls.clean.onclick"), app.indexOf("function openSettings("));
 	expect(click).toContain("const ids = gcTicked();");
 	expect(click).toContain("if (ids.length === 0) return;");
 	expect(click).toContain("fetch(HOUSEKEEPING_CLEAN_PATH, cleanRequest(ids))");

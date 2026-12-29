@@ -62,7 +62,7 @@ interface Hooks {
 }
 
 /** The controls a running session change locks, as app.js lists them. */
-const LOCKED = ["input", "send", "attach", "mic", "rotate-session"] as const;
+const LOCKED = ["input", "send", "attach-open", "mic", "rotate-session"] as const;
 /** The preview of a held session: a turn runs and todo items are open. */
 const PREVIEW = { ...EMPTY, blockers: ["main_turn", "todo"], turnRunning: true, cut: { ...EMPTY.cut, cells: [item("cell-a", "<b>build</b>")] }, unknown: ["monitors"] };
 const UNAVAILABLE = { ...EMPTY, available: false, reason: "maintenance" };

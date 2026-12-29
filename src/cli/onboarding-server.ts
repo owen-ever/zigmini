@@ -19,11 +19,19 @@ import { isLanguage, type Language, localize } from "./messages.ts";
 
 export const SETUP_COOKIE = "zgw_setup";
 export const SETUP_HEADER = "x-zigmini-setup";
-const PAGE_DIR = join(import.meta.dir, "../../web/onboarding-bootstrap");
+const WEB_DIR = join(import.meta.dir, "../../web");
+const PAGE_DIR = join(WEB_DIR, "onboarding-bootstrap");
 const ASSETS: Readonly<Record<string, { readonly file: string; readonly type: string }>> = {
-	"/": { file: "index.html", type: "text/html; charset=utf-8" },
-	"/app.js": { file: "app.js", type: "text/javascript; charset=utf-8" },
-	"/style.css": { file: "style.css", type: "text/css; charset=utf-8" },
+	"/": { file: join(PAGE_DIR, "index.html"), type: "text/html; charset=utf-8" },
+	"/app.js": { file: join(PAGE_DIR, "app.js"), type: "text/javascript; charset=utf-8" },
+	"/style.css": { file: join(PAGE_DIR, "style.css"), type: "text/css; charset=utf-8" },
+	// The page wears the web app's own colours, shapes, icons, logo and step list, so the installer and the setup steps of /setup read as one flow.
+	"/theme.css": { file: join(WEB_DIR, "theme.css"), type: "text/css; charset=utf-8" },
+	"/icons.css": { file: join(WEB_DIR, "icons.css"), type: "text/css; charset=utf-8" },
+	"/logo.css": { file: join(WEB_DIR, "logo.css"), type: "text/css; charset=utf-8" },
+	"/setup-steps.css": { file: join(WEB_DIR, "setup-steps.css"), type: "text/css; charset=utf-8" },
+	"/logo.js": { file: join(WEB_DIR, "logo.js"), type: "text/javascript; charset=utf-8" },
+	"/sendwaves.js": { file: join(WEB_DIR, "sendwaves.js"), type: "text/javascript; charset=utf-8" },
 };
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -283,7 +291,7 @@ export function startOnboarding(spec: OnboardingSpec): Onboarding | { readonly b
 		if (req.method === "GET" && url.pathname === "/license") return new Response(spec.licenseText(), { headers: { ...NO_STORE, "Content-Type": "text/plain; charset=utf-8" } });
 		const asset = req.method === "GET" ? ASSETS[url.pathname] : undefined;
 		if (asset === undefined) return refuse("not_found", 404);
-		return new Response(Bun.file(join(PAGE_DIR, asset.file)), { headers: { ...NO_STORE, "Content-Type": asset.type } });
+		return new Response(Bun.file(asset.file), { headers: { ...NO_STORE, "Content-Type": asset.type } });
 	};
 
 	const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: handle });

@@ -619,7 +619,7 @@ finally {
   check("English card names the whole tool: Aside browser control", String(values[2]) === "Aside browser control", { values: values.map((v) => String(v).replaceAll(MASK_LAN, MASKED)) });
   check("English allow button names the whole tool", (await text(${JSON.stringify(TSEL)} + " .inbox-tool-choices button[data-choice=allow]")) === "Allow this tool");
   await shot("grant-card-desktop-en", ${JSON.stringify(TSEL)});
-  await click("#inbox-close");
+  await click("#conv-list button");
 ${searchBody("desktop-en", [["browser", "editor-search-browser-desktop-en"]], false, "#agent-manage")}
 `);
 		check("row8", "UI language back to Korean", (await setLanguage("ko")).status === 200);

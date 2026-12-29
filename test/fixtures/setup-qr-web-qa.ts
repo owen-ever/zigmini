@@ -191,7 +191,7 @@ const settingsWalk = (tag: string, create: string) => `
 	const copied = await area("enroll");
 	check("the copy button copies the text of the shown QR code, and the page shows no part of it", (await ev("window.__qa.copied")) === "the enrollment text of the shown QR" && !(await ev("document.documentElement.outerHTML.includes('zigmini://')")), copied);
 	await shot("${tag}-3-copied");
-	await click("#settings-close");
+	await click("#conv-list button");
 	await click("#toggle-settings");
 	const again = { enroll: await area("enroll"), apk: await area("apk"), posts: (await posts()).length };
 	check("closing and opening the settings keeps the same QR codes and their time, with no new token", again.posts === 2 && again.enroll.qr && again.apk.qr, again);

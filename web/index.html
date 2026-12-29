@@ -4,48 +4,42 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>zigmini gateway</title>
+<script type="module" src="/look-boot.js" blocking="render"></script>
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/icons.css">
+<link rel="stylesheet" href="/logo.css">
+<link rel="stylesheet" href="/setup-steps.css">
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/insight.css">
 </head>
 <body>
-<div class="app dev-hidden">
+<div class="app dev-hidden" data-page="chat">
   <aside class="sidebar">
-    <header class="sidebar-head">
-      <span class="sidebar-title">zigmini</span>
-      <span class="badge" id="omo-status" data-i18n="side.engine" data-i18n-attr="title:side.engine.tip">Engine</span>
-    </header>
-    <div class="sidebar-section">
+    <header class="brand"><span class="sidebar-title logo-name">zigmini</span></header>
+    <div class="conn" id="conn"><span class="conn-dot" aria-hidden="true"></span><span class="conn-text" id="conn-status">Connecting</span><span class="badge" id="omo-status" data-i18n="side.engine" data-i18n-attr="title:side.engine.tip">Engine</span></div>
+    <nav class="side-nav" data-i18n-attr="aria-label:nav.label">
       <ul class="conv-list main-list" id="conv-list"></ul>
-      <div class="agent-group" id="agent-group">
-        <div class="section-label">
-          <span data-i18n="side.agents">Agents</span>
-          <button type="button" class="icon-btn agent-manage" id="agent-manage" data-i18n-attr="title:side.agentManage.tip" aria-haspopup="dialog" aria-controls="agents" aria-expanded="false">⋯</button>
-        </div>
-        <ul class="conv-list agent-list" id="agent-list" data-i18n-attr="aria-label:side.agentList.label"></ul>
+      <button type="button" class="nav-item inbox-toggle" id="toggle-inbox" data-tip-keep data-i18n-tip="head.inbox.tip" aria-controls="inbox" aria-keyshortcuts="Control+C"><i class="i" style="--i: var(--i-inbox)" aria-hidden="true"></i><span class="nav-text" data-i18n="inbox.title">Inbox</span><span class="inbox-badge" id="inbox-badge" hidden>0</span></button>
+      <button type="button" class="nav-item" id="toggle-status" data-i18n-attr="title:nav.work.tip" aria-controls="work-page"><i class="i" style="--i: var(--i-activity)" aria-hidden="true"></i><span class="nav-text" data-i18n="nav.work">Work status</span><span class="nav-text short" data-i18n="nav.work.short">Work</span></button>
+      <button type="button" class="nav-item" id="toggle-settings" data-i18n-attr="title:head.settings.tip" aria-controls="settings"><i class="i" style="--i: var(--i-settings)" aria-hidden="true"></i><span class="nav-text" data-i18n="settings.title">Settings</span><span class="nav-text short" data-i18n="nav.more">More</span></button>
+    </nav>
+    <div class="agent-group" id="agent-group">
+      <div class="agent-group-head">
+        <span data-i18n="side.agents.mine">My agents</span>
+        <button type="button" class="agent-manage" id="agent-manage" data-i18n-attr="title:side.agentManage.tip;aria-label:side.agentManage.tip" aria-haspopup="dialog" aria-controls="agents" aria-expanded="false"><i class="i" style="--i: var(--i-ellipsis); --i-size: 18px" aria-hidden="true"></i><span class="agent-soon"><i class="i" style="--i: var(--i-lock); --i-size: 12px" aria-hidden="true"></i><span data-i18n="side.agents.soon">Coming in an update</span></span></button>
       </div>
+      <ul class="conv-list agent-list" id="agent-list" data-i18n-attr="aria-label:side.agentList.label"></ul>
     </div>
-    <section class="work-status" id="work-status" aria-labelledby="work-status-title" tabindex="-1">
-      <div class="ws-head">
-        <button type="button" class="ws-back" id="status-back" data-i18n-attr="aria-label:status.backToChat;title:status.backToChat"><img src="zigmini-profile.svg" alt="" width="26" height="26" /></button>
-        <span class="ws-title" id="work-status-title" data-i18n="status.title">Work status</span>
-        <button type="button" class="ws-fold" id="work-status-fold" aria-controls="work-status-body" aria-expanded="true" data-i18n-attr="aria-label:status.fold;title:status.fold"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
-      </div>
-      <div class="ws-body" id="work-status-body">
-        <div class="ws-graph" id="work-status-graph"></div>
-        <div class="ws-foot"><span class="ws-caption" id="work-status-caption" role="status" aria-live="polite"></span><span class="ws-more" id="work-status-more" hidden></span></div>
-      </div>
-      <ul class="sr-only" id="work-status-list"></ul>
-      <div class="ws-tip" id="work-status-tip" role="tooltip" hidden></div>
-    </section>
     <footer class="sidebar-foot">
       <div class="me" id="owner-profile" data-i18n-attr="title:profile.editNickname.tip">
         <div class="avatar me-avatar">Me</div>
         <div class="me-text">
           <div class="me-name">Me</div>
-          <div class="me-sub" id="conn-status">Connecting</div>
+          <div class="me-sub" data-i18n="profile.thisComputer">This computer</div>
         </div>
       </div>
       <div class="me agent" id="agent-profile" data-i18n-attr="title:profile.editAgentName.tip">
-        <div class="avatar agent-avatar" data-i18n-attr="title:profile.editAgentIcon.tip"><img src="zigmini-profile.svg" alt="" width="36" height="36" /></div>
+        <div class="avatar agent-avatar" data-i18n-attr="title:profile.editAgentIcon.tip"><img src="zigmini-profile.svg" alt="" width="20" height="20" /></div>
         <div class="me-text">
           <div class="me-name agent-name">Zig</div>
           <div class="me-sub" data-i18n="profile.agent">Default agent</div>
@@ -53,42 +47,46 @@
       </div>
     </footer>
   </aside>
-  <main class="chat">
+  <main class="chat" id="chat">
     <header class="chat-head">
-      <button type="button" class="head-track" id="toggle-status" data-i18n-attr="aria-label:status.open;title:status.open" aria-controls="work-status" aria-expanded="false"><img class="head-avatar" id="head-avatar" src="zigmini-profile.svg" alt="" width="30" height="30" /></button>
+      <div class="head-main" id="head-main">
+        <img class="head-avatar" id="head-avatar" src="zigmini-profile.svg" alt="" width="38" height="38" />
+        <div class="head-who"><span class="head-name" id="head-name">Zig</span><span class="head-sub" data-i18n="profile.agent">Default agent</span></div>
+      </div>
       <span id="conv-title" hidden>main</span>
       <div class="agent-head" id="agent-head" hidden>
-        <span class="agent-head-icon" id="agent-head-icon" aria-hidden="true"></span>
-        <span class="agent-head-name" id="agent-head-name"></span>
-        <span class="agent-stale-status" id="agent-stale" role="status" hidden>
-          <span class="agent-stale-line"><span class="agent-stale-icon" aria-hidden="true">⚠</span><span class="agent-stale-text" id="agent-stale-text" data-i18n="agent.stale.changed">The definition changed</span></span>
-          <span class="agent-stale-hint" data-i18n="agent.stale.hint">Press New session to apply the changed definition</span>
-          <span class="agent-stale-hint short" data-i18n="agent.stale.hint.short">Apply with New session</span>
-        </span>
-      </div>
-      <span class="chat-sub" id="conv-thread"></span>
-      <span class="transition-status" id="session-transition" role="status" aria-live="polite" data-i18n="head.sessionTransition" hidden>Switching session</span>
-      <span class="login-notice" id="schema-notice" role="alert" hidden></span>
-      <button type="button" class="update-notice" id="update-notice" data-i18n-attr="title:head.updateNotice.tip" hidden></button>
-      <div class="chat-actions">
+              <span class="agent-head-icon" id="agent-head-icon" aria-hidden="true"></span>
+              <span class="agent-head-name" id="agent-head-name"></span>
+              <span class="agent-stale-status" id="agent-stale" role="status" hidden>
+                <span class="agent-stale-line"><span class="agent-stale-icon" aria-hidden="true">⚠</span><span class="agent-stale-text" id="agent-stale-text" data-i18n="agent.stale.changed">The definition changed</span></span>
+                <span class="agent-stale-hint" data-i18n="agent.stale.hint">Press New session to apply the changed definition</span>
+                <span class="agent-stale-hint short" data-i18n="agent.stale.hint.short">Apply with New session</span>
+              </span>
+            </div>
+      <div class="head-tools">
         <span class="model-choice">
-          <select class="model-select" id="model-select" data-i18n-attr="title:model.select.tip" disabled><option data-i18n="model.loading">Loading models</option></select>
+          <span class="model-dot" aria-hidden="true"></span>
+          <select class="model-select" id="model-select" data-i18n-attr="title:model.select.tip;aria-label:model.select.tip" disabled><option data-i18n="model.loading">Loading models</option></select>
           <span class="model-designated" id="model-designated" hidden></span>
         </span>
         <span class="model-pending" id="model-pending" hidden></span>
-        <button class="text-btn" id="rotate-session" data-tip-keep data-i18n="head.newSession" data-i18n-tip="head.newSession.tip">New session</button>
-        <!-- Improvement 700: on a gateway that cannot run voice the toggle is disabled, and the info button beside it opens the note with the gateway's sentence (web/voice.js mountVoiceBlock). -->
-        <span class="voice-gate"><button class="text-btn" id="toggle-voice" data-tip-keep data-i18n-tip="head.voice.tip" aria-pressed="true" aria-describedby="voice-unsupported">Voice on</button><button type="button" class="info-tip" id="voice-why" data-i18n-attr="aria-label:common.details" aria-expanded="false" aria-controls="voice-unsupported" aria-describedby="voice-unsupported" hidden>i</button><span class="zgw-tip" id="voice-unsupported" hidden></span></span>
-        <button class="text-btn" id="voice-install" data-tip-keep data-i18n-tip="head.voiceInstall.tip" hidden>Install voice</button>
-        <button class="text-btn" id="toggle-clap" data-tip-keep data-i18n-tip="head.clap.tip" aria-pressed="false">Clap detection off</button>
-        <button class="text-btn" id="toggle-wake" data-tip-keep data-i18n-tip="head.wake.tip" aria-pressed="false">Wake word off</button>
-        <button class="text-btn" id="toggle-tts" data-tip-keep data-i18n-tip="head.tts.tip" aria-pressed="false">Spoken replies off</button>
-        <button type="button" class="text-btn inbox-toggle" id="toggle-inbox" data-tip-keep data-i18n-tip="head.inbox.tip" aria-haspopup="dialog" aria-expanded="false" aria-controls="inbox" aria-keyshortcuts="Control+C"><span data-i18n="inbox.title">Inbox</span><span class="inbox-badge" id="inbox-badge" hidden>0</span></button>
-        <button type="button" class="text-btn" id="toggle-dev" data-tip-keep data-i18n="dev.title" data-i18n-tip="head.events.tip" aria-expanded="false" aria-controls="dev" aria-keyshortcuts="Control+E">Events</button>
-        <button type="button" class="text-btn" id="toggle-agents" data-i18n="side.agents" data-i18n-attr="title:head.agents.tip" aria-haspopup="dialog" aria-expanded="false" aria-controls="agents">Agents</button>
-        <button type="button" class="text-btn" id="toggle-settings" data-i18n="settings.title" data-i18n-attr="title:head.settings.tip" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings">Settings</button>
+        <button type="button" class="head-btn" id="rotate-session" data-tip-keep data-i18n="head.newSession" data-i18n-tip="head.newSession.tip">New session</button>
+        <button type="button" class="head-btn head-more" id="head-more" data-i18n-attr="aria-label:head.more;title:head.more" aria-haspopup="menu" aria-expanded="false" aria-controls="head-menu"><i class="i" style="--i: var(--i-ellipsis); --i-size: 18px" aria-hidden="true"></i></button>
+        <div class="menu head-menu" id="head-menu" role="menu" data-i18n-attr="aria-label:head.more" hidden>
+          <button type="button" class="menu-item" id="menu-voice" role="menuitem"><i class="i" style="--i: var(--i-volume-2)" aria-hidden="true"></i><span data-i18n="settings.nav.voice">Voice</span></button>
+          <button type="button" class="menu-item" id="menu-usage" role="menuitem"><i class="i" style="--i: var(--i-usage)" aria-hidden="true"></i><span data-i18n="usage.title">AI subscription usage</span></button>
+          <button type="button" class="menu-item" id="toggle-dev" role="menuitem" data-tip-keep data-i18n-tip="head.events.tip" aria-expanded="false" aria-controls="dev" aria-keyshortcuts="Control+E"><i class="i" style="--i: var(--i-list-tree)" aria-hidden="true"></i><span data-i18n="dev.title">Events</span><kbd aria-hidden="true">Ctrl E</kbd></button>
+          <button type="button" class="menu-item" id="toggle-agents" role="menuitem" data-i18n-attr="title:head.agents.tip" aria-haspopup="dialog" aria-expanded="false" aria-controls="agents"><i class="i" style="--i: var(--i-bot)" aria-hidden="true"></i><span data-i18n="side.agents">Agents</span></button>
+          <span class="chat-sub" id="conv-thread"></span>
+        </div>
       </div>
     </header>
+    <div class="notices" id="notices">
+      <div class="notice" id="signin-notice" role="status" hidden><i class="i" style="--i: var(--i-log-in); --i-size: 15px" aria-hidden="true"></i><span class="notice-text" id="signin-text"></span><button type="button" class="text-btn" id="signin-open" data-i18n="accounts.chat.relogin">Sign in again</button></div>
+      <div class="notice" id="update-notice" role="status" hidden><i class="i" style="--i: var(--i-download); --i-size: 15px" aria-hidden="true"></i><span class="notice-text" id="update-notice-text"></span><span class="notice-text short" id="update-notice-short"></span><button type="button" class="text-btn" id="update-notice-open" data-i18n="settings.update.run" data-i18n-attr="title:head.updateNotice.tip">Update</button></div>
+      <span class="notice transition-status" id="session-transition" role="status" aria-live="polite" data-i18n="head.sessionTransition" hidden>Switching session</span>
+      <span class="notice login-notice" id="schema-notice" role="alert" hidden></span>
+    </div>
     <div class="last-sent" id="last-sent" role="button" tabindex="0" aria-expanded="false" data-i18n-attr="aria-label:chat.lastSent.label" hidden></div>
     <div class="device-requests" id="device-requests"></div>
     <div class="sr-only" id="device-request-alert" role="alert"></div>
@@ -106,258 +104,459 @@
         <button type="button" class="nav-btn" id="nav-prev" data-i18n-attr="title:chat.nav.prev;aria-label:chat.nav.prev">▲</button>
         <button type="button" class="nav-btn" id="nav-next" data-i18n-attr="title:chat.nav.next;aria-label:chat.nav.next.label">▼</button>
       </div>
-      <div class="send-modes" id="send-modes" role="group" data-i18n-attr="aria-label:sendmode.group">
-        <button type="button" class="send-mode ultra" id="send-ultra" data-mode="ultra" data-tip-keep data-tip-beside data-i18n-attr="aria-label:sendmode.ultra" data-i18n-tip="sendmode.ultra.tip" aria-keyshortcuts="Meta+Enter Control+Enter">
-          <span class="mat" aria-hidden="true"><b class="core"></b><b class="dense"></b><b class="waves"></b><i class="ring soft"><b class="turn"></b></i><i class="ring"><b class="turn"></b></i><i class="glint"></i></span>
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>
-          <span class="txt"><span data-i18n="sendmode.ultra">Ultra send</span><kbd aria-hidden="true"></kbd></span>
-        </button>
-        <button type="button" class="send-mode swarm" id="send-swarm" data-mode="swarm" data-tip-keep data-tip-beside data-i18n-attr="aria-label:sendmode.swarm" data-i18n-tip="sendmode.swarm.tip" aria-keyshortcuts="Alt+Enter">
-          <span class="mat" aria-hidden="true"><b class="core"></b><b class="waves"></b><i class="glow"></i><i class="glint"></i></span>
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="4" r="2.2"/><circle cx="19" cy="8" r="2.2"/><circle cx="19" cy="16" r="2.2"/><circle cx="12" cy="20" r="2.2"/><circle cx="5" cy="16" r="2.2"/><circle cx="5" cy="8" r="2.2"/></svg>
-          <span class="txt"><span data-i18n="sendmode.swarm">Swarm send</span><kbd aria-hidden="true"></kbd></span>
-        </button>
-        <svg class="send-lens" width="0" height="0" aria-hidden="true"><filter id="send-lens" color-interpolation-filters="sRGB"><feImage id="send-lens-map" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="map"/><feDisplacementMap in="SourceGraphic" in2="map" scale="-46" xChannelSelector="R" yChannelSelector="B"/></filter></svg>
+    </div>
+    <div class="composer-wrap">
+      <div class="ref-tray" id="ref-tray" hidden>
+        <ul class="ref-list" id="ref-list" data-i18n-attr="aria-label:refs.label"></ul>
+        <span class="ref-note" id="ref-note" role="status" aria-live="polite"></span>
       </div>
+      <div class="attach-tray" id="attach-tray" hidden></div>
+      <ul id="document-tray" class="document-list" aria-live="polite"></ul>
+      <div id="document-note" class="host-file-status" role="status" aria-live="polite"></div>
+      <form class="composer" id="composer">
+        <section id="host-file-menu" class="host-file-menu" hidden></section>
+        <div class="slash-menu" id="slash-menu" role="listbox" data-i18n-attr="aria-label:slash.label" hidden></div>
+        <textarea id="input" rows="1" data-i18n-attr="placeholder:composer.placeholder;title:composer.input.tip"></textarea>
+        <div class="composer-tools">
+          <button type="button" class="mic" id="toggle-memo" data-i18n="memo.title" data-i18n-attr="title:memo.toggle.tip" aria-pressed="false">Memo</button>
+          <button type="button" class="mic tool" id="attach-open" data-i18n-attr="aria-label:attach.menu;title:attach.menu" aria-haspopup="menu" aria-expanded="false" aria-controls="attach-menu"><i class="i" style="--i: var(--i-paperclip); --i-size: 16px" aria-hidden="true"></i></button>
+          <span class="composer-mode" id="composer-mode"></span>
+          <button type="button" class="mic tool" id="mic" data-tip-keep data-i18n-tip="composer.mic.tip"></button>
+          <button type="button" class="stop tool" id="interrupt" data-i18n-attr="aria-label:composer.stop;title:composer.stop.tip" hidden><i class="i" style="--i: var(--i-square); --i-size: 14px" aria-hidden="true"></i></button>
+          <button type="submit" class="send tool" id="send"></button>
+        </div>
+        <div class="menu attach-menu" id="attach-menu" role="menu" data-i18n-attr="aria-label:attach.menu" hidden>
+          <button type="button" class="menu-item" id="attach" role="menuitem" data-i18n-attr="title:attach.tip"><i class="i" style="--i: var(--i-image)" aria-hidden="true"></i><span data-i18n="attach.menu.image">Attach images</span><small data-i18n="attach.menu.image.limit">Up to 4</small></button>
+          <button type="button" class="menu-item" id="attach-file" role="menuitem"><i class="i" style="--i: var(--i-file)" aria-hidden="true"></i><span data-i18n="attach.menu.file">Attach a file of this computer</span><small>@</small></button>
+          <button type="button" class="menu-item" id="attach-ref" role="menuitem"><i class="i" style="--i: var(--i-reply)" aria-hidden="true"></i><span data-i18n="attach.menu.ref">Refer to a message</span><small data-i18n="attach.menu.ref.limit">Up to 4</small></button>
+          <button type="button" class="menu-item" id="attach-command" role="menuitem"><i class="i" style="--i: var(--i-terminal)" aria-hidden="true"></i><span data-i18n="attach.menu.command">Pick a skill or command</span><small>/</small></button>
+        </div>
+        <input type="file" id="attach-input" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden>
+      </form>
+      <div class="send-modes" id="send-modes" role="group" data-i18n-attr="aria-label:sendmode.group">
+          <button type="button" class="send-mode ultra" id="send-ultra" data-mode="ultra" data-tip-keep data-tip-beside data-i18n-attr="aria-label:sendmode.ultra" data-i18n-tip="sendmode.ultra.tip" aria-keyshortcuts="Meta+Enter Control+Enter">
+            <span class="mat" aria-hidden="true"><b class="core"></b><b class="dense"></b><b class="waves"></b><i class="ring soft"><b class="turn"></b></i><i class="ring"><b class="turn"></b></i><i class="glint"></i></span>
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>
+            <span class="txt"><span data-i18n="sendmode.ultra">Ultra send</span><kbd aria-hidden="true"></kbd></span>
+          </button>
+          <button type="button" class="send-mode swarm" id="send-swarm" data-mode="swarm" data-tip-keep data-tip-beside data-i18n-attr="aria-label:sendmode.swarm" data-i18n-tip="sendmode.swarm.tip" aria-keyshortcuts="Alt+Enter">
+            <span class="mat" aria-hidden="true"><b class="core"></b><b class="waves"></b><i class="glow"></i><i class="glint"></i></span>
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="4" r="2.2"/><circle cx="19" cy="8" r="2.2"/><circle cx="19" cy="16" r="2.2"/><circle cx="12" cy="20" r="2.2"/><circle cx="5" cy="16" r="2.2"/><circle cx="5" cy="8" r="2.2"/></svg>
+            <span class="txt"><span data-i18n="sendmode.swarm">Swarm send</span><kbd aria-hidden="true"></kbd></span>
+          </button>
+          <svg class="send-lens" width="0" height="0" aria-hidden="true"><filter id="send-lens" color-interpolation-filters="sRGB"><feImage id="send-lens-map" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="map"/><feDisplacementMap in="SourceGraphic" in2="map" scale="-46" xChannelSelector="R" yChannelSelector="B"/></filter></svg>
     </div>
-    <div class="ref-tray" id="ref-tray" hidden>
-      <ul class="ref-list" id="ref-list" data-i18n-attr="aria-label:refs.label"></ul>
-      <span class="ref-note" id="ref-note" role="status" aria-live="polite"></span>
-    </div>
-    <div class="attach-tray" id="attach-tray" hidden></div>
-    <ul id="document-tray" class="document-list" aria-live="polite"></ul>
-    <div id="document-note" class="host-file-status" role="status" aria-live="polite"></div>
-    <form class="composer" id="composer">
-      <section id="host-file-menu" class="host-file-menu" hidden></section>
-      <div class="slash-menu" id="slash-menu" role="listbox" data-i18n-attr="aria-label:slash.label" hidden></div>
-      <button type="button" class="mic" id="toggle-memo" data-i18n="memo.title" data-i18n-attr="title:memo.toggle.tip" aria-pressed="false">Memo</button>
-      <button type="button" class="mic" id="attach" data-i18n="attach.button" data-i18n-attr="title:attach.tip">Image</button>
-      <input type="file" id="attach-input" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden>
-      <button type="button" class="mic" id="mic" data-tip-keep data-i18n-tip="composer.mic.tip">Mic</button>
-      <textarea id="input" rows="1" data-i18n-attr="placeholder:composer.placeholder;title:composer.input.tip"></textarea>
-      <button type="submit" class="send" id="send">Send</button>
-      <button type="button" class="stop" id="interrupt" data-i18n="composer.stop" data-i18n-attr="title:composer.stop.tip" hidden>Stop</button>
-    </form>
   </main>
-  <aside class="inbox" id="inbox" role="dialog" aria-labelledby="inbox-title" hidden>
-    <header class="inbox-head">
-      <h2 class="inbox-title" id="inbox-title" tabindex="-1" data-i18n="inbox.title">Inbox</h2>
-      <span class="inbox-summary" id="inbox-summary"></span>
-      <button type="button" class="icon-btn inbox-close" id="inbox-close" data-i18n-attr="aria-label:inbox.close;title:common.closeEsc">×</button>
+  <section class="page inbox" id="inbox" role="region" aria-labelledby="inbox-title" hidden>
+    <header class="page-head">
+      <span class="page-icon" aria-hidden="true"><i class="i" style="--i: var(--i-inbox); --i-size: 18px" aria-hidden="true"></i></span>
+      <div class="page-who">
+        <h2 class="page-title inbox-title" id="inbox-title" tabindex="-1" data-i18n="inbox.title">Inbox</h2>
+        <span class="inbox-summary" id="inbox-summary"></span>
+      </div>
     </header>
     <div class="inbox-status" id="inbox-status" role="status" aria-live="polite"></div>
     <ul class="inbox-list" id="inbox-list" data-i18n-attr="aria-label:inbox.list.label"></ul>
     <footer class="inbox-foot" hidden>
       <button type="button" class="text-btn" id="inbox-more" data-i18n="common.more">Show more</button>
     </footer>
+  </section>
+  <section class="page work-page" id="work-page" role="region" aria-labelledby="work-page-title" hidden>
+    <header class="page-head">
+      <span class="page-icon" aria-hidden="true"><i class="i" style="--i: var(--i-activity); --i-size: 18px" aria-hidden="true"></i></span>
+      <div class="page-who">
+        <h2 class="page-title" id="work-page-title" tabindex="-1" data-i18n="nav.work">Work status</h2>
+        <span class="page-sub" data-i18n="work.page.sub">What the default agent's works are doing now</span>
+      </div>
+      <div class="work-counts" id="work-counts"></div>
+    </header>
+    <div class="work-page-body">
+      <div class="work-slot" id="work-slot"></div>
+      <div class="work-notes" id="work-notes"></div>
+    </div>
+  </section>
+  <aside class="insight" id="insight" data-i18n-attr="aria-label:insight.label">
+    <div class="insight-strip" id="insight-strip"></div>
+    <div class="insight-body" id="insight-body">
+      <section class="usage" id="usage" aria-labelledby="usage-title"></section>
+      <section class="work-status" id="work-status" aria-labelledby="work-status-title" tabindex="-1">
+        <div class="ws-head">
+          <span class="ws-title" id="work-status-title" data-i18n="status.title">Work status</span>
+          <button type="button" class="ws-fold" id="work-status-fold" aria-controls="work-status-body" aria-expanded="true" data-i18n-attr="aria-label:status.fold;title:status.fold"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
+        </div>
+        <div class="ws-body" id="work-status-body">
+          <div class="ws-graph" id="work-status-graph"></div>
+          <div class="ws-foot"><span class="ws-caption" id="work-status-caption" role="status" aria-live="polite"></span><span class="ws-more" id="work-status-more" hidden></span></div>
+        </div>
+        <ul class="sr-only" id="work-status-list"></ul>
+        <div class="ws-tip" id="work-status-tip" role="tooltip" hidden></div>
+      </section>
+      <section class="todo" id="todo" aria-labelledby="todo-title"></section>
+    </div>
   </aside>
-  <aside class="settings" id="settings" role="dialog" aria-labelledby="settings-title" hidden>
-    <div class="settings-card">
-      <header class="settings-head">
-        <h2 class="settings-title" id="settings-title" tabindex="-1" data-i18n="settings.title">Settings</h2>
-        <button type="button" class="text-btn" id="manual-open" data-i18n="manual.title" data-i18n-attr="title:manual.open.tip" aria-haspopup="dialog" aria-expanded="false" aria-controls="manual">Manual</button>
-        <button type="button" class="icon-btn settings-close" id="settings-close" data-i18n-attr="aria-label:settings.close;title:common.closeEsc">×</button>
-      </header>
-      <p class="update-note setup-intro" id="setup-intro" hidden></p>
-      <div class="settings-body">
-      <section class="settings-section" id="language-settings" aria-labelledby="language-title">
+  <aside class="work-detail" id="work-detail" data-i18n-attr="aria-label:work.detail.title" hidden></aside>
+  <section class="page settings" id="settings" role="region" aria-labelledby="settings-title" data-pane="display" hidden>
+    <nav class="setup-steps" id="setup-steps" data-i18n-attr="aria-label:setup.steps.label" hidden></nav>
+    <header class="page-head settings-head">
+      <button type="button" class="icon-btn settings-back" id="settings-back" data-i18n-attr="aria-label:settings.back;title:settings.back"><i class="i" style="--i: var(--i-chevron-left); --i-size: 20px" aria-hidden="true"></i></button>
+      <div class="page-who">
+        <span class="setup-count" id="setup-count" role="status"></span>
+        <h2 class="page-title settings-title" id="settings-title" tabindex="-1" data-i18n="settings.title">Settings</h2>
+        <span class="page-sub" id="settings-sub" data-i18n="settings.sub">Set how zigmini looks and works.</span>
+      </div>
+      <button type="button" class="text-btn" id="manual-open" data-i18n-attr="title:manual.open.tip" aria-haspopup="dialog" aria-expanded="false" aria-controls="manual"><i class="i" style="--i: var(--i-book-open); --i-size: 14px" aria-hidden="true"></i><span data-i18n="manual.title">Manual</span></button>
+    </header>
+    <p class="update-note setup-intro" id="setup-intro" hidden></p>
+    <div class="settings-main">
+    <nav class="settings-nav" id="settings-nav" data-i18n-attr="aria-label:settings.nav.label">
+      <button type="button" class="nav-item" data-show-pane="display"><i class="i" style="--i: var(--i-palette)" aria-hidden="true"></i><span class="nav-text" data-i18n="settings.nav.display">Display and language</span></button>
+      <button type="button" class="nav-item" data-show-pane="voice"><i class="i" style="--i: var(--i-volume-2)" aria-hidden="true"></i><span class="nav-text" data-i18n="settings.nav.voice">Voice</span></button>
+      <button type="button" class="nav-item" data-show-pane="notify"><i class="i" style="--i: var(--i-bell)" aria-hidden="true"></i><span class="nav-text" data-i18n="settings.nav.notify">Notifications and chat</span></button>
+      <button type="button" class="nav-item" data-show-pane="accounts"><i class="i" style="--i: var(--i-key-round)" aria-hidden="true"></i><span class="nav-text" data-i18n="settings.nav.accounts">Model accounts</span></button>
+      <button type="button" class="nav-item" data-show-pane="phone"><i class="i" style="--i: var(--i-smartphone)" aria-hidden="true"></i><span class="nav-text" data-i18n="settings.nav.phone">Phone and access</span></button>
+      <button type="button" class="nav-item" data-show-pane="security"><i class="i" style="--i: var(--i-shield-check)" aria-hidden="true"></i><span class="nav-text" data-i18n="settings.nav.security">Security check</span></button>
+      <button type="button" class="nav-item" data-show-pane="auto"><i class="i" style="--i: var(--i-calendar-clock)" aria-hidden="true"></i><span class="nav-text" data-i18n="settings.nav.auto">Automatic runs</span></button>
+      <button type="button" class="nav-item" data-show-pane="update"><i class="i" style="--i: var(--i-refresh-cw)" aria-hidden="true"></i><span class="nav-text" data-i18n="settings.nav.update">Update and cleanup</span></button>
+    </nav>
+    <div class="settings-body" id="settings-body">
+      <section class="settings-section" id="look-settings" data-pane="display" aria-labelledby="look-title">
+        <div class="section-label"><span id="look-title" data-i18n="settings.look.title">Display</span></div>
+        <div class="set-card">
+          <div class="set-row">
+            <div class="set-text">
+              <div class="set-name"><span id="theme-label" data-i18n="settings.theme.title">Colour theme</span></div>
+              <p class="switch-summary" data-i18n="settings.theme.summary">Pick the light or the dark screen, or let it follow this device.</p>
+            </div>
+            <div class="segments" id="theme-choice" role="radiogroup" aria-labelledby="theme-label">
+              <button type="button" class="segment" role="radio" data-theme-choice="light" aria-checked="false"><i class="i" style="--i: var(--i-sun); --i-size: 15px" aria-hidden="true"></i><span data-i18n="settings.theme.light">Light</span></button>
+              <button type="button" class="segment" role="radio" data-theme-choice="dark" aria-checked="false"><i class="i" style="--i: var(--i-moon); --i-size: 15px" aria-hidden="true"></i><span data-i18n="settings.theme.dark">Dark</span></button>
+              <button type="button" class="segment" role="radio" data-theme-choice="system" aria-checked="true"><i class="i" style="--i: var(--i-monitor); --i-size: 15px" aria-hidden="true"></i><span data-i18n="settings.theme.system">Follow the device</span></button>
+            </div>
+          </div>
+          <div class="set-row" id="toggle-lite-row">
+            <div class="set-text">
+              <div class="set-name"><span class="switch-label" id="toggle-lite-label" data-i18n="settings.lite.title">Low-spec mode</span></div>
+              <p class="switch-summary" id="toggle-lite-summary" data-i18n="settings.lite.summary">Turns the see-through buttons and their waves into plain buttons. Turn it on when the computer is slow. Applies to this device only.</p>
+            </div>
+            <span class="switch-state" id="toggle-lite-state" aria-hidden="true"></span>
+            <button type="button" class="switch" id="toggle-lite" role="switch" aria-checked="false" aria-labelledby="toggle-lite-label toggle-lite-state" aria-describedby="toggle-lite-summary"></button>
+          </div>
+        </div>
+      </section>
+      <section class="settings-section" id="language-settings" data-pane="display" aria-labelledby="language-title">
         <div class="section-label"><label id="language-title" for="ui-language" data-i18n="settings.language.title">Language</label></div>
-        <div class="access-form">
-          <select class="access-input" id="ui-language" aria-describedby="language-description"></select>
+        <div class="set-card">
+          <div class="set-row">
+            <div class="set-text">
+              <div class="set-name"><span data-i18n="settings.language.title">Language</span></div>
+              <p class="switch-summary" id="language-description" data-i18n="settings.language.note">Applies to the web UI and the app of this gateway. The manual opens in this language too.</p>
+            </div>
+            <select class="access-input" id="ui-language" aria-describedby="language-description"></select>
+          </div>
         </div>
-        <p class="update-note" id="language-description" data-i18n="settings.language.note">Applies to the web UI and the app of this gateway. The manual opens in this language too.</p>
       </section>
-      <section class="settings-section tour-settings" id="tour-settings" aria-labelledby="tour-title">
+      <section class="settings-section" id="tour-settings" data-pane="display" aria-labelledby="tour-title">
         <div class="section-label"><span id="tour-title" data-i18n="settings.tour.title">Guided tour</span></div>
-        <p class="update-note" data-i18n="settings.tour.note">Walks through the main parts of the app again, one after the other.</p>
-        <div class="update-buttons"><button type="button" class="text-btn" id="tour-replay" data-i18n="settings.tour.replay">Show the tour again</button></div>
+        <div class="set-card">
+          <div class="set-row">
+            <div class="set-text">
+              <div class="set-name"><span data-i18n="settings.tour.title">Guided tour</span></div>
+              <p class="switch-summary" data-i18n="settings.tour.note">Walks through the main parts of the app again, one after the other.</p>
+            </div>
+            <button type="button" class="text-btn" id="tour-replay" data-i18n="settings.tour.replay">Show the tour again</button>
+          </div>
+        </div>
       </section>
-      <section class="settings-section update" id="update" aria-labelledby="update-title">
-        <div class="section-label"><span id="update-title" data-i18n="settings.update.title">Update</span></div>
-        <p class="update-line" id="update-current"></p>
-        <p class="update-line" id="update-latest" role="status" aria-live="polite"></p>
-        <p class="update-note" id="update-error" role="status" hidden></p>
-        <p class="update-note" id="update-note" hidden></p>
-        <a class="update-link" id="update-changelog" target="_blank" rel="noopener noreferrer" data-i18n="settings.update.changelog" hidden>See what changed</a>
-        <p class="update-note" id="update-warning" hidden></p>
-        <div class="update-ask update-questions" id="update-questions" hidden>
-          <p class="update-line" id="update-questions-line" role="status" aria-live="polite"></p>
-          <button type="button" class="update-run" id="update-questions-open" data-i18n="settings.update.openInbox">Open the inbox</button>
+      <section class="settings-section" id="manual-settings" data-pane="display" aria-labelledby="manual-settings-title">
+        <div class="section-label"><span id="manual-settings-title" data-i18n="manual.title">Manual</span></div>
+        <div class="set-card">
+          <div class="set-row">
+            <div class="set-text">
+              <div class="set-name"><span data-i18n="manual.title">Manual</span></div>
+              <p class="switch-summary" data-i18n="manual.open.tip">User manual: screens, shortcuts, features</p>
+            </div>
+            <button type="button" class="text-btn" id="manual-settings-open" aria-haspopup="dialog" aria-controls="manual"><i class="i" style="--i: var(--i-book-open); --i-size: 14px" aria-hidden="true"></i><span data-i18n="manual.title">Manual</span></button>
+          </div>
         </div>
-        <div class="update-buttons">
-          <button type="button" class="update-run" id="update-check" data-i18n="settings.update.checkNow">Check now</button>
-          <button type="button" class="update-run" id="update-run" data-i18n="settings.update.run" hidden>Update</button>
+      </section>
+      <section class="settings-section" id="voice-settings" data-pane="voice" aria-labelledby="voice-title">
+        <div class="section-label"><span id="voice-title" data-i18n="settings.nav.voice">Voice</span></div>
+        <div class="set-card">
+          <div class="set-row" id="toggle-voice-row">
+            <div class="set-text">
+              <div class="set-name"><span class="switch-label" id="toggle-voice-label" data-i18n="settings.nav.voice">Voice</span><button type="button" class="info-tip" id="voice-why" data-i18n-attr="aria-label:common.details" aria-expanded="false" aria-controls="voice-unsupported" aria-describedby="voice-unsupported" hidden>i</button><span class="zgw-tip" id="voice-unsupported" hidden></span></div>
+              <p class="switch-summary" id="toggle-voice-summary" data-i18n="head.voice.tip"></p>
+            </div>
+            <span class="switch-state" id="toggle-voice-state" aria-hidden="true"></span>
+            <button type="button" class="switch" id="toggle-voice" role="switch" aria-checked="false" aria-labelledby="toggle-voice-label toggle-voice-state" aria-describedby="toggle-voice-summary voice-unsupported"></button>
+          </div>
+          <div class="set-row" id="toggle-tts-row">
+            <div class="set-text">
+              <div class="set-name"><span class="switch-label" id="toggle-tts-label" data-i18n="settings.voice.tts">Spoken replies</span></div>
+              <p class="switch-summary" id="toggle-tts-summary" data-i18n="head.tts.tip"></p>
+            </div>
+            <span class="switch-state" id="toggle-tts-state" aria-hidden="true"></span>
+            <button type="button" class="switch" id="toggle-tts" role="switch" aria-checked="false" aria-labelledby="toggle-tts-label toggle-tts-state" aria-describedby="toggle-tts-summary"></button>
+          </div>
+          <div class="set-row" id="toggle-wake-row">
+            <div class="set-text">
+              <div class="set-name"><span class="switch-label" id="toggle-wake-label" data-i18n="settings.voice.wake">Wake word</span></div>
+              <p class="switch-summary" id="toggle-wake-summary" data-i18n="head.wake.tip"></p>
+            </div>
+            <span class="switch-state" id="toggle-wake-state" aria-hidden="true"></span>
+            <button type="button" class="switch" id="toggle-wake" role="switch" aria-checked="false" aria-labelledby="toggle-wake-label toggle-wake-state" aria-describedby="toggle-wake-summary"></button>
+          </div>
+          <div class="set-row" id="toggle-clap-row">
+            <div class="set-text">
+              <div class="set-name"><span class="switch-label" id="toggle-clap-label" data-i18n="settings.voice.clap">Clap detection</span></div>
+              <p class="switch-summary" id="toggle-clap-summary" data-i18n="head.clap.tip"></p>
+            </div>
+            <span class="switch-state" id="toggle-clap-state" aria-hidden="true"></span>
+            <button type="button" class="switch" id="toggle-clap" role="switch" aria-checked="false" aria-labelledby="toggle-clap-label toggle-clap-state" aria-describedby="toggle-clap-summary"></button>
+          </div>
         </div>
-        <div class="update-ask" id="update-ask" hidden>
-          <p class="update-line" id="update-ask-message"></p>
-          <pre class="update-ask-text" id="update-ask-text" hidden></pre>
-          <input class="update-ask-input" id="update-ask-input" type="text" autocomplete="off" data-i18n-attr="aria-label:settings.update.consentInput.label" hidden>
-          <button type="button" class="update-run" id="update-ask-go"></button>
+      </section>
+      <section class="settings-section" id="voice-install-settings" data-pane="voice" aria-labelledby="voice-install-title">
+        <div class="section-label"><span id="voice-install-title" data-i18n="settings.voice.install">Voice install</span></div>
+        <div class="set-card">
+          <div class="set-row">
+            <div class="set-text">
+              <div class="set-name"><span data-i18n="settings.voice.servers">Voice servers</span></div>
+              <p class="switch-summary" data-i18n="head.voiceInstall.tip"></p>
+            </div>
+            <button type="button" class="update-run" id="voice-install" hidden>Install voice</button>
+          </div>
         </div>
-        <p class="update-line" id="update-progress" role="status" aria-live="polite" hidden></p>
+      </section>
+      <section class="settings-section" id="notification-settings" data-pane="notify" aria-labelledby="notification-title">
+        <div class="section-label"><label id="notification-title" for="notification-mode" data-i18n="settings.notification.title">Notifications</label></div>
+        <div class="set-card">
+          <div class="set-row">
+            <div class="set-text">
+              <div class="set-name"><span data-i18n="settings.notification.title">Notifications</span></div>
+              <p class="switch-summary" id="notification-description" data-i18n="settings.notification.description">All reply notifications include the inbox notifications and the finished-reply notifications of main and of works. Applies to every device connected to this gateway.</p>
+            </div>
+            <select class="access-input" id="notification-mode" aria-describedby="notification-description notification-status" disabled>
+              <option value="inbox-only" selected data-i18n="settings.notification.inboxOnly">Inbox notifications only</option>
+              <option value="all-replies" data-i18n="settings.notification.allReplies">All reply notifications</option>
+            </select>
+          </div>
+          <p class="enroll-message" id="notification-status" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+      <section class="settings-section" id="main-goal-settings" data-pane="notify" aria-labelledby="main-goal-title">
+        <div class="section-label"><span id="main-goal-title" data-i18n="settings.mainGoal.section">Main conversation</span></div>
+        <div class="set-card">
+          <div class="set-row">
+            <div class="set-text">
+              <div class="set-name"><span class="switch-label" id="toggle-main-goal-label" data-i18n="settings.mainGoal.title">Automatic continuation (goal)</span></div>
+              <p class="switch-summary" id="toggle-main-goal-summary" data-i18n="settings.mainGoal.summary">When on, main can set a goal and keep working on it without your input. When off, main sets no new goal, and a goal that is still open no longer wakes main; long work goes to works. Works keep their goals either way.</p>
+            </div>
+            <button type="button" class="switch" id="toggle-main-goal" role="switch" aria-checked="true" aria-labelledby="toggle-main-goal-label" aria-describedby="toggle-main-goal-summary"></button>
+          </div>
+        </div>
       </section>
       <!-- Web onboarding todo 7: web/accounts.js draws the section; web/onboarding.js binds the setup steps of /setup. -->
-      <section class="settings-section accounts" id="accounts" aria-labelledby="accounts-title" tabindex="-1">
+      <section class="settings-section" id="accounts" data-pane="accounts" aria-labelledby="accounts-title" tabindex="-1">
         <div class="section-label"><span id="accounts-title" data-i18n="accounts.title">Model accounts</span></div>
         <div class="accounts-body" id="accounts-body"></div>
       </section>
-      <section class="settings-section enroll" id="enroll" aria-labelledby="enroll-title">
-        <div class="section-label"><span id="enroll-title" data-i18n="settings.enroll.title">Device enrollment</span><span class="enroll-left" id="enroll-left" role="timer" aria-live="off"></span></div>
-        <div class="enroll-requests" id="enroll-requests" role="list" data-i18n-attr="aria-label:settings.enroll.requests"></div>
-        <div class="enroll-qr" id="enroll-qr" role="img" data-i18n-attr="aria-label:settings.enroll.qrLabel" hidden></div>
-        <div class="enroll-actions"><button type="button" class="text-btn" id="enroll-renew" data-i18n="settings.enroll.renew" hidden>Create</button><button type="button" class="text-btn" id="enroll-copy" data-i18n="settings.enroll.copy" hidden>Copy the enrollment text</button></div>
-        <p class="enroll-message" id="enroll-message" role="status" aria-live="polite"></p>
-        <p class="enroll-message" id="enroll-note" hidden></p>
-        <div class="section-label"><span data-i18n="settings.devices.title">Registered devices</span></div>
-        <p class="enroll-message" id="device-reenroll" hidden></p>
-        <ul class="device-list" id="device-list" data-i18n-attr="aria-label:settings.devices.title"></ul>
+      <section class="settings-section" id="access-settings" data-pane="phone" aria-labelledby="access-title">
         <div class="section-label"><span id="access-title" data-i18n="settings.access.title">External access</span></div>
-        <p class="enroll-message" id="access-current"></p>
-        <p class="enroll-message error" id="access-problem" hidden></p>
-        <form class="access-form" id="access-form" aria-labelledby="access-title">
-          <select class="access-input" id="access-choice" aria-describedby="access-note" data-i18n-attr="aria-label:settings.access.choice.label">
-            <option value="lan" data-i18n="settings.access.homeWifi">Home Wi-Fi only</option>
-            <option value="tailscale" data-i18n="settings.access.tailscale">Tailscale</option>
-            <option value="domain" data-i18n="settings.access.domainOption">Your own domain (https)</option>
-          </select>
-          <input class="access-input" id="access-domain" type="url" data-i18n-attr="placeholder:settings.access.domain.placeholder;aria-label:settings.access.domain.label" hidden>
-          <button type="submit" class="text-btn" id="access-save" data-i18n="common.change">Change</button>
-        </form>
-        <p class="enroll-message" id="access-note" data-i18n="settings.access.homeWifi.note" hidden>Home Wi-Fi only: the connection between the phone and this computer is encrypted, and the phone checks that it is this computer. A new phone connects only after you allow it on this computer.</p>
-        <p class="enroll-message" id="access-message" role="status" aria-live="polite"></p>
-        <button type="button" class="text-btn" id="access-ask" data-i18n="settings.access.askAgain" hidden>Ask again</button>
+        <div class="set-card">
+          <p class="enroll-message" id="access-current"></p>
+          <p class="enroll-message error" id="access-problem" hidden></p>
+          <form class="access-form" id="access-form" aria-labelledby="access-title">
+            <select class="access-input" id="access-choice" aria-describedby="access-note" data-i18n-attr="aria-label:settings.access.choice.label">
+              <option value="lan" data-i18n="settings.access.homeWifi">Home Wi-Fi only</option>
+              <option value="tailscale" data-i18n="settings.access.tailscale">Tailscale</option>
+              <option value="domain" data-i18n="settings.access.domainOption">Your own domain (https)</option>
+            </select>
+            <input class="access-input" id="access-domain" type="url" data-i18n-attr="placeholder:settings.access.domain.placeholder;aria-label:settings.access.domain.label" hidden>
+            <button type="submit" class="text-btn primary" id="access-save" data-i18n="common.change">Change</button>
+          </form>
+          <p class="enroll-message" id="access-note" data-i18n="settings.access.homeWifi.note" hidden>Home Wi-Fi only: the connection between the phone and this computer is encrypted, and the phone checks that it is this computer. A new phone connects only after you allow it on this computer.</p>
+          <p class="enroll-message" id="access-message" role="status" aria-live="polite"></p>
+          <button type="button" class="text-btn" id="access-ask" data-i18n="settings.access.askAgain" hidden>Ask again</button>
+        </div>
       </section>
-      <section class="settings-section enroll app-download" id="app-download" aria-labelledby="apk-title">
+      <section class="settings-section" id="enroll" data-pane="phone" aria-labelledby="enroll-title">
+        <div class="section-label"><span id="enroll-title" data-i18n="settings.enroll.title">Device enrollment</span><span class="enroll-left" id="enroll-left" role="timer" aria-live="off"></span></div>
+        <div class="set-card">
+          <div class="enroll-requests" id="enroll-requests" role="list" data-i18n-attr="aria-label:settings.enroll.requests"></div>
+                  <div class="enroll-qr" id="enroll-qr" role="img" data-i18n-attr="aria-label:settings.enroll.qrLabel" hidden></div>
+                  <div class="enroll-actions"><button type="button" class="text-btn" id="enroll-renew" data-i18n="settings.enroll.renew" hidden>Create</button><button type="button" class="text-btn" id="enroll-copy" data-i18n="settings.enroll.copy" hidden>Copy the enrollment text</button></div>
+                  <p class="enroll-message" id="enroll-message" role="status" aria-live="polite"></p>
+                  <p class="enroll-message" id="enroll-note" hidden></p>
+        </div>
+      </section>
+      <section class="settings-section" id="app-download" data-pane="phone" aria-labelledby="apk-title">
         <div class="section-label"><span id="apk-title" data-i18n="settings.apk.title">Download the app</span><span class="enroll-left" id="apk-left" role="timer" aria-live="off"></span></div>
-        <div class="enroll-qr" id="apk-qr" role="img" data-i18n-attr="aria-label:settings.apk.qrLabel" hidden></div>
-        <div class="enroll-actions"><button type="button" class="text-btn" id="apk-renew" data-i18n="settings.enroll.renew" hidden>Create</button></div>
-        <p class="apk-version" id="apk-version" hidden></p>
-        <p class="enroll-message" id="apk-message" role="status" aria-live="polite"></p>
+        <div class="set-card">
+          <div class="enroll-qr" id="apk-qr" role="img" data-i18n-attr="aria-label:settings.apk.qrLabel" hidden></div>
+          <div class="enroll-actions"><button type="button" class="text-btn" id="apk-renew" data-i18n="settings.enroll.renew" hidden>Create</button></div>
+          <p class="apk-version" id="apk-version" hidden></p>
+          <p class="enroll-message" id="apk-message" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+      <section class="settings-section" id="device-settings" data-pane="phone" aria-labelledby="devices-title">
+        <div class="section-label"><span id="devices-title" data-i18n="settings.devices.title">Registered devices</span></div>
+        <div class="set-card">
+          <p class="enroll-message" id="device-reenroll" hidden></p>
+                  <ul class="device-list" id="device-list" data-i18n-attr="aria-label:settings.devices.title"></ul>
+        </div>
       </section>
       <!-- Bug 377: hidden until improvement 375 (the concurrency test work); see FORMAL_SETTINGS_SHOWN in app.js. -->
-      <section class="settings-section formal-verification" id="formal-verification" aria-labelledby="formal-verification-title" hidden>
+      <section class="settings-section" id="formal-verification" data-pane="security" aria-labelledby="formal-verification-title" hidden>
         <div class="section-label"><span id="formal-verification-title" data-i18n="settings.formal.title">Formal verification</span></div>
         <ul class="formal-tools" id="formal-tools" data-i18n-attr="aria-label:settings.formal.tools.label"></ul>
       </section>
-      <section class="settings-section security-check" id="security-check" aria-labelledby="security-check-title">
+      <section class="settings-section" id="security-check" data-pane="security" aria-labelledby="security-check-title">
         <div class="section-label"><span id="security-check-title" data-i18n="settings.security.title">Security check</span></div>
-        <div class="switch-row">
-          <span class="switch-label" id="toggle-security-label" data-i18n="settings.security.message.title">Message check before the engine</span>
-          <button type="button" class="info-tip" data-tip-keep data-i18n-tip="settings.security.message.detail" data-i18n-attr="aria-label:common.details">i</button>
-          <button type="button" class="switch" id="toggle-security" role="switch" aria-checked="true" aria-labelledby="toggle-security-label" aria-describedby="toggle-security-summary"></button>
+        <div class="set-card">
+          <div class="set-row">
+            <div class="set-text">
+              <div class="set-name"><span class="switch-label" id="toggle-security-label" data-i18n="settings.security.message.title">Message check before the engine</span><button type="button" class="info-tip" data-tip-keep data-i18n-tip="settings.security.message.detail" data-i18n-attr="aria-label:common.details">i</button></div>
+              <p class="switch-summary" id="toggle-security-summary" data-i18n="settings.security.message.summary">A message that carries a secret, a home folder path or an internal IP is held, and you are asked before it goes to the engine.</p>
+            </div>
+            <button type="button" class="switch" id="toggle-security" role="switch" aria-checked="true" aria-labelledby="toggle-security-label" aria-describedby="toggle-security-summary"></button>
+          </div>
+          <div class="set-row">
+            <div class="set-text">
+              <div class="set-name"><span class="switch-label" id="toggle-repo-security-label" data-i18n="settings.security.repo.title">Output check</span><button type="button" class="info-tip" data-tip-keep data-i18n-tip="settings.security.repo.detail" data-i18n-attr="aria-label:common.details">i</button></div>
+              <p class="switch-summary" id="toggle-repo-security-summary" data-i18n="settings.security.repo.summary">zigmini scan finds secrets, personal data and the security baseline values in work output (repositories) before they leave for GitHub.</p>
+            </div>
+            <button type="button" class="switch" id="toggle-repo-security" role="switch" aria-checked="true" aria-labelledby="toggle-repo-security-label" aria-describedby="toggle-repo-security-summary"></button>
+          </div>
         </div>
-        <p class="update-note switch-summary" id="toggle-security-summary" data-i18n="settings.security.message.summary">A message that carries a secret, a home folder path or an internal IP is held, and you are asked before it goes to the engine.</p>
-        <div class="switch-row">
-          <span class="switch-label" id="toggle-repo-security-label" data-i18n="settings.security.repo.title">Output check</span>
-          <button type="button" class="info-tip" data-tip-keep data-i18n-tip="settings.security.repo.detail" data-i18n-attr="aria-label:common.details">i</button>
-          <button type="button" class="switch" id="toggle-repo-security" role="switch" aria-checked="true" aria-labelledby="toggle-repo-security-label" aria-describedby="toggle-repo-security-summary"></button>
+      </section>
+      <section class="settings-section" id="security-allowed" data-pane="security" aria-labelledby="security-allowed-title">
+        <div class="section-label"><span id="security-allowed-title" data-i18n="settings.security.allowed.title">Remembered exact values</span>
+          <div class="section-tools">
+            <button type="button" class="text-btn" id="security-allowed-refresh" data-i18n="settings.security.refreshList">Check the list / retry</button>
+            <button type="button" class="text-btn danger" id="security-allowed-clear" disabled data-i18n="settings.security.allowed.clearAll">Delete all</button>
+          </div>
         </div>
-        <p class="update-note switch-summary" id="toggle-repo-security-summary" data-i18n="settings.security.repo.summary">zigmini scan finds secrets, personal data and the security baseline values in work output (repositories) before they leave for GitHub.</p>
-        <div class="section-label"><span data-i18n="settings.security.allowed.title">Remembered exact values</span></div>
-        <p class="update-note" data-i18n="settings.security.allowed.note">Only values approved on this installation are allowed from the next check on. Remove and Delete all drop the values as of that moment; they are held again at the next check, and a transfer already started is not cancelled. Allowing a transfer does not affect the repository and release security checks. Only a value with "Also allowed in repository checks" turned on passes the repository check; a value equal to an automatic item (home folder path, account name) cannot be turned on.</p>
-        <div class="update-buttons">
-          <button type="button" class="text-btn" id="security-allowed-refresh" data-i18n="settings.security.refreshList">Check the list / retry</button>
-          <button type="button" class="text-btn" id="security-allowed-clear" disabled data-i18n="settings.security.allowed.clearAll">Delete all</button>
+        <div class="set-card">
+          <p class="update-note" data-i18n="settings.security.allowed.note">Only values approved on this installation are allowed from the next check on. Remove and Delete all drop the values as of that moment; they are held again at the next check, and a transfer already started is not cancelled. Allowing a transfer does not affect the repository and release security checks. Only a value with "Also allowed in repository checks" turned on passes the repository check; a value equal to an automatic item (home folder path, account name) cannot be turned on.</p>
+                  <p class="enroll-message" id="security-allowed-status" role="status" aria-live="polite"></p>
+                  <ul class="security-allowed-list" id="security-allowed-list" data-i18n-attr="aria-label:settings.security.allowed.title"></ul>
+                  <div class="inbox-dismiss mode-cancel" id="security-allowed-confirm" hidden>
+                    <p class="inbox-dismiss-text" data-i18n="settings.security.allowed.confirmText">Removes the selected value, or every value as of now. They are held again from the next check; a transfer already started is not cancelled.</p>
+                    <button type="button" class="text-btn danger" id="security-allowed-remove" data-i18n="settings.security.allowed.confirmRemove">Confirm removal</button>
+                    <button type="button" class="text-btn" id="security-allowed-keep" data-i18n="common.keep">Keep</button>
+                  </div>
         </div>
-        <p class="enroll-message" id="security-allowed-status" role="status" aria-live="polite"></p>
-        <ul class="security-allowed-list" id="security-allowed-list" data-i18n-attr="aria-label:settings.security.allowed.title"></ul>
-        <div class="inbox-dismiss mode-cancel" id="security-allowed-confirm" hidden>
-          <p class="inbox-dismiss-text" data-i18n="settings.security.allowed.confirmText">Removes the selected value, or every value as of now. They are held again from the next check; a transfer already started is not cancelled.</p>
-          <button type="button" class="text-btn danger" id="security-allowed-remove" data-i18n="settings.security.allowed.confirmRemove">Confirm removal</button>
-          <button type="button" class="text-btn" id="security-allowed-keep" data-i18n="common.keep">Keep</button>
-        </div>
+      </section>
+      <section class="settings-section" id="security-baseline" data-pane="security" aria-labelledby="security-baseline-title">
         <div class="section-label"><span id="security-baseline-title" data-i18n="settings.security.baseline.title">Security baseline</span></div>
-        <p class="update-note" data-i18n="settings.security.baseline.note">The private strings the repository and release security checks look for. The gateway writes this list out as the baseline file, and `zigmini scan` checks with that file. The home folder path and the account name are automatic items and cannot be removed. The values show only on this screen.</p>
-        <form class="access-form" id="security-baseline-form" aria-labelledby="security-baseline-title">
-          <input class="access-input" id="security-baseline-input" type="text" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:settings.security.baseline.input;aria-label:settings.security.baseline.input">
-          <button type="submit" class="text-btn" id="security-baseline-add" disabled data-i18n="common.add">Add</button>
-          <button type="button" class="text-btn" id="security-baseline-refresh" disabled data-i18n="settings.security.refreshList">Check the list / retry</button>
-        </form>
-        <p class="enroll-message" id="security-baseline-status" role="status" aria-live="polite"></p>
-        <p class="enroll-message" id="security-baseline-export"></p>
-        <ul class="security-allowed-list" id="security-baseline-list" data-i18n-attr="aria-label:settings.security.baseline.list.label"></ul>
-        <div class="inbox-dismiss mode-cancel" id="security-baseline-confirm" hidden>
-          <p class="inbox-dismiss-text" data-i18n="settings.security.baseline.confirmText">Removes this term from the baseline. The next repository check no longer looks for it. A check already started does not change.</p>
-          <button type="button" class="text-btn danger" id="security-baseline-remove" data-i18n="settings.security.baseline.confirmRemove">Confirm deletion</button>
-          <button type="button" class="text-btn" id="security-baseline-keep" data-i18n="common.keep">Keep</button>
+        <div class="set-card">
+          <p class="update-note" data-i18n="settings.security.baseline.note">The private strings the repository and release security checks look for. The gateway writes this list out as the baseline file, and `zigmini scan` checks with that file. The home folder path and the account name are automatic items and cannot be removed. The values show only on this screen.</p>
+                  <form class="access-form" id="security-baseline-form" aria-labelledby="security-baseline-title">
+                    <input class="access-input" id="security-baseline-input" type="text" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:settings.security.baseline.input;aria-label:settings.security.baseline.input">
+                    <button type="submit" class="text-btn" id="security-baseline-add" disabled data-i18n="common.add">Add</button>
+                    <button type="button" class="text-btn" id="security-baseline-refresh" disabled data-i18n="settings.security.refreshList">Check the list / retry</button>
+                  </form>
+                  <p class="enroll-message" id="security-baseline-status" role="status" aria-live="polite"></p>
+                  <p class="enroll-message" id="security-baseline-export"></p>
+                  <ul class="security-allowed-list" id="security-baseline-list" data-i18n-attr="aria-label:settings.security.baseline.list.label"></ul>
+                  <div class="inbox-dismiss mode-cancel" id="security-baseline-confirm" hidden>
+                    <p class="inbox-dismiss-text" data-i18n="settings.security.baseline.confirmText">Removes this term from the baseline. The next repository check no longer looks for it. A check already started does not change.</p>
+                    <button type="button" class="text-btn danger" id="security-baseline-remove" data-i18n="settings.security.baseline.confirmRemove">Confirm deletion</button>
+                    <button type="button" class="text-btn" id="security-baseline-keep" data-i18n="common.keep">Keep</button>
+                  </div>
         </div>
       </section>
-      <section class="settings-section" id="notification-settings" aria-labelledby="notification-title">
-        <div class="section-label"><label id="notification-title" for="notification-mode" data-i18n="settings.notification.title">Notifications</label></div>
-        <div class="access-form">
-          <select class="access-input" id="notification-mode" aria-describedby="notification-description notification-status" disabled>
-            <option value="inbox-only" selected data-i18n="settings.notification.inboxOnly">Inbox notifications only</option>
-            <option value="all-replies" data-i18n="settings.notification.allReplies">All reply notifications</option>
-          </select>
-        </div>
-        <p class="update-note" id="notification-description" data-i18n="settings.notification.description">All reply notifications include the inbox notifications and the finished-reply notifications of main and of works. Applies to every device connected to this gateway.</p>
-        <p class="enroll-message" id="notification-status" role="status" aria-live="polite"></p>
-      </section>
-      <section class="settings-section" id="main-goal-settings" aria-labelledby="main-goal-title">
-        <div class="section-label"><span id="main-goal-title" data-i18n="settings.mainGoal.section">Main conversation</span></div>
-        <div class="switch-row">
-          <span class="switch-label" id="toggle-main-goal-label" data-i18n="settings.mainGoal.title">Automatic continuation (goal)</span>
-          <button type="button" class="switch" id="toggle-main-goal" role="switch" aria-checked="true" aria-labelledby="toggle-main-goal-label" aria-describedby="toggle-main-goal-summary"></button>
-        </div>
-        <p class="update-note switch-summary" id="toggle-main-goal-summary" data-i18n="settings.mainGoal.summary">When on, main can set a goal and keep working on it without your input. When off, main sets no new goal, and a goal that is still open no longer wakes main; long work goes to works. Works keep their goals either way.</p>
-      </section>
-      <section class="settings-section" id="heavy-slots-settings" aria-labelledby="heavy-slots-title">
-        <div class="section-label"><span id="heavy-slots-title" data-i18n="settings.heavySlots.section">Heavy slots</span></div>
-        <div class="switch-row">
-          <span class="switch-label" id="toggle-heavy-slots-label" data-i18n="settings.heavySlots.title">Heavy slot auto-sizing</span>
-          <button type="button" class="info-tip" data-tip-keep data-i18n-tip="settings.heavySlots.explain" data-i18n-attr="aria-label:common.details">i</button>
-          <button type="button" class="switch" id="toggle-heavy-slots" role="switch" aria-checked="false" aria-labelledby="toggle-heavy-slots-label"></button>
-        </div>
-      </section>
-      <section class="settings-section" id="scheduled-runs-settings" aria-labelledby="scheduled-runs-title">
+      <section class="settings-section" id="scheduled-runs-settings" data-pane="auto" aria-labelledby="scheduled-runs-title">
         <div class="section-label"><span id="scheduled-runs-title" data-i18n="schedules.title">Scheduled runs</span></div>
         <!-- Improvement 477: web/schedules.js draws the list and the form into this element. -->
         <div class="schedules-body" id="scheduled-runs-body"></div>
       </section>
-      <section class="settings-section gc" id="gc" aria-labelledby="gc-title">
+      <section class="settings-section" id="heavy-slots-settings" data-pane="auto" aria-labelledby="heavy-slots-title">
+        <div class="section-label"><span id="heavy-slots-title" data-i18n="settings.heavySlots.section">Heavy slots</span></div>
+        <div class="set-card">
+          <div class="set-row">
+            <div class="set-text">
+              <div class="set-name"><span class="switch-label" id="toggle-heavy-slots-label" data-i18n="settings.heavySlots.title">Heavy slot auto-sizing</span></div>
+              <p class="switch-summary" id="toggle-heavy-slots-summary" data-i18n="settings.heavySlots.explain"></p>
+            </div>
+            <button type="button" class="switch" id="toggle-heavy-slots" role="switch" aria-checked="false" aria-labelledby="toggle-heavy-slots-label" aria-describedby="toggle-heavy-slots-summary"></button>
+          </div>
+        </div>
+      </section>
+      <section class="settings-section" id="update" data-pane="update" aria-labelledby="update-title">
+        <div class="section-label"><span id="update-title" data-i18n="settings.update.title">Update</span></div>
+        <div class="set-card">
+          <p class="update-line" id="update-current"></p>
+          <p class="update-line" id="update-latest" role="status" aria-live="polite"></p>
+          <p class="update-note" id="update-error" role="status" hidden></p>
+          <p class="update-note" id="update-note" hidden></p>
+          <p class="update-note" id="update-warning" hidden></p>
+          <div class="update-ask update-questions" id="update-questions" hidden>
+            <p class="update-line" id="update-questions-line" role="status" aria-live="polite"></p>
+            <button type="button" class="update-run" id="update-questions-open" data-i18n="settings.update.openInbox">Open the inbox</button>
+          </div>
+          <div class="update-buttons">
+            <a class="text-btn" id="update-changelog" target="_blank" rel="noopener noreferrer" data-i18n="settings.update.changelog" hidden>See what changed</a>
+            <button type="button" class="text-btn" id="update-check" data-i18n="settings.update.checkNow">Check now</button>
+            <button type="button" class="update-run" id="update-run" data-i18n="settings.update.run" hidden>Update</button>
+          </div>
+          <div class="update-ask" id="update-ask" hidden>
+            <p class="update-line" id="update-ask-message"></p>
+            <pre class="update-ask-text" id="update-ask-text" hidden></pre>
+            <input class="update-ask-input" id="update-ask-input" type="text" autocomplete="off" data-i18n-attr="aria-label:settings.update.consentInput.label" hidden>
+            <button type="button" class="update-run" id="update-ask-go"></button>
+          </div>
+          <p class="update-line" id="update-progress" role="status" aria-live="polite" hidden></p>
+        </div>
+      </section>
+      <section class="settings-section" id="gc" data-pane="update" aria-labelledby="gc-title">
         <div class="section-label"><span id="gc-title" data-i18n="settings.gc.title">Cleanup</span><span class="gc-head"><span class="gc-summary" id="gc-summary" role="status" aria-live="polite"></span><label class="gc-all" id="gc-all-label" hidden><input type="checkbox" id="gc-all"><span data-i18n="settings.gc.selectAll">Select all</span></label></span></div>
-        <ul class="gc-list" id="gc-list" data-i18n-attr="aria-label:settings.gc.list.label"></ul>
-        <p class="gc-message" id="gc-message" role="status" aria-live="polite"></p>
-        <div class="gc-actions"><button type="button" class="text-btn" id="gc-audit" aria-expanded="false" aria-controls="gc-audit-list" data-i18n="settings.gc.audit">View log</button><button type="button" class="text-btn" id="gc-clean" disabled data-i18n="settings.gc.clean">Clean the selected items</button></div>
-        <ul class="gc-audit" id="gc-audit-list" data-i18n-attr="aria-label:settings.gc.audit.label" hidden></ul>
-        <!-- Improvement 683: the gateway cleans the Leftover update files items by itself once per period, off until the user turns it on. web/gc.js decides, app.js wires the controls. -->
-        <div class="gc-auto" id="gc-auto" role="group" aria-labelledby="toggle-gc-auto-label">
-          <div class="switch-row">
-            <span class="switch-label" id="toggle-gc-auto-label" data-i18n="settings.gc.auto.title">Clean leftover update files automatically</span>
-            <button type="button" class="switch" id="toggle-gc-auto" role="switch" aria-checked="false" aria-labelledby="toggle-gc-auto-label" aria-describedby="toggle-gc-auto-summary" disabled></button>
-          </div>
-          <p class="update-note switch-summary" id="toggle-gc-auto-summary" data-i18n="settings.gc.auto.summary">When on, the gateway moves the Leftover update files items in this list to the Trash once per period. The newest saved previous version and the files of an update that is running stay. It does not run during an update. Off by default.</p>
-          <div class="access-form gc-auto-period">
-            <label class="gc-auto-label" for="gc-auto-days" data-i18n="settings.gc.auto.period">Period</label>
-            <select class="access-input" id="gc-auto-days" aria-describedby="gc-auto-status" disabled>
-              <option value="1" data-i18n="settings.gc.auto.day1">Every day</option>
-              <option value="7" selected data-i18n="settings.gc.auto.day7">Every 7 days</option>
-              <option value="30" data-i18n="settings.gc.auto.day30">Every 30 days</option>
-              <option value="custom" data-i18n="settings.gc.auto.custom">Custom</option>
-            </select>
-            <form class="gc-auto-custom" id="gc-auto-custom" novalidate hidden>
-              <input class="access-input" id="gc-auto-custom-days" type="number" min="1" max="365" step="1" inputmode="numeric" autocomplete="off" aria-describedby="gc-auto-status" data-i18n-attr="placeholder:settings.gc.auto.days;aria-label:settings.gc.auto.days">
-              <button type="submit" class="text-btn" id="gc-auto-save" data-i18n="common.save">Save</button>
-            </form>
-          </div>
-          <p class="gc-message" id="gc-auto-status" role="status" aria-live="polite"></p>
+        <div class="set-card">
+          <ul class="gc-list" id="gc-list" data-i18n-attr="aria-label:settings.gc.list.label"></ul>
+                  <p class="gc-message" id="gc-message" role="status" aria-live="polite"></p>
+                  <div class="gc-actions"><button type="button" class="text-btn" id="gc-audit" aria-expanded="false" aria-controls="gc-audit-list" data-i18n="settings.gc.audit">View log</button><button type="button" class="text-btn" id="gc-clean" disabled data-i18n="settings.gc.clean">Clean the selected items</button></div>
+                  <ul class="gc-audit" id="gc-audit-list" data-i18n-attr="aria-label:settings.gc.audit.label" hidden></ul>
+        </div>
+        <div class="set-card">
+          <!-- Improvement 683: the gateway cleans the Leftover update files items by itself once per period, off until the user turns it on. web/gc.js decides, app.js wires the controls. -->
+                  <div class="gc-auto" id="gc-auto" role="group" aria-labelledby="toggle-gc-auto-label">
+                    <div class="switch-row">
+                      <span class="switch-label" id="toggle-gc-auto-label" data-i18n="settings.gc.auto.title">Clean leftover update files automatically</span>
+                      <button type="button" class="switch" id="toggle-gc-auto" role="switch" aria-checked="false" aria-labelledby="toggle-gc-auto-label" aria-describedby="toggle-gc-auto-summary" disabled></button>
+                    </div>
+                    <p class="update-note switch-summary" id="toggle-gc-auto-summary" data-i18n="settings.gc.auto.summary">When on, the gateway moves the Leftover update files items in this list to the Trash once per period. The newest saved previous version and the files of an update that is running stay. It does not run during an update. Off by default.</p>
+                    <div class="access-form gc-auto-period">
+                      <label class="gc-auto-label" for="gc-auto-days" data-i18n="settings.gc.auto.period">Period</label>
+                      <select class="access-input" id="gc-auto-days" aria-describedby="gc-auto-status" disabled>
+                        <option value="1" data-i18n="settings.gc.auto.day1">Every day</option>
+                        <option value="7" selected data-i18n="settings.gc.auto.day7">Every 7 days</option>
+                        <option value="30" data-i18n="settings.gc.auto.day30">Every 30 days</option>
+                        <option value="custom" data-i18n="settings.gc.auto.custom">Custom</option>
+                      </select>
+                      <form class="gc-auto-custom" id="gc-auto-custom" novalidate hidden>
+                        <input class="access-input" id="gc-auto-custom-days" type="number" min="1" max="365" step="1" inputmode="numeric" autocomplete="off" aria-describedby="gc-auto-status" data-i18n-attr="placeholder:settings.gc.auto.days;aria-label:settings.gc.auto.days">
+                        <button type="submit" class="text-btn" id="gc-auto-save" data-i18n="common.save">Save</button>
+                      </form>
+                    </div>
+                    <p class="gc-message" id="gc-auto-status" role="status" aria-live="polite"></p>
+                  </div>
         </div>
       </section>
       <section class="settings-section setup-done" id="setup-done" aria-labelledby="setup-done-title">
         <div class="section-label"><span id="setup-done-title" data-i18n="setup.done.title">Done</span></div>
-        <p class="update-line" id="setup-done-line"></p>
+        <ul class="setup-summary" id="setup-summary"></ul>
         <p class="update-note" data-i18n="setup.done.note">Everything here can be changed later in Settings.</p>
       </section>
-      </div>
-      <footer class="setup-foot" id="setup-foot" hidden>
-        <span class="setup-count" id="setup-count" role="status"></span>
-        <button type="button" class="text-btn" id="setup-back" data-i18n="setup.back">Back</button>
-        <button type="button" class="text-btn" id="setup-skip" data-i18n="setup.skip" hidden>Skip for now</button>
-        <button type="button" class="update-run" id="setup-next" data-i18n="setup.next">Next</button>
-      </footer>
     </div>
-  </aside>
-  <aside class="settings agents" id="agents" role="dialog" aria-labelledby="agents-title" hidden>
+    </div>
+    <footer class="setup-foot" id="setup-foot" hidden>
+      <button type="button" class="text-btn" id="setup-back" data-i18n="setup.back">Back</button>
+      <button type="button" class="text-btn" id="setup-skip" data-i18n="setup.skip" hidden>Skip for now</button>
+      <button type="button" class="update-run" id="setup-next" data-i18n="setup.next">Next</button>
+    </footer>
+  </section>
+  <aside class="layer agents" id="agents" role="dialog" aria-labelledby="agents-title" hidden>
     <div class="settings-card agents-card">
       <header class="settings-head agents-head">
         <h2 class="settings-title" id="agents-title" tabindex="-1" data-i18n="side.agents">Agents</h2>
@@ -375,7 +574,7 @@
       <div class="settings-body agents-body" id="agents-body"></div>
     </div>
   </aside>
-  <aside class="settings manual" id="manual" role="dialog" aria-labelledby="manual-title" hidden>
+  <aside class="layer manual" id="manual" role="dialog" aria-labelledby="manual-title" hidden>
     <div class="settings-card manual-card">
       <header class="settings-head">
         <h2 class="settings-title" id="manual-title" tabindex="-1" data-i18n="manual.title">Manual</h2>
@@ -389,7 +588,8 @@
   <aside class="dev" id="dev">
     <header class="dev-head">
       <span data-i18n="dev.title">Events</span>
-      <button class="text-btn" id="clear-dev" data-i18n="dev.clear">Clear</button>
+      <button type="button" class="text-btn" id="clear-dev" data-i18n="dev.clear">Clear</button>
+      <button type="button" class="icon-btn" id="close-dev" data-i18n-attr="aria-label:dev.close;title:dev.close"><i class="i" style="--i: var(--i-x); --i-size: 16px" aria-hidden="true"></i></button>
     </header>
     <div class="dev-log" id="dev-log"></div>
   </aside>

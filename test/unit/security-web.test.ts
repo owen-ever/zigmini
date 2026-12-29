@@ -170,7 +170,7 @@ test("terminal original-question cleanup retains a held answer's newer draft", a
 			foot: { hidden: false },
 		},
 		sortedDecisions: () => [], decisionById: () => ({ status: "delivered" }), isUnresolved: () => false,
-		cardForDecision: () => null, make, renderInboxItem: () => {}, t: tKo,
+		cardForDecision: () => null, make, renderInboxItem: () => {}, renderSide: () => {}, t: tKo,
 	};
 	const render = new Function(...Object.keys(context), `${await hook("renderInboxList")};return renderInboxList;`)(...Object.values(context));
 	render();

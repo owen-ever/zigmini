@@ -3,14 +3,16 @@ import { setLanguage } from "../../web/i18n.js";
 import * as voice from "../../web/voice.js";
 import {
 	CLAP_KEY, needsVoice, optionStatusLine, restorePlan, TTS_KEY, visibleCommands, VOICE_COMMANDS, VOICE_CONTROL_IDS,
-	VOICE_OFF_CLASS, VOICE_OFF_STATUS_LINE, VOICE_SETTING_PATH, voiceEnabledFrom, voiceSettingRequest, voiceToggleView,
+	VOICE_OFF_CLASS, VOICE_OFF_STATUS_LINE, VOICE_SETTING_PATH, voiceEnabledFrom, voiceSettingRequest,
 } from "../../web/voice.js";
 import { parseOptionCommand } from "../../web/commands.js";
 // @ts-expect-error plain browser module without type declarations
 import { WEB_COMMANDS } from "../../web/slash.js";
 // @ts-expect-error plain browser module without type declarations
 import { describeEvent } from "../../web/devlog.js";
-import { blockRig, GUARDS, SENTENCE } from "./voice-web.guards.ts";
+import mainStrings from "../../web/i18n/main.js";
+import { cssDeclared, settingsSection } from "../fixtures/web-page.ts";
+import { blockRig, GUARDS, load, SENTENCE } from "./voice-web.guards.ts";
 
 // Improvement 71: the web client follows the gateway voice setting (design: .omo/evidence/improvement-71/design.md, "Clients").
 // The decisions live in web/voice.js; app.js wiring is checked on its source, the way shortcuts-web.test.ts does.
@@ -89,9 +91,7 @@ test("turning voice on restores the stored choices the way boot reads them, read
 	expect(CLAP_KEY).toBe("zgw.clap.enabled");
 });
 
-test("the toggle shows the setting with aria-pressed and the PUT carries {enabled} as JSON; /옵션 reports the setting first", () => {
-	expect(voiceToggleView(true)).toEqual({ text: "음성 켜짐", pressed: true });
-	expect(voiceToggleView(false)).toEqual({ text: "음성 꺼짐", pressed: false });
+test("the PUT carries {enabled} as JSON; /옵션 reports the setting first", () => {
 	expect(voiceSettingRequest(false)).toEqual({ method: "PUT", headers: { "content-type": "application/json" }, body: '{"enabled":false}' });
 	expect(JSON.parse(voiceSettingRequest(true).body)).toEqual({ enabled: true });
 	expect(optionStatusLine(true, { tts: true, wake: false, clap: true }).startsWith("옵션: 음성 켜짐")).toBe(true);
@@ -108,27 +108,39 @@ test("voice.updated goes to the system panel of the event log, like profile.upda
 	expect(describeEvent("in", { type: "profile.updated", data: {} }).cat).toBe("system");
 });
 
-test("the header has an always-visible #toggle-voice button and the voice-off class hides exactly the four voice controls", async () => {
+test("the Voice pane has an always-visible #toggle-voice switch and the voice-off class hides exactly the four voice controls", async () => {
 	const html = await read("../../web/index.html");
-	const button = /<button[^>]*id="toggle-voice"[^>]*>([^<]*)<\/button>/.exec(html);
+	const { pane, markup } = settingsSection(html, "voice-settings");
+	expect(pane).toBe("voice");
+	const button = /<button[^>]*id="toggle-voice"[^>]*><\/button>/.exec(markup);
 	expect(button).not.toBeNull();
-	expect(button![0]).toContain('class="text-btn"');
-	expect(button![0]).toContain('aria-pressed="true"');
-	// The tip and the text follow the UI language (web/i18n/main.js, improvement af188563); renderVoiceToggle draws the text.
-	expect(button![0]).toContain('data-tip-keep data-i18n-tip="head.voice.tip"');
-	expect(button![1]?.trim()).toBeTruthy();
-	expect(between(html, '<div class="chat-actions">', "</div>")).toContain('id="toggle-voice"');
+	for (const part of ['class="switch"', 'role="switch"', 'aria-labelledby="toggle-voice-label toggle-voice-state"']) expect(button![0], part).toContain(part);
+	expect(button![0]).not.toContain(" hidden");
+	// The name and what the switch does stand beside it in the UI language; the state's words are drawn by renderVoiceToggle.
+	expect(markup).toContain('id="toggle-voice-label" data-i18n="settings.nav.voice"');
+	expect(markup).toContain('id="toggle-voice-summary" data-i18n="head.voice.tip"');
+	expect(markup).toContain('id="toggle-voice-state"');
+	for (const lang of ["en", "ko"] as const) for (const key of ["settings.nav.voice", "head.voice.tip"]) expect(mainStrings[lang][key], `${lang}:${key}`).toBeTruthy();
+	// The chat's menu leads to the pane.
+	expect(html).toContain('id="menu-voice"');
+	expect(await read("../../web/app.js")).toContain('$("menu-voice").onclick = () => openSettings("voice");');
 	for (const id of VOICE_CONTROL_IDS) expect(html).toContain(`id="${id}"`);
 	expect([...VOICE_CONTROL_IDS]).toEqual(["mic", "toggle-wake", "toggle-clap", "toggle-tts"]);
 	const css = await read("../../web/style.css");
+	// The microphone hides by itself; a switch hides with its whole row, so no name is left without its control.
 	const rule = /^([^{\n]*\.voice-off[^{\n]*)\{\s*display:\s*none;\s*\}/m.exec(css);
 	expect(rule).not.toBeNull();
-	const selectors = rule![1]!.split(",").map((s) => s.trim()).sort();
-	expect(selectors).toEqual(VOICE_CONTROL_IDS.map((id) => `.${VOICE_OFF_CLASS} #${id}`).sort());
+	const part = (id: string) => (id === "mic" ? "#mic" : `#${id}-row`);
+	expect(rule![1]!.split(".voice-off ").length).toBe(3);
+	expect([...rule![1]!.matchAll(/#[\w-]+/g)].map((match) => match[0]).sort()).toEqual(VOICE_CONTROL_IDS.map(part).sort());
+	for (const id of VOICE_CONTROL_IDS.filter((control) => control !== "mic")) {
+		const row = markup.slice(markup.indexOf(`<div class="set-row" id="${id}-row">`));
+		expect(row.slice(0, row.indexOf("</button>")), id).toContain(`id="${id}"`);
+	}
 	expect(VOICE_OFF_CLASS).toBe("voice-off");
 	// No rule targets the toggle (only a comment names it), so it stays visible with no-mic and with voice-off.
 	expect(css.replace(/\/\*[\s\S]*?\*\//g, "")).not.toContain("#toggle-voice");
-	expect(css).toMatch(/^\.no-mic #mic, \.no-mic #toggle-wake, \.no-mic #toggle-clap \{ display: none; \}$/m);
+	expect(css).toMatch(/^\.no-mic #mic, \.no-mic #toggle-wake-row, \.no-mic #toggle-clap-row \{ display: none; \}$/m);
 });
 
 test("app.js reads the setting on every connect, applies voice.updated and the PUT response live, and toggles the class on the app root", async () => {
@@ -175,14 +187,18 @@ test("every path to /api/tts, /api/tts/summary, /api/transcribe and /api/voice r
 
 // ---- Improvement 700: a gateway that cannot run voice says so with a sentence in its setting answer, and the page blocks by it alone ----
 
-test("the header holds the info button and the note of the blocked toggle, hidden until the gateway says voice is unsupported", async () => {
+/** The row of the voice switch in web/index.html: the switch, the info button beside its name and the note. */
+async function voiceRow(): Promise<{ toggle: string; why: string; note: string }> {
 	const html = await read("../../web/index.html");
-	// One header item, so a wrap never parts the toggle from its info button.
-	const gate = /<span class="voice-gate">(<button[^>]*id="toggle-voice"[^>]*>)[^<]*<\/button>(<button[^>]*id="voice-why"[^>]*>)i<\/button>(<span[^>]*id="voice-unsupported"[^>]*>)<\/span><\/span>/.exec(html);
-	expect(gate).not.toBeNull();
-	const [, toggle, why, note] = gate as unknown as [string, string, string, string];
-	// The disabled toggle is described by the note's text, also while the note is closed.
-	expect(toggle).toContain('aria-describedby="voice-unsupported"');
+	const row = between(html, '<div class="set-row" id="toggle-voice-row">', '<div class="set-row" id="toggle-tts-row">');
+	const name = /<div class="set-name"><span [^>]*id="toggle-voice-label"[^>]*>[^<]*<\/span>(<button[^>]*id="voice-why"[^>]*>)i<\/button>(<span[^>]*id="voice-unsupported"[^>]*>)<\/span><\/div>/.exec(row);
+	const toggle = /<button[^>]*id="toggle-voice"[^>]*>/.exec(row);
+	if (!name || !toggle) throw new Error("voice_row_missing");
+	return { toggle: toggle[0], why: name[1]!, note: name[2]! };
+}
+
+test("the row of the switch holds the info button and the note of the blocked toggle, hidden until the gateway says voice is unsupported", async () => {
+	const { toggle, why, note } = await voiceRow();
 	expect(toggle).not.toContain("disabled");
 	for (const part of ['type="button"', 'class="info-tip"', 'data-i18n-attr="aria-label:common.details"', 'aria-expanded="false"', 'aria-controls="voice-unsupported"',
 		'aria-describedby="voice-unsupported"', " hidden"]) expect(why, part).toContain(part);
@@ -191,10 +207,17 @@ test("the header holds the info button and the note of the blocked toggle, hidde
 	expect(note).toContain('class="zgw-tip"');
 	expect(note).toContain(" hidden");
 	const css = await read("../../web/style.css");
-	expect(css).toContain("\n.voice-gate { display: flex; gap: 4px; }\n");
-	expect(css).toContain("\n.voice-gate .info-tip { align-self: center; }\n");
-	expect(css).toContain("\n.voice-gate .text-btn:disabled, .voice-gate .text-btn:disabled:hover { background: var(--bg-input); opacity: 0.5; cursor: default; }\n");
-	expect(css).toContain("\n.info-tip[hidden] { display: none; }\n");
+	// The info button stands in the line of the name, centred on it.
+	expect([cssDeclared(css, ".set-name", "display"), cssDeclared(css, ".set-name", "align-items")]).toEqual(["flex", "center"]);
+	expect([cssDeclared(css, ".switch:disabled", "opacity"), cssDeclared(css, "button:disabled", "cursor")]).toEqual(["0.5", "default"]);
+	expect(cssDeclared(css, "[hidden]", "display")).toBe("none !important");
+});
+
+test("where voice cannot run, the toggle itself says so: the gateway's sentence describes it and takes the place of the line that tells how to turn voice on", async () => {
+	// The disabled toggle is described by the note's text, also while the note is closed.
+	expect((await voiceRow()).toggle).toMatch(/aria-describedby="(?:[^"]* )?voice-unsupported[" ]/);
+	const toggle = between(await read("../../web/app.js"), "function renderVoiceToggle() {", "\n}");
+	expect(toggle).toContain('$("toggle-voice-summary").textContent = sentenceOf(voice.unsupported) ?? t("head.voice.tip");');
 });
 
 test("app.js blocks the toggle, the typed commands, the /옵션 line and the slash menu by the sentence of the setting answer, and opens them when an answer has none", async () => {
@@ -206,11 +229,10 @@ test("app.js blocks the toggle, the typed commands, the /옵션 line and the sla
 	expect(readSetting).toContain("await applyVoiceSetting(voiceEnabledFrom(body));");
 	const toggle = between(app, "function renderVoiceToggle() {", "\n}");
 	expect(toggle).toContain("voiceBlock.render(voice.unsupported);");
-	expect(toggle).toContain('voiceButton.setAttribute("data-tip", sentenceOf(voice.unsupported) ?? t("head.voice.tip"));');
 	const mount = between(app, "const voiceBlock = mountVoiceBlock({", "function renderVoiceToggle() {");
 	expect(mount).toContain('doc: document, toggle: voiceButton, why: $("voice-why"), note: voiceNote,');
-	// Under the header's last row, so the note covers no header button however the header wraps.
-	expect(mount).toContain('bottom: voiceButton.closest(".chat-head").getBoundingClientRect().bottom');
+	// Under the whole row, so the note covers neither the switch nor what it says, however the row wraps.
+	expect(mount).toContain('bottom: $("toggle-voice-row").getBoundingClientRect().bottom');
 	expect(mount).toContain('window.addEventListener("resize", () => voiceBlock.close());');
 	const option = between(app, "async function applyOptionCommand(command) {", 'if (command.kind === "readFull")');
 	expect(option).toContain("const unsupported = unsupportedReply(command, voice.unsupported);");
@@ -252,4 +274,5 @@ test("where voice cannot run the slash menu offers neither voice on nor voice of
 
 // The guards also run in the mutation run, where the language is the default (en); here the Korean tests set ko.
 beforeEach(() => setLanguage("ko"));
-for (const guard of GUARDS) test(`guard: ${guard.name}`, () => { setLanguage("en"); return guard.run(voice); });
+const modules = await load("", new URL("../..", import.meta.url).pathname);
+for (const guard of GUARDS) test(`guard: ${guard.name}`, () => { setLanguage("en"); return guard.run(modules); });

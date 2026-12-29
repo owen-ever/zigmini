@@ -148,7 +148,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 
 /** The lines that drew the avatar's motion together with the engine line, and now draw the engine line alone. */
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: "web/app.js", anchor: "els.thread.textContent = conv?.threadId", lines: 7 },
+	{ file: "web/app.js", anchor: "els.thread.textContent = conv?.threadId", lines: 8 },
 	{ file: "web/app.js", anchor: 'case "activity.updated":', lines: 3 },
 	{ file: "web/app.js", anchor: 'connState = "connected";', lines: 3 },
 	{ file: "web/app.js", anchor: "documents.disconnect();", lines: 3 },

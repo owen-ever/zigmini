@@ -21,9 +21,9 @@ When the installation is done, the "Set up zigmini" page opens in the Mac's brow
 2. **Connect your phone (optional).** To use zigmini on your phone, too, choose how the phone connects, install the app and enroll the phone. A QR code shows only after you click **Create**. With **Home Wi-Fi only**, you then allow the phone on the computer. The steps are in [2.8 under "Device enrollment"](#device-enrollment). You can also do this later in Settings. Press **Next**.
 3. **Start chatting.** Press **Start chatting**. The chat opens and the guided tour begins. It shows you the main buttons one by one.
 4. **Send your first message.** Type a question or a job in the input box at the bottom and press **Send**. Example: "Will it rain this weekend?"
-5. **Hand over big jobs as works.** Once you type, two buttons show above Send. Use **Ultra send** for a job whose result has to be right. Use **Swarm send** for a big job with several parts. You'll find more in [2.2 under "Ultra send and Swarm send"](#ultra-send-and-swarm-send).
-6. **Watch the progress.** Each work shows as a slot in **Work status** on the left. On a narrow screen, press the face button at the top left.
-7. **Answer questions.** When zigmini needs an answer or your permission, a number shows on the **Inbox** button at the top. Press it to answer.
+5. **Hand over big jobs as works.** Once you type, two buttons show beside the input box (on a phone, above Send). Use **Ultra send** for a job whose result has to be right. Use **Swarm send** for a big job with several parts. You'll find more in [2.2 under "Ultra send and Swarm send"](#ultra-send-and-swarm-send).
+6. **Watch the progress.** Each work shows as a slot in the work status drawing on the right. Press **Work status** in the menu to see it large, with the details of each work.
+7. **Answer questions.** When zigmini needs an answer or your permission, a number shows on **Inbox** in the menu. Press it to answer.
 8. **Install the Aside browser (recommended).** If you want zigmini to open, read and click websites, it's a good idea to install Aside. The steps are in [5.5, "Aside browser, recommended"](#55-aside-browser-recommended).
 
 Here's where to find the things you'll look for most.
@@ -31,12 +31,13 @@ Here's where to find the things you'll look for most.
 | What you want to do | Where to open it | More about it |
 | --- | --- | --- |
 | Sign in to a model account | Settings > Model accounts | [2.8 Model accounts](#model-accounts) |
-| Use zigmini on your phone | Settings > Device enrollment, Download the app | [2.8 Device enrollment](#device-enrollment), [4.2 Device registration](#42-device-registration) |
-| Give work at a set time | Settings > Scheduled runs | [2.8 Scheduled runs](#scheduled-runs) |
+| Use zigmini on your phone | Settings > Phone and access | [2.8 Device enrollment](#device-enrollment), [4.2 Device registration](#42-device-registration) |
+| Give work at a set time | Settings > Automatic runs | [2.8 Scheduled runs](#scheduled-runs) |
 | Set your nickname | Double-click your name at the bottom left | [2.8 Profile](#profile) |
-| Change the screen language | Settings > Language | [2.8 Language](#language) |
-| Update zigmini | Settings > Update | [5.3 How to update](#53-how-to-update) |
-| See the tour again | Settings > Guided tour > Show the tour again | [2.8 Guided tour](#guided-tour) |
+| Change the screen language | Settings > Display and language | [2.8 Language](#language) |
+| Switch between the light and the dark screen | Settings > Display and language | [2.8 Theme and low-spec mode](#theme-and-low-spec-mode) |
+| Update zigmini | Settings > Update and cleanup | [5.3 How to update](#53-how-to-update) |
+| See the tour again | Settings > Display and language > Show the tour again | [2.8 Guided tour](#guided-tour) |
 | Open this manual | Web: Settings > Manual. App: short press the status tag at the top > Manual | [2.10 Viewing the manual](#210-viewing-the-manual) |
 
 ## 2. Web screen
@@ -45,33 +46,35 @@ Here's where to find the things you'll look for most.
 
 The web screen has three parts.
 
-- Left sidebar: the default agent (main) conversation, the agent group with one conversation per agent, the work status area, your profile and the default agent profile. While an agent conversation is open, the profile shows that agent's name and icon instead. The "Engine" badge at the top shows the engine connection. The line under your name shows the gateway connection. At phone width the sidebar is hidden, so a "Waiting to reconnect" line comes up at the top of the screen when the connection breaks, and it goes away once the page is connected again.
-- Center chat: the header, the message list and the input box.
-- Right panels: the inbox and the event panel open here. Settings opens as a window in the middle of the screen.
+- Menu on the left: **Click** (the chat with the default agent), **Inbox**, **Work status** and **Settings**. One of them fills the middle of the screen at a time. Under the logo, a line shows the gateway connection. When the agent engine isn't ready, that line says so, too. Below the menu are your agents, your profile and the default agent's profile. While an agent conversation is open, the profile shows that agent's name and icon instead.
+- The screen in the middle: the chat has a header, the message list and the input box.
+- Side column on the right, next to the chat and the inbox: your AI subscription usage, the work status drawing, and **Items to check** with the questions that wait for you. **Fold** turns the column into a narrow strip with three numbers. Press one of them to open the column at that part. The usage number belongs to the account that the default agent's model uses. Point at it to see which account that is.
 
-The header has these items.
+On a smaller window, or when you zoom in with the browser, the screen makes room by itself.
+
+- Below 1280 pixels the side column starts folded.
+- Below 1024 pixels an opened side column lies over the chat. Press **Fold** to see the whole chat again.
+- Up to 900 pixels the menu shows icons.
+- At phone width the menu is a bar at the bottom: **Click**, **Inbox**, **Work** and **More** (the settings). There is no side column, so the usage stands at the top of **Work**. When the connection breaks, a "Waiting to reconnect" line comes up at the top of the screen, and it goes away once the page is connected again.
+
+The header of the chat has these items.
 
 | Item | What it does |
 | --- | --- |
-| Zig face button | Shows work status. At phone width it switches to the work status view. |
 | Model picker | Shows this conversation's model. A dedicated model has "(designated model)" beside the locked picker, so the designation stays visible even when a long name is shortened. In main, a change sets the global model. In an agent conversation without a designated model, a change applies to that conversation only, and **Follow global model** drops that conversation's own choice so it follows the global model again. A pending switch is shown separately and applies after compaction on the next message. |
 | New session | Starts a fresh agent session for this conversation. A confirmation comes first. The history on screen stays, and part of the recent conversation is handed to the new session. In an agent conversation whose definition changed, the button is highlighted and reads "Apply with new session". In main, when something holds the change, a "New session is held" card shows instead. It lists why it is held (for example "A turn is running" or "Subtasks are running"), when the change happens, what moves to the new session (part of the recent conversation, open works and decisions, an unfinished goal, unfinished todo items, subtasks that keep running) and what stops when the old session closes. Click Change anyway or Cancel. Change anyway schedules a forced change: a running turn finishes first, open confirmations or questions must close first, and the gateway waits up to 5 minutes for background work before it closes the old session. |
-| Voice on / Voice off | Turns the gateway's voice servers on or off. With voice off, the mic, wake word, clap detection and spoken answers are unavailable. Voice doesn't work on a Windows PC yet: the button can't be pressed there, and the **i** beside it says why. |
-| Install voice | Shown only on an npm install without voice. It downloads and installs the voice servers. |
-| Clap detection on / Clap detection off | Two claps turn wake word listening on or off. |
-| Wake word off / Waiting for Hey Zig | When it hears "Hey Zig", it writes down what you say into the input box. |
-| Spoken replies on / Spoken replies off | Reads answers aloud. |
-| Inbox | Opens questions and approval requests waiting for you. The badge shows how many need you. |
-| Events | Opens the event panel. While it's open, the chat also shows the agent's thinking and progress lines. The panel's **Clear** button clears the events shown. It isn't available on a narrow screen. |
-| Agents | Opens the Agents window. In this version it shows only a notice that agents are coming in an update. |
-| Settings | Opens settings. |
+| **…** (More) | Opens a small menu with the four items below. |
+| … > Voice | Opens the voice settings. See [2.9 Voice on the web](#29-voice-on-the-web). |
+| … > AI subscription usage | Goes to the usage panel. |
+| … > Events | Opens the event panel in place of the side column. While it's open, the chat also shows the agent's thinking and progress lines. The panel's **Clear** button clears the events shown. |
+| … > Agents | Opens the Agents window. In this version it shows only a notice that agents are coming in an update. |
 
-If the browser can't use a microphone, the mic, wake word and clap detection buttons don't show.
+The input box has **Memo**, the clip, the mic and Send. The clip opens a menu: attach images, attach a file of this computer, refer to a message, or pick a skill or command. While the agent writes its answer, **Stop** shows beside Send. If the browser can't use a microphone, the mic doesn't show.
 
-Notice lines can also show up in the header.
+Notice lines can also show up under the header.
 
 - Schema notice: the agent engine's data format is newer than the gateway's.
-- New version notice: click it to open the update area in settings.
+- New version notice: click it to open **Update and cleanup** in the settings.
 - "Switching session": a session switch is running. You can't send messages meanwhile.
 - "Forced change scheduled": a forced change waits for the running turn to end.
 - "Forced change: waiting for background work (until {time})": the forced change waits for background work. At that time the gateway closes the old session anyway.
@@ -101,7 +104,7 @@ Messages you send one after another reach the agent in that order. A message you
 
 #### Ultra send and Swarm send
 
-Once you type text, two more buttons show above the send button. Both start a new work with your text. For something simple, just press **Send**.
+Once you type text, two more buttons show beside the input box, over the side column. Where the side column is folded they are two circles with an icon, and on a phone they stand above Send. Both start a new work with your text. For something simple, just press **Send**.
 
 | | Ultra send | Swarm send |
 | --- | --- | --- |
@@ -135,7 +138,7 @@ To summarize on demand, send `/compact` in a gateway chat (main or another web o
 
 The gateway opens main and work sessions in the engine's existing app mode, so replies are shaped for the chat screen rather than a terminal. You don't need to change any setting. App mode doesn't guarantee that every model answer follows a requested format such as valid JSON, and it doesn't change the summary recovery above.
 
-The sidebar lists only the main conversation and one conversation per agent. For another role conversation, create an agent (see Agents). Conversations made with the "+" button of earlier versions no longer appear anywhere; the gateway keeps their data.
+The menu lists only the main conversation and one conversation per agent. For another role conversation, create an agent (see Agents). Conversations made with the "+" button of earlier versions no longer appear anywhere; the gateway keeps their data.
 
 #### Slash command menu
 
@@ -312,7 +315,7 @@ Code blocks and quotes in messages have a **Copy** button that copies only that 
 
 ### 2.4 Last sent strip
 
-A line under the header shows the last message you sent in this conversation. Image and reference counts show too. Click the line to expand the full text. Click again to collapse it.
+A line under the chat's header shows the last message you sent in this conversation. Image and reference counts show too. Click the line to expand the full text. Click again to collapse it.
 
 ### 2.5 Recalling sent messages
 
@@ -328,7 +331,7 @@ It only works under these rules.
 
 ### 2.6 Inbox
 
-The inbox collects the questions and approval requests the agent sends you. Open it with the header's **Inbox** button or Ctrl+C. The badge counts items that need you.
+The inbox collects the questions and approval requests the agent sends you. Open it with **Inbox** in the menu or Ctrl+C. The badge counts items that need you. The side column lists the same questions under **Items to check**, and **Check** on a ticket goes to that question.
 
 Each item shows some of these buttons, depending on its state.
 
@@ -353,7 +356,7 @@ Each question on a card takes one of two answers: a picked choice or an answer y
 
 ### 2.7 Work status view
 
-The work status area sits in the sidebar. Zig is in the middle, and each work you gave out shows as a slot. A slot shows the work title, state, the assigned model (the model id and thinking level the work session got when you gave the work out) and time. Changing main's model later doesn't change it. There are 6 work slots. If there are more works, a badge such as "+2 waiting" shows how many wait for a free slot. An empty slot reads "Empty". A work that started before the gateway kept model records shows "No record" instead of a model.
+The work status drawing stands in the side column, and large on the **Work status** screen. Zig is in the middle, and each work you gave out shows as a slot. A slot shows the work title, state, the assigned model (the model id and thinking level the work session got when you gave the work out) and time. Changing main's model later doesn't change it. There are 6 work slots. If there are more works, a badge such as "+2 waiting" shows how many wait for a free slot. An empty slot reads "Empty". A work that started before the gateway kept model records shows "No record" instead of a model.
 
 A second model line shows up only when there is more to tell:
 
@@ -368,17 +371,47 @@ For example, `claude-opus-5-5 · high` and under it `now claude-sonnet-5 · sub 
   - "Stopped": the work stopped without saying that it was done, and nothing of it runs now. The slot says when it stopped and what it last reported. The gateway tells main.
   - "Unresponsive": the work runs, but it hasn't left a record for a while. The slot says for how many minutes. If that goes on, the slot turns to "Broken".
 - Heavy command tag: agents run heavy commands (full tests, builds, mutation runs) in heavy slots through `zigmini heavy`, or `bun run heavy` in the gateway's own repository. When a work runs one, its slot shows a small tag with the kind, for example `test`. When main runs one, the tag shows under Zig. A filled tag means the command holds a slot. A dotted tag means it waits for one. Point at the tag's slot to see the slots, the command, when it started, the expected end or start and the queue position. See [Heavy slots](#heavy-slots). An install that doesn't use heavy slots never shows the tag.
+- Click a slot to see the work's details on the **Work status** screen: who does it and with which model, when it started, its last activity, its work ID and its newest reports. Below them are the other works with a problem. If the inbox holds a question about that work, **Handle it in the inbox** goes straight to it.
 - Click a **Completed** or **Cancelled** work's slot to clear it. With the keyboard, focus the slot and press Enter or Space. A **Broken** slot stays until the work moves on; answer its "Broken work" card in the inbox instead.
 - A **Failed** slot stays too, so a failure can't vanish before someone deals with it. Ask Zig to cancel the work or to send it a new instruction. The slot then shows the work again, and you can clear it once it reads **Cancelled** or **Completed**.
 - Right-click a work's slot to copy its work ID.
-- The fold button hides and shows the work status area.
+- The fold button in the side column hides and shows the drawing.
 - The gateway keeps the slots, so the web and the app show the same board.
 
-At phone width the sidebar is hidden. Click the Zig face in the header to switch to a view with only work status. The top left button, the browser's Back, or Esc returns to chat.
+At phone width, press **Work** in the bar at the bottom. A work's details open over the screen; the arrow at the top left or the browser's Back closes them.
+
+#### AI subscription usage
+
+The usage panel stands at the top of the side column (on a phone, at the top of **Work**). It has a row for each limit of your Claude and ChatGPT accounts, and in it a cell for each account: its number, a percentage, a bar and the time until the limit starts over.
+
+- **Used** and **Left** switch every number and every bar between what you have used and what is left.
+- The mark on a bar is the **even pace**: how much would be used by now if you used the same amount every hour. In the "Used" view, a bar that ends before the mark lasts until the limit starts over.
+- Press **Details** at the end of a row to see all limits of those accounts.
+- An account that needs a new sign-in, or whose limits couldn't be read, says so in its cell. When a provider doesn't answer, the panel keeps the last values it saw and says how old they are.
+- The gateway asks the providers at most once every 10 minutes. So the panel can be a few minutes behind.
 
 ### 2.8 Settings
 
-Open it with the header's **Settings** button. Close it with Esc, the × button, or a click outside the card.
+Press **Settings** in the menu. The list on the left has eight groups, and the chosen one shows beside it. On a phone, press **More** at the bottom, then a group. Esc or another menu item leaves the settings.
+
+| Group | What is in it |
+| --- | --- |
+| Display and language | Theme, low-spec mode, language, guided tour, this manual |
+| Voice | Voice, clap detection, wake word, spoken replies, voice install |
+| Notifications and chat | Notifications, main conversation |
+| Model accounts | Sign-in and accounts of the models |
+| Phone and access | External access, device enrollment, the app, registered devices |
+| Security check | Security check, remembered values, security baseline |
+| Automatic runs | Scheduled runs, heavy slots |
+| Update and cleanup | Update, cleanup |
+
+#### Theme and low-spec mode
+
+**Colour theme** picks the **Light** or the **Dark** screen, or lets it **Follow the device**. Follow the device is the default.
+
+**Low-spec mode** turns the see-through buttons and their waves into plain buttons, and the logo stands still. Everything stays at its place and works the same. Turn it on when the computer is slow. The work status drawing keeps moving, because its movement tells you what the works do. Low-spec mode is off by default.
+
+Both choices belong to this browser only. The phone app has its own.
 
 #### Language
 
@@ -388,7 +421,7 @@ The Language selector picks the screen language for the whole gateway: English o
 
 A short guided tour begins when you open the chat for the first time. It starts by itself once per browser. **Show the tour again** plays it from the start.
 
-The tour shows the input box, the Aside recommendation, Ultra send and Swarm send, Work status, your name, New session, the Inbox and Settings. Then it shows Model accounts, Heavy slots, Scheduled runs and the Manual button inside Settings.
+The tour shows the input box, the Aside recommendation, Ultra send and Swarm send, Work status, your name, New session, the Inbox and Settings. Then it opens the settings and shows Model accounts, Heavy slots, Scheduled runs and the Manual button. It opens the screen of each step by itself.
 
 - When you see **Next**, press it to go on. A step without **Next** goes on when you press the highlighted button.
 - At the input box step, typing one character also goes on. Nothing is sent.
@@ -402,7 +435,7 @@ The Android app has no tour.
 
 #### Profile
 
-The profile sits at the bottom of the sidebar.
+The profile sits at the bottom of the menu. On a phone it stands under the list of the settings.
 
 | Target | How | Rules |
 | --- | --- | --- |
@@ -657,7 +690,15 @@ A script runs with this Mac user's permissions and nobody watches it. Don't writ
 
 #### Voice settings
 
-Voice settings live in the header buttons, not in the settings card. See the table in 2.1 and section 2.9.
+The **Voice** group of the settings has a switch for each item below. A Windows PC can't use voice yet: the switch can't be turned on there, and the line under it says why.
+
+| Item | What it does |
+| --- | --- |
+| Voice | Turns the gateway's voice servers on or off. With voice off, the mic, wake word, clap detection and spoken replies are unavailable. |
+| Clap detection | Two claps turn wake word listening on or off. |
+| Wake word | When it hears "Hey Zig", it writes down what you say into the input box. |
+| Spoken replies | Reads answers aloud. |
+| Voice install | Shown only on an npm install without voice. It downloads and installs the voice servers. |
 
 #### Heavy slots
 
@@ -681,24 +722,24 @@ Commands started from a branch older than this feature ignore the total and the 
 
 ### 2.9 Voice on the web
 
-Voice features work only while the header button reads **Voice on**.
+Voice features work only while **Voice** is on in the settings. **…** > **Voice** in the chat's header goes there.
 
-- Mic: click **Mic** and speak. Click again to send.
+- Mic: click the mic beside Send and speak. Click again to send.
 - Spoken answers: when on, answers are read aloud.
 - Wake word: when on, it waits for "Hey Zig". What you say next fills the input box and is sent after a few seconds. The send button counts down. Press Esc or edit the input to cancel the auto send. Saying "cancel" or "stop" works too. If you say only "Hey Zig", "Speak now" shows and it takes what you say next.
 - "Hey hey hey": stops the running work and waits for your next words.
 - "귀 닫아" (close your ears): say "Hey Zig, 귀 닫아", or type "귀 닫아" or `/closeears` in the input box and send it, to turn wake word listening off.
-- Clap detection: when on, two claps turn wake word listening on or off. While voice is on, it's on from the start, so the browser may ask you to allow the microphone. While voice is off, the page doesn't ask for it. If you don't want clap detection, click **Clap detection on** to turn it off.
+- Clap detection: when on, two claps turn wake word listening on or off. While voice is on, it's on from the start, so the browser may ask you to allow the microphone. While voice is off, the page doesn't ask for it. If you don't want clap detection, turn off **Clap detection** in the voice settings.
 
 ### 2.10 Viewing the manual
 
-- Web: click the **Manual** button at the top of the settings dialog. The version in the selected screen language opens first. The language button ("English" or "한국어") or the link on the first line of the document switches to the other language. Esc, the close button (×) or a click outside the dialog closes it.
+- Web: click **Manual** at the top of the settings. The version in the selected screen language opens first. The language button ("English" or "한국어") or the link on the first line of the document switches to the other language. Esc, the close button (×) or a click outside the dialog closes it.
 - App: short press the header status tag (for example "Checking the work state") to open the gateway connection screen, then tap its **Manual** button. The language button ("English" or "한국어") switches to the other language. **Close** or Back returns to the connection screen.
 - When the gateway does not serve the manual, the notice "This gateway version has no manual." shows. Update the gateway to read it.
 
 ### 2.11 Agents
 
-**Coming in an update:** agents are paused in this version. The sidebar agent group shows "Agents return in an update." The Agents window shows "Coming in an update" and a short notice. You can't create, open, edit or message an agent. The default agent can't send collaboration requests to agents either. Agents you already made, their conversations and their files stay as they are, and you can use them again after the update. The rest of this section describes the feature as it works when it's open.
+**Coming in an update:** agents are paused in this version. **My agents** in the menu shows "Agents return in an update." The Agents window shows "Coming in an update" and a short notice. You can't create, open, edit or message an agent. The default agent can't send collaboration requests to agents either. Agents you already made, their conversations and their files stay as they are, and you can use them again after the update. The rest of this section describes the feature as it works when it's open.
 
 An agent is a conversation with a role, which you create on the web. Each agent has its own conversation, history, engine session and knowledge folder. It's separate from the default agent (main, Zig). The default agent stays your assistant and keeps managing work and the inbox. An agent does one job, like interview practice, and doesn't manage work or other sessions. No agents come built in.
 
@@ -714,7 +755,7 @@ The usual flow: create the agent, upload its material, talk with it, then downlo
 {"version":1,"title":"From a new agent to its outputs","nodes":[{"id":"create","label":"Create (+ Agent)"},{"id":"upload","label":"Upload to knowledge/source/"},{"id":"chat","label":"Talk in the agent conversation"},{"id":"outputs","label":"Download from knowledge/outputs/"}],"edges":[{"from":"create","to":"upload"},{"from":"upload","to":"chat"},{"from":"chat","to":"outputs"}]}
 ```
 
-- **Sidebar.** Agents appear in their own group. The **⋯** button beside the group name (or **Agents** at the top of the chat) opens the Agents screen with three views: **List**, **Shared defaults** and **Archive**. You create and edit agents only on this screen: **+ Agent** in **List** creates one, and **Edit** on a row opens its editor. The sidebar and the chat header have no add or edit button. Each agent has exactly one conversation.
+- **Menu.** Agents appear in their own group. The **⋯** button beside the group name (or **…** > **Agents** in the chat's header) opens the Agents screen with three views: **List**, **Shared defaults** and **Archive**. You create and edit agents only on this screen: **+ Agent** in **List** creates one, and **Edit** on a row opens its editor. The menu and the chat header have no add or edit button. Each agent has exactly one conversation.
 - **Conversation.** Replies in an agent conversation carry the agent's name and icon. An agent without an icon shows the first letter of its name.
 - **Editor.** **Name** and **One-line purpose** are required. Optional fields: **Icon**, **Model** (choose from the list), **Thinking level**, **Allowed skills**, **Web research (web_search, webfetch)**, **App notification when the reply ends**, the two rule switches **Shared rules** and **Override rules**, and **MEMORY.md limit (bytes)** (0 to 32768). There's no schema version field; the gateway writes it for you. **Shell (prohibited)** and **Code execution (prohibited)** show as switches that stay off, with the reason: shell and code execution bypass the knowledge folder path checks. Each field shows where its value comes from: package default, shared default or this agent. The body is the **Role instructions**. Above it, **How to write role instructions** lists four parts: **Scope**, **Tasks**, **Not to do** and **Form of address**. Write "Call the user ○○" there to change how the agent addresses you; otherwise the profile nickname rule applies.
 - **Model.** Choose from one list grouped by provider. You don't type a provider or model ID: the provider is chosen automatically from the selected entry. Selecting or clearing a model updates both fields in one edit, so draft autosave and previews never receive a half-updated pair from that action. Saving keeps the exact `model.provider` and `model.modelId` together, even if two providers use the same ID. The same picker works for new agents, existing agents, **Shared defaults** and reopened drafts.

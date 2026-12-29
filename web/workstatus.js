@@ -747,10 +747,10 @@ export function signalUserMessage(parts, motion) {
  * `reported`). Zig (the hub) is the main session: its ring turns while main is working and stands still otherwise. While
  * [motion] is on, Zig keeps shooting dots at running cards, a card whose signature changed gets a packet and a pulse, and a
  * work whose report Zig has just passed on sends a diamond from its card (or from below, waiting for a slot) into Zig. A
- * clearable card is a button: activating it calls `parts.onDismiss(id)`.
+ * clearable card is a button: activating it calls `parts.onDismiss(id)`; any other card opens its work with `parts.onOpen(id)`.
  */
 export function renderWorkStatus(parts, view, previous, motion) {
-	const { graph, caption, more, list, tip, region, onDismiss } = parts;
+	const { graph, caption, more, list, tip, region, onDismiss, onOpen } = parts;
 	const layout = graphLayout(view);
 	hideTip(tip);
 	const { root, transients } = drawing(graph, view, layout);
@@ -803,10 +803,11 @@ export function renderWorkStatus(parts, view, previous, motion) {
 		links.append(svg("path", { d: node.link, class: `ws-link ws-${node.state}`, style: `--hue:${node.hue}` }));
 		hubG.append(svg("circle", { cx: node.anchor.x.toFixed(1), cy: node.anchor.y.toFixed(1), r: 2.4, class: "ws-port", style: `--hue:${node.hue}` }));
 		const described = `${node.title}, ${node.stateLabel}${node.note ? ` (${node.note})` : ""}, ${node.when}, ${t("workstatus.model.assigned", { model: modelLine(node) })}${heavyText(node)}`;
-		const label = node.clearable ? `${described}. ${t("workstatus.slot.clear")}` : described;
+		const press = node.clearable ? onDismiss : onOpen;
+		const label = node.clearable || press ? `${described}. ${t(node.clearable ? "workstatus.slot.clear" : "workstatus.slot.open")}` : described;
 		const g = svg("g", {
-			class: `ws-node ws-${node.state}${node.clearable ? " ws-dismissable" : ""}`, style: `--hue:${node.hue}`, "data-key": node.key, "data-slot": node.index,
-			tabindex: "0", role: node.clearable ? "button" : "img", "aria-label": label,
+			class: `ws-node ws-${node.state}${node.clearable ? " ws-dismissable" : press ? " ws-opens" : ""}`, style: `--hue:${node.hue}`, "data-key": node.key, "data-slot": node.index,
+			tabindex: "0", role: node.clearable || press ? "button" : "img", "aria-label": label,
 		});
 		g.append(svg("rect", { x: node.x + 0.5, y: node.y + 0.5, width: node.w - 1, height: node.h - 1, rx: 4, class: "ws-node-box" }));
 		g.append(svg("path", { d: brackets(node.x + 0.5, node.y + 0.5, node.w - 1, node.h - 1), class: "ws-node-frame" }));
@@ -822,12 +823,12 @@ export function renderWorkStatus(parts, view, previous, motion) {
 		g.append(svg("text", { x: node.x + 9, y: node.y + (extra ? 98 : 95), class: "ws-node-when" }, node.clearable ? `${node.when} · ${t("workstatus.slot.clear.short")}` : node.when));
 		if (node.heavyMark) g.append(heavyMarkNode(node.heavyMark));
 		tipOn(g, tip, region, node);
-		if (node.clearable && onDismiss) {
-			g.addEventListener("click", () => onDismiss(node.id));
+		if (press) {
+			g.addEventListener("click", () => press(node.id));
 			g.addEventListener("keydown", (event) => {
 				if (event.key !== "Enter" && event.key !== " ") return;
 				event.preventDefault();
-				onDismiss(node.id);
+				press(node.id);
 			});
 		}
 		nodes.append(g);

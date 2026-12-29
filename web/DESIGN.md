@@ -1,28 +1,65 @@
-# Existing Zigmini web UI contract
+# Zigmini web UI contract
 
 ## 1. Scope
-Preserve the current chat UI, memo image controls and web presence reporting.
-Import the previously accepted confirmation inbox without redesigning it.
+Every web page of zigmini: the app, the setup steps at `/setup` and the installer page of `zigmini setup`. The look was
+approved by the operator on 2026-12-29 (work 52664c6d): one flat page divided by lines, one violet accent, buttons of clear
+glass, a light and a dark theme, and a low-spec switch that turns the glass into plain buttons. A feature added later uses the
+names, the materials and the places below before it adds one of its own.
 
-## 2. Tokens
-Use the existing `style.css` variables: `--bg-chat`, `--bg-card`, `--bg-input`,
-`--bg-hover`, `--text`, `--muted`, `--accent`, `--ok`, `--warn`, `--danger`,
-and `--border`. The font stack remains Pretendard/Noto Sans KR/system.
+## 2. Colours, shapes and materials
+`web/theme.css` is the only place for them; `style.css`, `insight.css`, `logo.css` and `onboarding-bootstrap/style.css` use its
+names. A colour is one line with a light and a dark value (`light-dark()`).
+- Surfaces: `--page` (flat, the same behind every area), `--card`, `--bar`, `--chip`, `--bubble`, `--field` (only for a field to
+  write in, white on a light page), `--pop` (menus), `--hover`, `--press`.
+- Ink: `--ink-strong` (headings), `--ink`, `--ink-soft`, `--icon`. Lines: `--line`, `--line-strong`.
+- Meaning: `--accent`, `--ok`, `--warn`, `--danger`, each with `-ink` for words, `-wash` for a tinted surface and `-line` for its
+  edge. `--claude` and `--chatgpt` belong to the subscription usage. A state is never told by colour alone.
+- Shapes: `--r-chip` 8, `--r-control` 9, `--r-row` 11, `--r-card` 12, `--r-bubble` 14, `--r-composer` 17. The font is `--font-ui`,
+  Pretendard first.
+Buttons have three roles: plain, main (the one way on, and the chosen row of the menu) and stop (stop, and the confirmation of a
+removal). Their classes are listed once in theme.css. A list to choose from (`select`) is drawn as a button, a field to write in
+is not, so a press and a text field can be told apart. The edge of a button is an inner shadow: no state changes its size.
+Areas are divided by lines. A card stands only around one thing to answer or to set: a question, a group of settings.
+
+Theme: Light, Dark or the device's (Settings, Display and language). `web/look.js` keeps the choice in this browser and marks
+the root with `data-theme`; `web/look-boot.js` does it before the first paint, so no page flashes in the other theme. Without a
+choice there is no mark and the page follows the device. A stylesheet never asks `prefers-color-scheme` by itself. The work status
+drawing is dark in both themes.
+
+Low-spec mode (Settings, Display and language; off by default; each browser has its own): the root gets `data-lite`. The same
+classes at the same places and sizes get one opaque colour and a 1px line. Nothing blurs, and the send buttons and the logo stand
+still. The work status drawing moves as always (operator, 2026-12-29).
 
 ## 3. Layout
-The chat retains its bounded scroll area. The memo remains an anchored,
-resizable panel inside `messages-wrap`, constrained to the available width
-and height. Text owns the remaining panel height; image controls do not
-overlap the composer or resize handle.
-The message viewport reserves a 64px right gutter outside its scroll area.
-The existing 34px navigation buttons and their 20px right offset occupy this
-gutter, with 10px clearance. All message kinds share this boundary, including
-system notices. The message list remains the only vertical scroll owner.
+Three columns, divided by lines: the menu (260px), the screen, and the side column (416px). `web/pages.js` shows one screen at a
+time: the chat (menu name 딸깍 / Click), the inbox, the work status and the settings. The menu row of the open screen carries
+`aria-current="page"`.
+- Menu: the logo, the connection line, the four screens, the registered agents (locked, "업데이트 예정"), then the user's card with
+  the default agent's under it.
+- Side column, beside the chat and the inbox: the subscription usage, the work status drawing, and the tickets of what waits in
+  the inbox. It folds to a strip of 72px with the three numbers. The usage number there is about the account that the default
+  agent's model uses, and its tooltip names that account.
+- The work screen has the one drawing and the one usage panel moved into it, never a copy. The detail of the chosen work takes the
+  place of the side column, and the event log takes it beside the chat.
+
+| Width | Menu | Side column |
+|---|---|---|
+| 1280px and more | 260px | beside the screen, folds by the user's choice |
+| 1024 to 1279px | 260px, or 76px with icons beside a whole column | folded at first; opening it is kept as the choice |
+| 901 to 1023px | 260px (76px beside the detail of a work) | the strip; opened, it lies over the chat and is not kept |
+| 641 to 900px | 76px | the same; the detail of a work is 300px |
+| 640px and less | a bar at the bottom | none: the usage stands on the work screen, the detail of a work covers the screen |
+
+A browser zoomed in to 150 or 200% is one of the narrower rows, so a page that opens there starts folded whatever was chosen on
+a wide one. Below 1024px a whole column beside the chat would leave the words one narrow column; that is why it lies over it.
+The message list is the only vertical scroll owner of the chat. The two scroll buttons stand at the lower right over the
+messages: answers end before them, and the last row scrolls to above them.
 
 ## 4. Typography and spacing
-Keep existing 12px panel labels, 14px memo text, 8/12px control spacing,
-4px control radii and 8px panel radius. Korean labels must remain readable
-at phone, tablet and desktop widths without clipping.
+Headings 18 to 22px/800, text 13 to 15px, quiet lines 12px and never less. A name gets an ellipsis before it pushes a control
+away; a wide control in a settings row goes under its words before it leaves them a narrow column. Every text is checked in
+English and Korean at 1440, 1024, 720, 641 and 390px. On a phone every press has 44x44px: a control that looks smaller has a
+transparent `::after` of that size.
 
 ## 5. Components and states
 Reuse `text-btn` buttons and the existing memo panel/textarea.
@@ -36,30 +73,41 @@ responsive full-width phone layout. Memo and inbox controls coexist.
 Every inbox item shows its question and choices inside the panel: a live or
 resumable item as the answer form (option buttons carry their description as
 12px `small` text), any other item under a 12px muted "원래 선택지" label as
-read-only outlined tags (13px muted text, 12px description, the 1px #4e5058
-4px-radius tag outline) that are never buttons. 원문 보기 stays a secondary
+read-only outlined tags (13px muted text, 12px description, the 1px `--line-strong`
+8px-radius tag outline) that are never buttons. 원문 보기 stays a secondary
 link; it is not required to read the question.
 Every item except one in transit (전달 중) has a neutral 삭제 button before 원문 보기. It opens an inline
 confirmation inside the item (no dialog), focused on 그대로 두기: a danger 삭제 for an answered or ended item, and
 for a question that still waits a danger-outlined box saying the asker is told it was cancelled and may continue
 without an answer or stop, with a danger 질문 취소하고 삭제.
 
-There is no left rail (removed 2026-10-04 at the user's request); the sidebar is 512px wide (240 + the
-former 72px rail, widened by 200px on 2026-10-04 for the 작업 상태 drawing; 312px while the 확인함 panel is open
-below 1280px, 200px at 900px and below). The profile block is split in two halves. The left half shows the owner's nickname (double-click edits it:
-Enter or leaving saves, Esc cancels); the gateway keeps it (`GET/PUT /api/profile`, `profile.updated`) and the
-same name labels the user's chat messages, their avatar letter and the 작업 상태 user card. The right half shows the
-agent's (gateway main) name with the Zig icon and the same editing (`agentName` in the same API; the gateway stores the default "지그" or "Zig" of its language once at first start, and the
-name is never translated afterwards (bug 271); at most
-20 display-width units, Hangul/CJK 2 and ASCII 1; a name too wide stays red and is not saved). The main session reads
-the name at the start of each turn, and the 작업 상태 hub shows it when WebGL is unavailable. The conversation list keeps at least 140px; the 작업 상태 drawing shrinks before it does.
+The user's card shows the nickname (double-click edits it: Enter or leaving saves, Esc cancels); the gateway keeps it
+(`GET/PUT /api/profile`, `profile.updated`) and the same name labels the user's chat messages, their avatar letter and the 작업 상태
+user card. The card under it shows the agent's (gateway main) name with its icon and the same editing (`agentName` in the same API;
+the gateway stores the default name of its language once at first start, and the name is never translated afterwards (bug 271); at
+most 20 display-width units, Hangul/CJK 2 and ASCII 1; a name too wide stays red and is not saved). The main session reads the name
+at the start of each turn, and the 작업 상태 hub shows it when WebGL is unavailable.
 
-The 작업 상태 region (`web/workstatus.js`, after the user's reference reel) is drawn ONLY inside the
-sidebar section between the conversation list and the profile block; nothing overlays or leaves it. A head
-row (title + one hide/show chevron button at the right: hiding slides the rest down behind the profile block in
-220ms, or at once with reduced motion, until only the head row is left and the conversation list takes the freed
-height; a hidden drawing does not move; the choice is kept in `localStorage` `zgw.workStatus.folded`; the phone's
-full-screen view always shows everything and has no fold button), one fixed 488x400 SVG drawing on a dark
+Head of the chat: the agent's icon and name, then the model, New session and "…" without boxes, divided by thin lines. "…" holds
+voice, the subscription usage, the event log and the agents. The composer shows Send alone; while an answer is written Stop stands
+beside it. The clip opens a menu: images, a file of this computer, a message to refer to, a skill or command. The replies to one
+message are one group under one thin line; a step of the work is one row with an icon and its state in words.
+
+Subscription usage (`web/usage.js`, `GET /api/usage`): one row for each limit with one cell for each account: the number of the
+account, the percent, the bar, the time left in words. "사용 / 남음" turns every value and every bar. The mark on a bar is the even
+pace: the share of the time that has passed. Each other state has its own words: reading, no account, a read that failed, a value
+kept from an earlier read, a sign-in that ended. The gateway keeps what it read for 10 minutes; a page nobody looks at does not ask.
+
+Detail of a work (`web/workpage.js`, `GET /api/works/<id>`): the state and since when, the title, the reason, who and which model
+does it, the start, the last activity, the id with a copy button, the newest reports, and the other works with a problem. While the
+inbox holds a question about that work, "확인함에서 조치하기" goes to that question; a broken work's question is the gateway's own
+card, which names the work in its payload (`askedWork` in web/decisions.js).
+
+The 작업 상태 region (`web/workstatus.js`, after the user's reference reel) is drawn in one place at
+a time: in the side column between the usage and the tickets, or on the work screen; nothing overlays or leaves it. A head
+row (title + one hide/show chevron button at the right: hiding takes the rest away in
+220ms, or at once with reduced motion, until only the head row is left and the tickets move up; a hidden drawing does not move; the choice is kept in `localStorage` `zgw.workStatus.folded`; the work
+screen always shows everything and has no fold button), one fixed 488x400 SVG drawing on a dark
 space canvas (the user's card "<nickname> / 사용자" with a 3x3 dot grid on top, fixed and never a slot; the Zig
 hub (r 62) is the main session, drawn by `web/workstatus-gl.js` as a WebGL particle formation of the profile icon with
 two orbit rings and faint stars, shown by motion only (see 6); without WebGL the SVG hub with its dashed ring stays,
@@ -91,13 +139,13 @@ priority`; a wait starts with its place in the queue) and one line for the heavy
 reason. The main session's detail has that last line too. The same lines end the spoken label of the card or of the hub's
 tag. Without a use nothing new is drawn. The tag has no motion.
 The drawing keeps its aspect ratio, so updates never resize the region or shift the page. Before this
-connection's snapshot or while disconnected the drawing dims and the caption says it is checking. At
-640px and below (sidebar hidden) the head Zig switches the screen to this region alone, scaled to the
-width; its own Zig button, Esc or browser Back return to the chat. Desktop Zig click focuses the region.
+connection's snapshot or while disconnected the drawing dims and the caption says it is checking.
+On the work screen a press on a card opens its detail beside the drawing; in the side column it opens the work screen with that
+work. A press on a finished card still empties its slot.
 
-The connection line is in the profile block, so a page of 640px and below does not show it. When the connection breaks
-there, the same words get a line of their own at the top of the screen (`#conn-lost`, improvement 827): 28px high, 13px text
-in the error ink on #111214, a 1px `--danger` rule under it. The line covers nothing: `--lost` is its height, and the page and
+The connection line stands under the logo. A menu of icons (`rail`) has room for its dot only, and a phone shows it at the right end
+of the chat's head. When the connection breaks on such a page, the same words get a line of their own at the top of the screen
+(`#conn-lost`, improvement 827): 28px high, 13px text in `--danger-ink` on `--pop`, a 1px `--danger-line` rule under it. The line covers nothing: `--lost` is its height, and the page and
 every layer that fills the screen (the settings dialogs, the tour's drawer) begin under it. A new layer of that kind does
 the same. The line goes when the page is connected again, and the messages scroll by its height both times, so the text
 being read stays where it is on the screen. A page that connects for the first time has no line, and neither has the open
@@ -106,6 +154,14 @@ per lost connection.
 
 ## 6. Motion and interaction
 The head Zig stands still, also while the gateway is connected and while Zig works (user, 2026-12-26, bug 814).
+While a page rests only three things move: the logo, the two send buttons while they show (13), and the 작업 상태 drawing. Only the two
+send buttons blur what is behind them. test/unit/look-web.test.ts holds both rules.
+The logo (`web/logo.js`, `web/logo.css`; approved by the operator 2026-12-29) is the name in glass letters at the top left, 138px wide:
+dark red on a light page over Swarm's water, violet on a dark page over Ultra's, the dot of the last i a yellow diamond in both. The
+water, its colours and its clock are those of web/sendwaves.js; the logo only cuts them with its letters, and every part is a finished
+picture that slides. The low-spec mode shows a plain still picture; reduced motion holds the glass still; a covered page holds
+everything. The name stays in the page as text: it is read out once and shows when the pictures cannot be drawn. The installer page
+has the same logo. A page without a title at the top left (a phone, a menu of icons) gets none.
 Approved exception (user, 2026-10-03): the 작업 상태 drawing may move for real events only — a
 packet travels a link (0.9s) and the chip frame pulses when that item's state/time changes, and the hub
 ring turns slowly while anything runs. Added 2026-10-04 (user): the hub shoots a small glowing dot along
@@ -143,7 +199,7 @@ Allowed values remain inside the existing security settings section. The list
 uses 12px metadata, 8px spacing, 4px radii and existing border/muted tokens.
 Loading, offline, empty, error, retry and busy states use live status regions.
 Delete confirmation focuses the keep action and explains future-check effects.
-Real desktop/mobile and light/dark QA is assigned to the integration lead.
+`bun test/preview/pages-server.ts` draws every screen with invented data in both themes, both languages and the low-spec mode.
 
 Exercise empty/one/two/full/uploading/error/remove/reopen/remote-update states
 at narrow and wide sizes. Preserve the existing theme and unrelated controls.
@@ -160,9 +216,9 @@ source is its stored event seq (`data-ref-seq` on the row); nothing is copied in
 hover) as the keyboard route; the context-menu key on it does the same as a right-click.
 At phone widths (640px and below), the reference button stays visible and both it and the remove control have
 at least a 44px square hit area.
-A tag is one 13px chip with the 1px #4e5058 4px-radius tag outline: the 11px muted role label (나 / zigmini), the text on
+A tag is one 13px chip with the 1px `--line-strong` 8px-radius tag outline: the 11px muted role label (나 / zigmini), the text on
 one clipped line (240px, ellipsis) with the full text as the chip's title, and a 참조 빼기 `icon-btn`. Chips are focusable
-(Delete or Backspace removes; focus moves to the next chip, else the input) and keep the #a3acff focus ring. At most
+(Delete or Backspace removes; focus moves to the next chip, else the input) and keep the `--focus` ring. At most
 four distinct messages; the same message again, a fifth, or a change during an image upload is refused with a 12px
 muted note in the tray's live status region, which the next change clears.
 Sending adds `data.references` (the seqs) beside `data.text`, which stays the user's typed text; a send with only
@@ -183,7 +239,7 @@ as it already does for image-only messages.
 ## 10. Inline chat diagrams (180)
 Only complete top-level, unindented triple-backtick `zigmini-diagram` fences
 become diagrams. Invalid and unfinished fences retain the existing source view.
-The figure uses `--bg-card`, `--bg-input`, `--border`, `--text` and `--muted`.
+The figure uses `--card`, `--field`, `--line`, `--ink` and `--ink-soft`.
 Native node text inherits the message font and stays selectable. Nodes use
 8px/12px padding, a 4px radius and a 1px border; the figure uses an 8px radius.
 Top-to-bottom levels use intrinsic max-content columns, 24px column gaps and
@@ -216,8 +272,8 @@ The card is drawn at the first stored event that names the request (`message.col
 later events (`agent.collaboration.status`, the reply, blocked/delivery notes) and by the owner listing
 (`GET /api/agent-collaboration/requests?conv=`), which is the gateway's truth for kind, state and revision; a replayed
 event never adds a second card. web/collaboration.js decides, app.js draws.
-Tokens: the existing `--bg-card`, `--bg-input`, `--border`, `--text`, `--muted`, `--ok`, `--warn`, `--danger`, the
-1px #4e5058 hairline and 4px/6px radii; no side stripe. The state is a dot plus a monospace word, never colour alone:
+Tokens: the existing `--card`, `--field`, `--line`, `--ink`, `--ink-soft`, `--ok`, `--warn`, `--danger`, the
+1px `--line-strong` line and 4px/6px radii; no side stripe. The state is a dot plus a monospace word, never colour alone:
 ok (완료), busy (대기 중, 진행 중, 다른 에이전트의 답 대기, 결과 준비 중), warn (내 답 대기, 취소 요청됨, 전달 미확인, 정의
 변경으로 미실행, 상태 미확인), danger (실패, 중단됨, 취소됨). An unknown or unconfirmed state never reads as done.
 Head: title (보낸/받은 협업 요청), kind tag (작업/질문, from the listing), state, time. Parties: 보낸 쪽 → 받는 쪽; the
@@ -228,7 +284,7 @@ unconfirmed delivery and definition change. A status line (`role=status`) under 
 answer. Actions: 요청 취소 (`data-action=collaboration-cancel`, needs the listing's revision), 다시 확인
 (`collaboration-recheck`), 내려받기 (`collaboration-download`, saved only when the gateway's sha256 header and the
 browser's digest match the manifest). Owner actions answered 503 `owner_auth_unavailable` by the gateway are shown as
-"not available yet", never as success. Controls keep 24px (44px on phones) targets and the #a3acff focus ring.
+"not available yet", never as success. Controls keep 24px (44px on phones) targets and the `--focus` ring.
 Agent editor: the gateway's `collaboration` group and `collaboration.targets` rows are drawn (the registry marks them
 hidden for older webs) as a check list of the other agents by name (`pe-skills pe-targets`, the skills list's shape),
 never the agent itself; a saved id the list no longer carries stays checked with a 없음 tag. Knowledge files: a source/
@@ -236,7 +292,7 @@ file carries its origin tag (직접 올림 or 협업 사본, the latter in the a
 only this copy goes. Dictionaries: `collab.*`, `agents.targets.*`, `agents.file.origin.*` in web/i18n/agents.js.
 Verification: test/unit/agent-collaboration-web.test.ts (guards doubling as mutation watchers in
 test/mutation/agent-collaboration-web.test.ts) and the Aside browser QA test/fixtures/agent-collaboration-web-qa.ts at
-1440x900 and 390x844 in both colour schemes (the UI ships one dark palette; light is the media emulation).
+1440x900 and 390x844 in both themes.
 
 ## 12. New session of main and its held card (work 6f7ef2d9)
 Brief. One New session button; a separate forced-change button is left out on purpose (operator decision 2026-12-18). Primary
@@ -271,14 +327,14 @@ test/mutation/force-session-web.test.ts). Desktop, phone, light and dark browser
 
 ## 13. Ultra send and Swarm send (work 013ff0d3; moving glass: work 270511de)
 Approved 2026-12-23: liquid glass with big waves, the deeper violet for Ultra, a little see-through and a bent rim; shown
-while text is typed. Two pills (`#send-modes` in `messages-wrap`, 44px high, 10px apart, 8px above the composer block and in
-line with the send button) offer a second and a third way to send the draft: main starts a new work with it, and that work
+while text is typed. Two pills (`#send-modes` in the composer, 46px high, 12px corners, 8px apart, beside the composer and over the
+side column; circles of 46px where no whole column stands beside the chat; above the send button on a phone) offer a second and a third way to send the draft: main starts a new work with it, and that work
 runs with `ultrawork` or `mass-ulw`. A skill command typed into the chat is not a mode: main runs it itself. web/sendmode.js
 holds every decision and web/sendwaves.js the water; app.js only connects them.
-Place: in the message area, so the reference, image and document rows, the composer text and the send button always stay
-free. The two scroll buttons move up 108px while the pills show; where the message area is too short for that (a phone browser with
-its keyboard up) they stay away while the pills show. An open memo stays in front of them, and at 640px and
-below, where the memo spans the width, the pills go while it is open.
+Place: beside the composer, so the reference, image and document rows, the text and the send button always stay free. On a phone
+they stand over the messages: the two scroll buttons move up 112px while the pills show, and where the message area is too short for
+that (a phone browser with its keyboard up) they stay away. There the memo spans the width, so the pills go while it is open.
+Low-spec mode: plain buttons with the same places, sizes and words; no picture is drawn and nothing blurs.
 Shown: the draft holds words and does not start with "/", no slash or @ menu is open, no session change, upload or document
 preparation blocks the send button, the gateway takes modes, no registered agent owns the conversation, and its command
 list has the skill (each mode on its own). Escape hides
@@ -294,7 +350,7 @@ follows the pointer (`.glint`). At rest that light lies on top; while it follows
 centre, so the rim lights up and the words keep their contrast. Only `.mat` cuts to the pill's shape.
 Contrast: every text keeps at least 4.5:1 on a white page at every moment of the water, measured over the whole box of the
 label, the shortcut and the icon. The plate exists for this; the rim, the rings and the see-through edge stay clear of it.
-Motion at rest (approved exception): finished pictures only, painted once and then moved. The water is three layers, and a
+Motion at rest (approved exception): finished pictures only, painted once and then moved. The water, which the logo shares, is three layers, and a
 fourth under the pointer, the focus or a press; each layer slides by exactly the width of its picture and bobs. A ring is a
 painted rainbow that turns once in 7s behind a picture of the ring. Every step is on one clock of 24 a second (`steps()`),
 only `transform` and `translate` move, and the two motions of a layer use different properties. Softening and see-through are
@@ -361,7 +417,7 @@ Above the chat (`#device-requests`) the same request is a `device-request` row, 
 asks, the number, the question, and that the request ends 10 minutes after the scan; after Allow only that it waits for the
 phone. At 640px and below the two buttons go under the text.
 The buttons are off while an answer is on its way. A request keeps its node while it is drawn again, so a button keeps the
-keyboard focus. When its button goes off, the focus stays on the request (`tabindex="-1"`, the #a3acff ring); when the request
+keyboard focus. When its button goes off, the focus stays on the request (`tabindex="-1"`, the `--focus` ring); when the request
 goes, it moves to Create, else to the title of the settings, and above the chat to the message field. A new request never
 takes the focus; a screen reader hears it once from `#device-request-alert` (`role="alert"`, the number digit by digit).
 Buttons are 44px high on phones. The buttons read Allow / 허용 and Deny / 거절 on every surface, because the phone names the
@@ -371,12 +427,11 @@ No new tokens and no motion. Texts: `enroll.*` (web/i18n/enroll.js), `appDownloa
 `settings.access.*`, `device.request`, `device.requestEnds`, `device.allow` (web/i18n/main.js).
 Verification: test/unit/enroll-web.test.ts, app-download-web.test.ts and enroll-page-web.test.ts (guards doubling as mutation
 watchers in test/mutation/enroll-web.test.ts, app-download-web.test.ts and enroll-web-page.test.ts). Looked at with
-test/fixtures/enroll-web-server.ts at 1280 and 390 wide, English and Korean, on the chat page and in `/setup`; the page has one
-palette.
+test/fixtures/enroll-web-server.ts at 1280 and 390 wide, English and Korean, on the chat page and in `/setup`.
 
 ## 16. Copy buttons of code blocks and quotes (work 08397c67)
 Every code block and every quote of a chat message, the user's and zigmini's, has a 복사 / Copy button (`web/blockcopy.js`). It is
-the 참조 button's shape: 11px muted text in the 1px #4e5058 4px-radius outline, 24px high. It is always visible, because a touch
+the 참조 button's shape: 11px muted text in the 1px `--line-strong` 8px-radius outline, 24px high. It is always visible, because a touch
 screen has no hover, and it never lies on text: beside a code block it has a column of its own, so the code scrolls sideways next
 to it, and in a quote it floats at the top right with the text running around it.
 At 640px and below the code keeps the whole width of its block: the button, 20px high, moves into a low row above it. A quote

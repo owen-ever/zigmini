@@ -5,7 +5,9 @@
  * tourPage() builds the parts of web/index.html the tour touches with app-like handlers: a click on #rotate-session
  * counts as the risky action, Enter in #input counts as a send, a sidebar row click re-draws the rows like app.js, and a
  * double-click on #owner-profile opens the nickname field like web/profile.js editNickname (Enter or leaving it saves,
- * Escape keeps the old name). On the phone the sidebar foot shows only in the drawer of the profile step, as in style.css.
+ * Escape keeps the old name). One screen of the menu shows at a time and the settings show one pane, as in web/pages.js and
+ * app.js; `open` is what app.js hands to installTour. On the phone the menu is a bar at the bottom, the agent group and the side
+ * column are not there, and the profiles stand under the list of the settings' panes, as in style.css.
  * A text in #input opens the two send buttons, and a click on one counts as a new work. `locked` is a gateway that keeps
  * agents locked: app.js then marks the Agents button for the tour.
  */
@@ -368,6 +370,8 @@ export interface TourPage {
 	readonly rotate: FakeEl;
 	readonly toggleInbox: FakeEl;
 	readonly toggleAgents: FakeEl;
+	readonly manageAgents: FakeEl;
+	readonly headMore: FakeEl;
 	readonly toggleSettings: FakeEl;
 	readonly agents: FakeEl;
 	readonly settings: FakeEl;
@@ -381,6 +385,9 @@ export interface TourPage {
 	readonly nicknames: () => string[];
 	readonly sendModes: FakeEl;
 	readonly started: () => string[];
+	/** Shows a screen as app.js does for the tour, and what the tour asked for so far ("settings/accounts"). */
+	readonly open: (screen: string, pane?: string) => void;
+	readonly opened: () => string[];
 }
 
 const box = (left: number, top: number, right: number, bottom: number): Rect => ({ left, top, right, bottom });
@@ -402,32 +409,53 @@ export function tourPage(options: { phone?: boolean; locked?: boolean } = {}): T
 	const counters = { rotated: 0, sent: [] as string[], selected: [] as string[], editorOpened: 0, nicknames: [] as string[], started: [] as string[] };
 
 	const app = make("div", "", "app dev-hidden", full);
-	const sidebar = make("aside", "", "sidebar", phone ? box(0, 0, 320, 500) : box(0, 0, 512, 900));
-	if (phone) {
-		sidebar.visibleIf = () => app.classList.contains("tour-drawer");
-		sidebar.z = 9400;
-	}
-	const section = make("div", "", "sidebar-section", phone ? box(0, 48, 320, 300) : box(0, 48, 512, 500));
-	const convList = make("ul", "conv-list", "conv-list main-list", phone ? box(8, 64, 312, 96) : box(8, 64, 504, 96));
-	const agentGroup = make("div", "agent-group", "agent-group", phone ? box(8, 108, 312, 200) : box(8, 108, 504, 200));
-	const agentList = make("ul", "agent-list", "conv-list agent-list", phone ? box(8, 130, 312, 200) : box(8, 130, 504, 200));
+	const inbox = make("section", "inbox", "page inbox", phone ? box(0, 0, 390, 760) : box(260, 0, 1024, 900));
+	const settings = make("section", "settings", "page settings", phone ? box(0, 0, 390, 760) : box(260, 0, 1440, 900));
+	inbox.hidden = settings.hidden = true;
+	const opened: string[] = [];
+	let pane = "display", paneOpen = false;
+	const showChat = () => { inbox.hidden = settings.hidden = true; };
+	const showInbox = () => { settings.hidden = true; inbox.hidden = false; };
+	const showSettings = (named?: string) => {
+		if (named !== undefined) [pane, paneOpen] = [named, true];
+		else if (settings.hidden) paneOpen = false;
+		inbox.hidden = true;
+		settings.hidden = false;
+	};
+	const open = (screen: string, named?: string) => {
+		opened.push(named === undefined ? screen : `${screen}/${named}`);
+		if (screen === "settings") showSettings(named);
+		else showChat();
+	};
+
+	const sidebar = make("aside", "", "sidebar", phone ? null : box(0, 0, 260, 900));
+	const nav = make("nav", "", "side-nav", phone ? box(14, 768, 376, 830) : box(18, 126, 242, 309));
+	const convList = make("ul", "conv-list", "conv-list main-list", phone ? box(29, 773, 110, 825) : box(18, 126, 242, 168));
+	const agentGroup = make("div", "agent-group", "agent-group", phone ? null : box(18, 327, 242, 500));
+	if (phone) agentGroup.visibleIf = () => false;
+	const agentList = make("ul", "agent-list", "conv-list agent-list", box(18, 369, 242, 440));
 	const renderRows = () => {
-		const main = make("li", "", "active", phone ? box(8, 64, 312, 96) : box(8, 64, 504, 96), "main");
-		main.onclick = () => { counters.selected.push("main"); renderRows(); };
-		convList.replaceChildren(main);
-		const agent = make("li", "", "", phone ? box(8, 130, 312, 160) : box(8, 130, 504, 160), "면접관");
+		const main = make("button", "", "nav-item", convList.rect, "main");
+		main.onclick = () => { counters.selected.push("main"); showChat(); renderRows(); };
+		const row = make("li", "", "", convList.rect);
+		row.append(main);
+		convList.replaceChildren(row);
+		const agent = make("li", "", "", box(18, 369, 242, 401), "면접관");
 		agent.setAttribute("data-conv", "agent:interviewer");
 		agent.onclick = () => { counters.selected.push("agent:interviewer"); renderRows(); };
 		const empty = make("li", "", "agent-empty", null, "");
 		agentList.replaceChildren(agent, empty);
 	};
 	renderRows();
-	agentGroup.append(make("div", "", "section-label", null, "에이전트"), agentList);
-	section.append(convList, agentGroup);
-	const foot = make("footer", "", "sidebar-foot", phone ? box(0, 440, 320, 500) : box(0, 820, 512, 900));
-	if (phone) foot.visibleIf = () => doc.body.getAttribute("data-tour-step") === "profile";
-	const ownerProfile = make("div", "owner-profile", "me", phone ? box(8, 444, 160, 496) : box(8, 828, 256, 892));
-	const ownerName = make("div", "", "me-name", phone ? box(48, 450, 150, 470) : box(56, 836, 250, 856), "Me");
+	const manageAgents = make("button", "agent-manage", "agent-manage", box(200, 335, 232, 359), "…");
+	agentGroup.append(manageAgents, agentList);
+	const foot = make("footer", "", "sidebar-foot", phone ? box(18, 640, 372, 740) : box(18, 780, 242, 882));
+	if (phone) {
+		foot.visibleIf = () => !settings.hidden && !paneOpen;
+		foot.z = 1;
+	}
+	const ownerProfile = make("div", "owner-profile", "me", phone ? box(18, 640, 372, 691) : box(18, 780, 242, 831));
+	const ownerName = make("div", "", "me-name", phone ? box(60, 646, 360, 666) : box(60, 788, 232, 805), "Me");
 	ownerProfile.append(ownerName);
 	let nickname = "Me";
 	ownerProfile.addEventListener("dblclick", () => {
@@ -454,31 +482,38 @@ export function tourPage(options: { phone?: boolean; locked?: boolean } = {}): T
 		ownerName.replaceChildren(field);
 		field.focus();
 	});
-	foot.append(ownerProfile, make("div", "", "me-name agent-name", box(300, 840, 400, 860), "Zig"));
-	const status = make("section", "work-status", "work-status", phone ? null : box(8, 510, 504, 810));
-	status.append(make("button", "status-back", "ws-back", null, "back"));
-	sidebar.append(section, status, foot);
+	foot.append(ownerProfile, make("div", "", "me-name agent-name", phone ? box(60, 700, 360, 720) : box(60, 844, 160, 861), "Zig"));
+	const toggleInbox = make("button", "toggle-inbox", "nav-item inbox-toggle", phone ? box(112, 773, 193, 825) : box(18, 173, 242, 215), "확인함");
+	toggleInbox.onclick = showInbox;
+	const toggleSettings = make("button", "toggle-settings", "nav-item", phone ? box(278, 773, 361, 825) : box(18, 267, 242, 309), "설정");
+	toggleSettings.onclick = () => showSettings();
+	nav.append(convList, toggleInbox, make("button", "toggle-status", "nav-item", phone ? box(195, 773, 276, 825) : box(18, 220, 242, 262), "작업 현황"), toggleSettings);
+	sidebar.append(nav, agentGroup, foot);
+	const status = make("section", "work-status", "work-status", phone ? null : box(1033, 283, 1431, 690));
+	status.visibleIf = () => settings.hidden;
 
-	const chat = make("main", "", "chat", phone ? full : box(512, 0, 1440, 900));
-	const head = make("header", "", "chat-head", phone ? box(0, 0, 390, 90) : box(512, 0, 1440, 48));
-	const rotate = make("button", "rotate-session", "text-btn", phone ? box(100, 10, 170, 34) : box(700, 10, 780, 34), "새 세션");
+	const chat = make("main", "", "chat", phone ? box(0, 0, 390, 760) : box(260, 0, 1024, 900));
+	chat.visibleIf = () => inbox.hidden && settings.hidden;
+	const head = make("header", "", "chat-head", phone ? box(16, 3, 374, 50) : box(288, 22, 996, 80));
+	const rotate = make("button", "rotate-session", "head-btn", phone ? box(143, 3, 218, 47) : box(880, 27, 950, 60), "새 세션");
 	rotate.onclick = () => { counters.rotated += 1; };
-	const toggleInbox = make("button", "toggle-inbox", "text-btn inbox-toggle", phone ? box(180, 10, 250, 34) : box(790, 10, 860, 34), "확인함");
-	toggleInbox.setAttribute("aria-expanded", "false");
-	const toggleAgents = make("button", "toggle-agents", "text-btn", phone ? box(100, 50, 170, 74) : box(870, 10, 940, 34), "에이전트");
+	const headMenu = make("div", "head-menu", "menu head-menu", phone ? box(122, 53, 374, 260) : box(744, 66, 996, 273));
+	headMenu.hidden = true;
+	const headMore = make("button", "head-more", "head-btn head-more", phone ? box(330, 6, 374, 50) : box(964, 27, 996, 60), "…");
+	headMore.onclick = () => { headMenu.hidden = !headMenu.hidden; };
+	const toggleAgents = make("button", "toggle-agents", "menu-item", phone ? box(128, 200, 368, 244) : box(750, 200, 990, 240), "에이전트");
 	toggleAgents.setAttribute("aria-expanded", "false");
 	if (options.locked) toggleAgents.setAttribute("data-tour-text", "agents.locked.side");
-	const toggleSettings = make("button", "toggle-settings", "text-btn", phone ? box(180, 50, 250, 74) : box(950, 10, 1020, 34), "설정");
-	toggleSettings.setAttribute("aria-expanded", "false");
-	head.append(make("button", "toggle-status", "head-track", phone ? box(8, 10, 44, 34) : box(520, 6, 556, 42)), rotate, toggleInbox, toggleAgents, toggleSettings);
+	headMenu.append(toggleAgents);
+	head.append(rotate, headMore, headMenu);
 	const sendModes = make("div", "send-modes", "send-modes");
 	for (const [i, mode] of ["ultra", "swarm"].entries()) {
-		const button = make("button", `send-${mode}`, `send-mode ${mode}`, phone ? box(230, 660 + 54 * i, 374, 704 + 54 * i) : box(1250, 742 + 54 * i, 1410, 786 + 54 * i), mode);
+		const button = make("button", `send-${mode}`, `send-mode ${mode}`, phone ? box(225, 548 + 54 * i, 374, 594 + 54 * i) : box(1004, 786 + 54 * i, 1153, 832 + 54 * i), mode);
 		button.onclick = () => { counters.started.push(mode); };
 		sendModes.append(button);
 	}
-	const composer = make("form", "composer", "composer", phone ? box(0, 780, 390, 844) : box(520, 848, 1430, 893));
-	const input = make("textarea", "input", "", phone ? box(8, 784, 382, 820) : box(620, 852, 1300, 892));
+	const composer = make("form", "composer", "composer", phone ? box(16, 656, 374, 756) : box(288, 780, 996, 886));
+	const input = make("textarea", "input", "", phone ? box(28, 666, 362, 700) : box(304, 790, 980, 824));
 	input.addEventListener("keydown", (event) => {
 		if (event.key === "Enter" && !event.shiftKey) {
 			event.preventDefault();
@@ -489,16 +524,11 @@ export function tourPage(options: { phone?: boolean; locked?: boolean } = {}): T
 	composer.append(input);
 	chat.append(head, sendModes, composer);
 
-	const inbox = make("aside", "inbox", "inbox", phone ? full : box(1060, 0, 1440, 900));
-	inbox.hidden = true;
-	inbox.z = phone ? 30 : 1;
-	const inboxClose = make("button", "inbox-close", "icon-btn inbox-close", phone ? box(350, 10, 380, 34) : box(1400, 10, 1430, 34), "×");
-	const closeInbox = () => { inbox.hidden = true; toggleInbox.setAttribute("aria-expanded", "false"); };
-	inboxClose.onclick = closeInbox;
-	toggleInbox.onclick = () => { if (inbox.hidden) { inbox.hidden = false; toggleInbox.setAttribute("aria-expanded", "true"); } else closeInbox(); };
-	inbox.append(inboxClose);
+	const inboxTitle = make("h2", "inbox-title", "page-title inbox-title", phone ? box(18, 10, 200, 40) : box(300, 22, 700, 48), "확인함");
+	inboxTitle.tabIndex = -1;
+	inbox.append(inboxTitle);
 
-	const agents = make("aside", "agents", "settings agents", full);
+	const agents = make("aside", "agents", "layer agents", full);
 	agents.hidden = true;
 	agents.z = 30;
 	const agentsBody = make("div", "agents-body", "settings-body agents-body", phone ? box(0, 100, 390, 844) : box(400, 100, 1040, 860));
@@ -510,35 +540,35 @@ export function tourPage(options: { phone?: boolean; locked?: boolean } = {}): T
 		agentsBody.replaceChildren(add);
 	};
 	const closeAgents = () => { agents.hidden = true; agentsBody.replaceChildren(); toggleAgents.setAttribute("aria-expanded", "false"); };
-	toggleAgents.onclick = () => { if (agents.hidden) { agents.hidden = false; toggleAgents.setAttribute("aria-expanded", "true"); renderAgentList(); } else closeAgents(); };
+	toggleAgents.onclick = manageAgents.onclick = () => { if (agents.hidden) { agents.hidden = false; toggleAgents.setAttribute("aria-expanded", "true"); renderAgentList(); } else closeAgents(); };
 	navList.onclick = renderAgentList;
 	agentsClose.onclick = closeAgents;
 	agents.append(navList, agentsClose, agentsBody);
 
-	const settings = make("aside", "settings", "settings", full);
-	settings.hidden = true;
-	settings.z = 30;
-	const settingsClose = make("button", "settings-close", "icon-btn settings-close", phone ? box(350, 10, 380, 34) : box(900, 10, 930, 34), "×");
-	settingsClose.onclick = () => { settings.hidden = true; toggleSettings.setAttribute("aria-expanded", "false"); };
-	toggleSettings.onclick = () => { if (settings.hidden) { settings.hidden = false; toggleSettings.setAttribute("aria-expanded", "true"); } else settingsClose.onclick!(new FakeEvent("click")); };
-	const settingsTitle = make("h2", "settings-title", "settings-title", phone ? box(16, 10, 200, 34) : box(516, 10, 700, 34), "설정");
+	const settingsTitle = make("h2", "settings-title", "page-title settings-title", phone ? box(18, 10, 200, 40) : box(288, 22, 700, 48), "설정");
 	settingsTitle.tabIndex = -1;
-	settings.append(settingsTitle, make("button", "manual-open", "text-btn", phone ? box(220, 10, 290, 34) : box(760, 10, 830, 34), "매뉴얼"), settingsClose, make("button", "tour-replay", "text-btn", null, "안내 투어 다시 보기"),
-		make("section", "accounts", "settings-section accounts", phone ? box(0, 60, 390, 190) : box(500, 60, 940, 190)),
-		make("section", "heavy-slots-settings", "settings-section", phone ? box(0, 200, 390, 280) : box(500, 200, 940, 280)),
-		make("section", "scheduled-runs-settings", "settings-section", phone ? box(0, 300, 390, 520) : box(500, 300, 940, 520)));
+	const section = (id: string, name: string, rect: Rect) => {
+		const el = make("section", id, "settings-section", rect);
+		el.visibleIf = () => pane === name && (!phone || paneOpen);
+		return el;
+	};
+	settings.append(settingsTitle, make("button", "manual-open", "text-btn", phone ? box(300, 6, 372, 50) : box(1330, 26, 1412, 62), "매뉴얼"),
+		section("tour-settings", "display", phone ? box(18, 300, 372, 420) : box(512, 440, 1412, 540)),
+		section("accounts", "accounts", phone ? box(18, 60, 372, 190) : box(512, 100, 1412, 230)),
+		section("scheduled-runs-settings", "auto", phone ? box(18, 60, 372, 280) : box(512, 100, 1412, 280)),
+		section("heavy-slots-settings", "auto", phone ? box(18, 300, 372, 420) : box(512, 300, 1412, 420)));
 
-	const manual = make("aside", "manual", "settings manual", full);
+	const manual = make("aside", "manual", "layer manual", full);
 	manual.hidden = true;
 	manual.z = 30;
 	manual.append(make("button", "manual-close", "icon-btn settings-close", null, "×"));
 
-	app.append(sidebar, chat, inbox, settings, agents, manual);
+	app.append(sidebar, chat, status, inbox, settings, agents, manual);
 	doc.body.append(app);
 	return {
-		doc, win, storage: new FakeStorage(), app, input, rotate, toggleInbox, toggleAgents, toggleSettings, agents, settings, inbox, ownerProfile,
-		rows: () => doc.querySelectorAll("#conv-list li, #agent-list li[data-conv]"),
+		doc, win, storage: new FakeStorage(), app, input, rotate, toggleInbox, toggleAgents, manageAgents, headMore, toggleSettings, agents, settings, inbox, ownerProfile,
+		rows: () => doc.querySelectorAll("#conv-list .nav-item, #agent-list li[data-conv]"),
 		rotated: () => counters.rotated, sent: () => [...counters.sent], selected: () => [...counters.selected], editorOpened: () => counters.editorOpened,
-		nicknames: () => [...counters.nicknames], sendModes, started: () => [...counters.started],
+		nicknames: () => [...counters.nicknames], sendModes, started: () => [...counters.started], open, opened: () => [...opened],
 	};
 }

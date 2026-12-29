@@ -1,4 +1,5 @@
 import { ok, strictEqual } from "node:assert/strict";
+import { cssDeclared, PHONE } from "../fixtures/web-page.ts";
 
 // Mutation guard tests for bug 54 (the web chat column scrolled sideways because a markdown image kept its natural width).
 // They take the stylesheet text as a parameter so the mutation run can execute them against a mutated copy of web/style.css.
@@ -44,13 +45,19 @@ export const GUARDS: readonly Guard[] = [
 		strictEqual(declarations(css, ".msg-body")["min-width"], "0");
 		strictEqual(declarations(css, ".chat")["min-width"], "0");
 	} },
-	{ name: "message-viewport-ends-before-navigation-controls", run: (css) => {
-		const messages = declarations(css, ".messages");
-		const nav = declarations(css, ".scroll-nav");
-		const button = declarations(css, ".nav-btn");
-		const gutter = Number.parseFloat(messages["margin-right"] ?? "0");
-		const occupied = Number.parseFloat(nav.right ?? "") + Number.parseFloat(button.width ?? "");
-		ok(gutter >= occupied, `message viewport gutter ${gutter}px overlaps navigation occupying ${occupied}px`);
+	// The messages reach the edge of the composer (the renewed design), so the buttons lie over that edge: the lines of an answer end
+	// before them, and at the end of the chat the last row stands above them.
+	{ name: "nothing-to-read-lies-under-navigation-controls", run: (css) => {
+		const phone = (selector: string, property: string) => cssDeclared(css, selector, property, PHONE) || cssDeclared(css, selector, property);
+		const wide = (selector: string, property: string) => cssDeclared(css, selector, property);
+		const px = (value: string) => Number.parseFloat(value);
+		for (const [page, of, side, below] of [["a wide page", wide, wide(".messages", "padding").split(" ")[1]!, wide(".messages", "padding").split(" ")[2] ?? "0"], ["a phone", phone, phone(".messages", "padding-inline"), phone(".messages", "padding-bottom")]] as const) {
+			const text = px(side) + px(of(".msg:not(.mine) .msg-text", "margin-right") || "0");
+			const beside = px(of(".scroll-nav", "right")) + px(of(".nav-btn", "width"));
+			ok(text >= beside, `${page}: the lines end ${text}px before the edge, the buttons take ${beside}px`);
+			const stack = px(of(".scroll-nav", "bottom")) + 2 * px(of(".nav-btn", "height")) + px(of(".scroll-nav", "gap"));
+			ok(px(below) >= stack, `${page}: ${below} below the last row, the buttons take ${stack}px`);
+		}
 	} },
 	{ name: "message-viewport-retains-bounded-vertical-scroll", run: (css) => {
 		const messages = declarations(css, ".messages");
@@ -68,6 +75,7 @@ export const MUTATION_TARGETS: Record<string, readonly string[]> = {
 	".msg-text img": ["max-width", "height"],
 	".msg-text pre": ["overflow-x"],
 	".msg-text table": ["display", "overflow-x"],
-	".messages": ["margin-right", "overflow-y", "min-height"],
+	".messages": ["padding", "padding-bottom", "overflow-y", "min-height"],
+	".msg:not(.mine) .msg-text": ["margin-right"],
 	".messages-wrap": ["min-height"],
 };

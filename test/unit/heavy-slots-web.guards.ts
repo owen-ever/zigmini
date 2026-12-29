@@ -130,7 +130,7 @@ class FakeTarget {
 
 /** The manual dialog's own state and elements, with the loads app.js asks for recorded instead of fetched. */
 function manualRig(m: Modules, lang: UiLanguage) {
-	const manualView = { open: false, lang, load: 0 };
+	const manualView = { open: false, lang, load: 0, opener: null as unknown };
 	const shown = { focused: 0, expanded: null as string | null };
 	const manualEls = {
 		el: { hidden: true },
@@ -138,11 +138,11 @@ function manualRig(m: Modules, lang: UiLanguage) {
 		title: { focus: () => { shown.focused += 1; } },
 	};
 	const loads: unknown[][] = [];
-	const fns = appFunctions<{ openManual(): void; openManualAt(anchor: string): void; openManualLink(event: { target: unknown }): void }>(
+	const fns = appFunctions<{ openManual(event: { currentTarget: unknown }): void; openManualAt(anchor: string): void; openManualLink(event: { target: unknown }): void }>(
 		m.app, ["openManual", "openManualAt", "openManualLink", "showManual"],
 		{ manualView, manualEls, Element: FakeTarget, getLanguage: () => lang, loadManual: (...args: unknown[]) => { loads.push(args); } });
 	const state = () => [manualView.open, manualEls.el.hidden, shown.expanded, shown.focused];
-	return { ...fns, loads, state };
+	return { ...fns, loads, state, manualView };
 }
 
 /** A link the Markdown renderer drew in the manual, or an element inside it. */
@@ -394,10 +394,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "the Manual button still opens the manual at its top: shown once and loaded without a section, and a press on an open manual does nothing", run: (m) => {
 		const rig = manualRig(m, "en");
-		rig.openManual();
-		deepStrictEqual([rig.state(), rig.loads], [[true, false, "true", 1], [["en"]]]);
-		rig.openManual();
-		deepStrictEqual([rig.state(), rig.loads], [[true, false, "true", 1], [["en"]]]);
+		// Two buttons open it, the head's and the settings row's: the one pressed is kept, so closing can give it the focus back.
+		const pressed = { id: "manual-settings-open" };
+		rig.openManual({ currentTarget: pressed });
+		deepStrictEqual([rig.state(), rig.loads, rig.manualView.opener], [[true, false, "true", 1], [["en"]], pressed]);
+		rig.openManual({ currentTarget: { id: "manual-open" } });
+		deepStrictEqual([rig.state(), rig.loads, rig.manualView.opener], [[true, false, "true", 1], [["en"]], pressed]);
 	} },
 ];
 

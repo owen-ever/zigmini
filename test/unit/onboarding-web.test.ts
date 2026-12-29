@@ -10,7 +10,7 @@ import { appFunction } from "./settings-i18n-web.guards.ts";
 
 // Web onboarding todo 7: the setup steps of /setup. The rules are guarded in
 // onboarding-web.guards.ts (web/onboarding.js); this file checks the page they are bound to: index.html, app.js and the
-// stylesheet rule that shows one step at a time.
+// stylesheet rule that shows one step at a time. The elements are found by their ids, whatever look their classes give them.
 
 const ROOT = join(import.meta.dir, "../..");
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
@@ -23,31 +23,36 @@ afterEach(() => i18n.setLanguage("en", null));
 
 for (const guard of GUARDS) test(`onboarding-web guard: ${guard.name}`, async () => { await guard.run(modules); });
 
-test("every section a setup step shows is a settings section of index.html, and the step controls start hidden", () => {
+test("every section a setup step shows is a settings section of index.html, and the step list, the step controls and the summary start hidden or empty", () => {
 	for (const step of onboarding.SETUP_STEPS) {
 		for (const id of step.sections) expect(html).toMatch(new RegExp(`<section class="settings-section[^"]*" id="${id}" `));
 	}
-	expect(html).toContain('<p class="update-note setup-intro" id="setup-intro" hidden></p>');
-	const foot = html.slice(html.indexOf('<footer class="setup-foot" id="setup-foot" hidden>'), html.indexOf("</footer>", html.indexOf('id="setup-foot"')));
-	expect(foot).toContain('<span class="setup-count" id="setup-count" role="status"></span>');
-	expect(foot).toContain('<button type="button" class="text-btn" id="setup-back" data-i18n="setup.back">Back</button>');
-	expect(foot).toContain('<button type="button" class="text-btn" id="setup-skip" data-i18n="setup.skip" hidden>Skip for now</button>');
-	expect(foot).toContain('<button type="button" class="update-run" id="setup-next" data-i18n="setup.next">Next</button>');
+	const settings = html.slice(html.indexOf('id="settings"'), html.indexOf("</footer>", html.indexOf('id="setup-foot"')));
+	// The setup shows the step list, the line under the title and the foot; it draws the list and the summary itself.
+	expect(settings).toMatch(/<nav [^>]*id="setup-steps"[^>]*data-i18n-attr="aria-label:setup\.steps\.label"[^>]* hidden><\/nav>/);
+	expect(settings).toMatch(/<p [^>]*id="setup-intro"[^>]* hidden><\/p>/);
+	expect(settings).toMatch(/<footer [^>]*id="setup-foot"[^>]* hidden>/);
+	expect(settings).toMatch(/<span [^>]*id="setup-count"[^>]*role="status"[^>]*><\/span>/);
+	expect(settings).toMatch(/<button type="button" [^>]*id="setup-back" data-i18n="setup\.back">Back<\/button>/);
+	expect(settings).toMatch(/<button type="button" [^>]*id="setup-skip" data-i18n="setup\.skip" hidden>Skip for now<\/button>/);
+	expect(settings).toMatch(/<button type="button" [^>]*id="setup-next" data-i18n="setup\.next">Next<\/button>/);
 	// The closing step is a section like the others; outside setup the stylesheet never shows it.
-	expect(html).toContain('<section class="settings-section setup-done" id="setup-done" aria-labelledby="setup-done-title">');
-	expect(html).toContain('<p class="update-line" id="setup-done-line"></p>');
-	expect(css).toContain(".settings:not(.onboarding) .setup-done, .settings.onboarding .settings-body > .settings-section:not(.setup-current) { display: none; }");
+	const done = settings.slice(settings.indexOf('id="setup-done"'), settings.indexOf("</section>", settings.indexOf('id="setup-done"')));
+	expect(settings).toMatch(/<section class="settings-section setup-done" id="setup-done" /);
+	expect(done).toMatch(/<ul [^>]*id="setup-summary"[^>]*><\/ul>/);
+	const hidden = (selector: string) => new RegExp(`(?:^|[\\n,}])[^{}\\n]*${selector.replace(/[.()]/g, "\\$&")}[^{}\\n]*\\{ display: none; \\}`);
+	expect(css).toMatch(hidden(".settings.onboarding .settings-section:not(.setup-current)"));
+	expect(css).toMatch(hidden(".settings:not(.onboarding) .setup-done"));
 });
 
 test("app.js binds the setup steps to the page, starts setup instead of the tour at /setup, and leaves setup when the settings close", () => {
 	expect(app).toContain('from "./onboarding.js"');
 	const mount = app.slice(app.indexOf("const setup = mountSetup({"), app.indexOf("});", app.indexOf("const setup = mountSetup({")));
-	for (const part of ["pathname: location.pathname", "navigate: (path) => location.assign(path)", "open: () => openSettings()", "settings: settings.el", "title: settings.title",
-		'intro: $("setup-intro")', 'foot: $("setup-foot")', 'count: $("setup-count")', 'back: $("setup-back")', 'skip: $("setup-skip")', 'next: $("setup-next")', 'doneLine: $("setup-done-line")',
-		"section: (id) => $(id)", "access: [$(\"access-title\").parentElement, accessEls.current, accessEls.problem, accessEls.form, accessEls.note, accessEls.message, accessEls.ask]"]) expect(mount).toContain(part);
-	// The seven nodes the phone step moves are the access block of index.html, in this order, at the end of #enroll.
-	const block = html.slice(html.indexOf('<div class="section-label"><span id="access-title"'), html.indexOf("</section>", html.indexOf('id="access-title"')));
-	expect([...block.matchAll(/ id="(access-(?:title|current|problem|form|note|message|ask))"/g)].map((match) => match[1])).toEqual(["access-title", "access-current", "access-problem", "access-form", "access-note", "access-message", "access-ask"]);
+	for (const part of ["pathname: location.pathname", "navigate: (path) => location.assign(path)", "open: () => openSettings()", "document", "settings: settings.el", "title: settings.title",
+		'intro: $("setup-intro")', 'foot: $("setup-foot")', 'count: $("setup-count")', 'back: $("setup-back")', 'skip: $("setup-skip")', 'next: $("setup-next")', 'steps: $("setup-steps")', 'summary: $("setup-summary")',
+		"section: (id) => $(id)",
+		"logo: (brand) => mountLogo(brand, { win: window })"]) expect(mount).toContain(part);
+	expect(app).toContain("setup.phones(");
 	expect(appFunction(app, "closeSettings")).toContain("setup.closed();");
 	// The tour would cover the setup card, so it starts only outside setup; the page reloads at "/" when setup ends.
 	expect(app).toContain("if (setup.active) setup.start();\nelse if (autoStartWanted(localStorage)) tour.start();");

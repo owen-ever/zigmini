@@ -629,17 +629,20 @@ export function mountAccounts(deps) {
 		return box;
 	}
 
-	function accountItem(row, view) {
+	/** `number`: the place among the provider's accounts, by which the usage panel and the sign-in notice name it. */
+	function accountItem(row, view, number) {
 		const item = make("div", "account-row");
 		item.setAttribute("data-account", view.name);
+		if (view.needsSignIn || view.blocked !== null) item.setAttribute("data-state", "needs_attention");
+		else if (view.pinned) item.setAttribute("data-state", "pinned");
 		const badges = [view.pinned && t("accounts.account.pinned"), view.needsSignIn && t("accounts.account.needsSignIn"), view.blocked !== null && t("accounts.account.blocked", { reason: view.blocked }),
 			view.unused && t("accounts.account.unused"), view.readOnly && t("accounts.account.env")].filter(Boolean);
 		const main = make("div", "device-main");
-		main.append(make("span", "device-name", view.name), make("span", "device-sub", badges.length === 0 ? t("accounts.state.ok") : badges.join(" \u00b7 ")));
+		main.append(make("span", "account-number", String(number)), make("span", "device-name", view.name), make("span", "device-sub", badges.length === 0 ? t("accounts.state.ok") : badges.join(" \u00b7 ")));
 		item.append(main);
 		if (view.readOnly) return item;
 		const actions = make("div", "account-actions");
-		const again = button("relogin", t("accounts.relogin"));
+		const again = button("relogin", t("accounts.relogin"), view.needsSignIn ? "text-btn primary" : "text-btn");
 		again.onclick = () => signIn(row.id, view.name);
 		actions.append(again);
 		if (view.canTest) {
@@ -661,7 +664,7 @@ export function mountAccounts(deps) {
 		};
 		if (view.canUp) actions.append(mover("up", "\u2191", -1));
 		if (view.canDown) actions.append(mover("down", "\u2193", 1));
-		const drop = button("remove", t("accounts.remove"));
+		const drop = button("remove", t("accounts.remove"), "text-btn danger");
 		drop.onclick = () => askRemove(row.id, view.name);
 		actions.append(drop);
 		item.append(actions);
@@ -682,7 +685,8 @@ export function mountAccounts(deps) {
 			help.key = row.key;
 			head.append(terminalOnly(help.toggle));
 		} else if (row.signIn) {
-			const enter = button("sign-in", t(row.accounts.length > 0 ? "accounts.addAccount" : "accounts.signIn"));
+			const more = row.accounts.length > 0;
+			const enter = button("sign-in", t(more ? "accounts.addAccount" : "accounts.signIn"), more ? "text-btn" : "text-btn primary");
 			// The provider whose sign-in runs offers Cancel instead of a second start.
 			enter.disabled = s.busy || s.login?.provider === row.id;
 			enter.onclick = () => signIn(row.id);
@@ -694,7 +698,7 @@ export function mountAccounts(deps) {
 			head.append(key);
 		}
 		if (row.keyHint !== null) {
-			const drop = button("remove-key", t("accounts.key.remove"));
+			const drop = button("remove-key", t("accounts.key.remove"), "text-btn danger");
 			drop.onclick = () => askRemove(row.id, null);
 			head.append(drop);
 		}
@@ -703,8 +707,8 @@ export function mountAccounts(deps) {
 		item.append(head);
 		if (confirming?.name === null) item.append(confirmBox(row));
 		if (help !== null) item.append(help.place);
-		for (const view of accountRows(row)) {
-			item.append(accountItem(row, view));
+		for (const [index, view] of accountRows(row).entries()) {
+			item.append(accountItem(row, view, index + 1));
 			if (confirming?.name === view.name) item.append(confirmBox(row));
 		}
 		const keyForm = s.keys.get(row.id);

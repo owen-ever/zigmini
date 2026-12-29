@@ -13,11 +13,17 @@ const modules = await load("", ROOT);
 for (const guard of GUARDS) test(`mutation surveillance: ${guard.name}`, () => guard.run(modules));
 
 const html = readFileSync(join(ROOT, "web/index.html"), "utf8");
-const css = readFileSync(join(ROOT, "web/style.css"), "utf8");
+const css = ["web/logo.css", "web/style.css"].map((file) => readFileSync(join(ROOT, file), "utf8")).join("\n");
 const button = (mode: string) => html.match(new RegExp(`<button[^>]*data-mode="${mode}"[^>]*>`))?.[0] ?? "";
 
-test("the two buttons stand in the message area, so no attachment, reference or document row lies under them, and never submit the form", () => {
-	const wrap = html.slice(html.indexOf('<div class="messages-wrap">'), html.indexOf('<div class="ref-tray"'));
+test("the two buttons belong to the composer's block, whose attachment, reference and document rows they never cover, and never submit the form", () => {
+	const from = html.indexOf('<div class="composer-wrap">');
+	const wrap = html.slice(from, html.indexOf("\n    </div>\n", from));
+	// On a phone they open above the whole block, so above these rows as well; on a wider page they stand beside it.
+	for (const row of ["ref-tray", "attach-tray", "document-tray", "document-note"]) expect(wrap).toContain(` id="${row}"`);
+	const place = (at: string) => glass.filter((rule) => rule.at === at && rule.selector === ".send-modes").map((rule) => [cssValue(rule, "left"), cssValue(rule, "bottom")]);
+	expect([place("").at(-1), place("@media (max-width: 640px)")]).toEqual([["calc(100% + 8px)", "4px"], [["auto", "calc(100% + 8px)"]]]);
+	expect(wrap.indexOf("</form>")).toBeLessThan(wrap.indexOf('id="send-modes"'));
 	for (const mode of ["ultra", "swarm"]) {
 		expect(wrap).toContain(button(mode));
 		expect(button(mode)).toContain('type="button"');
@@ -46,10 +52,10 @@ test("reduced motion and reduced transparency have their own rules, and the bend
 });
 
 const glass = cssRules(glassBlock(css));
-/** The properties each @keyframes of the block drives. */
+/** The properties each @keyframes of the buttons and of their water drives; the logo shares the water, so its two stand in logo.css. */
 const driven = new Map<string, Set<string>>();
-for (const rule of glass) {
-	const name = /^@keyframes (\S+)$/.exec(rule.at)?.[1];
+for (const rule of cssRules(css)) {
+	const name = /^@keyframes (send-\S+)$/.exec(rule.at)?.[1];
 	if (!name) continue;
 	const properties = driven.get(name) ?? new Set<string>();
 	for (const found of rule.body.matchAll(/(?:^|;)\s*([\w-]+)\s*:/g)) properties.add(found[1]!);
@@ -98,14 +104,28 @@ test("nothing moves unless the group is open, and a hidden button, a covered pag
 
 test("the lens map is one SVG image of the pill's size", () => {
 	const map = lensMap(170);
+	expect(decodeURIComponent(lensMap(46))).toContain('width="46" height="46" rx="23"');
 	expect(map.startsWith("data:image/svg+xml,")).toBe(true);
-	expect(decodeURIComponent(map)).toContain('width="170" height="44"');
+	expect(decodeURIComponent(map)).toContain('width="170" height="46" rx="12"');
 });
 
-test("the scroll buttons step aside exactly where their place above the two buttons does not fit the message area", () => {
-	const number = (pattern: RegExp) => Number(pattern.exec(css)?.[1]);
-	const lift = number(/\.messages-wrap:has\(\.send-modes\.open\) \.scroll-nav \{ transform: translateY\(-(\d+)px\)/);
-	const size = number(/\.nav-btn \{[^}]*height: (\d+)px/), gap = number(/\.scroll-nav \{[^}]*gap: (\d+)px/);
-	const limit = number(/@container \(max-height: (\d+)px\) \{ \.messages-wrap:has\(\.send-modes\.open\) \.nav-btn \{ visibility: hidden/);
+test("the low-spec look draws none of the pictures that move, bends and blurs nothing behind the buttons, and moves no button", () => {
+	const low = glass.filter((rule) => rule.selector.startsWith(":root[data-lite] "));
+	const said = (selector: string, property: string) => low.filter((rule) => rule.selector.split(", ").includes(`:root[data-lite] ${selector}`)).map((rule) => cssValue(rule, property)).filter(Boolean);
+	// Every moving picture is a layer inside .mat (web/index.html and web/sendwaves.js).
+	expect(said(".send-mode .mat", "display")).toEqual(["none"]);
+	for (const mode of ["ultra", "swarm"]) expect(html.slice(html.indexOf(button(mode)))).toMatch(/^<button[^>]*>\s*<span class="mat"/);
+	for (const selector of [".send-mode", ".send-modes.refract .send-mode"]) expect(said(selector, "backdrop-filter")).toEqual(["none"]);
+	expect(said(".send-mode", "transition")).toEqual(["opacity 120ms"]);
+});
+
+test("on a phone the scroll buttons step up above the two buttons, and step aside exactly where that place does not fit the message area", () => {
+	const phone = glass.filter((rule) => rule.at === "@media (max-width: 640px)");
+	const lift = Number(/translateY\(-(\d+)px\)/.exec(phone.filter((rule) => rule.selector === ".chat:has(.send-modes.open) .scroll-nav").map((rule) => cssValue(rule, "transform")).join())?.[1]);
+	const size = Number(/\n@media \(max-width: 640px\) \{(?:(?!\n\}\n)[\s\S])*\n\t\.nav-btn \{[^}]*height: (\d+)px/.exec(css)?.[1]), gap = Number(/\n\.scroll-nav \{[^}]*gap: (\d+)px/.exec(css)?.[1]);
+	const limit = Number(/\n\t@container \(max-height: (\d+)px\) \{ \.chat:has\(\.send-modes\.open\) \.nav-btn \{ visibility: hidden/.exec(css)?.[1]);
+	expect(size).toBe(44);
 	expect(limit).toBe(lift + 2 * size + gap - 1);
+	// The two pills, the gap between them and the gap under them fit below the lifted buttons.
+	expect(lift).toBeGreaterThanOrEqual(2 * 46 + 8 + 8);
 });

@@ -9,7 +9,7 @@ import { copyWorkId, legacyCopy } from "./workid.js";
 import { addCopyButtons, copyableMarkdown } from "./blockcopy.js";
 import { parseOptionCommand } from "./commands.js";
 import {
-	applyDecision, applyPage, applyUpdate, badgeCount, beginDetailGeneration, beginDetailLoad, beginPageReset, beginSubmit, buildRequest,
+	askedWork, applyDecision, applyPage, applyUpdate, badgeCount, beginDetailGeneration, beginDetailLoad, beginPageReset, beginSubmit, buildRequest,
 	canDismiss, composeResponse, confirmLatest, createInbox,
 	actionMatchesDecision, decisionById, decisionForAction, decisionForCard, dropSocketSubmissions, endSocketActionSubmit, endSocketSubmit, endSubmit, failDetailLoad,
 	finishDetailLoad, forgetDecision, INBOX_PAGE, interpretAnswerResponse,
@@ -34,6 +34,14 @@ import {
 } from "./profile.js";
 import { agentIconUrl, editAgentIcon, readAgentIcon, writeAgentIcon } from "./agent-icon.js";
 import { hasTextSelection, panelShortcut } from "./shortcuts.js";
+import { createPages, PHONE } from "./pages.js";
+import { mountMenu } from "./menu.js";
+import { createStrip, createTodo } from "./insight.js";
+import { mountLogo } from "./logo.js";
+import { groupReplies, markDays } from "./rows.js";
+import { createUsagePanel } from "./usage.js";
+import { createWorkPage } from "./workpage.js";
+import { applyLook, readLook, writeLite, writeTheme } from "./look.js";
 import { decisionCommand, lastSentLabel, lastSentTooltip, nextLastSent } from "./lastsent.js";
 import { installTooltips, placeTip } from "./tooltip.js";
 import { placeRow, unseenEvents } from "./chatorder.js";
@@ -49,7 +57,7 @@ import {
 import { encodeWav, isCancelWord, isTripleHey, matchWake } from "./wake.js";
 import {
 	CLAP_KEY, fetchVoiceSetting, installStatusWith, mountVoiceBlock, needsVoice, optionStatusLine, refusalText, restorePlan, supportedCommands, TTS_KEY, unsupportedReply,
-	visibleCommands, VOICE_DISABLED_LINE, VOICE_INSTALL_PATH, VOICE_OFF_CLASS, VOICE_SETTING_PATH, voiceEnabledFrom, voiceInstallView, voiceSettingRequest, voiceToggleView,
+	visibleCommands, VOICE_DISABLED_LINE, VOICE_INSTALL_PATH, VOICE_OFF_CLASS, VOICE_SETTING_PATH, voiceEnabledFrom, voiceInstallView, voiceSettingRequest,
 	voiceUnsupportedFrom,
 } from "./voice.js";
 import { createEnrollment, NO_DEVICES_LINE, openRequest, reenrollNotice, REVOKE_ARMED_LABEL, REVOKE_LABEL } from "./enroll.js";
@@ -182,6 +190,8 @@ const applyWaits = new Set();
 // Work activity the gateway reports per conversation (snapshot + activity.updated). It drives the engine line and the agent
 // group; state.running stays the sole input of #interrupt, and history pages never write here.
 const activity = createActivity();
+// The wake word's listener. The composer's line shows its state, so it is there from the first paint.
+const wake = { vad: null, armedUntil: 0, queue: Promise.resolve(), status: "off" };
 const turnStats = createTurnStats();
 const HISTORY_PAGE = 100;
 // Loaded window of the current conversation's stored events (by seq), for resuming after a reconnect and paging back.
@@ -197,6 +207,17 @@ let liveOut = false;
 
 function out(node) {
 	placeRow(sink ?? els.messages, node, renderSeq ?? (liveOut ? null : hist.newest));
+	if (!sink) arrangeRows();
+}
+
+/** The days and the replies of the transcript (web/rows.js). */
+function arrangeRows() {
+	markDays(els.messages.querySelectorAll(":scope > .msg[data-at]"), new Date(), uiLocale(), t);
+	groupReplies(els.messages.children, () => {
+		const mark = make("span", "msg-state", t("chat.answered"));
+		mark.dataset.i18n = "chat.answered";
+		return mark;
+	});
 }
 
 function renderInterrupt() {
@@ -274,10 +295,7 @@ function applyNickname() {
 
 function applyAgentIcon() {
 	const url = agentIconUrl(agentIcon);
-	for (const img of document.querySelectorAll("#head-avatar, #status-back img")) {
-		img.src = url;
-		img.classList.toggle("custom-icon", Boolean(agentIcon));
-	}
+	$("head-avatar").src = url;
 	// The rows drawn belong to the open conversation: main's follow main's icon, an agent's keep its own text icon (bug 284).
 	if (!speaker().agent) iconAgentRows(document.querySelectorAll(".msg:not(.mine)"), bubbleIconUrl());
 	renderAgentProfile();
@@ -303,6 +321,8 @@ function applyAgentName() {
 		for (const label of document.querySelectorAll('[data-role="assistant"]')) label.textContent = agentName;
 	}
 	renderAgentProfile();
+	$("head-name").textContent = agentName;
+	renderComposerMode();
 	statusParts.agentName = agentName;
 	renderWorkStatusAll();
 }
@@ -368,14 +388,13 @@ document.querySelector("#agent-profile").addEventListener("dblclick", () => {
 	});
 });
 
-// The gateway's work status, drawn only inside the sidebar region above the profile. On phone widths, where the sidebar
-// is hidden, the head Zig switches the screen to that region alone (like the app) and back.
+// The gateway's work status, one drawing: in the side column, and larger on the Work screen (web/pages.js moves it).
 const workStatus = createWorkStatus();
 const dismissing = new Set();
 const statusParts = {
 	graph: $("work-status-graph"), caption: $("work-status-caption"),
 	more: $("work-status-more"), list: $("work-status-list"), tip: $("work-status-tip"), region: $("work-status"),
-	onDismiss: dismissWorkSlot, userName: nickname, agentName,
+	onDismiss: dismissWorkSlot, onOpen: openWorkDetail, userName: nickname, agentName,
 };
 
 /** Clears a finished work's slot. The gateway keeps the slots, so the web and the app show the same board. */
@@ -394,12 +413,15 @@ async function dismissWorkSlot(id) {
 		dismissing.delete(id);
 	}
 }
+/** The side column's parts and the Work screen's detail; null until everything they read exists (they are made before connect()). */
+let side = null;
+/** When the connection was lost, for "last received" on the Work screen; null before the first loss. */
+let lostAt = null;
 let statusSignatures = new Map();
 /** The particle hub (workstatus-gl.js), loaded below; null while loading or without WebGL. */
 let hubEffects = null;
-const phone = matchMedia("(max-width: 640px)");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-// The hide/show choice is kept in this browser. The phone's full-screen status view always shows the whole region.
+// The hide/show choice is kept in this browser. The Work screen always shows the whole region.
 let statusFolded = readFolded(localStorage);
 
 /** The drawing moves only while it is shown: a region folded to its head draws no shots, packets or ring. */
@@ -407,14 +429,19 @@ function statusMotion() {
 	return !reducedMotion.matches && !statusParts.region.classList.contains("ws-folded");
 }
 
+function boardView() {
+	return workStatusView(workStatus, new Map(state.conversations.map((c) => [c.id, c.title])), Date.now());
+}
+
 function renderWorkStatusAll() {
-	const view = workStatusView(workStatus, new Map(state.conversations.map((c) => [c.id, c.title])), Date.now());
+	const view = boardView();
 	statusSignatures = renderWorkStatus(statusParts, view, statusSignatures, statusMotion());
+	renderSide(view);
 }
 
 /** Applies the fold to the region and its button, and stops the drawing's timeline (SMIL) while folded. */
 function syncStatusFold() {
-	const folded = statusFolded && !els.app.classList.contains("status-open");
+	const folded = statusFolded && els.app.dataset.page !== "work";
 	statusParts.region.classList.toggle("ws-folded", folded);
 	const button = $("work-status-fold");
 	button.setAttribute("aria-expanded", String(!statusFolded));
@@ -438,48 +465,38 @@ $("work-status-fold").addEventListener("click", () => {
 	renderWorkStatusAll();
 });
 
-function setStatusOpen(open, fromHistory = false) {
-	if (open === els.app.classList.contains("status-open")) return;
-	els.app.classList.toggle("status-open", open);
-	statusParts.region.classList.remove("ws-animate");
-	syncStatusFold();
+/** The Work screen: the same drawing, larger, with the detail of a work beside it. */
+function openWork() {
+	$("work-page").hidden = $("work-detail").hidden = false;
+	pages.show("work");
+	$("work-page-title").focus();
+}
+
+function closeWork() {
+	$("work-page").hidden = $("work-detail").hidden = true;
+	side.work.select(null);
+	pages.left("work");
+}
+
+/** A press on a card that is not finished: its detail, on the Work screen. */
+function openWorkDetail(id) {
+	if (pages.at !== "work") openWork();
+	side.work.select(id);
+}
+
+$("toggle-status").onclick = openWork;
+$("work-page").addEventListener("keydown", (ev) => {
+	if (ev.key !== "Escape") return;
+	closeWork();
+	$("toggle-status").focus();
+});
+// Relative times ("3분 전") and the time a limit has left age on screen; the diagram itself only changes on gateway frames.
+setInterval(() => {
 	renderWorkStatusAll();
-	$("toggle-status").setAttribute("aria-expanded", String(open));
-	renderStatusToggle();
-	if (fromHistory) return;
-	// Back returns to the chat on phones: the open state is one history entry.
-	if (open) history.pushState({ workStatus: true }, "");
-	else if (history.state?.workStatus) history.back();
-}
-
-/** The head Zig button's name follows the phone's status screen: it returns to the chat while that screen is open. */
-function renderStatusToggle() {
-	const label = t(els.app.classList.contains("status-open") ? "status.backToChat" : "status.open");
-	$("toggle-status").setAttribute("aria-label", label);
-	$("toggle-status").title = label;
-}
-
-$("toggle-status").addEventListener("click", () => {
-	if (phone.matches) {
-		setStatusOpen(!els.app.classList.contains("status-open"));
-		if (els.app.classList.contains("status-open")) $("status-back").focus();
-	} else {
-		$("work-status").focus();
-	}
-});
-$("status-back").addEventListener("click", () => {
-	setStatusOpen(false);
-	$("toggle-status").focus();
-});
-window.addEventListener("popstate", () => setStatusOpen(false, true));
-phone.addEventListener("change", () => { if (!phone.matches) setStatusOpen(false); });
-document.addEventListener("keydown", (ev) => {
-	if (ev.key !== "Escape" || !els.app.classList.contains("status-open")) return;
-	setStatusOpen(false);
-	$("toggle-status").focus();
-});
-// Relative times ("3분 전") age on screen; the diagram itself only changes on gateway frames.
-setInterval(renderWorkStatusAll, 30_000);
+	if (document.hidden) return;
+	side.usage.redraw();
+	refreshUsage();
+}, 30_000);
 
 // The particle hub loads after the first drawing; without WebGL (or if its GPU context is lost) the SVG hub stays.
 import("./workstatus-gl.js")
@@ -522,11 +539,13 @@ function renderSessionTransition() {
 	status.classList.toggle("forced", forced !== null);
 	els.composer.classList.toggle("transitioning", active);
 	els.composer.setAttribute("aria-busy", String(active));
-	for (const id of ["input", "send", "attach", "mic", "rotate-session"]) {
+	for (const id of ["input", "send", "attach-open", "mic", "rotate-session"]) {
 		$(id).disabled = active;
 	}
 	documents.render();
 }
+
+mountLogo(document.querySelector(".brand"), { win: window });
 
 const els = {
 	app: document.querySelector(".app"),
@@ -542,8 +561,23 @@ const els = {
 	connLost: $("conn-lost"),
 	devLog: $("dev-log"),
 };
-// Before the first snapshot draws the region, so a remembered fold applies without motion.
-syncStatusFold();
+const pages = createPages({
+	app: els.app, win: window, storage: localStorage,
+	close: { inbox: () => closeInbox(), work: () => closeWork(), settings: () => closeSettings() },
+	marks: {
+		chat: () => (state.current === "main" ? els.convList.querySelector("button") : null),
+		inbox: () => $("toggle-inbox"), work: () => $("toggle-status"), settings: () => $("toggle-settings"),
+	},
+	home: { body: $("insight-body"), status: statusParts.region, usage: $("usage"), todo: $("todo") },
+	work: { body: document.querySelector(".work-page-body"), slot: $("work-slot") },
+	events: () => !els.app.classList.contains("dev-hidden"),
+	// Another place for the drawing: a remembered fold applies there without motion, also before the first snapshot draws it.
+	moved: () => {
+		statusParts.region.classList.remove("ws-animate");
+		syncStatusFold();
+		renderWorkStatusAll();
+	},
+});
 const showCopied = setupAutoCopy(els.messages);
 setupWorkIdCopy(statusParts.graph);
 
@@ -745,6 +779,7 @@ nav.next.ondblclick = () => {
 function messageRow({ who, bot, ts, tag, icon = null }) {
 	const row = document.createElement("div");
 	row.className = bot ? "msg" : "msg mine";
+	if (ts) row.dataset.at = ts;
 	const avatar = document.createElement("div");
 	avatar.className = `avatar ${bot ? "bot-avatar" : "me-avatar"}`;
 	if (bot) renderAgentAvatar(avatar, bubbleIconUrl(), icon);
@@ -870,7 +905,10 @@ function ensureLiveItem(itemId, ts, fromThinking = false) {
 		} finally {
 			liveOut = false;
 		}
-		if (fromThinking) body.parentElement.classList.add("thinking-only");
+		if (fromThinking) {
+			body.parentElement.classList.add("thinking-only");
+			arrangeRows();
+		}
 		entry = { body, text: textBlock(body, "", true), thinking: null, progress: new Map() };
 		state.liveItems.set(itemId, entry);
 	}
@@ -878,7 +916,10 @@ function ensureLiveItem(itemId, ts, fromThinking = false) {
 }
 
 function markHasText(item) {
-	item.body.parentElement.classList.remove("thinking-only");
+	const row = item.body.parentElement;
+	if (!row.classList.contains("thinking-only")) return;
+	row.classList.remove("thinking-only");
+	arrangeRows();
 }
 
 function thinkingBlock(item) {
@@ -911,11 +952,18 @@ function renderProgress(e) {
 		progressEls.set(d.itemId, el);
 		out(el);
 	}
-	const output = d.output ? `\n${String(d.output).slice(0, 800)}` : "";
-	el.textContent = `${label} [${d.status}] ${d.summary ?? ""}${output}`;
+	const icon = make("i", "i");
+	icon.style.setProperty("--i", `var(--i-${PROGRESS_ICONS[d.kind] ?? "wrench"})`);
+	icon.setAttribute("aria-hidden", "true");
+	const status = PROGRESS_STATES.includes(d.status) ? t(`progress.state.${d.status}`) : d.status;
+	el.dataset.state = d.status;
+	el.replaceChildren(icon, make("b", "", `${label} · ${status}`), make("span", "", d.summary ?? ""));
+	if (d.output) el.append(make("div", "progress-output", String(d.output).slice(0, 800)));
 }
 
 const PROGRESS_KINDS = ["bash", "eval", "write", "edit", "read"];
+const PROGRESS_ICONS = { bash: "square-terminal", eval: "square-terminal", write: "file-pen", edit: "file-pen", read: "file-check" };
+const PROGRESS_STATES = ["inProgress", "completed", "failed"];
 const OPTION_KEYS = {
 	"Allow once": "approval.allowOnce",
 	"Allow always": "approval.allowAlways",
@@ -1079,7 +1127,15 @@ function renderCardBody(card, decision) {
 	card.classList.toggle("resolved", p.terminal || !isUnresolved(decision));
 	card.setAttribute("aria-busy", String(busy));
 	const tool = isToolCard(decision);
-	const nodes = [make("div", "approval-title", tool ? toolCardTitle(decision) : payload.title || request?.title || t(decision.permission ? "approval.permissionRequest" : "approval.question"))];
+	const name = (tool || payload.title ? null : request?.title) || decisionTitle(decision);
+	const head = make("div", "approval-title", isUnresolved(decision) && p.form ? t("approval.waiting", { title: name }) : name);
+	if (isUnresolved(decision)) {
+		const link = make("button", "link-btn", t("approval.inInbox"));
+		link.type = "button";
+		link.onclick = () => openInboxAt(decision.id);
+		head.append(link);
+	}
+	const nodes = [head];
 	if (!tool && payload.detail) nodes.push(detailBlock(decision.permission, payload.detail));
 	// A question cancelled by deleting it from the inbox stores { cancelled: true }, which is not an answer the user gave.
 	if (decision.answer && !tool && decision.reason !== "user_cancelled") nodes.push(make("div", "inbox-note", t("decision.myAnswer", { answer: describeAnswer(decision.answer) })));
@@ -1557,6 +1613,8 @@ function renderEvent(e, fromHistory = false) {
 			}
 			const source = referenceSource(e);
 			if (source) markReferenceable(body.parentElement, source);
+			body.parentElement.dataset.answered = "";
+			if (!sink) arrangeRows();
 			turnStats.accept(e, body);
 			break;
 		}
@@ -1624,19 +1682,21 @@ function renderConversations() {
 	els.convList.innerHTML = "";
 	renderAgentGroup();
 	for (const c of mainConversations(state.conversations)) {
-		const li = document.createElement("li");
-		li.className = `${c.id === state.current ? "active" : ""}${state.pendingByConv.get(c.id) ? " pending" : ""}`;
-		const hash = document.createElement("span");
-		hash.className = "hash";
-		hash.textContent = "#";
-		const name = document.createElement("span");
-		name.textContent = c.title;
-		const dot = document.createElement("span");
-		dot.className = "dot";
-		li.append(hash, name, dot);
-		li.onclick = () => selectConversation(c.id);
+		const li = make("li", state.pendingByConv.get(c.id) ? "pending" : "");
+		const button = make("button", "nav-item");
+		button.type = "button";
+		const icon = make("i", "i");
+		icon.style.setProperty("--i", "var(--i-messages-square)");
+		icon.setAttribute("aria-hidden", "true");
+		button.append(icon, make("span", "nav-text", c.id === "main" ? t("nav.chat") : c.title), make("span", "dot"));
+		button.onclick = () => {
+			pages.show("chat");
+			if (c.id !== state.current) selectConversation(c.id);
+		};
+		li.append(button);
 		els.convList.appendChild(li);
 	}
+	pages.mark();
 }
 
 const lastSent = { el: $("last-sent"), rec: null };
@@ -1724,6 +1784,7 @@ function selectConversation(requested, resume = false) {
 	renderAgentHeader();
 	renderConversations();
 	renderAgentProfile();
+	renderComposerMode();
 	renderInterrupt();
 	renderOmo();
 	renderSessionTransition();
@@ -1836,6 +1897,7 @@ function prependOlder(page) {
 	const height = m.scrollHeight;
 	const top = m.scrollTop;
 	m.prepend(...box.childNodes);
+	arrangeRows();
 	m.scrollTop = top + (m.scrollHeight - height);
 	hist.oldest = Math.min(hist.oldest ?? Infinity, page.events[0].seq);
 	updateScrollNav();
@@ -2139,10 +2201,14 @@ function stopSpeech() {
 }
 const ttsButton = $("toggle-tts");
 
+/** A switch that this page itself keeps (voice, low-spec): its position and the words of its state beside it. */
+function renderStateSwitch(button, on, words = t(on ? "switch.on" : "switch.off")) {
+	button.setAttribute("aria-checked", String(on));
+	$(`${button.id}-state`).textContent = words;
+}
+
 function renderTtsToggle() {
-	ttsButton.textContent = t(tts.enabled ? "voice.ttsOn" : "voice.ttsOff");
-	ttsButton.setAttribute("aria-pressed", String(tts.enabled));
-	ttsButton.classList.toggle("on", tts.enabled);
+	renderStateSwitch(ttsButton, tts.enabled);
 }
 
 async function postJson(path, payload) {
@@ -2328,6 +2394,7 @@ function renderModels(info) {
 	modelSelect.setAttribute("aria-label", modelSelect.title);
 	modelSelect.setAttribute("aria-describedby", "model-pending");
 	modelSelect.disabled = !changeable || info.options.length === 0 || omoStatus !== "ready";
+	renderSide();
 }
 
 async function loadModels(retry = true) {
@@ -2417,6 +2484,7 @@ let connState = "connecting";
 
 function renderConn() {
 	els.conn.textContent = t(`conn.${connState}`);
+	$("conn").dataset.state = connState;
 	// Improvement 827: a phone-wide page hides the sidebar with this line, so a lost connection gets a line of its own there (.conn-lost).
 	const lost = connState === "waiting" ? els.conn.textContent : "";
 	// Each write is read out again, and every try that fails comes here.
@@ -2427,6 +2495,16 @@ function renderConn() {
 	els.messages.scrollTop = at + els.messages.getBoundingClientRect().top - top;
 }
 renderConn();
+
+/** The timer of the next try after a loss. */
+let reconnect = 0;
+
+/** The Work screen's "connect now": the next try at once, unless one is already on its way. */
+function reconnectNow() {
+	if (state.ws?.readyState !== WebSocket.CLOSED) return;
+	clearTimeout(reconnect);
+	connect();
+}
 
 /** Callbacks belong to the socket that registered them: once state.ws moves on, a late open/message/close changes nothing. */
 function connect() {
@@ -2492,7 +2570,7 @@ function connect() {
 		notificationSettings.disconnect();
 		historyRequests.length = 0;
 		renderInboxOnline();
-		setTimeout(connect, 1500);
+		reconnect = setTimeout(connect, 1500);
 	};
 }
 
@@ -2513,8 +2591,22 @@ function addReferenceFromRow(row) {
 	const source = rowSource(row);
 	if (!source) return;
 	if (addReference(refs.state, state.current, source) === "added") els.input.focus();
+	els.app.classList.remove("picking-ref");
 	renderReferences();
 }
+
+/** "Refer to a message" of the clip menu: every message shows its reference button until one is taken, or the user goes on writing. */
+function pickReference() {
+	els.app.classList.add("picking-ref");
+	refs.note.textContent = t("refs.pick");
+	refs.tray.hidden = false;
+	[...els.messages.querySelectorAll(".msg-ref-btn")].at(-1)?.focus();
+}
+for (const type of ["input", "keydown"]) els.composer.addEventListener(type, () => {
+	if (!els.app.classList.contains("picking-ref")) return;
+	els.app.classList.remove("picking-ref");
+	renderReferences();
+});
 
 els.messages.addEventListener("contextmenu", (ev) => {
 	const row = ev.target instanceof Element ? ev.target.closest(".msg[data-ref-seq]") : null;
@@ -2609,7 +2701,7 @@ const documents = mountHostFiles({
 		els.input.readOnly = !!draft.submission;
 		$("send").disabled = state.sessionTransitions.has(state.current)
 			|| (!!draft.items.length && !documents.ready()) || !!draft.submission;
-		$("attach").disabled = !!draft.submission || state.sessionTransitions.has(state.current);
+		$("attach-open").disabled = !!draft.submission || state.sessionTransitions.has(state.current);
 		sendModes.render();
 	},
 	selected: (draft, span) => {
@@ -2867,6 +2959,19 @@ async function sendWithImages(text, mode = null) {
 }
 
 attach.button.onclick = () => attach.input.click();
+/** The clip menu's way to the menus that a typed character opens: the character goes to the text field as if typed there. */
+function typeTrigger(character) {
+	const { value, selectionStart: at } = els.input;
+	els.input.focus();
+	els.input.setRangeText(at > 0 && !/\s/.test(value[at - 1]) ? ` ${character}` : character, at, els.input.selectionEnd, "end");
+	els.input.dispatchEvent(new Event("input"));
+}
+mountMenu({ button: $("attach-open"), menu: $("attach-menu"), doc: document });
+$("attach-file").onclick = () => typeTrigger("@");
+$("attach-ref").onclick = pickReference;
+$("attach-command").onclick = () => typeTrigger("/");
+// A command is a draft of its own, so a draft with words has no command menu.
+$("attach-open").addEventListener("click", () => { $("attach-command").disabled = els.input.value.trim() !== ""; });
 attach.input.onchange = () => {
 	addAttachments(attach.input.files);
 	attach.input.value = "";
@@ -3067,6 +3172,7 @@ const sendModes = mountSendModes($("send-modes"), {
 	draft: () => els.input.value,
 	commands: () => slash.omo,
 	blocked: () => !startsWorks() || !slash.el.hidden || documents.visible || attach.busy || $("send").disabled,
+	round: () => !pages.beside && !matchMedia(`(max-width: ${PHONE}px)`).matches,
 	load: () => loadSlashCommands(),
 	// A command list that could not be read is asked for again with the next draft.
 	emptied: () => { slash.failed = false; },
@@ -3353,10 +3459,23 @@ forceEls.dialog.addEventListener("click", (ev) => {
 // The page's shortcuts (Ctrl+E, Ctrl+C) listen on the document: a key pressed in the modal card stays in the card.
 forceEls.dialog.addEventListener("keydown", (ev) => ev.stopPropagation());
 function toggleDevPanel() {
+	pages.show("chat");
 	const open = els.app.classList.toggle("dev-hidden") === false;
+	pages.relayout();
 	$("toggle-dev").setAttribute("aria-expanded", String(open));
 }
 $("toggle-dev").onclick = toggleDevPanel;
+$("close-dev").onclick = () => {
+	toggleDevPanel();
+	$("head-more").focus();
+};
+mountMenu({ button: $("head-more"), menu: $("head-menu"), doc: document });
+$("menu-voice").onclick = () => openSettings("voice");
+// A phone has the usage at the top of the Work screen, a wider page in the side column.
+$("menu-usage").onclick = () => {
+	if (matchMedia(`(max-width: ${PHONE}px)`).matches) openWork();
+	else unfoldInsight("usage");
+};
 $("clear-dev").onclick = () => {
 	els.devLog.innerHTML = "";
 	devLast = null;
@@ -3371,7 +3490,9 @@ function setMicState(state) {
 	micState = state;
 	els.mic.classList.toggle("recording", state === "recording");
 	els.mic.classList.toggle("busy", state === "recognizing");
-	els.mic.textContent = t(state === "recording" ? "composer.mic.recording" : state === "recognizing" ? "composer.mic.recognizing" : "composer.mic");
+	const label = t(state === "recording" ? "composer.mic.recording" : state === "recognizing" ? "composer.mic.recognizing" : "composer.mic");
+	els.mic.setAttribute("aria-label", label);
+	els.mic.textContent = state === "idle" ? "" : label;
 }
 setMicState("idle");
 
@@ -3419,16 +3540,21 @@ els.mic.onclick = async () => {
 
 const WAKE_SAMPLE_RATE = 16000;
 const WAKE_ARMED_MS = 8000;
-const wake = { vad: null, armedUntil: 0, queue: Promise.resolve(), status: "off" };
 const wakeButton = $("toggle-wake");
-const WAKE_LABELS = { off: "voice.wakeOff", loading: "voice.wakeLoading", listening: "voice.wakeListening", armed: "voice.wakeArmed" };
+const WAKE_LABELS = { off: "switch.off", loading: "voice.wakeLoading", listening: "voice.wakeListening", armed: "voice.wakeArmed" };
 
 function setWakeStatus(status) {
 	wake.status = status;
-	wakeButton.textContent = t(WAKE_LABELS[status]);
-	wakeButton.setAttribute("aria-pressed", String(status !== "off"));
-	wakeButton.classList.toggle("on", status === "listening" || status === "loading");
-	wakeButton.classList.toggle("armed", status === "armed");
+	renderStateSwitch(wakeButton, status !== "off", t(WAKE_LABELS[status]));
+	renderComposerMode();
+}
+
+/** The line in the composer: who the message goes to, or what the wake word is waiting for. */
+function renderComposerMode() {
+	const listening = wake.status !== "off";
+	const line = $("composer-mode");
+	line.classList.toggle("listening", listening);
+	line.textContent = listening ? t(WAKE_LABELS[wake.status]) : t("composer.mode", { name: speaker().name });
 }
 
 function chime(frequency = 880) {
@@ -3488,7 +3614,9 @@ function cancelAutoSend(reason) {
 
 /** "Send", or "Send 3" while a voice command counts down to its automatic send. */
 function renderSendButton() {
-	sendButton.textContent = autoSend.timer ? t("composer.sendIn", { n: autoSend.left }) : t("composer.send");
+	const label = autoSend.timer ? t("composer.sendIn", { n: autoSend.left }) : t("composer.send");
+	sendButton.setAttribute("aria-label", label);
+	sendButton.textContent = autoSend.timer ? label : "";
 }
 renderSendButton();
 
@@ -3603,9 +3731,7 @@ const clap = { ctx: null, stream: null };
 const clapButton = $("toggle-clap");
 
 function renderClapToggle() {
-	clapButton.textContent = t(!clap.ctx ? "voice.clapOff" : clap.ctx.state === "suspended" ? "voice.clapSuspended" : "voice.clapOn");
-	clapButton.setAttribute("aria-pressed", String(Boolean(clap.ctx)));
-	clapButton.classList.toggle("on", Boolean(clap.ctx));
+	renderStateSwitch(clapButton, Boolean(clap.ctx), clap.ctx?.state === "suspended" ? t("voice.clapSuspended") : undefined);
 }
 
 async function onDoubleClap() {
@@ -3676,8 +3802,7 @@ function autoStartClap() {
 // ---- Improvement 71: the gateway's voice setting (one on/off for the STT, TTS and mlx-serve servers) ----
 const voiceButton = $("toggle-voice");
 // Improvement 700: on a gateway that cannot run voice the toggle is disabled and the info button beside it opens a note with the
-// gateway's sentence (web/voice.js mountVoiceBlock). The note stands under the header's last row, so it covers no header button
-// however the header wraps, and placeTip keeps it on the screen.
+// gateway's sentence (web/voice.js mountVoiceBlock). The note stands under the setting's row, and placeTip keeps it on the screen.
 const voiceNote = $("voice-unsupported");
 const voiceBlock = mountVoiceBlock({
 	doc: document, toggle: voiceButton, why: $("voice-why"), note: voiceNote,
@@ -3685,7 +3810,7 @@ const voiceBlock = mountVoiceBlock({
 		const at = $("voice-why").getBoundingClientRect();
 		voiceNote.style.left = "0px";
 		voiceNote.style.top = "0px";
-		const spot = placeTip({ left: at.left, right: at.right, top: at.top, bottom: voiceButton.closest(".chat-head").getBoundingClientRect().bottom },
+		const spot = placeTip({ left: at.left, right: at.right, top: at.top, bottom: $("toggle-voice-row").getBoundingClientRect().bottom },
 			voiceNote.getBoundingClientRect(), { width: window.innerWidth, height: window.innerHeight });
 		voiceNote.style.left = `${Math.round(spot.left)}px`;
 		voiceNote.style.top = `${Math.round(spot.top)}px`;
@@ -3695,13 +3820,10 @@ const voiceBlock = mountVoiceBlock({
 window.addEventListener("resize", () => voiceBlock.close());
 
 function renderVoiceToggle() {
-	const view = voiceToggleView(voice.enabled);
-	voiceButton.textContent = view.text;
-	voiceButton.setAttribute("aria-pressed", String(view.pressed));
-	voiceButton.classList.toggle("on", view.pressed);
+	renderStateSwitch(voiceButton, voice.enabled);
 	voiceBlock.render(voice.unsupported);
-	// The tip says how to turn voice on, so where that cannot be done it is the gateway's sentence.
-	voiceButton.setAttribute("data-tip", sentenceOf(voice.unsupported) ?? t("head.voice.tip"));
+	// The line under the name says how to turn voice on, so where that cannot be done it is the gateway's sentence.
+	$("toggle-voice-summary").textContent = sentenceOf(voice.unsupported) ?? t("head.voice.tip");
 }
 
 /** Off: the four controls disappear, anything running stops, the stored choices stay. On: they are restored. Null (not read) changes nothing. */
@@ -4331,7 +4453,6 @@ const inbox = {
 	summary: $("inbox-summary"),
 	more: $("inbox-more"),
 	foot: document.querySelector(".inbox-foot"),
-	close: $("inbox-close"),
 	title: $("inbox-title"),
 };
 let decisionGeneration = 0;
@@ -4544,11 +4665,71 @@ function renderInboxStatus() {
 
 function renderInboxOnline() {
 	renderInboxStatus();
+	if (!inbox.online) lostAt = Date.now();
+	renderSide();
+	if (inbox.online) refreshUsage(lostAt !== null);
 	for (const decision of inbox.state.items.values()) renderInboxItem(decision);
 	for (const card of els.messages.querySelectorAll(".approval[data-decision-revision]")) {
 		const decision = decisionById(inbox.state, card.dataset.decisionId);
 		if (decision) renderCardBody(card, decision);
 	}
+}
+
+/** What a decision is about, in one line: on its card, in the inbox and on its ticket in the side column. */
+function decisionTitle(decision) {
+	if (isToolCard(decision)) return toolCardTitle(decision);
+	if (decision.security) return t("security.cardLabel");
+	if (isArtifactReview(decision)) return artifactReviewView(decision, { agentName: agentDisplayName, mainName: agentName }).title;
+	return decision.payload?.title || t(decision.permission ? "approval.permissionRequest" : "approval.question");
+}
+
+/** What the side column and the Work screen show beside the drawing: the tickets, the counts and the detail of a work. */
+function renderSide(view = boardView()) {
+	if (!side) return;
+	const ticket = (decision, done) => ({
+		id: decision.id, title: decisionTitle(decision), done, at: done ? decision.updatedAt : decision.createdAt,
+		from: decision.work?.title ?? (decision.ownerConv === "main" ? agentName : conversationTitle(decision.ownerConv)),
+	});
+	const waiting = sortedDecisions(inbox.state);
+	// The gateway's list holds what still waits. An answered one stays as a used ticket while this page has it.
+	const answered = [...inbox.state.details.values()].filter((decision) => decision.answer && !isUnresolved(decision) && decision.reason !== "user_cancelled");
+	side.todo.render([...waiting.map((decision) => ticket(decision, false)), ...answered.map((decision) => ticket(decision, true))]);
+	// The number of the folded column is about the accounts of the default agent's model, also while another conversation is open.
+	if (modelConv === "main" && modelInfo) mainProvider = USAGE_PROVIDERS[modelInfo.current?.provider] ?? null;
+	side.strip.render({ usage: side.usage.summary(mainProvider), works: view.slots.filter((slot) => slot !== null).length, decisions: badgeCount(inbox.state.counters) });
+	side.work.update({ view, online: connState !== "waiting", lastAt: lostAt, decisions: waiting.map((decision) => ({ id: decision.id, workId: askedWork(decision) })) });
+}
+
+/** The providers of the usage panel by the engine's names; the default agent's one is null until its model is known. */
+const USAGE_PROVIDERS = { "anthropic-subscription": "claude", "chatgpt-subscription": "chatgpt" };
+let mainProvider = null;
+
+// The gateway keeps what it read for ten minutes, so asking more often gives nothing new; a page nobody looks at does not ask.
+const USAGE_EVERY_MS = 600_000;
+let usageAskedAt = 0;
+
+/** `now`: something changed what the last answer says (an account, the connection), so the ten minutes do not count. */
+function refreshUsage(now = false) {
+	if (!side || document.hidden || (!now && Date.now() - usageAskedAt < USAGE_EVERY_MS)) return;
+	usageAskedAt = Date.now();
+	void side.usage.refresh().then(() => renderSide());
+}
+document.addEventListener("visibilitychange", () => refreshUsage());
+
+/** An account that has to sign in again, as the first line of the chat; the button opens the accounts in the settings. */
+function renderSignInNotice(account) {
+	$("signin-notice").hidden = account === null;
+	$("signin-text").textContent = account === null ? "" : t("head.signIn", { provider: account.provider === "claude" ? "Claude" : "ChatGPT", number: account.number });
+}
+
+/** Opens the side column, and puts the part the user pressed on screen. */
+function unfoldInsight(part = null) {
+	// The event log stands in the column's place.
+	if (!els.app.classList.contains("dev-hidden")) toggleDevPanel();
+	pages.fold(false);
+	const target = { usage: $("usage"), work: statusParts.region, todo: $("todo") }[part];
+	target?.scrollIntoView({ block: "nearest" });
+	(target?.querySelector("[tabindex='-1']") ?? target ?? $("insight-body").querySelector("button"))?.focus({ preventScroll: true });
 }
 
 /** Keyed nodes: only the changed item is rebuilt, so typing in another item survives updates. */
@@ -4583,6 +4764,7 @@ function renderInboxList() {
 		if (inbox.list.children[index] !== node) inbox.list.insertBefore(node, inbox.list.children[index] ?? null);
 	});
 	inbox.foot.hidden = inbox.state.nextCursor === null;
+	renderSide();
 }
 
 function formFor(decision) {
@@ -5089,7 +5271,7 @@ function renderInboxItem(decision) {
 		make("span", "inbox-work", decision.work ? decision.work.title : decision.ownerConv === "main" ? t("inbox.mainConversation") : conversationTitle(decision.ownerConv)),
 		make("span", `inbox-chip chip-${decision.status}`, STATUS_LABELS[decision.status] ?? decision.status),
 	);
-	const question = make("div", "inbox-question", tool ? toolCardTitle(decision) : payload.title || t(decision.permission ? "approval.permissionRequest" : "approval.question"));
+	const question = make("div", "inbox-question", decisionTitle(decision));
 	question.id = `inbox-q-${decision.id}`;
 	li.setAttribute("aria-labelledby", question.id);
 	li.append(head, question);
@@ -5382,8 +5564,7 @@ function openInbox() {
 	inbox.open = true;
 	inbox.returnFocus = document.activeElement;
 	inbox.el.hidden = false;
-	els.app.classList.add("inbox-open");
-	inbox.toggle.setAttribute("aria-expanded", "true");
+	pages.show("inbox");
 	if (!inbox.state.loaded && !inbox.loading) void syncInbox({ reset: true });
 	inbox.title.focus();
 }
@@ -5392,17 +5573,25 @@ function closeInbox() {
 	if (!inbox.open) return;
 	inbox.open = false;
 	inbox.el.hidden = true;
-	els.app.classList.remove("inbox-open");
-	inbox.toggle.setAttribute("aria-expanded", "false");
+	pages.left("inbox");
 	const back = inbox.returnFocus;
 	inbox.returnFocus = null;
 	(back instanceof HTMLElement && back !== document.body && document.contains(back) ? back : inbox.toggle).focus();
 }
 
+/** The inbox at one decision: from its card in the chat, from the side column or from the detail of a work. */
+function openInboxAt(id) {
+	openInbox();
+	const item = inbox.nodes.get(id);
+	if (!item) return;
+	item.scrollIntoView({ block: "center" });
+	(item.querySelector("button, textarea") ?? inbox.title).focus({ preventScroll: true });
+}
+
 /** Jumps to the original card in its conversation, paging back through history until it is on screen. */
 function showOriginal(decision) {
 	inbox.locate = { conv: decision.ownerConv, actionId: originalActionId(decision) };
-	if (window.matchMedia("(max-width: 560px)").matches) closeInbox();
+	closeInbox();
 	if (state.current !== decision.ownerConv) {
 		selectConversation(decision.ownerConv);
 		return;
@@ -5440,19 +5629,6 @@ inbox.el.addEventListener("keydown", (ev) => {
 	if (ev.key === "Escape") {
 		ev.preventDefault();
 		closeInbox();
-		return;
-	}
-	if (ev.key !== "Tab") return;
-	const focusable = [...inbox.el.querySelectorAll(FOCUSABLE)].filter((node) => node.offsetParent !== null);
-	if (focusable.length === 0) return;
-	const first = focusable[0];
-	const last = focusable.at(-1);
-	if (ev.shiftKey && (document.activeElement === first || document.activeElement === inbox.title)) {
-		ev.preventDefault();
-		last.focus();
-	} else if (!ev.shiftKey && document.activeElement === last) {
-		ev.preventDefault();
-		first.focus();
 	}
 });
 inbox.toggle.onclick = () => (inbox.open ? closeInbox() : openInbox());
@@ -5465,15 +5641,64 @@ document.addEventListener("keydown", (ev) => {
 	if (panel === "events") toggleDevPanel();
 	else inbox.toggle.click();
 });
-inbox.close.onclick = closeInbox;
 inbox.more.onclick = () => void syncInbox({ cursor: inbox.state.nextCursor });
 renderInboxBadge();
 renderInboxStatus();
 
-// 설정 (plan Todo 15): a modal card with 기기 등록. The page shows the enrollment token only inside the QR; the view model
+// 설정 (plan Todo 15): a screen of the menu with eight panes, one shown at a time (data-pane). The page shows the enrollment token only inside the QR; the view model
 // (web/enroll.js) never contains it, and this renderer writes only the view's texts and the SVG into the DOM. The 등록 글 복사
 // button (bug 760) hands the QR's text to the clipboard, not to the page.
-const settings = { el: $("settings"), toggle: $("toggle-settings"), close: $("settings-close"), title: $("settings-title"), open: false, returnFocus: null };
+const settings = { el: $("settings"), toggle: $("toggle-settings"), title: $("settings-title"), nav: $("settings-nav"), body: $("settings-body"), open: false, returnFocus: null };
+
+/** On a phone the list of panes is a screen of its own, and a chosen pane covers it (`pane-open`, style.css). */
+function showPane(pane) {
+	settings.el.classList.add("pane-open");
+	for (const button of settings.nav.children) {
+		if (button.dataset.showPane === pane) button.setAttribute("aria-current", "true");
+		else button.removeAttribute("aria-current");
+	}
+	for (const section of settings.body.children) section.classList.toggle("pane-current", section.dataset.pane === pane);
+	if (settings.el.dataset.pane !== pane) settings.body.scrollTop = 0;
+	settings.el.dataset.pane = pane;
+}
+for (const button of settings.nav.children) button.onclick = () => showPane(button.dataset.showPane);
+showPane("display");
+$("settings-back").onclick = () => {
+	settings.el.classList.remove("pane-open");
+	settings.nav.querySelector('[aria-current="true"]').focus();
+};
+
+// The colours and the low-spec switch of this browser (web/look.js); nothing goes to the gateway.
+function renderLook() {
+	const look = readLook(localStorage);
+	applyLook(document.documentElement, look);
+	for (const choice of $("theme-choice").children) {
+		const on = choice.dataset.themeChoice === look.theme;
+		choice.setAttribute("aria-checked", String(on));
+		choice.tabIndex = on ? 0 : -1;
+	}
+	renderStateSwitch($("toggle-lite"), look.lite);
+}
+for (const choice of $("theme-choice").children) choice.onclick = () => {
+	writeTheme(localStorage, choice.dataset.themeChoice);
+	renderLook();
+};
+$("theme-choice").addEventListener("keydown", (ev) => {
+	const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[ev.key];
+	if (step === undefined) return;
+	ev.preventDefault();
+	const choices = [...$("theme-choice").children];
+	const next = choices[(choices.indexOf(document.activeElement) + step + choices.length) % choices.length];
+	next.click();
+	next.focus();
+});
+$("toggle-lite").onclick = () => {
+	writeLite(localStorage, !readLook(localStorage).lite);
+	renderLook();
+};
+renderLook();
+window.addEventListener("storage", renderLook);
+
 const enrollEls = { requests: $("enroll-requests"), qr: $("enroll-qr"), left: $("enroll-left"), message: $("enroll-message"), note: $("enroll-note"), renew: $("enroll-renew"), copy: $("enroll-copy"), reenroll: $("device-reenroll"), devices: $("device-list") };
 
 function deviceRow(row, armedId) {
@@ -5518,6 +5743,7 @@ function renderEnrollment(view, svg, rows, armedId) {
 	enrollEls.copy.hidden = !view.qr;
 	// After the Create button is drawn: it takes the keyboard focus of a request that is gone.
 	drawRequests(enrollEls.requests, view.requests, requestCard, updateRequestCard, () => view.renew ? enrollEls.renew : settings.title);
+	setup.phones(rows.length);
 	const notice = reenrollNotice(rows);
 	enrollEls.reenroll.textContent = notice ?? "";
 	enrollEls.reenroll.hidden = notice === null;
@@ -5534,7 +5760,8 @@ function renderEnrollment(view, svg, rows, armedId) {
 // Plan Todo 22: the header's new version line and the 설정 "업데이트" area (texts from web/update.js).
 function renderVersionNotice(notice) {
 	const line = noticeLine(notice);
-	$("update-notice").textContent = line ?? "";
+	$("update-notice-text").textContent = line ?? "";
+	$("update-notice-short").textContent = notice === null ? "" : t("update.latest", { version: notice.latest });
 	$("update-notice").hidden = line === null;
 }
 
@@ -5674,12 +5901,8 @@ async function requestUpdate() {
 $("update-check").onclick = () => void checkUpdateNow();
 $("update-run").onclick = () => void requestUpdate();
 $("update-ask-go").onclick = () => void updateFlow.onGo?.();
-$("update-questions-open").onclick = () => {
-	closeSettings();
-	openInbox();
-};
-
-$("update-notice").onclick = () => openSettings();
+$("update-questions-open").onclick = () => openInbox();
+$("update-notice-open").onclick = () => openSettings("update");
 
 const copyText = (text) => copyWorkId(text, { clipboard: navigator.clipboard, execCopy: (value) => legacyCopy(document, value) });
 
@@ -5737,6 +5960,7 @@ function renderAccess(body) {
 	accessEls.problem.textContent = problem ?? "";
 	accessEls.problem.hidden = problem === null;
 	if (body.access) accessEls.choice.value = body.access.choice;
+	if (body.access?.choice === "domain" && accessEls.domain.value === "") accessEls.domain.value = body.access.url;
 	renderAccessChoice();
 }
 
@@ -5830,20 +6054,23 @@ accessEls.form.onsubmit = (ev) => {
 accessEls.ask.onclick = () => submitAccess({ ask: true });
 
 // Web onboarding todo 7 (plan web-onboarding-login): the "Model accounts" section and the setup steps of
-// /setup. The chat header shows no sign-in notice: a fixed notice there took space while chat still worked (work c9818246);
-// the section's summary line says when an account must sign in again. Their rules and drawing live in web/accounts.js and web/onboarding.js; this block only
-// binds them to the page. The accounts routes are Mac-only on the server (src/owner-guard.ts), so each request
+// /setup. An account that must sign in again is told in the section's summary line and by a line above the chat, which is there
+// only as long as such an account is (the renewed design of work 52664c6d brought it back; work c9818246 had removed a line that
+// always stood there). Their rules and drawing live in web/accounts.js and web/onboarding.js; this block only binds them to the page. The accounts routes are Mac-only on the server (src/owner-guard.ts), so each request
 // carries this page's owner proof; the status every caller may read goes through the plain fetch.
 const accountsRequest = (path, init = {}) => macOwnerFetch((owner) => fetch(path, { ...init, cache: "no-store", headers: { ...(init.headers ?? {}), ...owner } }));
 const accountsPanel = mountAccounts({
 	document, body: $("accounts-body"), request: accountsRequest, fetch: (path, init) => fetch(path, init),
 	setTimeout: (run, ms) => setTimeout(run, ms), clearTimeout: (timer) => clearTimeout(timer),
-	onStatus: (status) => setup.status(status), copy: copyText,
+	onStatus: (status) => {
+		setup.status(status);
+		refreshUsage(true);
+	}, copy: copyText,
 });
 const setup = mountSetup({
 	pathname: location.pathname, navigate: (path) => location.assign(path), open: () => openSettings(), settings: settings.el, title: settings.title,
-	intro: $("setup-intro"), foot: $("setup-foot"), count: $("setup-count"), back: $("setup-back"), skip: $("setup-skip"), next: $("setup-next"), doneLine: $("setup-done-line"),
-	section: (id) => $(id), access: [$("access-title").parentElement, accessEls.current, accessEls.problem, accessEls.form, accessEls.note, accessEls.message, accessEls.ask],
+	intro: $("setup-intro"), foot: $("setup-foot"), count: $("setup-count"), back: $("setup-back"), skip: $("setup-skip"), next: $("setup-next"),
+	document, steps: $("setup-steps"), logo: (brand) => mountLogo(brand, { win: window }), summary: $("setup-summary"), section: (id) => $(id),
 });
 
 // Improvement 477: the "Scheduled runs" settings section (web/schedules.js). Reading the list needs a trusted page only; the
@@ -6158,12 +6385,15 @@ autoCleanEls.custom.onsubmit = (ev) => {
 	void saveAutoClean({ days: autoCleanDays(autoCleanEls.customDays.value) });
 };
 
-function openSettings() {
+/** `pane` names what the caller is about; without one the last pane stays, and a phone starts at the list of panes. */
+function openSettings(pane = null) {
+	if (pane !== null) showPane(pane);
 	if (settings.open) return;
+	if (pane === null) settings.el.classList.remove("pane-open");
 	settings.open = true;
 	settings.returnFocus = document.activeElement;
 	settings.el.hidden = false;
-	settings.toggle.setAttribute("aria-expanded", "true");
+	pages.show("settings");
 	void enrollment.start();
 	showAccessMessage("", false);
 	void loadAccess();
@@ -6181,49 +6411,31 @@ function closeSettings() {
 	if (!settings.open) return;
 	settings.open = false;
 	settings.el.hidden = true;
-	settings.toggle.setAttribute("aria-expanded", "false");
+	pages.left("settings");
 	enrollment.stop();
 	appDownload.stop();
 	const back = settings.returnFocus;
 	settings.returnFocus = null;
 	(back instanceof HTMLElement && back !== document.body && document.contains(back) ? back : settings.toggle).focus();
-	// At /setup the dialog is the setup itself: closing it leaves setup (web/onboarding.js).
+	// At /setup the settings are the setup itself: closing them leaves setup (web/onboarding.js).
 	setup.closed();
 }
 
 /** A sign-in error line: the settings at the accounts section. */
 function openAccounts() {
-	openSettings();
-	const section = $("accounts");
-	section.scrollIntoView({ block: "start" });
-	section.focus({ preventScroll: true });
+	openSettings("accounts");
+	$("accounts").focus({ preventScroll: true });
 }
+$("signin-open").onclick = openAccounts;
 
 settings.el.addEventListener("keydown", (ev) => {
 	if (ev.isComposing) return;
 	if (ev.key === "Escape") {
 		ev.preventDefault();
 		closeSettings();
-		return;
-	}
-	if (ev.key !== "Tab") return;
-	const focusable = [...settings.el.querySelectorAll(FOCUSABLE)].filter((node) => node.offsetParent !== null);
-	if (focusable.length === 0) return;
-	const first = focusable[0];
-	const last = focusable.at(-1);
-	if (ev.shiftKey && (document.activeElement === first || document.activeElement === settings.title)) {
-		ev.preventDefault();
-		last.focus();
-	} else if (!ev.shiftKey && document.activeElement === last) {
-		ev.preventDefault();
-		first.focus();
 	}
 });
-settings.el.addEventListener("click", (ev) => {
-	if (ev.target === settings.el) closeSettings();
-});
-settings.toggle.onclick = () => (settings.open ? closeSettings() : openSettings());
-settings.close.onclick = closeSettings;
+settings.toggle.onclick = () => openSettings();
 enrollEls.renew.onclick = () => void enrollment.renew();
 enrollEls.copy.onclick = () => void enrollment.copy();
 
@@ -6283,9 +6495,10 @@ function showManual() {
 	manualEls.title.focus();
 }
 
-function openManual() {
+function openManual(ev) {
 	if (manualView.open) return;
 	showManual();
+	manualView.opener = ev.currentTarget;
 	void loadManual(getLanguage());
 }
 
@@ -6310,10 +6523,12 @@ function closeManual() {
 	manualView.load++;
 	manualEls.el.hidden = true;
 	manualEls.open.setAttribute("aria-expanded", "false");
-	manualEls.open.focus();
+	(manualView.opener ?? manualEls.open).focus();
+	manualView.opener = null;
 }
 
 manualEls.open.onclick = openManual;
+$("manual-settings-open").onclick = openManual;
 manualEls.close.onclick = closeManual;
 manualEls.lang.onclick = () => void loadManual(otherLang(manualView.lang));
 document.addEventListener("click", openManualLink);
@@ -8878,7 +9093,9 @@ function rerenderLanguage() {
 	els.input.placeholder = t("composer.placeholder");
 	lastSent.el.dataset.label = t("chat.lastSent.prefix");
 	updateScrollNav();
-	renderStatusToggle();
+	arrangeRows();
+	renderConversations();
+	renderLook();
 	syncStatusFold();
 	renderWorkStatusAll();
 	renderTray();
@@ -8918,7 +9135,10 @@ function rerenderLanguage() {
 onLanguageChange(rerenderLanguage);
 
 // Plan agent-ux todo 23: the first-run tour starts once per browser (localStorage zgw.tour.done); the settings button replays it.
-const tour = installTour(document, window, localStorage);
+const tour = installTour(document, window, localStorage, (screen, pane) => {
+	if (screen === "settings") openSettings(pane);
+	else pages.show(screen);
+});
 $("tour-replay").onclick = () => {
 	closeSettings();
 	tour.start();
@@ -8928,4 +9148,20 @@ $("tour-replay").onclick = () => {
 if (setup.active) setup.start();
 else if (autoStartWanted(localStorage)) tour.start();
 
+side = {
+	usage: createUsagePanel({
+		section: $("usage"), storage: localStorage, now: Date.now, fetchUsage: () => fetch("/api/usage", { cache: "no-store" }),
+		openAccounts, fold: () => {
+			pages.fold(true);
+			$("insight-strip").querySelector("button")?.focus();
+		}, onSignIn: renderSignInNotice,
+	}),
+	todo: createTodo({ section: $("todo"), open: openInboxAt, openAll: openInbox }),
+	strip: createStrip({ el: $("insight-strip"), unfold: unfoldInsight }),
+	work: createWorkPage({
+		counts: $("work-counts"), notes: $("work-notes"), detail: $("work-detail"), fetchDetail: (id) => fetch(`/api/works/${encodeURIComponent(id)}`, { cache: "no-store" }),
+		copyId: copyText, openInbox: openInboxAt, reconnect: reconnectNow, now: Date.now, agentName: () => agentName,
+	}),
+};
+renderSide();
 connect();

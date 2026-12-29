@@ -8,7 +8,7 @@ import { clearReferences, createReferences, planSend } from "../../web/reference
 import { withMode } from "../../web/sendmode.js";
 import { held as securityHeld } from "./security-web.guards.ts";
 import {
-	actionMatchesDecision, applyDecision, applyDetail, applyPage, applyUpdate, badgeCount, beginDetailLoad, beginPageReset, beginSubmit, buildRequest,
+	actionMatchesDecision, askedWork, applyDecision, applyDetail, applyPage, applyUpdate, badgeCount, beginDetailLoad, beginPageReset, beginSubmit, buildRequest,
 	beginDetailGeneration, composeResponse, confirmLatest, createInbox, decisionById, decisionForAction, decisionForCard, dropSocketSubmissions,
 	endSocketActionSubmit, endSocketSubmit, endSubmit, failDetailLoad, finishDetailLoad, forgetDecision, interpretAnswerResponse, isReviewRequired,
 	isSubmitting, isUnresolved, noteConflict, originalActionId, ownerAnswerRequired, originalChoices, presentation,
@@ -646,6 +646,8 @@ test("an item leaving the inbox page keeps the shared draft its mounted chat car
 		renderInboxItem: () => {
 			throw new Error("no item is listed");
 		},
+		// The side column shows the same list.
+		renderSide: () => {},
 	};
 	const renderInboxList = new Function(...Object.keys(context), `${await appHooks(["renderInboxList"])}; return renderInboxList;`)(...Object.values(context));
 
@@ -1154,4 +1156,11 @@ test("a main question kept open without pausing main takes an answer through res
 		expect(presentation(open)).toMatchObject({ kind: "resume", mode: "resume", form: true, recheck: true });
 		expect(originalChoices(open)).toEqual([{ title: "Install?", parts: { header: "", text: "Install?", hints: "" }, options: [{ label: "Yes", description: "" }] }]);
 	}
+});
+
+test("the Work screen finds the question of a work also when the gateway asks it in main's conversation about a broken work", () => {
+	const payload = { kind: "work_broken", workId: "w2", title: "Broken work" };
+	expect([
+		decision({ workId: "w1" }), decision({ payload }), decision({ workId: "w1", payload }), decision(), decision({ payload: { ...payload, kind: "work_failed" } }),
+	].map(askedWork)).toEqual(["w1", "w2", "w1", null, null]);
 });

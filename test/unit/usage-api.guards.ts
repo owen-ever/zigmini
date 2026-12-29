@@ -33,6 +33,8 @@ interface World {
 	readonly reader: UsageModule.UsageReader;
 	readonly asked: string[];
 	readonly auth: (value: unknown) => void;
+	/** What the engine noted about its accounts (credential-pool-state.json). */
+	readonly pool: (value: unknown) => void;
 	readonly get: (method?: string) => Promise<{ status: number; body: any; cache: string | null }>;
 	/** Later replies of the providers, and the clock. */
 	respond: Respond;
@@ -52,7 +54,7 @@ async function withReader(m: Modules, auth: unknown, run: (world: World) => Prom
 		}) as unknown as typeof fetch;
 		const reader = new m.usage.UsageReader({ dir, inContainer: false, endpoints: ENDPOINTS, fetch: fetchFake, now: () => world.now, ...deps });
 		const world: World = {
-			reader, asked, auth: write, respond: usual, now: NOW,
+			reader, asked, auth: write, pool: (value) => writeFileSync(join(dir, "credential-pool-state.json"), JSON.stringify(value)), respond: usual, now: NOW,
 			get: async (method = "GET") => {
 				const response = await m.api.handleUsage(new Request("http://localhost/api/usage", { method }), reader);
 				return { status: response.status, body: await response.json(), cache: response.headers.get("cache-control") };
@@ -80,10 +82,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			{ label: "7d fable", model: "fable", seconds: 604_800, usedPercent: 58, resetsAt: WEEK_END },
 		];
 		deepStrictEqual(answer, { status: 200, cache: "no-store", body: { accounts: [
-			{ provider: "claude", number: 1, name: "work", pinned: true, state: "ok", windows: claude, readAt },
-			{ provider: "claude", number: 2, name: "Account 2", pinned: false, state: "ok", windows: claude, readAt },
-			{ provider: "chatgpt", number: 1, name: "default", pinned: false, state: "ok", windows: [{ label: "7d", model: null, seconds: 604_800, usedPercent: 25, resetsAt: WEEK_END }], readAt },
-			{ provider: "claude", number: 3, name: "default", pinned: false, state: "ok", windows: claude, readAt },
+			{ provider: "claude", number: 1, name: "work", pinned: true, state: "ok", windows: claude, readAt, lastUsedAt: null },
+			{ provider: "claude", number: 2, name: "Account 2", pinned: false, state: "ok", windows: claude, readAt, lastUsedAt: null },
+			{ provider: "chatgpt", number: 1, name: "default", pinned: false, state: "ok", windows: [{ label: "7d", model: null, seconds: 604_800, usedPercent: 25, resetsAt: WEEK_END }], readAt, lastUsedAt: null },
+			{ provider: "claude", number: 3, name: "default", pinned: false, state: "ok", windows: claude, readAt, lastUsedAt: null },
 		], readAt } });
 	}) },
 	{ name: "a refused look shows the last windows with the time of that earlier look, and fails without any", run: (m) => withReader(m,
@@ -96,6 +98,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(body.accounts.map((row: ApiModule.UsageAccountView) => [row.name, row.state, row.readAt, row.windows.map((window) => window.usedPercent)]),
 				[["a", "stale", "2026-12-29T09:00:00.000Z", [25]], ["b", "failed", null, []]]);
 			strictEqual(body.readAt, "2026-12-29T09:30:00.000Z");
+		}) },
+	{ name: "an account says when a session last used it, as the engine's account pool notes it", run: (m) => withReader(m,
+		{ "anthropic-subscription": { accounts: [account("a"), account("b")] } }, async (world) => {
+			const slot = (at: string) => ({ lanes: { main: { slots: { b: { lastSuccessAt: Date.parse(at) } } }, child: { slots: { b: { lastSuccessAt: Date.parse("2026-12-29T07:00:00Z") } } } } });
+			world.pool({ providers: { "anthropic-subscription": slot("2026-12-29T08:30:00Z"), "chatgpt-subscription": slot("2026-12-29T08:59:00Z") } });
+			const { body } = await world.get();
+			deepStrictEqual(body.accounts.map((row: ApiModule.UsageAccountView) => [row.name, row.lastUsedAt]), [["a", null], ["b", "2026-12-29T08:30:00.000Z"]]);
 		}) },
 	{ name: "each way to have no windows has its state, and nothing private is in the answer", run: (m) => withReader(m, {
 		"chatgpt-subscription": { accountId: "acct-private", accounts: [

@@ -35,7 +35,7 @@ test("the actual final and stats renderer keeps answer and reference payloads un
 			textBlock: (_body: Body, text: string) => texts.push(text),
 			referenceSource,
 			markReferenceable: (_row: unknown, source: unknown) => references.push(source),
-			scrollToBottom: () => {},
+			scrollToBottom: () => {}, arrangeRows: () => {},
 		},
 	);
 	render(final(), true);
@@ -43,6 +43,7 @@ test("the actual final and stats renderer keeps answer and reference payloads un
 	render(stats());
 	expect(bodies).toHaveLength(1);
 	expect(bodies[0]?.lines).toHaveLength(1);
+	expect(bodies[0]?.parentElement.dataset).toEqual({ answered: "" });
 	expect(texts).toEqual(["Ordinary answer."]);
 	expect(references).toEqual([{ seq: 10, role: "assistant", text: "Ordinary answer.", images: [] }]);
 	expect(referenceSource(stats())).toBeNull();

@@ -13,6 +13,8 @@ export type SendModePage = {
 	draft(): string;
 	commands(): readonly ModeCommand[] | null;
 	blocked(): boolean;
+	/** No room for the names: only the icons show, in circles. */
+	round(): boolean;
 	load(): void;
 	emptied(): void;
 	send(mode: SendMode): void;

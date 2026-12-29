@@ -59,6 +59,8 @@ function enrollPage(m: Modules) {
 	const answered: [string, string][] = [];
 	const lines: [string, boolean][] = [];
 	const parsed: [string, string][] = [];
+	/** The number of registered phones each drawing told the first setup. */
+	const counted: number[] = [];
 	/** `over`: what an answer resolves to (the line of a request that is over, or null). `requests`: what the enrollment holds now. */
 	const world = { revokeFails: false, over: null as string | null, requests: [] as Ask[] };
 	const fns = appFunctions<{
@@ -79,6 +81,7 @@ function enrollPage(m: Modules) {
 				},
 				view: () => ({ requests: world.requests }),
 			},
+			setup: { phones: (count: number) => { counted.push(count); } },
 			systemLine: (text: string, error = false) => { lines.push([text, error]); },
 			DOMParser: class {
 				parseFromString(text: string, type: string) {
@@ -100,7 +103,7 @@ function enrollPage(m: Modules) {
 		line: node.querySelectorAll(".enroll-message").map((line) => [line.textContent, line.classList.contains("error")]), answers: answers(node), row: !node.querySelector(".update-buttons")!.hidden,
 	});
 	const draw = (patch: Partial<View>, ...requests: Ask[]) => fns.renderEnrollment(view({ renew: false, message: "", ...patch, requests }), null, [], null);
-	return { ...fns, document, enrollEls, deviceBanner, settings, els, revoked, answered, lines, parsed, world, shown, card, draw };
+	return { ...fns, document, enrollEls, deviceBanner, settings, els, revoked, answered, lines, parsed, counted, world, shown, card, draw };
 }
 
 /** The External access block of index.html and the names app.js reads around it. */
@@ -161,7 +164,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		// The next view takes the drawing, the note and the line above the list away again.
 		page.renderEnrollment(view({ error: true, message: "failed" }), null, [row()], null);
 		deepStrictEqual(page.shown(), { qr: null, left: "", message: ["failed", true], note: null, renew: true, copy: false, reenroll: null, devices: ["device-row"] });
-		deepStrictEqual([page.enrollEls.qr.children.length, page.enrollEls.note.textContent, page.enrollEls.reenroll.textContent], [0, "", ""]);
+		deepStrictEqual([page.enrollEls.qr.children.length, page.enrollEls.note.textContent, page.enrollEls.reenroll.textContent, page.counted], [0, "", "", [0, 2, 1]]);
 		// A drawing without a QR view and a QR view without a drawing draw nothing.
 		page.renderEnrollment(view(), "<svg/>", [], null);
 		page.renderEnrollment(view({ qr: true, renew: false }), null, [], null);

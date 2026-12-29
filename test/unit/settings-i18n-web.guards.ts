@@ -412,26 +412,31 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const { setMicState, renderSendButton } = appFunctions<{ setMicState: (s: string) => void; renderSendButton: () => void }>(
 			m.app, ["setMicState", "renderSendButton"], { els: { mic }, micState: "idle", sendButton, autoSend, t: m.i18n.t });
 		setMicState("recording");
-		deepStrictEqual([mic.textContent, mic.classes.has("recording"), mic.classes.has("busy")], ["Recording (press to send)", true, false]);
+		/** The name a screen reader says, and the words the button shows beside its icon. */
+		const said = (button: FakeNode) => [button.getAttribute("aria-label"), button.textContent];
+		deepStrictEqual([...said(mic), mic.classes.has("recording"), mic.classes.has("busy")], ["Recording (press to send)", "Recording (press to send)", true, false]);
 		setMicState("recognizing");
-		deepStrictEqual([mic.textContent, mic.classes.has("recording"), mic.classes.has("busy")], ["Recognizing", false, true]);
+		deepStrictEqual([...said(mic), mic.classes.has("recording"), mic.classes.has("busy")], ["Recognizing", "Recognizing", false, true]);
+		// At rest both buttons are an icon alone, so the name is all that says what they do.
 		setMicState("idle");
-		deepStrictEqual([mic.textContent, mic.classes.has("recording"), mic.classes.has("busy")], ["Mic", false, false]);
+		deepStrictEqual([...said(mic), mic.classes.has("recording"), mic.classes.has("busy")], ["Mic", "", false, false]);
 		renderSendButton();
-		strictEqual(sendButton.textContent, "Send");
+		deepStrictEqual(said(sendButton), ["Send", ""]);
 		autoSend.timer = 1;
 		autoSend.left = 3;
 		renderSendButton();
-		strictEqual(sendButton.textContent, "Send 3");
+		deepStrictEqual(said(sendButton), ["Send 3", "Send 3"]);
+		const line = { dataset: {} as Record<string, string> };
+		const $ = () => line;
 		const els = { conn, connLost: new FakeNode(), messages: { scrollTop: 0, getBoundingClientRect: () => ({ top: 0 }) } };
 		for (const [state, text] of [["connecting", "Connecting"], ["connected", "Gateway connected"], ["waiting", "Waiting to reconnect"]] as const) {
-			appFunctions<{ renderConn: () => void }>(m.app, ["renderConn"], { els, connState: state, t: m.i18n.t }).renderConn();
-			strictEqual(conn.textContent, text);
+			appFunctions<{ renderConn: () => void }>(m.app, ["renderConn"], { els, connState: state, t: m.i18n.t, $ }).renderConn();
+			deepStrictEqual([conn.textContent, line.dataset.state], [text, state]);
 		}
 		m.i18n.setLanguage("ko", null);
 		setMicState("idle");
-		strictEqual(mic.textContent, "마이크");
-		appFunctions<{ renderConn: () => void }>(m.app, ["renderConn"], { els, connState: "connected", t: m.i18n.t }).renderConn();
+		deepStrictEqual(said(mic), ["마이크", ""]);
+		appFunctions<{ renderConn: () => void }>(m.app, ["renderConn"], { els, connState: "connected", t: m.i18n.t, $ }).renderConn();
 		strictEqual(conn.textContent, "게이트웨이 연결됨");
 		m.i18n.setLanguage("en", null);
 	} },

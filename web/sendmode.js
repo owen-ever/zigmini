@@ -36,15 +36,20 @@ export function enterMode(ev) {
 	return ev.altKey ? "swarm" : null;
 }
 
-const HEIGHT = 44, ICON = 18, GAP = 10, PADDING = 26, LABEL_GAP = 14, SLACK = 4;
+const HEIGHT = 46, CORNER = 12, ICON = 18, GAP = 10, PADDING = 28, LABEL_GAP = 14, SLACK = 4;
 const LENS_EDGE = 6;
 /** The two rainbow rings of Ultra send: the custom property that carries the ring's picture, then the band's width, its softening and its strength. */
 const RINGS = [["--ring-soft", 4, 4, 0.55], ["--ring-line", 2, 0.6, 0.95]];
 
+/** The corner of a pill of this width: beside a folded side column it is a circle. */
+function cornerOf(width) {
+	return width === HEIGHT ? HEIGHT / 2 : CORNER;
+}
+
 /** The displacement map that bends what lies behind a pill of this width at its rim: red moves it sideways, blue up and down. */
 export function lensMap(width) {
-	const inner = `x="${LENS_EDGE}" y="${LENS_EDGE}" width="${width - LENS_EDGE * 2}" height="${HEIGHT - LENS_EDGE * 2}" rx="${HEIGHT / 2 - LENS_EDGE}"`;
-	const pill = `width="${width}" height="${HEIGHT}" rx="${HEIGHT / 2}"`;
+	const inner = `x="${LENS_EDGE}" y="${LENS_EDGE}" width="${width - LENS_EDGE * 2}" height="${HEIGHT - LENS_EDGE * 2}" rx="${cornerOf(width) - LENS_EDGE}"`;
+	const pill = `width="${width}" height="${HEIGHT}" rx="${cornerOf(width)}"`;
 	return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${HEIGHT}" width="${width}" height="${HEIGHT}"><defs><linearGradient id="r" x1="1" x2="0" y1="0" y2="0"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="red"/></linearGradient><linearGradient id="b" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="blue"/></linearGradient></defs><rect width="${width}" height="${HEIGHT}" fill="#000"/><rect ${pill} fill="url(#r)"/><rect ${pill} fill="url(#b)" style="mix-blend-mode:difference"/><rect ${inner} fill="rgb(128 128 128 / 0.92)" style="filter:blur(5px)"/></svg>`)}`;
 }
 
@@ -59,7 +64,7 @@ export function bendsBackdrop(nav) {
  * blurred or faded layer to join on each frame (wave reuse study, 2026-12-23).
  */
 export function ringMask(width, thick, soft, strength) {
-	const band = `x="${thick / 2}" y="${thick / 2}" width="${width - thick}" height="${HEIGHT - thick}" rx="${(HEIGHT - thick) / 2}" fill="none" stroke="#000" stroke-width="${thick}"`;
+	const band = `x="${thick / 2}" y="${thick / 2}" width="${width - thick}" height="${HEIGHT - thick}" rx="${cornerOf(width) - thick / 2}" fill="none" stroke="#000" stroke-width="${thick}"`;
 	return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${HEIGHT}" width="${width}" height="${HEIGHT}" preserveAspectRatio="none"><filter id="f" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="${soft}"/></filter><rect ${band} opacity="${strength}" filter="url(#f)"/></svg>`)}`;
 }
 
@@ -72,7 +77,7 @@ function naturalWidth(button) {
 /**
  * Connects the two buttons of index.html to the composer. The page answers what they depend on: `conv`, `draft`,
  * `commands` (the slash menu's list), `blocked` (a menu, a session change or an upload owns the composer, or the conversation
- * starts no work); `load` asks for
+ * starts no work), `round` (no room for the names: only the icons show); `load` asks for
  * the list, `emptied` hears that the draft is empty, `send` sends the draft with a mode. `random` draws where the water starts.
  */
 export function mountSendModes(group, page, random = Math.random) {
@@ -95,7 +100,9 @@ export function mountSendModes(group, page, random = Math.random) {
 		if (offered.length > 0) {
 			if (!group.classList.contains("open")) startWater();
 			for (const button of buttons) button.hidden = !offered.includes(button);
-			const needed = Math.max(...offered.map(naturalWidth));
+			const round = page.round();
+			group.classList.toggle("round", round);
+			const needed = round ? HEIGHT : Math.max(...offered.map(naturalWidth));
 			if (needed !== width) {
 				width = needed;
 				group.style.setProperty("--w", `${width}px`);

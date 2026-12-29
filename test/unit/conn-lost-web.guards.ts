@@ -5,8 +5,8 @@ import type { Guard, MutationOperator, MutationRegion } from "../fixtures/mutati
 import { load as loadPage, type Modules as PageModules, page } from "./head-avatar-web.guards.ts";
 import { type CssRule, cssRules, cssValue } from "./sendmode-web.guards.ts";
 
-// Improvement 827: the page's connection line is in the sidebar. A phone-wide page hides the sidebar, so a lost connection is
-// told by a line at the top of the screen there. The REAL connect(), renderConn() and rerenderLanguage() of web/app.js run over the stand-in
+// Improvement 827: the page's connection line is in the sidebar. A narrow menu keeps only its dot and a phone has it in the chat
+// alone, so a lost connection is told by a line at the top of the screen there. The REAL connect(), renderConn() and rerenderLanguage() of web/app.js run over the stand-in
 // socket of head-avatar-web.guards.ts, and the shipped stylesheet says where the notice is drawn. The same cases watch the
 // mutants of test/mutation/conn-lost-web.test.ts.
 
@@ -64,6 +64,14 @@ function fits(selector: string, path: readonly Box[]): number | null {
 	return weight;
 }
 
+/** The selectors of a list, each `:is(a, b)` written out as its choices. */
+function choices(list: string): string[] {
+	return list.split(/,(?![^(]*\))/).flatMap((selector) => {
+		const group = /:is\(([^()]*)\)/.exec(selector);
+		return group ? group[1]!.split(",").flatMap((one) => choices(selector.replace(group[0], one.trim()))) : [selector.trim()];
+	});
+}
+
 /** The value that wins for a property of the last element of the path on a page of this width, or "" when no rule sets it. */
 function winning(rules: readonly CssRule[], width: number, path: readonly Box[], property: string): string {
 	let winner = "", weight = 0;
@@ -71,8 +79,8 @@ function winning(rules: readonly CssRule[], width: number, path: readonly Box[],
 		const value = cssValue(rule, property);
 		const limit = /^@media \(max-width: (\d+)px\)$/.exec(rule.at)?.[1];
 		if (!value || (rule.at !== "" && (limit === undefined || width > Number(limit)))) continue;
-		for (const selector of rule.selector.split(",")) {
-			const own = fits(selector.trim(), path);
+		for (const selector of choices(rule.selector)) {
+			const own = fits(selector, path);
 			if (own !== null && own >= weight) { weight = own; winner = value; }
 		}
 	}
@@ -133,12 +141,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const notice = NOTICE.exec(m.html);
 		const wrong: string[] = [];
 		for (const width of [320, 390, 560, 561, 640, 641, 900, 901, 1280, 1281, 1440]) {
-			for (const [state, step] of [[""], ["status-open"], ["inbox-open"], ["inbox-open status-open"], ["tour-drawer", "agents"], ["tour-drawer", "profile"]] as const) {
-				const top: Box[] = [{ tag: "body", attrs: step ? { "data-tour-step": step } : {} }, { tag: "div", classes: ["app", "dev-hidden", ...state.split(" ")] }];
-				const line = drawn(rules, width, [...top, { tag: "aside", classes: ["sidebar"] }, { tag: "footer", classes: ["sidebar-foot"] }, { tag: "div", classes: ["me"], id: "owner-profile" }, { tag: "div", classes: ["me-text"] }, { tag: "div", classes: ["me-sub"], id: "conn-status" }]);
-				const own = notice !== null && drawn(rules, width, [...top, { tag: "div", classes: notice[1]!.split(" "), id: "conn-lost" }]);
-				const room = [told, silent].map((sheet) => winning(sheet, width, top, "--lost"));
-				if (own === (line || state.includes("inbox-open")) || own !== (room[0] === "28px") || room[1] !== "") wrong.push(`${width}px ${state || "chat"} ${step ?? ""}`.trim());
+			// web/pages.js narrows the menu to its icons up to 900px, and up to 1279px while the side column is open.
+			for (const rail of width <= 640 ? [false] : width <= 900 ? [true] : width < 1280 ? [true, false] : [false]) {
+				for (const screen of ["chat", "inbox", "work", "settings"]) {
+					const top: Box[] = [{ tag: "body" }, { tag: "div", classes: ["app", "dev-hidden", ...(rail ? ["rail"] : [])], attrs: { "data-page": screen } }];
+					const words = drawn(rules, width, [...top, { tag: "aside", classes: ["sidebar"] }, { tag: "div", classes: ["conn"], id: "conn" }, { tag: "span", classes: ["conn-text"], id: "conn-status" }]);
+					// On a phone the chat's own line gives way to the notice, which has room for the whole sentence.
+					const line = words && width > 640;
+					const own = notice !== null && drawn(rules, width, [...top, { tag: "div", classes: notice[1]!.split(" "), id: "conn-lost" }]);
+					const room = [told, silent].map((sheet) => winning(sheet, width, top, "--lost"));
+					if (own === (line || screen === "inbox") || own !== (room[0] === "28px") || room[1] !== "") wrong.push(`${width}px ${screen}${rail ? " rail" : ""}`);
+				}
 			}
 		}
 		deepStrictEqual(wrong, []);
@@ -152,12 +165,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const rules = cssRules(m.css);
 		const own = (selector: string, property: string) => rules.filter((rule) => rule.at === "" && rule.selector === selector).map((rule) => cssValue(rule, property)).find(Boolean) ?? "";
 		deepStrictEqual([own(".conn-lost", "position"), own(".conn-lost", "height"), own(".app", "padding-top")], ["fixed", "var(--lost, 0px)", "var(--lost, 0px)"]);
-		// The open inbox tells a lost connection itself, and the tour's shade lies over the whole page. A new layer begins under the notice.
+		// The tour's shade lies over the whole page. A new layer begins under the notice.
 		const atTheTop = rules.filter((rule) => cssValue(rule, "position") === "fixed" && (cssValue(rule, "top") || cssValue(rule, "inset").split(" ")[0]) === "0");
-		deepStrictEqual(atTheTop.map((rule) => rule.selector).sort(), [".conn-lost", ".inbox", ".tour"]);
+		deepStrictEqual(atTheTop.map((rule) => rule.selector).sort(), [".conn-lost", ".tour"]);
 		// What is as high as the screen is lower by the notice, or it would reach out of the screen. The page holds the notice inside its height.
 		const heights = rules.flatMap((rule) => [...rule.body.matchAll(/(?:^|;)\s*height:\s*([^;]*100dvh[^;]*)/g)].map((height) => `${rule.selector}: ${height[1]}`));
-		deepStrictEqual(heights.sort(), [".app: 100dvh", ".inbox: 100dvh", ".settings-card: calc(100dvh - var(--lost, 0px))"]);
+		deepStrictEqual(heights.sort(), [".app: 100dvh", ".layer .settings-card: calc(100dvh - var(--lost, 0px))"]);
 	} },
 	{ name: "C08 the text being read stays where it is on the screen when the notice comes and when it goes", run(m) {
 		for (const from of [0, 700, 1500]) {
@@ -178,11 +191,10 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/app.js", anchor: "function renderConn() {" },
 	{ file: "web/app.js", anchor: 'connState = "connected";', lines: 2 },
 	{ file: "web/app.js", anchor: 'connState = "waiting";', lines: 4 },
-	{ file: "web/style.css", anchor: ".conn-lost {", lines: 6 },
+	{ file: "web/style.css", anchor: ".conn-lost { display: none;", lines: 7 },
 	{ file: "web/style.css", anchor: ".app { display: grid;", lines: 1 },
-	{ file: "web/style.css", anchor: ".settings { position: fixed;", lines: 1 },
-	{ file: "web/style.css", anchor: ".settings-card { width: 100%; height:", lines: 1 },
-	{ file: "web/style.css", anchor: ".app.tour-drawer .sidebar { display: flex;", lines: 1 },
+	{ file: "web/style.css", anchor: ".layer { position: fixed;", lines: 1 },
+	{ file: "web/style.css", anchor: ".layer .settings-card { width: 100%; height:", lines: 1 },
 ];
 
 export const EXTRA_OPERATORS: readonly MutationOperator[] = [
@@ -190,7 +202,7 @@ export const EXTRA_OPERATORS: readonly MutationOperator[] = [
 	{ name: "render-drop", pattern: /^\s*renderConn\(\);$/g, replace: () => "" },
 	{ name: "display-flip", pattern: /display: (?:none|block)/g, replace: (match) => match.endsWith("none") ? "display: block" : "display: none" },
 	{ name: "width-shift", pattern: /max-width: \d+px/g, replace: (match) => `max-width: ${Number(/\d+/.exec(match)![0]) + 1}px` },
-	{ name: "exception-drop", pattern: /:not\((?:\.inbox-open|\[data-tour-step="profile"\])\)/g, replace: () => "" },
+	{ name: "exception-drop", pattern: /:not\(\[data-page="inbox"\]\)/g, replace: () => "" },
 	{ name: "room-drop", pattern: /var\(--lost, 0px\)/g, replace: () => "0" },
 	{ name: "told-condition-drop", pattern: /:has\(> \.conn-lost:not\(:empty\)\)/g, replace: () => "" },
 	{ name: "scroll-sign", pattern: /at \+ /g, replace: () => "at - " },

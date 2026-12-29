@@ -1,0 +1,639 @@
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { join } from "node:path";
+import type * as WebI18n from "../../web/i18n.js";
+import type * as InsightWeb from "../../web/insight.js";
+import type * as UsageWeb from "../../web/usage.js";
+import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { FakeDocument, type FakeEl, FakeStorage, press } from "../fixtures/tour-dom.ts";
+
+// Mutation guard tests for the AI subscription usage of the side column (web/usage.js): the answer at its boundary, the blocks
+// and their order, the bar and its even-pace mark, the time to a reset, the number of the folded strip, and the panel with its
+// switch, its states, its details and its keyboard focus. They take the modules as a parameter so the mutation run can execute
+// them against a mutated copy. A text of the page is compared with what the dictionary gives for its key, never with words
+// written out here; every time is counted from NOW.
+
+export interface Modules {
+	readonly usage: typeof UsageWeb;
+	readonly insight: typeof InsightWeb;
+	readonly i18n: typeof WebI18n;
+}
+
+const NOW = Date.parse("2026-12-29T03:00:00.000Z");
+const HOUR = 3_600_000;
+const WEEK = 604_800;
+const SESSION = 18_000;
+/** A time [hours] from NOW, as the gateway sends it. */
+const at = (hours: number): string => new Date(NOW + hours * HOUR).toISOString();
+const READ = at(-0.05);
+
+interface Win { label: string; model: string | null; seconds: number | null; usedPercent: number; resetsAt: string | null }
+const win = (label: string, usedPercent: number, hoursLeft: number | null, model: string | null = null, seconds: number | null = WEEK): Win =>
+	({ label, model, seconds, usedPercent, resetsAt: hoursLeft === null ? null : at(hoursLeft) });
+const account = (provider: string, number: number, windows: readonly unknown[], extra: object = {}) =>
+	({ provider, number, name: number === 1 ? "default" : `login-${number}`, pinned: false, state: "ok", windows, readAt: READ, lastUsedAt: null, ...extra });
+/** A session and a week: the week is the limit the blocks and the strip read. */
+const week = (used: number, hoursLeft = 84): Win[] => [win("5h", 99, 2, null, SESSION), win("7d", used, hoursLeft)];
+
+/** Three Claude accounts with a session, a week and a Fable week each (the first is pinned), then two ChatGPT accounts with a week. */
+function body() {
+	return {
+		accounts: [
+			account("claude", 1, [win("5h", 20, 2, null, SESSION), win("7d", 58, 42), win("7d fable", 72, 42, "fable")], { pinned: true }),
+			account("claude", 2, [win("5h", 34, 3, null, SESSION), win("7d", 36, 126), win("7d fable", 49, 126, "fable")]),
+			account("claude", 3, [win("5h", 48, 4, null, SESSION), win("7d", 24, 84), win("7d fable", 38, 84, "fable")]),
+			account("chatgpt", 1, [win("7d", 100, 153)]),
+			account("chatgpt", 2, [win("7d", 65, 167)]),
+		],
+		readAt: READ,
+	};
+}
+
+type Answer = { readonly status: number; readonly body: unknown } | "down" | "no-json";
+const good = (answer: unknown): Answer => ({ status: 200, body: answer });
+const refused = (status: number, error?: string): Answer => ({ status, body: error === undefined ? {} : { error } });
+
+/** The panel on a page of its own. Every read takes the next answer; the last one repeats. [gate] holds a read until it resolves. */
+function rig(m: Modules, answers: readonly Answer[], options: { storage?: FakeStorage; gate?: Promise<void> } = {}) {
+	const doc = new FakeDocument();
+	const section = doc.createElement("section");
+	doc.body.append(section);
+	const storage = options.storage ?? new FakeStorage();
+	const calls = { fetch: 0, fold: 0, accounts: [] as unknown[], signIn: [] as unknown[] };
+	const queue = [...answers];
+	const panel = m.usage.createUsagePanel({
+		section: section as unknown as HTMLElement, storage, now: () => NOW,
+		fetchUsage: async () => {
+			calls.fetch += 1;
+			if (options.gate) await options.gate;
+			const next = queue.length > 1 ? queue.shift()! : queue[0]!;
+			if (next === "down") throw new Error("the gateway does not answer");
+			if (next === "no-json") return { status: 200, json: () => Promise.reject(new Error("not JSON")) };
+			return { status: next.status, json: async () => next.body };
+		},
+		openAccounts: (target) => { calls.accounts.push(target); }, fold: () => { calls.fold += 1; }, onSignIn: (target) => { calls.signIn.push(target); },
+	});
+	return { doc, section, storage, calls, panel };
+}
+
+const texts = (root: FakeEl, selector: string): string[] => root.querySelectorAll(selector).map((el) => el.textContent);
+const attrs = (root: FakeEl, selector: string, name: string): (string | null)[] => root.querySelectorAll(selector).map((el) => el.getAttribute(name));
+
+/** The control of [root] that a redraw knows by [name]. */
+function named(root: FakeEl, name: string): FakeEl {
+	const found = root.querySelectorAll("[data-focus]").find((el) => el.dataset.focus === name);
+	ok(found, `no control named ${name}`);
+	return found;
+}
+
+const has = (root: FakeEl, name: string): boolean => root.querySelectorAll("[data-focus]").some((el) => el.dataset.focus === name);
+
+/** The time to a reset in the words of the page's language, as the panel says it to a screen reader and in the details. */
+function spoken(m: Modules, ms: number): string {
+	return m.usage.untilParts(ms).map(([count, unit]) => new Intl.NumberFormat(m.insight.locale(), { style: "unit", unit, unitDisplay: "long" }).format(count)).join(" ");
+}
+
+/** The columns of the block at [index], as what a sighted reader sees of each: number, percent, bar, mark, time. */
+function columns(section: FakeEl, index: number) {
+	const block = section.querySelectorAll(".usage-limit")[index]!;
+	return block.querySelectorAll(".usage-account").map((column) => ({
+		number: column.querySelector(".usage-number")?.textContent ?? null,
+		percent: column.querySelector(".usage-percent")?.textContent ?? null,
+		fill: column.querySelector(".usage-fill")?.getAttribute("style") ?? null,
+		pace: column.querySelector(".usage-pace")?.getAttribute("style") ?? null,
+		until: column.querySelector(".usage-until")?.textContent ?? null,
+	}));
+}
+
+export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "the answer is read at its boundary: a malformed answer is none, and a malformed account or window is left out", run: (m) => {
+		const parsed = m.usage.parseUsage(body());
+		deepStrictEqual(parsed?.accounts[0], {
+			provider: "claude", number: 1, name: "default", pinned: true, state: "ok", readAt: READ, lastUsedAt: null,
+			windows: [
+				{ label: "5h", model: null, seconds: SESSION, used: 20, resetsAt: at(2) },
+				{ label: "7d", model: null, seconds: WEEK, used: 58, resetsAt: at(42) },
+				{ label: "7d fable", model: "fable", seconds: WEEK, used: 72, resetsAt: at(42) },
+			],
+		});
+		deepStrictEqual(parsed?.accounts.map((entry) => `${entry.provider} ${entry.number} ${entry.pinned}`), ["claude 1 true", "claude 2 false", "claude 3 false", "chatgpt 1 false", "chatgpt 2 false"]);
+		strictEqual(parsed?.readAt, READ);
+		for (const bad of [null, undefined, "x", 5, [], {}, { accounts: "x" }, { accounts: null }]) strictEqual(m.usage.parseUsage(bad), null, JSON.stringify(bad));
+
+		const kept = account("claude", 2, "x" as unknown as unknown[], { pinned: "yes", readAt: "nope", lastUsedAt: at(-1) });
+		const accounts = [null, "x", 5, account("other", 1, []), account("claude", 0, []), account("claude", 1.5, []), account("claude", 1, [], { name: 5 }), account("claude", 1, [], { state: "resting" }), kept];
+		deepStrictEqual(m.usage.parseUsage({ accounts, readAt: 5 }), {
+			accounts: [{ provider: "claude", number: 2, name: "login-2", pinned: false, state: "ok", windows: [], readAt: null, lastUsedAt: at(-1) }], readAt: null,
+		});
+
+		const plain = win("7d", 58, 42);
+		const windows = [
+			null, "x", { ...plain, label: 5 }, { ...plain, usedPercent: "58" }, { ...plain, usedPercent: Number.POSITIVE_INFINITY },
+			{ ...plain, usedPercent: 150 }, { ...plain, usedPercent: -3 }, { ...plain, usedPercent: 0 }, { ...plain, usedPercent: 41.6 },
+			{ ...plain, model: "" }, { ...plain, model: 5 }, { ...plain, seconds: 0 }, { ...plain, seconds: -5 }, { ...plain, seconds: "600" }, { ...plain, seconds: 1 },
+			{ ...plain, resetsAt: "soon" }, { ...plain, resetsAt: 5 },
+		];
+		const read = m.usage.parseUsage({ accounts: [account("claude", 1, windows)], readAt: READ })?.accounts[0]?.windows;
+		const whole = { label: "7d", model: null, seconds: WEEK, used: 58, resetsAt: at(42) };
+		deepStrictEqual(read, [
+			{ ...whole, used: 100 }, { ...whole, used: 0 }, { ...whole, used: 0 }, { ...whole, used: 42 },
+			whole, whole, { ...whole, seconds: null }, { ...whole, seconds: null }, { ...whole, seconds: null }, { ...whole, seconds: 1 },
+			{ ...whole, resetsAt: null }, { ...whole, resetsAt: null },
+		]);
+	} },
+	{ name: "the blocks come in their order, each with a place for every account of its provider", run: (m) => {
+		const shape = (answer: unknown) => m.usage.usageLimits(m.usage.parseUsage(answer)!).map(({ provider, model, columns: places }) => [provider, model, places.map(({ account: owner, window }) => [owner.number, window?.label ?? null])]);
+		deepStrictEqual(shape(body()), [
+			["claude", null, [[1, "7d"], [2, "7d"], [3, "7d"]]],
+			["claude", "fable", [[1, "7d fable"], [2, "7d fable"], [3, "7d fable"]]],
+			["chatgpt", null, [[1, "7d"], [2, "7d"]]],
+		]);
+		// The models keep the order in which the accounts name them. An account without a limit keeps its place, empty.
+		const opus = win("7d opus", 5, 84, "opus");
+		const fable = win("7d fable", 6, 84, "fable");
+		deepStrictEqual(shape({ accounts: [account("chatgpt", 1, [win("7d", 1, 84)]), account("claude", 1, [opus, win("7d", 2, 84), fable]), account("claude", 2, [fable, win("5h", 3, 2, null, SESSION)]), account("claude", 3, [], { state: "failed" })], readAt: READ }), [
+			["claude", null, [[1, "7d"], [2, null], [3, null]]],
+			["claude", "opus", [[1, "7d opus"], [2, null], [3, null]]],
+			["claude", "fable", [[1, "7d fable"], [2, "7d fable"], [3, null]]],
+			["chatgpt", null, [[1, "7d"]]],
+		]);
+		// A week is known by its length: a session of no model is not the weekly limit, and a model's limit that is no week has no block.
+		deepStrictEqual(shape({ accounts: [account("claude", 1, [win("5h", 3, 2, null, SESSION), win("month fable", 4, 84, "fable", null)])], readAt: READ }), [["claude", null, [[1, null]]]]);
+		deepStrictEqual(shape({ accounts: [], readAt: READ }), []);
+	} },
+	{ name: "how much of a window has passed runs from 0 to 1, and is unknown without its end or its length", run: (m) => {
+		const left = (hours: number) => ({ resetsAt: at(hours), seconds: WEEK });
+		strictEqual(m.usage.elapsed(left(84), NOW), 0.5);
+		strictEqual(m.usage.elapsed(left(42), NOW), 0.75);
+		strictEqual(m.usage.elapsed(left(168), NOW), 0);
+		strictEqual(m.usage.elapsed(left(336), NOW), 0);
+		strictEqual(m.usage.elapsed(left(0), NOW), 1);
+		strictEqual(m.usage.elapsed(left(-84), NOW), 1);
+		strictEqual(m.usage.elapsed({ resetsAt: null, seconds: WEEK }, NOW), null);
+		strictEqual(m.usage.elapsed({ resetsAt: at(84), seconds: null }, NOW), null);
+		strictEqual(m.usage.elapsed({ resetsAt: null, seconds: null }, NOW), null);
+	} },
+	{ name: "a bar shows what is left or what is used, with the even-pace mark where an even use would stand on that side", run: (m) => {
+		const window = { used: 58, resetsAt: at(42), seconds: WEEK };
+		deepStrictEqual(m.usage.barOf(window, "left", NOW), { percent: 42, pace: 25 });
+		deepStrictEqual(m.usage.barOf(window, "used", NOW), { percent: 58, pace: 75 });
+		deepStrictEqual(m.usage.barOf({ used: 10, resetsAt: at(115), seconds: WEEK }, "left", NOW), { percent: 90, pace: 68.5 });
+		deepStrictEqual(m.usage.barOf({ used: 0, resetsAt: null, seconds: WEEK }, "left", NOW), { percent: 100, pace: null });
+		deepStrictEqual(m.usage.barOf({ used: 100, resetsAt: at(10), seconds: null }, "used", NOW), { percent: 100, pace: null });
+	} },
+	{ name: "the time to a reset is its two largest units, in a short form that is the same in every language", run: (m) => {
+		const minutes = (count: number) => count * 60_000;
+		deepStrictEqual(m.usage.untilParts(minutes(115 * 60)), [[4, "day"], [19, "hour"]]);
+		deepStrictEqual(m.usage.untilParts(minutes(192)), [[3, "hour"], [12, "minute"]]);
+		deepStrictEqual(m.usage.untilParts(minutes(12)), [[12, "minute"]]);
+		const forms = [[115 * 60, "4d 19h"], [48 * 60, "2d 0h"], [24 * 60, "1d 0h"], [24 * 60 - 1, "23h 59m"], [192, "3h 12m"], [60, "1h 0m"], [59.99, "59m"], [12, "12m"], [0, "0m"], [-300, "0m"]] as const;
+		for (const [count, form] of forms) strictEqual(m.usage.untilText(minutes(count)), form, String(count));
+	} },
+	{ name: "the strip's number is the pinned account's week, else that of the account used last, else the average, for the model's provider", run: (m) => {
+		const data = (accounts: readonly unknown[]) => m.usage.parseUsage({ accounts, readAt: READ })!;
+		const pinned = data([
+			account("claude", 1, week(10), { lastUsedAt: at(-1) }), account("claude", 2, week(58), { pinned: true }), account("claude", 3, week(90), { lastUsedAt: at(-0.5) }),
+			account("chatgpt", 1, week(77), { pinned: true }),
+		]);
+		deepStrictEqual(m.usage.usageSummary(pinned, "left", "claude"), { side: "left", percent: 42, basis: "pinned", provider: "claude", number: 2, accounts: 3 });
+		deepStrictEqual(m.usage.usageSummary(pinned, "used", "claude"), { side: "used", percent: 58, basis: "pinned", provider: "claude", number: 2, accounts: 3 });
+		deepStrictEqual(m.usage.usageSummary(pinned, "left", "chatgpt"), { side: "left", percent: 23, basis: "pinned", provider: "chatgpt", number: 1, accounts: 1 });
+
+		// Without a pinned account: the one used last. An account never used does not count, and of two used at one time the first stays.
+		const recent = (stamps: readonly (number | null)[]) => {
+			const summary = m.usage.usageSummary(data(stamps.map((hours, index) => account("claude", index + 1, week(10 * (index + 1)), { lastUsedAt: hours === null ? null : at(hours) }))), "used", "claude");
+			return [summary?.basis, summary?.number, summary?.percent, summary?.accounts];
+		};
+		deepStrictEqual(recent([-3, -1, -2]), ["recent", 2, 20, 3]);
+		deepStrictEqual(recent([-1, -3, -2]), ["recent", 1, 10, 3]);
+		deepStrictEqual(recent([null, -3, null]), ["recent", 2, 20, 3]);
+		deepStrictEqual(recent([-3, null, -1]), ["recent", 3, 30, 3]);
+		deepStrictEqual(recent([-2, -2, -5]), ["recent", 1, 10, 3]);
+		deepStrictEqual(recent([-5, -2, -2]), ["recent", 2, 20, 3]);
+
+		// Without either: the average of the provider's accounts, rounded; what is left is what that rounded use leaves.
+		const average = data([account("claude", 1, week(10)), account("claude", 2, week(20)), account("claude", 3, week(31)), account("chatgpt", 1, week(99))]);
+		deepStrictEqual(m.usage.usageSummary(average, "used", "claude"), { side: "used", percent: 20, basis: "average", provider: "claude", number: null, accounts: 3 });
+		deepStrictEqual(m.usage.usageSummary(average, "left", "claude"), { side: "left", percent: 80, basis: "average", provider: "claude", number: null, accounts: 3 });
+		const half = data([account("claude", 1, week(10)), account("claude", 2, week(11))]);
+		strictEqual(m.usage.usageSummary(half, "used", "claude")?.percent, 11);
+		strictEqual(m.usage.usageSummary(half, "left", "claude")?.percent, 89);
+		deepStrictEqual(m.usage.usageSummary(data([account("chatgpt", 1, week(40))]), "used", "chatgpt"), { side: "used", percent: 40, basis: "average", provider: "chatgpt", number: null, accounts: 1 });
+
+		// Only an account with a week of no single model counts: not a pinned one that failed, one with a session alone, or one with a model's week alone.
+		const few = data([
+			account("claude", 1, [], { state: "failed", pinned: true }), account("claude", 2, [win("5h", 50, 2, null, SESSION)], { lastUsedAt: at(-1) }),
+			account("claude", 3, [win("7d fable", 70, 84, "fable")], { lastUsedAt: at(-2) }), account("claude", 4, week(33)),
+		]);
+		deepStrictEqual(m.usage.usageSummary(few, "used", "claude"), { side: "used", percent: 33, basis: "average", provider: "claude", number: null, accounts: 1 });
+
+		strictEqual(m.usage.usageSummary(null, "left", "claude"), null);
+		strictEqual(m.usage.usageSummary(pinned, "left", null), null);
+		strictEqual(m.usage.usageSummary(data([account("claude", 1, week(10))]), "left", "chatgpt"), null);
+		strictEqual(m.usage.usageSummary(data([]), "left", "claude"), null);
+		strictEqual(m.usage.usageSummary(data([account("claude", 1, [], { state: "sign_in" })]), "left", "claude"), null);
+	} },
+	{ name: "the first account that needs a sign-in is named for the notice, and none when no account needs one", run: (m) => {
+		const data = m.usage.parseUsage({ accounts: [account("claude", 1, week(10)), account("claude", 2, [], { state: "sign_in" }), account("chatgpt", 1, [], { state: "sign_in" })], readAt: READ })!;
+		deepStrictEqual(m.usage.firstSignIn(data), { provider: "claude", number: 2 });
+		strictEqual(m.usage.firstSignIn(m.usage.parseUsage(body())!), null);
+	} },
+	{ name: "before the first answer the panel keeps the room of its blocks, says that it reads, and asks nothing by itself", run: async (m) => {
+		const r = rig(m, [good(body())]);
+		strictEqual(r.calls.fetch, 0);
+		strictEqual(r.section.getAttribute("aria-busy"), "true");
+		strictEqual(r.section.querySelectorAll(".usage-ghost").length, 3);
+		deepStrictEqual(texts(r.section, ".sr-only"), [m.i18n.t("usage.loading")]);
+		strictEqual(r.section.querySelector("#usage-title")?.textContent, m.i18n.t("usage.title"));
+		await r.panel.refresh();
+		strictEqual(r.calls.fetch, 1);
+		strictEqual(r.section.getAttribute("aria-busy"), "false");
+		strictEqual(r.section.querySelectorAll(".usage-ghost").length, 0);
+		strictEqual(r.section.querySelectorAll(".usage-note").length, 0);
+	} },
+	{ name: "each limit is a block with its name, the side, how many accounts and one column for each account", run: async (m) => {
+		const r = rig(m, [good(body())]);
+		await r.panel.refresh();
+		const t = m.i18n.t;
+		const names = [t("usage.weekly", { provider: "Claude" }), t("usage.model", { provider: "Claude", model: "Fable" }), t("usage.weekly", { provider: "ChatGPT" })];
+		deepStrictEqual(texts(r.section, ".usage-limit-name"), names);
+		deepStrictEqual(attrs(r.section, ".usage-limit", "data-provider"), ["claude", "claude", "chatgpt"]);
+		deepStrictEqual(attrs(r.section, ".usage-accounts", "data-cols"), ["3", "3", "2"]);
+		deepStrictEqual(texts(r.section, ".usage-limit-side"), Array(3).fill(t("usage.side.left")));
+		const three = `${t("usage.accounts", { count: 3 })} · ${t("usage.details")}`;
+		const two = `${t("usage.accounts", { count: 2 })} · ${t("usage.details")}`;
+		deepStrictEqual(texts(r.section, ".usage-limit-head .insight-link"), [three, three, two]);
+		deepStrictEqual(attrs(r.section, ".usage-limit-head .insight-link", "aria-label"), [`${names[0]}: ${three}`, `${names[1]}: ${three}`, `${names[2]}: ${two}`]);
+		deepStrictEqual(columns(r.section, 0), [
+			{ number: "1", percent: "42%", fill: "width: 42%", pace: "left: 25%", until: "1d 18h" },
+			{ number: "2", percent: "64%", fill: "width: 64%", pace: "left: 75%", until: "5d 6h" },
+			{ number: "3", percent: "76%", fill: "width: 76%", pace: "left: 50%", until: "3d 12h" },
+		]);
+		deepStrictEqual(columns(r.section, 2), [
+			{ number: "1", percent: "0%", fill: "width: 0%", pace: "left: 91.1%", until: "6d 9h" },
+			{ number: "2", percent: "35%", fill: "width: 35%", pace: "left: 99.4%", until: "6d 23h" },
+		]);
+		// A screen reader hears one sentence for a column instead of its picture.
+		const first = r.section.querySelector(".usage-account")!;
+		strictEqual(first.querySelector(".sr-only")?.textContent, [t("usage.account", { number: 1 }), t("usage.value.left", { percent: 42 }), t("usage.resets", { time: spoken(m, 42 * HOUR) })].join(", "));
+		deepStrictEqual(first.children.filter((child) => !child.classList.contains("sr-only")).map((child) => child.getAttribute("aria-hidden")), ["true", "true", "true"]);
+	} },
+	{ name: "the switch turns the percent, the bar and the mark and never the time, and the choice is remembered", run: async (m) => {
+		strictEqual(m.usage.SIDE_KEY, "zgw.usage.side");
+		const r = rig(m, [good(body())]);
+		await r.panel.refresh();
+		const radios = () => r.section.querySelectorAll(".usage-side .segment");
+		strictEqual(r.section.querySelector(".usage-side")?.getAttribute("role"), "radiogroup");
+		deepStrictEqual(radios().map((radio) => [radio.textContent, radio.getAttribute("role"), radio.getAttribute("aria-checked"), radio.tabIndex]), [
+			[m.i18n.t("usage.side.used"), "radio", "false", -1], [m.i18n.t("usage.side.left"), "radio", "true", 0],
+		]);
+		strictEqual(r.storage.getItem("zgw.usage.side"), null);
+
+		named(r.section, "side:used").click();
+		strictEqual(r.storage.getItem("zgw.usage.side"), "used");
+		deepStrictEqual(radios().map((radio) => [radio.getAttribute("aria-checked"), radio.tabIndex]), [["true", 0], ["false", -1]]);
+		deepStrictEqual(columns(r.section, 0)[0], { number: "1", percent: "58%", fill: "width: 58%", pace: "left: 75%", until: "1d 18h" });
+		deepStrictEqual(texts(r.section, ".usage-limit-side"), Array(3).fill(m.i18n.t("usage.side.used")));
+		strictEqual(r.section.querySelector(".usage-account .sr-only")?.textContent.includes(m.i18n.t("usage.value.used", { percent: 58 })), true);
+
+		// The chosen side again changes nothing; the other one turns everything back.
+		r.storage.items.delete("zgw.usage.side");
+		named(r.section, "side:used").click();
+		strictEqual(r.storage.getItem("zgw.usage.side"), null);
+		named(r.section, "side:left").click();
+		strictEqual(r.storage.getItem("zgw.usage.side"), "left");
+		deepStrictEqual(columns(r.section, 0)[0], { number: "1", percent: "42%", fill: "width: 42%", pace: "left: 25%", until: "1d 18h" });
+
+		// The next page starts with what this browser remembers, and with what is left when it remembers nothing it knows.
+		const remembered = new FakeStorage();
+		remembered.setItem("zgw.usage.side", "used");
+		const next = rig(m, [good(body())], { storage: remembered });
+		await next.panel.refresh();
+		strictEqual(columns(next.section, 0)[0]?.percent, "58%");
+		remembered.setItem("zgw.usage.side", "sideways");
+		const unknown = rig(m, [good(body())], { storage: remembered });
+		await unknown.panel.refresh();
+		strictEqual(columns(unknown.section, 0)[0]?.percent, "42%");
+	} },
+	{ name: "the arrow keys of the switch choose the other side and the keyboard focus goes with the choice", run: async (m) => {
+		const r = rig(m, [good(body())]);
+		await r.panel.refresh();
+		const chosen = () => r.section.querySelectorAll(".usage-side .segment").find((radio) => radio.getAttribute("aria-checked") === "true")?.dataset.focus;
+		named(r.section, "side:left").focus();
+		for (const [key, side] of [["ArrowLeft", "used"], ["ArrowRight", "left"], ["ArrowUp", "used"], ["ArrowDown", "left"]] as const) {
+			const pressed = press(r.doc, r.doc.activeElement, key);
+			strictEqual(pressed.down.defaultPrevented, true, key);
+			strictEqual(chosen(), `side:${side}`, key);
+			strictEqual(r.doc.activeElement, named(r.section, `side:${side}`), key);
+			strictEqual(r.storage.getItem("zgw.usage.side"), side, key);
+		}
+		const other = press(r.doc, r.doc.activeElement, "a");
+		strictEqual(other.down.defaultPrevented, false);
+		strictEqual(chosen(), "side:left");
+	} },
+	{ name: "a read that is running is not started again: every caller waits for the same one", run: async (m) => {
+		let release = () => {};
+		const gate = new Promise<void>((resolve) => { release = resolve; });
+		const r = rig(m, [good(body())], { gate });
+		const first = r.panel.refresh();
+		const second = r.panel.refresh();
+		strictEqual(first, second);
+		strictEqual(r.calls.fetch, 1);
+		strictEqual(r.section.querySelectorAll(".usage-ghost").length, 3);
+		release();
+		await first;
+		strictEqual(r.section.querySelectorAll(".usage-limit").length, 3);
+		await r.panel.refresh();
+		strictEqual(r.calls.fetch, 2);
+	} },
+	{ name: "after every good read the page hears the first account that needs a sign-in, and nothing after a read that failed", run: async (m) => {
+		const signIn = { accounts: [account("claude", 1, week(10)), account("claude", 2, [], { state: "sign_in" })], readAt: READ };
+		const r = rig(m, [good(signIn), good(body()), "down"]);
+		await r.panel.refresh();
+		deepStrictEqual(r.calls.signIn, [{ provider: "claude", number: 2 }]);
+		await r.panel.refresh();
+		deepStrictEqual(r.calls.signIn, [{ provider: "claude", number: 2 }, null]);
+		await r.panel.refresh();
+		strictEqual(r.calls.signIn.length, 2);
+	} },
+	{ name: "an account without a value says why in words: a sign-in with its button, a failed read, no limits, a value of an earlier read", run: async (m) => {
+		const t = m.i18n.t;
+		const stale = at(-0.8);
+		const mixed = {
+			accounts: [
+				account("claude", 1, [win("7d", 58, 42), win("7d fable", 72, 42, "fable")]), account("claude", 2, [], { state: "sign_in", readAt: null }), account("claude", 3, [], { state: "failed", readAt: null }),
+				account("chatgpt", 1, [], { state: "not_shared", readAt: null }), account("chatgpt", 2, [win("7d", 65, 167)], { state: "stale", readAt: stale }), account("chatgpt", 3, [win("5h", 9, 2, null, SESSION)]),
+			],
+			readAt: READ,
+		};
+		const r = rig(m, [good(mixed)]);
+		await r.panel.refresh();
+		const cells = (index: number) => r.section.querySelectorAll(".usage-limit")[index]!.querySelectorAll(".usage-account");
+		const said = (cell: FakeEl) => cell.querySelector(".sr-only")?.textContent;
+		const [first, second, third] = cells(0);
+		strictEqual(first?.querySelector(".usage-percent")?.textContent, "42%");
+		strictEqual(first?.querySelectorAll(".usage-word").length, 0);
+
+		// A sign-in: no value, and the button that opens the model accounts at that account.
+		const button = named(second!, "signin:claude:2");
+		strictEqual(button.textContent, t("usage.signIn"));
+		strictEqual(button.getAttribute("aria-label"), t("usage.signIn.label", { number: 2 }));
+		strictEqual(said(second!), `${t("usage.account", { number: 2 })}: ${t("usage.note.sign_in")}`);
+		strictEqual(second?.querySelectorAll(".usage-percent").length, 0);
+		strictEqual(second?.querySelectorAll(".usage-fill").length, 0);
+		button.click();
+		deepStrictEqual(r.calls.accounts, [{ provider: "claude", number: 2 }]);
+
+		deepStrictEqual(texts(third!, ".usage-word"), [t("usage.state.failed")]);
+		strictEqual(said(third!), `${t("usage.account", { number: 3 })}: ${t("usage.note.failed")}`);
+		strictEqual(has(third!, "signin:claude:3"), false);
+
+		const [notShared, kept, noWeek] = cells(2);
+		deepStrictEqual(texts(notShared!, ".usage-word"), [t("usage.state.none")]);
+		strictEqual(said(notShared!), `${t("usage.account", { number: 1 })}: ${t("usage.note.not_shared")}`);
+		deepStrictEqual(texts(noWeek!, ".usage-word"), [t("usage.state.none")]);
+		strictEqual(said(noWeek!), `${t("usage.account", { number: 3 })}: ${t("usage.note.none")}`);
+		// A value the provider refused to renew shows with the time it was read.
+		const asOf = t("usage.asOf", { time: m.insight.stamp(stale, NOW) });
+		strictEqual(kept?.querySelector(".usage-percent")?.textContent, "35%");
+		deepStrictEqual(texts(kept!, ".usage-stale"), [asOf]);
+		strictEqual(said(kept!)?.endsWith(`, ${asOf}`), true);
+		strictEqual(first?.querySelectorAll(".usage-stale").length, 0);
+
+		// In a model's block an account without that limit keeps its place, empty, so the columns of one account stand under each other.
+		const fable = cells(1);
+		deepStrictEqual(fable.map((cell) => [cell.children.length, cell.getAttribute("aria-hidden")]), [[4, null], [0, "true"], [0, "true"]]);
+		strictEqual(r.section.querySelectorAll(".usage-limit-head .insight-link")[1]?.textContent, `${t("usage.accounts.one")} · ${t("usage.details")}`);
+	} },
+	{ name: "with no account signed in the panel says so and offers the way to the model accounts", run: async (m) => {
+		const r = rig(m, [good({ accounts: [], readAt: READ })]);
+		await r.panel.refresh();
+		const note = r.section.querySelector(".usage-note")!;
+		strictEqual(note.getAttribute("role"), "status");
+		strictEqual(note.children[0]?.textContent, m.i18n.t("usage.empty"));
+		strictEqual(r.section.querySelectorAll(".usage-limit").length, 0);
+		strictEqual(r.section.querySelectorAll(".usage-ghost").length, 0);
+		const open = named(r.section, "accounts");
+		strictEqual(open.textContent, m.i18n.t("usage.empty.open"));
+		open.click();
+		deepStrictEqual(r.calls.accounts, [null]);
+	} },
+	{ name: "a read that fails says so with Retry, and the last good values stay with the time they were read", run: async (m) => {
+		const t = m.i18n.t;
+		const line = (section: FakeEl) => section.querySelector(".usage-note")?.children[0]?.textContent ?? null;
+		const r = rig(m, [good(body()), refused(500, "boom"), good(body())]);
+		await r.panel.refresh();
+		await r.panel.refresh();
+		strictEqual(line(r.section), t("usage.failed.kept", { time: m.insight.stamp(READ, NOW) }));
+		strictEqual(r.section.querySelectorAll(".usage-limit").length, 3);
+		strictEqual(columns(r.section, 0)[0]?.percent, "42%");
+		const retry = named(r.section, "retry");
+		strictEqual(retry.textContent, t("usage.retry"));
+		retry.click();
+		strictEqual(r.calls.fetch, 3);
+		await r.panel.refresh();
+		strictEqual(r.calls.fetch, 3);
+		strictEqual(line(r.section), null);
+
+		// Without a good read there is nothing to keep: the line and Retry alone.
+		for (const answer of [refused(503, "usage_unavailable"), refused(503, "auth_unreadable"), refused(500), refused(404, "maintenance_held"), "down", "no-json", good("x"), good({ accounts: "x" })] as const) {
+			const first = rig(m, [answer]);
+			await first.panel.refresh();
+			strictEqual(line(first.section), t("usage.failed"), JSON.stringify(answer));
+			strictEqual(has(first.section, "retry"), true, JSON.stringify(answer));
+			strictEqual(first.section.querySelectorAll(".usage-limit").length + first.section.querySelectorAll(".usage-ghost").length, 0, JSON.stringify(answer));
+			strictEqual(first.section.getAttribute("aria-busy"), "false");
+			deepStrictEqual(first.calls.signIn, []);
+		}
+	} },
+	{ name: "a refusal that passes by itself keeps the last values without a word; before any value the panel says the usage comes soon", run: async (m) => {
+		for (const held of [refused(503, "maintenance_held"), refused(409, "session_rotating")]) {
+			const r = rig(m, [good(body()), held]);
+			await r.panel.refresh();
+			await r.panel.refresh();
+			strictEqual(r.section.querySelectorAll(".usage-note").length, 0, JSON.stringify(held));
+			strictEqual(r.section.querySelectorAll(".usage-limit").length, 3);
+
+			const first = rig(m, [held]);
+			await first.panel.refresh();
+			strictEqual(first.section.querySelector(".usage-note")?.children[0]?.textContent, m.i18n.t("usage.held"));
+			strictEqual(first.section.querySelector(".usage-note")?.children.length, 1);
+			strictEqual(first.section.querySelectorAll(".usage-ghost").length, 3);
+			strictEqual(has(first.section, "retry"), false);
+		}
+		// Only the gateway's own two refusals pass by themselves: another error with the same status, or the same error with another status, is a failure.
+		for (const failure of [refused(503, "session_rotating"), refused(409, "maintenance_held"), refused(409), { status: 503, body: null }, { status: 503, body: "maintenance_held" }] as const) {
+			const r = rig(m, [failure]);
+			await r.panel.refresh();
+			strictEqual(r.section.querySelector(".usage-note")?.children[0]?.textContent, m.i18n.t("usage.failed"), JSON.stringify(failure));
+			strictEqual(has(r.section, "retry"), true);
+		}
+	} },
+	{ name: "the details of a provider open in the place of the blocks: every account with its name, its pin, every window and when it was read", run: async (m) => {
+		const t = m.i18n.t;
+		const answer = body();
+		answer.accounts.push(account("chatgpt", 3, [win("2d", 30, null, null, 172_800), win("3h", 12, 1, null, 10_800), win("credits", 7, 5, null, null)], { readAt: null }));
+		const r = rig(m, [good(answer)]);
+		await r.panel.refresh();
+		named(r.section, "details:claude:fable").click();
+		strictEqual(r.section.querySelectorAll(".usage-limit").length, 0);
+		strictEqual(r.section.querySelector(".usage-details-title")?.textContent, t("usage.details.title", { provider: "Claude" }));
+		strictEqual(named(r.section, "back").getAttribute("aria-label"), t("usage.back.label"));
+		const cards = () => r.section.querySelectorAll(".usage-detail");
+		deepStrictEqual(cards().map((card) => [card.getAttribute("data-provider"), card.querySelector(".usage-number")?.textContent, card.querySelector(".usage-detail-name")?.textContent, texts(card, ".usage-pin")]), [
+			["claude", "1", "default", [t("usage.pinned")]], ["claude", "2", "login-2", []], ["claude", "3", "login-3", []],
+		]);
+		const first = cards()[0]!;
+		deepStrictEqual(texts(first, ".usage-window-name"), [t("usage.window.hours", { count: 5 }), t("usage.window.weekly"), t("usage.window.model", { model: "Fable" })]);
+		deepStrictEqual(texts(first, ".usage-window-value"), [80, 42, 28].map((percent) => t("usage.value.left", { percent })));
+		deepStrictEqual(attrs(first, ".usage-fill", "style"), ["width: 80%", "width: 42%", "width: 28%"]);
+		deepStrictEqual(attrs(first, ".usage-pace", "style"), ["left: 40%", "left: 25%", "left: 25%"]);
+		deepStrictEqual(texts(first, ".usage-window-reset"), [
+			t("usage.resetLine", { time: spoken(m, 2 * HOUR), date: m.insight.stamp(at(2), NOW) }), t("usage.resetLine", { time: spoken(m, 42 * HOUR), date: m.insight.stamp(at(42), NOW) }),
+			t("usage.resetLine", { time: spoken(m, 42 * HOUR), date: m.insight.stamp(at(42), NOW) }),
+		]);
+		deepStrictEqual(texts(first, ".usage-read"), [t("usage.readAt", { time: m.insight.stamp(READ, NOW) })]);
+		strictEqual(first.querySelector(".sr-only")?.textContent, t("usage.account", { number: 1 }));
+
+		// The switch turns the values here too.
+		named(r.section, "side:used").click();
+		deepStrictEqual(texts(cards()[0]!, ".usage-window-value"), [20, 58, 72].map((percent) => t("usage.value.used", { percent })));
+		named(r.section, "side:left").click();
+
+		named(r.section, "back").click();
+		strictEqual(r.section.querySelectorAll(".usage-limit").length, 3);
+		strictEqual(r.section.querySelectorAll(".usage-details").length, 0);
+
+		// A window is named by its length; one that tells no length keeps the name the gateway gave. Without a reset time it says so, and an account never read says no time.
+		named(r.section, "details:chatgpt:").click();
+		const last = cards()[2]!;
+		deepStrictEqual(texts(last, ".usage-window-name"), [t("usage.window.days", { count: 2 }), t("usage.window.hours", { count: 3 }), "credits"]);
+		strictEqual(texts(last, ".usage-window-reset")[0], t("usage.noReset"));
+		strictEqual(last.querySelectorAll(".usage-pace").length, 1);
+		strictEqual(last.querySelectorAll(".usage-read").length, 0);
+	} },
+	{ name: "in the details an account without a value says why, with the sign-in button, and a value of an earlier read says of when", run: async (m) => {
+		const t = m.i18n.t;
+		const stale = at(-30);
+		const answer = { accounts: [
+			account("claude", 1, [], { state: "sign_in", readAt: null }), account("claude", 2, [], { state: "failed", readAt: null }), account("claude", 3, [], { state: "not_shared", readAt: null }),
+			account("claude", 4, week(40), { state: "stale", readAt: stale }), account("claude", 5, []),
+		], readAt: READ };
+		const r = rig(m, [good(answer)]);
+		await r.panel.refresh();
+		named(r.section, "details:claude:").click();
+		const cards = r.section.querySelectorAll(".usage-detail");
+		deepStrictEqual(cards.map((card) => texts(card, ".usage-detail-note")), [
+			[t("usage.note.sign_in")], [t("usage.note.failed")], [t("usage.note.not_shared")], [t("usage.note.stale", { time: m.insight.stamp(stale, NOW) })], [t("usage.note.none")],
+		]);
+		deepStrictEqual(cards.map((card) => [card.querySelectorAll(".usage-window").length, card.querySelectorAll(".usage-read").length]), [[0, 0], [0, 0], [0, 0], [2, 0], [0, 1]]);
+		named(cards[0]!, "signin:claude:1").click();
+		deepStrictEqual(r.calls.accounts, [{ provider: "claude", number: 1 }]);
+		strictEqual(cards.slice(1).some((card) => card.querySelectorAll(".usage-signin").length > 0), false);
+	} },
+	{ name: "the keyboard focus goes into the details and comes back to the button that opened them", run: async (m) => {
+		const r = rig(m, [good(body())]);
+		await r.panel.refresh();
+		named(r.section, "details:chatgpt:").focus();
+		named(r.section, "details:chatgpt:").click();
+		strictEqual(r.doc.activeElement, named(r.section, "back"));
+		named(r.section, "back").click();
+		strictEqual(r.doc.activeElement, named(r.section, "details:chatgpt:"));
+		// From a model's block the details are the provider's, and the focus comes back to the provider's weekly block.
+		named(r.section, "details:claude:fable").focus();
+		named(r.section, "details:claude:fable").click();
+		named(r.section, "back").click();
+		strictEqual(r.doc.activeElement, named(r.section, "details:claude:"));
+	} },
+	{ name: "a redraw keeps the keyboard focus on its control, gives it to the title when the control is gone, and never takes it from outside", run: async (m) => {
+		const r = rig(m, [good(body()), "down", good(body())]);
+		await r.panel.refresh();
+		const before = named(r.section, "fold");
+		before.focus();
+		await r.panel.refresh();
+		strictEqual(r.doc.activeElement, named(r.section, "fold"));
+		strictEqual(r.doc.activeElement === before, false);
+		// Retry goes away with the line once the read is good again.
+		named(r.section, "retry").focus();
+		await r.panel.refresh();
+		strictEqual(has(r.section, "retry"), false);
+		strictEqual(r.doc.activeElement, named(r.section, "title"));
+		strictEqual(r.doc.activeElement.id, "usage-title");
+
+		const outside = r.doc.createElement("button");
+		r.doc.body.append(outside);
+		outside.focus();
+		await r.panel.refresh();
+		r.panel.redraw();
+		strictEqual(r.doc.activeElement, outside);
+	} },
+	{ name: "through a new read the details stay with their provider, and close when that provider has no account left", run: async (m) => {
+		const claude = { accounts: body().accounts.slice(0, 3), readAt: READ };
+		const chatgpt = { accounts: body().accounts.slice(3), readAt: READ };
+		const r = rig(m, [good(body()), good(body()), good(claude), good(chatgpt)]);
+		await r.panel.refresh();
+		named(r.section, "details:claude:").click();
+		await r.panel.refresh();
+		strictEqual(r.section.querySelectorAll(".usage-detail").length, 3);
+		await r.panel.refresh();
+		strictEqual(r.section.querySelectorAll(".usage-detail").length, 3);
+		await r.panel.refresh();
+		strictEqual(r.section.querySelectorAll(".usage-details").length, 0);
+		deepStrictEqual(texts(r.section, ".usage-limit-name"), [m.i18n.t("usage.weekly", { provider: "ChatGPT" })]);
+	} },
+	{ name: "more than five accounts share rows of five, the fold button folds the column, and a name from the gateway stays text", run: async (m) => {
+		const many = { accounts: [1, 2, 3, 4, 5, 6, 7].map((number) => account("chatgpt", number, week(number * 10), number === 2 ? { name: "<img src=x onerror=1>" } : {})), readAt: READ };
+		const r = rig(m, [good(many)]);
+		await r.panel.refresh();
+		deepStrictEqual(attrs(r.section, ".usage-accounts", "data-cols"), ["5"]);
+		strictEqual(r.section.querySelectorAll(".usage-account").length, 7);
+		const fold = named(r.section, "fold");
+		strictEqual(fold.getAttribute("aria-label"), m.i18n.t("usage.fold.label"));
+		fold.click();
+		strictEqual(r.calls.fold, 1);
+		named(r.section, "details:chatgpt:").click();
+		deepStrictEqual(texts(r.section, ".usage-detail-name")[1], "<img src=x onerror=1>");
+		strictEqual(r.section.querySelectorAll("img").length, 0);
+	} },
+	{ name: "the panel says everything again in the language the page changes to", run: async (m) => {
+		const r = rig(m, [good(body())]);
+		await r.panel.refresh();
+		const before = m.i18n.getLanguage();
+		const other = before === "ko" ? "en" : "ko";
+		try {
+			m.i18n.setLanguage(other);
+			strictEqual(m.i18n.getLanguage(), other);
+			strictEqual(r.section.querySelector("#usage-title")?.textContent, m.i18n.t("usage.title"));
+			deepStrictEqual(texts(r.section, ".usage-limit-side"), Array(3).fill(m.i18n.t("usage.side.left")));
+		} finally {
+			m.i18n.setLanguage(before);
+		}
+		strictEqual(r.section.querySelector("#usage-title")?.textContent, m.i18n.t("usage.title"));
+	} },
+];
+
+/** The lines of web/usage.js that these guards watch: the mutation run changes them one at a time and every change must fail a guard. */
+export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "web/usage.js", anchor: "function timeOf(" },
+	{ file: "web/usage.js", anchor: "function parseWindow(" },
+	{ file: "web/usage.js", anchor: "function parseAccount(" },
+	{ file: "web/usage.js", anchor: "export function parseUsage(" },
+	{ file: "web/usage.js", anchor: "function weekOf(" },
+	{ file: "web/usage.js", anchor: "export function usageLimits(" },
+	{ file: "web/usage.js", anchor: "export function elapsed(" },
+	{ file: "web/usage.js", anchor: "export function barOf(" },
+	{ file: "web/usage.js", anchor: "export function untilParts(" },
+	{ file: "web/usage.js", anchor: "export function usageSummary(" },
+	{ file: "web/usage.js", anchor: "export function firstSignIn(" },
+	{ file: "web/usage.js", anchor: "function gapOf(" },
+	{ file: "web/usage.js", anchor: "function choose(" },
+	{ file: "web/usage.js", anchor: "function sideSwitch(" },
+	{ file: "web/usage.js", anchor: "async function read(" },
+	{ file: "web/usage.js", anchor: "function refresh(" },
+];
+
+/** Imports what the guards test from a mutant tree the suite prepared (runMutant runs it in the child process). */
+export const load = async (_src: string, root: string): Promise<Modules> => {
+	const i18n = await import(join(root, "web/i18n.js")) as typeof WebI18n;
+	i18n.setLanguage("ko");
+	return { usage: await import(join(root, "web/usage.js")) as typeof UsageWeb, insight: await import(join(root, "web/insight.js")) as typeof InsightWeb, i18n };
+};

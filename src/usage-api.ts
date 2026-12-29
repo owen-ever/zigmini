@@ -17,6 +17,8 @@ export interface UsageAccountView {
 	readonly state: UsageState;
 	readonly windows: readonly { readonly label: string; readonly model: string | null; readonly seconds: number | null; readonly usedPercent: number; readonly resetsAt: string | null }[];
 	readonly readAt: string | null;
+	/** When a session last used the account, as the engine's account pool notes it; null when it never did. */
+	readonly lastUsedAt: string | null;
 }
 
 export interface UsageView {
@@ -45,7 +47,7 @@ export function usageView({ rows, at }: Pick<UsageLook, "rows" | "at">): UsageVi
 		return [{
 			provider, number: ++counts[provider], name: row.slot, pinned: row.pinned, state,
 			windows: row.windows.map(({ label, model, seconds, remaining, resetsAt }) => ({ label, model, seconds, usedPercent: 100 - remaining, resetsAt: iso(resetsAt) })),
-			readAt: iso(state === "ok" ? at : row.readAt ?? null),
+			readAt: iso(state === "ok" ? at : row.readAt ?? null), lastUsedAt: iso(row.lastUsedAt ?? null),
 		}];
 	});
 	return { accounts, readAt: new Date(at).toISOString() };

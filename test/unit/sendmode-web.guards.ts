@@ -20,7 +20,7 @@ export interface Modules extends Omit<SlashModules, "sendmode"> {
 	readonly sendmode: typeof SendMode;
 	readonly reference: typeof Reference;
 	readonly lastsent: typeof LastSent;
-	/** The shipped stylesheet (web/style.css). */
+	/** The shipped stylesheets of the buttons and of the water they share with the logo (web/style.css, web/logo.css). */
 	readonly css: string;
 }
 export const load = async (src: string, root: string): Promise<Modules> => {
@@ -32,7 +32,7 @@ export const load = async (src: string, root: string): Promise<Modules> => {
 		reference: await import(join(root, "web/reference.js")),
 		lastsent: await import(join(root, "web/lastsent.js")),
 		app: readFileSync(join(root, "web/app.js"), "utf8"),
-		css: readFileSync(join(root, "web/style.css"), "utf8"),
+		css: ["web/logo.css", "web/style.css"].map((file) => readFileSync(join(root, file), "utf8")).join("\n"),
 	};
 };
 
@@ -209,17 +209,17 @@ function says(...numbers: readonly number[]): () => number {
 /** The largest number Math.random gives. */
 const LAST = 1 - 2 ** -53;
 
-interface Page { conv: string; draft: string; commands: readonly Command[] | null; blocked: boolean; loads: number; emptied: number; sent: Mode[]; mac: boolean }
+interface Page { conv: string; draft: string; commands: readonly Command[] | null; blocked: boolean; round: boolean; loads: number; emptied: number; sent: Mode[]; mac: boolean }
 /** The two buttons mounted over a fake group, with the page state a case changes. */
 function mounted(m: Modules, over: Partial<Page> = {}, covered = false, random?: () => number) {
-	const page: Page = { conv: "main", draft: "", commands: BOTH, blocked: false, loads: 0, emptied: 0, sent: [], mac: true, ...over };
+	const page: Page = { conv: "main", draft: "", commands: BOTH, blocked: false, round: false, loads: 0, emptied: 0, sent: [], mac: true, ...over };
 	const group = new Node("div"), send = new Node("button"), input = new Node("textarea"), doc = new Doc();
 	const ultra = button("ultra"), swarm = button("swarm");
 	doc.hidden = covered;
 	group.ownerDocument = doc;
 	group.append(ultra, swarm);
 	const api = m.sendmode.mountSendModes(group as unknown as HTMLElement, {
-		conv: () => page.conv, draft: () => page.draft, commands: () => page.commands, blocked: () => page.blocked,
+		conv: () => page.conv, draft: () => page.draft, commands: () => page.commands, blocked: () => page.blocked, round: () => page.round,
 		load: () => { page.loads += 1; }, emptied: () => { page.emptied += 1; }, send: (mode) => { page.sent.push(mode); },
 		input: input as unknown as HTMLElement, sendButton: send as unknown as HTMLElement, lens: null, mac: page.mac,
 	}, random);
@@ -248,7 +248,7 @@ function composer(m: Modules, over: { draft?: string; commands?: readonly Comman
 	const autoSend = { timer: null as unknown, left: 0 };
 	const attach: Record<string, unknown> = { items, busy: false };
 	const context: Record<string, unknown> = {
-		state, refs, attach, slash, els: { input }, autoSend, AUTO_SEND_SECONDS: 3, sendButton: { textContent: "", classList: { add() {}, remove() {} } },
+		state, refs, attach, slash, els: { input }, autoSend, AUTO_SEND_SECONDS: 3, sendButton: { textContent: "", setAttribute() {}, classList: { add() {}, remove() {} } },
 		withMode: m.sendmode.withMode, currentConversation: () => ({ id: state.current, agentId: over.agent }), takesMode: m.sendmode.takesMode, offersMode: m.sendmode.offersMode,
 		planSend: m.reference.planSend, inputData: m.reference.inputData, referenceSeqs: m.reference.referenceSeqs, clearReferences: m.reference.clearReferences,
 		parseOptionCommand: () => null, applyOptionCommand: () => {}, t: m.t, URL: { revokeObjectURL() {} },
@@ -305,9 +305,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(p.draw({ commands: [{ name: "skill:ultrawork", source: "prompt" }, { name: "skill:mass-ulw-x", source: "skill" }] }), []);
 		// The pill is as wide as the widest label on show: icon, gaps, padding, label and shortcut.
 		p.draw({ commands: BOTH });
-		strictEqual(p.group.style.getPropertyValue("--w"), "182px");
+		strictEqual(p.group.style.getPropertyValue("--w"), "184px");
 		p.draw({ commands: [SWARM] });
-		strictEqual(p.group.style.getPropertyValue("--w"), "162px");
+		strictEqual(p.group.style.getPropertyValue("--w"), "164px");
 	} },
 	{ name: "S04 Escape puts the buttons away until that conversation's draft is empty again; another conversation keeps its own", run(m) {
 		const p = mounted(m, { draft: "글" });
@@ -333,7 +333,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		p.swarm.dispatchEvent({ type: "click" });
 		strictEqual(p.input.focused, 1);
 		// The highlight follows the pointer inside the button and leaves with it.
-		p.ultra.rect = { left: 100, top: 40, width: 157, height: 44 };
+		p.ultra.rect = { left: 100, top: 40, width: 149, height: 46 };
 		const light = () => ["--mx", "--my"].map((name) => p.ultra.style.getPropertyValue(name));
 		p.ultra.dispatchEvent({ type: "pointermove", clientX: 130, clientY: 50 });
 		deepStrictEqual(light(), ["30px", "10px"]);
@@ -607,7 +607,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}
 	} },
 	{ name: "S22 the wave layers and the group answer exactly what the stylesheet reads from them, and the stylesheet styles every class a layer carries", run(m) {
-		const block = glassBlock(m.css);
+		// The two moves of the water stand in logo.css, before the block.
+		const moves = [...m.css.matchAll(/@keyframes send-wave-.*/g)].map(String);
+		strictEqual(moves.length, 2);
+		const block = [glassBlock(m.css), ...moves].join("\n");
 		const given = new Set([...m.css.matchAll(/(?<![\w-])(--[\w-]+)\s*:/g)].map((found) => found[1]!));
 		// What the block reads without a fallback and no rule of the stylesheet sets: the page's code must set it.
 		const asked = [...new Set([...block.matchAll(/var\((--[\w-]+)\)/g)].map((found) => found[1]!))].filter((name) => !given.has(name));
@@ -658,7 +661,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const bends = (brands?: string[]) => m.sendmode.bendsBackdrop(brands ? { userAgentData: { brands: brands.map((brand) => ({ brand })) } } : {});
 		deepStrictEqual([bends(["Chromium"]), bends(["Not A;Brand", "Chromium", "Google Chrome"]), bends(["Not A;Brand"]), bends([]), bends()], [true, true, false, false, false]);
 	} },
-	{ name: "S26 the two ring pictures follow the pill's width: each is a band along the whole rim that stretches with the pill", run(m) {
+	{ name: "S26 the two ring pictures follow the pill's width and its corner: each is a band along the whole rim that stretches with the pill", run(m) {
 		const p = mounted(m, { draft: "글" });
 		/** The ring pictures on the group, read back: every custom property but the width itself. */
 		const rings = () => [...p.group.style.props].filter(([name]) => name !== "--w").map(([, value]) => {
@@ -666,17 +669,18 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const number = (pattern: RegExp) => Number(pattern.exec(svg)?.[1]);
 			return {
 				svg, box: /viewBox="([^"]*)"/.exec(svg)?.[1], fit: /preserveAspectRatio="([^"]*)"/.exec(svg)?.[1], band: number(/stroke-width="([\d.]+)"/),
-				inset: [number(/<rect x="([\d.]+)"/), number(/<rect [^>]*?\by="([\d.]+)"/)], size: [number(/<rect [^>]*?\bwidth="([\d.]+)"/), number(/<rect [^>]*?\bheight="([\d.]+)"/)],
+				inset: [number(/<rect x="([\d.]+)"/), number(/<rect [^>]*?\by="([\d.]+)"/)], size: [number(/<rect [^>]*?\bwidth="([\d.]+)"/), number(/<rect [^>]*?\bheight="([\d.]+)"/)], corner: number(/ rx="([\d.]+)"/),
 			};
 		});
-		for (const [commands, width] of [[BOTH, 182], [[SWARM], 162]] as const) {
-			p.draw({ commands });
+		// The approved shape: corners of 12, and a circle where only the icon has room (S29).
+		for (const [commands, round, width, corner] of [[BOTH, false, 184, 12], [[SWARM], false, 164, 12], [BOTH, true, 46, 23]] as const) {
+			p.draw({ commands, round });
 			const drawn = rings();
 			strictEqual(drawn.length, 2);
 			for (const ring of drawn) {
 				ok(ring.band > 0);
 				// The band lies inside the rim on every side, and the picture has the pill's size and takes any width the pill has while it opens.
-				deepStrictEqual([ring.box, ring.fit, ring.inset, ring.size], [`0 0 ${width} 44`, "none", [ring.band / 2, ring.band / 2], [width - ring.band, 44 - ring.band]]);
+				deepStrictEqual([ring.box, ring.fit, ring.inset, ring.size, ring.corner], [`0 0 ${width} 46`, "none", [ring.band / 2, ring.band / 2], [width - ring.band, 46 - ring.band], corner - ring.band / 2]);
 			}
 			notStrictEqual(drawn[0]!.svg, drawn[1]!.svg);
 		}

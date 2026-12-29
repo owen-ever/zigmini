@@ -67,7 +67,7 @@ test("설정 has the 매뉴얼 button and app.js renders the fetched Markdown wi
 
 test("the manual opens in the UI language, its texts come from web/i18n/manual.js, and a language change reloads an open manual", () => {
 	const app = read("web/app.js");
-	const open = app.slice(app.indexOf("function openManual()"), app.indexOf("function closeManual()"));
+	const open = app.slice(app.indexOf("function openManual("), app.indexOf("function closeManual("));
 	expect(open).toContain("void loadManual(getLanguage());");
 	expect(app).toContain("if (manualView.open) void loadManual(getLanguage());");
 	expect(app).toContain("manualEls.lang.textContent = t(`language.name.${otherLang(lang)}`);");

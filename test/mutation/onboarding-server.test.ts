@@ -7,7 +7,8 @@ import { GUARDS, MUTATION_REGIONS } from "../unit/onboarding-server.guards.ts";
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
 // Plan web-onboarding-login todo 6: real mutants of the setup page server, the browser setup path, the engine install progress
 // and abort, and the doctor login hint.
-const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/onboarding-server.guards.ts"), copy: ["src", "web/onboarding-bootstrap"], timeoutMs: 60_000 };
+// The page server also serves the web app's theme.css and icons.css, so a mutant tree holds them beside the page.
+const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/onboarding-server.guards.ts"), copy: ["src", "web/onboarding-bootstrap", "web/theme.css", "web/icons.css", "web/logo.css", "web/setup-steps.css", "web/logo.js", "web/sendwaves.js"], timeoutMs: 60_000 };
 const EQUIVALENT: Record<string, string> = {
 	"src/cli/onboarding-server.ts#return-change#0#return null;":
 		"cookieValue without a zgw_setup cookie: its only caller answers setup_session_required both for null and for any text other than the session, and the session is 64 random hex digits, never the mutant's text",

@@ -3,10 +3,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as web from "../../web/tooltip.js";
 import { FakeEvent, tourPage } from "../fixtures/tour-dom.ts";
+import { cssDeclared, settingsSection } from "../fixtures/web-page.ts";
 import { GUARDS } from "./tooltip-web.guards.ts";
 
 // Bug 90: the web draws its own tooltip instead of relying on the browser's title tooltip.
-// Bug 161: only 새 세션, the voice buttons, 확인함, 이벤트 and (improvement af188563) the settings info icons keep a tooltip.
+// Bug 161: only 새 세션, the microphone, 확인함, 이벤트 and (improvement af188563) the settings info icons keep a tooltip.
 
 for (const guard of GUARDS) test(`tooltip-web guard: ${guard.name}`, () => guard.run(web));
 
@@ -19,12 +20,26 @@ test("app.js installs the page tooltip once at start", () => {
 	expect(app.match(/installTooltips\(document, window\)/g)?.length).toBe(1);
 });
 
-const KEPT = ["rotate-session", "toggle-voice", "voice-install", "toggle-clap", "toggle-wake", "toggle-tts", "mic", "toggle-inbox", "toggle-dev",
-	"send-ultra", "send-swarm"];
-/** The settings info icons: each keeps the full description of its switch as the tip (improvement af188563; 헤비슬롯: improvement 514). */
-const KEPT_INFO_TIPS = ["settings.security.message.detail", "settings.security.repo.detail", "settings.heavySlots.explain"];
+const KEPT = ["rotate-session", "mic", "toggle-inbox", "toggle-dev", "send-ultra", "send-swarm"];
+/** The settings info icons: each keeps the full description of its switch as the tip (improvement af188563). */
+const KEPT_INFO_TIPS = ["settings.security.message.detail", "settings.security.repo.detail"];
+/** The switches whose explanation is a line under their name, not a tip. */
+const EXPLAINED = [["voice-settings", "toggle-voice", "head.voice.tip"], ["voice-settings", "toggle-tts", "head.tts.tip"], ["voice-settings", "toggle-wake", "head.wake.tip"],
+	["voice-settings", "toggle-clap", "head.clap.tip"], ["heavy-slots-settings", "toggle-heavy-slots", "settings.heavySlots.explain"]] as const;
 
-test("only 새 세션, the voice buttons, 확인함, 이벤트, the two send modes and the settings info icons are marked to keep a tooltip, each with its text", () => {
+test("the voice controls and the 헤비슬롯 switch, which kept a tooltip, say the same on the page, and each switch is described by its line", () => {
+	const html = read("web/index.html");
+	for (const [section, id, key] of EXPLAINED) {
+		const { markup } = settingsSection(html, section);
+		expect(markup, id).toContain(`<p class="switch-summary" id="${id}-summary" data-i18n="${key}"></p>`);
+		expect(markup.match(new RegExp(`<button[^>]* id="${id}"[^>]*>`))?.[0], id).toMatch(new RegExp(`aria-describedby="${id}-summary[ "]`));
+	}
+	const install = settingsSection(html, "voice-install-settings").markup;
+	expect(install).toContain('<p class="switch-summary" data-i18n="head.voiceInstall.tip"></p>');
+	expect(install).toContain('id="voice-install"');
+});
+
+test("only 새 세션, the microphone, 확인함, 이벤트, the two send modes and the settings info icons are marked to keep a tooltip, each with its text", () => {
 	const html = read("web/index.html");
 	const ids: string[] = [];
 	const tips: string[] = [];
@@ -93,5 +108,5 @@ test("the stylesheet draws the tooltip above every layer and hides it until show
 	expect(rule).toContain("position: fixed");
 	expect(rule).toContain("pointer-events: none");
 	expect(rule).toMatch(/z-index: \d{4,}/);
-	expect(css).toContain(".zgw-tip[hidden]");
+	expect(cssDeclared(css, "[hidden]", "display")).toBe("none !important");
 });

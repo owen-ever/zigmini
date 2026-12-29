@@ -17,8 +17,10 @@ export interface TourStep {
 	readonly advance: TourAdvance;
 	readonly next?: boolean;
 	readonly hit?: string;
-	readonly drawer?: boolean;
-	readonly opens?: "agents" | "settings";
+	readonly screen?: "chat" | "settings";
+	readonly pane?: string;
+	readonly elsewhere?: "settings";
+	readonly opens?: "agents";
 	readonly within?: string;
 	readonly text?: readonly string[];
 	readonly site?: TourSite;
@@ -75,4 +77,6 @@ export function cycleIndex(length: number, at: number, shift: boolean): number;
 export function holeBox(rects: readonly Box[], view: Size, pad?: number): Box | null;
 export function shadeRects(hole: Box, view: Size): { top: Box; right: Box; bottom: Box; left: Box };
 export function placeBubble(hole: Box, size: Size, view: Size): { left: number; top: number; side: "below" | "above" };
-export function installTour(doc: Document, win: Window & typeof globalThis, storage: TourStorage): TourController;
+/** Shows a screen of the menu; `pane` is the part of the settings to show. */
+export type TourOpen = (screen: string, pane?: string) => void;
+export function installTour(doc: Document, win: Window & typeof globalThis, storage: TourStorage, open: TourOpen): TourController;

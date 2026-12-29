@@ -570,7 +570,7 @@ export function mountScheduledRuns(deps) {
 		if (editing) return el;
 		const actions = make("div", "update-buttons");
 		const action = (name, run) => {
-			const node = button(name, t(`schedules.action.${name}`));
+			const node = button(name, t(`schedules.action.${name}`), name === "delete" ? "text-btn danger" : "text-btn");
 			node.disabled = waiting;
 			node.onclick = run;
 			actions.append(node);
