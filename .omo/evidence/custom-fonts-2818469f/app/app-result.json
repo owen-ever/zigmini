@@ -1,0 +1,110 @@
+{
+  "emulators": [
+    "API 33",
+    "API 26"
+  ],
+  "passed": 12,
+  "failed": 2,
+  "times": {
+    "api33 cold start, Pretendard (ms)": {
+      "runs": [
+        464,
+        408,
+        397,
+        447,
+        420
+      ],
+      "median": 420
+    },
+    "api33 cold start, uploaded font (ms)": {
+      "runs": [
+        440,
+        429,
+        409,
+        441,
+        395
+      ],
+      "median": 429
+    },
+    "api26 cold start, Pretendard (ms)": {
+      "runs": [
+        219,
+        214,
+        207,
+        208,
+        206
+      ],
+      "median": 208
+    },
+    "api26 cold start, uploaded font (ms)": {
+      "runs": [
+        195,
+        187,
+        190,
+        190,
+        194
+      ],
+      "median": 190
+    }
+  },
+  "checks": [
+    {
+      "name": "api33: a sample does not pick the font",
+      "good": true
+    },
+    {
+      "name": "api33: \"Use this font\" picks it on the gateway",
+      "good": true
+    },
+    {
+      "name": "api33: the Latin font changes the chat",
+      "good": true
+    },
+    {
+      "name": "api33: the app follows a pick made on the web",
+      "good": true
+    },
+    {
+      "name": "api33: the picked font is there after a cold start",
+      "good": true
+    },
+    {
+      "name": "api33: Pretendard comes back when the font is deleted",
+      "good": true
+    },
+    {
+      "name": "api33: the run reached its end",
+      "good": false,
+      "detail": "not on the screen within 60 s: the chat at 320 dp; shown: 작업 상태 보기 | 엔진 끊김 | 음성 답변 꺼짐 | 확인함 | 나 | 나 | 14:03 | 읽음 | 폰트가 바뀌는지 보여 주세요. Show me the font. | Zig | Zig | 14:03 | 폰트 확인 Font check\n\n보통 글자와 굵은 글자, 그리고 한 줄 코드 inline입니다. The quick brown fox jumps over the lazy dog. 0123456789\n\n• 받침이 많은 글자: 값, 넓다, 읽는, 앉아, 뷁, 쫓겨\n• 기본 폰트에 없을 수 있는 글자: 龜 鬱 / ไทย / العربية / Ω ж / 😀 → ✓ | ▲ | ▼ | 쪽지 | 메시지 보내기 | 전송 | 📎 | 눌러서 말하기"
+    },
+    {
+      "name": "api26: a sample does not pick the font",
+      "good": true
+    },
+    {
+      "name": "api26: \"Use this font\" picks it on the gateway",
+      "good": true
+    },
+    {
+      "name": "api26: the Latin font changes the chat",
+      "good": true
+    },
+    {
+      "name": "api26: the app follows a pick made on the web",
+      "good": true
+    },
+    {
+      "name": "api26: the picked font is there after a cold start",
+      "good": true
+    },
+    {
+      "name": "api26: Pretendard comes back when the font is deleted",
+      "good": true
+    },
+    {
+      "name": "api26: the run reached its end",
+      "good": false,
+      "detail": "not on the screen within 60 s: the chat at 320 dp; shown: 작업 상태 보기 | 엔진 끊김 | 음성 답변 꺼짐 | 확인함 | 나 | 나 | 14:03 | 읽음 | 폰트가 바뀌는지 보여 주세요. Show me the font. | Zig | Zig | 14:03 | 폰트 확인 Font check\n\n보통 글자와 굵은 글자, 그리고 한 줄 코드 inline입니다. The quick brown fox jumps over the lazy dog. 0123456789\n\n• 받침이 많은 글자: 값, 넓다, 읽는, 앉아, 뷁, 쫓겨\n• 기본 폰트에 없을 수 있는 글자: 龜 鬱 / ไทย / العربية / Ω ж / 😀 → ✓ | ▲ | ▼ | 쪽지 | 메시지 보내기 | 전송 | 📎 | 눌러서 말하기"
+    }
+  ]
+}

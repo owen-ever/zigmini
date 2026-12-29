@@ -80,18 +80,19 @@ internal fun guardNotifications(rule: NotificationRules) {
     guardMainAndWorkReplies(rule); guardReplyIdentity(rule); guardReplyContent(rule); guardReplyEnvelopeAndWork(rule); guardReplyAck(rule)
 }
 
+/** A return-null replacement of an existing literal null return cannot change behavior. */
+internal fun CodeMutator.literalNullReturn(mutant: CodeMutator.Mutant): String? {
+    if (!mutant.id.endsWith(":returnNull")) return null
+    val node = org.objectweb.asm.tree.ClassNode()
+    org.objectweb.asm.ClassReader(original).accept(node, 0)
+    val method = node.methods.single { it.name + it.desc == mutant.method }
+    var previous = method.instructions[mutant.index].previous
+    while (previous != null && previous.opcode < 0) previous = previous.previous
+    return if (previous?.opcode == org.objectweb.asm.Opcodes.ACONST_NULL) "existing literal null return remains null" else null
+}
+
 internal class NotificationMutator(target: String, methods: Set<String>) : CodeMutator(target, { it in methods }, emptyMap()) {
-    /** A return-null replacement of an existing literal null return cannot change behavior. */
-    fun reason(mutant: Mutant): String? {
-        excludedReason(mutant)?.let { return it }
-        if (!mutant.id.endsWith(":returnNull")) return null
-        val node = org.objectweb.asm.tree.ClassNode()
-        org.objectweb.asm.ClassReader(original).accept(node, 0)
-        val method = node.methods.single { it.name + it.desc == mutant.method }
-        var previous = method.instructions[mutant.index].previous
-        while (previous != null && previous.opcode < 0) previous = previous.previous
-        return if (previous?.opcode == org.objectweb.asm.Opcodes.ACONST_NULL) "existing literal null return remains null" else null
-    }
+    fun reason(mutant: Mutant): String? = excludedReason(mutant) ?: literalNullReturn(mutant)
 
     fun rules(bytes: ByteArray): NotificationRules {
         val methods = load(bytes).declaredMethods.associateBy { it.name }

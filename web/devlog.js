@@ -34,6 +34,7 @@ const CATEGORY = {
 	"conversation.thread": "system",
 	"memo.updated": "memo",
 	"profile.updated": "system",
+	"fonts.updated": "system",
 	"voice.updated": "system",
 	"voice.install.progress": "system",
 	"version.available": "system",

@@ -1,0 +1,195 @@
+{
+  "target": "user font rules (src/fonts.ts)",
+  "seed": 1244456277,
+  "count": 16,
+  "candidates": 248,
+  "excluded": {
+    "src/fonts.ts#number-shift#0#if (file.byteLength < 12) return null;": "A 12-byte file has no room for a table record: it is refused here, by the directory size check, or for its missing tables.",
+    "src/fonts.ts#relational-flip#0#if (file.byteLength < 12) return null;": "A 12-byte file has no room for a table record: it is refused here, by the directory size check, or for its missing tables.",
+    "src/fonts.ts#number-shift#0#if (table.byteLength < 6) return null;": "A 6-byte name table has no room for a record, so the loop finds no name and the answer is null as well.",
+    "src/fonts.ts#relational-flip#0#if (table.byteLength < 6) return null;": "A 6-byte name table has no room for a record, so the loop finds no name and the answer is null as well.",
+    "src/fonts.ts#number-shift#0#if (fvar.byteLength < 12) return null;": "A 12-byte fvar table cannot hold the 16 bytes of an axis, so the check of the first axis, or no axis at all, answers null as well.",
+    "src/fonts.ts#relational-flip#0#if (fvar.byteLength < 12) return null;": "A 12-byte fvar table cannot hold the 16 bytes of an axis, so the check of the first axis, or no axis at all, answers null as well.",
+    "src/fonts.ts#return-change#0#try { return readFileSync(join(this.dir, SELECTED_FILE), \"utf8\").trim(); } catch { return null; }": "The saved selection is only compared with ids of 32 hex digits; the mutant's text is none, so it selects nothing, like null."
+  },
+  "ms": 2646,
+  "results": [
+    {
+      "id": "src/fonts.ts#equality-flip#0#if (this.savedSelection() === font.id) this.select(null);",
+      "file": "src/fonts.ts",
+      "line": 184,
+      "operator": "equality-flip",
+      "before": "\t\tif (this.savedSelection() === font.id) this.select(null);",
+      "after": "\t\tif (this.savedSelection() !== font.id) this.select(null);",
+      "killedBy": "the-selection-lasts-and-falls-back-to-the-default-without-its-font: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 230
+    },
+    {
+      "id": "src/fonts.ts#equality-flip#0#if (JSON.stringify(after) !== before) deps.publish(after);",
+      "file": "src/fonts.ts",
+      "line": 240,
+      "operator": "equality-flip",
+      "before": "\t\tif (JSON.stringify(after) !== before) deps.publish(after);",
+      "after": "\t\tif (JSON.stringify(after) === before) deps.publish(after);",
+      "killedBy": "the-api-uploads-selects-serves-and-deletes-with-an-event-per-change: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "src/fonts.ts#number-shift#0#const id = FONT_FILE.exec(name)?.[1];",
+      "file": "src/fonts.ts",
+      "line": 210,
+      "operator": "number-shift",
+      "before": "\t\tconst id = FONT_FILE.exec(name)?.[1];",
+      "after": "\t\tconst id = FONT_FILE.exec(name)?.[2];",
+      "killedBy": "an-uploaded-font-is-kept-under-the-hash-of-its-content: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/fonts.ts#number-shift#1#const axis = fvar.getUint16(4) + i * fvar.getUint16(10);",
+      "file": "src/fonts.ts",
+      "line": 128,
+      "operator": "number-shift",
+      "before": "\t\tconst axis = fvar.getUint16(4) + i * fvar.getUint16(10);",
+      "after": "\t\tconst axis = fvar.getUint16(4) + i * fvar.getUint16(11);",
+      "killedBy": "the-weights-are-the-rounded-ends-of-the-weight-axis: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/fonts.ts#equality-flip#0#if (rank === null || !NAME_IDS.includes(id) || found.has(key) || offset + length > table.byteLength) continue;",
+      "file": "src/fonts.ts",
+      "line": 101,
+      "operator": "equality-flip",
+      "before": "\t\tif (rank === null || !NAME_IDS.includes(id) || found.has(key) || offset + length > table.byteLength) continue;",
+      "after": "\t\tif (rank !== null || !NAME_IDS.includes(id) || found.has(key) || offset + length > table.byteLength) continue;",
+      "killedBy": "a-font-is-told-by-its-first-bytes-and-its-tables: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/fonts.ts#statement-deletion#0#return this.list().find((font) => font.id === id) ?? null;",
+      "file": "src/fonts.ts",
+      "line": 157,
+      "operator": "statement-deletion",
+      "before": "\t\treturn this.list().find((font) => font.id === id) ?? null;",
+      "after": "",
+      "killedBy": "an-uploaded-font-is-kept-under-the-hash-of-its-content: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/fonts.ts#statement-deletion#0#if (axis + 16 > fvar.byteLength) return null;",
+      "file": "src/fonts.ts",
+      "line": 129,
+      "operator": "statement-deletion",
+      "before": "\t\tif (axis + 16 > fvar.byteLength) return null;",
+      "after": "",
+      "killedBy": "the-weights-are-the-rounded-ends-of-the-weight-axis: Out of bounds access",
+      "verdict": "killed",
+      "ms": 103
+    },
+    {
+      "id": "src/fonts.ts#number-shift#0#const id = createHash(\"sha256\").update(bytes).digest(\"hex\").slice(0, 32);",
+      "file": "src/fonts.ts",
+      "line": 169,
+      "operator": "number-shift",
+      "before": "\t\tconst id = createHash(\"sha256\").update(bytes).digest(\"hex\").slice(0, 32);",
+      "after": "\t\tconst id = createHash(\"sha256\").update(bytes).digest(\"hex\").slice(1, 32);",
+      "killedBy": "an-uploaded-font-is-kept-under-the-hash-of-its-content: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/fonts.ts#statement-deletion#0#return [...line].slice(0, FONT_NAME_MAX).join(\"\").trim();",
+      "file": "src/fonts.ts",
+      "line": 122,
+      "operator": "statement-deletion",
+      "before": "\treturn [...line].slice(0, FONT_NAME_MAX).join(\"\").trim();",
+      "after": "",
+      "killedBy": "a-font-is-told-by-its-first-bytes-and-its-tables: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/fonts.ts#number-shift#0#if (platform === 1 && encoding === 0) return language === 0 ? 1 : 3;",
+      "file": "src/fonts.ts",
+      "line": 115,
+      "operator": "number-shift",
+      "before": "\tif (platform === 1 && encoding === 0) return language === 0 ? 1 : 3;",
+      "after": "\tif (platform === 2 && encoding === 0) return language === 0 ? 1 : 3;",
+      "killedBy": "english-comes-before-other-languages-and-unicode-before-mac-roman: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/fonts.ts#statement-deletion#0#if (platform === 1 && encoding === 0) return language === 0 ? 1 : 3;",
+      "file": "src/fonts.ts",
+      "line": 115,
+      "operator": "statement-deletion",
+      "before": "\tif (platform === 1 && encoding === 0) return language === 0 ? 1 : 3;",
+      "after": "",
+      "killedBy": "english-comes-before-other-languages-and-unicode-before-mac-roman: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/fonts.ts#number-shift#0#const max = Math.round(fvar.getInt32(axis + 12) / 65536);",
+      "file": "src/fonts.ts",
+      "line": 133,
+      "operator": "number-shift",
+      "before": "\t\tconst max = Math.round(fvar.getInt32(axis + 12) / 65536);",
+      "after": "\t\tconst max = Math.round(fvar.getInt32(axis + 13) / 65536);",
+      "killedBy": "bytes-in-the-middle-of-a-buffer-are-read-from-their-own-start: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/fonts.ts#equality-flip#2#if (platform === 1 && encoding === 0) return language === 0 ? 1 : 3;",
+      "file": "src/fonts.ts",
+      "line": 115,
+      "operator": "equality-flip",
+      "before": "\tif (platform === 1 && encoding === 0) return language === 0 ? 1 : 3;",
+      "after": "\tif (platform === 1 && encoding === 0) return language !== 0 ? 1 : 3;",
+      "killedBy": "english-comes-before-other-languages-and-unicode-before-mac-roman: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/fonts.ts#relational-flip#0#for (let i = 0; i < count; i++) {",
+      "file": "src/fonts.ts",
+      "line": 73,
+      "operator": "relational-flip",
+      "before": "\tfor (let i = 0; i < count; i++) {",
+      "after": "\tfor (let i = 0; i <= count; i++) {",
+      "killedBy": "a-table-directory-may-end-the-file: Out of bounds access",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/fonts.ts#number-shift#0#if (12 + count * 16 > file.byteLength) return null;",
+      "file": "src/fonts.ts",
+      "line": 71,
+      "operator": "number-shift",
+      "before": "\tif (12 + count * 16 > file.byteLength) return null;",
+      "after": "\tif (13 + count * 16 > file.byteLength) return null;",
+      "killedBy": "a-table-directory-may-end-the-file: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/fonts.ts#number-shift#0#const font = fonts.find(url.pathname.slice(FONTS_PATH.length + 1));",
+      "file": "src/fonts.ts",
+      "line": 265,
+      "operator": "number-shift",
+      "before": "\tconst font = fonts.find(url.pathname.slice(FONTS_PATH.length + 1));",
+      "after": "\tconst font = fonts.find(url.pathname.slice(FONTS_PATH.length + 2));",
+      "killedBy": "the-api-uploads-selects-serves-and-deletes-with-an-event-per-change: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 108
+    }
+  ],
+  "survivors": []
+}

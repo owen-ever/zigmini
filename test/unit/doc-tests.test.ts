@@ -62,7 +62,7 @@ const NOT_READ: Readonly<Record<string, { readonly names: readonly string[]; rea
 	"test/unit/profile-prompt.test.ts": { names: ["AGENTS.md"], reason: TEMP_REPO },
 	"test/unit/update-cleanup.guards.ts": { names: ["AGENTS.md"], reason: TEMP_REPO },
 	"test/unit/engine-pack.guards.ts": { names: ["README.md"], reason: "a file name in the npm package it makes in a temporary folder" },
-	"test/unit/release-pack.guards.ts": { names: ["THIRD_PARTY_NOTICES.md", "docs/manual.ko.md", "docs/manual.md", "host/omo-check/patches/LICENSE.md"], reason: "file names of a fake package it builds in a temporary folder" },
+	"test/unit/release-pack.guards.ts": { names: ["THIRD_PARTY_NOTICES.md", "docs/manual.ko.md", "docs/manual.md"], reason: "file names of a fake package it builds in a temporary folder" },
 };
 
 /** The text without comments: block comments, and line comments that start a line or follow a space or punctuation (not a URL). */

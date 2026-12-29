@@ -4,6 +4,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
@@ -91,20 +92,22 @@ object ZigSend {
  */
 val ZigProse = TextStyle(lineBreak = LineBreak.Paragraph.copy(wordBreak = LineBreak.WordBreak.Phrase), localeList = LocaleList("ko"))
 
-private val ZigTypography = Typography().run {
+private fun zigTypography(font: FontFamily): Typography = Typography().run {
+    val prose = ZigProse.copy(fontFamily = font)
     copy(
-        displayLarge = displayLarge.merge(ZigProse), displayMedium = displayMedium.merge(ZigProse), displaySmall = displaySmall.merge(ZigProse),
-        headlineLarge = headlineLarge.merge(ZigProse), headlineMedium = headlineMedium.merge(ZigProse), headlineSmall = headlineSmall.merge(ZigProse),
-        titleLarge = titleLarge.merge(ZigProse), titleMedium = titleMedium.merge(ZigProse), titleSmall = titleSmall.merge(ZigProse),
-        bodyLarge = bodyLarge.merge(ZigProse), bodyMedium = bodyMedium.merge(ZigProse), bodySmall = bodySmall.merge(ZigProse),
-        labelLarge = labelLarge.merge(ZigProse), labelMedium = labelMedium.merge(ZigProse), labelSmall = labelSmall.merge(ZigProse),
+        displayLarge = displayLarge.merge(prose), displayMedium = displayMedium.merge(prose), displaySmall = displaySmall.merge(prose),
+        headlineLarge = headlineLarge.merge(prose), headlineMedium = headlineMedium.merge(prose), headlineSmall = headlineSmall.merge(prose),
+        titleLarge = titleLarge.merge(prose), titleMedium = titleMedium.merge(prose), titleSmall = titleSmall.merge(prose),
+        bodyLarge = bodyLarge.merge(prose), bodyMedium = bodyMedium.merge(prose), bodySmall = bodySmall.merge(prose),
+        labelLarge = labelLarge.merge(prose), labelMedium = labelMedium.merge(prose), labelSmall = labelSmall.merge(prose),
     )
 }
 
+/** [font]: the font of every text that does not name its own, as code does with [FontFamily.Monospace]. */
 @Composable
-fun ZigTheme(content: @Composable () -> Unit) {
+fun ZigTheme(font: FontFamily = PretendardFamily, content: @Composable () -> Unit) {
     MaterialTheme(
-        typography = ZigTypography,
+        typography = remember(font) { zigTypography(font) },
         colorScheme = darkColorScheme(
             primary = Zig.accent,
             onPrimary = Color.White,
