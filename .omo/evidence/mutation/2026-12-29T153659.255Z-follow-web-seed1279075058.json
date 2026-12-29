@@ -1,0 +1,149 @@
+{
+  "target": "web/follow.js, web/app.js",
+  "seed": 1279075058,
+  "count": 12,
+  "candidates": 62,
+  "excluded": {
+    "web/follow.js#relational-flip#0#move = { goal, up: way < 0, there: false };": "A way of less than a pixel has returned on the line before, so here it is -1 or less, or 1 or more.",
+    "web/follow.js#number-shift#0#move = { goal, up: way < 0, there: false };": "A way of less than a pixel has returned on the line before, so here it is -1 or less, or 1 or more.",
+    "web/follow.js#relational-flip#0#if (!move.there && (move.up ? off > 0 : off < 0)) return;": "A step within a pixel of the goal has returned above, so `off` is -1 or less, or 1 or more, and both comparisons say the same.",
+    "web/follow.js#relational-flip#1#if (!move.there && (move.up ? off > 0 : off < 0)) return;": "A step within a pixel of the goal has returned above, so `off` is -1 or less, or 1 or more, and both comparisons say the same.",
+    "web/follow.js#number-shift#1#if (!move.there && (move.up ? off > 0 : off < 0)) return;": "A step within a pixel of the goal has returned above, so `off` is -1 or less, or 1 or more, and both comparisons say the same."
+  },
+  "ms": 1368,
+  "results": [
+    {
+      "id": "web/app.js#number-shift#0#scroll.moveTo(target ? target.offsetTop - 8 : els.messages.scrollHeight);",
+      "file": "web/app.js",
+      "line": 790,
+      "operator": "number-shift",
+      "before": "\tscroll.moveTo(target ? target.offsetTop - 8 : els.messages.scrollHeight);",
+      "after": "\tscroll.moveTo(target ? target.offsetTop - 9 : els.messages.scrollHeight);",
+      "killedBy": "F20 the button down goes to the next message, and from the last one, or with a double click, to the end, where the chat follows again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/follow.js#number-shift#0#if (off < 1) pinned = true;",
+      "file": "web/follow.js",
+      "line": 30,
+      "operator": "number-shift",
+      "before": "\t\tif (off < 1) pinned = true;",
+      "after": "\t\tif (off < 2) pinned = true;",
+      "killedBy": "F01 a list starts pinned with nothing unread, lets go with a step up inside the slack, and is pinned again by a step down into the slack: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/follow.js#negation-removal#0#if (move !== null && !move.there) pinned &&= left(look()) <= slack;",
+      "file": "web/follow.js",
+      "line": 73,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (move !== null && !move.there) pinned &&= left(look()) <= slack;",
+      "after": "\t\t\tif (move !== null && move.there) pinned &&= left(look()) <= slack;",
+      "killedBy": "F06 the user's hand on the list ends the move, and where it stands decides; without a move a hand changes nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/follow.js#number-shift#0#pinned = way > -1 && end - goal <= slack;",
+      "file": "web/follow.js",
+      "line": 40,
+      "operator": "number-shift",
+      "before": "\t\tpinned = way > -1 && end - goal <= slack;",
+      "after": "\t\tpinned = way > -2 && end - goal <= slack;",
+      "killedBy": "F26 a move up by a single pixel lets go as well: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/follow.js#logical-flip#0#else if (seen.top > before.top) pinned ||= landed || (off <= slack && off < left(before));",
+      "file": "web/follow.js",
+      "line": 31,
+      "operator": "logical-flip",
+      "before": "\t\telse if (seen.top > before.top) pinned ||= landed || (off <= slack && off < left(before));",
+      "after": "\t\telse if (seen.top > before.top) pinned &&= landed || (off <= slack && off < left(before));",
+      "killedBy": "F01 a list starts pinned with nothing unread, lets go with a step up inside the slack, and is pinned again by a step down into the slack: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/app.js#number-shift#0#.filter((r) => r.offsetTop - 8 < top - SCROLL_EDGE_PX)",
+      "file": "web/app.js",
+      "line": 783,
+      "operator": "number-shift",
+      "before": "\t\t.filter((r) => r.offsetTop - 8 < top - SCROLL_EDGE_PX)",
+      "after": "\t\t.filter((r) => r.offsetTop - 9 < top - SCROLL_EDGE_PX)",
+      "killedBy": "F23 a button is off where it leads nowhere, and older rows are asked for near the start of the list alone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/follow.js#boolean-flip#0#else if (seen.top < before.top && seen.height >= before.height && seen.view === before.view) pinned = false;",
+      "file": "web/follow.js",
+      "line": 33,
+      "operator": "boolean-flip",
+      "before": "\t\telse if (seen.top < before.top && seen.height >= before.height && seen.view === before.view) pinned = false;",
+      "after": "\t\telse if (seen.top < before.top && seen.height >= before.height && seen.view === before.view) pinned = true;",
+      "killedBy": "F01 a list starts pinned with nothing unread, lets go with a step up inside the slack, and is pinned again by a step down into the slack: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/app.js#number-shift#0#.at(-1);",
+      "file": "web/app.js",
+      "line": 784,
+      "operator": "number-shift",
+      "before": "\t\t.at(-1);",
+      "after": "\t\t.at(-2);",
+      "killedBy": "F19 the button to the message before leaves the end of a chat whose answer still comes, and the pieces do not pull it back: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/follow.js#logical-flip#0#pinned = way > -1 && end - goal <= slack;",
+      "file": "web/follow.js",
+      "line": 40,
+      "operator": "logical-flip",
+      "before": "\t\tpinned = way > -1 && end - goal <= slack;",
+      "after": "\t\tpinned = way > -1 || end - goal <= slack;",
+      "killedBy": "F02 a move up from the end is not pinned from its first step on, and its end does not pin it again, however near the end it is: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/app.js#relational-flip#0#nav.next.disabled = distanceFromBottom() <= SCROLL_EDGE_PX;",
+      "file": "web/app.js",
+      "line": 687,
+      "operator": "relational-flip",
+      "before": "\tnav.next.disabled = distanceFromBottom() <= SCROLL_EDGE_PX;",
+      "after": "\tnav.next.disabled = distanceFromBottom() < SCROLL_EDGE_PX;",
+      "killedBy": "F23 a button is off where it leads nowhere, and older rows are asked for near the start of the list alone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/follow.js#boolean-flip#0#let pinned = true;",
+      "file": "web/follow.js",
+      "line": 16,
+      "operator": "boolean-flip",
+      "before": "\tlet pinned = true;",
+      "after": "\tlet pinned = false;",
+      "killedBy": "F01 a list starts pinned with nothing unread, lets go with a step up inside the slack, and is pinned again by a step down into the slack: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/follow.js#number-shift#0#if (!move.there && (move.up ? off > 0 : off < 0)) return;",
+      "file": "web/follow.js",
+      "line": 63,
+      "operator": "number-shift",
+      "before": "\t\t\tif (!move.there && (move.up ? off > 0 : off < 0)) return;",
+      "after": "\t\t\tif (!move.there && (move.up ? off > 1 : off < 0)) return;",
+      "killedBy": "F10 the list has arrived within a pixel of the goal, not before: up and down: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    }
+  ],
+  "survivors": []
+}
