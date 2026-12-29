@@ -86,3 +86,48 @@
 | `voice-install.test.ts` | 1632313580 | 16/16 |
 
 새 테스트 25개 가운데 12개(48%)가 뮤테이션 감시 테스트입니다.
+
+## 다른 작업과 합친 코드의 뮤테이션 테스트 (2026-12-30)
+
+2026-12-30 05:06 KST, 테스트 패키지의 코드 `5eeaf558b`(브랜치 `test/kit-20261229`)에서 새 무작위 시드로 돌렸습니다. 이 작업의 줄을 보는 시험 18개입니다. 합친 뒤 `chat-overflow-web`이 늘었습니다. 파일 이름으로 고르므로 `rpc-host-gc`도 함께 돌았습니다.
+
+결과: **19개 파일 통과, 실패 0, 살아남은 변이 0**(79초, 종료 코드 0). 시험마다 후보에서 표본을 뽑습니다. 기록된 변이 296개 가운데 15개가 이 작업이 바꾼 줄에 들어갔습니다. 고친 코드는 없습니다.
+
+| 시험 파일 | 시드 | 잡은 변이 |
+| --- | --- | --- |
+| `access-restart.test.ts` | 1715506091 | 20/20 |
+| `agent-collaboration-f3.test.ts` | 2845709278 | 모두(시험의 자체 형식) |
+| `agent-collaboration-notice.test.ts` | 1722091283 | 5/5 |
+| `bridge-plist-sync.test.ts` | 391544340 | 20/20 |
+| `chat-overflow-web.test.ts` | 402084457 | 10/10 |
+| `cli-access.test.ts` | 1123396347 | 20/20 |
+| `cli-doctor.test.ts` | 1611128561 | 20/20 |
+| `default-font-web.test.ts` | 1423473772 | 20/20 |
+| `doctor-active-slot.test.ts` | 1829387352 | 6/6 |
+| `gc-web.test.ts` | 1151849904 | 16/16 |
+| `gc.test.ts` | 537887923 | 20/20 |
+| `housekeeping-auto-clean.test.ts` | 1222027554 | 20/20 |
+| `housekeeping-collectors.test.ts` | 835024842 | 20/20 |
+| `housekeeping-engine.test.ts` | 1682958545 | 20/20 |
+| `onboarding-server.test.ts` | 1703376611 | 24/24 |
+| `rpc-host-gc.test.ts` | 755977345 | 12/12 |
+| `settings-text.test.ts` | 1791622259 | 8/8 |
+| `setup-wizard.test.ts` | 1103559883 | 24/24 |
+| `voice-install.test.ts` | 736744417 | 16/16 |
+
+### 바뀐 줄을 보는 시험은 모든 후보로 한 번 더
+
+위의 표본은 이 작업이 바꾼 줄의 변이를 일부만 시험했습니다. 옮기기 직전에 다시 확인하는 줄(`src/housekeeping/collectors/shared.ts:154-160`)도 거의 빠졌습니다. 그래서 그 줄을 보는 시험 다섯 개를 같은 코드 `5eeaf558b`에서 표본 없이 돌렸습니다(`ZGW_MUTATION_COUNT=2000`, 2026-12-30 06시 무렵 KST, 193초, 종료 코드 0). `rpc-host-gc`는 이름 때문에 함께 돌았습니다.
+
+결과: **변이 1,154개를 모두 잡았습니다. 살아남은 변이 0.** 69개가 이 작업이 바꾼 줄에 들어갔습니다.
+
+| 시험 파일 | 시드 | 잡은 변이 |
+| --- | --- | --- |
+| `cli-doctor.test.ts` | 54490958 | 206/206 |
+| `gc-web.test.ts` | 189092279 | 76/76 |
+| `gc.test.ts` | 1608183691 | 211/211 |
+| `housekeeping-collectors.test.ts` | 1276243609 | 434/434 |
+| `housekeeping-engine.test.ts` | 801221887 | 136/136 |
+| `rpc-host-gc.test.ts` | 1773998219 | 91/91 |
+
+`src/housekeeping/engine.ts`에서 `kept:`를 `kept` 목록에 넣는 줄은 변이 도구가 바꿀 수 있는 모양이 아니어서 변이가 없습니다. 이 줄은 고치기 전에 실패한 테스트 `bug896-clean-reports-an-act-that-kept-its-item-as-kept-not-failed`가 봅니다.
