@@ -67,9 +67,61 @@
 
 conn-lost-web에서 살아남은 하나는 좁은 화면의 경계 640px를 641px로 바꾼 것입니다. 폭이 641px인 화면은 늘 rail 상태이고(`web/pages.js:31`), 바로 위의 rail 규칙이 같은 모습을 그립니다. 어떤 화면에서도 차이를 볼 수 없으므로 까닭과 함께 제외 목록에 넣었습니다. 그 뒤 모든 자리를 훑은 결과: 22/22 (시드 1738310025).
 
-## 5. 아직 이 합친 코드로 돌리지 않은 것
+## 5. 리뉴얼이 나중에 바꾼 줄과, 전수 테스트에서 찾은 고침 둘 (42개 파일)
 
-리뉴얼이 자기 뮤테이션(`b5b07513e`) 뒤에 바꾼 줄을 보는 24개 파일입니다. dev에 넣기 전에 돌립니다.
+2026-12-29 19:11~19:21 KST, 커밋 `628f77e5a`. 리뉴얼이 자기 뮤테이션(`b5b07513e`) 뒤에 바꾼 줄을 보는 파일과, 전수 테스트에서 찾은 두 고침(`src/store.ts`의 조회, 버그 893)을 보는 파일입니다. 바꿀 자리의 기준 줄 5,234개를 모두 찾았습니다. 40개 통과, 2개 실패(586초).
+
+| 파일 | 시드 | 잡은 수 | 결과 |
+|---|---|---|---|
+| access-restart | 1657798591 | 20/20 | 통과 |
+| accounts-web | 204376394 | - | 실패 |
+| agent-collaboration-admission | 1461124495 | - | 통과 |
+| agent-collaboration-cancel | 3943535183 | - | 통과 |
+| agent-collaboration-f3 | 1511349141 | - | 통과 |
+| agent-collaboration-f4 | 3987599228 | - | 통과 |
+| agent-collaboration-final-reply | 293997344 | - | 통과 |
+| agent-collaboration-gaps-counterexample | 2070824831 | - | 통과 |
+| agent-collaboration-gaps-engine | 1935061366 | - | 통과 |
+| agent-collaboration-gaps-http | 720861966 | - | 통과 |
+| agent-collaboration-gaps-race | 1823009243 | - | 통과 |
+| agent-collaboration-gaps-restart | 266695878 | - | 통과 |
+| agent-collaboration-lineage | 1446668435 | - | 통과 |
+| agent-collaboration-questions | 2207863820 | - | 통과 |
+| agent-collaboration-read | 1090440193 | - | 통과 |
+| agent-collaboration-recovery | 3618490937 | - | 통과 |
+| agent-collaboration-results | 802983194 | - | 통과 |
+| agent-collaboration-stop | 2033778045 | - | 통과 |
+| agent-collaboration-store | 683797167 | - | 통과 |
+| agent-collaboration-terminal | 2412419249 | - | 통과 |
+| agent-collaboration-tool-permission | 519218044 | - | 통과 |
+| agent-control | 94188893 | - | 통과 |
+| agent-isolation-t04 | 1094481796 | 12/12 | 통과 |
+| agent-isolation-t23 | 922420396 | 16/16 | 통과 |
+| agent-tool-client-origin | 1977634841 | 13/13 | 통과 |
+| android-release-signing | 613134247 | 10/10 | 통과 |
+| bootstrap-page-web | 450303526 | 24/24 | 통과 |
+| bridge-plist-sync | 1795431253 | 20/20 | 통과 |
+| cli-access | 694787897 | 20/20 | 통과 |
+| fonts-web | 927227829 | 24/24 | 통과 |
+| fonts | 1251324448 | 16/16 | 통과 |
+| gateway-hosts | 1581727594 | 20/20 | 통과 |
+| introduction | 1355574377 | 4/4 | 통과 |
+| misc-text | 302327229 | 8/8 | 통과 |
+| onboarding-server | 1226685091 | - | 실패 |
+| package-shape | 822254805 | 20/20 | 통과 |
+| page-origin | 480368797 | - | 통과 |
+| profile-prompt | 1902542943 | 16/16 | 통과 |
+| release-pack | 2147123297 | 20/20 | 통과 |
+| setup-wizard | 526214076 | 24/24 | 통과 |
+| test-server-address | 1697219465 | 12/12 | 통과 |
+| work-detail | 1435717173 | 16/16 | 통과 |
+
+실패한 두 파일과 그 뒤에 한 일입니다. 제품의 결함은 없었습니다.
+
+- **onboarding-server**(시드 1226685091): 시작하지 못했습니다. 설정 화면이 이제 글꼴 파일도 주는데, 시험의 복사 목록에 그 파일이 없었습니다. 목록에 더한 뒤 모든 자리를 훑어 192/192를 잡았습니다(시드 1031700480).
+- **accounts-web**(시드 204376394): 살아남은 하나는 결과가 같은 변이입니다. `i === at`를 앞에서 이미 가르므로 `i > at`와 `i >= at`가 달라지는 입력이 없습니다. 까닭과 함께 제외 목록에 넣었습니다. 모든 자리를 훑자 324/327이었고(시드 2049309225), 남은 셋은 계정의 번호와 상태 표시를 보는 시험이 없어서였습니다. 시험을 더한 뒤 세 변이를 하나씩 손으로 넣어 모두 잡히는 것을 확인했습니다. 더한 뒤에 327곳 전체를 다시 훑지는 않았습니다.
+
+버그 893의 고침이 바꾼 줄은 따로 모든 자리를 훑었습니다. agent-isolation-t04 17/17, agent-control 5/5입니다. agent-control은 처음에 4/5였고, 링크를 거친 쓰기를 보는 시험을 더했습니다.
 
 ## 6. 저장소에 넣지 않은 기록
 
