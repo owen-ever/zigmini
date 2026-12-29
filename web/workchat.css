@@ -143,7 +143,6 @@
 .workchat .msg.mine .msg-tag { order: -1; background: var(--wc-mark); color: var(--wc-mark-ink); }
 /* The first row of a day, and the marks of a reply (web/rows.js), as in the main chat. */
 .workchat [data-day]::before { content: attr(data-day); display: block; padding: 0 0 var(--wc-gap-wide); color: var(--wc-ink-soft); font-size: var(--wc-font-small); font-weight: 600; line-height: 1.45; }
-.workchat .msg[data-day]:not(.mine) > .avatar { top: auto; }
 .wc-busy { margin-left: auto; }
 /* Every step stays on screen: the page's own chat shows only the newest one without its event panel. */
 .app .workchat .wc-scroll .progress:not([hidden]) { display: flex; }
