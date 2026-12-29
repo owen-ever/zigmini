@@ -24,7 +24,7 @@ export default {
 		"update.upToDate": "최신 버전을 쓰고 있습니다.",
 		"update.checkout": "이 설치는 저장소에서 배포합니다. 앱 안 업데이트는 npm 설치에서만 쓸 수 있습니다.",
 		"update.restartNotice": "업데이트하면 게이트웨이와 브리지가 다시 시작됩니다. 연결과 진행 중인 대화나 작업이 잠시 끊길 수 있습니다.",
-		"update.noticeLine": "새 버전 {latest}이 나왔습니다 (현재 {current}).",
+		"update.noticeLine": "새 {latest} 버전이 나왔습니다 (현재 {current}).",
 		"update.currentUnknown": "현재 버전: 알 수 없음",
 		"update.current": "현재 버전: {version}",
 		"update.latest": "새 버전: {version}",
