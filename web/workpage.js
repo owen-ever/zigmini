@@ -4,6 +4,7 @@
 // The conversation of a work has no entry here: the operator decided it stays hidden.
 import { onLanguageChange, t } from "./i18n.js";
 import { button, clockTime, daysAgo, el, focusOn, heading, icon, keepFocus, mute, record, stamp } from "./insight.js";
+import { whenGone } from "./motion.js";
 import { PHONE } from "./pages.js";
 import { relativeTime } from "./workstatus.js";
 
@@ -97,13 +98,17 @@ export function createWorkPage({ counts, notes, detail, fetchDetail, copyId, ope
 	let copied = null;
 	/** As a layer over the screen: the control that had the focus before the layer opened. */
 	let returnTo = null;
+	/** As a layer that closed: true while its picture still leaves, so nothing is drawn over what it shows. */
+	let leaving = false;
 
 	const works = () => shown.view.slots.filter((row) => row !== null);
 	/** What tells that a work moved on, so its detail is asked again. */
 	const markOf = (row) => `${row.state}|${row.updatedAt}|${row.reported}`;
 	/** Under an hour "12 min ago" as the cards of the drawing say it, then the clock time, and the date on another day. */
 	const ago = (iso) => (now() - Date.parse(iso) < HOUR_MS ? relativeTime(iso, now()) : stamp(iso, now()));
-	const redraw = () => keepFocus(detail, drawDetail);
+	const redraw = () => {
+		if (!leaving) keepFocus(detail, drawDetail);
+	};
 
 	function ask(row) {
 		const mine = { id: row.id, mark: markOf(row), state: "reading", body: more?.id === row.id ? more.body : null };
@@ -137,7 +142,16 @@ export function createWorkPage({ counts, notes, detail, fetchDetail, copyId, ope
 		const was = picked;
 		picked = id !== null && works().some((row) => row.id === id) ? id : null;
 		copied = null;
-		keepFocus(detail, drawDetail, picked === null ? undefined : "close");
+		// A layer that closes is closed at once and keeps what it shows while its picture leaves: the work it would show next, and
+		// an answer or a change of the board that comes meanwhile, are drawn after that.
+		leaving = layered() && was !== null && picked === null;
+		if (leaving) {
+			detail.removeAttribute("data-picked");
+			whenGone(detail, () => {
+				leaving = false;
+				redraw();
+			});
+		} else keepFocus(detail, drawDetail, picked === null ? undefined : "close");
 		if (!layered() || (was === null) === (picked === null)) return;
 		// As a layer over the screen the detail takes the focus when it opens and gives it back when it closes.
 		if (picked === null) returnTo?.focus?.();

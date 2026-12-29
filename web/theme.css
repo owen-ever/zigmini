@@ -81,8 +81,16 @@
 	--r-bubble: 14px;
 	--r-composer: 17px;
 	--side-w: 260px;
-	--insight-w: 416px;
+	/* The side column: its whole width, its folded strip, and the room the page gives it now (style.css narrows that). */
+	--insight-open: 416px;
+	--strip-w: 72px;
+	--insight-w: var(--insight-open);
 	--control-h: 36px;
+	/* Opening and closing (web/DESIGN.md 6): how long a part takes to open and to close, and how it slows down. Every part that
+	   opens or closes takes its pace from these three names. */
+	--move-open: 240ms;
+	--move-close: 180ms;
+	--move-ease: cubic-bezier(0, 0, 0.58, 1);
 	/* The arrow of a list to choose from and the tick of a checkbox: pictures in backgrounds, so they carry their own colour. */
 	--chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%238a8f9d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E%3Cpath d='m6 9 6 6 6-6' /%3E%3C/svg%3E");
 	--check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' %3E%3Cpath d='M20 6 9 17l-5-5' /%3E%3C/svg%3E");
@@ -90,6 +98,12 @@
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
+/* Where both times are 0 a part changes at once, as every part did before: with the low-spec switch, for a user whose device
+   asks for less motion, and in a browser that cannot keep a closing part out of reach (`interactivity`). These three lines are
+   the only place for that: no part repeats them. */
+:root[data-lite] { --move-open: 0s; --move-close: 0s; }
+@media (prefers-reduced-motion: reduce) { :root { --move-open: 0s; --move-close: 0s; } }
+@supports not (interactivity: inert) { :root { --move-open: 0s; --move-close: 0s; } }
 
 /* ---- Buttons ----
    plain: close, attach, memo, the choices of a question. main: the way on (send, save) and the chosen menu row. stop: stop and

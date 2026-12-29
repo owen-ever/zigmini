@@ -2,7 +2,7 @@
    drawing (counts, notes, the detail of a work): web/usage.js, web/insight.js, web/workpage.js. Every colour, shape and button
    material comes from theme.css, every icon from icons.css. Where the column and the screens stand is style.css: of the
    containers in index.html this file sets the padding, and for the detail on a phone its place as a layer, like style.css's
-   .layer. Nothing here moves or blurs. */
+   .layer. Nothing here moves or blurs: how a part opens and closes is style.css's (Opening and closing). */
 
 /* A quiet text button: "Details", "Show all". */
 .insight-link { position: relative; flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 24px; margin: -3.5px -5px; padding: 0 5px; border: 0; border-radius: 6px; background: none; color: var(--ink-soft); font-size: 12px; font-weight: 600; line-height: 17px; white-space: nowrap; }
@@ -221,8 +221,10 @@
 	.work-notes { padding: 14px 18px; }
 	.work-reconnect, .work-inbox { min-height: 44px; }
 	.work-problem { min-height: 44px; justify-content: center; }
+	/* A layer in both states: one that closes keeps its place for as long as style.css still shows it. Its shadow falls beside
+	   the screen while it stands, and shows its edge while it comes and goes. */
+	.work-detail { position: fixed; inset: var(--lost, 0px) 0 0; z-index: 30; padding: 0 18px 24px; border: 0; background: var(--page); box-shadow: var(--shadow-pop); }
 	.work-detail:not([data-picked]) { display: none; }
-	.work-detail[data-picked] { position: fixed; inset: var(--lost, 0px) 0 0; z-index: 30; padding: 0 18px 24px; border: 0; background: var(--page); }
 	.work-detail-head { position: sticky; top: 0; z-index: 1; min-height: 56px; background: var(--page); }
 	.work-detail-close { order: 0; width: 44px; height: 44px; margin: 0 0 0 -12px; }
 	.work-detail-close > .wide { display: none; }
