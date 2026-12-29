@@ -1,0 +1,43 @@
+The engine before and after an update from 3.3.0-beta to the published 3.3.1-beta, on a Mac in an isolated home (December 29, 2026, KST).
+The package is the one downloaded from npm (sha256 afc03cfe...334f), and setup and the update downloaded the engines by themselves.
+The check (scripts/fresh-install-check.ts --release-gate) ran unchanged: fresh 9/0, page 11/0, update 10/0. A second program only read the engine
+link (omo/current), its engine.json and the running engines every 0.3 seconds, and wrote a line at each change. Reason: the check itself doesn't write
+down the engine after the update.
+Result (last run): 0.0.3-beta before the update; the link, engine.json and the running engine are 0.0.4-beta after it, and the old engine ends by itself.
+The first two runs are new installations of 3.3.1-beta. From the middle of a run's update or cleanup on, a second entry of the same run is another omo folder of it, without an engine.
+
+08:44:52 run 20261228234447 link=- engine.json=- running=[]
+08:44:53 run 20261228234447 link=- engine.json=- running=[.0.0.4-beta-install-J55Q0E]
+08:44:55 run 20261228234447 link=- engine.json=- running=[]
+08:44:57 run 20261228234447 link=- engine.json=- running=[.smoke-5jNkD2,0.0.4-beta]
+08:45:02 run 20261228234447 link=- engine.json=- running=[]
+08:45:03 run 20261228234447 link=0.0.4-beta engine.json=0.0.4-beta running=[0.0.4-beta]
+08:45:06 run 20261228234447 link=0.0.4-beta engine.json=0.0.4-beta running=[]
+08:45:08 run 20261228234447 link=- engine.json=- running=[]
+08:45:13 run 20261228234448 link=- engine.json=- running=[]
+08:45:14 run 20261228234448 link=- engine.json=- running=[.0.0.4-beta-install-P2eA1Z]
+08:45:16 run 20261228234448 link=- engine.json=- running=[]
+08:45:18 run 20261228234448 link=- engine.json=- running=[.smoke-slxwcq,0.0.4-beta]
+08:45:23 run 20261228234448 link=- engine.json=- running=[]
+08:45:23 run 20261228234448 link=0.0.4-beta engine.json=0.0.4-beta running=[]
+08:45:24 run 20261228234448 link=0.0.4-beta engine.json=0.0.4-beta running=[0.0.4-beta]
+08:45:28 run 20261228234448 link=- engine.json=- running=[0.0.4-beta] | run 20261228234448 link=0.0.4-beta engine.json=0.0.4-beta running=[0.0.4-beta]
+08:45:29 run 20261228234448 link=- engine.json=- running=[] | run 20261228234448 link=0.0.4-beta engine.json=0.0.4-beta running=[]
+08:45:31 run 20261228234448 link=- engine.json=- running=[]
+08:45:36 run 20261228234449 link=- engine.json=- running=[]
+08:45:37 run 20261228234449 link=- engine.json=- running=[.0.0.3-beta-install-AxUQOy]
+08:45:40 run 20261228234449 link=- engine.json=- running=[]
+08:45:41 run 20261228234449 link=- engine.json=- running=[.smoke-B6tjSt,0.0.3-beta]
+08:45:46 run 20261228234449 link=- engine.json=- running=[]
+08:45:46 run 20261228234449 link=0.0.3-beta engine.json=0.0.3-beta running=[0.0.3-beta]
+08:45:56 run 20261228234449 link=0.0.3-beta engine.json=0.0.3-beta running=[.0.0.4-beta-install-vET32G,0.0.3-beta]
+08:45:56 run 20261228234449 link=0.0.3-beta engine.json=0.0.3-beta running=[0.0.3-beta]
+08:45:58 run 20261228234449 link=0.0.3-beta engine.json=0.0.3-beta running=[.smoke-3JZzYT,0.0.3-beta,0.0.4-beta]
+08:46:03 run 20261228234449 link=0.0.3-beta engine.json=0.0.3-beta running=[0.0.3-beta]
+08:46:03 run 20261228234449 link=0.0.4-beta engine.json=0.0.4-beta running=[0.0.3-beta]
+08:46:04 run 20261228234449 link=0.0.4-beta engine.json=0.0.4-beta running=[0.0.3-beta,0.0.4-beta]
+08:46:06 run 20261228234449 link=- engine.json=- running=[0.0.3-beta,0.0.4-beta] | run 20261228234449 link=0.0.4-beta engine.json=0.0.4-beta running=[0.0.3-beta,0.0.4-beta]
+08:46:11 run 20261228234449 link=- engine.json=- running=[0.0.4-beta] | run 20261228234449 link=0.0.4-beta engine.json=0.0.4-beta running=[0.0.4-beta]
+08:46:12 run 20261228234449 link=- engine.json=- running=[] | run 20261228234449 link=0.0.4-beta engine.json=0.0.4-beta running=[]
+08:46:14 run 20261228234449 link=0.0.4-beta engine.json=0.0.4-beta running=[]
+08:46:15 run 20261228234449 link=- engine.json=- running=[]

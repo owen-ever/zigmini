@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { hostAllowed, originHosts } from "../gateway-hosts.ts";
+import { pageOrigin } from "../page-origin.ts";
 import { ManagedCallError, verifyManagedCall, type VerifiedManagedCall } from "../agent/managed-call.ts";
 import { maintenanceAuth } from "../maintenance.ts";
 import type { DeviceRecord, Store } from "../store.ts";
@@ -50,11 +51,8 @@ export class AttachmentApi {
 	constructor(private readonly d: Deps) { this.hosts = originHosts(d.webOrigins); }
 
 	private originAllowed(headers: Headers, kind: Kind): boolean {
-		const origin = headers.get("origin");
-		if (origin !== null) return this.d.webOrigins.includes(origin);
-		if (kind === "bootstrap" || kind === "mutation") return false;
-		const referer = headers.get("referer");
-		return referer !== null && URL.canParse(referer) && this.d.webOrigins.includes(new URL(referer).origin);
+		if (!headers.has("origin") && (kind === "bootstrap" || kind === "mutation")) return false;
+		return this.d.webOrigins.includes(pageOrigin(headers) ?? "");
 	}
 	private registered(cookie: string | null): boolean { return cookie !== null && this.d.store.attachments.selectorKnown(sha(cookie)); }
 	private mint(): { cookie: string; header: string } {
