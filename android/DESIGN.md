@@ -38,6 +38,7 @@ screen of the More page, and the low-spec switch stands in the list of that page
 | `deep` | `--bar` | `#2A2C35` 4.3% | `#000000` 12.2% | A block a step deeper than its ground: code and detail blocks, image placeholders, a table's header |
 | `chip` | `--chip` | `#2A2C35` 7.8% | `#FFFFFF` 10.2% | A chip on the page |
 | `bubble` | `--bubble` | `#2A2C35` 7.8% | `#FFFFFF` 12.2% | A message bubble on the page |
+| `bubbleLine` | `--bubble-line` | `#5538D1` 62% | `#9C86F5` 80% | The 1dp line around my message: 3.4:1 and 3.5:1 on the page, quieter than the words |
 | `track` | `--track` | `#2A2C35` 9% | `#FFFFFF` 12.2% | The track of a progress or usage bar |
 | `hover` | `--hover` | `#2A2C35` 7.1% | `#FFFFFF` 9% | The active row of a list menu, a selected diagram node |
 | `strong` | `--ink-strong` | `#1F2128` | `#F2F3F5` | Headings |
@@ -371,7 +372,7 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   29", "Yesterday · December 28", else the date with its weekday, and with its year when that is not this year. It is a
   heading for TalkBack. Tag: `day-line`.
 - **My message** (`MineRow`, `Bubble`): at the right, no name and no picture. Its references, photos and documents stand
-  above the bubble (`bubble`, 14dp corners, 16x11dp padding, at most 560dp wide). Under the bubble one line: the time, the
+  above the bubble (`bubble` with a 1dp `bubbleLine` inside its edge, 14dp corners, 16x11dp padding, at most 560dp wide). Under the bubble one line: the time, the
   tags (voice, send mode) and, for the newest one, "· Read". TalkBack hears the user's name with that line and finds the
   reference action there. Tags: `reference-message-<key>`, `reference-action-<seq>`, `read-<key>`.
 - **Reply** (`ReplyRow`): the rows of the agent that follow each other (a notice, an answer, a question card) are one reply

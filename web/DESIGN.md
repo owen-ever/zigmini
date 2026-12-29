@@ -10,7 +10,8 @@ names, the materials and the places below before it adds one of its own.
 `web/theme.css` is the only place for them; `style.css`, `insight.css`, `logo.css` and `onboarding-bootstrap/style.css` use its
 names. A colour is one line with a light and a dark value (`light-dark()`).
 - Surfaces: `--page` (flat, the same behind every area), `--card`, `--bar`, `--chip`, `--bubble`, `--field` (only for a field to
-  write in, white on a light page), `--pop` (menus), `--hover`, `--press`.
+  write in, white on a light page), `--pop` (menus), `--hover`, `--press`. `--bubble-line` is the 1px line around the user's own
+  message: violet, 3.4:1 on the light page and 3.5:1 on the dark one, quieter than the words. The app has the same values.
 - Ink: `--ink-strong` (headings), `--ink`, `--ink-soft`, `--icon`. Lines: `--line`, `--line-strong`.
 - Meaning: `--accent`, `--ok`, `--warn`, `--danger`, each with `-ink` for words, `-wash` for a tinted surface and `-line` for its
   edge. `--claude` and `--chatgpt` belong to the subscription usage. A state is never told by colour alone.

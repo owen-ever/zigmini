@@ -928,7 +928,10 @@ private fun MessageTag(text: String, attention: Boolean = false) {
 /** The words of my message in their bubble. [waiting]: the gateway has not confirmed them yet, so they show fainter. */
 @Composable
 internal fun Bubble(text: String, waiting: Boolean = false) {
-    Box(Modifier.widthIn(max = BUBBLE_MAX_WIDTH).alpha(if (waiting) 0.72f else 1f).clip(BUBBLE_SHAPE).background(Zig.bubble).padding(horizontal = 16.dp, vertical = 11.dp)) {
+    Box(
+        Modifier.widthIn(max = BUBBLE_MAX_WIDTH).alpha(if (waiting) 0.72f else 1f).clip(BUBBLE_SHAPE).background(Zig.bubble)
+            .border(1.dp, Zig.bubbleLine, BUBBLE_SHAPE).padding(horizontal = 16.dp, vertical = 11.dp),
+    ) {
         CopyOnSelect { LinkedText(rememberTyped(text), color = Zig.strong, fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium) }
     }
 }
