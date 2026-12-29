@@ -38,7 +38,7 @@ screen of the More page, and the low-spec switch stands in the list of that page
 | `deep` | `--bar` | `#2A2C35` 4.3% | `#000000` 12.2% | A block a step deeper than its ground: code and detail blocks, image placeholders, a table's header |
 | `chip` | `--chip` | `#2A2C35` 7.8% | `#FFFFFF` 10.2% | A chip on the page |
 | `bubble` | `--bubble` | `#2A2C35` 7.8% | `#FFFFFF` 12.2% | A message bubble on the page |
-| `bubbleLine` | `--bubble-line` | `#5538D1` 62% | `#9C86F5` 80% | The 1dp line around my message: 3.4:1 and 3.5:1 on the page, quieter than the words |
+| `bubbleLine` | `--bubble-line` | `#8F1F2D` 55% | `#9C86F5` 80% | The 1dp line around my message, in the colours of the web's logo: 3.3:1 and 3.5:1 on the page, quieter than the words |
 | `track` | `--track` | `#2A2C35` 9% | `#FFFFFF` 12.2% | The track of a progress or usage bar |
 | `hover` | `--hover` | `#2A2C35` 7.1% | `#FFFFFF` 9% | The active row of a list menu, a selected diagram node |
 | `strong` | `--ink-strong` | `#1F2128` | `#F2F3F5` | Headings |

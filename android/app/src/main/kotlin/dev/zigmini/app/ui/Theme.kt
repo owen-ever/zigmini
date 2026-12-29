@@ -66,7 +66,10 @@ data class ZigColors(
     val deep: Color,
     val chip: Color,
     val bubble: Color,
-    /** The line around my message, so that it stands out from the answers: 3:1 on the page, quieter than its words. */
+    /**
+     * The line around my message, so that it stands out from the answers: the colours of the web's logo, a pale dark red on a
+     * light page and violet on a dark one. 3:1 on the page, quieter than its words.
+     */
     val bubbleLine: Color,
     val track: Color,
     /** The active row of a list menu. */
@@ -109,7 +112,7 @@ data class ZigColors(
             dark = false,
             bg = Color(0xFFFCFCFD), input = Color(0xFFFFFFFF), pop = Color(0xFFFFFFFF),
             card = Color(0xFF2A2C35).copy(alpha = 0.031f), deep = Color(0xFF2A2C35).copy(alpha = 0.043f), chip = Color(0xFF2A2C35).copy(alpha = 0.078f),
-            bubble = Color(0xFF2A2C35).copy(alpha = 0.078f), bubbleLine = Color(0xFF5538D1).copy(alpha = 0.62f), track = Color(0xFF2A2C35).copy(alpha = 0.09f), hover = Color(0xFF2A2C35).copy(alpha = 0.071f),
+            bubble = Color(0xFF2A2C35).copy(alpha = 0.078f), bubbleLine = Color(0xFF8F1F2D).copy(alpha = 0.55f), track = Color(0xFF2A2C35).copy(alpha = 0.09f), hover = Color(0xFF2A2C35).copy(alpha = 0.071f),
             strong = Color(0xFF1F2128), text = Color(0xFF3A3D47), muted = Color(0xFF4B4E5C), icon = Color(0xFF686D7C), onFill = Color(0xFFFFFFFF),
             line = Color(0xFF1F2128).copy(alpha = 0.122f), neutral = Color(0xFF1F2128).copy(alpha = 0.2f),
             accent = Color(0xFF5538D1), accentInk = Color(0xFF5538D1), accentWash = Color(0xFF6D4AE0).copy(alpha = 0.102f), focus = Color(0xFF5538D1),
