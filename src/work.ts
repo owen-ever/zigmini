@@ -149,6 +149,8 @@ type Binding = {
 	unread?: string;
 	/** Bug 720: set while the engine refuses this session's prompts, so no command but a Stop is sent to it. */
 	hold?: ReturnType<typeof setTimeout>;
+	/** Bug 887: when the last turn began (ms). */
+	turnAt?: number;
 };
 /**
  * An open_session under way and everyone who waits for its binding. `missed`: the engine left it unanswered past the bound, so the
@@ -1705,7 +1707,10 @@ export class WorkRouter {
 			if (entry.type === "custom" && entry.customType === "zgw.git_guard_cleared") this.options.onGitGuardCleared?.(binding.owner, entry.data);
 		}
 		const evidence = [...queue(state), ...entries.filter((e) => e.type === "message" && e.message?.role === "user").map((e) => messageText(e.message?.content))];
-		if (typeof state.isStreaming === "boolean") {
+		// While an update moves the session, the engine it leaves reads idle: a work taken for stopped then is not opened again after the
+		// release. The next engine shows whether it goes on.
+		const moving = this.options.moving?.(binding.sessionId) === true;
+		if (state.isStreaming === true || (state.isStreaming === false && !moving)) {
 			const matched = new Set(this.store.currentWorkCommands(workId).filter((command) => evidence.some((value) => this.matches(value, command))).map((command) => command.id));
 			this.lastState.set(workId, { isStreaming: state.isStreaming, waiting: sessionWaiting(state), quiet: ownedQuiet(state.lifecycle), stateReadAt, matched });
 		}
@@ -1734,8 +1739,7 @@ export class WorkRouter {
 			this.store.observeWork(workId, "running", "streaming_state");
 		} else if (state.isStreaming === false && sessionWaiting(state)) {
 			if (["submitted", "running", "unknown"].includes(observed.status)) this.store.observeWork(workId, "running", "session_waiting");
-		} else if (state.isStreaming === false && !this.options.moving?.(binding.sessionId)) {
-			// Not while it moves: a work taken for stopped is not opened again after the release. The next engine shows whether it goes on.
+		} else if (state.isStreaming === false && !moving) {
 			const latest = this.store.latestWorkCommand(workId);
 			if (observed.status === "running" || (observed.status === "submitted" && latest && ["sending", "accepted", "unknown"].includes(latest.delivery))) {
 				// Bug 767: a work that reported that it waits goes on waiting after a turn that asked it for nothing (a notice, a wake of its own).
@@ -1833,6 +1837,7 @@ export class WorkRouter {
 		// Native sends agent_settled before the idle boundary that commits failure/retry facts.
 		// Keep an error provisional until a state read started at idle; normal dispatch still uses agent_settled.
 		if (event.type === "agent_start") {
+			binding.turnAt = Date.now();
 			binding.retryPhase = "running";
 			binding.retryRevision++;
 			this.providerRetries.clear(workId);
@@ -2034,6 +2039,12 @@ export class WorkRouter {
 		this.refused.set(workId, { error: errorText(error), retryable: retryableRefusal(typed ? error.code : null, retryAfterMs), retryAfterMs: retryAfterMs ?? 0 });
 	}
 
+	/** When the session's last turn began, or it took the last command that the read does not show; 0 without either (ReconcileEvidence.activeSince). */
+	private activeSince(workId: string, commands: readonly WorkCommand[], shown: ReadonlySet<string>): number {
+		return Math.max(this.bindings.get(workId)?.turnAt ?? 0,
+			...commands.flatMap(({ id, acceptedAt }) => acceptedAt === null || shown.has(id) ? [] : [Date.parse(acceptedAt)]));
+	}
+
 	/** Evidence for the classifier, exactly as the field comments of ReconcileEvidence define it. */
 	private collect(workId: string, generation: number): ReconcileEvidence | null {
 		const work = this.store.getWork(workId);
@@ -2063,6 +2074,7 @@ export class WorkRouter {
 			children: this.options.children?.(workId) ?? null,
 			openDecisions: this.store.unresolvedWorkDecisions(workId),
 			inFlight: this.flights.has(workId),
+			activeSince: state ? this.activeSince(workId, commands, state.matched) : 0,
 		};
 	}
 

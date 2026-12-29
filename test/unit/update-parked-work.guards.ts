@@ -308,7 +308,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/work.ts", anchor: "\tprivate goesOn(workId: string): boolean {" },
 	{ file: "src/work.ts", anchor: "\tasync reopenReleased(waiting: ReadonlySet<string>): Promise<void> {" },
-	{ file: "src/work.ts", anchor: "\t\t} else if (state.isStreaming === false && !this.options.moving?.(binding.sessionId)) {", lines: 1 },
+	{ file: "src/work.ts", anchor: "\t\t} else if (state.isStreaming === false && !moving) {", lines: 1 },
 	{ file: "src/work.ts", anchor: "\t\t\tthis.attached = false;", lines: 1 },
 	{ file: "src/work.ts", anchor: "\t\tthis.attached = true;", lines: 1 },
 	{ file: "src/work.ts", anchor: "\tprivate continueCut(workId: string): void {" },

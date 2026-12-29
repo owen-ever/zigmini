@@ -5,6 +5,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 ## Unreleased
 
 - Fix (bug 879, work 5417268e): main no longer takes a work for finished when the work's completed report came too late to close it. Such a report answers an older instruction while a newer one is already under way. The gateway kept the work open and told the work so, but main only saw "completed". Now the wake-up message marks that report, with the work's real state and its newest command number. Why: main could tell you that a work was done while it was still going on. The same goes for a late failed or cancelled report. Nothing to do on your side.
+- Fix (bug 887, work 5417268e): main is no longer told that a work stopped without a report while that work is running. It could happen while an update moved the work to the new engine, and when a message that needs no report, such as a merge notice, reached a running work. The gateway judged by a look at the session that was out of date, or by the engine the work was just leaving. Why: main could ask you whether to cancel a work that was fine. Nothing to do on your side.
 
 ## 3.3.2-beta - 2026-12-29
 

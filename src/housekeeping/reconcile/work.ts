@@ -43,6 +43,11 @@ export interface ReconcileEvidence {
 	readonly children: number | null;
 	readonly openDecisions: number;
 	readonly inFlight: boolean;
+	/**
+	 * Bug 887: when the session last became active (ms): a turn began, or it took a command. `latest` alone does not show that, since a
+	 * gateway notice asks for no report. A session that was read at rest before then has not stopped.
+	 */
+	readonly activeSince?: number;
 }
 
 export type ReconcileVerdict =
@@ -107,7 +112,7 @@ type Row =
 function pick(e: ReconcileEvidence, latest: ReconcileCommand, closedAt: number | null, state: Extract<ReconcileSession, { kind: "readable" }> | null): Row | null {
 	const closed = closedAt !== null;
 	const refusedHard = e.session.kind === "refused" && !e.session.retryable;
-	const idle = state !== null && !state.isStreaming && at(state.stateReadAt) > at(latest.acceptedAt ?? latest.createdAt);
+	const idle = state !== null && !state.isStreaming && at(state.stateReadAt) > Math.max(at(latest.acceptedAt ?? latest.createdAt), e.activeSince ?? 0);
 	const readAfterCreated = state !== null && at(state.stateReadAt) >= at(latest.createdAt);
 	const absent = (inSession: boolean | null) => inSession === false && readAfterCreated;
 
