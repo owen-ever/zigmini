@@ -223,6 +223,7 @@ internal fun SecuritySettingsSection(state: UiState, actions: AppActions) {
             modifier = Modifier.semantics { heading() },
         )
         LanguageChoice(state.uiLanguage, connected, actions.setUiLanguage)
+        state.fonts?.let { FontChoice(it, state.fontSample, connected, actions) }
         SettingSwitch(
             title = tr(SettingsStrings, "settings.engineCheck.title"),
             summary = tr(SettingsStrings, "settings.engineCheck.summary"),
@@ -331,7 +332,7 @@ private fun LanguageChoice(current: UiLanguage, connected: Boolean, choose: (UiL
 }
 
 @Composable
-private fun SettingHeader(title: String, summary: String, detail: String, tag: String, modifier: Modifier, summaryColor: androidx.compose.ui.graphics.Color = Zig.muted) {
+internal fun SettingHeader(title: String, summary: String, detail: String, tag: String, modifier: Modifier, summaryColor: androidx.compose.ui.graphics.Color = Zig.muted) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Column(Modifier.weight(1f)) {
             Text(title, color = Zig.text, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold)

@@ -1,0 +1,58 @@
+[
+  {
+    "name": "good",
+    "stack": "zgw-font-6f0d1ab29c7894010dc88831fb7a0a51, \"",
+    "userFont": "\"zgw-font-6f0d1ab29c7894010dc88831fb7a0a51\", var(--font-default)",
+    "shown": "Nanum Pen Regular · 사용 중",
+    "status": "",
+    "loaded": [
+      "Pretendard Variable",
+      "zgw-font-6f0d1ab29c7894010dc88831fb7a0a51"
+    ]
+  },
+  {
+    "name": "damaged",
+    "stack": "zgw-font-6f0d1ab29c7894010dc88831fb7a0a51, \"",
+    "userFont": "\"zgw-font-6f0d1ab29c7894010dc88831fb7a0a51\", var(--font-default)",
+    "shown": "Nanum Pen Regular · 사용 중",
+    "status": "",
+    "loaded": [
+      "Pretendard Variable",
+      "zgw-font-6f0d1ab29c7894010dc88831fb7a0a51"
+    ],
+    "gateway": "6f0d1ab29c7894010dc88831fb7a0a51"
+  },
+  {
+    "name": "damaged-new-browser",
+    "stack": "\"Pretendard Variable\", Pretendard, \"Noto San",
+    "userFont": "",
+    "shown": "Nanum Pen Regular · 사용 중",
+    "status": "이 브라우저가 사용 중인 폰트를 불러오지 못했습니다. 기본 폰트로 보여 줍니다.",
+    "loaded": [
+      "Pretendard Variable"
+    ],
+    "gateway": "6f0d1ab29c7894010dc88831fb7a0a51"
+  },
+  {
+    "name": "damaged-after-restart",
+    "stack": "\"Pretendard Variable\", Pretendard, \"Noto San",
+    "userFont": "",
+    "shown": "Pretendard (기본) · 사용 중",
+    "status": "",
+    "loaded": [
+      "Pretendard Variable"
+    ],
+    "gateway": null
+  },
+  {
+    "name": "gone",
+    "stack": "\"Pretendard Variable\", Pretendard, \"Noto San",
+    "userFont": "",
+    "shown": "Pretendard (기본) · 사용 중",
+    "status": "",
+    "loaded": [
+      "Pretendard Variable"
+    ],
+    "gateway": null
+  }
+]

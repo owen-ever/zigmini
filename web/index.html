@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>zigmini gateway</title>
+<!-- The script after the first link turns that link off in a browser that does not have the default font's file yet: it gets the file after the app (web/fonts.js appReady). -->
+<link rel="stylesheet" href="/vendor/pretendard-1.3.9/pretendardvariable.css"><script id="font-default-gate">{ const link = document.currentScript.previousElementSibling; link.disabled = localStorage.getItem("zgw.fonts.default") != link.getAttribute("href"); }</script>
+<link rel="stylesheet" href="/font.css">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -166,6 +169,27 @@
           <select class="access-input" id="ui-language" aria-describedby="language-description"></select>
         </div>
         <p class="update-note" id="language-description" data-i18n="settings.language.note">Applies to the web UI and the app of this gateway. The manual opens in this language too.</p>
+      </section>
+      <!-- The user's font: web/fonts.js fills the list, sets the font of the sample and writes the status line and the note. -->
+      <section class="settings-section" id="font-settings" aria-labelledby="font-title">
+        <div class="section-label"><label id="font-title" for="font-choice" data-i18n="fonts.title">Font</label></div>
+        <div class="access-form">
+          <select class="access-input" id="font-choice" aria-describedby="font-note" disabled></select>
+        </div>
+        <p class="font-sample" id="font-sample" data-i18n="fonts.sample"></p>
+        <div class="update-buttons">
+          <button type="button" class="text-btn" id="font-use" data-i18n="fonts.use" disabled>Use this font</button>
+          <button type="button" class="text-btn" id="font-upload" data-i18n="fonts.upload" disabled>Upload a font</button>
+          <button type="button" class="text-btn" id="font-delete" data-i18n="fonts.delete" hidden>Delete</button>
+        </div>
+        <input type="file" id="font-file" accept=".ttf,.otf" hidden>
+        <div class="inbox-dismiss mode-cancel" id="font-confirm" hidden>
+          <p class="inbox-dismiss-text" id="font-confirm-text"></p>
+          <button type="button" class="text-btn danger" id="font-delete-confirm" data-i18n="fonts.delete.confirm">Confirm deletion</button>
+          <button type="button" class="text-btn" id="font-delete-keep" data-i18n="common.keep">Keep</button>
+        </div>
+        <p class="enroll-message" id="font-status" role="status" aria-live="polite"></p>
+        <p class="update-note" id="font-note" hidden></p>
       </section>
       <section class="settings-section tour-settings" id="tour-settings" aria-labelledby="tour-title">
         <div class="section-label"><span id="tour-title" data-i18n="settings.tour.title">Guided tour</span></div>
