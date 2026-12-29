@@ -38,16 +38,16 @@ export type WorkChatHost<E = HTMLElement> = {
 	/** A state of a work in words, as the page's work cards say it. */
 	stateLabel(state: string): string;
 	readonly draw: WorkChatDraw<E>;
-	/** The ids of the questions of a work that wait for an answer, oldest first. */
-	questions(workId: string): readonly string[];
+	/** The questions of a work that wait for an answer, oldest first, with the time each was asked. */
+	questions(workId: string): readonly { readonly id: string; readonly at: string }[];
 	/** The card of a question. The page keeps it current; the view places it and takes it away. */
 	question(id: string): E;
 	/** Uploads a picture and resolves its name, or rejects with a sentence for the user. */
 	upload(file: File): Promise<string>;
 	/** The security check kept a text: the page shows the card on which the user decides. */
 	held(card: unknown): void;
-	/** Empties the slot of a completed or cancelled work. */
-	clearSlot(workId: string): unknown;
+	/** Empties the slot of a completed or cancelled work; false when that failed. */
+	clearSlot(workId: string): Promise<boolean | undefined>;
 	/** Leaves the view. */
 	back(): void;
 	/** Shows the detail of the work, on a width that has no room for it beside the conversation. */

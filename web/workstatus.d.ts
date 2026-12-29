@@ -154,6 +154,8 @@ export interface WorkStatusParts {
 	readonly onDismiss?: (workId: string) => void;
 	/** A press on a card that cannot be cleared; without it such a card is a picture. */
 	readonly onOpen?: (workId: string) => void;
+	/** Opens the conversation of a work. With it every card does that, a finished one too. */
+	readonly onTalk?: (workId: string) => void;
 	/** The profile nickname on the user card ("나" when absent). */
 	readonly userName?: string;
 	/** The agent's name (gateway main) on the hub when WebGL is unavailable. */

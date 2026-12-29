@@ -11,8 +11,9 @@ export type WorkChatRow = { id: string; at: string } & (
 	/** `messageId`: the id under which a page sent this text, so that the page knows its own text again. A row read from the session alone has none. */
 	| { type: "user"; seq: number; text: string; images?: string[]; delivery: "waiting" | "sent" | "refused" | "unknown"; messageId?: string }
 	| { type: "instruction"; seq: number; text: string }
-	| { type: "answer"; itemId: string; text: string }
-	| { type: "tool"; itemId: string; name: string; summary: string; status: "inProgress" | "completed" | "failed"; output?: string }
+	/** `ends`: the work ended its turn with this answer. Without it the work said it on the way, or did not finish it. */
+	| { type: "answer"; itemId: string; text: string; ends?: true }
+	| { type: "tool"; itemId: string; name: string; summary: string; status: "inProgress" | "completed" | "failed"; output?: string; lines?: number }
 	| { type: "note"; note: "stopped" | "error" | "compacted"; text?: string });
 export type WorkChatLive = { itemId: string; text: string } | null;
 export type WorkChatWork = {
@@ -73,10 +74,12 @@ export function workChatRows(entry: unknown, privacy: Privacy): WorkChatRow[] {
 		case "toolResult": {
 			const { toolCallId, toolName } = message;
 			if (typeof toolCallId !== "string" || typeof toolName !== "string") return [];
-			return [{ id: toolCallId, itemId: toolCallId, at, type: "tool", name: toolName, summary: "", status: message.isError ? "failed" : "completed", output: preview(text, privacy, 2000) }];
+			// The output is shortened, so the screen could not count its lines.
+			const lines = text.trimEnd().split("\n").length;
+			return [{ id: toolCallId, itemId: toolCallId, at, type: "tool", name: toolName, summary: "", status: message.isError ? "failed" : "completed", output: preview(text, privacy, 2000), ...(lines > 1 ? { lines } : {}) }];
 		}
 		case "assistant": {
-			const rows: WorkChatRow[] = text ? [{ id, at, type: "answer", itemId: id, text: redact(text, privacy.checker, privacy.home) }] : [];
+			const rows: WorkChatRow[] = text ? [{ id, at, type: "answer", itemId: id, text: redact(text, privacy.checker, privacy.home), ...(message.stopReason === "stop" ? { ends: true as const } : {}) }] : [];
 			for (const p of parts) {
 				if (p.type !== "toolCall" || typeof p.id !== "string" || typeof p.name !== "string") continue;
 				const args = p.arguments;

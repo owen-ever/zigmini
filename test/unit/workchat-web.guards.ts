@@ -11,7 +11,7 @@ import type { WorkChatHost, WorkChatView } from "../../web/workchat.js";
 import type { WorkChatDelivery, WorkChatRow, WorkChatWork } from "../../web/workchat-state.js";
 import type * as WorkId from "../../web/workid.js";
 import type * as WorkStatus from "../../web/workstatus.js";
-import type { Guard } from "../fixtures/mutation.ts";
+import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { FakeDocument, FakeEl, FakeEvent, press, typeText } from "../fixtures/tour-dom.ts";
 import { dictionaryProblems } from "./i18n-dictionaries.ts";
 import { cssRules, cssValue } from "./sendmode-web.guards.ts";
@@ -27,7 +27,6 @@ type Language = "en" | "ko";
 export interface Modules {
 	readonly view: typeof View;
 	readonly strings: Readonly<Record<Language, Readonly<Record<string, string>>>>;
-	readonly lock: typeof Lock;
 	readonly chatorder: typeof Chatorder;
 	readonly decisions: typeof Decisions;
 	readonly profile: typeof Profile;
@@ -36,6 +35,7 @@ export interface Modules {
 	/** The text files of web/ by their path from it. */
 	readonly web: ReadonlyMap<string, string>;
 	readonly rows: typeof Rows;
+	readonly lock: typeof Lock;
 	/** The text of test/fixtures/work-chat-page/connect.js. */
 	readonly connect: string;
 }
@@ -53,7 +53,6 @@ function textFiles(dir: string, under = ""): [string, string][] {
 export const load = async (src: string, root: string): Promise<Modules> => ({
 	view: await import(join(root, "web/workchat.js")),
 	strings: (await import(join(root, "web/i18n/workchat.js"))).default,
-	lock: await import(join(src, "work-chat-lock.ts")),
 	chatorder: await import(join(root, "web/chatorder.js")),
 	decisions: await import(join(root, "web/decisions.js")),
 	profile: await import(join(root, "web/profile.js")),
@@ -61,6 +60,7 @@ export const load = async (src: string, root: string): Promise<Modules> => ({
 	workstatus: await import(join(root, "web/workstatus.js")),
 	web: new Map(textFiles(join(root, "web"))),
 	rows: await import(join(root, "web/rows.js")),
+	lock: await import(join(src, "work-chat-lock.ts")),
 	connect: readFileSync(join(root, "test/fixtures/work-chat-page/connect.js"), "utf8"),
 });
 
@@ -92,6 +92,10 @@ class El extends FakeEl {
 	after(node: El): void {
 		const siblings = (this.parent as El).children as El[];
 		(this.parent as El).insertBefore(node, siblings[siblings.indexOf(this) + 1] ?? null);
+	}
+	toggleAttribute(name: string, on: boolean): void {
+		if (on) this.setAttribute(name, "");
+		else this.removeAttribute(name);
 	}
 	appendChild(node: El): El {
 		this.append(node);
@@ -170,7 +174,7 @@ function world(m: Modules, language: Language = "en") {
 	doc.body.append(host);
 	const sent: unknown[] = [], details: string[] = [], arranged: [string, boolean][][] = [], held: unknown[] = [], cleared: string[] = [];
 	const fetches = mailbox<Call>(), uploads = mailbox<Upload>();
-	const said = { language, ids: 0, backs: 0, questions: [] as string[] };
+	const said = { language, ids: 0, backs: 0, clears: true, questions: [] as { readonly id: string; readonly at: string }[] };
 	let redrawn: (() => void)[] = [];
 	/** A text of the dictionary. A key that is not there fails the case, so the view can show no text the dictionary lacks. */
 	const text = (key: string, params: Readonly<Record<string, string | number>> = {}): string => {
@@ -242,7 +246,7 @@ function world(m: Modules, language: Language = "en") {
 		details: (id) => { details.push(id); },
 		upload: (file) => new Promise((resolve, reject) => uploads.put({ file, done: resolve, fail: (reason) => reject(new Error(reason)) })),
 		held: (card) => { held.push(card); },
-		clearSlot: (id) => { cleared.push(id); },
+		clearSlot: async (id) => { cleared.push(id); return said.clears; },
 		back: () => { said.backs++; },
 	};
 	const view = m.view.mountWorkChat<El>(host, page);
@@ -307,7 +311,7 @@ function connected(m: Modules, { phone = false } = {}) {
 	appRoot.append(messages, workPage, el("aside", "work-detail"));
 	doc.body.append(appRoot);
 	const ids: Record<string, El> = { "work-page": workPage, "work-page-title": workTitle };
-	const sent: unknown[] = [], calls: string[] = [], cardDraws: string[] = [], scrolled: number[] = [], registered: unknown[] = [];
+	const sent: unknown[] = [], calls: string[] = [], drawings: boolean[] = [], cardDraws: string[] = [], scrolled: number[] = [], registered: unknown[] = [];
 	/** What the page offers to the detail of a work. */
 	const detail: { talk: { controls(id: string): El | null; events(id: string): unknown[] } | null; pane: unknown } = { talk: null, pane: null };
 	const fetches = mailbox<Call>();
@@ -324,6 +328,8 @@ function connected(m: Modules, { phone = false } = {}) {
 		},
 	};
 	const pages = { at: "chat" };
+	const board = { mode: "list", slots: [{ id: "a" }, null, { id: "b" }] as ({ id: string } | null)[] };
+	const status: { region: El; onTalk?: (id: string) => void } = { region: el("section", "work-status") };
 	const inbox = { state: { items: new Map<string, { id: string }>(), details: new Map<string, { id: string }>() } };
 	const applyWaits = new Set<(frame: unknown) => void>();
 	const context: Record<string, unknown> = {
@@ -348,6 +354,7 @@ function connected(m: Modules, { phone = false } = {}) {
 			offer: (pane: unknown) => { detail.pane = pane; },
 		} },
 		openWork: () => { calls.push("openWork"); pages.at = "work"; },
+		statusParts: status, boardView: () => board, renderWorkStatusAll: () => void drawings.push(status.onTalk !== undefined),
 		registerStrings: (dict: unknown) => void registered.push(dict), onLanguageChange: () => {},
 		send: (frame: unknown) => {
 			sent.push(frame);
@@ -379,16 +386,19 @@ function connected(m: Modules, { phone = false } = {}) {
 	const page = new Function("scope", `with (scope) { {
 		let sink = null, sinkSkip = null, renderSeq = null, liveOut = false;
 		${[...own, ...functions, section].join("\n")}
-		return { view: workChat, host: workChatHost, press: pressCard, hide: hideWorkChat, sink: () => sink, progress: progressEls };
-	} }`)(scope) as { readonly view: WorkChatView<El>; readonly host: El; press(id: string, otherwise: (id: string) => void): void; hide(): void; sink(): unknown; readonly progress: Map<unknown, unknown> };
+		return { view: workChat, host: workChatHost, hide: hideWorkChat, sink: () => sink, progress: progressEls };
+	} }`)(scope) as { readonly view: WorkChatView<El>; readonly host: El; hide(): void; sink(): unknown; readonly progress: Map<unknown, unknown> };
 	return {
-		doc, messages, workPage, workTitle, app: appRoot, sent, calls, cardDraws, scrolled, registered, history, inbox, page, pages, detail, fetches,
+		doc, messages, workPage, workTitle, app: appRoot, sent, calls, drawings, cardDraws, scrolled, registered, history, inbox, page, pages, detail, fetches, board,
+		/** The status drawing is drawn again, as after every change of the board. */
+		statusDrawn: () => (context.renderWorkStatusAll as () => void)(),
 		/** Resolves when the view has drawn again. */
 		drawn: () => new Promise<void>((resolve) => { redrawn.push(resolve); }),
 		/** A frame of the socket, as onServerEvent of app.js hands it to everyone who waits for frames. */
 		frame(value: Record<string, unknown>): void { for (const wait of applyWaits) wait(value); },
-		/** A press on a card, which without the conversation does what the card did before. */
-		press: (id: string) => page.press(id, (other) => void calls.push(`before ${other}`)),
+		status,
+		/** A press on a card of the work status drawing (web/workstatus.js), which without onTalk does what the card did before. */
+		press: (id: string) => (status.onTalk ? status.onTalk(id) : void calls.push(`before ${id}`)),
 		inboxDrawn: () => (context.renderInboxList as () => void)(),
 		synced: (decision: { id: string }, except: unknown = null) => (context.syncCard as (decision: unknown, except: unknown) => void)(decision, except),
 	};
@@ -405,7 +415,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const p = connected(m);
 		p.frame({ type: "state.snapshot", data: {} });
 		p.press("a");
-		deepStrictEqual([p.calls, p.sent, p.page.host.hidden, p.detail], [["before a"], [], true, { talk: null, pane: null }]);
+		deepStrictEqual([p.calls, p.sent, p.page.host.hidden, p.detail, p.status.region.hasAttribute("data-talk")], [["before a"], [], true, { talk: null, pane: null }, false]);
 	} },
 	{ name: "T01 every text is there in English and Korean with the same placeholders, and none has a long dash", run(m) {
 		deepStrictEqual(dictionaryProblems(m.strings), []);
@@ -428,7 +438,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		for (const language of ["en", "ko"] as const) {
 			const w = world(m, language);
 			w.view.open("a");
-			w.said.questions = ["q1"];
+			w.said.questions = [{ id: "q1", at: at(50) }];
 			w.page([instruction(1, 1, "do it"), user(2, 2, "wait", "waiting", ["p.png"]), answer("e1", 3, "done"), tool(4, "completed", "out"),
 				note(5, "stopped"), note(6, "error", "boom"), note(7, "error"), note(8, "compacted")], { live: { itemId: "e2", text: "half" } });
 			const work = w.text("workchat.speaker", { id: "a" });
@@ -438,8 +448,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				`${work}: done`,
 				"bash [completed] ls\nout",
 				w.text("workchat.note.stopped"), w.text("workchat.note.errorText", { text: "boom" }), w.text("workchat.note.error"), w.text("workchat.note.compacted"),
-				`${work}: half`,
 				"q1",
+				`${work}: half`,
 			], language);
 			// The work's own rows always carry the product's own picture, whatever picture main has.
 			deepStrictEqual(w.shown(".msg").map((row) => row.querySelector("img")?.getAttribute("src")), ["main's own.png", undefined, m.profile.DEFAULT_AGENT_AVATAR, m.profile.DEFAULT_AGENT_AVATAR], language);
@@ -469,18 +479,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const w = world(m);
 		const work = w.text("workchat.speaker", { id: "a" });
 		w.view.open("a");
-		w.said.questions = ["q1"];
+		w.said.questions = [{ id: "q1", at: at(50) }];
 		w.page([instruction(1, 1), tool(2, "inProgress"), answer("e1", 3, "done")]);
 		const before = [...w.shown(".msg"), ...w.shown(".approval")];
 		w.row(tool(2, "completed", "out"));
 		w.delta("e2", "ha");
 		w.delta("e2", "lf");
-		deepStrictEqual(w.lines(), ["Zig <workchat.tag.instruction>: instruction 1", "bash [completed] ls\nout", `${work}: done`, `${work}: half`, "q1"]);
+		// The step is the first thing the work did here, so its name stands above it.
+		deepStrictEqual(w.lines(), ["Zig <workchat.tag.instruction>: instruction 1", `${work}: `, "bash [completed] ls\nout", `${work}: done`, "q1", `${work}: half`]);
 		const after = [...w.shown(".msg"), ...w.shown(".approval")];
-		deepStrictEqual([after.length, after[0] === before[0], after[1] === before[1], after[3] === before[2]], [4, true, true, true]);
+		deepStrictEqual([after.length, after[0] === before[0], after[1] === before[1], after[2] === before[2], after[4] === before[3]], [5, true, true, true, true]);
 		// The answer that was being written gives way to its row.
 		w.row(answer("e2", 4, "half done"));
-		deepStrictEqual([w.lines().slice(-2), w.shown(".msg").length], [[`${work}: half done`, "q1"], 3]);
+		deepStrictEqual([w.lines().slice(-2), w.shown(".msg").length], [[`${work}: half done`, "q1"], 4]);
 	} },
 	{ name: "C01 a text goes to the work's message address under a new id, and its row follows what became of it", async run(m) {
 		const w = world(m);
@@ -713,7 +724,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		w.work({ state: "completed", ended: true }, id);
 		deepStrictEqual([state.textContent, state.getAttribute("data-tone")], ["state completed", ""]);
 	} },
-	{ name: "H02 the slot of a finished work is emptied from the view, and a work that runs offers its stop instead", run(m) {
+	{ name: "H02 the slot of a finished work is emptied from the view, which says when that failed, and a work that runs offers its stop instead", async run(m) {
 		const w = world(m);
 		w.view.open("a");
 		w.page([]);
@@ -723,37 +734,65 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		w.work({ state: "completed", ended: true, clearable: true });
 		w.button("workchat.clearSlot").click();
 		deepStrictEqual([w.cleared, w.buttons("workchat.stopWork").length, w.shown('[role="group"]').length], [["a"], 0, 0]);
+		await Promise.resolve();
+		strictEqual(w.says("workchat.clearSlot.failed"), false);
+		w.said.clears = false;
+		const told = w.drawn();
+		w.button("workchat.clearSlot").click();
+		await told;
+		deepStrictEqual([w.says("workchat.clearSlot.failed"), w.button("workchat.clearSlot").disabled], [true, false]);
 	} },
-	{ name: "G01 the rows are arranged as replies: the last answer of each one is marked answered, the newest only once the work writes no more", run(m) {
+	{ name: "G01 a reply goes to the answer that ended a turn of the work, which carries the mark; what the work writes after it stands under a name of its own", run(m) {
 		const w = world(m);
 		const last = () => w.arranged.at(-1)!.map(([who, answered]) => [who.replace(/ .*/, ""), answered]);
-		const tool = (id: string, second: number): WorkChatRow => ({ id, itemId: id, at: at(second), type: "tool", name: "bash", status: "completed", summary: "ls", output: "out" });
+		const names = () => w.shown(".msg").filter((row) => row.dataset.who?.startsWith("zigmini")).map((row) => !row.classList.contains("follow"));
+		const step = (id: string, second: number): WorkChatRow => ({ id, itemId: id, at: at(second), type: "tool", name: "bash", status: "completed", summary: "ls", output: "out" });
+		const ends = (itemId: string, second: number, text: string): WorkChatRow => ({ ...answer(itemId, second, text), ends: true }) as WorkChatRow;
 		w.view.open("a");
-		const rows = [instruction(1, 1), answer("e1", 2, "first"), tool("t1", 3), answer("e2", 4, "second"), tool("t2", 5), user(2, 6, "hi"), answer("e3", 7, "third"), tool("t3", 8)];
-		w.page(rows, { work: workOf({ answering: true }) });
-		deepStrictEqual(last(), [["Zig", false], ["zigmini", false], ["progress", false], ["zigmini", true], ["progress", false], ["Me", false], ["zigmini", false], ["progress", false]]);
+		w.page([instruction(1, 1), answer("e1", 2, "first I look"), step("t1", 3), ends("e2", 4, "done"), ends("e3", 5, "later, by itself"), answer("e4", 6, "one more look"), step("t2", 7)], { work: workOf({ answering: true }) });
+		deepStrictEqual(last(), [["Zig", false], ["zigmini", false], ["progress", false], ["zigmini", true], ["zigmini", true], ["zigmini", false], ["progress", false]]);
+		deepStrictEqual(names(), [true, false, true, true]);
+		// What the work says on the way to its answer is set smaller, as in the main chat.
+		deepStrictEqual(w.shown(".msg").filter((row) => row.classList.contains("precomment")).map((row) => row.querySelector(".msg-body")!.children.at(-1)!.textContent), ["first I look", "one more look"]);
 		// The turning mark stands with the name of the reply that is being written, and nowhere once it is done.
-		const busy = () => w.shown(".wc-busy").map((node) => (node.closest(".msg") as El).dataset.who);
-		deepStrictEqual(busy(), ["zigmini (a)"]);
+		const busy = () => w.shown(".wc-busy").length;
+		strictEqual(busy(), 1);
 		const times = w.arranged.length;
 		w.work({ answering: true });
 		strictEqual(w.arranged.length, times, "nothing changed, so nothing is arranged again");
 		w.work({ answering: false });
-		deepStrictEqual([last().slice(-2), busy()], [[["zigmini", true], ["progress", false]], []]);
-		// Behind a newer text of the user the work has written nothing yet.
+		strictEqual(busy(), 0);
+		// Behind a newer text of the user, and behind an answer that ended the turn, the work has written nothing yet.
 		w.work({ answering: true });
-		w.row(user(3, 9, "more"));
-		deepStrictEqual([last().slice(-3), busy()], [[["zigmini", true], ["progress", false], ["Me", false]], []]);
-		w.delta("e4", "ha");
-		deepStrictEqual([last().at(-1), busy().length], [["zigmini", false], 1]);
+		w.row(user(3, 8, "more"));
+		strictEqual(busy(), 0);
+		w.delta("e5", "ha");
+		strictEqual(busy(), 1);
+		w.row(ends("e5", 9, "half"));
+		strictEqual(busy(), 0);
+	} },
+	{ name: "G04 a reply that starts with a step has its name above that step, and the name goes when the older rows show whose step it is", run(m) {
+		const w = world(m);
+		const step = (id: string, second: number): WorkChatRow => ({ id, itemId: id, at: at(second), type: "tool", name: "bash", status: "completed", summary: "ls", output: "out" });
+		const drawn = () => (w.scroller.children[0]!.children as El[]).filter((box) => box.tag === "div").flatMap((box) => box.children as El[]).map((item) => `${item.dataset.who?.split(" ")[0] ?? item.className.split(" ")[0]}${item.classList.contains("follow") ? " follows" : ""}`);
+		w.view.open("a");
+		w.page([step("t1", 2), { ...answer("e1", 3, "done"), ends: true } as WorkChatRow, user(2, 4, "hi"), step("t2", 5), step("t3", 6)], { before: "b", work: workOf({ answering: true }) });
+		deepStrictEqual(drawn(), ["zigmini", "progress follows", "zigmini follows", "Me", "zigmini", "progress follows", "progress follows"]);
+		// The turning mark stands with the name of the reply that has only steps so far.
+		deepStrictEqual(w.shown(".wc-busy").length, 1);
+		// A row that comes in front makes the step part of what the work wrote before it.
+		w.row(answer("e0", 1, "first"));
+		deepStrictEqual(drawn().slice(0, 3), ["zigmini", "progress follows", "zigmini follows"]);
+		strictEqual(w.lines().filter((line) => line.includes("first")).length, 1);
 	} },
 	{ name: "G02 what a tool gave stands short in its line, and a press shows all of it and hides it again", run(m) {
 		const w = world(m);
 		w.view.open("a");
 		const tool = (id: string, output?: string): WorkChatRow => ({ id, itemId: id, at: at(1), type: "tool", name: "bash", status: "completed", summary: "ls", ...(output === undefined ? {} : { output }) });
-		w.page([tool("t1", "one\ntwo\nthree\n"), tool("t2", "alone"), tool("t3")]);
+		// The gateway shortens a long output and says how many lines it had.
+		w.page([{ ...tool("t1", "one\ntwo\nthree\n"), lines: 214 } as WorkChatRow, tool("t2", "alone"), tool("t3")]);
 		const results = () => w.shown(".wc-result");
-		deepStrictEqual(results().map((node) => [node.textContent, node.getAttribute("aria-expanded")]), [[w.text("workchat.tool.more", { first: "one", count: 2 }), "false"], ["alone", "false"]]);
+		deepStrictEqual(results().map((node) => [node.textContent, node.getAttribute("aria-expanded")]), [[w.text("workchat.tool.more", { first: "one", count: 213 }), "false"], ["alone", "false"]]);
 		deepStrictEqual(w.shown(".progress-output").length, 0);
 		results()[0]!.click();
 		deepStrictEqual([w.shown(".progress-output").map((node) => node.textContent), results()[0]!.getAttribute("aria-expanded")], [["one\ntwo\nthree\n"], "true"]);
@@ -776,21 +815,29 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(told(), [...both, [at(9), w.text(`workchat.event.${state}`)]]);
 		}
 	} },
-	{ name: "Q01 the questions of the work stand behind the conversation, keep their card while they wait and leave with their answer", run(m) {
+	{ name: "Q01 a question of the work stands where it was asked, keeps its card while it waits and leaves with its answer", run(m) {
 		const w = world(m);
+		const speaker = w.text("workchat.speaker", { id: "a" });
 		w.view.open("a");
-		w.page([instruction(1, 1)]);
-		w.said.questions = ["q1", "q2"];
+		w.page([instruction(1, 1), user(2, 5, "hi")]);
+		w.said.questions = [{ id: "q1", at: at(3) }, { id: "q2", at: at(6) }];
 		w.view.questions();
 		const cards = w.shown(".approval");
-		deepStrictEqual(w.lines(), ["Zig <workchat.tag.instruction>: instruction 1", "q1", "q2"]);
-		w.said.questions = ["q2"];
-		w.row(answer("e1", 2, "thanks"));
-		deepStrictEqual([w.lines().slice(1), w.shown(".approval")[0] === cards[1]], [[`${w.text("workchat.speaker", { id: "a" })}: thanks`, "q2"], true]);
+		const mine = `Me <workchat.tag.direct>: hi | ${w.text("workchat.delivery.sent")}`;
+		deepStrictEqual(w.lines(), ["Zig <workchat.tag.instruction>: instruction 1", "q1", mine, "q2"]);
+		// The detail hears of the newest one.
+		deepStrictEqual(w.view.events().filter(({ text }) => text === w.text("workchat.event.asked")), [{ at: at(6), text: w.text("workchat.event.asked") }]);
+		w.said.questions = [{ id: "q2", at: at(6) }];
+		w.row(answer("e1", 7, "thanks"));
+		deepStrictEqual([w.lines().slice(1), w.shown(".approval")[0] === cards[1]], [[mine, "q2", `${speaker}: thanks`], true]);
+		// Asked before the oldest row that is here, it stands in front of all of them.
+		w.said.questions = [{ id: "q0", at: at(0) }];
+		w.view.questions();
+		deepStrictEqual(w.lines()[0], "q0");
 		// Another work has its own questions.
 		w.said.questions = [];
 		w.view.open("b");
-		deepStrictEqual([w.shown(".approval").length, w.lines()], [0, []]);
+		deepStrictEqual([w.shown(".approval").length, w.lines(), w.view.events()], [0, [], []]);
 	} },
 	{ name: "P01 the list follows its end while it is read there, and otherwise stays and offers the way to the new rows", run(m) {
 		const w = world(m);
@@ -854,7 +901,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "N01 a change of the language writes every text of the view again", run(m) {
 		const w = world(m);
 		w.view.open("a");
-		w.said.questions = ["q1"];
+		w.said.questions = [{ id: "q1", at: at(50) }];
 		w.page([user(1, 1, "hi", "sent"), note(2, "stopped")], { work: workOf({ answering: true }) });
 		w.said.language = "ko";
 		w.view.language();
@@ -893,7 +940,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		p.frame({ type: "state.snapshot", data: { workChat: true } });
 		p.press("a");
 		p.frame({ type: "work.chat.page", conv: "work:a", data: { workId: "a", before: null, live: { itemId: "e3", text: "half" }, work: workOf({ answering: true }),
-			rows: [instruction(1, 1, "do it"), answer("e1", 2, "done"), tool(3, "completed", "out"), answer("e2", 4, "and more"), user(2, 5, "hi", "sent", ["p.png"]), note(6, "stopped"), note(7, "error", "boom")] } });
+			rows: [instruction(1, 1, "do it"), answer("e1", 2, "done"), tool(3, "completed", "out"), { ...answer("e2", 4, "and more"), ends: true }, user(2, 5, "hi", "sent", ["p.png"]), note(6, "stopped"), note(7, "error", "boom")] } });
 		deepStrictEqual([count(".msg"), count(".msg.mine"), count(".msg-text"), count(".progress"), count(".system"), count(".system.error")], [5, 1, 5, 1, 2, 1]);
 		// Main's instruction is no part of the reply behind it, and the rows of one reply stand under one name.
 		const rows = p.page.host.querySelectorAll(".msg, .progress").map((row) => [row.querySelector(".msg-name")?.textContent, row.classList.contains("follow"), row.querySelectorAll(".msg-state").length, row.querySelectorAll(".wc-busy").length]);
@@ -920,10 +967,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "K02 a press on a card opens the conversation on the Work screen, with the detail of the same work beside it", run(m) {
 		const p = connected(m);
 		p.frame({ type: "state.snapshot", data: { workChat: true, workTodo: true } });
+		// The drawing is drawn again with the new meaning of a press, and the tour finds the mark for its line.
+		deepStrictEqual([p.drawings, p.status.region.hasAttribute("data-talk")], [[true], true]);
 		p.press("a");
 		deepStrictEqual([p.calls, p.sent, p.page.host.hidden, p.history.steps], [["openWork", "select a"], [OPEN_A], false, []]);
-		// It stands in the place of the drawing, which stays in the page out of reach of the keyboard.
-		deepStrictEqual([(p.workPage.parent as El).children.indexOf(p.page.host) - (p.workPage.parent as El).children.indexOf(p.workPage), Reflect.get(p.workPage, "inert"), p.app.classList.contains("work-talk")], [1, true, true]);
+		// It stands in the place of the drawing, which is hidden: parts of it would be drawn over the conversation.
+		deepStrictEqual([(p.workPage.parent as El).children.indexOf(p.page.host) - (p.workPage.parent as El).children.indexOf(p.workPage), p.workPage.hidden, p.app.classList.contains("work-talk")], [1, true, true]);
 		// The detail takes the controls and the events of the work on screen, and of no other work.
 		p.frame({ type: "work.chat.page", conv: "work:a", data: { workId: "a", before: null, live: null, work: workOf(), rows: [user(1, 1, "hi")] } });
 		deepStrictEqual([p.detail.talk!.controls("a") === p.page.view.controls, p.detail.talk!.controls("b"), p.detail.talk!.events("a").length, p.detail.talk!.events("b"), p.detail.pane !== null], [true, null, 1, [], true]);
@@ -932,7 +981,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([p.calls.slice(2), p.sent.slice(1)], [["select b"], [CLOSE_A, { type: "work.chat.open", data: { workId: "b" } }]]);
 		// A gateway that has the feature closed takes everything away again with its first frame.
 		p.frame({ type: "state.snapshot", data: {} });
-		deepStrictEqual(p.detail, { talk: null, pane: null });
+		deepStrictEqual([p.detail, p.drawings.at(-1), p.status.region.hasAttribute("data-talk")], [{ talk: null, pane: null }, false, false]);
 	} },
 	{ name: "K03 Back returns to the drawing: at once beside the detail, and as a step of its own on a phone, where the detail waits for its button", run(m) {
 		const wide = connected(m);
@@ -940,7 +989,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		wide.frame({ type: "state.snapshot", data: { workChat: true } });
 		wide.press("a");
 		back(wide);
-		deepStrictEqual([wide.history.steps, wide.sent, wide.page.host.hidden, Reflect.get(wide.workPage, "inert"), wide.app.classList.contains("work-talk"), wide.doc.activeElement === wide.workTitle], [[], [OPEN_A, CLOSE_A], true, false, false, true]);
+		deepStrictEqual([wide.history.steps, wide.sent, wide.page.host.hidden, wide.workPage.hidden, wide.app.classList.contains("work-talk"), wide.doc.activeElement === wide.workTitle], [[], [OPEN_A, CLOSE_A], true, false, false, true]);
 
 		const phone = connected(m, { phone: true });
 		phone.frame({ type: "state.snapshot", data: { workChat: true } });
@@ -996,4 +1045,28 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id), body, p.calls],
 			[true, { text: "", images: ["upload of 1.png"] }, ["openWork", "select a", "slot a", "upload 1.png", "held held-1"]]);
 	} },
+	{ name: "K06 a work that left the board takes its conversation with it, and a lost connection does not", run(m) {
+		for (const phone of [false, true]) {
+			const p = connected(m, { phone });
+			p.frame({ type: "state.snapshot", data: { workChat: true } });
+			p.press("a");
+			p.board.slots = [null, { id: "b" }];
+			p.board.mode = "unavailable";
+			p.statusDrawn();
+			deepStrictEqual([p.page.host.hidden, p.sent], [false, [OPEN_A]], "no connection says nothing about the work");
+			p.board.mode = "list";
+			p.statusDrawn();
+			// On a phone it goes back a step, so that the step of the conversation does not stay behind.
+			deepStrictEqual([p.page.host.hidden, p.sent, p.history.steps.at(-1)], [true, [OPEN_A, CLOSE_A], phone ? "back" : undefined]);
+			const drawn = p.drawings.length;
+			p.statusDrawn();
+			deepStrictEqual([p.sent.length, p.drawings.length], [2, drawn + 1]);
+		}
+	} },
 ];
+
+/** The lines of web/workchat.js that these guards watch: what stands where in the list, what is offered, and what a press does. */
+export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	"const clearSlot = pictured(", "function toolRow(", "function placed(", "function drawRow(", "function settle(", "function drawLive(", "function arrange(", "function render(",
+	"function submit(", "async function stop(", "events() {", "open(workId) {",
+].map((anchor) => ({ file: "web/workchat.js", anchor, ...(anchor.startsWith("const ") ? { lines: 13 } : {}) }));

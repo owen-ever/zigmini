@@ -409,7 +409,7 @@ const statusParts = {
 	onDismiss: dismissWorkSlot, onOpen: openWorkDetail, userName: nickname, agentName,
 };
 
-/** Clears a finished work's slot. The gateway keeps the slots, so the web and the app show the same board. */
+/** Clears a finished work's slot and says whether that worked. The gateway keeps the slots, so the web and the app show the same board. */
 async function dismissWorkSlot(id) {
 	if (dismissing.has(id)) return;
 	dismissing.add(id);
@@ -418,9 +418,11 @@ async function dismissWorkSlot(id) {
 		const body = await res.json().catch(() => null);
 		if (!res.ok) throw new Error(body?.error ?? `http_${res.status}`);
 		if (applyWorkStatusEvent(workStatus, workStatus.generation, body)) renderWorkStatusAll();
+		return true;
 	} catch (error) {
 		console.warn("work slot dismiss:", error);
 		statusParts.caption.textContent = t("status.dismissFailed");
+		return false;
 	} finally {
 		dismissing.delete(id);
 	}

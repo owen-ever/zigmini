@@ -3,8 +3,9 @@ export type WorkChatRow =
 	/** `messageId`: the id a page sent this text under. */
 	| { id: string; at: string; type: "user"; seq: number; text: string; images?: string[]; delivery: WorkChatDelivery; messageId?: string }
 	| { id: string; at: string; type: "instruction"; seq: number; text: string }
-	| { id: string; at: string; type: "answer"; itemId: string; text: string }
-	| { id: string; at: string; type: "tool"; itemId: string; name: string; summary: string; status: "inProgress" | "completed" | "failed"; output?: string }
+	/** `ends`: the work ended its turn with this answer. `lines` below: how many lines an output had before the gateway shortened it. */
+	| { id: string; at: string; type: "answer"; itemId: string; text: string; ends?: true }
+	| { id: string; at: string; type: "tool"; itemId: string; name: string; summary: string; status: "inProgress" | "completed" | "failed"; output?: string; lines?: number }
 	| { id: string; at: string; type: "note"; note: "stopped" | "error" | "compacted"; text?: string };
 export type WorkChatLive = { itemId: string; text: string } | null;
 export type WorkChatWork = {

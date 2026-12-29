@@ -70,8 +70,10 @@ export function mountWorkChat(element, page) {
 	let asking = false;
 	/** What just went wrong, said in one line under the composer. */
 	let notice = "";
-	/** What is drawn, by row id and by question id, and the answer that is being written. */
-	const rows = new Map(), locals = new Map(), cards = new Map();
+	/** What is drawn, by the id of the row, and the answer that is being written. */
+	const rows = new Map(), locals = new Map();
+	/** The questions of the work that wait, oldest first, as the page last said them. */
+	let asked = [];
 	let live = null;
 	/** Counts the rows that were drawn and taken away, and what it was, with whether an answer is being written, when the rows were last arranged. */
 	let drawings = 0, arranged = "";
@@ -85,11 +87,15 @@ export function mountWorkChat(element, page) {
 	state.setAttribute("role", "status");
 	const stopWork = pictured(button("wc-danger", () => askStop(true)), "circle-x", "workchat.stopWork");
 	const clearSlot = pictured(button("", async () => {
+		const id = chat.view().work.id;
 		clearSlot.disabled = true;
 		try {
-			await page.clearSlot(chat.view().work.id);
+			// An emptied slot closes the view: the work left the board.
+			const emptied = await page.clearSlot(id);
+			if (openId === id) notice = emptied === false ? t("workchat.clearSlot.failed") : "";
 		} finally {
 			clearSlot.disabled = false;
+			render();
 		}
 	}), "eraser", "workchat.clearSlot");
 	// The harmless choice is first and takes the focus, as in the inbox's question before a delete.
@@ -106,8 +112,8 @@ export function mountWorkChat(element, page) {
 	const head = part("header", "wc-head", pictured(button("wc-bare wc-back", () => page.back()), "chevron-left", "workchat.back"), part("div", "wc-heading", title, state), details);
 
 	const hint = part("p", "wc-hint");
-	const rowsBox = part("div", ""), liveBox = part("div", ""), questionsBox = part("div", "wc-questions"), localBox = part("div", "");
-	const list = part("div", "", hint, rowsBox, liveBox, questionsBox, localBox);
+	const rowsBox = part("div", ""), liveBox = part("div", ""), localBox = part("div", "");
+	const list = part("div", "", hint, rowsBox, liveBox, localBox);
 	const scroller = said(part("div", "wc-scroll", list), "workchat.log", "aria-label");
 	scroller.setAttribute("role", "log");
 	// A list that scrolls is reached with the keyboard too.
@@ -199,15 +205,16 @@ export function mountWorkChat(element, page) {
 	}
 
 	/** One line, with what came out short at its end. A press shows all of it, as long as the main chat shows it. */
-	function toolRow({ name, status, summary, output }) {
+	function toolRow({ name, status, summary, output, lines }) {
 		const line = draw.tool({ kind: name, status, summary, output }), all = line.querySelector(".progress-output");
+		if (status === "inProgress") line.querySelector(".i")?.replaceWith(spinner());
 		if (!all) return line;
 		const [first, ...more] = output.trim().split("\n");
 		all.hidden = true;
 		const result = worded(button("wc-result", () => {
 			all.hidden = !all.hidden;
 			result.setAttribute("aria-expanded", String(!all.hidden));
-		}), more.length > 0 ? t("workchat.tool.more", { first, count: more.length }) : first);
+		}), more.length > 0 ? t("workchat.tool.more", { first, count: (lines ?? more.length + 1) - 1 }) : first);
 		result.setAttribute("aria-expanded", "false");
 		line.insertBefore(result, all);
 		return line;
@@ -217,8 +224,22 @@ export function mountWorkChat(element, page) {
 	function noteRow(text, error) {
 		const line = draw.note(text, error);
 		line.classList.add("wc-note");
-		line.insertBefore(icon("info"), line.children[0] ?? null);
+		line.append(icon("info"));
 		return line;
+	}
+
+	/**
+	 * What the list shows: the rows of the gateway, the questions that wait where they were asked, and a name above every step that starts a
+	 * reply. A work often begins with a step and says something only after it.
+	 */
+	function placed(server) {
+		const all = [...server];
+		for (const { id, at } of asked) all.splice(all.findLastIndex((row) => Date.parse(row.at) <= Date.parse(at)) + 1, 0, { id: `question:${id}`, at, type: "question", question: id });
+		return all.flatMap((row, at) => {
+			const before = all[at - 1];
+			const goesOn = before?.type === "tool" || (before?.type === "answer" && !before.ends);
+			return row.type !== "tool" || goesOn ? [row] : [{ id: `${row.id}:head`, at: row.at, type: "head" }, row];
+		});
 	}
 
 	function drawRow(row) {
@@ -227,6 +248,12 @@ export function mountWorkChat(element, page) {
 			case "user": return userRow(row);
 			case "instruction": return messageRow(draw.row({ who: page.names().main, bot: true, ts: row.at, tag: "workchat.tag.instruction" }), row.text);
 			case "answer": return messageRow(workRow(row.at), row.text);
+			case "head": {
+				const el = workRow(row.at).parentElement;
+				el.classList.add("wc-named");
+				return el;
+			}
+			case "question": return part("div", "wc-question", page.question(row.question));
 			case "tool": return toolRow(row);
 			case "note": return noteRow(row.note === "error" && row.text ? t("workchat.note.errorText", { text: row.text }) : t(`workchat.note.${row.note}`), row.note === "error");
 			default: throw new Error(`work_chat_row:${row.type}`);
@@ -279,26 +306,27 @@ export function mountWorkChat(element, page) {
 	 * The days and the replies, as in the main chat: the rows the work wrote one after the other stand under one name, which carries the
 	 * mark that the reply is answered, or the turning mark while the work is still writing it.
 	 */
-	function arrange({ rows: shown, answering: writing }) {
+	function arrange(server, writing) {
 		const now = `${drawings} ${writing}`;
 		if (now === arranged) return;
 		arranged = now;
-		const server = shown.filter((row) => !row.local);
 		server.forEach((row, at) => {
 			if (row.type !== "answer") return;
-			// The last answer of a reply: only steps follow it, up to something the work did not write or, once it writes no more, the end.
-			const next = server.slice(at + 1).find((other) => other.type !== "tool");
-			const last = next === undefined ? !writing && localBox.children.length === 0 : next.type !== "answer";
-			if (last) rows.get(row.id).el.dataset.answered = "";
-			else delete rows.get(row.id).el.dataset.answered;
+			const { el } = rows.get(row.id);
+			if (row.ends) el.dataset.answered = "";
+			else delete el.dataset.answered;
+			// What it says on the way to its answer looks as in the main chat.
+			el.classList.toggle("precomment", !row.ends && server[at + 1]?.type === "tool");
 		});
 		busy.remove();
-		// An instruction of main is no part of what the work wrote around it, though both stand on the same side.
+		// A reply goes to the answer that ended the turn. An instruction of main is no part of what the work wrote around it, though both stand
+		// on the same side.
 		const parts = [[]];
-		server.forEach(({ type }, at) => {
+		server.forEach(({ type, ends }, at) => {
 			const row = rowsBox.children[at];
 			if (type === "instruction") parts.push([row], []);
 			else parts.at(-1).push(row);
+			if (ends) parts.push([]);
 		});
 		parts.at(-1).push(...liveBox.children, ...localBox.children);
 		draw.arrange(parts.filter((part) => part.length > 0));
@@ -328,9 +356,11 @@ export function mountWorkChat(element, page) {
 		const quiet = work === null ? "workchat.loading" : view.rows.length === 0 && view.live === null ? "workchat.empty" : null;
 		hint.hidden = quiet === null;
 		if (quiet) worded(hint, t(quiet));
-		settle(rowsBox, rows, view.rows.filter((row) => !row.local), { key: (row) => row.id, mark: (row) => row, draw: drawRow });
+		asked = openId === null ? [] : page.questions(openId);
+		const server = placed(view.rows.filter((row) => !row.local));
+		// The rows of the view itself are made anew each time and say the same as long as they are there. The page keeps a card current.
+		settle(rowsBox, rows, server, { key: (row) => row.id, mark: (row) => (row.type === "head" || row.type === "question" ? row.at : row), draw: drawRow });
 		drawLive(view.live);
-		settle(questionsBox, cards, openId === null ? [] : page.questions(openId), { key: (id) => id, mark: (id) => id, draw: (id) => page.question(id) });
 		settle(localBox, locals, view.rows.filter((row) => row.local), {
 			key: (row) => row.id, mark: (row) => `${row.delivery} ${row.failure} ${uploads.get(row.id) ?? ""}`, draw: drawRow,
 			// The text was taken or removed while its work is open: its pictures are not shown from their files again.
@@ -346,7 +376,7 @@ export function mountWorkChat(element, page) {
 		composer.hidden = tray.hidden = !offers.write;
 		reopen.hidden = !offers.reopen;
 		worded(noticeLine, notice);
-		arrange(view);
+		arrange(server, view.answering);
 
 		if (pinned) stick();
 		else if (arrived && scroller.scrollHeight > height) unread = true;
@@ -355,8 +385,8 @@ export function mountWorkChat(element, page) {
 
 	/** Takes everything of a work off the list without a word to the state: its texts on their way stay what they are. */
 	function forgetDrawn() {
-		for (const known of [rows, locals, cards]) known.clear();
-		for (const box of [rowsBox, liveBox, questionsBox, localBox]) box.replaceChildren();
+		for (const known of [rows, locals]) known.clear();
+		for (const box of [rowsBox, liveBox, localBox]) box.replaceChildren();
 		live = null;
 	}
 
@@ -540,6 +570,7 @@ export function mountWorkChat(element, page) {
 			if (at >= 0) found.push({ at: all[at].at, text: t("workchat.event.direct") });
 			const answer = at < 0 ? undefined : all.slice(at + 1).find((row) => row.type === "answer");
 			if (answer) found.push({ at: answer.at, text: t("workchat.event.answered") });
+			if (asked.length > 0) found.push({ at: asked.at(-1).at, text: t("workchat.event.asked") });
 			if (work?.ended) found.push({ at: work.updatedAt, text: t(`workchat.event.${work.state}`) });
 			return found;
 		},

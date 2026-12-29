@@ -77,6 +77,17 @@ export const GUARDS: Guard<Modules>[] = [
 			entry("s", { role: "system", content: "hidden" }), entry("t", { role: "assistant", content: [{ type: "thinking", thinking: "hidden" }] })]
 			.flatMap(e => chat.workChatRows(e, privacy)), []);
 	} },
+	{ name: "only the answer that ended a turn says so, and an output says how many lines it had before it was shortened", run({ chat }) {
+		const rows = (e: unknown) => chat.workChatRows(e, privacy) as { ends?: unknown; lines?: unknown; output?: string }[];
+		const said = (stopReason: string | undefined) => rows(entry("a", { role: "assistant", content: [{ type: "text", text: "said" }], ...(stopReason ? { stopReason } : {}) })).map((row) => "ends" in row && row.ends);
+		deepStrictEqual([said("stop"), said("toolUse"), said(undefined)], [[true], [false], [false]]);
+		deepStrictEqual(said("aborted")[0], false);
+		const gave = (text: string) => rows(entry("r", { role: "toolResult", toolCallId: "tool", toolName: "read", content: [{ type: "text", text }] }))[0]!;
+		const long = gave("a line of an output\n".repeat(500));
+		deepStrictEqual([long.lines, long.output!.split("\n").length < 200], [500, true]);
+		deepStrictEqual(["alone", "alone\n", ""].map((text) => "lines" in gave(text)), [false, false, false]);
+		deepStrictEqual(gave("one\ntwo").lines, 2);
+	} },
 	{ name: "an interrupted reply keeps what was written and says how it ended, and a summary shows no text", run({ chat }) {
 		const rows = (e: unknown) => chat.workChatRows(e, privacy);
 		deepStrictEqual(rows({ type: "compaction", id: "c", timestamp: at, summary: "hidden" }), [{ id: "c", at, type: "note", note: "compacted" }]);

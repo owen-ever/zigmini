@@ -9,6 +9,7 @@
 	--wc-control: var(--chip, var(--bg-input));
 	--wc-ink: var(--ink, var(--text));
 	--wc-ink-soft: var(--ink-soft, var(--muted));
+	--wc-ink-strong: var(--ink-strong, var(--text));
 	--wc-line: var(--line, var(--border));
 	--wc-edge: var(--icon, var(--muted));
 	--wc-primary: var(--ink-strong, var(--text));
@@ -20,6 +21,8 @@
 	--wc-tone-danger: var(--danger-ink, var(--danger));
 	--wc-field: var(--field, var(--bg-input));
 	--wc-field-line: var(--line-strong, var(--muted));
+	--wc-field-focus: var(--accent-line, var(--text));
+	--wc-field-shadow: var(--shadow-pop, none);
 	--wc-bar: var(--bar, var(--bg-card));
 	--wc-danger-line: var(--danger-line, var(--danger));
 	--wc-mark: var(--accent-wash, var(--bg-input));
@@ -31,6 +34,12 @@
 	--wc-badge: var(--on-fill, var(--bg-input));
 	--wc-pad: 16px;
 	--wc-pad-head: 22px;
+	--wc-pad-under: 14px;
+	--wc-pad-tag: 3px;
+	--wc-bar-height: 36px;
+	--wc-target-bar: 24px;
+	--wc-icon-stop: 10px;
+	--wc-pad-list: 7px;
 	--wc-pad-foot: 20px;
 	/* As the page's own chat: the sides of the head and the composer, the sides of the rows, and where in a row its text starts. */
 	--wc-side: 28px;
@@ -43,6 +52,12 @@
 	--wc-head-side-narrow: 8px;
 	--wc-target-narrow: 44px;
 	--wc-radius-narrow: 13px;
+	--wc-radius-composer-narrow: 18px;
+	--wc-pad-composer-narrow: 13px 12px 12px;
+	--wc-input-narrow: 27px;
+	--wc-bar-narrow: 44px;
+	--wc-target-bar-narrow: 30px;
+	--wc-reach: 7px;
 	--wc-gap: 8px;
 	--wc-gap-small: 4px;
 	--wc-gap-wide: 12px;
@@ -53,7 +68,7 @@
 	--wc-radius-composer: var(--r-composer, 8px);
 	--wc-target: 30px;
 	--wc-target-wide: 40px;
-	--wc-target-bare: 24px;
+	--wc-target-bare: 38px;
 	--wc-target-small: 24px;
 	--wc-dot: 8px;
 	--wc-thumb: 64px;
@@ -67,17 +82,17 @@
 	--wc-font-small: 12px;
 }
 /* A finger needs a bigger target than a mouse pointer. */
-@media (pointer: coarse) { .workchat { --wc-target: 44px; --wc-target-small: 44px; --wc-target-wide: 44px; --wc-target-bare: 44px; } }
+@media (pointer: coarse) { .workchat { --wc-target: 44px; --wc-target-small: 44px; --wc-target-wide: 44px; --wc-target-bare: 44px; --wc-target-bar: 44px; } }
 
 /* The element is given its size by the page. The list scrolls inside it, and the layout follows the width of the element, not of the page. */
 .workchat { container: workchat / inline-size; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--wc-surface); color: var(--wc-ink); }
 .workchat :focus-visible { outline: var(--wc-ring) solid var(--wc-focus); outline-offset: var(--wc-ring); }
 
-.wc-head { flex: none; display: flex; align-items: flex-start; gap: var(--wc-gap-wide); margin: 0 var(--wc-side); padding: var(--wc-pad-head) 0 var(--wc-pad); border-bottom: var(--wc-hairline) solid var(--wc-line); font-size: var(--wc-font); }
+.wc-head { flex: none; display: flex; align-items: center; gap: var(--wc-gap-wide); margin: 0 var(--wc-side); padding: var(--wc-pad-head) 0 var(--wc-pad-under); border-bottom: var(--wc-hairline) solid var(--wc-line); font-size: var(--wc-font); }
 .wc-heading { flex: 1 1 0; min-width: 0; }
-.wc-title { margin: 0; font-size: var(--wc-font-title); font-weight: 800; line-height: 1.45; overflow-wrap: anywhere; }
-.wc-state { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--wc-gap-small) var(--wc-gap); margin: var(--wc-gap-small) 0 0; }
-.wc-dot { flex: none; align-self: center; width: var(--wc-dot); height: var(--wc-dot); border-radius: 50%; background: var(--wc-ink-soft); }
+.wc-title { margin: 0; color: var(--wc-ink-strong); font-size: var(--wc-font-title); font-weight: 800; line-height: 1.45; overflow-wrap: anywhere; }
+.wc-state { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--wc-gap-small) var(--wc-gap); margin: var(--wc-gap-small) 0 0; font-size: var(--wc-font-small); line-height: 1.45; }
+.wc-dot { flex: none; align-self: center; width: var(--wc-dot); height: var(--wc-dot); border-radius: 50%; background: var(--wc-icon); }
 .wc-state[data-tone="ok"] .wc-dot { background: var(--wc-tone-ok); }
 .wc-state[data-tone="wait"] .wc-dot { background: var(--wc-tone-wait); }
 .wc-state[data-tone="warn"] .wc-dot { background: var(--wc-tone-warn); }
@@ -99,7 +114,7 @@
 /* The icon says it, the words stay for a screen reader. */
 .wc-back > span { position: absolute; clip-path: inset(50%); }
 .wc-bare { flex: none; display: inline-grid; place-items: center; min-width: var(--wc-target-bare); min-height: var(--wc-target-bare); padding: 0; border: 0; border-radius: var(--wc-radius); background: none; color: var(--wc-icon); --i-size: var(--wc-icon-back); }
-.wc-back { margin-left: calc(var(--wc-gap-small) * -1); color: var(--wc-ink); }
+.wc-back { color: var(--wc-ink-strong); }
 /* Beside the conversation the detail is on screen: the button for it is for a narrow view. */
 .wc-details { display: none; }
 .wc-btn { --i-size: var(--wc-icon-small); }
@@ -108,15 +123,15 @@
 @media (prefers-reduced-motion: reduce) { .wc-turning { animation: none; } }
 
 .wc-body { position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
-.wc-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--wc-pad) var(--wc-gutter); scrollbar-color: var(--wc-ink-soft) var(--wc-surface); scrollbar-width: thin; }
+.wc-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--wc-pad-list) var(--wc-gutter) var(--wc-pad); }
 .wc-hint { margin: 0; padding: var(--wc-gap) 0; color: var(--wc-ink-soft); font-size: var(--wc-font); text-align: center; }
 /* The picture of the work's own rows: on white with a thin edge, so that it reads the same on a light and on a dark page. */
 .workchat .msg:not(.mine) > .wc-avatar { box-sizing: border-box; overflow: hidden; border: var(--wc-hairline) solid var(--wc-line); background: var(--wc-badge); }
 .wc-avatar img { display: block; width: 100%; height: 100%; }
 /* A question card stands where the text of a chat row starts. */
-.wc-questions { position: relative; padding-left: var(--wc-indent); }
+.wc-question { position: relative; padding: 0 0 var(--wc-gap) var(--wc-indent); }
 /* It belongs to the reply above it, whose line goes on beside it. */
-.wc-questions:has(*)::before { content: ""; position: absolute; left: 0; top: calc(var(--wc-gap) * -1); bottom: 0; width: var(--wc-ring); background: var(--wc-thread); }
+.wc-question::before { content: ""; position: absolute; left: 0; top: calc(var(--wc-gap) * -2); bottom: var(--wc-gap); width: var(--wc-ring); background: var(--wc-thread); }
 /* It floats over the rows: its glass has the page behind it. */
 .workchat .wc-btn.wc-jump { --under: var(--wc-surface); }
 .wc-jump { position: absolute; left: 50%; bottom: var(--wc-gap); transform: translateX(-50%); }
@@ -131,21 +146,29 @@
 .wc-busy { margin-left: auto; }
 /* Every step stays on screen: the page's own chat shows only the newest one without its event panel. */
 .app .workchat .wc-scroll .progress:not([hidden]) { display: flex; }
+.workchat .progress { margin: var(--wc-gap) 0 var(--wc-gap) var(--wc-indent); }
+.workchat .progress.follow::before { left: calc(var(--wc-indent) * -1); }
 .workchat .progress > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A name with nothing said yet: its first step follows at once. */
+.workchat .wc-named { padding-bottom: 0; }
+/* The mark of a text that is being written stands behind its last word. */
+.workchat .msg-text.streaming > p:last-child { display: inline; }
+.workchat .msg-tag { padding: var(--wc-pad-tag) var(--wc-gap); border-radius: var(--wc-gap); font-weight: 600; }
 .wc-result { flex: 0 1 auto; max-width: 50%; padding: 0; border: 0; background: none; color: var(--wc-ink); font: inherit; font-weight: 700; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .progress[data-state="completed"] > .wc-result { color: var(--wc-ok-ink); }
 .progress[data-state="failed"] > .wc-result { color: var(--wc-tone-danger); }
 .workchat .wc-note { display: flex; align-items: center; justify-content: center; gap: var(--wc-gap); padding: var(--wc-gap-small) 0; --i-size: var(--wc-icon-small); }
+.wc-note > .i { order: -1; }
 .wc-failed { margin: var(--wc-gap-small) 0 0; color: var(--wc-warn-ink); font-size: var(--wc-font); line-height: 1.4; }
 .wc-row-actions { display: flex; flex-wrap: wrap; gap: var(--wc-gap); margin: var(--wc-gap-small) 0; }
 .wc-pictures { display: flex; flex-wrap: wrap; gap: var(--wc-gap-small); margin: var(--wc-gap-small) 0; }
 .wc-pictures img, .wc-thumb img { display: block; width: var(--wc-thumb); height: var(--wc-thumb); border-radius: var(--wc-radius); object-fit: cover; }
 
 .wc-foot { flex: none; display: flex; flex-direction: column; gap: var(--wc-gap-wide); padding: var(--wc-gap-wide) var(--wc-side) var(--wc-pad-foot); font-size: var(--wc-font); }
-.wc-answering { display: flex; align-items: center; gap: var(--wc-gap); }
 .wc-answering-text { flex: 1; min-width: 0; }
-.wc-answering .wc-btn { min-height: var(--wc-target-small); padding: 0 var(--wc-gap); font-size: var(--wc-font-small); font-weight: 700; }
+.wc-answering .wc-btn { min-height: var(--wc-target-bar); padding: 0 var(--wc-gap); font-size: var(--wc-font-small); font-weight: 700; --i-size: var(--wc-icon-stop); }
 .wc-answering, .wc-line { padding: var(--wc-gap) var(--wc-gap-wide); border: var(--wc-hairline) solid var(--wc-line); border-radius: var(--wc-radius-box); background: var(--wc-bar); color: var(--wc-ink); }
+.wc-answering { display: flex; align-items: center; gap: var(--wc-gap); box-sizing: border-box; min-height: var(--wc-bar-height); padding-block: 0; padding-right: var(--wc-gap-small); }
 .wc-line, .wc-notice { margin: 0; line-height: 1.4; }
 .wc-line { display: flex; align-items: center; gap: var(--wc-gap); }
 .wc-notice { color: var(--wc-warn-ink); }
@@ -158,16 +181,26 @@
 .wc-input::placeholder { color: var(--wc-ink-soft); opacity: 1; }
 /* The text field shows its focus on the box around it. */
 .wc-input:focus-visible { outline: none; }
-.wc-composer:has(.wc-input:focus-visible) { outline: var(--wc-ring) solid var(--wc-focus); outline-offset: var(--wc-ring); }
+.wc-composer:has(.wc-input:focus-visible) { border-color: var(--wc-field-focus); box-shadow: var(--wc-field-shadow); }
 .wc-sends { display: flex; gap: var(--wc-gap); margin-left: auto; }
 
 /* In a narrow column the controls and the text field take a row of their own. The 560px is a width of the view: a container query cannot read a property. */
 @container workchat (max-width: 560px) {
-	.wc-head { align-items: center; min-height: var(--wc-head-narrow); margin: 0; padding: var(--wc-gap-small) var(--wc-head-side-narrow); box-sizing: border-box; }
+	/* The end of a reply is read from what follows it: a narrow row has no room to say it as well. */
+	.workchat .msg-state, .wc-busy { display: none; }
+	.wc-head { align-items: center; gap: var(--wc-gap-small); min-height: var(--wc-head-narrow); margin: 0; padding: var(--wc-gap-small) var(--wc-head-side-narrow); box-sizing: border-box; }
 	.wc-bare { min-width: var(--wc-target-narrow); min-height: var(--wc-target-narrow); }
-	.wc-back { margin-left: 0; }
+	/* What a step was about stands under its kind and what came out. */
+	.workchat .progress > span { order: 1; flex-basis: 100%; }
+	.wc-result { margin-left: auto; }
+	.workchat .progress-output { order: 2; }
 	.wc-details { display: inline-grid; }
+	.wc-composer { gap: var(--wc-gap-small); padding: var(--wc-pad-composer-narrow); border-radius: var(--wc-radius-composer-narrow); }
 	.wc-composer .wc-btn { min-height: var(--wc-target-narrow); border-radius: var(--wc-radius-narrow); }
+	.wc-foot { --wc-input-min: var(--wc-input-narrow); --wc-bar-height: var(--wc-bar-narrow); --wc-target-bar: var(--wc-target-bar-narrow); padding-bottom: var(--wc-pad); }
+	/* A finger gets more than what is drawn. */
+	.wc-answering .wc-btn { position: relative; }
+	.wc-answering .wc-btn::after { content: ""; position: absolute; inset: calc(var(--wc-reach) * -1) 0; }
 	.wc-head, .wc-body, .wc-foot { --wc-side: var(--wc-side-narrow); --wc-gutter: var(--wc-gutter-narrow); --wc-indent: var(--wc-indent-narrow); }
 }
 

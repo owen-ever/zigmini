@@ -203,9 +203,9 @@ function feedView(m: Modules, feed: Feed) {
 }
 
 /** Draws the feed with the real renderWorkStatus (no motion) into the fake DOM. Call it, and fire events, inside inDom. */
-function drawFeed(m: Modules, feed: Feed) {
+function drawFeed(m: Modules, feed: Feed, presses: Readonly<Record<string, (id: string) => void>> = {}) {
 	const view = feedView(m, feed);
-	const parts = { graph: new FakeNode("div"), caption: new FakeNode("span"), more: new FakeNode("span"), list: new FakeNode("ul"), tip: new FakeNode("div"), region: new FakeNode("section") };
+	const parts = { graph: new FakeNode("div"), caption: new FakeNode("span"), more: new FakeNode("span"), list: new FakeNode("ul"), tip: new FakeNode("div"), region: new FakeNode("section"), ...presses };
 	m.ws.renderWorkStatus(parts as unknown as Parameters<Modules["ws"]["renderWorkStatus"]>[0], view, new Map(), false);
 	const card = (index: number): FakeNode => {
 		const g = parts.graph.all.find((node) => node.classes.includes("ws-node") && node.getAttribute("data-slot") === String(index));
@@ -395,6 +395,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.ws.heavyMark({ holding: [use("가나다라마바사")], waiting: [] })?.label, "가나다라마바사", "a kind exactly as wide as the room is whole");
 		strictEqual(m.ws.heavyMark({ holding: [use("가나다라마바사아")], waiting: [] })?.label, "가나다라마바…");
 	} },
+	{ name: "a-press-clears-a-finished-slot-and-opens-any-other-work-and-with-the-conversation-every-card-opens-that", run: (m) => inDom(() => {
+		const works = [work("w1"), work("w2", { state: "completed" })];
+		const seen = (names: readonly string[]) => {
+			const pressed: string[] = [];
+			const { card } = drawFeed(m, { items: works, slots: works }, Object.fromEntries(names.map((name) => [name, (id: string) => void pressed.push(`${name} ${id}`)])));
+			for (const at of [0, 1]) card(at).fire("click");
+			const kinds = [0, 1].map((at) => card(at).classes.filter((name) => ["ws-dismissable", "ws-opens"].includes(name)).join());
+			const says = [0, 1].map((at) => ["clear", "open", "talk"].filter((what) => card(at).getAttribute("aria-label")!.includes(m.i18n.t(`workstatus.slot.${what}`))).join());
+			return [pressed, kinds, says, child(card(1), "ws-node-when").textContent.includes(m.i18n.t("workstatus.slot.clear.short"))];
+		};
+		deepStrictEqual(seen(["onDismiss", "onOpen"]), [["onOpen w1", "onDismiss w2"], ["ws-opens", "ws-dismissable"], ["open", "clear"], true]);
+		deepStrictEqual(seen(["onDismiss", "onOpen", "onTalk"]), [["onTalk w1", "onTalk w2"], ["ws-opens", "ws-opens"], ["talk", "talk"], false]);
+	}) },
 	{ name: "a-held-slot-is-a-filled-tag-a-wait-a-dashed-one-and-no-use-draws-nothing-new", run: (m) => inDom(() => {
 		const held = { holding: [TEST], waiting: [MUTATION] };
 		const queued = { holding: [], waiting: [MUTATION] };
