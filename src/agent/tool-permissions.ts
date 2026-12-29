@@ -10,6 +10,7 @@
  */
 import { createHash, randomBytes } from "node:crypto";
 import { hostAllowed, originHosts } from "../gateway-hosts.ts";
+import { fromOtherSite } from "../page-origin.ts";
 import type { Database } from "bun:sqlite";
 import { EVENT_REF } from "../event-ref.ts";
 import type { DeviceRecord } from "../store.ts";
@@ -1472,8 +1473,7 @@ export class AgentToolClients {
 		// D8: browsers send no Origin on a same-origin GET. Such a GET still needs the Host above, the custom header below,
 		// and the Strict cookie and page nonce (principal). A sent Origin must match, a sent Sec-Fetch-Site must be
 		// same-origin, and every other method keeps requiring the matching Origin.
-		const site = req.headers.get("sec-fetch-site");
-		if (site !== null && site !== "same-origin") return refuse("forbidden_origin", 403);
+		if (fromOtherSite(req.headers)) return refuse("forbidden_origin", 403);
 		const origin = req.headers.get("origin");
 		if (origin === null ? req.method !== "GET" : !this.deps.webOrigins.includes(origin)) return refuse("forbidden_origin", 403);
 		if (req.headers.get(AGENT_TOOL_CLIENT_HEADER) !== "1") return refuse("custom_header_required", 403);

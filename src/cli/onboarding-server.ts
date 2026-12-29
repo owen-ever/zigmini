@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { acceptConsent, CONSENT_WORD, type ConsentContext } from "../consent/consent.ts";
 import type { EnginePhase } from "../engine/install.ts";
 import { macOnly } from "../owner-guard.ts";
+import { fromOtherSite, ownFramesOnly } from "../page-origin.ts";
 import { isLanguage, type Language, localize } from "./messages.ts";
 
 /**
@@ -197,8 +198,7 @@ export function startOnboarding(spec: OnboardingSpec): Onboarding | { readonly b
 	/** The page's owner proof; `page` is a top-level page load, which may come from a typed address or `open` (Sec-Fetch-Site none). */
 	const ownerRefusal = (req: Request, kind: "token" | "page" | "api"): Response | null => {
 		if (!origins().some((origin) => req.headers.get("host") === origin.slice("http://".length))) return refuse("forbidden_host");
-		const site = req.headers.get("sec-fetch-site");
-		if (site !== null && site !== "same-origin" && !(kind !== "api" && site === "none")) return refuse("forbidden_site");
+		if (fromOtherSite(req.headers) && !(kind !== "api" && req.headers.get("sec-fetch-site") === "none")) return refuse("forbidden_site");
 		const origin = req.headers.get("origin");
 		if (origin !== null && !origins().includes(origin)) return refuse("forbidden_origin");
 		if (kind === "token") return null;
@@ -269,7 +269,7 @@ export function startOnboarding(spec: OnboardingSpec): Onboarding | { readonly b
 		return refuse("not_found", 404);
 	};
 
-	const handle = async (req: Request): Promise<Response> => {
+	const answer = async (req: Request): Promise<Response> => {
 		// macOnly (todo 3) refuses a non-loopback Host and proxied requests; the page's owner proof follows for every request.
 		const mac = await macOnly(req, true, { ownerRefusal: () => null });
 		if (mac !== null) return mac;
@@ -293,6 +293,7 @@ export function startOnboarding(spec: OnboardingSpec): Onboarding | { readonly b
 		return new Response(Bun.file(asset.file), { headers: { ...NO_STORE, "Content-Type": asset.type } });
 	};
 
+	const handle = async (req: Request): Promise<Response> => ownFramesOnly(await answer(req));
 	const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: handle });
 	port = server.port ?? 0;
 	return {
