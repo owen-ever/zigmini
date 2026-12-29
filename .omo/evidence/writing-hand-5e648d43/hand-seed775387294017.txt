@@ -1,0 +1,15 @@
+seed=775387294017 mutants=14 excluded=0 chosen=14
+handX@IFEQ#0:negate killed: AssertionError: right hand, 77 at 0 of 304 expected:<0> but was:<227>
+handOf@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.ui.Hand
+handCorner@IFEQ#0:negate killed: AssertionError: expected:<BiasAlignment(horizontalBias=1.0, verticalBias=1.0)> but was:<BiasAlignment(horizontalBias=-1.0, verticalBias=1.0)>
+clipMenuX@ICONST_0#0:0to-1 killed: AssertionError: left hand near the left edge expected:<0> but was:<-1>
+handX@ISUB#1:toIADD killed: AssertionError: left hand, 77 at 0 of 304 expected:<227> but was:<381>
+handCorner@ARETURN#1:returnNull killed: NullPointerException: null cannot be cast to non-null type androidx.compose.ui.Alignment
+clipMenuX@ISUB#1:toIADD killed: AssertionError: right hand near the right edge expected:<80> but was:<113>
+handOf@ARETURN#1:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.ui.Hand
+clipMenuX@ISUB#0:toIADD killed: AssertionError: room on both sides, left hand expected:<164> but was:<620>
+clipMenuX@IFEQ#0:negate killed: AssertionError: room on both sides, right hand expected:<400> but was:<164>
+handCorner@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type androidx.compose.ui.Alignment
+clipMenuX@ICONST_0#0:0to1 killed: AssertionError: left hand near the left edge expected:<0> but was:<1>
+handOf@IFEQ#0:negate killed: AssertionError: expected:<Left> but was:<Right>
+handX@ISUB#0:toIADD killed: AssertionError: the mirror image of the mirror image expected:<0> but was:<454>
