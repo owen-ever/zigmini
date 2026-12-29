@@ -91,7 +91,7 @@ class MoreScreenTest {
 
     /** The page actions as AppModel applies them, so a row leads where it leads in the app. */
     private val actions = AppActions(
-        openPage = { state = state.copy(page = it) },
+        openPage = { state = pageShown(state, it) },
         openMore = { state = state.copy(page = AppPage.More, morePage = it) },
         openAccounts = { state = state.copy(morePage = MorePage.Accounts) },
         closeAccounts = { state = state.copy(morePage = null) },
@@ -303,7 +303,7 @@ class MoreScreenTest {
         rule.onNodeWithTag("gateway-update-open-inbox").performClick()
         rule.runOnIdle { assertEquals(AppPage.Inbox, state.page) }
         // An install the gateway cannot update itself only names the new version.
-        state = state.copy(page = AppPage.More, inbox = InboxState(), versionNotice = notice.copy(updatable = false))
+        state = state.copy(page = AppPage.More, morePage = MorePage.Gateway, inbox = InboxState(), versionNotice = notice.copy(updatable = false))
         rule.onNodeWithTag("gateway-update").assertDoesNotExist()
         rule.onNodeWithTag("gateways-gateway-version").assertTextEquals("3.0.0-beta · New version 3.1.0-beta")
     }
