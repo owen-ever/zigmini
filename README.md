@@ -12,6 +12,8 @@ zigmini: a personal AI agent gateway that runs on your own Mac. It connects an A
 
 ## Why zigmini
 
+> I set my standards once, every task running in parallel works by them, and only the decisions that are mine come back to me as a card. So the only thing I spend time on is direction.
+
 - **It runs on your Mac.** The gateway and the engine run on your Mac and keep their data there. The phone connects straight to the Mac over home Wi-Fi, Tailscale or your own HTTPS domain. The project runs no server of its own in between.
 - **It uses the subscription you already have.** Sign in to Claude or ChatGPT on the gateway's setup page. The engine's other providers are there too.
 - **It is made for work that takes a while.** The agent hands long tasks to background work sessions and asks you when it needs a decision. You answer when you have a moment, on the Mac or on the phone.
