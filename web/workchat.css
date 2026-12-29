@@ -19,6 +19,7 @@
 	--wc-tone-warn: var(--warn);
 	--wc-tone-danger: var(--danger-ink, var(--danger));
 	--wc-focus: var(--focus, var(--text));
+	--wc-badge: var(--on-fill, var(--bg-input));
 	--wc-pad: 16px;
 	--wc-indent: 68px;
 	--wc-gap: 8px;
@@ -78,6 +79,9 @@
 .wc-body { position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
 .wc-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--wc-pad) 0; scrollbar-color: var(--wc-ink-soft) var(--wc-surface); scrollbar-width: thin; }
 .wc-hint { margin: 0; padding: var(--wc-gap) var(--wc-pad); color: var(--wc-ink-soft); font-size: var(--wc-font); text-align: center; }
+/* The picture of the work's own rows: on white with a thin edge, so that it reads the same on a light and on a dark page. */
+.workchat .msg:not(.mine) > .wc-avatar { box-sizing: border-box; overflow: hidden; border: var(--wc-hairline) solid var(--wc-line); background: var(--wc-badge); }
+.wc-avatar img { display: block; width: 100%; height: 100%; }
 /* A question card stands where the text of a chat row starts. */
 .wc-questions { padding: 0 var(--wc-pad) 0 var(--wc-indent); }
 .wc-jump { position: absolute; left: 50%; bottom: var(--wc-gap); transform: translateX(-50%); }

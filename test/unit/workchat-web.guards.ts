@@ -194,13 +194,14 @@ function world(m: Modules, language: Language = "en") {
 		stateLabel: (state) => `state ${state}`,
 		modelLabel: (model) => model ? `${model.id} · ${model.thinkingLevel}` : "no model",
 		draw: {
-			row({ who, bot, tag, icon }) {
+			row({ who, bot, tag }) {
 				const row = high(part(bot ? "msg" : "msg mine"));
 				row.dataset.who = who;
 				if (tag) row.dataset.tag = tag;
-				if (icon) row.dataset.icon = icon;
-				const body = part("msg-body");
-				row.append(body);
+				// As the page draws an agent row: with the picture the user gave main.
+				const avatar = part(bot ? "avatar bot-avatar" : "avatar me-avatar"), body = part("msg-body");
+				if (bot) m.profile.renderAgentAvatar(avatar as never, "main's own.png");
+				row.append(avatar, part(bot ? "msg-name bot" : "msg-name"), body);
 				return body;
 			},
 			text(body, value, streaming = false) {
@@ -245,7 +246,7 @@ function world(m: Modules, language: Language = "en") {
 		says: (name: string, params?: Readonly<Record<string, string | number>>) => (host.descendants() as El[]).some((node) => node.isShown() && node.text === text(name, params)),
 		/** The list from top to bottom: a chat row as who wrote it, under which tag, and what is in it; anything else as its own text. */
 		lines: (): string[] => (scroller.children[0]!.children as El[]).filter((box) => box.tag === "div").flatMap((box) => (box.children as El[]).map((item) => item.dataset.who === undefined
-			? item.textContent : `${item.dataset.who}${item.dataset.tag ? ` <${item.dataset.tag}>` : ""}: ${(item.children[0]!.children as El[]).map((piece) => piece.textContent).join(" | ")}`)),
+			? item.textContent : `${item.dataset.who}${item.dataset.tag ? ` <${item.dataset.tag}>` : ""}: ${(item.querySelector(".msg-body")!.children as El[]).map((piece) => piece.textContent).join(" | ")}`)),
 		/** Resolves when the view has drawn again. */
 		drawn: () => new Promise<void>((resolve) => { redrawn.push(resolve); }),
 		page: (rows: WorkChatRow[], more: { before?: string | null; live?: { itemId: string; text: string } | null; work?: WorkChatWork } = {}, id = "a") =>
@@ -397,7 +398,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			w.said.questions = ["q1"];
 			w.page([instruction(1, 1, "do it"), user(2, 2, "wait", "waiting", ["p.png"]), answer("e1", 3, "done"), tool(4, "completed", "out"),
 				note(5, "stopped"), note(6, "error", "boom"), note(7, "error"), note(8, "compacted")], { live: { itemId: "e2", text: "half" } });
-			const work = w.text("workchat.speaker");
+			const work = w.text("workchat.speaker", { id: "a" });
 			deepStrictEqual(w.lines(), [
 				"Zig <workchat.tag.instruction>: do it",
 				`Me <workchat.tag.direct>: p.png | wait | ${w.text("workchat.delivery.waiting")}`,
@@ -407,9 +408,18 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				`${work}: half`,
 				"q1",
 			], language);
-			// The work's own rows carry a letter where main's rows carry its picture.
-			deepStrictEqual(w.shown(".msg").map((row) => row.dataset.icon), [undefined, undefined, [...work][0], [...work][0]], language);
+			// The work's own rows always carry the product's own picture, whatever picture main has.
+			deepStrictEqual(w.shown(".msg").map((row) => row.querySelector("img")?.getAttribute("src")), ["main's own.png", undefined, m.profile.DEFAULT_AGENT_AVATAR, m.profile.DEFAULT_AGENT_AVATAR], language);
 			deepStrictEqual(w.shown(".system").map((line) => line.classList.contains("error")), [false, true, true, false], language);
+		}
+	} },
+	{ name: "N01 a work's own rows carry the name of the product and the start of the work's id, which tell them from main's rows", run(m) {
+		const id = "c87375b4-0000-4000-8000-000000000000";
+		for (const [language, name] of [["en", "zigmini (c87375b4)"], ["ko", "지그미니(c87375b4)"]] as const) {
+			const w = world(m, language);
+			w.view.open(id);
+			w.page([instruction(1, 1, "do it"), answer("e1", 3, "done")], { work: workOf({ id }) }, id);
+			deepStrictEqual(w.lines(), ["Zig <workchat.tag.instruction>: do it", `${name}: done`]);
 		}
 	} },
 	{ name: "R02 a text of the user says how far it got, in every state of the contract", run(m) {
@@ -422,7 +432,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "R03 a row that comes again is drawn in its place, and what did not change stays the element it was", run(m) {
 		const w = world(m);
-		const work = w.text("workchat.speaker");
+		const work = w.text("workchat.speaker", { id: "a" });
 		w.view.open("a");
 		w.said.questions = ["q1"];
 		w.page([instruction(1, 1), tool(2, "inProgress"), answer("e1", 3, "done")]);
@@ -561,8 +571,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([w.shown("textarea").length, w.says("workchat.loading")], [0, true]);
 		w.page([answer("e1", 1, "done")], { work: workOf({ state: "completed", ended: true, canWrite: false, refusal: "folder_missing" }) });
 		deepStrictEqual([w.shown("textarea").length, w.buttons("workchat.send").length, w.says("workchat.readonly.folder_missing"), w.says("workchat.loading")], [0, 0, true, false]);
+		const pictures = w.shown("img").length;
 		w.drop([png("1.png")]);
-		strictEqual(w.shown("img").length, 0);
+		strictEqual(w.shown("img").length, pictures, "a dropped picture is not taken");
 	} },
 	{ name: "D01 a draft belongs to its work: its text and its pictures wait there while another work is open", run(m) {
 		const w = world(m);
@@ -689,7 +700,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(w.lines(), ["Zig <workchat.tag.instruction>: instruction 1", "q1", "q2"]);
 		w.said.questions = ["q2"];
 		w.row(answer("e1", 2, "thanks"));
-		deepStrictEqual([w.lines().slice(1), w.shown(".approval")[0] === cards[1]], [[`${w.text("workchat.speaker")}: thanks`, "q2"], true]);
+		deepStrictEqual([w.lines().slice(1), w.shown(".approval")[0] === cards[1]], [[`${w.text("workchat.speaker", { id: "a" })}: thanks`, "q2"], true]);
 		// Another work has its own questions.
 		w.said.questions = [];
 		w.view.open("b");
@@ -720,7 +731,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "P02 older rows are asked for near the start of the list and come in above what is being read", async run(m) {
 		const w = world(m);
-		const work = w.text("workchat.speaker");
+		const work = w.text("workchat.speaker", { id: "a" });
 		w.view.open("a");
 		w.scroller.clientHeight = 400;
 		w.page([answer("e3", 3, "three"), answer("e4", 4, "four")], { before: "cursor 1" });
@@ -800,6 +811,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([count(".msg"), count(".msg.mine"), count(".msg-text"), count(".progress"), count(".system"), count(".system.error")], [4, 1, 4, 1, 2, 1]);
 		deepStrictEqual(p.page.host.querySelectorAll(".msg-name").map((name) => name.textContent), ["Zig", "Me", "workchat.speaker", "workchat.speaker"]);
 		deepStrictEqual(p.page.host.querySelectorAll(".msg-tag").map((tag) => tag.dataset.i18n), ["workchat.tag.instruction", "workchat.tag.direct"]);
+		// app.js does this over the whole page when the user changes main's name or picture (applyAgentName, applyAgentIcon).
+		const rows = p.page.host.querySelectorAll(".msg").filter((row) => !row.classList.contains("mine"));
+		m.profile.nameAgentRows(rows as never, "Other");
+		m.profile.iconAgentRows(rows as never, "other.png");
+		deepStrictEqual(rows.map((row) => [row.querySelector(".msg-name")!.textContent, row.querySelector("img")!.getAttribute("src")]),
+			[["Other", "other.png"], ["workchat.speaker", m.profile.DEFAULT_AGENT_AVATAR], ["workchat.speaker", m.profile.DEFAULT_AGENT_AVATAR]]);
 		const line = p.page.host.querySelector(".progress")!.textContent;
 		deepStrictEqual(["progress.bash", "ls", "out"].map((part) => line.includes(part)), [true, true, true], line);
 		// The state and the model are said in the words of the page's work cards.

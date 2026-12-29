@@ -1,7 +1,7 @@
 import type { WorkChatWork } from "./workchat-state.js";
 
-/** What the page draws a chat row from, as its own row function takes it. `tag` is a text key; `icon` is a text in place of the agent's picture. */
-export type WorkChatRowSpec = { readonly who: string; readonly bot: boolean; readonly ts: string; readonly tag?: string; readonly icon?: string };
+/** What the page draws a chat row from, as its own row function takes it. `tag` is a text key. */
+export type WorkChatRowSpec = { readonly who: string; readonly bot: boolean; readonly ts: string; readonly tag?: string };
 /** A tool line, as the page's progress line takes it. */
 export type WorkChatToolLine = { readonly kind: string; readonly status: "inProgress" | "completed" | "failed"; readonly summary: string; readonly output?: string };
 /** The page's own drawing of the parts of a chat. None of them puts anything on the page: each returns what it drew. */

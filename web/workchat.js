@@ -4,6 +4,7 @@
 // which the page hands in: this file has no Markdown, card or upload code of its own, and a redesign only moves where it is mounted.
 // The feature ships closed and no shipped page loads this file (src/work-chat-lock.ts). test/fixtures/work-chat-page/connect.js shows how
 // a page connects it.
+import { renderAgentAvatar } from "./profile.js";
 import { createWorkChat } from "./workchat-state.js";
 
 const MAX_PICTURES = 4;
@@ -121,7 +122,20 @@ export function mountWorkChat(element, page) {
 
 	const thumb = (picture) => Object.assign(part("img", ""), { src: picture.url, alt: t("workchat.picture.alt") });
 
-	const workRow = (at) => draw.row({ who: t("workchat.speaker"), bot: true, ts: at, icon: [...t("workchat.speaker")][0] });
+	/** The part of a work's id that tells it from the others. */
+	const shortId = (id) => id.slice(0, 8);
+	/**
+	 * A row that the work wrote: under its own name, always with the product's own picture. Neither is left where the page finds it, because
+	 * the page gives main's name and picture to every agent row (".msg-name.bot", ".bot-avatar") when the user changes them.
+	 */
+	function workRow(at) {
+		const body = draw.row({ who: t("workchat.speaker", { id: shortId(openId) }), bot: true, ts: at }), row = body.parentElement;
+		const avatar = row.querySelector(".bot-avatar");
+		avatar.className = "avatar wc-avatar";
+		renderAgentAvatar(avatar, null);
+		row.querySelector(".msg-name").className = "msg-name";
+		return body;
+	}
 
 	function userRow(row) {
 		const body = draw.row({ who: page.names().user, bot: false, ts: row.at, tag: "workchat.tag.direct" });
@@ -219,7 +233,7 @@ export function mountWorkChat(element, page) {
 			state.setAttribute("data-tone", TONES[work.state] ?? "");
 			worded(model, page.modelLabel(work.model));
 			// The first part names a work in talk; the whole id is copied.
-			worded(idText, work.id.slice(0, 8)).title = work.id;
+			worded(idText, shortId(work.id)).title = work.id;
 		}
 		stopWork.hidden = work?.ended ?? true;
 		stopWork.disabled = !offers.stopWork;
