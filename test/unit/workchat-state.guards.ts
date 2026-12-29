@@ -51,7 +51,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			w.chat.stop("answer");
 			deepStrictEqual(w.chat.open("b"), { type: "work.chat.open", data: { workId: "b" } });
 			deepStrictEqual(w.chat.view(), {
-				work: null, rows: [], live: null, more: false, loadingOlder: false, stopping: null,
+				work: null, rows: [], live: null, answering: false, more: false, loadingOlder: false, stopping: null,
 				offers: { write: false, whyNot: "loading", stopAnswer: false, stopWork: false, reopen: false, clearSlot: false },
 			});
 			deepStrictEqual(w.chat.close(), { type: "work.chat.close", data: { workId: "b" } });
@@ -331,6 +331,24 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			w.work({});
 			deepStrictEqual(w.chat.view().offers, { write: true, whyNot: null, stopAnswer: false, stopWork: true, reopen: false, clearSlot: false });
 			equal(w.say("more work").reopen, false);
+		},
+	},
+	{
+		name: "a work that waits for the user's answer to its question writes nothing, until text of an answer comes",
+		run(m) {
+			const w = world(m);
+			const writes = () => [w.chat.view().answering, w.chat.view().offers.stopAnswer];
+			w.chat.open("a");
+			deepStrictEqual(writes(), [false, false], "nothing is known yet");
+			// The engine's turn stays open while its question waits.
+			w.page([], { work: work({ state: "waiting_input", answering: true }) });
+			deepStrictEqual([writes(), w.chat.stop("answer")], [[false, false], null]);
+			w.delta("i1", "One ");
+			deepStrictEqual(writes(), [true, true]);
+			w.work({ state: "running", answering: true });
+			deepStrictEqual(writes(), [true, true]);
+			w.work({ state: "running", answering: false });
+			deepStrictEqual(writes(), [false, false]);
 		},
 	},
 	{

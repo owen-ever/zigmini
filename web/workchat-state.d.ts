@@ -40,6 +40,8 @@ export type WorkChatView<Picture> = {
 	/** In drawing order; the live answer goes behind the last row that is not `local`. */
 	readonly rows: readonly (WorkChatRow | WorkChatLocalRow<Picture>)[];
 	readonly live: WorkChatLive;
+	/** An answer is being written: not while the engine's turn only waits for the user's answer to a question. */
+	readonly answering: boolean;
 	/** There are older rows. */
 	readonly more: boolean;
 	readonly loadingOlder: boolean;

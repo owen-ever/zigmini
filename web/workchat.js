@@ -240,7 +240,7 @@ export function mountWorkChat(element, page) {
 		});
 
 		foot.hidden = work === null;
-		answering.hidden = !work?.answering;
+		answering.hidden = !view.answering;
 		stopAnswer.disabled = !offers.stopAnswer;
 		const why = offers.write ? (work.ended ? "workchat.ended" : null) : work?.refusal ? `workchat.readonly.${work.refusal}` : null;
 		line.hidden = why === null;

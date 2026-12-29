@@ -81,11 +81,14 @@ export function createWorkChat(page) {
 	const drawn = () => [...rows, ...own().map(({ id, at, text, images, delivery, failure }) =>
 		({ id, at, type: "user", local: true, text, images, delivery: failure === null ? delivery : "failed", failure }))];
 
+	// The engine's turn stays open while its question waits for the user, and nothing is written then.
+	const answering = () => work !== null && work.answering && (work.state !== "waiting_input" || live !== null);
+
 	function offers() {
 		return {
 			write: work?.canWrite ?? false,
 			whyNot: work === null ? "loading" : work.refusal,
-			stopAnswer: work !== null && work.answering && stopping === null,
+			stopAnswer: answering() && stopping === null,
 			// It goes further than a stop of the answer, so it stays offered while that one is on its way.
 			stopWork: work !== null && !work.ended && stopping?.what !== "work",
 			reopen: work !== null && work.ended && work.canWrite,
@@ -194,6 +197,6 @@ export function createWorkChat(page) {
 			if (status === 200) stopping.taken = true;
 			else stopping = null;
 		},
-		view: () => ({ work, rows: drawn(), live, more: before !== null, loadingOlder: asked !== null, stopping: stopping?.what ?? null, offers: offers() }),
+		view: () => ({ work, rows: drawn(), live, answering: answering(), more: before !== null, loadingOlder: asked !== null, stopping: stopping?.what ?? null, offers: offers() }),
 	};
 }
