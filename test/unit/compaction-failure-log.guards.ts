@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { type Modules as HubModules, withHub } from "./compaction-deadlock.guards.ts";
 
-export type Modules = HubModules & { readonly security: typeof import("../../src/security-check.ts") };
+export type Modules = HubModules & { readonly security: typeof import("../../src/security-check.ts"); readonly mask: typeof import("../../src/redact.ts") };
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/hub.ts", anchor: "export function sanitizeProviderError(" },
@@ -165,6 +165,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const logged = raw.filter((line) => line.startsWith("compaction_failed")).join("\n");
 		for (const secret of [canary, MAIL, "/Users", KEY, "conversation text"]) ok(!logged.includes(secret), `log omits ${secret}`);
 	}) },
+	{ name: "a named home folder becomes ~ and what else is found stays hidden", run: async (m) => {
+		const checker = m.security.defaultChecker(), home = ["", "Users", "example"].join("/");
+		strictEqual(m.mask.redact(`${home}/file ${KEY} ${home}`, checker, home), "~/file [redacted] ~");
+	} },
 	{ name: "the provider text is cut to the limit only after its sensitive values are removed", run: async (m) => {
 		const checker = m.security.defaultChecker();
 		const max = m.hub.COMPACTION_ERROR_MAX_CHARS;
@@ -200,5 +204,5 @@ export const GUARDS: readonly Guard<Modules>[] = [
 export const load = async (src: string): Promise<Modules> => ({
 	hub: await import(join(src, "hub.ts")), store: await import(join(src, "store.ts")),
 	approvals: await import(join(src, "approvals.ts")), client: await import(join(src, "omo/client.ts")),
-	security: await import(join(src, "security-check.ts")),
+	security: await import(join(src, "security-check.ts")), mask: await import(join(src, "redact.ts")),
 });

@@ -119,7 +119,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(res.headers.get("content-type"), type, path);
 			ok(Buffer.from(await res.arrayBuffer()).equals(readFileSync(join(m.root, "web", path))), path);
 		};
-		// The page's own sheet now sits beside font.css in the same list, so its type is watched here too.
+		// The page's own sheet and the ones it shares with the web app sit beside font.css in the same list, so they are watched here too.
+		for (const sheet of ["/theme.css", "/icons.css", "/logo.css", "/setup-steps.css"]) await expectFile(sheet, "text/css; charset=utf-8");
 		strictEqual((await client.get("/style.css")).headers.get("content-type"), "text/css; charset=utf-8");
 		await expectFile("/font.css", "text/css; charset=utf-8");
 		await expectFile("/vendor/pretendard-1.3.9/pretendardvariable.css", "text/css; charset=utf-8");

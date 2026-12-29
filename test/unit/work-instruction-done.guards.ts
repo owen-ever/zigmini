@@ -406,6 +406,25 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(await turn("error", "stop"), ["waiting", "Step 1 is done"]);
 		deepStrictEqual(await turn("aborted"), ["unknown", "runtime_not_running"]);
 	}) },
+	{ name: "a work whose answer the user stopped waits again after a turn, and one that a model error cut does not", run: withRig(async (t) => {
+		const { work } = await t.start("Do step 1");
+		t.turnStarts(work);
+		t.store.noteAnswerStopped(work.id);
+		const turn = async (stopReason: string) => {
+			t.turnStarts(work);
+			t.write(work, { id: crypto.randomUUID(), type: "message", message: { role: "assistant", stopReason } });
+			await t.turnEnds(work);
+			const { status, statusReason } = t.store.getWork(work.id)!;
+			return [status, statusReason];
+		};
+		deepStrictEqual(await turn("stop"), ["waiting", "answer_stopped"]);
+		deepStrictEqual(await turn("error"), ["unknown", "runtime_not_running"]);
+	}) },
+	{ name: "a cancel changes no state of a waiting work by itself", run: withRig(async (t) => {
+		const { work } = await finishedInstruction(t);
+		t.store.addWorkCommand(work.id, { kind: "cancel", requestKey: "cancel", sourceSessionPath: t.main, payload: { reason: "enough", mode: "cooperative" } });
+		deepStrictEqual([t.status(work), t.store.getWork(work.id)!.statusReason], ["waiting", "Step 1 is done"]);
+	}) },
 	{ name: "a wait stands until a newer report or instruction, and an instruction without a report keeps it", run: withRig(async (t) => {
 		const { work, command } = await finishedInstruction(t);
 		const now = () => { const { status, statusReason } = t.store.getWork(work.id)!; return [status, statusReason]; };
@@ -462,6 +481,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		t.store.recordWorkUpdate(failed.work.id, { sourceKey: "failed", kind: "failed", commandSeq: 1, summary: "It failed", details: {} });
 		await rejects(t.close({ work_id: failed.work.id, summary: "Fine" }), refusal("work_already_finished"));
 		strictEqual(t.status(failed.work), "failed");
+	}) },
+	{ name: "a close waits until main read what the user wrote to the work", run: withRig(async (t) => {
+		const { work } = await finishedInstruction(t);
+		t.router.userMessage(work.id, { id: crypto.randomUUID(), text: "One more thing", images: [], reopen: false });
+		await rejects(t.close({ work_id: work.id, summary: "The goal is met" }), refusal("unread_user_notes"));
+		ok(t.status(work) !== "completed");
 	}) },
 	{ name: "a close is refused while a turn of the work runs, and works again when it stopped or its session is gone", run: withRig(async (t) => {
 		const { work, command } = await t.start("Do step 1 only");

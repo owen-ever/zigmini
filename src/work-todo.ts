@@ -90,6 +90,11 @@ export async function newestTodo(path: string, from = 0): Promise<{ data?: unkno
 	}
 }
 
+/** The engine's tool for the work's own to-do list. Its result repeats the request that the list serves. */
+export function listTool(name: string): boolean {
+	return name.startsWith("todo");
+}
+
 export class WorkTodoApi {
 	private readonly screens = new WorkScreens();
 	/** What the last read of a shown work found, and where the next one starts. */
@@ -106,7 +111,7 @@ export class WorkTodoApi {
 		this.screens.leave(screen, workId);
 		if (type === "work.todo.close" || !this.d.work(workId)) return true;
 		this.screens.show(workId, screen);
-		void this.read(workId, screen);
+		this.read(workId, screen);
 		return true;
 	}
 
@@ -118,16 +123,16 @@ export class WorkTodoApi {
 	onEvent(workId: string, { type, entry }: OmoEvent): void {
 		if (type !== "entry_appended" || !record(entry) || !record(entry.message)) return;
 		const { role, toolName } = entry.message;
-		if (role === "toolResult" && typeof toolName === "string" && toolName.startsWith("todo") && this.screens.shown(workId)) void this.read(workId);
+		if (role === "toolResult" && typeof toolName === "string" && listTool(toolName) && this.screens.shown(workId)) this.read(workId);
 	}
 
 	/** Something about the works changed; the engine's events may have been missed meanwhile. */
 	changed(): void {
-		for (const id of this.screens.works()) void this.read(id);
+		for (const id of this.screens.works()) this.read(id);
 	}
 
 	/** Sends a changed list to every screen that shows the work, and in any case the list to the `screen` that just opened it. */
-	private read(workId: string, screen?: Screen): Promise<void> {
+	private read(workId: string, screen?: Screen): void {
 		const next = (this.reads.get(workId) ?? Promise.resolve()).then(async () => {
 			const work = this.d.work(workId), before = this.known.get(workId);
 			if (!work) return;
@@ -140,6 +145,5 @@ export class WorkTodoApi {
 		}).catch((error: unknown) => console.error(`work todo ${workId}: ${error instanceof Error ? error.message : String(error)}`))
 			.finally(() => { if (this.reads.get(workId) === next) this.reads.delete(workId); });
 		this.reads.set(workId, next);
-		return next;
 	}
 }

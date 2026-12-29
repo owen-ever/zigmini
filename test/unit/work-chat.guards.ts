@@ -70,8 +70,23 @@ export const GUARDS: Guard<Modules>[] = [
 		for (const kind of ["start", "instruct"]) deepStrictEqual(chat.workChatRows(user({ instructions: "go" }, kind), privacy),
 			[{ id: "cmd", at, type: "instruction", seq: 2, text: "go" }]);
 	} },
+	{ name: "a text in parts reads as one, an output keeps its parts on lines of their own, and an envelope without its identity is no row", run({ chat }) {
+		const parts = [{ type: "text", text: "one " }, { type: "image", data: "x" }, { type: "text", text: "two" }];
+		deepStrictEqual(chat.workChatRows(entry("a", { role: "assistant", content: parts }), privacy).map((row) => "text" in row && row.text), ["one two"]);
+		deepStrictEqual(chat.workChatRows(entry("r", { role: "toolResult", toolCallId: "t", toolName: "read", content: parts }), privacy).map((row) => "output" in row && row.output), ["one \ntwo"]);
+		const input = (identity: object) => entry("input", { role: "user", content: workEnvelope({ version: 1, kind: "instruct", payload: { instructions: "go" }, report_rule: "hidden", ...identity } as never) });
+		deepStrictEqual([{ command_id: "cmd", command_seq: 2 }, { command_id: "cmd" }, { command_seq: 2 }].map((identity) => chat.workChatRows(input(identity), privacy).length), [1, 0, 0]);
+	} },
+	{ name: "an entry that lacks what a row needs gives none, and a thought is never shown, whatever its parts are called", run({ chat }) {
+		const said = { type: "message", message: { role: "assistant", content: "said" } };
+		deepStrictEqual([null, "x", { ...said, timestamp: at }, { ...said, id: "a" }, { ...said, id: 5, timestamp: at }, { ...said, id: "a", timestamp: 5 }].flatMap((one) => chat.workChatRows(one, privacy)), []);
+		const parts = [{ type: "thinking", text: "hidden", id: "t", name: "read" }, { type: "toolCall", id: 5, name: "read" }, { type: "toolCall", id: "t" }];
+		deepStrictEqual(chat.workChatRows(entry("a", { role: "assistant", content: parts }), privacy), []);
+		const gave = (identity: object) => entry("r", { role: "toolResult", content: "out", ...identity });
+		deepStrictEqual([{ toolCallId: "t" }, { toolName: "read" }].flatMap((identity) => chat.workChatRows(gave(identity), privacy)), []);
+	} },
 	{ name: "notices, decisions, watcher requests, cancels and private messages stay hidden", run({ chat }) {
-		const hidden = [{ notice: "merge" }, { notice: "heavy_input" }, { watcher: "status_request" }, { decision_id: "q" }].map(p => user({ instructions: "hidden", ...p }));
+		const hidden = [{ notice: "merge" }, { notice: "heavy_input" }, { watcher: "status_request" }, { decision_id: "q" }, { decision: "A" }].map(p => user({ instructions: "hidden", ...p }));
 		const secret = answer("hidden", null);
 		deepStrictEqual([...hidden, user({ instructions: "hidden" }, "cancel"), { ...secret, type: "custom" }, { ...secret, type: "custom_message" },
 			entry("s", { role: "system", content: "hidden" }), entry("t", { role: "assistant", content: [{ type: "thinking", thinking: "hidden" }] })]

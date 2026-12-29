@@ -5,8 +5,8 @@ import { join } from "node:path";
 import { defaultChecker } from "../../src/security-check.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
-interface Modules { readonly todo: typeof import("../../src/work-todo.ts") }
-export const load = async (src: string): Promise<Modules> => ({ todo: await import(join(src, "work-todo.ts")) });
+interface Modules { readonly todo: typeof import("../../src/work-todo.ts"); readonly screens: typeof import("../../src/work-screens.ts") }
+export const load = async (src: string): Promise<Modules> => ({ todo: await import(join(src, "work-todo.ts")), screens: await import(join(src, "work-screens.ts")) });
 
 const checker = defaultChecker(), home = ["", "Users", "example"].join("/"), privacy = { checker, home };
 const token = ["ghp", "A".repeat(36)].join("_");
@@ -120,6 +120,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await w.over();
 		deepStrictEqual([a.names(), b.names()], [["one", "two"], ["one", "two"]]);
 	}) },
+	{ name: "a work stays shown until the last screen of it leaves, and only the screens that show it hear of it", run({ screens: { WorkScreens } }) {
+		const screens = new WorkScreens(), [a, b] = [[], []].map((got: string[]) => ({ got, send: (text: string) => got.push(text) })) as [Heard, Heard];
+		for (const [work, screen] of [["w", a], ["w", b], ["v", a]] as const) screens.show(work, screen);
+		screens.leave(a, "w");
+		screens.send("w", "one");
+		deepStrictEqual([screens.works(), a.got, b.got], [["w", "v"], [], ["one"]]);
+		screens.leave(b);
+		deepStrictEqual([screens.shown("w"), screens.shown("v"), screens.works()], [false, true, ["v"]]);
+	} },
 	{ name: "only works on a screen are read, and a change whose event was missed is found with the next change of the works", run: (m) => inFile(async (path) => {
 		writeFileSync(path, HEAD + other("no list"));
 		const w = world(m, path), a = w.screen();
@@ -152,6 +161,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([a.names(), b.names()], [[], ["one"]]);
 	}) },
 ];
+
+interface Heard { readonly got: string[]; send(text: string): unknown }
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/work-todo.ts", anchor: "export function workTodoList(" },

@@ -71,6 +71,7 @@ function rig(m: Modules) {
 	store.setThread("main", mainPath);
 	const engine = { held: false, streaming: false, holdError: null as Error | null, prompts: [] as Prompt[], calls: [] as string[] };
 	const errors: unknown[] = [];
+	const told = { updates: 0 };
 	let settled = Promise.withResolvers<void>();
 	const { work } = store.createWork({ ownerConv: "main", title: "A work", goal: "The goal", cwd, sessionPath: workPath, sourceSessionPath: mainPath,
 		requestKey: "start", payload: { instructions: "Begin" } });
@@ -105,14 +106,18 @@ function rig(m: Modules) {
 		},
 	} as unknown as OmoClient;
 	const router = new m.work.WorkRouter(store, omo, {
-		sessionDir: dir, permissionPreset: "full-access", onPublished() {}, onSettled: () => settled.resolve(), onError: (error) => errors.push(error),
+		sessionDir: dir, permissionPreset: "full-access", onPublished() {}, onUpdate: () => void told.updates++, onSettled: () => settled.resolve(), onError: (error) => errors.push(error),
 		pictures: (names) => names.map((name) => ({ type: "image", data: name, mimeType: "image/png" })), children: () => 0,
 	});
 	const event = (type: string, data: Record<string, unknown> = {}) => router.onEvent({ type, sessionId: SESSION, ...data } as OmoEvent);
 	const now = () => store.getWork(work.id)!;
 	let call = 0;
 	const t = {
-		dir, cwd, store, router, engine, errors, work, event, now,
+		dir, cwd, store, router, engine, errors, work, event, now, told,
+		/** Resolves when the router has nothing more to send by itself: no turn of the event loop in a row found any of it. */
+		async quiet() {
+			for (let still = 0; still < 5; still = router["scheduled"].size + router["flights"].size > 0 ? 0 : still + 1) await new Promise((resolve) => setImmediate(resolve));
+		},
 		/** The work took its first command, and its turn runs. */
 		async start(): Promise<WorkItem> {
 			await router.onStatus("ready");
@@ -225,6 +230,77 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(messages[0]!.envelope.report_rule !== start!.envelope.report_rule, "the work is told who wrote it and when to report");
 		deepStrictEqual(t.notes(), [["message", 2]], "main's note is stored once, too");
 	}) },
+	{ name: "a message and a stop go to the engine by themselves, and the board hears of each at once", run: withRig(async (t, m) => {
+		await t.start();
+		// Nothing of the start is left that would send the message as well.
+		await t.quiet();
+		const step = async (act: () => unknown) => {
+			const before = t.told.updates;
+			act();
+			const told = t.told.updates - before;
+			await t.quiet();
+			return told;
+		};
+		deepStrictEqual([await step(() => t.write("Go on")), t.engine.prompts.length, t.engine.prompts.at(-1)!.envelope.payload.instructions], [1, 2, "Go on"]);
+		const before = t.told.updates;
+		await t.router.stopAnswer(t.work.id);
+		deepStrictEqual([t.now().status, t.now().statusReason, t.told.updates > before], ["waiting", "answer_stopped", true], "it waits before the engine says that the turn ended");
+		deepStrictEqual(await step(() => t.router.userStop(t.work.id, "s1")), 1);
+		deepStrictEqual(t.engine.calls.filter((call) => call.startsWith("interrupt")).length, 2);
+		equal(m.user.userMessageId(m.user.userMessageKey(t.work.id, "one")), "one");
+	}) },
+	{ name: "a work that an update cuts goes on, also right after a message, but not when the user stops it or when it has ended", run: async (m) => {
+		const cases: readonly [string, (t: ReturnType<typeof rig>) => unknown, string, number][] = [
+			["runs", () => {}, "running", 1], ["has a new message", (t) => t.write("Go on"), "submitted", 1],
+			["is being stopped", (t) => t.router.userStop(t.work.id, "s1"), "running", 0], ["has ended", (t) => t.report("completed", 1), "completed", 0],
+		];
+		for (const [name, act, status, cut] of cases) await withRig(async (t) => {
+			await t.start();
+			act(t);
+			equal(t.now().status, status, name);
+			t.event("session_closed", { reason: "host_shutdown", cutByUpdate: true });
+			const cuts = t.store["listWorkCommands"](t.work.id).filter(({ payload }) => (payload as { watcher?: string }).watcher === "update_cut");
+			equal(cuts.length, cut, name);
+			await t.router.dispatch(t.work.id);
+		})(m);
+	} },
+	{ name: "a notice of the gateway leaves a work that waits as it is, and asks any other to go on", run: withRig(async (t) => {
+		const states = (["waiting", "waiting_input", "running"] as const).map((status) => {
+			t.store.observeWork(t.work.id, status, "set-up");
+			t.store.addWorkCommand(t.work.id, { kind: "instruct", requestKey: `notice ${status}`, sourceSessionPath: "main", payload: { instructions: "n", notice: "merge" } });
+			return t.now().status;
+		});
+		deepStrictEqual(states, ["waiting", "waiting_input", "submitted"]);
+	}) },
+	{ name: "the time of an ended work moves with a report on its own task and with another end, not with an answer", run: withRig(async (t) => {
+		await t.ended("completed");
+		const moves = (act: () => unknown) => {
+			const was = t.now().updatedAt;
+			for (const taken = Date.now(); Date.now() === taken;);
+			act();
+			return t.now().updatedAt !== was;
+		};
+		equal(moves(() => t.report("progress", 1, "late")), true);
+		t.write("What came out?");
+		await t.router.dispatch(t.work.id);
+		equal(moves(() => t.report("progress", 2, "answer")), false);
+		deepStrictEqual([moves(() => t.report("failed", 2)), t.now().status], [true, "failed"]);
+	}) },
+	{ name: "a gateway that stops takes neither a message nor a stop", run: withRig(async (t) => {
+		await t.start();
+		t.router.stop();
+		throws(() => t.write("Hello"), refusal("work_router_stopped", 503));
+		throws(() => t.router.userStop(t.work.id, "s1"), refusal("work_router_stopped", 503));
+		deepStrictEqual([t.commands(), t.notes()], [1, []]);
+	}) },
+	{ name: "a work that main cancelled is held once it ended, whether or not the engine told that it read the cancel", run: withRig(async (t) => {
+		await t.start();
+		await t.main("cancel", { reason: "enough" });
+		await t.router.dispatch(t.work.id);
+		t.report("cancelled", 2);
+		await t.turnEnds();
+		deepStrictEqual([t.now().status, t.engine.held], ["cancelled", true]);
+	}) },
 	{ name: "pictures go to the engine with the message that names them, and only with that one", run: withRig(async (t) => {
 		await t.start();
 		t.write("Look", { images: ["a.png", "b.png"] });
@@ -302,11 +378,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await t.start();
 		await t.turnEnds();
 		rmSync(t.cwd, { recursive: true });
-		t.write("Still there?");
+		const first = t.write("Still there?", { id: "one" });
 		await t.router.dispatch(t.work.id);
 		const commands = t.commands();
 		t.event("session_closed", { reason: "released" });
 		throws(() => t.write("And now?"), refusal("folder_missing"));
+		equal(t.write("Still there?", { id: "one" }).id, first.id, "the page asks again for the message it already sent");
 		deepStrictEqual([t.commands(), t.notes().length], [commands, 1], "nothing is stored that can never be sent");
 		equal(t.router.reachable(t.now()), false);
 		mkdirSync(t.cwd);
@@ -498,10 +575,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const api = new m.api.WorkChatApi({ store: t.store, work: t.router, watcher: { verdict: () => ({ state: "working", note: null, since: 0 }) as never }, board: { board: { slots: [] } as never },
 			guard: { holdOrPass() {} }, checker: { runtimeOccurrences: () => [] }, home: "/home", mediaDir: t.dir, envelope: () => "",
 			admit: async (operation) => open ? operation() : Response.json({ error: "maintenance_held" }, { status: 503 }) });
+		let last: { error?: string; stopped?: boolean } = {};
 		const ask = async (path: string, body?: Record<string, unknown>) => {
 			const url = new URL(`http://127.0.0.1/api/works/${t.work.id}/chat${path}`);
 			const answer = (await api.handle(new Request(url, body && { method: "POST", body: JSON.stringify({ id: crypto.randomUUID(), ...body }) }), url))!;
-			return [answer.status, ((await answer.json()) as { error?: string }).error];
+			last = await answer.json() as { error?: string; stopped?: boolean };
+			return [answer.status, last.error];
 		};
 		const asked = [["/messages", { text: "Hello" }], ["/stop", { what: "answer" }], ["/stop", { what: "work" }]] as const;
 		equal((await ask(""))[0], 200);
@@ -509,7 +588,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([t.commands(), t.notes(), t.engine.calls], [1, [], []]);
 		open = true;
 		deepStrictEqual([await ask("/stop", { what: "all" }), await ask("/stop", { what: "work", id: "one" })], [[400, "invalid_request"], [400, "invalid_request"]]);
-		for (const [path, body] of asked) deepStrictEqual(await ask(path, body), [200, undefined]);
+		const bare = new URL(`http://127.0.0.1/api/works/${t.work.id}/chat/messages`);
+		equal((await api.handle(new Request(bare, { method: "POST", body: "null" }), bare))!.status, 400);
+		for (const [path, body] of asked) deepStrictEqual([await ask(path, body), last.stopped], [[200, undefined], path === "/stop" ? true : undefined]);
 		deepStrictEqual(t.notes().map(([kind]) => kind), ["message", "stop_answer", "stop_work"]);
 	}) },
 	{ name: "a note shows main a bounded text and the refusal the oldest notes", run: (m) => {
