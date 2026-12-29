@@ -20,6 +20,9 @@ data class PagePlace(val page: AppPage, val more: MorePage?)
 /** What fills the screen once a gateway is enrolled. */
 enum class FrameScreen { EnrollWait, Unreachable, Pages }
 
+/** What stands at the right of a page: nothing, the side column, or the strip that the folded column leaves in its place. */
+enum class SideLook { None, Column, Strip }
+
 /** From this width the four pages stand in a rail at the left; below it they are a bar under the page. */
 const val RAIL_MIN_DP = 600
 
@@ -50,13 +53,14 @@ internal fun barShown(widthDp: Int, keyboardOpen: Boolean): Boolean {
 }
 
 /**
- * Whether the side column (the usage and the work status drawing) stands beside the page: beside the chat and the inbox
- * only. The work page has that drawing itself, so it is never drawn twice.
+ * What stands at the right of [page]: the side column (the usage and the work status drawing), or its strip once the user
+ * [folded] it, beside the chat and the inbox only. The work page has that drawing itself, so it is never drawn twice.
  */
-internal fun sideColumnShown(widthDp: Int, page: AppPage): Boolean {
-    if (widthDp < SIDE_MIN_DP) return false
-    if (page == AppPage.Chat) return true
-    return page == AppPage.Inbox
+internal fun sideLookOf(widthDp: Int, page: AppPage, folded: Boolean): SideLook {
+    if (widthDp < SIDE_MIN_DP) return SideLook.None
+    if (page != AppPage.Chat && page != AppPage.Inbox) return SideLook.None
+    if (folded) return SideLook.Strip
+    return SideLook.Column
 }
 
 /**

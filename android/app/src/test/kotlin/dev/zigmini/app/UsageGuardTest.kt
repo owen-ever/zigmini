@@ -5,6 +5,7 @@ import dev.zigmini.core.GatewayJson
 import dev.zigmini.core.Usage
 import dev.zigmini.core.UsageAccount
 import dev.zigmini.core.UsageBar
+import dev.zigmini.core.UsageBasis
 import dev.zigmini.core.UsageFailure
 import dev.zigmini.core.UsageGap
 import dev.zigmini.core.UsageLimit
@@ -12,6 +13,7 @@ import dev.zigmini.core.UsageNotice
 import dev.zigmini.core.UsageProvider
 import dev.zigmini.core.UsageSide
 import dev.zigmini.core.UsageState
+import dev.zigmini.core.UsageSummary
 import dev.zigmini.core.UsageWindow
 import dev.zigmini.core.usageBarOf
 import dev.zigmini.core.usageDue
@@ -21,8 +23,13 @@ import dev.zigmini.core.usageGapOf
 import dev.zigmini.core.usageLimits
 import dev.zigmini.core.usageNoticeOf
 import dev.zigmini.core.usageOf
+import dev.zigmini.core.usageProviderOf
 import dev.zigmini.core.usageSideOf
+import dev.zigmini.core.usageSummaryOf
 import dev.zigmini.core.usageTimeText
+import java.io.IOException
+import java.lang.reflect.InvocationTargetException
+import java.time.Instant
 import kotlinx.serialization.json.JsonElement
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -36,9 +43,6 @@ import org.objectweb.asm.tree.ClassNode
 import org.objectweb.asm.tree.JumpInsnNode
 import org.objectweb.asm.tree.MethodInsnNode
 import org.objectweb.asm.tree.TypeInsnNode
-import java.io.IOException
-import java.lang.reflect.InvocationTargetException
-import java.time.Instant
 
 /** The usage rules of `dev.zigmini.core.UsageKt`: the shipped functions or one code mutant of them. The numbers are those of the web page's guards (test/unit/usage-web.guards.ts). */
 internal class UsageRules(
@@ -52,10 +56,13 @@ internal class UsageRules(
     val due: (Long?, Long) -> Boolean,
     val side: (String?) -> UsageSide,
     val notice: (Usage?, Boolean, UsageFailure?) -> UsageNotice?,
+    val provider: (String?) -> UsageProvider?,
+    val summary: (Usage?, UsageProvider?, UsageSide) -> UsageSummary?,
 )
 
 internal val shippedUsage = UsageRules(
     ::usageOf, ::usageLimits, ::usageGapOf, ::usageElapsed, ::usageBarOf, ::usageTimeText, ::usageFailureOf, ::usageDue, ::usageSideOf, ::usageNoticeOf,
+    ::usageProviderOf, ::usageSummaryOf,
 )
 
 private val USAGE_NOW: Long = Instant.parse("2026-12-29T03:00:00Z").toEpochMilli()
@@ -227,6 +234,48 @@ internal fun guardUsageNotice(rules: UsageRules) {
     }
 }
 
+/**
+ * Mutation guard 10: the number of the folded side column is the week of no single model of the model's provider: of its first
+ * pinned account, else of the account used last, else the average. The numbers are those of the web page's rule.
+ */
+internal fun guardUsageSummary(rules: UsageRules) {
+    val claude = UsageProvider.Claude
+    val chatGpt = UsageProvider.ChatGpt
+    assertEquals(claude, rules.provider("anthropic-subscription"))
+    assertEquals(chatGpt, rules.provider("chatgpt-subscription"))
+    for (other in listOf(null, "", "xai", "openai-codex")) assertNull("no usage behind $other", rules.provider(other))
+
+    /** An account with a session, a model's week and, with [used], a week of no single model; [last] is how many hours ago it was used. */
+    fun account(number: Int, used: Int?, pinned: Boolean = false, last: Double? = null, provider: UsageProvider = claude): UsageAccount {
+        val other = listOf(usageWin("5h", 90, 1.0, seconds = USAGE_SESSION), usageWin("7d fable", 80, 40.0, "fable"))
+        return usageAccount(provider, number, if (used == null) other else other + usageWin("7d", used, 40.0)).copy(pinned = pinned, lastUsedAt = last?.let { usageAt(-it) })
+    }
+    fun of(vararg accounts: UsageAccount, provider: UsageProvider? = claude, side: UsageSide = UsageSide.Used) = rules.summary(usage(*accounts), provider, side)
+    fun number(percent: Int, basis: UsageBasis, number: Int?, accounts: Int, provider: UsageProvider = claude) = UsageSummary(percent, basis, provider, number, accounts)
+
+    assertNull("nothing was read", rules.summary(null, claude, UsageSide.Used))
+    assertNull("a model without a usage", of(account(1, 10), provider = null))
+    assertNull("no account", of())
+    assertNull("no account of the model's provider", of(account(1, 10, provider = chatGpt)))
+    assertNull("no week of no single model", of(account(1, null, pinned = true, last = 1.0)))
+
+    assertEquals("the pinned account, not the one used last", number(30, UsageBasis.Pinned, 2, 3), of(account(1, 10, last = 1.0), account(2, 30, pinned = true, last = 9.0), account(3, 50, last = 0.5)))
+    assertEquals("the pinned account that comes first", number(30, UsageBasis.Pinned, 1, 2), of(account(1, 30, pinned = true), account(2, 50, last = 0.5)))
+    assertEquals("the first of two pinned ones", number(10, UsageBasis.Pinned, 1, 2), of(account(1, 10, pinned = true, last = 9.0), account(2, 30, pinned = true, last = 1.0)))
+    assertEquals("a pinned account without a week does not count", number(20, UsageBasis.Recent, 2, 1), of(account(1, null, pinned = true), account(2, 20, last = 5.0)))
+
+    assertEquals("the account used last", number(20, UsageBasis.Recent, 2, 3), of(account(1, 10, last = 3.0), account(2, 20, last = 1.0), account(3, 40, last = 2.0)))
+    assertEquals("the first of two used at the same time", number(10, UsageBasis.Recent, 1, 2), of(account(1, 10, last = 1.0), account(2, 20, last = 1.0)))
+    assertEquals("a used one after one that never was", number(20, UsageBasis.Recent, 2, 2), of(account(1, 10), account(2, 20, last = 9.0)))
+    assertEquals("a used one before one that never was", number(10, UsageBasis.Recent, 1, 2), of(account(1, 10, last = 9.0), account(2, 20)))
+
+    assertEquals("the average, rounded", number(16, UsageBasis.Average, null, 2), of(account(1, 10), account(2, 21)))
+    assertEquals("the average of one", number(33, UsageBasis.Average, null, 1), of(account(1, 33)))
+
+    assertEquals("what is left", number(70, UsageBasis.Pinned, 1, 1), of(account(1, 30, pinned = true), side = UsageSide.Left))
+    assertEquals("the accounts of the model's provider alone", number(70, UsageBasis.Pinned, 1, 1, chatGpt), of(account(1, 10, pinned = true), account(1, 70, pinned = true, provider = chatGpt), provider = chatGpt))
+}
+
 internal fun usageGuards(rules: UsageRules) {
     guardUsageParse(rules)
     guardUsageLimits(rules)
@@ -237,6 +286,7 @@ internal fun usageGuards(rules: UsageRules) {
     guardUsageDue(rules)
     guardUsageSide(rules)
     guardUsageNotice(rules)
+    guardUsageSummary(rules)
 }
 
 private const val USAGE_TARGET = "dev.zigmini.core.UsageKt"
@@ -245,6 +295,7 @@ private const val USAGE_TARGET = "dev.zigmini.core.UsageKt"
 private val USAGE_TARGETS = setOf(
     "text", "literal", "time", "usageWindowOf", "usageAccountOf", "usageOf", "usageFailureOf", "weekOf", "usageLimits", "usageAccounts", "usageGapOf",
     "usageUntilReset", "usageElapsed", "usageBarOf", "usageTimeParts", "usageTimeText", "usageDue", "usageSideOf", "usageNoticeOf",
+    "usageProviderOf", "usageSummaryOf", "drawsBefore",
 )
 
 private fun isUsageTarget(name: String) = name.substringBefore('$') in USAGE_TARGETS
@@ -313,6 +364,8 @@ internal object UsageMutator : CodeMutator(
             { asked, now -> call("usageDue", asked, now) as Boolean },
             { call("usageSideOf", it) as UsageSide },
             { usage, loading, failure -> call("usageNoticeOf", usage, loading, failure) as UsageNotice? },
+            { call("usageProviderOf", it) as UsageProvider? },
+            { usage, provider, side -> call("usageSummaryOf", usage, provider, side) as UsageSummary? },
         )
     }
 }
@@ -335,6 +388,8 @@ class UsageGuardTest {
     @Test fun theRememberedSideIsWhatIsLeftUnlessItSaysUsed() = guardUsageSide(shippedUsage)
 
     @Test fun thePanelSaysWhyItHasNoValuesOrThatTheyAreOld() = guardUsageNotice(shippedUsage)
+
+    @Test fun theNumberOfTheFoldedColumnIsTheWeekTheDefaultAgentsModelDrawsOn() = guardUsageSummary(shippedUsage)
 
     @Test fun theUnmutatedClassLoadedApartPassesEveryGuard() = usageGuards(UsageMutator.rulesOf(UsageMutator.original))
 }

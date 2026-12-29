@@ -381,6 +381,8 @@ data class UiState(
     val usage: UsageView = UsageView(),
     /** Whether the usage says what is used or what is left: a choice of this device, kept like [themeChoice]. */
     val usageSide: UsageSide = UsageSide.Left,
+    /** Whether the side column of a wide screen is folded to its strip: a choice of this device, kept like [usageSide]. */
+    val sideFolded: Boolean = false,
     /** The work whose detail covers the work page (ui/WorkDetail.kt); null shows the page. It stays open while another page shows. */
     val workDetail: WorkDetailView? = null,
 ) {
@@ -648,6 +650,7 @@ class AppModel internal constructor(
             themeChoice = themeChoiceOf(prefs.getString(GatewayStore.KEY_THEME, null)),
             lowSpec = prefs.getBoolean(GatewayStore.KEY_LOW_SPEC, false),
             usageSide = usageSideOf(prefs.getString(KEY_USAGE_SIDE, null)),
+            sideFolded = prefs.getBoolean(KEY_SIDE_FOLDED, false),
         )
     }
 
@@ -3346,6 +3349,12 @@ class AppModel internal constructor(
         _ui.update { it.copy(usageSide = side) }
     }
 
+    /** Folds the side column to its strip, or puts it back. It is the same for every gateway, and stays through a restart. */
+    fun setSideFolded(folded: Boolean) {
+        prefs.edit().putBoolean(KEY_SIDE_FOLDED, folded).apply()
+        _ui.update { it.copy(sideFolded = folded) }
+    }
+
     /**
      * A press on a work's card: opens the detail of work [id] over the work page, also from the side column, whose drawing
      * stands beside the chat. Null closes the detail, and a work that is not on the board opens none.
@@ -3613,6 +3622,7 @@ class AppModel internal constructor(
 
         /** The side of the usage this device shows: one value for every gateway, so it stays in the app's own preferences. */
         const val KEY_USAGE_SIDE = "usage_side"
+        const val KEY_SIDE_FOLDED = "side_folded"
         const val POLL_MS = 2_000L
         const val HISTORY_PAGE = 100
 

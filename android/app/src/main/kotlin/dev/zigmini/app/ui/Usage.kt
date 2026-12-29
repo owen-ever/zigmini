@@ -119,16 +119,16 @@ private val PAGE_PADDING = PaddingValues(horizontal = 18.dp, vertical = 12.dp)
 private val COLUMN_PADDING = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 10.dp)
 private val SMALL_PADDING = PaddingValues(horizontal = 8.dp, vertical = 3.dp)
 
+/** Whether the gateway in use has a panel to show: its values, or a word in their place. */
+internal fun usagePanelShown(view: UsageView): Boolean =
+    view.supported != false && (view.usage != null || usageNoticeOf(view.usage, view.loading, view.failure) != null)
+
 /**
- * The usage of [view] with the [side] this device chose. [compact] is the side column of the unfolded mockup, with closer
- * rows. While the screen is started and the panel is composed it asks the model to read ([AppActions.readUsage]) and takes
- * the time from [clock]; in the background it does neither.
+ * The time of [clock], taken again every [LOOK_MS] while the screen is started. With each look the model hears that the usage
+ * is seen ([AppActions.readUsage]) and reads it when a read is due; in the background neither happens.
  */
 @Composable
-internal fun UsagePanel(
-    view: UsageView, side: UsageSide, online: Boolean, actions: AppActions, modifier: Modifier = Modifier,
-    compact: Boolean = false, clock: () -> Long = System::currentTimeMillis,
-) {
+internal fun rememberUsageLook(online: Boolean, actions: AppActions, clock: () -> Long = System::currentTimeMillis): Long {
     val seen = screenStarted()
     var now by remember { mutableLongStateOf(clock()) }
     val look by rememberUpdatedState { actions.readUsage(false) }
@@ -141,9 +141,23 @@ internal fun UsagePanel(
             delay(LOOK_MS)
         }
     }
+    return now
+}
+
+/**
+ * The usage of [view] with the [side] this device chose. [compact] is the side column of the unfolded mockup, with closer
+ * rows, and [foldButton] the button of that column at the end of the head. The panel asks for the usage while it is seen
+ * ([rememberUsageLook]), also before there is anything to show.
+ */
+@Composable
+internal fun UsagePanel(
+    view: UsageView, side: UsageSide, online: Boolean, actions: AppActions, modifier: Modifier = Modifier,
+    compact: Boolean = false, clock: () -> Long = System::currentTimeMillis, foldButton: (@Composable () -> Unit)? = null,
+) {
+    val now = rememberUsageLook(online, actions, clock)
+    if (!usagePanelShown(view)) return
     val usage = view.usage
     val notice = usageNoticeOf(usage, view.loading, view.failure)
-    if (view.supported == false || (usage == null && notice == null)) return
     var picked by rememberSaveable { mutableStateOf<UsageProvider?>(null) }
     // The accounts of a provider that has none any more give their place back to the rows.
     val details = picked?.takeIf { provider -> usage != null && usageAccounts(usage, provider).isNotEmpty() }
@@ -152,7 +166,7 @@ internal fun UsagePanel(
             Modifier.widthIn(max = PANEL_MAX).fillMaxWidth().padding(if (compact) COLUMN_PADDING else PAGE_PADDING),
             verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 9.dp),
         ) {
-            UsageHead(side, actions.setUsageSide)
+            UsageHead(side, actions.setUsageSide, foldButton)
             if (notice != null) UsageNoticeLine(notice, usage, view.loading, now, actions)
             if (usage != null) {
                 if (details != null) UsageDetails(usage, details, side, now, actions) { picked = null }
@@ -163,10 +177,10 @@ internal fun UsagePanel(
     }
 }
 
-/** The title, the switch of the side and the legend of the mark. The switch and the legend go under a title that leaves them no room. */
+/** The title, the switch of the side, the legend of the mark and in the side column [foldButton]. All but the title go under a title that leaves them no room. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun UsageHead(side: UsageSide, choose: (UsageSide) -> Unit) {
+private fun UsageHead(side: UsageSide, choose: (UsageSide) -> Unit, foldButton: (@Composable () -> Unit)?) {
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             tr(UsageStrings, "usage.title"), color = Zig.strong, fontSize = 15.sp, lineHeight = 21.sp, letterSpacing = (-0.3).sp, fontWeight = FontWeight.ExtraBold,
@@ -178,6 +192,7 @@ private fun UsageHead(side: UsageSide, choose: (UsageSide) -> Unit) {
                 Box(Modifier.size(2.dp, 12.dp).background(Zig.pace, RoundedCornerShape(1.dp)))
                 Text(tr(UsageStrings, "usage.pace"), color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 1)
             }
+            foldButton?.invoke()
         }
     }
 }

@@ -18,7 +18,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
   - The side column folds into a strip with three numbers. Below 1024 pixels, or when you zoom in, it opens over the chat, so the chat keeps its width. On a phone the menu is a bar at the bottom.
   - The name at the top left is an animated logo now. It stands still in low-spec mode, with reduced motion, and while the page is covered.
   - The setup page of `zigmini setup` and the setup steps after it have the same look and one common list of steps.
-  - **The app** has the same look and the same light and dark theme. A bar at the bottom holds **Chat**, **Inbox**, **Work** and **More**. On a wide or unfolded phone it stands at the left, and the usage and the work drawing stand beside the chat.
+  - **The app** has the same look and the same light and dark theme. A bar at the bottom holds **Chat**, **Inbox**, **Work** and **More**. On a wide or unfolded phone it stands at the left, and the usage and the work drawing stand beside the chat. The button beside the usage folds that column into a strip with two numbers, as on the web, so the chat gets the room. The app keeps your choice.
   - In the app, **More** holds what the connection screen and the chat's header held: the gateways, the model accounts, the language and the notifications, the checks, the manual, the version and the voice answers. The theme and the low-spec mode are there too. A tap on a work shows its details with its ID.
   - From Android 12 the app also starts in the theme you picked. On Android 11 and older the first moment follows the phone's own setting.
   - Nothing to do after the update. Everything the old page could do is still there; the manual says where.

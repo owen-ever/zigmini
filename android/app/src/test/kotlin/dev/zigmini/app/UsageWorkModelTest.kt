@@ -141,6 +141,19 @@ class UsageWorkModelTest {
         assertNull("the usage of the other gateway is gone", model.ui.value.usage.usage)
     }
 
+    @Test fun theFoldOfTheSideColumnIsKeptOnThisDevice() {
+        val model = model()
+        assertEquals("the column stands at first", false, model.ui.value.sideFolded)
+        model.setSideFolded(true)
+        assertEquals(true, model.ui.value.sideFolded)
+        model.selectGateway(b.gatewayId); drain()
+        // The state of the other gateway is made anew from what the device kept, as at the start of the app.
+        assertEquals("the fold belongs to the device, not to a gateway", true, model.ui.value.sideFolded)
+        model.setSideFolded(false)
+        model.selectGateway(a.gatewayId); drain()
+        assertEquals(false, model.ui.value.sideFolded)
+    }
+
     @Test fun aPressOnACardOpensItsDetailOnTheWorkPageAndReadsIt() {
         val asked = mutableListOf<String>()
         val model = model(workDetail = { asked += it; detail })

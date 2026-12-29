@@ -51,4 +51,27 @@ val UsageStrings: Map<String, Pair<String, String>> = mapOf(
     "usage.failed.kept" to ("Could not read the usage again. These are the values of {time}." to "사용량을 새로 읽지 못했습니다. {time}에 읽은 값입니다."),
     "usage.held" to ("The gateway is busy for a moment. The usage is read again soon." to "게이트웨이가 잠시 바쁩니다. 사용량은 곧 다시 읽습니다."),
     "usage.retry" to ("Retry" to "다시 시도"),
+    // The fold of the side column and the strip that stays in its place (app/ui/SideColumn.kt).
+    "usage.fold.label" to ("Fold the side column" to "오른쪽 칸 접기"),
+    "strip.unfold" to ("Unfold the side column" to "오른쪽 칸 펼치기"),
+    "strip.usage" to ("Usage" to "사용량"),
+    "strip.usage.pinned" to (
+        "Usage: {value}. The weekly limit of {provider} account {number} (the pinned account), which the default agent's model uses" to
+            "사용량: {value}. 기본 에이전트의 모델이 쓰는 {provider} {number}번 계정(고정한 계정)의 주간 한도"
+        ),
+    "strip.usage.recent" to (
+        "Usage: {value}. The weekly limit of {provider} account {number} (the account used last), which the default agent's model uses" to
+            "사용량: {value}. 기본 에이전트의 모델이 쓰는 {provider} {number}번 계정(가장 최근에 쓴 계정)의 주간 한도"
+        ),
+    "strip.usage.average" to (
+        "Usage: {value}. The average weekly limit of the {count} {provider} accounts, which the default agent's model uses" to
+            "사용량: {value}. 기본 에이전트의 모델이 쓰는 {provider} 계정 {count}개의 평균, 주간 한도"
+        ),
+    "strip.usage.single" to (
+        "Usage: {value}. The weekly limit of the one {provider} account, which the default agent's model uses" to
+            "사용량: {value}. 기본 에이전트의 모델이 쓰는 {provider} 계정 하나의 주간 한도"
+        ),
+    "strip.usage.none" to ("Usage: no weekly limit to show for the default agent's model" to "사용량: 기본 에이전트의 모델이 쓰는 계정의 주간 한도가 없습니다"),
+    "strip.works" to ("Works" to "작업"),
+    "strip.works.label" to ("Works: {count}" to "작업 {count}개"),
 )

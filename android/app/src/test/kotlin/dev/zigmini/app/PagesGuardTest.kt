@@ -13,7 +13,7 @@ internal class PageRule(
     val frame: (Boolean, Boolean, AppPage, MorePage?) -> FrameScreen,
     val rail: (Int) -> Boolean,
     val bar: (Int, Boolean) -> Boolean,
-    val side: (Int, AppPage) -> Boolean,
+    val side: (Int, AppPage, Boolean) -> SideLook,
     val back: (AppPage, MorePage?, Boolean) -> PagePlace?,
     val withoutGatewayScreen: (AppPage, MorePage?) -> PagePlace,
     val withoutGatewayData: (AppPage, MorePage?) -> PagePlace,
@@ -22,7 +22,7 @@ internal class PageRule(
 )
 
 internal val shippedPages = PageRule(
-    ::frameScreenOf, ::railShown, ::barShown, ::sideColumnShown, ::backFrom, ::withoutGatewayScreen, ::withoutGatewayData, ::badgeText, ::backClosesDetail,
+    ::frameScreenOf, ::railShown, ::barShown, ::sideLookOf, ::backFrom, ::withoutGatewayScreen, ::withoutGatewayData, ::badgeText, ::backClosesDetail,
 )
 
 /** Every screen of More that can be open, and none. */
@@ -42,16 +42,19 @@ internal fun guardRailAndBar(rule: PageRule) {
     }
 }
 
-/** Mutation guard 2: the side column stands from 800dp, beside the chat and the inbox only; the work page has that drawing itself. */
+/** Mutation guard 2: the side column, or its strip once it is folded, stands from 800dp, beside the chat and the inbox only; the work page has that drawing itself. */
 internal fun guardSideColumn(rule: PageRule) {
-    for (page in AppPage.entries) {
-        for (width in listOf(390, 600, 720, 799)) assertFalse("no side column at ${width}dp on $page", rule.side(width, page))
-    }
-    for (width in listOf(800, 801, 932, 1280)) {
-        assertTrue("beside the chat at ${width}dp", rule.side(width, AppPage.Chat))
-        assertTrue("beside the inbox at ${width}dp", rule.side(width, AppPage.Inbox))
-        assertFalse("the work page draws the work status itself at ${width}dp", rule.side(width, AppPage.Work))
-        assertFalse("the More page has no side column at ${width}dp", rule.side(width, AppPage.More))
+    for (folded in listOf(false, true)) {
+        for (page in AppPage.entries) {
+            for (width in listOf(390, 600, 720, 799)) assertEquals("nothing at the right at ${width}dp on $page", SideLook.None, rule.side(width, page, folded))
+        }
+        val look = if (folded) SideLook.Strip else SideLook.Column
+        for (width in listOf(800, 801, 932, 1280)) {
+            assertEquals("beside the chat at ${width}dp", look, rule.side(width, AppPage.Chat, folded))
+            assertEquals("beside the inbox at ${width}dp", look, rule.side(width, AppPage.Inbox, folded))
+            assertEquals("the work page draws the work status itself at ${width}dp", SideLook.None, rule.side(width, AppPage.Work, folded))
+            assertEquals("the More page has nothing at its right at ${width}dp", SideLook.None, rule.side(width, AppPage.More, folded))
+        }
     }
 }
 
@@ -131,7 +134,7 @@ internal fun guardDetailBack(rule: PageRule) {
 }
 
 private val PAGE_FUNCTIONS = setOf(
-    "frameScreenOf", "railShown", "barShown", "sideColumnShown", "backFrom", "withoutGatewayScreen", "withoutGatewayData", "badgeText", "backClosesDetail",
+    "frameScreenOf", "railShown", "barShown", "sideLookOf", "backFrom", "withoutGatewayScreen", "withoutGatewayData", "badgeText", "backClosesDetail",
 )
 
 internal object PagesMutator : CodeMutator("dev.zigmini.app.PagesKt", { it in PAGE_FUNCTIONS }, emptyMap())
@@ -149,7 +152,7 @@ internal fun pageRuleOf(bytes: ByteArray?): PageRule {
         { waiting, failed, page, more -> methods.getValue("frameScreenOf").callStatic(waiting, failed, page, more) as FrameScreen },
         { width -> methods.getValue("railShown").callStatic(width) as Boolean },
         { width, keyboardOpen -> methods.getValue("barShown").callStatic(width, keyboardOpen) as Boolean },
-        { width, page -> methods.getValue("sideColumnShown").callStatic(width, page) as Boolean },
+        { width, page, folded -> methods.getValue("sideLookOf").callStatic(width, page, folded) as SideLook },
         { page, more, failed -> methods.getValue("backFrom").callStatic(page, more, failed) as PagePlace? },
         { page, more -> methods.getValue("withoutGatewayScreen").callStatic(page, more) as PagePlace },
         { page, more -> methods.getValue("withoutGatewayData").callStatic(page, more) as PagePlace },
@@ -161,7 +164,7 @@ internal fun pageRuleOf(bytes: ByteArray?): PageRule {
 class PagesGuardTest {
     @Test fun theBarStandsBelow600dpTheRailFromThereAndAnOpenKeyboardHidesTheBar() = guardRailAndBar(shippedPages)
 
-    @Test fun theSideColumnStandsFrom800dpBesideTheChatAndTheInboxOnly() = guardSideColumn(shippedPages)
+    @Test fun theSideColumnOrItsStripStandsFrom800dpBesideTheChatAndTheInboxOnly() = guardSideColumn(shippedPages)
 
     @Test fun backLeavesAScreenOfMoreForItsListAndEveryOtherPageForTheChat() = guardBack(shippedPages)
 
@@ -177,9 +180,9 @@ class PagesGuardTest {
     @Test fun theWidthsOfTheMockupsGiveTheirThreeLayouts() {
         assertEquals(600, RAIL_MIN_DP)
         assertEquals(800, SIDE_MIN_DP)
-        fun layout(width: Int) = Triple(barShown(width, false), railShown(width), sideColumnShown(width, AppPage.Chat))
-        assertEquals("a phone: the bar", Triple(true, false, false), layout(390))
-        assertEquals("between the limits: the rail without the side column", Triple(false, true, false), layout(720))
-        assertEquals("the unfolded phone: the rail, a chat of 360dp and the side column", Triple(false, true, true), layout(800))
+        fun layout(width: Int) = Triple(barShown(width, false), railShown(width), sideLookOf(width, AppPage.Chat, false))
+        assertEquals("a phone: the bar", Triple(true, false, SideLook.None), layout(390))
+        assertEquals("between the limits: the rail without the side column", Triple(false, true, SideLook.None), layout(720))
+        assertEquals("the unfolded phone: the rail, a chat of 360dp and the side column", Triple(false, true, SideLook.Column), layout(800))
     }
 }

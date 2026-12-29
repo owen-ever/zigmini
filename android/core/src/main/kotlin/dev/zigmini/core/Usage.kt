@@ -37,6 +37,8 @@ data class UsageAccount(
     val state: UsageState,
     val windows: List<UsageWindow>,
     val readAt: String?,
+    /** When a session last used the account; null when it never did, and from a gateway that does not say it. */
+    val lastUsedAt: String? = null,
 )
 
 data class Usage(val accounts: List<UsageAccount>, val readAt: String?)
@@ -67,7 +69,7 @@ private fun usageAccountOf(element: JsonElement): UsageAccount? {
     val name = json.text("name") ?: return null
     val state = json.text("state").let { wire -> UsageState.entries.firstOrNull { it.wire == wire } } ?: return null
     val windows = (json["windows"] as? JsonArray).orEmpty().mapNotNull(::usageWindowOf)
-    return UsageAccount(provider, number, name, json.literal("pinned")?.booleanOrNull == true, state, windows, json.time("readAt"))
+    return UsageAccount(provider, number, name, json.literal("pinned")?.booleanOrNull == true, state, windows, json.time("readAt"), json.time("lastUsedAt"))
 }
 
 /** Protocol boundary: a malformed answer is null; a malformed account or window, or one of a state this app does not know, is left out. */
@@ -148,6 +150,56 @@ fun usageLimits(usage: Usage): List<UsageLimit> = UsageProvider.entries.flatMap 
 
 /** The accounts of [provider] with all their windows, for the detail view. */
 fun usageAccounts(usage: Usage, provider: UsageProvider): List<UsageAccount> = usage.accounts.filter { it.provider == provider }
+
+/** Whose weekly limit the number of the folded side column is: the pinned account's, the one's used last, or the average of them all. */
+enum class UsageBasis(val wire: String) { Pinned("pinned"), Recent("recent"), Average("average") }
+
+/** The number of the folded side column. [number] is the account of [provider] it belongs to, null for an average; [accounts] is how many of them have a week. */
+data class UsageSummary(val percent: Int, val basis: UsageBasis, val provider: UsageProvider, val number: Int?, val accounts: Int)
+
+/** Whose accounts a model draws on, by the engine's name of the model's provider; null for a provider without a usage. */
+fun usageProviderOf(modelProvider: String?): UsageProvider? {
+    if (modelProvider == "anthropic-subscription") return UsageProvider.Claude
+    if (modelProvider == "chatgpt-subscription") return UsageProvider.ChatGpt
+    return null
+}
+
+/** Whether [account] stands for the number before [best]: the first pinned one, and without one the account used last (of two used at the same time the first). */
+private fun drawsBefore(account: UsageAccount, best: UsageAccount?): Boolean {
+    if (best != null && best.pinned) return false
+    if (account.pinned) return true
+    val at = account.lastUsedAt ?: return false
+    val bestAt = best?.lastUsedAt ?: return true
+    return msOf(at) > msOf(bestAt)
+}
+
+/**
+ * The number of the folded side column (web/usage.js usageSummary): the weekly limit of no single model that the default
+ * agent's model draws on. Of the accounts of [provider] that have one it is the week of the account [drawsBefore] picks, and
+ * the average of them all when none is pinned or was ever used. Null without a provider, an answer or such a week.
+ */
+fun usageSummaryOf(usage: Usage?, provider: UsageProvider?, side: UsageSide): UsageSummary? {
+    if (usage == null) return null
+    if (provider == null) return null
+    var accounts = 0
+    var sum = 0
+    var used = 0
+    var one: UsageAccount? = null
+    for (account in usage.accounts) {
+        if (account.provider != provider) continue
+        val week = weekOf(account, null) ?: continue
+        accounts++
+        sum += week.usedPercent
+        if (drawsBefore(account, one)) {
+            one = account
+            used = week.usedPercent
+        }
+    }
+    if (accounts == 0) return null
+    val basis = if (one == null) UsageBasis.Average else if (one.pinned) UsageBasis.Pinned else UsageBasis.Recent
+    if (one == null) used = Math.round(sum.toDouble() / accounts).toInt()
+    return UsageSummary(if (side == UsageSide.Used) used else 100 - used, basis, provider, one?.number, accounts)
+}
 
 /** Why an account shows no value for a limit; [None]: it answered without that limit. [note] is the key of its sentence. */
 enum class UsageGap(val note: String) {
@@ -256,6 +308,16 @@ fun usageWindowName(window: UsageWindow, lang: UiLanguage = UiLanguage.EN): Stri
 /** "42% left", "58% used". */
 fun usageValueText(percent: Int, side: UsageSide, lang: UiLanguage = UiLanguage.EN): String =
     I18n.t(UsageStrings, "usage.value.${side.wire}", lang, "percent" to percent.toString())
+
+/** What TalkBack reads for the number of the folded side column: the value, and whose weekly limit it is. */
+fun usageSummarySaid(summary: UsageSummary?, side: UsageSide, lang: UiLanguage = UiLanguage.EN): String {
+    if (summary == null) return I18n.t(UsageStrings, "strip.usage.none", lang)
+    val basis = if (summary.basis == UsageBasis.Average && summary.accounts == 1) "single" else summary.basis.wire
+    return I18n.t(
+        UsageStrings, "strip.usage.$basis", lang, "value" to usageValueText(summary.percent, side, lang), "provider" to summary.provider.title,
+        "number" to summary.number?.toString().orEmpty(), "count" to summary.accounts.toString(),
+    )
+}
 
 /** The one sentence TalkBack reads for a cell instead of its picture. A place that [UsageLimit.isEmpty] tells is empty is not read at all. */
 fun usageCellSaid(cell: UsageCell, side: UsageSide, nowMs: Long, lang: UiLanguage = UiLanguage.EN, zone: ZoneId = ZoneId.systemDefault()): String {

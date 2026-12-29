@@ -93,7 +93,7 @@ private fun usage() = usageOf(GatewayJson.parseToJsonElement("""{"readAt":"${ago
 internal fun renewalState(lang: UiLanguage): UiState {
     val home = GatewayEntry("a".repeat(32), "https://home.example", 1, name = "Zig")
     val office = GatewayEntry("b".repeat(32), "https://office.example", 2, name = "Bari")
-    val opus = ModelChoice("anthropic", "claude-opus", "Claude Opus")
+    val opus = ModelChoice("anthropic-subscription", "claude-opus", "Claude Opus")
     val entry = AccountEntry("one", needsSignIn = false, serves = true, pinned = true, canPin = true)
     fun provider(id: String, name: String, accounts: List<AccountEntry>) = AccountProvider(id, name, "oauth", accounts.isNotEmpty(), null, false, true, accounts)
     return UiState(
@@ -126,6 +126,8 @@ abstract class RenewalCapture(private val device: String) {
         "chat" to { s -> s },
         "notice" to { s -> s.copy(versionNotice = VersionNotice("3.3.2-beta", "3.4.0-beta", updatable = true)) },
         "inbox" to { s -> s.copy(page = AppPage.Inbox) },
+        "folded" to { s -> s.copy(sideFolded = true) },
+        "folded-inbox" to { s -> s.copy(sideFolded = true, page = AppPage.Inbox) },
         "work" to { s -> s.copy(page = AppPage.Work) },
         "detail" to { s -> s.copy(page = AppPage.Work, workDetail = WorkDetailView("w-login", detail = WorkDetail(ago(95), ago(12), tr(s.uiLanguage, "문구를 고르기를 기다립니다", "It waits for a choice of the text"), listOf(
             WorkReport(ago(12), "question", tr(s.uiLanguage, "오류 문구를 여쭸습니다", "Asked which error text to use")), WorkReport(ago(50), "progress", tr(s.uiLanguage, "화면을 고쳤습니다", "Changed the page")),
@@ -150,6 +152,9 @@ abstract class RenewalCapture(private val device: String) {
         rule.waitForIdle()
         rule.onNodeWithTag("input").performTextInput(tr(lang, "검색 화면도 같이 확인해 줘", "Check the search page as well"))
         shoot("typing-$look")
+        state.value = base.copy(sideFolded = true)
+        shoot("folded-typing-$look")
+        state.value = base
         rule.onNodeWithTag("input").performTextClearance()
     }
 

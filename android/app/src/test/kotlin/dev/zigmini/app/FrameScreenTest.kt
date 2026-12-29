@@ -2,29 +2,45 @@ package dev.zigmini.app
 
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
 import dev.zigmini.app.ui.AppActions
+import dev.zigmini.app.ui.UsageView
 import dev.zigmini.app.ui.ZigApp
 import dev.zigmini.app.ui.ZigTheme
 import dev.zigmini.core.ChatState
 import dev.zigmini.core.DecisionCounters
 import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.InboxState
+import dev.zigmini.core.ModelChoice
+import dev.zigmini.core.ModelInfo
+import dev.zigmini.core.Usage
+import dev.zigmini.core.UsageAccount
+import dev.zigmini.core.UsageProvider
+import dev.zigmini.core.UsageState
+import dev.zigmini.core.UsageWindow
+import dev.zigmini.core.WorkItemKind
+import dev.zigmini.core.WorkItemState
 import dev.zigmini.core.WorkStatus
+import dev.zigmini.core.WorkStatusItem
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -54,7 +70,8 @@ class FrameScreenTest {
     private val items = mapOf(AppPage.Chat to "page-chat", AppPage.Inbox to "inbox-open", AppPage.Work to "status-toggle", AppPage.More to "page-more")
 
     private fun show(keyboardOpen: Boolean = false) = rule.setContent {
-        ZigTheme { ZigApp(state.value, AppActions(openPage = { state.value = state.value.copy(page = it) }), keyboardOpen) }
+        val actions = AppActions(openPage = { state.value = state.value.copy(page = it) }, setSideFolded = { state.value = state.value.copy(sideFolded = it) })
+        ZigTheme { ZigApp(state.value, actions, keyboardOpen) }
     }
 
     private fun open(page: AppPage) = rule.runOnIdle { state.value = state.value.copy(page = page) }
@@ -107,6 +124,64 @@ class FrameScreenTest {
             rule.onAllNodesWithTag("work-status").assertCountEquals(drawings)
             rule.onAllNodesWithTag("work-status-diagram").assertCountEquals(drawings)
         }
+    }
+
+    /** The strip stands in the place of the column, draws no work status and leaves the chat the room of the column. */
+    private fun verifyFolded(columnChat: Float) {
+        rule.onNodeWithTag("side-column").assertDoesNotExist()
+        rule.onNodeWithTag("side-strip").assertIsDisplayed()
+        rule.onAllNodesWithTag("work-status-diagram").assertCountEquals(0)
+        assertEquals("the chat is wider by what the strip saves", columnChat + 292f, inputWidth(), 1f)
+    }
+
+    private fun inputWidth(): Float = rule.onNodeWithTag("input").getBoundsInRoot().let { (it.right - it.left).value }
+
+    @Test
+    @Config(qualifiers = "w800dp-h600dp-xxhdpi")
+    fun theSideColumnFoldsToAStripAndEachOfItsNumbersOpensItAtItsPart() {
+        val account = UsageAccount(UsageProvider.Claude, 2, "login-2", true, UsageState.Ok, listOf(UsageWindow("7d", null, 604_800, 58, null)), null)
+        val work = WorkStatusItem(WorkItemKind.Work, "w1", "main", "Work", WorkItemState.Running, "2026-12-29T00:00:00.000Z")
+        state.value = state.value.copy(
+            usage = UsageView(supported = true, usage = Usage(listOf(account), "2026-12-29T00:00:00.000Z")), workStatus = WorkStatus(1, listOf(work), listOf(work, null, null, null, null, null)),
+            models = ModelInfo(current = ModelChoice("anthropic-subscription", "opus", "Opus")),
+        )
+        show()
+        val wide = inputWidth()
+        rule.onNodeWithTag("side-fold").assertIsDisplayed().assertHeightIsAtLeast(44.dp).assertContentDescriptionEquals("Fold the side column")
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Collapse)).performClick()
+        verifyFolded(wide)
+        rule.onNodeWithTag("side-usage").assertContentDescriptionEquals("Usage: 42% left. The weekly limit of Claude account 2 (the pinned account), which the default agent's model uses")
+        rule.onNodeWithTag("side-works").assertContentDescriptionEquals("Works: 1").performClick()
+        rule.onNodeWithTag("side-strip").assertDoesNotExist()
+        rule.onNodeWithTag("work-status-diagram").assertIsDisplayed()
+        rule.onNodeWithTag("work-status-caption").assertIsDisplayed()
+
+        rule.onNodeWithTag("side-fold").performScrollTo().performClick()
+        rule.onNodeWithTag("side-usage").performClick()
+        rule.onNodeWithTag("usage-title").assertIsDisplayed()
+
+        // The fold stays over the pages, and the button of the strip opens the column too.
+        rule.onNodeWithTag("side-fold").performClick()
+        open(AppPage.More)
+        rule.onNodeWithTag("side-strip").assertDoesNotExist()
+        open(AppPage.Inbox)
+        rule.onNodeWithTag("side-strip").assertIsDisplayed()
+        rule.onNodeWithTag("side-unfold").assertHeightIsAtLeast(44.dp).assertContentDescriptionEquals("Unfold the side column")
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Expand)).performClick()
+        rule.onNodeWithTag("side-column").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h600dp-xxhdpi")
+    fun theColumnOfAGatewayWithoutTheUsageFoldsToo() {
+        state.value = state.value.copy(usage = UsageView(supported = false))
+        show()
+        val wide = inputWidth()
+        rule.onNodeWithTag("usage-panel").assertDoesNotExist()
+        rule.onNodeWithTag("side-fold").assertIsDisplayed().performClick()
+        verifyFolded(wide)
+        rule.onNodeWithTag("side-usage").assertDoesNotExist()
+        rule.onNodeWithTag("side-works").assertContentDescriptionEquals("Works: 0")
     }
 
     @Test

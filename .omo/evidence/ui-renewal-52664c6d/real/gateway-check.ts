@@ -39,6 +39,7 @@ const server = await startInboxServer({
 	prepare: (harness, dataDir) => {
 		gatewayEnv.ZGW_OMO_AGENT_DIR = harness.agentDir;
 		const store = new Store(dataDir);
+		const placed: string[] = [];
 		try {
 			for (const [key, title, kind] of [["done", "Sort the holiday photos", "completed"], ["failed", "Translate the user guide", "failed"]] as const) {
 				const { work, command } = store.createWork({ ownerConv: "main", title, goal: "check of the new screens", cwd: harness.workDir, sessionPath: join(harness.sessionDir, `real-${key}.jsonl`),
@@ -46,7 +47,11 @@ const server = await startInboxServer({
 				store.setWorkCommandDelivery(command.id, "accepted");
 				store.recordWorkUpdate(work.id, { sourceKey: `real-${key}-end`, kind, commandSeq: command.seq, summary: `The invented summary of the ${key} work.`, details: {} });
 				if (key === "failed") failedWork = work.id;
+				placed.push(work.id);
 			}
+			// A work gets its slot while it runs and keeps it when it ends. One that ended before the gateway saw it never gets one
+			// (src/work-status.ts assignSlots, bug 624), so the slots of the two are written as a gateway leaves them.
+			store.setSetting("workStatus.slots", JSON.stringify({ slots: placed, queue: [] }));
 		} finally { store.close(); }
 	},
 });
@@ -131,8 +136,11 @@ try {
 	// The detail of a work.
 	await press("#toggle-status");
 	const work = await run(`fetch("/api/works/${failedWork}").then((r) => r.json())`);
-	await until("the detail", `document.querySelector("#work-page")?.textContent.includes(${JSON.stringify(failedWork)})`);
-	const text = await run('document.querySelector("#work-page").innerText');
+	const board = await run('fetch("/api/work-status").then((r) => r.json())');
+	check("the board of the gateway holds the failed work", JSON.stringify(board).includes(failedWork), JSON.stringify(board).slice(0, 600));
+	console.log("DETAIL_BEFORE " + JSON.stringify(await run('document.querySelector("#work-detail").innerText')).slice(0, 500));
+	await until("the detail", `document.querySelector("#work-detail .work-reports") && document.querySelector("#work-detail").textContent.includes(${JSON.stringify(failedWork)})`);
+	const text = await run('document.querySelector("#work-detail").innerText');
 	check("the detail has the title, the id and the reports of the API", ["Translate the user guide", failedWork, ...work.activity.map((entry: any) => entry.summary)].every((part) => text.includes(part)), { text: text.slice(0, 600), work });
 	check("no page error", (await run("window.__errors")).length === 0, await run("window.__errors"));
 

@@ -757,10 +757,26 @@ Work (작업) and More (더보기). The width of the window decides what stands 
 |---|---|
 | below 600dp | the page bar under the page; it is left out while the keyboard is open, so the composer keeps its room |
 | from 600dp (`RAIL_MIN_DP`) | the rail of 76dp at the left, and no bar |
-| from 800dp (`SIDE_MIN_DP`) | also the side column of 364dp beside the chat and the inbox, in one scroll: the usage (`UsagePanel`) above, the work status drawing below. A press on a card there opens its detail on the Work page |
+| from 800dp (`SIDE_MIN_DP`) | also the side column of 364dp beside the chat and the inbox, in one scroll: the usage (`UsagePanel`) above, the work status drawing below. A press on a card there opens its detail on the Work page. Folded, a strip of 72dp stands in its place |
 
 At 800dp the three stand as in the unfolded mockup: rail 76, chat 360, side column 364. The work page has that drawing
-itself and the More page needs none, so neither has a side column and the drawing is never on screen twice. The frame
+itself and the More page needs none, so neither has a side column and the drawing is never on screen twice
+(`sideLookOf` says which of the column, the strip or nothing stands there).
+
+The side column folds as on the web (`ui/SideColumn.kt`). The fold button stands at the end of the head of the usage: the
+`panel-right-close` icon alone on a glass 28dp high in a 44dp press (tag `side-fold`); on a gateway without the usage it stands in
+a row of its own above the drawing. The strip (tag `side-strip`, 10dp at the sides, 20dp above, 12dp between its parts) has the
+button that unfolds it (`panel-right-open`, 40dp glass, 11dp corners, tag `side-unfold`) and two numbers, each a 52dp tile on
+`deep` with 12dp corners: an 18dp icon, a 12sp SemiBold `muted` name and a 12sp Bold `strong` value. 사용량 (`side-usage`) is the
+weekly limit that the default agent's model draws on (core `usageSummaryOf`: the pinned account, else the one used last, else the
+average; "-" without one; no tile on a gateway without the usage) on the side that the usage shows. 작업 (`side-works`) is the number
+of works on the board. A number unfolds the column with its part on screen. The web's third number, the items to check, is left
+out: the column has no such part and the rail shows that count at the inbox. While the column is folded the drawing does not exist,
+so nothing of it moves, and the chat has 652dp at a width of 800dp. The choice belongs to the device (`UiState.sideFolded`) and
+stays through a restart and a fold of the phone; at first the column stands. TalkBack hears the buttons with the actions collapse
+and expand, and a number as one sentence that says whose limit it is.
+
+The frame
 is inside `safeDrawingPadding()`; the bar keeps 14dp under it where the screen itself leaves less.
 
 Navigation. `UiState.page` is the page that shows and `UiState.morePage` the screen of More that is open (`MorePage`:

@@ -54,7 +54,7 @@ class UsageApiTest {
                 UsageAccount(
                     UsageProvider.Claude, 1, "default", true, UsageState.Stale,
                     listOf(UsageWindow("5h", null, 18_000, 20, "2026-12-29T05:00:00.000Z"), UsageWindow("7d fable", "fable", 604_800, 72, null)),
-                    "2026-12-29T02:57:00.000Z",
+                    "2026-12-29T02:57:00.000Z", "2026-12-29T02:00:00.000Z",
                 ),
                 UsageAccount(UsageProvider.ChatGpt, 1, "login-2", false, UsageState.SignIn, emptyList(), null),
             ),

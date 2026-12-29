@@ -142,6 +142,7 @@ class MainActivity : ComponentActivity() {
             dismissWorkSlot = model::dismissWorkSlot,
             readUsage = model::readUsage,
             setUsageSide = model::setUsageSide,
+            setSideFolded = model::setSideFolded,
             openWorkDetail = model::openWorkDetail,
             retryWorkDetail = model::retryWorkDetail,
             openInboxAt = model::openInboxAt,

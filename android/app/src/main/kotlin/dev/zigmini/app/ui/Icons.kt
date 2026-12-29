@@ -34,6 +34,7 @@ internal object ZigIcons {
         "book-open", "M12 5v16",
         "M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z",
     )
+    val ChartNoAxesColumnIncreasing = lucide("chart-no-axes-column-increasing", "M5 21v-6", "M12 21V9", "M19 21V3")
     val Check = lucide("check", "M20 6 9 17l-5-5")
     val ChevronDown = lucide("chevron-down", "m6 9 6 6 6-6")
     val ChevronLeft = lucide("chevron-left", "m15 18-6-6 6-6")
@@ -68,6 +69,8 @@ internal object ZigIcons {
     )
     val Mic = lucide("mic", "M12 19v3", "M19 10v2a7 7 0 0 1-14 0v-2", "M12 2a3 3 0 0 1 3 3v7a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3z")
     val Monitor = lucide("monitor", "M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z", "M8 21h8", "M12 17v4")
+    val PanelRightClose = lucide("panel-right-close", "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z", "M15 3v18", "m8 9 3 3-3 3")
+    val PanelRightOpen = lucide("panel-right-open", "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z", "M15 3v18", "m10 15-3-3 3-3")
     val Paperclip = lucide("paperclip", "m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551")
     val Plus = lucide("plus", "M5 12h14", "M12 5v14")
     val QrCode = lucide(

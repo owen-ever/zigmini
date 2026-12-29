@@ -71,6 +71,7 @@ import dev.zigmini.app.AppPage
 import dev.zigmini.app.FrameScreen
 import dev.zigmini.app.MorePage
 import dev.zigmini.app.Screen
+import dev.zigmini.app.SideLook
 import dev.zigmini.app.UiState
 import dev.zigmini.app.backClosesDetail
 import dev.zigmini.app.backFrom
@@ -78,7 +79,7 @@ import dev.zigmini.app.badgeText
 import dev.zigmini.app.barShown
 import dev.zigmini.app.frameScreenOf
 import dev.zigmini.app.railShown
-import dev.zigmini.app.sideColumnShown
+import dev.zigmini.app.sideLookOf
 import dev.zigmini.core.ActionAnswer
 import dev.zigmini.core.DecisionAnswerRequest
 import dev.zigmini.core.DecisionInfo
@@ -176,6 +177,8 @@ class AppActions(
     val readUsage: (Boolean) -> Unit = {},
     /** Whether the usage says what is used or what is left; the choice is kept on this device. */
     val setUsageSide: (UsageSide) -> Unit = {},
+    /** Folds the side column of a wide screen to its strip (true) or puts it back; the choice is kept on this device. */
+    val setSideFolded: (Boolean) -> Unit = {},
     /** A press on a work's card: opens the detail of that work over the work page (the work's id), or closes it for null. */
     val openWorkDetail: (String?) -> Unit = {},
     /** Reads the open detail of a work again after a read that failed. */
@@ -265,9 +268,6 @@ private fun AppFrame(state: UiState, actions: AppActions, keyboardOpen: Boolean)
 /** The rail is this wide, with its line. */
 private val RAIL_WIDTH = 76.dp
 
-/** The side column is this wide. At 800dp it leaves the chat 360dp, as in the unfolded mockup. */
-private val SIDE_WIDTH = 364.dp
-
 /** The bar keeps this much room under it where the screen itself leaves less (the web's `max(14px, safe area)`). */
 private val BAR_BOTTOM = 14.dp
 
@@ -297,16 +297,16 @@ private fun PagesFrame(state: UiState, actions: AppActions, keyboardOpen: Boolea
         val width = maxWidth.value.toInt()
         val rail = railShown(width)
         val bar = barShown(width, keyboardOpen)
-        val side = sideColumnShown(width, state.page)
+        val side = sideLookOf(width, state.page, state.sideFolded)
         Row(Modifier.fillMaxSize()) {
             if (rail) PageRail(state.page, state.confirmationBadge, inboxItem, actions.openPage)
-            Column(Modifier.weight(1f).fillMaxHeight().then(if (side) Modifier.lineAtEnd(Zig.line) else Modifier)) {
+            Column(Modifier.weight(1f).fillMaxHeight().then(if (side == SideLook.None) Modifier else Modifier.lineAtEnd(Zig.line))) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     pages.SaveableStateProvider(state.page.name) { PageBody(state, actions, rail, goBack) }
                 }
                 if (bar) PageBar(state.page, state.confirmationBadge, inboxItem, actions.openPage)
             }
-            if (side) SideColumn(state, actions)
+            PageSide(side, state, actions)
         }
         // Focus goes back to the inbox's item when the inbox closes, as it went to its button; without the bar there is none.
         LaunchedEffect(state.page) {
@@ -394,18 +394,9 @@ private fun WorkPageHead(status: WorkStatus?) {
     }
 }
 
-/** Beside the chat and the inbox on a wide screen: the usage above, the work status drawing below, in one scroll. A press on a card there opens its detail on the work page. */
-@Composable
-private fun SideColumn(state: UiState, actions: AppActions) {
-    Column(Modifier.width(SIDE_WIDTH).fillMaxHeight().verticalScroll(rememberScrollState()).testTag("side-column")) {
-        UsagePanel(state.usage, state.usageSide, state.connection == GatewaySocket.State.OPEN, actions, compact = true)
-        GatewayWorkStatus(state, actions)
-    }
-}
-
 /** The work status of the gateway in use: on the work page, or in the side column, never in both. Another gateway starts it anew. */
 @Composable
-private fun GatewayWorkStatus(state: UiState, actions: AppActions) {
+internal fun GatewayWorkStatus(state: UiState, actions: AppActions) {
     key(state.activeGateway) {
         WorkStatusPanel(
             state.workStatus, onDismiss = actions.dismissWorkSlot, onOpen = actions.openWorkDetail,

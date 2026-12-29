@@ -911,12 +911,12 @@ On a phone, the four menus are at the bottom of the screen. On an unfolded phone
 | More | Gateway, Model accounts, Language and notifications, Security and verification, Spoken replies, Low-spec mode, Manual and App version. |
 
 - The bottom menu hides while the keyboard is open.
-- On a wide screen, the usage and the work status show beside the chat and the inbox.
+- On a wide screen, the usage and the work status show beside the chat and the inbox. Tap the fold button at the end of the usage's title row to turn that column into a narrow strip with two numbers, so the chat gets wider. Tap a number to open the column at that part. The app remembers your choice on this device.
 - The connection state is at the top right of the chat. Tap it to open **More > Gateway**. Long press it to open the app version dialog.
 
 **More > Gateway** manages the registered gateways. The gateway version and the voice state are here too.
 
-- **Select** switches to that gateway. The one in use shows "In use".
+- Tap a gateway's name to switch to it. The one in use shows "In use".
 - **Delete**, then **Confirm delete**, removes the gateway from the phone.
 
 Choose the theme in **More > Language and notifications**: **Light**, **Dark** or **Follow the device**. Turn on **Low-spec mode** in **More** to replace the moving waves and the glass look with plain buttons. Both choices belong to this phone only, and they stay when you switch gateways.
