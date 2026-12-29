@@ -68,6 +68,8 @@ export function mountWorkChat(element, page) {
 	let pinned = true, unread = false;
 	/** The question before the whole work is stopped is open. */
 	let asking = false;
+	/** Whether the input method has a syllable in the field that is not finished. */
+	let composing = false;
 	/** What just went wrong, said in one line under the composer. */
 	let notice = "";
 	/** What is drawn, by the id of the row, and the answer that is being written. */
@@ -450,6 +452,12 @@ export function mountWorkChat(element, page) {
 
 	/** `again`: the text goes to an ended work as a new task. Without it the work answers and stays ended. */
 	function submit(again) {
+		// A press that leaves the focus in the field leaves a syllable being composed as well, and the input method would write it into the
+		// emptied field. Without the focus the composition ends, with all that is seen in the field.
+		if (composing) {
+			input.blur();
+			input.focus();
+		}
 		chat.setDraft({ text: input.value, reopen: again });
 		const message = chat.send();
 		if (!message) return;
@@ -518,6 +526,8 @@ export function mountWorkChat(element, page) {
 		event.preventDefault();
 		submit(false);
 	});
+	input.addEventListener("compositionstart", () => { composing = true; });
+	input.addEventListener("compositionend", () => { composing = false; });
 	input.addEventListener("input", () => {
 		chat.setDraft({ text: input.value });
 		// The style sheet sets how high the field may grow.

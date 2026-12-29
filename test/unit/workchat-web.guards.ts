@@ -520,6 +520,25 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([kept.map((event) => event.defaultPrevented), w.fetches.kept(), w.input().value], [[false, false, false], 0, "hello"]);
 		deepStrictEqual([w.send().defaultPrevented, w.fetches.kept()], [true, 1]);
 	} },
+	{ name: "C06 a press on a button that leaves the focus in the field ends the syllable being composed first, or it would come back into the emptied field", async run(m) {
+		const w = world(m), steps: string[] = [];
+		w.view.open("a");
+		w.page([]);
+		const input = w.input();
+		Reflect.set(input, "blur", () => {
+			steps.push(`blur ${input.value}`);
+			w.fire(input, "compositionend");
+		});
+		Reflect.set(input, "focus", () => { steps.push(`focus ${input.value}`); });
+		w.write("half a word");
+		w.fire(input, "compositionstart");
+		w.button("workchat.send").click();
+		deepStrictEqual([steps, (await w.fetches.next()).body, input.value], [["blur half a word", "focus half a word"], { id: "id-1", text: "half a word" }, ""]);
+		// Nothing is composed any more, so the focus stays where it is.
+		w.write("a word");
+		w.button("workchat.send").click();
+		deepStrictEqual([steps.length, (await w.fetches.next()).body], [2, { id: "id-2", text: "a word" }]);
+	} },
 	{ name: "C03 pictures are picked, pasted or dropped, four at most and of the page's kinds, and go by the names of their uploads", async run(m) {
 		const w = world(m);
 		w.view.open("a");
