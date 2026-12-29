@@ -16,6 +16,7 @@ export const REQUIRED_FILES: readonly string[] = [
 	"host/omo-check/patches/LICENSE.md",
 	"docs/manual.md", "docs/manual.ko.md",
 	"assets/agent/gateway-rules.md", "assets/agent/gateway-request-rules.md",
+	"assets/agent/introduction.md", "assets/agent/introduction.ko.md",
 	"src/security/repo-scan.ts",
 ];
 /** The user manual that GET /api/manual serves: the only files shipped from docs/. */

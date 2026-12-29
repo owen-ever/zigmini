@@ -28,7 +28,7 @@ type Gateway = {
 	readonly home: string; body: unknown; definition: unknown; status: number; invalidJson: boolean;
 	requests: { path: string; auth: string | null }[];
 };
-async function withGateway(run: (gateway: Gateway) => Promise<void>): Promise<void> {
+export async function withGateway(run: (gateway: Gateway) => Promise<void>): Promise<void> {
 	const home = mkdtempSync(join(tmpdir(), "zgw-profile-guard-"));
 	const saved = { HOME: process.env.HOME, ZIGMINI_HOME: process.env.ZIGMINI_HOME,
 		ZGW_WORK_URL: process.env.ZGW_WORK_URL, ZGW_OMO_TOKEN_FILE: process.env.ZGW_OMO_TOKEN_FILE };
@@ -57,7 +57,7 @@ async function withGateway(run: (gateway: Gateway) => Promise<void>): Promise<vo
 	}
 }
 
-function taskStart(m: Modules, role: "main" | "work"): () => Promise<string> {
+export function taskStart(m: Pick<Modules, "taskControl">, role: "main" | "work"): () => Promise<string> {
 	const handlers = new Map<string, unknown>();
 	m.taskControl({
 		sessionKind: role === "main" ? "interactive" : "worker",
