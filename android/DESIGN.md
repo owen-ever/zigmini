@@ -434,7 +434,9 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
 - **PhotoTile**: 64dp, 8dp corners; its remove mark is the X icon on a 22dp scrim in a 44dp press at the corner of the tile.
 - **DropdownMenu** (model picker): Material 3 defaults with 12sp Bold muted provider headers.
 - **Scroll buttons**: two round 44dp buttons, 6dp apart, 16dp from the right edge and 8dp above the composer, in the plain
-  button material over a ground of `input` at 92%, so no word under it shows through; the low-spec look is opaque.
+  button material over a ground of `input` at 92%, so no word under it shows through; the low-spec look is opaque. Up holds the
+  list at the message while an answer comes, down to the end follows it again, and so does scrolling there or sending a text (bug
+  894, the web's rule: within 40dp of the end).
 - **Chat images**: the save mark is the download icon on a 34dp scrim in a 44dp press, named "Save to Photos".
 - **Mac documents** (`ui/HostDocuments.kt`): a chip on `card` with a 1dp `neutral` edge, 8dp corners and 8dp padding, in the
   composer and in a sent message.

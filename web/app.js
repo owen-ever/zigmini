@@ -39,6 +39,7 @@ import workChatStrings from "./i18n/workchat.js";
 import workTodoStrings from "./i18n/worktodo.js";
 import { mountWorkChat } from "./workchat.js";
 import { mountWorkTodo } from "./worktodo.js";
+import { createFollow } from "./follow.js";
 import { mountMenu } from "./menu.js";
 import { createStrip, createTodo } from "./insight.js";
 import { mountLogo } from "./logo.js";
@@ -672,7 +673,7 @@ function transmit(obj) {
 
 const SCROLL_EDGE_PX = 4;
 const PINNED_SLACK_PX = 40;
-const scroll = { pinned: true, unread: false };
+const scroll = createFollow(els.messages, PINNED_SLACK_PX);
 const nav = { prev: $("nav-prev"), next: $("nav-next") };
 
 function distanceFromBottom() {
@@ -701,7 +702,6 @@ function myRows() {
 }
 
 els.messages.addEventListener("scroll", () => {
-	scroll.pinned = distanceFromBottom() <= PINNED_SLACK_PX;
 	updateScrollNav();
 	if (els.messages.scrollTop < 400) loadOlder();
 });
@@ -783,17 +783,14 @@ nav.prev.onclick = () => {
 	const target = myRows()
 		.filter((r) => r.offsetTop - 8 < top - SCROLL_EDGE_PX)
 		.at(-1);
-	els.messages.scrollTo({ top: target ? Math.max(0, target.offsetTop - 8) : 0, behavior: "smooth" });
+	scroll.moveTo(target ? target.offsetTop - 8 : 0);
 };
 nav.next.onclick = () => {
 	const top = els.messages.scrollTop;
 	const target = myRows().find((r) => r.offsetTop - 8 > top + SCROLL_EDGE_PX);
-	els.messages.scrollTo({ top: target ? target.offsetTop - 8 : els.messages.scrollHeight, behavior: "smooth" });
+	scroll.moveTo(target ? target.offsetTop - 8 : els.messages.scrollHeight);
 };
-nav.next.ondblclick = () => {
-	scroll.pinned = true;
-	els.messages.scrollTo({ top: els.messages.scrollHeight, behavior: "smooth" });
-};
+nav.next.ondblclick = () => scroll.moveTo(els.messages.scrollHeight);
 
 /** `icon`: a custom agent's text icon for its bot rows (bug 284); main's rows take the icon picture. */
 function messageRow({ who, bot, ts, tag, icon = null }) {
@@ -1919,6 +1916,7 @@ function prependOlder(page) {
 	m.prepend(...box.childNodes);
 	arrangeRows();
 	m.scrollTop = top + (m.scrollHeight - height);
+	scroll.shift(m.scrollHeight - height);
 	hist.oldest = Math.min(hist.oldest ?? Infinity, page.events[0].seq);
 	updateScrollNav();
 	fillViewport();

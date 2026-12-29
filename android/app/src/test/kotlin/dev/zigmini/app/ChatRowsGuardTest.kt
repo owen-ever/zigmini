@@ -5,6 +5,7 @@ import dev.zigmini.app.ui.RowPlace
 import dev.zigmini.app.ui.dayLabel
 import dev.zigmini.app.ui.dayNear
 import dev.zigmini.app.ui.rowPlaces
+import dev.zigmini.app.ui.standsAtEnd
 import dev.zigmini.core.UiLanguage
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -15,9 +16,10 @@ import java.time.LocalDate
 internal class RowRules(
     val places: (days: List<Int?>, agent: List<Boolean>) -> List<RowPlace>,
     val near: (day: Int, today: Int) -> DayNear,
+    val atEnd: (last: Int, count: Int, below: Int, slack: Int) -> Boolean,
 )
 
-internal val shippedRowRules = RowRules(::rowPlaces, ::dayNear)
+internal val shippedRowRules = RowRules(::rowPlaces, ::dayNear, ::standsAtEnd)
 
 /** A day, in days since 1970. */
 private const val D = 20_000
@@ -57,23 +59,38 @@ internal fun guardDayNear(rules: RowRules) {
     }
 }
 
+/** Mutation guard 4 (bug 894): a list is at its end when its last row is in view and ends within the slack under the screen. */
+internal fun guardListEnd(rules: RowRules) {
+    fun at(last: Int, below: Int, count: Int = 5) = rules.atEnd(last, count, below, 40)
+    assertEquals("the last row ends on the screen, at its edge, or a little under it", listOf(true, true, true, true), listOf(at(4, -16), at(4, 0), at(4, 39), at(4, 40)))
+    assertEquals("the last row goes on under the screen", listOf(false, false), listOf(at(4, 41), at(4, 900)))
+    assertEquals("a row before the last one is no end, whatever is under it", listOf(false, false), listOf(at(3, 0), at(0, -400)))
+    assertEquals("the only row, and no row", listOf(true, true), listOf(at(0, 0, count = 1), at(0, 0, count = 0)))
+}
+
 internal fun chatRowsGuards(rules: RowRules) {
     guardDayStarts(rules)
     guardReplies(rules)
     guardDayNear(rules)
+    guardListEnd(rules)
 }
 
-internal object ChatRowsMutator : CodeMutator("dev.zigmini.app.ui.ChatScreenKt", { it == "rowPlaces" || it == "dayNear" }, emptyMap()) {
+private val ROW_RULES = setOf("rowPlaces", "dayNear", "standsAtEnd")
+
+internal object ChatRowsMutator : CodeMutator("dev.zigmini.app.ui.ChatScreenKt", { it in ROW_RULES }, emptyMap()) {
     /** [bytes] as `ChatScreenKt` in its own loader, called through reflection; [RowPlace] and [DayNear] come from the test class path. */
     @Suppress("UNCHECKED_CAST")
     fun rules(bytes: ByteArray): RowRules {
-        val methods = load(bytes).declaredMethods.filter { it.name == "rowPlaces" || it.name == "dayNear" }.associateBy { it.name }
+        val methods = load(bytes).declaredMethods.filter { it.name in ROW_RULES }.associateBy { it.name }
         fun call(name: String, vararg args: Any?): Any? = try {
             methods.getValue(name).invoke(null, *args)
         } catch (e: InvocationTargetException) {
             throw e.targetException
         }
-        return RowRules({ days, agent -> call("rowPlaces", days, agent) as List<RowPlace> }, { day, today -> call("dayNear", day, today) as DayNear })
+        return RowRules(
+            { days, agent -> call("rowPlaces", days, agent) as List<RowPlace> }, { day, today -> call("dayNear", day, today) as DayNear },
+            { last, count, below, slack -> call("standsAtEnd", last, count, below, slack) as Boolean },
+        )
     }
 }
 
@@ -83,6 +100,8 @@ class ChatRowsGuardTest {
     @Test fun theAgentsRowsThatFollowEachOtherAreOneReply() = guardReplies(shippedRowRules)
 
     @Test fun onlyTodayAndYesterdayHaveTheirWords() = guardDayNear(shippedRowRules)
+
+    @Test fun aListIsAtItsEndWhenItsLastRowEndsWithinTheSlack() = guardListEnd(shippedRowRules)
 
     @Test fun theUnmutatedClassLoadedApartPassesEveryGuard() = chatRowsGuards(ChatRowsMutator.rules(ChatRowsMutator.original))
 
