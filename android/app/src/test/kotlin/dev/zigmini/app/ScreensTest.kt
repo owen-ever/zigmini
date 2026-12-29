@@ -1671,12 +1671,12 @@ class ScreensTest {
         model.handleEnvelope(snapshot("""{"main":false,"works":0,"state":"unknown","rev":1}"""))
         rule.onNodeWithText("Checking the work state").assertIsDisplayed()
         model.handleEnvelope(activity(false, 0, "idle", 2))
-        rule.onNodeWithText("Engine connected").assertIsDisplayed()
+        rule.onNodeWithText("Connected").assertIsDisplayed()
         rule.onNodeWithText("Checking the work state").assertDoesNotExist()
         shoot("chat-header-engine-connected")
         model.handleEnvelope(activity(false, 1, "busy", 3))
-        rule.onNodeWithText("Engine connected").assertIsDisplayed()
-        assertHeaderControlsDoNotOverlap("Engine connected")
+        rule.onNodeWithText("Connected").assertIsDisplayed()
+        assertHeaderControlsDoNotOverlap("Connected")
     }
 
     private fun assertHeaderControlsDoNotOverlap(status: String) {
@@ -1713,7 +1713,7 @@ class ScreensTest {
         shoot("$shot-checking")
         model.handleEnvelope(snapshot("""{"main":false,"works":1,"state":"busy","rev":7}"""))
         rule.onNodeWithTag("interrupt").assertDoesNotExist()
-        assertHeaderControlsDoNotOverlap("Engine connected")
+        assertHeaderControlsDoNotOverlap("Connected")
         val headerBottom = listOf("model-picker", "new-session", "connection-status").maxOf { rule.onNodeWithTag(it).getBoundsInRoot().bottom }
         val input = rule.onNodeWithTag("input").assertIsDisplayed().getBoundsInRoot()
         assertTrue("the composer ($input) starts below the header ($headerBottom)", input.top >= headerBottom)

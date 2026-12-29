@@ -62,7 +62,7 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
 
     "screens.status.reconnecting" to ("Reconnecting to the gateway" to "게이트웨이 재연결 중"),
     "screens.status.engineDown" to ("Engine disconnected" to "엔진 끊김"),
-    "screens.status.engineUp" to ("Engine connected" to "엔진 연결됨"),
+    "screens.status.engineUp" to ("Connected" to "연결됨"),
     "screens.status.checking" to ("Checking the work state" to "작업 상태 확인 중"),
     "screens.status.manage" to ("Manage gateway connections" to "게이트웨이 연결 관리"),
     "screens.status.version" to ("Show the app version" to "앱 버전 보기"),
