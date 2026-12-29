@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -24,9 +25,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
@@ -37,8 +44,11 @@ import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import dev.zigmini.app.SideLook
 import dev.zigmini.app.UiState
 import dev.zigmini.core.GatewaySocket
@@ -65,29 +75,69 @@ private val TILE_CORNER = 12.dp
 /**
  * The side of a page in its [look]. A number of the strip unfolds the column and puts its part on screen. The button that was
  * pressed is gone after a fold, so the keyboard's focus goes to the one that undoes it.
+ *
+ * It glides from one look to the other (ui/Motion.kt). The page beside it takes its new width at once, so the lines of the chat break
+ * one time and not on every frame. Column and strip stay where they are and only the left edge moves, like a curtain before the
+ * column: over the page when it closes, over the free ground when it opens. The one that comes lies on top, so a press
+ * reaches it at once. The two fade into each other only near the strip's end of the way: earlier, the pale strip showed as a grey
+ * band on the dark drawing. The two buttons stand at one place, so none jumps.
  */
 @Composable
 internal fun PageSide(look: SideLook, state: UiState, actions: AppActions) {
+    // Another page is no fold: the side is there, or it is not.
+    if (look == SideLook.None) return
+    val folded = look == SideLook.Strip
     val undo = remember { FocusRequester() }
+    val idle = remember { FocusRequester() }
     var turned by remember { mutableStateOf(false) }
     var sought by remember { mutableStateOf<SidePart?>(null) }
-    when (look) {
-        SideLook.None -> Unit
-        SideLook.Column -> SideColumn(state, actions, undo, sought, found = { sought = null }) {
-            turned = true
-            actions.setSideFolded(true)
-        }
-        SideLook.Strip -> SideStrip(state, actions, undo) { part ->
-            turned = true
-            sought = part
-            actions.setSideFolded(false)
-        }
+    val glide = rememberGlide(open = !folded)
+    val line = Zig.line
+    Layout(
+        content = {
+            Box(
+                Modifier.drawBehind { drawRect(line, Offset(-1.dp.toPx(), 0f), Size(1.dp.toPx(), size.height)) }.clipToBounds().background(Zig.bg).testTag("side"),
+                contentAlignment = Alignment.TopEnd,
+            ) {
+                if (glide.there()) {
+                    Box(
+                        Modifier.zIndex(if (folded) 0f else 1f).wrapContentWidth(Alignment.End, unbounded = true)
+                            .graphicsLayer { alpha = columnFade(glide.shown) }.background(Zig.bg).leaving(folded),
+                    ) {
+                        SideColumn(state, actions, if (folded) idle else undo, sought, found = { sought = null }) {
+                            turned = true
+                            actions.setSideFolded(true)
+                        }
+                    }
+                }
+                if (!glide.arrived()) {
+                    Box(
+                        Modifier.zIndex(if (folded) 1f else 0f).graphicsLayer { alpha = if (folded) 1f - columnFade(glide.shown) else 1f }.leaving(!folded),
+                    ) {
+                        SideStrip(state, actions, if (folded) undo else idle) { part ->
+                            turned = true
+                            sought = part
+                            actions.setSideFolded(false)
+                        }
+                    }
+                }
+            }
+        },
+        modifier = Modifier.fillMaxHeight(),
+    ) { parts, constraints ->
+        val shown = lerp(STRIP_WIDTH, COLUMN_WIDTH, glide.shown).roundToPx()
+        val taken = (if (folded) STRIP_WIDTH else COLUMN_WIDTH).roundToPx()
+        val side = parts.single().measure(Constraints.fixed(shown, constraints.maxHeight))
+        layout(taken, constraints.maxHeight) { side.place(taken - shown, 0) }
     }
     LaunchedEffect(look) {
-        if (turned && look != SideLook.None) undo.requestFocus()
+        if (turned) undo.requestFocus()
         turned = false
     }
 }
+
+/** How much the column covers what is under it when it is [shown] of its way open: all, but for the last third before the strip. */
+private fun columnFade(shown: Float): Float = (3 * shown).coerceAtMost(1f)
 
 @Composable
 private fun SideColumn(state: UiState, actions: AppActions, undo: FocusRequester, sought: SidePart?, found: () -> Unit, fold: () -> Unit) {

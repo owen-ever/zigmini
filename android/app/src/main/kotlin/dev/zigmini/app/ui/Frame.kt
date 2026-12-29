@@ -71,7 +71,6 @@ import dev.zigmini.app.AppPage
 import dev.zigmini.app.FrameScreen
 import dev.zigmini.app.MorePage
 import dev.zigmini.app.Screen
-import dev.zigmini.app.SideLook
 import dev.zigmini.app.UiState
 import dev.zigmini.app.backClosesDetail
 import dev.zigmini.app.backFrom
@@ -302,7 +301,7 @@ private fun PagesFrame(state: UiState, actions: AppActions, keyboardOpen: Boolea
         val side = sideLookOf(width, state.page, state.sideFolded)
         Row(Modifier.fillMaxSize()) {
             if (rail) PageRail(state.page, state.confirmationBadge, inboxItem, actions.openPage)
-            Column(Modifier.weight(1f).fillMaxHeight().then(if (side == SideLook.None) Modifier else Modifier.lineAtEnd(Zig.line))) {
+            Column(Modifier.weight(1f).fillMaxHeight()) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     pages.SaveableStateProvider(state.page.name) { PageBody(state, actions, rail, goBack) }
                 }
@@ -337,15 +336,21 @@ private fun PageBody(state: UiState, actions: AppActions, rail: Boolean, goBack:
 }
 
 /**
- * The work page, or over it the detail of the work whose card was pressed. Each keeps its place while the other shows, so
- * the page is where it was when the detail closes; the detail of another work starts at its top.
+ * The work page, or over it the detail of the work whose card was pressed, which glides open and shut (ui/Motion.kt). Each keeps
+ * its place while the other shows, so the page is where it was when the detail closes; the detail of another work starts at its top.
  */
 @Composable
 private fun WorkPage(state: UiState, actions: AppActions) {
     val screens = rememberSaveableStateHolder()
     val detail = state.workDetail
-    screens.SaveableStateProvider(if (detail == null) "board" else "detail") {
-        if (detail == null) WorkBoard(state, actions) else key(detail.id) { WorkDetailPage(state, detail, actions) }
+    val glide = rememberGlide(open = detail != null)
+    val shown = lastWhile(detail != null, detail)
+    Box(Modifier.fillMaxSize()) {
+        // The page stays under the detail until that has arrived, and is back as soon as it leaves.
+        if (!glide.arrived()) Box(Modifier.fillMaxSize().leaving(detail != null)) { screens.SaveableStateProvider("board") { WorkBoard(state, actions) } }
+        if (shown != null && glide.there()) {
+            Box(Modifier.fillMaxSize().floats(glide).background(Zig.bg)) { screens.SaveableStateProvider("detail") { key(shown.id) { WorkDetailPage(state, shown, actions) } } }
+        }
     }
 }
 

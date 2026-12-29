@@ -524,8 +524,14 @@ internal fun AccountsPanel(state: UiState, actions: AppActions) {
                 MoreLine()
             }
             if (others.isNotEmpty()) {
-                OtherProvidersRow(others.size, othersOpen) { othersOpen = it }
-                if (othersOpen) OtherProviders(others, listing.keyAllowed, usable, accounts.savedKey, keyFormFor, { keyFormFor = it }, accounts.test, actions)
+                Column(Modifier.fillMaxWidth()) {
+                    OtherProvidersRow(others.size, othersOpen) { othersOpen = it }
+                    Unfolding(othersOpen, gap = 20.dp) {
+                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                            OtherProviders(others, listing.keyAllowed, usable, accounts.savedKey, keyFormFor, { keyFormFor = it }, accounts.test, actions)
+                        }
+                    }
+                }
                 MoreLine()
             }
         }
@@ -850,7 +856,7 @@ private fun KeyRow(
         hint == null -> tr(AccountsStrings, "accounts.key.savedNoHint")
         else -> tr(AccountsStrings, "accounts.key.saved", "hint" to hint)
     }
-    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("account-key-${provider.id}"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("account-key-${provider.id}")) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(provider.name, color = Zig.strong, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
@@ -863,10 +869,14 @@ private fun KeyRow(
                 ) { openKeyForm(provider.id) }
             }
         }
-        if (keyAllowed && formOpen) KeyForm(usable, close = { openKeyForm(null) }) { key -> saveKey(provider.id, key) }
+        Unfolding(keyAllowed && formOpen, gap = 6.dp) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                KeyForm(usable, close = { openKeyForm(null) }) { key -> saveKey(provider.id, key) }
+            }
+        }
         if (justSaved) {
             MoreHint(
-                tr(AccountsStrings, "accounts.key.justSaved"), Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("account-key-saved"),
+                tr(AccountsStrings, "accounts.key.justSaved"), Modifier.padding(top = 6.dp).semantics { liveRegion = LiveRegionMode.Polite }.testTag("account-key-saved"),
                 Zig.okInk,
             )
         }

@@ -299,7 +299,7 @@ fun MarkdownDiagramInvalid(block: MarkdownBlock.DiagramInvalid) = key(block.sour
 private fun DiagramSource(source: String) {
     var open by remember { mutableStateOf(false) }
     PillButton(tr(DiagramsStrings, if (open) "diagram.source.hide" else "diagram.source.show"), ButtonKind.Plain, modifier = Modifier.testTag("md-diagram-source-toggle")) { open = !open }
-    if (open) {
+    Unfolding(open) {
         Box(Modifier.fillMaxWidth().heightIn(max = 240.dp).verticalScroll(rememberScrollState())) {
             Text(source, color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp,
                 fontFamily = FontFamily.Monospace, modifier = Modifier.testTag("md-diagram-source"))
