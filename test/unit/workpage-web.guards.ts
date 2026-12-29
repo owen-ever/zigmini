@@ -5,7 +5,7 @@ import type * as InsightWeb from "../../web/insight.js";
 import type * as WorkPageWeb from "../../web/workpage.js";
 import type { WorkStatusRow } from "../../web/workstatus.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
-import { FakeDocument, type FakeEl, press } from "../fixtures/tour-dom.ts";
+import { FakeDocument, FakeEl, press } from "../fixtures/tour-dom.ts";
 
 // Mutation guard tests for the Work screen around the drawing (web/workpage.js): which work shows while none is picked, the
 // problem counts, the notes, the detail of a work with the answer of GET /api/works/<id>, the answers that are dropped, the
@@ -25,7 +25,7 @@ const MINUTE = 60_000;
 const ago = (minutes: number): string => new Date(NOW - minutes * MINUTE).toISOString();
 
 /** A row of the board as workStatusView makes it; its words are stand-ins, so a guard sees that the page shows the row's own. */
-function row(id: string, state: string, minutes: number, extra: object = {}): WorkStatusRow {
+export function row(id: string, state: string, minutes: number, extra: object = {}): WorkStatusRow {
 	return {
 		key: `work:${id}`, id, kind: "work", kindLabel: "work", title: `title ${id}`, state, stateLabel: `is ${state}`, owner: "main", updatedAt: ago(minutes), when: `${minutes} ago`,
 		clearable: false, reported: 0, note: null, model: null, modelText: "model-a · high", modelExtra: null, heavy: null, heavyLines: [], ...extra,
@@ -33,21 +33,34 @@ function row(id: string, state: string, minutes: number, extra: object = {}): Wo
 }
 
 /** A board with a problem of each kind beside a running work, one that waits for input and a completed one. */
-const trouble = (): WorkStatusRow[] => [
+export const trouble = (): WorkStatusRow[] => [
 	row("w1", "running", 2), row("w3", "failed", 7, { note: "note w3" }), row("w2", "broken", 21, { note: "note w2" }),
 	row("w4", "waiting_input", 14), row("w5", "unresponsive", 11, { note: "note w5" }), row("w6", "completed", 31),
 ];
 
 type Slots = readonly (WorkStatusRow | null)[];
-const state = (slots: Slots, patch: Partial<WorkPageWeb.WorkPageState> = {}): WorkPageWeb.WorkPageState =>
+export const state = (slots: Slots, patch: Partial<WorkPageWeb.WorkPageState> = {}): WorkPageWeb.WorkPageState =>
 	({ view: { mode: slots.some((slot) => slot !== null) ? "list" : "empty", slots }, online: true, lastAt: NOW, decisions: [], ...patch });
 
 type Answer = { readonly status: number; readonly body: unknown } | "down";
-const good = (body: unknown): Answer => ({ status: 200, body });
-const detailOf = (patch: object = {}) => ({ id: "any", createdAt: ago(74), lastActivityAt: ago(21), reason: null, activity: [], ...patch });
+export const good = (body: unknown): Answer => ({ status: 200, body });
+export const detailOf = (patch: object = {}) => ({ id: "any", createdAt: ago(74), lastActivityAt: ago(21), reason: null, activity: [], ...patch });
+
+/** The element of test/fixtures/tour-dom.ts with the one thing the detail uses beyond it. */
+class El extends FakeEl {
+	/** As in a browser: the node leaves the place it had and stands before [before]. */
+	insertBefore(node: FakeEl, before: FakeEl): void {
+		node.remove();
+		node.parent = this;
+		this.children.splice(this.children.indexOf(before), 0, node);
+	}
+}
 
 /** The page's document. A state's dot is of the drawing's kind (SVG), which this document makes like any other element. */
 class Page extends FakeDocument {
+	override createElement(tag: string): FakeEl {
+		return new El(this, tag);
+	}
 	createElementNS(_space: string, tag: string): FakeEl {
 		return this.createElement(tag);
 	}
@@ -71,7 +84,7 @@ function nextDraw(el: FakeEl): Promise<boolean> {
 }
 
 /** The Work screen's three places with a gateway that answers a detail request only when the guard says so. */
-function rig(m: Modules, options: { layered?: boolean } = {}) {
+export function rig(m: Modules, options: { layered?: boolean } = {}) {
 	const doc = new Page();
 	const counts = doc.createElement("div");
 	const notes = doc.createElement("div");
@@ -108,10 +121,10 @@ function rig(m: Modules, options: { layered?: boolean } = {}) {
 	return { doc, counts, notes, detail, calls, waiting, copies, world, page, answer };
 }
 
-const texts = (root: FakeEl, selector: string): string[] => root.querySelectorAll(selector).map((el) => el.textContent);
-const names = (root: FakeEl): (string | undefined)[] => root.querySelectorAll("[data-focus]").map((el) => el.dataset.focus);
+export const texts = (root: FakeEl, selector: string): string[] => root.querySelectorAll(selector).map((el) => el.textContent);
+export const names = (root: FakeEl): (string | undefined)[] => root.querySelectorAll("[data-focus]").map((el) => el.dataset.focus);
 
-function named(root: FakeEl, name: string): FakeEl {
+export function named(root: FakeEl, name: string): FakeEl {
 	const found = root.querySelectorAll("[data-focus]").find((el) => el.dataset.focus === name);
 	ok(found, `no control named ${name}`);
 	return found;

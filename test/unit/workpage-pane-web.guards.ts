@@ -1,0 +1,279 @@
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import type * as WorkPageWeb from "../../web/workpage.js";
+import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { type FakeEl, press } from "../fixtures/tour-dom.ts";
+import { detailOf, good, type Modules, named, names, rig, row, state, texts, trouble } from "./workpage-web.guards.ts";
+
+export { load, type Modules } from "./workpage-web.guards.ts";
+
+// Mutation guard tests for the second tab of a work's detail (web/workpage.js): the page offers a pane, the detail shows two tabs in
+// its head, mounts the pane for the work on screen and leaves it when the tab, the work or the detail goes. The rig and the board are
+// those of workpage-web.guards.ts. The pane here is a stand-in that notes what the detail asks of it: what a pane shows is not the
+// detail's business. A tab and its part are told by what ties them (the one names the other), never by an id written out here.
+
+type Rig = ReturnType<typeof rig>;
+
+/** A pane that notes what the detail asks of it. What it draws is one button, so a guard sees whether the keyboard focus stays in it. */
+function paneOf(label = "Pane") {
+	const calls: string[] = [];
+	const hosts: FakeEl[] = [];
+	const said = { label };
+	const pane: WorkPageWeb.WorkPagePane = {
+		label: () => said.label,
+		mount(host, workId) {
+			const el = host as unknown as FakeEl;
+			el.append(el.doc.createElement("button"));
+			hosts.push(el);
+			calls.push(`mount ${workId}`);
+		},
+		leave: () => { calls.push("leave"); },
+	};
+	return { pane, calls, hosts, said };
+}
+
+const tabsOf = (detail: FakeEl): FakeEl[] => detail.querySelectorAll('[role="tab"]');
+/** The tabs as a user meets them: the words of each, whether it is chosen, and whether the Tab key comes to it. */
+const tabs = (detail: FakeEl) => tabsOf(detail).map((tab) => [tab.textContent, tab.getAttribute("aria-selected"), tab.tabIndex]);
+const chosen = (detail: FakeEl) => tabsOf(detail).map((tab) => tab.getAttribute("aria-selected"));
+
+function panelOf(detail: FakeEl): FakeEl {
+	const found = detail.querySelector('[role="tabpanel"]');
+	ok(found, "no part of a tab");
+	return found;
+}
+
+/** A page with the pane open on the most urgent work of the board, w2. */
+function opened(m: Modules, options: { layered?: boolean } = {}) {
+	const r = rig(m, options), p = paneOf();
+	r.page.update(state(trouble()));
+	r.page.offer(p.pane);
+	if (options.layered) r.page.select("w2");
+	named(r.detail, "tab:pane").click();
+	return { r, p };
+}
+
+const NO_BOARD: WorkPageWeb.WorkPageState = { view: { mode: "unavailable", slots: [] }, online: true, lastAt: null, decisions: [] };
+
+export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "without a pane the detail has no tab and is the detail it was, also after a pane came and went", run: async (m) => {
+		const shape = (el: FakeEl): unknown => [el.tag, [...el.attrs].sort(), el.text, el.hidden, el.disabled, el.children.map(shape)];
+		const plain = rig(m), other = rig(m), p = paneOf();
+		/** The same step on both pages. On the second one a pane comes before the step and goes after it. */
+		const both = async (step: (r: Rig) => unknown) => {
+			await step(plain);
+			other.page.offer(p.pane);
+			await step(other);
+			other.page.offer(null);
+			deepStrictEqual(shape(other.detail), shape(plain.detail));
+			deepStrictEqual(plain.detail.querySelectorAll('[role="tablist"], [role="tab"], [role="tabpanel"], .work-tabs, .work-pane').length, 0);
+		};
+		await both((r) => r.page.update(state(trouble())));
+		deepStrictEqual([plain.detail.children.map((el) => el.className), plain.detail.children[0]?.children.map((el) => el.className)], [["work-detail-head", "work-detail-body"], ["work-detail-title"]]);
+		await both(async (r) => strictEqual(await r.answer(good(detailOf({ activity: [{ at: new Date(0).toISOString(), kind: "progress", summary: "a report" }] }))), true));
+		await both((r) => r.page.select("w3"));
+		await both((r) => r.page.select(null));
+		await both((r) => r.page.update(state(trouble(), { decisions: [{ id: "d7", workId: "w2" }] })));
+		await both((r) => r.page.update(state(trouble(), { online: false })));
+		await both((r) => r.page.update(state([null, null])));
+		await both((r) => r.page.update(NO_BOARD));
+		deepStrictEqual(p.calls, []);
+	} },
+	{ name: "a pane gives the detail of a work two tabs in its head: the facts first and chosen, each tab tied to the part it shows", run: (m) => {
+		const t = m.i18n.t;
+		const r = rig(m), p = paneOf("Pane");
+		r.page.update(state(trouble()));
+		r.page.offer(p.pane);
+		// In the head the tabs stand behind the title; the close button of a picked work comes first, as before.
+		const head = r.detail.children[0]!;
+		deepStrictEqual(head.children.map((el) => el.className), ["work-detail-title", "segments work-tabs"]);
+		deepStrictEqual([head.children[1]?.getAttribute("role"), head.children[1]?.getAttribute("aria-label")], ["tablist", t("workpage.title")]);
+		deepStrictEqual(tabs(r.detail), [[t("workpage.tab.info"), "true", 0], ["Pane", "false", -1]]);
+		deepStrictEqual(tabsOf(r.detail).map((tab) => [tab.tag, tab.type, tab.className]), Array(2).fill(["button", "button", "segment"]));
+		// Each tab names the part it shows, and that part names the chosen tab.
+		const panel = panelOf(r.detail), ids = tabsOf(r.detail).map((tab) => tab.id);
+		deepStrictEqual([[...ids, panel.id].includes(""), new Set([...ids, panel.id]).size], [false, 3]);
+		deepStrictEqual([tabsOf(r.detail).map((tab) => tab.getAttribute("aria-controls")), panel.getAttribute("aria-labelledby")], [[panel.id, panel.id], ids[0]]);
+		// The facts are the body they were, and no pane is mounted before its tab is pressed.
+		deepStrictEqual([panel.className, panel.hasAttribute("tabindex"), r.detail.children.map((el) => el.className), p.calls], ["work-detail-body", false, ["work-detail-head", "work-detail-body"], []]);
+		deepStrictEqual(names(r.detail), ["title", "tab:info", "tab:pane", "copy", "problem:w3", "problem:w5"]);
+		r.page.select("w3");
+		deepStrictEqual(r.detail.children[0]?.children.map((el) => el.className), ["icon-btn work-detail-close", "work-detail-title", "segments work-tabs"]);
+		// Without a work on screen there is nothing to show two parts of: an empty board, a board not read yet, no connection.
+		for (const none of [state([null, null]), NO_BOARD, state(trouble(), { online: false })]) {
+			r.page.update(none);
+			deepStrictEqual([tabsOf(r.detail).length, r.detail.querySelectorAll('[role="tablist"], [role="tabpanel"]').length], [0, 0]);
+		}
+		deepStrictEqual(p.calls, []);
+	} },
+	{ name: "the second tab mounts the pane for the work on screen under the lines about that work; the first tab leaves it and shows the facts again", run: async (m) => {
+		const r = rig(m), p = paneOf();
+		r.page.update(state(trouble()));
+		strictEqual(await r.answer(good(detailOf({ reason: "the whole reason of w2" }))), true);
+		r.page.offer(p.pane);
+		named(r.detail, "tab:pane").click();
+		deepStrictEqual(p.calls, ["mount w2"]);
+		const panel = panelOf(r.detail), host = p.hosts[0]!;
+		// The body under the head is the pane's part: the lines about the work, then the element the pane fills.
+		deepStrictEqual([r.detail.children.map((el) => el.className), r.detail.children[1] === panel, panel.children.map((el) => el.className), panel.children[1] === host],
+			[["work-detail-head", "work-detail-body"], true, ["work-chosen", "work-pane"], true]);
+		deepStrictEqual([texts(panel, ".work-state .work-tag")[0], texts(panel, ".work-when")[0], texts(panel, ".work-title")[0], texts(panel, ".work-reason")[0]], ["is broken", "21 ago", "title w2", "the whole reason of w2"]);
+		deepStrictEqual(tabs(r.detail), [[m.i18n.t("workpage.tab.info"), "false", -1], ["Pane", "true", 0]]);
+		// Nothing in a pane has to take the keyboard focus, so its part does; it is named by its tab.
+		deepStrictEqual([panel.hasAttribute("tabindex"), panel.tabIndex, panel.getAttribute("aria-labelledby"), tabsOf(r.detail).map((tab) => tab.getAttribute("aria-controls"))],
+			[true, 0, named(r.detail, "tab:pane").id, [panel.id, panel.id]]);
+		// The facts and the reports are not there, and their controls with them.
+		deepStrictEqual([r.detail.querySelectorAll(".work-facts, .work-activity, .work-problems").length, names(r.detail)], [0, ["title", "tab:info", "tab:pane"]]);
+		// The chosen tab pressed again mounts nothing again.
+		named(r.detail, "tab:pane").click();
+		deepStrictEqual(p.calls, ["mount w2"]);
+
+		named(r.detail, "tab:info").click();
+		deepStrictEqual([p.calls, chosen(r.detail), names(r.detail)], [["mount w2", "leave"], ["true", "false"], ["title", "tab:info", "tab:pane", "copy", "problem:w3", "problem:w5"]]);
+		const facts = panelOf(r.detail);
+		deepStrictEqual([facts === panel, panel.parent, facts.hasAttribute("tabindex"), facts.getAttribute("aria-labelledby")], [false, null, false, named(r.detail, "tab:info").id]);
+		named(r.detail, "tab:info").click();
+		deepStrictEqual(p.calls, ["mount w2", "leave"]);
+		// Opened again, the pane is mounted again, into an element of its own.
+		named(r.detail, "tab:pane").click();
+		deepStrictEqual([p.calls, p.hosts.length, p.hosts[1] === host], [["mount w2", "leave", "mount w2"], 2, false]);
+	} },
+	{ name: "the arrow keys go from one tab to the other and around, Home and End to the first and the last; the tab they come to is chosen and has the focus", run: (m) => {
+		const r = rig(m), p = paneOf();
+		r.page.update(state(trouble()));
+		r.page.offer(p.pane);
+		named(r.detail, "tab:info").focus();
+		/** Presses a key on the tab that has the focus: which tab is chosen then, whether it has the focus, and whether the tabs took the key. */
+		const key = (name: string) => {
+			const pressed = press(r.doc, r.doc.activeElement, name);
+			const now = tabsOf(r.detail).find((tab) => tab.getAttribute("aria-selected") === "true");
+			return [now?.dataset.focus, r.doc.activeElement === now, pressed.down.defaultPrevented];
+		};
+		deepStrictEqual(key("ArrowRight"), ["tab:pane", true, true]);
+		deepStrictEqual(key("ArrowRight"), ["tab:info", true, true]);
+		deepStrictEqual(key("ArrowLeft"), ["tab:pane", true, true]);
+		deepStrictEqual(key("ArrowLeft"), ["tab:info", true, true]);
+		deepStrictEqual(key("End"), ["tab:pane", true, true]);
+		deepStrictEqual(key("End"), ["tab:pane", true, true]);
+		deepStrictEqual(key("Home"), ["tab:info", true, true]);
+		deepStrictEqual(key("Home"), ["tab:info", true, true]);
+		deepStrictEqual(p.calls, ["mount w2", "leave", "mount w2", "leave", "mount w2", "leave"]);
+		// Another key is the page's own: the tabs do not take it.
+		for (const other of ["a", "ArrowDown", "Tab", "Escape"]) deepStrictEqual([key(other), p.calls.length], [["tab:info", true, false], 6], other);
+	} },
+	{ name: "a board that changes draws the head and the lines about the work again around the pane, whose part is never taken out", run: async (m) => {
+		const { r, p } = opened(m);
+		const panel = panelOf(r.detail), host = p.hosts[0]!, inner = host.children[0]!, head = r.detail.children[0];
+		// What would move the pane on the screen or take the focus out of it: the whole detail drawn anew, or a part of the pane taken out.
+		const jumps: string[] = [];
+		const redraw = r.detail.replaceChildren;
+		r.detail.replaceChildren = (...nodes: FakeEl[]) => {
+			jumps.push("the detail is drawn anew");
+			redraw.call(r.detail, ...nodes);
+		};
+		for (const part of [panel, host, inner]) {
+			const remove = part.remove;
+			part.remove = () => {
+				jumps.push(`${part.tag} is taken out`);
+				remove.call(part);
+			};
+		}
+		inner.focus();
+		// The answer about the work comes while the pane shows: the detail is not drawn anew for it, and its reason stands in the lines about the work.
+		strictEqual(await r.answer(good(detailOf({ reason: "the reason that came late" }))), false);
+		deepStrictEqual([texts(panel, ".work-reason"), jumps], [["the reason that came late"], []]);
+		const moved = state(trouble().map((work) => (work.id === "w2" ? row("w2", "broken", 22, { stateLabel: "is still broken", reported: 1 }) : work)), { decisions: [{ id: "d7", workId: "w2" }] });
+		r.page.update(moved);
+		deepStrictEqual([texts(panel, ".work-state .work-tag")[0], texts(panel, ".work-when")[0], panel.querySelectorAll(".work-chosen").length], ["is still broken", "22 ago", 1]);
+		deepStrictEqual([jumps, r.detail.children[1] === panel, panel.children[1] === host, host.children[0] === inner, r.doc.activeElement === inner, p.calls], [[], true, true, true, true, ["mount w2"]]);
+		// The head is new, with the pane's tab still chosen, and the button of a waiting decision stays with the facts.
+		deepStrictEqual([r.detail.children[0] === head, chosen(r.detail), names(r.detail)], [false, ["false", "true"], ["title", "tab:info", "tab:pane"]]);
+		// A tab that has the focus keeps it on its new element.
+		named(r.detail, "tab:pane").focus();
+		r.page.update(moved);
+		deepStrictEqual([r.doc.activeElement === named(r.detail, "tab:pane"), jumps, p.calls], [true, [], ["mount w2"]]);
+		// The work is not asked about while its facts do not show: the facts ask when they show again.
+		deepStrictEqual(r.calls.fetch, ["w2"]);
+		// The words of the pane's tab are the pane's own to say: they are asked for again when the page changes its language.
+		const before = m.i18n.getLanguage();
+		try {
+			p.said.label = "Other words";
+			m.i18n.setLanguage(before === "ko" ? "en" : "ko");
+			deepStrictEqual([tabs(r.detail), jumps, p.calls], [[[m.i18n.t("workpage.tab.info"), "false", -1], ["Other words", "true", 0]], [], ["mount w2"]]);
+		} finally {
+			m.i18n.setLanguage(before);
+		}
+		r.detail.replaceChildren = redraw;
+		named(r.detail, "tab:info").click();
+		deepStrictEqual([r.calls.fetch, names(r.detail).includes("inbox")], [["w2", "w2"], true]);
+	} },
+	{ name: "the pane is of the work it was opened for: another work on screen, no work or no pane leaves it, and the facts are chosen again", run: (m) => {
+		const t = m.i18n.t;
+		// Another work is picked.
+		const picked = opened(m);
+		picked.r.page.select("w3");
+		deepStrictEqual([picked.p.calls, chosen(picked.r.detail), texts(picked.r.detail, ".work-title")[0], picked.r.detail.querySelectorAll(".work-facts").length], [["mount w2", "leave"], ["true", "false"], "title w3", 1]);
+		// The work itself is picked, and given back: it stays on screen, and the pane with it.
+		const same = opened(m);
+		same.r.page.select("w2");
+		deepStrictEqual([same.p.calls, chosen(same.r.detail), names(same.r.detail)], [["mount w2"], ["false", "true"], ["close", "title", "tab:info", "tab:pane"]]);
+		same.r.page.select(null);
+		deepStrictEqual([same.p.calls, chosen(same.r.detail), names(same.r.detail)], [["mount w2"], ["false", "true"], ["title", "tab:info", "tab:pane"]]);
+		// Another work becomes the most urgent one.
+		const urgent = opened(m);
+		urgent.r.page.update(state([row("w9", "broken", 1), ...trouble()]));
+		deepStrictEqual([urgent.p.calls, chosen(urgent.r.detail), texts(urgent.r.detail, ".work-title")[0]], [["mount w2", "leave"], ["true", "false"], "title w9"]);
+		// The work leaves the board, and nothing else is on it.
+		const gone = opened(m);
+		gone.r.page.update(state([null]));
+		deepStrictEqual([gone.p.calls, tabsOf(gone.r.detail).length], [["mount w2", "leave"], 0]);
+		// The connection breaks. When it is back, the facts show.
+		const lost = opened(m);
+		lost.r.page.update(state(trouble(), { online: false }));
+		deepStrictEqual([lost.p.calls, tabsOf(lost.r.detail).length], [["mount w2", "leave"], 0]);
+		lost.r.page.update(state(trouble()));
+		deepStrictEqual([lost.p.calls, chosen(lost.r.detail)], [["mount w2", "leave"], ["true", "false"]]);
+		// The page takes the pane away: the tabs go with it, and the focus of a tab goes to the title.
+		const taken = opened(m);
+		named(taken.r.detail, "tab:pane").focus();
+		taken.r.page.offer(null);
+		deepStrictEqual([taken.p.calls, tabsOf(taken.r.detail).length, taken.r.doc.activeElement === named(taken.r.detail, "title")], [["mount w2", "leave"], 0, true]);
+		// The same pane offered again changes nothing, and another pane takes the place of the first.
+		const twice = opened(m), second = paneOf("Second");
+		twice.r.page.offer(twice.p.pane);
+		deepStrictEqual([twice.p.calls, chosen(twice.r.detail)], [["mount w2"], ["false", "true"]]);
+		twice.r.page.offer(second.pane);
+		deepStrictEqual([twice.p.calls, second.calls, tabs(twice.r.detail)], [["mount w2", "leave"], [], [[t("workpage.tab.info"), "true", 0], ["Second", "false", -1]]]);
+	} },
+	{ name: "a detail nobody sees leaves the pane: a column that is hidden, and a layer over the screen that closes", run: (m) => {
+		// The Work screen closes: the page hides the column and gives the detail back.
+		const { r, p } = opened(m);
+		r.detail.hidden = true;
+		r.page.select(null);
+		deepStrictEqual(p.calls, ["mount w2", "leave"]);
+		r.detail.hidden = false;
+		r.page.update(state(trouble()));
+		deepStrictEqual([p.calls, chosen(r.detail)], [["mount w2", "leave"], ["true", "false"]]);
+
+		// As a layer the detail is seen for a picked work only. The pane stays while the board changes, and goes with the layer.
+		const phone = opened(m, { layered: true });
+		deepStrictEqual([phone.p.calls, chosen(phone.r.detail), names(phone.r.detail), phone.r.detail.hasAttribute("data-picked")], [["mount w2"], ["false", "true"], ["close", "title", "tab:info", "tab:pane"], true]);
+		phone.r.page.update(state([...trouble(), row("w7", "running", 1)]));
+		deepStrictEqual([phone.p.calls, chosen(phone.r.detail)], [["mount w2"], ["false", "true"]]);
+		named(phone.r.detail, "close").click();
+		deepStrictEqual([phone.p.calls, phone.r.detail.hasAttribute("data-picked")], [["mount w2", "leave"], false]);
+	} },
+];
+
+/** The lines of web/workpage.js that these guards watch: the mutation run changes them one at a time and every change must fail a guard. */
+export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "web/workpage.js", anchor: "const unseen = () =>", lines: 1 },
+	{ file: "web/workpage.js", anchor: "if (pane !== null && onScreen !== null) row.append(tabs());", lines: 1 },
+	{ file: "web/workpage.js", anchor: "function tabs(" },
+	{ file: "web/workpage.js", anchor: "function panel(" },
+	{ file: "web/workpage.js", anchor: "function enter(" },
+	{ file: "web/workpage.js", anchor: "function turn(" },
+	{ file: "web/workpage.js", anchor: "function around(" },
+	{ file: "web/workpage.js", anchor: "if (pane !== null) panel(box, \"info\");", lines: 1 },
+	{ file: "web/workpage.js", anchor: "function drawDetail(" },
+	{ file: "web/workpage.js", anchor: "offer(next) {" },
+];

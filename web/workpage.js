@@ -2,6 +2,8 @@
 // beside it. The rows are the board's (workStatusView in web/workstatus.js). What the board does not carry of a work, its start,
 // its last activity, its whole reason and its newest reports, is the answer of GET /api/works/<id> (src/work-detail.ts).
 // The conversation of a work has no entry here: the operator decided it stays hidden.
+// A page may offer one more part of a work beside its facts (offer): the detail of a work then has two tabs in its head. What that
+// part shows is the page's business; this file gives it an element and says when it comes and goes.
 import { onLanguageChange, t } from "./i18n.js";
 import { button, clockTime, daysAgo, el, focusOn, heading, icon, keepFocus, mute, record, stamp } from "./insight.js";
 import { PHONE } from "./pages.js";
@@ -20,6 +22,11 @@ const SVG = "http://www.w3.org/2000/svg";
 /** The owner the board names for a work of the default agent's conversation. */
 const MAIN = "main";
 const HOUR_MS = 3_600_000;
+/** The two tabs of a detail with a pane: the facts of the work, and what the page offers beside them. */
+const TABS = ["info", "pane"];
+const tabId = (name) => `work-tab-${name}`;
+/** The id of the part a tab shows: each tab names it, and it names the chosen tab. */
+const PANEL = "work-tabpanel";
 
 function toneOf(state) {
 	return TONES[state] ?? "plain";
@@ -97,6 +104,10 @@ export function createWorkPage({ counts, notes, detail, fetchDetail, copyId, ope
 	let copied = null;
 	/** As a layer over the screen: the control that had the focus before the layer opened. */
 	let returnTo = null;
+	/** What the page offers beside the facts of a work, or null: then the detail has no tabs. */
+	let pane = null;
+	/** The pane on screen: the work it shows, the element it fills, and the body it stands in under the lines about the work. Null while the facts show. */
+	let mounted = null;
 
 	const works = () => shown.view.slots.filter((row) => row !== null);
 	/** What tells that a work moved on, so its detail is asked again. */
@@ -104,6 +115,10 @@ export function createWorkPage({ counts, notes, detail, fetchDetail, copyId, ope
 	/** Under an hour "12 min ago" as the cards of the drawing say it, then the clock time, and the date on another day. */
 	const ago = (iso) => (now() - Date.parse(iso) < HOUR_MS ? relativeTime(iso, now()) : stamp(iso, now()));
 	const redraw = () => keepFocus(detail, drawDetail);
+	/** Whether nobody sees the detail: its column is hidden, or it is a layer over the screen and no work is picked. */
+	const unseen = () => detail.hidden || (picked === null && layered());
+	/** The answer about [row], or null while there is none of it. */
+	const aboutOf = (row) => (more?.id === row.id ? more : null);
 
 	function ask(row) {
 		const mine = { id: row.id, mark: markOf(row), state: "reading", body: more?.id === row.id ? more.body : null };
@@ -119,7 +134,7 @@ export function createWorkPage({ counts, notes, detail, fetchDetail, copyId, ope
 	/** Asks about the work on screen when it is another work or moved on since the last answer; never for a detail nobody sees. */
 	function sync(row) {
 		if (row === null) more = null;
-		if (row === null || detail.hidden || (picked === null && layered())) return;
+		if (row === null || unseen()) return;
 		if (more?.id !== row.id || more.mark !== markOf(row)) ask(row);
 	}
 
@@ -201,7 +216,72 @@ export function createWorkPage({ counts, notes, detail, fetchDetail, copyId, ope
 			row.append(close);
 		}
 		row.append(heading(doc, "h2", "work-detail-title", t("workpage.title")));
+		if (pane !== null && onScreen !== null) row.append(tabs());
 		return row;
+	}
+
+	/** The two tabs. Only the chosen one is in the order of the Tab key; the arrow keys, Home and End go from one to the other. */
+	function tabs() {
+		const bar = el(doc, "div", "segments work-tabs");
+		bar.setAttribute("role", "tablist");
+		bar.setAttribute("aria-label", t("workpage.title"));
+		for (const name of TABS) {
+			const on = (name === "pane") === (mounted !== null);
+			const tab = button(doc, "segment", `tab:${name}`, () => turn(name));
+			tab.id = tabId(name);
+			tab.setAttribute("role", "tab");
+			tab.setAttribute("aria-selected", String(on));
+			tab.setAttribute("aria-controls", PANEL);
+			tab.tabIndex = on ? 0 : -1;
+			tab.textContent = name === "pane" ? pane.label() : t("workpage.tab.info");
+			bar.append(tab);
+		}
+		bar.addEventListener("keydown", (ev) => {
+			const other = mounted === null ? "pane" : "info";
+			const to = ev.key === "Home" ? "info" : ev.key === "End" ? "pane" : ev.key === "ArrowLeft" || ev.key === "ArrowRight" ? other : null;
+			if (to === null) return;
+			ev.preventDefault();
+			turn(to);
+		});
+		return bar;
+	}
+
+	/** Marks [body] as the part that the tab [name] shows. */
+	function panel(body, name) {
+		body.id = PANEL;
+		body.setAttribute("role", "tabpanel");
+		body.setAttribute("aria-labelledby", tabId(name));
+		return body;
+	}
+
+	/** Opens the pane for the work on screen: a body of its own, with the element the pane fills. drawDetail puts the lines about the work in front of it. */
+	function enter() {
+		const host = el(doc, "div", "work-pane");
+		const body = panel(el(doc, "div", "work-detail-body"), "pane");
+		// Nothing in a pane has to take the keyboard focus, so its part does: a screen reader comes to it from the tab.
+		body.tabIndex = 0;
+		body.append(host);
+		mounted = { id: onScreen, body, host };
+		pane.mount(host, onScreen);
+	}
+
+	function leave() {
+		mounted = null;
+		pane.leave();
+	}
+
+	/** Shows what the tab [to] stands for. The tabs are drawn again, so the keyboard focus goes to the new element of that tab. */
+	function turn(to) {
+		if ((to === "pane") === (mounted !== null)) return;
+		if (mounted === null) enter();
+		else leave();
+		keepFocus(detail, drawDetail, `tab:${to}`);
+	}
+
+	/** Puts [parts] in front of [kept] and takes everything else out of [box]. [kept] is not touched: what stands in it keeps its focus, its selection and its place. */
+	function around(box, kept, ...parts) {
+		for (const child of [...box.children]) if (child !== kept) child.remove();
+		for (const part of parts) box.insertBefore(part, kept);
 	}
 
 	function blank(picture, title, text) {
@@ -312,21 +392,27 @@ export function createWorkPage({ counts, notes, detail, fetchDetail, copyId, ope
 		return box;
 	}
 
-	function workView(row, rows) {
-		const about = more?.id === row.id ? more : null;
+	/** The lines about the work that both tabs show: its state and since when, its title, and its reason. */
+	function chosen(row, about) {
 		const tone = toneOf(row.state);
 		const state = el(doc, "div", "work-state");
 		state.append(tag(tone, row.stateLabel), el(doc, "span", "work-when", row.when));
-		const chosen = el(doc, "div", "work-chosen");
-		chosen.append(state, el(doc, "h3", "work-title", row.title));
+		const box = el(doc, "div", "work-chosen");
+		box.append(state, el(doc, "h3", "work-title", row.title));
 		const reason = about?.body?.reason ?? row.note;
 		if (reason) {
 			const line = el(doc, "p", "work-reason", reason);
 			line.dataset.tone = tone;
-			chosen.append(line);
+			box.append(line);
 		}
+		return box;
+	}
+
+	function workView(row, rows) {
+		const about = aboutOf(row);
 		const box = el(doc, "div", "work-detail-body");
-		box.append(chosen);
+		if (pane !== null) panel(box, "info");
+		box.append(chosen(row, about));
 		const waiting = shown.decisions.find((decision) => decision.workId === row.id);
 		if (waiting) {
 			const handle = button(doc, "glass main work-inbox", "inbox", () => openInbox(waiting.id));
@@ -347,11 +433,21 @@ export function createWorkPage({ counts, notes, detail, fetchDetail, copyId, ope
 	function drawDetail() {
 		const rows = works();
 		const row = shown.online ? rows.find((entry) => entry.id === picked) ?? mostUrgent(rows) : null;
-		sync(row);
+		// A pane is of the work it was opened for, in a detail somebody sees: without either it is left, and the facts show again.
+		if (mounted !== null && (mounted.id !== row?.id || unseen())) leave();
+		// The work is not asked about while its facts do not show.
+		if (mounted === null) sync(row);
 		onScreen = row?.id ?? null;
 		if (picked === null) detail.removeAttribute("data-picked");
 		else detail.setAttribute("data-picked", "");
-		detail.replaceChildren(head(), ...(shown.online ? [row === null ? idle() : workView(row, rows)] : offlineView()));
+		if (mounted === null) {
+			detail.replaceChildren(head(), ...(shown.online ? [row === null ? idle() : workView(row, rows)] : offlineView()));
+			return;
+		}
+		// The head and the lines about the work are drawn again around the pane, which stays where it is.
+		around(mounted.body, mounted.host, chosen(row, aboutOf(row)));
+		if (detail.contains(mounted.body)) around(detail, mounted.body, head());
+		else detail.replaceChildren(head(), mounted.body);
 	}
 
 	function drawAround() {
@@ -379,5 +475,11 @@ export function createWorkPage({ counts, notes, detail, fetchDetail, copyId, ope
 			else redraw();
 		},
 		select,
+		offer(next) {
+			if (next === pane) return;
+			if (mounted !== null) leave();
+			pane = next;
+			redraw();
+		},
 	};
 }
