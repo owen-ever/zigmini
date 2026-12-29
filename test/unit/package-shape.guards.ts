@@ -23,7 +23,7 @@ const MAX = 60 * 1024 * 1024;
 const REQUIRED = ["bin/zigmini", "src/main.ts", "src/cli/main.ts", "web/index.html", "host/omo-bridge/bridge.ts", "LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md",
 	"host/omo-check/patches/LICENSE.md", "docs/manual.md", "docs/manual.ko.md",
 	"assets/agent/gateway-rules.md", "assets/agent/gateway-request-rules.md", "src/security/repo-scan.ts",
-	"web/vendor/pretendard-1.3.9/pretendardvariable.css", "web/vendor/pretendard-1.3.9/LICENSE.txt"];
+	"web/vendor/pretendard-1.3.9/pretendardvariable.css", "web/vendor/pretendard-1.3.9/woff2/PretendardVariable.woff2", "web/vendor/pretendard-1.3.9/LICENSE.txt"];
 const GOOD_PKG: Record<string, unknown> = {
 	name: "zigmini", bin: { zigmini: "bin/zigmini" }, files: ["bin/", "src/"], license: "Apache-2.0",
 	os: ["darwin", "win32"], cpu: ["arm64", "x64"], engines: { bun: ">=1.4.0" }, scripts: { test: "bun test" },

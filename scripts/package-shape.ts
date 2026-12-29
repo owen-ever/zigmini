@@ -18,7 +18,7 @@ export const REQUIRED_FILES: readonly string[] = [
 	"assets/agent/gateway-rules.md", "assets/agent/gateway-request-rules.md",
 	"src/security/repo-scan.ts",
 	// The default font of the web and setup pages; the OFL text must travel with the files.
-	"web/vendor/pretendard-1.3.9/pretendardvariable.css", "web/vendor/pretendard-1.3.9/LICENSE.txt",
+	"web/vendor/pretendard-1.3.9/pretendardvariable.css", "web/vendor/pretendard-1.3.9/woff2/PretendardVariable.woff2", "web/vendor/pretendard-1.3.9/LICENSE.txt",
 ];
 /** The user manual that GET /api/manual serves: the only files shipped from docs/. */
 export const SHIPPED_DOCS: readonly string[] = ["docs/manual.md", "docs/manual.ko.md"];
