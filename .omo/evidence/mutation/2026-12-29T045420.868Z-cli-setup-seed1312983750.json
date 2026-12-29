@@ -1,0 +1,234 @@
+{
+  "target": "plan todo 10 zigmini setup (src/cli/setup.ts, src/model-accounts.ts)",
+  "seed": 1312983750,
+  "slice": null,
+  "count": 20,
+  "candidates": 185,
+  "excluded": {
+    "src/model-accounts.ts#statement-deletion#0#return 0;": "providerCount's catch branch: without it auth stays undefined, and the next line returns the same 0 for a non-object"
+  },
+  "ms": 23645,
+  "results": [
+    {
+      "id": "src/model-accounts.ts#equality-flip#1#if (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "file": "src/model-accounts.ts",
+      "line": 20,
+      "operator": "equality-flip",
+      "before": "\tif (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "after": "\tif (typeof auth !== \"object\" || auth !== null || Array.isArray(auth)) return 0;",
+      "killedBy": "provider counting reads only object entries of auth.json and health reports it for npm installs only: Object.values requires that input parameter not be null or undefined",
+      "verdict": "killed",
+      "ms": 166
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#if (!trimmed.includes(\"=\") || !(key in updates)) return line;",
+      "file": "src/cli/setup.ts",
+      "line": 176,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!trimmed.includes(\"=\") || !(key in updates)) return line;",
+      "after": "",
+      "killedBy": "config.env merging sets only the given keys and keeps every other line: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 103
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#export const EXIT_FAILED = 1;",
+      "file": "src/cli/setup.ts",
+      "line": 41,
+      "operator": "number-shift",
+      "before": "export const EXIT_FAILED = 1;",
+      "after": "export const EXIT_FAILED = 2;",
+      "killedBy": "838 setup keeps the ports of config.env, names them, and stops before the engine at one that is no port: ZGW_LAN_PORT",
+      "verdict": "killed",
+      "ms": 108
+    },
+    {
+      "id": "src/model-accounts.ts#statement-deletion#0#return env.ZGW_OMO_AGENT_DIR || join(env.HOME || homedir(), \".omo\", \"agent\");",
+      "file": "src/model-accounts.ts",
+      "line": 9,
+      "operator": "statement-deletion",
+      "before": "\treturn env.ZGW_OMO_AGENT_DIR || join(env.HOME || homedir(), \".omo\", \"agent\");",
+      "after": "",
+      "killedBy": "with no provider setup points to the gateway /setup page for the agent folder and prints no account count or terminal login: false == true",
+      "verdict": "killed",
+      "ms": 168
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#1#if (dir === \"\" || key(dir).includes(`${path.sep}node_modules${path.sep}`) || key(dir) === omo || key(dir).startsWith(`${omo}${path.sep}`)) continue;",
+      "file": "src/cli/setup.ts",
+      "line": 157,
+      "operator": "logical-flip",
+      "before": "\t\tif (dir === \"\" || key(dir).includes(`${path.sep}node_modules${path.sep}`) || key(dir) === omo || key(dir).startsWith(`${omo}${path.sep}`)) continue;",
+      "after": "\t\tif (dir === \"\" || key(dir).includes(`${path.sep}node_modules${path.sep}`) && key(dir) === omo || key(dir).startsWith(`${omo}${path.sep}`)) continue;",
+      "killedBy": "the launchd PATH puts Bun first and drops empty, package, personal OMO, missing and repeated folders: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return EXIT_USAGE;",
+      "file": "src/cli/setup.ts",
+      "line": 312,
+      "operator": "statement-deletion",
+      "before": "\t\treturn EXIT_USAGE;",
+      "after": "",
+      "killedBy": "Intel and Linux stop with exit code 2 before anything is written: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "src/cli/setup.ts#negation-removal#0#if (!await ensureConsent(consent, { ...deps, out: (text) => deps.out(localize(text, lang)), prompt: (question) => deps.prompt(localize(question, lang)) })) {",
+      "file": "src/cli/setup.ts",
+      "line": 323,
+      "operator": "negation-removal",
+      "before": "\tif (!await ensureConsent(consent, { ...deps, out: (text) => deps.out(localize(text, lang)), prompt: (question) => deps.prompt(localize(question, lang)) })) {",
+      "after": "\tif (await ensureConsent(consent, { ...deps, out: (text) => deps.out(localize(text, lang)), prompt: (question) => deps.prompt(localize(question, lang)) })) {",
+      "killedBy": "the interactive --engine-only language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return `env ${settings.map(([key, value]) => `${key}=${quote(value)}`).join(\" \")} ${quote(bunPath)} ${quote(bin)}`;",
+      "file": "src/cli/setup.ts",
+      "line": 199,
+      "operator": "statement-deletion",
+      "before": "\treturn `env ${settings.map(([key, value]) => `${key}=${quote(value)}`).join(\" \")} ${quote(bunPath)} ${quote(bin)}`;",
+      "after": "",
+      "killedBy": "the login hint never throws and uses the pinned launcher path or the ZGW_OMO_BIN of the given environment: false == true",
+      "verdict": "killed",
+      "ms": 164
+    },
+    {
+      "id": "src/cli/setup.ts#boolean-flip#0#partial += decoder.decode(chunk, { stream: true });",
+      "file": "src/cli/setup.ts",
+      "line": 507,
+      "operator": "boolean-flip",
+      "before": "\t\t\tpartial += decoder.decode(chunk, { stream: true });",
+      "after": "\t\t\tpartial += decoder.decode(chunk, { stream: false });",
+      "killedBy": "bug 441: a Korean answer split inside one character across two reads is read whole: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 168
+    },
+    {
+      "id": "src/model-accounts.ts#statement-deletion#0#return kind === \"npm\" ? { providers: providerCount(dir) } : {};",
+      "file": "src/model-accounts.ts",
+      "line": 40,
+      "operator": "statement-deletion",
+      "before": "\treturn kind === \"npm\" ? { providers: providerCount(dir) } : {};",
+      "after": "",
+      "killedBy": "provider counting reads only object entries of auth.json and health reports it for npm installs only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 165
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#if (dir === \"\" || key(dir).includes(`${path.sep}node_modules${path.sep}`) || key(dir) === omo || key(dir).startsWith(`${omo}${path.sep}`)) continue;",
+      "file": "src/cli/setup.ts",
+      "line": 157,
+      "operator": "logical-flip",
+      "before": "\t\tif (dir === \"\" || key(dir).includes(`${path.sep}node_modules${path.sep}`) || key(dir) === omo || key(dir).startsWith(`${omo}${path.sep}`)) continue;",
+      "after": "\t\tif (dir === \"\" && key(dir).includes(`${path.sep}node_modules${path.sep}`) || key(dir) === omo || key(dir).startsWith(`${omo}${path.sep}`)) continue;",
+      "killedBy": "the launchd PATH puts Bun first and drops empty, package, personal OMO, missing and repeated folders: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 106
+    },
+    {
+      "id": "src/cli/setup.ts#boolean-flip#0#ended = true;",
+      "file": "src/cli/setup.ts",
+      "line": 518,
+      "operator": "boolean-flip",
+      "before": "\t\tended = true;",
+      "after": "\t\tended = false;",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10038
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#if (!options.nonInteractive && !options.engineOnly) return await browserSetup(options, deps);",
+      "file": "src/cli/setup.ts",
+      "line": 321,
+      "operator": "statement-deletion",
+      "before": "\tif (!options.nonInteractive && !options.engineOnly) return await browserSetup(options, deps);",
+      "after": "",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10036
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (merged !== text) writeFileSync(configFile, merged, { mode: 0o600 });",
+      "file": "src/cli/setup.ts",
+      "line": 454,
+      "operator": "equality-flip",
+      "before": "\tif (merged !== text) writeFileSync(configFile, merged, { mode: 0o600 });",
+      "after": "\tif (merged === text) writeFileSync(configFile, merged, { mode: 0o600 });",
+      "killedBy": "a first setup builds the home, a 0600 token, config.env, voice off, then starts the services: ENOENT: no such file or directory, chmod '/tmp/zgw-mutant-run-L8bL6G/zgw-cli-setup-ez9H61/home/config.env'",
+      "verdict": "killed",
+      "ms": 106
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#if (folders.some((folder) => key(folder) === key(dir)) || !isDir(dir)) continue;",
+      "file": "src/cli/setup.ts",
+      "line": 158,
+      "operator": "logical-flip",
+      "before": "\t\tif (folders.some((folder) => key(folder) === key(dir)) || !isDir(dir)) continue;",
+      "after": "\t\tif (folders.some((folder) => key(folder) === key(dir)) && !isDir(dir)) continue;",
+      "killedBy": "the launchd PATH puts Bun first and drops empty, package, personal OMO, missing and repeated folders: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 103
+    },
+    {
+      "id": "src/cli/setup.ts#negation-removal#0#if (!options.nonInteractive && options.engineOnly && options.lang === undefined) {",
+      "file": "src/cli/setup.ts",
+      "line": 299,
+      "operator": "negation-removal",
+      "before": "\tif (!options.nonInteractive && options.engineOnly && options.lang === undefined) {",
+      "after": "\tif (options.nonInteractive && options.engineOnly && options.lang === undefined) {",
+      "killedBy": "the interactive --engine-only language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return EXIT_FAILED;#copy2",
+      "file": "src/cli/setup.ts",
+      "line": 319,
+      "operator": "statement-deletion",
+      "before": "\t\treturn EXIT_FAILED;",
+      "after": "",
+      "killedBy": "838 setup keeps the ports of config.env, names them, and stops before the engine at one that is no port: Invalid URL",
+      "verdict": "killed",
+      "ms": 111
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return await finishSetup(options, deps);",
+      "file": "src/cli/setup.ts",
+      "line": 338,
+      "operator": "statement-deletion",
+      "before": "\treturn await finishSetup(options, deps);",
+      "after": "",
+      "killedBy": "a first setup builds the home, a 0600 token, config.env, voice off, then starts the services: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 106
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#lines.push(partial.slice(0, newline));",
+      "file": "src/cli/setup.ts",
+      "line": 510,
+      "operator": "number-shift",
+      "before": "\t\t\t\tlines.push(partial.slice(0, newline));",
+      "after": "\t\t\t\tlines.push(partial.slice(1, newline));",
+      "killedBy": "bug 441: on a terminal, an Enter or leftover text typed before the license question does not answer it; the line typed after it does: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 167
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#if (answer.trim() === \"2\" || answer.trim() === \"ko\") { lang = \"ko\"; break; }",
+      "file": "src/cli/setup.ts",
+      "line": 304,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (answer.trim() === \"2\" || answer.trim() === \"ko\") { lang = \"ko\"; break; }",
+      "after": "\t\t\tif (answer.trim() === \"2\" && answer.trim() === \"ko\") { lang = \"ko\"; break; }",
+      "killedBy": "the interactive --engine-only language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 102
+    }
+  ],
+  "survivors": []
+}

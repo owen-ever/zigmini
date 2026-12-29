@@ -278,6 +278,10 @@ export const GUARDS: readonly Guard<Files>[] = [
 		p.clock.now += 61_600;
 		await p.tick();
 		strictEqual(wait.textContent, fill(en["wait.check"]!, { seconds: 62 }));
+		// Ten minutes on, the count is still exact: a unit that is off by a thousandth would show here.
+		p.clock.now += 600_000;
+		await p.tick();
+		strictEqual(wait.textContent, fill(en["wait.check"]!, { seconds: 662 }));
 		now = state({ step: "install", phase: "check", windows: true, error: "stopped" });
 		await p.tick();
 		strictEqual(wait.hidden, true);

@@ -1,0 +1,310 @@
+{
+  "chrome": "Chrome/159.0.8154.113",
+  "seconds": 6,
+  "rounds": 3,
+  "load": "{ 5.35 4.54 4.36 }",
+  "table": [
+    {
+      "state": "idle",
+      "page": "cover",
+      "cpuPercent": 5.9,
+      "millionInstructions": 54.4,
+      "range": [
+        54,
+        86.5
+      ],
+      "megabytes": 331,
+      "moving": 6,
+      "macPercent": [
+        27,
+        18,
+        19
+      ]
+    },
+    {
+      "state": "idle",
+      "page": "cover, no closed pills",
+      "cpuPercent": 6.6,
+      "millionInstructions": 55.3,
+      "range": [
+        53.2,
+        55.5
+      ],
+      "megabytes": 330,
+      "moving": 6,
+      "macPercent": [
+        17,
+        19,
+        19
+      ]
+    },
+    {
+      "state": "idle",
+      "page": "cover, closed pills not drawn",
+      "cpuPercent": 5.3,
+      "millionInstructions": 53.8,
+      "range": [
+        52.6,
+        64.7
+      ],
+      "megabytes": 330,
+      "moving": 6,
+      "macPercent": [
+        21,
+        16,
+        29
+      ]
+    },
+    {
+      "state": "idle",
+      "page": "cover, no work status",
+      "cpuPercent": 5.6,
+      "millionInstructions": 50,
+      "range": [
+        49.2,
+        51.6
+      ],
+      "megabytes": 323,
+      "moving": 6,
+      "macPercent": [
+        18,
+        19,
+        40
+      ]
+    },
+    {
+      "state": "idle",
+      "page": "cover, the logo alone",
+      "cpuPercent": 4.6,
+      "millionInstructions": 42.5,
+      "range": [
+        41.9,
+        50.2
+      ],
+      "megabytes": 315,
+      "moving": 6,
+      "macPercent": [
+        17,
+        21,
+        32
+      ]
+    },
+    {
+      "state": "idle",
+      "page": "cover, contained",
+      "cpuPercent": 6.5,
+      "millionInstructions": 54,
+      "range": [
+        52.7,
+        54.3
+      ],
+      "megabytes": 327,
+      "moving": 6,
+      "macPercent": [
+        19,
+        19,
+        32
+      ]
+    }
+  ],
+  "rows": [
+    {
+      "round": 1,
+      "page": "cover",
+      "state": "idle",
+      "cpuPercent": 5.8,
+      "millionInstructions": 86.5,
+      "megabytes": 381,
+      "frames": 61,
+      "moving": 6,
+      "macPercent": 27
+    },
+    {
+      "round": 1,
+      "page": "cover, no closed pills",
+      "state": "idle",
+      "cpuPercent": 6.8,
+      "millionInstructions": 53.2,
+      "megabytes": 395,
+      "frames": 61,
+      "moving": 6,
+      "macPercent": 17
+    },
+    {
+      "round": 1,
+      "page": "cover, closed pills not drawn",
+      "state": "idle",
+      "cpuPercent": 5,
+      "millionInstructions": 52.6,
+      "megabytes": 339,
+      "frames": 61,
+      "moving": 6,
+      "macPercent": 21
+    },
+    {
+      "round": 1,
+      "page": "cover, no work status",
+      "state": "idle",
+      "cpuPercent": 5.6,
+      "millionInstructions": 50,
+      "megabytes": 339,
+      "frames": 61,
+      "moving": 6,
+      "macPercent": 18
+    },
+    {
+      "round": 1,
+      "page": "cover, the logo alone",
+      "state": "idle",
+      "cpuPercent": 4.3,
+      "millionInstructions": 50.2,
+      "megabytes": 320,
+      "frames": 61,
+      "moving": 6,
+      "macPercent": 17
+    },
+    {
+      "round": 1,
+      "page": "cover, contained",
+      "state": "idle",
+      "cpuPercent": 6.5,
+      "millionInstructions": 54.3,
+      "megabytes": 330,
+      "frames": 61,
+      "moving": 6,
+      "macPercent": 19
+    },
+    {
+      "round": 2,
+      "page": "cover",
+      "state": "idle",
+      "cpuPercent": 5.9,
+      "millionInstructions": 54.4,
+      "megabytes": 331,
+      "frames": 61,
+      "moving": 6,
+      "macPercent": 18
+    },
+    {
+      "round": 2,
+      "page": "cover, no closed pills",
+      "state": "idle",
+      "cpuPercent": 6.6,
+      "millionInstructions": 55.5,
+      "megabytes": 330,
+      "frames": 61,
+      "moving": 6,
+      "macPercent": 19
+    },
+    {
+      "round": 2,
+      "page": "cover, closed pills not drawn",
+      "state": "idle",
+      "cpuPercent": 7.9,
+      "millionInstructions": 64.7,
+      "megabytes": 330,
+      "frames": 61,
+      "moving": 6,
+      "macPercent": 16
+    },
+    {
+      "round": 2,
+      "page": "cover, no work status",
+      "state": "idle",
+      "cpuPercent": 6.8,
+      "millionInstructions": 51.6,
+      "megabytes": 321,
+      "frames": 61,
+      "moving": 6,
+      "macPercent": 19
+    },
+    {
+      "round": 2,
+      "page": "cover, the logo alone",
+      "state": "idle",
+      "cpuPercent": 5.3,
+      "millionInstructions": 42.5,
+      "megabytes": 315,
+      "frames": 61,
+      "moving": 6,
+      "macPercent": 21
+    },
+    {
+      "round": 2,
+      "page": "cover, contained",
+      "state": "idle",
+      "cpuPercent": 6.6,
+      "millionInstructions": 54,
+      "megabytes": 327,
+      "frames": 61,
+      "moving": 6,
+      "macPercent": 19
+    },
+    {
+      "round": 3,
+      "page": "cover",
+      "state": "idle",
+      "cpuPercent": 6.8,
+      "millionInstructions": 54,
+      "megabytes": 328,
+      "frames": 61,
+      "moving": 6,
+      "macPercent": 19
+    },
+    {
+      "round": 3,
+      "page": "cover, no closed pills",
+      "state": "idle",
+      "cpuPercent": 6.6,
+      "millionInstructions": 55.3,
+      "megabytes": 330,
+      "frames": 61,
+      "moving": 6,
+      "macPercent": 19
+    },
+    {
+      "round": 3,
+      "page": "cover, closed pills not drawn",
+      "state": "idle",
+      "cpuPercent": 5.3,
+      "millionInstructions": 53.8,
+      "megabytes": 329,
+      "frames": 61,
+      "moving": 6,
+      "macPercent": 29
+    },
+    {
+      "round": 3,
+      "page": "cover, no work status",
+      "state": "idle",
+      "cpuPercent": 4.8,
+      "millionInstructions": 49.2,
+      "megabytes": 323,
+      "frames": 61,
+      "moving": 6,
+      "macPercent": 40
+    },
+    {
+      "round": 3,
+      "page": "cover, the logo alone",
+      "state": "idle",
+      "cpuPercent": 4.6,
+      "millionInstructions": 41.9,
+      "megabytes": 315,
+      "frames": 61,
+      "moving": 6,
+      "macPercent": 32
+    },
+    {
+      "round": 3,
+      "page": "cover, contained",
+      "state": "idle",
+      "cpuPercent": 5,
+      "millionInstructions": 52.7,
+      "megabytes": 327,
+      "frames": 61,
+      "moving": 6,
+      "macPercent": 32
+    }
+  ]
+}

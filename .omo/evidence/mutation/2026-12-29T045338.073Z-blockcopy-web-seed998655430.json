@@ -1,0 +1,190 @@
+{
+  "target": "copy buttons of code blocks and quotes (web/blockcopy.js, web/app.js)",
+  "seed": 998655430,
+  "count": 16,
+  "candidates": 36,
+  "excluded": {
+    "web/blockcopy.js#number-shift#1#const key = Math.random().toString(36).slice(2);": "The random key gets one character shorter. It is only compared with itself, so no message sees its length.",
+    "web/blockcopy.js#place-swap#0#box.append(button, block);": "The box was made on the lines above and is empty, so prepend and append put the button and the block in the same order."
+  },
+  "ms": 1889,
+  "results": [
+    {
+      "id": "web/blockcopy.js#text-swap#1#const name = quote ? \"blockcopy.quote\" : \"blockcopy.code\";",
+      "file": "web/blockcopy.js",
+      "line": 56,
+      "operator": "text-swap",
+      "before": "\t\tconst name = quote ? \"blockcopy.quote\" : \"blockcopy.code\";",
+      "after": "\t\tconst name = quote ? \"blockcopy.quote\" : \"blockcopy.quote\";",
+      "killedBy": "the-buttons-are-named-for-a-screen-reader-and-follow-the-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "web/blockcopy.js#equality-flip#0#return depth === 0 ? mark(html, token.text) : html;",
+      "file": "web/blockcopy.js",
+      "line": 36,
+      "operator": "equality-flip",
+      "before": "\t\t\treturn depth === 0 ? mark(html, token.text) : html;",
+      "after": "\t\t\treturn depth !== 0 ? mark(html, token.text) : html;",
+      "killedBy": "a-quote-copies-its-text-without-the-marks-and-keeps-numbers-lists-and-blank-lines: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/blockcopy.js#statement-deletion#0#return depth === 0 ? mark(html, token.text) : html;",
+      "file": "web/blockcopy.js",
+      "line": 36,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn depth === 0 ? mark(html, token.text) : html;",
+      "after": "",
+      "killedBy": "a-quote-copies-its-text-without-the-marks-and-keeps-numbers-lists-and-blank-lines: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/blockcopy.js#statement-drop#0#button.setAttribute(\"data-i18n-attr\", `aria-label:${name}`);",
+      "file": "web/blockcopy.js",
+      "line": 63,
+      "operator": "statement-drop",
+      "before": "\t\tbutton.setAttribute(\"data-i18n-attr\", `aria-label:${name}`);",
+      "after": "",
+      "killedBy": "the-buttons-are-named-for-a-screen-reader-and-follow-the-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "web/blockcopy.js#statement-drop#0#button.type = \"button\";",
+      "file": "web/blockcopy.js",
+      "line": 58,
+      "operator": "statement-drop",
+      "before": "\t\tbutton.type = \"button\";",
+      "after": "",
+      "killedBy": "the-button-comes-first-in-a-quote-and-in-the-box-of-a-code-block: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "web/blockcopy.js#statement-deletion#0#if (text.trim() === \"\") return html;",
+      "file": "web/blockcopy.js",
+      "line": 24,
+      "operator": "statement-deletion",
+      "before": "\t\tif (text.trim() === \"\") return html;",
+      "after": "",
+      "killedBy": "inline-code-tables-diagrams-and-empty-blocks-have-no-button: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "web/blockcopy.js#statement-drop#0#button.textContent = t(\"blockcopy.copy\");",
+      "file": "web/blockcopy.js",
+      "line": 60,
+      "operator": "statement-drop",
+      "before": "\t\tbutton.textContent = t(\"blockcopy.copy\");",
+      "after": "",
+      "killedBy": "the-buttons-are-named-for-a-screen-reader-and-follow-the-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "web/blockcopy.js#statement-drop#0#super(options);",
+      "file": "web/blockcopy.js",
+      "line": 41,
+      "operator": "statement-drop",
+      "before": "\t\t\tsuper(options);",
+      "after": "",
+      "killedBy": "a-code-block-copies-its-lines-exactly-without-the-fence-and-the-language: 'super()' must be called in derived constructor before accessing |this| or returning non-object.",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "web/blockcopy.js#statement-drop#0#depth--;",
+      "file": "web/blockcopy.js",
+      "line": 35,
+      "operator": "statement-drop",
+      "before": "\t\t\tdepth--;",
+      "after": "",
+      "killedBy": "a-quote-copies-its-text-without-the-marks-and-keeps-numbers-lists-and-blank-lines: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/blockcopy.js#equality-flip#0#code(token) { return mark(code.call(this, token), token.codeBlockStyle === \"indented\" ? token.text.replace(/\\n+$/, \"\") : token.text); },",
+      "file": "web/blockcopy.js",
+      "line": 31,
+      "operator": "equality-flip",
+      "before": "\t\tcode(token) { return mark(code.call(this, token), token.codeBlockStyle === \"indented\" ? token.text.replace(/\\n+$/, \"\") : token.text); },",
+      "after": "\t\tcode(token) { return mark(code.call(this, token), token.codeBlockStyle !== \"indented\" ? token.text.replace(/\\n+$/, \"\") : token.text); },",
+      "killedBy": "a-code-block-copies-its-lines-exactly-without-the-fence-and-the-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "web/blockcopy.js#text-swap#0#const name = quote ? \"blockcopy.quote\" : \"blockcopy.code\";",
+      "file": "web/blockcopy.js",
+      "line": 56,
+      "operator": "text-swap",
+      "before": "\t\tconst name = quote ? \"blockcopy.quote\" : \"blockcopy.code\";",
+      "after": "\t\tconst name = quote ? \"blockcopy.code\" : \"blockcopy.code\";",
+      "killedBy": "the-buttons-are-named-for-a-screen-reader-and-follow-the-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "web/blockcopy.js#equality-flip#0#const quote = block.localName === \"blockquote\";",
+      "file": "web/blockcopy.js",
+      "line": 55,
+      "operator": "equality-flip",
+      "before": "\t\tconst quote = block.localName === \"blockquote\";",
+      "after": "\t\tconst quote = block.localName !== \"blockquote\";",
+      "killedBy": "the-button-comes-first-in-a-quote-and-in-the-box-of-a-code-block: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "web/blockcopy.js#statement-drop#0#button.setAttribute(\"aria-label\", t(name));",
+      "file": "web/blockcopy.js",
+      "line": 62,
+      "operator": "statement-drop",
+      "before": "\t\tbutton.setAttribute(\"aria-label\", t(name));",
+      "after": "",
+      "killedBy": "the-buttons-are-named-for-a-screen-reader-and-follow-the-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "web/app.js#statement-drop#0#showCopied(await copyText(text));",
+      "file": "web/app.js",
+      "line": 865,
+      "operator": "statement-drop",
+      "before": "\tshowCopied(await copyText(text));",
+      "after": "",
+      "killedBy": "a-press-copies-and-then-says-whether-it-worked: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "web/blockcopy.js#statement-drop#0#box.className = \"code-block\";",
+      "file": "web/blockcopy.js",
+      "line": 71,
+      "operator": "statement-drop",
+      "before": "\t\tbox.className = \"code-block\";",
+      "after": "",
+      "killedBy": "the-button-comes-first-in-a-quote-and-in-the-box-of-a-code-block: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "web/app.js#statement-drop#0#renderMarkdown(el, text, markdown);",
+      "file": "web/app.js",
+      "line": 860,
+      "operator": "statement-drop",
+      "before": "\trenderMarkdown(el, text, markdown);",
+      "after": "",
+      "killedBy": "a-message-has-the-buttons-and-a-card-has-none: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 63
+    }
+  ],
+  "survivors": []
+}

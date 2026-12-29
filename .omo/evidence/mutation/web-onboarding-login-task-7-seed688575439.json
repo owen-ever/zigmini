@@ -1,0 +1,728 @@
+{
+  "suite": "test/mutation/accounts-web.test.ts",
+  "target": "web onboarding todo 7: web/accounts.js, web/onboarding.js, /setup, /api/notify and phone notices of src/main.ts",
+  "seed": 688575439,
+  "excluded": {},
+  "survivors": [],
+  "bundles": {
+    "accounts": {
+      "candidates": 264,
+      "results": [
+        {
+          "id": "web/accounts.js#statement-deletion#0#return node;",
+          "file": "web/accounts.js",
+          "line": 222,
+          "operator": "statement-deletion",
+          "before": "\t\treturn node;",
+          "after": "",
+          "killedBy": "panel-before-any-account-the-section-lists-claude-and-chatgpt-with-sign-in-and-the-rest-under-other: undefined is not an object (evaluating 'node.setAttribute')",
+          "verdict": "killed",
+          "ms": 46
+        },
+        {
+          "id": "web/accounts.js#statement-deletion#0#return namePrompt(provider, prompt) ? \"accounts.helper.claude.name\" : `accounts.helper.${brand}.paste`;",
+          "file": "web/accounts.js",
+          "line": 148,
+          "operator": "statement-deletion",
+          "before": "\treturn namePrompt(provider, prompt) ? \"accounts.helper.claude.name\" : `accounts.helper.${brand}.paste`;",
+          "after": "",
+          "killedBy": "login-the-view-keeps-prompts-verbatim-links-only-https-and-marks-the-device-code-option: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 46
+        },
+        {
+          "id": "web/accounts.js#boolean-flip#0#s.busy = false;",
+          "file": "web/accounts.js",
+          "line": 306,
+          "operator": "boolean-flip",
+          "before": "\t\t\ts.busy = false;",
+          "after": "\t\t\ts.busy = true;",
+          "killedBy": "panel-the-chatgpt-device-code-option-opens-the-same-help-inside-the-sign-in-and-never-sends-an-answer: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "web/accounts.js#equality-flip#0#note(view.provider, () => loginPanel(view).line, view.phase !== \"done\");",
+          "file": "web/accounts.js",
+          "line": 337,
+          "operator": "equality-flip",
+          "before": "\t\tnote(view.provider, () => loginPanel(view).line, view.phase !== \"done\");",
+          "after": "\t\tnote(view.provider, () => loginPanel(view).line, view.phase === \"done\");",
+          "killedBy": "panel-an-oauth-sign-in-shows-the-address-as-a-link-polls-once-a-second-and-ends-with-the-account-listed: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 60
+        },
+        {
+          "id": "web/accounts.js#statement-deletion#0#if (list.status !== 200) return fail(list);",
+          "file": "web/accounts.js",
+          "line": 416,
+          "operator": "statement-deletion",
+          "before": "\t\tif (list.status !== 200) return fail(list);",
+          "after": "",
+          "killedBy": "panel-the-front-host-gets-the-status-only-with-the-mac-or-phone-line-its-tooltip-and-no-sign-in-control: missing [data-part=\"failure\"]",
+          "verdict": "killed",
+          "ms": 78
+        },
+        {
+          "id": "web/accounts.js#logical-flip#0#if (list.status === 403 && list.body?.code === \"mac_only\") return show(\"status\");",
+          "file": "web/accounts.js",
+          "line": 415,
+          "operator": "logical-flip",
+          "before": "\t\tif (list.status === 403 && list.body?.code === \"mac_only\") return show(\"status\");",
+          "after": "\t\tif (list.status === 403 || list.body?.code === \"mac_only\") return show(\"status\");",
+          "killedBy": "panel-the-front-host-gets-the-status-only-with-the-mac-or-phone-line-its-tooltip-and-no-sign-in-control: missing [data-part=\"failure\"]",
+          "verdict": "killed",
+          "ms": 77
+        },
+        {
+          "id": "web/accounts.js#statement-deletion#0#return node;#copy4",
+          "file": "web/accounts.js",
+          "line": 245,
+          "operator": "statement-deletion",
+          "before": "\t\treturn node;",
+          "after": "",
+          "killedBy": "panel-before-any-account-the-section-lists-claude-and-chatgpt-with-sign-in-and-the-rest-under-other: undefined is not an object (evaluating 'enter.disabled = s.busy || s.login?.provider === row.id')",
+          "verdict": "killed",
+          "ms": 46
+        },
+        {
+          "id": "web/accounts.js#boolean-flip#0#note(provider, () => name === null ? t(\"accounts.key.removed\") : t(\"accounts.removed\", { name }), false);",
+          "file": "web/accounts.js",
+          "line": 381,
+          "operator": "boolean-flip",
+          "before": "\t\tnote(provider, () => name === null ? t(\"accounts.key.removed\") : t(\"accounts.removed\", { name }), false);",
+          "after": "\t\tnote(provider, () => name === null ? t(\"accounts.key.removed\") : t(\"accounts.removed\", { name }), true);",
+          "killedBy": "panel-removing-asks-first-names-the-shared-folder-warns-on-the-last-usable-account-and-only-then-removes: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 69
+        },
+        {
+          "id": "web/accounts.js#equality-flip#0#if (s.login?.provider === row.id) item.append(loginView());",
+          "file": "web/accounts.js",
+          "line": 721,
+          "operator": "equality-flip",
+          "before": "\t\tif (s.login?.provider === row.id) item.append(loginView());",
+          "after": "\t\tif (s.login?.provider !== row.id) item.append(loginView());",
+          "killedBy": "panel-before-any-account-the-section-lists-claude-and-chatgpt-with-sign-in-and-the-rest-under-other: null is not an object (evaluating 'view.line')",
+          "verdict": "killed",
+          "ms": 46
+        },
+        {
+          "id": "web/accounts.js#boolean-flip#0#const help = { open: false, key: false, copied: null, option, toggle: button(\"terminal-only\", \"\", className), copy: button(\"copy-command\", \"\"), place: make(\"div\", \"account-prompt\") };",
+          "file": "web/accounts.js",
+          "line": 508,
+          "operator": "boolean-flip",
+          "before": "\t\tconst help = { open: false, key: false, copied: null, option, toggle: button(\"terminal-only\", \"\", className), copy: button(\"copy-command\", \"\"), place: make(\"div\", \"account-prompt\") };",
+          "after": "\t\tconst help = { open: true, key: false, copied: null, option, toggle: button(\"terminal-only\", \"\", className), copy: button(\"copy-command\", \"\"), place: make(\"div\", \"account-prompt\") };",
+          "killedBy": "panel-a-terminal-only-provider-opens-and-closes-a-help-block-with-the-command-read-once: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 49
+        },
+        {
+          "id": "web/accounts.js#equality-flip#0#return account.signIn === \"needs_sign_in\" || account.signedOut === true;",
+          "file": "web/accounts.js",
+          "line": 101,
+          "operator": "equality-flip",
+          "before": "\treturn account.signIn === \"needs_sign_in\" || account.signedOut === true;",
+          "after": "\treturn account.signIn !== \"needs_sign_in\" || account.signedOut === true;",
+          "killedBy": "rows-an-account-offers-test-only-for-a-claude-cli-login-and-nothing-for-an-environment-account: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 46
+        },
+        {
+          "id": "web/accounts.js#equality-flip#0#if (s.mode === \"unsupported\") return unsupportedView();",
+          "file": "web/accounts.js",
+          "line": 779,
+          "operator": "equality-flip",
+          "before": "\t\tif (s.mode === \"unsupported\") return unsupportedView();",
+          "after": "\t\tif (s.mode !== \"unsupported\") return unsupportedView();",
+          "killedBy": "panel-before-any-account-the-section-lists-claude-and-chatgpt-with-sign-in-and-the-rest-under-other: missing [data-part=\"primary\"]",
+          "verdict": "killed",
+          "ms": 45
+        },
+        {
+          "id": "web/accounts.js#statement-deletion#0#if (!help.open) return help.place.replaceChildren();",
+          "file": "web/accounts.js",
+          "line": 492,
+          "operator": "statement-deletion",
+          "before": "\t\tif (!help.open) return help.place.replaceChildren();",
+          "after": "",
+          "killedBy": "panel-a-terminal-only-provider-opens-and-closes-a-help-block-with-the-command-read-once: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 58
+        },
+        {
+          "id": "web/accounts.js#number-shift#0#main.append(make(\"span\", \"account-number\", String(number)), make(\"span\", \"device-name\", view.name), make(\"span\", \"device-sub\", badges.length === 0 ? t(\"accounts.state.ok\") : badges.join(\" \\u00b7 \")));",
+          "file": "web/accounts.js",
+          "line": 641,
+          "operator": "number-shift",
+          "before": "\t\tmain.append(make(\"span\", \"account-number\", String(number)), make(\"span\", \"device-name\", view.name), make(\"span\", \"device-sub\", badges.length === 0 ? t(\"accounts.state.ok\") : badges.join(\" \\u00b7 \")));",
+          "after": "\t\tmain.append(make(\"span\", \"account-number\", String(number)), make(\"span\", \"device-name\", view.name), make(\"span\", \"device-sub\", badges.length === 1 ? t(\"accounts.state.ok\") : badges.join(\" \\u00b7 \")));",
+          "killedBy": "panel-accounts-show-their-state-and-offer-test-only-on-claude-labelled-as-one-short-request: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 48
+        },
+        {
+          "id": "web/accounts.js#equality-flip#0#if (s.login === null) render();",
+          "file": "web/accounts.js",
+          "line": 347,
+          "operator": "equality-flip",
+          "before": "\t\tif (s.login === null) render();",
+          "after": "\t\tif (s.login !== null) render();",
+          "killedBy": "panel-the-chatgpt-device-code-option-opens-the-same-help-inside-the-sign-in-and-never-sends-an-answer: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 56
+        },
+        {
+          "id": "web/accounts.js#number-shift#1#return usable.length === 1 && usable[0] === `${provider}/${name ?? \"\"}`;",
+          "file": "web/accounts.js",
+          "line": 135,
+          "operator": "number-shift",
+          "before": "\treturn usable.length === 1 && usable[0] === `${provider}/${name ?? \"\"}`;",
+          "after": "\treturn usable.length === 1 && usable[1] === `${provider}/${name ?? \"\"}`;",
+          "killedBy": "rows-the-last-usable-account-is-the-only-used-account-of-the-only-ok-provider: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 47
+        },
+        {
+          "id": "web/accounts.js#negation-removal#0#if (!view.unused) {",
+          "file": "web/accounts.js",
+          "line": 653,
+          "operator": "negation-removal",
+          "before": "\t\tif (!view.unused) {",
+          "after": "\t\tif (view.unused) {",
+          "killedBy": "panel-accounts-show-their-state-and-offer-test-only-on-claude-labelled-as-one-short-request: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 49
+        },
+        {
+          "id": "web/accounts.js#statement-deletion#0#if (list.status === 403 && list.body?.code === \"mac_only\") return show(\"status\");",
+          "file": "web/accounts.js",
+          "line": 415,
+          "operator": "statement-deletion",
+          "before": "\t\tif (list.status === 403 && list.body?.code === \"mac_only\") return show(\"status\");",
+          "after": "",
+          "killedBy": "panel-the-front-host-gets-the-status-only-with-the-mac-or-phone-line-its-tooltip-and-no-sign-in-control: missing [data-part=\"front-host\"]",
+          "verdict": "killed",
+          "ms": 79
+        },
+        {
+          "id": "web/accounts.js#equality-flip#0#if (s.timer !== null) deps.clearTimeout(s.timer);",
+          "file": "web/accounts.js",
+          "line": 334,
+          "operator": "equality-flip",
+          "before": "\t\tif (s.timer !== null) deps.clearTimeout(s.timer);",
+          "after": "\t\tif (s.timer === null) deps.clearTimeout(s.timer);",
+          "killedBy": "panel-an-oauth-sign-in-shows-the-address-as-a-link-polls-once-a-second-and-ends-with-the-account-listed: null is not an object (evaluating 'timer.cancelled = !0')",
+          "verdict": "killed",
+          "ms": 60
+        },
+        {
+          "id": "web/accounts.js#equality-flip#0#if (status === 0) return t(\"accounts.error.network\");",
+          "file": "web/accounts.js",
+          "line": 198,
+          "operator": "equality-flip",
+          "before": "\tif (status === 0) return t(\"accounts.error.network\");",
+          "after": "\tif (status !== 0) return t(\"accounts.error.network\");",
+          "killedBy": "errors-a-refusal-reads-as-its-own-line-and-the-gateways-sentence-is-kept-where-it-wrote-one: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 45
+        },
+        {
+          "id": "web/accounts.js#equality-flip#0#if (help !== null) {",
+          "file": "web/accounts.js",
+          "line": 684,
+          "operator": "equality-flip",
+          "before": "\t\tif (help !== null) {",
+          "after": "\t\tif (help === null) {",
+          "killedBy": "panel-before-any-account-the-section-lists-claude-and-chatgpt-with-sign-in-and-the-rest-under-other: null is not an object (evaluating 'help.key = row.key')",
+          "verdict": "killed",
+          "ms": 45
+        },
+        {
+          "id": "web/accounts.js#boolean-flip#0#row.key = true;",
+          "file": "web/accounts.js",
+          "line": 77,
+          "operator": "boolean-flip",
+          "before": "\t\t\trow.key = true;",
+          "after": "\t\t\trow.key = false;",
+          "killedBy": "rows-one-row-per-provider-with-claude-and-chatgpt-first-and-the-rest-in-the-engines-order: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 47
+        },
+        {
+          "id": "web/accounts.js#statement-deletion#0#return saveKey(row.id, key);",
+          "file": "web/accounts.js",
+          "line": 452,
+          "operator": "statement-deletion",
+          "before": "\t\t\treturn saveKey(row.id, key);",
+          "after": "",
+          "killedBy": "panel-an-api-key-goes-through-a-password-field-that-is-emptied-at-submit-and-a-rejected-key-shows-the-error: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 69
+        },
+        {
+          "id": "web/accounts.js#equality-flip#0#line: loginLine(login, spare), error: login.phase === \"failed\" || login.phase === \"interrupted\",",
+          "file": "web/accounts.js",
+          "line": 192,
+          "operator": "equality-flip",
+          "before": "\t\tline: loginLine(login, spare), error: login.phase === \"failed\" || login.phase === \"interrupted\",",
+          "after": "\t\tline: loginLine(login, spare), error: login.phase !== \"failed\" || login.phase === \"interrupted\",",
+          "killedBy": "login-the-view-keeps-prompts-verbatim-links-only-https-and-marks-the-device-code-option: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 46
+        },
+        {
+          "id": "web/accounts.js#number-shift#0#if (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);#copy4",
+          "file": "web/accounts.js",
+          "line": 380,
+          "operator": "number-shift",
+          "before": "\t\tif (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);",
+          "after": "\t\tif (reply.status !== 201) return note(provider, () => failureLine(reply.status, reply.body), true);",
+          "killedBy": "panel-removing-asks-first-names-the-shared-folder-warns-on-the-last-usable-account-and-only-then-removes: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 68
+        },
+        {
+          "id": "web/accounts.js#equality-flip#0#if (from !== null) [...deps.body.querySelectorAll(\"[data-action]\")].find((node) => place(node) === from)?.focus();",
+          "file": "web/accounts.js",
+          "line": 308,
+          "operator": "equality-flip",
+          "before": "\t\t\tif (from !== null) [...deps.body.querySelectorAll(\"[data-action]\")].find((node) => place(node) === from)?.focus();",
+          "after": "\t\t\tif (from === null) [...deps.body.querySelectorAll(\"[data-action]\")].find((node) => place(node) === from)?.focus();",
+          "killedBy": "panel-the-control-that-had-the-focus-gets-it-back-after-its-request: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 80
+        },
+        {
+          "id": "web/accounts.js#statement-deletion#0#return help;",
+          "file": "web/accounts.js",
+          "line": 523,
+          "operator": "statement-deletion",
+          "before": "\t\treturn help;",
+          "after": "",
+          "killedBy": "panel-before-any-account-the-section-lists-claude-and-chatgpt-with-sign-in-and-the-rest-under-other: undefined is not an object (evaluating 'help.key = row.key')",
+          "verdict": "killed",
+          "ms": 46
+        },
+        {
+          "id": "web/accounts.js#logical-flip#1#if (browserLogin(login) && (login.phase === \"url\" || spare)) return t(\"accounts.login.browser\");",
+          "file": "web/accounts.js",
+          "line": 165,
+          "operator": "logical-flip",
+          "before": "\tif (browserLogin(login) && (login.phase === \"url\" || spare)) return t(\"accounts.login.browser\");",
+          "after": "\tif (browserLogin(login) && (login.phase === \"url\" && spare)) return t(\"accounts.login.browser\");",
+          "killedBy": "login-a-claude-browser-login-says-approve-at-the-address-and-keeps-the-code-prompt-as-a-spare: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 45
+        },
+        {
+          "id": "web/accounts.js#boolean-flip#0#if (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);#copy2",
+          "file": "web/accounts.js",
+          "line": 358,
+          "operator": "boolean-flip",
+          "before": "\t\tif (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);",
+          "after": "\t\tif (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), false);",
+          "killedBy": "panel-sign-in-again-names-the-account-and-pin-unpin-order-and-test-send-their-requests: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 72
+        },
+        {
+          "id": "web/accounts.js#equality-flip#0#if (s.mode === \"status\") return statusView();",
+          "file": "web/accounts.js",
+          "line": 780,
+          "operator": "equality-flip",
+          "before": "\t\tif (s.mode === \"status\") return statusView();",
+          "after": "\t\tif (s.mode !== \"status\") return statusView();",
+          "killedBy": "panel-before-any-account-the-section-lists-claude-and-chatgpt-with-sign-in-and-the-rest-under-other: missing [data-part=\"primary\"]",
+          "verdict": "killed",
+          "ms": 45
+        }
+      ]
+    },
+    "setup": {
+      "candidates": 50,
+      "results": [
+        {
+          "id": "web/onboarding.js#statement-deletion#0#if (action === \"skip\" ? !gated(at, ready) : gated(at, ready)) return at;",
+          "file": "web/onboarding.js",
+          "line": 35,
+          "operator": "statement-deletion",
+          "before": "\tif (action === \"skip\" ? !gated(at, ready) : gated(at, ready)) return at;",
+          "after": "",
+          "killedBy": "steps-the-accounts-step-goes-on-with-a-usable-account-or-an-explicit-skip-and-no-other-step-is-gated: 0 next false",
+          "verdict": "killed",
+          "ms": 39
+        },
+        {
+          "id": "web/onboarding.js#boolean-flip#0#deps.steps.hidden = false;",
+          "file": "web/onboarding.js",
+          "line": 149,
+          "operator": "boolean-flip",
+          "before": "\t\tdeps.steps.hidden = false;",
+          "after": "\t\tdeps.steps.hidden = true;",
+          "killedBy": "mount-setup-opens-the-settings-on-the-accounts-step-with-its-title-and-puts-the-enrollment-behind-the-app: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 41
+        },
+        {
+          "id": "web/onboarding.js#statement-deletion#0#return pathname === SETUP_PATH;",
+          "file": "web/onboarding.js",
+          "line": 24,
+          "operator": "statement-deletion",
+          "before": "\treturn pathname === SETUP_PATH;",
+          "after": "",
+          "killedBy": "steps-setup-mode-is-the-setup-path-alone-and-the-steps-are-accounts-phone-done: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 41
+        },
+        {
+          "id": "web/onboarding.js#negation-removal#0#deps.skip.hidden = !view.skip;",
+          "file": "web/onboarding.js",
+          "line": 122,
+          "operator": "negation-removal",
+          "before": "\t\tdeps.skip.hidden = !view.skip;",
+          "after": "\t\tdeps.skip.hidden = view.skip;",
+          "killedBy": "mount-setup-opens-the-settings-on-the-accounts-step-with-its-title-and-puts-the-enrollment-behind-the-app: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 44
+        },
+        {
+          "id": "web/onboarding.js#negation-removal#0#if (action === \"skip\" ? !gated(at, ready) : gated(at, ready)) return at;",
+          "file": "web/onboarding.js",
+          "line": 35,
+          "operator": "negation-removal",
+          "before": "\tif (action === \"skip\" ? !gated(at, ready) : gated(at, ready)) return at;",
+          "after": "\tif (action === \"skip\" ? gated(at, ready) : gated(at, ready)) return at;",
+          "killedBy": "steps-the-accounts-step-goes-on-with-a-usable-account-or-an-explicit-skip-and-no-other-step-is-gated: 0 skip false",
+          "verdict": "killed",
+          "ms": 42
+        },
+        {
+          "id": "web/onboarding.js#number-shift#0#return at + 1;",
+          "file": "web/onboarding.js",
+          "line": 36,
+          "operator": "number-shift",
+          "before": "\treturn at + 1;",
+          "after": "\treturn at + 2;",
+          "killedBy": "steps-the-accounts-step-goes-on-with-a-usable-account-or-an-explicit-skip-and-no-other-step-is-gated: 0 next true",
+          "verdict": "killed",
+          "ms": 43
+        },
+        {
+          "id": "web/onboarding.js#statement-deletion#0#return at + 1;",
+          "file": "web/onboarding.js",
+          "line": 36,
+          "operator": "statement-deletion",
+          "before": "\treturn at + 1;",
+          "after": "",
+          "killedBy": "steps-the-accounts-step-goes-on-with-a-usable-account-or-an-explicit-skip-and-no-other-step-is-gated: 0 next true",
+          "verdict": "killed",
+          "ms": 42
+        },
+        {
+          "id": "web/onboarding.js#number-shift#0#: { kind: \"done\", key: facts.phones === 1 ? \"setup.done.phone.one\" : \"setup.done.phone.many\", params: { count: facts.phones } }];",
+          "file": "web/onboarding.js",
+          "line": 70,
+          "operator": "number-shift",
+          "before": "\t\t: { kind: \"done\", key: facts.phones === 1 ? \"setup.done.phone.one\" : \"setup.done.phone.many\", params: { count: facts.phones } }];",
+          "after": "\t\t: { kind: \"done\", key: facts.phones === 2 ? \"setup.done.phone.one\" : \"setup.done.phone.many\", params: { count: facts.phones } }];",
+          "killedBy": "summary-the-last-step-says-what-the-page-read-and-nothing-else: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 41
+        },
+        {
+          "id": "web/onboarding.js#number-shift#0#return [accounts, facts.phones === 0 ? { kind: \"skipped\", key: \"setup.done.phone.none\", params: {} }",
+          "file": "web/onboarding.js",
+          "line": 69,
+          "operator": "number-shift",
+          "before": "\treturn [accounts, facts.phones === 0 ? { kind: \"skipped\", key: \"setup.done.phone.none\", params: {} }",
+          "after": "\treturn [accounts, facts.phones === 1 ? { kind: \"skipped\", key: \"setup.done.phone.none\", params: {} }",
+          "killedBy": "summary-the-last-step-says-what-the-page-read-and-nothing-else: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 41
+        },
+        {
+          "id": "web/onboarding.js#equality-flip#0#const row = make(\"li\", step.kind === \"current\" ? \"current glass main\" : step.kind, name);",
+          "file": "web/onboarding.js",
+          "line": 96,
+          "operator": "equality-flip",
+          "before": "\t\tconst row = make(\"li\", step.kind === \"current\" ? \"current glass main\" : step.kind, name);",
+          "after": "\t\tconst row = make(\"li\", step.kind !== \"current\" ? \"current glass main\" : step.kind, name);",
+          "killedBy": "mount-the-step-list-is-a-list-of-names-with-one-current-step-and-no-control: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 43
+        },
+        {
+          "id": "web/onboarding.js#equality-flip#0#: { kind: \"done\", key: facts.phones === 1 ? \"setup.done.phone.one\" : \"setup.done.phone.many\", params: { count: facts.phones } }];",
+          "file": "web/onboarding.js",
+          "line": 70,
+          "operator": "equality-flip",
+          "before": "\t\t: { kind: \"done\", key: facts.phones === 1 ? \"setup.done.phone.one\" : \"setup.done.phone.many\", params: { count: facts.phones } }];",
+          "after": "\t\t: { kind: \"done\", key: facts.phones !== 1 ? \"setup.done.phone.one\" : \"setup.done.phone.many\", params: { count: facts.phones } }];",
+          "killedBy": "summary-the-last-step-says-what-the-page-read-and-nothing-else: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 42
+        },
+        {
+          "id": "web/onboarding.js#number-shift#0#const last = at === SETUP_STEPS.length - 1;",
+          "file": "web/onboarding.js",
+          "line": 41,
+          "operator": "number-shift",
+          "before": "\tconst last = at === SETUP_STEPS.length - 1;",
+          "after": "\tconst last = at === SETUP_STEPS.length - 2;",
+          "killedBy": "steps-the-view-offers-skip-only-while-the-accounts-step-waits-and-finish-on-the-last-step: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 41
+        },
+        {
+          "id": "web/onboarding.js#equality-flip#0#if (action === \"skip\" ? !gated(at, ready) : gated(at, ready)) return at;",
+          "file": "web/onboarding.js",
+          "line": 35,
+          "operator": "equality-flip",
+          "before": "\tif (action === \"skip\" ? !gated(at, ready) : gated(at, ready)) return at;",
+          "after": "\tif (action !== \"skip\" ? !gated(at, ready) : gated(at, ready)) return at;",
+          "killedBy": "steps-the-accounts-step-goes-on-with-a-usable-account-or-an-explicit-skip-and-no-other-step-is-gated: 0 next false",
+          "verdict": "killed",
+          "ms": 40
+        },
+        {
+          "id": "web/onboarding.js#boolean-flip#0#deps.intro.hidden = false;",
+          "file": "web/onboarding.js",
+          "line": 150,
+          "operator": "boolean-flip",
+          "before": "\t\tdeps.intro.hidden = false;",
+          "after": "\t\tdeps.intro.hidden = true;",
+          "killedBy": "mount-setup-opens-the-settings-on-the-accounts-step-with-its-title-and-puts-the-enrollment-behind-the-app: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 41
+        },
+        {
+          "id": "web/onboarding.js#statement-deletion#0#return node;",
+          "file": "web/onboarding.js",
+          "line": 90,
+          "operator": "statement-deletion",
+          "before": "\t\treturn node;",
+          "after": "",
+          "killedBy": "mount-setup-opens-the-settings-on-the-accounts-step-with-its-title-and-puts-the-enrollment-behind-the-app: undefined is not an object (evaluating 'brand.append')",
+          "verdict": "killed",
+          "ms": 41
+        },
+        {
+          "id": "web/onboarding.js#boolean-flip#0#s.started = true;",
+          "file": "web/onboarding.js",
+          "line": 140,
+          "operator": "boolean-flip",
+          "before": "\t\ts.started = true;",
+          "after": "\t\ts.started = false;",
+          "killedBy": "mount-the-step-list-is-a-list-of-names-with-one-current-step-and-no-control: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 43
+        },
+        {
+          "id": "web/onboarding.js#negation-removal#0#back: at > 0, skip: gated(at, ready), next: !gated(at, ready), nextKey: last ? \"setup.finish\" : \"setup.next\", finish: last,",
+          "file": "web/onboarding.js",
+          "line": 46,
+          "operator": "negation-removal",
+          "before": "\t\tback: at > 0, skip: gated(at, ready), next: !gated(at, ready), nextKey: last ? \"setup.finish\" : \"setup.next\", finish: last,",
+          "after": "\t\tback: at > 0, skip: gated(at, ready), next: gated(at, ready), nextKey: last ? \"setup.finish\" : \"setup.next\", finish: last,",
+          "killedBy": "steps-the-view-offers-skip-only-while-the-accounts-step-waits-and-finish-on-the-last-step: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 41
+        },
+        {
+          "id": "web/onboarding.js#statement-deletion#0#if (facts.phones === null) return [accounts];",
+          "file": "web/onboarding.js",
+          "line": 68,
+          "operator": "statement-deletion",
+          "before": "\tif (facts.phones === null) return [accounts];",
+          "after": "",
+          "killedBy": "summary-the-last-step-says-what-the-page-read-and-nothing-else: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 42
+        },
+        {
+          "id": "web/onboarding.js#equality-flip#0#if (facts.phones === null) return [accounts];",
+          "file": "web/onboarding.js",
+          "line": 68,
+          "operator": "equality-flip",
+          "before": "\tif (facts.phones === null) return [accounts];",
+          "after": "\tif (facts.phones !== null) return [accounts];",
+          "killedBy": "summary-the-last-step-says-what-the-page-read-and-nothing-else: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 41
+        },
+        {
+          "id": "web/onboarding.js#logical-flip#0#return SETUP_STEPS[at].id === \"accounts\" && !ready;",
+          "file": "web/onboarding.js",
+          "line": 29,
+          "operator": "logical-flip",
+          "before": "\treturn SETUP_STEPS[at].id === \"accounts\" && !ready;",
+          "after": "\treturn SETUP_STEPS[at].id === \"accounts\" || !ready;",
+          "killedBy": "steps-the-accounts-step-goes-on-with-a-usable-account-or-an-explicit-skip-and-no-other-step-is-gated: 0 next true",
+          "verdict": "killed",
+          "ms": 41
+        },
+        {
+          "id": "web/onboarding.js#statement-deletion#0#return box;",
+          "file": "web/onboarding.js",
+          "line": 111,
+          "operator": "statement-deletion",
+          "before": "\t\t\treturn box;",
+          "after": "",
+          "killedBy": "mount-setup-opens-the-settings-on-the-accounts-step-with-its-title-and-puts-the-enrollment-behind-the-app: undefined is not an object (evaluating 'child.parentNode')",
+          "verdict": "killed",
+          "ms": 43
+        },
+        {
+          "id": "web/onboarding.js#boolean-flip#0#deps.foot.hidden = false;",
+          "file": "web/onboarding.js",
+          "line": 151,
+          "operator": "boolean-flip",
+          "before": "\t\tdeps.foot.hidden = false;",
+          "after": "\t\tdeps.foot.hidden = true;",
+          "killedBy": "mount-setup-opens-the-settings-on-the-accounts-step-with-its-title-and-puts-the-enrollment-behind-the-app: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 44
+        },
+        {
+          "id": "web/onboarding.js#equality-flip#0#{ key: \"setup.group.setup\", steps: SETUP_STEPS.map((step, i) => ({ key: `setup.step.${step.id}`, kind: i === at ? \"current\" : i > at ? \"\" : there[step.id] ? \"done\" : \"skipped\" })) },",
+          "file": "web/onboarding.js",
+          "line": 59,
+          "operator": "equality-flip",
+          "before": "\t\t{ key: \"setup.group.setup\", steps: SETUP_STEPS.map((step, i) => ({ key: `setup.step.${step.id}`, kind: i === at ? \"current\" : i > at ? \"\" : there[step.id] ? \"done\" : \"skipped\" })) },",
+          "after": "\t\t{ key: \"setup.group.setup\", steps: SETUP_STEPS.map((step, i) => ({ key: `setup.step.${step.id}`, kind: i !== at ? \"current\" : i > at ? \"\" : there[step.id] ? \"done\" : \"skipped\" })) },",
+          "killedBy": "list-the-steps-of-the-bootstrap-page-are-done-and-a-setup-step-behind-is-done-only-with-what-it-sets-up: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 43
+        },
+        {
+          "id": "web/onboarding.js#equality-flip#0#s.names = (read.providers ?? []).filter((provider) => provider.state === \"ok\").map((provider) => provider.name);",
+          "file": "web/onboarding.js",
+          "line": 168,
+          "operator": "equality-flip",
+          "before": "\t\t\ts.names = (read.providers ?? []).filter((provider) => provider.state === \"ok\").map((provider) => provider.name);",
+          "after": "\t\t\ts.names = (read.providers ?? []).filter((provider) => provider.state !== \"ok\").map((provider) => provider.name);",
+          "killedBy": "mount-the-last-step-names-the-signed-in-accounts-and-counts-the-phones-the-page-read: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 45
+        }
+      ]
+    },
+    "route": {
+      "candidates": 14,
+      "results": [
+        {
+          "id": "src/main.ts#equality-flip#0#if (url.pathname === \"/api/notify\" && req.method === \"POST\") {",
+          "file": "src/main.ts",
+          "line": 1176,
+          "operator": "equality-flip",
+          "before": "\t\tif (url.pathname === \"/api/notify\" && req.method === \"POST\") {",
+          "after": "\t\tif (url.pathname !== \"/api/notify\" && req.method === \"POST\") {",
+          "killedBy": "the-token-setting-and-routine-test-routes-are-gone-for-the-mac-and-the-phone: mac: POST /api/settings/notion-token answered 400 {\"error\":\"title_required\"}",
+          "verdict": "killed",
+          "ms": 245
+        },
+        {
+          "id": "src/main.ts#statement-deletion#0#if (typeof body?.title !== \"string\" || !body.title.trim()) return Response.json({ error: \"title_required\" }, { status: 400 });",
+          "file": "src/main.ts",
+          "line": 1178,
+          "operator": "statement-deletion",
+          "before": "\t\t\tif (typeof body?.title !== \"string\" || !body.title.trim()) return Response.json({ error: \"title_required\" }, { status: 400 });",
+          "after": "",
+          "killedBy": "an-old-planned-reminder-is-never-sent-and-a-notice-reaches-the-phone-once: {}",
+          "verdict": "killed",
+          "ms": 305
+        },
+        {
+          "id": "src/main.ts#equality-flip#0#if (typeof body?.title !== \"string\" || !body.title.trim()) return Response.json({ error: \"title_required\" }, { status: 400 });",
+          "file": "src/main.ts",
+          "line": 1178,
+          "operator": "equality-flip",
+          "before": "\t\t\tif (typeof body?.title !== \"string\" || !body.title.trim()) return Response.json({ error: \"title_required\" }, { status: 400 });",
+          "after": "\t\t\tif (typeof body?.title === \"string\" || !body.title.trim()) return Response.json({ error: \"title_required\" }, { status: 400 });",
+          "killedBy": "an-old-planned-reminder-is-never-sent-and-a-notice-reaches-the-phone-once: {}",
+          "verdict": "killed",
+          "ms": 282
+        },
+        {
+          "id": "src/main.ts#equality-flip#0#return Response.json(reminders.notify(body.title.trim(), typeof body.note === \"string\" ? body.note : \"\", Date.now()));",
+          "file": "src/main.ts",
+          "line": 1179,
+          "operator": "equality-flip",
+          "before": "\t\t\treturn Response.json(reminders.notify(body.title.trim(), typeof body.note === \"string\" ? body.note : \"\", Date.now()));",
+          "after": "\t\t\treturn Response.json(reminders.notify(body.title.trim(), typeof body.note !== \"string\" ? body.note : \"\", Date.now()));",
+          "killedBy": "an-old-planned-reminder-is-never-sent-and-a-notice-reaches-the-phone-once: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 280
+        },
+        {
+          "id": "src/main.ts#logical-flip#0#if (url.pathname === \"/api/notify\" && req.method === \"POST\") {",
+          "file": "src/main.ts",
+          "line": 1176,
+          "operator": "logical-flip",
+          "before": "\t\tif (url.pathname === \"/api/notify\" && req.method === \"POST\") {",
+          "after": "\t\tif (url.pathname === \"/api/notify\" || req.method === \"POST\") {",
+          "killedBy": "the-token-setting-and-routine-test-routes-are-gone-for-the-mac-and-the-phone: mac: POST /api/settings/notion-token answered 400 {\"error\":\"title_required\"}",
+          "verdict": "killed",
+          "ms": 217
+        },
+        {
+          "id": "src/main.ts#logical-flip#0#const rel = pathname === \"/\" || pathname === SETUP_PATH ? \"index.html\" : pathname.slice(1);",
+          "file": "src/main.ts",
+          "line": 990,
+          "operator": "logical-flip",
+          "before": "\tconst rel = pathname === \"/\" || pathname === SETUP_PATH ? \"index.html\" : pathname.slice(1);",
+          "after": "\tconst rel = pathname === \"/\" && pathname === SETUP_PATH ? \"index.html\" : pathname.slice(1);",
+          "killedBy": "setup-serves-the-web-app-and-no-other-path-does: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 165
+        },
+        {
+          "id": "src/main.ts#statement-deletion#0#return Response.json(reminders.notify(body.title.trim(), typeof body.note === \"string\" ? body.note : \"\", Date.now()));",
+          "file": "src/main.ts",
+          "line": 1179,
+          "operator": "statement-deletion",
+          "before": "\t\t\treturn Response.json(reminders.notify(body.title.trim(), typeof body.note === \"string\" ? body.note : \"\", Date.now()));",
+          "after": "",
+          "killedBy": "an-old-planned-reminder-is-never-sent-and-a-notice-reaches-the-phone-once: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 294
+        },
+        {
+          "id": "src/main.ts#number-shift#0#const rel = pathname === \"/\" || pathname === SETUP_PATH ? \"index.html\" : pathname.slice(1);",
+          "file": "src/main.ts",
+          "line": 990,
+          "operator": "number-shift",
+          "before": "\tconst rel = pathname === \"/\" || pathname === SETUP_PATH ? \"index.html\" : pathname.slice(1);",
+          "after": "\tconst rel = pathname === \"/\" || pathname === SETUP_PATH ? \"index.html\" : pathname.slice(2);",
+          "killedBy": "setup-serves-the-web-app-and-no-other-path-does: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 180
+        },
+        {
+          "id": "src/main.ts#equality-flip#0#const rel = pathname === \"/\" || pathname === SETUP_PATH ? \"index.html\" : pathname.slice(1);",
+          "file": "src/main.ts",
+          "line": 990,
+          "operator": "equality-flip",
+          "before": "\tconst rel = pathname === \"/\" || pathname === SETUP_PATH ? \"index.html\" : pathname.slice(1);",
+          "after": "\tconst rel = pathname !== \"/\" || pathname === SETUP_PATH ? \"index.html\" : pathname.slice(1);",
+          "killedBy": "setup-serves-the-web-app-and-no-other-path-does: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 187
+        },
+        {
+          "id": "src/main.ts#number-shift#0#if (typeof body?.title !== \"string\" || !body.title.trim()) return Response.json({ error: \"title_required\" }, { status: 400 });",
+          "file": "src/main.ts",
+          "line": 1178,
+          "operator": "number-shift",
+          "before": "\t\t\tif (typeof body?.title !== \"string\" || !body.title.trim()) return Response.json({ error: \"title_required\" }, { status: 400 });",
+          "after": "\t\t\tif (typeof body?.title !== \"string\" || !body.title.trim()) return Response.json({ error: \"title_required\" }, { status: 401 });",
+          "killedBy": "an-old-planned-reminder-is-never-sent-and-a-notice-reaches-the-phone-once: {}",
+          "verdict": "killed",
+          "ms": 282
+        }
+      ]
+    }
+  }
+}

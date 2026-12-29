@@ -4,17 +4,18 @@
 /* The bob drives `translate`, so it never takes `transform` from the slide of the same layer. */
 @keyframes send-wave-bob { 0%, 100% { translate: 0 0; } 25% { translate: 0 calc(-1 * var(--lift)); } 75% { translate: 0 var(--lift); } }
 
-/* The logo (web/logo.js): the letters cut the water of the send buttons, which never stops while the page is seen. Until its
-   pictures are ready the name stands there in letters; after that the letters are for a screen reader. */
+/* The logo (web/logo.js): the letters are holes in a cover of the page's colour over the water of the send buttons, which never
+   stops while the page is seen. The logo therefore stands on the flat page only. Until its pictures are ready the name stands there in letters; after that the letters are for a screen reader. */
 .logo { position: absolute; left: 7px; top: -9px; width: 138px; height: 43.2px; visibility: hidden; pointer-events: none; }
 .drawn > .logo { visibility: visible; }
 .drawn > .logo-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .logo > * { position: absolute; inset: 0; background: center / 100% 100% no-repeat; }
-.logo-glass { overflow: hidden; background-image: var(--logo-glass); mask: var(--logo-letters) center / 100% 100% no-repeat; }
+.logo-glass { overflow: hidden; background-image: var(--logo-glass); }
+.logo-cover { background: var(--page); mask: var(--logo-cover) center / 100% 100% no-repeat; }
 .logo-shine { background-image: var(--logo-shine); }
 .logo-plain { display: none; background-image: var(--logo-plain); }
 .logo .w { position: absolute; left: 0; top: 0; width: calc(100% + var(--period)); height: var(--depth); background: var(--picture) repeat-x 0 0 / var(--period) var(--depth); animation: send-wave-slide var(--slide) steps(var(--slide-steps)) var(--start) infinite var(--flow), send-wave-bob var(--bob) steps(var(--bob-steps)) var(--start) infinite; will-change: transform, translate; }
 .logo.away .w { animation-play-state: paused; }
-:root[data-lite] .logo > :is(.logo-glass, .logo-shine) { display: none; }
+:root[data-lite] .logo > :is(.logo-glass, .logo-cover, .logo-shine) { display: none; }
 :root[data-lite] .logo > .logo-plain { display: block; }
 @media (prefers-reduced-motion: reduce) { .logo .w { animation: none; will-change: auto; } }

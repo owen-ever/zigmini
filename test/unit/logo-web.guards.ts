@@ -117,7 +117,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "G06 all pictures share one box, so the glass, the light on its edges and the cut lie on each other, and the still picture covers the last letter", run(m) {
 		const p = page(m);
-		const names = ["letters", "glass", "shine", "plain"];
+		const names = ["glass", "cover", "shine", "plain"];
 		strictEqual(new Set(names.map((name) => /viewBox='([^']+)'/.exec(p.picture(name))![1])).size, 1);
 		const [, across] = /scale\(([\d.]+) /.exec(p.picture("plain"))!;
 		const last = [...p.picture("plain").matchAll(/translate\(([\d.]+) 0\)/g)].map((found) => Number(found[1])).at(-1)!;
@@ -129,9 +129,21 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		for (const hidden of [true, false]) { p.cover(hidden); seen.push(p.art.classes.has("away")); }
 		deepStrictEqual(seen, [false, true, false]);
 	} },
+	{ name: "G08 the cover over the water hides the whole box except the letters, which have the shape of the still picture's", run(m) {
+		const p = page(m), cover = p.picture("cover"), strokes = (text: string) => [...text.matchAll(/<path d='([^']+)' stroke-width='([\d.]+)'\/>|<circle [^>]+>/g)].map((found) => found[0]);
+		const [x, y, width, height] = /viewBox='([^']+)'/.exec(cover)![1]!.split(" ").map(Number) as [number, number, number, number];
+		const rects = [...cover.matchAll(/<rect x='([\d.]+)' y='([\d.]+)' width='([\d.]+)' height='([\d.]+)' fill='#fff'/g)].map((found) => found.slice(1).map(Number) as [number, number, number, number]);
+		strictEqual(rects.length, 2, "the page, and the page in its own mask");
+		for (const [left, top, wide, high] of rects) ok(left <= x && top <= y && left + wide >= x + width && top + high >= y + height);
+		strictEqual(strokes(cover).length, 11);
+		deepStrictEqual(strokes(cover), strokes(p.picture("plain")));
+		const [, holes] = /<mask id='m'[^>]*><rect [^>]+>(.*)<\/mask>/.exec(cover)!;
+		deepStrictEqual([...holes!.matchAll(/#[0-9a-f]{3}/g)].map((found) => found[0]), ["#000", "#000"]);
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "web/logo.js", anchor: "function cover() {" },
 	{ file: "web/logo.js", anchor: "function fit(look) {" },
 	{ file: "web/logo.js", anchor: "function plain({ plain: look }) {" },
 	{ file: "web/logo.js", anchor: "export function mountLogo(" },

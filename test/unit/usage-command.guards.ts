@@ -165,6 +165,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const [unanswered] = await usage.collectUsage(cliAuth({}), null, NOW, { fetch, endpoints: ENDPOINTS, dir: AGENT, platform: "darwin", keychain: expired, engineLook: () => Promise.reject(new Error("runtime_lost")) });
 		deepStrictEqual([unanswered?.status, unanswered?.detail], ["expired", undefined]);
 	} },
+	{ name: "expired-chatgpt-login-keeps-the-length-of-each-window-the-engine-names", run: async ({ usage }) => {
+		const { fetch, calls } = fake();
+		const at = "2026-10-19T00:00:00.000Z", provider = "chatgpt-subscription";
+		const windows = [{ label: "30d", usedPercent: 25, resetsAt: at, windowMinutes: 43_200 }, { label: "7d", usedPercent: 6 }];
+		const [row] = await usage.collectUsage({ [provider]: { accounts: [{ name: "a", access: "old", expires: NOW }] } }, null, NOW,
+			{ fetch, endpoints: ENDPOINTS, engineLook: async () => ({ accounts: [{ provider, account: "a", windows }] }) });
+		deepStrictEqual([row?.status, row?.windows, calls.length], ["ok", [
+			{ label: "30d", remaining: 75, resetsAt: Date.parse(at), seconds: 2_592_000, model: null },
+			{ label: "7d", remaining: 94, resetsAt: null, seconds: null, model: null },
+		], 0]);
+	} },
 	{ name: "expired-token-that-the-engine-renewed-is-read-again-and-asked-with", run: async ({ usage }) => {
 		const entry = (access: string, expires: number, name = "a") => ({ name, access, expires });
 		const answer = async (after: unknown, look: Partial<UsageModule.EngineLook> = {}, before: object = { xai: { accounts: [entry("old", NOW), entry("good", NOW + 1, "b")] } }) => {

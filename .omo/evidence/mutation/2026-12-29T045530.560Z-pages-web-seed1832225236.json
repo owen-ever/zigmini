@@ -1,0 +1,143 @@
+{
+  "target": "web/pages.js and web/menu.js",
+  "seed": 1832225236,
+  "count": 12,
+  "candidates": 58,
+  "excluded": {},
+  "ms": 1078,
+  "results": [
+    {
+      "id": "web/menu.js#negation-removal#1#if (!menu.contains(ev.target) && !button.contains(ev.target)) close();",
+      "file": "web/menu.js",
+      "line": 22,
+      "operator": "negation-removal",
+      "before": "\t\tif (!menu.contains(ev.target) && !button.contains(ev.target)) close();",
+      "after": "\t\tif (!menu.contains(ev.target) && button.contains(ev.target)) close();",
+      "killedBy": "M04 a press outside closes the menu and leaves the focus where the user put it; a press on the menu or its button does not count: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/menu.js#boolean-flip#0#button.setAttribute(\"aria-expanded\", \"false\");",
+      "file": "web/menu.js",
+      "line": 9,
+      "operator": "boolean-flip",
+      "before": "\t\tbutton.setAttribute(\"aria-expanded\", \"false\");",
+      "after": "\t\tbutton.setAttribute(\"aria-expanded\", \"true\");",
+      "killedBy": "M01 the button opens its menu on the first item and closes it again, and says which it is: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/pages.js#logical-flip#0#return layoutOf(win.innerWidth, { choice, peek, detail: at === \"work\", events: at !== \"settings\" && events() });",
+      "file": "web/pages.js",
+      "line": 46,
+      "operator": "logical-flip",
+      "before": "\t\treturn layoutOf(win.innerWidth, { choice, peek, detail: at === \"work\", events: at !== \"settings\" && events() });",
+      "after": "\t\treturn layoutOf(win.innerWidth, { choice, peek, detail: at === \"work\", events: at !== \"settings\" || events() });",
+      "killedBy": "P07 folding the side column is kept in this browser and lays the page out at once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/pages.js#equality-flip#0#if (from === \"chat\") win.history.pushState({ page: at }, \"\");",
+      "file": "web/pages.js",
+      "line": 77,
+      "operator": "equality-flip",
+      "before": "\t\tif (from === \"chat\") win.history.pushState({ page: at }, \"\");",
+      "after": "\t\tif (from !== \"chat\") win.history.pushState({ page: at }, \"\");",
+      "killedBy": "P05 on a phone Back leaves any screen for the chat with one press, and a wider page writes no history: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/pages.js#equality-flip#1#return value === null ? null : value === \"1\";",
+      "file": "web/pages.js",
+      "line": 19,
+      "operator": "equality-flip",
+      "before": "\treturn value === null ? null : value === \"1\";",
+      "after": "\treturn value === null ? null : value !== \"1\";",
+      "killedBy": "P01 the side column folds by itself below 1280px and lies over the chat below 1024px, the menu narrows up to 900px and beside a whole column below 1280px, and a phone has neither: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/pages.js#negation-removal#0#if (!layout.phone) return;",
+      "file": "web/pages.js",
+      "line": 76,
+      "operator": "negation-removal",
+      "before": "\t\tif (!layout.phone) return;",
+      "after": "\t\tif (layout.phone) return;",
+      "killedBy": "P05 on a phone Back leaves any screen for the chat with one press, and a wider page writes no history: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/pages.js#logical-flip#0#return { folded, over, rail: !phone && (width <= RAIL || (width < WIDE && (detail || (!over && (events || !folded))))), phone };",
+      "file": "web/pages.js",
+      "line": 31,
+      "operator": "logical-flip",
+      "before": "\treturn { folded, over, rail: !phone && (width <= RAIL || (width < WIDE && (detail || (!over && (events || !folded))))), phone };",
+      "after": "\treturn { folded, over, rail: !phone || (width <= RAIL || (width < WIDE && (detail || (!over && (events || !folded))))), phone };",
+      "killedBy": "P01 the side column folds by itself below 1280px and lies over the chat below 1024px, the menu narrows up to 900px and beside a whole column below 1280px, and a phone has neither: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/menu.js#boolean-flip#0#menu.hidden = true;",
+      "file": "web/menu.js",
+      "line": 8,
+      "operator": "boolean-flip",
+      "before": "\t\tmenu.hidden = true;",
+      "after": "\t\tmenu.hidden = false;",
+      "killedBy": "M01 the button opens its menu on the first item and closes it again, and says which it is: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/menu.js#equality-flip#0#if (ev.key === \"Tab\") return close();",
+      "file": "web/menu.js",
+      "line": 38,
+      "operator": "equality-flip",
+      "before": "\t\tif (ev.key === \"Tab\") return close();",
+      "after": "\t\tif (ev.key !== \"Tab\") return close();",
+      "killedBy": "M02 the arrow keys walk through the items and around, Escape closes the menu alone and gives the button the focus, Tab closes it and moves on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/pages.js#boolean-flip#2#export function layoutOf(width, { choice = null, peek = false, detail = false, events = false } = {}) {",
+      "file": "web/pages.js",
+      "line": 27,
+      "operator": "boolean-flip",
+      "before": "export function layoutOf(width, { choice = null, peek = false, detail = false, events = false } = {}) {",
+      "after": "export function layoutOf(width, { choice = null, peek = false, detail = false, events = true } = {}) {",
+      "killedBy": "P01 the side column folds by itself below 1280px and lies over the chat below 1024px, the menu narrows up to 900px and beside a whole column below 1280px, and a phone has neither: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/pages.js#statement-deletion#0#return layoutOf(win.innerWidth, { choice, peek, detail: at === \"work\", events: at !== \"settings\" && events() });",
+      "file": "web/pages.js",
+      "line": 46,
+      "operator": "statement-deletion",
+      "before": "\t\treturn layoutOf(win.innerWidth, { choice, peek, detail: at === \"work\", events: at !== \"settings\" && events() });",
+      "after": "",
+      "killedBy": "P02 one screen shows at a time: opening one closes the one before, moves the menu's mark and tells the stylesheet: undefined is not an object (evaluating 'layout.folded')",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "web/pages.js#negation-removal#0#get beside() { return !layout.folded && !layout.over; },",
+      "file": "web/pages.js",
+      "line": 116,
+      "operator": "negation-removal",
+      "before": "\t\tget beside() { return !layout.folded && !layout.over; },",
+      "after": "\t\tget beside() { return layout.folded && !layout.over; },",
+      "killedBy": "P07 folding the side column is kept in this browser and lays the page out at once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    }
+  ],
+  "survivors": []
+}

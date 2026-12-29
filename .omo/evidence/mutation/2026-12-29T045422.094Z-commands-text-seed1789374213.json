@@ -1,0 +1,99 @@
+{
+  "target": "gateway command text",
+  "seed": 1789374213,
+  "count": 8,
+  "candidates": 20,
+  "excluded": {},
+  "ms": 1114,
+  "results": [
+    {
+      "id": "src/version.ts#equality-flip#1#const own = install !== null && omo !== null && !install.startsWith(omo);",
+      "file": "src/version.ts",
+      "line": 146,
+      "operator": "equality-flip",
+      "before": "\t\tconst own = install !== null && omo !== null && !install.startsWith(omo);",
+      "after": "\t\tconst own = install !== null && omo === null && !install.startsWith(omo);",
+      "killedBy": "version-reply-names-the-engine-and-the-omo-below-it-in-both-languages: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/version.ts#equality-flip#0#const own = install !== null && omo !== null && !install.startsWith(omo);",
+      "file": "src/version.ts",
+      "line": 146,
+      "operator": "equality-flip",
+      "before": "\t\tconst own = install !== null && omo !== null && !install.startsWith(omo);",
+      "after": "\t\tconst own = install === null && omo !== null && !install.startsWith(omo);",
+      "killedBy": "version-reply-names-the-engine-and-the-omo-below-it-in-both-languages: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/version.ts#statement-deletion#0#return lines.join(\"\\n\");",
+      "file": "src/version.ts",
+      "line": 158,
+      "operator": "statement-deletion",
+      "before": "\treturn lines.join(\"\\n\");",
+      "after": "",
+      "killedBy": "version-reply-names-the-engine-and-the-omo-below-it-in-both-languages: undefined is not an object (evaluating 'version.formatVersionReport(reported).split')",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/version.ts#logical-flip#1#const own = install !== null && omo !== null && !install.startsWith(omo);",
+      "file": "src/version.ts",
+      "line": 146,
+      "operator": "logical-flip",
+      "before": "\t\tconst own = install !== null && omo !== null && !install.startsWith(omo);",
+      "after": "\t\tconst own = install !== null && omo !== null || !install.startsWith(omo);",
+      "killedBy": "version-reply-and-command-description-follow-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/usage.ts#equality-flip#1#if (row.status === \"ok\" || row.status === \"limited\") {",
+      "file": "src/usage.ts",
+      "line": 535,
+      "operator": "equality-flip",
+      "before": "\t\tif (row.status === \"ok\" || row.status === \"limited\") {",
+      "after": "\t\tif (row.status === \"ok\" || row.status !== \"limited\") {",
+      "killedBy": "usage-reply-unavailable-text-and-command-description-follow-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/version.ts#equality-flip#0#if (install !== null) current = omo === null || own ? omo : install;",
+      "file": "src/version.ts",
+      "line": 147,
+      "operator": "equality-flip",
+      "before": "\t\tif (install !== null) current = omo === null || own ? omo : install;",
+      "after": "\t\tif (install === null) current = omo === null || own ? omo : install;",
+      "killedBy": "version-reply-and-command-description-follow-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/version.ts#logical-flip#0#if (current && isNewer(facts.latest.version, current)) {",
+      "file": "src/version.ts",
+      "line": 154,
+      "operator": "logical-flip",
+      "before": "\t\tif (current && isNewer(facts.latest.version, current)) {",
+      "after": "\t\tif (current || isNewer(facts.latest.version, current)) {",
+      "killedBy": "version-reply-names-the-engine-and-the-omo-below-it-in-both-languages: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/version.ts#negation-removal#0#const own = install !== null && omo !== null && !install.startsWith(omo);",
+      "file": "src/version.ts",
+      "line": 146,
+      "operator": "negation-removal",
+      "before": "\t\tconst own = install !== null && omo !== null && !install.startsWith(omo);",
+      "after": "\t\tconst own = install !== null && omo !== null && install.startsWith(omo);",
+      "killedBy": "version-reply-names-the-engine-and-the-omo-below-it-in-both-languages: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 71
+    }
+  ],
+  "survivors": []
+}

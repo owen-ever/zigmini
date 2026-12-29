@@ -1,0 +1,157 @@
+// Work 52664c6d: the new web page on a real gateway and a real engine, both isolated (temporary home, own ports).
+//   env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test --clean-env -- env ZGW_OMO_BIN=<test engine> bun <this file> <folder for pictures>
+// It checks what the preview cannot: the theme and the low-spec switch in a browser's own storage over a reload, a device that
+// changes between light and dark, and that the usage and the detail of a work show what the gateway's API answers.
+// The ChatGPT accounts are invented: test/fixtures/provider-proxy.ts answers for the provider on this computer, and refuses every
+// other address. Chrome is owned, headless and has a new profile, because the page needs a storage of its own and an emulated device.
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { startInboxServer } from "../../../../test/fixtures/inbox-server.ts";
+import { startProviderProxy } from "../../../../test/fixtures/provider-proxy.ts";
+import { Store } from "../../../../src/store.ts";
+
+const shots = resolve(process.argv[2] ?? ".");
+if (!process.env.ZGW_OMO_BIN) throw new Error("test_engine_required");
+mkdirSync(shots, { recursive: true });
+const HOUR = 3_600_000, CHATGPT = "chatgpt-subscription", USED: Record<string, number> = { first: 12, second: 64 };
+const access = (account: string) => ["x", Buffer.from(JSON.stringify({ jti: "new", "https://api.openai.com/auth": { chatgpt_account_id: account } })).toString("base64url"), "y"].join(".");
+const account = (name: string, hours: number) => ({ name, source: "login", access: access(name), refresh: `fake-refresh-${name}`, expires: Date.now() + hours * HOUR });
+const names = [account("first", 9), account("second", 9), account("ended", -48)];
+
+const checks: { name: string; pass: boolean; seen?: unknown }[] = [];
+const check = (name: string, pass: boolean, seen?: unknown) => { checks.push({ name, pass, ...(pass ? {} : { seen }) }); console.log(`${pass ? "PASS" : "FAIL"} ${name}${pass ? "" : ` ${JSON.stringify(seen)}`}`); };
+
+const root = realpathSync(mkdtempSync(join(tmpdir(), "zgw-ui-renewal-real-")));
+const proxy = await startProviderProxy(join(root, "proxy"), ["auth.openai.com", "chatgpt.com"], (request, url) => {
+	if (url.pathname === "/oauth/token") return Response.json({ error: { code: "refresh_token_reused" } }, { status: 401 });
+	const name = names.find((entry) => request.headers.get("authorization") === `Bearer ${entry.access}`)?.name;
+	if (name === undefined || USED[name] === undefined) return Response.json({ error: "unknown" }, { status: 401 });
+	return Response.json({ plan_type: "plus", rate_limit: { allowed: true, primary_window: { used_percent: USED[name], limit_window_seconds: 604_800, reset_at: Math.round(Date.now() / 1000) + 90 * 3600 } } });
+});
+let failedWork = "";
+const server = await startInboxServer({
+	omoBin: process.env.ZGW_OMO_BIN, inheritedEnv: { ...process.env, ...proxy.env },
+	agentFiles: { "auth.json": JSON.stringify({ fake: { type: "api_key", key: "canonical-key" }, [CHATGPT]: { type: "oauth", access: names[0]!.access, refresh: names[0]!.refresh, expires: names[0]!.expires, accounts: names } }) },
+	prepare: (harness, dataDir) => {
+		const store = new Store(dataDir);
+		try {
+			for (const [key, title, kind] of [["done", "Sort the holiday photos", "completed"], ["failed", "Translate the user guide", "failed"]] as const) {
+				const { work, command } = store.createWork({ ownerConv: "main", title, goal: "check of the new screens", cwd: harness.workDir, sessionPath: join(harness.sessionDir, `real-${key}.jsonl`),
+					requestKey: `real-${key}`, sourceSessionPath: join(dataDir, "seed-main.jsonl"), thinkingLevel: "high", payload: { instructions: "invented" } });
+				store.setWorkCommandDelivery(command.id, "accepted");
+				store.recordWorkUpdate(work.id, { sourceKey: `real-${key}-end`, kind, commandSeq: command.seq, summary: `The invented summary of the ${key} work.`, details: {} });
+				if (key === "failed") failedWork = work.id;
+			}
+		} finally { store.close(); }
+	},
+});
+const profile = join(root, "chrome");
+const chrome = Bun.spawn(["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "--headless=new", "--mute-audio", "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-background-networking",
+	"--hide-scrollbars", "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank"], { stdout: "ignore", stderr: "ignore" });
+try {
+	const portFile = join(profile, "DevToolsActivePort");
+	for (let i = 0; i < 100 && !(await Bun.file(portFile).exists()); i++) await Bun.sleep(100);
+	const [port, path] = (await Bun.file(portFile).text()).trim().split("\n");
+	const socket = new WebSocket(`ws://127.0.0.1:${port}${path}`);
+	await new Promise((ok, fail) => { socket.onopen = ok; socket.onerror = fail; });
+	let id = 0;
+	const waiting = new Map<number, (message: any) => void>();
+	socket.onmessage = (event) => { const message = JSON.parse(String(event.data)); waiting.get(message.id)?.(message); waiting.delete(message.id); };
+	const call = (method: string, params: object = {}, sessionId?: string) => new Promise<any>((ok, fail) => { waiting.set(++id, (m) => (m.error ? fail(new Error(`${method}: ${m.error.message}`)) : ok(m.result))); socket.send(JSON.stringify({ id, method, params, sessionId })); });
+	const { targetId } = await call("Target.createTarget", { url: "about:blank" });
+	const { sessionId } = await call("Target.attachToTarget", { targetId, flatten: true });
+	const page = (method: string, params: object = {}) => call(method, params, sessionId);
+	const run = async (expression: string) => {
+		const answer = await page("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+		if (answer.exceptionDetails) throw new Error(answer.exceptionDetails.exception?.description ?? answer.exceptionDetails.text);
+		return answer.result.value;
+	};
+	/** Waits for a state of the page itself, never for a time. */
+	const until = async (what: string, expression: string) => {
+		const seen = await run(`new Promise((ok) => { const end = performance.now() + 20000; const look = () => { let value = null; try { value = (${expression}); } catch {} if (value || performance.now() > end) ok(value || null); else setTimeout(look, 50); }; look(); })`);
+		if (seen === null) throw new Error(`never seen: ${what}`);
+		return seen;
+	};
+	const device = (scheme: string) => page("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: scheme }] });
+	const size = (width: number, height: number) => page("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+	const open = async () => { await page("Page.navigate", { url: `${server.webUrl}/` }); await until("the connected page", `document.readyState === "complete" && document.querySelector(".logo.drawn, .brand.drawn") && document.querySelector("#input")`); };
+	const PAGE = "getComputedStyle(document.body).backgroundColor", LIGHT = "rgb(252, 252, 253)", DARK = "rgb(49, 51, 56)";
+	const press = (selector: string) => run(`document.querySelector(${JSON.stringify(selector)}).click()`);
+	await page("Page.enable");
+	await page("Page.addScriptToEvaluateOnNewDocument", { source: `try { localStorage.setItem("zgw.tour.done", "1"); localStorage.setItem("zgw.clap.enabled", "0"); } catch {} window.__errors = []; for (const type of ["error", "unhandledrejection"]) addEventListener(type, (ev) => window.__errors.push(String(ev.reason?.message ?? ev.message)));` });
+	await size(1440, 900);
+
+	// The device's own colours, without a choice.
+	await device("dark");
+	await open();
+	check("a new browser follows a dark device", (await run(PAGE)) === DARK, await run(PAGE));
+	await device("light");
+	check("the page follows when the device turns light, without a reload", (await run(PAGE)) === LIGHT, await run(PAGE));
+
+	// A choice shows at once and stays over a reload.
+	await press("#toggle-settings");
+	await press('[data-show-pane="display"]');
+	await press('[data-theme-choice="dark"]');
+	check("a pressed theme shows at once", (await run(PAGE)) === DARK, await run(PAGE));
+	await open();
+	check("the chosen theme is there after a reload", (await run(PAGE)) === DARK && (await run('localStorage.getItem("zgw.theme")')) === "dark", await run(PAGE));
+	check("low-spec is off in a new browser", !(await run('document.documentElement.hasAttribute("data-lite")')));
+	await press("#toggle-settings");
+	await press('[data-show-pane="display"]');
+	await press("#toggle-lite");
+	await open();
+	check("low-spec is there after a reload", await run('document.documentElement.hasAttribute("data-lite")'));
+	const moving = await run(`({ blur: [...document.querySelectorAll("*")].filter((e) => !["none", ""].includes(getComputedStyle(e).backdropFilter)).length, running: document.getAnimations().filter((a) => a.playState === "running" && !a.effect.target.closest("#work-status")).map((a) => a.animationName ?? "transition") })`);
+	check("low-spec has no blur and nothing that moves outside the work status", moving.blur === 0 && moving.running.length === 0, moving);
+
+	// The numbers on the screen are the gateway's.
+	await until("the usage", 'document.querySelector(".usage-account .usage-percent")');
+	const api = await run('fetch("/api/usage").then((r) => r.json())');
+	check("the gateway read the invented accounts", JSON.stringify(api.accounts.map((a: any) => [a.provider, a.number, a.state, a.windows[0]?.usedPercent ?? null])) === JSON.stringify([["chatgpt", 1, "ok", 12], ["chatgpt", 2, "ok", 64], ["chatgpt", 3, "sign_in", null]]), api.accounts);
+	const shown = () => run('[...document.querySelectorAll(".usage-account")].map((e) => [Number(e.querySelector(".usage-number")?.textContent), e.querySelector(".usage-percent")?.textContent ?? null, e.querySelector(".usage-until")?.textContent ?? null, Boolean(e.querySelector(".usage-signin"))])');
+	const expected = (side: string) => api.accounts.map((a: any) => [a.number, a.windows[0] ? `${side === "used" ? a.windows[0].usedPercent : 100 - a.windows[0].usedPercent}%` : null]);
+	const left = await shown();
+	check("what is left is what the API says", JSON.stringify(left.map((row: any[]) => row.slice(0, 2))) === JSON.stringify(expected("left")), left);
+	check("the time left is the time of the API", left.filter((row: any[]) => row[1]).every((row: any[]) => /^3d (17|18)h$/.test(row[2])), left);
+	check("an account that must sign in again has its button and no number", left[2]?.[3] === true && left[2]?.[1] === null, left[2]);
+	await run('[...document.querySelectorAll(".usage-side .segment")][0].click()');
+	const spent = await shown();
+	check("the other side is what is used", JSON.stringify(spent.map((row: any[]) => row.slice(0, 2))) === JSON.stringify(expected("used")), spent);
+	await run('[...document.querySelectorAll(".usage-side .segment")][1].click()');
+
+	// The detail of a work.
+	await press("#toggle-status");
+	const work = await run(`fetch("/api/works/${failedWork}").then((r) => r.json())`);
+	await until("the detail", `document.querySelector("#work-page")?.textContent.includes(${JSON.stringify(failedWork)})`);
+	const text = await run('document.querySelector("#work-page").innerText');
+	check("the detail has the title, the id and the reports of the API", ["Translate the user guide", failedWork, ...work.activity.map((entry: any) => entry.summary)].every((part) => text.includes(part)), { text: text.slice(0, 600), work });
+	check("no page error", (await run("window.__errors")).length === 0, await run("window.__errors"));
+
+	// Every page in both themes and both materials at three widths. Nothing may be wider than the page.
+	for (const width of [1440, 1024, 390]) for (const theme of ["light", "dark"]) for (const lite of ["0", "1"]) {
+		await size(width, width === 390 ? 844 : 900);
+		await run(`localStorage.setItem("zgw.theme", "${theme}"); localStorage.setItem("zgw.lite", "${lite}")`);
+		await open();
+		for (const [name, selector] of [["chat", null], ["inbox", "#toggle-inbox"], ["work", "#toggle-status"], ["settings", "#toggle-settings"]] as const) {
+			if (selector) await press(selector);
+			await run("new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))");
+			const wide = await run("document.documentElement.scrollWidth - innerWidth");
+			if (wide > 0) check(`${name} ${width} ${theme} ${lite}: nothing is wider than the page`, false, wide);
+			writeFileSync(join(shots, `${name}-${width}-${theme}${lite === "1" ? "-low" : ""}.jpg`), Buffer.from((await page("Page.captureScreenshot", { format: "jpeg", quality: 82 })).data, "base64"));
+		}
+	}
+	check("every page fits its width", !checks.some((entry) => !entry.pass && entry.name.includes("wider")));
+	socket.close();
+} catch (error) {
+	check("the run came to its end", false, error instanceof Error ? error.message : String(error));
+} finally {
+	chrome.kill();
+	await chrome.exited;
+	await server.stop();
+	await proxy.close();
+	rmSync(root, { recursive: true, force: true });
+	writeFileSync(join(import.meta.dir, "result.json"), `${JSON.stringify({ passed: checks.filter((entry) => entry.pass).length, failed: checks.filter((entry) => !entry.pass).length, checks }, null, "\t")}\n`);
+	console.log(`REAL_DONE passed=${checks.filter((entry) => entry.pass).length} failed=${checks.filter((entry) => !entry.pass).length}`);
+	process.exit(checks.every((entry) => entry.pass) ? 0 : 1);
+}
