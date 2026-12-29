@@ -12,7 +12,11 @@ export interface Modules {
 
 const NOW = Date.parse("2026-10-15T09:00:00Z");
 const XAI_BODY = { config: { creditUsagePercent: 30, currentPeriod: { type: "USAGE_PERIOD_TYPE_WEEKLY", end: "2026-10-19T00:00:00Z" } } };
-const XAI_WINDOW = { label: "7d", remaining: 70, resetsAt: Date.parse("2026-10-19T00:00:00Z") };
+const XAI_WINDOW = { label: "7d", remaining: 70, resetsAt: Date.parse("2026-10-19T00:00:00Z"), seconds: null, model: null };
+/** Windows of a Claude account: the session, and a week of the account or of one model. */
+const session = (remaining: number, resetsAt: number | null = null) => ({ label: "5h", remaining, resetsAt, seconds: 18_000, model: null });
+const week = (remaining: number, resetsAt: number | null = null, model: string | null = null) =>
+	({ label: model === null ? "7d" : `7d ${model}`, remaining, resetsAt, seconds: 604_800, model });
 
 type Call = { url: string; headers: Record<string, string> };
 
@@ -148,9 +152,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			{ fetch, endpoints: ENDPOINTS, dir: AGENT, platform: "darwin", keychain: item, engineLook: async (provider) => { looks.push(provider); return { accounts }; }, readAuth: () => auth });
 		const limits = (account: string, more: Partial<UsageModule.EngineLimits> = {}): UsageModule.EngineLimits =>
 			({ provider: "anthropic-subscription", account, windows: [{ label: "5h", usedPercent: 0 }, { label: "7d fable", usedPercent: 91.6, resetsAt: at }], ...more });
-		const shown = [{ label: "5h", remaining: 100, resetsAt: null }, { label: "7d fable", remaining: 8, resetsAt: Date.parse(at) }];
+		const shown = [session(100), week(8, Date.parse(at), "fable")];
 		deepStrictEqual((await rows([limits("c1"), limits("c0", { windows: [{ label: "7d", usedPercent: 3 }] }), { ...limits("c0"), provider: "chatgpt-subscription" }])).map((row) => [row.status, row.windows]),
-			[["ok", [{ label: "7d", remaining: 97, resetsAt: null }]], ["ok", shown]]);
+			[["ok", [week(97)]], ["ok", shown]]);
 		deepStrictEqual([looks, calls.length], [["anthropic-subscription"], 0], "one look for all accounts, and the expired token is sent nowhere");
 		const notRenewed = "로그인을 갱신하지 못함. 계속되면 설정 > 모델 계정에서 다시 로그인하세요";
 		deepStrictEqual((await rows([limits("c0", { error: "old numbers" }), limits("c1", { windows: [] })], expired, cliAuth({}, {}, {}))).map((row) => [row.status, row.detail, row.windows]),
@@ -205,18 +209,18 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const { fetch } = fake(() => Response.json(body));
 		const windows = async (payload: unknown) => { body = payload; return (await usage.collectUsage({ "anthropic-subscription": { access: "t" } }, null, NOW, { fetch, endpoints: ENDPOINTS }))[0]; };
 		deepStrictEqual((await windows({ limits: [{ kind: "session", percent: 28 }], five_hour: { utilization: 1 } }))?.windows,
-			[{ label: "5h", remaining: 72, resetsAt: null }], "even one current window takes precedence over legacy fields");
+			[session(72)], "even one current window takes precedence over legacy fields");
 		deepStrictEqual((await windows({ limits: [
 			{ kind: "session", percent: 28, resets_at: at }, { kind: "weekly_all", percent: 150 }, { kind: "weekly_scoped", percent: -5, scope: { model: { display_name: "Fable" } } },
 			{ kind: "weekly_scoped", percent: 1 }, { kind: "toString", percent: 1 }, { kind: "monthly", percent: 1 }, { kind: "session", percent: "9" }, null,
 		], five_hour: { utilization: 1 } }))?.windows, [
-			{ label: "5h", remaining: 72, resetsAt: Date.parse(at) }, { label: "7d", remaining: 0, resetsAt: null }, { label: "7d fable", remaining: 100, resetsAt: null },
+			session(72, Date.parse(at)), week(0), week(100, null, "fable"),
 		]);
 		deepStrictEqual((await windows({ limits: [{ kind: "monthly", percent: 1 }], five_hour: { utilization: 0.4, resets_at: at },
 			seven_day_opus: { utilization: 10 }, seven_day_sonnet: null, seven_day_cowork: { utilization: null }, other: { utilization: 5 } }))?.windows, [
-			{ label: "5h", remaining: 100, resetsAt: Date.parse(at) }, { label: "7d opus", remaining: 90, resetsAt: null },
+			session(100, Date.parse(at)), week(90, null, "opus"),
 		]);
-		deepStrictEqual((await windows({ seven_day: { utilization: 99.5 } }))?.windows, [{ label: "7d", remaining: 1, resetsAt: null }]);
+		deepStrictEqual((await windows({ seven_day: { utilization: 99.5 } }))?.windows, [week(1)]);
 		const empty = await windows({ limits: [], seven_day_sonnet: null });
 		deepStrictEqual([empty?.status, empty?.detail], ["failed", "응답에 사용량 없음"]);
 	} },
@@ -227,10 +231,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(await windows({ rate_limit: {
 			primary_window: { used_percent: 75, limit_window_seconds: 604_800, reset_at: 1_000, reset_after_seconds: 5 },
 			secondary_window: { used_percent: 5, limit_window_seconds: 18_000, reset_after_seconds: 60 },
-		} }), [{ label: "5h", remaining: 95, resetsAt: NOW + 60_000 }, { label: "7d", remaining: 25, resetsAt: 1_000_000 }]);
+		} }), [session(95, NOW + 60_000), week(25, 1_000_000)]);
 		deepStrictEqual(await windows({ rate_limit: {
 			primary_window: { used_percent: 10, limit_window_seconds: 2_592_000 }, secondary_window: { used_percent: 1, limit_window_seconds: 7_200 },
-		} }), [{ label: "2h", remaining: 99, resetsAt: null }, { label: "30d", remaining: 90, resetsAt: null }]);
+		} }), [{ label: "2h", remaining: 99, resetsAt: null, seconds: 7_200, model: null }, { label: "30d", remaining: 90, resetsAt: null, seconds: 2_592_000, model: null }]);
 		deepStrictEqual(await windows({ rate_limit: { primary_window: { used_percent: 10 }, secondary_window: null } }), []);
 	} },
 	{ name: "http-error-and-empty-body", run: async ({ usage }) => {
@@ -279,12 +283,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "report-lines", run: ({ usage }) => {
 		const text = usage.formatUsageReport([
-			{ provider: "xai", slot: "a", pinned: true, status: "ok", windows: [{ label: "5h", remaining: 7, resetsAt: Date.parse("2026-10-15T10:05:00Z") }, { label: "7d", remaining: 0, resetsAt: null }], lastUsedAt: Date.parse("2026-10-15T08:00:00Z") },
+			{ provider: "xai", slot: "a", pinned: true, status: "ok", windows: [session(7, Date.parse("2026-10-15T10:05:00Z")), week(0)], lastUsedAt: Date.parse("2026-10-15T08:00:00Z") },
 			{ provider: "xai", slot: "b", pinned: false, status: "failed", detail: "HTTP 503", windows: [] },
 			{ provider: "xai", slot: "c", pinned: false, status: "failed", windows: [] },
 			{ provider: "openai-codex", slot: "d", pinned: false, status: "expired", windows: [] },
 			{ provider: "google", slot: "default", pinned: false, status: "unsupported", windows: [] },
-			{ provider: "p", slot: "e", pinned: false, status: "limited", windows: [{ label: "기간", remaining: 3, resetsAt: null }], lastUsedAt: NOW },
+			{ provider: "p", slot: "e", pinned: false, status: "limited", windows: [{ label: "기간", remaining: 3, resetsAt: null, seconds: null, model: null }], lastUsedAt: NOW },
 		], "UTC");
 		deepStrictEqual(text.split("\n"), [
 			"계정 사용량",
@@ -303,7 +307,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			setServerLanguage(() => "ko");
 			const { fetch } = fake();
 			const store = keychain({ [usage.claudeCliKeychainService(join(dir, "anthropic-subscription-claude", DIR_ID))]: secret({ accessToken: "cli", expiresAt: NOW + 1 }) });
-			const run = (inContainer: boolean) => usage.createUsageReport({ dir, inContainer, fetch, endpoints: ENDPOINTS, platform: "darwin", keychain: store.read, now: () => NOW, timeZone: "UTC" })();
+			const run = (inContainer: boolean) => usage.createUsageReport(new usage.UsageReader({ dir, inContainer, fetch, endpoints: ENDPOINTS, platform: "darwin", keychain: store.read, now: () => NOW }), "UTC")();
 			ok((await run(false)).includes("auth.json 없음"));
 			writeFileSync(join(dir, "auth.json"), "{");
 			ok((await run(false)).includes("JSON 형식 오류"));
@@ -318,8 +322,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(store.asked.length, 1);
 			const xai = (access: string, expires: number) => writeFileSync(join(dir, "auth.json"), JSON.stringify({ xai: { access, expires } }));
 			xai("old", NOW);
-			const renewing = usage.createUsageReport({ dir, inContainer: false, fetch, endpoints: ENDPOINTS, now: () => NOW, timeZone: "UTC",
-				engineLook: async () => { xai("new", NOW + 1); return { accounts: [] }; } });
+			const renewing = usage.createUsageReport(new usage.UsageReader({ dir, inContainer: false, fetch, endpoints: ENDPOINTS, now: () => NOW,
+				engineLook: async () => { xai("new", NOW + 1); return { accounts: [] }; } }), "UTC");
 			deepStrictEqual(await renewing(), "계정 사용량\n· default (xai): 7d 남음 70% (초기화 10/19 00:00) · 최근 사용 10/15 09:00");
 		} finally {
 			setServerLanguage(() => "en");

@@ -4587,11 +4587,15 @@ export class Store {
 			AND json_extract(details, '$.source') IS NOT 'watcher' ORDER BY rowid`).all(workId, seq).map(toWorkUpdate);
 	}
 
+	/** The work's own reports (no observation, no watcher alert), newest first, at most `limit`. */
+	newestWorkReports(workId: string, limit: number): WorkUpdate[] {
+		return this.db.query<StoredWorkUpdate, [string, number]>(`SELECT ${updateColumns} FROM work_updates WHERE work_id = ? AND kind != 'observation'
+			AND json_extract(details, '$.source') IS NOT 'watcher' ORDER BY rowid DESC LIMIT ?`).all(workId, limit).map(toWorkUpdate);
+	}
+
 	/** The work's own newest report. */
 	latestWorkReport(workId: string): WorkUpdate | null {
-		const row = this.db.query<StoredWorkUpdate, [string]>(`SELECT ${updateColumns} FROM work_updates WHERE work_id = ? AND kind != 'observation'
-			AND json_extract(details, '$.source') IS NOT 'watcher' ORDER BY rowid DESC LIMIT 1`).get(workId);
-		return row ? toWorkUpdate(row) : null;
+		return this.newestWorkReports(workId, 1)[0] ?? null;
 	}
 
 	/** The work's own reports on the last command that asks for one, oldest first. Every work has its start command (createWork). */

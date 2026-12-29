@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync }
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as usage from "../../src/usage.ts";
-import { collectUsage, createUsageReport, formatUsageReport, isUsageCommand, USAGE_UNAVAILABLE, type UsageKind } from "../../src/usage.ts";
+import { collectUsage, createUsageReport, formatUsageReport, isUsageCommand, USAGE_UNAVAILABLE, type UsageKind, UsageReader } from "../../src/usage.ts";
 import { setServerLanguage, textIn } from "../../src/server-text.ts";
 import { GUARDS } from "./usage-command.guards.ts";
 
@@ -106,7 +106,7 @@ function keychain(items: Record<string, string>): { read: (service: string) => P
 }
 
 function report(dir: string, inContainer = false, store = keychain({})): Promise<string> {
-	return createUsageReport({ dir, inContainer, endpoints, platform: "darwin", keychain: store.read, now: () => NOW, timeZone: "UTC" })();
+	return createUsageReport(new UsageReader({ dir, inContainer, endpoints, platform: "darwin", keychain: store.read, now: () => NOW }), "UTC")();
 }
 
 describe("/usage command", () => {
@@ -173,7 +173,7 @@ describe("/usage command", () => {
 		writeFileSync(credential, cliSecret(CLAUDE_TOKEN, NOW - 1));
 		const files = [join(dir, "auth.json"), join(dir, "credential-pool-state.json"), credential];
 		const before = files.map((file) => [readFileSync(file, "utf8"), statSync(file).mtimeMs]);
-		await createUsageReport({ dir, inContainer: false, endpoints, platform: "linux", now: () => NOW })();
+		await createUsageReport(new UsageReader({ dir, inContainer: false, endpoints, platform: "linux", now: () => NOW }))();
 		expect(files.map((file) => [readFileSync(file, "utf8"), statSync(file).mtimeMs])).toEqual(before);
 		rmSync(dir, { recursive: true });
 	});

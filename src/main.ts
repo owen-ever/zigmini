@@ -96,7 +96,9 @@ import { DEFAULT_CACHE_WARM, workRuns } from "./cache-warm.ts";
 import { recoverWorks } from "./work-recovery.ts";
 import { MaintenanceController, maintenanceAuth } from "./maintenance.ts";
 import { createVersionReport, LatestOmoLookup } from "./version.ts";
-import { createUsageReport, type EngineLook } from "./usage.ts";
+import { createUsageReport, type EngineLook, UsageReader } from "./usage.ts";
+import { handleUsage, USAGE_PATH } from "./usage-api.ts";
+import { handleWorkDetail } from "./work-detail.ts";
 import { agentDir, healthProviders, providerCount } from "./model-accounts.ts";
 import { INSTALL_RULES_FILE } from "./agent-rules.ts";
 import { installKind } from "./runtime/install-kind.ts";
@@ -315,6 +317,10 @@ attachmentService.recover().catch((error) => console.error("attachment recovery:
 const agentToolBindings = new AgentToolBindings();
 // Improvement 592: the registered-agent lock of this process (src/agent/lock.ts says how to reopen).
 const agentsLocked = agentFeatureLocked();
+const usageReader = new UsageReader({
+	dir: agentDir(), inContainer: existsSync("/.dockerenv"),
+	engineLook: (provider) => omo.command<EngineLook>("get_subscription_limits", { look: provider }),
+});
 const hub = new Hub(
 	store,
 	dialogs,
@@ -335,10 +341,7 @@ const hub = new Hub(
 			latest: new LatestOmoLookup(),
 			build: process.env.ZGW_BUILD_SHA,
 		}),
-		usageReport: createUsageReport({
-			dir: agentDir(), inContainer: existsSync("/.dockerenv"),
-			engineLook: (provider) => omo.command<EngineLook>("get_subscription_limits", { look: provider }),
-		}),
+		usageReport: createUsageReport(usageReader),
 		cacheWarm: { ...DEFAULT_CACHE_WARM, running: (convId) => store.openWorks(convId).some((item) => workRuns(watcher.verdict(item))) },
 		guard: messageGuard,
 		cleanup: { waiting: () => updateCleanup.waiting(), turnEnded: (answered) => updateCleanup.turnEnded(answered) },
@@ -475,7 +478,7 @@ const omo = new GenerationRouter(startup.endpoints, startup.active, {
 	onLifecycle: (record) => console.log(NATIVE_LIFECYCLE_PREFIX + JSON.stringify(record)),
 	onRecoveryReceipt: (record) => console.log(RECOVERY_RECEIPT_PREFIX + JSON.stringify(record)),
 	onEvent: (e) => {
-		if (e.type === "auth_accounts_changed") accountsApi.invalidate();
+		if (e.type === "auth_accounts_changed") accountsChanged();
 		if (accounts.onEvent(e)) return;
 		if (work.onEvent(e)) return;
 		summarizer.onEvent(e, hub.ownsSession(e.sessionId));
@@ -483,7 +486,7 @@ const omo = new GenerationRouter(startup.endpoints, startup.active, {
 	},
 	onStatus: (s, d) => {
 		accounts.onStatus(s);
-		accountsApi.invalidate();
+		accountsChanged();
 		const generation = ++connectionGeneration;
 		if (s !== "ready") summarizer.reset();
 		const mainReady = hub.onOmoStatus(s, d);
@@ -513,7 +516,7 @@ const accounts = new AccountsService({
 	dir: join(runtime.run, `accounts${slotSuffix(runtime.slot)}`),
 	settings: { get: (key) => store.getSetting(key), set: (key, value) => store.setSetting(key, value), delete: (key) => store.deleteSetting(key) },
 	busy: accountsHeld,
-	onChange: () => accountsApi.invalidate(),
+	onChange: () => accountsChanged(),
 	// Todo 16: the engine announces no key set (connection-handler.js login_api_key), so an account change this gateway made reads the
 	// status again; it follows a user operation, so it may open the accounts session (follow-up 20).
 	onAccountsChanged: () => void accounts.status().catch((error: unknown) => console.error("accounts status read after a change failed:", error)),
@@ -545,6 +548,10 @@ const accountsApi = new AccountsApi({
 	// Loaded on use: only the terminal help of a sign-in needs the setup code.
 	loginCommand: async () => (await import("./cli/setup.ts")).loginCommand(agentDir(), runtimeHome(), process.execPath, process.env),
 });
+function accountsChanged(): void {
+	accountsApi.invalidate();
+	usageReader.invalidate();
+}
 const mainMover = new MainMover({
 	onActive: (sessionId) => omo.ownerOf(sessionId) === omo.activeSlot,
 	supported: () => omo.stepHandoff,
@@ -1308,7 +1315,7 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean, encrypt
 	// Reserve before parsing bodies: decisions, voice and auxiliary workers can
 	// otherwise cross native admission after a maintenance check.
 	const nativeRoute = url.pathname.startsWith("/api/decisions") || url.pathname === "/api/voice" ||
-		url.pathname === "/api/tts/summary" || url.pathname === "/api/model" || url.pathname === "/api/commands";
+		url.pathname === "/api/tts/summary" || url.pathname === "/api/model" || url.pathname === "/api/commands" || url.pathname === USAGE_PATH;
 	return nativeRoute ? hub.admitWorkRequest(() => routeApi(req, url)) : routeApi(req, url);
 }
 
@@ -1387,6 +1394,9 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 		const { approved, turns } = store.doctorCounts();
 		return Response.json({ devices: { approved }, conversations: { turns }, providers: providerCount(agentDir()) });
 	}
+	if (url.pathname === USAGE_PATH) return handleUsage(req, usageReader);
+	const workDetail = handleWorkDetail(req, url, { store, lastActivityAt: (path) => workActivity.lastActivityAt(path) });
+	if (workDetail !== null) return workDetail;
 	if (url.pathname === "/api/work-status" && req.method === "GET") return Response.json(workStatus.refresh());
 	if (url.pathname === "/api/work-status/dismiss" && req.method === "POST") {
 		const body = (await req.json().catch(() => null)) as { id?: unknown } | null;
