@@ -2,8 +2,12 @@ package dev.zigmini.app
 
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
@@ -12,14 +16,15 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.toSize
 import dev.zigmini.app.ui.AppActions
 import dev.zigmini.app.ui.ZigApp
 import dev.zigmini.app.ui.ZigTheme
+import dev.zigmini.core.ActivityState
 import dev.zigmini.core.ChatState
+import dev.zigmini.core.ConversationActivity
 import dev.zigmini.core.DecisionCounters
 import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.InboxState
@@ -135,6 +140,27 @@ class HeaderLayoutTest {
         assertTrue("the model stops before New session: $model / $session", model.right < session.left)
         assertTrue("the long name of the model is cut", ellipsized(choice.name))
         assertFalse("New session shows its whole label", ellipsized(newSessionLabel(UiLanguage.EN)))
+    }
+
+    /** Work 52664c6d: on a common phone the head has room for the name of a model like this one, in both languages. */
+    @Test
+    @Config(qualifiers = "w390dp-h844dp-xxhdpi")
+    fun aConnectedPhoneShowsTheWholeNameOfAModel() {
+        val opus = ModelChoice("anthropic-subscription", "claude-opus", "Claude Opus")
+        var lang by mutableStateOf(UiLanguage.EN)
+        rule.setContent {
+            val state = UiState(
+                screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = ChatState(omo = "ready"), uiLanguage = lang,
+                activity = ConversationActivity(main = true, works = 0, state = ActivityState.Idle, rev = 1), models = ModelInfo(current = opus, options = listOf(opus)),
+            )
+            ZigTheme { ZigApp(state, AppActions()) }
+        }
+        for ((next, connected) in listOf(UiLanguage.EN to "Connected", UiLanguage.KO to "연결됨")) {
+            lang = next
+            rule.onNodeWithTag("connection-status").assertTextEquals(connected)
+            assertFalse("$next: the name of the model is whole", ellipsized(opus.name))
+            assertFalse("$next: the connection is whole", ellipsized(connected))
+        }
     }
 
     @Test fun reconnectingStatusCannotDisplaceTheOtherControls() {

@@ -1,5 +1,5 @@
 {
-	"passed": 18,
+	"passed": 24,
 	"failed": 0,
 	"checks": [
 		{
@@ -68,6 +68,30 @@
 		},
 		{
 			"name": "the settings on a phone are a plain list, with no row filled",
+			"pass": true
+		},
+		{
+			"name": "the tour runs to its end at 1440 ko dark",
+			"pass": true
+		},
+		{
+			"name": "the tour runs to its end at 1440 en light low-spec",
+			"pass": true
+		},
+		{
+			"name": "the tour runs to its end at 1024 en light",
+			"pass": true
+		},
+		{
+			"name": "the tour runs to its end at 1024 ko dark low-spec",
+			"pass": true
+		},
+		{
+			"name": "the tour runs to its end at 390 ko light",
+			"pass": true
+		},
+		{
+			"name": "the tour runs to its end at 390 en dark low-spec",
 			"pass": true
 		},
 		{
