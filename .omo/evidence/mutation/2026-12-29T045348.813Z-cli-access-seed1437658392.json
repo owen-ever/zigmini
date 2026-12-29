@@ -1,0 +1,232 @@
+{
+  "target": "plan todo 27 setup external access (src/cli/access.ts, src/cli/setup.ts access steps)",
+  "seed": 1437658392,
+  "slice": null,
+  "count": 20,
+  "candidates": 132,
+  "excluded": {},
+  "ms": 3491,
+  "results": [
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#return (ACCESS_CHOICES as readonly unknown[]).includes(value);",
+      "file": "src/cli/access.ts",
+      "line": 41,
+      "operator": "statement-deletion",
+      "before": "\treturn (ACCESS_CHOICES as readonly unknown[]).includes(value);",
+      "after": "",
+      "killedBy": "a domain must be https://host[:port] with no path, query, fragment or user info: tailscale",
+      "verdict": "killed",
+      "ms": 101
+    },
+    {
+      "id": "src/cli/access.ts#number-shift#0#if (run.code !== 0) return { ok: false, message: message(lang, \"tailscaleFailed\", { code: run.code }) };",
+      "file": "src/cli/access.ts",
+      "line": 96,
+      "operator": "number-shift",
+      "before": "\tif (run.code !== 0) return { ok: false, message: message(lang, \"tailscaleFailed\", { code: run.code }) };",
+      "after": "\tif (run.code !== 1) return { ok: false, message: message(lang, \"tailscaleFailed\", { code: run.code }) };",
+      "killedBy": "resolving each choice gives its address or a reason, and only tailscale runs the tailscale CLI: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 101
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#2#if (url.username !== \"\" || url.password !== \"\" || url.search !== \"\" || url.hash !== \"\" || url.pathname !== \"/\") {",
+      "file": "src/cli/access.ts",
+      "line": 53,
+      "operator": "equality-flip",
+      "before": "\tif (url.username !== \"\" || url.password !== \"\" || url.search !== \"\" || url.hash !== \"\" || url.pathname !== \"/\") {",
+      "after": "\tif (url.username !== \"\" || url.password !== \"\" || url.search === \"\" || url.hash !== \"\" || url.pathname !== \"/\") {",
+      "killedBy": "a domain must be https://host[:port] with no path, query, fragment or user info: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 100
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return EXIT_FAILED;",
+      "file": "src/cli/setup.ts",
+      "line": 277,
+      "operator": "statement-deletion",
+      "before": "\t\treturn EXIT_FAILED;",
+      "after": "",
+      "killedBy": "setup --access writes access.json and the app port environment; an unresolved choice stops before config.env and start: undefined is not an object (evaluating 'record.choice')",
+      "verdict": "killed",
+      "ms": 111
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#1#if (saved === null || saved === \"invalid\") return null;",
+      "file": "src/cli/setup.ts",
+      "line": 270,
+      "operator": "equality-flip",
+      "before": "\t\tif (saved === null || saved === \"invalid\") return null;",
+      "after": "\t\tif (saved === null || saved !== \"invalid\") return null;",
+      "killedBy": "a rerun without --access keeps the saved choice, rechecks a domain and changes no file: false == true",
+      "verdict": "killed",
+      "ms": 128
+    },
+    {
+      "id": "src/cli/access.ts#logical-flip#1#const address = (name === null ? [] : network.interfaces()[name] ?? []).find((i) => i.family === \"IPv4\" && !i.internal && isPrivateIPv4(i.address))?.address;",
+      "file": "src/cli/access.ts",
+      "line": 79,
+      "operator": "logical-flip",
+      "before": "\tconst address = (name === null ? [] : network.interfaces()[name] ?? []).find((i) => i.family === \"IPv4\" && !i.internal && isPrivateIPv4(i.address))?.address;",
+      "after": "\tconst address = (name === null ? [] : network.interfaces()[name] ?? []).find((i) => i.family === \"IPv4\" && !i.internal || isPrivateIPv4(i.address))?.address;",
+      "killedBy": "home Wi-Fi uses the first external private IPv4 of the default-route interface: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#0#if (saved === null || saved === \"invalid\" || !enrollsEncrypted(saved)) return await accessItem(saved, (url) => pingAccess(fetch, url), lang);",
+      "file": "src/cli/access.ts",
+      "line": 178,
+      "operator": "equality-flip",
+      "before": "\tif (saved === null || saved === \"invalid\" || !enrollsEncrypted(saved)) return await accessItem(saved, (url) => pingAccess(fetch, url), lang);",
+      "after": "\tif (saved !== null || saved === \"invalid\" || !enrollsEncrypted(saved)) return await accessItem(saved, (url) => pingAccess(fetch, url), lang);",
+      "killedBy": "the doctor names the encrypted address with home Wi-Fi and says why this computer's identity cannot be used: null is not an object (evaluating 'record.url')",
+      "verdict": "killed",
+      "ms": 103
+    },
+    {
+      "id": "src/cli/access.ts#boolean-flip#1#return \"error\" in parsed ? { ok: false, message: parsed.error } : { ok: true, record: { choice, url: parsed.url } };",
+      "file": "src/cli/access.ts",
+      "line": 86,
+      "operator": "boolean-flip",
+      "before": "\t\treturn \"error\" in parsed ? { ok: false, message: parsed.error } : { ok: true, record: { choice, url: parsed.url } };",
+      "after": "\t\treturn \"error\" in parsed ? { ok: false, message: parsed.error } : { ok: false, record: { choice, url: parsed.url } };",
+      "killedBy": "resolving each choice gives its address or a reason, and only tailscale runs the tailscale CLI: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#0#const host = name !== \"\" ? name : ip;",
+      "file": "src/cli/access.ts",
+      "line": 72,
+      "operator": "equality-flip",
+      "before": "\tconst host = name !== \"\" ? name : ip;",
+      "after": "\tconst host = name === \"\" ? name : ip;",
+      "killedBy": "tailscale status gives the MagicDNS name, else the 100.x address, and refuses a stopped or unreadable status: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "src/cli/access.ts#logical-flip#0#const address = (name === null ? [] : network.interfaces()[name] ?? []).find((i) => i.family === \"IPv4\" && !i.internal && isPrivateIPv4(i.address))?.address;",
+      "file": "src/cli/access.ts",
+      "line": 79,
+      "operator": "logical-flip",
+      "before": "\tconst address = (name === null ? [] : network.interfaces()[name] ?? []).find((i) => i.family === \"IPv4\" && !i.internal && isPrivateIPv4(i.address))?.address;",
+      "after": "\tconst address = (name === null ? [] : network.interfaces()[name] ?? []).find((i) => i.family === \"IPv4\" || !i.internal && isPrivateIPv4(i.address))?.address;",
+      "killedBy": "home Wi-Fi uses the first external private IPv4 of the default-route interface: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "src/cli/access.ts#boolean-flip#0#? { ok: false, message: message(lang, \"lanMissing\") }",
+      "file": "src/cli/access.ts",
+      "line": 91,
+      "operator": "boolean-flip",
+      "before": "\t\t\t? { ok: false, message: message(lang, \"lanMissing\") }",
+      "after": "\t\t\t? { ok: true, message: message(lang, \"lanMissing\") }",
+      "killedBy": "resolving each choice gives its address or a reason, and only tailscale runs the tailscale CLI: false == true",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#if (identity === null) return { ok: false, detail: message(lang, \"identityMissing\", { file: `secrets/${APP_IDENTITY_FILE}` }) };",
+      "file": "src/cli/access.ts",
+      "line": 182,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (identity === null) return { ok: false, detail: message(lang, \"identityMissing\", { file: `secrets/${APP_IDENTITY_FILE}` }) };",
+      "after": "",
+      "killedBy": "the doctor names the encrypted address with home Wi-Fi and says why this computer's identity cannot be used: lan https://127.0.0.1:9100 check failed: null is not an object (evaluating 'identity.cert')",
+      "verdict": "killed",
+      "ms": 101
+    },
+    {
+      "id": "src/cli/access.ts#boolean-flip#0#const saved = body?.ask === true ? readAccess(deps.home) : null;",
+      "file": "src/cli/access.ts",
+      "line": 278,
+      "operator": "boolean-flip",
+      "before": "\tconst saved = body?.ask === true ? readAccess(deps.home) : null;",
+      "after": "\tconst saved = body?.ask === false ? readAccess(deps.home) : null;",
+      "killedBy": "borrowed: the web answers while the approval window is open, says what the answer led to, and asks again only on request: Windows showed no window",
+      "verdict": "killed",
+      "ms": 166
+    },
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#return body?.ok === true ? { ok: true } : { ok: false, detail: message(lang, \"pingBody\") };",
+      "file": "src/cli/access.ts",
+      "line": 149,
+      "operator": "statement-deletion",
+      "before": "\t\treturn body?.ok === true ? { ok: true } : { ok: false, detail: message(lang, \"pingBody\") };",
+      "after": "",
+      "killedBy": "the ping passes only for 200 with ok:true from <url>/api/enroll/ping and reports why otherwise: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 113
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#3#if (url.username !== \"\" || url.password !== \"\" || url.search !== \"\" || url.hash !== \"\" || url.pathname !== \"/\") {",
+      "file": "src/cli/access.ts",
+      "line": 53,
+      "operator": "equality-flip",
+      "before": "\tif (url.username !== \"\" || url.password !== \"\" || url.search !== \"\" || url.hash !== \"\" || url.pathname !== \"/\") {",
+      "after": "\tif (url.username !== \"\" || url.password !== \"\" || url.search !== \"\" || url.hash === \"\" || url.pathname !== \"/\") {",
+      "killedBy": "a domain must be https://host[:port] with no path, query, fragment or user info: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "src/cli/access.ts#boolean-flip#1#return body?.ok === true ? { ok: true } : { ok: false, detail: message(lang, \"pingBody\") };",
+      "file": "src/cli/access.ts",
+      "line": 149,
+      "operator": "boolean-flip",
+      "before": "\t\treturn body?.ok === true ? { ok: true } : { ok: false, detail: message(lang, \"pingBody\") };",
+      "after": "\t\treturn body?.ok === true ? { ok: false } : { ok: false, detail: message(lang, \"pingBody\") };",
+      "killedBy": "the ping passes only for 200 with ok:true from <url>/api/enroll/ping and reports why otherwise: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 101
+    },
+    {
+      "id": "src/cli/setup.ts#return-change#0#if (saved === null || saved === \"invalid\") return null;",
+      "file": "src/cli/setup.ts",
+      "line": 270,
+      "operator": "return-change",
+      "before": "\t\tif (saved === null || saved === \"invalid\") return null;",
+      "after": "\t\tif (saved === null || saved === \"invalid\") return \"context_changed\";",
+      "killedBy": "a rerun without --access keeps the saved choice, rechecks a domain and changes no file: false == true",
+      "verdict": "killed",
+      "ms": 132
+    },
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#if (saved === null || saved === \"invalid\" || !enrollsEncrypted(saved)) return await accessItem(saved, (url) => pingAccess(fetch, url), lang);",
+      "file": "src/cli/access.ts",
+      "line": 178,
+      "operator": "statement-deletion",
+      "before": "\tif (saved === null || saved === \"invalid\" || !enrollsEncrypted(saved)) return await accessItem(saved, (url) => pingAccess(fetch, url), lang);",
+      "after": "",
+      "killedBy": "the doctor names the encrypted address with home Wi-Fi and says why this computer's identity cannot be used: null is not an object (evaluating 'record.url')",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#return { ok: false, detail: encryptedPortProblem(error, tlsPort, lang) };",
+      "file": "src/cli/access.ts",
+      "line": 185,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn { ok: false, detail: encryptedPortProblem(error, tlsPort, lang) };",
+      "after": "",
+      "killedBy": "the doctor names the encrypted address with home Wi-Fi and says why this computer's identity cannot be used: undefined is not an object (evaluating 'result.ok')",
+      "verdict": "killed",
+      "ms": 101
+    },
+    {
+      "id": "src/cli/access.ts#boolean-flip#0#return { ok: false, detail: encryptedPortProblem(error, tlsPort, lang) };",
+      "file": "src/cli/access.ts",
+      "line": 185,
+      "operator": "boolean-flip",
+      "before": "\t\t\treturn { ok: false, detail: encryptedPortProblem(error, tlsPort, lang) };",
+      "after": "\t\t\treturn { ok: true, detail: encryptedPortProblem(error, tlsPort, lang) };",
+      "killedBy": "the doctor names the encrypted address with home Wi-Fi and says why this computer's identity cannot be used: lan https://127.0.0.1:9100",
+      "verdict": "killed",
+      "ms": 107
+    }
+  ],
+  "survivors": []
+}

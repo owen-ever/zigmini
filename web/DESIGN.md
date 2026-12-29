@@ -167,8 +167,9 @@ While a page rests only three things move: the logo, the two send buttons while 
 send buttons blur what is behind them. test/unit/look-web.test.ts holds both rules.
 The logo (`web/logo.js`, `web/logo.css`; approved by the operator 2026-12-29) is the name in glass letters at the top left, 138px wide:
 dark red on a light page over Swarm's water, violet on a dark page over Ultra's, the dot of the last i a yellow diamond in both. The
-water, its colours and its clock are those of web/sendwaves.js; the logo only cuts them with its letters, and every part is a finished
-picture that slides. The low-spec mode shows a plain still picture; reduced motion holds the glass still; a covered page holds
+water, its colours and its clock are those of web/sendwaves.js; every part is a finished picture, and only
+the water slides. The letters are holes in a still cover of the page's colour that lies over the water, so the logo stands on the flat
+page only: a mask on the moving water looks the same and costs half as much again. The low-spec mode shows a plain still picture; reduced motion holds the glass still; a covered page holds
 everything. The name stays in the page as text: it is read out once and shows when the pictures cannot be drawn. The installer page
 has the same logo. A page without a title at the top left (a phone, a menu of icons) gets none.
 Approved exception (user, 2026-10-03): the 작업 상태 drawing may move for real events only — a

@@ -1,0 +1,121 @@
+{
+  "target": "web/logo.js and the water it shares with the send buttons",
+  "seed": 1480365172,
+  "count": 12,
+  "candidates": 10,
+  "excluded": {},
+  "ms": 876,
+  "results": [
+    {
+      "id": "web/logo.js#boolean-flip#0#art.setAttribute(\"aria-hidden\", \"true\");",
+      "file": "web/logo.js",
+      "line": 111,
+      "operator": "boolean-flip",
+      "before": "\tart.setAttribute(\"aria-hidden\", \"true\");",
+      "after": "\tart.setAttribute(\"aria-hidden\", \"false\");",
+      "killedBy": "G03 the name stays on screen until every picture can be drawn, and for good in a browser that cannot; a screen reader never hears the art: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/sendwaves.js#statement-deletion#0#return el;",
+      "file": "web/sendwaves.js",
+      "line": 89,
+      "operator": "statement-deletion",
+      "before": "\t\treturn el;",
+      "after": "",
+      "killedBy": "G01 a light page has the dark red glass over Swarm's water, a dark page the violet glass over Ultra's; the last dot is yellow in both: undefined is not an object (evaluating 'layer.props')",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/sendwaves.js#negation-removal#0#return WAVES.filter((wave) => !wave.surge).map((wave) => {",
+      "file": "web/sendwaves.js",
+      "line": 86,
+      "operator": "negation-removal",
+      "before": "\treturn WAVES.filter((wave) => !wave.surge).map((wave) => {",
+      "after": "\treturn WAVES.filter((wave) => wave.surge).map((wave) => {",
+      "killedBy": "G01 a light page has the dark red glass over Swarm's water, a dark page the violet glass over Ultra's; the last dot is yellow in both: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/logo.js#statement-deletion#0#return { across: 9.4 * UNIT, down: 9.2 * UNIT, strength: (wave) => (wave.back ? look.middle : 1.35) };",
+      "file": "web/logo.js",
+      "line": 99,
+      "operator": "statement-deletion",
+      "before": "\treturn { across: 9.4 * UNIT, down: 9.2 * UNIT, strength: (wave) => (wave.back ? look.middle : 1.35) };",
+      "after": "",
+      "killedBy": "G05 a colour is never stronger than full, and the middle layer stays lighter than in the pills, so the letters stay readable: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/logo.js#statement-deletion#0#return part;",
+      "file": "web/logo.js",
+      "line": 116,
+      "operator": "statement-deletion",
+      "before": "\t\treturn part;",
+      "after": "",
+      "killedBy": "G01 a light page has the dark red glass over Swarm's water, a dark page the violet glass over Ultra's; the last dot is yellow in both: undefined is not an object (evaluating 'under.replaceChildren')",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/logo.js#statement-deletion#0#return picture(`<defs><mask id='m' ${REGION}>${letters(\"#fff\")}</mask>${slope(\"a\", 140, 590, look.top)}</defs><g mask='url(#m)'><rect ${ALL} fill='url(#a)'/><g transform='translate(60 214) scale(${across} 5.4)' fill='${look.water}'>${water}</g></g>${diamond(look.diamond)}`);",
+      "file": "web/logo.js",
+      "line": 93,
+      "operator": "statement-deletion",
+      "before": "\treturn picture(`<defs><mask id='m' ${REGION}>${letters(\"#fff\")}</mask>${slope(\"a\", 140, 590, look.top)}</defs><g mask='url(#m)'><rect ${ALL} fill='url(#a)'/><g transform='translate(60 214) scale(${across} 5.4)' fill='${look.water}'>${water}</g></g>${diamond(look.diamond)}`);",
+      "after": "",
+      "killedBy": "G01 a light page has the dark red glass over Swarm's water, a dark page the violet glass over Ultra's; the last dot is yellow in both: undefined is not an object (evaluating 'this.src.startsWith')",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "web/logo.js#statement-deletion#0#return image.decode();",
+      "file": "web/logo.js",
+      "line": 131,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn image.decode();",
+      "after": "",
+      "killedBy": "G03 the name stays on screen until every picture can be drawn, and for good in a browser that cannot; a screen reader never hears the art: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/logo.js#equality-flip#0#if (name === shown) return;",
+      "file": "web/logo.js",
+      "line": 123,
+      "operator": "equality-flip",
+      "before": "\t\tif (name === shown) return;",
+      "after": "\t\tif (name !== shown) return;",
+      "killedBy": "G01 a light page has the dark red glass over Swarm's water, a dark page the violet glass over Ultra's; the last dot is yellow in both: undefined is not an object (evaluating 'p.waves()[0].svg')",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "web/logo.js#statement-deletion#0#return picture(`<defs><mask id='m' ${REGION}><rect ${ALL} fill='#fff'/>${letters(\"#000\")}</mask></defs><rect ${ALL} fill='#fff' mask='url(#m)'/>`);",
+      "file": "web/logo.js",
+      "line": 60,
+      "operator": "statement-deletion",
+      "before": "\treturn picture(`<defs><mask id='m' ${REGION}><rect ${ALL} fill='#fff'/>${letters(\"#000\")}</mask></defs><rect ${ALL} fill='#fff' mask='url(#m)'/>`);",
+      "after": "",
+      "killedBy": "G01 a light page has the dark red glass over Swarm's water, a dark page the violet glass over Ultra's; the last dot is yellow in both: undefined is not an object (evaluating 'this.src.startsWith')",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/logo.js#boolean-flip#0#new win.MutationObserver(draw).observe(root, { attributes: true, attributeFilter: [\"data-theme\"] });",
+      "file": "web/logo.js",
+      "line": 136,
+      "operator": "boolean-flip",
+      "before": "\tnew win.MutationObserver(draw).observe(root, { attributes: true, attributeFilter: [\"data-theme\"] });",
+      "after": "\tnew win.MutationObserver(draw).observe(root, { attributes: false, attributeFilter: [\"data-theme\"] });",
+      "killedBy": "G02 the colours chosen in the settings win over the device's and change the logo at once; without a choice the device's change does: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    }
+  ],
+  "survivors": []
+}

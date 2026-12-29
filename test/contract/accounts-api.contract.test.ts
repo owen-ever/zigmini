@@ -179,7 +179,7 @@ test("status: everyone the host guard admits reads it without URLs, codes, e-mai
 		const refused = await curl("front host write", "front-host", webPort, "POST", path, { host: FRONT, headers: { origin: `https://${FRONT}`, "sec-fetch-site": "same-origin" }, body });
 		expect([refused.status, refused.json.code]).toEqual([403, "mac_only"]);
 		const foreign = await curl("foreign origin write", "foreign-origin", webPort, "POST", path, { headers: { origin: "https://evil.example.com" }, body });
-		expect([foreign.status, foreign.json.code, foreign.json.error]).toEqual([403, "mac_only", "forbidden_origin"]);
+		expect([foreign.status, foreign.json]).toEqual([403, { error: "forbidden_origin" }]);
 	}
 	const health = await curl("status", "mac-headerless", webPort, "GET", "/api/health");
 	expect(health.json.accounts).toEqual({ ready: false, needsAttention: false });

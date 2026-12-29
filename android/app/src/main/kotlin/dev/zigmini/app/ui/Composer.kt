@@ -1,0 +1,542 @@
+package dev.zigmini.app.ui
+
+import android.content.ClipData
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
+import dev.zigmini.app.MAX_ATTACHMENTS
+import dev.zigmini.app.UiState
+import dev.zigmini.core.MAX_REFERENCES
+import dev.zigmini.core.MEMO_MAX_IMAGES
+import dev.zigmini.core.SlashCommand
+import dev.zigmini.core.resolveImageUrl
+import dev.zigmini.core.strings.ChatPageStrings
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/**
+ * omo's commands and skills matching the draft, over the chat right above the composer (the web's slash menu). A tap,
+ * Enter or Tab puts the entry in the draft with a trailing space for its arguments; nothing is sent until 전송.
+ */
+@Composable
+internal fun SlashMenu(
+    state: UiState,
+    items: List<SlashCommand>,
+    active: Int,
+    onHighlight: (Int) -> Unit,
+    onPick: (SlashCommand) -> Unit,
+    retry: () -> Unit,
+    modifier: Modifier,
+) {
+    val list = rememberLazyListState()
+    // The highlighted row stays in view as the keys move it (the web's scrollIntoView nearest).
+    LaunchedEffect(active, items) {
+        if (active < 0) return@LaunchedEffect
+        val info = list.layoutInfo
+        val row = info.visibleItemsInfo.firstOrNull { it.index == active }
+        val shown = row != null && row.offset >= info.viewportStartOffset && row.offset + row.size <= info.viewportEndOffset
+        if (!shown) list.scrollToItem(active)
+    }
+    Column(
+        modifier.zigMenuSurface().testTag("slash-menu"),
+    ) {
+        LazyColumn(Modifier.weight(1f, fill = false), state = list) {
+            itemsIndexed(items) { i, command ->
+                SlashRow(command, i == active) {
+                    onHighlight(i)
+                    onPick(command)
+                }
+            }
+        }
+        val failed = state.commandsError
+        val note = when {
+            failed != null -> sx("screens.slash.failed", "error" to failed)
+            state.commands == null -> sx("screens.slash.loading")
+            items.isEmpty() -> sx("screens.slash.empty")
+            else -> return@Column
+        }
+        Row(Modifier.padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(note, color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }.testTag("slash-note"))
+            if (failed != null) PillButton(sx("screens.retry"), ButtonKind.Plain, modifier = Modifier.testTag("slash-retry"), onClick = retry)
+        }
+    }
+}
+
+@Composable
+private fun SlashRow(command: SlashCommand, active: Boolean, pick: () -> Unit) {
+    MenuRow(active, "slash-item", pick = pick) {
+        MenuRowLabels("/${command.name}", command.description, codeLabel("source", command.source, LocalUiLanguage.current) ?: command.source)
+    }
+}
+
+/** The words of a field that has no box of its own, the composer's and the memo's: 16sp, as the mockup has them. */
+@Composable
+private fun plainFieldStyle(): TextStyle = LocalTextStyle.current.merge(TextStyle(color = Zig.strong, fontSize = 16.sp, lineHeight = 22.sp))
+
+/** What an empty field of that kind says. */
+@Composable
+private fun FieldHint(words: String) {
+    Text(words, color = Zig.muted, fontSize = 16.sp, lineHeight = 22.sp)
+}
+
+private val MEMO_SHAPE = RoundedCornerShape(14.dp)
+
+/**
+ * The memo over the chat (work 52664c6d: the panel that floats, with a line under its head): its text (saved as it is
+ * typed) and up to [MEMO_MAX_IMAGES] photos. The clip shows the count and goes inert when the memo is full, so a third
+ * photo is refused in plain sight rather than swapped in.
+ */
+@Composable
+internal fun MemoPanel(state: UiState, actions: AppActions, modifier: Modifier) {
+    val text = state.memoText
+    val photos = state.memoImages.size + state.memoUploads.size
+    val full = photos >= MEMO_MAX_IMAGES
+    Column(
+        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(MEMO_SHAPE).background(Zig.pop).border(1.dp, Zig.neutral, MEMO_SHAPE),
+    ) {
+        Row(Modifier.padding(start = 14.dp, end = 10.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val memoTitle = sx("screens.memo.title")
+            // The title and its note share what the three buttons leave, one above the other.
+            Column(Modifier.weight(1f)) {
+                Text(memoTitle, color = Zig.strong, fontSize = 13.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(sx("screens.memo.autosave"), color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            PillButton(sx("screens.close"), ButtonKind.Plain, modifier = Modifier.testTag("memo-close")) { actions.setMemoOpen(false) }
+            val attachLabel = if (full) sx("screens.memo.photosFull", "max" to MEMO_MAX_IMAGES.toString()) else sx("screens.memo.addPhoto")
+            GlassButton(
+                ButtonKind.Plain, { actions.pickMemoImages() }, Modifier.semantics { contentDescription = attachLabel }.testTag("memo-attach"),
+                enabled = !full && !state.memoImagesBusy, padding = PaddingValues(horizontal = 12.dp),
+            ) {
+                Icon(ZigIcons.Paperclip, contentDescription = null, modifier = Modifier.size(16.dp))
+                if (photos > 0) {
+                    Spacer(Modifier.width(6.dp))
+                    Text("$photos/$MEMO_MAX_IMAGES", fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                }
+            }
+            val clipboard = LocalClipboard.current
+            val scope = rememberCoroutineScope()
+            var copied by remember { mutableStateOf(false) }
+            LaunchedEffect(copied) {
+                if (copied) {
+                    delay(1500)
+                    copied = false
+                }
+            }
+            PillButton(if (copied) sx("screens.memo.copied") else sx("screens.memo.copy"), if (copied) ButtonKind.Main else ButtonKind.Plain, enabled = text.isNotEmpty(), modifier = Modifier.testTag("memo-copy")) {
+                scope.launch {
+                    clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(memoTitle, text)))
+                    copied = true
+                }
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.line))
+        if (photos > 0) {
+            Row(Modifier.padding(start = 14.dp, end = 14.dp, top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (name in state.memoImages) MemoPhoto(name, state.serverUrl, enabled = !state.memoImagesBusy) { actions.removeMemoImage(name) }
+                for (upload in state.memoUploads) PhotoTile(upload.thumb, sx("screens.memo.uploadingPhoto"), pending = true, modifier = Modifier.testTag("memo-upload"))
+            }
+            if (full) {
+                Text(
+                    sx("screens.memo.fullHint", "max" to MEMO_MAX_IMAGES.toString()),
+                    color = Zig.muted,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }.testTag("memo-full"),
+                )
+            }
+        }
+        BasicTextField(
+            value = text,
+            onValueChange = actions.editMemo,
+            textStyle = plainFieldStyle(),
+            cursorBrush = SolidColor(Zig.text),
+            modifier = Modifier.fillMaxWidth().weight(1f).testTag("memo"),
+            decorationBox = { field ->
+                // The room around the words belongs to the field: a press anywhere in the panel's body lands in it.
+                Box(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp)) {
+                    if (text.isEmpty()) FieldHint(sx("screens.memo.placeholder"))
+                    field()
+                }
+            },
+        )
+    }
+}
+
+/** One memo photo from the gateway's media folder (`/api/media/<name>`), with its remove button. */
+@Composable
+private fun MemoPhoto(name: String, serverUrl: String, enabled: Boolean, remove: () -> Unit) {
+    val loader = LocalImageLoader.current
+    val url = resolveImageUrl("/api/media/$name", serverUrl)
+    val image by produceState<ImageBitmap?>(null, url, loader) { value = url?.let { loader.load(it) } }
+    PhotoTile(image, sx("screens.memo.photo"), pending = false, removeEnabled = enabled, onRemove = remove, modifier = Modifier.testTag("memo-image"), removeTag = "memo-image-remove")
+}
+
+/**
+ * A 64dp thumbnail: a photo waiting in the composer or kept on the memo. A null [image] (still loading) is a deep
+ * placeholder; while [pending] (being uploaded) it shows 올리는 중 instead of its ✕ button.
+ */
+@Composable
+private fun PhotoTile(
+    image: ImageBitmap?,
+    description: String,
+    pending: Boolean,
+    modifier: Modifier = Modifier,
+    removeEnabled: Boolean = true,
+    onRemove: () -> Unit = {},
+    removeTag: String = "attachment-remove",
+) {
+    val shape = RoundedCornerShape(8.dp)
+    val removeLabel = sx("screens.photo.remove")
+    Box(modifier.size(64.dp)) {
+        if (image != null) Image(image, contentDescription = description, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(shape))
+        else Box(Modifier.fillMaxSize().clip(shape).background(Zig.deep).semantics { contentDescription = description })
+        if (pending) {
+            Box(Modifier.fillMaxSize().clip(shape).background(Color.Black.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {
+                Text(sx("screens.photo.uploading"), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            }
+        } else {
+            // The round scrim is 22dp; a finger gets 44dp at the corner of the tile.
+            Box(
+                Modifier.align(Alignment.TopEnd).size(TOOL_SIZE)
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = removeEnabled, onClick = onRemove)
+                    .semantics { contentDescription = removeLabel }.testTag(removeTag),
+                contentAlignment = Alignment.TopEnd,
+            ) {
+                Box(Modifier.padding(2.dp).size(22.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.65f)), contentAlignment = Alignment.Center) {
+                    Icon(ZigIcons.X, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
+                }
+            }
+        }
+    }
+}
+
+/** Whether the draft goes out as text alone: no photo and no Mac document is attached or being attached. */
+internal fun sendsText(state: UiState): Boolean =
+    state.attachments.isEmpty() && state.hostDraft?.documents.orEmpty().isEmpty() && state.hostDraft?.operations.orEmpty().isEmpty()
+
+/** Whether a send with attachments would go out now: no upload runs and every attached document is ready. */
+internal fun sendReady(state: UiState): Boolean = !state.sendingImages && !state.preparingImages &&
+    (state.hostDraft?.let { it.documents.isEmpty() || (it.canSend && it.submission == null && state.hostSupported) } != false)
+
+private val COMPOSER_SHAPE = RoundedCornerShape(18.dp)
+
+/** A tool of the composer is a 44dp press, and two tools stand this far apart. */
+private val TOOL_SIZE = 44.dp
+private val TOOL_GAP = 8.dp
+
+/** The tools under the field, by where they stand: the memo and the clip at the start, the others at the end. */
+private enum class Tool { Memo, Clip, Mic, Stop, Send }
+
+/**
+ * The input, the card of the mockup (work 52664c6d): what goes out with the words (the documents, the references, the
+ * photos) above the field, then the field, then the tools: the memo with its word, the clip with its menu, and at the end
+ * the microphone, 중단 while an answer is written, and send. [draft] is the chat's, so the slash menu can replace it;
+ * [onKey] sees hardware keys first while that menu is open. Send goes through [onSend], the chat's one send of the draft,
+ * which Ultra send and Swarm send share.
+ */
+@Composable
+internal fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue, onDraft: (TextFieldValue) -> Unit, onKey: (KeyEvent) -> Boolean, onSend: () -> Unit) {
+    val pttLabel = when {
+        state.recording -> sx("screens.ptt.recording")
+        state.voiceBusy -> sx("screens.ptt.recognizing")
+        else -> sx("screens.ptt.idle")
+    }
+    var clipOpen by remember { mutableStateOf(false) }
+    Column(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
+            .shadow(6.dp, COMPOSER_SHAPE, clip = false).background(Zig.input, COMPOSER_SHAPE).border(1.dp, Zig.neutral, COMPOSER_SHAPE)
+            .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+    ) {
+        val documents = state.hostDraft?.let { it.documents.isNotEmpty() || it.operations.isNotEmpty() || it.submission != null || it.error != null } == true
+        if (documents || state.references.isNotEmpty() || state.attachments.isNotEmpty()) {
+            Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (documents) HostDocumentChips(state, actions)
+                if (state.references.isNotEmpty()) {
+                    Text(sx("screens.composer.references", "count" to state.references.size.toString()), color = Zig.muted, fontSize = 12.sp,
+                        modifier = Modifier.testTag("reference-count").semantics { liveRegion = LiveRegionMode.Polite })
+                    Column(Modifier.heightIn(max = 144.dp).verticalScroll(rememberScrollState()).testTag("reference-list")) {
+                        state.references.forEach { reference ->
+                            ReferenceTag(reference, Modifier.testTag("composer-reference-${reference.seq}"), enabled = !state.sendingImages,
+                                remove = { actions.removeReference(reference.seq) })
+                        }
+                    }
+                }
+                if (state.attachments.isNotEmpty()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (a in state.attachments) {
+                            PhotoTile(a.thumb, sx("screens.photo.attached"), pending = false, removeEnabled = !state.sendingImages, onRemove = { actions.removeAttachment(a.id) }, modifier = Modifier.testTag("attachment"))
+                        }
+                    }
+                }
+            }
+        }
+        BasicTextField(
+            value = draft,
+            onValueChange = onDraft,
+            textStyle = plainFieldStyle(),
+            cursorBrush = SolidColor(Zig.text),
+            maxLines = 5,
+            modifier = Modifier.fillMaxWidth().testTag("input").onPreviewKeyEvent(onKey),
+            decorationBox = { field ->
+                // The gaps above and below the words belong to the field, so a press there lands in it: 45dp for one line.
+                Box(Modifier.fillMaxWidth().padding(top = 13.dp, bottom = 10.dp)) {
+                    if (draft.text.isEmpty()) FieldHint(sx("screens.composer.placeholder"))
+                    field()
+                }
+            },
+        )
+        // What the tools are doing, in words: the voice while it records or is recognised, and an upload that runs.
+        val status = when {
+            state.voiceAvailable && (state.recording || state.voiceBusy) -> pttLabel
+            state.sendingImages -> sx("screens.photo.uploading")
+            else -> null
+        }
+        if (status != null) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TOOL_GAP)) {
+                Text(
+                    status, color = Zig.accentInk, fontSize = 13.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }.testTag("composer-status"),
+                )
+                if (state.recording && state.voiceAvailable) PillButton(sx("screens.cancel"), ButtonKind.Plain, modifier = Modifier.testTag("ptt-cancel")) { actions.pttCancel() }
+            }
+        }
+        ComposerTools {
+            val memoWord = sx("screens.memo.title")
+            GlassButton(
+                ButtonKind.Plain, { actions.setMemoOpen(true) }, Modifier.layoutId(Tool.Memo).semantics { contentDescription = memoWord }.testTag("memo-open"),
+                corner = ButtonCorner.Tool, padding = PaddingValues(horizontal = 14.dp), height = TOOL_SIZE,
+            ) { IconAndWord(ZigIcons.StickyNote, memoWord) }
+            Box(Modifier.layoutId(Tool.Clip)) {
+                val clipLabel = tr(ChatPageStrings, "chatPage.clip")
+                // While picked photos are made ready the clip waits, as its button did.
+                GlassButton(
+                    ButtonKind.Plain, { clipOpen = true }, Modifier.semantics { contentDescription = clipLabel }.testTag("attach-open"),
+                    enabled = !state.preparingImages, corner = ButtonCorner.Tool, padding = PaddingValues(0.dp), height = TOOL_SIZE,
+                ) {
+                    if (state.preparingImages) Text("…", fontSize = 15.sp) else Icon(ZigIcons.Paperclip, contentDescription = null, modifier = Modifier.size(18.dp))
+                }
+                if (clipOpen) ClipMenu(state, actions, draft, onDraft) { clipOpen = false }
+            }
+            // The microphone is left out while the gateway's voice setting is off. While it records it is the stop button, and
+            // while the recording is recognised it is switched off.
+            if (state.voiceAvailable) ToolButton(
+                if (state.recording) ButtonKind.Stop else ButtonKind.Plain, ZigIcons.Mic, pttLabel, "ptt", Modifier.layoutId(Tool.Mic), enabled = !state.voiceBusy,
+            ) { if (state.recording) actions.pttStop() else actions.pttStart() }
+            if (state.chat.running) ToolButton(
+                ButtonKind.Stop, ZigIcons.Square, sx("screens.composer.interrupt"), "interrupt", Modifier.layoutId(Tool.Stop), iconSize = 14.dp, onClick = actions.interrupt,
+            )
+            val sendName = sx("screens.composer.send")
+            if (sendsText(state)) ToolButton(ButtonKind.Main, ZigIcons.ArrowUp, sendName, "send", Modifier.layoutId(Tool.Send), onClick = onSend)
+            else ToolButton(
+                ButtonKind.Main, ZigIcons.ArrowUp, if (state.sendingImages) sx("screens.photo.uploading") else sendName, "send-images", Modifier.layoutId(Tool.Send),
+                enabled = draft.composition == null && sendReady(state), onClick = onSend,
+            )
+        }
+        if (!state.hostSupported) Text(hostLabel("Mac documents are not supported by this gateway. Phone images are available.",
+            "이 게이트웨이는 Mac 문서 첨부를 지원하지 않습니다. 폰 이미지는 첨부할 수 있습니다."),
+            color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 8.dp).testTag("host-unsupported"))
+    }
+}
+
+/** A tool that is its icon alone: a 44dp button that says its [name] to TalkBack. */
+@Composable
+private fun ToolButton(
+    kind: ButtonKind, icon: ImageVector, name: String, tag: String, modifier: Modifier = Modifier, enabled: Boolean = true, iconSize: Dp = 18.dp, onClick: () -> Unit,
+) {
+    GlassButton(kind, onClick, modifier.semantics { contentDescription = name }.testTag(tag), enabled, corner = ButtonCorner.Tool, padding = PaddingValues(0.dp), height = TOOL_SIZE) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(iconSize))
+    }
+}
+
+/** An icon and its word on a button. In a width too narrow for both, the icon stands alone: the word is never cut. */
+@Composable
+private fun IconAndWord(icon: ImageVector, word: String) {
+    Layout(
+        content = {
+            Icon(icon, contentDescription = null, tint = Zig.icon, modifier = Modifier.size(16.dp))
+            Text(word, fontSize = 13.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+        },
+    ) { measurables, constraints ->
+        val gap = 7.dp.roundToPx()
+        val iconP = measurables[0].measure(Constraints())
+        val wordP = measurables[1].measure(Constraints())
+        val both = iconP.width + gap + wordP.width
+        val whole = both <= constraints.maxWidth
+        val height = if (whole) maxOf(iconP.height, wordP.height) else iconP.height
+        layout(if (whole) both else iconP.width, height) {
+            iconP.placeRelative(0, (height - iconP.height) / 2)
+            if (whole) wordP.placeRelative(iconP.width + gap, (height - wordP.height) / 2)
+        }
+    }
+}
+
+/**
+ * The tools in one row, [TOOL_GAP] apart: the memo and the clip from the start, the microphone, 중단 and send at the end.
+ * All but the memo are 44dp presses; in a narrow width the memo loses its word ([IconAndWord]), so no tool leaves the card,
+ * on the narrowest phone and with the largest text.
+ */
+@Composable
+private fun ComposerTools(content: @Composable () -> Unit) {
+    Layout(content, Modifier.fillMaxWidth()) { measurables, constraints ->
+        val gap = TOOL_GAP.roundToPx()
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        fun part(tool: Tool) = measurables.firstOrNull { it.layoutId == tool }
+        val placed = HashMap<Tool, Placeable>()
+        for (tool in Tool.entries) if (tool != Tool.Memo) part(tool)?.let { placed[tool] = it.measure(loose) }
+        val room = constraints.maxWidth - (measurables.size - 1) * gap - placed.values.sumOf { it.width }
+        part(Tool.Memo)?.let { placed[Tool.Memo] = it.measure(loose.copy(maxWidth = room.coerceAtLeast(0))) }
+        val height = maxOf(constraints.minHeight, placed.values.maxOfOrNull { it.height } ?: 0)
+        layout(constraints.maxWidth, height) {
+            var start = 0
+            for (tool in listOf(Tool.Memo, Tool.Clip)) placed[tool]?.let {
+                it.placeRelative(start, (height - it.height) / 2)
+                start += it.width + gap
+            }
+            var end = constraints.maxWidth
+            for (tool in listOf(Tool.Send, Tool.Stop, Tool.Mic)) placed[tool]?.let {
+                end -= it.width
+                it.placeRelative(end, (height - it.height) / 2)
+                end -= gap
+            }
+        }
+    }
+}
+
+private val CLIP_MENU_SHAPE = RoundedCornerShape(14.dp)
+private val CLIP_MENU_WIDTH = 280.dp
+
+/** Where the clip's menu stands: [gap] px above the clip with its left edge on the clip's, and inside the window. */
+private class AboveClip(private val gap: Int) : PopupPositionProvider {
+    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
+        val x = anchorBounds.left.coerceAtMost(windowSize.width - popupContentSize.width).coerceAtLeast(0)
+        return IntOffset(x, (anchorBounds.top - gap - popupContentSize.height).coerceAtLeast(0))
+    }
+}
+
+/**
+ * The clip's menu (work 52664c6d), a panel that floats above the clip: photos of this phone, a file of the Mac (the list
+ * that typing @ opens), how to refer to a message, and a skill or command (the list that typing / opens). A press outside
+ * it or Back closes it. A command is a draft of its own (core slashQuery), so only an empty draft without references takes
+ * one; the photos keep the rule their button had.
+ */
+@Composable
+private fun ClipMenu(state: UiState, actions: AppActions, draft: TextFieldValue, onDraft: (TextFieldValue) -> Unit, close: () -> Unit) {
+    val gap = with(LocalDensity.current) { TOOL_GAP.roundToPx() }
+    val canAttach = !state.sendingImages && !state.preparingImages && state.hostDraft?.submission == null &&
+        state.attachments.size + state.hostDraft?.documents.orEmpty().size < MAX_ATTACHMENTS
+    Popup(popupPositionProvider = remember(gap) { AboveClip(gap) }, onDismissRequest = close, properties = PopupProperties(focusable = true)) {
+        Column(
+            Modifier.width(CLIP_MENU_WIDTH).shadow(6.dp, CLIP_MENU_SHAPE, clip = false).background(Zig.pop, CLIP_MENU_SHAPE).border(1.dp, Zig.neutral, CLIP_MENU_SHAPE)
+                .padding(6.dp).testTag("attach-menu"),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            ClipRow(ZigIcons.Image, tr(ChatPageStrings, "chatPage.clip.photos"), tr(ChatPageStrings, "chatPage.clip.photos.limit", "max" to MAX_ATTACHMENTS.toString()), "attach", enabled = canAttach) {
+                close()
+                actions.pickImages()
+            }
+            ClipRow(ZigIcons.File, tr(ChatPageStrings, "chatPage.clip.file"), "@", "attach-file", enabled = state.hostSupported) {
+                close()
+                actions.openHostFiles("")
+            }
+            // A phone has no pointer to pick a message with: the row says how a message is referred to, and a press only closes the menu.
+            ClipRow(
+                ZigIcons.Reply, tr(ChatPageStrings, "chatPage.clip.reference"), tr(ChatPageStrings, "chatPage.clip.reference.limit", "max" to MAX_REFERENCES.toString()),
+                "attach-ref", how = tr(ChatPageStrings, "chatPage.clip.reference.how"), onClick = close,
+            )
+            ClipRow(ZigIcons.Terminal, tr(ChatPageStrings, "chatPage.clip.command"), "/", "attach-command", enabled = draft.text.isBlank() && state.references.isEmpty()) {
+                close()
+                onDraft(TextFieldValue("/", TextRange(1)))
+            }
+        }
+    }
+}
+
+/** A row of the clip's menu: its icon, its name with an optional line that says [how], and a short [note] at the end. */
+@Composable
+private fun ClipRow(icon: ImageVector, name: String, note: String, tag: String, enabled: Boolean = true, how: String? = null, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = TOOL_SIZE).pressable(8.dp, enabled, onClick).alpha(if (enabled) 1f else 0.42f)
+            .padding(horizontal = 11.dp, vertical = 6.dp).testTag(tag),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(11.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = Zig.icon, modifier = Modifier.size(17.dp))
+        Column(Modifier.weight(1f)) {
+            Text(name, color = Zig.strong, fontSize = 13.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium)
+            how?.let { Text(it, color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp) }
+        }
+        Text(note, color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold)
+    }
+}

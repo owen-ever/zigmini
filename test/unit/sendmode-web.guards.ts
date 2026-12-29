@@ -556,6 +556,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		page.emptied();
 		deepStrictEqual([calls, slash.failed], [["load", "swarm"], false]);
 	} },
+	{ name: "S29 only the icons show, as circles, where the chat has no side column beside it and is wider than a phone's; the group says so and takes it back", run(m) {
+		const p = mounted(m, { draft: "글" });
+		const shapes = [false, true, false].map((round) => { p.draw({ round }); return p.group.classes.has("round"); });
+		deepStrictEqual(shapes, [false, true, false]);
+		// The page's own answer: with the side column the names have room over it, and a phone has a row of its own for them.
+		const line = /^\tround: (.*),$/m.exec(m.app)?.[1];
+		if (!line) throw new Error("app_round_missing");
+		const round = (beside: boolean, width: number) => (new Function("pages", "PHONE", "matchMedia", `return (${line})();`) as (...args: unknown[]) => boolean)(
+			{ beside }, 640, (query: string) => ({ matches: width <= Number(/^\(max-width: (\d+)px\)$/.exec(query)?.[1]) }));
+		deepStrictEqual([round(true, 1440), round(true, 640), round(false, 1023), round(false, 641), round(false, 640), round(false, 390)], [false, false, true, true, false, false]);
+	} },
 	{ name: "S19 each pill carries its own water: the same shapes in the mode's own colours, built once however often the page draws", run(m) {
 		const p = mounted(m, { draft: "글" });
 		const count = layers(p.ultra).length;

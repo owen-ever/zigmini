@@ -1,28 +1,22 @@
 package dev.zigmini.app.ui
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.zigmini.app.R
 import dev.zigmini.app.UiState
 import dev.zigmini.core.UiLanguage
 import dev.zigmini.core.agentDisplayName
-import dev.zigmini.core.avatarLetter
 import dev.zigmini.core.userDisplayName
 
 /**
@@ -46,12 +40,5 @@ internal fun AgentAvatar(image: ImageBitmap?, name: String, modifier: Modifier =
         } else {
             Image(painterResource(R.drawable.zigmini_profile), contentDescription = name, modifier = Modifier.matchParentSize().testTag("agent-avatar-default"))
         }
-    }
-}
-
-@Composable
-internal fun LetterAvatar(name: String, color: Color, size: Int = 36) {
-    Box(Modifier.size(size.dp).clip(CircleShape).background(color), contentAlignment = Alignment.Center) {
-        Text(avatarLetter(name), color = Color.White, fontWeight = FontWeight.Bold)
     }
 }

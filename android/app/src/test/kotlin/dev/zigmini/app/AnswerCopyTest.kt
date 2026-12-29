@@ -119,7 +119,7 @@ class AnswerCopyTest {
         assertTrue("the button is below the code", button.top >= code.bottom)
         assertEquals("the button starts where the code starts", code.left.value, button.left.value, 0.5f)
         val chat = rule.onNodeWithTag("messages").getBoundsInRoot()
-        assertEquals("the code keeps the width of the answer: 12dp of the chat and 8dp of its box at the end", chat.right.value - 20f, code.right.value, 1f)
+        assertEquals("the code keeps the width of the answer: 18dp of the chat and 8dp of its box at the end", chat.right.value - 26f, code.right.value, 1f)
         shoot("chat-copy-blocks-320")
     }
 

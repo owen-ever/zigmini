@@ -72,7 +72,7 @@ class AgentProfileScreenTest {
     private fun show(model: AppModel) = rule.setContent {
         ZigTheme {
             val state by model.ui.collectAsState()
-            ZigApp(state, AppActions(setStatusOpen = model::setStatusOpen))
+            ZigApp(state, AppActions(openPage = model::openPage))
         }
     }
 
@@ -90,11 +90,35 @@ class AgentProfileScreenTest {
         show(model)
         connect(model)
         rule.onAllNodesWithText("Zig").assertCountEquals(2)
-        // the user's bubble name and its letter avatar (the first letter of the default name)
+        // The user's message has its name; a phone shows no picture beside a message, of the user or of the agent (work 52664c6d).
         rule.onAllNodesWithText("Me").assertCountEquals(1)
-        rule.onAllNodesWithText("M").assertCountEquals(1)
-        rule.onAllNodesWithTag("agent-avatar-default", useUnmergedTree = true).assertCountEquals(3)
+        rule.onAllNodesWithText("M").assertCountEquals(0)
+        rule.onAllNodesWithTag("agent-avatar-default", useUnmergedTree = true).assertCountEquals(0)
         rule.onAllNodesWithTag("agent-avatar-custom", useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    /**
+     * From a chat of 600dp the head of a reply has the agent's picture: one for the two answers, which are one reply. A window
+     * of 720dp leaves the chat 644dp beside the rail.
+     */
+    @Test
+    @Config(qualifiers = "w720dp-h844dp-xxhdpi")
+    fun aWideChatShowsTheBuiltInPictureInTheHeadOfAReply() {
+        val model = model(profile = { null })
+        show(model)
+        connect(model)
+        rule.onAllNodesWithTag("agent-avatar-default", useUnmergedTree = true).assertCountEquals(1)
+        rule.onAllNodesWithTag("agent-avatar-custom", useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h844dp-xxhdpi")
+    fun aWideChatShowsTheIconOfTheProfileInTheHeadOfAReply() {
+        val model = model(profile = { AgentProfile(null, "바리", "v1") }, icon = { png(0xFF2266AA.toInt()) })
+        show(model)
+        connect(model)
+        rule.onAllNodesWithTag("agent-avatar-custom", useUnmergedTree = true).assertCountEquals(1)
+        rule.onAllNodesWithTag("agent-avatar-default", useUnmergedTree = true).assertCountEquals(0)
     }
 
     @Test
@@ -106,8 +130,9 @@ class AgentProfileScreenTest {
         rule.onAllNodesWithText("바리").assertCountEquals(2)
         rule.onAllNodesWithText("Zig").assertCountEquals(0)
         rule.onAllNodesWithText("재노스").assertCountEquals(1)
-        rule.onAllNodesWithText("재").assertCountEquals(1)
-        rule.onAllNodesWithTag("agent-avatar-custom", useUnmergedTree = true).assertCountEquals(3)
+        rule.onAllNodesWithText("재").assertCountEquals(0)
+        // The icon is read; a phone shows it on the work page and not beside a message (the wide chat: the test above).
+        rule.onAllNodesWithTag("agent-avatar-custom", useUnmergedTree = true).assertCountEquals(0)
         assertEquals(listOf("v1"), asked)
         rule.onNodeWithTag("status-toggle").performClick()
         rule.onNodeWithTag("work-status-publisher").assertTextContains("재노스")
@@ -141,8 +166,9 @@ class AgentProfileScreenTest {
         rule.onAllNodesWithText("옛이름").assertCountEquals(0)
     }
 
-    /** QA failure: the icon request fails, so the built-in picture stays; the name still follows the profile. */
+    /** QA failure: the icon request fails, so the built-in picture stays; the name still follows the profile. A wide chat, which shows the picture. */
     @Test
+    @Config(qualifiers = "w720dp-h844dp-xxhdpi")
     fun aFailedIconRequestShowsTheBuiltInPicture() {
         val model = model(profile = { AgentProfile(null, "바리", "v1") }, icon = { throw GatewayException(404, "no_custom_icon") })
         show(model)
@@ -151,20 +177,22 @@ class AgentProfileScreenTest {
         assertNull(model.ui.value.agentAvatar)
         rule.onAllNodesWithText("바리").assertCountEquals(2)
         rule.onAllNodesWithTag("agent-avatar-custom", useUnmergedTree = true).assertCountEquals(0)
-        rule.onAllNodesWithTag("agent-avatar-default", useUnmergedTree = true).assertCountEquals(3)
-        println("QA failure: GET /api/profile/icon?v=v1 -> 404 no_custom_icon; custom avatars=0, built-in avatars=3, name=바리")
+        rule.onAllNodesWithTag("agent-avatar-default", useUnmergedTree = true).assertCountEquals(1)
+        println("QA failure: GET /api/profile/icon?v=v1 -> 404 no_custom_icon; custom avatars=0, built-in avatars=1, name=바리")
     }
 
     @Test
+    @Config(qualifiers = "w720dp-h844dp-xxhdpi")
     fun anIconThatIsNotAnImageAlsoShowsTheBuiltInPicture() {
         val model = model(profile = { AgentProfile(null, "바리", "v1") }, icon = { "not an image".toByteArray() })
         show(model)
         connect(model)
         assertNull(model.ui.value.agentAvatar)
-        rule.onAllNodesWithTag("agent-avatar-default", useUnmergedTree = true).assertCountEquals(3)
+        rule.onAllNodesWithTag("agent-avatar-default", useUnmergedTree = true).assertCountEquals(1)
     }
 
     @Test
+    @Config(qualifiers = "w720dp-h844dp-xxhdpi")
     fun removingTheIconReturnsToTheBuiltInPictureAndANewVersionIsLoaded() {
         val asked = mutableListOf<String>()
         val model = model(profile = { AgentProfile(null, "바리", "v1") }, icon = { asked += it; png(0xFF22AA66.toInt()) })
@@ -174,7 +202,7 @@ class AgentProfileScreenTest {
         rule.runOnIdle { model.handleEnvelope(profileUpdated("""{"agentIcon":null}""")) }
         rule.waitForIdle()
         assertNull(model.ui.value.agentAvatar)
-        rule.onAllNodesWithTag("agent-avatar-default", useUnmergedTree = true).assertCountEquals(3)
+        rule.onAllNodesWithTag("agent-avatar-default", useUnmergedTree = true).assertCountEquals(1)
         rule.runOnIdle { model.handleEnvelope(profileUpdated("""{"agentIcon":"v2"}""")) }
         rule.waitForIdle()
         assertNotNull(model.ui.value.agentAvatar)

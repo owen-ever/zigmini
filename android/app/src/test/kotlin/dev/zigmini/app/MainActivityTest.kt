@@ -1,9 +1,11 @@
 package dev.zigmini.app
 
+import android.app.UiModeManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Bundle
 import android.os.Looper
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.assertAll
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -18,6 +20,8 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import dev.zigmini.app.ui.ThemeChoice
+import dev.zigmini.app.ui.ZigColors
 import dev.zigmini.core.ActionRequest
 import dev.zigmini.core.ChatState
 import dev.zigmini.core.DecisionInfo
@@ -29,10 +33,10 @@ import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.asActionRequest
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -137,6 +141,43 @@ class MainActivityTest {
             )
         } finally {
             if (!loaded.isCompleted) loaded.complete(canonical)
+            shadowOf(Looper.getMainLooper()).idle()
+            controller.pause().stop().destroy()
+        }
+    }
+
+    @Test
+    fun aThemeChoiceOfTheModelShowsInTheProductionActivityWithoutANewOne() {
+        // Given: the production activity owns a real AppModel that holds the light theme.
+        val controller = Robolectric.buildActivity(MainActivity::class.java)
+        val activity = controller.get()
+        val model = AppModel(
+            activity.application,
+            AppModelTestHooks(
+                initialState = UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = ChatState(omo = "ready"), themeChoice = ThemeChoice.Light),
+                decisions = { _, _ -> DecisionsPage() },
+                answerDecision = { _, _ -> null },
+            ),
+        )
+        ViewModelProvider(activity, viewModelFactory { initializer { model } })[AppModel::class.java]
+
+        try {
+            controller.create(Bundle()).start().resume().visible()
+            settle()
+            assertEquals(ZigColors.Light.bg.toArgb(), pageBehind(activity.window))
+            val system = shadowOf(activity.getSystemService(UiModeManager::class.java))
+            assertEquals("the splash screen of the next start is light", UiModeManager.MODE_NIGHT_NO, system.applicationNightMode)
+
+            // When: the choice changes in the model, as a settings screen changes it.
+            model.setThemeChoice(ThemeChoice.Dark)
+            settle()
+
+            // Then: the same activity shows the dark page, and the choice is in the state the screens read.
+            assertEquals(ZigColors.Dark.bg.toArgb(), pageBehind(activity.window))
+            assertEquals(ThemeChoice.Dark, model.ui.value.themeChoice)
+            assertEquals("the splash screen of the next start is dark", UiModeManager.MODE_NIGHT_YES, system.applicationNightMode)
+            assertFalse("the activity was not started anew", activity.isFinishing || activity.isDestroyed)
+        } finally {
             shadowOf(Looper.getMainLooper()).idle()
             controller.pause().stop().destroy()
         }

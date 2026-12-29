@@ -31,6 +31,10 @@ class SecurityHoldScreenTest {
     private fun show(state: UiState, actions: AppActions = AppActions()) {
         rule.setContent { ZigTheme { ZigApp(state, actions) } }
     }
+    /** The security screen of the More page with its lists read, as AppModel.openAllowedValues leaves it. */
+    private fun securityScreen(values: SecurityAllowedValues = SecurityAllowedValues(open = true)) =
+        state().copy(page = AppPage.More, morePage = MorePage.Security, allowedValues = values)
+
     private fun capture(name: String) {
         rule.waitForIdle()
         val view = rule.activity.window.decorView
@@ -43,22 +47,21 @@ class SecurityHoldScreenTest {
 
     @Test fun allowedValuesEntrySharesManualSettingsScreen() {
         var opened = 0
-        show(state().copy(gatewaysOpen = true), AppActions(openAllowedValues = { opened++ }))
+        show(state().copy(page = AppPage.More), AppActions(openAllowedValues = { opened++ }))
         rule.onNodeWithTag("gateways-manual").performScrollTo().assertExists()
         rule.onNodeWithTag("gateways-security-allowed").performScrollTo().performClick()
         assertEquals(1, opened)
     }
 
     @Test fun baselineSectionIsAvailableInSecuritySettings() {
-        show(state().copy(gatewaysOpen = true, allowedValues = SecurityAllowedValues(open = true)))
+        show(securityScreen())
         rule.onNodeWithTag("security-baseline-panel").performScrollTo().assertIsDisplayed()
     }
 
     @Test fun baselineDisplaysExactTermAndConfirmsDeletionThroughAppActions() {
         val term = SecurityBaselineTerm("term-id", listOf("synthetic", "term").joinToString("-"), "")
         val removed = mutableListOf<String>()
-        show(state().copy(gatewaysOpen = true, allowedValues = SecurityAllowedValues(open = true),
-            securityBaseline = SecurityBaseline(revision = 7, terms = listOf(term))),
+        show(securityScreen().copy(securityBaseline = SecurityBaseline(revision = 7, terms = listOf(term))),
             AppActions(removeSecurityBaselineTerm = { removed += it }))
         rule.onNodeWithTag("security-baseline-value-term-id").performScrollTo().assertTextEquals(term.value)
         capture("security-baseline-390")
@@ -71,8 +74,7 @@ class SecurityHoldScreenTest {
     @Test fun baselineErrorKeepsDisplayedTermsDisablesDeletionAndOffersRefresh() {
         val term = SecurityBaselineTerm("term-id", "synthetic-term", "")
         var refreshes = 0
-        show(state().copy(gatewaysOpen = true, allowedValues = SecurityAllowedValues(open = true),
-            securityBaseline = SecurityBaseline(revision = 7, terms = listOf(term), error = "fixture network failure")),
+        show(securityScreen().copy(securityBaseline = SecurityBaseline(revision = 7, terms = listOf(term), error = "fixture network failure")),
             AppActions(reloadSecurityBaseline = { refreshes++ }))
         rule.onNodeWithTag("security-baseline-error").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("security-baseline-value-term-id").performScrollTo().assertTextEquals(term.value)
@@ -84,20 +86,20 @@ class SecurityHoldScreenTest {
     }
 
     @Test fun workStatusNeverContainsAllowedValuesManagement() {
-        show(state().copy(statusOpen = true))
+        show(state().copy(page = AppPage.Work))
         rule.onNodeWithTag("gateways-security-allowed").assertDoesNotExist()
         rule.onNodeWithTag("security-allowed-panel").assertDoesNotExist()
     }
 
     @Test fun inboxAndChatUseSameHeldIdAndChoices() {
-        val current = mutableStateOf(state().copy(inboxOpen = true))
+        val current = mutableStateOf(state().copy(page = AppPage.Inbox))
         val choices = mutableListOf<Pair<String, Boolean>>()
         rule.setContent { ZigTheme { ZigApp(current.value, AppActions(decideHeld = { id, send -> choices += id to send })) } }
         rule.onNodeWithTag("security-hold-h").assertExists()
         rule.onNodeWithTag("security-approve").performScrollTo().performClick()
         assertEquals(listOf("h" to true), choices)
         capture("security-inbox-390")
-        rule.runOnIdle { current.value = current.value.copy(inboxOpen = false,
+        rule.runOnIdle { current.value = current.value.copy(page = AppPage.Chat,
             chat = current.value.security.syncChat(current.value.chat)) }
         rule.onNodeWithTag("security-hold-h").assertExists()
         rule.onNodeWithTag("security-cancel").performClick()
@@ -105,14 +107,14 @@ class SecurityHoldScreenTest {
     }
 
     @Test fun legacyGatewayDisablesCombinedApprovalButKeepsCancellation() {
-        show(state().copy(inboxOpen = true, security = SecurityHolds().apply(hold())))
+        show(state().copy(page = AppPage.Inbox, security = SecurityHolds().apply(hold())))
         rule.onNodeWithTag("security-update-required").assertExists()
         rule.onNodeWithTag("security-approve").assertIsNotEnabled()
         rule.onNodeWithTag("security-cancel").assertIsEnabled()
     }
 
     @Test fun processingCannotSelectOrHideAndUnconfirmedOffersOnlyStatusRead() {
-        val current = mutableStateOf(state().copy(inboxOpen = true,
+        val current = mutableStateOf(state().copy(page = AppPage.Inbox,
             security = state().security.begin("h", true, true)!!))
         var refreshes = 0
         rule.setContent { ZigTheme { ZigApp(current.value, AppActions(reloadSecurity = { refreshes++ })) } }
@@ -130,12 +132,13 @@ class SecurityHoldScreenTest {
         val value = SecurityAllowedValue("v", listOf("synthetic", "value").joinToString("-"), "fixture", "fixture",
             "2026-10-23T00:00:00Z", SecurityApprovedBy("android"), "h")
         val removed = mutableListOf<String?>()
-        show(state().copy(gatewaysOpen = true, allowedValues = SecurityAllowedValues(open = true, revision = 2, values = listOf(value))),
+        show(securityScreen(SecurityAllowedValues(open = true, revision = 2, values = listOf(value))),
             AppActions(removeAllowedValue = { removed += it }))
         rule.onNodeWithTag("security-allowed-value").assertExists()
         rule.onNodeWithTag("security-allowed-metadata").assertExists()
         capture("security-allowed-390")
-        rule.onNodeWithTag("security-allowed-remove-v").performClick()
+        // The values stand under the two checks in one scroll (work 52664c6d).
+        rule.onNodeWithTag("security-allowed-remove-v").performScrollTo().performClick()
         assertTrue(removed.isEmpty())
         rule.onNodeWithTag("security-allowed-consequence").assertExists()
         rule.onNodeWithTag("security-allowed-confirm").performScrollTo().performClick()

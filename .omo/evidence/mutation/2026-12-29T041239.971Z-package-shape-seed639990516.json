@@ -1,0 +1,219 @@
+{
+  "target": "npm-distribution Todo 4 scripts/package-shape.ts and bin/zigmini",
+  "seed": 639990516,
+  "count": 20,
+  "candidates": 47,
+  "excluded": {},
+  "ms": 13517,
+  "results": [
+    {
+      "id": "scripts/package-shape.ts#boolean-flip#0#if (SHIPPED_DOCS.includes(path)) return false;",
+      "file": "scripts/package-shape.ts",
+      "line": 68,
+      "operator": "boolean-flip",
+      "before": "\tif (SHIPPED_DOCS.includes(path)) return false;",
+      "after": "\tif (SHIPPED_DOCS.includes(path)) return true;",
+      "killedBy": "timeout: no verdict in NaN ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 45
+    },
+    {
+      "id": "scripts/package-shape.ts#statement-deletion#0#return FORBIDDEN_BASENAMES.includes(base);",
+      "file": "scripts/package-shape.ts",
+      "line": 73,
+      "operator": "statement-deletion",
+      "before": "\treturn FORBIDDEN_BASENAMES.includes(base);",
+      "after": "",
+      "killedBy": "timeout: no verdict in NaN ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 42
+    },
+    {
+      "id": "scripts/package-shape.ts#statement-deletion#0#return problems;#copy2",
+      "file": "scripts/package-shape.ts",
+      "line": 285,
+      "operator": "statement-deletion",
+      "before": "\treturn problems;",
+      "after": "",
+      "killedBy": "timeout: no verdict in NaN ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 43
+    },
+    {
+      "id": "bin/zigmini#statement-deletion#0#root=$(cd \"$(dirname \"$self\")/..\" && pwd)",
+      "file": "bin/zigmini",
+      "line": 20,
+      "operator": "statement-deletion",
+      "before": "root=$(cd \"$(dirname \"$self\")/..\" && pwd)",
+      "after": ":",
+      "killedBy": "the launcher runs src/cli/main.ts of its own package with the arguments, also through symlinks: Expected values to be strictly equal:"
+    },
+    {
+      "id": "scripts/package-shape.ts#logical-flip#1#if (!entry || !Array.isArray(entry.files) || typeof entry.size !== \"number\") throw new Error(\"pack_output_unrecognized\");",
+      "file": "scripts/package-shape.ts",
+      "line": 57,
+      "operator": "logical-flip",
+      "before": "\tif (!entry || !Array.isArray(entry.files) || typeof entry.size !== \"number\") throw new Error(\"pack_output_unrecognized\");",
+      "after": "\tif (!entry || !Array.isArray(entry.files) && typeof entry.size !== \"number\") throw new Error(\"pack_output_unrecognized\");",
+      "killedBy": "timeout: no verdict in NaN ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 41
+    },
+    {
+      "id": "scripts/package-shape.ts#boolean-flip#0#if (pkg.private === true) problems.push(\"private must not be true\");",
+      "file": "scripts/package-shape.ts",
+      "line": 272,
+      "operator": "boolean-flip",
+      "before": "\tif (pkg.private === true) problems.push(\"private must not be true\");",
+      "after": "\tif (pkg.private === false) problems.push(\"private must not be true\");",
+      "killedBy": "timeout: no verdict in NaN ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 42
+    },
+    {
+      "id": "scripts/package-shape.ts#equality-flip#0#if (pkg.license !== \"Apache-2.0\") problems.push(\"license must be Apache-2.0\");",
+      "file": "scripts/package-shape.ts",
+      "line": 275,
+      "operator": "equality-flip",
+      "before": "\tif (pkg.license !== \"Apache-2.0\") problems.push(\"license must be Apache-2.0\");",
+      "after": "\tif (pkg.license === \"Apache-2.0\") problems.push(\"license must be Apache-2.0\");",
+      "killedBy": "timeout: no verdict in NaN ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 42
+    },
+    {
+      "id": "bin/zigmini#parent-change#0#root=$(cd \"$(dirname \"$self\")/..\" && pwd)",
+      "file": "bin/zigmini",
+      "line": 20,
+      "operator": "parent-change",
+      "before": "root=$(cd \"$(dirname \"$self\")/..\" && pwd)",
+      "after": "root=$(cd \"$(dirname \"$self\")/.\" && pwd)",
+      "killedBy": "the launcher runs src/cli/main.ts of its own package with the arguments, also through symlinks: Expected values to be strictly equal:"
+    },
+    {
+      "id": "scripts/package-shape.ts#equality-flip#0#if (pkg.private === true) problems.push(\"private must not be true\");",
+      "file": "scripts/package-shape.ts",
+      "line": 272,
+      "operator": "equality-flip",
+      "before": "\tif (pkg.private === true) problems.push(\"private must not be true\");",
+      "after": "\tif (pkg.private !== true) problems.push(\"private must not be true\");",
+      "killedBy": "timeout: no verdict in NaN ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 41
+    },
+    {
+      "id": "bin/zigmini#statement-deletion#0#target=$(readlink \"$self\")",
+      "file": "bin/zigmini",
+      "line": 14,
+      "operator": "statement-deletion",
+      "before": "\ttarget=$(readlink \"$self\")",
+      "after": "\t:",
+      "killedBy": "the launcher runs src/cli/main.ts of its own package with the arguments, also through symlinks: relative"
+    },
+    {
+      "id": "scripts/package-shape.ts#equality-flip#0#if (JSON.stringify(pkg[field]) !== JSON.stringify(expected)) problems.push(`${field} must be [${expected.join(\", \")}]`);",
+      "file": "scripts/package-shape.ts",
+      "line": 279,
+      "operator": "equality-flip",
+      "before": "\t\tif (JSON.stringify(pkg[field]) !== JSON.stringify(expected)) problems.push(`${field} must be [${expected.join(\", \")}]`);",
+      "after": "\t\tif (JSON.stringify(pkg[field]) === JSON.stringify(expected)) problems.push(`${field} must be [${expected.join(\", \")}]`);",
+      "killedBy": "timeout: no verdict in NaN ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 41
+    },
+    {
+      "id": "scripts/package-shape.ts#statement-deletion#0#if (!entry || !Array.isArray(entry.files) || typeof entry.size !== \"number\") throw new Error(\"pack_output_unrecognized\");",
+      "file": "scripts/package-shape.ts",
+      "line": 57,
+      "operator": "statement-deletion",
+      "before": "\tif (!entry || !Array.isArray(entry.files) || typeof entry.size !== \"number\") throw new Error(\"pack_output_unrecognized\");",
+      "after": "",
+      "killedBy": "timeout: no verdict in NaN ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 42
+    },
+    {
+      "id": "scripts/package-shape.ts#boolean-flip#0#if ([...FORBIDDEN_PREFIXES, ...FORBIDDEN_PATH_PREFIXES].some((prefix) => path.startsWith(prefix)) || FORBIDDEN_PATHS.includes(path)) return true;",
+      "file": "scripts/package-shape.ts",
+      "line": 69,
+      "operator": "boolean-flip",
+      "before": "\tif ([...FORBIDDEN_PREFIXES, ...FORBIDDEN_PATH_PREFIXES].some((prefix) => path.startsWith(prefix)) || FORBIDDEN_PATHS.includes(path)) return true;",
+      "after": "\tif ([...FORBIDDEN_PREFIXES, ...FORBIDDEN_PATH_PREFIXES].some((prefix) => path.startsWith(prefix)) || FORBIDDEN_PATHS.includes(path)) return false;",
+      "killedBy": "timeout: no verdict in NaN ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 42
+    },
+    {
+      "id": "bin/zigmini#link-test-flip#0#while [ -L \"$self\" ]; do",
+      "file": "bin/zigmini",
+      "line": 12,
+      "operator": "link-test-flip",
+      "before": "while [ -L \"$self\" ]; do",
+      "after": "while [ ! -L \"$self\" ]; do",
+      "killedBy": "the launcher runs src/cli/main.ts of its own package with the arguments, also through symlinks: Expected values to be strictly equal:"
+    },
+    {
+      "id": "scripts/package-shape.ts#statement-deletion#0#return { files: entry.files.map((file) => file.path), size: entry.size };",
+      "file": "scripts/package-shape.ts",
+      "line": 58,
+      "operator": "statement-deletion",
+      "before": "\treturn { files: entry.files.map((file) => file.path), size: entry.size };",
+      "after": "",
+      "killedBy": "timeout: no verdict in NaN ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 44
+    },
+    {
+      "id": "bin/zigmini#exit-change#0#exit 2",
+      "file": "bin/zigmini",
+      "line": 5,
+      "operator": "exit-change",
+      "before": "\texit 2",
+      "after": "\texit 0",
+      "killedBy": "an unsupported platform stops with 2 before Bun is looked for: Linux arm64 bun=true"
+    },
+    {
+      "id": "scripts/package-shape.ts#boolean-flip#1#if (pkg.private === true) problems.push(\"private must not be true\");",
+      "file": "scripts/package-shape.ts",
+      "line": 272,
+      "operator": "boolean-flip",
+      "before": "\tif (pkg.private === true) problems.push(\"private must not be true\");",
+      "after": "\tif (pkg.private === true) problems.push(\"private must not be false\");",
+      "killedBy": "timeout: no verdict in NaN ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 42
+    },
+    {
+      "id": "bin/zigmini#equality-flip#1#if [ \"$(uname -s)\" != \"Darwin\" ] || [ \"$(uname -m)\" != \"arm64\" ]; then",
+      "file": "bin/zigmini",
+      "line": 3,
+      "operator": "equality-flip",
+      "before": "if [ \"$(uname -s)\" != \"Darwin\" ] || [ \"$(uname -m)\" != \"arm64\" ]; then",
+      "after": "if [ \"$(uname -s)\" != \"Darwin\" ] || [ \"$(uname -m)\" = \"arm64\" ]; then",
+      "killedBy": "a missing Bun stops with 127 and the install hint: Expected values to be strictly equal:"
+    },
+    {
+      "id": "scripts/package-shape.ts#equality-flip#0#if (!Array.isArray(pkg.files) || pkg.files.length === 0) problems.push(\"files allow list is required\");",
+      "file": "scripts/package-shape.ts",
+      "line": 282,
+      "operator": "equality-flip",
+      "before": "\tif (!Array.isArray(pkg.files) || pkg.files.length === 0) problems.push(\"files allow list is required\");",
+      "after": "\tif (!Array.isArray(pkg.files) || pkg.files.length !== 0) problems.push(\"files allow list is required\");",
+      "killedBy": "timeout: no verdict in NaN ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 42
+    },
+    {
+      "id": "scripts/package-shape.ts#boolean-flip#0#if (path.endsWith(\".sqlite\") || /\\.test\\.[cm]?[jt]sx?$/.test(path)) return true;",
+      "file": "scripts/package-shape.ts",
+      "line": 71,
+      "operator": "boolean-flip",
+      "before": "\tif (path.endsWith(\".sqlite\") || /\\.test\\.[cm]?[jt]sx?$/.test(path)) return true;",
+      "after": "\tif (path.endsWith(\".sqlite\") || /\\.test\\.[cm]?[jt]sx?$/.test(path)) return false;",
+      "killedBy": "timeout: no verdict in NaN ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 42
+    }
+  ],
+  "survivors": []
+}

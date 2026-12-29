@@ -1,7 +1,7 @@
 package dev.zigmini.core.strings
 
 /**
- * The app's model accounts screen and its entry on the connection screen with the entry's notice (app ui/AccountsSettings.kt):
+ * The app's model accounts screen and the notice of its row on the More page (app ui/AccountsSettings.kt, ui/More.kt):
  * key to (English, Korean). `accounts.error.<code>` explains a gateway refusal or a failed sign-in by its code
  * (gateway src/accounts/api.ts and service.ts). The three phone limits of plan web-onboarding-login D6 are such codes, so
  * each limit has one text, shown as a help line before the user tries and as the reason when the gateway refuses.
@@ -9,7 +9,6 @@ package dev.zigmini.core.strings
  */
 val AccountsStrings: Map<String, Pair<String, String>> = mapOf(
     "accounts.title" to ("Model accounts" to "모델 계정"),
-    "accounts.close" to ("Close" to "닫기"),
     "accounts.refresh" to ("Read again" to "다시 읽기"),
     "accounts.loading" to ("Reading the accounts…" to "계정을 읽는 중…"),
     "accounts.offline" to (
@@ -35,11 +34,13 @@ val AccountsStrings: Map<String, Pair<String, String>> = mapOf(
     "accounts.signIn" to ("Sign in" to "로그인"),
     "accounts.signInAgain" to ("Sign in again" to "다시 로그인"),
     "accounts.addAccount" to ("Add account" to "계정 추가"),
+    "accounts.account" to ("Account {number}" to "계정 {number}"),
     "accounts.pin" to ("Pin" to "고정"),
     "accounts.unpin" to ("Unpin" to "고정 해제"),
     "accounts.pinned" to ("Pinned" to "고정됨"),
 
     "accounts.other" to ("Other providers ({count})" to "다른 제공자 ({count})"),
+    "accounts.other.hint" to ("API keys and other sign-in methods" to "API 키와 다른 로그인 방식"),
     "accounts.other.keys" to ("API keys" to "API 키"),
     "accounts.other.signIn" to ("Other sign-in methods" to "다른 로그인 방식"),
     "accounts.key.saved" to ("Key saved, ends in {hint}" to "키 저장됨, 끝자리 {hint}"),

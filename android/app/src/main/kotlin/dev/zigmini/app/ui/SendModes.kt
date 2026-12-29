@@ -13,9 +13,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,7 +25,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
@@ -40,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.DrawResult
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -64,6 +66,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -73,8 +76,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -96,17 +101,24 @@ import kotlin.random.Random
 // the messages behind it, bent at the rim (ui/SendModeGlass.kt); the glass, clear at the rim and dense behind the words;
 // the water (ui/SendModeWaves.kt, which also owns the pill's clock); then the ring or the glow, the highlight and the
 // thin line along the edge (on Ultra send under the ring). Each part that moves has a layer of its own, so a tick of the clock redraws nothing else.
+// With the low-spec switch of the device (LocalLowSpec) a pill is one plain colour with a line in the same shape and place:
+// no water, ring, lens or shadow, and nothing that asks for a frame.
 
-private const val PILL_DP = 44
+private const val PILL_DP = 46
 private const val TOUCH_DP = 48
-private const val PILL_GAP_DP = 10
-/** Between two 48dp touch rows and under the lower one, so the 44dp pills show 10dp apart and 8dp above the composer block. */
+private const val PILL_GAP_DP = 8
+/** The corners of a pill in both materials, as in the mockup. The lens of ui/SendModeGlass.kt follows them. */
+internal const val SEND_MODE_CORNER_DP = 12
+private val PILL_SHAPE = RoundedCornerShape(SEND_MODE_CORNER_DP.dp)
+/** Between two 48dp touch rows, so the 46dp pills show 8dp apart. */
 private const val ROW_GAP_DP = PILL_DP + PILL_GAP_DP - TOUCH_DP
+/** Under the lower touch row, so its pill shows 8dp above the composer's card, as the pills do above each other. */
+private const val BOTTOM_DP = PILL_GAP_DP - (TOUCH_DP - PILL_DP) / 2
 private const val ICON_DP = 18
 /** The icon sits in the middle of the round drop that a pill starts as. */
 private const val PILL_INSET_DP = (PILL_DP - ICON_DP) / 2
-/** The send button's right edge: the composer's 12dp screen margin and its 6dp inner padding. */
-private const val END_DP = 12 + 6
+/** The right edge of the composer's card, as in the mockup: its 16dp screen margin. */
+private const val END_DP = 16
 /** The mockup's `--from` and `--wait`: both pills leave the send button, the lower one first. */
 private const val RISE_SWARM_DP = 46
 private const val RISE_ULTRA_DP = 98
@@ -139,10 +151,15 @@ private fun erf(x: Float): Float {
  */
 internal fun softEdge(inside: Float, blur: Float): Float = 0.5f * (1f + erf(inside / (blur * SQRT2)))
 
+/** The corner of a pill of [width] by [height] dp: [SEND_MODE_CORNER_DP], or less where the pill is still a small drop. */
+private fun pillCorner(width: Float, height: Float): Float = min(SEND_MODE_CORNER_DP.toFloat(), min(width, height) / 2)
+
 /** How far the point [x], [y] (dp) lies inside the outline of a pill of [width] by [height] dp (negative: outside it). */
 internal fun pillInside(x: Float, y: Float, width: Float, height: Float): Float {
-    val round = height / 2
-    return round - hypot(max(abs(x - width / 2) - (width / 2 - round), 0f), y - round)
+    val corner = pillCorner(width, height)
+    val qx = abs(x - width / 2) - (width / 2 - corner)
+    val qy = abs(y - height / 2) - (height / 2 - corner)
+    return corner - hypot(max(qx, 0f), max(qy, 0f)) - min(max(qx, qy), 0f)
 }
 
 /**
@@ -199,10 +216,12 @@ private const val SHADE_BELOW_DP = SHADE_REACH_DP + SHADE_WIDE_DROP_DP
 
 /**
  * The shadow's opacity at [x], [y] (dp from the left and top of a pill of [width] by [height] dp). The wide shadow is so
- * soft that the pill counts as a box of its area (the round ends weigh less); the close one follows the outline.
+ * soft that the pill counts as a box of its area (its round corners weigh less, which shortens the box a little at each
+ * end); the close one follows the outline.
  */
 internal fun pillShadeAlpha(x: Float, y: Float, width: Float, height: Float, ultra: Boolean): Float {
-    val ends = height / 2 * (1f - PI.toFloat() / 4f)
+    val corner = pillCorner(width, height)
+    val ends = 2f * corner * corner * (1f - PI.toFloat() / 4f) / height
     val wide = (softEdge(x - ends, SHADE_WIDE_BLUR_DP) + softEdge(width - ends - x, SHADE_WIDE_BLUR_DP) - 1f) *
         (softEdge(y - SHADE_WIDE_DROP_DP, SHADE_WIDE_BLUR_DP) + softEdge(height + SHADE_WIDE_DROP_DP - y, SHADE_WIDE_BLUR_DP) - 1f)
     val close = softEdge(pillInside(x, y - SHADE_CLOSE_DROP_DP, width, height), SHADE_CLOSE_BLUR_DP)
@@ -262,7 +281,7 @@ internal fun pillFade(progress: Float): Float = (progress / FADE_SPAN).coerceIn(
 /** The name shows once the pill is wide enough for it. */
 internal fun pillLabel(progress: Float): Float = ((progress - LABEL_START) / LABEL_SPAN).coerceIn(0f, 1f)
 
-/** The height in dp that [count] pills take over the message area: each 44dp pill with the 10dp under it. */
+/** The height in dp that [count] pills take over the message area: each 46dp pill with the 8dp under it. */
 internal fun sendModeStackDp(count: Int): Int = count * (PILL_DP + PILL_GAP_DP)
 
 // The mockup's two icons on its 24 unit grid: a bolt, and a centre with six points around it.
@@ -290,38 +309,59 @@ internal fun SendModePills(modes: List<SendMode>, send: (SendMode) -> Unit, modi
     val toggleHelp = { mode: SendMode -> help = if (help == mode) null else mode }
     // Each opening starts the water of the two pills at two new places. A pill takes its start when it comes, so closing moves nothing.
     val (ultraStart, swarmStart) = remember(modes.isEmpty()) { waveStarts(Random) }
+    val nameWidth = pillNameWidth()
     Column(
-        modifier.padding(start = 12.dp, end = END_DP.dp, bottom = ROW_GAP_DP.dp).testTag("send-modes"),
+        modifier.padding(start = 12.dp, end = END_DP.dp, bottom = BOTTOM_DP.dp).testTag("send-modes"),
         horizontalAlignment = Alignment.End,
         verticalArrangement = Arrangement.spacedBy(ROW_GAP_DP.dp, Alignment.Bottom),
     ) {
         // Measured after the pills, so a short message area cuts the bubble and never the pills.
         help?.takeIf { it in modes }?.let { SendModeHelp(it, Modifier.weight(1f, fill = false)) { help = null } }
-        SendModePill(SendMode.Ultra, SendMode.Ultra in modes, RISE_ULTRA_DP, WAIT_ULTRA_MS, ultraStart, backdrop, { toggleHelp(SendMode.Ultra) }) {
+        SendModePill(SendMode.Ultra, SendMode.Ultra in modes, RISE_ULTRA_DP, WAIT_ULTRA_MS, ultraStart, nameWidth, backdrop, { toggleHelp(SendMode.Ultra) }) {
             help = null
             send(SendMode.Ultra)
         }
-        SendModePill(SendMode.Swarm, SendMode.Swarm in modes, RISE_SWARM_DP, 0, swarmStart, backdrop, { toggleHelp(SendMode.Swarm) }) {
+        SendModePill(SendMode.Swarm, SendMode.Swarm in modes, RISE_SWARM_DP, 0, swarmStart, nameWidth, backdrop, { toggleHelp(SendMode.Swarm) }) {
             help = null
             send(SendMode.Swarm)
         }
     }
 }
 
+private val PILL_NAME = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+
+/** The width of the longer of the two names: both pills take it, so they are equally wide as in the mockup. */
+@Composable
+private fun pillNameWidth(): Dp {
+    val style = LocalTextStyle.current.merge(PILL_NAME)
+    val names = SendMode.entries.map { tr(ScreensStrings, "screens.sendMode.${it.code}") }
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(names, style, density) { with(density) { names.maxOf { measurer.measure(it, style, maxLines = 1).size.width }.toDp() } }
+}
+
 /**
- * One pill. It rises [riseDp] from behind the send button after [waitMs], grows from a round drop and widens to its name;
+ * One pill. It rises [riseDp] from behind the send button after [waitMs], grows from a small drop and widens to its name;
  * with the system's animations off the animation ends on its first frame, so the pill only appears, and the water and
  * the ring stand still (all follow the animator duration scale, like the work status drawing). Its water starts at
  * [waterStart] each time it comes. A press lifts the water and lets its fourth layer in.
+ * In the low-spec look the pill is there or it is not, on the frame that offers it: it has no way out of the send
+ * button, its clock never starts and a press shows without a ripple, so it asks for no frame.
  */
-@SuppressLint("NewApi") // SendModeLens is reached only with a backdrop, and a backdrop exists only where sendGlassOf says Lens.
 @Composable
-private fun SendModePill(mode: SendMode, offered: Boolean, riseDp: Int, waitMs: Int, waterStart: Long, backdrop: SendModeBackdrop?, onHelp: () -> Unit, onSend: () -> Unit) {
+private fun SendModePill(
+    mode: SendMode, offered: Boolean, riseDp: Int, waitMs: Int, waterStart: Long, nameWidth: Dp, backdrop: SendModeBackdrop?, onHelp: () -> Unit, onSend: () -> Unit,
+) {
+    val plain = LocalLowSpec.current
     val shown = remember { Animatable(0f) }
     var present by remember { mutableStateOf(offered) }
-    val clock = rememberWaveClock(present)
-    LaunchedEffect(offered) {
-        if (offered) {
+    val clock = rememberWaveClock(present && !plain)
+    LaunchedEffect(offered, plain) {
+        if (plain) {
+            // Kept in step with the plain pill, so the glass goes on from the right place when the switch is turned off.
+            shown.snapTo(if (offered) 1f else 0f)
+            present = offered
+        } else if (offered) {
             clock.startWater(waterStart)
             present = true
             shown.animateTo(1f, tween(SEND_MODE_OPEN_MS, delayMillis = waitMs, easing = LinearEasing))
@@ -330,30 +370,36 @@ private fun SendModePill(mode: SendMode, offered: Boolean, riseDp: Int, waitMs: 
             present = false
         }
     }
-    if (!present) return
+    if (!(if (plain) offered else present)) return
+    // How far the pill has come out of the send button. The plain pill is at its rest from its first frame.
+    val way = { if (plain) 1f else shown.value }
     val ultra = mode == SendMode.Ultra
-    val ink = if (ultra) ZigSend.ultraText else ZigSend.swarmText
+    val ink = when {
+        plain -> ZigSend.plainText
+        ultra -> ZigSend.ultraText
+        else -> ZigSend.swarmText
+    }
     val name = tr(ScreensStrings, "screens.sendMode.${mode.code}")
     val help = tr(ScreensStrings, "screens.sendMode.${mode.code}.help")
     val touch = remember { MutableInteractionSource() }
     val pressed by touch.collectIsPressedAsState()
-    val joined = animateFloatAsState(if (pressed) 1f else 0f, tween(if (pressed) 60 else 260), label = "wave-join")
-    val swell = animateFloatAsState(if (pressed) 1f else 0f, if (pressed) tween(90) else tween(640, easing = Easing(::settle)), label = "wave-swell")
+    val focused by touch.collectIsFocusedAsState()
     // The widest the pill gets, in px, known once its content is measured: the pictures of the water are painted for it.
     var widest by remember { mutableIntStateOf(0) }
-    val soft = remember(ultra) { SoftGlass(ultra) }
+    // The soft pictures belong to the glass: the low-spec look paints none.
+    val soft = if (plain) null else remember(ultra) { SoftGlass(ultra) }
     Box(
         Modifier.height(TOUCH_DP.dp)
             .graphicsLayer {
-                val rise = pillRise(shown.value)
+                val rise = pillRise(way())
                 translationY = (1f - rise) * riseDp.dp.toPx()
                 scaleX = DROP_SCALE + (1f - DROP_SCALE) * rise
                 scaleY = scaleX
-                alpha = pillFade(shown.value)
+                alpha = pillFade(way())
                 transformOrigin = TransformOrigin(1f, 0.5f)
             }
             .combinedClickable(
-                interactionSource = touch, indication = LocalIndication.current, enabled = offered, role = Role.Button,
+                interactionSource = touch, indication = if (plain) null else LocalIndication.current, enabled = offered, role = Role.Button,
                 onLongClickLabel = tr(ScreensStrings, "screens.sendMode.showHelp"), onLongClick = onHelp, onClick = onSend,
             )
             .semantics {
@@ -364,18 +410,15 @@ private fun SendModePill(mode: SendMode, offered: Boolean, riseDp: Int, waitMs: 
         contentAlignment = Alignment.Center,
     ) {
         Box {
-            Spacer(Modifier.matchParentSize().shadeRoom().testTag("send-mode-shade-${mode.code}").drawWithCache { pillShadow(soft.shade) })
-            Box(Modifier.clip(CircleShape)) {
-                if (backdrop != null) SendModeLens(backdrop, { shown.value }, Modifier.matchParentSize())
-                Spacer(Modifier.matchParentSize().drawWithCache { glassBody(ultra, soft.core) })
-                Spacer(Modifier.matchParentSize().sendModeWater(ultra, clock, { widest }, { joined.value }, { swell.value }))
-                // Only the ring of Ultra send turns with the clock, so only it gets a layer: a tick redraws the ring and not the glass.
-                // The layer is offscreen, because the soft ring is cut out of its turning colours inside it.
-                val softRing = soft.ring
-                Spacer(
-                    Modifier.matchParentSize().then(if (softRing != null) Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen } else Modifier)
-                        .drawWithCache { if (softRing != null) ultraLight(clock, softRing) else swarmLight() },
-                )
+            if (soft != null) Spacer(Modifier.matchParentSize().shadeRoom().testTag("send-mode-shade-${mode.code}").drawWithCache { pillShadow(soft.shade) })
+            // The ripple shows the keyboard's focus on the glass. The plain pill has no ripple, so it gets the line of the focus.
+            Box((if (plain && focused) Modifier.focusRing(Zig.focus, SEND_MODE_CORNER_DP.dp) else Modifier).clip(PILL_SHAPE)) {
+                if (soft == null) {
+                    val dark = Zig.dark
+                    Spacer(Modifier.matchParentSize().drawBehind { plainPill(ZigSend.plainFill(ultra, dark, pressed), ZigSend.plainLine(ultra, dark)) })
+                } else {
+                    PillGlass(ultra, soft, pressed, clock, backdrop, way, { widest })
+                }
                 Row(
                     Modifier
                         // The pill is as wide as its drop at first and as its content at rest; the content keeps its place at the left.
@@ -385,7 +428,7 @@ private fun SendModePill(mode: SendMode, offered: Boolean, riseDp: Int, waitMs: 
                             fun widened(share: Float) = (drop + (full.width - drop) * share).roundToInt().coerceAtLeast(0)
                             // At rest the share is 1; the settle curve takes the pill a little past it on the way.
                             widest = widened(SETTLE_PEAK)
-                            layout(widened(pillWiden(shown.value)), full.height) { full.place(0, 0) }
+                            layout(widened(pillWiden(way())), full.height) { full.place(0, 0) }
                         }
                         .height(PILL_DP.dp)
                         .padding(horizontal = PILL_INSET_DP.dp),
@@ -394,8 +437,8 @@ private fun SendModePill(mode: SendMode, offered: Boolean, riseDp: Int, waitMs: 
                 ) {
                     Icon(if (ultra) UltraIcon else SwarmIcon, contentDescription = null, tint = ink, modifier = Modifier.size(ICON_DP.dp))
                     Text(
-                        name, color = ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false).graphicsLayer { alpha = pillLabel(shown.value) },
+                        name, color = ink, style = PILL_NAME, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false).widthIn(min = nameWidth).graphicsLayer { alpha = pillLabel(way()) },
                     )
                 }
             }
@@ -403,13 +446,48 @@ private fun SendModePill(mode: SendMode, offered: Boolean, riseDp: Int, waitMs: 
     }
 }
 
-/** What a mode does, shown by a long press on its pill: the bubble of the work status cards (card, 1dp line, 6dp corners). */
+/**
+ * The moving glass of one pill, from the bottom up: the messages behind it where the lens shows them, the glass, the
+ * water, then the light. [moved] is the pill's way out of the send button and [widest] the widest it gets, in px.
+ */
+@SuppressLint("NewApi") // SendModeLens is reached only with a backdrop, and a backdrop exists only where sendGlassOf says Lens.
+@Composable
+private fun BoxScope.PillGlass(ultra: Boolean, soft: SoftGlass, pressed: Boolean, clock: WaveClock, backdrop: SendModeBackdrop?, moved: () -> Float, widest: () -> Int) {
+    val joined = animateFloatAsState(if (pressed) 1f else 0f, tween(if (pressed) 60 else 260), label = "wave-join")
+    val swell = animateFloatAsState(if (pressed) 1f else 0f, if (pressed) tween(90) else tween(640, easing = Easing(::settle)), label = "wave-swell")
+    if (backdrop != null) SendModeLens(backdrop, moved, Modifier.matchParentSize())
+    Spacer(Modifier.matchParentSize().drawWithCache { glassBody(ultra, soft.core) })
+    Spacer(Modifier.matchParentSize().sendModeWater(ultra, clock, widest, { joined.value }, { swell.value }))
+    // Only the ring of Ultra send turns with the clock, so only it gets a layer: a tick redraws the ring and not the glass.
+    // The layer is offscreen, because the soft ring is cut out of its turning colours inside it.
+    val softRing = soft.ring
+    Spacer(
+        Modifier.matchParentSize().then(if (softRing != null) Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen } else Modifier)
+            .drawWithCache { if (softRing != null) ultraLight(clock, softRing) else swarmLight() },
+    )
+}
+
+/**
+ * The low-spec pill (web/theme.css, `.send-mode` under `data-lite`): one plain [fill] with a 1dp [line] inside its edge.
+ * The clip of the pill rounds the fill.
+ */
+private fun DrawScope.plainPill(fill: Color, line: Color) {
+    drawRect(fill)
+    val stroke = Stroke(1.dp.toPx())
+    val at = stroke.width / 2
+    drawRoundRect(line, Offset(at, at), Size(size.width - 2 * at, size.height - 2 * at), CornerRadius((edgeCorner() - at).coerceAtLeast(0f)), style = stroke)
+}
+
+/** The corner of the pill this scope draws, in px. */
+private fun DrawScope.edgeCorner(): Float = min(SEND_MODE_CORNER_DP.dp.toPx(), min(size.width, size.height) / 2)
+
+/** What a mode does, shown by a long press on its pill: the bubble of the work status cards (a surface that floats, 1dp line, 6dp corners). */
 @Composable
 private fun SendModeHelp(mode: SendMode, modifier: Modifier, hide: () -> Unit) {
     val shape = RoundedCornerShape(6.dp)
     Text(
         tr(ScreensStrings, "screens.sendMode.${mode.code}.help"), color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp,
-        modifier = modifier.widthIn(max = 280.dp).clip(shape).background(Zig.card).border(1.dp, Zig.neutral, shape).clickable(onClick = hide)
+        modifier = modifier.widthIn(max = 280.dp).clip(shape).background(Zig.pop).border(1.dp, Zig.neutral, shape).clickable(onClick = hide)
             .padding(10.dp).semantics { liveRegion = LiveRegionMode.Polite }.testTag("send-mode-help"),
     )
 }
@@ -419,8 +497,14 @@ private fun SendModeHelp(mode: SendMode, modifier: Modifier, hide: () -> Unit) {
 internal fun SendModeTag(mode: SendMode, modifier: Modifier = Modifier) {
     val ultra = mode == SendMode.Ultra
     val shape = RoundedCornerShape(4.dp)
+    // The light name of the Ultra tag needs a dark ground: the page is one in the dark theme, and on a light page the tag has its own.
+    val fill = when {
+        !ultra -> ZigSend.swarmTagFill
+        Zig.dark -> Color.Transparent
+        else -> ZigSend.ultraTagFill
+    }
     Row(
-        modifier.clip(shape).background(if (ultra) Color.Transparent else ZigSend.swarmTagFill)
+        modifier.clip(shape).background(fill)
             .border(1.dp, if (ultra) ZigSend.ultraTagLine else ZigSend.swarmTagLine, shape).padding(horizontal = 4.dp).testTag("send-mode-tag-${mode.code}"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -509,7 +593,7 @@ private fun CacheDrawScope.pillShadow(shade: SoftPicture): DrawResult {
     val above = SHADE_ABOVE_DP.dp.roundToPx().toFloat()
     val below = SHADE_BELOW_DP.dp.roundToPx().toFloat()
     val high = size.height - above - below
-    val outline = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width - 2 * side, high, CornerRadius(high / 2))) }
+    val outline = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width - 2 * side, high, CornerRadius(min(SEND_MODE_CORNER_DP.dp.toPx(), high / 2)))) }
     return onDrawBehind { inset(side, above, side, below) { clipPath(outline, ClipOp.Difference) { shade.draw(this) } } }
 }
 
@@ -539,7 +623,7 @@ private fun CacheDrawScope.glassBody(ultra: Boolean, core: SoftPicture): DrawRes
 private fun DrawScope.glassEdge(color: Color, lineAlpha: Float, highlight: Brush, stroke: Stroke) {
     val at = stroke.width / 2
     val box = Size(size.width - 2 * at, size.height - 2 * at)
-    val corner = CornerRadius((size.height / 2 - at).coerceAtLeast(0f))
+    val corner = CornerRadius((edgeCorner() - at).coerceAtLeast(0f))
     drawRoundRect(color, Offset(at, at), box, corner, style = stroke, alpha = lineAlpha)
     drawRoundRect(highlight, Offset(at, at), box, corner, style = stroke)
 }
@@ -573,7 +657,7 @@ private fun CacheDrawScope.ultraLight(clock: WaveClock, softRing: SoftPicture): 
         turned.setRotate(turn, middle.x, middle.y)
         sweep.setLocalMatrix(turned)
         val at = ring.width / 2
-        drawRoundRect(sweepBrush, Offset(at, at), Size(size.width - 2 * at, size.height - 2 * at), CornerRadius((size.height / 2 - at).coerceAtLeast(0f)), style = ring)
+        drawRoundRect(sweepBrush, Offset(at, at), Size(size.width - 2 * at, size.height - 2 * at), CornerRadius((edgeCorner() - at).coerceAtLeast(0f)), style = ring)
     }
 }
 

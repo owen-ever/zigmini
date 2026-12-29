@@ -36,10 +36,10 @@ Here's where to find the things you'll look for most.
 | Set your nickname | Double-click your name at the bottom left | [2.8 Profile](#profile) |
 | Change the screen language | Settings > Display and language | [2.8 Language](#language) |
 | Switch between the light and the dark screen | Settings > Display and language | [2.8 Theme and low-spec mode](#theme-and-low-spec-mode) |
-| Change the font of the screen | Settings > Display and language > Font | [2.8 Font](#font) |
+| Change the font of the screen | Settings > Display and language | [2.8 Font](#font) |
 | Update zigmini | Settings > Update and cleanup | [5.3 How to update](#53-how-to-update) |
 | See the tour again | Settings > Display and language > Show the tour again | [2.8 Guided tour](#guided-tour) |
-| Open this manual | Web: Settings > Manual. App: short press the status tag at the top > Manual | [2.10 Viewing the manual](#210-viewing-the-manual) |
+| Open this manual | Web: Settings > Manual. App: More > Manual | [2.10 Viewing the manual](#210-viewing-the-manual) |
 
 ## 2. Web screen
 
@@ -264,6 +264,8 @@ You can send up to 4 images at once: PNG, JPEG, GIF or WebP. Images upload when 
 
 Type `@` at the start of the input box or after a space. There's no separate button for files. The **Files on this Mac** picker lists files on the Mac that runs the gateway. It never lists files on your browser's computer or on your phone. There's no extra folder or device to set up. An `@` inside a word, such as an email address, stays plain text, and so do `\@` and `@@`.
 
+On a Windows PC, file attachments don't work yet. You can tell Zig in words where the file is instead.
+
 The list works like the `/` command menu. `@` alone lists your home folder (`~`). Type a path to list a folder, for example `@Documents/`. The text after the last `/` keeps only the names that start with it. Pick a folder to add it to the path and list it. Pick a file to attach it. Names that start with `.` show only when you type the `.`. Links can't be selected.
 
 | Item | Limit |
@@ -430,7 +432,7 @@ To look at another font, choose it in the list. To go back, choose **Pretendard 
 
 - Letters that your font doesn't have come from Pretendard, and then from the fonts of the device. On Android 8 and 9 they come straight from the device.
 - Code keeps its fixed-width font.
-- In the app, open the gateway connection screen and use the font choice under the language choice. You can look at a font and use it there. You add and delete fonts on the web.
+- In the app, open **More > Language and notifications**. The fonts stand under the theme. Tap one to look at it, and tap **Use this font** to use it. You add and delete fonts on the web.
 - Your fonts and your choice stay after an update. They are kept on this computer only.
 - Upload only fonts that you're allowed to use.
 
@@ -751,8 +753,9 @@ Voice features work only while **Voice** is on in the settings. **…** > **Voic
 ### 2.10 Viewing the manual
 
 - Web: click **Manual** at the top of the settings. The version in the selected screen language opens first. The language button ("English" or "한국어") or the link on the first line of the document switches to the other language. Esc, the close button (×) or a click outside the dialog closes it.
-- App: short press the header status tag (for example "Checking the work state") to open the gateway connection screen, then tap its **Manual** button. The language button ("English" or "한국어") switches to the other language. **Close** or Back returns to the connection screen.
+- App: tap **More > Manual**. The language button ("English" or "한국어") switches to the other language. Back returns to **More**.
 - When the gateway does not serve the manual, the notice "This gateway version has no manual." shows. Update the gateway to read it.
+- You can also ask in the chat. Ask "What are you?" or "What can zigmini do?", and Zig introduces zigmini in a few lines and tells you where to open the manual. Ask about a feature, such as "How do scheduled runs work?", and Zig looks it up in this manual. If the manual doesn't cover it, Zig says so. The answer comes in the language you chose in Settings.
 
 ### 2.11 Agents
 
@@ -898,18 +901,25 @@ Ctrl shortcuts do nothing with Cmd, Alt or Shift held. They match by key positio
 
 ### 4.1 Connections
 
-The app header shows the Zig face and a status tag on the left. The tag reads one of "Reconnecting to the gateway", "Engine disconnected", "Engine connected" or "Checking the work state".
+On a phone, the four menus are at the bottom of the screen. On an unfolded phone or a tablet, the same menus are on the left.
 
-| Action | What it does |
+| Menu | What it opens |
 | --- | --- |
-| Tap the Zig face | Switches between chat and the work status screen. |
-| Short press the status tag | Opens the gateway connection screen. It has the app version, the gateway version, the voice state, the notification choice, **Manual**, **Model accounts**, **Security and verification** (the language, the font and the check switches) and **Security allowed values**. **Close** closes it. |
-| Long press the status tag | Opens the app version dialog. |
+| Click | The chat with Zig. |
+| Inbox | The questions that wait for you. The menu shows how many. |
+| Work | The AI subscription usage and the work status screen. |
+| More | Gateway, Model accounts, Language and notifications, Security and verification, Spoken replies, Low-spec mode, Manual and App version. |
 
-The connection screen manages registered gateways.
+- The bottom menu hides while the keyboard is open.
+- On a wide screen, the usage and the work status show beside the chat and the inbox.
+- The connection state is at the top right of the chat. Tap it to open **More > Gateway**. Long press it to open the app version dialog.
+
+**More > Gateway** manages the registered gateways. The gateway version and the voice state are here too.
 
 - **Select** switches to that gateway. The one in use shows "In use".
 - **Delete**, then **Confirm delete**, removes the gateway from the phone.
+
+Choose the theme in **More > Language and notifications**: **Light**, **Dark** or **Follow the device**. Turn on **Low-spec mode** in **More** to replace the moving waves and the glass look with plain buttons. Both choices belong to this phone only, and they stay when you switch gateways.
 
 ### 4.2 Device registration
 
@@ -939,7 +949,7 @@ The new registration replaces the old one. The old one is removed when the phone
 
 ### 4.3 Inbox
 
-Open it from the inbox icon in the header. The top shows counts for "Need a check" and "Delivering". Required questions carry a **Required** tag. You must answer all required questions before you can send.
+Open it from **Inbox** in the bottom menu. The top shows counts for "Need a check" and "Delivering". Required questions carry a **Required** tag. You must answer all required questions before you can send.
 
 - Pick an answer and send it.
 - **Delete** removes the item after a confirm step. For a question still waiting, the button reads **Cancel the question and delete**.
@@ -953,17 +963,21 @@ Tool access requests from agents (see Tool permissions in 2.11) appear here as *
 
 ### 4.4 Work status screen
 
-Tap the Zig face to open it. With two or more registered gateways, a list shows at the top; tap one to switch to it. Slot states include **In progress**, **Waiting for input**, **Waiting**, **Waiting for sub-works**, **Stopped**, **Not responding**, **Broken**, **Done**, **Failed** and **Cancelled**. Section 2.7 says what **Waiting**, **Stopped** and **Not responding** mean (the web calls the last one "Unresponsive"). Long press a slot to see why.
+Open it from **Work** in the bottom menu. The AI subscription usage is at the top, and the work status screen is below it.
+
+The usage shows a percentage, a bar and the time until the limit resets for each signed-in account. **Used** and **Left** switch what the numbers mean. The mark on a bar shows where it would stand now if you used the limit evenly. **Details** shows every limit of each account. An older gateway doesn't send this, and then the usage isn't there.
+
+With two or more registered gateways, a list shows at the top; tap one to switch to it. Slot states include **In progress**, **Waiting for input**, **Waiting**, **Waiting for sub-works**, **Stopped**, **Not responding**, **Broken**, **Done**, **Failed** and **Cancelled**. Section 2.7 says what **Waiting**, **Stopped** and **Not responding** mean (the web calls the last one "Unresponsive"). Long press a slot to see why.
 
 - Tap a **Done** or **Cancelled** slot to clear it. A **Broken** or **Failed** slot can't be cleared. A **Failed** slot stays until the work moves on, as on the web.
 - When a work breaks, the gateway opens a "Broken work" card in the inbox. It shows the work, the reason, the time and the evidence. Choose Cancel, Send a new instruction (with your text) or Keep waiting. Main gets your answer and does it.
 - The gateway asks once per breakage. An unanswered card closes when the work moves again or ends. If the work breaks again after that, a new card asks.
 
+- Tap a slot that isn't finished to open the work details: the state and its reason, the assigned model, when it started, its last activity, the work ID and the newest reports. If the inbox holds a question about that work, **Handle it in the inbox** takes you to it.
 - Each work slot shows the assigned model (model id and thinking level), or "No record" for a work that started before the gateway kept model records. A second line, only when there is one, shows "now" with the model the work session moved to and "sub" with the models of its running sub-tasks, as on the web.
 - The heavy command tag shows on a work slot and under Zig, as on the web. Long press it to see the slots, the command, when it started, the expected end or start and the queue position. See [Heavy slots](#heavy-slots).
-- Tap a **Done** or **Cancelled** slot to clear it.
 - Long press a slot to show the work's name and, under "Assigned model", the assigned model and the "now" and "sub" models.
-- **Copy ID** copies the work ID.
+- **Copy ID** in that bubble copies the work ID. The work details have a copy button too.
 
 ### 4.5 Update and download
 
@@ -973,7 +987,7 @@ Tap the Zig face to open it. With two or more registered gateways, a list shows 
 ### 4.6 Notifications
 
 - Each registered gateway has its own notification connection.
-- Open web settings to choose the app notification level. In the app, short press the header status tag to open the gateway connection screen. Both choices are above Manual, not in work status.
+- Open web settings to choose the app notification level. In the app, choose it in **More > Language and notifications**.
 - **Inbox notifications only** is the default. It keeps the existing confirmation notifications.
 - **All reply notifications** includes confirmation notifications and each completed main/work agent reply. User messages and streaming fragments do not alert.
 - Both screens edit the same saved gateway value. The app edits only its active gateway. Changing the value does not replay old replies.
@@ -994,22 +1008,22 @@ Tap the Zig face to open it. With two or more registered gateways, a list shows 
 ### 4.8 Voice
 
 - Tap **Tap to talk** and speak. Tap again to send. **Cancel** discards the recording.
-- The speaker icon in the header turns spoken answers on or off. It's hidden while the gateway's voice feature is off.
+- **Spoken replies** in **More** turns spoken answers on or off. It's hidden while the gateway's voice feature is off.
 - Install voice and turn it on or off from the Mac's web screen.
 
 ### 4.9 Manual button
 
-The **Manual** button on the gateway connection screen opens this document. See 2.10, Viewing the manual.
+**More > Manual** opens this document. See 2.10, Viewing the manual.
 
 ### 4.10 Mac files
 
-Type `@` in the input field to open **Files on this gateway Mac**. There's no separate button for files. This sheet lists files on the gateway Mac, not on your phone. It's separate from the phone image picker, which works as before. Only a registered phone can open it. The formats, limits and rules are the same as on the web; see "Files on this Mac" in 2.3. **Save original** on a sent file saves the original to the phone.
+Type `@` in the input field to open **Files on this gateway Mac**, or open it from the clip button's menu. This sheet lists files on the gateway Mac, not on your phone. It's separate from the phone image picker, which works as before. Only a registered phone can open it. The formats, limits and rules are the same as on the web; see "Files on this Mac" in 2.3. **Save original** on a sent file saves the original to the phone.
 
 If you revoke a phone's registration on the Mac, that phone immediately loses listing, selecting, status, download and send. Files already sent stay readable by their conversation until they're revoked.
 
 ### 4.11 Model accounts
 
-Open "Model accounts" on the connection screen. It shows the same accounts as the web. **Close** is at the top. **Read again** shows when the accounts couldn't be read. When no account is signed in, the "Model accounts" button says **Sign in to a model account** under its name; when one needs a new sign-in it says **Sign in again: <names>**. The chat header shows no sign-in notice.
+Open **More > Model accounts**. It shows the same accounts as the web. **Read again** shows when the accounts couldn't be read. When no account is signed in, "Model accounts" in **More** says **Sign in to a model account** under its name; when one needs a new sign-in it says **Sign in again: <names>**. The chat header shows no sign-in notice.
 
 On the phone you can view the accounts, sign in, sign in again, cancel your own sign-in, and pin or unpin an account.
 
@@ -1039,11 +1053,11 @@ A gateway that's older than the app has no accounts screen; the app then hides i
 
 ### 4.12 Chat screen
 
-- Tap the model name in the header to change the model or start a **New session**.
+- Tap the model name at the top left to change the model. **New session** next to it starts a new session.
 - **Memo** opens and closes the memo.
-- 📎 attaches photos from the phone.
-- **Send** sends the message.
-- **Stop** shows while the agent works, and stops the running work.
+- The clip button opens a menu: photos from the phone, files on the Mac, a reference to a message, and skills and commands. You can also type `@` or `/`.
+- The arrow button sends the message.
+- **Stop** shows only while the agent works, and stops the running work.
 - **Ultra send** and **Swarm send** show once you type text. Long press one to see what it does. See 2.2 for details.
 - Tap a web address in the chat to open it in the phone's browser.
 

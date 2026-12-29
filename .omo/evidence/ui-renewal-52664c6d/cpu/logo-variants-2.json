@@ -1,0 +1,260 @@
+{
+  "chrome": "Chrome/159.0.8154.113",
+  "seconds": 6,
+  "rounds": 3,
+  "load": "{ 5.12 4.52 4.37 }",
+  "table": [
+    {
+      "state": "idle",
+      "page": "cover",
+      "cpuPercent": 5.1,
+      "millionInstructions": 55.7,
+      "range": [
+        53.3,
+        73.9
+      ],
+      "megabytes": 333,
+      "moving": 6,
+      "macPercent": [
+        27,
+        34,
+        43
+      ]
+    },
+    {
+      "state": "idle",
+      "page": "cover, one wave",
+      "cpuPercent": 4.5,
+      "millionInstructions": 48.8,
+      "range": [
+        47.8,
+        50.7
+      ],
+      "megabytes": 333,
+      "moving": 2,
+      "macPercent": [
+        39,
+        35,
+        42
+      ]
+    },
+    {
+      "state": "idle",
+      "page": "cover, moved by a timer",
+      "cpuPercent": 16,
+      "millionInstructions": 239.8,
+      "range": [
+        238.8,
+        241.8
+      ],
+      "megabytes": 502,
+      "moving": 0,
+      "macPercent": [
+        33,
+        44,
+        37
+      ]
+    },
+    {
+      "state": "idle",
+      "page": "cover, one canvas",
+      "cpuPercent": 9.7,
+      "millionInstructions": 92,
+      "range": [
+        89.8,
+        99.7
+      ],
+      "megabytes": 465,
+      "moving": 0,
+      "macPercent": [
+        34,
+        36,
+        24
+      ]
+    },
+    {
+      "state": "idle",
+      "page": "cover, a canvas in a worker",
+      "cpuPercent": 10.6,
+      "millionInstructions": 121.7,
+      "range": [
+        119.3,
+        126.6
+      ],
+      "megabytes": 421,
+      "moving": 0,
+      "macPercent": [
+        32,
+        37,
+        31
+      ]
+    }
+  ],
+  "rows": [
+    {
+      "round": 1,
+      "page": "cover",
+      "state": "idle",
+      "cpuPercent": 6.3,
+      "millionInstructions": 73.9,
+      "megabytes": 378,
+      "frames": 61,
+      "moving": 6,
+      "macPercent": 27
+    },
+    {
+      "round": 1,
+      "page": "cover, one wave",
+      "state": "idle",
+      "cpuPercent": 4.6,
+      "millionInstructions": 48.8,
+      "megabytes": 394,
+      "frames": 61,
+      "moving": 2,
+      "macPercent": 39
+    },
+    {
+      "round": 1,
+      "page": "cover, moved by a timer",
+      "state": "idle",
+      "cpuPercent": 16,
+      "millionInstructions": 238.8,
+      "megabytes": 511,
+      "frames": 61,
+      "moving": 0,
+      "macPercent": 33
+    },
+    {
+      "round": 1,
+      "page": "cover, one canvas",
+      "state": "idle",
+      "cpuPercent": 9.7,
+      "millionInstructions": 92,
+      "megabytes": 480,
+      "frames": 61,
+      "moving": 0,
+      "macPercent": 34
+    },
+    {
+      "round": 1,
+      "page": "cover, a canvas in a worker",
+      "state": "idle",
+      "cpuPercent": 11,
+      "millionInstructions": 126.6,
+      "megabytes": 423,
+      "frames": 62,
+      "moving": 0,
+      "macPercent": 32
+    },
+    {
+      "round": 2,
+      "page": "cover",
+      "state": "idle",
+      "cpuPercent": 5.1,
+      "millionInstructions": 55.7,
+      "megabytes": 333,
+      "frames": 61,
+      "moving": 6,
+      "macPercent": 34
+    },
+    {
+      "round": 2,
+      "page": "cover, one wave",
+      "state": "idle",
+      "cpuPercent": 4.3,
+      "millionInstructions": 50.7,
+      "megabytes": 333,
+      "frames": 61,
+      "moving": 2,
+      "macPercent": 35
+    },
+    {
+      "round": 2,
+      "page": "cover, moved by a timer",
+      "state": "idle",
+      "cpuPercent": 15.9,
+      "millionInstructions": 241.8,
+      "megabytes": 502,
+      "frames": 61,
+      "moving": 0,
+      "macPercent": 44
+    },
+    {
+      "round": 2,
+      "page": "cover, one canvas",
+      "state": "idle",
+      "cpuPercent": 9.8,
+      "millionInstructions": 99.7,
+      "megabytes": 465,
+      "frames": 62,
+      "moving": 0,
+      "macPercent": 36
+    },
+    {
+      "round": 2,
+      "page": "cover, a canvas in a worker",
+      "state": "idle",
+      "cpuPercent": 10.6,
+      "millionInstructions": 121.7,
+      "megabytes": 421,
+      "frames": 60,
+      "moving": 0,
+      "macPercent": 37
+    },
+    {
+      "round": 3,
+      "page": "cover",
+      "state": "idle",
+      "cpuPercent": 5,
+      "millionInstructions": 53.3,
+      "megabytes": 331,
+      "frames": 61,
+      "moving": 6,
+      "macPercent": 43
+    },
+    {
+      "round": 3,
+      "page": "cover, one wave",
+      "state": "idle",
+      "cpuPercent": 4.5,
+      "millionInstructions": 47.8,
+      "megabytes": 328,
+      "frames": 61,
+      "moving": 2,
+      "macPercent": 42
+    },
+    {
+      "round": 3,
+      "page": "cover, moved by a timer",
+      "state": "idle",
+      "cpuPercent": 16.2,
+      "millionInstructions": 239.8,
+      "megabytes": 498,
+      "frames": 61,
+      "moving": 0,
+      "macPercent": 37
+    },
+    {
+      "round": 3,
+      "page": "cover, one canvas",
+      "state": "idle",
+      "cpuPercent": 9.6,
+      "millionInstructions": 89.8,
+      "megabytes": 464,
+      "frames": 61,
+      "moving": 0,
+      "macPercent": 24
+    },
+    {
+      "round": 3,
+      "page": "cover, a canvas in a worker",
+      "state": "idle",
+      "cpuPercent": 9.6,
+      "millionInstructions": 119.3,
+      "megabytes": 419,
+      "frames": 61,
+      "moving": 0,
+      "macPercent": 31
+    }
+  ]
+}

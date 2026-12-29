@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -48,6 +49,7 @@ import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.I18n
 import dev.zigmini.core.UiLanguage
 import dev.zigmini.core.strings.AccountsStrings
+import dev.zigmini.core.strings.ScreensStrings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -69,7 +71,7 @@ private val KEY_ROW = AccountProvider("zgw-fake-key", "Fake Key", "api_key", fal
 private val SAVED_KEY_ROW = AccountProvider("xai", "xAI", "api_key", true, "3a91", true, false, emptyList())
 private const val SIGN_IN_PAGE = "https://example.com/sign-in?state=1"
 
-/** The accounts screen and its entry on the connection screen, drawn from a given state at one screen width. */
+/** The accounts screen and its row on the More page, drawn from a given state at one screen width. */
 abstract class AccountsScreenCase {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
     protected abstract val width: Int
@@ -98,13 +100,15 @@ abstract class AccountsScreenCase {
     protected fun claudeLogin(phase: String, prompt: AccountPrompt? = null, error: String? = null, message: String? = null, page: String? = SIGN_IN_PAGE) =
         AccountLogin(CLAUDE_ACCOUNTS, phase, page, "Waiting for the sign-in to finish", prompt, error, message)
 
+    /** An open accounts screen shows as the screen of More it is, as AppModel.openAccounts leaves it; [more] shows the list of More with its accounts row. */
     protected fun state(
         accounts: AccountsState,
         lang: UiLanguage = UiLanguage.EN,
-        gatewaysOpen: Boolean = false,
+        more: Boolean = false,
         connection: GatewaySocket.State = GatewaySocket.State.OPEN,
     ) = UiState(
-        screen = Screen.Chat, connection = connection, chat = ChatState(omo = "ready"), uiLanguage = lang, gatewaysOpen = gatewaysOpen,
+        screen = Screen.Chat, connection = connection, chat = ChatState(omo = "ready"), uiLanguage = lang,
+        page = if (accounts.open || more) AppPage.More else AppPage.Chat, morePage = if (accounts.open) MorePage.Accounts else null,
         activeGateway = gateway.gatewayId, gateways = listOf(gateway), accounts = accounts,
     )
 
@@ -150,17 +154,17 @@ class AccountsScreenTest : AccountsScreenCase() {
     override val width = 390
 
     @Test
-    fun theConnectionScreenListsModelAccountsOnlyWhenTheGatewayHasThem() {
-        show(state(AccountsState(), gatewaysOpen = true))
+    fun theMorePageListsModelAccountsOnlyWhenTheGatewayHasThem() {
+        show(state(AccountsState(), more = true))
         rule.onNodeWithTag("gateways-manual").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("settings-accounts").assertDoesNotExist()
 
-        show(state(AccountsState(supported = true, ready = true), gatewaysOpen = true))
+        show(state(AccountsState(supported = true, ready = true), more = true))
         rule.onNodeWithTag("settings-accounts").performScrollTo().assertIsDisplayed()
-        val manual = rule.onNodeWithTag("gateways-manual").getUnclippedBoundsInRoot()
-        val entry = rule.onNodeWithTag("settings-accounts").getUnclippedBoundsInRoot()
-        val security = rule.onNodeWithTag("security-settings").getUnclippedBoundsInRoot()
-        assertTrue("the entry sits between the manual and the security settings", manual.bottom <= entry.top && entry.bottom <= security.top)
+        // The list of the mockup (work 52664c6d): the gateway, then the settings with the accounts first, then the help with the manual.
+        val rows = listOf("more-gateway", "settings-accounts", "more-language", "gateways-security-allowed", "gateways-manual")
+            .map { rule.onNodeWithTag(it).getUnclippedBoundsInRoot() }
+        assertTrue("the entry sits between the gateway and the language rows: $rows", rows.zipWithNext().all { (above, below) -> above.bottom <= below.top })
         shoot("entry")
         rule.onNodeWithTag("settings-accounts").performClick()
         assertCalls("open")
@@ -178,7 +182,7 @@ class AccountsScreenTest : AccountsScreenCase() {
             show(state(accounts))
             rule.onNodeWithTag("input").assertIsDisplayed()
             rule.onAllNodes(hasText(notice, substring = true), useUnmergedTree = true).assertCountEquals(0)
-            show(state(accounts).copy(statusOpen = true))
+            show(state(accounts).copy(page = AppPage.Work))
             rule.onAllNodes(hasText(notice, substring = true), useUnmergedTree = true).assertCountEquals(0)
         }
         show(state(notices.last().first))
@@ -193,13 +197,13 @@ class AccountsScreenTest : AccountsScreenCase() {
         val attention = listOf(AccountAttention(CLAUDE_ACCOUNTS, CLAUDE_ROW.name), AccountAttention("zgw-fake-oauth", "Fake OAuth"))
         val notice = accountsNoticeText(AccountsNoticeKind.ATTENTION, attention, UiLanguage.EN)
         assertTrue("the notice names the providers, the known ones by their short label", "Claude, Fake OAuth" in notice)
-        show(state(AccountsState(supported = true, ready = false, attention = attention), gatewaysOpen = true))
+        show(state(AccountsState(supported = true, ready = false, attention = attention), more = true))
         rule.onNodeWithTag("settings-accounts").performScrollTo().assert(hasText(notice, substring = true))
         shoot("entry-attention")
 
-        show(state(AccountsState(supported = true, ready = false), gatewaysOpen = true))
+        show(state(AccountsState(supported = true, ready = false), more = true))
         rule.onNodeWithTag("settings-accounts").performScrollTo().assert(hasText(text("accounts.notice.signIn"), substring = true))
-        show(state(AccountsState(supported = true, ready = true), gatewaysOpen = true))
+        show(state(AccountsState(supported = true, ready = true), more = true))
         rule.onNodeWithTag("settings-accounts").performScrollTo().assertTextEquals(text("accounts.title")).performClick()
         assertCalls("open")
     }
@@ -213,8 +217,15 @@ class AccountsScreenTest : AccountsScreenCase() {
         rule.onNodeWithTag("account-state-$CLAUDE_ACCOUNTS").assertTextEquals(text("accounts.state.ok"))
         rule.onNodeWithTag("account-state-$CHATGPT_ACCOUNTS").assertTextEquals(text("accounts.state.none"))
         rule.onNodeWithTag("account-row-$CLAUDE_ACCOUNTS-default").performScrollTo().assertIsDisplayed()
-        rule.onNode(hasAnyAncestor(hasTestTag("account-row-$CLAUDE_ACCOUNTS-default")) and hasText(text("accounts.state.ok"))).assertExists()
-        rule.onNode(hasAnyAncestor(hasTestTag("account-row-$CLAUDE_ACCOUNTS-work")) and hasText(text("accounts.state.attention"))).assertExists()
+        // An account shows its number in the provider's order over its name; a chip stands beside the number only for what asks for the user.
+        val served = hasAnyAncestor(hasTestTag("account-row-$CLAUDE_ACCOUNTS-default"))
+        rule.onNode(served and hasText(text("accounts.account", UiLanguage.EN, "number" to "1"))).assertExists()
+        rule.onNode(served and hasText("default")).assertExists()
+        rule.onAllNodes(served and hasText(text("accounts.state.attention"))).assertCountEquals(0)
+        val again = hasAnyAncestor(hasTestTag("account-row-$CLAUDE_ACCOUNTS-work"))
+        rule.onNode(again and hasText(text("accounts.account", UiLanguage.EN, "number" to "2"))).assertExists()
+        rule.onNode(again and hasText("work")).assertExists()
+        rule.onNode(again and hasText(text("accounts.state.attention"))).assertExists()
         rule.onNodeWithTag("account-again-$CLAUDE_ACCOUNTS-work").performScrollTo().assertTextEquals(text("accounts.signInAgain")).performClick()
         rule.onNodeWithTag("account-sign-in-$CLAUDE_ACCOUNTS").performScrollTo().assertTextEquals(text("accounts.addAccount")).performClick()
         rule.onNodeWithTag("account-sign-in-$CHATGPT_ACCOUNTS").performScrollTo().assertTextEquals(text("accounts.signIn")).performClick()
@@ -222,7 +233,8 @@ class AccountsScreenTest : AccountsScreenCase() {
         shoot("screen")
 
         rule.onNodeWithTag("account-other-zgw-fake-oauth").assertDoesNotExist()
-        rule.onNodeWithTag("accounts-other-toggle").performScrollTo().assertTextEquals(text("accounts.other", UiLanguage.EN, "count" to "4")).performClick()
+        rule.onNodeWithTag("accounts-other-toggle").performScrollTo()
+            .assertTextEquals(text("accounts.other", UiLanguage.EN, "count" to "4"), text("accounts.other.hint")).performClick()
         rule.onNodeWithTag("account-help-zgw-fake-oauth").performScrollTo().assertTextEquals(text("accounts.error.mac_only_method"))
         rule.onNodeWithTag("account-help-github-copilot").performScrollTo().assertTextEquals(text("accounts.error.device_code_unsupported"))
         for (provider in listOf("zgw-fake-oauth", "github-copilot", "zgw-fake-key", "xai")) {
@@ -407,14 +419,15 @@ class AccountsScreenTest : AccountsScreenCase() {
         rule.onNodeWithTag("account-help-github-copilot").performScrollTo().assertTextEquals(text("accounts.error.device_code_unsupported", UiLanguage.KO))
         shoot("korean")
 
-        show(state(AccountsState(supported = true, ready = false), lang = UiLanguage.KO, gatewaysOpen = true))
+        show(state(AccountsState(supported = true, ready = false), lang = UiLanguage.KO, more = true))
         rule.onNodeWithTag("settings-accounts").performScrollTo().assert(hasText(text("accounts.notice.signIn", UiLanguage.KO), substring = true))
     }
 
+    /** The screen stands under the head of every screen of More: its back arrow has the tag of the Close button it replaced. */
     @Test
-    fun theCloseButtonAndTheBackKeyLeaveTheScreen() {
+    fun theBackArrowAndTheBackKeyLeaveTheScreen() {
         show(state(screen()))
-        rule.onNodeWithTag("accounts-close").assertTextEquals(text("accounts.close")).performClick()
+        rule.onNodeWithTag("accounts-close").assertContentDescriptionEquals(I18n.t(ScreensStrings, "screens.back", UiLanguage.EN)).performClick()
         rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
         assertCalls("close", "close")
     }

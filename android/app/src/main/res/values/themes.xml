@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The window behind the screen, for a device that is set to light (values-night has the dark one). It has the page colour
+    of the app's palette (ui/Theme.kt, ZigColors) under the first frame and behind the system bars, and bar icons that read
+    on it, so nothing flashes in another colour before the screen is drawn. MainActivity tells the system the theme the user picked
+    in the app, so from Android 12 the start screen has that theme too; ZigTheme sets it when the screen is drawn.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Theme.Zigmini" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/zig_page</item>
+        <item name="android:statusBarColor">@color/zig_page</item>
+        <item name="android:navigationBarColor">@color/zig_page</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
+    </style>
+</resources>

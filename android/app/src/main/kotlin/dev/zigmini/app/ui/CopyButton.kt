@@ -35,8 +35,8 @@ import dev.zigmini.core.strings.AppStrings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-private val BUTTON_SHAPE = RoundedCornerShape(6.dp)
-private val CODE_SHAPE = RoundedCornerShape(4.dp)
+private val BUTTON_SHAPE = RoundedCornerShape(8.dp)
+private val CODE_SHAPE = RoundedCornerShape(8.dp)
 
 /**
  * The outlined button that puts [text] on the clipboard: a work's ID, a code block or a quote. [action] is what TalkBack says a

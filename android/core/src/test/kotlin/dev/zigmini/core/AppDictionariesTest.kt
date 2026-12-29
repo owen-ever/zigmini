@@ -1,14 +1,23 @@
 package dev.zigmini.core
 
 import dev.zigmini.core.strings.AppStrings
+import dev.zigmini.core.strings.ChatPageStrings
+import dev.zigmini.core.strings.InboxPageStrings
+import dev.zigmini.core.strings.MorePageStrings
 import dev.zigmini.core.strings.ScreensStrings
 import dev.zigmini.core.strings.SettingsStrings
+import dev.zigmini.core.strings.UsageStrings
+import dev.zigmini.core.strings.WorkDetailStrings
 import dev.zigmini.core.strings.WorkStatusUiStrings
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class AppDictionariesTest {
-    private val all = mapOf("Screens" to ScreensStrings, "App" to AppStrings, "Settings" to SettingsStrings, "WorkStatusUi" to WorkStatusUiStrings)
+    private val all = mapOf(
+        "Screens" to ScreensStrings, "App" to AppStrings, "Settings" to SettingsStrings, "WorkStatusUi" to WorkStatusUiStrings,
+        "Usage" to UsageStrings, "WorkDetail" to WorkDetailStrings,
+        "ChatPage" to ChatPageStrings, "InboxPage" to InboxPageStrings, "MorePage" to MorePageStrings,
+    )
     private val placeholder = Regex("""\{(\w+)\}""")
 
     @Test fun everyKeyHasEnglishAndKorean() {

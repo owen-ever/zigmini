@@ -58,13 +58,14 @@ class SecuritySettingsScreenTest {
         setUiLanguage = { languages += it },
     )
 
-    private fun show(settings: SecuritySettingsState, lang: UiLanguage = UiLanguage.EN) {
+    /** The two checks are on the security screen of the More page, and the language choice on its language screen (work 52664c6d). */
+    private fun show(settings: SecuritySettingsState, lang: UiLanguage = UiLanguage.EN, more: MorePage = MorePage.Security) {
         val state = UiState(
-            screen = Screen.Chat, gatewaysOpen = true, activeGateway = a.gatewayId, gateways = listOf(a),
+            screen = Screen.Chat, page = AppPage.More, morePage = more, activeGateway = a.gatewayId, gateways = listOf(a),
             connection = GatewaySocket.State.OPEN, uiLanguage = lang, securitySettings = settings,
         )
         rule.setContent { ZigTheme { ZigApp(state, actions) } }
-        rule.onNodeWithTag("security-settings").performScrollTo()
+        if (more == MorePage.Security) rule.onNodeWithTag("security-settings").performScrollTo()
     }
 
     /**
@@ -154,13 +155,19 @@ class SecuritySettingsScreenTest {
         rule.onNodeWithTag("setting-formal-tool-tla-tlc").assertDoesNotExist()
     }
 
-    @Test fun theInfoButtonOpensTheDetailAndTheLanguageChoiceSaves() {
+    @Test fun theInfoButtonOpensTheDetail() {
         show(SecuritySettingsState(engineCheck = true), lang = UiLanguage.KO)
         rule.onNodeWithText("엔진으로 가는 메시지 검사").assertExists()
         rule.onNodeWithTag("setting-engine-check-info").performScrollTo().performClick()
         rule.onNodeWithTag("setting-engine-check-detail").assertIsDisplayed().assertTextContains("개인 값", substring = true)
         rule.onNodeWithTag("setting-engine-check-detail-close").performClick()
         rule.onNodeWithTag("setting-engine-check-detail").assertDoesNotExist()
+        rule.onNodeWithTag("setting-language").assertDoesNotExist()
+    }
+
+    @Test fun theLanguageChoiceOfTheLanguageScreenSaves() {
+        show(SecuritySettingsState(engineCheck = true), lang = UiLanguage.KO, more = MorePage.Language)
+        rule.onNodeWithTag("security-settings").assertDoesNotExist()
         rule.onNodeWithTag("language-ko").performScrollTo().assertIsSelected()
         rule.onNodeWithTag("language-en").performScrollTo().performClick()
         rule.runOnIdle { assertEquals(listOf(UiLanguage.EN), languages) }

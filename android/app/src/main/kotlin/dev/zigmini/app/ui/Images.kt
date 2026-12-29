@@ -1,6 +1,7 @@
 package dev.zigmini.app.ui
 
 import dev.zigmini.core.I18n
+import dev.zigmini.core.strings.ChatPageStrings
 import dev.zigmini.core.strings.ImagesStrings
 
 import android.graphics.Bitmap
@@ -28,6 +29,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,6 +43,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -178,8 +182,10 @@ private fun SaveButton(url: String, loader: ImageLoader, modifier: Modifier) {
     val lang = LocalUiLanguage.current
     val scope = rememberCoroutineScope()
     var saving by remember { mutableStateOf(false) }
+    val label = tr(ChatPageStrings, "chatPage.image.save")
+    // The round scrim is 34dp, 6dp from the corner of the picture; a finger gets 44dp around it.
     Box(
-        modifier.padding(6.dp).size(34.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f))
+        modifier.padding(1.dp).size(44.dp)
             .clickable(enabled = !saving) {
                 saving = true
                 scope.launch {
@@ -188,9 +194,15 @@ private fun SaveButton(url: String, loader: ImageLoader, modifier: Modifier) {
                     Toast.makeText(context, I18n.t(ImagesStrings, if (ok) "images.saved" else "images.saveFailed", lang), Toast.LENGTH_SHORT).show()
                 }
             }
+            .semantics { contentDescription = label }
             .testTag("chat-image-save"),
         contentAlignment = Alignment.Center,
-    ) { Text(if (saving) "…" else "⬇", color = Color.White, fontSize = 16.sp) }
+    ) {
+        Box(Modifier.size(34.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {
+            if (saving) Text("…", color = Color.White, fontSize = 16.sp)
+            else Icon(ZigIcons.Download, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+        }
+    }
 }
 
 private sealed interface Loaded {

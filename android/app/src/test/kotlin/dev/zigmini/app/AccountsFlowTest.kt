@@ -138,7 +138,7 @@ class AccountsFlowTest {
     fun anOlderGatewayShowsNoAccountsEntry() {
         fake.olderGatewayWithoutAccounts = true
         launch()
-        tap("connection-status")
+        tap("page-more")
         rule.onNodeWithTag("gateways-manual").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("settings-accounts").assertDoesNotExist()
         assertEquals(listOf("GET /api/app/accounts"), fake.routes().filter { "accounts" in it })
@@ -148,7 +148,7 @@ class AccountsFlowTest {
     fun theSettingsEntryLeadsToTheScreenWhereAClaudeSignInEndsWithThePastedCode() {
         launch()
         rule.onNodeWithTag("input").performTextInput("draft-control")
-        tap("connection-status")
+        tap("page-more")
         rule.onNodeWithTag("settings-accounts").performScrollTo().assert(hasText(text("accounts.notice.signIn"), substring = true))
         scrollAndTap("settings-accounts")
         rule.onNodeWithTag("accounts-screen").assertIsDisplayed()
@@ -175,7 +175,8 @@ class AccountsFlowTest {
 
         tap("accounts-close")
         rule.onNodeWithTag("accounts-screen").assertDoesNotExist()
-        rule.onNodeWithTag("settings-accounts").performScrollTo().assertTextEquals(text("accounts.title"))
+        // The row of the More page says the account under its name, and no longer that someone must sign in.
+        rule.onNodeWithTag("settings-accounts").performScrollTo().assertTextEquals(text("accounts.title"), "Claude 1")
         rule.runOnIdle { controller.get().onBackPressedDispatcher.onBackPressed() }
         settle()
         tap("send")
@@ -187,7 +188,7 @@ class AccountsFlowTest {
     fun aKeyTypedOnASecureLinkIsSentOnceAndKeptNowhere() {
         launch()
         rule.onNodeWithTag("input").performTextInput("draft-control")
-        tap("connection-status")
+        tap("page-more")
         rule.onNodeWithTag("settings-accounts").performScrollTo().assertIsDisplayed()
         scrollAndTap("settings-accounts")
         rule.onNodeWithTag("accounts-screen").assertIsDisplayed()
@@ -223,7 +224,7 @@ class AccountsFlowTest {
         val notice = accountsNoticeText(AccountsNoticeKind.ATTENTION, listOf(AccountAttention(CLAUDE_ACCOUNTS, "Anthropic Subscription (Claude Pro/Max)")), UiLanguage.EN)
         rule.onNodeWithTag("input").assertIsDisplayed()
         rule.onAllNodes(hasText(notice, substring = true), useUnmergedTree = true).assertCountEquals(0)
-        tap("connection-status")
+        tap("page-more")
         rule.onNodeWithTag("settings-accounts").performScrollTo().assert(hasText(notice, substring = true))
         scrollAndTap("settings-accounts")
         rule.onNodeWithTag("accounts-screen").assertIsDisplayed()

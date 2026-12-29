@@ -14,7 +14,7 @@ const css = readFileSync(join(ROOT, "web/logo.css"), "utf8");
 const declared = (selector: string, property: string, at = "") => cssRules(css).filter((rule) => rule.at === at && rule.selector === selector).map((rule) => cssValue(rule, property)).filter(Boolean).at(-1);
 
 test("the low-spec look and a device that asks for less motion each stop the logo: one with its plain picture, the other with the glass standing still", () => {
-	expect(declared(":root[data-lite] .logo > :is(.logo-glass, .logo-shine)", "display")).toBe("none");
+	expect(declared(":root[data-lite] .logo > :is(.logo-glass, .logo-cover, .logo-shine)", "display")).toBe("none");
 	expect([declared(".logo-plain", "display"), declared(":root[data-lite] .logo > .logo-plain", "display")]).toEqual(["none", "block"]);
 	expect(declared(".logo .w", "animation", "@media (prefers-reduced-motion: reduce)")).toBe("none");
 	expect(declared(".logo.away .w", "animation-play-state")).toBe("paused");

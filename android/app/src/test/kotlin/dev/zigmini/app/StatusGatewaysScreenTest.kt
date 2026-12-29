@@ -39,7 +39,7 @@ class StatusGatewaysScreenTest {
 
     private fun show(gateways: List<GatewayEntry>) {
         val state = UiState(
-            screen = Screen.Chat, statusOpen = true, connection = GatewaySocket.State.OPEN, chat = ChatState(omo = "ready"),
+            screen = Screen.Chat, page = AppPage.Work, connection = GatewaySocket.State.OPEN, chat = ChatState(omo = "ready"),
             workStatus = WorkStatus(1, emptyList()), gateways = gateways, activeGateway = home.gatewayId,
         )
         rule.setContent { ZigTheme { ZigApp(state, AppActions(selectGateway = { picked.add(it) })) } }
