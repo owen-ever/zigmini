@@ -31,10 +31,12 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.zigmini.app.ui.AccountAttention
+import dev.zigmini.app.ui.AccountCheck
 import dev.zigmini.app.ui.AccountEntry
 import dev.zigmini.app.ui.AccountLogin
 import dev.zigmini.app.ui.AccountPrompt
 import dev.zigmini.app.ui.AccountProvider
+import dev.zigmini.app.ui.AccountTest
 import dev.zigmini.app.ui.AccountsListing
 import dev.zigmini.app.ui.AccountsNoticeKind
 import dev.zigmini.app.ui.AccountsState
@@ -62,7 +64,7 @@ import java.io.File
 
 private val CLAUDE_ROW = AccountProvider(
     CLAUDE_ACCOUNTS, "Anthropic Subscription (Claude Pro/Max)", "oauth", true, null, false, true,
-    listOf(AccountEntry("default", false, true, false, true), AccountEntry("work", true, false, false, true)),
+    listOf(AccountEntry("default", false, true, false, true), AccountEntry("work", true, false, false, true, canTest = true)),
 )
 private val CHATGPT_ROW = AccountProvider(CHATGPT_ACCOUNTS, "ChatGPT Subscription (Plus/Pro)", "oauth", false, null, false, true, emptyList())
 private val MAC_ONLY_ROW = AccountProvider("zgw-fake-oauth", "Fake OAuth", "oauth", false, null, false, false, emptyList())
@@ -88,6 +90,7 @@ abstract class AccountsScreenCase {
         cancelAccountLogin = { calls += "cancel" },
         saveAccountKey = { provider, key -> calls += "key:$provider:$key" },
         pinAccount = { provider, name -> calls += "pin:$provider:$name" },
+        testAccount = { provider, name -> calls += "test:$provider:$name" },
     )
     private var shown by mutableStateOf<UiState?>(null)
 
@@ -296,6 +299,55 @@ class AccountsScreenTest : AccountsScreenCase() {
         shoot("pin-korean")
     }
 
+    /**
+     * Improvement 903: an account the gateway marks has the test, whatever its provider, and no other account has it. While one test
+     * runs no button takes a press; how the test went stands under its own account.
+     */
+    @Test
+    fun aMarkedAccountOffersATestAndShowsHowItWent() {
+        val claude = CLAUDE_ROW.copy(
+            accounts = listOf(AccountEntry("default", false, true, false, true, canTest = true), AccountEntry("file", false, true, false, true)),
+        )
+        val chatgpt = CHATGPT_ROW.copy(configured = true, accounts = listOf(AccountEntry("default", false, true, false, true, canTest = true)))
+        val other = MAC_ONLY_ROW.copy(configured = true, accounts = listOf(AccountEntry("login-1", false, true, false, true, canTest = true)))
+        fun testScreen(test: AccountTest? = null, lang: UiLanguage = UiLanguage.EN) = state(
+            AccountsState(
+                open = true, supported = true, ready = true, listing = AccountsListing(listOf(claude, chatgpt, other, KEY_ROW), true, null),
+                busy = test != null && test.check == null && test.error == null, test = test,
+            ),
+            lang,
+        )
+        val marked = listOf("$CLAUDE_ACCOUNTS-default", "$CHATGPT_ACCOUNTS-default", "zgw-fake-oauth-login-1")
+        show(testScreen())
+        rule.onNodeWithTag("accounts-other-toggle").performScrollTo().performClick()
+        for (account in marked) {
+            rule.onNodeWithTag("account-test-$account").performScrollTo().assertTextEquals(text("accounts.test")).performClick()
+            rule.onNodeWithTag("account-test-state-$account").assertDoesNotExist()
+        }
+        rule.onNodeWithTag("account-row-$CLAUDE_ACCOUNTS-file").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("account-test-$CLAUDE_ACCOUNTS-file").assertDoesNotExist()
+        val pressed = arrayOf("test:$CLAUDE_ACCOUNTS:default", "test:$CHATGPT_ACCOUNTS:default", "test:zgw-fake-oauth:login-1")
+        assertCalls(*pressed)
+
+        show(testScreen(AccountTest(CHATGPT_ACCOUNTS, "default")))
+        rule.onNodeWithTag("account-test-state-$CHATGPT_ACCOUNTS-default").performScrollTo().assertTextEquals(text("accounts.test.running"))
+        for (account in marked) rule.onNodeWithTag("account-test-$account").performScrollTo().assertIsNotEnabled().performClick()
+        assertCalls(*pressed)
+        rule.onNodeWithTag("account-test-state-$CLAUDE_ACCOUNTS-default").assertDoesNotExist()
+
+        fun result(name: String, outcome: String, lang: UiLanguage = UiLanguage.EN) = text("accounts.test.result", lang, "name" to name, "outcome" to outcome)
+        show(testScreen(AccountTest(CHATGPT_ACCOUNTS, "default", AccountCheck("failed", "auth_error"))))
+        rule.onNodeWithTag("account-test-state-$CHATGPT_ACCOUNTS-default").performScrollTo().assertTextEquals(result("default", "failed \u00b7 auth_error"))
+        rule.onNodeWithTag("account-test-$CHATGPT_ACCOUNTS-default").performScrollTo().assertIsEnabled()
+        show(testScreen(AccountTest("zgw-fake-oauth", "login-1", AccountCheck("ok", null)), UiLanguage.KO))
+        rule.onNodeWithTag("account-test-state-zgw-fake-oauth-login-1").performScrollTo().assertTextEquals(result("login-1", "ok", UiLanguage.KO))
+        rule.onNodeWithTag("account-test-zgw-fake-oauth-login-1").assertTextEquals(text("accounts.test", UiLanguage.KO))
+        val refused = accountErrorText("accounts_busy", null, UiLanguage.EN)
+        show(testScreen(AccountTest(CLAUDE_ACCOUNTS, "default", null, refused)))
+        rule.onNodeWithTag("account-test-state-$CLAUDE_ACCOUNTS-default").performScrollTo().assertTextEquals(refused)
+        rule.onNodeWithTag("account-test-state-$CLAUDE_ACCOUNTS-file").assertDoesNotExist()
+    }
+
     @Test
     fun aKeyFieldShowsOnlyOnASecureLinkAndAPlainWifiLinkSaysWhy() {
         show(state(screen(keyAllowed = true)))
@@ -455,7 +507,7 @@ class AccountsNarrowScreenTest : AccountsScreenCase() {
         assertTrue("accounts-close stays inside the screen: $close", close.left >= 0.dp && close.right <= width.dp)
         val scrolled = listOf(
             "accounts-help-manage", "accounts-help-pin", "account-pin-$CLAUDE_ACCOUNTS-work", "account-again-$CLAUDE_ACCOUNTS-work",
-            "account-sign-in-$CLAUDE_ACCOUNTS", "account-login-help",
+            "account-test-$CLAUDE_ACCOUNTS-work", "account-sign-in-$CLAUDE_ACCOUNTS", "account-login-help",
             "account-login-open", "account-login-title", "account-login-field", "account-login-submit", "account-login-cancel", "accounts-other-toggle",
         )
         for (tag in scrolled) {

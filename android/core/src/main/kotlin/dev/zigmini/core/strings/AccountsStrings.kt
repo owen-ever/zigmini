@@ -38,6 +38,10 @@ val AccountsStrings: Map<String, Pair<String, String>> = mapOf(
     "accounts.pin" to ("Pin" to "고정"),
     "accounts.unpin" to ("Unpin" to "고정 해제"),
     "accounts.pinned" to ("Pinned" to "고정됨"),
+    // The web's own texts (web/i18n/accounts.js): the button says what a press costs.
+    "accounts.test" to ("Test (uses one short request)" to "시험 (짧은 요청 1회 사용)"),
+    "accounts.test.running" to ("Testing…" to "시험하는 중…"),
+    "accounts.test.result" to ("Test of {name}: {outcome}" to "{name} 시험 결과: {outcome}"),
 
     "accounts.other" to ("Other providers ({count})" to "다른 제공자 ({count})"),
     "accounts.other.hint" to ("API keys and other sign-in methods" to "API 키와 다른 로그인 방식"),
@@ -89,6 +93,7 @@ val AccountsStrings: Map<String, Pair<String, String>> = mapOf(
             "게이트웨이가 점검이나 업데이트 중입니다. 잠시 후 다시 시도하세요."
         ),
     "accounts.error.key_rejected" to ("The provider did not accept this key." to "제공자가 이 키를 받아들이지 않았습니다."),
+    "accounts.error.test_unsupported" to ("This account can't be tested." to "이 계정은 시험할 수 없습니다."),
     "accounts.error.prompt_gone" to (
         "This step is not waiting for an answer any more. Start the sign-in again." to
             "이 단계는 더 이상 답을 기다리지 않습니다. 로그인을 다시 시작하세요."

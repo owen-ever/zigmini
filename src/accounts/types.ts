@@ -51,6 +51,8 @@ export interface AuthProvider {
 export interface AccountRow {
 	readonly name: string;
 	readonly pinned: boolean;
+	/** The account test takes this account (src/accounts/service.ts accountCanTest). */
+	readonly canTest: boolean;
 	readonly source?: string;
 	readonly blocked?: boolean;
 	readonly blockedReason?: string;

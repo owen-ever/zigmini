@@ -14,6 +14,7 @@ export type ProviderState = "ok" | "needs_attention" | "none";
 export interface AccountEntry {
 	readonly name: string;
 	readonly pinned: boolean;
+	readonly canTest: boolean;
 	readonly source?: string;
 	readonly blocked?: boolean;
 	readonly blockedReason?: string;

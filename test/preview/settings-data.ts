@@ -7,12 +7,12 @@ const DAY = 1440;
 
 /** `none`: a first setup, where nobody has signed in yet. */
 function accounts(none: boolean) {
-	const account = (name: string, pinned: boolean, extra: object = {}) => ({ name, pinned, source: "stored", store: "claude-cli", ...extra });
+	const account = (name: string, pinned: boolean, extra: object = {}) => ({ name, pinned, canTest: true, source: "stored", store: "claude-cli", ...extra });
 	const oauth = (id: string, name: string, list: object[]) => ({ id, name, authType: "oauth", configured: list.length > 0, deviceCodeOnly: false, accounts: list });
 	const key = (id: string, name: string, hint: string | null = null) => ({ id, name, authType: "api_key", configured: hint !== null, keyHint: hint, deviceCodeOnly: false, accounts: [] });
 	return { providers: [
 		oauth("anthropic-subscription", "Claude", [account("default", true), account("login-2", false, { signIn: "needs_sign_in" })].slice(none ? 2 : 0)),
-		oauth("chatgpt-subscription", "ChatGPT", [account("default", true, { store: "codex" })].slice(none ? 1 : 0)),
+		oauth("chatgpt-subscription", "ChatGPT", [account("default", true, { canTest: false, store: "codex" })].slice(none ? 1 : 0)),
 		key("openrouter", "OpenRouter", none ? null : "3a91"), key("groq", "Groq"), key("mistral", "Mistral"),
 	] };
 }

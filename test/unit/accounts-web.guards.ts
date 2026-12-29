@@ -161,8 +161,8 @@ const METHODS: Login = { provider: CHATGPT_PROVIDER, phase: "prompt", prompt: { 
 /** Two device-code providers: xAI takes an API key too, the fake OAuth one does not. */
 const TWO_TERMINAL = { [`${OAUTH}/oauth`]: { deviceCodeOnly: true } };
 const CLAUDE_ACCOUNTS: readonly Account[] = [
-	{ name: "default", pinned: true, store: "claude-cli", signIn: "needs_sign_in" }, { name: "work", pinned: false, store: "claude-cli", signIn: "signed_in" },
-	{ name: "env-1", pinned: false, source: "env" }, { name: "held", pinned: false, blocked: true, blockedReason: "auth_error" }, { name: "spare", pinned: false, unused: true },
+	{ name: "default", pinned: true, canTest: true, store: "claude-cli", signIn: "needs_sign_in" }, { name: "work", pinned: false, canTest: true, store: "claude-cli", signIn: "signed_in" },
+	{ name: "env-1", pinned: false, canTest: false, source: "env" }, { name: "held", pinned: false, canTest: false, blocked: true, blockedReason: "auth_error" }, { name: "spare", pinned: false, canTest: false, unused: true },
 ];
 
 export const GUARDS: readonly Guard<Modules>[] = [
@@ -195,7 +195,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.providerRows(listing({ [`${OAUTH}/oauth`]: { configured: true } }), null).map((entry) => entry.state), ["none", "none", "none", "none", "ok"]);
 		deepStrictEqual(m.providerRows(null, status()), []);
 	} },
-	{ name: "rows-an-account-offers-test-only-for-a-claude-cli-login-and-nothing-for-an-environment-account", run: ({ accounts: m }) => {
+	{ name: "rows-an-account-offers-test-only-where-the-gateway-says-so-and-nothing-for-an-environment-account", run: ({ accounts: m }) => {
 		const claude = m.providerRows(listing({ [`${CLAUDE_PROVIDER}/oauth`]: { configured: true, accounts: CLAUDE_ACCOUNTS } }), status())[3]!;
 		deepStrictEqual(m.accountRows(claude), [
 			{ name: "default", pinned: true, readOnly: false, needsSignIn: true, blocked: null, unused: false, canTest: true, canUp: false, canDown: true },
@@ -204,11 +204,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			{ name: "held", pinned: false, readOnly: false, needsSignIn: false, blocked: "auth_error", unused: false, canTest: false, canUp: true, canDown: true },
 			{ name: "spare", pinned: false, readOnly: false, needsSignIn: false, blocked: null, unused: true, canTest: false, canUp: true, canDown: false },
 		]);
-		// The same accounts under another provider: the engine tests Claude CLI logins only.
-		const other = m.providerRows({ providers: [provider(CHATGPT_PROVIDER, "oauth", { configured: true, accounts: CLAUDE_ACCOUNTS })], login: null }, status())[0]!;
-		deepStrictEqual(m.accountRows(other).map((entry) => entry.canTest), [false, false, false, false, false]);
+		// Improvement 903: the page repeats no rule of its own: the gateway's answer counts on any provider and for any kind of login.
+		const answers = [{ name: "a", pinned: false, canTest: true }, { name: "b", pinned: false, canTest: false, store: "claude-cli" }];
+		for (const id of [CLAUDE_PROVIDER, CHATGPT_PROVIDER]) {
+			const row = m.providerRows({ providers: [provider(id, "oauth", { configured: true, accounts: answers })], login: null }, status())[0]!;
+			deepStrictEqual(m.accountRows(row).map((entry) => entry.canTest), [true, false], id);
+		}
 		// A signed-out login reads as needing a sign-in; a block without a reason still shows as blocked.
-		const odd = m.providerRows({ providers: [provider(OAUTH, "oauth", { accounts: [{ name: "a", pinned: false, signedOut: true }, { name: "b", pinned: false, blocked: true }] })], login: null }, null)[0]!;
+		const odd = m.providerRows({ providers: [provider(OAUTH, "oauth", { accounts: [{ name: "a", pinned: false, canTest: false, signedOut: true }, { name: "b", pinned: false, canTest: false, blocked: true }] })], login: null }, null)[0]!;
 		deepStrictEqual(m.accountRows(odd).map((entry) => [entry.needsSignIn, entry.blocked]), [[true, null], [false, ""]]);
 		// Moving swaps two stored accounts; the environment account is no part of the order the gateway takes.
 		deepStrictEqual(m.movedNames(claude, "work", -1), ["work", "default", "held", "spare"]);
@@ -216,7 +219,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.movedNames(claude, "held", 1), ["default", "work", "spare", "held"]);
 	} },
 	{ name: "rows-the-last-usable-account-is-the-only-used-account-of-the-only-ok-provider", run: ({ accounts: m }) => {
-		const two = [{ name: "default", pinned: false }, { name: "login-2", pinned: false }];
+		const two = [{ name: "default", pinned: false, canTest: false }, { name: "login-2", pinned: false, canTest: false }];
 		const rows = (patch: Readonly<Record<string, Partial<Provider>>>, states: Readonly<Record<string, AccountsWeb.ProviderState>>) => m.providerRows(listing(patch), status(states));
 		const single = rows({ [`${OAUTH}/oauth`]: { configured: true, accounts: [two[0]!] } }, { [OAUTH]: "ok" });
 		strictEqual(m.lastUsable(single, OAUTH, "default"), true);
@@ -224,7 +227,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.lastUsable(single, KEY, "default"), false);
 		strictEqual(m.lastUsable(rows({ [`${OAUTH}/oauth`]: { configured: true, accounts: two } }, { [OAUTH]: "ok" }), OAUTH, "default"), false);
 		// A login the engine never uses does not count: removing the other one leaves nothing usable.
-		strictEqual(m.lastUsable(rows({ [`${OAUTH}/oauth`]: { configured: true, accounts: [two[0]!, { name: "spare", pinned: false, unused: true }] } }, { [OAUTH]: "ok" }), OAUTH, "default"), true);
+		strictEqual(m.lastUsable(rows({ [`${OAUTH}/oauth`]: { configured: true, accounts: [two[0]!, { name: "spare", pinned: false, canTest: false, unused: true }] } }, { [OAUTH]: "ok" }), OAUTH, "default"), true);
 		const both = rows({ [`${OAUTH}/oauth`]: { configured: true, accounts: [two[0]!] }, [`${KEY}/api_key`]: { configured: true, keyHint: "3a91" } }, { [OAUTH]: "ok", [KEY]: "ok" });
 		strictEqual(m.lastUsable(both, OAUTH, "default"), false);
 		// A provider that must sign in again answers no turn, so the key is the last usable one; a key has no account name.
@@ -379,7 +382,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const { t } = m.i18n;
 		const page = listing({
 			[`${CLAUDE_PROVIDER}/oauth`]: { configured: true, accounts: CLAUDE_ACCOUNTS }, [`${KEY}/api_key`]: { configured: true, keyHint: "3a91" },
-			[`${OAUTH}/oauth`]: { configured: true, accounts: [{ name: "default", pinned: false }] },
+			[`${OAUTH}/oauth`]: { configured: true, accounts: [{ name: "default", pinned: false, canTest: false }] },
 		});
 		const r = rig(m, { [STATUS]: [answer(status({ [CLAUDE_PROVIDER]: "needs_attention", [KEY]: "ok", [OAUTH]: "ok" }))], [LIST]: [answer(page)] });
 		await r.controller.start();
@@ -583,7 +586,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "panel-an-oauth-sign-in-shows-the-address-as-a-link-polls-once-a-second-and-ends-with-the-account-listed", run: async (m) => {
 		const { t } = m.i18n;
-		const signedIn = listing({ [`${OAUTH}/oauth`]: { configured: true, accounts: [{ name: "default", pinned: false }] } }, DONE);
+		const signedIn = listing({ [`${OAUTH}/oauth`]: { configured: true, accounts: [{ name: "default", pinned: false, canTest: false }] } }, DONE);
 		const r = rig(m, {
 			[STATUS]: [answer(status()), answer(status({ [OAUTH]: "ok" }))], [LIST]: [answer(listing()), answer(signedIn)],
 			[`POST ${LOGIN}`]: [answer({ login: SELECT })], [`POST ${LOGIN}/answer`]: [answer({ login: WAITING })], [`GET ${LOGIN}`]: [answer({ login: WAITING }), answer({ login: PASTE }), answer({ login: DONE })],
@@ -808,11 +811,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "panel-removing-asks-first-names-the-shared-folder-warns-on-the-last-usable-account-and-only-then-removes", run: async (m) => {
 		const { t } = m.i18n;
-		const two = listing({ [`${OAUTH}/oauth`]: { configured: true, accounts: [{ name: "default", pinned: false }, { name: "login-2", pinned: false }] }, [`${KEY}/api_key`]: { configured: true, keyHint: "3a91" } });
-		const single = listing({ [`${OAUTH}/oauth`]: { configured: true, accounts: [{ name: "default", pinned: false }] } });
+		const two = listing({ [`${OAUTH}/oauth`]: { configured: true, accounts: [{ name: "default", pinned: false, canTest: false }, { name: "login-2", pinned: false, canTest: false }] }, [`${KEY}/api_key`]: { configured: true, keyHint: "3a91" } });
+		const single = listing({ [`${OAUTH}/oauth`]: { configured: true, accounts: [{ name: "default", pinned: false, canTest: false }] } });
 		const r = rig(m, {
 			[STATUS]: [answer(status({ [OAUTH]: "ok", [KEY]: "ok" })), answer(status({ [OAUTH]: "ok" })), answer(status({ [OAUTH]: "ok" })), answer(status())],
-			[LIST]: [answer(two), answer(listing({ [`${OAUTH}/oauth`]: { configured: true, accounts: [{ name: "default", pinned: false }, { name: "login-2", pinned: false }] } })), answer(single), answer(listing())],
+			[LIST]: [answer(two), answer(listing({ [`${OAUTH}/oauth`]: { configured: true, accounts: [{ name: "default", pinned: false, canTest: false }, { name: "login-2", pinned: false, canTest: false }] } })), answer(single), answer(listing())],
 			[`POST ${ACCOUNTS_PATH}/logout`]: [answer({ ok: true })], [`POST ${ACCOUNTS_PATH}/remove`]: [answer({ ok: true }), answer({ ok: false, error: "engine_error", message: "account_remove: busy" }, 502), answer({ ok: true })],
 		});
 		await r.controller.start();
@@ -897,7 +900,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(r.live().length, 1);
 	} },
 	{ name: "panel-the-control-that-had-the-focus-gets-it-back-after-its-request", run: async (m) => {
-		const page = listing({ [`${OAUTH}/oauth`]: { configured: true, accounts: [{ name: "default", pinned: false }, { name: "login-2", pinned: false }] }, [`${KEY}/api_key`]: { configured: true, keyHint: "3a91" } });
+		const page = listing({ [`${OAUTH}/oauth`]: { configured: true, accounts: [{ name: "default", pinned: false, canTest: false }, { name: "login-2", pinned: false, canTest: false }] }, [`${KEY}/api_key`]: { configured: true, keyHint: "3a91" } });
 		const r = rig(m, { [STATUS]: [answer(status({ [OAUTH]: "ok" }))], [LIST]: [answer(page)], [`POST ${ACCOUNTS_PATH}/pin`]: [answer({ ok: true })], [`POST ${ACCOUNTS_PATH}/key`]: [answer({ ok: false, error: "key_rejected" }, 400)] });
 		await r.controller.start();
 		// The request switches every control off and the list is drawn again: the pin button of the same account is a new node.
@@ -930,7 +933,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const controller = m.accounts.mountAccounts({
 			document, body, fetch: async () => Response.json(status()), setTimeout: () => 0, clearTimeout: () => {}, onStatus: () => {}, copy: async () => true,
 			request: async (path, init) => {
-				if (init?.method !== "POST") return Response.json(listing({ [`${OAUTH}/oauth`]: { configured: true, accounts: [{ name: "default", pinned: false }] } }));
+				if (init?.method !== "POST") return Response.json(listing({ [`${OAUTH}/oauth`]: { configured: true, accounts: [{ name: "default", pinned: false, canTest: false }] } }));
 				posts.push(path);
 				await gate.promise;
 				return Response.json({ ok: true });

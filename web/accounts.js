@@ -101,7 +101,7 @@ function needsSignIn(account) {
 	return account.signIn === "needs_sign_in" || account.signedOut === true;
 }
 
-/** What one account shows and offers. Test only for a Claude CLI login: the engine tests no other kind (plan G24). */
+/** What one account shows and offers. The gateway says which account can be tested (src/accounts/service.ts accountCanTest). */
 export function accountRows(provider) {
 	const stored = storedNames(provider);
 	return provider.accounts.map((account) => {
@@ -109,7 +109,7 @@ export function accountRows(provider) {
 		return {
 			name: account.name, pinned: account.pinned, readOnly: account.source === "env", needsSignIn: needsSignIn(account),
 			blocked: account.blocked === true ? account.blockedReason ?? "" : null, unused: account.unused === true,
-			canTest: provider.id === CLAUDE_PROVIDER && account.store === "claude-cli",
+			canTest: account.canTest,
 			canUp: at > 0, canDown: at >= 0 && at < stored.length - 1,
 		};
 	});

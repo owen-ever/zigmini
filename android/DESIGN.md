@@ -352,14 +352,16 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   provider; `providerDot`), its short label at 17sp ExtraBold over the gateway's name, its state chip, and at the end of that
   line (under it where the line has no room) 로그인 (Main) or 계정 추가 (Plain, with the `plus` icon). Each account: 계정 N in the
   provider's order at 15sp SemiBold with the chips 고정됨 and 다시 로그인 필요, its name under them at 12sp muted, then 다시 로그인 (Main
-  when needed) and 고정 / 고정 해제. A running sign-in stays the one card of the screen (12dp corners, `card`, 12dp padding): one
+  when needed), 시험 (짧은 요청 1회 사용) on an account the gateway marks `canTest` (improvement 903; the web's own label, whatever
+  the provider) and 고정 / 고정 해제. How a test went is one 13sp line under those buttons: 시험하는 중… in `muted` while no
+  button takes a press, then the outcome in `okInk` or, for a failed or refused test, in `dangerInk`. A running sign-in stays the one card of the screen (12dp corners, `card`, 12dp padding): one
   thing to answer. "다른 제공자 (N)" is a row with the line "API 키와 다른 로그인 방식" and a chevron that points down while the others
   show; they are two groups, API 키 and 다른 로그인 방식, with rows divided by lines. The two help lines stand at the end of the
   screen. Every limit is a visible 12sp muted help line, and the reason stands on each row without a phone method. A key field
   is masked; a key and a pasted value use a plain `remember` (never saved state) and leave the field when sent. No dialog and
   no animation.
   Tags: `accounts-screen`, `accounts-close`, `accounts-help-manage`, `account-provider-<id>`, `account-state-<id>`,
-  `account-row-<id>-<name>`, `account-again-<id>-<name>`, `account-sign-in-<id>`, `account-login`, `account-login-open`,
+  `account-row-<id>-<name>`, `account-again-<id>-<name>`, `account-test-<id>-<name>`, `account-test-state-<id>-<name>`, `account-sign-in-<id>`, `account-login`, `account-login-open`,
   `account-login-field`, `account-login-submit`, `account-login-cancel`, `accounts-other-toggle`, `accounts-help-key-link`,
   `account-key-<id>`, `account-key-open-<id>`, `account-key-field`, `account-key-save`, `account-help-<id>`.
 - **CountBadge**: 12sp Bold `onFill` on a `danger` circle, min 20dp; `99+` cap (`badgeText`, `Pages.kt`). It stands over
