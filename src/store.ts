@@ -907,7 +907,8 @@ export class Store {
 						command_id TEXT UNIQUE REFERENCES work_commands(id), seq INTEGER NOT NULL, at TEXT NOT NULL, read_at TEXT
 					);
 					CREATE INDEX IF NOT EXISTS work_user_notes_unread ON work_user_notes(id) WHERE read_at IS NULL;
-					CREATE INDEX IF NOT EXISTS work_user_notes_work ON work_user_notes(work_id, id);
+					CREATE INDEX IF NOT EXISTS work_user_notes_messages ON work_user_notes(work_id, id) WHERE kind IN ('message','reopen');
+					CREATE INDEX IF NOT EXISTS work_user_notes_stops ON work_user_notes(work_id, id) WHERE kind = 'stop_answer';
 					-- Bug 702: finished works, settled commands and old reports only grow, so what is still open and what is newest have indexes
 					-- of their own.
 					CREATE INDEX IF NOT EXISTS work_items_open ON work_items(owner_conv, created_at, id) WHERE status NOT IN ('completed','failed','cancelled');
@@ -4600,10 +4601,10 @@ export class Store {
 		return this.workCommandsAfter(workId, stop.seq).every(({ payload }) => workNotice(payload) || asksNoReport(payload)) ? stop.at : null;
 	}
 
-	/** The notes main has not read, oldest first: of one work, or of every work of the conversation. */
+	/** The notes main has not read, oldest first: of one work, or of every work of the conversation. It starts from them: finished works pile up. */
 	unreadUserNotes(ownerConv: string, workId: string | null = null): UserNote[] {
 		return this.db.query<Omit<UserNote, "payload"> & { payload: string | null }, [string, string | null]>(`SELECT n.id, n.work_id AS workId, w.title, n.kind, n.at,
-			c.seq AS commandSeq, c.payload FROM work_user_notes n JOIN work_items w ON w.id = n.work_id LEFT JOIN work_commands c ON c.id = n.command_id
+			c.seq AS commandSeq, c.payload FROM work_user_notes n INDEXED BY work_user_notes_unread CROSS JOIN work_items w ON w.id = n.work_id LEFT JOIN work_commands c ON c.id = n.command_id
 			WHERE n.read_at IS NULL AND w.owner_conv = ?1 AND (?2 IS NULL OR n.work_id = ?2) ORDER BY n.id`).all(ownerConv, workId)
 			.map((row) => ({ ...row, payload: row.payload === null ? null : JSON.parse(row.payload) }));
 	}
