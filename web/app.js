@@ -975,8 +975,8 @@ function renderProgress(e) {
 	if (d.output) el.append(make("div", "progress-output", String(d.output).slice(0, 800)));
 }
 
-const PROGRESS_KINDS = ["bash", "eval", "write", "edit", "read", "ask_user_question"];
-const PROGRESS_ICONS = { bash: "square-terminal", eval: "square-terminal", write: "file-pen", edit: "file-pen", read: "file-check", ask_user_question: "inbox" };
+const PROGRESS_KINDS = ["bash", "eval", "write", "edit", "read", "ask_user_question", "zgw_work_report"];
+const PROGRESS_ICONS = { bash: "square-terminal", eval: "square-terminal", write: "file-pen", edit: "file-pen", read: "file-check", ask_user_question: "inbox", zgw_work_report: "messages-square" };
 const PROGRESS_STATES = ["inProgress", "completed", "failed"];
 const OPTION_KEYS = {
 	"Allow once": "approval.allowOnce",

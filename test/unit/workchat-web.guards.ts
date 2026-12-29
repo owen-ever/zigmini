@@ -1014,7 +1014,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		step(8, "completed");
 		deepStrictEqual(turning(), [0, 0]);
 		p.frame({ type: "work.chat.row", conv: "work:a", data: { row: { ...tool(9, "completed", "the first"), id: "asked", itemId: "asked", name: "ask_user_question", summary: "Which one?" } } });
-		const asked = p.page.host.querySelectorAll(".progress").at(-1)!.textContent;
+		p.frame({ type: "work.chat.row", conv: "work:a", data: { row: { ...tool(9, "completed"), id: "told", itemId: "told", name: "zgw_work_report", summary: "Half is done" } } });
+		const told = p.page.host.querySelectorAll(".progress").at(-1)!.textContent;
+		deepStrictEqual(["progress.zgw_work_report", "Half is done"].map((part) => told.includes(part)), [true, true], told);
+		const asked = p.page.host.querySelectorAll(".progress").at(-2)!.textContent;
 		deepStrictEqual(["progress.ask_user_question", "Which one?", "the first"].map((part) => asked.includes(part)), [true, true, true], asked);
 		// A picture of the work that has loaded scrolls nothing of the page.
 		const picture = p.page.host.querySelector(".msg-images img")!;

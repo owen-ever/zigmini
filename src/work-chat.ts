@@ -57,6 +57,9 @@ function commandRow(command: Pick<WorkCommand, "id" | "seq" | "createdAt" | "del
 		...(command.requestKey === undefined ? {} : { messageId: userMessageId(command.requestKey) }) }];
 }
 
+/** The work's own to-do list has a view of its own (src/work-todo.ts), and the engine repeats the command envelope in its result. */
+const LIST_TOOL = "todo";
+
 /** What a step is about: what a question asks, else the words the tool was given for the user, else the thing it works on. */
 function stepText(args: unknown): string {
 	if (!record(args)) return "";
@@ -82,15 +85,17 @@ export function workChatRows(entry: unknown, privacy: Privacy): WorkChatRow[] {
 		}
 		case "toolResult": {
 			const { toolCallId, toolName } = message;
-			if (typeof toolCallId !== "string" || typeof toolName !== "string") return [];
+			if (typeof toolCallId !== "string" || typeof toolName !== "string" || toolName === LIST_TOOL) return [];
+			// The gateway's receipt of a report says nothing to the user; why it was refused does.
+			const receipt = toolName === "zgw_work_report" && !message.isError;
 			// The output is shortened, so the screen could not count its lines.
 			const lines = text.trimEnd().split("\n").length;
-			return [{ id: toolCallId, itemId: toolCallId, at, type: "tool", name: toolName, summary: "", status: message.isError ? "failed" : "completed", output: preview(text, privacy, 2000), ...(lines > 1 ? { lines } : {}) }];
+			return [{ id: toolCallId, itemId: toolCallId, at, type: "tool", name: toolName, summary: "", status: message.isError ? "failed" : "completed", ...(receipt ? {} : { output: preview(text, privacy, 2000), ...(lines > 1 ? { lines } : {}) }) }];
 		}
 		case "assistant": {
 			const rows: WorkChatRow[] = text ? [{ id, at, type: "answer", itemId: id, text: redact(text, privacy.checker, privacy.home), ...(message.stopReason === "stop" ? { ends: true as const } : {}) }] : [];
 			for (const p of parts) {
-				if (p.type !== "toolCall" || typeof p.id !== "string" || typeof p.name !== "string") continue;
+				if (p.type !== "toolCall" || typeof p.id !== "string" || typeof p.name !== "string" || p.name === LIST_TOOL) continue;
 				rows.push({ id: p.id, at, type: "tool", itemId: p.id, name: p.name, summary: preview(stepText(p.arguments), privacy, 300), status: "inProgress" });
 			}
 			// What was written before the end stays, so the note about the end is a row of its own.

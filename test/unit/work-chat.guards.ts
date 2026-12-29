@@ -81,9 +81,18 @@ export const GUARDS: Guard<Modules>[] = [
 		const about = (name: string, args: unknown) => (chat.workChatRows(entry("c", { role: "assistant", content: [{ type: "toolCall", id: "t", name, arguments: args }] }), privacy)[0] as { summary: string }).summary;
 		deepStrictEqual([about("eval", { language: "js", code: "count()", summary: "Counts the pictures" }), about("task", { prompt: "Read all of it", description: "short", task_summary: "Reads the notes" }), about("bash", { command: "ls", description: "Lists the folder" })],
 			["Counts the pictures", "Reads the notes", "Lists the folder"]);
-		deepStrictEqual([about("bash", { command: "ls" }), about("eval", { summary: "  ", code: "count()" }), about("read", { path: "a.md", limit: 3 }), about("todo", { op: "view" }), about("todo", null)], ["ls", "count()", "a.md", '{"op":"view"}', ""]);
+		deepStrictEqual([about("bash", { command: "ls" }), about("eval", { summary: "  ", code: "count()" }), about("read", { path: "a.md", limit: 3 }), about("peek", { op: "view" }), about("peek", null)], ["ls", "count()", "a.md", '{"op":"view"}', ""]);
 		const ask = { waitForAnswer: true, questions: [{ header: "h", question: `Which one? ${token}`, options: [] }, { question: "And when?" }] };
 		deepStrictEqual([about("ask_user_question", ask), about("ask_user_question", { questions: [{}] })], ["Which one? [redacted] / And when?", '{"questions":[{}]}']);
+	} },
+	{ name: "a report to main shows its words and not the gateway's receipt unless it was refused, and the work's to-do list has no steps here: its result repeats the command envelope", run({ chat }) {
+		const rows = (e: unknown) => chat.workChatRows(e, privacy) as { name?: string; summary?: string; output?: string }[];
+		const call = (name: string, args: unknown) => rows(entry("c", { role: "assistant", content: [{ type: "text", text: "said" }, { type: "toolCall", id: "t", name, arguments: args }] }));
+		const gave = (toolName: string, text: string, isError = false) => rows(entry("r", { role: "toolResult", toolCallId: "t", toolName, isError, content: [{ type: "text", text }] }));
+		deepStrictEqual(call("zgw_work_report", { kind: "progress", command_seq: 2, summary: "Half is done", details: { a: 1 } }).map((row) => row.summary), [undefined, "Half is done"]);
+		deepStrictEqual(gave("zgw_work_report", '{"update":{"sourceKey":"x"}}').map((row) => ["output" in row, "lines" in row]), [[false, false]]);
+		deepStrictEqual(gave("zgw_work_report", "scope is required", true).map((row) => row.output), ["scope is required"]);
+		deepStrictEqual([call("todo", { op: "done" }).length, gave("todo", 'Ask: ZGW_WORK_COMMAND {"version":1}\nNOW: next')], [1, []]);
 	} },
 	{ name: "only the answer that ended a turn says so, and an output says how many lines it had before it was shortened", run({ chat }) {
 		const rows = (e: unknown) => chat.workChatRows(e, privacy) as { ends?: unknown; lines?: unknown; output?: string }[];
