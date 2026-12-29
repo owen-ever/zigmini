@@ -1,0 +1,548 @@
+□"저사양 모드 · 리퀴드와 저사양 비교 / 어두운 화면" @1600,1360 1500x1104 abs #313338
+ □"어두운 화면" @0,0 738x1104 abs #313338
+  text"리퀴드" @24,20 #F2F3F5 15/800/lh21/ls-0.3 "리퀴드"
+  text"평소" @150,50 #C0C5CD 12/600/lh17 "평소"
+  text"마우스를 올렸을 때" @292,50 #C0C5CD 12/600/lh17 "마우스를 올렸을 때"
+  text"눌렀을 때" @434,50 #C0C5CD 12/600/lh17 "눌렀을 때"
+  text"쓸 수 없을 때" @576,50 #C0C5CD 12/600/lh17 "쓸 수 없을 때"
+  rectangle"선" @24,76 690x1 #FFFFFF1C
+  text"답변 보내기" @24,94 #C0C5CD 12/500/lh17 "답변 보내기"
+  □"칸" @150,77 142x53
+   □"답변 보내기" pad[9,16] r9 [glass plain]
+    text"버튼 이름" #F1EDFF 12/700/lh17 "답변 보내기"
+  □"칸" @292,77 142x53
+   □"답변 보내기" pad[9,16] r9 [glass plain]
+    text"버튼 이름" #F1EDFF 12/700/lh17 "답변 보내기"
+  □"칸" @434,77 142x53
+   □"답변 보내기" pad[9,16] r9 #7F62F293 stroke=#C2B4FF99/1 shadow=2/3/#00000059
+    text"버튼 이름" #F1EDFF 12/700/lh17 "답변 보내기"
+  □"칸" @576,77 142x53
+   □"답변 보내기" pad[9,16] r9 [glass plain]
+    text"버튼 이름" #F1EDFF6B 12/700/lh17 "답변 보내기"
+  rectangle"선" @24,130 690x1 #FFFFFF1C
+  text"보내기" @24,148 #C0C5CD 12/500/lh17 "보내기"
+  □"칸" @150,131 142x53
+   □"보내기" 30x30 jc=center r10 [glass plain]
+    icon"보내기 아이콘" 16x16 #F1EDFF
+  □"칸" @292,131 142x53
+   □"보내기" 30x30 jc=center r10 [glass plain]
+    icon"보내기 아이콘" 16x16 #F1EDFF
+  □"칸" @434,131 142x53
+   □"보내기" 30x30 jc=center r10 #7F62F293 stroke=#C2B4FF99/1 shadow=2/3/#00000059
+    icon"보내기 아이콘" 16x16 #F1EDFF
+  □"칸" @576,131 142x53
+   □"보내기" 30x30 jc=center r10 [glass plain]
+    icon"보내기 아이콘" 16x16 #F1EDFF6B
+  rectangle"선" @24,184 690x1 #FFFFFF1C
+  text"선택된 메뉴" @24,202 #C0C5CD 12/500/lh17 "선택된 메뉴"
+  □"칸" @150,185 142x53
+   □"대화" 126x42 gap11 pad[0,12] r11 [glass plain]
+    icon"대화 아이콘" 17x17 #F1EDFF
+    text"대화 제목" #F1EDFF 14/700/lh20 "딸깍"
+  □"칸" @292,185 142x53
+   □"대화" 126x42 gap11 pad[0,12] r11 [glass plain]
+    icon"대화 아이콘" 17x17 #F1EDFF
+    text"대화 제목" #F1EDFF 14/700/lh20 "딸깍"
+  □"칸" @434,185 142x53
+   □"대화" 126x42 gap11 pad[0,12] r11 #7F62F293 stroke=#C2B4FF99/1 shadow=2/3/#00000059
+    icon"대화 아이콘" 17x17 #F1EDFF
+    text"대화 제목" #F1EDFF 14/700/lh20 "딸깍"
+  text"없음" @576,202 #C0C5CD 12/normal/lh17 "없음"
+  rectangle"선" @24,238 690x1 #FFFFFF1C
+  text"다른 메뉴" @24,256 #C0C5CD 12/500/lh17 "다른 메뉴"
+  □"칸" @150,239 142x53
+   □"작업 현황" 126x42 gap11 pad[0,12] r11
+    icon"작업 현황 아이콘" 17x17 #A9AEB8
+    text"작업 현황 제목" #DBDEE1 14/600/lh20 "작업 현황"
+  □"칸" @292,239 142x53
+   □"작업 현황" 126x42 gap11 pad[0,12] r11 #FFFFFF17
+    icon"작업 현황 아이콘" 17x17 #A9AEB8
+    text"작업 현황 제목" #DBDEE1 14/600/lh20 "작업 현황"
+  □"칸" @434,239 142x53
+   □"작업 현황" 126x42 gap11 pad[0,12] r11 #FFFFFF29
+    icon"작업 현황 아이콘" 17x17 #A9AEB8
+    text"작업 현황 제목" #DBDEE1 14/600/lh20 "작업 현황"
+  text"없음" @576,256 #C0C5CD 12/normal/lh17 "없음"
+  rectangle"선" @24,292 690x1 #FFFFFF1C
+  text"닫기" @24,310 #C0C5CD 12/500/lh17 "닫기"
+  □"칸" @150,293 142x53
+   □"닫기" pad[9,16] r9 [glass plain]
+    text"버튼 이름" #DBDEE1 12/600/lh17 "닫기"
+  □"칸" @292,293 142x53
+   □"닫기" pad[9,16] r9 [glass plain]
+    text"버튼 이름" #DBDEE1 12/600/lh17 "닫기"
+  □"칸" @434,293 142x53
+   □"닫기" pad[9,16] r9 #FFFFFF1D stroke=#FFFFFF40/1 shadow=2/3/#00000059
+    text"버튼 이름" #DBDEE1 12/600/lh17 "닫기"
+  □"칸" @576,293 142x53
+   □"닫기" pad[9,16] r9 [glass plain]
+    text"버튼 이름" #DBDEE16B 12/600/lh17 "닫기"
+  rectangle"선" @24,346 690x1 #FFFFFF1C
+  text"접기" @24,364 #C0C5CD 12/500/lh17 "접기"
+  □"칸" @150,347 142x53
+   □"오른쪽 칸 접기" autox28 gap5 pad[0,9] r9 [glass plain]
+    icon"panel-right-close" 15x15 #A9AEB8
+    text"접기" #DBDEE1 12/600/lh17 "접기"
+  □"칸" @292,347 142x53
+   □"오른쪽 칸 접기" autox28 gap5 pad[0,9] r9 [glass plain]
+    icon"panel-right-close" 15x15 #A9AEB8
+    text"접기" #DBDEE1 12/600/lh17 "접기"
+  □"칸" @434,347 142x53
+   □"오른쪽 칸 접기" autox28 gap5 pad[0,9] r9 #FFFFFF1D stroke=#FFFFFF40/1 shadow=2/3/#00000059
+    icon"panel-right-close" 15x15 #A9AEB8
+    text"접기" #DBDEE1 12/600/lh17 "접기"
+  □"칸" @576,347 142x53
+   □"오른쪽 칸 접기" autox28 gap5 pad[0,9] r9 [glass plain]
+    icon"panel-right-close" 15x15 #A9AEB86B
+    text"접기" #DBDEE16B 12/600/lh17 "접기"
+  rectangle"선" @24,400 690x1 #FFFFFF1C
+  text"사용·남음 전환" @24,418 #C0C5CD 12/500/lh17 "사용·남음 전환"
+  □"칸" @150,401 142x53
+   □"사용·남음 전환" autox28 gap0 pad[0,3] r9 [glass plain over #00000024]
+    □"다른 쪽 · 사용" autox22 pad[0,8] jc=center r7
+     text"사용" #C0C5CD 12/600/lh17 "사용"
+    □"고른 쪽 · 남음" autox22 pad[0,8] jc=center r7 #FFFFFF2E stroke=#FFFFFF3D/1 shadow=1/3/#00000033
+     text"남음" #F2F3F5 12/600/lh17 "남음"
+  □"칸" @292,401 142x53
+   □"사용·남음 전환" autox28 gap0 pad[0,3] r9 [glass plain over #00000024]
+    □"다른 쪽 · 사용" autox22 pad[0,8] jc=center r7
+     text"사용" #C0C5CD 12/600/lh17 "사용"
+    □"고른 쪽 · 남음" autox22 pad[0,8] jc=center r7 #FFFFFF2E stroke=#FFFFFF3D/1 shadow=1/3/#00000033
+     text"남음" #F2F3F5 12/600/lh17 "남음"
+  □"칸" @434,401 142x53
+   □"사용·남음 전환" autox28 gap0 pad[0,3] r9 #00000024+#FFFFFF1D stroke=#FFFFFF40/1 shadow=2/3/#00000059
+    □"다른 쪽 · 사용" autox22 pad[0,8] jc=center r7
+     text"사용" #C0C5CD 12/600/lh17 "사용"
+    □"고른 쪽 · 남음" autox22 pad[0,8] jc=center r7 #FFFFFF2E stroke=#FFFFFF3D/1 shadow=1/3/#00000033
+     text"남음" #F2F3F5 12/600/lh17 "남음"
+  □"칸" @576,401 142x53
+   □"사용·남음 전환" autox28 gap0 pad[0,3] r9 [glass plain over #00000024]
+    □"다른 쪽 · 사용" autox22 pad[0,8] jc=center r7
+     text"사용" #C0C5CD6B 12/600/lh17 "사용"
+    □"고른 쪽 · 남음" autox22 pad[0,8] jc=center r7 #FFFFFF2E stroke=#FFFFFF3D/1 shadow=1/3/#00000033
+     text"남음" #F2F3F56B 12/600/lh17 "남음"
+  rectangle"선" @24,454 690x1 #FFFFFF1C
+  text"다시 로그인" @24,472 #C0C5CD 12/500/lh17 "다시 로그인"
+  □"칸" @150,455 142x53
+   □"다시 로그인 버튼" autox24 pad[0,9] r7 [glass plain]
+    text"다시 로그인" #C2B6FB 12/700/lh17 "다시 로그인"
+  □"칸" @292,455 142x53
+   □"다시 로그인 버튼" autox24 pad[0,9] r7 [glass plain]
+    text"다시 로그인" #C2B6FB 12/700/lh17 "다시 로그인"
+  □"칸" @434,455 142x53
+   □"다시 로그인 버튼" autox24 pad[0,9] r7 #FFFFFF1D stroke=#FFFFFF40/1 shadow=2/3/#00000059
+    text"다시 로그인" #C2B6FB 12/700/lh17 "다시 로그인"
+  □"칸" @576,455 142x53
+   □"다시 로그인 버튼" autox24 pad[0,9] r7 [glass plain]
+    text"다시 로그인" #C2B6FB6B 12/700/lh17 "다시 로그인"
+  rectangle"선" @24,508 690x1 #FFFFFF1C
+  text"클립, 마이크" @24,526 #C0C5CD 12/500/lh17 "클립, 마이크"
+  □"칸" @150,509 142x53
+   □"클립 버튼 · 참조와 첨부" 30x30 jc=center r8 [glass plain]
+    icon"파일 첨부" 16x16 #DBDEE1
+  □"칸" @292,509 142x53
+   □"클립 버튼 · 참조와 첨부" 30x30 jc=center r8 [glass plain]
+    icon"파일 첨부" 16x16 #DBDEE1
+  □"칸" @434,509 142x53
+   □"클립 버튼 · 참조와 첨부" 30x30 jc=center r8 #FFFFFF1D stroke=#FFFFFF40/1 shadow=2/3/#00000059
+    icon"파일 첨부" 16x16 #DBDEE1
+  □"칸" @576,509 142x53
+   □"클립 버튼 · 참조와 첨부" 30x30 jc=center r8 [glass plain]
+    icon"파일 첨부" 16x16 #DBDEE16B
+  rectangle"선" @24,562 690x1 #FFFFFF1C
+  text"모델 변경" @24,580 #C0C5CD 12/500/lh17 "모델 변경"
+  □"칸" @140,563 142x53
+   □"모델 선택" gap8 pad[8,10] r8
+    ellipse"모델 표시" 7x7 #62B08E
+    text"모델명" #DBDEE1 12/600/lh17 "GPT-6 Astra"
+    icon"모델 선택 화살표" 14x14 #A9AEB8
+  □"칸" @282,563 142x53
+   □"모델 선택" gap8 pad[8,10] r8 #FFFFFF17
+    ellipse"모델 표시" 7x7 #62B08E
+    text"모델명" #DBDEE1 12/600/lh17 "GPT-6 Astra"
+    icon"모델 선택 화살표" 14x14 #A9AEB8
+  □"칸" @424,563 142x53
+   □"모델 선택" gap8 pad[8,10] r8 #FFFFFF29
+    ellipse"모델 표시" 7x7 #62B08E
+    text"모델명" #DBDEE1 12/600/lh17 "GPT-6 Astra"
+    icon"모델 선택 화살표" 14x14 #A9AEB8
+  □"칸" @566,563 142x53
+   □"모델 선택" gap8 pad[8,10] r8
+    ellipse"모델 표시" 7x7 #62B08E6B
+    text"모델명" #DBDEE16B 12/600/lh17 "GPT-6 Astra"
+    icon"모델 선택 화살표" 14x14 #A9AEB86B
+  rectangle"선" @24,616 690x1 #FFFFFF1C
+  text"새 세션" @24,634 #C0C5CD 12/500/lh17 "새 세션"
+  □"칸" @140,617 142x53
+   □"새 세션" gap6 pad[8,10] r8
+    icon"새 세션 아이콘" 14x14 #A9AEB8
+    text"새 세션 텍스트" #DBDEE1 12/600/lh17 "새 세션"
+  □"칸" @282,617 142x53
+   □"새 세션" gap6 pad[8,10] r8 #FFFFFF17
+    icon"새 세션 아이콘" 14x14 #A9AEB8
+    text"새 세션 텍스트" #DBDEE1 12/600/lh17 "새 세션"
+  □"칸" @424,617 142x53
+   □"새 세션" gap6 pad[8,10] r8 #FFFFFF29
+    icon"새 세션 아이콘" 14x14 #A9AEB8
+    text"새 세션 텍스트" #DBDEE1 12/600/lh17 "새 세션"
+  □"칸" @566,617 142x53
+   □"새 세션" gap6 pad[8,10] r8
+    icon"새 세션 아이콘" 14x14 #A9AEB86B
+    text"새 세션 텍스트" #DBDEE16B 12/600/lh17 "새 세션"
+  rectangle"선" @24,670 690x1 #FFFFFF1C
+  text"더보기" @24,688 #C0C5CD 12/500/lh17 "더보기"
+  □"칸" @140,671 142x53
+   □"더보기" pad[8,10] r8
+    icon"더보기" 18x18 #A9AEB8
+  □"칸" @282,671 142x53
+   □"더보기" pad[8,10] r8 #FFFFFF17
+    icon"더보기" 18x18 #A9AEB8
+  □"칸" @424,671 142x53
+   □"더보기" pad[8,10] r8 #FFFFFF29
+    icon"더보기" 18x18 #A9AEB8
+  □"칸" @566,671 142x53
+   □"더보기" pad[8,10] r8
+    icon"더보기" 18x18 #A9AEB86B
+  rectangle"선" @24,724 690x1 #FFFFFF1C
+  text"중단" @24,742 #C0C5CD 12/500/lh17 "중단"
+  □"칸" @150,725 142x53
+   □"중단" 30x30 jc=center r10 [glass plain]
+    icon"중단 아이콘" 14x14 #FFDFE0
+  □"칸" @292,725 142x53
+   □"중단" 30x30 jc=center r10 [glass plain]
+    icon"중단 아이콘" 14x14 #FFDFE0
+  □"칸" @434,725 142x53
+   □"중단" 30x30 jc=center r10 #E0606A6E stroke=#F2A0A592/1 shadow=2/3/#00000059
+    icon"중단 아이콘" 14x14 #FFDFE0
+  □"칸" @576,725 142x53
+   □"중단" 30x30 jc=center r10 [glass plain]
+    icon"중단 아이콘" 14x14 #FFDFE06B
+  rectangle"선" @24,778 690x1 #FFFFFF1C
+  text"삭제" @24,796 #C0C5CD 12/500/lh17 "삭제"
+  □"칸" @150,779 142x53 gap8
+   □"삭제" pad[9,16] r9 [glass plain]
+    text"버튼 이름" #F2B3B5 12/600/lh17 "삭제"
+  □"칸" @292,779 142x53 gap8
+   □"삭제" pad[9,16] r9 [glass plain]
+    text"버튼 이름" #F2B3B5 12/600/lh17 "삭제"
+  □"칸" @434,779 142x53 gap8
+   □"삭제" pad[9,16] r9 #FFFFFF1D stroke=#D98A8F73/1 shadow=2/3/#00000059
+    text"버튼 이름" #F2B3B5 12/600/lh17 "삭제"
+  □"칸" @576,779 142x53 gap8
+   □"삭제" pad[9,16] r9 [glass plain]
+    text"버튼 이름" #F2B3B56B 12/600/lh17 "삭제"
+  rectangle"선" @24,832 690x1 #FFFFFF1C
+  text"설치의 지금 단계" @24,850 #C0C5CD 12/500/lh17 "설치의 지금 단계"
+  □"칸" @150,833 142x53 gap8
+   □"엔진" 118x42 gap11 pad[0,12] r11 [glass plain]
+    □"표" 24x24 jc=center r12 #6649E0
+     text"4" #FFFFFF 12/700/lh17 "4"
+    text"엔진" #F1EDFF 14/700/lh20 "엔진"
+  text"누르지 않는 표시" @292,850 #C0C5CD 12/normal/lh17 "누르지 않는 표시"
+  rectangle"선" @24,886 690x1 #FFFFFF1C
+  text"울트라 전송" @24,910 #C0C5CD 12/500/lh17 "울트라 전송"
+  rectangle"울트라 전송 그림" @110,866 202x142 image(images/low-compare-ultra-rest-dark-20261229.png)
+  rectangle"울트라 전송 그림" @252,866 202x142 image(images/low-compare-ultra-hover-dark-20261229.png)
+  rectangle"울트라 전송 그림" @394,866 202x142 image(images/low-compare-ultra-press-dark-20261229.png)
+  text"글이 없으면 안 나옴" @576,910 #C0C5CD 12/normal/lh17 "글이 없으면 안 나옴"
+  rectangle"선" @24,952 690x1 #FFFFFF1C
+  text"스웜 전송" @24,976 #C0C5CD 12/500/lh17 "스웜 전송"
+  rectangle"스웜 전송 그림" @110,932 202x142 image(images/low-compare-swarm-rest-dark-20261229.png)
+  rectangle"스웜 전송 그림" @252,932 202x142 image(images/low-compare-swarm-hover-dark-20261229.png)
+  rectangle"스웜 전송 그림" @394,932 202x142 image(images/low-compare-swarm-press-dark-20261229.png)
+  text"글이 없으면 안 나옴" @576,976 #C0C5CD 12/normal/lh17 "글이 없으면 안 나옴"
+  rectangle"선" @24,1018 690x1 #FFFFFF1C
+  text"접은 화면의 동그라미" @24,1042 #C0C5CD 12/500/lh17 "접은 화면의 동그라미"
+  rectangle"접은 화면의 동그라미 그림" @110,998 126x142 image(images/low-compare-ultra-round-rest-dark-20261229.png)
+  rectangle"접은 화면의 동그라미 그림" @164,998 126x142 image(images/low-compare-swarm-round-rest-dark-20261229.png)
+  rectangle"접은 화면의 동그라미 그림" @252,998 126x142 image(images/low-compare-ultra-round-hover-dark-20261229.png)
+  rectangle"접은 화면의 동그라미 그림" @306,998 126x142 image(images/low-compare-swarm-round-hover-dark-20261229.png)
+  rectangle"접은 화면의 동그라미 그림" @394,998 126x142 image(images/low-compare-ultra-round-press-dark-20261229.png)
+  rectangle"접은 화면의 동그라미 그림" @448,998 126x142 image(images/low-compare-swarm-round-press-dark-20261229.png)
+  text"글이 없으면 안 나옴" @576,1042 #C0C5CD 12/normal/lh17 "글이 없으면 안 나옴"
+ rectangle"나눔 선" @749,0 1x1104 #FFFFFF1C
+ □"어두운 화면" @762,0 738x1104 abs #313338
+  text"저사양" @24,20 #F2F3F5 15/800/lh21/ls-0.3 "저사양"
+  text"평소" @150,50 #C0C5CD 12/600/lh17 "평소"
+  text"마우스를 올렸을 때" @292,50 #C0C5CD 12/600/lh17 "마우스를 올렸을 때"
+  text"눌렀을 때" @434,50 #C0C5CD 12/600/lh17 "눌렀을 때"
+  text"쓸 수 없을 때" @576,50 #C0C5CD 12/600/lh17 "쓸 수 없을 때"
+  rectangle"선" @24,76 690x1 #FFFFFF1C
+  text"답변 보내기" @24,94 #C0C5CD 12/500/lh17 "답변 보내기"
+  □"칸" @150,77 142x53
+   □"답변 보내기" pad[9,16] r9 #6649E0 stroke=#8A72F0/1
+    text"버튼 이름" #FFFFFF 12/700/lh17 "답변 보내기"
+  □"칸" @292,77 142x53
+   □"답변 보내기" pad[9,16] r9 #7459EC stroke=#9F8AF6/1
+    text"버튼 이름" #FFFFFF 12/700/lh17 "답변 보내기"
+  □"칸" @434,77 142x53
+   □"답변 보내기" pad[9,16] r9 accent stroke=#8A72F0/1
+    text"버튼 이름" #FFFFFF 12/700/lh17 "답변 보내기"
+  □"칸" @576,77 142x53
+   □"답변 보내기" pad[9,16] r9 #3F3B52 stroke=#524C6B/1
+    text"버튼 이름" #ACA4CC 12/700/lh17 "답변 보내기"
+  rectangle"선" @24,130 690x1 #FFFFFF1C
+  text"보내기" @24,148 #C0C5CD 12/500/lh17 "보내기"
+  □"칸" @150,131 142x53
+   □"보내기" 30x30 jc=center r10 #6649E0 stroke=#8A72F0/1
+    icon"보내기 아이콘" 16x16 #FFFFFF
+  □"칸" @292,131 142x53
+   □"보내기" 30x30 jc=center r10 #7459EC stroke=#9F8AF6/1
+    icon"보내기 아이콘" 16x16 #FFFFFF
+  □"칸" @434,131 142x53
+   □"보내기" 30x30 jc=center r10 accent stroke=#8A72F0/1
+    icon"보내기 아이콘" 16x16 #FFFFFF
+  □"칸" @576,131 142x53
+   □"보내기" 30x30 jc=center r10 #3F3B52 stroke=#524C6B/1
+    icon"보내기 아이콘" 16x16 #ACA4CC
+  rectangle"선" @24,184 690x1 #FFFFFF1C
+  text"선택된 메뉴" @24,202 #C0C5CD 12/500/lh17 "선택된 메뉴"
+  □"칸" @150,185 142x53
+   □"대화" 126x42 gap11 pad[0,12] r11 #6649E0 stroke=#8A72F0/1
+    icon"대화 아이콘" 17x17 #FFFFFF
+    text"대화 제목" #FFFFFF 14/700/lh20 "딸깍"
+  □"칸" @292,185 142x53
+   □"대화" 126x42 gap11 pad[0,12] r11 #7459EC stroke=#9F8AF6/1
+    icon"대화 아이콘" 17x17 #FFFFFF
+    text"대화 제목" #FFFFFF 14/700/lh20 "딸깍"
+  □"칸" @434,185 142x53
+   □"대화" 126x42 gap11 pad[0,12] r11 accent stroke=#8A72F0/1
+    icon"대화 아이콘" 17x17 #FFFFFF
+    text"대화 제목" #FFFFFF 14/700/lh20 "딸깍"
+  text"없음" @576,202 #C0C5CD 12/normal/lh17 "없음"
+  rectangle"선" @24,238 690x1 #FFFFFF1C
+  text"다른 메뉴" @24,256 #C0C5CD 12/500/lh17 "다른 메뉴"
+  □"칸" @150,239 142x53
+   □"작업 현황" 126x42 gap11 pad[0,12] r11
+    icon"작업 현황 아이콘" 17x17 #A9AEB8
+    text"작업 현황 제목" #DBDEE1 14/600/lh20 "작업 현황"
+  □"칸" @292,239 142x53
+   □"작업 현황" 126x42 gap11 pad[0,12] r11 #3F4149
+    icon"작업 현황 아이콘" 17x17 #A9AEB8
+    text"작업 현황 제목" #DBDEE1 14/600/lh20 "작업 현황"
+  □"칸" @434,239 142x53
+   □"작업 현황" 126x42 gap11 pad[0,12] r11 #4B4E57
+    icon"작업 현황 아이콘" 17x17 #A9AEB8
+    text"작업 현황 제목" #DBDEE1 14/600/lh20 "작업 현황"
+  text"없음" @576,256 #C0C5CD 12/normal/lh17 "없음"
+  rectangle"선" @24,292 690x1 #FFFFFF1C
+  text"닫기" @24,310 #C0C5CD 12/500/lh17 "닫기"
+  □"칸" @150,293 142x53
+   □"닫기" pad[9,16] r9 #3F4149 stroke=#5F626C/1
+    text"버튼 이름" #DBDEE1 12/600/lh17 "닫기"
+  □"칸" @292,293 142x53
+   □"닫기" pad[9,16] r9 #4B4E57 stroke=#737782/1
+    text"버튼 이름" #DBDEE1 12/600/lh17 "닫기"
+  □"칸" @434,293 142x53
+   □"닫기" pad[9,16] r9 #34363C stroke=#868A96/1
+    text"버튼 이름" #DBDEE1 12/600/lh17 "닫기"
+  □"칸" @576,293 142x53
+   □"닫기" pad[9,16] r9 #383A40 stroke=#4A4C54/1
+    text"버튼 이름" #A3A8B2 12/600/lh17 "닫기"
+  rectangle"선" @24,346 690x1 #FFFFFF1C
+  text"접기" @24,364 #C0C5CD 12/500/lh17 "접기"
+  □"칸" @150,347 142x53
+   □"오른쪽 칸 접기" autox28 gap5 pad[0,9] r9 #3F4149 stroke=#5F626C/1
+    icon"panel-right-close" 15x15 #A9AEB8
+    text"접기" #DBDEE1 12/600/lh17 "접기"
+  □"칸" @292,347 142x53
+   □"오른쪽 칸 접기" autox28 gap5 pad[0,9] r9 #4B4E57 stroke=#737782/1
+    icon"panel-right-close" 15x15 #A9AEB8
+    text"접기" #DBDEE1 12/600/lh17 "접기"
+  □"칸" @434,347 142x53
+   □"오른쪽 칸 접기" autox28 gap5 pad[0,9] r9 #34363C stroke=#868A96/1
+    icon"panel-right-close" 15x15 #A9AEB8
+    text"접기" #DBDEE1 12/600/lh17 "접기"
+  □"칸" @576,347 142x53
+   □"오른쪽 칸 접기" autox28 gap5 pad[0,9] r9 #383A40 stroke=#4A4C54/1
+    icon"panel-right-close" 15x15 #A3A8B2
+    text"접기" #A3A8B2 12/600/lh17 "접기"
+  rectangle"선" @24,400 690x1 #FFFFFF1C
+  text"사용·남음 전환" @24,418 #C0C5CD 12/500/lh17 "사용·남음 전환"
+  □"칸" @150,401 142x53
+   □"사용·남음 전환" autox28 gap0 pad[0,3] r9 #2B2D31 stroke=#5F626C/1
+    □"다른 쪽 · 사용" autox22 pad[0,8] jc=center r7
+     text"사용" #C0C5CD 12/600/lh17 "사용"
+    □"고른 쪽 · 남음" autox22 pad[0,8] jc=center r7 #585B65 stroke=#7A7E89/1
+     text"남음" #F2F3F5 12/600/lh17 "남음"
+  □"칸" @292,401 142x53
+   □"사용·남음 전환" autox28 gap0 pad[0,3] r9 #36383E stroke=#737782/1
+    □"다른 쪽 · 사용" autox22 pad[0,8] jc=center r7
+     text"사용" #C0C5CD 12/600/lh17 "사용"
+    □"고른 쪽 · 남음" autox22 pad[0,8] jc=center r7 #585B65 stroke=#7A7E89/1
+     text"남음" #F2F3F5 12/600/lh17 "남음"
+  □"칸" @434,401 142x53
+   □"사용·남음 전환" autox28 gap0 pad[0,3] r9 #40434A stroke=#868A96/1
+    □"다른 쪽 · 사용" autox22 pad[0,8] jc=center r7
+     text"사용" #C0C5CD 12/600/lh17 "사용"
+    □"고른 쪽 · 남음" autox22 pad[0,8] jc=center r7 #585B65 stroke=#7A7E89/1
+     text"남음" #F2F3F5 12/600/lh17 "남음"
+  □"칸" @576,401 142x53
+   □"사용·남음 전환" autox28 gap0 pad[0,3] r9 #2F3135 stroke=#4A4C54/1
+    □"다른 쪽 · 사용" autox22 pad[0,8] jc=center r7
+     text"사용" #A3A8B2 12/600/lh17 "사용"
+    □"고른 쪽 · 남음" autox22 pad[0,8] jc=center r7 #3A3C42 stroke=#4A4C54/1
+     text"남음" #A3A8B2 12/600/lh17 "남음"
+  rectangle"선" @24,454 690x1 #FFFFFF1C
+  text"다시 로그인" @24,472 #C0C5CD 12/500/lh17 "다시 로그인"
+  □"칸" @150,455 142x53
+   □"다시 로그인 버튼" autox24 pad[0,9] r7 #3F4149 stroke=#5F626C/1
+    text"다시 로그인" #C2B6FB 12/700/lh17 "다시 로그인"
+  □"칸" @292,455 142x53
+   □"다시 로그인 버튼" autox24 pad[0,9] r7 #4B4E57 stroke=#737782/1
+    text"다시 로그인" #C2B6FB 12/700/lh17 "다시 로그인"
+  □"칸" @434,455 142x53
+   □"다시 로그인 버튼" autox24 pad[0,9] r7 #34363C stroke=#868A96/1
+    text"다시 로그인" #C2B6FB 12/700/lh17 "다시 로그인"
+  □"칸" @576,455 142x53
+   □"다시 로그인 버튼" autox24 pad[0,9] r7 #383A40 stroke=#4A4C54/1
+    text"다시 로그인" #A3A8B2 12/700/lh17 "다시 로그인"
+  rectangle"선" @24,508 690x1 #FFFFFF1C
+  text"클립, 마이크" @24,526 #C0C5CD 12/500/lh17 "클립, 마이크"
+  □"칸" @150,509 142x53
+   □"클립 버튼 · 참조와 첨부" 30x30 jc=center r8 #3F4149 stroke=#5F626C/1
+    icon"파일 첨부" 16x16 #DBDEE1
+  □"칸" @292,509 142x53
+   □"클립 버튼 · 참조와 첨부" 30x30 jc=center r8 #4B4E57 stroke=#737782/1
+    icon"파일 첨부" 16x16 #DBDEE1
+  □"칸" @434,509 142x53
+   □"클립 버튼 · 참조와 첨부" 30x30 jc=center r8 #34363C stroke=#868A96/1
+    icon"파일 첨부" 16x16 #DBDEE1
+  □"칸" @576,509 142x53
+   □"클립 버튼 · 참조와 첨부" 30x30 jc=center r8 #383A40 stroke=#4A4C54/1
+    icon"파일 첨부" 16x16 #A3A8B2
+  rectangle"선" @24,562 690x1 #FFFFFF1C
+  text"모델 변경" @24,580 #C0C5CD 12/500/lh17 "모델 변경"
+  □"칸" @140,563 142x53
+   □"모델 선택" gap8 pad[8,10] r8
+    ellipse"모델 표시" 7x7 #62B08E
+    text"모델명" #DBDEE1 12/600/lh17 "GPT-6 Astra"
+    icon"모델 선택 화살표" 14x14 #A9AEB8
+  □"칸" @282,563 142x53
+   □"모델 선택" gap8 pad[8,10] r8 #3F4149
+    ellipse"모델 표시" 7x7 #62B08E
+    text"모델명" #DBDEE1 12/600/lh17 "GPT-6 Astra"
+    icon"모델 선택 화살표" 14x14 #A9AEB8
+  □"칸" @424,563 142x53
+   □"모델 선택" gap8 pad[8,10] r8 #4B4E57
+    ellipse"모델 표시" 7x7 #62B08E
+    text"모델명" #DBDEE1 12/600/lh17 "GPT-6 Astra"
+    icon"모델 선택 화살표" 14x14 #A9AEB8
+  □"칸" @566,563 142x53
+   □"모델 선택" gap8 pad[8,10] r8
+    ellipse"모델 표시" 7x7 #A3A8B2
+    text"모델명" #A3A8B2 12/600/lh17 "GPT-6 Astra"
+    icon"모델 선택 화살표" 14x14 #A3A8B2
+  rectangle"선" @24,616 690x1 #FFFFFF1C
+  text"새 세션" @24,634 #C0C5CD 12/500/lh17 "새 세션"
+  □"칸" @140,617 142x53
+   □"새 세션" gap6 pad[8,10] r8
+    icon"새 세션 아이콘" 14x14 #A9AEB8
+    text"새 세션 텍스트" #DBDEE1 12/600/lh17 "새 세션"
+  □"칸" @282,617 142x53
+   □"새 세션" gap6 pad[8,10] r8 #3F4149
+    icon"새 세션 아이콘" 14x14 #A9AEB8
+    text"새 세션 텍스트" #DBDEE1 12/600/lh17 "새 세션"
+  □"칸" @424,617 142x53
+   □"새 세션" gap6 pad[8,10] r8 #4B4E57
+    icon"새 세션 아이콘" 14x14 #A9AEB8
+    text"새 세션 텍스트" #DBDEE1 12/600/lh17 "새 세션"
+  □"칸" @566,617 142x53
+   □"새 세션" gap6 pad[8,10] r8
+    icon"새 세션 아이콘" 14x14 #A3A8B2
+    text"새 세션 텍스트" #A3A8B2 12/600/lh17 "새 세션"
+  rectangle"선" @24,670 690x1 #FFFFFF1C
+  text"더보기" @24,688 #C0C5CD 12/500/lh17 "더보기"
+  □"칸" @140,671 142x53
+   □"더보기" pad[8,10] r8
+    icon"더보기" 18x18 #A9AEB8
+  □"칸" @282,671 142x53
+   □"더보기" pad[8,10] r8 #3F4149
+    icon"더보기" 18x18 #A9AEB8
+  □"칸" @424,671 142x53
+   □"더보기" pad[8,10] r8 #4B4E57
+    icon"더보기" 18x18 #A9AEB8
+  □"칸" @566,671 142x53
+   □"더보기" pad[8,10] r8
+    icon"더보기" 18x18 #A3A8B2
+  rectangle"선" @24,724 690x1 #FFFFFF1C
+  text"중단" @24,742 #C0C5CD 12/500/lh17 "중단"
+  □"칸" @150,725 142x53
+   □"중단" 30x30 jc=center r10 #B4474F stroke=#D4777D/1
+    icon"중단 아이콘" 14x14 #FFFFFF
+  □"칸" @292,725 142x53
+   □"중단" 30x30 jc=center r10 #A03C44 stroke=#D4777D/1
+    icon"중단 아이콘" 14x14 #FFFFFF
+  □"칸" @434,725 142x53
+   □"중단" 30x30 jc=center r10 #8C3239 stroke=#C4666D/1
+    icon"중단 아이콘" 14x14 #FFFFFF
+  □"칸" @576,725 142x53
+   □"중단" 30x30 jc=center r10 #4A393C stroke=#5F484C/1
+    icon"중단 아이콘" 14x14 #CFA3A6
+  rectangle"선" @24,778 690x1 #FFFFFF1C
+  text"삭제" @24,796 #C0C5CD 12/500/lh17 "삭제"
+  □"칸" @150,779 142x53 gap8
+   □"삭제" pad[9,16] r9 #3F4149 stroke=#A9696F/1
+    text"버튼 이름" #F2B3B5 12/600/lh17 "삭제"
+  □"칸" @292,779 142x53 gap8
+   □"삭제" pad[9,16] r9 #4B4E57 stroke=#A9696F/1
+    text"버튼 이름" #F2B3B5 12/600/lh17 "삭제"
+  □"칸" @434,779 142x53 gap8
+   □"삭제" pad[9,16] r9 #34363C stroke=#A9696F/1
+    text"버튼 이름" #F2B3B5 12/600/lh17 "삭제"
+  □"칸" @576,779 142x53 gap8
+   □"삭제" pad[9,16] r9 #383A40 stroke=#4A4C54/1
+    text"버튼 이름" #A3A8B2 12/600/lh17 "삭제"
+  rectangle"선" @24,832 690x1 #FFFFFF1C
+  text"설치의 지금 단계" @24,850 #C0C5CD 12/500/lh17 "설치의 지금 단계"
+  □"칸" @150,833 142x53 gap8
+   □"엔진" 118x42 gap11 pad[0,12] r11 #6649E0 stroke=#8A72F0/1
+    □"표" 24x24 jc=center r12 #FFFFFF
+     text"4" #6649E0 12/700/lh17 "4"
+    text"엔진" #FFFFFF 14/700/lh20 "엔진"
+  text"누르지 않는 표시" @292,850 #C0C5CD 12/normal/lh17 "누르지 않는 표시"
+  rectangle"선" @24,886 690x1 #FFFFFF1C
+  text"울트라 전송" @24,910 #C0C5CD 12/500/lh17 "울트라 전송"
+  text"글이 없으면 안 나옴" @576,910 #C0C5CD 12/normal/lh17 "글이 없으면 안 나옴"
+  rectangle"선" @24,952 690x1 #FFFFFF1C
+  text"스웜 전송" @24,976 #C0C5CD 12/500/lh17 "스웜 전송"
+  text"글이 없으면 안 나옴" @576,976 #C0C5CD 12/normal/lh17 "글이 없으면 안 나옴"
+  rectangle"선" @24,1018 690x1 #FFFFFF1C
+  text"접은 화면의 동그라미" @24,1042 #C0C5CD 12/500/lh17 "접은 화면의 동그라미"
+  text"글이 없으면 안 나옴" @576,1042 #C0C5CD 12/normal/lh17 "글이 없으면 안 나옴"
+  □"울트라 전송" @150,896 122x46 gap9 pad[0,14.5] r12 #4326B5 stroke=#7E64E8/1
+   path"그림표" 17x17 #FFFFFF
+   □"글" fillxauto pad[1.5,0,0,0] jc=space_between
+    text"울트라 전송" #FFFFFF 13/600/lh19/ls-0.13 "울트라 전송"
+  □"울트라 전송" @292,896 122x46 gap9 pad[0,14.5] r12 #5436CC stroke=#937CF0/1
+   path"그림표" 17x17 #FFFFFF
+   □"글" fillxauto pad[1.5,0,0,0] jc=space_between
+    text"울트라 전송" #FFFFFF 13/600/lh19/ls-0.13 "울트라 전송"
+  □"울트라 전송" @434,896 122x46 gap9 pad[0,14.5] r12 #371D9B stroke=#7E64E8/1
+   path"그림표" 17x17 #FFFFFF
+   □"글" fillxauto pad[1.5,0,0,0] jc=space_between
+    text"울트라 전송" #FFFFFF 13/600/lh19/ls-0.13 "울트라 전송"
+  □"스웜 전송" @150,962 122x46 gap9 pad[0,14.5] r12 #8F1F2D stroke=#C4525E/1
+   path"그림표" 17x17 #FFFFFF
+   □"글" fillxauto pad[1.5,0,0,0] jc=space_between
+    text"스웜 전송" #FFFFFF 13/600/lh19/ls-0.13 "스웜 전송"
+  □"스웜 전송" @292,962 122x46 gap9 pad[0,14.5] r12 #A52737 stroke=#D4707A/1
+   path"그림표" 17x17 #FFFFFF
+   □"글" fillxauto pad[1.5,0,0,0] jc=space_between
+    text"스웜 전송" #FFFFFF 13/600/lh19/ls-0.13 "스웜 전송"
+  □"스웜 전송" @434,962 122x46 gap9 pad[0,14.5] r12 #781824 stroke=#C4525E/1
+   path"그림표" 17x17 #FFFFFF
+   □"글" fillxauto pad[1.5,0,0,0] jc=space_between
+    text"스웜 전송" #FFFFFF 13/600/lh19/ls-0.13 "스웜 전송"
+  □"울트라 전송" @150,1028 46x46 gap9 pad[0,14.5] r23 #4326B5 stroke=#7E64E8/1
+   path"그림표" 17x17 #FFFFFF
+  □"스웜 전송" @204,1028 46x46 gap9 pad[0,14.5] r23 #8F1F2D stroke=#C4525E/1
+   path"그림표" 17x17 #FFFFFF
+  □"울트라 전송" @292,1028 46x46 gap9 pad[0,14.5] r23 #5436CC stroke=#937CF0/1
+   path"그림표" 17x17 #FFFFFF
+  □"스웜 전송" @346,1028 46x46 gap9 pad[0,14.5] r23 #A52737 stroke=#D4707A/1
+   path"그림표" 17x17 #FFFFFF
+  □"울트라 전송" @434,1028 46x46 gap9 pad[0,14.5] r23 #371D9B stroke=#7E64E8/1
+   path"그림표" 17x17 #FFFFFF
+  □"스웜 전송" @488,1028 46x46 gap9 pad[0,14.5] r23 #781824 stroke=#C4525E/1
+   path"그림표" 17x17 #FFFFFF

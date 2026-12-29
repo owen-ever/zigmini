@@ -1,0 +1,71 @@
+□"최종 · 폰 설정 / 언어와 알림 / 어두운 화면" @4200,3440 390x844 col #313338
+ □"상태 표시줄" fillx44 gap6 pad[0,22]
+  text"9:41" #F2F3F5 14/700/lh20 "9:41"
+  □"사이" fillx1
+  icon"signal" 15x15 #F2F3F5
+  icon"wifi" 15x15 #F2F3F5
+  icon"battery-full" 18x18 #F2F3F5
+ □"화면 머리" fillx56 gap2 pad[0,8]
+  □"뒤로" 44x44 jc=center r13
+   icon"chevron-left" 22x22 #F2F3F5
+  text"언어와 알림" fillxauto #F2F3F5 19/800/lh25/ls-0.3 "언어와 알림"
+ rectangle"선" fillx1 #FFFFFF1C
+ □"내용" fillxfill col gap20 pad[18,18]
+  □"묶음 · 언어" fillxauto col gap4
+   text"언어" pad[0,0,4,0] #C0C5CD 13/800/lh19 "언어"
+   □"줄 모음" fillxauto col gap0
+    □"줄 · 한국어" fillx56 gap14
+     □"글" fillxauto col gap1
+      text"한국어" fillxauto #F2F3F5 15/600/lh20 "한국어"
+     □"고른 표시" 22x22 jc=center r11 #6649E0 stroke=#6649E0/1.5
+      ellipse"점" 10x10 #FFFFFF
+    rectangle"선" fillx1 #FFFFFF1C
+    □"줄 · English" fillx56 gap14
+     □"글" fillxauto col gap1
+      text"English" fillxauto #F2F3F5 15/600/lh20 "English"
+     □"고른 표시" 22x22 jc=center r11 stroke=#FFFFFF30/1.5
+   text"게이트웨이 웹 화면과 이 앱의 언어입" fillxauto #C0C5CD 12/normal/lh18 "게이트웨이 웹 화면과 이 앱의 언어입니다."
+  □"묶음 · 알림" fillxauto col gap4
+   text"알림" pad[0,0,4,0] #C0C5CD 13/800/lh19 "알림"
+   □"줄 모음" fillxauto col gap0
+    □"줄 · 확인함 알림만" fillx56 gap14
+     □"글" fillxauto col gap1
+      text"확인함 알림만" fillxauto #F2F3F5 15/600/lh20 "확인함 알림만"
+     □"고른 표시" 22x22 jc=center r11 #6649E0 stroke=#6649E0/1.5
+      ellipse"점" 10x10 #FFFFFF
+    rectangle"선" fillx1 #FFFFFF1C
+    □"줄 · 모든 답장 알림" fillx56 gap14
+     □"글" fillxauto col gap1
+      text"모든 답장 알림" fillxauto #F2F3F5 15/600/lh20 "모든 답장 알림"
+     □"고른 표시" 22x22 jc=center r11 stroke=#FFFFFF30/1.5
+  □"묶음 · 음성" fillxauto col gap4
+   text"음성" pad[0,0,4,0] #C0C5CD 13/800/lh19 "음성"
+   □"줄 모음" fillxauto col gap0
+    □"줄 · 음성 답변" fillx60 gap14
+     □"글" fillxauto col gap1
+      text"음성 답변" fillxauto #F2F3F5 15/600/lh20 "음성 답변"
+      text"답변을 소리로 읽습니다" fillxauto #C0C5CD 12/normal/lh17 "답변을 소리로 읽습니다"
+     □"스위치 · 켜짐" 44x26 pad3 jc=end r13 #6649E0
+      ellipse"손잡이" 20x20 #FFFFFF
+    rectangle"선" fillx1 #FFFFFF1C
+    □"줄 · 맥의 음성 구성" fillx60 gap14
+     □"글" fillxauto col gap1
+      text"맥의 음성 구성" fillxauto #F2F3F5 15/600/lh20 "맥의 음성 구성"
+      text"켜짐" fillxauto #C0C5CD 12/normal/lh17 "켜짐"
+     □"표시 · 보기만" gap5 pad[4,9] r8 #FFFFFF1A
+      text"보기만" #DBDEE1 12/700/lh17 "보기만"
+   text"음성 설치와 켜기·끄기는 맥의 웹 설" fillxauto #C0C5CD 12/normal/lh18 "음성 설치와 켜기·끄기는 맥의 웹 설정에서 합니다."
+ □"하단 탭" fillx82 pad[2,14,20,14]
+  □"탭 바" fillx60 gap2 pad4 r30 #383A40 stroke=#FFFFFF1C/1 shadow=3/12/#00000038
+   □"딸깍" fillx52 col gap2 jc=center r26
+    icon"messages-square" 20x20 #A9AEB8
+    text"딸깍" #C0C5CD 12/600/lh17 "딸깍"
+   □"확인함" fillx52 col gap2 jc=center r26
+    icon"inbox" 20x20 #A9AEB8
+    text"확인함" #C0C5CD 12/600/lh17 "확인함"
+   □"작업" fillx52 col gap2 jc=center r26
+    icon"activity" 20x20 #A9AEB8
+    text"작업" #C0C5CD 12/600/lh17 "작업"
+   □"더보기" fillx52 col gap2 jc=center r26 [glass plain]
+    icon"menu" 20x20 #F1EDFF
+    text"더보기" #F1EDFF 12/700/lh17 "더보기"

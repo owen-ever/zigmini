@@ -1,0 +1,177 @@
+□"최종 · 웹 설정 / 6 보안검사 / 밝은 화면" @10780,240 1440x1310 page
+ □"탐색 사이드바" @52,188 260xfill col gap18 pad[26,18,18,18] stroke=line/{"right":1}
+  □"브랜드" fillx32 gap10 pad[0,0,0,12]
+   text"브랜드 이름" ink-strong 18/800/lh26/ls-0.3 "zigmini"
+  □"연결 상태" fillxauto gap7 pad[8,10] r10 bar
+   ellipse"연결됨" 7x7 ok-dot
+   text"연결 설명" ink 12/600/lh17 "게이트웨이 연결됨"
+  □"주요 메뉴" fillxauto col gap5
+   □"딸깍" fillx42 gap11 pad[0,12] r11
+    icon"딸깍 아이콘" 17x17 icon
+    text"딸깍 제목" ink 14/600/lh20 "딸깍"
+   □"확인함" fillx42 gap11 pad[0,12] r14
+    icon"확인함 아이콘" 17x17 icon
+    text"확인함 제목" fillxauto ink 14/600/lh20 "확인함"
+    □"확인함 개수" autox20 pad[0,7] jc=center r10 accent
+     text"개수" #FFFFFF 12/700/lh17 "2"
+   □"작업 현황" fillx42 gap11 pad[0,12] r14
+    icon"작업 현황 아이콘" 17x17 icon
+    text"작업 현황 제목" ink 14/600/lh20 "작업 현황"
+   □"설정" fillx42 gap11 pad[0,12] r11 [glass main]
+    icon"설정 메뉴 아이콘" 17x17 main-ink
+    text"설정 메뉴 제목" main-ink 14/700/lh20 "설정"
+  □"에이전트" fillxauto col gap10 pad[8,10]
+   □"에이전트 머리말" fillxauto jc=space_between
+    text"섹션 제목" ink 12/700/lh17 "내 에이전트"
+    □"잠김 표시" gap5 pad[3,8] r9 chip
+     icon"lock" 12x12 icon
+     text"업데이트 예정" ink 12/600/lh17 "업데이트 예정"
+   □"에이전트 잠김 안내" fillxauto
+    text"에이전트 기능은 업데이트 뒤에 다시 열립니다" fillxauto ink-soft 12/normal/lh18 "에이전트 기능은 업데이트 뒤에\n다시 열립니다."
+  □"사이드바 여백" fillxfill
+  □"겹친 프로필 전환" 224x84 abs
+   □"뒤쪽 에이전트 프로필 · 클릭하여 앞으로" @9,25 206x58 abs r14 [glass plain]
+    icon"에이전트 아이콘" @12,33 14x14 icon
+    text"에이전트 이름" @32,32 ink 12/600/lh17 "메인 에이전트"
+    icon"프로필 전환" @186,34 12x12 icon
+   □"앞쪽 사용자 프로필" @0,0 224x51 gap9 pad[8,10] r14 #FFFFFF stroke=line/1 shadow=1/4/#1F21280F
+    □"사용자 아바타" 32x32 jc=center r11 chip
+     icon"사용자 아이콘" 16x16 ink
+    □"사용자 정보" fillxauto col gap1
+     text"사용자 이름" ink-strong 12/700/lh17 "사용자"
+     text"기기" ink-soft 12/normal/lh17 "내 Mac"
+ □"작업 공간" fillxfill col
+  □"설정 화면" fillxfill col gap20 pad[22,28,20,28] stroke=line
+   □"설정 머리" fillxauto
+    □"설정 제목" fillxauto col gap3
+     text"제목" ink-strong 18/800/lh26/ls-0.3 "설정"
+     text"설명" ink-soft 12/500/lh17 "화면과 사용 환경을 설정합니다."
+    □"매뉴얼" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+     icon"book-open" 14x14 ink
+     text"매뉴얼" ink 12/600/lh17 "매뉴얼"
+   rectangle"구분선" fillx1 line
+   □"설정 본문" fillxauto gap28
+    □"설정 목차" 196xauto col gap5
+     □"화면과 언어" fillx40 gap11 pad[0,12] r11
+      icon"palette" 17x17 icon
+      text"화면과 언어" ink 13/600/lh19 "화면과 언어"
+     □"음성" fillx40 gap11 pad[0,12] r11
+      icon"volume-2" 17x17 icon
+      text"음성" ink 13/600/lh19 "음성"
+     □"알림과 대화" fillx40 gap11 pad[0,12] r11
+      icon"bell" 17x17 icon
+      text"알림과 대화" ink 13/600/lh19 "알림과 대화"
+     □"모델 계정" fillx40 gap11 pad[0,12] r11
+      icon"key-round" 17x17 icon
+      text"모델 계정" ink 13/600/lh19 "모델 계정"
+     □"폰과 외부 접속" fillx40 gap11 pad[0,12] r11
+      icon"smartphone" 17x17 icon
+      text"폰과 외부 접속" ink 13/600/lh19 "폰과 외부 접속"
+     □"보안검사" fillx40 gap11 pad[0,12] r11 [glass main]
+      icon"shield-check" 17x17 main-ink
+      text"보안검사" main-ink 13/700/lh19 "보안검사"
+     □"자동 실행" fillx40 gap11 pad[0,12] r11
+      icon"calendar-clock" 17x17 icon
+      text"자동 실행" ink 13/600/lh19 "자동 실행"
+     □"업데이트와 정리" fillx40 gap11 pad[0,12] r11
+      icon"refresh-cw" 17x17 icon
+      text"업데이트와 정리" ink 13/600/lh19 "업데이트와 정리"
+    □"설정 내용 · 보안검사" fillxauto col gap22
+     □"구역 · 보안검사" fillxauto col gap12
+      text"보안검사" ink-strong 15/800/lh21/ls-0.3 "보안검사"
+      □"카드" fillxauto col gap14 pad16 r12 card stroke=line/1
+       □"엔진으로 가는 메시지 검사" fillxauto gap16
+        □"설명" fillxauto col gap4
+         □"항목 이름" gap4
+          text"엔진으로 가는 메시지 검사" ink 13/600/lh19 "엔진으로 가는 메시지 검사"
+          □"설명 보기(i)" 24x24 jc=center
+           icon"info" 16x16 icon
+         text"비밀값·홈 폴더 경로·내부 IP가 든 메시지" fillxauto ink-soft 12/normal/lh18 "비밀값·홈 폴더 경로·내부 IP가 든 메시지는 엔진에 보내기 전에 보류하고, 보낼지 묻습니다."
+        □"스위치 · 켜짐" 44x26 pad3 jc=end r13 accent
+         ellipse"손잡이" 20x20 #FFFFFF
+       rectangle"구분선" fillx1 line
+       □"결과물 검사" fillxauto gap16
+        □"설명" fillxauto col gap4
+         □"항목 이름" gap4
+          text"결과물 검사" ink 13/600/lh19 "결과물 검사"
+          □"설명 보기(i)" 24x24 jc=center
+           icon"info" 16x16 icon
+         text"게이트웨이 세션이 git commit·pus" fillxauto ink-soft 12/normal/lh18 "게이트웨이 세션이 git commit·push를 하기 전에 zigmini scan으로 파일의 비밀값·개인정보와 보안 기준 값을 검사합니다(git만)."
+        □"스위치 · 켜짐" 44x26 pad3 jc=end r13 accent
+         ellipse"손잡이" 20x20 #FFFFFF
+     □"구역 · 기억한 정확한 값" fillxauto col gap12
+      □"구역 머리" fillxauto jc=space_between
+       text"기억한 정확한 값" ink-strong 15/800/lh21/ls-0.3 "기억한 정확한 값"
+       □"줄" gap8
+        □"목록 확인 / 다시 시도" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+         text"목록 확인 / 다시 시도" ink 12/600/lh17 "목록 확인 / 다시 시도"
+        □"전체 삭제" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+         text"전체 삭제" danger-ink 12/600/lh17 "전체 삭제"
+      □"카드" fillxauto col gap14 pad16 r12 card stroke=line/1
+       text"이 설치에서 승인한 값만 다음 검사부터 허용" fillxauto ink-soft 12/normal/lh18 "이 설치에서 승인한 값만 다음 검사부터 허용합니다. 제거·전체 삭제는 실행 시점의 값을 지웁니다. 다음 검사에서 다시 보류되며 이미 시작한 전송은 취소하지 않습니다. 전송 허용은\n저장소·릴리스 보안검사에 영향이 없습니다. 값마다 \"저장소 검사에도 허용\"을 켠 값만 저장소 검사에서 통과합니다. 자동 항목(홈 폴더 경로·계정 이름)과 같은 값은 켤 수 없습니다."
+       □"값 example-value-1" fillxauto col
+        □"값과 버튼" fillxauto gap8
+         □"값" fillxauto col gap3
+          text"example-value-1" ink 12/600/IBM Plex Mono "example-value-1"
+          text"예시 · 12월 23일 오후 3:10 · 웹" ink-soft 12/normal/lh17 "예시 · 12월 23일 오후 3:10 · 웹"
+         □"저장소 검사에도 허용 켜짐" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+          text"저장소 검사에도 허용 켜짐" ink 12/600/lh17 "저장소 검사에도 허용 켜짐"
+         □"제거" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+          text"제거" danger-ink 12/600/lh17 "제거"
+       rectangle"구분선" fillx1 line
+       □"값 example-value-2" fillxauto col
+        □"값과 버튼" fillxauto gap8
+         □"값" fillxauto col gap3
+          text"example-value-2" ink 12/600/IBM Plex Mono "example-value-2"
+          text"예시 · 12월 22일 오전 9:41 · A" ink-soft 12/normal/lh17 "예시 · 12월 22일 오전 9:41 · Android 앱"
+         □"저장소 검사에도 허용 꺼짐" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+          text"저장소 검사에도 허용 꺼짐" ink 12/600/lh17 "저장소 검사에도 허용 꺼짐"
+         □"제거" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+          text"제거" danger-ink 12/600/lh17 "제거"
+       □"카드" fillxauto col gap10 pad16 r12 #FFFFFF stroke=danger-line/1
+        text"선택한 값 또는 실행 시점의 전체 값을 제거" fillxauto ink 12/normal/lh18 "선택한 값 또는 실행 시점의 전체 값을 제거합니다. 다음 검사부터 다시 보류되며 이미 시작한 전송은 취소되지 않습니다."
+        □"줄" gap8
+         □"제거 확인" autox36 gap6 pad[0,14] jc=center r9 [glass stop]
+          text"제거 확인" danger-ink 12/700/lh17 "제거 확인"
+         □"그대로 두기" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+          text"그대로 두기" ink 12/600/lh17 "그대로 두기"
+     □"구역 · 보안 기준" fillxauto col gap12
+      text"보안 기준" ink-strong 15/800/lh21/ls-0.3 "보안 기준"
+      □"카드" fillxauto col gap14 pad16 r12 card stroke=line/1
+       text"저장소·릴리스 보안검사가 찾는 개인 문자열입" fillxauto ink-soft 12/normal/lh18 "저장소·릴리스 보안검사가 찾는 개인 문자열입니다. 게이트웨이가 이 목록을 기준 파일로 내보내고, `zigmini scan`이 그 파일로 검사합니다. 홈 폴더 경로와 계정 이름은 자동 항목이라\n지울 수 없습니다. 값은 이 화면에서만 보입니다."
+       □"기준 추가" fillxauto gap8
+        □"입력칸 · 추가할 개인 문자열" fillx36 pad[0,12] r9 #FFFFFF stroke=line-strong/1
+         text"추가할 개인 문자열" fillxauto ink-soft 12/normal/lh17 "추가할 개인 문자열"
+        □"추가" autox36 gap6 pad[0,14] jc=center r9 [glass main]
+         text"추가" main-ink 12/700/lh17 "추가"
+        □"목록 확인 / 다시 시도" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+         text"목록 확인 / 다시 시도" ink 12/600/lh17 "목록 확인 / 다시 시도"
+       text"기준 파일: 개정 12 · 마지막 기록 오후" fillxauto ink-soft 12/normal/lh18 "기준 파일: 개정 12 · 마지막 기록 오후 3:12"
+       □"값 (이 맥의 홈 폴더 경로)" fillxauto col
+        □"값과 버튼" fillxauto gap8
+         □"값" fillxauto col gap3
+          text"(이 맥의 홈 폴더 경로)" ink 12/600/IBM Plex Mono "(이 맥의 홈 폴더 경로)"
+          text"자동 항목 · 홈 폴더 경로 · 읽기 전용" ink-soft 12/normal/lh17 "자동 항목 · 홈 폴더 경로 · 읽기 전용"
+         icon"lock" 14x14 icon
+       rectangle"구분선" fillx1 line
+       □"값 (이 맥의 계정 이름)" fillxauto col
+        □"값과 버튼" fillxauto gap8
+         □"값" fillxauto col gap3
+          text"(이 맥의 계정 이름)" ink 12/600/IBM Plex Mono "(이 맥의 계정 이름)"
+          text"자동 항목 · 계정 이름 · 읽기 전용" ink-soft 12/normal/lh17 "자동 항목 · 계정 이름 · 읽기 전용"
+         icon"lock" 14x14 icon
+       rectangle"구분선" fillx1 line
+       □"값 example-term" fillxauto col
+        □"값과 버튼" fillxauto gap8
+         □"값" fillxauto col gap3
+          text"example-term" ink 12/600/IBM Plex Mono "example-term"
+          text"추가 12월 20일" ink-soft 12/normal/lh17 "추가 12월 20일"
+         □"삭제" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+          text"삭제" danger-ink 12/600/lh17 "삭제"
+       □"카드" fillxauto col gap10 pad16 r12 #FFFFFF stroke=danger-line/1
+        text"이 용어를 기준에서 지웁니다. 다음 저장소 " fillxauto ink 12/normal/lh18 "이 용어를 기준에서 지웁니다. 다음 저장소 검사부터 이 값을 찾지 않습니다. 이미 시작한 검사는 바뀌지 않습니다."
+        □"줄" gap8
+         □"삭제 확인" autox36 gap6 pad[0,14] jc=center r9 [glass stop]
+          text"삭제 확인" danger-ink 12/700/lh17 "삭제 확인"
+         □"그대로 두기" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+          text"그대로 두기" ink 12/600/lh17 "그대로 두기"

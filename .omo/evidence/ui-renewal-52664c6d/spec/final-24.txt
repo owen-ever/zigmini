@@ -1,0 +1,83 @@
+□"최종 · 웹 작업 현황 / 연결 끊김 / 밝은 화면" @16940,240 1440x960 page
+ □"탐색 사이드바" @52,188 260xfill col gap18 pad[26,18,18,18] stroke=line/{"right":1}
+  □"브랜드" fillx32 gap10 pad[0,0,0,12]
+   text"브랜드 이름" ink-strong 18/800/lh26/ls-0.3 "zigmini"
+  □"연결 상태" fillxauto gap7 pad[8,10] r10 danger-wash
+   ellipse"연결됨" 7x7 #B4474F
+   text"연결 설명" danger-ink 12/600/lh17 "게이트웨이 재연결 중"
+  □"주요 메뉴" fillxauto col gap5
+   □"딸깍" fillx42 gap11 pad[0,12] r11
+    icon"딸깍 아이콘" 17x17 icon
+    text"딸깍 제목" ink 14/600/lh20 "딸깍"
+   □"확인함" fillx42 gap11 pad[0,12] r14
+    icon"확인함 아이콘" 17x17 icon
+    text"확인함 제목" fillxauto ink 14/600/lh20 "확인함"
+    □"확인함 개수" autox20 pad[0,7] jc=center r10 accent
+     text"개수" #FFFFFF 12/700/lh17 "2"
+   □"작업 현황" fillx42 gap11 pad[0,12] r11 [glass main]
+    icon"작업 현황 아이콘" 17x17 main-ink
+    text"작업 현황 제목" main-ink 14/700/lh20 "작업 현황"
+   □"설정" fillx42 gap11 pad[0,12] r14
+    icon"설정 메뉴 아이콘" 17x17 icon
+    text"설정 메뉴 제목" ink 14/600/lh20 "설정"
+  □"에이전트" fillxauto col gap10 pad[8,10]
+   □"에이전트 머리말" fillxauto jc=space_between
+    text"섹션 제목" ink 12/700/lh17 "내 에이전트"
+    □"잠김 표시" gap5 pad[3,8] r9 chip
+     icon"lock" 12x12 icon
+     text"업데이트 예정" ink 12/600/lh17 "업데이트 예정"
+   □"에이전트 잠김 안내" fillxauto
+    text"에이전트 기능은 업데이트 뒤에 다시 열립니다" fillxauto ink-soft 12/normal/lh18 "에이전트 기능은 업데이트 뒤에\n다시 열립니다."
+  □"사이드바 여백" fillxfill
+  □"겹친 프로필 전환" 224x84 abs
+   □"뒤쪽 에이전트 프로필 · 클릭하여 앞으로" @9,25 206x58 abs r14 [glass plain]
+    icon"에이전트 아이콘" @12,33 14x14 icon
+    text"에이전트 이름" @32,32 ink 12/600/lh17 "메인 에이전트"
+    icon"프로필 전환" @186,34 12x12 icon
+   □"앞쪽 사용자 프로필" @0,0 224x51 gap9 pad[8,10] r14 #FFFFFF stroke=line/1 shadow=1/4/#1F21280F
+    □"사용자 아바타" 32x32 jc=center r11 chip
+     icon"사용자 아이콘" 16x16 ink
+    □"사용자 정보" fillxauto col gap1
+     text"사용자 이름" ink-strong 12/700/lh17 "사용자"
+     text"기기" ink-soft 12/normal/lh17 "내 Mac"
+ □"작업 그림 칸" 764xfill col stroke=line/{"right":1}
+  □"머리" fillxauto col pad[22,28,18,28]
+   □"화면 머리" fillxauto gap12
+    □"화면 그림" 38x38 jc=center r13 #2A2C35
+     icon"activity" 19x19 #FFFFFF
+    □"화면 이름" fillxauto col gap3
+     text"작업 현황" ink-strong 18/800/lh26/ls-0.3 "작업 현황"
+     text"메인 에이전트가 맡긴 작업의 지금 상" ink-soft 12/500/lh17 "메인 에이전트가 맡긴 작업의 지금 상태"
+    □"표시 · 연결 끊김" gap5 pad[4,9] r8 danger-wash
+     icon"circle-alert" 13x13 danger-ink
+     text"연결 끊김" danger-ink 12/700/lh17 "연결 끊김"
+  rectangle"작업 상태창 · 지금 제품 화면 캡처 (3.0.0-beta)" 764x691.5 image(images/proposal-work-page-down-light-20261223.png)
+  □"아래 안내" fillxauto col gap12 pad[18,28]
+   □"끊김 줄" gap9
+    icon"circle-alert" 16x16 danger-ink
+    text"연결이 끊겼습니다." danger-ink 13/700/lh19 "연결이 끊겼습니다."
+    rectangle"선" 1x14 line-strong
+    text"다시 연결되면 작업 상태를 저절로 새" ink-soft 12/normal/lh17 "다시 연결되면 작업 상태를 저절로 새로 읽습니다."
+   □"단추"
+    □"지금 다시 연결" autox36 gap7 pad[0,14] jc=center r9 [glass main]
+     icon"refresh-cw" 14x14 main-ink
+     text"지금 다시 연결" main-ink 12/700/lh17 "지금 다시 연결"
+ □"작업 상세 칸" 416xfill col gap16 pad[24,20]
+  text"작업 상세" fillxauto ink-strong 15/800/lh20/ls-0.3 "작업 상세"
+  □"빈 모습" fillxauto col gap10 pad[26,0,20,0]
+   □"그림" 52x52 jc=center r16 bar
+    icon"wifi-off" 22x22 icon
+   text"연결되면 작업 상세가 다시 보입니다" fillxauto ink-strong 15/800/lh21/ls-0.3 "연결되면 작업 상세가 다시 보입니다"
+   text"지금은 새 소식을 받지 못합니다. 마" fillxauto ink-soft 13/normal/lh20 "지금은 새 소식을 받지 못합니다. 마지막으로 받은 때는 3분 전입니다."
+  rectangle"선" fillx1 line
+  □"연결이 끊긴 동안" fillxauto col gap12
+   text"연결이 끊긴 동안" ink-strong 13/800/lh19 "연결이 끊긴 동안"
+   □"항목" fillxauto gap10
+    icon"inbox" 16x16 icon
+    text"확인함의 답변은 다시 연결된 뒤에 보" fillxauto ink 12/500/lh18 "확인함의 답변은 다시 연결된 뒤에 보낼 수 있습니다."
+   □"항목" fillxauto gap10
+    icon"message-circle" 16x16 icon
+    text"쓰던 글은 입력칸에 그대로 남습니다." fillxauto ink 12/500/lh18 "쓰던 글은 입력칸에 그대로 남습니다."
+   □"항목" fillxauto gap10
+    icon"refresh-cw" 16x16 icon
+    text"다시 연결은 저절로 계속 시도합니다." fillxauto ink 12/500/lh18 "다시 연결은 저절로 계속 시도합니다."

@@ -1,0 +1,99 @@
+□"저사양 모드 · 폰 설정 · 스위치 꺼짐과 켜짐 / 어두운 화면 · 꺼짐" @980,5868 390x844 col #313338
+ □"상태 표시줄" fillx44 gap6 pad[0,22]
+  text"9:41" #F2F3F5 14/700/lh20 "9:41"
+  □"사이" fillx1
+  icon"signal" 15x15 #F2F3F5
+  icon"wifi" 15x15 #F2F3F5
+  icon"battery-full" 18x18 #F2F3F5
+ □"화면 머리" fillx56 pad[0,18]
+  text"더보기" fillxauto #F2F3F5 22/800/lh29/ls-0.3 "더보기"
+ rectangle"선" fillx1 #FFFFFF1C
+ □"내용" fillxfill col gap18 pad[16,18]
+  □"묶음 · 연결" fillxauto col gap4
+   text"연결" pad[0,0,4,0] #C0C5CD 13/800/lh19 "연결"
+   □"줄 모음" fillxauto col gap0
+    □"줄 · 게이트웨이" fillx60 gap14
+     □"그림" 24x24 jc=center
+      icon"monitor" 20x20 #DBDEE1
+     □"글" fillxauto col gap1
+      text"게이트웨이" fillxauto #F2F3F5 15/600/lh20 "게이트웨이"
+      text"내 Mac · 사용 중 · 연결됨" fillxauto #C0C5CD 12/normal/lh17 "내 Mac · 사용 중 · 연결됨"
+     icon"chevron-right" 18x18 #A9AEB8
+  □"묶음 · 설정" fillxauto col gap4
+   text"설정" pad[0,0,4,0] #C0C5CD 13/800/lh19 "설정"
+   □"줄 모음" fillxauto col gap0
+    □"줄 · 모델 계정" fillx60 gap14
+     □"그림" 24x24 jc=center
+      icon"key-round" 20x20 #DBDEE1
+     □"글" fillxauto col gap1
+      text"모델 계정" fillxauto #F2F3F5 15/600/lh20 "모델 계정"
+      text"Claude 2개 · ChatGPT " fillxauto #C0C5CD 12/normal/lh17 "Claude 2개"
+     □"표시 · 다시 로그인 필요" gap5 pad[4,9] r8 #B4474F38
+      text"다시 로그인 필요" #F2B3B5 12/700/lh17 "다시 로그인 필요"
+     icon"chevron-right" 18x18 #A9AEB8
+    rectangle"선" fillx1 #FFFFFF1C
+    □"줄 · 언어와 알림" fillx60 gap14
+     □"그림" 24x24 jc=center
+      icon"languages" 20x20 #DBDEE1
+     □"글" fillxauto col gap1
+      text"언어와 알림" fillxauto #F2F3F5 15/600/lh20 "언어와 알림"
+      text"한국어 · 확인함 알림만" fillxauto #C0C5CD 12/normal/lh17 "한국어 · 확인함 알림만"
+     icon"chevron-right" 18x18 #A9AEB8
+    rectangle"선" fillx1 #FFFFFF1C
+    □"줄 · 보안과 검증" fillx60 gap14
+     □"그림" 24x24 jc=center
+      icon"shield-check" 20x20 #DBDEE1
+     □"글" fillxauto col gap1
+      text"보안과 검증" fillxauto #F2F3F5 15/600/lh20 "보안과 검증"
+      text"메시지 검사 켜짐 · 결과물 검사 켜" fillxauto #C0C5CD 12/normal/lh17 "메시지 검사 켜짐 · 결과물 검사 켜짐"
+     icon"chevron-right" 18x18 #A9AEB8
+    rectangle"선" fillx1 #FFFFFF1C
+    □"줄 · 음성 답변" fillx60 gap14
+     □"그림" 24x24 jc=center
+      icon"volume-2" 20x20 #DBDEE1
+     □"글" fillxauto col gap1
+      text"음성 답변" fillxauto #F2F3F5 15/600/lh20 "음성 답변"
+      text"답변을 소리로 읽습니다" fillxauto #C0C5CD 12/normal/lh17 "답변을 소리로 읽습니다"
+     □"스위치 · 켜짐" 44x26 pad3 jc=end r13 #6649E0
+      ellipse"손잡이" 20x20 #FFFFFF
+    rectangle"선" fillx1 #FFFFFF1C
+    □"줄 · 저사양 모드" fillx76 gap14
+     □"그림" 24x24 jc=center
+      icon"gauge" 20x20 #DBDEE1
+     □"글" fillxauto col gap1
+      text"저사양 모드" fillxauto #F2F3F5 15/600/lh20 "저사양 모드"
+      text"투명한 버튼과 물결을 끄고 단순한 버" fillxauto #C0C5CD 12/normal/lh17 "투명한 버튼과 물결을 끄고 단순한 버튼으로 바꿉니다. 폰이 느릴 때 켜세요."
+     □"스위치 · 꺼짐" 44x26 pad3 jc=start r13 #6A6E79
+      ellipse"손잡이" 20x20 #FFFFFF
+  □"묶음 · 도움" fillxauto col gap4
+   text"도움" pad[0,0,4,0] #C0C5CD 13/800/lh19 "도움"
+   □"줄 모음" fillxauto col gap0
+    □"줄 · 매뉴얼" fillx60 gap14
+     □"그림" 24x24 jc=center
+      icon"book-open" 20x20 #DBDEE1
+     □"글" fillxauto col gap1
+      text"매뉴얼" fillxauto #F2F3F5 15/600/lh20 "매뉴얼"
+      text"한국어 · English" fillxauto #C0C5CD 12/normal/lh17 "한국어 · English"
+     icon"chevron-right" 18x18 #A9AEB8
+    rectangle"선" fillx1 #FFFFFF1C
+    □"줄 · 앱 버전" fillx60 gap14
+     □"그림" 24x24 jc=center
+      icon"smartphone" 20x20 #DBDEE1
+     □"글" fillxauto col gap1
+      text"앱 버전" fillxauto #F2F3F5 15/600/lh20 "앱 버전"
+      text"3.0.0-beta" fillxauto #C0C5CD 12/normal/lh17 "3.0.0-beta"
+     icon"chevron-right" 18x18 #A9AEB8
+ □"하단 탭" fillx82 pad[2,14,20,14]
+  □"탭 바" fillx60 gap2 pad4 r30 #383A40 stroke=#FFFFFF1C/1 shadow=3/12/#00000038
+   □"딸깍" fillx52 col gap2 jc=center r26
+    icon"messages-square" 20x20 #A9AEB8
+    text"딸깍" #C0C5CD 12/600/lh17 "딸깍"
+   □"확인함" fillx52 col gap2 jc=center r26
+    icon"inbox" 20x20 #A9AEB8
+    text"확인함" #C0C5CD 12/600/lh17 "확인함"
+   □"작업" fillx52 col gap2 jc=center r26
+    icon"activity" 20x20 #A9AEB8
+    text"작업" #C0C5CD 12/600/lh17 "작업"
+   □"더보기" fillx52 col gap2 jc=center r26 [glass plain]
+    icon"menu" 20x20 #F1EDFF
+    text"더보기" #F1EDFF 12/700/lh17 "더보기"

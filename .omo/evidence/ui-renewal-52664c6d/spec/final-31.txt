@@ -1,0 +1,101 @@
+□"최종 · 웹 첫 설치 / 폰 / 어두운 화면" @21560,1840 1440x960 #313338
+ □"설치 순서" 260xfill col gap24 pad[26,18] stroke=#FFFFFF1C/{"right":1}
+  □"브랜드" fillxauto gap10
+   □"브랜드 마크" 32x32 jc=center r11 #6649E0
+    icon"브랜드 아이콘" 17x17 #FFFFFF
+   text"브랜드 이름" #F2F3F5 18/800/lh26/ls-0.3 "zigmini"
+  □"묶음 · 설치" fillxauto col gap3
+   text"설치" pad[0,12] #C0C5CD 12/700/lh17 "설치"
+   □"언어" fillx42 gap11 pad[0,12] r11
+    □"표" 24x24 jc=center r12 #3E7F66
+     icon"check" 13x13 #FFFFFF
+    text"언어" #DBDEE1 14/600/lh20 "언어"
+   □"권한 동의" fillx42 gap11 pad[0,12] r11
+    □"표" 24x24 jc=center r12 #3E7F66
+     icon"check" 13x13 #FFFFFF
+    text"권한 동의" #DBDEE1 14/600/lh20 "권한 동의"
+   □"라이선스" fillx42 gap11 pad[0,12] r11
+    □"표" 24x24 jc=center r12 #3E7F66
+     icon"check" 13x13 #FFFFFF
+    text"라이선스" #DBDEE1 14/600/lh20 "라이선스"
+   □"엔진" fillx42 gap11 pad[0,12] r11
+    □"표" 24x24 jc=center r12 #3E7F66
+     icon"check" 13x13 #FFFFFF
+    text"엔진" #DBDEE1 14/600/lh20 "엔진"
+   □"시작" fillx42 gap11 pad[0,12] r11
+    □"표" 24x24 jc=center r12 #3E7F66
+     icon"check" 13x13 #FFFFFF
+    text"시작" #DBDEE1 14/600/lh20 "시작"
+  □"묶음 · zigmini 설정" fillxauto col gap3
+   text"zigmini 설정" pad[0,12] #C0C5CD 12/700/lh17 "zigmini 설정"
+   □"모델 계정" fillx42 gap11 pad[0,12] r11
+    □"표" 24x24 jc=center r12 #3E7F66
+     icon"check" 13x13 #FFFFFF
+    text"모델 계정" #DBDEE1 14/600/lh20 "모델 계정"
+   □"폰" fillx42 gap11 pad[0,12] r11 [glass plain]
+    □"표" 24x24 jc=center r12 #6649E0
+     text"2" #FFFFFF 12/700/lh17 "2"
+    text"폰" #F1EDFF 14/700/lh20 "폰"
+   □"완료" fillx42 gap11 pad[0,12] r11
+    □"표" 24x24 jc=center r12 #FFFFFF1A
+     text"3" #C0C5CD 12/700/lh17 "3"
+    text"완료" #C0C5CD 14/600/lh20 "완료"
+ □"가운데" fillxfill pad[64,0,48,0] jc=center
+  □"설치 내용" 760xfill col gap24
+   □"머리" fillxauto col gap8
+    text"3단계 중 2단계" #E3DCFF 12/700/lh17 "3단계 중 2단계"
+    text"폰" #F2F3F5 24/800/lh35/ls-0.3 "폰"
+    text"선택 사항입니다. 폰에서 zigmin" fillxauto #C0C5CD 14/normal/lh21 "선택 사항입니다. 폰에서 zigmini를 쓰려면 폰이 접속할 방법을 고르고, 내려받기 QR로 앱을 설치한 뒤,\n앱에서 등록 QR을 찍으세요."
+   rectangle"선" fillx1 #FFFFFF1C
+   □"본문" fillxfill col gap18
+    □"구역 · 외부 접속" fillxauto col gap12
+     text"외부 접속" #F2F3F5 15/800/lh21/ls-0.3 "외부 접속"
+     □"카드" fillxauto col gap14 pad16 r12 #0000001A stroke=#FFFFFF1C/1
+      text"지금: 자기 도메인 · https://zig" fillxauto #DBDEE1 12/600/lh18 "지금: 자기 도메인 · https://zigmini.example.com"
+      □"외부 접속 방식" fillxauto gap8
+       □"고르기 · 자기 도메인(https)" 220x36 gap8 pad[0,12] r9 [glass plain]
+        text"자기 도메인(https)" fillxauto #DBDEE1 12/600/lh17 "자기 도메인(https)"
+        icon"chevron-down" 14x14 #A9AEB8
+       □"입력칸 · https://zigmini." fillx36 pad[0,12] r9 #383A40 stroke=#FFFFFF30/1
+        text"https://zigmini.example." fillxauto #DBDEE1 12/normal/lh17 "https://zigmini.example.com"
+       □"바꾸기" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+        text"바꾸기" #F1EDFF 12/700/lh17 "바꾸기"
+      □"고를 수 있는 것" gap8
+       text"고를 수 있는 것" #C0C5CD 12/normal/lh17 "고를 수 있는 것"
+       □"표시 · 집 Wi-Fi만" pad[3,8] r8 #FFFFFF1A
+        text"집 Wi-Fi만" #DBDEE1 12/600/lh17 "집 Wi-Fi만"
+       □"표시 · Tailscale" pad[3,8] r8 #FFFFFF1A
+        text"Tailscale" #DBDEE1 12/600/lh17 "Tailscale"
+       □"표시 · 자기 도메인(https" pad[3,8] r8 #9C86F52E
+        text"자기 도메인(https)" #E3DCFF 12/600/lh17 "자기 도메인(https)"
+    □"나란히" fillxauto gap16
+     □"구역 · 기기 등록" fillxauto col gap12
+      text"기기 등록" #F2F3F5 15/800/lh21/ls-0.3 "기기 등록"
+      □"카드" fillxauto col gap14 pad16 r12 #0000001A stroke=#FFFFFF1C/1
+       □"등록 QR" fillxauto gap16
+        □"폰 등록 QR" 132x132 jc=center r12 #FFFFFF stroke=#FFFFFF30/1
+         icon"qr-code" 104x104 ink-strong
+        □"등록 안내" fillxauto col gap10
+         text"남은 시간 9:59" #E3DCFF 13/700/lh19 "남은 시간 9:59"
+         text"폰의 지그미니 앱에서 이 QR을 찍으세요. " fillxauto #C0C5CD 12/normal/lh18 "폰의 지그미니 앱에서 이 QR을 찍으세요. QR 하나는 10분 동안 한 번만 쓸 수\n있습니다."
+         □"새로 만들기" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+          text"새로 만들기" #DBDEE1 12/600/lh17 "새로 만들기"
+     □"구역 · 앱 내려받기" fillxauto col gap12
+      text"앱 내려받기" #F2F3F5 15/800/lh21/ls-0.3 "앱 내려받기"
+      □"카드" fillxauto col gap14 pad16 r12 #0000001A stroke=#FFFFFF1C/1
+       □"앱 QR" fillxauto gap16
+        □"앱 내려받기 QR" 132x132 jc=center r12 #FFFFFF stroke=#FFFFFF30/1
+         icon"qr-code" 104x104 ink-strong
+        □"내려받기 안내" fillxauto col gap10
+         text"남은 시간: 9:59" #E3DCFF 13/700/lh19 "남은 시간: 9:59"
+         text"지그미니 3.0.0-beta" #DBDEE1 12/600/lh17 "지그미니 3.0.0-beta"
+         text"출처를 알 수 없는 앱 설치를 허용해야 합니" fillxauto #C0C5CD 12/normal/lh18 "출처를 알 수 없는 앱 설치를 허용해야\n합니다. 휴대전화 카메라로 QR 코드를\n찍어 APK를 내려받은 뒤 설치하세요."
+         □"새로 만들기" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+          text"새로 만들기" #DBDEE1 12/600/lh17 "새로 만들기"
+   rectangle"선" fillx1 #FFFFFF1C
+   □"아래 단추" fillxauto gap10
+    □"이전" autox44 gap7 pad[0,16] jc=center r12 [glass plain]
+     text"이전" #DBDEE1 14/600/lh20 "이전"
+    □"사이" fillx1
+    □"다음" autox44 gap7 pad[0,16] jc=center r12 [glass plain]
+     text"다음" #F1EDFF 14/700/lh20 "다음"

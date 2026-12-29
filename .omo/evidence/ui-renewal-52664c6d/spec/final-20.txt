@@ -1,0 +1,175 @@
+□"최종 · 웹 설정 / 8 업데이트와 정리 / 밝은 화면" @13860,240 1440x1010 page
+ □"탐색 사이드바" @52,188 260xfill col gap18 pad[26,18,18,18] stroke=line/{"right":1}
+  □"브랜드" fillx32 gap10 pad[0,0,0,12]
+   text"브랜드 이름" ink-strong 18/800/lh26/ls-0.3 "zigmini"
+  □"연결 상태" fillxauto gap7 pad[8,10] r10 bar
+   ellipse"연결됨" 7x7 ok-dot
+   text"연결 설명" ink 12/600/lh17 "게이트웨이 연결됨"
+  □"주요 메뉴" fillxauto col gap5
+   □"딸깍" fillx42 gap11 pad[0,12] r11
+    icon"딸깍 아이콘" 17x17 icon
+    text"딸깍 제목" ink 14/600/lh20 "딸깍"
+   □"확인함" fillx42 gap11 pad[0,12] r14
+    icon"확인함 아이콘" 17x17 icon
+    text"확인함 제목" fillxauto ink 14/600/lh20 "확인함"
+    □"확인함 개수" autox20 pad[0,7] jc=center r10 accent
+     text"개수" #FFFFFF 12/700/lh17 "2"
+   □"작업 현황" fillx42 gap11 pad[0,12] r14
+    icon"작업 현황 아이콘" 17x17 icon
+    text"작업 현황 제목" ink 14/600/lh20 "작업 현황"
+   □"설정" fillx42 gap11 pad[0,12] r11 [glass main]
+    icon"설정 메뉴 아이콘" 17x17 main-ink
+    text"설정 메뉴 제목" main-ink 14/700/lh20 "설정"
+  □"에이전트" fillxauto col gap10 pad[8,10]
+   □"에이전트 머리말" fillxauto jc=space_between
+    text"섹션 제목" ink 12/700/lh17 "내 에이전트"
+    □"잠김 표시" gap5 pad[3,8] r9 chip
+     icon"lock" 12x12 icon
+     text"업데이트 예정" ink 12/600/lh17 "업데이트 예정"
+   □"에이전트 잠김 안내" fillxauto
+    text"에이전트 기능은 업데이트 뒤에 다시 열립니다" fillxauto ink-soft 12/normal/lh18 "에이전트 기능은 업데이트 뒤에\n다시 열립니다."
+  □"사이드바 여백" fillxfill
+  □"겹친 프로필 전환" 224x84 abs
+   □"뒤쪽 에이전트 프로필 · 클릭하여 앞으로" @9,25 206x58 abs r14 [glass plain]
+    icon"에이전트 아이콘" @12,33 14x14 icon
+    text"에이전트 이름" @32,32 ink 12/600/lh17 "메인 에이전트"
+    icon"프로필 전환" @186,34 12x12 icon
+   □"앞쪽 사용자 프로필" @0,0 224x51 gap9 pad[8,10] r14 #FFFFFF stroke=line/1 shadow=1/4/#1F21280F
+    □"사용자 아바타" 32x32 jc=center r11 chip
+     icon"사용자 아이콘" 16x16 ink
+    □"사용자 정보" fillxauto col gap1
+     text"사용자 이름" ink-strong 12/700/lh17 "사용자"
+     text"기기" ink-soft 12/normal/lh17 "내 Mac"
+ □"작업 공간" fillxfill col
+  □"설정 화면" fillxfill col gap20 pad[22,28,20,28] stroke=line
+   □"설정 머리" fillxauto
+    □"설정 제목" fillxauto col gap3
+     text"제목" ink-strong 18/800/lh26/ls-0.3 "설정"
+     text"설명" ink-soft 12/500/lh17 "화면과 사용 환경을 설정합니다."
+    □"매뉴얼" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+     icon"book-open" 14x14 ink
+     text"매뉴얼" ink 12/600/lh17 "매뉴얼"
+   rectangle"구분선" fillx1 line
+   □"설정 본문" fillxauto gap28
+    □"설정 목차" 196xauto col gap5
+     □"화면과 언어" fillx40 gap11 pad[0,12] r11
+      icon"palette" 17x17 icon
+      text"화면과 언어" ink 13/600/lh19 "화면과 언어"
+     □"음성" fillx40 gap11 pad[0,12] r11
+      icon"volume-2" 17x17 icon
+      text"음성" ink 13/600/lh19 "음성"
+     □"알림과 대화" fillx40 gap11 pad[0,12] r11
+      icon"bell" 17x17 icon
+      text"알림과 대화" ink 13/600/lh19 "알림과 대화"
+     □"모델 계정" fillx40 gap11 pad[0,12] r11
+      icon"key-round" 17x17 icon
+      text"모델 계정" ink 13/600/lh19 "모델 계정"
+     □"폰과 외부 접속" fillx40 gap11 pad[0,12] r11
+      icon"smartphone" 17x17 icon
+      text"폰과 외부 접속" ink 13/600/lh19 "폰과 외부 접속"
+     □"보안검사" fillx40 gap11 pad[0,12] r11
+      icon"shield-check" 17x17 icon
+      text"보안검사" ink 13/600/lh19 "보안검사"
+     □"자동 실행" fillx40 gap11 pad[0,12] r11
+      icon"calendar-clock" 17x17 icon
+      text"자동 실행" ink 13/600/lh19 "자동 실행"
+     □"업데이트와 정리" fillx40 gap11 pad[0,12] r11 [glass main]
+      icon"refresh-cw" 17x17 main-ink
+      text"업데이트와 정리" main-ink 13/700/lh19 "업데이트와 정리"
+    □"설정 내용 · 업데이트와 정리" fillxauto col gap22
+     □"구역 · 업데이트" fillxauto col gap12
+      text"업데이트" ink-strong 15/800/lh21/ls-0.3 "업데이트"
+      □"카드" fillxauto col gap14 pad16 r12 card stroke=line/1
+       □"버전" fillxauto gap8
+        □"버전 글" fillxauto col gap4
+         text"현재 버전: 3.0.0-beta" ink 13/600/lh19 "현재 버전: 3.0.0-beta"
+         text"새 버전: 3.1.0-beta" accent-ink 13/600/lh19 "새 버전: 3.1.0-beta"
+        □"변경 내용 보기" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+         icon"arrow-up-right" 14x14 ink
+         text"변경 내용 보기" ink 12/600/lh17 "변경 내용 보기"
+        □"지금 확인" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+         text"지금 확인" ink 12/600/lh17 "지금 확인"
+        □"업데이트" autox36 gap6 pad[0,14] jc=center r9 [glass main]
+         text"업데이트" main-ink 12/700/lh17 "업데이트"
+       text"업데이트하면 게이트웨이와 브리지가 다시 시작" fillxauto ink-soft 12/normal/lh18 "업데이트하면 게이트웨이와 브리지가 다시 시작됩니다. 연결과 진행 중인 대화나 작업이 잠시 끊길 수 있습니다."
+      □"나란히" fillxauto gap12
+       □"카드" fillxauto col gap10 pad16 r12 card stroke=line/1
+        text"답할 질문이 있을 때" ink 12/700/lh17 "답할 질문이 있을 때"
+        text"답을 기다리는 질문이 2개 있습니다. 확인함" fillxauto ink 12/normal/lh18 "답을 기다리는 질문이 2개 있습니다. 확인함에서 먼저\n답해 주세요. 답한 뒤 업데이트할 수 있습니다."
+        □"확인함 열기" autox36 gap6 pad[0,14] jc=center r9 [glass main]
+         text"확인함 열기" main-ink 12/700/lh17 "확인함 열기"
+       □"카드" fillxauto col gap10 pad16 r12 card stroke=line/1
+        text"동의가 필요할 때" ink 12/700/lh17 "동의가 필요할 때"
+        text"동의하려면 동의를 입력하세요" ink 12/600/lh17 "동의하려면 동의를 입력하세요"
+        □"입력칸 · 동의" fillx36 pad[0,12] r9 #FFFFFF stroke=line-strong/1
+         text"동의" fillxauto ink 12/normal/lh17 "동의"
+        □"줄" gap8
+         □"동의하고 업데이트" autox36 gap6 pad[0,14] jc=center r9 [glass main]
+          text"동의하고 업데이트" main-ink 12/700/lh17 "동의하고 업데이트"
+         □"그래도 업데이트" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+          text"그래도 업데이트" ink 12/600/lh17 "그래도 업데이트"
+       □"카드" fillxauto col gap10 pad16 r12 card stroke=line/1
+        text"업데이트하는 동안" ink 12/700/lh17 "업데이트하는 동안"
+        text"업데이트 중 (3.0.0-beta → 3.1" fillxauto ink 12/600/lh18 "업데이트 중 (3.0.0-beta → 3.1.0-beta): 내려받는 중"
+        □"진행 막대" fillx6 r3 track
+         rectangle"진행" 110x6 r3 accent
+     □"구역 · 정리" fillxauto col gap12
+      □"구역 머리" fillxauto jc=space_between
+       text"정리" ink-strong 15/800/lh21/ls-0.3 "정리"
+       □"줄" gap8
+        text"후보 3개 · 363MB" ink 12/600/lh17 "후보 3개 · 363MB"
+        □"고르기 칸" 20x20 jc=center r6 #FFFFFF stroke=line-strong/1.5
+        text"전체 선택" ink 12/600/lh17 "전체 선택"
+      □"카드" fillxauto col gap14 pad16 r12 card stroke=line/1
+       □"업데이트 남은 파일 · prev-2.6.0-beta.tgz" fillxauto gap12
+        □"고르기 칸" 20x20 jc=center r6 accent stroke=accent/1.5
+         icon"check" 13x13 #FFFFFF
+        □"항목" fillxauto col gap3
+         text"업데이트 남은 파일 · prev-2.6.0-" ink 13/600/lh19 "업데이트 남은 파일 · prev-2.6.0-beta.tgz"
+         text"업데이트 전에 보관한 이전 버전 파일 · 1" ink-soft 12/normal/lh17 "업데이트 전에 보관한 이전 버전 파일 · 12MB"
+       rectangle"구분선" fillx1 line
+       □"게이트웨이 Docker 이미지 · 옛 태그" fillxauto gap12
+        □"고르기 칸" 20x20 jc=center r6 #FFFFFF stroke=line-strong/1.5
+        □"항목" fillxauto col gap3
+         text"게이트웨이 Docker 이미지 · 옛 태그" ink 13/600/lh19 "게이트웨이 Docker 이미지 · 옛 태그"
+         text"dev도 previous도 아닌 옛 태그 ·" ink-soft 12/normal/lh17 "dev도 previous도 아닌 옛 태그 · 82일 · 351MB"
+        □"표시 · 되돌릴 수 없음" pad[3,8] r8 warn-wash
+         text"되돌릴 수 없음" warn-ink 12/600/lh17 "되돌릴 수 없음"
+       rectangle"구분선" fillx1 line
+       □"Docker 빌드 캐시" fillxauto gap12
+        □"고를 수 없음" 20x20 r6 track
+        □"항목" fillxauto col gap3
+         text"Docker 빌드 캐시" ink 13/600/lh19 "Docker 빌드 캐시"
+         text"다른 프로젝트와 함께 써서 크기만 보여 드립" ink-soft 12/normal/lh17 "다른 프로젝트와 함께 써서 크기만 보여 드립니다 · 1.3GB"
+       □"정리 버튼" fillxauto gap8
+        □"기록 보기" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+         text"기록 보기" ink 12/600/lh17 "기록 보기"
+        □"빈 곳" fillx1
+        □"선택한 항목 정리" autox36 gap6 pad[0,14] jc=center r9 [glass main]
+         text"선택한 항목 정리" main-ink 12/700/lh17 "선택한 항목 정리"
+      □"카드" fillxauto col gap14 pad16 r12 card stroke=line/1
+       □"업데이트 남은 파일 자동 정리" fillxauto gap16
+        □"설명" fillxauto col gap4
+         □"항목 이름" gap4
+          text"업데이트 남은 파일 자동 정리" ink 13/600/lh19 "업데이트 남은 파일 자동 정리"
+         text"켜면 게이트웨이가 이 목록의 "업데이트 남은" fillxauto ink-soft 12/normal/lh18 "켜면 게이트웨이가 이 목록의 \"업데이트 남은 파일\" 항목을 주기마다 한 번 휴지통으로 옮깁니다. 가장 최근에 저장한 이전 버전과 진행 중인 업데이트의 파일은 남겨 둡니다.\n업데이트 중에는 실행하지 않습니다. 처음에는 꺼져 있습니다."
+        □"스위치 · 켜짐" 44x26 pad3 jc=end r13 accent
+         ellipse"손잡이" 20x20 #FFFFFF
+       □"주기" fillxauto gap8
+        text"주기" ink 12/600/lh17 "주기"
+        □"고르기 · 직접 입력" 150x36 gap8 pad[0,12] r9 [glass plain]
+         text"직접 입력" fillxauto ink 12/600/lh17 "직접 입력"
+         icon"chevron-down" 14x14 icon
+        □"입력칸 · 14" 90x36 pad[0,12] r9 #FFFFFF stroke=line-strong/1
+         text"14" fillxauto ink 12/normal/lh17 "14"
+        text"일수" ink-soft 12/normal/lh17 "일수"
+        □"저장" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+         text"저장" ink 12/600/lh17 "저장"
+        text"다음 실행: 12월 30일 오전 4:00" accent-ink 12/600/lh17 "다음 실행: 12월 30일 오전 4:00"
+        □"빈 곳" fillx1
+        □"표시 · 1일" pad[3,8] r8 chip
+         text"1일" ink 12/600/lh17 "1일"
+        □"표시 · 7일" pad[3,8] r8 chip
+         text"7일" ink 12/600/lh17 "7일"
+        □"표시 · 30일" pad[3,8] r8 chip
+         text"30일" ink 12/600/lh17 "30일"
