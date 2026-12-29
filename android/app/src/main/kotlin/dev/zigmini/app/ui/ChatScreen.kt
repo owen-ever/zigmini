@@ -289,18 +289,22 @@ fun ChatScreen(state: UiState, actions: AppActions, railed: Boolean = false) {
     val currentModes by rememberUpdatedState(shownModes)
     // The send button's own send. A mode goes beside the same draft (input.text `mode`) on the same ways out. A send that
     // is not taken (offline, a failed upload) keeps the draft.
+    // Bug 890: the keyboard keeps the last word underlined while it may still change it, as the last syllable of a Korean text always
+    // is. A press ends that word first, so the text goes out as it is seen; the field then starts the keyboard anew, and nothing of the
+    // word comes back into it.
     val send: (SendMode?) -> Unit = { mode ->
-        val sending = draft
+        val sending = draft.copy(composition = null)
+        setDraft(sending)
         val conv = state.chat.conv
-        val sent: () -> Unit = { if (currentConv == conv && currentDraft == sending) setDraft(TextFieldValue()) }
+        val sent: () -> Unit = { if (currentConv == conv && currentDraft.text == sending.text) setDraft(TextFieldValue()) }
         if (mode != null) actions.sendMode(sending.text, mode, sent)
         else if (sendsText(state)) {
-            if (sending.composition == null && actions.send(sending.text)) setDraft(TextFieldValue())
+            if (actions.send(sending.text)) setDraft(TextFieldValue())
         } else actions.sendWithImages(sending.text, sent)
     }
     // A tap on a pill that is on its way out, or after another tap already sent the draft, sends nothing.
     val sendMode: (SendMode) -> Unit = { mode ->
-        if (mode in currentModes && takesMode(draft.text) && draft.composition == null) send(mode)
+        if (mode in currentModes && takesMode(draft.text)) send(mode)
     }
     // Android 13 and newer: the glass of the send mode pills shows the messages behind it (ui/SendModeGlass.kt).
     val backdrop = rememberSendModeBackdrop()
