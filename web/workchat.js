@@ -565,13 +565,13 @@ export function mountWorkChat(element, page) {
 
 	return {
 		controls,
-		/** What happened last in the conversation: the user's newest text, the answer to it, and the end of the work. */
+		/** What happened last in the conversation: the user's newest text, or the answer to it once the work is over, and the end of the work. */
 		events() {
 			const { rows: all, work } = chat.view(), found = [];
 			const at = all.findLastIndex((row) => row.type === "user");
-			if (at >= 0) found.push({ at: all[at].at, text: t("workchat.event.direct") });
-			const answer = at < 0 ? undefined : all.slice(at + 1).find((row) => row.type === "answer");
+			const answer = work?.ended && at >= 0 ? all.slice(at + 1).find((row) => row.type === "answer") : undefined;
 			if (answer) found.push({ at: answer.at, text: t("workchat.event.answered") });
+			else if (at >= 0) found.push({ at: all[at].at, text: t("workchat.event.direct") });
 			if (asked.length > 0) found.push({ at: asked.at(-1).at, text: t("workchat.event.asked") });
 			if (work?.ended) found.push({ at: work.updatedAt, text: t(`workchat.event.${work.state}`) });
 			return found;

@@ -828,7 +828,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		results()[0]!.click();
 		deepStrictEqual([w.shown(".progress-output").length, results()[0]!.getAttribute("aria-expanded")], [0, "false"]);
 	} },
-	{ name: "G03 the detail hears what happened last: the user's newest text, the answer to it, and the end of the work", run(m) {
+	{ name: "G03 the detail hears what happened last: of a work that goes on the user's newest text, of one that is over the answer to it, and the end of the work", run(m) {
 		const w = world(m);
 		const told = () => w.view.events().map(({ at: when, text }) => [when, text]);
 		w.view.open("a");
@@ -837,12 +837,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(told(), [[at(3), w.text("workchat.event.direct")]]);
 		w.row(answer("e2", 4, "new answer"));
 		w.row(answer("e3", 5, "and more"));
-		const both = [[at(3), w.text("workchat.event.direct")], [at(4), w.text("workchat.event.answered")]];
-		deepStrictEqual(told(), both);
+		// A text takes a work that goes on further, whatever it says to it first.
+		deepStrictEqual(told(), [[at(3), w.text("workchat.event.direct")]]);
 		for (const state of ["completed", "cancelled"] as const) {
 			w.work({ state, ended: true, updatedAt: at(9) });
-			deepStrictEqual(told(), [...both, [at(9), w.text(`workchat.event.${state}`)]]);
+			deepStrictEqual(told(), [[at(4), w.text("workchat.event.answered")], [at(9), w.text(`workchat.event.${state}`)]]);
 		}
+		w.row(user(3, 10, "one more"));
+		deepStrictEqual(told()[0], [at(10), w.text("workchat.event.direct")]);
 	} },
 	{ name: "Q01 a question of the work stands where it was asked, keeps its card while it waits and leaves with its answer", run(m) {
 		const w = world(m);

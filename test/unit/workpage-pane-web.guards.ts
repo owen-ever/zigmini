@@ -463,14 +463,18 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		r.page.select("w5");
 		strictEqual(await r.answer(good(detailOf({ createdAt: ago(30), lastActivityAt: ago(7) }))), true);
 		deepStrictEqual(lines(r.detail), [["ok", t("workpage.activity.progress"), minutes(7)], started]);
-		// A work that is over makes no progress any more: no line for it, no colour, and its last report stands here and not under its title too.
+		// A work that is over makes no progress any more: no line for it and no colour. The page says that it ended, so the report that ended it is
+		// said neither here nor under the title. A page that does not say it leaves the report.
 		own.said.events = [{ at: ago(9), text: "event 9" }];
 		r.page.select("w6");
-		strictEqual(await r.answer(good(detailOf({ createdAt: ago(30), lastActivityAt: ago(5), reason: "all done", activity: [{ at: ago(8), kind: "completed", summary: "all done" }] }))), true);
-		deepStrictEqual([lines(r.detail), texts(r.detail, ".work-reason")], [[["rest", "all done", minutes(8)], ["rest", "event 9", minutes(9)], started], []]);
+		strictEqual(await r.answer(good(detailOf({ createdAt: ago(30), lastActivityAt: ago(5), reason: "all done", activity: [{ at: ago(20), kind: "completed", summary: "step one" }, { at: ago(8), kind: "completed", summary: "all done" }] }))), true);
+		deepStrictEqual([lines(r.detail), texts(r.detail, ".work-reason")], [[["rest", "event 9", minutes(9)], ["rest", "step one", minutes(20)], started], []]);
+		own.said.events = [];
+		r.page.talk(own.talk);
+		deepStrictEqual(lines(r.detail), [["rest", "all done", minutes(8)], ["rest", "step one", minutes(20)], started]);
 		// Without the part: the reports alone in their own colours, the reason, and the line that there are none.
 		r.page.talk(null);
-		deepStrictEqual([lines(r.detail).map((line) => line[0]), texts(r.detail, ".work-reason")], [["ok"], ["all done"]]);
+		deepStrictEqual([lines(r.detail).map((line) => line[0]), texts(r.detail, ".work-reason")], [["ok", "ok"], ["all done"]]);
 		r.page.select("w5");
 		strictEqual(await r.answer(good(detailOf({ createdAt: ago(30), lastActivityAt: ago(7) }))), true);
 		deepStrictEqual([lines(r.detail), texts(r.detail, ".work-quiet")], [[], [t("workpage.activity.empty")]]);

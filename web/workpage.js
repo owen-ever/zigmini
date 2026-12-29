@@ -361,8 +361,11 @@ export function createWorkPage({ counts, notes, detail, fetchDetail, copyId, ope
 	 */
 	function recent(row, body) {
 		const over = OVER.includes(row.state);
-		const lines = [...body.activity.map(told), ...own.events(row.id).map(({ at, text }) => lineOf(at, "rest", text))];
-		lines.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+		const newest = (a, b) => Date.parse(b.at) - Date.parse(a.at);
+		const events = own.events(row.id), last = [...body.activity].sort(newest)[0];
+		// The page says that the work ended, so the report that ended it is not said once more.
+		const reports = over && events.length > 0 ? body.activity.filter((report) => report !== last || report.kind !== "completed") : body.activity;
+		const lines = [...reports.map(told), ...events.map(({ at, text }) => lineOf(at, "rest", text))].sort(newest);
 		const sign = body.lastActivityAt;
 		if (!over && sign !== null && !(lines.length > 0 && Date.parse(lines[0].at) > Date.parse(sign))) lines.unshift(lineOf(sign, "ok", t("workpage.activity.progress")));
 		if (!over && lines[0]?.tone === "rest") lines[0].tone = "ok";
