@@ -12,7 +12,7 @@ const EQUIVALENT: Record<string, string> = {};
 test("bug 223 guards kill a fresh seeded sample of compaction failure log mutants", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
 	const candidates = enumerateMutants(MUTATION_REGIONS, [
-		{ name: "private-key-block-bypass", pattern: /const withoutPrivateKeys = .*;/g, replace: () => "const withoutPrivateKeys = text;" },
+		{ name: "private-key-block-bypass", pattern: /const clean = text\.replace.*;/g, replace: () => "const clean = text;" },
 		{ name: "diagnostic-change", pattern: /"estimate" \|\| fields\.inputTokensSource === "provider"/g, replace: () => '"estimate" || fields.inputTokensSource !== "provider"' },
 	]).filter((mutant) => !(mutant.id in EQUIVALENT));
 	const privateKey = candidates.filter((mutant) => mutant.operator === "private-key-block-bypass");

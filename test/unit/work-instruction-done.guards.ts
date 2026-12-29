@@ -28,7 +28,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/store.ts", anchor: "export function instructionDone(" },
 	{ file: "src/store.ts", anchor: "completeWork(workId: string, requestKey: string, summary: string): void {" },
 	{ file: "src/store.ts", anchor: "isScheduledWork(workId: string): boolean {" },
-	{ file: "src/store.ts", anchor: "const waits = isGatewayNotice(request.payload)", lines: 3 },
+	{ file: "src/store.ts", anchor: "const keeps = request.kind !== \"instruct\"", lines: 3 },
 	{ file: "src/store.ts", anchor: "standingWait(workId: string): WorkUpdate | null {" },
 	{ file: "src/store.ts", anchor: "private reportsOnLastAsked(workId: string)" },
 	{ file: "src/store.ts", anchor: "const nextStatus = instructionDone(report)", lines: 1 },
@@ -51,6 +51,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/work-watch.ts", anchor: 'if (live.streaming === null) return unread(input, config, stored(input, "runtime_unknown"), command);', lines: 1 },
 	{ file: "src/hub.ts", anchor: "...(instructionDone(update) ? { instruction_done: true } : {})", lines: 1 },
 	{ file: "src/hub.ts", anchor: "let room = WORK_WAKE_DETAILS;", lines: 8 },
+	{ file: "src/hub.ts", anchor: "const notClosed = ({ kind, workId }: WorkUpdate) => {" },
+	{ file: "src/hub.ts", anchor: "(carried.some((update) => \"not_closed\" in update)", lines: 1 },
 	{ file: "src/hub.ts", anchor: "(carried.some((update) => \"details_left_out\" in update)", lines: 1 },
 	{ file: "src/hub.ts", anchor: "(updates.some(instructionDone) ?", lines: 1 },
 	{ file: "src/omo-check-policy.ts", anchor: 'const kind = instructionDone(update) ? "completed" : update.kind;', lines: 1 },
@@ -611,6 +613,30 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(["zgw_work_send", "zgw_work_close"].map((tool) => sent[0]!.instruction.includes(tool)), [done, done]);
 		});
 	} },
+	// Bug 879: main took the kind of the report for the state of the work.
+	{ name: "the wake says when a report that should end its work came too late for that", run: async (m) => withHub(m.line, async (t) => {
+		const sent: { updates: { work_id: string; not_closed?: unknown }[]; instruction: string }[] = [];
+		const command = t.engine.command.bind(t.engine);
+		t.engine.command = async (type, params = {}, onQueued) => {
+			if (type === "send_custom_message") sent.push(JSON.parse(String(params.content)));
+			return await command(type, params, onQueued);
+		};
+		await t.ready();
+		const reported = (key: string, kind: "completed" | "failed" | "cancelled" | "waiting", newer: boolean) => {
+			const { work } = t.store.createWork({ ownerConv: "main", title: key, goal: "g", cwd: "/w", sessionPath: `/sessions/${key}.jsonl`, requestKey: key, sourceSessionPath: "/sessions/main.jsonl", payload: { instructions: "go" } });
+			if (newer) t.store.addWorkCommand(work.id, { kind: "instruct", requestKey: `${key}-2`, sourceSessionPath: "/sessions/main.jsonl", payload: { instructions: "go on" } });
+			t.store.recordWorkUpdate(work.id, { sourceKey: key, kind, commandSeq: 1, summary: "s", details: {} });
+			return work.id;
+		};
+		const late = (["completed", "failed", "cancelled"] as const).map((kind) => reported(`late-${kind}`, kind, true));
+		const others = [reported("in-time", "completed", false), reported("waits", "waiting", true)];
+		void t.hub.notifyWorkUpdates("main");
+		await turns();
+		strictEqual(sent.length, 1);
+		deepStrictEqual(sent[0]!.updates.map(({ work_id, not_closed }) => [work_id, not_closed]),
+			[...late.map((id) => [id, { status: "submitted", latest_command_seq: 2 }]), ...others.map((id) => [id, undefined])]);
+		ok(sent[0]!.instruction.includes("not_closed"));
+	}) },
 	{ name: "the wake carries the whole reports, and says which details it left out", run: async (m) => {
 		for (const long of [false, true]) await withHub(m.line, async (t) => {
 			const sent: { updates: Record<string, unknown>[]; instruction: string }[] = [];

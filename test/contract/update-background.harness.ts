@@ -104,6 +104,8 @@ export interface Card {
 }
 
 export interface ScenarioOptions {
+	/** The test-only entry the gateway starts through, for a feature that ships closed. */
+	readonly gatewayEntry?: string;
 	readonly instructions: (probe: string) => string;
 	/** After this many seconds an eval cell detaches by itself; 600 keeps a running cell in the foreground. */
 	readonly foregroundSeconds?: number;
@@ -175,7 +177,7 @@ export async function scenario(options: ScenarioOptions, run: (s: Scenario) => P
 		gateway = null;
 	};
 	const startGateway = async () => {
-		const proc = Bun.spawn(["bun", "src/main.ts"], { cwd: ROOT, env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+		const proc = Bun.spawn(["bun", ...(options.gatewayEntry ? [options.gatewayEntry] : []), "src/main.ts"], { cwd: ROOT, env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
 		const watched = waitForLine(proc, /zigmini-gateway listening on/, "gateway", 120_000, (text) => { logs.push(text); });
 		gateway = { proc, drained: watched.drained };
 		await watched.ready;

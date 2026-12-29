@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
+import { homedir } from "node:os";
 import { AGENTS_LOCKED, agentFeatureLocked, agentRouteLocked, agentsLockedResponse } from "./agent/lock.ts";
 import { GatewayHostGuard } from "./gateway-hosts.ts";
 import { httpAnswers } from "./http-answers.ts";
@@ -86,6 +87,9 @@ import { NotificationSettingsApi, ReplyNotifications } from "./reply-notificatio
 import { DecisionStoreError, Store } from "./store.ts";
 import { TranscriptLog } from "./transcript.ts";
 import { WorkRouter } from "./work.ts";
+import { WorkChatApi } from "./work-chat-api.ts";
+import { hiddenWorkFile, workChatLocked, workTodoLocked } from "./work-chat-lock.ts";
+import { WorkTodoApi } from "./work-todo.ts";
 import { WorkSlotError, WorkStatusFeed } from "./work-status.ts";
 import { heavyOwned, heavySlotsDir, HeavySlotWatch, readSessionHeader } from "./heavy-slots.ts";
 import { HeavyCapacityPublisher, openWorks } from "./heavy-capacity-publisher.ts";
@@ -372,6 +376,9 @@ updateCleanup.start();
 const agentFiles = new AgentFileStore();
 const agentApi = new AgentApi(agentFiles, store, hub);
 let workCompactionChecker: ReturnType<typeof defaultChecker> | undefined;
+/** Work 5417268e: talking to a work in its own conversation; null while src/work-chat-lock.ts keeps it closed, and until the gateway's parts are made. */
+let workChat: WorkChatApi | null = null;
+let workTodo: WorkTodoApi | null = null;
 const watcher = new WorkWatcher(store, {
 	requestStatus: (workId, requestKey, instructions) => {
 		work.requestStatus(workId, requestKey, instructions);
@@ -435,9 +442,11 @@ const workChecks = new WorkChecks({
 	changed: () => watcher.schedule(),
 });
 workChecks.run();
-const workStatus = new WorkStatusFeed(store, hub, watcher, (data) => publish({
-	v: PROTOCOL_VERSION, id: `w${data.rev}-${Date.now().toString(36)}`, ts: new Date().toISOString(), conv: "*", type: "work.status", data,
-}), () => heavySlots.snapshot(), { dir: heavySlotsDir(process.env), now: Date.now });
+const workStatus = new WorkStatusFeed(store, hub, watcher, (data) => {
+	publish({ v: PROTOCOL_VERSION, id: `w${data.rev}-${Date.now().toString(36)}`, ts: new Date().toISOString(), conv: "*", type: "work.status", data });
+	workChat?.changed();
+	workTodo?.changed();
+}, () => heavySlots.snapshot(), { dir: heavySlotsDir(process.env), now: Date.now });
 let syncQuestionNotifications: () => void = () => {};
 
 const omoToken = readFileSync(config.omoTokenFile, "utf8").trim();
@@ -614,7 +623,9 @@ const work = new WorkRouter(store, omo, {
 		watcher.schedule();
 		workStatus.schedule();
 		void hub.notifyWorkUpdates(work.ownerConv);
+		workChat?.changed(work.id);
 	},
+	pictures: (names) => hub.pictures(names),
 	onModelChanged() {
 		workStatus.schedule();
 	},
@@ -633,6 +644,8 @@ const work = new WorkRouter(store, omo, {
 	// Work 0d5f1d7d: a work whose tools the engine refuses for a broken settings file is told in its owner's chat.
 	onWorkEvent(workId, event) {
 		watcherHooks.onWorkEvent(workId, event);
+		workChat?.onEvent(workId, event);
+		workTodo?.onEvent(workId, event);
 		if (event.type !== "tool_execution_end") return;
 		const item = store.getWork(workId);
 		if (item) hub.workToolResult(item, event);
@@ -691,6 +704,10 @@ const decisions = new DecisionService(store, {
 	watcher.schedule();
 }, { onHistory: (event) => hub.publishStored(event), guard: messageGuard });
 securityDecisionRefresh = () => decisions.refresh();
+if (!workChatLocked()) {
+	workChat = new WorkChatApi({ store, work, watcher, board: workStatus, guard: messageGuard, checker: defaultChecker(), home: homedir(), mediaDir: config.mediaDir, admit: (operation) => hub.admitWorkRequest(operation), envelope });
+}
+if (!workTodoLocked()) workTodo = new WorkTodoApi({ work: (id) => store.getWork(id), checker: defaultChecker(), home: homedir(), envelope });
 // 294 C3 caller helper: owner principal for tool permission answers and edits (web cookie/nonce or approved device).
 const agentToolClients = new AgentToolClients({
 	webOrigins: [`http://127.0.0.1:${config.port}`, `http://localhost:${config.port}`], generation: crypto.randomUUID(),
@@ -827,6 +844,7 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 			"conv" in msg ? msg.conv : "*"));
 		return;
 	}
+	if (workChat?.message(ws, msg) || workTodo?.message(ws, msg)) return;
 	switch (msg.type) {
 		case "hello": {
 			if (
@@ -852,7 +870,7 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 				for (const r of reminders.pending(Date.now())) ws.send(envelope("reminder", r));
 				return;
 			}
-			ws.send(envelope("state.snapshot", { ...snapshot, workStatus: workStatus.refresh(), ...snapshotCapabilities(msg.data, documentSelector !== null) }));
+			ws.send(envelope("state.snapshot", { ...snapshot, workStatus: workStatus.refresh(), ...(workChat ? { workChat: true } : {}), ...(workTodo ? { workTodo: true } : {}), ...snapshotCapabilities(msg.data, documentSelector !== null) }));
 			if (ws.data.trusted) {
 				ws.send(envelope("device.list", deviceList()));
 			}
@@ -992,7 +1010,7 @@ const SETUP_PATH = "/setup";
 async function serveStatic(pathname: string): Promise<Response> {
 	const rel = pathname === "/" || pathname === SETUP_PATH ? "index.html" : pathname.slice(1);
 	const full = normalize(join(config.webDir, rel));
-	if (!full.startsWith(normalize(config.webDir))) return new Response("not found", { status: 404 });
+	if (!full.startsWith(normalize(config.webDir)) || hiddenWorkFile(pathname)) return new Response("not found", { status: 404 });
 	const file = Bun.file(full);
 	// A web font never changes: its folder names the version (web/vendor/pretendard-<version>), and a new version gets a new folder.
 	const cache = rel.endsWith(".woff2") ? "public, max-age=31536000, immutable" : "no-cache";
@@ -1409,6 +1427,8 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 	const workDetail = handleWorkDetail(req, url, { store, lastActivityAt: (path) => workActivity.lastActivityAt(path) });
 	if (workDetail !== null) return workDetail;
 	if (url.pathname === "/api/work-status" && req.method === "GET") return Response.json(workStatus.refresh());
+	const workChatAnswer = await workChat?.handle(req, url);
+	if (workChatAnswer) return workChatAnswer;
 	if (url.pathname === "/api/work-status/dismiss" && req.method === "POST") {
 		const body = (await req.json().catch(() => null)) as { id?: unknown } | null;
 		if (typeof body?.id !== "string" || !body.id) return Response.json({ error: "id_required" }, { status: 400 });
@@ -1558,6 +1578,8 @@ const websocket: WebSocketHandler<Conn> = {
 			if (sockets?.size === 0) documentSockets.delete(ws.data.attachmentPrincipal);
 		}
 		if (ws.data.deviceId) deviceSockets.get(ws.data.deviceId)?.delete(ws);
+		workChat?.leave(ws);
+		workTodo?.leave(ws);
 		questionNotifications.disconnectDevice(ws);
 		replyNotifications.disconnectDevice(ws);
 		questionNotifications.disconnectWeb(ws);
