@@ -2,6 +2,7 @@ import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type * as ChatOrder from "../../web/chatorder.js";
+import type * as Follow from "../../web/follow.js";
 import type * as LastSent from "../../web/lastsent.js";
 import type * as Outbox from "../../web/outbox.js";
 import type * as Reference from "../../web/reference.js";
@@ -20,6 +21,7 @@ export interface Modules {
 	readonly app: string;
 	readonly outbox: typeof Outbox;
 	readonly chatorder: typeof ChatOrder;
+	readonly follow: typeof Follow;
 	readonly lastsent: typeof LastSent;
 	readonly reference: typeof Reference;
 	readonly sendmode: typeof SendMode;
@@ -33,6 +35,7 @@ export const load = async (_src: string, root: string): Promise<Modules> => {
 		app: readFileSync(join(root, "web/app.js"), "utf8"),
 		outbox: await import(join(root, "web/outbox.js")),
 		chatorder: await import(join(root, "web/chatorder.js")),
+		follow: await import(join(root, "web/follow.js")),
 		lastsent: await import(join(root, "web/lastsent.js")),
 		reference: await import(join(root, "web/reference.js")),
 		sendmode: await import(join(root, "web/sendmode.js")),
@@ -49,6 +52,7 @@ class El extends FakeElement {
 	/** How often the child list changed. */
 	changes = 0;
 	readonly scrollHeight = 400;
+	readonly clientHeight = 0;
 	focused = 0;
 	readonly classList = { add() {}, remove() {}, toggle() {}, contains: () => false };
 	get parentNode(): FakeElement | null { return this.parent; }
@@ -177,7 +181,7 @@ export function page(m: Modules, gateway = new Gateway(), storage = new FakeStor
 	let socket!: Socket;
 	Socket.made = (made) => { socket = made; made.took = (frame) => gateway.take(made, frame); };
 	const attach = { items: [] as { file: { name: string }; url: string }[], busy: false };
-	const refs = { state: m.reference.createReferences() }, scroll = { pinned: true };
+	const refs = { state: m.reference.createReferences() }, scroll = m.follow.createFollow(messages as unknown as HTMLElement, 40);
 	const context: Record<string, unknown> = {
 		...m.outbox, ...m.chatorder, ...m.lastsent, ...m.reference, ...m.sendmode, t: m.t, $: () => new El("div"),
 		// These two reach for the browser's own globals, and no case looks at them.

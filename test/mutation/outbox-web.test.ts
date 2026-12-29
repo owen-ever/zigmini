@@ -9,7 +9,7 @@ import { EXTRA_OPERATORS, MUTATION_REGIONS } from "../unit/outbox-web.guards.ts"
 
 const SPEC: GuardSpec = {
 	module: join(import.meta.dir, "../unit/outbox-web.guards.ts"),
-	copy: ["web/app.js", "web/outbox.js", "web/chatorder.js", "web/lastsent.js", "web/reference.js", "web/sendmode.js", "web/i18n.js", "web/i18n"],
+	copy: ["web/app.js", "web/outbox.js", "web/chatorder.js", "web/follow.js", "web/lastsent.js", "web/reference.js", "web/sendmode.js", "web/i18n.js", "web/i18n"],
 };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */

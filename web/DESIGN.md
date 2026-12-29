@@ -63,10 +63,11 @@ A browser zoomed in to 150 or 200% is one of the narrower rows, so a page that o
 a wide one. Below 1024px a whole column beside the chat would leave the words one narrow column; that is why it lies over it.
 The message list is the only vertical scroll owner of the chat. The two scroll buttons stand at the lower right over the
 messages: answers end before them, and the last row scrolls to above them.
-The list follows its end (`web/follow.js`) while it stands within 40px of it. A press on a scroll button decides at once by where the
-move goes: up never follows, down follows when the goal is the end. No step of that smooth move is read, so an answer that comes
-meanwhile cannot pull the list back (bug 894). A wheel, a touch, a press or a key on the list ends the move, and where the list
-stands then decides.
+The list follows its end (`web/follow.js`, for the main chat and for a work's conversation). By hand the direction decides: the first
+step up lets go, however small, and a step down that comes within 40px of the end follows again (bug 895). A press on a scroll button
+decides at once by where the move goes: up never follows, down follows when the goal is the end. No step of that smooth move is read,
+so an answer that comes meanwhile cannot pull the list back (bug 894). A wheel, a touch, a press or a key on the list ends the move.
+A list that moves because its text or its height changed goes on as it was; the page itself moves it only through `place` and `toEnd`.
 
 ## 4. Typography and spacing
 Headings 18 to 22px/800, text 13 to 15px, quiet lines 12px and never less. A name gets an ellipsis before it pushes a control

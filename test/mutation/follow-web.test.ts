@@ -5,11 +5,11 @@ import { enumerateMutants, type GuardSpec, type MutantResult, runControl, runMut
 import { MUTATION_REGIONS } from "../unit/follow-web.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
-// Bug 894 (work 52664c6d): when the chat follows its end.
+// Bugs 894 (work 52664c6d) and 895 (work 5417268e): when the chat follows its end.
 
 const SPEC: GuardSpec = {
 	module: join(import.meta.dir, "../unit/follow-web.guards.ts"),
-	copy: ["web/follow.js"],
+	copy: ["web/follow.js", "web/app.js"],
 };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
@@ -40,7 +40,7 @@ test("the guards of web/follow.js kill a seeded sample of its code mutants", asy
 	const dir = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(import.meta.dir, "../../.omo/evidence/mutation");
 	mkdirSync(dir, { recursive: true });
 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-follow-web-seed${seed}.json`);
-	writeFileSync(file, `${JSON.stringify({ target: "web/follow.js", seed, count,
+	writeFileSync(file, `${JSON.stringify({ target: "web/follow.js, web/app.js", seed, count,
 		candidates: candidates.length, excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
 	console.log(`MUTATION_EVIDENCE ${file}`);
 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);

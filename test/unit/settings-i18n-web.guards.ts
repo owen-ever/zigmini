@@ -428,15 +428,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(said(sendButton), ["Send 3", "Send 3"]);
 		const line = { dataset: {} as Record<string, string> };
 		const $ = () => line;
-		const els = { conn, connLost: new FakeNode(), messages: { scrollTop: 0, getBoundingClientRect: () => ({ top: 0 }) } };
+		const els = { conn, connLost: new FakeNode(), messages: { scrollTop: 0, getBoundingClientRect: () => ({ top: 0 }) } }, scroll = { place() {} };
 		for (const [state, text] of [["connecting", "Connecting"], ["connected", "Gateway connected"], ["waiting", "Waiting to reconnect"]] as const) {
-			appFunctions<{ renderConn: () => void }>(m.app, ["renderConn"], { els, connState: state, t: m.i18n.t, $ }).renderConn();
+			appFunctions<{ renderConn: () => void }>(m.app, ["renderConn"], { els, scroll, connState: state, t: m.i18n.t, $ }).renderConn();
 			deepStrictEqual([conn.textContent, line.dataset.state], [text, state]);
 		}
 		m.i18n.setLanguage("ko", null);
 		setMicState("idle");
 		deepStrictEqual(said(mic), ["마이크", ""]);
-		appFunctions<{ renderConn: () => void }>(m.app, ["renderConn"], { els, connState: "connected", t: m.i18n.t, $ }).renderConn();
+		appFunctions<{ renderConn: () => void }>(m.app, ["renderConn"], { els, scroll, connState: "connected", t: m.i18n.t, $ }).renderConn();
 		strictEqual(conn.textContent, "게이트웨이 연결됨");
 		m.i18n.setLanguage("en", null);
 	} },

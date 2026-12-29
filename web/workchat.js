@@ -4,11 +4,12 @@
 // which the page hands in: this file has no Markdown, card or upload code of its own, and a redesign only moves where it is mounted.
 // web/app.js takes it in on the Work screen, where the gateway offers it (src/work-chat-lock.ts).
 import { renderAgentAvatar } from "./profile.js";
+import { createFollow } from "./follow.js";
 import { createWorkChat } from "./workchat-state.js";
 
 const MAX_PICTURES = 4;
 const PICTURE_TYPES = /^image\/(png|jpeg|gif|webp)$/;
-/** As in the main chat: how near its end the list still follows new rows, and how near its start it asks for older ones. */
+/** As in the main chat: how near its end the list follows new rows again, and how near its start it asks for older ones. */
 const AT_END_PX = 40, NEAR_START_PX = 400;
 const REQUEST_MS = 30_000;
 /** The tone of the dot beside a state. A state that is not here has none. */
@@ -63,8 +64,6 @@ export function mountWorkChat(element, page) {
 	};
 
 	let openId = null;
-	/** Whether the list follows its end, and whether rows came while it did not. */
-	let pinned = true, unread = false;
 	/** The question before the whole work is stopped is open. */
 	let asking = false;
 	/** Whether the input method has a syllable in the field that is not finished. */
@@ -143,12 +142,13 @@ export function mountWorkChat(element, page) {
 		}
 	}
 
-	const fromEnd = () => scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
+	/** Whether the list follows its end, by the same rule as the main chat. */
+	const follow = createFollow(scroller, AT_END_PX);
 
 	function stick() {
-		pinned = true;
-		unread = false;
-		scroller.scrollTop = scroller.scrollHeight;
+		follow.pinned = true;
+		follow.unread = false;
+		follow.toEnd();
 		jump.hidden = true;
 	}
 
@@ -381,9 +381,9 @@ export function mountWorkChat(element, page) {
 		worded(noticeLine, notice);
 		arrange(server, view.answering);
 
-		if (pinned) stick();
-		else if (arrived && scroller.scrollHeight > height) unread = true;
-		jump.hidden = pinned || !unread;
+		if (follow.pinned) stick();
+		else if (arrived && scroller.scrollHeight > height) follow.unread = true;
+		jump.hidden = follow.pinned || !follow.unread;
 	}
 
 	/** Takes everything of a work off the list without a word to the state: its texts on their way stay what they are. */
@@ -463,7 +463,7 @@ export function mountWorkChat(element, page) {
 		input.value = "";
 		input.style.height = "";
 		notice = "";
-		pinned = true;
+		follow.pinned = true;
 		drawTray();
 		render();
 		void post(message);
@@ -496,7 +496,7 @@ export function mountWorkChat(element, page) {
 		chat.olderAnswered(request, status === 200 ? body : null);
 		render();
 		// The rows came in above: what is being read stays where it is on the screen.
-		if (!pinned) scroller.scrollTop = top + scroller.scrollHeight - height;
+		if (!follow.pinned) follow.place(top + scroller.scrollHeight - height);
 		// A request that failed is not asked again by itself: the next scroll towards the start asks.
 		if (status === 200) fill();
 	}
@@ -507,15 +507,14 @@ export function mountWorkChat(element, page) {
 	}
 
 	scroller.addEventListener("scroll", () => {
-		pinned = fromEnd() <= AT_END_PX;
-		if (pinned) unread = false;
-		jump.hidden = pinned || !unread;
+		if (follow.pinned) follow.unread = false;
+		jump.hidden = follow.pinned || !follow.unread;
 		if (scroller.scrollTop < NEAR_START_PX) void loadOlder();
 	});
 	// A picture that loads and a window that changes its size move the end of the list without a frame of the gateway.
 	const Resizes = doc.defaultView?.ResizeObserver;
 	if (Resizes) {
-		const resizes = new Resizes(() => { if (pinned) stick(); });
+		const resizes = new Resizes(() => { if (follow.pinned) stick(); });
 		resizes.observe(scroller);
 		resizes.observe(list);
 	}
@@ -591,7 +590,7 @@ export function mountWorkChat(element, page) {
 				forgetDrawn();
 			}
 			openId = workId;
-			[pinned, asking, notice] = [true, false, ""];
+			[follow.pinned, asking, notice] = [true, false, ""];
 			page.send(chat.open(workId));
 			input.value = chat.draft().text;
 			drawTray();

@@ -9,7 +9,7 @@ import { EXTRA_OPERATORS, MUTATION_REGIONS } from "../unit/conn-lost-web.guards.
 
 const SPEC: GuardSpec = {
 	module: join(import.meta.dir, "../unit/conn-lost-web.guards.ts"),
-	copy: ["web/app.js", "web/style.css", "web/index.html", "web/activity.js"],
+	copy: ["web/app.js", "web/style.css", "web/index.html", "web/activity.js", "web/follow.js"],
 };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */

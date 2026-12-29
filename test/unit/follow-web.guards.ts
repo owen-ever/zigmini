@@ -1,30 +1,33 @@
 import { deepStrictEqual, strictEqual } from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type * as FollowModule from "../../web/follow.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
-// Bug 894 (work 52664c6d): the chat follows its end unless a button or the user took it away from there (web/follow.js).
+// Bugs 894 (work 52664c6d) and 895 (work 5417268e): the chat follows its end unless a button or the user took it away from there
+// (web/follow.js).
 
-export type Modules = typeof FollowModule;
+/** `app`: the text of web/app.js. */
+export type Modules = typeof FollowModule & { readonly app: string };
 
 /** A list of 1000 with 400 in view, so its end is at 600. A smooth move takes no step by itself: the test takes them. */
-export class List {
+class List {
 	private top = 600;
 	scrollHeight = 1000;
-	readonly clientHeight = 400;
+	clientHeight = 400;
 	readonly asked: unknown[] = [];
 	readonly hands = new Map<string, unknown>();
-	private readonly listeners = new Map<string, (() => void)[]>();
+	private readonly listeners = new Map<string, ((event: { timeStamp: number }) => void)[]>();
 	get scrollTop() { return this.top; }
 	/** As in a browser, the list stops at its two ends. */
 	set scrollTop(to: number) { this.top = Math.min(Math.max(to, 0), this.scrollHeight - this.clientHeight); }
-	addEventListener(type: string, fn: () => void, options?: unknown) {
+	addEventListener(type: string, fn: (event: { timeStamp: number }) => void, options?: unknown) {
 		this.listeners.set(type, [...this.listeners.get(type) ?? [], fn]);
 		if (options) this.hands.set(type, options);
 	}
-	fire(type: string) { for (const fn of this.listeners.get(type) ?? []) fn(); }
+	fire(type: string, timeStamp = 0) { for (const fn of this.listeners.get(type) ?? []) fn({ timeStamp }); }
 	scrollTo(to: unknown) { this.asked.push(to); }
-	step(to: number) { this.scrollTop = to; this.fire("scroll"); }
+	step(to: number, at = 0) { this.scrollTop = to; this.fire("scroll", at); }
 	/** What the page does when a piece of an answer comes. */
 	grow(by: number, pinned: boolean) { this.scrollHeight += by; if (pinned) this.step(this.scrollHeight - this.clientHeight); }
 }
@@ -32,11 +35,48 @@ export class List {
 const start = (m: Modules) => { const list = new List(); return { list, follow: m.createFollow(list as unknown as HTMLElement, 40) }; };
 const smooth = (top: number) => ({ top, behavior: "smooth" });
 
+/** The source from the first `start` up to the next `end` after it; both must exist. */
+function between(source: string, start: string, end: string): string {
+	const from = source.indexOf(start), to = source.indexOf(end, from + start.length);
+	if (from < 0 || to < 0) throw new Error(`not in web/app.js: ${start} ... ${end}`);
+	return source.slice(from, to);
+}
+
+interface Button { readonly disabled: boolean; readonly title: string; readonly unread: boolean; onclick(): void; ondblclick(): void }
+
+/** The page's own scroll lines and button handlers over a list with the user's rows at 108 and 508. `older` counts how often it asked for older rows. */
+function buttons(m: Modules) {
+	let older = 0;
+	const { app } = m;
+	const list = Object.assign(new List(), { querySelectorAll: () => [{ offsetTop: 108 }, { offsetTop: 508 }] });
+	const control = () => { const node = { disabled: false, title: "", unread: false, classList: { toggle(_: string, on: boolean) { node.unread = on; } } }; return node; };
+	const nodes: Record<string, unknown> = { "nav-prev": control(), "nav-next": control() };
+	let resized = () => {};
+	const page = new Function("createFollow", "els", "$", "t", "loadOlder", "ResizeObserver", `${between(app, "const SCROLL_EDGE_PX", "// Bug 717: the texts")}
+${between(app, "nav.prev.onclick = ", "/** `icon`:")}
+return { nav, piece: () => scrollToBottom() };`)(
+		m.createFollow, { messages: list }, (id: string) => nodes[id], (key: string) => key, () => { older++; }, class { constructor(run: () => void) { resized = run; } observe() {} },
+	) as { nav: { prev: Button; next: Button }; piece(): void };
+	/** A piece of an answer: the list is longer, then the page asks whether to follow. */
+	return {
+		list, nav: page.nav, older: () => older,
+		piece() { list.scrollHeight += 100; page.piece(); },
+		/** The list gets another height: it stops at its new end, the page hears of the height, and then of the step. */
+		resize(height: number) {
+			const at = list.scrollTop;
+			list.clientHeight = height;
+			list.scrollTop = at;
+			resized();
+			list.fire("scroll");
+		},
+	};
+}
+
 export const GUARDS: readonly Guard<Modules>[] = [
-	{ name: "F01 a list is pinned while it stands within the slack of its end, and starts so with nothing unread", run(m) {
+	{ name: "F01 a list starts pinned with nothing unread, lets go with a step up inside the slack, and is pinned again by a step down into the slack", run(m) {
 		const { list, follow } = start(m);
 		deepStrictEqual([follow.pinned, follow.unread], [true, false]);
-		deepStrictEqual([560, 559, 0, 600].map((top) => { list.step(top); return follow.pinned; }), [true, false, false, true]);
+		deepStrictEqual([599, 0, 559, 560, 558, 600].map((top) => { list.step(top); return follow.pinned; }), [false, false, false, true, false, true]);
 	} },
 	{ name: "F02 a move up from the end is not pinned from its first step on, and its end does not pin it again, however near the end it is", run(m) {
 		const { list, follow } = start(m);
@@ -164,11 +204,185 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		list.step(580);
 		list.fire("pointerdown");
 		strictEqual(follow.pinned, false);
-		list.step(580);
+		list.step(581);
 		strictEqual(follow.pinned, true);
+	} },
+	{ name: "F12 a slow scroll up leaves the end while pieces come, from the first step on", run(m) {
+		const { list, follow } = start(m);
+		for (let i = 1; i <= 4; i++) {
+			list.step(list.scrollTop - 3);
+			list.scrollHeight += 24;
+			if (follow.pinned) follow.toEnd();
+		}
+		deepStrictEqual([list.scrollTop, follow.pinned], [588, false]);
+	} },
+	{ name: "F13 a piece the page put the list to its end for does not hide the step up that comes with it", run(m) {
+		const { list, follow } = start(m);
+		list.scrollHeight += 50;
+		follow.toEnd();
+		strictEqual(list.scrollTop, 650);
+		// Higher than the last step, and yet a step up from where the page put it.
+		list.step(647);
+		strictEqual(follow.pinned, false);
+	} },
+	{ name: "F14 steps of less than a pixel are the browser's rounding, and as a slow scroll they add up", run(m) {
+		const { list, follow } = start(m);
+		list.step(599.1);
+		strictEqual(follow.pinned, true);
+		list.step(599);
+		strictEqual(follow.pinned, false);
+		list.step(560.5);
+		list.step(561.4);
+		strictEqual(follow.pinned, false);
+		list.step(561.5);
+		strictEqual(follow.pinned, true);
+	} },
+	{ name: "F15 what moves a list that nobody scrolls leaves it as it was: shorter text, another height, rows that come in above", run(m) {
+		// Shorter by 100 and then longer by 30, before the page hears of either; the list stands 30 above its end.
+		const shorter = start(m);
+		shorter.list.scrollHeight = 930;
+		shorter.list.step(500);
+		strictEqual(shorter.follow.pinned, true);
+		// The text is longer and the window higher: the browser keeps the text in place, 30 above the end.
+		for (const height of [500, 390]) {
+			const window = start(m);
+			window.list.scrollHeight = 1010;
+			window.list.clientHeight = height;
+			window.list.step(1010 - height - 30);
+			strictEqual(window.follow.pinned, true);
+		}
+		// Let go 20 above the end. Rows above push it down by as much as they are high, which is no step towards the end.
+		const older = start(m);
+		older.list.step(580);
+		older.list.scrollHeight += 200;
+		older.list.step(780);
+		strictEqual(older.follow.pinned, false);
+		// Text that only grows, or stays as long, hides no step up.
+		const grown = start(m);
+		grown.list.scrollHeight += 200;
+		grown.list.step(597);
+		strictEqual(grown.follow.pinned, false);
+	} },
+	{ name: "F16 a list at its very end follows, whatever took it there", run(m) {
+		const { list, follow } = start(m);
+		list.step(300);
+		list.scrollHeight = 650;
+		list.step(250);
+		strictEqual(follow.pinned, true);
+	} },
+	{ name: "F17 the page puts the list to a place or to its end, and whether it follows stays as it was", run(m) {
+		const { list, follow } = start(m);
+		follow.place(200);
+		deepStrictEqual([list.scrollTop, follow.pinned], [200, true]);
+		list.fire("scroll");
+		strictEqual(follow.pinned, true);
+		follow.pinned = false;
+		follow.toEnd();
+		deepStrictEqual([list.scrollTop, follow.pinned], [600, false]);
+		// The next step is measured from there.
+		follow.pinned = true;
+		follow.place(300);
+		list.step(299);
+		strictEqual(follow.pinned, false);
+	} },
+	{ name: "F18 a move up that the user's hand stops inside the slack stays let go, and a move down stopped there follows", run(m) {
+		for (const [from, goal, at, pinned] of [[600, 0, 595, false], [0, 600, 560, true], [0, 600, 559, false]] as const) {
+			const { list, follow } = start(m);
+			list.step(from);
+			follow.moveTo(goal);
+			list.step(at);
+			list.fire("wheel");
+			strictEqual(follow.pinned, pinned);
+		}
+	} },
+	{ name: "F24 on a busy page the user scrolls to the end that is on the screen while more has come: that is the end, for one scroll and not for an old one", run(m) {
+		// The end was at 600 when the list took its step before. Since then 100 came.
+		for (const [to, later, pinned] of [[600, 399, true], [601.9, 399, true], [598.1, 399, true], [602, 399, false], [598, 399, false], [600, 400, false]] as const) {
+			const { list, follow } = start(m);
+			list.step(500, 1000);
+			list.scrollHeight += 100;
+			list.step(to, 1000 + later);
+			strictEqual(follow.pinned, pinned, `${to} after ${later} ms`);
+		}
+		// Where the page put the list is no step of a scroll.
+		const { list, follow } = start(m);
+		follow.pinned = false;
+		follow.place(500);
+		list.scrollHeight += 100;
+		list.step(600, 10);
+		strictEqual(follow.pinned, false);
+	} },
+	{ name: "F19 the button to the message before leaves the end of a chat whose answer still comes, and the pieces do not pull it back", run(m) {
+		const { list, nav, piece } = buttons(m);
+		nav.prev.onclick();
+		deepStrictEqual(list.asked, [{ top: 500, behavior: "smooth" }]);
+		for (const top of [598, 580, 540]) {
+			list.step(top);
+			piece();
+			strictEqual(list.scrollTop, top);
+		}
+		list.step(500);
+		piece();
+		strictEqual(list.scrollTop, 500);
+	} },
+	{ name: "F20 the button down goes to the next message, and from the last one, or with a double click, to the end, where the chat follows again", run(m) {
+		for (const press of ["onclick", "ondblclick"] as const) {
+			const { list, nav, piece } = buttons(m);
+			list.step(press === "onclick" ? 500 : 0);
+			nav.next[press]();
+			deepStrictEqual(list.asked, [{ top: 600, behavior: "smooth" }]);
+			list.step(550);
+			piece();
+			strictEqual(list.scrollTop, 700);
+			piece();
+			strictEqual(list.scrollTop, 800);
+		}
+		const { list, nav } = buttons(m);
+		list.step(0);
+		nav.next.onclick();
+		deepStrictEqual(list.asked, [{ top: 100, behavior: "smooth" }]);
+	} },
+	{ name: "F21 bug 895: the chat lets go with the first step the user scrolls up, however slowly, and follows again once the user is back near its end", run(m) {
+		const { list, nav, piece } = buttons(m);
+		for (let up = 1; up <= 5; up++) {
+			list.step(600 - 3 * up);
+			piece();
+			strictEqual(list.scrollTop, 600 - 3 * up);
+		}
+		// Five pieces of 100 came: the end is at 1100, and the button says that something new is there.
+		deepStrictEqual([nav.next.disabled, nav.next.unread, nav.next.title], [false, true, "chat.nav.unread"]);
+		list.step(1059);
+		piece();
+		strictEqual(list.scrollTop, 1059);
+		list.step(1160);
+		deepStrictEqual([nav.next.unread, nav.next.title], [false, "chat.nav.next"]);
+		piece();
+		strictEqual(list.scrollTop, 1300);
+	} },
+	{ name: "F23 a button is off where it leads nowhere, and older rows are asked for near the start of the list alone", run(m) {
+		const { list, nav, older } = buttons(m);
+		const seen = [0, 4, 5, 399, 400, 595, 596, 600].map((top) => { const before = older(); list.step(top); return [nav.prev.disabled, nav.next.disabled, older() - before]; });
+		deepStrictEqual(seen, [[true, false, 1], [true, false, 1], [false, false, 1], [false, false, 1], [false, false, 0], [false, false, 0], [false, true, 0], [false, true, 0]]);
+		// The user's rows are at 100 and 500: a button goes past the one the list stands at.
+		const goals = ([[100, "next"], [504, "prev"], [505, "prev"], [96, "next"], [95, "next"]] as const).map(([top, way]) => { list.step(top); nav[way].onclick(); return (list.asked.at(-1) as { top: number }).top; });
+		deepStrictEqual(goals, [500, 100, 500, 500, 100]);
+	} },
+	{ name: "F22 bug 895: a window or a field that changes its height is not the user's hand, and the chat goes on following", run(m) {
+		const { list, piece, resize } = buttons(m);
+		for (const height of [500, 300, 400]) {
+			resize(height);
+			piece();
+			strictEqual(list.scrollTop, list.scrollHeight - height);
+		}
 	} },
 ];
 
-export const MUTATION_REGIONS: readonly MutationRegion[] = [{ file: "web/follow.js", anchor: "export function createFollow(" }];
+export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "web/follow.js", anchor: "export function createFollow(" },
+	{ file: "web/app.js", anchor: "function updateScrollNav() {" },
+	{ file: "web/app.js", anchor: "function scrollToBottom(" },
+	{ file: "web/app.js", anchor: 'els.messages.addEventListener("scroll", () => {', lines: 8 },
+	{ file: "web/app.js", anchor: "nav.prev.onclick = () => {", lines: 13 },
+];
 
-export const load = async (_src: string, root: string): Promise<Modules> => await import(join(root, "web/follow.js"));
+export const load = async (_src: string, root: string): Promise<Modules> => ({ ...await import(join(root, "web/follow.js")), app: readFileSync(join(root, "web/app.js"), "utf8") });

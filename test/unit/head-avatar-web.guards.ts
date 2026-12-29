@@ -2,6 +2,7 @@ import { deepStrictEqual, strictEqual } from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type * as Activity from "../../web/activity.js";
+import type * as Follow from "../../web/follow.js";
 import type { Guard, MutationOperator, MutationRegion } from "../fixtures/mutation.ts";
 import { cssRules } from "./sendmode-web.guards.ts";
 import { appFunction } from "./settings-i18n-web.guards.ts";
@@ -17,12 +18,14 @@ export interface Modules {
 	/** The shipped stylesheet (web/style.css). */
 	readonly css: string;
 	readonly activity: typeof Activity;
+	readonly follow: typeof Follow;
 }
 
 export const load = async (_src: string, root: string): Promise<Modules> => ({
 	app: readFileSync(join(root, "web/app.js"), "utf8"),
 	css: readFileSync(join(root, "web/style.css"), "utf8"),
 	activity: await import(join(root, "web/activity.js")),
+	follow: await import(join(root, "web/follow.js")),
 });
 
 class Node {
@@ -45,6 +48,9 @@ class Messages {
 	private at = 0;
 	constructor(private readonly noticeHeight: () => number) {}
 	/** As a browser lays it out, the list never stands further down than its text goes. */
+	readonly scrollHeight = 2000;
+	get clientHeight(): number { return 500 - this.noticeHeight(); }
+	addEventListener() {}
 	get scrollTop(): number { return this.at = Math.max(0, Math.min(this.at, 2000 - 500 + this.noticeHeight())); }
 	set scrollTop(at: number) { this.at = at; this.at = this.scrollTop; }
 	getBoundingClientRect(): { top: number } { this.at = this.scrollTop; return { top: 176 + this.noticeHeight() }; }
@@ -76,6 +82,7 @@ export function page(m: Modules) {
 	const context: Record<string, unknown> = {
 		...m.activity, activity: m.activity.createActivity(), WebSocket: Socket, location: { protocol: "http:", host: "gateway.invalid" },
 		$: (id: string) => id === "head-avatar" ? avatar : inert, t: (key: string) => key, setTimeout: () => 0,
+		scroll: m.follow.createFollow(messages as unknown as HTMLElement, 40),
 		els: { omo: engine, conn, connLost, messages, title: {}, thread: {}, input: {} }, connState: /^let connState = "(\w+)";$/m.exec(m.app)![1], omoStatus: "ready", agentState: { locked: false, list: [] }, applyWaits: [],
 		state: { conversations: [], current: "main", pendingByConv: new Map(), liveItems: new Map(), running: new Set(), sessionTransitions: new Set(), sessionForces: new Map(), ws: null },
 		hist: { conv: null, newest: 0 }, historyRequests: [], shownConversation: (_: unknown, id: string) => id, reconcileAgents: () => false,

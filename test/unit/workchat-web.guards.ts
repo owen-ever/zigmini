@@ -932,6 +932,25 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		w.send();
 		strictEqual(w.scroller.scrollTop, w.scroller.scrollHeight);
 	} },
+	{ name: "P04 bug 895: the list lets go with the first step the user scrolls up, however slowly, and follows again once the user is back near its end", run(m) {
+		const w = world(m);
+		w.view.open("a");
+		w.scroller.clientHeight = 400;
+		w.page([instruction(1, 1), ...Array.from({ length: 30 }, (_, i) => answer(`e${i}`, 2 + i, "row"))]);
+		const end = () => w.scroller.scrollHeight - w.scroller.clientHeight;
+		const to = (top: number) => { w.scroller.scrollTop = top; w.fire(w.scroller, "scroll"); };
+		to(end());
+		const at = end() - 3;
+		to(at);
+		w.row(answer("n1", 40, "new"));
+		deepStrictEqual([w.scroller.scrollTop, w.buttons("workchat.new").length], [at, 1]);
+		to(end() - 41);
+		w.row(answer("n2", 41, "new"));
+		strictEqual(w.scroller.scrollTop, end() - ROW_PX - 41);
+		to(end() - 40);
+		w.row(answer("n3", 42, "new"));
+		deepStrictEqual([w.scroller.scrollTop, w.buttons("workchat.new").length], [w.scroller.scrollHeight, 0]);
+	} },
 	{ name: "P02 older rows are asked for near the start of the list and come in above what is being read", async run(m) {
 		const w = world(m);
 		const work = w.text("workchat.speaker", { id: "a" });
@@ -1182,5 +1201,5 @@ export const GUARDS: readonly Guard<Modules>[] = [
 /** The lines of web/workchat.js that these guards watch: what stands where in the list, what is offered, and what a press does. */
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	"const clearSlot = pictured(", "function toolRow(", "function placed(", "function drawRow(", "function settle(", "function drawLive(", "function arrange(", "function render(",
-	"function submit(", "async function stop(", "events() {", "open(workId) {",
+	"function stick(", "async function loadOlder(", 'scroller.addEventListener("scroll"', "function submit(", "async function stop(", "events() {", "open(workId) {",
 ].map((anchor) => ({ file: "web/workchat.js", anchor, ...(anchor.startsWith("const ") ? { lines: 13 } : {}) }));

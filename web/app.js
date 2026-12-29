@@ -682,8 +682,7 @@ function distanceFromBottom() {
 }
 
 function updateScrollNav() {
-	const atBottom = distanceFromBottom() <= PINNED_SLACK_PX;
-	if (atBottom) scroll.unread = false;
+	if (scroll.pinned) scroll.unread = false;
 	nav.prev.disabled = els.messages.scrollTop <= SCROLL_EDGE_PX;
 	nav.next.disabled = distanceFromBottom() <= SCROLL_EDGE_PX;
 	nav.next.classList.toggle("unread", scroll.unread);
@@ -692,7 +691,7 @@ function updateScrollNav() {
 
 function scrollToBottom(force = false) {
 	if (force) scroll.pinned = true;
-	if (scroll.pinned) els.messages.scrollTop = els.messages.scrollHeight;
+	if (scroll.pinned) scroll.toEnd();
 	else scroll.unread = true;
 	updateScrollNav();
 }
@@ -706,7 +705,7 @@ els.messages.addEventListener("scroll", () => {
 	if (els.messages.scrollTop < 400) loadOlder();
 });
 new ResizeObserver(() => {
-	if (scroll.pinned) els.messages.scrollTop = els.messages.scrollHeight;
+	if (scroll.pinned) scroll.toEnd();
 	updateScrollNav();
 }).observe(els.messages);
 
@@ -772,7 +771,7 @@ function renderOutbox() {
 		if (box.children[at] !== el) box.insertBefore(el, box.children[at] ?? null);
 	});
 	if (els.messages.lastElementChild !== box) els.messages.append(box);
-	if (entries.length > 0 && scroll.pinned) els.messages.scrollTop = els.messages.scrollHeight;
+	if (entries.length > 0 && scroll.pinned) scroll.toEnd();
 }
 // A new row, a cleared list and a conversation switch all change the list: the box follows as its last child, with the open
 // conversation's texts.
@@ -1915,7 +1914,7 @@ function prependOlder(page) {
 	const top = m.scrollTop;
 	m.prepend(...box.childNodes);
 	arrangeRows();
-	m.scrollTop = top + (m.scrollHeight - height);
+	scroll.place(top + (m.scrollHeight - height));
 	scroll.shift(m.scrollHeight - height);
 	hist.oldest = Math.min(hist.oldest ?? Infinity, page.events[0].seq);
 	updateScrollNav();
@@ -2513,7 +2512,7 @@ function renderConn() {
 	// That line moves the top of the messages. They scroll by as much, so the text being read stays where it is on the screen.
 	const at = els.messages.scrollTop, top = els.messages.getBoundingClientRect().top;
 	els.connLost.textContent = lost;
-	els.messages.scrollTop = at + els.messages.getBoundingClientRect().top - top;
+	scroll.place(at + els.messages.getBoundingClientRect().top - top);
 }
 renderConn();
 
