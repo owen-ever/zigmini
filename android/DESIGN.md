@@ -216,7 +216,8 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   - *Liquid*, the default: a tint under a gloss (from the upper edge to clear at 55%, and a fainter one up from the
     lower edge), a 1dp rim inside the edge, a highlight under the upper edge, a glow inside the edge and a soft shadow
     below. A press keeps a denser tint and rim under a shade at the upper edge. Switched off, the words fade to 42% by
-    their colour, the glass is fainter and the shadow goes.
+    their colour, the glass is fainter and the shadow goes. The material is painted once into a layer of its own (`zigGlass`),
+    so a frame of the send mode pills lays a picture down for each button and draws none of its lines again.
   - *Low-spec*, with the device's low-spec switch on (`LocalLowSpec`, from `UiState.lowSpec`): one opaque colour with a
     1dp line inside the edge, at rest, pressed and switched off.
 

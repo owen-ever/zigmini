@@ -482,6 +482,9 @@ in a minute, and the second pill's 40 to 69 steps of the clock further (1.7 to 2
 of every layer is at least a quarter of its round apart. web/sendwaves.js draws the two starts while the group is closed and
 sets them as `--start`, the negative `animation-delay` of both motions of a layer. A start is a whole number of steps, so all
 pictures still change in the same frames; a start between two steps would make the browser join the layers up to twice as often.
+The browser counts an animation from the frame that first draws it. The logo always moves and the pills open at any moment, so
+`runWater` (web/sendwaves.js) moves every start to the nearest whole step of the page's timeline, by a 48th of a second at most:
+the logo and the pills keep one clock. Half a step apart, typing costs half as much again.
 The ring starts where it always did.
 Other motion: a drop leaves the send button, rises and stretches (420ms, the lower pill first), and goes back in 180ms; a
 pill grows to 1.035 under the pointer or the focus and shrinks to 0.96 on a press, and a press pushes the water up; a message

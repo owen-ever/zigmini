@@ -72,11 +72,26 @@ function layer(doc, wave, mode, { across, down, strength } = PILL) {
 	return el;
 }
 
-/** Marks an element with `away` while the page is covered: such a page draws nothing, yet its animations would go on. Closed, hidden and reduced motion are the stylesheet's. */
-export function stopWhenCovered(el) {
+/** Puts the endless animations in `el` on the page's one clock: each starts at the whole step nearest to where it started. */
+function keepTime(el) {
+	for (const animation of el.getAnimations({ subtree: true })) {
+		if (animation.effect.getComputedTiming().iterations !== Infinity) continue;
+		// The start is known once the animation runs. One that is held has none, and one that is taken away before never gets one.
+		animation.ready.then(() => { if (animation.startTime !== null) animation.startTime = Math.round(animation.startTime * CLOCK / 1000) * 1000 / CLOCK; }, () => {});
+	}
+}
+
+/**
+ * Runs the water in `el`. An animation starts at the frame that first draws it, so the pills that open over the logo that always moves
+ * would change in frames of their own, and the browser would join the layers of the page up to twice as often: all water keeps one clock.
+ * While the page is covered `el` is marked `away`: such a page draws nothing, yet its animations would go on. Closed, hidden and
+ * reduced motion are the stylesheet's.
+ */
+export function runWater(el) {
 	const doc = el.ownerDocument;
 	const cover = () => el.classList.toggle("away", doc.hidden);
-	doc.addEventListener("visibilitychange", cover);
+	el.addEventListener("animationstart", ({ target }) => keepTime(target));
+	doc.addEventListener("visibilitychange", () => { cover(); if (!doc.hidden) keepTime(el); });
 	cover();
 }
 
@@ -103,7 +118,7 @@ export function mountWaves(group, random) {
 	for (const pill of pills) {
 		pill.querySelector(".waves").append(...WAVES.map((wave) => layer(doc, wave, pill.dataset.mode)));
 	}
-	stopWhenCovered(group);
+	runWater(group);
 	return () => {
 		const first = Math.floor(random() * FIRST_SPAN);
 		const starts = [first, first + LEAD_LEAST + Math.floor(random() * LEAD_SPAN)];

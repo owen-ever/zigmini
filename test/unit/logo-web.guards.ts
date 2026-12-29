@@ -7,6 +7,10 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 export type Modules = typeof LogoModule;
 
+/** An animation as far as the clock looks at it: when it started (ms on the page's timeline), whether it ends, and when it runs. */
+interface Moving { startTime: number | null; readonly ready: Promise<unknown>; readonly effect: { getComputedTiming(): { iterations: number } } }
+const moves = (startTime: number | null, iterations = Number.POSITIVE_INFINITY, ready: Promise<unknown> = Promise.resolve()): Moving => ({ startTime, ready, effect: { getComputedTiming: () => ({ iterations }) } });
+
 /** An element of the fake page: its classes, its custom properties and what it holds. */
 class El {
 	children: El[] = [];
@@ -21,6 +25,11 @@ class El {
 	};
 	/** How often the element got new content. */
 	filled = 0;
+	/** What moves in the element, and what hears that something in it begins to move. */
+	moving: Moving[] = [];
+	begins: ((event: { target: unknown }) => void) | null = null;
+	addEventListener(type: string, fn: (event: { target: unknown }) => void) { strictEqual(type, "animationstart"); this.begins = fn; }
+	getAnimations(options?: { subtree?: boolean }) { deepStrictEqual(options, { subtree: true }); return this.moving; }
 	constructor(readonly ownerDocument: Doc) {}
 	set className(value: string) { for (const name of value.split(" ")) this.classes.add(name); }
 	setAttribute(name: string, value: string) { this.attrs.set(name, value); }
@@ -140,6 +149,24 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const [, holes] = /<mask id='m'[^>]*><rect [^>]+>(.*)<\/mask>/.exec(cover)!;
 		deepStrictEqual([...holes!.matchAll(/#[0-9a-f]{3}/g)].map((found) => found[0]), ["#000", "#000"]);
 	} },
+	{ name: "G09 all water keeps the page's one clock: a start moves to the nearest whole step, once, when it begins and when the page is seen again", async run(m) {
+		const p = page(m), step = 1000 / 24;
+		const early = moves(24 * step + 9), late = moves(24 * step + 30), held = moves(null), ending = moves(1010, 1), gone = moves(1010, Number.POSITIVE_INFINITY, Promise.reject(new Error("taken away")));
+		const layer = new El(p.doc);
+		layer.moving = [early, late, held, ending, gone];
+		const at = () => layer.moving.map(({ startTime }) => startTime === null ? null : Math.round(startTime * 1000) / 1000);
+		const want = [1000, Math.round(25 * step * 1000) / 1000, null, 1010, 1010];
+		for (let i = 0; i < 2; i++) { p.art.begins!({ target: layer }); await settled(); deepStrictEqual(at(), want); }
+		// Water that was held starts anew from where it stood, and no animation tells it.
+		const resumed = moves(2010);
+		p.art.moving = [resumed];
+		p.cover(true);
+		await settled();
+		strictEqual(resumed.startTime, 2010, "a covered page is left alone");
+		p.cover(false);
+		await settled();
+		strictEqual(resumed.startTime, 2000);
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
@@ -148,7 +175,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/logo.js", anchor: "function plain({ plain: look }) {" },
 	{ file: "web/logo.js", anchor: "export function mountLogo(" },
 	{ file: "web/sendwaves.js", anchor: "export function water(" },
-	{ file: "web/sendwaves.js", anchor: "export function stopWhenCovered(" },
+	{ file: "web/sendwaves.js", anchor: "function keepTime(" },
+	{ file: "web/sendwaves.js", anchor: "export function runWater(" },
 ];
 
 export const load = async (_src: string, root: string): Promise<Modules> => await import(join(root, "web/logo.js")) as Modules;

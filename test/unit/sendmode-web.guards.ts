@@ -53,6 +53,9 @@ class Node extends FakeElement {
 	};
 	/** Whether the element holds the focus (":focus"). */
 	active = false;
+	/** Where the water inside the element started, in ms on the page's timeline. */
+	readonly waterFrom: { startTime: number | null }[] = [];
+	getAnimations() { return this.waterFrom.map((from) => ({ get startTime() { return from.startTime; }, set startTime(at) { from.startTime = at; }, ready: Promise.resolve(), effect: { getComputedTiming: () => ({ iterations: Number.POSITIVE_INFINITY }) } })); }
 	/** The page the element stands in; only the group has one here. */
 	ownerDocument: Doc | null = null;
 	override readonly style = {
@@ -679,7 +682,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(pill.map((layer) => [layer.classes.includes("w"), layer.classes.includes("surge")]), pill.map((_, i) => [true, i === pill.length - 1]));
 		}
 	} },
-	{ name: "S24 a covered page stops the pills for as long as it is covered, also when it was covered before they were mounted", run(m) {
+	{ name: "S24 a covered page stops the pills for as long as it is covered, also when it was covered before they were mounted; their water keeps the page's clock", async run(m) {
 		const p = mounted(m, { draft: "글" });
 		const stopped = (x: typeof p) => x.group.classes.has("away");
 		const seen = [stopped(p)];
@@ -695,8 +698,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		// A page opened in a tab that is not in front: stopped from the start, moving once it is seen.
 		const behind = mounted(m, {}, true);
 		strictEqual(stopped(behind), true);
+		const from = { startTime: 1010 };
+		behind.group.waterFrom.push(from);
 		behind.doc.cover(false);
-		strictEqual(stopped(behind), false);
+		await Promise.resolve();
+		deepStrictEqual([stopped(behind), from.startTime], [false, 1000]);
 	} },
 	{ name: "S25 only a Chromium browser gets the bent rim; one that names other brands or none keeps the plain blur", run(m) {
 		const bends = (brands?: string[]) => m.sendmode.bendsBackdrop(brands ? { userAgentData: { brands: brands.map((brand) => ({ brand })) } } : {});
