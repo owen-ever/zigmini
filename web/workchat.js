@@ -229,16 +229,18 @@ export function mountWorkChat(element, page) {
 	}
 
 	/**
-	 * What the list shows: the rows of the gateway, the questions that wait where they were asked, and a name above every step that starts a
+	 * What the list shows: the rows of the gateway, the questions that wait where they were asked, and a name above every step or question that starts a
 	 * reply. A work often begins with a step and says something only after it.
 	 */
 	function placed(server) {
-		const all = [...server];
+		// The card of a question says all that its step says.
+		const all = server.filter((row) => asked.length === 0 || row.type !== "tool" || row.status !== "inProgress" || !row.name.endsWith("ask_user_question"));
 		for (const { id, at } of asked) all.splice(all.findLastIndex((row) => Date.parse(row.at) <= Date.parse(at)) + 1, 0, { id: `question:${id}`, at, type: "question", question: id });
 		return all.flatMap((row, at) => {
 			const before = all[at - 1];
-			const goesOn = before?.type === "tool" || (before?.type === "answer" && !before.ends);
-			return row.type !== "tool" || goesOn ? [row] : [{ id: `${row.id}:head`, at: row.at, type: "head" }, row];
+			const starts = row.type === "tool" || row.type === "question";
+			const goesOn = before?.type === "tool" || before?.type === "question" || (before?.type === "answer" && !before.ends);
+			return !starts || goesOn ? [row] : [{ id: `${row.id}:head`, at: row.at, type: "head" }, row];
 		});
 	}
 

@@ -448,11 +448,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				`${work}: done`,
 				"bash [completed] ls\nout",
 				w.text("workchat.note.stopped"), w.text("workchat.note.errorText", { text: "boom" }), w.text("workchat.note.error"), w.text("workchat.note.compacted"),
+				`${work}: `,
 				"q1",
 				`${work}: half`,
 			], language);
 			// The work's own rows always carry the product's own picture, whatever picture main has.
-			deepStrictEqual(w.shown(".msg").map((row) => row.querySelector("img")?.getAttribute("src")), ["main's own.png", undefined, m.profile.DEFAULT_AGENT_AVATAR, m.profile.DEFAULT_AGENT_AVATAR], language);
+			deepStrictEqual(w.shown(".msg").map((row) => row.querySelector("img")?.getAttribute("src")), ["main's own.png", undefined, ...Array.from({ length: 3 }, () => m.profile.DEFAULT_AGENT_AVATAR)], language);
 			deepStrictEqual(w.shown(".system").map((line) => line.classList.contains("error")), [false, true, true, false], language);
 		}
 	} },
@@ -852,20 +853,38 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		w.view.questions();
 		const cards = w.shown(".approval");
 		const mine = `Me <workchat.tag.direct>: hi | ${w.text("workchat.delivery.sent")}`;
-		deepStrictEqual(w.lines(), ["Zig <workchat.tag.instruction>: instruction 1", "q1", mine, "q2"]);
+		// Its card is part of a reply, so a name stands above one that nothing of the work comes before.
+		deepStrictEqual(w.lines(), ["Zig <workchat.tag.instruction>: instruction 1", `${speaker}: `, "q1", mine, `${speaker}: `, "q2"]);
 		// The detail hears of the newest one.
 		deepStrictEqual(w.view.events().filter(({ text }) => text === w.text("workchat.event.asked")), [{ at: at(6), text: w.text("workchat.event.asked") }]);
 		w.said.questions = [{ id: "q2", at: at(6) }];
 		w.row(answer("e1", 7, "thanks"));
-		deepStrictEqual([w.lines().slice(1), w.shown(".approval")[0] === cards[1]], [[mine, "q2", `${speaker}: thanks`], true]);
+		deepStrictEqual([w.lines().slice(1), w.shown(".approval")[0] === cards[1]], [[mine, `${speaker}: `, "q2", `${speaker}: thanks`], true]);
 		// Asked before the oldest row that is here, it stands in front of all of them.
 		w.said.questions = [{ id: "q0", at: at(0) }];
 		w.view.questions();
-		deepStrictEqual(w.lines()[0], "q0");
+		deepStrictEqual(w.lines().slice(0, 2), [`${speaker}: `, "q0"]);
 		// Another work has its own questions.
 		w.said.questions = [];
 		w.view.open("b");
 		deepStrictEqual([w.shown(".approval").length, w.lines(), w.view.events()], [0, [], []]);
+	} },
+	{ name: "Q02 the step that asks is not drawn beside the card of its question, and says what was asked once the card is gone", run(m) {
+		const w = world(m);
+		const ask = (status: "inProgress" | "completed"): WorkChatRow => ({ id: "t1", itemId: "t1", at: at(2), type: "tool", name: "ask_user_question", status, summary: "Which one?", ...(status === "completed" ? { output: "the first" } : {}) });
+		const steps = () => [w.shown(".progress").length, w.shown(".approval").length];
+		w.view.open("a");
+		// The card has not come yet: the step says that the work asks.
+		w.page([instruction(1, 1), ask("inProgress")]);
+		deepStrictEqual(steps(), [1, 0]);
+		w.said.questions = [{ id: "q1", at: at(3) }];
+		w.view.questions();
+		deepStrictEqual([steps(), w.lines().slice(1)], [[0, 1], [`${w.text("workchat.speaker", { id: "a" })}: `, "q1"]]);
+		// Any other step stays beside a card, and so does a question that has its answer.
+		w.row(tool(4, "inProgress"));
+		deepStrictEqual(steps(), [1, 1]);
+		w.row(ask("completed"));
+		deepStrictEqual(steps(), [2, 1]);
 	} },
 	{ name: "P01 the list follows its end while it is read there, and otherwise stays and offers the way to the new rows", run(m) {
 		const w = world(m);
@@ -933,7 +952,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		w.page([user(1, 1, "hi", "sent"), note(2, "stopped")], { work: workOf({ answering: true }) });
 		w.said.language = "ko";
 		w.view.language();
-		deepStrictEqual(w.lines(), [`Me <workchat.tag.direct>: hi | ${m.strings.ko["workchat.delivery.sent"]}`, m.strings.ko["workchat.note.stopped"], "q1"]);
+		deepStrictEqual(w.lines(), [`Me <workchat.tag.direct>: hi | ${m.strings.ko["workchat.delivery.sent"]}`, m.strings.ko["workchat.note.stopped"], `${m.strings.ko["workchat.speaker"]!.replace("{id}", "a")}: `, "q1"]);
 		for (const key of ["workchat.back", "workchat.send", "workchat.picture", "workchat.stopAnswer", "workchat.stopWork"]) strictEqual(w.buttons(key).length, 1, key);
 		deepStrictEqual([w.input().getAttribute("placeholder"), w.scroller.getAttribute("aria-label")], [m.strings.ko["workchat.composer.placeholder"], m.strings.ko["workchat.log"]]);
 	} },
@@ -994,6 +1013,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(turning(), [0, 1]);
 		step(8, "completed");
 		deepStrictEqual(turning(), [0, 0]);
+		p.frame({ type: "work.chat.row", conv: "work:a", data: { row: { ...tool(9, "completed", "the first"), id: "asked", itemId: "asked", name: "ask_user_question", summary: "Which one?" } } });
+		const asked = p.page.host.querySelectorAll(".progress").at(-1)!.textContent;
+		deepStrictEqual(["progress.ask_user_question", "Which one?", "the first"].map((part) => asked.includes(part)), [true, true, true], asked);
 		// A picture of the work that has loaded scrolls nothing of the page.
 		const picture = p.page.host.querySelector(".msg-images img")!;
 		p.doc.dispatch(picture, new FakeEvent("load"));

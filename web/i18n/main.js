@@ -212,6 +212,7 @@ const STRINGS = [
 	["progress.write", "Write file", "파일 쓰기"],
 	["progress.edit", "Edit file", "파일 수정"],
 	["progress.read", "Read file", "파일 읽기"],
+	["progress.ask_user_question", "Question", "질문"],
 	["progress.state.inProgress", "Running", "진행 중"],
 	["progress.state.completed", "Done", "완료"],
 	["progress.state.failed", "Failed", "실패"],

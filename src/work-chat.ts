@@ -57,6 +57,15 @@ function commandRow(command: Pick<WorkCommand, "id" | "seq" | "createdAt" | "del
 		...(command.requestKey === undefined ? {} : { messageId: userMessageId(command.requestKey) }) }];
 }
 
+/** What a step is about: what a question asks, else the words the tool was given for the user, else the thing it works on. */
+function stepText(args: unknown): string {
+	if (!record(args)) return "";
+	const asked = Array.isArray(args.questions) ? args.questions.flatMap(q => record(q) && typeof q.question === "string" ? [q.question] : []) : [];
+	if (asked.length > 0) return asked.join(" / ");
+	const said = ["summary", "task_summary", "description", "command", "path", "file_path", "url", "query", "code"].map(k => args[k]).find(v => typeof v === "string" && v.trim() !== "");
+	return typeof said === "string" ? said : JSON.stringify(args);
+}
+
 /** Only visible engine parts enter a row. Both replay and live updates use the durable identities. */
 export function workChatRows(entry: unknown, privacy: Privacy): WorkChatRow[] {
 	if (!record(entry) || typeof entry.id !== "string" || typeof entry.timestamp !== "string") return [];
@@ -82,9 +91,7 @@ export function workChatRows(entry: unknown, privacy: Privacy): WorkChatRow[] {
 			const rows: WorkChatRow[] = text ? [{ id, at, type: "answer", itemId: id, text: redact(text, privacy.checker, privacy.home), ...(message.stopReason === "stop" ? { ends: true as const } : {}) }] : [];
 			for (const p of parts) {
 				if (p.type !== "toolCall" || typeof p.id !== "string" || typeof p.name !== "string") continue;
-				const args = p.arguments;
-				const value = record(args) ? ["command", "path", "file_path", "url", "query", "code"].map(k => args[k]).find(v => typeof v === "string") ?? JSON.stringify(args) : "";
-				rows.push({ id: p.id, at, type: "tool", itemId: p.id, name: p.name, summary: preview(value, privacy, 300), status: "inProgress" });
+				rows.push({ id: p.id, at, type: "tool", itemId: p.id, name: p.name, summary: preview(stepText(p.arguments), privacy, 300), status: "inProgress" });
 			}
 			// What was written before the end stays, so the note about the end is a row of its own.
 			if (message.stopReason === "aborted") rows.push({ id: `${id}:end`, at, type: "note", note: "stopped" });
