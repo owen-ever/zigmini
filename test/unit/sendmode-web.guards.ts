@@ -421,7 +421,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		plain.sendText();
 		deepStrictEqual(plain.frames.map((frame) => frame.data), [{ text: "글" }]);
 	} },
-	{ name: "S29 a press takes a text whose last syllable the keyboard still composes: the composition ends first, then the whole text goes out once (bug 890)", async run(m) {
+	{ name: "S30 a press takes a text whose last syllable the keyboard still composes: the composition ends first, then the whole text goes out once (bug 890)", async run(m) {
 		for (const [mode, documents] of [[null, []], ["ultra", []], ["swarm", []], [null, ["d1"]], ["ultra", ["d1"]]] as const) {
 			const c = composer(m, { draft: "안녕하세요", composing: true, documents: [...documents] });
 			await (mode === null ? c.sendText() : c.sendWithMode(mode));
@@ -433,6 +433,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(c.focus.slice(0, 2), [["blur", "안녕하세요"], ["focus", "안녕하세요", { preventScroll: true }]]);
 			strictEqual(c.focus.length, 2);
 		}
+		// While the command list is on its way the send waits, but the press ends the composition at once: a phone's browser gives the keyboard
+		// back only within the press.
+		const waiting = composer(m, { draft: "안녕하세요", composing: true, commands: null });
+		const sending = waiting.sendWithMode("ultra");
+		deepStrictEqual([waiting.frames.length, waiting.focus.length], [0, 2]);
+		waiting.loads.shift()!(BOTH);
+		await sending;
+		deepStrictEqual([waiting.frames.map((frame) => frame.data), waiting.focus.length], [[{ text: "안녕하세요", mode: "ultra" }], 2]);
 		// Without a composition the focus stays where it is.
 		const still = composer(m, { draft: "글" });
 		await still.sendWithMode("ultra");
