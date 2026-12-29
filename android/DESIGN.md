@@ -431,12 +431,16 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   box. Behaviour and tags as before.
 - **SlashMenu**: a list of `/name` (monospace 13sp text), one-line description (12sp muted, ellipsis), source
   OutlineTag; the active row on `hover`; a 12sp muted note for loading / failure (with a 다시 시도 button) / no match.
-- **PhotoTile**: 64dp, 8dp corners; its remove mark is the X icon on a 22dp scrim in a 44dp press at the corner of the tile.
-  In the memo (improvement 897) the tile is 104dp wide, and the whole photo is a press that saves it, named "Save photo". The
-  press of the ✕ lies above it and ends 8dp beside the middle of the photo, so only the ✕ removes. The download icon on the same
-  22dp scrim stands at the bottom start, away from the ✕; it is "…" while the photo is saved. The tile is not higher than 64dp: an
-  unfolded phone with its keyboard open leaves the text of the memo two lines. A photo that is being uploaded or is not loaded
-  has no such mark and saves nothing. Tag: `memo-image-save`.
+- **PhotoTile**: 104dp wide and 64dp high, 8dp corners; its remove mark is the X icon on a 22dp scrim in a 44dp press at the
+  corner of the tile. That press ends 8dp beside the middle of the photo, so only the ✕ removes (bug 899). The tile is not higher:
+  an unfolded phone with its keyboard open leaves the text of the memo two lines.
+  In the composer a press on the photo itself does nothing. Its photos stand in one row, 6dp apart (tag `attachments`). Four are
+  434dp wide, so on a phone the row scrolls sideways, and a photo that is added past its end comes into sight. At a side where more photos
+  lie the row fades into the card over 24dp: at a width of 390dp only 4dp of the next one stand in sight. They do not wrap: a
+  second row would push the tools off a short screen.
+  In the memo (improvement 897) the whole photo is a press that saves it, named "Save photo", under the press of the ✕. The
+  download icon on the same 22dp scrim stands at the bottom start, away from the ✕; it is "…" while the photo is saved. A photo
+  that is being uploaded or is not loaded has no such mark and saves nothing. Tag: `memo-image-save`.
 - **DropdownMenu** (model picker): Material 3 defaults with 12sp Bold muted provider headers.
 - **Scroll buttons**: two round 44dp buttons, 6dp apart, 16dp from the right edge and 8dp above the composer, in the plain
   button material over a ground of `input` at 92%, so no word under it shows through; the low-spec look is opaque. Up holds the

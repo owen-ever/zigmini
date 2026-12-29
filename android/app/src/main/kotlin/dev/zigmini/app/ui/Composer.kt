@@ -2,9 +2,11 @@ package dev.zigmini.app.ui
 
 import android.content.ClipData
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,7 +45,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
@@ -208,7 +213,7 @@ internal fun MemoPanel(state: UiState, actions: AppActions, modifier: Modifier) 
             Row(Modifier.padding(start = 14.dp, end = 14.dp, top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 // Each photo keeps its own picture: the one that moves up after a removal must not save under the picture of the removed one.
                 for (name in state.memoImages) key(name) { MemoPhoto(name, state.serverUrl, enabled = !state.memoImagesBusy) { actions.removeMemoImage(name) } }
-                for (upload in state.memoUploads) PhotoTile(upload.thumb, sx("screens.memo.uploadingPhoto"), pending = true, width = MEMO_PHOTO, modifier = Modifier.testTag("memo-upload"))
+                for (upload in state.memoUploads) PhotoTile(upload.thumb, sx("screens.memo.uploadingPhoto"), pending = true, modifier = Modifier.testTag("memo-upload"))
             }
             if (full) {
                 Text(
@@ -236,12 +241,6 @@ internal fun MemoPanel(state: UiState, actions: AppActions, modifier: Modifier) 
     }
 }
 
-/**
- * A photo of the memo saves where it is pressed, so its tile is wide enough that the press of the ✕ ends 8dp beside its middle.
- * It is not higher than the other tiles: an unfolded phone with its keyboard open leaves the text of the memo two lines.
- */
-private val MEMO_PHOTO = 104.dp
-
 /** One memo photo from the gateway's media folder (`/api/media/<name>`), with its remove button. A press on it saves it once it is loaded. */
 @Composable
 private fun MemoPhoto(name: String, serverUrl: String, enabled: Boolean, remove: () -> Unit) {
@@ -250,9 +249,15 @@ private fun MemoPhoto(name: String, serverUrl: String, enabled: Boolean, remove:
     val image by produceState<ImageBitmap?>(null, url, loader) { value = url?.let { loader.load(it) } }
     PhotoTile(
         image, sx("screens.memo.photo"), pending = false, removeEnabled = enabled, onRemove = remove, modifier = Modifier.testTag("memo-image"), removeTag = "memo-image-remove",
-        width = MEMO_PHOTO, save = if (url != null && image != null) imageSave(url) else null,
+        save = if (url != null && image != null) imageSave(url) else null,
     )
 }
+
+/**
+ * A photo is wide enough that the press of its ✕ ends 8dp beside its middle: only the ✕ removes it. It is no more than 64dp high,
+ * because an unfolded phone with its keyboard open leaves the text of the memo two lines.
+ */
+private val PHOTO_WIDTH = 104.dp
 
 /**
  * A thumbnail 64dp high: a photo waiting in the composer or kept on the memo. A null [image] (still loading) is a deep
@@ -268,12 +273,11 @@ private fun PhotoTile(
     removeEnabled: Boolean = true,
     onRemove: () -> Unit = {},
     removeTag: String = "attachment-remove",
-    width: Dp = 64.dp,
     save: ImageSave? = null,
 ) {
     val shape = RoundedCornerShape(8.dp)
     val removeLabel = sx("screens.photo.remove")
-    Box(modifier.size(width, 64.dp)) {
+    Box(modifier.size(PHOTO_WIDTH, 64.dp)) {
         if (image != null) Image(image, contentDescription = description, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(shape))
         else Box(Modifier.fillMaxSize().clip(shape).background(Zig.deep).semantics { contentDescription = description })
         if (pending) {
@@ -310,6 +314,16 @@ private fun PhotoTile(
 @Composable
 private fun TileMark(mark: @Composable () -> Unit) {
     Box(Modifier.padding(2.dp).size(22.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.65f)), contentAlignment = Alignment.Center) { mark() }
+}
+
+/** A row that scrolls fades into its [ground] at a side where more of it lies: on some phones only 4dp of the next photo stand in sight. */
+private fun Modifier.fadesWhereMore(row: ScrollState, ground: Color): Modifier = drawWithContent {
+    drawContent()
+    val fade = size.copy(width = 24.dp.toPx())
+    val clear = ground.copy(alpha = 0f)
+    if (row.canScrollBackward) drawRect(Brush.horizontalGradient(listOf(ground, clear), endX = fade.width), size = fade)
+    val end = size.width - fade.width
+    if (row.canScrollForward) drawRect(Brush.horizontalGradient(listOf(clear, ground), startX = end, endX = size.width), Offset(end, 0f), fade)
 }
 
 /** Whether the draft goes out as text alone: no photo and no Mac document is attached or being attached. */
@@ -364,7 +378,10 @@ internal fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue
                     }
                 }
                 if (state.attachments.isNotEmpty()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    // One row that scrolls: a second one would push the tools off a short screen. A photo that is added past its end comes into sight.
+                    val row = rememberScrollState()
+                    LaunchedEffect(row.maxValue) { row.scrollTo(row.maxValue) }
+                    Row(Modifier.fadesWhereMore(row, Zig.input).horizontalScroll(row).testTag("attachments"), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         for (a in state.attachments) {
                             PhotoTile(a.thumb, sx("screens.photo.attached"), pending = false, removeEnabled = !state.sendingImages, onRemove = { actions.removeAttachment(a.id) }, modifier = Modifier.testTag("attachment"))
                         }
