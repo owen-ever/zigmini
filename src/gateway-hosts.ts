@@ -100,8 +100,9 @@ export function gatewayPortList(ports: GatewayPorts): number[] {
 	return [ports.web, ports.app, ports.appTls, ports.bridge - 1, ports.bridge, ports.bridge + 1, ports.stt, ports.tts];
 }
 
-/** A refused page tends to ask again and again; the same line is logged at most once in this time. */
+/** A refused page tends to ask again and again: in this time each line is logged once, and no more than this many lines. */
 const REFUSED_LOG_MS = 60_000;
+const REFUSED_LOG_LINES = 20;
 
 /**
  * The check both listeners make before anything else sees a request: the Host, then the page that sent it. The names are refreshed at most every
@@ -115,7 +116,8 @@ export class GatewayHostGuard {
 	private tailscaleRead: Promise<void> | null = null;
 	/** The message of the last logged failed read, so a read that keeps failing the same way is logged once until one succeeds. */
 	private tailscaleFailure: string | null = null;
-	private refused = { line: "", at: Number.NEGATIVE_INFINITY };
+	private readonly refusedLines = new Set<string>();
+	private refusedSince = Number.NEGATIVE_INFINITY;
 	private readonly sources: MachineHostSources;
 
 	constructor(sources: MachineHostSources, private readonly ttlMs = 30_000, private readonly now: () => number = Date.now,
@@ -170,8 +172,12 @@ export class GatewayHostGuard {
 		if (!this.allows(req.headers.get("host"))) return forbiddenHost();
 		if (!foreignPage(req)) return null;
 		const line = `gateway host guard: refused, sent by a page of another site: ${req.method} ${new URL(req.url).pathname.slice(0, 200)}`;
-		if (line !== this.refused.line || this.now() - this.refused.at >= REFUSED_LOG_MS) {
-			this.refused = { line, at: this.now() };
+		if (this.now() - this.refusedSince >= REFUSED_LOG_MS) {
+			this.refusedLines.clear();
+			this.refusedSince = this.now();
+		}
+		if (this.refusedLines.size < REFUSED_LOG_LINES && !this.refusedLines.has(line)) {
+			this.refusedLines.add(line);
 			this.warn(line);
 		}
 		return Response.json({ error: "forbidden_origin" }, { status: 403 });

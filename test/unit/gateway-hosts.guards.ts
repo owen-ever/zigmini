@@ -269,7 +269,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(guard.allows(null), false);
 		});
 	} },
-	{ name: "the entry refuses a foreign Host first, then a page of another site, and logs the same refused path once a minute without its query", run: async (m) => {
+	{ name: "the entry refuses a foreign Host first, then a page of another site, and logs each refused path once a minute, without its query and 20 lines at most", run: async (m) => {
 		let now = 0;
 		const lines: string[] = [];
 		await inHome(null, async (home) => {
@@ -286,15 +286,22 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(await ask("/api/memo?text=private", foreign), [403, "forbidden_origin"]);
 			const line = (method: string, path: string) => `gateway host guard: refused, sent by a page of another site: ${method} ${path}`;
 			deepStrictEqual(lines, [line("POST", "/api/memo")]);
+			await ask("/ws", foreign, "GET");
 			now = 59_999;
 			deepStrictEqual(await ask("/api/memo", foreign), [403, "forbidden_origin"]);
-			strictEqual(lines.length, 1);
+			deepStrictEqual(lines.splice(0), [line("POST", "/api/memo"), line("GET", "/ws")]);
 			now = 60_000;
 			await ask("/api/memo", foreign);
-			await ask("/api/memo", foreign);
-			await ask("/ws", foreign, "GET");
 			await ask(`/${"a".repeat(300)}`, foreign);
-			deepStrictEqual(lines.slice(1), [line("POST", "/api/memo"), line("GET", "/ws"), line("POST", `/${"a".repeat(199)}`)]);
+			deepStrictEqual(lines, [line("POST", "/api/memo"), line("POST", `/${"a".repeat(199)}`)]);
+			for (let n = 0; n < 30; n++) deepStrictEqual(await ask(`/${n}`, foreign), [403, "forbidden_origin"]);
+			strictEqual(lines.length, 20);
+			now = 119_999;
+			await ask("/later", foreign);
+			strictEqual(lines.length, 20);
+			now = 120_000;
+			await ask("/later", foreign);
+			strictEqual(lines.at(-1), line("POST", "/later"));
 		});
 	} },
 	{ name: "V20-1 gateway origins pair every name with every port (IPv6 in brackets); the refusal is forbidden_host 403", run: async (m) => {
