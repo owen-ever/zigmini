@@ -1,5 +1,5 @@
 // Work 52664c6d: the new app pressed by hand on an owned emulator, against an isolated gateway with the engine under test and a fake model.
-//   ZIGMINI_HOME=<scratch> ZGW_HOME=<scratch> ZGW_OMO_BIN=<test engine> bun phone-check.ts <new apk> <3.3.2-beta apk> <emulator.sh> <folder for pictures> [Android API of the emulator, 33] [costs[:states[:rounds]]] [apk to compare]
+//   ZIGMINI_HOME=<scratch> ZGW_HOME=<scratch> ZGW_OMO_BIN=<test engine> bun phone-check.ts <new apk> <3.3.2-beta apk> <emulator.sh> <folder for pictures> [Android API of the emulator, 33] [costs[:states[:rounds[:films]]]] [apk to compare]
 // With "costs" it presses nothing of the list below and measures instead what the old and the new app cost, in turns (costs.json).
 // Its state "side" opens and closes the side column of the opened phone, with the new apk and with the one to compare in turns; "film" records what opens and closes.
 // Both apks are debug builds of the same key: a release is signed with another one, and Android refuses to install one over the other.
@@ -10,6 +10,8 @@ import { Store } from "../../../../src/store.ts";
 import { startInboxServer } from "../../../../test/fixtures/inbox-server.ts";
 
 const [apk, oldApk, emulator, out, API = "33", only, otherApk] = process.argv.slice(2) as [string, string, string, string, string?, string?, string?];
+// The fourth part of "costs:film:1:clip,slash" names the parts to film; without it all of them are. No variable can say it: loading the test gateway empties the environment.
+const films = only?.split(":")[3]?.split(",");
 if (!out) throw new Error("usage: phone-check.ts <new apk> <3.3.2-beta apk> <emulator.sh> <folder for pictures>");
 mkdirSync(out, { recursive: true });
 const ROOT = join(import.meta.dir, "../../../.."), PKG = "dev.zigmini.app";
@@ -284,8 +286,6 @@ async function costs(): Promise<void> {
 		await film("side-turned-back", async () => { await shell(`for i in 1 2 3 4; do input tap ${Math.round((fold.left + fold.right) / 2)} ${Math.round((fold.top + fold.bottom) / 2)}; sleep 0.07; done`); await Bun.sleep(700); });
 		check("four presses on the way, one after another, leave the column open", named(FOLD)(await screen()) !== undefined);
 		type Find = (nodes: Node[]) => Node | undefined;
-		// FILMS names the parts to film, as in "clip,slash"; without it all of them are.
-		const films = process.env.FILMS?.split(",");
 		const BACK = "input keyevent 4";
 		/**
 		 * One thing that opens and closes, three times in each theme. What opens and what shuts it is a place on the screen, looked up before

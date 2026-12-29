@@ -1,6 +1,6 @@
 // Work 52664c6d: where the head of the usage panel puts its four parts, in both languages and at the widths of the side column.
 //   bun usage-head-web.ts <folder with web/ and test/preview/> <folder for the pictures>
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -27,6 +27,7 @@ try {
 	const run = async (expression: string) => { const r = await page("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text); return r.result.value; };
 	await page("Page.enable");
 	await page("Page.addScriptToEvaluateOnNewDocument", { source: 'try { localStorage.setItem("zgw.tour.done", "1"); localStorage.setItem("zgw.clap.enabled", "0"); } catch {}' });
+	mkdirSync(out, { recursive: true });
 	let bad = 0;
 	for (const [width, height] of [[1720, 900], [1440, 900], [1280, 800], [1024, 800], [900, 800], [700, 800], [390, 844]] as const) for (const lang of ["ko", "en"] as const) for (const at of ["column", "work"] as const) {
 		if (at === "column" && width < 641) continue;
@@ -35,7 +36,8 @@ try {
 		await run('new Promise((ok) => { const look = () => (document.querySelector(".usage-head") ? document.fonts.ready.then(ok) : setTimeout(look, 50)); look(); })');
 		if (at === "work") await run('document.getElementById("toggle-status").click()');
 		else await run('document.querySelector(".app.insight-folded .strip-unfold")?.click()');
-		await run("new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))");
+		// What opens glides: the places count when it stands.
+		await run("new Promise((ok) => requestAnimationFrame(() => { for (const move of document.getAnimations()) if (move instanceof CSSTransition) move.finish(); requestAnimationFrame(ok); }))");
 		const seen = JSON.parse(await run(`JSON.stringify((() => { const head = [...document.querySelectorAll(".usage-head")].find((h) => h.getBoundingClientRect().width > 0); if (!head) return null; const h = head.getBoundingClientRect(); const box = (s) => { const b = head.querySelector(s)?.getBoundingClientRect(); return b && b.width ? { l: Math.round(b.left - h.left), r: Math.round(h.right - b.right), y: Math.round(b.top - h.top), w: Math.round(b.width), h: Math.round(b.height) } : null; }; return { width: Math.round(h.width), height: Math.round(h.height), title: box(".usage-title"), side: box(".usage-side"), pace: box(".usage-legend"), fold: box(".usage-fold") }; })())`));
 		// The button ends the first line; the switch never covers the title; the legend ends its line.
 		// A wide work page has no usage of its own: the side column shows it. Less than 14px down is still the first line.

@@ -1,0 +1,51 @@
+phone-costs2 COST {"round":1,"app":"old","state":"idle","cpuPercent":0,"phonePercent":10.2,"megabytes":88}
+phone-costs2 COST {"round":1,"app":"old","state":"scrolling","cpuPercent":44.7,"phonePercent":88.4,"megabytes":93}
+phone-costs2 COST {"round":1,"app":"old","state":"typing","cpuPercent":20.1,"phonePercent":52.4,"megabytes":98}
+phone-costs2 COST {"round":1,"app":"old","state":"works move","cpuPercent":0,"phonePercent":4.4,"megabytes":101}
+phone-costs2 COST {"round":1,"app":"new","state":"idle","cpuPercent":0.1,"phonePercent":5.3,"megabytes":90}
+phone-costs2 COST {"round":1,"app":"new","state":"scrolling","cpuPercent":42.2,"phonePercent":84.7,"megabytes":95}
+phone-costs2 COST {"round":1,"app":"new","state":"typing","cpuPercent":23.3,"phonePercent":54.6,"megabytes":102}
+phone-costs2 COST {"round":1,"app":"new","state":"works move","cpuPercent":0.1,"phonePercent":5,"megabytes":105}
+phone-costs2 COST {"round":1,"app":"new, low-spec","state":"idle","cpuPercent":0,"phonePercent":4.9,"megabytes":91}
+phone-costs2 COST {"round":1,"app":"new, low-spec","state":"scrolling","cpuPercent":40.2,"phonePercent":88.3,"megabytes":95}
+phone-costs2 COST {"round":1,"app":"new, low-spec","state":"typing","cpuPercent":1.9,"phonePercent":9,"megabytes":97}
+phone-costs2 COST {"round":1,"app":"new, low-spec","state":"works move","cpuPercent":0,"phonePercent":5,"megabytes":102}
+phone-costs2 COST {"round":2,"app":"old","state":"idle","cpuPercent":0,"phonePercent":11.4,"megabytes":88}
+phone-costs2 COST {"round":2,"app":"old","state":"scrolling","cpuPercent":43.7,"phonePercent":88.3,"megabytes":92}
+phone-costs2 COST {"round":2,"app":"old","state":"typing","cpuPercent":22,"phonePercent":55.4,"megabytes":98}
+phone-costs2 COST {"round":2,"app":"old","state":"works move","cpuPercent":0,"phonePercent":4.8,"megabytes":101}
+phone-costs2 COST {"round":2,"app":"new","state":"idle","cpuPercent":0.1,"phonePercent":5.5,"megabytes":91}
+phone-costs2 COST {"round":2,"app":"new","state":"scrolling","cpuPercent":42,"phonePercent":84.3,"megabytes":95}
+phone-costs2 COST {"round":2,"app":"new","state":"typing","cpuPercent":24.2,"phonePercent":55.7,"megabytes":102}
+phone-costs2 COST {"round":2,"app":"new","state":"works move","cpuPercent":0,"phonePercent":5.3,"megabytes":105}
+phone-costs2 COST {"round":2,"app":"new, low-spec","state":"idle","cpuPercent":0,"phonePercent":4,"megabytes":91}
+phone-costs2 COST {"round":2,"app":"new, low-spec","state":"scrolling","cpuPercent":40.2,"phonePercent":87.1,"megabytes":95}
+phone-costs2 COST {"round":2,"app":"new, low-spec","state":"typing","cpuPercent":1.9,"phonePercent":8.6,"megabytes":97}
+phone-costs2 COST {"round":2,"app":"new, low-spec","state":"works move","cpuPercent":0.2,"phonePercent":6.8,"megabytes":102}
+phone-costs3 COST {"round":1,"app":"old","state":"typing","cpuPercent":21,"phonePercent":56.3,"megabytes":92}
+phone-costs3 COST {"round":1,"app":"old","state":"works move","cpuPercent":0,"phonePercent":5.2,"megabytes":100}
+phone-costs3 COST {"round":1,"app":"new","state":"typing","cpuPercent":23.8,"phonePercent":55.8,"megabytes":102}
+phone-costs3 COST {"round":1,"app":"new","state":"works move","cpuPercent":0.4,"phonePercent":5.8,"megabytes":105}
+phone-costs3 COST {"round":1,"app":"new, low-spec","state":"typing","cpuPercent":1.4,"phonePercent":8.7,"megabytes":97}
+phone-costs3 COST {"round":1,"app":"new, low-spec","state":"works move","cpuPercent":0.5,"phonePercent":7.3,"megabytes":103}
+phone-costs3 COST {"round":2,"app":"old","state":"typing","cpuPercent":22.1,"phonePercent":58.3,"megabytes":92}
+phone-costs3 COST {"round":2,"app":"old","state":"works move","cpuPercent":0,"phonePercent":5,"megabytes":100}
+phone-costs3 COST {"round":2,"app":"new","state":"typing","cpuPercent":23.8,"phonePercent":54.5,"megabytes":102}
+phone-costs3 COST {"round":2,"app":"new","state":"works move","cpuPercent":0.3,"phonePercent":6.5,"megabytes":105}
+phone-costs3 COST {"round":2,"app":"new, low-spec","state":"typing","cpuPercent":1.5,"phonePercent":9.1,"megabytes":97}
+phone-costs3 COST {"round":2,"app":"new, low-spec","state":"works move","cpuPercent":0.3,"phonePercent":5.8,"megabytes":103}
+phone-costs3 COST {"round":3,"app":"old","state":"typing","cpuPercent":22.1,"phonePercent":57.7,"megabytes":91}
+phone-costs3 COST {"round":3,"app":"old","state":"works move","cpuPercent":0,"phonePercent":5.3,"megabytes":100}
+phone-costs3 COST {"round":3,"app":"new","state":"typing","cpuPercent":23.5,"phonePercent":56.3,"megabytes":102}
+phone-costs3 COST {"round":3,"app":"new","state":"works move","cpuPercent":0.4,"phonePercent":5.8,"megabytes":105}
+phone-costs3 COST {"round":3,"app":"new, low-spec","state":"typing","cpuPercent":1.6,"phonePercent":9.8,"megabytes":96}
+phone-costs3 COST {"round":3,"app":"new, low-spec","state":"works move","cpuPercent":0.5,"phonePercent":5.9,"megabytes":102}
+phone-costs4 COST {"round":1,"app":"old","state":"works move","cpuPercent":38.5,"phonePercent":54.5,"megabytes":94}
+phone-costs4 COST {"round":1,"app":"new","state":"works move","cpuPercent":54.9,"phonePercent":75.6,"megabytes":106}
+phone-costs4 COST {"round":1,"app":"new, low-spec","state":"works move","cpuPercent":55.2,"phonePercent":75.5,"megabytes":106}
+phone-costs4 COST {"round":2,"app":"old","state":"works move","cpuPercent":39,"phonePercent":54.5,"megabytes":94}
+phone-costs4 COST {"round":2,"app":"new","state":"works move","cpuPercent":54.1,"phonePercent":75.7,"megabytes":106}
+phone-costs4 COST {"round":2,"app":"new, low-spec","state":"works move","cpuPercent":38.4,"phonePercent":55.8,"megabytes":106}
+phone-costs4 COST {"round":3,"app":"old","state":"works move","cpuPercent":38,"phonePercent":56.1,"megabytes":93}
+phone-costs4 COST {"round":3,"app":"new","state":"works move","cpuPercent":54,"phonePercent":75.3,"megabytes":106}
+phone-costs4 COST {"round":3,"app":"new, low-spec","state":"works move","cpuPercent":53.8,"phonePercent":74.8,"megabytes":106}
