@@ -368,9 +368,11 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   with 12dp corners (`MoreFieldShape`) on the screens of More and the first screen.
 - **Agent's picture** (`AgentAvatar`): 22dp in the head of a reply from a chat of 600dp, 24dp on a gateway row. A phone shows no picture
   beside a message, and there is no one-letter avatar.
-- **Day line** (`rowPlaces`, `dayLabel`): above the first message of each day, in the device's time zone: "Today · December
-  29", "Yesterday · December 28", else the date with its weekday, and with its year when that is not this year. It is a
-  heading for TalkBack. Tag: `day-line`.
+- **Day line** (`rowPlaces`, `dayLabel`, `DayLine`): above the first row of each day, in the device's time zone: "Today · December
+  29", "Yesterday · December 28", else the date with its weekday, and with its year when that is not this year. As on the web, the
+  words (12sp SemiBold `muted`) stand in the middle of a 1dp `neutral` line (improvement 901). A line of the gateway and a text that
+  waits can begin a day too; an older waiting text brings no earlier day back (`waitingDays`). The words are asked again with every
+  new row and when the user comes back to the app, without a timer. It is a heading for TalkBack. Tag: `day-line`.
 - **My message** (`MineRow`, `Bubble`): at the right, no name and no picture. Its references, photos and documents stand
   above the bubble (`bubble` with a 1dp `bubbleLine` inside its edge, 14dp corners, 16x11dp padding, at most 560dp wide). Under the bubble one line: the time, the
   tags (voice, send mode) and, for the newest one, "· Read". TalkBack hears the user's name with that line and finds the

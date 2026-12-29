@@ -56,6 +56,8 @@ class ChatStateTest {
             ),
         )
         assertEquals(listOf("User", "Bot", "Action", "Action", "System"), s.items.map { it::class.simpleName })
+        // A line of the gateway can be the first row of a day, so it keeps its time.
+        assertEquals((s.items[0] as ChatItem.User).ts, (s.items[4] as ChatItem.System).ts)
         assertTrue((s.items[0] as ChatItem.User).voice)
         assertEquals("선택: 승인", (s.items[2] as ChatItem.Action).resolved)
         val question = s.items[3] as ChatItem.Action
