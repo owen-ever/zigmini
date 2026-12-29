@@ -88,7 +88,7 @@ try {
 	const PAGE = "getComputedStyle(document.body).backgroundColor", LIGHT = "rgb(252, 252, 253)", DARK = "rgb(49, 51, 56)";
 	const press = (selector: string) => run(`document.querySelector(${JSON.stringify(selector)}).click()`);
 	await page("Page.enable");
-	await page("Page.addScriptToEvaluateOnNewDocument", { source: `try { localStorage.setItem("zgw.tour.done", "1"); localStorage.setItem("zgw.clap.enabled", "0"); } catch {} window.__errors = []; for (const type of ["error", "unhandledrejection"]) addEventListener(type, (ev) => window.__errors.push(String(ev.reason?.message ?? ev.message)));` });
+	await page("Page.addScriptToEvaluateOnNewDocument", { source: `try { if (!localStorage.getItem("qa.tour")) localStorage.setItem("zgw.tour.done", "1"); localStorage.setItem("zgw.clap.enabled", "0"); } catch {} window.__errors = []; for (const type of ["error", "unhandledrejection"]) addEventListener(type, (ev) => window.__errors.push(String(ev.reason?.message ?? ev.message)));` });
 	await size(1440, 900);
 
 	// The device's own colours, without a choice.
@@ -189,6 +189,53 @@ try {
 		if (JSON.stringify(row) !== JSON.stringify(["rgba(0, 0, 0, 0)", "none", "none"])) painted.push({ lite, row });
 	}
 	check("the settings on a phone are a plain list, with no row filled", painted.length === 0, painted);
+	// The first-run tour, from its own start to its end: each step the way its hint says, at every width and in both languages.
+	for (const [width, language, theme, lite] of [[1440, "ko", "dark", "0"], [1440, "en", "light", "1"], [1024, "en", "light", "0"], [1024, "ko", "dark", "1"], [390, "ko", "light", "0"], [390, "en", "dark", "1"]] as const) {
+		const at = `${width} ${language} ${theme}${lite === "1" ? " low-spec" : ""}`, wrong: unknown[] = [], steps: string[] = [];
+		await size(width, width === 390 ? 844 : 900);
+		await run(`fetch("/api/settings/language", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ language: "${language}" }) }).then((r) => r.status)`);
+		await run(`localStorage.setItem("zgw.theme", "${theme}"); localStorage.setItem("zgw.lite", "${lite}"); localStorage.setItem("qa.tour", "1"); localStorage.removeItem("zgw.tour.done")`);
+		await open();
+		const sent = await run('document.querySelectorAll(".msg.mine").length');
+		await run('import("/tour.js").then((m) => { window.__steps = m.TOUR_STEPS; })');
+		for (let turn = 0; turn < 20; turn++) {
+			// At rest: the hole and the bubble stand still for a quarter of a second, and it is another step than the last one.
+			const step = await run(`new Promise((ok) => { const end = performance.now() + 15000; let last = "", since = 0; const look = () => { const id = document.body.getAttribute("data-tour-step");
+				const box = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
+				const now = id === null ? "over" : JSON.stringify([id, box(".tour-ring"), box(".tour-bubble"), ...(id === "accounts" ? [box("#accounts")] : [])]);
+				if (now !== last) { last = now; since = performance.now(); }
+				if ((performance.now() - since > 250 && (id !== "accounts" || document.querySelector("#accounts .text-btn")) && id !== ${JSON.stringify(steps.at(-1) ?? "")}) || performance.now() > end) ok(id); else setTimeout(look, 50); }; look(); })`);
+			if (step === null) break;
+			if (step === steps.at(-1)) { wrong.push({ step, stuck: true }); break; }
+			steps.push(step);
+			const seen = await run(`(() => {
+				const step = window.__steps.find((each) => each.id === document.body.getAttribute("data-tour-step")), shown = (s) => [...document.querySelectorAll(s)].map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.height);
+				const target = shown(step.target).length ? shown(step.target) : step.or ? shown(step.or) : [];
+				const ring = document.querySelector(".tour-ring").getBoundingClientRect(), bubble = document.querySelector(".tour-bubble"), b = bubble.getBoundingClientRect();
+				const inside = (r) => r.left >= ring.left - 1 && r.right <= ring.right + 1 && r.top >= ring.top - 1 && r.bottom <= ring.bottom + 1;
+				const clipped = (r) => ({ left: Math.max(0, r.left), right: Math.min(innerWidth, r.right), top: Math.max(0, r.top), bottom: Math.min(innerHeight, r.bottom) });
+				const words = [...bubble.querySelectorAll("p, button, a, span")].filter((e) => e.getClientRects().length);
+				const hit = (e) => { const r = e.getBoundingClientRect(); return document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2); };
+				// A target as high as the screen leaves the bubble no room beside it. Then it may lie over the target, but never over the buttons its words name.
+				const room = Math.max(ring.top, innerHeight - ring.bottom) >= b.height + 20, meet = (r) => Math.max(0, Math.min(b.right, r.right) - Math.max(b.left, r.left)) * Math.max(0, Math.min(b.bottom, r.bottom) - Math.max(b.top, r.top));
+				const called = step.id === "accounts" ? [...document.querySelectorAll("#accounts button")].filter((e) => ["로그인", "계정 추가", "Sign in", "Add an account"].includes(e.textContent.trim())).slice(0, 2).map((e) => e.getBoundingClientRect()) : [];
+				return { framed: target.length > 0 && target.every((r) => inside(clipped(r))), onScreen: ring.width > 8 && ring.height > 8 && ring.left >= 0 && ring.top >= 0 && ring.right <= innerWidth && ring.bottom <= innerHeight,
+					bubbleFits: b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight, overlap: room ? meet(ring) : 0, hides: called.filter((r) => meet(r) > 0).length, called: called.length,
+					cut: words.filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== "inline").map((e) => e.textContent), covered: words.filter((e) => !bubble.contains(hit(e))).map((e) => e.textContent),
+					count: bubble.querySelector(".tour-count").textContent, next: !bubble.querySelector(".tour-next").hidden, advance: step.advance, ring: [ring.left, ring.top, ring.right, ring.bottom].map(Math.round), text: bubble.querySelector(".tour-text").textContent };
+			})()`);
+			if (!seen.framed || !seen.onScreen || !seen.bubbleFits || seen.overlap > 0 || seen.hides > 0 || (step === "accounts" && seen.called !== 2) || seen.cut.length || seen.covered.length) wrong.push({ step, ...seen });
+			writeFileSync(join(shots, `tour-${width}-${language}-${String(steps.length).padStart(2, "0")}-${step}.jpg`), Buffer.from((await page("Page.captureScreenshot", { format: "jpeg", quality: 80 })).data, "base64"));
+			// The step's own way on where it has one, else its button.
+			await run(seen.advance === "input" ? '(() => { const i = document.querySelector("#input"); i.focus(); i.value = "hello"; i.dispatchEvent(new Event("input", { bubbles: true })); })()'
+				: seen.advance === "click" ? '(() => { const s = window.__steps.find((each) => each.id === document.body.getAttribute("data-tour-step")); document.querySelector(s.hit ?? s.target).click(); })()' : 'document.querySelector(".tour-next").click()');
+		}
+		const end = await run(`({ hidden: document.querySelector("#zgw-tour").hidden, done: localStorage.getItem("zgw.tour.done"), step: document.body.getAttribute("data-tour-step"), left: document.querySelectorAll("[inert], [data-tour-inert], [data-tour-focus]").length,
+			page: document.querySelector(".app").dataset.page, focus: document.activeElement?.className ?? "", sent: document.querySelectorAll(".msg.mine").length })`);
+		const over = end.hidden && end.done === "1" && end.step === null && end.left === 0 && end.page === "settings" && /page-title|settings-title/.test(end.focus) && end.sent === sent;
+		console.log(`TOUR ${at}: ${steps.join(" ")}`);
+		check(`the tour runs to its end at ${at}`, wrong.length === 0 && over && steps.length >= 10 && steps.at(-1) === "manual", { wrong, end, sent, steps });
+	}
 	check("every page fits its width", !checks.some((entry) => !entry.pass && entry.name.includes("wider")));
 	socket.close();
 } catch (error) {
