@@ -19,11 +19,11 @@ internal class PageRule(
     val withoutGatewayData: (AppPage, MorePage?) -> PagePlace,
     val badge: (Int) -> String?,
     val closesDetail: (AppPage, Boolean) -> Boolean,
-    val headRoom: (width: Int, title: Int, switch: Int, legend: Int, gap: Int) -> HeadRoom,
+    val switchBeside: (width: Int, title: Int, switch: Int, gap: Int) -> Boolean,
 )
 
 internal val shippedPages = PageRule(
-    ::frameScreenOf, ::railShown, ::barShown, ::sideLookOf, ::backFrom, ::withoutGatewayScreen, ::withoutGatewayData, ::badgeText, ::backClosesDetail, ::headRoomOf,
+    ::frameScreenOf, ::railShown, ::barShown, ::sideLookOf, ::backFrom, ::withoutGatewayScreen, ::withoutGatewayData, ::badgeText, ::backClosesDetail, ::switchBeside,
 )
 
 /** Every screen of More that can be open, and none. */
@@ -136,15 +136,15 @@ internal fun guardDetailBack(rule: PageRule) {
 
 private val PAGE_FUNCTIONS = setOf(
     "frameScreenOf", "railShown", "barShown", "sideLookOf", "backFrom", "withoutGatewayScreen", "withoutGatewayData", "badgeText", "backClosesDetail",
-    "headRoomOf",
+    "switchBeside",
 )
 
-/** Mutation guard: the legend leaves the line of the title first, then the switch; what fits to the pixel stays. */
-internal fun guardHeadRoom(rule: PageRule) {
-    fun at(width: Int, title: Int = 100) = rule.headRoom(width, title, 90, 60, 10)
-    assertEquals("all of it", listOf(HeadRoom.All, HeadRoom.All), listOf(at(270), at(900)))
-    assertEquals("the switch alone", listOf(HeadRoom.Switch, HeadRoom.Switch), listOf(at(269), at(200)))
-    assertEquals("neither", listOf(HeadRoom.None, HeadRoom.None, HeadRoom.None), listOf(at(199), at(50), at(270, title = 300)))
+/** Mutation guard: the switch of the usage stays beside the title as long as it fits, to the pixel. */
+internal fun guardSwitchBeside(rule: PageRule) {
+    fun at(width: Int, title: Int = 100) = rule.switchBeside(width, title, 90, 10)
+    for (width in listOf(200, 201, 900)) assertTrue("beside the title at $width", at(width))
+    for (width in listOf(199, 50)) assertFalse("under the title at $width", at(width))
+    assertFalse("under a title that fills the line", at(270, title = 300))
 }
 
 internal object PagesMutator : CodeMutator("dev.zigmini.app.PagesKt", { it in PAGE_FUNCTIONS }, emptyMap())
@@ -168,7 +168,7 @@ internal fun pageRuleOf(bytes: ByteArray?): PageRule {
         { page, more -> methods.getValue("withoutGatewayData").callStatic(page, more) as PagePlace },
         { count -> methods.getValue("badgeText").callStatic(count) as String? },
         { page, detailOpen -> methods.getValue("backClosesDetail").callStatic(page, detailOpen) as Boolean },
-        { width, title, switch, legend, gap -> methods.getValue("headRoomOf").callStatic(width, title, switch, legend, gap) as HeadRoom },
+        { width, title, switch, gap -> methods.getValue("switchBeside").callStatic(width, title, switch, gap) as Boolean },
     )
 }
 
@@ -187,7 +187,7 @@ class PagesGuardTest {
 
     @Test fun backClosesTheDetailOfAWorkOnlyOnTheWorkPage() = guardDetailBack(shippedPages)
 
-    @Test fun theLegendAndThenTheSwitchGiveTheLineToTheTitleOfTheUsage() = guardHeadRoom(shippedPages)
+    @Test fun theSwitchOfTheUsageGivesTheLineToATitleThatNeedsIt() = guardSwitchBeside(shippedPages)
 
     /** The three widths of the approved mockups: the phone (390dp), a width between the two limits, and the unfolded phone (800dp). */
     @Test fun theWidthsOfTheMockupsGiveTheirThreeLayouts() {

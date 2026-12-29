@@ -242,6 +242,12 @@ fun usageBarOf(window: UsageWindow, side: UsageSide, nowMs: Long): UsageBar {
     return UsageBar(if (used) window.usedPercent else 100 - window.usedPercent, pace)
 }
 
+/** The whole percent that the words of a mark say: the place [pace] where it stands. What is suggested as used and as left add up to 100. */
+fun usageSuggested(pace: Double, side: UsageSide): Int {
+    if (side == UsageSide.Used) return Math.round(pace).toInt()
+    return 100 - Math.round(100 - pace).toInt()
+}
+
 /** [letter] is the short form, the same in every language; [one] and [many] are the keys of the words. */
 enum class UsageTimeUnit(val letter: String, val one: String, val many: String) {
     Day("d", "usage.time.day", "usage.time.days"),
@@ -308,6 +314,10 @@ fun usageWindowName(window: UsageWindow, lang: UiLanguage = UiLanguage.EN): Stri
 /** "42% left", "58% used". */
 fun usageValueText(percent: Int, side: UsageSide, lang: UiLanguage = UiLanguage.EN): String =
     I18n.t(UsageStrings, "usage.value.${side.wire}", lang, "percent" to percent.toString())
+
+/** The two lines about the mark at [pace]: the use it suggests in percent, and what that means. */
+fun usagePaceText(pace: Double, side: UsageSide, lang: UiLanguage = UiLanguage.EN): String =
+    I18n.t(UsageStrings, "usage.pace.${side.wire}", lang, "percent" to usageSuggested(pace, side).toString())
 
 /** What TalkBack reads for the number of the folded side column: the value, and whose weekly limit it is. */
 fun usageSummarySaid(summary: UsageSummary?, side: UsageSide, lang: UiLanguage = UiLanguage.EN): String {

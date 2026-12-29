@@ -25,6 +25,7 @@ import dev.zigmini.core.usageNoticeOf
 import dev.zigmini.core.usageOf
 import dev.zigmini.core.usageProviderOf
 import dev.zigmini.core.usageSideOf
+import dev.zigmini.core.usageSuggested
 import dev.zigmini.core.usageSummaryOf
 import dev.zigmini.core.usageTimeText
 import java.io.IOException
@@ -60,11 +61,12 @@ internal class UsageRules(
     val notice: (Usage?, Boolean, UsageFailure?) -> UsageNotice?,
     val provider: (String?) -> UsageProvider?,
     val summary: (Usage?, UsageProvider?, UsageSide) -> UsageSummary?,
+    val suggested: (Double, UsageSide) -> Int,
 )
 
 internal val shippedUsage = UsageRules(
     ::usageOf, ::usageLimits, ::usageGapOf, ::usageElapsed, ::usageBarOf, ::usageTimeText, ::usageFailureOf, ::usageDue, ::usageSideOf, ::usageNoticeOf,
-    ::usageProviderOf, ::usageSummaryOf,
+    ::usageProviderOf, ::usageSummaryOf, ::usageSuggested,
 )
 
 private val USAGE_NOW: Long = Instant.parse("2026-12-29T03:00:00Z").toEpochMilli()
@@ -278,6 +280,15 @@ internal fun guardUsageSummary(rules: UsageRules) {
     assertEquals("the accounts of the model's provider alone", number(70, UsageBasis.Pinned, 1, 1, chatGpt), of(account(1, 10, pinned = true), account(1, 70, pinned = true, provider = chatGpt), provider = chatGpt))
 }
 
+/** Mutation guard 11: the suggested use is the place of the mark in whole percent, and what is suggested as used and as left add up to 100. */
+internal fun guardUsageSuggested(rules: UsageRules) {
+    val said = listOf(62.0 to 62, 75.0 to 75, 31.4 to 31, 31.5 to 32, 0.0 to 0, 100.0 to 100, 0.4 to 0, 99.6 to 100)
+    for ((used, percent) in said) {
+        assertEquals("used $used", percent, rules.suggested(used, UsageSide.Used))
+        assertEquals("left of $used", 100 - percent, rules.suggested(Math.round((100 - used) * 10) / 10.0, UsageSide.Left))
+    }
+}
+
 internal fun usageGuards(rules: UsageRules) {
     guardUsageParse(rules)
     guardUsageLimits(rules)
@@ -289,6 +300,7 @@ internal fun usageGuards(rules: UsageRules) {
     guardUsageSide(rules)
     guardUsageNotice(rules)
     guardUsageSummary(rules)
+    guardUsageSuggested(rules)
 }
 
 private const val USAGE_TARGET = "dev.zigmini.core.UsageKt"
@@ -297,7 +309,7 @@ private const val USAGE_TARGET = "dev.zigmini.core.UsageKt"
 private val USAGE_TARGETS = setOf(
     "text", "literal", "time", "usageWindowOf", "usageAccountOf", "usageOf", "usageFailureOf", "weekOf", "usageLimits", "usageAccounts", "usageGapOf",
     "usageUntilReset", "usageElapsed", "usageBarOf", "usageTimeParts", "usageTimeText", "usageDue", "usageSideOf", "usageNoticeOf",
-    "usageProviderOf", "usageSummaryOf", "drawsBefore",
+    "usageProviderOf", "usageSummaryOf", "drawsBefore", "usageSuggested",
 )
 
 private fun isUsageTarget(name: String) = name.substringBefore('$') in USAGE_TARGETS
@@ -376,6 +388,7 @@ internal object UsageMutator : CodeMutator(
             { usage, loading, failure -> call("usageNoticeOf", usage, loading, failure) as UsageNotice? },
             { call("usageProviderOf", it) as UsageProvider? },
             { usage, provider, side -> call("usageSummaryOf", usage, provider, side) as UsageSummary? },
+            { pace, side -> call("usageSuggested", pace, side) as Int },
         )
     }
 }
@@ -400,6 +413,8 @@ class UsageGuardTest {
     @Test fun thePanelSaysWhyItHasNoValuesOrThatTheyAreOld() = guardUsageNotice(shippedUsage)
 
     @Test fun theNumberOfTheFoldedColumnIsTheWeekTheDefaultAgentsModelDrawsOn() = guardUsageSummary(shippedUsage)
+
+    @Test fun theSuggestedUseIsWhereTheMarkStandsInWholePercent() = guardUsageSuggested(shippedUsage)
 
     @Test fun theUnmutatedClassLoadedApartPassesEveryGuard() = usageGuards(UsageMutator.rulesOf(UsageMutator.original))
 }

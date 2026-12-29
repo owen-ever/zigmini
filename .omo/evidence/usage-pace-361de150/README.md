@@ -30,6 +30,34 @@ Aside의 작업 탭에서 `test/preview/pages-server.ts`의 지어낸 계정으�
 | 말풍선이 열린 채 칸이 다시 그려짐 | 새 선으로 이어짐 |
 | 폰 폭(390px) | 선을 누르면 나오고 화면 밖으로 나가지 않음 |
 
+## 앱: 테스트
+
+첫 실행은 81개 가운데 1개가 실패했습니다. 까닭은 새로 쓴 기대값입니다. 접기 단추는 제자리에서 2dp 오른쪽에 있는데(`SideColumn.kt`의 `offset(x = 2.dp)`), 기대값이 이것을 빼먹었습니다. 머리줄의 코드는 바르므로 기대값만 고치고 다시 돌렸습니다.
+
+| 테스트 | 고친 코드 | 고치기 전 코드(`f9bdf3366`의 화면) |
+| --- | --- | --- |
+| `UsagePaceScreenTest` (새 테스트) | 5개 통과 | 5개 모두 실패 |
+| `FrameScreenTest` | 10개 통과 | 머리줄 테스트 1개 실패(한국어에서 단추가 균등 기준에 밀려 662dp에서 끝남, 바른 자리는 727dp) |
+| `UsagePaceGuardTest` (새 테스트) | 3개 통과 | 함수가 없어 돌릴 수 없음 |
+| `UsageGuardTest`, `PagesGuardTest` | 12개, 9개 통과 | |
+| `UsageScreenTest`, `UsageWorkModelTest`, `SideMotionScreenTest` | 6개, 10개, 5개 통과 | |
+| core의 `UsageApiTest`, `StringsCoverageTest`, `AppDictionariesTest` | 8개, 2개, 3개 통과 | |
+
+앱의 뮤테이션(`UsagePaceMutationTest`, `UsageMutationTest`, `PagesMutationTest`)은 패키지를 올린 뒤, dev에 머지하기 전에 돌립니다.
+
+## 앱: 사진으로 본 것
+
+지어낸 계정으로 폰(390dp)과 펼친 화면(805dp)을 그렸습니다. 라이트와 다크, 한국어와 영어입니다.
+
+- 머리줄이 두 언어에서 한 줄입니다. 접기 단추의 자리는 고치기 전과 같습니다.
+- 말풍선의 끝이 선을 가리키고, 말풍선은 화면 밖으로 나가지 않습니다. "상세 보기"의 막대도 같습니다.
+- 한국어 글은 두 줄에 들어갑니다. 처음에는 최대 폭이 280dp라서 "양입니다."만 셋째 줄로 떨어졌고, 300dp로 넓혔습니다.
+
+## 확인하지 못한 것
+
+- 실제 폰(폴드8). 화면 테스트와 그린 사진으로만 보았습니다. 말풍선 밖을 누르는 것은 안드로이드가 말풍선의 창에 주는 신호를 그대로 만들어 확인했습니다.
+- 앱 전체 테스트와 웹 전체 테스트. 모두 합친 코드에서 한 번 돌립니다.
+
 ## 다시 돌리는 방법
 
 - 웹 화면: `bun .omo/evidence/usage-pace-361de150/usage-pace-web.ts steps <사진 폴더> [<고치기 전 사본>]`. `steps` 대신 `wide`, `phone`을 쓰면 사진을 찍습니다.

@@ -6,7 +6,14 @@ val UsageStrings: Map<String, Pair<String, String>> = mapOf(
     "usage.side" to ("Show what is used or what is left" to "쓴 양 또는 남은 양 보기"),
     "usage.side.used" to ("Used" to "사용"),
     "usage.side.left" to ("Left" to "남음"),
-    "usage.pace" to ("even pace" to "균등 기준"),
+    "usage.pace.used" to (
+        "Suggested usage {percent}%\nYou'd have used this by now at an even pace to the reset." to
+            "추천 사용량 {percent}%\n초기화까지 고르게 쓸 때, 지금까지의 양입니다."
+        ),
+    "usage.pace.left" to (
+        "Suggested left {percent}%\nYou'd have this left now at an even pace to the reset." to
+            "추천 남은 양 {percent}%\n초기화까지 고르게 쓸 때, 지금 남아 있을 양입니다."
+        ),
     "usage.weekly" to ("{provider} · Weekly" to "{provider} · 주간"),
     "usage.model" to ("{provider} · {model}" to "{provider} · {model}"),
     "usage.accounts" to ("{count} accounts" to "계정 {count}개"),
