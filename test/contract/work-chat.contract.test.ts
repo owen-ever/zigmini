@@ -178,20 +178,31 @@ test("the user's stop of an answer keeps the work waiting without waking main, a
 
 test("a screen gets the conversation of the work it shows and nothing of any other", async () => {
 	const [shown, other] = [await rig.start("fixture:silent"), await rig.start("fixture:silent")];
-	const [screen, idle] = [await rig.look(shown), await rig.connect()];
+	const [screen, watcher, idle] = [await rig.look(shown), await rig.look(shown), await rig.connect()];
+	const answers = (of: typeof screen) => of.rows().filter((row) => row.type === "answer").length;
 	await rig.write(other, "fixture:silent");
 	await rig.write(shown, "fixture:silent");
-	await until("the answer on the screen", () => screen.rows().filter((row) => row.type === "answer").length >= 1 && rig.answers(other, SILENT) >= 2);
+	await until("both answers on the screen", () => answers(screen) >= 2 && rig.answers(other, SILENT) >= 2);
 	const works = (events: readonly { conv?: string }[]) => new Set(events.map((e) => e.conv).filter((conv) => conv?.startsWith("work:")));
 	expect([[...works(screen.events)], [...works(idle.events)]]).toEqual([[`work:${shown}`], []]);
-	screen.socket.send(JSON.stringify({ type: "work.chat.close", data: { workId: shown } }));
+	const tell = (type: string, workId: string) => screen.socket.send(JSON.stringify({ type, data: { workId } }));
+	const pages = () => screen.events.filter((e) => e.conv === `work:${other}` && e.type === "work.chat.page").length;
+	/** A socket keeps its order: with the page of the other work here, the gateway has handled what was told before it, and all it sent until then has arrived. */
+	const caughtUp = async () => {
+		const had = pages();
+		tell("work.chat.open", other);
+		await until("the page of the other work", () => pages() > had);
+	};
+	tell("work.chat.close", shown);
+	await caughtUp();
 	const before = screen.mine().length;
 	await rig.write(shown, "fixture:silent");
-	await until("the next answer", () => rig.answers(shown, SILENT) >= 3);
-	expect(screen.mine().length - before).toBeLessThanOrEqual(1);
+	await until("the next answer on the screen that still shows the work", () => answers(watcher) >= 3);
+	await caughtUp();
+	expect(screen.mine().length).toBe(before);
 	// What the page draws holds no envelope and no text of the gateway's own.
 	expect(JSON.stringify(screen.rows())).not.toMatch(/ZGW_WORK_COMMAND|report_rule/);
-	await Promise.all([screen.close(), idle.close()]);
+	await Promise.all([screen.close(), watcher.close(), idle.close()]);
 }, 90_000);
 
 test("a screen gets the todo list of the work it shows, as the session keeps it, and every change of it", async () => {
