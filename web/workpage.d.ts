@@ -48,6 +48,19 @@ export interface WorkPagePane {
 	leave(): void;
 }
 
+/** A part of its own that a page adds to the facts of a work: controls under the lines about the work, and events among its recent activity. */
+export interface WorkPageTalk {
+	/**
+	 * The page's controls for the work `workId`, or null when it has none. They are asked for at every draw of the facts and are the
+	 * same element each time: the detail puts it under the lines about the work, as wide as the column. What stands in it is the
+	 * page's own. A control in it carries a `data-focus` name that no other control of the detail has, so it keeps the keyboard
+	 * focus over a draw.
+	 */
+	controls(workId: string): HTMLElement | null;
+	/** What the page knows that happened to the work `workId`, in any order: the time of each (ISO) and its words, which are shown as they are. */
+	events(workId: string): readonly { readonly at: string; readonly text: string }[];
+}
+
 export interface WorkPage {
 	/** Draws the counts, the notes and the detail. The detail of a work is asked only while #work-detail is not hidden. */
 	update(state: WorkPageState): void;
@@ -58,6 +71,14 @@ export interface WorkPage {
 	 * tabs away. A page offers the pane once it knows that it has one, which may be long after the detail was made.
 	 */
 	offer(pane: WorkPagePane | null): void;
+	/**
+	 * Adds a part of the page's own to the facts of a work; null takes it away. Beside it the facts are the owner, the model, the
+	 * start and the first eight characters of the work ID, the recent activity runs from the last sign of progress over the reports
+	 * and the page's events to the start of the work, and on a phone the detail of a picked work is a sheet over the screen, which
+	 * closes when the dimmed rest is pressed. The detail is drawn at once, also for the part it already has: a page gives its part
+	 * again when its events or its controls changed. It does not depend on a pane, nor a pane on it.
+	 */
+	talk(part: WorkPageTalk | null): void;
 }
 
 export function createWorkPage(deps: WorkPageDeps): WorkPage;

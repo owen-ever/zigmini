@@ -2,7 +2,7 @@ import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import type * as WorkPageWeb from "../../web/workpage.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { type FakeEl, press } from "../fixtures/tour-dom.ts";
-import { detailOf, good, type Modules, named, names, rig, row, state, texts, trouble } from "./workpage-web.guards.ts";
+import { ago, detailOf, facts, good, type Modules, named, names, rig, row, state, texts, trouble } from "./workpage-web.guards.ts";
 
 export { load, type Modules } from "./workpage-web.guards.ts";
 
@@ -10,6 +10,8 @@ export { load, type Modules } from "./workpage-web.guards.ts";
 // its head, mounts the pane for the work on screen and leaves it when the tab, the work or the detail goes. The rig and the board are
 // those of workpage-web.guards.ts. The pane here is a stand-in that notes what the detail asks of it: what a pane shows is not the
 // detail's business. A tab and its part are told by what ties them (the one names the other), never by an id written out here.
+// The same for the part of its own that a page adds to the facts of a work (talk): its controls under the lines about the work, the
+// facts and the recent activity that go with it, and the detail as a sheet over the screen. The controls here are a stand-in too.
 
 type Rig = ReturnType<typeof rig>;
 
@@ -54,9 +56,42 @@ function opened(m: Modules, options: { layered?: boolean } = {}) {
 
 const NO_BOARD: WorkPageWeb.WorkPageState = { view: { mode: "unavailable", slots: [] }, online: true, lastAt: null, decisions: [] };
 
+/** An element as a page shows it: its tag, its attributes, its own text, whether it is hidden or disabled, and its children the same way. */
+const shape = (el: FakeEl): unknown => [el.tag, [...el.attrs].sort(), el.text, el.hidden, el.disabled, el.children.map(shape)];
+
+type Told = { readonly at: string; readonly text: string };
+
+/** A part of the page's own for the facts of a work: controls that are one element with a button in it, and events. It notes what the detail asks of it. */
+function talkOf(r: Rig, events: readonly Told[] = []) {
+	const asked: string[] = [];
+	const box = r.doc.createElement("div"), stop = r.doc.createElement("button");
+	box.className = "own-controls";
+	stop.dataset.focus = "own:stop";
+	box.append(stop);
+	const said: { controls: FakeEl | null; events: readonly Told[] } = { controls: box, events };
+	const talk: WorkPageWeb.WorkPageTalk = {
+		controls(workId) {
+			asked.push(`controls ${workId}`);
+			return said.controls as unknown as HTMLElement | null;
+		},
+		events(workId) {
+			asked.push(`events ${workId}`);
+			return said.events;
+		},
+	};
+	return { talk, asked, box, stop, said };
+}
+
+const classes = (els: readonly FakeEl[]): string[] => els.map((el) => el.className);
+/** The parts of the body under the head, by their classes and in their order. */
+const parts = (detail: FakeEl): string[] => classes(detail.querySelector(".work-detail-body")?.children ?? []);
+/** The lines of the recent activity: the tone of the dot, the words, and the time. */
+const lines = (detail: FakeEl) => detail.querySelectorAll(".work-report").map((entry) => [entry.querySelector(".work-dot")?.dataset.tone, texts(entry, ".work-report-text")[0], texts(entry, ".work-report-when")[0]]);
+/** The two pictures of the close button: the one of a column, and the one of a layer over the screen. */
+const closeIcons = (detail: FakeEl) => named(detail, "close").children.map((picture) => [picture.className, picture.getAttribute("style")]);
+
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "without a pane the detail has no tab and is the detail it was, also after a pane came and went", run: async (m) => {
-		const shape = (el: FakeEl): unknown => [el.tag, [...el.attrs].sort(), el.text, el.hidden, el.disabled, el.children.map(shape)];
 		const plain = rig(m), other = rig(m), p = paneOf();
 		/** The same step on both pages. On the second one a pane comes before the step and goes after it. */
 		const both = async (step: (r: Rig) => unknown) => {
@@ -262,6 +297,201 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		named(phone.r.detail, "close").click();
 		deepStrictEqual([phone.p.calls, phone.r.detail.hasAttribute("data-picked")], [["mount w2", "leave"], false]);
 	} },
+	{ name: "without a part of the page's own the detail is the detail it was, also after such a part came and went", run: async (m) => {
+		const plain = rig(m), other = rig(m), own = talkOf(other, [{ at: ago(5), text: "an event" }]);
+		/** The same step on both pages. On the second one the part comes before the step and goes after it. */
+		const both = async (step: (r: Rig) => unknown) => {
+			await step(plain);
+			other.page.talk(own.talk);
+			await step(other);
+			other.page.talk(null);
+			deepStrictEqual(shape(other.detail), shape(plain.detail));
+			deepStrictEqual([plain, other].map((r) => r.detail.querySelectorAll(".work-shade, .work-copy-word, .own-controls").length), [0, 0]);
+		};
+		await both((r) => r.page.update(state(trouble())));
+		await both(async (r) => strictEqual(await r.answer(good(detailOf({ activity: [{ at: ago(9), kind: "progress", summary: "a report" }] }))), true));
+		await both((r) => r.page.select("w3"));
+		await both((r) => r.page.select(null));
+		await both((r) => r.page.update(state(trouble(), { decisions: [{ id: "d7", workId: "w2" }] })));
+		await both((r) => r.page.update(state(trouble(), { online: false })));
+		await both((r) => r.page.update(state([null, null])));
+		await both((r) => r.page.update(NO_BOARD));
+		// The part was asked while it was there, and never after it went.
+		const asked = own.asked.length;
+		ok(asked > 0);
+		other.page.update(state(trouble()));
+		strictEqual(own.asked.length, asked);
+	} },
+	{ name: "the page's own controls stand right under the lines about the work: the same element after every draw, with the keyboard focus that a control of it had", run: async (m) => {
+		const r = rig(m), own = talkOf(r), p = paneOf();
+		r.page.update(state(trouble()));
+		deepStrictEqual([parts(r.detail), own.asked], [["work-chosen", "work-facts", "work-activity", "work-problems"], []]);
+		// The part is there at once: the page does not wait for the board to change.
+		r.page.talk(own.talk);
+		const body = () => r.detail.children[1]!;
+		deepStrictEqual([parts(r.detail), body().children[1] === own.box, own.asked.includes("controls w2"), own.asked.some((line) => line !== "controls w2")],
+			[["work-chosen", "own-controls", "work-facts", "work-activity", "work-problems"], true, true, false]);
+		// The button of a waiting decision comes after them, and both stand above the facts.
+		r.page.update(state(trouble(), { decisions: [{ id: "d7", workId: "w2" }] }));
+		deepStrictEqual(parts(r.detail).slice(0, 4), ["work-chosen", "own-controls", "glass main work-inbox", "work-facts"]);
+		// As in a browser, a control that leaves the page loses the keyboard focus, and every draw takes the old body out of the page.
+		const redraw = r.detail.replaceChildren;
+		r.detail.replaceChildren = (...nodes: FakeEl[]) => {
+			if (r.detail.contains(r.doc.activeElement)) r.doc.activeElement.blur();
+			redraw.call(r.detail, ...nodes);
+		};
+		own.stop.focus();
+		r.page.update(state(trouble()));
+		deepStrictEqual([body().children[1] === own.box, own.box.children[0] === own.stop, r.doc.activeElement === own.stop], [true, true, true]);
+		strictEqual(await r.answer(good(detailOf())), true);
+		deepStrictEqual([body().children[1] === own.box, r.doc.activeElement === own.stop], [true, true]);
+		r.page.talk(own.talk);
+		deepStrictEqual([body().children[1] === own.box, r.doc.activeElement === own.stop], [true, true]);
+		r.detail.replaceChildren = redraw;
+		// The controls are asked for the work on screen.
+		r.page.select("w3");
+		deepStrictEqual([own.asked.filter((line) => line.startsWith("controls")).at(-1), parts(r.detail).slice(0, 2), texts(r.detail, ".work-title")[0]], ["controls w3", ["work-chosen", "own-controls"], "title w3"]);
+		r.page.select(null);
+		// The other tab does not show them and does not ask for them; the facts show them again.
+		r.page.offer(p.pane);
+		named(r.detail, "tab:pane").click();
+		const before = own.asked.length;
+		r.page.update(state([...trouble(), row("w7", "running", 1)]));
+		deepStrictEqual([r.detail.querySelectorAll(".own-controls").length, own.box.isConnected, own.asked.length], [0, false, before]);
+		named(r.detail, "tab:info").click();
+		deepStrictEqual([parts(r.detail).slice(0, 2), body().children[1] === own.box], [["work-chosen", "own-controls"], true]);
+		r.page.offer(null);
+		// A part without controls for this work puts nothing there.
+		own.said.controls = null;
+		r.page.talk(own.talk);
+		deepStrictEqual([parts(r.detail), own.box.isConnected], [["work-chosen", "work-facts", "work-activity", "work-problems"], false]);
+		// Without a work on screen nothing is asked.
+		const quiet = own.asked.length;
+		for (const none of [state([null, null]), NO_BOARD, state(trouble(), { online: false })]) r.page.update(none);
+		strictEqual(own.asked.length, quiet);
+	} },
+	{ name: "with a part of the page's own the facts are the owner, the model, the start and the first eight characters of the work ID, whose button of words copies the whole ID", run: async (m) => {
+		const t = m.i18n.t;
+		const long = "0123456789abcdef";
+		const r = rig(m), own = talkOf(r);
+		const board = [row(long, "broken", 3, { heavyLines: ["a heavy line"], modelExtra: "more of the model" }), row("w1", "running", 2)];
+		r.page.update(state(board));
+		strictEqual(await r.answer(good(detailOf())), true);
+		const copier = () => named(r.detail, "copy");
+		const idLine = () => r.detail.querySelector(".work-id")?.children.map((el) => el.textContent);
+		// Without the part: the facts of before, with the whole ID and a button that is a picture.
+		deepStrictEqual(facts(r.detail), {
+			[t("workpage.owner")]: ["Agent Z"], [t("workpage.model")]: ["model-a · high", "more of the model"], [t("workpage.started")]: [t("workpage.today", { time: m.insight.clockTime(ago(74)) })],
+			[t("workpage.active")]: [t("workstatus.time.minutes", { count: 21 })], [t("workpage.heavy")]: ["a heavy line"], [t("workpage.id")]: [long, ""],
+		});
+		deepStrictEqual([copier().className, copier().children.map((picture) => picture.getAttribute("style")), copier().textContent], ["icon-btn work-copy", ["--i: var(--i-copy); --i-size: 14px"], ""]);
+
+		r.page.talk(own.talk);
+		deepStrictEqual(Object.keys(facts(r.detail)), [t("workpage.owner"), t("workpage.model.short"), t("workpage.started"), t("workpage.heavy"), t("workpage.id")]);
+		deepStrictEqual([facts(r.detail)[t("workpage.model.short")], facts(r.detail)[t("workpage.started")], facts(r.detail)[t("workpage.heavy")]],
+			[["model-a · high", "more of the model"], [t("workpage.today", { time: m.insight.clockTime(ago(74)) })], ["a heavy line"]]);
+		ok(t("workpage.model.short") !== t("workpage.model"));
+		// The ID is cut to eight characters; the button says what it does in a word, and its name says of what.
+		deepStrictEqual(idLine(), [long.slice(0, 8), t("workpage.copy.word")]);
+		deepStrictEqual([copier().tag, copier().type, copier().className, copier().children.length, copier().getAttribute("aria-label"), copier().getAttribute("title")],
+			["button", "button", "glass work-copy-word", 0, t("workpage.copy"), t("workpage.copy")]);
+		ok(t("workpage.copy").includes(t("workpage.copy.word")));
+		// It copies the whole ID and the line beside it says how that went, as before.
+		copier().click();
+		await r.copies[0];
+		deepStrictEqual([r.calls.copy, texts(r.detail, ".work-copied"), r.detail.querySelector(".work-copied")?.getAttribute("role")], [[long], [t("workpage.copied")], "status"]);
+		r.world.copy = false;
+		copier().click();
+		await r.copies[1];
+		deepStrictEqual([r.calls.copy, texts(r.detail, ".work-copied")], [[long, long], [t("workpage.copyFailed")]]);
+		// An ID of eight characters or fewer shows whole, and a work without heavy lines has no such fact.
+		r.page.select("w1");
+		deepStrictEqual([idLine(), Object.keys(facts(r.detail))], [["w1", t("workpage.copy.word")], [t("workpage.owner"), t("workpage.model.short"), t("workpage.started"), t("workpage.id")]]);
+		const eight = rig(m);
+		eight.page.talk(talkOf(eight).talk);
+		eight.page.update(state([row("12345678", "running", 1)]));
+		deepStrictEqual(eight.detail.querySelector(".work-id")?.children[0]?.textContent, "12345678");
+	} },
+	{ name: "with a part of the page's own the recent activity is, newest first: the last sign of progress, the reports of the work and the events of the page by their time, and the start of the work", run: async (m) => {
+		const t = m.i18n.t, minutes = (count: number) => t("workstatus.time.minutes", { count });
+		const r = rig(m), own = talkOf(r, [{ at: ago(23), text: "event 23" }, { at: ago(4), text: "event 4" }]);
+		r.page.talk(own.talk);
+		r.page.update(state(trouble()));
+		// Until the answer about the work is there the part says that it is being read, as before, and no event is asked for.
+		deepStrictEqual([texts(r.detail, ".work-quiet"), lines(r.detail), own.asked.filter((line) => line.startsWith("events"))], [[t("workpage.reading")], [], []]);
+		const reports = [{ at: ago(26), kind: "progress", summary: "report 26" }, { at: ago(12), kind: "failed", summary: "report 12" }, { at: ago(23), kind: "question", summary: "report 23" }];
+		strictEqual(await r.answer(good(detailOf({ createdAt: ago(30), lastActivityAt: ago(2), activity: reports }))), true);
+		const started = ["rest", t("workpage.activity.started"), m.insight.clockTime(ago(30))];
+		deepStrictEqual(lines(r.detail), [
+			["ok", t("workpage.activity.progress"), minutes(2)],
+			["rest", "event 4", minutes(4)],
+			["danger", "report 12", minutes(12)],
+			// Of one time the report of the work stands before the event of the page.
+			["warn", "report 23", minutes(23)],
+			["rest", "event 23", minutes(23)],
+			["rest", "report 26", minutes(26)],
+			started,
+		]);
+		deepStrictEqual([own.asked.filter((line) => line.startsWith("events")).at(-1), r.detail.querySelector(".work-reports")?.tag, texts(r.detail, ".work-quiet"), Object.keys(facts(r.detail)).includes(t("workpage.active"))],
+			["events w2", "ol", [], false]);
+		// The page tells a new event by giving its part again: the detail draws at once.
+		own.said.events = [{ at: ago(1), text: "event 1" }];
+		r.page.talk(own.talk);
+		deepStrictEqual(lines(r.detail).map((line) => line[1]), [t("workpage.activity.progress"), "event 1", "report 12", "report 23", "report 26", t("workpage.activity.started")]);
+		// A work that told nothing yet has its start, and a work without a sign of progress has no line for it.
+		own.said.events = [];
+		r.page.select("w3");
+		strictEqual(await r.answer(good(detailOf({ createdAt: ago(30), lastActivityAt: null }))), true);
+		deepStrictEqual([lines(r.detail), texts(r.detail, ".work-quiet")], [[started], []]);
+		r.page.select("w5");
+		strictEqual(await r.answer(good(detailOf({ createdAt: ago(30), lastActivityAt: ago(7) }))), true);
+		deepStrictEqual(lines(r.detail), [["ok", t("workpage.activity.progress"), minutes(7)], started]);
+		// Without the part: the reports alone, and the line that there are none.
+		r.page.talk(null);
+		deepStrictEqual([lines(r.detail), texts(r.detail, ".work-quiet")], [[], [t("workpage.activity.empty")]]);
+	} },
+	{ name: "with a part of the page's own the detail of a picked work has the dimmed rest of the screen as its first child: pressing it closes the detail as the button does", run: (m) => {
+		const r = rig(m, { layered: true }), own = talkOf(r), p = paneOf();
+		const opener = r.doc.createElement("button");
+		r.doc.body.append(opener);
+		r.page.update(state(trouble()));
+		opener.focus();
+		r.page.select("w2");
+		// Without the part the layer is the one it was: no shade, and a back arrow as the picture of a layer's button.
+		deepStrictEqual([classes(r.detail.children), closeIcons(r.detail)], [["work-detail-head", "work-detail-body"], [["i wide", "--i: var(--i-x); --i-size: 18px"], ["i phone", "--i: var(--i-chevron-left); --i-size: 20px"]]]);
+		// The style sheet makes the layer a sheet by what the detail says of itself: that a work is picked, and that the part is there.
+		const says = () => ["data-picked", "data-talk"].map((name) => r.detail.getAttribute(name));
+		deepStrictEqual(says(), ["", null]);
+		r.page.talk(own.talk);
+		deepStrictEqual(says(), ["", ""]);
+		deepStrictEqual([classes(r.detail.children), closeIcons(r.detail)], [["work-shade", "work-detail-head", "work-detail-body"], [["i wide", "--i: var(--i-x); --i-size: 18px"], ["i phone", "--i: var(--i-x); --i-size: 20px"]]]);
+		const shade = r.detail.children[0]!;
+		// The shade is a place to press, not a control: a keyboard closes the detail with its button or with Escape.
+		deepStrictEqual([shade.tag, shade.getAttribute("aria-hidden"), shade.children.length, shade.dataset.focus, shade.hasAttribute("tabindex"), names(r.detail)], ["div", "true", 0, undefined, false, ["close", "title", "own:stop", "copy", "problem:w3", "problem:w5"]]);
+		// A board that changes draws a shade again, one and in its place.
+		r.page.update(state([...trouble(), row("w7", "running", 1)]));
+		deepStrictEqual(classes(r.detail.children), ["work-shade", "work-detail-head", "work-detail-body"]);
+		r.detail.children[0]!.click();
+		deepStrictEqual([says(), r.detail.querySelectorAll(".work-shade").length, r.doc.activeElement === opener], [[null, ""], 0, true]);
+		// No work is picked: the detail is a column, or nobody sees it, and nothing is dimmed.
+		r.page.update(state(trouble()));
+		deepStrictEqual([says(), r.detail.querySelectorAll(".work-shade").length], [[null, ""], 0]);
+		// With the other tab open the shade stands in front of the head too, and stays one while the board changes around the pane.
+		r.page.offer(p.pane);
+		r.page.select("w2");
+		named(r.detail, "tab:pane").click();
+		const panel = panelOf(r.detail);
+		deepStrictEqual([classes(r.detail.children), r.detail.children[2] === panel], [["work-shade", "work-detail-head", "work-detail-body"], true]);
+		r.page.update(state([...trouble(), row("w7", "running", 1)]));
+		deepStrictEqual([classes(r.detail.children), r.detail.children[2] === panel, p.calls], [["work-shade", "work-detail-head", "work-detail-body"], true, ["mount w2"]]);
+		r.detail.children[0]!.click();
+		deepStrictEqual([r.detail.hasAttribute("data-picked"), p.calls], [false, ["mount w2", "leave"]]);
+		// When the part goes, the shade goes with it.
+		r.page.select("w2");
+		strictEqual(classes(r.detail.children)[0], "work-shade");
+		r.page.talk(null);
+		deepStrictEqual([says(), classes(r.detail.children), closeIcons(r.detail)[1]], [["", null], ["work-detail-head", "work-detail-body"], ["i phone", "--i: var(--i-chevron-left); --i-size: 20px"]]);
+	} },
 ];
 
 /** The lines of web/workpage.js that these guards watch: the mutation run changes them one at a time and every change must fail a guard. */
@@ -276,4 +506,16 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/workpage.js", anchor: "if (pane !== null) panel(box, \"info\");", lines: 1 },
 	{ file: "web/workpage.js", anchor: "function drawDetail(" },
 	{ file: "web/workpage.js", anchor: "offer(next) {" },
+	{ file: "web/workpage.js", anchor: "const ID_SHOWN = ", lines: 1 },
+	{ file: "web/workpage.js", anchor: "const phone = icon(doc, own === null ? ", lines: 1 },
+	{ file: "web/workpage.js", anchor: "fact(t(own === null ? ", lines: 1 },
+	{ file: "web/workpage.js", anchor: "if (own === null) list.append(fact(", lines: 1 },
+	{ file: "web/workpage.js", anchor: "const copier = button(doc, own === null ? ", lines: 1 },
+	{ file: "web/workpage.js", anchor: "if (own === null) copier.append(", lines: 2 },
+	{ file: "web/workpage.js", anchor: "id.append(words(own === null ? ", lines: 1 },
+	{ file: "web/workpage.js", anchor: "function recent(" },
+	{ file: "web/workpage.js", anchor: "const lines = own === null ? ", lines: 1 },
+	{ file: "web/workpage.js", anchor: "const controls = own?.controls(", lines: 2 },
+	{ file: "web/workpage.js", anchor: "function shade(" },
+	{ file: "web/workpage.js", anchor: "talk(next) {" },
 ];
