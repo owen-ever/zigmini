@@ -1,0 +1,23 @@
+Work f15e7601: source mutants of the changed lines in ui/Composer.kt and ui/Images.kt, each compiled and run against MemoPhotoScreenTest and
+ScreensTest.chatImagesCanBeSavedToTheGallery in the build container. The unchanged code passes first. The seed orders the candidates (mulberry32) and the first ones run.
+
+First shape (the photo of the memo 104dp wide and high)
+seed=1458609350 candidates=18 chosen=8
+upload-tile-default-size killed: aPhotoOnItsWayIsNotSaved
+memo-press-always-on killed: aPressDuringASaveSavesNothingMore
+memo-mark-negated killed: aPressDuringASaveSavesNothingMore
+save-before-loaded killed: aPhotoOnItsWayIsNotSaved thePhotoThatMovesUpIsNotSavedUnderThePictureOfTheRemovedOne aPhotoThatDidNotLoadIsNotSaved
+chat-press-always-on killed: chatImagesCanBeSavedToTheGallery
+memo-label-other killed: aPressOnThePhotoSavesItAndRemovesNothing
+save-shown-when-none killed: aPressDuringASaveSavesNothingMore
+memo-press-negated killed: aPhotoOnItsWayIsNotSaved aSaveIsToldAfterThePhoneFolds aSaveThatFailedSaysSo aPressOnThePhotoSavesItAndRemovesNothing aPressDuringASaveSavesNothingMore
+not run: key-removed, tile-104-to-64, tile-104-to-84, save-only-unloaded, tile-ignores-size, memo-press-empty, save-above-the-cross, never-running, always-running, chat-mark-negated
+
+Last shape (104dp wide, 64dp high)
+seed=539142716 candidates=10 chosen=5
+save-only-unloaded killed: aPhotoOnItsWayIsNotSaved aSaveIsToldAfterThePhoneFolds aSaveThatFailedSaysSo thePhotoThatMovesUpIsNotSavedUnderThePictureOfTheRemovedOne aPressOnThePhotoSavesItAndRemovesNothing aPhotoThatDidNotLoadIsNotSaved aPressDuringASaveSavesNothingMore
+width-ignored killed: aPhotoOnItsWayIsNotSaved aSaveIsToldAfterThePhoneFolds aSaveThatFailedSaysSo aPressOnThePhotoSavesItAndRemovesNothing aPhotoThatDidNotLoadIsNotSaved aPressDuringASaveSavesNothingMore
+save-above-the-cross killed: aPressOnTheCrossRemovesThePhotoAndSavesNothing
+key-removed killed: thePhotoThatMovesUpIsNotSavedUnderThePictureOfTheRemovedOne
+width-104-to-84 killed: aPhotoOnItsWayIsNotSaved aSaveIsToldAfterThePhoneFolds aSaveThatFailedSaysSo aPressOnThePhotoSavesItAndRemovesNothing aPhotoThatDidNotLoadIsNotSaved aPressDuringASaveSavesNothingMore
+not run: width-104-to-64, height-as-width, memo-press-empty, never-running, chat-mark-negated

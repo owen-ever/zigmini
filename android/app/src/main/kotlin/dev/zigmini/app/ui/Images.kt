@@ -12,13 +12,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -53,6 +48,7 @@ import dev.zigmini.core.GatewayApi
 import dev.zigmini.core.resolveImageUrl
 import dev.zigmini.core.splitImages
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -176,30 +172,37 @@ fun UserImages(names: List<String>, serverUrl: String) {
     }
 }
 
+/** The saves that run now, wherever the image was pressed. */
+private val saves = ImageSaves(MainScope())
+
+/** A press that saves an image: whether its save still [runs], and what the press does. */
+internal class ImageSave(val runs: Boolean, val press: () -> Unit)
+
+/** The save of the image at [url] to the gallery, which says how it ended: for an image of the chat and for a photo of the memo. */
 @Composable
-private fun SaveButton(url: String, loader: ImageLoader, modifier: Modifier) {
-    val context = LocalContext.current
+internal fun imageSave(url: String): ImageSave {
+    val loader = LocalImageLoader.current
+    val context = LocalContext.current.applicationContext
     val lang = LocalUiLanguage.current
-    val scope = rememberCoroutineScope()
-    var saving by remember { mutableStateOf(false) }
+    return ImageSave(saves.isSaving(url)) {
+        saves.start(url, loader::save) { notice -> Toast.makeText(context, I18n.t(ImagesStrings, notice, lang), Toast.LENGTH_SHORT).show() }
+    }
+}
+
+@Composable
+private fun SaveButton(url: String, modifier: Modifier) {
+    val save = imageSave(url)
     val label = tr(ChatPageStrings, "chatPage.image.save")
     // The round scrim is 34dp, 6dp from the corner of the picture; a finger gets 44dp around it.
     Box(
         modifier.padding(1.dp).size(44.dp)
-            .clickable(enabled = !saving) {
-                saving = true
-                scope.launch {
-                    val ok = loader.save(url)
-                    saving = false
-                    Toast.makeText(context, I18n.t(ImagesStrings, if (ok) "images.saved" else "images.saveFailed", lang), Toast.LENGTH_SHORT).show()
-                }
-            }
+            .clickable(enabled = !save.runs, onClick = save.press)
             .semantics { contentDescription = label }
             .testTag("chat-image-save"),
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.size(34.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {
-            if (saving) Text("…", color = Color.White, fontSize = 16.sp)
+            if (save.runs) Text("…", color = Color.White, fontSize = 16.sp)
             else Icon(ZigIcons.Download, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
         }
     }
@@ -230,7 +233,7 @@ private fun ChatImage(alt: String, url: String?, original: String, maxWidth: Dp 
                     .clickable(enabled = openOnTap && url != null) { url?.let { runCatching { uri.openUri(it) } } }
                     .testTag("chat-image"),
             )
-            if (url != null) SaveButton(url, loader, Modifier.align(Alignment.BottomEnd))
+            if (url != null) SaveButton(url, Modifier.align(Alignment.BottomEnd))
         }
         Loaded.Loading -> Box(frame.height(120.dp).background(Zig.deep).testTag("chat-image-loading"), contentAlignment = Alignment.Center) {
             Text(tr(ImagesStrings, "images.loading"), color = Zig.muted, fontSize = 13.sp)

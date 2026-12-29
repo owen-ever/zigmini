@@ -431,6 +431,7 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
     "screens.memo.fullHint" to ("The memo holds up to {max} photos. Remove one to add more." to "사진은 {max}장까지입니다. 더 넣으려면 한 장을 지우세요."),
     "screens.memo.placeholder" to ("Write prompts or notes you use often." to "자주 쓰는 프롬프트나 메모를 적어 두세요."),
     "screens.memo.photo" to ("Memo photo" to "쪽지 사진"),
+    "screens.memo.savePhoto" to ("Save photo" to "이미지 저장"),
     "screens.photo.uploading" to ("Uploading" to "올리는 중"),
     "screens.photo.remove" to ("Remove photo" to "사진 지우기"),
     "screens.photo.attached" to ("Attached photo" to "첨부한 사진"),

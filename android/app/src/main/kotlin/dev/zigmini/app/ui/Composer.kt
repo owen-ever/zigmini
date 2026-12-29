@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -205,8 +206,9 @@ internal fun MemoPanel(state: UiState, actions: AppActions, modifier: Modifier) 
         Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.line))
         if (photos > 0) {
             Row(Modifier.padding(start = 14.dp, end = 14.dp, top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (name in state.memoImages) MemoPhoto(name, state.serverUrl, enabled = !state.memoImagesBusy) { actions.removeMemoImage(name) }
-                for (upload in state.memoUploads) PhotoTile(upload.thumb, sx("screens.memo.uploadingPhoto"), pending = true, modifier = Modifier.testTag("memo-upload"))
+                // Each photo keeps its own picture: the one that moves up after a removal must not save under the picture of the removed one.
+                for (name in state.memoImages) key(name) { MemoPhoto(name, state.serverUrl, enabled = !state.memoImagesBusy) { actions.removeMemoImage(name) } }
+                for (upload in state.memoUploads) PhotoTile(upload.thumb, sx("screens.memo.uploadingPhoto"), pending = true, width = MEMO_PHOTO, modifier = Modifier.testTag("memo-upload"))
             }
             if (full) {
                 Text(
@@ -234,18 +236,28 @@ internal fun MemoPanel(state: UiState, actions: AppActions, modifier: Modifier) 
     }
 }
 
-/** One memo photo from the gateway's media folder (`/api/media/<name>`), with its remove button. */
+/**
+ * A photo of the memo saves where it is pressed, so its tile is wide enough that the press of the ✕ ends 8dp beside its middle.
+ * It is not higher than the other tiles: an unfolded phone with its keyboard open leaves the text of the memo two lines.
+ */
+private val MEMO_PHOTO = 104.dp
+
+/** One memo photo from the gateway's media folder (`/api/media/<name>`), with its remove button. A press on it saves it once it is loaded. */
 @Composable
 private fun MemoPhoto(name: String, serverUrl: String, enabled: Boolean, remove: () -> Unit) {
     val loader = LocalImageLoader.current
     val url = resolveImageUrl("/api/media/$name", serverUrl)
     val image by produceState<ImageBitmap?>(null, url, loader) { value = url?.let { loader.load(it) } }
-    PhotoTile(image, sx("screens.memo.photo"), pending = false, removeEnabled = enabled, onRemove = remove, modifier = Modifier.testTag("memo-image"), removeTag = "memo-image-remove")
+    PhotoTile(
+        image, sx("screens.memo.photo"), pending = false, removeEnabled = enabled, onRemove = remove, modifier = Modifier.testTag("memo-image"), removeTag = "memo-image-remove",
+        width = MEMO_PHOTO, save = if (url != null && image != null) imageSave(url) else null,
+    )
 }
 
 /**
- * A 64dp thumbnail: a photo waiting in the composer or kept on the memo. A null [image] (still loading) is a deep
- * placeholder; while [pending] (being uploaded) it shows 올리는 중 instead of its ✕ button.
+ * A thumbnail 64dp high: a photo waiting in the composer or kept on the memo. A null [image] (still loading) is a deep
+ * placeholder; while [pending] (being uploaded) it shows 올리는 중 instead of its ✕ button. With a [save] the whole photo is
+ * its press, under the one of the ✕.
  */
 @Composable
 private fun PhotoTile(
@@ -256,10 +268,12 @@ private fun PhotoTile(
     removeEnabled: Boolean = true,
     onRemove: () -> Unit = {},
     removeTag: String = "attachment-remove",
+    width: Dp = 64.dp,
+    save: ImageSave? = null,
 ) {
     val shape = RoundedCornerShape(8.dp)
     val removeLabel = sx("screens.photo.remove")
-    Box(modifier.size(64.dp)) {
+    Box(modifier.size(width, 64.dp)) {
         if (image != null) Image(image, contentDescription = description, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(shape))
         else Box(Modifier.fillMaxSize().clip(shape).background(Zig.deep).semantics { contentDescription = description })
         if (pending) {
@@ -267,6 +281,18 @@ private fun PhotoTile(
                 Text(sx("screens.photo.uploading"), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             }
         } else {
+            if (save != null) {
+                val saveLabel = sx("screens.memo.savePhoto")
+                Box(
+                    Modifier.fillMaxSize().clip(shape).clickable(enabled = !save.runs, onClick = save.press).semantics { contentDescription = saveLabel }.testTag("memo-image-save"),
+                    contentAlignment = Alignment.BottomStart,
+                ) {
+                    TileMark {
+                        if (save.runs) Text("…", color = Color.White, fontSize = 12.sp)
+                        else Icon(ZigIcons.Download, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
+                    }
+                }
+            }
             // The round scrim is 22dp; a finger gets 44dp at the corner of the tile.
             Box(
                 Modifier.align(Alignment.TopEnd).size(TOOL_SIZE)
@@ -274,12 +300,16 @@ private fun PhotoTile(
                     .semantics { contentDescription = removeLabel }.testTag(removeTag),
                 contentAlignment = Alignment.TopEnd,
             ) {
-                Box(Modifier.padding(2.dp).size(22.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.65f)), contentAlignment = Alignment.Center) {
-                    Icon(ZigIcons.X, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
-                }
+                TileMark { Icon(ZigIcons.X, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp)) }
             }
         }
     }
+}
+
+/** What stands in a corner of a photo, in white on a round scrim. */
+@Composable
+private fun TileMark(mark: @Composable () -> Unit) {
+    Box(Modifier.padding(2.dp).size(22.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.65f)), contentAlignment = Alignment.Center) { mark() }
 }
 
 /** Whether the draft goes out as text alone: no photo and no Mac document is attached or being attached. */

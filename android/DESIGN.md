@@ -432,6 +432,11 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
 - **SlashMenu**: a list of `/name` (monospace 13sp text), one-line description (12sp muted, ellipsis), source
   OutlineTag; the active row on `hover`; a 12sp muted note for loading / failure (with a 다시 시도 button) / no match.
 - **PhotoTile**: 64dp, 8dp corners; its remove mark is the X icon on a 22dp scrim in a 44dp press at the corner of the tile.
+  In the memo (improvement 897) the tile is 104dp wide, and the whole photo is a press that saves it, named "Save photo". The
+  press of the ✕ lies above it and ends 8dp beside the middle of the photo, so only the ✕ removes. The download icon on the same
+  22dp scrim stands at the bottom start, away from the ✕; it is "…" while the photo is saved. The tile is not higher than 64dp: an
+  unfolded phone with its keyboard open leaves the text of the memo two lines. A photo that is being uploaded or is not loaded
+  has no such mark and saves nothing. Tag: `memo-image-save`.
 - **DropdownMenu** (model picker): Material 3 defaults with 12sp Bold muted provider headers.
 - **Scroll buttons**: two round 44dp buttons, 6dp apart, 16dp from the right edge and 8dp above the composer, in the plain
   button material over a ground of `input` at 92%, so no word under it shows through; the low-spec look is opaque. Up holds the

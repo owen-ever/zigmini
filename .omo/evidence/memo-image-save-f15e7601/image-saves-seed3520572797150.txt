@@ -1,0 +1,9 @@
+seed=3520572797150 mutants=8 excluded=1 candidates=7 chosen=7
+excluded invokeSuspend@ARETURN#1:returnNull: the end of the body returns Unit, and launch ignores what its body returns
+invokeSuspend@ARETURN#0:returnNull killed: AssertionError: expected:<[a images.saved, b images.saved]> but was:<[]>
+invokeSuspend@ICONST_1#0:1to0 killed: AssertionError: expected:<[a, b, a]> but was:<[a, b, a, b, a]>
+start@ICONST_3#0:3to4 killed: NullPointerException: Cannot invoke "kotlin.coroutines.CoroutineContext.fold(Object, kotlin.jvm.functions.Function2)" because "$this$hasCopyableElements" is null
+start@IFNE#0:negate killed: AssertionError: expected:<[a, b]> but was:<[a, a]>
+invokeSuspend@ICONST_1#0:1to2 killed: AssertionError: expected:<[a images.saved, b images.saved]> but was:<[]>
+start@ICONST_3#0:3to2 killed: NullPointerException: Cannot invoke "kotlin.coroutines.CoroutineContext.fold(Object, kotlin.jvm.functions.Function2)" because "$this$hasCopyableElements" is null
+invokeSuspend@IFEQ#0:negate killed: AssertionError: expected:<[a images.saved, b images.saved]> but was:<[a images.saveFailed, b images.saveFailed]>
