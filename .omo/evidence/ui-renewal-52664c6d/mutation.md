@@ -41,3 +41,14 @@
 ## 4. 앱의 새 규칙 (아직 돌리지 않음)
 
 `ChatRows`, `InboxLook`, `Look`, `MorePages`, `Pages`, `Usage`, `WorkDetail`의 `*MutationTest` 7가지입니다. 보통 시험에는 들어가지 않고 `-PzgwMutation`을 줄 때만 돕니다. 첫 실행은 `ZGW_MUTANTS=all`로 모든 변이를 돌립니다.
+
+## 5. 버그 890의 웹 함수 (2026-12-29 18:30~18:31 KST)
+
+`web/app.js`의 `endComposition`과 `sendWithMode`에서 만들 수 있는 변이 22개를 모두 돌렸습니다. 감시 시험은 `sendmode-web.guards.ts`의 S30입니다.
+
+| 시드 | 결과 | 한 일 |
+|---|---|---|
+| 492990174 | 21/22 | 살아남음: `sendWithMode`의 `endComposition()`을 지운 변이. 뒤의 `sendText`가 다시 끝내 주어 결과가 같아 보였습니다. |
+| 492990174 (다시) | 22/22 | S30에 명령 목록을 기다리는 경우를 더했습니다. 폰의 브라우저는 누른 순간에만 키보드를 돌려주므로 바로 끝나야 합니다. |
+
+앱의 버그 890, 891과 확인함 시험은 화면 시험이라 감시 시험이 아닙니다. 이날 새로 쓴 시험 6개 가운데 감시 시험은 1개입니다.
