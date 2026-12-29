@@ -23,6 +23,7 @@ import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import dev.zigmini.app.ui.AppActions
 import dev.zigmini.app.ui.LocalImageLoader
+import dev.zigmini.app.ui.PretendardFamily
 import dev.zigmini.app.ui.ThemeChoice
 import dev.zigmini.app.ui.ZigApp
 import dev.zigmini.app.ui.ZigTheme
@@ -165,6 +166,8 @@ class MainActivity : ComponentActivity() {
             focusHandled = model::focusHandled,
             inboxFocusHandled = model::inboxFocusHandled,
             setUiLanguage = model::setUiLanguage,
+            sampleFont = model::sampleFont,
+            useFont = model::useFont,
             setSecuritySetting = model::setSecuritySetting,
             setFormal = model::setFormal,
             installFormal = model::installFormal,
@@ -184,7 +187,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val state by model.ui.collectAsStateWithLifecycle()
             LaunchedEffect(state.themeChoice) { tellSystemTheme(state.themeChoice) }
-            ZigTheme(state.themeChoice, state.lowSpec) {
+            ZigTheme(state.themeChoice, state.lowSpec, state.font?.family ?: PretendardFamily) {
                 CompositionLocalProvider(LocalImageLoader provides model.images) { ZigApp(state, actions) }
             }
         }

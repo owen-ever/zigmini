@@ -127,7 +127,19 @@ rules (glass, dense middle, every layer of water at every moment of the clock, g
 and `bg`, `deep` and `accent` of both themes. It must stay at 4.5:1 or more. A low-spec pill is opaque: the same test
 holds its label to 4.5:1 on its fill, at rest and under a finger.
 
-## 3. Typography (system font; `FontFamily.Monospace` for code, details and command names)
+## 3. Typography (Pretendard, or the font picked on the gateway; `FontFamily.Monospace` for code, details and command names)
+
+The app's font is Pretendard. `ZigTheme` takes the font that the operator picked on the gateway as its `font` and uses
+Pretendard without one. `ui/Fonts.kt` is the one place that builds a font family, and only `ZigTheme` gives it to the text
+styles. A text sets its size and weight and inherits the font; a `TextStyle` built from scratch takes `LocalTextStyle.current.fontFamily`. Never name
+a font in a screen, except `FontFamily.Monospace` and the sample of the Font choice.
+
+- Default: Pretendard 1.3.9 (`res/font/pretendard_variable.ttf`, unmodified; its licence is `assets/licenses/Pretendard-OFL.txt`).
+- A letter that the picked font lacks comes from Pretendard, then from the phone's fonts. Android 8 and 9 have no way to
+  name a second font, so there the phone's fonts fill in at once.
+- A variable font uses its own weight range; Android emboldens a font with one weight.
+- Text never waits for a font: it stays in the font before it while a file loads, and a file that Android cannot open
+  leaves the default.
 
 | Role | Size | Weight | Line height |
 |---|---|---|---|
@@ -258,10 +270,20 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
 - **Language screen** (`LanguagePage`): 언어 (한국어, English as choice rows; under them what the choice changes and its info
   button), 알림 (확인함 알림만, 모든 답장 알림; under them 저장 중 / 불러오는 중, or the failure in `dangerInk` with 다시 시도), 음성 (one read-only
   row: 맥의 음성 over its state, a `chip` 보기만 where a switch would be, and where it is changed under it) and 화면 테마
-  (`ThemeChoiceControl`: 밝게, 어둡게, 기기 설정 따르기). What else belongs to the look of this device follows the theme. The voice
+  (`ThemeChoiceControl`: 밝게, 어둡게, 기기 설정 따르기). 폰트 (the Font choice below) stands directly under the theme. The voice
   answers switch stands in the More list only. Tags: `language-page`, `setting-language`, `language-<wire>`,
   `setting-language-summary`, `setting-language-info`, `notification-settings`, `notification-<wire>`, `notification-retry`,
   `language-voice`, `language-voice-state`, `language-voice-hint`, `theme-settings`, `theme-<wire>`.
+- **Font choice** (`FontChoice`, `ui/FontSettings.kt`, work 2818469f): the last group of the language screen. One choice row
+  (`MoreChoiceRow`) per font, "Pretendard (기본)" first, then the fonts of the gateway by name; the chosen row is the font in
+  use. A press picks nothing: it opens a sample directly under its row, inside the group, with a 1dp `line` edge, the corners
+  of `MoreFieldShape` and 14dp padding. The sample is one 15sp/22sp sentence in that font, regular and Bold in `strong`, over a
+  Main button 이 폰트 쓰기, which the font in use does not have. While the font loads the box says so in `muted`; a font that
+  cannot be shown is a `dangerInk` line with 다시 시도. Under the group: what the choice changes with its info button, and that
+  fonts are added and deleted in the web settings on the computer. Without a connection the rows and buttons are switched
+  off; a gateway without the fonts route has no such group. Unlike the theme, the font belongs to the gateway: the web and
+  every app follow it. Tags: `setting-font`, `font-default`, `font-<id>`, `font-sample`, `font-sample-text`, `font-use`,
+  `font-loading`, `font-failed`, `font-retry`, `setting-font-summary`, `setting-font-info`, `font-web-note`.
 - **Security screen** (`SecurityPage`): the group 검사 with two switch rows (`SettingSwitch`: the 15sp name with its info
   button after it, the 12sp summary under them, a ZigSwitch at the end), under it 저장 중 or the failure with 다시 시도, then the
   allowed values and the baseline terms (`SecurityAllowedPanel`, `ui/SecurityHolds.kt`). The info button is a 16dp `info`
@@ -644,7 +666,8 @@ nodes wrap at the smaller of 220dp and the visible diagram width minus its 24dp 
 and grow vertically with font scale. Edges use `muted`, 1dp strokes and 6dp arrowheads.
 Adjacent-level edges turn in the 48dp inter-level gap. Edges that skip levels use a reserved
 48dp right gutter, outside every node box, then enter from above the destination level.
-Title uses 15sp SemiBold. No animation, image engine, HTML, network or external fonts.
+Title uses 15sp SemiBold. No animation, image engine, HTML or network, and no font of its own: labels take the font of the
+app's other text.
 
 The diagram viewport alone owns horizontal scroll and, above 360dp content height, vertical
 scroll. The diagram column reserves 48dp at its end for the existing floating chat navigation,

@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
 import { AGENTS_LOCKED, agentFeatureLocked, agentRouteLocked, agentsLockedResponse } from "./agent/lock.ts";
-import { forbiddenHost, GatewayHostGuard } from "./gateway-hosts.ts";
+import { GatewayHostGuard } from "./gateway-hosts.ts";
 import { httpAnswers } from "./http-answers.ts";
 import { ACCESS_PATH, appPortToOpen, encryptedPortProblem, handleAccessApi, pingAccess, readAccess, systemTailscale, systemTailscaleAsync } from "./cli/access.ts";
 import { AttachmentApi, snapshotCapabilities } from "./attachments/api.ts";
@@ -24,6 +24,7 @@ import { handleHeavySlotsSetting, HEAVY_SLOTS_PATH } from "./heavy-switch.ts";
 import { handleUiLanguage, readUiLanguage, UI_LANGUAGE_EVENT, UI_LANGUAGE_PATH } from "./ui-language.ts";
 import { say, serverLanguage, setServerLanguage } from "./server-text.ts";
 import { macOnly } from "./owner-guard.ts";
+import { ownFramesOnly } from "./page-origin.ts";
 import { SecurityBaseline } from "./security-baseline.ts";
 import { handleVoiceInstall, handleVoiceSetting, routeVoiceApi, VOICE_INSTALL_PATH, VOICE_SETTING_PATH, voiceGate, voiceUpdated } from "./voice-api.ts";
 import { readVoiceSetting, VoiceSetting } from "./voice-setting.ts";
@@ -63,6 +64,7 @@ import { choseHomeWifi, encryptedUrl, enrollsEncrypted, PhoneListeners, type Pho
 import { loadConfig } from "./config.ts";
 import { memoUpdatedData, parseMemoPatch } from "./memo-images.ts";
 import { fixAgentName, readProfile, saveProfile } from "./profile.ts";
+import { FONTS_EVENT, FONTS_PATH, FontStore, handleFonts } from "./fonts.ts";
 import { handleProfileIcon, PROFILE_ICON_PATH, ProfileIcon, profileUpdated } from "./profile-icon.ts";
 import { AgentToolBindings, AgentToolInternalApi, compactionFailureLog, Hub, rotateRefusal, sanitizeProviderError, type ScopedQuestionFrame } from "./hub.ts";
 import { parseSummaryModels, SpeechSummarizer } from "./speech-summary.ts";
@@ -206,6 +208,7 @@ const apkSource = new ApkSource(APK_DIR);
 const downloadLinks = new DownloadLinks(Date.now);
 const githubRelease = new GithubRelease(githubRepository(PACKAGE.repository.url));
 const profileIcon = new ProfileIcon(config.dataDir);
+const fonts = new FontStore(join(config.dataDir, "fonts"));
 const fullProfile = () => ({ ...readProfile(store), agentIcon: profileIcon.version() });
 const transcript = new TranscriptLog(config.transcriptDir, config.timeZone);
 const backfilled = transcript.backfill(store);
@@ -991,7 +994,9 @@ async function serveStatic(pathname: string): Promise<Response> {
 	const full = normalize(join(config.webDir, rel));
 	if (!full.startsWith(normalize(config.webDir))) return new Response("not found", { status: 404 });
 	const file = Bun.file(full);
-	return (await file.exists()) ? new Response(file, { headers: { "cache-control": "no-cache" } }) : new Response("not found", { status: 404 });
+	// A web font never changes: its folder names the version (web/vendor/pretendard-<version>), and a new version gets a new folder.
+	const cache = rel.endsWith(".woff2") ? "public, max-age=31536000, immutable" : "no-cache";
+	return (await file.exists()) ? new Response(file, { headers: { "cache-control": cache } }) : new Response("not found", { status: 404 });
 }
 
 const homeWifi = () => choseHomeWifi(readAccess(runtime.home));
@@ -1289,6 +1294,12 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean, encrypt
 		const response = await handleProfileIcon(req, url, trusted, { icon: profileIcon, profile: () => readProfile(store), publish: (e) => publish(e) });
 		if (response) return response;
 	}
+	if (url.pathname === FONTS_PATH || url.pathname.startsWith(`${FONTS_PATH}/`)) {
+		const response = await handleFonts(req, url, trusted, { fonts, publish: (state) => publish({
+			v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: FONTS_EVENT, data: state,
+		}) });
+		if (response) return response;
+	}
 	if (url.pathname === MANUAL_PATH) return serveManual(req, url);
 	// Plan Todo 23: the update button. The app port may ask too, but never for an update that needs a new consent.
 	if (url.pathname === UPDATE_PATH && req.method === "POST") {
@@ -1554,17 +1565,22 @@ const websocket: WebSocketHandler<Conn> = {
 };
 
 // Agent isolation todo 20 (V20-1): both listeners and their web sockets answer only under a name this Mac already answers to
-// (src/gateway-hosts.ts); a name that merely resolves here (DNS rebinding, a loopback alias) gets forbidden_host.
+// (src/gateway-hosts.ts); a name that merely resolves here (DNS rebinding, a loopback alias) gets forbidden_host. A request that a page of
+// another site sent gets forbidden_origin, on every path and on the web sockets. Narrower rules of single paths come on top of this.
 const hostGuard = new GatewayHostGuard({ listenerHosts: [config.host, config.lanHost], home: runtime.home });
 // The Tailscale name (Tailscale Serve in front of the web port, docs/operator.md) is read before listening and every minute after.
 await hostGuard.refreshTailscale(systemTailscaleAsync);
 setInterval(() => void hostGuard.refreshTailscale(systemTailscaleAsync), 60_000).unref();
 const firewall = systemFirewallDeps(runtime.run);
-const trustedServer = Bun.serve<Conn>({ port: config.port, hostname: config.host,
-	...httpAnswers<Conn>((req, srv) => hostGuard.allows(req.headers.get("host")) ? handle(req, srv, true) : forbiddenHost()), websocket });
+/** Both listeners: the check of the entry, then the path. No other site may show an answer inside its own page. */
+const entry = (trusted: boolean, encrypted = false) => httpAnswers<Conn>(async (req, srv) => {
+	const answer = hostGuard.refusal(req) ?? await handle(req, srv, trusted, encrypted);
+	return answer && ownFramesOnly(answer);
+});
+const trustedServer = Bun.serve<Conn>({ port: config.port, hostname: config.host, ...entry(true), websocket });
 const servePhones = (port: number, identity: AppIdentity | null) => Bun.serve<Conn>({ port, hostname: config.lanHost,
 	...(identity === null ? {} : { tls: { key: identity.key, cert: identity.cert } }),
-	...httpAnswers<Conn>((req, srv) => hostGuard.allows(req.headers.get("host")) ? handle(req, srv, false, identity !== null) : forbiddenHost()), websocket });
+	...entry(false, identity !== null), websocket });
 /** The fingerprint of the certificate the encrypted port shows. */
 let phonePin: string | null = null;
 const phones = new PhoneListeners({

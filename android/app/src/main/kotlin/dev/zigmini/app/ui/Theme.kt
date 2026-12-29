@@ -215,13 +215,14 @@ object ZigSend {
  */
 val ZigProse = TextStyle(lineBreak = LineBreak.Paragraph.copy(wordBreak = LineBreak.WordBreak.Phrase), localeList = LocaleList("ko"))
 
-private val ZigTypography = Typography().run {
+private fun zigTypography(font: FontFamily): Typography = Typography().run {
+    val prose = ZigProse.copy(fontFamily = font)
     copy(
-        displayLarge = displayLarge.merge(ZigProse), displayMedium = displayMedium.merge(ZigProse), displaySmall = displaySmall.merge(ZigProse),
-        headlineLarge = headlineLarge.merge(ZigProse), headlineMedium = headlineMedium.merge(ZigProse), headlineSmall = headlineSmall.merge(ZigProse),
-        titleLarge = titleLarge.merge(ZigProse), titleMedium = titleMedium.merge(ZigProse), titleSmall = titleSmall.merge(ZigProse),
-        bodyLarge = bodyLarge.merge(ZigProse), bodyMedium = bodyMedium.merge(ZigProse), bodySmall = bodySmall.merge(ZigProse),
-        labelLarge = labelLarge.merge(ZigProse), labelMedium = labelMedium.merge(ZigProse), labelSmall = labelSmall.merge(ZigProse),
+        displayLarge = displayLarge.merge(prose), displayMedium = displayMedium.merge(prose), displaySmall = displaySmall.merge(prose),
+        headlineLarge = headlineLarge.merge(prose), headlineMedium = headlineMedium.merge(prose), headlineSmall = headlineSmall.merge(prose),
+        titleLarge = titleLarge.merge(prose), titleMedium = titleMedium.merge(prose), titleSmall = titleSmall.merge(prose),
+        bodyLarge = bodyLarge.merge(prose), bodyMedium = bodyMedium.merge(prose), bodySmall = bodySmall.merge(prose),
+        labelLarge = labelLarge.merge(prose), labelMedium = labelMedium.merge(prose), labelSmall = labelSmall.merge(prose),
     )
 }
 
@@ -268,9 +269,10 @@ private fun showWindowLook(window: Window, view: View, colors: ZigColors) {
 /**
  * The app's look: the light or the dark palette by the user's [choice] ([ThemeChoice.System] follows the device), Material's
  * parts in that palette, and the [lowSpec] switch for the buttons. A new choice shows at once; nothing is created again.
+ * [font]: the font of every text that does not name its own, as code does with [FontFamily.Monospace].
  */
 @Composable
-fun ZigTheme(choice: ThemeChoice = ThemeChoice.System, lowSpec: Boolean = false, content: @Composable () -> Unit) {
+fun ZigTheme(choice: ThemeChoice = ThemeChoice.System, lowSpec: Boolean = false, font: FontFamily = PretendardFamily, content: @Composable () -> Unit) {
     val colors = if (darkThemeOf(choice, isSystemInDarkTheme())) ZigColors.Dark else ZigColors.Light
     val view = LocalView.current
     DisposableEffect(view, colors) {
@@ -278,7 +280,7 @@ fun ZigTheme(choice: ThemeChoice = ThemeChoice.System, lowSpec: Boolean = false,
         onDispose {}
     }
     CompositionLocalProvider(LocalZig provides colors, LocalLowSpec provides lowSpec) {
-        MaterialTheme(colorScheme = remember(colors) { materialScheme(colors) }, typography = ZigTypography) {
+        MaterialTheme(colorScheme = remember(colors) { materialScheme(colors) }, typography = remember(font) { zigTypography(font) }) {
             CompositionLocalProvider(LocalContentColor provides colors.text, content = content)
         }
     }

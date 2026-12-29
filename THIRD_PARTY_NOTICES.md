@@ -30,3 +30,6 @@ Versions are listed in `web/vendor/VERSIONS.txt`.
 - **qrcode-generator** 1.4.4 - MIT License, Copyright (c) 2009 Kazuhiko Arase (`qrcode.js`, unmodified; `qrcode.d.ts` is its
   declaration file adapted to a module). The word "QR Code" is a registered trademark of DENSO WAVE INCORPORATED. The web
   settings and `zigmini setup`/`zigmini pair` draw the device enrollment QR with it.
+- **Pretendard** 1.3.9 - SIL Open Font License 1.1, Copyright (c) 2021 Kil Hyung-jin, with Reserved Font Name Pretendard
+  (`pretendard-1.3.9/`: the official variable font `PretendardVariable.woff2` and its CSS, unmodified; license text in `pretendard-1.3.9/LICENSE.txt`).
+  The Android app ships `dist/public/variable/PretendardVariable.ttf` of the same release, unmodified, under `android/`.

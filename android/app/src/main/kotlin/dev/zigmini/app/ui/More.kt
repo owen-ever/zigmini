@@ -434,15 +434,18 @@ private fun VersionPage() {
 
 /**
  * Language and notifications, as in the mockup: the language of the screens, which notifications come and the voice of the
- * Mac, which this screen only reads. The theme of this device stands under them; the mockup was drawn before it existed.
+ * Mac, which this screen only reads. The theme of this device and the font of the gateway (ui/FontSettings.kt) stand under
+ * them; the mockup was drawn before they existed.
  */
 @Composable
 private fun LanguagePage(state: UiState, actions: AppActions) {
+    val connected = state.connection == GatewaySocket.State.OPEN
     MorePageColumn("language-page") {
-        LanguageChoice(state.uiLanguage, state.connection == GatewaySocket.State.OPEN, actions.setUiLanguage)
+        LanguageChoice(state.uiLanguage, connected, actions.setUiLanguage)
         NotificationSettingsControl(state, actions.setNotificationMode, actions.reloadNotifications)
         voiceStatusViewOf(state.voiceInstall, state.voiceAvailable)?.let { VoiceStatusGroup(it, "language-voice", install = false) }
         ThemeChoiceControl(state.themeChoice, actions.setThemeChoice)
+        state.fonts?.let { FontChoice(it, state.fontSample, connected, actions) }
     }
 }
 

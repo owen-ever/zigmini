@@ -85,6 +85,7 @@ import { manualFailureText, manualLinkAnchor, manualLinkLang, manualUrl, otherLa
 import { canRestoreHeld, completeDetail, createAllowedValues, createSecurityBaseline, createSecurityInbox, repoAllowed, repoScopeBlock } from "./security-inbox.js";
 import { lockedErrorLine, lockedFailure, lockedPanel, lockedRow, selectableWhileLocked } from "./agent-lock.js";
 import { forceCard, forceStatus, rotationHeld } from "./force-session.js";
+import { mountFontSettings, pageFonts } from "./fonts.js";
 import { getLanguage, isUiLanguage, onLanguageChange, registerStrings, sentenceOf, setLanguage, setWindows, t, UI_LANGUAGES } from "./i18n.js";
 import mainStrings from "./i18n/main.js";
 import { autoStartWanted, installTour } from "./tour.js";
@@ -150,6 +151,15 @@ async function saveUiLanguage(language) {
 
 languageSelect.onchange = () => void saveUiLanguage(languageSelect.value);
 await readUiLanguage(true);
+
+// ---- The font, one gateway-wide setting like the language: /api/settings/fonts, fonts.updated. web/fonts.js keeps the state and
+// draws the section. boot.js started the same fonts, so the font in use is on the page before this line runs. ----
+const fonts = pageFonts();
+mountFontSettings(fonts, {
+	document, choice: $("font-choice"), sample: $("font-sample"), use: $("font-use"), upload: $("font-upload"), remove: $("font-delete"), file: $("font-file"),
+	confirm: $("font-confirm"), confirmText: $("font-confirm-text"), confirmYes: $("font-delete-confirm"), keep: $("font-delete-keep"),
+	status: $("font-status"), note: $("font-note"),
+});
 
 /** A role=switch button: aria-checked carries the state, .on the look; a busy or unknown setting disables it. */
 function renderSwitch(button, on, busy = false) {
@@ -2079,6 +2089,9 @@ function onServerEvent(e, generation, statusGeneration) {
 		case "ui-language.updated":
 			applyUiLanguage(e.data);
 			return;
+		case "fonts.updated":
+			fonts.updated(e.data);
+			return;
 		case "device.list":
 			enrollment.setDevices(e.data);
 			return;
@@ -2529,6 +2542,7 @@ function connect() {
 		sendWebPresence();
 		resendPendingReportSpeech();
 		void readUiLanguage();
+		void fonts.read();
 		void readVoiceSetting();
 		void readSecuritySetting();
 		void repoSecurity.read();

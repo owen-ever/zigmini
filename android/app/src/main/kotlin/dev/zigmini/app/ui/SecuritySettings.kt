@@ -362,7 +362,7 @@ private fun SettingSwitch(
  * and the press reaches past that room at every side.
  */
 @Composable
-private fun InfoButton(title: String, detail: String, tag: String, inLine: Boolean) {
+internal fun InfoButton(title: String, detail: String, tag: String, inLine: Boolean) {
     var open by rememberSaveable { mutableStateOf(false) }
     val description = tr(SettingsStrings, "settings.info", "name" to title)
     Box(if (inLine) Modifier.size(width = 28.dp, height = 20.dp) else Modifier.size(44.dp), contentAlignment = Alignment.Center) {

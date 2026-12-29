@@ -5,3 +5,4 @@ dompurify 3.4.16 (MPL-2.0 OR Apache-2.0)
 three 0.186.1 (MIT) - three.points.min.js subset bundle, see its header
 lucide 1.96.0 (ISC) - the icons of ../icons.css and of the Android app; license text in lucide.LICENSE.txt
 qrcode-generator 1.4.4 (MIT) - qrcode.js unmodified; qrcode.d.ts is the package's declaration adapted to a module
+pretendard 1.3.9 (OFL-1.1) - pretendard-1.3.9/: official variable font (one woff2) and its CSS, unmodified; license text in pretendard-1.3.9/LICENSE.txt. Browsers may keep the font for good, so a new version gets a new folder

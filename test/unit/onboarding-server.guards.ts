@@ -218,7 +218,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual([index.status, index.headers.get("content-type"), index.headers.get("cache-control")], [200, "text/html; charset=utf-8", "no-store"]);
 			// Whatever the page names, this server has it: a link to a file it does not serve would leave the first page without its look.
 			const named = [...(await index.text()).matchAll(/<(?:link|script)\b[^>]*\b(?:href|src)="([^"]+)"|\bfrom "([^"]+)"/g)].map((match) => (match[1] ?? match[2])!);
-			deepStrictEqual(named, ["/theme.css", "/icons.css", "/logo.css", "/setup-steps.css", "/style.css", "/app.js", "/logo.js"]);
+			deepStrictEqual(named, ["/vendor/pretendard-1.3.9/pretendardvariable.css", "/font.css", "/theme.css", "/icons.css", "/logo.css", "/setup-steps.css", "/style.css", "/app.js", "/logo.js"]);
 			// The logo's module names one more.
 			named.push(...[...readFileSync(join(WEB, "logo.js"), "utf8").matchAll(/^import .* from "\.(\/[^"]+)";$/gm)].map((match) => match[1]!));
 			strictEqual(named.at(-1), "/sendwaves.js");
@@ -271,8 +271,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				strictEqual(existsSync(box.home), false, JSON.stringify(extra));
 			}
 			strictEqual((await client.get("/api/setup/state", { origin: `http://localhost:${page.port}`, "sec-fetch-site": "same-origin" })).status, 200);
-			strictEqual((await client.get("/", { "sec-fetch-site": "none" })).status, 200);
-			strictEqual((await client.get("/", { "sec-fetch-site": "cross-site" })).status, 403);
+			for (const [site, status] of [["none", 200], ["cross-site", 403]] as const) {
+				const shown = await client.get("/", { "sec-fetch-site": site });
+				deepStrictEqual([shown.status, shown.headers.get("content-security-policy"), shown.headers.get("x-frame-options")], [status, "frame-ancestors 'self'", "SAMEORIGIN"], site);
+			}
 			strictEqual((await client.post("/api/setup/consent", { answer: "동의" }, { origin: `http://127.0.0.1:${page.port}`, "sec-fetch-site": "same-origin" })).status, 200);
 			deepStrictEqual(readdirSync(box.home), ["consent.json"]);
 		});

@@ -201,6 +201,9 @@ class AppActions(
     val removeReference: (Long) -> Unit = {},
     /** Saves the gateway-wide UI language (`PUT /api/settings/language`). */
     val setUiLanguage: (UiLanguage) -> Unit = {},
+    /** Shows a font in the settings, and picks one for the web and every app; null is the default font. */
+    val sampleFont: (String?) -> Unit = {},
+    val useFont: (String?) -> Unit = {},
     /** Improvement 250: the engine-message check or the output check, by [SettingId]. */
     val setSecuritySetting: (String, Boolean) -> Unit = { _, _ -> },
     /** One formal tool's switch: whether checks use the tool once it is installed. */

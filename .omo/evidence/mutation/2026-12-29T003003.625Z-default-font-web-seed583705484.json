@@ -1,0 +1,332 @@
+{
+  "target": "default font (web/font.css, style sheets, pages, src/cli/onboarding-server.ts)",
+  "seed": 583705484,
+  "count": 200,
+  "candidates": 29,
+  "excluded": {},
+  "ms": 5435,
+  "results": [
+    {
+      "id": "src/cli/onboarding-server.ts#asset-drop#0#\"/font.css\": { file: join(WEB_DIR, \"font.css\"), type: \"text/css; charset=utf-8\" },",
+      "file": "src/cli/onboarding-server.ts",
+      "line": 32,
+      "operator": "asset-drop",
+      "before": "\t\"/font.css\": { file: join(WEB_DIR, \"font.css\"), type: \"text/css; charset=utf-8\" },",
+      "after": "",
+      "killedBy": "the setup server answers font.css, the vendor sheet and every font file it names: /font.css",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "src/cli/onboarding-server.ts#equality-flip#0#return name === undefined ? undefined : { file: join(WEB_DIR, SUBSETS, name), type: \"font/woff2\" };",
+      "file": "src/cli/onboarding-server.ts",
+      "line": 40,
+      "operator": "equality-flip",
+      "before": "\treturn name === undefined ? undefined : { file: join(WEB_DIR, SUBSETS, name), type: \"font/woff2\" };",
+      "after": "\treturn name !== undefined ? undefined : { file: join(WEB_DIR, SUBSETS, name), type: \"font/woff2\" };",
+      "killedBy": "the setup server answers font.css, the vendor sheet and every font file it names: /vendor/pretendard/woff2-dynamic-subset/PretendardVariable.subset.56.woff2",
+      "verdict": "killed",
+      "ms": 115
+    },
+    {
+      "id": "web/style.css#font-variable-bypass#0#.ev-text { color: #dbdee1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-ui); font-size: 12px; }",
+      "file": "web/style.css",
+      "line": 397,
+      "operator": "font-variable-bypass",
+      "before": ".ev-text { color: #dbdee1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-ui); font-size: 12px; }",
+      "after": ".ev-text { color: #dbdee1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: system-ui; font-size: 12px; }",
+      "killedBy": "normal text of both pages uses --font-ui and only monospace names another font: .ev-text",
+      "verdict": "killed",
+      "ms": 103
+    },
+    {
+      "id": "web/index.html#link-change#0#<link rel=\"stylesheet\" href=\"/style.css\">",
+      "file": "web/index.html",
+      "line": 9,
+      "operator": "link-change",
+      "before": "<link rel=\"stylesheet\" href=\"/style.css\">",
+      "after": "<link rel=\"stylesheet\" href=\"/missing.css\">",
+      "killedBy": "both pages load the font files and font.css before their own style sheet: web/index.html",
+      "verdict": "killed",
+      "ms": 115
+    },
+    {
+      "id": "web/style.css#inherit-drop#0#input, select, textarea { font-family: inherit; }",
+      "file": "web/style.css",
+      "line": 44,
+      "operator": "inherit-drop",
+      "before": "input, select, textarea { font-family: inherit; }",
+      "after": "input, select, textarea { font-family: initial; }",
+      "killedBy": "normal text of both pages uses --font-ui and only monospace names another font: input, select, textarea: initial",
+      "verdict": "killed",
+      "ms": 113
+    },
+    {
+      "id": "web/onboarding-bootstrap/style.css#font-variable-bypass#0#:root { color-scheme: light dark; font-family: var(--font-ui); }",
+      "file": "web/onboarding-bootstrap/style.css",
+      "line": 1,
+      "operator": "font-variable-bypass",
+      "before": ":root { color-scheme: light dark; font-family: var(--font-ui); }",
+      "after": ":root { color-scheme: light dark; font-family: system-ui; }",
+      "killedBy": "normal text of both pages uses --font-ui and only monospace names another font: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 115
+    },
+    {
+      "id": "src/cli/onboarding-server.ts#content-type-change#0#[FONT_CSS]: { file: join(WEB_DIR, FONT_CSS), type: \"text/css; charset=utf-8\" },",
+      "file": "src/cli/onboarding-server.ts",
+      "line": 33,
+      "operator": "content-type-change",
+      "before": "\t[FONT_CSS]: { file: join(WEB_DIR, FONT_CSS), type: \"text/css; charset=utf-8\" },",
+      "after": "\t[FONT_CSS]: { file: join(WEB_DIR, FONT_CSS), type: \"text/plain\" },",
+      "killedBy": "the setup server answers font.css, the vendor sheet and every font file it names: /vendor/pretendard/pretendardvariable-dynamic-subset.css",
+      "verdict": "killed",
+      "ms": 128
+    },
+    {
+      "id": "web/index.html#link-change#0#<link rel=\"stylesheet\" href=\"/font.css\">",
+      "file": "web/index.html",
+      "line": 8,
+      "operator": "link-change",
+      "before": "<link rel=\"stylesheet\" href=\"/font.css\">",
+      "after": "<link rel=\"stylesheet\" href=\"/missing.css\">",
+      "killedBy": "both pages load the font files and font.css before their own style sheet: web/index.html",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "web/onboarding-bootstrap/index.html#link-change#0#<link rel=\"stylesheet\" href=\"/vendor/pretendard/pretendardvariable-dynamic-subset.css\">",
+      "file": "web/onboarding-bootstrap/index.html",
+      "line": 7,
+      "operator": "link-change",
+      "before": "<link rel=\"stylesheet\" href=\"/vendor/pretendard/pretendardvariable-dynamic-subset.css\">",
+      "after": "<link rel=\"stylesheet\" href=\"/missing.css\">",
+      "killedBy": "both pages load the font files and font.css before their own style sheet: web/onboarding-bootstrap/index.html",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "src/cli/onboarding-server.ts#content-type-change#0#\"/style.css\": { file: join(PAGE_DIR, \"style.css\"), type: \"text/css; charset=utf-8\" },",
+      "file": "src/cli/onboarding-server.ts",
+      "line": 31,
+      "operator": "content-type-change",
+      "before": "\t\"/style.css\": { file: join(PAGE_DIR, \"style.css\"), type: \"text/css; charset=utf-8\" },",
+      "after": "\t\"/style.css\": { file: join(PAGE_DIR, \"style.css\"), type: \"text/plain\" },",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 169
+    },
+    {
+      "id": "src/cli/onboarding-server.ts#negation-removal#0#if (!path.startsWith(SUBSETS)) return ASSETS[path];",
+      "file": "src/cli/onboarding-server.ts",
+      "line": 38,
+      "operator": "negation-removal",
+      "before": "\tif (!path.startsWith(SUBSETS)) return ASSETS[path];",
+      "after": "\tif (path.startsWith(SUBSETS)) return ASSETS[path];",
+      "killedBy": "the setup server answers font.css, the vendor sheet and every font file it names: /font.css",
+      "verdict": "killed",
+      "ms": 122
+    },
+    {
+      "id": "web/style.css#selector-drop#0#input, select, textarea { font-family: inherit; }",
+      "file": "web/style.css",
+      "line": 44,
+      "operator": "selector-drop",
+      "before": "input, select, textarea { font-family: inherit; }",
+      "after": "select, textarea { font-family: inherit; }",
+      "killedBy": "form controls show the page font: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 120
+    },
+    {
+      "id": "src/cli/onboarding-server.ts#statement-deletion#0#return name === undefined ? undefined : { file: join(WEB_DIR, SUBSETS, name), type: \"font/woff2\" };",
+      "file": "src/cli/onboarding-server.ts",
+      "line": 40,
+      "operator": "statement-deletion",
+      "before": "\treturn name === undefined ? undefined : { file: join(WEB_DIR, SUBSETS, name), type: \"font/woff2\" };",
+      "after": "",
+      "killedBy": "the setup server answers font.css, the vendor sheet and every font file it names: /vendor/pretendard/woff2-dynamic-subset/PretendardVariable.subset.56.woff2",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "web/font.css#family-drop#3#--font-default: \"Pretendard Variable\", Pretendard, \"Noto Sans KR\", system-ui, sans-serif;",
+      "file": "web/font.css",
+      "line": 4,
+      "operator": "family-drop",
+      "before": "\t--font-default: \"Pretendard Variable\", Pretendard, \"Noto Sans KR\", system-ui, sans-serif;",
+      "after": "\t--font-default: \"Pretendard Variable\", Pretendard, \"Noto Sans KR\", sans-serif;",
+      "killedBy": "font.css names the default font and --font-ui starts as it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 93
+    },
+    {
+      "id": "src/cli/onboarding-server.ts#asset-drop#0#[FONT_CSS]: { file: join(WEB_DIR, FONT_CSS), type: \"text/css; charset=utf-8\" },",
+      "file": "src/cli/onboarding-server.ts",
+      "line": 33,
+      "operator": "asset-drop",
+      "before": "\t[FONT_CSS]: { file: join(WEB_DIR, FONT_CSS), type: \"text/css; charset=utf-8\" },",
+      "after": "",
+      "killedBy": "the setup server answers font.css, the vendor sheet and every font file it names: /vendor/pretendard/pretendardvariable-dynamic-subset.css",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "web/font.css#family-drop#2#--font-default: \"Pretendard Variable\", Pretendard, \"Noto Sans KR\", system-ui, sans-serif;",
+      "file": "web/font.css",
+      "line": 4,
+      "operator": "family-drop",
+      "before": "\t--font-default: \"Pretendard Variable\", Pretendard, \"Noto Sans KR\", system-ui, sans-serif;",
+      "after": "\t--font-default: \"Pretendard Variable\", Pretendard, system-ui, sans-serif;",
+      "killedBy": "font.css names the default font and --font-ui starts as it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 106
+    },
+    {
+      "id": "web/onboarding-bootstrap/index.html#link-change#0#<link rel=\"stylesheet\" href=\"/style.css\">",
+      "file": "web/onboarding-bootstrap/index.html",
+      "line": 9,
+      "operator": "link-change",
+      "before": "<link rel=\"stylesheet\" href=\"/style.css\">",
+      "after": "<link rel=\"stylesheet\" href=\"/missing.css\">",
+      "killedBy": "both pages load the font files and font.css before their own style sheet: web/onboarding-bootstrap/index.html",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "src/cli/onboarding-server.ts#equality-flip#0#const name = readdirSync(join(WEB_DIR, SUBSETS)).find((file) => path === SUBSETS + file);",
+      "file": "src/cli/onboarding-server.ts",
+      "line": 39,
+      "operator": "equality-flip",
+      "before": "\tconst name = readdirSync(join(WEB_DIR, SUBSETS)).find((file) => path === SUBSETS + file);",
+      "after": "\tconst name = readdirSync(join(WEB_DIR, SUBSETS)).find((file) => path !== SUBSETS + file);",
+      "killedBy": "the setup server answers font.css, the vendor sheet and every font file it names: /vendor/pretendard/woff2-dynamic-subset/PretendardVariable.subset.56.woff2",
+      "verdict": "killed",
+      "ms": 120
+    },
+    {
+      "id": "src/cli/onboarding-server.ts#content-type-change#0#\"/font.css\": { file: join(WEB_DIR, \"font.css\"), type: \"text/css; charset=utf-8\" },",
+      "file": "src/cli/onboarding-server.ts",
+      "line": 32,
+      "operator": "content-type-change",
+      "before": "\t\"/font.css\": { file: join(WEB_DIR, \"font.css\"), type: \"text/css; charset=utf-8\" },",
+      "after": "\t\"/font.css\": { file: join(WEB_DIR, \"font.css\"), type: \"text/plain\" },",
+      "killedBy": "the setup server answers font.css, the vendor sheet and every font file it names: /font.css",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "web/font.css#family-drop#0#--font-default: \"Pretendard Variable\", Pretendard, \"Noto Sans KR\", system-ui, sans-serif;",
+      "file": "web/font.css",
+      "line": 4,
+      "operator": "family-drop",
+      "before": "\t--font-default: \"Pretendard Variable\", Pretendard, \"Noto Sans KR\", system-ui, sans-serif;",
+      "after": "\t--font-default: Pretendard, \"Noto Sans KR\", system-ui, sans-serif;",
+      "killedBy": "font.css names the default font and --font-ui starts as it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "web/onboarding-bootstrap/index.html#link-change#0#<link rel=\"stylesheet\" href=\"/font.css\">",
+      "file": "web/onboarding-bootstrap/index.html",
+      "line": 8,
+      "operator": "link-change",
+      "before": "<link rel=\"stylesheet\" href=\"/font.css\">",
+      "after": "<link rel=\"stylesheet\" href=\"/missing.css\">",
+      "killedBy": "both pages load the font files and font.css before their own style sheet: web/onboarding-bootstrap/index.html",
+      "verdict": "killed",
+      "ms": 114
+    },
+    {
+      "id": "web/index.html#link-change#0#<link rel=\"stylesheet\" href=\"/vendor/pretendard/pretendardvariable-dynamic-subset.css\">",
+      "file": "web/index.html",
+      "line": 7,
+      "operator": "link-change",
+      "before": "<link rel=\"stylesheet\" href=\"/vendor/pretendard/pretendardvariable-dynamic-subset.css\">",
+      "after": "<link rel=\"stylesheet\" href=\"/missing.css\">",
+      "killedBy": "both pages load the font files and font.css before their own style sheet: web/index.html",
+      "verdict": "killed",
+      "ms": 131
+    },
+    {
+      "id": "web/font.css#family-drop#1#--font-default: \"Pretendard Variable\", Pretendard, \"Noto Sans KR\", system-ui, sans-serif;",
+      "file": "web/font.css",
+      "line": 4,
+      "operator": "family-drop",
+      "before": "\t--font-default: \"Pretendard Variable\", Pretendard, \"Noto Sans KR\", system-ui, sans-serif;",
+      "after": "\t--font-default: \"Pretendard Variable\", \"Noto Sans KR\", system-ui, sans-serif;",
+      "killedBy": "font.css names the default font and --font-ui starts as it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "src/cli/onboarding-server.ts#content-type-change#0#return name === undefined ? undefined : { file: join(WEB_DIR, SUBSETS, name), type: \"font/woff2\" };",
+      "file": "src/cli/onboarding-server.ts",
+      "line": 40,
+      "operator": "content-type-change",
+      "before": "\treturn name === undefined ? undefined : { file: join(WEB_DIR, SUBSETS, name), type: \"font/woff2\" };",
+      "after": "\treturn name === undefined ? undefined : { file: join(WEB_DIR, SUBSETS, name), type: \"text/plain\" };",
+      "killedBy": "the setup server answers font.css, the vendor sheet and every font file it names: /vendor/pretendard/woff2-dynamic-subset/PretendardVariable.subset.56.woff2",
+      "verdict": "killed",
+      "ms": 107
+    },
+    {
+      "id": "web/style.css#font-variable-bypass#0#font-family: var(--font-ui);",
+      "file": "web/style.css",
+      "line": 17,
+      "operator": "font-variable-bypass",
+      "before": "\tfont-family: var(--font-ui);",
+      "after": "\tfont-family: system-ui;",
+      "killedBy": "normal text of both pages uses --font-ui and only monospace names another font: :root",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "web/style.css#selector-drop#1#input, select, textarea { font-family: inherit; }",
+      "file": "web/style.css",
+      "line": 44,
+      "operator": "selector-drop",
+      "before": "input, select, textarea { font-family: inherit; }",
+      "after": "input, textarea { font-family: inherit; }",
+      "killedBy": "form controls show the page font: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 101
+    },
+    {
+      "id": "web/font.css#font-variable-bypass#0#--font-ui: var(--font-default);",
+      "file": "web/font.css",
+      "line": 5,
+      "operator": "font-variable-bypass",
+      "before": "\t--font-ui: var(--font-default);",
+      "after": "\t--font-ui: system-ui;",
+      "killedBy": "font.css names the default font and --font-ui starts as it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "web/style.css#font-variable-bypass#0#.ws-pub-name { font-family: var(--font-ui); font-size: 13px; }",
+      "file": "web/style.css",
+      "line": 889,
+      "operator": "font-variable-bypass",
+      "before": ".ws-pub-name { font-family: var(--font-ui); font-size: 13px; }",
+      "after": ".ws-pub-name { font-family: system-ui; font-size: 13px; }",
+      "killedBy": "normal text of both pages uses --font-ui and only monospace names another font: .ws-pub-name",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "src/cli/onboarding-server.ts#statement-deletion#0#if (!path.startsWith(SUBSETS)) return ASSETS[path];",
+      "file": "src/cli/onboarding-server.ts",
+      "line": 38,
+      "operator": "statement-deletion",
+      "before": "\tif (!path.startsWith(SUBSETS)) return ASSETS[path];",
+      "after": "",
+      "killedBy": "the setup server answers font.css, the vendor sheet and every font file it names: /font.css",
+      "verdict": "killed",
+      "ms": 156
+    }
+  ],
+  "survivors": [
+    "src/cli/onboarding-server.ts#content-type-change#0#\"/style.css\": { file: join(PAGE_DIR, \"style.css\"), type: \"text/css; charset=utf-8\" },"
+  ]
+}

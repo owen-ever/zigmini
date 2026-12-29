@@ -3,7 +3,7 @@
    /setup read as one flow. The page has no theme switch: theme.css follows the device. */
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--page); color: var(--ink); }
-body { display: flex; font-family: var(--font-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif); font-size: 14px; line-height: 21px; word-break: keep-all; overflow-wrap: anywhere; }
+body { display: flex; font-family: var(--font-ui); font-size: 14px; line-height: 21px; word-break: keep-all; overflow-wrap: anywhere; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 [hidden] { display: none !important; }

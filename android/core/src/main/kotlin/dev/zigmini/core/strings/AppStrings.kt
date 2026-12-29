@@ -134,6 +134,8 @@ val AppStrings: Map<String, Pair<String, String>> = mapOf(
     "app.action.notificationsRead" to ("Reading the notification setting" to "알림 설정 읽기"),
     "app.action.notificationsSave" to ("Saving the notification setting" to "알림 설정 저장"),
     "app.action.languageSave" to ("Saving the language setting" to "언어 설정 저장"),
+    "app.action.fontSave" to ("Saving the font setting" to "폰트 설정 저장"),
+    "app.font.font_not_found" to ("This font is no longer on the gateway." to "이 폰트는 이제 게이트웨이에 없습니다."),
     "app.action.update" to ("Update request" to "업데이트 요청"),
     "app.action.appDownload" to ("App download" to "앱 내려받기"),
     "app.action.speechSummary" to ("Voice answer summary" to "음성 답변 요약"),

@@ -3,7 +3,6 @@ package dev.zigmini.app
 import android.graphics.BitmapFactory
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import dev.zigmini.core.isGatewayId
 import dev.zigmini.core.profileIconPath
 import java.io.File
 
@@ -12,30 +11,10 @@ import java.io.File
  * (`<gatewayId>/<version>`). Writing a version drops that gateway's other versions, so one gateway's icon never shows for
  * another and an old version never comes back.
  */
-class ProfileIconCache(private val dir: File) {
-    fun read(gatewayId: String, version: String): ByteArray? =
-        file(gatewayId, version)?.takeIf { it.isFile }?.let { runCatching { it.readBytes() }.getOrNull() }
-
+class ProfileIconCache(dir: File) : GatewayFiles(dir, ::profileIconPath) {
     @Synchronized
-    fun write(gatewayId: String, version: String, bytes: ByteArray) {
-        val target = file(gatewayId, version) ?: return
-        val folder = target.parentFile ?: return
-        folder.mkdirs()
-        val temp = File(folder, "${target.name}.tmp")
-        temp.writeBytes(bytes)
-        if (!temp.renameTo(target)) {
-            temp.delete()
-            return
-        }
-        folder.listFiles()?.filter { it != target }?.forEach { it.delete() }
-    }
-
-    @Synchronized
-    fun forget(gatewayId: String) {
-        if (isGatewayId(gatewayId)) File(dir, gatewayId).deleteRecursively()
-    }
-
-    private fun file(gatewayId: String, version: String): File? = profileIconPath(gatewayId, version)?.let { File(dir, it) }
+    override fun write(gatewayId: String, name: String, bytes: ByteArray): Boolean =
+        super.write(gatewayId, name, bytes).also { written -> if (written) keep(gatewayId, setOf(name)) }
 }
 
 /** The image [bytes] as a bitmap, or null when they are not an image Android can decode. */

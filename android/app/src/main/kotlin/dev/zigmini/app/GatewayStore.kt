@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import dev.zigmini.core.GatewayList
 import dev.zigmini.core.Outbox
 import dev.zigmini.core.encoded
+import dev.zigmini.core.fontPath
 import dev.zigmini.core.legacyGatewayEntry
 import dev.zigmini.core.restoredOutbox
 import javax.crypto.SecretKey
@@ -37,6 +38,9 @@ class GatewayStore(
 
     val icons = ProfileIconCache(java.io.File(context.cacheDir, "profile-icons"))
 
+    /** The gateways' font files. Android may empty the cache folder, and the next start would then show another font first. */
+    val fonts = GatewayFiles(java.io.File(context.noBackupFilesDir, "fonts"), ::fontPath)
+
     fun settings(gatewayId: String): SharedPreferences = context.getSharedPreferences("$PREFS.gw.$gatewayId", Context.MODE_PRIVATE)
 
     /** Bug 717: the texts gateway [gatewayId] had not confirmed when the app last ran or last used it. */
@@ -52,6 +56,7 @@ class GatewayStore(
         secrets(from).load()?.let { secrets(to).save(it) }
         secrets(from).clear()
         icons.forget(from)
+        fonts.forget(from)
         val old = settings(from)
         val moved = settings(to).edit()
         if (old.contains(KEY_TTS)) moved.putBoolean(KEY_TTS, old.getBoolean(KEY_TTS, false))
@@ -65,6 +70,7 @@ class GatewayStore(
     fun forget(id: String) {
         secrets(id).clear()
         icons.forget(id)
+        fonts.forget(id)
         settings(id).edit().clear().commit()
     }
 
@@ -87,6 +93,7 @@ class GatewayStore(
         internal const val KEY_TTS = "tts"
         internal const val KEY_UI_LANGUAGE = "ui_language"
         internal const val KEY_OUTBOX = "outbox"
+        internal const val KEY_FONTS = "fonts"
 
         /** The look this device chose (work 52664c6d): one value for every gateway, so both stay in the app's own preferences. */
         internal const val KEY_THEME = "theme"
