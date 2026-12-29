@@ -131,7 +131,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(refused("en"), ["Engine check failed: the bridge was stopped", en, `The bridge refused to start with engine current. ${en}`]);
 		const ko = "이 게이트웨이 엔진이 지원하는 공유 폴더 스키마를 읽지 못해(schema_check_not_found:x) 엔진이 공유 폴더를 읽을 수 있는지 알 수 없습니다. " +
 			"`zigmini update`로 다른 버전을 받거나, 엔진이 설치되어 있지 않으면 `zigmini setup`을 실행하세요";
-		deepStrictEqual(refused("ko"), ["엔진 확인 실패: 브리지를 멈췄습니다", ko, `브리지가 엔진 current(으)로 시작을 거부했습니다. ${ko}`]);
+		deepStrictEqual(refused("ko"), ["엔진 확인 실패: 브리지를 멈췄습니다", ko, `브리지가 시작을 거부했습니다(엔진 current). ${ko}`]);
 	}) },
 	{ name: "repository-check-notice-names-the-label-of-its-language", run: (m) => withTemp((dir) => {
 		const file = join(dir, "repo-security-check");

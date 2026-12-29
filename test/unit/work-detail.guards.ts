@@ -13,7 +13,7 @@ export interface Modules {
 }
 
 const CREATED = "2026-12-29T08:00:00.000Z";
-const WORK = { id: "work-1", createdAt: CREATED, statusReason: "The tests are running", sessionPath: "/sessions/work-1.jsonl" } as StoreModule.WorkItem;
+const WORK = { id: "work-1", createdAt: CREATED, statusReason: "Unit tests\n  pass", sessionPath: "/sessions/work-1.jsonl" } as StoreModule.WorkItem;
 
 function fakeStore(work: StoreModule.WorkItem, summaries: readonly string[]): DetailModule.WorkDetailDeps["store"] {
 	return {
@@ -33,12 +33,36 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const paths: string[] = [];
 		const deps = { store: fakeStore(WORK, ["Unit tests\n  pass"]), lastActivityAt: (path: string) => { paths.push(path); return Date.parse("2026-12-29T09:30:00Z"); } };
 		deepStrictEqual(await ask(m, "/api/works/work-1", deps), { status: 200, cache: "no-store", body: {
-			id: "work-1", createdAt: CREATED, lastActivityAt: "2026-12-29T09:30:00.000Z", reason: "The tests are running",
+			id: "work-1", createdAt: CREATED, lastActivityAt: "2026-12-29T09:30:00.000Z", reason: "Unit tests\n  pass",
 			activity: [{ at: "2026-12-29T09:00:00.000Z", kind: "progress", summary: "Unit tests pass" }],
 		} });
 		deepStrictEqual(paths, ["/sessions/work-1.jsonl"]);
 		const silent = await ask(m, "/api/works/work-1", { store: fakeStore({ ...WORK, statusReason: null }, []), lastActivityAt: () => null });
 		deepStrictEqual(silent?.body, { id: "work-1", createdAt: CREATED, lastActivityAt: null, reason: null, activity: [] });
+	} },
+	{ name: "the reason is what the work reported, whole, and never a mark the gateway keeps for itself", run: async (m) => {
+		const dir = mkdtempSync(join(tmpdir(), "zgw-work-reason-"));
+		const store = new m.store.Store(dir);
+		try {
+			const { work, command } = store.createWork({ ownerConv: "main", title: "w", goal: "g", cwd: "/work", sessionPath: "/sessions/w.jsonl", requestKey: "w", sourceSessionPath: "/sessions/main.jsonl", payload: { instructions: "go" } });
+			const reason = async () => (await ask(m, `/api/works/${work.id}`, { store, lastActivityAt: () => null }))!.body.reason;
+			strictEqual(await reason(), null, "nothing was reported yet");
+			const words = `Waits for the build\n${"and its tests ".repeat(40)}`;
+			store.recordWorkUpdate(work.id, { sourceKey: "a", kind: "progress", commandSeq: command.seq, summary: "The first step is done", details: {} });
+			store.recordWorkUpdate(work.id, { sourceKey: "b", kind: "waiting", commandSeq: command.seq, summary: words, details: {} });
+			strictEqual(await reason(), words);
+			// The store writes a mark only where the status changes, so each mark has another status than the one before it.
+			for (const [status, mark] of [["running", "streaming_state"], ["unknown", "runtime_not_running"], ["running", "session_waiting"], ["unknown", "ack_timeout"], ["running", "agent_start"], ["unknown", "interrupt_unconfirmed"]] as const) {
+				store.observeWork(work.id, status, mark);
+				strictEqual(store.getWork(work.id)?.statusReason, mark, "the store keeps the mark");
+				strictEqual(await reason(), null, mark);
+			}
+			store.recordWorkUpdate(work.id, { sourceKey: "c", kind: "progress", commandSeq: command.seq, summary: "The build is done", details: {} });
+			strictEqual(await reason(), "The build is done");
+		} finally {
+			store.close();
+			rmSync(dir, { recursive: true, force: true });
+		}
 	} },
 	{ name: "a summary is one line of at most 300 characters, cut between characters", run: async (m) => {
 		const { body } = (await ask(m, "/api/works/work-1", { store: fakeStore(WORK, ["a".repeat(300), "b".repeat(301), "\u{1F600}".repeat(301), "  c\r\n\td  "]), lastActivityAt: () => null }))!;
