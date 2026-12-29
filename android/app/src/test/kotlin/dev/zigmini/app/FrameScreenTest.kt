@@ -249,14 +249,14 @@ class FrameScreenTest {
             rule.waitForIdle()
             val fold = at("side-fold")
             if (shown === usage) {
-                val (title, switch) = listOf("usage-title", "usage-side").map(::at)
+                val (title, firstWord, lastWord) = listOf("usage-title", "usage-side-used", "usage-side-left").map(::at)
                 assertTrue("$what: the title keeps clear of the button", title.right <= fold.left)
-                val oneLine = switch.top < fold.bottom
+                val oneLine = firstWord.top < fold.bottom
                 assertEquals("$what: only large English text needs a second line", lang == UiLanguage.KO || size == 1f, oneLine)
-                if (oneLine) assertTrue("$what: the switch keeps clear of the title", switch.left >= title.right)
-                // The tag of the switch is on its words, 3dp inside its frame, and the button stands 2dp right of its place in the line.
-                if (oneLine) assertEquals("$what: the switch ends 10dp before the place of the button", fold.left.value - 2f - 10f - 3f, switch.right.value, 0.7f)
-                else assertEquals("$what: the switch begins the next line", title.left.value + 3f, switch.left.value, 0.5f)
+                if (oneLine) assertTrue("$what: the switch keeps clear of the title", firstWord.left >= title.right)
+                // The words stand 3dp inside the frame of the switch, and the button 2dp right of its place in the line.
+                if (oneLine) assertEquals("$what: the switch ends 10dp before the place of the button", fold.left.value - 2f - 10f - 3f, lastWord.right.value, 0.7f)
+                else assertEquals("$what: the switch begins the next line", title.left.value + 3f, firstWord.left.value, 0.5f)
             }
             state.value = state.value.copy(sideFolded = true)
             rule.waitForIdle()
