@@ -1,0 +1,142 @@
+{
+  "target": "work chat",
+  "seed": 1533627814,
+  "candidates": 101,
+  "excluded": {},
+  "ms": 1851,
+  "results": [
+    {
+      "id": "src/redact.ts#equality-flip#1#const replacement = home && kind === \"home-path\" ? (clean[end - 1] === \"/\" ? \"~/\" : \"~\") : \"[redacted]\";",
+      "file": "src/redact.ts",
+      "line": 20,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst replacement = home && kind === \"home-path\" ? (clean[end - 1] === \"/\" ? \"~/\" : \"~\") : \"[redacted]\";",
+      "after": "\t\t\tconst replacement = home && kind === \"home-path\" ? (clean[end - 1] !== \"/\" ? \"~/\" : \"~\") : \"[redacted]\";",
+      "killedBy": "home keeps the path suffix and newlines while tokens disappear: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "src/work-chat.ts#equality-flip#3#if (!c || (c.kind !== \"instruct\" && c.kind !== \"start\") || typeof c.command_id !== \"string\" || typeof c.command_seq !== \"number\") return [];",
+      "file": "src/work-chat.ts",
+      "line": 81,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (!c || (c.kind !== \"instruct\" && c.kind !== \"start\") || typeof c.command_id !== \"string\" || typeof c.command_seq !== \"number\") return [];",
+      "after": "\t\t\tif (!c || (c.kind !== \"instruct\" && c.kind !== \"start\") || typeof c.command_id !== \"string\" || typeof c.command_seq === \"number\") return [];",
+      "killedBy": "only command text, media and command identity reach the conversation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/work-chat.ts#logical-flip#1#if (record(entry) && (parent === undefined || entry.id === parent)) {",
+      "file": "src/work-chat.ts",
+      "line": 139,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tif (record(entry) && (parent === undefined || entry.id === parent)) {",
+      "after": "\t\t\t\t\tif (record(entry) && (parent === undefined && entry.id === parent)) {",
+      "killedBy": "tools redact across both cut edges and combine call and result by id: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 84
+    },
+    {
+      "id": "src/work-chat.ts#statement-deletion#0#if (asked.length > 0) return asked.join(\" / \");",
+      "file": "src/work-chat.ts",
+      "line": 65,
+      "operator": "statement-deletion",
+      "before": "\tif (asked.length > 0) return asked.join(\" / \");",
+      "after": "",
+      "killedBy": "a step says what it is about in the words its tool was given, a question says what it asks, and only a step without any words shows its code or its path: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/work-chat.ts#logical-flip#0#if (record(entry) && (parent === undefined || entry.id === parent)) {",
+      "file": "src/work-chat.ts",
+      "line": 139,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tif (record(entry) && (parent === undefined || entry.id === parent)) {",
+      "after": "\t\t\t\t\tif (record(entry) || (parent === undefined || entry.id === parent)) {",
+      "killedBy": "a cursor skips the abandoned branch, unfinished tail and later appends: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/work-chat.ts#logical-flip#0#const text = typeof message.content === \"string\" ? message.content : parts.flatMap(p => p.type === \"text\" && typeof p.text === \"string\" ? [p.text] : []).join(message.role === \"toolResult\" ? \"\\n\" : \"\");",
+      "file": "src/work-chat.ts",
+      "line": 77,
+      "operator": "logical-flip",
+      "before": "\tconst text = typeof message.content === \"string\" ? message.content : parts.flatMap(p => p.type === \"text\" && typeof p.text === \"string\" ? [p.text] : []).join(message.role === \"toolResult\" ? \"\\n\" : \"\");",
+      "after": "\tconst text = typeof message.content === \"string\" ? message.content : parts.flatMap(p => p.type === \"text\" || typeof p.text === \"string\" ? [p.text] : []).join(message.role === \"toolResult\" ? \"\\n\" : \"\");",
+      "killedBy": "an entry that lacks what a row needs gives none, and a thought is never shown, whatever its parts are called: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/work-chat.ts#statement-deletion#0#return rows;",
+      "file": "src/work-chat.ts",
+      "line": 104,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn rows;",
+      "after": "",
+      "killedBy": "a text in parts reads as one, an output keeps its parts on lines of their own, and an envelope without its identity is no row: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/work-chat.ts#logical-flip#0#if (!record(entry) || typeof entry.id !== \"string\" || typeof entry.timestamp !== \"string\") return [];",
+      "file": "src/work-chat.ts",
+      "line": 72,
+      "operator": "logical-flip",
+      "before": "\tif (!record(entry) || typeof entry.id !== \"string\" || typeof entry.timestamp !== \"string\") return [];",
+      "after": "\tif (!record(entry) && typeof entry.id !== \"string\" || typeof entry.timestamp !== \"string\") return [];",
+      "killedBy": "an entry that lacks what a row needs gives none, and a thought is never shown, whatever its parts are called: null is not an object (evaluating 'entry.id')",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/work-chat.ts#statement-deletion#0#if (typeof toolCallId !== \"string\" || typeof toolName !== \"string\" || listTool(toolName)) return [];",
+      "file": "src/work-chat.ts",
+      "line": 86,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (typeof toolCallId !== \"string\" || typeof toolName !== \"string\" || listTool(toolName)) return [];",
+      "after": "",
+      "killedBy": "an entry that lacks what a row needs gives none, and a thought is never shown, whatever its parts are called: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/work-chat.ts#statement-deletion#0#this.options.publish(id, \"work.chat.work\", { work: this.options.detail(work) });",
+      "file": "src/work-chat.ts",
+      "line": 219,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.options.publish(id, \"work.chat.work\", { work: this.options.detail(work) });",
+      "after": "",
+      "killedBy": "state changes publish work and store messages without opening the session: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/work-chat.ts#literal-swap#0#const rows: WorkChatRow[] = text ? [{ id, at, type: \"answer\", itemId: id, text: redact(text, privacy.checker, privacy.home), ...(message.stopReason === \"stop\" ? { ends: true as const } : {}) }] : [];",
+      "file": "src/work-chat.ts",
+      "line": 94,
+      "operator": "literal-swap",
+      "before": "\t\t\tconst rows: WorkChatRow[] = text ? [{ id, at, type: \"answer\", itemId: id, text: redact(text, privacy.checker, privacy.home), ...(message.stopReason === \"stop\" ? { ends: true as const } : {}) }] : [];",
+      "after": "\t\t\tconst rows: WorkChatRow[] = text ? [{ id, at, type: \"recheck\", itemId: id, text: redact(text, privacy.checker, privacy.home), ...(message.stopReason === \"stop\" ? { ends: true as const } : {}) }] : [];",
+      "killedBy": "an interrupted reply keeps what was written and says how it ended, and a summary shows no text: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/work-chat.ts#equality-flip#0#if (entry.type !== \"message\" || !record(message)) return [];",
+      "file": "src/work-chat.ts",
+      "line": 75,
+      "operator": "equality-flip",
+      "before": "\tif (entry.type !== \"message\" || !record(message)) return [];",
+      "after": "\tif (entry.type === \"message\" || !record(message)) return [];",
+      "killedBy": "only command text, media and command identity reach the conversation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 77
+    }
+  ],
+  "survivors": []
+}

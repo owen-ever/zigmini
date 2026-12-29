@@ -1,0 +1,283 @@
+{
+  "target": "work 5417268e, the user in a work's own conversation",
+  "seed": 1656792057,
+  "candidates": 119,
+  "excluded": {},
+  "ms": 15364,
+  "results": [
+    {
+      "id": "src/store.ts#logical-flip#1#const keeps = request.kind !== \"instruct\" || answer || (isGatewayNotice(request.payload) && (work.status === \"waiting\" || work.status === \"waiting_input\"));",
+      "file": "src/store.ts",
+      "line": 4557,
+      "operator": "logical-flip",
+      "before": "\t\tconst keeps = request.kind !== \"instruct\" || answer || (isGatewayNotice(request.payload) && (work.status === \"waiting\" || work.status === \"waiting_input\"));",
+      "after": "\t\tconst keeps = request.kind !== \"instruct\" || answer && (isGatewayNotice(request.payload) && (work.status === \"waiting\" || work.status === \"waiting_input\"));",
+      "killedBy": "an ended work answers a message and nothing about its end changes, also while it answers: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 307
+    },
+    {
+      "id": "src/work-chat-api.ts#statement-deletion#0#if (!record(body) || typeof body.id !== \"string\" || !ID.test(body.id)) throw new RoutingError(\"invalid_request\", 400);",
+      "file": "src/work-chat-api.ts",
+      "line": 96,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!record(body) || typeof body.id !== \"string\" || !ID.test(body.id)) throw new RoutingError(\"invalid_request\", 400);",
+      "after": "",
+      "killedBy": "while the gateway takes no commands, the conversation can be read and neither a message nor a stop enters: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 673
+    },
+    {
+      "id": "src/work-chat-api.ts#statement-deletion#0#return await this.d.admit(() => this.act(work, what, req));",
+      "file": "src/work-chat-api.ts",
+      "line": 85,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn await this.d.admit(() => this.act(work, what, req));",
+      "after": "",
+      "killedBy": "while the gateway takes no commands, the conversation can be read and neither a message nor a stop enters: undefined is not an object (evaluating 'answer.status')",
+      "verdict": "killed",
+      "ms": 676
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if (read !== undefined && !Number.isSafeInteger(read)) throw new RoutingError(\"invalid_read_user_note\", 400);",
+      "file": "src/work.ts",
+      "line": 973,
+      "operator": "logical-flip",
+      "before": "\t\tif (read !== undefined && !Number.isSafeInteger(read)) throw new RoutingError(\"invalid_read_user_note\", 400);",
+      "after": "\t\tif (read !== undefined || !Number.isSafeInteger(read)) throw new RoutingError(\"invalid_read_user_note\", 400);",
+      "killedBy": "main's instruction, close and cancel wait until it read what the user wrote: The validation function is expected to return \"true\". Received false",
+      "verdict": "killed",
+      "ms": 401
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.schedule(workId);",
+      "file": "src/work.ts",
+      "line": 1004,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.schedule(workId);",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 739
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.notify(workId);#copy2",
+      "file": "src/work.ts",
+      "line": 1020,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.notify(workId);",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 652
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#if (!binding || state?.isStreaming !== true || !this.current(workId, binding)) throw new RoutingError(\"not_running\");",
+      "file": "src/work.ts",
+      "line": 1032,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!binding || state?.isStreaming !== true || !this.current(workId, binding)) throw new RoutingError(\"not_running\");",
+      "after": "",
+      "killedBy": "a stop is refused when no answer is being written, and one that failed leaves no trace: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 831
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#return command;",
+      "file": "src/store.ts",
+      "line": 4569,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn command;",
+      "after": "",
+      "killedBy": "a message reaches a running work once, as the user's own, however often the page sends it: undefined is not an object (evaluating 'first.id')",
+      "verdict": "killed",
+      "ms": 258
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#return [\"submitted\", \"running\", \"waiting\"].includes(work.status) && last?.kind !== \"cancel\";",
+      "file": "src/work.ts",
+      "line": 1059,
+      "operator": "statement-deletion",
+      "before": "\t\treturn [\"submitted\", \"running\", \"waiting\"].includes(work.status) && last?.kind !== \"cancel\";",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 641
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#return command;#copy2",
+      "file": "src/work.ts",
+      "line": 1021,
+      "operator": "statement-deletion",
+      "before": "\t\treturn command;",
+      "after": "",
+      "killedBy": "stopping the whole work is one user Stop of its session, and an ended work has nothing to stop: undefined is not an object (evaluating 'stop.id')",
+      "verdict": "killed",
+      "ms": 554
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#.run(status, status !== work.status ? report.summary : work.statusReason, cursor ?? work.omoCursor, answers ? work.updatedAt : update.receivedAt, workId);",
+      "file": "src/store.ts",
+      "line": 4805,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t.run(status, status !== work.status ? report.summary : work.statusReason, cursor ?? work.omoCursor, answers ? work.updatedAt : update.receivedAt, workId);",
+      "after": "\t\t\t\t.run(status, status === work.status ? report.summary : work.statusReason, cursor ?? work.omoCursor, answers ? work.updatedAt : update.receivedAt, workId);",
+      "killedBy": "an ended work answers a message and nothing about its end changes, also while it answers: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 279
+    },
+    {
+      "id": "src/work-user.ts#statement-deletion#0#return JSON.parse(requestKey)[2];",
+      "file": "src/work-user.ts",
+      "line": 76,
+      "operator": "statement-deletion",
+      "before": "\treturn JSON.parse(requestKey)[2];",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 647
+    },
+    {
+      "id": "src/work-user.ts#statement-deletion#0#return byUser(payload) && Array.isArray((payload as Record<string, unknown>).images) ? (payload as { images: string[] }).images : [];",
+      "file": "src/work-user.ts",
+      "line": 58,
+      "operator": "statement-deletion",
+      "before": "\treturn byUser(payload) && Array.isArray((payload as Record<string, unknown>).images) ? (payload as { images: string[] }).images : [];",
+      "after": "",
+      "killedBy": "a message reaches a running work once, as the user's own, however often the page sends it: undefined is not an object (evaluating 'names.map')",
+      "verdict": "killed",
+      "ms": 240
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#return [\"submitted\", \"running\", \"waiting\"].includes(work.status) && last?.kind !== \"cancel\";",
+      "file": "src/work.ts",
+      "line": 1059,
+      "operator": "logical-flip",
+      "before": "\t\treturn [\"submitted\", \"running\", \"waiting\"].includes(work.status) && last?.kind !== \"cancel\";",
+      "after": "\t\treturn [\"submitted\", \"running\", \"waiting\"].includes(work.status) || last?.kind !== \"cancel\";",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 640
+    },
+    {
+      "id": "src/work-user.ts#equality-flip#0#return record(payload) && payload.author === \"user\";",
+      "file": "src/work-user.ts",
+      "line": 45,
+      "operator": "equality-flip",
+      "before": "\treturn record(payload) && payload.author === \"user\";",
+      "after": "\treturn record(payload) && payload.author !== \"user\";",
+      "killedBy": "pictures go to the engine with the message that names them, and only with that one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 256
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#this.observeWork(workId, \"waiting\", \"answer_stopped\");",
+      "file": "src/store.ts",
+      "line": 4583,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.observeWork(workId, \"waiting\", \"answer_stopped\");",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 678
+    },
+    {
+      "id": "src/work-chat-api.ts#statement-deletion#0#if (what === undefined) return Response.json(this.chat.page(id, url.searchParams.get(\"before\")));",
+      "file": "src/work-chat-api.ts",
+      "line": 84,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (what === undefined) return Response.json(this.chat.page(id, url.searchParams.get(\"before\")));",
+      "after": "",
+      "killedBy": "while the gateway takes no commands, the conversation can be read and neither a message nor a stop enters: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 641
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if ((cleanUp || answersOnly(command.payload)) && TERMINAL_WORK.has(this.work(workId).status)) binding.unread = command.id;",
+      "file": "src/work.ts",
+      "line": 1254,
+      "operator": "logical-flip",
+      "before": "\t\t\tif ((cleanUp || answersOnly(command.payload)) && TERMINAL_WORK.has(this.work(workId).status)) binding.unread = command.id;",
+      "after": "\t\t\tif ((cleanUp && answersOnly(command.payload)) && TERMINAL_WORK.has(this.work(workId).status)) binding.unread = command.id;",
+      "killedBy": "an ended work answers a message and nothing about its end changes, also while it answers: held before the message was read",
+      "verdict": "killed",
+      "ms": 314
+    },
+    {
+      "id": "src/work.ts#logical-flip#1#if ((cleanUp || answersOnly(command.payload)) && TERMINAL_WORK.has(this.work(workId).status)) binding.unread = command.id;",
+      "file": "src/work.ts",
+      "line": 1254,
+      "operator": "logical-flip",
+      "before": "\t\t\tif ((cleanUp || answersOnly(command.payload)) && TERMINAL_WORK.has(this.work(workId).status)) binding.unread = command.id;",
+      "after": "\t\t\tif ((cleanUp || answersOnly(command.payload)) || TERMINAL_WORK.has(this.work(workId).status)) binding.unread = command.id;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 756
+    },
+    {
+      "id": "src/work-user.ts#negation-removal#0#if (!byUser(payload)) return usual;",
+      "file": "src/work-user.ts",
+      "line": 98,
+      "operator": "negation-removal",
+      "before": "\tif (!byUser(payload)) return usual;",
+      "after": "\tif (byUser(payload)) return usual;",
+      "killedBy": "each kind of command has its own report rule, and only an open work is asked to report: main's own no-report instruction",
+      "verdict": "killed",
+      "ms": 417
+    },
+    {
+      "id": "src/work-chat-api.ts#literal-swap#0#if (body.what === \"answer\") await this.d.work.stopAnswer(work.id);",
+      "file": "src/work-chat-api.ts",
+      "line": 98,
+      "operator": "literal-swap",
+      "before": "\t\tif (body.what === \"answer\") await this.d.work.stopAnswer(work.id);",
+      "after": "\t\tif (body.what === \"recheck\") await this.d.work.stopAnswer(work.id);",
+      "killedBy": "while the gateway takes no commands, the conversation can be read and neither a message nor a stop enters: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 734
+    },
+    {
+      "id": "src/store.ts#return-change#0#if (!stop || (this.latestWorkReport(workId)?.receivedAt ?? \"\") > stop.at) return null;",
+      "file": "src/store.ts",
+      "line": 4599,
+      "operator": "return-change",
+      "before": "\t\tif (!stop || (this.latestWorkReport(workId)?.receivedAt ?? \"\") > stop.at) return null;",
+      "after": "\t\tif (!stop || (this.latestWorkReport(workId)?.receivedAt ?? \"\") > stop.at) return \"context_changed\";",
+      "killedBy": "the stop of an answer ends with main's next instruction or a report of the work, and then a silent stop is news again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 591
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#const state = binding && await this.omo.command<State>(\"get_state\", { sessionId: binding.sessionId });",
+      "file": "src/work.ts",
+      "line": 1031,
+      "operator": "logical-flip",
+      "before": "\t\tconst state = binding && await this.omo.command<State>(\"get_state\", { sessionId: binding.sessionId });",
+      "after": "\t\tconst state = binding || await this.omo.command<State>(\"get_state\", { sessionId: binding.sessionId });",
+      "killedBy": "stopping the answer holds the session and keeps the work waiting; the next message lifts the hold: not_running",
+      "verdict": "killed",
+      "ms": 529
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.notify(workId);#copy3",
+      "file": "src/work.ts",
+      "line": 1042,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.notify(workId);",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 693
+    }
+  ],
+  "survivors": [
+    "src/work.ts#statement-deletion#0#this.schedule(workId);",
+    "src/work.ts#statement-deletion#0#this.notify(workId);#copy2",
+    "src/work.ts#statement-deletion#0#return [\"submitted\", \"running\", \"waiting\"].includes(work.status) && last?.kind !== \"cancel\";",
+    "src/work-user.ts#statement-deletion#0#return JSON.parse(requestKey)[2];",
+    "src/work.ts#logical-flip#0#return [\"submitted\", \"running\", \"waiting\"].includes(work.status) && last?.kind !== \"cancel\";",
+    "src/store.ts#statement-deletion#0#this.observeWork(workId, \"waiting\", \"answer_stopped\");",
+    "src/work.ts#logical-flip#1#if ((cleanUp || answersOnly(command.payload)) && TERMINAL_WORK.has(this.work(workId).status)) binding.unread = command.id;",
+    "src/work.ts#statement-deletion#0#this.notify(workId);#copy3"
+  ]
+}

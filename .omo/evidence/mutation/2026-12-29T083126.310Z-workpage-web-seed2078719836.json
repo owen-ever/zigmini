@@ -1,0 +1,187 @@
+{
+  "target": "the Work screen's counts, notes and detail (web/workpage.js)",
+  "seed": 2078719836,
+  "count": 16,
+  "candidates": 66,
+  "excluded": {},
+  "ms": 1682,
+  "results": [
+    {
+      "id": "web/workpage.js#equality-flip#1#if (ev.key !== \"Escape\" || picked === null) return;",
+      "file": "web/workpage.js",
+      "line": 512,
+      "operator": "equality-flip",
+      "before": "\t\tif (ev.key !== \"Escape\" || picked === null) return;",
+      "after": "\t\tif (ev.key !== \"Escape\" || picked !== null) return;",
+      "killedBy": "Escape gives a picked work's detail back and goes no further; without a picked work the key is left alone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "web/workpage.js#statement-deletion#0#return rows.filter((row) => row.id !== shownId && TROUBLE.includes(row.state));",
+      "file": "web/workpage.js",
+      "line": 75,
+      "operator": "statement-deletion",
+      "before": "\treturn rows.filter((row) => row.id !== shownId && TROUBLE.includes(row.state));",
+      "after": "",
+      "killedBy": "the problems are the failed, the broken and the unresponsive works: counted in that order, and listed without the work on screen: undefined is not an object (evaluating 'm.workpage.otherProblems(trouble(), \"w2\").map')",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/workpage.js#relational-flip#0#if (best === null || rank(row) < rank(best) || (rank(row) === rank(best) && row.updatedAt > best.updatedAt)) best = row;",
+      "file": "web/workpage.js",
+      "line": 65,
+      "operator": "relational-flip",
+      "before": "\t\tif (best === null || rank(row) < rank(best) || (rank(row) === rank(best) && row.updatedAt > best.updatedAt)) best = row;",
+      "after": "\t\tif (best === null || rank(row) <= rank(best) || (rank(row) === rank(best) && row.updatedAt > best.updatedAt)) best = row;",
+      "killedBy": "while no work is picked the most urgent one shows: by its state, and of one state the work that changed last: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/workpage.js#number-shift#0#return at < 0 ? URGENCY.length : at;",
+      "file": "web/workpage.js",
+      "line": 58,
+      "operator": "number-shift",
+      "before": "\treturn at < 0 ? URGENCY.length : at;",
+      "after": "\treturn at < 1 ? URGENCY.length : at;",
+      "killedBy": "while no work is picked the most urgent one shows: by its state, and of one state the work that changed last: broken after",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/workpage.js#equality-flip#0#lastActivityAt: typeof body.lastActivityAt === \"string\" ? body.lastActivityAt : null,",
+      "file": "web/workpage.js",
+      "line": 84,
+      "operator": "equality-flip",
+      "before": "\t\tlastActivityAt: typeof body.lastActivityAt === \"string\" ? body.lastActivityAt : null,",
+      "after": "\t\tlastActivityAt: typeof body.lastActivityAt !== \"string\" ? body.lastActivityAt : null,",
+      "killedBy": "the detail shows the work's state, time, title and reason at once, and the facts of the gateway's answer when it comes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/workpage.js#relational-flip#0#const ago = (iso) => (now() - Date.parse(iso) < HOUR_MS ? relativeTime(iso, now()) : stamp(iso, now()));",
+      "file": "web/workpage.js",
+      "line": 124,
+      "operator": "relational-flip",
+      "before": "\tconst ago = (iso) => (now() - Date.parse(iso) < HOUR_MS ? relativeTime(iso, now()) : stamp(iso, now()));",
+      "after": "\tconst ago = (iso) => (now() - Date.parse(iso) <= HOUR_MS ? relativeTime(iso, now()) : stamp(iso, now()));",
+      "killedBy": "the detail shows the work's state, time, title and reason at once, and the facts of the gateway's answer when it comes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/workpage.js#equality-flip#0#return rows.filter((row) => row.id !== shownId && TROUBLE.includes(row.state));",
+      "file": "web/workpage.js",
+      "line": 75,
+      "operator": "equality-flip",
+      "before": "\treturn rows.filter((row) => row.id !== shownId && TROUBLE.includes(row.state));",
+      "after": "\treturn rows.filter((row) => row.id === shownId && TROUBLE.includes(row.state));",
+      "killedBy": "the problems are the failed, the broken and the unresponsive works: counted in that order, and listed without the work on screen: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/workpage.js#equality-flip#1#if (more?.id !== row.id || more.mark !== markOf(row)) ask(row);",
+      "file": "web/workpage.js",
+      "line": 146,
+      "operator": "equality-flip",
+      "before": "\t\tif (more?.id !== row.id || more.mark !== markOf(row)) ask(row);",
+      "after": "\t\tif (more?.id !== row.id || more.mark === markOf(row)) ask(row);",
+      "killedBy": "the detail shows the work's state, time, title and reason at once, and the facts of the gateway's answer when it comes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "web/workpage.js#statement-deletion#0#return stamp(at, now);",
+      "file": "web/workpage.js",
+      "line": 94,
+      "operator": "statement-deletion",
+      "before": "\treturn stamp(at, now);",
+      "after": "",
+      "killedBy": "the facts say who owns the work, its models, when it started and was last active, and its heavy slots when it uses one: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "web/workpage.js#statement-deletion#0#return at < 0 ? URGENCY.length : at;",
+      "file": "web/workpage.js",
+      "line": 58,
+      "operator": "statement-deletion",
+      "before": "\treturn at < 0 ? URGENCY.length : at;",
+      "after": "",
+      "killedBy": "while no work is picked the most urgent one shows: by its state, and of one state the work that changed last: broken after",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/workpage.js#negation-removal#0#if (!record(body) || typeof body.createdAt !== \"string\") return null;",
+      "file": "web/workpage.js",
+      "line": 80,
+      "operator": "negation-removal",
+      "before": "\tif (!record(body) || typeof body.createdAt !== \"string\") return null;",
+      "after": "\tif (record(body) || typeof body.createdAt !== \"string\") return null;",
+      "killedBy": "the detail shows the work's state, time, title and reason at once, and the facts of the gateway's answer when it comes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "web/workpage.js#equality-flip#0#if (more !== mine) return;",
+      "file": "web/workpage.js",
+      "line": 136,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (more !== mine) return;",
+      "after": "\t\t\tif (more === mine) return;",
+      "killedBy": "the detail shows the work's state, time, title and reason at once, and the facts of the gateway's answer when it comes: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "web/workpage.js#equality-flip#0#more = { ...mine, state: body === null ? \"failed\" : \"ready\", body: body ?? mine.body };",
+      "file": "web/workpage.js",
+      "line": 137,
+      "operator": "equality-flip",
+      "before": "\t\t\tmore = { ...mine, state: body === null ? \"failed\" : \"ready\", body: body ?? mine.body };",
+      "after": "\t\t\tmore = { ...mine, state: body !== null ? \"failed\" : \"ready\", body: body ?? mine.body };",
+      "killedBy": "the detail shows the work's state, time, title and reason at once, and the facts of the gateway's answer when it comes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "web/workpage.js#relational-flip#1#if (best === null || rank(row) < rank(best) || (rank(row) === rank(best) && row.updatedAt > best.updatedAt)) best = row;",
+      "file": "web/workpage.js",
+      "line": 65,
+      "operator": "relational-flip",
+      "before": "\t\tif (best === null || rank(row) < rank(best) || (rank(row) === rank(best) && row.updatedAt > best.updatedAt)) best = row;",
+      "after": "\t\tif (best === null || rank(row) < rank(best) || (rank(row) === rank(best) && row.updatedAt >= best.updatedAt)) best = row;",
+      "killedBy": "while no work is picked the most urgent one shows: by its state, and of one state the work that changed last: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/workpage.js#equality-flip#0#if (!layered() || (was === null) === (picked === null)) return;",
+      "file": "web/workpage.js",
+      "line": 164,
+      "operator": "equality-flip",
+      "before": "\t\tif (!layered() || (was === null) === (picked === null)) return;",
+      "after": "\t\tif (!layered() || (was !== null) === (picked === null)) return;",
+      "killedBy": "as a layer over the screen the detail asks only about a picked work, takes the keyboard focus when it opens and gives it back when it closes: Expected \"actual\" to be reference-equal to \"expected\":",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "web/workpage.js#equality-flip#0#if (!record(body) || typeof body.createdAt !== \"string\") return null;",
+      "file": "web/workpage.js",
+      "line": 80,
+      "operator": "equality-flip",
+      "before": "\tif (!record(body) || typeof body.createdAt !== \"string\") return null;",
+      "after": "\tif (!record(body) || typeof body.createdAt === \"string\") return null;",
+      "killedBy": "the detail shows the work's state, time, title and reason at once, and the facts of the gateway's answer when it comes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    }
+  ],
+  "survivors": []
+}
