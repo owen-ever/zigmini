@@ -4,6 +4,8 @@
 // The conversation of a work has no entry here: the operator decided it stays hidden.
 // A page may offer one more part of a work beside its facts (offer): the detail of a work then has two tabs in its head. What that
 // part shows is the page's business; this file gives it an element and says when it comes and goes.
+// A page may also add a part of its own to the facts of a work (talk): an element with its controls under the lines about the work,
+// and its events among the recent activity. The facts then are the ones of that page's screen, and on a phone the detail is a sheet.
 import { onLanguageChange, t } from "./i18n.js";
 import { button, clockTime, daysAgo, el, focusOn, heading, icon, keepFocus, mute, record, stamp } from "./insight.js";
 import { PHONE } from "./pages.js";
@@ -27,6 +29,8 @@ const TABS = ["info", "pane"];
 const tabId = (name) => `work-tab-${name}`;
 /** The id of the part a tab shows: each tab names it, and it names the chosen tab. */
 const PANEL = "work-tabpanel";
+/** How many characters of a work ID the facts show beside a part of the page's own. The button beside them copies the whole ID. */
+const ID_SHOWN = 8;
 
 function toneOf(state) {
 	return TONES[state] ?? "plain";
@@ -108,6 +112,8 @@ export function createWorkPage({ counts, notes, detail, fetchDetail, copyId, ope
 	let pane = null;
 	/** The pane on screen: the work it shows, the element it fills, and the body it stands in under the lines about the work. Null while the facts show. */
 	let mounted = null;
+	/** What the page adds to the facts of a work (talk), or null: then the facts are what they were. */
+	let own = null;
 
 	const works = () => shown.view.slots.filter((row) => row !== null);
 	/** What tells that a work moved on, so its detail is asked again. */
@@ -210,7 +216,8 @@ export function createWorkPage({ counts, notes, detail, fetchDetail, copyId, ope
 			close.setAttribute("title", t("workpage.close"));
 			const wide = icon(doc, "x", 18);
 			wide.classList.add("wide");
-			const phone = icon(doc, "chevron-left", 20);
+			// Beside a part of the page's own the layer is a sheet (web/insight.css): it closes as the column does, not with a way back.
+			const phone = icon(doc, own === null ? "chevron-left" : "x", 20);
 			phone.classList.add("phone");
 			close.append(wide, phone);
 			row.append(close);
@@ -321,21 +328,39 @@ export function createWorkPage({ counts, notes, detail, fetchDetail, copyId, ope
 		const list = el(doc, "dl", "work-facts");
 		list.append(
 			fact(t("workpage.owner"), words(row.owner === MAIN ? agentName() : row.owner)),
-			fact(t("workpage.model"), words(row.modelText), ...(row.modelExtra ? [words(row.modelExtra, "work-fact-more")] : [])),
+			fact(t(own === null ? "workpage.model" : "workpage.model.short"), words(row.modelText), ...(row.modelExtra ? [words(row.modelExtra, "work-fact-more")] : [])),
 			fact(t("workpage.started"), asked((body) => dayTime(body.createdAt, now()))),
-			fact(t("workpage.active"), asked((body) => (body.lastActivityAt === null ? t("workpage.none") : ago(body.lastActivityAt)))),
 		);
+		// Beside a part of the page's own the last activity is the first line of the recent activity (recent), not a fact.
+		if (own === null) list.append(fact(t("workpage.active"), asked((body) => (body.lastActivityAt === null ? t("workpage.none") : ago(body.lastActivityAt)))));
 		if (row.heavyLines.length > 0) list.append(fact(t("workpage.heavy"), ...row.heavyLines.map((line) => words(line))));
-		const copier = button(doc, "icon-btn work-copy", "copy", () => copy(row.id));
+		// Beside a part of the page's own the ID is cut short, and its button says in a word what it does.
+		const copier = button(doc, own === null ? "icon-btn work-copy" : "glass work-copy-word", "copy", () => copy(row.id));
 		copier.setAttribute("aria-label", t("workpage.copy"));
 		copier.setAttribute("title", t("workpage.copy"));
-		copier.append(icon(doc, "copy", 14));
+		if (own === null) copier.append(icon(doc, "copy", 14));
+		else copier.textContent = t("workpage.copy.word");
 		const id = el(doc, "span", "work-id");
-		id.append(words(row.id), copier);
+		id.append(words(own === null ? row.id : row.id.slice(0, ID_SHOWN)), copier);
 		const said = words(copied?.id === row.id ? t(copied.ok ? "workpage.copied" : "workpage.copyFailed") : "", "work-copied");
 		said.setAttribute("role", "status");
 		list.append(fact(t("workpage.id"), id, said));
 		return list;
+	}
+
+	/** A line of the recent activity: when it was, the tone of its dot, its words, and the words of its time. */
+	const lineOf = (at, tone, text, when = ago(at)) => ({ at, tone, text, when });
+	const told = (report) => lineOf(report.at, Object.hasOwn(REPORT_TONES, report.kind) ? REPORT_TONES[report.kind] : "rest", report.summary);
+
+	/**
+	 * The recent activity beside a part of the page's own, newest first: the last sign of progress, then the reports of the work and
+	 * the events of the page by their time, and last the start of the work with the time of the clock.
+	 */
+	function recent(row, body) {
+		const between = [...body.activity.map(told), ...own.events(row.id).map(({ at, text }) => lineOf(at, "rest", text))];
+		between.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+		const first = body.lastActivityAt === null ? [] : [lineOf(body.lastActivityAt, "ok", t("workpage.activity.progress"))];
+		return [...first, ...between, lineOf(body.createdAt, "rest", t("workpage.activity.started"), stamp(body.createdAt, now()))];
 	}
 
 	function activity(row, about) {
@@ -356,16 +381,17 @@ export function createWorkPage({ counts, notes, detail, fetchDetail, copyId, ope
 			if (about?.state !== "failed") box.append(el(doc, "p", "work-quiet", t("workpage.reading")));
 			return box;
 		}
-		if (about.body.activity.length === 0) {
+		const lines = own === null ? about.body.activity.map(told) : recent(row, about.body);
+		if (lines.length === 0) {
 			box.append(el(doc, "p", "work-quiet", t("workpage.activity.empty")));
 			return box;
 		}
 		const list = el(doc, "ol", "work-reports");
-		for (const report of about.body.activity) {
+		for (const line of lines) {
 			const text = el(doc, "div", "work-report-body");
-			text.append(el(doc, "span", "work-report-text", report.summary), el(doc, "span", "work-report-when", ago(report.at)));
+			text.append(el(doc, "span", "work-report-text", line.text), el(doc, "span", "work-report-when", line.when));
 			const item = el(doc, "li", "work-report");
-			item.append(dot(Object.hasOwn(REPORT_TONES, report.kind) ? REPORT_TONES[report.kind] : "rest"), text);
+			item.append(dot(line.tone), text);
 			list.append(item);
 		}
 		box.append(list);
@@ -413,6 +439,9 @@ export function createWorkPage({ counts, notes, detail, fetchDetail, copyId, ope
 		const box = el(doc, "div", "work-detail-body");
 		if (pane !== null) panel(box, "info");
 		box.append(chosen(row, about));
+		// The page's own controls are one element that the page keeps: every draw puts it under the lines about the work again.
+		const controls = own?.controls(row.id);
+		if (controls) box.append(controls);
 		const waiting = shown.decisions.find((decision) => decision.workId === row.id);
 		if (waiting) {
 			const handle = button(doc, "glass main work-inbox", "inbox", () => openInbox(waiting.id));
@@ -430,6 +459,16 @@ export function createWorkPage({ counts, notes, detail, fetchDetail, copyId, ope
 		return blank("activity", t("workpage.empty.title"), t("workpage.empty.text"));
 	}
 
+	/**
+	 * Beside a part of the page's own the detail of a picked work is a sheet on a phone (web/insight.css): this is the dimmed rest of
+	 * the screen behind it. A press on it closes the detail as the close button does. It is no control: a keyboard has the button.
+	 */
+	function shade() {
+		const node = mute(el(doc, "div", "work-shade"));
+		node.addEventListener("click", () => select(null));
+		return node;
+	}
+
 	function drawDetail() {
 		const rows = works();
 		const row = shown.online ? rows.find((entry) => entry.id === picked) ?? mostUrgent(rows) : null;
@@ -440,14 +479,18 @@ export function createWorkPage({ counts, notes, detail, fetchDetail, copyId, ope
 		onScreen = row?.id ?? null;
 		if (picked === null) detail.removeAttribute("data-picked");
 		else detail.setAttribute("data-picked", "");
+		// What the page adds changes the look of the detail too (web/insight.css), so the detail says that it is there.
+		if (own === null) detail.removeAttribute("data-talk");
+		else detail.setAttribute("data-talk", "");
+		const top = own !== null && picked !== null ? [shade(), head()] : [head()];
 		if (mounted === null) {
-			detail.replaceChildren(head(), ...(shown.online ? [row === null ? idle() : workView(row, rows)] : offlineView()));
+			detail.replaceChildren(...top, ...(shown.online ? [row === null ? idle() : workView(row, rows)] : offlineView()));
 			return;
 		}
 		// The head and the lines about the work are drawn again around the pane, which stays where it is.
 		around(mounted.body, mounted.host, chosen(row, aboutOf(row)));
-		if (detail.contains(mounted.body)) around(detail, mounted.body, head());
-		else detail.replaceChildren(head(), mounted.body);
+		if (detail.contains(mounted.body)) around(detail, mounted.body, ...top);
+		else detail.replaceChildren(...top, mounted.body);
 	}
 
 	function drawAround() {
@@ -479,6 +522,10 @@ export function createWorkPage({ counts, notes, detail, fetchDetail, copyId, ope
 			if (next === pane) return;
 			if (mounted !== null) leave();
 			pane = next;
+			redraw();
+		},
+		talk(next) {
+			own = next;
 			redraw();
 		},
 	};

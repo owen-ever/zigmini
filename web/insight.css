@@ -155,6 +155,8 @@
 .work-detail-head { display: flex; align-items: center; gap: 8px; min-height: 20px; }
 /* With a pane the two tabs stand between the title and the close button. */
 .work-detail-head:has(> .work-tabs) { gap: 10px; }
+/* That space is to the x itself: the button around the x is wider than its picture by 7px on each side. */
+.work-detail-close ~ .work-tabs { margin-right: -7px; }
 .work-detail-title { flex: 1; min-width: 0; margin: 0; font-size: 15px; font-weight: 800; line-height: 20px; letter-spacing: -0.3px; color: var(--ink-strong); outline-offset: 3px; }
 .work-detail-close { order: 1; margin: -6px -7px -6px 0; }
 .work-detail-close > .phone { display: none; }
@@ -178,6 +180,11 @@
 .work-fact-more, .work-copied { font-weight: 400; color: var(--ink-soft); }
 .work-id { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
 .work-copy { flex: none; min-width: 26px; min-height: 26px; margin: -5px -6px -5px 0; padding: 0; }
+/* Beside a part of the page's own the ID has a small glass button with a word. It stands in the line without making it higher. */
+.work-id:has(> .work-copy-word) { gap: 8px; }
+.work-copy-word { flex: none; min-height: 24px; margin: -3.5px 0; padding: 0 9px; border-radius: 7px; font-size: 12px; font-weight: 600; line-height: 17px; }
+/* The line that says how the copy went takes no room while it says nothing: the fact is as high as the others. */
+[data-talk] .work-copied:empty { margin-top: -2px; }
 .work-section { margin: 0; font-size: 13px; font-weight: 800; line-height: 19px; color: var(--ink-strong); }
 .work-quiet, .work-missing { margin: 11px 0 0; font-size: 12px; line-height: 18px; color: var(--ink-soft); }
 .work-missing { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--ink); }
@@ -187,6 +194,9 @@
 .work-reports { gap: 11px; margin-top: 11px; }
 .work-report { display: flex; align-items: flex-start; gap: 10px; }
 .work-report > .work-dot { margin-top: 5px; }
+/* Beside a part of the page's own the dot of a line stands at the middle of its words and its time. */
+[data-talk] .work-report { align-items: center; }
+[data-talk] .work-report > .work-dot { margin-top: 0; }
 .work-report-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .work-report-text { font-size: 12px; font-weight: 600; line-height: 18px; color: var(--ink); overflow-wrap: anywhere; }
 .work-report-when { font-size: 12px; line-height: 17px; color: var(--ink-soft); }
@@ -210,15 +220,18 @@
 .work-while-list { gap: 12px; margin-top: 12px; }
 .work-while-list > li { display: flex; align-items: flex-start; gap: 10px; font-size: 12px; font-weight: 500; line-height: 18px; color: var(--ink); }
 .work-while-list .i { margin-top: 1px; color: var(--icon); }
+/* The dimmed rest of the screen behind the detail as a sheet: a phone's only. */
+.work-shade { display: none; }
 
 /* ---- A page of 640px and below ----
    The usage panel stands above the drawing on the Work screen and there is no column to fold. The detail of a work opens as a
-   layer over the screen with a back button. A small control keeps its look and gets a touch area of 44px around it. */
+   layer over the screen with a back button; beside a part of the page's own that layer is a sheet. A small control keeps its look
+   and gets a touch area of 44px around it. */
 @media (max-width: 640px) {
 	.usage { padding: 12px 18px; }
 	.usage-fold { display: none; }
-	:is(.insight-link, .usage-side .segment, .work-tabs .segment, .usage-signin, .usage-act, .usage-back, .work-retry, .work-copy)::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 44px; translate: 0 -50%; }
-	.work-copy, .work-retry { position: relative; }
+	:is(.insight-link, .usage-side .segment, .work-tabs .segment, .usage-signin, .usage-act, .usage-back, .work-retry, .work-copy, .work-copy-word)::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 44px; translate: 0 -50%; }
+	.work-copy, .work-copy-word, .work-retry { position: relative; }
 	.usage-side .segment { min-width: 44px; justify-content: center; }
 	.work-notes { padding: 14px 18px; }
 	.work-reconnect, .work-inbox { min-height: 44px; }
@@ -230,9 +243,18 @@
 	.work-detail-close > .wide { display: none; }
 	.work-detail-close > .phone { display: inline-block; }
 	/* The tabs grow to a finger's height. */
-	.segments.work-tabs { align-items: center; min-height: 44px; padding: 0 4px; border-radius: 13px; }
+	.segments.work-tabs { align-items: center; min-height: 44px; margin-right: 0; padding: 0 4px; border-radius: 13px; }
 	.work-tabs .segment { min-height: 36px; padding: 0 14px; border-radius: 10px; font-size: 13px; line-height: 19px; }
 	.work-detail-body { margin-top: 4px; }
 	/* A pane stands right under the lines about the work, without a line between them. */
 	.work-pane { padding-top: 0; border-top: 0; }
+	/* Beside a part of the page's own the layer is a sheet over the screen below: it starts 68px down with round upper corners,
+	   the shade dims the rest of the screen, and its button is an x at the right end of the head. */
+	.work-detail[data-talk][data-picked] { inset: calc(var(--lost, 0px) + 68px) 0 0; padding-bottom: 20px; border-radius: 18px 18px 0 0; background: none; }
+	/* The shade lies under the sheet's ground, so the ground is a layer of its own too: both stand behind what the sheet shows. */
+	.work-detail[data-talk][data-picked]::before { content: ""; position: fixed; inset: calc(var(--lost, 0px) + 68px) 0 0; z-index: -1; border-radius: inherit; background: var(--page); }
+	.work-shade { display: block; position: fixed; inset: var(--lost, 0px) 0 0; z-index: -2; background: var(--shade); }
+	[data-talk] > .work-detail-head { min-height: 54px; padding-top: 10px; }
+	[data-talk] > .work-detail-head > .work-detail-close { order: 1; margin: 0; padding: 0; justify-items: end; }
+	[data-talk] > .work-detail-body { margin-top: 16px; }
 }

@@ -22,7 +22,7 @@ export interface Modules {
 
 const NOW = new Date(2026, 11, 29, 12, 0).getTime();
 const MINUTE = 60_000;
-const ago = (minutes: number): string => new Date(NOW - minutes * MINUTE).toISOString();
+export const ago = (minutes: number): string => new Date(NOW - minutes * MINUTE).toISOString();
 
 /** A row of the board as workStatusView makes it; its words are stand-ins, so a guard sees that the page shows the row's own. */
 export function row(id: string, state: string, minutes: number, extra: object = {}): WorkStatusRow {
@@ -131,7 +131,7 @@ export function named(root: FakeEl, name: string): FakeEl {
 }
 
 /** The facts of the detail by their label: the lines of each value. */
-function facts(detail: FakeEl): Record<string, string[]> {
+export function facts(detail: FakeEl): Record<string, string[]> {
 	return Object.fromEntries(detail.querySelectorAll(".work-fact").map((fact) => [fact.querySelector("dt")?.textContent ?? "", fact.querySelector("dd")?.children.map((line) => line.textContent) ?? []]));
 }
 
