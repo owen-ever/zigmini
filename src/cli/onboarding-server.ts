@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { acceptConsent, CONSENT_WORD, type ConsentContext } from "../consent/consent.ts";
 import type { EnginePhase } from "../engine/install.ts";
 import { macOnly } from "../owner-guard.ts";
+import { fromOtherSite } from "../page-origin.ts";
 import { isLanguage, type Language, localize } from "./messages.ts";
 
 /**
@@ -190,8 +191,7 @@ export function startOnboarding(spec: OnboardingSpec): Onboarding | { readonly b
 	/** The page's owner proof; `page` is a top-level page load, which may come from a typed address or `open` (Sec-Fetch-Site none). */
 	const ownerRefusal = (req: Request, kind: "token" | "page" | "api"): Response | null => {
 		if (!origins().some((origin) => req.headers.get("host") === origin.slice("http://".length))) return refuse("forbidden_host");
-		const site = req.headers.get("sec-fetch-site");
-		if (site !== null && site !== "same-origin" && !(kind !== "api" && site === "none")) return refuse("forbidden_site");
+		if (fromOtherSite(req.headers) && !(kind !== "api" && req.headers.get("sec-fetch-site") === "none")) return refuse("forbidden_site");
 		const origin = req.headers.get("origin");
 		if (origin !== null && !origins().includes(origin)) return refuse("forbidden_origin");
 		if (kind === "token") return null;

@@ -269,6 +269,34 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(guard.allows(null), false);
 		});
 	} },
+	{ name: "the entry refuses a foreign Host first, then a page of another site, and logs the same refused path once a minute without its query", run: async (m) => {
+		let now = 0;
+		const lines: string[] = [];
+		await inHome(null, async (home) => {
+			const guard = new m.GatewayHostGuard({ listenerHosts: [], home, interfaces: () => ({}) as never, hostname: () => "box.example" }, 60_000, () => now, (line) => lines.push(line));
+			const ask = async (path: string, headers: Record<string, string>, method = "POST") => {
+				const refused = guard.refusal(new Request(`http://localhost:8700${path}`, { method, headers: { host: "localhost:8700", ...headers } }));
+				return refused === null ? null : [refused.status, (await refused.json() as { error: string }).error];
+			};
+			const foreign = { origin: "https://www.example.com" };
+			strictEqual(await ask("/api/memo", {}), null);
+			strictEqual(await ask("/api/memo", { origin: "http://localhost:8700" }), null);
+			deepStrictEqual(await ask("/api/memo", { host: "gw-alias.example:8700", origin: "http://gw-alias.example:8700" }), [403, "forbidden_host"]);
+			deepStrictEqual(lines, []);
+			deepStrictEqual(await ask("/api/memo?text=private", foreign), [403, "forbidden_origin"]);
+			const line = (method: string, path: string) => `gateway host guard: refused, sent by a page of another site: ${method} ${path}`;
+			deepStrictEqual(lines, [line("POST", "/api/memo")]);
+			now = 59_999;
+			deepStrictEqual(await ask("/api/memo", foreign), [403, "forbidden_origin"]);
+			strictEqual(lines.length, 1);
+			now = 60_000;
+			await ask("/api/memo", foreign);
+			await ask("/api/memo", foreign);
+			await ask("/ws", foreign, "GET");
+			await ask(`/${"a".repeat(300)}`, foreign);
+			deepStrictEqual(lines.slice(1), [line("POST", "/api/memo"), line("GET", "/ws"), line("POST", `/${"a".repeat(199)}`)]);
+		});
+	} },
 	{ name: "V20-1 gateway origins pair every name with every port (IPv6 in brackets); the refusal is forbidden_host 403", run: async (m) => {
 		deepStrictEqual(m.gatewayOrigins(["localhost", "::1"], [8700, 8701]), ["http://localhost:8700", "http://localhost:8701", "http://[::1]:8700", "http://[::1]:8701"]);
 		deepStrictEqual(m.gatewayOrigins([], [8700]), []);

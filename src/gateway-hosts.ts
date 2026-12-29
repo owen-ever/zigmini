@@ -4,6 +4,7 @@ import { isIP } from "node:net";
 import { join } from "node:path";
 import { anyPortOrigin } from "./agent/aside-targets.ts";
 import { parseTailscale, type TailscaleRun } from "./cli/access.ts";
+import { foreignPage } from "./page-origin.ts";
 import type { RuntimePorts } from "./runtime/paths.ts";
 
 /**
@@ -99,7 +100,13 @@ export function gatewayPortList(ports: GatewayPorts): number[] {
 	return [ports.web, ports.app, ports.appTls, ports.bridge - 1, ports.bridge, ports.bridge + 1, ports.stt, ports.tts];
 }
 
-/** The listeners' Host check, refreshed at most every `ttlMs` so a new Wi-Fi address or a new access.json applies without a restart. */
+/** A refused page tends to ask again and again; the same line is logged at most once in this time. */
+const REFUSED_LOG_MS = 60_000;
+
+/**
+ * The check both listeners make before anything else sees a request: the Host, then the page that sent it. The names are refreshed at most every
+ * `ttlMs`, so a new Wi-Fi address or a new access.json applies without a restart.
+ */
 export class GatewayHostGuard {
 	private names: GatewayHostNames = { machine: new Set(), front: new Set() };
 	private at = Number.NEGATIVE_INFINITY;
@@ -108,6 +115,7 @@ export class GatewayHostGuard {
 	private tailscaleRead: Promise<void> | null = null;
 	/** The message of the last logged failed read, so a read that keeps failing the same way is logged once until one succeeds. */
 	private tailscaleFailure: string | null = null;
+	private refused = { line: "", at: Number.NEGATIVE_INFINITY };
 	private readonly sources: MachineHostSources;
 
 	constructor(sources: MachineHostSources, private readonly ttlMs = 30_000, private readonly now: () => number = Date.now,
@@ -155,6 +163,18 @@ export class GatewayHostGuard {
 		if (has(this.current())) return true;
 		// A name that appeared since the last refresh (a new address) is read once more before it is refused.
 		return has(this.current(true));
+	}
+
+	/** The refusal of a request under a foreign Host or from a foreign page, or null. The log names the reason and the path, never the query or the body. */
+	refusal(req: Request): Response | null {
+		if (!this.allows(req.headers.get("host"))) return forbiddenHost();
+		if (!foreignPage(req)) return null;
+		const line = `gateway host guard: refused, sent by a page of another site: ${req.method} ${new URL(req.url).pathname.slice(0, 200)}`;
+		if (line !== this.refused.line || this.now() - this.refused.at >= REFUSED_LOG_MS) {
+			this.refused = { line, at: this.now() };
+			this.warn(line);
+		}
+		return Response.json({ error: "forbidden_origin" }, { status: 403 });
 	}
 
 	/**
