@@ -80,8 +80,9 @@ function menu(m: Modules) {
 	const control = (name: string) => ({ name, offsetParent: {}, focus() { doc.activeElement = this; log.push(name); } });
 	const items = ["voice", "usage", "events"].map(control);
 	const attrs = new Map<string, string>();
-	const button = { ...control("button"), setAttribute: (name: string, value: string) => { attrs.set(name, value); }, contains: (el: unknown) => el === button, addEventListener: (type: string, fn: (ev: unknown) => void) => { listeners.set(`button ${type}`, fn); } };
-	const panel = { hidden: true, contains: (el: unknown) => (items as unknown[]).includes(el), querySelectorAll: () => items,
+	const look = new Map<string, string>();
+	const button = { ...control("button"), offsetLeft: 67, setAttribute: (name: string, value: string) => { attrs.set(name, value); }, contains: (el: unknown) => el === button, addEventListener: (type: string, fn: (ev: unknown) => void) => { listeners.set(`button ${type}`, fn); } };
+	const panel = { hidden: true, style: { setProperty: (name: string, value: string) => { look.set(name, value); } }, contains: (el: unknown) => (items as unknown[]).includes(el), querySelectorAll: () => items,
 		addEventListener: (type: string, fn: (ev: unknown) => void, capture = false) => { listeners.set(`menu ${type}${capture ? " first" : ""}`, fn); } };
 	m.menu.mountMenu({ button, menu: panel, doc } as unknown as Parameters<typeof MenuModule.mountMenu>[0]);
 	const at = () => (doc.activeElement as { name: string } | null)?.name;
@@ -90,7 +91,7 @@ function menu(m: Modules) {
 		listeners.get("menu keydown")!({ key: name, preventDefault: () => did.push("prevented"), stopPropagation: () => did.push("stopped") });
 		return did;
 	};
-	return { doc, items, button, panel, attrs, listeners, log, at, key, press: () => listeners.get("button click")!({}), outside: (target: unknown) => { for (const fn of [...doc.presses]) fn({ target }); } };
+	return { doc, items, button, panel, attrs, look, listeners, log, at, key, press: () => listeners.get("button click")!({}), outside: (target: unknown) => { for (const fn of [...doc.presses]) fn({ target }); } };
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
@@ -262,6 +263,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(p.panel.hidden, false);
 		p.outside({});
 		deepStrictEqual([p.panel.hidden, p.at()], [true, "voice"]);
+	} },
+	{ name: "M05 an opened menu knows where its button begins, so the clip's menu starts with the clip whatever word stands before it", run(m) {
+		const p = menu(m);
+		deepStrictEqual([...p.look], []);
+		p.press();
+		deepStrictEqual([...p.look], [["--button-left", "67px"]]);
 	} },
 ];
 

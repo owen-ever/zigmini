@@ -13,6 +13,8 @@ export function mountMenu({ button, menu, doc }) {
 
 	function open() {
 		menu.hidden = false;
+		// Where the button begins, for a menu that starts with it (.attach-menu): the words before the button differ by language.
+		menu.style.setProperty("--button-left", `${button.offsetLeft}px`);
 		button.setAttribute("aria-expanded", "true");
 		doc.addEventListener("pointerdown", onPress, true);
 		items()[0]?.focus();

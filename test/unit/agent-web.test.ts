@@ -1093,7 +1093,7 @@ test("agent-ux todo 16: only source/ and outputs/ files can be deleted (into the
 	expect(appFunction(app, "renderAgentFiles")).toContain("renderFileTrash(id, agentView.fileTrash)");
 	expect(app).not.toMatch(/agents\.file\.replace|pe-file-replace/);
 	const css = read("web/style.css");
-	for (const selector of [".pe-file-delete {", ".pe-file-confirm {", ".pe-file-trash {", ".pe-file-trash-row {"]) expect(css).toContain(selector);
+	for (const selector of [".pe-file-delete {", ".inbox-dismiss {", ".pe-file-trash {", ".pe-file-trash-row {"]) expect(css).toContain(selector);
 });
 
 test("agent-ux todo 17: outputs/ and source/ files carry a download link to the todo 2 route with their modified time, an empty outputs/ block tells how to get results, and the open editor reads its files again when that agent's turn ends", () => {
@@ -1833,7 +1833,7 @@ test("app.js draws the screens from web/agents.js: sidebar group, header status 
 	expect(app).toContain('editorState({ registry: defaults.registry, source: draft?.source, draftId: draft?.id ?? newDraftId(), defaultsFields: defaults.fields }, "new")');
 	expect(app).toContain("const result = widgetValue(row, raw);");
 	const css = read("web/style.css");
-	for (const selector of [".agent-group {", ".agent-run {", ".agent-stale {", ".pe-row {", ".pe-origin {", ".pe-delete {", ".pe-files {"]) expect(css).toContain(selector);
+	for (const selector of [".agent-group {", ".agent-run {", ".agent-stale {", ".pe-row {", ".pe-origin {", ".inbox-dismiss {", ".pe-files {"]) expect(css).toContain(selector);
 	// The running mark of an agent's row shows only while its conversation runs.
 	expect([cssDeclared(css, ".agent-run", "display"), cssDeclared(css, ".agent-list li.running .agent-run", "display")]).toEqual(["none", "block"]);
 	expect(cssDeclared(css, ".pe-row", "grid-template-columns", PHONE)).toBe("1fr");

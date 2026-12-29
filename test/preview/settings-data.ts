@@ -5,14 +5,15 @@ const say = (lang: Lang, en: string, ko: string) => (lang === "en" ? en : ko);
 const iso = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
 const DAY = 1440;
 
-function accounts() {
+/** `none`: a first setup, where nobody has signed in yet. */
+function accounts(none: boolean) {
 	const account = (name: string, pinned: boolean, extra: object = {}) => ({ name, pinned, source: "stored", store: "claude-cli", ...extra });
 	const oauth = (id: string, name: string, list: object[]) => ({ id, name, authType: "oauth", configured: list.length > 0, deviceCodeOnly: false, accounts: list });
 	const key = (id: string, name: string, hint: string | null = null) => ({ id, name, authType: "api_key", configured: hint !== null, keyHint: hint, deviceCodeOnly: false, accounts: [] });
 	return { providers: [
-		oauth("anthropic-subscription", "Claude", [account("default", true), account("login-2", false, { signIn: "needs_sign_in" })]),
-		oauth("chatgpt-subscription", "ChatGPT", [account("default", true, { store: "codex" })]),
-		key("openrouter", "OpenRouter", "3a91"), key("groq", "Groq"), key("mistral", "Mistral"),
+		oauth("anthropic-subscription", "Claude", [account("default", true), account("login-2", false, { signIn: "needs_sign_in" })].slice(none ? 2 : 0)),
+		oauth("chatgpt-subscription", "ChatGPT", [account("default", true, { store: "codex" })].slice(none ? 1 : 0)),
+		key("openrouter", "OpenRouter", none ? null : "3a91"), key("groq", "Groq"), key("mistral", "Mistral"),
 	] };
 }
 
@@ -48,10 +49,10 @@ function housekeeping(lang: Lang) {
 }
 
 /** The answer of one settings route, or undefined for a path that is none of them. */
-export function settingsAnswer(path: string, lang: Lang): unknown {
+export function settingsAnswer(path: string, lang: Lang, choices: URLSearchParams): unknown {
 	const later = new Date(Date.now() + 599_000).toISOString();
 	switch (path) {
-		case "/api/accounts": return accounts();
+		case "/api/accounts": return accounts(choices.get("accounts") === "none");
 		case "/api/access": return { appPort: 8701, access: { choice: "domain", url: "https://zigmini.example.com" } };
 		case "/api/enroll/tokens": return { payload: "zigmini://enroll?v=1&url=https%3A%2F%2Fzigmini.example.com&token=preview", expiresAt: later, enrollmentId: "e1" };
 		case "/api/app/download-link": return { url: "https://zigmini.example.com/app/zigmini.apk?t=preview", expiresAt: later, versionName: "3.3.1-beta" };
@@ -60,7 +61,9 @@ export function settingsAnswer(path: string, lang: Lang): unknown {
 			{ id: "p2", name: say(lang, "New tablet", "새 태블릿"), status: "approved", createdAt: iso(3 * DAY), lastSeen: iso(2 * DAY) },
 		];
 		case "/api/settings/security-check/allowed-values": return { revision: 1, values: [{ id: "v1", value: "zigmini.example.com", label: say(lang, "Address", "주소"), approvedAt: iso(5 * DAY), approvedBy: { client: "web" }, scopes: ["message"] }] };
-		case "/api/settings/security-check/baseline": return { revision: 3, terms: [{ id: "t1", value: "example-term", createdAt: iso(20 * DAY) }], auto: { home: "~", user: "preview" }, exportedAt: iso(20 * DAY), exportError: null };
+		case "/api/settings/security-check/baseline": return { revision: 3, terms: [{ id: "t1", value: "example-term", addedAt: iso(20 * DAY) }], auto: { home: "~", user: "preview" }, exportedAt: iso(20 * DAY), exportError: null };
+		case "/api/settings/fonts": return { selected: null, fonts: [], limits: { maxBytes: 20 * 1024 ** 2, maxFonts: 10 } };
+		case "/api/settings/voice/install": return { installable: true, installed: false, estimateBytes: 8 * 1024 ** 3, progress: { state: "idle", step: null, index: 0, total: 5, message: "" } };
 		case "/api/settings/scheduled-runs": return schedules(lang);
 		case "/api/housekeeping": return housekeeping(lang);
 		case "/api/housekeeping/auto-clean": return { enabled: true, days: 14, min: 1, max: 365, nextRunAt: new Date(Date.now() + DAY * 60_000).toISOString(), lastRunAt: null };

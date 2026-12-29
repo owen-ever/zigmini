@@ -119,7 +119,7 @@
 		color: rgb(from var(--ink) r g b / 0.42); cursor: default;
 	}
 }
-:is(.glass.main, .nav-item[aria-current], .send, .update-run, .btn.ok, .btn.picked, .text-btn.on, .text-btn.primary, .tour-next) {
+:is(.glass.main, .nav-item[aria-current], .send, .update-run, .btn.ok, .btn.picked, .text-btn.on, .text-btn:has(:checked), .text-btn.primary, .tour-next) {
 	--tint: light-dark(rgb(109 74 224 / 0.302), rgb(127 98 242 / 0.361));
 	--rim: light-dark(rgb(109 74 224 / 0.451), rgb(194 180 255 / 0.4));
 	--glow: light-dark(rgb(255 255 255 / 0.702), rgb(214 204 255 / 0.18));
@@ -137,7 +137,7 @@
 		color: light-dark(rgb(62 34 176 / 0.42), rgb(241 237 255 / 0.42));
 	}
 }
-:is(.glass.stop, .stop, .btn.danger, .confirm .text-btn.danger, .mic.recording) {
+:is(.glass.stop, .stop, .btn.danger, .confirm .text-btn.danger, .inbox-dismiss .text-btn.danger, .mic.recording) {
 	--tint: light-dark(rgb(180 71 79 / 0.2), rgb(224 96 106 / 0.271));
 	--rim: light-dark(rgb(180 71 79 / 0.4), rgb(242 160 165 / 0.38));
 	--glow: light-dark(rgb(255 255 255 / 0.702), rgb(255 210 212 / 0.161));
@@ -170,14 +170,14 @@
 		&:active { --fill: light-dark(#e1e3e9, #34363c); --edge-line: light-dark(#9a9fad, #868a96); }
 		&:disabled { --fill: light-dark(#f3f4f6, #383a40); --edge-line: light-dark(#e0e2e8, #4a4c54); color: light-dark(#6a6e7b, #a3a8b2); }
 	}
-	& :is(.glass.main, .nav-item[aria-current], .send, .update-run, .btn.ok, .btn.picked, .text-btn.on, .text-btn.primary, .tour-next) {
+	& :is(.glass.main, .nav-item[aria-current], .send, .update-run, .btn.ok, .btn.picked, .text-btn.on, .text-btn:has(:checked), .text-btn.primary, .tour-next) {
 		--fill: light-dark(#5538d1, #6649e0); --edge-line: light-dark(#4527b8, #8a72f0); color: var(--on-fill);
 
 		&:hover { --fill: light-dark(#462bb8, #7459ec); --edge-line: light-dark(#38219a, #9f8af6); }
 		&:active { --fill: light-dark(#38219a, #5538d1); --edge-line: light-dark(#2b1580, #8a72f0); }
 		&:disabled { --fill: light-dark(#e9e5f6, #3f3b52); --edge-line: light-dark(#d5cdee, #524c6b); color: light-dark(#665b96, #aca4cc); }
 	}
-	& :is(.glass.stop, .stop, .btn.danger, .confirm .text-btn.danger, .mic.recording) {
+	& :is(.glass.stop, .stop, .btn.danger, .confirm .text-btn.danger, .inbox-dismiss .text-btn.danger, .mic.recording) {
 		--fill: #b4474f; --edge-line: light-dark(#9c3a42, #d4777d); color: var(--on-fill);
 
 		&:hover { --fill: light-dark(#9c3a42, #a03c44); --edge-line: light-dark(#842e36, #d4777d); }

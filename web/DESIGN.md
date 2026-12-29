@@ -99,8 +99,14 @@ at the start of each turn, and the 작업 상태 hub shows it when WebGL is unav
 
 Head of the chat: the agent's icon and name, then the model, New session and "…" without boxes, divided by thin lines. "…" holds
 voice, the subscription usage, the event log and the agents. The composer shows Send alone; while an answer is written Stop stands
-beside it. The clip opens a menu: images, a file of this computer, a message to refer to, a skill or command. The replies to one
+beside it. The clip opens a menu: images, a file of this computer, a message to refer to, a skill or command. The menu starts where the clip
+starts (`--button-left`, `web/menu.js`), on a phone at the edge of the composer. The replies to one
 message are one group under one thin line; a step of the work is one row with an icon and its state in words.
+
+A question before something is removed (`.inbox-dismiss`) is one part everywhere: its words on their own line, the answers beside each
+other under them, the one that removes filled in the danger colour. A list of values (`.security-allowed-item`) has the value with its
+note under it, and its buttons, or the lock of a value nobody can take out, at the right. The weekdays of a scheduled run are
+checkboxes that look like buttons and are pressed while they are checked (`.schedule-day`).
 
 Subscription usage (`web/usage.js`, `GET /api/usage`): one row for each limit with one cell for each account: the number of the
 account, the percent, the bar, the time left in words. "사용 / 남음" turns every value and every bar. The mark on a bar is the even

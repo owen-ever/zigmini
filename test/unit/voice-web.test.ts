@@ -57,6 +57,20 @@ test("the setting is read from GET /api/settings/voice uncached; an error status
 	expect(await voice.fetchVoiceSetting(gateway(200, { enabled: false, unsupported: SENTENCE }))).toEqual({ enabled: false, unsupported: SENTENCE });
 });
 
+// Work 52664c6d: the settings kept the section's words after the button had gone, offering an install that was already done.
+test("the section of the voice install stands only while voice can be installed here and is not", async () => {
+	const app = await read("../../web/app.js");
+	const section = { hidden: false }, button = { textContent: "", disabled: false }, state = { install: null as unknown };
+	const render = new Function("voiceInstallView", "voice", "voiceInstallButton", "$", `${between(app, "function renderVoiceInstall() {", "\n}\n")}\n}\nreturn renderVoiceInstall;`)(
+		voice.voiceInstallView, state, button, (id: string) => ({ "voice-install-settings": section })[id]) as () => void;
+	const hidden = (install: unknown) => { state.install = install; render(); return section.hidden; };
+	const can = { installable: true, installed: false, estimateBytes: 8 * 1024 ** 3, progress: null };
+	expect([hidden(null), hidden({ ...can, installable: false }), hidden({ ...can, installed: true }), hidden(can)]).toEqual([true, true, true, false]);
+	expect([button.disabled, button.textContent === ""]).toEqual([false, false]);
+	// Before the first answer the page shows nothing of it either.
+	expect(settingsSection(await read("../../web/index.html"), "voice-install-settings").markup).toMatch(/^<section [^>]* hidden>/);
+});
+
 test("while voice is off the slash menu drops tts/wake/clap on|off and read and keeps voice on|off, 옵션 and 기기; on shows the full list", () => {
 	const names = (enabled: boolean) => visibleCommands(WEB_COMMANDS as { name: string }[], enabled).map((c) => c.name);
 	expect(names(true)).toEqual(commandNames());

@@ -427,7 +427,7 @@ export function mountScheduledRuns(deps) {
 		});
 		const dayRow = make("div", "update-buttons");
 		for (const box of dayBoxes) {
-			const wrap = make("label", "gc-all");
+			const wrap = make("label", "text-btn schedule-day");
 			wrap.append(box, make("span", "", t(`schedules.day.${box.value}`)));
 			dayRow.append(wrap);
 		}
@@ -464,8 +464,8 @@ export function mountScheduledRuns(deps) {
 			labelled("contentKind", select(values.contentKind, [choice("text", t("schedules.field.kind.text")), scriptChoice]), t("schedules.field.kind")), kindNote,
 			labelled("content", content, ""), contentNote,
 			labelled("cadence", select(values.cadence, cadences), t("schedules.field.cadence")),
-			labelled("date", input("date", values.date), t("schedules.field.date")), days,
-			labelled("time", input("time", values.time), t("schedules.field.time")),
+			labelled("date", input("date", values.date), t("schedules.field.date")),
+			labelled("time", input("time", values.time), t("schedules.field.time")), days,
 			labelled("cwd", cwd, t("schedules.field.cwd")),
 			labelled("scriptTimeoutS", number(values.scriptTimeoutS, limits.scriptTimeoutS), t("schedules.field.scriptTimeout", limitParams(limits))),
 			labelled("workLimitMin", number(values.workLimitMin, limits.workLimitMin), t("schedules.field.workLimit", limitParams(limits))),

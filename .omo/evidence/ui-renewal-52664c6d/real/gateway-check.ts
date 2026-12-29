@@ -1,5 +1,6 @@
 // Work 52664c6d: the new web page on a real gateway and a real engine, both isolated (temporary home, own ports).
-//   env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test --clean-env -- env ZGW_OMO_BIN=<test engine> bun <this file> <folder for pictures>
+//   env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test --clean-env -- env ZGW_OMO_BIN=<test engine> bun <this file> <folder for pictures> [features [a pattern of row numbers]]
+// With "features" it presses the features of features.ts instead and writes features.json.
 // It checks what the preview cannot: the theme and the low-spec switch in a browser's own storage over a reload, a device that
 // changes between light and dark, and that the usage and the detail of a work show what the gateway's API answers.
 // The ChatGPT accounts are invented: test/fixtures/provider-proxy.ts answers for the provider on this computer, and refuses every
@@ -10,6 +11,7 @@ import { join, resolve } from "node:path";
 import { startInboxServer } from "../../../../test/fixtures/inbox-server.ts";
 import { startProviderProxy } from "../../../../test/fixtures/provider-proxy.ts";
 import { Store } from "../../../../src/store.ts";
+import { pressFeatures } from "./features.ts";
 
 const shots = resolve(process.argv[2] ?? ".");
 if (!process.env.ZGW_OMO_BIN) throw new Error("test_engine_required");
@@ -19,6 +21,7 @@ const access = (account: string) => ["x", Buffer.from(JSON.stringify({ jti: "new
 const account = (name: string, hours: number) => ({ name, source: "login", access: access(name), refresh: `fake-refresh-${name}`, expires: Date.now() + hours * HOUR });
 const names = [account("first", 9), account("second", 9), account("ended", -48)];
 
+const FEATURES = process.argv[3] === "features", DONE = new Error("the features are pressed");
 const checks: { name: string; pass: boolean; seen?: unknown }[] = [];
 const check = (name: string, pass: boolean, seen?: unknown) => { checks.push({ name, pass, ...(pass ? {} : { seen }) }); console.log(`${pass ? "PASS" : "FAIL"} ${name}${pass ? "" : ` ${JSON.stringify(seen)}`}`); };
 
@@ -89,6 +92,10 @@ try {
 	const press = (selector: string) => run(`document.querySelector(${JSON.stringify(selector)}).click()`);
 	await page("Page.enable");
 	await page("Page.addScriptToEvaluateOnNewDocument", { source: `try { if (!localStorage.getItem("qa.tour")) localStorage.setItem("zgw.tour.done", "1"); localStorage.setItem("zgw.clap.enabled", "0"); } catch {} window.__errors = []; for (const type of ["error", "unhandledrejection"]) addEventListener(type, (ev) => window.__errors.push(String(ev.reason?.message ?? ev.message)));` });
+	if (FEATURES) {
+		await pressFeatures({ run, until, page, size, open, check, only: process.argv[4] });
+		throw DONE;
+	}
 	await size(1440, 900);
 
 	// The device's own colours, without a choice.
@@ -261,14 +268,14 @@ try {
 	check("every page fits its width", !checks.some((entry) => !entry.pass && entry.name.includes("wider")));
 	socket.close();
 } catch (error) {
-	check("the run came to its end", false, error instanceof Error ? error.stack ?? error.message : String(error));
+	if (error !== DONE) check("the run came to its end", false, error instanceof Error ? error.stack ?? error.message : String(error));
 } finally {
 	chrome.kill();
 	await chrome.exited;
 	await server.stop();
 	await proxy.close();
 	rmSync(root, { recursive: true, force: true });
-	writeFileSync(join(import.meta.dir, "result.json"), `${JSON.stringify({ passed: checks.filter((entry) => entry.pass).length, failed: checks.filter((entry) => !entry.pass).length, checks }, null, "\t")}\n`);
+	writeFileSync(join(import.meta.dir, FEATURES ? (process.argv[4] ? "features-part.json" : "features.json") : "result.json"), `${JSON.stringify({ passed: checks.filter((entry) => entry.pass).length, failed: checks.filter((entry) => !entry.pass).length, checks }, null, "\t")}\n`);
 	console.log(`REAL_DONE passed=${checks.filter((entry) => entry.pass).length} failed=${checks.filter((entry) => !entry.pass).length}`);
 	process.exit(checks.every((entry) => entry.pass) ? 0 : 1);
 }

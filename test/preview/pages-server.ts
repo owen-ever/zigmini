@@ -3,7 +3,7 @@
 // Run: bun test/preview/pages-server.ts [port]   (127.0.0.1 only; default port 5192)
 // Address: /?lang=ko|en &theme=light|dark|system &lite=1 &work=normal|trouble|empty &usage=ok|empty|failed|signin|mixed|many|held|down|slow
 //   &detail=fail (the detail of a work cannot be read)
-//   &decisions=0 &draft=<text> &answering=1 &update=1   The choices are read from the page's address, so two tabs can differ.
+//   &decisions=0 &draft=<text> &answering=1 &update=1 &accounts=none   The choices are read from the page's address, so two tabs can differ.
 import { join, normalize } from "node:path";
 import type { ServerWebSocket } from "bun";
 import { settingsAnswer } from "./settings-data.ts";
@@ -161,11 +161,11 @@ function api(path: string, choices: URLSearchParams, lang: Lang): unknown {
 		case "/api/decisions": { const list = [...decisions(lang, Number(choices.get("decisions") ?? 2)), ...(choices.get("work") === "trouble" ? [brokenCard(lang)] : [])]; return { decisions: list, counters: { pending: list.length, submitted: 0, needsReview: 0, unresolved: list.length, required: list.length }, nextCursor: null }; }
 		case "/api/work-status": return workStatus(lang, choices.get("work") ?? "normal");
 		case "/api/usage": return usage(choices.get("usage") ?? "ok");
-		case "/api/accounts/status": return accountsStatus;
+		case "/api/accounts/status": return choices.get("accounts") === "none" ? { ...accountsStatus, ready: false, providers: accountsStatus.providers.map((provider) => ({ ...provider, state: "none" })) } : accountsStatus;
 		case "/api/settings/voice": case "/api/settings/security-check": case "/api/settings/repo-security-check": case "/api/settings/main-goal": case "/api/settings/heavy-slots": return on;
 		case "/api/settings/notifications": return { mode: "inbox-only" };
 		case "/api/update/status": return choices.get("update") === "1" ? { current: "3.3.1-beta", latest: "3.4.0-beta", updatable: true, changelogUrl: "https://example.com/changes", checkedAt: iso(12) } : { current: "3.3.1-beta", latest: "3.3.1-beta", available: false, updatable: true, checkedAt: iso(12) };
-		default: return settingsAnswer(path, lang);
+		default: return settingsAnswer(path, lang, choices);
 	}
 }
 
