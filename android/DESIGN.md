@@ -18,7 +18,8 @@ class with one instance for each theme, `ZigColors.Light` and `ZigColors.Dark`. 
 one the user's theme choice picks (`ThemeChoice.Light`, `Dark`, or `System`, which follows the device) through `LocalZig`,
 and a composable reads a colour as `Zig.text`. A new choice shows at once; the activity is not created again. `ZigTheme`
 also gives Material's own parts (dialogs, menus, text buttons, text fields) a `lightColorScheme` or a `darkColorScheme` in
-the palette, gives the window behind the screen the page colour and puts dark or light icons on the system bars. The
+the palette, gives the window behind the screen the page colour, puts dark or light icons on the system bars and takes away the
+veil that Android lays behind the three buttons of its navigation bar. The
 window theme `Theme.Zigmini` (`res/values`, `res/values-night`) says the same before the first
 frame is drawn. `MainActivity` tells the system the choice (`nightModeOf`), so from Android 12 the start screen has the chosen theme;
 before that it follows the device. The activity takes `uiMode` itself, so a change of theme does not create it again.

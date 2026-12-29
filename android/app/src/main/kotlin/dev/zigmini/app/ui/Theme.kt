@@ -255,7 +255,9 @@ private tailrec fun Context.activity(): Activity? = when (this) {
 /**
  * The window behind the screen takes the page colour, so no other colour shows where the screen is not drawn yet (the first
  * frame, the keyboard on its way), and the system bars get icons that read on the page. Android 15 and newer draw the app
- * behind clear bars; older versions colour the bars themselves. The window theme (res/values, res/values-night) says the
+ * behind clear bars; older versions colour the bars themselves. It also lays a veil behind the three buttons of its navigation bar
+ * and keeps the veil's colour when the look changes under a running app, so pale buttons stood on a pale bar: the page is behind
+ * them, and no veil is needed. The window theme (res/values, res/values-night) says the
  * same for the device's own setting, before any of this runs.
  */
 @Suppress("DEPRECATION")
@@ -266,6 +268,7 @@ private fun showWindowLook(window: Window, view: View, colors: ZigColors) {
         window.statusBarColor = page
         window.navigationBarColor = page
     }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
     val bars = WindowCompat.getInsetsController(window, view)
     bars.isAppearanceLightStatusBars = !colors.dark
     bars.isAppearanceLightNavigationBars = !colors.dark
