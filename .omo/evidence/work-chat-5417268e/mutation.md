@@ -154,3 +154,17 @@ conn-lost-web에서 살아남은 하나는 좁은 화면의 경계 640px를 641p
 ## 7. 저장소에 넣지 않은 기록
 
 변이 기록 JSON 네 개는 보안검사에 걸려 넣지 않았습니다(시드 423920157, 801976075, 632997267, 1708760885. 규칙 `email` 1건, `internal-host` 9건). 결과는 위의 표에 있고, 같은 시드로 다시 만들 수 있습니다.
+
+## 8. 밤에 합친 뒤 (2026-12-30)
+
+2026-12-30 04:43 KST, 코드는 패키지의 `5eeaf558b`와 같습니다. 작업 채팅의 줄과 합치면서 손으로 푼 곳만 돌렸습니다. 다른 작업의 줄은 각 작업이 돌립니다.
+
+| 대상 | 시드 | 잡은 수 |
+|---|---|---|
+| `web/workchat.js` (workchat-web) | 1012485082 | 20/20 |
+| `web/workpage.js` (workpage-pane-web) | 1675081524 | 16/16 |
+| `web/workpage.js` (workpage-web) | 184187278 | 16/16 |
+| `web/worktodo.js` (worktodo-web) | 240260402 | 16/16 |
+
+- 앵커 검사: 뮤테이션 시험 555개 파일, 감시할 자리 5,283개, 못 찾은 것 0개.
+- 앱에서 손으로 넣은 한 줄(`Pages.kt`의 `closed()`에 있는 `test = null`): 그 줄을 빼면 `AccountsModelTest` 20개 가운데 `leavingTheScreenDropsATestAndItsLateResult` 하나만 실패합니다.
