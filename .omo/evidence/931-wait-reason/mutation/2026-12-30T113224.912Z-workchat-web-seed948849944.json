@@ -1,0 +1,231 @@
+{
+  "target": "the conversation of a work (web/workchat.js) and its turning mark (web/workchat.css)",
+  "seed": 948849944,
+  "count": 20,
+  "candidates": 133,
+  "excluded": {},
+  "ms": 12474,
+  "results": [
+    {
+      "id": "web/workchat.js#literal-swap#0#for (const { id, at } of asked) all.splice(all.findLastIndex((row) => Date.parse(row.at) <= Date.parse(at)) + 1, 0, { id: `question:${id}`, at, type: \"question\", question: id });",
+      "file": "web/workchat.js",
+      "line": 242,
+      "operator": "literal-swap",
+      "before": "\t\tfor (const { id, at } of asked) all.splice(all.findLastIndex((row) => Date.parse(row.at) <= Date.parse(at)) + 1, 0, { id: `question:${id}`, at, type: \"question\", question: id });",
+      "after": "\t\tfor (const { id, at } of asked) all.splice(all.findLastIndex((row) => Date.parse(row.at) <= Date.parse(at)) + 1, 0, { id: `question:${id}`, at, type: \"select\", question: id });",
+      "killedBy": "R01 every kind of row is drawn by the page's own function with its speaker and its tag, in the order of the conversation: work_chat_row:select",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "web/workchat.js#literal-swap#0#settle(rowsBox, rows, server, { key: (row) => row.id, mark: (row) => (row.type === \"head\" || row.type === \"question\" ? row.at : row), draw: drawRow });",
+      "file": "web/workchat.js",
+      "line": 376,
+      "operator": "literal-swap",
+      "before": "\t\tsettle(rowsBox, rows, server, { key: (row) => row.id, mark: (row) => (row.type === \"head\" || row.type === \"question\" ? row.at : row), draw: drawRow });",
+      "after": "\t\tsettle(rowsBox, rows, server, { key: (row) => row.id, mark: (row) => (row.type === \"head\" || row.type === \"select\" ? row.at : row), draw: drawRow });",
+      "killedBy": "R03 a row that comes again is drawn in its place, and what did not change stays the element it was: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "web/workchat.js#negation-removal#0#stopQuestion.classList.toggle(\"closed\", !asking);",
+      "file": "web/workchat.js",
+      "line": 368,
+      "operator": "negation-removal",
+      "before": "\t\tstopQuestion.classList.toggle(\"closed\", !asking);",
+      "after": "\t\tstopQuestion.classList.toggle(\"closed\", asking);",
+      "killedBy": "S01 the answer is stopped at once, and the whole work only after a question whose harmless choice has the focus: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "web/workchat.js#negation-removal#0#if (!request) return;",
+      "file": "web/workchat.js",
+      "line": 504,
+      "operator": "negation-removal",
+      "before": "\t\tif (!request) return;",
+      "after": "\t\tif (request) return;",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10035
+    },
+    {
+      "id": "web/workchat.js#literal-swap#0#result.setAttribute(\"aria-expanded\", String(!all.classList.contains(\"closed\")));",
+      "file": "web/workchat.js",
+      "line": 220,
+      "operator": "literal-swap",
+      "before": "\t\t\tresult.setAttribute(\"aria-expanded\", String(!all.classList.contains(\"closed\")));",
+      "after": "\t\t\tresult.setAttribute(\"aria-expanded\", String(!all.classList.contains(\"pending\")));",
+      "killedBy": "G02 what a tool gave stands short in its line, and a press shows all of it and hides it again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "web/workchat.js#equality-flip#0#case \"note\": return noteRow(row.note === \"error\" && row.text ? t(\"workchat.note.errorText\", { text: row.text }) : t(`workchat.note.${row.note}`), row.note === \"error\");",
+      "file": "web/workchat.js",
+      "line": 272,
+      "operator": "equality-flip",
+      "before": "\t\t\tcase \"note\": return noteRow(row.note === \"error\" && row.text ? t(\"workchat.note.errorText\", { text: row.text }) : t(`workchat.note.${row.note}`), row.note === \"error\");",
+      "after": "\t\t\tcase \"note\": return noteRow(row.note !== \"error\" && row.text ? t(\"workchat.note.errorText\", { text: row.text }) : t(`workchat.note.${row.note}`), row.note === \"error\");",
+      "killedBy": "R01 every kind of row is drawn by the page's own function with its speaker and its tag, in the order of the conversation: en",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "web/workchat.js#literal-swap#0#stopQuestion.classList.toggle(\"closed\", !asking);",
+      "file": "web/workchat.js",
+      "line": 368,
+      "operator": "literal-swap",
+      "before": "\t\tstopQuestion.classList.toggle(\"closed\", !asking);",
+      "after": "\t\tstopQuestion.classList.toggle(\"pending\", !asking);",
+      "killedBy": "S01 the answer is stopped at once, and the whole work only after a question whose harmless choice has the focus: buttons:workchat.stopWork.keep:0",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "web/workchat.js#negation-removal#0#stopWork.disabled = !offers.stopWork;",
+      "file": "web/workchat.js",
+      "line": 365,
+      "operator": "negation-removal",
+      "before": "\t\tstopWork.disabled = !offers.stopWork;",
+      "after": "\t\tstopWork.disabled = offers.stopWork;",
+      "killedBy": "S01 the answer is stopped at once, and the whole work only after a question whose harmless choice has the focus: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "web/workchat.js#equality-flip#0#if (openId !== workId) {",
+      "file": "web/workchat.js",
+      "line": 602,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (openId !== workId) {",
+      "after": "\t\t\tif (openId === workId) {",
+      "killedBy": "F01 opening a work, another one, a new connection and closing send the frames of the contract: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "web/workchat.js#equality-flip#2#const goesOn = (before?.type === \"tool\" || before?.type === \"question\" || (before?.type === \"answer\" && !before.ends)) && sameDay(before.at, row.at);",
+      "file": "web/workchat.js",
+      "line": 248,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst goesOn = (before?.type === \"tool\" || before?.type === \"question\" || (before?.type === \"answer\" && !before.ends)) && sameDay(before.at, row.at);",
+      "after": "\t\t\tconst goesOn = (before?.type === \"tool\" || before?.type === \"question\" || (before?.type !== \"answer\" && !before.ends)) && sameDay(before.at, row.at);",
+      "killedBy": "R01 every kind of row is drawn by the page's own function with its speaker and its tag, in the order of the conversation: undefined is not an object (evaluating 'before.ends')",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "web/workchat.js#negation-removal#0#stopAnswer.disabled = !offers.stopAnswer;",
+      "file": "web/workchat.js",
+      "line": 386,
+      "operator": "negation-removal",
+      "before": "\t\tstopAnswer.disabled = !offers.stopAnswer;",
+      "after": "\t\tstopAnswer.disabled = offers.stopAnswer;",
+      "killedBy": "S01 the answer is stopped at once, and the whole work only after a question whose harmless choice has the focus: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "web/workchat.css#look-condition-drop#0#:root[data-lite] .wc-turning { animation: none; }",
+      "file": "web/workchat.css",
+      "line": 129,
+      "operator": "look-condition-drop",
+      "before": ":root[data-lite] .wc-turning { animation: none; }",
+      "after": ".wc-turning { animation: none; }",
+      "killedBy": "V03 the turning mark of a running step stands still in the low-spec look and with reduced motion, and it stays in its place: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "web/workchat.js#literal-swap#0#all.classList.toggle(\"closed\");",
+      "file": "web/workchat.js",
+      "line": 219,
+      "operator": "literal-swap",
+      "before": "\t\t\tall.classList.toggle(\"closed\");",
+      "after": "\t\t\tall.classList.toggle(\"pending\");",
+      "killedBy": "G02 what a tool gave stands short in its line, and a press shows all of it and hides it again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "web/workchat.js#equality-flip#0#foot.hidden = work === null;",
+      "file": "web/workchat.js",
+      "line": 384,
+      "operator": "equality-flip",
+      "before": "\t\tfoot.hidden = work === null;",
+      "after": "\t\tfoot.hidden = work !== null;",
+      "killedBy": "C06 a press on a button that leaves the focus in the field ends the syllable being composed first, or it would come back into the emptied field: buttons:workchat.send:0",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "web/workchat.js#literal-swap#1#const goesOn = (before?.type === \"tool\" || before?.type === \"question\" || (before?.type === \"answer\" && !before.ends)) && sameDay(before.at, row.at);",
+      "file": "web/workchat.js",
+      "line": 248,
+      "operator": "literal-swap",
+      "before": "\t\t\tconst goesOn = (before?.type === \"tool\" || before?.type === \"question\" || (before?.type === \"answer\" && !before.ends)) && sameDay(before.at, row.at);",
+      "after": "\t\t\tconst goesOn = (before?.type === \"tool\" || before?.type === \"question\" || (before?.type === \"recheck\" && !before.ends)) && sameDay(before.at, row.at);",
+      "killedBy": "R01 every kind of row is drawn by the page's own function with its speaker and its tag, in the order of the conversation: en",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "web/workchat.js#negation-removal#0#const goesOn = (before?.type === \"tool\" || before?.type === \"question\" || (before?.type === \"answer\" && !before.ends)) && sameDay(before.at, row.at);",
+      "file": "web/workchat.js",
+      "line": 248,
+      "operator": "negation-removal",
+      "before": "\t\t\tconst goesOn = (before?.type === \"tool\" || before?.type === \"question\" || (before?.type === \"answer\" && !before.ends)) && sameDay(before.at, row.at);",
+      "after": "\t\t\tconst goesOn = (before?.type === \"tool\" || before?.type === \"question\" || (before?.type === \"answer\" && before.ends)) && sameDay(before.at, row.at);",
+      "killedBy": "R01 every kind of row is drawn by the page's own function with its speaker and its tag, in the order of the conversation: en",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "web/workchat.js#literal-swap#0#const starts = row.type === \"tool\" || row.type === \"question\";",
+      "file": "web/workchat.js",
+      "line": 247,
+      "operator": "literal-swap",
+      "before": "\t\t\tconst starts = row.type === \"tool\" || row.type === \"question\";",
+      "after": "\t\t\tconst starts = row.type === \"tool\" || row.type === \"select\";",
+      "killedBy": "R01 every kind of row is drawn by the page's own function with its speaker and its tag, in the order of the conversation: en",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "web/workchat.js#negation-removal#0#if (!writing) return;",
+      "file": "web/workchat.js",
+      "line": 347,
+      "operator": "negation-removal",
+      "before": "\t\tif (!writing) return;",
+      "after": "\t\tif (writing) return;",
+      "killedBy": "G01 a reply goes to the answer that ended a turn of the work, which carries the mark; what the work writes after it stands under a name of its own: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "web/workchat.js#negation-removal#0#clearSlot.hidden = !offers.clearSlot;",
+      "file": "web/workchat.js",
+      "line": 366,
+      "operator": "negation-removal",
+      "before": "\t\tclearSlot.hidden = !offers.clearSlot;",
+      "after": "\t\tclearSlot.hidden = offers.clearSlot;",
+      "killedBy": "H02 the slot of a finished work is emptied from the view, which says when that failed, and a work that runs offers its stop instead: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "web/workchat.js#statement-deletion#0#return el;#copy2",
+      "file": "web/workchat.js",
+      "line": 268,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\treturn el;",
+      "after": "",
+      "killedBy": "R01 every kind of row is drawn by the page's own function with its speaker and its tag, in the order of the conversation: en",
+      "verdict": "killed",
+      "ms": 67
+    }
+  ],
+  "survivors": []
+}

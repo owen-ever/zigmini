@@ -10,7 +10,10 @@ import { MUTATION_REGIONS } from "../unit/work-watch-stall.guards.ts";
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/work-watch-stall.guards.ts") };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	"src/work-watch.ts#relational-flip#0#...(holdEnded > record ? { occurrence: iso(holdEnded) } : {}) } });":
+		"They differ only when main takes its reason back in the very millisecond of the last record. The alert's key is then iso(record) either way, and nothing else reads the occurrence.",
+};
 
 test("work 567c0b80 guards kill a fresh seeded sample of the work watcher's stall-rule mutants", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);

@@ -33,7 +33,13 @@
 | 두 번째 | 173 | 6 | 4개를 잡는 확인을 더함 |
 | 남은 6개만 다시 | 6 | 2 | 동작이 같은 변이. 까닭은 `test/mutation/work-hold.test.ts`의 `EQUIVALENT`에 있음 |
 
-새 시드로 뽑아 도는 실행(`bun run test:mutation --base 2d6badf9b`)은 dev에 머지하기 전에 돌립니다. 결과는 이 폴더의 `mutation/`에 남깁니다.
+새 시드로 뽑아 도는 실행(`bun run test:mutation --base 2d6badf9b`, 커밋 `9c9a6d8db`의 코드, 2026-12-30 20:18~20:32 KST): 바뀐 줄을 보는 시험 45개 파일 가운데 44개가 통과했습니다. 기준 줄 5,359개는 모두 코드에 있습니다. `work-watch-stall`에서 변이 1개가 살아남았습니다(시드 1908237336).
+
+- 그 변이는 `stallJudge`의 `holdEnded > record`를 `>=`로 바꾼 것입니다. 두 시각이 같을 때만 갈리는데, 그때 알림의 키(`alertKey`)는 어느 쪽이든 `iso(record)`입니다. `occurrence`를 읽는 곳은 그 키뿐이므로 동작이 같습니다. 제품 코드는 바꾸지 않았습니다.
+- 이 까닭을 `work-watch-stall`의 `EQUIVALENT`에 적었습니다. `work-hold`에 적혀 있던 까닭은 정확하지 않아서 같은 글로 고쳤습니다.
+- 그 뒤 두 시험의 변이를 뽑지 않고 모두 돌렸습니다. `work-hold` 171개(시드 1659369037)와 `work-watch-stall` 76개(시드 1442380516)를 모두 잡았습니다.
+
+파일마다의 시드와 변이는 이 폴더의 `mutation/`에 있습니다. 살아남은 회차의 기록도 그대로 두었습니다. 결과를 JSON으로 남기지 않는 시험은 고른 목록(`*-mutation-select.json`)의 `outcomes`에 통과 여부만 있습니다.
 
 앱: `WorkModelMutationTest`, 시드 516167888399. 상태 글을 고르는 줄의 변이 3개를 모두 잡았습니다(`app/work-model-stopped-word.txt`).
 
@@ -44,7 +50,7 @@
 | `WorkStatusTest` | 19 | 1개 실패 | 통과 |
 | `WorkStatusScreenTest`, `WorkModelGuardTest` | 45, 4 | 1개 실패 | 통과 |
 
-`app/`의 그림 두 장은 테스트가 그린 화면입니다. 영어 "Waiting on work"는 카드에서 두 줄로 나오고 잘리지 않습니다. 한국어 "다른 작업 대기"는 한 줄입니다. 카드를 길게 누르면 맡은 작업의 이름이 나옵니다.
+`WorkStatusScreenTest`가 그린 화면(`android/app/build/screenshots/work-status-waiting-on-work-en.png`, `-ko.png`)을 눈으로 보았습니다. 저장소가 이 그림을 받지 않으므로 커밋에는 없습니다. 영어 "Waiting on work"는 카드에서 두 줄로 나오고 잘리지 않습니다. 한국어 "다른 작업 대기"는 한 줄입니다. 카드를 길게 누르면 맡은 작업의 이름이 나옵니다.
 
 ## 계약 테스트
 
