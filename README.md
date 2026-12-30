@@ -9,7 +9,7 @@ English | [한국어](README.ko.md)
 
 # zigmini: an AI agent on your own computer
 
-**Ask Zig the way you'd ask a person. Zig does the work and comes back to you with only what you have to decide.**
+**Ask Zig the way you'd ask a person. Zig does the work and only asks you about what's yours to decide.**
 
 It's a personal AI agent for your Mac or Windows PC. It works with the files and programs on that computer. You talk with it in your browser or in the Android app. It runs on the AI subscription you already have, for example Claude or ChatGPT.
 
@@ -46,7 +46,7 @@ Intel Macs, ARM PCs and Linux are not supported. We haven't tried Windows 11 yet
 
 You don't have to know the technical steps. Copy the text for your computer and give it to an AI. The AI follows our setup guide step by step. The last step is yours, because it asks for your consent.
 
-> **Read this before you install.** The agent can do what your own user account can do. The gateway runs it with the permission preset `full-access`: the agent does not ask for approval each time it uses a tool, and its commands run without a sandbox, with the permissions of your macOS or Windows user account. Requests from a phone that you registered run with the same permissions. `zigmini setup` shows the full permission notice and installs only after you agree. See the [Permission notice](docs/setup.md#permission-notice).
+> **Read this before you install.** Zig and the works can do everything on this computer that your own account can do. They can read, change and delete your files, and they can run commands. They don't ask you each time, and nothing keeps them inside a closed-off area. A request from a phone that you registered runs the same way. The setup page shows you all of this and installs only after you agree. The exact terms are in the [Permission notice](docs/setup.md#permission-notice) (permission preset `full-access`, no sandbox).
 
 **On a Mac**, paste this into Claude Code on that Mac:
 
@@ -88,9 +88,9 @@ You need [Bun](https://bun.sh) 1.4.0 or later and, on Windows, [Git for Windows]
 
 <!-- IMAGE: screen-work | The Work status screen of the web: Zig, made of stars, in the middle, and the works with their minis around it | light and dark -->
 
-- Each work has a slot on the **Work status** screen, with its title, its state and its model.
-- Open a slot to read the conversation of that work. You can [write to the work yourself](docs/manual.md#talk-to-a-work-directly).
-- If a work breaks, you get a card. You cancel the work, send a new instruction or keep waiting.
+- Each work has a slot on the **Work status** screen, with its title, its state and the AI model it uses.
+- Click a slot to open the conversation of that work. You can [write to the work yourself](docs/manual.md#talk-to-a-work-directly).
+- If a work breaks, you get a "Broken work" card. Choose **Cancel**, **Send a new instruction** or **Keep waiting**.
 
 ### Answer in one place
 
@@ -104,25 +104,25 @@ You need [Bun](https://bun.sh) 1.4.0 or later and, on Windows, [Git for Windows]
 <!-- IMAGE: screen-phone | Three screens of the Android app: the chat, a question card and the work status | light and dark -->
 
 - The Android app has the chat, the inbox and the work status, too.
-- Scan one QR code in the web settings to get the app, and another one to register the phone.
-- The phone connects to your computer over home Wi-Fi, Tailscale or your own HTTPS domain. With home Wi-Fi only, the connection is encrypted, the phone checks that it is your computer, and you allow each new phone on the computer. The app download then comes from GitHub.
+- Scan one QR code in the settings on the computer to get the app, and another one to register the phone.
+- At home, the phone connects over the same Wi-Fi. To use it elsewhere, connect with Tailscale or your own domain (https).
+- With **Home Wi-Fi only**, the connection is encrypted, the phone checks that it is your computer, and you allow each new phone on the computer. The app download then comes from GitHub.
 - One app can hold several computers and gets the notifications of all of them. Notifications only vibrate.
 
 ### Keep private values private
 
 <!-- IMAGE: screen-security | A security check card that holds a message with a made-up token | light and dark -->
 
-- Before a message goes to the engine, the gateway checks it for private keys, tokens and API keys, passwords, cookies, home folder paths, internal addresses and host names, email addresses, phone numbers and device ids. The check runs in the gateway's memory, with no network or disk access.
-- When it finds one, it holds the message and asks you. If you don't send it, the value never reaches the engine, its session files, the conversation history or the logs.
-- The [git security guard](docs/manual.md#git-security-guard) checks every `git commit` and `git push` that Zig and the works run. A finding stops git and puts a card in the inbox.
-- `zigmini scan` checks a repository for secret-like values and for the terms in your security baseline.
+- If your text has a password, an email address, a phone number or a similar value in it, it's stopped before it goes to the AI, and you're asked.
+- If you don't send it, the value doesn't go to the AI and doesn't stay in the conversation history. This check runs only on your computer.
+- When Zig or a work puts code into a repository, a value that looks secret stops it too, and you're asked.
 
 ### And more
 
-- **Start work by the clock.** A [scheduled run](docs/manual.md#scheduled-runs) starts a work once, every day or on chosen weekdays. A script can write the instruction. If the script prints nothing, no work starts.
+- **Start work by the clock.** A [scheduled run](docs/manual.md#scheduled-runs) starts a work once, every day or on chosen weekdays.
 - **Add a file.** Type `@` to attach an HTML, Markdown, text or PDF file from the Mac. See [Files on this Mac](docs/manual.md#files-on-this-mac).
-- **Say "Hey Zig".** On a Mac, speak instead of typing, and have the answers read aloud. Clap twice to turn wake-word listening on or off. In the app, tap the mic button and speak. The voice models (Whisper large-v3-turbo and Qwen3-TTS, on MLX) run on the Mac itself. Voice is off until you install it with one button on the web screen (about 8 GB).
-- **Keep the computer usable.** Agents run full tests, builds and other heavy commands through `zigmini heavy`, so these wait their turn. With [heavy slot auto-sizing](docs/manual.md#heavy-slots) on, the gateway sets how many run at once from the computer's CPU, memory and disk.
+- **Say "Hey Zig".** On a Mac, speak instead of typing, and have the answers read aloud. Clap twice to start listening for "Hey Zig", and twice again to stop. In the app, tap **Tap to talk**. Turning speech into text, and text into speech, happens on that Mac. You install voice separately with one button on the web screen (about 8 GB).
+- **Share the computer.** Work that needs a lot of the computer can wait its turn instead of running all at once.
 
 ## Read Zig at a glance
 
@@ -149,6 +149,15 @@ Look at the bolt, and you know how things stand. Zig takes these poses on the wo
 - The **engine** is omo-ai (oh-my-openagent) with a few changes in its source. `zigmini setup` downloads the finished build, checks it and installs it. The conversation with Zig and each work run as separate engine sessions.
 - Everything starts by itself when you log in to macOS or sign in to Windows. On a Mac, launchd starts the gateway and the bridge.
 - **Your data:** conversations and work records stay on your computer. To write an answer, the engine sends the conversation to the AI company that you signed in to. This project runs no server in between.
+
+## For developers
+
+- **What the security check finds.** Private keys, tokens and API keys, passwords, cookies, home folder paths, internal addresses and host names, email addresses, phone numbers and device ids. The gateway checks a message in its memory before the message goes to the engine, with no network or disk access. A value that you don't send never reaches the engine, its session files, the conversation history or the logs.
+- **Git security guard.** [This guard](docs/manual.md#git-security-guard) checks every `git commit` and `git push` that Zig and the works run. A finding stops git and puts a card in the inbox.
+- **Repository check.** `zigmini scan` checks a repository for secret-like values and for the terms in your security baseline.
+- **Heavy slots.** Agents run full tests, builds and other heavy commands through `zigmini heavy`. Turn on [Heavy slot auto-sizing](docs/manual.md#heavy-slots) in the settings, and these commands wait their turn. The gateway sets how many run at once from the CPU, memory and disk. A new installation has it off.
+- **Scripts for scheduled runs.** On a Mac, a script can write the instruction of a work. If the script prints nothing, no work starts.
+- **Voice models.** Whisper large-v3-turbo and Qwen3-TTS, on MLX.
 
 ## Guides and documents
 
