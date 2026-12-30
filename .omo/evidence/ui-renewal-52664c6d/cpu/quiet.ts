@@ -13,7 +13,16 @@ const ours = new Set<number>();
 for (let pid: number | undefined = process.pid; pid !== undefined && pid > 1 && !ours.has(pid); pid = parents.get(pid)) ours.add(pid);
 
 const name = (one: { kind: string | null; command: string | null }) => `${one.kind} ${(one.command ?? "?").slice(0, 60)}`;
-export const running = (): string[] => readHeavySlots(DIR).holders.filter((one) => !ours.has(one.pid)).map(name);
+/** The installed gateway while it is updated or in the first minute after a start: no heavy command, and it loads the Mac as well. */
+function gatewayAtWork(): string[] {
+	const list = Bun.spawnSync(["launchctl", "list"], { env: process.env }).stdout.toString();
+	const pid = (label: string) => new RegExp(`^(\\d+)\\t.*\\t${label}$`, "m").exec(list)?.[1];
+	if (pid("com.zigmini.updater")) return ["update of the gateway"];
+	const gateway = pid("com.zigmini.gateway");
+	const age = gateway ? Bun.spawnSync(["ps", "-o", "etime=", "-p", gateway], { env: process.env }).stdout.toString().trim() : "";
+	return age === "" || /^00:\d\d$/.test(age) ? ["start of the gateway"] : [];
+}
+export const running = (): string[] => [...readHeavySlots(DIR).holders.filter((one) => !ours.has(one.pid)).map(name), ...gatewayAtWork()];
 export const queued = (): string[] => readHeavySlots(DIR).waiting.filter((one) => !ours.has(one.pid)).map(name);
 
 /** Notes every other heavy command that runs from now until `stop`, also one that came and went between two looks. */

@@ -1,0 +1,727 @@
+{
+ "seconds": 10,
+ "rounds": 2,
+ "android": "35",
+ "rows": [
+  {
+   "round": 1,
+   "app": "old",
+   "state": "idle",
+   "cpuPercent": 0,
+   "phonePercent": 13.1,
+   "megabytes": 83,
+   "framesPerSecond": 0,
+   "msPerFrame": 0,
+   "threads": {
+    "screen": 0,
+    "drawing": 0,
+    "others": 0
+   },
+   "memory": {
+    "Java Heap": 12.6,
+    "Native Heap": 13.6,
+    "Code": 0.8,
+    "Stack": 2.7,
+    "Graphics": 0,
+    "Private Other": 40.1,
+    "System": 13.2
+   }
+  },
+  {
+   "round": 1,
+   "app": "old",
+   "state": "scrolling",
+   "cpuPercent": 40.1,
+   "phonePercent": 85.6,
+   "megabytes": 89,
+   "framesPerSecond": 63,
+   "msPerFrame": 6.4,
+   "threads": {
+    "screen": 14.7,
+    "drawing": 16.1,
+    "others": 9.1
+   },
+   "memory": {
+    "Java Heap": 15,
+    "Native Heap": 14.2,
+    "Code": 0.9,
+    "Stack": 2.8,
+    "Graphics": 0,
+    "Private Other": 39.5,
+    "System": 16.4
+   }
+  },
+  {
+   "round": 1,
+   "app": "old",
+   "state": "typing",
+   "cpuPercent": 24.1,
+   "phonePercent": 54.1,
+   "megabytes": 97,
+   "framesPerSecond": 26.1,
+   "msPerFrame": 9.2,
+   "threads": {
+    "screen": 7,
+    "drawing": 16.2,
+    "others": 1.1
+   },
+   "memory": {
+    "Java Heap": 17.9,
+    "Native Heap": 16.1,
+    "Code": 1,
+    "Stack": 2.8,
+    "Graphics": 0,
+    "Private Other": 39.7,
+    "System": 19.6
+   }
+  },
+  {
+   "round": 1,
+   "app": "old",
+   "state": "skills on show",
+   "cpuPercent": 23.6,
+   "phonePercent": 56,
+   "megabytes": 94,
+   "framesPerSecond": 27.1,
+   "msPerFrame": 8.7,
+   "threads": {
+    "screen": 6.6,
+    "drawing": 16.1,
+    "others": 1.3
+   },
+   "memory": {
+    "Java Heap": 14.6,
+    "Native Heap": 16.7,
+    "Code": 1,
+    "Stack": 2.8,
+    "Graphics": 0,
+    "Private Other": 39.4,
+    "System": 19.6
+   }
+  },
+  {
+   "round": 1,
+   "app": "new",
+   "state": "idle",
+   "cpuPercent": 0,
+   "phonePercent": 7.9,
+   "megabytes": 93,
+   "framesPerSecond": 0,
+   "msPerFrame": 0,
+   "threads": {
+    "screen": 0,
+    "drawing": 0,
+    "others": 0
+   },
+   "memory": {
+    "Java Heap": 14.7,
+    "Native Heap": 14.2,
+    "Code": 5.2,
+    "Stack": 3,
+    "Graphics": 0,
+    "Private Other": 39.8,
+    "System": 16
+   }
+  },
+  {
+   "round": 1,
+   "app": "new",
+   "state": "scrolling",
+   "cpuPercent": 36.1,
+   "phonePercent": 78.2,
+   "megabytes": 94,
+   "framesPerSecond": 63.7,
+   "msPerFrame": 5.7,
+   "threads": {
+    "screen": 14.3,
+    "drawing": 14.7,
+    "others": 7.6
+   },
+   "memory": {
+    "Java Heap": 15.1,
+    "Native Heap": 14.2,
+    "Code": 5.2,
+    "Stack": 3,
+    "Graphics": 0,
+    "Private Other": 39.3,
+    "System": 17.6
+   }
+  },
+  {
+   "round": 1,
+   "app": "new",
+   "state": "typing",
+   "cpuPercent": 2.4,
+   "phonePercent": 12.8,
+   "megabytes": 98,
+   "framesPerSecond": 2.1,
+   "msPerFrame": 11.4,
+   "threads": {
+    "screen": 0.7,
+    "drawing": 1.3,
+    "others": 0.3
+   },
+   "memory": {
+    "Java Heap": 15.4,
+    "Native Heap": 15.2,
+    "Code": 5.3,
+    "Stack": 3,
+    "Graphics": 0,
+    "Private Other": 39.1,
+    "System": 19.6
+   }
+  },
+  {
+   "round": 1,
+   "app": "new",
+   "state": "skills on show",
+   "cpuPercent": 22.2,
+   "phonePercent": 53.3,
+   "megabytes": 98,
+   "framesPerSecond": 26.9,
+   "msPerFrame": 8.2,
+   "threads": {
+    "screen": 5.8,
+    "drawing": 15.6,
+    "others": 1
+   },
+   "memory": {
+    "Java Heap": 17.2,
+    "Native Heap": 14.9,
+    "Code": 5.3,
+    "Stack": 1.9,
+    "Graphics": 0,
+    "Private Other": 39.2,
+    "System": 19.9
+   }
+  },
+  {
+   "round": 1,
+   "app": "new, low-spec",
+   "state": "idle",
+   "cpuPercent": 0,
+   "phonePercent": 7,
+   "megabytes": 93,
+   "framesPerSecond": 0,
+   "msPerFrame": 0,
+   "threads": {
+    "screen": 0,
+    "drawing": 0,
+    "others": 0.1
+   },
+   "memory": {
+    "Java Heap": 14.7,
+    "Native Heap": 13.8,
+    "Code": 5.1,
+    "Stack": 3.2,
+    "Graphics": 0,
+    "Private Other": 39.8,
+    "System": 16.4
+   }
+  },
+  {
+   "round": 1,
+   "app": "new, low-spec",
+   "state": "scrolling",
+   "cpuPercent": 33.8,
+   "phonePercent": 75.4,
+   "megabytes": 94,
+   "framesPerSecond": 64,
+   "msPerFrame": 5.3,
+   "threads": {
+    "screen": 12.6,
+    "drawing": 15.2,
+    "others": 6.4
+   },
+   "memory": {
+    "Java Heap": 14.6,
+    "Native Heap": 13.7,
+    "Code": 5.2,
+    "Stack": 3.2,
+    "Graphics": 0,
+    "Private Other": 39.3,
+    "System": 17.7
+   }
+  },
+  {
+   "round": 1,
+   "app": "new, low-spec",
+   "state": "typing",
+   "cpuPercent": 2.2,
+   "phonePercent": 11.5,
+   "megabytes": 97,
+   "framesPerSecond": 2.1,
+   "msPerFrame": 10.5,
+   "threads": {
+    "screen": 0.7,
+    "drawing": 1.4,
+    "others": 0.3
+   },
+   "memory": {
+    "Java Heap": 15.2,
+    "Native Heap": 14.7,
+    "Code": 5.3,
+    "Stack": 3.3,
+    "Graphics": 0,
+    "Private Other": 39.1,
+    "System": 19.6
+   }
+  },
+  {
+   "round": 1,
+   "app": "new, low-spec",
+   "state": "skills on show",
+   "cpuPercent": 2.1,
+   "phonePercent": 12.3,
+   "megabytes": 94,
+   "framesPerSecond": 2.1,
+   "msPerFrame": 10,
+   "threads": {
+    "screen": 0.6,
+    "drawing": 1.5,
+    "others": 0.2
+   },
+   "memory": {
+    "Java Heap": 13.5,
+    "Native Heap": 13.9,
+    "Code": 5.3,
+    "Stack": 2,
+    "Graphics": 0,
+    "Private Other": 39.2,
+    "System": 19.8
+   }
+  },
+  {
+   "round": 2,
+   "app": "old",
+   "state": "idle",
+   "cpuPercent": 0,
+   "phonePercent": 16.9,
+   "megabytes": 83,
+   "framesPerSecond": 0,
+   "msPerFrame": 0,
+   "threads": {
+    "screen": 0,
+    "drawing": 0,
+    "others": 0
+   },
+   "memory": {
+    "Java Heap": 12.6,
+    "Native Heap": 13.6,
+    "Code": 0.8,
+    "Stack": 2.8,
+    "Graphics": 0,
+    "Private Other": 40.2,
+    "System": 13.1
+   }
+  },
+  {
+   "round": 2,
+   "app": "old",
+   "state": "scrolling",
+   "cpuPercent": 38.8,
+   "phonePercent": 83.9,
+   "megabytes": 89,
+   "framesPerSecond": 63,
+   "msPerFrame": 6.2,
+   "threads": {
+    "screen": 14.2,
+    "drawing": 15.6,
+    "others": 9.1
+   },
+   "memory": {
+    "Java Heap": 15,
+    "Native Heap": 14.2,
+    "Code": 0.8,
+    "Stack": 2.9,
+    "Graphics": 0,
+    "Private Other": 39.5,
+    "System": 16.4
+   }
+  },
+  {
+   "round": 2,
+   "app": "old",
+   "state": "typing",
+   "cpuPercent": 25.5,
+   "phonePercent": 58.5,
+   "megabytes": 97,
+   "framesPerSecond": 26.8,
+   "msPerFrame": 9.5,
+   "threads": {
+    "screen": 7.2,
+    "drawing": 17.1,
+    "others": 1.3
+   },
+   "memory": {
+    "Java Heap": 17.8,
+    "Native Heap": 16.2,
+    "Code": 0.8,
+    "Stack": 3,
+    "Graphics": 0,
+    "Private Other": 39.7,
+    "System": 19.7
+   }
+  },
+  {
+   "round": 2,
+   "app": "old",
+   "state": "skills on show",
+   "cpuPercent": 25.6,
+   "phonePercent": 58.8,
+   "megabytes": 94,
+   "framesPerSecond": 27.4,
+   "msPerFrame": 9.3,
+   "threads": {
+    "screen": 7.2,
+    "drawing": 17.2,
+    "others": 1.3
+   },
+   "memory": {
+    "Java Heap": 14.7,
+    "Native Heap": 16.7,
+    "Code": 0.8,
+    "Stack": 3,
+    "Graphics": 0,
+    "Private Other": 39.4,
+    "System": 19.7
+   }
+  },
+  {
+   "round": 2,
+   "app": "new",
+   "state": "idle",
+   "cpuPercent": 0,
+   "phonePercent": 6.4,
+   "megabytes": 93,
+   "framesPerSecond": 0,
+   "msPerFrame": 0,
+   "threads": {
+    "screen": 0,
+    "drawing": 0,
+    "others": 0
+   },
+   "memory": {
+    "Java Heap": 14.9,
+    "Native Heap": 14,
+    "Code": 5.1,
+    "Stack": 2.6,
+    "Graphics": 0,
+    "Private Other": 39.6,
+    "System": 16.5
+   }
+  },
+  {
+   "round": 2,
+   "app": "new",
+   "state": "scrolling",
+   "cpuPercent": 36.2,
+   "phonePercent": 80.2,
+   "megabytes": 94,
+   "framesPerSecond": 63.5,
+   "msPerFrame": 5.7,
+   "threads": {
+    "screen": 14.2,
+    "drawing": 15.9,
+    "others": 6.1
+   },
+   "memory": {
+    "Java Heap": 14.8,
+    "Native Heap": 14,
+    "Code": 5.1,
+    "Stack": 2.6,
+    "Graphics": 0,
+    "Private Other": 39.3,
+    "System": 17.8
+   }
+  },
+  {
+   "round": 2,
+   "app": "new",
+   "state": "typing",
+   "cpuPercent": 2.2,
+   "phonePercent": 11.5,
+   "megabytes": 97,
+   "framesPerSecond": 2.1,
+   "msPerFrame": 10.5,
+   "threads": {
+    "screen": 0.6,
+    "drawing": 1.4,
+    "others": 0.3
+   },
+   "memory": {
+    "Java Heap": 15.4,
+    "Native Heap": 15.1,
+    "Code": 5.2,
+    "Stack": 2.6,
+    "Graphics": 0,
+    "Private Other": 39.1,
+    "System": 19.8
+   }
+  },
+  {
+   "round": 2,
+   "app": "new",
+   "state": "skills on show",
+   "cpuPercent": 25.5,
+   "phonePercent": 56,
+   "megabytes": 99,
+   "framesPerSecond": 25.9,
+   "msPerFrame": 9.8,
+   "threads": {
+    "screen": 7.2,
+    "drawing": 17.4,
+    "others": 1.2
+   },
+   "memory": {
+    "Java Heap": 17.2,
+    "Native Heap": 15,
+    "Code": 5.2,
+    "Stack": 1.9,
+    "Graphics": 0,
+    "Private Other": 39.2,
+    "System": 20.1
+   }
+  },
+  {
+   "round": 2,
+   "app": "new, low-spec",
+   "state": "idle",
+   "cpuPercent": 0,
+   "phonePercent": 6,
+   "megabytes": 93,
+   "framesPerSecond": 0,
+   "msPerFrame": 0,
+   "threads": {
+    "screen": 0,
+    "drawing": 0,
+    "others": 0
+   },
+   "memory": {
+    "Java Heap": 14.6,
+    "Native Heap": 13.7,
+    "Code": 5.2,
+    "Stack": 3,
+    "Graphics": 0,
+    "Private Other": 39.6,
+    "System": 16.4
+   }
+  },
+  {
+   "round": 2,
+   "app": "new, low-spec",
+   "state": "scrolling",
+   "cpuPercent": 35.3,
+   "phonePercent": 77.9,
+   "megabytes": 94,
+   "framesPerSecond": 63.6,
+   "msPerFrame": 5.5,
+   "threads": {
+    "screen": 13.7,
+    "drawing": 14.8,
+    "others": 6.7
+   },
+   "memory": {
+    "Java Heap": 14.9,
+    "Native Heap": 13.8,
+    "Code": 5.2,
+    "Stack": 3,
+    "Graphics": 0,
+    "Private Other": 39.3,
+    "System": 17.8
+   }
+  },
+  {
+   "round": 2,
+   "app": "new, low-spec",
+   "state": "typing",
+   "cpuPercent": 2.2,
+   "phonePercent": 11,
+   "megabytes": 97,
+   "framesPerSecond": 2.1,
+   "msPerFrame": 10.5,
+   "threads": {
+    "screen": 0.6,
+    "drawing": 1.2,
+    "others": 0.3
+   },
+   "memory": {
+    "Java Heap": 15.3,
+    "Native Heap": 14.8,
+    "Code": 5.3,
+    "Stack": 3.1,
+    "Graphics": 0,
+    "Private Other": 39.1,
+    "System": 19.7
+   }
+  },
+  {
+   "round": 2,
+   "app": "new, low-spec",
+   "state": "skills on show",
+   "cpuPercent": 2.2,
+   "phonePercent": 11.3,
+   "megabytes": 94,
+   "framesPerSecond": 2.2,
+   "msPerFrame": 10,
+   "threads": {
+    "screen": 0.6,
+    "drawing": 1.4,
+    "others": 0.1
+   },
+   "memory": {
+    "Java Heap": 13.6,
+    "Native Heap": 14,
+    "Code": 5.3,
+    "Stack": 2.1,
+    "Graphics": 0,
+    "Private Other": 39.2,
+    "System": 19.8
+   }
+  },
+  {
+   "round": 1,
+   "app": "old",
+   "state": "works move",
+   "cpuPercent": 39.4,
+   "phonePercent": 53.8,
+   "megabytes": 94,
+   "framesPerSecond": 64,
+   "msPerFrame": 6.2,
+   "threads": {
+    "screen": 26.8,
+    "drawing": 13.3,
+    "others": 0.4
+   },
+   "memory": {
+    "Java Heap": 16.7,
+    "Native Heap": 18.7,
+    "Code": 0.9,
+    "Stack": 2.9,
+    "Graphics": 0,
+    "Private Other": 39.6,
+    "System": 15.6
+   }
+  },
+  {
+   "round": 1,
+   "app": "new",
+   "state": "works move",
+   "cpuPercent": 33.1,
+   "phonePercent": 48,
+   "megabytes": 109,
+   "framesPerSecond": 32.1,
+   "msPerFrame": 10.3,
+   "threads": {
+    "screen": 22.6,
+    "drawing": 10.9,
+    "others": 0.2
+   },
+   "memory": {
+    "Java Heap": 20.3,
+    "Native Heap": 21.7,
+    "Code": 5.4,
+    "Stack": 3.3,
+    "Graphics": 0,
+    "Private Other": 40,
+    "System": 17.8
+   }
+  },
+  {
+   "round": 1,
+   "app": "new, low-spec",
+   "state": "works move",
+   "cpuPercent": 33.5,
+   "phonePercent": 48.2,
+   "megabytes": 108,
+   "framesPerSecond": 32,
+   "msPerFrame": 10.5,
+   "threads": {
+    "screen": 23,
+    "drawing": 11.1,
+    "others": 0.2
+   },
+   "memory": {
+    "Java Heap": 20.1,
+    "Native Heap": 20.6,
+    "Code": 5.4,
+    "Stack": 3.2,
+    "Graphics": 0,
+    "Private Other": 40.1,
+    "System": 18.9
+   }
+  },
+  {
+   "round": 2,
+   "app": "old",
+   "state": "works move",
+   "cpuPercent": 39.1,
+   "phonePercent": 53.2,
+   "megabytes": 96,
+   "framesPerSecond": 64.2,
+   "msPerFrame": 6.1,
+   "threads": {
+    "screen": 26.5,
+    "drawing": 13.3,
+    "others": 0.5
+   },
+   "memory": {
+    "Java Heap": 16.8,
+    "Native Heap": 18.8,
+    "Code": 0.9,
+    "Stack": 3.2,
+    "Graphics": 0,
+    "Private Other": 39.6,
+    "System": 16.9
+   }
+  },
+  {
+   "round": 2,
+   "app": "new",
+   "state": "works move",
+   "cpuPercent": 33.4,
+   "phonePercent": 48.3,
+   "megabytes": 109,
+   "framesPerSecond": 32.1,
+   "msPerFrame": 10.4,
+   "threads": {
+    "screen": 23.1,
+    "drawing": 10.7,
+    "others": 0.2
+   },
+   "memory": {
+    "Java Heap": 20.1,
+    "Native Heap": 21,
+    "Code": 5.4,
+    "Stack": 3.4,
+    "Graphics": 0,
+    "Private Other": 40.1,
+    "System": 19
+   }
+  },
+  {
+   "round": 2,
+   "app": "new, low-spec",
+   "state": "works move",
+   "cpuPercent": 33.3,
+   "phonePercent": 47.5,
+   "megabytes": 108,
+   "framesPerSecond": 32,
+   "msPerFrame": 10.4,
+   "threads": {
+    "screen": 22.8,
+    "drawing": 11,
+    "others": 0.1
+   },
+   "memory": {
+    "Java Heap": 20,
+    "Native Heap": 20.4,
+    "Code": 5.4,
+    "Stack": 3.2,
+    "Graphics": 0,
+    "Private Other": 40,
+    "System": 18.9
+   }
+  }
+ ]
+}

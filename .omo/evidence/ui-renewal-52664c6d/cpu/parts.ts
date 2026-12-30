@@ -24,9 +24,11 @@ const LOGO_ALONE = `document.querySelectorAll(".send-modes").forEach((el) => el.
 const AT_WORK = `${news("activity.updated", '{ main: true, works: 0, state: "busy", rev: 3e6 }')} ${news("progress.update", '{ itemId: "p1", kind: "read", status: "inProgress", summary: "x" }')}`;
 const WORKS_RUN = `{ const at = (minutes) => new Date(Date.now() - minutes * 60_000).toISOString(); const works = [2, 6, 9].map((minutes, i) => ({ kind: "work", id: "w" + i, conv: "main", title: "Sort the travel photos " + (i + 1), state: "running", updatedAt: at(minutes), reported: 0, model: { provider: "anthropic-subscription", id: "opus-5-5", thinkingLevel: "high", at: at(60) } }));
 	${news("work.status", '{ rev: 1_000_001, items: [{ kind: "session", id: "main", conv: "main", title: "main", state: "idle", updatedAt: at(1) }, ...works], slots: [...works, null, null, null], queued: 0 }')} document.getElementById("toggle-status").click(); }`;
+/** The work status drawing away and the logo in place: what is left of an idle page tells what the resting Zig in that drawing costs. */
+const NO_BOARD = `document.head.append(Object.assign(document.createElement("style"), { textContent: ".ws-graph { display: none !important; }" }))`;
 /** `pages`: the only pages that are measured in the state. */
 export const STATES: Record<string, { readonly query: string; readonly js?: string; readonly pages?: readonly string[] }> = {
-	idle: { query: "work=empty" }, "idle without the logo": { query: "work=empty", js: HOLD }, covered: { query: "work=empty", js: COVER },
+	idle: { query: "work=empty" }, "idle without the logo": { query: "work=empty", js: HOLD }, "idle without the work status": { query: "work=empty", js: NO_BOARD }, covered: { query: "work=empty", js: COVER },
 	typing: { query: "work=empty", js: TYPE }, "typing without the logo": { query: "work=empty", js: `${HOLD};${TYPE}` }, "skills on show": { query: "work=empty", js: RING }, "works move": { query: "work=normal" }, scrolling: { query: "work=empty", js: SCROLL },
 	"logo at work": { query: "work=empty", js: `${LOGO_ALONE} ${AT_WORK}`, pages: ["new", "new, high-spec"] }, "logo while works run": { query: "work=empty", js: `${LOGO_ALONE} ${WORKS_RUN}`, pages: ["new", "new, high-spec"] },
 	"at work without the logo": { query: "work=empty", js: `${LOGO_ALONE} ${HOLD}; ${AT_WORK}`, pages: ["new"] },
