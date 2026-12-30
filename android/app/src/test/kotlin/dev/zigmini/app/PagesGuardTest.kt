@@ -126,7 +126,7 @@ internal fun guardBadge(rule: PageRule) {
     assertEquals("99+", rule.badge(12345))
 }
 
-/** Mutation guard 7: Back closes the detail of a work only on the work page, which it covers; under another page the detail stays open and Back leaves that page. */
+/** Mutation guard 7: Back closes the detail of a work only on the work page, which it covers; from any other page Back leaves that page. */
 internal fun guardDetailBack(rule: PageRule) {
     for (page in AppPage.entries) {
         assertFalse("no detail is open on $page", rule.closesDetail(page, false))

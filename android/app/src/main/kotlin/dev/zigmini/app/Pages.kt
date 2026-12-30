@@ -8,7 +8,7 @@ import dev.zigmini.app.ui.accountLoginRunning
  * width, and where Back leads. They are plain functions, so they are tested without a device.
  *
  * The rule functions are written without inline helpers or default arguments on purpose: PagesMutationTest mutates their
- * bytecode, and such helpers compile to constants no input can observe. The last three change the state itself; they have a
+ * bytecode, and such helpers compile to constants no input can observe. The last four change the state itself; they have a
  * mutation test of their own (MoreFirstScreenMutationTest).
  */
 
@@ -80,8 +80,8 @@ internal fun backFrom(page: AppPage, more: MorePage?, failed: Boolean): PagePlac
 }
 
 /**
- * Whether Back closes the detail of a work: it covers the work page, so Back leads to that page before any other place. The
- * detail stays open under another page, and Back leaves that page by [backFrom].
+ * Whether Back closes the detail of a work: it covers the work page, so Back leads to that page before any other place. Every
+ * other page closes the detail itself ([pageShown]), and Back leaves that page by [backFrom].
  */
 internal fun backClosesDetail(page: AppPage, detailOpen: Boolean): Boolean {
     if (page != AppPage.Work) return false
@@ -113,21 +113,27 @@ fun switchBeside(width: Int, title: Int, switch: Int, gap: Int): Boolean {
     return width - title - gap >= switch
 }
 
-/** The accounts screen as closing leaves it: a sign-in that still runs stays (the user comes back to it from the browser), an ended one and a test go. */
-internal fun AccountsState.closed(): AccountsState = copy(open = false, error = null, savedKey = null, test = null, login = login.takeIf(::accountLoginRunning))
+/** The accounts screen as closing leaves it: a sign-in that still runs stays (the user comes back to it from the browser), an ended one, a test and a removal go. */
+internal fun AccountsState.closed(): AccountsState =
+    copy(open = false, error = null, savedKey = null, test = null, removal = null, login = login.takeIf(::accountLoginRunning))
 
 /** [state] with the screen of More closed that is open: what that screen held open for itself (the accounts, the security lists, the manual) closes with it. */
-internal fun leftMoreScreen(state: UiState): UiState = state.copy(
+private fun leftMoreScreen(state: UiState): UiState = state.copy(
     morePage = null, manual = null, fontSample = null, allowedValues = state.allowedValues.copy(open = false),
     accounts = if (state.accounts.open) state.accounts.closed() else state.accounts,
 )
 
 /**
  * [state] with [page] shown. Every way to another page comes through here (the bar and the rail, Back, a notification, a
- * question's card, the detail of a work), so the screen of More that was open closes and More starts at its list the next time
- * (bug 902). More itself, pressed again, keeps its screen; an app that was only away changes no page and keeps it too.
+ * question's card, the detail of a work, a screen of More by [moreShown]), so what was open on the page that is left closes, and
+ * that page starts at its first screen the next time: More at its list (bug 902), the work page without the detail of a work.
+ * The page that shows, pressed again, keeps what is open on it; an app that was only away changes no page and keeps it too.
  */
 internal fun pageShown(state: UiState, page: AppPage): UiState {
-    if (page == AppPage.More) return state.copy(page = page)
-    return leftMoreScreen(state).copy(page = page)
+    val left = if (page == AppPage.Work) state else state.copy(workDetail = null)
+    if (page == AppPage.More) return left.copy(page = page)
+    return leftMoreScreen(left).copy(page = page)
 }
+
+/** [state] with the screen [more] of the More page shown, or its list for null, from whatever page and in place of the screen of More that was open. */
+internal fun moreShown(state: UiState, more: MorePage?): UiState = pageShown(leftMoreScreen(state), AppPage.More).copy(morePage = more)

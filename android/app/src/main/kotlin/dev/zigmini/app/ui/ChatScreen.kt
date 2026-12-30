@@ -64,9 +64,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
@@ -159,7 +161,8 @@ private val MENU_GAP = 6.dp
 /**
  * The chat page. The draft lives here so the slash menu over the chat and the composer share it: a draft that is one
  * `/word` opens the menu (web/app.js slashQuery), and picking an entry replaces the draft without sending anything.
- * [railed]: the page stands beside the rail of a wide screen, where a line divides its head from the messages.
+ * [railed]: the page stands beside the rail of a wide screen, where a line divides its head from the messages. Without it the
+ * messages fade under the head.
  */
 @Composable
 fun ChatScreen(state: UiState, actions: AppActions, railed: Boolean = false) {
@@ -321,7 +324,7 @@ fun ChatScreen(state: UiState, actions: AppActions, railed: Boolean = false) {
         ChatNotices(state, actions, bottom.appUpdate, Modifier.padding(start = 16.dp, end = 16.dp, top = if (railed) 12.dp else 0.dp))
         Box(Modifier.weight(1f).fillMaxWidth().onSizeChanged { chatHeight = it.height }) {
             Box(Modifier.fillMaxSize().sendModeBackdrop(backdrop, Zig.bg)) {
-                MessageList(state.chat.items, state.outbox.entries.filter { it.conv == state.chat.conv }, state.hasOlder, state.serverUrl, actions, state.focusAction, state.inbox, state.security, online = state.connection == GatewaySocket.State.OPEN, referencesEnabled = !state.sendingImages, sentDocuments = state.sentDocuments, hostSupported = state.hostSupported, navLiftDp = sendModeStackDp(shownModes.size), corner = handCorner(state.hand))
+                MessageList(state.chat.items, state.outbox.entries.filter { it.conv == state.chat.conv }, state.hasOlder, state.serverUrl, actions, state.focusAction, state.inbox, state.security, online = state.connection == GatewaySocket.State.OPEN, referencesEnabled = !state.sendingImages, sentDocuments = state.sentDocuments, hostSupported = state.hostSupported, navLiftDp = sendModeStackDp(shownModes.size), corner = handCorner(state.hand), fades = !railed)
             }
             if (state.memoOpen) BackHandler { actions.setMemoOpen(false) }
             Floating(state.memoOpen, Modifier.matchParentSize()) { MemoPanel(state, actions, Modifier.fillMaxSize()) }
@@ -564,6 +567,16 @@ private val PAGE_EDGE = 18.dp
 
 /** Between two messages, and between a reply and the message before it. */
 private val ROW_GAP = 16.dp
+
+/** Under a head without a line the messages fade into the page over this height (improvement 914), as the photos of the composer do at a side. */
+private val HEAD_FADE = 24.dp
+
+/**
+ * The chat begins this far under that head, and a message it goes to stops there. Every row leaves 8dp or more above what it shows
+ * (the least is ChatCardPlace), so nothing the chat stops at stands in the fade.
+ */
+private val HEAD_ROOM = 16.dp
+
 /** How far below the screen the end of the chat may stand and the chat still follows it, as in the web page. */
 private val FOLLOW_SLACK = 40.dp
 
@@ -735,6 +748,7 @@ private fun MessageList(
     hostSupported: Boolean,
     navLiftDp: Int,
     corner: Alignment,
+    fades: Boolean,
 ) {
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -812,7 +826,10 @@ private fun MessageList(
     val readKey = items.lastOrNull { it is ChatItem.User }?.key
     val profile = LocalProfile.current
     val lang = LocalUiLanguage.current
-    LazyColumn(Modifier.fillMaxSize().keepsPlace(list) { follows }.nestedScroll(hand).testTag("messages"), state = list, contentPadding = PaddingValues(bottom = ROW_GAP)) {
+    LazyColumn(
+        Modifier.fillMaxSize().then(if (fades) Modifier.fadesUnderHead(Zig.bg) else Modifier).keepsPlace(list) { follows }.nestedScroll(hand).testTag("messages"),
+        state = list, contentPadding = PaddingValues(top = if (fades) HEAD_ROOM else 0.dp, bottom = ROW_GAP),
+    ) {
         itemsIndexed(items, key = { _, item -> item.key }) { index, item ->
             val place = places.getOrNull(index)
             val follows = place?.follows == true
@@ -891,6 +908,25 @@ private fun AnswerStats(key: String, stats: TurnStats) {
         line, color = Zig.muted, fontSize = 11.sp, lineHeight = 15.sp,
         modifier = Modifier.padding(top = 4.dp).semantics { contentDescription = spoken }.testTag("answer-stats-$key"),
     )
+}
+
+/** How much of the page covers the messages [at] this part of the way down the fade. It eases at both ends, so neither shows as a line. */
+internal fun fadeCover(at: Float): Float = 1f - at * at * (3f - 2f * at)
+
+/** [fadeCover] from the head to the end of the fade, in [steps] equal steps. */
+internal fun fadeSteps(steps: Int): List<Float> = List(steps + 1) { fadeCover(it / steps.toFloat()) }
+
+/**
+ * Paints the [page] over the upper edge of the messages, dense at the head and clear at the end of the fade. It reads nothing of the
+ * list, so a scroll neither draws it again nor composes anything, and it takes no press and no word of TalkBack.
+ */
+private fun Modifier.fadesUnderHead(page: Color): Modifier = drawWithCache {
+    val fade = size.copy(height = HEAD_FADE.toPx())
+    val brush = Brush.verticalGradient(fadeSteps(8).map { page.copy(alpha = it) }, endY = fade.height)
+    onDrawWithContent {
+        drawContent()
+        drawRect(brush, size = fade)
+    }
 }
 
 private suspend fun LazyListState.toBottom(count: Int) {

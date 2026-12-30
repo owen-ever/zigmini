@@ -124,6 +124,32 @@ internal fun Modifier.confirmBox(danger: Boolean): Modifier =
     fillMaxWidth().clip(DecisionCardShape).background(Zig.input).border(1.dp, if (danger) Zig.dangerLine else Zig.neutral, DecisionCardShape)
         .padding(horizontal = 16.dp, vertical = 14.dp)
 
+/**
+ * The inline confirmation of a removal: what follows from it, the removal in the stop material, and the way out, which [keepModifier]
+ * can give the focus and which [keepEnabled] holds back while the removal runs. Its tags begin with [tag].
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun RemovalConfirm(
+    consequence: String,
+    tag: String,
+    removeLabel: String,
+    keepLabel: String,
+    enabled: Boolean,
+    confirm: () -> Unit,
+    keep: () -> Unit,
+    keepModifier: Modifier = Modifier,
+    keepEnabled: Boolean = true,
+) {
+    Column(Modifier.confirmBox(danger = true), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(consequence, color = Zig.warnInk, fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.testTag("$tag-consequence"))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            PillButton(removeLabel, ButtonKind.Stop, enabled = enabled, modifier = Modifier.testTag("$tag-confirm"), onClick = confirm)
+            PillButton(keepLabel, ButtonKind.Plain, enabled = keepEnabled, modifier = keepModifier.testTag("$tag-keep"), onClick = keep)
+        }
+    }
+}
+
 /** A finger needs this much height on a link, whatever its words show. */
 private val LINK_TOUCH = 44.dp
 

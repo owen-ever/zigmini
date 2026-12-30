@@ -132,6 +132,8 @@ import dev.zigmini.core.strings.SettingsStrings
 import dev.zigmini.app.ui.AccountAttention
 import dev.zigmini.app.ui.AccountCheck
 import dev.zigmini.app.ui.AccountLogin
+import dev.zigmini.app.ui.AccountRemoval
+import dev.zigmini.app.ui.AccountRemovalStep
 import dev.zigmini.app.ui.AccountTest
 import dev.zigmini.app.ui.AccountsListing
 import dev.zigmini.app.ui.AccountsState
@@ -140,12 +142,16 @@ import dev.zigmini.app.ui.accountErrorText
 import dev.zigmini.app.ui.accountLogin
 import dev.zigmini.app.ui.accountLoginAfter
 import dev.zigmini.app.ui.accountLoginRunning
+import dev.zigmini.app.ui.accountLoginWithout
+import dev.zigmini.app.ui.accountRemovalAfter
+import dev.zigmini.app.ui.accountSigningIn
 import dev.zigmini.app.ui.accountsAttentionOf
 import dev.zigmini.app.ui.accountsStatus
 import dev.zigmini.app.ui.answerAccountLogin
 import dev.zigmini.app.ui.appAccounts
 import dev.zigmini.app.ui.cancelAccountLogin
 import dev.zigmini.app.ui.pinAccount
+import dev.zigmini.app.ui.removeAccount
 import dev.zigmini.app.ui.saveAccountKey
 import dev.zigmini.app.ui.startAccountLogin
 import dev.zigmini.app.ui.testAccount
@@ -390,7 +396,7 @@ data class UiState(
     val usageSide: UsageSide = UsageSide.Left,
     /** Whether the side column of a wide screen is folded to its strip: a choice of this device, kept like [usageSide]. */
     val sideFolded: Boolean = false,
-    /** The work whose detail covers the work page (ui/WorkDetail.kt); null shows the page. It stays open while another page shows. */
+    /** The work whose detail covers the work page (ui/WorkDetail.kt); null shows the page, and also stands here while another page shows ([pageShown]). */
     val workDetail: WorkDetailView? = null,
 ) {
     val references: List<MessageReference> get() = draftReferences.takeIf { referenceConv == chat.conv }.orEmpty()
@@ -532,6 +538,7 @@ internal data class AppModelTestHooks(
     val saveAccountKey: suspend (String, String) -> String? = { _, _ -> error("accounts are not configured") },
     val pinAccount: suspend (String, String?) -> Unit = { _, _ -> error("accounts are not configured") },
     val testAccount: suspend (String, String) -> AccountCheck = { _, _ -> error("accounts are not configured") },
+    val removeAccount: suspend (String, String) -> Unit = { _, _ -> error("accounts are not configured") },
     val openUrl: (String) -> Unit = {},
     /** `GET /api/usage` as [GatewayApi.usage] answers it; the default is a gateway without it (404). */
     val usage: suspend () -> Usage? = { null },
@@ -860,9 +867,15 @@ class AppModel internal constructor(
 
     private fun UiState.at(place: PagePlace) = copy(page = place.page, morePage = place.more)
 
+    /** Goes to the page that [shown] makes of the state ([pageShown], [moreShown]). A detail of a work that closes on the way takes its read with it. */
+    private fun goTo(shown: (UiState) -> UiState) {
+        _ui.update(shown)
+        if (_ui.value.workDetail == null) workDetailLoad?.cancel()
+    }
+
     /** Shows [page] (work 52664c6d): the bar and the rail, and Back, which leads to the chat. The inbox reads its list again when it opens. */
     fun openPage(page: AppPage) {
-        _ui.update { pageShown(it, page) }
+        goTo { pageShown(it, page) }
         if (page == AppPage.Inbox && _ui.value.connection == GatewaySocket.State.OPEN) {
             loadInbox(reset = true)
             reloadSecurity()
@@ -879,8 +892,8 @@ class AppModel internal constructor(
             MorePage.Accounts -> openAccounts()
             MorePage.Security -> openAllowedValues()
             MorePage.Manual -> openManual(manualLangOf(_ui.value.uiLanguage))
-            MorePage.Gateway, MorePage.Language, MorePage.Version, null -> _ui.update {
-                if (sub == MorePage.Gateway && it.activeGateway == null) it else leftMoreScreen(it).copy(page = AppPage.More, morePage = sub)
+            MorePage.Gateway, MorePage.Language, MorePage.Version, null -> goTo {
+                if (sub == MorePage.Gateway && it.activeGateway == null) it else moreShown(it, sub)
             }
         }
     }
@@ -1528,7 +1541,7 @@ class AppModel internal constructor(
     fun openManual(lang: ManualLang) {
         val gateway = _ui.value.activeGateway
         val loading = ManualView(lang)
-        _ui.update { leftMoreScreen(it).copy(page = AppPage.More, morePage = MorePage.Manual, manual = loading) }
+        goTo { moreShown(it, MorePage.Manual).copy(manual = loading) }
         scope.launch {
             val view = try {
                 when (val result = if (testHooks != null) testHooks.manual(lang) else remote { manual(lang) }) {
@@ -1714,7 +1727,7 @@ class AppModel internal constructor(
             _ui.update { it.copy(notice = tx("app.originalElsewhere", "conv" to decision.ownerConv)) }
             return
         }
-        _ui.update { pageShown(it, AppPage.Chat).copy(focusAction = decision.originalActionId) }
+        goTo { pageShown(it, AppPage.Chat).copy(focusAction = decision.originalActionId) }
         seekFocus()
     }
 
@@ -2397,7 +2410,7 @@ class AppModel internal constructor(
     fun hideSecurity(id: String) = updateSecurity { it.hide(id) }
 
     fun openAllowedValues() {
-        _ui.update { leftMoreScreen(it).let { left -> left.copy(page = AppPage.More, morePage = MorePage.Security, allowedValues = left.allowedValues.copy(open = true)) } }
+        goTo { moreShown(it, MorePage.Security).let { more -> more.copy(allowedValues = more.allowedValues.copy(open = true)) } }
         reloadAllowedValues()
         reloadSecurityBaseline()
     }
@@ -2976,7 +2989,7 @@ class AppModel internal constructor(
         else I18n.t(AccountsStrings, "accounts.failed.read", _ui.value.uiLanguage, "detail" to describe(e))
 
     fun openAccounts() {
-        _ui.update { leftMoreScreen(it).let { left -> left.copy(page = AppPage.More, morePage = MorePage.Accounts, accounts = left.accounts.copy(open = true)) } }
+        goTo { moreShown(it, MorePage.Accounts).let { more -> more.copy(accounts = more.accounts.copy(open = true)) } }
         loadAccounts()
     }
 
@@ -3011,7 +3024,14 @@ class AppModel internal constructor(
                 updateAccounts { AccountsState(attention = it.attention) }
                 return@launch
             }
-            if (listing != null) updateAccounts { it.copy(supported = true, listing = listing, login = accountLoginAfter(it.login, listing.login)) }
+            if (listing != null) {
+                updateAccounts {
+                    it.copy(
+                        supported = true, listing = listing, login = accountLoginAfter(it.login, listing.login),
+                        removal = accountRemovalAfter(it.removal, listing.providers),
+                    )
+                }
+            }
             val status = try {
                 if (testHooks != null) testHooks.accountsStatus() else remote { accountsStatus(auth) }
             } catch (e: CancellationException) {
@@ -3023,7 +3043,7 @@ class AppModel internal constructor(
             if (s !== session) return@launch
             val unread = failure
             updateAccounts {
-                val known = if (status == null) it else it.copy(supported = true, ready = status.ready, engineUnsupported = status.unsupported)
+                val known = if (status == null) it else it.copy(supported = true, ready = status.ready, engineUnsupported = status.unsupported, states = status.states)
                 // An engine that cannot list says so in its status; the listing's own error would only repeat that.
                 known.copy(loading = false, readError = if (unread == null || known.engineUnsupported) null else accountsReadFailure(unread))
             }
@@ -3069,15 +3089,18 @@ class AppModel internal constructor(
     }
 
     /**
-     * One request of this phone at a time: a sign-in start, an answer, a cancel, a key, a pin or a [test]. A refusal leaves its
-     * reason, never what was sent: on the account for a test (nothing once the user left the screen), else at the head of the screen.
+     * One request of this phone at a time: a sign-in start, an answer, a cancel, a key, a pin, a [test] or a [removal]. A refusal leaves
+     * its reason, never what was sent: on the account for a test and a removal (nothing once the user left the screen), else at the head
+     * of the screen. [then] follows what the gateway did, and a refused removal too: the account may be gone or have another name.
      */
-    private fun accountRequest(call: suspend (Map<String, String>) -> (AccountsState) -> AccountsState, test: AccountTest? = null, then: () -> Unit) {
+    private fun accountRequest(
+        call: suspend (Map<String, String>) -> (AccountsState) -> AccountsState, test: AccountTest? = null, removal: AccountRemoval? = null, then: () -> Unit,
+    ) {
         val state = _ui.value
         if (state.connection != GatewaySocket.State.OPEN || state.accounts.busy) return
         val s = session
         val auth = languageAuth()
-        updateAccounts { it.copy(busy = true, error = null, savedKey = null, test = test) }
+        updateAccounts { it.copy(busy = true, error = null, savedKey = null, test = test, removal = removal) }
         scope.launch {
             try {
                 val change = call(auth)
@@ -3088,8 +3111,16 @@ class AppModel internal constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                if (s !== session) return@launch
                 val reason = accountFailure(e)
-                if (s === session) updateAccounts { if (test == null) it.copy(error = reason) else it.copy(test = it.test?.copy(error = reason)) }
+                updateAccounts {
+                    when {
+                        removal != null -> it.copy(removal = it.removal?.copy(step = AccountRemovalStep.REFUSED, error = reason))
+                        test != null -> it.copy(test = it.test?.copy(error = reason))
+                        else -> it.copy(error = reason)
+                    }
+                }
+                if (removal != null) then()
             } finally {
                 if (s === session) updateAccounts { it.copy(busy = false) }
             }
@@ -3157,6 +3188,29 @@ class AppModel internal constructor(
         val change: (AccountsState) -> AccountsState = { it.copy(test = it.test?.copy(check = check)) }
         change
     }, AccountTest(provider, name)) { loadAccounts() }
+
+    /** Improvement 913: opens the question under that account; nothing is sent before its answer. */
+    fun askAccountRemoval(provider: String, name: String) = updateAccounts { if (it.busy) it else it.copy(removal = AccountRemoval(provider, name)) }
+
+    fun keepAccount() = updateAccounts { if (it.removal?.step == AccountRemovalStep.ASKING) it.copy(removal = null) else it }
+
+    /** Removes the account the question is about. This phone's own running sign-in of that account ends first: nobody needs it any more. */
+    fun removeAccount() {
+        val asked = _ui.value.accounts.removal ?: return
+        if (asked.step != AccountRemovalStep.ASKING) return
+        val (provider, name) = asked
+        val signingIn = accountSigningIn(_ui.value.accounts.login, provider, name)
+        accountRequest({ auth ->
+            if (signingIn) {
+                if (testHooks != null) testHooks.cancelAccountLogin() else remote { cancelAccountLogin(auth) }
+            }
+            if (testHooks != null) testHooks.removeAccount(provider, name) else remote { removeAccount(provider, name, auth) }
+            val change: (AccountsState) -> AccountsState = {
+                it.copy(removal = it.removal?.copy(step = AccountRemovalStep.REMOVED), login = accountLoginWithout(it.login, provider, name))
+            }
+            change
+        }, removal = asked.copy(step = AccountRemovalStep.RUNNING)) { loadAccounts() }
+    }
 
     private fun applyAccountsAttention(attention: List<AccountAttention>) {
         if (attention == _ui.value.accounts.attention) return

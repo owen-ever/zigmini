@@ -188,6 +188,9 @@ class MainActivity : ComponentActivity() {
             saveAccountKey = model::saveAccountKey,
             pinAccount = model::pinAccount,
             testAccount = model::testAccount,
+            askAccountRemoval = model::askAccountRemoval,
+            removeAccount = model::removeAccount,
+            keepAccount = model::keepAccount,
             toolGrant = model::toolGrant,
             revokeToolGrant = model::revokeToolGrant,
         )

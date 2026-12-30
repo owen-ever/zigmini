@@ -11,8 +11,8 @@ import kotlin.random.Random
 
 /**
  * Mutation run for the rules of the chat's rows (work 52664c6d), local only like [ChatOrderMutationTest]: each run picks
- * [MUTANTS] code mutants of `rowPlaces` and `dayNear` in `ui/ChatScreen.kt` at random (ZGW_MUTATION_SEED replays a run;
- * ZGW_MUTANTS=all runs every mutant) and runs the three guards of [ChatRowsGuardTest] against each one. A surviving mutant
+ * [MUTANTS] code mutants of the rules of the rows and of the fade in `ui/ChatScreen.kt` at random (ZGW_MUTATION_SEED replays a run;
+ * ZGW_MUTANTS=all runs every mutant) and runs the guards of [ChatRowsGuardTest] against each one. A surviving mutant
  * fails the run; the log goes to build/mutation/chat-rows.txt.
  */
 class ChatRowsMutationTest {

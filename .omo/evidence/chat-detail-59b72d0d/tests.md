@@ -12,7 +12,7 @@
 
 ## 빨간 증거(8735b5c40의 web/)
 
-1차: 테스트 102개에서 새 테스트 16개만 실패하고, 전부터 있던 86개는 통과했습니다. F30, F31, D09가 들어간 2차는 아직 기다리는 중입니다.
+2차(11:57:53 ~ 11:59:37, 종료 코드 1): 테스트 105개에서 새 테스트 19개만 모두 실패하고, 전부터 있던 86개는 통과했습니다. 1차에는 새 테스트가 16개였고 결과는 같은 모양이었습니다(16개 실패, 86개 통과).
 
 | 테스트 | 실패한 곳 |
 |---|---|
@@ -22,9 +22,10 @@
 | S07 | `deepStrictEqual(called, [1, 1, 2])`: 숨긴 줄에도 맨 아래로 내려감 |
 | S08 | `deepStrictEqual([did, said], …)`: 이벤트 패널을 여닫을 때 줄을 다시 놓지 않음 |
 | 설정 묶음 / 스타일시트 | `toEqual(["look-settings", "chat-detail-settings", …])` / `toBe("none")` |
-| F27~F29 | `follow.keep is not a function` |
+| F27~F31 | `follow.keep is not a function` |
 | L04 | `m.readSteps is not a function` |
 | G05, P05 | `w.view.steps is not a function` |
+| D09 | `deepStrictEqual(lines, [2, 1, 2])`: 숨긴 줄만 있는 날에도 구분선이 남음(가운데 값이 2) |
 
 ## 뮤테이션
 

@@ -230,6 +230,10 @@ class AppActions(
     val pinAccount: (String, String?) -> Unit = { _, _ -> },
     /** Improvement 903: tests an account of a provider (provider, account name) with one short request. */
     val testAccount: (String, String) -> Unit = { _, _ -> },
+    /** Improvement 913: asks whether to remove an account (provider, account name); [removeAccount] does it, [keepAccount] closes the question. */
+    val askAccountRemoval: (String, String) -> Unit = { _, _ -> },
+    val removeAccount: () -> Unit = {},
+    val keepAccount: () -> Unit = {},
     /** 294: a tool card's grant from every page of its agent's grant list (decision id, proposal); null hides access management. */
     val toolGrant: (suspend (String, ToolGrantProposal) -> ToolGrantLookup)? = null,
     /** 294: revokes one grant at the revision on screen: agent id, grant id, operation id, expected revision. */
@@ -277,7 +281,7 @@ private val BAR_BOTTOM = 14.dp
 /**
  * The frame of the four pages (work 52664c6d): the bar under the page on a phone, the rail at its left from 600dp, and from
  * 800dp the side column beside the chat and the inbox. A page keeps its own state (the scroll position, a draft) while another
- * one shows, as the chat did under the inbox; only the screen of More that is open closes. Back closes the detail of a work for the
+ * one shows, as the chat did under the inbox; only an open screen of More and an open detail of a work close. Back closes that detail for the
  * work page, leaves a screen of More for its list and any other page for the chat; on the chat it is the system's.
  */
 @Composable

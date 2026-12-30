@@ -4,6 +4,8 @@ import dev.zigmini.app.ui.DayNear
 import dev.zigmini.app.ui.RowPlace
 import dev.zigmini.app.ui.dayLabel
 import dev.zigmini.app.ui.dayNear
+import dev.zigmini.app.ui.fadeCover
+import dev.zigmini.app.ui.fadeSteps
 import dev.zigmini.app.ui.followsAfterHand
 import dev.zigmini.app.ui.listMoved
 import dev.zigmini.app.ui.rowPlaces
@@ -23,9 +25,11 @@ internal class RowRules(
     val moved: (fromRow: Int, fromOffset: Int, row: Int, offset: Int) -> Int,
     val afterHand: (follows: Boolean, moved: Int, left: Float, atEnd: Boolean) -> Boolean,
     val waiting: (stored: List<Int?>, waiting: List<Int>) -> List<Int>,
+    val cover: (at: Float) -> Float,
+    val steps: (steps: Int) -> List<Float>,
 )
 
-internal val shippedRowRules = RowRules(::rowPlaces, ::dayNear, ::standsAtEnd, ::listMoved, ::followsAfterHand, ::waitingDays)
+internal val shippedRowRules = RowRules(::rowPlaces, ::dayNear, ::standsAtEnd, ::listMoved, ::followsAfterHand, ::waitingDays, ::fadeCover, ::fadeSteps)
 
 /** A day, in days since 1970. */
 private const val D = 20_000
@@ -105,6 +109,18 @@ internal fun guardWaitingDays(rules: RowRules) {
     assertEquals("nothing waits", emptyList<Int>(), rules.waiting(listOf(D), emptyList()))
 }
 
+/** Mutation guard 8 (improvement 914): the page covers everything at the head and nothing at the end of the fade, and it leaves slowly at both. */
+internal fun guardFadeCover(rules: RowRules) {
+    for ((at, cover) in listOf(0f to 1f, 0.25f to 0.84375f, 0.5f to 0.5f, 0.75f to 0.15625f, 1f to 0f)) assertEquals("at $at", cover, rules.cover(at), 1e-6f)
+}
+
+/** Mutation guard 9 (improvement 914): the steps of the fade are equal, and both of its ends are among them. */
+internal fun guardFadeSteps(rules: RowRules) {
+    assertEquals("one step", listOf(1f, 0f), rules.steps(1))
+    assertEquals("two steps", listOf(1f, 0.5f, 0f), rules.steps(2))
+    assertEquals("four steps", listOf(1f, 0.84375f, 0.5f, 0.15625f, 0f), rules.steps(4))
+}
+
 internal fun chatRowsGuards(rules: RowRules) {
     guardDayStarts(rules)
     guardReplies(rules)
@@ -113,9 +129,11 @@ internal fun chatRowsGuards(rules: RowRules) {
     guardListMoved(rules)
     guardAfterHand(rules)
     guardWaitingDays(rules)
+    guardFadeCover(rules)
+    guardFadeSteps(rules)
 }
 
-private val ROW_RULES = setOf("rowPlaces", "dayNear", "standsAtEnd", "listMoved", "followsAfterHand", "waitingDays")
+private val ROW_RULES = setOf("rowPlaces", "dayNear", "standsAtEnd", "listMoved", "followsAfterHand", "waitingDays", "fadeCover", "fadeSteps")
 
 internal object ChatRowsMutator : CodeMutator("dev.zigmini.app.ui.ChatScreenKt", { it in ROW_RULES }, emptyMap()) {
     /** [bytes] as `ChatScreenKt` in its own loader, called through reflection; [RowPlace] and [DayNear] come from the test class path. */
@@ -133,6 +151,7 @@ internal object ChatRowsMutator : CodeMutator("dev.zigmini.app.ui.ChatScreenKt",
             { fromRow, fromOffset, row, offset -> call("listMoved", fromRow, fromOffset, row, offset) as Int },
             { follows, moved, left, atEnd -> call("followsAfterHand", follows, moved, left, atEnd) as Boolean },
             { stored, waiting -> call("waitingDays", stored, waiting) as List<Int> },
+            { at -> call("fadeCover", at) as Float }, { steps -> call("fadeSteps", steps) as List<Float> },
         )
     }
 }
@@ -151,6 +170,10 @@ class ChatRowsGuardTest {
     @Test fun theWayUpLetsGoAtOnceAndTheWayDownFollowsAgainAtTheEnd() = guardAfterHand(shippedRowRules)
 
     @Test fun aTextThatWaitsBringsNoEarlierDayBack() = guardWaitingDays(shippedRowRules)
+
+    @Test fun thePageCoversTheMessagesAtTheHeadAndLeavesThemSlowly() = guardFadeCover(shippedRowRules)
+
+    @Test fun theStepsOfTheFadeAreEqualAndKeepBothEnds() = guardFadeSteps(shippedRowRules)
 
     @Test fun theUnmutatedClassLoadedApartPassesEveryGuard() = chatRowsGuards(ChatRowsMutator.rules(ChatRowsMutator.original))
 
