@@ -51,7 +51,7 @@
 | 위의 3번을 고치고 `test/bundle-f4f8f4e3`(d4770881b)과 세로선의 앱 커밋(f85310ecb)에 합친 코드 | 아직 안 돌림(컴파일도 아직) |
 | 뮤테이션(`WorkTalkMutationTest`, `MoreFirstScreenMutationTest`) | 아직 안 돌림 |
 | 2번의 테스트 두 개가 고치기 전 코드에서 실패하는지 | 아직 안 봄 |
-| 계약 테스트 `test/contract/work-chat-phones.contract.test.ts`(세 개) | 거절을 보는 두 개는 통과(12:16). 나머지 하나는 테스트가 HTTP 답에 없는 값을 찾은 잘못이었고, 고친 뒤에는 아직 돌리지 않음 |
+| 계약 테스트 `test/contract/work-chat-phones.contract.test.ts`(세 개) | 통과(13:23, 합친 커밋 d38137f1b 위). 승인된 폰의 테스트는 두 번 잘못 썼습니다. 이 테스트의 작업에는 세션 기록 파일이 없어서 main의 지시가 대화의 줄로 나오지 않는데, 그것을 기대했습니다. 이제 폰이 보낸 글을 그 폰이 다시 읽는지 봅니다. 서버의 코드는 그대로입니다 |
 | 계약 테스트의 뮤테이션 `test/mutation/work-chat-phones.test.ts` | 아직 안 돌림 |
 | 타입 검사(`bun run typecheck`) | 통과(12:16) |
 | 새 앱에서 1번과 접은 화면의 초점 테두리 | 아직 안 봄 |
