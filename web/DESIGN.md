@@ -445,55 +445,69 @@ Texts: `head.forceStatus.*` and `force.*` in web/i18n/main.js, composed by web/f
 sets them as DOM text only. Verification: test/unit/force-session-web.test.ts (guards doubling as mutation watchers in
 test/mutation/force-session-web.test.ts). Desktop, phone, light and dark browser QA belongs to the integration lane.
 
-## 13. Ultra send and Swarm send (work 013ff0d3; moving glass: work 270511de)
-Approved 2026-12-23: liquid glass with big waves, the deeper violet for Ultra, a little see-through and a bent rim; shown
-while text is typed. Two pills (`#send-modes` in the composer, 46px high, 12px corners, 8px apart, beside the composer and over the
-side column; circles of 46px where no whole column stands beside the chat; above the send button on a phone) offer a second and a third way to send the draft: main starts a new work with it, and that work
-runs with `ultrawork` or `mass-ulw`. A skill command typed into the chat is not a mode: main runs it itself. web/sendmode.js
-holds every decision and web/sendwaves.js the water; app.js only connects them.
-Place: beside the composer, so the reference, image and document rows, the text and the send button always stay free. On a phone
-they stand over the messages: the two scroll buttons move up 112px while the pills show, and where the message area is too short for
-that (a phone browser with its keyboard up) they stay away. There the memo spans the width, so the pills go while it is open.
+## 13. Radial skill buttons (work 8f3d9769; Ultra send and Swarm send: work 013ff0d3; moving glass: work 270511de)
+Approved 2026-12-30: a press on the send button turns it into Plain and opens Swarm and Ultra around it (`#send-modes`, a menu in the
+box of `#send`); the next press sends. Swarm and Ultra are a second and a third way to send the draft: main starts a new work with
+it, and that work runs with `mass-ulw` or `ultrawork`. A skill command typed into the chat is not a mode: main runs it itself.
+web/sendmode.js holds every decision and web/sendwaves.js the water; app.js only connects them.
+Why a press: the two used to stand beside the composer for as long as a text was written, over what waits in the side column, and over
+the messages on a phone. Whoever presses send has finished the text.
+Presses: two quick ones on the same spot are a plain send, also while the ring is still on its way: a button is in its place from the first
+moment, and only its face (`.send-face`) comes flying. One opening sends once. A press beside the buttons lands on `.send-outside`,
+which cannot be seen, and only closes; Escape does the same. The draft and the caret stay. The stop button lies above it and works.
+Keyboard: Enter, Cmd/Ctrl+Enter (Ultra) and Option/Alt+Enter (Swarm) send at once, without the ring. Enter or Space on the send button
+opens it with the focus on Plain; the arrows and Tab walk Plain, Swarm, Ultra, and Tab the stop button too. A held Enter sends nothing.
+Place: everything is measured from the middle of the send button, so it is the same at every width. Radius 124px, Swarm at 102 degrees
+(90 is straight above), Ultra at 138; one skill alone takes 102. Buttons of 60px, Plain 54px, all with corners of 14px. They stand on a
+band of 76px, 7% dark or light, which ends with the chat so that the side column stays free. The page behind is not dimmed.
+Layers: a side column that lies over the chat 25, the ring 28, the stop button 29, dialogs 30. `.send-outside` begins under the notice of
+a lost connection, like every layer that fills the screen (section 6).
+Low windows: `leanFor` turns both buttons down the ring, up to 42 degrees, so that Swarm keeps 8px to the top of what is on the screen,
+also over the keyboard of a phone. The two scroll buttons step up while the ring is open, and only where Swarm would lie on them;
+web/sendmode.js measures the way (`--step`), and without the room for it they are away until the ring closes (`no-room`).
 Low-spec mode: plain buttons with the same places, sizes and words; no picture is drawn and nothing blurs.
-Shown: the draft holds words and does not start with "/", no slash or @ menu is open, no session change, upload or document
-preparation blocks the send button, the gateway takes modes, no registered agent owns the conversation, and its command
-list has the skill (each mode on its own). Escape hides
-them until that conversation's draft is empty again. A shortcut for a mode the conversation lacks sends nothing and says so.
-Colours: custom properties on `.send-modes` (`--ultra-*`, `--swarm-*`, `--rainbow`). They belong to these pills only, are not
-page tokens, and none needs a dark page behind it: the words stand on the pill's own dense centre. The colours of the water
+Opens: the draft holds words and does not start with "/", no slash or @ menu is open, no session change, upload or document
+preparation blocks the send button, it counts no voice auto send, the gateway takes modes, no registered agent owns the conversation, and
+its command list has one of the skills (each mode on its own). Otherwise one press sends. The ring closes when one of these ends or
+another screen opens. A shortcut for a mode the conversation lacks sends nothing and says so.
+Tour: its step holds the ring open (`show`), with an empty composer too, and nothing it holds open can send.
+Colours: custom properties on `.send-modes` (`--ultra-*`, `--swarm-*`, `--rainbow`). They belong to these buttons only, are not
+page tokens, and none needs a dark page behind it: the words stand on the button's own dense centre. The colours of the water
 are in web/sendwaves.js, because a picture cannot read a custom property. Text is white on Ultra and #ffe6e3 on Swarm. The
 sent message's tag keeps its own colours.
 Glass: `backdrop-filter` blur everywhere; the SVG lens (`#send-lens`) bends the rim only where the browser is Chromium (class
 `refract`). Inside `.mat`, from the back: the glass tint, a soft dense centre (`.core`), for Ultra a denser plate right behind
 the words (`.dense`), the water (`.waves`), Ultra's two rainbow rings (`.ring`) or Swarm's glow (`.glow`), and the light that
 follows the pointer (`.glint`). At rest that light lies on top; while it follows the pointer it shines from below the dense
-centre, so the rim lights up and the words keep their contrast. Only `.mat` cuts to the pill's shape.
+centre, so the rim lights up and the words keep their contrast. Only `.mat` cuts to the button's shape.
 Contrast: every text keeps at least 4.5:1 on a white page at every moment of the water, measured over the whole box of the
-label, the shortcut and the icon. The plate exists for this; the rim, the rings and the see-through edge stay clear of it.
+name and the icon (2026-12-30, over the text of an answer, both looks: names 6.46, icons 5.5). The plate exists for this; the rim, the rings and the see-through edge stay clear of it.
 Motion at rest (approved exception): finished pictures only, painted once and then moved. The water, which the logo shares, is three layers, and a
 fourth under the pointer, the focus or a press; each layer slides by exactly the width of its picture and bobs. A ring is a
 painted rainbow that turns once in 7s behind a picture of the ring. Every step is on one clock of 24 a second (`steps()`),
 only `transform` and `translate` move, and the two motions of a layer use different properties. Softening and see-through are
-painted into the pictures and masks (the ring pictures by web/sendmode.js for the pill's width, the soft ring's glow in
+painted into the pictures and masks (the rim in `--rim-line` and `--rim-soft`, the soft one's glow in
 `--rainbow-bright`, the water's see-through in its mask), so the browser joins few layers on each frame (wave reuse study,
 2026-12-23). A way of making the water that paints again on every frame is not allowed here.
-Start of the water (improvement 871): the two pills never move alike. At each opening the first pill's water starts anywhere
-in a minute, and the second pill's 40 to 69 steps of the clock further (1.7 to 2.9s). In that range every slide and every bob
+Start of the water (improvement 871): the two buttons never move alike. At each opening the first one's water starts anywhere
+in a minute, and the second one's 40 to 69 steps of the clock further (1.7 to 2.9s). In that range every slide and every bob
 of every layer is at least a quarter of its round apart. web/sendwaves.js draws the two starts while the group is closed and
 sets them as `--start`, the negative `animation-delay` of both motions of a layer. A start is a whole number of steps, so all
 pictures still change in the same frames; a start between two steps would make the browser join the layers up to twice as often.
-The browser counts an animation from the frame that first draws it. The logo always moves and the pills open at any moment, so
+The browser counts an animation from the frame that first draws it. The logo always moves and the ring opens at any moment, so
 `runWater` (web/sendwaves.js) moves every start to the nearest whole step of the page's timeline, by a 48th of a second at most:
-the logo and the pills keep one clock. Half a step apart, typing costs half as much again.
-The ring starts where it always did.
-Other motion: a drop leaves the send button, rises and stretches (420ms, the lower pill first), and goes back in 180ms; a
-pill grows to 1.035 under the pointer or the focus and shrinks to 0.96 on a press, and a press pushes the water up; a message
-sent with a mode rises from the text field (420ms).
-Stops: nothing moves unless the group is open; a hidden button is not drawn; a covered page (`document.hidden`, class `away`,
-set by web/sendwaves.js) holds every picture where it is. `prefers-reduced-motion` keeps only the 120ms fade: no picture
-moves, and neither the pointer nor a press moves the water. `prefers-reduced-transparency` gives solid fills
+the logo and the buttons keep one clock. Half a step apart, typing costs half as much again.
+The rainbow starts where it always did.
+Other motion: the ring opens in 320ms, closes in 200ms, and in 340ms after a choice, when the chosen button swells once and goes last. This is the
+app's pace (`--ring-open`, `--ring-away` on `.chat`), and no time at all where the page's own pace is none (section 6). Plain grows out of
+the send button by `scale`, so nothing is laid out again. A button grows to 1.035 under the pointer or the focus and shrinks to 0.96 on a
+press, and a press pushes the water up; a message sent with a mode rises from the text field (420ms).
+Stops: nothing moves unless the ring is open; a hidden button is not drawn; a covered page (`document.hidden`, class `away`,
+set by web/sendwaves.js) holds every picture where it is. With `prefers-reduced-motion` the buttons are plain colours, there and gone at
+once: no picture is drawn, and neither the pointer nor a press moves anything. `prefers-reduced-transparency` gives solid fills
 (`--ultra-solid`, `--swarm-solid`) without `backdrop-filter`; the words stay on the dense centre.
-Help: the page tooltip, left of the pill (`data-tip-beside`), because the other pill and the text field lie above and below.
+Help: the page tooltip, with what the button does and its shortcut: above Swarm (`data-tip-above`) and left of Ultra (`data-tip-beside`),
+because the other button and the text lie at their other sides. Screen readers hear Plain send, Swarm send, Ultra send, in this order.
 The bubble tag (icon and short name) comes from the stored `mode` only, so history, a reload and other clients show the same,
 and a typed skill command stays as it was typed, without a tag.
 Verification: test/unit/sendmode-web.test.ts (guards doubling as mutation watchers in test/mutation/sendmode-web.test.ts).

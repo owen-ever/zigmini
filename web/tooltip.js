@@ -4,7 +4,7 @@
 // `aria-description`, so neither the page nor the browser shows a tip for it. The allowed set: 새 세션, the voice buttons,
 // 확인함, 이벤트, and (improvement af188563) the `.info-tip` icons of the settings switches (message check, output check,
 // formal verification and its per-tool rows), whose tip is the item's full description (`data-i18n-tip` in index.html,
-// `data-tip` set by app.js for the tool rows), the two send mode buttons (web/sendmode.js), whose tip says what each does, and
+// `data-tip` set by app.js for the tool rows), the radial skill buttons (web/sendmode.js), whose tip says what each does, and
 // (improvement 904) the marks on the usage bars (web/usage.js). A mark is there for its tip alone, so it carries `data-tip-press`:
 // a press shows the tip and hides it, which is the only way to it on a screen without a mouse.
 
@@ -16,17 +16,20 @@ export const TIP_QUIET_ATTR = "data-tip-quiet";
 const HOVER_DELAY_MS = 250;
 const SELECTOR = "[data-tip]";
 
-/** `beside` (the mark `data-tip-beside`): left of the element where it fits, for one whose neighbours above and below must stay visible. */
-export function placeTip(anchor, tip, view, beside = false) {
+/**
+ * `first`: the side to take where it fits, for an element whose neighbours must stay visible: "left" (the mark `data-tip-beside`) or
+ * "above" (the mark `data-tip-above`). Any other tip takes the place below first.
+ */
+export function placeTip(anchor, tip, view, first = "below") {
 	const side = anchor.left - TIP_GAP - tip.width;
-	if (beside && side >= TIP_MARGIN) {
+	if (first === "left" && side >= TIP_MARGIN) {
 		const middle = (anchor.top + anchor.bottom) / 2 - tip.height / 2;
 		return { left: side, top: Math.max(TIP_MARGIN, Math.min(middle, view.height - tip.height - TIP_MARGIN)), side: "left" };
 	}
 	const left = Math.max(TIP_MARGIN, Math.min((anchor.left + anchor.right) / 2 - tip.width / 2, view.width - tip.width - TIP_MARGIN));
 	const below = anchor.bottom + TIP_GAP;
 	const above = anchor.top - TIP_GAP - tip.height;
-	const fitsBelow = below + tip.height <= view.height - TIP_MARGIN;
+	const fitsBelow = first !== "above" && below + tip.height <= view.height - TIP_MARGIN;
 	if (!fitsBelow && above >= TIP_MARGIN) return { left, top: above, side: "above" };
 	const top = Math.max(TIP_MARGIN, Math.min(below, view.height - tip.height - TIP_MARGIN));
 	return { left, top, side: "below" };
@@ -122,7 +125,8 @@ export function installTooltips(doc, win) {
 		tip.hidden = false;
 		// A name that already says the tip needs no description: a screen reader would say it twice.
 		if (!el.getAttribute("aria-label")?.includes(text)) el.setAttribute("aria-describedby", addId(el.getAttribute("aria-describedby"), TIP_ID));
-		const place = placeTip(el.getBoundingClientRect(), tip.getBoundingClientRect(), { width: win.innerWidth, height: win.innerHeight }, el.hasAttribute("data-tip-beside"));
+		const first = el.hasAttribute("data-tip-beside") ? "left" : el.hasAttribute("data-tip-above") ? "above" : "below";
+		const place = placeTip(el.getBoundingClientRect(), tip.getBoundingClientRect(), { width: win.innerWidth, height: win.innerHeight }, first);
 		tip.style.left = `${Math.round(place.left)}px`;
 		tip.style.top = `${Math.round(place.top)}px`;
 		tip.dataset.side = place.side;

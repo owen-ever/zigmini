@@ -43,7 +43,8 @@ test("no part sets the pace or repeats an exception: the low-spec switch and red
 
 test("the pace is a transition's alone, so nothing with it keeps running, and it never moves a width", () => {
 	expect(paced.length).toBeGreaterThan(10);
-	expect([...new Set(paced.map((use) => use.property))].sort()).toEqual(["transition", "transition-duration", "transition-timing-function"]);
+	// The radial skill buttons have the app's pace, which is none where this one is none (test/unit/sendmode-web.test.ts).
+	expect([...new Set(paced.map((use) => use.property))].sort()).toEqual(["--ring-away", "--ring-open", "transition", "transition-duration", "transition-timing-function"]);
 	const moved = new Set(paced.filter((use) => use.property === "transition").flatMap((use) => use.value.split(",").map((piece) => piece.trim().split(/\s+/)[0]!)));
 	expect(moved.has("transform") && moved.has("opacity")).toBe(true);
 	// A width that glides would lay the text beside it out again on every frame: the chat gets its final width at once.
@@ -63,7 +64,8 @@ test("a part that takes no key takes no press either: wherever a stylesheet says
 
 test("nothing is left after a move: no part that glides asks the browser to keep a layer for it or blurs what is behind it", () => {
 	const gliding = flat.filter((rule) => rule.body.includes("--move-"));
-	expect(gliding.filter((rule) => /will-change|backdrop-filter|animation/.test(rule.body)).map((rule) => rule.selector)).toEqual([]);
+	// The glass of Ultra and Swarm is the approved exception (web/DESIGN.md 13); closed, they are not drawn (test/unit/sendmode-web.test.ts).
+	expect(gliding.filter((rule) => /will-change|backdrop-filter|animation/.test(rule.body) && !/\.send-mode\[data-mode\]/.test(rule.selector)).map((rule) => rule.selector)).toEqual([]);
 	expect(flat.filter((rule) => /will-change/.test(rule.body) && !/\.send-mode|\.logo/.test(rule.selector)).map((rule) => rule.selector)).toEqual([]);
 });
 

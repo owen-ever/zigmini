@@ -410,7 +410,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const conn = new FakeNode("div");
 		const autoSend = { timer: null as number | null, left: 0 };
 		const { setMicState, renderSendButton } = appFunctions<{ setMicState: (s: string) => void; renderSendButton: () => void }>(
-			m.app, ["setMicState", "renderSendButton"], { els: { mic }, micState: "idle", sendButton, autoSend, t: m.i18n.t });
+			m.app, ["setMicState", "renderSendButton"], { els: { mic }, micState: "idle", sendButton, sendModes: { render() {} }, autoSend, t: m.i18n.t });
 		setMicState("recording");
 		/** The name a screen reader says, and the words the button shows beside its icon. */
 		const said = (button: FakeNode) => [button.getAttribute("aria-label"), button.textContent];

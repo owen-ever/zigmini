@@ -37,10 +37,10 @@ class FakeStorage {
 }
 
 /** The installed controller on the fixture page, with the readers the keyboard guards need. */
-export function runTour(m: typeof WebModule, options: { phone?: boolean; locked?: boolean; disabledInput?: boolean } = {}) {
+export function runTour(m: typeof WebModule, options: { phone?: boolean; locked?: boolean; disabledInput?: boolean; noModes?: boolean } = {}) {
 	const page = tourPage(options);
 	if (options.disabledInput) page.input.disabled = true;
-	const tour = m.installTour(page.doc as unknown as Document, page.win as unknown as Window & typeof globalThis, page.storage, page.open);
+	const tour = m.installTour(page.doc as unknown as Document, page.win as unknown as Window & typeof globalThis, page.storage, page.open, page.showModes);
 	tour.start();
 	const query = (selector: string) => page.doc.querySelector(selector);
 	const tab = (shift = false) => { press(page.doc, page.doc.activeElement, "Tab", shift); return page.doc.activeElement; };
@@ -116,10 +116,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			["accounts", "settings"], ["heavySlots", "settings"], ["scheduledRuns", "settings"], ["manual", "settings"]]);
 		deepStrictEqual(having("pane"), [["accounts", "accounts"], ["heavySlots", "auto"], ["scheduledRuns", "auto"]]);
 		deepStrictEqual(having("elsewhere"), [["profile", "settings"]]);
-		deepStrictEqual(having("or"), [["sendModes", "#composer"], ["workStatus", "#toggle-status"], ["agents", "#head-more"]]);
+		deepStrictEqual(having("or"), [["sendModes", "#send"], ["workStatus", "#toggle-status"], ["agents", "#head-more"]]);
 		deepStrictEqual(having("needs"), AGENT_STEPS.map((id) => [id, "#toggle-agents:not([data-tour-text])"]));
 		deepStrictEqual(having("macOnly"), [["aside", true]]);
-		deepStrictEqual(having("opens"), [["agentCreate", "agents"]]);
+		deepStrictEqual(having("opens"), [["sendModes", "sendModes"], ["agentCreate", "agents"]]);
 		deepStrictEqual(having("within"), [["agentCreate", "#agents-body"]]);
 		deepStrictEqual(having("hit"), [["sidebar", "#conv-list .nav-item, #agent-list li[data-conv]"]]);
 		deepStrictEqual(having("site"), [["aside", { href: "https://aside.com/download", text: "tour.link.aside" }]]);
@@ -404,7 +404,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([run.tour.active(), run.settings.hidden, run.active()], [false, false, run.query("#settings .settings-title")]);
 		const plain = tourPage();
 		plain.rotate.focus();
-		const tour = m.installTour(plain.doc as unknown as Document, plain.win as unknown as Window & typeof globalThis, plain.storage, plain.open);
+		const tour = m.installTour(plain.doc as unknown as Document, plain.win as unknown as Window & typeof globalThis, plain.storage, plain.open, plain.showModes);
 		tour.start();
 		strictEqual(plain.doc.activeElement, plain.input);
 		press(plain.doc, plain.doc.activeElement, "Escape");
@@ -573,46 +573,43 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		late.win.flush();
 		deepStrictEqual([late.at(), late.count()], ["input", "1/12"]);
 	} },
-	{ name: "the send mode step frames the two buttons a text in the composer opens, and never presses them; with an empty composer it frames the composer and goes on all the same", run: (m) => {
-		const run = runTour(m);
-		run.to("sendModes");
-		const [ultra, swarm] = run.sendModes.children;
-		deepStrictEqual([run.framed(), ultra!.hasAttribute("inert"), swarm!.hasAttribute("inert"), run.query("#zgw-tour .tour-shield")!.hidden, run.active()],
-			[[sides(ultra!)[0], sides(ultra!)[1], sides(swarm!)[2], sides(swarm!)[3]], true, true, false, run.next()]);
-		const enter = run.key(ultra!, "Enter");
-		const space = run.key(swarm!, " ");
-		deepStrictEqual([enter.down.defaultPrevented, space.up.defaultPrevented, run.started(), run.at()], [true, true, [], "sendModes"]);
-		run.next().click();
-		run.win.flush();
-		deepStrictEqual([run.at(), ultra!.hasAttribute("inert"), swarm!.hasAttribute("data-tour-inert")], ["workStatus", false, false]);
-		const empty = runTour(m);
-		empty.next().click();
-		empty.win.flush();
-		empty.to("sendModes");
-		const composer = empty.query("#composer")!;
-		deepStrictEqual([empty.input.value, empty.framed(), composer.hasAttribute("inert"), empty.active(), empty.query("#zgw-tour .tour-more")!.hidden], ["", sides(composer), true, empty.next(), false]);
-		empty.next().click();
-		empty.win.flush();
-		deepStrictEqual([empty.at(), composer.hasAttribute("inert"), empty.started()], ["workStatus", false, []]);
-	} },
-	{ name: "the send mode step moves from the composer to the buttons once the page opens them, and follows them when their opening move ends", run: (m) => {
-		const run = runTour(m);
-		run.next().click();
-		run.win.flush();
-		run.to("sendModes");
-		const [ultra, swarm] = run.sendModes.children;
-		const small = { left: 1004, top: 786, right: 1050, bottom: 832 };
-		const full = ultra!.rect!;
-		ultra!.rect = small;
-		swarm!.rect = { ...small, top: 840, bottom: 886 };
-		run.sendModes.classList.add("open");
-		run.win.mutate(run.sendModes);
-		run.win.flush();
-		deepStrictEqual(run.framed(), [1004, 786, 1050, 886]);
-		ultra!.rect = full;
-		run.doc.dispatch(ultra!, new FakeEvent("transitionend"));
-		run.win.flush();
-		deepStrictEqual(run.framed(), [1004, 786, full.right, 886]);
+	{ name: "the step about the radial skill buttons holds them open and frames them, with a text in the composer or without one, never presses them, and closes them on the way on and on a skip; where none can open it frames the send button", run: (m) => {
+		const open = (run: ReturnType<typeof runTour>) => run.sendModes.classList.contains("open");
+		for (const typed of [true, false]) {
+			const run = runTour(m);
+			if (!typed) {
+				run.next().click();
+				run.win.flush();
+			}
+			strictEqual(open(run), false);
+			run.to("sendModes");
+			const [plain, swarm, ultra] = run.sendModes.children;
+			const inert = () => [plain, swarm, ultra].map((el) => el!.hasAttribute("inert"));
+			deepStrictEqual([run.input.value === "", run.framed(), inert(), run.query("#zgw-tour .tour-shield")!.hidden, run.active()],
+				[!typed, [sides(ultra!)[0], sides(swarm!)[1], sides(plain!)[2], sides(plain!)[3]], [true, true, true], false, run.next()]);
+			const enter = run.key(plain!, "Enter");
+			const space = run.key(swarm!, " ");
+			deepStrictEqual([enter.down.defaultPrevented, space.up.defaultPrevented, run.started(), run.at(), open(run)], [true, true, [], "sendModes", true]);
+			run.next().click();
+			run.win.flush();
+			deepStrictEqual([run.at(), inert(), open(run)], ["workStatus", [false, false, false], false]);
+		}
+		const left = runTour(m);
+		left.to("sendModes");
+		left.key(left.next(), "Escape");
+		deepStrictEqual([left.tour.active(), open(left), left.started()], [false, false, []]);
+		// Where another screen covers the chat, the chat comes first and then the ring.
+		const elsewhere = runTour(m);
+		elsewhere.query("#send")!.visibleIf = () => elsewhere.opened().includes("chat");
+		elsewhere.to("sendModes");
+		deepStrictEqual([elsewhere.opened(), open(elsewhere)], [["chat"], true]);
+		const none = runTour(m, { noModes: true });
+		none.to("sendModes");
+		const send = none.query("#send")!;
+		deepStrictEqual([open(none), none.framed(), send.hasAttribute("inert"), none.active()], [false, sides(send), true, none.next()]);
+		none.next().click();
+		none.win.flush();
+		deepStrictEqual([none.at(), send.hasAttribute("inert")], ["workStatus", false]);
 	} },
 	{ name: "the work status step frames the panel in the side column; on the phone, which has none, it frames the menu's button that opens the work screen, and stays in the chat", run: (m) => {
 		const run = runTour(m);
@@ -806,7 +803,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/tour.js", anchor: "export function linkAnchor(" },
 	{ file: "web/tour.js", anchor: "const sentence = () =>", lines: 2 },
 	{ file: "web/tour.js", anchor: "const drawMore = () => {" },
-	{ file: "web/tour.js", anchor: 'doc.addEventListener("transitionend"', lines: 1 },
+	{ file: "web/tour.js", anchor: "if (current.opens === \"sendModes\" && visibleBoxes(doc, current.or).length === 0) open(current.screen);", lines: 2 },
 ];
 
 /** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */

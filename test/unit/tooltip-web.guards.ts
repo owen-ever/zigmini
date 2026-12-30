@@ -66,11 +66,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "a tooltip beside its anchor stands left of it, centered and on the screen, and falls back below where the left has no room", run: (m) => {
 		const tip = { width: 60, height: 40 };
-		deepStrictEqual(m.placeTip({ left: 100, top: 50, right: 140, bottom: 70 }, tip, VIEW, true), { left: 34, top: 40, side: "left" });
-		deepStrictEqual(m.placeTip({ left: 74, top: 280, right: 140, bottom: 300 }, tip, VIEW, true), { left: 8, top: 252, side: "left" });
-		strictEqual(m.placeTip({ left: 100, top: 0, right: 140, bottom: 20 }, tip, VIEW, true).top, 8);
-		deepStrictEqual(m.placeTip({ left: 73, top: 50, right: 140, bottom: 70 }, tip, VIEW, true), { left: 76.5, top: 76, side: "below" });
+		deepStrictEqual(m.placeTip({ left: 100, top: 50, right: 140, bottom: 70 }, tip, VIEW, "left"), { left: 34, top: 40, side: "left" });
+		deepStrictEqual(m.placeTip({ left: 74, top: 280, right: 140, bottom: 300 }, tip, VIEW, "left"), { left: 8, top: 252, side: "left" });
+		strictEqual(m.placeTip({ left: 100, top: 0, right: 140, bottom: 20 }, tip, VIEW, "left").top, 8);
+		deepStrictEqual(m.placeTip({ left: 73, top: 50, right: 140, bottom: 70 }, tip, VIEW, "left"), { left: 76.5, top: 76, side: "below" });
 		strictEqual(m.placeTip({ left: 100, top: 50, right: 140, bottom: 70 }, tip, VIEW).side, "below");
+	} },
+	{ name: "a tooltip that keeps what lies below its anchor free stands above it although there is room below, and falls back below where the top has none", run: (m) => {
+		const tip = { width: 60, height: 40 };
+		deepStrictEqual(m.placeTip({ left: 100, top: 54, right: 140, bottom: 74 }, tip, VIEW, "above"), { left: 90, top: 8, side: "above" });
+		deepStrictEqual(m.placeTip({ left: 100, top: 53, right: 140, bottom: 73 }, tip, VIEW, "above"), { left: 90, top: 79, side: "below" });
 	} },
 	{ name: "a tooltip is clamped inside the screen edges with the margin", run: (m) => {
 		strictEqual(m.placeTip({ left: 0, top: 50, right: 10, bottom: 70 }, { width: 120, height: 20 }, VIEW).left, 8);

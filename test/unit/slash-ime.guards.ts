@@ -97,7 +97,7 @@ export interface Rig {
 	/** The names of the commands picked, in order (each pick runs the real pickSlashCommand). */
 	readonly picks: string[];
 	readonly counts: { sends: number; autoSendCancels: number; loads: number };
-	/** The modes sent with a modified Enter (web/sendmode.js), and what the two buttons were told: "render" or "dismiss". */
+	/** The modes sent with a modified Enter (web/sendmode.js), and each "render" the radial skill buttons were told. */
 	readonly modes: string[];
 	readonly buttons: string[];
 	open(): boolean;
@@ -156,7 +156,7 @@ export function rig(m: Modules): Rig {
 		cancelAutoSend: () => { counts.autoSendCancels += 1; },
 		sendText: () => { counts.sends += 1; },
 		enterMode: m.sendmode.enterMode, sendWithMode: (mode: string) => { modes.push(mode); },
-		sendModes: { render: () => { buttons.push("render"); }, dismiss: () => { buttons.push("dismiss"); } },
+		sendModes: { render: () => { buttons.push("render"); } },
 		$: (id: string) => { if (id === "host-file-menu") return picker.ui.menu; throw new Error(`unexpected_element:${id}`); },
 	};
 	const source = [appFunction(m.app, "closeSlashMenu"), appFunction(m.app, "renderSlashMenu"), appFunction(m.app, "pickSlashCommand"), slashWiring(m.app)].join("\n");

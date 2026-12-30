@@ -596,7 +596,8 @@ const pages = createPages({
 	work: { body: document.querySelector(".work-page-body"), slot: $("work-slot") },
 	events: () => !els.app.classList.contains("dev-hidden"),
 	// Another place for the drawing: a remembered fold applies there without motion, also before the first snapshot draws it.
-	moved: () => {
+	moved: (at) => {
+		if (at !== "chat") sendModes.close();
 		statusParts.region.classList.remove("ws-animate");
 		syncStatusFold();
 		renderWorkStatusAll();
@@ -3212,7 +3213,7 @@ async function applyOptionCommand(command) {
 els.composer.addEventListener("submit", (ev) => {
 	ev.preventDefault();
 	if ($("host-file-menu").contains(document.activeElement)) return;
-	sendText();
+	if (!sendModes.press()) sendText();
 });
 const slash = { el: $("slash-menu"), omo: null, loading: null, failed: false, items: [], index: 0 };
 const bends = bendsBackdrop(navigator);
@@ -3221,14 +3222,20 @@ const sendModes = mountSendModes($("send-modes"), {
 	conv: () => state.current,
 	draft: () => els.input.value,
 	commands: () => slash.omo,
-	blocked: () => !startsWorks() || !slash.el.hidden || documents.visible || attach.busy || $("send").disabled,
-	round: () => !pages.beside && !matchMedia(`(max-width: ${PHONE}px)`).matches,
+	works: () => startsWorks(),
+	blocked: () => !startsWorks() || !slash.el.hidden || documents.visible || attach.busy || $("send").disabled || $("send").classList.contains("counting"),
 	load: () => loadSlashCommands(),
 	// A command list that could not be read is asked for again with the next draft.
 	emptied: () => { slash.failed = false; },
-	send: (mode) => void sendWithMode(mode),
+	send: (mode) => {
+		if (mode) void sendWithMode(mode);
+		else sendText();
+	},
 	input: els.input,
 	sendButton: $("send"),
+	stopButton: $("interrupt"),
+	outside: $("send-outside"),
+	nav: document.querySelector(".scroll-nav"),
 	lens: bends ? $("send-lens-map") : null,
 	mac: /^(Mac|iP)/.test(navigator.platform),
 });
@@ -3359,7 +3366,7 @@ els.input.addEventListener("keydown", (ev) => {
 			return;
 		}
 	}
-	if (ev.key === "Escape") { cancelAutoSend("Esc"); sendModes.dismiss(); }
+	if (ev.key === "Escape") cancelAutoSend("Esc");
 	if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) {
 		ev.preventDefault();
 		const mode = enterMode(ev);
@@ -3387,7 +3394,7 @@ els.input.addEventListener("compositionend", () => { slashIme.composition(false)
 els.input.addEventListener("click", () => { slashIme.release(); documents.input(); });
 els.input.addEventListener("blur", (ev) => { if (!$("host-file-menu").contains(ev.relatedTarget)) documents.close(); });
 els.input.addEventListener("blur", () => { slashIme.release(); closeSlashMenu(); });
-// Leaving or entering the text field closes or keeps its menus; the two buttons follow.
+// Leaving or entering the text field closes or keeps its menus, and what a press on the send button offers follows.
 for (const type of ["blur", "focus"]) els.input.addEventListener(type, () => sendModes.render());
 slash.el.addEventListener("pointerdown", (ev) => ev.preventDefault());
 $("interrupt").onclick = () => send({ type: "input.interrupt", conv: state.current, data: {} });
@@ -3657,8 +3664,8 @@ function cancelAutoSend(reason) {
 	if (!autoSend.timer) return;
 	clearInterval(autoSend.timer);
 	autoSend.timer = null;
-	renderSendButton();
 	sendButton.classList.remove("counting");
+	renderSendButton();
 	if (reason) systemLine(t("voice.autoSendCancelled", { reason }));
 }
 
@@ -3667,6 +3674,7 @@ function renderSendButton() {
 	const label = autoSend.timer ? t("composer.sendIn", { n: autoSend.left }) : t("composer.send");
 	sendButton.setAttribute("aria-label", label);
 	sendButton.textContent = autoSend.timer ? label : "";
+	sendModes.render();
 }
 renderSendButton();
 
@@ -9179,7 +9187,7 @@ onLanguageChange(rerenderLanguage);
 const tour = installTour(document, window, localStorage, (screen, pane) => {
 	if (screen === "settings") openSettings(pane);
 	else pages.show(screen);
-});
+}, sendModes.show);
 $("tour-replay").onclick = () => {
 	closeSettings();
 	tour.start();

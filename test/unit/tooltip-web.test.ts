@@ -20,7 +20,9 @@ test("app.js installs the page tooltip once at start", () => {
 	expect(app.match(/installTooltips\(document, window\)/g)?.length).toBe(1);
 });
 
-const KEPT = ["rotate-session", "mic", "toggle-inbox", "toggle-dev", "send-ultra", "send-swarm"];
+/** The radial skill buttons: web/sendmode.js writes each tip when they open, because it names the shortcut of the platform (guard S05 of sendmode-web). */
+const RADIAL = ["send-plain", "send-swarm", "send-ultra"];
+const KEPT = ["rotate-session", "mic", "toggle-inbox", "toggle-dev", ...RADIAL];
 /** The settings info icons: each keeps the full description of its switch as the tip (improvement af188563). */
 const KEPT_INFO_TIPS = ["settings.security.message.detail", "settings.security.repo.detail"];
 /** The switches whose explanation is a line under their name, not a tip. */
@@ -39,13 +41,13 @@ test("the voice controls and the 헤비슬롯 switch, which kept a tooltip, say 
 	expect(install).toContain('id="voice-install"');
 });
 
-test("only 새 세션, the microphone, 확인함, 이벤트, the two send modes and the settings info icons are marked to keep a tooltip, each with its text", () => {
+test("only 새 세션, the microphone, 확인함, 이벤트, the radial skill buttons and the settings info icons are marked to keep a tooltip, each with its text", () => {
 	const html = read("web/index.html");
 	const ids: string[] = [];
 	const tips: string[] = [];
 	for (const [tag] of html.matchAll(/<[^>]*\bdata-tip-keep\b[^>]*>/g)) {
-		expect(tag).toMatch(/ (?:title|data-i18n-tip)="[^"]+"/);
 		const id = tag.match(/ id="([^"]+)"/)?.[1];
+		if (!RADIAL.includes(id ?? "")) expect(tag).toMatch(/ (?:title|data-i18n-tip)="[^"]+"/);
 		if (id) ids.push(id);
 		else {
 			expect(tag).toContain('class="info-tip"');
