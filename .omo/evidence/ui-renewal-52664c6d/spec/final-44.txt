@@ -1,0 +1,67 @@
+□"최종 · 폰 설정 / 보안과 검증 / 밝은 화면" @4700,3440 390x844 col page
+ □"상태 표시줄" fillx44 gap6 pad[0,22]
+  text"9:41" ink-strong 14/700/lh20 "9:41"
+  □"사이" fillx1
+  icon"signal" 15x15 ink-strong
+  icon"wifi" 15x15 ink-strong
+  icon"battery-full" 18x18 ink-strong
+ □"화면 머리" fillx56 gap2 pad[0,8]
+  □"뒤로" 44x44 jc=center r13
+   icon"chevron-left" 22x22 ink-strong
+  text"보안과 검증" fillxauto ink-strong 19/800/lh25/ls-0.3 "보안과 검증"
+ rectangle"선" fillx1 line
+ □"내용" fillxfill col gap20 pad[18,18]
+  □"묶음 · 검사" fillxauto col gap4
+   text"검사" pad[0,0,4,0] ink-soft 13/800/lh19 "검사"
+   □"줄 모음" fillxauto col gap0
+    □"줄 · 엔진으로 가는 메시지 검사" fillxauto gap14 pad[11,0]
+     □"글" fillxauto col gap3
+      □"이름" gap6
+       text"엔진으로 가는 메시지 검사" ink-strong 15/600/lh21 "엔진으로 가는 메시지 검사"
+       icon"info" 16x16 icon
+      text"개인 값이 든 메시지는 보내거나 버릴" fillxauto ink-soft 12/normal/lh18 "개인 값이 든 메시지는 보내거나 버릴 때까지 엔진에 보내지\n않습니다."
+     □"스위치 · 켜짐" 44x26 pad3 jc=end r13 accent
+      ellipse"손잡이" 20x20 #FFFFFF
+    rectangle"선" fillx1 line
+    □"줄 · 결과물 검사" fillxauto gap14 pad[11,0]
+     □"글" fillxauto col gap3
+      □"이름" gap6
+       text"결과물 검사" ink-strong 15/600/lh21 "결과물 검사"
+       icon"info" 16x16 icon
+      text"게이트웨이 세션이 git commit" fillxauto ink-soft 12/normal/lh18 "게이트웨이 세션이 git commit·push를 하기 전에 파일에 개인 값이 있는지 검사합니다(git만)."
+     □"스위치 · 켜짐" 44x26 pad3 jc=end r13 accent
+      ellipse"손잡이" 20x20 #FFFFFF
+  □"묶음 · 허용한 값" fillxauto col gap4
+   text"허용한 값" pad[0,0,4,0] ink-soft 13/800/lh19 "허용한 값"
+   □"줄 모음" fillxauto col gap0
+    □"줄 · example-value-1" fillx62
+     □"글" fillxauto col gap1
+      text"example-value-1" ink-strong 14/600/IBM Plex Mono "example-value-1"
+      text"12월 23일 오후 3:10" ink-soft 12/normal/lh17 "12월 23일 오후 3:10"
+     □"삭제" autox44 gap7 pad[0,16] jc=center r12 [glass plain]
+      text"삭제" danger-ink 13/600/lh19 "삭제"
+   text"허용 값은 이 게이트웨이에만 저장됩니" fillxauto ink-soft 12/normal/lh18 "허용 값은 이 게이트웨이에만 저장됩니다."
+  □"묶음 · 저장소 보안 기준 용어" fillxauto col gap4
+   text"저장소 보안 기준 용어" pad[0,0,4,0] ink-soft 13/800/lh19 "저장소 보안 기준 용어"
+   □"줄 모음" fillxauto col gap0
+    □"줄 · example-term" fillx62
+     □"글" fillxauto col gap1
+      text"example-term" ink-strong 14/600/IBM Plex Mono "example-term"
+      text"추가 12월 20일" ink-soft 12/normal/lh17 "추가 12월 20일"
+     □"삭제" autox44 gap7 pad[0,16] jc=center r12 [glass plain]
+      text"삭제" danger-ink 13/600/lh19 "삭제"
+   text"용어 추가는 웹 설정에서 합니다. 용" fillxauto ink-soft 12/normal/lh18 "용어 추가는 웹 설정에서 합니다. 용어 삭제는 다음 저장소 검사부터\n적용됩니다."
+ □"하단 탭" fillx82 pad[2,14,20,14]
+  □"탭 바" fillx60 gap2 pad4 r30 #FFFFFF stroke=line/1 shadow=3/12/#1F212817
+   □"딸깍" fillx52 col gap2 jc=center r26
+    icon"messages-square" 20x20 icon
+    text"딸깍" ink-soft 12/600/lh17 "딸깍"
+   □"확인함" fillx52 col gap2 jc=center r26
+    icon"inbox" 20x20 icon
+    text"확인함" ink-soft 12/600/lh17 "확인함"
+   □"작업" fillx52 col gap2 jc=center r26
+    icon"activity" 20x20 icon
+    text"작업" ink-soft 12/600/lh17 "작업"
+   □"더보기" fillx52 col gap2 jc=center r26 [glass main]
+    icon"menu" 20x20 main-ink
+    text"더보기" main-ink 12/700/lh17 "더보기"

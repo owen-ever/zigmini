@@ -37,10 +37,10 @@ class FakeStorage {
 }
 
 /** The installed controller on the fixture page, with the readers the keyboard guards need. */
-export function runTour(m: typeof WebModule, options: { phone?: boolean; locked?: boolean; disabledInput?: boolean } = {}) {
+export function runTour(m: typeof WebModule, options: { phone?: boolean; locked?: boolean; disabledInput?: boolean; noModes?: boolean } = {}) {
 	const page = tourPage(options);
 	if (options.disabledInput) page.input.disabled = true;
-	const tour = m.installTour(page.doc as unknown as Document, page.win as unknown as Window & typeof globalThis, page.storage);
+	const tour = m.installTour(page.doc as unknown as Document, page.win as unknown as Window & typeof globalThis, page.storage, page.open, page.showModes);
 	tour.start();
 	const query = (selector: string) => page.doc.querySelector(selector);
 	const tab = (shift = false) => { press(page.doc, page.doc.activeElement, "Tab", shift); return page.doc.activeElement; };
@@ -50,7 +50,7 @@ export function runTour(m: typeof WebModule, options: { phone?: boolean; locked?
 	/** Each step's own way on; the others go on with 다음. */
 	const ways: Readonly<Record<string, () => void>> = {
 		input: () => { typeText(page.doc, page.input, "ㄱ"); }, sidebar: () => { page.rows()[0]!.click(); }, inbox: () => { page.toggleInbox.click(); },
-		agents: () => { page.toggleAgents.click(); }, agentCreate: () => { query("#pe-new")!.click(); }, settings: () => { page.toggleSettings.click(); },
+		agents: () => { (options.phone ? page.headMore : page.manageAgents).click(); }, agentCreate: () => { query("#pe-new")!.click(); }, settings: () => { page.toggleSettings.click(); },
 	};
 	const goOn = () => {
 		(ways[at() ?? ""] ?? (() => { next().click(); }))();
@@ -107,18 +107,21 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.TOUR_STEPS.map((step) => [step.id, step.target, step.advance]), [
 			["input", "#input", "input"], ["aside", "#composer", "next"], ["sendModes", ".send-modes.open .send-mode", "next"], ["workStatus", "#work-status", "next"],
 			["sidebar", "#conv-list, #agent-group", "click"], ["profile", "#owner-profile", "edit"], ["newSession", "#rotate-session", "next"], ["inbox", "#toggle-inbox", "click"],
-			["agents", "#toggle-agents", "click"], ["agentCreate", "#pe-new", "click"], ["settings", "#toggle-settings", "click"], ["accounts", "#accounts", "next"],
+			["agents", "#agent-manage", "click"], ["agentCreate", "#pe-new", "click"], ["settings", "#toggle-settings", "click"], ["accounts", "#accounts", "next"],
 			["heavySlots", "#heavy-slots-settings", "next"], ["scheduledRuns", "#scheduled-runs-settings", "next"], ["manual", "#manual-open", "next"],
 		]);
 		const having = (key: keyof WebModule.TourStep) => m.TOUR_STEPS.filter((step) => step[key] !== undefined).map((step) => [step.id, step[key]]);
 		deepStrictEqual(having("next"), [["input", true], ["sidebar", true]]);
-		deepStrictEqual(having("drawer"), [["sidebar", true], ["profile", true]]);
-		deepStrictEqual(having("or"), [["sendModes", "#composer"], ["workStatus", "#toggle-status"]]);
+		deepStrictEqual(having("screen"), [["input", "chat"], ["aside", "chat"], ["sendModes", "chat"], ["workStatus", "chat"], ["profile", "chat"], ["newSession", "chat"], ["agents", "chat"],
+			["accounts", "settings"], ["heavySlots", "settings"], ["scheduledRuns", "settings"], ["manual", "settings"]]);
+		deepStrictEqual(having("pane"), [["accounts", "accounts"], ["heavySlots", "auto"], ["scheduledRuns", "auto"]]);
+		deepStrictEqual(having("elsewhere"), [["profile", "settings"]]);
+		deepStrictEqual(having("or"), [["sendModes", "#send"], ["workStatus", "#toggle-status"], ["agents", "#head-more"]]);
 		deepStrictEqual(having("needs"), AGENT_STEPS.map((id) => [id, "#toggle-agents:not([data-tour-text])"]));
 		deepStrictEqual(having("macOnly"), [["aside", true]]);
-		deepStrictEqual(having("opens"), [["agentCreate", "agents"], ["accounts", "settings"], ["heavySlots", "settings"], ["scheduledRuns", "settings"], ["manual", "settings"]]);
+		deepStrictEqual(having("opens"), [["sendModes", "sendModes"], ["agentCreate", "agents"]]);
 		deepStrictEqual(having("within"), [["agentCreate", "#agents-body"]]);
-		deepStrictEqual(having("hit"), [["sidebar", "#conv-list li, #agent-list li[data-conv]"]]);
+		deepStrictEqual(having("hit"), [["sidebar", "#conv-list .nav-item, #agent-list li[data-conv]"]]);
 		deepStrictEqual(having("site"), [["aside", { href: "https://aside.com/download", text: "tour.link.aside" }]]);
 		deepStrictEqual(having("link"), [
 			["aside", { en: "55-aside-browser-recommended", ko: "55-aside-브라우저-추천" }], ["sendModes", { en: "ultra-send-and-swarm-send", ko: "울트라-전송과-스웜-전송" }],
@@ -127,10 +130,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.TOUR_TEXT_ATTR, "data-tour-text");
 		strictEqual(Object.isFrozen(m.TOUR_STEPS), true);
 	} },
-	{ name: "the dialogs close outermost first, each by its own close control", run: (m) => {
-		deepStrictEqual(m.COVERS.map((cover) => cover.id), ["settings", "manual", "agents", "inbox", "status"]);
-		deepStrictEqual(m.COVERS.map((cover) => cover.close), ["#settings-close", "#manual-close", "#agents-close", "#inbox-close", "#status-back"]);
-		deepStrictEqual(m.COVERS.map((cover) => cover.open), ["#settings:not([hidden])", "#manual:not([hidden])", "#agents:not([hidden])", '#toggle-inbox[aria-expanded="true"]', ".app.status-open"]);
+	{ name: "the layers close outermost first, each by its own close control", run: (m) => {
+		deepStrictEqual(m.COVERS.map((cover) => cover.id), ["manual", "agents"]);
+		deepStrictEqual(m.COVERS.map((cover) => cover.close), ["#manual-close", "#agents-close"]);
+		deepStrictEqual(m.COVERS.map((cover) => cover.open), ["#manual:not([hidden])", "#agents:not([hidden])"]);
 	} },
 	{ name: "advance walks every step and finishes after the last; skip ends where it is; an ended tour does not move", run: (m) => {
 		let state = m.startState();
@@ -198,15 +201,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		viaSkip.key(viaSkip.skip(), "Enter");
 		deepStrictEqual([viaSkip.tour.active(), viaSkip.storage.getItem("zgw.tour.done"), viaSkip.sent()], [false, "1", []]);
 	} },
-	{ name: "the sidebar step: the rows get a tab stop and make up the cycle with 다음 and 건너뛰기, the first row has the focus, Enter or Space on a row does its click and goes on, and the tab stops are gone afterwards", run: (m) => {
+	{ name: "the sidebar step: an agent's row gets a tab stop, the menu's row is a button already, and both make up the cycle with 다음 and 건너뛰기, the first row has the focus, Enter or Space on a row does its click and goes on, and the tab stops are gone afterwards", run: (m) => {
 		const run = runTour(m);
 		run.to("sidebar");
-		strictEqual(run.app.classList.contains("tour-drawer"), false, "the visible desktop sidebar does not open a drawer");
+		deepStrictEqual(run.opened(), [], "a target on the screen opens no other screen");
 		const rows = run.rows();
-		deepStrictEqual(rows.map((row) => [row.getAttribute("tabindex"), row.hasAttribute("data-tour-focus")]), [["0", true], ["0", true]]);
+		deepStrictEqual(rows.map((row) => [row.getAttribute("tabindex"), row.hasAttribute("data-tour-focus")]), [[null, false], ["0", true]]);
 		strictEqual(run.query("#agent-list li.agent-empty")!.hasAttribute("tabindex"), false);
 		strictEqual(run.active(), rows[0]);
-		deepStrictEqual(ids(run.cycle()), ["면접관", "text-btn tour-next", "text-btn tour-skip", "main"]);
+		deepStrictEqual(ids(run.cycle()), ["면접관", "text-btn tour-next", "text-btn tour-skip", "nav-item"]);
 		strictEqual(run.active(), rows[0]);
 		strictEqual(label(run.tab(true)), "text-btn tour-skip");
 		strictEqual(label(run.tab(true)), "text-btn tour-next");
@@ -221,7 +224,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const hiddenRow = runTour(m);
 		hiddenRow.to("sidebar");
 		hiddenRow.rows()[1]!.hidden = true;
-		deepStrictEqual(ids(hiddenRow.cycle()), ["text-btn tour-next", "text-btn tour-skip", "main"]);
+		deepStrictEqual(ids(hiddenRow.cycle()), ["text-btn tour-next", "text-btn tour-skip", "nav-item"]);
 	} },
 	{ name: "the next target is checked with the tour hidden, so the tour's own shade never counts as covering it", run: (m) => {
 		const run = runTour(m);
@@ -320,8 +323,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const navList = run.query("#agents-nav-list")!;
 		const showList = navList.onclick!;
 		navList.onclick = (event) => { lists.push("list"); return showList.call(navList, event); };
-		run.toggleAgents.onclick = () => { run.agents.hidden = false; body.replaceChildren(run.doc.createElement("form")); };
-		run.key(run.toggleAgents, "Enter");
+		run.manageAgents.onclick = () => { run.agents.hidden = false; body.replaceChildren(run.doc.createElement("form")); };
+		run.key(run.manageAgents, "Enter");
 		deepStrictEqual([run.at(), run.active(), lists], ["agentCreate", run.query("#pe-new"), ["list"]]);
 		const plain = runTour(m);
 		plain.to("agents");
@@ -329,16 +332,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const plainShow = plainList.onclick!;
 		const plainLists: string[] = [];
 		plainList.onclick = (event) => { plainLists.push("list"); return plainShow.call(plainList, event); };
-		plain.key(plain.toggleAgents, "Enter");
+		plain.key(plain.manageAgents, "Enter");
 		deepStrictEqual([plain.at(), plain.active(), plainLists], ["agentCreate", plain.query("#pe-new"), []]);
 	} },
-	{ name: "the header steps: each real button is the first stop of its cycle with no added attributes, Enter on it does the click and goes on, the settings click opens the dialog and goes on to the sections in it, and 다음 on the last step ends the tour with the done flag, the dialog open and its title focused, and frees the keys", run: (m) => {
+	{ name: "the header steps: each real button is the first stop of its cycle with no added attributes, Enter on it does the click and goes on, the settings click opens the settings and goes on to the sections in them, and 다음 on the last step ends the tour with the done flag, the settings open and their title focused, and frees the keys", run: (m) => {
 		const run = runTour(m);
 		run.to("inbox");
 		deepStrictEqual([run.active(), ids(run.cycle()), run.toggleInbox.hasAttribute("data-tour-focus"), run.toggleInbox.hasAttribute("tabindex")], [run.toggleInbox, ["text-btn tour-skip", "toggle-inbox"], false, false]);
 		run.key(run.toggleInbox, " ");
-		deepStrictEqual([run.at(), run.toggleInbox.getAttribute("aria-expanded"), run.active()], ["agents", "true", run.toggleAgents]);
-		run.key(run.toggleAgents, "Enter");
+		deepStrictEqual([run.at(), run.inbox.hidden, run.active()], ["agents", false, run.manageAgents]);
+		run.key(run.manageAgents, "Enter");
 		const add = run.query("#pe-new")!;
 		deepStrictEqual([run.at(), run.agents.hidden, run.active(), ids(run.cycle())], ["agentCreate", false, add, ["text-btn tour-skip", "pe-new"]]);
 		run.key(add, "Enter");
@@ -353,36 +356,27 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			run.key(run.next(), "Enter");
 		}
 		deepStrictEqual([run.tour.active(), run.settings.hidden, run.storage.getItem("zgw.tour.done"), run.query("#zgw-tour")!.hidden, passed.some((section) => section.hasAttribute("inert") || section.hasAttribute("data-tour-inert"))], [false, false, "1", true, false]);
-		// The dialog stays open, so the keyboard stays in it: the focus is on its title, not on an element behind it.
+		// The settings stay open, so the keyboard stays in them: the focus is on their title, not on an element of another screen.
 		strictEqual(run.active(), run.query("#settings .settings-title"));
 		strictEqual(press(run.doc, run.toggleSettings, "Tab").down.defaultPrevented, false);
 		strictEqual(press(run.doc, run.input, "Enter").down.defaultPrevented, true);
 		deepStrictEqual(run.sent(), ["ㄱ"]);
 	} },
-	// Improvement 477: a step in the settings dialog needs it open. The settings button toggles, so the step presses it only
-	// while the dialog is closed.
-	{ name: "the steps in Settings open the dialog when it is closed and never press the button of a dialog that is already open", run: (m) => {
-		const pressed = (run: ReturnType<typeof runTour>) => {
-			const presses: string[] = [];
-			const open = run.toggleSettings.onclick!;
-			run.toggleSettings.onclick = (event) => { presses.push("settings"); open.call(run.toggleSettings, event); };
-			return presses;
-		};
-		const reopened = runTour(m);
-		reopened.to("settings");
-		const twice = pressed(reopened);
-		reopened.toggleSettings.click();
-		reopened.query("#settings-close")!.click();
-		reopened.win.flush();
-		deepStrictEqual([reopened.at(), reopened.settings.hidden, twice, reopened.active()], ["accounts", false, ["settings", "settings"], reopened.next()]);
-		reopened.next().click();
-		reopened.win.flush();
-		deepStrictEqual([reopened.at(), reopened.settings.hidden, twice], ["heavySlots", false, ["settings", "settings"]]);
-		const open = runTour(m);
-		open.to("settings");
-		const once = pressed(open);
-		open.to("manual");
-		deepStrictEqual([open.settings.hidden, once, open.active()], [false, ["settings"], open.next()]);
+	// Improvement 477: a step in the settings needs them open on its pane, also when the user left them meanwhile.
+	{ name: "the steps in Settings open the settings on the pane they name, and a step whose part already shows opens nothing", run: (m) => {
+		const run = runTour(m);
+		run.to("settings");
+		deepStrictEqual(run.opened(), []);
+		run.toggleSettings.click();
+		run.rows()[0]!.click();
+		strictEqual(run.settings.hidden, true);
+		run.win.flush();
+		deepStrictEqual([run.at(), run.settings.hidden, run.opened(), run.active()], ["accounts", false, ["settings/accounts"], run.next()]);
+		run.next().click();
+		run.win.flush();
+		deepStrictEqual([run.at(), run.opened()], ["heavySlots", ["settings/accounts", "settings/auto"]]);
+		run.to("manual");
+		deepStrictEqual([run.settings.hidden, run.opened(), run.active()], [false, ["settings/accounts", "settings/auto"], run.next()]);
 	} },
 	// The section is still loading when the step is drawn and grows when its list arrives. A 다음 step's element cannot be
 	// scrolled by the user, so the tour keeps it in view; an element the user works in is never scrolled by the tour.
@@ -403,14 +397,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		typing.win.flush();
 		deepStrictEqual([moved, typing.at()], [0, "input"]);
 	} },
-	{ name: "Esc on a step in Settings ends the tour with the dialog open and the focus on its title; without an open dialog the focus goes back to where it was", run: (m) => {
+	{ name: "Esc on a step in Settings ends the tour with the settings open and the focus on their title; in the chat the focus goes back to where it was", run: (m) => {
 		const run = runTour(m);
 		run.to("scheduledRuns");
 		run.key(run.next(), "Escape");
 		deepStrictEqual([run.tour.active(), run.settings.hidden, run.active()], [false, false, run.query("#settings .settings-title")]);
 		const plain = tourPage();
 		plain.rotate.focus();
-		const tour = m.installTour(plain.doc as unknown as Document, plain.win as unknown as Window & typeof globalThis, plain.storage);
+		const tour = m.installTour(plain.doc as unknown as Document, plain.win as unknown as Window & typeof globalThis, plain.storage, plain.open, plain.showModes);
 		tour.start();
 		strictEqual(plain.doc.activeElement, plain.input);
 		press(plain.doc, plain.doc.activeElement, "Escape");
@@ -435,23 +429,25 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		run.toggleInbox.remove();
 		run.to("newSession");
 		run.key(run.next(), "Enter");
-		deepStrictEqual([run.at(), run.active()], ["agents", run.toggleAgents]);
+		deepStrictEqual([run.at(), run.active()], ["agents", run.manageAgents]);
 	} },
-	{ name: "on the phone the sidebar step opens the drawer so the rows are shown and focusable, the profile step opens it again with the profile shown, the drawer closes after that step, and the full-screen inbox is closed before the agents button is framed", run: (m) => {
+	{ name: "on the phone the menu shows on every screen: the sidebar step frames it where the user is, the profile step goes to the settings, where the profiles stand, the next step goes back to the chat, and the inbox gives way before the chat's own menu button stands in for the missing agent group", run: (m) => {
 		const run = runTour(m, { phone: true });
-		deepStrictEqual([run.ownerProfile.isShown(), run.query(".sidebar")!.isShown()], [false, false]);
+		deepStrictEqual([run.ownerProfile.isShown(), run.manageAgents.isShown()], [false, false]);
 		run.to("sidebar");
-		deepStrictEqual([run.app.classList.contains("tour-drawer"), run.rows()[0]!.isShown(), run.ownerProfile.isShown(), run.active()], [true, true, false, run.rows()[0]]);
+		deepStrictEqual([run.rows()[0]!.isShown(), run.settings.hidden, run.active()], [true, true, run.rows()[0]]);
 		run.key(run.rows()[0]!, "Enter");
-		deepStrictEqual([run.at(), run.app.classList.contains("tour-drawer"), run.ownerProfile.isShown(), run.active()], ["profile", true, true, run.next()]);
+		deepStrictEqual([run.at(), run.opened().at(-1), run.ownerProfile.isShown(), run.framed(), run.active()], ["profile", "settings", true, sides(run.ownerProfile), run.next()]);
 		dblclick(run.doc, run.ownerProfile);
 		deepStrictEqual([run.active(), run.at()], [run.query("#owner-profile .me-name-input"), "profile"]);
 		run.key(run.active(), "Escape");
 		run.key(run.next(), "Enter");
-		deepStrictEqual([run.at(), run.app.classList.contains("tour-drawer"), run.query(".sidebar")!.isShown(), run.ownerProfile.isShown(), run.nicknames()], ["newSession", false, false, false, []]);
+		deepStrictEqual([run.at(), run.opened().at(-1), run.settings.hidden, run.ownerProfile.isShown(), run.rotate.isShown(), run.nicknames()], ["newSession", "chat", true, false, true, []]);
 		run.key(run.next(), "Enter");
 		run.key(run.toggleInbox, "Enter");
-		deepStrictEqual([run.at(), run.toggleInbox.getAttribute("aria-expanded"), run.inbox.hidden, run.active()], ["agents", "false", true, run.toggleAgents]);
+		deepStrictEqual([run.at(), run.inbox.hidden, run.framed(), run.active()], ["agents", true, sides(run.headMore), run.headMore]);
+		run.key(run.headMore, "Enter");
+		deepStrictEqual([run.at(), run.agents.hidden, run.active()], ["agentCreate", false, run.query("#pe-new")]);
 	} },
 	{ name: "T23-B3 composer disabled then enabled: the step starts as 다음 with the composer inert, and once the composer is enabled the mark goes, 다음 stays, the composer is focused and typing goes on", run: (m) => {
 		const run = runTour(m, { disabledInput: true });
@@ -488,9 +484,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const lists = () => [late.query("#conv-list")!, late.query("#agent-group")!].map((el) => el.hasAttribute("inert") && el.hasAttribute("data-tour-inert"));
 		deepStrictEqual([late.next().hidden, lists(), late.active()], [false, [true, true], late.next()]);
 		const row = late.doc.createElement("li");
-		row.rect = { left: 8, top: 64, right: 504, bottom: 96 };
-		row.text = "main";
-		late.query("#conv-list")!.append(row);
+		row.setAttribute("data-conv", "agent:late");
+		row.rect = { left: 18, top: 369, right: 242, bottom: 401 };
+		late.query("#agent-list")!.append(row);
 		late.win.mutate(row);
 		late.win.flush();
 		deepStrictEqual([late.next().hidden, lists(), row.getAttribute("tabindex"), row.hasAttribute("data-tour-focus"), late.active()], [false, [false, false], "0", true, row]);
@@ -502,9 +498,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		onSkip.to("sidebar");
 		onSkip.skip().focus();
 		const arrived = onSkip.doc.createElement("li");
-		arrived.rect = { left: 8, top: 64, right: 504, bottom: 96 };
-		arrived.text = "main";
-		onSkip.query("#conv-list")!.append(arrived);
+		arrived.setAttribute("data-conv", "agent:late");
+		arrived.rect = { left: 18, top: 369, right: 242, bottom: 401 };
+		onSkip.query("#agent-list")!.append(arrived);
 		onSkip.win.mutate(arrived);
 		onSkip.win.flush();
 		deepStrictEqual([arrived.getAttribute("tabindex"), onSkip.active()], ["0", onSkip.skip()]);
@@ -536,7 +532,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		run.next().click();
 		run.win.flush();
 		strictEqual(run.at(), "agents");
-		run.key(run.toggleAgents, "Escape");
+		run.key(run.manageAgents, "Escape");
 		deepStrictEqual([run.tour.active(), run.doc.body.hasAttribute("data-tour-step")], [false, false]);
 	} },
 	{ name: "the step label counts from one", run: (m) => {
@@ -577,48 +573,45 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		late.win.flush();
 		deepStrictEqual([late.at(), late.count()], ["input", "1/12"]);
 	} },
-	{ name: "the send mode step frames the two buttons a text in the composer opens, and never presses them; with an empty composer it frames the composer and goes on all the same", run: (m) => {
-		const run = runTour(m);
-		run.to("sendModes");
-		const [ultra, swarm] = run.sendModes.children;
-		deepStrictEqual([run.framed(), ultra!.hasAttribute("inert"), swarm!.hasAttribute("inert"), run.query("#zgw-tour .tour-shield")!.hidden, run.active()],
-			[[sides(ultra!)[0], sides(ultra!)[1], sides(swarm!)[2], sides(swarm!)[3]], true, true, false, run.next()]);
-		const enter = run.key(ultra!, "Enter");
-		const space = run.key(swarm!, " ");
-		deepStrictEqual([enter.down.defaultPrevented, space.up.defaultPrevented, run.started(), run.at()], [true, true, [], "sendModes"]);
-		run.next().click();
-		run.win.flush();
-		deepStrictEqual([run.at(), ultra!.hasAttribute("inert"), swarm!.hasAttribute("data-tour-inert")], ["workStatus", false, false]);
-		const empty = runTour(m);
-		empty.next().click();
-		empty.win.flush();
-		empty.to("sendModes");
-		const composer = empty.query("#composer")!;
-		deepStrictEqual([empty.input.value, empty.framed(), composer.hasAttribute("inert"), empty.active(), empty.query("#zgw-tour .tour-more")!.hidden], ["", sides(composer), true, empty.next(), false]);
-		empty.next().click();
-		empty.win.flush();
-		deepStrictEqual([empty.at(), composer.hasAttribute("inert"), empty.started()], ["workStatus", false, []]);
+	{ name: "the step about the radial skill buttons holds them open and frames them, with a text in the composer or without one, never presses them, and closes them on the way on and on a skip; where none can open it frames the send button", run: (m) => {
+		const open = (run: ReturnType<typeof runTour>) => run.sendModes.classList.contains("open");
+		for (const typed of [true, false]) {
+			const run = runTour(m);
+			if (!typed) {
+				run.next().click();
+				run.win.flush();
+			}
+			strictEqual(open(run), false);
+			run.to("sendModes");
+			const [plain, swarm, ultra] = run.sendModes.children;
+			const inert = () => [plain, swarm, ultra].map((el) => el!.hasAttribute("inert"));
+			deepStrictEqual([run.input.value === "", run.framed(), inert(), run.query("#zgw-tour .tour-shield")!.hidden, run.active()],
+				[!typed, [sides(ultra!)[0], sides(swarm!)[1], sides(plain!)[2], sides(plain!)[3]], [true, true, true], false, run.next()]);
+			const enter = run.key(plain!, "Enter");
+			const space = run.key(swarm!, " ");
+			deepStrictEqual([enter.down.defaultPrevented, space.up.defaultPrevented, run.started(), run.at(), open(run)], [true, true, [], "sendModes", true]);
+			run.next().click();
+			run.win.flush();
+			deepStrictEqual([run.at(), inert(), open(run)], ["workStatus", [false, false, false], false]);
+		}
+		const left = runTour(m);
+		left.to("sendModes");
+		left.key(left.next(), "Escape");
+		deepStrictEqual([left.tour.active(), open(left), left.started()], [false, false, []]);
+		// Where another screen covers the chat, the chat comes first and then the ring.
+		const elsewhere = runTour(m);
+		elsewhere.query("#send")!.visibleIf = () => elsewhere.opened().includes("chat");
+		elsewhere.to("sendModes");
+		deepStrictEqual([elsewhere.opened(), open(elsewhere)], [["chat"], true]);
+		const none = runTour(m, { noModes: true });
+		none.to("sendModes");
+		const send = none.query("#send")!;
+		deepStrictEqual([open(none), none.framed(), send.hasAttribute("inert"), none.active()], [false, sides(send), true, none.next()]);
+		none.next().click();
+		none.win.flush();
+		deepStrictEqual([none.at(), send.hasAttribute("inert")], ["workStatus", false]);
 	} },
-	{ name: "the send mode step moves from the composer to the buttons once the page opens them, and follows them when their opening move ends", run: (m) => {
-		const run = runTour(m);
-		run.next().click();
-		run.win.flush();
-		run.to("sendModes");
-		const [ultra, swarm] = run.sendModes.children;
-		const small = { left: 1366, top: 742, right: 1410, bottom: 786 };
-		const full = ultra!.rect!;
-		ultra!.rect = small;
-		swarm!.rect = { ...small, top: 796, bottom: 840 };
-		run.sendModes.classList.add("open");
-		run.win.mutate(run.sendModes);
-		run.win.flush();
-		deepStrictEqual(run.framed(), [1366, 742, 1410, 840]);
-		ultra!.rect = full;
-		run.doc.dispatch(ultra!, new FakeEvent("transitionend"));
-		run.win.flush();
-		deepStrictEqual(run.framed(), [full.left, 742, 1410, 840]);
-	} },
-	{ name: "the work status step frames the panel in the sidebar; on the phone, which hides it, it frames the face button that opens it, without the drawer", run: (m) => {
+	{ name: "the work status step frames the panel in the side column; on the phone, which has none, it frames the menu's button that opens the work screen, and stays in the chat", run: (m) => {
 		const run = runTour(m);
 		run.to("workStatus");
 		const panel = run.query("#work-status")!;
@@ -626,7 +619,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const phone = runTour(m, { phone: true });
 		phone.to("workStatus");
 		const face = phone.query("#toggle-status")!;
-		deepStrictEqual([phone.framed(), face.hasAttribute("inert"), phone.app.classList.contains("tour-drawer"), phone.next().hidden], [sides(face), true, false, false]);
+		deepStrictEqual([phone.framed(), face.hasAttribute("inert"), phone.input.isShown(), phone.next().hidden], [sides(face), true, true, false]);
 		phone.next().click();
 		phone.win.flush();
 		deepStrictEqual([phone.at(), face.hasAttribute("inert")], ["sidebar", false]);
@@ -731,6 +724,18 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		run.win.flush();
 		deepStrictEqual([run.at(), more().hidden, more().children.length, ids(run.cycle())], ["scheduledRuns", true, 0, ["text-btn tour-skip", "text-btn tour-next"]]);
 	} },
+	{ name: "a step says one more line only while the page has what the line is about: a press on a slot opens the conversation where the gateway offers it", run: (m) => {
+		deepStrictEqual(m.TOUR_STEPS.filter((step) => step.also !== undefined).map((step) => [step.id, step.also]), [["workStatus", { text: "tour.step.workStatus.talk", needs: "#work-status[data-talk]" }]]);
+		const run = runTour(m);
+		const more = () => run.query("#zgw-tour .tour-more")!;
+		run.to("workStatus");
+		deepStrictEqual([more().hidden, more().children.length], [true, 0]);
+		const open = runTour(m);
+		open.query("#work-status")!.setAttribute("data-talk", "");
+		open.to("workStatus");
+		const lines = open.query("#zgw-tour .tour-more")!.children.map((el) => el.textContent);
+		deepStrictEqual([open.query("#zgw-tour .tour-more")!.hidden, lines.length, UI_LANGS.some((code) => tourStrings[code]["tour.step.workStatus.talk"] === lines[0])], [false, 1, true]);
+	} },
 	{ name: "the manual link ends the tour before the page hears the click: the link still names the section, the tour is gone, the done flag is written and the settings section takes input again", run: (m) => {
 		const leave = (press: (run: ReturnType<typeof runTour>, link: FakeEl) => void) => {
 			const run = runTour(m);
@@ -765,7 +770,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/tour.js", anchor: "export const TOUR_DONE_KEY", lines: 5 },
 	{ file: "web/tour.js", anchor: "export const TOUR_STEPS", lines: 17 },
-	{ file: "web/tour.js", anchor: "export const COVERS", lines: 7 },
+	{ file: "web/tour.js", anchor: "export const COVERS", lines: 4 },
 	{ file: "web/tour.js", anchor: "export function readTourDone(" },
 	{ file: "web/tour.js", anchor: "export function autoStartWanted(" },
 	{ file: "web/tour.js", anchor: "export function startState(" },
@@ -798,7 +803,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/tour.js", anchor: "export function linkAnchor(" },
 	{ file: "web/tour.js", anchor: "const sentence = () =>", lines: 2 },
 	{ file: "web/tour.js", anchor: "const drawMore = () => {" },
-	{ file: "web/tour.js", anchor: 'doc.addEventListener("transitionend"', lines: 1 },
+	{ file: "web/tour.js", anchor: "if (current.opens === \"sendModes\" && visibleBoxes(doc, current.or).length === 0) open(current.screen);", lines: 2 },
 ];
 
 /** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */

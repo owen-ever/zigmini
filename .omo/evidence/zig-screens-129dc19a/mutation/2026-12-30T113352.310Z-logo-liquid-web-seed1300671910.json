@@ -1,0 +1,277 @@
+{
+  "target": "web/logo-liquid.js and the water it shares with the send buttons",
+  "seed": 1300671910,
+  "count": 100000,
+  "candidates": 24,
+  "excluded": {},
+  "ms": 3672,
+  "results": [
+    {
+      "id": "web/logo-liquid.js#statement-deletion#0#return { el: art, fps: FPS, ready: decoded(win, [plainLetters(look)]), idle: Infinity, set: (next) => zig.set(next), step: settle, settle, remove() {} };",
+      "file": "web/logo-liquid.js",
+      "line": 347,
+      "operator": "statement-deletion",
+      "before": "\treturn { el: art, fps: FPS, ready: decoded(win, [plainLetters(look)]), idle: Infinity, set: (next) => zig.set(next), step: settle, settle, remove() {} };",
+      "after": "",
+      "killedBy": "Q12 the still logo has a picture of its own for every state, no water and no clock, and its minis wake up too: undefined is not an object (evaluating 'art.el')",
+      "verdict": "killed",
+      "ms": 127
+    },
+    {
+      "id": "web/logo-liquid.js#boolean-flip#0#const look = (weekendLook ? WEEKEND_LOOKS : LOOKS)[theme], under = doc.createElement(\"span\"), crew = crewOf(look, false);",
+      "file": "web/logo-liquid.js",
+      "line": 305,
+      "operator": "boolean-flip",
+      "before": "\t\tconst look = (weekendLook ? WEEKEND_LOOKS : LOOKS)[theme], under = doc.createElement(\"span\"), crew = crewOf(look, false);",
+      "after": "\t\tconst look = (weekendLook ? WEEKEND_LOOKS : LOOKS)[theme], under = doc.createElement(\"span\"), crew = crewOf(look, true);",
+      "killedBy": "Q02 a colour is never stronger than full, and the middle layer is lighter than in the buttons, so the letters stay readable: undefined is not an object (evaluating 'look.plain.gold')",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/logo-liquid.js#boolean-flip#0#let calm = true;",
+      "file": "web/logo-liquid.js",
+      "line": 315,
+      "operator": "boolean-flip",
+      "before": "\tlet calm = true;",
+      "after": "\tlet calm = false;",
+      "killedBy": "Q14 before anything moves the picture is the still one of its state, also in the colours of a new day: listen",
+      "verdict": "killed",
+      "ms": 137
+    },
+    {
+      "id": "web/sendwaves.js#negation-removal#0#return WAVES.filter((wave) => !wave.surge).map((wave) => {",
+      "file": "web/sendwaves.js",
+      "line": 103,
+      "operator": "negation-removal",
+      "before": "\treturn WAVES.filter((wave) => !wave.surge).map((wave) => {",
+      "after": "\treturn WAVES.filter((wave) => wave.surge).map((wave) => {",
+      "killedBy": "Q01 the water is the send buttons' own at their speed: three layers that start together on a whole step of the clock, deeper than the letters, and none that waits for a press: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/logo-liquid.js#boolean-flip#0#paint(zig, false);",
+      "file": "web/logo-liquid.js",
+      "line": 330,
+      "operator": "boolean-flip",
+      "before": "\t\t\tpaint(zig, false);",
+      "after": "\t\t\tpaint(zig, true);",
+      "killedBy": "Q15 the waves of a voice go on while it listens, and a new day does not stop them: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 153
+    },
+    {
+      "id": "web/logo-liquid.js#boolean-flip#0#const settle = () => { zig.settle(); paint(zig, true); };",
+      "file": "web/logo-liquid.js",
+      "line": 344,
+      "operator": "boolean-flip",
+      "before": "\tconst settle = () => { zig.settle(); paint(zig, true); };",
+      "after": "\tconst settle = () => { zig.settle(); paint(zig, false); };",
+      "killedBy": "Q12 the still logo has a picture of its own for every state, no water and no clock, and its minis wake up too: work: the trace of the still pose",
+      "verdict": "killed",
+      "ms": 137
+    },
+    {
+      "id": "web/logo-liquid.js#boolean-flip#0#const art = frameOf(doc), zig = motionOf(state), look = LOOKS[dark ? \"dark\" : \"light\"], { svg, paint } = crewOf(look, true);",
+      "file": "web/logo-liquid.js",
+      "line": 343,
+      "operator": "boolean-flip",
+      "before": "\tconst art = frameOf(doc), zig = motionOf(state), look = LOOKS[dark ? \"dark\" : \"light\"], { svg, paint } = crewOf(look, true);",
+      "after": "\tconst art = frameOf(doc), zig = motionOf(state), look = LOOKS[dark ? \"dark\" : \"light\"], { svg, paint } = crewOf(look, false);",
+      "killedBy": "Q12 the still logo has a picture of its own for every state, no water and no clock, and its minis wake up too: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 135
+    },
+    {
+      "id": "web/sendwaves.js#statement-deletion#0#return () => doc.removeEventListener(\"visibilitychange\", turned);",
+      "file": "web/sendwaves.js",
+      "line": 97,
+      "operator": "statement-deletion",
+      "before": "\treturn () => doc.removeEventListener(\"visibilitychange\", turned);",
+      "after": "",
+      "killedBy": "Q13 a drawing that is taken away leaves no timer and hears of no day and of no covered page any more: end is not a function. (In 'end()', 'end' is undefined)",
+      "verdict": "killed",
+      "ms": 128
+    },
+    {
+      "id": "web/logo-liquid.js#negation-removal#0#if (!RESTS.has(zig.state) || zig.q < SETTLED_S) return 0;",
+      "file": "web/logo-liquid.js",
+      "line": 323,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!RESTS.has(zig.state) || zig.q < SETTLED_S) return 0;",
+      "after": "\t\t\tif (RESTS.has(zig.state) || zig.q < SETTLED_S) return 0;",
+      "killedBy": "Q11 it moves until a state has come to rest: a waiting Zig only blinks, one that rests or is done stands still, and the others go on: false == true",
+      "verdict": "killed",
+      "ms": 106
+    },
+    {
+      "id": "web/sendwaves.js#equality-flip#0#animation.ready.then(() => { if (animation.startTime !== null) animation.startTime = Math.round(animation.startTime * CLOCK / 1000) * 1000 / CLOCK; }, () => {});",
+      "file": "web/sendwaves.js",
+      "line": 80,
+      "operator": "equality-flip",
+      "before": "\t\tanimation.ready.then(() => { if (animation.startTime !== null) animation.startTime = Math.round(animation.startTime * CLOCK / 1000) * 1000 / CLOCK; }, () => {});",
+      "after": "\t\tanimation.ready.then(() => { if (animation.startTime === null) animation.startTime = Math.round(animation.startTime * CLOCK / 1000) * 1000 / CLOCK; }, () => {});",
+      "killedBy": "Q04 the water stands still while the page is covered; all of it keeps the page's one clock, when it begins and when it is seen again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "web/sendwaves.js#equality-flip#0#if (animation.effect.getComputedTiming().iterations !== Infinity) continue;",
+      "file": "web/sendwaves.js",
+      "line": 78,
+      "operator": "equality-flip",
+      "before": "\t\tif (animation.effect.getComputedTiming().iterations !== Infinity) continue;",
+      "after": "\t\tif (animation.effect.getComputedTiming().iterations === Infinity) continue;",
+      "killedBy": "Q04 the water stands still while the page is covered; all of it keeps the page's one clock, when it begins and when it is seen again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "web/logo-liquid.js#statement-deletion#0#if (!RESTS.has(zig.state) || zig.q < SETTLED_S) return 0;",
+      "file": "web/logo-liquid.js",
+      "line": 323,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!RESTS.has(zig.state) || zig.q < SETTLED_S) return 0;",
+      "after": "",
+      "killedBy": "Q11 it moves until a state has come to rest: a waiting Zig only blinks, one that rests or is done stands still, and the others go on: wait",
+      "verdict": "killed",
+      "ms": 107
+    },
+    {
+      "id": "web/logo-liquid.js#boolean-flip#0#calm = true;",
+      "file": "web/logo-liquid.js",
+      "line": 333,
+      "operator": "boolean-flip",
+      "before": "\t\t\tcalm = true;",
+      "after": "\t\t\tcalm = false;",
+      "killedBy": "Q14 before anything moves the picture is the still one of its state, also in the colours of a new day: listen on the next day",
+      "verdict": "killed",
+      "ms": 139
+    },
+    {
+      "id": "web/sendwaves.js#boolean-flip#0#for (const animation of el.getAnimations({ subtree: true })) {",
+      "file": "web/sendwaves.js",
+      "line": 77,
+      "operator": "boolean-flip",
+      "before": "\tfor (const animation of el.getAnimations({ subtree: true })) {",
+      "after": "\tfor (const animation of el.getAnimations({ subtree: false })) {",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 153
+    },
+    {
+      "id": "web/logo-liquid.js#equality-flip#0#if (weekend !== was) show(was = weekend);",
+      "file": "web/logo-liquid.js",
+      "line": 81,
+      "operator": "equality-flip",
+      "before": "\t\tif (weekend !== was) show(was = weekend);",
+      "after": "\t\tif (weekend === was) show(was = weekend);",
+      "killedBy": "Q06 an open page changes at midnight, into the weekend and out of it, once each time: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "web/sendwaves.js#statement-deletion#0#return el;",
+      "file": "web/sendwaves.js",
+      "line": 106,
+      "operator": "statement-deletion",
+      "before": "\t\treturn el;",
+      "after": "",
+      "killedBy": "Q01 the water is the send buttons' own at their speed: three layers that start together on a whole step of the clock, deeper than the letters, and none that waits for a press: undefined is not an object (evaluating 'node.remove')",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/logo-liquid.js#equality-flip#0#return zig.state === \"wait\" ? Math.max(0, zig.blink - BLINK_S) : Infinity;",
+      "file": "web/logo-liquid.js",
+      "line": 324,
+      "operator": "equality-flip",
+      "before": "\t\t\treturn zig.state === \"wait\" ? Math.max(0, zig.blink - BLINK_S) : Infinity;",
+      "after": "\t\t\treturn zig.state !== \"wait\" ? Math.max(0, zig.blink - BLINK_S) : Infinity;",
+      "killedBy": "Q11 it moves until a state has come to rest: a waiting Zig only blinks, one that rests or is done stands still, and the others go on: false == true",
+      "verdict": "killed",
+      "ms": 112
+    },
+    {
+      "id": "web/logo-liquid.js#boolean-flip#0#paint(zig, true);",
+      "file": "web/logo-liquid.js",
+      "line": 335,
+      "operator": "boolean-flip",
+      "before": "\t\t\tpaint(zig, true);",
+      "after": "\t\t\tpaint(zig, false);",
+      "killedBy": "Q14 before anything moves the picture is the still one of its state, also in the colours of a new day: listen",
+      "verdict": "killed",
+      "ms": 133
+    },
+    {
+      "id": "web/logo-liquid.js#statement-deletion#0#return zig.state === \"wait\" ? Math.max(0, zig.blink - BLINK_S) : Infinity;",
+      "file": "web/logo-liquid.js",
+      "line": 324,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn zig.state === \"wait\" ? Math.max(0, zig.blink - BLINK_S) : Infinity;",
+      "after": "",
+      "killedBy": "Q11 it moves until a state has come to rest: a waiting Zig only blinks, one that rests or is done stands still, and the others go on: false == true",
+      "verdict": "killed",
+      "ms": 101
+    },
+    {
+      "id": "web/logo-liquid.js#boolean-flip#0#calm = false;",
+      "file": "web/logo-liquid.js",
+      "line": 328,
+      "operator": "boolean-flip",
+      "before": "\t\t\tcalm = false;",
+      "after": "\t\t\tcalm = true;",
+      "killedBy": "Q15 the waves of a voice go on while it listens, and a new day does not stop them: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 153
+    },
+    {
+      "id": "web/logo-liquid.js#equality-flip#0#export const isWeekend = (date) => date.getDay() % 6 === 0;",
+      "file": "web/logo-liquid.js",
+      "line": 68,
+      "operator": "equality-flip",
+      "before": "export const isWeekend = (date) => date.getDay() % 6 === 0;",
+      "after": "export const isWeekend = (date) => date.getDay() % 6 !== 0;",
+      "killedBy": "Q05 Saturday and Sunday are the weekend by the browser's own clock, whatever day it is elsewhere: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "web/logo-liquid.js#logical-flip#0#if (!RESTS.has(zig.state) || zig.q < SETTLED_S) return 0;",
+      "file": "web/logo-liquid.js",
+      "line": 323,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!RESTS.has(zig.state) || zig.q < SETTLED_S) return 0;",
+      "after": "\t\t\tif (!RESTS.has(zig.state) && zig.q < SETTLED_S) return 0;",
+      "killedBy": "Q11 it moves until a state has come to rest: a waiting Zig only blinks, one that rests or is done stands still, and the others go on: wait",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "web/logo-liquid.js#statement-deletion#0#return look;",
+      "file": "web/logo-liquid.js",
+      "line": 313,
+      "operator": "statement-deletion",
+      "before": "\t\treturn look;",
+      "after": "",
+      "killedBy": "Q01 the water is the send buttons' own at their speed: three layers that start together on a whole step of the clock, deeper than the letters, and none that waits for a press: undefined is not an object (evaluating 'look.glass')",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/sendwaves.js#negation-removal#0#const turned = () => { cover(); if (!doc.hidden) keepTime(el); };",
+      "file": "web/sendwaves.js",
+      "line": 93,
+      "operator": "negation-removal",
+      "before": "\tconst turned = () => { cover(); if (!doc.hidden) keepTime(el); };",
+      "after": "\tconst turned = () => { cover(); if (doc.hidden) keepTime(el); };",
+      "killedBy": "Q04 the water stands still while the page is covered; all of it keeps the page's one clock, when it begins and when it is seen again: a covered page is left alone",
+      "verdict": "killed",
+      "ms": 54
+    }
+  ],
+  "survivors": [
+    "web/sendwaves.js#boolean-flip#0#for (const animation of el.getAnimations({ subtree: true })) {"
+  ]
+}

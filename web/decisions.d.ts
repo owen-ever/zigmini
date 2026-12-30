@@ -54,6 +54,7 @@ type AnswerResult =
 export const INBOX_PAGE: 50;
 export function createInbox(): Inbox;
 export function isUnresolved(decision: DecisionInfo): boolean;
+export function askedWork(decision: Pick<DecisionInfo, "workId" | "payload">): string | null;
 export function applyDecision(inbox: Inbox, decision: DecisionInfo): UpdateResult;
 export function applyDetail(inbox: Inbox, decision: DecisionInfo): UpdateResult;
 export function applyUpdate(inbox: Inbox, update: DecisionUpdatedData): UpdateResult;

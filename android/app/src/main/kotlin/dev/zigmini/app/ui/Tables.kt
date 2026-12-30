@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.sp
 
 /** DESIGN.md 4: a table column is never wider than this; longer cell content wraps inside the cell. */
 private val COLUMN_MAX_WIDTH = 220.dp
-private val TABLE_SHAPE = RoundedCornerShape(4.dp)
+private val TABLE_SHAPE = RoundedCornerShape(8.dp)
 
 /**
  * A zigmini answer part: [markdownLite] text, with every Markdown table in it shown as a [MarkdownTable]. With [copyable], in the
@@ -74,15 +74,21 @@ fun AnswerMarkdown(
 /** The [markdownLite] lines of an answer. Bug 119: a streaming answer grows one delta batch at a time; the cache parses only its last, unfinished line again. */
 @Composable
 private fun AnswerLines(text: String, maxLines: Int = Int.MAX_VALUE, onTextLayout: ((TextLayoutResult) -> Unit)? = null, style: AnswerTextStyle) {
-    val lite = remember { MarkdownLiteCache(style.link) }
-    AnswerParagraph(remember(text) { lite.render(text) }, maxLines, onTextLayout, style)
+    val colors = Zig
+    val link = style.link ?: colors.accentInk
+    // The cache keeps the colours it was made with: another theme gets a new cache, and the text is built again.
+    val lite = remember(colors, link) { MarkdownLiteCache(colors, link) }
+    AnswerParagraph(remember(text, lite) { lite.render(text) }, maxLines, onTextLayout, style)
 }
 
 @Composable
-private fun AnswerParagraph(text: String) = AnswerParagraph(markdownLite(text))
+private fun AnswerParagraph(text: String) = AnswerParagraph(markdownLite(text, Zig))
 
-/** The paragraph text of [AnswerMarkdown]: chat body by default; a question card's option description uses a smaller one. [link] as in [markdownLite]. */
-data class AnswerTextStyle(val fontSize: TextUnit, val lineHeight: TextUnit, val color: Color? = null, val link: Color = Zig.botName) {
+/**
+ * The paragraph text of [AnswerMarkdown]: chat body by default; a question card's option description uses a smaller one.
+ * [link] as in [markdownLite]; none is the link colour of the theme.
+ */
+data class AnswerTextStyle(val fontSize: TextUnit, val lineHeight: TextUnit, val color: Color? = null, val link: Color? = null) {
     companion object {
         val Body = AnswerTextStyle(15.sp, 22.sp)
     }
@@ -122,24 +128,27 @@ private data class TableGeometry(val widths: List<Int>, val heights: List<Int>)
 @Composable
 private fun TableGrid(table: MarkdownBlock.Table) {
     val geometry = remember { mutableStateOf<TableGeometry?>(null) }
+    // The grid is drawn outside the composition, which cannot read the theme: it takes the two colours as values.
+    val head = Zig.deep
+    val line = Zig.neutral
     Layout(
         content = {
             table.header.forEachIndexed { c, cell -> TableCell(cell, table.align[c], header = true) }
             for (row in table.rows) row.forEachIndexed { c, cell -> TableCell(cell, table.align[c], header = false) }
         },
-        modifier = Modifier.testTag("md-table-grid").clip(TABLE_SHAPE).border(1.dp, Zig.neutral, TABLE_SHAPE).drawBehind {
+        modifier = Modifier.testTag("md-table-grid").clip(TABLE_SHAPE).border(1.dp, line, TABLE_SHAPE).drawBehind {
             val g = geometry.value ?: return@drawBehind
             val stroke = 1.dp.toPx()
-            drawRect(Zig.deep, size = Size(size.width, g.heights[0].toFloat()))
+            drawRect(head, size = Size(size.width, g.heights[0].toFloat()))
             var x = 0f
             for (w in g.widths.dropLast(1)) {
                 x += w
-                drawLine(Zig.neutral, Offset(x, 0f), Offset(x, size.height), stroke)
+                drawLine(line, Offset(x, 0f), Offset(x, size.height), stroke)
             }
             var y = 0f
             for (h in g.heights.dropLast(1)) {
                 y += h
-                drawLine(Zig.neutral, Offset(0f, y), Offset(size.width, y), stroke)
+                drawLine(line, Offset(0f, y), Offset(size.width, y), stroke)
             }
         },
     ) { measurables, _ ->
@@ -170,7 +179,7 @@ private fun TableGrid(table: MarkdownBlock.Table) {
 @Composable
 private fun TableCell(text: String, align: TableAlign, header: Boolean) {
     LinkedText(
-        remember(text) { inlineLite(text) },
+        rememberInline(text),
         color = Zig.text,
         fontSize = 15.sp,
         lineHeight = 22.sp,

@@ -1,0 +1,66 @@
+{
+  "target": "web/look.js",
+  "seed": 251850410,
+  "count": 12,
+  "candidates": 5,
+  "excluded": {},
+  "ms": 599,
+  "results": [
+    {
+      "id": "web/look.js#equality-flip#0#if (look.theme === \"system\") root.removeAttribute(\"data-theme\");",
+      "file": "web/look.js",
+      "line": 37,
+      "operator": "equality-flip",
+      "before": "\tif (look.theme === \"system\") root.removeAttribute(\"data-theme\");",
+      "after": "\tif (look.theme !== \"system\") root.removeAttribute(\"data-theme\");",
+      "killedBy": "L03 the page carries the chosen colours and the low-spec mark, and carries neither once it follows the device with liquid buttons: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/look.js#equality-flip#0#return { theme: THEMES.includes(theme) ? theme : \"system\", lite: storage.getItem(LITE_KEY) === \"1\" };",
+      "file": "web/look.js",
+      "line": 15,
+      "operator": "equality-flip",
+      "before": "\treturn { theme: THEMES.includes(theme) ? theme : \"system\", lite: storage.getItem(LITE_KEY) === \"1\" };",
+      "after": "\treturn { theme: THEMES.includes(theme) ? theme : \"system\", lite: storage.getItem(LITE_KEY) !== \"1\" };",
+      "killedBy": "L01 a browser that chose nothing, or holds a word this version does not know, follows the device and keeps the liquid buttons: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "web/look.js#equality-flip#0#return storage.getItem(STEPS_KEYS[chat]) !== \"0\";",
+      "file": "web/look.js",
+      "line": 28,
+      "operator": "equality-flip",
+      "before": "\treturn storage.getItem(STEPS_KEYS[chat]) !== \"0\";",
+      "after": "\treturn storage.getItem(STEPS_KEYS[chat]) === \"0\";",
+      "killedBy": "L04 a chat shows its steps until the user turns them off, and each of the two chats has a choice of its own: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "web/look.js#statement-deletion#0#return { theme: THEMES.includes(theme) ? theme : \"system\", lite: storage.getItem(LITE_KEY) === \"1\" };",
+      "file": "web/look.js",
+      "line": 15,
+      "operator": "statement-deletion",
+      "before": "\treturn { theme: THEMES.includes(theme) ? theme : \"system\", lite: storage.getItem(LITE_KEY) === \"1\" };",
+      "after": "",
+      "killedBy": "L01 a browser that chose nothing, or holds a word this version does not know, follows the device and keeps the liquid buttons: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/look.js#statement-deletion#0#return storage.getItem(STEPS_KEYS[chat]) !== \"0\";",
+      "file": "web/look.js",
+      "line": 28,
+      "operator": "statement-deletion",
+      "before": "\treturn storage.getItem(STEPS_KEYS[chat]) !== \"0\";",
+      "after": "",
+      "killedBy": "L04 a chat shows its steps until the user turns them off, and each of the two chats has a choice of its own: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    }
+  ],
+  "survivors": []
+}

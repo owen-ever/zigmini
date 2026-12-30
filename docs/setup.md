@@ -226,7 +226,7 @@ older engines and gateway-published work reports do not get estimated values.
 
 ## Voice
 
-In a new installation, voice is off. To use speech recognition and speech synthesis, push the "Install voice" button at the top of the web screen on the Mac. The button shows the download size. The gateway downloads uv, a Python environment and the voice models (about 8 GB) to `~/.zigmini/voice`. The chat shows the progress. If it fails, the same button starts again from the failed step. When the installation is done, push "Voice off" to turn voice on. You install voice and turn it on and off only in the web screen on the Mac. The app shows only the voice state. At the top of the web screen you can also turn on the wake word, clap detection (clap twice) and spoken replies.
+In a new installation, voice is off. To use speech recognition and speech synthesis, push the "Install voice" button at the top of the web screen on the Mac. The button shows the download size. The gateway downloads uv, a Python environment and the voice models (Whisper large-v3-turbo and Qwen3-TTS, run with MLX, about 8 GB) to `~/.zigmini/voice`. The chat shows the progress. If it fails, the same button starts again from the failed step. When the installation is done, push "Voice off" to turn voice on. You install voice and turn it on and off only in the web screen on the Mac. The app shows only the voice state. At the top of the web screen you can also turn on the wake word, clap detection (clap twice) and spoken replies.
 
 ## Security check
 

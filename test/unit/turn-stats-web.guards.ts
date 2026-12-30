@@ -16,6 +16,8 @@ export class Line implements StatsLine {
 
 export class Body implements StatsBody {
 	readonly lines: StatsLine[] = [];
+	/** The message row; the renderer marks an answered one. */
+	readonly parentElement = { dataset: {} as Record<string, string> };
 	readonly ownerDocument = { createElement: () => new Line() };
 	querySelector(selector: string) { return this.lines.find((line) => `.${line.className}` === selector) ?? null; }
 	appendChild(line: StatsLine) { this.lines.push(line); }

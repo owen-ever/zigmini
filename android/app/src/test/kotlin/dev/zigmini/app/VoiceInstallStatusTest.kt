@@ -117,10 +117,11 @@ class VoiceInstallStatusTest {
         assertEquals(VoiceInstallProgress("running", 4, 5, "음성 모델 내려받기", null), model.ui.value.voiceInstall?.progress)
     }
 
-    private fun show(install: VoiceInstallStatus?, voiceOn: Boolean = true, gatewaysOpen: Boolean = true) {
+    /** The voice status is on the gateway screen of the More page (work 52664c6d). */
+    private fun show(install: VoiceInstallStatus?, voiceOn: Boolean = true) {
         val state = UiState(
             screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = ChatState(omo = "ready"),
-            gatewaysOpen = gatewaysOpen, voiceInstall = install, voiceAvailable = voiceOn,
+            page = AppPage.More, morePage = MorePage.Gateway, voiceInstall = install, voiceAvailable = voiceOn,
         )
         rule.setContent { ZigTheme { ZigApp(state, AppActions()) } }
     }
@@ -177,12 +178,12 @@ class VoiceInstallStatusTest {
     @Test
     fun theStatusIsAbsentWithoutAStatusAndOutsideTheConnectionScreen() {
         val state = androidx.compose.runtime.mutableStateOf(
-            UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = ChatState(omo = "ready"), gatewaysOpen = true),
+            UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = ChatState(omo = "ready"), page = AppPage.More, morePage = MorePage.Gateway),
         )
         rule.setContent { ZigTheme { ZigApp(state.value, AppActions()) } }
         rule.onNodeWithTag("close-gateways").assertExists()
         rule.onNodeWithTag("voice-status").assertDoesNotExist()
-        state.value = state.value.copy(gatewaysOpen = false, voiceInstall = NOT_INSTALLED)
+        state.value = state.value.copy(page = AppPage.Chat, morePage = null, voiceInstall = NOT_INSTALLED)
         rule.onNodeWithTag("voice-status").assertDoesNotExist()
     }
 }

@@ -88,7 +88,7 @@ class ProfileLanguageScreenTest {
         val unnamed = GatewayEntry("a".repeat(32), "https://home.example", 1)
         val office = GatewayEntry("b".repeat(32), "https://office.example", 2, name = "오피스")
         val state = UiState(
-            screen = Screen.Chat, statusOpen = true, connection = GatewaySocket.State.OPEN, uiLanguage = UiLanguage.KO,
+            screen = Screen.Chat, page = AppPage.Work, connection = GatewaySocket.State.OPEN, uiLanguage = UiLanguage.KO,
             chat = ChatState(omo = "ready", lang = UiLanguage.KO), workStatus = WorkStatus(1, emptyList()),
             gateways = listOf(unnamed, office), activeGateway = unnamed.gatewayId,
         )

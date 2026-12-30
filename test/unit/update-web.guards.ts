@@ -33,7 +33,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "the-header-line-names-both-versions-and-is-hidden-without-a-notice", run: (m) => {
 		strictEqual(m.noticeLine(null), null);
-		strictEqual(m.noticeLine(m.parseNotice(EVENT)), "새 버전 0.7.0-beta.15이 나왔습니다 (현재 0.7.0-beta.14).");
+		strictEqual(m.noticeLine(m.parseNotice(EVENT)), "새 0.7.0-beta.15 버전이 나왔습니다 (현재 0.7.0-beta.14).");
 		strictEqual(m.UPDATE_STATUS_PATH, "/api/update/status");
 	} },
 	{ name: "the-settings-area-shows-versions-the-checkout-note-and-the-restart-warning-only-with-the-update-button", run: (m) => {

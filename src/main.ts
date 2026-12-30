@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
+import { homedir } from "node:os";
 import { AGENTS_LOCKED, agentFeatureLocked, agentRouteLocked, agentsLockedResponse } from "./agent/lock.ts";
 import { GatewayHostGuard } from "./gateway-hosts.ts";
 import { httpAnswers } from "./http-answers.ts";
@@ -64,6 +65,7 @@ import { choseHomeWifi, encryptedUrl, enrollsEncrypted, PhoneListeners, type Pho
 import { loadConfig } from "./config.ts";
 import { memoUpdatedData, parseMemoPatch } from "./memo-images.ts";
 import { fixAgentName, readProfile, saveProfile } from "./profile.ts";
+import { FONTS_EVENT, FONTS_PATH, FontStore, handleFonts } from "./fonts.ts";
 import { handleProfileIcon, PROFILE_ICON_PATH, ProfileIcon, profileUpdated } from "./profile-icon.ts";
 import { AgentToolBindings, AgentToolInternalApi, compactionFailureLog, Hub, rotateRefusal, sanitizeProviderError, type ScopedQuestionFrame } from "./hub.ts";
 import { parseSummaryModels, SpeechSummarizer } from "./speech-summary.ts";
@@ -85,6 +87,9 @@ import { NotificationSettingsApi, ReplyNotifications } from "./reply-notificatio
 import { DecisionStoreError, Store } from "./store.ts";
 import { TranscriptLog } from "./transcript.ts";
 import { WorkRouter } from "./work.ts";
+import { WorkChatApi } from "./work-chat-api.ts";
+import { hiddenWorkFile, workChatLocked, workTodoLocked } from "./work-chat-lock.ts";
+import { WorkTodoApi } from "./work-todo.ts";
 import { WorkSlotError, WorkStatusFeed } from "./work-status.ts";
 import { heavyOwned, heavySlotsDir, HeavySlotWatch, readSessionHeader } from "./heavy-slots.ts";
 import { HeavyCapacityPublisher, openWorks } from "./heavy-capacity-publisher.ts";
@@ -97,7 +102,9 @@ import { DEFAULT_CACHE_WARM, workRuns } from "./cache-warm.ts";
 import { recoverWorks } from "./work-recovery.ts";
 import { MaintenanceController, maintenanceAuth } from "./maintenance.ts";
 import { createVersionReport, LatestOmoLookup } from "./version.ts";
-import { createUsageReport, type EngineLook } from "./usage.ts";
+import { createUsageReport, type EngineLook, UsageReader } from "./usage.ts";
+import { handleUsage, USAGE_PATH } from "./usage-api.ts";
+import { handleWorkDetail } from "./work-detail.ts";
 import { agentDir, healthProviders, providerCount } from "./model-accounts.ts";
 import { INSTALL_RULES_FILE } from "./agent-rules.ts";
 import { installKind } from "./runtime/install-kind.ts";
@@ -205,6 +212,7 @@ const apkSource = new ApkSource(APK_DIR);
 const downloadLinks = new DownloadLinks(Date.now);
 const githubRelease = new GithubRelease(githubRepository(PACKAGE.repository.url));
 const profileIcon = new ProfileIcon(config.dataDir);
+const fonts = new FontStore(join(config.dataDir, "fonts"));
 const fullProfile = () => ({ ...readProfile(store), agentIcon: profileIcon.version() });
 const transcript = new TranscriptLog(config.transcriptDir, config.timeZone);
 const backfilled = transcript.backfill(store);
@@ -316,6 +324,10 @@ attachmentService.recover().catch((error) => console.error("attachment recovery:
 const agentToolBindings = new AgentToolBindings();
 // Improvement 592: the registered-agent lock of this process (src/agent/lock.ts says how to reopen).
 const agentsLocked = agentFeatureLocked();
+const usageReader = new UsageReader({
+	dir: agentDir(), inContainer: existsSync("/.dockerenv"),
+	engineLook: (provider) => omo.command<EngineLook>("get_subscription_limits", { look: provider }),
+});
 const hub = new Hub(
 	store,
 	dialogs,
@@ -336,10 +348,7 @@ const hub = new Hub(
 			latest: new LatestOmoLookup(),
 			build: process.env.ZGW_BUILD_SHA,
 		}),
-		usageReport: createUsageReport({
-			dir: agentDir(), inContainer: existsSync("/.dockerenv"),
-			engineLook: (provider) => omo.command<EngineLook>("get_subscription_limits", { look: provider }),
-		}),
+		usageReport: createUsageReport(usageReader),
 		cacheWarm: { ...DEFAULT_CACHE_WARM, running: (convId) => store.openWorks(convId).some((item) => workRuns(watcher.verdict(item))) },
 		guard: messageGuard,
 		cleanup: { waiting: () => updateCleanup.waiting(), turnEnded: (answered) => updateCleanup.turnEnded(answered) },
@@ -367,6 +376,9 @@ updateCleanup.start();
 const agentFiles = new AgentFileStore();
 const agentApi = new AgentApi(agentFiles, store, hub);
 let workCompactionChecker: ReturnType<typeof defaultChecker> | undefined;
+/** Work 5417268e: talking to a work in its own conversation; null while src/work-chat-lock.ts keeps it closed, and until the gateway's parts are made. */
+let workChat: WorkChatApi | null = null;
+let workTodo: WorkTodoApi | null = null;
 const watcher = new WorkWatcher(store, {
 	requestStatus: (workId, requestKey, instructions) => {
 		work.requestStatus(workId, requestKey, instructions);
@@ -393,6 +405,9 @@ const watcher = new WorkWatcher(store, {
 	// Work 567c0b80: the stall rules judge a quiet work from its heavy slot runs.
 	heavySlots: () => heavySlots.snapshot(),
 	mergeWait: (workId, since) => work.mergeWait(workId, since),
+	// Bug 931: another work finished the rest of a work, or a work stood still for too long without a reason.
+	completeHandedOver: (item, summary) => work.completeHandedOver(item, summary),
+	stopOver: (workId) => work.stopOver(workId),
 	// Work 0f5a41be: main's goal rests while the gateway will wake main by itself.
 	mainWaits: (convId, works) => hub.setMainWaits(convId, works),
 	booked: (workId) => workChecks.pending(workId),
@@ -430,9 +445,11 @@ const workChecks = new WorkChecks({
 	changed: () => watcher.schedule(),
 });
 workChecks.run();
-const workStatus = new WorkStatusFeed(store, hub, watcher, (data) => publish({
-	v: PROTOCOL_VERSION, id: `w${data.rev}-${Date.now().toString(36)}`, ts: new Date().toISOString(), conv: "*", type: "work.status", data,
-}), () => heavySlots.snapshot(), { dir: heavySlotsDir(process.env), now: Date.now });
+const workStatus = new WorkStatusFeed(store, hub, watcher, (data) => {
+	publish({ v: PROTOCOL_VERSION, id: `w${data.rev}-${Date.now().toString(36)}`, ts: new Date().toISOString(), conv: "*", type: "work.status", data });
+	workChat?.changed();
+	workTodo?.changed();
+}, () => heavySlots.snapshot(), { dir: heavySlotsDir(process.env), now: Date.now });
 let syncQuestionNotifications: () => void = () => {};
 
 const omoToken = readFileSync(config.omoTokenFile, "utf8").trim();
@@ -476,7 +493,7 @@ const omo = new GenerationRouter(startup.endpoints, startup.active, {
 	onLifecycle: (record) => console.log(NATIVE_LIFECYCLE_PREFIX + JSON.stringify(record)),
 	onRecoveryReceipt: (record) => console.log(RECOVERY_RECEIPT_PREFIX + JSON.stringify(record)),
 	onEvent: (e) => {
-		if (e.type === "auth_accounts_changed") accountsApi.invalidate();
+		if (e.type === "auth_accounts_changed") accountsChanged();
 		if (accounts.onEvent(e)) return;
 		if (work.onEvent(e)) return;
 		summarizer.onEvent(e, hub.ownsSession(e.sessionId));
@@ -484,7 +501,7 @@ const omo = new GenerationRouter(startup.endpoints, startup.active, {
 	},
 	onStatus: (s, d) => {
 		accounts.onStatus(s);
-		accountsApi.invalidate();
+		accountsChanged();
 		const generation = ++connectionGeneration;
 		if (s !== "ready") summarizer.reset();
 		const mainReady = hub.onOmoStatus(s, d);
@@ -514,7 +531,7 @@ const accounts = new AccountsService({
 	dir: join(runtime.run, `accounts${slotSuffix(runtime.slot)}`),
 	settings: { get: (key) => store.getSetting(key), set: (key, value) => store.setSetting(key, value), delete: (key) => store.deleteSetting(key) },
 	busy: accountsHeld,
-	onChange: () => accountsApi.invalidate(),
+	onChange: () => accountsChanged(),
 	// Todo 16: the engine announces no key set (connection-handler.js login_api_key), so an account change this gateway made reads the
 	// status again; it follows a user operation, so it may open the accounts session (follow-up 20).
 	onAccountsChanged: () => void accounts.status().catch((error: unknown) => console.error("accounts status read after a change failed:", error)),
@@ -546,6 +563,10 @@ const accountsApi = new AccountsApi({
 	// Loaded on use: only the terminal help of a sign-in needs the setup code.
 	loginCommand: async () => (await import("./cli/setup.ts")).loginCommand(agentDir(), runtimeHome(), process.execPath, process.env),
 });
+function accountsChanged(): void {
+	accountsApi.invalidate();
+	usageReader.invalidate();
+}
 const mainMover = new MainMover({
 	onActive: (sessionId) => omo.ownerOf(sessionId) === omo.activeSlot,
 	supported: () => omo.stepHandoff,
@@ -605,7 +626,9 @@ const work = new WorkRouter(store, omo, {
 		watcher.schedule();
 		workStatus.schedule();
 		void hub.notifyWorkUpdates(work.ownerConv);
+		workChat?.changed(work.id);
 	},
+	pictures: (names) => hub.pictures(names),
 	onModelChanged() {
 		workStatus.schedule();
 	},
@@ -624,6 +647,8 @@ const work = new WorkRouter(store, omo, {
 	// Work 0d5f1d7d: a work whose tools the engine refuses for a broken settings file is told in its owner's chat.
 	onWorkEvent(workId, event) {
 		watcherHooks.onWorkEvent(workId, event);
+		workChat?.onEvent(workId, event);
+		workTodo?.onEvent(workId, event);
 		if (event.type !== "tool_execution_end") return;
 		const item = store.getWork(workId);
 		if (item) hub.workToolResult(item, event);
@@ -682,6 +707,10 @@ const decisions = new DecisionService(store, {
 	watcher.schedule();
 }, { onHistory: (event) => hub.publishStored(event), guard: messageGuard });
 securityDecisionRefresh = () => decisions.refresh();
+if (!workChatLocked()) {
+	workChat = new WorkChatApi({ store, work, watcher, board: workStatus, guard: messageGuard, checker: defaultChecker(), home: homedir(), mediaDir: config.mediaDir, admit: (operation) => hub.admitWorkRequest(operation), envelope });
+}
+if (!workTodoLocked()) workTodo = new WorkTodoApi({ work: (id) => store.getWork(id), checker: defaultChecker(), home: homedir(), envelope });
 // 294 C3 caller helper: owner principal for tool permission answers and edits (web cookie/nonce or approved device).
 const agentToolClients = new AgentToolClients({
 	webOrigins: [`http://127.0.0.1:${config.port}`, `http://localhost:${config.port}`], generation: crypto.randomUUID(),
@@ -818,6 +847,7 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 			"conv" in msg ? msg.conv : "*"));
 		return;
 	}
+	if (workChat?.message(ws, msg) || workTodo?.message(ws, msg)) return;
 	switch (msg.type) {
 		case "hello": {
 			if (
@@ -843,7 +873,7 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 				for (const r of reminders.pending(Date.now())) ws.send(envelope("reminder", r));
 				return;
 			}
-			ws.send(envelope("state.snapshot", { ...snapshot, workStatus: workStatus.refresh(), ...snapshotCapabilities(msg.data, documentSelector !== null) }));
+			ws.send(envelope("state.snapshot", { ...snapshot, workStatus: workStatus.refresh(), ...(workChat ? { workChat: true } : {}), ...(workTodo ? { workTodo: true } : {}), ...snapshotCapabilities(msg.data, documentSelector !== null) }));
 			if (ws.data.trusted) {
 				ws.send(envelope("device.list", deviceList()));
 			}
@@ -983,9 +1013,11 @@ const SETUP_PATH = "/setup";
 async function serveStatic(pathname: string): Promise<Response> {
 	const rel = pathname === "/" || pathname === SETUP_PATH ? "index.html" : pathname.slice(1);
 	const full = normalize(join(config.webDir, rel));
-	if (!full.startsWith(normalize(config.webDir))) return new Response("not found", { status: 404 });
+	if (!full.startsWith(normalize(config.webDir)) || hiddenWorkFile(pathname)) return new Response("not found", { status: 404 });
 	const file = Bun.file(full);
-	return (await file.exists()) ? new Response(file, { headers: { "cache-control": "no-cache" } }) : new Response("not found", { status: 404 });
+	// A web font never changes: its folder names the version (web/vendor/pretendard-<version>), and a new version gets a new folder.
+	const cache = rel.endsWith(".woff2") ? "public, max-age=31536000, immutable" : "no-cache";
+	return (await file.exists()) ? new Response(file, { headers: { "cache-control": cache } }) : new Response("not found", { status: 404 });
 }
 
 const homeWifi = () => choseHomeWifi(readAccess(runtime.home));
@@ -1283,6 +1315,12 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean, encrypt
 		const response = await handleProfileIcon(req, url, trusted, { icon: profileIcon, profile: () => readProfile(store), publish: (e) => publish(e) });
 		if (response) return response;
 	}
+	if (url.pathname === FONTS_PATH || url.pathname.startsWith(`${FONTS_PATH}/`)) {
+		const response = await handleFonts(req, url, trusted, { fonts, publish: (state) => publish({
+			v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: FONTS_EVENT, data: state,
+		}) });
+		if (response) return response;
+	}
 	if (url.pathname === MANUAL_PATH) return serveManual(req, url);
 	// Plan Todo 23: the update button. The app port may ask too, but never for an update that needs a new consent.
 	if (url.pathname === UPDATE_PATH && req.method === "POST") {
@@ -1309,7 +1347,7 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean, encrypt
 	// Reserve before parsing bodies: decisions, voice and auxiliary workers can
 	// otherwise cross native admission after a maintenance check.
 	const nativeRoute = url.pathname.startsWith("/api/decisions") || url.pathname === "/api/voice" ||
-		url.pathname === "/api/tts/summary" || url.pathname === "/api/model" || url.pathname === "/api/commands";
+		url.pathname === "/api/tts/summary" || url.pathname === "/api/model" || url.pathname === "/api/commands" || url.pathname === USAGE_PATH;
 	return nativeRoute ? hub.admitWorkRequest(() => routeApi(req, url)) : routeApi(req, url);
 }
 
@@ -1388,7 +1426,12 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 		const { approved, turns } = store.doctorCounts();
 		return Response.json({ devices: { approved }, conversations: { turns }, providers: providerCount(agentDir()) });
 	}
+	if (url.pathname === USAGE_PATH) return handleUsage(req, usageReader);
+	const workDetail = handleWorkDetail(req, url, { store, lastActivityAt: (path) => workActivity.lastActivityAt(path) });
+	if (workDetail !== null) return workDetail;
 	if (url.pathname === "/api/work-status" && req.method === "GET") return Response.json(workStatus.refresh());
+	const workChatAnswer = await workChat?.handle(req, url);
+	if (workChatAnswer) return workChatAnswer;
 	if (url.pathname === "/api/work-status/dismiss" && req.method === "POST") {
 		const body = (await req.json().catch(() => null)) as { id?: unknown } | null;
 		if (typeof body?.id !== "string" || !body.id) return Response.json({ error: "id_required" }, { status: 400 });
@@ -1538,6 +1581,8 @@ const websocket: WebSocketHandler<Conn> = {
 			if (sockets?.size === 0) documentSockets.delete(ws.data.attachmentPrincipal);
 		}
 		if (ws.data.deviceId) deviceSockets.get(ws.data.deviceId)?.delete(ws);
+		workChat?.leave(ws);
+		workTodo?.leave(ws);
 		questionNotifications.disconnectDevice(ws);
 		replyNotifications.disconnectDevice(ws);
 		questionNotifications.disconnectWeb(ws);

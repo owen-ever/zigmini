@@ -24,7 +24,6 @@ export function supportedCommands<T extends { name: string }>(commands: readonly
 export function needsVoice(command: OptionCommand | null | undefined): boolean;
 export function unsupportedReply(command: OptionCommand | null | undefined, unsupported: Sentence | null): string | null;
 export function restorePlan(storage: Pick<Storage, "getItem">, micAvailable: boolean): { clap: boolean; tts: boolean };
-export function voiceToggleView(enabled: boolean): { text: string; pressed: boolean };
 export function voiceBlockView(unsupported: Sentence | null): { disabled: boolean; reason: string };
 /** The key or the press the open note hears; a DOM KeyboardEvent or PointerEvent fits. */
 export interface VoiceBlockEvent { readonly key?: string; readonly target: unknown; preventDefault(): void; stopPropagation(): void }

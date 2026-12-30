@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { say, type Text } from "../../server-text.ts";
 import { parseState, STATE_FILE, type UpdateState, updateRunning } from "../../update/state.ts";
-import { DAY_MS, type GcCandidate, gcCollector, type GcDeps, type GcRoots, UPDATE_MIN_AGE_MS } from "./shared.ts";
+import { asked, DAY_MS, type GcCandidate, gcCollector, type GcDeps, type GcRoots, UPDATE_MIN_AGE_MS } from "./shared.ts";
 
 /**
  * Files the update flow leaves in <home>/update/:
@@ -34,7 +34,7 @@ function runningPackages(roots: GcRoots, deps: GcDeps): string[] {
 	return state !== null && updateRunning(state, deps.now()) ? [`prev-${state.from}.tgz`, `target-${state.to}.tgz`] : [];
 }
 
-export function updateCandidates(roots: GcRoots, deps: GcDeps): GcCandidate[] {
+export function updateCandidates(roots: GcRoots, deps: GcDeps, only?: string): GcCandidate[] {
 	const entries = deps.list(roots.update);
 	if (entries === null) return [];
 	const now = deps.now();
@@ -43,6 +43,8 @@ export function updateCandidates(roots: GcRoots, deps: GcDeps): GcCandidate[] {
 	const kept = new Set([...runningPackages(roots, deps), ...(newestPrev === undefined ? [] : [newestPrev])]);
 	const out: GcCandidate[] = [];
 	for (const entry of files) {
+		const target = join(roots.update, entry.name);
+		if (!asked(target, only)) continue;
 		const ageMs = now - entry.mtimeMs;
 		let reason: string;
 		if (UPDATE_NAME.test(entry.name)) {
@@ -57,7 +59,6 @@ export function updateCandidates(roots: GcRoots, deps: GcDeps): GcCandidate[] {
 		} else {
 			continue;
 		}
-		const target = join(roots.update, entry.name);
 		out.push({ id: `update-file:${target}`, kind: "update-file", target, reason, ageMs, bytes: null });
 	}
 	return out;

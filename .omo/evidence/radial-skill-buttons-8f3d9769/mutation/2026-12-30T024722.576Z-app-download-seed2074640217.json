@@ -1,0 +1,189 @@
+{
+  "target": "plan Todo 20 src/app-download.ts, src/cli/pair.ts (APK)",
+  "seed": 2074640217,
+  "count": 16,
+  "candidates": 161,
+  "excluded": {
+    "src/app-download.ts#statement-deletion#0#return { error: \"apk_release_unreachable\" };": "the return in the catch of find: `assets` is assigned by the last step of the try, so it is still undefined there, and the check right after the catch gives the same answer"
+  },
+  "ms": 2857,
+  "results": [
+    {
+      "id": "src/app-download.ts#number-shift#0#return Response.json({ error: found.error, message: message(serverLanguage(), RELEASE_PROBLEMS[found.error]) }, { status: 503 });",
+      "file": "src/app-download.ts",
+      "line": 172,
+      "operator": "number-shift",
+      "before": "\t\treturn Response.json({ error: found.error, message: message(serverLanguage(), RELEASE_PROBLEMS[found.error]) }, { status: 503 });",
+      "after": "\t\treturn Response.json({ error: found.error, message: message(serverLanguage(), RELEASE_PROBLEMS[found.error]) }, { status: 504 });",
+      "killedBy": "with the encrypted connection the link is the GitHub address, never an http one, and the path stays: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/app-download.ts#equality-flip#0#const found = deps.release === null ? null : await deps.release.find(info);",
+      "file": "src/app-download.ts",
+      "line": 170,
+      "operator": "equality-flip",
+      "before": "\tconst found = deps.release === null ? null : await deps.release.find(info);",
+      "after": "\tconst found = deps.release !== null ? null : await deps.release.find(info);",
+      "killedBy": "a download link needs POST and a served APK; the web port needs the address, the app port gets the path alone: null is not an object (evaluating 'deps.release.find')",
+      "verdict": "killed",
+      "ms": 192
+    },
+    {
+      "id": "src/app-download.ts#boolean-flip#0#return { available: true, versionCode: info.versionCode, versionName: info.versionName, sha256: info.sha256, size: info.size };",
+      "file": "src/app-download.ts",
+      "line": 162,
+      "operator": "boolean-flip",
+      "before": "\treturn { available: true, versionCode: info.versionCode, versionName: info.versionName, sha256: info.sha256, size: info.size };",
+      "after": "\treturn { available: false, versionCode: info.versionCode, versionName: info.versionName, sha256: info.sha256, size: info.size };",
+      "killedBy": "the version answer says what is served or why nothing is, to GET only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 119
+    },
+    {
+      "id": "src/app-download.ts#equality-flip#0#if (typeof versionCode !== \"number\" || !Number.isSafeInteger(versionCode) || versionCode < 1) return null;",
+      "file": "src/app-download.ts",
+      "line": 43,
+      "operator": "equality-flip",
+      "before": "\tif (typeof versionCode !== \"number\" || !Number.isSafeInteger(versionCode) || versionCode < 1) return null;",
+      "after": "\tif (typeof versionCode === \"number\" || !Number.isSafeInteger(versionCode) || versionCode < 1) return null;",
+      "killedBy": "the manifest needs a positive integer code, a file-name-safe name of 1 to 64 characters and a 64-digit lowercase sha256: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/cli/pair.ts#negation-removal#0#if (!apk) return await enroll(deps, lang);",
+      "file": "src/cli/pair.ts",
+      "line": 295,
+      "operator": "negation-removal",
+      "before": "\t\tif (!apk) return await enroll(deps, lang);",
+      "after": "\t\tif (apk) return await enroll(deps, lang);",
+      "killedBy": "`zigmini pair --apk` prints the APK QR and exits 0, or prints the APK failure line on stderr and exits 1: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 116
+    },
+    {
+      "id": "src/app-download.ts#equality-flip#0#if (req.method !== \"GET\" && req.method !== \"HEAD\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "file": "src/app-download.ts",
+      "line": 195,
+      "operator": "equality-flip",
+      "before": "\tif (req.method !== \"GET\" && req.method !== \"HEAD\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "after": "\tif (req.method === \"GET\" && req.method !== \"HEAD\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "killedBy": "the APK path needs a known, unexpired token (403 without one or with an unknown one, 410 expired) and answers GET and HEAD only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 134
+    },
+    {
+      "id": "src/app-download.ts#statement-deletion#0#if (!answer.ok) return { error: \"apk_release_unreachable\" };",
+      "file": "src/app-download.ts",
+      "line": 135,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!answer.ok) return { error: \"apk_release_unreachable\" };",
+      "after": "",
+      "killedBy": "the GitHub address is given only for a release with the same file, and a match is remembered: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 95
+    },
+    {
+      "id": "src/cli/pair.ts#equality-flip#1#if (res.status === 404 && body?.error === \"apk_unavailable\") throw new PairError(\"apk_unavailable\");",
+      "file": "src/cli/pair.ts",
+      "line": 148,
+      "operator": "equality-flip",
+      "before": "\tif (res.status === 404 && body?.error === \"apk_unavailable\") throw new PairError(\"apk_unavailable\");",
+      "after": "\tif (res.status === 404 && body?.error !== \"apk_unavailable\") throw new PairError(\"apk_unavailable\");",
+      "killedBy": "the CLI mints the link on the web port and maps every failure to a reason: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 93
+    },
+    {
+      "id": "src/cli/pair.ts#equality-flip#0#if (error instanceof PairError && error.detail !== undefined) return error.detail;",
+      "file": "src/cli/pair.ts",
+      "line": 109,
+      "operator": "equality-flip",
+      "before": "\tif (error instanceof PairError && error.detail !== undefined) return error.detail;",
+      "after": "\tif (error instanceof PairError && error.detail === undefined) return error.detail;",
+      "killedBy": "the CLI text is caption with version and minutes, the QR of the link, the address without the token and the install hint: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 137
+    },
+    {
+      "id": "src/app-download.ts#number-shift#0#if (req.method !== \"POST\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "file": "src/app-download.ts",
+      "line": 167,
+      "operator": "number-shift",
+      "before": "\tif (req.method !== \"POST\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "after": "\tif (req.method !== \"POST\") return Response.json({ error: \"method_not_allowed\" }, { status: 406 });",
+      "killedBy": "a download link needs POST and a served APK; the web port needs the address, the app port gets the path alone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 126
+    },
+    {
+      "id": "src/app-download.ts#equality-flip#0#if (req.method !== \"POST\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "file": "src/app-download.ts",
+      "line": 167,
+      "operator": "equality-flip",
+      "before": "\tif (req.method !== \"POST\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "after": "\tif (req.method === \"POST\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "killedBy": "a download link needs POST and a served APK; the web port needs the address, the app port gets the path alone: undefined",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "src/app-download.ts#boolean-flip#0#if (\"off\" in info) return { available: false, reason: info.off };",
+      "file": "src/app-download.ts",
+      "line": 161,
+      "operator": "boolean-flip",
+      "before": "\tif (\"off\" in info) return { available: false, reason: info.off };",
+      "after": "\tif (\"off\" in info) return { available: true, reason: info.off };",
+      "killedBy": "the version answer says what is served or why nothing is, to GET only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 106
+    },
+    {
+      "id": "src/app-download.ts#statement-deletion#0#if (typeof versionCode !== \"number\" || !Number.isSafeInteger(versionCode) || versionCode < 1) return null;",
+      "file": "src/app-download.ts",
+      "line": 43,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof versionCode !== \"number\" || !Number.isSafeInteger(versionCode) || versionCode < 1) return null;",
+      "after": "",
+      "killedBy": "the manifest needs a positive integer code, a file-name-safe name of 1 to 64 characters and a 64-digit lowercase sha256: {\"versionCode\":0,\"versionName\":\"1\",\"sha256\":\"ebd855f2e6860579133c9cf39708728a0e0914ef2b731275e92660010ded0cac\"}",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/cli/pair.ts#statement-deletion#0#if (res.status !== 200) throw new PairError(`http_${res.status}`);",
+      "file": "src/cli/pair.ts",
+      "line": 149,
+      "operator": "statement-deletion",
+      "before": "\tif (res.status !== 200) throw new PairError(`http_${res.status}`);",
+      "after": "",
+      "killedBy": "the CLI mints the link on the web port and maps every failure to a reason: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/cli/pair.ts#number-shift#0#return 1;",
+      "file": "src/cli/pair.ts",
+      "line": 300,
+      "operator": "number-shift",
+      "before": "\t\treturn 1;",
+      "after": "\t\treturn 2;",
+      "killedBy": "`zigmini pair --apk` prints the APK QR and exits 0, or prints the APK failure line on stderr and exits 1: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 118
+    },
+    {
+      "id": "src/app-download.ts#number-shift#0#if (found === null && base === null && deps.requireUrl) return Response.json({ error: \"access_url_unknown\" }, { status: 503 });",
+      "file": "src/app-download.ts",
+      "line": 175,
+      "operator": "number-shift",
+      "before": "\tif (found === null && base === null && deps.requireUrl) return Response.json({ error: \"access_url_unknown\" }, { status: 503 });",
+      "after": "\tif (found === null && base === null && deps.requireUrl) return Response.json({ error: \"access_url_unknown\" }, { status: 504 });",
+      "killedBy": "a download link needs POST and a served APK; the web port needs the address, the app port gets the path alone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 88
+    }
+  ],
+  "survivors": []
+}

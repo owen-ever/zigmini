@@ -1,0 +1,99 @@
+{
+  "target": "settings-panel texts (formal verification, voice install, cleanup, work watcher)",
+  "seed": 1491003462,
+  "count": 8,
+  "candidates": 29,
+  "excluded": {},
+  "ms": 2995,
+  "results": [
+    {
+      "id": "src/housekeeping/collectors/rpc-daemon.ts#logical-flip#1#return units.filter(({ verdict, pids }) => (verdict === \"stop\" || verdict === \"stuck\") && pids.length > 0).map((unit) => ({",
+      "file": "src/housekeeping/collectors/rpc-daemon.ts",
+      "line": 53,
+      "operator": "logical-flip",
+      "before": "\treturn units.filter(({ verdict, pids }) => (verdict === \"stop\" || verdict === \"stuck\") && pids.length > 0).map((unit) => ({",
+      "after": "\treturn units.filter(({ verdict, pids }) => (verdict === \"stop\" || verdict === \"stuck\") || pids.length > 0).map((unit) => ({",
+      "killedBy": "the-daemon-reason-is-given-only-for-a-stop-verdict-with-a-process: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 291
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#return ms < 60_000 ? say(SECONDS, { count: Math.round(ms / 1000) }) : say(MINUTES, { count: Math.round(ms / 60_000) });",
+      "file": "src/work-watch.ts",
+      "line": 549,
+      "operator": "statement-deletion",
+      "before": "\treturn ms < 60_000 ? say(SECONDS, { count: Math.round(ms / 1000) }) : say(MINUTES, { count: Math.round(ms / 60_000) });",
+      "after": "",
+      "killedBy": "work-watcher-notes-follow-the-language-and-keep-state-and-reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 295
+    },
+    {
+      "id": "src/voice/agents.ts#equality-flip#0#if (ownership(deps.readAgent(path), ctx, name) === \"foreign\") {",
+      "file": "src/voice/agents.ts",
+      "line": 39,
+      "operator": "equality-flip",
+      "before": "\t\tif (ownership(deps.readAgent(path), ctx, name) === \"foreign\") {",
+      "after": "\t\tif (ownership(deps.readAgent(path), ctx, name) !== \"foreign\") {",
+      "killedBy": "voice-agent-errors-follow-the-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 291
+    },
+    {
+      "id": "src/formal-verification.ts#equality-flip#0#return text === undefined ? code : say(text);",
+      "file": "src/formal-verification.ts",
+      "line": 79,
+      "operator": "equality-flip",
+      "before": "\treturn text === undefined ? code : say(text);",
+      "after": "\treturn text !== undefined ? code : say(text);",
+      "killedBy": "formal-verification-error-and-tool-description-follow-the-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 178
+    },
+    {
+      "id": "src/voice/install.ts#statement-deletion#0#return null;",
+      "file": "src/voice/install.ts",
+      "line": 259,
+      "operator": "statement-deletion",
+      "before": "\treturn null;",
+      "after": "",
+      "killedBy": "model-lines-give-text-only-for-a-named-model-and-a-known-state: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 203
+    },
+    {
+      "id": "src/voice/agents.ts#equality-flip#0#if (out.code !== 0) errors.push(say(AGENT_STOP_FAILED, { label: spec.label, error: out.stderr.trim() }));",
+      "file": "src/voice/agents.ts",
+      "line": 47,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (out.code !== 0) errors.push(say(AGENT_STOP_FAILED, { label: spec.label, error: out.stderr.trim() }));",
+      "after": "\t\t\t\tif (out.code === 0) errors.push(say(AGENT_STOP_FAILED, { label: spec.label, error: out.stderr.trim() }));",
+      "killedBy": "voice-agent-errors-follow-the-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 288
+    },
+    {
+      "id": "src/housekeeping/collectors/rpc-daemon.ts#statement-deletion#0#if (units === null) return [];",
+      "file": "src/housekeeping/collectors/rpc-daemon.ts",
+      "line": 52,
+      "operator": "statement-deletion",
+      "before": "\tif (units === null) return [];",
+      "after": "",
+      "killedBy": "the-daemon-reason-is-given-only-for-a-stop-verdict-with-a-process: null is not an object (evaluating '(await deps.rpcUnits()).filter')",
+      "verdict": "killed",
+      "ms": 297
+    },
+    {
+      "id": "src/housekeeping/collectors/rpc-daemon.ts#equality-flip#0#return units.filter(({ verdict, pids }) => (verdict === \"stop\" || verdict === \"stuck\") && pids.length > 0).map((unit) => ({",
+      "file": "src/housekeeping/collectors/rpc-daemon.ts",
+      "line": 53,
+      "operator": "equality-flip",
+      "before": "\treturn units.filter(({ verdict, pids }) => (verdict === \"stop\" || verdict === \"stuck\") && pids.length > 0).map((unit) => ({",
+      "after": "\treturn units.filter(({ verdict, pids }) => (verdict !== \"stop\" || verdict === \"stuck\") && pids.length > 0).map((unit) => ({",
+      "killedBy": "cleanup-reasons-follow-the-language-and-keep-the-rule-numbers: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 300
+    }
+  ],
+  "survivors": []
+}

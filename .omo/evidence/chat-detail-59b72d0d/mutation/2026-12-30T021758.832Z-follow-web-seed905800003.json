@@ -1,0 +1,151 @@
+{
+  "target": "web/follow.js, web/app.js",
+  "seed": 905800003,
+  "count": 12,
+  "candidates": 67,
+  "excluded": {
+    "web/follow.js#relational-flip#0#move = { goal, up: way < 0, there: false };": "A way of less than a pixel has returned on the line before, so here it is -1 or less, or 1 or more.",
+    "web/follow.js#number-shift#0#move = { goal, up: way < 0, there: false };": "A way of less than a pixel has returned on the line before, so here it is -1 or less, or 1 or more.",
+    "web/follow.js#relational-flip#0#if (!move.there && (move.up ? off > 0 : off < 0)) return;": "A step within a pixel of the goal has returned above, so `off` is -1 or less, or 1 or more, and both comparisons say the same.",
+    "web/follow.js#relational-flip#1#if (!move.there && (move.up ? off > 0 : off < 0)) return;": "A step within a pixel of the goal has returned above, so `off` is -1 or less, or 1 or more, and both comparisons say the same.",
+    "web/follow.js#number-shift#1#if (!move.there && (move.up ? off > 0 : off < 0)) return;": "A step within a pixel of the goal has returned above, so `off` is -1 or less, or 1 or more, and both comparisons say the same."
+  },
+  "ms": 1321,
+  "results": [
+    {
+      "id": "web/app.js#boolean-flip#0#else scroll.unread = true;",
+      "file": "web/app.js",
+      "line": 704,
+      "operator": "boolean-flip",
+      "before": "\telse scroll.unread = true;",
+      "after": "\telse scroll.unread = false;",
+      "killedBy": "F21 bug 895: the chat lets go with the first step the user scrolls up, however slowly, and follows again once the user is back near its end: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/follow.js#number-shift#0#const LINE_PX = 30;",
+      "file": "web/follow.js",
+      "line": 15,
+      "operator": "number-shift",
+      "before": "const LINE_PX = 30;",
+      "after": "const LINE_PX = 31;",
+      "killedBy": "F28 less than a line of a row at the upper edge is not what is read, and a line is: 31",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/follow.js#equality-flip#0#if (move !== null && !move.there) pinned &&= left(look()) <= slack;",
+      "file": "web/follow.js",
+      "line": 75,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (move !== null && !move.there) pinned &&= left(look()) <= slack;",
+      "after": "\t\t\tif (move === null && !move.there) pinned &&= left(look()) <= slack;",
+      "killedBy": "F06 the user's hand on the list ends the move, and where it stands decides; without a move a hand changes nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/follow.js#number-shift#0#if (Math.abs(off) < 1) {",
+      "file": "web/follow.js",
+      "line": 60,
+      "operator": "number-shift",
+      "before": "\t\t\tif (Math.abs(off) < 1) {",
+      "after": "\t\t\tif (Math.abs(off) < 2) {",
+      "killedBy": "F10 the list has arrived within a pixel of the goal, not before: up and down: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/follow.js#negation-removal#0#if (!move.there && (move.up ? off > 0 : off < 0)) return;",
+      "file": "web/follow.js",
+      "line": 65,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!move.there && (move.up ? off > 0 : off < 0)) return;",
+      "after": "\t\t\tif (move.there && (move.up ? off > 0 : off < 0)) return;",
+      "killedBy": "F06 the user's hand on the list ends the move, and where it stands decides; without a move a hand changes nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/follow.js#number-shift#0#const held = below.find(({ row }) => row.getBoundingClientRect().height > 0);",
+      "file": "web/follow.js",
+      "line": 106,
+      "operator": "number-shift",
+      "before": "\t\t\tconst held = below.find(({ row }) => row.getBoundingClientRect().height > 0);",
+      "after": "\t\t\tconst held = below.find(({ row }) => row.getBoundingClientRect().height > 1);",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 45
+    },
+    {
+      "id": "web/follow.js#boolean-flip#0#unread: false,",
+      "file": "web/follow.js",
+      "line": 87,
+      "operator": "boolean-flip",
+      "before": "\t\tunread: false,",
+      "after": "\t\tunread: true,",
+      "killedBy": "F01 a list starts pinned with nothing unread, lets go with a step up inside the slack, and is pinned again by a step down into the slack: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/follow.js#number-shift#0#pinned = way > -1 && end - goal <= slack;",
+      "file": "web/follow.js",
+      "line": 42,
+      "operator": "number-shift",
+      "before": "\t\tpinned = way > -1 && end - goal <= slack;",
+      "after": "\t\tpinned = way > -2 && end - goal <= slack;",
+      "killedBy": "F26 a move up by a single pixel lets go as well: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/follow.js#boolean-flip#0#move = { goal, up: way < 0, there: false };",
+      "file": "web/follow.js",
+      "line": 46,
+      "operator": "boolean-flip",
+      "before": "\t\tmove = { goal, up: way < 0, there: false };",
+      "after": "\t\tmove = { goal, up: way < 0, there: true };",
+      "killedBy": "F06 the user's hand on the list ends the move, and where it stands decides; without a move a hand changes nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/app.js#relational-flip#0#.filter((r) => rowTop(r) < top - SCROLL_EDGE_PX)",
+      "file": "web/app.js",
+      "line": 804,
+      "operator": "relational-flip",
+      "before": "\t\t.filter((r) => rowTop(r) < top - SCROLL_EDGE_PX)",
+      "after": "\t\t.filter((r) => rowTop(r) <= top - SCROLL_EDGE_PX)",
+      "killedBy": "F23 a button is off where it leads nowhere, and older rows are asked for near the start of the list alone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/follow.js#relational-flip#0#if (Math.abs(way) < 1) return;",
+      "file": "web/follow.js",
+      "line": 45,
+      "operator": "relational-flip",
+      "before": "\t\tif (Math.abs(way) < 1) return;",
+      "after": "\t\tif (Math.abs(way) <= 1) return;",
+      "killedBy": "F26 a move up by a single pixel lets go as well: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/follow.js#relational-flip#0#if (Math.abs(off) < 1) {",
+      "file": "web/follow.js",
+      "line": 60,
+      "operator": "relational-flip",
+      "before": "\t\t\tif (Math.abs(off) < 1) {",
+      "after": "\t\t\tif (Math.abs(off) <= 1) {",
+      "killedBy": "F10 the list has arrived within a pixel of the goal, not before: up and down: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    }
+  ],
+  "survivors": [
+    "web/follow.js#number-shift#0#const held = below.find(({ row }) => row.getBoundingClientRect().height > 0);"
+  ]
+}

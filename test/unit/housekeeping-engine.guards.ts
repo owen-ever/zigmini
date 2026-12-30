@@ -205,6 +205,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([byName.cleaned.map((c) => c.id), byName.missing, other.acted], [["other:1"], [], ["other:1"]]);
 		deepStrictEqual(await hk.clean({}, "operator"), { cleaned: [], failed: [], kept: [], missing: [] });
 	} },
+	{ name: "bug896-clean-reports-an-act-that-kept-its-item-as-kept-not-failed", run: async (m) => {
+		const items = [candidate("op", 1), candidate("op", 2), candidate("op", 3)];
+		const op = fake("op", { items, results: { "op:1": { ok: false, method: "trash", error: "kept:no_longer_a_candidate" }, "op:2": { ok: false, method: "trash", error: "was not kept:x" } } });
+		const { hk, lines } = engine(m, [op.collector]);
+		deepStrictEqual(await hk.clean({ collectors: ["op"] }, "operator"),
+			{ cleaned: [items[2]], failed: [{ id: "op:2", error: "was not kept:x" }], kept: [{ id: "op:1", why: "no_longer_a_candidate" }], missing: [] });
+		deepStrictEqual(lines[0], actLine({ collector: "op", id: "op:1", target: "/t/op/1", evidence: { id: "op:1" }, ok: false, error: "kept:no_longer_a_candidate" }));
+		strictEqual(lines.length, 3);
+	} },
 	{ name: "operator-picks-of-reconcile-collectors-confirm-through-main", run: async (m) => {
 		const item = candidate("reconcile-work", 1, null);
 		const rec = fake("reconcile-work", { role: "reconcile", confirmation: "operator_via_main", reversibility: "state_reopen", items: [item] });

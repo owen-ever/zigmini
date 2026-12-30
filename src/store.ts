@@ -20,6 +20,7 @@ import { heldCardInstructions, heldCardQuestion, type GuardAllow, type HeldCard 
 import { E_REF, EVENT_REF } from "./event-ref.ts";
 import { testCrashPoint } from "./test-crash.ts";
 import { asksNoReport, isGatewayNotice } from "./merge/notice.ts";
+import { answersOnly, byUser, type UserNote, type UserNoteKind } from "./work-user.ts";
 import { brokenCardRef, brokenCardSource, WORK_BROKEN_ANSWER_INSTRUCTIONS, WORK_BROKEN_SOURCE } from "./work-broken-card.ts";
 import type { ProposalState, ScheduleProposal, StoredProposal } from "./schedule/proposals.ts";
 import { validateRule } from "./schedule/run-time.ts";
@@ -84,6 +85,8 @@ export type MainInput = MainInputSource & {
 	wire_message?: string;
 	native_identity?: boolean;
 	readonly authored_binding?: CollaborationBinding;
+	/** Work 5417268e: the notes about what the user did in works' own conversations that this input tells main (src/work-user.ts). */
+	readonly user_notes?: readonly number[];
 };
 
 export interface MainTurn {
@@ -527,6 +530,18 @@ export interface OpenWorkCard {
 	readonly changedAt: number;
 }
 
+/**
+ * Bug 931: why a work stands still, as main said it: it waits for main's next instruction (`wait`), or another work took over the rest of
+ * it (`handover`). `seq` is the newest command of the work then. `restedAt`: a waiting work came to rest after it was told to wait.
+ */
+export interface WorkHold {
+	readonly kind: "wait" | "handover";
+	readonly toWork: string | null;
+	readonly seq: number;
+	readonly at: string;
+	readonly restedAt: string | null;
+}
+
 /** Bug 591: the card's recheck asked its owner for a replacement and the gateway refused the owner's report. */
 export const REPLACEMENT_REJECTED = "replacement_rejected";
 
@@ -543,9 +558,10 @@ export function blockedMainQuestion(decision: Pick<Decision, "workId" | "method"
 /**
  * A work command the gateway sends on its own, not a main or user command: the watcher's status request and a gateway
  * notice (src/merge/notice.ts). It does not make an earlier report stale (bug 75), and it does not change an open card's context (bug 508).
+ * Work 5417268e: nor does a message that an ended work only answers.
  */
 export function workNotice(payload: unknown): boolean {
-	return (object(payload) && payload.watcher === "status_request") || isGatewayNotice(payload);
+	return (object(payload) && payload.watcher === "status_request") || isGatewayNotice(payload) || answersOnly(payload);
 }
 
 /**
@@ -896,6 +912,20 @@ export class Store {
 						reason TEXT CHECK(reason IS NULL OR reason IN ('start','fallback','fallback_revert','changed')), at TEXT NOT NULL
 					);
 					CREATE INDEX IF NOT EXISTS work_models_by_work ON work_models(work_id, seq);
+					-- Work 5417268e: what the user did in a work's own conversation, until main read it. seq is the work's newest command then.
+					CREATE TABLE IF NOT EXISTS work_user_notes (
+						id INTEGER PRIMARY KEY AUTOINCREMENT, work_id TEXT NOT NULL REFERENCES work_items(id),
+						kind TEXT NOT NULL CHECK(kind IN ('message','reopen','stop_answer','stop_work')),
+						command_id TEXT UNIQUE REFERENCES work_commands(id), seq INTEGER NOT NULL, at TEXT NOT NULL, read_at TEXT
+					);
+					CREATE INDEX IF NOT EXISTS work_user_notes_unread ON work_user_notes(id) WHERE read_at IS NULL;
+					CREATE INDEX IF NOT EXISTS work_user_notes_messages ON work_user_notes(work_id, id) WHERE kind IN ('message','reopen');
+					CREATE INDEX IF NOT EXISTS work_user_notes_stops ON work_user_notes(work_id, id) WHERE kind = 'stop_answer';
+					-- Bug 931: the newest reason main gave for a work that stands still (WorkHold). Older gateways never read this table.
+					CREATE TABLE IF NOT EXISTS work_holds (
+						work_id TEXT PRIMARY KEY REFERENCES work_items(id), kind TEXT NOT NULL CHECK(kind IN ('wait','handover')),
+						to_work TEXT REFERENCES work_items(id), seq INTEGER NOT NULL, at TEXT NOT NULL, rested_at TEXT, ended_at TEXT
+					);
 					-- Bug 702: finished works, settled commands and old reports only grow, so what is still open and what is newest have indexes
 					-- of their own.
 					CREATE INDEX IF NOT EXISTS work_items_open ON work_items(owner_conv, created_at, id) WHERE status NOT IN ('completed','failed','cancelled');
@@ -3193,6 +3223,8 @@ export class Store {
 
 	securityReceipt(ref: SecurityReceipt): "sent" | "unconfirmed" | null {
 		if (ref.kind === "collaboration_artifact" || ref.kind === "collaboration_artifact_review") return null;
+		// A stored command goes out by itself, also after a restart, and the message shows its own delivery.
+		if (ref.kind === "work_message") return this.workCommandByKey(ref.requestKey) ? "sent" : null;
 		if (ref.kind === "answer") {
 			const decision = this.getDecision(ref.decisionId);
 			if (decision?.submissionId !== ref.submissionId) return null;
@@ -3519,6 +3551,7 @@ export class Store {
 			}
 			this.ackMainInput(input);
 			if (this.mainInputConsumed(input)) return null;
+			for (const id of source.user_notes ?? []) this.readUserNote(id);
 			return this.appendEvent(input.conv, "main.input.consumed", { input_seq: input.seq,
 				...(native ? { input_id: source.input_id, entry_id: native.entry.entryId, session_path: native.entry.sessionPath,
 					durable_session_id: native.durableId, source: mainInputSource(source) } : {}) });
@@ -4059,8 +4092,8 @@ export class Store {
 
 	/**
 	 * Bug 282: housekeeping reconcile closes an unfinished work from recorded evidence (`reconcile_*` reason). Nothing changes
-	 * unless `expectedSeq` is still the latest command and the work is unfinished, not waiting_input and has no unresolved
-	 * decision. In the same transaction every pending/sending/unknown command becomes rejected with the reason as its error,
+	 * unless `expectedSeq` is still the latest command that asks for a report (bug 931: the one the evidence is about) and the work is unfinished,
+	 * not waiting_input and has no unresolved decision. In the same transaction every pending/sending/unknown command becomes rejected with the reason as its error,
 	 * so it is never re-sent and a later instruct is not refused. The change is an observation, not a terminal report:
 	 * it does not wake main, and a report on a newer command still sets the final state. With [tell], main also gets that text as an alert,
 	 * stored with the close, so a stop of the gateway between them cannot lose it.
@@ -4069,7 +4102,7 @@ export class Store {
 		return this.db.transaction(() => {
 			const work = this.getWork(workId);
 			if (!work || terminalWork(work.status) || work.status === "waiting_input") return null;
-			const latest = this.latestWorkCommand(workId);
+			const latest = this.lastWorkCommand(workId, ({ payload }) => !asksNoReport(payload));
 			if (latest?.seq !== expectedSeq || this.unresolvedWorkDecisions(workId) > 0) return null;
 			const settled = this.unsettledWorkCommands(workId).map((c) => c.id);
 			for (const id of settled) this.setWorkCommandDelivery(id, "rejected", { error: reason });
@@ -4091,8 +4124,10 @@ export class Store {
 	/**
 	 * Bug 767: main closes a work whose goal is met, so a work whose last report finished only an instruction does not stay open. What holds
 	 * back a completed report holds this back too. The change is an observation, as in closeStoppedCancel: main did it and is not woken.
+	 * Bug 931: so does the gateway when the work that took over the rest is done. No report is due from a work that main told to wait or
+	 * whose rest another work has.
 	 */
-	completeWork(workId: string, requestKey: string, summary: string): void {
+	completeWork(workId: string, sourceKey: string, summary: string): void {
 		this.db.transaction(() => {
 			const work = this.getWork(workId)!;
 			if (terminalWork(work.status)) throw new WorkStoreError("work_already_finished", [workId]);
@@ -4101,12 +4136,51 @@ export class Store {
 			if (required.length > 0) throw new WorkStoreError("required_decisions_pending", required);
 			const unresolved = this.unsettledWorkCommands(workId);
 			if (unresolved.length > 0) throw new WorkStoreError("unresolved_work_commands", unresolved.map((c) => c.id));
-			if (this.reportsOnLastAsked(workId).length === 0) throw new WorkStoreError("work_still_running", [workId]);
-			const { receivedAt } = this.recordWorkUpdate(workId, { sourceKey: `closed-by-main:${requestKey}`, kind: "observation", commandSeq: null, summary,
+			if (this.reportsOnLastAsked(workId).length === 0 && this.standingHold(workId) === null) throw new WorkStoreError("work_still_running", [workId]);
+			const { receivedAt } = this.recordWorkUpdate(workId, { sourceKey, kind: "observation", commandSeq: null, summary,
 				details: { status: "completed", previousStatus: work.status, previousReason: work.statusReason } });
 			this.closeWorkDecisions(workId, "completed", receivedAt);
 			this.db.query("UPDATE work_items SET status = 'completed', status_reason = ?, updated_at = ? WHERE id = ?").run(summary, receivedAt, workId);
 		}).immediate();
+	}
+
+	/** Bug 931: main says why the work stands still. It takes the place of the reason before it. */
+	holdWork(workId: string, kind: WorkHold["kind"], toWork: string | null = null): void {
+		this.db.transaction(() => {
+			const { latestCommandSeq: seq } = this.getWork(workId)!;
+			const { receivedAt } = this.recordWorkUpdate(workId, { sourceKey: `hold:${crypto.randomUUID()}`, kind: "observation", commandSeq: null, summary: `hold_${kind}`,
+				details: { to_work: toWork } });
+			this.db.query("INSERT OR REPLACE INTO work_holds (work_id, kind, to_work, seq, at) VALUES (?, ?, ?, ?, ?)").run(workId, kind, toWork, seq, receivedAt);
+		}).immediate();
+	}
+
+	/**
+	 * Bug 931: main's reason while it is true: nobody took it back, and the work got no instruction to report on and no cancel since. A message of
+	 * the user also ends a wait: the user wants something now. It gives a work that was handed over nothing back.
+	 */
+	standingHold(workId: string): WorkHold | null {
+		const hold = this.db.query<WorkHold, [string]>("SELECT kind, to_work AS toWork, seq, at, rested_at AS restedAt FROM work_holds WHERE work_id = ? AND ended_at IS NULL").get(workId);
+		return hold !== null && this.workCommandsAfter(workId, hold.seq).every(({ payload }) =>
+			workNotice(payload) || (asksNoReport(payload) && (hold.kind === "handover" || !byUser(payload)))) ? hold : null;
+	}
+
+	/** Bug 931: main's reason is no longer true. The work gets its full time to go on from [at]. */
+	endWorkHold(workId: string, why: string, at: string): void {
+		this.db.transaction(() => {
+			if (this.db.query("UPDATE work_holds SET ended_at = ? WHERE work_id = ? AND ended_at IS NULL").run(at, workId).changes === 0) return;
+			this.recordWorkUpdate(workId, { sourceKey: `hold:${crypto.randomUUID()}`, kind: "observation", commandSeq: null, summary: `hold_ended_${why}`, details: null });
+		}).immediate();
+	}
+
+	/** Bug 931: the work came to rest after main told it to wait, so what it does or reports after [at] is something new. */
+	restWorkHold(workId: string, at: string): void {
+		this.db.query("UPDATE work_holds SET rested_at = ? WHERE work_id = ? AND ended_at IS NULL").run(at, workId);
+	}
+
+	/** Bug 931: when the last reason of main stopped being true without a new instruction (ms); null when none did. */
+	workHoldEndedAt(workId: string): number | null {
+		const at = this.db.query<{ at: string | null }, [string]>("SELECT ended_at AS at FROM work_holds WHERE work_id = ?").get(workId)?.at;
+		return at ? Date.parse(at) : null;
 	}
 
 	/** Unresolved decisions (questions, permissions) of one work. */
@@ -4536,11 +4610,67 @@ export class Store {
 			sourceSessionPath: request.sourceSessionPath, createdAt: now, acceptedAt: null, error: null };
 		this.db.query("INSERT INTO work_commands (id, work_id, seq, request_key, kind, payload, delivery, source_session_path, created_at) VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?)")
 			.run(command.id, workId, command.seq, command.requestKey, command.kind, JSON.stringify(command.payload), command.sourceSessionPath, now);
-		// Bug 767: a gateway notice asks for nothing, so it does not end the wait of a work, for its next instruction or for an answer.
-		const waits = isGatewayNotice(request.payload) && (work.status === "waiting" || work.status === "waiting_input");
+		// Bug 767: a gateway notice asks for nothing, so it does not end the wait of a work, for its next instruction or for an answer. Work
+		// 5417268e: an ended work answers a message without being opened again, so there is no state to put back after the answer.
+		const answer = answersOnly(request.payload);
+		const keeps = request.kind !== "instruct" || answer || (isGatewayNotice(request.payload) && (work.status === "waiting" || work.status === "waiting_input"));
 		this.db.query("UPDATE work_items SET latest_command_seq = ?, status = ?, status_reason = ?, updated_at = ? WHERE id = ?")
-			.run(command.seq, request.kind === "instruct" && !waits ? "submitted" : work.status, request.kind === "instruct" && !waits ? null : work.statusReason, now, workId);
+			.run(command.seq, keeps ? work.status : "submitted", keeps ? work.statusReason : null, answer ? work.updatedAt : now, workId);
+		// Bug 931: main tells the work to wait. A work whose rest another work has stays handed over, so it still closes with that work.
+		if (object(request.payload) && request.payload.wait === true && this.standingHold(workId)?.kind !== "handover") this.holdWork(workId, "wait");
 		return command;
+	}
+
+	/** Work 5417268e: a command of the user and main's note about it are stored together. A retry under the same key adds neither again. */
+	addUserCommand(workId: string, kind: Exclude<UserNoteKind, "stop_answer">, request: WorkCommandRequest & { readonly kind: "instruct" | "cancel" }): WorkCommand {
+		return this.db.transaction(() => {
+			const command = this.addWorkCommand(workId, request);
+			this.db.query("INSERT OR IGNORE INTO work_user_notes (work_id, kind, command_id, seq, at) VALUES (?, ?, ?, ?, ?)")
+				.run(workId, kind, command.id, command.seq, command.createdAt);
+			return command;
+		}).immediate();
+	}
+
+	/** The newest messages of the user to the work, oldest first. */
+	userMessages(workId: string, limit: number): WorkCommand[] {
+		return this.db.query<{ seq: number }, [string, number]>("SELECT seq FROM work_user_notes WHERE work_id = ? AND kind IN ('message','reopen') ORDER BY id DESC LIMIT ?")
+			.all(workId, limit).reverse().map(({ seq }) => this.workCommandAt(workId, seq)!);
+	}
+
+	/** The user stopped the answer of a work, which then waits for the next message. Returns the note, so a stop that failed can take it back. */
+	noteAnswerStopped(workId: string): number {
+		return this.db.transaction(() => {
+			const at = new Date().toISOString();
+			this.observeWork(workId, "waiting", "answer_stopped");
+			return this.db.query<{ id: number }, [string, string]>(`INSERT INTO work_user_notes (work_id, kind, seq, at)
+				SELECT id, 'stop_answer', latest_command_seq, ? FROM work_items WHERE id = ? RETURNING id`).get(at, workId)!.id;
+		}).immediate();
+	}
+
+	dropAnswerStopped(id: number): void {
+		this.db.query("DELETE FROM work_user_notes WHERE id = ? AND kind = 'stop_answer'").run(id);
+	}
+
+	/**
+	 * When the user stopped the answer of the work, while that stands: the work got no instruction to report on since and reported nothing. It
+	 * waits because the user wanted it to, also after it answered a question of the user, so it is neither stalled nor broken.
+	 */
+	standingAnswerStop(workId: string): string | null {
+		const stop = this.db.query<{ seq: number; at: string }, [string]>("SELECT seq, at FROM work_user_notes WHERE work_id = ? AND kind = 'stop_answer' ORDER BY id DESC LIMIT 1").get(workId);
+		if (!stop || (this.latestWorkReport(workId)?.receivedAt ?? "") > stop.at) return null;
+		return this.workCommandsAfter(workId, stop.seq).every(({ payload }) => workNotice(payload) || asksNoReport(payload)) ? stop.at : null;
+	}
+
+	/** The notes main has not read, oldest first: of one work, or of every work of the conversation. It starts from them: finished works pile up. */
+	unreadUserNotes(ownerConv: string, workId: string | null = null): UserNote[] {
+		return this.db.query<Omit<UserNote, "payload"> & { payload: string | null }, [string, string | null]>(`SELECT n.id, n.work_id AS workId, w.title, n.kind, n.at,
+			c.seq AS commandSeq, c.payload FROM work_user_notes n INDEXED BY work_user_notes_unread CROSS JOIN work_items w ON w.id = n.work_id LEFT JOIN work_commands c ON c.id = n.command_id
+			WHERE n.read_at IS NULL AND w.owner_conv = ?1 AND (?2 IS NULL OR n.work_id = ?2) ORDER BY n.id`).all(ownerConv, workId)
+			.map((row) => ({ ...row, payload: row.payload === null ? null : JSON.parse(row.payload) }));
+	}
+
+	readUserNote(id: number): void {
+		this.db.query("UPDATE work_user_notes SET read_at = ? WHERE id = ? AND read_at IS NULL").run(new Date().toISOString(), id);
 	}
 
 	/**
@@ -4587,11 +4717,15 @@ export class Store {
 			AND json_extract(details, '$.source') IS NOT 'watcher' ORDER BY rowid`).all(workId, seq).map(toWorkUpdate);
 	}
 
+	/** The work's own reports (no observation, no watcher alert), newest first, at most `limit`. */
+	newestWorkReports(workId: string, limit: number): WorkUpdate[] {
+		return this.db.query<StoredWorkUpdate, [string, number]>(`SELECT ${updateColumns} FROM work_updates WHERE work_id = ? AND kind != 'observation'
+			AND json_extract(details, '$.source') IS NOT 'watcher' ORDER BY rowid DESC LIMIT ?`).all(workId, limit).map(toWorkUpdate);
+	}
+
 	/** The work's own newest report. */
 	latestWorkReport(workId: string): WorkUpdate | null {
-		const row = this.db.query<StoredWorkUpdate, [string]>(`SELECT ${updateColumns} FROM work_updates WHERE work_id = ? AND kind != 'observation'
-			AND json_extract(details, '$.source') IS NOT 'watcher' ORDER BY rowid DESC LIMIT 1`).get(workId);
-		return row ? toWorkUpdate(row) : null;
+		return this.newestWorkReports(workId, 1)[0] ?? null;
 	}
 
 	/** The work's own reports on the last command that asks for one, oldest first. Every work has its start command (createWork). */
@@ -4726,8 +4860,10 @@ export class Store {
 			if (status !== work.status && terminalWork(status)) this.closeWorkDecisions(workId, status, update.receivedAt);
 			this.db.query("INSERT INTO work_updates (id, work_id, source_key, kind, command_seq, summary, details, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
 				.run(update.id, workId, report.sourceKey, report.kind, report.commandSeq, report.summary, JSON.stringify(report.details), update.receivedAt);
+			// Work 5417268e: the time of an ended work is the time it ended, not the time it answered a message.
+			const answers = terminalWork(work.status) && status === work.status && answersOnly(this.latestWorkCommand(workId)?.payload);
 			this.db.query("UPDATE work_items SET status = ?, status_reason = ?, omo_cursor = ?, updated_at = ? WHERE id = ?")
-				.run(status, status !== work.status ? report.summary : work.statusReason, cursor ?? work.omoCursor, update.receivedAt, workId);
+				.run(status, status !== work.status ? report.summary : work.statusReason, cursor ?? work.omoCursor, answers ? work.updatedAt : update.receivedAt, workId);
 			return update;
 		}).immediate();
 		if (result instanceof WorkStoreError || result instanceof DecisionStoreError) throw result;

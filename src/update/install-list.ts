@@ -42,8 +42,8 @@ export interface Repair {
 
 export const PROBLEM_TEXT: Readonly<Record<"duplicate" | "file_resolution" | "version_mismatch", Text>> = {
 	duplicate: { en: "bun.lock lists zigmini {lines} times", ko: "bun.lock에 zigmini가 {lines}번 있습니다" },
-	file_resolution: { en: "bun.lock resolves zigmini to a file, not to the registry version {spec}", ko: "bun.lock이 zigmini를 레지스트리 버전 {spec}이 아니라 파일로 해석합니다" },
-	version_mismatch: { en: "the installed version {installed} does not match {spec}", ko: "설치된 버전 {installed}이 {spec}과 맞지 않습니다" },
+	file_resolution: { en: "bun.lock resolves zigmini to a file, not to the registry version {spec}", ko: "bun.lock이 zigmini를 레지스트리의 {spec} 버전이 아니라 파일로 해석합니다" },
+	version_mismatch: { en: "the installed version {installed} does not match {spec}", ko: "설치된 {installed} 버전이 지정한 {spec} 버전과 맞지 않습니다" },
 };
 
 export function globalFolder(packageRoot: string): string {

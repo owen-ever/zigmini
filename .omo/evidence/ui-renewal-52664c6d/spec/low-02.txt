@@ -1,0 +1,364 @@
+□"저사양 모드 · 웹 대화 / 밝은 화면" @0,240 1440x960 gap0 page
+ □"탐색 사이드바" @52,188 260xfill col gap18 pad[26,18,18,18] stroke=line/{"right":1}
+  □"브랜드" fillx32 gap10 pad[0,0,0,12]
+   text"브랜드 이름" ink-strong 18/800/lh26/ls-0.3 "zigmini"
+  □"연결 상태" fillxauto gap7 pad[8,10] r10 bar
+   ellipse"연결됨" 7x7 ok-dot
+   text"연결 설명" ink 12/600/lh17 "게이트웨이 연결됨"
+  □"주요 메뉴" fillxauto col gap5
+   □"딸깍" fillx42 gap11 pad[0,12] r11 accent stroke=#4527B8/1
+    icon"딸깍 아이콘" 17x17 #FFFFFF
+    text"딸깍 제목" #FFFFFF 14/700/lh20 "딸깍"
+   □"확인함" fillx42 gap11 pad[0,12] r14
+    icon"확인함 아이콘" 17x17 icon
+    text"확인함 제목" fillxauto ink 14/600/lh20 "확인함"
+    □"확인함 개수" autox20 pad[0,7] jc=center r10 accent
+     text"개수" #FFFFFF 12/700/lh17 "2"
+   □"작업 현황" fillx42 gap11 pad[0,12] r14
+    icon"작업 현황 아이콘" 17x17 icon
+    text"작업 현황 제목" ink 14/600/lh20 "작업 현황"
+   □"설정" fillx42 gap11 pad[0,12] r14
+    icon"설정 메뉴 아이콘" 17x17 icon
+    text"설정 메뉴 제목" ink 14/600/lh20 "설정"
+  □"에이전트" fillxauto col gap10 pad[8,10]
+   □"에이전트 머리말" fillxauto jc=space_between
+    text"섹션 제목" ink 12/700/lh17 "내 에이전트"
+    □"잠김 표시" gap5 pad[3,8] r9 chip
+     icon"lock" 12x12 icon
+     text"업데이트 예정" ink 12/600/lh17 "업데이트 예정"
+   □"에이전트 잠김 안내" fillxauto
+    text"에이전트 기능은 업데이트 뒤에 다시 열립니다" fillxauto ink-soft 12/normal/lh18 "에이전트 기능은 업데이트 뒤에\n다시 열립니다."
+  □"사이드바 여백" fillxfill
+  □"겹친 프로필 전환" 224x84 abs
+   □"뒤쪽 에이전트 프로필 · 클릭하여 앞으로" @9,25 206x58 abs r14 #FFFFFF stroke=#C4C7D0/1
+    icon"에이전트 아이콘" @12,33 14x14 icon
+    text"에이전트 이름" @32,32 ink 12/600/lh17 "메인 에이전트"
+    icon"프로필 전환" @186,34 12x12 icon
+   □"앞쪽 사용자 프로필" @0,0 224x51 gap9 pad[8,10] r14 #FFFFFF stroke=line/1 shadow=1/4/#1F21280F
+    □"사용자 아바타" 32x32 jc=center r11 chip
+     icon"사용자 아이콘" 16x16 ink
+    □"사용자 정보" fillxauto col gap1
+     text"사용자 이름" ink-strong 12/700/lh17 "사용자"
+     text"기기" ink-soft 12/normal/lh17 "내 Mac"
+ □"작업 공간" fillxfill col
+  □"대화 및 작업" fillxfill gap0
+   □"대화 공간" fillxfill col gap14 pad[22,28,20,28] stroke=line/{"right":1}
+    □"대화 헤더" fillxauto gap12
+     □"메인 에이전트 아바타" 38x38 jc=center r13 #2A2C35
+      text"메인 에이전트 이니셜" #FFFFFF 16/700/lh24 "Z"
+     □"대화 상대 정보" fillxauto col gap3
+      text"이름" ink-strong 18/800/lh26/ls-0.3 "메인 에이전트"
+      □"상태 행" gap6
+       text"상태" ink-soft 12/500/lh17 "기본 에이전트"
+     □"헤더 버튼 · 세로선으로 나눔" gap14
+      □"모델 선택" gap8 pad[8,0]
+       ellipse"모델 표시" 7x7 ok-dot
+       text"모델명" ink 12/600/lh17 "GPT-6 Astra"
+       icon"모델 선택 화살표" 14x14 icon
+      rectangle"세로선" 1x18 line-head
+      □"새 세션" gap6 pad[8,0]
+       icon"새 세션 아이콘" 14x14 icon
+       text"새 세션 텍스트" ink 12/600/lh17 "새 세션"
+      rectangle"세로선" 1x18 line-head
+      icon"더보기" 18x18 icon
+    rectangle"구분선" fillx1 line
+    □"대화 맨 위 안내 한 줄" fillx36 gap12 pad[0,7,0,12] r10 warn-wash stroke=warn-line/1
+     □"안내 1" fillxauto gap8
+      icon"log-in" 15x15 warn-icon
+      text"2번 Claude 계정에 다시 로그인해 주세" fillxauto warn-ink 12/600/lh17 "2번 Claude 계정에 다시 로그인해 주세요."
+      □"다시 로그인 버튼" autox24 pad[0,9] r7 #FFFFFF stroke=#C4C7D0/1
+       text"다시 로그인" accent 12/700/lh17 "다시 로그인"
+     rectangle"안내 구분선" 1x16 warn-line
+     □"안내 2" fitxauto gap8
+      icon"download" 15x15 warn-icon
+      text"새 버전이 나왔습니다." warn-ink 12/600/lh17 "새 버전이 나왔습니다."
+      □"업데이트 버튼" autox24 pad[0,9] r7 #FFFFFF stroke=#C4C7D0/1
+       text"업데이트" accent 12/700/lh17 "업데이트"
+    □"대화 내역" fillxfill col gap13 pad[2,0,0,0]
+     □"날짜 및 세션 안내" fillxauto jc=space_between
+      text"날짜" ink-soft 12/600/lh17 "오늘  ·  11월 6일"
+      □"시스템 안내" gap6
+       icon"시스템" 13x13 icon
+       text"시스템 메시지" ink-soft 12/500/lh17 "게이트웨이 세션이 복구되었으며 대화 기록은 유지됩니다"
+     □"사용자 메시지" fillxauto col gap6 ai=end
+      □"사용자 말풍선" pad[12,18] r14 chip
+       text"본문" ink-strong 15/500/lh21 "파일 첨부 작업부터 확인해줘."
+      text"발신 정보" ink-soft 12/normal/lh17 "오후 12:27  ·  읽음"
+     □"메인 에이전트 응답 블록" fillxauto col gap10
+      □"발신자 헤더" fillxauto jc=space_between
+       □"좌측 발신자" gap8
+        □"미니 배지" 22x22 jc=center r8 #2A2C35
+         text"Z" #FFFFFF 12/700/lh17 "Z"
+        text"발신자" ink-strong 13/700/lh19 "메인 에이전트"
+        text"시각" ink-soft 12/normal/lh17 "오후 12:28"
+       □"상태 표시" gap6
+        text"답변 완료" ink-soft 12/500/lh17 "답변 완료"
+      □"응답 스레드 본문" fillxauto col gap10 pad[2,0,2,18] stroke=line/{"left":2}
+       □"작업 수행 요약" fillxauto col gap8
+        text"프리코멘트" ink 13/normal/lh19 "현재 구현된 코드와 검증 결과를 확인했습니다."
+        □"도구 실행 바" fillxauto pad[10,14] jc=space_between r10 bar
+         □"좌측 도구 설명" gap9
+          icon"파일 읽기 아이콘" 15x15 ok-dot
+          text"실행 상태" ink 12/700/lh17 "파일 읽기  ·  완료"
+          text"대상 설명" ink-soft 12/normal/lh17 "첨부 저장 처리와 검증 결과"
+         text"결과 요약" ok-ink 12/700/lh17 "검증 통과"
+       text"보고 본문" fillxauto ink-strong 17/700/lh26 "저장 처리는 검증을 통과했습니다. 파일 전달 검증은 남아 있어요."
+       □"질문 카드 · 확인함과 동일 요청" fillxauto col gap9 pad[13,18] r14 card stroke=line/1
+        □"질문 상태" fillxauto jc=space_between
+         text"상태" accent 12/700/lh17 "답변 필요  ·  파일 첨부 검증 결과"
+         text"확인함 연결" ink-soft 12/500/lh17 "확인함과 연결  ↗"
+        □"질문 안내" fillxauto col gap4
+         text"질문" fillxauto ink-strong 16/800/lh24/ls-0.3 "어떤 파일부터 전달을 검증할까요?"
+         text"답변 안내" fillxauto ink-soft 12/normal/lh17 "우선 검증할 항목을 고르거나 원하는 범위를 직접 입력해 주세요."
+        □"에이전트가 제공한 선택지" fillxauto gap8
+         □"문서 파일" fillxauto row gap10 pad[7,10] r9 #FFFFFF stroke=#C4C7D0/1
+          □"종류 그림" 20x32 jc=center
+           icon"file-text" 16x16 ink
+          □"글" fillxauto col gap1
+           text"선택지 제목" ink-strong 13/800/lh19 "문서 파일"
+           text"선택지 설명" fillxauto ink-soft 12/normal/lh17 "PDF·TXT 전달과 열기"
+         □"이미지 파일" fillxauto row gap10 pad[7,10] r9 #FFFFFF stroke=#C4C7D0/1
+          □"종류 그림" 20x32 jc=center
+           icon"image" 16x16 ink
+          □"글" fillxauto col gap1
+           text"선택지 제목" ink-strong 13/800/lh19 "이미지 파일"
+           text"선택지 설명" fillxauto ink-soft 12/normal/lh17 "PNG·JPG 전달과 미리보기"
+         □"압축 파일" fillxauto row gap10 pad[7,10] r9 #FFFFFF stroke=#C4C7D0/1
+          □"종류 그림" 20x32 jc=center
+           icon"file-archive" 16x16 ink
+          □"글" fillxauto col gap1
+           text"선택지 제목" ink-strong 13/800/lh19 "압축 파일"
+           text"선택지 설명" fillxauto ink-soft 12/normal/lh17 "ZIP 전달과 압축 해제"
+        □"텍스트 답변 입력" fillxauto col gap7
+         □"직접 입력 필드" fillx34 col pad[7,12] r9 #FFFFFF stroke=line/1
+          text"입력칸 안내" ink-soft 12/normal/lh17 "직접 입력 (선택)"
+         □"덧붙일 말 필드" fillx40 col pad[7,12] r9 #FFFFFF stroke=line/1
+          text"입력칸 안내" ink-soft 12/normal/lh17 "덧붙일 말 (선택)"
+        □"질문 카드 동작" gap8
+         □"답변 보내기" pad[9,16] r9 accent stroke=#4527B8/1
+          text"버튼 이름" #FFFFFF 12/700/lh17 "답변 보내기"
+         □"닫기" pad[9,16] r9 #FFFFFF stroke=#C4C7D0/1
+          text"버튼 이름" ink 12/600/lh17 "닫기"
+    □"입력 영역" fillxauto col gap12
+     □"메시지 작성 카드" @1292,188 fillx108 col pad[14,16] jc=space_between r17 #FFFFFF stroke=line-strong/1 shadow=3/12/#1F212817
+      text"쓰는 글" fillxauto ink-strong 15/normal/lh21 "파일 첨부 검증 결과를 표로 정리해 줘."
+      □"입력 도구" fillxauto jc=space_between
+       □"대화 모드" gap8
+        □"쪽지 열기" gap5 pad[6,9] r8 #FFFFFF stroke=#C4C7D0/1
+         icon"쪽지 아이콘" 14x14 icon
+         text"쪽지 버튼" ink 12/700/lh17 "쪽지"
+        □"클립 버튼 · 참조와 첨부" 30x30 jc=center r8 #FFFFFF stroke=#C4C7D0/1
+         icon"파일 첨부" 16x16 ink
+        icon"모드 아이콘" 14x14 icon
+        text"모드" ink-soft 12/600/lh17 "메인 에이전트와 대화"
+       □"전송 동작" gap8
+        □"마이크" 30x30 jc=center r10 #FFFFFF stroke=#C4C7D0/1
+         icon"mic" 16x16 ink
+        □"보내기" 30x30 jc=center r10 accent stroke=#4527B8/1
+         icon"보내기 아이콘" 16x16 #FFFFFF
+    □"채팅 이동 버튼" @710,746 34x74 col gap6
+     □"이전 내 메시지" 34x34 jc=center r17 #FFFFFF stroke=#C4C7D0/1
+      text"글자" ink-strong 12/normal/lh17 "▲"
+     □"다음 내 메시지 · 맨 아래에서 비활성" 34x34 jc=center r17 #F3F4F6 stroke=#E0E2E8/1
+      text"글자" #6A6E7B 12/normal/lh17 "▼"
+   □"작업 인사이트" 416xfill col gap0 pad[18,0,0,0]
+    □"컴포넌트 · AI 구독 사용량 / 데스크톱" @52,1208 fillx264 col gap9 pad[4,20,10,20]
+     □"사용량 헤더" fillxauto gap10
+      text"제목" fillxauto ink-strong 15/800/lh21/ls-0.3 "AI 구독 사용량"
+      □"사용·남음 전환" autox28 gap0 pad[0,3] r9 #ECEDF1 stroke=#C4C7D0/1
+       □"다른 쪽 · 사용" autox22 pad[0,8] jc=center r7
+        text"사용" ink-soft 12/600/lh17 "사용"
+       □"고른 쪽 · 남음" autox22 pad[0,8] jc=center r7 #FFFFFF stroke=#A9ADB9/1
+        text"남음" ink-strong 12/600/lh17 "남음"
+      text"범례" ink-soft 12/normal/lh17 "│ 균등 기준"
+      □"오른쪽 칸 접기" autox28 gap5 pad[0,9] r9 #FFFFFF stroke=#C4C7D0/1
+       icon"panel-right-close" 15x15 icon
+       text"접기" ink 12/600/lh17 "접기"
+     □"구독별 사용량" fillxauto col gap6
+      □"Claude · 7일" fillxauto col gap2
+       □"한도 제목" fillxauto jc=space_between
+        □"구독 이름과 보는 쪽" gap6
+         text"유형" ink 12/700/lh17 "Claude · 주간"
+         text"보는 쪽" ink-soft 12/600/lh17 "남음"
+        text"계정 상세" ink-soft 12/600/lh17 "계정 3개  ·  상세 보기  ›"
+       □"계정별 퍼센트, 막대, 남은 시간" fillxauto gap14 ai=start
+        □"계정 1" 116xauto col
+         □"계정 1 범례" fillxauto gap5
+          □"구간 번호" 16x16 jc=center r5 claude
+           text"번호" ink-strong 12/700/lh17 "1"
+          text"계정과 잔여" ink-strong 13/800/lh19 "42%"
+         □"막대" 116x12 abs
+          rectangle"전체 한도" @0,3 116x6 r3 track
+          rectangle"남은 한도" @0,3 48.72x6 r3 claude
+          rectangle"균등 사용 기준선" @80.04,0 2x12 r1 pace
+         text"초기화까지" ink-strong 12/700/lh17 "4d 19h"
+        □"계정 2" 116xauto col
+         □"계정 2 범례" fillxauto gap5
+          □"구간 번호" 16x16 jc=center r5 claude
+           text"번호" ink-strong 12/700/lh17 "2"
+          text"계정과 잔여" ink-strong 13/800/lh19 "64%"
+         □"막대" 116x12 abs
+          rectangle"전체 한도" @0,3 116x6 r3 track
+          rectangle"남은 한도" @0,3 74.24x6 r3 claude
+          rectangle"균등 사용 기준선" @90.48,0 2x12 r1 pace
+         text"초기화까지" ink-strong 12/700/lh17 "5d 11h"
+        □"계정 3" 116xauto col
+         □"계정 3 범례" fillxauto gap5
+          □"구간 번호" 16x16 jc=center r5 claude
+           text"번호" ink-strong 12/700/lh17 "3"
+          text"계정과 잔여" ink-strong 13/800/lh19 "76%"
+         □"막대" 116x12 abs
+          rectangle"전체 한도" @0,3 116x6 r3 track
+          rectangle"남은 한도" @0,3 88.16x6 r3 claude
+          rectangle"균등 사용 기준선" @98.6,0 2x12 r1 pace
+         text"초기화까지" ink-strong 12/700/lh17 "5d 23h"
+      □"Claude · Fable" fillxauto col gap2
+       □"한도 제목" fillxauto jc=space_between
+        □"구독 이름과 보는 쪽" gap6
+         text"유형" ink 12/700/lh17 "Claude · Fable"
+         text"보는 쪽" ink-soft 12/600/lh17 "남음"
+        text"계정 상세" ink-soft 12/600/lh17 "계정 3개  ·  상세 보기  ›"
+       □"계정별 퍼센트, 막대, 남은 시간" fillxauto gap14 ai=start
+        □"계정 1" 116xauto col
+         □"계정 1 범례" fillxauto gap5
+          □"구간 번호" 16x16 jc=center r5 claude
+           text"번호" ink-strong 12/700/lh17 "1"
+          text"계정과 잔여" ink-strong 13/800/lh19 "28%"
+         □"막대" 116x12 abs
+          rectangle"전체 한도" @0,3 116x6 r3 track
+          rectangle"남은 한도" @0,3 32.48x6 r3 claude
+          rectangle"균등 사용 기준선" @80.04,0 2x12 r1 pace
+         text"초기화까지" ink-strong 12/700/lh17 "4d 19h"
+        □"계정 2" 116xauto col
+         □"계정 2 범례" fillxauto gap5
+          □"구간 번호" 16x16 jc=center r5 claude
+           text"번호" ink-strong 12/700/lh17 "2"
+          text"계정과 잔여" ink-strong 13/800/lh19 "51%"
+         □"막대" 116x12 abs
+          rectangle"전체 한도" @0,3 116x6 r3 track
+          rectangle"남은 한도" @0,3 59.16x6 r3 claude
+          rectangle"균등 사용 기준선" @90.48,0 2x12 r1 pace
+         text"초기화까지" ink-strong 12/700/lh17 "5d 11h"
+        □"계정 3" 116xauto col
+         □"계정 3 범례" fillxauto gap5
+          □"구간 번호" 16x16 jc=center r5 claude
+           text"번호" ink-strong 12/700/lh17 "3"
+          text"계정과 잔여" ink-strong 13/800/lh19 "62%"
+         □"막대" 116x12 abs
+          rectangle"전체 한도" @0,3 116x6 r3 track
+          rectangle"남은 한도" @0,3 71.92x6 r3 claude
+          rectangle"균등 사용 기준선" @98.6,0 2x12 r1 pace
+         text"초기화까지" ink-strong 12/700/lh17 "5d 23h"
+      □"ChatGPT · 7일" fillxauto col gap2
+       □"한도 제목" fillxauto jc=space_between
+        □"구독 이름과 보는 쪽" gap6
+         text"유형" ink 12/700/lh17 "ChatGPT · 주간"
+         text"보는 쪽" ink-soft 12/600/lh17 "남음"
+        text"계정 상세" ink-soft 12/600/lh17 "계정 5개  ·  상세 보기  ›"
+       □"계정별 퍼센트, 막대, 남은 시간" fillxauto gap10 ai=start
+        □"계정 1" 67.2xauto col
+         □"계정 1 범례" fillxauto gap5
+          □"구간 번호" 16x16 jc=center r5 chatgpt
+           text"번호" ink-strong 12/700/lh17 "1"
+          text"계정과 잔여" ink-strong 13/800/lh19 "0%"
+         □"막대" 67.2x12 abs
+          rectangle"전체 한도" @0,3 67.2x6 r3 track
+          rectangle"균등 사용 기준선" @61.83,0 2x12 r1 pace
+         text"초기화까지" ink-strong 12/700/lh17 "6d 9h"
+        □"계정 2" 67.2xauto col
+         □"계정 2 범례" fillxauto gap5
+          □"구간 번호" 16x16 jc=center r5 chatgpt
+           text"번호" ink-strong 12/700/lh17 "2"
+          text"계정과 잔여" ink-strong 13/800/lh19 "35%"
+         □"막대" 67.2x12 abs
+          rectangle"전체 한도" @0,3 67.2x6 r3 track
+          rectangle"남은 한도" @0,3 23.52x6 r3 chatgpt
+          rectangle"균등 사용 기준선" @65.27,0 2x12 r1 pace
+         text"초기화까지" ink-strong 12/700/lh17 "6d 23h"
+        □"계정 3" 67.2xauto col
+         □"계정 3 범례" fillxauto gap5
+          □"구간 번호" 16x16 jc=center r5 chatgpt
+           text"번호" ink-strong 12/700/lh17 "3"
+          text"계정과 잔여" ink-strong 13/800/lh19 "58%"
+         □"막대" 67.2x12 abs
+          rectangle"전체 한도" @0,3 67.2x6 r3 track
+          rectangle"남은 한도" @0,3 38.98x6 r3 chatgpt
+          rectangle"균등 사용 기준선" @59.13,0 2x12 r1 pace
+         text"초기화까지" ink-strong 12/700/lh17 "6d 4h"
+        □"계정 4" 67.2xauto col
+         □"계정 4 범례" fillxauto gap5
+          □"구간 번호" 16x16 jc=center r5 chatgpt
+           text"번호" ink-strong 12/700/lh17 "4"
+          text"계정과 잔여" ink-strong 13/800/lh19 "72%"
+         □"막대" 67.2x12 abs
+          rectangle"전체 한도" @0,3 67.2x6 r3 track
+          rectangle"남은 한도" @0,3 48.38x6 r3 chatgpt
+          rectangle"균등 사용 기준선" @63.84,0 2x12 r1 pace
+         text"초기화까지" ink-strong 12/700/lh17 "6d 16h"
+        □"계정 5" 67.2xauto col
+         □"계정 5 범례" fillxauto gap5
+          □"구간 번호" 16x16 jc=center r5 chatgpt
+           text"번호" ink-strong 12/700/lh17 "5"
+          text"계정과 잔여" ink-strong 13/800/lh19 "91%"
+         □"막대" 67.2x12 abs
+          rectangle"전체 한도" @0,3 67.2x6 r3 track
+          rectangle"남은 한도" @0,3 61.15x6 r3 chatgpt
+          rectangle"균등 사용 기준선" @65.19,0 2x12 r1 pace
+         text"초기화까지" ink-strong 12/700/lh17 "6d 19h"
+    □"섹션 구분선 1" fillx1 pad[0,20]
+     rectangle"선" fillx1 line
+    rectangle"작업 상태창 · 지금 제품 화면 캡처 (3.0.0-beta)" 416x405.5 #2B2D31+image(images/proposal-work-status-product-416-20261223.png)
+    □"섹션 구분선 2" fillx1 pad[0,20]
+     rectangle"선" fillx1 line
+    □"컴포넌트 · 확인할 항목" @1642,1582 fillxfit col gap8 pad[13,20,0,20]
+     □"확인함 헤더" fillxauto jc=space_between
+      text"제목" ink-strong 15/800/lh21/ls-0.3 "확인할 항목"
+      text"전체 보기" ink-soft 12/600/lh17 "전체 보기  ↗"
+     □"파일 첨부 검증 결과 · 확인 티켓" fillx66 abs r12 #6D4AE00F stroke=#6D4AE033/1
+      text"티켓 번호" @15,5 ink-soft 12/700/lh17 "NO. 01"
+      text"항목 제목" @15,22 ink-strong 13/800/lh19 "파일 첨부 검증 결과"
+      text"항목 정보" @15,42 ink-soft 12/normal/lh17 "토마스 · 3분 전"
+      rectangle"절취선" @279,8 1x5 #6D4AE033
+      rectangle"절취선" @279,18 1x5 #6D4AE033
+      rectangle"절취선" @279,28 1x5 #6D4AE033
+      rectangle"절취선" @279,38 1x5 #6D4AE033
+      rectangle"절취선" @279,48 1x5 #6D4AE033
+      rectangle"절취선" @279,58 1x5 #6D4AE033
+      ellipse"상단 절취 홈" @273,-5 12x10 page
+      ellipse"하단 절취 홈" @273,61 12x10 page
+      □"확인 대기 표시" @288,16 66x38 jc=center r10 #FFFFFF stroke=#C4C7D0/1
+       text"상태" accent-ink 12/700/lh17 "확인하기"
+     □"에이전트 협업 개선안 · 확인 티켓" fillx66 abs r12 #6D4AE00F stroke=#6D4AE033/1
+      text"티켓 번호" @15,5 ink-soft 12/700/lh17 "NO. 02"
+      text"항목 제목" @15,22 ink-strong 13/800/lh19 "에이전트 협업 개선안"
+      text"항목 정보" @15,42 ink-soft 12/normal/lh17 "메인 에이전트 · 49분 전"
+      rectangle"절취선" @279,8 1x5 #6D4AE033
+      rectangle"절취선" @279,18 1x5 #6D4AE033
+      rectangle"절취선" @279,28 1x5 #6D4AE033
+      rectangle"절취선" @279,38 1x5 #6D4AE033
+      rectangle"절취선" @279,48 1x5 #6D4AE033
+      rectangle"절취선" @279,58 1x5 #6D4AE033
+      ellipse"상단 절취 홈" @273,-5 12x10 page
+      ellipse"하단 절취 홈" @273,61 12x10 page
+      □"확인 대기 표시" @288,16 66x38 jc=center r10 #FFFFFF stroke=#C4C7D0/1
+       text"상태" accent-ink 12/700/lh17 "확인하기"
+     □"게이트웨이 배포 준비 · 처리된 티켓" fillx66 abs r12 bar stroke=line/1
+      text"티켓 번호" @15,5 ink-soft 12/700/lh17 "NO. 03"
+      text"항목 제목" @15,22 ink-soft 13/800/lh19 "게이트웨이 배포 준비"
+      text"항목 정보" @15,42 ink-soft 12/normal/lh17 "땅콩이 · 어제"
+      path"뜯겨 나간 절취선" @272,0 15x66 page
+      □"사용 완료 도장" @171,33 78x25 jc=center r4 stroke=#C9A3A1/1.5 rot8
+       text"처리 완료 도장 텍스트" #84413E 12/700/lh17 "확인 완료"
+      □"절취된 티켓 조각" @292,10 57x48 col gap3 jc=center
+       icon"사용 표시" 18x18 icon
+       text"사용됨" ink-soft 12/700/lh17 "USED"
+ □"울트라 전송" @1004,836 150x46 gap9 pad[0,14.5] r12 #4326B5 stroke=#2F1890/1
+  path"그림표" 17x17 #FFFFFF
+  □"글" fillxauto pad[1.5,0,0,0] jc=space_between
+   text"울트라 전송" #FFFFFF 13/600/lh19/ls-0.13 "울트라 전송"
+   text"단축키" #D9D0FA 12/500/lh17/ls-0.13 "⌘↵"
+ □"스웜 전송" @1004,890 150x46 gap9 pad[0,14.5] r12 #8F1F2D stroke=#6B1420/1
+  path"그림표" 17x17 #FFFFFF
+  □"글" fillxauto pad[1.5,0,0,0] jc=space_between
+   text"스웜 전송" #FFFFFF 13/600/lh19/ls-0.13 "스웜 전송"
+   text"단축키" #F6D3D6 12/500/lh17/ls-0.13 "⌥↵"

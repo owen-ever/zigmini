@@ -1,0 +1,101 @@
+{
+  "target": "bug 54 chat overflow rules (web/style.css)",
+  "seed": 1421966481,
+  "count": 10,
+  "candidates": 30,
+  "excluded": {},
+  "ms": 44,
+  "results": [
+    {
+      "file": "web/style.css",
+      "line": 394,
+      "before": ".msg-text img { max-width: 100%; height: auto; }",
+      "id": "web/style.css:394:delete:height",
+      "operator": "delete-declaration",
+      "after": ".msg-text img { max-width: 100%;  }",
+      "killedBy": "markdown-image-shrinks-to-bubble: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 394,
+      "before": ".msg-text img { max-width: 100%; height: auto; }",
+      "id": "web/style.css:394:swap:max-width",
+      "operator": "swap-value",
+      "after": ".msg-text img { max-width: none; height: auto; }",
+      "killedBy": "markdown-image-shrinks-to-bubble: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 453,
+      "before": ".msg-text table { border-collapse: collapse; display: block; overflow-x: auto; }",
+      "id": "web/style.css:453:delete:overflow-x",
+      "operator": "delete-declaration",
+      "after": ".msg-text table { border-collapse: collapse; display: block;  }",
+      "killedBy": "table-scrolls-inside-itself: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 173,
+      "before": ".msg-body { position: relative; min-width: 0; }",
+      "id": "web/style.css:173:delete:min-width",
+      "operator": "delete-declaration",
+      "after": ".msg-body { position: relative;  }",
+      "killedBy": "chat-columns-can-shrink: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 453,
+      "before": ".msg-text table { border-collapse: collapse; display: block; overflow-x: auto; }",
+      "id": "web/style.css:453:swap:overflow-x",
+      "operator": "swap-value",
+      "after": ".msg-text table { border-collapse: collapse; display: block; overflow-x: visible; }",
+      "killedBy": "table-scrolls-inside-itself: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 1661,
+      "before": "\t.msg:not(.mine) .msg-text { margin-right: 48px; }",
+      "id": "web/style.css:1661:delete:margin-right",
+      "operator": "delete-declaration",
+      "after": "\t.msg:not(.mine) .msg-text {  }",
+      "killedBy": "nothing-to-read-lies-under-navigation-controls: a phone: the lines end 50px before the edge, the buttons take 60px"
+    },
+    {
+      "file": "web/style.css",
+      "line": 169,
+      "before": ".msg:not(.mine) .msg-text { margin-right: 32px; }",
+      "id": "web/style.css:169:swap:margin-right",
+      "operator": "swap-value",
+      "after": ".msg:not(.mine) .msg-text { margin-right: 0; }",
+      "killedBy": "nothing-to-read-lies-under-navigation-controls: a wide page: the lines end 28px before the edge, the buttons take 54px"
+    },
+    {
+      "file": "web/style.css",
+      "line": 453,
+      "before": ".msg-text table { border-collapse: collapse; display: block; overflow-x: auto; }",
+      "id": "web/style.css:453:swap:display",
+      "operator": "swap-value",
+      "after": ".msg-text table { border-collapse: collapse; display: table; overflow-x: auto; }",
+      "killedBy": "table-scrolls-inside-itself: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 169,
+      "before": ".msg:not(.mine) .msg-text { margin-right: 32px; }",
+      "id": "web/style.css:169:delete:margin-right",
+      "operator": "delete-declaration",
+      "after": ".msg:not(.mine) .msg-text {  }",
+      "killedBy": "nothing-to-read-lies-under-navigation-controls: a wide page: the lines end 28px before the edge, the buttons take 54px"
+    },
+    {
+      "file": "web/style.css",
+      "line": 1660,
+      "before": "\t.messages { padding-inline: 18px; padding-bottom: 118px; }",
+      "id": "web/style.css:1660:delete:padding-bottom",
+      "operator": "delete-declaration",
+      "after": "\t.messages { padding-inline: 18px;  }",
+      "killedBy": "nothing-to-read-lies-under-navigation-controls: a phone:  below the last row, the buttons take 106px"
+    }
+  ],
+  "survivors": []
+}

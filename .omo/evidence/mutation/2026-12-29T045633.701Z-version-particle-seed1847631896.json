@@ -1,0 +1,185 @@
+{
+  "target": "bug 881 version particles",
+  "seed": 1847631896,
+  "count": 16,
+  "candidates": 220,
+  "results": [
+    {
+      "id": "src/update/target.ts#particle-가#0#const NO_SUCH_VERSION: Text = { en: \"The registry has no {version}\", ko: \"레지스트리에 {version} 버전이 없습니다\" };",
+      "file": "src/update/target.ts",
+      "line": 44,
+      "operator": "particle-가",
+      "before": "const NO_SUCH_VERSION: Text = { en: \"The registry has no {version}\", ko: \"레지스트리에 {version} 버전이 없습니다\" };",
+      "after": "const NO_SUCH_VERSION: Text = { en: \"The registry has no {version}\", ko: \"레지스트리에 {version}가 버전이 없습니다\" };",
+      "killedBy": "bug-881-no-text-puts-a-particle-right-after-a-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "android/core/src/main/kotlin/dev/zigmini/core/strings/GatewayUpdateStrings.kt#particle-는#0#\"update.confirm\" to (\"Update the gateway from {current} to {latest}. The gateway restarts briefly during the update.\" to \"게이트웨이를 {current} 에서 {latest} 버전으로 업데이트합니다. 업데이트하는 동안 게이트웨이가 잠시 다시 시작됩니다.\"),",
+      "file": "android/core/src/main/kotlin/dev/zigmini/core/strings/GatewayUpdateStrings.kt",
+      "line": 8,
+      "operator": "particle-는",
+      "before": "    \"update.confirm\" to (\"Update the gateway from {current} to {latest}. The gateway restarts briefly during the update.\" to \"게이트웨이를 {current} 에서 {latest} 버전으로 업데이트합니다. 업데이트하는 동안 게이트웨이가 잠시 다시 시작됩니다.\"),",
+      "after": "    \"update.confirm\" to (\"Update the gateway from {current} to {latest}. The gateway restarts briefly during the update.\" to \"게이트웨이를 {current} 에서 {latest}는 버전으로 업데이트합니다. 업데이트하는 동안 게이트웨이가 잠시 다시 시작됩니다.\"),",
+      "killedBy": "bug-881-no-text-puts-a-particle-right-after-a-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 106
+    },
+    {
+      "id": "src/engine/schema-guard.ts#particle-으로#0#return `[경고] 전역 OMO ${globalVersion} 버전이 게이트웨이 엔진 고정 버전 ${pinned} 버전보다 새 버전입니다. ` +",
+      "file": "src/engine/schema-guard.ts",
+      "line": 274,
+      "operator": "particle-으로",
+      "before": "\treturn `[경고] 전역 OMO ${globalVersion} 버전이 게이트웨이 엔진 고정 버전 ${pinned} 버전보다 새 버전입니다. ` +",
+      "after": "\treturn `[경고] 전역 OMO ${globalVersion}으로 버전이 게이트웨이 엔진 고정 버전 ${pinned} 버전보다 새 버전입니다. ` +",
+      "killedBy": "bug-881-no-text-puts-a-particle-right-after-a-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "src/update/helper.ts#particle-와#0#ko: \"실행 중인 게이트웨이는 다시 시작하지 않았습니다. 엔진의 저장소를 되돌리려고 브리지를 멈췄고, 설치를 {from} 버전으로 되돌렸습니다.\",",
+      "file": "src/update/helper.ts",
+      "line": 60,
+      "operator": "particle-와",
+      "before": "\tko: \"실행 중인 게이트웨이는 다시 시작하지 않았습니다. 엔진의 저장소를 되돌리려고 브리지를 멈췄고, 설치를 {from} 버전으로 되돌렸습니다.\",",
+      "after": "\tko: \"실행 중인 게이트웨이는 다시 시작하지 않았습니다. 엔진의 저장소를 되돌리려고 브리지를 멈췄고, 설치를 {from}와 버전으로 되돌렸습니다.\",",
+      "killedBy": "bug-881-no-text-puts-a-particle-right-after-a-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "src/update/target.ts#particle-로#1#const SOURCE_MISMATCH: Text = { en: \"Version {actual} of ZIGMINI_UPDATE_SOURCE differs from the requested {requested}\", ko: \"ZIGMINI_UPDATE_SOURCE의 {actual} 버전이 요청한 {requested} 버전과 다릅니다\" };",
+      "file": "src/update/target.ts",
+      "line": 40,
+      "operator": "particle-로",
+      "before": "const SOURCE_MISMATCH: Text = { en: \"Version {actual} of ZIGMINI_UPDATE_SOURCE differs from the requested {requested}\", ko: \"ZIGMINI_UPDATE_SOURCE의 {actual} 버전이 요청한 {requested} 버전과 다릅니다\" };",
+      "after": "const SOURCE_MISMATCH: Text = { en: \"Version {actual} of ZIGMINI_UPDATE_SOURCE differs from the requested {requested}\", ko: \"ZIGMINI_UPDATE_SOURCE의 {actual} 버전이 요청한 {requested}로 버전과 다릅니다\" };",
+      "killedBy": "bug-881-no-text-puts-a-particle-right-after-a-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 108
+    },
+    {
+      "id": "src/update/install-list.ts#particle-과#0#version_mismatch: { en: \"the installed version {installed} does not match {spec}\", ko: \"설치된 {installed} 버전이 지정한 {spec} 버전과 맞지 않습니다\" },",
+      "file": "src/update/install-list.ts",
+      "line": 46,
+      "operator": "particle-과",
+      "before": "\tversion_mismatch: { en: \"the installed version {installed} does not match {spec}\", ko: \"설치된 {installed} 버전이 지정한 {spec} 버전과 맞지 않습니다\" },",
+      "after": "\tversion_mismatch: { en: \"the installed version {installed} does not match {spec}\", ko: \"설치된 {installed}과 버전이 지정한 {spec} 버전과 맞지 않습니다\" },",
+      "killedBy": "bug-881-no-text-puts-a-particle-right-after-a-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "android/core/src/main/kotlin/dev/zigmini/core/strings/VersionNoticeStrings.kt#particle-는#0#\"version.new\" to (\"A new version {latest} is available (now {current}).\" to \"새 {latest} 버전이 나왔습니다 (지금 {current}).\"),",
+      "file": "android/core/src/main/kotlin/dev/zigmini/core/strings/VersionNoticeStrings.kt",
+      "line": 5,
+      "operator": "particle-는",
+      "before": "    \"version.new\" to (\"A new version {latest} is available (now {current}).\" to \"새 {latest} 버전이 나왔습니다 (지금 {current}).\"),",
+      "after": "    \"version.new\" to (\"A new version {latest} is available (now {current}).\" to \"새 {latest}는 버전이 나왔습니다 (지금 {current}).\"),",
+      "killedBy": "bug-881-no-text-puts-a-particle-right-after-a-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "src/update/target.ts#particle-와#1#const DOWNLOAD_MISMATCH: Text = { en: \"The downloaded package's version {actual} differs from {version}\", ko: \"받은 패키지의 {actual} 버전이 요청한 {version} 버전과 다릅니다\" };",
+      "file": "src/update/target.ts",
+      "line": 47,
+      "operator": "particle-와",
+      "before": "const DOWNLOAD_MISMATCH: Text = { en: \"The downloaded package's version {actual} differs from {version}\", ko: \"받은 패키지의 {actual} 버전이 요청한 {version} 버전과 다릅니다\" };",
+      "after": "const DOWNLOAD_MISMATCH: Text = { en: \"The downloaded package's version {actual} differs from {version}\", ko: \"받은 패키지의 {actual} 버전이 요청한 {version}와 버전과 다릅니다\" };",
+      "killedBy": "bug-881-no-text-puts-a-particle-right-after-a-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "src/update/target.ts#particle-과#1#const SOURCE_MISMATCH: Text = { en: \"Version {actual} of ZIGMINI_UPDATE_SOURCE differs from the requested {requested}\", ko: \"ZIGMINI_UPDATE_SOURCE의 {actual} 버전이 요청한 {requested} 버전과 다릅니다\" };",
+      "file": "src/update/target.ts",
+      "line": 40,
+      "operator": "particle-과",
+      "before": "const SOURCE_MISMATCH: Text = { en: \"Version {actual} of ZIGMINI_UPDATE_SOURCE differs from the requested {requested}\", ko: \"ZIGMINI_UPDATE_SOURCE의 {actual} 버전이 요청한 {requested} 버전과 다릅니다\" };",
+      "after": "const SOURCE_MISMATCH: Text = { en: \"Version {actual} of ZIGMINI_UPDATE_SOURCE differs from the requested {requested}\", ko: \"ZIGMINI_UPDATE_SOURCE의 {actual} 버전이 요청한 {requested}과 버전과 다릅니다\" };",
+      "killedBy": "bug-881-no-text-puts-a-particle-right-after-a-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "src/update/target.ts#particle-이#1#const DOWNLOAD_MISMATCH: Text = { en: \"The downloaded package's version {actual} differs from {version}\", ko: \"받은 패키지의 {actual} 버전이 요청한 {version} 버전과 다릅니다\" };",
+      "file": "src/update/target.ts",
+      "line": 47,
+      "operator": "particle-이",
+      "before": "const DOWNLOAD_MISMATCH: Text = { en: \"The downloaded package's version {actual} differs from {version}\", ko: \"받은 패키지의 {actual} 버전이 요청한 {version} 버전과 다릅니다\" };",
+      "after": "const DOWNLOAD_MISMATCH: Text = { en: \"The downloaded package's version {actual} differs from {version}\", ko: \"받은 패키지의 {actual} 버전이 요청한 {version}이 버전과 다릅니다\" };",
+      "killedBy": "bug-881-no-text-puts-a-particle-right-after-a-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "src/update/target.ts#particle-를#1#const SOURCE_MISMATCH: Text = { en: \"Version {actual} of ZIGMINI_UPDATE_SOURCE differs from the requested {requested}\", ko: \"ZIGMINI_UPDATE_SOURCE의 {actual} 버전이 요청한 {requested} 버전과 다릅니다\" };",
+      "file": "src/update/target.ts",
+      "line": 40,
+      "operator": "particle-를",
+      "before": "const SOURCE_MISMATCH: Text = { en: \"Version {actual} of ZIGMINI_UPDATE_SOURCE differs from the requested {requested}\", ko: \"ZIGMINI_UPDATE_SOURCE의 {actual} 버전이 요청한 {requested} 버전과 다릅니다\" };",
+      "after": "const SOURCE_MISMATCH: Text = { en: \"Version {actual} of ZIGMINI_UPDATE_SOURCE differs from the requested {requested}\", ko: \"ZIGMINI_UPDATE_SOURCE의 {actual} 버전이 요청한 {requested}를 버전과 다릅니다\" };",
+      "killedBy": "bug-881-no-text-puts-a-particle-right-after-a-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "src/engine/schema-guard.ts#particle-은#1#return `[경고] 전역 OMO ${globalVersion} 버전이 게이트웨이 엔진 고정 버전 ${pinned} 버전보다 새 버전입니다. ` +",
+      "file": "src/engine/schema-guard.ts",
+      "line": 274,
+      "operator": "particle-은",
+      "before": "\treturn `[경고] 전역 OMO ${globalVersion} 버전이 게이트웨이 엔진 고정 버전 ${pinned} 버전보다 새 버전입니다. ` +",
+      "after": "\treturn `[경고] 전역 OMO ${globalVersion} 버전이 게이트웨이 엔진 고정 버전 ${pinned}은 버전보다 새 버전입니다. ` +",
+      "killedBy": "bug-881-no-text-puts-a-particle-right-after-a-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "src/update/helper.ts#particle-로#0#const UPDATED: Text = { en: \"Updated to {to}\", ko: \"{to} 버전으로 업데이트했습니다\" };",
+      "file": "src/update/helper.ts",
+      "line": 56,
+      "operator": "particle-로",
+      "before": "const UPDATED: Text = { en: \"Updated to {to}\", ko: \"{to} 버전으로 업데이트했습니다\" };",
+      "after": "const UPDATED: Text = { en: \"Updated to {to}\", ko: \"{to}로 버전으로 업데이트했습니다\" };",
+      "killedBy": "bug-881-no-text-puts-a-particle-right-after-a-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "src/update/helper.ts#particle-은#0#ko: \"실행 중인 게이트웨이는 다시 시작하지 않았습니다. 엔진의 저장소를 되돌리려고 브리지를 멈췄고, 설치를 {from} 버전으로 되돌렸습니다.\",",
+      "file": "src/update/helper.ts",
+      "line": 60,
+      "operator": "particle-은",
+      "before": "\tko: \"실행 중인 게이트웨이는 다시 시작하지 않았습니다. 엔진의 저장소를 되돌리려고 브리지를 멈췄고, 설치를 {from} 버전으로 되돌렸습니다.\",",
+      "after": "\tko: \"실행 중인 게이트웨이는 다시 시작하지 않았습니다. 엔진의 저장소를 되돌리려고 브리지를 멈췄고, 설치를 {from}은 버전으로 되돌렸습니다.\",",
+      "killedBy": "bug-881-no-text-puts-a-particle-right-after-a-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "android/core/src/main/kotlin/dev/zigmini/core/strings/VersionNoticeStrings.kt#particle-으로#0#\"version.new\" to (\"A new version {latest} is available (now {current}).\" to \"새 {latest} 버전이 나왔습니다 (지금 {current}).\"),",
+      "file": "android/core/src/main/kotlin/dev/zigmini/core/strings/VersionNoticeStrings.kt",
+      "line": 5,
+      "operator": "particle-으로",
+      "before": "    \"version.new\" to (\"A new version {latest} is available (now {current}).\" to \"새 {latest} 버전이 나왔습니다 (지금 {current}).\"),",
+      "after": "    \"version.new\" to (\"A new version {latest} is available (now {current}).\" to \"새 {latest}으로 버전이 나왔습니다 (지금 {current}).\"),",
+      "killedBy": "bug-881-no-text-puts-a-particle-right-after-a-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 107
+    },
+    {
+      "id": "src/update/helper.ts#particle-는#0#ko: \"실행 중인 게이트웨이는 다시 시작하지 않았습니다. 엔진의 저장소를 되돌리려고 브리지를 멈췄고, 설치를 {from} 버전으로 되돌렸습니다.\",",
+      "file": "src/update/helper.ts",
+      "line": 60,
+      "operator": "particle-는",
+      "before": "\tko: \"실행 중인 게이트웨이는 다시 시작하지 않았습니다. 엔진의 저장소를 되돌리려고 브리지를 멈췄고, 설치를 {from} 버전으로 되돌렸습니다.\",",
+      "after": "\tko: \"실행 중인 게이트웨이는 다시 시작하지 않았습니다. 엔진의 저장소를 되돌리려고 브리지를 멈췄고, 설치를 {from}는 버전으로 되돌렸습니다.\",",
+      "killedBy": "bug-881-no-text-puts-a-particle-right-after-a-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 105
+    }
+  ],
+  "survivors": []
+}

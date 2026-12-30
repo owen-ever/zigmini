@@ -9,6 +9,7 @@ import { BRIDGE_PLIST, context, fakeSystem, GATEWAY_PLIST, legacyPlist, READY } 
 import { join } from "node:path";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { type AddressInfo, createServer } from "node:net";
 import { claim } from "../../src/heavy-slot.ts";
 
 // Mutation guard tests for plan Todo 11 (src/cli/doctor.ts). They take the modules as parameters so the mutation run can
@@ -72,6 +73,17 @@ function statuses(report: Report): Record<string, string> {
 async function collectWith(modules: Modules, options?: DoctorOptions): Promise<{ report: Report; system: ReturnType<typeof doctorSystem> }> {
 	const system = doctorSystem(modules.launchd, options);
 	return { report: await modules.doctor.collect(system.deps, context()), system };
+}
+
+function cleanupItems(report: Report): Report["items"] {
+	return report.items.filter((item) => item.id === "gc" || item.id === "reconcile");
+}
+
+/** The two cleanup lines as the real reader of the gateway on `port` fills them. */
+async function cleanupDetails(modules: Modules, port: number): Promise<string[]> {
+	const real = modules.doctor.systemDoctorDeps(modules.launchd.systemDeps(), context({ ...process.env, ZGW_PORT: String(port) }), "checkout");
+	const { report } = await collectWith(modules, { deps: { housekeeping: real.housekeeping } });
+	return cleanupItems(report).map((item) => item.detail);
 }
 
 function mutating(system: System): string[] {
@@ -291,13 +303,65 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(detail((await collectWith(modules)).report, "consent"), "안내문 버전 1");
 	} },
 	{ name: "the-cleanup-candidate-count-appears-only-when-the-cleanup-hook-exists", run: async (modules) => {
-		const withGc = await collectWith(modules, { deps: { gcCandidates: () => 3 } });
-		strictEqual(status(withGc.report, "gc"), "info");
-		strictEqual(detail(withGc.report, "gc"), "3개");
-		strictEqual(withGc.report.gcCandidates, 3);
-		const unreadable = await collectWith(modules, { deps: { gcCandidates: () => null } });
-		strictEqual(status(unreadable.report, "gc"), undefined);
-		strictEqual(unreadable.report.gcCandidates, null);
+		const counted = await collectWith(modules, { deps: { housekeeping: () => ({ gc: 3, reconcile: 2 }) } });
+		deepStrictEqual(cleanupItems(counted.report), [
+			{ id: "gc", label: "정리 후보 (회수)", status: "info", detail: "3개" },
+			{ id: "reconcile", label: "정리 후보 (상태 정리)", status: "info", detail: "2개" },
+		]);
+		deepStrictEqual([counted.report.gcCandidates, counted.report.reconcileCandidates], [3, 2]);
+		const unread = await collectWith(modules, { deps: { housekeeping: async () => ({ unchecked: "까닭" }) } });
+		deepStrictEqual(cleanupItems(unread.report), [
+			{ id: "gc", label: "정리 후보 (회수)", status: "warn", detail: "확인하지 못함: 까닭", unchecked: true },
+			{ id: "reconcile", label: "정리 후보 (상태 정리)", status: "warn", detail: "확인하지 못함: 까닭", unchecked: true },
+		]);
+		deepStrictEqual([unread.report.gcCandidates, unread.report.reconcileCandidates], [null, null]);
+		const without = await collectWith(modules);
+		deepStrictEqual(cleanupItems(without.report), []);
+		deepStrictEqual([without.report.gcCandidates, without.report.reconcileCandidates], [null, null]);
+	} },
+	{ name: "the-last-line-names-unchecked-cleanup-lines-unless-something-is-bad", run: async (modules) => {
+		const last = async (deps: Partial<DoctorModule.DoctorDeps>) => {
+			const system = doctorSystem(modules.launchd, { deps });
+			const report = await modules.doctor.collect(system.deps, context());
+			return { line: modules.doctor.render(report).trimEnd().split("\n").at(-1), ok: report.ok, code: await modules.doctor.doctorCommand([], system.deps, context()) };
+		};
+		const housekeeping = () => ({ unchecked: "까닭" });
+		deepStrictEqual(await last({ housekeeping }), { line: "이상은 없지만 확인하지 못한 항목이 있습니다: 정리 후보 (회수), 정리 후보 (상태 정리)", ok: true, code: 0 });
+		deepStrictEqual(await last({ housekeeping: () => ({ gc: 0, reconcile: 0 }) }), { line: "모두 정상입니다.", ok: true, code: 0 });
+		deepStrictEqual(await last({ housekeeping, consent: () => ({ state: "missing", version: null, noticeVersion: 1 }) }), { line: "이상: 권한 동의", ok: false, code: 1 });
+		deepStrictEqual(await last({ diskFree: () => 1 * GIB }), { line: "모두 정상입니다.", ok: true, code: 0 });
+	} },
+	{ name: "an-error-status-an-unreadable-answer-and-no-connection-each-give-their-own-reason", run: async (modules) => {
+		let answer = () => new Response("no", { status: 500 });
+		const server = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => answer() });
+		// Promises a longer body than it sends, then hangs up: the connection breaks while the body is read.
+		const cut = createServer((socket) => socket.once("data", () => socket.end("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 100\r\n\r\n{\"roles\":")));
+		try {
+			await new Promise<void>((done) => cut.listen(0, "127.0.0.1", done));
+			const unchecked = (reason: string) => [`확인하지 못함: ${reason}`, `확인하지 못함: ${reason}`];
+			deepStrictEqual(await cleanupDetails(modules, server.port!), unchecked("게이트웨이가 오류로 답함 (HTTP 500)"));
+			answer = () => new Response("busy", { status: 503 });
+			deepStrictEqual(await cleanupDetails(modules, server.port!), unchecked("게이트웨이가 오류로 답함 (HTTP 503)"));
+			answer = () => new Response("<html>");
+			deepStrictEqual(await cleanupDetails(modules, server.port!), unchecked("게이트웨이의 답을 읽지 못함"));
+			answer = () => Response.json({ roles: { gc: { total: 5 } } });
+			deepStrictEqual(await cleanupDetails(modules, server.port!), unchecked("게이트웨이의 답을 읽지 못함"));
+			answer = () => Response.json({ roles: { reconcile: { total: 2 }, gc: { total: 5 } } });
+			deepStrictEqual(await cleanupDetails(modules, server.port!), ["5개", "2개"]);
+			deepStrictEqual(await cleanupDetails(modules, (cut.address() as AddressInfo).port), unchecked("게이트웨이가 답하지 않음"));
+			const closed = server.port!;
+			server.stop(true);
+			deepStrictEqual(await cleanupDetails(modules, closed), unchecked("게이트웨이가 답하지 않음"));
+		} finally {
+			server.stop(true);
+			cut.close();
+		}
+	} },
+	{ name: "a-timeout-is-reported-as-the-60-second-limit", run: (modules) => {
+		strictEqual(modules.doctor.uncheckedReason(new DOMException("The operation timed out.", "TimeoutError")), "60초 안에 검사가 끝나지 않음");
+		strictEqual(modules.doctor.uncheckedReason(new DOMException("The operation was aborted.", "AbortError")), "게이트웨이가 답하지 않음");
+		strictEqual(modules.doctor.uncheckedReason(new SyntaxError("Unexpected token")), "게이트웨이의 답을 읽지 못함");
+		strictEqual(modules.doctor.uncheckedReason(new TypeError("fetch failed")), "게이트웨이가 답하지 않음");
 	} },
 	{ name: "fix-targets-are-only-the-broken-agents-and-never-a-schema-or-consent-problem", run: async (modules) => {
 		const targets = async (options?: DoctorOptions) => modules.doctor.fixTargets((await collectWith(modules, options)).report);
@@ -611,6 +675,10 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/heavy-words.ts", anchor: "function isReason" },
 	{ file: "src/heavy-words.ts", anchor: "export function reasonWord" },
 	{ file: "src/cli/doctor.ts", anchor: "export function heavySlotsItem(" },
+	// Bug 896: the cleanup lines say why they were not checked.
+	{ file: "src/cli/doctor.ts", anchor: "export const HOUSEKEEPING_LIMIT_MS", lines: 1 },
+	{ file: "src/cli/doctor.ts", anchor: "export function uncheckedReason(" },
+	{ file: "src/cli/doctor.ts", anchor: "housekeeping: async () => {" },
 ];
 
 /** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */

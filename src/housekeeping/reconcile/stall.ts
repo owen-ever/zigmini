@@ -4,12 +4,18 @@ import type { ReconcileEvidence, ReconcileVerdict } from "./work.ts";
 /**
  * Bug 335: a long-stalled unfinished work that no row of the evidence table (./work.ts) decides, e.g. a work whose last
  * command was received and answered with a progress report, after which the engine connection was cut. Once nothing real
- * happened in the work for the stall time (operator decision 2026-11-14: 24 hours), the WorkRouter reads the work session
+ * happened in the work for the stall time, the WorkRouter reads the work session
  * from its newest entry back (bug 573) and this check decides from that record. The stall time only opens the session read; a closure always needs the
  * session evidence below, so time alone never closes a work (the 2026-11-04 rule in ./work.ts). Goal achievement is judged
  * by rules from the record (operator decision 2026-11-14), never by a model. Pure: the evaluation time comes in as `now`.
+ *
+ * The stall time was 24 hours for every work (operator decision 2026-11-14). Bug 931 (operator decision 2026-12-30): a work the watcher
+ * calls stopped, with nothing that explains it, has STOP_MS, and main hears of it twice before (src/work-watch.ts). A work with a reason
+ * to stand still (main told it to wait, another work took over the rest, or it reported that it waits) is never closed for standing still.
+ * STALL_MS stays for a work whose state the watcher can't tell.
  */
 export const STALL_MS = 24 * 60 * 60 * 1000;
+export const STOP_MS = 3 * 60 * 60 * 1000;
 
 /** Keep verdicts of `classify` the stall check takes over: no row matched, or a row waited only for the child count. */
 const TAKEOVER: ReadonlySet<string> = new Set(["no_row", "children_unknown"]);

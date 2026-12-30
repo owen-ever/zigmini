@@ -30,7 +30,7 @@ interface Rendered { el: FakeNode; text: string; markdown: unknown; purify: unkn
 
 const FUNCTIONS = [
 	"make", "renderMarkdown", "cardMarkdown", "detailBlock", "questionHead", "formFor", "makeQuestionLockHint", "syncQuestionLock", "renderAnswerFields", "renderSavedChoices", "renderReference",
-	"renderDecisionActions", "renderInboxItem", "renderLegacyBody",
+	"renderDecisionActions", "decisionTitle", "renderInboxItem", "renderLegacyBody",
 ] as const;
 type Fn = (...args: unknown[]) => FakeNode | FakeNode[] | null | undefined;
 

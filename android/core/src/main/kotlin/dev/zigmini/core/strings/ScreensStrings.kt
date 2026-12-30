@@ -1,12 +1,13 @@
 package dev.zigmini.core.strings
 
 /**
- * The app's screens (app ui/Screens.kt): key to (English, Korean). Server codes map through `screens.<group>.<code>`
+ * The app's screens (app ui/Frame.kt and the screen files beside it): key to (English, Korean). Server codes map through `screens.<group>.<code>`
  * (source, primary, binding, workStatus, route, reason); a code with no key is shown as it is.
  */
 val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
     "screens.loading" to ("Checking the gateway…" to "게이트웨이 확인 중…"),
     "screens.close" to ("Close" to "닫기"),
+    "screens.back" to ("Back" to "뒤로"),
     "screens.cancel" to ("Cancel" to "취소"),
     "screens.send" to ("Submit" to "보내기"),
     "screens.sending" to ("Sending…" to "보내는 중…"),
@@ -37,13 +38,11 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
     "screens.reenroll.button" to ("Enroll again" to "다시 등록"),
     "screens.pair.title" to ("Enroll this device" to "이 기기를 등록해야 합니다"),
     "screens.pair.gateways" to ("Gateways" to "게이트웨이"),
-    "screens.pair.active" to ("In use · {url}" to "사용 중 · {url}"),
-    "screens.pair.select" to ("Select" to "선택"),
     "screens.pair.confirmRemove" to ("Confirm delete" to "삭제 확인"),
     "screens.pair.scan" to ("Enroll with a QR code" to "QR로 등록"),
     "screens.pair.manualHint" to (
-        "Can't scan the code? On the Mac, press Create under Settings > Device enrollment, then Copy the enrollment text. Send that text to this phone and paste it below. You can leave the address empty." to
-            "QR을 찍을 수 없으면 맥의 설정 > 기기 등록에서 생성을 누른 뒤 등록 글 복사를 누르세요. 복사한 글을 이 폰으로 보내 아래에 붙여 넣으세요. 주소는 비워 두어도 됩니다."
+        "Can't scan the code? On the Mac, press Create under Settings > Phone and access > Device enrollment, then Copy the enrollment text. Send that text to this phone and paste it below. You can leave the address empty." to
+            "QR을 찍을 수 없으면 맥의 설정 > 폰과 외부 접속 > 기기 등록에서 생성을 누른 뒤 등록 글 복사를 누르세요. 복사한 글을 이 폰으로 보내 아래에 붙여 넣으세요. 주소는 비워 두어도 됩니다."
         ),
     "screens.pair.address" to ("Gateway address" to "게이트웨이 주소"),
     "screens.pair.token" to ("Paste the enrollment text" to "등록 글 붙여 넣기"),
@@ -53,8 +52,6 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
             "컴퓨터 화면을 보세요. 같은 번호가 보이면 컴퓨터에서 허용을 누르세요."
         ),
     "screens.pair.timeLeft" to ("About {minutes} min left" to "남은 시간 약 {minutes}분"),
-    "screens.pair.manual" to ("Manual" to "매뉴얼"),
-    "screens.pair.allowedValues" to ("Security allowed values" to "보안 허용 값"),
 
     "screens.source.skill" to ("Skill" to "스킬"),
     "screens.source.extension" to ("Command" to "명령"),
@@ -65,19 +62,52 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
 
     "screens.status.reconnecting" to ("Reconnecting to the gateway" to "게이트웨이 재연결 중"),
     "screens.status.engineDown" to ("Engine disconnected" to "엔진 끊김"),
-    "screens.status.engineUp" to ("Engine connected" to "엔진 연결됨"),
+    "screens.status.engineUp" to ("Connected" to "연결됨"),
     "screens.status.checking" to ("Checking the work state" to "작업 상태 확인 중"),
     "screens.status.manage" to ("Manage gateway connections" to "게이트웨이 연결 관리"),
     "screens.status.version" to ("Show the app version" to "앱 버전 보기"),
-    "screens.voice.on" to ("Voice answers on" to "음성 답변 켜짐"),
-    "screens.voice.off" to ("Voice answers off" to "음성 답변 꺼짐"),
     "screens.inbox" to ("Inbox" to "확인함"),
     "screens.inbox.withCount" to ("Inbox, {count} need a check" to "확인함, 확인 필요 {count}건"),
     "screens.model.switching" to ("Switching…" to "바꾸는 중…"),
     "screens.model.pending" to ("{current} → {pending} (after compaction with the next message)" to "{current} → {pending} (다음 메시지 때 압축 뒤)"),
     "screens.model" to ("Model" to "모델"),
-    "screens.toChat" to ("Back to the chat" to "채팅으로 돌아가기"),
     "screens.toStatus" to ("Show the work status" to "작업 상태 보기"),
+
+    // The four pages of the bar and the rail (work 52664c6d), in the web's nav.* words; the inbox keeps "screens.inbox".
+    "screens.page.chat" to ("Chat" to "딸깍"),
+    "screens.page.work" to ("Work" to "작업"),
+    "screens.page.more" to ("More" to "더보기"),
+    // The list of the More page: its groups, its rows, and the lines that say the present state of a row.
+    "screens.more.connection" to ("Connection" to "연결"),
+    "screens.more.settings" to ("Settings" to "설정"),
+    "screens.more.help" to ("Help" to "도움"),
+    "screens.more.gateway" to ("Gateway" to "게이트웨이"),
+    "screens.more.language" to ("Language and notifications" to "언어와 알림"),
+    "screens.more.accountCount" to ("{name} {count}" to "{name} {count}개"),
+    "screens.more.engineCheck.on" to ("Message check on" to "메시지 검사 켜짐"),
+    "screens.more.engineCheck.off" to ("Message check off" to "메시지 검사 꺼짐"),
+    "screens.more.outputCheck.on" to ("Output check on" to "결과물 검사 켜짐"),
+    "screens.more.outputCheck.off" to ("Output check off" to "결과물 검사 꺼짐"),
+    "screens.more.voice" to ("Voice answers" to "음성 답변"),
+    "screens.more.voice.hint" to ("Reads answers aloud" to "답변을 소리로 읽습니다"),
+    "screens.more.lowSpec" to ("Low-spec mode" to "저사양 모드"),
+    "screens.more.lowSpec.hint" to (
+        "Turns the see-through buttons and their waves into plain buttons. Turn it on when the phone is slow." to
+            "투명한 버튼과 물결을 끄고 단순한 버튼으로 바꿉니다. 폰이 느릴 때 켜세요."
+        ),
+    // Improvement 900: the hand that holds the phone (app ui/Hand.kt).
+    "screens.more.hand" to ("Preferred hand" to "쓰는 손"),
+    "screens.more.hand.hint" to (
+        "With the left hand, these buttons in Chat change sides: Send, Ultra and Swarm send, Stop, Memo, attach and ▲▼." to
+            "왼손을 고르면 딸깍의 전송, 울트라·스웜 전송, 중단, 쪽지, 첨부, ▲▼ 버튼의 좌우 자리가 바뀝니다."
+        ),
+    "screens.more.hand.left" to ("Left hand" to "왼손"),
+    "screens.more.hand.right" to ("Right hand" to "오른손"),
+    // The theme of this device, on the language screen of More, in the web's settings.theme.* words.
+    "screens.theme.title" to ("Colour theme" to "화면 테마"),
+    "screens.theme.system" to ("Follow the device" to "기기 설정 따르기"),
+    "screens.theme.light" to ("Light" to "밝게"),
+    "screens.theme.dark" to ("Dark" to "어둡게"),
 
     "screens.tag.voice" to ("Voice" to "음성"),
     "screens.tag.note" to ("Note" to "안내"),
@@ -127,10 +157,10 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
     "screens.binding.unknown" to ("State unknown" to "상태 불명"),
     "screens.binding.waiting" to ("Waiting for an answer" to "답변 대기"),
     "screens.workStatus.submitted" to ("Received" to "접수됨"),
-    "screens.workStatus.running" to ("Running" to "실행 중"),
+    "screens.workStatus.running" to ("In progress" to "실행 중"),
     "screens.workStatus.waiting" to ("Waiting" to "대기 중"),
     "screens.workStatus.waiting_input" to ("Waiting for an answer" to "답변 기다리는 중"),
-    "screens.workStatus.completed" to ("Completed" to "완료"),
+    "screens.workStatus.completed" to ("Done" to "완료"),
     "screens.workStatus.failed" to ("Failed" to "실패"),
     "screens.workStatus.cancelled" to ("Cancelled" to "취소됨"),
     "screens.workStatus.unknown" to ("State unknown" to "상태 불명"),
@@ -167,8 +197,6 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
     "screens.reason.tool_grant_denied" to ("Access was not granted" to "권한을 허용하지 않았습니다"),
     "screens.reason.tool_grant_cancelled" to ("The request was cancelled" to "확인을 취소했습니다"),
 
-    "screens.inbox.close" to ("Close the inbox" to "확인함 닫기"),
-    "screens.inbox.back" to ("Back" to "뒤로"),
     "screens.inbox.counters" to ("Need a check {badge} · Delivering {submitted}" to "확인 필요 {badge} · 전달 중 {submitted}"),
     "screens.inbox.securityLoading" to ("Loading the security check state…" to "보안 확인 상태를 불러오는 중…"),
     "screens.inbox.more" to ("Show more" to "더 보기"),
@@ -327,7 +355,6 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
     "screens.work.label" to ("Work · {title}" to "작업 · {title}"),
     "screens.work.main" to ("Main conversation" to "메인 대화"),
     "screens.work.conversation" to ("Conversation · {conv}" to "대화 · {conv}"),
-    "screens.times.created" to ("Created {time}" to "생성 {time}"),
     "screens.times.passed" to (" (passed)" to " (지남)"),
 
     "screens.wait.finished" to (
@@ -412,6 +439,7 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
     "screens.memo.fullHint" to ("The memo holds up to {max} photos. Remove one to add more." to "사진은 {max}장까지입니다. 더 넣으려면 한 장을 지우세요."),
     "screens.memo.placeholder" to ("Write prompts or notes you use often." to "자주 쓰는 프롬프트나 메모를 적어 두세요."),
     "screens.memo.photo" to ("Memo photo" to "쪽지 사진"),
+    "screens.memo.savePhoto" to ("Save photo" to "이미지 저장"),
     "screens.photo.uploading" to ("Uploading" to "올리는 중"),
     "screens.photo.remove" to ("Remove photo" to "사진 지우기"),
     "screens.photo.attached" to ("Attached photo" to "첨부한 사진"),
@@ -437,6 +465,10 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
             "새 작업을 띄웁니다. 그 작업은 일을 나눠서 동시에 돌립니다 (mass-ulw). 그냥 전송보다 토큰을 더 씁니다."
         ),
     "screens.sendMode.showHelp" to ("Show what it does" to "설명 보기"),
+    // The radial skill buttons (ui/RadialSkills.kt): the plain send between them, and what TalkBack says when they open.
+    "screens.sendMode.plain" to ("Plain send" to "일반 전송"),
+    "screens.sendMode.plain.tag" to ("Plain" to "일반"),
+    "screens.sendMode.title" to ("Ways to send" to "보내는 방법"),
 
     "screens.voiceStatus.title" to ("Voice" to "음성"),
     "screens.voiceStatus.hint" to ("Install voice and turn it on or off in the web settings on the Mac." to "음성 설치와 켜기·끄기는 맥의 웹 설정에서 합니다."),

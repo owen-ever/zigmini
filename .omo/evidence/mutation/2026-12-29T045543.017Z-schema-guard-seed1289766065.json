@@ -1,0 +1,193 @@
+{
+  "target": "plan Todo 12 shared schema guard (src/engine/schema-guard.ts, src/cli/launchd.ts start path)",
+  "seed": 1289766065,
+  "count": 16,
+  "candidates": 159,
+  "excluded": {
+    "src/engine/schema-guard.ts#boolean-flip#1#rmSync(dir, { recursive: true, force: true });": "dir was just created by mkdtempSync and nothing else removes it, so force never changes the result",
+    "src/engine/schema-guard.ts#number-shift#0#const [coreA = \"\", preA] = a.split(\"-\", 2);": "split with limit 3 only adds a third element that the two-element destructuring never reads",
+    "src/engine/schema-guard.ts#number-shift#0#const [coreB = \"\", preB] = b.split(\"-\", 2);": "split with limit 3 only adds a third element that the two-element destructuring never reads",
+    "src/engine/schema-guard.ts#statement-deletion#0#if (preA === undefined) return 1;": "without it a release still returns 1: preB is then a string and undefined < string is false",
+    "src/engine/schema-guard.ts#relational-flip#0#return preA < preB ? -1 : 1;": "equal prereleases already returned 0 above, so < and <= agree on every value that reaches this line"
+  },
+  "ms": 3004,
+  "results": [
+    {
+      "id": "src/engine/schema-guard.ts#number-shift#0#if (diff !== 0) return Math.sign(diff);",
+      "file": "src/engine/schema-guard.ts",
+      "line": 158,
+      "operator": "number-shift",
+      "before": "\t\tif (diff !== 0) return Math.sign(diff);",
+      "after": "\t\tif (diff !== 1) return Math.sign(diff);",
+      "killedBy": "versions compare by major, minor and patch, and a release beats its prerelease: 5.1.31 vs 5.1.30",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "src/engine/schema-guard.ts#statement-deletion#0#return { check, refuse, log: `schema guard: 스키마를 확인하지 못해 검사 없이 시작합니다(${reason})` };",
+      "file": "src/engine/schema-guard.ts",
+      "line": 232,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { check, refuse, log: `schema guard: 스키마를 확인하지 못해 검사 없이 시작합니다(${reason})` };",
+      "after": "",
+      "killedBy": "bug 724: an engine whose support cannot be read starts in warn mode, with an override and without a store: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 108
+    },
+    {
+      "id": "src/engine/schema-guard.ts#number-shift#0#for (let i = 0; i < 3; i++) {",
+      "file": "src/engine/schema-guard.ts",
+      "line": 156,
+      "operator": "number-shift",
+      "before": "\tfor (let i = 0; i < 3; i++) {",
+      "after": "\tfor (let i = 1; i < 3; i++) {",
+      "killedBy": "versions compare by major, minor and patch, and a release beats its prerelease: 6.0.0 vs 5.9.9",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/engine/schema-guard.ts#equality-flip#0#return { state: \"ok\", version: Number(row?.user_version), ...(floor === undefined ? {} : { floor }) };",
+      "file": "src/engine/schema-guard.ts",
+      "line": 122,
+      "operator": "equality-flip",
+      "before": "\t\t\treturn { state: \"ok\", version: Number(row?.user_version), ...(floor === undefined ? {} : { floor }) };",
+      "after": "\t\t\treturn { state: \"ok\", version: Number(row?.user_version), ...(floor !== undefined ? {} : { floor }) };",
+      "killedBy": "fixture stores at schema 6, 7 and 8 are read from a copy and the original is not changed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/engine/schema-guard.ts#statement-deletion#0#if (globalVersion === null || compareVersions(globalVersion, pinned) <= 0) return null;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 273,
+      "operator": "statement-deletion",
+      "before": "\tif (globalVersion === null || compareVersions(globalVersion, pinned) <= 0) return null;",
+      "after": "",
+      "killedBy": "doctor warns only for a global OMO newer than the pinned engine: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "src/engine/schema-guard.ts#logical-flip#0#if (saved === null || saved.mode !== \"enforce\" || saved.slot !== attempt.slot || saved.engine !== attempt.engine) return null;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 251,
+      "operator": "logical-flip",
+      "before": "\tif (saved === null || saved.mode !== \"enforce\" || saved.slot !== attempt.slot || saved.engine !== attempt.engine) return null;",
+      "after": "\tif (saved === null && saved.mode !== \"enforce\" || saved.slot !== attempt.slot || saved.engine !== attempt.engine) return null;",
+      "killedBy": "a refusal records its slot and engine and only the current attempt's refusal is reported: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 186
+    },
+    {
+      "id": "src/engine/schema-guard.ts#statement-deletion#0#if (store.state !== \"ok\" || supported === null || opensStore(store, supported)) return null;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 187,
+      "operator": "statement-deletion",
+      "before": "\tif (store.state !== \"ok\" || supported === null || opensStore(store, supported)) return null;",
+      "after": "",
+      "killedBy": "a newer store whose floor the engine meets is opened, and engines up to schema 14 do not read the floor: [{\"state\":\"ok\",\"version\":24,\"floor\":14},22]",
+      "verdict": "killed",
+      "ms": 166
+    },
+    {
+      "id": "src/engine/schema-guard.ts#statement-deletion#0#return env.BUN_INSTALL || join(env.HOME || homedir(), \".bun\");",
+      "file": "src/engine/schema-guard.ts",
+      "line": 138,
+      "operator": "statement-deletion",
+      "before": "\treturn env.BUN_INSTALL || join(env.HOME || homedir(), \".bun\");",
+      "after": "",
+      "killedBy": "only ZGW_SCHEMA_GUARD=warn selects warn mode, and the Bun root follows BUN_INSTALL then HOME: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "src/engine/schema-guard.ts#number-shift#0#return /^[1-9]\\d*$/.test(String(row?.value)) ? Number(row?.value) : undefined;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 106,
+      "operator": "number-shift",
+      "before": "\treturn /^[1-9]\\d*$/.test(String(row?.value)) ? Number(row?.value) : undefined;",
+      "after": "\treturn /^[2-9]\\d*$/.test(String(row?.value)) ? Number(row?.value) : undefined;",
+      "killedBy": "the reader floor of a store is read by the engine's rule: only a plain positive integer in gateway_meta counts: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 120
+    },
+    {
+      "id": "src/engine/schema-guard.ts#equality-flip#3#if (saved === null || saved.mode !== \"enforce\" || saved.slot !== attempt.slot || saved.engine !== attempt.engine) return null;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 251,
+      "operator": "equality-flip",
+      "before": "\tif (saved === null || saved.mode !== \"enforce\" || saved.slot !== attempt.slot || saved.engine !== attempt.engine) return null;",
+      "after": "\tif (saved === null || saved.mode !== \"enforce\" || saved.slot !== attempt.slot || saved.engine === attempt.engine) return null;",
+      "killedBy": "bug 724: enforce mode refuses an engine whose support cannot be read, and the record, health, notice and update name the cause: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 109
+    },
+    {
+      "id": "src/engine/schema-guard.ts#statement-deletion#0#if (store.state !== \"ok\") return { state: \"unknown\", store: null, supported, globalVersion, message: null };",
+      "file": "src/engine/schema-guard.ts",
+      "line": 193,
+      "operator": "statement-deletion",
+      "before": "\tif (store.state !== \"ok\") return { state: \"unknown\", store: null, supported, globalVersion, message: null };",
+      "after": "",
+      "killedBy": "check compares store and engine with the store-equals-engine boundary allowed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#return 1;",
+      "file": "src/cli/launchd.ts",
+      "line": 540,
+      "operator": "statement-deletion",
+      "before": "\treturn 1;",
+      "after": "",
+      "killedBy": "zigmini start with a refused guard registers the gateway alone and exits 1 without waiting: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 169
+    },
+    {
+      "id": "src/engine/schema-guard.ts#equality-flip#0#return env.ZGW_SCHEMA_GUARD === \"warn\" ? \"warn\" : \"enforce\";",
+      "file": "src/engine/schema-guard.ts",
+      "line": 134,
+      "operator": "equality-flip",
+      "before": "\treturn env.ZGW_SCHEMA_GUARD === \"warn\" ? \"warn\" : \"enforce\";",
+      "after": "\treturn env.ZGW_SCHEMA_GUARD !== \"warn\" ? \"warn\" : \"enforce\";",
+      "killedBy": "only ZGW_SCHEMA_GUARD=warn selects warn mode, and the Bun root follows BUN_INSTALL then HOME: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "src/engine/schema-guard.ts#statement-deletion#0#if (saved === null || saved.mode !== \"enforce\" || saved.slot !== attempt.slot || saved.engine !== attempt.engine) return null;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 251,
+      "operator": "statement-deletion",
+      "before": "\tif (saved === null || saved.mode !== \"enforce\" || saved.slot !== attempt.slot || saved.engine !== attempt.engine) return null;",
+      "after": "",
+      "killedBy": "a refusal records its slot and engine and only the current attempt's refusal is reported: {\"slot\":\"a\"}",
+      "verdict": "killed",
+      "ms": 157
+    },
+    {
+      "id": "src/engine/schema-guard.ts#number-shift#1#return preA < preB ? -1 : 1;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 163,
+      "operator": "number-shift",
+      "before": "\treturn preA < preB ? -1 : 1;",
+      "after": "\treturn preA < preB ? -1 : 2;",
+      "killedBy": "versions compare by major, minor and patch, and a release beats its prerelease: 5.1.30-beta.2 vs 5.1.30-beta.1",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "src/engine/schema-guard.ts#number-shift#1#return /^[1-9]\\d*$/.test(String(row?.value)) ? Number(row?.value) : undefined;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 106,
+      "operator": "number-shift",
+      "before": "\treturn /^[1-9]\\d*$/.test(String(row?.value)) ? Number(row?.value) : undefined;",
+      "after": "\treturn /^[1-10]\\d*$/.test(String(row?.value)) ? Number(row?.value) : undefined;",
+      "killedBy": "the reader floor of a store is read by the engine's rule: only a plain positive integer in gateway_meta counts: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 119
+    }
+  ],
+  "survivors": []
+}

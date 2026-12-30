@@ -83,11 +83,6 @@ export function restorePlan(storage, micAvailable) {
 	return { clap: micAvailable && storage.getItem(CLAP_KEY) !== "0", tts: storage.getItem(TTS_KEY) === "1" };
 }
 
-/** The header toggle's text and pressed state. */
-export function voiceToggleView(enabled) {
-	return { text: enabled ? t("voice.toggle.on") : t("voice.toggle.off"), pressed: enabled };
-}
-
 /** Improvement 700: the header toggle on a gateway that cannot run voice: it cannot be pressed, and `reason` says why in the UI language. */
 export function voiceBlockView(unsupported) {
 	const reason = sentenceOf(unsupported);

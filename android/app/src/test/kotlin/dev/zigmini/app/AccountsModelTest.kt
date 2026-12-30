@@ -5,7 +5,11 @@ import android.content.Intent
 import android.os.Looper
 import androidx.lifecycle.ViewModelStore
 import dev.zigmini.app.ui.AccountAttention
+import dev.zigmini.app.ui.AccountCheck
 import dev.zigmini.app.ui.AccountEntry
+import dev.zigmini.app.ui.AccountRemoval
+import dev.zigmini.app.ui.AccountRemovalStep
+import dev.zigmini.app.ui.AccountTest
 import dev.zigmini.app.ui.AccountsNoticeKind
 import dev.zigmini.app.ui.AccountsState
 import dev.zigmini.app.ui.accountErrorText
@@ -34,6 +38,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.io.IOException
 import java.time.Duration
 
 /**
@@ -158,7 +163,7 @@ class AccountsModelTest {
         pollOnce()
 
         assertEquals("done", model.accounts.login?.phase)
-        assertEquals(listOf(AccountEntry("default", false, true, false, true)), accountsOf(model, CLAUDE_ACCOUNTS))
+        assertEquals(listOf(AccountEntry("default", false, true, false, true, canRemove = true)), accountsOf(model, CLAUDE_ACCOUNTS))
         assertEquals(true, model.accounts.ready)
         assertNull(notice(model))
         assertEquals("the code went out once, in the answer", listOf("POST /api/app/accounts/login/answer"), fake.seen.filter { ACCOUNTS_FAKE_CODE in it.body }.map { it.route })
@@ -214,11 +219,11 @@ class AccountsModelTest {
     fun signingInAgainNamesTheAccountSoTheGatewayReplacesIt() {
         fake.signedIn(CLAUDE_ACCOUNTS, "work", needsSignIn = true)
         val model = connected()
-        assertEquals(listOf(AccountEntry("work", true, false, false, true)), accountsOf(model, CLAUDE_ACCOUNTS))
+        assertEquals(listOf(AccountEntry("work", true, false, false, true, canRemove = true)), accountsOf(model, CLAUDE_ACCOUNTS))
         assertEquals(false, model.accounts.ready)
         signInWithCode(model, CLAUDE_ACCOUNTS, "work", ACCOUNTS_FAKE_CODE)
         assertTrue(fake.seen.first { it.route == "POST /api/app/accounts/login" }.body.contains("\"slotId\":\"work\""))
-        assertEquals(listOf(AccountEntry("work", false, true, false, true)), accountsOf(model, CLAUDE_ACCOUNTS))
+        assertEquals(listOf(AccountEntry("work", false, true, false, true, canRemove = true)), accountsOf(model, CLAUDE_ACCOUNTS))
         assertEquals(true, model.accounts.ready)
     }
 
@@ -321,6 +326,266 @@ class AccountsModelTest {
         assertEquals(accountErrorText("login_in_progress", null, UiLanguage.EN), model.accounts.error)
         pollOnce()
         assertEquals(0, loginReads())
+    }
+
+    private fun testsSent() = fake.count("POST /api/app/accounts/test")
+
+    /** Improvement 903: a press sends one request, no second one starts while it runs, and the outcome or the refusal stands on that account. */
+    @Test
+    fun aTestRunsOnceForAPressAndLeavesItsResultOnTheAccount() {
+        fake.signedIn(CLAUDE_ACCOUNTS, "work")
+        fake.signedIn(CHATGPT_ACCOUNTS, "default")
+        fake.provider(CLAUDE_ACCOUNTS).tests["work"] = """{"outcome":"ok"}"""
+        fake.provider(CHATGPT_ACCOUNTS).tests["default"] = """{"outcome":"failed","reason":"auth_error"}"""
+        val gate = CompletableDeferred<Unit>()
+        val pressed = mutableListOf<String>()
+        val real = hooks()
+        val model = connected(real.copy(testAccount = { provider, name ->
+            pressed += "$provider/$name"
+            gate.await()
+            real.testAccount(provider, name)
+        }))
+        model.openAccounts()
+        drain()
+        assertEquals("no account is tested without a press", emptyList<String>(), pressed)
+        val reads = fake.count("GET /api/app/accounts")
+        model.testAccount(CLAUDE_ACCOUNTS, "work")
+        model.testAccount(CLAUDE_ACCOUNTS, "work")
+        model.testAccount(CHATGPT_ACCOUNTS, "default")
+        drain()
+        assertTrue(model.accounts.busy)
+        assertEquals(AccountTest(CLAUDE_ACCOUNTS, "work"), model.accounts.test)
+        gate.complete(Unit)
+        drain()
+        assertEquals(listOf("$CLAUDE_ACCOUNTS/work"), pressed)
+        assertEquals(1, testsSent())
+        assertEquals(AccountTest(CLAUDE_ACCOUNTS, "work", AccountCheck("ok", null)), model.accounts.test)
+        assertFalse(model.accounts.busy)
+        assertEquals("a test can change what the engine says of the account", reads + 1, fake.count("GET /api/app/accounts"))
+
+        model.testAccount(CHATGPT_ACCOUNTS, "default")
+        drain()
+        assertEquals(AccountTest(CHATGPT_ACCOUNTS, "default", AccountCheck("failed", "auth_error")), model.accounts.test)
+
+        model.testAccount(CLAUDE_ACCOUNTS, "nobody")
+        drain()
+        assertEquals(AccountTest(CLAUDE_ACCOUNTS, "nobody", null, accountErrorText("test_unsupported", null, UiLanguage.EN)), model.accounts.test)
+        assertNull("the reason stands on the account, not at the head of the screen", model.accounts.error)
+        assertFalse(model.accounts.busy)
+        assertEquals(3, testsSent())
+    }
+
+    /** Improvement 903: a result belongs to the screen it was asked on; a late one shows nowhere, and the next request takes the old one away. */
+    @Test
+    fun leavingTheScreenDropsATestAndItsLateResult() {
+        fake.signedIn(CLAUDE_ACCOUNTS, "work")
+        fake.provider(CLAUDE_ACCOUNTS).tests["work"] = """{"outcome":"ok"}"""
+        var gate = CompletableDeferred<Unit>()
+        val real = hooks()
+        val model = connected(real.copy(testAccount = { provider, name ->
+            gate.await()
+            real.testAccount(provider, name)
+        }))
+        for (known in listOf("work", "nobody")) {
+            gate = CompletableDeferred()
+            model.openAccounts()
+            model.testAccount(CLAUDE_ACCOUNTS, known)
+            drain()
+            assertEquals(AccountTest(CLAUDE_ACCOUNTS, known), model.accounts.test)
+            model.closeAccounts()
+            assertNull(known, model.accounts.test)
+            gate.complete(Unit)
+            drain()
+            assertNull(known, model.accounts.test)
+            assertNull(known, model.accounts.error)
+            assertFalse(known, model.accounts.busy)
+        }
+        model.openAccounts()
+        model.testAccount(CLAUDE_ACCOUNTS, "work")
+        drain()
+        assertEquals(AccountCheck("ok", null), model.accounts.test?.check)
+        model.pinAccount(CLAUDE_ACCOUNTS, "work")
+        drain()
+        assertNull("the next request takes the old result away", model.accounts.test)
+        model.testAccount(CLAUDE_ACCOUNTS, "work")
+        drain()
+        model.closeAccounts()
+        assertNull("leaving clears a finished test", model.accounts.test)
+    }
+
+    private fun removalsSent() = fake.seen.filter { it.route == "POST /api/app/accounts/remove" }.map { it.body }
+
+    private fun removed(model: AppModel, name: String): AccountRemoval? {
+        model.askAccountRemoval(CLAUDE_ACCOUNTS, name)
+        model.removeAccount()
+        drain()
+        return model.accounts.removal
+    }
+
+    /** Improvement 913: the question sends nothing; its answer removes that one account, and the list that is read again has the others as they were. */
+    @Test
+    fun aRemovalAsksFirstAndThenTakesOnlyThatAccount() {
+        fake.signedIn(CLAUDE_ACCOUNTS, "default")
+        fake.signedIn(CLAUDE_ACCOUNTS, "work")
+        fake.signedIn(CHATGPT_ACCOUNTS, "default")
+        fake.provider(CLAUDE_ACCOUNTS).tests["work"] = """{"outcome":"ok"}"""
+        fake.provider(CLAUDE_ACCOUNTS).pinned = "work"
+        val model = connected()
+        model.openAccounts()
+        drain()
+        model.testAccount(CLAUDE_ACCOUNTS, "work")
+        drain()
+        assertEquals("ok", model.accounts.test?.check?.outcome)
+        val others = accountsOf(model, CLAUDE_ACCOUNTS)?.take(1) to accountsOf(model, CHATGPT_ACCOUNTS)
+
+        model.askAccountRemoval(CLAUDE_ACCOUNTS, "default")
+        model.askAccountRemoval(CLAUDE_ACCOUNTS, "work")
+        assertEquals("one question at a time", AccountRemoval(CLAUDE_ACCOUNTS, "work"), model.accounts.removal)
+        model.keepAccount()
+        assertNull(model.accounts.removal)
+        model.removeAccount()
+        drain()
+        assertEquals("nothing goes without its question", emptyList<String>(), removalsSent())
+
+        val reads = fake.count("GET /api/app/accounts")
+        assertEquals(AccountRemoval(CLAUDE_ACCOUNTS, "work", AccountRemovalStep.REMOVED), removed(model, "work"))
+        assertEquals(listOf("""{"provider":"anthropic-subscription","name":"work"}"""), removalsSent())
+        assertEquals(others, accountsOf(model, CLAUDE_ACCOUNTS) to accountsOf(model, CHATGPT_ACCOUNTS))
+        assertEquals(reads + 1, fake.count("GET /api/app/accounts"))
+        assertNull("the test of an account that is gone", model.accounts.test)
+        assertNull(model.accounts.error)
+        assertFalse(model.accounts.busy)
+        model.removeAccount()
+        model.keepAccount()
+        drain()
+        assertEquals("the end is no question", AccountRemovalStep.REMOVED, model.accounts.removal?.step)
+        assertEquals(1, removalsSent().size)
+        assertEquals("ok", model.accounts.states[CLAUDE_ACCOUNTS])
+        assertEquals(AccountRemovalStep.REMOVED, removed(model, "default")?.step)
+        assertEquals("what the status says of the provider now", "none", model.accounts.states[CLAUDE_ACCOUNTS])
+    }
+
+    /** Improvement 913: a refusal, a lost connection and an account that someone else removed say why on the account, and the list is read again. */
+    @Test
+    fun aRefusedRemovalSaysWhyAndReadsTheListAgain() {
+        fake.signedIn(CLAUDE_ACCOUNTS, "default")
+        fake.signedIn(CLAUDE_ACCOUNTS, "work")
+        val real = hooks()
+        var cut = false
+        val model = connected(real.copy(removeAccount = { provider, name ->
+            if (cut) throw IOException("connection reset")
+            real.removeAccount(provider, name)
+        }))
+        model.openAccounts()
+        drain()
+        var reads = fake.count("GET /api/app/accounts")
+        fun refused(reason: String?, left: List<String>) {
+            val removal = model.accounts.removal
+            assertEquals(AccountRemovalStep.REFUSED, removal?.step)
+            if (reason != null) assertEquals(reason, removal?.error)
+            assertFalse(removal?.error.isNullOrBlank())
+            assertEquals("$reason", left, accountsOf(model, CLAUDE_ACCOUNTS)?.map { it.name })
+            assertEquals("$reason", ++reads, fake.count("GET /api/app/accounts"))
+            assertNull("the reason stands on the account, not at the head of the screen", model.accounts.error)
+            assertFalse(model.accounts.busy)
+        }
+        fake.busy = true
+        removed(model, "work")
+        refused(accountErrorText("accounts_busy", "fixture accounts_busy", UiLanguage.EN), listOf("default", "work"))
+        fake.busy = false
+        cut = true
+        removed(model, "work")
+        refused(null, listOf("default", "work"))
+        cut = false
+        model.askAccountRemoval(CLAUDE_ACCOUNTS, "work")
+        fake.provider(CLAUDE_ACCOUNTS).needsSignInByAccount -= "work"
+        model.removeAccount()
+        drain()
+        refused(accountErrorText("engine_error", "account_remove: Provider account not found: work", UiLanguage.EN), listOf("default"))
+        assertEquals(2, removalsSent().size)
+    }
+
+    /** Improvement 913: a question and an end belong to the screen they stand on, and the next request or a list without the account takes the question away. */
+    @Test
+    fun leavingTheScreenClosesTheQuestionAndDropsALateEnd() {
+        fake.signedIn(CLAUDE_ACCOUNTS, "default")
+        fake.signedIn(CLAUDE_ACCOUNTS, "work")
+        var gate = CompletableDeferred<Unit>()
+        val real = hooks()
+        val model = connected(real.copy(removeAccount = { provider, name ->
+            gate.await()
+            real.removeAccount(provider, name)
+        }))
+        for (known in listOf("work", "nobody")) {
+            gate = CompletableDeferred()
+            model.openAccounts()
+            drain()
+            model.askAccountRemoval(CLAUDE_ACCOUNTS, known)
+            model.closeAccounts()
+            assertNull("leaving closes the question", model.accounts.removal)
+            model.openAccounts()
+            drain()
+            assertNull(model.accounts.removal)
+            val running = AccountRemoval(CLAUDE_ACCOUNTS, known, AccountRemovalStep.RUNNING)
+            assertEquals(running, removed(model, known))
+            assertTrue(model.accounts.busy)
+            model.askAccountRemoval(CLAUDE_ACCOUNTS, "default")
+            model.keepAccount()
+            model.removeAccount()
+            drain()
+            assertEquals("nothing else is asked while it runs", running, model.accounts.removal)
+            model.closeAccounts()
+            assertNull(known, model.accounts.removal)
+            gate.complete(Unit)
+            drain()
+            assertNull(known, model.accounts.removal)
+            assertNull(known, model.accounts.error)
+            assertFalse(known, model.accounts.busy)
+        }
+        assertEquals(2, removalsSent().size)
+        assertEquals(listOf("default"), accountsOf(model, CLAUDE_ACCOUNTS)?.map { it.name })
+        model.openAccounts()
+        drain()
+        model.askAccountRemoval(CLAUDE_ACCOUNTS, "default")
+        model.pinAccount(CLAUDE_ACCOUNTS, "default")
+        drain()
+        assertNull("the next request takes the question away", model.accounts.removal)
+        model.askAccountRemoval(CLAUDE_ACCOUNTS, "default")
+        model.loadAccounts()
+        drain()
+        assertEquals("a list with the account keeps it", AccountRemoval(CLAUDE_ACCOUNTS, "default"), model.accounts.removal)
+        fake.provider(CLAUDE_ACCOUNTS).needsSignInByAccount.clear()
+        model.loadAccounts()
+        drain()
+        assertNull("the account is gone", model.accounts.removal)
+    }
+
+    /** Improvement 913: this phone's sign-in again of the account ends before the removal, or it would go on for an account that is gone; one that adds an account stays. */
+    @Test
+    fun removingAnAccountEndsItsOwnRunningSignInFirst() {
+        fake.signedIn(CLAUDE_ACCOUNTS, "default")
+        fake.signedIn(CLAUDE_ACCOUNTS, "work", needsSignIn = true)
+        val model = connected()
+        model.openAccounts()
+        model.startAccountLogin(CLAUDE_ACCOUNTS, "work")
+        drain()
+        pollOnce()
+        assertEquals("work", model.accounts.login?.account)
+        assertEquals(AccountRemovalStep.REMOVED, removed(model, "work")?.step)
+        fun sent() = fake.routes().filter { it.startsWith("POST") }
+        assertEquals(listOf("POST /api/app/accounts/login", "POST /api/app/accounts/login/cancel", "POST /api/app/accounts/remove"), sent())
+        assertNull(model.accounts.login)
+        assertEquals(listOf("default"), accountsOf(model, CLAUDE_ACCOUNTS)?.map { it.name })
+        val reads = loginReads()
+        pollOnce()
+        assertEquals("nobody asks for an ended sign-in", reads, loginReads())
+
+        model.startAccountLogin(CLAUDE_ACCOUNTS, null)
+        drain()
+        pollOnce()
+        assertEquals(AccountRemovalStep.REMOVED, removed(model, "default")?.step)
+        assertEquals("url", model.accounts.login?.phase)
+        assertEquals(listOf("POST /api/app/accounts/login", "POST /api/app/accounts/remove"), sent().drop(3))
     }
 
     @Test

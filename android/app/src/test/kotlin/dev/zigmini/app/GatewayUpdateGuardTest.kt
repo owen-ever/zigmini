@@ -75,7 +75,7 @@ internal fun guardUpdateRefusal(rule: GatewayUpdateRule) {
 /** Mutation guard 4: the confirmation names both versions and the brief restart. */
 internal fun guardUpdateConfirm(rule: GatewayUpdateRule) {
     assertEquals(
-        "게이트웨이를 0.7.0-beta.14 에서 0.7.0-beta.15(으)로 업데이트합니다. 업데이트하는 동안 게이트웨이가 잠시 다시 시작됩니다.",
+        "게이트웨이를 0.7.0-beta.14 에서 0.7.0-beta.15 버전으로 업데이트합니다. 업데이트하는 동안 게이트웨이가 잠시 다시 시작됩니다.",
         rule.confirm("0.7.0-beta.14", "0.7.0-beta.15"),
     )
 }

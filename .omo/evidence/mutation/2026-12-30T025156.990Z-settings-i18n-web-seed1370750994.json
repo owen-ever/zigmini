@@ -1,0 +1,143 @@
+{
+  "target": "settings switches and UI language wiring (web/app.js)",
+  "seed": 1370750994,
+  "count": 12,
+  "candidates": 71,
+  "excluded": {},
+  "ms": 1647,
+  "results": [
+    {
+      "id": "web/app.js#made-anew#0#const item = shown.get(tool.id) ?? make(\"li\", \"formal-tool\");",
+      "file": "web/app.js",
+      "line": 4111,
+      "operator": "made-anew",
+      "before": "\t\tconst item = shown.get(tool.id) ?? make(\"li\", \"formal-tool\");",
+      "after": "\t\tconst item = make(\"li\", \"formal-tool\");",
+      "killedBy": "a-tool-keeps-its-row-and-its-switch-from-one-state-to-the-next-so-the-switch-slides-and-a-refused-save-leaves-the-old-value-on-it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (body !== null) landFirst(autoCleanEls.toggle);",
+      "file": "web/app.js",
+      "line": 6392,
+      "operator": "equality-flip",
+      "before": "\tif (body !== null) landFirst(autoCleanEls.toggle);",
+      "after": "\tif (body === null) landFirst(autoCleanEls.toggle);",
+      "killedBy": "the-message-check-and-the-automatic-cleanup-land-on-the-first-value-the-gateway-tells-after-it-is-drawn-and-on-nothing-else: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (action === \"installing\") item.setAttribute(\"aria-busy\", \"true\");",
+      "file": "web/app.js",
+      "line": 4128,
+      "operator": "equality-flip",
+      "before": "\t\tif (action === \"installing\") item.setAttribute(\"aria-busy\", \"true\");",
+      "after": "\t\tif (action !== \"installing\") item.setAttribute(\"aria-busy\", \"true\");",
+      "killedBy": "a-tool-row-shows-install-only-for-a-not-installed-or-failed-tool-and-locks-its-controls-while-an-install-runs: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#async function readUiLanguage(first = false) {",
+      "file": "web/app.js",
+      "line": 126,
+      "operator": "boolean-flip",
+      "before": "async function readUiLanguage(first = false) {",
+      "after": "async function readUiLanguage(first = true) {",
+      "killedBy": "the-language-is-read-before-the-first-render-and-applied-only-when-it-is-a-known-other-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#languageSelect.disabled = false;",
+      "file": "web/app.js",
+      "line": 154,
+      "operator": "boolean-flip",
+      "before": "\t\tlanguageSelect.disabled = false;",
+      "after": "\t\tlanguageSelect.disabled = true;",
+      "killedBy": "saving-the-language-puts-it-applies-the-answer-and-a-refused-value-is-reported-without-switching: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (action === \"install\") {",
+      "file": "web/app.js",
+      "line": 4120,
+      "operator": "equality-flip",
+      "before": "\t\tif (action === \"install\") {",
+      "after": "\t\tif (action !== \"install\") {",
+      "killedBy": "a-tool-row-shows-install-only-for-a-not-installed-or-failed-tool-and-locks-its-controls-while-an-install-runs: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "web/app.js#statement-deletion#0#return t(`settings.formal.status.${status}`);",
+      "file": "web/app.js",
+      "line": 4070,
+      "operator": "statement-deletion",
+      "before": "\treturn t(`settings.formal.status.${status}`);",
+      "after": "",
+      "killedBy": "formal-tool-rows-read-known-statuses-and-tools-from-the-dictionary-and-fall-back-to-the-gateway-text: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "web/app.js#equality-flip#0#const busy = s?.busy === true;",
+      "file": "web/app.js",
+      "line": 4107,
+      "operator": "equality-flip",
+      "before": "\tconst busy = s?.busy === true;",
+      "after": "\tconst busy = s?.busy !== true;",
+      "killedBy": "a-tool-row-shows-install-only-for-a-not-installed-or-failed-tool-and-locks-its-controls-while-an-install-runs: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "web/app.js#negation-removal#0#if (!FORMAL_STATUSES.includes(status)) return status;",
+      "file": "web/app.js",
+      "line": 4069,
+      "operator": "negation-removal",
+      "before": "\tif (!FORMAL_STATUSES.includes(status)) return status;",
+      "after": "\tif (FORMAL_STATUSES.includes(status)) return status;",
+      "killedBy": "formal-tool-rows-read-known-statuses-and-tools-from-the-dictionary-and-fall-back-to-the-gateway-text: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/app.js#statement-deletion#0#return text === key ? tool.description : text;#copy2",
+      "file": "web/app.js",
+      "line": 4084,
+      "operator": "statement-deletion",
+      "before": "\treturn text === key ? tool.description : text;",
+      "after": "",
+      "killedBy": "formal-tool-rows-read-known-statuses-and-tools-from-the-dictionary-and-fall-back-to-the-gateway-text: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "web/app.js#negation-removal#0#section.hidden = !shown;",
+      "file": "web/app.js",
+      "line": 4200,
+      "operator": "negation-removal",
+      "before": "\tsection.hidden = !shown;",
+      "after": "\tsection.hidden = shown;",
+      "killedBy": "showing-the-formal-verification-group-sets-the-hidden-attribute-of-its-section: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/app.js#logical-flip#0#redraw = setWindows(body.windows === true) || redraw;",
+      "file": "web/app.js",
+      "line": 134,
+      "operator": "logical-flip",
+      "before": "\t\t\tredraw = setWindows(body.windows === true) || redraw;",
+      "after": "\t\t\tredraw = setWindows(body.windows === true) && redraw;",
+      "killedBy": "improvement-700-the-page-redraws-in-the-windows-wording-when-the-language-answer-says-windows-and-a-lost-answer-keeps-it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 67
+    }
+  ],
+  "survivors": []
+}

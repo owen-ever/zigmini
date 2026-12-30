@@ -6,7 +6,9 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.background
@@ -15,6 +17,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
@@ -27,8 +31,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -38,8 +44,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -51,22 +59,29 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.zigmini.core.WorkItemKind
 import dev.zigmini.core.HeavyBasis
@@ -81,17 +96,20 @@ import dev.zigmini.core.WorkStatusItem
 import dev.zigmini.core.WORK_SLOTS
 import dev.zigmini.core.relativeTime
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.Job
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import dev.zigmini.core.I18n
 import dev.zigmini.core.UiLanguage
 import dev.zigmini.core.defaultUserName
+import dev.zigmini.core.strings.WorkDetailStrings
 import dev.zigmini.core.strings.WorkStatusUiStrings
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
@@ -99,8 +117,6 @@ import kotlin.math.sin
 internal const val MAX_NODES = WORK_SLOTS
 private const val CLOCK_TICK_MS = 30_000L
 private const val PACKET_MS = 900
-private const val REPORT_MS = 1600
-private val REPORT_HUE = Color(0xFFFFCF5C)
 private val USER_HUE = Color(0xFFE3E8FF)
 
 // The drawing, in dp: the user on top, the main-session Zig hub at the centre, fixed slots left/right in rows.
@@ -109,41 +125,73 @@ private const val PUB_H = 52f
 private const val TOP = 84f
 // 116dp cards leave the links about 19dp of open run past the inner orbit ring on a 390dp phone (132dp left about 4dp).
 private const val CHIP_W = 116f
-internal const val CHIP_H = 96f
-private const val ROW_GAP = 116f
+/** The height of a card at the normal size of the letters; [geometry] makes it higher for bigger ones. */
+internal const val CHIP_H = 122f
+private const val ROW_ROOM = 16f
+
+/** How often a second the figures move, and how long their clock sleeps between two pictures while they only breathe and blink. */
+private const val FIGURE_RATE = 30
+private const val QUIET_MS = 80L
+
+/** The place of the mini in a card and where its figure stands in it, in dp; [MINI_UNIT] is one BI unit. */
+private const val MINI_W = 42f
+private const val MINI_H = 56f
+private const val MINI_X = 17f
+private const val MINI_Y = 34f
+private const val MINI_UNIT = 17f
+/** The links of the outer rows leave the ring at most this steep: above, clear of the head of a Zig that calls, below, clear of the bolt that lies beside one without a connection. */
+internal const val PORT_ABOVE = 0.7f
+internal const val PORT_BELOW = 0.36f
 private const val GAP_X = 14f
+
+/** The state word is 11sp, or as small as its longest word needs: ten letters of the monospace font, each 0.67 of its size with the room between them. */
+private const val STATE_SP = 11f
+private const val STATE_WORD_EM = 6.7f
+/** What the time keeps of its line beside a long heavy-slot tag, in sp: "3 min…". */
+private const val TIME_SP = 30f
+
+/** The run a link keeps between the ring around Zig and a card on a phone of 390dp or more, and how much of its width a card gives for it. */
+private const val LINK_RUN = 16f
+private const val CHIP_GIVE = 8f
 internal const val HUB_R = 30f
 private const val MAX_DRAWING_W = 420f
+
+/** The dark ground reaches this far past the drawing. Its cards stand on the drawing's edges, and on a light page they looked cut off there. */
+private const val GROUND_INSET = 8f
+
+/** The page beside the panel. With the ground's inset it leaves the drawing 352dp on a phone of 390dp: room for 112dp cards and the links' run. */
+private const val PANEL_SIDE = 11f
 private val MAX_ROWS = (MAX_NODES + 1) / 2
-private val DRAWING_H = TOP + (MAX_ROWS - 1) * ROW_GAP + CHIP_H + 8f
 
-/** Per-work identity hues from the existing tokens (DESIGN.md); state is always also written as text. */
-private val HUES = listOf(Zig.botName, Zig.warn, Zig.ok, Zig.accent, Zig.text)
+/**
+ * The drawing keeps the dark look it was approved with, also on a light page (DESIGN.md): [WorkStatusPanel] hands these
+ * colours to all of it as `Zig`, and what is drawn outside the composition reads them here.
+ */
+private val STATUS = ZigColors.Status
 
-private fun hueOf(id: String): Color {
-    var h = 0
-    for (c in id) h = 31 * h + c.code
-    return HUES[Math.floorMod(h, HUES.size)]
-}
+/** The colour of each slot, from the brand (BI); the mini, the frame and the link of a card share it. The state is always also written as text. */
+internal val SLOT_HUES = listOf(Color(0xFF4FD18B), Color(0xFF4FB8FF), Color(0xFFFF93B5), Color(0xFF7FE0D8), Color(0xFFFF8A7A), Color(0xFFE0B8FF))
 
-private fun stateColor(state: WorkItemState): Color = when (state) {
-    WorkItemState.Running -> Zig.ok
-    WorkItemState.WaitingInput, WorkItemState.Unresponsive -> Zig.warn
-    WorkItemState.Waiting -> Zig.accent
-    WorkItemState.Failed, WorkItemState.Broken -> Zig.danger
-    else -> Zig.neutral
+/** The dot of a card by its state. The legend of the work page and the detail of a work take it from here, so they never show another colour than the card. */
+internal fun stateColor(state: WorkItemState): Color = when (state) {
+    WorkItemState.Running -> STATUS.ok
+    WorkItemState.WaitingInput, WorkItemState.Unresponsive -> STATUS.warn
+    WorkItemState.Waiting -> STATUS.accent
+    WorkItemState.Failed, WorkItemState.Broken -> STATUS.danger
+    else -> STATUS.neutral
 }
 
 /**
- * Only completed and cancelled cards fade and clear on tap. A broken card stays (bug 597): the gateway asks the operator through its
+ * Only completed and cancelled cards fade and can be cleared. A broken card stays (bug 597): the gateway asks the operator through its
  * inbox card. A failed card stays too (bug 624), so a failure stays in view until main cancels the work or sends it a new instruction.
  */
 private fun clearable(state: WorkItemState) = state == WorkItemState.Completed || state == WorkItemState.Cancelled
 
-private fun stateLabel(item: WorkStatusItem, lang: UiLanguage) = I18n.t(
+internal fun stateLabel(item: WorkStatusItem, lang: UiLanguage): String = I18n.t(
     WorkStatusUiStrings,
     when {
         item.state == WorkItemState.Waiting && item.waitingFor == "children" -> "workstate.children"
+        item.state == WorkItemState.Waiting && item.waitingFor == "work" -> "workstate.work"
         item.state == WorkItemState.Unresponsive && item.stopped -> "workstate.stopped"
         else -> "workstate.${item.state.name}"
     },
@@ -155,16 +203,22 @@ private fun stateLabel(item: WorkStatusItem, lang: UiLanguage) = I18n.t(
  * "instruction"`) keeps the plain waiting word and says here, in the app's language, that it waits for the next one; the
  * watcher's reason line follows.
  */
-private fun reasonLine(item: WorkStatusItem, lang: UiLanguage): String? =
+internal fun reasonLine(item: WorkStatusItem, lang: UiLanguage): String? =
     if (item.waitingFor != "instruction") item.note
     else listOfNotNull(I18n.t(WorkStatusUiStrings, "ws.waitingForInstruction", lang), item.note).joinToString(" · ")
 
 /** The toast text after a work id was copied. */
 fun workIdCopied(lang: UiLanguage = UiLanguage.EN): String = I18n.t(WorkStatusUiStrings, "ws.idCopied", lang)
 
-private fun keyOf(item: WorkStatusItem) = "${item.kind}:${item.id}"
+/** The board as it is shown without a connection: what the works do is not known any more. */
+private fun WorkStatus.unknown(): WorkStatus {
+    fun unknown(item: WorkStatusItem) = item.copy(state = WorkItemState.Unknown, stopped = false)
+    return copy(items = items.map(::unknown), slots = slots.map { it?.let(::unknown) })
+}
 
-/** [angle] is the direction from the hub to the chip; the link starts at the inner-ring satellite at that angle. */
+internal fun keyOf(item: WorkStatusItem) = "${item.kind}:${item.id}"
+
+/** [angle] is the direction in which the link leaves the hub; it starts at the inner-ring satellite at that angle. */
 internal class NodeGeo(val item: WorkStatusItem, val x: Float, val y: Float, val sx: Float, val sy: Float, val ex: Float, val ey: Float, val hue: Color, val angle: Float) {
     val key = keyOf(item)
 
@@ -178,35 +232,41 @@ internal class NodeGeo(val item: WorkStatusItem, val x: Float, val y: Float, val
     }
 }
 
-internal class Geo(val width: Float, val chipW: Float, val cx: Float, val cy: Float, val nodes: List<NodeGeo>, val empty: List<Offset>) {
+internal class Geo(val width: Float, val height: Float, val chipW: Float, val chipH: Float, val cx: Float, val cy: Float, val nodes: List<NodeGeo>, val empty: List<Offset>) {
     /** The links once the inner ring has turned by [spin]: a running work's satellite turns with it, the others stay facing their chip. */
-    fun orbiting(spin: Float): Geo = Geo(width, chipW, cx, cy, nodes.map { n ->
+    fun orbiting(spin: Float): Geo = Geo(width, height, chipW, chipH, cx, cy, nodes.map { n ->
         if (n.item.state != WorkItemState.Running) n
         else orbitPoint(cx, cy, HUB_R, n.angle + spin).let { s -> NodeGeo(n.item, n.x, n.y, s.x, s.y, n.ex, n.ey, n.hue, n.angle) }
     }, empty)
 }
 
-internal fun geometry(width: Float, slots: List<WorkStatusItem?>, maxChipW: Float = CHIP_W): Geo {
-    val chipW = min(maxChipW, (width - 2 * GAP_X - 2 * (HUB_R + 8)) / 2)
+/** [textScale] is the size of the letters the phone is set to: the cards grow with it, by the same measure in every language. */
+internal fun geometry(width: Float, slots: List<WorkStatusItem?>, textScale: Float, maxChipW: Float = CHIP_W): Geo {
+    // Where a full card would come too near the ring, it gives up to CHIP_GIVE of its width, so the links keep their run.
+    val lacks = CHIP_W + orbitRadius(HUB_R) + LINK_RUN - width / 2
+    val chipW = min(maxChipW - lacks.coerceIn(0f, CHIP_GIVE), (width - 2 * GAP_X - 2 * (HUB_R + 8)) / 2)
+    val chipH = CHIP_H * max(1f, textScale)
+    val rowGap = chipH + ROW_ROOM
     val cx = width / 2
-    val cy = TOP + (MAX_ROWS - 1) * ROW_GAP / 2 + CHIP_H / 2
+    val cy = TOP + (MAX_ROWS - 1) * rowGap / 2 + chipH / 2
     val empty = mutableListOf<Offset>()
     val nodes = (0 until WORK_SLOTS).mapNotNull { i ->
         val item = slots.getOrNull(i)
         val left = i % 2 == 0
         val x = if (left) 0f else width - chipW
-        val y = TOP + (i / 2) * ROW_GAP
+        val y = TOP + (i / 2) * rowGap
         if (item == null) {
             empty.add(Offset(x, y))
             return@mapNotNull null
         }
         val ex = if (left) x + chipW else x
-        val ey = y + CHIP_H / 2
-        val angle = atan2(ey - cy, ex - cx)
+        val ey = y + chipH / 2
+        val slope = atan2(ey - cy, abs(ex - cx)).coerceIn(-PORT_ABOVE, PORT_BELOW)
+        val angle = atan2(sin(slope), if (left) -cos(slope) else cos(slope))
         val port = orbitPoint(cx, cy, HUB_R, angle)
-        NodeGeo(item, x, y, port.x, port.y, ex, ey, hueOf(item.id), angle)
+        NodeGeo(item, x, y, port.x, port.y, ex, ey, SLOT_HUES[i], angle)
     }
-    return Geo(width, chipW, cx, cy, nodes, empty)
+    return Geo(width, TOP + (MAX_ROWS - 1) * rowGap + chipH + 8f, chipW, chipH, cx, cy, nodes, empty)
 }
 
 internal data class ShotGeo(val node: NodeGeo, val phaseOffset: Float) {
@@ -231,7 +291,12 @@ internal fun incomingReports(previous: WorkStatus?, next: WorkStatus): IncomingR
     return IncomingReports(indexes.filter { it >= 0 }, indexes.count { it < 0 })
 }
 
-private data class ReportSignal(val node: NodeGeo?, val elapsed: Float)
+/** The cards of [next] whose works [previous] did not know. The first board of a connection has none: its works are not new. */
+internal fun newCards(previous: WorkStatus?, next: WorkStatus): Set<String> {
+    if (previous == null) return emptySet()
+    val known = (previous.items + previous.slots.filterNotNull()).map(::keyOf).toSet()
+    return next.slots.filterNotNull().map(::keyOf).toSet() - known
+}
 
 /** Comet tails (web TAIL / TAIL_LAG_S): particles a fixed time behind the head, shrinking and fading. */
 private const val TAIL = 7
@@ -265,7 +330,7 @@ private fun DrawScope.brackets(color: Color, strokeDp: Float = 1.2f, armDp: Floa
 
 /** Wall-clock time refreshed every [CLOCK_TICK_MS] so "3 min ago" ages on screen; an infinite-animation frame loop never holds idleness. */
 @Composable
-private fun rememberNow(): Long {
+internal fun rememberNow(): Long {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -276,28 +341,75 @@ private fun rememberNow(): Long {
     return now
 }
 
+/** The clock of the figures, until the phone's animations go off. While it sleeps it asks for no frame. */
+internal suspend fun runFigures(crew: ZigCrew, animationsOff: () -> Boolean) {
+    var last = 0L
+    while (!animationsOff()) {
+        withInfiniteAnimationFrameNanos { frame ->
+            if (last == 0L) {
+                last = frame
+            } else if (frameDue(frame - last, FIGURE_RATE)) {
+                crew.step(min(0.1f, (frame - last) / 1e9f))
+                last = frame
+            }
+        }
+        if (crew.idle()) {
+            val board = crew.boards
+            snapshotFlow { crew.boards }.first { it != board }
+            last = 0L
+        } else if (crew.quiet()) {
+            delay(QUIET_MS)
+        }
+    }
+}
+
 /**
- * The gateway's sessions and works as the reference hub diagram, shown in place of the chat while the header's Zig is
- * toggled on: HUD counters, the user above the main-session Zig hub, [MAX_NODES] fixed work slots linked to
- * it, a caption of the latest change and "+N waiting". A changed item sends a packet along its link; with animations off
- * (animator duration scale 0) the packet lands at once. [status] is null before this connection's snapshot or offline.
+ * The gateway's sessions and works as the reference hub diagram, on the work page and in the side column of a wide
+ * screen: the user above the main-session Zig hub, [MAX_NODES] fixed work slots linked to it, a caption of the latest
+ * change and "+N waiting". A changed item sends a packet along its link; with animations off (animator duration scale 0)
+ * the packet lands at once and the figures stand in the still pose of their state. [status] is null before this connection's
+ * snapshot or offline; the last board stays in view then, grey. A press on a finished card
+ * empties its slot ([onDismiss]); a press on any other card opens the detail of its work ([onOpen]). The panel has its
+ * own height: the page or the column around it scrolls.
+ *
+ * [talks]: the gateway shows the conversations of works, so a press opens the work and never empties a slot. A finished
+ * card is then emptied from the bubble of a long press or from its conversation, and says nothing of it: the words do not fit a card.
  */
 @Composable
 internal fun WorkStatusPanel(
     status: WorkStatus?,
     modifier: Modifier = Modifier,
     onDismiss: (String) -> Unit = {},
+    onOpen: (String) -> Unit = {},
     userMessageSignal: Long = 0,
     userName: String? = null,
+    talks: Boolean = false,
 ) {
     val now = rememberNow()
-    val items = status?.items.orEmpty()
+    val lost = status == null
+    var lastBoard by remember { mutableStateOf<WorkStatus?>(null) }
+    val unknownBoard = remember(lastBoard) { lastBoard?.unknown() }
+    val board = status ?: unknownBoard
+    val crew = remember { ZigCrew() }
+    var inView by remember { mutableStateOf(true) }
+    val seen = screenStarted() && inView
+    var still by remember { mutableStateOf(false) }
+    LaunchedEffect(seen, still) {
+        val durationScale = coroutineContext[MotionDurationScale]
+        fun animationsOff() = (durationScale?.scaleFactor ?: 1f) == 0f
+        still = animationsOff()
+        if (seen && !still) {
+            runFigures(crew, ::animationsOff)
+            still = true
+        }
+    }
+    val items = board?.items.orEmpty()
     val main = items.firstOrNull { it.kind == WorkItemKind.Session && it.id == "main" }
     val profile = LocalProfile.current
     val nodes = items.filter { it.kind == WorkItemKind.Work }
-    val slots = status?.slots ?: List(WORK_SLOTS) { null }
+    val slots = board?.slots ?: List(WORK_SLOTS) { null }
     val shown = slots.filterNotNull()
-    val overflow = status?.queued ?: 0
+    val overflow = board?.queued ?: 0
     var nameKey by remember { mutableStateOf<String?>(null) }
     val running = items.count { it.state == WorkItemState.Running }
     val latest = (nodes.ifEmpty { items }).maxByOrNull { it.updatedAt }
@@ -309,10 +421,8 @@ internal fun WorkStatusPanel(
     }
 
     val packets = remember { mutableStateMapOf<String, Float>() }
-    val reports = remember { mutableStateMapOf<String, ReportSignal>() }
     val userSignals = remember { mutableStateMapOf<Long, Float>() }
     val reportScope = rememberCoroutineScope()
-    val reportJobs = remember { mutableMapOf<String, Job>() }
     var previousStatus by remember { mutableStateOf<WorkStatus?>(null) }
     var previousUserSignal by remember { mutableLongStateOf(userMessageSignal) }
     var burstKey by remember { mutableIntStateOf(0) }
@@ -340,14 +450,25 @@ internal fun WorkStatusPanel(
         }
         previousUserSignal = userMessageSignal
     }
-    val seen = remember { mutableMapOf<String, String>() }
-    LaunchedEffect(status) {
-        val current = items.associate { keyOf(it) to "${it.state}|${it.updatedAt}" }
-        val changed = current.filter { (key, signature) -> seen[key]?.let { it != signature } == true }.keys
-        seen.clear()
-        seen.putAll(current)
+    val signatures = remember { mutableMapOf<String, String>() }
+    val dotted = profile.agentAvatar == null
+    LaunchedEffect(status, still, dotted) {
+        val reports = status?.let { incomingReports(previousStatus, it) } ?: IncomingReports()
+        val reported = reports.slotIndexes.mapNotNull { slots[it]?.let(::keyOf) }
+        val fresh = status?.let { newCards(previousStatus, it) }.orEmpty()
+        previousStatus = status
+        if (status != null) lastBoard = status
+        crew.onArrive = { if (!dotted) flare(HubBurst.Receive) }
+        crew.update(slots, main, fresh, reported + List(reports.offBoard) { null }, lost, still, dotted)
+
+        // Nothing is known of the time without a connection, so the first board after it changes nothing.
+        val current = status?.items.orEmpty().associate { keyOf(it) to "${it.state}|${it.updatedAt}" }
+        val changed = current.filter { (key, signature) -> signatures[key]?.let { it != signature } == true }.keys
+        signatures.clear()
+        signatures.putAll(current)
         if (main != null && keyOf(main) in changed) flare(HubBurst.Pulse)
-        for (key in changed) {
+        // The bolt of a report comes along the link of its card; nothing goes the other way at the same time.
+        for (key in changed - reported.toSet()) {
             launch {
                 try {
                     animate(0f, 1f, animationSpec = tween(PACKET_MS)) { value, _ -> packets[key] = value }
@@ -360,88 +481,69 @@ internal fun WorkStatusPanel(
 
     Column(
         modifier.fillMaxWidth().background(Zig.bg).pointerInput(Unit) { detectTapGestures { nameKey = null } }
-            .verticalScroll(rememberScrollState()).padding(12.dp).testTag("work-status"),
+            .padding(horizontal = PANEL_SIDE.dp, vertical = 12.dp).testTag("work-status"),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(tr(WorkStatusUiStrings, "ws.title"), color = Zig.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).semantics { heading() })
+            Text(
+                tr(WorkStatusUiStrings, "ws.title"), color = Zig.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f).padding(horizontal = 7.dp).semantics { heading() },
+            )
         }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val width = min(maxWidth.value, MAX_DRAWING_W)
-            val geo = remember(width, slots) { geometry(width, slots) }
-            LaunchedEffect(status) {
-                val next = status
-                if (next == null) {
-                    previousStatus = null
-                    reportJobs.values.toList().forEach { it.cancel() }
-                    reportJobs.clear()
-                    reports.clear()
-                } else {
-                    val incoming = incomingReports(previousStatus, next)
-                    previousStatus = next
-                    val sources = incoming.slotIndexes.map { index -> geo.nodes.firstOrNull { it.item.id == next.slots[index]?.id } } +
-                        List<NodeGeo?>(incoming.offBoard) { null }
-                    sources.forEachIndexed { index, node ->
-                        val key = "${next.rev}:$index"
-                        reportJobs[key] = reportScope.launch {
-                            try {
-                                var received = false
-                                animate(0f, REPORT_MS.toFloat(), animationSpec = tween(REPORT_MS, easing = LinearEasing)) { value, _ ->
-                                    reports[key] = ReportSignal(node, value)
-                                    if (!received && value >= 1000f) { received = true; flare(HubBurst.Receive) }
-                                }
-                            } finally {
-                                reports.remove(key)
-                                reportJobs.remove(key)
-                            }
+            val width = min(maxWidth.value - 2 * GROUND_INSET, MAX_DRAWING_W)
+            val textScale = LocalDensity.current.fontScale
+            val geo = remember(width, slots, textScale) { geometry(width, slots, textScale) }
+            CompositionLocalProvider(LocalZig provides STATUS) {
+                Box(
+                    Modifier.align(Alignment.TopCenter).clip(RoundedCornerShape(8.dp)).background(Zig.deep).padding(GROUND_INSET.dp).size(width.dp, geo.height.dp)
+                        .onGloballyPositioned { inView = !it.boundsInWindow().isEmpty }.testTag("work-status-diagram"),
+                ) {
+                    // Around the dotted Zig the ends of the links stand still: turning with the ring they would cross its face.
+                    val turns = !dotted
+                    val top = if (dotted) ZIG_TOP else orbitRadius(HUB_R)
+                    Links(geo, motion, top, turns, lost)
+                    ParticleHub(
+                        width, geo.height, geo.cx, geo.cy, HUB_R, main?.state == WorkItemState.Running, burstKey, burstKind, motion,
+                        Modifier.size(width.dp, geo.height.dp).semantics { contentDescription = profile.agentName },
+                        icon = profile.agentAvatar, crew = crew, shown = seen,
+                    )
+                    Diagram(geo, motion, packets, userSignals.values.toList(), top, turns, seen)
+                    Publisher(Modifier.offset(((width - PUB_W) / 2).dp, 0.dp), userName)
+                    for (point in geo.empty) {
+                        Box(
+                            Modifier.offset(point.x.dp, point.y.dp).size(geo.chipW.dp, geo.chipH.dp).drawBehind {
+                                drawRoundRect(STATUS.neutral, style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))), cornerRadius = CornerRadius(4.dp.toPx()))
+                            }.testTag("work-status-empty"),
+                            contentAlignment = Alignment.Center,
+                        ) { Text(tr(WorkStatusUiStrings, "ws.empty"), color = Zig.muted, fontSize = 12.sp) }
+                    }
+                    for (node in geo.nodes) Chip(node, geo, packets[node.key], now, talks, crew, lost,
+                        onClick = { nameKey = null; if (!talks && clearable(node.item.state)) onDismiss(node.item.id) else onOpen(node.item.id) },
+                        onLongClick = { nameKey = if (nameKey == node.key) null else node.key },
+                    )
+                    Flights(geo, crew)
+                    val mainMark = heavySlotMark(main?.heavy)
+                    if (main != null && mainMark != null) {
+                        val mainKey = keyOf(main)
+                        val badgeY = geo.cy + orbitRadius(HUB_R) + 6f
+                        HeavySlotBadge(
+                            mainMark,
+                            Modifier.align(Alignment.TopCenter).offset(y = badgeY.dp)
+                                .widthIn(max = (width - 2 * geo.chipW).dp)
+                                .combinedClickable(
+                                    onClick = { nameKey = null },
+                                    onLongClickLabel = tr(WorkStatusUiStrings, "ws.heavyDetails"),
+                                    onLongClick = { nameKey = if (nameKey == mainKey) null else mainKey },
+                                ),
+                        )
+                        if (nameKey == mainKey) {
+                            NameBubble(main, geo, now, status?.heavyCapacity, mainBadgeY = badgeY) { nameKey = null }
                         }
                     }
-                }
-            }
-            Box(
-                Modifier.align(Alignment.TopCenter).size(width.dp, DRAWING_H.dp).clip(RoundedCornerShape(8.dp)).background(Zig.deep)
-                    .alpha(if (status == null) 0.45f else 1f).testTag("work-status-diagram"),
-            ) {
-                Links(geo, motion)
-                ParticleHub(
-                    width, DRAWING_H, geo.cx, geo.cy, HUB_R, main?.state == WorkItemState.Running, burstKey, burstKind, motion,
-                    Modifier.size(width.dp, DRAWING_H.dp).semantics { contentDescription = profile.agentName },
-                    icon = profile.agentAvatar,
-                )
-                Diagram(geo, motion, main?.state == WorkItemState.Running, packets, reports.values.toList(), userSignals.values.toList())
-                Publisher(Modifier.offset(((width - PUB_W) / 2).dp, 0.dp), userName)
-                for (point in geo.empty) {
-                    Box(
-                        Modifier.offset(point.x.dp, point.y.dp).size(geo.chipW.dp, CHIP_H.dp).drawBehind {
-                            drawRoundRect(Zig.neutral, style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))), cornerRadius = CornerRadius(4.dp.toPx()))
-                        }.testTag("work-status-empty"),
-                        contentAlignment = Alignment.Center,
-                    ) { Text(tr(WorkStatusUiStrings, "ws.empty"), color = Zig.muted, fontSize = 12.sp) }
-                }
-                for (node in geo.nodes) Chip(node, geo.chipW, packets[node.key], now,
-                    onClick = { nameKey = null; if (clearable(node.item.state)) onDismiss(node.item.id) },
-                    onLongClick = { nameKey = if (nameKey == node.key) null else node.key },
-                )
-                val mainMark = heavySlotMark(main?.heavy)
-                if (main != null && mainMark != null) {
-                    val mainKey = keyOf(main)
-                    val badgeY = geo.cy + orbitRadius(HUB_R) + 6f
-                    HeavySlotBadge(
-                        mainMark,
-                        Modifier.align(Alignment.TopCenter).offset(y = badgeY.dp)
-                            .widthIn(max = (width - 2 * geo.chipW).dp)
-                            .combinedClickable(
-                                onClick = { nameKey = null },
-                                onLongClickLabel = tr(WorkStatusUiStrings, "ws.heavyDetails"),
-                                onLongClick = { nameKey = if (nameKey == mainKey) null else mainKey },
-                            ),
-                    )
-                    if (nameKey == mainKey) {
-                        NameBubble(main, width, geo.chipW, now, status?.heavyCapacity, mainBadgeY = badgeY) { nameKey = null }
+                    geo.nodes.firstOrNull { it.key == nameKey }?.let { node ->
+                        NameBubble(node.item, geo, now, status?.heavyCapacity, node, onClear = onDismiss.takeIf { talks && clearable(node.item.state) }) { nameKey = null }
                     }
-                }
-                geo.nodes.firstOrNull { it.key == nameKey }?.let { node ->
-                    NameBubble(node.item, width, geo.chipW, now, status?.heavyCapacity, node) { nameKey = null }
                 }
             }
         }
@@ -469,14 +571,43 @@ internal fun WorkStatusPanel(
     }
 }
 
+/** The states that share one dot colour on the cards, each group by its first state (web/workpage.js). */
+private val LEGEND = listOf(
+    listOf(WorkItemState.Running), listOf(WorkItemState.WaitingInput, WorkItemState.Unresponsive), listOf(WorkItemState.Waiting),
+    listOf(WorkItemState.Failed, WorkItemState.Broken), listOf(WorkItemState.Completed),
+)
+
+/** The legend under the drawing of the work page: the dot colours of the cards with the states they stand for, on the page's own ground. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Links(geo: Geo, motion: HubMotion) {
+internal fun WorkStatusLegend(modifier: Modifier = Modifier) {
+    val lang = LocalUiLanguage.current
+    val label = tr(WorkDetailStrings, "workpage.legend")
+    FlowRow(
+        modifier.fillMaxWidth().semantics { contentDescription = label }.testTag("work-status-legend"),
+        horizontalArrangement = Arrangement.spacedBy(18.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        for (states in LEGEND) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(stateColor(states.first())))
+                Text(
+                    states.joinToString(" · ") { I18n.t(WorkStatusUiStrings, "workstate.${it.name}", lang) },
+                    color = Zig.text, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Links(geo: Geo, motion: HubMotion, top: Float, turns: Boolean, lost: Boolean) {
     // Links and their satellite ends are drawn under the particle hub, so neither ever covers Zig.
-    Canvas(Modifier.size(geo.width.dp, DRAWING_H.dp)) {
+    Canvas(Modifier.size(geo.width.dp, geo.height.dp)) {
         fun p(x: Float, y: Float) = Offset(x.dp.toPx(), y.dp.toPx())
         val line = 1.dp.toPx()
-        drawLine(Zig.text.copy(alpha = 0.35f), p(geo.cx, PUB_H), p(geo.cx, geo.cy - orbitRadius(HUB_R)), line)
-        for (node in geo.orbiting(motion.spin).nodes) {
+        drawLine(STATUS.text.copy(alpha = 0.35f), p(geo.cx, PUB_H), p(geo.cx, geo.cy - top), line)
+        for (node in (if (turns) geo.orbiting(motion.spin) else geo).nodes) {
             val path = Path().apply {
                 val mx = (node.sx + node.ex) / 2
                 val s = p(node.sx, node.sy)
@@ -487,38 +618,36 @@ private fun Links(geo: Geo, motion: HubMotion) {
                 cubicTo(c1.x, c1.y, c2.x, c2.y, e.x, e.y)
             }
             val state = node.item.state
-            val alpha = if (state == WorkItemState.Running) 0.9f else if (clearable(state)) 0.25f else 0.45f
+            val alpha = if (state == WorkItemState.Running) 0.9f else if (clearable(state) || lost) 0.25f else 0.45f
             val dash = if (state == WorkItemState.Running) PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 2.dp.toPx())) else null
             drawPath(path, node.hue.copy(alpha = alpha), style = Stroke(width = line, pathEffect = dash))
-            drawCircle(node.hue, 3.dp.toPx(), p(node.sx, node.sy))
+            drawCircle(node.hue.copy(alpha = if (lost) 0.55f else 1f), 3.dp.toPx(), p(node.sx, node.sy))
         }
     }
 }
 
 @Composable
-private fun Diagram(staticGeo: Geo, motion: HubMotion, mainRunning: Boolean, packets: Map<String, Float>, reports: List<ReportSignal>, userSignals: List<Float>) {
-    val cycle = if (mainRunning || shotNodes(staticGeo).isNotEmpty()) {
-        val turn by rememberInfiniteTransition().animateFloat(0f, 1f, infiniteRepeatable(tween(12_000, easing = LinearEasing)))
-        turn
+private fun Diagram(staticGeo: Geo, motion: HubMotion, packets: Map<String, Float>, userSignals: List<Float>, top: Float, turns: Boolean, seen: Boolean) {
+    // Only the shots of running works ride on this clock, so it runs with them alone. It is read where they are drawn: a frame composes
+    // nothing. Before, it also ran while only the main agent worked, and all of this was composed and drawn anew on every frame for nothing.
+    val cycle = if (seen && shotNodes(staticGeo).isNotEmpty()) {
+        rememberInfiniteTransition().animateFloat(0f, 1f, infiniteRepeatable(tween(12_000, easing = LinearEasing)))
     } else {
-        0f
+        null
     }
     val reportTag = when {
-        reports.any { it.elapsed < 1000f } -> "work-status-incoming"
-        reports.any { it.elapsed < 1600f } -> "work-status-report-flash"
         userSignals.any { it < 800f } -> "work-status-user-signal"
         userSignals.isNotEmpty() -> "work-status-user-signal-flash"
         else -> "work-status-links"
     }
-    Canvas(Modifier.size(staticGeo.width.dp, DRAWING_H.dp).testTag(reportTag)) {
+    Canvas(Modifier.size(staticGeo.width.dp, staticGeo.height.dp).testTag(reportTag)) {
         fun p(x: Float, y: Float) = Offset(x.dp.toPx(), y.dp.toPx())
         val line = 1.dp.toPx()
-        val geo = staticGeo.orbiting(motion.spin)
+        val geo = if (turns) staticGeo.orbiting(motion.spin) else staticGeo
         val shots = shotNodes(geo)
-        val orbit = orbitRadius(HUB_R)
         val hub = p(geo.cx, geo.cy)
         for (shot in shots) {
-            val phase = shot.phase((cycle * 5f) % 1f)
+            val phase = shot.phase(((cycle?.value ?: 0f) * 5f) % 1f)
             val node = shot.node
             if (phase < 0.55f) {
                 cometTail(phase / 0.55f, 12_000f / 5f * 0.55f, node.hue, 2.8f) { t -> node.at(t).let { p(it.x, it.y) } }
@@ -540,37 +669,11 @@ private fun Diagram(staticGeo: Geo, motion: HubMotion, mainRunning: Boolean, pac
             cometTail(t, PACKET_MS.toFloat(), hue, 3f) { tk -> node.at(tk).let { p(it.x, it.y) } }
             drawRoundRect(hue, point - Offset(4.dp.toPx(), 3.dp.toPx()), Size(8.dp.toPx(), 6.dp.toPx()), CornerRadius(1.5.dp.toPx()))
         }
-        for (signal in reports) {
-            val elapsed = signal.elapsed
-            val point = when {
-                elapsed < 1000f -> {
-                    val t = elapsed / 1000f
-                    val along = { tk: Float ->
-                        signal.node?.let { n -> geo.nodes.firstOrNull { it.key == n.key } ?: n }?.at(1f - tk)?.let { p(it.x, it.y) }
-                            ?: p(geo.cx, DRAWING_H - 4f + tk * (geo.cy + orbit - DRAWING_H + 4f))
-                    }
-                    cometTail(t, 1000f, REPORT_HUE, 3.4f, along)
-                    along(t)
-                }
-                elapsed < 1600f -> {
-                    val t = (elapsed - 1000f) / 600f
-                    drawCircle(REPORT_HUE.copy(alpha = 1f - t), (HUB_R + t * 12f).dp.toPx(), hub, style = Stroke(2.dp.toPx()))
-                    null
-                }
-                else -> null
-            }
-            if (point != null) {
-                rotate(45f, pivot = point) {
-                    drawRect(REPORT_HUE.copy(alpha = 0.18f), point - Offset(6.dp.toPx(), 6.dp.toPx()), Size(12.dp.toPx(), 12.dp.toPx()))
-                    drawRect(REPORT_HUE, point - Offset(3.dp.toPx(), 3.dp.toPx()), Size(6.dp.toPx(), 6.dp.toPx()))
-                }
-            }
-        }
         for (elapsed in userSignals) {
             if (elapsed < 800f) {
                 val t = elapsed / 800f
-                cometTail(t, 800f, USER_HUE, 3f) { tk -> p(geo.cx, PUB_H + tk * (geo.cy - orbit - PUB_H)) }
-                val point = p(geo.cx, PUB_H + t * (geo.cy - orbit - PUB_H))
+                cometTail(t, 800f, USER_HUE, 3f) { tk -> p(geo.cx, PUB_H + tk * (geo.cy - top - PUB_H)) }
+                val point = p(geo.cx, PUB_H + t * (geo.cy - top - PUB_H))
                 val path = Path().apply {
                     moveTo(point.x - 4.dp.toPx(), point.y - 3.dp.toPx())
                     lineTo(point.x, point.y + 3.dp.toPx())
@@ -588,6 +691,9 @@ private fun Diagram(staticGeo: Geo, motion: HubMotion, mainRunning: Boolean, pac
 
 @Composable
 private fun Publisher(modifier: Modifier, userName: String?) {
+    // Two lines of 24dp fill the block; bigger letters stand closer in them and never leave it. In em, because Android enlarges a small size more than a big one.
+    val density = LocalDensity.current
+    fun line(size: TextUnit) = with(density) { 24.dp.toPx() / size.toPx() }.em
     Row(
         modifier.size(PUB_W.dp, PUB_H.dp).clip(RoundedCornerShape(6.dp)).background(Zig.card).border(1.dp, Zig.neutral, RoundedCornerShape(6.dp))
             .padding(horizontal = 12.dp).semantics(mergeDescendants = true) {}.testTag("work-status-publisher"),
@@ -598,66 +704,89 @@ private fun Publisher(modifier: Modifier, userName: String?) {
             Modifier.size(18.dp).drawBehind {
                 for (i in 0 until 9) {
                     val on = i % 4 == 0
-                    drawCircle(if (on) Zig.warn else Zig.neutral, 1.6.dp.toPx(), Offset((3 + (i % 3) * 6).dp.toPx(), (3 + (i / 3) * 6).dp.toPx()))
+                    drawCircle(if (on) STATUS.warn else STATUS.neutral, 1.6.dp.toPx(), Offset((3 + (i % 3) * 6).dp.toPx(), (3 + (i / 3) * 6).dp.toPx()))
                 }
             },
         )
         Column {
-            Text(userName?.takeIf { it.isNotBlank() } ?: defaultUserName(LocalUiLanguage.current), color = Zig.warn, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(tr(WorkStatusUiStrings, "ws.user"), color = Zig.muted, fontSize = 11.sp)
+            Text(userName?.takeIf { it.isNotBlank() } ?: defaultUserName(LocalUiLanguage.current), color = Zig.warn, fontSize = 13.sp, lineHeight = line(13.sp), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(tr(WorkStatusUiStrings, "ws.user"), color = Zig.muted, fontSize = 11.sp, lineHeight = line(11.sp))
+        }
+    }
+}
+
+/** The size of a title: 14sp, or just small enough for its longest word to stand on a line of [room], so that no line ends inside a word. Under 11dp a word breaks instead. */
+@Composable
+private fun titleSize(title: String, style: TextStyle, room: Dp): TextUnit {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(title, style, room, density) {
+        with(density) {
+            val line = Constraints(maxWidth = room.toPx().toInt() - 1)
+            val words = title.split(Regex("\\s+")).filter { it.isNotEmpty() }
+            val least = min(11.dp.toPx(), 14.sp.toPx())
+            generateSequence(14.sp.toPx()) { it - 0.5.dp.toPx() }.takeWhile { it > least }.map { it.toSp() }
+                .firstOrNull { size -> words.all { measurer.measure(it, style.copy(fontSize = size), constraints = line).lineCount == 1 } } ?: least.toSp()
         }
     }
 }
 
 @Composable
-private fun Chip(node: NodeGeo, chipW: Float, packet: Float?, now: Long, onClick: () -> Unit, onLongClick: () -> Unit) {
+private fun Chip(node: NodeGeo, geo: Geo, packet: Float?, now: Long, talks: Boolean, crew: ZigCrew, lost: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
     val state = node.item.state
     val pulse = packet?.let { 1f - it } ?: 0f
     val frame = node.hue.copy(alpha = if (clearable(state)) 0.45f else 1f)
-    val reason = reasonLine(node.item, LocalUiLanguage.current)
+    val lang = LocalUiLanguage.current
+    val reason = reasonLine(node.item, lang)
+    val extras = modelExtras(node.item).joinToString(" · ")
+    val textScale = LocalDensity.current.fontScale
     Box(
-        Modifier.offset(node.x.dp, node.y.dp).size(chipW.dp, CHIP_H.dp).clip(RoundedCornerShape(4.dp)).background(Zig.card)
-            .combinedClickable(onClickLabel = if (clearable(state)) tr(WorkStatusUiStrings, "ws.clearSlot") else null, onLongClickLabel = tr(WorkStatusUiStrings, "ws.showName"), onClick = onClick, onLongClick = onLongClick)
+        Modifier.offset(node.x.dp, node.y.dp).size(geo.chipW.dp, geo.chipH.dp).alpha(if (lost) 0.55f else 1f).clip(RoundedCornerShape(4.dp)).background(Zig.card)
+            .combinedClickable(onClickLabel = tr(WorkStatusUiStrings, if (talks) "ws.openTalk" else if (clearable(state)) "ws.clearSlot" else "ws.showDetail"), onLongClickLabel = tr(WorkStatusUiStrings, "ws.showName"), onClick = onClick, onLongClick = onLongClick)
             .semantics { reason?.let { contentDescription = it } }
-            .drawBehind { brackets(frame, strokeDp = 1.2f + 1.5f * pulse) }.padding(horizontal = 8.dp, vertical = 4.dp).testTag("work-status-item"),
+            .drawBehind { brackets(frame, strokeDp = 1.2f + 1.5f * pulse) }.padding(horizontal = 7.dp, vertical = 3.dp).testTag("work-status-item"),
+        contentAlignment = Alignment.CenterStart,
     ) {
         Column {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                Box(Modifier.size(6.dp).clip(CircleShape).background(if (clearable(state) || state == WorkItemState.Unknown) Zig.neutral else stateColor(state)))
+            // The lines under the name keep their room, whatever they say; the name gets as many lines as are left.
+            Row(Modifier.weight(1f, fill = false).heightIn(min = MINI_H.dp), verticalAlignment = Alignment.CenterVertically) {
+                // Drawn inside the card and without a touch area of its own, so a press on the mini is a press on the card.
+                Canvas(Modifier.size(MINI_W.dp, MINI_H.dp).testTag("work-status-mini")) {
+                    crew.tick
+                    crew.minis[node.key]?.zig?.draw(this, Offset(MINI_X.dp.toPx(), MINI_Y.dp.toPx()), MINI_UNIT.dp.toPx())
+                }
+                val titleStyle = ZigProse.copy(fontFamily = LocalTextStyle.current.fontFamily, fontWeight = FontWeight.SemiBold, lineHeight = 16.sp)
                 Text(
                     node.item.title,
                     color = if (clearable(state)) Zig.muted else Zig.text,
-                    fontSize = 14.sp,
-                    lineHeight = 17.sp,
-                    style = androidx.compose.ui.text.TextStyle(
-                        lineBreak = LineBreak.Paragraph.copy(wordBreak = LineBreak.WordBreak.Phrase),
-                        localeList = androidx.compose.ui.text.intl.LocaleList("ko"),
-                    ),
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
-                    minLines = 2,
+                    fontSize = titleSize(node.item.title, titleStyle, (geo.chipW - 14f - MINI_W).dp),
+                    style = titleStyle,
+                    maxLines = 4,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Text(
-                stateLabel(node.item, LocalUiLanguage.current),
-                color = if (state == WorkItemState.Running || state == WorkItemState.WaitingInput || state == WorkItemState.Failed || state == WorkItemState.Broken || state == WorkItemState.Unresponsive) stateColor(state) else Zig.muted,
-                fontSize = 11.sp,
-                lineHeight = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-                fontFamily = FontFamily.Monospace,
-                textAlign = TextAlign.Start,
-                modifier = Modifier.testTag("work-status-chip"),
-            )
-            val whenText = relativeTime(node.item.updatedAt, now, LocalUiLanguage.current)
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box(Modifier.padding(top = 4.dp).size(6.dp).clip(CircleShape).background(if (clearable(state) || state == WorkItemState.Unknown) Zig.neutral else stateColor(state)))
+                Text(
+                    stateLabel(node.item, lang),
+                    color = if (state == WorkItemState.Running || state == WorkItemState.WaitingInput || state == WorkItemState.Failed || state == WorkItemState.Broken || state == WorkItemState.Unresponsive) stateColor(state) else Zig.muted,
+                    fontSize = min(STATE_SP, (geo.chipW - 24f) / STATE_WORD_EM / textScale).sp,
+                    lineHeight = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    fontFamily = FontFamily.Monospace,
+                    textAlign = TextAlign.Start,
+                    modifier = Modifier.testTag("work-status-chip"),
+                )
+            }
+            val whenText = relativeTime(node.item.updatedAt, now, lang)
             val mark = heavySlotMark(node.item.heavy)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    if (clearable(state)) "$whenText · ${tr(WorkStatusUiStrings, "ws.tapToClear")}" else whenText,
+                    if (!talks && clearable(state)) "$whenText · ${tr(WorkStatusUiStrings, "ws.tapToClear")}" else whenText,
                     modifier = if (mark == null) Modifier else Modifier.weight(1f),
                     color = Zig.muted, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
-                mark?.let { HeavySlotBadge(it) }
+                mark?.let { HeavySlotBadge(it, Modifier.widthIn(max = (geo.chipW - 18f - TIME_SP * textScale).coerceAtLeast(24f).dp)) }
             }
             val model = node.item.model
             Row(modifier = Modifier.testTag("work-status-model")) {
@@ -673,7 +802,6 @@ private fun Chip(node: NodeGeo, chipW: Float, packet: Float?, now: Long, onClick
                     )
                 }
             }
-            val extras = modelExtras(node.item).joinToString(" · ")
             if (extras.isNotEmpty()) Text(
                 extras, modifier = Modifier.testTag("work-status-model-extra"),
                 color = Zig.muted, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -682,35 +810,63 @@ private fun Chip(node: NodeGeo, chipW: Float, packet: Float?, now: Long, onClick
     }
 }
 
-/** Improvement 76: copies the full gateway work id (the id main's work tools use); the bubble stays open. */
+/** The bolts on their way between Zig and the cards. */
 @Composable
-private fun CopyIdButton(id: String) {
+private fun Flights(geo: Geo, crew: ZigCrew) = Canvas(Modifier.size(geo.width.dp, geo.height.dp).testTag("work-status-flights")) {
+    crew.flightTick
+    for (flight in crew.flights) {
+        val k = flight.q.coerceIn(0f, 1f)
+        val along = if (flight.back) 1f - k else k
+        val point = if (flight.key == null) Offset(geo.cx, geo.height - 4f + k * (geo.cy + orbitRadius(HUB_R) - geo.height + 4f))
+            else geo.nodes.firstOrNull { it.key == flight.key }?.at(along) ?: continue
+        drawBolt(Offset(point.x.dp.toPx(), point.y.dp.toPx()), k * 360f, 8.dp.toPx())
+    }
+}
+
+/** Improvement 76: copies the full gateway work id (the id main's work tools use); the bubble stays open. The detail of a work has the same button beside the id, under its own [tag]. */
+@Composable
+internal fun CopyIdButton(id: String, tag: String = "work-status-copy-id") {
     // Kept one title line high: a 48dp target made the bubble cover the card below it on narrow screens.
     CopyButton(
         tr(WorkStatusUiStrings, "ws.copyId"), tr(WorkStatusUiStrings, "ws.copyWorkId"), tr(WorkStatusUiStrings, "ws.workId"), id,
-        workIdCopied(LocalUiLanguage.current), Modifier.testTag("work-status-copy-id"),
+        workIdCopied(LocalUiLanguage.current), Modifier.testTag(tag),
     )
 }
 
+/** The button of a finished card's bubble that empties its slot, where a press on the card opens the work instead. It looks like [CopyButton]. */
 @Composable
-private fun NameBubble(item: WorkStatusItem, width: Float, chipW: Float, now: Long, capacity: HeavyCapacity?, node: NodeGeo? = null, mainBadgeY: Float = 0f, onHide: () -> Unit) {
+private fun ClearSlotButton(onClick: () -> Unit) {
+    val shape = RoundedCornerShape(8.dp)
+    Text(
+        tr(WorkStatusUiStrings, "ws.emptySlot"), color = Zig.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, lineHeight = 16.sp,
+        modifier = Modifier.testTag("work-status-clear").clip(shape).border(1.dp, Zig.neutral, shape)
+            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 10.dp, vertical = 2.dp),
+    )
+}
+
+/** [onClear] is set for a card whose slot the bubble empties. */
+@Composable
+private fun NameBubble(
+    item: WorkStatusItem, geo: Geo, now: Long, capacity: HeavyCapacity?, node: NodeGeo? = null, mainBadgeY: Float = 0f,
+    onClear: ((String) -> Unit)? = null, onHide: () -> Unit,
+) {
     // The taller model detail can overlap a later row. Leave the opposite column's card centers tappable.
-    val sideInset = chipW / 2 + 4f
-    val bubbleW = min(300f, width - (if (node == null) 8f else sideInset + 4f))
+    val sideInset = geo.chipW / 2 + 4f
+    val bubbleW = min(300f, geo.width - (if (node == null) 8f else sideInset + 4f))
     val density = LocalDensity.current
     var height by remember(keyOf(item)) { mutableStateOf(0f) }
     val x = when {
-        node == null -> (width - bubbleW) / 2f
+        node == null -> (geo.width - bubbleW) / 2f
         node.x == 0f -> 4f
-        else -> width - bubbleW - 4f
+        else -> geo.width - bubbleW - 4f
     }
     val preferredY = if (node == null) mainBadgeY - height - 6f else {
         val above = node.y - height - 6f
-        if (above >= 4f) above else node.y + CHIP_H + 6f
+        if (above >= 4f) above else node.y + geo.chipH + 6f
     }
-    val y = preferredY.coerceIn(4f, maxOf(4f, DRAWING_H - height - 4f))
+    val y = preferredY.coerceIn(4f, maxOf(4f, geo.height - height - 4f))
     Column(
-        modifier = Modifier.offset(x.dp, y.dp).width(bubbleW.dp).heightIn(max = (DRAWING_H - 8f).dp)
+        modifier = Modifier.offset(x.dp, y.dp).width(bubbleW.dp).heightIn(max = (geo.height - 8f).dp)
             .onSizeChanged { height = with(density) { it.height.toDp().value } }
             .clip(RoundedCornerShape(6.dp)).background(Zig.card).border(1.dp, Zig.neutral, RoundedCornerShape(6.dp))
             .pointerInput(Unit) { detectTapGestures { onHide() } }.verticalScroll(rememberScrollState()).padding(10.dp)
@@ -719,7 +875,12 @@ private fun NameBubble(item: WorkStatusItem, width: Float, chipW: Float, now: Lo
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(item.title, color = Zig.text, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.weight(1f))
-            if (node != null) CopyIdButton(item.id)
+            if (node != null && onClear == null) CopyIdButton(item.id)
+        }
+        // Two buttons leave a narrow bubble no room for the title, so they take a row of their own.
+        if (onClear != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CopyIdButton(item.id)
+            ClearSlotButton { onClear(item.id); onHide() }
         }
         reasonLine(item, LocalUiLanguage.current)?.let { reason ->
             Text(reason, color = Zig.muted, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.testTag("work-status-note"))
@@ -830,10 +991,10 @@ private fun HeavySlotDetail(heavy: HeavyWorkStatus?, capacity: HeavyCapacity?, n
     }
 }
 
-private fun WorkModel.label(): String = thinkingLevel?.let { "$id · $it" } ?: id
+internal fun WorkModel.label(): String = thinkingLevel?.let { "$id · $it" } ?: id
 
 @Composable
-private fun modelExtras(item: WorkStatusItem): List<String> {
+internal fun modelExtras(item: WorkStatusItem): List<String> {
     val now = item.currentModel?.let { tr(WorkStatusUiStrings, "ws.modelNow", "model" to it.label()) }
     val sub = if (item.childModels.isEmpty()) null else {
         val models = item.childModels.joinToString(", ") { if (it.count > 1) "${it.id} ×${it.count}" else it.id }

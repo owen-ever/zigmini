@@ -1,7 +1,7 @@
 package dev.zigmini.core.strings
 
 /**
- * The app's model accounts screen and its entry on the connection screen with the entry's notice (app ui/AccountsSettings.kt):
+ * The app's model accounts screen and the notice of its row on the More page (app ui/AccountsSettings.kt, ui/More.kt):
  * key to (English, Korean). `accounts.error.<code>` explains a gateway refusal or a failed sign-in by its code
  * (gateway src/accounts/api.ts and service.ts). The three phone limits of plan web-onboarding-login D6 are such codes, so
  * each limit has one text, shown as a help line before the user tries and as the reason when the gateway refuses.
@@ -9,7 +9,6 @@ package dev.zigmini.core.strings
  */
 val AccountsStrings: Map<String, Pair<String, String>> = mapOf(
     "accounts.title" to ("Model accounts" to "모델 계정"),
-    "accounts.close" to ("Close" to "닫기"),
     "accounts.refresh" to ("Read again" to "다시 읽기"),
     "accounts.loading" to ("Reading the accounts…" to "계정을 읽는 중…"),
     "accounts.offline" to (
@@ -20,7 +19,7 @@ val AccountsStrings: Map<String, Pair<String, String>> = mapOf(
         "The engine on this gateway cannot sign in from the app. Sign in on the Mac." to
             "이 게이트웨이의 엔진은 앱에서 로그인할 수 없습니다. 맥에서 로그인하세요."
         ),
-    "accounts.help.manage" to ("Remove and order are on the Mac" to "계정 제거와 순서 바꾸기는 맥에서 합니다"),
+    "accounts.help.manage" to ("Change the order or remove an API key on the Mac" to "순서 바꾸기와 API 키 제거는 맥에서 합니다"),
     "accounts.help.pin" to (
         "The engine uses a pinned account first. Unpin it to let the engine choose again." to
             "고정한 계정을 엔진이 먼저 씁니다. 고정을 풀면 엔진이 다시 고릅니다."
@@ -35,11 +34,29 @@ val AccountsStrings: Map<String, Pair<String, String>> = mapOf(
     "accounts.signIn" to ("Sign in" to "로그인"),
     "accounts.signInAgain" to ("Sign in again" to "다시 로그인"),
     "accounts.addAccount" to ("Add account" to "계정 추가"),
+    "accounts.account" to ("Account {number}" to "계정 {number}"),
     "accounts.pin" to ("Pin" to "고정"),
     "accounts.unpin" to ("Unpin" to "고정 해제"),
     "accounts.pinned" to ("Pinned" to "고정됨"),
+    // The web's own texts (web/i18n/accounts.js): the button says what a press costs.
+    "accounts.test" to ("Test (uses one short request)" to "시험 (짧은 요청 1회 사용)"),
+    "accounts.test.running" to ("Testing…" to "시험하는 중…"),
+    "accounts.test.result" to ("Test of {name}: {outcome}" to "{name} 시험 결과: {outcome}"),
+    // The web's own texts too: the same question before the same removal.
+    "accounts.remove" to ("Remove" to "제거"),
+    "accounts.remove.shared" to (
+        "This removes the sign-in from the engine's agent folder. OMO in the terminal that uses the same folder loses it too." to
+            "엔진 에이전트 폴더에서 이 로그인을 지웁니다. 같은 폴더를 쓰는 터미널의 OMO에서도 사라집니다."
+        ),
+    "accounts.remove.last" to (
+        "This is the last usable account. zigmini cannot answer until you sign in again." to
+            "쓸 수 있는 마지막 계정입니다. 다시 로그인할 때까지 zigmini가 답하지 못합니다."
+        ),
+    "accounts.keep" to ("Keep" to "그대로 두기"),
+    "accounts.removed" to ("{name} was removed." to "{name} 계정을 제거했습니다."),
 
     "accounts.other" to ("Other providers ({count})" to "다른 제공자 ({count})"),
+    "accounts.other.hint" to ("API keys and other sign-in methods" to "API 키와 다른 로그인 방식"),
     "accounts.other.keys" to ("API keys" to "API 키"),
     "accounts.other.signIn" to ("Other sign-in methods" to "다른 로그인 방식"),
     "accounts.key.saved" to ("Key saved, ends in {hint}" to "키 저장됨, 끝자리 {hint}"),
@@ -88,6 +105,7 @@ val AccountsStrings: Map<String, Pair<String, String>> = mapOf(
             "게이트웨이가 점검이나 업데이트 중입니다. 잠시 후 다시 시도하세요."
         ),
     "accounts.error.key_rejected" to ("The provider did not accept this key." to "제공자가 이 키를 받아들이지 않았습니다."),
+    "accounts.error.test_unsupported" to ("This account can't be tested." to "이 계정은 시험할 수 없습니다."),
     "accounts.error.prompt_gone" to (
         "This step is not waiting for an answer any more. Start the sign-in again." to
             "이 단계는 더 이상 답을 기다리지 않습니다. 로그인을 다시 시작하세요."

@@ -1,0 +1,461 @@
+{
+  "font": "NanumPenScript-Regular.ttf",
+  "results": [
+    {
+      "name": "liquid-dark-1440",
+      "language": "ko",
+      "the chat shows": true,
+      "look": {
+        "theme": "dark",
+        "lite": false,
+        "page": "rgb(49, 51, 56)",
+        "code": "ui-monospace"
+      },
+      "the font row shows under low-spec mode": true,
+      "defaultLayout": {
+        "wrong": [],
+        "page": true,
+        "buttons": [
+          36,
+          36
+        ]
+      },
+      "uploaded, shown and not in use": true,
+      "the sample has its font": true,
+      "sampleLayout": {
+        "wrong": [],
+        "page": true,
+        "buttons": [
+          36,
+          36,
+          36
+        ]
+      },
+      "in use on the whole page": true,
+      "codeKeepsMono": "ui-monospace",
+      "inUseLayout": {
+        "wrong": [],
+        "page": true,
+        "buttons": [
+          36,
+          36,
+          36
+        ]
+      },
+      "id": "6f0d1ab29c7894010dc88831fb7a0a51",
+      "back to the default": true,
+      "delete asks first": true,
+      "deleteLayout": {
+        "wrong": [],
+        "page": true,
+        "buttons": [
+          36,
+          36,
+          36,
+          36,
+          36
+        ]
+      },
+      "deleted": true
+    },
+    {
+      "name": "liquid-dark-390",
+      "language": "ko",
+      "the chat shows": true,
+      "look": {
+        "theme": "dark",
+        "lite": false,
+        "page": "rgb(49, 51, 56)",
+        "code": "ui-monospace"
+      },
+      "the font row shows under low-spec mode": true,
+      "defaultLayout": {
+        "wrong": [],
+        "page": true,
+        "buttons": [
+          44,
+          44
+        ]
+      },
+      "uploaded, shown and not in use": true,
+      "the sample has its font": true,
+      "sampleLayout": {
+        "wrong": [],
+        "page": true,
+        "buttons": [
+          44,
+          44,
+          44
+        ]
+      },
+      "in use on the whole page": true,
+      "codeKeepsMono": "ui-monospace",
+      "inUseLayout": {
+        "wrong": [],
+        "page": true,
+        "buttons": [
+          44,
+          44,
+          44
+        ]
+      },
+      "id": "6f0d1ab29c7894010dc88831fb7a0a51",
+      "back to the default": true,
+      "delete asks first": true,
+      "deleteLayout": {
+        "wrong": [],
+        "page": true,
+        "buttons": [
+          44,
+          44,
+          44,
+          44,
+          44
+        ]
+      },
+      "deleted": true
+    },
+    {
+      "name": "liquid-light-1440",
+      "language": "ko",
+      "the chat shows": true,
+      "look": {
+        "theme": "light",
+        "lite": false,
+        "page": "rgb(252, 252, 253)",
+        "code": "ui-monospace"
+      },
+      "the font row shows under low-spec mode": true,
+      "defaultLayout": {
+        "wrong": [],
+        "page": true,
+        "buttons": [
+          36,
+          36
+        ]
+      },
+      "uploaded, shown and not in use": true,
+      "the sample has its font": true,
+      "sampleLayout": {
+        "wrong": [],
+        "page": true,
+        "buttons": [
+          36,
+          36,
+          36
+        ]
+      },
+      "in use on the whole page": true,
+      "codeKeepsMono": "ui-monospace",
+      "inUseLayout": {
+        "wrong": [],
+        "page": true,
+        "buttons": [
+          36,
+          36,
+          36
+        ]
+      },
+      "id": "6f0d1ab29c7894010dc88831fb7a0a51",
+      "back to the default": true,
+      "delete asks first": true,
+      "deleteLayout": {
+        "wrong": [],
+        "page": true,
+        "buttons": [
+          36,
+          36,
+          36,
+          36,
+          36
+        ]
+      },
+      "deleted": true
+    },
+    {
+      "name": "liquid-light-390",
+      "language": "ko",
+      "the chat shows": true,
+      "look": {
+        "theme": "light",
+        "lite": false,
+        "page": "rgb(252, 252, 253)",
+        "code": "ui-monospace"
+      },
+      "the font row shows under low-spec mode": true,
+      "defaultLayout": {
+        "wrong": [],
+        "page": true,
+        "buttons": [
+          44,
+          44
+        ]
+      },
+      "uploaded, shown and not in use": true,
+      "the sample has its font": true,
+      "sampleLayout": {
+        "wrong": [],
+        "page": true,
+        "buttons": [
+          44,
+          44,
+          44
+        ]
+      },
+      "in use on the whole page": true,
+      "codeKeepsMono": "ui-monospace",
+      "inUseLayout": {
+        "wrong": [],
+        "page": true,
+        "buttons": [
+          44,
+          44,
+          44
+        ]
+      },
+      "id": "6f0d1ab29c7894010dc88831fb7a0a51",
+      "back to the default": true,
+      "delete asks first": true,
+      "deleteLayout": {
+        "wrong": [],
+        "page": true,
+        "buttons": [
+          44,
+          44,
+          44,
+          44,
+          44
+        ]
+      },
+      "deleted": true
+    },
+    {
+      "name": "lite-dark-1440",
+      "language": "en",
+      "the chat shows": true,
+      "look": {
+        "theme": "dark",
+        "lite": true,
+        "page": "rgb(49, 51, 56)",
+        "code": "ui-monospace"
+      },
+      "the font row shows under low-spec mode": true,
+      "defaultLayout": {
+        "wrong": [],
+        "page": true,
+        "buttons": [
+          36,
+          36
+        ]
+      },
+      "uploaded, shown and not in use": true,
+      "the sample has its font": true,
+      "sampleLayout": {
+        "wrong": [],
+        "page": true,
+        "buttons": [
+          36,
+          36,
+          36
+        ]
+      },
+      "in use on the whole page": true,
+      "codeKeepsMono": "ui-monospace",
+      "inUseLayout": {
+        "wrong": [],
+        "page": true,
+        "buttons": [
+          36,
+          36,
+          36
+        ]
+      },
+      "id": "6f0d1ab29c7894010dc88831fb7a0a51",
+      "back to the default": true,
+      "delete asks first": true,
+      "deleteLayout": {
+        "wrong": [],
+        "page": true,
+        "buttons": [
+          36,
+          36,
+          36,
+          36,
+          36
+        ]
+      },
+      "deleted": true
+    },
+    {
+      "name": "lite-dark-390",
+      "language": "en",
+      "the chat shows": true,
+      "look": {
+        "theme": "dark",
+        "lite": true,
+        "page": "rgb(49, 51, 56)",
+        "code": "ui-monospace"
+      },
+      "the font row shows under low-spec mode": true,
+      "defaultLayout": {
+        "wrong": [],
+        "page": true,
+        "buttons": [
+          44,
+          44
+        ]
+      },
+      "uploaded, shown and not in use": true,
+      "the sample has its font": true,
+      "sampleLayout": {
+        "wrong": [],
+        "page": true,
+        "buttons": [
+          44,
+          44,
+          44
+        ]
+      },
+      "in use on the whole page": true,
+      "codeKeepsMono": "ui-monospace",
+      "inUseLayout": {
+        "wrong": [],
+        "page": true,
+        "buttons": [
+          44,
+          44,
+          44
+        ]
+      },
+      "id": "6f0d1ab29c7894010dc88831fb7a0a51",
+      "back to the default": true,
+      "delete asks first": true,
+      "deleteLayout": {
+        "wrong": [],
+        "page": true,
+        "buttons": [
+          44,
+          44,
+          44,
+          44,
+          44
+        ]
+      },
+      "deleted": true
+    },
+    {
+      "name": "lite-light-1440",
+      "language": "en",
+      "the chat shows": true,
+      "look": {
+        "theme": "light",
+        "lite": true,
+        "page": "rgb(252, 252, 253)",
+        "code": "ui-monospace"
+      },
+      "the font row shows under low-spec mode": true,
+      "defaultLayout": {
+        "wrong": [],
+        "page": true,
+        "buttons": [
+          36,
+          36
+        ]
+      },
+      "uploaded, shown and not in use": true,
+      "the sample has its font": true,
+      "sampleLayout": {
+        "wrong": [],
+        "page": true,
+        "buttons": [
+          36,
+          36,
+          36
+        ]
+      },
+      "in use on the whole page": true,
+      "codeKeepsMono": "ui-monospace",
+      "inUseLayout": {
+        "wrong": [],
+        "page": true,
+        "buttons": [
+          36,
+          36,
+          36
+        ]
+      },
+      "id": "6f0d1ab29c7894010dc88831fb7a0a51",
+      "back to the default": true,
+      "delete asks first": true,
+      "deleteLayout": {
+        "wrong": [],
+        "page": true,
+        "buttons": [
+          36,
+          36,
+          36,
+          36,
+          36
+        ]
+      },
+      "deleted": true
+    },
+    {
+      "name": "lite-light-390",
+      "language": "en",
+      "the chat shows": true,
+      "look": {
+        "theme": "light",
+        "lite": true,
+        "page": "rgb(252, 252, 253)",
+        "code": "ui-monospace"
+      },
+      "the font row shows under low-spec mode": true,
+      "defaultLayout": {
+        "wrong": [],
+        "page": true,
+        "buttons": [
+          44,
+          44
+        ]
+      },
+      "uploaded, shown and not in use": true,
+      "the sample has its font": true,
+      "sampleLayout": {
+        "wrong": [],
+        "page": true,
+        "buttons": [
+          44,
+          44,
+          44
+        ]
+      },
+      "in use on the whole page": true,
+      "codeKeepsMono": "ui-monospace",
+      "inUseLayout": {
+        "wrong": [],
+        "page": true,
+        "buttons": [
+          44,
+          44,
+          44
+        ]
+      },
+      "id": "6f0d1ab29c7894010dc88831fb7a0a51",
+      "back to the default": true,
+      "delete asks first": true,
+      "deleteLayout": {
+        "wrong": [],
+        "page": true,
+        "buttons": [
+          44,
+          44,
+          44,
+          44,
+          44
+        ]
+      },
+      "deleted": true
+    }
+  ]
+}

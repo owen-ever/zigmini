@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The small icon of a notification. The system takes only its shape and gives it one colour, so the eyes are holes. The body is wider than in the picture of the agent: a phone shows this about 16dp high. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group android:translateX="12" android:translateY="15.732" android:scaleX="9.821" android:scaleY="9.821">
+        <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M-0.92 -0.101A0.3 0.3 0 0 1 -0.648 -0.4L0.592 -0.515A0.3 0.3 0 0 1 0.92 -0.216L0.92 0.47A0.27 0.27 0 0 1 0.65 0.74L-0.65 0.74A0.27 0.27 0 0 1 -0.92 0.47ZM-0.74 0.1a0.255 0.255 0 1 0 0.51 0a0.255 0.255 0 1 0 -0.51 0zM0.23 0.1a0.255 0.255 0 1 0 0.51 0a0.255 0.255 0 1 0 -0.51 0zM-0.588 0.1a0.103 0.103 0 1 0 0.206 0a0.103 0.103 0 1 0 -0.206 0zM0.382 0.1a0.103 0.103 0 1 0 0.206 0a0.103 0.103 0 1 0 -0.206 0z" />
+        <group android:translateX="0.07" android:translateY="-0.94" android:scaleX="0.56" android:scaleY="0.56">
+            <path android:fillColor="#FFFFFF" android:pathData="M0.235 -0.6A0.067 0.067 0 0 0 0.125 -0.672L-0.456 -0.027A0.136 0.136 0 0 0 -0.355 0.2L-0.269 0.2A0.14 0.14 0 0 1 -0.142 0.399L-0.235 0.6A0.067 0.067 0 0 0 -0.125 0.672L0.456 0.027A0.136 0.136 0 0 0 0.355 -0.2L0.269 -0.2A0.14 0.14 0 0 1 0.142 -0.399Z" />
+        </group>
+    </group>
+</vector>

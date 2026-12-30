@@ -32,6 +32,8 @@ export function formatAge(ms: number): string;
 export function reasonLabel(reason: string): string;
 export function rowFlags(role: string, kept: boolean, reversibility: string | undefined): { selectable: boolean; irreversible: boolean };
 export function gcView(report: unknown): { summary: string; groups: GcGroup[]; error: boolean };
+export const GC_CHECKING: Readonly<{ checking: true }>;
+export function gcLoader(fetchPage: (path: string) => Promise<{ ok: boolean; json(): Promise<unknown> }>, render: (body: unknown) => void): () => Promise<void>;
 export function selectAllState(ticked: number, total: number): { hidden: boolean; checked: boolean; indeterminate: boolean };
 export function selectAllTarget(ticked: number, total: number): boolean;
 export function cleanRequest(ids: Iterable<string>): { method: "POST"; headers: { "content-type": "application/json" }; body: string };

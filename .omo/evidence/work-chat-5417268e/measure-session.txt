@@ -1,0 +1,3 @@
+{"session":"usual","page":"first","fileMiB":200,"ms":4,"rows":50,"readMiB":0.25,"reads":1,"rssGrowthMiB":1,"answerKiB":55,"more":true}
+{"session":"usual","page":"older","fileMiB":200,"ms":3.6,"rows":50,"readMiB":0.25,"reads":1,"rssGrowthMiB":0.9,"answerKiB":55,"more":true}
+{"session":"sparse","page":"first","fileMiB":200,"ms":88.9,"rows":12,"readMiB":200.01,"reads":801,"rssGrowthMiB":8.9,"answerKiB":13,"more":false}

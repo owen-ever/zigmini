@@ -1,0 +1,346 @@
+{
+  "suite": "test/mutation/accounts-web.test.ts",
+  "target": "web onboarding todo 7: web/accounts.js, web/onboarding.js, /setup, /api/notify and phone notices of src/main.ts",
+  "seed": 277917944,
+  "excluded": {
+    "web/onboarding.js#relational-flip#0#{ key: \"setup.group.setup\", steps: SETUP_STEPS.map((step, i) => ({ key: `setup.step.${step.id}`, kind: i === at ? \"current\" : i > at ? \"\" : there[step.id] ? \"done\" : \"skipped\" })) },": "The step that is current (i === at) is taken by the condition before it, so `i > at` and `i >= at` are never asked with i equal to at."
+  },
+  "survivors": [],
+  "bundles": {
+    "accounts": {
+      "candidates": 261,
+      "results": [
+        {
+          "id": "web/accounts.js#statement-deletion#0#if (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);#copy5",
+          "file": "web/accounts.js",
+          "line": 387,
+          "operator": "statement-deletion",
+          "before": "\t\tif (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);",
+          "after": "",
+          "killedBy": "panel-sign-in-again-names-the-account-and-pin-unpin-order-and-test-send-their-requests: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 75
+        },
+        {
+          "id": "web/accounts.js#statement-deletion#0#if (s.mode === \"status\") return statusView();",
+          "file": "web/accounts.js",
+          "line": 780,
+          "operator": "statement-deletion",
+          "before": "\t\tif (s.mode === \"status\") return statusView();",
+          "after": "",
+          "killedBy": "panel-the-front-host-gets-the-status-only-with-the-mac-or-phone-line-its-tooltip-and-no-sign-in-control: missing [data-part=\"front-host\"]",
+          "verdict": "killed",
+          "ms": 80
+        },
+        {
+          "id": "web/accounts.js#number-shift#0#if (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);#copy5",
+          "file": "web/accounts.js",
+          "line": 387,
+          "operator": "number-shift",
+          "before": "\t\tif (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);",
+          "after": "\t\tif (reply.status !== 201) return note(provider, () => failureLine(reply.status, reply.body), true);",
+          "killedBy": "panel-sign-in-again-names-the-account-and-pin-unpin-order-and-test-send-their-requests: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 72
+        },
+        {
+          "id": "web/accounts.js#equality-flip#0#if (s.timer === null) s.timer = deps.setTimeout(poll, LOGIN_POLL_MS);",
+          "file": "web/accounts.js",
+          "line": 313,
+          "operator": "equality-flip",
+          "before": "\t\tif (s.timer === null) s.timer = deps.setTimeout(poll, LOGIN_POLL_MS);",
+          "after": "\t\tif (s.timer !== null) s.timer = deps.setTimeout(poll, LOGIN_POLL_MS);",
+          "killedBy": "panel-the-chatgpt-device-code-option-opens-the-same-help-inside-the-sign-in-and-never-sends-an-answer: undefined is not an object (evaluating 'r.live()[0].run')",
+          "verdict": "killed",
+          "ms": 50
+        },
+        {
+          "id": "web/accounts.js#statement-deletion#0#if (status === 0) return t(\"accounts.error.network\");",
+          "file": "web/accounts.js",
+          "line": 198,
+          "operator": "statement-deletion",
+          "before": "\tif (status === 0) return t(\"accounts.error.network\");",
+          "after": "",
+          "killedBy": "errors-a-refusal-reads-as-its-own-line-and-the-gateways-sentence-is-kept-where-it-wrote-one: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 43
+        },
+        {
+          "id": "web/accounts.js#equality-flip#0#if (s.mode === \"failed\") return failedView();",
+          "file": "web/accounts.js",
+          "line": 778,
+          "operator": "equality-flip",
+          "before": "\t\tif (s.mode === \"failed\") return failedView();",
+          "after": "\t\tif (s.mode !== \"failed\") return failedView();",
+          "killedBy": "panel-before-any-account-the-section-lists-claude-and-chatgpt-with-sign-in-and-the-rest-under-other: null is not an object (evaluating 's.failure.status')",
+          "verdict": "killed",
+          "ms": 47
+        },
+        {
+          "id": "web/accounts.js#equality-flip#0#if (prompt.kind === \"select\") nodes.push(...optionButtons(prompt));",
+          "file": "web/accounts.js",
+          "line": 581,
+          "operator": "equality-flip",
+          "before": "\t\tif (prompt.kind === \"select\") nodes.push(...optionButtons(prompt));",
+          "after": "\t\tif (prompt.kind !== \"select\") nodes.push(...optionButtons(prompt));",
+          "killedBy": "panel-the-chatgpt-device-code-option-opens-the-same-help-inside-the-sign-in-and-never-sends-an-answer: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 53
+        },
+        {
+          "id": "web/accounts.js#statement-deletion#0#return provider.accounts.filter((account) => account.source !== \"env\").map((account) => account.name);",
+          "file": "web/accounts.js",
+          "line": 97,
+          "operator": "statement-deletion",
+          "before": "\treturn provider.accounts.filter((account) => account.source !== \"env\").map((account) => account.name);",
+          "after": "",
+          "killedBy": "rows-an-account-offers-test-only-where-the-gateway-says-so-and-nothing-for-an-environment-account: undefined is not an object (evaluating 'stored.indexOf')",
+          "verdict": "killed",
+          "ms": 39
+        },
+        {
+          "id": "web/accounts.js#equality-flip#0#if (from !== null) [...deps.body.querySelectorAll(\"[data-action]\")].find((node) => place(node) === from)?.focus();",
+          "file": "web/accounts.js",
+          "line": 308,
+          "operator": "equality-flip",
+          "before": "\t\t\tif (from !== null) [...deps.body.querySelectorAll(\"[data-action]\")].find((node) => place(node) === from)?.focus();",
+          "after": "\t\t\tif (from === null) [...deps.body.querySelectorAll(\"[data-action]\")].find((node) => place(node) === from)?.focus();",
+          "killedBy": "panel-the-control-that-had-the-focus-gets-it-back-after-its-request: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 75
+        },
+        {
+          "id": "web/accounts.js#equality-flip#1#line: loginLine(login, spare), error: login.phase === \"failed\" || login.phase === \"interrupted\",",
+          "file": "web/accounts.js",
+          "line": 192,
+          "operator": "equality-flip",
+          "before": "\t\tline: loginLine(login, spare), error: login.phase === \"failed\" || login.phase === \"interrupted\",",
+          "after": "\t\tline: loginLine(login, spare), error: login.phase === \"failed\" || login.phase !== \"interrupted\",",
+          "killedBy": "login-the-view-keeps-prompts-verbatim-links-only-https-and-marks-the-device-code-option: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 42
+        },
+        {
+          "id": "web/accounts.js#statement-deletion#0#return fullView();",
+          "file": "web/accounts.js",
+          "line": 781,
+          "operator": "statement-deletion",
+          "before": "\t\treturn fullView();",
+          "after": "",
+          "killedBy": "panel-before-any-account-the-section-lists-claude-and-chatgpt-with-sign-in-and-the-rest-under-other: Spread syntax requires ...iterable not be null or undefined",
+          "verdict": "killed",
+          "ms": 40
+        },
+        {
+          "id": "web/accounts.js#statement-deletion#0#return node;#copy3",
+          "file": "web/accounts.js",
+          "line": 237,
+          "operator": "statement-deletion",
+          "before": "\t\treturn node;",
+          "after": "",
+          "killedBy": "panel-the-chatgpt-device-code-option-opens-the-same-help-inside-the-sign-in-and-never-sends-an-answer: undefined is not an object (evaluating 'login.cancel.onclick = () => cancel()')",
+          "verdict": "killed",
+          "ms": 49
+        },
+        {
+          "id": "web/accounts.js#statement-deletion#0#if (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);",
+          "file": "web/accounts.js",
+          "line": 352,
+          "operator": "statement-deletion",
+          "before": "\t\tif (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);",
+          "after": "",
+          "killedBy": "panel-cancel-ends-the-login-and-a-refused-start-or-a-failed-end-reads-as-an-error-line: missing [data-part=\"note\"]",
+          "verdict": "killed",
+          "ms": 58
+        },
+        {
+          "id": "web/accounts.js#statement-deletion#0#return node;#copy2",
+          "file": "web/accounts.js",
+          "line": 227,
+          "operator": "statement-deletion",
+          "before": "\t\treturn node;",
+          "after": "",
+          "killedBy": "panel-before-any-account-the-section-lists-claude-and-chatgpt-with-sign-in-and-the-rest-under-other: undefined is not an object (evaluating 'login.link.setAttribute')",
+          "verdict": "killed",
+          "ms": 40
+        },
+        {
+          "id": "web/accounts.js#negation-removal#0#help.open = !help.open;",
+          "file": "web/accounts.js",
+          "line": 510,
+          "operator": "negation-removal",
+          "before": "\t\t\thelp.open = !help.open;",
+          "after": "\t\t\thelp.open = help.open;",
+          "killedBy": "panel-a-terminal-only-provider-opens-and-closes-a-help-block-with-the-command-read-once: missing [data-part=\"terminal-help\"]",
+          "verdict": "killed",
+          "ms": 48
+        },
+        {
+          "id": "web/accounts.js#number-shift#0#const more = row.accounts.length > 0;",
+          "file": "web/accounts.js",
+          "line": 688,
+          "operator": "number-shift",
+          "before": "\t\t\tconst more = row.accounts.length > 0;",
+          "after": "\t\t\tconst more = row.accounts.length > 1;",
+          "killedBy": "panel-accounts-show-their-state-and-offer-test-only-on-claude-labelled-as-one-short-request: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 42
+        },
+        {
+          "id": "web/accounts.js#statement-deletion#0#if (help.copied === null) return nodes;",
+          "file": "web/accounts.js",
+          "line": 480,
+          "operator": "statement-deletion",
+          "before": "\t\tif (help.copied === null) return nodes;",
+          "after": "",
+          "killedBy": "panel-a-terminal-only-provider-opens-and-closes-a-help-block-with-the-command-read-once: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 46
+        },
+        {
+          "id": "web/accounts.js#equality-flip#0#if (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);#copy5",
+          "file": "web/accounts.js",
+          "line": 387,
+          "operator": "equality-flip",
+          "before": "\t\tif (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);",
+          "after": "\t\tif (reply.status === 200) return note(provider, () => failureLine(reply.status, reply.body), true);",
+          "killedBy": "panel-sign-in-again-names-the-account-and-pin-unpin-order-and-test-send-their-requests: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 69
+        },
+        {
+          "id": "web/accounts.js#equality-flip#0#for (const entry of s.status.providers.filter((provider) => PRIMARY_PROVIDERS.includes(provider.id) || provider.state !== \"none\")) {",
+          "file": "web/accounts.js",
+          "line": 748,
+          "operator": "equality-flip",
+          "before": "\t\tfor (const entry of s.status.providers.filter((provider) => PRIMARY_PROVIDERS.includes(provider.id) || provider.state !== \"none\")) {",
+          "after": "\t\tfor (const entry of s.status.providers.filter((provider) => PRIMARY_PROVIDERS.includes(provider.id) || provider.state === \"none\")) {",
+          "killedBy": "panel-the-front-host-gets-the-status-only-with-the-mac-or-phone-line-its-tooltip-and-no-sign-in-control: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 73
+        },
+        {
+          "id": "web/accounts.js#statement-deletion#0#return [line, retry];",
+          "file": "web/accounts.js",
+          "line": 766,
+          "operator": "statement-deletion",
+          "before": "\t\treturn [line, retry];",
+          "after": "",
+          "killedBy": "panel-the-front-host-gets-the-status-only-with-the-mac-or-phone-line-its-tooltip-and-no-sign-in-control: Spread syntax requires ...iterable not be null or undefined",
+          "verdict": "killed",
+          "ms": 71
+        },
+        {
+          "id": "web/accounts.js#logical-flip#1#view.unused && t(\"accounts.account.unused\"), view.readOnly && t(\"accounts.account.env\")].filter(Boolean);",
+          "file": "web/accounts.js",
+          "line": 639,
+          "operator": "logical-flip",
+          "before": "\t\t\tview.unused && t(\"accounts.account.unused\"), view.readOnly && t(\"accounts.account.env\")].filter(Boolean);",
+          "after": "\t\t\tview.unused && t(\"accounts.account.unused\"), view.readOnly || t(\"accounts.account.env\")].filter(Boolean);",
+          "killedBy": "panel-accounts-show-their-state-and-offer-test-only-on-claude-labelled-as-one-short-request: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 44
+        },
+        {
+          "id": "web/accounts.js#boolean-flip#0#if (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);#copy2",
+          "file": "web/accounts.js",
+          "line": 358,
+          "operator": "boolean-flip",
+          "before": "\t\tif (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);",
+          "after": "\t\tif (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), false);",
+          "killedBy": "panel-sign-in-again-names-the-account-and-pin-unpin-order-and-test-send-their-requests: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 69
+        },
+        {
+          "id": "web/accounts.js#negation-removal#0#if (!help.open) return help.place.replaceChildren();",
+          "file": "web/accounts.js",
+          "line": 492,
+          "operator": "negation-removal",
+          "before": "\t\tif (!help.open) return help.place.replaceChildren();",
+          "after": "\t\tif (help.open) return help.place.replaceChildren();",
+          "killedBy": "panel-a-terminal-only-provider-opens-and-closes-a-help-block-with-the-command-read-once: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 53
+        },
+        {
+          "id": "web/accounts.js#logical-flip#0#return provider === CLAUDE_PROVIDER && prompt.title.startsWith(ACCOUNT_NAME_PROMPT_PREFIX);",
+          "file": "web/accounts.js",
+          "line": 140,
+          "operator": "logical-flip",
+          "before": "\treturn provider === CLAUDE_PROVIDER && prompt.title.startsWith(ACCOUNT_NAME_PROMPT_PREFIX);",
+          "after": "\treturn provider === CLAUDE_PROVIDER || prompt.title.startsWith(ACCOUNT_NAME_PROMPT_PREFIX);",
+          "killedBy": "login-the-view-keeps-prompts-verbatim-links-only-https-and-marks-the-device-code-option: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 40
+        },
+        {
+          "id": "web/accounts.js#equality-flip#0#const usable = rows.filter((row) => row.state === \"ok\").flatMap((row) => {",
+          "file": "web/accounts.js",
+          "line": 131,
+          "operator": "equality-flip",
+          "before": "\tconst usable = rows.filter((row) => row.state === \"ok\").flatMap((row) => {",
+          "after": "\tconst usable = rows.filter((row) => row.state !== \"ok\").flatMap((row) => {",
+          "killedBy": "rows-the-last-usable-account-is-the-only-used-account-of-the-only-ok-provider: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 39
+        },
+        {
+          "id": "web/accounts.js#statement-deletion#0#if (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);#copy2",
+          "file": "web/accounts.js",
+          "line": 358,
+          "operator": "statement-deletion",
+          "before": "\t\tif (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);",
+          "after": "",
+          "killedBy": "panel-sign-in-again-names-the-account-and-pin-unpin-order-and-test-send-their-requests: missing [data-part=\"note\"]",
+          "verdict": "killed",
+          "ms": 68
+        },
+        {
+          "id": "web/accounts.js#logical-flip#0#const help = row.signIn && row.deviceCodeOnly ? helps.get(row.id) ?? newHelp(row.id) : null;",
+          "file": "web/accounts.js",
+          "line": 683,
+          "operator": "logical-flip",
+          "before": "\t\tconst help = row.signIn && row.deviceCodeOnly ? helps.get(row.id) ?? newHelp(row.id) : null;",
+          "after": "\t\tconst help = row.signIn || row.deviceCodeOnly ? helps.get(row.id) ?? newHelp(row.id) : null;",
+          "killedBy": "panel-before-any-account-the-section-lists-claude-and-chatgpt-with-sign-in-and-the-rest-under-other: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 42
+        },
+        {
+          "id": "web/accounts.js#number-shift#0#if (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);#copy2",
+          "file": "web/accounts.js",
+          "line": 358,
+          "operator": "number-shift",
+          "before": "\t\tif (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);",
+          "after": "\t\tif (reply.status !== 201) return note(provider, () => failureLine(reply.status, reply.body), true);",
+          "killedBy": "panel-sign-in-again-names-the-account-and-pin-unpin-order-and-test-send-their-requests: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 81
+        },
+        {
+          "id": "web/accounts.js#number-shift#1#return usable.length === 1 && usable[0] === `${provider}/${name ?? \"\"}`;",
+          "file": "web/accounts.js",
+          "line": 135,
+          "operator": "number-shift",
+          "before": "\treturn usable.length === 1 && usable[0] === `${provider}/${name ?? \"\"}`;",
+          "after": "\treturn usable.length === 1 && usable[1] === `${provider}/${name ?? \"\"}`;",
+          "killedBy": "rows-the-last-usable-account-is-the-only-used-account-of-the-only-ok-provider: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 40
+        },
+        {
+          "id": "web/accounts.js#equality-flip#0#if (list.status !== 200) return fail(list);",
+          "file": "web/accounts.js",
+          "line": 416,
+          "operator": "equality-flip",
+          "before": "\t\tif (list.status !== 200) return fail(list);",
+          "after": "\t\tif (list.status === 200) return fail(list);",
+          "killedBy": "panel-before-any-account-the-section-lists-claude-and-chatgpt-with-sign-in-and-the-rest-under-other: missing [data-part=\"primary\"]",
+          "verdict": "killed",
+          "ms": 40
+        }
+      ]
+    }
+  }
+}

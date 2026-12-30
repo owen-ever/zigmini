@@ -20,7 +20,10 @@ import { MUTATION_REGIONS as SETUP_REGIONS } from "../unit/onboarding-web.guards
 const ROOT = join(import.meta.dir, "../..");
 const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
 /** Mutants with no input that can observe them; each entry needs the concrete reason. */
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	"web/onboarding.js#relational-flip#0#{ key: \"setup.group.setup\", steps: SETUP_STEPS.map((step, i) => ({ key: `setup.step.${step.id}`, kind: i === at ? \"current\" : i > at ? \"\" : there[step.id] ? \"done\" : \"skipped\" })) },":
+		"The step that is current (i === at) is taken by the condition before it, so `i > at` and `i >= at` are never asked with i equal to at.",
+};
 const record: Record<string, { candidates: number; results: MutantResult[] }> = {};
 console.log(`MUTATION_SEED seed=${seed}`);
 

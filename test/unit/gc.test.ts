@@ -91,14 +91,17 @@ test("on real files, processes and the rpc-host-gc child: 15 old backups give 5 
 	age(join(roots.omo, "5.0.1"), 20);
 	const busy = join(roots.tmp, "zgw-busy");
 	const idle = join(roots.tmp, "zgw-idle");
-	mkdirSync(busy);
-	mkdirSync(idle);
-	writeFileSync(join(busy, "held"), "x");
+	// lsof escapes the Korean letters without a UTF-8 locale and the backslash in every locale.
+	const named = join(roots.tmp, "zgw-한글 \\ 작업");
+	for (const path of [busy, idle, named]) mkdirSync(path);
 	writeFileSync(join(idle, "left"), "x");
-	const holder = Bun.spawn(["bash", "-c", `exec 3<"${join(busy, "held")}"; echo ready; sleep 60`], { stdout: "pipe" });
-	children.push(holder);
-	await holder.stdout.getReader().read();
-	for (const path of [busy, idle]) age(path, 8);
+	for (const path of [busy, named]) {
+		writeFileSync(join(path, "held"), "x");
+		const holder = Bun.spawn(["bash", "-c", 'exec 3<"$1"; echo ready; sleep 60', "holder", join(path, "held")], { stdout: "pipe" });
+		children.push(holder);
+		await holder.stdout.getReader().read();
+	}
+	for (const path of [busy, idle, named]) age(path, 8);
 
 	const deps = gc.systemGcDeps(ROOT, { ...process.env, ZIGMINI_HOME: homeDir, ZGW_HEAVY_SLOTS: "off" }, fakeTrash(join(homeDir, "../Trash")));
 	const listed = await gc.report(roots, deps);
@@ -111,7 +114,7 @@ test("on real files, processes and the rpc-host-gc child: 15 old backups give 5 
 	expect(result.cleaned).toHaveLength(5);
 	expect(readdirSync(join(homeDir, "../Trash"))).toHaveLength(5);
 	expect(readdirSync(roots.backups).sort()).toEqual(Array.from({ length: 10 }, (_, i) => `predeploy-${i}.sqlite`).sort());
-	expect([existsSync(join(roots.omo, "5.0.1")), existsSync(idle), existsSync(busy)]).toEqual([true, true, true]);
+	expect([existsSync(join(roots.omo, "5.0.1")), existsSync(idle), existsSync(busy), existsSync(named)]).toEqual([true, true, true, true]);
 });
 
 test("rpc-host-gc list --json prints every unit as JSON and reads only the given home", async () => {
@@ -137,7 +140,7 @@ test("ps etime turns into milliseconds and a decision into the JSON src/gc.ts re
 });
 
 test("zigmini doctor shows the gateway's candidate count, also from an async source", async () => {
-	const report = await doctor.collect(doctorSystem(launchd, { deps: { gcCandidates: async () => 7 } }).deps, context());
+	const report = await doctor.collect(doctorSystem(launchd, { deps: { housekeeping: async () => ({ gc: 7, reconcile: 0 }) } }).deps, context());
 	expect(report.gcCandidates).toBe(7);
 	expect(report.items.find((item) => item.id === "gc")?.detail).toBe("7개");
 	expect(doctor.gcTotal({ total: 4, candidates: [] })).toBe(4);

@@ -1,0 +1,29 @@
+# The view and the todo list on the renewed page (feat/ui-renewal-52664c6d at 1c7bda0ed plus the tab of 9ef5bbe98), in a real browser (Aside, own
+# background tab), served by a gateway with both features open, 2026-12-29 16:21 KST. The list is read from a session file written as the engine writes it.
+# The engine is a small stand-in here; the runs with the real engine are in contract.txt and browser.txt. Widths 1440x900 and 390x844, light and dark.
+# "layout" also checks that everything in a row stands 12px or more off both sides of the list.
+OK   the page speaks Korean
+OK page is ready
+OK the page's code has run
+OK both works are on the board
+OK the detail opens on the facts
+OK the list of the real session shows
+OK the count leaves the dropped task out
+OK another work starts on the facts again
+OK a work without a list says so
+OK the conversation opens
+OK the live answer is there
+OK the work's picture is the product's
+OK layout running, wide, light
+COLOURS running light {"page":"rgb(252, 252, 253)","th":null,"td":null,"name":{"text":"Zig","color":"rgb(31, 33, 40)","background":"rgba(0, 0, 0, 0)"},"tag":{"text":"main의 지시","color":"rgb(58, 61, 71)","background":"rgba(42, 44, 53, 0.08)"},"line":{"text":"","color":"rgb(58, 61, 71)","background":"rgba(42, 44, 53, 0.043)"}}
+OK layout running, wide, dark
+OK the ended work opens
+OK the table is there
+OK layout ended, wide, light
+COLOURS ended light {"page":"rgb(252, 252, 253)","th":{"text":"주","color":"rgb(31, 33, 40)","background":"rgb(255, 255, 255)"},"td":{"text":"12월 21일","color":"rgb(31, 33, 40)","background":"rgba(0, 0, 0, 0)"},"name":{"text":"Zig","color":"rgb(31, 33, 40)","background":"rgba(0, 0, 0, 0)"},"tag":{"text":"main의 지시","color":"rgb(58, 61, 71)","background":"rgba(42, 44, 53, 0.08)"},"line":{"text":"끝난 작업입니다. 보낸 글에 답만 하","color":"rgb(58, 61, 71)","background":"rgba(42, 44, 53, 0.043)"}}
+COLOURS ended dark {"page":"rgb(49, 51, 56)","th":{"text":"주","color":"rgb(242, 243, 245)","background":"rgb(56, 58, 64)"},"td":{"text":"12월 21일","color":"rgb(242, 243, 245)","background":"rgba(0, 0, 0, 0)"},"name":{"text":"Zig","color":"rgb(242, 243, 245)","background":"rgba(0, 0, 0, 0)"},"tag":{"text":"main의 지시","color":"rgb(219, 222, 225)","background":"rgba(255, 255, 255, 0.1)"},"line":{"text":"끝난 작업입니다. 보낸 글에 답만 하","color":"rgb(219, 222, 225)","background":"rgba(0, 0, 0, 0.12)"}}
+OK it opens on a phone width
+OK layout running, phone width, light
+OK the list shows on a phone width
+OK   tab closed
+RESULT failed=0

@@ -18,7 +18,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.CompositingStrategy as PictureCompositing
 import androidx.compose.ui.graphics.layer.GraphicsLayer
@@ -38,9 +37,9 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlin.random.Random
 
-// The water inside the two send mode pills (work 270511de, after the approved "moving glass" mockup): the layer table,
+// The water inside the two skill buttons (work 270511de, after the approved "moving glass" mockup): the layer table,
 // the clock that moves the layers and the ring, the switch that stops them, and the drawing. This file is the only owner
-// of how the waves are produced, so another way to produce them can take its place; the pill's only entries are
+// of how the waves are produced, so another way to produce them can take its place; the button's only entries are
 // waveStarts, rememberWaveClock, sendModeWater and ringTurn.
 
 /**
@@ -50,7 +49,7 @@ import kotlin.random.Random
 internal const val WAVE_RATE = 24
 
 /**
- * A debug build reads another rate from this global setting when a pill appears:
+ * A debug build reads another rate from this global setting when a button appears:
  * `adb shell settings put global zigmini_wave_rate 30` (back: `adb shell settings delete global zigmini_wave_rate`).
  */
 internal const val WAVE_RATE_SETTING = "zigmini_wave_rate"
@@ -59,7 +58,7 @@ private const val MAX_WAVE_RATE = 120
 /** The rate in use: [asked] counts only in a [debug] build and only as a rate a screen can show. */
 internal fun waveRateOf(debug: Boolean, asked: Int?): Int = if (debug && asked != null && asked >= 1 && asked <= MAX_WAVE_RATE) asked else WAVE_RATE
 
-/** The switch: the waves and the ring move only while a pill is present, the screen is started and the system's animations are on. */
+/** The switch: the waves and the ring move only while a button is present, the screen is started and the system's animations are on. */
 internal fun wavesRun(present: Boolean, started: Boolean, durationScale: Float): Boolean = present && started && durationScale > 0f
 
 /** After a pause (the app was away) the water goes on from where it was instead of leaping ahead. */
@@ -94,7 +93,7 @@ internal fun waveSleepMs(sinceNs: Long, rate: Int, frameNs: Long): Long {
 /** The time the clock moves on for an update that comes [sinceNs] of real time after the last one, with the animator duration [scale] (2 = half speed). */
 internal fun waveAdvanceNs(sinceNs: Long, scale: Float): Long = (min(sinceNs, MAX_STEP_NS) / scale.toDouble()).toLong()
 
-/** One pill's time in nanoseconds. It grows only while [wavesRun]; the waves and the ring read it while drawing, so a tick redraws their layers and recomposes nothing. */
+/** One button's time in nanoseconds. It grows only while [wavesRun]; the waves and the ring read it while drawing, so a tick redraws their layers and recomposes nothing. */
 internal class WaveClock {
     var nanos by mutableLongStateOf(0L)
 
@@ -145,7 +144,7 @@ internal suspend fun runWaveClock(
 }
 
 /**
- * The clock of one pill, in the way of the work status hub (ParticleHub.kt: started screen, animator duration scale, an
+ * The clock of one button, in the way of the work status hub (ParticleHub.kt: started screen, animator duration scale, an
  * update only when [frameDue]), with its due times on a step grid ([waveGridNs]) and a sleep between two updates.
  */
 @Composable
@@ -183,17 +182,21 @@ internal class WaveLayer(
     fun tint(ultra: Boolean) = if (ultra) this.ultra else swarm
 }
 
-/** A layer's picture is this high and hangs this far above the pill's top edge (`.w { top: -4px; height: 60px }`). */
+/**
+ * A layer's picture is this high (`.w { height: 60px }`) and hangs this far above the top of the button. The pills of the mockup were
+ * 46dp high and it hung 4dp above them; on the button of 60dp it begins 3dp below the top, so the surfaces stand at the same
+ * part of the height and the water still reaches the lower rim.
+ */
 internal const val WAVE_PICTURE_DP = 60f
-internal const val WAVE_HANG_DP = 4f
+internal const val WAVE_HANG_DP = -3f
 /** The whole water shows at this strength (`.waves { opacity: 0.8 }`). */
 internal const val WAVES_ALPHA = 0.8f
-/** The soft edge of the water: full inside this share of the pill's half size, down to [WAVE_RIM_ALPHA] at the rim and outside it. */
+/** The soft edge of the water: full inside this share of half the button, down to [WAVE_RIM_ALPHA] at the rim and outside it. */
 private const val WAVE_MASK_FULL = 0.66f
 internal const val WAVE_RIM_ALPHA = 0.4f
-/** How much of the water shows at [x], [y] (dp) on a pill of [width] by [height] dp: the soft edge that the drawing cuts out. */
-internal fun waveMaskAlpha(x: Float, y: Float, width: Float, height: Float): Float {
-    val far = hypot((x - width / 2) / (width / 2), (y - height / 2) / (height / 2))
+/** How much of the water shows at [x], [y] (dp) on a button: the soft edge that the drawing cuts out. */
+internal fun waveMaskAlpha(x: Float, y: Float): Float {
+    val far = hypot(x - SKILL_DP / 2, y - SKILL_DP / 2) / (SKILL_DP / 2)
     return when {
         far <= WAVE_MASK_FULL -> 1f
         far >= 1f -> WAVE_RIM_ALPHA
@@ -209,7 +212,7 @@ private const val SURFACE_STEP_DP = 2f
 
 private fun tint(r: Int, g: Int, b: Int, alpha: Float) = Color(r, g, b).copy(alpha = alpha)
 
-/** The three layers that always move, and the fourth, brighter one that joins while the pill is pressed (on the web: under the pointer). */
+/** The three layers that always move, and the fourth, brighter one that joins while the button is pressed (on the web: under the pointer). */
 internal val WAVE_LAYERS = listOf(
     WaveLayer(118f, 5167, 5167, 2.6f, false, 21f, 7.6f, 1.46f, 2.133f, 11.1f,
         WaveTint(tint(104, 58, 232, 0.62f), tint(80, 38, 196, 0.18f)), WaveTint(tint(186, 14, 32, 0.58f), tint(140, 8, 22, 0.34f))),
@@ -220,20 +223,20 @@ internal val WAVE_LAYERS = listOf(
     WaveLayer(104f, 4333, 4667, 2.2f, true, 16f, 6.2f, -0.332f, -2.082f, 7.9f,
         WaveTint(tint(128, 84, 240, 0.2f), tint(110, 70, 230, 0.04f)), WaveTint(tint(214, 60, 56, 0.1f), tint(206, 20, 38, 0.03f))),
 )
-/** The layer that shows only while the pill is pressed. */
+/** The layer that shows only while the button is pressed. */
 internal const val PRESSED_LAYER = 3
 
 /**
- * Where the water of the two pills starts, in steps of the approved 24 a second, as on the web (web/sendwaves.js): the first
- * pill's anywhere in a minute, and the second pill's 40 to 69 steps further (1.7 to 2.9 s). In that range every slide and
- * every ride of [WAVE_LAYERS] is at least a quarter of its round apart, so the two pills never move alike; one step less or
+ * Where the water of the two buttons starts, in steps of the approved 24 a second, as on the web (web/sendwaves.js): the first
+ * one's anywhere in a minute, and the second one's 40 to 69 steps further (1.7 to 2.9 s). In that range every slide and
+ * every ride of [WAVE_LAYERS] is at least a quarter of its round apart, so the two never move alike; one step less or
  * one step more would bring two of them nearer.
  */
 private const val FIRST_SPAN = 60 * WAVE_RATE
 private const val LEAD_LEAST = 40
 private const val LEAD_SPAN = 30
 
-/** The starts for one opening of the pills, the upper pill's first, each as a time of the water ([WaveClock.startWater]). */
+/** The starts for one opening of the buttons, the upper one's first, each as a time of the water ([WaveClock.startWater]). */
 internal fun waveStarts(random: Random): Pair<Long, Long> {
     val first = random.nextInt(FIRST_SPAN)
     val second = first + LEAD_LEAST + random.nextInt(LEAD_SPAN)
@@ -274,7 +277,7 @@ internal fun waveSurface(layer: WaveLayer, x: Float): Float {
 }
 
 /**
- * What [layer] puts over the point [x], [y] (dp from the pill's left and top) at [nanos] in one mode: its colour with
+ * What [layer] puts over the point [x], [y] (dp from the button's left and top) at [nanos] in one mode: its colour with
  * its opacity there, or null above its surface. This is the one rule of the water: the pictures below are painted and
  * placed by its parts ([waveSurface], the tint from [WaveLayer.inkTop] down, [waveSlide], [waveLift]), and the contrast
  * check reads it.
@@ -291,24 +294,21 @@ internal fun waveInk(layer: WaveLayer, ultra: Boolean, x: Float, y: Float, nanos
 }
 
 /**
- * The pictures of the water of one pill, one for each layer: its surface, filled with its colours, as wide as the pill at
- * its widest and one period more, so a whole slide never shows an end of it. No picture is one period that repeats: the
+ * The pictures of the water of one button, one for each layer: its surface, filled with its colours, as wide as the button
+ * and one period more, so a whole slide never shows an end of it. No picture is one period that repeats: the
  * joint between two copies shows as a faint line. Each picture is painted once and kept in a layer of its own
- * ([layers]); a tick only moves that layer. [fit] paints the pictures again only for another widest width or screen
- * density, never for the width a pill has at one moment of its widening.
+ * ([layers]); a tick only moves that layer. [fit] paints the pictures again only for another screen density.
  */
 private class WavePictures(private val ultra: Boolean, val layers: List<GraphicsLayer>) {
-    private var widestPx = 0
     private var unit = 0f
 
-    /** Paints the pictures for a pill that gets [widestPx] wide, unless they are painted for that width on this screen already. */
-    fun fit(scope: DrawScope, widestPx: Int) {
+    /** Paints the pictures, unless they are painted for this screen already. */
+    fun fit(scope: DrawScope) {
         val unit = scope.density
-        if (widestPx == this.widestPx && unit == this.unit) return
-        this.widestPx = widestPx
+        if (unit == this.unit) return
         this.unit = unit
         WAVE_LAYERS.forEachIndexed { i, layer ->
-            val reach = widestPx / unit + layer.period
+            val reach = SKILL_DP + layer.period
             val surface = Path().apply {
                 moveTo(0f, WAVE_PICTURE_DP * unit)
                 var x = 0f
@@ -331,14 +331,13 @@ private class WavePictures(private val ultra: Boolean, val layers: List<Graphics
 }
 
 /**
- * The water of one pill at [clock]'s time of the water. This is the one entry of the drawing: another way to produce the waves
- * replaces this function and what it uses, and nothing else. [widest] is the widest the pill gets, in px: the pictures
- * are painted for it once and not again while the pill widens. [pressed] and [swell] (0 to 1) are the press: the fourth
+ * The water of one button at [clock]'s time of the water. This is the one entry of the drawing: another way to produce the waves
+ * replaces this function and what it uses, and nothing else. [pressed] and [swell] (0 to 1) are the press: the fourth
  * layer fades in and the water rises. A tick only moves each picture by its layer. All pictures are one group: one
  * layer carries the 80%, and the soft edge is cut out of that group once; no wave has a clip or a mask of its own.
  */
 @Composable
-internal fun Modifier.sendModeWater(ultra: Boolean, clock: WaveClock, widest: () -> Int, pressed: () -> Float, swell: () -> Float): Modifier {
+internal fun Modifier.sendModeWater(ultra: Boolean, clock: WaveClock, pressed: () -> Float, swell: () -> Float): Modifier {
     val layers = WAVE_LAYERS.map { rememberGraphicsLayer() }
     val pictures = remember(ultra, layers) { WavePictures(ultra, layers) }
     return graphicsLayer {
@@ -350,10 +349,10 @@ internal fun Modifier.sendModeWater(ultra: Boolean, clock: WaveClock, widest: ()
         val unit = 1.dp.toPx()
         val middle = Offset(size.width / 2, size.height / 2)
         val mask = Brush.radialGradient(
-            0f to Color.Black, WAVE_MASK_FULL to Color.Black, 1f to Color.Black.copy(alpha = WAVE_RIM_ALPHA), center = middle, radius = size.height / 2,
+            0f to Color.Black, WAVE_MASK_FULL to Color.Black, 1f to Color.Black.copy(alpha = WAVE_RIM_ALPHA), center = middle, radius = size.width / 2,
         )
         onDrawBehind {
-            pictures.fit(this, widest())
+            pictures.fit(this)
             val nanos = clock.waterNanos
             WAVE_LAYERS.forEachIndexed { i, layer ->
                 val alpha = if (i == PRESSED_LAYER) pressed() else 1f
@@ -364,8 +363,7 @@ internal fun Modifier.sendModeWater(ultra: Boolean, clock: WaveClock, widest: ()
                 picture.alpha = alpha
                 drawLayer(picture)
             }
-            // The pill is wider than high: the round mask is stretched to its width, and its rim value goes on outside it.
-            scale(size.width / size.height, 1f, middle) { drawCircle(mask, size.width, middle, blendMode = BlendMode.DstIn) }
+            drawRect(mask, blendMode = BlendMode.DstIn)
         }
     }
 }

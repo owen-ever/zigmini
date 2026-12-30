@@ -1,0 +1,143 @@
+{
+  "target": "the microphone asked for only after voice is known to be on (web/app.js, web/voice.js)",
+  "seed": 629530578,
+  "count": 12,
+  "candidates": 51,
+  "excluded": {},
+  "ms": 1976,
+  "results": [
+    {
+      "id": "web/app.js#boolean-flip#0#document.addEventListener(\"pointerdown\", () => clap.ctx?.resume().then(renderClapToggle), { once: true, capture: true });",
+      "file": "web/app.js",
+      "line": 3855,
+      "operator": "boolean-flip",
+      "before": "\t\t\tdocument.addEventListener(\"pointerdown\", () => clap.ctx?.resume().then(renderClapToggle), { once: true, capture: true });",
+      "after": "\t\t\tdocument.addEventListener(\"pointerdown\", () => clap.ctx?.resume().then(renderClapToggle), { once: false, capture: true });",
+      "killedBy": "V10 clap detection the browser holds back runs from the next press on the page: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "web/app.js#negation-removal#0#const first = !voice.known;",
+      "file": "web/app.js",
+      "line": 3891,
+      "operator": "negation-removal",
+      "before": "\tconst first = !voice.known;",
+      "after": "\tconst first = voice.known;",
+      "killedBy": "V01 with voice off the page never asks for the microphone and says nothing about it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "web/app.js#statement-drop#0#renderVoiceToggle();#copy2",
+      "file": "web/app.js",
+      "line": 3925,
+      "operator": "statement-drop",
+      "before": "\t\trenderVoiceToggle();",
+      "after": "",
+      "killedBy": "V12 the sentence is applied at once also when the answer says nothing about on or off; an open slash menu is drawn again with each answer and a closed one is left alone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "web/voice.js#equality-flip#0#return sentenceOf(body?.unsupported) === null ? null : body.unsupported;",
+      "file": "web/voice.js",
+      "line": 37,
+      "operator": "equality-flip",
+      "before": "\treturn sentenceOf(body?.unsupported) === null ? null : body.unsupported;",
+      "after": "\treturn sentenceOf(body?.unsupported) !== null ? null : body.unsupported;",
+      "killedBy": "V11 a gateway that cannot run voice gets a disabled toggle with the sentence; a failed read keeps it, and an answer without the sentence opens the toggle with no reload: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "web/app.js#statement-drop#0#voice.known = true;",
+      "file": "web/app.js",
+      "line": 3892,
+      "operator": "statement-drop",
+      "before": "\tvoice.known = true;",
+      "after": "",
+      "killedBy": "V01 with voice off the page never asks for the microphone and says nothing about it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 101
+    },
+    {
+      "id": "web/app.js#statement-drop#0#await applyVoiceSetting(voiceEnabledFrom(body));",
+      "file": "web/app.js",
+      "line": 3928,
+      "operator": "statement-drop",
+      "before": "\tawait applyVoiceSetting(voiceEnabledFrom(body));",
+      "after": "",
+      "killedBy": "V01 with voice off the page never asks for the microphone and says nothing about it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#.catch((err) => systemLine(t(\"voice.clapEnableFailed\", { error: err instanceof Error ? err.message : err }), true));",
+      "file": "web/app.js",
+      "line": 3857,
+      "operator": "boolean-flip",
+      "before": "\t\t.catch((err) => systemLine(t(\"voice.clapEnableFailed\", { error: err instanceof Error ? err.message : err }), true));",
+      "after": "\t\t.catch((err) => systemLine(t(\"voice.clapEnableFailed\", { error: err instanceof Error ? err.message : err }), false));",
+      "killedBy": "V09 with voice on, a computer without a microphone still gets the reason, once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "web/voice.js#return-change#0#return null;",
+      "file": "web/voice.js",
+      "line": 49,
+      "operator": "return-change",
+      "before": "\t\treturn null;",
+      "after": "\t\treturn \"context_changed\";",
+      "killedBy": "V11 a gateway that cannot run voice gets a disabled toggle with the sentence; a failed read keeps it, and an answer without the sentence opens the toggle with no reload: offline",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "web/app.js#statement-drop#0#renderTtsToggle();",
+      "file": "web/app.js",
+      "line": 3904,
+      "operator": "statement-drop",
+      "before": "\t\trenderTtsToggle();",
+      "after": "",
+      "killedBy": "V05 the voice button turns everything on and off as before: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "web/app.js#boolean-flip#2#const voice = { enabled: true, known: false, busy: false, reads: 0, install: null, unsupported: null };",
+      "file": "web/app.js",
+      "line": 2165,
+      "operator": "boolean-flip",
+      "before": "const voice = { enabled: true, known: false, busy: false, reads: 0, install: null, unsupported: null };",
+      "after": "const voice = { enabled: true, known: false, busy: true, reads: 0, install: null, unsupported: null };",
+      "killedBy": "V05 the voice button turns everything on and off as before: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "web/app.js#logical-flip#0#if (recorder && recorder.state === \"recording\") recorder.stop();",
+      "file": "web/app.js",
+      "line": 3910,
+      "operator": "logical-flip",
+      "before": "\tif (recorder && recorder.state === \"recording\") recorder.stop();",
+      "after": "\tif (recorder || recorder.state === \"recording\") recorder.stop();",
+      "killedBy": "V01 with voice off the page never asks for the microphone and says nothing about it: null is not an object (evaluating 'recorder.state')",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "web/app.js#statement-drop#0#renderSlashMenu();",
+      "file": "web/app.js",
+      "line": 3901,
+      "operator": "statement-drop",
+      "before": "\trenderSlashMenu();",
+      "after": "",
+      "killedBy": "V05 the voice button turns everything on and off as before: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 128
+    }
+  ],
+  "survivors": []
+}

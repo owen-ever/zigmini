@@ -1,0 +1,116 @@
+[
+	{
+		"name": "the main chat with the switch on",
+		"pass": true,
+		"seen": {
+			"rows": [
+				"day",
+				"me",
+				"step",
+				"agent",
+				"step",
+				"goes on",
+				"me",
+				"step",
+				"agent",
+				"me",
+				"step",
+				"agent"
+			],
+			"left": [],
+			"paintedAtMost": 4
+		}
+	},
+	{
+		"name": "the main chat with the switch off",
+		"pass": true,
+		"seen": {
+			"rows": [
+				"day",
+				"me",
+				"agent",
+				"goes on",
+				"me",
+				"agent",
+				"me",
+				"agent"
+			],
+			"left": [],
+			"paintedAtMost": 0
+		}
+	},
+	{
+		"name": "no step was painted while the page opened, wide light",
+		"pass": true,
+		"seen": 12
+	},
+	{
+		"name": "no step was painted while the page opened, wide dark",
+		"pass": true,
+		"seen": 10
+	},
+	{
+		"name": "no step was painted while the page opened, phone light",
+		"pass": true,
+		"seen": 8
+	},
+	{
+		"name": "no step was painted while the page opened, phone dark",
+		"pass": true,
+		"seen": 8
+	},
+	{
+		"name": "the chat with a work with the switch on",
+		"pass": true,
+		"seen": {
+			"rows": [
+				"day",
+				"agent",
+				"agent",
+				"step",
+				"step",
+				"step",
+				"step",
+				"step",
+				"goes on"
+			],
+			"left": [],
+			"small": 1
+		}
+	},
+	{
+		"name": "the chat with a work with the switch off",
+		"pass": true,
+		"seen": {
+			"rows": [
+				"day",
+				"agent",
+				"agent",
+				"goes on"
+			],
+			"left": [],
+			"small": 1
+		}
+	},
+	{
+		"name": "no step was painted while the chat with a work opened, wide light",
+		"pass": true
+	},
+	{
+		"name": "no step was painted while the chat with a work opened, wide dark",
+		"pass": true
+	},
+	{
+		"name": "no step was painted while the chat with a work opened, phone light",
+		"pass": true
+	},
+	{
+		"name": "no step was painted while the chat with a work opened, phone dark",
+		"pass": true
+	},
+	{
+		"name": "the page had no error",
+		"pass": true,
+		"seen": []
+	}
+]

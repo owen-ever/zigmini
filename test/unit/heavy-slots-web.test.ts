@@ -4,6 +4,7 @@ import { join } from "node:path";
 import * as i18n from "../../web/i18n.js";
 import mainStrings from "../../web/i18n/main.js";
 import * as manual from "../../web/manual.js";
+import { settingsSection } from "../fixtures/web-page.ts";
 import { GUARDS } from "./heavy-slots-web.guards.ts";
 import { appFunction } from "./settings-i18n-web.guards.ts";
 
@@ -21,26 +22,20 @@ afterEach(() => i18n.setLanguage("en", null));
 
 for (const guard of GUARDS) test(`heavy-slots-web guard: ${guard.name}`, async () => { await guard.run({ app, i18n, strings: mainStrings, manual }); });
 
-test("the settings dialog holds the 헤비슬롯 section right after the main conversation section: a switch that starts off, its label and the info icon with the explanation", () => {
-	const open = '<section class="settings-section" id="heavy-slots-settings" aria-labelledby="heavy-slots-title">';
-	const start = html.indexOf(open);
-	expect(start).toBeGreaterThan(0);
-	const end = html.indexOf("</section>", start);
-	const section = html.slice(start, end);
-	const sections = [...html.matchAll(/<section class="settings-section[^"]*" id="([^"]+)"/g)].map((match) => match[1]);
-	const at = sections.indexOf("heavy-slots-settings");
-	expect([sections[at - 1], sections[at + 1]]).toEqual(["main-goal-settings", "scheduled-runs-settings"]);
-	expect([...section.matchAll(/ id="([^"]+)"/g)].map((match) => match[1])).toEqual(["heavy-slots-settings", "heavy-slots-title", "toggle-heavy-slots-label", "toggle-heavy-slots"]);
+test("the settings hold the 헤비슬롯 section with the scheduled runs in the pane of automatic work: a switch that starts off, its label and the explanation under it", () => {
+	const { pane, markup: section } = settingsSection(html, "heavy-slots-settings");
+	expect(section).toMatch(/^<section [^>]*aria-labelledby="heavy-slots-title">/);
+	const sections = [...html.matchAll(/<section class="settings-section[^"]*" id="([^"]+)"/g)].map((match) => match[1]!);
+	expect([sections[sections.indexOf("heavy-slots-settings") - 1], settingsSection(html, "scheduled-runs-settings").pane]).toEqual(["scheduled-runs-settings", pane]);
+	expect([...section.matchAll(/ id="([^"]+)"/g)].map((match) => match[1])).toEqual(["heavy-slots-settings", "heavy-slots-title", "toggle-heavy-slots-label", "toggle-heavy-slots-summary", "toggle-heavy-slots"]);
 	expect(section).toContain('<div class="section-label"><span id="heavy-slots-title" data-i18n="settings.heavySlots.section">');
 	expect(section).toContain('<span class="switch-label" id="toggle-heavy-slots-label" data-i18n="settings.heavySlots.title">');
 	const tag = section.match(/<button[^>]*id="toggle-heavy-slots"[^>]*>/)?.[0] ?? "";
-	for (const part of ['type="button"', 'class="switch"', 'role="switch"', 'aria-checked="false"', 'aria-labelledby="toggle-heavy-slots-label"']) expect(tag).toContain(part);
+	for (const part of ['type="button"', 'class="switch"', 'role="switch"', 'aria-checked="false"', 'aria-labelledby="toggle-heavy-slots-label"', 'aria-describedby="toggle-heavy-slots-summary"']) expect(tag).toContain(part);
 	expect(tag).not.toContain("aria-pressed");
-	// The explanation is the info icon's tip and nothing else: no summary line repeats it, so the switch describes nothing by id.
-	const row = section.slice(section.indexOf('<div class="switch-row">'), section.indexOf('id="toggle-heavy-slots"'));
-	expect(row).toContain('<button type="button" class="info-tip" data-tip-keep data-i18n-tip="settings.heavySlots.explain" data-i18n-attr="aria-label:common.details">i</button>');
-	expect(tag).not.toContain("aria-describedby");
-	expect(section).not.toContain("switch-summary");
+	// The explanation is the line under the name, which describes the switch, and nothing else: no info icon repeats it.
+	expect(section).toContain('<p class="switch-summary" id="toggle-heavy-slots-summary" data-i18n="settings.heavySlots.explain"></p>');
+	expect(section).not.toContain("info-tip");
 	expect(html.match(/settings\.heavySlots\.explain/g)).toHaveLength(1);
 });
 

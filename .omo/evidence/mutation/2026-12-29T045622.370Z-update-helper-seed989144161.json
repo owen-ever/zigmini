@@ -1,0 +1,236 @@
+{
+  "target": "plan Todo 23 update pre-check, helper, rollback, state events and target (src/update/*.ts)",
+  "seed": 989144161,
+  "count": 20,
+  "candidates": 406,
+  "excluded": {
+    "src/update/helper.ts#boolean-flip#0#return await untouchedRollback(request, deps, { failure: { untouched: true, message }, ...steps });": "Bugs 299, 513: untouchedRollback reads only failure.message; untouched is the type tag of UntouchedFailure (src/update/strategy.ts:31) and no code on this path reads its value, so true and false give the same rollback and result",
+    "src/update/target.ts#statement-deletion#0#if (text === null) return null;": "without the line JSON.parse(null) parses the string \"null\" to null, reading .omo of null throws inside the try, and the catch returns null: the same result",
+    "src/update/install-list.ts#statement-deletion#0#return null;": "the catch of the global package.json read: without the line spec stays undefined (the read threw before assigning it), and the next line returns null for a spec that is no string: the same result",
+    "src/update/helper.ts#boolean-flip#0#let fromRegistry = false;": "fromRegistry is read only in reinstall, which runs only after the pack step passed, and that step assigns it first; a pack step that throws returns before reinstall: the initial value is never read"
+  },
+  "ms": 4349,
+  "results": [
+    {
+      "id": "src/update/target.ts#logical-flip#0#if (requested !== \"latest\" && requested !== target.version) throw new TargetError(say(SOURCE_MISMATCH, { actual: target.version, requested }));",
+      "file": "src/update/target.ts",
+      "line": 116,
+      "operator": "logical-flip",
+      "before": "\t\tif (requested !== \"latest\" && requested !== target.version) throw new TargetError(say(SOURCE_MISMATCH, { actual: target.version, requested }));",
+      "after": "\t\tif (requested !== \"latest\" || requested !== target.version) throw new TargetError(say(SOURCE_MISMATCH, { actual: target.version, requested }));",
+      "killedBy": "resolveTarget-uses-the-local-source-or-a-verified-registry-download: ZIGMINI_UPDATE_SOURCE의 1.0.1 버전이 요청한 latest 버전과 다릅니다",
+      "verdict": "killed",
+      "ms": 197
+    },
+    {
+      "id": "src/update/helper.ts#statement-deletion#0#return await rollback(request, deps, { failure: { served, engineKept: false, message: failure }, oldBackup, ...steps });",
+      "file": "src/update/helper.ts",
+      "line": 274,
+      "operator": "statement-deletion",
+      "before": "\treturn await rollback(request, deps, { failure: { served, engineKept: false, message: failure }, oldBackup, ...steps });",
+      "after": "",
+      "killedBy": "a-new-version-that-never-gets-ready-is-rolled-back-with-db-package-and-engine: undefined is not an object (evaluating 'result.ok')",
+      "verdict": "killed",
+      "ms": 106
+    },
+    {
+      "id": "src/update/helper.ts#logical-flip#0#const probe = await waitFor(deps, (p) => p?.omo === \"ready\" && p.version === request.to, deps.readyWaitMs ?? READY_WAIT_MS);",
+      "file": "src/update/helper.ts",
+      "line": 261,
+      "operator": "logical-flip",
+      "before": "\t\tconst probe = await waitFor(deps, (p) => p?.omo === \"ready\" && p.version === request.to, deps.readyWaitMs ?? READY_WAIT_MS);",
+      "after": "\t\tconst probe = await waitFor(deps, (p) => p?.omo === \"ready\" || p.version === request.to, deps.readyWaitMs ?? READY_WAIT_MS);",
+      "killedBy": "a-new-version-that-never-gets-ready-is-rolled-back-with-db-package-and-engine: only the new version's ready wait (5 s) takes time: the stop and the old version answer at once",
+      "verdict": "killed",
+      "ms": 108
+    },
+    {
+      "id": "src/update/request.ts#equality-flip#0#if (next === null) return [say(UNKNOWN_SCHEMA_LINE), say(ROLLBACK_SCHEMA_WARNING)];",
+      "file": "src/update/request.ts",
+      "line": 113,
+      "operator": "equality-flip",
+      "before": "\tif (next === null) return [say(UNKNOWN_SCHEMA_LINE), say(ROLLBACK_SCHEMA_WARNING)];",
+      "after": "\tif (next !== null) return [say(UNKNOWN_SCHEMA_LINE), say(ROLLBACK_SCHEMA_WARNING)];",
+      "killedBy": "precheck-passes-a-plain-update-and-reports-what-changed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/update/request.ts#logical-flip#0#if (noticeChanged && input.origin === \"app\") return refuse(\"consent_on_mac\", say(CONSENT_ON_MAC_MESSAGE));",
+      "file": "src/update/request.ts",
+      "line": 138,
+      "operator": "logical-flip",
+      "before": "\tif (noticeChanged && input.origin === \"app\") return refuse(\"consent_on_mac\", say(CONSENT_ON_MAC_MESSAGE));",
+      "after": "\tif (noticeChanged || input.origin === \"app\") return refuse(\"consent_on_mac\", say(CONSENT_ON_MAC_MESSAGE));",
+      "killedBy": "a-new-notice-needs-a-matching-pending-consent-and-the-app-is-sent-to-the-mac: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/update/target.ts#equality-flip#0#if (requested !== \"latest\" && parseVersion(requested) === null) throw new TargetError(say(NOT_A_VERSION, { requested }));",
+      "file": "src/update/target.ts",
+      "line": 112,
+      "operator": "equality-flip",
+      "before": "\tif (requested !== \"latest\" && parseVersion(requested) === null) throw new TargetError(say(NOT_A_VERSION, { requested }));",
+      "after": "\tif (requested === \"latest\" && parseVersion(requested) === null) throw new TargetError(say(NOT_A_VERSION, { requested }));",
+      "killedBy": "resolveTarget-uses-the-local-source-or-a-verified-registry-download: 버전 형식이 아닙니다: latest",
+      "verdict": "killed",
+      "ms": 204
+    },
+    {
+      "id": "src/update/target.ts#equality-flip#0#return createHash(\"sha512\").update(bytes).digest(\"base64\") === integrity.slice(\"sha512-\".length);",
+      "file": "src/update/target.ts",
+      "line": 108,
+      "operator": "equality-flip",
+      "before": "\treturn createHash(\"sha512\").update(bytes).digest(\"base64\") === integrity.slice(\"sha512-\".length);",
+      "after": "\treturn createHash(\"sha512\").update(bytes).digest(\"base64\") !== integrity.slice(\"sha512-\".length);",
+      "killedBy": "the-target-needs-zigmini-a-version-and-a-notice-and-reads-the-engine-pin: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 193
+    },
+    {
+      "id": "src/update/helper.ts#negation-removal#0#if (!promotePending(deps.home)) throw new StepError(say(NO_CONSENT));",
+      "file": "src/update/helper.ts",
+      "line": 232,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!promotePending(deps.home)) throw new StepError(say(NO_CONSENT));",
+      "after": "\t\t\tif (promotePending(deps.home)) throw new StepError(say(NO_CONSENT));",
+      "killedBy": "consent-is-promoted-before-the-engine-and-restored-on-rollback: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 158
+    },
+    {
+      "id": "src/update/request.ts#statement-deletion#0#if (body === null || typeof body !== \"object\") return null;",
+      "file": "src/update/request.ts",
+      "line": 153,
+      "operator": "statement-deletion",
+      "before": "\tif (body === null || typeof body !== \"object\") return null;",
+      "after": "",
+      "killedBy": "the-update-body-defaults-to-latest-and-rejects-wrong-types: Cannot destructure property 'version' from null or undefined value",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/update/target.ts#logical-flip#0#if (typeof dist?.tarball !== \"string\" || typeof dist.integrity !== \"string\") throw new TargetError(say(NO_SUCH_VERSION, { version }));",
+      "file": "src/update/target.ts",
+      "line": 128,
+      "operator": "logical-flip",
+      "before": "\tif (typeof dist?.tarball !== \"string\" || typeof dist.integrity !== \"string\") throw new TargetError(say(NO_SUCH_VERSION, { version }));",
+      "after": "\tif (typeof dist?.tarball !== \"string\" && typeof dist.integrity !== \"string\") throw new TargetError(say(NO_SUCH_VERSION, { version }));",
+      "killedBy": "resolveTarget-uses-the-local-source-or-a-verified-registry-download: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 195
+    },
+    {
+      "id": "src/update/helper.ts#boolean-flip#0#rmSync(join(deps.home, PREV_FILE), { force: true });",
+      "file": "src/update/helper.ts",
+      "line": 266,
+      "operator": "boolean-flip",
+      "before": "\t\trmSync(join(deps.home, PREV_FILE), { force: true });",
+      "after": "\t\trmSync(join(deps.home, PREV_FILE), { force: false });",
+      "killedBy": "a-successful-update-installs-restarts-waits-ready-and-keeps-the-prev-tarball: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "src/update/request.ts#equality-flip#1#return { version: version === undefined || version === \"\" ? \"latest\" : version, force: force === true, confirmSchema: confirmSchema === true };",
+      "file": "src/update/request.ts",
+      "line": 158,
+      "operator": "equality-flip",
+      "before": "\treturn { version: version === undefined || version === \"\" ? \"latest\" : version, force: force === true, confirmSchema: confirmSchema === true };",
+      "after": "\treturn { version: version === undefined || version !== \"\" ? \"latest\" : version, force: force === true, confirmSchema: confirmSchema === true };",
+      "killedBy": "the-update-body-defaults-to-latest-and-rejects-wrong-types: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/update/install-list.ts#statement-deletion#0#if (typeof spec !== \"string\") return null;",
+      "file": "src/update/install-list.ts",
+      "line": 68,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof spec !== \"string\") return null;",
+      "after": "",
+      "killedBy": "bug-513-the-install-list-is-read-from-the-raw-lock-and-judged: no zigmini dependency",
+      "verdict": "killed",
+      "ms": 262
+    },
+    {
+      "id": "src/update/helper.ts#equality-flip#0#if (installed !== request.from) throw new StepError(say(WRONG_VERSION, { installed: installed ?? say(UNKNOWN), expected: request.from }));",
+      "file": "src/update/helper.ts",
+      "line": 221,
+      "operator": "equality-flip",
+      "before": "\t\tif (installed !== request.from) throw new StepError(say(WRONG_VERSION, { installed: installed ?? say(UNKNOWN), expected: request.from }));",
+      "after": "\t\tif (installed === request.from) throw new StepError(say(WRONG_VERSION, { installed: installed ?? say(UNKNOWN), expected: request.from }));",
+      "killedBy": "an-installer-schema-refusal-is-an-untouched-rollback-without-stop-start-or-db-restore: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/update/request.ts#statement-deletion#0#if (noticeChanged && input.origin === \"app\") return refuse(\"consent_on_mac\", say(CONSENT_ON_MAC_MESSAGE));",
+      "file": "src/update/request.ts",
+      "line": 138,
+      "operator": "statement-deletion",
+      "before": "\tif (noticeChanged && input.origin === \"app\") return refuse(\"consent_on_mac\", say(CONSENT_ON_MAC_MESSAGE));",
+      "after": "",
+      "killedBy": "a-new-notice-needs-a-matching-pending-consent-and-the-app-is-sent-to-the-mac: false == true",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/update/target.ts#equality-flip#1#if (requested !== \"latest\" && parseVersion(requested) === null) throw new TargetError(say(NOT_A_VERSION, { requested }));",
+      "file": "src/update/target.ts",
+      "line": 112,
+      "operator": "equality-flip",
+      "before": "\tif (requested !== \"latest\" && parseVersion(requested) === null) throw new TargetError(say(NOT_A_VERSION, { requested }));",
+      "after": "\tif (requested !== \"latest\" && parseVersion(requested) !== null) throw new TargetError(say(NOT_A_VERSION, { requested }));",
+      "killedBy": "resolveTarget-uses-the-local-source-or-a-verified-registry-download: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 193
+    },
+    {
+      "id": "src/update/state.ts#equality-flip#0#return updateRunning(readState(home), now) || await helper() !== \"stopped\";",
+      "file": "src/update/state.ts",
+      "line": 163,
+      "operator": "equality-flip",
+      "before": "\treturn updateRunning(readState(home), now) || await helper() !== \"stopped\";",
+      "after": "\treturn updateRunning(readState(home), now) || await helper() === \"stopped\";",
+      "killedBy": "bug-835-an-update-is-unfinished-until-it-has-a-result-and-its-helper-has-ended: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 278
+    },
+    {
+      "id": "src/update/install-list.ts#logical-flip#0#if (list.resolved !== null && !registrySpec(list.resolved)) return { state: \"tangled\", problem: \"file_resolution\" };",
+      "file": "src/update/install-list.ts",
+      "line": 88,
+      "operator": "logical-flip",
+      "before": "\tif (list.resolved !== null && !registrySpec(list.resolved)) return { state: \"tangled\", problem: \"file_resolution\" };",
+      "after": "\tif (list.resolved !== null || !registrySpec(list.resolved)) return { state: \"tangled\", problem: \"file_resolution\" };",
+      "killedBy": "bug-513-a-rolled-back-registry-install-comes-back-from-the-registry-and-the-same-update-then-installs: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 247
+    },
+    {
+      "id": "src/update/target.ts#statement-deletion#0#return null;",
+      "file": "src/update/target.ts",
+      "line": 94,
+      "operator": "statement-deletion",
+      "before": "\t\treturn null;",
+      "after": "",
+      "killedBy": "the-target-needs-zigmini-a-version-and-a-notice-and-reads-the-engine-pin: {",
+      "verdict": "killed",
+      "ms": 192
+    },
+    {
+      "id": "src/update/request.ts#statement-deletion#0#if (deps.kind !== \"npm\") return { status: 409, body: refuse(\"not_updatable\", say(CHECKOUT_MESSAGE)) };",
+      "file": "src/update/request.ts",
+      "line": 198,
+      "operator": "statement-deletion",
+      "before": "\tif (deps.kind !== \"npm\") return { status: 409, body: refuse(\"not_updatable\", say(CHECKOUT_MESSAGE)) };",
+      "after": "",
+      "killedBy": "a-refused-request-and-a-failed-launch-leave-no-update: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 75
+    }
+  ],
+  "survivors": []
+}

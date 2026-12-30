@@ -1,0 +1,231 @@
+{
+  "target": "the conversation of a work (web/workchat.js)",
+  "seed": 1232474306,
+  "count": 20,
+  "candidates": 123,
+  "excluded": {},
+  "ms": 13068,
+  "results": [
+    {
+      "id": "web/workchat.js#negation-removal#0#answering.hidden = !view.answering;",
+      "file": "web/workchat.js",
+      "line": 381,
+      "operator": "negation-removal",
+      "before": "\t\tanswering.hidden = !view.answering;",
+      "after": "\t\tanswering.hidden = view.answering;",
+      "killedBy": "S01 the answer is stopped at once, and the whole work only after a question whose harmless choice has the focus: buttons:workchat.stopAnswer:0",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "web/workchat.js#equality-flip#0#settle(rowsBox, rows, server, { key: (row) => row.id, mark: (row) => (row.type === \"head\" || row.type === \"question\" ? row.at : row), draw: drawRow });",
+      "file": "web/workchat.js",
+      "line": 372,
+      "operator": "equality-flip",
+      "before": "\t\tsettle(rowsBox, rows, server, { key: (row) => row.id, mark: (row) => (row.type === \"head\" || row.type === \"question\" ? row.at : row), draw: drawRow });",
+      "after": "\t\tsettle(rowsBox, rows, server, { key: (row) => row.id, mark: (row) => (row.type !== \"head\" || row.type === \"question\" ? row.at : row), draw: drawRow });",
+      "killedBy": "R03 a row that comes again is drawn in its place, and what did not change stays the element it was: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "web/workchat.js#equality-flip#2#if (openId === workId && status !== 200 && status !== 409) notice = t(\"workchat.stop.failed\");",
+      "file": "web/workchat.js",
+      "line": 487,
+      "operator": "equality-flip",
+      "before": "\t\tif (openId === workId && status !== 200 && status !== 409) notice = t(\"workchat.stop.failed\");",
+      "after": "\t\tif (openId === workId && status !== 200 && status === 409) notice = t(\"workchat.stop.failed\");",
+      "killedBy": "S03 a stop that did not arrive is said and offered again, and one that had nothing to stop is not said: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "web/workchat.js#equality-flip#0#if (openId === workId && status !== 200 && status !== 409) notice = t(\"workchat.stop.failed\");",
+      "file": "web/workchat.js",
+      "line": 487,
+      "operator": "equality-flip",
+      "before": "\t\tif (openId === workId && status !== 200 && status !== 409) notice = t(\"workchat.stop.failed\");",
+      "after": "\t\tif (openId !== workId && status !== 200 && status !== 409) notice = t(\"workchat.stop.failed\");",
+      "killedBy": "S03 a stop that did not arrive is said and offered again, and one that had nothing to stop is not said: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "web/workchat.js#equality-flip#0#const answer = work?.ended && at >= 0 ? all.slice(at + 1).find((row) => row.type === \"answer\") : undefined;",
+      "file": "web/workchat.js",
+      "line": 587,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst answer = work?.ended && at >= 0 ? all.slice(at + 1).find((row) => row.type === \"answer\") : undefined;",
+      "after": "\t\t\tconst answer = work?.ended && at >= 0 ? all.slice(at + 1).find((row) => row.type !== \"answer\") : undefined;",
+      "killedBy": "G03 the detail hears what happened last: of a work that goes on the user's newest text, of one that is over the answer to it, and the end of the work: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "web/workchat.js#negation-removal#0#const last = parts.at(-1), own = last.findLastIndex((row) => row.querySelector(\".wc-avatar\") !== null && !row.classList.contains(\"follow\"));",
+      "file": "web/workchat.js",
+      "line": 344,
+      "operator": "negation-removal",
+      "before": "\t\tconst last = parts.at(-1), own = last.findLastIndex((row) => row.querySelector(\".wc-avatar\") !== null && !row.classList.contains(\"follow\"));",
+      "after": "\t\tconst last = parts.at(-1), own = last.findLastIndex((row) => row.querySelector(\".wc-avatar\") !== null && row.classList.contains(\"follow\"));",
+      "killedBy": "G01 a reply goes to the answer that ended a turn of the work, which carries the mark; what the work writes after it stands under a name of its own: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "web/workchat.js#equality-flip#0#line.hidden = why === null;",
+      "file": "web/workchat.js",
+      "line": 384,
+      "operator": "equality-flip",
+      "before": "\t\tline.hidden = why === null;",
+      "after": "\t\tline.hidden = why !== null;",
+      "killedBy": "C07 an ended work is told to stay ended, and only the separate reopen sends the text as a new task: false == true",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "web/workchat.js#logical-flip#0#jump.hidden = follow.pinned || !follow.unread;#copy2",
+      "file": "web/workchat.js",
+      "line": 518,
+      "operator": "logical-flip",
+      "before": "\t\tjump.hidden = follow.pinned || !follow.unread;",
+      "after": "\t\tjump.hidden = follow.pinned && !follow.unread;",
+      "killedBy": "P04 bug 895: the list lets go with the first step the user scrolls up, however slowly, and follows again once the user is back near its end: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "web/workchat.js#boolean-flip#0#clearSlot.disabled = true;",
+      "file": "web/workchat.js",
+      "line": 92,
+      "operator": "boolean-flip",
+      "before": "\t\tclearSlot.disabled = true;",
+      "after": "\t\tclearSlot.disabled = false;",
+      "killedBy": "H02 the slot of a finished work is emptied from the view, which says when that failed, and a work that runs offers its stop instead: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "web/workchat.js#boolean-flip#0#jump.hidden = true;",
+      "file": "web/workchat.js",
+      "line": 153,
+      "operator": "boolean-flip",
+      "before": "\t\tjump.hidden = true;",
+      "after": "\t\tjump.hidden = false;",
+      "killedBy": "P01 the list follows its end while it is read there, and otherwise stays and offers the way to the new rows: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 93
+    },
+    {
+      "id": "web/workchat.js#logical-flip#0#jump.hidden = follow.pinned || !follow.unread;",
+      "file": "web/workchat.js",
+      "line": 393,
+      "operator": "logical-flip",
+      "before": "\t\tjump.hidden = follow.pinned || !follow.unread;",
+      "after": "\t\tjump.hidden = follow.pinned && !follow.unread;",
+      "killedBy": "P01 the list follows its end while it is read there, and otherwise stays and offers the way to the new rows: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "web/workchat.js#equality-flip#0#if (openId !== null) page.send(chat.close());",
+      "file": "web/workchat.js",
+      "line": 596,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (openId !== null) page.send(chat.close());",
+      "after": "\t\t\t\tif (openId === null) page.send(chat.close());",
+      "killedBy": "F01 opening a work, another one, a new connection and closing send the frames of the contract: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "web/workchat.js#negation-removal#0#jump.hidden = follow.pinned || !follow.unread;#copy2",
+      "file": "web/workchat.js",
+      "line": 518,
+      "operator": "negation-removal",
+      "before": "\t\tjump.hidden = follow.pinned || !follow.unread;",
+      "after": "\t\tjump.hidden = follow.pinned || follow.unread;",
+      "killedBy": "P04 bug 895: the list lets go with the first step the user scrolls up, however slowly, and follows again once the user is back near its end: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 95
+    },
+    {
+      "id": "web/workchat.js#equality-flip#0#if (type === \"instruction\") parts.push([row], []);",
+      "file": "web/workchat.js",
+      "line": 337,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (type === \"instruction\") parts.push([row], []);",
+      "after": "\t\t\tif (type !== \"instruction\") parts.push([row], []);",
+      "killedBy": "G01 a reply goes to the answer that ended a turn of the work, which carries the mark; what the work writes after it stands under a name of its own: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "web/workchat.js#boolean-flip#0#live = { itemId: now.itemId, row: body.parentElement, text: draw.text(body, now.text, true), shown: now.text };",
+      "file": "web/workchat.js",
+      "line": 304,
+      "operator": "boolean-flip",
+      "before": "\t\t\tlive = { itemId: now.itemId, row: body.parentElement, text: draw.text(body, now.text, true), shown: now.text };",
+      "after": "\t\t\tlive = { itemId: now.itemId, row: body.parentElement, text: draw.text(body, now.text, false), shown: now.text };",
+      "killedBy": "K01 the page's own chat functions draw a work's conversation, with its days and replies, and without a trace on the message list: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 107
+    },
+    {
+      "id": "web/workchat.js#literal-swap#0#case \"answer\": return messageRow(workRow(row.at), row.text);",
+      "file": "web/workchat.js",
+      "line": 260,
+      "operator": "literal-swap",
+      "before": "\t\t\tcase \"answer\": return messageRow(workRow(row.at), row.text);",
+      "after": "\t\t\tcase \"recheck\": return messageRow(workRow(row.at), row.text);",
+      "killedBy": "R01 every kind of row is drawn by the page's own function with its speaker and its tag, in the order of the conversation: work_chat_row:answer",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "web/workchat.js#negation-removal#0#if (!request) return;#copy2",
+      "file": "web/workchat.js",
+      "line": 481,
+      "operator": "negation-removal",
+      "before": "\t\tif (!request) return;",
+      "after": "\t\tif (request) return;",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10045
+    },
+    {
+      "id": "web/workchat.js#boolean-flip#1#[follow.pinned, asking, notice] = [true, false, \"\"];",
+      "file": "web/workchat.js",
+      "line": 600,
+      "operator": "boolean-flip",
+      "before": "\t\t\t[follow.pinned, asking, notice] = [true, false, \"\"];",
+      "after": "\t\t\t[follow.pinned, asking, notice] = [true, true, \"\"];",
+      "killedBy": "O01 opened again, the view follows the end of its list, has no question open and offers no way to new rows before there are any: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "web/workchat.js#negation-removal#0#result.setAttribute(\"aria-expanded\", String(!all.classList.contains(\"closed\")));",
+      "file": "web/workchat.js",
+      "line": 218,
+      "operator": "negation-removal",
+      "before": "\t\t\tresult.setAttribute(\"aria-expanded\", String(!all.classList.contains(\"closed\")));",
+      "after": "\t\t\tresult.setAttribute(\"aria-expanded\", String(all.classList.contains(\"closed\")));",
+      "killedBy": "G02 what a tool gave stands short in its line, and a press shows all of it and hides it again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "web/workchat.js#boolean-flip#0#if (follow.pinned) follow.unread = false;",
+      "file": "web/workchat.js",
+      "line": 517,
+      "operator": "boolean-flip",
+      "before": "\t\tif (follow.pinned) follow.unread = false;",
+      "after": "\t\tif (follow.pinned) follow.unread = true;",
+      "killedBy": "P04 bug 895: the list lets go with the first step the user scrolls up, however slowly, and follows again once the user is back near its end: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 94
+    }
+  ],
+  "survivors": []
+}

@@ -79,7 +79,7 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-private val DIAGRAM_SHAPE = RoundedCornerShape(4.dp)
+private val DIAGRAM_SHAPE = RoundedCornerShape(8.dp)
 private val DIAGRAM_HANDLE = 24.dp
 private val DIAGRAM_STRIP = 32.dp
 private val DIAGRAM_INSET = 8.dp
@@ -158,11 +158,13 @@ internal fun diagramInvalidReason(reason: String, path: String, min: Int?, max: 
 @Composable
 fun AnswerDiagramText(text: String, serverUrl: String, streaming: Boolean) {
     val parts = remember(text) { diagramMessageParts(text) }
+    // The words of an answer in the chat: the strong ink on a 23sp line, as the mockup and the web page have them.
+    val style = AnswerTextStyle(15.sp, 23.sp, color = Zig.strong)
     Column {
         for ((index, part) in parts.withIndex()) {
             val lastStreaming = streaming && index == parts.lastIndex
-            if (part.diagramSource) AnswerMarkdown(part.text, lastStreaming, copyable = true)
-            else AnswerText(part.text, serverUrl, lastStreaming) { body, active -> AnswerMarkdown(body, active, copyable = true) }
+            if (part.diagramSource) AnswerMarkdown(part.text, lastStreaming, style = style, copyable = true)
+            else AnswerText(part.text, serverUrl, lastStreaming) { body, active -> AnswerMarkdown(body, active, style = style, copyable = true) }
         }
     }
 }
@@ -260,10 +262,10 @@ fun MarkdownDiagram(block: MarkdownBlock.Diagram) = key(block.source) {
         }
         if (horizontal.maxValue > 0) {
             Text(tr(DiagramsStrings, "diagram.scroll", "value" to horizontal.value.toString(), "max" to horizontal.maxValue.toString()), color = Zig.muted, fontSize = 12.sp)
-            PillButton(tr(DiagramsStrings, "diagram.prev"), Zig.input, enabled = horizontal.value > 0, modifier = Modifier.testTag("md-diagram-left")) {
+            PillButton(tr(DiagramsStrings, "diagram.prev"), ButtonKind.Plain, enabled = horizontal.value > 0, modifier = Modifier.testTag("md-diagram-left")) {
                 scope.launch { horizontal.scrollTo((horizontal.value - 220).coerceAtLeast(0)) }
             }
-            PillButton(tr(DiagramsStrings, "diagram.next"), Zig.input, enabled = horizontal.value < horizontal.maxValue, modifier = Modifier.testTag("md-diagram-right")) {
+            PillButton(tr(DiagramsStrings, "diagram.next"), ButtonKind.Plain, enabled = horizontal.value < horizontal.maxValue, modifier = Modifier.testTag("md-diagram-right")) {
                 scope.launch { horizontal.scrollTo(horizontal.value + 220) }
             }
         }
@@ -285,7 +287,7 @@ fun MarkdownDiagramInvalid(block: MarkdownBlock.DiagramInvalid) = key(block.sour
         ) {
             Text(tr(DiagramsStrings, "diagram.invalid.title"), color = Zig.text, fontSize = 15.sp, lineHeight = 22.sp,
                 fontWeight = FontWeight.SemiBold, modifier = Modifier.testTag("md-diagram-invalid-title"))
-            Text(diagramInvalidReason(block.reason, block.path, block.min, block.max, lang), color = Zig.errorText, fontSize = 13.sp,
+            Text(diagramInvalidReason(block.reason, block.path, block.min, block.max, lang), color = Zig.dangerInk, fontSize = 13.sp,
                 lineHeight = 19.sp, modifier = Modifier.testTag("md-diagram-invalid-reason"))
         }
         DiagramSource(block.source)
@@ -296,8 +298,8 @@ fun MarkdownDiagramInvalid(block: MarkdownBlock.DiagramInvalid) = key(block.sour
 @Composable
 private fun DiagramSource(source: String) {
     var open by remember { mutableStateOf(false) }
-    PillButton(tr(DiagramsStrings, if (open) "diagram.source.hide" else "diagram.source.show"), Zig.input, modifier = Modifier.testTag("md-diagram-source-toggle")) { open = !open }
-    if (open) {
+    PillButton(tr(DiagramsStrings, if (open) "diagram.source.hide" else "diagram.source.show"), ButtonKind.Plain, modifier = Modifier.testTag("md-diagram-source-toggle")) { open = !open }
+    Unfolding(open) {
         Box(Modifier.fillMaxWidth().heightIn(max = 240.dp).verticalScroll(rememberScrollState())) {
             Text(source, color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp,
                 fontFamily = FontFamily.Monospace, modifier = Modifier.testTag("md-diagram-source"))
@@ -334,6 +336,11 @@ private fun DiagramGrid(
         index in highlight.edges -> DiagramLook.Linked
         else -> DiagramLook.Dimmed
     }
+    // The group boxes and the lines are drawn outside the composition, which cannot read the theme: they take their colours as values.
+    val page = Zig.bg
+    val boxLine = Zig.neutral
+    val activeLine = Zig.accentInk
+    val quietLine = Zig.muted
     Layout(
         content = {
             for (node in diagram.nodes) {
@@ -358,14 +365,14 @@ private fun DiagramGrid(
             for (group in drawn.groups) {
                 val corner = Offset(group.box.left.toFloat(), group.box.top.toFloat())
                 val extent = Size(group.box.width.toFloat(), group.box.height.toFloat())
-                drawRoundRect(Zig.bg, corner, extent, CornerRadius(6.dp.toPx()))
-                drawRoundRect(Zig.neutral, corner, extent, CornerRadius(6.dp.toPx()), style = Stroke(1.dp.toPx()))
+                drawRoundRect(page, corner, extent, CornerRadius(6.dp.toPx()))
+                drawRoundRect(boxLine, corner, extent, CornerRadius(6.dp.toPx()), style = Stroke(1.dp.toPx()))
             }
             // Active lines are drawn last, so a dimmed line never covers them.
             for (pass in listOf(false, true)) drawn.routes.forEachIndexed { index, lines ->
                 val active = highlight != null && index in highlight.edges
                 if (active != pass) return@forEachIndexed
-                val color = if (active) Zig.botName else Zig.muted
+                val color = if (active) activeLine else quietLine
                 val alpha = if (highlight != null && !active) DIAGRAM_DIMMED else 1f
                 val stroke = (if (active) 2.dp else 1.dp).toPx()
                 val dash = if (index in diagram.back) PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())) else null
@@ -434,13 +441,14 @@ private fun diagramMeasurePolicy(
 @Composable
 private fun DiagramNodeItem(node: DiagramNode, name: String, look: DiagramLook, state: String?, toggle: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
+    // The pick and what it joins have the accent ink, which reads on the drawing in both themes; the pick also has the wider line and the fill.
     val line = when {
         focused -> Zig.text
-        look == DiagramLook.Selected -> Zig.accent
-        look == DiagramLook.Linked -> Zig.botName
+        look == DiagramLook.Selected || look == DiagramLook.Linked -> Zig.accentInk
         node.changed -> Zig.warn
         else -> Zig.neutral
     }
+    val changedBar = Zig.warn
     Text(node.label, color = Zig.text, fontSize = 15.sp, lineHeight = 22.sp,
         modifier = Modifier.testTag("md-diagram-node")
             .graphicsLayer { alpha = if (look == DiagramLook.Dimmed) DIAGRAM_DIMMED else 1f }
@@ -455,9 +463,9 @@ private fun DiagramNodeItem(node: DiagramNode, name: String, look: DiagramLook, 
                 onClick { toggle(); true }
             }
             .border(if (focused || look == DiagramLook.Selected) 2.dp else 1.dp, line, DIAGRAM_SHAPE)
-            .background(if (look == DiagramLook.Selected) Zig.highlight else Zig.card)
+            .background(if (look == DiagramLook.Selected) Zig.hover else Zig.card)
             // A changed node also has a bar on its left, so the mark does not rest on colour alone.
-            .drawBehind { if (node.changed) drawRect(Zig.warn, Offset(1.dp.toPx(), 1.dp.toPx()), Size(3.dp.toPx(), size.height - 2.dp.toPx())) }
+            .drawBehind { if (node.changed) drawRect(changedBar, Offset(1.dp.toPx(), 1.dp.toPx()), Size(3.dp.toPx(), size.height - 2.dp.toPx())) }
             .padding(8.dp))
 }
 
@@ -487,6 +495,7 @@ private fun DiagramGroupLabel(label: String) {
 @Composable
 private fun DiagramEdgeHandle(name: String, look: DiagramLook, state: String?, toggle: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
+    val ring = Zig.text
     Box(
         Modifier.testTag("md-diagram-edge").size(DIAGRAM_HANDLE)
             .onFocusChanged { focused = it.isFocused }
@@ -500,7 +509,7 @@ private fun DiagramEdgeHandle(name: String, look: DiagramLook, state: String?, t
                 onClick { toggle(); true }
             }
             .drawBehind {
-                if (focused) drawCircle(Zig.text, 8.dp.toPx(), Offset(size.width / 2f, size.height - 8.dp.toPx()), style = Stroke(2.dp.toPx()))
+                if (focused) drawCircle(ring, 8.dp.toPx(), Offset(size.width / 2f, size.height - 8.dp.toPx()), style = Stroke(2.dp.toPx()))
             },
     )
 }

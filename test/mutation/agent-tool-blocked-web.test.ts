@@ -2,20 +2,24 @@ import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { enumerateMutants, runControl, runMutant, sampleMutants, type GuardSpec, type MutantResult, overBudget } from "../fixtures/mutation.ts";
+import { MADE_ANEW } from "../fixtures/switch-page.ts";
 import { GUARDS, MUTATION_REGIONS } from "../unit/agent-tool-blocked-web.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
 // Agent isolation todo 30 (V3-1): actual web/app.js mutants of the blocked-access lines of the tool permission editor.
+// Work 2a31df47: and of the lines that keep the switch of a grant and of an editor row in the page.
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/agent-tool-blocked-web.guards.ts"), copy: ["web/app.js"] };
 const EQUIVALENT: Record<string, string> = {};
 
 test("blocked-access editor guards kill a fresh seeded sample of web/app.js mutants of the empty hint and the revoked row's inbox line", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
 	const candidates = enumerateMutants(MUTATION_REGIONS, [
+		MADE_ANEW,
+		{ name: "call-drop", pattern: /^\s*[\w.]+\(.*\);$/g, replace: () => "" },
 		{ name: "blocked-check-removed", pattern: /if \(page\.policy\?\.accessState !== "blocked"\)/g, replace: () => "if (true)" },
 		{ name: "blocked-check-always", pattern: /if \(page\.policy\?\.accessState !== "blocked"\)/g, replace: () => "if (false)" },
 	]).filter((mutant) => !(mutant.id in EQUIVALENT));
-	const sample = sampleMutants(candidates, seed, 12);
+	const sample = sampleMutants(candidates, seed, Number(process.env.ZGW_MUTATION_COUNT ?? 12));
 	if (sample.length === 0) throw new TypeError("blocked_web_mutation_candidates_missing");
 	console.log(`MUTATION_SEED bundle=agent-tool-blocked-web seed=${seed} sample=${sample.length} candidates=${candidates.length} excluded=0`);
 	const started = performance.now();

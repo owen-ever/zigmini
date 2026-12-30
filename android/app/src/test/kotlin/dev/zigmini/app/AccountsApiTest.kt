@@ -8,6 +8,9 @@ import dev.zigmini.app.ui.answerAccountLogin
 import dev.zigmini.app.ui.appAccounts
 import dev.zigmini.app.ui.cancelAccountLogin
 import dev.zigmini.app.ui.pinAccount
+import dev.zigmini.app.ui.removeAccount
+import dev.zigmini.app.ui.testAccount
+import dev.zigmini.app.ui.AccountCheck
 import dev.zigmini.app.ui.saveAccountKey
 import dev.zigmini.app.ui.startAccountLogin
 import dev.zigmini.core.GatewayApi
@@ -56,10 +59,11 @@ class AccountsApiTest {
         fake.signedIn(CLAUDE_ACCOUNTS)
         val listing = api.appAccounts(fake.auth)
         assertEquals(listOf(CLAUDE_ACCOUNTS, CHATGPT_ACCOUNTS, "zgw-fake-oauth", "github-copilot", "zgw-fake-key", "xai"), listing?.providers?.map { it.id })
-        assertEquals(listOf(AccountEntry("default", false, true, false, true)), listing?.providers?.first()?.accounts)
+        assertEquals(listOf(AccountEntry("default", false, true, false, true, canRemove = true)), listing?.providers?.first()?.accounts)
         assertEquals(true, listing?.keyAllowed)
         assertNull(listing?.login)
-        assertEquals(AccountsStatus(ready = true, unsupported = false), api.accountsStatus(fake.auth))
+        val states = listOf(CHATGPT_ACCOUNTS, "zgw-fake-oauth", "github-copilot", "zgw-fake-key", "xai").associateWith { "none" } + (CLAUDE_ACCOUNTS to "ok")
+        assertEquals(AccountsStatus(ready = true, unsupported = false, states), api.accountsStatus(fake.auth))
         assertNull("no sign-in runs", api.accountLogin(fake.auth))
         assertEquals(listOf("GET /api/app/accounts", "GET /api/accounts/status", "GET /api/app/accounts/login"), fake.routes())
         assertTrue(fake.seen.all { it.auth == "Bearer device.fixture" })
@@ -165,5 +169,53 @@ class AccountsApiTest {
         assertEquals(Triple(502, "http_502", null), Triple(proxy.status, proxy.error, proxy.detail))
         fake.busy = true
         assertEquals(409 to "accounts_busy", refusal { api.pinAccount(CLAUDE_ACCOUNTS, "work", fake.auth) })
+    }
+
+    /** Improvement 903: a test names the account; the outcome and its reason come back, and a refusal or an answer without a result is an error. */
+    @Test
+    fun aTestNamesTheAccountAndBringsBackItsOutcomeOrTheRefusal() {
+        fake.signedIn(CLAUDE_ACCOUNTS, "work")
+        fake.signedIn(CHATGPT_ACCOUNTS, "default")
+        fake.provider(CLAUDE_ACCOUNTS).tests["work"] = """{"model":"m","outcome":"ok","at":1}"""
+        fake.provider(CHATGPT_ACCOUNTS).tests["default"] = """{"model":"m","outcome":"failed","reason":"auth_error","status":401,"at":2}"""
+        assertEquals(listOf(true, true), api.appAccounts(fake.auth)?.providers?.take(2)?.map { it.accounts.single().canTest })
+        assertEquals(AccountCheck("ok", null), api.testAccount(CLAUDE_ACCOUNTS, "work", fake.auth))
+        assertEquals("POST /api/app/accounts/test", fake.seen.last().route)
+        assertEquals(json("""{"provider":"anthropic-subscription","name":"work"}"""), json(fake.seen.last().body))
+        assertEquals(AccountCheck("failed", "auth_error"), api.testAccount(CHATGPT_ACCOUNTS, "default", fake.auth))
+        assertTrue(fake.seen.all { it.auth == "Bearer device.fixture" })
+
+        assertEquals(409 to "test_unsupported", refusal { api.testAccount(CLAUDE_ACCOUNTS, "nobody", fake.auth) })
+        fake.provider(CLAUDE_ACCOUNTS).tests["work"] = "null"
+        assertEquals(200 to "malformed_account_test", refusal { api.testAccount(CLAUDE_ACCOUNTS, "work", fake.auth) })
+        fake.olderGatewayWithoutTestAndRemoval = true
+        assertEquals(listOf(false, false), api.appAccounts(fake.auth)?.providers?.take(2)?.map { it.accounts.single().canTest })
+    }
+
+    /** Improvement 913: a removal names the account, a refusal keeps the engine's reason, and an older gateway marks no account for it. */
+    @Test
+    fun aRemovalNamesTheAccountAndARefusalKeepsTheEnginesReason() {
+        fake.signedIn(CLAUDE_ACCOUNTS, "work")
+        fake.signedIn(CLAUDE_ACCOUNTS, "env-1")
+        fake.provider(CLAUDE_ACCOUNTS).fromEnvironment += "env-1"
+        fun marked() = api.appAccounts(fake.auth)?.providers?.first()?.accounts?.map { it.name to it.canRemove }
+        assertEquals(listOf("work" to true, "env-1" to false), marked())
+        api.removeAccount(CLAUDE_ACCOUNTS, "work", fake.auth)
+        assertEquals("POST /api/app/accounts/remove", fake.seen.last().route)
+        assertEquals(json("""{"provider":"anthropic-subscription","name":"work"}"""), json(fake.seen.last().body))
+        assertEquals(listOf("env-1" to false), marked())
+        assertTrue(fake.seen.all { it.auth == "Bearer device.fixture" })
+
+        val gone = assertThrows(GatewayException::class.java) { api.removeAccount(CLAUDE_ACCOUNTS, "work", fake.auth) }
+        assertEquals(Triple(502, "engine_error", "account_remove: Provider account not found: work"), Triple(gone.status, gone.error, gone.detail))
+        val proxy = assertThrows(GatewayException::class.java) { answering(502, "<html></html>").removeAccount(CLAUDE_ACCOUNTS, "work", emptyMap()) }
+        assertEquals(Triple(502, "http_502", null), Triple(proxy.status, proxy.error, proxy.detail))
+        fake.busy = true
+        assertEquals(409 to "accounts_busy", refusal { api.removeAccount(CLAUDE_ACCOUNTS, "env-1", fake.auth) })
+        fake.busy = false
+        fake.signedIn(CLAUDE_ACCOUNTS, "work")
+        fake.olderGatewayWithoutTestAndRemoval = true
+        assertEquals(listOf("env-1" to false, "work" to false), marked())
+        assertEquals(404 to "not_found", refusal { api.removeAccount(CLAUDE_ACCOUNTS, "work", fake.auth) })
     }
 }

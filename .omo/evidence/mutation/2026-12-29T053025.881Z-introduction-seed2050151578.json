@@ -1,0 +1,55 @@
+{
+  "target": "improvement 886 introduction of zigmini",
+  "seed": 2050151578,
+  "count": 8,
+  "candidates": 4,
+  "excluded": {},
+  "ms": 762,
+  "results": [
+    {
+      "id": "host/omo-bridge/task-control.ts#role-flip#0#: `You own gateway work ${workId}. Read each ZGW_WORK_COMMAND envelope and preserve its command_seq. Execute with the existing permissions and native OMO capabilities. Report progress, questions, and verified outcomes with zgw_work_report. Turn end is not work completion, and neither is the end of one instruction: report completed with scope \"instruction\" when an instruction is done and the work stays open, and with scope \"work\" only when its whole goal is met. On cooperative cancel, clean up owned execution and report remaining activity honestly; interrupt alone is not cancellation.`}${rulesText}${isMain ? `\\n\\n${introductionPrompt(runtimeHome())}` : \"\"}\\n\\n${nicknamePrompt(profile.nickname)}`;",
+      "file": "host/omo-bridge/task-control.ts",
+      "line": 323,
+      "operator": "role-flip",
+      "before": "\t\t: `You own gateway work ${workId}. Read each ZGW_WORK_COMMAND envelope and preserve its command_seq. Execute with the existing permissions and native OMO capabilities. Report progress, questions, and verified outcomes with zgw_work_report. Turn end is not work completion, and neither is the end of one instruction: report completed with scope \"instruction\" when an instruction is done and the work stays open, and with scope \"work\" only when its whole goal is met. On cooperative cancel, clean up owned execution and report remaining activity honestly; interrupt alone is not cancellation.`}${rulesText}${isMain ? `\\n\\n${introductionPrompt(runtimeHome())}` : \"\"}\\n\\n${nicknamePrompt(profile.nickname)}`;",
+      "after": "\t\t: `You own gateway work ${workId}. Read each ZGW_WORK_COMMAND envelope and preserve its command_seq. Execute with the existing permissions and native OMO capabilities. Report progress, questions, and verified outcomes with zgw_work_report. Turn end is not work completion, and neither is the end of one instruction: report completed with scope \"instruction\" when an instruction is done and the work stays open, and with scope \"work\" only when its whole goal is met. On cooperative cancel, clean up owned execution and report remaining activity honestly; interrupt alone is not cancellation.`}${rulesText}${!isMain ? `\\n\\n${introductionPrompt(runtimeHome())}` : \"\"}\\n\\n${nicknamePrompt(profile.nickname)}`;",
+      "killedBy": "an-open-main-conversation-follows-the-language-in-settings: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "src/introduction.ts#language-swap#0#ko: fileURLToPath(new URL(\"../assets/agent/introduction.ko.md\", import.meta.url)),",
+      "file": "src/introduction.ts",
+      "line": 11,
+      "operator": "language-swap",
+      "before": "\tko: fileURLToPath(new URL(\"../assets/agent/introduction.ko.md\", import.meta.url)),",
+      "after": "\tko: fileURLToPath(new URL(\"../assets/agent/introduction.md\", import.meta.url)),",
+      "killedBy": "an-open-main-conversation-follows-the-language-in-settings: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "src/introduction.ts#language-swap#0#en: fileURLToPath(new URL(\"../assets/agent/introduction.md\", import.meta.url)),",
+      "file": "src/introduction.ts",
+      "line": 10,
+      "operator": "language-swap",
+      "before": "\ten: fileURLToPath(new URL(\"../assets/agent/introduction.md\", import.meta.url)),",
+      "after": "\ten: fileURLToPath(new URL(\"../assets/agent/introduction.ko.md\", import.meta.url)),",
+      "killedBy": "an-open-main-conversation-follows-the-language-in-settings: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "src/introduction.ts#statement-deletion#0#return `When the user asks what you or zigmini are or can do, how a zigmini feature works, or where the manual is, first read ${INTRODUCTION_FILES[readUiLanguage(home)]} and follow it. Do not introduce yourself otherwise.`;",
+      "file": "src/introduction.ts",
+      "line": 20,
+      "operator": "statement-deletion",
+      "before": "\treturn `When the user asks what you or zigmini are or can do, how a zigmini feature works, or where the manual is, first read ${INTRODUCTION_FILES[readUiLanguage(home)]} and follow it. Do not introduce yourself otherwise.`;",
+      "after": "",
+      "killedBy": "an-open-main-conversation-follows-the-language-in-settings: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 92
+    }
+  ],
+  "survivors": []
+}

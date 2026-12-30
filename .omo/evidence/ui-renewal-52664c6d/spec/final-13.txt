@@ -1,0 +1,193 @@
+□"최종 · 웹 설정 / 4 모델 계정 / 어두운 화면" @7700,1840 1440x1080 #313338
+ □"탐색 사이드바" @52,188 260xfill col gap18 pad[26,18,18,18] stroke=#FFFFFF1C/{"right":1}
+  □"브랜드" fillx32 gap10 pad[0,0,0,12]
+   text"브랜드 이름" #F2F3F5 18/800/lh26/ls-0.3 "zigmini"
+  □"연결 상태" fillxauto gap7 pad[8,10] r10 #0000001F
+   ellipse"연결됨" 7x7 #62B08E
+   text"연결 설명" #DBDEE1 12/600/lh17 "게이트웨이 연결됨"
+  □"주요 메뉴" fillxauto col gap5
+   □"딸깍" fillx42 gap11 pad[0,12] r11
+    icon"딸깍 아이콘" 17x17 #A9AEB8
+    text"딸깍 제목" #DBDEE1 14/600/lh20 "딸깍"
+   □"확인함" fillx42 gap11 pad[0,12] r14
+    icon"확인함 아이콘" 17x17 #A9AEB8
+    text"확인함 제목" fillxauto #DBDEE1 14/600/lh20 "확인함"
+    □"확인함 개수" autox20 pad[0,7] jc=center r10 #6649E0
+     text"개수" #FFFFFF 12/700/lh17 "2"
+   □"작업 현황" fillx42 gap11 pad[0,12] r14
+    icon"작업 현황 아이콘" 17x17 #A9AEB8
+    text"작업 현황 제목" #DBDEE1 14/600/lh20 "작업 현황"
+   □"설정" fillx42 gap11 pad[0,12] r11 [glass plain]
+    icon"설정 메뉴 아이콘" 17x17 #F1EDFF
+    text"설정 메뉴 제목" #F1EDFF 14/700/lh20 "설정"
+  □"에이전트" fillxauto col gap10 pad[8,10]
+   □"에이전트 머리말" fillxauto jc=space_between
+    text"섹션 제목" #DBDEE1 12/700/lh17 "내 에이전트"
+    □"잠김 표시" gap5 pad[3,8] r9 #FFFFFF1A
+     icon"lock" 12x12 #A9AEB8
+     text"업데이트 예정" #DBDEE1 12/600/lh17 "업데이트 예정"
+   □"에이전트 잠김 안내" fillxauto
+    text"에이전트 기능은 업데이트 뒤에 다시 열립니다" fillxauto #C0C5CD 12/normal/lh18 "에이전트 기능은 업데이트 뒤에\n다시 열립니다."
+  □"사이드바 여백" fillxfill
+  □"겹친 프로필 전환" 224x84 abs
+   □"뒤쪽 에이전트 프로필 · 클릭하여 앞으로" @9,25 206x58 abs r14 [glass plain]
+    icon"에이전트 아이콘" @12,33 14x14 #A9AEB8
+    text"에이전트 이름" @32,32 #DBDEE1 12/600/lh17 "메인 에이전트"
+    icon"프로필 전환" @186,34 12x12 #A9AEB8
+   □"앞쪽 사용자 프로필" @0,0 224x51 gap9 pad[8,10] r14 #383A40 stroke=#FFFFFF1C/1 shadow=1/4/#00000026
+    □"사용자 아바타" 32x32 jc=center r11 #FFFFFF1A
+     icon"사용자 아이콘" 16x16 #DBDEE1
+    □"사용자 정보" fillxauto col gap1
+     text"사용자 이름" #F2F3F5 12/700/lh17 "사용자"
+     text"기기" #C0C5CD 12/normal/lh17 "내 Mac"
+ □"작업 공간" fillxfill col
+  □"설정 화면" fillxfill col gap20 pad[22,28,20,28] stroke=#FFFFFF1C
+   □"설정 머리" fillxauto
+    □"설정 제목" fillxauto col gap3
+     text"제목" #F2F3F5 18/800/lh26/ls-0.3 "설정"
+     text"설명" #C0C5CD 12/500/lh17 "화면과 사용 환경을 설정합니다."
+    □"매뉴얼" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+     icon"book-open" 14x14 #DBDEE1
+     text"매뉴얼" #DBDEE1 12/600/lh17 "매뉴얼"
+   rectangle"구분선" fillx1 #FFFFFF1C
+   □"설정 본문" fillxauto gap28
+    □"설정 목차" 196xauto col gap5
+     □"화면과 언어" fillx40 gap11 pad[0,12] r11
+      icon"palette" 17x17 #A9AEB8
+      text"화면과 언어" #DBDEE1 13/600/lh19 "화면과 언어"
+     □"음성" fillx40 gap11 pad[0,12] r11
+      icon"volume-2" 17x17 #A9AEB8
+      text"음성" #DBDEE1 13/600/lh19 "음성"
+     □"알림과 대화" fillx40 gap11 pad[0,12] r11
+      icon"bell" 17x17 #A9AEB8
+      text"알림과 대화" #DBDEE1 13/600/lh19 "알림과 대화"
+     □"모델 계정" fillx40 gap11 pad[0,12] r11 [glass plain]
+      icon"key-round" 17x17 #F1EDFF
+      text"모델 계정" #F1EDFF 13/700/lh19 "모델 계정"
+     □"폰과 외부 접속" fillx40 gap11 pad[0,12] r11
+      icon"smartphone" 17x17 #A9AEB8
+      text"폰과 외부 접속" #DBDEE1 13/600/lh19 "폰과 외부 접속"
+     □"보안검사" fillx40 gap11 pad[0,12] r11
+      icon"shield-check" 17x17 #A9AEB8
+      text"보안검사" #DBDEE1 13/600/lh19 "보안검사"
+     □"자동 실행" fillx40 gap11 pad[0,12] r11
+      icon"calendar-clock" 17x17 #A9AEB8
+      text"자동 실행" #DBDEE1 13/600/lh19 "자동 실행"
+     □"업데이트와 정리" fillx40 gap11 pad[0,12] r11
+      icon"refresh-cw" 17x17 #A9AEB8
+      text"업데이트와 정리" #DBDEE1 13/600/lh19 "업데이트와 정리"
+    □"설정 내용 · 모델 계정" fillxauto col gap22
+     □"구역 · 모델 계정" fillxauto col gap12
+      text"모델 계정" #F2F3F5 15/800/lh21/ls-0.3 "모델 계정"
+      text"다시 로그인해야 하는 계정이 있습니다. 그 " fillxauto #F2B3B5 12/600/lh18 "다시 로그인해야 하는 계정이 있습니다. 그 계정의 다시 로그인을 누르세요."
+      □"카드" fillxauto col gap14 pad16 r12 #0000001A stroke=#FFFFFF1C/1
+       □"제공자 머리" fillxauto gap8
+        ellipse"서비스 색" 9x9 claude
+        text"Claude" fillxauto #F2F3F5 14/700/lh20 "Claude"
+        □"계정 추가" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+         icon"plus" 14x14 #DBDEE1
+         text"계정 추가" #DBDEE1 12/600/lh17 "계정 추가"
+        □"API 키 입력" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+         text"API 키 입력" #DBDEE1 12/600/lh17 "API 키 입력"
+       □"계정 1" fillxauto col gap8
+        □"계정 머리" gap8
+         text"계정 1" #DBDEE1 13/600/lh19 "계정 1"
+         □"표시 · 고정됨" pad[3,8] r8 #9C86F52E
+          text"고정됨" #E3DCFF 12/600/lh17 "고정됨"
+        □"줄" gap8
+         □"다시 로그인" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+          text"다시 로그인" #DBDEE1 12/600/lh17 "다시 로그인"
+         □"시험 (짧은 요청 1회 사용)" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+          text"시험 (짧은 요청 1회 사용)" #DBDEE1 12/600/lh17 "시험 (짧은 요청 1회 사용)"
+         □"고정 해제" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+          text"고정 해제" #DBDEE1 12/600/lh17 "고정 해제"
+         □"아래로" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+          text"아래로" #DBDEE1 12/600/lh17 "아래로"
+         □"제거" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+          text"제거" #F2B3B5 12/600/lh17 "제거"
+       rectangle"구분선" fillx1 #FFFFFF1C
+       □"계정 2" fillxauto col gap8
+        □"계정 머리" gap8
+         text"계정 2" #DBDEE1 13/600/lh19 "계정 2"
+         □"표시 · 다시 로그인 필요" pad[3,8] r8 #B4474F38
+          text"다시 로그인 필요" #F2B3B5 12/600/lh17 "다시 로그인 필요"
+        □"줄" gap8
+         □"다시 로그인" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+          text"다시 로그인" #F1EDFF 12/700/lh17 "다시 로그인"
+         □"시험 (짧은 요청 1회 사용)" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+          text"시험 (짧은 요청 1회 사용)" #DBDEE1 12/600/lh17 "시험 (짧은 요청 1회 사용)"
+         □"고정" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+          text"고정" #DBDEE1 12/600/lh17 "고정"
+         □"위로" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+          text"위로" #DBDEE1 12/600/lh17 "위로"
+         □"제거" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+          text"제거" #F2B3B5 12/600/lh17 "제거"
+      □"카드" fillxauto col gap14 pad16 r12 #0000001A stroke=#FFFFFF1C/1
+       □"제공자 머리" fillxauto gap8
+        ellipse"서비스 색" 9x9 chatgpt
+        text"ChatGPT" fillxauto #F2F3F5 14/700/lh20 "ChatGPT"
+        □"표시 · 로그인 안 됨" pad[3,8] r8 #FFFFFF1A
+         text"로그인 안 됨" #DBDEE1 12/600/lh17 "로그인 안 됨"
+        □"로그인" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+         text"로그인" #F1EDFF 12/700/lh17 "로그인"
+      □"카드" fillxauto col gap14 pad16 r12 #0000001A stroke=#FFFFFF1C/1
+       □"기타 제공자" fillxauto gap6
+        icon"chevron-right" 16x16 #A9AEB8
+        text"기타 제공자 (30)" fillxauto #DBDEE1 13/600/lh19 "기타 제공자 (30)"
+       □"키로 쓰는 제공자" fillxauto gap8
+        text"OpenRouter" #DBDEE1 13/600/lh19 "OpenRouter"
+        □"표시 · 끝자리 3a91 키" pad[3,8] r8 #62B08E26
+         text"끝자리 3a91 키" #A3D3BD 12/600/lh17 "끝자리 3a91 키"
+        □"빈 곳" fillx1
+        □"키 바꾸기" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+         text"키 바꾸기" #DBDEE1 12/600/lh17 "키 바꾸기"
+        □"키 제거" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+         text"키 제거" #F2B3B5 12/600/lh17 "키 제거"
+       □"터미널에서만 되는 제공자" fillxauto gap8
+        text"xAI" #DBDEE1 13/600/lh19 "xAI"
+        □"표시 · 터미널 전용 (지원 예" pad[3,8] r8 #FFFFFF1A
+         text"터미널 전용 (지원 예정)" #DBDEE1 12/600/lh17 "터미널 전용 (지원 예정)"
+        □"설명 보기(i)" 24x24 jc=center
+         icon"info" 16x16 #A9AEB8
+        □"빈 곳" fillx1
+        □"API 키 입력" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+         text"API 키 입력" #DBDEE1 12/600/lh17 "API 키 입력"
+     □"구역 · 누른 뒤에 나오는 모습" fillxauto col gap12
+      text"누른 뒤에 나오는 모습" #F2F3F5 15/800/lh21/ls-0.3 "누른 뒤에 나오는 모습"
+      □"모습 셋" fillxauto gap12
+       □"카드" fillxauto col gap10 pad16 r12 #0000001A stroke=#FFFFFF1C/1
+        text"로그인할 때" #DBDEE1 12/700/lh17 "로그인할 때"
+        text"아래 주소를 눌러 승인하면 끝납니다. 이 화" fillxauto #DBDEE1 12/normal/lh18 "아래 주소를 눌러 승인하면 끝납니다. 이 화면은 저절로 넘어갑니다."
+        text"https://example.com/logi" #C2B6FB 12/600/lh17 "https://example.com/login"
+        text"승인이 끝나지 않을 때만 쓰는 예비 칸" #DBDEE1 12/600/lh17 "승인이 끝나지 않을 때만 쓰는 예비 칸"
+        □"코드 넣기" fillxauto gap6
+         □"입력칸 · 코드 붙여 넣기" fillx36 pad[0,12] r9 #383A40 stroke=#FFFFFF30/1
+          text"코드 붙여 넣기" fillxauto #C0C5CD 12/normal/lh17 "코드 붙여 넣기"
+         □"보내기" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+          text"보내기" #F1EDFF 12/700/lh17 "보내기"
+        □"로그인 취소" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+         text"로그인 취소" #DBDEE1 12/600/lh17 "로그인 취소"
+       □"카드" fillxauto col gap10 pad16 r12 #0000001A stroke=#FFFFFF1C/1
+        text"API 키를 넣을 때" #DBDEE1 12/700/lh17 "API 키를 넣을 때"
+        text"Claude API 키" #DBDEE1 12/600/lh17 "Claude API 키"
+        □"입력칸 · 키 입력" fillx36 pad[0,12] r9 #383A40 stroke=#FFFFFF30/1
+         text"키 입력" fillxauto #C0C5CD 12/normal/lh17 "키 입력"
+        □"줄" gap8
+         □"확인하고 저장" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+          text"확인하고 저장" #F1EDFF 12/700/lh17 "확인하고 저장"
+         □"취소" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+          text"취소" #DBDEE1 12/600/lh17 "취소"
+        text"저장했습니다. 키 끝자리는 3a91입니다." fillxauto #A3D3BD 12/normal/lh18 "저장했습니다. 키 끝자리는 3a91입니다."
+       □"카드" fillxauto col gap10 pad16 r12 #0000001A stroke=#D98A8F73/1
+        text"제거할 때" #DBDEE1 12/700/lh17 "제거할 때"
+        text"엔진 에이전트 폴더에서 이 로그인을 지웁니다" fillxauto #DBDEE1 12/normal/lh18 "엔진 에이전트 폴더에서 이 로그인을 지웁니다. 같은\n폴더를 쓰는 터미널의 OMO에서도 사라집니다."
+        □"줄" gap8
+         □"제거" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+          text"제거" #FFDFE0 12/700/lh17 "제거"
+         □"그대로 두기" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+          text"그대로 두기" #DBDEE1 12/600/lh17 "그대로 두기"
+     □"카드" fillxauto col gap6 pad16 r12 #0000001A stroke=#FFFFFF1C/1
+      □"원격 안내" gap6
+       icon"info" 16x16 #A9AEB8
+       text"맥이나 폰 앱에서 로그인하세요" #DBDEE1 12/700/lh17 "맥이나 폰 앱에서 로그인하세요"
+      text"이 화면은 원격 주소로 열려 있습니다. 로그" fillxauto #C0C5CD 12/normal/lh18 "이 화면은 원격 주소로 열려 있습니다. 로그인, 키 입력, 계정 변경은 맥 자체의 게이트웨이 웹 화면(http://127.0.0.1)이나 폰 앱에서만 받습니다. 중간 경로에서 읽히지 않게 하기\n위해서입니다."

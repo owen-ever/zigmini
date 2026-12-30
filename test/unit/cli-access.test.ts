@@ -39,7 +39,7 @@ test("the 설정 panel has the 외부 접속 form and app.js loads it on open an
 	for (const id of ["access-title", "access-current", "access-form", "access-choice", "access-domain", "access-save", "access-message"]) expect(html).toContain(`id="${id}"`);
 	for (const choice of access.ACCESS_CHOICES) expect(html).toMatch(new RegExp(`<option value="${choice}" data-i18n="settings\\.access\\.[a-zA-Z]+">`));
 	const app = read("web/app.js");
-	const open = app.slice(app.indexOf("function openSettings()"), app.indexOf("function closeSettings()"));
+	const open = app.slice(app.indexOf("function openSettings("), app.indexOf("function closeSettings("));
 	expect(open).toContain("void loadAccess();");
 	expect(app).toContain('fetch("/api/access", { method: "POST"');
 });

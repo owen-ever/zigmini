@@ -8,7 +8,9 @@ import * as collaboration from "../../web/collaboration.js";
 import { registryMetadata } from "../../src/agent/fields.ts";
 import { parseAgentDefinition } from "../../src/agent/definition.ts";
 import { dictionaryProblems } from "./i18n-dictionaries.ts";
+import { cssDeclared, PHONE } from "../fixtures/web-page.ts";
 import { GUARDS } from "./agent-collaboration-web.guards.ts";
+import { cssRules } from "./sendmode-web.guards.ts";
 import { appFunction } from "./settings-i18n-web.guards.ts";
 
 // Web side of agent collaboration (agent-collaboration-292 task 11, C-10). The guard cases are the mutation watchers of
@@ -57,7 +59,8 @@ test("C-10 files: the gateway's origin rides on the file rows and app.js draws i
 	expect(area).toContain("const originTag = fileOriginLabel(file);");
 	expect(area).toContain("peSpan(`pe-file-origin ${originTag.origin}`, originTag.text)");
 	expect(appFunction(app, "renderFileConfirm")).toContain("text.textContent = fileDeleteText(file);");
-	expect(read("web/style.css")).toContain(".pe-file-origin.collaboration-copy { color: #a3acff; border-color: #5865f2; }");
+	const origin = (property: string) => cssDeclared(read("web/style.css"), ".pe-file-origin.collaboration-copy", property);
+	expect([origin("color"), origin("border-color")]).toEqual(["var(--accent-ink)", "var(--accent-ink)"]);
 });
 
 test("C-10 dictionaries: every collaboration key exists in English and Korean, the Korean is polite speech and the English carries no Korean", () => {
@@ -128,17 +131,26 @@ test("C-10 app.js: one card per request with the QA selectors, actions through t
 	expect(appFunction(app, "repaintSpeaker")).toContain("refreshCollaborationCards();");
 });
 
-test("C-10 style.css: the card aligns with message text, states are a dot plus a word, and phone widths keep 44px targets without a side stripe", () => {
+test("C-10 style.css: states are a dot plus a word, and phone widths keep 44px targets without a side stripe", () => {
 	const css = read("web/style.css");
-	expect(css).toContain(".collaboration-card { margin: 8px 16px 8px 68px; max-width: 640px; border: 1px solid #4e5058; border-radius: 6px; background: var(--bg-card); padding: 12px; font-size: 14px; }");
 	expect(css).toContain(".collab-state::before { content: \"\"; width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }");
 	for (const tone of ["ok", "busy", "warn", "danger"]) expect(css).toContain(`.collab-state.${tone} { color:`);
-	const phone = css.slice(css.indexOf(".collaboration-card { margin: 8px 8px 8px 16px; max-width: none; }") - 40);
-	expect(phone).toContain("@media (max-width: 640px) {\n\t.collaboration-card { margin: 8px 8px 8px 16px; max-width: none; }");
-	expect(phone).toContain(".collab-actions .text-btn, .collab-file .text-btn { min-height: 44px; min-width: 44px; }");
-	const block = css.slice(css.indexOf(".collaboration-card {"), css.indexOf(".btn { border: 0;"));
-	expect(block).not.toMatch(/border-(left|right|top|bottom): [2-9]px/);
+	for (const button of [".collab-actions .text-btn", ".collab-file .text-btn"]) {
+		expect([cssDeclared(css, button, "min-height", PHONE), cssDeclared(css, button, "min-width", PHONE)], button).toEqual(["44px", "44px"]);
+	}
+	const card = cssRules(css).filter((rule) => /\.collab(?:-|oration-card)/.test(rule.selector));
+	expect(card.some((rule) => rule.selector.includes(".collaboration-card") && rule.body.includes("padding"))).toBe(true);
+	for (const rule of card) expect(rule.body, rule.selector).not.toMatch(/border-(left|right|top|bottom): [2-9]px/);
 	expect(css).toContain(".pe-target-name { flex: none; font-size: 13px; }");
+});
+
+test("C-10 style.css: the card aligns with message text, also at phone width", () => {
+	const css = read("web/style.css");
+	for (const at of ["", PHONE]) {
+		const text = cssDeclared(css, ".msg:not(.mine) .msg-body > :not(.msg-head)", "margin-left", at);
+		const card = at === "" ? cssDeclared(css, ".collaboration-card", "margin").split(" ").at(-1) : cssDeclared(css, ".collaboration-card", "margin-left", at);
+		expect([Number.parseFloat(text) > 0, card], at).toEqual([true, text]);
+	}
 });
 
 for (const guard of GUARDS) test(`agent collaboration web guard: ${guard.name}`, async () => await guard.run(modules));

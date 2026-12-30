@@ -1,0 +1,44 @@
+{
+  "target": "the conversation of a work (web/workchat.js) and its turning mark (web/workchat.css)",
+  "seed": 1389972081,
+  "count": 20,
+  "candidates": 133,
+  "excluded": {},
+  "ms": 619,
+  "results": [
+    {
+      "id": "web/workchat.css#still-drop#0#:root[data-lite] .wc-turning { animation: none; }",
+      "file": "web/workchat.css",
+      "line": 129,
+      "operator": "still-drop",
+      "before": ":root[data-lite] .wc-turning { animation: none; }",
+      "after": ":root[data-lite] .wc-turning {  }",
+      "killedBy": "V03 the turning mark of a running step stands still in the low-spec look and with reduced motion, and it stays in its place: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "web/workchat.css#still-drop#0#@media (prefers-reduced-motion: reduce) { .wc-turning { animation: none; } }",
+      "file": "web/workchat.css",
+      "line": 130,
+      "operator": "still-drop",
+      "before": "@media (prefers-reduced-motion: reduce) { .wc-turning { animation: none; } }",
+      "after": "@media (prefers-reduced-motion: reduce) { .wc-turning {  } }",
+      "killedBy": "V03 the turning mark of a running step stands still in the low-spec look and with reduced motion, and it stays in its place: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "web/workchat.css#look-condition-drop#0#:root[data-lite] .wc-turning { animation: none; }",
+      "file": "web/workchat.css",
+      "line": 129,
+      "operator": "look-condition-drop",
+      "before": ":root[data-lite] .wc-turning { animation: none; }",
+      "after": ".wc-turning { animation: none; }",
+      "killedBy": "V03 the turning mark of a running step stands still in the low-spec look and with reduced motion, and it stays in its place: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 88
+    }
+  ],
+  "survivors": []
+}

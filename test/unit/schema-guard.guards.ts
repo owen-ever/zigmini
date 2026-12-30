@@ -157,7 +157,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		name: "doctor warns only for a global OMO newer than the pinned engine",
 		run: (m) => {
 			strictEqual(m.guard.globalEngineWarning("5.2.0", "5.1.30"),
-				"[경고] 전역 OMO 5.2.0가 게이트웨이 엔진 고정 버전 5.1.30보다 새 버전입니다. 같은 에이전트 폴더를 쓰면 공유 스키마를 올려 게이트웨이 브리지가 멈출 수 있습니다");
+				"[경고] 전역 OMO 5.2.0 버전이 게이트웨이 엔진 고정 버전 5.1.30 버전보다 새 버전입니다. 같은 에이전트 폴더를 쓰면 공유 스키마를 올려 게이트웨이 브리지가 멈출 수 있습니다");
 			strictEqual(m.guard.globalEngineWarning("5.1.30", "5.1.30"), null);
 			strictEqual(m.guard.globalEngineWarning("5.1.29", "5.1.30"), null);
 			strictEqual(m.guard.globalEngineWarning(null, "5.1.30"), null);
@@ -302,13 +302,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		run: (m) => {
 			const notice = m.guard.updateSchemaNotice;
 			deepStrictEqual(notice({ store: { state: "ok", version: 7 }, next: 8, other: { version: "5.1.30", supported: 7 } }), { confirm: true,
-				lines: ["이 업데이트는 공유 스키마를 7→8로 올립니다.", "같은 폴더를 쓰는 다른 OMO 5.1.30은 8를 지원하지 않습니다."] });
+				lines: ["이 업데이트는 공유 스키마를 7→8로 올립니다.", "같은 폴더를 쓰는 다른 OMO 5.1.30 버전은 8 스키마를 지원하지 않습니다."] });
 			deepStrictEqual(notice({ store: { state: "ok", version: 7 }, next: 8, other: { version: "5.2.0", supported: 8 } }).lines[1],
-				"같은 폴더를 쓰는 다른 OMO 5.2.0은 8를 지원합니다.");
+				"같은 폴더를 쓰는 다른 OMO 5.2.0 버전은 8 스키마를 지원합니다.");
 			deepStrictEqual(notice({ store: { state: "ok", version: 7 }, next: 8, other: { version: "5.3.0", supported: 9 } }).lines[1],
-				"같은 폴더를 쓰는 다른 OMO 5.3.0은 8를 지원합니다.");
+				"같은 폴더를 쓰는 다른 OMO 5.3.0 버전은 8 스키마를 지원합니다.");
 			deepStrictEqual(notice({ store: { state: "ok", version: 7 }, next: 8, other: { version: "x", supported: null } }).lines[1],
-				"같은 폴더를 쓰는 다른 OMO x은 8를 지원 여부를 알 수 없습니다.");
+				"같은 폴더를 쓰는 다른 OMO x 버전은 8 스키마를 지원하는지 알 수 없습니다.");
 			deepStrictEqual(notice({ store: { state: "ok", version: 7 }, next: 8, other: null }), { confirm: true, lines: ["이 업데이트는 공유 스키마를 7→8로 올립니다."] });
 			deepStrictEqual(notice({ store: { state: "ok", version: 8 }, next: 8, other: null }), { confirm: false, lines: [] });
 			deepStrictEqual(notice({ store: { state: "missing" }, next: 8, other: null }), { confirm: false, lines: [] });

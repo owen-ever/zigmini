@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The built-in picture of the agent, at every size: Zig of the BI, waiting, with a wide body and no background. web/zigmini-profile.svg is the same drawing. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="240"
+    android:viewportHeight="240">
+    <group android:translateX="120" android:translateY="157" android:scaleX="100" android:scaleY="100">
+        <path android:fillColor="@color/zig_skin" android:pathData="M-0.76 -0.107A0.3 0.3 0 0 1 -0.493 -0.405L0.427 -0.508A0.3 0.3 0 0 1 0.76 -0.21L0.76 0.47A0.27 0.27 0 0 1 0.49 0.74L-0.49 0.74A0.27 0.27 0 0 1 -0.76 0.47Z" />
+        <path android:fillColor="@color/zig_night" android:pathData="M-0.585 0.1a0.201 0.201 0 1 0 0.402 0a0.201 0.201 0 1 0 -0.402 0zM0.183 0.1a0.201 0.201 0 1 0 0.402 0a0.201 0.201 0 1 0 -0.402 0z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M-0.466 0.1a0.082 0.082 0 1 0 0.164 0a0.082 0.082 0 1 0 -0.164 0zM0.302 0.1a0.082 0.082 0 1 0 0.164 0a0.082 0.082 0 1 0 -0.164 0z" />
+        <path android:strokeColor="@color/zig_night" android:strokeWidth="0.079" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M-0.152 0.304L-0.151 0.321L-0.148 0.337L-0.142 0.353L-0.135 0.367L-0.125 0.379L-0.114 0.389L-0.102 0.396L-0.089 0.4L-0.076 0.402L-0.063 0.4L-0.05 0.396L-0.038 0.389L-0.027 0.379L-0.018 0.367L-0.01 0.353L-0.005 0.337L-0.001 0.321L0 0.304L0.001 0.321L0.005 0.337L0.01 0.353L0.018 0.367L0.027 0.379L0.038 0.389L0.05 0.396L0.063 0.4L0.076 0.402L0.089 0.4L0.102 0.396L0.114 0.389L0.125 0.379L0.135 0.367L0.142 0.353L0.148 0.337L0.151 0.321L0.152 0.304" />
+        <group android:translateX="0.07" android:translateY="-0.98" android:scaleX="0.47" android:scaleY="0.47">
+            <path android:fillColor="@color/zig_bolt" android:pathData="M0.235 -0.6A0.067 0.067 0 0 0 0.125 -0.672L-0.456 -0.027A0.136 0.136 0 0 0 -0.355 0.2L-0.269 0.2A0.14 0.14 0 0 1 -0.142 0.399L-0.235 0.6A0.067 0.067 0 0 0 -0.125 0.672L0.456 0.027A0.136 0.136 0 0 0 0.355 -0.2L0.269 -0.2A0.14 0.14 0 0 1 0.142 -0.399Z" />
+        </group>
+    </group>
+</vector>

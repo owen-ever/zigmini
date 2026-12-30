@@ -32,10 +32,11 @@ function pageSource(app: string): string {
 	const state = /^const voice = \{.*\};$/m.exec(app)?.[0];
 	const start = app.indexOf(BLOCK_START), end = app.indexOf(BLOCK_END, start);
 	if (!state || start < 0 || end < 0) throw new Error("app_voice_block_missing");
-	return [state, app.slice(start, end), "renderVoiceToggle();", appFunction(app, "onServerEvent")].join("\n");
+	return [state, app.slice(start, end), "renderVoiceToggle();", appFunction(app, "renderStateSwitch"), appFunction(app, "onServerEvent")].join("\n");
 }
 
 class Node {
+	id = "";
 	readonly attrs = new Map<string, string>();
 	readonly classes = new Set<string>();
 	textContent = "";
@@ -44,7 +45,7 @@ class Node {
 	onclick: () => Promise<void> = async () => {};
 	readonly classList = { toggle: (name: string, on: boolean): void => { if (on) this.classes.add(name); else this.classes.delete(name); }, add: (name: string): void => { this.classes.add(name); } };
 	setAttribute(name: string, value: string): void { this.attrs.set(name, value); }
-	get pressed(): string | undefined { return this.attrs.get("aria-pressed"); }
+	get checked(): string | undefined { return this.attrs.get("aria-checked"); }
 }
 
 /** Stands for every page part these cases do not look at: any read or call of it is allowed and does nothing. */
@@ -62,10 +63,12 @@ function page(m: Modules, options: { setting: Setting; unsupported?: Sentence; s
 	// The slash menu of the page; closed, as on a page where nothing is typed.
 	const slash = { el: { hidden: true } };
 	const nodes = new Map<string, Node>(), stored = new Map(Object.entries(options.stored ?? {}));
-	const node = (id: string): Node => nodes.get(id) ?? nodes.set(id, new Node()).get(id)!;
+	const node = (id: string): Node => nodes.get(id) ?? nodes.set(id, Object.assign(new Node(), { id })).get(id)!;
 	const tracks: { stopped: boolean; stop(): void }[] = [], lines: [string, boolean][] = [], calls: string[] = [];
 	const presses: { type: string; fn: () => void; options: unknown }[] = [];
 	const mic = { asked: 0 };
+	/** Each time the page lets a switch stand at once (landFirst): the switch, and the value it shows by then. */
+	const landed: (string | undefined)[][] = [];
 	const answer = (ok: boolean, body: unknown) => ({ ok, status: ok ? 200 : 503, json: async () => body });
 	class Audio {
 		state = options.audio ?? "running";
@@ -77,6 +80,7 @@ function page(m: Modules, options: { setting: Setting; unsupported?: Sentence; s
 	const context: Record<string, unknown> = {
 		...m.voice, t: m.t, sentenceOf: m.sentenceOf, slash, $: node, els: { app: node("app") }, recorder: null, tts: { enabled: false, audio: null }, wake: { vad: null },
 		...Object.fromEntries(RECORDED.map((name) => [name, () => { calls.push(name); }])),
+		landFirst: (button: Node) => { landed.push([button.id, button.checked]); },
 		systemLine: (text: string, isError: boolean) => { lines.push([text, isError]); },
 		localStorage: { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => { stored.set(key, value); } },
 		document: { addEventListener: (type: string, fn: () => void, how: unknown) => { presses.push({ type, fn, options: how }); } },
@@ -103,12 +107,14 @@ function page(m: Modules, options: { setting: Setting; unsupported?: Sentence; s
 		readVoiceSetting(): Promise<void>; onServerEvent(frame: Record<string, unknown>): void;
 	};
 	return {
-		gateway, mic, tracks, lines, calls, presses, stored, context, slash, clap: node("toggle-clap"), voice: node("toggle-voice"),
-		/** The toggle of a gateway that cannot run voice: whether it can be pressed, its info button, the note's text and the toggle's tip. */
+		gateway, mic, tracks, lines, calls, presses, stored, context, slash, landed, clap: node("toggle-clap"), voice: node("toggle-voice"),
+		/** The switch of a gateway that cannot run voice: whether it can be pressed, its info button, the note's text and the line under the name. */
 		get block() {
 			return { disabled: node("toggle-voice").disabled, why: node("voice-why").hidden ? "hidden" : "shown", note: node("voice-unsupported").textContent,
-				tip: node("toggle-voice").attrs.get("data-tip") };
+				summary: node("toggle-voice-summary").textContent };
 		},
+		/** What the clap switch says about itself in words. */
+		get clapWords(): string { return node("toggle-clap-state").textContent; },
 		get off(): boolean { return node("app").classes.has(m.voice.VOICE_OFF_CLASS); },
 		get tts(): boolean { return (context.tts as { enabled: boolean }).enabled; },
 		/** What a (re)connect does about voice. */
@@ -129,14 +135,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([p.mic.asked, p.lines], [0, []]);
 		await p.connect();
 		await p.connect();
-		deepStrictEqual([p.mic.asked, p.lines, p.off, p.voice.pressed, p.clap.pressed], [0, [], true, "false", "false"]);
+		deepStrictEqual([p.mic.asked, p.lines, p.off, p.voice.checked, p.clap.checked], [0, [], true, "false", "false"]);
 	} },
 	{ name: "V02 with voice on the page asks once, after it has read the setting, and clap detection runs", async run(m) {
 		const p = page(m, { setting: true });
 		await settled();
-		deepStrictEqual([p.mic.asked, p.voice.pressed, p.clap.pressed], [0, "true", "false"]);
+		deepStrictEqual([p.mic.asked, p.voice.checked, p.clap.checked], [0, "true", "false"]);
 		await p.connect();
-		deepStrictEqual([p.mic.asked, p.off, p.voice.pressed, p.clap.pressed, p.presses], [1, false, "true", "true", []]);
+		deepStrictEqual([p.mic.asked, p.off, p.voice.checked, p.clap.checked, p.presses], [1, false, "true", "true", []]);
 		await p.connect();
 		deepStrictEqual([p.mic.asked, p.tracks[0]!.stopped, p.calls, p.lines], [1, false, [], []]);
 	} },
@@ -144,10 +150,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		for (const setting of ["offline", "error", "no value"] as const) {
 			const p = page(m, { setting });
 			await p.connect();
-			deepStrictEqual([p.mic.asked, p.lines, p.off, p.voice.pressed], [0, [], false, "true"], setting);
+			deepStrictEqual([p.mic.asked, p.lines, p.off, p.voice.checked], [0, [], false, "true"], setting);
 			p.gateway.setting = true;
 			await p.connect();
-			deepStrictEqual([p.mic.asked, p.clap.pressed], [1, "true"], setting);
+			deepStrictEqual([p.mic.asked, p.clap.checked], [1, "true"], setting);
 		}
 	} },
 	{ name: "V04 a failed read on a reconnect does not turn voice back on", async run(m) {
@@ -155,19 +161,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await p.connect();
 		p.gateway.setting = "offline";
 		await p.connect();
-		deepStrictEqual([p.mic.asked, p.off, p.voice.pressed], [0, true, "false"]);
+		deepStrictEqual([p.mic.asked, p.off, p.voice.checked], [0, true, "false"]);
 	} },
 	{ name: "V05 the voice button turns everything on and off as before", async run(m) {
 		const p = page(m, { setting: false, stored: { [m.voice.TTS_KEY]: "1" } });
 		await p.connect();
 		p.calls.length = 0;
 		await p.click(p.voice);
-		deepStrictEqual([p.gateway.setting, p.mic.asked, p.off, p.clap.pressed, p.tts, p.calls], [true, 1, false, "true", true, ["renderSlashMenu", "renderTtsToggle"]]);
+		deepStrictEqual([p.gateway.setting, p.mic.asked, p.off, p.clap.checked, p.tts, p.calls], [true, 1, false, "true", true, ["renderSlashMenu", "renderTtsToggle"]]);
 		p.calls.length = 0;
 		let stops = 0;
 		p.context.recorder = { state: "recording", stop: () => { stops += 1; } };
 		await p.click(p.voice);
-		deepStrictEqual([p.gateway.setting, p.tracks[0]!.stopped, p.off, p.clap.pressed, stops], [false, true, true, "false", 1]);
+		deepStrictEqual([p.gateway.setting, p.tracks[0]!.stopped, p.off, p.clap.checked, stops], [false, true, true, "false", 1]);
 		deepStrictEqual(p.calls, ["renderSlashMenu", "stopSpeech", "clearPendingReportSpeech", "stopWake"]);
 		p.context.recorder = { state: "inactive", stop: () => { stops += 1; } };
 		await p.click(p.voice);
@@ -179,9 +185,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await p.connect();
 		await p.updated(true);
 		await p.updated(true);
-		deepStrictEqual([p.mic.asked, p.clap.pressed], [1, "true"]);
+		deepStrictEqual([p.mic.asked, p.clap.checked], [1, "true"]);
 		await p.updated(false);
-		deepStrictEqual([p.mic.asked, p.tracks[0]!.stopped, p.clap.pressed], [1, true, "false"]);
+		deepStrictEqual([p.mic.asked, p.tracks[0]!.stopped, p.clap.checked], [1, true, "false"]);
 	} },
 	{ name: "V07 clap detection the user started while the setting was unknown is not started a second time", async run(m) {
 		const p = page(m, { setting: "offline" });
@@ -190,12 +196,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(p.mic.asked, 1);
 		p.gateway.setting = true;
 		await p.connect();
-		deepStrictEqual([p.mic.asked, p.tracks[0]!.stopped, p.clap.pressed], [1, false, "true"]);
+		deepStrictEqual([p.mic.asked, p.tracks[0]!.stopped, p.clap.checked], [1, false, "true"]);
 	} },
 	{ name: "V08 clap detection the user turned off stays off with voice on", async run(m) {
 		const p = page(m, { setting: true, stored: { [m.voice.CLAP_KEY]: "0" } });
 		await p.connect();
-		deepStrictEqual([p.mic.asked, p.clap.pressed], [0, "false"]);
+		deepStrictEqual([p.mic.asked, p.clap.checked], [0, "false"]);
 	} },
 	{ name: "V09 with voice on, a computer without a microphone still gets the reason, once", async run(m) {
 		const p = page(m, { setting: true, device: false });
@@ -206,21 +212,21 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "V10 clap detection the browser holds back runs from the next press on the page", async run(m) {
 		const p = page(m, { setting: true, audio: "suspended" });
 		await p.connect();
-		deepStrictEqual([p.clap.textContent, p.presses.map(({ type, options }) => ({ type, options }))],
+		deepStrictEqual([p.clapWords, p.presses.map(({ type, options }) => ({ type, options }))],
 			[m.t("voice.clapSuspended"), [{ type: "pointerdown", options: { once: true, capture: true } }]]);
 		p.presses[0]!.fn();
 		await settled();
-		strictEqual(p.clap.textContent, m.t("voice.clapOn"));
+		strictEqual(p.clapWords, m.t("switch.on"));
 	} },
 	// Improvement 700: a gateway that cannot run voice says so in its setting answer, and the page follows that answer alone.
 	{ name: "V11 a gateway that cannot run voice gets a disabled toggle with the sentence; a failed read keeps it, and an answer without the sentence opens the toggle with no reload", async run(m) {
-		const free = { disabled: false, why: "hidden", note: "", tip: m.t("head.voice.tip") };
-		const blocked = { disabled: true, why: "shown", note: m.sentenceOf(NO_VOICE), tip: m.sentenceOf(NO_VOICE) };
+		const free = { disabled: false, why: "hidden", note: "", summary: m.t("head.voice.tip") };
+		const blocked = { disabled: true, why: "shown", note: m.sentenceOf(NO_VOICE), summary: m.sentenceOf(NO_VOICE) };
 		const p = page(m, { setting: false, unsupported: NO_VOICE });
 		await settled();
 		deepStrictEqual(p.block, free, "before the first answer");
 		await p.connect();
-		deepStrictEqual([p.block, p.mic.asked, p.voice.pressed, p.off, p.lines], [blocked, 0, "false", true, []]);
+		deepStrictEqual([p.block, p.mic.asked, p.voice.checked, p.off, p.lines], [blocked, 0, "false", true, []]);
 		for (const failed of ["offline", "error"] as const) {
 			p.gateway.setting = failed;
 			await p.connect();
@@ -230,7 +236,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		p.gateway.setting = false;
 		p.gateway.unsupported = null;
 		await p.connect();
-		deepStrictEqual([p.block, p.voice.pressed, p.off], [free, "false", true]);
+		deepStrictEqual([p.block, p.voice.checked, p.off], [free, "false", true]);
 	} },
 	{ name: "V12 the sentence is applied at once also when the answer says nothing about on or off; an open slash menu is drawn again with each answer and a closed one is left alone", async run(m) {
 		const p = page(m, { setting: "no value", unsupported: NO_VOICE });
@@ -245,6 +251,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		p.gateway.setting = "offline";
 		await p.connect();
 		deepStrictEqual(p.calls, ["renderSlashMenu", "renderSlashMenu"], "a failed read is no answer");
+	} },
+	{ name: "V13 the voice switch lands on a value the gateway told once it shows that value, and a read that tells none lands nothing", async run(m) {
+		const p = page(m, { setting: "offline" });
+		await p.connect();
+		p.gateway.setting = "no value";
+		await p.connect();
+		deepStrictEqual(p.landed, []);
+		p.gateway.setting = false;
+		await p.connect();
+		deepStrictEqual(p.landed, [["toggle-voice", "false"]]);
 	} },
 ];
 

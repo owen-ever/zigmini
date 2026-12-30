@@ -40,6 +40,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: CONTROL, anchor: "export function knowledgeFiles(" },
 	{ file: CONTROL, anchor: "export function patchTargets(" },
 	{ file: CONTROL, anchor: 'if (event.toolName === "apply_patch")' },
+	{ file: CONTROL, anchor: "function linkedFile(path: string): boolean {" },
 	{ file: CONTROL, anchor: "let memoryFile: Buffer | undefined;", lines: 10 },
 	{ file: CONTROL, anchor: "const files = knowledgeFiles(sdk, {", lines: 5 },
 	{ file: CORE, anchor: "\tmove(input: {" },

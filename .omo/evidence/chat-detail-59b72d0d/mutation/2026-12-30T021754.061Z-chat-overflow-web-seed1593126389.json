@@ -1,0 +1,101 @@
+{
+  "target": "bug 54 chat overflow rules (web/style.css)",
+  "seed": 1593126389,
+  "count": 10,
+  "candidates": 30,
+  "excluded": {},
+  "ms": 44,
+  "results": [
+    {
+      "file": "web/style.css",
+      "line": 171,
+      "before": ".msg-body { position: relative; min-width: 0; }",
+      "id": "web/style.css:171:swap:min-width",
+      "operator": "swap-value",
+      "after": ".msg-body { position: relative; min-width: auto; }",
+      "killedBy": "chat-columns-can-shrink: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 169,
+      "before": ".msg:not(.mine) .msg-text { margin-right: 32px; }",
+      "id": "web/style.css:169:swap:margin-right",
+      "operator": "swap-value",
+      "after": ".msg:not(.mine) .msg-text { margin-right: 0; }",
+      "killedBy": "nothing-to-read-lies-under-navigation-controls: a wide page: the lines end 28px before the edge, the buttons take 54px"
+    },
+    {
+      "file": "web/style.css",
+      "line": 374,
+      "before": ".msg-text img { max-width: 100%; height: auto; }",
+      "id": "web/style.css:374:swap:max-width",
+      "operator": "swap-value",
+      "after": ".msg-text img { max-width: none; height: auto; }",
+      "killedBy": "markdown-image-shrinks-to-bubble: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 1610,
+      "before": "\t.msg:not(.mine) .msg-text { margin-right: 48px; }",
+      "id": "web/style.css:1610:delete:margin-right",
+      "operator": "delete-declaration",
+      "after": "\t.msg:not(.mine) .msg-text {  }",
+      "killedBy": "nothing-to-read-lies-under-navigation-controls: a phone: the lines end 50px before the edge, the buttons take 60px"
+    },
+    {
+      "file": "web/style.css",
+      "line": 4,
+      "before": "body { font-family: var(--font-ui); font-size: 14px; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; overflow: hidden; }",
+      "id": "web/style.css:4:swap:overflow-wrap",
+      "operator": "swap-value",
+      "after": "body { font-family: var(--font-ui); font-size: 14px; line-height: 1.45; word-break: keep-all; overflow-wrap: normal; overflow: hidden; }",
+      "killedBy": "long-words-wrap: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 376,
+      "before": ".msg-text pre { background: var(--bar); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; overflow-x: auto; }",
+      "id": "web/style.css:376:swap:overflow-x",
+      "operator": "swap-value",
+      "after": ".msg-text pre { background: var(--bar); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; overflow-x: visible; }",
+      "killedBy": "code-block-scrolls-inside-itself: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 163,
+      "before": ".messages-wrap { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; margin-top: 8px; }",
+      "id": "web/style.css:163:swap:min-height",
+      "operator": "swap-value",
+      "after": ".messages-wrap { position: relative; flex: 1; min-height: auto; display: flex; flex-direction: column; margin-top: 8px; }",
+      "killedBy": "message-viewport-retains-bounded-vertical-scroll: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 19,
+      "before": ".chat, .page { grid-area: 1 / 2; min-width: 0; min-height: 0; }",
+      "id": "web/style.css:19:delete:min-width",
+      "operator": "delete-declaration",
+      "after": ".chat, .page { grid-area: 1 / 2;  min-height: 0; }",
+      "killedBy": "chat-columns-can-shrink: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 374,
+      "before": ".msg-text img { max-width: 100%; height: auto; }",
+      "id": "web/style.css:374:delete:max-width",
+      "operator": "delete-declaration",
+      "after": ".msg-text img {  height: auto; }",
+      "killedBy": "markdown-image-shrinks-to-bubble: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 168,
+      "before": ".messages { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 28px 98px; }",
+      "id": "web/style.css:168:swap:padding",
+      "operator": "swap-value",
+      "after": ".messages { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 28px; }",
+      "killedBy": "nothing-to-read-lies-under-navigation-controls: a wide page: 0 below the last row, the buttons take 86px"
+    }
+  ],
+  "survivors": []
+}

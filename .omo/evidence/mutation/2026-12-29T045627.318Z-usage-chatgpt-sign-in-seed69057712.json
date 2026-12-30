@@ -1,0 +1,190 @@
+{
+  "target": "bug 763 ChatGPT sign-in rows of /usage (src/usage.ts)",
+  "seed": 69057712,
+  "count": 16,
+  "candidates": 21,
+  "excluded": {
+    "src/usage.ts#return-change#0#return null;": "jwtClaims' result is only read as claims?.[name], which is undefined for null, undefined and this string alike",
+    "src/usage.ts#statement-deletion#0#return null;": "jwtClaims' result is only read as claims?.[name], which is undefined for null, undefined and this string alike"
+  },
+  "ms": 1922,
+  "results": [
+    {
+      "id": "src/usage.ts#statement-deletion#0#return record(JSON.parse(Buffer.from(token.split(\".\")[1] ?? \"\", \"base64url\").toString(\"utf8\")));",
+      "file": "src/usage.ts",
+      "line": 157,
+      "operator": "statement-deletion",
+      "before": "\t\treturn record(JSON.parse(Buffer.from(token.split(\".\")[1] ?? \"\", \"base64url\").toString(\"utf8\")));",
+      "after": "",
+      "killedBy": "a rate-limited lookup after another account signed in to the slot does not show the account before it: windows of the account before",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#if (\"cliDir\" in credential) return credential.cliDir;",
+      "file": "src/usage.ts",
+      "line": 175,
+      "operator": "statement-deletion",
+      "before": "\tif (\"cliDir\" in credential) return credential.cliDir;",
+      "after": "",
+      "killedBy": "another Claude account in the slot does not show the account before it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#return text(record(claims?.[\"https://api.openai.com/auth\"])?.chatgpt_account_id) ?? text(claims?.chatgpt_account_id) ?? fallback;",
+      "file": "src/usage.ts",
+      "line": 166,
+      "operator": "statement-deletion",
+      "before": "\treturn text(record(claims?.[\"https://api.openai.com/auth\"])?.chatgpt_account_id) ?? text(claims?.chatgpt_account_id) ?? fallback;",
+      "after": "",
+      "killedBy": "a rate-limited lookup after another account signed in to the slot does not show the account before it: windows of the account before",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#siwc: account.route === \"siwc\",",
+      "file": "src/usage.ts",
+      "line": 207,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tsiwc: account.route === \"siwc\",",
+      "after": "\t\t\t\tsiwc: account.route !== \"siwc\",",
+      "killedBy": "an account signed in with Continue with ChatGPT is not asked at chatgpt.com, alone or beside a legacy account: requests for one siwc account",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/usage.ts#workspace-dropped#0#return `${member}/${jwtAccountId(token, accountId)}`;",
+      "file": "src/usage.ts",
+      "line": 179,
+      "operator": "workspace-dropped",
+      "before": "\treturn `${member}/${jwtAccountId(token, accountId)}`;",
+      "after": "\treturn `${member}/`;",
+      "killedBy": "a rate-limited lookup after another account signed in to the slot does not show the account before it: windows of the account before",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#return `${member}/${jwtAccountId(token, accountId)}`;",
+      "file": "src/usage.ts",
+      "line": 179,
+      "operator": "statement-deletion",
+      "before": "\treturn `${member}/${jwtAccountId(token, accountId)}`;",
+      "after": "",
+      "killedBy": "a rate-limited lookup after another account signed in to the slot does not show the account before it: windows of the account before",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#if (account.siwc && access !== null) return { ...base, status: \"notShared\" };",
+      "file": "src/usage.ts",
+      "line": 475,
+      "operator": "equality-flip",
+      "before": "\tif (account.siwc && access !== null) return { ...base, status: \"notShared\" };",
+      "after": "\tif (account.siwc && access === null) return { ...base, status: \"notShared\" };",
+      "killedBy": "an account signed in with Continue with ChatGPT is not asked at chatgpt.com, alone or beside a legacy account: requests for one siwc account",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/usage.ts#logical-flip#0#if (account.siwc && access !== null) return { ...base, status: \"notShared\" };",
+      "file": "src/usage.ts",
+      "line": 475,
+      "operator": "logical-flip",
+      "before": "\tif (account.siwc && access !== null) return { ...base, status: \"notShared\" };",
+      "after": "\tif (account.siwc || access !== null) return { ...base, status: \"notShared\" };",
+      "killedBy": "an account signed in with Continue with ChatGPT is not asked at chatgpt.com, alone or beside a legacy account: requests for a pool of both",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/usage.ts#claim-dropped#2#const member = text(auth?.chatgpt_account_user_id) ?? text(auth?.chatgpt_user_id) ?? text(auth?.user_id);",
+      "file": "src/usage.ts",
+      "line": 178,
+      "operator": "claim-dropped",
+      "before": "\tconst member = text(auth?.chatgpt_account_user_id) ?? text(auth?.chatgpt_user_id) ?? text(auth?.user_id);",
+      "after": "\tconst member = text(auth?.chatgpt_account_user_id) ?? text(auth?.chatgpt_user_id) ?? null;",
+      "killedBy": "another member of the same Team workspace in the slot is another account, whichever claim names the member: user_id",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/usage.ts#claim-dropped#1#const member = text(auth?.chatgpt_account_user_id) ?? text(auth?.chatgpt_user_id) ?? text(auth?.user_id);",
+      "file": "src/usage.ts",
+      "line": 178,
+      "operator": "claim-dropped",
+      "before": "\tconst member = text(auth?.chatgpt_account_user_id) ?? text(auth?.chatgpt_user_id) ?? text(auth?.user_id);",
+      "after": "\tconst member = text(auth?.chatgpt_account_user_id) ?? null ?? text(auth?.user_id);",
+      "killedBy": "another member of the same Team workspace in the slot is another account, whichever claim names the member: chatgpt_user_id",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/usage.ts#text-without-address#0#ko: \"이 로그인 방식은 남은 한도를 알려 주지 않습니다. ChatGPT 설정의 사용량 페이지에서 볼 수 있습니다: https://chatgpt.com/settings/usage\",",
+      "file": "src/usage.ts",
+      "line": 42,
+      "operator": "text-without-address",
+      "before": "\t\tko: \"이 로그인 방식은 남은 한도를 알려 주지 않습니다. ChatGPT 설정의 사용량 페이지에서 볼 수 있습니다: https://chatgpt.com/settings/usage\",",
+      "after": "\t\tko: \"이 로그인 방식은 남은 한도를 알려 주지 않습니다. ChatGPT 설정의 사용량 페이지에서 볼 수 있습니다: https://chatgpt.com\",",
+      "killedBy": "its row is no failed lookup and points to the usage page of the ChatGPT settings, in English and Korean: ko: the row names the usage page, got: · default (chatgpt-subscription): 이 로그인 방식은 남은 한도를 알려 주지 않습니다. ChatGPT 설정의 사용량 페이지에서 볼 수 있습니다: https://chatgpt.com",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/usage.ts#remembered-by-slot#0#if (row.status === \"ok\") last.set(owned, { windows: row.windows, at: now });",
+      "file": "src/usage.ts",
+      "line": 508,
+      "operator": "remembered-by-slot",
+      "before": "\t\tif (row.status === \"ok\") last.set(owned, { windows: row.windows, at: now });",
+      "after": "\t\tif (row.status === \"ok\") last.set(key, { windows: row.windows, at: now });",
+      "killedBy": "another Claude account in the slot does not show the account before it: its own windows",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/usage.ts#claude-owner-dropped#0#if (\"cliDir\" in credential) return credential.cliDir;",
+      "file": "src/usage.ts",
+      "line": 175,
+      "operator": "claude-owner-dropped",
+      "before": "\tif (\"cliDir\" in credential) return credential.cliDir;",
+      "after": "\tif (\"cliDir\" in credential) return \"\";",
+      "killedBy": "another Claude account in the slot does not show the account before it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#if (account.siwc && access !== null) return { ...base, status: \"notShared\" };",
+      "file": "src/usage.ts",
+      "line": 475,
+      "operator": "statement-deletion",
+      "before": "\tif (account.siwc && access !== null) return { ...base, status: \"notShared\" };",
+      "after": "",
+      "killedBy": "an account signed in with Continue with ChatGPT is not asked at chatgpt.com, alone or beside a legacy account: requests for one siwc account",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/usage.ts#remembered-by-slot#0#const seen = last.get(owned);",
+      "file": "src/usage.ts",
+      "line": 510,
+      "operator": "remembered-by-slot",
+      "before": "\t\t\tconst seen = last.get(owned);",
+      "after": "\t\t\tconst seen = last.get(key);",
+      "killedBy": "another Claude account in the slot does not show the account before it: its own windows",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/usage.ts#whole-token-is-the-owner#0#return `${member}/${jwtAccountId(token, accountId)}`;",
+      "file": "src/usage.ts",
+      "line": 179,
+      "operator": "whole-token-is-the-owner",
+      "before": "\treturn `${member}/${jwtAccountId(token, accountId)}`;",
+      "after": "\treturn `${member}/${token}`;",
+      "killedBy": "a renewed token of the same account still shows its last limit: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    }
+  ],
+  "survivors": []
+}

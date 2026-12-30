@@ -18,7 +18,7 @@ class WorkModelMutationTest {
         "workStatusItemOf" to setOf("model", "currentModel", "childModels", "stopped"),
         "workModelOf" to setOf("provider", "id", "thinkingLevel", "at"),
         "childModelsOf" to setOf("provider", "id", "count"),
-        "stateLabel" to setOf("workstate.stopped"),
+        "stateLabel" to setOf("workstate.stopped", "work", "workstate.work"),
     )
     private val mutator = CodeMutator("dev.zigmini.core.WorkStatusKt", { it in sites }, emptyMap())
     private val labels = CodeMutator("dev.zigmini.app.ui.WorkStatusKt", { it == "stateLabel" }, emptyMap())

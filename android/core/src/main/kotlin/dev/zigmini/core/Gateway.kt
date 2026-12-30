@@ -28,6 +28,7 @@ import java.util.concurrent.atomic.AtomicLong
 class GatewayException(val status: Int, val error: String, val detail: String? = null) : IOException("gateway $status: $error")
 
 private val JSON_TYPE = "application/json".toMediaType()
+private const val FONTS_PATH = "api/settings/fonts"
 
 /**
  * HTTP side of the gateway's app port. Calls block; run them off the main thread.
@@ -113,6 +114,14 @@ class GatewayApi(
         (json as? JsonObject)?.let(::voiceInstallStatusOf) ?: throw GatewayException(res.code, "malformed_voice_install")
     }
 
+    /** `GET /api/usage`: the usage of the signed-in accounts, or null from a gateway older than it (404). [usageFailureOf] reads what it throws. */
+    fun usage(): Usage? = call(request("api/usage").get()).use { res ->
+        if (res.code == 404) return null
+        val json = body(res)
+        if (!res.isSuccessful) throw GatewayException(res.code, (json as? JsonObject)?.str("error") ?: "http_${res.code}")
+        usageOf(json) ?: throw GatewayException(res.code, "malformed_usage")
+    }
+
     /**
      * `POST /api/app/download-link`: the APK link for the system browser. It is a 10-minute link on this gateway's own address,
      * but the browser does not know a pinned gateway's certificate, so there it is the release file on GitHub.
@@ -153,6 +162,32 @@ class GatewayApi(
             ?: throw GatewayException(200, "malformed_notification_settings")
     }
 
+    /** `GET /api/settings/fonts`: the gateway's fonts, or null when it is older than them (404, or an answer that is not a state). */
+    fun fonts(): GatewayFonts? = call(request(FONTS_PATH).get()).use { res ->
+        if (res.code == 404) return null
+        val json = body(res)
+        if (!res.isSuccessful) throw GatewayException(res.code, (json as? JsonObject)?.str("error") ?: "http_${res.code}")
+        gatewayFontsOf(json)
+    }
+
+    /** `PUT /api/settings/fonts`: picks font [id] for the web and every app; null picks the default font. */
+    fun selectFont(id: String?): GatewayFonts {
+        val payload = buildJsonObject { put("selected", id) }
+        return gatewayFontsOf(ok(request(FONTS_PATH).put(payload.toString().toRequestBody(JSON_TYPE))))
+            ?: throw GatewayException(200, "malformed_fonts")
+    }
+
+    /** `GET /api/settings/fonts/<id>`: the font file's bytes. A file larger than [maxBytes] is not read to its end. */
+    fun fontFile(id: String, maxBytes: Long): ByteArray {
+        require(isFontId(id)) { "not a font id" }
+        return call(request("$FONTS_PATH/$id").get()).use { res ->
+            if (!res.isSuccessful) throw GatewayException(res.code, bodyJson(res).str("error") ?: "http_${res.code}")
+            val source = res.body?.source() ?: throw GatewayException(res.code, "empty_font")
+            if (source.request(maxBytes + 1)) throw GatewayException(res.code, "font_too_large")
+            source.readByteArray()
+        }
+    }
+
     /** `GET /api/update/status` (plan Todo 22): the gateway's new version check, or null when it did not answer. */
     fun updateStatus(): JsonElement? = runCatching {
         call(request("api/update/status").get()).use { res -> if (res.isSuccessful) body(res) else null }
@@ -179,6 +214,12 @@ class GatewayApi(
             if (!res.isSuccessful) throw GatewayException(res.code, (json as? JsonObject)?.str("error") ?: "http_${res.code}")
             workStatusOf(json) ?: throw GatewayException(res.code, "malformed_work_status")
         }
+    }
+
+    /** `GET /api/works/:id`: what the board does not show of one work. A work that is gone throws `work_not_found` (404). */
+    fun workDetail(id: String): WorkDetail {
+        val url = base.newBuilder().addPathSegments("api/works").addPathSegment(id).build()
+        return workDetailOf(ok(withAuth(Request.Builder().url(url)).get())) ?: throw GatewayException(200, "malformed_work_detail")
     }
 
     /**

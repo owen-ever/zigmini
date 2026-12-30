@@ -1,0 +1,187 @@
+{
+  "target": "the to-do list of a work (web/worktodo.js)",
+  "seed": 2036199573,
+  "count": 16,
+  "candidates": 40,
+  "excluded": {},
+  "ms": 1605,
+  "results": [
+    {
+      "id": "web/worktodo.js#negation-removal#0#if (typeof phase?.name !== \"string\" || !Array.isArray(phase.tasks)) return undefined;",
+      "file": "web/worktodo.js",
+      "line": 22,
+      "operator": "negation-removal",
+      "before": "\t\tif (typeof phase?.name !== \"string\" || !Array.isArray(phase.tasks)) return undefined;",
+      "after": "\t\tif (typeof phase?.name !== \"string\" || Array.isArray(phase.tasks)) return undefined;",
+      "killedBy": "S01 a work's list is loading until the gateway answers, and then it is the list or the line that the work has none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/worktodo.js#logical-flip#0#if (typeof phase?.name !== \"string\" || !Array.isArray(phase.tasks)) return undefined;",
+      "file": "web/worktodo.js",
+      "line": 22,
+      "operator": "logical-flip",
+      "before": "\t\tif (typeof phase?.name !== \"string\" || !Array.isArray(phase.tasks)) return undefined;",
+      "after": "\t\tif (typeof phase?.name !== \"string\" && !Array.isArray(phase.tasks)) return undefined;",
+      "killedBy": "P01 a frame that is not the open work's list in the form of the contract changes nothing: null is not an object (evaluating 'phase.tasks')",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/worktodo.js#statement-deletion#0#return { el: part(\"div\", \"wt-phase\", ...(name === \"\" ? [] : [worded(part(\"h4\", \"wt-phase-name\"), name)]), tasks), tasks, rows: new Map() };",
+      "file": "web/worktodo.js",
+      "line": 90,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { el: part(\"div\", \"wt-phase\", ...(name === \"\" ? [] : [worded(part(\"h4\", \"wt-phase-name\"), name)]), tasks), tasks, rows: new Map() };",
+      "after": "",
+      "killedBy": "S01 a work's list is loading until the gateway answers, and then it is the list or the line that the work has none: Cannot destructure property 'el' from null or undefined value",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/worktodo.js#equality-flip#0#if (box.children[at] !== el) box.insertBefore(el, box.children[at] ?? null);",
+      "file": "web/worktodo.js",
+      "line": 56,
+      "operator": "equality-flip",
+      "before": "\t\tif (box.children[at] !== el) box.insertBefore(el, box.children[at] ?? null);",
+      "after": "\t\tif (box.children[at] === el) box.insertBefore(el, box.children[at] ?? null);",
+      "killedBy": "S01 a work's list is loading until the gateway answers, and then it is the list or the line that the work has none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/worktodo.js#equality-flip#0#worded(hint, quiet === null ? \"\" : t(quiet));",
+      "file": "web/worktodo.js",
+      "line": 109,
+      "operator": "equality-flip",
+      "before": "\t\tworded(hint, quiet === null ? \"\" : t(quiet));",
+      "after": "\t\tworded(hint, quiet !== null ? \"\" : t(quiet));",
+      "killedBy": "F01 opening a work, another one, a new connection and closing send the frames of the contract: no_text:null",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/worktodo.js#equality-flip#2#const quiet = openId === null ? null : phases === undefined ? \"worktodo.loading\" : phases === null ? \"worktodo.none\" : null;",
+      "file": "web/worktodo.js",
+      "line": 107,
+      "operator": "equality-flip",
+      "before": "\t\tconst quiet = openId === null ? null : phases === undefined ? \"worktodo.loading\" : phases === null ? \"worktodo.none\" : null;",
+      "after": "\t\tconst quiet = openId === null ? null : phases === undefined ? \"worktodo.loading\" : phases !== null ? \"worktodo.none\" : null;",
+      "killedBy": "S01 a work's list is loading until the gateway answers, and then it is the list or the line that the work has none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/worktodo.js#equality-flip#0#const total = tasks.filter((task) => task.status !== \"abandoned\").length;",
+      "file": "web/worktodo.js",
+      "line": 104,
+      "operator": "equality-flip",
+      "before": "\t\tconst total = tasks.filter((task) => task.status !== \"abandoned\").length;",
+      "after": "\t\tconst total = tasks.filter((task) => task.status === \"abandoned\").length;",
+      "killedBy": "S01 a work's list is loading until the gateway answers, and then it is the list or the line that the work has none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/worktodo.js#equality-flip#0#return { el: part(\"div\", \"wt-phase\", ...(name === \"\" ? [] : [worded(part(\"h4\", \"wt-phase-name\"), name)]), tasks), tasks, rows: new Map() };",
+      "file": "web/worktodo.js",
+      "line": 90,
+      "operator": "equality-flip",
+      "before": "\t\treturn { el: part(\"div\", \"wt-phase\", ...(name === \"\" ? [] : [worded(part(\"h4\", \"wt-phase-name\"), name)]), tasks), tasks, rows: new Map() };",
+      "after": "\t\treturn { el: part(\"div\", \"wt-phase\", ...(name !== \"\" ? [] : [worded(part(\"h4\", \"wt-phase-name\"), name)]), tasks), tasks, rows: new Map() };",
+      "killedBy": "S01 a work's list is loading until the gateway answers, and then it is the list or the line that the work has none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/worktodo.js#negation-removal#0#if (typeof task?.text !== \"string\" || !STATES.includes(task.status)) return undefined;",
+      "file": "web/worktodo.js",
+      "line": 25,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (typeof task?.text !== \"string\" || !STATES.includes(task.status)) return undefined;",
+      "after": "\t\t\tif (typeof task?.text !== \"string\" || STATES.includes(task.status)) return undefined;",
+      "killedBy": "S01 a work's list is loading until the gateway answers, and then it is the list or the line that the work has none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/worktodo.js#return-change#0#if (list === null) return null;",
+      "file": "web/worktodo.js",
+      "line": 18,
+      "operator": "return-change",
+      "before": "\tif (list === null) return null;",
+      "after": "\tif (list === null) return \"context_changed\";",
+      "killedBy": "S01 a work's list is loading until the gateway answers, and then it is the list or the line that the work has none: shown.flatMap is not a function. (In 'shown.flatMap((phase) => phase.tasks)', 'shown.flatMap' is undefined)",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/worktodo.js#literal-swap#0#const STATES = [\"pending\", \"in_progress\", \"completed\", \"abandoned\"];",
+      "file": "web/worktodo.js",
+      "line": 8,
+      "operator": "literal-swap",
+      "before": "const STATES = [\"pending\", \"in_progress\", \"completed\", \"abandoned\"];",
+      "after": "const STATES = [\"needs_review\", \"in_progress\", \"completed\", \"abandoned\"];",
+      "killedBy": "S01 a work's list is loading until the gateway answers, and then it is the list or the line that the work has none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/worktodo.js#logical-flip#0#if (typeof task?.text !== \"string\" || !STATES.includes(task.status)) return undefined;",
+      "file": "web/worktodo.js",
+      "line": 25,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (typeof task?.text !== \"string\" || !STATES.includes(task.status)) return undefined;",
+      "after": "\t\t\tif (typeof task?.text !== \"string\" && !STATES.includes(task.status)) return undefined;",
+      "killedBy": "P01 a frame that is not the open work's list in the form of the contract changes nothing: null is not an object (evaluating 'task.status')",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/worktodo.js#equality-flip#0#worded(count, count.hidden ? \"\" : t(\"worktodo.count\", { done: tasks.filter((task) => task.status === \"completed\").length, total }));",
+      "file": "web/worktodo.js",
+      "line": 106,
+      "operator": "equality-flip",
+      "before": "\t\tworded(count, count.hidden ? \"\" : t(\"worktodo.count\", { done: tasks.filter((task) => task.status === \"completed\").length, total }));",
+      "after": "\t\tworded(count, count.hidden ? \"\" : t(\"worktodo.count\", { done: tasks.filter((task) => task.status !== \"completed\").length, total }));",
+      "killedBy": "S01 a work's list is loading until the gateway answers, and then it is the list or the line that the work has none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/worktodo.js#equality-flip#0#return phases.length === 0 ? null : phases;",
+      "file": "web/worktodo.js",
+      "line": 30,
+      "operator": "equality-flip",
+      "before": "\treturn phases.length === 0 ? null : phases;",
+      "after": "\treturn phases.length !== 0 ? null : phases;",
+      "killedBy": "S01 a work's list is loading until the gateway answers, and then it is the list or the line that the work has none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/worktodo.js#equality-flip#0#if (typeof phase?.name !== \"string\" || !Array.isArray(phase.tasks)) return undefined;",
+      "file": "web/worktodo.js",
+      "line": 22,
+      "operator": "equality-flip",
+      "before": "\t\tif (typeof phase?.name !== \"string\" || !Array.isArray(phase.tasks)) return undefined;",
+      "after": "\t\tif (typeof phase?.name === \"string\" || !Array.isArray(phase.tasks)) return undefined;",
+      "killedBy": "S01 a work's list is loading until the gateway answers, and then it is the list or the line that the work has none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/worktodo.js#equality-flip#0#if (list === undefined) return;",
+      "file": "web/worktodo.js",
+      "line": 153,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (list === undefined) return;",
+      "after": "\t\t\tif (list !== undefined) return;",
+      "killedBy": "S01 a work's list is loading until the gateway answers, and then it is the list or the line that the work has none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    }
+  ],
+  "survivors": []
+}

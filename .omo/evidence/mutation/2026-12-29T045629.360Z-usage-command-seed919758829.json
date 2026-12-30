@@ -1,0 +1,189 @@
+{
+  "target": "Todo 25 and bug 433 /usage command (src/usage.ts)",
+  "seed": 919758829,
+  "count": 16,
+  "candidates": 122,
+  "excluded": {},
+  "ms": 1928,
+  "results": [
+    {
+      "id": "src/usage.ts#statement-deletion#0#if (account.kind === null) return { ...base, status: \"unsupported\" };",
+      "file": "src/usage.ts",
+      "line": 472,
+      "operator": "statement-deletion",
+      "before": "\tif (account.kind === null) return { ...base, status: \"unsupported\" };",
+      "after": "",
+      "killedBy": "expiry-boundary-missing-token-and-unsupported: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/usage.ts#equality-flip#1#if (access !== null && (expires === null || expires > now)) return request(base, renewed, kind, access, now, deps);",
+      "file": "src/usage.ts",
+      "line": 465,
+      "operator": "equality-flip",
+      "before": "\t\tif (access !== null && (expires === null || expires > now)) return request(base, renewed, kind, access, now, deps);",
+      "after": "\t\tif (access !== null && (expires !== null || expires > now)) return request(base, renewed, kind, access, now, deps);",
+      "killedBy": "expired-claude-login-shows-what-the-engine-holds-after-a-look: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#if (rows.length === 0) return `${say(USAGE_TEXT.title)}\\n${say(USAGE_TEXT.noAccounts)}`;",
+      "file": "src/usage.ts",
+      "line": 530,
+      "operator": "equality-flip",
+      "before": "\tif (rows.length === 0) return `${say(USAGE_TEXT.title)}\\n${say(USAGE_TEXT.noAccounts)}`;",
+      "after": "\tif (rows.length !== 0) return `${say(USAGE_TEXT.title)}\\n${say(USAGE_TEXT.noAccounts)}`;",
+      "killedBy": "rate-limited-keeps-last-windows: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#if (look.signInNeeded?.includes(account.name)) return { ...base, status: \"failed\", cause: \"sign_in\", detail: say(USAGE_TEXT.signInEnded) };",
+      "file": "src/usage.ts",
+      "line": 456,
+      "operator": "statement-deletion",
+      "before": "\tif (look.signInNeeded?.includes(account.name)) return { ...base, status: \"failed\", cause: \"sign_in\", detail: say(USAGE_TEXT.signInEnded) };",
+      "after": "",
+      "killedBy": "expired-token-that-the-engine-renewed-is-read-again-and-asked-with: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#return request(base, account, account.kind, access, now, deps);",
+      "file": "src/usage.ts",
+      "line": 479,
+      "operator": "statement-deletion",
+      "before": "\treturn request(base, account, account.kind, access, now, deps);",
+      "after": "",
+      "killedBy": "pool-slots-pin-and-email-redaction: undefined is not an object (evaluating 'row.status')",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#return deps.engineLook === undefined ? { ...base, status: \"expired\" } : lookupExpired(base, account, account.kind, now, deps, deps.engineLook);",
+      "file": "src/usage.ts",
+      "line": 477,
+      "operator": "statement-deletion",
+      "before": "\t\treturn deps.engineLook === undefined ? { ...base, status: \"expired\" } : lookupExpired(base, account, account.kind, now, deps, deps.engineLook);",
+      "after": "",
+      "killedBy": "expiry-boundary-missing-token-and-unsupported: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#const remaining = say(USAGE_TEXT.remaining, { label: window.label === \"기간\" ? say(USAGE_TEXT.period) : window.label, percent: window.remaining });",
+      "file": "src/usage.ts",
+      "line": 525,
+      "operator": "equality-flip",
+      "before": "\tconst remaining = say(USAGE_TEXT.remaining, { label: window.label === \"기간\" ? say(USAGE_TEXT.period) : window.label, percent: window.remaining });",
+      "after": "\tconst remaining = say(USAGE_TEXT.remaining, { label: window.label !== \"기간\" ? say(USAGE_TEXT.period) : window.label, percent: window.remaining });",
+      "killedBy": "rate-limited-keeps-last-windows: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#return { access: text(oauth?.accessToken), expires: finite(oauth?.expiresAt) };",
+      "file": "src/usage.ts",
+      "line": 252,
+      "operator": "statement-deletion",
+      "before": "\treturn { access: text(oauth?.accessToken), expires: finite(oauth?.expiresAt) };",
+      "after": "",
+      "killedBy": "claude-cli-account-reads-its-own-keychain-item: Cannot destructure property 'access' from null or undefined value",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#const timedOut = error instanceof Error && (error.name === \"TimeoutError\" || error.name === \"AbortError\");",
+      "file": "src/usage.ts",
+      "line": 493,
+      "operator": "equality-flip",
+      "before": "\t\tconst timedOut = error instanceof Error && (error.name === \"TimeoutError\" || error.name === \"AbortError\");",
+      "after": "\t\tconst timedOut = error instanceof Error && (error.name !== \"TimeoutError\" || error.name === \"AbortError\");",
+      "killedBy": "timeout-abort-and-connection-errors: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#const own: UsageDeps = look === undefined ? deps : { ...deps, engineLook: (provider) => looks.get(provider) ?? looks.set(provider, beforeDeadline(look(provider), deps.schedule)).get(provider)! };",
+      "file": "src/usage.ts",
+      "line": 503,
+      "operator": "equality-flip",
+      "before": "\tconst own: UsageDeps = look === undefined ? deps : { ...deps, engineLook: (provider) => looks.get(provider) ?? looks.set(provider, beforeDeadline(look(provider), deps.schedule)).get(provider)! };",
+      "after": "\tconst own: UsageDeps = look !== undefined ? deps : { ...deps, engineLook: (provider) => looks.get(provider) ?? looks.set(provider, beforeDeadline(look(provider), deps.schedule)).get(provider)! };",
+      "killedBy": "expiry-boundary-missing-token-and-unsupported: look is not a function. (In 'look(provider)', 'look' is undefined)",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#return windows.length > 0 ? { ...base, status: \"ok\", windows } : { ...base, status: \"failed\", detail: say(USAGE_TEXT.noUsage) };",
+      "file": "src/usage.ts",
+      "line": 491,
+      "operator": "statement-deletion",
+      "before": "\t\treturn windows.length > 0 ? { ...base, status: \"ok\", windows } : { ...base, status: \"failed\", detail: say(USAGE_TEXT.noUsage) };",
+      "after": "",
+      "killedBy": "pool-slots-pin-and-email-redaction: undefined is not an object (evaluating 'row.status')",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/usage.ts#logical-flip#1#if (access !== null && (expires === null || expires > now)) return request(base, renewed, kind, access, now, deps);",
+      "file": "src/usage.ts",
+      "line": 465,
+      "operator": "logical-flip",
+      "before": "\t\tif (access !== null && (expires === null || expires > now)) return request(base, renewed, kind, access, now, deps);",
+      "after": "\t\tif (access !== null && (expires === null && expires > now)) return request(base, renewed, kind, access, now, deps);",
+      "killedBy": "expired-token-that-the-engine-renewed-is-read-again-and-asked-with: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/usage.ts#number-shift#0#kind === \"claude\" ? claudeWindow(label, usedPercent, epoch(resetsAt)) : windowOf(label, usedPercent, epoch(resetsAt), windowMinutes === undefined ? null : windowMinutes * 60));",
+      "file": "src/usage.ts",
+      "line": 460,
+      "operator": "number-shift",
+      "before": "\t\tkind === \"claude\" ? claudeWindow(label, usedPercent, epoch(resetsAt)) : windowOf(label, usedPercent, epoch(resetsAt), windowMinutes === undefined ? null : windowMinutes * 60));",
+      "after": "\t\tkind === \"claude\" ? claudeWindow(label, usedPercent, epoch(resetsAt)) : windowOf(label, usedPercent, epoch(resetsAt), windowMinutes === undefined ? null : windowMinutes * 61));",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 71
+    },
+    {
+      "id": "src/usage.ts#number-shift#1#const resetsAt = at !== null ? at * 1000 : after !== null ? now + after * 1000 : null;",
+      "file": "src/usage.ts",
+      "line": 330,
+      "operator": "number-shift",
+      "before": "\t\tconst resetsAt = at !== null ? at * 1000 : after !== null ? now + after * 1000 : null;",
+      "after": "\t\tconst resetsAt = at !== null ? at * 1000 : after !== null ? now + after * 1001 : null;",
+      "killedBy": "codex-windows-sorted-by-span-with-reset-sources: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#return deps.engineLook === undefined ? { ...base, status: \"expired\" } : lookupExpired(base, account, account.kind, now, deps, deps.engineLook);",
+      "file": "src/usage.ts",
+      "line": 477,
+      "operator": "equality-flip",
+      "before": "\t\treturn deps.engineLook === undefined ? { ...base, status: \"expired\" } : lookupExpired(base, account, account.kind, now, deps, deps.engineLook);",
+      "after": "\t\treturn deps.engineLook !== undefined ? { ...base, status: \"expired\" } : lookupExpired(base, account, account.kind, now, deps, deps.engineLook);",
+      "killedBy": "expiry-boundary-missing-token-and-unsupported: engineLook is not a function. (In 'engineLook(account.provider)', 'engineLook' is undefined)",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#const windows = limits === undefined || limits.error !== undefined ? [] : limits.windows.flatMap(({ label, usedPercent, resetsAt, windowMinutes }) =>",
+      "file": "src/usage.ts",
+      "line": 459,
+      "operator": "equality-flip",
+      "before": "\tconst windows = limits === undefined || limits.error !== undefined ? [] : limits.windows.flatMap(({ label, usedPercent, resetsAt, windowMinutes }) =>",
+      "after": "\tconst windows = limits !== undefined || limits.error !== undefined ? [] : limits.windows.flatMap(({ label, usedPercent, resetsAt, windowMinutes }) =>",
+      "killedBy": "expired-claude-login-shows-what-the-engine-holds-after-a-look: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    }
+  ],
+  "survivors": [
+    "src/usage.ts#number-shift#0#kind === \"claude\" ? claudeWindow(label, usedPercent, epoch(resetsAt)) : windowOf(label, usedPercent, epoch(resetsAt), windowMinutes === undefined ? null : windowMinutes * 60));"
+  ]
+}

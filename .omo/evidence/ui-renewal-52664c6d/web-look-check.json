@@ -1,0 +1,108 @@
+{
+	"how": "Aside, own background tab, 1440x900, test/preview/pages-server.ts; the settings' own buttons were pressed. The preview keeps localStorage per tab, so a reload is checked on an isolated gateway instead.",
+	"start": {
+		"page": "rgb(252, 252, 253)",
+		"ink": "rgb(58, 61, 71)",
+		"theme": "light",
+		"lite": false,
+		"blur": [
+			"send-mode ultra",
+			"send-mode swarm"
+		],
+		"running": [
+			"logo:send-wave-slide",
+			"logo:send-wave-bob",
+			"pills:send-wave-slide",
+			"pills:send-wave-bob",
+			"pills:send-turn",
+			"[object SVGAnimatedString]:ws-flow"
+		]
+	},
+	"dark": {
+		"page": "rgb(49, 51, 56)",
+		"ink": "rgb(219, 222, 225)",
+		"theme": "dark",
+		"lite": false,
+		"blur": [
+			"send-mode ultra",
+			"send-mode swarm"
+		],
+		"running": [
+			"toggle-lite:background-color",
+			"logo:send-wave-slide",
+			"logo:send-wave-bob"
+		],
+		"checked": "dark",
+		"stored": "dark"
+	},
+	"light": {
+		"page": "rgb(252, 252, 253)",
+		"ink": "rgb(58, 61, 71)",
+		"theme": "light",
+		"lite": false,
+		"blur": [
+			"send-mode ultra",
+			"send-mode swarm"
+		],
+		"running": [
+			"toggle-lite:background-color",
+			"logo:send-wave-slide",
+			"logo:send-wave-bob"
+		],
+		"checked": "light",
+		"stored": "light"
+	},
+	"system": {
+		"page": "rgb(252, 252, 253)",
+		"ink": "rgb(58, 61, 71)",
+		"theme": "(device)",
+		"lite": false,
+		"blur": [
+			"send-mode ultra",
+			"send-mode swarm"
+		],
+		"running": [
+			"logo:send-wave-slide",
+			"logo:send-wave-bob"
+		],
+		"checked": "system",
+		"stored": "system"
+	},
+	"deviceDark": false,
+	"liteStored": "1",
+	"liteSwitch": "true",
+	"lowSpec": {
+		"page": "rgb(252, 252, 253)",
+		"ink": "rgb(58, 61, 71)",
+		"theme": "(device)",
+		"lite": true,
+		"blur": [],
+		"running": [],
+		"pills": [
+			[
+				"ultra",
+				"visible",
+				"1",
+				"rgb(47, 24, 144) 0px 0px 0px 1px inset"
+			],
+			[
+				"swarm",
+				"visible",
+				"1",
+				"rgb(107, 20, 32) 0px 0px 0px 1px inset"
+			]
+		]
+	},
+	"errors": [],
+	"workStatusMoves": {
+		"how": "chat page, work=normal, dark, frames of the canvas read for 2.5 s after 7 s; a frame read while the canvas was empty does not count",
+		"lowSpec": {
+			"drawn": 74,
+			"moved": 74
+		},
+		"liquid": {
+			"drawn": 73,
+			"moved": 73
+		}
+	}
+}

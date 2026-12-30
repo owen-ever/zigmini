@@ -33,14 +33,18 @@ test("the keydown handler passes the page and focused-field selection, so Ctrl+C
 	expect(handler.indexOf("if (!panel) return;")).toBeLessThan(handler.indexOf("ev.preventDefault();"));
 });
 
-test("the header puts 확인함 just left of 이벤트, both exposing open state, shortcut and a tooltip with the key", async () => {
+test("the menu holds 확인함 and the chat's own menu 이벤트, both exposing open state, shortcut and a tooltip with the key", async () => {
 	const html = await Bun.file(new URL("../../web/index.html", import.meta.url)).text();
 	const buttons = [...html.matchAll(/<button[^>]*id="(toggle-[a-z]+)"[^>]*>/g)].map((m) => ({ id: m[1], tag: m[0] }));
-	const ids = buttons.map((b) => b.id);
-	expect(ids.indexOf("toggle-dev") - ids.indexOf("toggle-inbox")).toBe(1);
+	const part = (start: string, end: string) => html.slice(html.indexOf(start), html.indexOf(end, html.indexOf(start)));
+	expect(part('<nav class="side-nav"', "</nav>")).toContain('id="toggle-inbox"');
+	expect(part('<div class="menu head-menu"', "</div>")).toContain('id="toggle-dev"');
 	const inbox = buttons.find((b) => b.id === "toggle-inbox")!.tag;
 	const dev = buttons.find((b) => b.id === "toggle-dev")!.tag;
-	expect(inbox).toContain('aria-expanded="false"');
+	// The inbox is a screen of the menu: while it shows, its control is marked as the current one (web/pages.js).
+	const [app, pages] = await Promise.all(["app", "pages"].map((name) => Bun.file(new URL(`../../web/${name}.js`, import.meta.url)).text()));
+	expect(app).toContain('inbox: () => $("toggle-inbox")');
+	expect(pages).toContain('if (page === at) el?.setAttribute("aria-current", "page");\n\t\t\telse el?.removeAttribute("aria-current");');
 	expect(inbox).toContain('aria-controls="inbox"');
 	expect(inbox).toContain('aria-keyshortcuts="Control+C"');
 	// The tooltip text is the UI-language dictionary's (data-i18n-tip); both languages name the key.

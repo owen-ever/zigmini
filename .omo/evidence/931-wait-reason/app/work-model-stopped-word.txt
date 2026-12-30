@@ -1,0 +1,6 @@
+seed=516167888399
+candidates=3 excluded=0
+stateLabel#38:work->mutant_3451715166 killed: AssertionError
+stateLabel#53:workstate.stopped->mutant_1602185596 killed: AssertionError
+stateLabel#41:workstate.work->mutant_1306435143 killed: AssertionError
+survivors=0

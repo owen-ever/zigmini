@@ -1,0 +1,359 @@
+{
+	"display": "1080x2340",
+	"filmed": [
+		{
+			"name": "more-light",
+			"display": "1080x2340",
+			"rois": {
+				"tts": [
+					917,
+					1106,
+					1033,
+					1222
+				],
+				"hand": [
+					147,
+					1630,
+					483,
+					1746
+				]
+			}
+		},
+		{
+			"name": "more-turned-light",
+			"display": "1080x2340",
+			"rois": {
+				"tts": [
+					917,
+					1106,
+					1033,
+					1222
+				],
+				"hand": [
+					147,
+					1630,
+					483,
+					1746
+				]
+			}
+		},
+		{
+			"name": "more-lowspec-light",
+			"display": "1080x2340",
+			"rois": {
+				"low": [
+					917,
+					1282,
+					1033,
+					1398
+				],
+				"tts": [
+					917,
+					1106,
+					1033,
+					1222
+				],
+				"hand": [
+					147,
+					1630,
+					483,
+					1746
+				]
+			}
+		},
+		{
+			"name": "security-light",
+			"display": "1080x2340",
+			"rois": {
+				"engine": [
+					917,
+					382,
+					1033,
+					498
+				],
+				"output": [
+					917,
+					603,
+					1033,
+					719
+				]
+			}
+		},
+		{
+			"name": "security-turned-light",
+			"display": "1080x2340",
+			"rois": {
+				"engine": [
+					917,
+					382,
+					1033,
+					498
+				],
+				"output": [
+					917,
+					603,
+					1033,
+					719
+				]
+			}
+		},
+		{
+			"name": "security-lowspec-light",
+			"display": "1080x2340",
+			"rois": {
+				"engine": [
+					917,
+					382,
+					1033,
+					498
+				],
+				"output": [
+					917,
+					603,
+					1033,
+					719
+				]
+			}
+		},
+		{
+			"name": "usage-light",
+			"display": "1080x2340",
+			"rois": {
+				"side": [
+					819,
+					245,
+					1033,
+					319
+				]
+			}
+		},
+		{
+			"name": "usage-turned-light",
+			"display": "1080x2340",
+			"rois": {
+				"side": [
+					819,
+					245,
+					1033,
+					319
+				]
+			}
+		},
+		{
+			"name": "usage-lowspec-light",
+			"display": "1080x2340",
+			"rois": {
+				"side": [
+					819,
+					245,
+					1033,
+					319
+				]
+			}
+		},
+		{
+			"name": "more-dark",
+			"display": "1080x2340",
+			"rois": {
+				"tts": [
+					917,
+					1106,
+					1033,
+					1222
+				],
+				"hand": [
+					147,
+					1630,
+					483,
+					1746
+				]
+			}
+		},
+		{
+			"name": "more-turned-dark",
+			"display": "1080x2340",
+			"rois": {
+				"tts": [
+					917,
+					1106,
+					1033,
+					1222
+				],
+				"hand": [
+					147,
+					1630,
+					483,
+					1746
+				]
+			}
+		},
+		{
+			"name": "more-lowspec-dark",
+			"display": "1080x2340",
+			"rois": {
+				"low": [
+					917,
+					1282,
+					1033,
+					1398
+				],
+				"tts": [
+					917,
+					1106,
+					1033,
+					1222
+				],
+				"hand": [
+					147,
+					1630,
+					483,
+					1746
+				]
+			}
+		},
+		{
+			"name": "security-dark",
+			"display": "1080x2340",
+			"rois": {
+				"engine": [
+					917,
+					382,
+					1033,
+					498
+				],
+				"output": [
+					917,
+					603,
+					1033,
+					719
+				]
+			}
+		},
+		{
+			"name": "security-turned-dark",
+			"display": "1080x2340",
+			"rois": {
+				"engine": [
+					917,
+					382,
+					1033,
+					498
+				],
+				"output": [
+					917,
+					603,
+					1033,
+					719
+				]
+			}
+		},
+		{
+			"name": "security-lowspec-dark",
+			"display": "1080x2340",
+			"rois": {
+				"engine": [
+					917,
+					382,
+					1033,
+					498
+				],
+				"output": [
+					917,
+					603,
+					1033,
+					719
+				]
+			}
+		},
+		{
+			"name": "usage-dark",
+			"display": "1080x2340",
+			"rois": {
+				"side": [
+					819,
+					245,
+					1033,
+					319
+				]
+			}
+		},
+		{
+			"name": "usage-turned-dark",
+			"display": "1080x2340",
+			"rois": {
+				"side": [
+					819,
+					245,
+					1033,
+					319
+				]
+			}
+		},
+		{
+			"name": "usage-lowspec-dark",
+			"display": "1080x2340",
+			"rois": {
+				"side": [
+					819,
+					245,
+					1033,
+					319
+				]
+			}
+		},
+		{
+			"name": "theme-on-the-way",
+			"display": "1080x2340",
+			"rois": {
+				"tts": [
+					917,
+					1106,
+					1033,
+					1222
+				],
+				"hand": [
+					147,
+					1630,
+					483,
+					1746
+				]
+			}
+		},
+		{
+			"name": "animations-off",
+			"display": "1080x2340",
+			"rois": {
+				"tts": [
+					917,
+					1106,
+					1033,
+					1222
+				],
+				"hand": [
+					147,
+					1630,
+					483,
+					1746
+				]
+			}
+		},
+		{
+			"name": "first-read",
+			"display": "1080x2340",
+			"rois": {
+				"engine": [
+					917,
+					382,
+					1033,
+					498
+				],
+				"output": [
+					917,
+					603,
+					1033,
+					719
+				]
+			}
+		}
+	]
+}

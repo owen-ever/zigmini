@@ -1,6 +1,5 @@
 package dev.zigmini.app
 
-import dev.zigmini.app.ui.sendModeStackDp
 import dev.zigmini.core.Envelope
 import dev.zigmini.core.GatewayJson
 import dev.zigmini.core.SendMode
@@ -110,13 +109,6 @@ internal fun guardSessionChanges(rules: SendModeRules) {
     }
 }
 
-/** Mutation guard 9: every pill takes its 44dp and the 10dp under it over the message area. */
-internal fun guardStack(stack: (Int) -> Int) {
-    assertEquals(0, stack(0))
-    assertEquals(54, stack(1))
-    assertEquals(108, stack(2))
-}
-
 internal fun sendModeGuards(rules: SendModeRules) {
     guardKnownMode(rules)
     guardTakesMode(rules)
@@ -158,14 +150,6 @@ internal object SendModeMutator : CodeMutator(SEND_MODE_TARGET, ::isSendModeTarg
     }
 }
 
-/** The pill stack of `ui/SendModes.kt`, which lifts the scroll buttons and decides whether the pills fit the message area. */
-internal object SendModeStackMutator : CodeMutator("dev.zigmini.app.ui.SendModesKt", { it == "sendModeStackDp" }, emptyMap()) {
-    fun stackOf(bytes: ByteArray): (Int) -> Int {
-        val method = load(bytes).declaredMethods.single { it.name == "sendModeStackDp" }
-        return { count -> try { method.invoke(null, count) as Int } catch (e: InvocationTargetException) { throw e.targetException } }
-    }
-}
-
 class SendModeGuardTest {
     @Test fun aStoredModeIsReadFromItsOwnValue() = guardKnownMode(shippedSendMode)
 
@@ -183,18 +167,14 @@ class SendModeGuardTest {
 
     @Test fun aSessionChangeRunsFromItsStartFrameToItsEndFrame() = guardSessionChanges(shippedSendMode)
 
-    @Test fun everyPillTakesItsHeightAndTheGapUnderIt() = guardStack(::sendModeStackDp)
-
     @Test
     fun theUnmutatedClassesLoadedApartPassEveryGuard() {
         sendModeGuards(SendModeMutator.rulesOf(SendModeMutator.original))
-        guardStack(SendModeStackMutator.stackOf(SendModeStackMutator.original))
     }
 
     @Test
     fun theMutatorsFindMutantsInEveryRule() {
         val mutated = SendModeMutator.all().map { it.method.substringBefore('(') }.toSet()
         assertTrue("every rule has mutants: $mutated", mutated.containsAll(SEND_MODE_TARGETS))
-        assertTrue(SendModeStackMutator.all().isNotEmpty())
     }
 }

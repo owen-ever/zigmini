@@ -6,8 +6,10 @@ import type { ActResult, Candidate, Collector, Trigger, Verdict } from "../types
 /**
  * Shared types, retention values and root checks of the six resource kinds of improvement 66 (src/gc.ts re-exports
  * them). `gcCollector` turns one kind's rule into a housekeeping collector: `find` lists what the rule finds now, kept
- * inside the kind's root and off protected folders; `judge` runs the rule again and acts only on a candidate it still
- * finds; `act` moves a path to the Trash through `deps.remove` or sends SIGTERM to a daemon's pids.
+ * inside the kind's root and off protected folders; `judge` repeats what `find` recorded and reads nothing, because the
+ * engine judges right after `find` and building the list again for each candidate took minutes (bug 896); `act` asks the
+ * rule again for its one candidate, and only when the rule still finds it moves the path to the Trash through
+ * `deps.remove` or sends SIGTERM to the pids the daemon has now.
  */
 
 export const GC_KINDS = ["db-backup", "omo-version", "update-file", "temp-dir", "rpc-daemon", "agent-trash", "agent-file-trash", "agent-drafts"] as const;
@@ -59,8 +61,8 @@ export interface GcDeps {
 	readonly readText: (path: string) => string | null;
 	/** Command lines of every process, or null when ps failed. */
 	readonly commands: () => MaybeAsync<readonly string[] | null>;
-	/** Whether a process holds a file under `path`; null when lsof failed. */
-	readonly openBy: (path: string) => MaybeAsync<boolean | null>;
+	/** Names of the direct children of `dir` that a process uses: the child itself or anything below it is open. Null when lsof failed. */
+	readonly openIn: (dir: string) => MaybeAsync<ReadonlySet<string> | null>;
 	readonly rpcUnits: () => MaybeAsync<readonly RpcUnit[] | null>;
 	/** Moves `path` away (throws on failure); the trash result, when returned, names the method used. */
 	readonly remove: (path: string, kind: GcKind) => MaybeAsync<TrashResult | void>;
@@ -77,6 +79,11 @@ export function inside(root: string, path: string): boolean {
 function guarded(root: string, path: string): boolean {
 	const full = resolve(path);
 	return inside(root, full) && !PROTECTED_SEGMENTS.some((segment) => full.includes(segment));
+}
+
+/** Whether a rule weighs `target`: every entry, or just the one `only` names. */
+export function asked(target: string, only: string | undefined): boolean {
+	return only === undefined || target === only;
 }
 
 export function linkTarget(root: string, link: string, deps: Pick<GcDeps, "readlink">): string | null {
@@ -105,21 +112,25 @@ export interface GcRule {
 	readonly npmOnly: boolean;
 	/** The folder every candidate path must stay inside; null for daemons, which are processes, not paths. */
 	readonly root: ((roots: GcRoots) => string) | null;
-	readonly candidates: (roots: GcRoots, deps: GcDeps) => MaybeAsync<GcCandidate[]>;
+	/**
+	 * Every candidate now. With `only` (a candidate's target) the rule weighs just that entry: it still reads the listing its
+	 * ranking needs, but does no work for the other entries.
+	 */
+	readonly candidates: (roots: GcRoots, deps: GcDeps, only?: string) => MaybeAsync<GcCandidate[]>;
 }
 
 export interface GcCollector extends Collector<GcContext> {
-	/** Read only: the rule's candidates now, unsized, each path kept inside its root. */
-	listed(ctx: GcContext): Promise<GcCandidate[]>;
+	/** Read only: the rule's candidates now (of `only`, when given), unsized, each path kept inside its root. */
+	listed(ctx: GcContext, only?: string): Promise<GcCandidate[]>;
 }
 
 const TRIGGERS: readonly Trigger[] = ["start", "update_end", "web_open", "doctor"];
 
 export function gcCollector(rule: GcRule): GcCollector {
 	const daemon = rule.root === null;
-	const listed = async ({ roots, deps }: GcContext): Promise<GcCandidate[]> => {
+	const listed = async ({ roots, deps }: GcContext, only?: string): Promise<GcCandidate[]> => {
 		if (rule.npmOnly && roots.kind !== "npm") return [];
-		const found = await rule.candidates(roots, deps);
+		const found = await rule.candidates(roots, deps, only);
 		const root = rule.root;
 		return root === null ? found : found.filter((c) => guarded(root(roots), c.target));
 	};
@@ -133,21 +144,20 @@ export function gcCollector(rule: GcRule): GcCollector {
 		async find(ctx) {
 			return (await sized(await listed(ctx), ctx.deps)).map(toCandidate);
 		},
-		async judge(c, ctx): Promise<Verdict> {
-			const now = (await listed(ctx)).find((found) => found.id === c.id);
-			if (now === undefined) return { kind: "keep", why: "no_longer_a_candidate" };
-			const evidence: Record<string, unknown> = { rule: rule.kind, reason: now.reason, ageMs: now.ageMs };
-			if (now.pids !== undefined) evidence.pids = [...now.pids];
+		async judge(c): Promise<Verdict> {
+			const evidence: Record<string, unknown> = { rule: rule.kind, reason: c.reason, ageMs: c.ageMs };
+			if (c.details?.pids !== undefined) evidence.pids = c.details.pids;
 			return { kind: "act", why: "rule_holds", evidence };
 		},
-		async act(c, { deps }): Promise<ActResult> {
+		async act(c, ctx): Promise<ActResult> {
+			// The state may have changed since find: a process may have opened the folder, or a pid may belong to another process.
+			const now = (await listed(ctx, c.target)).find((found) => found.id === c.id);
+			if (now === undefined) return { ok: false, method: daemon ? "sigterm" : "trash", error: "kept:no_longer_a_candidate" };
 			if (daemon) {
-				const pids = c.details?.pids;
-				if (!Array.isArray(pids) || pids.length === 0) return { ok: false, method: "sigterm", error: "no_pids" };
-				for (const pid of pids as number[]) deps.terminate(pid);
+				for (const pid of now.pids!) ctx.deps.terminate(pid);
 				return { ok: true, method: "sigterm" };
 			}
-			return (await deps.remove(c.target, rule.kind)) ?? { ok: true, method: "trash" };
+			return (await ctx.deps.remove(now.target, rule.kind)) ?? { ok: true, method: "trash" };
 		},
 	};
 }

@@ -1,0 +1,187 @@
+{
+  "target": "improvement 71 web/voice.js",
+  "seed": 830581824,
+  "count": 16,
+  "candidates": 59,
+  "excluded": {},
+  "ms": 1707,
+  "results": [
+    {
+      "id": "web/voice.js#equality-flip#0#return { clap: micAvailable && storage.getItem(CLAP_KEY) !== \"0\", tts: storage.getItem(TTS_KEY) === \"1\" };",
+      "file": "web/voice.js",
+      "line": 83,
+      "operator": "equality-flip",
+      "before": "\treturn { clap: micAvailable && storage.getItem(CLAP_KEY) !== \"0\", tts: storage.getItem(TTS_KEY) === \"1\" };",
+      "after": "\treturn { clap: micAvailable && storage.getItem(CLAP_KEY) === \"0\", tts: storage.getItem(TTS_KEY) === \"1\" };",
+      "killedBy": "restore-reads-the-stored-choices: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/voice.js#boolean-flip#0#if (ev.target !== why) show(false);",
+      "file": "web/voice.js",
+      "line": 124,
+      "operator": "boolean-flip",
+      "before": "\t\tif (ev.target !== why) show(false);",
+      "after": "\t\tif (ev.target !== why) show(true);",
+      "killedBy": "the-info-button-of-a-blocked-toggle-opens-its-note-and-a-second-press-escape-or-a-press-elsewhere-closes-it: a press anywhere else closes it",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/app.js#state-words-swap#0#function renderStateSwitch(button, on, words = t(on ? \"switch.on\" : \"switch.off\")) {",
+      "file": "web/app.js",
+      "line": 2205,
+      "operator": "state-words-swap",
+      "before": "function renderStateSwitch(button, on, words = t(on ? \"switch.on\" : \"switch.off\")) {",
+      "after": "function renderStateSwitch(button, on, words = t(on ? \"switch.off\" : \"switch.on\")) {",
+      "killedBy": "the-switch-shows-the-setting-as-its-position-and-in-words-in-the-ui-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/voice.js#statement-deletion#0#return command.kind === \"readFull\" || command.kind === \"set\";",
+      "file": "web/voice.js",
+      "line": 68,
+      "operator": "statement-deletion",
+      "before": "\treturn command.kind === \"readFull\" || command.kind === \"set\";",
+      "after": "",
+      "killedBy": "tts-wake-clap-and-read-need-voice: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/voice.js#boolean-flip#0#doc.addEventListener(\"keydown\", onKey, true);",
+      "file": "web/voice.js",
+      "line": 107,
+      "operator": "boolean-flip",
+      "before": "\t\t\tdoc.addEventListener(\"keydown\", onKey, true);",
+      "after": "\t\t\tdoc.addEventListener(\"keydown\", onKey, false);",
+      "killedBy": "the-info-button-of-a-blocked-toggle-opens-its-note-and-a-second-press-escape-or-a-press-elsewhere-closes-it: the button's own press opens the note",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/voice.js#equality-flip#0#if (ev.key !== \"Escape\") return;",
+      "file": "web/voice.js",
+      "line": 116,
+      "operator": "equality-flip",
+      "before": "\t\tif (ev.key !== \"Escape\") return;",
+      "after": "\t\tif (ev.key === \"Escape\") return;",
+      "killedBy": "the-info-button-of-a-blocked-toggle-opens-its-note-and-a-second-press-escape-or-a-press-elsewhere-closes-it: another key closes nothing and goes on",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/voice.js#statement-deletion#0#return { method: \"PUT\", headers: { \"content-type\": \"application/json\" }, body: JSON.stringify({ enabled }) };",
+      "file": "web/voice.js",
+      "line": 147,
+      "operator": "statement-deletion",
+      "before": "\treturn { method: \"PUT\", headers: { \"content-type\": \"application/json\" }, body: JSON.stringify({ enabled }) };",
+      "after": "",
+      "killedBy": "put-carries-the-json-body: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/voice.js#statement-deletion#0#return res.ok ? await res.json() : null;",
+      "file": "web/voice.js",
+      "line": 47,
+      "operator": "statement-deletion",
+      "before": "\t\treturn res.ok ? await res.json() : null;",
+      "after": "",
+      "killedBy": "ok-read-applies-the-body: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/voice.js#logical-flip#0#return { clap: micAvailable && storage.getItem(CLAP_KEY) !== \"0\", tts: storage.getItem(TTS_KEY) === \"1\" };",
+      "file": "web/voice.js",
+      "line": 83,
+      "operator": "logical-flip",
+      "before": "\treturn { clap: micAvailable && storage.getItem(CLAP_KEY) !== \"0\", tts: storage.getItem(TTS_KEY) === \"1\" };",
+      "after": "\treturn { clap: micAvailable || storage.getItem(CLAP_KEY) !== \"0\", tts: storage.getItem(TTS_KEY) === \"1\" };",
+      "killedBy": "restore-reads-the-stored-choices: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/voice.js#statement-deletion#0#return sentenceOf(body?.unsupported) === null ? null : body.unsupported;",
+      "file": "web/voice.js",
+      "line": 37,
+      "operator": "statement-deletion",
+      "before": "\treturn sentenceOf(body?.unsupported) === null ? null : body.unsupported;",
+      "after": "",
+      "killedBy": "only-a-sentence-in-both-languages-counts-as-unsupported: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/voice.js#statement-deletion#0#return commands.filter((c) => !VOICE_COMMANDS.includes(c.name));",
+      "file": "web/voice.js",
+      "line": 56,
+      "operator": "statement-deletion",
+      "before": "\treturn commands.filter((c) => !VOICE_COMMANDS.includes(c.name));",
+      "after": "",
+      "killedBy": "off-hides-the-voice-commands-only: undefined is not an object (evaluating 'm.visibleCommands(COMMANDS, !1).map')",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/voice.js#equality-flip#0#for (const said of [body?.message, body?.error]) if (typeof said === \"string\" && said !== \"\") return said;",
+      "file": "web/voice.js",
+      "line": 152,
+      "operator": "equality-flip",
+      "before": "\tfor (const said of [body?.message, body?.error]) if (typeof said === \"string\" && said !== \"\") return said;",
+      "after": "\tfor (const said of [body?.message, body?.error]) if (typeof said !== \"string\" && said !== \"\") return said;",
+      "killedBy": "a-refused-change-is-reported-with-the-gateways-sentence-else-its-code-else-the-status: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/voice.js#statement-deletion#0#return commands.filter((c) => !VOICE_SETTING_COMMANDS.includes(c.name));",
+      "file": "web/voice.js",
+      "line": 62,
+      "operator": "statement-deletion",
+      "before": "\treturn commands.filter((c) => !VOICE_SETTING_COMMANDS.includes(c.name));",
+      "after": "",
+      "killedBy": "a-gateway-without-voice-offers-no-voice-setting-command: undefined is not an object (evaluating 'm.supportedCommands(COMMANDS, SENTENCE).map')",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/voice.js#statement-deletion#0#return String(status);",
+      "file": "web/voice.js",
+      "line": 153,
+      "operator": "statement-deletion",
+      "before": "\treturn String(status);",
+      "after": "",
+      "killedBy": "a-refused-change-is-reported-with-the-gateways-sentence-else-its-code-else-the-status: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/voice.js#boolean-flip#0#doc.addEventListener(\"pointerdown\", onPress, true);",
+      "file": "web/voice.js",
+      "line": 108,
+      "operator": "boolean-flip",
+      "before": "\t\t\tdoc.addEventListener(\"pointerdown\", onPress, true);",
+      "after": "\t\t\tdoc.addEventListener(\"pointerdown\", onPress, false);",
+      "killedBy": "the-info-button-of-a-blocked-toggle-opens-its-note-and-a-second-press-escape-or-a-press-elsewhere-closes-it: the button's own press opens the note",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/voice.js#boolean-flip#0#doc.removeEventListener(\"keydown\", onKey, true);",
+      "file": "web/voice.js",
+      "line": 111,
+      "operator": "boolean-flip",
+      "before": "\t\t\tdoc.removeEventListener(\"keydown\", onKey, true);",
+      "after": "\t\t\tdoc.removeEventListener(\"keydown\", onKey, false);",
+      "killedBy": "the-info-button-of-a-blocked-toggle-opens-its-note-and-a-second-press-escape-or-a-press-elsewhere-closes-it: a second press closes it",
+      "verdict": "killed",
+      "ms": 52
+    }
+  ],
+  "survivors": []
+}

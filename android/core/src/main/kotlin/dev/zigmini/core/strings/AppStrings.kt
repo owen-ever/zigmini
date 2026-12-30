@@ -7,8 +7,8 @@ val AppStrings: Map<String, Pair<String, String>> = mapOf(
     "app.failed" to ("{action} failed · " to "{action} 실패 · "),
     "app.unreachable" to ("Cannot connect to the gateway ({detail})" to "게이트웨이에 연결할 수 없습니다 ({detail})"),
     "app.badToken" to (
-        "The enrollment text is not valid. On the Mac, press Create under Settings > Device enrollment and copy the text again." to
-            "등록 글이 올바르지 않습니다. 맥의 설정 > 기기 등록에서 생성을 누르고 등록 글을 다시 복사하세요."
+        "The enrollment text is not valid. On the Mac, press Create under Settings > Phone and access > Device enrollment and copy the text again." to
+            "등록 글이 올바르지 않습니다. 맥의 설정 > 폰과 외부 접속 > 기기 등록에서 생성을 누르고 등록 글을 다시 복사하세요."
         ),
     "app.externalHttp" to (
         "Addresses outside home must use https. Only private IPs, Tailscale (100.64/10, *.ts.net) and .local addresses use http." to
@@ -134,6 +134,8 @@ val AppStrings: Map<String, Pair<String, String>> = mapOf(
     "app.action.notificationsRead" to ("Reading the notification setting" to "알림 설정 읽기"),
     "app.action.notificationsSave" to ("Saving the notification setting" to "알림 설정 저장"),
     "app.action.languageSave" to ("Saving the language setting" to "언어 설정 저장"),
+    "app.action.fontSave" to ("Saving the font setting" to "폰트 설정 저장"),
+    "app.font.font_not_found" to ("This font is no longer on the gateway." to "이 폰트는 이제 게이트웨이에 없습니다."),
     "app.action.update" to ("Update request" to "업데이트 요청"),
     "app.action.appDownload" to ("App download" to "앱 내려받기"),
     "app.action.speechSummary" to ("Voice answer summary" to "음성 답변 요약"),

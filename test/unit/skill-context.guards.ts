@@ -25,7 +25,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/message-references.ts", anchor: "return withContext(`[첨부 문서:", lines: 1 },
 	{ file: "src/message-references.ts", anchor: "text: withContext(`[참조 메시지:", lines: 1 },
 	{ file: "src/hub.ts", anchor: "skillCommand = nativeCommand && rt.clientInputIdentity", lines: 1 },
-	{ file: "src/hub.ts", anchor: "const handoff = (nativeCommand && !skillCommand) || authored", lines: 1 },
+	{ file: "src/hub.ts", anchor: "const plain = (!nativeCommand || skillCommand) && !authored;", lines: 2 },
 	{ file: "src/hub.ts", anchor: "const message = context ? withContext(", lines: 1 },
 	{ file: "src/message-references.ts", anchor: "export function quotedMemo(" },
 	{ file: "src/hub.ts", anchor: "if ((!nativeCommand || skillCommand) && rt.clientInputIdentity) {", lines: 1 },

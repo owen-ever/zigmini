@@ -744,7 +744,7 @@ const WATCH = "src/work-watch.ts";
 const STORE = "src/store.ts";
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: WATCH, anchor: "function engineActive(live: Live)" },
-	{ file: WATCH, anchor: "function waitEnd({ live, decisionEndedAt }" },
+	{ file: WATCH, anchor: "function waitEnd({ live, decisionEndedAt, holdEndedAt }" },
 	{ file: WATCH, anchor: "function heavyEnd(stall: StallFacts" },
 	{ file: WATCH, anchor: "function failedReply(message" },
 	{ file: WATCH, anchor: "if (owes === \"lifecycle\") {", lines: 12 },

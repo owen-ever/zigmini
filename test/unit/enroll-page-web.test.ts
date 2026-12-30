@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { cssDeclared, PHONE, settingsSection } from "../fixtures/web-page.ts";
 import { GUARDS } from "./enroll-page-web.guards.ts";
 
 const ROOT = join(import.meta.dir, "../..");
@@ -11,8 +12,12 @@ const css = readFileSync(join(ROOT, "web/style.css"), "utf8");
 for (const guard of GUARDS) test(`enroll page guard: ${guard.name}`, () => guard.run({ app }));
 
 test("the settings hold the new lines where they belong: the note under the enrollment line, the line above the device list, the problem under the address and the Home Wi-Fi line under the form", () => {
-	const order = [...html.matchAll(/ id="(enroll-message|enroll-note|device-reenroll|device-list|access-current|access-problem|access-form|access-note|access-message)"/g)].map((match) => match[1]);
-	expect(order).toEqual(["enroll-message", "enroll-note", "device-reenroll", "device-list", "access-current", "access-problem", "access-form", "access-note", "access-message"]);
+	const lines = (section: string) => [...settingsSection(html, section).markup.matchAll(/ id="(enroll-message|enroll-note|device-reenroll|device-list|access-current|access-problem|access-form|access-note|access-message)"/g)].map((match) => match[1]);
+	expect(lines("enroll")).toEqual(["enroll-message", "enroll-note"]);
+	expect(lines("device-settings")).toEqual(["device-reenroll", "device-list"]);
+	expect(lines("access-settings")).toEqual(["access-current", "access-problem", "access-form", "access-note", "access-message"]);
+	// All three are about the phone and stand in one pane.
+	expect(["enroll", "device-settings", "access-settings"].map((section) => settingsSection(html, section).pane)).toEqual(["phone", "phone", "phone"]);
 	expect(html).toContain('<p class="enroll-message" id="enroll-note" hidden></p>');
 	expect(html).toContain('<p class="enroll-message" id="device-reenroll" hidden></p>');
 	expect(html).toContain('<p class="enroll-message error" id="access-problem" hidden></p>');
@@ -32,12 +37,14 @@ test("the page has a place for requests where the QR code is, a region that says
 
 test("on a phone the settings take the width of the screen and no more, and the answers of a request are 44px high", () => {
 	// Seen at 390px in English before the fix: a device row that does not wrap made the card 426px wide.
-	const phone = css.slice(css.indexOf("@media (max-width: 640px) {\n\t/* The column takes the width of the screen"));
-	expect(phone.slice(0, phone.indexOf("\n}"))).toContain("\t.settings { padding: 0; grid-template-columns: minmax(0, 1fr); }\n");
-	expect(phone.slice(0, phone.indexOf("\n}"))).toContain("\t#enroll .btn, .device-request .btn { min-height: 44px; }\n");
+	// Every grid from the page down to the pane has one column that may not grow past the screen, and the boxes between them may shrink.
+	for (const grid of [".app", ".settings-main", '.settings[data-pane="phone"]:not(.onboarding) .settings-body']) {
+		expect(cssDeclared(css, grid, "grid-template-columns", PHONE), grid).toBe("minmax(0, 1fr)");
+	}
+	for (const box of [".page", ".settings-section", ".device-row", ".device-main"]) expect(cssDeclared(css, box, "min-width"), box).toBe("0");
+	for (const answer of ["#enroll .btn", ".device-request .btn"]) expect(cssDeclared(css, answer, "min-height", PHONE), answer).toBe("44px");
 });
 
-test("app.js binds the method field to the line under it, and the setup page moves the whole External access block", () => {
+test("app.js binds the method field to the line under it", () => {
 	expect(app).toContain("accessEls.choice.onchange = renderAccessChoice;");
-	expect(app).toContain("access: [$(\"access-title\").parentElement, accessEls.current, accessEls.problem, accessEls.form, accessEls.note, accessEls.message, accessEls.ask]");
 });

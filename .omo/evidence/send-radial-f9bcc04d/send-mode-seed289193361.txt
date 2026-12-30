@@ -1,0 +1,26 @@
+seed=289193361 mutants=65 excluded=1 chosen=24
+excluded takesMode@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+sendModesSupported@IFEQ#2:negate killed: AssertionError: null
+sendModesSupported@ICONST_1#0:1to2 killed: AssertionError: null
+takesMode@ICONST_0#0:0to-1 killed: StringIndexOutOfBoundsException: String index out of range: 0
+sessionChangesAfter@IFEQ#5:negate killed: AssertionError: expected:<[main]> but was:<[]>
+sendModesSupported@IFEQ#1:negate killed: AssertionError: null
+sessionChangesAfter@IFNULL#0:negate killed: AssertionError: expected:<[main]> but was:<[]>
+sessionChangesAfter@ARETURN#5:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.collections.Set<kotlin.String>
+offeredModes@IFEQ#4:negate killed: AssertionError: expected:<[Ultra, Swarm]> but was:<[]>
+takesMode@ICONST_0#2:0to1 killed: AssertionError: 
+sendModesSupported@IFEQ#3:negate killed: AssertionError: null
+sessionChangesAfter@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.collections.Set<kotlin.String>
+sendModesSupported@ICONST_1#0:1to0 killed: AssertionError: null
+takesMode@ICONST_1#1:1to0 killed: AssertionError: a
+takesMode@ICONST_0#1:0to1 killed: StringIndexOutOfBoundsException: String index out of range: 1
+sendModesSupported@IFNONNULL#1:negate killed: AssertionError: null
+sessionChangesAfter@IFNONNULL#1:negate killed: AssertionError: expected:<[main]> but was:<[]>
+offeredModes@IFNONNULL#0:negate killed: AssertionError: expected:<[Ultra, Swarm]> but was:<[]>
+takesMode@ICONST_1#0:1to0 killed: AssertionError: a
+offeredModes@IFEQ#5:negate killed: AssertionError: expected:<[Ultra]> but was:<[Swarm]>
+takesMode@BIPUSH#0:47to48 killed: AssertionError: 0
+sessionChangesAfter@IFEQ#4:negate killed: AssertionError: expected:<[a1, a2]> but was:<[7]>
+takesMode@ICONST_0#0:0to1 killed: StringIndexOutOfBoundsException: String index out of range: 0
+sessionChangesAfter@IFNONNULL#0:negate killed: AssertionError: expected:<[a1, a2]> but was:<[]>
+takesMode@ICONST_0#2:0to-1 killed: AssertionError: 

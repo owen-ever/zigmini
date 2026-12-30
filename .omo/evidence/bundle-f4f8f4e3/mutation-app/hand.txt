@@ -1,0 +1,20 @@
+seed=8426899580194673086 mutants=19 excluded=0 chosen=19
+handOf@IFEQ#0:negate killed: AssertionError: expected:<Left> but was:<Right>
+handOf@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.ui.Hand
+handOf@ARETURN#1:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.ui.Hand
+handX@IFEQ#0:negate killed: AssertionError: right hand, 77 at 0 of 304 expected:<0> but was:<227>
+handX@ISUB#0:toIADD killed: AssertionError: the mirror image of the mirror image expected:<0> but was:<454>
+handX@ISUB#1:toIADD killed: AssertionError: left hand, 77 at 0 of 304 expected:<227> but was:<381>
+handCorner@IFEQ#0:negate killed: AssertionError: expected:<BiasAlignment(horizontalBias=1.0, verticalBias=1.0)> but was:<BiasAlignment(horizontalBias=-1.0, verticalBias=1.0)>
+handCorner@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type androidx.compose.ui.Alignment
+handCorner@ARETURN#1:returnNull killed: NullPointerException: null cannot be cast to non-null type androidx.compose.ui.Alignment
+mineEnd@IFEQ#0:negate killed: AssertionError: right hand, a button of 44.0 at 16.0: as much of it before the line as after it expected:<2.0> but was:<42.0>
+mineEnd@ICONST_2#0:2to3 killed: AssertionError: right hand, a button of 44.0 at 16.0: as much of it before the line as after it expected:<14.666668> but was:<29.333332>
+mineEnd@ICONST_2#0:2to1 killed: AssertionError: right hand, a button of 44.0 at 16.0: as much of it before the line as after it expected:<44.0> but was:<0.0>
+mineEnd@FDIV#0:toFMUL killed: AssertionError: right hand, a button of 44.0 at 16.0: as much of it before the line as after it expected:<88.0> but was:<-44.0>
+mineEnd@FADD#0:toFSUB killed: AssertionError: right hand, a button of 44.0 at 16.0: as much of it before the line as after it expected:<-22.0> but was:<66.0>
+clipMenuX@IFEQ#0:negate killed: AssertionError: room on both sides, right hand expected:<400> but was:<164>
+clipMenuX@ISUB#0:toIADD killed: AssertionError: room on both sides, left hand expected:<164> but was:<620>
+clipMenuX@ISUB#1:toIADD killed: AssertionError: right hand near the right edge expected:<80> but was:<113>
+clipMenuX@ICONST_0#0:0to1 killed: AssertionError: left hand near the left edge expected:<0> but was:<1>
+clipMenuX@ICONST_0#0:0to-1 killed: AssertionError: left hand near the left edge expected:<0> but was:<-1>

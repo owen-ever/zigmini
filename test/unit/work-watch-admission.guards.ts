@@ -284,7 +284,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: WATCH, anchor: "told: this.told(work.id, commands),", lines: 1 },
 	{ file: WATCH, anchor: "private told(workId: string" },
 	{ file: WATCH, anchor: "private seeStuck(workId: string" },
-	{ file: WATCH, anchor: "if (this.ready) this.seeStuck(work.id, now);", lines: 1 },
+	{ file: WATCH, anchor: "this.seeStuck(work.id, now);", lines: 1 },
 	{ file: WATCH, anchor: "const command = verdict.stuck ?? this.store.latestWorkCommand", lines: 1 },
-	{ file: WATCH, anchor: "...(verdict.stuck ? { sourceKey: stuckKey(", lines: 1 },
+	{ file: WATCH, anchor: "verdict.stuck ? stuckKey(work.id, verdict.stuck.id) : this.alertKey(", lines: 1 },
 ];

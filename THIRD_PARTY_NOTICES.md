@@ -25,6 +25,11 @@ Versions are listed in `web/vendor/VERSIONS.txt`.
 - **Silero VAD** v5 (`silero_vad_v5.onnx`) - MIT License, Copyright (c) Silero Team.
 - **@ricky0123/vad-web** 0.0.31 - ISC License (`vad.bundle.min.js`, `vad.worklet.bundle.min.js`).
 - **three** 0.186.1 - MIT License, Copyright (c) 2010-2026 three.js authors (`three.points.min.js`; license text in `three.LICENSE.txt`).
+- **Lucide** 1.96.0 - ISC License, Copyright (c) 2026 Lucide Icons and Contributors; some of its icons come from Feather, MIT License,
+  Copyright (c) 2013-present Cole Bemis (license text in `lucide.LICENSE.txt`). `web/icons.css` and the Android app draw their icons from it.
 - **qrcode-generator** 1.4.4 - MIT License, Copyright (c) 2009 Kazuhiko Arase (`qrcode.js`, unmodified; `qrcode.d.ts` is its
   declaration file adapted to a module). The word "QR Code" is a registered trademark of DENSO WAVE INCORPORATED. The web
   settings and `zigmini setup`/`zigmini pair` draw the device enrollment QR with it.
+- **Pretendard** 1.3.9 - SIL Open Font License 1.1, Copyright (c) 2021 Kil Hyung-jin, with Reserved Font Name Pretendard
+  (`pretendard-1.3.9/`: the official variable font `PretendardVariable.woff2` and its CSS, unmodified; license text in `pretendard-1.3.9/LICENSE.txt`).
+  The Android app ships `dist/public/variable/PretendardVariable.ttf` of the same release, unmodified, under `android/`.

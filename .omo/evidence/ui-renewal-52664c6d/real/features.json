@@ -1,0 +1,114 @@
+{
+	"passed": 27,
+	"failed": 0,
+	"checks": [
+		{
+			"name": "W081 the state of the engine is said",
+			"pass": true
+		},
+		{
+			"name": "W004 the thread of the chat is in its menu",
+			"pass": true
+		},
+		{
+			"name": "W064 a picture picked as a file stands above the field, and can be taken away",
+			"pass": true
+		},
+		{
+			"name": "W028 W029 the buttons go to the message before, the next one and the end",
+			"pass": true
+		},
+		{
+			"name": "W074 W075 the memo opens, keeps what is typed at the gateway, and closes with a press outside",
+			"pass": true
+		},
+		{
+			"name": "W076 W077 W080 a picture goes into the memo, and the count says it",
+			"pass": true
+		},
+		{
+			"name": "W079 the memo is dragged to another size, and the size is kept",
+			"pass": true
+		},
+		{
+			"name": "W074 a press outside closes the memo",
+			"pass": true
+		},
+		{
+			"name": "W086 a double click on the agent's name lets it be changed",
+			"pass": true
+		},
+		{
+			"name": "W089 W096 the work status folds and unfolds, and has its line and its list for a screen reader",
+			"pass": true
+		},
+		{
+			"name": "W109 W110 the events show, one opens to its data, and they are cleared",
+			"pass": true
+		},
+		{
+			"name": "W099 W102 the inbox says its counts; an item is kept or deleted after a question",
+			"pass": true
+		},
+		{
+			"name": "W012 W015 W016 W017 the four voice switches are there with their state",
+			"pass": true
+		},
+		{
+			"name": "W017 the spoken answers are switched on and off",
+			"pass": true
+		},
+		{
+			"name": "W156 the notification level is chosen and kept at the gateway",
+			"pass": true
+		},
+		{
+			"name": "W122 the field of an API key opens and closes",
+			"pass": true
+		},
+		{
+			"name": "W123 an account has its buttons, and pinning it holds",
+			"pass": true
+		},
+		{
+			"name": "W150 a term goes into the list of the security check",
+			"pass": true
+		},
+		{
+			"name": "W164 a scheduled run is written in its form and saved",
+			"pass": true
+		},
+		{
+			"name": "W160 the scheduled run is switched off and on",
+			"pass": true
+		},
+		{
+			"name": "W171 W172 W173 W174 the period of the automatic cleaning is chosen, also in days of one's own",
+			"pass": true
+		},
+		{
+			"name": "W170 the switch of the automatic cleaning asks the gateway for it",
+			"pass": true
+		},
+		{
+			"name": "W036 W037 a part of a diagram is chosen and left, and its source opens",
+			"pass": true
+		},
+		{
+			"name": "W098 the inbox reads its next page with the button",
+			"pass": true
+		},
+		{
+			"name": "W117 the update leads to the questions that wait",
+			"pass": true
+		},
+		{
+			"name": "W210 the manual opens and is read",
+			"pass": true
+		},
+		{
+			"name": "all no page error while the features were pressed",
+			"pass": true
+		}
+	]
+}

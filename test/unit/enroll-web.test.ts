@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { setLanguage } from "../../web/i18n.js";
 import * as enroll from "../../web/enroll.js";
 import enrollStrings from "../../web/i18n/enroll.js";
+import { settingsSection } from "../fixtures/web-page.ts";
 import { GUARDS, PAYLOAD } from "./enroll-web.guards.ts";
 
 // The guards compare the Korean texts.
@@ -27,11 +28,16 @@ test("the vendored qrcode-generator is the unmodified 1.4.4 file and is listed f
 	expect(html.indexOf('<script src="/vendor/qrcode.js"></script>')).toBeLessThan(html.indexOf('<script src="/boot.js"'));
 });
 
-test("the page has the 설정 dialog with the 기기 등록 area: the 생성 button in the place of the QR box, countdown and the device list", () => {
+test("the page has the 설정 screen with the 기기 등록 area: the 생성 button in the place of the QR box, countdown and the device list", () => {
 	const html = read("web/index.html");
 	expect(html).toContain('id="toggle-settings"');
-	expect(html).toMatch(/<aside class="settings" id="settings" role="dialog" aria-labelledby="settings-title" hidden>/);
-	for (const id of ["settings-title", "settings-close", "enroll-qr", "enroll-left", "enroll-message", "enroll-renew", "device-list"]) expect(html).toContain(`id="${id}"`);
+	expect(html).toMatch(/<section class="page settings" id="settings" role="region" aria-labelledby="settings-title"[^>]* hidden>/);
+	expect(settingsSection(html, "enroll").pane).toBe("phone");
+	// A screen has no close button: opening another one of the menu closes it, and so does Escape.
+	const app = read("web/app.js");
+	expect(app).toMatch(/const pages = createPages\(\{(?:(?!\n\}\);)[\s\S])*settings: \(\) => closeSettings\(\)/);
+	expect(app).toMatch(/settings\.el\.addEventListener\("keydown", \(ev\) => \{(?:(?!\n\}\);)[\s\S])*\n\tif \(ev\.key === "Escape"\) \{(?:(?!\n\t\})[\s\S])*closeSettings\(\);/);
+	for (const id of ["settings-title", "enroll-qr", "enroll-left", "enroll-message", "enroll-renew", "device-list"]) expect(html).toContain(`id="${id}"`);
 	// The texts are the UI-language dictionary's (web/i18n/main.js), named by key on the elements.
 	expect(html).toMatch(/<button type="button" class="text-btn" id="enroll-renew" data-i18n="settings\.enroll\.renew" hidden>[^<]+<\/button>/);
 	expect(html).toMatch(/<div class="enroll-qr" id="enroll-qr" role="img" data-i18n-attr="aria-label:settings\.enroll\.qrLabel" hidden><\/div>/);
@@ -47,7 +53,7 @@ test("app.js drives the panel through web/enroll.js: start on open, stop on clos
 	expect(app).toContain('import { createEnrollment, NO_DEVICES_LINE, openRequest, reenrollNotice, REVOKE_ARMED_LABEL, REVOKE_LABEL } from "./enroll.js";');
 	// The enrollment draws both the settings and the row above the chat from one list (work 56d17a48).
 	expect(app).toMatch(/case "device\.list":\n\t\t\tenrollment\.setDevices\(e\.data\);\n\t\t\treturn;/);
-	const open = app.slice(app.indexOf("function openSettings()"), app.indexOf("function closeSettings()"));
+	const open = app.slice(app.indexOf("function openSettings("), app.indexOf("function closeSettings()"));
 	expect(open).toContain("void enrollment.start();");
 	const close = app.slice(app.indexOf("function closeSettings()"), app.indexOf('settings.el.addEventListener("keydown"'));
 	expect(close).toContain("enrollment.stop();");

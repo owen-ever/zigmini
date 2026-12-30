@@ -1,0 +1,210 @@
+{
+  "chrome": "Chrome/159.0.8154.113",
+  "seconds": 6,
+  "rounds": 3,
+  "load": "{ 2.91 2.85 3.28 }",
+  "table": [
+    {
+      "state": "works move",
+      "page": "before",
+      "cpuPercent": 44.8,
+      "millionInstructions": 1488.4,
+      "range": [
+        1483.5,
+        1491.8
+      ],
+      "megabytes": 499,
+      "moving": 2,
+      "macPercent": [
+        9,
+        10,
+        15
+      ]
+    },
+    {
+      "state": "works move",
+      "page": "new",
+      "cpuPercent": 46.9,
+      "millionInstructions": 1667.3,
+      "range": [
+        1663.6,
+        1671
+      ],
+      "megabytes": 522,
+      "moving": 8,
+      "macPercent": [
+        9,
+        10,
+        11
+      ]
+    },
+    {
+      "state": "works move",
+      "page": "new, light",
+      "cpuPercent": 47.5,
+      "millionInstructions": 1668.3,
+      "range": [
+        1663.3,
+        1671.2
+      ],
+      "megabytes": 520,
+      "moving": 8,
+      "macPercent": [
+        9,
+        11,
+        10
+      ]
+    },
+    {
+      "state": "works move",
+      "page": "new, low-spec",
+      "cpuPercent": 43.9,
+      "millionInstructions": 1572.6,
+      "range": [
+        1567.8,
+        1583
+      ],
+      "megabytes": 525,
+      "moving": 2,
+      "macPercent": [
+        9,
+        11,
+        10
+      ]
+    }
+  ],
+  "rows": [
+    {
+      "round": 1,
+      "page": "before",
+      "state": "works move",
+      "cpuPercent": 41.7,
+      "millionInstructions": 1488.4,
+      "megabytes": 548,
+      "frames": 61,
+      "moving": 2,
+      "macPercent": 9
+    },
+    {
+      "round": 1,
+      "page": "new",
+      "state": "works move",
+      "cpuPercent": 43,
+      "millionInstructions": 1671,
+      "megabytes": 581,
+      "frames": 61,
+      "moving": 8,
+      "macPercent": 9
+    },
+    {
+      "round": 1,
+      "page": "new, light",
+      "state": "works move",
+      "cpuPercent": 43.4,
+      "millionInstructions": 1668.3,
+      "megabytes": 528,
+      "frames": 61,
+      "moving": 8,
+      "macPercent": 9
+    },
+    {
+      "round": 1,
+      "page": "new, low-spec",
+      "state": "works move",
+      "cpuPercent": 43.5,
+      "millionInstructions": 1572.6,
+      "megabytes": 530,
+      "frames": 61,
+      "moving": 2,
+      "macPercent": 9
+    },
+    {
+      "round": 2,
+      "page": "before",
+      "state": "works move",
+      "cpuPercent": 45.7,
+      "millionInstructions": 1483.5,
+      "megabytes": 499,
+      "frames": 61,
+      "moving": 2,
+      "macPercent": 10
+    },
+    {
+      "round": 2,
+      "page": "new",
+      "state": "works move",
+      "cpuPercent": 46.9,
+      "millionInstructions": 1663.6,
+      "megabytes": 522,
+      "frames": 61,
+      "moving": 8,
+      "macPercent": 10
+    },
+    {
+      "round": 2,
+      "page": "new, light",
+      "state": "works move",
+      "cpuPercent": 47.5,
+      "millionInstructions": 1663.3,
+      "megabytes": 520,
+      "frames": 61,
+      "moving": 8,
+      "macPercent": 11
+    },
+    {
+      "round": 2,
+      "page": "new, low-spec",
+      "state": "works move",
+      "cpuPercent": 48.4,
+      "millionInstructions": 1567.8,
+      "megabytes": 525,
+      "frames": 61,
+      "moving": 2,
+      "macPercent": 11
+    },
+    {
+      "round": 3,
+      "page": "before",
+      "state": "works move",
+      "cpuPercent": 44.8,
+      "millionInstructions": 1491.8,
+      "megabytes": 495,
+      "frames": 61,
+      "moving": 2,
+      "macPercent": 15
+    },
+    {
+      "round": 3,
+      "page": "new",
+      "state": "works move",
+      "cpuPercent": 51.8,
+      "millionInstructions": 1667.3,
+      "megabytes": 522,
+      "frames": 61,
+      "moving": 8,
+      "macPercent": 11
+    },
+    {
+      "round": 3,
+      "page": "new, light",
+      "state": "works move",
+      "cpuPercent": 51.4,
+      "millionInstructions": 1671.2,
+      "megabytes": 519,
+      "frames": 61,
+      "moving": 8,
+      "macPercent": 10
+    },
+    {
+      "round": 3,
+      "page": "new, low-spec",
+      "state": "works move",
+      "cpuPercent": 43.9,
+      "millionInstructions": 1583,
+      "megabytes": 522,
+      "frames": 61,
+      "moving": 2,
+      "macPercent": 10
+    }
+  ]
+}

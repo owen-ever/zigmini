@@ -1,0 +1,186 @@
+{
+  "target": "bugs 646 to 652 and 654 work watcher verdicts (src/work-watch.ts, src/store.ts, src/work.ts)",
+  "seed": 1628090879,
+  "candidates": 71,
+  "excluded": {},
+  "ms": 13072,
+  "results": [
+    {
+      "id": "src/work-watch.ts#relational-flip#0#return now >= at ? stop(\"stall_slot_ended\", from) : { held: slot, next: at };",
+      "file": "src/work-watch.ts",
+      "line": 783,
+      "operator": "relational-flip",
+      "before": "\t\treturn now >= at ? stop(\"stall_slot_ended\", from) : { held: slot, next: at };",
+      "after": "\t\treturn now > at ? stop(\"stall_slot_ended\", from) : { held: slot, next: at };",
+      "killedBy": "bug 646 pair: the heavy command ended and nothing else runs, so main is told ten minutes after the end: minute 16: reported_progress asks to be judged again at a time that has passed",
+      "verdict": "killed",
+      "ms": 358
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#0#return card && this.covers(work, card) ? asked.seq : judged.seq;",
+      "file": "src/work-watch.ts",
+      "line": 1879,
+      "operator": "logical-flip",
+      "before": "\t\treturn card && this.covers(work, card) ? asked.seq : judged.seq;",
+      "after": "\t\treturn card || this.covers(work, card) ? asked.seq : judged.seq;",
+      "killedBy": "bug 647: a heavy command that just ended inside a long quiet tool call is no breakdown: undefined is not an object (evaluating 'decision.submissionId')",
+      "verdict": "killed",
+      "ms": 436
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#1#const kind = details.kind === \"model_error\" || details.kind === \"retry_exhausted\" ? details.kind : null;",
+      "file": "src/work-watch.ts",
+      "line": 1271,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tconst kind = details.kind === \"model_error\" || details.kind === \"retry_exhausted\" ? details.kind : null;",
+      "after": "\t\t\t\t\tconst kind = details.kind === \"model_error\" || details.kind !== \"retry_exhausted\" ? details.kind : null;",
+      "killedBy": "bug 654: every form of the last error is kept: an error stop, an error text, and retries that ran out with no reply of their own: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 975
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#if (slot?.state === \"ended\") {",
+      "file": "src/work-watch.ts",
+      "line": 780,
+      "operator": "equality-flip",
+      "before": "\tif (slot?.state === \"ended\") {",
+      "after": "\tif (slot?.state !== \"ended\") {",
+      "killedBy": "bug 646 pair: the heavy command ended and nothing else runs, so main is told ten minutes after the end: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 275
+    },
+    {
+      "id": "src/work-watch.ts#negation-removal#0#if (!this.observing) return;",
+      "file": "src/work-watch.ts",
+      "line": 1377,
+      "operator": "negation-removal",
+      "before": "\t\tif (!this.observing) return;",
+      "after": "\t\tif (this.observing) return;",
+      "killedBy": "bug 654 pair: a work that replied while the gateway was away is no longer broken by the old error: broken/model_error",
+      "verdict": "killed",
+      "ms": 934
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#if ((live.children?.active ?? 0) > 0) return true;",
+      "file": "src/work-watch.ts",
+      "line": 648,
+      "operator": "statement-deletion",
+      "before": "\tif ((live.children?.active ?? 0) > 0) return true;",
+      "after": "",
+      "killedBy": "bug 646 pair: the end of the sub-task counts too while the engine's own state is not read yet: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 382
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#return unansweredCard(card) || (card.reason !== WORK_BROKEN_RECOVERED &&",
+      "file": "src/work-watch.ts",
+      "line": 1887,
+      "operator": "equality-flip",
+      "before": "\t\treturn unansweredCard(card) || (card.reason !== WORK_BROKEN_RECOVERED &&",
+      "after": "\t\treturn unansweredCard(card) || (card.reason === WORK_BROKEN_RECOVERED &&",
+      "killedBy": "bugs 654 and 663: what the engine sends by itself about a stopped work is no recovery, before or after the operator's answer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1101
+    },
+    {
+      "id": "src/work-watch.ts#relational-flip#0#return now >= at ? wake(\"stall_outside_slot\") : { held: null, next: at };",
+      "file": "src/work-watch.ts",
+      "line": 778,
+      "operator": "relational-flip",
+      "before": "\t\treturn now >= at ? wake(\"stall_outside_slot\") : { held: null, next: at };",
+      "after": "\t\treturn now > at ? wake(\"stall_outside_slot\") : { held: null, next: at };",
+      "killedBy": "bug 646: a sub-task goes on after its heavy command ended, so nothing tells main the work stopped: minute 156: children_running asks to be judged again at a time that has passed",
+      "verdict": "killed",
+      "ms": 224
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#0#const kind = details.kind === \"model_error\" || details.kind === \"retry_exhausted\" ? details.kind : null;",
+      "file": "src/work-watch.ts",
+      "line": 1271,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tconst kind = details.kind === \"model_error\" || details.kind === \"retry_exhausted\" ? details.kind : null;",
+      "after": "\t\t\t\t\tconst kind = details.kind === \"model_error\" && details.kind === \"retry_exhausted\" ? details.kind : null;",
+      "killedBy": "bug 654: a model error stays one breakdown over a gateway restart and an engine reconnect: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 925
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#this.keepError(workId, live, error);",
+      "file": "src/work-watch.ts",
+      "line": 1369,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.keepError(workId, live, error);",
+      "after": "",
+      "killedBy": "bug 654 pair: a work that replied while the gateway was away is no longer broken by the old error: broken/model_error",
+      "verdict": "killed",
+      "ms": 883
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#const card = this.store.workBrokenCards(work.ownerConv, work.id).filter((each) => brokenCardRef(each)!.commandSeq === asked.seq).at(-1);",
+      "file": "src/work-watch.ts",
+      "line": 1878,
+      "operator": "equality-flip",
+      "before": "\t\tconst card = this.store.workBrokenCards(work.ownerConv, work.id).filter((each) => brokenCardRef(each)!.commandSeq === asked.seq).at(-1);",
+      "after": "\t\tconst card = this.store.workBrokenCards(work.ownerConv, work.id).filter((each) => brokenCardRef(each)!.commandSeq !== asked.seq).at(-1);",
+      "killedBy": "bug 649: a deleted question no longer holds the work: it is asked ten minutes later, then broken: Cannot destructure property 'id' from null or undefined value",
+      "verdict": "killed",
+      "ms": 617
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#0#if (wasActive && !engineActive(live)) this.waitEnded(workId, live, now, waited);",
+      "file": "src/work-watch.ts",
+      "line": 1484,
+      "operator": "logical-flip",
+      "before": "\t\tif (wasActive && !engineActive(live)) this.waitEnded(workId, live, now, waited);",
+      "after": "\t\tif (wasActive || !engineActive(live)) this.waitEnded(workId, live, now, waited);",
+      "killedBy": "bug 651 pair: a task update of a stopped work that has no child running is no end of a wait, so main is told no later: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1128
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#return now >= at ? stop(\"stall_slot_ended\", from) : { held: slot, next: at };",
+      "file": "src/work-watch.ts",
+      "line": 783,
+      "operator": "statement-deletion",
+      "before": "\t\treturn now >= at ? stop(\"stall_slot_ended\", from) : { held: slot, next: at };",
+      "after": "",
+      "killedBy": "bug 646 pair: the heavy command ended and nothing else runs, so main is told ten minutes after the end: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 329
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#1#return message.stopReason !== \"aborted\" && (message.stopReason === \"error\" || typeof message.errorMessage === \"string\");",
+      "file": "src/work-watch.ts",
+      "line": 586,
+      "operator": "logical-flip",
+      "before": "\treturn message.stopReason !== \"aborted\" && (message.stopReason === \"error\" || typeof message.errorMessage === \"string\");",
+      "after": "\treturn message.stopReason !== \"aborted\" && (message.stopReason === \"error\" && typeof message.errorMessage === \"string\");",
+      "killedBy": "bug 654: every form of the last error is kept: an error stop, an error text, and retries that ran out with no reply of their own: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1031
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.options.onEntriesRead?.(workId, entries);",
+      "file": "src/work.ts",
+      "line": 1873,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.options.onEntriesRead?.(workId, entries);",
+      "after": "",
+      "killedBy": "bug 654 pair: a work that replied while the gateway was away is no longer broken by the old error: broken/model_error",
+      "verdict": "killed",
+      "ms": 881
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#const { id: card, ...source } = this.store.workBrokenCards(work.ownerConv, work.id).filter((each) => brokenCardRef(each)!.commandSeq === seq).at(-1)!;",
+      "file": "src/work-watch.ts",
+      "line": 1897,
+      "operator": "equality-flip",
+      "before": "\t\tconst { id: card, ...source } = this.store.workBrokenCards(work.ownerConv, work.id).filter((each) => brokenCardRef(each)!.commandSeq === seq).at(-1)!;",
+      "after": "\t\tconst { id: card, ...source } = this.store.workBrokenCards(work.ownerConv, work.id).filter((each) => brokenCardRef(each)!.commandSeq !== seq).at(-1)!;",
+      "killedBy": "bug 647: a heavy command that just ended inside a long quiet tool call is no breakdown: Cannot destructure property 'id' from null or undefined value",
+      "verdict": "killed",
+      "ms": 396
+    }
+  ],
+  "survivors": []
+}

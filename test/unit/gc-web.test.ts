@@ -115,18 +115,17 @@ test("the settings card has the 정리 area with the log, and app.js loads it on
 	expect(html).toMatch(/<button type="button" class="text-btn" id="gc-audit" aria-expanded="false" aria-controls="gc-audit-list" data-i18n="settings\.gc\.audit">[^<]+<\/button>/);
 	expect(html).toMatch(/<ul class="gc-audit" id="gc-audit-list" data-i18n-attr="aria-label:settings\.gc\.audit\.label" hidden><\/ul>/);
 	const app = await read("../../web/app.js");
-	const open = app.slice(app.indexOf("function openSettings()"), app.indexOf("function closeSettings()"));
+	const open = app.slice(app.indexOf("function openSettings("), app.indexOf("function closeSettings()"));
 	expect(open).toContain("gcEls.auditList.hidden = true;");
 	expect(open).toContain("void loadGc();");
-	const click = app.slice(app.indexOf("gcEls.clean.onclick"), app.indexOf("function openSettings()"));
+	const click = app.slice(app.indexOf("gcEls.clean.onclick"), app.indexOf("function openSettings("));
 	expect(click).toContain("const ids = gcTicked();");
 	expect(click).toContain("if (ids.length === 0) return;");
 	expect(click).toContain("fetch(HOUSEKEEPING_CLEAN_PATH, cleanRequest(ids))");
 	expect(click).toContain("if (!gcEls.auditList.hidden) await loadGcAudit();");
 	expect(app).toContain('querySelectorAll("input[type=checkbox]:enabled")');
 	expect(app).toContain('querySelectorAll("input[type=checkbox]:enabled:checked")');
-	const load = app.slice(app.indexOf("async function loadGc()"), app.indexOf("function renderGcAudit()"));
-	expect(load).toContain('fetch(HOUSEKEEPING_PATH, { cache: "no-store" })');
+	expect(app).toContain('const loadGc = gcLoader((path) => fetch(path, { cache: "no-store" }), renderGc);');
 	const audit = app.slice(app.indexOf("function renderGcAudit()"), app.indexOf("gcEls.clean.onclick"));
 	expect(audit).toContain("fetch(`${HOUSEKEEPING_AUDIT_PATH}?limit=${AUDIT_LINES}`, { cache: \"no-store\" })");
 	expect(audit).toContain("gcEls.audit.onclick");
@@ -153,7 +152,27 @@ test("a 상태 정리 row has no box, a kept row has a disabled box, and the bad
 	for (const rule of [".gc-group-head", ".gc-count", ".gc-row.readonly", ".gc-mark", ".gc-badge", ".gc-note", ".gc-audit"]) expect(css).toContain(rule);
 });
 
-for (const guard of GUARDS) test(`gc-web guard: ${guard.name}`, () => guard.run(web));
+for (const guard of GUARDS) test(`gc-web guard: ${guard.name}`, () => guard.run({ ...web, setLanguage }));
+
+test("bug 896: however often Settings is opened, app.js has one list request under way", async () => {
+	const app = await read("../../web/app.js");
+	const source = app.slice(app.search(/^(?:async function|const) loadGc\b/m), app.indexOf("function renderGcAudit()"));
+	const sent: string[] = [];
+	const drawn: unknown[] = [];
+	let answer!: (res: unknown) => void;
+	const open = new Promise((resolve) => { answer = resolve; });
+	const fetchPage = (path: string, init: RequestInit) => {
+		sent.push(`${path} ${init.cache}`);
+		return open;
+	};
+	const loadGc = new Function("gcLoader", "HOUSEKEEPING_PATH", "fetch", "renderGc", "gcEls", `${source}\nreturn loadGc;`)(
+		web.gcLoader, HOUSEKEEPING_PATH, fetchPage, (body: unknown) => drawn.push(body), { clean: {} }) as () => Promise<void>;
+	const calls = Array.from({ length: 6 }, () => loadGc());
+	expect(sent).toEqual([`${HOUSEKEEPING_PATH} no-store`]);
+	answer({ ok: true, json: async () => REPORT });
+	await Promise.all(calls);
+	expect(drawn).toEqual([web.GC_CHECKING, REPORT]);
+});
 
 test("improvement 683: the web uses the gateway's auto-clean path, sends what the gateway reads, and has a sentence in both languages for every reason a change is refused", () => {
 	expect(AUTO_CLEAN_PATH).toBe(SERVER_AUTO_CLEAN_PATH);
@@ -178,8 +197,6 @@ test("improvement 142: the 전체 선택 box sits beside the summary and app.js 
 	for (const line of ["selectAllState(ticked, gcBoxes().length)", "gcEls.allLabel.hidden = state.hidden;", "gcEls.all.checked = state.checked;",
 		"gcEls.all.indeterminate = state.indeterminate;", "gcEls.clean.disabled = ticked === 0;"]) expect(sync).toContain(line);
 	expect(app).toContain("box.onchange = gcSync;");
-	const render = app.slice(app.indexOf("function renderGc("), app.indexOf("async function loadGc()"));
+	const render = app.slice(app.indexOf("function renderGc("), app.indexOf("const loadGc ="));
 	expect(render).toContain("gcEls.list.replaceChildren(...view.groups.map(gcGroup));\n\tgcSync();\n\trenderGcAudit();");
-	const load = app.slice(app.indexOf("async function loadGc()"), app.indexOf("function renderGcAudit()"));
-	expect(load).toContain("renderGc(body);");
 });

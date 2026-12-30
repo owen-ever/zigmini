@@ -1,0 +1,190 @@
+{
+  "target": "the figures of the work status drawing and the dots of its hub",
+  "seed": 1300671910,
+  "count": 16,
+  "candidates": 104,
+  "excluded": {},
+  "ms": 4362,
+  "results": [
+    {
+      "id": "web/workstatus-zig.js#equality-flip#0#if (flights.length === 0) after(0.3, () => release(\"work\"));",
+      "file": "web/workstatus-zig.js",
+      "line": 93,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (flights.length === 0) after(0.3, () => release(\"work\"));",
+      "after": "\t\t\tif (flights.length !== 0) after(0.3, () => release(\"work\"));",
+      "killedBy": "F03 a bolt goes to a new card that runs or waits for its sub-tasks, 0.7 s after it shows and 0.18 s after the one before: after the last bolt landed",
+      "verdict": "killed",
+      "ms": 109
+    },
+    {
+      "id": "web/workstatus-zig.js#equality-flip#1#const quiet = () => flights.length === 0 && timers.length === 0 && everyone().every((zig) => QUIET.has(zig.state) && zig.q > SETTLED_S);",
+      "file": "web/workstatus-zig.js",
+      "line": 123,
+      "operator": "equality-flip",
+      "before": "\tconst quiet = () => flights.length === 0 && timers.length === 0 && everyone().every((zig) => QUIET.has(zig.state) && zig.q > SETTLED_S);",
+      "after": "\tconst quiet = () => flights.length === 0 && timers.length !== 0 && everyone().every((zig) => QUIET.has(zig.state) && zig.q > SETTLED_S);",
+      "killedBy": "F04 a report flies back from its card; Zig keeps its pose until it lands, shows the finished work for 1.7 s, then stands by the rules: after 1.7 s: 1766.6666666666667 is not within 50 of 1700",
+      "verdict": "killed",
+      "ms": 111
+    },
+    {
+      "id": "web/workstatus-zig.js#equality-flip#0#if (view.publisher?.state === \"unknown\") return \"lost\";",
+      "file": "web/workstatus-zig.js",
+      "line": 49,
+      "operator": "equality-flip",
+      "before": "\tif (view.publisher?.state === \"unknown\") return \"lost\";",
+      "after": "\tif (view.publisher?.state !== \"unknown\") return \"lost\";",
+      "killedBy": "F02 every line of the hub table: the first rule that holds decides, in the order of the rules: 3 a failed work is not a broken one",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "web/workstatus-gl.js#logical-flip#0#const spans = [0, 1].map((axis) => { const all = kept.map((dot) => dot[axis]), low = Math.min(...all); return [low, Math.max(...all) - low || 1]; });",
+      "file": "web/workstatus-gl.js",
+      "line": 111,
+      "operator": "logical-flip",
+      "before": "\t\tconst spans = [0, 1].map((axis) => { const all = kept.map((dot) => dot[axis]), low = Math.min(...all); return [low, Math.max(...all) - low || 1]; });",
+      "after": "\t\tconst spans = [0, 1].map((axis) => { const all = kept.map((dot) => dot[axis]), low = Math.min(...all); return [low, Math.max(...all) - low && 1]; });",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 241
+    },
+    {
+      "id": "web/workstatus-zig.js#negation-removal#0#if (moves && !lost) for (const key of returned) {",
+      "file": "web/workstatus-zig.js",
+      "line": 217,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (moves && !lost) for (const key of returned) {",
+      "after": "\t\t\tif (moves && lost) for (const key of returned) {",
+      "killedBy": "F04 a report flies back from its card; Zig keeps its pose until it lands, shows the finished work for 1.7 s, then stands by the rules: the bolt is on its way",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "web/workstatus-gl.js#equality-flip#1#if (part(px, py) !== kind || (kind === 2 && (atMouth(px, py) !== fine || near.some(([dx, dy]) => part(px + dx, py + dy) === 1)))) continue;",
+      "file": "web/workstatus-gl.js",
+      "line": 78,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (part(px, py) !== kind || (kind === 2 && (atMouth(px, py) !== fine || near.some(([dx, dy]) => part(px + dx, py + dy) === 1)))) continue;",
+      "after": "\t\t\tif (part(px, py) !== kind || (kind !== 2 && (atMouth(px, py) !== fine || near.some(([dx, dy]) => part(px + dx, py + dy) === 1)))) continue;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 241
+    },
+    {
+      "id": "web/workstatus.js#logical-flip#0#const tag = node.heavyMark, hint = clears ? t(\"workstatus.slot.clear.short\") : null, hintAbove = Boolean(hint && tag && !extra);",
+      "file": "web/workstatus.js",
+      "line": 880,
+      "operator": "logical-flip",
+      "before": "\t\tconst tag = node.heavyMark, hint = clears ? t(\"workstatus.slot.clear.short\") : null, hintAbove = Boolean(hint && tag && !extra);",
+      "after": "\t\tconst tag = node.heavyMark, hint = clears ? t(\"workstatus.slot.clear.short\") : null, hintAbove = Boolean(hint || tag && !extra);",
+      "killedBy": "F09 in both languages no text of a card passes its right edge, the heavy slot tag or the mini, the lines keep their distance, nothing is cut without an ellipsis, nothing is missing and the cards keep their places: ko board 1 card 2 (completed): the time and the hint",
+      "verdict": "killed",
+      "ms": 178
+    },
+    {
+      "id": "web/workstatus.js#equality-flip#0#const text = captionText(view), unavailable = view.mode === \"unavailable\", lost = unavailable && lastView !== null;",
+      "file": "web/workstatus.js",
+      "line": 796,
+      "operator": "equality-flip",
+      "before": "\tconst text = captionText(view), unavailable = view.mode === \"unavailable\", lost = unavailable && lastView !== null;",
+      "after": "\tconst text = captionText(view), unavailable = view.mode !== \"unavailable\", lost = unavailable && lastView !== null;",
+      "killedBy": "F06 on the page no bolt flies for the first list nor for the first list after a reconnect, and the cards stay grey while the connection is lost: a card that comes later gets its bolt",
+      "verdict": "killed",
+      "ms": 127
+    },
+    {
+      "id": "web/workstatus-zig.js#logical-flip#2#const running = () => hub !== null && motion && shown && seen && !clock.hidden();",
+      "file": "web/workstatus-zig.js",
+      "line": 124,
+      "operator": "logical-flip",
+      "before": "\tconst running = () => hub !== null && motion && shown && seen && !clock.hidden();",
+      "after": "\tconst running = () => hub !== null && motion && shown || seen && !clock.hidden();",
+      "killedBy": "F10 nothing is drawn and no timer runs while the drawing is folded, the page is covered or the device asks for no motion: folded: nothing asks for a picture",
+      "verdict": "killed",
+      "ms": 202
+    },
+    {
+      "id": "web/workstatus.js#logical-flip#0#const text = captionText(view), unavailable = view.mode === \"unavailable\", lost = unavailable && lastView !== null;",
+      "file": "web/workstatus.js",
+      "line": 796,
+      "operator": "logical-flip",
+      "before": "\tconst text = captionText(view), unavailable = view.mode === \"unavailable\", lost = unavailable && lastView !== null;",
+      "after": "\tconst text = captionText(view), unavailable = view.mode === \"unavailable\", lost = unavailable || lastView !== null;",
+      "killedBy": "F06 on the page no bolt flies for the first list nor for the first list after a reconnect, and the cards stay grey while the connection is lost: a card that comes later gets its bolt",
+      "verdict": "killed",
+      "ms": 144
+    },
+    {
+      "id": "web/workstatus-zig.js#equality-flip#0#if (some(\"running\") || rows.some((row) => row.waitingFor === \"children\")) return \"hand\";",
+      "file": "web/workstatus-zig.js",
+      "line": 48,
+      "operator": "equality-flip",
+      "before": "\tif (some(\"running\") || rows.some((row) => row.waitingFor === \"children\")) return \"hand\";",
+      "after": "\tif (some(\"running\") || rows.some((row) => row.waitingFor !== \"children\")) return \"hand\";",
+      "killedBy": "F02 every line of the hub table: the first rule that holds decides, in the order of the rules: 3 a failed work is not a broken one",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "web/workstatus-zig.js#equality-flip#0#hubSeat?.toggleAttribute(\"hidden\", shape !== \"flat\");",
+      "file": "web/workstatus-zig.js",
+      "line": 170,
+      "operator": "equality-flip",
+      "before": "\t\t\thubSeat?.toggleAttribute(\"hidden\", shape !== \"flat\");",
+      "after": "\t\t\thubSeat?.toggleAttribute(\"hidden\", shape === \"flat\");",
+      "killedBy": "F07 the flat Zig is painted only in the hub; as dots its pose is only computed, and a picture of the user's own leaves it alone: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 166
+    },
+    {
+      "id": "web/workstatus-zig.js#logical-flip#0#if (lost || !moves) forget();",
+      "file": "web/workstatus-zig.js",
+      "line": 191,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (lost || !moves) forget();",
+      "after": "\t\t\tif (lost && !moves) forget();",
+      "killedBy": "F05 a lost connection takes away every bolt on its way and every pose that waits, at once: all of it goes at once",
+      "verdict": "killed",
+      "ms": 121
+    },
+    {
+      "id": "web/workstatus-zig.js#equality-flip#1#const starts = moves && !lost && fresh.has(slot.key) && (state === \"work\" || state === \"hand\");",
+      "file": "web/workstatus-zig.js",
+      "line": 201,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tconst starts = moves && !lost && fresh.has(slot.key) && (state === \"work\" || state === \"hand\");",
+      "after": "\t\t\t\t\tconst starts = moves && !lost && fresh.has(slot.key) && (state === \"work\" || state !== \"hand\");",
+      "killedBy": "F03 a bolt goes to a new card that runs or waits for its sub-tasks, 0.7 s after it shows and 0.18 s after the one before: only a mini that will catch a bolt sleeps",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "web/workstatus.js#equality-flip#0#figures.onArrive = () => { if (figures.shape === \"none\") hubSignal(root, \"ws-receive\"); };",
+      "file": "web/workstatus.js",
+      "line": 755,
+      "operator": "equality-flip",
+      "before": "\t\tfigures.onArrive = () => { if (figures.shape === \"none\") hubSignal(root, \"ws-receive\"); };",
+      "after": "\t\tfigures.onArrive = () => { if (figures.shape !== \"none\") hubSignal(root, \"ws-receive\"); };",
+      "killedBy": "F08 a report that reaches a picture of the user's own flares the hub; the flat Zig shows the finished work instead: the hub flares",
+      "verdict": "killed",
+      "ms": 169
+    },
+    {
+      "id": "web/workstatus-zig.js#statement-deletion#0#if (view.publisher?.state === \"unknown\") return \"lost\";",
+      "file": "web/workstatus-zig.js",
+      "line": 49,
+      "operator": "statement-deletion",
+      "before": "\tif (view.publisher?.state === \"unknown\") return \"lost\";",
+      "after": "",
+      "killedBy": "F02 every line of the hub table: the first rule that holds decides, in the order of the rules: 6 nothing is known of main",
+      "verdict": "killed",
+      "ms": 73
+    }
+  ],
+  "survivors": [
+    "web/workstatus-gl.js#logical-flip#0#const spans = [0, 1].map((axis) => { const all = kept.map((dot) => dot[axis]), low = Math.min(...all); return [low, Math.max(...all) - low || 1]; });",
+    "web/workstatus-gl.js#equality-flip#1#if (part(px, py) !== kind || (kind === 2 && (atMouth(px, py) !== fine || near.some(([dx, dy]) => part(px + dx, py + dy) === 1)))) continue;"
+  ]
+}

@@ -876,6 +876,15 @@ export class FakeNode {
 		for (const node of nodes) this.childNodes.push(this.#adopt(node));
 	}
 	appendChild(node: FakeNode): FakeNode { this.append(node); return node; }
+	/** As in a browser: the node leaves the place it had, and a place that is not in this element is an error. */
+	insertBefore(node: FakeNode, before: FakeNode | null): FakeNode {
+		if (before === null) return this.appendChild(node);
+		if (before.parentNode !== this) throw new Error("NotFoundError: the node before which the new node is to be inserted is not a child of this node");
+		if (node === before) return node;
+		const child = this.#adopt(node);
+		this.childNodes.splice(this.childNodes.indexOf(before), 0, child);
+		return node;
+	}
 	prepend(...nodes: (FakeNode | string)[]): void { this.childNodes.unshift(...nodes.map((node) => this.#adopt(node))); }
 	replaceChildren(...nodes: (FakeNode | string)[]): void { this.textContent = ""; this.append(...nodes); }
 	removeChild(node: FakeNode): void {

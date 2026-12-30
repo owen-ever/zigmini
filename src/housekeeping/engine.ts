@@ -28,6 +28,9 @@ export interface Housekeeping {
 	report(): CollectorReport[];
 }
 
+/** An act that found its item no longer picked by the rule answers ok:false with this prefix and the reason. */
+const KEPT = "kept:";
+
 function message(error: unknown): string {
 	return error instanceof Error ? error.message : String(error);
 }
@@ -129,6 +132,7 @@ export function createHousekeeping(options: { collectors: readonly BoundCollecto
 					}
 					const done = await perform(c, item as ScanItem & { verdict: { kind: "act" } }, null, actor);
 					if (done.ok) result.cleaned.push(item.candidate);
+					else if (done.error?.startsWith(KEPT)) result.kept.push({ id: item.candidate.id, why: done.error.slice(KEPT.length) });
 					else result.failed.push({ id: item.candidate.id, error: done.error ?? "act_failed" });
 				}
 			}

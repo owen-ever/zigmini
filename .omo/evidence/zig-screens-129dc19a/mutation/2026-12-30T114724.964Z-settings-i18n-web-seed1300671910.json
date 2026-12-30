@@ -1,0 +1,143 @@
+{
+  "target": "settings switches and UI language wiring (web/app.js)",
+  "seed": 1300671910,
+  "count": 12,
+  "candidates": 71,
+  "excluded": {},
+  "ms": 1230,
+  "results": [
+    {
+      "id": "web/app.js#boolean-flip#0#formal.busy = false;",
+      "file": "web/app.js",
+      "line": 4238,
+      "operator": "boolean-flip",
+      "before": "\t\tformal.busy = false;",
+      "after": "\t\tformal.busy = true;",
+      "killedBy": "pressing-install-posts-to-the-tool-install-path-and-a-refusal-is-reported-with-the-returned-state: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#if (action === \"installing\") item.setAttribute(\"aria-busy\", \"true\");",
+      "file": "web/app.js",
+      "line": 4172,
+      "operator": "boolean-flip",
+      "before": "\t\tif (action === \"installing\") item.setAttribute(\"aria-busy\", \"true\");",
+      "after": "\t\tif (action === \"installing\") item.setAttribute(\"aria-busy\", \"false\");",
+      "killedBy": "a-tool-row-shows-install-only-for-a-not-installed-or-failed-tool-and-locks-its-controls-while-an-install-runs: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (redraw || language !== getLanguage()) setLanguage(language);",
+      "file": "web/app.js",
+      "line": 141,
+      "operator": "equality-flip",
+      "before": "\tif (redraw || language !== getLanguage()) setLanguage(language);",
+      "after": "\tif (redraw || language === getLanguage()) setLanguage(language);",
+      "killedBy": "improvement-700-the-page-redraws-in-the-windows-wording-when-the-language-answer-says-windows-and-a-lost-answer-keeps-it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/app.js#made-anew#0#const button = row.querySelector(\".switch\") ?? make(\"button\", \"switch\");",
+      "file": "web/app.js",
+      "line": 4174,
+      "operator": "made-anew",
+      "before": "\t\tconst button = row.querySelector(\".switch\") ?? make(\"button\", \"switch\");",
+      "after": "\t\tconst button = make(\"button\", \"switch\");",
+      "killedBy": "a-tool-keeps-its-row-and-its-switch-from-one-state-to-the-next-so-the-switch-slides-and-a-refused-save-leaves-the-old-value-on-it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#redraw = setWindows(body.windows === true) || redraw;",
+      "file": "web/app.js",
+      "line": 136,
+      "operator": "boolean-flip",
+      "before": "\t\t\tredraw = setWindows(body.windows === true) || redraw;",
+      "after": "\t\t\tredraw = setWindows(body.windows === false) || redraw;",
+      "killedBy": "improvement-700-the-page-redraws-in-the-windows-wording-when-the-language-answer-says-windows-and-a-lost-answer-keeps-it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#systemLine(t(\"settings.formal.installFailed\", { error: err instanceof Error ? err.message : err }), true);",
+      "file": "web/app.js",
+      "line": 4236,
+      "operator": "boolean-flip",
+      "before": "\t\tsystemLine(t(\"settings.formal.installFailed\", { error: err instanceof Error ? err.message : err }), true);",
+      "after": "\t\tsystemLine(t(\"settings.formal.installFailed\", { error: err instanceof Error ? err.message : err }), false);",
+      "killedBy": "pressing-install-posts-to-the-tool-install-path-and-a-refusal-is-reported-with-the-returned-state: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#const busy = s?.busy === true;",
+      "file": "web/app.js",
+      "line": 4151,
+      "operator": "boolean-flip",
+      "before": "\tconst busy = s?.busy === true;",
+      "after": "\tconst busy = s?.busy === false;",
+      "killedBy": "a-tool-row-shows-install-only-for-a-not-installed-or-failed-tool-and-locks-its-controls-while-an-install-runs: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/app.js#statement-deletion#0#return text === key ? tool.description : text;#copy2",
+      "file": "web/app.js",
+      "line": 4128,
+      "operator": "statement-deletion",
+      "before": "\treturn text === key ? tool.description : text;",
+      "after": "",
+      "killedBy": "formal-tool-rows-read-known-statuses-and-tools-from-the-dictionary-and-fall-back-to-the-gateway-text: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (action === \"install\") {",
+      "file": "web/app.js",
+      "line": 4164,
+      "operator": "equality-flip",
+      "before": "\t\tif (action === \"install\") {",
+      "after": "\t\tif (action !== \"install\") {",
+      "killedBy": "a-tool-row-shows-install-only-for-a-not-installed-or-failed-tool-and-locks-its-controls-while-an-install-runs: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/boot.js#boolean-flip#0#setWindows(body.windows === true);",
+      "file": "web/boot.js",
+      "line": 10,
+      "operator": "boolean-flip",
+      "before": "\t\t\tsetWindows(body.windows === true);",
+      "after": "\t\t\tsetWindows(body.windows === false);",
+      "killedBy": "improvement-700-the-registration-page-takes-language-and-windows-from-the-gateway-and-a-refusal-leaves-the-browser-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/app.js#statement-deletion#0#return button;",
+      "file": "web/app.js",
+      "line": 200,
+      "operator": "statement-deletion",
+      "before": "\treturn button;",
+      "after": "",
+      "killedBy": "a-switch-carries-its-state-in-aria-checked-and-the-info-icon-keeps-the-full-text-as-its-tip: undefined is not an object (evaluating 'tip.tag')",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/app.js#statement-deletion#0#return lang === \"ko\" ? \"ko-KR\" : \"en-US\";",
+      "file": "web/app.js",
+      "line": 112,
+      "operator": "statement-deletion",
+      "before": "\treturn lang === \"ko\" ? \"ko-KR\" : \"en-US\";",
+      "after": "",
+      "killedBy": "dates-use-the-korean-locale-only-for-the-korean-ui: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    }
+  ],
+  "survivors": []
+}

@@ -83,6 +83,16 @@ export interface UsageWindow {
 	readonly label: string;
 	readonly remaining: number;
 	readonly resetsAt: number | null;
+	/** The length of the window, for Claude and ChatGPT; null when it is not known. */
+	readonly seconds: number | null;
+	/** The model a Claude weekly window is for; null for a window of the whole account. */
+	readonly model: string | null;
+}
+
+/** The newest windows of an account and when they were read (ms). */
+export interface SeenWindows {
+	readonly windows: readonly UsageWindow[];
+	readonly at: number;
 }
 
 export interface UsageRow {
@@ -96,7 +106,11 @@ export interface UsageRow {
 	readonly status: "ok" | "limited" | "failed" | "expired" | "unsupported" | "notShared";
 	/** Why a lookup failed: an HTTP status or a fixed phrase, never a provider server message. */
 	readonly detail?: string;
+	/** For code, since `detail` is translated: only a new sign-in brings this account back. */
+	readonly cause?: "sign_in";
 	readonly windows: readonly UsageWindow[];
+	/** limited only: when the shown windows were read. The windows of an ok row are from this look. */
+	readonly readAt?: number;
 	readonly lastUsedAt?: number;
 }
 
@@ -258,14 +272,23 @@ function left(usedPercent: unknown): number | null {
 	return used === null ? null : Math.round(100 - Math.min(100, Math.max(0, used)));
 }
 
-function windowOf(label: string, usedPercent: unknown, resetsAt: number | null): UsageWindow[] {
+function windowOf(label: string, usedPercent: unknown, resetsAt: number | null, seconds: number | null = null, model: string | null = null): UsageWindow[] {
 	const remaining = left(usedPercent);
-	return remaining === null ? [] : [{ label, remaining, resetsAt }];
+	return remaining === null ? [] : [{ label, remaining, resetsAt, seconds, model }];
+}
+
+const SESSION_SECONDS = 18_000;
+const WEEK_SECONDS = 604_800;
+
+/** Claude's API sends no window length, so the label gives it: `5h` is the session, `7d` and `7d <model>` are weeks. */
+function claudeWindow(label: string, usedPercent: unknown, resetsAt: number | null): UsageWindow[] {
+	const weekly = label.startsWith("7d");
+	return windowOf(label, usedPercent, resetsAt, weekly ? WEEK_SECONDS : label === "5h" ? SESSION_SECONDS : null, weekly ? label.slice("7d ".length) || null : null);
 }
 
 function spanLabel(seconds: number): string {
-	if (seconds === 18_000) return "5h";
-	if (seconds === 604_800) return "7d";
+	if (seconds === SESSION_SECONDS) return "5h";
+	if (seconds === WEEK_SECONDS) return "7d";
 	return seconds >= 86_400 ? `${Math.round(seconds / 86_400)}d` : `${Math.round(seconds / 3_600)}h`;
 }
 
@@ -283,13 +306,13 @@ function claudeWindows(payload: unknown): UsageWindow[] {
 		const kind = text(limit?.kind);
 		const model = text(record(record(limit?.scope)?.model)?.display_name);
 		const label = kind !== null && Object.hasOwn(CLAUDE_LIMIT_LABELS, kind) ? CLAUDE_LIMIT_LABELS[kind]! : kind === "weekly_scoped" && model ? `7d ${model.toLowerCase()}` : null;
-		if (label) windows.push(...windowOf(label, limit?.percent, epoch(limit?.resets_at)));
+		if (label) windows.push(...claudeWindow(label, limit?.percent, epoch(limit?.resets_at)));
 	}
 	if (windows.length > 0) return windows;
 	for (const [key, value] of Object.entries(root ?? {})) {
 		const label = key === "five_hour" ? "5h" : key === "seven_day" ? "7d" : key.startsWith("seven_day_") ? `7d ${key.slice("seven_day_".length)}` : null;
 		const win = record(value);
-		if (label && win) windows.push(...windowOf(label, win.utilization, epoch(win.resets_at)));
+		if (label && win) windows.push(...claudeWindow(label, win.utilization, epoch(win.resets_at)));
 	}
 	return windows;
 }
@@ -305,7 +328,7 @@ function codexWindows(payload: unknown, now: number): UsageWindow[] {
 		const at = finite(win.reset_at);
 		const after = finite(win.reset_after_seconds);
 		const resetsAt = at !== null ? at * 1000 : after !== null ? now + after * 1000 : null;
-		for (const window of windowOf(spanLabel(seconds), win.used_percent, resetsAt)) windows.push({ seconds, window });
+		for (const window of windowOf(spanLabel(seconds), win.used_percent, resetsAt, seconds)) windows.push({ seconds, window });
 	}
 	return windows.sort((a, b) => a.seconds - b.seconds).map((entry) => entry.window);
 }
@@ -347,11 +370,11 @@ function kimiWindows(payload: unknown): UsageWindow[] {
 		const remaining = detail ? kimiRemaining(detail) : null;
 		if (unit === null || duration === null || duration <= 0 || remaining === null) continue;
 		const label = spanLabel(duration * unit);
-		if (!windows.some((window) => window.label === label)) windows.push({ label, remaining, resetsAt: epoch(detail?.resetTime) });
+		if (!windows.some((window) => window.label === label)) windows.push({ label, remaining, resetsAt: epoch(detail?.resetTime), seconds: null, model: null });
 	}
 	const usage = record(root?.usage);
 	const weekly = usage ? kimiRemaining(usage) : null;
-	if (weekly !== null && !windows.some((window) => window.label === "7d")) windows.push({ label: "7d", remaining: weekly, resetsAt: epoch(usage?.resetTime) });
+	if (weekly !== null && !windows.some((window) => window.label === "7d")) windows.push({ label: "7d", remaining: weekly, resetsAt: epoch(usage?.resetTime), seconds: null, model: null });
 	return windows;
 }
 
@@ -374,7 +397,7 @@ function headersFor(account: Account, kind: UsageKind, access: string): Record<s
 export interface EngineLimits {
 	readonly provider: string;
 	readonly account: string;
-	readonly windows: readonly { readonly label: string; readonly usedPercent: number; readonly resetsAt?: string }[];
+	readonly windows: readonly { readonly label: string; readonly usedPercent: number; readonly resetsAt?: string; readonly windowMinutes?: number }[];
 	readonly error?: string;
 }
 
@@ -397,6 +420,23 @@ export interface UsageDeps {
 	readonly engineLook?: (provider: string) => Promise<EngineLook>;
 	/** `auth.json` as it stands after that look. */
 	readonly readAuth?: () => unknown;
+	/** Runs `run` after `ms`; returns a cancel. Injected so tests drive the engine's deadline without waiting. */
+	readonly schedule?: (ms: number, run: () => void) => () => void;
+}
+
+/** The engine ends its own look after 20 seconds; a command to it has no limit here, so an engine that says nothing is left after this. */
+export const ENGINE_LOOK_DEADLINE_MS = 25_000;
+
+function timer(ms: number, run: () => void): () => void {
+	const handle = setTimeout(run, ms);
+	return () => clearTimeout(handle);
+}
+
+/** The engine's answer, or a rejection at the deadline: its accounts then stay expired and the others keep their rows. */
+function beforeDeadline(look: Promise<EngineLook>, schedule = timer): Promise<EngineLook> {
+	const late = Promise.withResolvers<never>();
+	const cancel = schedule(ENGINE_LOOK_DEADLINE_MS, () => late.reject(new Error("engine_look_deadline")));
+	return Promise.race([look, late.promise]).finally(cancel);
 }
 
 type EmptyRow = Pick<UsageRow, "provider" | "slot" | "pinned" | "windows">;
@@ -413,10 +453,11 @@ async function credentialOf({ credential }: Account, deps: UsageDeps): Promise<C
 async function lookupExpired(base: EmptyRow, account: Account, kind: UsageKind, now: number, deps: UsageDeps, engineLook: NonNullable<UsageDeps["engineLook"]>): Promise<UsageRow> {
 	const look = await engineLook(account.provider).catch(() => null);
 	if (look === null) return { ...base, status: "expired" };
-	if (look.signInNeeded?.includes(account.name)) return { ...base, status: "failed", detail: say(USAGE_TEXT.signInEnded) };
+	if (look.signInNeeded?.includes(account.name)) return { ...base, status: "failed", cause: "sign_in", detail: say(USAGE_TEXT.signInEnded) };
 	const same = (entry: { readonly provider: string }, name: string) => entry.provider === account.provider && name === account.name;
 	const limits = look.accounts.find((entry) => same(entry, entry.account));
-	const windows = limits === undefined || limits.error !== undefined ? [] : limits.windows.flatMap((window) => windowOf(window.label, window.usedPercent, epoch(window.resetsAt)));
+	const windows = limits === undefined || limits.error !== undefined ? [] : limits.windows.flatMap(({ label, usedPercent, resetsAt, windowMinutes }) =>
+		kind === "claude" ? claudeWindow(label, usedPercent, epoch(resetsAt)) : windowOf(label, usedPercent, epoch(resetsAt), windowMinutes === undefined ? null : windowMinutes * 60));
 	if (windows.length > 0) return { ...base, status: "ok", windows };
 	const renewed = readAccounts(deps.readAuth?.(), deps.dir).find((entry) => same(entry, entry.name));
 	if (renewed !== undefined) {
@@ -455,19 +496,19 @@ async function request(base: EmptyRow, account: Account, kind: UsageKind, access
 }
 
 /** `last` holds the newest windows of each account in its slot (key provider/name/owner); a 429 shows them, and without them the slot failed. */
-export async function collectUsage(auth: unknown, poolState: unknown, now: number, deps: UsageDeps = {}, last = new Map<string, readonly UsageWindow[]>()): Promise<UsageRow[]> {
+export async function collectUsage(auth: unknown, poolState: unknown, now: number, deps: UsageDeps = {}, last = new Map<string, SeenWindows>()): Promise<UsageRow[]> {
 	const used = lastUsed(poolState);
 	const look = deps.engineLook;
 	const looks = new Map<string, Promise<EngineLook>>();
-	const own: UsageDeps = look === undefined ? deps : { ...deps, engineLook: (provider) => looks.get(provider) ?? looks.set(provider, look(provider)).get(provider)! };
+	const own: UsageDeps = look === undefined ? deps : { ...deps, engineLook: (provider) => looks.get(provider) ?? looks.set(provider, beforeDeadline(look(provider), deps.schedule)).get(provider)! };
 	return Promise.all(readAccounts(auth, deps.dir).map(async (account) => {
 		const key = `${account.provider}/${account.name}`;
 		const owned = `${key}/${ownerOf(account)}`;
 		let row = await lookup(account, now, own);
-		if (row.status === "ok") last.set(owned, row.windows);
+		if (row.status === "ok") last.set(owned, { windows: row.windows, at: now });
 		if (row.status === "limited") {
-			const windows = last.get(owned);
-			row = windows ? { ...row, windows } : { ...row, status: "failed" };
+			const seen = last.get(owned);
+			row = seen ? { ...row, windows: seen.windows, readAt: seen.at } : { ...row, status: "failed" };
 		}
 		const at = used.get(key);
 		return at === undefined ? row : { ...row, lastUsedAt: at };
@@ -516,19 +557,73 @@ function readJson(path: string): { value: unknown } | { missing: true } | { brok
 	}
 }
 
-export function createUsageReport(deps: UsageDeps & { dir: string; inContainer: boolean; now?: () => number; timeZone?: string }): () => Promise<string> {
-	const last = new Map<string, readonly UsageWindow[]>();
-	return async () => {
-		if (deps.inContainer) return `${say(USAGE_TEXT.title)}\n${say(USAGE_UNAVAILABLE)}`;
-		const readAuth = () => readJson(join(deps.dir, "auth.json"));
+/** One look at every account. `problem` says why there was nothing to look at; `at` is when the look began (ms). */
+export interface UsageLook {
+	readonly problem: "container" | "missing" | "broken" | null;
+	readonly rows: readonly UsageRow[];
+	readonly at: number;
+}
+
+/** How old an answer recent() may give again: weekly limits move slowly, and the providers refuse frequent looks with 429. */
+export const USAGE_REUSE_MS = 10 * 60_000;
+
+/** The one reader behind `/usage` and `GET /api/usage`, so that both show the same values and callers at the same moment share a look. */
+export class UsageReader {
+	private readonly last = new Map<string, SeenWindows>();
+	private known: UsageLook | null = null;
+	private running: Promise<UsageLook> | null = null;
+
+	constructor(private readonly deps: Omit<UsageDeps, "readAuth"> & { readonly dir: string; readonly inContainer: boolean; readonly now?: () => number }) {}
+
+	/** A new look, or the one that is running. */
+	look(): Promise<UsageLook> {
+		if (this.running !== null) return this.running;
+		const running = this.read().then((look) => {
+			if (this.running === running && look.problem === null) this.known = look;
+			return look;
+		}).finally(() => {
+			if (this.running === running) this.running = null;
+		});
+		this.running = running;
+		return running;
+	}
+
+	/** The last look while it is at most USAGE_REUSE_MS old, else a new one. */
+	async recent(): Promise<UsageLook> {
+		return this.known !== null && this.now() - this.known.at <= USAGE_REUSE_MS ? this.known : this.look();
+	}
+
+	/** The accounts changed: what is remembered, and what a running look will bring, is about the accounts before. */
+	invalidate(): void {
+		this.known = null;
+		this.running = null;
+	}
+
+	private now(): number {
+		return (this.deps.now ?? Date.now)();
+	}
+
+	private async read(): Promise<UsageLook> {
+		const at = this.now();
+		if (this.deps.inContainer) return { problem: "container", rows: [], at };
+		const readAuth = () => readJson(join(this.deps.dir, "auth.json"));
 		const auth = readAuth();
-		if ("missing" in auth) return `${say(USAGE_TEXT.title)}\n${say(USAGE_TEXT.emptyAuth)}`;
-		if ("broken" in auth) return `${say(USAGE_TEXT.title)}\n${say(USAGE_TEXT.brokenAuth)}`;
-		const pool = readJson(join(deps.dir, "credential-pool-state.json"));
-		const rows = await collectUsage(auth.value, "value" in pool ? pool.value : null, (deps.now ?? Date.now)(), {
-			...deps,
+		if (!("value" in auth)) return { problem: "missing" in auth ? "missing" : "broken", rows: [], at };
+		const pool = readJson(join(this.deps.dir, "credential-pool-state.json"));
+		const rows = await collectUsage(auth.value, "value" in pool ? pool.value : null, at, {
+			...this.deps,
 			readAuth: () => { const again = readAuth(); return "value" in again ? again.value : null; },
-		}, last);
-		return formatUsageReport(rows, deps.timeZone);
+		}, this.last);
+		return { problem: null, rows, at };
+	}
+}
+
+const PROBLEM_TEXT = { container: USAGE_UNAVAILABLE, missing: USAGE_TEXT.emptyAuth, broken: USAGE_TEXT.brokenAuth };
+
+/** The `/usage` answer; it always looks again. */
+export function createUsageReport(reader: UsageReader, timeZone?: string): () => Promise<string> {
+	return async () => {
+		const { problem, rows } = await reader.look();
+		return problem === null ? formatUsageReport(rows, timeZone) : `${say(USAGE_TEXT.title)}\n${say(PROBLEM_TEXT[problem])}`;
 	};
 }

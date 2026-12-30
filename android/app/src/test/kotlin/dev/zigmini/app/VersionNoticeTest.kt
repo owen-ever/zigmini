@@ -78,7 +78,7 @@ class VersionNoticeTest {
 
     @Test
     fun theBarTextNamesBothVersionsAndAStaleReadNeverOverwritesANewerFrame() {
-        assertEquals("새 버전 0.7.0-beta.15이 나왔습니다 (지금 0.7.0-beta.14).", versionNoticeText(VersionNotice("0.7.0-beta.14", "0.7.0-beta.15", true), dev.zigmini.core.UiLanguage.KO))
+        assertEquals("새 0.7.0-beta.15 버전이 나왔습니다 (지금 0.7.0-beta.14).", versionNoticeText(VersionNotice("0.7.0-beta.14", "0.7.0-beta.15", true), dev.zigmini.core.UiLanguage.KO))
         assertEquals("A new version 0.7.0-beta.15 is available (now 0.7.0-beta.14).", versionNoticeText(VersionNotice("0.7.0-beta.14", "0.7.0-beta.15", true)))
         assertTrue(appliesUpdateRead(2, 2))
         assertFalse(appliesUpdateRead(2, 3))

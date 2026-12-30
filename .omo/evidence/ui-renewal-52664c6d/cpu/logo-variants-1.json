@@ -1,0 +1,310 @@
+{
+  "chrome": "Chrome/159.0.8154.113",
+  "seconds": 6,
+  "rounds": 3,
+  "load": "{ 6.36 5.65 4.63 }",
+  "table": [
+    {
+      "state": "idle",
+      "page": "now",
+      "cpuPercent": 7.6,
+      "millionInstructions": 82.8,
+      "range": [
+        80.1,
+        99.9
+      ],
+      "megabytes": 464,
+      "moving": 6,
+      "macPercent": [
+        21,
+        38,
+        42
+      ]
+    },
+    {
+      "state": "idle",
+      "page": "still",
+      "cpuPercent": 0.2,
+      "millionInstructions": 3.5,
+      "range": [
+        2.3,
+        4
+      ],
+      "megabytes": 330,
+      "moving": 0,
+      "macPercent": [
+        23,
+        37,
+        22
+      ]
+    },
+    {
+      "state": "idle",
+      "page": "no bob",
+      "cpuPercent": 7,
+      "millionInstructions": 79.2,
+      "range": [
+        78.6,
+        90.8
+      ],
+      "megabytes": 461,
+      "moving": 3,
+      "macPercent": [
+        29,
+        34,
+        45
+      ]
+    },
+    {
+      "state": "idle",
+      "page": "one wave",
+      "cpuPercent": 8,
+      "millionInstructions": 77.5,
+      "range": [
+        75.3,
+        78.2
+      ],
+      "megabytes": 461,
+      "moving": 2,
+      "macPercent": [
+        22,
+        46,
+        29
+      ]
+    },
+    {
+      "state": "idle",
+      "page": "cover, mask in the stylesheet",
+      "cpuPercent": 5.3,
+      "millionInstructions": 55,
+      "range": [
+        53.8,
+        61.1
+      ],
+      "megabytes": 330,
+      "moving": 6,
+      "macPercent": [
+        24,
+        37,
+        25
+      ]
+    },
+    {
+      "state": "idle",
+      "page": "cover in the picture",
+      "cpuPercent": 5,
+      "millionInstructions": 54.9,
+      "range": [
+        53.5,
+        55.5
+      ],
+      "megabytes": 330,
+      "moving": 6,
+      "macPercent": [
+        29,
+        38,
+        33
+      ]
+    }
+  ],
+  "rows": [
+    {
+      "round": 1,
+      "page": "now",
+      "state": "idle",
+      "cpuPercent": 9.1,
+      "millionInstructions": 99.9,
+      "megabytes": 510,
+      "frames": 61,
+      "moving": 6,
+      "macPercent": 21
+    },
+    {
+      "round": 1,
+      "page": "still",
+      "state": "idle",
+      "cpuPercent": 0.2,
+      "millionInstructions": 3.5,
+      "megabytes": 393,
+      "frames": 62,
+      "moving": 0,
+      "macPercent": 23
+    },
+    {
+      "round": 1,
+      "page": "no bob",
+      "state": "idle",
+      "cpuPercent": 7,
+      "millionInstructions": 79.2,
+      "megabytes": 471,
+      "frames": 61,
+      "moving": 3,
+      "macPercent": 29
+    },
+    {
+      "round": 1,
+      "page": "one wave",
+      "state": "idle",
+      "cpuPercent": 8.9,
+      "millionInstructions": 77.5,
+      "megabytes": 469,
+      "frames": 61,
+      "moving": 2,
+      "macPercent": 22
+    },
+    {
+      "round": 1,
+      "page": "cover, mask in the stylesheet",
+      "state": "idle",
+      "cpuPercent": 5.5,
+      "millionInstructions": 61.1,
+      "megabytes": 330,
+      "frames": 61,
+      "moving": 6,
+      "macPercent": 24
+    },
+    {
+      "round": 1,
+      "page": "cover in the picture",
+      "state": "idle",
+      "cpuPercent": 5.3,
+      "millionInstructions": 55.5,
+      "megabytes": 329,
+      "frames": 61,
+      "moving": 6,
+      "macPercent": 29
+    },
+    {
+      "round": 2,
+      "page": "now",
+      "state": "idle",
+      "cpuPercent": 7.6,
+      "millionInstructions": 82.8,
+      "megabytes": 464,
+      "frames": 61,
+      "moving": 6,
+      "macPercent": 38
+    },
+    {
+      "round": 2,
+      "page": "still",
+      "state": "idle",
+      "cpuPercent": 0.2,
+      "millionInstructions": 2.3,
+      "megabytes": 330,
+      "frames": 61,
+      "moving": 0,
+      "macPercent": 37
+    },
+    {
+      "round": 2,
+      "page": "no bob",
+      "state": "idle",
+      "cpuPercent": 8.5,
+      "millionInstructions": 90.8,
+      "megabytes": 461,
+      "frames": 61,
+      "moving": 3,
+      "macPercent": 34
+    },
+    {
+      "round": 2,
+      "page": "one wave",
+      "state": "idle",
+      "cpuPercent": 7.6,
+      "millionInstructions": 78.2,
+      "megabytes": 460,
+      "frames": 61,
+      "moving": 2,
+      "macPercent": 46
+    },
+    {
+      "round": 2,
+      "page": "cover, mask in the stylesheet",
+      "state": "idle",
+      "cpuPercent": 4.8,
+      "millionInstructions": 53.8,
+      "megabytes": 332,
+      "frames": 61,
+      "moving": 6,
+      "macPercent": 37
+    },
+    {
+      "round": 2,
+      "page": "cover in the picture",
+      "state": "idle",
+      "cpuPercent": 5,
+      "millionInstructions": 54.9,
+      "megabytes": 330,
+      "frames": 61,
+      "moving": 6,
+      "macPercent": 38
+    },
+    {
+      "round": 3,
+      "page": "now",
+      "state": "idle",
+      "cpuPercent": 7.3,
+      "millionInstructions": 80.1,
+      "megabytes": 458,
+      "frames": 61,
+      "moving": 6,
+      "macPercent": 42
+    },
+    {
+      "round": 3,
+      "page": "still",
+      "state": "idle",
+      "cpuPercent": 0.3,
+      "millionInstructions": 4,
+      "megabytes": 328,
+      "frames": 62,
+      "moving": 0,
+      "macPercent": 22
+    },
+    {
+      "round": 3,
+      "page": "no bob",
+      "state": "idle",
+      "cpuPercent": 6.5,
+      "millionInstructions": 78.6,
+      "megabytes": 459,
+      "frames": 61,
+      "moving": 3,
+      "macPercent": 45
+    },
+    {
+      "round": 3,
+      "page": "one wave",
+      "state": "idle",
+      "cpuPercent": 8,
+      "millionInstructions": 75.3,
+      "megabytes": 461,
+      "frames": 61,
+      "moving": 2,
+      "macPercent": 29
+    },
+    {
+      "round": 3,
+      "page": "cover, mask in the stylesheet",
+      "state": "idle",
+      "cpuPercent": 5.3,
+      "millionInstructions": 55,
+      "megabytes": 330,
+      "frames": 61,
+      "moving": 6,
+      "macPercent": 25
+    },
+    {
+      "round": 3,
+      "page": "cover in the picture",
+      "state": "idle",
+      "cpuPercent": 4.1,
+      "millionInstructions": 53.5,
+      "megabytes": 331,
+      "frames": 61,
+      "moving": 6,
+      "macPercent": 33
+    }
+  ]
+}

@@ -104,7 +104,7 @@ const STRINGS = [
 	["accounts.error.prompt_gone", "This step has already ended.", "이 단계는 이미 끝났습니다."],
 	["accounts.error.invalid_answer", "The sign-in did not accept this answer.", "로그인 과정이 이 답을 받지 않았습니다."],
 	["accounts.error.key_rejected", "The provider rejected this key. Check it and enter it again.", "제공자가 이 키를 거절했습니다. 키를 확인한 뒤 다시 입력하세요."],
-	["accounts.error.test_unsupported", "Only Claude accounts can be tested.", "Claude 계정만 시험할 수 있습니다."],
+	["accounts.error.test_unsupported", "This account can't be tested.", "이 계정은 시험할 수 없습니다."],
 	["accounts.error.engine_not_ready", "The engine is not ready yet. Try again in a moment.", "엔진이 아직 준비되지 않았습니다. 잠시 뒤 다시 시도하세요."],
 	["accounts.error.engine_error", "The engine reported an error: {message}", "엔진이 오류를 알렸습니다: {message}"],
 	// A page opened through a remote address, and an engine without the sign-in commands
@@ -119,9 +119,25 @@ const STRINGS = [
 		"zigmini를 업데이트하면 이 화면에서 로그인할 수 있는 엔진이 설치됩니다. 그때까지는 터미널로 로그인할 수 있습니다."],
 	// A chat line that a new sign-in fixes
 	["accounts.chat.relogin", "Sign in again", "다시 로그인"],
-	// The setup steps of /setup
-	["setup.title", "Set up zigmini", "zigmini 설정"],
+	// The setup steps of /setup. The step list names the steps of the bootstrap page too, with that page's own words
+	// (web/onboarding-bootstrap/app.js), so the two pages read as one flow.
+	["setup.steps.label", "Installation and setup steps", "설치와 설정 순서"],
+	["setup.group.install", "Installation", "설치"],
+	["setup.group.setup", "zigmini setup", "zigmini 설정"],
+	["setup.step.language", "Language", "언어"],
+	["setup.step.consent", "Permission", "권한 동의"],
+	["setup.step.license", "License", "라이선스"],
+	["setup.step.install", "Engine", "엔진"],
+	["setup.step.start", "Start", "시작"],
+	["setup.step.accounts", "Model accounts", "모델 계정"],
+	["setup.step.phone", "Phone", "폰"],
+	["setup.step.done", "Done", "완료"],
+	["setup.steps.done", "{name}, done", "{name}, 끝남"],
+	["setup.steps.skipped", "{name}, skipped", "{name}, 건너뜀"],
 	["setup.count", "Step {n} of {total}", "{total}단계 중 {n}단계"],
+	["setup.title.accounts", "Model accounts", "모델 계정"],
+	["setup.title.phone", "Phone", "폰"],
+	["setup.title.done", "Setup is finished", "설정을 마쳤습니다"],
 	["setup.back", "Back", "이전"],
 	["setup.next", "Next", "다음"],
 	["setup.skip", "Skip for now", "지금은 건너뛰기"],
@@ -130,11 +146,17 @@ const STRINGS = [
 		"먼저 모델 계정에 로그인하세요. zigmini는 그 계정으로 답합니다. 계정은 나중에 설정에서 더하거나 바꿀 수 있습니다."],
 	["setup.intro.phone", "Optional: use zigmini from your phone. Choose how the phone connects, install the app with the download QR code, then scan the enrollment QR code in the app.",
 		"선택 사항입니다. 폰에서 zigmini를 쓰려면 폰이 접속할 방법을 고르고, 내려받기 QR로 앱을 설치한 뒤, 앱에서 등록 QR을 찍으세요."],
-	["setup.intro.done", "Setup is finished.", "설정을 마쳤습니다."],
 	["setup.done.title", "Done", "완료"],
 	["setup.done.ready", "zigmini is ready. Press Start chatting.", "zigmini를 쓸 준비가 됐습니다. 대화 시작을 누르세요."],
 	["setup.done.skipped", "No model account is signed in yet, so zigmini cannot answer. Sign in to one in Settings > Model accounts.",
 		"아직 로그인한 모델 계정이 없어서 zigmini가 답하지 못합니다. 설정 > 모델 계정에서 로그인하세요."],
+	// The last step says what was set up from what the page read alone, never an example.
+	["setup.done.accounts.named", "Model accounts · {names} signed in", "모델 계정 · {names} 로그인됨"],
+	["setup.done.accounts.ready", "Model accounts · signed in", "모델 계정 · 로그인됨"],
+	["setup.done.accounts.skipped", "Model accounts · skipped", "모델 계정 · 건너뜀"],
+	["setup.done.phone.one", "Phone · 1 device registered", "폰 · 기기 1대 등록됨"],
+	["setup.done.phone.many", "Phone · {count} devices registered", "폰 · 기기 {count}대 등록됨"],
+	["setup.done.phone.none", "Phone · no device registered", "폰 · 등록한 기기 없음"],
 	["setup.done.note", "Everything here can be changed later in Settings.", "여기서 정한 것은 모두 나중에 설정에서 바꿀 수 있습니다."],
 ];
 

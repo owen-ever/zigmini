@@ -1,0 +1,23 @@
+# Engine tests of the work conversation, opened, on test/kit-20261229
+Commit 39fb645b36350fc2d681997b70ba4fe30777945a, 2026-12-29 17:45 KST. The real engine with a stand-in model, and a home, a port, a launchd prefix and a Bun folder of its own.
+Command: bun run heavy test --clean-env --limit 20 -- bun test ./test/contract/work-chat.contract.test.ts ./test/contract/work-chat-update.contract.test.ts
+The earlier run with the feature closed had 15 tests in 3 files. The one that left with the opening is kept as a unit test (work-chat-lock.test.ts).
+
+(pass) a gateway restart loses neither the message, nor the note for main, nor sends anything twice [2238.70ms]
+(pass) a running work reads the message while its tool runs, once, and main hears of it on its next turn [2176.73ms]
+(pass) a waiting work answers and waits again [1340.31ms]
+(pass) a work that waits for an answer reads the message at once, and its question can still be answered [1025.36ms]
+(pass) a completed work answers and stays completed since the same time [1194.42ms]
+(pass) a cancelled work answers and stays cancelled since the same time [1553.26ms]
+(pass) a message right behind the end of a work is answered [590.94ms]
+(pass) reopening gives an ended work a task that it reports on [927.12ms]
+(pass) the user's stop of an answer keeps the work waiting without waking main, and the next message goes on [1433.53ms]
+(pass) a screen gets the conversation of the work it shows and nothing of any other [998.03ms]
+(pass) a screen gets the todo list of the work it shows, as the session keeps it, and every change of it [2184.85ms]
+(pass) a work whose folder is gone can be read and not be written to [862.77ms]
+(pass) a page of another site can neither read, watch, write to nor stop a work [541.92ms]
+(pass) a message the user sends while the work moves to the new engine is read there once, and main reads its note once [13635.41ms]
+ 14 pass
+ 0 fail
+ 64 expect() calls
+Ran 14 tests across 2 files. [36.90s]

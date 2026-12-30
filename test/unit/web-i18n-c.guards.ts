@@ -97,7 +97,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "voice-texts-follow-the-ui-language", run: (m) => {
 		const status = { installable: true, installed: false, estimateBytes: 8 * 1024 ** 3, progress: { state: "idle", index: 0, total: 5, message: "" } };
 		m.i18n.setLanguage("en");
-		deepStrictEqual(m.voice.voiceToggleView(true), { text: "Voice on", pressed: true });
 		strictEqual(m.voice.VOICE_DISABLED_LINE, "Voice is off");
 		strictEqual(m.voice.optionStatusLine(false, { tts: true, wake: true, clap: true }), m.voice.VOICE_OFF_STATUS_LINE);
 		ok(m.voice.VOICE_OFF_STATUS_LINE.startsWith("Options: voice off"), m.voice.VOICE_OFF_STATUS_LINE);
@@ -106,7 +105,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.voice.voiceInstallView({ installable: false }), { hidden: true, text: "", disabled: true });
 		deepStrictEqual(m.voice.voiceInstallView({ installable: true, installed: true }), { hidden: true, text: "", disabled: true });
 		m.i18n.setLanguage("ko");
-		deepStrictEqual(m.voice.voiceToggleView(false), { text: "음성 꺼짐", pressed: false });
 		strictEqual(m.voice.VOICE_DISABLED_LINE, "음성 기능이 꺼져 있습니다");
 		ok(m.voice.VOICE_OFF_STATUS_LINE.startsWith("옵션: 음성 꺼짐"), m.voice.VOICE_OFF_STATUS_LINE);
 		strictEqual(m.voice.voiceInstallView(status).text, "음성 설치 (약 8GB)");
@@ -145,7 +143,6 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/lastsent.js", anchor: "export function lastSentLabel" },
 	{ file: "web/lastsent.js", anchor: "export function lastSentTooltip" },
 	{ file: "web/workid.js", anchor: "export function copyNotice" },
-	{ file: "web/voice.js", anchor: "export function voiceToggleView" },
 	{ file: "web/voice.js", anchor: "export function voiceInstallView" },
 	{ file: "web/voice.js", anchor: "export function optionStatusLine" },
 ];

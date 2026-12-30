@@ -1,0 +1,12 @@
+{
+	"moreAtRest5s": 0,
+	"handToLeft": 15,
+	"handToRight": 15,
+	"voiceOn": 15,
+	"voiceOff": 15,
+	"securityAtRest5s": 0,
+	"engineCheckFromTheWeb": 15,
+	"workAtRest5s": 0,
+	"usageToUsed": 13,
+	"usageToLeft": 15
+}

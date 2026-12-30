@@ -1,0 +1,187 @@
+{
+  "target": "the Work screen's counts, notes and detail (web/workpage.js)",
+  "seed": 184187278,
+  "count": 16,
+  "candidates": 72,
+  "excluded": {},
+  "ms": 1802,
+  "results": [
+    {
+      "id": "web/workpage.js#logical-flip#0#const reports = Array.isArray(body.activity) ? body.activity.filter((report) => record(report) && typeof report.at === \"string\" && typeof report.summary === \"string\") : [];",
+      "file": "web/workpage.js",
+      "line": 82,
+      "operator": "logical-flip",
+      "before": "\tconst reports = Array.isArray(body.activity) ? body.activity.filter((report) => record(report) && typeof report.at === \"string\" && typeof report.summary === \"string\") : [];",
+      "after": "\tconst reports = Array.isArray(body.activity) ? body.activity.filter((report) => record(report) || typeof report.at === \"string\" && typeof report.summary === \"string\") : [];",
+      "killedBy": "a detail that cannot be read shows its place as unknown with Retry, and Retry asks again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "web/workpage.js#relational-flip#1#if (best === null || rank(row) < rank(best) || (rank(row) === rank(best) && row.updatedAt > best.updatedAt)) best = row;",
+      "file": "web/workpage.js",
+      "line": 66,
+      "operator": "relational-flip",
+      "before": "\t\tif (best === null || rank(row) < rank(best) || (rank(row) === rank(best) && row.updatedAt > best.updatedAt)) best = row;",
+      "after": "\t\tif (best === null || rank(row) < rank(best) || (rank(row) === rank(best) && row.updatedAt >= best.updatedAt)) best = row;",
+      "killedBy": "while no work is picked the most urgent one shows: by its state, and of one state the work that changed last: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "web/workpage.js#equality-flip#0#if (ev.key !== \"Escape\" || picked === null) return;",
+      "file": "web/workpage.js",
+      "line": 529,
+      "operator": "equality-flip",
+      "before": "\t\tif (ev.key !== \"Escape\" || picked === null) return;",
+      "after": "\t\tif (ev.key === \"Escape\" || picked === null) return;",
+      "killedBy": "Escape gives a picked work's detail back and goes no further; without a picked work the key is left alone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "web/workpage.js#statement-deletion#0#return TROUBLE.map((state) => ({ state, count: rows.filter((row) => row.state === state).length })).filter(({ count }) => count > 0);",
+      "file": "web/workpage.js",
+      "line": 72,
+      "operator": "statement-deletion",
+      "before": "\treturn TROUBLE.map((state) => ({ state, count: rows.filter((row) => row.state === state).length })).filter(({ count }) => count > 0);",
+      "after": "",
+      "killedBy": "the problems are the failed, the broken and the unresponsive works: counted in that order, and listed without the work on screen: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "web/workpage.js#equality-flip#1#picked = id !== null && works().some((row) => row.id === id) ? id : null;",
+      "file": "web/workpage.js",
+      "line": 166,
+      "operator": "equality-flip",
+      "before": "\t\tpicked = id !== null && works().some((row) => row.id === id) ? id : null;",
+      "after": "\t\tpicked = id !== null && works().some((row) => row.id !== id) ? id : null;",
+      "killedBy": "a picked work takes the detail with a close button; the button, a work that is not on the board and a work that left give it back: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "web/workpage.js#logical-flip#0#if (row === null || unseen()) return;",
+      "file": "web/workpage.js",
+      "line": 150,
+      "operator": "logical-flip",
+      "before": "\t\tif (row === null || unseen()) return;",
+      "after": "\t\tif (row === null && unseen()) return;",
+      "killedBy": "the head of the screen has a tag for each kind of problem that the board has, and one tag alone while disconnected: null is not an object (evaluating 'row.id')",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "web/workpage.js#equality-flip#0#if (picked === null) returnTo?.focus?.();",
+      "file": "web/workpage.js",
+      "line": 180,
+      "operator": "equality-flip",
+      "before": "\t\tif (picked === null) returnTo?.focus?.();",
+      "after": "\t\tif (picked !== null) returnTo?.focus?.();",
+      "killedBy": "as a layer over the screen the detail asks only about a picked work, takes the keyboard focus when it opens and gives it back when it closes: Expected \"actual\" to be reference-equal to \"expected\":",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "web/workpage.js#equality-flip#1#const reports = Array.isArray(body.activity) ? body.activity.filter((report) => record(report) && typeof report.at === \"string\" && typeof report.summary === \"string\") : [];",
+      "file": "web/workpage.js",
+      "line": 82,
+      "operator": "equality-flip",
+      "before": "\tconst reports = Array.isArray(body.activity) ? body.activity.filter((report) => record(report) && typeof report.at === \"string\" && typeof report.summary === \"string\") : [];",
+      "after": "\tconst reports = Array.isArray(body.activity) ? body.activity.filter((report) => record(report) && typeof report.at === \"string\" && typeof report.summary !== \"string\") : [];",
+      "killedBy": "the detail shows the work's state, time, title and reason at once, and the facts of the gateway's answer when it comes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "web/workpage.js#equality-flip#0#if (row === null) more = null;",
+      "file": "web/workpage.js",
+      "line": 149,
+      "operator": "equality-flip",
+      "before": "\t\tif (row === null) more = null;",
+      "after": "\t\tif (row !== null) more = null;",
+      "killedBy": "the detail shows the work's state, time, title and reason at once, and the facts of the gateway's answer when it comes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "web/workpage.js#equality-flip#0#} else keepFocus(detail, drawDetail, picked === null ? undefined : \"close\");",
+      "file": "web/workpage.js",
+      "line": 177,
+      "operator": "equality-flip",
+      "before": "\t\t} else keepFocus(detail, drawDetail, picked === null ? undefined : \"close\");",
+      "after": "\t\t} else keepFocus(detail, drawDetail, picked !== null ? undefined : \"close\");",
+      "killedBy": "the other problems are buttons with the state, the time and the reason of each, and pressing one picks that work: Expected \"actual\" to be reference-equal to \"expected\":",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "web/workpage.js#statement-deletion#0#return best;",
+      "file": "web/workpage.js",
+      "line": 68,
+      "operator": "statement-deletion",
+      "before": "\treturn best;",
+      "after": "",
+      "killedBy": "while no work is picked the most urgent one shows: by its state, and of one state the work that changed last: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/workpage.js#equality-flip#0#if (typeof ok !== \"boolean\") return;",
+      "file": "web/workpage.js",
+      "line": 156,
+      "operator": "equality-flip",
+      "before": "\t\tif (typeof ok !== \"boolean\") return;",
+      "after": "\t\tif (typeof ok === \"boolean\") return;",
+      "killedBy": "the copy button copies the work's ID and the line beside it says how that went, in the line that is already there: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "web/workpage.js#logical-flip#0#if (!layered() || (was === null) === (picked === null)) return;",
+      "file": "web/workpage.js",
+      "line": 178,
+      "operator": "logical-flip",
+      "before": "\t\tif (!layered() || (was === null) === (picked === null)) return;",
+      "after": "\t\tif (!layered() && (was === null) === (picked === null)) return;",
+      "killedBy": "the other problems are buttons with the state, the time and the reason of each, and pressing one picks that work: Expected \"actual\" to be reference-equal to \"expected\":",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "web/workpage.js#equality-flip#0#if (more?.id !== row.id || more.mark !== markOf(row)) ask(row);",
+      "file": "web/workpage.js",
+      "line": 151,
+      "operator": "equality-flip",
+      "before": "\t\tif (more?.id !== row.id || more.mark !== markOf(row)) ask(row);",
+      "after": "\t\tif (more?.id === row.id || more.mark !== markOf(row)) ask(row);",
+      "killedBy": "the head of the screen has a tag for each kind of problem that the board has, and one tag alone while disconnected: null is not an object (evaluating 'more.mark')",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/workpage.js#equality-flip#0#picked = id !== null && works().some((row) => row.id === id) ? id : null;",
+      "file": "web/workpage.js",
+      "line": 166,
+      "operator": "equality-flip",
+      "before": "\t\tpicked = id !== null && works().some((row) => row.id === id) ? id : null;",
+      "after": "\t\tpicked = id === null && works().some((row) => row.id === id) ? id : null;",
+      "killedBy": "the inbox button shows when a decision of the work on screen waits, and opens the inbox at that decision: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "web/workpage.js#number-shift#0#return at < 0 ? URGENCY.length : at;",
+      "file": "web/workpage.js",
+      "line": 59,
+      "operator": "number-shift",
+      "before": "\treturn at < 0 ? URGENCY.length : at;",
+      "after": "\treturn at < 1 ? URGENCY.length : at;",
+      "killedBy": "while no work is picked the most urgent one shows: by its state, and of one state the work that changed last: broken after",
+      "verdict": "killed",
+      "ms": 53
+    }
+  ],
+  "survivors": []
+}
