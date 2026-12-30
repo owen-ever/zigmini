@@ -108,14 +108,21 @@ try {
 	// A choice shows at once and stays over a reload.
 	await press("#toggle-settings");
 	await press('[data-show-pane="display"]');
-	await press('[data-theme-choice="dark"]');
+	await press('#theme-choice [data-choice="dark"]');
 	check("a pressed theme shows at once", (await run(PAGE)) === DARK, await run(PAGE));
 	await open();
 	check("the chosen theme is there after a reload", (await run(PAGE)) === DARK && (await run('localStorage.getItem("zgw.theme")')) === "dark", await run(PAGE));
-	check("low-spec is off in a new browser", !(await run('document.documentElement.hasAttribute("data-lite")')));
+	const level = () => run('[document.documentElement.hasAttribute("data-lite"), document.documentElement.hasAttribute("data-high"), document.querySelector("#spec-choice [aria-checked=true]").dataset.choice]');
+	check("a new browser has the standard screen effects", JSON.stringify(await level()) === '[false,false,"basic"]', await level());
 	await press("#toggle-settings");
 	await press('[data-show-pane="display"]');
-	await press("#toggle-lite");
+	await press('#spec-choice [data-choice="high"]');
+	check("high-spec shows at once", JSON.stringify(await level()) === '[false,true,"high"]', await level());
+	await open();
+	check("high-spec is there after a reload", JSON.stringify(await level()) === '[false,true,"high"]', await level());
+	await press("#toggle-settings");
+	await press('[data-show-pane="display"]');
+	await press('#spec-choice [data-choice="low"]');
 	await open();
 	check("low-spec is there after a reload", await run('document.documentElement.hasAttribute("data-lite")'));
 	const moving = await run(`({ blur: [...document.querySelectorAll("*")].filter((e) => !["none", ""].includes(getComputedStyle(e).backdropFilter)).length, running: document.getAnimations().filter((a) => a.playState === "running" && !a.effect.target.closest("#work-status")).map((a) => a.animationName ?? "transition") })`);
@@ -155,8 +162,8 @@ try {
 	check("the button beside the id copies the whole id", copied === failedWork, { copied, failedWork });
 	check("no page error", (await run("window.__errors")).length === 0, await run("window.__errors"));
 
-	// Every page in both themes and both materials at three widths. Nothing may be wider than the page.
-	for (const width of [1440, 1024, 390]) for (const theme of ["light", "dark"]) for (const lite of ["0", "1"]) {
+	// Every page in both themes and the three levels of screen effects at three widths. Nothing may be wider than the page.
+	for (const width of [1440, 1024, 390]) for (const theme of ["light", "dark"]) for (const lite of ["0", "1", "high"]) {
 		await size(width, width === 390 ? 844 : 900);
 		await run(`localStorage.setItem("zgw.theme", "${theme}"); localStorage.setItem("zgw.lite", "${lite}")`);
 		await open();
@@ -165,7 +172,7 @@ try {
 			await run("new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))");
 			const wide = await run("document.documentElement.scrollWidth - innerWidth");
 			if (wide > 0) check(`${name} ${width} ${theme} ${lite}: nothing is wider than the page`, false, wide);
-			writeFileSync(join(shots, `${name}-${width}-${theme}${lite === "1" ? "-low" : ""}.jpg`), Buffer.from((await page("Page.captureScreenshot", { format: "jpeg", quality: 82 })).data, "base64"));
+			writeFileSync(join(shots, `${name}-${width}-${theme}${lite === "1" ? "-low" : lite === "high" ? "-high" : ""}.jpg`), Buffer.from((await page("Page.captureScreenshot", { format: "jpeg", quality: 82 })).data, "base64"));
 		}
 	}
 	// The head of the chat on a phone: the model, the new session, the connection and the menu stand beside each other, never over each other.

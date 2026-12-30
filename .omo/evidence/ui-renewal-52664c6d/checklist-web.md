@@ -245,3 +245,15 @@
 | W228 | bootstrap page | 게이트웨이 시작 | 설치 화면 |  | `bootstrap-page-web`, `update-handoff` |
 | W229 | bootstrap page | 단계 목록, 종료 화면 | 설치 화면 |  | `logo-web`, `tour-web` |
 | W230 | enrollment wait | 폰 요청의 대기: 번호, 남은 시간, 결과, 허용/거절 | 기기 등록 화면 |  | `enroll-page-web`, `enroll-page-web` |
+
+## 목록에 없던 새 기능 (2026-12-30, 묶음 브랜치 6d4bf0c66 기준)
+
+| 기능 | 자리 | 그것을 다루는 시험 |
+|---|---|---|
+| 화면 테마 고르기(밝게, 어둡게, 기기 설정) | 설정 > 화면과 언어 (`theme-choice`) | `look-web` |
+| 화면 효과 고르기(저사양, 기본, 고사양). 저사양 스위치가 바뀐 것이고, 전에 켜 둔 저사양은 그대로 남음 | 설정 > 화면과 언어 (`spec-choice`) | `look-web`, `settings-i18n-web` |
+| 단계마다 다른 로고. 열린 메뉴에서 일어나는 일을 로고의 지그가 보여 줌 | 메뉴의 왼쪽 위 | `logo-web`, `logo-state-web` |
+| 폰트 고르기 | 설정 > 화면과 언어 (`font-settings`) | `fonts-web` |
+| AI 구독 사용량(사용, 남음 전환) | 오른쪽 칸 위, 접으면 좁은 줄 | `insight-web`, `usage-web` |
+| 작업 현황 메뉴와 작업의 자세한 정보 | 메뉴 > 작업 현황 | `workpage-web` |
+| 기다리는 작업의 까닭(버그 931) | 작업 상태의 카드와 작업의 자세한 정보 | `work-hold`, `workpage-web` |
