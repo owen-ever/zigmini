@@ -5,10 +5,11 @@ export interface PartMove { readonly transitionProperty?: string; readonly finis
 export function whenGone(part: { getAnimations?(): readonly PartMove[] }, after: () => void): void;
 
 /**
- * Gives the choice of a choice switch to its segment `to` with `choose` and lets the mark slide there from where it stood. At
- * once where nothing glides, where the choice stays and where the switch does not show.
+ * Gives the choice of a group (a choice switch, the menu) to its part `to` with `choose` and lets the mark slide there from where
+ * it stood, sideways or up and down. `group` holds the parts: their parent unless another is named. At once where nothing glides,
+ * where the choice stays and where the group does not show.
  */
-export function slideMark(to: Element, choose: () => void): void;
+export function slideMark(to: Element, choose: () => void, group?: Element): void;
 
 /** A move that can be ended where it leads. */
 export interface EndableMove { readonly transitionProperty?: string; finish(): void }

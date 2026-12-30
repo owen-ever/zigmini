@@ -11,6 +11,8 @@ export interface PagesParts {
 	readonly storage: PagesStorage;
 	readonly close: Partial<Record<Page, () => void>>;
 	readonly marks: Record<Page, () => Element | null>;
+	/** What holds the controls of `marks`: the mark of the menu glides inside it. */
+	readonly menu: Element;
 	readonly home: { readonly body: HTMLElement; readonly status: HTMLElement; readonly usage: HTMLElement; readonly todo: HTMLElement };
 	readonly work: { readonly body: HTMLElement; readonly slot: HTMLElement };
 	readonly events: () => boolean;
