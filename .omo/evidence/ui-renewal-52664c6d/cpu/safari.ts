@@ -10,7 +10,8 @@ import { freePort, pagesOf, serve, STATES, used } from "./parts.ts";
 const [oldCopy, newCopy, out, only, roundsArg] = process.argv.slice(2);
 if (!oldCopy || !newCopy || !out) throw new Error("usage: bun safari.ts <old copy> <new copy> <output folder> [states] [rounds]");
 const SECONDS = 6, SETTLE = 2500, ROUNDS = Number(roundsArg ?? 3);
-const states = Object.entries(STATES).filter(([name]) => !only || only.split(",").includes(name));
+// A state of some pages only needs the socket of the page, which Safari gives to nobody.
+const states = Object.entries(STATES).filter(([name, { pages }]) => pages === undefined && (!only || only.split(",").includes(name)));
 const webProcesses = async () => new Set((await new Response(Bun.spawn(["pgrep", "-f", "com.apple.WebKit|Safari.app"], { env: process.env, stdout: "pipe" }).stdout).text()).trim().split("\n").filter(Boolean).map(Number));
 
 if (Bun.spawnSync(["pgrep", "-x", "Safari"], { env: process.env }).stdout.toString().trim()) {
