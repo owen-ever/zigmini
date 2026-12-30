@@ -357,7 +357,7 @@ export function mountWorkChat(element, page) {
 		worded(title, work?.title ?? "");
 		state.hidden = work === null;
 		if (work) {
-			worded(stateWord, page.stateLabel(work.state));
+			worded(stateWord, page.stateLabel(work));
 			worded(stateNote, work.stateNote ?? "");
 			state.setAttribute("data-tone", TONES[work.state] ?? "");
 		}

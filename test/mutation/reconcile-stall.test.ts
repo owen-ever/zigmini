@@ -14,9 +14,6 @@ const OPERATORS: readonly MutationOperator[] = [RELATIONAL_FLIP, NUMBER_SHIFT];
 const EQUIVALENT: Record<string, string> = {
 	"src/work.ts#number-shift#0#}, Math.max(0, at - Date.now()));":
 		"Bun, like Node, runs a setTimeout delay below 1 ms as 1 ms, so a 0 ms and a 1 ms floor give the same timer.",
-	"src/work.ts#relational-flip#0#if (Date.now() < due) {":
-		"Differs only when the clock reads exactly the due millisecond. The mutant then arms a timer for that same millisecond " +
-		"instead of reading at once; the timer fires at least 1 ms later, where `<` and `<=` agree, so the same read and verdict follow.",
 };
 
 test("bug 335 stall guard tests kill a seeded sample of stall check and router mutants", async () => {

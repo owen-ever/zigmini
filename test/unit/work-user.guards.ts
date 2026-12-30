@@ -52,10 +52,11 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/store.ts", anchor: "standingAnswerStop(workId: string): string | null {" },
 	{ file: "src/work.ts", anchor: "answerStopped: this.store.standingAnswerStop(workId) !== null,", lines: 1 },
 	{ file: "src/housekeeping/reconcile/work.ts", anchor: "if (e.answerStopped) return keep(", lines: 1 },
-	{ file: "src/work-watch.ts", anchor: "if (input.answerStopped && !(live.lastError", lines: 3 },
+	{ file: "src/work-watch.ts", anchor: "if (answerStopped && !(live.lastError", lines: 3 },
 	{ file: "src/hub.ts", anchor: "private userNotesFor(convId: string): UserNote[] {" },
 	{ file: "src/work-chat-api.ts", anchor: "if (what === undefined) return Response.json(this.chat.page(", lines: 2 },
 	{ file: "src/work-chat-api.ts", anchor: "private async act(work: WorkItem" },
+	{ file: "src/work-chat-api.ts", anchor: "...(verdict.waitingFor ?", lines: 1 },
 ];
 
 const SESSION = "work-session", MAIN = "main-session";
@@ -571,9 +572,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	}) },
 	{ name: "while the gateway takes no commands, the conversation can be read and neither a message nor a stop enters", run: withRig(async (t, m) => {
 		await t.start();
-		let open = false;
-		const api = new m.api.WorkChatApi({ store: t.store, work: t.router, watcher: { verdict: () => ({ state: "working", note: null, since: 0 }) as never }, board: { board: { slots: [] } as never },
-			guard: { holdOrPass() {} }, checker: { runtimeOccurrences: () => [] }, home: "/home", mediaDir: t.dir, envelope: () => "",
+		let open = false, verdict: object = { state: "working", note: null, since: 0 };
+		const api = new m.api.WorkChatApi({ store: t.store, work: t.router, watcher: { verdict: () => verdict as never }, board: { board: { slots: [] } as never },
+			guard: { holdOrPass() {} }, checker: { runtimeOccurrences: () => [] }, home: "/home", mediaDir: t.dir, envelope: (_type, data) => JSON.stringify(data),
 			admit: async (operation) => open ? operation() : Response.json({ error: "maintenance_held" }, { status: 503 }) });
 		let last: { error?: string; stopped?: boolean } = {};
 		const ask = async (path: string, body?: Record<string, unknown>) => {
@@ -583,7 +584,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			return [answer.status, last.error];
 		};
 		const asked = [["/messages", { text: "Hello" }], ["/stop", { what: "answer" }], ["/stop", { what: "work" }]] as const;
+		// Bug 931: the conversation gets what its card gets, so both say the same about a work that stands still.
 		equal((await ask(""))[0], 200);
+		for (const reason of [{}, { waitingFor: "work" }, { stopped: true }]) {
+			verdict = { state: "waiting", note: null, since: 0, ...reason };
+			const frames: { work: { waitingFor?: string; stopped?: boolean } }[] = [];
+			const screen = { send: (frame: string) => { frames.push(JSON.parse(frame)); } };
+			api.message(screen as never, { type: "work.chat.open", data: { workId: t.work.id } });
+			api.leave(screen as never);
+			const { waitingFor, stopped } = frames[0]!.work;
+			deepStrictEqual({ ...(waitingFor && { waitingFor }), ...(stopped && { stopped }) }, reason);
+		}
 		for (const [path, body] of asked) deepStrictEqual(await ask(path, body), [503, "maintenance_held"]);
 		deepStrictEqual([t.commands(), t.notes(), t.engine.calls], [1, [], []]);
 		open = true;

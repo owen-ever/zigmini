@@ -18,6 +18,7 @@ import { say } from "./server-text.ts";
 import { COMMAND_REFUSED, RECONCILE_CONFIRM_SUMMARIES, RECONCILE_STALLED_ALERT } from "./work-watch.ts";
 import { classify, retryableRefusal, type ReconcileEvidence, type ReconcileVerdict } from "./housekeeping/reconcile/work.ts";
 import { classifyStall, sessionRecordReader, stallCandidate, stallDueAt, STALL_MS, type SessionRecord } from "./housekeeping/reconcile/stall.ts";
+import { holdView, holdWork, WorkHoldError, type StopRule } from "./work-hold.ts";
 import { answered, UnansweredError } from "./work-recovery.ts";
 import { homedir } from "node:os";
 import { branchChanges, carries } from "./merge/classify.ts";
@@ -162,7 +163,7 @@ type Opening = ReturnType<typeof Promise.withResolvers<Binding>> & { missed: boo
 /** The last get_state of a bound work session: native isStreaming, when it was read, and which commands it showed. */
 type StateRead = { isStreaming: boolean; waiting: boolean; quiet: boolean | null; stateReadAt: string; matched: ReadonlySet<string> };
 export interface WorkRequest {
-	operation: "start" | "send" | "list" | "get" | "cancel" | "close" | "report" | "publish" | "precomment" | "merge" | "retitle" | "schedule_list" | "schedule_propose" | "heavy_order" | "check";
+	operation: "start" | "send" | "list" | "get" | "cancel" | "close" | "report" | "publish" | "precomment" | "merge" | "retitle" | "schedule_list" | "schedule_propose" | "heavy_order" | "check" | "hold";
 	requestKey: string;
 	sourceSessionPath: string;
 	payload: RecordValue;
@@ -230,6 +231,10 @@ export interface WorkRouterOptions {
 	onWorkEnded?(workId: string): void;
 	/** Bug 335 stall time (STALL_MS, 24 hours, in production). Tests may use a shorter one. */
 	stallMs?: number;
+	/** Bug 931: when the watcher lets a quiet work be closed for standing still; null while it can't tell, so the stall time decides. */
+	stopRule?(workId: string): StopRule | null;
+	/** Bug 931: main said why a work stands still, or took it back. The watcher judges the work before main gets its answer. */
+	onHeld?(): void;
 	/** The merge turn's git answers (work 3680071a); production asks git in the repository. */
 	mergeGit?: Pick<QueueDeps, "repoOf" | "branchChanges"> & Partial<Pick<QueueDeps, "carries">>;
 	/** Improvement 477 todo 8: main's schedule list and proposals (the tools zgw_schedule_list and zgw_schedule_propose). */
@@ -301,7 +306,7 @@ const QUESTION_WITHOUT_DECISION = "No inbox question is open for this work. Ask 
 	"(waitForAnswer true for a required confirmation, which then needs no kind=question report; " +
 	"waitForAnswer false only if the work may continue without the answer and you also report), then send kind=question again. A kind=question report alone creates no inbox question.";
 const WORK_STILL_RUNNING = "This work is still working: a turn of its session runs, or it has not reported on its last instruction yet. " +
-	"Wait for its report and close it then, or stop it with zgw_work_cancel.";
+	"Wait for its report and close it then, or stop it with zgw_work_cancel. If it stopped and no report will come, say why with zgw_work_hold first: it waits for you, or another work took over the rest.";
 const INVALID_REPLACEMENT_DETAILS = "This report answers a recheck, so details must be a JSON object, not a string: " +
 	"{replaces_decision_id, submission_id, and replacement:{method,payload,required} or replacement_decision_id, " +
 	"or no_longer_needed:\"why\" when the answer is no longer needed, or answer_consumed:true when the recheck allows it}. Send the report again with details as an object.";
@@ -568,7 +573,7 @@ export class WorkRouter {
 		try {
 			const body: unknown = await req.json().catch(() => null);
 			if (!record(body) || !record(body.payload) || !text(body.requestKey) || !text(body.sourceSessionPath) || !isAbsolute(body.sourceSessionPath) ||
-				!["start", "send", "list", "get", "cancel", "close", "check", "report", "publish", "precomment", "merge", "retitle", "schedule_list", "schedule_propose", "heavy_order"].includes(String(body.operation))) throw new RoutingError("invalid_work_request", 400);
+				!["start", "send", "list", "get", "cancel", "close", "check", "hold", "report", "publish", "precomment", "merge", "retitle", "schedule_list", "schedule_propose", "heavy_order"].includes(String(body.operation))) throw new RoutingError("invalid_work_request", 400);
 			// The extension, not the model, supplies this unambiguous session/tool-call key.
 			let key: unknown;
 			try { key = JSON.parse(body.requestKey); } catch { throw new RoutingError("invalid_request_key", 400); }
@@ -582,7 +587,7 @@ export class WorkRouter {
 			if (error instanceof RoutingError) return Response.json({ error: error.code, ...error.extra }, { status: error.status });
 			if (error instanceof ScheduleProposalError) return Response.json({ error: error.code, ...(error.findings ? { findings: error.findings } : {}) }, { status: error.status });
 			if (error instanceof HeavyOrderError) return Response.json({ error: error.code }, { status: error.status });
-			if (error instanceof WorkCheckError) return Response.json({ error: error.code, detail: error.detail }, { status: error.status });
+			if (error instanceof WorkCheckError || error instanceof WorkHoldError) return Response.json({ error: error.code, detail: error.detail }, { status: error.status });
 			if (error instanceof WorkStoreError) return Response.json({ error: error.code, ids: error.ids,
 				...(error.code === "question_without_decision" ? { detail: QUESTION_WITHOUT_DECISION } : {}),
 				...(error.code === "work_still_running" ? { detail: WORK_STILL_RUNNING } : {}),
@@ -618,7 +623,7 @@ export class WorkRouter {
 	private listRow(work: WorkItem) {
 		const blocking = this.store.requiredWorkDecisionIds(work.id);
 		const model = this.store.currentWorkModel(work.id);
-		return { ...workRow(work), model: model ? { provider: model.provider, model_id: model.modelId, thinking_level: model.thinkingLevel } : null,
+		return { ...workRow(work), ...holdView(this.store, work.id), model: model ? { provider: model.provider, model_id: model.modelId, thinking_level: model.thinkingLevel } : null,
 			watch: this.options.checks?.watch(work) ?? null,
 			...(blocking.length > 0 ? { blocking_decisions: blocking.slice(0, DECISION_PAGE) } : {}) };
 	}
@@ -879,11 +884,16 @@ export class WorkRouter {
 			if (this.stopped) throw new RoutingError("work_router_stopped", 503);
 			if (this.store.getConversation(owner.conv)?.threadId !== request.sourceSessionPath) throw new RoutingError("source_session_not_current", 403);
 			this.userNotesFirst(work, p.read_user_note);
-			this.commit(work, true, () => this.store.completeWork(work.id, request.requestKey, summary));
-			this.options.onWorkEnded?.(work.id);
-			// Bug 768: no turn runs whose end would hold the session.
-			this.endTurnOver(work.id);
+			this.complete(work, `closed-by-main:${request.requestKey}`, summary);
 			return { ...closed, changed: true };
+		}
+		if (request.operation === "hold") {
+			// Bug 931: main says why the work stands still. Nothing is sent to the work, so its session is not woken.
+			this.userNotesFirst(work, p.read_user_note);
+			holdWork(this.store, work, p);
+			this.options.onHeld?.();
+			// The rest can be done already: then the work is closed by now.
+			return { work_id: work.id, status: this.work(work.id).status, hold: null, ...holdView(this.store, work.id) };
 		}
 		if (request.operation === "get") {
 			let reconciliationError: string | null = null;
@@ -894,13 +904,15 @@ export class WorkRouter {
 			const page = this.store.workUpdatePage(work.id, p.before === undefined || p.before === null ? null : String(p.before), limit, p.include_observations === true);
 			if (!page) throw new RoutingError("invalid_cursor", 400);
 			const { commands, total } = this.store.workCommandPage(work.id, limit);
-			return { work: this.work(work.id), commands, commands_total: total,
+			return { work: this.work(work.id), ...holdView(this.store, work.id), commands, commands_total: total,
 				updates: page.updates, updates_total: page.total, next_before: page.more ? page.updates[0]!.id : null,
 				questions: workQuestions(this.store.questionDecisions(`work:${work.id}`, MAX_LISTED), new Set(this.store.requiredWorkDecisionIds(work.id))), reconciliationError };
 		}
 		if (request.operation === "send" && p.no_report !== undefined && typeof p.no_report !== "boolean") throw new RoutingError("invalid_no_report", 400);
+		// Bug 931: a work that is told to wait has nothing to report.
+		if (request.operation === "send" && p.wait !== undefined && (typeof p.wait !== "boolean" || (p.wait && p.no_report === false))) throw new RoutingError("invalid_wait", 400);
 		if (request.operation === "send" && p.retry_command_id !== undefined) {
-			if (p.instructions !== undefined || p.supersedes_command_id !== undefined || p.no_report !== undefined) throw new RoutingError("invalid_retry", 400);
+			if (p.instructions !== undefined || p.supersedes_command_id !== undefined || p.no_report !== undefined || p.wait !== undefined) throw new RoutingError("invalid_retry", 400);
 			const command = this.store.getWorkCommand(required(p.retry_command_id));
 			if (!command || command.workId !== work.id || command.delivery !== "pending") throw new RoutingError("command_not_pending");
 			this.schedule(work.id);
@@ -911,7 +923,9 @@ export class WorkRouter {
 		if (kind === "cancel" && payload.mode !== "cooperative" && payload.mode !== "interrupt") throw new RoutingError("invalid_cancel_mode", 400);
 		// Work 567c0b80: main's instruction that needs no answer ("wait for a later instruction"); reconcile and the watcher keep
 		// judging the command before it.
-		if (kind === "instruct" && p.no_report === true) payload.report = "none";
+		if (kind === "instruct" && (p.no_report === true || p.wait === true)) payload.report = "none";
+		// Bug 931: a no-report instruction can also be a mere notice, so the wait has its own mark (Store.insertWorkCommand keeps it as a hold).
+		if (kind === "instruct" && p.wait === true) payload.wait = true;
 		// A replay returns the durable command even if its target has subsequently completed or been superseded.
 		let existing = this.store.workCommandOf(work.id, request.requestKey);
 		if (p.supersedes_command_id !== undefined) payload.supersedes_command_id = required(p.supersedes_command_id);
@@ -1631,6 +1645,19 @@ export class WorkRouter {
 		return this.commit(work, known === null, () => this.store.recordWorkUpdate(work.id, report, cursor));
 	}
 
+	/** Closes a work whose goal is met without a report of its own. */
+	private complete(work: WorkItem, sourceKey: string, summary: string): void {
+		this.commit(work, true, () => this.store.completeWork(work.id, sourceKey, summary));
+		this.options.onWorkEnded?.(work.id);
+		// Bug 768: no turn runs whose end would hold the session.
+		this.endTurnOver(work.id);
+	}
+
+	/** Bug 931: the work that took over the rest of this one is done, and this one is at rest (src/work-watch.ts heldVerdict). */
+	completeHandedOver(work: WorkItem, summary: string): void {
+		this.complete(work, `closed-by-handover:${this.store.standingHold(work.id)!.toWork}`, summary);
+	}
+
 	/** Makes a store change that can end the work and passes on what it changed; `fresh` is false for a report stored before. */
 	private commit<T>(work: WorkItem, fresh: boolean, change: () => T): T {
 		const before = this.store.recentEvents(work.ownerConv, 1).at(-1)?.seq ?? 0;
@@ -2170,6 +2197,7 @@ export class WorkRouter {
 			openDecisions: this.store.unresolvedWorkDecisions(workId),
 			inFlight: this.flights.has(workId),
 			answerStopped: this.store.standingAnswerStop(workId) !== null,
+			held: this.store.standingHold(workId) !== null,
 			activeSince: state ? this.activeSince(workId, commands, state.matched) : 0,
 		};
 	}
@@ -2197,10 +2225,12 @@ export class WorkRouter {
 	 * (src/housekeeping/reconcile/stall.ts). A record not known within TAIL_READ_BYTES is unread: the work is kept, nothing is sent.
 	 */
 	private async stallCheck(workId: string, generation: number, evidence: ReconcileEvidence, verdict: ReconcileVerdict): Promise<void> {
-		const stallMs = this.options.stallMs ?? STALL_MS;
-		const due = stallDueAt(this.storeActivity(workId), stallMs);
-		if (Date.now() < due) {
-			this.armStall(workId, due);
+		// Bug 931: the watcher knows whether something explains the stop. It asks again itself (stopOver) when the time of a stop is over.
+		const rule = this.options.stopRule?.(workId) ?? null;
+		const stallMs = rule?.stallMs ?? this.options.stallMs ?? STALL_MS;
+		const later = stallDueAt(this.storeActivity(workId), this.options.stallMs ?? STALL_MS);
+		if (Date.now() < (rule?.closeAt ?? later)) {
+			if (Date.now() < later) this.armStall(workId, later);
 			this.applyVerdict(workId, evidence, verdict);
 			return;
 		}
@@ -2237,14 +2267,19 @@ export class WorkRouter {
 		if (previous) clearTimeout(previous);
 		const timer = setTimeout(() => {
 			this.stallTimers.delete(workId);
-			if (!this.ready) return;
-			void this.reconcile(workId).then(() => this.schedule(workId), (error: unknown) => {
-				this.refuse(workId, error);
-				this.schedule(workId);
-			});
+			this.stopOver(workId);
 		}, Math.max(0, at - Date.now()));
 		timer.unref?.();
 		this.stallTimers.set(workId, timer);
+	}
+
+	/** The time of a stalled work is over: its state is read again, and the evidence decides (stallCheck). */
+	stopOver(workId: string): void {
+		if (!this.ready) return;
+		void this.reconcile(workId).then(() => this.schedule(workId), (error: unknown) => {
+			this.refuse(workId, error);
+			this.schedule(workId);
+		});
 	}
 
 	/** A stalled work past the stall time that is kept: one audit line per work, reason and command. */

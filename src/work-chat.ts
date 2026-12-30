@@ -19,6 +19,8 @@ export type WorkChatRow = { id: string; at: string } & (
 export type WorkChatLive = { itemId: string; text: string } | null;
 export type WorkChatWork = {
 	id: string; title: string; state: string; stateNote: string | null; ended: boolean; answering: boolean;
+	/** Bug 931: with the state, as the work's card has them (WorkStatusItem), so both use the same word. */
+	waitingFor?: "children" | "instruction" | "work"; stopped?: true;
 	canWrite: boolean; refusal: "folder_missing" | null; clearable: boolean;
 	model: { provider: string; id: string; thinkingLevel: string | null } | null;
 	updatedAt: string;

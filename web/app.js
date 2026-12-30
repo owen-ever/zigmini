@@ -26,7 +26,7 @@ import { applyActivityEvent, applyActivitySnapshot, beginGeneration, createActiv
 import { commandInsertText, filterCommands, slashComposition, SOURCE_LABELS, slashQuery, WEB_COMMANDS } from "./slash.js";
 import {
 	applyWorkStatusEvent, applyWorkStatusSnapshot, beginGeneration as beginStatusGeneration, createWorkStatus,
-	endGeneration as endStatusGeneration, foldLabel, readFolded, renderWorkStatus, setHubEffects, signalUserMessage, STATE_LABELS, workStatusView, writeFolded,
+	endGeneration as endStatusGeneration, foldLabel, readFolded, renderWorkStatus, setHubEffects, signalUserMessage, stateWord, workStatusView, writeFolded,
 } from "./workstatus.js";
 import {
 	AGENT_NAME_WIDTH, agentNameFits, editNickname, iconAgentRows, nameAgentRows, nicknameInitial, readAgentName, readNickname, renderAgentAvatar,
@@ -9293,7 +9293,7 @@ function caught(draw) {
 const workChat = mountWorkChat(workChatHost, {
 	t, send, fetch: (path, init) => fetch(path, init), id: () => crypto.randomUUID(), now: () => Date.now(),
 	names: () => ({ user: nickname, main: agentName }),
-	stateLabel: (state) => STATE_LABELS[state] ?? state,
+	stateLabel: stateWord,
 	draw: {
 		row: (spec) => caught(() => messageRow(spec)),
 		text: textBlock,

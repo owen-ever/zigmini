@@ -192,7 +192,7 @@ function world(m: Modules, language: Language = "en") {
 		id: () => `id-${++said.ids}`,
 		now: () => Date.UTC(2026, 0, 1, 0, 1),
 		names: () => ({ user: "Me", main: "Zig" }),
-		stateLabel: (state) => `state ${state}`,
+		stateLabel: ({ state, waitingFor }) => `state ${state}${waitingFor ? ` for ${waitingFor}` : ""}`,
 		draw: {
 			row({ who, bot, tag }) {
 				const row = high(part(bot ? "msg" : "msg mine"));
@@ -329,7 +329,7 @@ function connected(m: Modules, { phone = false, clock = null as { now: number } 
 	const context: Record<string, unknown> = {
 		Date: Clock, arrangeRows: () => {}, document: doc, window: { addEventListener: (type: string, fn: () => void) => void listeners.set(type, fn) }, history, CSS: { escape: (value: string) => value },
 		matchMedia: () => ({ matches: phone }), PHONE: 640, pages,
-		mountWorkChat: m.view.mountWorkChat, workChatStrings: m.strings, mountWorkTodo: m.todo.mountWorkTodo, workTodoStrings: m.todoStrings, STATE_LABELS: m.workstatus.STATE_LABELS,
+		mountWorkChat: m.view.mountWorkChat, workChatStrings: m.strings, mountWorkTodo: m.todo.mountWorkTodo, workTodoStrings: m.todoStrings, stateWord: m.workstatus.stateWord,
 		placeRow: m.chatorder.placeRow, renderAgentAvatar: m.profile.renderAgentAvatar, nicknameInitial: m.profile.nicknameInitial,
 		drawDays: m.rows.drawDays, groupReplies: m.rows.groupReplies, uiLocale: () => "en-US",
 		// The view asks which questions wait every time it draws, so this is also where a case hears of a draw.
@@ -740,6 +740,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		// A state without a tone of its own is drawn plain, and a work without a note has none.
 		w.work({ state: "completed", ended: true }, id);
 		deepStrictEqual([state.textContent, state.getAttribute("data-tone")], ["state completed", ""]);
+		// Bug 931: the page gets what the work waits for too, so the head can say what the card says.
+		w.work({ state: "waiting", waitingFor: "work" }, id);
+		strictEqual(state.textContent, "state waiting for work");
 	} },
 	{ name: "H02 the slot of a finished work is emptied from the view, which says when that failed, and a work that runs offers its stop instead", async run(m) {
 		const w = world(m);

@@ -55,7 +55,9 @@ const properties: Record<string, { fields: Params; required: string[]; descripti
 		mode: { type: "string", enum: ["ultra", "swarm", "none"], description: "Only when the operator's message came with a send mode ([전송 방식 <mode>: ...]): that mode, for the work it asks for; the work session then starts with the mode's skill. " +
 			"none: while such a message waits, this start is a different work. Omit it otherwise." } }, required: ["title", "goal", "cwd", "instructions"], description: "Accept independent work durably and return its ID immediately, not its completion. Use an absolute host cwd." },
 	send: { fields: { work_id: string, instructions: string, retry_command_id: string, supersedes_command_id: string,
-		no_report: { type: "boolean", description: "true when the instruction needs no answer, such as \"wait for a later instruction\". The work will not report on it, and the gateway keeps judging the earlier command's report. Not with retry_command_id." }, ...readUserNote },
+		no_report: { type: "boolean", description: "true when the instruction needs no answer, such as \"wait for a later instruction\". The work will not report on it, and the gateway keeps judging the earlier command's report. Not with retry_command_id." },
+		wait: { type: "boolean", description: "true when the instruction tells the work to stop and wait for your next one. It needs no report, and the gateway then shows the work as waiting and never closes it for standing still, " +
+			"until you instruct it again, the user writes to it, or it goes on by itself. Without it a work that stops looks stopped, and it is closed as failed three hours later." }, ...readUserNote },
 		required: ["work_id"], description: "Send a new instruction to an existing work. Or retry an existing pending command with retry_command_id and no instructions. Unknown delivery is never retried: explicitly supersede only after checking execution risk." },
 	list: { fields: { filter: { type: "string", enum: ["active", "unreported", "all"] }, cursor: string, limit: { type: "integer", minimum: 1, maximum: 50 } }, required: [],
 		description: "List this conversation's work without starting execution. active (default): unfinished works, up to 20 unreported updates and actionable decisions (the 10 oldest open ones, and while a question awaits a replacement the 10 newest it may name). unreported: only unreported updates and actionable decisions; a work update notification already carries the reports, so use it only for one it left out. all: every work as short rows, newest first, 20 per page; pass next_cursor as cursor for the next page. " +
@@ -70,6 +72,14 @@ const properties: Record<string, { fields: Params; required: string[]; descripti
 			"or the receipt of one of its commands is open (unresolved_work_commands), while the work still works or has not reported on its last instruction (work_still_running: wait for the report, or cancel it), " +
 			"and for a failed or cancelled work (work_already_finished). " +
 			"Never close a work only because it has been quiet for long, and use zgw_work_cancel for a work whose goal is not met." },
+	hold: { fields: { work_id: string,
+		wait: { type: "boolean", description: "true: the work waits for your next instruction." },
+		handed_to: { ...string, description: "The ID of the work of this conversation that does the rest of this one now." },
+		cancel: { type: "boolean", description: "true takes back what you said before." }, ...readUserNote }, required: ["work_id"],
+		description: "Say why a work stands still, so the gateway does not take it for a stopped one and close it as failed. Give exactly one of wait, handed_to and cancel; a new reason replaces the old one. " +
+			"Nothing is sent to the work, and its session is not woken. A work that waits stays open until you instruct it, the user writes to it, or it goes on by itself. " +
+			"A work whose rest another work took over (handed_to) closes as completed when that work completes, at once if it already did; if that work fails or is cancelled, this one stays open and you are told. " +
+			"A new instruction to the work ends either reason. Use it when the gateway tells you that a work stopped and you know why." },
 	check: { fields: { work_id: string,
 		in_minutes: { type: "integer", minimum: 1, maximum: 1440, description: "Look this many minutes from now. Give either in_minutes or at." },
 		at: { type: "string", minLength: 1, description: "Look at this time: HH:MM in the gateway's time zone (the next time the clock shows it), or an ISO time with its zone in the next 24 hours." },
@@ -406,7 +416,7 @@ export default function taskControl(pi: ExtensionApi & MainWaitsApi & CacheWarmA
 		});
 	}
 
-	for (const operation of isMain ? ["start", "send", "list", "get", "cancel", "close", "check", "publish", "report", "retitle"] : ["report"]) {
+	for (const operation of isMain ? ["start", "send", "list", "get", "cancel", "close", "hold", "check", "publish", "report", "retitle"] : ["report"]) {
 		const spec = isMain && operation === "report" ? {
 			fields: { kind: { type: "string", enum: ["question"] }, summary: string, details: {} },
 			required: ["kind", "summary", "details"],

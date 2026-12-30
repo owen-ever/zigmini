@@ -153,6 +153,7 @@ const actions = {
 	"멈춤": () => setState(["running"], "unresponsive", notes.stopped, { stopped: true }),
 	"고장": () => setState(["running", "unresponsive"], "broken", "응답 없이 15분이 지나 고장으로 판정했습니다."),
 	"하위 작업 대기": () => setState(["running"], "waiting", undefined, { waitingFor: "children" }),
+	"다른 작업 대기": () => setState(["running"], "waiting", "남은 일을 다른 작업이 맡았습니다: 보고서 초안", { waitingFor: "work" }),
 	"대기 +1": () => { queued += 1; publish(); },
 	"대기 비우기": () => { queued = 0; publish(); },
 	"연결 끊김 ↔ 복구": () => {
