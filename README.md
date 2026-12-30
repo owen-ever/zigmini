@@ -86,7 +86,12 @@ You need [Bun](https://bun.sh) 1.4.0 or later and, on Windows, [Git for Windows]
 
 ### Hand over long jobs
 
-<!-- IMAGE: screen-work | The Work status screen of the web: Zig, made of stars, in the middle, and the works with their minis around it | light and dark -->
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/owen-ever/zigmini/main/docs/images/screen-work-dark.en.webp">
+    <img src="docs/images/screen-work-light.en.webp" alt="The Work status screen in the browser. Zig, made of stars, stands in the middle. Around it are the works, each with a mini, a title, a state and a model." width="100%">
+  </picture>
+</p>
 
 - Each work has a slot on the **Work status** screen, with its title, its state and the AI model it uses.
 - Click a slot to open the conversation of that work. You can [write to the work yourself](docs/manual.md#talk-to-a-work-directly).
@@ -94,14 +99,24 @@ You need [Bun](https://bun.sh) 1.4.0 or later and, on Windows, [Git for Windows]
 
 ### Answer in one place
 
-<!-- IMAGE: screen-inbox | The Inbox of the web: a question card with its choices | light and dark -->
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/owen-ever/zigmini/main/docs/images/screen-inbox-dark.en.webp">
+    <img src="docs/images/screen-inbox-light.en.webp" alt="The Inbox in the browser. A question card of the work 'Find a hotel in Busan' asks which hotel to note down. It offers two choices, a field for an answer of your own and one for a note." width="100%">
+  </picture>
+</p>
 
 - A question shows as a card in the chat and in the **Inbox**, and your phone gets a notification. Answer it in either place.
 - Your answer goes to the work that asked.
 
 ### Take it with you
 
-<!-- IMAGE: screen-phone | Three screens of the Android app: the chat, a question card and the work status | light and dark -->
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/owen-ever/zigmini/main/docs/images/screen-phone-dark.en.webp">
+    <img src="docs/images/screen-phone-light.en.webp" alt="Three screens of the Android app: the chat with Zig about a trip, a question card in the Inbox, and the Work screen with Zig and three works." width="100%">
+  </picture>
+</p>
 
 - The Android app has the chat, the inbox and the work status, too.
 - Scan one QR code in the settings on the computer to get the app, and another one to register the phone.
@@ -111,7 +126,12 @@ You need [Bun](https://bun.sh) 1.4.0 or later and, on Windows, [Git for Windows]
 
 ### Keep private values private
 
-<!-- IMAGE: screen-security | A security check card that holds a message with a made-up token | light and dark -->
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/owen-ever/zigmini/main/docs/images/screen-security-dark.en.webp">
+    <img src="docs/images/screen-security-light.en.webp" alt="A security check card in the Inbox. It holds a message because it has a made-up password and a made-up email address in it, and asks whether to send it." width="100%">
+  </picture>
+</p>
 
 - If your text has a password, an email address, a phone number or a similar value in it, it's stopped before it goes to the AI, and you're asked.
 - If you don't send it, the value doesn't go to the AI and doesn't stay in the conversation history. This check runs only on your computer.

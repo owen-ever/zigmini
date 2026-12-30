@@ -86,7 +86,12 @@ zigmini에는 [Bun](https://bun.sh) 1.4.0 이상이 필요하고, 윈도우에�
 
 ### 긴 일 맡기기
 
-<!-- IMAGE: screen-work | 웹의 작업 현황 화면: 가운데에 별로 모인 지그, 둘레에 미니가 있는 작업 칸 | 밝은 판과 어두운 판 -->
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/owen-ever/zigmini/main/docs/images/screen-work-dark.ko.webp">
+    <img src="docs/images/screen-work-light.ko.webp" alt="브라우저의 작업 현황 화면. 가운데에 별로 모인 지그가 있고, 둘레의 칸마다 미니와 작업의 제목, 상태, 모델이 있습니다." width="100%">
+  </picture>
+</p>
 
 - 작업마다 **작업 현황** 화면에 칸이 생깁니다. 칸에는 제목, 상태, 쓰는 AI 모델이 보입니다.
 - 칸을 누르면 그 작업의 대화가 열립니다. [작업에 직접 말할 수도 있습니다](docs/manual.ko.md#작업과-직접-대화하기).
@@ -94,14 +99,24 @@ zigmini에는 [Bun](https://bun.sh) 1.4.0 이상이 필요하고, 윈도우에�
 
 ### 한곳에서 답하기
 
-<!-- IMAGE: screen-inbox | 웹의 확인함: 고를 수 있는 답이 있는 질문 카드 | 밝은 판과 어두운 판 -->
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/owen-ever/zigmini/main/docs/images/screen-inbox-dark.ko.webp">
+    <img src="docs/images/screen-inbox-light.ko.webp" alt="브라우저의 확인함. '부산에서 묵을 곳 찾기' 작업의 질문 카드가 어느 호텔을 적어 둘지 묻습니다. 고를 수 있는 답 두 가지와, 직접 쓰는 칸, 덧붙일 말을 쓰는 칸이 있습니다." width="100%">
+  </picture>
+</p>
 
 - 질문은 대화와 **확인함**에 카드로 나오고, 폰에 알림이 갑니다. 어느 쪽에서 답해도 됩니다.
 - 답은 물어본 작업에 전해집니다.
 
 ### 폰에서 이어서 쓰기
 
-<!-- IMAGE: screen-phone | Android 앱 화면 세 장: 대화, 질문 카드, 작업 현황 | 밝은 판과 어두운 판 -->
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/owen-ever/zigmini/main/docs/images/screen-phone-dark.ko.webp">
+    <img src="docs/images/screen-phone-light.ko.webp" alt="Android 앱 화면 세 장: 여행을 이야기하는 지그와의 대화, 확인함의 질문 카드, 지그와 작업 셋이 있는 작업 화면." width="100%">
+  </picture>
+</p>
 
 - Android 앱에도 대화, 확인함, 작업 현황이 있습니다.
 - 컴퓨터의 설정 화면에서 QR 하나를 찍어 앱을 받고, 다른 QR을 찍어 폰을 등록합니다.
@@ -111,7 +126,12 @@ zigmini에는 [Bun](https://bun.sh) 1.4.0 이상이 필요하고, 윈도우에�
 
 ### 개인 정보 지키기
 
-<!-- IMAGE: screen-security | 지어낸 토큰이 든 메시지를 멈춘 보안검사 카드 | 밝은 판과 어두운 판 -->
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/owen-ever/zigmini/main/docs/images/screen-security-dark.ko.webp">
+    <img src="docs/images/screen-security-light.ko.webp" alt="확인함의 보안검사 카드. 지어낸 비밀번호와 이메일 주소가 든 메시지를 멈추고, 보낼지 묻습니다." width="100%">
+  </picture>
+</p>
 
 - 보내려는 글에 비밀번호, 이메일 주소, 전화번호 같은 값이 있으면, AI에게 보내기 전에 멈추고 묻습니다.
 - 보내지 않으면 그 값은 AI에게 가지 않고, 대화 기록에도 남지 않습니다. 이 검사는 내 컴퓨터 안에서만 합니다.
