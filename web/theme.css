@@ -174,8 +174,6 @@
 }
 /* A list to choose from is drawn as a button; its arrow is the page's own. */
 :root select:is(.access-input, .pe-input) { --over: var(--chevron) right 12px center / 14px no-repeat; }
-/* The scroll buttons float over the messages: one more layer keeps the text behind them from showing through. */
-.nav-btn { --under: light-dark(rgb(255 255 255 / 0.702), rgb(56 58 64 / 0.702)); }
 
 /* The low-spec material: one opaque colour and a 1px line. The pointer and a press change the colour alone. */
 :root[data-lite] {
