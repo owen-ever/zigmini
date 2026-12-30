@@ -22,8 +22,8 @@
 /* The small switch: the two sides of the usage, and the two tabs of a work's detail. */
 .segments:is(.usage-side, .work-tabs) { gap: 0; width: auto; min-height: 28px; border-radius: var(--r-control); }
 /* Each side keeps the width of its word: on a phone style.css shares a switch's width evenly, which would break the longer word. */
-:is(.usage-side, .work-tabs) .segment { position: relative; flex: none; min-height: 22px; padding: 0 8px; border-radius: 7px; color: var(--ink-soft); font-weight: 600; line-height: 17px; white-space: nowrap; }
-:is(.usage-side, .work-tabs) .segment:is([aria-checked="true"], [aria-selected="true"]) { color: var(--ink-strong); font-weight: 600; }
+:is(.usage-side, .work-tabs) .segment { --ink-rest: var(--ink-soft); flex: none; min-height: 22px; padding: 0 8px; border-radius: 7px; font-weight: 600; line-height: 17px; white-space: nowrap; }
+:is(.usage-side, .work-tabs) .segment:is([aria-checked="true"], [aria-selected="true"]) { font-weight: 600; }
 .usage-fold { position: absolute; top: 0; right: 0; display: inline-flex; align-items: center; justify-content: center; gap: 5px; width: var(--fold); min-height: 28px; padding: 0; border-radius: var(--r-control); font-size: 12px; font-weight: 600; line-height: 17px; white-space: nowrap; }
 .usage-fold > .i { color: var(--icon); }
 

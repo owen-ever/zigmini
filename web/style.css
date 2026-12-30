@@ -280,17 +280,23 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 /* place-content: the hidden letter of the button is a second row, and rows that stretch would lift the picture. */
 .info-tip { flex: none; display: inline-grid; place-items: center; place-content: center; width: 24px; height: 24px; margin: -4px 0; padding: 0; border: 0; border-radius: 50%; background: none; color: transparent; font-size: 0; }
 .info-tip::before { content: ""; width: 15px; height: 15px; background: var(--icon); mask: var(--i-info) center / contain no-repeat; }
-.switch { position: relative; flex: none; width: 44px; height: 26px; padding: 0; border: 0; border-radius: 13px; background: var(--switch-off); transition: background 120ms; }
-.switch::before { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #ffffff; transition: transform 120ms; }
-.switch[aria-checked="true"] { background: var(--accent); }
+/* The switches slide (web/DESIGN.md 6). `--on` says how far a switch or a segment is on: 0 off, 1 on. That number glides, and
+   the colours are mixed by it from the theme's own two, so a new theme recolours a switch at once, also one that is on its way. */
+@property --on { syntax: "<number>"; inherits: true; initial-value: 0; }
+.switch { position: relative; flex: none; width: 44px; height: 26px; padding: 0; border: 0; border-radius: 13px; background: color-mix(in srgb, var(--accent) calc(var(--on) * 100%), var(--switch-off)); transition: --on var(--move-open) var(--move-ease); }
+.switch::before { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #ffffff; transition: transform var(--move-open) var(--move-ease); }
+.switch[aria-checked="true"] { --on: 1; }
 .switch[aria-checked="true"]::before { transform: translateX(18px); }
 .switch:disabled { opacity: 0.5; }
 .switch.busy { opacity: 0.6; }
-.segments { flex: none; display: inline-flex; gap: 2px; min-height: 36px; padding: 3px; border-radius: 18px; background: var(--bar); box-shadow: inset 0 0 0 1px var(--line-strong); }
-.segment { display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border: 0; border-radius: 15px; background: none; font-size: 12px; font-weight: 600; }
-.segment > .i { color: var(--icon); }
-.segment:is([aria-checked="true"], [aria-selected="true"]) { background: var(--knob); box-shadow: var(--knob-edge); color: var(--ink-strong); font-weight: 700; }
-.segment[aria-checked="true"] > .i { color: var(--accent-ink); }
+/* A choice switch has one mark: the ground of the chosen segment, a picture of that segment's own under the words of all of them.
+   It stands right by the layout alone, and web/motion.js lets it slide from the segment it leaves. `--ink-rest` is the colour
+   of a word that is not chosen: the page's ink, unless a switch names another. */
+.segments { flex: none; display: inline-flex; gap: 2px; min-height: 36px; padding: 3px; border-radius: 18px; background: var(--bar); box-shadow: inset 0 0 0 1px var(--line-strong); isolation: isolate; }
+.segment { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border: 0; border-radius: 15px; background: none; color: color-mix(in srgb, var(--ink-strong) calc(var(--on) * 100%), var(--ink-rest, var(--ink))); font-size: 12px; font-weight: 600; transition: --on var(--move-open) var(--move-ease); }
+.segment > .i { color: color-mix(in srgb, var(--accent-ink) calc(var(--on) * 100%), var(--icon)); }
+.segment:is([aria-checked="true"], [aria-selected="true"]) { --on: 1; font-weight: 700; }
+.segment:is([aria-checked="true"], [aria-selected="true"])::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: var(--knob); box-shadow: var(--knob-edge); }
 
 /* ---- The composer ---- */
 .composer-wrap { position: relative; flex: none; margin: 12px 28px 20px; }
@@ -1331,9 +1337,6 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: default; }
 /* Bug 259: a tool row's Install button (a compact .text-btn as tall as the switch) sits between the info icon and the
    switch and never shrinks; the label beside it wraps, so the row fits a 360px wide screen. */
 .formal-install { flex: none; padding: 2px 8px; }
-@media (prefers-reduced-motion: reduce) {
-	.switch, .switch::before { transition: none; }
-}
 @media (max-width: 640px) {
 	.security-actions .text-btn, .security-inbox-item .text-btn, #security-check .text-btn, #formal-verification .text-btn { min-height: 44px; }
 }
@@ -1639,7 +1642,6 @@ details:not([open])::details-content { block-size: 0; overflow-y: clip; pointer-
 	/* The words stay small; a finger gets 44px around them. */
 	.link-btn { position: relative; }
 	.link-btn::after { content: ""; position: absolute; inset: -10px 0; }
-	.segment { position: relative; }
 	.segment::after { content: ""; position: absolute; inset: -3px 0; }
 	.switch::after { content: ""; position: absolute; inset: -9px 0; }
 	.page-head { margin: 0 18px; min-height: 56px; padding: 0; }

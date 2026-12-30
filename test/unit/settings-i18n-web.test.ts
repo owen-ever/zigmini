@@ -13,6 +13,7 @@ import manualStrings from "../../web/i18n/manual.js";
 import scheduleStrings from "../../web/i18n/schedules.js";
 import updateStrings from "../../web/i18n/update.js";
 import { cssDeclared, settingsSection } from "../fixtures/web-page.ts";
+import { cssRules, cssValue } from "./sendmode-web.guards.ts";
 import { appFunction, GUARDS } from "./settings-i18n-web.guards.ts";
 
 // Improvement af188563: the settings switches (role=switch, summary, info-icon tooltip), the Language select and the
@@ -103,15 +104,31 @@ test("the formal verification group is only a title over the tools list; the mas
 });
 
 test("the stylesheet draws a switch from aria-checked with the existing tokens, and the info icon and the last-sent prefix follow", () => {
-	// Turned on, the track takes the accent and the knob stands as far from the right edge as it stood from the left.
-	expect([cssDeclared(css, ".switch", "background"), cssDeclared(css, '.switch[aria-checked="true"]', "background")]).toEqual(["var(--switch-off)", "var(--accent)"]);
+	// Turned on, the track takes the accent and the knob stands as far from the right edge as it stood from the left. The track is mixed
+	// from two tokens by how far the switch is on (--on): nothing of the accent at the value the name starts with, all of it at the other.
+	const [, whenOn, whenOff] = /^color-mix\(in srgb, var\((--[\w-]+)\) calc\(var\(--on\) \* 100%\), var\((--[\w-]+)\)\)$/.exec(cssDeclared(css, ".switch", "background")) ?? [];
+	const on = [/@property --on \{[^}]*initial-value: ([\d.]+);/.exec(css)?.[1], cssDeclared(css, '.switch[aria-checked="true"]', "--on")];
+	expect(on.map((share) => (share === "0" ? whenOff : share === "1" ? whenOn : `mixed by ${share}`))).toEqual(["--switch-off", "--accent"]);
+	expect(cssDeclared(css, '.switch[aria-checked="true"]', "background")).toBe("");
 	const px = (selector: string, property: string) => Number.parseFloat(cssDeclared(css, selector, property));
 	expect(cssDeclared(css, '.switch[aria-checked="true"]::before', "transform")).toBe(`translateX(${px(".switch", "width") - px(".switch::before", "width") - 2 * px(".switch::before", "left")}px)`);
 	expect([cssDeclared(css, ".switch:disabled", "opacity"), cssDeclared(css, "button:disabled", "cursor")]).toEqual(["0.5", "default"]);
 	// One rule draws the focus ring of every control, the switch and the info icon among them (both are buttons).
 	expect(css).toMatch(/^:is\(button, [^{]*\):focus-visible \{ outline: 2px solid var\(--focus\); outline-offset: 2px; \}$/m);
 	for (const control of [".switch", ".info-tip"]) expect(cssDeclared(css, control, "outline") + cssDeclared(css, `${control}:focus-visible`, "outline"), control).toBe("");
-	expect(css).toMatch(/\.switch, \.switch::before \{ transition: none; \}/);
+	// In low-spec mode and with reduced motion a switch changes at once: the time of its moves is a name of theme.css, which is 0 there.
+	const theme = read("web/theme.css");
+	for (const part of [".switch", ".switch::before"]) {
+		const [, time] = /^[\w-]+ var\((--[\w-]+)\) var\(--[\w-]+\)$/.exec(cssDeclared(css, part, "transition")) ?? [];
+		expect(time, part).toBeDefined();
+		expect([cssDeclared(theme, ":root[data-lite]", time!), cssDeclared(theme, ":root", time!, "@media (prefers-reduced-motion: reduce)")], part).toEqual(["0s", "0s"]);
+		// The rest of the page's root stands before both, so it does not win over the 0 of reduced motion.
+		expect(theme.lastIndexOf(`${time}: 0s`)).toBeGreaterThan(theme.lastIndexOf(`${time}: 240ms`));
+	}
+	// Nothing else gives a switch a time, in any stylesheet of the page: no other transition, no animation.
+	const timed = ["style", "theme", "insight", "logo", "font", "icons", "setup-steps", "workchat", "worktodo"].flatMap((name) => cssRules(read(`web/${name}.css`)))
+		.filter((rule) => /\.switch(?![\w-])/.test(rule.selector) && ["transition", "transition-duration", "transition-delay", "animation", "animation-name"].some((property) => cssValue(rule, property)));
+	expect(timed.map((rule) => [rule.at, rule.selector])).toEqual([["", ".switch"], ["", ".switch::before"]]);
 	expect(css).toContain(".last-sent::before { content: attr(data-label); }");
 	expect(appFunction(app, "setLastSent")).toContain('lastSent.el.dataset.label = t("chat.lastSent.prefix");');
 });

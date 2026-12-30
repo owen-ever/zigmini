@@ -8,6 +8,7 @@ import * as decisionsModule from "../../web/decisions.js";
 import * as agentsModule from "../../web/agents.js";
 import * as i18n from "../../web/i18n.js";
 import mainStrings from "../../web/i18n/main.js";
+import { keep } from "../../web/motion.js";
 import { cssDeclared } from "../fixtures/web-page.ts";
 import { appFunction, appFunctions } from "./settings-i18n-web.guards.ts";
 import { DIGEST, FakeDocument, FakeNode, page, type CatalogBody, type CatalogRow, type Modules, type ToolEditorModule, type ToolGrantModule, type ToolPage } from "./agent-tool-web.guards.ts";
@@ -210,7 +211,7 @@ test("C9: the English migration card renders the English dictionary on the same 
 });
 
 const EDITOR_FUNCTIONS = [
-	"make", "peSpan", "peButton", "peSection", "renderSwitch", "renderToolPermissions", "renderToolGrantRow", "diffLine", "renderScopeEditor", "refreshToolPermissions",
+	"make", "peSpan", "peButton", "peSection", "renderSwitch", "renderToolPermissions", "drawToolPermissions", "renderToolGrantRow", "diffLine", "renderScopeEditor", "refreshToolPermissions",
 	"freshToolSearch", "renderToolSearch", "renderToolSearchResults", "renderToolSearchRow", "refreshToolSearchResults",
 ] as const;
 
@@ -241,7 +242,7 @@ function editorHarness(view: Partial<EditorView> = {}) {
 	const loadToolCatalog = spy(Promise.resolve());
 	const addToolGrant = spy(Promise.resolve());
 	const context = {
-		document, t, agentToolView, agentView: { editor: { kind: "agent", id: "abcdef01" } },
+		document, t, keep, agentToolView, agentView: { editor: { kind: "agent", id: "abcdef01" } },
 		revokeGrant: () => Promise.resolve(), revokeAllGrants: () => Promise.resolve(), submitScopeEdit: () => Promise.resolve(), loadToolPermissions: () => Promise.resolve(), openInbox: () => {},
 		loadToolCatalog: loadToolCatalog.fn, addToolGrant: addToolGrant.fn,
 		infoTipButton: (text: string) => Object.assign(new FakeNode("button"), { className: "info-tip", textContent: text }),
@@ -517,8 +518,8 @@ test("app.js wiring: the card title and the inbox item use the tool-card helpers
 	expect(fn("renderInboxItem")).toContain('make("div", "inbox-question", decisionTitle(decision))');
 	expect(fn("renderToolGrantFields")).toContain("if (isToolMigration(decision)) return renderToolMigrationFields(decision, p, locked);");
 	expect(fn("renderDecisionActions")).toContain("!isToolMigration(decision)");
-	expect(fn("renderToolPermissions").match(/renderToolSearch\(/g)).toHaveLength(1);
-	expect(fn("renderToolPermissions")).toContain("section.append(renderToolSearch(agentId));");
+	expect(fn("drawToolPermissions").match(/renderToolSearch\(/g)).toHaveLength(1);
+	expect(fn("drawToolPermissions")).toContain("parts.push(renderToolSearch(agentId));");
 	expect(fn("addToolGrant")).toContain("toolGrantRequest(");
 	expect(fn("loadToolCatalog")).toContain("toolCatalogRequest(");
 	expect(app.split("\n").filter((line) => /[\u3131-\uD79D]/.test(line) && !/^\s*(\/\/|\*|\/\*)/.test(line))).toEqual([]);

@@ -219,7 +219,8 @@ before. No part repeats these exceptions.
 - A part moves only while it opens or closes. Afterwards nothing is drawn again: no running animation, no `will-change`, no
   timer. Nothing blurs.
 - A part over the page glides on `transform` and `opacity`. A fold-out, whose room opens with it, glides on its height. A
-  width never glides: the page takes its final layout at once, so no text is laid out again on every frame.
+  width never glides: the page takes its final layout at once, so no text is laid out again on every frame. The mark of a
+  choice switch is the one exception (see "Switches" below).
 - A part fades as a whole: `opacity` stands on the part itself, so its edge and its shadow fade with it and never stand
   there before it. Nothing fades over a picture of another tone: half way, a dark picture on a light page is a grey band.
   Such a part slides, or is uncovered by an edge that moves (the side column). Look at every move in both themes.
@@ -244,7 +245,8 @@ What glides, and how (style.css: "Opening and closing", and the rules of the sid
   and a change of screens hides both.
 - On a phone the detail of a work: it comes in from the right and leaves there. Beside its conversation it is a sheet, which fades
   with the shade around it and rises 8px. It keeps what it shows until it is gone
-  (`whenGone` of web/motion.js, the one script of this rule: a part that closes and then shows something else).
+  (`whenGone` of web/motion.js, the script of this rule for what a stylesheet cannot do: here a part that closes and then
+  shows something else).
 
 What does not glide: a change of screens or of a pane of the settings, a new message, a toast, a tooltip, the tour, a notice
 or a line that follows a state (the trays of the composer, a QR code), a field that a choice of its form adds, a native
@@ -252,6 +254,38 @@ or a line that follows a state (the trays of the composer, a QR code), a field t
 when it closes (the inbox's delete question, the form and the recent runs of a scheduled run, the terminal help of an
 account, the accounts of one provider in the usage panel, the editor of the agent's icon). The work status fold (220ms),
 the send buttons and the scroll buttons keep the moves they had.
+
+Switches (operator, 2026-12-30; work 2a31df47). Every switch of the page slides like the page bar of the phone app: in
+`--move-open` with `--move-ease`, both ways. With the low-spec switch and with reduced motion it changes at once, as the
+three names say. So the low-spec switch itself changes at once when it is turned on, and slides when it is turned off: the
+page takes the look before the switch is drawn.
+- An on/off switch (`.switch`): the knob slides (`transform`) and the track's colour goes with it. The colour itself does
+  not glide. `--on`, a registered number from 0 (off) to 1 (on), glides, and the track is mixed by it from the theme's own
+  two colours (`color-mix`). So a new theme recolours every switch at once, also one that is on its way. A colour that
+  glided would show the old theme's colour on the new page for the length of a move, on every switch of the page.
+- A choice switch (`.segments`): one mark, the ground of the chosen segment, slides sideways to the segment that is chosen
+  next. It is the `::before` of the chosen segment, so at rest it stands right by the layout alone: a new language, font or
+  width of the window puts it in its place at once, and nothing has to follow it. On a change `slideMark` of web/motion.js
+  reads where the mark stands on the screen, also when it is on its way, and lets the mark of the new segment go from there
+  to its place: its left and its right edge move. The segments have different widths, so the mark has to get another width
+  on the way, and `transform` alone cannot do that: `scaleX` would squash its round corners, its edge line and its shadow.
+  This is the one width that glides. The mark is an empty box out of the flow, so no text is laid out again while it moves,
+  which is what the rule about widths is for. The script starts the move (`Element.animate` on the `::before`, with the
+  page's pace) because a stylesheet cannot name the place the mark comes from: the new segment's place is known only after
+  the browser has laid the new choice out, and by then it has drawn the mark at rest, so `@starting-style` comes too late.
+  The words and the icons of the segments follow by `--on` in the theme's own colours, as the track does, so every word
+  stays readable while the theme changes under a mark that slides.
+- The state changes at once, as everywhere: `aria-checked`, `aria-selected`, the order of the Tab key, the focus. A second
+  press on the way turns the knob or the mark back from where it stands.
+- A switch slides only when its value changes on a page the user looks at. A new element does not slide, so a part that is
+  drawn again keeps its switch and changes it (`keep` of web/motion.js): the usage panel and the detail of a work keep
+  their head, the scheduled runs, the tools of the formal checks and the tool grants of an agent keep their rows, and a
+  switch in the editor of an agent stays when its own value is cleared.
+  Nothing slides when the page, the settings or a dialog opens, or when a pane of the settings changes. The first value the
+  gateway tells stands at once (`arrive`): until then the switch showed a placeholder, which is no place to come from. A
+  later value slides, also one that another device set.
+- A switch of the gateway moves when the gateway has answered, not when it is pressed.
+- At rest nothing runs: no animation, no `will-change`, no timer, no listener.
 
 A new part uses the rule like this. A part over the page that the `hidden` attribute closes joins the two lists of "Opening
 and closing" in style.css and says where it comes from; its script only sets `hidden`, as before:
@@ -271,7 +305,9 @@ part that rests beyond the page's edge is cut off by the frame, which clips and 
 
 Verification: test/unit/motion-web.test.ts (guards doubling as mutation watchers in test/mutation/motion-web.test.ts), and in
 a real browser .omo/evidence/ui-renewal-52664c6d/motion/motion-check.ts, which holds each move at its start, its middle and
-its end.
+its end. The switches: the same guards for web/motion.js, and those of each part that keeps its switch (settings-i18n-web,
+heavy-slots-web, usage-web, workpage-pane-web, scheduled-runs-web, agent-tool-blocked-web). In a real browser: .omo/evidence/switch-slide-2a31df47/ (measure.ts holds every switch at its start,
+its middle and its end; films.ts makes the films, closeups.ts the close pictures of a switch on its way).
 
 The logo (`web/logo.js`, `web/logo.css`; approved by the operator 2026-12-29) is the name in glass letters at the top left, 138px wide:
 dark red on a light page over Swarm's water, violet on a dark page over Ultra's, the dot of the last i a yellow diamond in both. The

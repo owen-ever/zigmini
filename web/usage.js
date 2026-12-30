@@ -3,6 +3,7 @@
 // GET /api/usage (src/usage-api.ts). The panel asks only when the page calls refresh(): it has no timer of its own.
 import { onLanguageChange, t } from "./i18n.js";
 import { button, el, heading, icon, keepFocus, locale, mute, PROVIDER_NAMES, record, stamp } from "./insight.js";
+import { keep, slideMark } from "./motion.js";
 
 export const SIDE_KEY = "zgw.usage.side";
 const SIDES = ["used", "left"];
@@ -157,6 +158,9 @@ export function createUsagePanel({ section, storage, now, fetchUsage, openAccoun
 	let details = null;
 	let running = null;
 
+	/** The head of the panel and its switch stay in the page through every draw, so the mark of the switch can slide (web/DESIGN.md 6). */
+	const headRow = el(doc, "div", "usage-head"), sides = sideSwitch();
+
 	const redraw = (to) => keepFocus(section, draw, to);
 
 	function choose(next) {
@@ -172,16 +176,13 @@ export function createUsagePanel({ section, storage, now, fetchUsage, openAccoun
 		redraw(provider === null ? `details:${from}:` : "back");
 	}
 
+	/** The switch without its words and its choice: every draw of the head gives it both. */
 	function sideSwitch() {
 		const group = el(doc, "div", "segments usage-side");
 		group.setAttribute("role", "radiogroup");
-		group.setAttribute("aria-label", t("usage.side"));
 		for (const name of SIDES) {
 			const radio = button(doc, "segment", `side:${name}`, () => choose(name));
 			radio.setAttribute("role", "radio");
-			radio.setAttribute("aria-checked", String(name === side));
-			radio.tabIndex = name === side ? 0 : -1;
-			radio.textContent = t(`usage.side.${name}`);
 			group.append(radio);
 		}
 		group.addEventListener("keydown", (ev) => {
@@ -194,15 +195,21 @@ export function createUsagePanel({ section, storage, now, fetchUsage, openAccoun
 	}
 
 	function head() {
-		const row = el(doc, "div", "usage-head");
 		const title = heading(doc, "h2", "usage-title", t("usage.title"));
 		title.id = "usage-title";
 		const folder = button(doc, "glass usage-fold", "fold", fold);
 		folder.setAttribute("aria-label", t("usage.fold.label"));
 		folder.append(icon(doc, "panel-right-close", 15), el(doc, "span", "", t("usage.fold")));
+		sides.setAttribute("aria-label", t("usage.side"));
+		slideMark(sides.children[SIDES.indexOf(side)], () => SIDES.forEach((name, at) => {
+			const radio = sides.children[at];
+			radio.setAttribute("aria-checked", String(name === side));
+			radio.tabIndex = name === side ? 0 : -1;
+			radio.textContent = t(`usage.side.${name}`);
+		}));
 		// The stylesheet keeps the end of the first line for the button; a switch that has no room beside the title goes under it.
-		row.append(title, sideSwitch(), folder);
-		return row;
+		keep(headRow, [title, sides, folder]);
+		return headRow;
 	}
 
 	/**
@@ -371,7 +378,7 @@ export function createUsagePanel({ section, storage, now, fetchUsage, openAccoun
 
 	function draw() {
 		section.setAttribute("aria-busy", String(problem === "loading"));
-		section.replaceChildren(...[head(), notice(), body()].filter((part) => part !== null));
+		keep(section, [head(), notice(), body()].filter((part) => part !== null));
 	}
 
 	/** The answer as the panel keeps it, or the word of what went wrong. */

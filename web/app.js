@@ -47,6 +47,7 @@ import { drawDays, groupReplies, lineAbove, placeRows } from "./rows.js";
 import { createUsagePanel } from "./usage.js";
 import { createWorkPage } from "./workpage.js";
 import { applyLook, readLook, writeLite, writeTheme } from "./look.js";
+import { arrive, keep, slideMark } from "./motion.js";
 import { decisionCommand, lastSentLabel, lastSentTooltip, nextLastSent } from "./lastsent.js";
 import { installTooltips, placeTip } from "./tooltip.js";
 import { placeRow, unseenEvents } from "./chatorder.js";
@@ -171,6 +172,20 @@ function renderSwitch(button, on, busy = false) {
 	button.setAttribute("aria-checked", String(on));
 	button.classList.toggle("on", on);
 	button.disabled = busy;
+}
+
+/** The switches that have shown a value the gateway told. */
+const toldSwitches = new WeakSet();
+
+/**
+ * For a switch that was just drawn with a value the gateway told. The first such value stands at once: until then the switch
+ * showed a placeholder, which is no place to slide from (web/DESIGN.md 6). Every later value slides, also one that another
+ * device set.
+ */
+function landFirst(button) {
+	if (toldSwitches.has(button)) return;
+	toldSwitches.add(button);
+	arrive(button);
 }
 
 /** The info icon of a settings row built by app.js (the per-tool formal rows); its tip is the full description. */
@@ -3885,6 +3900,7 @@ async function applyVoiceSetting(enabled) {
 	voice.enabled = enabled;
 	els.app.classList.toggle(VOICE_OFF_CLASS, !enabled);
 	renderVoiceToggle();
+	landFirst(voiceButton);
 	if (!changed) {
 		// Voice is on from the start of the page. Clap detection the user has already started by hand keeps its microphone.
 		if (first && !clap.ctx) autoStartClap();
@@ -3952,8 +3968,10 @@ function renderSecurityToggle() {
 }
 
 function applySecurityBody(body) {
-	if (typeof body?.enabled === "boolean") security.enabled = body.enabled;
+	const told = typeof body?.enabled === "boolean";
+	if (told) security.enabled = body.enabled;
 	renderSecurityToggle();
+	if (told) landFirst(securityButton);
 }
 
 async function readSecuritySetting() {
@@ -3999,11 +4017,13 @@ function setupSwitch({ path, button, nameKey, enabled = true }) {
 	const render = () => renderSwitch(button, sw.enabled);
 	sw.render = render;
 	sw.apply = (body) => {
-		if (typeof body?.enabled === "boolean") {
+		const told = typeof body?.enabled === "boolean";
+		if (told) {
 			sw.enabled = body.enabled;
 			sw.seen += 1;
 		}
 		render();
+		if (told) landFirst(button);
 	};
 	sw.read = async () => {
 		const seen = sw.seen;
@@ -4079,20 +4099,23 @@ function formalInstallAction(status) {
  * One row per tool, shaped like the security check rows: "<label> · <status>", the info icon with the full description,
  * the Install button when the status asks for it, and the switch ("use this tool in checks once it is installed"; it
  * never installs). The summary and, after a failed install, its reason sit under the row. Every switch and Install
- * button is disabled while an install runs (state.busy).
+ * button is disabled while an install runs (state.busy). A tool's row and its switch stay in the page from one state to the
+ * next, so the switch slides to a new value (web/DESIGN.md 6); what stands around the switch is built anew.
  */
 function renderFormal() {
 	const s = formal.state;
 	const busy = s?.busy === true;
 	const list = $("formal-tools");
-	list.replaceChildren(...(s?.tools ?? []).map((tool) => {
-		const item = make("li", "formal-tool");
-		const row = make("div", "switch-row");
+	const shown = new Map([...list.children].map((item) => [item.dataset.tool, item]));
+	keep(list, (s?.tools ?? []).map((tool) => {
+		const item = shown.get(tool.id) ?? make("li", "formal-tool");
+		item.dataset.tool = tool.id;
+		const row = item.querySelector(".switch-row") ?? make("div", "switch-row");
 		const label = make("span", "switch-label", `${tool.label} · ${formalStatusText(tool.status)}`);
 		label.id = `formal-tool-${tool.id}-label`;
 		const summary = make("p", "update-note switch-summary", formalToolSummary(tool));
 		summary.id = `formal-tool-${tool.id}-summary`;
-		row.append(label, infoTipButton(formalToolDetail(tool)));
+		const parts = [label, infoTipButton(formalToolDetail(tool))];
 		const action = formalInstallAction(tool.status);
 		if (action === "install") {
 			const install = make("button", "text-btn formal-install", t("settings.formal.install"));
@@ -4100,19 +4123,19 @@ function renderFormal() {
 			install.setAttribute("aria-describedby", label.id);
 			install.disabled = busy;
 			install.onclick = () => installFormal(tool.id);
-			row.append(install);
+			parts.push(install);
 		}
 		if (action === "installing") item.setAttribute("aria-busy", "true");
-		const button = make("button", "switch");
+		else item.removeAttribute("aria-busy");
+		const button = row.querySelector(".switch") ?? make("button", "switch");
 		button.type = "button";
 		button.setAttribute("role", "switch");
 		button.setAttribute("aria-labelledby", label.id);
 		button.setAttribute("aria-describedby", summary.id);
 		renderSwitch(button, tool.enabled, busy);
 		button.onclick = () => changeFormal(`${FORMAL_PATH}/tools/${encodeURIComponent(tool.id)}`, !tool.enabled);
-		row.append(button);
-		item.append(row, summary);
-		if (tool.error) item.append(make("p", "update-note error", t("settings.formal.tool.error", { error: tool.error })));
+		keep(row, [...parts, button]);
+		keep(item, tool.error ? [row, summary, make("p", "update-note error", t("settings.formal.tool.error", { error: tool.error }))] : [row, summary]);
 		return item;
 	}));
 }
@@ -5723,11 +5746,14 @@ $("settings-back").onclick = () => {
 function renderLook() {
 	const look = readLook(localStorage);
 	applyLook(document.documentElement, look);
-	for (const choice of $("theme-choice").children) {
-		const on = choice.dataset.themeChoice === look.theme;
-		choice.setAttribute("aria-checked", String(on));
-		choice.tabIndex = on ? 0 : -1;
-	}
+	const choices = [...$("theme-choice").children];
+	slideMark(choices.find((choice) => choice.dataset.themeChoice === look.theme), () => {
+		for (const choice of choices) {
+			const on = choice.dataset.themeChoice === look.theme;
+			choice.setAttribute("aria-checked", String(on));
+			choice.tabIndex = on ? 0 : -1;
+		}
+	});
 	renderStateSwitch($("toggle-lite"), look.lite);
 }
 for (const choice of $("theme-choice").children) choice.onclick = () => {
@@ -6363,6 +6389,7 @@ function showAutoClean(body) {
 	autoClean.failure = null;
 	autoCleanEls.customDays.value = view.custom;
 	renderAutoClean();
+	if (body !== null) landFirst(autoCleanEls.toggle);
 }
 
 async function loadAutoClean() {
@@ -7710,7 +7737,9 @@ function peClearButton(wrap, name, id) {
 	const clear = peButton(t("agents.clearOverride"), () => {
 		commitEditor(clearField(agentView.editor, name));
 		const row = editorRows(agentView.editor).find((r) => r.kind === "field" && r.name === name);
-		if (row) wrap.replaceWith(renderEditorRow(row));
+		// A switch stays in the page and takes the value it falls back to, so it slides there (web/DESIGN.md 6); any other field is drawn anew.
+		if (row?.widget === "toggle") refreshEditorRow(wrap, name);
+		else if (row) wrap.replaceWith(renderEditorRow(row));
 	}, `${id}-clear`, "pe-clear");
 	clear.title = t("agents.clearOverride.tip");
 	return clear;
@@ -8176,8 +8205,13 @@ function freshToolSearch() {
 	return { query: "", status: "idle", catalog: null, note: null, adding: new Set() };
 }
 
+/**
+ * The section drawn again in its place. The section, its list and the rows of the grants stay in the page, so the switch of a
+ * grant slides off when the grant is revoked (web/DESIGN.md 6); everything else is built anew.
+ */
 function refreshToolPermissions() {
-	if (agentToolView.agentId) document.getElementById("pe-tools")?.replaceWith(renderToolPermissions(agentToolView.agentId));
+	const section = document.getElementById("pe-tools");
+	if (agentToolView.agentId && section) drawToolPermissions(section, agentToolView.agentId);
 }
 
 function renderToolPermissions(agentId) {
@@ -8189,39 +8223,47 @@ function renderToolPermissions(agentId) {
 	const section = peSection(t("agents.tool.title"), t("agents.tool.note"));
 	section.id = "pe-tools";
 	section.classList.add("pe-tools");
+	drawToolPermissions(section, agentId);
+	return section;
+}
+
+/** Draws what the section shows under its title and its note: those two stand first and stay. */
+function drawToolPermissions(section, agentId) {
+	const view = agentToolView;
 	section.setAttribute("aria-busy", String(view.status === "loading"));
 	const status = make("p", `pe-tool-status${view.note?.error ? " error" : ""}`,
 		view.status === "loading" ? t("agents.tool.loading") : view.status === "unsupported" ? t("agents.tool.unsupported") : view.note?.text ?? "");
 	status.setAttribute("role", "status");
-	section.append(status);
-	if (view.status === "failed") section.append(peButton(t("agents.tool.retry"), () => void loadToolPermissions(agentId, { force: true }), null, "text-btn pe-tool-retry"));
+	const [title, note] = section.children;
+	const parts = [title, note, status];
+	if (view.status === "failed") parts.push(peButton(t("agents.tool.retry"), () => void loadToolPermissions(agentId, { force: true }), null, "text-btn pe-tool-retry"));
 	const page = view.page;
-	if (!page) return section;
-	section.append(make("p", "pe-note pe-tool-summary", accessSummary(page.policy)));
-	section.append(make("p", "pe-note pe-tool-applied", applicationLine(page)));
+	if (!page) return keep(section, parts);
+	parts.push(make("p", "pe-note pe-tool-summary", accessSummary(page.policy)), make("p", "pe-note pe-tool-applied", applicationLine(page)));
 	if (page.policy?.accessState === "blocked") {
 		// After revoke-all: the gateway refuses every agent request (agent_access_blocked), so the way back is the owner's own add below; nothing is sent by itself.
 		const help = make("p", "pe-note pe-tool-pending pe-tool-blocked", t("agents.tool.blocked.help"));
 		help.append(peButton(t("agents.tool.blocked.search"), () => focusToolSearch(), null, "link-btn"));
-		section.append(help);
+		parts.push(help);
 	}
 	const pending = Array.isArray(page.pending) ? page.pending.length : 0;
 	if (pending > 0) {
 		const line = make("p", "pe-note pe-tool-pending", t("agents.tool.pending", { count: pending }));
 		line.append(peButton(t("agents.tool.openInbox"), () => openInbox(), null, "link-btn"));
-		section.append(line);
+		parts.push(line);
 	}
 	const rows = toolGrantRows(page, { toolName, operationLabel, scopeText });
 	// While access is blocked the recovery line above says how tools come back; the agent cannot ask, so the empty-list hint is left out.
 	if (rows.length === 0) {
-		if (page.policy?.accessState !== "blocked") section.append(make("p", "pe-empty", t("agents.tool.empty")));
+		if (page.policy?.accessState !== "blocked") parts.push(make("p", "pe-empty", t("agents.tool.empty")));
 	}
 	else {
-		const list = make("ul", "pe-list pe-tool-list");
-		for (const row of rows) list.append(renderToolGrantRow(agentId, row, page));
-		section.append(list);
+		const list = section.querySelector(".pe-tool-list") ?? make("ul", "pe-list pe-tool-list");
+		const shown = new Map([...list.children].map((li) => [li.dataset.grant, li]));
+		keep(list, rows.map((row) => renderToolGrantRow(agentId, row, page, shown.get(row.id))));
+		parts.push(list);
 	}
-	section.append(renderToolSearch(agentId));
+	parts.push(renderToolSearch(agentId));
 	const all = make("div", "pe-tool-all");
 	const revokeAll = peButton(t("agents.tool.revokeAll"), () => {
 		view.confirmAll = true;
@@ -8245,17 +8287,20 @@ function renderToolPermissions(agentId) {
 		confirm.append(actions);
 		all.append(confirm);
 	}
-	section.append(all);
-	return section;
+	parts.push(all);
+	keep(section, parts);
 }
 
-/** One grant: tool, state chip, operations and target, the original confirmation, the role=switch (off = revoke at once) and the row actions. */
-function renderToolGrantRow(agentId, row, page) {
+/**
+ * One grant: tool, state chip, operations and target, the original confirmation, the role=switch (off = revoke at once) and the row
+ * actions. `li` is the row the grant has on the page, when it has one: the row, the holder of its switch and the switch stay, so
+ * the switch slides to a new value, and the rest of the row is built anew.
+ */
+function renderToolGrantRow(agentId, row, page, li = make("li", "pe-list-row pe-tool-row")) {
 	const view = agentToolView;
 	const grant = page.items.find((item) => item.id === row.id);
 	const busy = view.busy.has(row.id);
 	const off = row.state === "revoked" || row.state === "blocked";
-	const li = make("li", "pe-list-row pe-tool-row");
 	li.dataset.grant = row.id;
 	li.setAttribute("aria-busy", String(busy));
 	const main = make("div", "pe-list-main pe-tool-main");
@@ -8264,16 +8309,17 @@ function renderToolGrantRow(agentId, row, page) {
 	name.append(make("span", `inbox-chip chip-${row.state}`, row.stateLabel));
 	main.append(name, make("div", "pe-list-sub pe-tool-sub", row.target));
 	main.append(make("div", "pe-tool-meta", t("agents.tool.meta", { decision: row.origin, revision: row.revision })));
-	li.append(main);
-	const holder = make("div", "pe-tool-switch");
-	const toggle = make("button", "switch");
+	const holder = li.querySelector(".pe-tool-switch") ?? make("div", "pe-tool-switch");
+	const toggle = holder.querySelector(".switch") ?? make("button", "switch");
 	toggle.type = "button";
 	toggle.id = `pe-tool-switch-${row.id}`;
 	toggle.setAttribute("role", "switch");
 	toggle.setAttribute("aria-label", t("agents.tool.switch.label", { tool: row.tool }));
+	toggle.removeAttribute("aria-describedby");
+	toggle.onclick = off ? null : () => void revokeGrant(agentId, grant);
 	renderSwitch(toggle, !off, busy || off);
-	holder.append(toggle, make("span", null, t(off ? "common.offShort" : "common.onShort")));
-	li.append(holder);
+	keep(holder, [toggle, make("span", null, t(off ? "common.offShort" : "common.onShort"))]);
+	const parts = [main, holder];
 	if (off) {
 		// Back on is not a switch flip: the agent's next request is allowed in the inbox (C8). While all access is blocked the agent
 		// cannot ask, so the blocked help above the list is the only recovery line (todo 29 F1).
@@ -8281,11 +8327,11 @@ function renderToolGrantRow(agentId, row, page) {
 			const why = make("p", "pe-note pe-tool-reallow", t("agents.tool.reallow"));
 			why.id = `pe-tool-reallow-${row.id}`;
 			toggle.setAttribute("aria-describedby", why.id);
-			li.append(why);
+			parts.push(why);
 		}
+		keep(li, parts);
 		return li;
 	}
-	toggle.onclick = () => void revokeGrant(agentId, grant);
 	const actions = make("div", "pe-list-actions pe-tool-actions");
 	const edit = peButton(t("agents.tool.edit"), () => {
 		if (view.editing.has(row.id)) view.editing.delete(row.id);
@@ -8297,8 +8343,9 @@ function renderToolGrantRow(agentId, row, page) {
 	const revoke = peButton(t("agents.tool.revoke"), () => void revokeGrant(agentId, grant), null, "text-btn");
 	revoke.disabled = busy;
 	actions.append(edit, revoke);
-	li.append(actions);
-	if (view.editing.has(row.id)) li.append(renderScopeEditor(agentId, grant, row));
+	parts.push(actions);
+	if (view.editing.has(row.id)) parts.push(renderScopeEditor(agentId, grant, row));
+	keep(li, parts);
 	return li;
 }
 

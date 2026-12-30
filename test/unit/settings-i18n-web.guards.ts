@@ -3,7 +3,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Dictionary } from "../../web/i18n.js";
 import type * as WebI18n from "../../web/i18n.js";
+import { keep, slideMark } from "../../web/motion.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { SwitchPage } from "../fixtures/switch-page.ts";
+import { FakeDocument, type FakeEl } from "../fixtures/tour-dom.ts";
 
 // Mutation guard tests for the settings switches and the UI-language wiring of web/app.js (improvement af188563). app.js
 // draws the page at import, so the guards take its source text and run the named top-level functions with an injected
@@ -72,6 +75,29 @@ class FakeOption {
 const make = (tag: string, className = "", text?: string): FakeNode => Object.assign(new FakeNode(tag, className), { textContent: text ?? "" });
 
 type Answer = { readonly ok: boolean; readonly status: number; readonly body: unknown };
+
+/** The rows of the formal checks drawn by the real renderFormal into a list, and saved through the real changeFormal over queued answers. */
+function formalRig(m: Modules) {
+	english(m);
+	const doc = new FakeDocument(), list = doc.createElement("ul");
+	doc.body.append(list);
+	const formal: { state: unknown; busy: boolean } = { state: null, busy: false };
+	const installs: string[] = [], lines: [string, boolean][] = [], answers: Answer[] = [];
+	const sent: { url: string; init: RequestInit | undefined }[] = [];
+	const { renderFormal, changeFormal } = appFunctions<{ renderFormal: () => void; changeFormal: (path: string, enabled: boolean) => Promise<void> }>(m.app,
+		["renderFormal", "formalStatusText", "formalToolDetail", "formalToolSummary", "formalInstallAction", "renderSwitch", "infoTipButton", "formalStateNewer", "applyFormal", "changeFormal"],
+		{ $: (id: string) => { strictEqual(id, "formal-tools"); return list; }, t: m.i18n.t, keep, formal, FORMAL_PATH: "/api/settings/formal-verification",
+			make: (tag: string, className: string, text = "") => Object.assign(doc.createElement(tag), { className, textContent: text }),
+			FORMAL_STATUSES: appList(m.app, "FORMAL_STATUSES"), installFormal: (id: string) => { installs.push(id); }, systemLine: (text: string, error: boolean) => { lines.push([text, error]); },
+			fetch: async (url: string, init?: RequestInit) => {
+				sent.push({ url, init });
+				const answer = answers.shift();
+				if (!answer) throw new TypeError("network down");
+				return { ok: answer.ok, status: answer.status, json: async () => answer.body };
+			} });
+	const tool = (status: string, error: string | null = null, id = "tla-tlc", enabled = true) => ({ id, label: "TLA+ (TLC 1.7.4)", description: "gateway text", enabled, status, error });
+	return { doc, list, formal, installs, lines, answers, sent, renderFormal, changeFormal, tool };
+}
 
 /** A fetch whose answers are queued; every call is recorded with the select's disabled state at that moment. */
 function fakeFetch(answers: Answer[], select: FakeNode) {
@@ -175,30 +201,22 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		for (const body of [null, undefined, {}, { revision: 9 }, { revision: 9, tools: "x" }]) strictEqual(formalStateNewer(shown, body), false);
 	} },
 	{ name: "a-tool-row-shows-install-only-for-a-not-installed-or-failed-tool-and-locks-its-controls-while-an-install-runs", run: (m) => {
-		english(m);
-		const list = new FakeNode("ul");
-		const formal: { state: unknown; busy: boolean } = { state: null, busy: false };
-		const pressed: unknown[][] = [];
-		const { renderFormal } = appFunctions<{ renderFormal: () => void }>(m.app,
-			["renderFormal", "formalStatusText", "formalToolDetail", "formalToolSummary", "formalInstallAction", "renderSwitch", "infoTipButton"],
-			{ $: (id: string) => { strictEqual(id, "formal-tools"); return list; }, make, t: m.i18n.t, formal, FORMAL_PATH: "/api/settings/formal-verification",
-				FORMAL_STATUSES: appList(m.app, "FORMAL_STATUSES"), changeFormal: (...args: unknown[]) => pressed.push(["change", ...args]), installFormal: (...args: unknown[]) => pressed.push(["install", ...args]) });
-		const tool = (status: string, error: string | null = null, id = "tla-tlc") => ({ id, label: "TLA+ (TLC 1.7.4)", description: "gateway text", enabled: true, status, error });
-		const items = () => list.children as FakeNode[];
-		const row = (item: FakeNode) => item.children[0] as FakeNode;
-		const controls = (item: FakeNode) => (row(item).children as FakeNode[]).map((node) => node.className);
-		const summary = (item: FakeNode) => item.children[1] as FakeNode;
+		const { list, formal, installs, sent, renderFormal, tool } = formalRig(m);
+		const items = () => list.children;
+		const row = (item: FakeEl) => item.children[0]!;
+		const controls = (item: FakeEl) => row(item).children.map((node) => node.className);
+		const summary = (item: FakeEl) => item.children[1]!;
 		// No state yet: an empty list.
 		renderFormal();
 		deepStrictEqual(items(), []);
-		formal.state = { busy: false, tools: [tool("not_installed"), tool("installing"), tool("installed"), tool("failed", "no brew"), tool("off", null, "later-tool")] };
+		formal.state = { busy: false, tools: [tool("not_installed"), tool("installing", null, "second"), tool("installed", null, "third"), tool("failed", "no brew", "fourth"), tool("off", null, "later-tool")] };
 		renderFormal();
 		// The row: label, info icon, the Install button only when not installed or failed, the switch; aria-busy while installing.
 		deepStrictEqual(items().map(controls), [
-			["switch-label", "info-tip", "text-btn formal-install", "switch"], ["switch-label", "info-tip", "switch"], ["switch-label", "info-tip", "switch"],
-			["switch-label", "info-tip", "text-btn formal-install", "switch"], ["switch-label", "info-tip", "switch"]]);
+			["switch-label", "info-tip", "text-btn formal-install", "switch on"], ["switch-label", "info-tip", "switch on"], ["switch-label", "info-tip", "switch on"],
+			["switch-label", "info-tip", "text-btn formal-install", "switch on"], ["switch-label", "info-tip", "switch on"]]);
 		deepStrictEqual(items().map((item) => item.getAttribute("aria-busy")), [null, "true", null, null, null]);
-		const first = row(items()[0]!).children as FakeNode[];
+		const first = row(items()[0]!).children;
 		deepStrictEqual([first[0]!.textContent, first[0]!.id], ["TLA+ (TLC 1.7.4) · Not installed", "formal-tool-tla-tlc-label"]);
 		strictEqual(first[1]!.getAttribute("data-tip"), m.strings.en["settings.formal.tool.tla-tlc.detail"]);
 		const install = first[2]!;
@@ -206,29 +224,126 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const sw = first[3]!;
 		deepStrictEqual([sw.getAttribute("role"), sw.getAttribute("aria-checked"), sw.getAttribute("aria-labelledby"), sw.getAttribute("aria-describedby"), sw.disabled],
 			["switch", "true", "formal-tool-tla-tlc-label", "formal-tool-tla-tlc-summary", false]);
-		install.onclick!();
-		sw.onclick!();
-		deepStrictEqual(pressed, [["install", "tla-tlc"], ["change", "/api/settings/formal-verification/tools/tla-tlc", false]]);
+		install.click();
+		sw.click();
+		deepStrictEqual([installs, sent.map(({ url, init }) => [url, init?.method, init?.body])], [["tla-tlc"], [["/api/settings/formal-verification/tools/tla-tlc", "PUT", JSON.stringify({ enabled: false })]]]);
 		// Under the row: the summary (the gateway's description for a tool the dictionary does not know), then a failure reason.
 		deepStrictEqual([summary(items()[0]!).className, summary(items()[0]!).id, summary(items()[0]!).textContent],
 			["update-note switch-summary", "formal-tool-tla-tlc-summary", m.strings.en["settings.formal.toolSummary.tla-tlc"]]);
 		strictEqual(summary(items()[4]!).textContent, "gateway text");
 		deepStrictEqual(items().map((item) => item.children.length), [2, 2, 2, 3, 2]);
-		const reason = items()[3]!.children[2] as FakeNode;
+		const reason = items()[3]!.children[2]!;
 		deepStrictEqual([reason.className, reason.textContent], ["update-note error", "Failure reason: no brew"]);
 		// While an install runs, every Install button and every switch is disabled; the info icons are not.
-		formal.state = { busy: true, tools: [tool("not_installed"), tool("installing")] };
+		formal.state = { busy: true, tools: [tool("not_installed"), tool("installing", null, "second")] };
 		renderFormal();
-		deepStrictEqual(items().map((item) => (row(item).children as FakeNode[]).filter((node) => node.tag === "button").map((node) => [node.className, node.disabled])),
-			[[["info-tip", false], ["text-btn formal-install", true], ["switch", true]], [["info-tip", false], ["switch", true]]]);
+		deepStrictEqual(items().map((item) => row(item).children.filter((node) => node.tag === "button").map((node) => [node.className, node.disabled])),
+			[[["info-tip", false], ["text-btn formal-install", true], ["switch on", true]], [["info-tip", false], ["switch on", true]]]);
 		// In Korean the label, the Install button, the summary and the failure reason follow.
 		m.i18n.setLanguage("ko", null);
 		formal.state = { busy: false, tools: [tool("failed", "brew 없음")] };
 		renderFormal();
-		const ko = row(items()[0]!).children as FakeNode[];
-		deepStrictEqual([ko[0]!.textContent, ko[2]!.textContent, summary(items()[0]!).textContent, (items()[0]!.children[2] as FakeNode).textContent],
+		const ko = row(items()[0]!).children;
+		deepStrictEqual([ko[0]!.textContent, ko[2]!.textContent, summary(items()[0]!).textContent, items()[0]!.children[2]!.textContent],
 			["TLA+ (TLC 1.7.4) · 설치 실패", "설치", m.strings.ko["settings.formal.toolSummary.tla-tlc"], "실패 원인: brew 없음"]);
 		m.i18n.setLanguage("en", null);
+	} },
+	{ name: "a-tool-keeps-its-row-and-its-switch-from-one-state-to-the-next-so-the-switch-slides-and-a-refused-save-leaves-the-old-value-on-it", run: async (m) => {
+		const { list, formal, lines, answers, sent, renderFormal, changeFormal, tool } = formalRig(m);
+		formal.state = { busy: false, tools: [tool("failed", "no brew"), tool("installed", null, "later-tool")] };
+		renderFormal();
+		const parts = (at: number) => [list.children[at]!, list.children[at]!.children[0]!, list.children[at]!.querySelector(".switch")!];
+		const first = parts(0), second = parts(1), sw = first[2]!;
+		const same = (at: number, before: readonly FakeEl[]) => parts(at).every((part, i) => part === before[i]);
+		/** What takes an element out of the page ends its move. */
+		const taken: string[] = [];
+		for (const part of [...first, ...second]) {
+			const remove = part.remove;
+			part.remove = () => {
+				taken.push(part.className);
+				remove.call(part);
+			};
+		}
+		// The gateway saved it: the same switch gets the new value, and what stands around it is that of the new state.
+		answers.push({ ok: true, status: 200, body: { busy: false, tools: [tool("installing", null, "tla-tlc", false), tool("installed", null, "later-tool")] } });
+		await changeFormal("/x", false);
+		deepStrictEqual([same(0, first), same(1, second), sw.getAttribute("aria-checked"), first[0]!.getAttribute("aria-busy"), first[0]!.children.length, first[1]!.children.map((part) => part.className)],
+			[true, true, "false", "true", 2, ["switch-label", "info-tip", "switch"]]);
+		// The gateway refused it and tells the state it has: the switch is the same one with the value it had.
+		answers.push({ ok: false, status: 409, body: { error: "busy", state: { busy: false, tools: [tool("off", null, "tla-tlc", false), tool("installed", null, "later-tool")] } } });
+		await changeFormal("/x", true);
+		deepStrictEqual([same(0, first), sw.getAttribute("aria-checked"), first[0]!.hasAttribute("aria-busy"), lines.length, formal.busy], [true, "false", false, 1, false]);
+		// A press sends the other value of the one the switch shows now, not of the one it was made with.
+		answers.push({ ok: true, status: 200, body: { busy: false, tools: [tool("installed")] } });
+		sw.click();
+		for (let turn = 0; turn < 10; turn++) await Promise.resolve();
+		deepStrictEqual([sent.at(-1)?.init?.body, same(0, first), sw.getAttribute("aria-checked"), list.children.length, taken], [JSON.stringify({ enabled: true }), true, "true", 1, ["formal-tool"]]);
+	} },
+	{ name: "the-mark-of-the-color-theme-slides-to-the-chosen-word-and-stands-at-once-on-the-first-drawing-and-in-low-spec-mode", run: (m) => {
+		english(m);
+		const doc = new FakeDocument(), screen = new SwitchPage(doc);
+		const group = doc.createElement("div"), lite = doc.createElement("button"), state = doc.createElement("span");
+		const themes = ["light", "dark", "system"];
+		const choices = themes.map((theme) => {
+			const choice = doc.createElement("button");
+			choice.dataset.themeChoice = theme;
+			return choice;
+		});
+		group.id = "theme-choice";
+		lite.id = "toggle-lite";
+		state.id = "toggle-lite-state";
+		group.append(...choices);
+		doc.body.append(group, lite, state);
+		screen.lay(choices, [[10, 60], [62, 120], [122, 210]]);
+		// The pace of the page when the low-spec switch gets its value: the switch is a picture of the stylesheet, which goes by it.
+		const paces: string[] = [], set = lite.setAttribute;
+		lite.setAttribute = (name, value) => {
+			if (name === "aria-checked") paces.push(screen.pace);
+			set.call(lite, name, value);
+		};
+		const look = { theme: "light", lite: false };
+		const { renderLook } = appFunctions<{ renderLook: () => void }>(m.app, ["renderLook", "renderStateSwitch"], {
+			document: doc, localStorage: null, t: m.i18n.t, slideMark, $: (id: string) => doc.querySelector(`#${id}`), readLook: () => look,
+			// As theme.css: the mark of the low-spec mode sets the pace of the page to 0s.
+			applyLook: (_root: unknown, now: typeof look) => { screen.pace = now.lite ? "0s" : "240ms"; },
+		});
+		const shown = () => choices.map((choice) => [choice.getAttribute("aria-checked"), choice.tabIndex]);
+		const only = (at: number) => themes.map((_, i) => (i === at ? ["true", 0] : ["false", -1]));
+		renderLook();
+		deepStrictEqual([shown(), screen.slides.length], [only(0), 0]);
+		look.theme = "system";
+		renderLook();
+		deepStrictEqual([shown(), screen.slides.length, screen.mark(choices[2]!)], [only(2), 1, [10, 60]]);
+		screen.now += 120;
+		deepStrictEqual(screen.mark(choices[2]!), [66, 135]);
+		// The low-spec mode is the page's before its switch is drawn: turned on it changes at once, turned off it slides. The theme stays.
+		look.lite = true;
+		renderLook();
+		deepStrictEqual([shown(), screen.slides.length, lite.getAttribute("aria-checked")], [only(2), 1, "true"]);
+		look.theme = "dark";
+		renderLook();
+		deepStrictEqual([shown(), screen.slides.length], [only(1), 1]);
+		look.lite = false;
+		renderLook();
+		deepStrictEqual([shown(), screen.slides.length, lite.getAttribute("aria-checked"), paces], [only(1), 1, "false", ["240ms", "240ms", "0s", "0s", "240ms"]]);
+	} },
+	{ name: "the-message-check-and-the-automatic-cleanup-land-on-the-first-value-the-gateway-tells-after-it-is-drawn-and-on-nothing-else", run: (m) => {
+		const seen: string[] = [];
+		const button = "the message check", toggle = "the cleanup";
+		const security = { enabled: true };
+		const { applySecurityBody, showAutoClean } = appFunctions<{ applySecurityBody: (body: unknown) => void; showAutoClean: (body: unknown) => void }>(m.app, ["applySecurityBody", "showAutoClean"], {
+			security, securityButton: button, renderSecurityToggle: () => { seen.push(`draws ${security.enabled}`); }, landFirst: (which: string) => { seen.push(`lands ${which}`); },
+			autoClean: {}, autoCleanEls: { toggle, customDays: {} }, autoCleanView: () => ({ choice: "7", custom: "" }), dateTimeLabel: null, renderAutoClean: () => { seen.push("draws"); },
+		});
+		const after = (run: () => void) => {
+			seen.length = 0;
+			run();
+			return [...seen];
+		};
+		deepStrictEqual(after(() => applySecurityBody({ enabled: false })), ["draws false", `lands ${button}`]);
+		for (const none of [null, undefined, {}, { enabled: "true" }]) deepStrictEqual(after(() => applySecurityBody(none)), ["draws false"]);
+		deepStrictEqual(after(() => showAutoClean({ enabled: true })), ["draws", `lands ${toggle}`]);
+		deepStrictEqual(after(() => showAutoClean(null)), ["draws"]);
 	} },
 	{ name: "pressing-install-posts-to-the-tool-install-path-and-a-refusal-is-reported-with-the-returned-state", run: async (m) => {
 		english(m);
@@ -459,6 +574,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/app.js", anchor: "function formalInstallAction(" },
 	{ file: "web/app.js", anchor: "function formalStateNewer(" },
 	{ file: "web/app.js", anchor: "function renderFormal(" },
+	{ file: "web/app.js", anchor: "function renderLook(" },
+	{ file: "web/app.js", anchor: "function applySecurityBody(" },
+	{ file: "web/app.js", anchor: "if (body !== null) landFirst(autoCleanEls.toggle);", lines: 1 },
 	{ file: "web/app.js", anchor: "async function installFormal(" },
 	{ file: "web/app.js", anchor: "function setMicState(" },
 	{ file: "web/app.js", anchor: "function renderSendButton(" },

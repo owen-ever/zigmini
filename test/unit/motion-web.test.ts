@@ -3,8 +3,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { GUARDS, load } from "./motion-web.guards.ts";
 
-// Work 52664c6d, opening and closing: the guard cases of web/motion.js on the shipped file, then the one rule of web/DESIGN.md 6
-// as the stylesheets hold it. What a browser does with these rules is checked in a browser
+// Work 52664c6d, opening and closing, and work 2a31df47, the switches that slide: the guard cases of web/motion.js on the shipped
+// file, then the one rule of web/DESIGN.md 6 as the stylesheets hold it. What a browser does with these rules is checked in a browser
 // (.omo/evidence/ui-renewal-52664c6d/motion/motion-check.ts); here only what a stylesheet says is read.
 
 const ROOT = join(import.meta.dir, "../..");
@@ -51,6 +51,45 @@ test("the pace is a transition's alone, so nothing with it keeps running, and it
 	expect([...moved].filter((property) => widths.includes(property))).toEqual([]);
 	expect(flat.filter((rule) => rule.selector === ".app").length).toBeGreaterThan(0);
 	expect(flat.filter((rule) => rule.selector === ".app" && /transition/.test(rule.body))).toEqual([]);
+});
+
+/** What the rule with exactly this selector sets, by property. */
+const rule = (selector: string) => Object.fromEntries(flat.filter((one) => one.selector === selector)
+	.flatMap((one) => one.body.split(";")).map((line) => line.trim()).filter(Boolean).map((line) => [line.slice(0, line.indexOf(":")).trim(), line.slice(line.indexOf(":") + 1).trim()]));
+
+test("every switch slides at the page's pace: the knob, the track and the words of a choice take the shared names, and no rule of a switch has a time of its own", () => {
+	const pace = "var(--move-open) var(--move-ease)";
+	expect(rule(".switch").transition).toBe(`--on ${pace}`);
+	expect(rule(".switch::before").transition).toBe(`transform ${pace}`);
+	expect(rule(".segment").transition).toBe(`--on ${pace}`);
+	const own = flat.filter((one) => /\.(?:switch|segments?)(?![\w-])/.test(one.selector));
+	expect(own.length).toBeGreaterThan(10);
+	expect(own.filter((one) => /(?<![\w.])[\d.]+m?s\b|cubic-bezier|(?<![\w-])ease|animation/.test(one.body)).map((one) => one.selector)).toEqual([]);
+	// The three rules above are the only ones: another transition on a switch would be a second pace, or a way to stop this one.
+	expect(own.filter((one) => /transition/.test(one.body)).map((one) => one.selector).sort()).toEqual([".segment", ".switch", ".switch::before"]);
+});
+
+test("how far a switch is on is one number that glides, and its colours are mixed by it from the theme's own two, so a new theme recolours a switch at once", () => {
+	// Registered as a number: a browser cannot glide a name it knows no kind of. Inherited: the icon of a segment follows its segment.
+	expect(rule("@property --on")).toEqual({ syntax: '"<number>"', inherits: "true", "initial-value": "0" });
+	expect([rule('.switch[aria-checked="true"]')["--on"], rule('.segment:is([aria-checked="true"], [aria-selected="true"])')["--on"]]).toEqual(["1", "1"]);
+	const mixed = (on: string, off: string) => `color-mix(in srgb, var(${on}) calc(var(--on) * 100%), ${off})`;
+	expect(rule(".switch").background).toBe(mixed("--accent", "var(--switch-off)"));
+	expect(rule(".segment").color).toBe(mixed("--ink-strong", "var(--ink-rest, var(--ink))"));
+	expect(rule(".segment > .i").color).toBe(mixed("--accent-ink", "var(--icon)"));
+	// No state of a switch names a colour of its own: it would jump, or stay behind in the old theme.
+	expect(flat.filter((one) => /^(?:\.switch|(?::is\([^)]*\) )?\.segment)(?:\[|:is\()[^:]*$/.test(one.selector) && /(?:^|[\s;])(?:color|background)\s*:/.test(one.body)).map((one) => one.selector)).toEqual([]);
+});
+
+test("a choice switch has one mark, the ground of the chosen segment, which at rest stands right by the layout alone", () => {
+	const mark = '.segment:is([aria-checked="true"], [aria-selected="true"])::before';
+	// web/motion.js moves the mark's left and right edge from its rest, which is 0 on both sides (inset).
+	expect(rule(mark)).toEqual({ content: '""', position: "absolute", "z-index": "-1", inset: "0", "border-radius": "inherit", background: "var(--knob)", "box-shadow": "var(--knob-edge)" });
+	expect(flat.filter((one) => /\.segment(?![\w-]).*::before/.test(one.selector)).map((one) => one.selector)).toEqual([mark]);
+	// The mark is placed by its segment and stands under the words of all of them, and still over the ground of the switch.
+	expect([rule(".segment").position, rule(".segments").isolation]).toEqual(["relative", "isolate"]);
+	// The segments themselves have no ground, so nothing covers the mark on its way.
+	expect(rule(".segment").background).toBe("none");
 });
 
 test("a part that takes no key takes no press either: wherever a stylesheet says the one, it says the other", () => {

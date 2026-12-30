@@ -8,7 +8,7 @@
 // and its events among the recent activity. The facts then are the ones of that page's screen, and on a phone the detail is a sheet.
 import { onLanguageChange, t } from "./i18n.js";
 import { button, clockTime, daysAgo, el, focusOn, heading, icon, keepFocus, mute, record, stamp } from "./insight.js";
-import { whenGone } from "./motion.js";
+import { keep, slideMark, whenGone } from "./motion.js";
 import { PHONE } from "./pages.js";
 import { relativeTime } from "./workstatus.js";
 
@@ -132,6 +132,8 @@ export function createWorkPage({ counts, notes, detail, fetchDetail, copyId, ope
 	const unseen = () => detail.hidden || (picked === null && layered());
 	/** The answer about [row], or null while there is none of it. */
 	const aboutOf = (row) => (more?.id === row.id ? more : null);
+	/** The head of the detail and its tabs stay in the page through every draw, so the mark of the tabs can slide (web/DESIGN.md 6). */
+	const headRow = el(doc, "div", "work-detail-head"), bar = tabBar();
 
 	function ask(row) {
 		const mine = { id: row.id, mark: markOf(row), state: "reading", body: more?.id === row.id ? more.body : null };
@@ -225,7 +227,7 @@ export function createWorkPage({ counts, notes, detail, fetchDetail, copyId, ope
 
 	/** The head of the column. The button is there for a picked work only: it gives the column back to the most urgent one. */
 	function head() {
-		const row = el(doc, "div", "work-detail-head");
+		const parts = [];
 		if (picked !== null) {
 			const close = button(doc, "icon-btn work-detail-close", "close", () => select(null));
 			close.setAttribute("aria-label", t("workpage.close"));
@@ -236,36 +238,44 @@ export function createWorkPage({ counts, notes, detail, fetchDetail, copyId, ope
 			const phone = icon(doc, own === null ? "chevron-left" : "x", 20);
 			phone.classList.add("phone");
 			close.append(wide, phone);
-			row.append(close);
+			parts.push(close);
 		}
-		row.append(heading(doc, "h2", "work-detail-title", t("workpage.title")));
-		if (pane !== null && onScreen !== null) row.append(tabs());
-		return row;
+		parts.push(heading(doc, "h2", "work-detail-title", t("workpage.title")));
+		if (pane !== null && onScreen !== null) parts.push(tabs());
+		keep(headRow, parts);
+		return headRow;
 	}
 
-	/** The two tabs. Only the chosen one is in the order of the Tab key; the arrow keys, Home and End go from one to the other. */
-	function tabs() {
-		const bar = el(doc, "div", "segments work-tabs");
-		bar.setAttribute("role", "tablist");
-		bar.setAttribute("aria-label", t("workpage.title"));
+	/** The two tabs without their words and their choice: tabs gives them both. The arrow keys, Home and End go from one to the other. */
+	function tabBar() {
+		const group = el(doc, "div", "segments work-tabs");
+		group.setAttribute("role", "tablist");
 		for (const name of TABS) {
-			const on = (name === "pane") === (mounted !== null);
 			const tab = button(doc, "segment", `tab:${name}`, () => turn(name));
 			tab.id = tabId(name);
 			tab.setAttribute("role", "tab");
-			tab.setAttribute("aria-selected", String(on));
 			tab.setAttribute("aria-controls", PANEL);
-			tab.tabIndex = on ? 0 : -1;
-			tab.textContent = name === "pane" ? pane.label() : t("workpage.tab.info");
-			bar.append(tab);
+			group.append(tab);
 		}
-		bar.addEventListener("keydown", (ev) => {
+		group.addEventListener("keydown", (ev) => {
 			const other = mounted === null ? "pane" : "info";
 			const to = ev.key === "Home" ? "info" : ev.key === "End" ? "pane" : ev.key === "ArrowLeft" || ev.key === "ArrowRight" ? other : null;
 			if (to === null) return;
 			ev.preventDefault();
 			turn(to);
 		});
+		return group;
+	}
+
+	/** The two tabs as the detail has them now. Only the chosen one is in the order of the Tab key. */
+	function tabs() {
+		bar.setAttribute("aria-label", t("workpage.title"));
+		slideMark(bar.children[TABS.indexOf(mounted === null ? "info" : "pane")], () => TABS.forEach((name, at) => {
+			const on = (name === "pane") === (mounted !== null), tab = bar.children[at];
+			tab.setAttribute("aria-selected", String(on));
+			tab.tabIndex = on ? 0 : -1;
+			tab.textContent = name === "pane" ? pane.label() : t("workpage.tab.info");
+		}));
 		return bar;
 	}
 
@@ -293,18 +303,12 @@ export function createWorkPage({ counts, notes, detail, fetchDetail, copyId, ope
 		pane.leave();
 	}
 
-	/** Shows what the tab [to] stands for. The tabs are drawn again, so the keyboard focus goes to the new element of that tab. */
+	/** Shows what the tab [to] stands for, and gives that tab the keyboard focus. */
 	function turn(to) {
 		if ((to === "pane") === (mounted !== null)) return;
 		if (mounted === null) enter();
 		else leave();
 		keepFocus(detail, drawDetail, `tab:${to}`);
-	}
-
-	/** Puts [parts] in front of [kept] and takes everything else out of [box]. [kept] is not touched: what stands in it keeps its focus, its selection and its place. */
-	function around(box, kept, ...parts) {
-		for (const child of [...box.children]) if (child !== kept) child.remove();
-		for (const part of parts) box.insertBefore(part, kept);
 	}
 
 	function blank(picture, title, text) {
@@ -510,13 +514,13 @@ export function createWorkPage({ counts, notes, detail, fetchDetail, copyId, ope
 		else detail.setAttribute("data-talk", "");
 		const top = own !== null && picked !== null ? [shade(), head()] : [head()];
 		if (mounted === null) {
-			detail.replaceChildren(...top, ...(shown.online ? [row === null ? idle() : workView(row, rows)] : offlineView()));
+			keep(detail, [...top, ...(shown.online ? [row === null ? idle() : workView(row, rows)] : offlineView())]);
 			return;
 		}
-		// The head and the lines about the work are drawn again around the pane, which stays where it is.
-		around(mounted.body, mounted.host, chosen(row, aboutOf(row)));
-		if (detail.contains(mounted.body)) around(detail, mounted.body, ...top);
-		else detail.replaceChildren(...top, mounted.body);
+		// The lines about the work are drawn again around the pane, which stays where it is: what stands in it keeps its focus,
+		// its selection and its place.
+		keep(mounted.body, [chosen(row, aboutOf(row)), mounted.host]);
+		keep(detail, [...top, mounted.body]);
 	}
 
 	function drawAround() {
