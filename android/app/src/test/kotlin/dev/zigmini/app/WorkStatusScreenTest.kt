@@ -846,8 +846,8 @@ class WorkStatusScreenTest {
         val waiting = item("work", "children", "통합 작업", "waiting", 1).dropLast(1) + ""","waitingFor":"children"}"""
         model.handleEnvelope(snapshot(1, waiting))
         rule.onNodeWithTag("status-toggle").performClick()
-        rule.onNodeWithTag("work-status-chip", useUnmergedTree = true).assertTextEquals("Waiting for sub-works")
-        rule.onNodeWithTag("work-status-caption").assertTextContains("통합 작업 · Waiting for sub-works", substring = true)
+        rule.onNodeWithTag("work-status-chip", useUnmergedTree = true).assertTextEquals("Waiting for child tasks")
+        rule.onNodeWithTag("work-status-caption").assertTextContains("통합 작업 · Waiting for child tasks", substring = true)
     }
 
     /** Bug 931: another work took over the rest. The label says so, and the gateway's note is the reason in the hold bubble. */
