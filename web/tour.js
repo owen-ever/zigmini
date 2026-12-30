@@ -16,8 +16,8 @@ registerStrings(strings);
 // The last step shows where the manual opens and ends with 다음, which leaves the settings screen open with the focus on
 // its title. Esc skips the rest.
 // A target on another screen of the menu or under a layer is revealed first: the layer closes and app.js opens the screen
-// that the step names. A step whose target the page shows only at times (the two
-// send buttons need a text in the composer) names a stand-in, and a target that does not exist is skipped. The steps about
+// that the step names. The step about the radial skill buttons holds them open without a press, and they send nothing then.
+// A step whose target the page shows only at times names a stand-in, and a target that does not exist is skipped. The steps about
 // registered agents are left out, and not counted, while the gateway keeps agents locked (improvement 592). While the tour
 // runs it marks the body (F3 V2), so the page draws no hover or focus tip over the bubble (web/tooltip.js).
 // The tour starts once per browser (localStorage zgw.tour.done=1, no server record) and again from the settings
@@ -43,7 +43,7 @@ const AGENTS_OPEN = `#toggle-agents:not([${TOUR_TEXT_ATTR}])`;
  * after the page handled it), "edit" (the target stays usable and only 다음 goes on) or "next" (the 다음 button, the real
  * element shielded). `next`: the step also shows 다음 beside its own way on. `screen`: the screen of the menu that holds the
  * target, with the settings' `pane`; `elsewhere`: the screen that holds it where the first shows none (a phone has the
- * profiles under the settings). `opens`: the layer the step needs open. `within`: where app.js draws a target
+ * profiles under the settings). `opens`: the layer, or the radial skill buttons, that the step needs open. `within`: where app.js draws a target
  * that index.html does not hold. `text`: the dictionary keys of the step's lines when it shows more than its own sentence
  * `tour.step.<id>`: the first is the sentence, the others stand under it. `also`: one more line under them, only while the
  * page holds its `needs`. `site`: a web page the step links to, with the
@@ -53,7 +53,7 @@ const AGENTS_OPEN = `#toggle-agents:not([${TOUR_TEXT_ATTR}])`;
 export const TOUR_STEPS = Object.freeze([
 	Object.freeze({ id: "input", screen: "chat", target: "#input", advance: "input", next: true }),
 	Object.freeze({ id: "aside", macOnly: true, screen: "chat", target: "#composer", advance: "next", text: Object.freeze(["tour.step.aside", "tour.step.aside.why", "tour.step.aside.optional"]), site: Object.freeze({ href: "https://aside.com/download", text: "tour.link.aside" }), link: Object.freeze({ en: "55-aside-browser-recommended", ko: "55-aside-브라우저-추천" }) }),
-	Object.freeze({ id: "sendModes", screen: "chat", target: ".send-modes.open .send-mode", or: "#composer", advance: "next", text: Object.freeze(["tour.step.sendModes", "tour.step.sendModes.ultra", "tour.step.sendModes.swarm", "tour.step.sendModes.plain"]), link: Object.freeze({ en: "ultra-send-and-swarm-send", ko: "울트라-전송과-스웜-전송" }) }),
+	Object.freeze({ id: "sendModes", screen: "chat", opens: "sendModes", target: ".send-modes.open .send-mode", or: "#send", advance: "next", text: Object.freeze(["tour.step.sendModes", "tour.step.sendModes.plain", "tour.step.sendModes.swarm", "tour.step.sendModes.ultra"]), link: Object.freeze({ en: "ultra-send-and-swarm-send", ko: "울트라-전송과-스웜-전송" }) }),
 	Object.freeze({ id: "workStatus", screen: "chat", target: "#work-status", or: "#toggle-status", advance: "next", also: Object.freeze({ text: "tour.step.workStatus.talk", needs: "#work-status[data-talk]" }) }),
 	Object.freeze({ id: "sidebar", target: "#conv-list, #agent-group", hit: "#conv-list .nav-item, #agent-list li[data-conv]", advance: "click", next: true, needs: AGENTS_OPEN }),
 	Object.freeze({ id: "profile", screen: "chat", elsewhere: "settings", target: "#owner-profile", advance: "edit" }),
@@ -209,8 +209,8 @@ function visibleBoxes(doc, selector) {
 
 const FOCUSABLE = "button, textarea, input, select, a[href], [tabindex]";
 
-/** `open(screen, pane)` shows a screen of the menu, on that pane of the settings. */
-export function installTour(doc, win, storage, open) {
+/** `open(screen, pane)` shows a screen of the menu, on that pane of the settings. `showModes(on)` holds the radial skill buttons open. */
+export function installTour(doc, win, storage, open, showModes) {
 	const root = doc.createElement("div");
 	root.id = TOUR_ID;
 	root.className = "tour";
@@ -296,6 +296,9 @@ export function installTour(doc, win, storage, open) {
 	/** Brings the step's target (or its stand-in) on screen: opens the layer it needs, closes the ones over it, goes to its screen. */
 	const reveal = (current) => {
 		root.hidden = true;
+		// The ring is measured from the send button, so the chat has to be on the screen before it opens.
+		if (current.opens === "sendModes" && visibleBoxes(doc, current.or).length === 0) open(current.screen);
+		showModes(current.opens === "sendModes");
 		if (current.opens === "agents") {
 			if (!doc.querySelector("#agents:not([hidden])")) doc.querySelector("#toggle-agents")?.click();
 			if (!doc.querySelector(current.target)) doc.querySelector("#agents-nav-list")?.click();
@@ -448,6 +451,7 @@ export function installTour(doc, win, storage, open) {
 		root.hidden = true;
 		doc.body.removeAttribute(TIP_QUIET_ATTR);
 		doc.body.removeAttribute(TOUR_STEP_ATTR);
+		showModes(false);
 		step = null;
 		state = null;
 		if (frame) win.cancelAnimationFrame(frame);
@@ -542,8 +546,6 @@ export function installTour(doc, win, storage, open) {
 	}, true);
 	win.addEventListener("resize", schedulePaint);
 	win.addEventListener("scroll", schedulePaint, true);
-	// The send buttons grow out of the send button: the hole follows them once they stand.
-	doc.addEventListener("transitionend", schedulePaint);
 	new win.MutationObserver((records) => {
 		if (records.some((record) => !root.contains(record.target))) schedulePaint();
 	}).observe(doc.body, { subtree: true, childList: true, attributes: true });

@@ -112,8 +112,6 @@ export function createPages({ app, win, storage, close, marks, home, work, event
 		},
 		mark,
 		get at() { return at; },
-		/** Whether the whole side column stands beside the screen: not folded, and not lying over it. */
-		get beside() { return !layout.folded && !layout.over; },
 		/** Below OVER the column is only looked at, so the choice for a wider page stays as it was. */
 		fold(folded) {
 			if (layout.over) peek = !folded;

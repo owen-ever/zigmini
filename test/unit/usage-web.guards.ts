@@ -4,6 +4,7 @@ import type * as WebI18n from "../../web/i18n.js";
 import type * as InsightWeb from "../../web/insight.js";
 import type * as UsageWeb from "../../web/usage.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { SwitchPage } from "../fixtures/switch-page.ts";
 import { FakeDocument, type FakeEl, FakeStorage, press } from "../fixtures/tour-dom.ts";
 
 // Mutation guard tests for the AI subscription usage of the side column (web/usage.js): the answer at its boundary, the blocks
@@ -320,6 +321,35 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const unknown = rig(m, [good(body())], { storage: remembered });
 		await unknown.panel.refresh();
 		strictEqual(columns(unknown.section, 0)[0]?.percent, "42%");
+	} },
+	{ name: "the head and its switch are the same elements through every draw, so the mark of the switch slides to the other side; it moves for no other draw", run: async (m) => {
+		const r = rig(m, [good(body())]), screen = new SwitchPage(r.doc);
+		await r.panel.refresh();
+		const parts = () => [r.section.children[0]!, r.section.querySelector(".usage-side")!, ...r.section.querySelectorAll(".usage-side .segment")];
+		const first = parts(), [, group, used, left] = first;
+		const same = () => parts().every((part, at) => part === first[at]);
+		screen.lay([used!, left!], [[10, 50], [50, 86]]);
+		named(r.section, "side:used").click();
+		deepStrictEqual([same(), screen.slides.length, screen.mark(used!)], [true, 1, [50, 86]]);
+		screen.now += 120;
+		deepStrictEqual(screen.mark(used!), [30, 68]);
+		// The other side on the way: the mark turns around from there.
+		named(r.section, "side:left").click();
+		deepStrictEqual([same(), screen.slides.length, screen.mark(left!)], [true, 2, [30, 68]]);
+		// A new read, the page's clock, the details of a provider and another language draw the panel again, and the choice stays.
+		await r.panel.refresh();
+		r.panel.redraw();
+		named(r.section, "details:claude:").click();
+		const before = m.i18n.getLanguage();
+		try {
+			m.i18n.setLanguage(before === "ko" ? "en" : "ko");
+			deepStrictEqual([group!.getAttribute("aria-label"), used!.textContent, left!.textContent], ["usage.side", "usage.side.used", "usage.side.left"].map((key) => m.i18n.t(key)));
+		} finally {
+			m.i18n.setLanguage(before);
+		}
+		deepStrictEqual([same(), screen.slides.length], [true, 2]);
+		const fold = named(r.section, "fold");
+		deepStrictEqual([fold.getAttribute("aria-label"), fold.textContent, fold.children[0]?.getAttribute("style")], [m.i18n.t("usage.fold.label"), m.i18n.t("usage.fold"), "--i: var(--i-panel-right-close); --i-size: 15px"]);
 	} },
 	{ name: "the head is the title, the switch and the fold button, without a word about the mark, and every mark has the suggested use of its side as its tip", run: async (m) => {
 		const r = rig(m, [good(body())]);
@@ -671,6 +701,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/usage.js", anchor: "function gapOf(" },
 	{ file: "web/usage.js", anchor: "function choose(" },
 	{ file: "web/usage.js", anchor: "function sideSwitch(" },
+	{ file: "web/usage.js", anchor: "function head(" },
+	{ file: "web/usage.js", anchor: "keep(section, [head(), ", lines: 1 },
 	{ file: "web/usage.js", anchor: "function bar(" },
 	{ file: "web/usage.js", anchor: "async function read(" },
 	{ file: "web/usage.js", anchor: "function refresh(" },

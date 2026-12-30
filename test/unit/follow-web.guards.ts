@@ -27,6 +27,7 @@ class List {
 	}
 	fire(type: string, timeStamp = 0) { for (const fn of this.listeners.get(type) ?? []) fn({ timeStamp }); }
 	scrollTo(to: unknown) { this.asked.push(to); }
+	getBoundingClientRect() { return { top: 100 }; }
 	step(to: number, at = 0) { this.scrollTop = to; this.fire("scroll", at); }
 	/** What the page does when a piece of an answer comes. */
 	grow(by: number, pinned: boolean) { this.scrollHeight += by; if (pinned) this.step(this.scrollHeight - this.clientHeight); }
@@ -34,6 +35,21 @@ class List {
 
 const start = (m: Modules) => { const list = new List(); return { list, follow: m.createFollow(list as unknown as HTMLElement, 40) }; };
 const smooth = (top: number) => ({ top, behavior: "smooth" });
+
+/** A list over rows of these heights. `keep` gives some of them another one, as the page does when it hides rows (0) or shows them again. */
+function stack(m: Modules, ...heights: number[]) {
+	const { list, follow } = start(m);
+	const sum = (rows: readonly number[]) => rows.reduce((all, height) => all + height, 0);
+	const rows = heights.map((_, at) => ({ getBoundingClientRect() {
+		const top = 100 - list.scrollTop + sum(heights.slice(0, at));
+		return { top, bottom: top + heights[at]!, height: heights[at]! };
+	} })) as unknown as Element[];
+	list.scrollHeight = sum(heights);
+	return { list, follow, keep: (to: Readonly<Record<number, number>>) => follow.keep(rows, () => {
+		for (const [at, height] of Object.entries(to)) heights[Number(at)] = height;
+		list.scrollHeight = sum(heights);
+	}) };
+}
 
 /** The source from the first `start` up to the next `end` after it; both must exist. */
 function between(source: string, start: string, end: string): string {
@@ -393,6 +409,53 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const goals = ([[100, "next"], [600, "prev"], [460, "prev"], [460, "next"]] as const).map(([top, way]) => { list.step(top); nav[way].onclick(); return (list.asked.at(-1) as { top: number }).top; });
 		deepStrictEqual(goals, [460, 460, 100, 600]);
 	} },
+	{ name: "F27 rows that are hidden, and the heading that one gets for it, leave the lower edge of the first row that is still there where it was", run(m) {
+		const { list, follow, keep } = stack(m, 200, 50, 50, 300, 50, 600);
+		// The list begins 30 into the first of the two rows that go.
+		list.step(230);
+		keep({ 1: 0, 2: 0, 3: 324, 4: 0 });
+		deepStrictEqual([list.scrollTop, follow.pinned], [230 - 100 + 24, false]);
+		// 46 of the row above can be read now, so that one holds the list when they come back below it.
+		keep({ 1: 50, 2: 50, 3: 300, 4: 50 });
+		strictEqual(list.scrollTop, 154);
+	} },
+	{ name: "F28 less than a line of a row at the upper edge is not what is read, and a line is", run(m) {
+		for (const [left, holds] of [[30, false], [31, true]] as const) {
+			const { list, keep } = stack(m, 200, 0, 1000);
+			list.step(200 - left);
+			keep({ 1: 80 });
+			strictEqual(list.scrollTop, 200 - left + (holds ? 0 : 80), String(left));
+		}
+	} },
+	{ name: "F29 a list that follows is at its end when rows went or came, and one with nothing left to read below stays a list the user scrolls", run(m) {
+		const { list, follow, keep } = stack(m, 500, 100, 900);
+		follow.toEnd();
+		keep({ 1: 0 });
+		deepStrictEqual([list.scrollTop, follow.pinned], [1000, true]);
+		keep({ 1: 100 });
+		deepStrictEqual([list.scrollTop, follow.pinned], [1100, true]);
+		// A move that a button started is over: the next step down into the slack is the user's.
+		follow.moveTo(0);
+		keep({ 1: 0 });
+		list.step(900);
+		list.step(970);
+		strictEqual(follow.pinned, true);
+		list.step(700);
+		keep({ 2: 0 });
+		strictEqual(follow.pinned, false);
+	} },
+	{ name: "F30 a row that is only a pixel high is still there and holds the list, whatever happens to the rows below it", run(m) {
+		const { list, keep } = stack(m, 200, 50, 1, 1000);
+		list.step(200);
+		keep({ 1: 0, 3: 980 });
+		strictEqual(list.scrollTop, 150);
+	} },
+	{ name: "F31 a row that nobody could see before holds nothing when it comes, and the next one that was there does", run(m) {
+		const { list, keep } = stack(m, 200, 50, 0, 1000);
+		list.step(190);
+		keep({ 1: 0, 2: 80, 3: 980 });
+		strictEqual(list.scrollTop, 200);
+	} },
 	{ name: "F22 bug 895: a window or a field that changes its height is not the user's hand, and the chat goes on following", run(m) {
 		const { list, piece, resize } = buttons(m);
 		for (const height of [500, 300, 400]) {
@@ -405,6 +468,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/follow.js", anchor: "const ONE_SCROLL_MS = ", lines: 1 },
+	{ file: "web/follow.js", anchor: "const LINE_PX = ", lines: 1 },
 	{ file: "web/follow.js", anchor: "export function createFollow(" },
 	{ file: "web/app.js", anchor: "function updateScrollNav() {" },
 	{ file: "web/app.js", anchor: "function scrollToBottom(" },

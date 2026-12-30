@@ -67,6 +67,8 @@ function page(m: Modules, options: { setting: Setting; unsupported?: Sentence; s
 	const tracks: { stopped: boolean; stop(): void }[] = [], lines: [string, boolean][] = [], calls: string[] = [];
 	const presses: { type: string; fn: () => void; options: unknown }[] = [];
 	const mic = { asked: 0 };
+	/** Each time the page lets a switch stand at once (landFirst): the switch, and the value it shows by then. */
+	const landed: (string | undefined)[][] = [];
 	const answer = (ok: boolean, body: unknown) => ({ ok, status: ok ? 200 : 503, json: async () => body });
 	class Audio {
 		state = options.audio ?? "running";
@@ -78,6 +80,7 @@ function page(m: Modules, options: { setting: Setting; unsupported?: Sentence; s
 	const context: Record<string, unknown> = {
 		...m.voice, t: m.t, sentenceOf: m.sentenceOf, slash, $: node, els: { app: node("app") }, recorder: null, tts: { enabled: false, audio: null }, wake: { vad: null },
 		...Object.fromEntries(RECORDED.map((name) => [name, () => { calls.push(name); }])),
+		landFirst: (button: Node) => { landed.push([button.id, button.checked]); },
 		systemLine: (text: string, isError: boolean) => { lines.push([text, isError]); },
 		localStorage: { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => { stored.set(key, value); } },
 		document: { addEventListener: (type: string, fn: () => void, how: unknown) => { presses.push({ type, fn, options: how }); } },
@@ -104,7 +107,7 @@ function page(m: Modules, options: { setting: Setting; unsupported?: Sentence; s
 		readVoiceSetting(): Promise<void>; onServerEvent(frame: Record<string, unknown>): void;
 	};
 	return {
-		gateway, mic, tracks, lines, calls, presses, stored, context, slash, clap: node("toggle-clap"), voice: node("toggle-voice"),
+		gateway, mic, tracks, lines, calls, presses, stored, context, slash, landed, clap: node("toggle-clap"), voice: node("toggle-voice"),
 		/** The switch of a gateway that cannot run voice: whether it can be pressed, its info button, the note's text and the line under the name. */
 		get block() {
 			return { disabled: node("toggle-voice").disabled, why: node("voice-why").hidden ? "hidden" : "shown", note: node("voice-unsupported").textContent,
@@ -248,6 +251,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		p.gateway.setting = "offline";
 		await p.connect();
 		deepStrictEqual(p.calls, ["renderSlashMenu", "renderSlashMenu"], "a failed read is no answer");
+	} },
+	{ name: "V13 the voice switch lands on a value the gateway told once it shows that value, and a read that tells none lands nothing", async run(m) {
+		const p = page(m, { setting: "offline" });
+		await p.connect();
+		p.gateway.setting = "no value";
+		await p.connect();
+		deepStrictEqual(p.landed, []);
+		p.gateway.setting = false;
+		await p.connect();
+		deepStrictEqual(p.landed, [["toggle-voice", "false"]]);
 	} },
 ];
 

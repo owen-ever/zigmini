@@ -11,6 +11,8 @@
 
 /** The steps of one scroll come closer together than this. */
 const ONE_SCROLL_MS = 400;
+/** Less of a row than this at the upper edge of the list is no line that anybody reads. */
+const LINE_PX = 30;
 
 export function createFollow(list, slack) {
 	let pinned = true;
@@ -87,6 +89,23 @@ export function createFollow(list, slack) {
 		/** The page puts the list there. Whether it follows stays as it is. */
 		place,
 		toEnd() { place(list.scrollHeight); },
+		/**
+		 * The page hides rows of the list, or shows them again. A list that follows stays at its end. In any other the text that is read stays
+		 * where it is: the first row that can be read and is still there afterwards holds the list, and without one the list ends above. The
+		 * row holds by its lower edge, because one that loses the row before it can get a heading of its own.
+		 */
+		keep(rows, change) {
+			move = null;
+			const edge = list.getBoundingClientRect().top;
+			const below = rows.map((row) => ({ row, box: row.getBoundingClientRect() })).filter(({ box }) => box.height > 0 && box.bottom > edge + LINE_PX);
+			change();
+			if (pinned) {
+				place(list.scrollHeight);
+				return;
+			}
+			const held = below.find(({ row }) => row.getBoundingClientRect().height > 0);
+			if (held) place(list.scrollTop + held.row.getBoundingClientRect().bottom - held.box.bottom);
+		},
 		/** Older rows of this height came in above, and the page has put the list back by it: a move goes on to the same row. */
 		shift(height) {
 			if (move === null) return;

@@ -1,6 +1,6 @@
-// The water inside the two send mode pills (mounted by web/sendmode.js; approved 2026-12-23: big waves). This file owns the
-// waves: their shapes, colours and timing, the layers inside each pill, where the water of each pill starts, and the switch that
-// stops every picture of the pills while the page is covered. The stylesheet only lays a layer out and moves it by the custom
+// The water inside the two radial skill buttons (mounted by web/sendmode.js; approved 2026-12-23: big waves). This file owns the
+// waves: their shapes, colours and timing, the layers inside each button, where the water of each button starts, and the switch that
+// stops every picture of the buttons while the page is covered. The stylesheet only lays a layer out and moves it by the custom
 // properties set here, so another way to make the waves replaces this file alone. The logo (web/logo.js) stands over the same
 // water: Swarm's colours on a light page, Ultra's on a dark one.
 // Each layer is a finished picture: it is painted once and then only moved (wave reuse study, 2026-12-23).
@@ -9,7 +9,7 @@
 const CLOCK = 24;
 /** The stylesheet's bob (send-wave-bob) has a quarter as its shortest stretch; a layer's `bob` counts the steps of that stretch. */
 const BOB_QUARTERS = 4;
-/** The height of every picture. The water stands deeper than the pill, so neither the bob nor a press shows its lower edge. */
+/** The height of every picture, before it is fitted to its shape. The water stands deeper than a button, so neither the bob nor a press shows its lower edge. */
 const DEPTH = 60;
 
 /**
@@ -39,17 +39,17 @@ const WAVES = [
 ];
 
 /**
- * Where the water of the two pills starts at an opening (improvement 871), in steps of the clock: the first pill's anywhere in a
- * minute, and the second pill's 40 to 69 steps further (1.7 to 2.9 seconds). In that range every slide and every bob of WAVES is at
- * least a quarter of its round apart, so the two pills never move alike; one step less or one step more would bring two of them
+ * Where the water of the two buttons starts at an opening (improvement 871), in steps of the clock: the first one's anywhere in a
+ * minute, and the second one's 40 to 69 steps further (1.7 to 2.9 seconds). In that range every slide and every bob of WAVES is at
+ * least a quarter of its round apart, so the two never move alike; one step less or one step more would bring two of them
  * nearer. Whole steps keep all pictures changing in the same frames. The app has the same rule (ui/SendModeWaves.kt, waveStarts).
  */
 const FIRST_SPAN = 60 * CLOCK;
 const LEAD_LEAST = 40;
 const LEAD_SPAN = 30;
 
-/** How the water fits its shape: the width and the height of one unit of WAVES in px, and how strong each layer's colour is. */
-const PILL = { across: 1, down: 1, strength: () => 1 };
+/** How the water fits its shape: the width and the height of one unit of WAVES in px, and how strong each layer's colour is. A button is 60px wide and high. */
+const FACE = { across: 0.8, down: 1.3, strength: () => 1 };
 
 /** The picture of a layer in a mode's colours, as a data URI: the surface closed down to the bottom and filled from the crest. */
 function picture(wave, mode, strength) {
@@ -59,7 +59,7 @@ function picture(wave, mode, strength) {
 }
 
 /** One layer of the water: an element that carries what the stylesheet's wave rules read. */
-function layer(doc, wave, mode, { across, down, strength } = PILL) {
+function layer(doc, wave, mode, { across, down, strength } = FACE) {
 	const px = (value) => `${Number(value.toFixed(2))}px`;
 	const el = doc.createElement("b");
 	el.className = wave.surge ? "w surge" : "w";
@@ -82,7 +82,7 @@ function keepTime(el) {
 }
 
 /**
- * Runs the water in `el`. An animation starts at the frame that first draws it, so the pills that open over the logo that always moves
+ * Runs the water in `el`. An animation starts at the frame that first draws it, so the buttons that open beside the logo that always moves
  * would change in frames of their own, and the browser would join the layers of the page up to twice as often: all water keeps one clock.
  * While the page is covered `el` is marked `away`: such a page draws nothing, yet its animations would go on. Closed, hidden and
  * reduced motion are the stylesheet's.
@@ -95,7 +95,7 @@ export function runWater(el) {
 	cover();
 }
 
-/** The water behind a shape that is no pill, without the layer that waits for a press. It starts anywhere in a minute, all layers on one clock. */
+/** The water behind a shape that is no button, without the layer that waits for a press. It starts anywhere in a minute, all layers on one clock. */
 export function water(doc, mode, fit, random) {
 	const start = `${-Math.floor(random() * FIRST_SPAN) / CLOCK}s`;
 	return WAVES.filter((wave) => !wave.surge).map((wave) => {
@@ -109,20 +109,20 @@ export function water(doc, mode, fit, random) {
 export const SURFACE = Object.freeze({ period: WAVES[0].period, line: WAVES[0].line });
 
 /**
- * Fills the wave slot of each pill of the group, and stops the pills' pictures while the page is covered (class `away`). The answer
- * is a function that gives the water of the two pills new starts. It is for a closed group: water that shows would jump.
+ * Fills the wave slot of each button of the group, and stops their pictures while the page is covered (class `away`). The answer
+ * is a function that gives the water of the two buttons new starts. It is for a closed group: water that shows would jump.
  */
 export function mountWaves(group, random) {
 	const doc = group.ownerDocument;
-	const pills = [...group.querySelectorAll("[data-mode]")];
-	for (const pill of pills) {
-		pill.querySelector(".waves").append(...WAVES.map((wave) => layer(doc, wave, pill.dataset.mode)));
+	const buttons = [...group.querySelectorAll("[data-mode]")];
+	for (const button of buttons) {
+		button.querySelector(".waves").append(...WAVES.map((wave) => layer(doc, wave, button.dataset.mode)));
 	}
 	runWater(group);
 	return () => {
 		const first = Math.floor(random() * FIRST_SPAN);
 		const starts = [first, first + LEAD_LEAST + Math.floor(random() * LEAD_SPAN)];
-		// A delay below zero: the water is already that far under way when the pill opens.
-		for (const [i, pill] of pills.entries()) pill.style.setProperty("--start", `${-starts[i] / CLOCK}s`);
+		// A delay below zero: the water is already that far under way when the button opens.
+		for (const [i, button] of buttons.entries()) button.style.setProperty("--start", `${-starts[i] / CLOCK}s`);
 	};
 }

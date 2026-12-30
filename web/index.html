@@ -128,7 +128,25 @@
           <span class="composer-mode" id="composer-mode"></span>
           <button type="button" class="mic tool" id="mic" data-tip-keep data-i18n-tip="composer.mic.tip"></button>
           <button type="button" class="stop tool" id="interrupt" data-i18n-attr="aria-label:composer.stop;title:composer.stop.tip" hidden><i class="i" style="--i: var(--i-square); --i-size: 14px" aria-hidden="true"></i></button>
-          <button type="submit" class="send tool" id="send"></button>
+          <div class="send-spot">
+            <button type="submit" class="send tool" id="send"></button>
+            <div class="send-modes" id="send-modes" role="menu" data-i18n-attr="aria-label:sendmode.group">
+              <i class="send-outside" id="send-outside" aria-hidden="true"></i>
+              <i class="send-band" aria-hidden="true"></i>
+              <button type="button" role="menuitem" class="send-mode plain" id="send-plain" data-tip-keep data-i18n-attr="aria-label:sendmode.plain" aria-keyshortcuts="Enter"><span class="send-face glass main"><b data-i18n="sendmode.tag.plain">Plain</b></span></button>
+              <button type="button" role="menuitem" class="send-mode swarm" id="send-swarm" data-mode="swarm" data-tip-keep data-tip-above data-i18n-attr="aria-label:sendmode.swarm" aria-keyshortcuts="Alt+Enter"><span class="send-face">
+                <span class="mat" aria-hidden="true"><b class="core"></b><b class="waves"></b><i class="glow"></i><i class="glint"></i></span>
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="4" r="2.2"/><circle cx="19" cy="8" r="2.2"/><circle cx="19" cy="16" r="2.2"/><circle cx="12" cy="20" r="2.2"/><circle cx="5" cy="16" r="2.2"/><circle cx="5" cy="8" r="2.2"/></svg>
+                <b data-i18n="sendmode.tag.swarm">Swarm</b>
+              </span></button>
+              <button type="button" role="menuitem" class="send-mode ultra" id="send-ultra" data-mode="ultra" data-tip-keep data-tip-beside data-i18n-attr="aria-label:sendmode.ultra" aria-keyshortcuts="Meta+Enter Control+Enter"><span class="send-face">
+                <span class="mat" aria-hidden="true"><b class="core"></b><b class="dense"></b><b class="waves"></b><i class="ring soft"><b class="turn"></b></i><i class="ring"><b class="turn"></b></i><i class="glint"></i></span>
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>
+                <b data-i18n="sendmode.tag.ultra">Ultra</b>
+              </span></button>
+              <svg class="send-lens" width="0" height="0" aria-hidden="true"><filter id="send-lens" color-interpolation-filters="sRGB"><feImage id="send-lens-map" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="map"/><feDisplacementMap in="SourceGraphic" in2="map" scale="-46" xChannelSelector="R" yChannelSelector="B"/></filter></svg>
+            </div>
+          </div>
         </div>
         <div class="menu attach-menu" id="attach-menu" role="menu" data-i18n-attr="aria-label:attach.menu" hidden>
           <button type="button" class="menu-item" id="attach" role="menuitem" data-i18n-attr="title:attach.tip"><i class="i" style="--i: var(--i-image)" aria-hidden="true"></i><span data-i18n="attach.menu.image">Attach images</span><small data-i18n="attach.menu.image.limit">Up to 4</small></button>
@@ -138,18 +156,6 @@
         </div>
         <input type="file" id="attach-input" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden>
       </form>
-      <div class="send-modes" id="send-modes" role="group" data-i18n-attr="aria-label:sendmode.group">
-          <button type="button" class="send-mode ultra" id="send-ultra" data-mode="ultra" data-tip-keep data-tip-beside data-i18n-attr="aria-label:sendmode.ultra" data-i18n-tip="sendmode.ultra.tip" aria-keyshortcuts="Meta+Enter Control+Enter">
-            <span class="mat" aria-hidden="true"><b class="core"></b><b class="dense"></b><b class="waves"></b><i class="ring soft"><b class="turn"></b></i><i class="ring"><b class="turn"></b></i><i class="glint"></i></span>
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>
-            <span class="txt"><span data-i18n="sendmode.ultra">Ultra send</span><kbd aria-hidden="true"></kbd></span>
-          </button>
-          <button type="button" class="send-mode swarm" id="send-swarm" data-mode="swarm" data-tip-keep data-tip-beside data-i18n-attr="aria-label:sendmode.swarm" data-i18n-tip="sendmode.swarm.tip" aria-keyshortcuts="Alt+Enter">
-            <span class="mat" aria-hidden="true"><b class="core"></b><b class="waves"></b><i class="glow"></i><i class="glint"></i></span>
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="4" r="2.2"/><circle cx="19" cy="8" r="2.2"/><circle cx="19" cy="16" r="2.2"/><circle cx="12" cy="20" r="2.2"/><circle cx="5" cy="16" r="2.2"/><circle cx="5" cy="8" r="2.2"/></svg>
-            <span class="txt"><span data-i18n="sendmode.swarm">Swarm send</span><kbd aria-hidden="true"></kbd></span>
-          </button>
-          <svg class="send-lens" width="0" height="0" aria-hidden="true"><filter id="send-lens" color-interpolation-filters="sRGB"><feImage id="send-lens-map" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="map"/><feDisplacementMap in="SourceGraphic" in2="map" scale="-46" xChannelSelector="R" yChannelSelector="B"/></filter></svg>
     </div>
   </main>
   <section class="page inbox" id="inbox" role="region" aria-labelledby="inbox-title" hidden>
@@ -269,6 +275,28 @@
               <p class="enroll-message" id="font-status" role="status" aria-live="polite"></p>
               <p class="update-note" id="font-note" hidden></p>
             </div>
+          </div>
+        </div>
+      </section>
+      <section class="settings-section" id="chat-detail-settings" data-pane="display" aria-labelledby="chat-detail-title">
+        <div class="section-label"><span id="chat-detail-title" data-i18n="settings.detail.title">Chat details</span></div>
+        <div class="set-card">
+          <div class="set-row" id="toggle-steps-row">
+            <div class="set-text">
+              <div class="set-name"><span class="switch-label" id="toggle-steps-label" data-i18n="settings.steps.title">Tool lines in Chat</span></div>
+              <p class="switch-summary" id="toggle-steps-summary" data-i18n="settings.steps.summary">The line that appears in the chat each time the agent runs code or reads a web page, for example "Run code · Done". When this is off, only these lines are hidden. Answers and questions stay. Applies to this device only.</p>
+            </div>
+            <span class="switch-state" id="toggle-steps-state" aria-hidden="true"></span>
+            <button type="button" class="switch" id="toggle-steps" role="switch" aria-checked="true" aria-labelledby="toggle-steps-label toggle-steps-state" aria-describedby="toggle-steps-summary"></button>
+          </div>
+          <!-- Shown once the gateway says that it offers the conversation of a work. -->
+          <div class="set-row" id="toggle-work-steps-row" hidden>
+            <div class="set-text">
+              <div class="set-name"><span class="switch-label" id="toggle-work-steps-label" data-i18n="settings.workSteps.title">Tool lines in the chat with a work</span></div>
+              <p class="switch-summary" id="toggle-work-steps-summary" data-i18n="settings.workSteps.summary">The same lines on the screen where you talk to a work directly, for example "Read file · Done". Applies to this device only.</p>
+            </div>
+            <span class="switch-state" id="toggle-work-steps-state" aria-hidden="true"></span>
+            <button type="button" class="switch" id="toggle-work-steps" role="switch" aria-checked="true" aria-labelledby="toggle-work-steps-label toggle-work-steps-state" aria-describedby="toggle-work-steps-summary"></button>
           </div>
         </div>
       </section>

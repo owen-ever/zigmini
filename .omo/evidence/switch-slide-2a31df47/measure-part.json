@@ -1,0 +1,100 @@
+{
+	"at": "2026-12-30T01:32:21.923Z",
+	"pace": {
+		"ms": 240,
+		"ease": "cubic-bezier(0, 0, 0.58, 1)",
+		"half": 0.6846
+	},
+	"results": {
+		"reduced": {
+			"ok": true,
+			"error": null,
+			"ms": 1915,
+			"data": [
+				{
+					"name": "page",
+					"value": {
+						"size": [
+							1440,
+							900
+						],
+						"theme": "light",
+						"lite": false,
+						"hidden": false,
+						"agent": "Chrome/159",
+						"pace": "240ms"
+					}
+				},
+				{
+					"name": "emulated",
+					"value": "reduce"
+				},
+				{
+					"name": "reduced motion",
+					"value": {
+						"asked": {
+							"reduced": true,
+							"pace": "0s"
+						},
+						"choice": {
+							"fresh": 0,
+							"moves": [],
+							"mark": {
+								"chosen": "어둡게",
+								"left": 70.75,
+								"right": 128.31,
+								"width": 76.13,
+								"height": 30,
+								"track": 275.19,
+								"inset": [
+									0,
+									0
+								],
+								"radius": "15px",
+								"shadow": "rgba(255, 255, 255, 0.24) 0px 0px 0px 1px inset, rgba(0, 0, 0, 0.2) 0px 1px 3px 0px",
+								"ground": "rgba(255, 255, 255, 0.18)",
+								"ink": [
+									"color(srgb 0.858824 0.870588 0.882353)",
+									"color(srgb 0.94902 0.952941 0.960784)",
+									"color(srgb 0.858824 0.870588 0.882353)"
+								],
+								"icons": [
+									"color(srgb 0.662745 0.682353 0.721569)",
+									"color(srgb 0.760784 0.713726 0.984314)",
+									"color(srgb 0.662745 0.682353 0.721569)"
+								]
+							}
+						},
+						"knob": {
+							"told": {
+								"atPress": "true",
+								"after": "false"
+							},
+							"moves": [],
+							"knob": {
+								"checked": "false",
+								"on": 0,
+								"x": 0,
+								"track": "color(srgb 0.490196 0.509804 0.564706)",
+								"disabled": false,
+								"shown": true
+							}
+						},
+						"after": false
+					}
+				},
+				{
+					"name": "errors of the page",
+					"value": []
+				}
+			],
+			"lines": [
+				"✔︎ Opened a new tab and set it active: tabs[0], page →  (http://127.0.0.1:52317/api/health)",
+				"[system] `page` navigated to: [zigmini gateway](http://127.0.0.1:52317/) ",
+				"[system] last tab closed. `page` is now null. call openTab(url) to open a new one.",
+				"[system] no current open tabs in this session.",
+				"\u001b[2m[ok | 1737ms]\u001b[0m"
+			]
+		}
+	}
+}

@@ -1,0 +1,2714 @@
+{
+	"at": "2026-12-30T01:46:11.174Z",
+	"pace": {
+		"ms": 240,
+		"ease": "cubic-bezier(0, 0, 0.58, 1)",
+		"half": 0.6846
+	},
+	"results": {
+		"setup": {
+			"ok": true,
+			"error": null,
+			"ms": 1708,
+			"data": [
+				{
+					"name": "page",
+					"value": {
+						"size": [
+							1440,
+							900
+						],
+						"theme": "light",
+						"lite": false,
+						"hidden": false,
+						"agent": "Chrome/159",
+						"pace": "240ms"
+					}
+				},
+				{
+					"name": "language",
+					"value": 200
+				},
+				{
+					"name": "schedule",
+					"value": [
+						"아침 요약 / true"
+					]
+				},
+				{
+					"name": "agents",
+					"value": [
+						"여행 도우미"
+					]
+				},
+				{
+					"name": "errors of the page",
+					"value": []
+				}
+			],
+			"lines": [
+				"✔︎ Opened a new tab and set it active: tabs[0], page →  (http://127.0.0.1:52317/api/health)",
+				"[system] `page` navigated to: [zigmini gateway](http://127.0.0.1:52317/) ",
+				"[system] last tab closed. `page` is now null. call openTab(url) to open a new one.",
+				"[system] no current open tabs in this session.",
+				"\u001b[2m[ok | 1535ms]\u001b[0m"
+			]
+		},
+		"display": {
+			"ok": true,
+			"error": null,
+			"ms": 1709,
+			"data": [
+				{
+					"name": "page",
+					"value": {
+						"size": [
+							1440,
+							900
+						],
+						"theme": "light",
+						"lite": false,
+						"hidden": false,
+						"agent": "Chrome/159",
+						"pace": "240ms"
+					}
+				},
+				{
+					"name": "place",
+					"value": {
+						"name": "#theme-choice (app.js renderLook)",
+						"screen": "설정 > 화면과 언어",
+						"how": "밝게에서 어둡게를 누름",
+						"kind": "choice",
+						"before": {
+							"chosen": "밝게",
+							"left": 3,
+							"right": 206.44,
+							"width": 65.75,
+							"height": 30,
+							"track": 275.19,
+							"inset": [
+								0,
+								0
+							],
+							"radius": "15px",
+							"shadow": "rgba(31, 33, 40, 0.2) 0px 0px 0px 1px inset, rgba(31, 33, 40, 0.14) 0px 1px 3px 0px",
+							"ground": "rgb(255, 255, 255)",
+							"ink": [
+								"color(srgb 0.121569 0.129412 0.156863)",
+								"color(srgb 0.227451 0.239216 0.278431)",
+								"color(srgb 0.227451 0.239216 0.278431)"
+							],
+							"icons": [
+								"color(srgb 0.333333 0.219608 0.819608)",
+								"color(srgb 0.407843 0.427451 0.486275)",
+								"color(srgb 0.407843 0.427451 0.486275)"
+							]
+						},
+						"fresh": 3,
+						"moves": [
+							{
+								"what": "--on",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "segment"
+							},
+							{
+								"what": "--on",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "segment"
+							},
+							{
+								"what": "mark",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "segment::before"
+							}
+						],
+						"at": {
+							"start": {
+								"chosen": "어둡게",
+								"left": 3,
+								"right": 206.44,
+								"width": 65.75,
+								"height": 30,
+								"track": 275.19,
+								"inset": [
+									-67.75,
+									78.13
+								],
+								"radius": "15px",
+								"shadow": "rgba(255, 255, 255, 0.24) 0px 0px 0px 1px inset, rgba(0, 0, 0, 0.2) 0px 1px 3px 0px",
+								"ground": "rgba(255, 255, 255, 0.18)",
+								"ink": [
+									"color(srgb 0.94902 0.952941 0.960784)",
+									"color(srgb 0.858824 0.870588 0.882353)",
+									"color(srgb 0.858824 0.870588 0.882353)"
+								],
+								"icons": [
+									"color(srgb 0.760784 0.713726 0.984314)",
+									"color(srgb 0.662745 0.682353 0.721569)",
+									"color(srgb 0.662745 0.682353 0.721569)"
+								]
+							},
+							"half": {
+								"chosen": "어둡게",
+								"left": 49.38,
+								"right": 152.95,
+								"width": 72.85,
+								"height": 30,
+								"track": 275.19,
+								"inset": [
+									-21.37,
+									24.64
+								],
+								"radius": "15px",
+								"shadow": "rgba(255, 255, 255, 0.24) 0px 0px 0px 1px inset, rgba(0, 0, 0, 0.2) 0px 1px 3px 0px",
+								"ground": "rgba(255, 255, 255, 0.18)",
+								"ink": [
+									"color(srgb 0.887268 0.896559 0.907087)",
+									"color(srgb 0.920576 0.926971 0.93605)",
+									"color(srgb 0.858824 0.870588 0.882353)"
+								],
+								"icons": [
+									"color(srgb 0.693662 0.692246 0.804427)",
+									"color(srgb 0.729867 0.703832 0.901455)",
+									"color(srgb 0.662745 0.682353 0.721569)"
+								]
+							},
+							"end": {
+								"chosen": "어둡게",
+								"left": 70.75,
+								"right": 128.31,
+								"width": 76.13,
+								"height": 30,
+								"track": 275.19,
+								"inset": [
+									0,
+									0
+								],
+								"radius": "15px",
+								"shadow": "rgba(255, 255, 255, 0.24) 0px 0px 0px 1px inset, rgba(0, 0, 0, 0.2) 0px 1px 3px 0px",
+								"ground": "rgba(255, 255, 255, 0.18)",
+								"ink": [
+									"color(srgb 0.858824 0.870588 0.882353)",
+									"color(srgb 0.94902 0.952941 0.960784)",
+									"color(srgb 0.858824 0.870588 0.882353)"
+								],
+								"icons": [
+									"color(srgb 0.662745 0.682353 0.721569)",
+									"color(srgb 0.760784 0.713726 0.984314)",
+									"color(srgb 0.662745 0.682353 0.721569)"
+								]
+							}
+						},
+						"same": true,
+						"rest": {
+							"chosen": "어둡게",
+							"left": 70.75,
+							"right": 128.31,
+							"width": 76.13,
+							"height": 30,
+							"track": 275.19,
+							"inset": [
+								0,
+								0
+							],
+							"radius": "15px",
+							"shadow": "rgba(255, 255, 255, 0.24) 0px 0px 0px 1px inset, rgba(0, 0, 0, 0.2) 0px 1px 3px 0px",
+							"ground": "rgba(255, 255, 255, 0.18)",
+							"ink": [
+								"color(srgb 0.858824 0.870588 0.882353)",
+								"color(srgb 0.94902 0.952941 0.960784)",
+								"color(srgb 0.858824 0.870588 0.882353)"
+							],
+							"icons": [
+								"color(srgb 0.662745 0.682353 0.721569)",
+								"color(srgb 0.760784 0.713726 0.984314)",
+								"color(srgb 0.662745 0.682353 0.721569)"
+							]
+						}
+					}
+				},
+				{
+					"name": "place",
+					"value": {
+						"name": "#toggle-lite",
+						"screen": "설정 > 화면과 언어",
+						"how": "켠 뒤 다시 꺼서 잼 (켤 때는 저사양이라 바로 바뀜)",
+						"kind": "switch",
+						"before": {
+							"checked": "true",
+							"on": 1,
+							"x": 18,
+							"track": "color(srgb 0.333333 0.219608 0.819608)",
+							"disabled": false,
+							"shown": true
+						},
+						"moves": [
+							{
+								"what": "--on",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "toggle-lite"
+							},
+							{
+								"what": "transform",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "toggle-lite::before"
+							}
+						],
+						"at": {
+							"start": {
+								"checked": "false",
+								"on": 1,
+								"x": 18,
+								"track": "color(srgb 0.333333 0.219608 0.819608)",
+								"disabled": false,
+								"shown": true
+							},
+							"half": {
+								"checked": "false",
+								"on": 0.315,
+								"x": 5.68,
+								"track": "color(srgb 0.440728 0.418289 0.645091)",
+								"disabled": false,
+								"shown": true
+							},
+							"end": {
+								"checked": "false",
+								"on": 0,
+								"x": 0,
+								"track": "color(srgb 0.490196 0.509804 0.564706)",
+								"disabled": false,
+								"shown": true
+							}
+						},
+						"rest": {
+							"checked": "false",
+							"on": 0,
+							"x": 0,
+							"track": "color(srgb 0.490196 0.509804 0.564706)",
+							"disabled": false,
+							"shown": true
+						},
+						"same": true
+					}
+				},
+				{
+					"name": "low-spec",
+					"value": {
+						"turningOn": {
+							"fresh": 0,
+							"moves": [],
+							"knob": {
+								"checked": "true",
+								"on": 1,
+								"x": 18,
+								"track": "color(srgb 0.333333 0.219608 0.819608)",
+								"disabled": false,
+								"shown": true
+							},
+							"pace": "0s"
+						},
+						"lowSpec": {
+							"fresh": 0,
+							"moves": [],
+							"mark": {
+								"chosen": "어둡게",
+								"left": 70.75,
+								"right": 128.31,
+								"width": 76.13,
+								"height": 30,
+								"track": 275.19,
+								"inset": [
+									0,
+									0
+								],
+								"radius": "15px",
+								"shadow": "rgba(255, 255, 255, 0.24) 0px 0px 0px 1px inset, rgba(0, 0, 0, 0.2) 0px 1px 3px 0px",
+								"ground": "rgba(255, 255, 255, 0.18)",
+								"ink": [
+									"color(srgb 0.858824 0.870588 0.882353)",
+									"color(srgb 0.94902 0.952941 0.960784)",
+									"color(srgb 0.858824 0.870588 0.882353)"
+								],
+								"icons": [
+									"color(srgb 0.662745 0.682353 0.721569)",
+									"color(srgb 0.760784 0.713726 0.984314)",
+									"color(srgb 0.662745 0.682353 0.721569)"
+								]
+							},
+							"page": "rgb(49, 51, 56)"
+						}
+					}
+				},
+				{
+					"name": "errors of the page",
+					"value": []
+				}
+			],
+			"lines": [
+				"✔︎ Opened a new tab and set it active: tabs[0], page →  (http://127.0.0.1:52317/api/health)",
+				"[system] `page` navigated to: [zigmini gateway](http://127.0.0.1:52317/) ",
+				"[system] last tab closed. `page` is now null. call openTab(url) to open a new one.",
+				"[system] no current open tabs in this session.",
+				"\u001b[2m[ok | 1575ms]\u001b[0m"
+			]
+		},
+		"voice": {
+			"ok": true,
+			"error": null,
+			"ms": 1803,
+			"data": [
+				{
+					"name": "page",
+					"value": {
+						"size": [
+							1440,
+							900
+						],
+						"theme": "light",
+						"lite": false,
+						"hidden": false,
+						"agent": "Chrome/159",
+						"pace": "240ms"
+					}
+				},
+				{
+					"name": "voice before",
+					"value": {
+						"voice": {
+							"checked": "true",
+							"on": 1,
+							"x": 18,
+							"track": "color(srgb 0.333333 0.219608 0.819608)",
+							"disabled": false,
+							"shown": true
+						},
+						"blocked": false,
+						"rows": [
+							1,
+							1,
+							1
+						]
+					}
+				},
+				{
+					"name": "place",
+					"value": {
+						"name": "#toggle-voice",
+						"screen": "설정 > 음성",
+						"how": "누름. 게이트웨이의 답은 이 확인이 대신 줌(음성 서버를 건드리지 않으려고)",
+						"kind": "switch",
+						"before": {
+							"checked": "true",
+							"on": 1,
+							"x": 18,
+							"track": "color(srgb 0.333333 0.219608 0.819608)",
+							"disabled": false,
+							"shown": true
+						},
+						"told": {
+							"atPress": "true",
+							"after": "false"
+						},
+						"moves": [
+							{
+								"what": "--on",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "toggle-voice"
+							},
+							{
+								"what": "transform",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "toggle-voice::before"
+							}
+						],
+						"at": {
+							"start": {
+								"checked": "false",
+								"on": 1,
+								"x": 18,
+								"track": "color(srgb 0.333333 0.219608 0.819608)",
+								"disabled": false,
+								"shown": true
+							},
+							"half": {
+								"checked": "false",
+								"on": 0.315,
+								"x": 5.68,
+								"track": "color(srgb 0.440728 0.418289 0.645091)",
+								"disabled": false,
+								"shown": true
+							},
+							"end": {
+								"checked": "false",
+								"on": 0,
+								"x": 0,
+								"track": "color(srgb 0.490196 0.509804 0.564706)",
+								"disabled": false,
+								"shown": true
+							}
+						},
+						"same": true,
+						"rest": {
+							"checked": "false",
+							"on": 0,
+							"x": 0,
+							"track": "color(srgb 0.490196 0.509804 0.564706)",
+							"disabled": false,
+							"shown": true
+						}
+					}
+				},
+				{
+					"name": "place",
+					"value": {
+						"name": "#toggle-tts",
+						"screen": "설정 > 음성",
+						"how": "음성을 켠 상태에서 누름",
+						"kind": "switch",
+						"before": {
+							"checked": "false",
+							"on": 0,
+							"x": 0,
+							"track": "color(srgb 0.490196 0.509804 0.564706)",
+							"disabled": false,
+							"shown": true
+						},
+						"told": 2,
+						"moves": [
+							{
+								"what": "--on",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "toggle-tts"
+							},
+							{
+								"what": "transform",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "toggle-tts::before"
+							}
+						],
+						"at": {
+							"start": {
+								"checked": "true",
+								"on": 0,
+								"x": 0,
+								"track": "color(srgb 0.490196 0.509804 0.564706)",
+								"disabled": false,
+								"shown": true
+							},
+							"half": {
+								"checked": "true",
+								"on": 0.685,
+								"x": 12.32,
+								"track": "color(srgb 0.382801 0.311123 0.739223)",
+								"disabled": false,
+								"shown": true
+							},
+							"end": {
+								"checked": "true",
+								"on": 1,
+								"x": 18,
+								"track": "color(srgb 0.333333 0.219608 0.819608)",
+								"disabled": false,
+								"shown": true
+							}
+						},
+						"same": true,
+						"rest": {
+							"checked": "true",
+							"on": 1,
+							"x": 18,
+							"track": "color(srgb 0.333333 0.219608 0.819608)",
+							"disabled": false,
+							"shown": true
+						}
+					}
+				},
+				{
+					"name": "place",
+					"value": {
+						"name": "#toggle-clap",
+						"screen": "설정 > 음성",
+						"how": "누름. 마이크는 이 확인이 준 소리 없는 것",
+						"kind": "switch",
+						"before": {
+							"checked": "false",
+							"on": 0,
+							"x": 0,
+							"track": "color(srgb 0.490196 0.509804 0.564706)",
+							"disabled": false,
+							"shown": true
+						},
+						"told": {
+							"atPress": "false",
+							"after": "true"
+						},
+						"moves": [
+							{
+								"what": "--on",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "toggle-clap"
+							},
+							{
+								"what": "transform",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "toggle-clap::before"
+							}
+						],
+						"at": {
+							"start": {
+								"checked": "true",
+								"on": 0,
+								"x": 0,
+								"track": "color(srgb 0.490196 0.509804 0.564706)",
+								"disabled": false,
+								"shown": true
+							},
+							"half": {
+								"checked": "true",
+								"on": 0.685,
+								"x": 12.32,
+								"track": "color(srgb 0.382801 0.311123 0.739223)",
+								"disabled": false,
+								"shown": true
+							},
+							"end": {
+								"checked": "true",
+								"on": 1,
+								"x": 18,
+								"track": "color(srgb 0.333333 0.219608 0.819608)",
+								"disabled": false,
+								"shown": true
+							}
+						},
+						"same": true,
+						"rest": {
+							"checked": "true",
+							"on": 1,
+							"x": 18,
+							"track": "color(srgb 0.333333 0.219608 0.819608)",
+							"disabled": false,
+							"shown": true
+						}
+					}
+				},
+				{
+					"name": "place",
+					"value": {
+						"name": "#toggle-wake",
+						"screen": "설정 > 음성",
+						"how": "누름. 마이크를 기다리는 동안 켜져 있고, 이 확인이 마이크를 거절하면 꺼짐",
+						"kind": "switch",
+						"before": {
+							"checked": "false",
+							"on": 0,
+							"x": 0,
+							"track": "color(srgb 0.490196 0.509804 0.564706)",
+							"disabled": false,
+							"shown": true
+						},
+						"told": 2,
+						"moves": [
+							{
+								"what": "--on",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "toggle-wake"
+							},
+							{
+								"what": "transform",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "toggle-wake::before"
+							}
+						],
+						"at": {
+							"start": {
+								"checked": "true",
+								"on": 0,
+								"x": 0,
+								"track": "color(srgb 0.490196 0.509804 0.564706)",
+								"disabled": false,
+								"shown": true
+							},
+							"half": {
+								"checked": "true",
+								"on": 0.685,
+								"x": 12.32,
+								"track": "color(srgb 0.382801 0.311123 0.739223)",
+								"disabled": false,
+								"shown": true
+							},
+							"end": {
+								"checked": "true",
+								"on": 1,
+								"x": 18,
+								"track": "color(srgb 0.333333 0.219608 0.819608)",
+								"disabled": false,
+								"shown": true
+							}
+						},
+						"same": true,
+						"rest": {
+							"checked": "true",
+							"on": 1,
+							"x": 18,
+							"track": "color(srgb 0.333333 0.219608 0.819608)",
+							"disabled": false,
+							"shown": true
+						},
+						"extra": {
+							"off": "false",
+							"after": {
+								"checked": "false",
+								"on": 0,
+								"x": 0,
+								"track": "color(srgb 0.490196 0.509804 0.564706)",
+								"disabled": false,
+								"shown": true
+							}
+						}
+					}
+				},
+				{
+					"name": "errors of the page",
+					"value": []
+				}
+			],
+			"lines": [
+				"✔︎ Opened a new tab and set it active: tabs[0], page →  (http://127.0.0.1:52317/api/health)",
+				"[system] `page` navigated to: [zigmini gateway](http://127.0.0.1:52317/) ",
+				"[system] last tab closed. `page` is now null. call openTab(url) to open a new one.",
+				"[system] no current open tabs in this session.",
+				"\u001b[2m[ok | 1675ms]\u001b[0m"
+			]
+		},
+		"gateway": {
+			"ok": true,
+			"error": null,
+			"ms": 1704,
+			"data": [
+				{
+					"name": "page",
+					"value": {
+						"size": [
+							1440,
+							900
+						],
+						"theme": "light",
+						"lite": false,
+						"hidden": false,
+						"agent": "Chrome/159",
+						"pace": "240ms"
+					}
+				},
+				{
+					"name": "place",
+					"value": {
+						"name": "#toggle-main-goal",
+						"screen": "설정 > 알림과 대화",
+						"how": "누름. 게이트웨이의 답이 온 뒤에 움직임",
+						"kind": "switch",
+						"before": {
+							"checked": "true",
+							"on": 1,
+							"x": 18,
+							"track": "color(srgb 0.333333 0.219608 0.819608)",
+							"disabled": false,
+							"shown": true
+						},
+						"told": {
+							"atPress": "true",
+							"after": "false"
+						},
+						"moves": [
+							{
+								"what": "--on",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "toggle-main-goal"
+							},
+							{
+								"what": "transform",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "toggle-main-goal::before"
+							}
+						],
+						"at": {
+							"start": {
+								"checked": "false",
+								"on": 1,
+								"x": 18,
+								"track": "color(srgb 0.333333 0.219608 0.819608)",
+								"disabled": false,
+								"shown": true
+							},
+							"half": {
+								"checked": "false",
+								"on": 0.315,
+								"x": 5.68,
+								"track": "color(srgb 0.440728 0.418289 0.645091)",
+								"disabled": false,
+								"shown": true
+							},
+							"end": {
+								"checked": "false",
+								"on": 0,
+								"x": 0,
+								"track": "color(srgb 0.490196 0.509804 0.564706)",
+								"disabled": false,
+								"shown": true
+							}
+						},
+						"same": true,
+						"rest": {
+							"checked": "false",
+							"on": 0,
+							"x": 0,
+							"track": "color(srgb 0.490196 0.509804 0.564706)",
+							"disabled": false,
+							"shown": true
+						}
+					}
+				},
+				{
+					"name": "place",
+					"value": {
+						"name": "#toggle-security",
+						"screen": "설정 > 보안 검사",
+						"how": "누름. 게이트웨이의 답이 온 뒤에 움직임",
+						"kind": "switch",
+						"before": {
+							"checked": "true",
+							"on": 1,
+							"x": 18,
+							"track": "color(srgb 0.333333 0.219608 0.819608)",
+							"disabled": false,
+							"shown": true
+						},
+						"told": {
+							"atPress": "true",
+							"after": "false"
+						},
+						"moves": [
+							{
+								"what": "--on",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "toggle-security"
+							},
+							{
+								"what": "transform",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "toggle-security::before"
+							}
+						],
+						"at": {
+							"start": {
+								"checked": "false",
+								"on": 1,
+								"x": 18,
+								"track": "color(srgb 0.333333 0.219608 0.819608)",
+								"disabled": false,
+								"shown": true
+							},
+							"half": {
+								"checked": "false",
+								"on": 0.315,
+								"x": 5.68,
+								"track": "color(srgb 0.440728 0.418289 0.645091)",
+								"disabled": false,
+								"shown": true
+							},
+							"end": {
+								"checked": "false",
+								"on": 0,
+								"x": 0,
+								"track": "color(srgb 0.490196 0.509804 0.564706)",
+								"disabled": false,
+								"shown": true
+							}
+						},
+						"same": true,
+						"rest": {
+							"checked": "false",
+							"on": 0,
+							"x": 0,
+							"track": "color(srgb 0.490196 0.509804 0.564706)",
+							"disabled": false,
+							"shown": true
+						}
+					}
+				},
+				{
+					"name": "place",
+					"value": {
+						"name": "#toggle-repo-security",
+						"screen": "설정 > 보안 검사",
+						"how": "누름. 게이트웨이의 답이 온 뒤에 움직임",
+						"kind": "switch",
+						"before": {
+							"checked": "true",
+							"on": 1,
+							"x": 18,
+							"track": "color(srgb 0.333333 0.219608 0.819608)",
+							"disabled": false,
+							"shown": true
+						},
+						"told": {
+							"atPress": "true",
+							"after": "false"
+						},
+						"moves": [
+							{
+								"what": "--on",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "toggle-repo-security"
+							},
+							{
+								"what": "transform",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "toggle-repo-security::before"
+							}
+						],
+						"at": {
+							"start": {
+								"checked": "false",
+								"on": 1,
+								"x": 18,
+								"track": "color(srgb 0.333333 0.219608 0.819608)",
+								"disabled": false,
+								"shown": true
+							},
+							"half": {
+								"checked": "false",
+								"on": 0.315,
+								"x": 5.68,
+								"track": "color(srgb 0.440728 0.418289 0.645091)",
+								"disabled": false,
+								"shown": true
+							},
+							"end": {
+								"checked": "false",
+								"on": 0,
+								"x": 0,
+								"track": "color(srgb 0.490196 0.509804 0.564706)",
+								"disabled": false,
+								"shown": true
+							}
+						},
+						"same": true,
+						"rest": {
+							"checked": "false",
+							"on": 0,
+							"x": 0,
+							"track": "color(srgb 0.490196 0.509804 0.564706)",
+							"disabled": false,
+							"shown": true
+						}
+					}
+				},
+				{
+					"name": "formal tools",
+					"value": [
+						false
+					]
+				},
+				{
+					"name": "place",
+					"value": {
+						"name": "renderFormal (app.js)",
+						"screen": "설정 > 보안 검사의 숨긴 구역",
+						"how": "버그 377로 숨긴 구역을 이 확인에서만 보이게 한 뒤 누름",
+						"kind": "switch",
+						"before": {
+							"checked": "true",
+							"on": 1,
+							"x": 18,
+							"track": "color(srgb 0.333333 0.219608 0.819608)",
+							"disabled": false,
+							"shown": true
+						},
+						"told": {
+							"atPress": "true",
+							"after": "false"
+						},
+						"moves": [
+							{
+								"what": "--on",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "switch"
+							},
+							{
+								"what": "transform",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "switch::before"
+							}
+						],
+						"at": {
+							"start": {
+								"checked": "false",
+								"on": 1,
+								"x": 18,
+								"track": "color(srgb 0.333333 0.219608 0.819608)",
+								"disabled": false,
+								"shown": true
+							},
+							"half": {
+								"checked": "false",
+								"on": 0.315,
+								"x": 5.68,
+								"track": "color(srgb 0.440728 0.418289 0.645091)",
+								"disabled": false,
+								"shown": true
+							},
+							"end": {
+								"checked": "false",
+								"on": 0,
+								"x": 0,
+								"track": "color(srgb 0.490196 0.509804 0.564706)",
+								"disabled": false,
+								"shown": true
+							}
+						},
+						"same": true,
+						"rest": {
+							"checked": "false",
+							"on": 0,
+							"x": 0,
+							"track": "color(srgb 0.490196 0.509804 0.564706)",
+							"disabled": false,
+							"shown": true
+						}
+					}
+				},
+				{
+					"name": "place",
+					"value": {
+						"name": "#toggle-heavy-slots",
+						"screen": "설정 > 자동 실행",
+						"how": "누름. 게이트웨이의 답이 온 뒤에 움직임",
+						"kind": "switch",
+						"before": {
+							"checked": "false",
+							"on": 0,
+							"x": 0,
+							"track": "color(srgb 0.490196 0.509804 0.564706)",
+							"disabled": false,
+							"shown": true
+						},
+						"told": {
+							"atPress": "false",
+							"after": "true"
+						},
+						"moves": [
+							{
+								"what": "--on",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "toggle-heavy-slots"
+							},
+							{
+								"what": "transform",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "toggle-heavy-slots::before"
+							}
+						],
+						"at": {
+							"start": {
+								"checked": "true",
+								"on": 0,
+								"x": 0,
+								"track": "color(srgb 0.490196 0.509804 0.564706)",
+								"disabled": false,
+								"shown": true
+							},
+							"half": {
+								"checked": "true",
+								"on": 0.685,
+								"x": 12.32,
+								"track": "color(srgb 0.382801 0.311123 0.739223)",
+								"disabled": false,
+								"shown": true
+							},
+							"end": {
+								"checked": "true",
+								"on": 1,
+								"x": 18,
+								"track": "color(srgb 0.333333 0.219608 0.819608)",
+								"disabled": false,
+								"shown": true
+							}
+						},
+						"same": true,
+						"rest": {
+							"checked": "true",
+							"on": 1,
+							"x": 18,
+							"track": "color(srgb 0.333333 0.219608 0.819608)",
+							"disabled": false,
+							"shown": true
+						}
+					}
+				},
+				{
+					"name": "place",
+					"value": {
+						"name": "schedules.js item()",
+						"screen": "설정 > 자동 실행 > 예약 실행",
+						"how": "누름. 목록을 다시 읽은 답이 온 뒤에 움직임",
+						"kind": "switch",
+						"before": {
+							"checked": "true",
+							"on": 1,
+							"x": 18,
+							"track": "color(srgb 0.333333 0.219608 0.819608)",
+							"disabled": false,
+							"shown": true
+						},
+						"told": {
+							"atPress": "true",
+							"after": "false"
+						},
+						"moves": [
+							{
+								"what": "--on",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "switch"
+							},
+							{
+								"what": "transform",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "switch::before"
+							}
+						],
+						"at": {
+							"start": {
+								"checked": "false",
+								"on": 1,
+								"x": 18,
+								"track": "color(srgb 0.333333 0.219608 0.819608)",
+								"disabled": false,
+								"shown": true
+							},
+							"half": {
+								"checked": "false",
+								"on": 0.315,
+								"x": 5.68,
+								"track": "color(srgb 0.440728 0.418289 0.645091)",
+								"disabled": false,
+								"shown": true
+							},
+							"end": {
+								"checked": "false",
+								"on": 0,
+								"x": 0,
+								"track": "color(srgb 0.490196 0.509804 0.564706)",
+								"disabled": false,
+								"shown": true
+							}
+						},
+						"same": true,
+						"rest": {
+							"checked": "false",
+							"on": 0,
+							"x": 0,
+							"track": "color(srgb 0.490196 0.509804 0.564706)",
+							"disabled": false,
+							"shown": true
+						}
+					}
+				},
+				{
+					"name": "place",
+					"value": {
+						"name": "#toggle-gc-auto",
+						"screen": "설정 > 업데이트와 정리",
+						"how": "누름. 게이트웨이의 답이 온 뒤에 움직임",
+						"kind": "switch",
+						"before": {
+							"checked": "false",
+							"on": 0,
+							"x": 0,
+							"track": "color(srgb 0.490196 0.509804 0.564706)",
+							"disabled": false,
+							"shown": true
+						},
+						"told": {
+							"atPress": "false",
+							"after": "true"
+						},
+						"moves": [
+							{
+								"what": "--on",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "toggle-gc-auto"
+							},
+							{
+								"what": "transform",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "toggle-gc-auto::before"
+							}
+						],
+						"at": {
+							"start": {
+								"checked": "true",
+								"on": 0,
+								"x": 0,
+								"track": "color(srgb 0.490196 0.509804 0.564706)",
+								"disabled": false,
+								"shown": true
+							},
+							"half": {
+								"checked": "true",
+								"on": 0.685,
+								"x": 12.32,
+								"track": "color(srgb 0.382801 0.311123 0.739223)",
+								"disabled": false,
+								"shown": true
+							},
+							"end": {
+								"checked": "true",
+								"on": 1,
+								"x": 18,
+								"track": "color(srgb 0.333333 0.219608 0.819608)",
+								"disabled": false,
+								"shown": true
+							}
+						},
+						"same": true,
+						"rest": {
+							"checked": "true",
+							"on": 1,
+							"x": 18,
+							"track": "color(srgb 0.333333 0.219608 0.819608)",
+							"disabled": false,
+							"shown": true
+						}
+					}
+				},
+				{
+					"name": "errors of the page",
+					"value": []
+				}
+			],
+			"lines": [
+				"✔︎ Opened a new tab and set it active: tabs[0], page →  (http://127.0.0.1:52317/api/health)",
+				"[system] `page` navigated to: [zigmini gateway](http://127.0.0.1:52317/) ",
+				"[system] last tab closed. `page` is now null. call openTab(url) to open a new one.",
+				"[system] no current open tabs in this session.",
+				"\u001b[2m[ok | 1574ms]\u001b[0m"
+			]
+		},
+		"side": {
+			"ok": true,
+			"error": null,
+			"ms": 1814,
+			"data": [
+				{
+					"name": "page",
+					"value": {
+						"size": [
+							1440,
+							900
+						],
+						"theme": "light",
+						"lite": false,
+						"hidden": false,
+						"agent": "Chrome/159",
+						"pace": "240ms"
+					}
+				},
+				{
+					"name": "place",
+					"value": {
+						"name": "usage.js sideSwitch()",
+						"screen": "옆 칸의 AI 구독 사용량",
+						"how": "사용을 누름",
+						"kind": "choice",
+						"before": {
+							"chosen": "남음",
+							"left": 39.75,
+							"right": 3,
+							"width": 36.75,
+							"height": 22,
+							"track": 79.5,
+							"inset": [
+								0,
+								0
+							],
+							"radius": "7px",
+							"shadow": "rgba(31, 33, 40, 0.2) 0px 0px 0px 1px inset, rgba(31, 33, 40, 0.14) 0px 1px 3px 0px",
+							"ground": "rgb(255, 255, 255)",
+							"ink": [
+								"color(srgb 0.294118 0.305882 0.360784)",
+								"color(srgb 0.121569 0.129412 0.156863)"
+							],
+							"icons": []
+						},
+						"fresh": 3,
+						"moves": [
+							{
+								"what": "--on",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "segment"
+							},
+							{
+								"what": "--on",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "segment"
+							},
+							{
+								"what": "mark",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "segment::before"
+							}
+						],
+						"at": {
+							"start": {
+								"chosen": "사용",
+								"left": 39.75,
+								"right": 3,
+								"width": 36.75,
+								"height": 22,
+								"track": 79.5,
+								"inset": [
+									36.75,
+									-36.75
+								],
+								"radius": "7px",
+								"shadow": "rgba(31, 33, 40, 0.2) 0px 0px 0px 1px inset, rgba(31, 33, 40, 0.14) 0px 1px 3px 0px",
+								"ground": "rgb(255, 255, 255)",
+								"ink": [
+									"color(srgb 0.294118 0.305882 0.360784)",
+									"color(srgb 0.121569 0.129412 0.156863)"
+								],
+								"icons": []
+							},
+							"half": {
+								"chosen": "사용",
+								"left": 14.59,
+								"right": 28.16,
+								"width": 36.75,
+								"height": 22,
+								"track": 79.5,
+								"inset": [
+									11.59,
+									-11.59
+								],
+								"radius": "7px",
+								"shadow": "rgba(31, 33, 40, 0.2) 0px 0px 0px 1px inset, rgba(31, 33, 40, 0.14) 0px 1px 3px 0px",
+								"ground": "rgb(255, 255, 255)",
+								"ink": [
+									"color(srgb 0.175983 0.185063 0.221171)",
+									"color(srgb 0.239703 0.250231 0.296476)"
+								],
+								"icons": []
+							},
+							"end": {
+								"chosen": "사용",
+								"left": 3,
+								"right": 39.75,
+								"width": 36.75,
+								"height": 22,
+								"track": 79.5,
+								"inset": [
+									0,
+									0
+								],
+								"radius": "7px",
+								"shadow": "rgba(31, 33, 40, 0.2) 0px 0px 0px 1px inset, rgba(31, 33, 40, 0.14) 0px 1px 3px 0px",
+								"ground": "rgb(255, 255, 255)",
+								"ink": [
+									"color(srgb 0.121569 0.129412 0.156863)",
+									"color(srgb 0.294118 0.305882 0.360784)"
+								],
+								"icons": []
+							}
+						},
+						"same": true,
+						"rest": {
+							"chosen": "사용",
+							"left": 3,
+							"right": 39.75,
+							"width": 36.75,
+							"height": 22,
+							"track": 79.5,
+							"inset": [
+								0,
+								0
+							],
+							"radius": "7px",
+							"shadow": "rgba(31, 33, 40, 0.2) 0px 0px 0px 1px inset, rgba(31, 33, 40, 0.14) 0px 1px 3px 0px",
+							"ground": "rgb(255, 255, 255)",
+							"ink": [
+								"color(srgb 0.121569 0.129412 0.156863)",
+								"color(srgb 0.294118 0.305882 0.360784)"
+							],
+							"icons": []
+						}
+					}
+				},
+				{
+					"name": "keyboard",
+					"value": {
+						"usage": {
+							"chosen": "side:used",
+							"focus": "side:used",
+							"same": true,
+							"tab": [
+								0,
+								-1
+							],
+							"moves": 3
+						},
+						"after": "side:left"
+					}
+				},
+				{
+					"name": "place",
+					"value": {
+						"name": "workpage.js tabs()",
+						"screen": "작업 현황 > 작업 상세",
+						"how": "할 일 탭을 누름",
+						"kind": "choice",
+						"before": {
+							"chosen": "정보",
+							"left": 3,
+							"right": 39.75,
+							"width": 36.75,
+							"height": 22,
+							"track": 79.5,
+							"inset": [
+								0,
+								0
+							],
+							"radius": "7px",
+							"shadow": "rgba(31, 33, 40, 0.2) 0px 0px 0px 1px inset, rgba(31, 33, 40, 0.14) 0px 1px 3px 0px",
+							"ground": "rgb(255, 255, 255)",
+							"ink": [
+								"color(srgb 0.121569 0.129412 0.156863)",
+								"color(srgb 0.294118 0.305882 0.360784)"
+							],
+							"icons": []
+						},
+						"fresh": 3,
+						"moves": [
+							{
+								"what": "--on",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "work-tab-info"
+							},
+							{
+								"what": "--on",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "work-tab-pane"
+							},
+							{
+								"what": "mark",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "work-tab-pane::before"
+							}
+						],
+						"at": {
+							"start": {
+								"chosen": "목록",
+								"left": 3,
+								"right": 39.75,
+								"width": 36.75,
+								"height": 22,
+								"track": 79.5,
+								"inset": [
+									-36.75,
+									36.75
+								],
+								"radius": "7px",
+								"shadow": "rgba(31, 33, 40, 0.2) 0px 0px 0px 1px inset, rgba(31, 33, 40, 0.14) 0px 1px 3px 0px",
+								"ground": "rgb(255, 255, 255)",
+								"ink": [
+									"color(srgb 0.121569 0.129412 0.156863)",
+									"color(srgb 0.294118 0.305882 0.360784)"
+								],
+								"icons": []
+							},
+							"half": {
+								"chosen": "목록",
+								"left": 28.16,
+								"right": 14.59,
+								"width": 36.75,
+								"height": 22,
+								"track": 79.5,
+								"inset": [
+									-11.59,
+									11.59
+								],
+								"radius": "7px",
+								"shadow": "rgba(31, 33, 40, 0.2) 0px 0px 0px 1px inset, rgba(31, 33, 40, 0.14) 0px 1px 3px 0px",
+								"ground": "rgb(255, 255, 255)",
+								"ink": [
+									"color(srgb 0.239703 0.250231 0.296476)",
+									"color(srgb 0.175983 0.185063 0.221171)"
+								],
+								"icons": []
+							},
+							"end": {
+								"chosen": "목록",
+								"left": 39.75,
+								"right": 3,
+								"width": 36.75,
+								"height": 22,
+								"track": 79.5,
+								"inset": [
+									0,
+									0
+								],
+								"radius": "7px",
+								"shadow": "rgba(31, 33, 40, 0.2) 0px 0px 0px 1px inset, rgba(31, 33, 40, 0.14) 0px 1px 3px 0px",
+								"ground": "rgb(255, 255, 255)",
+								"ink": [
+									"color(srgb 0.294118 0.305882 0.360784)",
+									"color(srgb 0.121569 0.129412 0.156863)"
+								],
+								"icons": []
+							}
+						},
+						"same": true,
+						"rest": {
+							"chosen": "목록",
+							"left": 39.75,
+							"right": 3,
+							"width": 36.75,
+							"height": 22,
+							"track": 79.5,
+							"inset": [
+								0,
+								0
+							],
+							"radius": "7px",
+							"shadow": "rgba(31, 33, 40, 0.2) 0px 0px 0px 1px inset, rgba(31, 33, 40, 0.14) 0px 1px 3px 0px",
+							"ground": "rgb(255, 255, 255)",
+							"ink": [
+								"color(srgb 0.294118 0.305882 0.360784)",
+								"color(srgb 0.121569 0.129412 0.156863)"
+							],
+							"icons": []
+						}
+					}
+				},
+				{
+					"name": "keyboard tabs",
+					"value": {
+						"tabs": {
+							"chosen": "tab:pane",
+							"focus": "tab:pane",
+							"head": true,
+							"moves": 3
+						},
+						"after": "tab:info"
+					}
+				},
+				{
+					"name": "errors of the page",
+					"value": []
+				}
+			],
+			"lines": [
+				"✔︎ Opened a new tab and set it active: tabs[0], page →  (http://127.0.0.1:52317/api/health)",
+				"[system] `page` navigated to: [zigmini gateway](http://127.0.0.1:52317/) ",
+				"[system] last tab closed. `page` is now null. call openTab(url) to open a new one.",
+				"[system] no current open tabs in this session.",
+				"\u001b[2m[ok | 1682ms]\u001b[0m"
+			]
+		},
+		"agents": {
+			"ok": true,
+			"error": null,
+			"ms": 1863,
+			"data": [
+				{
+					"name": "page",
+					"value": {
+						"size": [
+							1440,
+							900
+						],
+						"theme": "light",
+						"lite": false,
+						"hidden": false,
+						"agent": "Chrome/159",
+						"pace": "240ms"
+					}
+				},
+				{
+					"name": "place",
+					"value": {
+						"name": "에이전트 편집기의 스위치 (app.js renderEditorRow)",
+						"screen": "에이전트 > 편집 (등록 에이전트 잠금을 연 시험 게이트웨이)",
+						"how": "알림 스위치를 누름",
+						"kind": "switch",
+						"before": {
+							"checked": "false",
+							"on": 0,
+							"x": 0,
+							"track": "color(srgb 0.490196 0.509804 0.564706)",
+							"disabled": false,
+							"shown": true
+						},
+						"told": 2,
+						"moves": [
+							{
+								"what": "--on",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "pe-field-notify"
+							},
+							{
+								"what": "transform",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "pe-field-notify::before"
+							}
+						],
+						"at": {
+							"start": {
+								"checked": "true",
+								"on": 0,
+								"x": 0,
+								"track": "color(srgb 0.490196 0.509804 0.564706)",
+								"disabled": false,
+								"shown": true
+							},
+							"half": {
+								"checked": "true",
+								"on": 0.685,
+								"x": 12.32,
+								"track": "color(srgb 0.382801 0.311123 0.739223)",
+								"disabled": false,
+								"shown": true
+							},
+							"end": {
+								"checked": "true",
+								"on": 1,
+								"x": 18,
+								"track": "color(srgb 0.333333 0.219608 0.819608)",
+								"disabled": false,
+								"shown": true
+							}
+						},
+						"same": true,
+						"rest": {
+							"checked": "true",
+							"on": 1,
+							"x": 18,
+							"track": "color(srgb 0.333333 0.219608 0.819608)",
+							"disabled": false,
+							"shown": true
+						}
+					}
+				},
+				{
+					"name": "clear",
+					"value": {
+						"before": {
+							"checked": "true",
+							"on": 1,
+							"x": 18,
+							"track": "color(srgb 0.333333 0.219608 0.819608)",
+							"disabled": false,
+							"shown": true
+						},
+						"moves": [
+							{
+								"what": "--on",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "pe-field-notify"
+							},
+							{
+								"what": "transform",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "pe-field-notify::before"
+							}
+						],
+						"at": {
+							"start": {
+								"checked": "false",
+								"on": 1,
+								"x": 18,
+								"track": "color(srgb 0.333333 0.219608 0.819608)",
+								"disabled": false,
+								"shown": true
+							},
+							"half": {
+								"checked": "false",
+								"on": 0.315,
+								"x": 5.68,
+								"track": "color(srgb 0.440728 0.418289 0.645091)",
+								"disabled": false,
+								"shown": true
+							},
+							"end": {
+								"checked": "false",
+								"on": 0,
+								"x": 0,
+								"track": "color(srgb 0.490196 0.509804 0.564706)",
+								"disabled": false,
+								"shown": true
+							}
+						},
+						"rest": {
+							"checked": "false",
+							"on": 0,
+							"x": 0,
+							"track": "color(srgb 0.490196 0.509804 0.564706)",
+							"disabled": false,
+							"shown": true
+						},
+						"same": true,
+						"words": "끔",
+						"clearLeft": false
+					}
+				},
+				{
+					"name": "place",
+					"value": {
+						"name": "renderForbiddenRow (app.js)",
+						"screen": "에이전트 > 편집",
+						"how": "늘 꺼져 있고 누를 수 없음: 눌러도 값과 움직임이 없는지 봄",
+						"kind": "fixed",
+						"state": {
+							"disabled": true,
+							"ariaDisabled": "true",
+							"before": "false",
+							"after": "false",
+							"fresh": 0,
+							"knob": {
+								"checked": "false",
+								"on": 0,
+								"x": 0,
+								"track": "color(srgb 0.490196 0.509804 0.564706)",
+								"disabled": true,
+								"shown": true
+							}
+						}
+					}
+				},
+				{
+					"name": "catalog",
+					"value": [
+						"웹 검색web_search",
+						"웹 페이지 가져오기webfetch"
+					]
+				},
+				{
+					"name": "place",
+					"value": {
+						"name": "renderToolGrantRow (app.js)",
+						"screen": "에이전트 > 편집 > 도구 권한",
+						"how": "켜진 권한의 스위치를 눌러 회수함. 게이트웨이의 답이 온 뒤에 움직임",
+						"kind": "switch",
+						"before": {
+							"checked": "true",
+							"on": 1,
+							"x": 18,
+							"track": "color(srgb 0.333333 0.219608 0.819608)",
+							"disabled": false,
+							"shown": true
+						},
+						"told": {
+							"atPress": "true",
+							"after": "false"
+						},
+						"moves": [
+							{
+								"what": "--on",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "pe-tool-switch-77ac68fd-928c-4874-ab40-5ed822f39c10"
+							},
+							{
+								"what": "transform",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "pe-tool-switch-77ac68fd-928c-4874-ab40-5ed822f39c10::before"
+							}
+						],
+						"at": {
+							"start": {
+								"checked": "false",
+								"on": 1,
+								"x": 18,
+								"track": "color(srgb 0.333333 0.219608 0.819608)",
+								"disabled": true,
+								"shown": true
+							},
+							"half": {
+								"checked": "false",
+								"on": 0.315,
+								"x": 5.68,
+								"track": "color(srgb 0.440728 0.418289 0.645091)",
+								"disabled": true,
+								"shown": true
+							},
+							"end": {
+								"checked": "false",
+								"on": 0,
+								"x": 0,
+								"track": "color(srgb 0.490196 0.509804 0.564706)",
+								"disabled": true,
+								"shown": true
+							}
+						},
+						"same": true,
+						"rest": null
+					}
+				},
+				{
+					"name": "errors of the page",
+					"value": []
+				}
+			],
+			"lines": [
+				"✔︎ Opened a new tab and set it active: tabs[0], page →  (http://127.0.0.1:52317/api/health)",
+				"[system] `page` navigated to: [zigmini gateway](http://127.0.0.1:52317/) ",
+				"[system] last tab closed. `page` is now null. call openTab(url) to open a new one.",
+				"[system] no current open tabs in this session.",
+				"\u001b[2m[ok | 1725ms]\u001b[0m"
+			]
+		},
+		"on-the-way": {
+			"ok": true,
+			"error": null,
+			"ms": 1794,
+			"data": [
+				{
+					"name": "page",
+					"value": {
+						"size": [
+							1440,
+							900
+						],
+						"theme": "light",
+						"lite": false,
+						"hidden": false,
+						"agent": "Chrome/159",
+						"pace": "240ms"
+					}
+				},
+				{
+					"name": "on the way: mark",
+					"value": {
+						"from": {
+							"chosen": "밝게",
+							"left": 3,
+							"right": 206.44,
+							"width": 65.75,
+							"height": 30,
+							"track": 275.19,
+							"inset": [
+								0,
+								0
+							],
+							"radius": "15px",
+							"shadow": "rgba(31, 33, 40, 0.2) 0px 0px 0px 1px inset, rgba(31, 33, 40, 0.14) 0px 1px 3px 0px",
+							"ground": "rgb(255, 255, 255)",
+							"ink": [
+								"color(srgb 0.121569 0.129412 0.156863)",
+								"color(srgb 0.227451 0.239216 0.278431)",
+								"color(srgb 0.227451 0.239216 0.278431)"
+							],
+							"icons": [
+								"color(srgb 0.333333 0.219608 0.819608)",
+								"color(srgb 0.407843 0.427451 0.486275)",
+								"color(srgb 0.407843 0.427451 0.486275)"
+							]
+						},
+						"stood": {
+							"chosen": "어둡게",
+							"left": 49.38,
+							"right": 152.95,
+							"width": 72.85,
+							"height": 30,
+							"track": 275.19,
+							"inset": [
+								-21.37,
+								24.64
+							],
+							"radius": "15px",
+							"shadow": "rgba(255, 255, 255, 0.24) 0px 0px 0px 1px inset, rgba(0, 0, 0, 0.2) 0px 1px 3px 0px",
+							"ground": "rgba(255, 255, 255, 0.18)",
+							"ink": [
+								"color(srgb 0.887268 0.896559 0.907087)",
+								"color(srgb 0.920576 0.926971 0.93605)",
+								"color(srgb 0.858824 0.870588 0.882353)"
+							],
+							"icons": [
+								"color(srgb 0.693662 0.692246 0.804427)",
+								"color(srgb 0.729867 0.703832 0.901455)",
+								"color(srgb 0.662745 0.682353 0.721569)"
+							]
+						},
+						"moves": [
+							{
+								"what": "mark",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "segment::before"
+							},
+							{
+								"what": "--on",
+								"ms": 164.31438377631318,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "segment"
+							},
+							{
+								"what": "--on",
+								"ms": 164.31438377631318,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "segment"
+							},
+							{
+								"what": "mark",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "segment::before"
+							}
+						],
+						"turned": {
+							"start": {
+								"chosen": "밝게",
+								"left": 49.38,
+								"right": 152.95,
+								"width": 72.85,
+								"height": 30,
+								"track": 275.19,
+								"inset": [
+									46.38,
+									-53.49
+								],
+								"radius": "15px",
+								"shadow": "rgba(31, 33, 40, 0.2) 0px 0px 0px 1px inset, rgba(31, 33, 40, 0.14) 0px 1px 3px 0px",
+								"ground": "rgb(255, 255, 255)",
+								"ink": [
+									"color(srgb 0.19406 0.204588 0.240094)",
+									"color(srgb 0.154959 0.164039 0.1952)",
+									"color(srgb 0.227451 0.239216 0.278431)"
+								],
+								"icons": [
+									"color(srgb 0.384346 0.361906 0.591394)",
+									"color(srgb 0.356831 0.285153 0.714489)",
+									"color(srgb 0.407843 0.427451 0.486275)"
+								]
+							},
+							"half": {
+								"chosen": "밝게",
+								"left": 17.63,
+								"right": 189.57,
+								"width": 67.99,
+								"height": 30,
+								"track": 275.19,
+								"inset": [
+									14.63,
+									-16.87
+								],
+								"radius": "15px",
+								"shadow": "rgba(31, 33, 40, 0.2) 0px 0px 0px 1px inset, rgba(31, 33, 40, 0.14) 0px 1px 3px 0px",
+								"ground": "rgb(255, 255, 255)",
+								"ink": [
+									"color(srgb 0.129334 0.137465 0.165779)",
+									"color(srgb 0.219685 0.231162 0.269515)",
+									"color(srgb 0.227451 0.239216 0.278431)"
+								],
+								"icons": [
+									"color(srgb 0.338798 0.234852 0.79516)",
+									"color(srgb 0.402378 0.412207 0.510722)",
+									"color(srgb 0.407843 0.427451 0.486275)"
+								]
+							},
+							"end": {
+								"chosen": "밝게",
+								"left": 3,
+								"right": 206.44,
+								"width": 65.75,
+								"height": 30,
+								"track": 275.19,
+								"inset": [
+									0,
+									0
+								],
+								"radius": "15px",
+								"shadow": "rgba(31, 33, 40, 0.2) 0px 0px 0px 1px inset, rgba(31, 33, 40, 0.14) 0px 1px 3px 0px",
+								"ground": "rgb(255, 255, 255)",
+								"ink": [
+									"color(srgb 0.121569 0.129412 0.156863)",
+									"color(srgb 0.227451 0.239216 0.278431)",
+									"color(srgb 0.227451 0.239216 0.278431)"
+								],
+								"icons": [
+									"color(srgb 0.333333 0.219608 0.819608)",
+									"color(srgb 0.407843 0.427451 0.486275)",
+									"color(srgb 0.407843 0.427451 0.486275)"
+								]
+							}
+						},
+						"rest": {
+							"chosen": "밝게",
+							"left": 3,
+							"right": 206.44,
+							"width": 65.75,
+							"height": 30,
+							"track": 275.19,
+							"inset": [
+								0,
+								0
+							],
+							"radius": "15px",
+							"shadow": "rgba(31, 33, 40, 0.2) 0px 0px 0px 1px inset, rgba(31, 33, 40, 0.14) 0px 1px 3px 0px",
+							"ground": "rgb(255, 255, 255)",
+							"ink": [
+								"color(srgb 0.121569 0.129412 0.156863)",
+								"color(srgb 0.227451 0.239216 0.278431)",
+								"color(srgb 0.227451 0.239216 0.278431)"
+							],
+							"icons": [
+								"color(srgb 0.333333 0.219608 0.819608)",
+								"color(srgb 0.407843 0.427451 0.486275)",
+								"color(srgb 0.407843 0.427451 0.486275)"
+							]
+						}
+					}
+				},
+				{
+					"name": "on the way: knob",
+					"value": {
+						"knob": {
+							"checked": "true",
+							"on": 1,
+							"x": 18,
+							"track": "color(srgb 0.333333 0.219608 0.819608)",
+							"disabled": false,
+							"shown": true
+						},
+						"half": {
+							"checked": "false",
+							"on": 0.315,
+							"x": 5.68,
+							"track": "color(srgb 0.440728 0.418289 0.645091)",
+							"disabled": false,
+							"shown": true
+						},
+						"back": [
+							{
+								"what": "--on",
+								"ms": 164.31438377631318,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "toggle-main-goal"
+							},
+							{
+								"what": "transform",
+								"ms": 164.31438377631318,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "toggle-main-goal::before"
+							}
+						],
+						"first": {
+							"checked": "true",
+							"on": 0.315,
+							"x": 5.68,
+							"track": "color(srgb 0.440728 0.418289 0.645091)",
+							"disabled": false,
+							"shown": true
+						},
+						"rest": {
+							"checked": "true",
+							"on": 1,
+							"x": 18,
+							"track": "color(srgb 0.333333 0.219608 0.819608)",
+							"disabled": false,
+							"shown": true
+						}
+					}
+				},
+				{
+					"name": "errors of the page",
+					"value": []
+				}
+			],
+			"lines": [
+				"✔︎ Opened a new tab and set it active: tabs[0], page →  (http://127.0.0.1:52317/api/health)",
+				"[system] `page` navigated to: [zigmini gateway](http://127.0.0.1:52317/) ",
+				"[system] last tab closed. `page` is now null. call openTab(url) to open a new one.",
+				"[system] no current open tabs in this session.",
+				"\u001b[2m[ok | 1663ms]\u001b[0m"
+			]
+		},
+		"open": {
+			"ok": true,
+			"error": null,
+			"ms": 1831,
+			"data": [
+				{
+					"name": "page",
+					"value": {
+						"size": [
+							1440,
+							900
+						],
+						"theme": "light",
+						"lite": false,
+						"hidden": false,
+						"agent": "Chrome/159",
+						"pace": "240ms"
+					}
+				},
+				{
+					"name": "open",
+					"value": [
+						[
+							"the settings open",
+							[],
+							{
+								"chosen": "밝게",
+								"left": 3,
+								"right": 206.44,
+								"width": 65.75,
+								"height": 30,
+								"track": 275.19,
+								"inset": [
+									0,
+									0
+								],
+								"radius": "15px",
+								"shadow": "rgba(31, 33, 40, 0.2) 0px 0px 0px 1px inset, rgba(31, 33, 40, 0.14) 0px 1px 3px 0px",
+								"ground": "rgb(255, 255, 255)",
+								"ink": [
+									"color(srgb 0.121569 0.129412 0.156863)",
+									"color(srgb 0.227451 0.239216 0.278431)",
+									"color(srgb 0.227451 0.239216 0.278431)"
+								],
+								"icons": [
+									"color(srgb 0.333333 0.219608 0.819608)",
+									"color(srgb 0.407843 0.427451 0.486275)",
+									"color(srgb 0.407843 0.427451 0.486275)"
+								]
+							}
+						],
+						[
+							"pane voice",
+							[]
+						],
+						[
+							"pane notify",
+							[]
+						],
+						[
+							"pane security",
+							[]
+						],
+						[
+							"pane auto",
+							[]
+						],
+						[
+							"pane update",
+							[]
+						],
+						[
+							"pane display",
+							[]
+						],
+						[
+							"the work screen",
+							[]
+						],
+						[
+							"the editor of an agent",
+							[]
+						]
+					]
+				},
+				{
+					"name": "errors of the page",
+					"value": []
+				}
+			],
+			"lines": [
+				"✔︎ Opened a new tab and set it active: tabs[0], page →  (http://127.0.0.1:52317/api/health)",
+				"[system] `page` navigated to: [zigmini gateway](http://127.0.0.1:52317/) ",
+				"[system] last tab closed. `page` is now null. call openTab(url) to open a new one.",
+				"[system] no current open tabs in this session.",
+				"\u001b[2m[ok | 1688ms]\u001b[0m"
+			]
+		},
+		"first": {
+			"ok": true,
+			"error": null,
+			"ms": 2274,
+			"data": [
+				{
+					"name": "page",
+					"value": {
+						"size": [
+							1440,
+							900
+						],
+						"theme": "light",
+						"lite": false,
+						"hidden": false,
+						"agent": "Chrome/159",
+						"pace": "240ms"
+					}
+				},
+				{
+					"name": "first value",
+					"value": {
+						"placeholder": {
+							"checked": "false",
+							"on": 0,
+							"x": 0,
+							"track": "color(srgb 0.490196 0.509804 0.564706)",
+							"disabled": true,
+							"shown": false
+						},
+						"landed": {
+							"moves": [],
+							"knob": {
+								"checked": "true",
+								"on": 1,
+								"x": 18,
+								"track": "color(srgb 0.333333 0.219608 0.819608)",
+								"disabled": false,
+								"shown": true
+							},
+							"pane": "update",
+							"settingsShown": true
+						},
+						"later": {
+							"moves": [
+								{
+									"what": "--on",
+									"ms": 240,
+									"ease": "cubic-bezier(0, 0, 0.58, 1)",
+									"of": "toggle-gc-auto"
+								},
+								{
+									"what": "transform",
+									"ms": 240,
+									"ease": "cubic-bezier(0, 0, 0.58, 1)",
+									"of": "toggle-gc-auto::before"
+								}
+							],
+							"knob": {
+								"checked": "false",
+								"on": 1,
+								"x": 18,
+								"track": "color(srgb 0.333333 0.219608 0.819608)",
+								"disabled": false,
+								"shown": true
+							}
+						}
+					}
+				},
+				{
+					"name": "errors of the page",
+					"value": []
+				}
+			],
+			"lines": [
+				"✔︎ Opened a new tab and set it active: tabs[0], page →  (http://127.0.0.1:52317/api/health)",
+				"[system] `page` navigated to: [zigmini gateway](http://127.0.0.1:52317/) ",
+				"[system] `page` navigated to: [zigmini gateway](http://127.0.0.1:52317/) ",
+				"[system] last tab closed. `page` is now null. call openTab(url) to open a new one.",
+				"[system] no current open tabs in this session.",
+				"\u001b[2m[ok | 2136ms]\u001b[0m"
+			]
+		},
+		"theme": {
+			"ok": true,
+			"error": null,
+			"ms": 1820,
+			"data": [
+				{
+					"name": "page",
+					"value": {
+						"size": [
+							1440,
+							900
+						],
+						"theme": "light",
+						"lite": false,
+						"hidden": false,
+						"agent": "Chrome/159",
+						"pace": "240ms"
+					}
+				},
+				{
+					"name": "theme under a knob",
+					"value": {
+						"light": "rgb(252, 252, 253)",
+						"before": {
+							"knob": {
+								"checked": "false",
+								"on": 0.315,
+								"x": 5.68,
+								"track": "color(srgb 0.440728 0.418289 0.645091)",
+								"disabled": false,
+								"shown": true
+							},
+							"moves": 2
+						},
+						"after": {
+							"knob": {
+								"checked": "false",
+								"on": 0.315,
+								"x": 5.68,
+								"track": "color(srgb 0.41074 0.385615 0.601889)",
+								"disabled": false,
+								"shown": true
+							},
+							"moves": 2,
+							"page": "rgb(49, 51, 56)",
+							"others": [],
+							"tokens": {
+								"accent": "rgb(102, 73, 224)",
+								"off": "rgb(106, 110, 121)",
+								"strong": "rgb(242, 243, 245)",
+								"ink": "rgb(219, 222, 225)"
+							}
+						}
+					}
+				},
+				{
+					"name": "errors of the page",
+					"value": []
+				}
+			],
+			"lines": [
+				"✔︎ Opened a new tab and set it active: tabs[0], page →  (http://127.0.0.1:52317/api/health)",
+				"[system] `page` navigated to: [zigmini gateway](http://127.0.0.1:52317/) ",
+				"[system] last tab closed. `page` is now null. call openTab(url) to open a new one.",
+				"[system] no current open tabs in this session.",
+				"\u001b[2m[ok | 1682ms]\u001b[0m"
+			]
+		},
+		"layout": {
+			"ok": true,
+			"error": null,
+			"ms": 1654,
+			"data": [
+				{
+					"name": "page",
+					"value": {
+						"size": [
+							1440,
+							900
+						],
+						"theme": "light",
+						"lite": false,
+						"hidden": false,
+						"agent": "Chrome/159",
+						"pace": "240ms"
+					}
+				},
+				{
+					"name": "layout",
+					"value": [
+						[
+							"at rest",
+							{
+								"chosen": "밝게",
+								"left": 3,
+								"right": 206.44,
+								"width": 65.75,
+								"height": 30,
+								"track": 275.19,
+								"inset": [
+									0,
+									0
+								],
+								"radius": "15px",
+								"shadow": "rgba(31, 33, 40, 0.2) 0px 0px 0px 1px inset, rgba(31, 33, 40, 0.14) 0px 1px 3px 0px",
+								"ground": "rgb(255, 255, 255)",
+								"ink": [
+									"color(srgb 0.121569 0.129412 0.156863)",
+									"color(srgb 0.227451 0.239216 0.278431)",
+									"color(srgb 0.227451 0.239216 0.278431)"
+								],
+								"icons": [
+									"color(srgb 0.333333 0.219608 0.819608)",
+									"color(srgb 0.407843 0.427451 0.486275)",
+									"color(srgb 0.407843 0.427451 0.486275)"
+								]
+							},
+							[]
+						],
+						[
+							"English",
+							{
+								"chosen": "Light",
+								"left": 3,
+								"right": 219.47,
+								"width": 73.58,
+								"height": 30,
+								"track": 296.05,
+								"inset": [
+									0,
+									0
+								],
+								"radius": "15px",
+								"shadow": "rgba(31, 33, 40, 0.2) 0px 0px 0px 1px inset, rgba(31, 33, 40, 0.14) 0px 1px 3px 0px",
+								"ground": "rgb(255, 255, 255)",
+								"ink": [
+									"color(srgb 0.121569 0.129412 0.156863)",
+									"color(srgb 0.227451 0.239216 0.278431)",
+									"color(srgb 0.227451 0.239216 0.278431)"
+								],
+								"icons": [
+									"color(srgb 0.333333 0.219608 0.819608)",
+									"color(srgb 0.407843 0.427451 0.486275)",
+									"color(srgb 0.407843 0.427451 0.486275)"
+								]
+							},
+							[]
+						],
+						[
+							"another font",
+							{
+								"chosen": "Light",
+								"left": 3,
+								"right": 234.91,
+								"width": 77.33,
+								"height": 30,
+								"track": 315.23,
+								"inset": [
+									0,
+									0
+								],
+								"radius": "15px",
+								"shadow": "rgba(31, 33, 40, 0.2) 0px 0px 0px 1px inset, rgba(31, 33, 40, 0.14) 0px 1px 3px 0px",
+								"ground": "rgb(255, 255, 255)",
+								"ink": [
+									"color(srgb 0.121569 0.129412 0.156863)",
+									"color(srgb 0.227451 0.239216 0.278431)",
+									"color(srgb 0.227451 0.239216 0.278431)"
+								],
+								"icons": [
+									"color(srgb 0.333333 0.219608 0.819608)",
+									"color(srgb 0.407843 0.427451 0.486275)",
+									"color(srgb 0.407843 0.427451 0.486275)"
+								]
+							},
+							[]
+						],
+						[
+							"600 wide",
+							{
+								"chosen": "Light",
+								"left": 3,
+								"right": 355,
+								"width": 174,
+								"height": 38,
+								"track": 532,
+								"inset": [
+									0,
+									0
+								],
+								"radius": "19px",
+								"shadow": "rgba(31, 33, 40, 0.2) 0px 0px 0px 1px inset, rgba(31, 33, 40, 0.14) 0px 1px 3px 0px",
+								"ground": "rgb(255, 255, 255)",
+								"ink": [
+									"color(srgb 0.121569 0.129412 0.156863)",
+									"color(srgb 0.227451 0.239216 0.278431)",
+									"color(srgb 0.227451 0.239216 0.278431)"
+								],
+								"icons": [
+									"color(srgb 0.333333 0.219608 0.819608)",
+									"color(srgb 0.407843 0.427451 0.486275)",
+									"color(srgb 0.407843 0.427451 0.486275)"
+								]
+							},
+							[]
+						],
+						[
+							"Korean again",
+							{
+								"chosen": "밝게",
+								"left": 3,
+								"right": 206.44,
+								"width": 65.75,
+								"height": 30,
+								"track": 275.19,
+								"inset": [
+									0,
+									0
+								],
+								"radius": "15px",
+								"shadow": "rgba(31, 33, 40, 0.2) 0px 0px 0px 1px inset, rgba(31, 33, 40, 0.14) 0px 1px 3px 0px",
+								"ground": "rgb(255, 255, 255)",
+								"ink": [
+									"color(srgb 0.121569 0.129412 0.156863)",
+									"color(srgb 0.227451 0.239216 0.278431)",
+									"color(srgb 0.227451 0.239216 0.278431)"
+								],
+								"icons": [
+									"color(srgb 0.333333 0.219608 0.819608)",
+									"color(srgb 0.407843 0.427451 0.486275)",
+									"color(srgb 0.407843 0.427451 0.486275)"
+								]
+							},
+							[]
+						]
+					]
+				},
+				{
+					"name": "errors of the page",
+					"value": []
+				}
+			],
+			"lines": [
+				"✔︎ Opened a new tab and set it active: tabs[0], page →  (http://127.0.0.1:52317/api/health)",
+				"[system] `page` navigated to: [zigmini gateway](http://127.0.0.1:52317/) ",
+				"[system] last tab closed. `page` is now null. call openTab(url) to open a new one.",
+				"[system] no current open tabs in this session.",
+				"\u001b[2m[ok | 1511ms]\u001b[0m"
+			]
+		},
+		"elsewhere": {
+			"ok": true,
+			"error": null,
+			"ms": 1780,
+			"data": [
+				{
+					"name": "page",
+					"value": {
+						"size": [
+							1440,
+							900
+						],
+						"theme": "light",
+						"lite": false,
+						"hidden": false,
+						"agent": "Chrome/159",
+						"pace": "240ms"
+					}
+				},
+				{
+					"name": "from another device",
+					"value": {
+						"was": true,
+						"after": "false",
+						"moves": [
+							{
+								"what": "--on",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "toggle-main-goal"
+							},
+							{
+								"what": "transform",
+								"ms": 240,
+								"ease": "cubic-bezier(0, 0, 0.58, 1)",
+								"of": "toggle-main-goal::before"
+							}
+						],
+						"knob": {
+							"checked": "false",
+							"on": 1,
+							"x": 18,
+							"track": "color(srgb 0.333333 0.219608 0.819608)",
+							"disabled": false,
+							"shown": true
+						}
+					}
+				},
+				{
+					"name": "errors of the page",
+					"value": []
+				}
+			],
+			"lines": [
+				"✔︎ Opened a new tab and set it active: tabs[0], page →  (http://127.0.0.1:52317/api/health)",
+				"[system] `page` navigated to: [zigmini gateway](http://127.0.0.1:52317/) ",
+				"[system] last tab closed. `page` is now null. call openTab(url) to open a new one.",
+				"[system] no current open tabs in this session.",
+				"\u001b[2m[ok | 1642ms]\u001b[0m"
+			]
+		},
+		"reduced": {
+			"ok": true,
+			"error": null,
+			"ms": 1831,
+			"data": [
+				{
+					"name": "page",
+					"value": {
+						"size": [
+							1440,
+							900
+						],
+						"theme": "light",
+						"lite": false,
+						"hidden": false,
+						"agent": "Chrome/159",
+						"pace": "240ms"
+					}
+				},
+				{
+					"name": "emulated",
+					"value": "reduce"
+				},
+				{
+					"name": "reduced motion",
+					"value": {
+						"asked": {
+							"reduced": true,
+							"pace": "0s"
+						},
+						"choice": {
+							"fresh": 0,
+							"moves": [],
+							"mark": {
+								"chosen": "어둡게",
+								"left": 70.75,
+								"right": 128.31,
+								"width": 76.13,
+								"height": 30,
+								"track": 275.19,
+								"inset": [
+									0,
+									0
+								],
+								"radius": "15px",
+								"shadow": "rgba(255, 255, 255, 0.24) 0px 0px 0px 1px inset, rgba(0, 0, 0, 0.2) 0px 1px 3px 0px",
+								"ground": "rgba(255, 255, 255, 0.18)",
+								"ink": [
+									"color(srgb 0.858824 0.870588 0.882353)",
+									"color(srgb 0.94902 0.952941 0.960784)",
+									"color(srgb 0.858824 0.870588 0.882353)"
+								],
+								"icons": [
+									"color(srgb 0.662745 0.682353 0.721569)",
+									"color(srgb 0.760784 0.713726 0.984314)",
+									"color(srgb 0.662745 0.682353 0.721569)"
+								]
+							}
+						},
+						"knob": {
+							"told": {
+								"atPress": "true",
+								"after": "false"
+							},
+							"moves": [],
+							"knob": {
+								"checked": "false",
+								"on": 0,
+								"x": 0,
+								"track": "color(srgb 0.490196 0.509804 0.564706)",
+								"disabled": false,
+								"shown": true
+							}
+						},
+						"after": false
+					}
+				},
+				{
+					"name": "errors of the page",
+					"value": []
+				}
+			],
+			"lines": [
+				"✔︎ Opened a new tab and set it active: tabs[0], page →  (http://127.0.0.1:52317/api/health)",
+				"[system] `page` navigated to: [zigmini gateway](http://127.0.0.1:52317/) ",
+				"[system] last tab closed. `page` is now null. call openTab(url) to open a new one.",
+				"[system] no current open tabs in this session.",
+				"\u001b[2m[ok | 1699ms]\u001b[0m"
+			]
+		},
+		"rest": {
+			"ok": true,
+			"error": null,
+			"ms": 1705,
+			"data": [
+				{
+					"name": "page",
+					"value": {
+						"size": [
+							1440,
+							900
+						],
+						"theme": "light",
+						"lite": false,
+						"hidden": false,
+						"agent": "Chrome/159",
+						"pace": "240ms"
+					}
+				},
+				{
+					"name": "rest",
+					"value": {
+						"moves": 0,
+						"all": [
+							"send-wave-slide of w",
+							"send-wave-bob of w",
+							"send-wave-slide of w",
+							"send-wave-bob of w",
+							"send-wave-slide of w",
+							"send-wave-bob of w"
+						],
+						"kept": 0,
+						"styled": [],
+						"reduced": false
+					}
+				},
+				{
+					"name": "api",
+					"value": {
+						"emulateMedia": "function",
+						"route": "undefined",
+						"init": "undefined"
+					}
+				},
+				{
+					"name": "errors of the page",
+					"value": []
+				}
+			],
+			"lines": [
+				"✔︎ Opened a new tab and set it active: tabs[0], page →  (http://127.0.0.1:52317/api/health)",
+				"[system] `page` navigated to: [zigmini gateway](http://127.0.0.1:52317/) ",
+				"[system] last tab closed. `page` is now null. call openTab(url) to open a new one.",
+				"[system] no current open tabs in this session.",
+				"\u001b[2m[ok | 1573ms]\u001b[0m"
+			]
+		}
+	}
+}

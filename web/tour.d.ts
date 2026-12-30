@@ -20,7 +20,7 @@ export interface TourStep {
 	readonly screen?: "chat" | "settings";
 	readonly pane?: string;
 	readonly elsewhere?: "settings";
-	readonly opens?: "agents";
+	readonly opens?: "agents" | "sendModes";
 	readonly within?: string;
 	readonly text?: readonly string[];
 	readonly also?: { readonly text: string; readonly needs: string };
@@ -80,4 +80,4 @@ export function shadeRects(hole: Box, view: Size): { top: Box; right: Box; botto
 export function placeBubble(hole: Box, size: Size, view: Size): { left: number; top: number; side: "below" | "above" };
 /** Shows a screen of the menu; `pane` is the part of the settings to show. */
 export type TourOpen = (screen: string, pane?: string) => void;
-export function installTour(doc: Document, win: Window & typeof globalThis, storage: TourStorage, open: TourOpen): TourController;
+export function installTour(doc: Document, win: Window & typeof globalThis, storage: TourStorage, open: TourOpen, showModes: (on: boolean) => void): TourController;

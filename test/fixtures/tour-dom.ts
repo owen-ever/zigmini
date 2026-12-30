@@ -401,6 +401,7 @@ export interface TourPage {
 	readonly editorOpened: () => number;
 	readonly nicknames: () => string[];
 	readonly sendModes: FakeEl;
+	readonly showModes: (on: boolean) => void;
 	readonly started: () => string[];
 	/** Shows a screen as app.js does for the tour, and what the tour asked for so far ("settings/accounts"). */
 	readonly open: (screen: string, pane?: string) => void;
@@ -409,8 +410,8 @@ export interface TourPage {
 
 const box = (left: number, top: number, right: number, bottom: number): Rect => ({ left, top, right, bottom });
 
-/** The parts of web/index.html the tour touches, at 1440x900 or, with phone, 390x844 where the sidebar is hidden. */
-export function tourPage(options: { phone?: boolean; locked?: boolean } = {}): TourPage {
+/** The parts of web/index.html the tour touches, at 1440x900 or, with phone, 390x844 where the sidebar is hidden. `noModes`: the conversation starts no work. */
+export function tourPage(options: { phone?: boolean; locked?: boolean; noModes?: boolean } = {}): TourPage {
 	const phone = options.phone === true;
 	const doc = new FakeDocument();
 	const win = new FakeWindow(phone ? 390 : 1440, phone ? 844 : 900);
@@ -524,11 +525,15 @@ export function tourPage(options: { phone?: boolean; locked?: boolean } = {}): T
 	headMenu.append(toggleAgents);
 	head.append(rotate, headMore, headMenu);
 	const sendModes = make("div", "send-modes", "send-modes");
-	for (const [i, mode] of ["ultra", "swarm"].entries()) {
-		const button = make("button", `send-${mode}`, `send-mode ${mode}`, phone ? box(225, 548 + 54 * i, 374, 594 + 54 * i) : box(1004, 786 + 54 * i, 1153, 832 + 54 * i), mode);
+	const ring = { plain: phone ? box(313, 699, 367, 753) : box(936, 824, 990, 878), swarm: phone ? box(284, 575, 344, 635) : box(907, 700, 967, 760), ultra: phone ? box(218, 613, 278, 673) : box(841, 738, 901, 798) };
+	for (const [mode, place] of Object.entries(ring)) {
+		const button = make("button", `send-${mode}`, `send-mode ${mode}`, place, mode);
 		button.onclick = () => { counters.started.push(mode); };
+		button.visibleIf = () => sendModes.classList.contains("open");
 		sendModes.append(button);
 	}
+	/** What app.js hands the tour: the radial skill buttons open without a press, unless the conversation starts no work. */
+	const showModes = (on: boolean) => { sendModes.classList.toggle("open", on && !options.noModes); };
 	const composer = make("form", "composer", "composer", phone ? box(16, 656, 374, 756) : box(288, 780, 996, 886));
 	const input = make("textarea", "input", "", phone ? box(28, 666, 362, 700) : box(304, 790, 980, 824));
 	input.addEventListener("keydown", (event) => {
@@ -537,9 +542,8 @@ export function tourPage(options: { phone?: boolean; locked?: boolean } = {}): T
 			counters.sent.push(input.value);
 		}
 	});
-	input.addEventListener("input", () => { sendModes.classList.toggle("open", input.value.trim() !== ""); });
-	composer.append(input);
-	chat.append(head, sendModes, composer);
+	composer.append(input, make("button", "send", "send", phone ? box(318, 704, 362, 748) : box(946, 836, 980, 866)));
+	chat.append(head, composer, sendModes);
 
 	const inboxTitle = make("h2", "inbox-title", "page-title inbox-title", phone ? box(18, 10, 200, 40) : box(300, 22, 700, 48), "확인함");
 	inboxTitle.tabIndex = -1;
@@ -586,6 +590,6 @@ export function tourPage(options: { phone?: boolean; locked?: boolean } = {}): T
 		doc, win, storage: new FakeStorage(), app, input, rotate, toggleInbox, toggleAgents, manageAgents, headMore, toggleSettings, agents, settings, inbox, ownerProfile,
 		rows: () => doc.querySelectorAll("#conv-list .nav-item, #agent-list li[data-conv]"),
 		rotated: () => counters.rotated, sent: () => [...counters.sent], selected: () => [...counters.selected], editorOpened: () => counters.editorOpened,
-		nicknames: () => [...counters.nicknames], sendModes, started: () => [...counters.started], open, opened: () => [...opened],
+		nicknames: () => [...counters.nicknames], sendModes, showModes, started: () => [...counters.started], open, opened: () => [...opened],
 	};
 }

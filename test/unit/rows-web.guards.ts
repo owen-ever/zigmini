@@ -37,6 +37,12 @@ function row(kind: Kind, at?: string | Date, answered = false): El {
 	}
 	return el;
 }
+/** An answer that can be referred to, or a card: a message of its own. */
+function whole(mark: "refSeq" | "asks" = "refSeq"): El {
+	const el = row("bot");
+	el.dataset[mark] = "";
+	return el;
+}
 function listOf(...rows: El[]): El {
 	const list = doc.createElement("section");
 	list.append(...rows);
@@ -49,14 +55,15 @@ const days = (m: Modules, list: El, now: Date, rows: readonly FakeEl[] = list.qu
 /** The list from top to bottom: a line as its text, a row as its number among `rows`. */
 const read = (list: El, rows: readonly El[]) => list.children.map((el) => el.classList.contains("day-line") ? el.textContent : rows.indexOf(el as El));
 const follows = (rows: readonly El[]) => rows.map((el) => el.classList.contains("follow"));
+const apart = (rows: readonly El[]) => rows.map((el) => el.classList.contains("apart"));
 const marks = (rows: readonly El[]) => rows.map((el) => el.querySelectorAll(".msg-state").length);
 /** Groups the rows and tells how many marks were made. */
-function group(m: Modules, rows: readonly El[]): number {
+function group(m: Modules, rows: readonly El[], shown?: Parameters<Modules["groupReplies"]>[2]): number {
 	let made = 0;
 	m.groupReplies(rows as unknown as Iterable<Element>, () => {
 		made++;
 		return Object.assign(doc.createElement("span"), { className: "msg-state" }) as unknown as HTMLElement;
-	});
+	}, shown);
 	return made;
 }
 /** Runs a case as a device in another time zone. */
@@ -175,6 +182,47 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		delete rows[2]!.dataset.answered;
 		group(m, all);
 		deepStrictEqual(marks(all), [0, 0, 0, 0, 0, 0]);
+	} },
+	{ name: "R12 the line breaks behind every answer that can be referred to and every card, and a notice and a step go with the message behind them", run(m) {
+		const rows = [row("bot"), row("progress"), whole(), whole(), row("bot"), whole(), whole("asks"), whole()];
+		listOf(...rows);
+		group(m, rows);
+		deepStrictEqual([follows(rows), apart(rows)], [[false, true, true, true, true, true, true, true], [false, false, false, true, true, false, true, true]]);
+		// The message behind them has not come yet: they are one piece, broken off from the message before. This list hides no step.
+		for (const waiting of [[row("bot"), row("progress"), row("progress")], [row("progress"), row("progress"), row("bot")]]) {
+			const open = [whole(), ...waiting];
+			listOf(...open);
+			group(m, open);
+			deepStrictEqual(apart(open), [false, true, false, false]);
+		}
+	} },
+	{ name: "R13 whatever is hidden between two messages, the first row that shows there has the gap and no other has one", run(m) {
+		const between: readonly (readonly Kind[])[] = [[], ["progress"], ["progress", "progress", "progress"], ["thinking"], ["thinking", "progress", "progress"], ["progress", "thinking", "progress"],
+			["progress", "progress", "thinking"], ["progress", "bot", "progress", "progress"], ["thinking", "bot"]];
+		for (const kinds of between) for (const panel of [true, false]) for (const steps of [true, false]) {
+			const rows = [whole(), ...kinds.map((kind) => row(kind)), whole()];
+			listOf(...rows);
+			group(m, rows, { panel, steps });
+			// As style.css hides them.
+			const seen = rows.filter((el, at) => el.classList.contains("progress") ? steps && (panel || !rows[at + 1]!.classList.contains("progress")) : panel || !el.classList.contains("thinking-only"));
+			deepStrictEqual(apart(seen), seen.map((_, at) => at === 1), `${kinds.join(" ")} panel=${panel} steps=${steps}`);
+		}
+	} },
+	{ name: "R14 there is no gap behind an answer that is still being written, nor under a heading of its own, and one that is not needed any more goes", run(m) {
+		const rows = [row("bot"), row("bot"), whole(), row("mine"), row("bot"), row("bot"), whole(), row("system"), row("progress"), row("bot"), row("bot")];
+		listOf(...rows);
+		for (const steps of [true, false]) {
+			group(m, rows, { steps });
+			deepStrictEqual(apart(rows), rows.map(() => false), `steps=${steps}`);
+		}
+		const days2 = [whole(), whole()], list = listOf(...days2);
+		group(m, days2);
+		deepStrictEqual(apart(days2), [false, true]);
+		days2[0]!.dataset.at = DEC(28, 23, 59).toISOString();
+		days2[1]!.dataset.at = DEC(29, 0, 1).toISOString();
+		days(m, list, DEC(29, 12));
+		group(m, days2);
+		deepStrictEqual([follows(days2), apart(days2)], [[false, false], [false, false]]);
 	} },
 ];
 
