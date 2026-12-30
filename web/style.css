@@ -607,8 +607,10 @@ blockquote > .block-copy { float: right; margin: 4px 0 4px 8px; }
 @media (hover: none) { .msg-ref-btn { opacity: 1; } }
 @media (max-width: 640px) {
 	.msg-ref-btn { opacity: 1; min-width: 44px; min-height: 44px; }
-	/* The press is higher than the heading and reaches over it, so the picture and the name stay on one line. */
-	.msg:not(.mine) .msg-ref-btn { margin-block: -11px; }
+	/* In the heading of a reply it is as high as that line, so the picture and the name stay on one line and its edge off the words around
+	   it. The press still has 44px, counted from inside its edge. */
+	.msg:not(.mine) .msg-ref-btn { position: relative; min-height: 22px; }
+	.msg:not(.mine) .msg-ref-btn::after { content: ""; position: absolute; inset: -12px -1px; }
 	.ref-tag-remove { min-width: 44px; min-height: 44px; }
 }
 .ref-tag:focus-visible, .ref-tag-remove:focus-visible, .msg-ref-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
