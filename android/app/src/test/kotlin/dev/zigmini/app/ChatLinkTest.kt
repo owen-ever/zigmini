@@ -217,8 +217,8 @@ class ChatLinkTest {
         rule.onNodeWithText(SECTION_SHOWN, useUnmergedTree = true).assertIsDisplayed()
     }
 
-    /** A place on the lines of a long message of mine: its bubble stands at the right, 18dp from the edge with 16dp inside. */
-    private fun TouchInjectionScope.onTheLink() = Offset(width - 60.dp.toPx(), centerY)
+    /** A place on the lines of a long message of mine: its bubble stands at the right, 38dp from the edge with 20dp inside. */
+    private fun TouchInjectionScope.onTheLink() = Offset(width - 84.dp.toPx(), centerY)
 
     @Test
     fun aTapThatStopsTheMovingListOpensNothing() {
