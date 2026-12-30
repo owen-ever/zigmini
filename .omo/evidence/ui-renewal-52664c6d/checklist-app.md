@@ -161,8 +161,8 @@
 | A143 | 슬래시 명령 선택 | `SlashRow`, U/Composer.kt | 파일 | `ScreensTest`, `HostPickerStyleTest` |
 | A144 | 슬래시 불러오는 중/없음/실패 | `SlashMenu`, U/Composer.kt | 파일 | `ScreensTest` |
 | A145 | 슬래시 메뉴 닫기 | `ChatScreen`, U/ChatScreen.kt | 파일 | `ChatRowsGuardTest`, `ChatRowsMutationTest` |
-| A146 | "울트라 전송" 알약 | U/SendModes.kt | 그대로 | `SendModeScreenTest` |
-| A147 | "스웜 전송" 알약 | U/SendModes.kt | 그대로 | `SendModeScreenTest` |
+| A146 | "울트라 전송" | U/SendModes.kt | 보내기를 누르면 그 둘레에 펼쳐짐(개선 924) | `SendModeScreenTest` |
+| A147 | "스웜 전송" | U/SendModes.kt | 보내기를 누르면 그 둘레에 펼쳐짐(개선 924) | `SendModeScreenTest` |
 | A148 | 알약 설명 말풍선 열기 | U/SendModes.kt | 그대로 | `SendModeScreenTest` |
 | A149 | 설명 말풍선 닫기 | U/SendModes.kt | 그대로 | `SendModeScreenTest` |
 | A150 | 알약 등장·퇴장과 눌림 반응 | U/SendModes.kt | 그대로 | `SendModeScreenTest` |

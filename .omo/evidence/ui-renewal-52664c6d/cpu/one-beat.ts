@@ -13,7 +13,7 @@ const OFF = `(async () => {
 const HIDE = (hidden: boolean) => `(() => { Object.defineProperty(document, "hidden", { value: ${hidden}, configurable: true }); document.dispatchEvent(new Event("visibilitychange")); })()`;
 const STEPS: readonly (readonly [string, string, number, number])[] = [
 	["the logo alone", "0", 6, 6],
-	["the pills open", '(() => { const i = document.getElementById("input"); i.value = "Put the check results in a table."; i.focus(); i.dispatchEvent(new Event("input")); })()', 24, 24],
+	["the skill buttons open", '(async () => { const i = document.getElementById("input"), send = document.getElementById("send"); i.value = "Put the check results in a table."; i.focus(); i.dispatchEvent(new Event("input")); while (send.getAttribute("aria-haspopup") !== "menu") await new Promise(requestAnimationFrame); send.click(); if (!document.querySelector(".send-modes.open")) throw new Error("the ring did not open"); })()', 24, 24],
 	["the page is covered", HIDE(true), 24, 0], ["the page is seen again", HIDE(false), 24, 24],
 	["the other theme", 'document.documentElement.dataset.theme = "light"', 24, 24],
 	["low-spec", 'document.documentElement.dataset.lite = ""', 0, 0], ["low-spec off again", "delete document.documentElement.dataset.lite", 24, 24],

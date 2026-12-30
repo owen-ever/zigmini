@@ -73,10 +73,10 @@
 | W056 | messages | 협업 카드: 파일 내려받기 | 대화 |  | `agent-collaboration-web` |
 | W057 | composer | 입력창 전체(form) | 입력창 |  | `tour-web`, `autocopy-web` |
 | W058 | composer | 글 입력 | 입력창 |  | `gc-web`, `tour-web` |
-| W059 | composer | 보내기 / 호출어 자동 전송 카운트다운 | 입력창 |  | `look-web`, `agent-web` |
+| W059 | composer | 보내기 / 호출어 자동 전송 카운트다운 | 입력창 | 글이 있고 고를 스킬이 있으면 한 번 눌러 일반·스웜·울트라를 펼치고, 일반을 누르면 보냄(개선 924). Enter는 전처럼 바로 보냄 | `sendmode-web`, `agent-web` |
 | W060 | composer | 중단 | 입력창 |  | `hub`, `work` |
-| W061 | composer | 울트라 전송 | 입력창 |  | `tooltip-web` |
-| W062 | composer | 스웜 전송 | 입력창 |  | `tooltip-web` |
+| W061 | composer | 울트라 전송 | 보내기를 누르면 그 둘레에 펼쳐짐 | 글을 쓸 때 저절로 보이던 것이 바뀜(개선 924). 단축키는 그대로 | `sendmode-web`, `tooltip-web` |
+| W062 | composer | 스웜 전송 | 보내기를 누르면 그 둘레에 펼쳐짐 | 위와 같음 | `sendmode-web`, `tooltip-web` |
 | W063 | composer | 이미지 첨부 버튼 | 입력창의 클립 메뉴 |  | `outbox-web`, `security-web` |
 | W064 | composer | 이미지 파일 선택(숨은 input) | 입력창 |  | 실제 브라우저에서 누름 |
 | W065 | composer | 첨부 미리보기 삭제 × | 입력창 |  | `sendmode-web` |
