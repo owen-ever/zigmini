@@ -51,6 +51,9 @@
 | 위의 3번을 고치고 `test/bundle-f4f8f4e3`(d4770881b)과 세로선의 앱 커밋(f85310ecb)에 합친 코드 | 아직 안 돌림(컴파일도 아직) |
 | 뮤테이션(`WorkTalkMutationTest`, `MoreFirstScreenMutationTest`) | 아직 안 돌림 |
 | 2번의 테스트 두 개가 고치기 전 코드에서 실패하는지 | 아직 안 봄 |
+| 계약 테스트 `test/contract/work-chat-phones.contract.test.ts`(세 개) | 거절을 보는 두 개는 통과(12:16). 나머지 하나는 테스트가 HTTP 답에 없는 값을 찾은 잘못이었고, 고친 뒤에는 아직 돌리지 않음 |
+| 계약 테스트의 뮤테이션 `test/mutation/work-chat-phones.test.ts` | 아직 안 돌림 |
+| 타입 검사(`bun run typecheck`) | 통과(12:16) |
 | 새 앱에서 1번과 접은 화면의 초점 테두리 | 아직 안 봄 |
 
 12:18의 실행은 그때 커밋되지 않았던 여섯 앱 수정(912~917)의 사본 위에서 했습니다.
