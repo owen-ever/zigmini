@@ -18,6 +18,11 @@ export function createWorkChat(page) {
 	// Texts without their server row, which says the id of the text it is (messageId).
 	let messages = [];
 	let workId, work, rows, live, before, asked, early, stopping;
+	/**
+	 * When each answer began that this page saw being written, by the gateway's clock. Its finished row has the time of its end; it keeps the
+	 * time it began with, so nothing over it changes when it is done, as in the main chat.
+	 */
+	const began = new Map();
 	reset(null);
 
 	function reset(id) {
@@ -25,6 +30,7 @@ export function createWorkChat(page) {
 		work = null;
 		rows = [];
 		live = null;
+		began.clear();
 		before = null;
 		/** The request for older rows that has no answer yet. */
 		asked = null;
@@ -41,17 +47,26 @@ export function createWorkChat(page) {
 		messages = messages.filter((m) => !ids.has(m.id));
 	}
 
+	const timed = (row) => (row.type === "answer" && began.has(row.itemId) ? { ...row, at: began.get(row.itemId) } : row);
+
+	/** The answer that is being written, in a frame of the time `ts`. */
+	function write(itemId, text, ts) {
+		if (!began.has(itemId)) began.set(itemId, ts);
+		live = { itemId, text, at: began.get(itemId) };
+	}
+
 	function put(row) {
 		if (row.type === "answer" && row.itemId === live?.itemId) live = null;
 		leave([row]);
 		const known = rows.findIndex((r) => r.id === row.id);
 		if (known >= 0) {
-			rows[known] = row;
+			rows[known] = timed(row);
 			return;
 		}
-		// A new row nearly always goes to the end, so the search starts there.
+		// A new row nearly always goes to the end, so the search starts there. It goes by the row's own time: a text the user sent while the
+		// answer was written stays above it.
 		const at = Date.parse(row.at);
-		rows.splice(rows.findLastIndex((r) => Date.parse(r.at) <= at) + 1, 0, row);
+		rows.splice(rows.findLastIndex((r) => Date.parse(r.at) <= at) + 1, 0, timed(row));
 	}
 
 	function setWork(next) {
@@ -59,12 +74,13 @@ export function createWorkChat(page) {
 		if (stopping && (stopping.what === "answer" ? !work.answering : work.ended)) stopping = null;
 	}
 
-	function setPage(data) {
-		rows = [...data.rows];
+	function setPage(data, ts) {
+		rows = data.rows.map(timed);
 		before = data.before;
 		asked = null;
 		leave(rows);
-		live = data.live;
+		live = null;
+		if (data.live) write(data.live.itemId, data.live.text, ts);
 		// Every change is also sent as a row, so a row that overtook the page is at least as new as the page's copy of it.
 		for (const row of early ?? []) put(row);
 		early = null;
@@ -116,7 +132,7 @@ export function createWorkChat(page) {
 			if (frame.conv !== `work:${workId}`) return false;
 			switch (frame.type) {
 				case "work.chat.page":
-					setPage(frame.data);
+					setPage(frame.data, frame.ts);
 					return true;
 				case "work.chat.row":
 					early?.push(frame.data.row);
@@ -125,7 +141,7 @@ export function createWorkChat(page) {
 				case "work.chat.delta": {
 					const { itemId, delta } = frame.data;
 					if (finished(itemId)) return false;
-					live = { itemId, text: live?.itemId === itemId ? live.text + delta : delta };
+					write(itemId, live?.itemId === itemId ? live.text + delta : delta, frame.ts);
 					return true;
 				}
 				case "work.chat.work":

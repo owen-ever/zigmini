@@ -92,7 +92,7 @@ export function chat(m: Modules, now: Date) {
 		resolvedSeen: new Map(), progressEls: new Map(), cardRequests: new Map(), inbox: {},
 		outbox: { entries: () => waiting }, outboxView: { box: messages.children[0], rows: new Map() }, OUTBOX_TAGS: {},
 		scroll, loadOlder: () => { asked.older++; }, fillViewport: () => { asked.more++; }, scrollToBottom: () => { asked.down++; },
-		uiLocale: () => "en-US", t: (key: string) => key, timeLabel: String, speaker: () => ({ name: "Zig" }), sentReferences: () => [],
+		uiLocale: () => "en-US", t: (key: string) => key, timeLabel: (ts: string) => new Date(ts).toTimeString().slice(0, 5), speaker: () => ({ name: "Zig" }), sentReferences: () => [],
 		visibleOwnerText: (data: { text: string }) => data.text,
 		referenceSource: (e: Event) => ({ seq: e.seq }), markReferenceable: (row: El, source: { seq: number }) => { row.dataset.refSeq = String(source.seq); },
 		renderMessage: (el: El, text: string) => { el.textContent = text; el.dataset.raw = text; },
@@ -229,13 +229,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "D05 a new day begins a new reply with the name and the time, and the thinking keeps its line when it turns into an answer", run(m) {
 		const c = chat(m, DEC(29, 0, 3));
 		c.event(event("message.precomment", 10, DEC(28, 23, 58), { text: "looking" }));
-		c.event(answer(11, DEC(28, 23, 59), "first"));
+		c.event(answer(11, DEC(28, 23, 58), "first"));
 		const live = (type: string, delta: string): void => c.event({ ...event(type, 0, DEC(29, 0, 1), { itemId: "i", delta }), seq: undefined });
 		live("thinking.delta", "hm");
 		const [, line] = c.lines();
 		live("message.delta", "second");
 		c.event(answer(13, DEC(29, 0, 2), "third"));
-		deepStrictEqual(["looking", "first", "second", "third"].map((text) => c.row(text).classList.contains("follow")), [false, true, true, false]);
+		// The answer that is still being written stands last, under the one of another minute, so it has a heading of its own (improvement 936).
+		deepStrictEqual(["looking", "first", "second", "third"].map((text) => c.row(text).classList.contains("follow")), [false, true, false, false]);
 		deepStrictEqual([c.read(), c.lines()[1] === line], [[YESTERDAY, "looking", "first", TODAY, "third", "second"], true]);
 	} },
 	{ name: "D06 a late event goes above the line of the next day, and a line that only this page wrote has no time and begins no day", run(m) {
@@ -277,6 +278,20 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		c.messages.classList.add("no-steps");
 		c.app.arrangeRows();
 		deepStrictEqual(apart(), [false, false, true, true, true, true]);
+	} },
+	{ name: "D10 an answer that ends in another minute than it began keeps its time, so no heading comes or goes with its end (improvement 936)", run(m) {
+		const c = chat(m, DEC(29, 19)), at = (minute: number, second: number) => new Date(2026, 11, 29, 18, minute, second);
+		const live = (second: number, delta: string): void => c.event({ ...event("message.delta", 0, at(40, second), { itemId: "i", delta }), seq: undefined });
+		const heads = () => (c.messages.children as El[]).filter((el) => el.matches(".msg:not(.follow)")).map((el) => el.querySelector(".msg-time")!.textContent);
+		for (const [minute, expected] of [[40, ["18:40"]], [39, ["18:39", "18:40"]]] as const) {
+			for (const row of [...c.messages.children]) row.remove();
+			c.event(event("message.precomment", minute, at(minute, 50), { text: "looking" }));
+			live(58, "so ");
+			live(59, "far");
+			deepStrictEqual(heads(), expected);
+			c.event(event("message.final", minute + 10, at(41, 20), { itemId: "i", text: "so far so good" }));
+			deepStrictEqual(heads(), expected);
+		}
 	} },
 	{ name: "D09 a day whose only rows are steps that the user hides has no line, and gets it back with them", run(m) {
 		const c = chat(m, DEC(29, 12)), lines: number[] = [];

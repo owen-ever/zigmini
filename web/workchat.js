@@ -16,6 +16,9 @@ const REQUEST_MS = 30_000;
 /** The tone of the dot beside a state. A state that is not here has none. */
 const TONES = { running: "ok", waiting: "wait", waiting_input: "warn", unresponsive: "warn", broken: "danger", failed: "danger" };
 
+/** A time cut to its minute: two times that show the same are equal. */
+const minuteOf = (at) => new Date(at).setSeconds(0, 0);
+
 export function mountWorkChat(element, page) {
 	const doc = element.ownerDocument;
 	const { t, draw } = page;
@@ -234,7 +237,8 @@ export function mountWorkChat(element, page) {
 
 	/**
 	 * What the list shows: the rows of the gateway, without the steps while they are hidden, the questions that wait where they were asked, and a name
-	 * above every step or question that starts a reply. A work often begins with a step and says something only after it.
+	 * above every step or question that starts a reply. A work often begins with a step and says something only after it. A question card has no
+	 * heading of its own, so one that was asked in another minute than the name above it says has a name above it too (web/rows.js).
 	 */
 	function placed(server) {
 		// The card of a question says all that its step says.
@@ -242,11 +246,15 @@ export function mountWorkChat(element, page) {
 		for (const { id, at } of asked) all.splice(all.findLastIndex((row) => Date.parse(row.at) <= Date.parse(at)) + 1, 0, { id: `question:${id}`, at, type: "question", question: id });
 		onTheWay = new Set(all.filter((row, at) => row.type === "answer" && !row.ends && all[at + 1]?.type === "tool" && sameDay(row.at, all[at + 1].at)).map((row) => row.id));
 		const shown = steps ? all : all.filter((row) => row.type !== "tool");
+		// The time in the newest name. What the work says has one in every new minute, so its own time is the one above the next row.
+		let named;
 		return shown.flatMap((row, at) => {
 			const before = shown[at - 1];
 			const starts = row.type === "tool" || row.type === "question";
 			const goesOn = (before?.type === "tool" || before?.type === "question" || (before?.type === "answer" && !before.ends)) && sameDay(before.at, row.at);
-			return !starts || goesOn ? [row] : [{ id: `${row.id}:head`, at: row.at, type: "head" }, row];
+			const again = row.type === "question" && minuteOf(row.at) !== minuteOf(named);
+			if (!goesOn || row.type !== "tool") named = row.at;
+			return !starts || (goesOn && !again) ? [row] : [{ id: `${row.id}:head`, at: row.at, type: "head" }, row];
 		});
 	}
 
@@ -304,7 +312,7 @@ export function mountWorkChat(element, page) {
 			live = null;
 			drawings++;
 			if (!now) return;
-			const body = workRow(new Date(page.now()).toISOString());
+			const body = workRow(now.at);
 			live = { itemId: now.itemId, row: body.parentElement, text: draw.text(body, now.text, true), shown: now.text };
 			liveBox.append(live.row);
 		} else if (now && now.text !== live.shown) {

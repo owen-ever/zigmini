@@ -133,9 +133,14 @@ data class ChatState(
         return s.copy(items = s.items.map { if (it is ChatItem.Bot && it.streaming) it.copy(streaming = false) else it })
     }
 
-    /** Rebuilds from [events] (an older page plus everything loaded so far), keeping an answer that is still streaming. */
+    /**
+     * Rebuilds from [events] (an older page plus everything loaded so far), keeping an answer that is still streaming. An answer that was
+     * seen being written keeps the time it began with; its stored event has the time of its end.
+     */
     fun rebuiltFrom(events: List<Envelope>): ChatState {
-        val fresh = withHistory(events)
+        val began = items.filterIsInstance<ChatItem.Bot>().associate { it.key to it.ts }
+        val stored = withHistory(events)
+        val fresh = stored.copy(items = stored.items.map { if (it is ChatItem.Bot) it.copy(ts = began[it.key] ?: it.ts) else it })
         val keys = fresh.items.mapTo(HashSet()) { it.key }
         val streaming = items.filter { it is ChatItem.Bot && it.streaming && it.key !in keys }
         return fresh.copy(

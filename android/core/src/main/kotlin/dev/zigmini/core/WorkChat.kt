@@ -51,8 +51,8 @@ sealed interface WorkChatRow {
     data class Note(override val id: String, override val at: String, val kind: WorkNoteKind, val text: String?) : WorkChatRow
 }
 
-/** The answer that is being written. */
-data class WorkChatLive(val itemId: String, val text: String)
+/** The answer that is being written, and when it began. */
+data class WorkChatLive(val itemId: String, val text: String, val at: String)
 
 /**
  * What the gateway says of the work itself. [answering]: a turn of the engine is open. [refusal]: why nothing can be written to it
@@ -109,9 +109,9 @@ fun workChatPageOf(element: JsonElement?): WorkChatPage? {
     return WorkChatPage(rows.mapNotNull(::workChatRowOf), page.text("before"))
 }
 
-private fun workChatLiveOf(element: JsonElement?): WorkChatLive? {
+private fun workChatLiveOf(element: JsonElement?, at: String): WorkChatLive? {
     val live = element as? JsonObject ?: return null
-    return WorkChatLive(live.text("itemId") ?: return null, live.text("text") ?: return null)
+    return WorkChatLive(live.text("itemId") ?: return null, live.text("text") ?: return null, at)
 }
 
 /** The frames that show a work on this socket and take it off again. They answer with `work.chat.page` and with nothing. */
@@ -157,6 +157,11 @@ data class WorkChatState<P>(
     val messages: List<WorkMessage<P>> = emptyList(),
     /** The rows that came since the open and before its page; null once the page is there. */
     private val early: List<WorkChatRow>? = null,
+    /**
+     * When each answer began that this app saw being written, by the gateway's clock. Its finished row has the time of its end; it keeps the
+     * time it began with, so nothing over it changes when it is done, as in the main chat.
+     */
+    private val began: Map<String, String> = emptyMap(),
 ) {
     val draft: WorkDraft<P> get() = drafts[workId] ?: WorkDraft()
 
@@ -182,12 +187,12 @@ data class WorkChatState<P>(
     fun accepted(frame: Envelope): WorkChatState<P> {
         if (workId == null || frame.conv != "work:$workId") return this
         return when (frame.type) {
-            "work.chat.page" -> paged(frame.obj)
+            "work.chat.page" -> paged(frame.obj, frame.ts)
             "work.chat.row" -> workChatRowOf(frame.obj["row"])?.let { row -> with(row).copy(early = early?.plus(row)) } ?: this
             "work.chat.delta" -> {
                 val itemId = frame.str("itemId") ?: return this
                 val delta = frame.str("delta") ?: return this
-                if (finished(itemId)) this else copy(live = WorkChatLive(itemId, if (live?.itemId == itemId) live.text + delta else delta))
+                if (finished(itemId)) this else writing(WorkChatLive(itemId, if (live?.itemId == itemId) live.text + delta else delta, frame.ts))
             }
             "work.chat.work" -> workChatWorkOf(frame.obj["work"])?.let(::toldOf) ?: this
             else -> this
@@ -211,24 +216,34 @@ data class WorkChatState<P>(
         return if (ids.isEmpty()) messages else messages.filterNot { it.id in ids }
     }
 
+    /** [next] is being written; its time is that of its first piece. */
+    private fun writing(next: WorkChatLive): WorkChatState<P> {
+        val at = began[next.itemId] ?: next.at
+        return copy(live = next.copy(at = at), began = began + (next.itemId to at))
+    }
+
+    private fun timed(row: WorkChatRow): WorkChatRow = if (row is WorkChatRow.Answer) row.copy(at = began[row.itemId] ?: row.at) else row
+
     private fun with(row: WorkChatRow): WorkChatState<P> {
         val known = rows.indexOfFirst { it.id == row.id }
         val next = rows.toMutableList()
         if (known >= 0) {
-            next[known] = row
+            next[known] = timed(row)
         } else {
-            // A new row nearly always goes to the end, so the search starts there.
+            // A new row nearly always goes to the end, so the search starts there. It goes by the row's own time: a text the user sent while
+            // the answer was written stays above it.
             val at = Instant.parse(row.at)
-            next.add(next.indexOfLast { Instant.parse(it.at) <= at } + 1, row)
+            next.add(next.indexOfLast { Instant.parse(it.at) <= at } + 1, timed(row))
         }
         return copy(rows = next, live = live.takeUnless { row is WorkChatRow.Answer && row.itemId == it?.itemId }, messages = without(listOf(row)))
     }
 
-    private fun paged(data: JsonObject): WorkChatState<P> {
+    private fun paged(data: JsonObject, ts: String): WorkChatState<P> {
         val page = workChatPageOf(data) ?: return this
         val told = workChatWorkOf(data["work"]) ?: return this
-        val first = copy(
-            rows = page.rows, before = page.before, asked = null, live = workChatLiveOf(data["live"]), messages = without(page.rows), early = null,
+        val answer = workChatLiveOf(data["live"], ts)
+        val first = (if (answer == null) copy(live = null) else writing(answer)).copy(
+            rows = page.rows.map(::timed), before = page.before, asked = null, messages = without(page.rows), early = null,
             // The page is the whole truth after a missed frame: a stop that was taken and changed nothing may be asked for again.
             stopping = stopping?.takeUnless { it.taken },
         )

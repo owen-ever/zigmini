@@ -15,6 +15,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
@@ -52,10 +53,10 @@ class ChatThreadScreenTest {
     private var theme by mutableStateOf(ThemeChoice.Light)
     private var state by mutableStateOf(UiState())
 
-    private fun event(seq: Int, type: String, data: String) =
-        parseEnvelope("""{"v":1,"id":"t$seq","seq":$seq,"ts":"2026-12-30T01:24:00.000Z","conv":"main","type":"$type","data":$data}""")!!
-    private fun note(seq: Int, text: String) = event(seq, "message.precomment", """{"text":"$text"}""")
-    private fun answer(seq: Int, text: String) = event(seq, "message.final", """{"itemId":"b$seq","text":"$text"}""")
+    private fun event(seq: Int, type: String, data: String, minute: Int = 24) =
+        parseEnvelope("""{"v":1,"id":"t$seq","seq":$seq,"ts":"2026-12-30T01:$minute:00.000Z","conv":"main","type":"$type","data":$data}""")!!
+    private fun note(seq: Int, text: String, minute: Int = 24) = event(seq, "message.precomment", """{"text":"$text"}""", minute)
+    private fun answer(seq: Int, text: String, minute: Int = 24) = event(seq, "message.final", """{"itemId":"b$seq","text":"$text"}""", minute)
 
     private val stored = ChatState(omo = "ready", lang = UiLanguage.KO).withHistory(listOf(
         event(1, "message.user", """{"text":"사진 정리는 어디까지 됐어? 번역도 알려 줘","trust":"owner"}"""),
@@ -131,6 +132,20 @@ class ChatThreadScreenTest {
     fun theLineBreaksBehindEachMessageInTheLargestText() {
         show(fontScale = 2f)
         broken("large-text")
+    }
+
+    /** Improvement 936: the line runs on beside a head between a notice and its answer, and breaks behind a finished message, where a head follows and where none does. */
+    @Test fun aHeadInsideAPieceDoesNotSplitTheLine() {
+        show()
+        state = chat(ChatState(omo = "ready", lang = UiLanguage.KO).withHistory(listOf(
+            event(1, "message.user", """{"text":"어디까지 됐어?","trust":"owner"}"""),
+            note(2, "보고를 읽고 있습니다."), answer(3, "모두 끝났습니다.", 25), answer(4, "지금 하실 일은 없습니다.", 25), answer(5, "다음 작업을 시작했습니다.", 26),
+        )))
+        for (look in listOf(ThemeChoice.Light, ThemeChoice.Dark)) {
+            theme = look
+            assertEquals("$look", listOf(18f, 18f), gaps(picture("chat-thread-heads-${look.name.lowercase()}")))
+        }
+        assertEquals(3, rule.onAllNodesWithTag("bot-avatar", useUnmergedTree = true).fetchSemanticsNodes().size)
     }
 
     @Test fun talkBackFindsTheNameAndTheReferenceInTheGap() {

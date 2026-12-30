@@ -135,7 +135,7 @@
 /* The picture of the work's own rows: on white with a thin edge, so that it reads the same on a light and on a dark page. */
 .workchat .msg:not(.mine) > .wc-avatar { box-sizing: border-box; overflow: hidden; border: var(--wc-hairline) solid var(--wc-line); background: var(--wc-badge); }
 .wc-avatar img { display: block; width: 100%; height: 100%; }
-.workchat .wc-avatar img[src="zigmini-profile.svg"] { content: url("zigmini-profile.svg#small-ground"); color-scheme: light; }
+.workchat .wc-avatar img[src="zigmini-profile.svg"] { content: url("zigmini-profile.svg#ground"); color-scheme: light; }
 /* A question card stands where the text of a chat row starts. */
 .wc-question { position: relative; padding: 0 0 var(--wc-gap) var(--wc-indent); }
 /* It belongs to the reply above it, whose line goes on beside it. */
