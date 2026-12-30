@@ -205,7 +205,7 @@ button, which has the rim of its material, and the send mode tags and skill butt
 
 Fixed sizes: the glass of a text button 36dp high in a touch height of at least 44dp (30dp in a notice), tool button and
 scroll button 44dp, switch 44x26dp with a 20dp knob, thumbnail 64dp with a 22dp remove mark in a 44dp press, the save mark of
-a picture 34dp in a 44dp press, the clip's menu 280dp wide with rows of at least 44dp, the agent's picture in a head 22dp, row of
+a picture 34dp in a 44dp press, the clip's menu 280dp wide with rows of at least 44dp, the agent's picture in a head 26dp, row of
 a list 60dp, gateway row 64dp, choice row 56dp with a 22dp round mark, large button of the enrollment 48dp, info button 44dp press
 around a 16dp icon, memo text field filling the chat area, chat image max width 280dp (220dp for user photos), slash menu max height
 280dp with its command name capped at 200dp, model picker max width 200dp, table column max width 220dp, skill button
@@ -397,10 +397,10 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   the corner of the inbox item's icon in the bar and in the rail.
 - **Text field**: `OutlinedTextField` with `fieldColors()` (input background, `focus` border while it has the focus, neutral border),
   with 12dp corners (`MoreFieldShape`) on the screens of More and the first screen.
-- **Agent's picture** (`AgentAvatar`): 22dp in the head of a reply from a chat of 600dp, 24dp on a gateway row. A phone shows no picture
-  beside a message, and there is no one-letter avatar. Without an icon of the gateway it is Zig of the BI (improvement 933):
-  `zigmini_profile_small` up to 24dp, with a larger face and bolt and no mouth, and `zigmini_profile` above. The bolt is `zig_bolt`, `#F5B700`
-  in values and `#FFD02E` in values-night, by the theme of the app, not of the device. `web/zigmini-profile.svg` has the same drawings.
+- **Agent's picture** (`AgentAvatar`): 26dp (`HEAD_PICTURE`) in every head of a reply, on a phone too (improvement 937), 24dp on a gateway row. There is
+  no one-letter avatar. Without an icon of the gateway it is Zig of the BI (improvement 933): `zigmini_profile` at every size, with its
+  mouth and no ground of its own. The bolt is `zig_bolt`, `#F5B700` in values and `#FFD02E` in values-night, by the theme of the app, not
+  of the device. The main view of `web/zigmini-profile.svg` is the same drawing.
 - **App icon** (`ic_launcher`): Zig on the deep violet of the BI (`#4F3AA0` to `#322566`), cut by the lower edge. `ic_launcher_monochrome` is the
   same shape in one colour, for the themed icons of Android 13. The start screen of Android 12 and later shows the app icon.
 - **Notification icons:** the small icon is `ic_notify_zig`, and `ic_notify_zig_call`, Zig as an exclamation mark, for a question. The system takes
@@ -419,13 +419,15 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   for the left one, and keeps beside a button like the words. TalkBack hears the user's name with that line and finds the reference
   action there. Tags: `reference-message-<key>`, `reference-action-<seq>`, `read-<key>`.
 - **Reply** (`ReplyRow`): the rows of the agent that follow each other (a notice, an answer, a question card) are one reply
-  under one head: the name (`strong`), the time and a tag. A new day, a message of mine, a line of the gateway or a held
-  message begins the next reply. A later row has no head; TalkBack still finds the agent's name and the reference action in
+  under one head: the agent's picture (26dp, tag `bot-avatar`), the name (`strong`), the time and a tag. A new day, a message of mine, a line of the gateway or a held
+  message begins the next reply. A later row of the same minute has no head; TalkBack still finds the agent's name and the reference action in
   the gap above it. The thin `neutral` line at the left has one piece for each message that is one of its own: an answer that
   can be referred to (`ChatItem.reference()`) and a card. Behind it the line stops for 18dp, and the gap above the next row is
-  18dp high instead of 10dp (`RowPlace.apart`, improvement 918). A notice goes with the message behind it, as on the web. The
-  agent's picture (22dp, tag `bot-avatar`) stands in the head only where the chat is 600dp wide or more: a phone and the 360dp
-  chat of the unfolded screen show none.
+  18dp high instead of 10dp (`RowPlace.apart`, improvement 918). A notice goes with the message behind it, as on the web.
+  Inside a reply a row has a head again when its time is not the time in the head above (hour and minute as they show, improvement 936,
+  `RowPlace.head`), also between a notice and its answer. The line runs on beside such a head and breaks only behind a finished message. In the
+  conversation of a work a step has a head only where it starts a reply. An answer keeps the time it began with when it is done, so no head
+  comes or goes with its end.
 - **Step row** (`StepRow`): the notice the agent sends before longer work, as one row on `deep` with 10dp corners: the info
   icon, the word "Note" in bold, then its text. Tag: `precomment-<key>`.
 - **System line**: a line of the gateway between the messages: the info icon and 12sp text in `muted`, in `dangerInk` for

@@ -113,16 +113,15 @@ most 20 display-width units, Hangul/CJK 2 and ASCII 1; a name too wide stays red
 at the start of each turn, and the 작업 상태 hub shows it when WebGL is unavailable.
 
 The built-in picture of the agent is Zig of the BI (`zigmini-profile.svg`, improvement 933): body `#A99CFF`, face `#1E1838`, bolt `#FFD02E`,
-or `#F5B700` on a light ground. The one file has four views, and style.css picks one by the size and the ground. The two ground views take the
+or `#F5B700` on a light ground. The one file has three views, and style.css and workchat.css pick one by the place and its ground. The two ground views take the
 bolt that fits the `color-scheme` of their place, so no rule asks for the theme (section 2). A picture the user chose has
 another address (`/api/profile/icon?v=…`), so no rule reaches it. app.js tells the two apart by that address too: keep the file's name.
 
 | View | For | Where |
 | --- | --- | --- |
-| the file alone | more than 24px, a ground that is dark in both themes | the head of the page (38px on `--badge`) |
-| `#ground` | more than 24px, the page's own ground | the picture editor (64px) |
-| `#small` | 24px and less, dark in both themes: a larger face and bolt, no mouth | the chat (22px on `--badge`) |
-| `#small-ground` | 24px and less, the page's own ground | the menu (20px); the rows of a work's conversation, on white in both themes, so they set `color-scheme: light` |
+| the file alone | a ground that is dark in both themes | the head of the page (38px) and the rows of the chat (24px), both on `--badge` |
+| `#ground` | the same drawing on the page's own ground | the picture editor (64px); the rows of a work's conversation (24px), on white in both themes, so they set `color-scheme: light` |
+| `#small-ground` | the page's own ground, for the smallest place: a larger face and bolt, no mouth | the menu (20px) |
 
 The icon of the browser's tab is `zigmini-tab.svg`, named by both pages (`index.html` and the setup page, `onboarding-bootstrap/index.html`): Zig
 without a mouth on the deep violet of the BI (`#4F3AA0` to `#322566`). A tab may be light or dark, and without a ground of its own the bolt is lost on
@@ -142,6 +141,13 @@ notice and a step can't be referred to, so they go with the message behind them,
 belongs to the first row that shows behind the message (`.apart`): a hidden step or a hidden thinking neither takes it away nor doubles it,
 also with every step hidden (`.messages.no-steps`). It comes together with that row, so nothing that is being read moves. In a work's
 conversation an answer that ends a turn is followed by a new name, and two question cards in a row have the same 18px between their pieces.
+Inside a reply the picture, the name and the time stand again above words whose hour and minute are not those of the heading above them
+(improvement 936), also between a notice and its answer. A heading always says the time of the words under it. A step has none, and its minute
+counts for nothing; neither does the thinking. A heading breaks no piece of the line, it only takes the room of its own height. Behind a finished message
+the 18px are there with a heading and without one (`.msg.apart`). The mark "answered" stays at the first heading of the reply. In a work's
+conversation a question card has a name above it when it was asked in another minute than the name above says, and the turning mark goes to the
+newest name. An answer keeps the time it began with when it is done, in both chats, so no heading comes or goes with its end. A phone shows the picture
+too, in the same place as a wide page.
 Inside a piece the line has no hole: above a step it is as long as the room it crosses (`--row-under` and `--step-gap`), in both chats.
 Verification: test/unit/rows-web.test.ts and day-lines-web.test.ts (guards doubling as mutation watchers).
 

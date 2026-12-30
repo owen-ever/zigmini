@@ -312,9 +312,9 @@ class ScreensTest {
         rule.onAllNodesWithText(clock("2026-09-26T06:10:00.000Z"), useUnmergedTree = true).assertCountEquals(4)
         val notice = rule.onNodeWithTag("precomment-p2").assertIsDisplayed().getBoundsInRoot()
         assertTrue("the answer $answer follows its notice $notice", answer.top >= notice.bottom)
-        // One day, one line above its first message; a phone shows no picture beside a reply.
+        // One day, one line above its first message; a phone shows the picture in both heads (improvement 937).
         rule.onAllNodesWithTag("day-line").assertCountEquals(1)
-        rule.onAllNodesWithTag("bot-avatar", useUnmergedTree = true).assertCountEquals(0)
+        rule.onAllNodesWithTag("bot-avatar", useUnmergedTree = true).assertCountEquals(2)
         shoot("chat-replies")
     }
 

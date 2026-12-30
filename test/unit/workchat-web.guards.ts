@@ -194,14 +194,14 @@ function world(m: Modules, language: Language = "en") {
 		names: () => ({ user: "Me", main: "Zig" }),
 		stateLabel: ({ state, waitingFor }) => `state ${state}${waitingFor ? ` for ${waitingFor}` : ""}`,
 		draw: {
-			row({ who, bot, tag }) {
+			row({ who, bot, ts, tag }) {
 				const row = high(part(bot ? "msg" : "msg mine"));
 				row.dataset.who = who;
 				if (tag) row.dataset.tag = tag;
 				// As the page draws an agent row: with the picture the user gave main.
 				const avatar = part(bot ? "avatar bot-avatar" : "avatar me-avatar"), body = part("msg-body"), head = part("msg-head");
 				if (bot) m.profile.renderAgentAvatar(avatar as never, "main's own.png");
-				head.append(part(bot ? "msg-name bot" : "msg-name"));
+				head.append(part(bot ? "msg-name bot" : "msg-name"), part("msg-time", ts.slice(11, 16)));
 				body.append(head);
 				row.append(avatar, body);
 				return body;
@@ -254,7 +254,7 @@ function world(m: Modules, language: Language = "en") {
 	const input = () => host.querySelector("textarea") as El;
 	const fire = (target: FakeEl, type: string, more: Record<string, unknown> = {}) => doc.dispatch(target, Object.assign(new FakeEvent(type), more));
 	const key = (target: FakeEl, name: string, more: Record<string, unknown> = {}) => doc.dispatch(target, Object.assign(new FakeEvent("keydown", { key: name, shiftKey: more.shiftKey === true }), more));
-	const frame = (type: string, data: unknown, id: string) => view.frame({ type: `work.chat.${type}`, conv: `work:${id}`, data });
+	const frame = (type: string, data: unknown, id: string, ts = new Date(page.now()).toISOString()) => view.frame({ type: `work.chat.${type}`, conv: `work:${id}`, data, ts });
 	return {
 		doc, host, view, scroller, sent, details, arranged, held, cleared, fetches, uploads, said, text, shown, buttons, button, input, fire, key,
 		/** Whether a part that is on screen says this text of the dictionary. */
@@ -267,7 +267,7 @@ function world(m: Modules, language: Language = "en") {
 		page: (rows: WorkChatRow[], more: { before?: string | null; live?: { itemId: string; text: string } | null; work?: WorkChatWork } = {}, id = "a") =>
 			frame("page", { workId: id, rows, before: null, live: null, work: workOf({ id }), ...more }, id),
 		row: (row: WorkChatRow) => frame("row", { row }, "a"),
-		delta: (itemId: string, delta: string) => frame("delta", { itemId, delta }, "a"),
+		delta: (itemId: string, delta: string, ts?: string) => frame("delta", { itemId, delta }, "a", ts),
 		work: (change: Partial<WorkChatWork>, id = "a") => frame("work", { work: workOf({ id, ...change }) }, id),
 		write: (value: string) => typeText(doc, input(), value),
 		send: () => key(input(), "Enter"),
@@ -340,7 +340,7 @@ function connected(m: Modules, { phone = false, clock = null as { now: number } 
 			return m.decisions.sortedDecisions(state);
 		},
 		decisionById: m.decisions.decisionById, isArtifactReview: m.decisions.isArtifactReview,
-		t: (key: string) => key, nickname: "Me", agentName: "Zig", bubbleIconUrl: () => "icon.svg", timeLabel: (ts: string) => ts,
+		t: (key: string) => key, nickname: "Me", agentName: "Zig", bubbleIconUrl: () => "icon.svg", timeLabel: (ts: string) => ts.slice(11, 16),
 		els: { messages, app: appRoot }, hist: { newest: 7 }, inbox, applyWaits, $: (id: string) => ids[id],
 		side: { work: {
 			select: (id: string | null) => void calls.push(`select ${id}`),
@@ -392,7 +392,7 @@ function connected(m: Modules, { phone = false, clock = null as { now: number } 
 		/** Resolves when the view has drawn again. */
 		drawn: () => new Promise<void>((resolve) => { redrawn.push(resolve); }),
 		/** A frame of the socket, as onServerEvent of app.js hands it to everyone who waits for frames. */
-		frame(value: Record<string, unknown>): void { for (const wait of applyWaits) wait(value); },
+		frame(value: Record<string, unknown>): void { for (const wait of applyWaits) wait({ ts: new Clock().toISOString(), ...value }); },
 		status,
 		/** A press on a card of the work status drawing (web/workstatus.js), which without onTalk does what the card did before. */
 		press: (id: string) => (status.onTalk ? status.onTalk(id) : void calls.push(`before ${id}`)),
@@ -479,8 +479,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		w.page([instruction(1, 1), tool(2, "inProgress"), answer("e1", 3, "done")]);
 		const before = [...w.shown(".msg"), ...w.shown(".approval")];
 		w.row(tool(2, "completed", "out"));
-		w.delta("e2", "ha");
-		w.delta("e2", "lf");
+		w.delta("e2", "ha", at(4));
+		w.delta("e2", "lf", at(4));
 		// The step is the first thing the work did here, so its name stands above it.
 		deepStrictEqual(w.lines(), ["Zig <workchat.tag.instruction>: instruction 1", `${work}: `, "bash [completed] ls\nout", `${work}: done`, "q1", `${work}: half`]);
 		const after = [...w.shown(".msg"), ...w.shown(".approval")];
@@ -930,6 +930,45 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		w.row(ask("completed"));
 		deepStrictEqual(steps(), [2, 1]);
 	} },
+	{ name: "Q03 a question asked in a later minute than the name above it says has a name of its own, and one in the same minute has none", run(m) {
+		const heads = (rows: WorkChatRow[], questions: readonly (readonly [id: string, second: number])[]) => {
+			const w = world(m);
+			w.view.open("a");
+			w.page(rows);
+			w.said.questions = questions.map(([id, second]) => ({ id, at: at(second) }));
+			w.view.questions();
+			return (w.scroller.children[0]!.children as El[]).filter((box) => box.tag === "div").flatMap((box) => box.children as El[])
+				.map((row) => row.classList.contains("wc-question") ? "card" : row.classList.contains("progress") ? "step" : `${row.classList.contains("wc-named") ? "name" : "text"} ${row.querySelector(".msg-time")!.textContent.slice(3)}`);
+		};
+		// Seconds 10 to 59 are one minute, 70 and 80 the next one.
+		deepStrictEqual(heads([], [["q1", 10], ["q2", 59], ["q3", 70], ["q4", 80]]), ["name 00", "card", "card", "name 01", "card", "card"]);
+		// A step says no minute, and the name stands right above the card.
+		deepStrictEqual(heads([tool(70, "completed")], [["q1", 10], ["q2", 75]]), ["name 00", "card", "step", "name 01", "card"]);
+		deepStrictEqual(heads([tool(70, "completed")], [["q1", 10], ["q2", 130]]), ["name 00", "card", "step", "name 02", "card"]);
+		// The name above a step that starts a reply says the minute of the step.
+		deepStrictEqual(heads([tool(10, "completed")], [["q1", 70], ["q2", 80]]), ["name 00", "step", "name 01", "card", "card"]);
+		// What the work says between two questions says its minute too.
+		deepStrictEqual(heads([answer("e1", 70, "thanks")], [["q1", 10], ["q2", 80], ["q3", 130]]), ["name 00", "card", "text 01", "card", "name 02", "card"]);
+	} },
+	{ name: "G06 inside a reply the work's words have a name again in a new minute, the turning mark goes to the newest name, and an answer keeps the time it began with", run(m) {
+		const w = world(m);
+		const heads = () => w.shown(".msg").filter((row) => !row.classList.contains("follow")).map((row) => `${row.querySelector(".msg-time")!.textContent.slice(3)}${row.querySelector(".wc-busy") ? " busy" : ""}`);
+		w.view.open("a");
+		w.page([answer("e1", 10, "first I look"), tool(70, "completed")], { work: workOf({ answering: true }) });
+		deepStrictEqual(heads(), ["00 busy"]);
+		w.row(answer("e2", 110, "one more look"));
+		deepStrictEqual(heads(), ["00", "01 busy"]);
+		// It begins in the minute of the name above it and ends in the next one: nothing comes, goes or moves with its end.
+		w.delta("e3", "do", at(118));
+		w.delta("e3", "ne", at(119));
+		deepStrictEqual(heads(), ["00", "01 busy"]);
+		w.row(answer("e3", 140, "done"));
+		deepStrictEqual(heads(), ["00", "01 busy"]);
+		// The row comes once more, and so does the whole page after a lost connection.
+		w.row(answer("e3", 140, "done."));
+		w.page([answer("e1", 10, "first I look"), answer("e2", 110, "one more look"), answer("e3", 140, "done.")], { work: workOf({ answering: true }) });
+		deepStrictEqual(heads(), ["00", "01 busy"]);
+	} },
 	{ name: "P01 the list follows its end while it is read there, and otherwise stays and offers the way to the new rows", run(m) {
 		const w = world(m);
 		w.view.open("a");
@@ -1141,11 +1180,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const read = () => p.page.host.querySelectorAll(".day-line, .msg, .progress, .system").map((node) => node.classList.contains("day-line") ? node.textContent
 			: `${node.classList.contains("progress") ? "step" : node.classList.contains("system") ? "note" : node.classList.contains("wc-named") ? "name" : "text"}${node.classList.contains("follow") ? " +" : ""}`);
 		// The first step of the new day stands under the name of the work again.
-		const before = ["chat.yesterday · December 27", "text", "chat.today · December 28", "name", "step +", "step +", "text +"];
+		const before = ["chat.yesterday · December 27", "text", "chat.today · December 28", "name", "step +", "step +", "text"];
 		deepStrictEqual(read(), before);
 		clock.now = Date.parse(DEC(29, 0, 1));
 		p.doc.dispatch(p.doc.body, new FakeEvent("visibilitychange"));
-		const after = ["Sunday, December 27", "text", "chat.yesterday · December 28", "name", "step +", "step +", "text +"];
+		const after = ["Sunday, December 27", "text", "chat.yesterday · December 28", "name", "step +", "step +", "text"];
 		deepStrictEqual(read(), after);
 		// A line of the gateway, a text of the user and an answer that is being written can each be the first of the day.
 		const line = { ...note(0, "stopped"), id: "n", at: DEC(29, 0, 1) };
@@ -1287,7 +1326,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 ];
 
 /** The lines that these guards watch: in web/workchat.js what stands where in the list, what is offered, and what a press does; in its style sheet when the turning mark stands still. */
-export const MUTATION_REGIONS: readonly MutationRegion[] = [{ file: "web/workchat.css", anchor: ".wc-turning { --i-size", lines: 4 }, ...[
+export const MUTATION_REGIONS: readonly MutationRegion[] = [{ file: "web/workchat.css", anchor: ".wc-turning { --i-size", lines: 4 },
+	{ file: "web/workchat-state.js", anchor: "const timed = ", lines: 1 }, { file: "web/workchat-state.js", anchor: "function write(" }, ...[
 	"const clearSlot = pictured(", "function toolRow(", "function placed(", "function drawRow(", "function rowOf(", "function settle(", "function drawLive(", "function arrange(", "function render(",
 	"function stick(", "async function loadOlder(", 'scroller.addEventListener("scroll"', "function submit(", "async function stop(", "events() {", "steps(shown) {", "open(workId) {",
 ].map((anchor) => ({ file: "web/workchat.js", anchor, ...(anchor.startsWith("const ") ? { lines: 13 } : {}) }))];

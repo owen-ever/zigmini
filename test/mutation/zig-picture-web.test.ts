@@ -19,7 +19,7 @@ type Change = (line: string) => readonly (readonly [operator: string, after: str
 const each = (operator: string, pattern: RegExp, replace: (match: RegExpExecArray) => string): Change => (line) =>
 	[...line.matchAll(pattern)].map((match) => [operator, line.slice(0, match.index) + replace(match) + line.slice(match.index + match[0].length)] as const);
 
-const OTHER: Readonly<Record<string, string>> = { "#small": "#small-ground", "#small-ground": "#small", "#ground": "", "": "#ground" };
+const OTHER: Readonly<Record<string, string>> = { "#small-ground": "#ground", "#ground": "", "": "#ground" };
 
 const CSS: readonly Change[] = [
 	each("another-view", /(?<=url\("zigmini-profile\.svg)(#[\w-]+)?(?="\))/g, (m) => OTHER[m[1] ?? ""]!),

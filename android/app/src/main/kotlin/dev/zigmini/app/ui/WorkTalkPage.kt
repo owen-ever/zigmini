@@ -11,7 +11,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -225,8 +224,9 @@ internal sealed interface TalkItem {
         override val at: String get() = decision.createdAt
     }
 
-    data class Writing(val live: WorkChatLive, override val at: String) : TalkItem {
+    data class Writing(val live: WorkChatLive) : TalkItem {
         override val key: String get() = live.itemId
+        override val at: String get() = live.at
     }
 
     data class Waiting(val message: WorkMessage<Attachment>) : TalkItem {
@@ -238,8 +238,8 @@ internal sealed interface TalkItem {
     val byWork: Boolean get() = this is Asked || this is Writing || (this is Row && (row is WorkChatRow.Answer || row is WorkChatRow.Tool))
 }
 
-/** The rows of the gateway with each of [questions] where it was asked, then the answer that is being written since [now], then the texts on their way. */
-internal fun talkItems(chat: WorkChatState<Attachment>, questions: List<DecisionInfo>, now: String): List<TalkItem> {
+/** The rows of the gateway with each of [questions] where it was asked, then the answer that is being written, then the texts on their way. */
+internal fun talkItems(chat: WorkChatState<Attachment>, questions: List<DecisionInfo>): List<TalkItem> {
     val items = ArrayList<TalkItem>()
     for (row in chat.rows) {
         // The card of a question says all that its step says.
@@ -250,7 +250,7 @@ internal fun talkItems(chat: WorkChatState<Attachment>, questions: List<Decision
         val at = runCatching { Instant.parse(question.createdAt) }.getOrDefault(Instant.MAX)
         items.add(items.indexOfLast { Instant.parse(it.at) <= at } + 1, TalkItem.Asked(question))
     }
-    chat.live?.let { items.add(TalkItem.Writing(it, now)) }
+    chat.live?.let { items.add(TalkItem.Writing(it)) }
     chat.waiting.mapTo(items) { TalkItem.Waiting(it) }
     return items
 }
@@ -270,12 +270,15 @@ private fun TalkList(state: UiState, actions: AppActions, list: LazyListState, f
     val questions = remember(state.inbox, chat.workId) {
         state.inbox.sorted.filter { it.workId == chat.workId && it.unresolved && !it.securityCheck }.sortedBy { it.createdAt }
     }
-    val writingSince = remember(chat.live?.itemId) { Instant.now().toString() }
-    val items = remember(chat.rows, chat.live, chat.messages, questions, writingSince) { talkItems(chat, questions, writingSince) }
+    val items = remember(chat.rows, chat.live, chat.messages, questions) { talkItems(chat, questions) }
     val zone = remember { ZoneId.systemDefault() }
     val days = remember(zone) { HashMap<String, Int>() }
+    val times = remember { HashMap<String, String>() }
     val places = remember(items, zone) {
-        rowPlaces(items.map { dayOf(it.at, days, zone) }, items.map { it.byWork || (it is TalkItem.Row && it.row is WorkChatRow.Instruction) }, items.map { it is TalkItem.Asked })
+        rowPlaces(
+            items.map { dayOf(it.at, days, zone) }, items.mapIndexed { at, item -> joinsReply(items.getOrNull(at - 1), item) }, items.map { it is TalkItem.Asked },
+            items.map { it is TalkItem.Row && it.row is WorkChatRow.Tool }, items.map { item -> times.getOrPut(item.at) { clock(item.at) } },
+        )
     }
     val end = items.lastOrNull()?.key to (chat.live?.text?.length ?: 0)
     // Saved with the list: Android builds the page anew for a phone that folds or unfolds, and that is no new opening.
@@ -290,8 +293,7 @@ private fun TalkList(state: UiState, actions: AppActions, list: LazyListState, f
     val nearTop by remember(list) { derivedStateOf { list.firstVisibleItemIndex <= 2 } }
     // A request that failed is not asked again by itself: the next scroll towards the start asks.
     LaunchedEffect(nearTop, chat.before, seen != null) { if (nearTop && chat.before != null && seen != null) actions.talk.older() }
-    BoxWithConstraints(modifier.fillMaxWidth()) {
-        val pictures = maxWidth >= PICTURE_MIN_WIDTH
+    Box(modifier.fillMaxWidth()) {
         val today = LocalDate.now(zone).toEpochDay().toInt()
         LazyColumn(
             Modifier.fillMaxSize().keepsPlace(list, items.size) { follow.on }.nestedScroll(follow.hand).testTag("work-talk-rows"),
@@ -301,9 +303,8 @@ private fun TalkList(state: UiState, actions: AppActions, list: LazyListState, f
                 val place = places.getOrNull(index)
                 Column {
                     place?.day?.let { day -> DayLine(remember(day, today, lang) { dayLabel(day, today, lang) }) }
-                    val follows = place?.follows == true && joinsReply(items.getOrNull(index - 1), item)
                     val next = (items.getOrNull(index + 1) as? TalkItem.Row)?.row
-                    TalkRow(item, follows, apart = follows && place?.apart == true, onTheWay = next is WorkChatRow.Tool, pictures, state, actions)
+                    TalkRow(item, place?.head, place?.follows == true, place?.apart == true, onTheWay = next is WorkChatRow.Tool, state, actions)
                 }
             }
         }
@@ -327,11 +328,11 @@ private fun TalkList(state: UiState, actions: AppActions, list: LazyListState, f
 }
 
 /**
- * One row in the parts of the app's chat, behind a question [apart] from it as there. [onTheWay]: a step follows, so what the work said
- * here is no answer but a word on its way.
+ * One row in the parts of the app's chat, behind a question [apart] from it as there. [time] is what its head shows, null for none. [onTheWay]: a step
+ * follows, so what the work said here is no answer but a word on its way.
  */
 @Composable
-private fun TalkRow(item: TalkItem, follows: Boolean, apart: Boolean, onTheWay: Boolean, pictures: Boolean, state: UiState, actions: AppActions) {
+private fun TalkRow(item: TalkItem, time: String?, follows: Boolean, apart: Boolean, onTheWay: Boolean, state: UiState, actions: AppActions) {
     val main = LocalProfile.current
     // The work has a name of its own and always the product's picture, whatever picture main has.
     val work = ProfileLook(tr(WorkChatStrings, "workchat.speaker", "id" to state.talk.workId.orEmpty().take(8)), null, main.userName)
@@ -341,24 +342,24 @@ private fun TalkRow(item: TalkItem, follows: Boolean, apart: Boolean, onTheWay: 
                 if (row.images.isNotEmpty()) UserImages(row.images, state.serverUrl)
                 if (row.text.isNotBlank()) Bubble(row.text, scrolls = false)
             }
-            is WorkChatRow.Instruction -> ReplyRow(main, clock(row.at), tr(WorkChatStrings, "workchat.tag.instruction"), follows = false, picture = pictures) {
+            is WorkChatRow.Instruction -> ReplyRow(main, time, tr(WorkChatStrings, "workchat.tag.instruction"), follows = false) {
                 CopyOnSelect { AnswerDiagramText(row.text, state.serverUrl, streaming = false) }
             }
-            is WorkChatRow.Answer -> ReplyRow(work, clock(row.at), null, follows, pictures, apart) {
+            is WorkChatRow.Answer -> ReplyRow(work, time, null, follows, apart) {
                 if (onTheWay && !row.ends) OnTheWay(row.text) else CopyOnSelect { AnswerDiagramText(row.text, state.serverUrl, streaming = false) }
             }
-            is WorkChatRow.Tool -> ReplyRow(work, clock(row.at), null, follows, pictures, apart) { ToolStep(row) }
+            is WorkChatRow.Tool -> ReplyRow(work, time, null, follows, apart) { ToolStep(row) }
             is WorkChatRow.Note -> SystemRow(
                 if (row.kind == WorkNoteKind.Error && !row.text.isNullOrBlank()) tr(WorkChatStrings, "workchat.note.errorText", "text" to row.text.orEmpty())
                 else tr(WorkChatStrings, "workchat.note.${row.kind.name}"),
                 error = row.kind == WorkNoteKind.Error,
             )
         }
-        is TalkItem.Asked -> ReplyRow(work, clock(item.at), sx("screens.question"), follows, pictures, apart) {
+        is TalkItem.Asked -> ReplyRow(work, time, sx("screens.question"), follows, apart) {
             val card = remember(item.decision) { ChatItem.Action(item.key, item.at, item.decision.asActionRequest(), resolved = null) }
             ActionCard(card, state.inbox, online = state.connection == GatewaySocket.State.OPEN, actions)
         }
-        is TalkItem.Writing -> ReplyRow(work, clock(item.at), null, follows, pictures, apart) {
+        is TalkItem.Writing -> ReplyRow(work, time, null, follows, apart) {
             CopyOnSelect { AnswerDiagramText(item.live.text, state.serverUrl, streaming = true) }
         }
         is TalkItem.Waiting -> WaitingRow(item.message, actions)

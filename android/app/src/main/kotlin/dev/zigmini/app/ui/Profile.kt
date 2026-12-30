@@ -35,20 +35,17 @@ internal fun profileLook(state: UiState) =
 /** Outside [ZigApp] the language is [LocalUiLanguage]'s default, English, so the default names are English too. */
 val LocalProfile = compositionLocalOf { ProfileLook(agentDisplayName(null, UiLanguage.EN), null, userDisplayName(null, UiLanguage.EN)) }
 
-/** The built-in picture for [size] dp: at 24dp and less Zig has a larger face and no mouth, so that its eyes and its bolt still read. */
-internal fun builtInPicture(size: Int): Int = if (size <= 24) R.drawable.zigmini_profile_small else R.drawable.zigmini_profile
-
 /**
  * The built-in Zig in the colours of the app's theme: on a light page its bolt is darker (`zig_bolt` in values and values-night).
  * The user may choose a theme that the device does not have, so the theme is told to the resources here.
  */
 @Composable
-private fun builtInZig(size: Int): ImageVector {
+private fun builtInZig(): ImageVector {
     val context = LocalContext.current
     val night = if (Zig.dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
-    return remember(context, night, size) {
+    return remember(context, night) {
         val look = Configuration(context.resources.configuration).apply { uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night }
-        ImageVector.vectorResource(null, context.createConfigurationContext(look).resources, builtInPicture(size))
+        ImageVector.vectorResource(null, context.createConfigurationContext(look).resources, R.drawable.zigmini_profile)
     }
 }
 
@@ -59,7 +56,7 @@ internal fun AgentAvatar(image: ImageBitmap?, name: String, modifier: Modifier =
         if (image != null) {
             Image(image, contentDescription = name, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize().clip(CircleShape).testTag("agent-avatar-custom"))
         } else {
-            Image(builtInZig(size), contentDescription = name, modifier = Modifier.matchParentSize().testTag("agent-avatar-default"))
+            Image(builtInZig(), contentDescription = name, modifier = Modifier.matchParentSize().testTag("agent-avatar-default"))
         }
     }
 }

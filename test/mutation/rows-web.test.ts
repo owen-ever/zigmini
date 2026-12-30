@@ -14,7 +14,7 @@ const SPEC: GuardSpec = {
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {
-	"web/rows.js#boolean-flip#0#let reply = null, over = false;":
+	"web/rows.js#boolean-flip#0#let reply = null, shown, over = false;":
 		"`over` is read only for a row that follows. Such a row has the heading of its reply before it in the same call, and that row is spoken and no thinking, so it always shows and sets `over` first.",
 };
 
