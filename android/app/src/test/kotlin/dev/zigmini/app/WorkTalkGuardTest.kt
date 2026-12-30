@@ -343,17 +343,23 @@ internal fun talkRowsGuards(rows: TalkRows) {
 internal class TalkMutant(val id: String, val excluded: String?, val guards: () -> Unit)
 
 private class TalkMutator(
-    target: String, private val names: Set<String>, equivalent: Map<Regex, String>, private val run: (Class<*>) -> Unit,
-) : CodeMutator(target, { it.substringBefore('$') in names }, nullReturns(target) { it.substringBefore('$') in names } + equivalent) {
+    target: String, private val names: Set<String>, private val proven: Map<Regex, String>, private val run: (Class<*>) -> Unit,
+) : CodeMutator(
+    target, { it.substringBefore('$') in names },
+    nullReturns(target) { it.substringBefore('$') in names } + unseenByAnyInput(target) { it.substringBefore('$') in names } + proven,
+) {
     private val short = target.substringAfterLast('.')
 
     fun check() = run(load(original))
 
     /**
-     * The int constants of [CodeMutator] are used only where they are a status: elsewhere they are the placeholders and masks of a copy,
-     * which no input can observe. In their place a mutant leaves out one value that a copy sets, so the copy keeps the old one.
+     * The int constants of [CodeMutator] are used only from 128 on, where they are a status or a mask that says which values a call leaves
+     * to their defaults: the small ones are the placeholders of a copy, which no input can observe. In their place a mutant leaves out one
+     * value that a copy sets, so the copy keeps the old one. A mask that [proven] names has to be there still: other fields give other masks.
      */
     fun mutants(): List<TalkMutant> {
+        val compiled = all()
+        for (known in proven.keys) check(compiled.any { known.matches(it.id) }) { "$short has no mutant $known any more: look at its reason again" }
         val node = ClassNode().also { ClassReader(original).accept(it, 0) }
         val copies = node.methods.filter { it.name.substringBefore('$') in names }.flatMap { method ->
             method.instructions.toArray().filterIsInstance<MethodInsnNode>().filter { it.name == "copy\$default" }.flatMap { call ->
@@ -363,7 +369,7 @@ private class TalkMutator(
                 }
             }
         }
-        val others = all().filter { "@SIPUSH#" in it.id || !it.id.substringAfterLast(':').matches(Regex("-?\\d+to-?\\d+")) }
+        val others = compiled.filter { "@SIPUSH#" in it.id || !it.id.substringAfterLast(':').matches(Regex("-?\\d+to-?\\d+")) }
         return (copies + others).map { TalkMutant("$short.${it.id}", excludedReason(it)) { run(load(bytesOf(it))) } }
     }
 }
@@ -375,7 +381,10 @@ private val TALK_MUTATORS = listOf(
             "getDraft", "getWaiting", "getAnswering", "getCanWrite", "getCanStopAnswer", "getCanStopWork", "getCanReopen", "opened", "closed", "accepted", "finished", "toldOf", "without",
             "with", "paged", "olderAsked", "olderAnswered", "drafted", "sent", "answered", "retried", "discarded", "changed", "stopAsked", "stopAnswered",
         ),
-        emptyMap(),
+        mapOf(
+            Regex("closed@SIPUSH#0:639to638") to "bit 1 leaves workId to its default, null; without it the constructor takes the null that the call passes in its place",
+            Regex("sent@SIPUSH#0:192to193") to "bit 1 would leave the id of a WorkMessage to its default; it has none, and the constructor reads only the bits 64 and 128",
+        ),
     ) { talkStateGuards(TalkState.of(it)) },
     TalkMutator(
         "dev.zigmini.core.WorkChatKt",
