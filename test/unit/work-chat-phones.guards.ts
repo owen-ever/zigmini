@@ -15,7 +15,7 @@ import { testTrashEnv } from "../fixtures/owned-temp.ts";
 
 const ROOT = join(import.meta.dir, "../..");
 const AGENT = "zigmini-android/work-chat-phones";
-const TITLE = "Sort the shelf", ORDER = "Sort the shelf by colour.";
+const TITLE = "Sort the shelf";
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/main.ts", anchor: "if (encrypted && url.pathname === ENROLL_REQUEST_PATH) {", lines: 5 },
@@ -48,7 +48,7 @@ export async function startPhones(main: string): Promise<Phones> {
 	writeFileSync(join(home, "access.json"), JSON.stringify({ choice: "lan", url: `http://127.0.0.1:${plainPort}` }));
 	const store = new Store(dataDir);
 	const { work, command } = store.createWork({ ownerConv: "main", title: TITLE, goal: "a tidy shelf", cwd, sessionPath: join(root, "sessions", "work.jsonl"), requestKey: "work-chat-phones",
-		sourceSessionPath: join(root, "sessions", "main.jsonl"), payload: { instructions: ORDER } });
+		sourceSessionPath: join(root, "sessions", "main.jsonl"), payload: { instructions: "Sort the shelf by colour." } });
 	store.setWorkCommandDelivery(command.id, "accepted");
 	const phone = (encrypted: boolean): Phone => {
 		const { id, secret, code } = newDeviceCredentials();
@@ -140,10 +140,11 @@ export const GUARDS: readonly Guard<Phones>[] = [
 		for (const [kind, base] of ports(g)) {
 			const caller = { name: `approved phone, ${kind} port`, base, credential: g.approved[kind].credential }, socket = await watching(g, caller), text = `from the ${kind} port ${crypto.randomUUID()}`;
 			try {
-				const page = await ask(caller, `/api/works/${g.work}/chat`);
-				deepStrictEqual([page.status, ((await page.json()) as { rows: { text?: string }[] }).rows[0]?.text], [200, ORDER], caller.name);
 				strictEqual((await ask(caller, `/api/works/${g.work}/chat/messages`, json({ id: crypto.randomUUID(), text }))).status, 200, caller.name);
 				await socket.wait("its own text", says(text));
+				const page = await ask(caller, `/api/works/${g.work}/chat`);
+				strictEqual(page.status, 200, caller.name);
+				ok(((await page.json()) as { rows: { text?: string }[] }).rows.some((row) => row.text === text), `${caller.name} reads its own text`);
 			} finally { socket.close(); }
 		}
 	} },
