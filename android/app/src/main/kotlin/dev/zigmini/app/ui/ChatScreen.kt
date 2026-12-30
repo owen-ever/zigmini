@@ -1202,7 +1202,10 @@ private fun ChatNotices(state: UiState, actions: AppActions, appUpdate: Boolean,
         }
         if (update != null) {
             NoticeDivider(rows++ > 0)
-            NoticeRow(ZigIcons.Download, update, textModifier = Modifier.testTag("update-line"))
+            NoticeRow(
+                ZigIcons.Download, update, textModifier = Modifier.testTag("update-line"),
+                action = if (state.updateEnded) ({ NoticeClose(sx("screens.update.close"), "update-line-close", actions.closeUpdateLine) }) else null,
+            )
         }
         if (force != null) {
             NoticeDivider(rows++ > 0)
@@ -1252,6 +1255,14 @@ private fun NoticeButton(label: String, tag: String, enabled: Boolean = true, on
     }
 }
 
+/** The quiet close at the end of a notice, in a 44dp press. */
+@Composable
+private fun NoticeClose(label: String, tag: String, onClick: () -> Unit) {
+    Box(Modifier.size(44.dp).testTag(tag).pressable(HEADER_PRESS_CORNER, onClick = onClick).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
+        Icon(ZigIcons.X, contentDescription = null, tint = Zig.warnInk, modifier = Modifier.size(16.dp))
+    }
+}
+
 /**
  * Plan Todo 22: the active gateway's new version; the close at its end hides it until the next connection. An npm install
  * ([dev.zigmini.app.VersionNotice.updatable]) also gets the "업데이트" button, which asks for a confirmation first (plan Todo 48).
@@ -1261,7 +1272,6 @@ private fun NoticeButton(label: String, tag: String, enabled: Boolean = true, on
 private fun VersionNoticeBar(notice: dev.zigmini.app.VersionNotice, dismiss: () -> Unit, busy: Boolean, update: () -> Unit, waiting: Int, openInbox: () -> Unit) {
     val lang = LocalUiLanguage.current
     val held = if (notice.updatable) dev.zigmini.core.pendingQuestionsText(waiting, lang) else null
-    val dismissLabel = sx("screens.update.dismiss")
     var confirming by remember { mutableStateOf(false) }
     if (confirming) {
         AlertDialog(
@@ -1278,9 +1288,7 @@ private fun VersionNoticeBar(notice: dev.zigmini.app.VersionNotice, dismiss: () 
     }
     NoticeRow(ZigIcons.Download, dev.zigmini.app.versionNoticeText(notice, lang), Modifier.testTag("version-notice")) {
         if (notice.updatable) NoticeButton(if (busy) sx("screens.update.busy") else sx("screens.update.button"), "version-update", enabled = !busy && held == null) { confirming = true }
-        Box(Modifier.size(44.dp).pressable(HEADER_PRESS_CORNER, onClick = dismiss).semantics { contentDescription = dismissLabel }, contentAlignment = Alignment.Center) {
-            Icon(ZigIcons.X, contentDescription = null, tint = Zig.warnInk, modifier = Modifier.size(16.dp))
-        }
+        NoticeClose(sx("screens.update.dismiss"), "version-notice-close", dismiss)
     }
     if (held != null) NoticeRow(ZigIcons.Inbox, held, textModifier = Modifier.testTag("version-update-questions")) {
         NoticeButton(sx("screens.update.openInbox"), "version-update-open-inbox", onClick = openInbox)

@@ -291,8 +291,10 @@ data class UiState(
     val versionNotice: VersionNotice? = null,
     /** Improvement 114: the active gateway's running version (`current` of `/api/update/status`, `version.available`); null when unknown. */
     val gatewayVersion: String? = null,
-    /** The active gateway's update progress or result (`update.progress`, `update.result`); null shows nothing. */
+    /** What the active gateway's update does now, why it failed, or why this phone's request for one did not start; null shows nothing. */
     val updateLine: String? = null,
+    /** [updateLine] tells how something ended and has a close button; the line of an update that runs goes by itself (bug 961). */
+    val updateEnded: Boolean = false,
     /** The notice's update button sent `POST /api/update` and waits for its answer or the `update.result` (plan Todo 48). */
     val updateBusy: Boolean = false,
     val speaking: Boolean = false,
@@ -1114,6 +1116,7 @@ class AppModel internal constructor(
         accountLoginWatch?.cancel()
         usageLoad?.cancel()
         workDetailLoad?.cancel()
+        updateLoad?.cancel()
         talks.lost()
         usageAskedAt = null
         workDetailsMissing = false
@@ -1129,7 +1132,7 @@ class AppModel internal constructor(
                 security = SecurityHolds(), allowedValues = SecurityAllowedValues(), securityBaseline = SecurityBaseline(),
                 commands = null, commandsLoading = false, commandsError = null, activity = null,
                 workStatus = null, manual = null, referenceConv = null, draftReferences = emptyList(),
-                appUpdate = null, appDownloadBusy = false, voiceInstall = null, updateBusy = false, accounts = AccountsState(),
+                appUpdate = null, appDownloadBusy = false, voiceInstall = null, updateBusy = false, updateLine = null, updateEnded = false, accounts = AccountsState(),
                 newSessionRequest = null, forceStatus = null, usage = UsageView(), workDetail = null, workTalks = false, talk = WorkTalk(),
             )
         }
@@ -1146,6 +1149,7 @@ class AppModel internal constructor(
             // The preview asked again after a refusal answers one socket: a lost connection ends that wait.
             heldRotate = null
             talks.lost()
+            updateLoad?.cancel()
             connectionGeneration++
             notificationGeneration++
         }
@@ -1216,7 +1220,7 @@ class AppModel internal constructor(
                 loadNotificationSettings()
                 loadVoiceInstall()
                 loadUpdateStatus()
-                if (_ui.value.updateBusy) loadUpdateState()
+                loadUpdateState()
                 loadAppVersion()
                 loadAccounts()
             }
@@ -1349,8 +1353,13 @@ class AppModel internal constructor(
                 // A finished install can turn voice on without a voice.updated frame (setting on AND installed.json).
                 if (progress.state == "done") loadVoiceSetting()
             }
-            "update.progress", "update.result" -> updateLineOf(e.type, e.data)?.let { line ->
-                _ui.update { it.copy(updateLine = line, updateBusy = it.updateBusy && e.type != "update.result") }
+            "update.progress" -> updateLineOf(e.type, e.data, _ui.value.uiLanguage)?.let { line ->
+                updateEvents++
+                showRunningUpdate(line)
+            }
+            "update.result" -> {
+                updateEvents++
+                settleUpdate(e.data)
             }
             "version.available" -> versionNoticeOf(e.data)?.let { notice ->
                 versionEvents++
@@ -2773,7 +2782,10 @@ class AppModel internal constructor(
 
     private fun applyUiLanguage(lang: UiLanguage) {
         session.entry?.let { gateways.settings(it.gatewayId).edit().putString(GatewayStore.KEY_UI_LANGUAGE, lang.wire).apply() }
+        val changed = _ui.value.uiLanguage != lang
         _ui.update { it.copy(uiLanguage = lang) }
+        // The gateway words an update's step and failure in the saved language, so they are read again in the new one.
+        if (changed && _ui.value.updateLine != null) loadUpdateState()
     }
 
     /** Counts `fonts.updated` frames and saves so a slower `GET /api/settings/fonts` never overwrites a newer pick. */
@@ -3292,23 +3304,69 @@ class AppModel internal constructor(
 
     fun dismissVersionNotice() = _ui.update { it.copy(versionNotice = null) }
 
+    /** Counts the update's frames and this phone's requests, so a slower `GET /api/update/state` never overwrites newer news. */
+    private var updateEvents = 0
+    private var updateLoad: Job? = null
+    /** This phone's `POST /api/update` on its way: its answer says whether an update runs, not a state read before the update was written. */
+    private var updateRequest: Job? = null
+    /** The failed update [UiState.updateLine] tells about. */
+    private var failedUpdate: String? = null
+    /** [UiState.updateLine] answers this phone's own press and tells about no update, so a state that is read leaves it to its close button. */
+    private var updateRefused = false
+
     /**
-     * Plan Todo 48: the gateway sends `update.result` once and the update restarts it, so a reconnect while the button waits
-     * reads `GET /api/update/state`: a recorded result or no running update ends the wait and shows the result line.
+     * The gateway sends each step and the result of an update once, to the phones connected at that moment, and the update itself
+     * cuts their connection. So every connection reads the state, whoever asked for the update. Bug 961: only a phone whose own
+     * button had asked did, and the row of an update asked for on the web stayed after its end. While the phone still shows or
+     * awaits a running update, a read that failed is asked again.
      */
-    private fun loadUpdateState() = scope.launch {
-        val gateway = _ui.value.activeGateway
-        val state = try {
-            if (testHooks != null) testHooks.updateState() else remote { updateState() }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w("AppModel", "could not read the update state", e)
-            return@launch
+    private fun loadUpdateState() {
+        updateLoad?.cancel()
+        updateLoad = scope.launch {
+            val before = updateEvents
+            var state = readUpdateState()
+            while (state == null && before == updateEvents && (_ui.value.updateBusy || (_ui.value.updateLine != null && !_ui.value.updateEnded))) {
+                delay(POLL_MS)
+                state = readUpdateState()
+            }
+            if (state == null || before != updateEvents || updateRequest?.isActive == true) return@launch
+            val settled = updateSettledOf(state, System.currentTimeMillis())
+            if (settled == null) updateLineOf("update.progress", state, _ui.value.uiLanguage)?.let(::showRunningUpdate)
+            else if (!updateRefused) settleUpdate(settled.result)
         }
-        val settled = updateSettledOf(state, System.currentTimeMillis()) ?: return@launch
-        val line = settled.result?.let { updateLineOf("update.result", it) }
-        _ui.update { if (it.activeGateway != gateway || !it.updateBusy) it else it.copy(updateBusy = false, updateLine = line ?: it.updateLine) }
+    }
+
+    /** Null when the gateway did not answer. */
+    private suspend fun readUpdateState(): JsonElement? = try {
+        if (testHooks != null) testHooks.updateState() else remote { updateState() }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w("AppModel", "could not read the update state", e)
+        null
+    }
+
+    private fun showRunningUpdate(line: String) {
+        failedUpdate = null
+        updateRefused = false
+        _ui.update { it.copy(updateLine = line, updateEnded = false) }
+    }
+
+    /** An update ended ([result]: its `update.result` payload), or none runs. Only a failed one leaves a row, until it is closed. */
+    private fun settleUpdate(result: JsonElement?) {
+        val id = updateIdOf(result)
+        val closed = id != null && id == session.entry?.let { gateways.settings(it.gatewayId).getString(KEY_CLOSED_UPDATE, null) }
+        val line = if (closed) null else updateLineOf("update.result", result, _ui.value.uiLanguage)
+        failedUpdate = id
+        updateRefused = false
+        _ui.update { it.copy(updateBusy = false, updateLine = line, updateEnded = line != null) }
+    }
+
+    /** The close of a row that tells how something ended. The gateway keeps its last result, so a failed update stays closed by its id. */
+    fun closeUpdateLine() {
+        failedUpdate?.let { id -> session.entry?.let { gateways.settings(it.gatewayId).edit().putString(KEY_CLOSED_UPDATE, id).apply() } }
+        updateRefused = false
+        _ui.update { it.copy(updateLine = null, updateEnded = false) }
     }
 
     /**
@@ -3320,16 +3378,26 @@ class AppModel internal constructor(
         val notice = state.versionNotice ?: return
         if (!notice.updatable || state.updateBusy || state.inbox.badge > 0) return
         val gateway = state.activeGateway
-        _ui.update { it.copy(updateBusy = true, updateLine = tx("app.updateRequesting", "current" to notice.current, "latest" to notice.latest)) }
-        scope.launch {
+        updateEvents++
+        showRunningUpdate(tx("app.updateRequesting", "current" to notice.current, "latest" to notice.latest))
+        _ui.update { it.copy(updateBusy = true) }
+        updateRequest = scope.launch {
+            // An update that is under way refuses another one; that line goes with that update.
+            var underWay = false
             val refusal = try {
-                updateRefusalText(if (testHooks != null) testHooks.requestUpdate(notice.latest) else remote { requestUpdate(notice.latest) }, _ui.value.uiLanguage)
+                val answer = if (testHooks != null) testHooks.requestUpdate(notice.latest) else remote { requestUpdate(notice.latest) }
+                underWay = answer.code == "in_progress"
+                updateRefusalText(answer, _ui.value.uiLanguage)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 describe(e, tx("app.action.update"))
             }
-            if (refusal != null) _ui.update { if (it.activeGateway == gateway) it.copy(updateBusy = false, updateLine = refusal) else it }
+            if (refusal != null && _ui.value.activeGateway == gateway) {
+                failedUpdate = null
+                updateRefused = !underWay
+                _ui.update { it.copy(updateBusy = false, updateLine = refusal, updateEnded = true) }
+            }
         }
     }
 
@@ -3754,6 +3822,9 @@ class AppModel internal constructor(
         /** The side of the usage this device shows: one value for every gateway, so it stays in the app's own preferences. */
         const val KEY_USAGE_SIDE = "usage_side"
         const val KEY_SIDE_FOLDED = "side_folded"
+
+        /** The failed update whose row the user closed, in each gateway's own settings. */
+        const val KEY_CLOSED_UPDATE = "closed_update"
         const val POLL_MS = 2_000L
         const val HISTORY_PAGE = 100
 
