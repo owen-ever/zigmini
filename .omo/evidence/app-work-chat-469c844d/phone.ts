@@ -47,7 +47,8 @@ const first = given.get("first") ?? "merged";
 given.delete("first");
 const daily = given.get("daily") === "yes", stopAfter = Number(given.get("stop") ?? Infinity);
 given.delete("daily");
-const traced = given.get("trace") === "yes", upgradeFrom = given.get("from"), ringWith = given.get("ring");
+const traced = given.get("trace") === "yes", upgradeFrom = given.get("from"), ringWith = given.get("ring"), focusWith = given.get("focus");
+given.delete("focus");
 given.delete("from");
 given.delete("ring");
 given.delete("trace");
@@ -598,7 +599,8 @@ const onBoard = (nodes: Node[]) => card("running")(nodes) !== undefined && card(
 const pictureName = (scene: Scene, part?: string) => `${String(SCENES.indexOf(scene) + 1).padStart(2, "0")}-${scene}${part ? `-${part}` : ""}-${shownSize === OPENED ? "fold" : scene.startsWith("fold-") ? "foldclosed" : "phone"}-${lang}-${shownTheme}`;
 const shoot = async (scene: Scene, part?: string) => { await Bun.write(join(out, `${pictureName(scene, part)}.png`), await run("adb", API, "exec-out", "screencap", "-p")); };
 /** Records the screen while [body] runs. Android writes the end of the file when the recorder is asked to stop, and the recorder ends after that. */
-async function film(scene: Scene, body: () => Promise<void>): Promise<void> {
+const film = (scene: Scene, body: () => Promise<void>) => record(join(out, `${pictureName(scene)}.mp4`), body);
+async function record(file: string, body: () => Promise<void>): Promise<void> {
 	await shell("rm -f /sdcard/film.mp4");
 	const recording = shell("screenrecord --bit-rate 12000000 --time-limit 120 /sdcard/film.mp4").then(() => "", said);
 	await settled("the recorder writes", async () => await shell("[ -e /sdcard/film.mp4 ] && pidof screenrecord || true") !== "", 15);
@@ -606,7 +608,7 @@ async function film(scene: Scene, body: () => Promise<void>): Promise<void> {
 		await shell("pkill -INT screenrecord; true");
 		await recording;
 	}
-	await Bun.write(join(out, `${pictureName(scene)}.mp4`), await run("adb", API, "exec-out", "cat", "/sdcard/film.mp4"));
+	await Bun.write(file, await run("adb", API, "exec-out", "cat", "/sdcard/film.mp4"));
 	await shell("rm -f /sdcard/film.mp4");
 }
 /** How long a person looks at a screen in a film before the next press. */
@@ -1103,6 +1105,102 @@ async function phone(gateway: Gateway): Promise<void> {
 			console.log(`RING ${app}: focused item ${/content-desc="([^"]*)"/.exec(focused)?.[1] || /text="([^"]*)"/.exec(focused)?.[1] || (focused ? "without a name" : "none")} ${/bounds="([^"]*)"/.exec(focused)?.[1] ?? ""}`);
 			check(`ring: ${app} was looked at`, true);
 		}
+		return;
+	}
+	/** Where the focus is: under a finger nowhere on the bar, with the keys of a keyboard where they went. The second app is the one before the repair. */
+	const focusRun = async (app: string, repaired: boolean) => {
+		const snap = async (name: string) => { await Bun.write(join(out, `${app}-${name}.png`), await run("adb", API, "exec-out", "screencap", "-p")); };
+		const pages = [W.chat, W.inbox, W.work, W.more];
+		/** The item of the bar that has the focus, else what else has it, else nothing. */
+		const focus = async () => {
+			const xml = await shell("uiautomator dump /sdcard/f.xml >/dev/null 2>&1; cat /sdcard/f.xml; rm -f /sdcard/f.xml");
+			const nodes = [...xml.matchAll(/<node ([^>]*)>/g)].map(([, line]) => ({ line: line!, box: (/bounds="([^"]*)"/.exec(line!)?.[1]?.match(/\d+/g) ?? []).map(Number) as [number, number, number, number] }));
+			const has = nodes.filter(({ line, box }) => line.includes('focused="true"') && box[3] - box[1] < 1500).at(-1);
+			if (!has) return { bar: undefined, what: "nothing" };
+			const [l, t, r, b] = has.box, all = await look();
+			const bar = pages.find((page) => { const item = barItem(page)(all); if (!item) return false; const [x, y] = at(item).split(" ").map(Number) as [number, number]; return x >= l && x < r && y >= t && y < b && t > 1900; });
+			return { bar, what: bar ?? `${/class="([^"]*)"/.exec(has.line)?.[1]?.split(".").at(-1)} [${has.box}]` };
+		};
+		const told = async (step: string) => { const now = await focus(); console.log(`FOCUS ${app} ${step}: ${now.what}`); return now; };
+		await beat(12_000);
+		await shell(`am force-stop ${PKG}`);
+		await start();
+		await until("the menu", barItem(W.work), 60);
+		await beat(3000);
+		// By finger only.
+		const under: string[] = [];
+		const finger = async (step: string) => { await beat(1500); await snap(step); const { bar } = await told(step); if (bar) under.push(`${step}: ${bar}`); };
+		await finger("1-chat");
+		await pressBar(W.inbox); await finger("2-inbox");
+		await pressBar(W.more); await finger("3-more");
+		await pressBar(W.work); await until("the board", onBoard); await finger("4-work");
+		await openWork("running"); await finger("5-conversation");
+		if (repaired) check("focus: from page to page by finger the bar has no focus", under.length === 0, under);
+		else check("focus: the app before the repair shows the frame in the same steps", under.length > 0, under);
+		// The keyboard of the phone comes and goes.
+		await pressBar(W.chat);
+		const rest = (await resting("the bar", barItem(W.work))).top;
+		const place = await resting("the message field", (nodes) => editors(nodes).at(-1));
+		await record(join(out, `${app}-keyboard.mp4`), async () => {
+			await beat(800);
+			await tap(place);
+			await settled("the keyboard is up", keyboardUp, 15);
+			await beat(2000);
+			await shell(BACK);
+			await beat(2500);
+		});
+		await tap(await resting("the message field again", (nodes) => editors(nodes).at(-1)));
+		await settled("the keyboard is up", keyboardUp, 15);
+		await beat(1500);
+		await snap("6-keyboard-open");
+		check(`focus: ${app}: the bar is away while the keyboard is open`, barItem(W.work)(await look()) === undefined);
+		// Keys while the keyboard is open: whatever has the focus then, the bar has not.
+		const wrong: string[] = [];
+		for (const [name, keys] of [["down", "input keyevent 20"], ["down", "input keyevent 20"], ["right", "input keyevent 22"], ["back tab", "input keycombination 59 61"], ["tab", "input keyevent 61"]] as const) {
+			if (!await keyboardUp()) { console.log(`FOCUS ${app} the keyboard went away before ${name}`); break; }
+			await shell(keys);
+			await beat(700);
+			const up = await keyboardUp(), now = await told(`keyboard ${up ? "open" : "closed"}, key ${name}`);
+			if (up && now.bar) wrong.push(`${name}: ${now.bar}`);
+		}
+		check(`focus: ${app}: no key brings the focus to the bar while the keyboard is open`, wrong.length === 0, wrong);
+		await keyboardAway();
+		const again = (await resting("the bar again", barItem(W.work))).top;
+		check(`focus: ${app}: the bar is back at its place after the keyboard`, again === rest, { rest, again });
+		// The keys of a keyboard, from the More page, which has no field that takes the tab for itself.
+		await pressBar(W.more);
+		await beat(1500);
+		let reached = await focus(), tabs = 0;
+		while (reached.bar !== W.inbox && tabs < 40) { await shell("input keyevent 61"); tabs++; await beat(250); reached = await focus(); }
+		console.log(`FOCUS ${app} ${tabs} tabs lead to ${reached.what}`);
+		await snap("7-tab-inbox");
+		check(`focus: ${app}: the tab key reaches the inbox in the bar`, reached.bar === W.inbox, reached.what);
+		await shell("input keyevent 22");
+		await beat(700);
+		const right = await told("arrow to the right");
+		await snap("8-arrow-work");
+		check(`focus: ${app}: the arrow goes on to the work`, right.bar === W.work, right.what);
+		await shell("input keyevent 21; input keyevent 66");
+		await beat(2000);
+		await told("the inbox, opened by the enter key");
+		await snap("9-keys-inbox");
+		await shell(BACK);
+		await beat(2000);
+		const back = await told("back from the inbox by key");
+		await snap("10-keys-back");
+		check(`focus: ${app}: the focus returns to the inbox item for a keyboard`, back.bar === W.inbox, back.what);
+		console.log(`FOCUS_DONE ${app}`);
+	};
+	if (focusWith) {
+		for (const [app, file] of [["fixed", apk], ["before", focusWith]] as const) {
+			if (app !== "fixed") await enrolled(gateway, file);
+			await focusRun(app, app === "fixed").catch(async (error) => {
+				check(`focus: ${app} came to its end`, false, said(error));
+				await Bun.write(join(out, `${app}-failure.png`), await run("adb", API, "exec-out", "screencap", "-p"));
+			});
+		}
+		const gone = await shell(`logcat -d -b crash; logcat -d | grep -E 'ANR in ${PKG}' || true`);
+		check("the app never crashed and never hung", !gone.includes(PKG), gone.slice(0, 800));
 		return;
 	}
 	if (upgradeFrom) {
