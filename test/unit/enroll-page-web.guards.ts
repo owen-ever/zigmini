@@ -289,6 +289,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		// The app port is off: no phone connects, whatever is saved. A port number of 1 is a port that is on.
 		for (const appPort of [0, undefined]) deepStrictEqual([page.read(body({ choice: "lan", url: lan }, { appPort })).current, page.read(body({ choice: "lan", url: lan }, { appPort })).told], ["settings.access.portOff", both(null)], String(appPort));
 		strictEqual(page.read(body({ choice: "lan", url: lan }, { appPort: 1 })).current, now("settings.access.homeWifi", lan));
+		// The box for a domain takes the domain in use while it is empty: never what the user typed there, never the address of another method.
+		const { domain } = page.accessEls;
+		const boxes = [["", "lan", lan], ["", "domain", "https://phone.example.com"], ["https://typed.example.com", "domain", "https://phone.example.com"]] as const;
+		deepStrictEqual(boxes.map(([typed, choice, url]) => { domain.value = typed; page.read(body({ choice, url })); return domain.value; }), ["", "https://phone.example.com", "https://typed.example.com"]);
 	} },
 	{ name: "a problem of the encrypted connection shows as its own line in the gateway's own words, and goes when the next answer has none", run: (m) => {
 		const page = accessPage(m);

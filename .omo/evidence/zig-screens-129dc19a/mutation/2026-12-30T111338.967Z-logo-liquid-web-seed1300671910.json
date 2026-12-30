@@ -1,0 +1,148 @@
+{
+  "target": "web/logo-liquid.js and the water it shares with the send buttons",
+  "seed": 1300671910,
+  "count": 12,
+  "candidates": 24,
+  "excluded": {},
+  "ms": 1972,
+  "results": [
+    {
+      "id": "web/logo-liquid.js#statement-deletion#0#return { el: art, fps: FPS, ready: decoded(win, [plainLetters(look)]), idle: Infinity, set: (next) => zig.set(next), step: settle, settle, remove() {} };",
+      "file": "web/logo-liquid.js",
+      "line": 347,
+      "operator": "statement-deletion",
+      "before": "\treturn { el: art, fps: FPS, ready: decoded(win, [plainLetters(look)]), idle: Infinity, set: (next) => zig.set(next), step: settle, settle, remove() {} };",
+      "after": "",
+      "killedBy": "Q12 the still logo has a picture of its own for every state, no water and no clock, and its minis wake up too: undefined is not an object (evaluating 'art.el')",
+      "verdict": "killed",
+      "ms": 125
+    },
+    {
+      "id": "web/logo-liquid.js#boolean-flip#0#const look = (weekendLook ? WEEKEND_LOOKS : LOOKS)[theme], under = doc.createElement(\"span\"), crew = crewOf(look, false);",
+      "file": "web/logo-liquid.js",
+      "line": 305,
+      "operator": "boolean-flip",
+      "before": "\t\tconst look = (weekendLook ? WEEKEND_LOOKS : LOOKS)[theme], under = doc.createElement(\"span\"), crew = crewOf(look, false);",
+      "after": "\t\tconst look = (weekendLook ? WEEKEND_LOOKS : LOOKS)[theme], under = doc.createElement(\"span\"), crew = crewOf(look, true);",
+      "killedBy": "Q02 a colour is never stronger than full, and the middle layer is lighter than in the buttons, so the letters stay readable: undefined is not an object (evaluating 'look.plain.gold')",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "web/logo-liquid.js#boolean-flip#0#let calm = true;",
+      "file": "web/logo-liquid.js",
+      "line": 315,
+      "operator": "boolean-flip",
+      "before": "\tlet calm = true;",
+      "after": "\tlet calm = false;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 128
+    },
+    {
+      "id": "web/sendwaves.js#negation-removal#0#return WAVES.filter((wave) => !wave.surge).map((wave) => {",
+      "file": "web/sendwaves.js",
+      "line": 103,
+      "operator": "negation-removal",
+      "before": "\treturn WAVES.filter((wave) => !wave.surge).map((wave) => {",
+      "after": "\treturn WAVES.filter((wave) => wave.surge).map((wave) => {",
+      "killedBy": "Q01 the water is the send buttons' own at their speed: three layers that start together on a whole step of the clock, deeper than the letters, and none that waits for a press: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "web/logo-liquid.js#boolean-flip#0#paint(zig, false);",
+      "file": "web/logo-liquid.js",
+      "line": 330,
+      "operator": "boolean-flip",
+      "before": "\t\t\tpaint(zig, false);",
+      "after": "\t\t\tpaint(zig, true);",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 132
+    },
+    {
+      "id": "web/logo-liquid.js#boolean-flip#0#const settle = () => { zig.settle(); paint(zig, true); };",
+      "file": "web/logo-liquid.js",
+      "line": 344,
+      "operator": "boolean-flip",
+      "before": "\tconst settle = () => { zig.settle(); paint(zig, true); };",
+      "after": "\tconst settle = () => { zig.settle(); paint(zig, false); };",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 135
+    },
+    {
+      "id": "web/logo-liquid.js#boolean-flip#0#const art = frameOf(doc), zig = motionOf(state), look = LOOKS[dark ? \"dark\" : \"light\"], { svg, paint } = crewOf(look, true);",
+      "file": "web/logo-liquid.js",
+      "line": 343,
+      "operator": "boolean-flip",
+      "before": "\tconst art = frameOf(doc), zig = motionOf(state), look = LOOKS[dark ? \"dark\" : \"light\"], { svg, paint } = crewOf(look, true);",
+      "after": "\tconst art = frameOf(doc), zig = motionOf(state), look = LOOKS[dark ? \"dark\" : \"light\"], { svg, paint } = crewOf(look, false);",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 132
+    },
+    {
+      "id": "web/sendwaves.js#statement-deletion#0#return () => doc.removeEventListener(\"visibilitychange\", turned);",
+      "file": "web/sendwaves.js",
+      "line": 97,
+      "operator": "statement-deletion",
+      "before": "\treturn () => doc.removeEventListener(\"visibilitychange\", turned);",
+      "after": "",
+      "killedBy": "Q13 a drawing that is taken away leaves no timer and hears of no day and of no covered page any more: end is not a function. (In 'end()', 'end' is undefined)",
+      "verdict": "killed",
+      "ms": 126
+    },
+    {
+      "id": "web/logo-liquid.js#negation-removal#0#if (!RESTS.has(zig.state) || zig.q < SETTLED_S) return 0;",
+      "file": "web/logo-liquid.js",
+      "line": 323,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!RESTS.has(zig.state) || zig.q < SETTLED_S) return 0;",
+      "after": "\t\t\tif (RESTS.has(zig.state) || zig.q < SETTLED_S) return 0;",
+      "killedBy": "Q11 it moves until a state has come to rest: a waiting Zig only blinks, one that rests or is done stands still, and the others go on: false == true",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "web/sendwaves.js#equality-flip#0#animation.ready.then(() => { if (animation.startTime !== null) animation.startTime = Math.round(animation.startTime * CLOCK / 1000) * 1000 / CLOCK; }, () => {});",
+      "file": "web/sendwaves.js",
+      "line": 80,
+      "operator": "equality-flip",
+      "before": "\t\tanimation.ready.then(() => { if (animation.startTime !== null) animation.startTime = Math.round(animation.startTime * CLOCK / 1000) * 1000 / CLOCK; }, () => {});",
+      "after": "\t\tanimation.ready.then(() => { if (animation.startTime === null) animation.startTime = Math.round(animation.startTime * CLOCK / 1000) * 1000 / CLOCK; }, () => {});",
+      "killedBy": "Q04 the water stands still while the page is covered; all of it keeps the page's one clock, when it begins and when it is seen again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/sendwaves.js#equality-flip#0#if (animation.effect.getComputedTiming().iterations !== Infinity) continue;",
+      "file": "web/sendwaves.js",
+      "line": 78,
+      "operator": "equality-flip",
+      "before": "\t\tif (animation.effect.getComputedTiming().iterations !== Infinity) continue;",
+      "after": "\t\tif (animation.effect.getComputedTiming().iterations === Infinity) continue;",
+      "killedBy": "Q04 the water stands still while the page is covered; all of it keeps the page's one clock, when it begins and when it is seen again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "web/logo-liquid.js#statement-deletion#0#if (!RESTS.has(zig.state) || zig.q < SETTLED_S) return 0;",
+      "file": "web/logo-liquid.js",
+      "line": 323,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!RESTS.has(zig.state) || zig.q < SETTLED_S) return 0;",
+      "after": "",
+      "killedBy": "Q11 it moves until a state has come to rest: a waiting Zig only blinks, one that rests or is done stands still, and the others go on: wait",
+      "verdict": "killed",
+      "ms": 103
+    }
+  ],
+  "survivors": [
+    "web/logo-liquid.js#boolean-flip#0#let calm = true;",
+    "web/logo-liquid.js#boolean-flip#0#paint(zig, false);",
+    "web/logo-liquid.js#boolean-flip#0#const settle = () => { zig.settle(); paint(zig, true); };",
+    "web/logo-liquid.js#boolean-flip#0#const art = frameOf(doc), zig = motionOf(state), look = LOOKS[dark ? \"dark\" : \"light\"], { svg, paint } = crewOf(look, true);"
+  ]
+}

@@ -77,7 +77,7 @@ type State = "busy" | "idle" | "unknown";
 export function page(m: Modules) {
 	const avatar = new Node(), engine = new Node(), conn = new Node(), connLost = new Node();
 	const messages = new Messages(() => connLost.textContent === "" ? 0 : 28);
-	let rev = 0;
+	let rev = 0, logoTurns = 0;
 	const activity = (state: State) => ({ main: state === "busy", works: 0, state, rev: ++rev });
 	const context: Record<string, unknown> = {
 		...m.activity, activity: m.activity.createActivity(), WebSocket: Socket, location: { protocol: "http:", host: "gateway.invalid" },
@@ -86,6 +86,7 @@ export function page(m: Modules) {
 		els: { omo: engine, conn, connLost, messages, title: {}, thread: {}, input: {} }, connState: /^let connState = "(\w+)";$/m.exec(m.app)![1], omoStatus: "ready", agentState: { locked: false, list: [] }, applyWaits: [],
 		state: { conversations: [], current: "main", pendingByConv: new Map(), liveItems: new Map(), running: new Set(), sessionTransitions: new Set(), sessionForces: new Map(), ws: null },
 		hist: { conv: null, newest: 0 }, historyRequests: [], shownConversation: (_: unknown, id: string) => id, reconcileAgents: () => false,
+		tellLogoTurn: () => { logoTurns += 1; },
 	};
 	const scope = new Proxy(context, {
 		has: (own, key) => typeof key === "string" && (key in own || !(key in globalThis)),
@@ -99,6 +100,8 @@ export function page(m: Modules) {
 	const receive = (frame: Record<string, unknown>) => Socket.made.onmessage({ data: JSON.stringify(frame) });
 	return {
 		avatar, engine, conn, connLost, messages, select: app.selectConversation, connect: app.connect,
+		/** How often the page told the logo to look at the turn of Zig's own conversation. */
+		logoTurns: () => logoTurns,
 		open(): void { app.connect(); Socket.made.readyState = Socket.OPEN; Socket.made.onopen(); },
 		speak(language: string): void { context.t = (key: string) => `${language}:${key}`; app.rerenderLanguage(); },
 		/** The gateway's first frame of a connection, with what each conversation does. */
@@ -150,6 +153,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		p.snapshot({ main: "idle" });
 		const seen = ["connecting", "disconnected", "ready"].map((status) => { p.engineIs(status); return [p.engine.textContent, p.engine.classes.has("ok")]; });
 		deepStrictEqual(seen, [["engine.connecting", false], ["engine.down", false], ["engine.ready", true]]);
+	} },
+	{ name: "A05 the logo hears when a turn of Zig's own conversation begins and ends, and nothing of another conversation", run(m) {
+		const p = page(m);
+		p.open();
+		p.snapshot({ main: "idle", side: "idle" });
+		const before = p.logoTurns();
+		const told = ([["side", "busy"], ["main", "busy"], ["side", "idle"], ["main", "idle"]] as const).map(([conv, state]) => { p.now(conv, state); return p.logoTurns() - before; });
+		deepStrictEqual(told, [0, 1, 1, 2]);
 	} },
 ];
 

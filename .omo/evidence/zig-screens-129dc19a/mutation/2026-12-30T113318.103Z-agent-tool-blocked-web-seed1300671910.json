@@ -1,0 +1,160 @@
+{
+  "target": "web/app.js tool permission editor blocked-access lines",
+  "seed": 1300671910,
+  "count": 12,
+  "candidates": 21,
+  "excluded": {},
+  "control": {
+    "id": "control-web/app.js",
+    "file": "web/app.js",
+    "line": 8361,
+    "operator": "made-anew",
+    "before": "\tconst toggle = holder.querySelector(\".switch\") ?? make(\"button\", \"switch\");",
+    "after": "\tconst toggle = holder.querySelector(\".switch\") ?? make(\"button\", \"switch\");",
+    "killedBy": null,
+    "verdict": "survived",
+    "ms": 76
+  },
+  "ms": 1546,
+  "results": [
+    {
+      "id": "web/app.js#made-anew#0#const toggle = holder.querySelector(\".switch\") ?? make(\"button\", \"switch\");",
+      "file": "web/app.js",
+      "line": 8361,
+      "operator": "made-anew",
+      "before": "\tconst toggle = holder.querySelector(\".switch\") ?? make(\"button\", \"switch\");",
+      "after": "\tconst toggle = make(\"button\", \"switch\");",
+      "killedBy": "a-grant-keeps-its-row-and-its-switch-through-a-revoke-so-the-switch-slides-off-and-a-refused-revoke-leaves-it-on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "web/app.js#call-drop#0#toggle.setAttribute(\"role\", \"switch\");",
+      "file": "web/app.js",
+      "line": 8364,
+      "operator": "call-drop",
+      "before": "\ttoggle.setAttribute(\"role\", \"switch\");",
+      "after": "",
+      "killedBy": "a-grant-keeps-its-row-and-its-switch-through-a-revoke-so-the-switch-slides-off-and-a-refused-revoke-leaves-it-on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "web/app.js#call-drop#0#keep(list, rows.map((row) => renderToolGrantRow(agentId, row, page, shown.get(row.id))));",
+      "file": "web/app.js",
+      "line": 8311,
+      "operator": "call-drop",
+      "before": "\t\tkeep(list, rows.map((row) => renderToolGrantRow(agentId, row, page, shown.get(row.id))));",
+      "after": "",
+      "killedBy": "a-revoked-row-offers-the-inbox-way-back-only-while-access-is-open: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "web/app.js#call-drop#0#toggle.setAttribute(\"aria-label\", t(\"agents.tool.switch.label\", { tool: row.tool }));",
+      "file": "web/app.js",
+      "line": 8365,
+      "operator": "call-drop",
+      "before": "\ttoggle.setAttribute(\"aria-label\", t(\"agents.tool.switch.label\", { tool: row.tool }));",
+      "after": "",
+      "killedBy": "a-grant-keeps-its-row-and-its-switch-through-a-revoke-so-the-switch-slides-off-and-a-refused-revoke-leaves-it-on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (row?.widget === \"toggle\") refreshEditorRow(wrap, name);",
+      "file": "web/app.js",
+      "line": 7789,
+      "operator": "equality-flip",
+      "before": "\t\tif (row?.widget === \"toggle\") refreshEditorRow(wrap, name);",
+      "after": "\t\tif (row?.widget !== \"toggle\") refreshEditorRow(wrap, name);",
+      "killedBy": "clearing-the-own-value-of-a-switch-in-the-editor-leaves-the-switch-in-the-page-with-the-value-it-falls-back-to: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "web/app.js#call-drop#0#renderSwitch(toggle, !off, busy || off);",
+      "file": "web/app.js",
+      "line": 8368,
+      "operator": "call-drop",
+      "before": "\trenderSwitch(toggle, !off, busy || off);",
+      "after": "",
+      "killedBy": "a-grant-keeps-its-row-and-its-switch-through-a-revoke-so-the-switch-slides-off-and-a-refused-revoke-leaves-it-on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (page.policy?.accessState !== \"blocked\") {",
+      "file": "web/app.js",
+      "line": 8374,
+      "operator": "equality-flip",
+      "before": "\t\tif (page.policy?.accessState !== \"blocked\") {",
+      "after": "\t\tif (page.policy?.accessState === \"blocked\") {",
+      "killedBy": "a-revoked-row-offers-the-inbox-way-back-only-while-access-is-open: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/app.js#negation-removal#0#renderSwitch(toggle, !off, busy || off);",
+      "file": "web/app.js",
+      "line": 8368,
+      "operator": "negation-removal",
+      "before": "\trenderSwitch(toggle, !off, busy || off);",
+      "after": "\trenderSwitch(toggle, off, busy || off);",
+      "killedBy": "a-grant-keeps-its-row-and-its-switch-through-a-revoke-so-the-switch-slides-off-and-a-refused-revoke-leaves-it-on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/app.js#blocked-check-always#0#if (page.policy?.accessState !== \"blocked\") {",
+      "file": "web/app.js",
+      "line": 8374,
+      "operator": "blocked-check-always",
+      "before": "\t\tif (page.policy?.accessState !== \"blocked\") {",
+      "after": "\t\tif (false) {",
+      "killedBy": "a-revoked-row-offers-the-inbox-way-back-only-while-access-is-open: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/app.js#made-anew#0#const list = section.querySelector(\".pe-tool-list\") ?? make(\"ul\", \"pe-list pe-tool-list\");",
+      "file": "web/app.js",
+      "line": 8309,
+      "operator": "made-anew",
+      "before": "\t\tconst list = section.querySelector(\".pe-tool-list\") ?? make(\"ul\", \"pe-list pe-tool-list\");",
+      "after": "\t\tconst list = make(\"ul\", \"pe-list pe-tool-list\");",
+      "killedBy": "a-grant-keeps-its-row-and-its-switch-through-a-revoke-so-the-switch-slides-off-and-a-refused-revoke-leaves-it-on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/app.js#logical-flip#0#renderSwitch(toggle, !off, busy || off);",
+      "file": "web/app.js",
+      "line": 8368,
+      "operator": "logical-flip",
+      "before": "\trenderSwitch(toggle, !off, busy || off);",
+      "after": "\trenderSwitch(toggle, !off, busy && off);",
+      "killedBy": "a-grant-keeps-its-row-and-its-switch-through-a-revoke-so-the-switch-slides-off-and-a-refused-revoke-leaves-it-on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "web/app.js#blocked-check-removed#0#if (page.policy?.accessState !== \"blocked\") parts.push(make(\"p\", \"pe-empty\", t(\"agents.tool.empty\")));",
+      "file": "web/app.js",
+      "line": 8306,
+      "operator": "blocked-check-removed",
+      "before": "\t\tif (page.policy?.accessState !== \"blocked\") parts.push(make(\"p\", \"pe-empty\", t(\"agents.tool.empty\")));",
+      "after": "\t\tif (true) parts.push(make(\"p\", \"pe-empty\", t(\"agents.tool.empty\")));",
+      "killedBy": "an-empty-list-shows-its-hint-only-while-access-is-open: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    }
+  ],
+  "survivors": [],
+  "watched": [
+    "an-empty-list-shows-its-hint-only-while-access-is-open",
+    "a-revoked-row-offers-the-inbox-way-back-only-while-access-is-open",
+    "a-grant-keeps-its-row-and-its-switch-through-a-revoke-so-the-switch-slides-off-and-a-refused-revoke-leaves-it-on",
+    "clearing-the-own-value-of-a-switch-in-the-editor-leaves-the-switch-in-the-page-with-the-value-it-falls-back-to"
+  ]
+}

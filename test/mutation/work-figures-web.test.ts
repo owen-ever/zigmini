@@ -10,7 +10,10 @@ import { MUTATION_REGIONS } from "../unit/work-figures-web.guards.ts";
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/work-figures-web.guards.ts"), copy: ["web"] };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	["web/workstatus-zig.js#equality-flip#0#if (shape === \"flat\" && !motion) hub?.settle();"]:
+		"without motion update() has settled Zig already, in every shape (F18), so settling it again changes nothing, and a hub that is not there yet is skipped",
+};
 
 test("the guards of the work status figures kill a seeded sample of their code mutants", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);

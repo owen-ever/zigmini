@@ -1,0 +1,185 @@
+{
+  "target": "windows-phone",
+  "seed": 1300671910,
+  "count": 16,
+  "results": [
+    {
+      "id": "src/cli/firewall.ts#boolean-flip#0#rmSync(deps.askFile, { force: true });",
+      "file": "src/cli/firewall.ts",
+      "line": 180,
+      "operator": "boolean-flip",
+      "before": "\trmSync(deps.askFile, { force: true });",
+      "after": "\trmSync(deps.askFile, { force: false });",
+      "killedBy": "the firewall is read in numbers, without administrator rights, and a Mac is asked nothing: ENOENT: no such file or directory, lstat '/tmp/zgw-mutant-run-se4IOu/zgw-win-phone-QfVn4W/firewall-ask'",
+      "verdict": "killed",
+      "ms": 126
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#if (options.access !== undefined && deps.firewall !== undefined) {",
+      "file": "src/cli/setup.ts",
+      "line": 468,
+      "operator": "logical-flip",
+      "before": "\tif (options.access !== undefined && deps.firewall !== undefined) {",
+      "after": "\tif (options.access !== undefined || deps.firewall !== undefined) {",
+      "killedBy": "setup asks for a new --access choice once the services run, does not wait for the answer, and asks nothing while the firewall is off: a rerun that keeps the saved choice asks nothing",
+      "verdict": "killed",
+      "ms": 125
+    },
+    {
+      "id": "src/cli/pair.ts#boolean-flip#0#if (!(await firewallStep(answer.firewall.ports, answer.access.choice, firewall, lang, deps))) return false;",
+      "file": "src/cli/pair.ts",
+      "line": 275,
+      "operator": "boolean-flip",
+      "before": "\tif (!(await firewallStep(answer.firewall.ports, answer.access.choice, firewall, lang, deps))) return false;",
+      "after": "\tif (!(await firewallStep(answer.firewall.ports, answer.access.choice, firewall, lang, deps))) return true;",
+      "killedBy": "pair asks before it makes the QR code, waits for the answer and the app port, and makes none after a no: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 165
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#0#if (firewall === undefined) return { problem: deps.openPorts() };",
+      "file": "src/cli/access.ts",
+      "line": 238,
+      "operator": "equality-flip",
+      "before": "\tif (firewall === undefined) return { problem: deps.openPorts() };",
+      "after": "\tif (firewall !== undefined) return { problem: deps.openPorts() };",
+      "killedBy": "while the firewall is off the web asks nobody, and a choice turns the app port on as on a Mac: the firewall was turned on later",
+      "verdict": "killed",
+      "ms": 132
+    },
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#if (state === null) return { problem };",
+      "file": "src/cli/access.ts",
+      "line": 243,
+      "operator": "statement-deletion",
+      "before": "\tif (state === null) return { problem };",
+      "after": "",
+      "killedBy": "bug 844: a public network is named only when Windows shows it, so the hidden one of Docker or WSL is no news, and only that answer changes: undefined is not an object (evaluating 'MESSAGES[key][lang]')",
+      "verdict": "killed",
+      "ms": 134
+    },
+    {
+      "id": "src/cli/firewall.ts#equality-flip#0#if (ask === \"starting\") return true;",
+      "file": "src/cli/firewall.ts",
+      "line": 172,
+      "operator": "equality-flip",
+      "before": "\tif (ask === \"starting\") return true;",
+      "after": "\tif (ask !== \"starting\") return true;",
+      "killedBy": "the firewall is read in numbers, without administrator rights, and a Mac is asked nothing: nobody is asked for something Windows did not say",
+      "verdict": "killed",
+      "ms": 178
+    },
+    {
+      "id": "src/cli/pair.ts#logical-flip#2#if (!answer?.access || !(answer.appPort > 0) || answer.firewall === undefined || (answer.access.choice !== \"lan\" && !answer.firewall.held)) return true;",
+      "file": "src/cli/pair.ts",
+      "line": 274,
+      "operator": "logical-flip",
+      "before": "\tif (!answer?.access || !(answer.appPort > 0) || answer.firewall === undefined || (answer.access.choice !== \"lan\" && !answer.firewall.held)) return true;",
+      "after": "\tif (!answer?.access || !(answer.appPort > 0) || answer.firewall === undefined && (answer.access.choice !== \"lan\" && !answer.firewall.held)) return true;",
+      "killedBy": "pair asks before it makes the QR code, waits for the answer and the app port, and makes none after a no: undefined is not an object (evaluating 'answer.firewall.ports')",
+      "verdict": "killed",
+      "ms": 208
+    },
+    {
+      "id": "src/cli/firewall.ts#return-change#0#return null;",
+      "file": "src/cli/firewall.ts",
+      "line": 143,
+      "operator": "return-change",
+      "before": "\t\treturn null;",
+      "after": "\t\treturn \"context_changed\";",
+      "killedBy": "the firewall is read in numbers, without administrator rights, and a Mac is asked nothing: nobody is asked for something Windows did not say",
+      "verdict": "killed",
+      "ms": 120
+    },
+    {
+      "id": "src/cli/firewall.ts#equality-flip#0#return { on, shown: match[2] === undefined ? on : on & Number(match[2]), rule: match[3] === undefined ? null : { networks: Number(match[3]), ports: match[4]!.split(\",\") } };",
+      "file": "src/cli/firewall.ts",
+      "line": 146,
+      "operator": "equality-flip",
+      "before": "\treturn { on, shown: match[2] === undefined ? on : on & Number(match[2]), rule: match[3] === undefined ? null : { networks: Number(match[3]), ports: match[4]!.split(\",\") } };",
+      "after": "\treturn { on, shown: match[2] !== undefined ? on : on & Number(match[2]), rule: match[3] === undefined ? null : { networks: Number(match[3]), ports: match[4]!.split(\",\") } };",
+      "killedBy": "bug 844: a public network is named only when Windows shows it, so the hidden one of Docker or WSL is no news, and only that answer changes: 6 2",
+      "verdict": "killed",
+      "ms": 116
+    },
+    {
+      "id": "src/phone-ports.ts#equality-flip#0#return this[port] !== null;",
+      "file": "src/phone-ports.ts",
+      "line": 101,
+      "operator": "equality-flip",
+      "before": "\t\treturn this[port] !== null;",
+      "after": "\t\treturn this[port] === null;",
+      "killedBy": "a PC gets from home Wi-Fi to a domain although its app port is closed until then, and a proxy is checked once that port is open: firewall on: true",
+      "verdict": "killed",
+      "ms": 138
+    },
+    {
+      "id": "src/cli/pair.ts#logical-flip#0#if (firewall === undefined || !isWindows(firewall.platform)) return true;",
+      "file": "src/cli/pair.ts",
+      "line": 271,
+      "operator": "logical-flip",
+      "before": "\tif (firewall === undefined || !isWindows(firewall.platform)) return true;",
+      "after": "\tif (firewall === undefined && !isWindows(firewall.platform)) return true;",
+      "killedBy": "pair asks before it makes the QR code, waits for the answer and the app port, and makes none after a no: null is not an object (evaluating 'open.command')",
+      "verdict": "killed",
+      "ms": 200
+    },
+    {
+      "id": "src/cli/firewall.ts#boolean-flip#0#if (!isWindows(deps.platform)) return false;#copy2",
+      "file": "src/cli/firewall.ts",
+      "line": 170,
+      "operator": "boolean-flip",
+      "before": "\tif (!isWindows(deps.platform)) return false;",
+      "after": "\tif (!isWindows(deps.platform)) return true;",
+      "killedBy": "the firewall is read in numbers, without administrator rights, and a Mac is asked nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 116
+    },
+    {
+      "id": "src/cli/firewall.ts#logical-flip#0#if (!held() || await askOpen(deps)) {",
+      "file": "src/cli/firewall.ts",
+      "line": 236,
+      "operator": "logical-flip",
+      "before": "\t\tif (!held() || await askOpen(deps)) {",
+      "after": "\t\tif (!held() && await askOpen(deps)) {",
+      "killedBy": "a gateway opens a held port right after a yes, whoever asked, and looks again every minute in case the firewall changed: no port is held",
+      "verdict": "killed",
+      "ms": 128
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#accessEls.save.disabled = accessEls.ask.disabled = false;",
+      "file": "web/app.js",
+      "line": 6171,
+      "operator": "boolean-flip",
+      "before": "\t\taccessEls.save.disabled = accessEls.ask.disabled = false;",
+      "after": "\t\taccessEls.save.disabled = accessEls.ask.disabled = true;",
+      "killedBy": "the page says that Windows asks until the answer comes, names what it led to, and offers to ask again after a no: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 155
+    },
+    {
+      "id": "src/cli/firewall.ts#logical-flip#1#return { gate: choice === \"lan\" && inTheWay && view.rule !== null && (view.shown & ~view.rule.networks) !== 0 ? \"public\" : null, allowed };",
+      "file": "src/cli/firewall.ts",
+      "line": 224,
+      "operator": "logical-flip",
+      "before": "\treturn { gate: choice === \"lan\" && inTheWay && view.rule !== null && (view.shown & ~view.rule.networks) !== 0 ? \"public\" : null, allowed };",
+      "after": "\treturn { gate: choice === \"lan\" && inTheWay || view.rule !== null && (view.shown & ~view.rule.networks) !== 0 ? \"public\" : null, allowed };",
+      "killedBy": "the firewall is read in numbers, without administrator rights, and a Mac is asked nothing: null is not an object (evaluating 'view.rule')",
+      "verdict": "killed",
+      "ms": 131
+    },
+    {
+      "id": "src/cli/pair.ts#equality-flip#0#const answer = deps.fetch(`http://127.0.0.1:${deps.webPort}/api/access`, {}).then((response) => response.status === 200 ? response.json() as Promise<AccessAnswer> : null);",
+      "file": "src/cli/pair.ts",
+      "line": 258,
+      "operator": "equality-flip",
+      "before": "\tconst answer = deps.fetch(`http://127.0.0.1:${deps.webPort}/api/access`, {}).then((response) => response.status === 200 ? response.json() as Promise<AccessAnswer> : null);",
+      "after": "\tconst answer = deps.fetch(`http://127.0.0.1:${deps.webPort}/api/access`, {}).then((response) => response.status !== 200 ? response.json() as Promise<AccessAnswer> : null);",
+      "killedBy": "pair asks before it makes the QR code, waits for the answer and the app port, and makes none after a no: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 174
+    }
+  ],
+  "survivors": [],
+  "excluded": {}
+}

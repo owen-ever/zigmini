@@ -1,0 +1,143 @@
+{
+  "target": "web/logo.js, web/logo-bi.js",
+  "seed": 1300671910,
+  "count": 12,
+  "candidates": 30,
+  "excluded": {},
+  "ms": 1856,
+  "results": [
+    {
+      "id": "web/logo-bi.js#logical-flip#0#if (!RESTS.has(zig.state) || zig.q < SETTLED_S) return 0;",
+      "file": "web/logo-bi.js",
+      "line": 52,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!RESTS.has(zig.state) || zig.q < SETTLED_S) return 0;",
+      "after": "\t\t\tif (!RESTS.has(zig.state) && zig.q < SETTLED_S) return 0;",
+      "killedBy": "G05 a waiting Zig costs one timer until its next blink and is drawn only while it blinks; one that rests or is done costs nothing: false == true",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "web/logo.js#equality-flip#0#made = effect === \"high\" ? drawLiquid(doc, { win, dark, state, random, now }) : drawPlain(doc, { win, dark, state });",
+      "file": "web/logo.js",
+      "line": 30,
+      "operator": "equality-flip",
+      "before": "\t\t\tmade = effect === \"high\" ? drawLiquid(doc, { win, dark, state, random, now }) : drawPlain(doc, { win, dark, state });",
+      "after": "\t\t\tmade = effect !== \"high\" ? drawLiquid(doc, { win, dark, state, random, now }) : drawPlain(doc, { win, dark, state });",
+      "killedBy": "G01 each look has its drawing, and a change of the look changes it at once: the brand's letters, glass over water, or the still logo: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/logo.js#equality-flip#0#else if (idle !== Infinity) nap = win.setTimeout(() => { nap = 0; frame = win.requestAnimationFrame(tick); }, idle * 1000);",
+      "file": "web/logo.js",
+      "line": 81,
+      "operator": "equality-flip",
+      "before": "\t\telse if (idle !== Infinity) nap = win.setTimeout(() => { nap = 0; frame = win.requestAnimationFrame(tick); }, idle * 1000);",
+      "after": "\t\telse if (idle === Infinity) nap = win.setTimeout(() => { nap = 0; frame = win.requestAnimationFrame(tick); }, idle * 1000);",
+      "killedBy": "G05 a waiting Zig costs one timer until its next blink and is drawn only while it blinks; one that rests or is done costs nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "web/logo.js#statement-deletion#0#return drawBi({ dark, state });",
+      "file": "web/logo.js",
+      "line": 37,
+      "operator": "statement-deletion",
+      "before": "\t\treturn drawBi({ dark, state });",
+      "after": "",
+      "killedBy": "G01 each look has its drawing, and a change of the look changes it at once: the brand's letters, glass over water, or the still logo: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/logo.js#boolean-flip#0#new win.MutationObserver(draw).observe(root, { attributes: true, attributeFilter: [\"data-theme\", \"data-lite\", \"data-high\"] });",
+      "file": "web/logo.js",
+      "line": 97,
+      "operator": "boolean-flip",
+      "before": "\tnew win.MutationObserver(draw).observe(root, { attributes: true, attributeFilter: [\"data-theme\", \"data-lite\", \"data-high\"] });",
+      "after": "\tnew win.MutationObserver(draw).observe(root, { attributes: false, attributeFilter: [\"data-theme\", \"data-lite\", \"data-high\"] });",
+      "killedBy": "G01 each look has its drawing, and a change of the look changes it at once: the brand's letters, glass over water, or the still logo: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/logo-bi.js#statement-deletion#0#return zig.state === \"wait\" ? Math.max(0, zig.blink - BLINK_S) : Infinity;",
+      "file": "web/logo-bi.js",
+      "line": 53,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn zig.state === \"wait\" ? Math.max(0, zig.blink - BLINK_S) : Infinity;",
+      "after": "",
+      "killedBy": "G05 a waiting Zig costs one timer until its next blink and is drawn only while it blinks; one that rests or is done costs nothing: false == true",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "web/logo.js#equality-flip#0#if (next === state) return;",
+      "file": "web/logo.js",
+      "line": 102,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (next === state) return;",
+      "after": "\t\t\tif (next !== state) return;",
+      "killedBy": "G04 the logo goes on in its state when the look or the colours change: false == true",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "web/logo.js#boolean-flip#0#let drawing = null, look = \"\", state = \"wait\", seen = true;",
+      "file": "web/logo.js",
+      "line": 18,
+      "operator": "boolean-flip",
+      "before": "\tlet drawing = null, look = \"\", state = \"wait\", seen = true;",
+      "after": "\tlet drawing = null, look = \"\", state = \"wait\", seen = false;",
+      "killedBy": "G04 the logo goes on in its state when the look or the colours change: false == true",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/logo.js#equality-flip#0#const next = await make(effect, theme === \"dark\");",
+      "file": "web/logo.js",
+      "line": 45,
+      "operator": "equality-flip",
+      "before": "\t\tconst next = await make(effect, theme === \"dark\");",
+      "after": "\t\tconst next = await make(effect, theme !== \"dark\");",
+      "killedBy": "G02 the colours chosen in the settings win over the device's; without a choice the device's change does: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "web/logo.js#logical-flip#1#if (drawing === null || calm() || !seen || doc.hidden) {",
+      "file": "web/logo.js",
+      "line": 71,
+      "operator": "logical-flip",
+      "before": "\t\tif (drawing === null || calm() || !seen || doc.hidden) {",
+      "after": "\t\tif (drawing === null || calm() && !seen || doc.hidden) {",
+      "killedBy": "G07 nothing is drawn while the page is covered or the logo is not on the screen, and it goes on when it is seen again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 125
+    },
+    {
+      "id": "web/logo.js#equality-flip#0#if (idle === 0) frame = win.requestAnimationFrame(tick);",
+      "file": "web/logo.js",
+      "line": 80,
+      "operator": "equality-flip",
+      "before": "\t\tif (idle === 0) frame = win.requestAnimationFrame(tick);",
+      "after": "\t\tif (idle !== 0) frame = win.requestAnimationFrame(tick);",
+      "killedBy": "G05 a waiting Zig costs one timer until its next blink and is drawn only while it blinks; one that rests or is done costs nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "web/logo.js#equality-flip#0#if (drawing === null || calm() || !seen || doc.hidden) {",
+      "file": "web/logo.js",
+      "line": 71,
+      "operator": "equality-flip",
+      "before": "\t\tif (drawing === null || calm() || !seen || doc.hidden) {",
+      "after": "\t\tif (drawing !== null || calm() || !seen || doc.hidden) {",
+      "killedBy": "G04 the logo goes on in its state when the look or the colours change: false == true",
+      "verdict": "killed",
+      "ms": 62
+    }
+  ],
+  "survivors": []
+}

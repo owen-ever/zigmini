@@ -152,6 +152,31 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.boardNews([slot("running"), null, slot("waiting", "children"), slot("completed")]), { running: 2, ended: 1 });
 		deepStrictEqual(m.boardNews([slot("waiting"), slot("waiting", "instruction"), slot("waiting_input"), slot("failed"), slot("cancelled"), slot("unresponsive"), slot("unknown"), slot("broken")]), { running: 0, ended: 0 });
 	} },
+	{ name: "S10 a turn of a few seconds, after words or after an answer in the inbox, ends in the quiet as a long one does, and words to a work in the middle of the quiet begin its five minutes anew", run(m) {
+		const p = page(m);
+		p.tell({ heard: true });
+		p.pass(1000);
+		p.tell({ turn: true });
+		p.pass(1000);
+		p.tell({ doing: "talk" });
+		p.pass(1000);
+		p.tell({ turn: false });
+		p.pass(2000);
+		deepStrictEqual(p.shown.slice(-2), [[2000, "talk"], [3000, "wait"]]);
+		p.pass(4 * 60_000);
+		p.tell({ heard: true });
+		p.pass(5 * 60_000 - 1);
+		deepStrictEqual(p.last, "wait");
+		p.pass(1);
+		deepStrictEqual(p.last, "rest");
+		p.tell({ page: "inbox", answered: true });
+		p.pass(1000);
+		p.tell({ turn: true });
+		p.pass(1000);
+		deepStrictEqual(p.last, "work");
+		p.tell({ turn: false });
+		deepStrictEqual(p.last, "wait");
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [

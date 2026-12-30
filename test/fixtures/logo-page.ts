@@ -30,7 +30,7 @@ export class El {
 	remove() { if (this.parentNode) this.parentNode.children = this.parentNode.children.filter((child) => child !== this); this.parentNode = null; }
 	getBoundingClientRect() { return { left: 0, top: 0, width: 138, height: 50 }; }
 	addEventListener(_type: string, run: (event: { target: unknown }) => void) { this.begins = run; }
-	getAnimations() { return this.moving; }
+	getAnimations({ subtree = false } = {}): Moving[] { return subtree ? [this, ...this.all()].flatMap((node) => node.moving) : this.moving; }
 	all(): El[] { return this.children.flatMap((child) => [child, ...child.all()]); }
 	named(name: string): El[] { return this.all().filter((node) => node.classes.has(name)); }
 	tagged(tag: string): El[] { return this.all().filter((node) => node.tag === tag); }
