@@ -37,7 +37,7 @@ const LOG = `document.getElementById("gc-audit-list").replaceChildren(...["one",
 interface Scene { readonly name: string; readonly width: number; readonly height: number; readonly more?: string; readonly act?: string; readonly picture?: boolean; readonly meant?: string }
 const wide = (name: string, act = "", more = ""): Scene => ({ name, width: 1440, height: 900, act, more });
 const SCENES: Scene[] = [
-	wide("chat, column open"), wide("chat, column folded", FOLD), wide("chat, Korean", "", "lang=ko&"), wide("chat, dark", "", "theme=dark&"), wide("chat, low-spec", "", "lite=1&"),
+	wide("chat, column open"), wide("chat, column folded", FOLD), wide("chat, Korean", "", "lang=ko&"), wide("chat, dark", "", "theme=dark&"), wide("chat, low-spec", "", "lite=1&"), wide("chat, high-spec", "", "high=1&"),
 	wide("event log", click("toggle-dev")), { ...wide("event log, a row open", `${click("toggle-dev")} await until("#dev-log details"); document.querySelector("#dev-log details summary")?.click();`), meant: "the room under the open row belongs to the row now; the next row stands where it stood" },
 	wide("last sent, open", `${LONG} await until("#last-sent:not([hidden])"); ${click("last-sent")}`),
 	wide("head menu", click("head-more")), wide("clip menu", click("attach-open")), wide("memo", click("toggle-memo")),
