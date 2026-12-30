@@ -1,4 +1,4 @@
-import { notStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, notStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
@@ -18,12 +18,15 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	// Bug 765: the word of a stopped work.
 	{ file: "web/workstatus.js", anchor: "\tSTOPPED_LABEL = t(", lines: 1 },
 	{ file: "web/workstatus.js", anchor: "if (state === \"unresponsive\" && value.stopped === true)", lines: 1 },
-	{ file: "web/workstatus.js", anchor: "stateLabel: item.waitingFor === \"children\"", lines: 1 },
+	{ file: "web/workstatus.js", anchor: "export function stateWord(" },
+	{ file: "web/workstatus.js", anchor: "stateLabel: stateWord(item),", lines: 1 },
 	// Bug 767: what a waiting work waits for, and the reason line of a wait for the next instruction.
 	{ file: "web/workstatus.js", anchor: "const WAITING_FOR = ", lines: 1 },
 	{ file: "web/workstatus.js", anchor: "WAITING_FOR.has(value.waitingFor)", lines: 1 },
 	{ file: "web/workstatus.js", anchor: "function reasonLine(item) {" },
 	{ file: "web/workstatus.js", anchor: "note: reasonLine(item),", lines: 1 },
+	// Bug 931: the word of a work whose remaining work another work took over, in the viewer's language.
+	{ file: "web/workstatus.js", anchor: "\tWORK_WAIT_LABEL = t(", lines: 1 },
 ];
 
 // The card's state line as the browser draws it (web/style.css .ws-node-state: 600 10px monospace, 0.04em spacing), measured
@@ -170,6 +173,27 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				strictEqual(card.note, null, `${card.id} has no reason line`);
 			}
 		});
+	} },
+	// Bug 931.
+	{ name: "a-work-whose-remaining-work-another-work-took-over-says-so-with-the-gateways-reason-line", run: (m) => {
+		const note = "Another work took over the rest: ux-control-tower";
+		for (const [lang, label] of [["en", "Waiting on work"], ["ko", "다른 작업 대기"]] as const) inLanguage(m, lang, () => {
+			const [card, bare] = cards(m, [{ ...work("waiting", "work"), note }, { ...work("waiting", "work"), id: "w-bare" }]);
+			ok(card && bare, `${lang}: both cards are drawn`);
+			deepStrictEqual([card.stateLabel, card.note], [label, note], `${lang}: its own word, and the gateway's line alone`);
+			deepStrictEqual([bare.stateLabel, bare.note], [label, null], `${lang}: the page adds no line of its own`);
+			deepStrictEqual([card.stateLine.size, card.stateLine.full], [m.ws.STATE_LINE.size, true], `${lang}: whole, at the full size`);
+		});
+		const others = Object.keys(m.ws.STATE_LABELS).filter((state) => state !== "waiting").map((state) => work(state, "work"));
+		const kept = m.ws.parseWorkStatus({ rev: 1, items: [...others, { ...work("waiting"), waitingFor: "Work" }], slots: [], queued: 0 })?.items ?? [];
+		ok(kept.length >= 9, "the other work states and the unknown reason are tried");
+		for (const item of kept) ok(!("waitingFor" in item), `${item.id} keeps no reason`);
+	} },
+	{ name: "the-word-of-a-state-is-the-same-for-the-card-and-the-conversation-and-an-unknown-state-stays-as-it-is", run: (m) => {
+		inLanguage(m, "en", () => deepStrictEqual([
+			{ state: "waiting", waitingFor: "work" }, { state: "waiting", waitingFor: "children" }, { state: "waiting", waitingFor: "instruction" }, { state: "waiting", waitingFor: "review" },
+			{ state: "unresponsive", stopped: true }, { state: "unresponsive" }, { state: "newer" },
+		].map((item) => m.ws.stateWord(item)), ["Waiting on work", "Waiting for child tasks", "Waiting", "Waiting", "Stopped", "Unresponsive", "newer"]));
 	} },
 ];
 

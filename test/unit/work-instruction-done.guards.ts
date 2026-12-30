@@ -26,7 +26,7 @@ export interface Modules {
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/store.ts", anchor: "export function instructionDone(" },
-	{ file: "src/store.ts", anchor: "completeWork(workId: string, requestKey: string, summary: string): void {" },
+	{ file: "src/store.ts", anchor: "completeWork(workId: string, sourceKey: string, summary: string): void {" },
 	{ file: "src/store.ts", anchor: "isScheduledWork(workId: string): boolean {" },
 	{ file: "src/store.ts", anchor: "const keeps = request.kind !== \"instruct\"", lines: 3 },
 	{ file: "src/store.ts", anchor: "standingWait(workId: string): WorkUpdate | null {" },
@@ -35,7 +35,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/store.ts", anchor: "if (status !== work.status && terminalWork(status)) this.closeWorkDecisions(", lines: 1 },
 	{ file: "src/store.ts", anchor: "private closeWorkDecisions(workId: string" },
 	{ file: "src/work.ts", anchor: "function turnCut(entries" },
-	{ file: "src/work.ts", anchor: '["start", "send", "list", "get", "cancel", "close", "check", "report"', lines: 1 },
+	{ file: "src/work.ts", anchor: '["start", "send", "list", "get", "cancel", "close", "check", "hold", "report"', lines: 1 },
 	{ file: "src/work.ts", anchor: 'if (request.operation === "close") {' },
 	{ file: "src/work.ts", anchor: "{ detail: WORK_STILL_RUNNING }", lines: 1 },
 	{ file: "src/work.ts", anchor: '// Bug 767: only scope "work" ends the work.', lines: 9 },
@@ -46,9 +46,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/work-watch.ts", anchor: "function stored({ work, updates }: JudgeInput" },
 	{ file: "src/work-watch.ts", anchor: "function instructionWait(report: WorkUpdate)" },
 	{ file: "src/work-watch.ts", anchor: 'return { state: "waiting", ...instructionWait(report)', lines: 1 },
-	{ file: "src/work-watch.ts", anchor: 'if (!input.ready) return stored(input, "omo_not_ready");', lines: 1 },
+	{ file: "src/work-watch.ts", anchor: 'if (!input.ready) return held ?? stored(input, "omo_not_ready");', lines: 1 },
 	{ file: "src/work-watch.ts", anchor: 'if (!command) return stored(input, "no_command");', lines: 1 },
-	{ file: "src/work-watch.ts", anchor: 'if (live.streaming === null) return unread(input, config, stored(input, "runtime_unknown"), command);', lines: 1 },
+	{ file: "src/work-watch.ts", anchor: 'if (live.streaming === null) return unread(input, config, held ?? stored(input, "runtime_unknown"), command);', lines: 1 },
 	{ file: "src/hub.ts", anchor: "...(instructionDone(update) ? { instruction_done: true } : {})", lines: 1 },
 	{ file: "src/hub.ts", anchor: "let room = WORK_WAKE_DETAILS;", lines: 8 },
 	{ file: "src/hub.ts", anchor: "const notClosed = ({ kind, workId }: WorkUpdate) => {" },
@@ -538,7 +538,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			watcher.resume();
 			deepStrictEqual(at(0), ["waiting", "instruction", "runtime_unknown", null], "connected, the work not read yet");
 			read();
-			for (const ms of [0, 150 * MIN, 24 * 60 * MIN]) deepStrictEqual(at(ms), ["waiting", "instruction", "reported_waiting", null]);
+			for (const ms of [0, 150 * MIN, 24 * 60 * MIN - 1]) deepStrictEqual(at(ms), ["waiting", "instruction", "reported_waiting", null]);
+			deepStrictEqual(at(24 * 60 * MIN), ["waiting", "instruction", "reported_waiting", "wake_main"], "bug 931: main hears of a wait that lasts a day, and the card stays");
 			const item = m.status.projectWorkStatus(t.store, { activity: () => ({ rev: 0, state: "idle" }) as never }, watcher).find(({ id }) => id === work.id)!;
 			deepStrictEqual([item.state, item.waitingFor], ["waiting", "instruction"], "the feed");
 			// A new instruction is under way: the old report is still the newest one, but the work no longer waits.

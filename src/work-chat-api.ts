@@ -130,6 +130,7 @@ export class WorkChatApi {
 		const reachable = this.d.work.reachable(work);
 		return {
 			id: work.id, title: work.title, state: verdict.state, stateNote: verdict.note ?? null, ended: ["completed", "failed", "cancelled"].includes(work.status),
+			...(verdict.waitingFor ? { waitingFor: verdict.waitingFor } : {}), ...(verdict.stopped ? { stopped: true } : {}),
 			answering: this.d.work.answering(work.id), canWrite: reachable, refusal: reachable ? null : "folder_missing",
 			clearable: board.board.slots.some((slot) => slot?.id === work.id && (slot.state === "completed" || slot.state === "cancelled")),
 			model: model && { provider: model.provider, id: model.modelId, thinkingLevel: model.thinkingLevel },

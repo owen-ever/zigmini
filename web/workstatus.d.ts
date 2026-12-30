@@ -187,6 +187,7 @@ export const GRAPH: {
 };
 export const CHILD_WAIT_LABEL: string;
 export const STATE_LABELS: Readonly<Record<SessionState | WorkState, string>>;
+export function stateWord(item: { readonly state: string; readonly waitingFor?: string; readonly stopped?: boolean }): string;
 export function parseWorkStatus(value: unknown): ParsedWorkStatus | null;
 export function createWorkStatus(): WorkStatusState;
 export function beginGeneration(status: WorkStatusState): number;

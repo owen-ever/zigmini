@@ -287,7 +287,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: WATCH, anchor: "...(STOPPED.has(reason) ? { stopped: true } : {})", lines: 1 },
 	{ file: WATCH, anchor: "...(this.hooks.mergeWait ? { merge:", lines: 1 },
 	{ file: WATCH, anchor: "if (acted.mergeRead) this.askMerge(", lines: 1 },
-	{ file: WATCH, anchor: "sourceKey: `watch:${verdict.state === \"waiting\"", lines: 1 },
+	{ file: WATCH, anchor: "return `watch:${state === \"waiting\"", lines: 1 },
 	{ file: WATCH, anchor: "// Bug 765: the card says how long it has been quiet", lines: 2 },
 ];
 

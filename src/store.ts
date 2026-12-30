@@ -20,7 +20,7 @@ import { heldCardInstructions, heldCardQuestion, type GuardAllow, type HeldCard 
 import { E_REF, EVENT_REF } from "./event-ref.ts";
 import { testCrashPoint } from "./test-crash.ts";
 import { asksNoReport, isGatewayNotice } from "./merge/notice.ts";
-import { answersOnly, type UserNote, type UserNoteKind } from "./work-user.ts";
+import { answersOnly, byUser, type UserNote, type UserNoteKind } from "./work-user.ts";
 import { brokenCardRef, brokenCardSource, WORK_BROKEN_ANSWER_INSTRUCTIONS, WORK_BROKEN_SOURCE } from "./work-broken-card.ts";
 import type { ProposalState, ScheduleProposal, StoredProposal } from "./schedule/proposals.ts";
 import { validateRule } from "./schedule/run-time.ts";
@@ -530,6 +530,18 @@ export interface OpenWorkCard {
 	readonly changedAt: number;
 }
 
+/**
+ * Bug 931: why a work stands still, as main said it: it waits for main's next instruction (`wait`), or another work took over the rest of
+ * it (`handover`). `seq` is the newest command of the work then. `restedAt`: a waiting work came to rest after it was told to wait.
+ */
+export interface WorkHold {
+	readonly kind: "wait" | "handover";
+	readonly toWork: string | null;
+	readonly seq: number;
+	readonly at: string;
+	readonly restedAt: string | null;
+}
+
 /** Bug 591: the card's recheck asked its owner for a replacement and the gateway refused the owner's report. */
 export const REPLACEMENT_REJECTED = "replacement_rejected";
 
@@ -909,6 +921,11 @@ export class Store {
 					CREATE INDEX IF NOT EXISTS work_user_notes_unread ON work_user_notes(id) WHERE read_at IS NULL;
 					CREATE INDEX IF NOT EXISTS work_user_notes_messages ON work_user_notes(work_id, id) WHERE kind IN ('message','reopen');
 					CREATE INDEX IF NOT EXISTS work_user_notes_stops ON work_user_notes(work_id, id) WHERE kind = 'stop_answer';
+					-- Bug 931: the newest reason main gave for a work that stands still (WorkHold). Older gateways never read this table.
+					CREATE TABLE IF NOT EXISTS work_holds (
+						work_id TEXT PRIMARY KEY REFERENCES work_items(id), kind TEXT NOT NULL CHECK(kind IN ('wait','handover')),
+						to_work TEXT REFERENCES work_items(id), seq INTEGER NOT NULL, at TEXT NOT NULL, rested_at TEXT, ended_at TEXT
+					);
 					-- Bug 702: finished works, settled commands and old reports only grow, so what is still open and what is newest have indexes
 					-- of their own.
 					CREATE INDEX IF NOT EXISTS work_items_open ON work_items(owner_conv, created_at, id) WHERE status NOT IN ('completed','failed','cancelled');
@@ -4075,8 +4092,8 @@ export class Store {
 
 	/**
 	 * Bug 282: housekeeping reconcile closes an unfinished work from recorded evidence (`reconcile_*` reason). Nothing changes
-	 * unless `expectedSeq` is still the latest command and the work is unfinished, not waiting_input and has no unresolved
-	 * decision. In the same transaction every pending/sending/unknown command becomes rejected with the reason as its error,
+	 * unless `expectedSeq` is still the latest command that asks for a report (bug 931: the one the evidence is about) and the work is unfinished,
+	 * not waiting_input and has no unresolved decision. In the same transaction every pending/sending/unknown command becomes rejected with the reason as its error,
 	 * so it is never re-sent and a later instruct is not refused. The change is an observation, not a terminal report:
 	 * it does not wake main, and a report on a newer command still sets the final state. With [tell], main also gets that text as an alert,
 	 * stored with the close, so a stop of the gateway between them cannot lose it.
@@ -4085,7 +4102,7 @@ export class Store {
 		return this.db.transaction(() => {
 			const work = this.getWork(workId);
 			if (!work || terminalWork(work.status) || work.status === "waiting_input") return null;
-			const latest = this.latestWorkCommand(workId);
+			const latest = this.lastWorkCommand(workId, ({ payload }) => !asksNoReport(payload));
 			if (latest?.seq !== expectedSeq || this.unresolvedWorkDecisions(workId) > 0) return null;
 			const settled = this.unsettledWorkCommands(workId).map((c) => c.id);
 			for (const id of settled) this.setWorkCommandDelivery(id, "rejected", { error: reason });
@@ -4107,8 +4124,10 @@ export class Store {
 	/**
 	 * Bug 767: main closes a work whose goal is met, so a work whose last report finished only an instruction does not stay open. What holds
 	 * back a completed report holds this back too. The change is an observation, as in closeStoppedCancel: main did it and is not woken.
+	 * Bug 931: so does the gateway when the work that took over the rest is done. No report is due from a work that main told to wait or
+	 * whose rest another work has.
 	 */
-	completeWork(workId: string, requestKey: string, summary: string): void {
+	completeWork(workId: string, sourceKey: string, summary: string): void {
 		this.db.transaction(() => {
 			const work = this.getWork(workId)!;
 			if (terminalWork(work.status)) throw new WorkStoreError("work_already_finished", [workId]);
@@ -4117,12 +4136,51 @@ export class Store {
 			if (required.length > 0) throw new WorkStoreError("required_decisions_pending", required);
 			const unresolved = this.unsettledWorkCommands(workId);
 			if (unresolved.length > 0) throw new WorkStoreError("unresolved_work_commands", unresolved.map((c) => c.id));
-			if (this.reportsOnLastAsked(workId).length === 0) throw new WorkStoreError("work_still_running", [workId]);
-			const { receivedAt } = this.recordWorkUpdate(workId, { sourceKey: `closed-by-main:${requestKey}`, kind: "observation", commandSeq: null, summary,
+			if (this.reportsOnLastAsked(workId).length === 0 && this.standingHold(workId) === null) throw new WorkStoreError("work_still_running", [workId]);
+			const { receivedAt } = this.recordWorkUpdate(workId, { sourceKey, kind: "observation", commandSeq: null, summary,
 				details: { status: "completed", previousStatus: work.status, previousReason: work.statusReason } });
 			this.closeWorkDecisions(workId, "completed", receivedAt);
 			this.db.query("UPDATE work_items SET status = 'completed', status_reason = ?, updated_at = ? WHERE id = ?").run(summary, receivedAt, workId);
 		}).immediate();
+	}
+
+	/** Bug 931: main says why the work stands still. It takes the place of the reason before it. */
+	holdWork(workId: string, kind: WorkHold["kind"], toWork: string | null = null): void {
+		this.db.transaction(() => {
+			const { latestCommandSeq: seq } = this.getWork(workId)!;
+			const { receivedAt } = this.recordWorkUpdate(workId, { sourceKey: `hold:${crypto.randomUUID()}`, kind: "observation", commandSeq: null, summary: `hold_${kind}`,
+				details: { to_work: toWork } });
+			this.db.query("INSERT OR REPLACE INTO work_holds (work_id, kind, to_work, seq, at) VALUES (?, ?, ?, ?, ?)").run(workId, kind, toWork, seq, receivedAt);
+		}).immediate();
+	}
+
+	/**
+	 * Bug 931: main's reason while it is true: nobody took it back, and the work got no instruction to report on and no cancel since. A message of
+	 * the user also ends a wait: the user wants something now. It gives a work that was handed over nothing back.
+	 */
+	standingHold(workId: string): WorkHold | null {
+		const hold = this.db.query<WorkHold, [string]>("SELECT kind, to_work AS toWork, seq, at, rested_at AS restedAt FROM work_holds WHERE work_id = ? AND ended_at IS NULL").get(workId);
+		return hold !== null && this.workCommandsAfter(workId, hold.seq).every(({ payload }) =>
+			workNotice(payload) || (asksNoReport(payload) && (hold.kind === "handover" || !byUser(payload)))) ? hold : null;
+	}
+
+	/** Bug 931: main's reason is no longer true. The work gets its full time to go on from [at]. */
+	endWorkHold(workId: string, why: string, at: string): void {
+		this.db.transaction(() => {
+			if (this.db.query("UPDATE work_holds SET ended_at = ? WHERE work_id = ? AND ended_at IS NULL").run(at, workId).changes === 0) return;
+			this.recordWorkUpdate(workId, { sourceKey: `hold:${crypto.randomUUID()}`, kind: "observation", commandSeq: null, summary: `hold_ended_${why}`, details: null });
+		}).immediate();
+	}
+
+	/** Bug 931: the work came to rest after main told it to wait, so what it does or reports after [at] is something new. */
+	restWorkHold(workId: string, at: string): void {
+		this.db.query("UPDATE work_holds SET rested_at = ? WHERE work_id = ? AND ended_at IS NULL").run(at, workId);
+	}
+
+	/** Bug 931: when the last reason of main stopped being true without a new instruction (ms); null when none did. */
+	workHoldEndedAt(workId: string): number | null {
+		const at = this.db.query<{ at: string | null }, [string]>("SELECT ended_at AS at FROM work_holds WHERE work_id = ?").get(workId)?.at;
+		return at ? Date.parse(at) : null;
 	}
 
 	/** Unresolved decisions (questions, permissions) of one work. */
@@ -4558,6 +4616,8 @@ export class Store {
 		const keeps = request.kind !== "instruct" || answer || (isGatewayNotice(request.payload) && (work.status === "waiting" || work.status === "waiting_input"));
 		this.db.query("UPDATE work_items SET latest_command_seq = ?, status = ?, status_reason = ?, updated_at = ? WHERE id = ?")
 			.run(command.seq, keeps ? work.status : "submitted", keeps ? work.statusReason : null, answer ? work.updatedAt : now, workId);
+		// Bug 931: main tells the work to wait. A work whose rest another work has stays handed over, so it still closes with that work.
+		if (object(request.payload) && request.payload.wait === true && this.standingHold(workId)?.kind !== "handover") this.holdWork(workId, "wait");
 		return command;
 	}
 

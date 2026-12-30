@@ -387,9 +387,10 @@ A second model line shows up only when there is more to tell:
 For example, `claude-opus-5-5 · high` and under it `now claude-sonnet-5 · sub gpt-6.2-astra ×2`.
 
 - Point at a slot, or focus it with the keyboard, to see the work's full name and its whole model line, for example "Assigned model: claude-opus-5-5 · high · sub gpt-6.2-astra".
-- A quiet work has one of three states. Point at the slot to see why.
-  - "Waiting": the work waits for something else. For example, it finished its part and waits for the work it is bundled with to go in. A work that finished its instruction and is still open says "Waiting for the next instruction". The slot says what it waits for.
-  - "Stopped": the work stopped without saying that it was done, and nothing of it runs now. The slot says when it stopped and what it last reported. The gateway tells main.
+- A quiet work has one of four states. Point at the slot to see why.
+  - "Waiting": the work waits for something else. For example, it finished its part and waits for the work it is bundled with to go in. A work that is still open because it finished its instruction, or because main told it to wait, says "Waiting for the next instruction". The slot says what it waits for.
+  - "Waiting on work": another work took over the rest. The slot names that work. When it's done, this one turns to "Completed" too.
+  - "Stopped": the work stopped without saying that it was done, and nothing of it runs now. The slot says when it stopped and what it last reported. The gateway tells main after ten minutes and again after an hour. If nothing happens, it closes the work as "Failed" after three hours. A new instruction opens a closed work again.
   - "Unresponsive": the work runs, but it hasn't left a record for a while. The slot says for how many minutes. If that goes on, the slot turns to "Broken".
 - Heavy command tag: agents run heavy commands (full tests, builds, mutation runs) in heavy slots through `zigmini heavy`, or `bun run heavy` in the gateway's own repository. When a work runs one, its slot shows a small tag with the kind, for example `test`. When main runs one, the tag shows under Zig. A filled tag means the command holds a slot. A dotted tag means it waits for one. Point at the tag's slot to see the slots, the command, when it started, the expected end or start and the queue position. See [Heavy slots](#heavy-slots). An install that doesn't use heavy slots never shows the tag.
 - Click a slot to open that work's conversation on the **Work status** screen, with the work's details beside it. With the keyboard, focus the slot and press Enter or Space. See [Talk to a work directly](#talk-to-a-work-directly).
@@ -1027,7 +1028,7 @@ Open it from **Work** in the bottom menu. The AI subscription usage is at the to
 
 The usage shows a percentage, a bar and the time until the limit resets for each signed-in account. **Used** and **Left** switch what the numbers mean. The mark on a bar shows where it would stand now if you used the limit evenly. **Details** shows every limit of each account. An older gateway doesn't send this, and then the usage isn't there.
 
-With two or more registered gateways, a list shows at the top; tap one to switch to it. Slot states include **In progress**, **Waiting for input**, **Waiting**, **Waiting for sub-works**, **Stopped**, **Not responding**, **Broken**, **Done**, **Failed** and **Cancelled**. Section 2.7 says what **Waiting**, **Stopped** and **Not responding** mean (the web calls the last one "Unresponsive"). Long press a slot to see why.
+With two or more registered gateways, a list shows at the top; tap one to switch to it. Slot states include **In progress**, **Waiting for input**, **Waiting**, **Waiting for sub-works**, **Waiting on work**, **Stopped**, **Not responding**, **Broken**, **Done**, **Failed** and **Cancelled**. Section 2.7 says what **Waiting**, **Waiting on work**, **Stopped** and **Not responding** mean (the web calls the last one "Unresponsive"). Long press a slot to see why.
 
 - Tap a slot to open that work's conversation, whatever state the work is in. See [Talk to a work in the app](#talk-to-a-work-in-the-app).
 - To clear a **Done** or **Cancelled** slot, long press it and tap **Empty the slot**. The work's conversation and its details have the same button. A **Broken** or **Failed** slot can't be cleared. A **Failed** slot stays until the work moves on, as on the web.

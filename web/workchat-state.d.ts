@@ -9,7 +9,7 @@ export type WorkChatRow =
 	| { id: string; at: string; type: "note"; note: "stopped" | "error" | "compacted"; text?: string };
 export type WorkChatLive = { itemId: string; text: string } | null;
 export type WorkChatWork = {
-	id: string; title: string; state: string; stateNote: string | null; ended: boolean; answering: boolean;
+	id: string; title: string; state: string; waitingFor?: "children" | "instruction" | "work"; stopped?: true; stateNote: string | null; ended: boolean; answering: boolean;
 	canWrite: boolean; refusal: "folder_missing" | null; clearable: boolean;
 	model: { provider: string; id: string; thinkingLevel: string | null } | null;
 	updatedAt: string;
