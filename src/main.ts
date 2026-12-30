@@ -122,7 +122,7 @@ import { message } from "./cli/messages.ts";
 import { ensureWatchAgent, launchGatewayRestart, launchUpdater, systemContext, systemDeps, updaterJob } from "./cli/launchd.ts";
 import { takeWatchNotice } from "./cli/service-watch.ts";
 import { acceptUpdateConsent, CONSENT_ONLY_ON_MAC_MESSAGE, requestUpdate, type UpdateApiDeps } from "./update/request.ts";
-import { phaseLabel, readState, UPDATE_CONSENT_PATH, UPDATE_RESULT, UPDATE_PATH, UPDATE_STATE_PATH, updateDir, updateRunning, updateUnfinished, UpdateWatcher } from "./update/state.ts";
+import { clientState, phaseLabel, readState, UPDATE_CONSENT_PATH, UPDATE_RESULT, UPDATE_PATH, UPDATE_STATE_PATH, updateDir, updateRunning, updateUnfinished, UpdateWatcher } from "./update/state.ts";
 import { UpdateCleanup } from "./update/cleanup.ts";
 import { CLEANUP_ITEMS } from "./update/cleanup-items.ts";
 import { resolveTarget, tarEntry } from "./update/target.ts";
@@ -1340,7 +1340,7 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean, encrypt
 		return Response.json(answer.body, { status: answer.status });
 	}
 	if (url.pathname === UPDATE_STATE_PATH && req.method === "GET") {
-		const state = readState(runtime.home, "client");
+		const state = clientState(runtime.home, Date.now());
 		return Response.json(state === null ? null : { ...state, label: phaseLabel(state.phase) });
 	}
 	requestContexts.set(req, { trusted, device });
@@ -1652,7 +1652,7 @@ voiceSetting.start((enabled) => {
 });
 void syncVoiceAgents(voiceSetting.enabled());
 updateChecker.start();
-const updateWatcher = new UpdateWatcher({ read: () => readState(runtime.home, "client"), publish: (e) => {
+const updateWatcher = new UpdateWatcher({ read: () => clientState(runtime.home, Date.now()), publish: (e) => {
 	publish(e);
 	// The update result is announced by the gateway the update left running: housekeeping's update_end trigger.
 	if (e.type === UPDATE_RESULT) {

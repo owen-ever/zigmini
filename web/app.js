@@ -68,7 +68,7 @@ import {
 	voiceUnsupportedFrom,
 } from "./voice.js";
 import { createEnrollment, NO_DEVICES_LINE, openRequest, reenrollNotice, REVOKE_ARMED_LABEL, REVOKE_LABEL } from "./enroll.js";
-import { canUpdate, checkFailedLine, noticeLine, parseNotice, progressLine, questionGate, resultLine, UPDATE_CHECK_PATH, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, UPDATE_STATUS_PATH, updateStep, updateView } from "./update.js";
+import { canUpdate, checkFailedLine, createUpdateNews, noticeLine, parseNotice, progressLine, questionGate, resultLine, UPDATE_CHECK_PATH, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, UPDATE_STATUS_PATH, updateStep, updateView } from "./update.js";
 import { mountAccounts } from "./accounts.js";
 import { mountSetup } from "./onboarding.js";
 import { mountScheduledRuns } from "./schedules.js";
@@ -2108,10 +2108,10 @@ function onServerEvent(e, generation, statusGeneration) {
 			loadUpdateStatus();
 			return;
 		case "update.progress":
-			showUpdateProgress(progressLine(e.data));
+			updateNews.tell(progressLine(e.data));
 			return;
 		case "update.result":
-			showUpdateProgress(resultLine(e.data));
+			updateNews.tell(resultLine(e.data));
 			loadUpdateStatus();
 			return;
 		case "security-check.updated":
@@ -5954,7 +5954,7 @@ async function checkUpdateNow() {
 let pageVersion = null;
 
 function loadUpdateStatus() {
-	fetch(UPDATE_STATUS_PATH)
+	updateNews.read(() => fetch(UPDATE_STATUS_PATH)
 		.then((res) => (res.ok ? res.json() : null))
 		.catch((error) => {
 			console.warn("update status load:", error);
@@ -5966,7 +5966,7 @@ function loadUpdateStatus() {
 			return fetch(UPDATE_STATE_PATH);
 		})
 		.then((res) => (res.ok ? res.json() : null))
-		.then((state) => showUpdateProgress(progressLine(state, pageVersion)))
+		.then((state) => progressLine(state, pageVersion)))
 		.catch((error) => console.warn("update state load:", error));
 }
 
@@ -5977,6 +5977,8 @@ function showUpdateProgress(line) {
 	$("update-progress").textContent = line ?? "";
 	$("update-progress").hidden = line === null;
 }
+
+const updateNews = createUpdateNews(showUpdateProgress);
 
 function askUpdate(message, { text = null, input = false, go, onGo }) {
 	$("update-ask").hidden = false;
@@ -6010,7 +6012,7 @@ async function requestUpdate() {
 	if (step.kind === "started") {
 		updateFlow.force = false;
 		updateFlow.confirmSchema = false;
-		showUpdateProgress(step.line);
+		updateNews.tell(step.line);
 	} else if (step.kind === "consent") {
 		askUpdate(step.message, { text: step.notice.text, input: true, go: t("settings.update.consentGo"), onGo: async () => {
 			const answer = $("update-ask-input").value;
@@ -6033,7 +6035,7 @@ async function requestUpdate() {
 	} else if (step.kind === "questions") {
 		$("update-questions-line").textContent = step.message;
 		$("update-questions").hidden = false;
-	} else showUpdateProgress(step.message);
+	} else updateNews.tell(step.message);
 }
 
 $("update-check").onclick = () => void checkUpdateNow();
@@ -9264,7 +9266,8 @@ function rerenderLanguage() {
 	renderAllowedValues();
 	renderSecurityBaseline();
 	renderUpdate(updateStatus);
-	// The gateway wrote the firewall's sentence, so it is read again in the new language.
+	// The gateway wrote the update's step and the firewall's sentence, so they are read again in the new language.
+	if (!$("update-progress").hidden) loadUpdateStatus();
 	if (accessEls.body?.firewall) void loadAccess();
 	else if (accessEls.body) renderAccess(accessEls.body);
 	if (settings.open) {
