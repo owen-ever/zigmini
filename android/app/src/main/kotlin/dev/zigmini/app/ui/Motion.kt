@@ -17,6 +17,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -207,6 +208,13 @@ internal fun keptOffset(offset: Int, size: Int, newSize: Int): Int {
     return (offset.toLong() * newSize / size).toInt()
 }
 
+/**
+ * How far the row at the top of a list that follows its end goes out of sight, [offset] px before, when the list has [lost] px of its height. The end
+ * needs just that much, and there the list stops by itself. One that stood a little above its end makes that up on the way, as much again and no
+ * more, so it goes along with what takes the room and never jumps. Written plainly for MotionMutationTest.
+ */
+internal fun endOffset(offset: Int, lost: Int): Int = offset + 2 * lost
+
 /** The height on the way [from] one [to] another, [shown] of 0 to 1 along. Written plainly for MotionMutationTest. */
 internal fun glidedHeight(from: Int, to: Int, shown: Float): Int = from + ((to - from) * shown).roundToInt()
 
@@ -214,21 +222,29 @@ internal fun glidedHeight(from: Int, to: Int, shown: Float): Int = from + ((to -
 private const val FAR = 1_000_000
 
 /**
- * Keeps the place of a list that gets another width, as the chat does when the side column opens or closes: its lines break anew, so
- * the same offset would show other words. A list that follows its end stays there; any other one keeps the row at its top, as far into it as before.
+ * Keeps the place of a list that gets another size. By itself a list holds the row at its top. With less room its last words would go behind
+ * what took the room (the keyboard, a draft of more lines, a photo, the line of the voice), and in another width, as when the side column opens
+ * or closes, its lines break anew, so the same offset would show other words. A list that follows its end stays there, in the very frame that
+ * takes the room; any other one keeps the row at its top, as far into it as before. [count] is how many rows the list has.
  */
 @Composable
-internal fun Modifier.keepsPlace(list: LazyListState, follows: () -> Boolean): Modifier {
-    val seen = remember(list) { IntArray(1) }
+internal fun Modifier.keepsPlace(list: LazyListState, count: Int, follows: () -> Boolean): Modifier {
+    // Saved with the list: Android builds the page anew for a phone that folds or unfolds, and the list comes back in another size.
+    val seen = rememberSaveable(list) { IntArray(2) }
     return layout { measurable, constraints ->
         val turns = seen[0] != 0 && seen[0] != constraints.maxWidth
+        val lost = seen[1] - constraints.maxHeight
         seen[0] = constraints.maxWidth
-        // Nothing here is subscribed to: a new width is the reason to look, a scroll is not.
-        val first = Snapshot.withoutReadObservation { if (turns) list.layoutInfo.visibleItemsInfo.firstOrNull() else null }
-        val toEnd = first != null && Snapshot.withoutReadObservation(follows)
-        if (toEnd) list.requestScrollToItem(Snapshot.withoutReadObservation { list.layoutInfo.totalItemsCount - 1 }, FAR)
+        seen[1] = constraints.maxHeight
+        // Nothing here is subscribed to: a new size is the reason to look, a scroll is not.
+        val first = Snapshot.withoutReadObservation { if (turns || lost > 0) list.layoutInfo.visibleItemsInfo.firstOrNull() else null }
+        val toEnd = count > 0 && (turns || lost > 0) && Snapshot.withoutReadObservation(follows)
+        if (toEnd) {
+            if (turns || first == null) list.requestScrollToItem(count - 1, FAR)
+            else list.requestScrollToItem(first.index, endOffset(-first.offset, lost))
+        }
         val placeable = measurable.measure(constraints)
-        if (first != null && !toEnd) {
+        if (first != null && turns && !toEnd) {
             val size = Snapshot.withoutReadObservation { list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == first.index }?.size }
             if (size != null) list.requestScrollToItem(first.index, keptOffset(-first.offset, first.size, size))
         }

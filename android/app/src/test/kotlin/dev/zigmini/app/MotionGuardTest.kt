@@ -2,6 +2,7 @@ package dev.zigmini.app
 
 import dev.zigmini.app.ui.barRoom
 import dev.zigmini.app.ui.columnFade
+import dev.zigmini.app.ui.endOffset
 import dev.zigmini.app.ui.glideMillis
 import dev.zigmini.app.ui.glidedHeight
 import dev.zigmini.app.ui.keptOffset
@@ -9,6 +10,7 @@ import dev.zigmini.app.ui.markCover
 import dev.zigmini.app.ui.markPlace
 import dev.zigmini.app.ui.shadowFade
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.lang.reflect.InvocationTargetException
 
@@ -22,9 +24,11 @@ internal class MotionRules(
     val place: (at: Float, step: Float) -> Int,
     val cover: (at: Float, item: Int) -> Float,
     val room: (bar: Int, keyboard: Int, tall: Int) -> Int,
+    val end: (offset: Int, lost: Int) -> Int,
 )
 
-internal val shippedMotion = MotionRules(::glideMillis, ::keptOffset, ::glidedHeight, ::columnFade, ::shadowFade, ::markPlace, ::markCover, ::barRoom)
+internal val shippedMotion =
+    MotionRules(::glideMillis, ::keptOffset, ::glidedHeight, ::columnFade, ::shadowFade, ::markPlace, ::markCover, ::barRoom, ::endOffset)
 
 /** Mutation guard 1: 240ms open, 180ms shut, as on the web page, and no time at all in the low-spec look. */
 internal fun guardGlide(rules: MotionRules) {
@@ -82,6 +86,17 @@ internal fun guardBarRoomOverALowKeyboard(rules: MotionRules) {
     assertEquals("open, and higher than it was before", listOf(0, 0, 0), rooms(rules, 60, 60, 80, 120))
 }
 
+/** Mutation guard 9: a list that stands at its end gets there again in less room, and stays where it is in the same room. */
+internal fun guardEndStays(rules: MotionRules) {
+    for ((offset, lost) in listOf(10 to 3, 0 to 5, 100 to 30)) assertTrue("$offset px in, $lost px less", rules.end(offset, lost) >= offset + lost)
+    assertEquals("the same room", 7, rules.end(7, 0))
+}
+
+/** Mutation guard 10: a list a little above its end goes twice as fast as its room gets lower, and no faster. */
+internal fun guardEndWithoutAJump(rules: MotionRules) {
+    assertEquals(listOf(16, 10, 160), listOf(rules.end(10, 3), rules.end(0, 5), rules.end(100, 30)))
+}
+
 internal fun motionGuards(rules: MotionRules) {
     guardGlide(rules)
     guardKeptOffset(rules)
@@ -91,9 +106,12 @@ internal fun motionGuards(rules: MotionRules) {
     guardMarkCover(rules)
     guardBarRoom(rules)
     guardBarRoomOverALowKeyboard(rules)
+    guardEndStays(rules)
+    guardEndWithoutAJump(rules)
 }
 
-private val MOTION_RULES = setOf("glideMillis", "keptOffset", "glidedHeight", "columnFade", "shadowFade", "markPlace", "markCover", "barRoom")
+private val MOTION_RULES =
+    setOf("glideMillis", "keptOffset", "glidedHeight", "columnFade", "shadowFade", "markPlace", "markCover", "barRoom", "endOffset")
 
 private val MOTION_EQUIVALENT = mapOf(
     Regex("barRoom@IF_ICMPGE#0:boundary") to "a keyboard as high as it gets leaves bar - bar * tall / tall = 0 under a higher bar, and the next test gives 0 for a lower one",
@@ -115,6 +133,7 @@ internal object MotionMutator : CodeMutator("dev.zigmini.app.ui.MotionKt", { it 
             { shown -> call("columnFade", shown) as Float }, { shown -> call("shadowFade", shown) as Float },
             { at, step -> call("markPlace", at, step) as Int }, { at, item -> call("markCover", at, item) as Float },
             { bar, keyboard, tall -> call("barRoom", bar, keyboard, tall) as Int },
+            { offset, lost -> call("endOffset", offset, lost) as Int },
         )
     }
 }
@@ -135,4 +154,8 @@ class MotionGuardTest {
     @Test fun theKeyboardTakesTheRoomOfTheBarBeforeAnyOther() = guardBarRoom(shippedMotion)
 
     @Test fun aKeyboardLowerThanTheBarTakesAllOfItsRoomEvenly() = guardBarRoomOverALowKeyboard(shippedMotion)
+
+    @Test fun aListAtItsEndGetsThereAgainInLessRoom() = guardEndStays(shippedMotion)
+
+    @Test fun aListALittleAboveItsEndNeverJumpsThere() = guardEndWithoutAJump(shippedMotion)
 }

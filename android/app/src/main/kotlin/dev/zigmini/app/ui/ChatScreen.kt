@@ -812,7 +812,7 @@ private fun MessageList(
     val readKey = items.lastOrNull { it is ChatItem.User }?.key
     val profile = LocalProfile.current
     val lang = LocalUiLanguage.current
-    LazyColumn(Modifier.fillMaxSize().keepsPlace(list) { follows }.nestedScroll(hand).testTag("messages"), state = list, contentPadding = PaddingValues(bottom = ROW_GAP)) {
+    LazyColumn(Modifier.fillMaxSize().keepsPlace(list, count) { follows }.nestedScroll(hand).testTag("messages"), state = list, contentPadding = PaddingValues(bottom = ROW_GAP)) {
         itemsIndexed(items, key = { _, item -> item.key }) { index, item ->
             val place = places.getOrNull(index)
             val follows = place?.follows == true

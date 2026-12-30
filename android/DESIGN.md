@@ -714,6 +714,8 @@ screen. What is open when it first shows stands there without a glide.
 
 The chat takes its new width once, when the press comes, and the column glides over it or over the free ground: its lines break one
 time instead of on every frame. A chat at its end stays there, and any other one keeps the words at its top (`Modifier.keepsPlace`).
+The same holds when the chat gets lower, for the keyboard, a longer draft, a photo, a reference or the line of the voice: its last line
+goes along with the composer on the same frame, also in a page that Android builds anew after a fold (bug 917).
 Pages that change, new messages and pictures that always move are no part of this rule. The model menu keeps the motion of
 Material's own menu, and a dialog that of Android's windows.
 
