@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The built-in picture of the agent, more than 24dp: Zig of the BI, waiting, with a wide body and no background. web/zigmini-profile.svg is the same drawing. -->
+<!-- The built-in picture of the agent, at every size: Zig of the BI, waiting, with a wide body and no background. web/zigmini-profile.svg is the same drawing. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="64dp"
     android:height="64dp"

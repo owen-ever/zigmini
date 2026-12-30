@@ -241,8 +241,8 @@
 | A223 | 게이트웨이 전환 목록(위) | 작업 페이지 맨 위, `StatusGatewayList`. `PageBody`, U/Frame.kt | 자리 | `StatusGatewaysScreenTest`, `ProfileLanguageScreenTest` |
 | A224 | 작업 상태 화면 | 작업 페이지, `WorkStatusPanel`. 800dp부터는 딸깍·확인함 옆 칸에도 섬(한 번에 한 곳) | 자리 | `FrameScreenTest`, `WorkDetailScreenTest` |
 | A225 | 채팅으로 돌아가기 | 바·레일의 "딸깍" 항목(`page-chat`) 또는 뒤로 | 자리 | `ScreensTest`, `FrameScreenTest` |
-| A226 | 허브 그림 | U/ParticleHub.kt | 그대로 | `FrameScreenTest`, `WorkStatusScreenTest` |
-| A227 | 연결선·궤도 위성 | U/WorkStatus.kt | 그대로 | `ParticleHub.kt`가 3.3.2-beta와 같음, 앱 화면 사진(`app/compare.md`) |
+| A226 | 허브 그림 | U/ParticleHub.kt, U/ZigCrew.kt | 별 모양 지그가 상태를 자세로 보여 줌(개선 934) | `ZigCrewTest`, `WorkStatusScreenTest` |
+| A227 | 연결선·궤도 위성 | U/WorkStatus.kt, U/ZigFigure.kt | 연결선과 위성은 그대로. 별 모양 지그 둘레에서는 위성이 돌지 않고 제자리에 있음. 카드마다 상태를 보여 주는 미니가 생김(개선 934) | `WorkStatusFiguresTest`, `WorkStatusLayoutGuardTest` |
 | A228 | 패킷·보고·사용자 신호 애니메이션 | U/WorkStatus.kt | 그대로 | `AccountsGuardTest`, `SecurityHoldGuardTest` |
 | A229 | 사용자 상자(닉네임) | U/WorkStatus.kt | 그대로 | `WorkStatusScreenTest`, `AgentProfileScreenTest` |
 | A230 | 빈 칸(점선) | U/WorkStatus.kt | 그대로 | `WorkStatusScreenTest` |
@@ -267,9 +267,9 @@
 | A249 | 알림 탭으로 열기 | `AppModel.openNotification`: 게이트웨이를 바꾸고, 질문이면 확인함 페이지, 아니면 딸깍 페이지를 엶 | 자리 | `InboxNotificationTest` |
 | A250 | 게이트웨이별 알림 소켓 서비스 | A/ConnectionService.kt | 그대로 | `ConnectionService.kt`가 3.3.2-beta와 같음, 가상 폰: 연결 유지 |
 | A251 | 부팅·앱 업데이트 뒤 서비스 재시작 | A/BootReceiver.kt | 그대로 | `BootReceiver.kt`가 3.3.2-beta와 같음 |
-| A252 | 앱 아이콘과 이름 | M/AndroidManifest.xml | 그대로 | 아이콘과 이름의 파일이 3.3.2-beta와 같음 |
+| A252 | 앱 아이콘과 이름 | M/AndroidManifest.xml | 아이콘은 새 BI의 지그(개선 933), 이름은 그대로 | `ZigPictureResourcesTest` |
 | A253 | 채운 버튼(PillButton) | U/Buttons.kt (버튼 작업에서 옮김) | 파일 | `ButtonsScreenTest` |
-| A254 | 입력란 색 | `fieldColors`, U/Common.kt | 파일 | `fieldColors`가 3.3.2-beta와 같음 |
+| A254 | 입력란 색 | `fieldColors`, U/Common.kt | 초점 테두리의 색이 `accent`에서 `focus`로 바뀜. 나머지 색 이름은 그대로 | `fieldColors`를 3.3.2-beta와 견줌 |
 
 ## 목록에 없던 새 기능
 

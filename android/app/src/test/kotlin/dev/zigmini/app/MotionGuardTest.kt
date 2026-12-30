@@ -10,6 +10,7 @@ import dev.zigmini.app.ui.keptOffset
 import dev.zigmini.app.ui.markCover
 import dev.zigmini.app.ui.markEdge
 import dev.zigmini.app.ui.markPlace
+import dev.zigmini.app.ui.markSize
 import dev.zigmini.app.ui.noFocusWhen
 import dev.zigmini.app.ui.shadowFade
 import org.junit.Assert.assertEquals
@@ -27,6 +28,7 @@ internal class MotionRules(
     val place: (at: Float, step: Float) -> Int,
     val cover: (at: Float, item: Int) -> Float,
     val edge: (at: Float, edges: IntArray) -> Int,
+    val size: (at: Float, starts: IntArray, ends: IntArray) -> Int,
     val room: (bar: Int, keyboard: Int, tall: Int) -> Int,
     val end: (offset: Int, lost: Int) -> Int,
     val focus: (leaves: Boolean, own: Boolean) -> Boolean,
@@ -37,7 +39,7 @@ private fun focusAfter(own: Boolean, rule: (FocusProperties) -> Unit): Boolean =
     object : FocusProperties { override var canFocus = own }.also(rule).canFocus
 
 internal val shippedMotion =
-    MotionRules(::glideMillis, ::keptOffset, ::glidedHeight, ::columnFade, ::shadowFade, ::markPlace, ::markCover, ::markEdge, ::barRoom,
+    MotionRules(::glideMillis, ::keptOffset, ::glidedHeight, ::columnFade, ::shadowFade, ::markPlace, ::markCover, ::markEdge, ::markSize, ::barRoom,
         ::endOffset, { leaves, own -> focusAfter(own) { it.noFocusWhen(leaves) } })
 
 /** Mutation guard 1: 240ms open, 180ms shut, as on the web page, and no time at all in the low-spec look. */
@@ -132,6 +134,19 @@ internal fun guardFocus(rules: MotionRules) {
     assertEquals("what is there", listOf(true, false), listOf(true, false).map { rules.focus(false, it) })
 }
 
+/** Three items of different heights with 12px between them, the mark at each of [at]. */
+private fun sizes(rules: MotionRules, vararg at: Float) = at.map { rules.size(it, intArrayOf(0, 66, 152), intArrayOf(54, 140, 206)) }
+
+/** Mutation guard 15: the mark is as high as the item it stands on, and the room between two items is no part of it. */
+internal fun guardMarkSize(rules: MotionRules) {
+    assertEquals("on the items", listOf(54, 74, 54), sizes(rules, 0f, 1f, 2f))
+}
+
+/** Mutation guard 16: between items of different heights the mark gets the height of the next one evenly. */
+internal fun guardMarkSizeOnTheWay(rules: MotionRules) {
+    assertEquals("on the way", listOf(59, 64, 64, 59), sizes(rules, 0.25f, 0.5f, 1.5f, 1.75f))
+}
+
 internal fun motionGuards(rules: MotionRules) {
     guardGlide(rules)
     guardKeptOffset(rules)
@@ -147,10 +162,12 @@ internal fun motionGuards(rules: MotionRules) {
     guardEndStays(rules)
     guardEndWithoutAJump(rules)
     guardFocus(rules)
+    guardMarkSize(rules)
+    guardMarkSizeOnTheWay(rules)
 }
 
 private val MOTION_RULES =
-    setOf("glideMillis", "keptOffset", "glidedHeight", "columnFade", "shadowFade", "markPlace", "markCover", "markEdge", "barRoom", "endOffset", "noFocusWhen")
+    setOf("glideMillis", "keptOffset", "glidedHeight", "columnFade", "shadowFade", "markPlace", "markCover", "markEdge", "markSize", "barRoom", "endOffset", "noFocusWhen")
 
 private val MOTION_EQUIVALENT = mapOf(
     Regex("markEdge@FCMPL#.*:toFCMPG") to "FCMPL and FCMPG differ only when an operand is NaN; the place of a mark is finite",
@@ -173,6 +190,7 @@ internal object MotionMutator : CodeMutator("dev.zigmini.app.ui.MotionKt", { it 
             { shown -> call("columnFade", shown) as Float }, { shown -> call("shadowFade", shown) as Float },
             { at, step -> call("markPlace", at, step) as Int }, { at, item -> call("markCover", at, item) as Float },
             { at, edges -> call("markEdge", at, edges) as Int },
+            { at, starts, ends -> call("markSize", at, starts, ends) as Int },
             { bar, keyboard, tall -> call("barRoom", bar, keyboard, tall) as Int },
             { offset, lost -> call("endOffset", offset, lost) as Int },
             { leaves, own -> focusAfter(own) { call("noFocusWhen", it, leaves) } },
@@ -198,6 +216,10 @@ class MotionGuardTest {
     @Test fun anEdgeOfTheMarkGoesEvenlyBetweenWordsOfDifferentWidths() = guardMarkEdgeOnTheWay(shippedMotion)
 
     @Test fun theMarkOfTheLastWordEndsWithTheRow() = guardMarkEdgeAtTheEnd(shippedMotion)
+
+    @Test fun theMarkIsAsHighAsItsItem() = guardMarkSize(shippedMotion)
+
+    @Test fun theMarkGetsTheHeightOfTheNextItemOnTheWay() = guardMarkSizeOnTheWay(shippedMotion)
 
     @Test fun theKeyboardTakesTheRoomOfTheBarBeforeAnyOther() = guardBarRoom(shippedMotion)
 

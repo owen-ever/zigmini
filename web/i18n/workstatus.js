@@ -1,7 +1,7 @@
 export default {
 	en: {
 		"workstatus.fold.expand": "Show work status", "workstatus.fold.hide": "Hide work status",
-		"workstatus.state.running": "Running", "workstatus.state.waiting_input": "Waiting for input", "workstatus.state.waiting": "Waiting", "workstatus.state.unresponsive": "Unresponsive", "workstatus.state.stopped": "Stopped", "workstatus.state.broken": "Broken", "workstatus.state.unknown": "Checking", "workstatus.state.idle": "Idle", "workstatus.state.completed": "Completed", "workstatus.state.failed": "Failed", "workstatus.state.cancelled": "Cancelled", "workstatus.state.children": "Waiting for child tasks", "workstatus.state.work": "Waiting on work", "workstatus.waitingFor.instruction": "Waiting for the next instruction",
+		"workstatus.state.running": "In progress", "workstatus.state.waiting_input": "Waiting for input", "workstatus.state.waiting": "Waiting", "workstatus.state.unresponsive": "Not responding", "workstatus.state.stopped": "Stopped", "workstatus.state.broken": "Broken", "workstatus.state.unknown": "Checking", "workstatus.state.idle": "Idle", "workstatus.state.completed": "Done", "workstatus.state.failed": "Failed", "workstatus.state.cancelled": "Cancelled", "workstatus.state.children": "Waiting for child tasks", "workstatus.state.work": "Waiting on work", "workstatus.waitingFor.instruction": "Waiting for the next instruction",
 		"workstatus.kind.session": "Session", "workstatus.kind.work": "Work",
 		"workstatus.time.now": "Just now", "workstatus.time.minutes": "{count} min ago", "workstatus.time.hours": "{count} hr ago", "workstatus.time.days": "{count} days ago",
 		"workstatus.caption.unavailable": "Checking work status…", "workstatus.caption.empty": "No active work",

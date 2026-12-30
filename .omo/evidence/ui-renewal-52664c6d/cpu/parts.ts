@@ -10,7 +10,8 @@ const TYPE = `(() => { const i = document.getElementById("input"); i.value = "Pu
 const RING = `(async () => { ${TYPE}; const send = document.getElementById("send"); for (let i = 0; i < 40 && send.getAttribute("aria-haspopup") !== "menu"; i++) await new Promise((ok) => setTimeout(ok, 50)); if (send.getAttribute("aria-haspopup") === "menu") send.click(); })()`;
 const COVER = `(() => { Object.defineProperty(document, "hidden", { value: true, configurable: true }); Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); })()`;
 const SCROLL = `(() => { const m = document.getElementById("messages"); const row = [...m.querySelectorAll(".msg")]; for (let i = 0; i < 12; i++) for (const el of row) { const copy = el.cloneNode(true); copy.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id")); m.prepend(copy); } let at = 0, way = 1; const step = () => { at += 9 * way; if (at > m.scrollHeight - m.clientHeight || at < 0) way = -way; m.scrollTop = at; requestAnimationFrame(step); }; step(); })()`;
-const HOLD = `(() => { for (const a of document.getAnimations()) if (a.effect.target.closest?.(".logo")) a.cancel(); })()`;
+/** Without the logo: the new one moves by its own clock and not by CSS alone, and that clock stops once the logo is out of the page. The old page has none. */
+const HOLD = `document.querySelector(".logo")?.remove()`;
 export const STATES: Record<string, { readonly query: string; readonly js?: string }> = {
 	idle: { query: "work=empty" }, "idle without the logo": { query: "work=empty", js: HOLD }, covered: { query: "work=empty", js: COVER },
 	typing: { query: "work=empty", js: TYPE }, "typing without the logo": { query: "work=empty", js: `${HOLD};${TYPE}` }, "skills on show": { query: "work=empty", js: RING }, "works move": { query: "work=normal" }, scrolling: { query: "work=empty", js: SCROLL },
@@ -32,9 +33,10 @@ export async function freePort(): Promise<number> {
 	return port!;
 }
 
-/** The pages that take turns: the one before the renewal, and the new one in each look. */
+/** The pages that take turns: the one before the renewal, and the new one in each look. "new" is the standard level of the screen effects; only high-spec has the logo with water. */
 export const pagesOf = (before: number, after: number) => [
 	{ page: "before", port: before, query: "" }, { page: "new", port: after, query: "&theme=dark" }, { page: "new, light", port: after, query: "&theme=light" }, { page: "new, low-spec", port: after, query: "&theme=dark&lite=1" },
+	{ page: "new, high-spec", port: after, query: "&theme=dark&high=1" },
 ];
 
 // proc_pid_rusage (RUSAGE_INFO_V6): number 31 is the instructions of a process, number 9 its memory footprint.

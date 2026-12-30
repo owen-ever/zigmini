@@ -3,6 +3,7 @@ package dev.zigmini.app.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -33,6 +34,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -81,6 +83,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -507,69 +510,92 @@ internal fun GatewayWorkStatus(state: UiState, actions: AppActions) {
     }
 }
 
-/** How an item of the bar or of the rail is drawn: its least height, its corners and the gap between its icon and its name. */
-private class ItemShape(val height: Dp, val corner: Dp, val gap: Dp)
+/** How an item of the bar or of the rail is drawn: its least height, its corners, the gap between its icon and its name, and the room to the next item. */
+private class ItemShape(val height: Dp, val corner: Dp, val gap: Dp, val apart: Dp)
 
-private val BAR_ITEM = ItemShape(52.dp, 26.dp, 2.dp)
-private val RAIL_ITEM = ItemShape(54.dp, 14.dp, 3.dp)
+private val BAR_ITEM = ItemShape(52.dp, 26.dp, 2.dp, apart = 2.dp)
+private val RAIL_ITEM = ItemShape(54.dp, 14.dp, 3.dp, apart = 12.dp)
 
-/** The room between two items of the bar. */
-private val BAR_GAP = 2.dp
-
-/**
- * The bar under the page on a phone: the four pages in one rounded bar on the field colour. One mark in the main button material stands
- * under the chosen one. It glides sideways to the next one, whatever changed the page; a bar that comes anew or gets another width has it in place.
- */
+/** The bar under the page on a phone: the four pages in one rounded bar on the field colour. */
 @Composable
 private fun PageBar(page: AppPage, badge: Int, inboxItem: FocusRequester, open: (AppPage) -> Unit) {
     val shape = RoundedCornerShape(30.dp)
     val below = (BAR_BOTTOM - WindowInsets.withoutKeyboard.asPaddingValues().calculateBottomPadding()).coerceAtLeast(0.dp)
-    val sources = remember { AppPage.entries.map { MutableInteractionSource() } }
-    val mark = glidingMark(page.ordinal)
-    Layout(
-        content = {
-            PageMark(page, sources[page.ordinal])
-            for (item in AppPage.entries) {
-                PageItem(item, item == page, badge, BAR_ITEM, inboxItem, Modifier, sources[item.ordinal], { markCover(mark(), item.ordinal) }) { open(item) }
-            }
-        },
-        modifier = Modifier.fillMaxWidth().padding(start = 14.dp, top = 2.dp, end = 14.dp, bottom = below)
+    PageItems(
+        Orientation.Horizontal, BAR_ITEM, page, badge, inboxItem, open,
+        Modifier.fillMaxWidth().padding(start = 14.dp, top = 2.dp, end = 14.dp, bottom = below)
             .shadow(6.dp, shape, clip = false).background(Zig.input, shape).border(1.dp, Zig.line, shape).padding(4.dp)
             .selectableGroup().testTag("page-bar"),
-    ) { measurables, constraints ->
-        val gaps = measurables.size - 2
-        val wide = ((constraints.maxWidth - gaps * BAR_GAP.roundToPx()) / (gaps + 1)).coerceAtLeast(0)
-        val step = (constraints.maxWidth - wide).toFloat() / gaps
-        val items = measurables.drop(1).map { it.measure(constraints.copy(minWidth = wide, maxWidth = wide)) }
-        val high = items.maxOf { it.height }
-        val glass = measurables.first().measure(Constraints.fixed(wide, high))
-        layout(constraints.maxWidth, high) {
-            glass.placeWithLayer(0, 0) { translationX = markPlace(mark(), step).toFloat() }
-            for ((at, item) in items.withIndex()) item.place(markPlace(at.toFloat(), step), 0)
-        }
-    }
-}
-
-/** The mark of the bar. It shows a press on the chosen [page]; a press that chose the page is over, and the mark begins its way without it. */
-@Composable
-private fun PageMark(page: AppPage, source: InteractionSource) {
-    val pressed by key(page) { source.collectIsPressedAsState() }
-    Box(Modifier.zigGlass(zigButtonLook(ButtonKind.Main, pressed), BAR_ITEM.corner))
+    )
 }
 
 /** The rail at the left of a wide screen: the same four pages, one under the other, and a line at its right edge. */
 @Composable
 private fun PageRail(page: AppPage, badge: Int, inboxItem: FocusRequester, open: (AppPage) -> Unit) {
-    Column(
-        Modifier.width(RAIL_WIDTH).fillMaxHeight().lineAtEnd(Zig.line).padding(horizontal = 8.dp, vertical = 18.dp).selectableGroup().testTag("page-rail"),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        for (item in AppPage.entries) {
-            val source = remember { MutableInteractionSource() }
-            PageItem(item, item == page, badge, RAIL_ITEM, inboxItem, Modifier.width(60.dp), source, cover = null) { open(item) }
+    PageItems(
+        Orientation.Vertical, RAIL_ITEM, page, badge, inboxItem, open,
+        Modifier.width(RAIL_WIDTH).fillMaxHeight().lineAtEnd(Zig.line).padding(horizontal = 8.dp, vertical = 18.dp)
+            .selectableGroup().testTag("page-rail").wrapContentWidth().width(60.dp),
+    )
+}
+
+/**
+ * The four pages [along] the bar or the rail. One mark in the main button material stands under the chosen one. It glides to the next one,
+ * whatever changed the page; a menu that comes anew or gets another size has it in place. The items share the width of the bar evenly. In
+ * the rail each has its own height, and the mark gets the height of the next one on the way.
+ */
+@Composable
+private fun PageItems(
+    along: Orientation, shape: ItemShape, page: AppPage, badge: Int, inboxItem: FocusRequester, open: (AppPage) -> Unit, modifier: Modifier,
+) {
+    val sources = remember { AppPage.entries.map { MutableInteractionSource() } }
+    val mark = glidingMark(page.ordinal)
+    Layout(
+        content = {
+            PageMark(page, shape, sources[page.ordinal])
+            for (item in AppPage.entries) {
+                PageItem(item, item == page, badge, shape, inboxItem, sources[item.ordinal], { markCover(mark(), item.ordinal) }) { open(item) }
+            }
+        },
+        modifier = modifier,
+    ) { measurables, constraints ->
+        val tabs = measurables.drop(1)
+        val apart = shape.apart.roundToPx()
+        val down = along == Orientation.Vertical
+        // Where each item begins and ends, in px: the mark goes from the edges of the one to those of the next.
+        val starts = IntArray(tabs.size)
+        val ends = IntArray(tabs.size)
+        val items = if (down) {
+            tabs.mapIndexed { at, tab ->
+                if (at > 0) starts[at] = ends[at - 1] + apart
+                tab.measure(constraints.copy(minHeight = 0, maxHeight = (constraints.maxHeight - starts[at]).coerceAtLeast(0))).also { ends[at] = starts[at] + it.height }
+            }
+        } else {
+            val gaps = tabs.size - 1
+            val wide = ((constraints.maxWidth - gaps * apart) / tabs.size).coerceAtLeast(0)
+            val step = (constraints.maxWidth - wide).toFloat() / gaps
+            tabs.mapIndexed { at, tab ->
+                starts[at] = markPlace(at.toFloat(), step)
+                ends[at] = starts[at] + wide
+                tab.measure(constraints.copy(minWidth = wide, maxWidth = wide))
+            }
+        }
+        val high = if (down) constraints.maxHeight else items.maxOf { it.height }
+        fun place(start: Int) = if (down) IntOffset(0, start) else IntOffset(start, 0)
+        layout(constraints.maxWidth, high) {
+            val long = markSize(mark(), starts, ends)
+            val glass = measurables.first().measure(if (down) Constraints.fixed(constraints.maxWidth, long) else Constraints.fixed(long, high))
+            glass.placeWithLayer(place(markEdge(mark(), starts)))
+            for ((at, item) in items.withIndex()) item.place(place(starts[at]))
         }
     }
+}
+
+/** The mark of the bar and of the rail. It shows a press on the chosen [page]; a press that chose the page is over, and the mark begins its way without it. */
+@Composable
+private fun PageMark(page: AppPage, shape: ItemShape, source: InteractionSource) {
+    val pressed by key(page) { source.collectIsPressedAsState() }
+    Box(Modifier.zigGlass(zigButtonLook(ButtonKind.Main, pressed), shape.corner))
 }
 
 private fun pageIcon(page: AppPage): ImageVector = when (page) {
@@ -588,27 +614,22 @@ private fun pageTag(page: AppPage): String = when (page) {
 }
 
 /**
- * One page in the bar or in the rail: its icon over its name, the chosen one on the main button material. It is a tab for
+ * One page in the bar or in the rail: its icon over its name, over the mark while it is the chosen one. It is a tab for
  * TalkBack. The inbox says its count, as its button did, and shows it as a badge; the work status keeps the name of its
- * button, and its icon the tag of the Zig face it replaces. [cover] is how much of it the mark of the bar covers, which its colours
- * follow; without one, in the rail, the chosen one draws the material itself.
+ * button, and its icon the tag of the Zig face it replaces. [covered] is how much of it the mark covers, which its colours
+ * follow.
  */
 @Composable
 private fun PageItem(
-    page: AppPage, chosen: Boolean, badge: Int, shape: ItemShape, inboxItem: FocusRequester, modifier: Modifier,
-    source: MutableInteractionSource, cover: (() -> Float)?, onClick: () -> Unit,
+    page: AppPage, chosen: Boolean, badge: Int, shape: ItemShape, inboxItem: FocusRequester,
+    source: MutableInteractionSource, covered: () -> Float, onClick: () -> Unit,
 ) {
     val pressed by source.collectIsPressedAsState()
     val focused by source.collectIsFocusedAsState()
     val look = zigButtonLook(ButtonKind.Main, pressed)
-    val covered = cover ?: { if (chosen) 1f else 0f }
     val hover = Zig.hover
-    val ground = when {
-        chosen -> if (cover == null) Modifier.zigGlass(look, shape.corner) else Modifier
-        // The mark may pass under a finger: the ground of the press gives way to it.
-        pressed -> Modifier.drawBehind { drawRoundRect(hover, cornerRadius = CornerRadius(shape.corner.toPx()), alpha = 1f - covered()) }
-        else -> Modifier
-    }
+    // The mark may pass under a finger: the ground of the press gives way to it.
+    val ground = if (!pressed || chosen) Modifier else Modifier.drawBehind { drawRoundRect(hover, cornerRadius = CornerRadius(shape.corner.toPx()), alpha = 1f - covered()) }
     val name = when (page) {
         AppPage.Chat -> sx("screens.page.chat")
         AppPage.Inbox -> sx("screens.inbox")
@@ -624,7 +645,7 @@ private fun PageItem(
     val icon = Zig.icon
     val word = Zig.muted
     Box(
-        modifier
+        Modifier
             .then(if (page == AppPage.Inbox) Modifier.focusRequester(inboxItem) else Modifier)
             .heightIn(min = shape.height)
             .then(if (focused) Modifier.focusRing(Zig.focus, shape.corner) else Modifier)

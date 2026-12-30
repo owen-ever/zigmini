@@ -2,14 +2,14 @@ import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { enumerateMutants, type GuardSpec, type MutantResult, runControl, runMutant, sampleMutants, overBudget } from "../fixtures/mutation.ts";
-import { MUTATION_REGIONS } from "../unit/pages-web.guards.ts";
+import { EXTRA_OPERATORS, MUTATION_REGIONS } from "../unit/pages-web.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
-// Work 52664c6d: the screens of the menu and the small menus.
+// Work 52664c6d: the screens of the menu and the small menus. Improvement 939: the mark of the menu, and the chat's row of web/app.js.
 
 const SPEC: GuardSpec = {
 	module: join(import.meta.dir, "../unit/pages-web.guards.ts"),
-	copy: ["web/pages.js", "web/menu.js"],
+	copy: ["web/pages.js", "web/menu.js", "web/app.js"],
 };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
@@ -19,7 +19,7 @@ test("the guards of web/pages.js and web/menu.js kill a seeded sample of its cod
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
 	const count = Number(process.env.ZGW_MUTATION_COUNT ?? 12);
 	const budgetMs = 120_000;
-	const all = enumerateMutants(MUTATION_REGIONS);
+	const all = enumerateMutants(MUTATION_REGIONS, EXTRA_OPERATORS);
 	// An exclusion that matches no candidate is reported, not kept.
 	expect(Object.keys(EQUIVALENT).filter((id) => !all.some((mutant) => mutant.id === id))).toEqual([]);
 	const candidates = all.filter((mutant) => !(mutant.id in EQUIVALENT));
@@ -40,7 +40,7 @@ test("the guards of web/pages.js and web/menu.js kill a seeded sample of its cod
 	const dir = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(import.meta.dir, "../../.omo/evidence/mutation");
 	mkdirSync(dir, { recursive: true });
 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-pages-web-seed${seed}.json`);
-	writeFileSync(file, `${JSON.stringify({ target: "web/pages.js and web/menu.js", seed, count,
+	writeFileSync(file, `${JSON.stringify({ target: "web/pages.js, web/menu.js and renderConversations of web/app.js", seed, count,
 		candidates: candidates.length, excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
 	console.log(`MUTATION_EVIDENCE ${file}`);
 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);

@@ -47,7 +47,7 @@ class ZigPictureResourcesTest {
     @Test
     fun everyDrawingOfZigIsAVectorThatDrawsSomething() {
         val drawings = listOf(
-            R.drawable.zigmini_profile, R.drawable.zigmini_profile_small, R.drawable.ic_notify_zig, R.drawable.ic_notify_zig_call,
+            R.drawable.zigmini_profile, R.drawable.ic_notify_zig, R.drawable.ic_notify_zig_call,
             R.drawable.ic_launcher_background, R.drawable.ic_launcher_foreground, R.drawable.ic_launcher_monochrome,
         )
         for (id in drawings) {
@@ -56,6 +56,15 @@ class ZigPictureResourcesTest {
             assertTrue("$name is a vector", drawable is VectorDrawable)
             assertTrue("$name draws something", showsSomething(drawn(drawable)))
         }
+    }
+
+    /** Improvement 937: the one drawing of the profile has a mouth, dark on the body, as the web's picture has. Its group stands at 120, 157 of 240 and draws 100 to one. */
+    @Test
+    fun theProfilePictureHasAMouth() {
+        val bitmap = drawn(app.getDrawable(R.drawable.zigmini_profile)!!)
+        fun lightAt(x: Float, y: Float): Float = Color.luminance(bitmap.getPixel(((120 + 100 * x) * 2).toInt(), ((157 + 100 * y) * 2).toInt()))
+        for (side in listOf(-0.076f, 0.076f)) assertTrue("the mouth at $side", lightAt(side, 0.402f) < 0.05f)
+        assertTrue("the body under the mouth", lightAt(0f, 0.55f) > 0.3f)
     }
 
     /** The system paints these in one colour, so only what is transparent can show the eyes. */

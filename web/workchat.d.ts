@@ -62,7 +62,7 @@ export type WorkChatView<E = HTMLElement> = {
 	open(workId: string): void;
 	close(): void;
 	/** Every frame of the page's socket. */
-	frame(frame: { readonly type: string; readonly conv?: string; readonly data?: any }): void;
+	frame(frame: { readonly type: string; readonly conv?: string; readonly ts?: string; readonly data?: any }): void;
 	/** The questions that wait may have changed. */
 	questions(): void;
 	/** Shows the lines of the steps, or hides them. They show until this says otherwise. */

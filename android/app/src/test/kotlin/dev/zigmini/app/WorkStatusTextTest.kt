@@ -194,7 +194,7 @@ class WorkStatusTextTest {
             val parts = listOfNotNull("work-status-chip", "work-status-model", "work-status-model-extra".takeIf { item.childModels.isNotEmpty() }, "work-status-heavy-holding".takeIf { item.heavy != null })
             for (tag in parts) check(find(card, tag)?.size?.let { it.width > 0 && it.height > 0 } == true) { "$name: $tag is missing" }
             val state = wordsOf(find(card, "work-status-chip")!!)!!
-            if (item.waitingFor == "work") check(state.shown == state.text.length) { "$name: the state '${state.text}' is cut after ${state.shown} letters" }
+            check(state.shown == state.text.length) { "$name: the state '${state.text}' is cut after ${state.shown} letters" }
             for (line in 0 until state.last) check(state.text[state.layout.getLineEnd(line) - 1] in " -") { "$name: the state '${state.text}' breaks inside a word" }
             // The figure of the mini reaches this far down in its place: the ring around the dot of one that calls.
             val mini = placeOf(find(card, "work-status-mini")!!)

@@ -46,7 +46,7 @@ High-spec: the root gets `data-high`, and only the logo changes. The choice is k
 ## 3. Layout
 Three columns, divided by lines: the menu (260px), the screen, and the side column (416px). `web/pages.js` shows one screen at a
 time: the chat (menu name 딸깍 / Chat), the inbox, the work status and the settings. The menu row of the open screen carries
-`aria-current="page"`.
+`aria-current="page"` and stands on the one mark of the menu, which glides to it when the screen changes (6).
 - Menu: the logo, the connection line, the four screens, the registered agents (locked, "업데이트 예정"), then the user's card with
   the default agent's under it.
 - Side column, beside the chat and the inbox: the subscription usage, the work status drawing, and the tickets of what waits in
@@ -113,16 +113,15 @@ most 20 display-width units, Hangul/CJK 2 and ASCII 1; a name too wide stays red
 at the start of each turn, and the 작업 상태 hub shows it when WebGL is unavailable.
 
 The built-in picture of the agent is Zig of the BI (`zigmini-profile.svg`, improvement 933): body `#A99CFF`, face `#1E1838`, bolt `#FFD02E`,
-or `#F5B700` on a light ground. The one file has four views, and style.css picks one by the size and the ground. The two ground views take the
+or `#F5B700` on a light ground. The one file has three views, and style.css and workchat.css pick one by the place and its ground. The two ground views take the
 bolt that fits the `color-scheme` of their place, so no rule asks for the theme (section 2). A picture the user chose has
 another address (`/api/profile/icon?v=…`), so no rule reaches it. app.js tells the two apart by that address too: keep the file's name.
 
 | View | For | Where |
 | --- | --- | --- |
-| the file alone | more than 24px, a ground that is dark in both themes | the head of the page (38px on `--badge`) |
-| `#ground` | more than 24px, the page's own ground | the picture editor (64px) |
-| `#small` | 24px and less, dark in both themes: a larger face and bolt, no mouth | the chat (22px on `--badge`) |
-| `#small-ground` | 24px and less, the page's own ground | the menu (20px); the rows of a work's conversation, on white in both themes, so they set `color-scheme: light` |
+| the file alone | a ground that is dark in both themes | the head of the page (38px) and the rows of the chat (24px), both on `--badge` |
+| `#ground` | the same drawing on the page's own ground | the picture editor (64px); the rows of a work's conversation (24px), on white in both themes, so they set `color-scheme: light` |
+| `#small-ground` | the page's own ground, for the smallest place: a larger face and bolt, no mouth | the menu (20px) |
 
 The icon of the browser's tab is `zigmini-tab.svg`, named by both pages (`index.html` and the setup page, `onboarding-bootstrap/index.html`): Zig
 without a mouth on the deep violet of the BI (`#4F3AA0` to `#322566`). A tab may be light or dark, and without a ground of its own the bolt is lost on
@@ -142,6 +141,13 @@ notice and a step can't be referred to, so they go with the message behind them,
 belongs to the first row that shows behind the message (`.apart`): a hidden step or a hidden thinking neither takes it away nor doubles it,
 also with every step hidden (`.messages.no-steps`). It comes together with that row, so nothing that is being read moves. In a work's
 conversation an answer that ends a turn is followed by a new name, and two question cards in a row have the same 18px between their pieces.
+Inside a reply the picture, the name and the time stand again above words whose hour and minute are not those of the heading above them
+(improvement 936), also between a notice and its answer. A heading always says the time of the words under it. A step has none, and its minute
+counts for nothing; neither does the thinking. A heading breaks no piece of the line, it only takes the room of its own height. Behind a finished message
+the 18px are there with a heading and without one (`.msg.apart`). The mark "answered" stays at the first heading of the reply. In a work's
+conversation a question card has a name above it when it was asked in another minute than the name above says, and the turning mark goes to the
+newest name. An answer keeps the time it began with when it is done, in both chats, so no heading comes or goes with its end. A phone shows the picture
+too, in the same place as a wide page.
 Inside a piece the line has no hole: above a step it is as long as the room it crosses (`--row-under` and `--step-gap`), in both chats.
 Verification: test/unit/rows-web.test.ts and day-lines-web.test.ts (guards doubling as mutation watchers).
 
@@ -308,7 +314,7 @@ What glides, and how (style.css: "Opening and closing", and the rules of the sid
   (`whenGone` of web/motion.js, the script of this rule for what a stylesheet cannot do: here a part that closes and then
   shows something else).
 
-What does not glide: a change of screens or of a pane of the settings, a new message, a toast, a tooltip, the tour, a notice
+What does not glide: a change of screens (only the mark of the menu travels, see below) or of a pane of the settings, a new message, a toast, a tooltip, the tour, a notice
 or a line that follows a state (the trays of the composer, a QR code), a field that a choice of its form adds, a native
 `<select>` (the browser draws its list), and a part that is drawn anew as a whole when it opens or is taken out of the page
 when it closes (the inbox's delete question, the form and the recent runs of a scheduled run, the terminal help of an
@@ -347,6 +353,28 @@ page takes the look before the switch is drawn.
 - A switch of the gateway moves when the gateway has answered, not when it is pressed.
 - At rest nothing runs: no animation, no `will-change`, no timer, no listener.
 
+The mark of the menu (operator, 2026-12-30; improvement 939). The screen changes at once and only the mark of the menu
+travels, as in the page bar and the rail of the phone app: from the row it leaves to the row of the new screen, down or up
+the column and the icons, and sideways in the bar of a phone. It is the mark of a choice switch again: the `::before` of the
+row that carries `aria-current="page"`, under the words of all rows (`.side-nav` isolates, the mark has `z-index: -1`), in
+the main button material. theme.css gives what a material draws two names, `--material` and `--material-edge`, so the mark
+wears the material of its row with every state of it (the pointer, a press, the low-spec look), and the row itself draws no
+ground. The words and the icons take `--ink-main` by `--on`, as those of a segment take their ink.
+- `slideMark` moves all four edges of the mark, so one code serves the column, the icons and the bar: in a row the upper and
+  the lower edge stand, in a column the sides. The rows of the menu are no siblings, because the chat's stands in its list,
+  so web/pages.js names the menu as the group in which the row before is looked for.
+- Only another screen moves the mark (web/pages.js): `slideMark` gets the control of the screen that shows, and where that is
+  the one that has the mark already nothing is measured. So the first drawing, a new layout (another width of the window,
+  the menu as icons, the bar of a phone), a new language and a row that is drawn again leave the mark in its place, where
+  the layout alone puts it. A change of screens that narrows the menu as well, as the work screen does below 1280px, lets
+  the mark glide inside the new layout, from where the row it leaves stands now.
+- The chat's row is made once and changed after that (`renderConversations` of web/app.js, with `keep`): a row that is built
+  anew would lose the mark on its way to it.
+- With the low-spec switch and with reduced motion the pace is 0, and the mark changes at once. The chat of an agent has no
+  row, so the mark leaves the menu and comes back at once.
+- The row of the open screen shows the pointer on its mark, in the material's own way. Until this work the flat `--hover`
+  ground took the place of the material there.
+
 A new part uses the rule like this. A part over the page that the `hidden` attribute closes joins the two lists of "Opening
 and closing" in style.css and says where it comes from; its script only sets `hidden`, as before:
 
@@ -368,6 +396,8 @@ a real browser .omo/evidence/ui-renewal-52664c6d/motion/motion-check.ts, which h
 its end. The switches: the same guards for web/motion.js, and those of each part that keeps its switch (settings-i18n-web,
 heavy-slots-web, usage-web, workpage-pane-web, scheduled-runs-web, agent-tool-blocked-web). In a real browser: .omo/evidence/switch-slide-2a31df47/ (measure.ts holds every switch at its start,
 its middle and its end; films.ts makes the films, closeups.ts the close pictures of a switch on its way).
+The mark of the menu: the guards G11 to G14 of web/motion.js and P10 to P13 of web/pages.js (test/unit/pages-web.test.ts, with
+test/mutation/pages-web.test.ts, which also watches `renderConversations`). In a real browser: .omo/evidence/last-four-4e3c382b/nav.md.
 
 The logo (`web/logo.js`, `web/logo.css`; the letters of the brand and their states approved by the operator 2026-12-30) is the word
 zigmini at the top left, 138px wide: its first i is Zig, its other two are minis. There are three drawings of it, and the screen

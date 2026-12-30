@@ -8,6 +8,7 @@ import dev.zigmini.app.ui.fadeCover
 import dev.zigmini.app.ui.fadeSteps
 import dev.zigmini.app.ui.followsAfterHand
 import dev.zigmini.app.ui.listMoved
+import dev.zigmini.app.ui.repliesOn
 import dev.zigmini.app.ui.rowPlaces
 import dev.zigmini.app.ui.standsAtEnd
 import dev.zigmini.app.ui.waitingDays
@@ -19,7 +20,8 @@ import java.time.LocalDate
 
 /** The rules of the chat's rows in `ChatScreen.kt` (work 52664c6d): the shipped functions or a code mutant of them. */
 internal class RowRules(
-    val places: (days: List<Int?>, agent: List<Boolean>, whole: List<Boolean>) -> List<RowPlace>,
+    val joins: (agent: List<Boolean>) -> List<Boolean>,
+    val places: (days: List<Int?>, joins: List<Boolean>, whole: List<Boolean>, steps: List<Boolean>, times: List<String>) -> List<RowPlace>,
     val near: (day: Int, today: Int) -> DayNear,
     val atEnd: (last: Int, count: Int, below: Int, slack: Int) -> Boolean,
     val moved: (fromRow: Int, fromOffset: Int, row: Int, offset: Int) -> Int,
@@ -29,14 +31,14 @@ internal class RowRules(
     val steps: (steps: Int) -> List<Float>,
 )
 
-internal val shippedRowRules = RowRules(::rowPlaces, ::dayNear, ::standsAtEnd, ::listMoved, ::followsAfterHand, ::waitingDays, ::fadeCover, ::fadeSteps)
+internal val shippedRowRules = RowRules(::repliesOn, ::rowPlaces, ::dayNear, ::standsAtEnd, ::listMoved, ::followsAfterHand, ::waitingDays, ::fadeCover, ::fadeSteps)
 
 /** A day, in days since 1970. */
 private const val D = 20_000
 
 /** Mutation guard 1: a row starts a day when its day is not the day of the timed row before it; a row without a time starts none and hides none. */
 internal fun guardDayStarts(rules: RowRules) {
-    fun days(vararg days: Int?) = rules.places(days.toList(), List(days.size) { false }, List(days.size) { false }).map { it.day }
+    fun days(vararg days: Int?) = rules.places(days.toList(), List(days.size) { false }, List(days.size) { false }, List(days.size) { false }, List(days.size) { "" }).map { it.day }
     assertEquals("the first timed row starts its day", listOf<Int?>(D), days(D))
     assertEquals("a day starts once", listOf(D, null, null), days(D, D, D))
     assertEquals("every new day starts", listOf(D, null, D + 1, null, D + 3), days(D, D, D + 1, D + 1, D + 3))
@@ -48,7 +50,7 @@ internal fun guardDayStarts(rules: RowRules) {
 
 /** Mutation guard 2: the agent's rows that follow each other are one reply; my message, a row of the gateway and a new day begin the next one. */
 internal fun guardReplies(rules: RowRules) {
-    fun follows(days: List<Int?>, agent: List<Boolean>) = rules.places(days, agent, agent.map { false }).map { it.follows }
+    fun follows(days: List<Int?>, agent: List<Boolean>) = rules.places(days, rules.joins(agent), agent.map { false }, agent.map { false }, agent.map { "14:20" }).map { it.follows }
     val oneDay = List<Int?>(4) { D }
     assertEquals("the first row of a reply has the head and the later ones follow", listOf(false, false, true, true), follows(oneDay, listOf(false, true, true, true)))
     assertEquals("a row between two replies gives the next one its head", listOf(false, true, false, false), follows(oneDay, listOf(true, true, false, true)))
@@ -123,13 +125,52 @@ internal fun guardFadeSteps(rules: RowRules) {
 
 /** Mutation guard 10 (improvement 918): the line breaks behind every message that is one of its own, and a notice goes with the message behind it. */
 internal fun guardApart(rules: RowRules) {
-    fun apart(agent: List<Boolean>, whole: List<Boolean>, days: List<Int?> = agent.map { D }) = rules.places(days, agent, whole).map { it.apart }
+    fun apart(agent: List<Boolean>, whole: List<Boolean>, days: List<Int?> = agent.map { D }) = rules.places(days, rules.joins(agent), whole, agent.map { false }, agent.map { "14:20" }).map { it.apart }
     // A notice, an answer, an answer, a notice, an answer, a card, an answer.
     val row = listOf(false, true, true, false, true, true, true)
     assertEquals("behind each answer and the card", listOf(false, false, true, true, false, true, true), apart(row.map { true }, row))
     assertEquals("not behind an answer that is still being written", listOf(false, false, false), apart(List(3) { true }, List(3) { false }))
     assertEquals("the head of the next reply has the gap of a head", listOf(false, false, false, true), apart(listOf(true, false, true, true), List(4) { true }))
     assertEquals("a new day begins with a head", listOf(false, false, true), apart(List(3) { true }, List(3) { true }, listOf(D, D + 1, D + 1)))
+}
+
+/** The rows of a case as "a20 n21": what it is and its minute. a: an answer, c: a card, n: a notice, s: a step of a work, m: my message; "+" is the next day, "-" no time. */
+private fun RowRules.of(text: String): List<RowPlace> {
+    val rows = text.split(" ")
+    val kinds = rows.map { it.trimStart('+').first() }
+    return places(rows.map { if (it.startsWith("+")) D + 1 else D }, joins(kinds.map { it != 'm' }), kinds.map { it == 'a' || it == 'c' }, kinds.map { it == 's' }, rows.map { it.trimStart('+').drop(1).replace("-", "") })
+}
+
+/** Mutation guard 11 (improvement 936): where the heads stand, as "row@minute that shows". The guards of web/rows.js have the same cases; only there no step has a head at the start of a reply. */
+internal fun guardHeads(rules: RowRules) {
+    fun heads(text: String) = rules.of(text).withIndex().filter { (at, place) -> place.head != null && text.split(" ")[at].first() != 'm' }.joinToString(" ") { (at, place) -> "$at@${place.head}" }
+    val cases = listOf(
+        Triple("the same minute", "a20 a20 n20 c20", "0@20"),
+        Triple("a new minute at an answer", "a20 a21 a21", "0@20 1@21"),
+        Triple("at a card", "a20 c21 c22", "0@20 1@21 2@22"),
+        Triple("at a notice", "a20 n21 a21", "0@20 1@21"),
+        Triple("at the answer behind a notice and its steps", "n40 s45 s50 a59", "0@40 3@59"),
+        Triple("three notices in three minutes", "n20 n21 n22", "0@20 1@21 2@22"),
+        Triple("steps alone", "a20 s21 s22", "0@20"),
+        Triple("a step between two rows of one minute", "a20 s21 a20", "0@20"),
+        Triple("an earlier minute is another one too", "a21 a20", "0@21 1@20"),
+        Triple("steps before the first words", "s20 s21 a21 a21", "0@20 2@21"),
+        Triple("a new day", "a20 +a20 +a20", "0@20 1@20"),
+        Triple("my message between", "a20 m20 a20 a21", "0@20 2@20 3@21"),
+        Triple("a row without a time", "a20 a- a20 a21", "0@20 3@21"),
+        Triple("older rows above", "a19 a20 n20 a21", "0@19 1@20 3@21"),
+        Triple("the same without them", "a20 n20 a21", "0@20 2@21"),
+    )
+    for ((name, rows, expected) in cases) assertEquals("$name: $rows", expected, heads(rows))
+}
+
+/** Mutation guard 12 (improvement 936): the line goes on past a head inside a reply, and breaks behind a finished message, with a head or without. */
+internal fun guardHeadsInAReply(rules: RowRules) {
+    fun row(day: Int?, follows: Boolean, apart: Boolean, head: String?) = RowPlace(day, follows, apart, head)
+    assertEquals(
+        listOf(row(D, false, false, "20"), row(null, true, true, "21"), row(null, true, false, "22"), row(null, true, false, null), row(null, true, true, null)),
+        rules.of("a20 n21 n22 a22 a22"),
+    )
 }
 
 internal fun chatRowsGuards(rules: RowRules) {
@@ -143,11 +184,16 @@ internal fun chatRowsGuards(rules: RowRules) {
     guardFadeCover(rules)
     guardFadeSteps(rules)
     guardApart(rules)
+    guardHeads(rules)
+    guardHeadsInAReply(rules)
 }
 
-private val ROW_RULES = setOf("rowPlaces", "dayNear", "standsAtEnd", "listMoved", "followsAfterHand", "waitingDays", "fadeCover", "fadeSteps")
+private val ROW_RULES = setOf("repliesOn", "rowPlaces", "dayNear", "standsAtEnd", "listMoved", "followsAfterHand", "waitingDays", "fadeCover", "fadeSteps")
 
-internal object ChatRowsMutator : CodeMutator("dev.zigmini.app.ui.ChatScreenKt", { it in ROW_RULES }, emptyMap()) {
+internal object ChatRowsMutator : CodeMutator(
+    "dev.zigmini.app.ui.ChatScreenKt", { it in ROW_RULES },
+    mapOf(Regex("repliesOn@ICONST_1#0:1to2") to "the true of an && goes at once into Boolean.valueOf, which only asks whether it is zero, so 1 and 2 give the same Boolean"),
+) {
     /** [bytes] as `ChatScreenKt` in its own loader, called through reflection; [RowPlace] and [DayNear] come from the test class path. */
     @Suppress("UNCHECKED_CAST")
     fun rules(bytes: ByteArray): RowRules {
@@ -158,7 +204,7 @@ internal object ChatRowsMutator : CodeMutator("dev.zigmini.app.ui.ChatScreenKt",
             throw e.targetException
         }
         return RowRules(
-            { days, agent, whole -> call("rowPlaces", days, agent, whole) as List<RowPlace> }, { day, today -> call("dayNear", day, today) as DayNear },
+            { agent -> call("repliesOn", agent) as List<Boolean> }, { days, joins, whole, steps, times -> call("rowPlaces", days, joins, whole, steps, times) as List<RowPlace> }, { day, today -> call("dayNear", day, today) as DayNear },
             { last, count, below, slack -> call("standsAtEnd", last, count, below, slack) as Boolean },
             { fromRow, fromOffset, row, offset -> call("listMoved", fromRow, fromOffset, row, offset) as Int },
             { follows, moved, left, atEnd -> call("followsAfterHand", follows, moved, left, atEnd) as Boolean },
@@ -188,6 +234,10 @@ class ChatRowsGuardTest {
     @Test fun theStepsOfTheFadeAreEqualAndKeepBothEnds() = guardFadeSteps(shippedRowRules)
 
     @Test fun theLineBreaksBehindEveryMessageThatIsOneOfItsOwn() = guardApart(shippedRowRules)
+
+    @Test fun aHeadStandsAgainWhereTheTimeThatShowsHasChanged() = guardHeads(shippedRowRules)
+
+    @Test fun aHeadInsideAReplyDoesNotSplitTheLine() = guardHeadsInAReply(shippedRowRules)
 
     @Test fun theUnmutatedClassLoadedApartPassesEveryGuard() = chatRowsGuards(ChatRowsMutator.rules(ChatRowsMutator.original))
 

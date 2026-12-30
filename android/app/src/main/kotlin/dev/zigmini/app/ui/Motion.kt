@@ -96,7 +96,7 @@ internal fun rememberGlide(open: Boolean): Glide {
 }
 
 /**
- * Where the mark of the chosen one in a row stands, counted in items: it glides sideways to [item], and from where it is when that changes
+ * Where the mark of the chosen one in a row or a column stands, counted in items: it glides to [item], and from where it is when that changes
  * on the way. Read it where things are placed or drawn, so that a frame composes nothing.
  */
 @Composable
@@ -111,7 +111,8 @@ internal fun markPlace(at: Float, step: Float): Int = (at * step).roundToInt()
 /**
  * The place in px of what stands [at] an item of a row whose items begin at [edges], the last of which is where the row ends: on the way
  * between two items it is as far from the one to the next. A mark that begins there and ends one item further gets its width on the way
- * between items of different widths. Written plainly for MotionMutationTest.
+ * between items of different widths. Where there is room between the items, their ends are edges of their own: see [markSize]. Written plainly for
+ * MotionMutationTest.
  */
 internal fun markEdge(at: Float, edges: IntArray): Int {
     val last = edges.size - 1
@@ -119,6 +120,12 @@ internal fun markEdge(at: Float, edges: IntArray): Int {
     val from = at.toInt()
     return edges[from] + ((edges[from + 1] - edges[from]) * (at - from)).roundToInt()
 }
+
+/**
+ * How long in px a mark [at] an item is when the items of its row or column begin at [starts] and end at [ends], with room between them: it gets
+ * the size of the next one on the way there. Written plainly for MotionMutationTest.
+ */
+internal fun markSize(at: Float, starts: IntArray, ends: IntArray): Int = markEdge(at, ends) - markEdge(at, starts)
 
 /** How much of [item] a mark [at] some place of the row covers, from 0 to 1. Written plainly for MotionMutationTest. */
 internal fun markCover(at: Float, item: Int): Float = (1f - abs(at - item)).coerceAtLeast(0f)

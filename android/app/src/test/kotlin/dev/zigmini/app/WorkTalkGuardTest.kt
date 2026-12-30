@@ -46,7 +46,7 @@ internal data class TalkState(private val state: Any) {
         "accepted", frame("page", """{"rows":[${rows.joinToString()}],"before":${before?.let { "\"$it\"" }},"live":$live,"work":$work}""", id),
     )
     fun row(row: String) = then("accepted", frame("row", """{"row":$row}"""))
-    fun delta(item: String, text: String) = then("accepted", frame("delta", """{"itemId":"$item","delta":"$text"}"""))
+    fun delta(item: String, text: String, ts: String = at(58)) = then("accepted", frame("delta", """{"itemId":"$item","delta":"$text"}""", ts = ts))
     fun work(work: String) = then("accepted", frame("work", """{"work":$work}"""))
     fun say(text: String, id: String, reopen: Boolean = false) = then("drafted", WorkDraft<String>(text)).then("sent", id, at(59), reopen)
 
@@ -64,7 +64,7 @@ internal data class TalkState(private val state: Any) {
 
 private fun at(second: Int) = "2026-01-01T00:00:%02d.000Z".format(second)
 
-private fun frame(type: String, data: String, id: String = "a"): Envelope = parseEnvelope("""{"type":"work.chat.$type","conv":"work:$id","data":$data}""")!!
+private fun frame(type: String, data: String, id: String = "a", ts: String = at(58)): Envelope = parseEnvelope("""{"type":"work.chat.$type","conv":"work:$id","ts":"$ts","data":$data}""")!!
 
 private fun user(n: Int, second: Int, messageId: String? = null) =
     """{"id":"u$n","at":"${at(second)}","type":"user","text":"text $n","delivery":"sent"${messageId?.let { ""","messageId":"$it"""" }.orEmpty()}}"""
@@ -106,16 +106,31 @@ internal fun guardRowsOfTheConversation(none: TalkState) {
 /** Mutation guard 2: the pieces of an answer grow until its row is there and never after it. */
 internal fun guardLiveAnswer(none: TalkState) {
     val writing = none.opened("a").page().delta("x", "Hel").delta("x", "lo")
-    assertEquals(WorkChatLive("x", "Hello"), writing.live)
+    assertEquals(WorkChatLive("x", "Hello", at(58)), writing.live)
     assertEquals("a row of its own keeps it", writing.live, writing.row(user(1, 1)).row(answer("w", 2)).live)
-    assertEquals(WorkChatLive("y", "New"), writing.delta("y", "New").live)
+    assertEquals(WorkChatLive("y", "New", at(58)), writing.delta("y", "New").live)
     val done = writing.row(answer("x", 2))
     assertEquals(null, done.live)
     assertEquals(done, done.delta("x", "late"))
     val half = """{"itemId":"x","text":"Hello"}"""
-    assertEquals(WorkChatLive("x", "Hello you"), none.opened("a").delta("x", "lo").page(live = half).delta("x", " you").live)
+    assertEquals(WorkChatLive("x", "Hello you", at(58)), none.opened("a").delta("x", "lo").page(live = half).delta("x", " you").live)
     assertEquals(null, none.opened("a").page(answer("x", 1), live = half).live)
     assertEquals("the new page says that nothing is written", null, writing.page().live)
+}
+
+/** Mutation guard 13 (improvement 936): an answer keeps the time it began with when it is done, behind what the user wrote meanwhile, until another work is opened. */
+internal fun guardBeginOfAnAnswer(none: TalkState) {
+    val writing = none.opened("a").page().delta("x", "Hel", at(20)).delta("x", "lo", at(40))
+    assertEquals(at(20), writing.live?.at)
+    fun TalkState.times() = rows.map { it.id to it.at }
+    val done = writing.row(user(1, 30)).row(answer("x", 50))
+    val kept = listOf("u1" to at(30), "entry-x" to at(20))
+    assertEquals(kept, done.times())
+    assertEquals("the same row again", kept, done.row(answer("x", 50)).times())
+    assertEquals("an answer that was not seen being written", kept + ("entry-w" to at(55)), done.row(answer("w", 55)).times())
+    assertEquals("the page after a lost connection", kept, done.page(user(1, 30), answer("x", 50)).times())
+    assertEquals("a page says the text, not when it began", at(20), writing.page(live = """{"itemId":"x","text":"Hello"}""").live?.at)
+    assertEquals(listOf("entry-x" to at(50)), done.opened("b").opened("a").page(answer("x", 50)).times())
 }
 
 /** Mutation guard 3: older rows are asked for once, go before the others without doubles, and an answer that was overtaken is dropped. */
@@ -254,8 +269,9 @@ internal fun guardWorkAndPageAreRead(read: Reader) {
     for (bad in listOf("[]", """{"title":"T"}""", """{"id":"a"}""")) assertEquals(bad, null, of("workChatWorkOf", bad))
     assertEquals(WorkChatPage(listOf(WorkChatRow.Instruction("i", at(1), "do")), "c"), of("workChatPageOf", """{"rows":[5,{"id":"i","at":"${at(1)}","type":"instruction","text":"do"}],"before":"c"}"""))
     for (bad in listOf("[]", "{}", """{"rows":5}""")) assertEquals(bad, null, of("workChatPageOf", bad))
-    assertEquals(WorkChatLive("x", "Hel"), of("workChatLiveOf", """{"itemId":"x","text":"Hel"}"""))
-    for (bad in listOf("null", """{"text":"Hel"}""", """{"itemId":"x"}""")) assertEquals(bad, null, of("workChatLiveOf", bad))
+    fun live(json: String) = read("workChatLiveOf", arrayOf(GatewayJson.parseToJsonElement(json), at(1)))
+    assertEquals(WorkChatLive("x", "Hel", at(1)), live("""{"itemId":"x","text":"Hel"}"""))
+    for (bad in listOf("null", """{"text":"Hel"}""", """{"itemId":"x"}""")) assertEquals(bad, null, live(bad))
     assertEquals(true, of("workChatOffered", """{"workChat":true}"""))
     for (none in listOf("{}", """{"workChat":false}""", """{"workChat":"true"}""", "[]")) assertEquals(none, false, of("workChatOffered", none))
 }
@@ -274,7 +290,7 @@ internal fun guardSendAnswers(read: Reader) {
 }
 
 /** The rows as they are drawn (`WorkTalkPageKt`): the shipped functions, or one code mutant of them. */
-internal class TalkRows(val items: (WorkChatState<Attachment>, List<DecisionInfo>, String) -> List<TalkItem>, val joins: (TalkItem?, TalkItem) -> Boolean)
+internal class TalkRows(val items: (WorkChatState<Attachment>, List<DecisionInfo>) -> List<TalkItem>, val joins: (TalkItem?, TalkItem) -> Boolean)
 
 private fun asked(second: Int?, id: String = "q") = DecisionInfo(id = id, revision = 1, createdAt = second?.let(::at) ?: "soon")
 
@@ -288,14 +304,14 @@ internal fun guardOrderOfTheItems(rows: TalkRows) {
     )
     val text = WorkMessage<Attachment>("m", "a", at(0), "go on", emptyList(), false)
     val chat = WorkChatState<Attachment>(workId = "a", rows = said)
-    fun keys(chat: WorkChatState<Attachment>, vararg questions: DecisionInfo) = rows.items(chat, questions.toList(), at(9)).map { it.key }
+    fun keys(chat: WorkChatState<Attachment>, vararg questions: DecisionInfo) = rows.items(chat, questions.toList()).map { it.key }
     assertEquals("without a card its step stays", listOf("i", "old", "asks", "reads", "item"), keys(chat))
     assertEquals(listOf("i", "old", "reads", "question:q", "item"), keys(chat, asked(3)))
     assertEquals(listOf("question:q", "i", "old", "reads", "item"), keys(chat, asked(0)))
     assertEquals("a time that cannot be read", listOf("i", "old", "reads", "item", "question:q"), keys(chat, asked(null)))
-    val writing = chat.copy(live = WorkChatLive("next", "Hel"), messages = listOf(text, text.copy(id = "other", workId = "b")))
+    val writing = chat.copy(live = WorkChatLive("next", "Hel", at(9)), messages = listOf(text, text.copy(id = "other", workId = "b")))
     assertEquals(listOf("i", "old", "reads", "item", "question:q", "next", "m"), keys(writing, asked(6)))
-    assertEquals(at(9), rows.items(writing, emptyList(), at(9)).first { it.key == "next" }.at)
+    assertEquals(at(9), rows.items(writing, emptyList()).first { it.key == "next" }.at)
 }
 
 /** Mutation guard 12: one reply holds what the work says and does until the answer that ends its turn. */
@@ -303,7 +319,7 @@ internal fun guardOneReply(rows: TalkRows) {
     val step = TalkItem.Row(tool("t", 1, "read"))
     val onTheWay = TalkItem.Row(WorkChatRow.Answer("a", at(1), "a", "so far", false))
     val last = TalkItem.Row(WorkChatRow.Answer("b", at(1), "b", "done", true))
-    val writing = TalkItem.Writing(WorkChatLive("c", "Hel"), at(1))
+    val writing = TalkItem.Writing(WorkChatLive("c", "Hel", at(1)))
     val question = TalkItem.Asked(asked(1))
     val main = TalkItem.Row(WorkChatRow.Instruction("i", at(1), "do"))
     val own = TalkItem.Waiting(WorkMessage("m", "a", at(1), "go", emptyList(), false))
@@ -321,6 +337,7 @@ internal fun guardOneReply(rows: TalkRows) {
 internal fun talkStateGuards(none: TalkState) {
     guardRowsOfTheConversation(none)
     guardLiveAnswer(none)
+    guardBeginOfAnAnswer(none)
     guardOlderRows(none)
     guardTextsOnTheirWay(none)
     guardStops(none)
@@ -379,10 +396,10 @@ private val TALK_MUTATORS = listOf(
         "dev.zigmini.core.WorkChatState",
         setOf(
             "getDraft", "getWaiting", "getAnswering", "getCanWrite", "getCanStopAnswer", "getCanStopWork", "getCanReopen", "opened", "closed", "accepted", "finished", "toldOf", "without",
-            "with", "paged", "olderAsked", "olderAnswered", "drafted", "sent", "answered", "retried", "discarded", "changed", "stopAsked", "stopAnswered",
+            "writing", "timed", "with", "paged", "olderAsked", "olderAnswered", "drafted", "sent", "answered", "retried", "discarded", "changed", "stopAsked", "stopAnswered",
         ),
         mapOf(
-            Regex("closed@SIPUSH#0:639to638") to "bit 1 leaves workId to its default, null; without it the constructor takes the null that the call passes in its place",
+            Regex("closed@SIPUSH#0:1663to1662") to "bit 1 leaves workId to its default, null; without it the constructor takes the null that the call passes in its place",
             Regex("sent@SIPUSH#0:192to193") to "bit 1 would leave the id of a WorkMessage to its default; it has none, and the constructor reads only the bits 64 and 128",
         ),
     ) { talkStateGuards(TalkState.of(it)) },
@@ -393,7 +410,7 @@ private val TALK_MUTATORS = listOf(
     TalkMutator("dev.zigmini.app.ui.WorkTalkPageKt", setOf("talkItems", "joinsReply"), emptyMap()) { type ->
         @Suppress("UNCHECKED_CAST")
         talkRowsGuards(TalkRows(
-            { chat, questions, now -> invoke(type, null, "talkItems", arrayOf(chat, questions, now)) as List<TalkItem> },
+            { chat, questions -> invoke(type, null, "talkItems", arrayOf(chat, questions)) as List<TalkItem> },
             { before, item -> invoke(type, null, "joinsReply", arrayOf(before, item)) as Boolean },
         ))
     },
@@ -412,6 +429,8 @@ class WorkTalkGuardTest {
     @Test fun aRowRenewsItsOwnOrGoesWhereItsTimeSays() = guardRowsOfTheConversation(none)
 
     @Test fun theAnswerGrowsUntilItsRowIsThere() = guardLiveAnswer(none)
+
+    @Test fun anAnswerKeepsTheTimeItBeganWith() = guardBeginOfAnAnswer(none)
 
     @Test fun olderRowsAreAskedForOnceAndGoBeforeTheOthers() = guardOlderRows(none)
 

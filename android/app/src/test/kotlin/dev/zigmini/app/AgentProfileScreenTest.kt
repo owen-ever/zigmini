@@ -93,15 +93,15 @@ class AgentProfileScreenTest {
         show(model)
         connect(model)
         rule.onAllNodesWithText("Zig").assertCountEquals(2)
-        // The user's message has its name; a phone shows no picture beside a message, of the user or of the agent (work 52664c6d).
+        // The user's message has its name and no picture; the reply has the built-in one in its head, on a phone too (improvement 937).
         rule.onAllNodesWithText("Me").assertCountEquals(1)
         rule.onAllNodesWithText("M").assertCountEquals(0)
-        rule.onAllNodesWithTag("agent-avatar-default", useUnmergedTree = true).assertCountEquals(0)
+        rule.onAllNodesWithTag("agent-avatar-default", useUnmergedTree = true).assertCountEquals(1)
         rule.onAllNodesWithTag("agent-avatar-custom", useUnmergedTree = true).assertCountEquals(0)
     }
 
     /**
-     * From a chat of 600dp the head of a reply has the agent's picture: one for the two answers, which are one reply. A window
+     * A wide chat has the agent's picture in the head of a reply too: one for the two answers, which are one reply. A window
      * of 720dp leaves the chat 644dp beside the rail.
      */
     @Test
@@ -162,8 +162,8 @@ class AgentProfileScreenTest {
         rule.onAllNodesWithText("Zig").assertCountEquals(0)
         rule.onAllNodesWithText("재노스").assertCountEquals(1)
         rule.onAllNodesWithText("재").assertCountEquals(0)
-        // The icon is read; a phone shows it on the work page and not beside a message (the wide chat: the test above).
-        rule.onAllNodesWithTag("agent-avatar-custom", useUnmergedTree = true).assertCountEquals(0)
+        // The icon is read, and a phone shows it in the head of the reply too.
+        rule.onAllNodesWithTag("agent-avatar-custom", useUnmergedTree = true).assertCountEquals(1)
         assertEquals(listOf("v1"), asked)
         rule.onNodeWithTag("status-toggle").performClick()
         rule.onNodeWithTag("work-status-publisher").assertTextContains("재노스")
