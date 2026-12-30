@@ -90,12 +90,14 @@ Rules:
 
 ### The work status drawing (`ZigColors.Status`)
 
-The drawing of the work status screen (`ui/WorkStatus.kt`, `ui/ParticleHub.kt`) keeps the look it was approved with in
-both themes. It reads `ZigColors.Status`: the dark palette with the values the app had before it got a light theme
+The drawing of the work status screen (`ui/WorkStatus.kt`, `ui/ParticleHub.kt`, its figures in `ui/ZigCrew.kt` and
+`ui/ZigFigure.kt`) keeps the look it was approved with in both themes. It reads `ZigColors.Status`: the dark palette with the values the app had before it got a light theme
 (`bg` `#313338`, `input` `#383A40`, `card` `#2B2D31`, `deep` `#1E1F22`, `hover` `#404249`, `text` `#DBDEE1`, `muted`
 `#949BA4`, `neutral` `#4E5058`, `accent` `#5865F2`, `accentInk` `#A3ACFF`, `ok` `#23A55A`, `warn` `#F0B232`, `danger`
 `#DA373C`, `dangerInk` `#F38B8D`). `WorkStatusPanel` provides it to the drawing alone; the heading above the drawing and
-the caption below it are in the theme.
+the caption below it are in the theme. The figures have the colours of the brand (BI), the same as on the web: `ZigInk` (Zig `#A99CFF`,
+the bolt `#FFD02E`, eyes and mouth `#1E1838`; without a connection `#ACA9BD` and the bolt `#9C9EB0`) and `SLOT_HUES`, one colour for
+each slot from the first to the sixth: `#4FD18B` `#4FB8FF` `#FF93B5` `#7FE0D8` `#FF8A7A` `#E0B8FF`.
 
 ### Send mode colors (`ZigSend` object, Theme.kt)
 
@@ -638,13 +640,20 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   inbox, under the usage and in one scroll with it, never in two places at once.
   A "작업 상태" heading (no counters), then one drawing in the dark
   `ZigColors.Status` palette in both themes (section 2), on its `deep`, which reaches 8dp past it on every side: a fixed user block (3x3 dot grid, warm bold "나", muted "사용자") above the ZIG
-  hub. The hub IS the main session; its fixed labels remain "ZIG" and "gateway". Main state is shown only by motion:
+  hub. The hub IS the main session and has no words. With the built-in icon it is Zig made of 2,325 dots, which takes the pose of what
+  goes on (`hubState`, below). With a picture of the user's own it is that picture, gathered from dots, and says no state. In both
   its ring spins while main is Running, and stays visible but still while idle, waiting, unknown or missing.
   Other conversation sessions are absent from the board, but a running one keeps the caption from reading "지금 하고 있는 작업이 없습니다".
-  The hub has a dashed ring, and 6 fixed work slots in 3 left/right rows (`card`, 4dp, corner brackets in a per-work hue from
-  accentInk / warn / ok / accent / text of that palette) on curved links with hue ports on the hub. Cards are 96dp high with 116dp row spacing and
-116dp wide. Where that leaves a link less than 16dp of run beside the ring, a card gives up to 8dp of its width (112dp on a phone of 390dp).
-  A card shows a 14sp title (up to 2 lines), an 11sp state word and relative time. A waiting work with `waitingFor: "children"`
+  The hub has a dashed ring, and 6 fixed work slots in 3 left/right rows (`card`, 4dp, corner brackets in the colour of the slot) on
+  curved links with ports of the same colour on the ring. The links of the upper row leave the ring at most 0.70 radians steep and
+  those of the lower row 0.36, clear of the head of a Zig that calls and of a bolt on the ground. Cards are 122dp high with 16dp between two rows and
+116dp wide. With bigger letters they grow by the same measure (183dp at 1.5), in every language alike; smaller letters change nothing. Where that leaves a link less than 16dp of run beside the ring, a card gives up to 8dp of its width (112dp on a phone of 390dp).
+  A card shows its mini (42x56dp, in the colour of the slot) beside a 14sp / 16sp title of up to 4 lines, and under both the state
+  word (11sp / 13sp, with its dot), the relative time with the heavy-slot tag, the model and the models of the sub-tasks. The lines
+  under the title keep their room, a long state takes two or three, and the title gets the lines that are left, so no text leaves the
+  card or reaches the mini. A title whose longest word is wider than its line gets letters just small enough for that word, down to 11dp;
+  only a word that is too wide even then, such as a path, breaks. The state follows the same idea, and a long
+  heavy-slot tag leaves the first letters of the time. The two lines of the user block are 24dp each at every size of the letters. The mini takes no press of its own: a press on it is a press on the card. A waiting work with `waitingFor: "children"`
   says "하위 작업 대기" on its card and in the caption; other waiting works say "대기 중". An unresponsive work with
   `stopped: true` (bug 765: nothing of it runs any more) says "멈춤" there and keeps the unresponsive `warn` color; other
   unresponsive works say "응답 없음". A tap on a card opens the conversation of its
@@ -657,8 +666,27 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   way (`WorkStatusPanel`'s `talks` is false): completed and cancelled cards show "눌러 비우기" and a tap clears them, a tap on
   any other card opens the detail of its work (TalkBack: "상세 보기"), and the bubble has no button for it.
   Below: a caption pill (latest change: title · state · relative time,
-  13sp, refreshed every 30 s) and a "+N 대기" tag from the gateway queue. Before this connection's snapshot or while offline the drawing dims and the
-  caption says it is checking; an empty list says no work is running. The screen scrolls when shorter than the drawing.
+  13sp, refreshed every 30 s) and a "+N 대기" tag from the gateway queue. Before this connection's snapshot or while offline the
+  caption says it is checking. The cards of the last board stay then at 55% and say "확인 중", and Zig and the minis lose their colour.
+  An empty list says no work is running. The screen scrolls when shorter than the drawing.
+
+  The mini of a card shows its state (`miniState`):
+
+  | State of the card | Pose |
+  |---|---|
+  | 진행 중 | works: the bolt darts in a zigzag |
+  | 하위 작업 대기 | hands on: a small mini at each side |
+  | 대기 중, also for the next instruction | waits: the bolt over its head |
+  | 입력 대기 | calls: upside down, an exclamation mark with rings around its dot |
+  | 완료 | smiles |
+  | 고장, 실패 | hurt: the bolt is broken |
+  | 취소됨 | rests with closed eyes |
+  | 응답 없음, 멈춤, 확인 중, and every card without a connection | grey, the bolt on the ground |
+
+  Zig shows the first line that holds (`hubState`): no connection, grey; a work asks, calls; a work is broken, hurt (a failed one does
+  not count, because its card stays until main clears it); main works, works; a work runs or waits for its sub-tasks, hands on; nothing is
+  known of main, grey; a work is open (waiting, not responding, failed, unknown), waits; else rests. The web page has the same table;
+  `test/fixtures/zig-states.json` holds both to it.
 - **Subscription usage** (`ui/Usage.kt`, rules in core `Usage.kt`, the web page's `web/usage.js`): above the drawing on the
   Work page (padding 12dp / 18dp, rows at most 480dp wide) and in the side column (8 / 16 / 10dp, closer rows). Head:
   "AI 구독 사용량" (15sp / 21sp, ExtraBold), the switch 사용 / 남음 (two words of 12sp SemiBold in a 28dp frame on `deep`
@@ -848,19 +876,31 @@ of the header's mascot, which stood still also while the gateway is connected an
 improvement 826). A state changes at once, but for what glides by the rule of what opens and closes (also the mark of the bar and
 the switches); the only timed feedback is 복사됨 reverting after 1.5 s.
 
-Approved exception (user, 2026-10-03): the work status drawing moves for real events only: a packet travels a work link
+Approved exception (user, 2026-10-03; the figures 2026-12-30): in the work status drawing Zig and the minis live in the pose of their
+state, and the rest moves for real events only: a packet travels a work link
 (900 ms) and that chip's brackets pulse when its state or time changes. Main session changes only pulse the hub ring,
-never send packets from the user card. The hub ring turns (12 s) only while the main session
-runs. All of it follows the animator duration scale (0 = no movement).
+never send packets from the user card. The hub ring turns only while the main session
+runs. The ends of the links of running works turn with it around a picture of the user's own; around the dotted Zig they stand, because
+a link would cross its face. All of it follows the animator duration scale: at 0 everyone stands in the still pose of the state and
+nothing flies. The low-spec switch changes nothing here: the drawing always moves (user, 2026-12-29).
+A new pose comes on springs, and the dots of Zig walk to their new places in 0.7 s; one that changes on the way sets out from where its
+dots are seen. The figures have one clock in `WorkStatusPanel`: 30 pictures a second, and about 10 while everyone only breathes and
+blinks, with a sleep between two that asks for no frame. On a board without a card, where nothing moves at all, it sleeps until the next
+board. It stands while nobody sees the drawing: scrolled out of sight, another page, the app in the background.
 While a slot is running, a glowing dot travels from the hub port to that card's inner edge on the same cubic link.
 Each 2400ms cycle travels for 55%, then ripples at the edge for 20%; running card k starts at k/n of the period.
-One shared infinite transition drives shots while slots run and the hub ring while main runs; no idle animation frame loop is kept.
+One shared infinite transition drives the shots while slots run.
+A new card that runs or waits for its sub-tasks gets a bolt from Zig: Zig works for 0.7 s, throws, and the bolt travels the link in
+0.62 s. The mini sleeps until it comes. Several new cards get theirs 0.18 s apart. A card that is new in another state has its pose at
+once, and so has every card of the first board of a connection, also after a reconnect.
 Published work reports use `reported` (non-negative event sequence, absent or malformed = 0).
-An increase for an existing work on the same connection sends a warm yellow (#FFCF5C) diamond inward on that slot's
-reverse cubic (1000ms); an off-board work sends it straight from drawing bottom centre to hub bottom instead.
-The hub flashes its core ring (600ms); reports never relay to or flash the user card.
+An increase for an existing work on the same connection sends the bolt back along that slot's link (620ms), and no packet goes the
+other way at that time; an off-board work sends it straight from drawing bottom centre to hub bottom instead.
+Zig keeps its pose until the bolt is back and then shows a finished work for 1.7 s; a picture of the user's own flares in a warm yellow
+instead. Reports never relay to or flash the user card.
 Simultaneous reports animate together. Initial snapshots, new work ids,
-sessions, unchanged or decreased sequences do not trigger reports. Disconnect clears the baseline and active reports.
+sessions, unchanged or decreased sequences do not trigger reports. Disconnect clears the baseline, every bolt on its way and every
+pose that was kept.
 Approved exception (improvement 924, the approved mockup of the radial skill buttons): the menu opens in 320 ms, 80 ms longer than the
 rule above, because its second button sets out 48 ms after the first and both run a little past their places before they rest. Each
 grows from half its size and fades in on the way. The send button grows from 44dp to 54dp in the same time, and its corners go from 13dp
