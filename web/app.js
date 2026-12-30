@@ -930,6 +930,13 @@ async function copyBlock(text) {
 	showCopied(await copyText(text));
 }
 
+/** The memo's button says itself that it copied, so only a failure takes the notice. */
+async function copyMemo(text) {
+	const copied = await copyText(text);
+	if (!copied) showCopied(false);
+	return copied;
+}
+
 /** Question-card text (the question, the detail, an option's description) drawn like a chat message: Markdown through DOMPurify. */
 function cardMarkdown(tag, className, text) {
 	const el = document.createElement(tag);
@@ -4554,7 +4561,7 @@ async function startVoiceInstall() {
 
 voiceInstallButton.onclick = () => void startVoiceInstall();
 
-const memoController = setupMemo({ uploadImage, reportError: (message) => systemLine(message, true) });
+const memoController = setupMemo({ uploadImage, reportError: (message) => systemLine(message, true), copy: copyMemo });
 
 // ---- 확인함: the server's durable decisions (GET /api/decisions), independent of the loaded chat page ----
 const inbox = {

@@ -1,5 +1,6 @@
 export default {
 	en: {
+		"memo.copied": "Copied",
 		"memo.savedImage": "Saved image {index}",
 		"memo.delete": "Delete",
 		"memo.deleteImage": "Delete saved image {index}",
@@ -14,6 +15,7 @@ export default {
 		"memo.resizeFailed": "Could not save memo size",
 	},
 	ko: {
+		"memo.copied": "복사됨",
 		"memo.savedImage": "보관한 이미지 {index}",
 		"memo.delete": "삭제",
 		"memo.deleteImage": "보관한 이미지 {index} 삭제",

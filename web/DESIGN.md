@@ -742,6 +742,10 @@ also works on a plain-http address. The button's word is no part of a text selec
 (코드 복사 / Copy code, 인용 복사 / Copy quote).
 Only chat messages have the buttons. The question cards have none, since an answer option is a button itself and cannot hold
 another one, and the manual has none. No new tokens and no motion.
+The memo has one copy button for all of its words (improvement 955): a `text-btn` at the end of its head, beside 이미지 보관 / Keep
+an image, off while the memo has no words. It uses the same `copyText`. The button itself says 복사됨 / Copied for 1.5 seconds, as in
+the app, so the notice only tells of a failure. It is always as wide as that longer word, so nothing beside it moves. A press keeps
+the focus and the cursor in the memo's text. In a memo too narrow for its head the buttons go to a second line.
 
 ## 17. Font in the settings (work 2818469f)
 Brief. The user picks the font of the web and of every app in the Display card of the settings (Display and language), as one
