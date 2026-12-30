@@ -23,24 +23,34 @@
 
 - 바꾼 곳: `ui/ChatScreen.kt`의 `MineRow`, `Bubble`, `NAV_UNDER`, `NAV_EDGE`, `ui/Hand.kt`의 `mineEnd`와 `LocalHand`, `ui/Frame.kt`의 `ZigApp`(손 설정을 화면 전체에 전함).
 - 자리의 계산: 버튼의 자리 16dp + 버튼의 크기 44dp / 2 = 화면 오른쪽 끝에서 38dp. 왼손이면 전처럼 18dp.
-- 작업의 대화 화면(작업 469c844d)도 `MineRow`와 `Bubble`을 쓰므로 함께 따라옵니다. 그 화면에는 ▲▼ 버튼이 없습니다.
+- 작업의 대화 화면(작업 469c844d)도 `MineRow`와 `Bubble`을 쓰지만 ▲▼ 버튼이 없습니다. 그래서 그 화면의 내 말풍선은 전처럼 18dp에서 끝납니다(`scrolls = false`, 합칠 때 f4f8f4e3이 넣음).
 
-### 2026-12-30 커밋할 때의 상태
+### 결과 (2026-12-30, 앱 수정을 모두 합친 코드에서 작업 f4f8f4e3이 돌림)
 
-| 확인 | 상태 |
+| 확인 | 결과 |
 |---|---|
-| 앱 코드 컴파일(`:app:compileDebugKotlin`) | 통과(11시 46분 KST) |
-| 아래 앱 테스트 | 통과. 작업 f4f8f4e3이 합친 앱 `1ded50635`에서 돌림(2026-12-30 13:45 KST에 끝남). `MyMessagePlaceTest`는 재는 방법을 고친 뒤(`a9db4e452`) 4개 통과(14:02 KST) |
-| 고치기 전 코드에서 새 테스트가 실패하는지 | 아직 안 봄 |
-| 뮤테이션 | `HandMutationTest` 시드 8426899580194673086, 변이 19개, 살아남은 변이 0개(`../bundle-f4f8f4e3/mutation-app/hand.txt`) |
-| 앱 사진, 시안과의 비교, 40%의 픽셀 확인 | 아직 없음 |
+| 새 테스트 `MyMessagePlaceTest` | `a9db4e452`에서 4개 통과 |
+| 고치기 전 코드(`8735b5c40`)의 `MyMessagePlaceTest` | 오른손 3개 실패, 왼손 1개 통과. 실패는 모두 "버튼의 중앙에서 끝난다"에서 남: 416dp에서 1134픽셀이어야 하는데 1194픽셀(38dp가 아니라 18dp) |
+| 앱 전체 | `1ded50635`에서 1,374개 중 실패 3개, 건너뜀 10개. 실패 3개는 위의 새 테스트이고 `a9db4e452`에서 통과 |
+| 뮤테이션 `HandMutationTest` | 시드 8426899580194673086, 변이 19개, 살아남은 변이 0개. 바뀐 줄(`mineEnd`)의 변이는 5개(`../bundle-f4f8f4e3/mutation-app/hand.txt`) |
+| 새 테스트 가운데 뮤테이션 감시 | 5개 중 1개(`HandGuardTest.myMessageEndsAtTheMiddleOfTheScrollButtonsOnTheirSide`) |
 
-- 11시 43분에 한 번 돌렸지만 임시 사진 테스트의 이름이 다른 테스트와 겹쳐 테스트 코드가 컴파일되지 않았습니다. 그래서 돌아간 테스트는 없습니다. 이름은 고쳤습니다.
+- 새 테스트는 처음 두 번 테스트 자신의 문제로 실패했습니다. 서버 주소가 없어 사진이 그려지지 않았고(`7171d85c2`에서 고침), `hasVisualOverflow`는 짧은 낱말에서 늘 true였습니다(`a9db4e452`에서 고침). 앱 코드는 그때 바꾸지 않았습니다.
+- 말풍선이 옮겨져서 낡은 테스트 `ChatEdgeScreenTest`와 `ChatLinkTest`의 자리도 고쳤습니다.
 
-### 돌릴 것
+### 사진에서 잰 것
 
-- 새 테스트: `MyMessagePlaceTest`(4개), `HandGuardTest.myMessageEndsAtTheMiddleOfTheScrollButtonsOnTheirSide`(뮤테이션 감시, 새 테스트 5개 가운데 1개).
-- 함께 볼 기존 테스트: `HandGuardTest`, `HandScreenTest`, `ChatRowsGuardTest`, `ChatFollowScreenTest`, `OutboxScreenTest`, `MessageReferenceScreenTest`, `ChatCopyTest`, `AnswerCopyTest`, `ChatLinkTest`, `ButtonsScreenTest`, `HostRevokeScreenTest`, `SendModeScreenTest`, `ScreensTest`, `FrameScreenTest`.
-- 고치기 전 코드의 실패: 이 커밋의 `MyMessagePlaceTest.kt`만 앞 커밋의 코드에 넣고 돌립니다. 오른손 테스트 3개는 실패하고 왼손 테스트 1개는 통과해야 합니다.
-- 뮤테이션: `HandMutationTest`. 이번에 바뀐 줄은 `ui/Hand.kt`의 `mineEnd`입니다. 새 무작위 시드와 `ZGW_MUTANTS=all`로 돌립니다.
-- 사진: `BubbleShiftShotsTest.kt`를 `android/app/src/test/kotlin/dev/zigmini/app/`에 잠시 넣고 돌립니다. 사진 25장이 `android/app/build/screenshots/bubble-shift/`에 생깁니다. 끝나면 그 파일을 지웁니다.
+- 찍는 법: `BubbleShiftShotsTest.kt`를 `android/app/src/test/kotlin/dev/zigmini/app/`에 잠시 넣고 돌립니다. 사진 25장이 `android/app/build/screenshots/bubble-shift/`에 생깁니다. 끝나면 그 파일을 지웁니다.
+
+| 잰 것 | 고치기 전 | 고친 뒤 |
+|---|---|---|
+| 말풍선의 오른쪽 선(416dp, 320dp) | 18.0dp | 38.0dp |
+| 말풍선의 오른쪽 선(펼친 화면) | | 38.1dp(1픽셀 안) |
+| ▲▼의 중앙 | 38.0dp | 38.0dp |
+| 왼손의 말풍선 | | 18.0dp(그대로) |
+| 버튼의 바탕, 다크 | | 0.402 |
+| 버튼의 바탕, 라이트 | | 0.40의 예상 색과 1단계 안에서 같음. 두 색의 차이가 17단계뿐이라 더 정확히는 잴 수 없음 |
+
+- 화살표와 버튼 바탕의 명암비는 라이트 약 10.0, 다크 7.6입니다. 에이전트의 글이 화살표에 닿는 점에서는 라이트 2.4, 다크 1.6까지 내려갑니다.
+- 320dp에서 말풍선은 최대 264dp(82%), 글자 칸은 228dp(71%)입니다. 가장 큰 글자(2배)에서도 "읽음"이 한 줄에 온전히 나옵니다.
+- 왼손에서는 긴 말풍선의 줄마다 첫 한두 글자가 ▲▼ 밑으로 들어갑니다(최대 26dp). 자리는 전과 같고 고치지 않았습니다. 고칠지는 운영자가 정합니다.

@@ -1,0 +1,42 @@
+{
+  "target": "windows-phone",
+  "seed": 1730254326,
+  "count": 16,
+  "results": [
+    {
+      "id": "web/app.js#equality-flip#1#if (body.access?.choice === \"domain\" && accessEls.domain.value === \"\") accessEls.domain.value = body.access.url;",
+      "file": "web/app.js",
+      "line": 6061,
+      "operator": "equality-flip",
+      "before": "\tif (body.access?.choice === \"domain\" && accessEls.domain.value === \"\") accessEls.domain.value = body.access.url;",
+      "after": "\tif (body.access?.choice === \"domain\" && accessEls.domain.value !== \"\") accessEls.domain.value = body.access.url;",
+      "killedBy": "a saved domain fills its empty field, what a person types there stays, and no other method fills it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 167
+    },
+    {
+      "id": "web/app.js#logical-flip#0#if (body.access?.choice === \"domain\" && accessEls.domain.value === \"\") accessEls.domain.value = body.access.url;",
+      "file": "web/app.js",
+      "line": 6061,
+      "operator": "logical-flip",
+      "before": "\tif (body.access?.choice === \"domain\" && accessEls.domain.value === \"\") accessEls.domain.value = body.access.url;",
+      "after": "\tif (body.access?.choice === \"domain\" || accessEls.domain.value === \"\") accessEls.domain.value = body.access.url;",
+      "killedBy": "a saved domain fills its empty field, what a person types there stays, and no other method fills it: a change of the language draws the section again while a person types",
+      "verdict": "killed",
+      "ms": 195
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (body.access?.choice === \"domain\" && accessEls.domain.value === \"\") accessEls.domain.value = body.access.url;",
+      "file": "web/app.js",
+      "line": 6061,
+      "operator": "equality-flip",
+      "before": "\tif (body.access?.choice === \"domain\" && accessEls.domain.value === \"\") accessEls.domain.value = body.access.url;",
+      "after": "\tif (body.access?.choice !== \"domain\" && accessEls.domain.value === \"\") accessEls.domain.value = body.access.url;",
+      "killedBy": "a saved domain fills its empty field, what a person types there stays, and no other method fills it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 177
+    }
+  ],
+  "survivors": [],
+  "excluded": {}
+}
