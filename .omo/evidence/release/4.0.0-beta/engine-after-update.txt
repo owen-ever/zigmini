@@ -1,0 +1,33 @@
+The engine before and after an update from 3.3.2-beta to the published 4.0.0-beta, on a Mac in an isolated home (December 31, 2026, KST).
+The package is the one downloaded from npm (sha256 8770f1a2...747e), and setup and the update downloaded the engines by themselves.
+The check (scripts/fresh-install-check.ts --release-gate) ran unchanged: fresh 9/0, page 11/0, update 10/0. A second program only read the engine
+link (omo/current) and the running engines every 0.5 seconds, and wrote a line at each change. Reason: the check itself doesn't write down the
+engine after the update.
+Result (last run): 0.0.4-beta before the update; the link and the running engine are 0.0.5-beta after it, and the old engine ends by itself.
+The first two runs are new installations of 4.0.0-beta. The second program started during the first of them.
+
+01:45:16 run 20261230164500 link=- running=[]
+01:45:17 run 20261230164500 link=0.0.5-beta running=[0.0.5-beta]
+01:45:20 run 20261230164500 link=0.0.5-beta running=[]
+01:45:22 run 20261230164500 link=- running=[]
+01:45:24 run 20261230164501 link=- running=[]
+01:45:28 run 20261230164501 link=- running=[.0.0.5-beta-install-9Xx30H]
+01:45:30 run 20261230164501 link=- running=[]
+01:45:32 run 20261230164501 link=- running=[.smoke-Eu8NyG,0.0.5-beta]
+01:45:37 run 20261230164501 link=- running=[]
+01:45:37 run 20261230164501 link=0.0.5-beta running=[0.0.5-beta]
+01:45:43 run 20261230164501 link=0.0.5-beta running=[]
+01:45:45 run 20261230164501 link=- running=[]
+01:45:47 run 20261230164502 link=- running=[]
+01:45:51 run 20261230164502 link=- running=[.0.0.4-beta-install-3IbNEX]
+01:45:53 run 20261230164502 link=- running=[]
+01:45:56 run 20261230164502 link=- running=[.smoke-ea5wd1,0.0.4-beta]
+01:46:00 run 20261230164502 link=0.0.4-beta running=[0.0.4-beta]
+01:46:10 run 20261230164502 link=0.0.4-beta running=[.0.0.5-beta-install-Ef89M7,0.0.4-beta]
+01:46:10 run 20261230164502 link=0.0.4-beta running=[0.0.4-beta]
+01:46:12 run 20261230164502 link=0.0.4-beta running=[.smoke-Bz0Cc7,0.0.4-beta,0.0.5-beta]
+01:46:17 run 20261230164502 link=0.0.4-beta running=[0.0.4-beta]
+01:46:18 run 20261230164502 link=0.0.5-beta running=[0.0.4-beta,0.0.5-beta]
+01:46:26 run 20261230164502 link=0.0.5-beta running=[0.0.5-beta]
+01:46:27 run 20261230164502 link=0.0.5-beta running=[]
+01:46:29 run 20261230164502 link=- running=[]
