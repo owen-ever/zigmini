@@ -1,0 +1,187 @@
+{
+  "target": "windows-phone",
+  "seed": 1397625337,
+  "count": 16,
+  "results": [
+    {
+      "id": "src/cli/firewall.ts#hidden-networks-count#0#return { gate: choice === \"lan\" && inTheWay && view.rule !== null && (view.shown & ~view.rule.networks) !== 0 ? \"public\" : null, allowed };",
+      "file": "src/cli/firewall.ts",
+      "line": 224,
+      "operator": "hidden-networks-count",
+      "before": "\treturn { gate: choice === \"lan\" && inTheWay && view.rule !== null && (view.shown & ~view.rule.networks) !== 0 ? \"public\" : null, allowed };",
+      "after": "\treturn { gate: choice === \"lan\" && inTheWay && view.rule !== null && (view.on & ~view.rule.networks) !== 0 ? \"public\" : null, allowed };",
+      "killedBy": "bug 844: a public network is named only when Windows shows it, so the hidden one of Docker or WSL is no news, and only that answer changes: 6 2",
+      "verdict": "killed",
+      "ms": 152
+    },
+    {
+      "id": "src/cli/firewall.ts#boolean-flip#0#return false;",
+      "file": "src/cli/firewall.ts",
+      "line": 181,
+      "operator": "boolean-flip",
+      "before": "\treturn false;",
+      "after": "\treturn true;",
+      "killedBy": "the firewall is read in numbers, without administrator rights, and a Mac is asked nothing: nobody is asked for something Windows did not say",
+      "verdict": "killed",
+      "ms": 202
+    },
+    {
+      "id": "src/phone-ports.ts#statement-deletion#0#if (!wanted.encrypted) return this.closeEncrypted();",
+      "file": "src/phone-ports.ts",
+      "line": 91,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!wanted.encrypted) return this.closeEncrypted();",
+      "after": "",
+      "killedBy": "while the firewall is off the web asks nobody, and a choice turns the app port on as on a Mac: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 183
+    },
+    {
+      "id": "src/enroll.ts#return-change#0#return null;",
+      "file": "src/enroll.ts",
+      "line": 84,
+      "operator": "return-change",
+      "before": "\treturn null;",
+      "after": "\treturn \"context_changed\";",
+      "killedBy": "the default route's interface is the one with the lowest metric, read from numbers only: only the default route counts",
+      "verdict": "killed",
+      "ms": 152
+    },
+    {
+      "id": "web/app.js#equality-flip#0#const choice = body.access && ACCESS_CHOICES.includes(body.access.choice) ? t(body.access.choice === \"lan\" ? \"settings.access.homeWifi\" : `settings.access.${body.access.choice}`) : body.access?.choice;",
+      "file": "web/app.js",
+      "line": 6008,
+      "operator": "equality-flip",
+      "before": "\tconst choice = body.access && ACCESS_CHOICES.includes(body.access.choice) ? t(body.access.choice === \"lan\" ? \"settings.access.homeWifi\" : `settings.access.${body.access.choice}`) : body.access?.choice;",
+      "after": "\tconst choice = body.access && ACCESS_CHOICES.includes(body.access.choice) ? t(body.access.choice !== \"lan\" ? \"settings.access.homeWifi\" : `settings.access.${body.access.choice}`) : body.access?.choice;",
+      "killedBy": "the page says that Windows asks until the answer comes, names what it led to, and offers to ask again after a no: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 187
+    },
+    {
+      "id": "src/cli/pair.ts#logical-flip#3#if (!answer?.access || !(answer.appPort > 0) || answer.firewall === undefined || (answer.access.choice !== \"lan\" && !answer.firewall.held)) return true;",
+      "file": "src/cli/pair.ts",
+      "line": 274,
+      "operator": "logical-flip",
+      "before": "\tif (!answer?.access || !(answer.appPort > 0) || answer.firewall === undefined || (answer.access.choice !== \"lan\" && !answer.firewall.held)) return true;",
+      "after": "\tif (!answer?.access || !(answer.appPort > 0) || answer.firewall === undefined || (answer.access.choice !== \"lan\" || !answer.firewall.held)) return true;",
+      "killedBy": "pair asks before it makes the QR code, waits for the answer and the app port, and makes none after a no: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 274
+    },
+    {
+      "id": "web/app.js#logical-flip#0#if (body.access?.choice === \"domain\" && accessEls.domain.value === \"\") accessEls.domain.value = body.access.url;",
+      "file": "web/app.js",
+      "line": 6022,
+      "operator": "logical-flip",
+      "before": "\tif (body.access?.choice === \"domain\" && accessEls.domain.value === \"\") accessEls.domain.value = body.access.url;",
+      "after": "\tif (body.access?.choice === \"domain\" || accessEls.domain.value === \"\") accessEls.domain.value = body.access.url;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 314
+    },
+    {
+      "id": "src/cli/pair.ts#equality-flip#0#return now !== null && now.firewall?.held !== true;",
+      "file": "src/cli/pair.ts",
+      "line": 279,
+      "operator": "equality-flip",
+      "before": "\t\treturn now !== null && now.firewall?.held !== true;",
+      "after": "\t\treturn now === null && now.firewall?.held !== true;",
+      "killedBy": "pair asks before it makes the QR code, waits for the answer and the app port, and makes none after a no: null is not an object (evaluating 'now.firewall')",
+      "verdict": "killed",
+      "ms": 191
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#1#return folders.filter((dir) => dir !== \"\" && (root === \"\" || insideFolder(root, dir, \"win32\")))",
+      "file": "src/cli/access.ts",
+      "line": 334,
+      "operator": "equality-flip",
+      "before": "\treturn folders.filter((dir) => dir !== \"\" && (root === \"\" || insideFolder(root, dir, \"win32\")))",
+      "after": "\treturn folders.filter((dir) => dir !== \"\" && (root !== \"\" || insideFolder(root, dir, \"win32\")))",
+      "killedBy": "Tailscale is found on PATH or in Program Files on Windows, and a test root keeps the lookup inside: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 334
+    },
+    {
+      "id": "src/enroll.ts#public-address-accepted#0#const name = adapters.find(([, list]) => list?.some((i) => i.address === address && isPrivateIPv4(i.address)))?.[0];",
+      "file": "src/enroll.ts",
+      "line": 81,
+      "operator": "public-address-accepted",
+      "before": "\t\tconst name = adapters.find(([, list]) => list?.some((i) => i.address === address && isPrivateIPv4(i.address)))?.[0];",
+      "after": "\t\tconst name = adapters.find(([, list]) => list?.some((i) => i.address === address))?.[0];",
+      "killedBy": "a VPN or virtual adapter does not win over the real default route: a phone at home cannot use a tailnet address",
+      "verdict": "killed",
+      "ms": 158
+    },
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#if (state === null) return { problem };",
+      "file": "src/cli/access.ts",
+      "line": 243,
+      "operator": "statement-deletion",
+      "before": "\tif (state === null) return { problem };",
+      "after": "",
+      "killedBy": "bug 844: a public network is named only when Windows shows it, so the hidden one of Docker or WSL is no news, and only that answer changes: undefined is not an object (evaluating 'MESSAGES[key][lang]')",
+      "verdict": "killed",
+      "ms": 194
+    },
+    {
+      "id": "src/cli/firewall.ts#negation-removal#0#if (!isWindows(deps.platform)) return null;",
+      "file": "src/cli/firewall.ts",
+      "line": 138,
+      "operator": "negation-removal",
+      "before": "\tif (!isWindows(deps.platform)) return null;",
+      "after": "\tif (isWindows(deps.platform)) return null;",
+      "killedBy": "the firewall is read in numbers, without administrator rights, and a Mac is asked nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 146
+    },
+    {
+      "id": "src/cli/firewall.ts#equality-flip#0#if ((await lookAtFirewall(ports, deps)).gate !== \"needed\") return;",
+      "file": "src/cli/firewall.ts",
+      "line": 251,
+      "operator": "equality-flip",
+      "before": "\tif ((await lookAtFirewall(ports, deps)).gate !== \"needed\") return;",
+      "after": "\tif ((await lookAtFirewall(ports, deps)).gate === \"needed\") return;",
+      "killedBy": "setup asks for a new --access choice once the services run, does not wait for the answer, and asks nothing while the firewall is off: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 213
+    },
+    {
+      "id": "web/app.js#negation-removal#0#if (!(await waitAppPortOn())) showAccessMessage(t(\"settings.access.restartSlow\", { seconds: ACCESS_RESTART_MS / 1000 }), true);",
+      "file": "web/app.js",
+      "line": 6063,
+      "operator": "negation-removal",
+      "before": "\tif (!(await waitAppPortOn())) showAccessMessage(t(\"settings.access.restartSlow\", { seconds: ACCESS_RESTART_MS / 1000 }), true);",
+      "after": "\tif ((await waitAppPortOn())) showAccessMessage(t(\"settings.access.restartSlow\", { seconds: ACCESS_RESTART_MS / 1000 }), true);",
+      "killedBy": "the page says that Windows asks until the answer comes, names what it led to, and offers to ask again after a no: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 187
+    },
+    {
+      "id": "src/cli/pair.ts#negation-removal#1#if (!answer?.access || !(answer.appPort > 0) || answer.firewall === undefined || (answer.access.choice !== \"lan\" && !answer.firewall.held)) return true;",
+      "file": "src/cli/pair.ts",
+      "line": 274,
+      "operator": "negation-removal",
+      "before": "\tif (!answer?.access || !(answer.appPort > 0) || answer.firewall === undefined || (answer.access.choice !== \"lan\" && !answer.firewall.held)) return true;",
+      "after": "\tif (!answer?.access || (answer.appPort > 0) || answer.firewall === undefined || (answer.access.choice !== \"lan\" && !answer.firewall.held)) return true;",
+      "killedBy": "pair asks before it makes the QR code, waits for the answer and the app port, and makes none after a no: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 303
+    },
+    {
+      "id": "src/cli/firewall.ts#boolean-flip#0#if (!(await firewallRuleExists(deps))) return true;",
+      "file": "src/cli/firewall.ts",
+      "line": 112,
+      "operator": "boolean-flip",
+      "before": "\tif (!(await firewallRuleExists(deps))) return true;",
+      "after": "\tif (!(await firewallRuleExists(deps))) return false;",
+      "killedBy": "uninstall removes the rule, asks nobody when there is none, waits without a limit, and reports a declined prompt: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 177
+    }
+  ],
+  "survivors": [
+    "web/app.js#logical-flip#0#if (body.access?.choice === \"domain\" && accessEls.domain.value === \"\") accessEls.domain.value = body.access.url;"
+  ],
+  "excluded": {}
+}

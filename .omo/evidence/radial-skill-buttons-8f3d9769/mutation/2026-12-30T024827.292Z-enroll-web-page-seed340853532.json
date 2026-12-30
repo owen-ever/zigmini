@@ -1,0 +1,143 @@
+{
+  "target": "the phone connection in the settings (web/app.js)",
+  "seed": 340853532,
+  "count": 12,
+  "candidates": 47,
+  "excluded": {},
+  "ms": 1420,
+  "results": [
+    {
+      "id": "web/app.js#logical-flip#0#const held = node.contains(document.activeElement) && document.activeElement !== node;",
+      "file": "web/app.js",
+      "line": 3079,
+      "operator": "logical-flip",
+      "before": "\tconst held = node.contains(document.activeElement) && document.activeElement !== node;",
+      "after": "\tconst held = node.contains(document.activeElement) || document.activeElement !== node;",
+      "killedBy": "the keyboard focus stays with a request whose button goes off, moves on when that request goes, and is never taken from a user who is somewhere else: Expected \"actual\" to be reference-equal to \"expected\":",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "web/app.js#logical-flip#1#setPhoneAddress(off || wall?.held || body.invalid ? null : body.access?.url ?? \"\");",
+      "file": "web/app.js",
+      "line": 6007,
+      "operator": "logical-flip",
+      "before": "\tsetPhoneAddress(off || wall?.held || body.invalid ? null : body.access?.url ?? \"\");",
+      "after": "\tsetPhoneAddress(off || wall?.held && body.invalid ? null : body.access?.url ?? \"\");",
+      "killedBy": "External access shows the address of the answer with the name of the method, tells both phone QR codes that address, and says when no phone can connect yet: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/app.js#equality-flip#0#enrollEls.reenroll.hidden = notice === null;",
+      "file": "web/app.js",
+      "line": 5808,
+      "operator": "equality-flip",
+      "before": "\tenrollEls.reenroll.hidden = notice === null;",
+      "after": "\tenrollEls.reenroll.hidden = notice !== null;",
+      "killedBy": "the enrollment area draws its view: the QR drawing only with a QR view, the note under a version 2 QR code, and the line above the list while a phone has to enroll again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/app.js#logical-flip#1#if (held && (request.busy || request.allowed)) node.focus();",
+      "file": "web/app.js",
+      "line": 3084,
+      "operator": "logical-flip",
+      "before": "\tif (held && (request.busy || request.allowed)) node.focus();",
+      "after": "\tif (held && (request.busy && request.allowed)) node.focus();",
+      "killedBy": "the keyboard focus stays with a request whose button goes off, moves on when that request goes, and is never taken from a user who is somewhere else: Expected \"actual\" to be reference-equal to \"expected\":",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/app.js#equality-flip#0#const held = node.contains(document.activeElement) && document.activeElement !== node;",
+      "file": "web/app.js",
+      "line": 3079,
+      "operator": "equality-flip",
+      "before": "\tconst held = node.contains(document.activeElement) && document.activeElement !== node;",
+      "after": "\tconst held = node.contains(document.activeElement) && document.activeElement === node;",
+      "killedBy": "the keyboard focus stays with a request whose button goes off, moves on when that request goes, and is never taken from a user who is somewhere else: Expected \"actual\" to be reference-equal to \"expected\":",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/app.js#logical-flip#0#if (held && (request.busy || request.allowed)) node.focus();",
+      "file": "web/app.js",
+      "line": 3084,
+      "operator": "logical-flip",
+      "before": "\tif (held && (request.busy || request.allowed)) node.focus();",
+      "after": "\tif (held || (request.busy || request.allowed)) node.focus();",
+      "killedBy": "the keyboard focus stays with a request whose button goes off, moves on when that request goes, and is never taken from a user who is somewhere else: Expected \"actual\" to be reference-equal to \"expected\":",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#else if (before) showAccessMessage(\"\", false);",
+      "file": "web/app.js",
+      "line": 6013,
+      "operator": "boolean-flip",
+      "before": "\telse if (before) showAccessMessage(\"\", false);",
+      "after": "\telse if (before) showAccessMessage(\"\", true);",
+      "killedBy": "while the Windows firewall keeps the phone out, External access shows the gateway's sentence and gives no address for a port that waits; the sentence goes with the reason, another message stays: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/app.js#statement-deletion#0#return li;",
+      "file": "web/app.js",
+      "line": 5787,
+      "operator": "statement-deletion",
+      "before": "\treturn li;",
+      "after": "",
+      "killedBy": "a device row shows name, model and last contact, the status only when it is not approved, and a second line only for a phone that has to enroll again: undefined is not an object (evaluating 'plain.className')",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/app.js#equality-flip#0#const choice = body.access && ACCESS_CHOICES.includes(body.access.choice) ? t(body.access.choice === \"lan\" ? \"settings.access.homeWifi\" : `settings.access.${body.access.choice}`) : body.access?.choice;",
+      "file": "web/app.js",
+      "line": 6008,
+      "operator": "equality-flip",
+      "before": "\tconst choice = body.access && ACCESS_CHOICES.includes(body.access.choice) ? t(body.access.choice === \"lan\" ? \"settings.access.homeWifi\" : `settings.access.${body.access.choice}`) : body.access?.choice;",
+      "after": "\tconst choice = body.access && ACCESS_CHOICES.includes(body.access.choice) ? t(body.access.choice !== \"lan\" ? \"settings.access.homeWifi\" : `settings.access.${body.access.choice}`) : body.access?.choice;",
+      "killedBy": "External access shows the address of the answer with the name of the method, tells both phone QR codes that address, and says when no phone can connect yet: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/app.js#equality-flip#0#let node = [...container.children].find((child) => child.dataset.requestId === request.id);",
+      "file": "web/app.js",
+      "line": 3098,
+      "operator": "equality-flip",
+      "before": "\t\tlet node = [...container.children].find((child) => child.dataset.requestId === request.id);",
+      "after": "\t\tlet node = [...container.children].find((child) => child.dataset.requestId !== request.id);",
+      "killedBy": "a phone that asks to connect is one card in the place of the QR code, and stays the same node while it is drawn again: its texts follow, its buttons go off while an answer is on its way and go when the phone is allowed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (node.textContent !== text) node.textContent = text;",
+      "file": "web/app.js",
+      "line": 3063,
+      "operator": "equality-flip",
+      "before": "\tif (node.textContent !== text) node.textContent = text;",
+      "after": "\tif (node.textContent === text) node.textContent = text;",
+      "killedBy": "a phone that asks to connect is one card in the place of the QR code, and stays the same node while it is drawn again: its texts follow, its buttons go off while an answer is on its way and go when the phone is allowed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/app.js#negation-removal#0#if (focused !== null && !focused.isConnected) next().focus();",
+      "file": "web/app.js",
+      "line": 3107,
+      "operator": "negation-removal",
+      "before": "\tif (focused !== null && !focused.isConnected) next().focus();",
+      "after": "\tif (focused !== null && focused.isConnected) next().focus();",
+      "killedBy": "the keyboard focus stays with a request whose button goes off, moves on when that request goes, and is never taken from a user who is somewhere else: Expected \"actual\" to be reference-equal to \"expected\":",
+      "verdict": "killed",
+      "ms": 54
+    }
+  ],
+  "survivors": []
+}
