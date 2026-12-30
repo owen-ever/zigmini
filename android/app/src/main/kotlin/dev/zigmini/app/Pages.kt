@@ -79,9 +79,12 @@ internal fun backFrom(page: AppPage, more: MorePage?, failed: Boolean): PagePlac
     else -> PagePlace(AppPage.Chat, null)
 }
 
+/** Whether the detail of a work stands beside its conversation: where the side column stands beside the chat. A narrower screen has it over the conversation. */
+internal fun detailBeside(widthDp: Int): Boolean = widthDp >= SIDE_MIN_DP
+
 /**
- * Whether Back closes the detail of a work: it covers the work page, so Back leads to that page before any other place. Every
- * other page closes the detail itself ([pageShown]), and Back leaves that page by [backFrom].
+ * Whether Back closes what covers the work page: the detail of a work, or its conversation. Back leads to that page before any other
+ * place. Every other page closes both itself ([pageShown]), and Back leaves that page by [backFrom].
  */
 internal fun backClosesDetail(page: AppPage, detailOpen: Boolean): Boolean {
     if (page != AppPage.Work) return false
@@ -126,11 +129,12 @@ private fun leftMoreScreen(state: UiState): UiState = state.copy(
 /**
  * [state] with [page] shown. Every way to another page comes through here (the bar and the rail, Back, a notification, a
  * question's card, the detail of a work, a screen of More by [moreShown]), so what was open on the page that is left closes, and
- * that page starts at its first screen the next time: More at its list (bug 902), the work page without the detail of a work.
+ * that page starts at its first screen the next time: More at its list (bug 902), the work page without the detail and the
+ * conversation of a work.
  * The page that shows, pressed again, keeps what is open on it; an app that was only away changes no page and keeps it too.
  */
 internal fun pageShown(state: UiState, page: AppPage): UiState {
-    val left = if (page == AppPage.Work) state else state.copy(workDetail = null)
+    val left = if (page == AppPage.Work) state else state.copy(workDetail = null, talk = state.talk.closed())
     if (page == AppPage.More) return left.copy(page = page)
     return leftMoreScreen(left).copy(page = page)
 }

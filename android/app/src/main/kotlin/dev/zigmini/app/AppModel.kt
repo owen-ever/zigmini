@@ -164,6 +164,16 @@ import dev.zigmini.app.ui.SettingId
 import dev.zigmini.app.ui.ThemeChoice
 import dev.zigmini.app.ui.UsageView
 import dev.zigmini.app.ui.WorkDetailView
+import dev.zigmini.app.ui.TalkActions
+import dev.zigmini.core.WorkMessage
+import dev.zigmini.core.WorkStop
+import dev.zigmini.core.workChatOffered
+import dev.zigmini.core.workChatOlder
+import dev.zigmini.core.sendWorkMessage
+import dev.zigmini.core.stopWorkChat
+import dev.zigmini.core.strings.WorkChatStrings
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
 import dev.zigmini.app.ui.afterAnswer
 import dev.zigmini.app.ui.afterFailure
 import dev.zigmini.app.ui.askedFor
@@ -398,6 +408,10 @@ data class UiState(
     val sideFolded: Boolean = false,
     /** The work whose detail covers the work page (ui/WorkDetail.kt); null shows the page, and also stands here while another page shows ([pageShown]). */
     val workDetail: WorkDetailView? = null,
+    /** The gateway shows the conversations of its works (`workChat` of this connection's `state.snapshot`): a press on a card opens one. */
+    val workTalks: Boolean = false,
+    /** The conversation of a work over the work page (ui/WorkTalkPage.kt), and what was written to each work. While one is open, [workDetail] is that of the same work. */
+    val talk: WorkTalk = WorkTalk(),
 ) {
     val references: List<MessageReference> get() = draftReferences.takeIf { referenceConv == chat.conv }.orEmpty()
     val hostDraft: HostDraft? get() = hostDrafts[chat.conv]
@@ -544,6 +558,8 @@ internal data class AppModelTestHooks(
     val usage: suspend () -> Usage? = { null },
     /** `GET /api/works/<id>` as [GatewayApi.workDetail] answers it; the default is a gateway without it (404). */
     val workDetail: suspend (String) -> WorkDetail = { throw GatewayException(404, "http_404") },
+    /** The requests of a work's conversation; null: nothing opens one. */
+    val talk: WorkTalkCalls? = null,
 )
 
 class AppModel internal constructor(
@@ -632,8 +648,22 @@ class AppModel internal constructor(
     /** The gateway in use has no `GET /api/works/<id>` (an older one): a detail shows what the board knows, and nothing is asked. */
     private var workDetailsMissing = false
     private var workDetailLoad: Job? = null
+    private val talks = WorkTalks(
+        _ui, { scope },
+        testHooks?.talk ?: object : WorkTalkCalls {
+            override suspend fun older(workId: String, before: String) = remote { workChatOlder(workId, before) }
+            override suspend fun send(message: WorkMessage<Attachment>, images: List<String>) = remote { sendWorkMessage(message, images) }
+            override suspend fun stop(workId: String, stop: WorkStop) = remote { stopWorkChat(workId, stop) }
+            override suspend fun upload(photo: Attachment) = this@AppModel.upload(photo)
+        },
+        transmit = ::transmit,
+        held = { card -> securityHoldOf(card)?.let { hold -> updateSecurity { it.apply(hold) } } },
+        stopFailed = { _ui.update { it.copy(notice = I18n.t(WorkChatStrings, "workchat.stop.failed", it.uiLanguage)) } },
+    )
 
     init {
+        // Whatever closes the conversation in the state, the gateway hears of it.
+        viewModelScope.launch { _ui.map { it.talk.workId }.distinctUntilChanged().collect { talks.tell() } }
         if (testHooks == null) {
             if (_ui.value.serverUrl.isBlank()) _ui.update { it.copy(screen = Screen.Pairing) } else refresh()
             loadGatewayAvatars()
@@ -1084,6 +1114,7 @@ class AppModel internal constructor(
         accountLoginWatch?.cancel()
         usageLoad?.cancel()
         workDetailLoad?.cancel()
+        talks.lost()
         usageAskedAt = null
         workDetailsMissing = false
         activitySnapshotSeen = false
@@ -1099,7 +1130,7 @@ class AppModel internal constructor(
                 commands = null, commandsLoading = false, commandsError = null, activity = null,
                 workStatus = null, manual = null, referenceConv = null, draftReferences = emptyList(),
                 appUpdate = null, appDownloadBusy = false, voiceInstall = null, updateBusy = false, accounts = AccountsState(),
-                newSessionRequest = null, forceStatus = null, usage = UsageView(), workDetail = null,
+                newSessionRequest = null, forceStatus = null, usage = UsageView(), workDetail = null, workTalks = false, talk = WorkTalk(),
             )
         }
     }
@@ -1114,6 +1145,7 @@ class AppModel internal constructor(
             activitySnapshotSeen = false
             // The preview asked again after a refusal answers one socket: a lost connection ends that wait.
             heldRotate = null
+            talks.lost()
             connectionGeneration++
             notificationGeneration++
         }
@@ -1200,8 +1232,10 @@ class AppModel internal constructor(
      * [DELTA_BATCH_MS] and applied as one frame per answer; any other frame first applies the held deltas, so order stays.
      */
     internal fun receive(e: Envelope) {
+        if (e.type.startsWith("work.chat.")) return talks.receive(e)
         changeOutbox { it.after(e) }
         if (e.type == "state.snapshot") {
+            talks.connected(workChatOffered(e.data))
             val supported = hostDocumentsSupported(e.data)
             _ui.update { it.copy(hostSupported = supported, hostDrafts = if (supported) it.hostDrafts else it.hostDrafts.mapValues { (_, d) ->
                 d.copy(open = false, busy = false, request = d.request + 1)
@@ -1834,21 +1868,27 @@ class AppModel internal constructor(
         val room = MAX_ATTACHMENTS - _ui.value.attachments.size - _ui.value.hostDraft?.documents.orEmpty().size
         if (uris.size > room) _ui.update { it.copy(notice = tx("app.photoLimit", "max" to MAX_ATTACHMENTS.toString())) }
         if (room <= 0) return
-        val resolver = getApplication<Application>().contentResolver
         io {
             _ui.update { it.copy(preparingImages = true) }
             try {
-                val results = withContext(Dispatchers.Default) {
-                    uris.take(room).map { uri -> runCatching { prepareAttachment(resolver, uri, "photo-${UUID.randomUUID().toString().take(8)}") } }
-                }
-                results.forEach { r -> r.exceptionOrNull()?.let { Log.w("AppModel", "could not read a picked photo", it) } }
-                val ready = results.mapNotNull { it.getOrNull() }
+                val ready = readPhotos(uris.take(room), "photo")
                 _ui.update { it.copy(attachments = (it.attachments + ready).take(MAX_ATTACHMENTS)) }
-                if (ready.size < results.size) _ui.update { it.copy(notice = tx("app.photosUnreadable", "count" to (results.size - ready.size).toString())) }
             } finally {
                 _ui.update { it.copy(preparingImages = false) }
             }
         }
+    }
+
+    /** The picked photos made ready to be sent, each with a name that begins with [name]. One that cannot be read is left out, and the notice says so. */
+    private suspend fun readPhotos(uris: List<Uri>, name: String): List<Attachment> {
+        val resolver = getApplication<Application>().contentResolver
+        val prepare = testHooks?.prepare
+        val results = if (prepare != null) uris.map { uri -> runCatching { prepare(uri) } }
+        else withContext(Dispatchers.Default) { uris.map { uri -> runCatching { prepareAttachment(resolver, uri, "$name-${UUID.randomUUID().toString().take(8)}") } } }
+        results.forEach { r -> r.exceptionOrNull()?.let { Log.w("AppModel", "could not read a picked photo", it) } }
+        val ready = results.mapNotNull { it.getOrNull() }
+        if (ready.size < results.size) _ui.update { it.copy(notice = tx("app.photosUnreadable", "count" to (results.size - ready.size).toString())) }
+        return ready
     }
 
     fun removeAttachment(id: String) = _ui.update { s ->
@@ -3434,6 +3474,37 @@ class AppModel internal constructor(
         syncWorkDetail()
     }
 
+    /** A press on a work's card where the gateway shows conversations: opens the one of work [id]. The detail of that work is read with it, for its place beside it or over it. */
+    fun openWorkTalk(id: String) {
+        openWorkDetail(id)
+        if (_ui.value.workDetail?.id == id) talks.open(id)
+    }
+
+    fun closeWorkTalk() {
+        talks.close()
+        openWorkDetail(null)
+    }
+
+    /** What the conversation of a work asks for; the photos come from the picker of the activity ([addTalkPhotos]). */
+    fun talkActions(pickPhotos: () -> Unit) = TalkActions(
+        open = ::openWorkTalk, close = ::closeWorkTalk, showDetail = talks::showDetail, write = talks::write, pickPhotos = pickPhotos,
+        removePhoto = talks::removePhoto, send = talks::send, retry = talks::retry, discard = talks::discard, stop = talks::stop, older = talks::older,
+    )
+
+    fun addTalkPhotos(uris: List<Uri>) {
+        val room = MAX_ATTACHMENTS - _ui.value.talk.chat.draft.photos.size
+        if (uris.size > room) _ui.update { it.copy(notice = tx("app.photoLimit", "max" to MAX_ATTACHMENTS.toString())) }
+        if (uris.isEmpty() || room <= 0) return
+        io {
+            _ui.update { it.copy(talk = it.talk.copy(readingPhotos = true)) }
+            try {
+                talks.addPhotos(readPhotos(uris.take(room), "photo"))
+            } finally {
+                _ui.update { it.copy(talk = it.talk.copy(readingPhotos = false)) }
+            }
+        }
+    }
+
     /**
      * Keeps the open detail with the board: a work that left the board closes it, and a work that moved on since the last
      * read ([workMarkOf]) is read again while the old answer stays on screen. Without a board (no connection) it waits.
@@ -3444,7 +3515,7 @@ class AppModel internal constructor(
         val work = board.slots.firstOrNull { it?.id == open.id }
         if (work == null) {
             workDetailLoad?.cancel()
-            _ui.update { it.copy(workDetail = null) }
+            _ui.update { it.copy(workDetail = null, talk = it.talk.closed()) }
             return
         }
         val mark = workMarkOf(work)
@@ -3509,22 +3580,11 @@ class AppModel internal constructor(
             return
         }
         if (uris.size > room) _ui.update { it.copy(notice = tx("app.memoPhotosFirst", "max" to MEMO_MAX_IMAGES.toString(), "room" to room.toString())) }
-        val resolver = getApplication<Application>().contentResolver
         val picked = uris.take(room)
         io {
             _ui.update { it.copy(memoImagesBusy = true) }
             try {
-                val prepare = testHooks?.prepare
-                val results = if (prepare != null) {
-                    picked.map { uri -> runCatching { prepare(uri) } }
-                } else {
-                    withContext(Dispatchers.Default) {
-                        picked.map { uri -> runCatching { prepareAttachment(resolver, uri, "memo-${UUID.randomUUID().toString().take(8)}") } }
-                    }
-                }
-                results.forEach { r -> r.exceptionOrNull()?.let { Log.w("AppModel", "could not read a picked memo photo", it) } }
-                val ready = results.mapNotNull { it.getOrNull() }
-                if (ready.size < results.size) _ui.update { it.copy(notice = tx("app.photosUnreadable", "count" to (results.size - ready.size).toString())) }
+                val ready = readPhotos(picked, "memo")
                 if (ready.isEmpty()) return@io
                 _ui.update { it.copy(memoUploads = it.memoUploads + ready) }
                 try {

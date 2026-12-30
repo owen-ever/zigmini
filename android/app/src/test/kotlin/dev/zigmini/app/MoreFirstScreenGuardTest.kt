@@ -10,6 +10,8 @@ import dev.zigmini.app.ui.WorkDetailView
 import dev.zigmini.core.ManualLang
 import dev.zigmini.core.ManualView
 import dev.zigmini.core.SecurityAllowedValues
+import dev.zigmini.core.WorkChatState
+import dev.zigmini.core.WorkDraft
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.objectweb.asm.ClassReader
@@ -52,8 +54,14 @@ private fun closed(held: UiState) = held.copy(
     accounts = AccountsState(open = false, supported = true, ready = true, login = login("prompt")),
 )
 
-/** The work page under the detail of a work. */
-private val detailOpen = UiState(page = AppPage.Work, nickname = "Nick", workDetail = WorkDetailView("w1", loading = true))
+/** The work page under the conversation of a work and the detail over it, with a text that was not sent. */
+private val detailOpen = UiState(
+    page = AppPage.Work, nickname = "Nick", workDetail = WorkDetailView("w1", loading = true),
+    talk = WorkTalk(WorkChatState(workId = "w1", drafts = mapOf("w1" to WorkDraft("half a text"))), detail = true, opening = 2),
+)
+
+/** What stays of [detailOpen] once both closed: the text. */
+private val detailClosed = detailOpen.copy(workDetail = null, talk = WorkTalk(WorkChatState(drafts = mapOf("w1" to WorkDraft("half a text"))), opening = 2))
 
 /** Mutation guard 1: another page closes the open screen of More with everything it held, and changes nothing else. */
 internal fun guardAnotherPageClosesTheScreen(shown: PageShown) {
@@ -79,16 +87,16 @@ internal fun guardARunningSignInStays(shown: PageShown) {
     assertEquals("no sign-in", AccountsState(), left(null))
 }
 
-/** Mutation guard 4: every other page closes the detail of a work, and the work page pressed again keeps it. */
+/** Mutation guard 4: every other page closes the detail and the conversation of a work, and the work page pressed again keeps both. */
 internal fun guardAnotherPageClosesTheDetail(shown: PageShown) {
-    for (page in AppPage.entries - AppPage.Work) assertEquals("the detail closes for $page", detailOpen.copy(page = page, workDetail = null), shown(detailOpen, page))
+    for (page in AppPage.entries - AppPage.Work) assertEquals("the detail closes for $page", detailClosed.copy(page = page), shown(detailOpen, page))
     assertEquals("the work page again", detailOpen, shown(detailOpen, AppPage.Work))
 }
 
 /** Mutation guard 5: a screen of More that opens straight from another page or from another screen of More closes what was open there. */
 internal fun guardAScreenOfMoreOpensAlone(more: MoreShown) {
     for (to in listOf<MorePage?>(null) + MorePage.entries) {
-        assertEquals("$to from the detail of a work", detailOpen.copy(page = AppPage.More, morePage = to, workDetail = null), more(detailOpen, to))
+        assertEquals("$to from the detail of a work", detailClosed.copy(page = AppPage.More, morePage = to), more(detailOpen, to))
         for (from in MorePage.entries) assertEquals("$to from $from", closed(held(from)).copy(morePage = to), more(held(from), to))
     }
 }
@@ -153,7 +161,7 @@ internal object PageShownMutator : CodeMutator("dev.zigmini.app.PagesKt", { it i
      * The values that the copy at [call] sets: the mask constant that holds their bit, the bit, and their name. After the copied
      * state and its values, `copy$default` takes one mask for every 32 values, where a set bit means "keep", and a last marker.
      */
-    private fun valuesSetBy(call: MethodInsnNode): List<Triple<AbstractInsnNode, Int, String>> {
+    fun valuesSetBy(call: MethodInsnNode): List<Triple<AbstractInsnNode, Int, String>> {
         val size = Type.getArgumentTypes(call.desc).size - 2
         val masks = (1..size).first { (size - it + 31) / 32 == it }
         val constants = generateSequence(call.previous) { it.previous }.filter { it.opcode >= 0 }.drop(1).take(masks).toList().reversed()
@@ -161,7 +169,7 @@ internal object PageShownMutator : CodeMutator("dev.zigmini.app.PagesKt", { it i
         return (0 until size - masks).filter { (intOf(constants[it / 32]) ushr (it % 32)) and 1 == 0 }.map { Triple(constants[it / 32], 1 shl (it % 32), names[it]) }
     }
 
-    private fun intOf(insn: AbstractInsnNode): Int = when (insn) {
+    fun intOf(insn: AbstractInsnNode): Int = when (insn) {
         is IntInsnNode -> insn.operand
         is LdcInsnNode -> insn.cst as Int
         else -> insn.opcode - Opcodes.ICONST_0

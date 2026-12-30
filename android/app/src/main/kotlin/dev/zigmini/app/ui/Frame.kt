@@ -76,6 +76,7 @@ import dev.zigmini.app.backClosesDetail
 import dev.zigmini.app.backFrom
 import dev.zigmini.app.badgeText
 import dev.zigmini.app.barShown
+import dev.zigmini.app.detailBeside
 import dev.zigmini.app.frameScreenOf
 import dev.zigmini.app.railShown
 import dev.zigmini.app.sideLookOf
@@ -182,6 +183,8 @@ class AppActions(
     val setSideFolded: (Boolean) -> Unit = {},
     /** A press on a work's card: opens the detail of that work over the work page (the work's id), or closes it for null. */
     val openWorkDetail: (String?) -> Unit = {},
+    /** The conversation of a work (ui/WorkTalkPage.kt), where the gateway shows them. */
+    val talk: TalkActions = TalkActions(),
     /** Reads the open detail of a work again after a read that failed. */
     val retryWorkDetail: () -> Unit = {},
     /** Opens the inbox at one question (the decision id): the button of a work's detail, and the link of a chat card. */
@@ -290,16 +293,20 @@ private fun PagesFrame(state: UiState, actions: AppActions, keyboardOpen: Boolea
     val inboxItem = remember { FocusRequester() }
     var wasInbox by remember { mutableStateOf(state.page == AppPage.Inbox) }
     val back = backFrom(state.page, state.morePage, state.gatewayFailure != null)
-    val closesDetail = backClosesDetail(state.page, state.workDetail != null)
+    val talking = state.talk.workId != null
+    val closesDetail = backClosesDetail(state.page, if (talking) state.talk.detail else state.workDetail != null)
+    val closesTalk = backClosesDetail(state.page, talking)
     val goBack: () -> Unit = {
         if (closesDetail) {
-            actions.openWorkDetail(null)
+            if (talking) actions.talk.showDetail(false) else actions.openWorkDetail(null)
+        } else if (closesTalk) {
+            actions.talk.close()
         } else if (back != null) {
             if (back.page != state.page) actions.openPage(back.page) else state.morePage?.let { closeMoreScreen(it, actions) }
         }
     }
     // Before the page: what a page adds for itself (the memo, the Mac file sheet) comes later and so goes first.
-    BackHandler(enabled = closesDetail || back != null, onBack = goBack)
+    BackHandler(enabled = closesDetail || closesTalk || back != null, onBack = goBack)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = maxWidth.value.toInt()
         val rail = railShown(width)
@@ -309,7 +316,7 @@ private fun PagesFrame(state: UiState, actions: AppActions, keyboardOpen: Boolea
             if (rail) PageRail(state.page, state.confirmationBadge, inboxItem, actions.openPage)
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    pages.SaveableStateProvider(state.page.name) { PageBody(state, actions, rail, goBack) }
+                    pages.SaveableStateProvider(state.page.name) { PageBody(state, actions, rail, detailBeside(width), goBack) }
                 }
                 if (bar) PageBar(state.page, state.confirmationBadge, inboxItem, actions.openPage)
             }
@@ -332,33 +339,46 @@ private fun Modifier.lineAtEnd(color: Color): Modifier = drawWithContent {
 
 /** The page that shows. */
 @Composable
-private fun PageBody(state: UiState, actions: AppActions, rail: Boolean, goBack: () -> Unit) {
+private fun PageBody(state: UiState, actions: AppActions, rail: Boolean, beside: Boolean, goBack: () -> Unit) {
     when (state.page) {
         AppPage.Chat -> ChatScreen(state, actions, rail)
         AppPage.Inbox -> InboxPanel(state, actions)
-        AppPage.Work -> WorkPage(state, actions)
+        AppPage.Work -> WorkPage(state, actions, beside)
         AppPage.More -> MoreScreen(state, actions, goBack)
     }
 }
 
 /**
- * The work page, or over it the detail of the work whose card was pressed, which glides open and shut (ui/Motion.kt). Each keeps
- * its place while the other shows, so the page is where it was when the detail closes; the detail of another work starts at its top.
+ * The work page, or over it the conversation of the work whose card was pressed, or its detail where the gateway shows no
+ * conversations, which glides open and shut (ui/Motion.kt). Each keeps its place while the other shows, so the page is where it was
+ * when they close; those of another work start anew. [beside]: the screen has room for the detail beside the conversation.
  */
 @Composable
-private fun WorkPage(state: UiState, actions: AppActions) {
+private fun WorkPage(state: UiState, actions: AppActions, beside: Boolean) {
     val screens = rememberSaveableStateHolder()
-    val detail = state.workDetail
-    val glide = rememberGlide(open = detail != null)
-    val shown = lastWhile(detail != null, detail)
+    val covered = coveringWork(state) != null
+    val glide = rememberGlide(open = covered)
+    val shown = lastWhile(covered, state)
+    val work = coveringWork(shown)
     Box(Modifier.fillMaxSize()) {
-        // The page stays under the detail until that has arrived, and is back as soon as it leaves.
-        if (!glide.arrived()) Box(Modifier.fillMaxSize().leaving(detail != null)) { screens.SaveableStateProvider("board") { WorkBoard(state, actions) } }
-        if (shown != null && glide.there()) {
-            Box(Modifier.fillMaxSize().floats(glide).background(Zig.bg)) { screens.SaveableStateProvider("detail") { key(shown.id) { WorkDetailPage(state, shown, actions) } } }
+        // The page stays under what covers it until that has arrived, and is back as soon as it leaves.
+        if (!glide.arrived()) Box(Modifier.fillMaxSize().leaving(covered)) { screens.SaveableStateProvider("board") { WorkBoard(state, actions) } }
+        if (work != null && glide.there()) {
+            Box(Modifier.fillMaxSize().floats(glide).background(Zig.bg)) {
+                screens.SaveableStateProvider("detail") {
+                    key(work, shown.talk.opening) {
+                        val detail = shown.workDetail
+                        if (shown.talk.workId != null) WorkTalkPage(shown, actions, beside)
+                        else if (detail != null) WorkDetailPage(shown, detail, actions) { actions.openWorkDetail(null) }
+                    }
+                }
+            }
         }
     }
 }
+
+/** The work whose conversation or detail covers the work page, or null. */
+private fun coveringWork(state: UiState): String? = state.talk.workId ?: state.workDetail?.id
 
 /**
  * The work page itself: its name with the counts of the works that have a problem, and under a line, in one scroll, the
@@ -412,8 +432,8 @@ private fun WorkPageHead(status: WorkStatus?) {
 internal fun GatewayWorkStatus(state: UiState, actions: AppActions) {
     key(state.activeGateway) {
         WorkStatusPanel(
-            state.workStatus, onDismiss = actions.dismissWorkSlot, onOpen = actions.openWorkDetail,
-            userMessageSignal = state.userMessageSignal, userName = state.nickname,
+            state.workStatus, onDismiss = actions.dismissWorkSlot, onOpen = if (state.workTalks) actions.talk.open else actions.openWorkDetail,
+            userMessageSignal = state.userMessageSignal, userName = state.nickname, talks = state.workTalks,
         )
     }
 }

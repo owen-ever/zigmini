@@ -39,7 +39,11 @@ internal object ZigIcons {
     val ChevronDown = lucide("chevron-down", "m6 9 6 6 6-6")
     val ChevronLeft = lucide("chevron-left", "m15 18-6-6 6-6")
     val ChevronRight = lucide("chevron-right", "m9 18 6-6-6-6")
+    val CircleX = lucide("circle-x", "M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0z", "m15 9-6 6", "m9 9 6 6")
     val Download = lucide("download", "M12 15V3", "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", "m7 10 5 5 5-5")
+    val Eraser = lucide(
+        "eraser", "M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21", "m5.082 11.09 8.828 8.828",
+    )
     val File = lucide(
         "file", "M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z",
         "M14 2v5a1 1 0 0 0 1 1h5",
@@ -65,6 +69,9 @@ internal object ZigIcons {
         "M17 7.5a.5.5 0 1 1-1 0a.5.5 0 1 1 1 0z",
     )
     val Languages = lucide("languages", "m5 8 6 6", "m4 14 6-6 2-3", "M2 5h12", "M7 2h1", "m22 22-5-10-5 10", "M14 18h6")
+    val Loader = lucide(
+        "loader", "M12 2v4", "m16.2 7.8 2.9-2.9", "M18 12h4", "m16.2 16.2 2.9 2.9", "M12 18v4", "m4.9 19.1 2.9-2.9", "M2 12h4", "m4.9 4.9 2.9 2.9",
+    )
     val Menu = lucide("menu", "M4 5h16", "M4 12h16", "M4 19h16")
     val MessagesSquare = lucide(
         "messages-square",
@@ -101,6 +108,10 @@ internal object ZigIcons {
         "volume-2",
         "M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z",
         "M16 9a5 5 0 0 1 0 6", "M19.364 18.364a9 9 0 0 0 0-12.728",
+    )
+    val Wrench = lucide(
+        "wrench",
+        "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z",
     )
     val X = lucide("x", "M18 6 6 18", "m6 6 12 12")
 }

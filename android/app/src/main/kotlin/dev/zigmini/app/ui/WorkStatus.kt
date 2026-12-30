@@ -7,6 +7,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.background
@@ -61,6 +62,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -154,7 +156,7 @@ internal fun stateColor(state: WorkItemState): Color = when (state) {
 }
 
 /**
- * Only completed and cancelled cards fade and clear on tap. A broken card stays (bug 597): the gateway asks the operator through its
+ * Only completed and cancelled cards fade and can be cleared. A broken card stays (bug 597): the gateway asks the operator through its
  * inbox card. A failed card stays too (bug 624), so a failure stays in view until main cancels the work or sends it a new instruction.
  */
 private fun clearable(state: WorkItemState) = state == WorkItemState.Completed || state == WorkItemState.Cancelled
@@ -304,6 +306,9 @@ internal fun rememberNow(): Long {
  * the packet lands at once. [status] is null before this connection's snapshot or offline. A press on a finished card
  * empties its slot ([onDismiss]); a press on any other card opens the detail of its work ([onOpen]). The panel has its
  * own height: the page or the column around it scrolls.
+ *
+ * [talks]: the gateway shows the conversations of works, so a press opens the work and never empties a slot. A finished
+ * card is then emptied from the bubble of a long press or from its conversation, and says nothing of it: the words do not fit a card.
  */
 @Composable
 internal fun WorkStatusPanel(
@@ -313,6 +318,7 @@ internal fun WorkStatusPanel(
     onOpen: (String) -> Unit = {},
     userMessageSignal: Long = 0,
     userName: String? = null,
+    talks: Boolean = false,
 ) {
     val now = rememberNow()
     val items = status?.items.orEmpty()
@@ -446,8 +452,8 @@ internal fun WorkStatusPanel(
                             contentAlignment = Alignment.Center,
                         ) { Text(tr(WorkStatusUiStrings, "ws.empty"), color = Zig.muted, fontSize = 12.sp) }
                     }
-                    for (node in geo.nodes) Chip(node, geo.chipW, packets[node.key], now,
-                        onClick = { nameKey = null; if (clearable(node.item.state)) onDismiss(node.item.id) else onOpen(node.item.id) },
+                    for (node in geo.nodes) Chip(node, geo.chipW, packets[node.key], now, talks,
+                        onClick = { nameKey = null; if (!talks && clearable(node.item.state)) onDismiss(node.item.id) else onOpen(node.item.id) },
                         onLongClick = { nameKey = if (nameKey == node.key) null else node.key },
                     )
                     val mainMark = heavySlotMark(main?.heavy)
@@ -469,7 +475,7 @@ internal fun WorkStatusPanel(
                         }
                     }
                     geo.nodes.firstOrNull { it.key == nameKey }?.let { node ->
-                        NameBubble(node.item, width, geo.chipW, now, status?.heavyCapacity, node) { nameKey = null }
+                        NameBubble(node.item, width, geo.chipW, now, status?.heavyCapacity, node, onClear = onDismiss.takeIf { talks && clearable(node.item.state) }) { nameKey = null }
                     }
                 }
             }
@@ -669,14 +675,14 @@ private fun Publisher(modifier: Modifier, userName: String?) {
 }
 
 @Composable
-private fun Chip(node: NodeGeo, chipW: Float, packet: Float?, now: Long, onClick: () -> Unit, onLongClick: () -> Unit) {
+private fun Chip(node: NodeGeo, chipW: Float, packet: Float?, now: Long, talks: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
     val state = node.item.state
     val pulse = packet?.let { 1f - it } ?: 0f
     val frame = node.hue.copy(alpha = if (clearable(state)) 0.45f else 1f)
     val reason = reasonLine(node.item, LocalUiLanguage.current)
     Box(
         Modifier.offset(node.x.dp, node.y.dp).size(chipW.dp, CHIP_H.dp).clip(RoundedCornerShape(4.dp)).background(Zig.card)
-            .combinedClickable(onClickLabel = tr(WorkStatusUiStrings, if (clearable(state)) "ws.clearSlot" else "ws.showDetail"), onLongClickLabel = tr(WorkStatusUiStrings, "ws.showName"), onClick = onClick, onLongClick = onLongClick)
+            .combinedClickable(onClickLabel = tr(WorkStatusUiStrings, if (talks) "ws.openTalk" else if (clearable(state)) "ws.clearSlot" else "ws.showDetail"), onLongClickLabel = tr(WorkStatusUiStrings, "ws.showName"), onClick = onClick, onLongClick = onLongClick)
             .semantics { reason?.let { contentDescription = it } }
             .drawBehind { brackets(frame, strokeDp = 1.2f + 1.5f * pulse) }.padding(horizontal = 8.dp, vertical = 4.dp).testTag("work-status-item"),
     ) {
@@ -709,7 +715,7 @@ private fun Chip(node: NodeGeo, chipW: Float, packet: Float?, now: Long, onClick
             val mark = heavySlotMark(node.item.heavy)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    if (clearable(state)) "$whenText · ${tr(WorkStatusUiStrings, "ws.tapToClear")}" else whenText,
+                    if (!talks && clearable(state)) "$whenText · ${tr(WorkStatusUiStrings, "ws.tapToClear")}" else whenText,
                     modifier = if (mark == null) Modifier else Modifier.weight(1f),
                     color = Zig.muted, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
@@ -748,8 +754,23 @@ internal fun CopyIdButton(id: String, tag: String = "work-status-copy-id") {
     )
 }
 
+/** The button of a finished card's bubble that empties its slot, where a press on the card opens the work instead. It looks like [CopyButton]. */
 @Composable
-private fun NameBubble(item: WorkStatusItem, width: Float, chipW: Float, now: Long, capacity: HeavyCapacity?, node: NodeGeo? = null, mainBadgeY: Float = 0f, onHide: () -> Unit) {
+private fun ClearSlotButton(onClick: () -> Unit) {
+    val shape = RoundedCornerShape(8.dp)
+    Text(
+        tr(WorkStatusUiStrings, "ws.emptySlot"), color = Zig.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, lineHeight = 16.sp,
+        modifier = Modifier.testTag("work-status-clear").clip(shape).border(1.dp, Zig.neutral, shape)
+            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 10.dp, vertical = 2.dp),
+    )
+}
+
+/** [onClear] is set for a card whose slot the bubble empties. */
+@Composable
+private fun NameBubble(
+    item: WorkStatusItem, width: Float, chipW: Float, now: Long, capacity: HeavyCapacity?, node: NodeGeo? = null, mainBadgeY: Float = 0f,
+    onClear: ((String) -> Unit)? = null, onHide: () -> Unit,
+) {
     // The taller model detail can overlap a later row. Leave the opposite column's card centers tappable.
     val sideInset = chipW / 2 + 4f
     val bubbleW = min(300f, width - (if (node == null) 8f else sideInset + 4f))
@@ -775,7 +796,12 @@ private fun NameBubble(item: WorkStatusItem, width: Float, chipW: Float, now: Lo
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(item.title, color = Zig.text, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.weight(1f))
-            if (node != null) CopyIdButton(item.id)
+            if (node != null && onClear == null) CopyIdButton(item.id)
+        }
+        // Two buttons leave a narrow bubble no room for the title, so they take a row of their own.
+        if (onClear != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CopyIdButton(item.id)
+            ClearSlotButton { onClear(item.id); onHide() }
         }
         reasonLine(item, LocalUiLanguage.current)?.let { reason ->
             Text(reason, color = Zig.muted, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.testTag("work-status-note"))

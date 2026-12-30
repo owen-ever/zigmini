@@ -12,7 +12,6 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -33,7 +32,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -78,8 +76,6 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -578,8 +574,6 @@ private val HEAD_FADE = 24.dp
  */
 private val HEAD_ROOM = 16.dp
 
-/** How far below the screen the end of the chat may stand and the chat still follows it, as in the web page. */
-private val FOLLOW_SLACK = 40.dp
 
 /** Between two rows of one reply. */
 private val FOLLOW_GAP = 10.dp
@@ -599,10 +593,10 @@ private val THREAD_INDENT = 14.dp
 
 private val BUBBLE_SHAPE = RoundedCornerShape(14.dp)
 private val BUBBLE_MAX_WIDTH = 560.dp
-private val STEP_SHAPE = RoundedCornerShape(10.dp)
+internal val STEP_SHAPE = RoundedCornerShape(10.dp)
 
 /** From this width of the chat the agent's picture stands in the head of a reply. A phone shows none, as in the mockups. */
-private val PICTURE_MIN_WIDTH = 600.dp
+internal val PICTURE_MIN_WIDTH = 600.dp
 
 /** A scroll button is a round 44dp press in the lower corner of the messages on the side of the hand (ui/Hand.kt). */
 private val NAV_SIZE = 44.dp
@@ -720,10 +714,7 @@ internal fun dayLabel(day: Int, today: Int, lang: UiLanguage): String {
 /** No day: a time stamp that cannot be read. */
 private const val NO_DAY = Int.MIN_VALUE
 
-/**
- * The day of a row in [zone], in days since 1970, or null for a row without a time. [seen] keeps the day of every time stamp
- * it has read: the list is read again with every part of a streaming answer (bug 119).
- */
+/** The day of a row in [zone], or null for a row without a time. [seen] as in [dayOf]. */
 private fun rowDay(item: ChatItem, seen: HashMap<String, Int>, zone: ZoneId): Int? {
     val ts = when (item) {
         is ChatItem.User -> item.ts
@@ -732,8 +723,15 @@ private fun rowDay(item: ChatItem, seen: HashMap<String, Int>, zone: ZoneId): In
         is ChatItem.System -> item.ts ?: return null
         is ChatItem.Held -> return null
     }
-    return seen.getOrPut(ts) { runCatching { Instant.parse(ts).atZone(zone).toLocalDate().toEpochDay().toInt() }.getOrDefault(NO_DAY) }.takeIf { it != NO_DAY }
+    return dayOf(ts, seen, zone)
 }
+
+/**
+ * The day of a time stamp in [zone], in days since 1970, or null for one that cannot be read. [seen] keeps the day of every time
+ * stamp it has read: a conversation is read again with every part of a streaming answer (bug 119).
+ */
+internal fun dayOf(ts: String, seen: HashMap<String, Int>, zone: ZoneId): Int? =
+    seen.getOrPut(ts) { runCatching { Instant.parse(ts).atZone(zone).toLocalDate().toEpochDay().toInt() }.getOrDefault(NO_DAY) }.takeIf { it != NO_DAY }
 
 /**
  * [focusKey]: a card the inbox's 원문 보기 asked for; the list scrolls to it once it is loaded. [inbox] holds the decisions
@@ -766,35 +764,9 @@ private fun MessageList(
     var shownSize by rememberSaveable { mutableIntStateOf(-1) }
     var shownLength by rememberSaveable { mutableIntStateOf(-1) }
     val focusing by rememberUpdatedState(focusKey != null)
-    // Whether the chat follows its end: what comes new scrolls it down. Bug 894: this was guessed from the rows in view, so the next
-    // piece of an answer undid the button to the message before. Now the buttons, the user's own hand and a text the user sends
-    // decide, and what comes in changes nothing (the web's rule, web/follow.js).
-    var follows by rememberSaveable { mutableStateOf(true) }
+    val follow = rememberListFollow(list)
+    var follows by follow::on
     var waiting by rememberSaveable { mutableIntStateOf(outbox.size) }
-    val slack = with(LocalDensity.current) { FOLLOW_SLACK.roundToPx() }
-    val atEnd = {
-        val last = list.layoutInfo.visibleItemsInfo.lastOrNull()
-        last == null || standsAtEnd(last.index, list.layoutInfo.totalItemsCount, last.offset + last.size - list.layoutInfo.viewportEndOffset, slack)
-    }
-    val hand = remember(list, slack) {
-        object : NestedScrollConnection {
-            private var row = 0
-            private var offset = 0
-
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                row = list.firstVisibleItemIndex
-                offset = list.firstVisibleItemScrollOffset
-                return Offset.Zero
-            }
-
-            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                // Where the list itself went, not the finger: a diagram inside a message scrolls up and down through here too.
-                val moved = listMoved(row, offset, list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset)
-                follows = followsAfterHand(follows, moved, available.y, atEnd())
-                return Offset.Zero
-            }
-        }
-    }
     LaunchedEffect(count, lastLength) {
         // The user's own text, or fewer messages than before: another chat has begun.
         if (outbox.size > waiting || count - outbox.size < shownSize - waiting) follows = true
@@ -808,7 +780,7 @@ private fun MessageList(
         val index = focusKey?.let { key -> items.indexOfFirst { it.key == key } } ?: -1
         if (index < 0) return@LaunchedEffect
         list.scrollToItem(index)
-        follows = atEnd()
+        follows = follow.atEnd()
         actions.focusHandled()
     }
     val shown = shownSize >= 0
@@ -835,7 +807,7 @@ private fun MessageList(
     val profile = LocalProfile.current
     val lang = LocalUiLanguage.current
     LazyColumn(
-        Modifier.fillMaxSize().then(if (fades) Modifier.fadesUnderHead(Zig.bg) else Modifier).keepsPlace(list) { follows }.nestedScroll(hand).testTag("messages"),
+        Modifier.fillMaxSize().then(if (fades) Modifier.fadesUnderHead(Zig.bg) else Modifier).keepsPlace(list) { follows }.nestedScroll(follow.hand).testTag("messages"),
         state = list, contentPadding = PaddingValues(top = if (fades) HEAD_ROOM else 0.dp, bottom = ROW_GAP),
     ) {
         itemsIndexed(items, key = { _, item -> item.key }) { index, item ->
@@ -895,7 +867,7 @@ private fun MessageList(
                 val first = list.firstVisibleItemIndex
                 val target = items.indices.firstOrNull { items[it] is ChatItem.User && it > first }
                 if (target != null) list.scrollToItem(target) else list.toBottom(count)
-                follows = target == null || atEnd()
+                follows = target == null || follow.atEnd()
             }
         }, onDoubleClick = {
             scope.launch {
@@ -938,12 +910,6 @@ private fun Modifier.fadesUnderHead(page: Color): Modifier = drawWithCache {
     }
 }
 
-private suspend fun LazyListState.toBottom(count: Int) {
-    if (count == 0) return
-    scrollToItem(count - 1)
-    scrollBy(1_000_000f)
-}
-
 /**
  * A scroll button over the messages: the plain button material on a ground of its own, because the messages lie behind it.
  * It is no [GlassButton], which has no double press.
@@ -968,7 +934,7 @@ private fun NavButton(label: String, tag: String, enabled: Boolean, onClick: () 
 
 /** The line above the first message of a day: the date in the middle of a thin line, as on the web. */
 @Composable
-private fun DayLine(label: String) {
+internal fun DayLine(label: String) {
     Row(
         Modifier.fillMaxWidth().padding(start = PAGE_EDGE, end = PAGE_EDGE, top = ROW_GAP),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
@@ -1070,7 +1036,7 @@ internal fun MineRow(
  * that is one of its own ([apart]) that gap is wider and the line begins under it.
  */
 @Composable
-private fun ReplyRow(
+internal fun ReplyRow(
     profile: ProfileLook, time: String, tag: String?, follows: Boolean, picture: Boolean, apart: Boolean = false, messageKey: String = "",
     reference: MessageReference? = null, referencesEnabled: Boolean = true, onReference: (Long) -> Unit = {}, body: @Composable () -> Unit,
 ) {
@@ -1120,7 +1086,7 @@ private fun StepRow(icon: ImageVector, word: String, words: AnnotatedString, tag
 
 /** A line of the gateway between the messages: its icon and what it says. An error has the danger ink, and its words say that it is one. */
 @Composable
-private fun SystemRow(words: String, error: Boolean) {
+internal fun SystemRow(words: String, error: Boolean) {
     Row(
         Modifier.fillMaxWidth().padding(start = PAGE_EDGE + THREAD_INDENT, end = PAGE_EDGE, top = FOLLOW_GAP),
         horizontalArrangement = Arrangement.spacedBy(6.dp),

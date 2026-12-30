@@ -1029,15 +1029,28 @@ The usage shows a percentage, a bar and the time until the limit resets for each
 
 With two or more registered gateways, a list shows at the top; tap one to switch to it. Slot states include **In progress**, **Waiting for input**, **Waiting**, **Waiting for sub-works**, **Stopped**, **Not responding**, **Broken**, **Done**, **Failed** and **Cancelled**. Section 2.7 says what **Waiting**, **Stopped** and **Not responding** mean (the web calls the last one "Unresponsive"). Long press a slot to see why.
 
-- Tap a **Done** or **Cancelled** slot to clear it. A **Broken** or **Failed** slot can't be cleared. A **Failed** slot stays until the work moves on, as on the web.
+- Tap a slot to open that work's conversation, whatever state the work is in. See [Talk to a work in the app](#talk-to-a-work-in-the-app).
+- To clear a **Done** or **Cancelled** slot, long press it and tap **Empty the slot**. The work's conversation and its details have the same button. A **Broken** or **Failed** slot can't be cleared. A **Failed** slot stays until the work moves on, as on the web.
 - When a work breaks, the gateway opens a "Broken work" card in the inbox. It shows the work, the reason, the time and the evidence. Choose Cancel, Send a new instruction (with your text) or Keep waiting. Main gets your answer and does it.
 - The gateway asks once per breakage. An unanswered card closes when the work moves again or ends. If the work breaks again after that, a new card asks.
 
-- Tap a slot that isn't finished to open the work details: the state and its reason, the assigned model, when it started, its last activity, the work ID and the newest reports. If the inbox holds a question about that work, **Handle it in the inbox** takes you to it.
+- The work details show the state and its reason, the assigned model, when the work started, its last activity, the work ID and the newest reports. If the inbox holds a question about that work, **Handle it in the inbox** takes you to it.
 - Each work slot shows the assigned model (model id and thinking level), or "No record" for a work that started before the gateway kept model records. A second line, only when there is one, shows "now" with the model the work session moved to and "sub" with the models of its running sub-tasks, as on the web.
 - The heavy command tag shows on a work slot and under Zig, as on the web. Long press it to see the slots, the command, when it started, the expected end or start and the queue position. See [Heavy slots](#heavy-slots).
 - Long press a slot to show the work's name and, under "Assigned model", the assigned model and the "now" and "sub" models.
 - **Copy ID** in that bubble copies the work ID. The work details have a copy button too.
+- An older gateway can't show a work's conversation. Then a tap opens the work details, and a tap on a **Done** or **Cancelled** slot clears it.
+
+#### Talk to a work in the app
+
+1. Tap a slot. On a phone the conversation fills the screen. On an unfolded phone or a tablet, the work's details stand at its right.
+2. Read it. Scroll up for older messages. Tap a tool line to see all that came out.
+3. Write in **Write to this work** and tap **Send**, the button with the arrow. **Picture** attaches up to four pictures.
+
+- On a phone, the button at the top right of the conversation opens the work details. **Stop the whole work** is there, and it asks once before it stops the work.
+- **Stop this answer**, **Reopen** and the questions of the work do the same as on the web. See [Talk to a work directly](#talk-to-a-work-directly).
+- Back or the arrow at the top left leads to the work status screen. Another menu closes the conversation too. A message you haven't sent stays there until you close the app.
+- The to-do list of a work (**List**) is on the web only.
 
 ### 4.5 Update and download
 
@@ -1150,7 +1163,7 @@ If you hold the phone in your left hand, pick **Left hand** at **Preferred hand*
 
 ### 5.1 Giving work to Zig
 
-Tell Zig the work in chat. When Zig hands work out, a slot appears in the work status screen. On the web, click the slot to talk to that work directly. When the work is completed or cancelled, clear its slot with **Empty the slot** in its details on the web, or by tapping it in the app. A failed slot stays until the work moves on.
+Tell Zig the work in chat. When Zig hands work out, a slot appears in the work status screen. Click the slot, or tap it in the app, to talk to that work directly. When the work is completed or cancelled, clear its slot with **Empty the slot** in its details. In the app you can also long press the slot to find that button. A failed slot stays until the work moves on.
 
 To start a work at set times on its own, see **Scheduled runs** under 2.8 Settings in this manual.
 

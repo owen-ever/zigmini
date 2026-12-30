@@ -629,12 +629,15 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   A card shows a 14sp title (up to 2 lines), an 11sp state word and relative time. A waiting work with `waitingFor: "children"`
   says "하위 작업 대기" on its card and in the caption; other waiting works say "대기 중". An unresponsive work with
   `stopped: true` (bug 765: nothing of it runs any more) says "멈춤" there and keeps the unresponsive `warn` color; other
-  unresponsive works say "응답 없음". Completed and cancelled cards
-  show "눌러 비우기"; tapping them clears their slot through the gateway. A tap on any other card opens the detail of its
-  work (TalkBack: "상세 보기"); such a card cannot be cleared: a broken card (bug 597) and a failed card (bug 624) stay
-  until the work moves on.
+  unresponsive works say "응답 없음". A tap on a card opens the conversation of its
+  work, whatever its state (TalkBack: "대화 열기"; improvement 928). Only a completed and a cancelled card can be cleared, and no
+  card says so, because the words do not fit one: a broken card (bug 597) and a failed card (bug 624) stay until the work moves on.
   Empty slots have a dashed neutral outline and "빈 칸". Long-press any filled card to show its full title in an in-tree
   bubble clamped inside the drawing; tapping anywhere hides it, and another long press replaces it (same card hides it).
+  The bubble of a card that can be cleared has "칸 비우기" beside "ID 복사", both in a row of their own under the title; it
+  empties the slot through the gateway and opens nothing (`work-status-clear`). A gateway without work chat keeps the older
+  way (`WorkStatusPanel`'s `talks` is false): completed and cancelled cards show "눌러 비우기" and a tap clears them, a tap on
+  any other card opens the detail of its work (TalkBack: "상세 보기"), and the bubble has no button for it.
   Below: a caption pill (latest change: title · state · relative time,
   13sp, refreshed every 30 s) and a "+N 대기" tag from the gateway queue. Before this connection's snapshot or while offline the drawing dims and the
   caption says it is checking; an empty list says no work is running. The screen scrolls when shorter than the drawing.
@@ -660,8 +663,34 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   Tags: `usage-panel`, `usage-title`, `usage-side-used`, `usage-side-left`, `usage-limit`, `usage-cell`,
   `usage-details-<provider>`, `usage-details`, `usage-account`, `usage-window`, `usage-back`, `usage-signin`,
   `usage-notice`, `usage-retry`, `usage-accounts`, `usage-bar`, `usage-pace-bubble`.
+- **Conversation of a work** (`ui/WorkTalkPage.kt`, the state in core `WorkChat.kt` and `WorkTalks.kt`, the web page's
+  `web/workchat.js`; improvements 883 and 928): a page over the Work page, only where `state.snapshot` has `workChat`. Head: a
+  back arrow, the title of the work (17sp / 22sp, at most two lines) over its state (an 8dp dot in the state's colour and the word) and what it waits
+  for, and at the end the button of the details (`Info`, 44dp). The rows are the chat's own parts: `ReplyRow`, `MineRow`,
+  `Bubble`, `DayLine` and the question card. The work speaks as "지그미니(작업 ID 앞 8자)" with the product's picture; main's
+  instructions carry main's name and the tag "main의 지시"; the user's own texts say how far they got ("직접 쓴 글 · 전달됨").
+  One reply holds the work's words and steps until the answer that ends its turn (`joinsReply`). A step is a box of two lines
+  (`deep`, the shape of the chat's steps): its icon, what it is and how it went, at its end what came out in `okInk` or
+  `dangerInk`, and under them its summary; a press shows all of the output. What the work says between two steps stands in such
+  a box too, 13sp / 19sp with its lists and tables. A question stands where it was asked, in the place of its own step, and
+  the line at the left breaks behind it, as behind a message of the chat.
+  Foot, above the field: while the work answers, a line with "지금 답만 멈추기"; for an ended work, a line on what a text does
+  there, with "칸 비우기" while its slot can be cleared; for a work whose folder is gone, why nothing can be written. The field is
+  the chat's composer card (`composerCard`, `ComposerField`, `ComposerPhotos`) with "사진", for an ended work "다시 열기", and
+  Send, which change sides with the preferred hand. It has no send modes, memo, voice or documents. A text that did not get there
+  says why under its bubble, with "다시 보내기" (the same id) and "지우기".
+  The list follows its end by the chat's rule (`ui/ListFollow.kt`); while it does not, new rows show "새 글 보기". Every opening
+  starts at the end (`WorkTalk.opening`); a phone that folds keeps the place. Under 800dp the detail glides over the
+  conversation, and Back leads from it to the conversation and then to the Work page. From 800dp the detail stands at the right,
+  364dp wide behind a 1dp `line`, without an arrow, and the head has no button for it.
+  Tags: `work-talk`, `work-talk-back`, `work-talk-title`, `work-talk-details`, `work-talk-rows`, `work-talk-step`,
+  `work-talk-output`, `work-talk-note`, `work-talk-new`, `work-talk-stop-answer`, `work-talk-said`, `work-talk-clear`,
+  `work-talk-input`, `work-talk-picture`, `work-talk-reopen`, `work-talk-send`, `work-talk-failed`, `work-talk-retry`,
+  `work-talk-discard`.
 - **Detail of a work** (`ui/WorkDetail.kt`, rules in core `WorkDetail.kt`, the web page's `web/workpage.js`; improvements 564
-  and 373): a page over the Work page with a back arrow and "작업 상세" in its head, as a screen of More has them. One
+  and 373): over the conversation or beside it, and over the Work page where the gateway shows no conversations, with a back arrow
+  and "작업 상세" in its head, as a screen of More has them. While the conversation is open it also has what ends the work, under
+  the reason: "작업 전체 멈추기" (Danger), which asks once in a box under it, or "칸 비우기" for a slot that can be cleared. One
   scroll with 18dp at the sides and 16dp between its parts, which lines divide: the state as a tag in its tone with
   since when, the title (18sp / 24sp, ExtraBold), and the reason in the ink of the tone; "확인함에서 조치하기" (Main, with
   the inbox icon) while the inbox holds a question about the work; the facts (담당, 맡긴 모델, 시작, 마지막 활동, 헤비슬롯
@@ -671,11 +700,12 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   last activity and the reports come from `GET /api/works/<id>`: until the answer they say "읽는 중…", after a failed
   read "알 수 없음" with 다시 시도, and a gateway without the route leaves them out and shows what the board knows.
   Tones: failed and broken `dangerWash` / `dangerInk`, not responding and waiting for input `warnWash` / `warnInk`,
-  running `okWash` / `okInk`, any other state `chip` / `text`. A work has no conversation here and nothing hints at one.
+  running `okWash` / `okInk`, any other state `chip` / `text`.
   Tags: `work-detail`, `work-detail-back`, `work-detail-state`, `work-detail-title`, `work-detail-reason`,
   `work-detail-inbox`, `work-detail-owner`, `work-detail-model`, `work-detail-started`, `work-detail-active`,
   `work-detail-heavy`, `work-detail-id`, `work-detail-copy-id`, `work-detail-report`, `work-detail-failed`,
-  `work-detail-retry`, `work-detail-problem`, `work-detail-offline`.
+  `work-detail-retry`, `work-detail-problem`, `work-detail-offline`, `work-detail-stop`, `work-detail-stop-ask`,
+  `work-detail-stop-yes`, `work-detail-stop-keep`, `work-detail-clear`.
 
 ### Message references
 
@@ -719,7 +749,7 @@ screen. What is open when it first shows stands there without a glide.
 | How | Part | Used for |
 |---|---|---|
 | Sideways, like a curtain: only the left edge moves; column and strip stay where they are and fade into each other only in the last third before the strip | `PageSide` | The side column of the unfolded phone |
-| Floats: fades in while it rises 12dp to its place | `Floating`, `Modifier.floats` | Memo panel, slash menu, Mac file sheet, the clip's menu, the bubble of a usage bar, the detail of a work |
+| Floats: fades in while it rises 12dp to its place | `Floating`, `Modifier.floats` | Memo panel, slash menu, Mac file sheet, the clip's menu, the bubble of a usage bar, the conversation and the detail of a work |
 | Unfolds in place: its height grows and what stands under it moves along | `Unfolding`, `Modifier.unfolds` | Other providers, key field, the conversation before a question, a long detail, the source of a diagram, the revoke confirmation of a document, the question before an account is removed |
 | Takes the place of another: the height goes from the old one's to its own | `Swapping` | The accounts of one provider, the delete confirmation of an inbox item, a tool grant |
 
@@ -862,9 +892,11 @@ Gateway, Accounts, Language, Security, Manual, Version; null is the list). Back 
 work for the Work page (`backClosesDetail`), leaves a screen of More for its list and any other page for the chat; on the chat
 it is the system's (`backFrom`). Every way to another page (the bar, the rail, Back, a notification, a question's card, the
 detail of a work) closes what was open on the page that is left (`pageShown`): the screen of More, so More starts at its
-list the next time (bug 902), and the detail of a work with its read, so the Work page starts without it (improvement 916). An app
-that was only away, a phone that folds and a second press on the page that shows keep them. `UiState.workDetail` is the work
-whose detail covers the Work page; it also closes when its work leaves the board. A page keeps its
+list the next time (bug 902), and the conversation and the detail of a work with its read, so the Work page starts without them (improvement 916). What was
+written to a work stays with that work. An app
+that was only away, a phone that folds and a second press on the page that shows keep them. `UiState.talk` is the
+conversation that covers the Work page, and `UiState.workDetail` the detail of the same work, or the detail alone where the
+gateway shows no conversations; both also close when their work leaves the board. A page keeps its
 own state while another one shows: its scroll position, the chat's draft. A tapped notification opens the inbox for a
 question and the chat otherwise. A wait for the computer and a gateway that cannot be reached take the whole screen as
 before; the failure screen gives way only to the gateway screen of More, where the phone is enrolled again
