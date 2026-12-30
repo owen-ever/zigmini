@@ -154,6 +154,11 @@ export const GUARDS: readonly Guard<Phones>[] = [
 		const asked = await ask({ name: "new phone", base: g.encrypted, credential: null }, "/api/enroll/exchange", json({ token, deviceName: "Waiting phone", model: "Contract" }));
 		strictEqual(asked.status, 202, "the computer has to allow a phone on the encrypted port");
 		const { claim } = await asked.json() as { claim: string };
+		// All that this claim is good for: the phone may ask on the encrypted port what became of its request.
+		for (const [kind, base] of ports(g)) {
+			const answer = await ask({ name: "waiting phone", base, credential: claim }, "/api/enroll/request"), { state = null } = await answer.json() as { state?: string };
+			deepStrictEqual([answer.status, state], kind === "encrypted" ? [200, "pending"] : [401, null], `the waiting phone asks for its request, ${kind} port`);
+		}
 		const everything = async () => {
 			const { items, slots } = await web("/api/work-status");
 			return { rows: (await web(`/api/works/${g.work}/chat`)).rows, items, slots };
