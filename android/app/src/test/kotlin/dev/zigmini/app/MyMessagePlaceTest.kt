@@ -56,7 +56,7 @@ class MyMessagePlaceTest {
 
     private fun show(hand: Hand, fontScale: Float = 1f) {
         val state = UiState(
-            screen = Screen.Chat, connection = GatewaySocket.State.OPEN, hand = hand,
+            screen = Screen.Chat, serverUrl = "http://127.0.0.1:8701", connection = GatewaySocket.State.OPEN, hand = hand,
             chat = ChatState(
                 items = listOf(
                     ChatItem.User("u1", "2026-12-30T01:23:00.000Z", short, false, sourceSeq = 1),
@@ -96,8 +96,10 @@ class MyMessagePlaceTest {
             listOf("sent-reference-1", "chat-image", "sent-host-${SENT_DOCUMENT.id}").associateWith { rule.onNodeWithTag(it).shown() }
         return mine.mapValues { (_, node) ->
             val y = node.boundsInWindow.center.y.toInt()
-            val page = picture.getPixel(chat.right.toInt() - 1, y)
-            (node.boundsInWindow.center.x.toInt() until chat.right.toInt()).last { picture.getPixel(it, y) != page } + 1f
+            // The side column's line stands inside the edge of the chat, so the bare page is read 8dp before it.
+            val bare = (chat.right - dp(8)).toInt()
+            val page = picture.getPixel(bare, y)
+            (node.boundsInWindow.center.x.toInt() until bare).last { picture.getPixel(it, y) != page } + 1f
         }
     }
 

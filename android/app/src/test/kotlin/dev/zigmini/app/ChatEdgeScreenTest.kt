@@ -95,8 +95,8 @@ class ChatEdgeScreenTest {
     private fun edge(): Edge {
         val list = place("messages")
         val picture = picture()
-        // My message ends 18dp before the edge of the page, and its words 16dp before that.
-        val x = list.right - px(26.dp)
+        // My message ends 38dp before the edge of the page, and its words 20dp before that.
+        val x = list.right - px(48.dp)
         return Edge(
             page = picture.getPixel(list.left + px(4.dp), list.top + px(60.dp)), message = picture.getPixel(x, list.top + px(60.dp)),
             column = (0 until px(60.dp)).map { picture.getPixel(x, list.top + it) }, firstRow = (list.left until list.right).map { picture.getPixel(it, list.top) },
