@@ -1,5 +1,7 @@
 // Work 469c844d: work chat on the app port, first over plain HTTP and WebSocket, then pressed by hand in the app on an owned emulator.
 //   bun phone.ts gateway-check [lang=ko|en]
+//   bun phone.ts shoot <apk> <emulator.sh> <out folder> from=<older apk> [lang=ko|en]   the older app enrolls, <apk> goes over it
+//   bun phone.ts menu <apk> <emulator.sh> <out folder> [first=<name>] [old=<name>:<apk>,…] [pace=slow] [rounds=<n>] [stop=<failures>] [daily=yes] [trace=yes] [busy=<loops>] [lang=ko|en]
 //   bun phone.ts shoot <apk> <emulator.sh> <out folder> [only=<comma list of scenes>] [size=phone|fold|both] [lang=ko|en] [theme=light|dark|both] [hand=right|left]
 // size=both takes the scenes of the phone and then those of the fold; theme=both repeats the still pictures of STILLS in dark. Without the apk it ends with code 3.
 // <emulator.sh> is the shared script of this Mac (then the emulator's folder is made and deleted here) or the one that its "start-adb" wrote into a
@@ -29,8 +31,8 @@ const USAGE = `usage: phone.ts gateway-check [lang=ko|en]\n       phone.ts shoot
 const wrong = (why: string): never => { console.error(`${why}\n${USAGE}`); process.exit(2); };
 
 const [mode, ...rest] = process.argv.slice(2);
-if (mode !== "gateway-check" && mode !== "shoot") wrong("say gateway-check or shoot");
-const files = rest.slice(0, mode === "shoot" ? 3 : 0), given = new Map(rest.slice(files.length).map((word) => [word.split("=", 1)[0]!, word.slice(word.indexOf("=") + 1)]));
+if (mode !== "gateway-check" && mode !== "shoot" && mode !== "menu") wrong("say gateway-check, shoot or menu");
+const files = rest.slice(0, mode === "gateway-check" ? 0 : 3), given = new Map(rest.slice(files.length).map((word) => [word.split("=", 1)[0]!, word.slice(word.indexOf("=") + 1)]));
 const choice = <T extends string>(name: string, ...values: readonly [T, ...T[]]): T => {
 	const value = given.get(name) ?? values[0];
 	given.delete(name);
@@ -39,6 +41,22 @@ const choice = <T extends string>(name: string, ...values: readonly [T, ...T[]])
 const lang = choice("lang", "ko", "en"), size = choice("size", "phone", "fold", "both"), theme = choice("theme", "light", "dark", "both"), hand = choice("hand", "right", "left");
 const only = given.get("only")?.split(",");
 given.delete("only");
+const old = given.get("old");
+given.delete("old");
+const first = given.get("first") ?? "merged";
+given.delete("first");
+const daily = given.get("daily") === "yes", stopAfter = Number(given.get("stop") ?? Infinity);
+given.delete("daily");
+const traced = given.get("trace") === "yes", upgradeFrom = given.get("from"), ringWith = given.get("ring");
+given.delete("from");
+given.delete("ring");
+given.delete("trace");
+given.delete("stop");
+const busy = Number(given.get("busy") ?? 0);
+given.delete("busy");
+const paces = given.get("pace") === "slow" ? ["slow"] as const : ["slow", "quick"] as const, rounds = Number(given.get("rounds") ?? 5);
+given.delete("pace");
+given.delete("rounds");
 if (given.size > 0) wrong(`unknown: ${[...given.keys()].join(", ")}`);
 const unknown = only?.filter((name) => !SCENES.includes(name as Scene)) ?? [];
 if (unknown.length > 0) wrong(`no such scene: ${unknown.join(", ")}`);
@@ -52,7 +70,7 @@ const takes: readonly Take[] = [[LOOKING, true], [CHANGING, false], [FOLDED, tru
 		...(theme === "both" && repeats ? scenes.filter((scene) => STILLS.includes(scene)).map((scene): Take => ({ scene, theme: "dark", still: true })) : [])];
 });
 const [apk, emulatorScript, out] = files as [string, string, string];
-if (mode === "shoot") {
+if (mode !== "gateway-check") {
 	if (files.length < 3 || files.some((word) => word.includes("="))) wrong("shoot needs the apk, the emulator script and a folder");
 	if (!existsSync(apk)) {
 		console.error(`no such file: ${apk}`);
@@ -595,13 +613,11 @@ async function film(scene: Scene, body: () => Promise<void>): Promise<void> {
 const beat = (ms = 1200) => Bun.sleep(ms);
 
 const costs: { scene: Scene; theme: Theme; seconds: number }[] = [];
-async function phone({ server, ids, web, screen, state, slotted }: Gateway): Promise<void> {
-	await startEmulator();
-	await setSize(size === "fold" ? OPENED : PHONE);
-	await shell(`settings put global window_animation_scale 1.0; settings put global transition_animation_scale 1.0; settings put global animator_duration_scale 1.0; settings put system font_scale 1.0; svc power stayon true; input keyevent 82; logcat -c || true`);
-	await setTheme(shownTheme);
+const SETTINGS = `settings put global window_animation_scale 1.0; settings put global transition_animation_scale 1.0; settings put global animator_duration_scale 1.0; settings put system font_scale 1.0; svc power stayon true; input keyevent 82; logcat -c || true`;
+/** Installs [file] anew and enrolls it by hand, up to the moment when the menu of the app is there. */
+async function enrolled({ server, web }: Gateway, file: string): Promise<void> {
 	if (await shell(`pm list packages ${PKG}`) !== "") await adb("uninstall", PKG);
-	await adb("install", apk);
+	await adb("install", file);
 	await shell(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`);
 	await start();
 	// An emulator reaches this computer as 10.0.2.2.
@@ -613,6 +629,161 @@ async function phone({ server, ids, web, screen, state, slotted }: Gateway): Pro
 	let seenAt = -1;
 	await tap(await until("the enroll button at rest", (nodes) => { const n = nodes.find((node) => ["등록", "Enroll"].includes(node.text) && node.enabled); const still = n !== undefined && n.top === seenAt; seenAt = n?.top ?? -1; return still && n; }));
 	await until("the menu of the app", barItem(W.work), 60);
+}
+
+/**
+ * Whether the menu takes presses right after an enrollment: "Chat" and then "Work", five times as slowly as the first capture of the merged app
+ * did it (a look at the screen before each press), and five times without a pause, so the mark of the menu is on its way. After each quick round the
+ * same two presses come five times more from the Work page. [old] are other builds to compare with.
+ */
+async function menuPresses(gateway: Gateway): Promise<void> {
+	await startEmulator();
+	await setSize(PHONE);
+	await shell(SETTINGS);
+	const frames = async () => (/Total frames rendered: (\d+)/.exec(await shell(`dumpsys gfxinfo ${PKG}`))?.[1] ?? "?");
+	const seen = (nodes: Node[]) => [W.chat, W.inbox, W.work, W.more].map((name) => { const n = barItem(name)(nodes); return `${name} ${n ? `[${n.left},${n.top}][${n.right},${n.bottom}]` : "-"}`; }).join(" ");
+	const apps = [[first, apk], ...(old?.split(",").map((one) => one.split(":") as [string, string]) ?? [])] as [string, string][];
+	// The presses fail now and then, so the builds take turns. With busy= idle loops keep the phone slow from the second turn on.
+	const turns = paces.length === 1 ? Array.from({ length: rounds }, (_, i) => apps.map(([app, file]) => ({ app, file, pace: "slow" as const, round: i + 1 }))).flat()
+		: apps.flatMap(([app, file]) => paces.flatMap((pace) => Array.from({ length: rounds }, (_, i) => ({ app, file, pace, round: i + 1 }))));
+	const placesOf = new Map<string, readonly [Node, Node]>();
+	let loops = false;
+	if (traced) {
+		// Android then writes down to which window it gives each press. It reads this setting when its services start.
+		await shell("su 0 sh -c 'setprop log.tag.InputDispatcherOutboundEvent DEBUG; setprop sys.boot_completed 0; stop; start'");
+		await settled("Android is there again", async () => (await shell("getprop sys.boot_completed").catch(() => "")).trim() === "1", 120);
+		await settled("its start screen is there", async () => /mCurrentFocus=.*[Ll]auncher/.test(await shell("dumpsys window | grep mCurrentFocus").catch(() => "")), 60);
+		await setSize(PHONE);
+		await shell(SETTINGS);
+	}
+	/** Which windows got the presses since the log was emptied, by Android's own record. */
+	const givenTo = async (name: string) => {
+		const log = await shell("logcat -d -v time -s InputDispatcher:*");
+		await Bun.write(join(out, `${name.replaceAll(" ", "-")}-dispatch.txt`), log);
+		const got = [...log.matchAll(/^\S+ (\S+) .*channel '([^']*)' ~ startDispatchCycle/gm)].map(([, time, channel]) => `${time} ${channel!.replace(/^[0-9a-f]+ /, "").replace(/ \((server|client)\)$/, "").split("/").at(-1)}`);
+		console.log(`GIVEN ${name}: ${got.slice(-14).join(" | ") || "no record"}`);
+	};
+	/** Presses [node] and says which windows lie there at that moment, from the top: the first one that takes presses gets it. */
+	const watchedTap = async (name: string, node: Node) => {
+		// A look before the press takes a tenth of a second, and with it no press was lost any more: a traced run looks after the press.
+		const before = traced ? "" : await shell("dumpsys input");
+		await tap(node);
+		const dump = traced ? await shell("dumpsys input") : before;
+		const [x, y] = at(node).split(" ").map(Number) as [number, number];
+		const windows = dump.split("\n").filter((line) => /name='?[^,]*'?,.*touchableRegion=/.test(line));
+		const there = windows.filter((line) => [...(/touchableRegion=((?:\[[^\]]*\])*)/.exec(line)?.[1] ?? "").matchAll(/\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]/g)].some(([, l, t, r, b]) => x >= Number(l) && x < Number(r) && y >= Number(t) && y < Number(b)));
+		console.log(`WINDOW ${name}: ${there.map((line) => `${/name='?([^',]*)/.exec(line)?.[1]} (${/inputConfig=([^=]*?), alpha/.exec(line)?.[1] ?? "?"})`).join(" > ") || "none"}`);
+		await Bun.write(join(out, `${name.replaceAll(" ", "-")}-windows.txt`), dump);
+	};
+	/** Every day: the app is enrolled already, the keyboard was open in the chat and closed, and two seconds later one press asks for the work. */
+	const everyDay = async (app: string) => {
+		await shell(`am force-stop ${PKG}`);
+		await start();
+		await until("the menu after a new start", barItem(W.work), 60);
+		await beat(12_000);
+		for (let round = 1; round <= 5; round++) {
+			const name = `${app} everyday ${round}`;
+			await tap(await resting("the message field", (nodes) => editors(nodes).at(-1)));
+			await settled("the keyboard is up", keyboardUp, 15);
+			await beat(1000);
+			await shell(BACK);
+			const closed = Date.now();
+			await settled("the keyboard is away", async () => !await keyboardUp(), 15);
+			const work = await until("the work in the menu", barItem(W.work));
+			await beat(Math.max(0, 2000 - (Date.now() - closed)));
+			const after = Date.now() - closed;
+			await watchedTap(name, work);
+			const board = await until("the board", onBoard, 4).catch(() => null);
+			console.log(`MENU ${name} ${board ? "ok" : "NOT"} pressed ${at(work)} once, ${after} ms after the keyboard closed`);
+			check(`menu: ${name}`, board !== null);
+			if (!board) {
+				await Bun.write(join(out, `${name.replaceAll(" ", "-")}.txt`), `${await shell("logcat -d -v time | tail -400")}`);
+				await tap(work);
+				console.log(`MENU ${name} the same press again: ${await until("the board", onBoard, 5).then(() => "ok", () => "NOT")}`);
+			}
+			await pressBar(W.chat);
+			await until("the chat again", (nodes) => editors(nodes).at(-1));
+		}
+	};
+	let lost = 0;
+	for (const { app, file, pace, round } of turns) {
+		if (lost >= stopAfter) break;
+		if (busy > 0 && round > 1 && !loops) {
+			await shell(`for i in $(seq ${busy}); do nohup sh -c 'while :; do :; done' >/dev/null 2>&1 & done`);
+			loops = true;
+			console.log(`BUSY ${busy} loops on ${await shell("nproc")} cores`);
+		}
+		const places = placesOf.get(app);
+		{
+			const name = `${app} ${pace} ${round}`;
+			const arrives = async (what: string, pressed: readonly [Node, Node], gap: string) => {
+				const closed = dialogs, from = Date.now(), moment = await run("adb", API, "exec-out", "screencap", "-p");
+				const board = await until("the board", onBoard, 4).catch(() => null), drawn = await frames();
+				console.log(`MENU ${what} ${board ? "ok" : "NOT"} pressed ${at(pressed[0])} and ${at(pressed[1])}, ${gap} ms apart, ${Date.now() - from} ms, frames ${drawn}`);
+				check(`menu: ${what}`, board !== null, { pressed: pressed.map(at) });
+				if (board) return true;
+				const file = join(out, what.replaceAll(" ", "-")), id = await shell(`pidof ${PKG}`), root = (line: string) => shell(`su 0 ${line} 2>&1 || true`);
+				const threads = await root(`debuggerd -j ${id}`), later = await frames(), again = await root(`debuggerd -j ${id}`);
+				await Bun.write(`${file}-moment.png`, moment);
+				await Bun.write(`${file}.txt`, [`windows of Android closed: ${dialogs - closed}`, `frames: ${drawn}, then ${later}`,
+					await shell(`top -b -n 1 -H -p ${id} | head -20`), await shell("dumpsys activity activities | grep -E 'ResumedActivity|state=|visible=' | head -20"),
+					await shell("dumpsys input | grep -A 14 RecentQueue"), await shell(`dumpsys gfxinfo ${PKG} | head -60`), threads, again, await shell("logcat -d -v time | tail -400")].join("\n\n========\n\n"));
+				// Whether only this press is lost or the whole screen stands: another item, the list, and then the same press again and again.
+				const tells = async (did: string, done: (nodes: Node[]) => unknown) => {
+					const nodes = await look();
+					console.log(`MENU ${what} ${did}, ${Math.round((Date.now() - from) / 1000)} s after: ${done(nodes) ? "ok" : "NOT"}; frames ${await frames()}; ${seen(nodes)}`);
+					return Boolean(done(nodes));
+				};
+				await tap(pressed[1]);
+				if (await tells("the same press again", onBoard)) return false;
+				const before = words(await look());
+				await shell("input swipe 540 1000 540 1500 300");
+				await tells("the list drawn down", (nodes) => words(nodes) !== before);
+				await Bun.write(`${file}-swiped.png`, await run("adb", API, "exec-out", "screencap", "-p"));
+				for (const seconds of [15, 30]) {
+					await beat(Math.max(0, seconds * 1000 - (Date.now() - from)));
+					await tap(pressed[1]);
+					if (await tells("the same press again", onBoard)) break;
+				}
+				return false;
+			};
+			try {
+				await enrolled(gateway, file);
+				if (pace === "slow" || !places) {
+					await keyboardAway();
+					await keyboardAway();
+					const chat = await until("the chat in the menu", barItem(W.chat));
+					await tap(chat);
+					const from = Date.now(), work = await until("the work in the menu", barItem(W.work));
+					await watchedTap(name, work);
+					const gap = String(Date.now() - from);
+					if (traced) await givenTo(name);
+					if (await arrives(name, [chat, work], gap)) placesOf.set(app, [chat, work]);
+					else lost++;
+					if (daily && round === 1) await everyDay(app).catch((error) => check(`menu: ${app} everyday came to its end`, false, said(error)));
+					continue;
+				}
+				const [chat, work] = places;
+				const quick = async () => {
+					const [first, second] = (await shell(`date +%s%N; input tap ${at(chat)}; date +%s%N; input tap ${at(work)}`)).split("\n").map(Number) as [number, number];
+					return String(Math.round((second - first) / 1e6));
+				};
+				await arrives(name, places, await quick());
+				for (let more = 1; more <= 5; more++) await arrives(`${name} again ${more}`, places, await quick());
+			} catch (error) { check(`menu: ${name} came to its end`, false, said(error)); }
+		}
+	}
+	const died = await shell(`logcat -d -b crash; logcat -d | grep -E 'ANR in ${PKG}' || true`);
+	check("the app never crashed and never hung", !died.includes(PKG), died.slice(0, 800));
+}
+
+async function phone(gateway: Gateway): Promise<void> {
+	const { ids, web, screen, state, slotted } = gateway;
+	await startEmulator();
+	await setSize(size === "fold" ? OPENED : PHONE);
+	await shell(SETTINGS);
+	await setTheme(shownTheme);
+	await enrolled(gateway, upgradeFrom ?? apk);
 	await keyboardAway();
 
 	const useHand = async (which: "left" | "right") => {
@@ -842,6 +1013,108 @@ async function phone({ server, ids, web, screen, state, slotted }: Gateway): Pro
 		},
 	};
 
+	/** The new app over the old one, as the user installs it: nothing is removed first. Then every page, a conversation of a work and two messages. */
+	const upgraded = async () => {
+		const picture = async (name: string) => { await Bun.write(join(out, `${name}.png`), await run("adb", API, "exec-out", "screencap", "-p")); };
+		const about = async () => /versionCode=(\d+)[\s\S]*?versionName=(\S+)[\s\S]*?lastUpdateTime=([^\n]+)[\s\S]*?firstInstallTime=([^\n]+)/.exec(await shell(`dumpsys package ${PKG}`))?.slice(1).map((s) => s.trim()) ?? [];
+		const saved = async () => new Map((await shell(`su 0 sh -c 'cd /data/data/${PKG}/shared_prefs && md5sum *.xml'`)).split("\n").map((line) => line.trim().split(/\s+/)).filter((row) => row.length === 2).map(([sum, file]) => [file!, sum!] as const));
+		await beat(15_000);
+		const left = await useHand("left").then(() => true, () => false);
+		console.log(`UPGRADE the old app: left hand ${left ? "chosen" : "is not on offer there"}`);
+		await pressBar(W.chat);
+		await beat(3000);
+		await picture("1-old-app");
+		await shell(`am force-stop ${PKG}`);
+		const [oldAbout, oldSaved] = [await about(), await saved()];
+		check("upgrade: the new app installs over the old one", /Success/.test(await adb("install", "-r", apk).catch(said)));
+		const [newAbout, newSaved] = [await about(), await saved()];
+		console.log(`UPGRADE version ${oldAbout[1]} (${oldAbout[0]}) -> ${newAbout[1]} (${newAbout[0]}); first installed ${newAbout[3]}, updated ${newAbout[2]}`);
+		check("upgrade: it is an update and no new installation", oldAbout[3] !== undefined && oldAbout[3] === newAbout[3] && oldAbout[1] !== newAbout[1], { oldAbout, newAbout });
+		const lostFiles = [...oldSaved].filter(([file, sum]) => newSaved.get(file) !== sum).map(([file]) => file);
+		check("upgrade: every saved file of the app is still there and the same", oldSaved.size > 0 && lostFiles.length === 0, { files: oldSaved.size, lostFiles });
+		await start();
+		await until("the menu of the new app", barItem(W.work), 60);
+		check("upgrade: the app opens enrolled, without the enrollment screen", editors(await look()).length < 4 && !holds("QR")(await look()));
+		// In the chat the send button has another name than in the conversation of a work.
+		const chatSend = lang === "ko" ? "전송" : "Send", inChat = named(chatSend);
+		await until("the chat with its messages", (nodes) => inChat(nodes) && holds(invented.completed.title.slice(0, 2))(nodes) || inChat(nodes), 30);
+		await beat(3000);
+		await picture("2-new-chat");
+		const send = await until("the send button", inChat), middle = 540;
+		if (left) check("upgrade: the hand that was chosen before still holds: send is at the left", (send.left + send.right) / 2 < middle, at(send));
+		await pressBar(W.inbox);
+		await until("the inbox with its question", (nodes) => inChat(nodes) === undefined && holds(lang === "ko" ? "일요일" : "Sunday")(nodes));
+		await picture("3-new-inbox");
+		check("upgrade: the inbox opens", true);
+		await pressBar(W.more);
+		await until("the More page", (nodes) => inChat(nodes) === undefined && holds(lang === "ko" ? "모델 계정" : "Model accounts")(nodes));
+		await picture("4-new-more");
+		check("upgrade: More opens", true);
+		await pressBar(W.work);
+		await until("the board", onBoard);
+		await picture("5-new-work");
+		check("upgrade: Work opens with its cards", true);
+		await openWork("running");
+		await picture("6-new-conversation");
+		check("upgrade: a press on a work opens its conversation", true);
+		const words1 = "Keep the photos from the sea", from = screen.events.length;
+		await write(words1);
+		await tap(await until("the send button of the work", (nodes) => nodes.find((n) => is(W.send)(n) && n.enabled)));
+		await screen.wait((event) => event.type === "work.chat.row" && event.conv === `work:${ids.running}` && ((event.data as { row: { text?: string } }).row.text ?? "") === words1, from, 30_000);
+		await until("the text among the rows", (nodes) => nodes.some((n) => n.text === words1) && !written(words1)(nodes));
+		await picture("7-new-work-sent");
+		check("upgrade: a text to the work arrives at the gateway and shows in the conversation", true);
+		await keyboardAway();
+		await pressBar(W.chat);
+		const words2 = "Good evening";
+		await write(words2);
+		const go = await until("the send button of the chat", inChat);
+		await tap(go);
+		await beat(1500);
+		// Where Ultra and Swarm are on offer the first press opens the ways to send, and the second one on the same place is the plain send.
+		const ways = holds(lang === "ko" ? "일반 전송" : "Plain send")(await look()) !== undefined;
+		console.log(`UPGRADE the first press on send ${ways ? "opened the ways to send" : "sent the text"}`);
+		if (ways) {
+			await picture("8-new-ways-to-send");
+			await tap(go);
+		}
+		await until("my text in the chat", (nodes) => nodes.some((n) => n.text === words2) && !written(words2)(nodes));
+		await beat(2000);
+		await picture("9-new-chat-sent");
+		check("upgrade: a text to the chat is sent", true);
+		const exits = await shell(`dumpsys activity exit-info ${PKG} | grep -E "reason=(4|5|6) " || true`);
+		check("upgrade: Android has no record of a crash or a hang", exits === "", exits.slice(0, 400));
+	};
+	/** After a visit to the inbox by finger only: does the bar show a focus frame at its item? Pictures of both builds tell. */
+	if (ringWith) {
+		for (const [app, file] of [["package", apk], ["dawn", ringWith]] as const) {
+			if (app !== "package") await enrolled(gateway, file);
+			await beat(12_000);
+			await shell(`am force-stop ${PKG}`);
+			await start();
+			await until("the menu", barItem(W.work), 60);
+			await beat(3000);
+			await pressBar(W.inbox);
+			await beat(2000);
+			await pressBar(W.more);
+			await beat(1500);
+			await Bun.write(join(out, `ring-${app}.png`), await run("adb", API, "exec-out", "screencap", "-p"));
+			const focused = /<node[^>]*focused="true"[^>]*>/.exec(await shell("uiautomator dump /sdcard/f.xml >/dev/null 2>&1; cat /sdcard/f.xml"))?.[0] ?? "";
+			console.log(`RING ${app}: focused item ${/content-desc="([^"]*)"/.exec(focused)?.[1] || /text="([^"]*)"/.exec(focused)?.[1] || (focused ? "without a name" : "none")} ${/bounds="([^"]*)"/.exec(focused)?.[1] ?? ""}`);
+			check(`ring: ${app} was looked at`, true);
+		}
+		return;
+	}
+	if (upgradeFrom) {
+		await upgraded().catch(async (error) => {
+			check("upgrade: it came to its end", false, said(error));
+			await Bun.write(join(out, "failure.png"), await run("adb", API, "exec-out", "screencap", "-p"));
+			await Bun.write(join(out, "failure.txt"), `${words(await look().catch(() => []))}\n\n${await shell("logcat -d -v time | tail -300")}`);
+		});
+		const gone = await shell(`logcat -d -b crash; logcat -d | grep -E 'ANR in ${PKG}' || true`);
+		check("the app never crashed and never hung", !gone.includes(PKG), gone.slice(0, 800));
+		return;
+	}
 	if (hand === "left") await useHand("left").catch((error) => check("the left hand is set", false, said(error)));
 	for (const { scene, theme: wants, still } of takes) {
 		const from = Date.now();
@@ -881,12 +1154,12 @@ const close = () => closing ??= (async () => {
 for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => void close().catch((error) => console.error(said(error))).finally(() => process.exit(signal === "SIGINT" ? 130 : 143)));
 try {
 	const gateway = await (booting = boot());
-	await (mode === "shoot" ? phone(gateway) : gatewayCheck(gateway));
+	await (mode === "shoot" ? phone(gateway) : mode === "menu" ? menuPresses(gateway) : gatewayCheck(gateway));
 } catch (error) {
 	check("the run came to its end", false, error instanceof Error ? (error.stack ?? error.message).replaceAll(process.env.HOME!, "~") : String(error));
 }
 await close().catch((error) => check("everything that was started has ended", false, said(error)));
 const passed = checks.filter((entry) => entry.pass).length, failed = checks.length - passed;
-if (mode === "shoot") writeFileSync(join(out, "result.json"), `${JSON.stringify({ passed, failed, size, lang, theme, hand, scenes: costs, checks }, null, "\t")}\n`);
-console.log(`${mode === "shoot" ? "PHONE_DONE" : "GATEWAY_CHECK_DONE"} passed=${passed} failed=${failed} seconds=${Math.round((Date.now() - began) / 1000)}`);
+if (mode !== "gateway-check") writeFileSync(join(out, "result.json"), `${JSON.stringify({ passed, failed, size, lang, theme, hand, scenes: costs, checks }, null, "\t")}\n`);
+console.log(`${mode === "gateway-check" ? "GATEWAY_CHECK_DONE" : "PHONE_DONE"} passed=${passed} failed=${failed} seconds=${Math.round((Date.now() - began) / 1000)}`);
 process.exit(failed === 0 ? 0 : 1);
