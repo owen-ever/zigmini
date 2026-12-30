@@ -167,7 +167,9 @@ button:disabled { cursor: default; }
 /* At the end of the chat the last row stands above the scroll buttons, and the lines of an answer always end before them. */
 .messages { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 28px 98px; }
 .msg:not(.mine) .msg-text { margin-right: 32px; }
-.msg { position: relative; padding: 7px 0; }
+/* The room under a message and around a step. The line at the left crosses both on its way up from a step, so its length is their sum. */
+.msg, .progress { --row-under: 7px; --step-gap: 4px; }
+.msg { position: relative; padding: var(--row-under) 0; }
 .msg-body { position: relative; min-width: 0; }
 .msg-head { display: flex; align-items: center; gap: 8px; min-height: 22px; font-size: 12px; line-height: 17px; color: var(--ink-soft); }
 .msg-name { font-size: 13px; font-weight: 700; color: var(--ink-strong); }
@@ -185,7 +187,12 @@ button:disabled { cursor: default; }
 .msg.follow > .avatar, .msg.follow .msg-name { display: none; }
 .msg.follow .msg-head { position: absolute; top: -2px; right: 0; z-index: 1; padding-left: 10px; background: var(--page); border-radius: 6px; opacity: 0; }
 .msg.follow:is(:hover, :focus-within) .msg-head, .picking-ref .msg.follow .msg-head { opacity: 1; }
-.msg.follow .msg-body::before, .progress.follow::before { top: -14px; }
+.msg.follow .msg-body::before { top: -14px; }
+.progress.follow::before { top: calc(-1 * (var(--row-under) + var(--step-gap))); }
+/* The first row that shows behind a finished message of the same reply: 18px without the line, so each message has a piece of its own. */
+.msg.follow.apart { padding-top: 11px; }
+.progress.follow.apart { margin-top: 11px; }
+.msg.follow.apart .msg-body::before, .progress.follow.apart::before { top: 0; }
 .msg.mine > .avatar, .msg.mine .msg-name { display: none; }
 .msg.mine .msg-body { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .msg.mine .msg-head { order: 9; flex-wrap: wrap; justify-content: flex-end; }
@@ -206,7 +213,7 @@ button:disabled { cursor: default; }
 .system { padding: 4px 0 4px 18px; font-size: 12px; font-weight: 500; color: var(--ink-soft); white-space: pre-line; }
 .system.error { color: var(--danger-ink); }
 .system .text-btn { margin-left: 4px; }
-.progress { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; margin: 4px 0 4px 18px; padding: 10px 14px; border-radius: 10px; background: var(--bar); font-size: 12px; line-height: 17px; color: var(--ink-soft); }
+.progress { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; margin: var(--step-gap) 0 var(--step-gap) 18px; padding: 10px 14px; border-radius: 10px; background: var(--bar); font-size: 12px; line-height: 17px; color: var(--ink-soft); }
 .progress.follow::before { content: ""; position: absolute; left: -18px; bottom: -8px; width: 2px; background: var(--thread); }
 .progress > .i { color: var(--ink-soft); }
 .progress[data-state="completed"] > .i { color: var(--ok); }

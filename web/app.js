@@ -231,7 +231,7 @@ function out(node) {
 /** The days and the replies of the transcript (web/rows.js). */
 function arrangeRows() {
 	drawDays(els.messages, els.messages.querySelectorAll(":scope > [data-at], :scope > .outbox > [data-at]"), new Date(), uiLocale(), t);
-	groupReplies(els.messages.children, answeredMark);
+	groupReplies(els.messages.children, answeredMark, { panel: !els.app.classList.contains("dev-hidden"), steps: !els.messages.classList.contains("no-steps") });
 }
 
 function answeredMark() {
@@ -1208,6 +1208,9 @@ function renderApproval(req, resolved, ts) {
 	cardRequests.set(card, req);
 	const body = botRow({ ts: req.createdAt ? new Date(req.createdAt).toISOString() : ts, tag: req.permission ? "approval.permissionRequest" : "approval.question" });
 	body.appendChild(card);
+	body.parentElement.dataset.asks = "";
+	// An answer that is being written stands below the card and breaks off from it at once.
+	if (!sink) arrangeRows();
 	const decision = decisionForCard(inbox.state, req);
 	if (decision) {
 		renderCardBody(card, decision);
@@ -3512,6 +3515,7 @@ function toggleDevPanel() {
 	pages.show("chat");
 	const open = els.app.classList.toggle("dev-hidden") === false;
 	pages.relayout();
+	arrangeRows();
 	$("toggle-dev").setAttribute("aria-expanded", String(open));
 }
 $("toggle-dev").onclick = toggleDevPanel;

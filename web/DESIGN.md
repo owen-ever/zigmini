@@ -114,7 +114,17 @@ Head of the chat: the agent's icon and name, then the model, New session and "â€
 voice, the subscription usage, the event log and the agents. The composer shows Send alone; while an answer is written Stop stands
 beside it. The clip opens a menu: images, a file of this computer, a message to refer to, a skill or command. The menu starts where the clip
 starts (`--button-left`, `web/menu.js`), on a phone at the edge of the composer. The replies to one
-message are one group under one thin line; a step of the work is one row with an icon and its state in words.
+message are one group under one name; a step of the work is one row with an icon and its state in words.
+
+Reply (`groupReplies` in `web/rows.js`, improvement 918): the thin line at the left (`--thread`, 2px) has one piece for each message that is
+one of its own: an answer that can be referred to (`data-ref-seq`) and a question or permission card (`data-asks`). Its paragraphs, lists,
+tables, diagrams and statistics stay on that piece. Behind it the line stops for 18px and the words stand 18px apart instead of 10px. A
+notice and a step can't be referred to, so they go with the message behind them, or with each other while it has not come yet. The gap
+belongs to the first row that shows behind the message (`.apart`): a hidden step or a hidden thinking neither takes it away nor doubles it,
+also with every step hidden (`.messages.no-steps`). It comes together with that row, so nothing that is being read moves. In a work's
+conversation an answer that ends a turn is followed by a new name, and two question cards in a row have the same 18px between their pieces.
+Inside a piece the line has no hole: above a step it is as long as the room it crosses (`--row-under` and `--step-gap`), in both chats.
+Verification: test/unit/rows-web.test.ts and day-lines-web.test.ts (guards doubling as mutation watchers).
 
 Day line (`.day-line`, `drawDays` in `web/rows.js`, improvement 901): above the first row of each day, in the main chat and in a work's
 conversation. The date stands in the middle, 12px/600 in `--ink-soft`, with a 1px `--line-strong` line at both sides and 14px above and

@@ -63,7 +63,7 @@ class Doc extends FakeDocument {
 }
 
 const FUNCTIONS = ["make", "botRow", "messageRow", "out", "arrangeRows", "answeredMark", "systemLine", "textBlock", "ensureLiveItem", "markHasText", "thinkingBlock",
-	"renderProgress", "renderApproval", "renderEvent", "prependOlder", "myRows", "outboxAction", "outboxRow", "renderOutbox"];
+	"renderProgress", "renderApproval", "renderEvent", "prependOlder", "myRows", "outboxAction", "outboxRow", "renderOutbox", "toggleDevPanel"];
 
 /** Stands for every page part a case does not look at: any read or call of it is allowed and does nothing. */
 const inert: unknown = new Proxy(function () {}, { get: (_, key) => key === Symbol.toPrimitive ? () => 0 : inert, set: () => true, apply: () => undefined });
@@ -78,18 +78,20 @@ function chat(m: Modules, now: Date) {
 		constructor(...given: [] | [string | number | Date]) { super(given.length === 0 ? clock.now : given[0]); }
 		static override now(): number { return clock.now; }
 	}
-	const messages = doc.createElement("section");
+	const messages = doc.createElement("section"), frame = doc.createElement("div");
+	frame.className = "app dev-hidden";
 	messages.append(Object.assign(doc.createElement("div"), { className: "outbox" }));
 	const scroll = { pinned: false, place(top: number) { messages.scrollTop = top; }, shift() {}, toEnd() { messages.scrollTop = messages.scrollHeight; } };
 	const noTimer = (): never => { throw new Error("the chat asked for a timer"); };
 	const context: Record<string, unknown> = {
-		...m.rows, ...m.chatorder, Date: Clock, document: doc, els: { messages }, setTimeout: noTimer, setInterval: noTimer,
+		...m.rows, ...m.chatorder, Date: Clock, document: doc, $: () => inert, els: { messages, app: frame }, setTimeout: noTimer, setInterval: noTimer,
 		state: { liveItems: new Map(), current: "main" }, hist: { newest: 0, oldest: 100, seen: new Set(), hasMore: false, loading: true },
 		resolvedSeen: new Map(), progressEls: new Map(), cardRequests: new Map(), inbox: {},
 		outbox: { entries: () => waiting }, outboxView: { box: messages.children[0], rows: new Map() }, OUTBOX_TAGS: {},
 		scroll,
 		uiLocale: () => "en-US", t: (key: string) => key, timeLabel: String, speaker: () => ({ name: "Zig" }), sentReferences: () => [],
 		visibleOwnerText: (data: { text: string }) => data.text,
+		referenceSource: (e: Event) => ({ seq: e.seq }), markReferenceable: (row: El, source: { seq: number }) => { row.dataset.refSeq = String(source.seq); },
 		renderMessage: (el: El, text: string) => { el.textContent = text; el.dataset.raw = text; },
 	};
 	const scope = new Proxy(context, {
@@ -99,8 +101,8 @@ function chat(m: Modules, now: Date) {
 	const app = new Function("scope", `with (scope) { {
 		let sink = null, sinkSkip = null, renderSeq = null, renderAt = null, liveOut = false;
 		${FUNCTIONS.map((name) => appFunction(m.app, name)).join("\n")}
-		return { renderEvent, prependOlder, renderOutbox, systemLine, arrangeRows, myRows };
-	} }`)(scope) as { renderEvent(e: Event, fromHistory?: boolean): void; prependOlder(page: { hasMore: boolean; events: Event[] }): void; renderOutbox(): void; systemLine(text: string): void; arrangeRows(): void; myRows(): El[] };
+		return { renderEvent, prependOlder, renderOutbox, systemLine, arrangeRows, myRows, toggleDevPanel };
+	} }`)(scope) as { renderEvent(e: Event, fromHistory?: boolean): void; prependOlder(page: { hasMore: boolean; events: Event[] }): void; renderOutbox(): void; systemLine(text: string): void; arrangeRows(): void; myRows(): El[]; toggleDevPanel(): void };
 	const shown = (el: El): string => el.classList.contains("day-line") ? `[${el.textContent}]` : el.classList.contains("msg") ? el.querySelectorAll(".msg-text, .approval").map((part) => part.textContent).join("") : el.textContent;
 	return {
 		clock, messages, app, waiting, scroll,
@@ -240,11 +242,41 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(!("at" in c.row("no microphone").dataset) && c.row("no microphone").dataset.at === undefined);
 		deepStrictEqual(c.lines().length, 2);
 	} },
+	{ name: "D08 the line at the left breaks as soon as the next row is there, also behind a card that comes while an answer is written, and by the rows that show now", run(m) {
+		const c = chat(m, DEC(29, 12)), at = DEC(29, 11);
+		const live = (type: string, delta: string): void => c.event({ ...event(type, 0, at, { itemId: "i", delta }), seq: undefined });
+		const step = (seq: number): void => c.event(event("progress.update", seq, at, { itemId: `step-${seq}`, kind: "bash", status: "completed", summary: "ls" }));
+		const apart = (): boolean[] => (c.messages.children as El[]).filter((el) => el.matches(".msg, .progress")).map((el) => el.classList.contains("apart"));
+		c.event(event("message.precomment", 10, at, { text: "looking" }));
+		c.event(answer(11, at, "first"));
+		deepStrictEqual(apart(), [false, false]);
+		live("thinking.delta", "hm");
+		live("message.delta", "sec");
+		deepStrictEqual(apart(), [false, false, true]);
+		// The answer that is being written stays last. Without the event panel only the newer one of two steps shows.
+		step(12);
+		deepStrictEqual(apart(), [false, false, true, false]);
+		step(13);
+		deepStrictEqual(apart(), [false, false, true, true, false]);
+		c.app.toggleDevPanel();
+		deepStrictEqual(apart(), [false, false, true, false, false]);
+		c.app.toggleDevPanel();
+		deepStrictEqual(apart(), [false, false, true, true, false]);
+		c.event(event("action.request", 14, at, { actionId: "a", createdAt: at.getTime() }));
+		deepStrictEqual(apart(), [false, false, true, true, false, true]);
+		c.event(event("message.final", 15, at, { itemId: "i", text: "second" }));
+		deepStrictEqual(apart(), [false, false, true, true, false, true]);
+		// The list hides every step.
+		c.messages.classList.add("no-steps");
+		c.app.arrangeRows();
+		deepStrictEqual(apart(), [false, false, true, true, true, true]);
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/app.js", anchor: "function out(node) {" },
 	{ file: "web/app.js", anchor: "function arrangeRows() {" },
+	{ file: "web/app.js", anchor: "\tbody.parentElement.dataset.asks = \"\";", lines: 3 },
 	{ file: "web/app.js", anchor: "body = messageRow({ who: nickname, bot: false, ts: new Date(at).toISOString()", lines: 1 },
 	{ file: "web/app.js", anchor: "for (const [id, row] of rows) {", lines: 19 },
 	{ file: "web/app.js", anchor: "\trenderAt = e.ts ?? null;", lines: 1 },

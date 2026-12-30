@@ -13,7 +13,10 @@ const SPEC: GuardSpec = {
 };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	"web/rows.js#boolean-flip#0#let reply = null, over = false;":
+		"`over` is read only for a row that follows. Such a row has the heading of its reply before it in the same call, and that row is spoken and no thinking, so it always shows and sets `over` first.",
+};
 
 test("the guards of web/rows.js kill a seeded sample of its code mutants", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
