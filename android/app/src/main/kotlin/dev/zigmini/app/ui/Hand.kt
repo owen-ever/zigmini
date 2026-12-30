@@ -1,12 +1,14 @@
 package dev.zigmini.app.ui
 
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 
 /*
  * The hand the user holds the phone with (improvement 900). The buttons of the chat that a thumb reaches for stand on the side of
  * that hand: the tools under the field, the menu of the clip, the send mode pills and the two scroll buttons. For the left hand
- * their places are the mirror image of the ones for the right hand, the default. Only places change: the words, the icons, the
- * messages and every other page stay as they are, so this is no right-to-left layout, which would turn those too.
+ * their places are the mirror image of the ones for the right hand, the default. Only places change: the words, the icons and every
+ * other page stay as they are, and my messages stay at the right for both hands and only leave the scroll buttons their room there
+ * ([mineEnd]). So this is no right-to-left layout, which would turn those too.
  *
  * The choice belongs to the device and not to a gateway, like the theme (ui/Look.kt), and is kept beside it (GatewayStore.KEY_HAND).
  *
@@ -19,6 +21,9 @@ enum class Hand(val wire: String) {
 
     val left: Boolean get() = this == Left
 }
+
+/** The hand that holds this device, for what stands deep in the messages. */
+internal val LocalHand = staticCompositionLocalOf { Hand.Right }
 
 /** The stored hand. No word, and a word this app does not know, is the right one. */
 internal fun handOf(stored: String?): Hand {
@@ -36,6 +41,16 @@ internal fun handX(hand: Hand, x: Int, size: Int, width: Int): Int {
 internal fun handCorner(hand: Hand): Alignment {
     if (hand.left) return Alignment.BottomStart
     return Alignment.BottomEnd
+}
+
+/**
+ * How far before the right edge of the chat my message ends (improvement 919), in dp. For the right hand the scroll buttons stand there,
+ * [nav] from the edge and [size] wide, and it ends at their middle. For the left hand they stand at the other side, and it ends with
+ * the [page].
+ */
+internal fun mineEnd(hand: Hand, page: Float, nav: Float, size: Float): Float {
+    if (hand.left) return page
+    return nav + size / 2
 }
 
 /**

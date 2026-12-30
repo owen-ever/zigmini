@@ -582,16 +582,27 @@ private val THREAD_INDENT = 14.dp
 
 private val BUBBLE_SHAPE = RoundedCornerShape(14.dp)
 private val BUBBLE_MAX_WIDTH = 560.dp
+
+/** The room between the line of my bubble and its words. */
+private val BUBBLE_ROOM = 16.dp
+
+/** The same on the side of the scroll buttons, whose middle that line goes to: the words end where a button begins, 2dp under its rim. */
+private val BUBBLE_NAV_ROOM = 20.dp
+
 private val STEP_SHAPE = RoundedCornerShape(10.dp)
 
 /** From this width of the chat the agent's picture stands in the head of a reply. A phone shows none, as in the mockups. */
 private val PICTURE_MIN_WIDTH = 600.dp
 
-/** A scroll button is a round 44dp press in the lower corner of the messages on the side of the hand (ui/Hand.kt). */
+/** A scroll button is a round 44dp press in the lower corner of the messages on the side of the hand (ui/Hand.kt), [NAV_EDGE] from their edge. */
 private val NAV_SIZE = 44.dp
+private val NAV_EDGE = 16.dp
 
-/** The ground under the glass of a scroll button: the field colour, dense enough that no word of the message under it shows through its arrow. */
-private const val NAV_UNDER = 0.92f
+/**
+ * The ground under the glass of a scroll button: the field colour, thin on purpose, so the message shows through the button and is
+ * not cut off by it. The words of my bubble end beside the button ([BUBBLE_NAV_ROOM]); an answer still runs under it.
+ */
+private const val NAV_UNDER = 0.4f
 
 /**
  * Where a row of the chat stands among the others: [day] is its day (days since 1970) where it is the first message of that
@@ -854,7 +865,7 @@ private fun MessageList(
     // Improvement 696: the two buttons move above the send mode pills that stand at this corner (240 ms as in the mockup; at
     // once with the system's animations off and in the low-spec look, where nothing moves).
     val navLift by animateFloatAsState(navLiftDp.toFloat(), if (LocalLowSpec.current) snap() else tween(240), label = "nav-lift")
-    Column(Modifier.align(corner).liftedBy(navLiftDp) { navLift }.padding(start = 16.dp, end = 16.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.align(corner).liftedBy(navLiftDp) { navLift }.padding(start = NAV_EDGE, end = NAV_EDGE, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         NavButton("▲", "up", canUp, onClick = {
             scope.launch {
                 val first = list.firstVisibleItemIndex
@@ -972,9 +983,10 @@ private fun MessageTag(text: String, attention: Boolean = false) {
 /** The words of my message in their bubble. [waiting]: the gateway has not confirmed them yet, so they show fainter. */
 @Composable
 internal fun Bubble(text: String, waiting: Boolean = false) {
+    val end = if (LocalHand.current.left) BUBBLE_ROOM else BUBBLE_NAV_ROOM
     Box(
         Modifier.widthIn(max = BUBBLE_MAX_WIDTH).alpha(if (waiting) 0.72f else 1f).clip(BUBBLE_SHAPE).background(Zig.bubble)
-            .border(1.dp, Zig.bubbleLine, BUBBLE_SHAPE).padding(horizontal = 16.dp, vertical = 11.dp),
+            .border(1.dp, Zig.bubbleLine, BUBBLE_SHAPE).padding(start = BUBBLE_ROOM, top = 11.dp, end = end, bottom = 11.dp),
     ) {
         CopyOnSelect { LinkedText(rememberTyped(text), color = Zig.strong, fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium) }
     }
@@ -982,23 +994,27 @@ internal fun Bubble(text: String, waiting: Boolean = false) {
 
 /**
  * My message, at the right (work 52664c6d): what [body] draws (the references, the photos, the documents, the bubble), and
- * under it one line with the time, the tags and "Read". No name shows; TalkBack still hears [name] with that line, and its
- * reference action (improvement 33: a left swipe adds the reference, and no button does). [attention] as in [MessageTag].
+ * under it one line with the time, the tags and "Read". All of [body] ends [mineEnd] before the edge, and the line under it ends with
+ * the words of the bubble, so neither the words nor the time lie under a scroll button (improvement 919). No name shows; TalkBack
+ * still hears [name] with that line, and its reference action (improvement 33: a left swipe adds the reference, and no button does).
+ * [attention] as in [MessageTag].
  */
 @Composable
 internal fun MineRow(
     name: String, time: String, tag: String?, messageKey: String = "", reference: MessageReference? = null, referencesEnabled: Boolean = true,
     onReference: (Long) -> Unit = {}, read: Boolean = false, mode: SendMode? = null, attention: Boolean = false, body: @Composable ColumnScope.() -> Unit,
 ) {
+    val hand = LocalHand.current
+    val end = mineEnd(hand, PAGE_EDGE.value, NAV_EDGE.value, NAV_SIZE.value).dp
     Column(
-        swipeFrame(messageKey, reference, referencesEnabled, onReference).padding(start = PAGE_EDGE, end = PAGE_EDGE, top = ROW_GAP),
+        swipeFrame(messageKey, reference, referencesEnabled, onReference).padding(start = PAGE_EDGE, end = end, top = ROW_GAP),
         horizontalAlignment = Alignment.End,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         body()
         val meta = if (reference == null) Modifier else Modifier.testTag("reference-action-${reference.seq}")
         Row(
-            meta.semantics(mergeDescendants = true) {
+            Modifier.padding(end = if (hand.left) 0.dp else BUBBLE_NAV_ROOM).then(meta).semantics(mergeDescendants = true) {
                 text = AnnotatedString(name)
                 if (reference != null) customActions = referenceSwipeActions(reference.seq, referencesEnabled, onReference)
             },

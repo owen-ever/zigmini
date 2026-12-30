@@ -385,9 +385,11 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   waits can begin a day too; an older waiting text brings no earlier day back (`waitingDays`). The words are asked again with every
   new row and when the user comes back to the app, without a timer. It is a heading for TalkBack. Tag: `day-line`.
 - **My message** (`MineRow`, `Bubble`): at the right, no name and no picture. Its references, photos and documents stand
-  above the bubble (`bubble` with a 1dp `bubbleLine` inside its edge, 14dp corners, 16x11dp padding, at most 560dp wide). Under the bubble one line: the time, the
-  tags (voice, send mode) and, for the newest one, "· Read". TalkBack hears the user's name with that line and finds the
-  reference action there. Tags: `reference-message-<key>`, `reference-action-<seq>`, `read-<key>`.
+  above the bubble (`bubble` with a 1dp `bubbleLine` inside its edge, 14dp corners, 16x11dp padding, at most 560dp wide). They all end at
+  one line 38dp from the edge, the middle of the scroll buttons (`mineEnd`). The bubble has 20dp inside at that side, so its words
+  end where a button begins. Under the bubble one line that ends with those words: the time, the tags (voice, send mode) and, for the
+  newest one, "· Read". For the left hand, whose buttons stand at the other side, all of it ends 18dp from the edge, with 16dp inside
+  the bubble and the time at its line. TalkBack hears the user's name with that line and finds the reference action there. Tags: `reference-message-<key>`, `reference-action-<seq>`, `read-<key>`.
 - **Reply** (`ReplyRow`): the rows of the agent that follow each other (a notice, an answer, a question card) are one reply
   on one thin `neutral` line at the left, under one head: the name (`strong`), the time and a tag. A new day, a message of
   mine, a line of the gateway or a held message begins the next reply. A later row has no head; TalkBack still finds the
@@ -459,7 +461,8 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
 - **DropdownMenu** (model picker): Material 3 defaults with 12sp Bold muted provider headers.
 - **Scroll buttons**: two round 44dp buttons, 6dp apart, 16dp from the right edge (for the left hand from the left edge) and 8dp
   above the composer, in the plain
-  button material over a ground of `input` at 92%, so no word under it shows through; the low-spec look is opaque. Up holds the
+  button material over a ground of `input` at 40%, so the message shows through a button and is not cut off by it; the low-spec look is
+  opaque. My own words and the time under them end beside the buttons (My message above); an answer runs under them. Up holds the
   list at the message while an answer comes, down to the end follows it again, and so does sending a text (bug 894). The user's own
   hand lets go on the first step up, however near the end is, and follows again on the way down within 40dp of the end (bug 895, the
   web's rule). What counts is where the list went: a diagram that scrolls inside a message, a table pushed sideways, the keyboard
@@ -881,9 +884,10 @@ phone. The right hand is the default and has the places above. For the left hand
   scroll buttons go up above the pills as on the right. They may lie over the first letters of a line, as they lie over its last
   ones on the right.
 
-Only places change. The words, the icons, the message bubbles, the photos that wait, the memo and every other page stay as they are,
-so this is not `LayoutDirection.Rtl`, which would turn those too. The rail of a wide screen stays at the left: the buttons keep 16dp
-to the edge of the chat, not of the screen.
+Only places change. The words, the icons, the photos that wait, the memo and every other page stay as they are. My messages stay at
+the right for both hands and only leave the scroll buttons their room there for the right one (`mineEnd`). So this is not
+`LayoutDirection.Rtl`, which would turn those too. The rail of a wide screen stays at the left: the buttons keep 16dp to the edge of
+the chat, not of the screen.
 
 ## 8. Accessibility and testing hooks
 

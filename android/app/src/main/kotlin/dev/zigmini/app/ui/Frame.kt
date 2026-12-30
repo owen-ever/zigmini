@@ -243,7 +243,7 @@ class AppActions(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ZigApp(state: UiState, actions: AppActions, keyboardOpen: Boolean = WindowInsets.isImeVisible) {
-    CompositionLocalProvider(LocalProfile provides profileLook(state), LocalUiLanguage provides state.uiLanguage) {
+    CompositionLocalProvider(LocalProfile provides profileLook(state), LocalUiLanguage provides state.uiLanguage, LocalHand provides state.hand) {
         Box(Modifier.fillMaxSize().background(Zig.bg).safeDrawingPadding()) {
             when (state.screen) {
                 Screen.Loading -> Text(sx("screens.loading"), color = Zig.muted, modifier = Modifier.align(Alignment.Center))
