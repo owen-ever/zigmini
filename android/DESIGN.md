@@ -100,8 +100,8 @@ the caption below it are in the theme.
 ### Send mode colors (`ZigSend` object, Theme.kt)
 
 Ultra send and Swarm send (improvement 696) carry the moving glass of the approved send button mockup (work 270511de:
-big waves, the deeper violet, a little see-through, a bent rim). These tokens are for `ui/SendModes.kt` only; no other
-screen uses them. The pills and the tags keep these colours in the light and in the dark theme. The colours of the water
+big waves, the deeper violet, a little see-through, a bent rim). These tokens are for `ui/SendModes.kt` and
+`ui/RadialSkills.kt` only; no other screen uses them. The buttons and the tags keep these colours in the light and in the dark theme. The colours of the water
 are in the layer table of `ui/SendModeWaves.kt` (`WAVE_LAYERS`), the one file that owns the waves.
 
 | Token | Hex | Usage |
@@ -117,18 +117,19 @@ are in the layer table of `ui/SendModeWaves.kt` (`WAVE_LAYERS`), the one file th
 | `ZigSend.swarmText` | `#FFE6E3` | Label and icon of Swarm send |
 | `ZigSend.swarmLine`, `ZigSend.swarmSheen` | `#FF6E68` at 34%, `#FFB0A8` | Inner line; top highlight (62% to 0) and highlight spot |
 | `ZigSend.ultraTagLine`, `ultraTagIcon`, `ultraTagName` | `#8F7FD6`, `#FFC2EA`, `#FF9DB5` `#FFE08A` `#8DFFC4` `#8FDCFF` `#C9B8FF` | The Ultra tag: outline, icon, gradient of the name |
-| `ZigSend.ultraTagFill` | `#280C74` | Under the Ultra tag on a light page, where its light name would not read: the dense violet of its pill |
+| `ZigSend.ultraTagFill` | `#280C74` | Under the Ultra tag on a light page, where its light name would not read: the dense violet of its button |
 | `ZigSend.swarmTagLine`, `swarmTagFill`, `swarmTagText` | `#6D1620`, `#1A0507`, `#FF9D97` | The Swarm tag: outline, fill, icon and name |
-| `ZigSend.plainFill(ultra, dark, pressed)` | Ultra `#4326B5`, pressed `#2B1580` on a light page and `#371D9B` on a dark one. Swarm `#8F1F2D`, pressed `#62111B` and `#781824` | The one fill of a low-spec pill (`.send-mode` under `data-lite` in `web/theme.css`) |
-| `ZigSend.plainLine(ultra, dark)` | Ultra `#2F1890` on a light page, `#7E64E8` on a dark one. Swarm `#6B1420`, `#C4525E` | The 1dp line inside the edge of a low-spec pill |
-| `ZigSend.plainText` | `#FFFFFF` | Label and icon of a low-spec pill |
-| `ZigSend.shadow` | `#000000` | The mockup's two soft shadows under a pill: 14dp down with a blur of 17dp at 34% (Swarm 50%), and 2dp down with a blur of 3dp at 22% (Swarm 30%) |
+| `ZigSend.plainFill(ultra, dark, pressed)` | Ultra `#4326B5`, pressed `#2B1580` on a light page and `#371D9B` on a dark one. Swarm `#8F1F2D`, pressed `#62111B` and `#781824` | The one fill of a low-spec skill button (`.send-mode` under `data-lite` in `web/theme.css`) |
+| `ZigSend.plainLine(ultra, dark)` | Ultra `#2F1890` on a light page, `#7E64E8` on a dark one. Swarm `#6B1420`, `#C4525E` | The 1dp line inside the edge of a low-spec skill button |
+| `ZigSend.plainText` | `#FFFFFF` | Label and icon of a low-spec skill button |
+| `ZigSend.shadow` | `#000000` | The soft shadow under a skill button: 4dp down with a blur of 4dp at 24% |
+| `ZigSend.band(dark)` | `#282C3C` at 7% on a light page, `#FFFFFF` at 7% on a dark one | The band of the arc that the radial skill buttons stand on |
 | `WAVE_LAYERS` (`ui/SendModeWaves.kt`) | Ultra: `#683AE8` 62% to `#5026C4` 18%, `#14044A` 74% to `#100240` 52%, `#882ED6` 48% to `#6822C0` 12%, pressed `#8054F0` 20% to `#6E46E6` 4%. Swarm: `#BA0E20` 58% to `#8C0816` 34%, `#280208` 84% to `#180004` 64%, `#CE2628` 28% to `#B0101E` 10%, pressed `#D63C38` 10% to `#CE1426` 3% | The four layers of water, each from its surface down |
 
-The glass is clear at the rim and dense behind the words. The messages behind a pill show through the clear part, and
+The glass is clear at the rim and dense behind the words. The messages behind a button show through the clear part, and
 the water moves over the dense part, so `SendModeLookTest` computes the label's worst contrast from the drawing's own
 rules (glass, dense middle, every layer of water at every moment of the clock, glow, soft ring in each of its colours, highlight spot) over white, black,
-and `bg`, `deep` and `accent` of both themes. It must stay at 4.5:1 or more. A low-spec pill is opaque: the same test
+and `bg`, `deep` and `accent` of both themes. It must stay at 4.5:1 or more. A low-spec button is opaque: the same test
 holds its label to 4.5:1 on its fill, at rest and under a finger.
 
 ## 3. Typography (Pretendard, or the font picked on the gateway; `FontFamily.Monospace` for code, details and command names)
@@ -161,7 +162,8 @@ a font in a screen, except `FontFamily.Monospace` and the sample of the Font cho
 | Name in the head of a reply, word of a tool button, button of a notice | 13sp | Bold | 19sp |
 | Group name on a screen of More | 13sp | ExtraBold, `muted` | 19sp |
 | Name of a choice | 13sp | ExtraBold, in the ink of its button | 19sp |
-| Notice, send mode pill name, row of the clip's menu | 13sp | SemiBold (menu row Medium) | 17sp to 19sp |
+| Notice, row of the clip's menu | 13sp | SemiBold (menu row Medium) | 17sp to 19sp |
+| Name of a radial skill button | 12sp, at most 15dp and 44dp wide | Bold | 16sp |
 | Step row: its word 12sp Bold, its text 13sp | | | 19sp |
 | Button label (PillButton, push-to-talk) | 13sp | SemiBold, Bold on a Main button | 18sp |
 | Secondary text, notes, system lines, code/detail blocks | 13sp | Normal | 19sp |
@@ -193,10 +195,10 @@ and 18dp from the right, in line with the words of an answer.
 Corner radii: 4dp outline tags, 6dp message tags, 8dp code blocks, copy buttons, tables, diagrams, reference tags, document
 chips, thumbnails, state chips, the chips of the screens of More and chat images, 9dp text buttons, fields and the blocks
 inside a card, 10dp step rows, 11dp the ground
-of a pressed row, 12dp cards, notices, send mode pills, the sign-in panel and the fields of the screens of More
-(`MoreFieldShape`), 13dp tool buttons, 14dp message bubbles, the memo panel and the clip's menu, 18dp the
+of a pressed row, 12dp cards, notices, the sign-in panel and the fields of the screens of More
+(`MoreFieldShape`), 13dp tool buttons, 14dp message bubbles, the memo panel, the clip's menu and the radial skill buttons, 18dp the
 composer card, `CircleShape` badges, switches, scroll and overlay icon buttons. Borders are always `1.dp, Zig.neutral`, except a
-button, which has the rim of its material, and the send mode tags and pills, which have their own lines. Dividers are a
+button, which has the rim of its material, and the send mode tags and skill buttons, which have their own lines. Dividers are a
 1dp `Zig.line` line.
 
 Fixed sizes: the glass of a text button 36dp high in a touch height of at least 44dp (30dp in a notice), tool button and
@@ -204,8 +206,8 @@ scroll button 44dp, switch 44x26dp with a 20dp knob, thumbnail 64dp with a 22dp 
 a picture 34dp in a 44dp press, the clip's menu 280dp wide with rows of at least 44dp, the agent's picture in a head 22dp, row of
 a list 60dp, gateway row 64dp, choice row 56dp with a 22dp round mark, large button of the enrollment 48dp, info button 44dp press
 around a 16dp icon, memo text field filling the chat area, chat image max width 280dp (220dp for user photos), slash menu max height
-280dp with its command name capped at 200dp, model picker max width 200dp, table column max width 220dp, send mode pill
-46dp high in a 48dp touch row with an 18dp icon.
+280dp with its command name capped at 200dp, model picker max width 200dp, table column max width 220dp, skill button
+60dp with a 20dp icon, the send button 54dp while it says Plain.
 
 ## 5. Components (in the screen files of `ui/` unless noted)
 
@@ -217,7 +219,7 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
     lower edge), a 1dp rim inside the edge, a highlight under the upper edge, a glow inside the edge and a soft shadow
     below. A press keeps a denser tint and rim under a shade at the upper edge. Switched off, the words fade to 42% by
     their colour, the glass is fainter and the shadow goes. The material is painted once into a layer of its own (`zigGlass`),
-    so a frame of the send mode pills lays a picture down for each button and draws none of its lines again.
+    so a frame of the skill buttons lays a picture down for each button and draws none of its lines again.
   - *Low-spec*, with the device's low-spec switch on (`LocalLowSpec`, from `UiState.lowSpec`): one opaque colour with a
     1dp line inside the edge, at rest, pressed and switched off.
 
@@ -467,67 +469,67 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
 - **Chat images**: the save mark is the download icon on a 34dp scrim in a 44dp press, named "Save to Photos".
 - **Mac documents** (`ui/HostDocuments.kt`): a chip on `card` with a 1dp `neutral` edge, 8dp corners and 8dp padding, in the
   composer and in a sent message.
-- **Send mode pills** (`ui/SendModes.kt`, improvement 696, after the approved send button mockup): "Ultra send" above
-  "Swarm send", right-aligned over the bottom end of the chat area, their right edge on the right edge of the composer's card
-  (16dp from the screen edge). For the left hand they and the bubble of a long press stand at the left edge of the card instead,
-  over the send button there. Each is a 46dp-high pill with 12dp corners inside a
-  48dp touch row, 8dp apart as seen and 8dp above the composer's card: an 18dp icon (the mockup's bolt for Ultra, a
-  centre with six points for Swarm), 10dp, the name at 13sp SemiBold on one line. A phone has no shortcuts, so the
-  pills show none.
-  The inside of a pill is the approved moving glass (work 270511de), from the bottom up; 1 px of the mockup is 1 dp:
-  1. Android 13 and newer only (`ui/SendModeGlass.kt`, chosen by `sendGlassOf(sdk)`): the messages behind the pill,
+- **Radial skill buttons** (`ui/RadialSkills.kt` for their places and their way, `ui/SendModes.kt` for their material; improvement
+  924, after the approved mockup): a press on the send button doesn't send yet. The button turns into "Plain" where it stands (54dp,
+  14dp corners, the main button material, the arrow over the word), and "Swarm" and "Ultra" (60dp, 14dp corners, a 20dp icon over the
+  word) open on an arc around it. A press on one of the three sends. Two quick presses on the same place are the plain send: the
+  second one counts from the first frame on, and only one text goes out however many presses follow.
+  The arc has a radius of 124dp from the middle of the send button: Swarm at 102 degrees, Ultra at 138 (90 is straight up), on a pale
+  band 76dp wide (`ZigSend.band`). One mode alone takes Swarm's place. For the left hand the places are mirrored (`handX`). Where the
+  screen has less than 155dp over the send button (`arcFits`), as with an open keyboard on a phone on its side, the two stand in a row
+  beside it, 124dp and 200dp away, past the stop button.
+  Nothing is dimmed. The menu lies over the whole app as one layer (`ShowOverApp`), so a press anywhere else, and Back, only close it:
+  what lies there takes no press, the keyboard stays open, and the text and its caret stay. It is no window of its own, because a
+  window takes the keyboard from the field. The stop button works while the menu is open. The menu closes too when the draft is
+  emptied, another page opens or its offer ends. The two scroll buttons stand 6dp above Swarm meanwhile; where the messages are too
+  low for that they fade out until the menu closes.
+  The word on a button grows with the text size of the device up to 15dp, as far as the button has room.
+  The inside of Swarm and Ultra is the approved moving glass (work 270511de), from the bottom up; 1 px of the mockup is 1 dp:
+  1. Android 13 and newer only (`ui/SendModeGlass.kt`, chosen by `sendGlassOf(sdk)`): the chat behind the button,
      blurred by 1.5dp, with 1.7 times the colour, and bent at the rim like the web's lens (`lensMap` of
-     `web/sendmode.js`: a 6dp edge, displacement 46dp, along the pill's 12dp corners). The message area is recorded into
-     a graphics layer while a pill is present, on the page colour of the theme, `Zig.bg` (the area has no background of its
+     `web/sendmode.js`: a 6dp edge, displacement 46dp, along the button's 14dp corners). The chat is recorded into
+     a graphics layer while a button is present, on the page colour of the theme, `Zig.bg` (it has no background of its
      own, and a clear recording would show
-     the untouched messages through the bent copy), and drawn again inside the pill, in a layer of its own with a
-     `RuntimeShader` render effect. That layer is as large as the pill, without a margin, and cut to it. No library is
+     the untouched messages through the bent copy), and drawn again inside the button, in a layer of its own with a
+     `RuntimeShader` render effect. That layer is as large as the button, without a margin, and cut to it. No library is
      added. Older versions leave this part out and show the messages through the glass as they are.
-  2. The clear glass over the whole pill (`ultraMat`, `swarmMat`).
-  3. The dense middle behind the icon and the name (`ultraCore`, `swarmCore`): 7dp in from the sides and 6dp from the
-     top and the bottom, with 8dp corners and an edge blurred by 4dp like the mockup's `blur(4px)` (`coreAlphaAt`: half
-     at the edge and a smooth fall to each side, no step to see). The mockup's middle has round ends (16dp); with them
-     the corners of the name's box at the largest text size lie outside it, and under the soft ring of Ultra send the
-     name drops to 3.2:1 over a white message (4.1:1 with 12dp corners). 8dp corners keep 4.5:1. The middle is a small
-     picture painted once, pixel by pixel, from that one rule and drawn straight onto the glass, without a layer: its
-     two ends as they are and its one middle column stretched, so a pill that widens paints nothing again.
-  4. The water (`ui/SendModeWaves.kt`) as one group at 80%, full inside 66% of the pill's half size and down to 40%
-     at the rim. Each wave is one picture: its whole surface with its colours, one period wider than the pill at its
-     widest, painted once into a layer of its own and then only moved. No picture is one period that repeats, because
+  2. The clear glass over the whole button (`ultraMat`, `swarmMat`).
+  3. The dense middle behind the icon and the name (`ultraCore`, `swarmCore`): 5dp in from the edge, with 9dp corners and an edge
+     blurred by 4dp like the mockup's `blur(4px)` (`coreAlphaAt`: half at the edge and a smooth fall to each side, no step to see).
+  4. The water (`ui/SendModeWaves.kt`) as one group at 80%, full inside 66% of half the button and down to 40%
+     at the rim. Each wave is one picture: its whole surface with its colours, one period wider than the button,
+     painted once into a layer of its own and then only moved. No picture is one period that repeats, because
      the joint shows as a faint line. The 80% and the soft edge belong to the group's one layer; no single wave has a
-     clip or a mask.
-  5. The light: Ultra send has a 2dp rainbow ring and a soft ring (`ringSoftAlpha`: a band of 4dp along the rim,
+     clip or a mask. The pictures begin 3dp below the top of the button, so the surfaces stand as high in it as in the mockup's.
+  5. The light: Ultra has a 2dp rainbow ring and a soft ring (`ringSoftAlpha`: a band of 4dp along the rim,
      blurred by 4dp, at 55%, in the brighter rainbow, 40 degrees ahead). Both start at the top like the mockup's conic
      gradient; a sweep gradient starts at the right, so it is turned back by 90 degrees. The soft ring is its turning
      colours cut down to a picture of its band, inside the ring's own offscreen layer; the ring is one stroke along the
-     outline. Swarm send has a red glow from below. Both have a soft highlight spot near the top left, a light top edge
-     and a thin line along the edge, which the ring of Ultra send covers.
-  Under a pill lie the mockup's two shadows (`pillShadeAlpha`), as one picture that is drawn outside the pill only, as a
-  CSS shadow is. The picture has a layer of its own that reaches as far as the shadow does (`shadeRoom`): on
-  Android 8 it ended in a grey box at the edge of the pill's own layer. The three soft pictures (dense middle, band of the
-  soft ring, shadow) are painted once for each pill
-  from `softEdge`, one pixel for each dp (one for every 2dp of the shadow), and work on every Android version the app supports.
+     outline. Swarm has a red glow from below. Both have a soft highlight spot near the top left, a light top edge
+     and a thin line along the edge, which the ring of Ultra covers.
+  Under a button lies one soft shadow (`skillShadeAlpha`), outside the glass only, because the clear glass would show it. The soft
+  pictures (dense middle, band of the soft ring, shadow) are painted once for the whole app from `softEdge`, one pixel for each dp, and
+  work on every Android version the app supports.
   `ui/SendModeWaves.kt` is the only owner of the water: its layer table, its clock, the switch that stops it and its
   drawing. Another way to produce the waves replaces that file only.
-  They show while core `offeredModes` offers a mode and the send button itself would send: the draft holds words and
+  The menu opens while core `offeredModes` offers a mode and the send button itself would send: the draft holds words and
   does not start with "/", neither the slash menu nor the Mac file sheet is open, the memo is closed, no session change
   and no upload runs, attached documents are ready, and the conversation's commands list the skill, each mode on its
-  own. A gateway that did not answer `sendModes` in its snapshot would drop the mode, so it gets none and is not asked
-  for the commands. The commands are asked for when a draft first holds words; a list that could not be read offers
-  nothing and is asked for again with the next draft. A chat area shorter than the stack (54dp per pill) shows none, so
-  the pills never reach the header or a row of the composer block.
-  A tap sends the draft through the send button's own send, with the mode beside the unchanged text (`input.text`
+  own. Else the press sends at once, as it always did. A gateway that did not answer `sendModes` in its snapshot would drop the mode,
+  so it gets none and is not asked for the commands. The commands are asked for when a draft first holds words; a list that could not
+  be read offers nothing and is asked for again with the next draft.
+  Swarm and Ultra send the draft through the send button's own send, with the mode beside the unchanged text (`input.text`
   `mode`); main then starts a new work with it. A send that is not taken keeps the draft. A refusal of the gateway
   (`invalid_send_mode`, `send_mode_unavailable`) is an `error` event and shows like any other send error: the chat's
   error line, and a held document submission is released with its code. A long press shows the mode's help above the
-  pills in a bubble that floats (`pop`, 1dp `neutral`, 6dp corners, 10dp padding, 13sp `text`, at most 280dp
-  wide); a tap on it, the same long press or a send puts it away. Tags: `send-modes`, `send-mode-ultra`,
-  `send-mode-swarm`, `send-mode-help`.
-  With the low-spec switch on, a pill is the low-spec material of `web/theme.css` in the same shape and place: one plain
-  fill (`ZigSend.plainFill`) with a 1dp line inside its edge (`ZigSend.plainLine`) under a white icon and name. It has no
-  lens, glass, water, ring or shadow. It comes and goes at once, shows a press by its darker fill and the keyboard's
-  focus by the `focus` line, and asks for no frame (`SendModeScreenTest`).
-- **Send mode tag**: in the head of a message that was sent with a mode, after the voice tag: the pill's icon at 12dp
+  buttons in a bubble that floats (`pop`, 1dp `neutral`, 6dp corners, 10dp padding, 13sp `text`, at most 280dp
+  wide, and 440dp over the row); a tap on it, the same long press or a send puts it away. Tags: `send-modes`, `send-modes-close`,
+  `send-modes-stop`, `send-mode-plain`, `send-mode-swarm`, `send-mode-ultra`, `send-mode-help`.
+  With the low-spec switch on, Swarm and Ultra are the low-spec material of `web/theme.css` in the same shape and place: one plain
+  fill (`ZigSend.plainFill`) with a 1dp line inside its edge (`ZigSend.plainLine`) under a white icon and name. They have no
+  lens, glass, water, ring or shadow. The menu comes and goes at once, a button shows a press by its darker fill and the keyboard's
+  focus by the `focus` line, and nothing asks for a frame (`SendModeScreenTest`).
+- **Send mode tag**: in the head of a message that was sent with a mode, after the voice tag: the button's icon at 12dp
   and "Ultra" or "Swarm" at 11sp SemiBold in a 4dp-rounded 1dp outline with 4dp side padding (Ultra: `ultraTagLine`
   outline and a gradient name, on a light page over `ultraTagFill`, because the light name does not read on a light
   ground; Swarm: `swarmTagFill` with a `swarmTagLine` outline). The mode is read from the message's
@@ -771,36 +773,34 @@ reverse cubic (1000ms); an off-board work sends it straight from drawing bottom 
 The hub flashes its core ring (600ms); reports never relay to or flash the user card.
 Simultaneous reports animate together. Initial snapshots, new work ids,
 sessions, unchanged or decreased sequences do not trigger reports. Disconnect clears the baseline and active reports.
-Approved exception (improvement 696, the approved send button mockup): the send mode pills move when they come and go.
-A pill rises from behind the send button (Swarm 46dp, Ultra 98dp and 45 ms later) while it grows from a drop of 0.55 at
-its right edge (for the left hand its left edge) and fades in over its first 90 ms. 90 ms into the rise it widens from a 46dp drop to its full width,
-and its name fades in from 230 ms. The rise and the widening take 420 ms each on the mockup's settle curve, which runs a
-little past the end and comes to rest. One progress drives all of a pill, so one that turns back never jumps; the way
-back takes 180 ms. The ring of Ultra send turns once in 7 s. The two scroll buttons move above the pills in 240 ms. All
-of it follows the animator duration scale: at 0 the pills only appear, the water and the ring stand still and the
-scroll buttons jump. With the low-spec switch on, none of this exception and none of the next one applies: the pills
-are there or they are not, nothing inside them moves, the scroll buttons jump, and a pill asks for no frame.
-Approved exception (work 270511de, the approved moving glass): the water inside a pill moves while the pill is on
+Approved exception (improvement 924, the approved mockup of the radial skill buttons): the menu opens in 320 ms, 80 ms longer than the
+rule above, because its second button sets out 48 ms after the first and both run a little past their places before they rest. Each
+grows from half its size and fades in on the way. The send button grows from 44dp to 54dp in the same time, and its corners go from 13dp
+to 14dp. The menu closes in the 180 ms of the rule. After a pick the picked button swells by 14% and fades, the others leave in 155 ms, and
+the send button takes its shape again, 340 ms in all; a pick on the way goes no further out. The two scroll buttons make way together with
+the send button. All of it follows the animator duration scale: at 0 the menu only appears, and the water and the ring stand still. With
+the low-spec switch on, none of this exception and none of the next one applies: the menu is there or it is not, nothing inside it moves,
+the scroll buttons jump, and it asks for no frame. The ring of Ultra turns once in 7 s.
+Approved exception (work 270511de, the approved moving glass): the water inside a skill button moves while the button is on
 screen. Three layers slide sideways by exactly one period of their surface (118, 86 and 142dp in 5.17, 3.83 and 6.67 s;
 the middle one against the others) and ride up and down (2.6, 2.2 and 1.9dp in 5.17, 4.17 and 6.17 s). A fourth, brighter
-layer (104dp, 4.33 s) fades in while the pill is pressed (60 ms in, 260 ms out), and the press lifts the water by 6dp and
-stretches it by 22% (90 ms, back in 640 ms on the settle curve). Each opening starts the water of the two pills at two
-places, by the rule of the web page (`waveStarts`): the upper pill's anywhere in a minute, the lower pill's 40 to 69 steps
+layer (104dp, 4.33 s) fades in while the button is pressed (60 ms in, 260 ms out), and the press lifts the water by 6dp and
+stretches it by 22% (90 ms, back in 640 ms on the settle curve). Each opening starts the water of the two buttons at two
+places, by the rule of the web page (`waveStarts`): the upper button's anywhere in a minute, the lower one's 40 to 69 steps
 of 1/24 s further, so every slide and every ride of a layer is at least a quarter of its round apart. The start is added
-to the clock's time for the water only (`waterNanos`); it asks for no frame. One clock per pill moves the water and the ring
+to the clock's time for the water only (`waterNanos`); it asks for no frame. One clock per button moves the water and the ring
 (`rememberWaveClock`). It updates `WAVE_RATE` = 24 times a second, as the approved mockup does, and sleeps between two
 updates, so it asks for one frame for each update and a lower rate costs less. The due times stay on a grid of whole
 steps (`waveGridNs`): the next update is due one step after the last due time, not one step after the last frame, so 24
 a second also comes out on a 60 Hz screen (an update after three frames, then after two) and on 90 Hz. The water moves
 on by the real time between two updates, by 0.1 s at most after a pause, and a frame that came a step or more too late
-starts the grid again at that frame. The clock stops, and asks for no frame at all, when the pill is gone, when the app
+starts the grid again at that frame. The clock stops, and asks for no frame at all, when the button is gone, when the app
 is in the background (lifecycle below STARTED) or when the animator duration scale is 0; the started screen and the due
 rule are those of the work status hub (`screenStarted`, `frameDue` in `ui/ParticleHub.kt`). A debug build reads another
-rate when a pill appears: `adb shell settings put global zigmini_wave_rate 30` (1 to 120; `settings delete global
+rate when a button appears: `adb shell settings put global zigmini_wave_rate 30` (1 to 120; `settings delete global
 zigmini_wave_rate` goes back). A tick of the clock paints no wave again: it moves the layer of each picture and puts
 the group together again, and on Ultra send it redraws the ring's layer. The lens layer and the glass are not redrawn.
-The pictures are painted once for the pill's widest width (its full width and the 2.8% that the settle curve runs past
-it) and are not painted again while a pill widens.
+The pictures are painted once for a button and are not painted again on its way.
 
 An accepted LIVE `message.user` socket envelope with conv `main` increments `UiState.userMessageSignal`.
 On a new signal a light #E3E8FF V-shaped chevron (2dp stroke, small glow) descends from the user's bottom edge to the
@@ -868,17 +868,15 @@ nothing. The head stays fixed above the chat's sole vertical scroller. `ScreensT
 390x460dp, the room an open keyboard leaves; such a test tells `ZigApp` that the keyboard is open, because its device
 shows none. The slash menu never pushes the composer: it is placed over the chat area with
 `Alignment.BottomCenter`. The open memo replaces the composer, so its field keeps the height above the keyboard.
-The send mode pills are an overlay at `Alignment.BottomEnd` of the chat area and take no height either. While they stand
-there the two scroll buttons sit one stack higher (54dp per pill). Where the chat area is too short for that (the keyboard is
-up) they are left out until the pills go.
+The radial skill buttons lie over the whole app and take no height either.
 
 **The two hands** (improvement 900, `ui/Hand.kt`). What a thumb reaches for in the chat stands on the side of the hand that holds the
 phone. The right hand is the default and has the places above. For the left hand they are mirrored:
 
 - the tools under the field, from the left: send, stop, the microphone, the free room, the clip, the memo (`handX`);
 - the menu of the clip (`clipMenuX`);
-- the send mode pills with their bubble, and the scroll buttons, which stand at `Alignment.BottomStart` then (`handCorner`). The
-  scroll buttons go up above the pills as on the right. They may lie over the first letters of a line, as they lie over its last
+- the radial skill buttons with their bubble (`handX`), and the scroll buttons, which stand at `Alignment.BottomStart` then
+  (`handCorner`). The scroll buttons make way for the menu as on the right. They may lie over the first letters of a line, as they lie over its last
   ones on the right.
 
 Only places change. The words, the icons, the message bubbles, the photos that wait, the memo and every other page stay as they are,
@@ -901,8 +899,10 @@ A choice row of a screen of More is a radio button (`Role.RadioButton`, selected
 notifications. Every group name of such a screen is a heading, and the info button of a setting is named "<name> 설명".
 The inbox title takes the focus when the page opens. A row of facts of an inbox item and a fact of a tool card are read as one
 item.
-A send mode pill is a button whose `contentDescription` is its name; its `stateDescription` says what the mode does, and
-its long-click action ("Show what it does") shows the same text on screen.
+The radial skill buttons are named "Plain send", "Swarm send" and "Ultra send" (일반 전송, 스웜 전송, 울트라 전송). The `stateDescription` of
+the last two says what the mode does, and their long-click action ("Show what it does") shows the same text on screen. While the menu is
+open a screen reader finds only what is in it, in this order: Plain, Swarm, Ultra, stop, close; the clear layer under it is one large
+"Close" button that covers the page. The Tab key goes the same way, and the keys go back to the send button when the menu closes.
 
 ## 9. Accepted debt
 

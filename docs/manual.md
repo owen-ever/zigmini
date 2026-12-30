@@ -1095,9 +1095,10 @@ A gateway that's older than the app has no accounts screen; the app then hides i
 - Tap the model name at the top left to change the model. **New session** next to it starts a new session.
 - **Memo** opens and closes the memo.
 - The clip button opens a menu: photos from the phone, files on the Mac, a reference to a message, and skills and commands. You can also type `@` or `/`.
-- The arrow button sends the message.
-- **Stop** shows only while the agent works, and stops the running work.
-- **Ultra send** and **Swarm send** show once you type text. Long press one to see what it does. See 2.2 for details.
+- Press the arrow button, and it turns into **Plain**, with **Swarm** and **Ultra** around it. These are the radial skill buttons. Press one of the three to send. Two quick presses on the arrow button are a plain send.
+- Press anywhere else, or go back, and the buttons close without sending. Your text and the keyboard stay.
+- **Stop** shows only while the agent works, and stops the running work. It works while the radial skill buttons are open, too.
+- **Ultra** is Ultra send and **Swarm** is Swarm send. Long press one to see what it does. When neither can be used, the arrow button sends at once. See 2.2 for details.
 - ▲ goes to your previous message and ▼ to the next one. Tap ▼ twice to go to the bottom.
 - Tap a web address in the chat to open it in the phone's browser.
 - A thin line with the date in the middle stands above the first message of each day, as on the web.
@@ -1105,7 +1106,7 @@ A gateway that's older than the app has no accounts screen; the app then hides i
 If you hold the phone in your left hand, pick **Left hand** at **Preferred hand** in **More**. The buttons move at once.
 
 - The row under the input box becomes its mirror image. From the left it holds send, stop, the microphone, the clip and the memo. The clip's menu opens from the right edge of the clip.
-- **Ultra send**, **Swarm send** and the ▲▼ buttons show at the bottom left.
+- The radial skill buttons open up and to the right from the arrow button at the bottom left. The ▲▼ buttons stand at the bottom left.
 - The text, the message bubbles and the other screens stay as they are.
 - The right hand is the default. Your choice belongs to this phone only, and it stays when you switch gateways. The web page has no such setting.
 

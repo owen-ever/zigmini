@@ -22,7 +22,7 @@ private fun lucide(name: String, vararg paths: String): ImageVector =
         }
     }.build()
 
-/** A drawing made of one filled outline on the 24 view box: the two marks of the send mode pills (ui/SendModes.kt). */
+/** A drawing made of one filled outline on the 24 view box: the two marks of the skill buttons (ui/SendModes.kt). */
 internal fun filledIcon(name: String, path: String): ImageVector =
     ImageVector.Builder(name = name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
         .addPath(addPathNodes(path), fill = SolidColor(Color.White)).build()

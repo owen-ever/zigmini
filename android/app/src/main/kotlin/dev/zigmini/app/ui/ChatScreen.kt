@@ -24,12 +24,14 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -49,6 +51,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -60,6 +63,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -74,6 +78,7 @@ import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreInterceptKeyBeforeSoftKeyboard
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -84,7 +89,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -161,6 +165,7 @@ private val MENU_GAP = 6.dp
  * `/word` opens the menu (web/app.js slashQuery), and picking an entry replaces the draft without sending anything.
  * [railed]: the page stands beside the rail of a wide screen, where a line divides its head from the messages.
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun ChatScreen(state: UiState, actions: AppActions, railed: Boolean = false) {
     var draft by rememberSaveable(state.chat.conv, stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
@@ -223,8 +228,16 @@ fun ChatScreen(state: UiState, actions: AppActions, railed: Boolean = false) {
         val text = commandInsertText(command)
         setDraft(TextFieldValue(text, TextRange(text.length)))
     }
+    val lowSpec = LocalLowSpec.current
+    val density = LocalDensity.current
+    val top = WindowInsets.safeDrawing.getTop(density)
+    val radial = remember(state.chat.conv, lowSpec, density, top) { RadialSkills(lowSpec, density, top) }
     val onKey = { event: KeyEvent ->
         if (event.nativeKeyEvent.keyCode == 229) {
+            true
+        } else if (radial.open && event.key == Key.Tab) {
+            // The field keeps the keys while the radial skill buttons are open; Tab goes on to them and not to what lies under them.
+            if (event.type == KeyEventType.KeyDown) radial.plainFocus.requestFocus()
             true
         } else if (draft.composition != null) {
             event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Tab
@@ -286,13 +299,6 @@ fun ChatScreen(state: UiState, actions: AppActions, railed: Boolean = false) {
     val modes = if (state.memoOpen || !sendReady(state)) emptyList() else offeredModes(
         draft.text, state.commands, menuOpen || state.hostDraft?.open == true, state.chat.conv in state.sessionChanges, state.sendModes,
     )
-    // The pills stand over the message area only. Where it is too short for them (the keyboard under a full composer) they
-    // are left out, so they never reach the header above or the composer below.
-    var chatHeight by remember { mutableIntStateOf(0) }
-    val density = LocalDensity.current
-    val modesFit by remember(modes.size, density) { derivedStateOf { chatHeight >= with(density) { sendModeStackDp(modes.size).dp.roundToPx() } } }
-    val shownModes = if (modesFit) modes else emptyList()
-    val currentModes by rememberUpdatedState(shownModes)
     // The send button's own send. A mode goes beside the same draft (input.text `mode`) on the same ways out. A send that
     // is not taken (offline, a failed upload) keeps the draft.
     // Bug 890: the keyboard keeps the last word underlined while it may still change it, as the last syllable of a Korean text always
@@ -308,28 +314,23 @@ fun ChatScreen(state: UiState, actions: AppActions, railed: Boolean = false) {
             if (actions.send(sending.text)) setDraft(TextFieldValue())
         } else actions.sendWithImages(sending.text, sent)
     }
-    // A tap on a pill that is on its way out, or after another tap already sent the draft, sends nothing.
-    val sendMode: (SendMode) -> Unit = { mode ->
-        if (mode in currentModes && takesMode(draft.text)) send(mode)
-    }
-    // Android 13 and newer: the glass of the send mode pills shows the messages behind it (ui/SendModeGlass.kt).
+    SideEffect { radial.tell(modes, state.hand, if (state.chat.running) actions.interrupt else null, send) }
+    // Android 13 and newer: the glass of the skill buttons shows the chat behind it (ui/SendModeGlass.kt).
     val backdrop = rememberSendModeBackdrop()
+    ShowOverApp(radial, backdrop)
     state.newSessionRequest?.let { NewSessionDialog(it, actions.confirmNewSession, actions.closeNewSession) }
     val bottom = chatBottomRowsOf(state.memoOpen, state.appUpdate != null)
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().sendModeBackdrop(backdrop, Zig.bg)) {
         ChatHeader(state, actions, railed)
         ChatNotices(state, actions, bottom.appUpdate, Modifier.padding(start = 16.dp, end = 16.dp, top = if (railed) 12.dp else 0.dp))
-        Box(Modifier.weight(1f).fillMaxWidth().onSizeChanged { chatHeight = it.height }) {
-            Box(Modifier.fillMaxSize().sendModeBackdrop(backdrop, Zig.bg)) {
-                MessageList(state.chat.items, state.outbox.entries.filter { it.conv == state.chat.conv }, state.hasOlder, state.serverUrl, actions, state.focusAction, state.inbox, state.security, online = state.connection == GatewaySocket.State.OPEN, referencesEnabled = !state.sendingImages, sentDocuments = state.sentDocuments, hostSupported = state.hostSupported, navLiftDp = sendModeStackDp(shownModes.size), corner = handCorner(state.hand))
-            }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            MessageList(state.chat.items, state.outbox.entries.filter { it.conv == state.chat.conv }, state.hasOlder, state.serverUrl, actions, state.focusAction, state.inbox, state.security, online = state.connection == GatewaySocket.State.OPEN, referencesEnabled = !state.sendingImages, sentDocuments = state.sentDocuments, hostSupported = state.hostSupported, radial = radial, corner = handCorner(state.hand))
             if (state.memoOpen) BackHandler { actions.setMemoOpen(false) }
             Floating(state.memoOpen, Modifier.matchParentSize()) { MemoPanel(state, actions, Modifier.fillMaxSize()) }
             val listed = lastWhile(menuOpen, commands)
             Floating(menuOpen, Modifier.align(Alignment.BottomCenter).padding(bottom = MENU_GAP)) {
                 SlashMenu(state, listed, active, onHighlight = { menu.index = it }, onPick = pick, retry = actions.loadCommands, modifier = Modifier)
             }
-            SendModePills(shownModes, sendMode, Modifier.align(handCorner(state.hand)), backdrop, state.hand)
         }
         state.notice?.let { NoticeBar(it, state, actions.dismissNotice, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
         if (bottom.composer) Column(Modifier.onFocusChanged {
@@ -338,6 +339,11 @@ fun ChatScreen(state: UiState, actions: AppActions, railed: Boolean = false) {
                 actions.closeHostFiles()
             }
             hostFocus = it.hasFocus
+        }.onPreInterceptKeyBeforeSoftKeyboard { event ->
+            // Back closes the radial skill buttons and leaves the keyboard open, which would take the key first.
+            val closes = radial.open && event.key == Key.Back
+            if (closes && event.type == KeyEventType.KeyUp) radial.close()
+            closes
         }.focusGroup()) {
             val files = state.hostDraft?.open == true
             val sheet = lastWhile(files, state)
@@ -345,7 +351,7 @@ fun ChatScreen(state: UiState, actions: AppActions, railed: Boolean = false) {
                 HostFileSheet(sheet, actions, hostEntries.getOrNull(hostActive)?.entryToken, hostPick,
                     close = { hostDismissed = true; actions.closeHostFiles() }, modifier = Modifier.onPreviewKeyEvent(onKey))
             }
-            Composer(state, actions, draft, setDraft, onKey) { send(null) }
+            Composer(state, actions, draft, setDraft, onKey, radial, radial::press)
         }
     }
 }
@@ -354,18 +360,6 @@ fun ChatScreen(state: UiState, actions: AppActions, railed: Boolean = false) {
 internal fun Modifier.floatAbove(): Modifier = layout { measurable, constraints ->
     val placeable = measurable.measure(constraints)
     layout(placeable.width, 0) { placeable.place(0, -placeable.height) }
-}
-
-/**
- * Draws [liftDp] higher, on the way to [restDp], without changing its place in the layout. Where the room its parent gives it is too
- * short for [restDp] (the keyboard is up), it is left out until it comes back down: it never lies under what it made room for.
- */
-private fun Modifier.liftedBy(restDp: Int, liftDp: () -> Float): Modifier = layout { measurable, constraints ->
-    val placeable = measurable.measure(constraints)
-    val room = (constraints.maxHeight - placeable.height).coerceAtLeast(0)
-    layout(placeable.width, placeable.height) {
-        if (restDp == 0 || restDp.dp.roundToPx() <= room) placeable.place(0, -liftDp().dp.roundToPx().coerceAtMost(room))
-    }
 }
 
 /** The head is at least this high: the mockup's row, with room for its 44dp presses. */
@@ -733,7 +727,7 @@ private fun MessageList(
     referencesEnabled: Boolean,
     sentDocuments: Map<String, dev.zigmini.core.SentDocumentState>,
     hostSupported: Boolean,
-    navLiftDp: Int,
+    radial: RadialSkills,
     corner: Alignment,
 ) {
     val list = rememberLazyListState()
@@ -851,10 +845,7 @@ private fun MessageList(
             places.getOrNull(items.size + index)?.day?.let { day -> DayLine(remember(day, today, lang) { dayLabel(day, today, lang) }) }
         }
     }
-    // Improvement 696: the two buttons move above the send mode pills that stand at this corner (240 ms as in the mockup; at
-    // once with the system's animations off and in the low-spec look, where nothing moves).
-    val navLift by animateFloatAsState(navLiftDp.toFloat(), if (LocalLowSpec.current) snap() else tween(240), label = "nav-lift")
-    Column(Modifier.align(corner).liftedBy(navLiftDp) { navLift }.padding(start = 16.dp, end = 16.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.align(corner).then(radial.scrollButtons(under = 8.dp)).padding(start = 16.dp, end = 16.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         NavButton("▲", "up", canUp, onClick = {
             scope.launch {
                 val first = list.firstVisibleItemIndex

@@ -348,11 +348,13 @@ private enum class Tool { Memo, Clip, Mic, Stop, Send }
  * photos) above the field, then the field, then the tools: the memo with its word, the clip with its menu, and at the end
  * the microphone, 중단 while an answer is written, and send, or for the left hand the mirror image of that row (ui/Hand.kt).
  * [draft] is the chat's, so the slash menu can replace it;
- * [onKey] sees hardware keys first while that menu is open. Send goes through [onSend], the chat's one send of the draft,
- * which Ultra send and Swarm send share.
+ * [onKey] sees hardware keys first while that menu is open. A press on send goes to [onSend]: it opens the radial skill buttons or
+ * sends the draft. [radial] is told where send and 중단 stand (ui/RadialSkills.kt).
  */
 @Composable
-internal fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue, onDraft: (TextFieldValue) -> Unit, onKey: (KeyEvent) -> Boolean, onSend: () -> Unit) {
+internal fun Composer(
+    state: UiState, actions: AppActions, draft: TextFieldValue, onDraft: (TextFieldValue) -> Unit, onKey: (KeyEvent) -> Boolean, radial: RadialSkills, onSend: () -> Unit,
+) {
     val pttLabel = when {
         state.recording -> sx("screens.ptt.recording")
         state.voiceBusy -> sx("screens.ptt.recognizing")
@@ -443,12 +445,13 @@ internal fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue
                 if (state.recording) ButtonKind.Stop else ButtonKind.Plain, ZigIcons.Mic, pttLabel, "ptt", Modifier.layoutId(Tool.Mic), enabled = !state.voiceBusy,
             ) { if (state.recording) actions.pttStop() else actions.pttStart() }
             if (state.chat.running) ToolButton(
-                ButtonKind.Stop, ZigIcons.Square, sx("screens.composer.interrupt"), "interrupt", Modifier.layoutId(Tool.Stop), iconSize = 14.dp, onClick = actions.interrupt,
+                ButtonKind.Stop, ZigIcons.Square, sx("screens.composer.interrupt"), "interrupt", Modifier.layoutId(Tool.Stop).then(radial.stopButton()), iconSize = 14.dp, onClick = actions.interrupt,
             )
             val sendName = sx("screens.composer.send")
-            if (sendsText(state)) ToolButton(ButtonKind.Main, ZigIcons.ArrowUp, sendName, "send", Modifier.layoutId(Tool.Send), onClick = onSend)
+            val sendPlace = Modifier.layoutId(Tool.Send).then(radial.sendButton())
+            if (sendsText(state)) ToolButton(ButtonKind.Main, ZigIcons.ArrowUp, sendName, "send", sendPlace, onClick = onSend)
             else ToolButton(
-                ButtonKind.Main, ZigIcons.ArrowUp, if (state.sendingImages) sx("screens.photo.uploading") else sendName, "send-images", Modifier.layoutId(Tool.Send),
+                ButtonKind.Main, ZigIcons.ArrowUp, if (state.sendingImages) sx("screens.photo.uploading") else sendName, "send-images", sendPlace,
                 enabled = sendReady(state), onClick = onSend,
             )
         }
@@ -460,7 +463,7 @@ internal fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue
 
 /** A tool that is its icon alone: a 44dp button that says its [name] to TalkBack. */
 @Composable
-private fun ToolButton(
+internal fun ToolButton(
     kind: ButtonKind, icon: ImageVector, name: String, tag: String, modifier: Modifier = Modifier, enabled: Boolean = true, iconSize: Dp = 18.dp, onClick: () -> Unit,
 ) {
     GlassButton(kind, onClick, modifier.semantics { contentDescription = name }.testTag(tag), enabled, corner = ButtonCorner.Tool, padding = PaddingValues(0.dp), height = TOOL_SIZE) {

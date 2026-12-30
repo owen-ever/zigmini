@@ -4,7 +4,7 @@ import androidx.compose.ui.Alignment
 
 /*
  * The hand the user holds the phone with (improvement 900). The buttons of the chat that a thumb reaches for stand on the side of
- * that hand: the tools under the field, the menu of the clip, the send mode pills and the two scroll buttons. For the left hand
+ * that hand: the tools under the field, the menu of the clip, the radial skill buttons and the two scroll buttons. For the left hand
  * their places are the mirror image of the ones for the right hand, the default. Only places change: the words, the icons, the
  * messages and every other page stay as they are, so this is no right-to-left layout, which would turn those too.
  *

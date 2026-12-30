@@ -157,9 +157,9 @@ val Zig: ZigColors
 
 /**
  * Ultra send and Swarm send (improvement 696; moving glass, work 270511de): the colours of the approved mockup's glass.
- * Only ui/SendModes.kt uses them. The glass is clear at the rim and dense behind the words, so the label keeps 4.5:1
- * over any message behind a pill at every moment of the waves (SendModeLookTest). The colours of the water itself are in
- * the layer table of ui/SendModeWaves.kt. The pills keep these colours in the light and in the dark theme.
+ * Only ui/SendModes.kt and ui/RadialSkills.kt use them. The glass is clear at the rim and dense behind the words, so the label keeps 4.5:1
+ * over any message behind a button at every moment of the waves (SendModeLookTest). The colours of the water itself are in
+ * the layer table of ui/SendModeWaves.kt. The buttons keep these colours in the light and in the dark theme.
  */
 object ZigSend {
     /** The mockup's `--rainbow` for the ring of Ultra send; the last stop repeats the first, so the sweep closes. */
@@ -190,16 +190,19 @@ object ZigSend {
     val swarmTagLine = Color(0xFF6D1620)
     val swarmTagFill = Color(0xFF1A0507)
     val swarmTagText = Color(0xFFFF9D97)
-    /** Under the Ultra tag on a light page, where its light name would not read: the dense violet of its pill. */
+    /** Under the Ultra tag on a light page, where its light name would not read: the dense violet of its button. */
     val ultraTagFill = Color(0xFF280C74)
     /** The light the glass of Ultra send catches: its highlight spot, its top highlight and its thin inner line. */
     val light = Color(0xFFFFFFFF)
-    /** The soft shadow that lifts a pill off the messages behind it. */
+    /** The soft shadow that lifts a button off what lies behind it. */
     val shadow = Color(0xFF000000)
-    /** The low-spec pills (web/theme.css, `.send-mode` under `data-lite`): the label on a plain fill. */
+    /** The pale band that the radial skill buttons stand on. */
+    fun band(dark: Boolean): Color = (if (dark) Color(0xFFFFFFFF) else Color(0xFF282C3C)).copy(alpha = 0.07f)
+
+    /** The low-spec buttons (web/theme.css, `.send-mode` under `data-lite`): the label on a plain fill. */
     val plainText = Color(0xFFFFFFFF)
 
-    /** The one fill of a low-spec pill. A press darkens it, by the step of its theme. */
+    /** The one fill of a low-spec button. A press darkens it, by the step of its theme. */
     fun plainFill(ultra: Boolean, dark: Boolean, pressed: Boolean): Color = when {
         ultra && !pressed -> Color(0xFF4326B5)
         ultra -> if (dark) Color(0xFF371D9B) else Color(0xFF2B1580)
@@ -207,7 +210,7 @@ object ZigSend {
         else -> if (dark) Color(0xFF781824) else Color(0xFF62111B)
     }
 
-    /** The 1dp line inside the edge of a low-spec pill: darker than the fill on a light page, lighter on a dark one. */
+    /** The 1dp line inside the edge of a low-spec button: darker than the fill on a light page, lighter on a dark one. */
     fun plainLine(ultra: Boolean, dark: Boolean): Color = when {
         ultra -> if (dark) Color(0xFF7E64E8) else Color(0xFF2F1890)
         else -> if (dark) Color(0xFFC4525E) else Color(0xFF6B1420)

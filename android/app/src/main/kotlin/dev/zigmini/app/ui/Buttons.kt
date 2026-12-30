@@ -287,11 +287,14 @@ internal fun Modifier.focusRing(color: Color, corner: Dp): Modifier = drawBehind
  * the liquid material and in the low-spec one. The shadow lies outside the element, as the stylesheet's does.
  *
  * The liquid material is some twenty lines and shapes. It is painted once into a layer of its own, and a frame only lays that picture down:
- * while the water of the send mode pills moves, the screen is drawn 24 times a second, and the lines of every button on it with it.
+ * while the water of the skill buttons moves, the screen is drawn 24 times a second, and the lines of every button on it with it.
  */
-internal fun Modifier.zigGlass(look: ButtonLook, corner: Dp = ButtonCorner.Text): Modifier = drawWithCache {
+internal fun Modifier.zigGlass(look: ButtonLook, corner: Dp = ButtonCorner.Text): Modifier = zigGlass(look) { corner }
+
+/** The same for corners on the move: another [corner] paints the material again and composes nothing. */
+internal fun Modifier.zigGlass(look: ButtonLook, corner: () -> Dp): Modifier = drawWithCache {
     val unit = 1.dp.toPx()
-    val radius = min(corner.toPx(), min(size.width, size.height) / 2)
+    val radius = min(corner().toPx(), min(size.width, size.height) / 2)
     val outline = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(radius))) }
     // An inset shadow without a blur falls where the outline is and the same outline a little lower is not.
     val lowered = Path().apply { addRoundRect(RoundRect(0f, EDGE_DOWN_DP * unit, size.width, size.height + EDGE_DOWN_DP * unit, CornerRadius(radius))) }
