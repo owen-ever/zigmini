@@ -1,6 +1,7 @@
 package dev.zigmini.app
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
@@ -60,8 +61,11 @@ class WorkDetailScreenTest {
     private val dismissed = mutableListOf<String>()
     private val inboxAt = mutableListOf<String>()
     private var retries = 0
-    private val actions = AppActions(openWorkDetail = { opened += it }, dismissWorkSlot = { dismissed += it }, openInboxAt = { inboxAt += it }, retryWorkDetail = { retries++ })
-    private val state = mutableStateOf(
+    private val actions = AppActions(
+        openPage = { state.value = pageShown(state.value, it) },
+        openWorkDetail = { opened += it }, dismissWorkSlot = { dismissed += it }, openInboxAt = { inboxAt += it }, retryWorkDetail = { retries++ },
+    )
+    private val state: MutableState<UiState> = mutableStateOf(
         UiState(
             screen = Screen.Chat, page = AppPage.Work, connection = GatewaySocket.State.OPEN, chat = ChatState(omo = "ready"),
             workStatus = WorkStatus(1, listOf(running, failed, done)),
@@ -146,6 +150,20 @@ class WorkDetailScreenTest {
         rule.onNodeWithTag("work-detail-id").assertTextContains("work-running")
         rule.runOnIdle { state.value = state.value.copy(workStatus = null) }
         rule.onNodeWithTag("work-detail-offline").assertIsDisplayed()
+    }
+
+    /** The detail closed with the page that was left, so nothing of it closes before the user's eyes. */
+    @Test
+    fun theWayBackToTheWorkPageShowsItsFirstScreenFromTheFirstFrameOn() {
+        show { it.copy(workDetail = WorkDetailView("work-running")) }
+        rule.onNodeWithTag("work-detail").assertIsDisplayed()
+        rule.onNodeWithTag("page-chat").performClick()
+        rule.onNodeWithTag("work-detail").assertDoesNotExist()
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithTag("status-toggle").performClick()
+        rule.mainClock.advanceTimeUntil { listOf("work-page", "work-detail").any { rule.onAllNodesWithTag(it).fetchSemanticsNodes().isNotEmpty() } }
+        rule.onNodeWithTag("work-page").assertIsDisplayed()
+        rule.onNodeWithTag("work-detail").assertDoesNotExist()
     }
 
     @Test

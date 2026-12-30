@@ -390,7 +390,7 @@ data class UiState(
     val usageSide: UsageSide = UsageSide.Left,
     /** Whether the side column of a wide screen is folded to its strip: a choice of this device, kept like [usageSide]. */
     val sideFolded: Boolean = false,
-    /** The work whose detail covers the work page (ui/WorkDetail.kt); null shows the page. It stays open while another page shows. */
+    /** The work whose detail covers the work page (ui/WorkDetail.kt); null shows the page, and also stands here while another page shows ([pageShown]). */
     val workDetail: WorkDetailView? = null,
 ) {
     val references: List<MessageReference> get() = draftReferences.takeIf { referenceConv == chat.conv }.orEmpty()
@@ -860,9 +860,15 @@ class AppModel internal constructor(
 
     private fun UiState.at(place: PagePlace) = copy(page = place.page, morePage = place.more)
 
+    /** Goes to the page that [shown] makes of the state ([pageShown], [moreShown]). A detail of a work that closes on the way takes its read with it. */
+    private fun goTo(shown: (UiState) -> UiState) {
+        _ui.update(shown)
+        if (_ui.value.workDetail == null) workDetailLoad?.cancel()
+    }
+
     /** Shows [page] (work 52664c6d): the bar and the rail, and Back, which leads to the chat. The inbox reads its list again when it opens. */
     fun openPage(page: AppPage) {
-        _ui.update { pageShown(it, page) }
+        goTo { pageShown(it, page) }
         if (page == AppPage.Inbox && _ui.value.connection == GatewaySocket.State.OPEN) {
             loadInbox(reset = true)
             reloadSecurity()
@@ -879,8 +885,8 @@ class AppModel internal constructor(
             MorePage.Accounts -> openAccounts()
             MorePage.Security -> openAllowedValues()
             MorePage.Manual -> openManual(manualLangOf(_ui.value.uiLanguage))
-            MorePage.Gateway, MorePage.Language, MorePage.Version, null -> _ui.update {
-                if (sub == MorePage.Gateway && it.activeGateway == null) it else leftMoreScreen(it).copy(page = AppPage.More, morePage = sub)
+            MorePage.Gateway, MorePage.Language, MorePage.Version, null -> goTo {
+                if (sub == MorePage.Gateway && it.activeGateway == null) it else moreShown(it, sub)
             }
         }
     }
@@ -1528,7 +1534,7 @@ class AppModel internal constructor(
     fun openManual(lang: ManualLang) {
         val gateway = _ui.value.activeGateway
         val loading = ManualView(lang)
-        _ui.update { leftMoreScreen(it).copy(page = AppPage.More, morePage = MorePage.Manual, manual = loading) }
+        goTo { moreShown(it, MorePage.Manual).copy(manual = loading) }
         scope.launch {
             val view = try {
                 when (val result = if (testHooks != null) testHooks.manual(lang) else remote { manual(lang) }) {
@@ -1714,7 +1720,7 @@ class AppModel internal constructor(
             _ui.update { it.copy(notice = tx("app.originalElsewhere", "conv" to decision.ownerConv)) }
             return
         }
-        _ui.update { pageShown(it, AppPage.Chat).copy(focusAction = decision.originalActionId) }
+        goTo { pageShown(it, AppPage.Chat).copy(focusAction = decision.originalActionId) }
         seekFocus()
     }
 
@@ -2397,7 +2403,7 @@ class AppModel internal constructor(
     fun hideSecurity(id: String) = updateSecurity { it.hide(id) }
 
     fun openAllowedValues() {
-        _ui.update { leftMoreScreen(it).let { left -> left.copy(page = AppPage.More, morePage = MorePage.Security, allowedValues = left.allowedValues.copy(open = true)) } }
+        goTo { moreShown(it, MorePage.Security).let { more -> more.copy(allowedValues = more.allowedValues.copy(open = true)) } }
         reloadAllowedValues()
         reloadSecurityBaseline()
     }
@@ -2976,7 +2982,7 @@ class AppModel internal constructor(
         else I18n.t(AccountsStrings, "accounts.failed.read", _ui.value.uiLanguage, "detail" to describe(e))
 
     fun openAccounts() {
-        _ui.update { leftMoreScreen(it).let { left -> left.copy(page = AppPage.More, morePage = MorePage.Accounts, accounts = left.accounts.copy(open = true)) } }
+        goTo { moreShown(it, MorePage.Accounts).let { more -> more.copy(accounts = more.accounts.copy(open = true)) } }
         loadAccounts()
     }
 
