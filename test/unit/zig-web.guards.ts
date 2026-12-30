@@ -28,7 +28,7 @@ const pointed = (m: Modules, run: (point: (x: number, y: number) => void, leave:
 	let moved: (ev: { clientX: number; clientY: number }) => void = () => {}, left: () => void = () => {};
 	return withDrawing(page, () => {
 		Object.assign(globalThis.document, { addEventListener: (type: string, heard: () => void) => { strictEqual(type, "pointerleave"); left = heard; } });
-		Object.defineProperty(globalThis, "addEventListener", { configurable: true, writable: true, value: (type: string, heard: typeof moved) => { strictEqual(type, "pointermove"); moved = heard; } });
+		Object.defineProperty(globalThis, "addEventListener", { configurable: true, writable: true, value: (type: string, heard: typeof moved, options: unknown) => { deepStrictEqual([type, options], ["pointermove", { passive: true }]); moved = heard; } });
 		try {
 			m.followPointer();
 			run((clientX, clientY) => { moved({ clientX, clientY }); }, () => { left(); });
@@ -134,6 +134,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		near(still.bk, 0.46, "the big bolt");
 		deepStrictEqual(m.poseOf("talk", 7, { loud: true, calm: true }), still);
 		for (const state of STATES.filter((name) => name !== "talk")) deepStrictEqual(m.poseOf(state, 1, { loud: true }), m.poseOf(state, 1));
+		// A drawing that asks for nothing gets the moving pose of a figure that stands alone.
+		for (const state of STATES) deepStrictEqual(m.poseOf(state, 0.3), m.poseOf(state, 0.3, { calm: false, tight: false, loud: false }), state);
 	} },
 	{ name: "Z07 the minis wake up one after the other when their bolt has come, and sleep again in the next state", run: (m) => {
 		const page = new LogoPage();

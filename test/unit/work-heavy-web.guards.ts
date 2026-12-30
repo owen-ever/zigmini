@@ -264,6 +264,7 @@ function drawnMark(tag: FakeNode | null | undefined, placed: { x: number; y: num
 	const [x, y, w, h] = [num(box, "x"), num(box, "y"), num(box, "width"), num(box, "height")];
 	ok(x >= placed.x && y >= placed.y && x + w <= placed.x + placed.w && y + h <= placed.y + placed.h, "the box is drawn inside its place");
 	ok(placed.w - w <= 1 && placed.h - h <= 1, "and fills it but for its stroke");
+	strictEqual(placed.h, 10, "a tag is 10 units high (web/DESIGN.md)");
 	strictEqual(num(label, "x"), placed.x + placed.w / 2, "the label is centred in the box");
 	ok(num(label, "y") > placed.y + placed.h / 2 && num(label, "y") < placed.y + placed.h, "the label's baseline is in the lower half of the box");
 	strictEqual(label.textContent, placed.label);
@@ -459,7 +460,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				const marks = marksOf(g);
 				strictEqual(marks.length, 1, "one mark a card");
 				drawnMark(marks[0], placed);
-				strictEqual(node.x + node.w - (placed.x + placed.w), m.ws.HEAVY_MARK.card.inset, "right-aligned at the card's inset");
+				deepStrictEqual([node.x + node.w - (placed.x + placed.w), placed.y - node.y], [8, 93], "right-aligned 8 units from the card's edge, on the line of the time");
 				ok(placed.y + placed.h <= node.y + node.h, `${lang} card ${node.index}: inside the card's bottom`);
 				const when = child(g, "ws-node-when");
 				const whenEnd = num(when, "x") + [...when.textContent].reduce((sum, ch) => sum + (/[\u1100-\u11ff\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/.test(ch) ? 1 : 0.58), 0) * WHEN_PX;

@@ -367,6 +367,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(scene.seat(0).getAttribute("opacity"), "0.55", "the mini of a card without a connection is grey");
 			const { most } = watchBolts(page, scene, 3000);
 			deepStrictEqual([most, scene.arrived(), scene.poses.at(-1)![1]], [0, 0, "lost"], "nothing comes back later");
+			for (const still of [{ lost: true }, { motion: false }]) {
+				scene.show("idle", [work("w1", "running"), work("w2", "running")], { returned: ["w1"], ...still });
+				strictEqual(scene.bolts().length, 0, `no report flies with ${JSON.stringify(still)}`);
+			}
 			scene.show("idle", [work("w1", "running"), work("w2", "running")]);
 			deepStrictEqual([scene.pose(), scene.seat(0).getAttribute("opacity")], ["hand", "1"], "the next list sets every pose again");
 		});
@@ -402,6 +406,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				deepStrictEqual([seen.size, graph.querySelector("svg.ws-svg")!.classes.includes("ws-lost")], [0, true], "the baseline goes with the connection");
 				const cards = graph.all.filter((node) => node.classes.includes("ws-node"));
 				deepStrictEqual(cards.map((card) => card.querySelector(".ws-node-state")?.textContent), ["확인 중", "확인 중"], "the last cards stay, checking");
+				ok(cards.every((card) => card.classes.includes("ws-unknown")), "in the look of a state nobody knows");
 				strictEqual(parts.caption.textContent, m.i18n.t("workstatus.caption.unavailable"));
 				generation = m.ws.beginGeneration(status);
 				m.ws.applyWorkStatusSnapshot(status, generation, { workStatus: frame([work("w1", "running"), work("w2", "running"), work("w3", "running")]) });
@@ -645,8 +650,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const scene = figuresOn(m, page);
 			scene.show("idle", [work("w1", "completed"), work("w2", "cancelled"), work("w3", "waiting"), work("w4", "broken")]);
 			page.advance(3000);
-			const [steps, frames, timers] = [scene.steps(), page.frames, page.timers];
+			const [steps, frames, timers, q] = [scene.steps(), page.frames, page.timers, scene.figures.hub!.q];
 			page.advance(5000);
+			near(scene.figures.hub!.q - q, 5, 0.2, "a pose goes on with the clock, however few its pictures are");
 			const pictures = scene.steps() - steps;
 			ok(pictures >= 40 && pictures <= 51, `${pictures} pictures in 5 s`);
 			ok(page.timers - timers >= pictures - 1, "a timer waits between two pictures");
@@ -683,6 +689,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				ok(dot[2] > 0, "and has a size");
 			}
 		}
+		// The bolt has a dot every 1.6 units and the lights one every 1.2, each up to a fifth of that beside its place: a strict grid looks woven.
+		for (const [dots, every, name] of [[parts[1], 1.6, "bolt"], [parts[2], 1.2, "light"]] as const) {
+			const off = Math.max(...dots.map(([x]) => Math.abs(x - Math.round(x / every * 2) * every / 2))) / every;
+			ok(off > 0.1 && off < 0.21, `the ${name} dots stand up to ${off} of their distance beside their places`);
+		}
 		for (const dot of parts.flat()) ok(!inside(dot, gap, -margin), `a dot at ${dot[0] / DOT_UNIT}, ${dot[1] / DOT_UNIT} fills the dark gap`);
 		deepStrictEqual(m.gl.dotsOf(raster(m, []), m.zig.poseOf("wait", 9, { calm: true })).map((dots) => dots.length), [0, 0, 0], "an empty picture has no dot");
 	} },
@@ -707,6 +718,88 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(full.map(([, from]) => from), other.map(([, from]) => from), "the same places for each part in both poses");
 		const empty = m.gl.packed([[], [], []], pose);
 		ok([...empty.at].every((value, i) => value === (i % 2 === 0 ? 5 * DOT_UNIT : 0)), "a pose with no dot at all keeps every place at the bolt");
+	} },
+	{ name: "F15 the big dots of the face keep clear of its dark lines, and only around the mouth do small ones go up to them", run: (m) => {
+		const eye = [-0.5, 0, -0.3, 0.15] as const, slit = [-0.1, 0.3, 0.1, 0.34] as const, dark = [0x1e, 0x18, 0x38] as const, pose = m.zig.poseOf("wait", 9, { calm: true });
+		const [dots] = m.gl.dotsOf(raster(m, [{ box: [-0.6, -0.4, 0.6, 1], rgb: [0xa9, 0x9c, 0xff] }, { box: eye, rgb: dark }, { box: slit, rgb: dark }]), pose);
+		/** How far a dot beside one of the four edges of a box is from it, in drawing units; null for a dot that faces a corner. */
+		const beside = ([x, y]: readonly number[], [left, top, right, bottom]: readonly [number, number, number, number]) => {
+			const out = [Math.max(left - x! / DOT_UNIT, x! / DOT_UNIT - right), Math.max(top - y! / DOT_UNIT, y! / DOT_UNIT - bottom)] as const;
+			return Math.min(...out) > 0 ? null : Math.max(...out) * DOT_UNIT;
+		};
+		// The mouth of this pose: 0.182 to both sides of the middle, from 0.22 to 0.472 down.
+		const atMouth = (dot: readonly number[]) => inside(dot, [-0.182, 0.22, 0.182, 0.472]);
+		const small = dots.filter((dot) => dot[2] < 1.5), big = dots.filter((dot) => dot[2] >= 1.5);
+		ok(small.length > 50 && big.length > 500, `${small.length} small and ${big.length} big dots`);
+		ok(small.every(atMouth) && !big.some(atMouth), "small dots stand around the mouth and nowhere else");
+		// A big dot looks around itself at a distance of 1 in steps of 30 degrees. Beside a corner only the look aslant meets the line, cos 30 away,
+		// and a pixel of the picture is 0.18 wide: so no big dot comes nearer than 0.68.
+		const near = 0.68;
+		for (const dot of big) for (const line of [eye, slit]) { const gap = beside(dot, line); ok(gap === null || gap > near, `a big dot is ${gap} from a dark line`); }
+		ok(small.some((dot) => { const gap = beside(dot, slit); return gap !== null && gap < near; }), "the small ones go up to the mouth");
+	} },
+	{ name: "F16 the places of a part go along one curve, so a dot has its neighbours beside it and comes to the same place in the next pose", run: (m) => {
+		const pose = m.zig.poseOf("wait", 9, { calm: true });
+		const grid = (step: number, from: number) => Array.from({ length: 1600 }, (_, i): [number, number, number] => [from + (i % 40) * step, from + Math.floor(i / 40) * step, 1]);
+		const placed = (step: number, from: number) => [...m.gl.packed([grid(step, from), [], []], pose).at.slice(0, 2 * 2359)];
+		const one = placed(10, -200), other = placed(20, 300);
+		deepStrictEqual(other, one.map((value) => (value + 200) * 2 + 300), "the same place in a pose twice as big somewhere else");
+		let way = 0;
+		for (let i = 2; i < one.length; i += 2) way += Math.hypot(one[i]! - one[i - 2]!, one[i + 1]! - one[i - 1]!);
+		ok(way / 2358 < 15, `the next place is ${way / 2358} away on a grid of 10`);
+	} },
+	{ name: "F17 a bolt for a new card leaves at Zig; a mini has eyes and no mouth, and takes the pose of its card whenever that changes", async run(m) {
+		const page = new FakePage();
+		await onPage(page, () => {
+			const scene = figuresOn(m, page);
+			scene.show("idle", []);
+			const { anchor, target } = scene.show("idle", [work("w1", "running")], { fresh: ["w1"] }).nodes[0]!;
+			let first: number | null = null;
+			page.advance(2000, () => { first ??= Number(/translate\(([-\d.]+) /.exec(scene.bolts()[0]?.getAttribute("transform") ?? "")?.[1] ?? Number.NaN) || null; });
+			ok(first !== null && Math.abs(first - anchor.x) < Math.abs(first - target.x), `the bolt starts at ${first}, between Zig at ${anchor.x} and the card at ${target.x}`);
+			const dark = (node: FakeNode) => node.all.filter((part) => part.getAttribute("stroke") === m.zig.C.night).length;
+			deepStrictEqual([dark(scene.seat(0)), dark(scene.layer.children.find((node) => node.classes.includes("ws-zig"))!)], [2, 3], "the lines of two eyes, and Zig's mouth");
+			// The rings around the dot of the exclamation mark, 0.045 wide, are drawn in the pose that calls and in no other.
+			const calls = (on: typeof scene) => on.seat(0).all.some((node) => node.getAttribute("stroke-width") === "0.045");
+			const there = figuresOn(m, page);
+			there.show("idle", [work("w1", "running")]);
+			for (const [on, mini] of [[scene, "caught its bolt"], [there, "was there from the first list"]] as const) {
+				strictEqual(calls(on), false);
+				on.show("idle", [work("w1", "waiting_input")]);
+				page.advance(500);
+				strictEqual(calls(on), true, `a mini that ${mini} calls once its work asks`);
+			}
+		});
+	} },
+	{ name: "F18 a new pose of Zig starts from its beginning while things move and is the still picture at once where nothing does; another way to show Zig changes neither", async run(m) {
+		const page = new FakePage();
+		await onPage(page, () => {
+			const scene = figuresOn(m, page), { figures } = scene, told: [string, number][] = [];
+			figures.onPose = (state: string) => void told.push([state, figures.hub!.q]);
+			scene.show("idle", []);
+			page.advance(500);
+			scene.show("running", []);
+			deepStrictEqual(told.at(-1), ["work", 0]);
+			for (const shape of ["dots", "none", "flat"] as const) {
+				page.advance(300);
+				const { q } = figures.hub!;
+				figures.setHub(shape);
+				strictEqual(figures.hub!.q, q, `${shape}: the pose goes on`);
+			}
+			scene.show("idle", [work("w1", "broken")], { motion: false });
+			const [state, q] = told.at(-1)!;
+			ok(state === "hurt" && q > 5, `${state} is told ${q} s into the pose`);
+			const zig = scene.layer.children.find((node) => node.classes.includes("ws-zig"))!;
+			const picture = () => zig.all.map((part) => ["d", "transform", "opacity", "fill", "cx", "cy", "ry"].map((name) => part.getAttribute(name)));
+			const still = picture();
+			for (const shape of ["dots", "none", "flat"] as const) { figures.setHub(shape); deepStrictEqual(picture(), still, `${shape}: Zig has its still picture already`); }
+		});
+		for (const shape of ["dots", "flat"] as const) await onPage(new FakePage(), () => {
+			const scene = figuresOn(m, new FakePage());
+			scene.figures.setHub(shape);
+			scene.show("idle", []);
+			strictEqual(scene.layer.children.find((node) => node.classes.includes("ws-zig"))!.hasAttribute("hidden"), shape === "dots", `${shape} was chosen before the first list`);
+		});
 	} },
 ];
 

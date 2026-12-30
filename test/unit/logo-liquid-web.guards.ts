@@ -40,6 +40,8 @@ const minis = (el: El) => [1, 2].map((i) => {
 	const body = el.tagged("g").find((g) => g.getAttribute("clip-path")?.endsWith(`level${i})`)), eyes = el.tagged("ellipse").filter((eye) => eye.getAttribute("rx") === "0.068");
 	return { level: Number(level.getAttribute("y")), shows: body ? body.getAttribute("opacity") === "1" : null, eye: eyes[(i - 1) * 2]!.getAttribute("fill") };
 });
+/** Everything of a picture that a pose decides; the colours are left out. */
+const picture = (el: El) => el.all().filter((node) => ["path", "ellipse", "rect", "g"].includes(node.tag)).map((node) => ["d", "transform", "opacity", "stroke-width", "cx", "cy", "ry", "y"].map((name) => node.getAttribute(name)));
 const go = (art: LogoArt, seconds: number) => { for (let i = 0; i < seconds * art.fps; i++) art.step(1 / art.fps); };
 
 export const GUARDS: readonly Guard<Modules>[] = [
@@ -82,7 +84,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await page.settled();
 		deepStrictEqual(layer.moving.map(({ startTime }) => startTime === null ? null : Math.round(startTime * 1000) / 1000), [1000, Math.round(25 * step * 1000) / 1000, null, 1010, 1010]);
 		const resumed = moves(2010);
-		el.moving = [resumed];
+		el.children[0]!.moving = [resumed];
 		page.cover(true);
 		await page.settled();
 		strictEqual(resumed.startTime, 2010, "a covered page is left alone");
@@ -201,9 +203,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				ok(has(el, pose(m, state)), state);
 				pictures.add(JSON.stringify([dark, el.tagged("path").map((path) => [path.getAttribute("d"), path.getAttribute("transform"), path.getAttribute("opacity"), path.getAttribute("fill")])]));
 				strictEqual(minis(el).every(({ eye }) => eye === m.zig.C.night), state === "hand", state);
+				const { d, opacity } = m.zig.traceOf(m.zig.TRACE[0]!, 9, true);
+				ok(opacity > 0);
+				strictEqual(el.tagged("path").some((path) => path.getAttribute("d") === d && path.getAttribute("opacity") === String(opacity)), state === "work", `${state}: the trace of the still pose`);
 			}
 			await art.ready;
-			deepStrictEqual([el.named("w").length, el.named("logo-glass").length, page.timers.size, page.frames.size, art.idle], [0, 0, 0, 0, Number.POSITIVE_INFINITY]);
+			deepStrictEqual([el.named("w").length + el.named("logo-cover").length, el.named("logo-glass").length, page.timers.size, page.frames.size, art.idle], [0, 0, 0, 0, Number.POSITIVE_INFINITY]);
 		});
 		strictEqual(pictures.size, 2 * STATES.length);
 	} },
@@ -216,6 +221,27 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		page.date = new Date(2026, 11, 26, 9);
 		page.cover(false);
 		deepStrictEqual([water(el), page.timers.size], ["violet", 0]);
+	}) },
+	{ name: "Q14 before anything moves the picture is the still one of its state, also in the colours of a new day", async run(m) {
+		for (const state of STATES) await drawn(m, { date: FRIDAY(23, 59, 50), state }, ({ page, art, el }) => {
+			const first = picture(el);
+			art.settle();
+			deepStrictEqual(picture(el), first, state);
+			go(art, 1);
+			art.settle();
+			page.pass(11_000);
+			strictEqual(water(el), "red");
+			deepStrictEqual(picture(el), first, `${state} on the next day`);
+		});
+	} },
+	{ name: "Q15 the waves of a voice go on while it listens, and a new day does not stop them", run: (m) => drawn(m, { date: FRIDAY(23, 59, 50), state: "listen" }, ({ page, art, el }) => {
+		go(art, 4);
+		const seen = new Set<string>();
+		for (let i = 0; i < 5; i++) { seen.add(JSON.stringify(picture(el))); go(art, 0.25); }
+		strictEqual(seen.size, 5);
+		const before = picture(el);
+		page.pass(11_000);
+		deepStrictEqual([water(el), picture(el)], ["red", before]);
 	}) },
 ];
 

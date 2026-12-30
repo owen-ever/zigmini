@@ -179,6 +179,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		page.pass(300);
 		deepStrictEqual(minis(page), [asleep, asleep]);
 	}) },
+	{ name: "G13 a look that is chosen while another one still loads is the one that stays, and the late drawing leaves nothing behind", run: on({}, async (_, page) => {
+		void page.mark({ "data-high": "" });
+		await page.mark({ "data-high": null });
+		deepStrictEqual([kind(page), page.heard.get("visibilitychange")!.size], [["brand"], 1]);
+	}) },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [

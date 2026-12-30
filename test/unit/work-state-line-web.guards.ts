@@ -123,6 +123,21 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(short.size, m.ws.STATE_LINE.size);
 		strictEqual(short.full, true);
 	} },
+	{ name: "a-state-a-little-too-wide-is-drawn-a-little-smaller-on-one-line-and-from-under-9px-on-it-takes-two", run: (m) => {
+		const status = m.ws.createWorkStatus(), generation = m.ws.beginGeneration(status), item = work("running");
+		m.ws.applyWorkStatusSnapshot(status, generation, { workStatus: { rev: 1, items: [item], slots: [item, null, null, null, null, null], queued: 0 } });
+		const view = m.ws.workStatusView(status, new Map(), Date.parse(AT));
+		const drawn = (stateLabel: string) => m.ws.graphLayout({ ...view, slots: view.slots.map((row) => row && { ...row, stateLabel }) }).nodes[0]!.stateLine;
+		// A Hangul glyph is one unit wide, and the line has 7.2 of them at 10px.
+		const [eight, nine] = ["가나다라마바사아", "가나다라마바사아자"] as const;
+		deepStrictEqual([m.ws.fitStateLine(eight), m.ws.fitStateLine(nine)], [{ text: eight, size: 9, full: true }, { text: nine, size: 8, full: true }]);
+		deepStrictEqual(drawn(eight), { lines: [eight], size: 9, full: true });
+		const two = drawn(nine);
+		deepStrictEqual([two.lines.length, two.lines.join(""), two.size, two.full], [2, nine, m.ws.STATE_LINE.size, true]);
+		// Too long for two lines: the second one is shortened, and the card's detail shows the whole.
+		const cut = drawn("가".repeat(20));
+		deepStrictEqual([cut.lines.length, cut.lines[1]!.endsWith("…"), cut.full], [2, true, false]);
+	} },
 	// Bug 767.
 	{ name: "a-work-that-waits-for-its-next-instruction-keeps-the-plain-waiting-word-and-says-so-in-its-reason-line", run: (m) => {
 		const texts = (["en", "ko"] as const).map((lang) => {

@@ -457,7 +457,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(after(() => r.blur()), "render");
 		strictEqual(after(() => r.input.dispatchEvent({ type: "focus" })), "render");
 		strictEqual(after(() => r.keydown("Escape")), undefined);
-		strictEqual(r.counts.autoSendCancels > 0, true);
+		const cancels = (key: string): number => { const before = r.counts.autoSendCancels; r.keydown(key); return r.counts.autoSendCancels - before; };
+		deepStrictEqual(["Shift", "ArrowLeft", "Escape"].map(cancels), [0, 0, 1]);
 		for (const extra of [{ metaKey: true }, { altKey: true }]) r.keydown("Enter", { ...ENTER, ...extra });
 		deepStrictEqual(r.modes, ["ultra", "swarm"]);
 		// ArrowUp brings an earlier message back into the empty composer.

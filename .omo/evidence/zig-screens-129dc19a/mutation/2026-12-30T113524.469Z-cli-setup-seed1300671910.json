@@ -1,0 +1,234 @@
+{
+  "target": "plan todo 10 zigmini setup (src/cli/setup.ts, src/model-accounts.ts)",
+  "seed": 1300671910,
+  "slice": null,
+  "count": 20,
+  "candidates": 185,
+  "excluded": {
+    "src/model-accounts.ts#statement-deletion#0#return 0;": "providerCount's catch branch: without it auth stays undefined, and the next line returns the same 0 for a non-object"
+  },
+  "ms": 14300,
+  "results": [
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (port !== null) {",
+      "file": "src/cli/setup.ts",
+      "line": 317,
+      "operator": "equality-flip",
+      "before": "\tif (port !== null) {",
+      "after": "\tif (port === null) {",
+      "killedBy": "the interactive --engine-only language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 117
+    },
+    {
+      "id": "src/model-accounts.ts#equality-flip#0#return kind === \"npm\" ? { providers: providerCount(dir) } : {};",
+      "file": "src/model-accounts.ts",
+      "line": 40,
+      "operator": "equality-flip",
+      "before": "\treturn kind === \"npm\" ? { providers: providerCount(dir) } : {};",
+      "after": "\treturn kind !== \"npm\" ? { providers: providerCount(dir) } : {};",
+      "killedBy": "provider counting reads only object entries of auth.json and health reports it for npm installs only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 197
+    },
+    {
+      "id": "src/cli/setup.ts#boolean-flip#0#options[BOOLEAN_FLAGS[flag as keyof typeof BOOLEAN_FLAGS]] = true;",
+      "file": "src/cli/setup.ts",
+      "line": 111,
+      "operator": "boolean-flip",
+      "before": "\t\t\toptions[BOOLEAN_FLAGS[flag as keyof typeof BOOLEAN_FLAGS]] = true;",
+      "after": "\t\t\toptions[BOOLEAN_FLAGS[flag as keyof typeof BOOLEAN_FLAGS]] = false;",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 113
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#lines.length = 0;",
+      "file": "src/cli/setup.ts",
+      "line": 527,
+      "operator": "number-shift",
+      "before": "\t\t\tlines.length = 0;",
+      "after": "\t\t\tlines.length = 1;",
+      "killedBy": "bug 441: on a terminal, an Enter or leftover text typed before the license question does not answer it; the line typed after it does: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 193
+    },
+    {
+      "id": "src/cli/setup.ts#negation-removal#0#if (!trimmed.includes(\"=\") || !(key in updates)) return line;",
+      "file": "src/cli/setup.ts",
+      "line": 176,
+      "operator": "negation-removal",
+      "before": "\t\tif (!trimmed.includes(\"=\") || !(key in updates)) return line;",
+      "after": "\t\tif (trimmed.includes(\"=\") || !(key in updates)) return line;",
+      "killedBy": "config.env merging sets only the given keys and keeps every other line: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 123
+    },
+    {
+      "id": "src/model-accounts.ts#logical-flip#0#if (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "file": "src/model-accounts.ts",
+      "line": 20,
+      "operator": "logical-flip",
+      "before": "\tif (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "after": "\tif (typeof auth !== \"object\" && auth === null || Array.isArray(auth)) return 0;",
+      "killedBy": "provider counting reads only object entries of auth.json and health reports it for npm installs only: Object.values requires that input parameter not be null or undefined",
+      "verdict": "killed",
+      "ms": 193
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#1#return major > min[0] || (major === min[0] && minor >= min[1]);",
+      "file": "src/cli/setup.ts",
+      "line": 137,
+      "operator": "logical-flip",
+      "before": "\treturn major > min[0] || (major === min[0] && minor >= min[1]);",
+      "after": "\treturn major > min[0] || (major === min[0] || minor >= min[1]);",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: 1.3.9",
+      "verdict": "killed",
+      "ms": 114
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#if (options.domain !== undefined && options.access !== \"domain\") return message(lang, \"domainTogether\");",
+      "file": "src/cli/setup.ts",
+      "line": 123,
+      "operator": "statement-deletion",
+      "before": "\tif (options.domain !== undefined && options.access !== \"domain\") return message(lang, \"domainTogether\");",
+      "after": "",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: --domain https://x.example",
+      "verdict": "killed",
+      "ms": 116
+    },
+    {
+      "id": "src/cli/setup.ts#boolean-flip#0#let started = false;",
+      "file": "src/cli/setup.ts",
+      "line": 497,
+      "operator": "boolean-flip",
+      "before": "\tlet started = false;",
+      "after": "\tlet started = true;",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10042
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#lines.push(partial.slice(0, newline));",
+      "file": "src/cli/setup.ts",
+      "line": 510,
+      "operator": "number-shift",
+      "before": "\t\t\t\tlines.push(partial.slice(0, newline));",
+      "after": "\t\t\t\tlines.push(partial.slice(1, newline));",
+      "killedBy": "bug 441: on a terminal, an Enter or leftover text typed before the license question does not answer it; the line typed after it does: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 203
+    },
+    {
+      "id": "src/cli/setup.ts#boolean-flip#0#if (!existsSync(paths.voiceSettingFile)) writeVoiceSetting(paths.voiceSettingFile, false);",
+      "file": "src/cli/setup.ts",
+      "line": 457,
+      "operator": "boolean-flip",
+      "before": "\tif (!existsSync(paths.voiceSettingFile)) writeVoiceSetting(paths.voiceSettingFile, false);",
+      "after": "\tif (!existsSync(paths.voiceSettingFile)) writeVoiceSetting(paths.voiceSettingFile, true);",
+      "killedBy": "a first setup builds the home, a 0600 token, config.env, voice off, then starts the services: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 123
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (key !== undefined) deps.out(message(lang, key));",
+      "file": "src/cli/setup.ts",
+      "line": 248,
+      "operator": "equality-flip",
+      "before": "\t\tif (key !== undefined) deps.out(message(lang, key));",
+      "after": "\t\tif (key === undefined) deps.out(message(lang, key));",
+      "killedBy": "the interactive --engine-only language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 115
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#1#if (value === undefined || value === \"\" || value.startsWith(\"--\")) return message(lang, \"missingValue\", { flag });",
+      "file": "src/cli/setup.ts",
+      "line": 116,
+      "operator": "logical-flip",
+      "before": "\t\tif (value === undefined || value === \"\" || value.startsWith(\"--\")) return message(lang, \"missingValue\", { flag });",
+      "after": "\t\tif (value === undefined || value === \"\" && value.startsWith(\"--\")) return message(lang, \"missingValue\", { flag });",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: --agent-dir --accept-license",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (access !== null) Object.assign(updates, appPortEnv(paths.ports.app));",
+      "file": "src/cli/setup.ts",
+      "line": 452,
+      "operator": "equality-flip",
+      "before": "\tif (access !== null) Object.assign(updates, appPortEnv(paths.ports.app));",
+      "after": "\tif (access === null) Object.assign(updates, appPortEnv(paths.ports.app));",
+      "killedBy": "a first setup builds the home, a 0600 token, config.env, voice off, then starts the services: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 123
+    },
+    {
+      "id": "src/cli/setup.ts#negation-removal#0#while (lines.length === 0 && !ended) await new Promise<void>((resolve) => { waiting = resolve; });",
+      "file": "src/cli/setup.ts",
+      "line": 531,
+      "operator": "negation-removal",
+      "before": "\t\twhile (lines.length === 0 && !ended) await new Promise<void>((resolve) => { waiting = resolve; });",
+      "after": "\t\twhile (lines.length === 0 && ended) await new Promise<void>((resolve) => { waiting = resolve; });",
+      "killedBy": "bug 441: on a terminal, an Enter or leftover text typed before the license question does not answer it; the line typed after it does: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 189
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#if (isWindows(platform.platform) && platform.gitBash === null) return message(lang, \"gitBashMissing\");",
+      "file": "src/cli/setup.ts",
+      "line": 145,
+      "operator": "logical-flip",
+      "before": "\tif (isWindows(platform.platform) && platform.gitBash === null) return message(lang, \"gitBashMissing\");",
+      "after": "\tif (isWindows(platform.platform) || platform.gitBash === null) return message(lang, \"gitBashMissing\");",
+      "killedBy": "borrowed: platform check: Windows x64 passes, Windows ARM has its own sentence, Intel Mac and Linux keep today's: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 207
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (answer.trim() === \"2\" || answer.trim() === \"ko\") { lang = \"ko\"; break; }",
+      "file": "src/cli/setup.ts",
+      "line": 304,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (answer.trim() === \"2\" || answer.trim() === \"ko\") { lang = \"ko\"; break; }",
+      "after": "\t\t\tif (answer.trim() !== \"2\" || answer.trim() === \"ko\") { lang = \"ko\"; break; }",
+      "killedBy": "the interactive --engine-only language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 125
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#if (options.access === \"domain\" && options.domain === undefined) return message(lang, \"domainRequired\");",
+      "file": "src/cli/setup.ts",
+      "line": 124,
+      "operator": "statement-deletion",
+      "before": "\tif (options.access === \"domain\" && options.domain === undefined) return message(lang, \"domainRequired\");",
+      "after": "",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: --access domain",
+      "verdict": "killed",
+      "ms": 109
+    },
+    {
+      "id": "src/cli/setup.ts#relational-flip#0#return major > min[0] || (major === min[0] && minor >= min[1]);",
+      "file": "src/cli/setup.ts",
+      "line": 137,
+      "operator": "relational-flip",
+      "before": "\treturn major > min[0] || (major === min[0] && minor >= min[1]);",
+      "after": "\treturn major >= min[0] || (major === min[0] && minor >= min[1]);",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: 1.3.9",
+      "verdict": "killed",
+      "ms": 108
+    },
+    {
+      "id": "src/model-accounts.ts#equality-flip#1#return Object.values(auth).filter((entry) => typeof entry === \"object\" && entry !== null).length;",
+      "file": "src/model-accounts.ts",
+      "line": 21,
+      "operator": "equality-flip",
+      "before": "\treturn Object.values(auth).filter((entry) => typeof entry === \"object\" && entry !== null).length;",
+      "after": "\treturn Object.values(auth).filter((entry) => typeof entry === \"object\" && entry === null).length;",
+      "killedBy": "provider counting reads only object entries of auth.json and health reports it for npm installs only: {\"a\":{\"k\":1},\"b\":{},\"c\":\"x\",\"d\":null}",
+      "verdict": "killed",
+      "ms": 193
+    }
+  ],
+  "survivors": []
+}
