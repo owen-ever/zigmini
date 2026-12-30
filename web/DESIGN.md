@@ -110,6 +110,23 @@ the gateway stores the default name of its language once at first start, and the
 most 20 display-width units, Hangul/CJK 2 and ASCII 1; a name too wide stays red and is not saved). The main session reads the name
 at the start of each turn, and the 작업 상태 hub shows it when WebGL is unavailable.
 
+The built-in picture of the agent is Zig of the BI (`zigmini-profile.svg`, improvement 933): body `#A99CFF`, face `#1E1838`, bolt `#FFD02E`,
+or `#F5B700` on a light ground. The one file has four views, and style.css picks one by the size and the ground. The two ground views take the
+bolt that fits the `color-scheme` of their place, so no rule asks for the theme (section 2). A picture the user chose has
+another address (`/api/profile/icon?v=…`), so no rule reaches it. app.js tells the two apart by that address too: keep the file's name.
+
+| View | For | Where |
+| --- | --- | --- |
+| the file alone | more than 24px, a ground that is dark in both themes | the head of the page (38px on `--badge`) |
+| `#ground` | more than 24px, the page's own ground | the picture editor (64px) |
+| `#small` | 24px and less, dark in both themes: a larger face and bolt, no mouth | the chat (22px on `--badge`) |
+| `#small-ground` | 24px and less, the page's own ground | the menu (20px); the rows of a work's conversation, on white in both themes, so they set `color-scheme: light` |
+
+The icon of the browser's tab is `zigmini-tab.svg`, named by both pages (`index.html` and the setup page, `onboarding-bootstrap/index.html`): Zig
+without a mouth on the deep violet of the BI (`#4F3AA0` to `#322566`). A tab may be light or dark, and without a ground of its own the bolt is lost on
+a light one. The body is wider than in the BI's icon and the pupils stand on the middle of a pixel at 16px, else both eyes blur. It is always Zig,
+also with a picture of the user's own, and it does not change with the state.
+
 Head of the chat: the agent's icon and name, then the model, New session and "…" without boxes, divided by thin lines. "…" holds
 voice, the subscription usage, the event log and the agents. The composer shows Send alone; while an answer is written Stop stands
 beside it. The clip opens a menu: images, a file of this computer, a message to refer to, a skill or command. The menu starts where the clip

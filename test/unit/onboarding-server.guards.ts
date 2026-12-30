@@ -209,7 +209,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual((await request(page, "/api/setup/consent", { host, cookie: client.cookie }, "POST")).status, 403);
 		});
 	}) },
-	{ name: "every stylesheet and script the page names is served by its own server, and its look, its logo and its step list are the web app's own files", run: async (m) => withBox(async (box) => {
+	{ name: "every stylesheet, script and icon the page names is served by its own server, and its look, its logo and its step list are the web app's own files", run: async (m) => withBox(async (box) => {
 		const { page } = bare(m, box);
 		await closing(page, async () => {
 			const client = await openPage(page.url);
@@ -218,14 +218,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual([index.status, index.headers.get("content-type"), index.headers.get("cache-control")], [200, "text/html; charset=utf-8", "no-store"]);
 			// Whatever the page names, this server has it: a link to a file it does not serve would leave the first page without its look.
 			const named = [...(await index.text()).matchAll(/<(?:link|script)\b[^>]*\b(?:href|src)="([^"]+)"|\bfrom "([^"]+)"/g)].map((match) => (match[1] ?? match[2])!);
-			deepStrictEqual(named, ["/vendor/pretendard-1.3.9/pretendardvariable.css", "/font.css", "/theme.css", "/icons.css", "/logo.css", "/setup-steps.css", "/style.css", "/app.js", "/logo.js"]);
+			deepStrictEqual(named, ["/zigmini-tab.svg", "/vendor/pretendard-1.3.9/pretendardvariable.css", "/font.css", "/theme.css", "/icons.css", "/logo.css", "/setup-steps.css", "/style.css", "/app.js", "/logo.js"]);
 			// The logo's module names one more.
 			named.push(...[...readFileSync(join(WEB, "logo.js"), "utf8").matchAll(/^import .* from "\.(\/[^"]+)";$/gm)].map((match) => match[1]!));
 			strictEqual(named.at(-1), "/sendwaves.js");
 			for (const path of named) {
 				const res = await request(page, path, proof);
 				deepStrictEqual([path, res.status, res.headers.get("content-type"), res.headers.get("cache-control")],
-					[path, 200, path.endsWith(".js") ? "text/javascript; charset=utf-8" : "text/css; charset=utf-8", "no-store"]);
+					[path, 200, path.endsWith(".svg") ? "image/svg+xml" : path.endsWith(".js") ? "text/javascript; charset=utf-8" : "text/css; charset=utf-8", "no-store"]);
 				strictEqual((await request(page, path, { host: proof.host })).status, 403, path);
 				strictEqual((await request(page, path, proof, "POST")).status, 404, path);
 			}

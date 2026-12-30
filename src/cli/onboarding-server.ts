@@ -37,6 +37,7 @@ const ASSETS: Readonly<Record<string, { readonly file: string; readonly type: st
 	"/logo.js": { file: join(WEB_DIR, "logo.js"), type: "text/javascript; charset=utf-8" },
 	"/sendwaves.js": { file: join(WEB_DIR, "sendwaves.js"), type: "text/javascript; charset=utf-8" },
 	"/font.css": { file: join(WEB_DIR, "font.css"), type: "text/css; charset=utf-8" },
+	"/zigmini-tab.svg": { file: join(WEB_DIR, "zigmini-tab.svg"), type: "image/svg+xml" },
 	[FONT_CSS]: { file: join(WEB_DIR, FONT_CSS), type: "text/css; charset=utf-8" },
 	[FONT_FILE]: { file: join(WEB_DIR, FONT_FILE), type: "font/woff2" },
 };

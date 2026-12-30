@@ -84,6 +84,12 @@ button:disabled { cursor: default; }
 #agent-profile { min-height: 42px; margin: -10px 9px 0; padding: 14px 6px 4px 10px; border-radius: 0 0 14px 14px; background: var(--bar); box-shadow: inset 0 0 0 1px var(--line); }
 .avatar { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 11px; background: var(--chip); color: var(--ink); font-size: 13px; font-weight: 700; overflow: hidden; }
 .avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* The built-in picture of the agent. Every avatar is 24px or less and shows the view of web/zigmini-profile.svg with the larger face. On the
+   page's own ground the picture takes the bolt that fits the color-scheme there. A picture the user chose has another address, so none of these
+   rules reaches it. */
+.avatar img[src="zigmini-profile.svg"] { content: url("zigmini-profile.svg#small"); }
+.agent-avatar img[src="zigmini-profile.svg"] { content: url("zigmini-profile.svg#small-ground"); }
+.icon-editor-preview[src="zigmini-profile.svg"] { content: url("zigmini-profile.svg#ground"); }
 .agent-avatar { width: 20px; height: 20px; border-radius: 6px; font-size: 12px; cursor: pointer; }
 .me-text { flex: 1; min-width: 0; }
 .agent .me-text { display: flex; align-items: baseline; gap: 4px; }

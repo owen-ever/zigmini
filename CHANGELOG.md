@@ -4,6 +4,13 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- New (improvement 933, work 6ced0992): the default agent has a new picture. It is Zig, the character of the new BI: light violet, with a yellow bolt over the head. Why: the new BI took the place of the black and white robot head, and the old picture was hard to read where it is small.
+  - On the web it stands in the chat, in the menu, in the head of the page, in the picture editor and in the conversation of a work. In the app it stands in the list where you switch gateways, on **Work status** and in **More**, and beside an answer on a wide screen.
+  - The tab of your browser has an icon now: Zig on a violet ground, on the web page and on the page of the first setup. Before, there was none, so the tab was hard to find among others. It stays Zig when you choose a picture of your own.
+  - The app has a new icon. With themed icons (Android 13 and later) it takes the colors of your phone; the old one couldn't. The start screen shows the same icon.
+  - Notifications of the app have Zig as their small icon instead of Android's own signs. For a question, Zig is an exclamation mark. A gateway with the default picture now also has Zig as the large picture.
+  - At 24 pixels and less Zig has a larger face and no mouth, and on a light ground the bolt is darker, so that you can still read both.
+  - A picture you chose for the agent stays, and so do the icons of registered agents. The default picture was never saved with your settings, so the new one shows after the update. Nothing to do on your side. The icon in the README is new too; its screenshots still show the old screens.
 - New (improvement 924, work 8f3d9769): send in two presses on the web page. A press on **Send** turns it into **Plain** and opens the radial skill buttons, **Swarm** and **Ultra**, around it. The next press sends. Why: the two buttons used to stand beside the input box for as long as you typed. They covered what waits in the side column, and the messages on a phone. By the time you press Send, your text is finished.
   - Two quick presses in the same spot are a plain send, and it goes out once. Enter still sends at once, and so do the shortcuts for Ultra send and Swarm send.
   - A press anywhere else, or Esc, closes the buttons and keeps your text. **Stop** works while they are open.

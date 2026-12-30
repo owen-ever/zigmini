@@ -1,7 +1,6 @@
 package dev.zigmini.app.ui
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Paint
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
@@ -25,6 +24,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
@@ -171,9 +171,8 @@ internal fun ParticleHub(widthDp: Float, heightDp: Float, cx: Float, cy: Float, 
     val context = LocalContext.current
     // The agent's custom icon (improvement 87) is sampled at a fixed size, so a large upload costs no more than the built-in picture.
     val cloud = remember(icon) {
-        val options = BitmapFactory.Options().apply { inScaled = false }
         val bitmap = icon?.asAndroidBitmap()?.let { Bitmap.createScaledBitmap(it, ICON_SAMPLE_PX, ICON_SAMPLE_PX, true) }
-            ?: BitmapFactory.decodeResource(context.resources, R.drawable.zigmini_profile, options)
+            ?: context.getDrawable(R.drawable.zigmini_profile)!!.toBitmap(ICON_SAMPLE_PX, ICON_SAMPLE_PX)
         val pixels = IntArray(bitmap.width * bitmap.height)
         bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
         sampleIcon(pixels, bitmap.width, bitmap.height)
