@@ -467,20 +467,14 @@ class WorkStatusScreenTest {
         mutableListOf<TextLayoutResult>().also { node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }.single()
     }
 
-    /**
-     * Whether any card title node reading exactly [title] is cut short: more lines than allowed (ellipsized) or a line drawn
-     * past the text's own width. [TextLayoutResult.didOverflowWidth] is not used: with phrase line breaking it reports true
-     * for a one-line title that ends well inside its box.
-     */
+    /** Whether any card title node reading exactly [title] is cut short. */
     private fun overflows(title: String) = titleLayouts(title).also { layouts ->
         if (layouts.isEmpty()) {
             val shown = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true).fetchSemanticsNodes()
                 .map { node -> node.config[SemanticsProperties.Text].joinToString("") { it.text } }
             throw AssertionError("the card title '$title' is shown; shown texts: $shown")
         }
-    }.any { layout ->
-        layout.didOverflowHeight || (0 until layout.lineCount).any { line -> layout.isLineEllipsized(line) || layout.getLineRight(line) > layout.size.width + 1f }
-    }
+    }.any { it.isCutShort() }
 
     private fun describe(title: String) = titleLayouts(title).joinToString { "lines=${it.lineCount} size=${it.size} max=${it.layoutInput.constraints.maxWidth} " +
         "overflowW=${it.didOverflowWidth} overflowH=${it.didOverflowHeight} lineEnds=${(0 until it.lineCount).map { l -> it.getLineEnd(l) to it.getLineRight(l) }}" }
@@ -1127,3 +1121,11 @@ class WorkStatusScreenTest {
         rule.onNodeWithText("Tap to clear", substring = true).assertDoesNotExist()
     }
 }
+
+/**
+ * Whether the text is cut short: more lines than allowed (ellipsized) or a line drawn past the text's own width.
+ * [TextLayoutResult.didOverflowWidth] is not used, and so neither is hasVisualOverflow: it compares the text with the widest it was
+ * allowed to be, so it reports true for a line that ends well inside its box.
+ */
+internal fun TextLayoutResult.isCutShort(): Boolean =
+    didOverflowHeight || (0 until lineCount).any { line -> isLineEllipsized(line) || getLineRight(line) > size.width + 1f }
