@@ -45,7 +45,9 @@
 
 ## 지그의 모습 그림
 
-운영자가 세 번째 시안에 그림 하나를 더 넣어 달라고 했습니다. 두 번째 시안의 그림을 되살렸습니다. 한국어 그림은 `efc03a2d4`의 것과 같은 파일이고, 영어 그림은 이름 두 개만 바꿨습니다: Running은 In progress, Completed는 Done. 이 이름은 938이 같은 배포에 들어가야 화면과 같아집니다.
+운영자가 세 번째 시안에 그림 하나를 더 넣어 달라고 했습니다. 두 번째 시안의 그림을 되살렸습니다. 한국어 그림은 `efc03a2d4`의 것과 같은 파일이고, 영어 그림은 이름 세 개만 바꿨습니다: Running은 In progress, Completed는 Done, Not connected는 Disconnected. 앞의 두 이름은 938(`c0a6756f4`)이 같은 배포에 들어가야 화면과 같아집니다.
+
+그림의 이름 여덟 개를 `c0a6756f4`의 사전과 견줬습니다. 일곱 개는 `web/i18n/workstatus.js`의 상태 이름과 같고, Disconnected는 `web/i18n/insight.js`의 `workpage.offline`과 같습니다.
 
 **다시 찍을 것:** 영어 화면. 작업 상태가 아직 "Running"입니다. 웹의 이름을 "In progress"로 맞추는 938이 들어간 뒤에 찍습니다.
 

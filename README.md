@@ -79,7 +79,7 @@ On the work status screen, the bolt tells you how things stand.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/owen-ever/zigmini/main/docs/images/states-dark.en.svg">
-    <img src="docs/images/states-light.en.svg" alt="Eight poses of Zig. Idle: the bolt lies on its head and the eyes are closed. Waiting: the bolt floats over its head. In progress: the bolt darts in a zigzag. Waiting for child tasks: two minis have the bolts. Waiting for input: Zig is upside down like an exclamation mark, and the bolt is the dot. Done: smiling eyes. Broken: the bolt is in two pieces. Not connected: Zig is gray and the bolt lies on the ground." width="100%">
+    <img src="docs/images/states-light.en.svg" alt="Eight poses of Zig. Idle: the bolt lies on its head and the eyes are closed. Waiting: the bolt floats over its head. In progress: the bolt darts in a zigzag. Waiting for child tasks: two minis have the bolts. Waiting for input: Zig is upside down like an exclamation mark, and the bolt is the dot. Done: smiling eyes. Broken: the bolt is in two pieces. Disconnected: Zig is gray and the bolt lies on the ground." width="100%">
   </picture>
 </p>
 
