@@ -7,8 +7,8 @@ import androidx.compose.ui.Alignment
  * The hand the user holds the phone with (improvement 900). The buttons of the chat that a thumb reaches for stand on the side of
  * that hand: the tools under the field, the menu of the clip, the radial skill buttons and the two scroll buttons. For the left hand
  * their places are the mirror image of the ones for the right hand, the default. Only places change: the words, the icons and every
- * other page stay as they are, and my messages stay at the right for both hands and only leave the scroll buttons their room there
- * ([mineEnd]). So this is no right-to-left layout, which would turn those too.
+ * other page stay as they are, and my messages stay at the right for both hands and only leave the scroll buttons their room on the
+ * side of the hand ([mineRoom]). So this is no right-to-left layout, which would turn those too.
  *
  * The choice belongs to the device and not to a gateway, like the theme (ui/Look.kt), and is kept beside it (GatewayStore.KEY_HAND).
  *
@@ -44,12 +44,11 @@ internal fun handCorner(hand: Hand): Alignment {
 }
 
 /**
- * How far before the right edge of the chat my message ends (improvement 919), in dp. For the right hand the scroll buttons stand there,
- * [nav] from the edge and [size] wide, and it ends at their middle. For the left hand they stand at the other side, and it ends with
- * the [page].
+ * How far from the edge at one [side] of the chat my messages keep (improvement 919), in dp. On the side of the [hand] stand the scroll
+ * buttons, [nav] from the edge and [size] wide, and my messages go to their middle at most. The other side has the edge of the [page].
  */
-internal fun mineEnd(hand: Hand, page: Float, nav: Float, size: Float): Float {
-    if (hand.left) return page
+internal fun mineRoom(hand: Hand, side: Hand, page: Float, nav: Float, size: Float): Float {
+    if (hand.left != side.left) return page
     return nav + size / 2
 }
 

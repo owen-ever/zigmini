@@ -40,9 +40,9 @@ import org.robolectric.annotation.GraphicsMode
 import java.time.Instant
 
 /**
- * My messages beside the scroll buttons (improvement 919): for the right hand everything of mine ends at the middle of the two buttons,
- * and the words and the time end where a button begins. For the left hand the buttons stand at the other side, and my messages end with
- * the page. The screens are tall, so every message shows and none lies under a button.
+ * My messages beside the scroll buttons (improvement 919). The buttons stand on the side of the hand: there everything of mine goes to
+ * the middle of the two buttons at most, and the words and the time keep beside a button. At the other side it goes to the page. Both
+ * hands keep the same rule, one the mirror image of the other. The screens are tall, so every message shows and none lies under a button.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -87,29 +87,62 @@ class MyMessagePlaceTest {
 
     private fun words(text: String): Rect = rule.onNodeWithText(text).shown().boundsInRoot
 
-    /** Where each thing of mine ends in the picture of the screen: the last pixel of the row through its middle that is not the page. */
-    private fun ends(): Map<String, Float> {
+    /** The room beside something: [near] on the side of the hand, [far] on the other side, and [right] at the right for both hands. */
+    private class Room(val near: Float, val far: Float, val right: Float)
+
+    private fun beside(hand: Hand, left: Float, right: Float): Room {
+        val chat = place("messages")
+        val (atLeft, atRight) = left - chat.left to chat.right - right
+        return if (hand.left) Room(atLeft, atRight, atRight) else Room(atRight, atLeft, atRight)
+    }
+
+    private fun Rect.beside(hand: Hand) = beside(hand, left, right)
+
+    /** The room beside each thing of mine in the picture of the screen: the pixels of the row through its middle that are not the page. */
+    private fun picturedRooms(hand: Hand): Map<String, Room> {
         val chat = place("messages")
         val view = rule.activity.window.decorView
         val picture = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }
         val mine = listOf(short, long, waits).associateWith { rule.onNodeWithText(it).shown() } +
             listOf("sent-reference-1", "chat-image", "sent-host-${SENT_DOCUMENT.id}").associateWith { rule.onNodeWithTag(it).shown() }
         return mine.mapValues { (_, node) ->
-            val y = node.boundsInWindow.center.y.toInt()
+            val (middle, y) = node.boundsInWindow.center.let { it.x.toInt() to it.y.toInt() }
             // The side column's line stands inside the edge of the chat, so the bare page is read 8dp before it.
             val bare = (chat.right - dp(8)).toInt()
             val page = picture.getPixel(bare, y)
-            (node.boundsInWindow.center.x.toInt() until bare).last { picture.getPixel(it, y) != page } + 1f
+            fun drawn(x: Int) = picture.getPixel(x, y) != page
+            beside(hand, ((chat.left + dp(8)).toInt()..middle).first(::drawn).toFloat(), (middle until bare).last(::drawn) + 1f)
         }
     }
 
-    private fun besideTheButtons(fontScale: Float = 1f) {
-        show(Hand.Right, fontScale)
+    private fun besideTheButtons(hand: Hand, fontScale: Float = 1f) {
+        show(hand, fontScale)
         val button = place("nav-up")
         assertEquals("the two buttons stand under each other", button.center.x, place("nav-down").center.x, 0f)
-        for ((what, end) in ends()) assertEquals("$what ends at the middle of the buttons", button.center.x, end, 1f)
-        for (text in listOf(short, long, waits)) assertEquals("the words end 2dp under the rim of a button: $text", button.left + dp(2), words(text).right, 1f)
-        for ((seq, text) in listOf(1 to short, 2 to long)) assertEquals("the time ends with the words: $text", words(text).right, place("reference-action-$seq").right, 1f)
+        val line = beside(hand, button.center.x, button.center.x).near
+        val page = dp(18)
+        for ((what, room) in picturedRooms(hand)) {
+            assertTrue("$what goes to the middle of the buttons at most: ${room.near} of $line", room.near >= line - 1f)
+            assertEquals("$what stands at the right", if (hand.left) page else line, room.right, 1f)
+            if (what != long && !what.startsWith("sent-")) continue
+            // Only these are as wide as the chat lets them be.
+            assertEquals("$what reaches the middle of the buttons", line, room.near, 1f)
+            assertEquals("$what reaches the page at the other side", page, room.far, 1f)
+        }
+        val rim = line + button.width / 2 - dp(2)
+        for (text in listOf(short, long, waits)) {
+            val room = words(text).beside(hand)
+            assertTrue("the words keep beside a button, 2dp under its rim: $text: ${room.near} of $rim", room.near >= rim - 1f)
+            assertEquals("the words stand at the right: $text", if (hand.left) page + dp(16) else rim, room.right, 1f)
+        }
+        val lines = words(long).beside(hand)
+        assertEquals("the lines of a long bubble reach a button", rim, lines.near, 1f)
+        assertEquals("the lines of a long bubble reach its other side", page + dp(16), lines.far, 1f)
+        for (seq in 1..2) {
+            val time = place("reference-action-$seq").beside(hand)
+            assertTrue("the time keeps beside a button: ${time.near} of $rim", time.near >= rim - 1f)
+            assertEquals("the time stands at the right", if (hand.left) page else rim, time.right, 1f)
+        }
         val chat = place("messages")
         assertTrue("a long bubble keeps most of the chat for its words: ${words(long)} of $chat", words(long).width >= chat.width * 0.7f)
         val read = mutableListOf<TextLayoutResult>()
@@ -117,22 +150,23 @@ class MyMessagePlaceTest {
         assertEquals("the last word under the message stands whole on its line", 1 to false, read.single().run { lineCount to isCutShort() })
     }
 
-    @Test fun forTheRightHandMyMessagesEndAtTheMiddleOfTheScrollButtons() = besideTheButtons()
+    @Test fun forTheRightHandMyMessagesEndAtTheMiddleOfTheScrollButtons() = besideTheButtons(Hand.Right)
 
     @Test
     @Config(qualifiers = "w320dp-h2400dp-xxhdpi")
-    fun theyDoSoWithTheLargestTextOnTheNarrowestPhone() = besideTheButtons(fontScale = 2f)
+    fun theyDoSoWithTheLargestTextOnTheNarrowestPhone() = besideTheButtons(Hand.Right, fontScale = 2f)
 
     @Test
     @Config(qualifiers = "w932dp-h1600dp-xhdpi")
-    fun theyDoSoBesideTheColumnOfAnUnfoldedPhone() = besideTheButtons()
+    fun theyDoSoBesideTheColumnOfAnUnfoldedPhone() = besideTheButtons(Hand.Right)
+
+    @Test fun forTheLeftHandMyMessagesBeginAtTheMiddleOfTheScrollButtons() = besideTheButtons(Hand.Left)
 
     @Test
-    fun forTheLeftHandMyMessagesEndWithThePage() {
-        show(Hand.Left)
-        val edge = place("messages").right - dp(18)
-        for ((what, end) in ends()) assertEquals("$what ends 18dp before the edge", edge, end, 1f)
-        for (text in listOf(short, long, waits)) assertEquals("the words end 16dp before the line: $text", edge - dp(16), words(text).right, 1f)
-        for (seq in 1..2) assertEquals("the time ends at the line", edge, place("reference-action-$seq").right, 1f)
-    }
+    @Config(qualifiers = "w320dp-h2400dp-xxhdpi")
+    fun theLeftHandHasItWithTheLargestTextOnTheNarrowestPhone() = besideTheButtons(Hand.Left, fontScale = 2f)
+
+    @Test
+    @Config(qualifiers = "w932dp-h1600dp-xhdpi")
+    fun theLeftHandHasItBesideTheMenuOfAnUnfoldedPhone() = besideTheButtons(Hand.Left)
 }
